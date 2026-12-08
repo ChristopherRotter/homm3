@@ -760,3 +760,131 @@ picked up, a slot selected, another hero's screen, the answers' yes) are T3c's.
   combinations' questions. **Not built:** a map's own biography (the view lacks it,
   `MCL-STUB-102`), the campaign's, Disguise (the engine casts none) and the quick view's level 1
   (another player's hero: the map's popup, later).
+
+## 6.10 The hero screen's moves and buttons (M6 T3c1a, read 2026-12-08)
+
+The left button's presses and the buttons' clicks of the hero screen (§6.6's window) but the
+artifacts' (T3c2): read at T3c1a, `hero_screen_proc` 0x4DD2D0's click switch (0x4DD3E4 to
+0x4DD5C4, its jump table 0x4DE5E0: 0x200/13 by the left button), its army case (0x4DD962 to
+0x4DDBC8) and kingdom case (0x4DE358 to 0x4DE3D1) of the press switch, `hero_screen_hover`'s army
+case (0x4DB775 to 0x4DB95B), `hero_screen_army` 0x4D97F0 whole and `hero_screen_show` 0x4E1800's
+close (0x4E19AA to 0x4E1A4C). In play: T3c1b.
+
+- **The army's press** (the left button; the selected slot `hero_screen_selected_slot`
+  0x697738, the split mode `hero_screen_split_mode` 0x698A44, both cleared at the opening,
+  0x4E183F): with nothing selected a stack is selected (its frame, Split enabled by 0x200/6 with
+  0x4008), an empty slot nothing; the selected slot again: the split mode off, `creature_dialog`
+  of the slot at (119, 20), modal, its Dismiss offered when the screen is not view-only and the
+  army holds more than one stack, then nothing selected and the refresh; another slot, in the
+  split mode or with Shift held (the message's +0xC & 3), empty or of the same creature:
+  `split_dialog` of both slots with the flags 0 and 0, the split mode off; else the same creature
+  merged into the target (its count added, the selected slot emptied) or `army_swap_slots` (a
+  move into an empty slot, else a swap): **the split mode is not cleared there**, so a swap in the
+  split mode leaves it on with nothing selected (the empty slots' frames shown). Each but the
+  select ends with nothing selected, the army drawn again, Split disabled (0x200/5 with 0x4008),
+  the screen drawn, and every one with the hover again (0x4DDA77: +0x3C −1, `hero_screen_hover`
+  of the press's item). The engine's `Move` does the merge, the move and the swap (ADV-ARM-001,
+  -002), its `Split` and `Dismiss` the rest (§6.2's split command).
+- **The frames** (`hero_screen_army`): an empty slot's shown in the split mode alone (its picture
+  and count hidden); a stack's shown when it is the selected one out of the split mode, or in it
+  when it holds the selected creature and is not the selected one; else hidden.
+- **The selection's texts** (`hero_screen_hover`, a stack selected, over another slot): an empty
+  slot HEROSCRN 20 ("Split %s") in the split mode, else 12 ("Move %s"), the selected's plural; the
+  same creature 19 ("Combine %s"), plural, the split mode or not; another 13 ("Exchange %s with
+  %s"), the selected's singular then the target's; the selected slot itself 10, as with nothing
+  selected. Shift changes no text.
+- **The buttons' clicks** (0x200/13; a disabled button takes none): Loose clears +0x48 bit 0 and
+  Tight sets it, Tactics toggles bit 1 (the engine's `Formation` and `Tactics`), then
+  `hero_screen_refresh` (which keeps the selection's frames, `hero_screen_army`, and disables
+  Split: a stack selected stays selected with Split disabled) and the screen drawn; Split the split
+  mode on and the army drawn; the Quest Log `quest_log_open` 0x52E430 (unplaced: `MCL-STUB-103`);
+  Dismiss GENRLTXT 23 in a yes/no box (style 2, centred) whose yes sets the window manager's
+  +0x38 to 129 and closes the screen: `hero_screen_show` then calls `hero_leave_game` (the
+  engine's `Dismiss`, GAM-MAN-003; disabled for the refusals' heroes, §6.6), from the adventure map
+  `hero_loss_effect`, the minimap and the hero list drawn again; Exit (30720) closes it, which
+  writes only the hero's day maximum (`hero_screen_day_maximum`). The hotkeys (§6.6): L, T, B, D,
+  Q, Enter and Escape (Exit's).
+- **The kingdom's press** (the left button, nothing selected, no artifact held): the list's place
+  (its top + the row) shown: `hero_screen_list_place` and the screen's hero set, the refresh and
+  the screen drawn (the split mode kept, no hover); the shown hero's row is the frame's item 138,
+  which takes no press.
+- **Observed** (the recording `tactics-off`): after a button's click by the mouse the status line
+  holds the hover's text over the button with the new state (Tactics' "Enable" after the flag
+  went off): the hover runs again after the click, though `hero_screen_proc` posts no move there
+  (`input_post_mouse_move` only at Shift); *provisional*: the system's mouse move at the release
+  of the button's capture.
+- **Ours** (*provisional*, the agent's): `h3_map_view::hero::Open` moved to `hero/open.rs` with
+  the buttons' input (`message::Open`), the selection and the split mode, the press's `Answer`
+  (`Open(Opening)`: a box, the creature dialog modal or held, the split dialog, a quick view;
+  `Command`, `Hero`, `Dismiss`, `Exit`) and what shows over it (`Child`, laid out by the host's
+  `hero::child` with a `Kit`, given back by `Open::give`); `Open::refresh` after a command (the
+  press's end, or the hover again after a button's click), `Open::show` for another hero;
+  `hero::hint_selected`; the keys `map.hero.hint.move`, `.exchange`, `.combine` and
+  `map.hero.box.dismiss`; `Screen::plurals` and `Screen::heroes`. `h3-map-view hero` plays the
+  engine's commands in-process (`Move`, `Split`, a stack's `Dismiss`, `Formation`, `Tactics`, a
+  hero's `Dismiss` at the close) and prints the hero's army and flags after.
+- **Recorded:** twenty-one recordings (`clients/map/hero/set.toml`, `hero-army`): a stack's
+  select and an empty slot's press, the selection's three texts, a move, a swap and a merge, the
+  view's creature dialog with its Dismiss and its question, Split's mode, its text and its
+  dialog, Shift's split dialog, a swap in the split mode (the mode kept), Tight's click with a
+  stack selected (the frame kept, Split disabled), Tight's and Tactics' clicks, the hotkey T,
+  Dismiss's question, the list's other hero; **each exact** (0 pixels inside every box), the
+  original's army and flags after the inputs the engine's; `tactics-off` after the click's hover
+  again (above).
+
+## 6.11 The hero screen in play (M6 T3c1b, read 2026-12-08)
+
+T3c1b (the user's cut of T3c1 mid-task) taken whole by the user at its start, over a cut of the
+dismissal and the army dialog's portrait into a task of their own. No engine change.
+
+- **Read** (`docs/exe/map.toml`): `hero_screen_show` 0x4E1800's close (0x4E1990 to 0x4E1A4C);
+  its adventure map caller (`hero_move_loop`'s case 2, 0x408301 to 0x408406: `mouse_set_cursor(0,
+  1)`, the ambient sounds, the screen with edx 0 and the stack arguments 0, 0, the ambient sounds
+  again, `adventure_full_update(1, 0)`); the army dialog's mode 4 (`town_garrison_click`
+  0x5D4EB7 to 0x5D4F06: the screen of the target bar's hero with edx 1, `hero_screen_no_dismiss`,
+  then `adventure_full_update(0, 0)`, the dialog drawn again whole, `screen_show_rect` of the whole
+  screen); `hero_leave_game` 0x4D9EC0's selection (0x4D9FC8 to 0x4DA191: with its first flag
+  `mobilize_hero(0, 0, 1)` and `path_cancel` while the hero is still the selected one; out of its
+  owner's list, the player's selected hero −1 when it was this one, the manager's +0x1EC and
+  +0x20C 0 for the current player, `hero_list_update(0, 1, 1)`).
+- **The dismissal** (the window manager's result 0x81, Dismiss's yes): the window destroyed, then
+  `hero_leave_game(1, 0)` (off its tile, its slot out of the list drawn again at once, the
+  selection −1), from the adventure map `hero_loss_effect` 0 (`killfade.82M`, the view drawn
+  without it and dissolved), `minimap_redraw(1, 1, 0, 0, 0)`, `hero_list_update(-1, 1, 1)`; then
+  the caller's `adventure_full_update(1, 0)`. No other hero is chosen: none selected after it (the
+  status window the date's, Sleep and Cast drawn enabled as after any hero that left). The screen's
+  other moves reach the map the same way: the whole update after the close.
+- **Ours** (*provisional*, the agent's: read, not recorded):
+  - **The timeline:** `Hosted::heroes` (play's host takes the hero screen): the selected hero's
+    slot and the selected hero clicked on the map ask it (`Loop::hero_asked`, `HeroAsked`: the
+    millisecond and the hero's place in the kingdom's list) where they showed its notice; the map
+    runs the tick alone under it; `Loop::close_hero` as the town screen's close (into `Hosted`'s
+    `closed` and `closes` for the headless loop), its `Closing::after` what the screen's moves
+    changed (`engine::town_after` of the engine's views at the opening and the close: the rows and
+    the status windows), with `TownAfter::dismissed` the hero the engine dismissed. A dismissal at
+    the close: the lists as the engine's view has them after, drawn (`Loop::relist`), the hero off
+    the map, the mouse-over and the selection (`Loop::leave`, shared with the town screen's moves),
+    the dissolve (`Loop::lose`, `Then::Dismissed`); at its end the minimap, the lists and the
+    close's whole update (`Loop::town_after`), the cursor shown, the actions given meanwhile.
+  - **The client:** `crate::hero_play::HeroScreen` over T3c1a's `hero::Open` (the window's inputs,
+    the windows over it by `hero::child`, each command the session's `manage` and the screen from
+    the engine's view after it, a kingdom row `Open::show`, Exit, Dismiss's yes: the close, then the
+    engine's `Dismiss`); `hero_play::Hosted` the `Dialog` over the map. The map's kind by the host's
+    file's header (before SoD the other background; a session without a file SoD's); a town's
+    visitor's Dismiss off (`town::played::visiting`: the viewer's heroes on a town's entrance at the
+    opening, which the screen's moves cannot change); no fade (the army dialog's way). The keys L,
+    T, B, D, Q, Enter, Escape and Backspace: `h3_sdl::Key::B` added (it was `Key::Other`; the client
+    lane's inbox told; two of its `h3-client` test literals that named B as an unnamed key name G,
+    `cross-lane` with the user's consent).
+  - **The army dialog's portrait:** the lower bar's hero's screen over the army dialog without
+    Dismiss, the inputs its own until it closes; then the click's end and the dialog drawn again
+    from the engine's view (`army::again`, `army::Open::hero`).
+- **Played** (`h3play.py run clients/map/games/hero-screen.window.txt` on `hero-army`'s map): the
+  selected Knight's slot opens its screen, the kingdom's second row the Ranger's, its Pikemen moved
+  onto the sixth slot, Tight (T) and Tactics (B) off; Enter closes; the Knight clicked on the map
+  opens its screen again, Dismiss's yes dismisses it: off the map, the list and the minimap, the
+  Ranger left unselected. Four commands, 57 of 57 frames read back exact, 61 of 61 changes the
+  headless loop's.
+- **Left:** the town screen's hero portraits (the visitor's, the garrison hero's: edx 1) keep the
+  hero screen's notice: M7's, `sub2/QUEUE.md`'s inbox told (`hero_play::HeroScreen` with
+  `no_dismiss`). The artifacts' moves: T3c2.

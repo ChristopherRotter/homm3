@@ -2,9 +2,11 @@
 # player's mouse and keys: `h3play.py run clients/map/games/judgement-day.window.txt` (the
 # harness's `clients/capture/h3play.py`: `h3-map-view play` under Xvfb with --check and
 # --by-hand; the runbook, "A game by hand in play"). Its replay is the script's, byte for byte
-# (128 commands, day 8, final hash 0xf1d280a715f61048); every view's frames read back exact.
+# (128 commands, day 8, final hash 0x0c8cee928e60a094); every view's frames read back exact.
 # Since E24 M5 T9c2 an Enter closes each box T9c1 made play show on its path (the two Idols of
-# Fortune, the Mercenary Camp): without them the inputs fell out of step from day 2.
+# Fortune, the Mercenary Camp): without them the inputs fell out of step from day 2. Since E24 M6
+# T3c1b each dwelling's decline answers the hire question No (Escape): since M6 T2b its Yes (the
+# Enter) opened the recruit dialog, whose Enter pressed the disabled Recruit.
 #
 # The points are the window's at scale 1. Play centres the view on the selected hero: its tile at
 # (304, 280), a tile (dx, dy) from it at (304 + 32 dx, 280 + 32 dy) (the layout's view origin
@@ -40,8 +42,8 @@ click 240 280
 wait 1.5
 click 240 280
 wait 3.2
-# 0 answer offer decline (the Recruit notice's OK)
-key Return
+# 0 answer offer decline (the hire question's No: Escape)
+key Escape
 wait 1.5
 # 0 to 0 1,29,0
 click 304 248
@@ -205,8 +207,8 @@ click 80 216
 wait 1.5
 click 80 216
 wait 6.2
-# 1 answer offer decline (the Recruit notice's OK)
-key Return
+# 1 answer offer decline (the hire question's No: Escape)
+key Escape
 wait 1.5
 # 1 end-turn
 key e
@@ -230,8 +232,8 @@ click 272 216
 wait 1.5
 click 272 216
 wait 3.2
-# 0 answer offer decline (the Recruit notice's OK)
-key Return
+# 0 answer offer decline (the hire question's No: Escape)
+key Escape
 wait 1.5
 # 0 end-turn
 key e
@@ -300,8 +302,8 @@ click 368 408
 wait 1.5
 click 368 408
 wait 5.0
-# 0 answer offer decline (the Recruit notice's OK)
-key Return
+# 0 answer offer decline (the hire question's No: Escape)
+key Escape
 wait 1.5
 # 0 end-turn
 key e
@@ -353,14 +355,14 @@ click 432 344
 wait 1.5
 click 432 344
 wait 4.4
-# 0 answer offer decline (the Recruit notice's OK)
-key Return
+# 0 answer offer decline (the hire question's No: Escape)
+key Escape
 wait 1.5
 # 0 revisit 0 (Space)
 key space
 wait 2
-# 0 answer offer decline (the Recruit notice's OK)
-key Return
+# 0 answer offer decline (the hire question's No: Escape)
+key Escape
 wait 1.5
 # 0 end-turn
 key e
@@ -393,8 +395,8 @@ click 304 312
 wait 1.5
 click 304 312
 wait 3.2
-# 0 answer offer decline (the Recruit notice's OK)
-key Return
+# 0 answer offer decline (the hire question's No: Escape)
+key Escape
 wait 1.5
 # 0 end-turn
 key e

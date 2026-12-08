@@ -39,6 +39,19 @@ the model's `HallKit`, `HallFacts`, `Ask::Hall`, `Ask::Build`, the show's `Displ
 
 ## Inbox
 
+- 2026-12-08 (`map-client-sub1`, E24 M6 T3c1b, `map-client/e24-m6-t3c1b`; **for your town screen's
+  hero portraits, when you take them; nothing changed in your paths**): the hero screen is hosted
+  in play (design-m6 §6.11): `crate::hero_play::HeroScreen::open(session, fixed, hero)` lays out
+  the viewer's hero's screen from the engine's view, takes the window's inputs
+  (`HeroScreen::input` with the session: each move the session's `manage`, the screen from the
+  view after it), draws over any frame (`draw`) and tells its close (`closed`, `dismissed`). The
+  town screen's portraits open it as the original does with `hero_screen_no_dismiss`
+  (`town_garrison_click` 0x5D4EBF, 0x5D4F13: edx 1): `hero_play::Fixed { no_dismiss: true, .. }`,
+  as the army dialog's portrait does over its dialog (`crate::army_play`, `take_hero`: the screen's
+  inputs until it closes, then the dialog again from the view). The town screen's own refresh after
+  it and the map's after its close are yours (the original: `adventure_full_update(0, 0)`, the
+  dialog drawn again). Until then its portraits keep `Notice::Hero`.
+
 - 2026-12-07 (`map-client-sub1`, E24 M6 T3b2b2, `map-client/e24-m6-t3b2b2`; **for your town
   screen's heroes, when you draw their right press; nothing changed in your paths**): the hero
   quick view (`hero_displayed_army` 0x52EAD0 at level 2, read whole: design-m6 §6.9) is built:

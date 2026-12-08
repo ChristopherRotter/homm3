@@ -577,6 +577,12 @@ pub(crate) fn object_type(class: u32, subclass: u32) -> Option<Option<&'static s
         // Its text, the map's, stays the map's (`Body::Sign`): no rule reads it.
         // rule: ADV-OBJ-009
         91 => by_subclass(&["base:sign"]),
+        // E12 T8c (E12's increment 1 design note §2): the Sanctuary, at subclass 0 alone (every
+        // shipped Sanctuary, the one `Objects.txt` lists; a subclass past 0 is one the class does
+        // not define). Typed last of the Sanctuary's work (E12 decision 41): its visit, its
+        // passage and the computer's search are E12 T8a's and T8b's.
+        // rule: ADV-OBJ-010, ADV-OBJ-011
+        80 => by_subclass(&["base:sanctuary"]),
         // E08 T93b (increment 10's design note §4): the dwellings by subclass, the Refugee Camp
         // and the random dwellings (216 to 218, a faction set and a level range the import
         // reads from the object's body; since E09 T11 one tied to a town holds its town).

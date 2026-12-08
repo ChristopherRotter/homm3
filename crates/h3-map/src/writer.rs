@@ -345,13 +345,18 @@ pub const GROUND_OBJECTS: [u32; 12] = [21, 46, 222, 223, 224, 225, 226, 227, 228
 /// 0). Since E08 T128 increment 14's trades and services ([`TRADE_OBJECTS`]). Since E08 T138 the
 /// Market of Time ([`MARKET_OF_TIME_OBJECT`], subclass 0). Since E09 T75 increment 8's Grail
 /// ([`GRAIL_OBJECT`], subclass 0, written with its radius 0) and Obelisk ([`OBELISK_OBJECT`], no
-/// body; batch TWN-8, survey `docs/rules/surveys/E09-travel-grail.md` §4, §6). On either level (a
-/// level's objects, [`Underground::objects`]).
-pub const PLAIN_OBJECTS: [u32; 59] = [
+/// body; batch TWN-8, survey `docs/rules/surveys/E09-travel-grail.md` §4, §6). Since E12 T8c the
+/// Sanctuary ([`SANCTUARY_OBJECT`], subclass 0). On either level (a level's objects,
+/// [`Underground::objects`]).
+pub const PLAIN_OBJECTS: [u32; 60] = [
     2, 7, 8, 11, 13, 14, 16, 22, 24, 25, 28, 29, 30, 31, 35, 36, 38, 43, 44, 45, 48, 49, 50, 52,
-    55, 56, 57, 63, 64, 78, 82, 84, 85, 86, 92, 94, 95, 96, 97, 99, 100, 101, 103, 104, 105, 106,
-    107, 108, 109, 110, 111, 112, 124, 135, 137, 155, 212, 213, 221,
+    55, 56, 57, 63, 64, 78, 80, 82, 84, 85, 86, 92, 94, 95, 96, 97, 99, 100, 101, 103, 104, 105,
+    106, 107, 108, 109, 110, 111, 112, 124, 135, 137, 155, 212, 213, 221,
 ];
+/// Object class of the Sanctuary (E12 T8c; E12's increment 1 design note §2, ADV-OBJ-010), among
+/// [`PLAIN_OBJECTS`], subclass 0, no body: two blocked tiles, the right one its entrance, entered
+/// from beside or below; another player's hero standing on it is never met (ADV-OBJ-011).
+pub const SANCTUARY_OBJECT: u32 = 80;
 /// Object class of the Grail (E09 T75: batch TWN-8; survey `docs/rules/surveys/E09-travel-grail.md`
 /// §6), among [`PLAIN_OBJECTS`], subclass 0: the writer gives it the body's radius 0, so the game
 /// buries the Grail on the object's tile with no draw (`grail_place` 0x4C0870).
@@ -1450,6 +1455,8 @@ fn validate_plain(plain: &Plain, codes: &Codes) -> Result<(), WriteError> {
         Err(out_of_range("creature bank subclass", template.subclass))
     } else if template.class == MARKET_OF_TIME_OBJECT && template.subclass != 0 {
         Err(out_of_range("Market of Time subclass", template.subclass))
+    } else if template.class == SANCTUARY_OBJECT && template.subclass != 0 {
+        Err(out_of_range("Sanctuary subclass", template.subclass))
     } else if template.class == GRAIL_OBJECT && template.subclass != 0 {
         // Subclass 1000 and above reads with no body (the reader's `Body::Grail`).
         Err(out_of_range("Grail subclass", template.subclass))

@@ -4819,7 +4819,7 @@ id       = "ADV-OBJ-010"
 title    = "The Sanctuary: a message read at every visit, entered and not from above"
 context  = "adventure"
 status   = "implemented"
-summary  = "The Sanctuary (the original's class 80, subclass 0; E12 T8a, E12's increment 1 design note section 2; the base pack's `base:sanctuary`, the kind `Sanctuary`, tag 54, no parameter, adventure part v30) has no owner, no mark, no limit of days, no price and no draw, and never leaves the map. It is entered (class 80 is on neither of the original's lists), not from above (the part refuses a Sanctuary type that is not entered or is visited from above): a step onto its entrance from beside or below ends the move there and visits it; every visit, a `Revisit` too (at no points), tells the visitor's owner alone `MessageRead` (its hero, the type and the anchor), as the Sign's (its own effect, so that the computer's search tells its entrance apart); nothing is given or kept. Its text is fixed (ADVEVENT 114), the client's to show by the type. A hero ends its move on the entrance and stays there as on any entered object's, leaving it any way but up (ADV-OBJ-004). One picture, two tiles blocked, the right one its entrance. Class 80 is typed at the import by E12 T8c (map import v36); until then it stays a blocker and no map holds a Sanctuary."
+summary  = "The Sanctuary (the original's class 80, subclass 0; E12 T8a, E12's increment 1 design note section 2; the base pack's `base:sanctuary`, the kind `Sanctuary`, tag 54, no parameter, adventure part v30) has no owner, no mark, no limit of days, no price and no draw, and never leaves the map. It is entered (class 80 is on neither of the original's lists), not from above (the part refuses a Sanctuary type that is not entered or is visited from above): a step onto its entrance from beside or below ends the move there and visits it; every visit, a `Revisit` too (at no points), tells the visitor's owner alone `MessageRead` (its hero, the type and the anchor), as the Sign's (its own effect, so that the computer's search tells its entrance apart); nothing is given or kept. Its text is fixed (ADVEVENT 114), the client's to show by the type. A hero ends its move on the entrance and stays there as on any entered object's, leaving it any way but up (ADV-OBJ-004). One picture, two tiles blocked, the right one its entrance. The import types class 80 at subclass 0 as `base:sanctuary` (E12 T8c, map import v36; a subclass past 0 refused, as the writer refuses it), so a map's Sanctuary is no longer a blocker: its entrance is visited."
 numeric  = "integer"
 
   [[rule.source]]
@@ -4840,7 +4840,7 @@ numeric  = "integer"
   url        = "https://heroes.thelazy.net/index.php/Sanctuary"
   retrieved  = "2026-12-06"
   confidence = "medium"
-  note       = "Census (survey E12-objects.md section 3.3): 127 Sanctuaries on 71 shipped maps, 18 underground, at most 4 on one map, no placed hero on one; checked at the import by E12 T8c. Regression tests: crates/h3-adventure/src/state/tests/sanctuaries.rs, crates/h3-adventure/src/ruleset/tests/sanctuaries.rs, crates/h3-pack-adventure/src/tests.rs."
+  note       = "Census (survey E12-objects.md section 3.3): 127 Sanctuaries on 71 shipped maps, 18 underground, at most 4 on one map, no placed hero on one; checked by h3-map's original_data (E12 T8c: 39, 50, 38 by version on 20, 28, 23 maps). Regression tests: crates/h3-adventure/src/state/tests/sanctuaries.rs, crates/h3-adventure/src/ruleset/tests/sanctuaries.rs, crates/h3-pack-adventure/src/tests.rs, crates/h3-map/src/tests/sanctuaries_map.rs (the import, the writer and the map's game); golden replays sanctuaries-visit-s1, sanctuaries-flight-s1."
 
 [[rule]]
 id       = "ADV-OBJ-011"
@@ -4868,7 +4868,7 @@ numeric  = "integer"
   url        = "https://heroes.thelazy.net/index.php/Sanctuary"
   retrieved  = "2026-12-06"
   confidence = "medium"
-  note       = "The wiki names only enemies; the reading and VCMI test the owner (survey E12-objects.md section 3.4: kept as read; batch MOB-1's row 6, an ally's hero stepping toward a hero on a Sanctuary, to confirm). Regression tests: crates/h3-adventure/src/state/tests/sanctuaries.rs, the reachable tiles' property in crates/h3-adventure/src/reach/tests.rs, the computer's search and the route in crates/h3-adventure/src/search/tests.rs, the step-off in crates/h3-game/src/computer/plan/tests.rs."
+  note       = "The wiki names only enemies; the reading and VCMI test the owner (survey E12-objects.md section 3.4: kept as read; batch MOB-1's row 6, an ally's hero stepping toward a hero on a Sanctuary, to confirm). Regression tests: crates/h3-adventure/src/state/tests/sanctuaries.rs, the reachable tiles' property in crates/h3-adventure/src/reach/tests.rs, the computer's search and the route in crates/h3-adventure/src/search/tests.rs, the step-off in crates/h3-game/src/computer/plan/tests.rs, a map's walker refused and flyer passing in crates/h3-map/src/tests/sanctuaries_map.rs (E12 T8c); golden replay sanctuaries-flight-s1."
 
 [[rule]]
 id       = "ADV-SPL-001"

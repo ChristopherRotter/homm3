@@ -121,6 +121,8 @@ fn hidden(open: &Open, id: u16) -> bool {
 fn the_items_are_the_executables_in_its_order() {
     // garrison_dialog_create 0x5CE830, then army_full_dialog_create's title (§6.3).
     let open = opened(guards());
+    // Its hero (E24 M6 T3c1b: the portrait's hero screen in play).
+    assert_eq!(open.hero(), 7);
     let dialog = &open.window.message.dialog;
     assert_eq!(dialog.place, [125, 102]);
     assert_eq!(dialog.shadow, Some([549, 392]));

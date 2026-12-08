@@ -519,3 +519,58 @@ an adventure parameter or a link found by the creature's flag alone).
   artifact then holds a position of its own slot). Against `master` in the same sandbox: +0.5 to
   +3.6 % on the day starts (one more worn artifact in each hero's daily walks), random play
   −0.005 %; five workloads re-baselined with the reason (`benches/adventure/`).
+
+### M6 T3c1a — the hero screen's moves and buttons (2026-12-08)
+
+On `map-client/e24-m6-t3c1`. T3c cut by the user at its start into **T3c1** (the screen in play,
+its buttons and the army's moves, with the inbox's `judgement-day.window.txt` fix) and **T3c2**
+(the artifacts' moves), over three; T3c1 cut again by the user mid-task (the play's half being
+code, not recordings) into **T3c1a** (this) and **T3c1b** (the screen in play and the inbox's
+fix). No engine change: the engine's `Manage` was there.
+
+- **Read** (design §6.10; `docs/exe/map.toml`): `hero_screen_proc` 0x4DD2D0's click switch and
+  its army and kingdom presses, `hero_screen_hover`'s army case, `hero_screen_army` 0x4D97F0 and
+  `hero_screen_show` 0x4E1800's close (the dismissal after it). The split mode survives a swap
+  (a quirk kept); the refresh after a button keeps the selection and disables Split.
+- **Ours:** `h3_map_view::hero::Open` (now `hero/open.rs`): the buttons' input, the selection and
+  the split mode, `Answer`, `Opening`, `Child`, `hero::child` with a `Kit`, `Open::refresh` and
+  `Open::show`; `hero::hint_selected`; four keys (HEROSCRN 12, 13, 19; GENRLTXT 23); `Screen`'s
+  `plurals` and `heroes`. `h3-map-view hero` plays the engine's commands in-process and prints the
+  hero's army and flags after; new inputs `sclick:` and `key:`, `--shown`.
+- **The harness** (`h3map.py hero`): clicks anywhere, Shift-clicks, keys; the boxes as a stack;
+  the modal creature dialog's frame (`drawn.txt`); the original's army and flags after the inputs
+  compared with ours'.
+- **Recorded:** twenty-one recordings (`hero-army`), each **exact** (0 pixels in every box, the
+  army and flags the original's); `tactics-off` first differed in the status line: the hover
+  runs again after a button's mouse click (*provisional*, observed). The ninety earlier ones
+  `same` under `--drawn`. `MCL-STUB-103` (the Quest Log, unplaced).
+- **Tests:** `tests/hero.rs` (integration: one build of the library) covers every region of
+  `hero/open.rs` and the hint; `check.sh`'s gates.
+
+### M6 T3c1b — the hero screen in play (2026-12-08)
+
+On `map-client/e24-m6-t3c1b`. Taken whole by the user at its start (offered: a cut of the
+dismissal and the army dialog's portrait into a task of their own). No engine change.
+
+- **Read** (design §6.11; `docs/exe/map.toml`): `hero_screen_show`'s close (the dismissal's
+  `hero_leave_game`, `hero_loss_effect` 0, `minimap_redraw`, `hero_list_update` with −1), its
+  adventure map caller's `adventure_full_update(1, 0)` (`hero_move_loop`'s case 2), the army
+  dialog's mode 4 (edx 1: no Dismiss) and `hero_leave_game`'s selection (−1, no next hero).
+- **Ours:** the timeline's `Hosted::heroes`, `Loop::hero_asked` (`HeroAsked`: the hero's place in
+  the kingdom's list) and `close_hero`; `TownAfter::dismissed` and `Then::Dismissed` (the hero off
+  the map with its view dissolved at the close, then the close's whole update); `Loop::leave` and
+  `Loop::relist` split out of `town_after`. The client's `crate::hero_play` (`HeroScreen`, the
+  `Dialog` `Hosted`) on T3c1a's `hero::Open`, play's window asking it, the close's `after` from the
+  engine's views; the army dialog's portrait opening it without Dismiss (`army::Open::hero`);
+  `hero::listed`, `town::played::visiting`; `crate::hero::told_box` shared with `h3-map-view hero`;
+  `h3_sdl::Key::B` (the client lane told; two literals of its `replay_play` tests that named B as
+  an unnamed key name G, `cross-lane` with the user's consent). `MCL-STUB-7` narrowed.
+- **Played:** `clients/map/games/hero-screen.window.txt` on `hero-army`'s map (`h3play.py run`):
+  the list's slot, a kingdom row, a move, Tight, Tactics, Enter; the map's click, Dismiss's yes:
+  four commands, 57 of 57 frames read back exact, 61 of 61 changes the headless loop's.
+- **The inbox's window file:** `judgement-day.window.txt`'s seven dwellings' declines answer the
+  hire question No (Escape) in place of the notice's Enter (its Yes opened the recruit dialog,
+  whose Enter pressed the disabled Recruit). Its window run: 128 commands, day 8, final hash
+  0x0c8cee928e60a094 (moved on `master` by E09 T80's Grail since T3b3's 0xf1d280a715f61048), the
+  script's; every view's frames read back exact (sixteen views), every change the headless loop's;
+  the hash pinned in `script::tests` and both files' headers.

@@ -26,17 +26,26 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use h3_contracts::PlayerId;
+use h3_formats::lod::LodArchive;
+use h3_game::{Actor, NoopSink};
 use h3_map_view::batch::{self, Batch};
 use h3_map_view::compose::compose;
-use h3_map_view::creature::{self, HERO_SCREEN, Sources};
+use h3_map_view::creature::{self, Sources};
 use h3_map_view::finds;
-use h3_map_view::hero::{self, Portraits, Pressed};
+use h3_map_view::hero::{self, Answer, Child, Kit, Open, Portraits};
 use h3_map_view::scene::{Draw, Scene};
+use h3_map_view::tables::ViewArt;
+use h3_protocol::map::game::{command_to_engine, observe};
+use h3_protocol::wire::game::{Formation, GameCommand, Manage};
 use h3_render::Bugs;
+use h3_ui::edit::{self, Scan};
 use h3_ui::message::{self, MessageBox, Picture, Style};
-use h3_ui::stats::Memory;
+use h3_ui::stats::{self, Memory};
+use h3_ui::ui::Item;
 
-use crate::creature::begin;
+use crate::army::listed;
+use crate::creature::{Begun, begin};
 use crate::files;
 
 /// The command's arguments.
@@ -56,6 +65,9 @@ pub struct Options {
     pub out: PathBuf,
     /// The inputs in order (`--input`).
     pub inputs: Vec<Input>,
+    /// The modal creature dialog's creature shown at this group and frame (`--shown`: the
+    /// original's at its capture).
+    pub shown: Option<[u32; 2]>,
 }
 
 /// One input, a point on the screen.
@@ -64,34 +76,55 @@ pub enum Input {
     /// The mouse moved there (`hover:<x>,<y>`).
     Hover([i32; 2]),
     /// The left button pressed and released there, the mouse moved there first
-    /// (`click:<x>,<y>`): the box it shows, an OK box.
-    Click([i32; 2]),
+    /// (`click:<x>,<y>`; since T3c1 Shift held through it: `sclick:<x>,<y>`).
+    Click([i32; 2], bool),
     /// The right button pressed there and held, the mouse moved there first (`rpress:<x>,<y>`):
     /// the box it shows, without buttons.
     RightPress([i32; 2]),
+    /// A key pressed and released (`key:<name>`, T3c1), by the original's scan code.
+    Key(u8),
 }
 
-/// An input (`hover:<x>,<y>`, `click:<x>,<y>`, `rpress:<x>,<y>`).
+/// A key by its name: `enter`, `escape`, or the hotkeys' letters `l`, `t`, `b`, `d`, `q`.
+fn scan(name: &str) -> Option<u8> {
+    Some(match name {
+        "enter" => edit::RETURN,
+        "escape" => edit::ESCAPE,
+        "l" => 0x26,
+        "t" => 0x14,
+        "b" => 0x30,
+        "d" => 0x20,
+        "q" => 0x10,
+        _ => return None,
+    })
+}
+
+/// An input (`hover:<x>,<y>`, `click:<x>,<y>`, `sclick:<x>,<y>`, `rpress:<x>,<y>`,
+/// `key:<name>`).
 fn input(text: &str) -> Option<Input> {
     let (verb, spot) = text.split_once(':')?;
+    if verb == "key" {
+        return scan(spot).map(Input::Key);
+    }
     let (x, y) = spot.split_once(',')?;
     let at = [x.parse().ok()?, y.parse().ok()?];
     match verb {
         "hover" => Some(Input::Hover(at)),
-        "click" => Some(Input::Click(at)),
+        "click" => Some(Input::Click(at, false)),
+        "sclick" => Some(Input::Click(at, true)),
         "rpress" => Some(Input::RightPress(at)),
         _ => None,
     }
 }
 
 impl Options {
-    /// Parses `<situation.toml> --out <png> [--hero <k>] [--input <verb>:<x>,<y>]...
-    /// [--install <dir>] [--map <dir>] [--packs <dir>]`.
+    /// Parses `<situation.toml> --out <png> [--hero <k>] [--input <input>]... [--shown
+    /// <group>,<frame>] [--install <dir>] [--map <dir>] [--packs <dir>]`.
     ///
     /// # Errors
     /// An argument not understood.
     pub fn parse(args: &[String]) -> Result<Self, String> {
-        let (mut file, mut hero) = (None, 0);
+        let (mut file, mut hero, mut shown) = (None, 0, None);
         let (mut install, mut map, mut packs, mut out) = (None, None, None, None);
         let mut inputs = Vec::new();
         let mut rest = args.iter();
@@ -112,6 +145,12 @@ impl Options {
                 "--input" => inputs.push(
                     input(value).ok_or_else(|| format!("hero: `--input {value}` is no input"))?,
                 ),
+                "--shown" => {
+                    let pair = value
+                        .split_once(',')
+                        .and_then(|(g, f)| Some([g.parse().ok()?, f.parse().ok()?]));
+                    shown = Some(pair.ok_or_else(|| format!("hero: `--shown {value}`"))?);
+                }
                 "--install" => install = Some(PathBuf::from(value)),
                 "--map" => map = Some(PathBuf::from(value)),
                 "--packs" => packs = Some(PathBuf::from(value)),
@@ -127,6 +166,7 @@ impl Options {
             packs: packs.unwrap_or_else(files::default_packs),
             out: out.ok_or("hero: --out is required")?,
             inputs,
+            shown,
         })
     }
 }
@@ -172,8 +212,162 @@ fn facts(screen: &hero::Screen) -> Vec<String> {
     ]
 }
 
+/// The hero's after-state as printed (T3c1): its army (`<slot>:<number>:<count>`), its formation
+/// and its tactics flag in the engine's view.
+fn after(begun: &Begun, tables: &h3_view::tables::Tables, hero: u16) -> Vec<String> {
+    let own = begun
+        .view
+        .adventure
+        .heroes
+        .iter()
+        .find(|h| h.id == hero)
+        .and_then(|h| h.own.as_ref());
+    let formation = own.map_or("none", |o| match o.formation {
+        Formation::Loose => "loose",
+        Formation::Tight => "tight",
+    });
+    let tactics = own.is_some_and(|o| o.tactics);
+    vec![
+        format!("army {}", listed(begun, tables, hero)),
+        format!("formation {formation}"),
+        format!("tactics {}", if tactics { "on" } else { "off" }),
+    ]
+}
+
+/// Where the screen runs: the engine's game, what the screen and its windows are laid out with,
+/// and the report's lines.
+struct Run<'a> {
+    begun: &'a mut Begun,
+    sources: &'a Sources<'a>,
+    kit: Kit<'a>,
+    layout: &'a hero::HeroLayout,
+    portraits: Portraits<'a>,
+    hero: u16,
+    lines: Vec<String>,
+}
+
+impl Run<'_> {
+    /// The screen and its window of hero `hero` in the engine's view now.
+    fn screen(&self, hero: u16) -> Result<(hero::Screen, MessageBox), String> {
+        let screen = hero::of(
+            self.sources,
+            &self.begun.view,
+            hero,
+            (self.layout, self.portraits, false),
+        )
+        .ok_or_else(|| format!("no hero screen of hero {hero}"))?;
+        // Red's colours, the viewer's (the situations' human); the situations' maps are SoD's.
+        let window = hero::layout(self.layout, &screen, (0, true), self.sources.catalogue);
+        Ok((screen, window))
+    }
+
+    /// `answer` played through: a window laid out and given, a command applied by the engine
+    /// and the screen given its view again, another hero's screen shown; whether the screen
+    /// closed (Exit, or Dismiss's yes with the dismissal played).
+    fn play(&mut self, open: &mut Open, mut answer: Answer) -> Result<bool, String> {
+        let texts = self.sources.catalogue;
+        loop {
+            answer = match answer {
+                Answer::Nothing | Answer::Changed => return Ok(false),
+                Answer::Open(opening) => {
+                    self.lines.push(format!("opened {opening:?}"));
+                    let child = hero::child(open, &self.kit, &self.begun.view, opening);
+                    open.give(child, texts)
+                }
+                Answer::Command(command) => {
+                    self.lines.push(format!("command {command:?}"));
+                    if let Some(why) = self.apply(command)? {
+                        self.lines.push(format!("refused {why}"));
+                    }
+                    let (screen, window) = self.screen(self.hero)?;
+                    open.refresh(window, screen, texts);
+                    return Ok(false);
+                }
+                Answer::Hero(k) => {
+                    let hero = *open.screen.heroes.get(k).ok_or("no hero listed there")?;
+                    self.lines.push(format!("shown hero {hero}"));
+                    self.hero = hero;
+                    let (screen, window) = self.screen(hero)?;
+                    open.show(window, screen);
+                    return Ok(false);
+                }
+                Answer::Exit => {
+                    self.lines.push("closed".into());
+                    return Ok(true);
+                }
+                Answer::Dismiss => {
+                    self.lines.push("closed dismissing".into());
+                    let manage = Manage::Dismiss { hero: self.hero };
+                    if let Some(why) = self.apply(GameCommand::Manage { manage })? {
+                        self.lines.push(format!("refused {why}"));
+                    }
+                    return Ok(true);
+                }
+            };
+        }
+    }
+
+    /// `command` played by Red in the engine, its view taken again: why the engine refused it,
+    /// none when it took it.
+    fn apply(&mut self, command: GameCommand) -> Result<Option<String>, String> {
+        let engine = command_to_engine(command).map_err(|e| format!("{e:?}"))?;
+        let red = PlayerId::new(0);
+        let begun = &mut *self.begun;
+        let done = h3_game::apply(
+            &mut begun.state,
+            &begun.rules,
+            Actor::Player(red),
+            engine,
+            &mut NoopSink,
+        );
+        begun.view = observe(&begun.state, &begun.rules, h3_game::Viewer::Player(red));
+        Ok(done.err().map(|e| format!("{e:?}")))
+    }
+}
+
+/// The inputs given in order to the screen shown: the screen after them, none once it closed.
+fn play(mut open: Open, run: &mut Run<'_>, inputs: &[Input]) -> Result<Option<Open>, String> {
+    let texts = run.sources.catalogue;
+    for (k, &input) in inputs.iter().enumerate() {
+        let answer = match input {
+            Input::Hover(at) => {
+                open.moved(at, texts);
+                Answer::Nothing
+            }
+            Input::Click(at, shift) => {
+                // The mouse comes over the item first: its hint in the status line.
+                open.moved(at, texts);
+                let pressed = open.press(at, (false, shift), texts);
+                if run.play(&mut open, pressed)? {
+                    return Ok(None);
+                }
+                open.release(texts)
+            }
+            Input::RightPress(at) => {
+                if k + 1 != inputs.len() {
+                    return Err(format!("an input after the right press at {at:?}"));
+                }
+                open.moved(at, texts);
+                open.press(at, (true, false), texts)
+            }
+            Input::Key(code) => {
+                let by = format!("{code:#x}");
+                let down = open.key(Scan::plain(code), &by, texts);
+                if run.play(&mut open, down)? {
+                    return Ok(None);
+                }
+                open.key_up(&by, texts)
+            }
+        };
+        if run.play(&mut open, answer)? {
+            return Ok(None);
+        }
+    }
+    Ok(Some(open))
+}
+
 fn draw(options: &Options) -> Result<Vec<String>, String> {
-    let begun = begin(
+    let mut begun = begin(
         &options.file,
         (&options.install, &options.packs),
         options.hero,
@@ -187,48 +381,6 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
     let lods = files::read_archives(&options.install)?;
     let archives = files::parse_archives(&lods)?;
     let catalogue = crate::texts::catalogue(&options.install, &options.map, &archives)?;
-    let sources = Sources {
-        manifest: &begun.manifest,
-        rules: &begun.rules,
-        tables: &tables,
-        catalogue: &catalogue,
-    };
-    let portraits = Portraits {
-        large: &map_tables.map.status.portraits,
-        small: &map_tables.map.lists.portraits,
-    };
-    let screen = hero::of(
-        &sources,
-        &begun.view,
-        begun.hero,
-        (&layout.hero, portraits, false),
-    )
-    .ok_or_else(|| format!("no hero screen of hero {}", begun.hero))?;
-    // Red's colours, the viewer's (the situations' human); the situations' maps are SoD's.
-    let window = hero::layout(&layout.hero, &screen, (0, true), &catalogue);
-    let [x, y] = window.dialog.place;
-    let [w, h] = hero::SIZE;
-    let mut lines = vec![format!("box {x} {y} {w} {h}")];
-    lines.extend(facts(&screen));
-    let mut open = hero::Open::new(window, screen);
-    let mut pressed = None;
-    for (k, &input) in options.inputs.iter().enumerate() {
-        let (at, right) = match input {
-            Input::Hover(at) => {
-                open.moved(at, &catalogue);
-                continue;
-            }
-            Input::Click(at) => (at, false),
-            Input::RightPress(at) => (at, true),
-        };
-        if k + 1 != options.inputs.len() {
-            return Err(format!("an input after the press at {at:?}"));
-        }
-        // The mouse comes over the item first: its hint in the status line.
-        open.moved(at, &catalogue);
-        pressed = open.press(at, right, &catalogue).map(|p| (p, right));
-    }
-    lines.push(format!("status {}", open.status()));
     let bugs = Bugs::Original;
     let mut batch = Batch::default();
     let load = |batch: &mut Batch, name: &str| -> Result<(), String> {
@@ -239,105 +391,101 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         let (_, data) = files::find(&archives, &name)?.ok_or(format!("{name}: in no archive"))?;
         batch.add(&name, &data).map_err(|e| e.to_string())
     };
-    let screen = open.screen.clone();
-    let mut boxes = vec![open.window];
-    let told = match pressed {
-        Some((Pressed::Told(told), right)) => {
-            let style = if told.asks {
-                Style::OkCancel
-            } else if right {
-                Style::Popup
-            } else {
-                Style::Ok
-            };
-            Some((told, style))
-        }
-        Some((Pressed::Creature(slot), _)) => {
-            // Held: neither button nor the Dismiss (0x4DDA3F with the right button's flag).
-            let described = [
-                layout.stats.morale_described.clone(),
-                layout.stats.luck_described.clone(),
-            ];
-            for name in [
-                &layout.message.font,
-                &layout.message.caption_font,
-                &described[0],
-                &described[1],
-            ] {
-                load(&mut batch, name)?;
-            }
-            let sizes = described.map(|d| {
-                batch.sprite(&d.to_ascii_uppercase()).map_or([0, 0], |s| {
-                    [s.def.width, s.def.height].map(|v| i32::try_from(v).unwrap_or(i32::MAX))
-                })
-            });
-            let font = |n: &str| {
-                batch
-                    .font(&n.to_ascii_uppercase())
-                    .ok_or_else(|| format!("{n}: not decoded"))
-            };
-            let fonts = (
-                font(&layout.message.font)?,
-                font(&layout.message.caption_font)?,
-            );
-            let question = creature::question(&layout.message, fonts, &catalogue, (0, bugs));
-            let mut memory = Memory::new(bugs);
-            let held = creature::open(
-                &sources,
-                &begun.view,
-                ((begun.hero, slot).into(), false, (false, None)),
-                (&layout.stats, HERO_SCREEN, 0, sizes),
-                question,
-                &mut memory,
-            )
-            .ok_or_else(|| format!("no stack in slot {slot}"))?;
-            boxes.push(held.modal.open.message.clone());
-            None
-        }
-        Some((Pressed::Quick(k), _)) => {
-            let quick = screen.quick.get(k).ok_or("no quick view there")?;
-            boxes.push(MessageBox {
-                dialog: layout.hero_quick_view.clone(),
-                shown: hero::quick_view(&map_tables.map.status, quick, &catalogue),
-            });
-            None
-        }
-        None => None,
-    };
-    if let Some(held) = boxes.get(1) {
-        let [x, y] = held.dialog.place;
-        let [w, h] = held.dialog.shadow.unwrap_or_default();
-        lines.push(format!("box {x} {y} {w} {h}"));
+    let described = [
+        layout.stats.morale_described.clone(),
+        layout.stats.luck_described.clone(),
+    ];
+    for name in [
+        &layout.message.font,
+        &layout.message.caption_font,
+        &described[0],
+        &described[1],
+    ] {
+        load(&mut batch, name)?;
     }
-    if let Some((told, style)) = told {
-        let shown = told
-            .picture
-            .map(|(kind, subtype)| {
-                finds::picture(&map_tables.map.finds, &catalogue, kind, subtype)
-                    .ok_or_else(|| format!("a picture of type {kind}: not built"))
-            })
-            .transpose()?;
-        for name in [&layout.message.font, &layout.message.caption_font] {
-            load(&mut batch, name)?;
-        }
-        if let Some(p) = &shown {
-            load(&mut batch, &p.def)?;
-        }
-        let told_box = laid_out(&batch, &layout.message, (&told, style), shown, bugs)?;
-        let [x, y] = told_box.dialog.place;
-        let [w, h] = told_box.dialog.shadow.unwrap_or_default();
-        lines.push(format!("box {x} {y} {w} {h}"));
-        boxes.push(told_box);
-    }
-    let mut draws = Vec::new();
-    for window in &boxes {
-        draws.extend(
-            window
-                .dialog
-                .draws(&window.shown, &layout.player_palette)
-                .into_iter()
-                .map(Draw::Dialog),
+    let sizes = described.map(|d| {
+        batch.sprite(&d.to_ascii_uppercase()).map_or([0, 0], |s| {
+            [s.def.width, s.def.height].map(|v| i32::try_from(v).unwrap_or(i32::MAX))
+        })
+    });
+    let question = {
+        let font = |n: &str| {
+            batch
+                .font(&n.to_ascii_uppercase())
+                .ok_or_else(|| format!("{n}: not decoded"))
+        };
+        let fonts = (
+            font(&layout.message.font)?,
+            font(&layout.message.caption_font)?,
         );
+        creature::question(&layout.message, fonts, &catalogue, (0, bugs))
+    };
+    let manifest = begun.manifest.clone();
+    let rules = begun.rules.clone();
+    let sources = Sources {
+        manifest: &manifest,
+        rules: &rules,
+        tables: &tables,
+        catalogue: &catalogue,
+    };
+    let portraits = Portraits {
+        large: &map_tables.map.status.portraits,
+        small: &map_tables.map.lists.portraits,
+    };
+    let told = |told: &hero::Told, style: Style| -> Option<MessageBox> {
+        told_box(
+            (&archives, &layout.message, &map_tables.map, &catalogue),
+            (told, style),
+            (0, bugs),
+        )
+    };
+    let hero_id = begun.hero;
+    let mut run = Run {
+        begun: &mut begun,
+        sources: &sources,
+        kit: Kit {
+            sources: &sources,
+            stats: &layout.stats,
+            sizes,
+            question: &question,
+            split: &layout.split,
+            quick: (&layout.hero_quick_view, &map_tables.map.status),
+            told: &told,
+            player: 0,
+        },
+        layout: &layout.hero,
+        portraits,
+        hero: hero_id,
+        lines: Vec::new(),
+    };
+    let (screen, window) = run.screen(hero_id)?;
+    let mut lines = facts(&screen);
+    let open = Open::new(window, screen, Memory::new(bugs));
+    let shown = play(open, &mut run, &options.inputs)?;
+    lines.append(&mut run.lines);
+    // The first hero's, the recording's (a kingdom row's press shows another).
+    lines.extend(after(run.begun, &tables, hero_id));
+    let mut draws = Vec::new();
+    if let Some(mut open) = shown {
+        for [x, y, w, h] in open.boxes() {
+            lines.push(format!("box {x} {y} {w} {h}"));
+        }
+        lines.push(format!("status {}", open.status()));
+        if let (Some([group, frame]), Some(Child::Creature(c))) = (options.shown, open.child_mut())
+        {
+            for item in &mut c.modal.open.message.dialog.items {
+                if let Item::Def(d) = item
+                    && d.id == stats::CREATURE
+                {
+                    (d.group, d.frame) = (group, frame);
+                }
+            }
+        }
+        draws = open
+            .draws(&layout.player_palette)
+            .into_iter()
+            .map(Draw::Dialog)
+            .collect();
     }
     let scene = Scene {
         draws,
@@ -354,15 +502,46 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
     Ok(lines)
 }
 
+/// The hero screen's box `told` of `style` laid out (since E24 M6 T3c1b play's hosted screen's
+/// too, `crate::hero_play`): its fonts and picture decoded from `archives` into a batch of its
+/// own, the picture by the map's art `art` and the catalogue, the box by `layout` in the colours
+/// of `player` ([`laid_out`]); none when its picture is not built or an asset does not decode.
+pub(crate) fn told_box(
+    (archives, layout, art, catalogue): (
+        &[LodArchive<'_>],
+        &message::MessageLayout,
+        &ViewArt,
+        &h3_ui::text::Catalogue,
+    ),
+    (told, style): (&hero::Told, Style),
+    (player, bugs): (u8, Bugs),
+) -> Option<MessageBox> {
+    let mut own = Batch::default();
+    let shown = match told.picture {
+        Some((kind, subtype)) => Some(finds::picture(&art.finds, catalogue, kind, subtype)?),
+        None => None,
+    };
+    let mut names = vec![layout.font.clone(), layout.caption_font.clone()];
+    names.extend(shown.as_ref().map(|p| p.def.clone()));
+    for name in names {
+        let name = name.to_ascii_uppercase();
+        if own.sprite(&name).is_none() && own.font(&name).is_none() {
+            let (_, data) = files::find(archives, &name).ok()??;
+            own.add(&name, &data).ok()?;
+        }
+    }
+    laid_out(&own, layout, (told, style), shown, (player, bugs)).ok()
+}
+
 /// The box `told` of `style` laid out with the fonts and the picture `shown` decoded in `batch`,
-/// in Red's colours, placed as `message_box_layout` 0x4F5D80 places it: centred across, at its
-/// top or centred down.
+/// in the colours of `player` (the recordings' Red's), placed as `message_box_layout` 0x4F5D80
+/// places it: centred across, at its top or centred down.
 fn laid_out(
     batch: &Batch,
     layout: &message::MessageLayout,
     (told, style): (&hero::Told, Style),
     shown: Option<finds::Shown>,
-    bugs: Bugs,
+    (player, bugs): (u8, Bugs),
 ) -> Result<MessageBox, String> {
     let font = |n: &str| {
         batch
@@ -383,16 +562,16 @@ fn laid_out(
             })
         })
         .transpose()?;
-    let mut told_box = message::told(
+    let mut laid = message::told(
         layout,
         (font(&layout.font)?, font(&layout.caption_font)?),
         &told.text,
         style,
         pictures.as_slice(),
-        (0, bugs),
+        (player, bugs),
     );
-    told_box.place_at([-1, told.top.unwrap_or(-1)]);
-    Ok(told_box)
+    laid.place_at([-1, told.top.unwrap_or(-1)]);
+    Ok(laid)
 }
 
 fn write_png(out: &Path, png: &[u8]) -> Result<(), String> {
@@ -429,7 +608,7 @@ mod tests {
                 vec![
                     Input::Hover([100, 20]),
                     Input::Hover([-3, 4]),
-                    Input::Click([5, 6]),
+                    Input::Click([5, 6], false),
                     Input::RightPress([7, 8])
                 ]
             )

@@ -39,7 +39,7 @@ checkpoint_every = 5
 [map]
 path = "fixtures/maps/e10-goal-hero-36.h3m"
 hash = "0x9049766f8bcefc79"
-import_version = 35
+import_version = 36
 
 [result]
 day = 1
