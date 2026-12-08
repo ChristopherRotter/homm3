@@ -20,8 +20,10 @@
 //! `pathfinder_teleport_exits` 0x56A400, `pathfinder_gate_exit` 0x56A730, the start's own at
 //! once), and mode [`SearchMode::Plan`] has the hero's jumps (CPU-PTH-007: the Door legs, the Fly
 //! stretch, the sea spells, the boat node of Summon Boat and the boat marks; from mode 4 the
-//! boarding and landing with the day's rest). Not in the engine: the Castle Gate and Town Portal
-//! (E09, `AI-STUB-22`), the Sanctuary and the Quest Guard (E12, `AI-STUB-23`).
+//! boarding and landing with the day's rest). Since E12 T8b the Sanctuary (ADV-OBJ-011): another
+//! owner's hero on one only flown over in every mode (0x4B2842), an empty one's entrance in mode
+//! [`SearchMode::Threat`] (0x4B263F). Not in the engine: the Castle Gate and Town Portal (E09,
+//! `AI-STUB-22`) and the Quest Guard (E12, `AI-STUB-23`).
 
 use alloc::sync::Arc;
 use alloc::vec;
@@ -432,8 +434,10 @@ impl Frame {
 /// the tile by its kind).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Class {
-    /// 34: another hero, of this owner.
-    Hero(PlayerId),
+    /// 34: another hero, of this owner; `refuge` when it stands on a Sanctuary's entrance and
+    /// this owner is not the searching hero's (`pathfinder_hero_sanctuary` 0x4B2842: the hero's
+    /// record read, `+0x10` set and `+0xC` 80, its `+0x22` against the searching hero's; E12 T8b).
+    Hero { owner: PlayerId, refuge: bool },
     /// 8: an empty boat.
     Boat,
     /// 98: a town.
@@ -455,6 +459,8 @@ enum Class {
     Teleporter(Teleporter),
     /// Any other.
     Other,
+    /// 80: a Sanctuary's entrance, no hero on it (E12 T8b).
+    Sanctuary,
 }
 
 /// A teleporter's entrance as the search goes through it (CPU-PTH-006; the engine's channels,
@@ -487,6 +493,10 @@ enum Occupant {
     Boat,
     /// Another hero, of this owner.
     Hero(PlayerId),
+    /// Another hero, of this owner, in refuge from the searching hero
+    /// ([`AdventureState::refuge`]: on a Sanctuary's entrance, of another owner), told apart once
+    /// a search (E12 T8b), so the spot's read adds no lookup.
+    Refuge(PlayerId),
 }
 
 /// A tile's terrain as the search reads it: the map item's terrain (`+4`), rock (9) or water (8).
@@ -779,7 +789,17 @@ impl<A: SearchAsks> Search<'_, A> {
         let live = self.state.live(pos, tile);
         let entrance = match occupant {
             Some(Occupant::Hero(owner)) => Some(Entrance {
-                class: Class::Hero(owner),
+                class: Class::Hero {
+                    owner,
+                    refuge: false,
+                },
+                not_entered: true,
+            }),
+            Some(Occupant::Refuge(owner)) => Some(Entrance {
+                class: Class::Hero {
+                    owner,
+                    refuge: true,
+                },
                 not_entered: true,
             }),
             Some(Occupant::Boat) => Some(Entrance {
@@ -815,9 +835,9 @@ impl<A: SearchAsks> Search<'_, A> {
             .map(|&(_, occupant)| occupant)
     }
 
-    /// The tile at `pos` as a step reads it: another hero is an entrance of class 34, an empty
-    /// boat one of class 8, a visitable tile one of its object's class if its visit is built,
-    /// else blocked.
+    /// The tile at `pos` as a step reads it: another hero is an entrance of class 34 (in refuge on
+    /// a Sanctuary or not), an empty boat one of class 8, a visitable tile one of its object's
+    /// class if its visit is built, else blocked.
     fn read(&self, pos: Pos) -> Tile {
         self.spot(pos).tile
     }
@@ -839,6 +859,7 @@ impl<A: SearchAsks> Search<'_, A> {
             },
             Effect::SubterraneanGate => Class::Teleporter(Teleporter::Gate),
             Effect::Whirlpool(_) => Class::Teleporter(Teleporter::Whirlpool(visit.object)),
+            Effect::Sanctuary => Class::Sanctuary,
             _ => Class::Other,
         };
         Entrance {
@@ -1305,11 +1326,20 @@ impl AdventureState {
             .boats()
             .filter(|(_, boat)| !boat.aboard && !boat.gone)
             .map(|(_, boat)| (boat.tile, Occupant::Boat));
+        // A hero in refuge from this one (E12 T8b): on a map without a Sanctuary asked of none.
+        let sanctuaries = map.any_sanctuary();
         let others = self
             .heroes()
             .iter()
             .filter(|other| other.id != hero.id)
-            .map(|other| (other.pos, Occupant::Hero(other.owner)));
+            .map(|other| {
+                let occupant = if sanctuaries && self.refuge(part, hero.owner, other) {
+                    Occupant::Refuge(other.owner)
+                } else {
+                    Occupant::Hero(other.owner)
+                };
+                (other.pos, occupant)
+            });
         for (pos, occupant) in boats.chain(others) {
             let at = occupants.partition_point(|&(tile, _)| tile < pos);
             occupants.insert(at, (pos, occupant));

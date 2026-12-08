@@ -405,3 +405,26 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   than the pace, and an upload's time running out; `net`'s places, `upload`'s pace and mapping.
 - **Checks:** `h3-protocol` and `h3-server` tested and linted; the scoped verify (server); the
   pull request's CI.
+
+### M8 T2c2b — the lobby names the rules for hosts' maps (2026-12-08)
+
+- **The cut** (the user at T2c2b's start, 2026-12-08): where the rules are listed (offered: the
+  lobby's `Games`, the server's card, both): **the lobby's `Games`**; the server's upload bound
+  listed too (offered: no, one field): **no**, `MapTooLarge` at the opening tells it; **kept
+  whole**, one `cross-lane` pull request. The SoD copies of Faeries, All for One and Ascension
+  staged for T2c3 at the session's start (`original-data/sod-maps/`, gitignored).
+- **Built** (design §8.8; protocol v119; `cross-lane`: `h3-protocol`, `h3-server`):
+  `wire::game::HostRules`; `ServerMessage::Games`' `host_rules`; `map::game::host_rules` and the
+  rules' `identity` shared with `manifest` and `map_offer`; `Lobby::new` taking the three lists;
+  `whole::host::HostRules::info` built at start; `whole::computer`; the test client's
+  `host_rules`.
+- **Agent decisions** (change freely): the entry's name and field order (an offer's, the map
+  left out); the list after `maps`; no description of a ruleset for a person yet (T7's).
+- **Tests**: `h3-protocol`: the entry against the manifest (`game_manifest.rs`), the lobby's list
+  (`lobby.rs`), a `Games` sample with an entry (`wire.rs`; the mutation tests take it);
+  `h3-server`'s `tests/upload.rs`: two rules listed in order with their difficulty, computer,
+  clock and packs, their hashes distinct, an upload under the listed id whose `GameJoined`
+  manifest names the rules as listed, and none listed by a server without any.
+- **Checks:** `h3-protocol` (the mutation tests) and `h3-server` tested; the scoped verify
+  (server, with the original data) and `check-lane --cross-lane`; `cargo check --workspace
+  --all-targets`; the clients' full check (`verify-once.sh clients`); the pull request's CI.

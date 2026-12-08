@@ -330,3 +330,44 @@ the new base type the checkpoints of 41 and 48 final hashes; all verify. The bot
 `engine.adventure` lines (`80a23a50b07e86d8`, `cross-lane`); nothing else moved. The ai lane told
 (its inbox: its crate's match arm, the reports); the map-client lane is told at T8c, when a
 Sanctuary can stand on a map.
+
+### T8b, the Sanctuary in the computer's search (2026-12-08, `adventure/e12-t8b`, `cross-lane`)
+
+The search's two sites (design note §5; `AI-STUB-23`'s Sanctuary half, `cross-lane` in the ai
+lane's `h3_game::computer` and catalog, decision 7). **0x4B2842, every mode:** the occupants are
+listed once a search; another hero is `Occupant::Refuge` when `AdventureState::refuge` holds (on a
+Sanctuary's entrance, of another owner than the searching hero's; asked only on a map with a
+Sanctuary), its spot class 34 with `refuge` (`Class::Hero { owner, refuge }`, the agent's call for
+the note's `Class::Refuge`: every reader of class 34, the water branch, the weigh, the teleporters'
+exits and `pass_through`, keeps reading it as 34); `expand` makes it a flight only, without a
+place, after the water and landing branches and before the weigh (the original's order: the
+weigh from mode 4 still runs). **0x4B263F, mode 3:** `entrance_of` maps `Effect::Sanctuary` to
+`Class::Sanctuary` (80; `pass_through`'s default, an entered class), and the threat loop alone
+(`THREAT`) makes an empty entrance a flight only, without a place. **The step-off:** a computer's
+hero on a Sanctuary (`objects::beneath`, the kind) does not step off it. **Class 80:** `number_of`
+gives the kind 80 (listed, so the claims apply to it without AI-QUIRK-1).
+
+**Found, asked (ADV-Q72, decision 42):** read through to `pass_through`, the refuge's stop (class
+34, no place) gets no flying copy (0x4B2D3D needs bit 10), so it is a leaf in the human's mouse
+search (mode 0) and the computer's modes 1 and 2, gone past from mode 3 for an enemy's, never for
+an ally's: the original's human has no flight over such a hero (D-46's mechanics; the survey's
+§3.2 said so), where T8a's rule (design note §3) lets a flight pass for every player. The user
+chose a batch row first: MOB-1 row 7, T8a's rule kept until it plays (D-98, survey §6.2). The
+route (F4) follows the search as read: no route over it.
+
+**Measured** (`homm3-bench-regression`; `master` c35daee in `target/wt-master`, the same sandbox):
+`computer-turns-towns-36` 25 852 387 387 Ir against `master`'s 25 800 596 407 (+0.20 %; +1.94 %
+against its baseline, `master` itself +1.73 %), the same games (`insert`, `is_explored` to the
+instruction): the read-ahead's tile closure +32.7 M (+1.7 %, its code: the class match), `malloc`
++22.6 M (the heap's paths, no allocation of the search changed: `Spot`, `Entrance`, `Class`,
+`Occupant` sizes as `master`'s, `-Zprint-type-sizes`), the computer's loop −22.2 M. Neither the
+occupant as a variant nor `Class::Sanctuary` placed last moved a count. Not re-baselined. After
+`master` 3996992 (#1517 to #1520, their games) merged in: 25 426 019 671 Ir (+0.25 % against the
+baseline).
+
+**Tests:** `search/tests.rs` (another owner's hero on a Sanctuary in each mode: a walker neither
+stops nor passes, a flyer's stop without a place a leaf below mode 3 and gone past from it, no
+route onto it nor over it; an ally's a leaf in mode 3; an own hero a place and a stop in each
+mode; an empty Sanctuary in mode 3 only flown over, a stop elsewhere, mode 0's a leaf), `h3-game`'s
+`plan/tests.rs` (the step-off on a Sanctuary none; class 80) with a `t:sanctuary` in the object
+value fixture. No map holds a Sanctuary until T8c: no replay, report or game moved.

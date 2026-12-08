@@ -145,6 +145,10 @@ fn rules_with(faithful: bool, slips: bool) -> Rules {
                     ObjectKindDef::Whirlpool { divisor: 2 },
                 ),
             ]);
+            // The Sanctuary (E12 T8b), entered, not from above, as the base pack's.
+            let sanctuary = ObjectKindDef::Sanctuary;
+            part.object_types
+                .push(ty("t:sanctuary", Visit::Enter, false, sanctuary));
         },
     )
 }
@@ -2694,4 +2698,115 @@ fn a_route_at_sea_starts_its_new_day_at_the_sea_s_maximum() {
     let days = |x| (p(x, 0), 2, u32::from(x > 1));
     assert_eq!(sailed(true), ((1..=5).map(days).collect(), 1500));
     assert_eq!(sailed(false), ((1..=5).map(days).collect(), 1400));
+}
+
+/// A corridor of five grass tiles between rock with a one-tile Sanctuary on its third, red's hero
+/// [`HERO`], a pikeman, on its first and, when `owner` names one, hero 2 of that owner on the
+/// Sanctuary; red and blue one team when `allied`. Every tile explored.
+fn sanctuary(rules: &Rules, owner: Option<u8>, allied: bool) -> AdventureState {
+    let owned = corridor('g');
+    let mut heroes = vec![hero_at(1, 0, p(0, 1), &[PIKEMAN])];
+    heroes.extend(owner.map(|owner| hero_at(2, owner, p(2, 1), &[PIKEMAN])));
+    let mut setup = coasted(&rows(&owned), heroes);
+    let at = object(rules, "t:sanctuary", p(2, 1), None, Holds::Nothing);
+    setup.map.objects.push(at);
+    if allied {
+        setup.seats[1].team = 0;
+    }
+    let mut state = started(rules, &setup).unwrap();
+    state.explore_all();
+    state
+}
+
+// covers: ADV-OBJ-011, CPU-PTH-003, CPU-PTH-005
+#[test]
+fn another_owner_s_hero_on_a_sanctuary_is_only_flown_over_in_every_mode() {
+    let rules = rules();
+    let flyer = store(&[(FLYING, 1)]);
+    let modes = [
+        SearchMode::Mouse,
+        SearchMode::Local,
+        SearchMode::Claims,
+        SearchMode::Threat,
+        SearchMode::Plan,
+        SearchMode::Replan,
+    ];
+    // Blue's hero on the Sanctuary (0x4B2842): a walker neither stops there nor passes it.
+    let state = sanctuary(&rules, Some(1), false);
+    for mode in modes {
+        let found = search(&rules, &state, &start(p(0, 1), mode));
+        assert_eq!(found.node(p(1, 1)).map(|node| node.cost), Some(100));
+        assert_eq!(
+            (found.node(p(2, 1)), found.pass_node(p(2, 1))),
+            (None, None),
+            "{mode:?}"
+        );
+        assert_eq!(found.node(p(3, 1)), None, "{mode:?}");
+    }
+    // A flyer: a stop without a place, no flying copy (so no place there); below mode 3 a leaf
+    // (another hero's stop, CPU-PTH-005), from mode 3 gone past, as another team's hero.
+    for mode in [SearchMode::Local, SearchMode::Claims, SearchMode::Threat] {
+        let found = search_with(&rules, &state, &flyer, &start(p(0, 1), mode), &NoAsks);
+        assert_eq!(found.node(p(2, 1)), None, "{mode:?}");
+        let over = found.pass_node(p(2, 1)).unwrap();
+        assert_eq!(over.marks, passed(2) | FLY | STOP, "{mode:?}");
+        let beyond = found.node(p(3, 1)).map(|node| node.cost);
+        let gone_past = mode == SearchMode::Threat;
+        assert_eq!(beyond, gone_past.then_some(300), "{mode:?}");
+    }
+    // The human's route (F4, mode 0) has no path onto it nor over it.
+    assert!(route_on(&rules, &state, &flyer, p(2, 1)).is_none());
+    assert!(route_on(&rules, &state, &flyer, p(3, 1)).is_none());
+    // An ally's hero there too (the owner test, E12 decision 22): its stop a leaf in every mode.
+    let state = sanctuary(&rules, Some(1), true);
+    assert!(state.allied(RED, BLUE));
+    let found = search(&rules, &state, &start(p(0, 1), SearchMode::Threat));
+    assert_eq!(found.node(p(2, 1)), None);
+    let found = search_with(
+        &rules,
+        &state,
+        &flyer,
+        &start(p(0, 1), SearchMode::Threat),
+        &NoAsks,
+    );
+    assert!(found.pass_node(p(2, 1)).is_some());
+    assert_eq!(found.node(p(3, 1)), None);
+    // Red's own hero there is met as anywhere: a place and a stop, in every mode.
+    let state = sanctuary(&rules, Some(0), false);
+    for mode in modes {
+        let found = search(&rules, &state, &start(p(0, 1), mode));
+        let own = found.node(p(2, 1)).map(|node| node.marks);
+        assert_eq!(own, Some(placed(2) | STOP), "{mode:?}");
+    }
+}
+
+// covers: ADV-OBJ-011, CPU-PTH-003
+#[test]
+fn from_mode_3_an_empty_sanctuary_s_entrance_is_only_flown_over() {
+    let rules = rules();
+    let flyer = store(&[(FLYING, 1)]);
+    let state = sanctuary(&rules, None, false);
+    // Mode 3 (0x4B263F): no place there; a walker neither stops there nor passes it, a flyer
+    // passes over it (an entered object's stop, gone past).
+    let found = search(&rules, &state, &start(p(0, 1), SearchMode::Threat));
+    assert_eq!(
+        (found.node(p(2, 1)), found.pass_node(p(2, 1))),
+        (None, None)
+    );
+    assert_eq!(found.node(p(3, 1)), None);
+    let threat = start(p(0, 1), SearchMode::Threat);
+    let found = search_with(&rules, &state, &flyer, &threat, &NoAsks);
+    assert_eq!(found.node(p(2, 1)), None);
+    let over = found.pass_node(p(2, 1)).map(|node| node.marks);
+    assert_eq!(over, Some(passed(2) | FLY | STOP));
+    assert_eq!(found.node(p(3, 1)).map(|node| node.cost), Some(300));
+    // Any other mode: an entered object's stop, a place; mode 0's stop a leaf, the others' gone
+    // past (CPU-PTH-005's default).
+    for mode in [SearchMode::Mouse, SearchMode::Local, SearchMode::Plan] {
+        let found = search(&rules, &state, &start(p(0, 1), mode));
+        let entrance = found.node(p(2, 1)).map(|node| node.marks);
+        assert_eq!(entrance, Some(placed(2) | STOP), "{mode:?}");
+        let beyond = found.node(p(3, 1)).is_some();
+        assert_eq!(beyond, mode != SearchMode::Mouse, "{mode:?}");
+    }
 }

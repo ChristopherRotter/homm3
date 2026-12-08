@@ -13,9 +13,9 @@ use h3_sim::adventure::replay::map_content_hash;
 
 use super::game::{RULES, round_trips};
 use crate::map;
-use crate::map::game::{key_tables, manifest, map_offer, offer_clock};
+use crate::map::game::{host_rules, key_tables, manifest, map_offer, offer_clock};
 use crate::session::game::{Allowance, Clock};
-use crate::wire::game::{Computer, GameRecordHeader, MapIdentity, MapOffer, OfferClock};
+use crate::wire::game::{Computer, GameRecordHeader, HostRules, MapIdentity, MapOffer, OfferClock};
 use crate::wire::{ServerMessage, WireU64};
 
 /// A golden adventure replay's map, as the manifest names it.
@@ -148,6 +148,42 @@ fn a_map_offer_names_the_maps_size_players_and_rules() {
         increment_ms: 10_000,
     };
     assert_eq!(offer_clock(&Clock::UNLIMITED), unlimited);
+}
+
+/// E24 M8 T2c2b: the rules for hosts' maps name what a map offer names of its rules, its games'
+/// difficulty, computer and clock, and no map.
+#[test]
+fn the_rules_for_hosts_maps_name_a_map_offers_rules_and_no_map() {
+    let rules = &*RULES;
+    let clock = Clock {
+        turn_ms: None,
+        level_up_ms: Some(u64::MAX),
+        battle: Allowance {
+            base_ms: 180_000,
+            increment_ms: 10_000,
+        },
+    };
+    let listed = host_rules("custom", (rules, 3), (Computer::Fair, &clock));
+    let m = manifest(rules, golden_map());
+    assert_eq!(
+        listed,
+        HostRules {
+            id: String::from("custom"),
+            difficulty: 3,
+            packs: m.packs,
+            profile: m.profile,
+            options: m.options,
+            ruleset_hash: m.ruleset_hash,
+            computer: Computer::Fair,
+            clock: OfferClock {
+                turn_ms: None,
+                level_up_ms: Some(u32::MAX),
+                battle_ms: 180_000,
+                increment_ms: 10_000,
+            },
+        }
+    );
+    round_trips(&listed);
 }
 
 #[test]

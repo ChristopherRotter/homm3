@@ -203,6 +203,10 @@ fn the_claims_take_the_classes_0_to_36_and_the_numbers_part_the_merged_classes()
     assert_eq!(of("t:chart", Class::Other, &post, false), 99);
     let guild = market(vec![MarketScreen::Sell]);
     assert_eq!(of("t:chart", Class::Other, &guild, false), u8::MAX);
+    // A Sanctuary its class 80, listed (E12 T8b).
+    let sanctuary = ObjectKind::Sanctuary;
+    assert_eq!(of("t:sanctuary", Class::Other, &sanctuary, false), 80);
+    assert!(claimed(80, false));
 }
 
 // covers: CPU-PLN-002
@@ -1359,7 +1363,7 @@ fn a_run_starts_from_the_carried_destination_and_writes_the_kept_plan() {
     assert_eq!((outcome, plans), (Outcome::Nothing, Plans::default()));
 }
 
-// covers: CPU-PLN-006
+// covers: CPU-PLN-006, ADV-OBJ-011
 #[test]
 fn a_hero_on_an_object_with_nothing_to_do_steps_off_to_its_cheapest_free_neighbour() {
     let rules = fixture::rules();
@@ -1419,6 +1423,14 @@ fn a_hero_on_an_object_with_nothing_to_do_steps_off_to_its_cheapest_free_neighbo
     let plain = world(&rules, &[], edit);
     let case = Case::new(&plain, &rules);
     let none = Reads::of(&case).red((&plain, &rules), |planner| {
+        let search = planner.search(1000, planner.asking(None)).unwrap();
+        planner.step_off(&search)
+    });
+    assert_eq!(none, None);
+    // On a Sanctuary (E12 T8b): no step either.
+    let refuge = world(&rules, &[("t:sanctuary", p(5, 5))], edit);
+    let case = Case::new(&refuge, &rules);
+    let none = Reads::of(&case).red((&refuge, &rules), |planner| {
         let search = planner.search(1000, planner.asking(None)).unwrap();
         planner.step_off(&search)
     });

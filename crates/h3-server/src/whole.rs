@@ -169,10 +169,7 @@ impl MapOffer {
             content_hash: WireU64(map.content_hash),
             import_version: map.import_version,
         };
-        let computer = match config.computer {
-            config::Computer::Fair => Computer::Fair,
-            config::Computer::AllSeeing => Computer::AllSeeing,
-        };
+        let computer = computer(config.computer);
         let clock = config.clock();
         let info = map_offer(
             (&config.id, name),
@@ -191,6 +188,14 @@ impl MapOffer {
             #[cfg(test)]
             seeds: config.seeds,
         })
+    }
+}
+
+/// The computer `kind` names, as the lobby shows it (an offer's or the rules for hosts' maps').
+pub(crate) const fn computer(kind: config::Computer) -> Computer {
+    match kind {
+        config::Computer::Fair => Computer::Fair,
+        config::Computer::AllSeeing => Computer::AllSeeing,
     }
 }
 

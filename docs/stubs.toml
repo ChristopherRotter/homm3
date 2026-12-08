@@ -462,8 +462,8 @@ epic   = "E09"
 
 [[stub]]
 id     = "AI-STUB-23"
-where  = "crates/h3-adventure/src/search/expand.rs::Search::expand"
-reason = "The original's computer search (E31 T2i0): the Sanctuary (class 80: in mode 3 its entrance only flown over, 0x4B263F; another player's hero standing on one only flown over in every mode, 0x4B2842) and the Quest Guard (pathfinder_pass_through's case 215, pathfinder_quest_guard_case 0x56ABD3: from mode 4 by its quest and the hero's colour); the engine has neither until E12, which lifts it `cross-lane` in that increment's pull request (E12 decision 7)"
+where  = "crates/h3-adventure/src/search/through.rs::Search::pass_through"
+reason = "The original's computer search (E31 T2i0): the Quest Guard (pathfinder_pass_through's case 215, pathfinder_quest_guard_case 0x56ABD3: from mode 4 by its quest and the hero's colour); the engine has none until E12's increment 2, which lifts it `cross-lane` in that increment's pull request (E12 decision 7). Its Sanctuary half (0x4B263F, 0x4B2842, the step-off's class 80) lifted by E12 T8b"
 epic   = "E12"
 
 [[stub]]
