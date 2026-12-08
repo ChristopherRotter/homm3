@@ -558,7 +558,10 @@ fn the_golden_replays_run_through_the_session() {
     assert!(seen.clocks > 0, "{seen:?}");
     assert!(seen.decisions > 0, "{seen:?}");
     // 270 and 275 when measured (E24 M8 T3c).
-    assert!(seen.facts.0 > 200 && seen.facts.1 > seen.facts.0, "{seen:?}");
+    assert!(
+        seen.facts.0 > 200 && seen.facts.1 > seen.facts.0,
+        "{seen:?}"
+    );
     assert_eq!(seen.restores, 169, "{seen:?}");
     // The server's bounds counted, never met (E16 M5 T18: 26 and 348 when measured; T20: the
     // system's 505 in one battle).

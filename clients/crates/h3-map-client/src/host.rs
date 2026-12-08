@@ -51,7 +51,7 @@ use h3_protocol::session::game::{
 };
 use h3_protocol::wire::game::{
     ArmyStack, GameAnswer, GameCommand, GameEvent, GameManifest, GameObservation, GameQuery,
-    GameReject, HeroFacts, MapIdentity,
+    GameReject, MapIdentity,
 };
 use h3_protocol::wire::{Command, Query, ServerMessage, Target, WireU64};
 use h3_sim::adventure::replay::{MapRef, PlayerChoices, Replay, ReplayHeader};
