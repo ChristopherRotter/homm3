@@ -417,3 +417,274 @@ towns = [
 font = "smalfont.fnt"
 font_palette = "game.pal"
 resources = "resource.def"
+
+# The hall (E24 M7 T4c1; docs/epics/E24-design-m7.md §7.25, §7.27: `hall_dialog_create` 0x5C9BE0,
+# `town_hall_run` 0x5D27B0), 800 x 600 at (0, 0): the background (0, its picture by the faction's
+# slot count, `backgrounds`), then each slot's items (`slot`: at the slot's corner, x 34 + 97 x its
+# column, y 37 + 104 x its row (`grid`), the faction's columns and rows the town table's), the
+# status bar (501) and its text (502), the title (503) and Exit (0x7800), in the order the
+# constructor adds them; the background in the viewing player's colours (0x200/0xD). Loader:
+# h3_map_view::town::hall (*provisional*, M7's review list).
+[hall]
+place = [0, 0]
+backgrounds = [
+    { slots = 16, picture = "TPTHBkCs.pcx" },
+    { slots = 17, picture = "TPTHBkRm.pcx" },
+    { slots = 18, picture = "TPTHBkTw.pcx" },
+]
+grid = { origin = [34, 37], step = [97, 104] }
+
+[[hall.items]]
+kind = "picture"
+id = 0
+picture = ""
+at = [0, 0]
+size = [800, 600]
+
+[[hall.items]]
+kind = "picture"
+id = 501
+picture = "TStatBar.pcx"
+at = [3, 555]
+size = [741, 18]
+
+[[hall.items]]
+kind = "label"
+id = 502
+at = [3, 555]
+size = [741, 18]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 1
+
+[[hall.items]]
+kind = "label"
+id = 503
+at = [0, 0]
+size = [800, 30]
+font = "bigfont.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 1
+
+[[hall.items]]
+kind = "button"
+id = 30720
+def = "TPMage1.def"
+at = [748, 556]
+size = [48, 40]
+
+# A slot's items from its corner, their ids 400, 600, 700 and 800 plus the slot's place k in the
+# faction's list: the bar (TPTHBar.def, its frame the slot's look), the name (smalfont, colour 1,
+# centred), the building's picture (the faction's `hall_icons` DEF, its frame the building) and the
+# mark (TPTHChk.def).
+[hall.slot]
+bar = { def = "TPTHBar.def", at = [-1, 71], size = [150, 17] }
+name = { at = [0, 71], size = [150, 17], font = "smalfont.fnt", font_palette = "game.pal", colour = 1, align = 1 }
+picture = { at = [0, 0], size = [150, 70] }
+mark = { def = "TPTHChk.def", at = [135, 54], size = [16, 16] }
+
+# The kingdom's resource bar on the hall (`resource_bar_create` 0x558BA0 with 1: `kresbar.pcx` at
+# (7, 575), 738 x 22, in the viewer's colours), as the adventure layout's `[resource_bar]` with the
+# amounts 76 apart: the seven amounts 1001-1007, the date 1008, each amount's hint area 1009-1015
+# (26 x 18); the client's wide amounts 1016-1022 as the adventure bar's (MCL-Q15 (b)).
+[kingdom_bar]
+place = [7, 575]
+
+[[kingdom_bar.items]]
+kind = "picture"
+id = 1000
+picture = "KResBar.pcx"
+at = [0, 0]
+size = [738, 22]
+
+[[kingdom_bar.items]]
+kind = "label"
+id = 1001
+at = [29, 3]
+size = [50, 18]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 4
+align = 0
+repeat = { count = [7, 1], step = [76, 0] }
+
+[[kingdom_bar.items]]
+kind = "label"
+id = 1016
+at = [29, 3]
+size = [50, 18]
+font = "tiny.fnt"
+font_palette = "game.pal"
+colour = 4
+align = 4
+repeat = { count = [7, 1], step = [76, 0] }
+
+[[kingdom_bar.items]]
+kind = "label"
+id = 1008
+at = [555, 3]
+size = [178, 18]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 4
+align = 1
+
+[[kingdom_bar.items]]
+kind = "area"
+id = 1009
+at = [3, 3]
+size = [26, 18]
+
+[[kingdom_bar.items]]
+kind = "area"
+id = 1010
+at = [79, 3]
+size = [26, 18]
+
+[[kingdom_bar.items]]
+kind = "area"
+id = 1011
+at = [155, 3]
+size = [26, 18]
+
+[[kingdom_bar.items]]
+kind = "area"
+id = 1012
+at = [231, 3]
+size = [26, 18]
+
+[[kingdom_bar.items]]
+kind = "area"
+id = 1013
+at = [307, 3]
+size = [26, 18]
+
+[[kingdom_bar.items]]
+kind = "area"
+id = 1014
+at = [383, 3]
+size = [26, 18]
+
+[[kingdom_bar.items]]
+kind = "area"
+id = 1015
+at = [459, 3]
+size = [26, 18]
+
+# A building's dialog (E24 M7 T4c1, design §7.25: `build_dialog_create` 0x5D55C0, `build_dialog_run`
+# 0x5D5F30) at (202, 40), 395 x 520, casting a shadow (flags 0x12): its background (1, in the
+# viewing player's colours), the building's picture (2: the faction's `hall_icons` DEF), the title
+# (3), the description (4), the requirements (5), the status bar (6) and its text (7), Build's box
+# (8) and Build (0x7802, Enter), Cancel's box (9) and Cancel (0x7801, Escape); then the cost's
+# amounts and pictures (`costs`).
+[build]
+place = [202, 40]
+shadow = [395, 520]
+
+[[build.items]]
+kind = "picture"
+id = 1
+picture = "TPuBuild.pcx"
+at = [0, 0]
+size = [395, 520]
+
+[[build.items]]
+kind = "def"
+id = 2
+at = [124, 49]
+size = [150, 70]
+
+[[build.items]]
+kind = "label"
+id = 3
+at = [0, 20]
+size = [395, 30]
+font = "bigfont.fnt"
+font_palette = "game.pal"
+colour = 7
+align = 1
+
+[[build.items]]
+kind = "label"
+id = 4
+at = [32, 134]
+size = [332, 70]
+font = "medfont.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 5
+
+[[build.items]]
+kind = "label"
+id = 5
+at = [32, 215]
+size = [332, 70]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 5
+
+[[build.items]]
+kind = "picture"
+id = 6
+picture = "StatBar.pcx"
+at = [7, 494]
+size = [381, 19]
+
+[[build.items]]
+kind = "label"
+id = 7
+at = [7, 494]
+size = [381, 19]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 1
+
+[[build.items]]
+kind = "picture"
+id = 8
+picture = "Box64x30.pcx"
+at = [44, 445]
+size = [66, 32]
+
+[[build.items]]
+kind = "button"
+id = 30722
+def = "iBUY30.def"
+at = [45, 446]
+size = [64, 30]
+
+[[build.items]]
+kind = "picture"
+id = 9
+picture = "Box64x30.pcx"
+at = [289, 445]
+size = [66, 32]
+
+[[build.items]]
+kind = "button"
+id = 30721
+def = "iCancel.def"
+at = [290, 446]
+size = [64, 30]
+
+# The cost (`build_dialog_run`'s table by the count n of its resources): the places [x, y] of the
+# n entries, each its amount (%d, smalfont, colour 1, centred) at (x, y + 40), 68 x 20, and
+# `Resource.def`'s frame of the resource at (x + 18, y), 32 x 32. The items' ids are the client's
+# (the original's are all 65535): the amounts 100 on, the pictures 110 on.
+[build.costs]
+resources = "Resource.def"
+amount = { at = [0, 40], size = [68, 20], font = "smalfont.fnt", font_palette = "game.pal", colour = 1, align = 1 }
+picture = { at = [18, 0], size = [32, 32] }
+places = [
+    [[164, 340]],
+    [[124, 340], [204, 340]],
+    [[84, 340], [164, 340], [244, 340]],
+    [[44, 340], [124, 340], [204, 340], [284, 340]],
+    [[84, 303], [164, 303], [244, 303], [124, 377], [204, 377]],
+    [[84, 303], [164, 303], [244, 303], [84, 377], [164, 377], [244, 377]],
+    [[44, 303], [124, 303], [204, 303], [284, 303], [84, 377], [164, 377], [244, 377]],
+]

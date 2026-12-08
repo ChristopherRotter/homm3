@@ -698,6 +698,8 @@ impl<'r> Session<'r> {
             | ClientMessage::ListGames { .. }
             | ClientMessage::CreateGame { .. }
             | ClientMessage::CreateMapGame { .. }
+            | ClientMessage::UploadMap { .. }
+            | ClientMessage::MapPiece { .. }
             | ClientMessage::ListReplays { .. }
             | ClientMessage::FetchArchived { .. }
             | ClientMessage::ListLadders { .. }

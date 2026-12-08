@@ -48,6 +48,7 @@ pub(super) fn view(standing: &[u8]) -> View {
             music: "CstleTown".to_string(),
             display: Vec::new(),
             companions: Vec::new(),
+            hall: None,
             pieces: pieces.to_vec(),
         }],
     };
@@ -704,6 +705,7 @@ fn dwellings_view() -> View {
             music: "CstleTown".to_string(),
             display: Vec::new(),
             companions: Vec::new(),
+            hall: None,
             pieces: pieces.to_vec(),
         }],
     };

@@ -15,9 +15,10 @@
 //! not the original's id (SoD appends Titan's Lightning Bolt), is the one its artifact grants.
 //!
 //! Not here: `ai_hero_equipped_value` 0x433C60 (the hero's value as equipped), with the
-//! arrangements that ask it (E31 T3f, `super::equip`); the victory condition's artifact
-//! (5 000 000, `AI-STUB-16`, E10); the hero's reads its owner's towns would change (the Grail
-//! structures' morale and luck, the Necromancy buildings; the share capped at 1.0: `AI-STUB-17`).
+//! arrangements that ask it (E31 T3f, `super::equip`); the hero's reads its owner's towns would
+//! change (the Grail structures' morale and luck, the Necromancy buildings; the share capped at
+//! 1.0: `AI-STUB-17`). The victory condition's artifact (5 000 000) since E31 T5a
+//! ([`hero_value`], `super::conditions`).
 
 use alloc::vec::Vec;
 
@@ -31,11 +32,13 @@ use h3_heroes::{ArtifactInstance, BattleBonuses, Position, derive_battle_hero};
 use h3_kernel::arith::{SINGLE_BITS, SignedX87, X87};
 use h3_towns::{Town, TownRecord, index_creature};
 
+use super::conditions::{self, MUST};
 use super::fight::{self, Fighter};
 use super::slips;
 use super::spells::{self, SpellGains};
 use super::start::Record;
 use super::turn::{counted, primary_sum_of, towns_of};
+use crate::conditions::Goal;
 use crate::{GameRuleset, GameState};
 
 #[cfg(test)]
@@ -1113,9 +1116,10 @@ fn alliance(v: &Valued<'_>, artifact: ArtifactTypeId, p: i32, counted: bool) -> 
 /// the shooters' `AI × count / 40` summed stack by stack; the First Aid Tent the largest, from 0,
 /// of its stacks' one creature's AI value, scaled by `h / hp` where the tent heals less than its
 /// hit points, `h = trunc((1 + First Aid's bonus) × 25.0)`; any other the sum of its effects'
-/// values ([`TABLE`]) and, for a combination, of each part's (the victory condition's artifact's
-/// 5 000 000 first: `AI-STUB-16`).
-// rule: CPU-ART-009
+/// values ([`TABLE`]) and, for a combination, of each part's, after 5 000 000 when it is the
+/// special goal's artifact to acquire or to carry (goals 0 and 10, no human test; the parts never
+/// count it; 0x4338CA to 0x4338F1, CPU-SIM-013).
+// rule: CPU-ART-009, CPU-SIM-013
 pub(super) fn hero_value(v: &Valued<'_>, item: ArtifactInstance, worn: bool, counted: bool) -> i32 {
     let artifact = item.artifact;
     match artifact.raw() {
@@ -1134,12 +1138,16 @@ pub(super) fn hero_value(v: &Valued<'_>, item: ArtifactInstance, worn: bool, cou
             }),
         TENT => tent(v),
         _ => {
-            // stub: AI-STUB-16
             let core = v.rules.core();
             let parts = core.artifact(artifact).map_or(&[][..], |a| &a.parts[..]);
+            let goal = match conditions::goal(v.state) {
+                Some(Goal::Artifact(a) | Goal::Transport { artifact: a, .. }) => a == artifact,
+                _ => false,
+            };
+            let must = if goal { MUST } else { 0 };
             core::iter::once(artifact)
                 .chain(parts.iter().copied())
-                .fold(0_i32, |sum, id| {
+                .fold(must, |sum, id| {
                     row(id, v.slips).iter().fold(sum, |sum, effect| {
                         sum.wrapping_add(effect.value(v, id, worn, counted))
                     })

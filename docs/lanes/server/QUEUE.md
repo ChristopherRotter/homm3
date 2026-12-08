@@ -8,6 +8,21 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-07 (`map-client-sub1`, E24 M6 T3b3, `map-client/e24-m6-t3b3`, `cross-lane` with the
+  user's consent; **in your paths; for your review**): `h3-server`'s `tests/record.rs` literals
+  follow the re-recorded `army-dialog-s1` (core ruleset hash 0x1fd02fa65de7d89f, its checkpoint
+  and final hash): every hero record wears the Catapult since game state hash v48 (GAM-HER-001).
+
+- 2026-12-08 (the map-client lane, E24 M8 T2c2a, `map-client/e24-m8-t2c2a`, `cross-lane` with
+  the user's consent; **changed in your crates, for your review; nothing to build**): protocol
+  **v118**, a host's map uploaded (`docs/epics/E24-design-m8.md` §8.7): `ClientMessage::UploadMap`,
+  `MapPiece` (base64, `h3_protocol::upload`), `ServerMessage::UploadReady`, ten `Refusal`s (the
+  map's kinds, the upload's); `h3_server::upload` and the connection's task (`net.rs`: an upload's
+  pieces outside the message rates, the read paced by `[limits] host_map_upload_rate`,
+  `host_map_upload_ms`, places by `host_map_uploads` and `host_map_uploads_per_address`, the
+  lobby's deadline waiting while it uploads); the acceptance off the task, then
+  `create_host_map`; the test client's `upload_map`. `MCL-STUB-29` lifted; T2c2b names the rules
+  in the lobby (the next version).
 - 2026-12-07 (the map-client lane, E24 M8 T2c1, `map-client/e24-m8-t2c1`, `cross-lane` with the
   user's consent; **changed in your crates, for your review; nothing to build**): ADR-0018 points
   11 and 12 as amended, the server's side in-process (`docs/epics/E24-design-m8.md` §8.6).
@@ -16,9 +31,8 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
   (accept, refuse whole, store `<data>/maps/<hash>.h3m` before the journal, re-read at a restore,
   a resume and the end); the whole journal's **format 2** (`GameStart::map`; format 1 still read,
   an offer's game); `registry::accept_host_map`, `create_host_map`, `found_source` (a stored map
-  read outside the lock); `Lobby::create_hosted`; `journal::replace_bytes`. No wire yet
-  (`MCL-STUB-29`, T2c2 adds the upload in the next protocol version); stored maps kept until T2c3's retention
-  (`MCL-STUB-30`).
+  read outside the lock); `Lobby::create_hosted`; `journal::replace_bytes`. The wire since T2c2a
+  (above); stored maps kept until T2c3's retention (`MCL-STUB-30`).
 - 2026-12-07 (the town lane, E09 T79a, `town/e09-t79`, `cross-lane` with the user's consent
   (E09 decision 301); **changed in your crate, nothing to build**; the pull request opens with
   T79b): protocol **v117**: `TownCommand::CastleGate { town, target }` (the Castle Gate; the hero

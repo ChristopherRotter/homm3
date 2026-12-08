@@ -29,6 +29,7 @@ use crate::town::tests::{rules_with_adventure, town_pack, towns_core_pack, towns
 use crate::{Actor, GameCommand, GameEvent, GameRuleset, GameSetup, apply};
 
 const RED: PlayerId = PlayerId::new(0);
+const BLUE: PlayerId = PlayerId::new(1);
 const T0: TownId = TownId::new(0);
 const T1: TownId = TownId::new(1);
 /// The dwelling's object index (after the two towns) and its tile.
@@ -740,4 +741,314 @@ fn an_own_towns_value_is_at_most_5_000_000() {
         town_value(a, T0, (0, tile))
     });
     assert_eq!(value, MOST);
+}
+
+/// The special goal `goal`, without the computers' flag.
+fn special(goal: Goal) -> crate::conditions::Victory {
+    crate::conditions::Victory::Special {
+        goal,
+        standard_also: true,
+        computers_too: false,
+    }
+}
+
+// covers: CPU-TWN-001, CPU-SIM-013
+#[test]
+fn an_allys_dwelling_is_worth_nothing_and_the_goal_shares_5_000_000_over_the_dwellings() {
+    let rules = rules();
+    let weights = [tenths(3), SignedX87::ZERO];
+    let record = Record::default();
+    let value = |state: &GameState, imps| {
+        let (mut on_map, details) = red(state);
+        on_map.army = army(&[(0, imps)]);
+        let hero = (on_map, details);
+        ask(state, &rules, &hero, (&record, &weights), |a| {
+            dwelling_value(a, HUT, (0, HUT_AT))
+        })
+    };
+    // Blue's own on red's team: 0; on its own team, the fight and the purchase.
+    let ally = game(&rules, 0, |s| {
+        s.map.objects[HUT].owner = Some(BLUE);
+        s.players[1].team = 0;
+    });
+    assert_eq!(value(&ally, 300), 0);
+    let enemy = game(&rules, 0, |s| s.map.objects[HUT].owner = Some(BLUE));
+    let plain = value(&enemy, 300);
+    assert!(plain > 0);
+    // To flag every dwelling, the map's one (its imps of `t:town`): the whole must, for red (a
+    // human) and not for a computer alone on its team; an own one none.
+    let goal = |edit: fn(&mut GameSetup)| {
+        game(&rules, 0, |s| {
+            s.map.objects[HUT].owner = Some(BLUE);
+            s.victory = special(Goal::Dwellings);
+            edit(s);
+        })
+    };
+    assert_eq!(value(&goal(|_| {}), 300), plain + MUST);
+    assert_eq!(value(&goal(|s| s.players[0].human = false), 300), plain);
+    let own = goal(|s| s.map.objects[HUT].owner = Some(RED));
+    let bought = value(
+        &game(&rules, 0, |s| s.map.objects[HUT].owner = Some(RED)),
+        300,
+    );
+    assert_eq!(value(&own, 300), bought);
+    // A second dwelling halves the share; a dwelling of factionless creatures has none.
+    let two = goal(|s| {
+        let mut second = s.map.objects[HUT].clone();
+        second.anchor = Pos::new(3, 3, 0);
+        s.map.objects.push(second);
+    });
+    assert_eq!(value(&two, 300), plain + MUST / 2);
+    let neutral = rules_edited(
+        (40, 4),
+        |core, _| {
+            // A creature without a faction, keyed for the battle part's fourth row.
+            let mut wisp = core.creatures[0].clone();
+            wisp.key = key("t:elf");
+            wisp.info.faction = None;
+            core.creatures.push(wisp);
+        },
+        |part| {
+            let hut = part.object_types.iter_mut().find(|t| t.key == key("t:hut"));
+            if let Some(ObjectKindDef::Dwelling { creatures, .. }) = hut.map(|t| &mut t.kind) {
+                creatures[0] = key("t:elf");
+            }
+        },
+    );
+    let state = game(&neutral, 0, |s| {
+        s.map.objects[HUT].owner = Some(BLUE);
+        s.victory = special(Goal::Dwellings);
+    });
+    let (mut on_map, details) = red(&state);
+    on_map.army = army(&[(0, 300)]);
+    let hero = (on_map, details);
+    let factionless = ask(&state, &neutral, &hero, (&record, &weights), |a| {
+        dwelling_value(a, HUT, (0, HUT_AT))
+    });
+    let state = game(&neutral, 0, |s| s.map.objects[HUT].owner = Some(BLUE));
+    let plain = ask(&state, &neutral, &hero, (&record, &weights), |a| {
+        dwelling_value(a, HUT, (0, HUT_AT))
+    });
+    assert_eq!(factionless, plain);
+}
+
+// covers: CPU-TWN-002, CPU-SIM-013
+#[test]
+fn a_town_whose_loss_is_the_scenarios_is_worth_5_000_000_more_to_capture() {
+    let rules = rules();
+    let weights = [tenths(1), tenths(25)];
+    let record = Record::default();
+    let value = |state: &GameState, town| {
+        let (mut on_map, details) = red(state);
+        on_map.army = army(&[(0, 300)]);
+        let hero = (on_map, details);
+        let tile = state.adventure().map().town_entrance(town).unwrap();
+        ask(state, &rules, &hero, (&record, &weights), |a| {
+            capture_value(a, town, (0, tile))
+        })
+    };
+    // Red a computer, blue (human) loses with its T1.
+    let plain = game(&rules, 0, |s| s.players[0].human = false);
+    let lost = game(&rules, 0, |s| {
+        s.players[0].human = false;
+        s.loss = Loss::Town(T1);
+    });
+    assert_eq!(lost.loss(), Loss::Town(T1));
+    assert_eq!(value(&lost, T1), value(&plain, T1) + MUST);
+}
+
+/// The town tests' game for a town's value: the sage in T0's garrison, red's hero with 10 imps and
+/// the Grail and a Legion part in its backpack; `edit` made to the setup.
+fn sage_game(rules: &GameRuleset, edit: impl FnOnce(&mut GameSetup)) -> GameState {
+    let mut state = game(rules, 1000, |s| {
+        let mut sage = s.heroes[0].clone();
+        sage.hero_type = rules.core().hero_type_by_key("t:sage");
+        sage.pos = Pos::new(1, 1, 0);
+        sage.army = h3_game_army(&army(&[(1, 2)]));
+        s.heroes.push(sage);
+        edit(s);
+    });
+    let enter = GameCommand::Town(TownCommand::Heroes {
+        town: T0,
+        change: TownHeroChange::Enter,
+    });
+    let mut events: Vec<GameEvent> = Vec::new();
+    apply(&mut state, rules, Actor::Player(RED), enter, &mut events).unwrap();
+    state
+}
+
+/// `hero`'s town value of `town` with `record`.
+fn town_of(
+    (state, rules): (&GameState, &GameRuleset),
+    hero: &(HeroOnMap, HeroDetails),
+    record: &Record,
+    town: TownId,
+) -> i32 {
+    let weights = [tenths(3), SignedX87::ZERO];
+    let tile = Pos::new(1, 1, 0);
+    ask(state, rules, hero, (record, &weights), |a| {
+        town_value(a, town, (0, tile))
+    })
+}
+
+/// Red's first hero with 10 imps, `backpack` its backpack.
+fn carrier(state: &GameState, backpack: &[ArtifactInstance]) -> (HeroOnMap, HeroDetails) {
+    let (mut on_map, mut details) = red(state);
+    on_map.army = army(&[(0, 10)]);
+    details.backpack = backpack.to_vec();
+    (on_map, details)
+}
+
+// covers: CPU-TWN-005, CPU-SIM-013
+#[test]
+fn a_towns_value_reads_the_allies_and_the_goals() {
+    let rules = rules();
+    let none = Record::default();
+    let grail = ArtifactInstance::from(GRAIL);
+    let part = ArtifactInstance::from(ArtifactTypeId::from_raw(118));
+    // An ally's town: its visit value alone.
+    let state = sage_game(&rules, |s| s.players[1].team = 0);
+    let hero = carrier(&state, &[]);
+    let visit = ask(
+        &state,
+        &rules,
+        &hero,
+        (&none, &[tenths(3), SignedX87::ZERO]),
+        |a| visit_value(a, T1),
+    );
+    assert_eq!(town_of((&state, &rules), &hero, &none, T1), visit);
+    // The Grail carried to T0, its building free: without a goal its value to red, under the
+    // goal to build it in T0 the must (the cap), in another town or any town nothing.
+    let at = |goal: Option<Goal>, backpack: &[ArtifactInstance]| {
+        let state = sage_game(&rules, |s| {
+            if let Some(goal) = goal {
+                s.victory = special(goal);
+            }
+        });
+        town_of((&state, &rules), &carrier(&state, backpack), &none, T0)
+    };
+    let plain = at(None, &[]);
+    let with_grail = at(None, &[grail]);
+    assert!(with_grail > plain && with_grail < MOST);
+    assert_eq!(at(Some(Goal::Grail { town: Some(T0) }), &[grail]), MOST);
+    assert_eq!(at(Some(Goal::Grail { town: Some(T1) }), &[grail]), plain);
+    assert_eq!(at(Some(Goal::Grail { town: None }), &[grail]), plain);
+    // To carry an artifact (7) to T0: the must with it, for red (a human); none to T1, none
+    // without it, none for a computer alone on its team.
+    let ring = ArtifactInstance::from(ArtifactTypeId::from_raw(7));
+    let transport = |town| Goal::Transport {
+        artifact: ring.artifact,
+        town,
+    };
+    assert_eq!(at(None, &[ring]), plain);
+    assert_eq!(at(Some(transport(T0)), &[ring]), MOST);
+    assert_eq!(at(Some(transport(T1)), &[ring]), plain);
+    assert_eq!(at(Some(transport(T0)), &[]), plain);
+    let computer = sage_game(&rules, |s| {
+        s.players[0].human = false;
+        s.victory = special(transport(T0));
+    });
+    let alone = sage_game(&rules, |s| s.players[0].human = false);
+    assert_eq!(
+        town_of((&computer, &rules), &carrier(&computer, &[ring]), &none, T0),
+        town_of((&alone, &rules), &carrier(&alone, &[ring]), &none, T0)
+    );
+    // A Legion part that is the goal's artifact counts its must as the garrison hero's value.
+    assert!(at(None, &[part]) < MOST);
+    let carry_part = Goal::Transport {
+        artifact: part.artifact,
+        town: T1,
+    };
+    assert_eq!(at(Some(carry_part), &[part]), MOST);
+}
+
+// covers: CPU-TWN-005, CPU-SIM-013
+#[test]
+fn the_town_to_capture_is_a_must_while_threatened_and_for_a_hero_not_the_strongest() {
+    let rules = rules();
+    let none = Record::default();
+    let threatened = Record {
+        towns: vec![(T0, 1)],
+        ..Record::default()
+    };
+    // Red (a computer, else the build drops the goal) must keep its T0 from blue; a second hero
+    // of red's on (3, 3).
+    let state = |difficulty, goal: Goal, second: bool| {
+        sage_game(&rules, |s| {
+            s.difficulty = difficulty;
+            s.players[0].human = false;
+            s.victory = special(goal);
+            if second {
+                let mut other = s.heroes[0].clone();
+                other.pos = Pos::new(1, 3, 0);
+                s.heroes.push(other);
+            }
+        })
+    };
+    let capture = state(1, Goal::Capture(T0), false);
+    assert_eq!(capture.victory(), special(Goal::Capture(T0)));
+    let other = state(1, Goal::Capture(T1), false);
+    let alone = carrier(&capture, &[]);
+    let plain = town_of((&other, &rules), &carrier(&other, &[]), &none, T0);
+    assert!(plain < MOST);
+    // Threatened: the must in place of the share over the towns.
+    assert_eq!(town_of((&capture, &rules), &alone, &threatened, T0), MOST);
+    let shared = town_of((&other, &rules), &carrier(&other, &[]), &threatened, T0);
+    assert_eq!(shared, plain + 2_500_000);
+    // Not threatened, one hero: nothing more.
+    assert_eq!(town_of((&capture, &rules), &alone, &none, T0), plain);
+    // Two heroes above Easy, each asked with its primary skills at 40 (past the sage's sum and a
+    // quarter): the must for the one not the strongest (the state's sums equal: the later in the
+    // list), none for the strongest, none on Easy, none for another goal.
+    let strong = |state: &GameState, id: HeroId| {
+        let on_map = state.adventure().hero(id).unwrap().clone();
+        let mut details = state.hero(id).unwrap().clone();
+        details.primary = [40, 40, 40, 40];
+        (on_map, details)
+    };
+    let pair = state(1, Goal::Capture(T0), true);
+    let list = pair.adventure().hero_list(RED);
+    assert_eq!(list.len(), 2);
+    assert_eq!(
+        town_of((&pair, &rules), &strong(&pair, list[0]), &none, T0),
+        MOST
+    );
+    let strongest = town_of((&pair, &rules), &strong(&pair, list[1]), &none, T0);
+    assert!(strongest < MOST);
+    let easy = state(0, Goal::Capture(T0), true);
+    let first = easy.adventure().hero_list(RED)[0];
+    assert!(town_of((&easy, &rules), &strong(&easy, first), &none, T0) < MOST);
+    let elsewhere = state(1, Goal::Capture(T1), true);
+    let first = elsewhere.adventure().hero_list(RED)[0];
+    assert!(town_of((&elsewhere, &rules), &strong(&elsewhere, first), &none, T0) < MOST);
+    // The first hero the stronger in the state: it is the strongest, the later one not.
+    let first_strong = sage_game(&rules, |s| {
+        s.players[0].human = false;
+        s.victory = special(Goal::Capture(T0));
+        s.heroes[0].details.primary = Some([20, 20, 20, 20]);
+        let mut other = s.heroes[0].clone();
+        other.pos = Pos::new(1, 3, 0);
+        other.details.primary = Some([1, 1, 1, 1]);
+        s.heroes.push(other);
+    });
+    let list = first_strong.adventure().hero_list(RED);
+    let asked = |at: usize| {
+        town_of(
+            (&first_strong, &rules),
+            &strong(&first_strong, list[at]),
+            &none,
+            T0,
+        )
+    };
+    assert!(asked(0) < MOST);
+    assert_eq!(asked(1), MOST);
+    // A garrison hero whose primary sum and a quarter reaches the hero's holds it: none.
+    let list = pair.adventure().hero_list(RED);
+    let sage = pair.adventure().town_hero(T0).unwrap();
+    let sage_sum = i32::from(primary_sum_of(pair.hero(sage.id).unwrap(), rules.core()));
+    let mut weak = strong(&pair, list[0]);
+    weak.1.primary = [0, 0, 1, 1];
+    let own = i32::from(primary_sum_of(&weak.1, rules.core()));
+    assert!(sage_sum * 5 / 4 >= own, "{sage_sum} {own}");
+    assert!(town_of((&pair, &rules), &weak, &none, T0) < MOST);
 }

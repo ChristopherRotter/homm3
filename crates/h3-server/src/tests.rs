@@ -32,6 +32,7 @@ mod peers;
 mod proxy;
 mod record;
 mod seats;
+mod upload;
 mod watch;
 mod whole;
 mod whole_end;

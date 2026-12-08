@@ -300,12 +300,6 @@ epic   = "E16"
 # epic   = "E24"
 
 [[stub]]
-id     = "MCL-STUB-29"
-where  = "crates/h3-server/src/whole/host.rs::accept"
-reason = "The server accepts a host's map, creates a whole game of it and restores it from its stored file since E24 M8 T2c1 (registry::accept_host_map, create_host_map), but no message reaches them: the upload over the wire, the ruleset's choice and the game's creation from it are T2c2's (the next protocol version). Until then only the server's tests call them (dead code outside tests, expected). Lifted by E24 M8 T2c2"
-epic   = "E24"
-
-[[stub]]
 id     = "MCL-STUB-30"
 where  = "crates/h3-server/src/whole/host.rs::store"
 reason = "A host's map stored in `<data>/maps/` (E24 M8 T2c1) is never removed: its game's end, void or archive leaves it, and games of one map share its file. T2c3 ties it to the archive (kept while a replay names it, the custom map served with it after the end, ADR-0018 point 8) and removes it with the last replay or void journal that names it. Lifted by E24 M8 T2c3"
@@ -416,12 +410,6 @@ reason = "The original's computer player (E31 T2c, AI-Q34): the fight estimate's
 epic   = "E31"
 
 [[stub]]
-id     = "AI-STUB-9"
-where  = "crates/h3-game/src/computer/fight.rs::fight"
-reason = "The original's computer player (E31 T2c): the fight estimate reads the scenario's conditions (ai_army_fight_sim 0x427330: its own factor halved for the victory condition's hero, kind 5; plus 5 000 000 for an enemy hero that is the victory condition's, counting for the player, victory_condition_applies 0x5F15A0, or the loss condition's, kind 1); the engine has no victory or loss conditions: none until E10 increment 2 (survey section 5.4). Re-pointed from E10 (done) to E31 increment 5 (AI-Q60)"
-epic   = "E31"
-
-[[stub]]
 id     = "AI-STUB-10"
 where  = "crates/h3-game/src/computer/start.rs::record"
 reason = "The original's computer player (E31 T2d): the turn start's Eye value (the record's +0x04, ai_eyes_value 0x429910: the scouting value ai_vision_area_value 0x432220 of radius 10 around every Eye of the Magi's entrance, explored or not; 1 000 000 with the turn's flag and a sum above 0) is 0: the engine has no Eye of the Magi (E08 left the information objects out, its decision 394). The vision circle and its 75 class values (ai_vision_area_value, ai_class_scout_values 0x6925AC) are built since T2h (CPU-OBJ-012, h3_game::computer::vision), read by the object value for the Redwood Observatory and the Pillar of Fire. Since T2j the walk's reveal recomputes it (ai_eyes_value_refresh 0x429AB0 after a walk revealed its unexplored destination, 0x526A2B; walk.rs::Walk::reveal): 0 alike. Lifted when the adventure lane builds the Eyes: E12, by the adventure lane `cross-lane` in that increment's pull request (E12 decisions 1, 7; re-pointed from the closed E08 at E12's refinement, ADV-Q68)"
@@ -436,22 +424,10 @@ epic   = "E31"
 # --- rmg (RMG-STUB-<n>) ---
 
 [[stub]]
-id     = "AI-STUB-16"
-where  = "crates/h3-game/src/computer/artifacts.rs::hero_value"
-reason = "The original's computer player (E31 T2f): an artifact that is the victory condition's (game +0x1F89C kind 0, acquire, or 10, transport, its artifact +0x1F8A0) is worth 5 000 000 before its effects (ai_hero_artifact_value 0x4336C0 at 0x4338CA); the engine has no victory or loss conditions: none until E10 increment 2 (survey section 5.4). Re-pointed from E10 (done) to E31 increment 5 (AI-Q60)"
-epic   = "E31"
-
-[[stub]]
 id     = "AI-STUB-17"
 where  = "crates/h3-game/src/computer/artifacts.rs::own_morale_and_luck"
 reason = "The original's computer player (E31 T2f): the hero's reads its owner's towns change are the engine's hero model's: its own morale and luck (hero_morale 0x4E39B0, hero_luck 0x4E36C0) lack the Castle's and Rampart's Grail structures' +2 (game buildings 26 of type 0 and 1), which the engine's battles lack too; its Necromancy share (hero_necromancy_power 0x4E3CD0, read uncapped by the codes 6 and 21) is h3_heroes::necromancy's, capped at 1.0 and without the Necropolis' Amplifier and Soul Prison (HER-NEC-001: with the towns, E09)"
 epic   = "E09"
-
-[[stub]]
-id     = "AI-STUB-18"
-where  = "crates/h3-game/src/computer/towns.rs::town_value"
-reason = "The original's computer player (E31 T2g): the army and town values' reads of the teams and of the victory and loss conditions: an ally's dwelling is worth 0 and an ally's town its visit value (h3_adventure::allied is the player alone until E10's teams); the dwellings to flag (ai_dwelling_value 0x529A30: 5 000 000 over the map's dwellings, victory kind 8), the loss of the capture's town (ai_town_capture_value 0x529CB0: 5 000 000, loss kind 0), and in ai_town_value 0x52AB80 the Grail to build there (kind 4), the artifact to bring there (kind 10) and the town to capture with the threat's and the strongest hero's 5 000 000 (kind 6); since T2h the object value's too (h3_game::computer::objects): an ally's hero is worth 0 (class 34), the mine's share of the flag-all-mines condition (ai_mine_value 0x52A010: 5 000 000 over the mines' list, kind 9; survey 5.5 #6, a slip: the list counts the Lighthouses, ported behind AI-QUIRK-1 when this lifts) and the monster's 5 000 000 as the defeat-a-monster target (ai_monster_value 0x52A140, kind 7); the engine has no victory or loss conditions until E10 increment 2 (survey section 5.4). Re-pointed from E10 (done) to E31 increment 5 (AI-Q60)"
-epic   = "E31"
 
 [[stub]]
 id     = "AI-STUB-19"
@@ -517,12 +493,6 @@ epic   = "E31"
 id     = "AI-STUB-30"
 where  = "crates/h3-game/src/computer/armies/join.rs::Join::next"
 reason = "The original's computer player (E31 T3b): a reward's creatures (grant_rewards 0x49FA90, 0x4A09D4) are joined one stack at a time in slot order, each with no room going straight to ai_join_without_room 0x52BC60 before the next stack's room is tried; the engine joins every stack with room first and opens one army dialog with the rest (ADV-RWD-001, the human's path), which the policy then answers in slot order (CPU-ARM-008): where an earlier stack's join replaces the stack a later one would have merged into, the two differ. The adventure lane's (the reward's giving is shared by the human and the computer)"
-epic   = "E31"
-
-[[stub]]
-id     = "AI-STUB-31"
-where  = "crates/h3-game/src/computer/build.rs::castle_value"
-reason = "The original's computer player (E31 T3c): the build choice's values read the scenario's victory condition: the Citadel's and the Castle's 5 000 000 when the condition is to upgrade this town (game +0x1F89C kind 3, its position) and the fort level it asks is not built (ai_build_castle_value 0x42B670), a hall's 5 000 000 from the hall level it asks (ai_build_hall_value 0x42B8B0, also where = build.rs::hall_value); the engine has no victory or loss conditions until E10 increment 2 (survey section 5.4)"
 epic   = "E31"
 
 [[stub]]

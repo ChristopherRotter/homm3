@@ -12,7 +12,13 @@
 # faction's record); `companions` [hall, piece]: a piece standing once its hall was ever built;
 # `pieces` in the original's drawing order (later pieces draw over earlier ones and win the click
 # map): the building id, its DEF, its place on the screen, its outline PCX ("" none: no outline,
-# no hit zone; the hit zone's PCX is the outline's name with Z as its second letter).
+# no hit zone; the hit zone's PCX is the outline's name with Z as its second letter). Since E24 M7
+# T4c1 `[faction.hall]`, the hall's (docs/epics/E24-design-m7.md §7.25, §7.27): `slots` in
+# `hall_slots` 0x66CF98's order, each [its chain's first building, its column 0 to 6, its row 0 to
+# 4] (`hall_dialog_create` 0x5C9BE0's grid tables, the switch 0x5CA50B); `next` the faction's own
+# steps of `hall_dialog_fill` 0x461190's switch 0x461476 (the slot of `first` shows `shows` once
+# any of `ever` was ever built or any of `standing` stands); `guild_top` the highest Mage Guild a
+# slot shows; `name_dx` what the slots' names move by in x (the Castle's 0, every other's -1).
 
 [table]
 id = "ab"
@@ -69,3 +75,15 @@ pieces = [
     { building = 18, def = "TbElHrd1", x = 689, y = 250, outline = "ToElHrd1" },
     { building = 19, def = "TbElHrd2", x = 689, y = 250, outline = "ToElHrd2" },
 ]
+
+[faction.hall]
+slots = [
+    [30, 0, 3], [31, 2, 3], [32, 4, 3], [33, 6, 3], [34, 1, 4], [35, 3, 4], [36, 5, 4], [0, 3, 1],
+    [5, 4, 0], [6, 5, 1], [14, 1, 1], [7, 2, 0], [10, 0, 0], [16, 6, 0], [18, 5, 2], [17, 3, 2],
+    [21, 1, 2],
+]
+next = [
+    { first = 18, shows = 19, ever = [37] },
+]
+guild_top = 4
+name_dx = -1

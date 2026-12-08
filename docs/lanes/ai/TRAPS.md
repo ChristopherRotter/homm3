@@ -108,8 +108,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - The town fixtures (`crate::town::tests`) start each player with the adventure pack's 2 000
   gold and give the creatures fight values of 0, so every fight estimate on them is lost; a
   second core resource needs a mine of it in the adventure pack. `towns/tests.rs` (E31 T2g)
-  clears the starting resources, sets the fight values and adds the mine. `h3_adventure::allied`
-  is the player alone until E10: a branch for an ally is dead (left out, AI-STUB-18).
+  clears the starting resources, sets the fight values and adds the mine. A special goal the
+  build drops (E10's settle: a hero or town goal whose owner's team holds a human, a loss whose
+  side holds none) reads as the standard one: a test of a value under a condition first checks
+  `state.victory()` or `state.loss()` (E31 T5a).
 - The object value switches on the original's class, which `objects::Class::of` reads from the
   engine's `ObjectKind` and its parameters (CPU-OBJ-001, E31 T2h): a new kind, or a new parameter
   that tells two classes apart (a bonus visitable's days, a gift's price), needs its arm there,

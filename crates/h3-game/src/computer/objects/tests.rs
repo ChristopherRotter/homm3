@@ -28,6 +28,7 @@ use h3_kernel::arith::{DOUBLE_BITS, SINGLE_BITS, SignedX87, X87};
 use h3_towns::TownRuleset;
 
 use super::super::artifacts::Valued;
+use super::super::conditions::{self, MUST};
 use super::super::fight::{self, Fighter, Opponent};
 use super::super::spells::SpellGains;
 use super::super::start::{HeroValues, Record};
@@ -2393,4 +2394,77 @@ fn a_class_asked_of_an_object_of_another_kind_finds_nothing_to_read() {
         assert_eq!(as_class(class), 0, "{class:?}");
     }
     assert_eq!(visits::bonus(&arena), (None, 0));
+}
+
+/// The special goal `goal`, without the computers' flag.
+fn special(goal: crate::conditions::Goal) -> crate::conditions::Victory {
+    crate::conditions::Victory::Special {
+        goal,
+        standard_also: true,
+        computers_too: false,
+    }
+}
+
+// covers: CPU-OBJ-006, CPU-SIM-013
+#[test]
+fn the_goals_monster_and_mines_are_worth_its_must() {
+    use crate::conditions::Goal;
+    let rules = rules();
+    let monster = u32::try_from(index("t:monster")).unwrap();
+    let plain = shared(&rules, |_| {});
+    let wanted = shared(&rules, |s| {
+        s.victory = special(Goal::Monster(Some(monster)))
+    });
+    let other = shared(&rules, |s| {
+        s.victory = special(Goal::Monster(Some(monster)));
+        s.map
+            .objects
+            .push(s.map.objects[index("t:monster")].clone());
+        s.map.objects.last_mut().unwrap().anchor = Pos::new(9, 8, 0);
+    });
+    // Won: the must on the fight; another monster none; lost: the fight alone.
+    let big = |state| of(&with_army(state, &rules, &BIG), "t:monster", 0).0;
+    assert!(big(&plain) > -500_000_000);
+    assert_eq!(big(&wanted), big(&plain) + MUST);
+    let second = with_army(&other, &rules, &BIG)
+        .value(Pos::new(9, 8, 0), 0)
+        .0;
+    assert_eq!(second, big(&plain));
+    let weak = |state| of(&with_army(state, &rules, &[(IMP, 1)]), "t:monster", 0).0;
+    assert!(weak(&plain) <= -500_000_000);
+    assert_eq!(weak(&wanted), weak(&plain));
+    // To flag every mine: the mine's share over the mines' list (the mine and the Lighthouse:
+    // 2 500 000), with AI-QUIRK-1 the Lighthouse its 1 000 alone, without it the share too
+    // (survey §5.5 #6, AI-Q61); the team's none.
+    let mines = |rules: &GameRuleset, owner: Option<PlayerId>| {
+        let state = shared(rules, |s| {
+            s.victory = special(Goal::Mines);
+            s.map.objects[index("t:lighthouse")].owner = owner;
+        });
+        let listed = conditions::ownables(&state, rules, conditions::mine_list);
+        let case = Case::new(&state, rules);
+        (
+            listed,
+            of(&case, "t:mine", 0).0,
+            of(&case, "t:lighthouse", 0).0,
+        )
+    };
+    let mine = of(&Case::new(&plain, &rules), "t:mine", 0).0;
+    assert_eq!(mines(&rules, None), (2, mine + MUST / 2, 1000));
+    let fixed = rules_in("t:fixed");
+    let fixed_mine = of(&Case::new(&shared(&fixed, |_| {}), &fixed), "t:mine", 0).0;
+    assert_eq!(
+        mines(&fixed, None),
+        (2, fixed_mine + MUST / 2, 1000 + MUST / 2)
+    );
+    assert_eq!(mines(&fixed, Some(RED)).2, 0);
+}
+
+// covers: CPU-OBJ-007
+#[test]
+fn an_allys_hero_is_worth_nothing() {
+    let rules = rules();
+    let state = shared(&rules, |s| s.players[1].team = 0);
+    let blue = state.adventure().hero(HeroId::new(1)).unwrap().pos;
+    assert_eq!(Case::new(&state, &rules).value(blue, 0).0, 0);
 }

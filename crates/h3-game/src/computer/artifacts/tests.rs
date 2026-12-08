@@ -984,6 +984,39 @@ fn the_machines_and_the_combinations() {
     assert_eq!(hero_value(&v, item(200), false, false), 0);
 }
 
+// covers: CPU-ART-009, CPU-SIM-013
+#[test]
+fn the_goals_artifact_is_worth_5_000_000_more_its_parts_not() {
+    let rules = rules_of(141, |pack| {
+        pack.artifacts[8].parts = vec![key("t:a7"), key("t:a9")];
+    });
+    let acquire = |raw| {
+        let mut setup = setup();
+        setup.victory = crate::conditions::Victory::Special {
+            goal: Goal::Artifact(ArtifactTypeId::from_raw(raw)),
+            standard_also: true,
+            computers_too: false,
+        };
+        GameState::new(&rules, &setup, 3).unwrap()
+    };
+    let value = |state: &GameState, raw| {
+        let both = hero(state, &rules, &[]);
+        hero_value(&valued(state, &rules, &both), item(raw), false, false)
+    };
+    // The combination's own 1 500 and the goal's must; its part as the goal: the part alone
+    // (250) gains it, the combination's value counts its parts' effects only.
+    let combination = acquire(8);
+    assert_eq!(value(&combination, 8), 1500 + MUST);
+    assert_eq!(value(&combination, 7), 250);
+    let part = acquire(7);
+    assert_eq!(value(&part, 7), 250 + MUST);
+    assert_eq!(value(&part, 8), 1500);
+    // The Catapult without an entry: the must alone; the Ballista's own arm: none.
+    assert_eq!(value(&acquire(3), 3), MUST);
+    let ballista = value(&game(&rules), BALLISTA);
+    assert_eq!(value(&acquire(BALLISTA), BALLISTA), ballista);
+}
+
 // covers: CPU-ART-010
 #[test]
 fn a_value_to_a_hero_is_less_what_it_replaces() {

@@ -14,6 +14,7 @@ use h3_kernel::arith::{SINGLE_BITS, SignedX87, X87};
 
 use super::super::armies::{self, Offer, Plan};
 use super::super::artifacts;
+use super::super::conditions::{self, MUST};
 use super::super::fight::{self, Fighter, Opponent};
 use super::super::towns::{self, Asked};
 use super::super::turn::{meeting_sum_of, primary_sum_of, towns_of};
@@ -21,6 +22,7 @@ use super::{
     LOST, SKILLS, backpack_full, gold_weight, learnable_spell, level, low16, mean, movement,
     resources_value, single, weight,
 };
+use crate::conditions::Goal;
 
 /// An artifact's least value to a player (`ai_artifact_value_to_player` 0x433AA0's floor, which
 /// 0x5280F8 applies again: 10).
@@ -300,9 +302,10 @@ pub(super) fn bank(asked: Asked<'_, '_>, (index, kind): (usize, &ObjectKind), po
 
 /// A wandering monster's value (class 54, `ai_monster_value` 0x52A140; CPU-OBJ-006): the fight
 /// against its creature with its count's low 12 bits as it stands (the word's), spread over the
-/// seven slots (`army_fill_split` 0x44AAA0: slot k the rest over 7 − k). The "defeat a monster"
-/// condition's 5 000 000 waits for the conditions (`AI-STUB-18`).
-// rule: CPU-OBJ-006
+/// seven slots (`army_fill_split` 0x44AAA0: slot k the rest over 7 − k); plus 5 000 000 when the
+/// fight is above −500 000 000 and the special goal is to defeat this monster (goal 7, no human
+/// test; 0x52A172 to 0x52A1C9; CPU-SIM-013).
+// rule: CPU-OBJ-006, CPU-SIM-013
 pub(super) fn monster(asked: Asked<'_, '_>, index: usize, pos: Pos) -> i32 {
     let adventure = state(asked).adventure();
     let creature = adventure
@@ -311,8 +314,13 @@ pub(super) fn monster(asked: Asked<'_, '_>, index: usize, pos: Pos) -> i32 {
         .map(|m| m.creature);
     let count = adventure.monster_count(index).unwrap_or(0) & 0xFFF;
     let army = creature.map_or(Vec::new(), |creature| fill_split(creature, count));
-    // stub: AI-STUB-18
-    fight_against(asked, &army, pos)
+    let v = fight_against(asked, &army, pos);
+    let wanted = u32::try_from(index).ok().map(|i| Goal::Monster(Some(i)));
+    if v > LOST && conditions::goal(state(asked)) == wanted {
+        v.wrapping_add(MUST)
+    } else {
+        v
+    }
 }
 
 /// [`super::gold_offer`]'s test (`ai_gold_offer_answer` 0x527F60; CPU-ANS-002).
@@ -351,9 +359,11 @@ pub(super) fn fill_split(creature: h3_content::CreatureTypeId, count: u32) -> Ve
 /// A mine's value (class 53, `ai_mine_value` 0x52A010; CPU-OBJ-006): 0 when its owner is of the
 /// player's team; else the fight against its guards when it has some, returned when
 /// −500 000 000 or less; plus two days of its income at its resource's weight (truncated), times
-/// 1 plus the blend of its owner (`fight::blend`), in single-precision operands, truncated. The
-/// "flag all mines" condition's share waits for the conditions (`AI-STUB-18`; survey §5.5 #6).
-// rule: CPU-OBJ-006
+/// 1 plus the blend of its owner (`fight::blend`), in single-precision operands, truncated; plus,
+/// when the special goal is to flag every mine (goal 9, no human test), 5 000 000 over the mines'
+/// list, its abandoned mines and Lighthouses counted ([`conditions::mine_list`]; 0x52A0EF to
+/// 0x52A12F; CPU-SIM-013; the Lighthouse's own share: [`super::visits`], survey §5.5 #6).
+// rule: CPU-OBJ-006, CPU-SIM-013
 pub(super) fn mine(asked: Asked<'_, '_>, index: usize, pos: Pos) -> i32 {
     let state = state(asked);
     let adventure = state.adventure();
@@ -386,8 +396,23 @@ pub(super) fn mine(asked: Asked<'_, '_>, index: usize, pos: Pos) -> i32 {
         .plus(SignedX87::ONE)
         .times(single(income.into()))
         .ftol();
-    // stub: AI-STUB-18
-    v.wrapping_add(gained)
+    v.wrapping_add(gained).wrapping_add(mines_share(asked))
+}
+
+/// The special goal to flag every mine's share of an object of the mines' list (goal 9, no human
+/// test; CPU-SIM-013): 5 000 000 over the list's count (mines, abandoned mines and Lighthouses:
+/// `game` +0x4E38C, unsigned), else 0.
+pub(super) fn mines_share(asked: Asked<'_, '_>) -> i32 {
+    let state = state(asked);
+    if conditions::goal(state) == Some(Goal::Mines) {
+        conditions::share(conditions::ownables(
+            state,
+            asked.hero.rules,
+            conditions::mine_list,
+        ))
+    } else {
+        0
+    }
 }
 
 /// A Prison's value (class 62, `ai_prison_value` 0x52A3A0; CPU-OBJ-006): 0 while the player holds
@@ -501,7 +526,8 @@ fn short(sum: u16) -> i16 {
 }
 
 /// The value of meeting the hero `other` on `pos` (class 34; CPU-OBJ-007), `cost` the
-/// candidate's cost: its own player's ([`own_hero`]); an ally's 0 (`AI-STUB-18`); an enemy's the
+/// candidate's cost: its own player's ([`own_hero`]); an ally's 0 (`players_same_team` 0x5296D0
+/// at 0x528C0C); an enemy's the
 /// fight against it and its army (no town), plus, when the cost's low word is within the hero's
 /// points left, the blend of its owner times its threat (the turn start's +0x11D) plus 10 000,
 /// in single-precision operands, truncated; standing at a town's entrance, plus that town's
@@ -520,8 +546,10 @@ pub(super) fn hero(asked: Asked<'_, '_>, other: &HeroOnMap, (pos, cost): (Pos, i
         if other.on_map.owner == player {
             return own_hero(asked, other, cost);
         }
-        // stub: AI-STUB-18
         let adventure = state.adventure();
+        if adventure.allied(other.on_map.owner, player) {
+            return 0;
+        }
         let count = adventure.map().towns().len();
         let town = (0..=u16::MAX)
             .take(count)

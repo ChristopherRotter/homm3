@@ -23,11 +23,10 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59); their tasks in `Q
 or `E31-archive.md`, their records in `E31-log.md`.
 
 - **E31 increment 5** (whole games to a day limit; refined 2026-12-07, AI-Q60, T5: the epic
-  file's "Increment 5", the record `E31-log.md` T5), one session each, in this order:
-  - **T5a** — the scenario's conditions in the values (AI-STUB-9, -16, -18, -31; §5.5 #6 both
-    ways; the teams' reads the stubs name; the computer's kind P +0x34 checked). **Next.**
+  file's "Increment 5", the record `E31-log.md` T5), one session each, in this order (T5a done,
+  AI-Q61):
   - **T5b** — the victory town hold (AI-STUB-33, §5.5 #26 both ways) and F4's stand-up
-    (`Walk::stretch`'s `up_off` and its part of AI-STUB-24 gone; the inbox's F4 item).
+    (`Walk::stretch`'s `up_off` and its part of AI-STUB-24 gone; the inbox's F4 item). **Next.**
   - **T5c** — the host type in `h3_sim::computer` and the env's computer seats (C ABI, `h3env`;
     faithful, evaluation only); the map-client (MCL-STUB-5) and client lanes told.
   - **T5d** — the server's computer seats, `cross-lane` (handed-over and configured colours, the

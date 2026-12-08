@@ -2398,13 +2398,15 @@ def run_drawn(rest):
     towns = [e["id"] for e in tomllib.loads((TOWN / "set.toml").read_text())["still"]]
     town_sequences = [e["id"] for e in
                       tomllib.loads((TOWN / "sequences.toml").read_text())["sequence"]]
+    halls = [f"hall-{e['id']}" for e in tomllib.loads(HALL_SET.read_text())["still"]]
     if only:
         entries = [e for e in entries if e["id"] == only]
         sequences = [e["id"] for e in tomllib.loads(SEQUENCES.read_text())["sequence"]]
         if (not entries and only not in sequences and only not in towns
-                and only not in town_sequences):
-            sys.exit(f"no situation, sequence, town still or town sequence `{only}` (set.toml, "
-                     "sequences.toml, town/set.toml, town/sequences.toml)")
+                and only not in town_sequences and only not in halls):
+            sys.exit(f"no situation, sequence, town still, town sequence or hall still `{only}` "
+                     "(set.toml, sequences.toml, town/set.toml, town/sequences.toml, "
+                     "town/hall.toml as hall-<id>)")
     digests_path = SITUATIONS / "kept" / "drawn.txt"
     recorded = {}
     if digests_path.exists():
@@ -2473,6 +2475,11 @@ def run_drawn(rest):
         t_failed, t_broken = drawn_town(base / "town", only, record)
         failed += t_failed
         broken += t_broken
+    # The hall's stills (E24 M7 T4c1): ours' whole screen against the original's.
+    if only is None or only in halls:
+        h_failed, h_broken = drawn_hall(base / "hall", only, record)
+        failed += h_failed
+        broken += h_broken
     # The town screen's sequences (E24 M7 T2c1): ours' frames against the recorded screens.
     if only is None or only in town_sequences:
         f_failed, f_broken = drawn_town_sequences(base / "town-frames", only, record)
@@ -3215,11 +3222,68 @@ def drawn_town(base, only, record):
         print(f"town {ident}: {verdict}; ours {same}", flush=True)
         digests[ident] = digest
     if record and not broken:
-        lines = ["# Ours at each town still's kept live part (h3map.py drawn --record): the",
-                 "# whole screen's digest (town_digest of its 5-6-5 pixels), `<id> <16 digits>`."]
-        lines += [f"{ident} {digests[ident]}" for ident in sorted(digests)]
-        (TOWN / "kept" / "drawn.txt").write_text("\n".join(lines) + "\n")
+        write_town_drawn(digests)
     return failed, broken
+
+
+def drawn_hall(base, only, record):
+    """`drawn` over the hall's stills (E24 M7 T4c1; the runbook's "The hall's stills"): each drawn
+    by ours from its kept live part (`h3-map-view hall kept/hall-<id>.toml`, which fails when the
+    engine's town or the items are not the original's), its whole screen's digest (`town_digest`)
+    against the original's (the live part's `digest`): `exact`, else `not the original's` (with
+    the differing pixels and their box when the still's capture is in out/hall/<id>/hall.xwd);
+    and ours' digest against town/kept/drawn.txt as `hall-<id>` (`same`, `CHANGED`, `new`); with
+    `record` those written (beside the town stills'). Returns the count not exact or not the same
+    and the count not drawn."""
+    digests = town_drawn_digests()
+    entries = tomllib.loads(HALL_SET.read_text())["still"]
+    failed = broken = 0
+    for e in entries:
+        ident = f"hall-{e['id']}"
+        if only is not None and ident != only:
+            continue
+        kept = TOWN / "kept" / f"{ident}.toml"
+        original = tomllib.loads(kept.read_text()).get("digest") if kept.exists() else None
+        if original is None:
+            print(f"{ident}: no live part kept (capture it: `hall --only {e['id']}`)", flush=True)
+            failed += 1
+            broken += 1
+            continue
+        out = base / e["id"]
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            run(MAP_VIEW, "hall", kept, "--out", out / "ours.png")
+        except (RuntimeError, OSError) as err:
+            print(f"{ident}: the viewer failed ({last_lines(err)})", flush=True)
+            failed += 1
+            broken += 1
+            continue
+        ours = h3cap.png565(out / "ours.png")
+        digest = town_digest(ours)
+        verdict = "exact" if digest == original else "not the original's"
+        cap_path = OUT_HALL / e["id"] / "hall.xwd"
+        if verdict != "exact" and cap_path.exists():
+            cap = h3drive.xwd565(cap_path.read_bytes())
+            verdict += (f": {int((cap != ours).sum())} pixels in "
+                        f"{h3drive.changed_box(cap, ours)}")
+        before = digests.get(ident)
+        same = "new" if before is None else ("same" if before == digest else "CHANGED")
+        failed += not (verdict == "exact" and same == "same")
+        print(f"{ident}: {verdict}; ours {same}", flush=True)
+        digests[ident] = digest
+    if record and not broken:
+        write_town_drawn(digests)
+    return failed, broken
+
+
+def write_town_drawn(digests):
+    """town/kept/drawn.txt from `digests` {id: digest} (the town stills' and, as `hall-<id>`, the
+    hall's)."""
+    lines = ["# Ours at each town still's kept live part (h3map.py drawn --record): the",
+             "# whole screen's digest (town_digest of its 5-6-5 pixels), `<id> <16 digits>`;",
+             "# the hall's stills as `hall-<id>` (E24 M7 T4c1)."]
+    lines += [f"{ident} {digests[ident]}" for ident in sorted(digests)]
+    (TOWN / "kept" / "drawn.txt").write_text("\n".join(lines) + "\n")
 
 
 def town_screen_at(screens, t):

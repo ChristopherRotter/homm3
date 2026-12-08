@@ -30,7 +30,7 @@ pub const KEYS: [&str; 10] = [
 
 /// The neutral buildings' contexts of `map.town.neutral-name` and `map.town.neutral-text` by
 /// building (0 to 16; the Silo's, 15, unused: its faction's own keys name it).
-const NEUTRAL: [&str; 17] = [
+pub(super) const NEUTRAL: [&str; 17] = [
     "mage-guild-1",
     "mage-guild-2",
     "mage-guild-3",
@@ -96,7 +96,7 @@ pub fn press(faction: u8, building: u8, hordes: &[(u8, u8)]) -> Option<Press> {
 }
 
 /// The faction's context word (the catalogue's `<faction>-…` forms), empty past the nine.
-fn faction_word(faction: u8) -> &'static str {
+pub(super) fn faction_word(faction: u8) -> &'static str {
     FACTIONS
         .get(usize::from(faction))
         .copied()

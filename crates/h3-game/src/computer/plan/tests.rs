@@ -1486,10 +1486,11 @@ fn the_search_doubles_its_budget_while_cut_short_without_a_destination_or_with_a
     assert_eq!(walks_to(&outcome), Some(p(11, 11)));
     let (outcome, rng) = run(&mut plans, false);
     assert_eq!((walks_to(&outcome), rng), (Some(p(11, 11)), stream()));
-    // A campfire in danger: valued but scored below 0, it runs again with the doubled budget.
+    // A campfire in danger: valued but scored below 0, it runs again with the doubled budget,
+    // whose new candidate, blue's hero past the first budget, draws (an ally's would be worth
+    // nothing and no candidate, E31 T5a).
     let state = world(&rules, &[("t:campfire", p(1, 0))], |s| {
         s.heroes[1].pos = p(11, 11);
-        s.players[1].team = 0;
     });
     let case = Case::new(&state, &rules);
     let reads = Reads {

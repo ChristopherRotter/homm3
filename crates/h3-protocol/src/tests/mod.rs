@@ -33,6 +33,7 @@ mod mapping;
 mod mutation;
 mod record;
 mod session;
+mod upload;
 mod wire;
 
 use h3_battle::{BattleSetup, BattleState};

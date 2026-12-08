@@ -5,10 +5,10 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_content::{ArtifactType, CreatureFlag, Ruleset};
+use h3_content::{ArtifactType, Ruleset};
 
 use crate::change::{ArtifactPlace, HeroChange};
-use crate::details::{ArtifactInstance, HeroDetails};
+use crate::details::{ArtifactInstance, HeroDetails, catapult};
 use crate::error::MoveError;
 use crate::positions::{Position, full_slot, positions};
 
@@ -223,12 +223,7 @@ fn locks_fit<'a>(
 /// Catapult must be equipped.", GENRLTXT 313; "This item can't be traded.", GENRLTXT 22); VCMI's
 /// `ArtifactUtils::unmovableSlots` are the spell book and the fourth machine.
 fn unmovable(ruleset: &Ruleset, artifact: &ArtifactType) -> bool {
-    let catapult = |machine| {
-        ruleset
-            .creature(machine)
-            .is_some_and(|c| c.flags.contains(CreatureFlag::Catapult))
-    };
-    !carried(ruleset, artifact) && artifact.war_machine.is_none_or(catapult)
+    !carried(ruleset, artifact) && artifact.war_machine.is_none_or(|m| catapult(ruleset, m))
 }
 
 /// Whether the backpack carries `artifact`: it has no slot (the Grail) or its slot's artifacts
