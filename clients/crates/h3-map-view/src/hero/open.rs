@@ -17,7 +17,8 @@
 //!   it). Every one of these ends with nothing selected, the frames drawn again, Split disabled
 //!   and the hover again. A kingdom row with nothing selected (0x4DE358): that hero's screen. Any
 //!   other item its OK box ([`super::pressed`]).
-//! - **A click** (0x200/13, the left button released over a button): Loose and Tight the
+//! - **A click** (0x200/13, the left button released over a button; after it, by the mouse, the
+//!   hover again over what is under it, *provisional*): Loose and Tight the
 //!   formation, Tactics the flag toggled (the engine's commands; the refresh after them keeps the
 //!   selection and disables Split, as `hero_screen_refresh` does), Split the split mode on (the
 //!   frames drawn), Dismiss its question (GENRLTXT 23, a yes/no box centred) whose yes closes the
@@ -147,6 +148,8 @@ pub struct Open {
     child: Option<Child>,
     asked: Asked,
     after: Option<Option<u16>>,
+    point: [i32; 2],
+    again: bool,
     memory: Memory,
 }
 
@@ -175,6 +178,8 @@ impl Open {
             child: None,
             asked: Asked::Nothing,
             after: None,
+            point: [-1, -1],
+            again: false,
             memory,
         }
     }
@@ -234,6 +239,7 @@ impl Open {
     /// mouse holds follows it; else over another item than at the last move, the status line
     /// takes that item's text (items 114 and 115 drawn again). Whether anything changed.
     pub fn moved(&mut self, point: [i32; 2], texts: &Catalogue) -> bool {
+        self.point = point;
         if let Some(child) = &mut self.child {
             return match child {
                 Child::Told(open) => open.moved(point) != Outcome::Nothing,
@@ -272,6 +278,7 @@ impl Open {
         texts: &Catalogue,
     ) -> Answer {
         self.last = None;
+        self.point = point;
         if self.child.is_some() {
             return if right {
                 Answer::Nothing
@@ -425,7 +432,25 @@ impl Open {
             None => {}
         }
         let outcome = self.window.release();
-        self.window_answer(outcome, texts)
+        let answer = self.window_answer(outcome, texts);
+        // The mouse's click on a button: the hover again over what is under it once the click
+        // is done (*provisional*: observed, the recording `tactics-off`; the move's source not
+        // read, presumably the system's at the button's release of the mouse).
+        if matches!(outcome, Outcome::Closed(_)) {
+            match answer {
+                Answer::Command(_) => self.again = true,
+                Answer::Changed | Answer::Nothing => self.hover_point(texts),
+                _ => {}
+            }
+        }
+        answer
+    }
+
+    /// The hover again over the item under the mouse's last point.
+    fn hover_point(&mut self, texts: &Catalogue) {
+        let id = self.item_at(self.point);
+        self.last = Some(id);
+        self.hover(id, texts);
     }
 
     /// The right button released: the box or dialog it held closes.
@@ -673,6 +698,8 @@ impl Open {
             self.selected = None;
             self.frames();
             self.hover(after, texts);
+        } else if core::mem::take(&mut self.again) {
+            self.hover_point(texts);
         }
     }
 

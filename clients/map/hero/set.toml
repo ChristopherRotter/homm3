@@ -11,8 +11,10 @@
 # after it) or `rpress:<x>,<y>` (the right button held to the capture: its box without buttons,
 # no cursor); compared inside the screen's box and the press's box. Since T3b2b2 (design §6.9) a
 # right press's held dialog too (the creature dialog, a hero's quick view) and a question's modal
-# box (`pointer = "keep"`: its cursor's square masked). New entries carry no `differing` until
-# recorded.
+# box (`pointer = "keep"`: its cursor's square masked). Since T3c1a (design §6.10) clicks anywhere
+# in `inputs`, `sclick:<x>,<y>` (Shift held through the click) and `key:<name>` (`enter`, `escape`,
+# `l`, `t`, `b`, `d`, `q`); the right press last; the hero's army and flags after the inputs
+# compared with the engine's. New entries carry no `differing` until recorded.
 
 [[screen]]
 id = "map"
@@ -694,6 +696,7 @@ situation = "hero-army"
 hero = 1
 inputs = ["click:44,517"]
 pointer = "keep"
+differing = 0
 why = "A stack's press selects it: its frame, Split enabled, the hover again (the selected one's 'Select %s')."
 
 [[screen]]
@@ -702,6 +705,7 @@ situation = "hero-army"
 hero = 1
 inputs = ["click:374,517"]
 pointer = "keep"
+differing = 0
 why = "An empty slot's press with nothing selected: nothing, the hover again ('Empty')."
 
 [[screen]]
@@ -710,6 +714,7 @@ situation = "hero-army"
 hero = 1
 inputs = ["click:44,517", "hover:374,517"]
 pointer = "keep"
+differing = 0
 why = "A stack selected, the mouse over an empty slot: 'Move %s' with the selected's plural."
 
 [[screen]]
@@ -718,6 +723,7 @@ situation = "hero-army"
 hero = 1
 inputs = ["click:44,517", "hover:176,517"]
 pointer = "keep"
+differing = 0
 why = "Over the same creature: 'Combine %s'."
 
 [[screen]]
@@ -726,6 +732,7 @@ situation = "hero-army"
 hero = 1
 inputs = ["click:44,517", "hover:110,517"]
 pointer = "keep"
+differing = 0
 why = "Over another creature: 'Exchange %s with %s', the selected's singular first."
 
 [[screen]]
@@ -734,6 +741,7 @@ situation = "hero-army"
 hero = 1
 inputs = ["click:44,517", "click:374,517"]
 pointer = "keep"
+differing = 0
 why = "The selected stack moved into an empty slot (the engine's Move): nothing selected, Split disabled, the hover again."
 
 [[screen]]
@@ -742,6 +750,7 @@ situation = "hero-army"
 hero = 1
 inputs = ["click:44,517", "click:110,517"]
 pointer = "keep"
+differing = 0
 why = "Two stacks swapped."
 
 [[screen]]
@@ -750,6 +759,7 @@ situation = "hero-army"
 hero = 1
 inputs = ["click:44,517", "click:176,517"]
 pointer = "keep"
+differing = 0
 why = "Two stacks of the same creature merged into the target."
 
 [[screen]]
@@ -758,6 +768,7 @@ situation = "hero-army"
 hero = 1
 inputs = ["click:44,517", "click:44,517"]
 pointer = "keep"
+differing = 0
 why = "The selected stack pressed again: its creature dialog at (119, 20), modal, its Dismiss offered (four stacks)."
 
 [[screen]]
@@ -766,6 +777,7 @@ situation = "hero-army"
 hero = 1
 inputs = ["click:44,517", "click:44,517", "click:98,266"]
 pointer = "keep"
+differing = 0
 why = "The creature dialog's Dismiss: its question over the dialog."
 
 [[screen]]
@@ -774,6 +786,7 @@ situation = "hero-army"
 hero = 1
 inputs = ["click:44,517", "click:566,535"]
 pointer = "keep"
+differing = 0
 why = "Split's click: the split mode's frames (the empty slots' and the other Pikemen's, not the selected's)."
 
 [[screen]]
@@ -782,6 +795,7 @@ situation = "hero-army"
 hero = 1
 inputs = ["click:44,517", "click:566,535", "hover:374,517"]
 pointer = "keep"
+differing = 0
 why = "In the split mode over an empty slot: 'Split %s' with the selected's plural."
 
 [[screen]]
@@ -790,6 +804,7 @@ situation = "hero-army"
 hero = 1
 inputs = ["click:44,517", "click:566,535", "click:374,517"]
 pointer = "keep"
+differing = 0
 why = "In the split mode an empty slot's press: the split dialog of both slots."
 
 [[screen]]
@@ -798,6 +813,7 @@ situation = "hero-army"
 hero = 1
 inputs = ["click:44,517", "sclick:176,517"]
 pointer = "keep"
+differing = 0
 why = "Shift held over the same creature: the split dialog (10 and 4)."
 
 [[screen]]
@@ -806,6 +822,7 @@ situation = "hero-army"
 hero = 1
 inputs = ["click:44,517", "click:566,535", "click:110,517"]
 pointer = "keep"
+differing = 0
 why = "In the split mode another creature's press: a swap, the split mode kept (the empty slots' frames with nothing selected)."
 
 [[screen]]
@@ -814,6 +831,7 @@ situation = "hero-army"
 hero = 1
 inputs = ["click:44,517", "click:508,535"]
 pointer = "keep"
+differing = 0
 why = "Tight's click with a stack selected: the refresh keeps the selection's frame and disables Split."
 
 [[screen]]
@@ -822,6 +840,7 @@ situation = "hero-army"
 hero = 1
 inputs = ["click:508,535"]
 pointer = "keep"
+differing = 0
 why = "Tight's click: the tight formation (the engine's Formation), Tight selected."
 
 [[screen]]
@@ -830,6 +849,7 @@ situation = "hero-army"
 hero = 1
 inputs = ["click:566,499"]
 pointer = "keep"
+differing = 0
 why = "Tactics' click: the flag off (the engine's Tactics), the button no longer selected."
 
 [[screen]]
@@ -837,6 +857,7 @@ id = "key-tight"
 situation = "hero-army"
 hero = 1
 inputs = ["key:t"]
+differing = 0
 why = "Tight's hotkey T."
 
 [[screen]]
@@ -845,6 +866,7 @@ situation = "hero-army"
 hero = 1
 inputs = ["click:480,448"]
 pointer = "keep"
+differing = 0
 why = "Dismiss's click: its question (GENRLTXT 23), a yes/no box centred."
 
 [[screen]]
@@ -852,4 +874,5 @@ id = "list-other"
 situation = "hero-army"
 hero = 1
 inputs = ["click:635,103"]
+differing = 0
 why = "The kingdom list's first row: the Knight's screen, the frame over its portrait."

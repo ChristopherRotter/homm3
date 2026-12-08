@@ -2360,6 +2360,16 @@ creature dialog at (119, 20), a listed hero's quick view at (420, 370)) or a que
 yes/no box (a combination's in SoD), and `pointer = "keep"` masks the cursor's square after a
 right press too: a question's box shows the cursor, as does a press that shows nothing (only a held
 popup hides it).
+Since T3c1a (design §6.10) a click may come anywhere in `inputs`, with Shift held through it too
+(`sclick:<x>,<y>`), and a key (`key:<name>`: `enter`, `escape`, the hotkeys `l`, `t`, `b`, `d`,
+`q`); only the right press stays last. The last input's box is waited for as before, each input's
+top box kept as a stack (one closed drops those over it) and compared with ours' boxes (`box`
+lines: the screen's, then each window over it); the modal creature dialog's picture's group and
+frame read at the capture (item 201) and given to ours (`--shown <group>,<frame>`, kept in
+`drawn.txt` after the digest). After the inputs the hero's army slot by slot and its flags (+0x48:
+bit 0 tight, bit 1 tactics) are read and compared with ours' `army`, `formation` and `tactics`
+lines (the engine's after its commands: `h3-map-view hero` plays each in-process); a difference is
+`CHANGED`. Ours takes the park's move after any last input but a right press.
 
 ## The shell's screens
 
