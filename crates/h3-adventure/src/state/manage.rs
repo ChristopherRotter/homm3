@@ -124,6 +124,7 @@ impl AdventureState {
     /// path) an ally's town's upper bar, its garrison hero's army or, with none, its garrison (the
     /// game admits it only with the town's visitor, the player's: TWN-ROW-001's bars); `error`
     /// for any other army; out of line, so a hero's lookup stays as small as before.
+    // rule: GAM-TEM-003, ADV-GAR-003, TWN-ROW-001
     #[cold]
     #[inline(never)]
     fn ally_held(

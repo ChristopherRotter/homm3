@@ -108,8 +108,8 @@ pub fn town_after(
 }
 
 /// The towns of `after` whose picture (by their fort and Capitol, `town_art`'s) differs from
-/// `before`'s, each by its object in `art` with what it is drawn as now: a town and its faction
-/// (`object_template_redraw` 0x4C9990's copy).
+/// `before`'s (none there: a town not shown before), each by its object in `art` with what it is
+/// drawn as now: a town and its faction (`object_template_redraw` 0x4C9990's copy).
 fn pictures(
     (before, after): (&GameObservation, &GameObservation),
     art: &MapArt,
@@ -119,18 +119,19 @@ fn pictures(
         .towns
         .iter()
         .filter_map(|town| {
-            let was = before.towns.iter().find(|t| t.town == town.town)?;
-            let (def, faction) = super::town_drawn(town, town_art)?;
-            if super::town_drawn(was, town_art) == Some((def, faction)) {
-                return None;
-            }
-            let drawn = Drawn {
-                def: String::from(def),
-                own: None,
-                class: TOWN_CLASS,
-                subclass: faction,
-            };
-            panels::town_object(art, town).map(|index| (index, drawn))
+            let was = before.towns.iter().find(|t| t.town == town.town);
+            let then = was.and_then(|t| super::town_drawn(t, town_art));
+            let now = super::town_drawn(town, town_art).filter(|&now| then != Some(now));
+            now.zip(panels::town_object(art, town))
+                .map(|((def, faction), index)| {
+                    let drawn = Drawn {
+                        def: String::from(def),
+                        own: None,
+                        class: TOWN_CLASS,
+                        subclass: faction,
+                    };
+                    (index, drawn)
+                })
         })
         .collect()
 }

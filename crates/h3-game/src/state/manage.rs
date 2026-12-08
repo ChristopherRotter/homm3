@@ -359,6 +359,7 @@ impl GameState {
     /// when that is another player than `player` (E24 M7 T4d2, MCL-Q307: a gift into an ally's
     /// town's upper bar at its visit, as a meeting's ally's, GAM-TEM-003); nothing else. Out of
     /// line: only a game with allies asks it.
+    // rule: TWN-ROW-001
     #[cold]
     #[inline(never)]
     fn tell_town_ally_stack<S: Sink>(
