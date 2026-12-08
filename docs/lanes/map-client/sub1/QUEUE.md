@@ -214,7 +214,9 @@ Moved verbatim from the lane's inbox at T0 (2026-12-04).
   disabled Recruit, so the dialog stays and the battle's `await` at line 251 times out (seen with
   `master`'s release build and T2b3b2's, the same frame). Its dwellings' declines (lines 43, 208,
   233, 303, 356, 362, 396) need the dialog's Cancel (Escape) and the game run again (its replay
-  still the script's: the runbook, "A game by hand in play"; M6's review list).
+  still the script's: the runbook, "A game by hand in play"; M6's review list). *(Sub1, M6 T3b3: every hero's
+  Catapult moved the script's game hash to 0xf1d280a715f61048, pinned in `script::tests` and both
+  files' headers without a window run; the run confirms it.)*
 
 - 2026-12-06 (the lane, E24 M8 T1b, `map-client/e24-m8-t1b`; **for your screens, nothing to
   change; merge `master` before your next push**): the hot seat's host moved out of
