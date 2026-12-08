@@ -696,7 +696,7 @@ impl window::Session for Viewed<'_, '_> {
     }
 
     fn army(&self, hero: u16) -> Option<Vec<ArmyStack>> {
-        // The engine's projection (E24 M6 T2b, SRV-STUB-9): the fold places no creatures joined.
+        // The seat's view (E24 M8 T3d: its `GameArmies`, SRV-STUB-9 lifted).
         self.hot.army(self.player, hero)
     }
 

@@ -489,7 +489,12 @@ pub mod wire;
 /// facts now, or none once the player has it no more), right after its `GameDecision`'s place
 /// whenever a hero's facts as the engine projects them (`h3_game::own_facts`) are not what the
 /// player was last told: a fold keeps `HeroInfo::facts` current.
-pub const PROTOCOL_VERSION: u32 = 127;
+/// v128 (E24 M8 T3d, the map client lane's, `cross-lane`; `SRV-STUB-9` lifted): the player's own
+/// heroes' armies that changed, `ServerMessage::GameArmies` (`wire::game::ArmyTold`: a hero with
+/// its army by slot), right after its `GameFacts`' place whenever a hero's army is not what it was
+/// when the player was last told (`h3_game::FactsInputs::armies`): a battle's survivors and the
+/// creatures `CreaturesJoined` and `CreaturesRaised` join at no named slot reach a fold.
+pub const PROTOCOL_VERSION: u32 = 128;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

@@ -380,6 +380,10 @@ pub struct Battled {
     /// another player's hero on whatever object it stands, a town's visitor or its garrison
     /// hero; none against a monster, guards or a town or garrison without one.
     pub defender: Option<u16>,
+    /// The visit's hero's army after it, by slot, as the record's `GameArmies` after its end
+    /// told it (E24 M8 T3d, `SRV-STUB-9` lifted: its survivors, the creatures its rest joined);
+    /// none where the record told none (the army as it was; a record before protocol v128).
+    pub army: Option<[Option<Stack>; 7]>,
 }
 
 /// A battle the viewer defends (E24 M5 T6c, design §5.34, *provisional*): another player's hero
@@ -558,6 +562,9 @@ pub fn played(
     // The battles the viewer defends, and the one under way (E24 M5 T6c).
     let mut defended: Vec<Defended> = Vec::new();
     let mut defending: Option<usize> = None;
+    // The visit whose battle (or its rest) the last `GameEvents` ended (E24 M8 T3d): the
+    // `GameArmies` after it tell its hero's army.
+    let mut armied: Option<usize> = None;
     for (i, message) in loaded.record.messages.iter().enumerate().skip(1) {
         let art = told.as_ref().map_or(file_art, |t| &t.art);
         match message {
@@ -727,6 +734,7 @@ pub fn played(
                     defending = None;
                     defence = Some(k);
                 }
+                armied = ended;
                 // The visit the batch's level-ups and army dialog are of (E24 M4 T6, R2-3, R2-4):
                 // the one under way, else the one whose battle the batch ends.
                 let owner = if visiting {
@@ -792,6 +800,7 @@ pub fn played(
                                     tile: tile(at.x, at.y, at.level),
                                     guards: None,
                                     defender: heroes[1],
+                                    army: None,
                                 });
                                 fighting = Some(visits.len() - 1);
                             }
@@ -945,6 +954,19 @@ pub fn played(
             }
             // E24 M8 T3c (v127): its own heroes' facts as the session told them.
             ServerMessage::GameFacts { facts, .. } => observation.facts_told(facts),
+            // E24 M8 T3d (v128): its own heroes' armies as the session told them.
+            // E24 M8 T3d (v128): its own heroes' armies as the session told them; a visit's hero's
+            // after the battle the last batch ended, its battle's.
+            ServerMessage::GameArmies { armies, .. } => {
+                observation.armies_told(armies);
+                if let Some(visit) = armied.and_then(|k| visits.get_mut(k))
+                    && armies.iter().any(|a| a.hero == visit.hero)
+                    && let Some(battle) = visit.battle.as_mut()
+                {
+                    let (_, held) = held(&observation, visit.hero, &loaded.creatures);
+                    battle.army = Some(held.army);
+                }
+            }
             ServerMessage::GameTurn { .. } => close(
                 &mut open,
                 &observation,

@@ -362,9 +362,9 @@ pub(crate) trait Session {
     fn battle(&mut self, _now: u64) -> Option<GameSeat> {
         None
     }
-    /// The viewer's hero `hero`'s army as the engine projects it now (E24 M5 T6a: after its
-    /// battle, SRV-STUB-9: the record tells no survivors), by slot; none for a hero not the
-    /// viewer's on the map.
+    /// The viewer's hero `hero`'s army as its host tells it now (E24 M5 T6a: after its battle;
+    /// since E24 M8 T3d the seat's view, its `GameArmies`), by slot; none for a hero not the
+    /// viewer's on the map, and a record's (its fights carry the armies it told).
     fn army(&self, _hero: u16) -> Option<Vec<ArmyStack>> {
         None
     }
@@ -3007,7 +3007,7 @@ pub(crate) fn window(
                     (shown, levels)
                 }
             };
-            // The army dialog's moves (E24 M6 T1c2): its hero's army as the engine projects it
+            // The army dialog's moves (E24 M6 T1c2): its hero's army as the seat's view holds it
             // after the close, every slot (the record's moves are no visit's events).
             if let Some(stacks) = army_hero.and_then(|hero| s.army(hero)) {
                 let creatures = Creatures::new(s.rules());
@@ -3418,8 +3418,8 @@ pub(crate) fn window(
                     .is_some_and(|a| a.then.is_some());
                 close_unasked(s, asks_next, (t, host_ms(win)), &mut lines)?;
             }
-            // Its army as the engine projects it (SRV-STUB-9: the record tells no survivors), a
-            // find's fight's and since E24 M5 T8 (F5, R5-2) a plain cut's.
+            // Its army as the seat's frames told it (since E24 M8 T3d its `GameArmies`), a find's
+            // fight's and since E24 M5 T8 (F5, R5-2) a plain cut's.
             let creatures = Creatures::new(s.rules());
             let army = fighter
                 .and_then(|hero| s.army(hero))

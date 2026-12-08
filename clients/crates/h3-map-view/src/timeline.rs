@@ -1332,7 +1332,8 @@ pub struct Fight {
     pub object: Option<usize>,
     /// The hero's army after the battle as the engine projects it, by slot (an emptied slot
     /// empty), shown at the map's return (E24 M5 T6a, design §5.33, *provisional*: live, the
-    /// host's; a record tells no survivors, SRV-STUB-9). None: as it was (a record's).
+    /// host's; a record's since E24 M8 T3d its `GameArmies` after the battle, `SRV-STUB-9`
+    /// lifted). None: as it was (no army told: unchanged, or a record before protocol v128).
     pub army: Option<[Option<Stack>; 7]>,
     /// Another player's side the battle is fought against (E24 M5 T6c, design §5.34): no attack
     /// drawn before it, [`AfterBattle::Beaten`] and [`AfterBattle::Captured`] after it. None: a
@@ -8353,7 +8354,8 @@ impl Loop {
                 };
                 ask_battle(self.host.as_deref(), &mut self.battle_asked, asked);
                 // Live, once the host gave it, the hero's army as the engine projects it (E24 M5
-                // T8, F5, R5-2: a plain cut's return; SRV-STUB-9).
+                // T8, F5, R5-2: a plain cut's return; a find's fight carries its own, a record's
+                // its `GameArmies` since E24 M8 T3d).
                 army = self.host.as_deref().and_then(|h| h.army(n));
             }
             // A walk the record stops on the way ends there (E24 M4 T6, [`Move::stops`]).

@@ -107,11 +107,12 @@ fn check(name: &str, replay: &Replay, game: u32, k: usize, text: &str) -> usize 
             }
             ServerMessage::GameAccepted { seq, .. } => seqs.push(seq),
             // E24 M8 T3a (v123): the player's decision when it changed; T3c (v127) its own heroes'
-            // facts.
+            // facts; T3d (v128) their armies.
             ServerMessage::GameTurn { .. }
             | ServerMessage::Snapshot { .. }
             | ServerMessage::GameDecision { .. }
-            | ServerMessage::GameFacts { .. } => {}
+            | ServerMessage::GameFacts { .. }
+            | ServerMessage::GameArmies { .. } => {}
             // E16 M5 T16: an untimed game tells only that it waits for another's level-up.
             ServerMessage::GameClock { clock, .. } => assert_eq!(
                 (clock.turn, clock.battle, clock.level_up),

@@ -811,6 +811,7 @@ pub(crate) fn answer_fight(
         taken,
         lost,
         experience,
+        army,
         ..
     }) = engine::visits::answer_fight(visit, nth)
     else {
@@ -828,7 +829,8 @@ pub(crate) fn answer_fight(
         after,
         experience,
         object: (object != engine::visits::NO_OBJECT).then_some(object),
-        army: None,
+        // The hero's army after it as its frames told it (E24 M8 T3d, `GameArmies`).
+        army,
         defender: None,
         defender_levels: Vec::new(),
     })
@@ -2773,6 +2775,7 @@ impl<'a> Painter<'a> {
                     experience,
                     beaten,
                     captured,
+                    army,
                 } => {
                     // Another player's hero (placed on no object: by the battle's defender since
                     // E24 M5 T8, F5, R5-1) or town (E24 M5 T6c, design §5.34): nothing drawn
@@ -2827,7 +2830,8 @@ impl<'a> Painter<'a> {
                         after,
                         experience,
                         object,
-                        army: None,
+                        // The hero's army after it as the frames told it (E24 M8 T3d).
+                        army,
                         defender,
                         defender_levels: Vec::new(),
                     });
@@ -2847,6 +2851,7 @@ impl<'a> Painter<'a> {
                     flag,
                     resource,
                     experience,
+                    army,
                 } => {
                     // Another player's mine's guards (ADVEVENT 187, E24 M5 T6e3): its flag the
                     // view's, as play's.
@@ -2876,7 +2881,8 @@ impl<'a> Painter<'a> {
                             after,
                             experience,
                             object: None,
-                            army: None,
+                            // The hero's army after it as the frames told it (E24 M8 T3d).
+                            army,
                             defender: None,
                             defender_levels: Vec::new(),
                         }),
@@ -4686,6 +4692,7 @@ mod tests {
                     tile: Some(pos(x)),
                     guards: None,
                     defender,
+                    army: None,
                 }),
                 ..visit(pos(x), Vec::new())
             };
