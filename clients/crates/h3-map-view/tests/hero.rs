@@ -25,7 +25,9 @@ use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
     ArmyStack, Artifact, GameManifest, GameObservation, HeroLook, Loss, MapIdentity, OwnLook,
 };
-use h3_ui::stats::HeroList;
+use h3_render::Bugs;
+use h3_ui::message::Style;
+use h3_ui::stats::{HeroList, Memory};
 use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
 use h3_ui::ui::Item;
@@ -627,7 +629,7 @@ fn a_screen() -> Screen {
             name: "Logistics".into(),
         }],
         army,
-        names,
+        names: names.clone(),
         worn,
         artifacts,
         backpack: vec![7, 13, 25],
@@ -641,6 +643,8 @@ fn a_screen() -> Screen {
         backpack_scrolls: vec![None; 3],
         asks: [None; hero::POSITIONS],
         quick: Vec::new(),
+        plurals: names.clone().map(|n| n.map(|n| format!("{n}s"))),
+        heroes: vec![3, 4],
     }
 }
 
@@ -805,7 +809,7 @@ fn a_mouse_move_over_another_item_writes_its_text() {
     let texts = catalogue();
     let screen = a_screen();
     let window = hero::layout(&the_layout(), &screen, (0, true), &texts);
-    let mut open = hero::Open::new(window, screen);
+    let mut open = hero::Open::new(window, screen, Memory::new(Bugs::Original));
     let [x, y] = hero::PLACE;
     let at = |dx: i32, dy: i32| [x + dx, y + dy];
     assert_eq!(open.status(), "");
@@ -831,7 +835,7 @@ fn a_mouse_move_over_another_item_writes_its_text() {
     // Off the screen: no item, nothing.
     assert_eq!(open.item_at(at(-1, 0)), None);
     assert!(open.moved(at(-1, 0), &texts));
-    assert_eq!(open.window.shown.texts[&hero::STATUS], "");
+    assert_eq!(open.window.message.shown.texts[&hero::STATUS], "");
     assert!(!open.moved(at(700, 0), &texts));
 }
 
@@ -937,13 +941,15 @@ fn a_press_tells_the_box_and_the_next_move_writes_the_line_again() {
     let texts = catalogue();
     let screen = a_screen();
     let window = hero::layout(&the_layout(), &screen, (0, true), &texts);
-    let mut open = hero::Open::new(window, screen);
+    let mut open = hero::Open::new(window, screen, Memory::new(Bugs::Original));
     let [x, y] = hero::PLACE;
     let at = |dx: i32, dy: i32| [x + dx, y + dy];
     // Attack's picture at (32, 111).
     assert!(open.moved(at(50, 130), &texts));
     assert_eq!(open.status(), "primary primary-skill 0");
-    let Some(Pressed::Told(told)) = open.press(at(50, 130), false, &texts) else {
+    let hero::Answer::Open(hero::Opening::Told(told, Style::Ok)) =
+        open.press(at(50, 130), (false, false), &texts)
+    else {
         panic!("no box");
     };
     assert_eq!(told.text, "attack's");
@@ -951,8 +957,8 @@ fn a_press_tells_the_box_and_the_next_move_writes_the_line_again() {
     assert!(open.moved(at(51, 131), &texts));
     assert!(!open.moved(at(52, 131), &texts));
     // Over an item without a box, or off the screen: none.
-    assert_eq!(open.press(at(300, 10), true, &texts), None);
-    assert_eq!(open.press(at(-1, 0), false, &texts), None);
+    assert_eq!(open.press(at(300, 10), (true, false), &texts), hero::Answer::Nothing);
+    assert_eq!(open.press(at(-1, 0), (false, false), &texts), hero::Answer::Nothing);
 }
 
 #[test]

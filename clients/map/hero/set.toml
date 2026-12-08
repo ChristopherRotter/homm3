@@ -687,3 +687,169 @@ inputs = ["rpress:636,534"]
 pointer = "keep"
 differing = 0
 why = "Exit held: nothing, the cursor kept."
+
+[[screen]]
+id = "army-select"
+situation = "hero-army"
+hero = 1
+inputs = ["click:44,517"]
+pointer = "keep"
+why = "A stack's press selects it: its frame, Split enabled, the hover again (the selected one's 'Select %s')."
+
+[[screen]]
+id = "army-empty"
+situation = "hero-army"
+hero = 1
+inputs = ["click:374,517"]
+pointer = "keep"
+why = "An empty slot's press with nothing selected: nothing, the hover again ('Empty')."
+
+[[screen]]
+id = "army-hover-move"
+situation = "hero-army"
+hero = 1
+inputs = ["click:44,517", "hover:374,517"]
+pointer = "keep"
+why = "A stack selected, the mouse over an empty slot: 'Move %s' with the selected's plural."
+
+[[screen]]
+id = "army-hover-combine"
+situation = "hero-army"
+hero = 1
+inputs = ["click:44,517", "hover:176,517"]
+pointer = "keep"
+why = "Over the same creature: 'Combine %s'."
+
+[[screen]]
+id = "army-hover-exchange"
+situation = "hero-army"
+hero = 1
+inputs = ["click:44,517", "hover:110,517"]
+pointer = "keep"
+why = "Over another creature: 'Exchange %s with %s', the selected's singular first."
+
+[[screen]]
+id = "army-move"
+situation = "hero-army"
+hero = 1
+inputs = ["click:44,517", "click:374,517"]
+pointer = "keep"
+why = "The selected stack moved into an empty slot (the engine's Move): nothing selected, Split disabled, the hover again."
+
+[[screen]]
+id = "army-swap"
+situation = "hero-army"
+hero = 1
+inputs = ["click:44,517", "click:110,517"]
+pointer = "keep"
+why = "Two stacks swapped."
+
+[[screen]]
+id = "army-merge"
+situation = "hero-army"
+hero = 1
+inputs = ["click:44,517", "click:176,517"]
+pointer = "keep"
+why = "Two stacks of the same creature merged into the target."
+
+[[screen]]
+id = "army-view"
+situation = "hero-army"
+hero = 1
+inputs = ["click:44,517", "click:44,517"]
+pointer = "keep"
+why = "The selected stack pressed again: its creature dialog at (119, 20), modal, its Dismiss offered (four stacks)."
+
+[[screen]]
+id = "army-view-dismiss"
+situation = "hero-army"
+hero = 1
+inputs = ["click:44,517", "click:44,517", "click:98,266"]
+pointer = "keep"
+why = "The creature dialog's Dismiss: its question over the dialog."
+
+[[screen]]
+id = "army-split-mode"
+situation = "hero-army"
+hero = 1
+inputs = ["click:44,517", "click:566,535"]
+pointer = "keep"
+why = "Split's click: the split mode's frames (the empty slots' and the other Pikemen's, not the selected's)."
+
+[[screen]]
+id = "army-split-hover"
+situation = "hero-army"
+hero = 1
+inputs = ["click:44,517", "click:566,535", "hover:374,517"]
+pointer = "keep"
+why = "In the split mode over an empty slot: 'Split %s' with the selected's plural."
+
+[[screen]]
+id = "army-split-dialog"
+situation = "hero-army"
+hero = 1
+inputs = ["click:44,517", "click:566,535", "click:374,517"]
+pointer = "keep"
+why = "In the split mode an empty slot's press: the split dialog of both slots."
+
+[[screen]]
+id = "army-shift-split"
+situation = "hero-army"
+hero = 1
+inputs = ["click:44,517", "sclick:176,517"]
+pointer = "keep"
+why = "Shift held over the same creature: the split dialog (10 and 4)."
+
+[[screen]]
+id = "army-split-swap"
+situation = "hero-army"
+hero = 1
+inputs = ["click:44,517", "click:566,535", "click:110,517"]
+pointer = "keep"
+why = "In the split mode another creature's press: a swap, the split mode kept (the empty slots' frames with nothing selected)."
+
+[[screen]]
+id = "army-select-tight"
+situation = "hero-army"
+hero = 1
+inputs = ["click:44,517", "click:508,535"]
+pointer = "keep"
+why = "Tight's click with a stack selected: the refresh keeps the selection's frame and disables Split."
+
+[[screen]]
+id = "formation-tight"
+situation = "hero-army"
+hero = 1
+inputs = ["click:508,535"]
+pointer = "keep"
+why = "Tight's click: the tight formation (the engine's Formation), Tight selected."
+
+[[screen]]
+id = "tactics-off"
+situation = "hero-army"
+hero = 1
+inputs = ["click:566,499"]
+pointer = "keep"
+why = "Tactics' click: the flag off (the engine's Tactics), the button no longer selected."
+
+[[screen]]
+id = "key-tight"
+situation = "hero-army"
+hero = 1
+inputs = ["key:t"]
+why = "Tight's hotkey T."
+
+[[screen]]
+id = "dismiss-ask"
+situation = "hero-army"
+hero = 1
+inputs = ["click:480,448"]
+pointer = "keep"
+why = "Dismiss's click: its question (GENRLTXT 23), a yes/no box centred."
+
+[[screen]]
+id = "list-other"
+situation = "hero-army"
+hero = 1
+inputs = ["click:635,103"]
+why = "The kingdom list's first row: the Knight's screen, the frame over its portrait."

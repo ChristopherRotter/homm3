@@ -3415,6 +3415,24 @@ original = [{ at = "HEROSCRN:10", printf = ["creature"] }]
 id = "map.hero.hint.empty"
 original = [{ at = "HEROSCRN:11" }]
 
+# The selection's texts (E24 M6 T3c1, `hero_screen_hover` 0x4DB775): a stack selected, the mouse
+# over an empty slot ("Move %s", the selected's plural), over the same creature ("Combine %s",
+# plural) or another ("Exchange %s with %s": the selected's singular, the target's).
+[[key]]
+id = "map.hero.hint.move"
+args = { creature = "text" }
+original = [{ at = "HEROSCRN:12", printf = ["creature"] }]
+
+[[key]]
+id = "map.hero.hint.exchange"
+args = { creature = "text", other = "text" }
+original = [{ at = "HEROSCRN:13", printf = ["creature", "other"] }]
+
+[[key]]
+id = "map.hero.hint.combine"
+args = { creature = "text" }
+original = [{ at = "HEROSCRN:19", printf = ["creature"] }]
+
 [[key]]
 id = "map.hero.hint.spells"
 original = [{ at = "HEROSCRN:14" }]
@@ -3526,6 +3544,11 @@ original = [
 [[key]]
 id = "map.hero.box.catapult"
 original = [{ at = "GENRLTXT:313" }]
+
+# Dismiss's question (E24 M6 T3c1, `hero_screen_proc` 0x4DD40A: a yes/no box, centred).
+[[key]]
+id = "map.hero.box.dismiss"
+original = [{ at = "GENRLTXT:23" }]
 
 [[key]]
 id = "map.hero.box.disassemble"

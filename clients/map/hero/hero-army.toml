@@ -1,0 +1,15 @@
+# The hero screen's buttons and army moves (E24 M6 T3c1; design §6.10): Red's Ranger with Tactics
+# at Basic (its button enabled, its flag on: a new hero's), the loose formation, Pikemen in slots 0
+# and 2, Centaurs in 1, Dwarves in 3, slots 4 to 6 empty; Red's Knight beside it (the list's first
+# row in the types' order, Dismiss enabled with two heroes).
+# Every hero wears the Catapult at its position (16) in both games (MCL-Q204, GAM-HER-001);
+# `worn = []` gives the map's own artifacts with none worn.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 2, experience = 300, map_army = [[0, 10], [14, 5], [0, 4], [16, 3]], map_secondary = [[19, 1]], worn = [] },
+    { at = [12, 10], class = 0, experience = 100, map_army = [[0, 3]], worn = [] },
+    { at = [30, 30], owner = 1, class = 9 },
+]
+bonus = "gold"
+view = [0, 0, 0]

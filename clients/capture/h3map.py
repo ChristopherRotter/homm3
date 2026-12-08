@@ -5214,6 +5214,8 @@ OUT_HERO = CLIENTS / "out/hero"
 HERO_BOX = [64, 7, 672, 586]
 # The pointer parked off the screen's box: no item hovered, no cursor over what is compared.
 HERO_PARK = (790, 595)
+# The modal creature dialog's corner over the screen (`creature_dialog` from 0x4DDA3F; T3c1).
+HERO_CREATURE_AT = (119, 20)
 # How an entry opens the screen: a click on the hero on the map, or on its portrait in the hero
 # list once it is selected.
 HERO_OPENS = ("map", "list")
@@ -5221,8 +5223,12 @@ HERO_KEY_NAMES = {"id", "situation", "hero", "open", "inputs", "pointer", "diffe
 # Since T3b2a an entry's inputs: `hover:<x>,<y>`, the mouse moved to a point from the box's corner;
 # since T3b2b1 (design §6.8) a press last: `click:<x>,<y>` (the left button pressed and released
 # there: its OK box) or `rpress:<x>,<y>` (the right button pressed there and held to the capture).
-HERO_VERBS = ("hover", "click", "rpress")
-HERO_PRESSES = ("click", "rpress")
+HERO_VERBS = ("hover", "click", "sclick", "rpress", "key")
+HERO_PRESSES = ("click", "sclick", "rpress")
+# The keys a `key:<name>` input presses (E24 M6 T3c1: Exit's Enter and Escape, the buttons'
+# hotkeys).
+HERO_KEYS = {"enter": "Return", "escape": "Escape", "l": "l", "t": "t", "b": "b", "d": "d",
+             "q": "q"}
 # How long a press's box is waited for (none: the press shows nothing).
 HERO_BOX_WAIT = 3.0
 
@@ -5236,12 +5242,12 @@ def hero_point(step):
 
 def hero_pointer(entry):
     """The pointer kept over the screen after `entry`'s inputs (`pointer = "keep"`: the last
-    input's point, the cursor's square masked), else None (parked off the screen, or held by a
-    right press: a held box hides the mouse). Since T3b2b2 a right press keeps it too: a
+    pointing input's point, the cursor's square masked), else None (parked off the screen, or
+    held by a right press: a held box hides the mouse). Since T3b2b2 a right press keeps it too: a
     question's modal box (style 2) shows the cursor where a held popup hides it."""
-    inputs = entry.get("inputs", [])
-    if entry.get("pointer", "park") == "keep" and inputs:
-        return hero_point(inputs[-1])
+    points = [s for s in entry.get("inputs", []) if not s.startswith("key:")]
+    if entry.get("pointer", "park") == "keep" and points:
+        return hero_point(points[-1])
     return None
 
 
@@ -5270,10 +5276,12 @@ def hero_entries(only=None):
         steps = e.get("inputs", [])
         for k, step in enumerate(steps):
             verb, _, spot = step.partition(":")
-            if verb not in HERO_VERBS or len(spot.split(",")) != 2:
+            if verb not in HERO_VERBS or (spot not in HERO_KEYS if verb == "key"
+                                          else len(spot.split(",")) != 2):
                 raise ValueError(f"{e['id']}: `{step}` is no input")
-            if verb in HERO_PRESSES and k + 1 != len(steps):
-                raise ValueError(f"{e['id']}: `{step}`: a press comes last")
+            # Since T3c1 clicks and keys anywhere; the right press held to the capture last.
+            if verb == "rpress" and k + 1 != len(steps):
+                raise ValueError(f"{e['id']}: `{step}`: a right press comes last")
         if e.get("pointer", "park") not in ("park", "keep"):
             raise ValueError(f"{e['id']}: `pointer` is park or keep")
     if only:
@@ -5315,27 +5323,61 @@ def hero_capture(entry, out):
         if box != HERO_BOX:
             raise RuntimeError(f"{entry['id']}: the screen's box {box}, not {HERO_BOX}")
         boxes = [box]
-        for step in entry.get("inputs", []):
-            verb = step.partition(":")[0]
-            x, y = hero_point(step)
-            game.move(x, y)
-            creature_settle(game)
+        picture = None
+        steps = entry.get("inputs", [])
+        for k, step in enumerate(steps):
+            verb, _, arg = step.partition(":")
+            before = list(mem.dialog()["box"])
+            if verb == "key":
+                game.key(HERO_KEYS[arg], 0.5)
+            else:
+                x, y = hero_point(step)
+                game.move(x, y)
+                creature_settle(game)
             if verb == "click":
                 game.click(x, y, 0.5)
+            elif verb == "sclick":
+                h3drive.run("xdotool", "keydown", "shift")
+                try:
+                    game.click(x, y, 0.5)
+                finally:
+                    h3drive.run("xdotool", "keyup", "shift")
             elif verb == "rpress":
                 h3drive.run("xdotool", "mousedown", "3")
                 held.append(3)
-            if verb in HERO_PRESSES:
+            if verb == "hover":
+                continue
+            if k + 1 == len(steps):
+                # The last press: its box waited for (none: the press shows nothing).
                 ends = time.monotonic() + HERO_BOX_WAIT
-                while time.monotonic() < ends and list(mem.dialog()["box"]) == HERO_BOX:
+                while time.monotonic() < ends and list(mem.dialog()["box"]) == before:
                     time.sleep(0.1)
-                creature_settle(game)
-                top = list(mem.dialog()["box"])
-                if top != HERO_BOX:
-                    boxes.append(top)
+            creature_settle(game)
+            # The boxes shown as a stack: one closed drops those over it (T3c1).
+            top = list(mem.dialog()["box"])
+            if top in boxes:
+                del boxes[boxes.index(top) + 1:]
+            else:
+                boxes.append(top)
+            # The modal creature dialog's picture while it shows (a question may come over it).
+            if top[:2] == list(HERO_CREATURE_AT):
+                picture = next((i["at"] for i in mem.dialog_items()
+                                if i["id"] == CREATURE_PICTURE), None)
+            elif not any(b[:2] == list(HERO_CREATURE_AT) for b in boxes):
+                picture = None
         if hero_parks(entry):
             game.move(*HERO_PARK)
             creature_settle(game)
+        creature = None
+        if picture is not None and not hero_held(entry):
+            creature = [mem.i32(picture + CREATURE_GROUP), mem.i32(picture + CREATURE_FRAME)]
+        hero = mem.hero(index)
+        after = [
+            "army " + " ".join(f"{k}:{t}:{c}" for k, (t, c) in enumerate(hero["slots"])
+                               if t >= 0),
+            f"formation {'tight' if hero['flags'] & 1 else 'loose'}",
+            f"tactics {'on' if hero['flags'] & 2 else 'off'}",
+        ]
         cap = game.settled()
         game.dump(out / "hero.xwd")
         if not np.array_equal(h3drive.xwd565((out / "hero.xwd").read_bytes()), cap):
@@ -5344,10 +5386,10 @@ def hero_capture(entry, out):
         for button in held:
             h3drive.run("xdotool", "mouseup", str(button))
         game.stop()
-    return cap, boxes
+    return cap, boxes, creature, after
 
 
-def hero_ours(entry, png):
+def hero_ours(entry, png, creature=None):
     """Ours of `entry` (`h3-map-view hero`, from the engine's view) into `png`: its boxes (the
     screen's, then a press's box) and the facts it printed. Since T3b2a its inputs given as points
     on the screen, the park's move after them when the pointer is parked after moves alone (the
@@ -5357,10 +5399,16 @@ def hero_ours(entry, png):
             "--out", str(png)]
     steps = entry.get("inputs", [])
     for step in steps:
+        if step.startswith("key:"):
+            args += ["--input", step]
+            continue
         x, y = hero_point(step)
         args += ["--input", f"{step.partition(':')[0]}:{x},{y}"]
-    pressed = bool(steps) and steps[-1].partition(":")[0] in HERO_PRESSES
-    if hero_parks(entry) and not pressed:
+    if creature is not None:
+        args += ["--shown", f"{creature[0]},{creature[1]}"]
+    # Since T3c1 the park's move after any last input but a right press: over a box it changes
+    # nothing (a box's own hover), over the screen it empties the line as the original's does.
+    if hero_parks(entry):
         args += ["--input", f"hover:{HERO_PARK[0]},{HERO_PARK[1]}"]
     done = run(MAP_VIEW, "hero", *args)
     lines = done.splitlines()
@@ -5369,25 +5417,34 @@ def hero_ours(entry, png):
 
 
 def hero_drawn_digests():
+    """drawn.txt's digests by id: `(digest, creature)`, the modal creature dialog's picture's
+    [group, frame] at the capture where one shows (T3c1), else None."""
     path = HERO / "drawn.txt"
     if not path.exists():
         return {}
-    lines = [line.split() for line in path.read_text().splitlines()
-             if line and not line.startswith("#")]
-    return {ident: digest for ident, digest in lines}
+    digests = {}
+    for line in path.read_text().splitlines():
+        if line and not line.startswith("#"):
+            ident, digest, *creature = line.split()
+            digests[ident] = (digest, [int(v) for v in creature] if creature else None)
+    return digests
 
 
 def write_hero_digests(digests):
     lines = ["# Ours of each hero screen recorded (h3map.py hero --record): the digest of the",
-             "# pixels inside its box (h3map.creature_digest), `<id> <sha256, 16 digits>`."]
-    lines += [f"{i} {d}" for i, d in sorted(digests.items())]
+             "# pixels inside its boxes (h3map.creature_digest), `<id> <sha256, 16 digits>`;",
+             "# since T3c1 the modal creature dialog's picture's group and frame at the capture",
+             "# after it where one shows."]
+    for i, (d, creature) in sorted(digests.items()):
+        tail = f" {creature[0]} {creature[1]}" if creature else ""
+        lines.append(f"{i} {d}{tail}")
     (HERO / "drawn.txt").write_text("\n".join(lines) + "\n")
 
 
-def hero_digest_of(entry, out):
+def hero_digest_of(entry, out, creature=None):
     """Ours of `entry` drawn into `out` and its digest inside its boxes (the cursor's square
-    masked where the pointer is kept)."""
-    boxes, _ = hero_ours(entry, out / "ours.png")
+    masked where the pointer is kept), the creature dialog's picture at `creature`."""
+    boxes, _ = hero_ours(entry, out / "ours.png", creature)
     return creature_digest(split_masked(h3cap.png565(out / "ours.png"), hero_pointer(entry)),
                            boxes)
 
@@ -5399,7 +5456,7 @@ def drawn_hero(base, record):
     digests = hero_drawn_digests()
     failed = broken = 0
     for e in hero_entries():
-        kept = digests.get(e["id"])
+        kept, creature = digests.get(e["id"], (None, None))
         if kept is None:
             print(f"hero {e['id']}: not recorded (`hero --only {e['id']} --record`)", flush=True)
             failed += 1
@@ -5408,7 +5465,7 @@ def drawn_hero(base, record):
         out = base / e["id"]
         out.mkdir(parents=True, exist_ok=True)
         try:
-            digest = hero_digest_of(e, out)
+            digest = hero_digest_of(e, out, creature)
         except (RuntimeError, OSError) as err:
             print(f"hero {e['id']}: the viewer failed ({last_lines(err)})", flush=True)
             failed += 1
@@ -5417,7 +5474,7 @@ def drawn_hero(base, record):
         verdict = "same" if digest == kept else "CHANGED"
         failed += verdict != "same"
         print(f"hero {e['id']}: {verdict}", flush=True)
-        digests[e["id"]] = digest
+        digests[e["id"]] = (digest, creature)
     if record and not broken:
         write_hero_digests(digests)
     return failed, broken
@@ -5438,26 +5495,26 @@ def run_hero(rest):
         out.mkdir(parents=True, exist_ok=True)
         try:
             if drawn_only:
-                kept = digests.get(e["id"])
+                kept, creature = digests.get(e["id"], (None, None))
                 if kept is None:
                     print(f"{e['id']}: not recorded (`hero --only {e['id']} --record`)",
                           flush=True)
                     failed += 1
                     continue
-                verdict = "same" if hero_digest_of(e, out) == kept else "CHANGED"
+                verdict = "same" if hero_digest_of(e, out, creature) == kept else "CHANGED"
                 failed += verdict != "same"
                 print(f"{e['id']}: {verdict}", flush=True)
                 continue
             for attempt in (1, 2):
                 try:
-                    cap, boxes = hero_capture(e, out)
+                    cap, boxes, creature, after = hero_capture(e, out)
                     break
                 except (TimeoutError, RuntimeError, OSError, struct.error) as err:
                     if attempt == 2:
                         raise
                     print(f"{e['id']}: not shown ({err}); shown again", file=sys.stderr,
                           flush=True)
-            ours_boxes, facts = hero_ours(e, out / "ours.png")
+            ours_boxes, facts = hero_ours(e, out / "ours.png", creature)
         except Exception as err:  # noqa: BLE001 (any failure fails this recording alone)
             failed += 1
             print(f"{e['id']}: FAILED ({type(err).__name__}: {err})", flush=True)
@@ -5472,9 +5529,12 @@ def run_hero(rest):
         differ = (cap != ours) & inside
         n = int(differ.sum())
         same_box = ours_boxes == boxes
+        # Since T3c1 the hero's army and flags after the inputs: the engine's as the original's.
+        ours_after = [f for f in facts if f.split(" ", 1)[0] in ("army", "formation", "tactics")]
+        same_after = ours_after == after
         recorded = e.get("differing")
-        verdict = ("new" if recorded is None else
-                   "ok" if n == recorded and same_box else "CHANGED")
+        verdict = ("new" if recorded is None and same_after else
+                   "ok" if n == recorded and same_box and same_after else "CHANGED")
         failed += verdict != "ok"
         where = ""
         if n:
@@ -5483,9 +5543,11 @@ def run_hero(rest):
         (out / "facts.txt").write_text("\n".join(facts) + "\n")
         shown = boxes[0] if len(boxes) == 1 else boxes
         print(f"{e['id']}: {n} differing{where}, box {shown}"
-              f"{'' if same_box else f' (ours {ours_boxes})'}: {verdict}", flush=True)
+              f"{'' if same_box else f' (ours {ours_boxes})'}"
+              f"{'' if same_after else f', after {after} (ours {ours_after})'}: {verdict}",
+              flush=True)
         if record and same_box:
-            digests[e["id"]] = creature_digest(ours, boxes)
+            digests[e["id"]] = (creature_digest(ours, boxes), creature)
     if record:
         write_hero_digests(digests)
     return 1 if failed else 0
