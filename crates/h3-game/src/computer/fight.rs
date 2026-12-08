@@ -14,13 +14,15 @@ use alloc::vec::Vec;
 use h3_adventure::{HeroOnMap, Pos, army_value};
 use h3_battle::estimate::{self, EstimateHero, Ground};
 use h3_content::{CreatureTypeId, FULL_BP, SpellId};
-use h3_contracts::{ArmyStack, BattleHero, FortLevel, TownId};
+use h3_contracts::{ArmyStack, BattleHero, FortLevel, PlayerId, TownId};
 use h3_heroes::{
     BattleBonuses, HeroDetails, Necromancy, available_spells, derive_battle_hero,
     gained_experience, max_mana, necromancy, next_level_experience,
 };
 use h3_kernel::arith::{DOUBLE_BITS, SINGLE_BITS, SignedX87, X87};
 
+use super::conditions::{self, MUST};
+use crate::conditions::{Goal, Loss};
 use crate::{GameRuleset, GameState};
 
 /// A lost fight's value (0x4274B4).
@@ -298,18 +300,19 @@ pub(super) fn captures(
 
 /// What a fight of `hero` against `opponent` on `tile` is worth to the computer
 /// (`ai_army_fight_sim` 0x427330; CPU-SIM-012): a simulated combat ([`estimate::run`]) of the
-/// hero's army, its factor its aggressiveness (1.0, `AI-STUB-8`; halved for the victory
-/// condition's hero, `AI-STUB-9`), facing the town's walls, against the opponent's army with its
+/// hero's army, its factor its aggressiveness (1.0, `AI-STUB-8`; halved, a double, for the hero
+/// the special goal is to defeat, goal 5), facing the town's walls, against the opponent's army with its
 /// hero, its factor [`enemy_factor`] (a human owner of either hero or of the town); the tile's
 /// special ground and anti-magic garrison for both. A loss is [`LOST`]. A win: the enemy army's
 /// experience points (no hero's 500) grown by the hero's Learning (`gained_experience`, HER-EXP-001)
 /// times their value ([`experience_value`] of the hero's surviving army, truncated), with its
 /// Necromancy's creatures added to the survivors ([`necromancy_raises`], from the enemy's whole
 /// army; its share with its owner's towns' part since E09 T69a, TWN-NEC-001), [`settle`]d against the value lost; with an enemy hero or a town, plus the enemy
-/// army's value times [`blend`] of its owner (the town's, else the hero's; truncated). The
-/// 5 000 000 for the victory condition's or the loss condition's hero waits for the conditions
-/// (`AI-STUB-9`).
-// rule: CPU-SIM-012
+/// army's value times [`blend`] of its owner (the town's, else the hero's; truncated); with an
+/// enemy hero, plus 5 000 000 when it is the hero the special goal is to defeat and the goal
+/// counts for the hero's owner, the current player ([`conditions::counts`]), and plus 5 000 000
+/// when it is the hero whose loss is the scenario's (loss 1), each in 32 bits (CPU-SIM-013).
+// rule: CPU-SIM-012, CPU-SIM-013
 pub(super) fn fight(
     state: &GameState,
     rules: &GameRuleset,
@@ -335,8 +338,13 @@ pub(super) fn fight(
         || opponent.hero.is_some_and(|h| human(h.on_map.owner))
         || town_owner.is_some_and(human);
     // stub: AI-STUB-8
-    // stub: AI-STUB-9
-    let own_factor = X87::ONE;
+    let aggressiveness = X87::ONE;
+    // The goal's hero fights at half its factor (0x42739F to 0x4273BE: an f64 times 0.5).
+    let own_factor = if conditions::goal(state) == Some(Goal::Hero(Some(hero.on_map.id))) {
+        aggressiveness.times(X87::ratio(1, 2, DOUBLE_BITS).unwrap_or(X87::ONE))
+    } else {
+        aggressiveness
+    };
     let enemy = enemy_factor(difficulty, any_human);
     let fort = opponent
         .town
@@ -383,10 +391,28 @@ pub(super) fn fight(
     }
     let weight = blend(difficulty, owner.map(human));
     let worth = SignedX87::int(value_of(rules, opponent.army).into()).round(SINGLE_BITS);
-    worth
+    let value = worth
         .times(weight)
         .plus(SignedX87::int(value.into()).round(SINGLE_BITS))
-        .ftol()
+        .ftol();
+    opponent.hero.map_or(value, |enemy| {
+        value.wrapping_add(conditions_must(state, hero.on_map.owner, enemy.on_map))
+    })
+}
+
+/// The scenario's musts of fighting `enemy` for `player`, the current player (0x4275BB to
+/// 0x42760C; CPU-SIM-013): 5 000 000 when it is the hero the special goal is to defeat (goal 5)
+/// and the goal counts for `player` ([`conditions::counts`]), plus 5 000 000 when its loss is the
+/// scenario's (loss 1); in 32 bits.
+// rule: CPU-SIM-013
+fn conditions_must(state: &GameState, player: PlayerId, enemy: &HeroOnMap) -> i32 {
+    let goal = conditions::goal(state) == Some(Goal::Hero(Some(enemy.id)))
+        && conditions::counts(state, player);
+    let loss = conditions::loss(state) == Some(Loss::Hero(Some(enemy.id)));
+    [goal, loss]
+        .into_iter()
+        .filter(|&met| met)
+        .fold(0_i32, |sum, _| sum.wrapping_add(MUST))
 }
 
 #[cfg(test)]

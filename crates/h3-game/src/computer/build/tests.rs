@@ -422,6 +422,61 @@ fn a_halls_value_is_a_week_of_its_gold_unless_threatened() {
     assert_eq!(week(15, 10), 7_000);
 }
 
+/// The special goal to upgrade `town` to the hall and fort codes `hall` and `fort`.
+fn upgrade(town: TownId, (hall, fort): (u8, u8)) -> impl FnOnce(&mut GameSetup) {
+    move |s: &mut GameSetup| {
+        s.victory = crate::conditions::Victory::Special {
+            goal: Goal::Upgrade { town, hall, fort },
+            standard_also: true,
+            computers_too: false,
+        };
+    }
+}
+
+// covers: CPU-TWN-008, CPU-SIM-013
+#[test]
+fn the_upgrade_goal_makes_its_fort_and_its_halls_a_must() {
+    let rules = rules();
+    let weights = weights(&rules);
+    let fort = town_with(&[4, 7, 8]);
+    let castle = |day, goal: (TownId, (u8, u8)), town: &Town| {
+        let state = on_day(&rules, day, (0, 0), upgrade(goal.0, goal.1));
+        let at = site((&state, &rules), town, (&weights, &[]), false);
+        castle_value(&at, b(6), &mut [0, 0])
+    };
+    // The Castle asked over a bare Fort: before the fifth day the must alone, then with the
+    // creatures' 50.
+    assert_eq!(castle(4, (T0, (0, 2)), &fort), MUST);
+    assert_eq!(castle(5, (T0, (0, 2)), &fort), MUST + 50);
+    // The Fort asked and built, or another town: nothing.
+    assert_eq!(castle(4, (T0, (0, 0)), &fort), 0);
+    assert_eq!(castle(4, (T1, (0, 2)), &fort), 0);
+    // A code past the Castle names the original's building 7 + code: 3 the Village Hall, not
+    // built here; a code whose building is none (−56: −49) never built either.
+    assert_eq!(castle(4, (T0, (0, 3)), &fort), MUST);
+    assert_eq!(castle(4, (T0, (0, 200)), &fort), MUST);
+    assert_eq!(castle(4, (T0, (0, 3)), &town_with(&[0, 4])), 0);
+    // The halls from the one the code asks: the City Hall (1) and up; −1 from the Village Hall.
+    let halls = |hall| {
+        let state = on_day(&rules, 1, (0, 0), upgrade(T0, (hall, 0)));
+        let town = state.towns().get(T0).unwrap();
+        let calm = site((&state, &rules), town, (&weights, &[]), false);
+        let week = |original, at| value_of(&calm, original, b(at), &mut [0, 0]);
+        [week(10, 0), week(11, 1), week(12, 2), week(13, 3)]
+    };
+    assert_eq!(halls(1), [3_500, 3_500, 7_000 + MUST, 14_000 + MUST]);
+    assert_eq!(
+        halls(255),
+        [3_500 + MUST, 3_500 + MUST, 7_000 + MUST, 14_000 + MUST]
+    );
+    assert_eq!(halls(3), [3_500, 3_500, 7_000, 14_000]);
+    // Threatened: −1 still.
+    let state = on_day(&rules, 1, (0, 0), upgrade(T0, (0, 0)));
+    let town = state.towns().get(T0).unwrap();
+    let under = site((&state, &rules), town, (&weights, &[]), true);
+    assert_eq!(value_of(&under, 13, b(3), &mut [0, 0]), -1);
+}
+
 // covers: CPU-TWN-008
 #[test]
 fn a_hordes_value_is_its_growth_of_its_creature_the_upgrades_while_the_horde_does_not_stand() {

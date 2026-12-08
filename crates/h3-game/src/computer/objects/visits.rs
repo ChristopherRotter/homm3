@@ -106,7 +106,9 @@ fn gold(asked: Asked<'_, '_>) -> i32 {
 
 /// The value of the visit or pickup of class `class` at `pos` (CPU-OBJ-009 to -011): the object
 /// at `index`, of type `ty` and kind `kind`, `cost` the candidate's cost; every class the
-/// switch does not list 0.
+/// switch does not list 0. A Lighthouse not of the team's 1 000, and without AI-QUIRK-1 a mine's
+/// share of the goal to flag every mine too (`fights::mines_share`; survey §5.5 #6, AI-Q61;
+/// CPU-OBJ-011, CPU-SIM-013).
 pub(super) fn value(
     asking: Asking<'_, '_>,
     (index, ty, kind, class): (usize, ObjectTypeId, &ObjectKind, Class),
@@ -187,6 +189,10 @@ pub(super) fn value(
                 .is_some_and(|o| adventure.allied(o, player))
             {
                 0
+            } else if class == Class::Lighthouse && !slips(asked) {
+                // The goal to flag every mine needs the Lighthouses too (GAM-VIC-013): without
+                // AI-QUIRK-1 one gets a mine's share (survey §5.5 #6, the user's, AI-Q61).
+                OWNABLE.wrapping_add(super::fights::mines_share(asked))
             } else {
                 OWNABLE
             }
