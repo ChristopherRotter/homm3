@@ -132,7 +132,7 @@ observation carries handles as scalars (no one-hot by content); the wire's key t
 | CT-57 | `h3-map/src/import/mod.rs:20`, `:218`, `:772`, `:787` | random-dwelling level codes 0–6 | levels → 8 | hard | the format's levels, the ruleset's count |
 | CT-58 | `h3-map/src/import/codes.rs:112`, `:196`, `:98`, `:250` | subclass tables: dwellings 80, mines 8, banks 7 | banks, dwellings | hard | per edition, as data |
 | CT-59 | `h3-map/src/import/codes.rs:476-500`; `parse/objects.rs:79-146`, `:157` | a closed `match` over SoD's classes; an unknown class reads `Body::None` without its bytes | new classes | hard | the body kind per format; refuse unknown classes |
-| CT-60 | `h3-map/src/import/mod.rs:516-518` | an object of a class not in the table is dropped without an error | new classes | hard, silent | refuse (point 9) |
+| CT-60 | `h3-map/src/import/mod.rs:516-518` | an object of a class not in the table is dropped without an error | new classes | hard, silent | refuse (point 9); **done** (E12 T9, ADV-OBJ-012): it was kept as an untyped blocker, not dropped; now a class without a type is a blocker only when the adventure part names it scenery (each pack's `scenery` ranges, HotA's and WoG's their own) or E12 lists it (`ADV-STUB-24`), any other refused, `ImportError::Class` (`h3-map`'s `the_class_rule_sorts_every_class`) |
 | CT-61 | `h3-map/src/parse/objects.rs:82`; `import/codes.rs:488-497` | random monsters by level: classes 71–75, 162–164 | level 8 | hard | through CT-59's table |
 | CT-62 | `h3-map/src/import/codes.rs:327-330`; `import/mod.rs:672` | `BOAT_KINDS = 3` | ships | hard | from the pack |
 | CT-63 | `h3-map/src/import/codes.rs:344-365` | `scenery`, `GROUND_PICTURES: [_; 88]` | terrains | soft | per-terrain data |
