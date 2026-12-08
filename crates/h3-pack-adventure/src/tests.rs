@@ -3169,3 +3169,33 @@ fn the_base_pack_binds_the_adventure_spells() {
         Err(AdventurePackError::Key(_))
     ));
 }
+
+// covers: ADV-OBJ-012
+#[test]
+fn the_base_pack_names_the_scenery() {
+    // E12 T9 (E12's increment 1 design note §8): base's two ranges, the executable's decoration
+    // classes (the original-data step checks them); ab and sod add none; the hole (124) is among
+    // them and keeps its type.
+    let (_, base) = compile(&ORIGINAL_PACKS[..1], PROFILE).unwrap();
+    let (_, sod) = compile(&ORIGINAL_PACKS, PROFILE).unwrap();
+    for part in [&base, &sod] {
+        assert_eq!(part.scenery_ranges(), [[114, 161], [165, 211]].as_slice());
+        assert!(part.scenery(124) && part.object_type_by_key("base:hole").is_some());
+        assert!(!part.scenery(162) && !part.scenery(212) && !part.scenery(83));
+    }
+    let pack = parse("scenery = [[1, 2], [7, 7]]\n").unwrap();
+    assert_eq!(pack.scenery, [[1, 2], [7, 7]]);
+    assert!(parse("").unwrap().scenery.is_empty());
+    for text in [
+        "scenery = [[1, 2, 3]]",
+        "scenery = [[1]]",
+        "scenery = [1, 2]",
+        "scenery = [[-1, 2]]",
+        "scenery = [[1, 4294967296]]",
+    ] {
+        assert!(
+            matches!(parse(text), Err(AdventurePackError::Syntax(_))),
+            "{text}"
+        );
+    }
+}

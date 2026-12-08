@@ -169,7 +169,8 @@ content and draws nothing; it rejects what the current increment cannot represen
   (`Subclass`); classes 12, 58, 60 and 76 ignore it. A resource body's amount (76, 79) is the
   pile's fixed amount (0 is none: drawn when the game is built; gold counts in hundreds, the type
   multiplies), which the setup bounds at 0x7FFFF; its message's text is presentation. Every other
-  class is a blocker. Since v12 (E08 T61a, increment 7; increment 7's design note §7 in `docs/epics/E08-log.md`
+  class is a blocker (since v37, E12 T9, ADV-OBJ-012: only a class the adventure part names
+  scenery or one of E12's listed classes; any other is refused, `Class`). Since v12 (E08 T61a, increment 7; increment 7's design note §7 in `docs/epics/E08-log.md`
   until T61a, then `E08-log.md`) 31 more classes, each to one type: 101 → `base:treasure_chest`,
   5 → `base:artifact` (its subclass the artifact), 65–69 → `base:random_artifact`,
   `_treasure_artifact`, `_minor_artifact`, `_major_artifact`, `_relic_artifact`, 93 →

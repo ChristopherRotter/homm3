@@ -39,6 +39,11 @@ const RANDOM_HERO: u32 = 70;
 const RANDOM_TOWN: u32 = 77;
 const TOWN: u32 = 98;
 const HERO_PLACEHOLDER: u32 = 214;
+/// E12's untyped classes kept as blockers until their increments type them (E12 T9, ADV-OBJ-012;
+/// E12's increment 1 design note §9, decision 30): the Cover of Darkness (15), the Eye of the Magi
+/// (27) and the Hut of the Magi (37), increment 3's; the Seer's Hut (83) and the Quest Guard
+/// (215), increment 2's. The list shrinks with each increment (`ADV-STUB-24`).
+pub(crate) const LISTED_BLOCKERS: [u32; 5] = [15, 27, 37, 83, 215];
 
 /// Random stacks by level take the 14 codes below the format's "none" (VCMI 1.7.5
 /// `MapReaderH3M::readCreature32`).
@@ -183,6 +188,10 @@ pub enum ImportError {
     /// The loss condition names a town by a tile that is no town's entrance (loss 0; GAM-VIC-001,
     /// E10 T10a1: the original crashes); none of the shipped maps has one.
     LossTown,
+    /// The object at this index is of a class this ruleset neither types nor knows as scenery
+    /// (ADV-OBJ-012, E12 T9: the class rule; E18's O4, CT-60 amended): none of the shipped maps
+    /// has one.
+    Class(usize),
 }
 
 impl fmt::Display for ImportError {
@@ -253,6 +262,12 @@ impl fmt::Display for ImportError {
                 write!(f, "the victory condition's count or amount is negative")
             }
             Self::LossTown => write!(f, "the loss condition's town is no town's entrance"),
+            Self::Class(object) => {
+                write!(
+                    f,
+                    "object {object} is of a class the ruleset neither types nor knows as scenery"
+                )
+            }
         }
     }
 }
@@ -463,13 +478,16 @@ fn skill_set(rules: &GameRuleset, bits: &Bits) -> Result<Vec<SkillId>, ImportErr
 /// longer refused (the whole [`import`] keeps refusing the other ownable kinds there). Since E08
 /// T103b the teleporters are typed; since E08 T113b the garrisons (33 and 219), each with its
 /// owner, troops and removable flag ([`Holds::Garrison`]), and the fifteen bonus visitables.
+/// Since E12 T9 (ADV-OBJ-012, the class rule) an untyped object is a blocker only when its class
+/// is the ruleset's scenery or one of [`LISTED_BLOCKERS`].
 ///
 /// # Errors
 ///
 /// The first [`ImportError`] found: the map's size, the tiles, then the objects' templates,
 /// types, owners, sets and, since E08 T93b, random dwellings' factions and levels, since E08 T113b
-/// a garrison's random stack ([`ImportError::RandomStack`]), and the boats' tiles and types in the
-/// map's order.
+/// a garrison's random stack ([`ImportError::RandomStack`]), since E12 T9 a class neither typed
+/// nor scenery nor listed ([`ImportError::Class`]), and the boats' tiles and types in the map's
+/// order.
 pub fn import_map(map: &RawMap, rules: &GameRuleset) -> Result<MapSetup, ImportError> {
     static_layer(map, rules, &colours(map)).map(|(setup, _)| setup)
 }
@@ -542,6 +560,21 @@ fn static_layer(
     Ok((setup, unsupported))
 }
 
+/// The class rule's last outcomes for a class [`codes::object_type`] does not type (ADV-OBJ-012,
+/// E12 T9; E12's increment 1 design note §7): the ruleset's scenery or one of
+/// [`LISTED_BLOCKERS`] stays a blocker (its footprint, no type, never visited); any other class
+/// is refused ([`ImportError::Class`]). The typed test comes first, so a flagged class with a type
+/// (the hole, 124) stays typed.
+// rule: ADV-OBJ-012
+fn untyped(rules: &GameRuleset, index: usize, class: u32) -> Result<(), ImportError> {
+    // stub: ADV-STUB-24
+    if rules.adventure().scenery(class) || LISTED_BLOCKERS.contains(&class) {
+        Ok(())
+    } else {
+        Err(ImportError::Class(index))
+    }
+}
+
 /// Whether an object of this class is one of the static layer's objects (`MapSetup::objects`,
 /// [`import_map`]): every object but the heroes, the hero placeholders and the boats, which the
 /// setup places apart, and since E09 T77b the Grail, the setup's Grail (`MapSetup::grail`). The
@@ -579,7 +612,8 @@ fn grail_of(index: usize, object: &Object) -> Result<GrailSetup, ImportError> {
 /// kept without them ([`record`]). Since E08 T93b classes 18 and 19 are refused; since E09 T11 a
 /// random dwelling tied to a town of the map (`towns`, its identifiers' `TownId`s) holds its town
 /// ([`random_dwelling`]); since E08 T113b a garrison holds its owner, troops and removable flag
-/// ([`garrison`]).
+/// ([`garrison`]); since E12 T9 an untyped class not scenery nor listed is refused
+/// ([`untyped`]).
 // rule: ADV-OBJ-002
 fn typed(
     rules: &GameRuleset,
@@ -593,7 +627,7 @@ fn typed(
         return Err(ImportError::DwellingClass(index));
     }
     let Some(key) = codes::object_type(template.class, template.subclass) else {
-        return Ok((setup, None));
+        return untyped(rules, index, template.class).map(|()| (setup, None));
     };
     let key = key.ok_or(ImportError::Subclass(index))?;
     let dwelling = match &object.body {
