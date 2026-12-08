@@ -22,23 +22,33 @@ lane HANDOFF's (three sessions).
   and before T3c. **T3b2b** cut by the user 2026-12-07 into T3b2b1 (the hero's own boxes) and
   T3b2b2 (the things' boxes): **T3b2b1 done** 2026-12-07 (twenty recordings exact); **T3b2b2
   done** 2026-12-07, whole (the user's choice: thirty recordings exact, the hero quick view
-  built). **T3b3 done** 2026-12-07, whole (the user's choice; the core's Catapult a war
-  machine's artifact "the same way the other war machines are done", every hero record wearing
-  it, game state hash v48, `cross-lane`; ninety recordings exact without the situations'
-  Catapult). **Next: T3c** (the screen's actions and the screen in play; cut with the user at
-  its start).
+  built). **T3b3 done** 2026-12-07, whole (#1519: the core's Catapult a war machine's artifact,
+  every hero record wearing it, game state hash v48, `cross-lane`). **T3c** cut by the user
+  2026-12-08 into T3c1 (the screen in play, its buttons and the army's moves) and T3c2 (the
+  artifacts' moves); **T3c1** cut again by the user mid-task into T3c1a (the moves and buttons
+  recorded) and T3c1b (the screen in play, with the inbox's `judgement-day.window.txt` fix):
+  **T3c1a done** 2026-12-08 (twenty-one recordings exact, the engine's army and flags after
+  them the original's; design §6.10). **Next: T3c1b** (the queue's entry), then T3c2.
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
 - **Ids:** MCL-Q200 to Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q205**, **MCL-STUB-103**.
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q205**, **MCL-STUB-104**.
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** **#1519** (T3b3, `map-client/e24-m6-t3b3`, `cross-lane`): watch it
-  until it merges.
+- **Open pull requests:** the T3c1a pull request (`map-client/e24-m6-t3c1`; its number in the
+  newest session entry): watch it until it merges.
 
 ## Recent sessions
+
+- **2026-12-08, M6 T3c1a** (the PC's originals staged first, the PC gone soon after; CI's
+  fingerprint on `master` for the setup's baseline; Wine set up, a ballast for the disk check;
+  the VM restarted once mid-recording). T3c cut with the user (T3c1, T3c2), T3c1 cut again
+  mid-task (the play's half being code). Read the click switch, the army's and the kingdom's
+  presses, `hero_screen_army` and `hero_screen_show`'s close; built the screen's moves, buttons
+  and windows (`hero/open.rs`), the CLI's in-process commands and the harness's clicks anywhere,
+  Shift, keys and after-state; twenty-one recordings exact (one after the click's hover again).
 
 - **2026-12-07, M6 T3b3** (the PC's originals staged first, the PC gone soon after; CI's
   fingerprint on `master` for the setup's baseline; Wine set up). Taken whole (the user's
@@ -58,10 +68,3 @@ lane HANDOFF's (three sessions).
   `hero_displayed_army` whole; built `hero::pressed`, `artifact_box`, the quick view
   (`status::hero_quick_view`, `[hero_quick_view]`); thirty recordings exact at their first run
   (the presses that show nothing with the cursor kept). PR #1513.
-
-- **2026-12-07, M6 T3b2b1** (the PC's originals staged first; CI green on `master` standing for the
-  setup's baseline: its own run failed on serde_json's advisories, fixed on `master` by #1498;
-  Wine set up, a ballast for the disk check). T3b2b cut with the user (the hero's own boxes, then
-  the things'). Read the press branch of `hero_screen_proc` and the hero's morale and luck boxes;
-  built `hero::told` and `Open::press`, the harness's presses; twenty recordings exact at their
-  first run. PR #1503.

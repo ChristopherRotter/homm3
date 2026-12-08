@@ -519,3 +519,30 @@ an adventure parameter or a link found by the creature's flag alone).
   artifact then holds a position of its own slot). Against `master` in the same sandbox: +0.5 to
   +3.6 % on the day starts (one more worn artifact in each hero's daily walks), random play
   −0.005 %; five workloads re-baselined with the reason (`benches/adventure/`).
+
+### M6 T3c1a — the hero screen's moves and buttons (2026-12-08)
+
+On `map-client/e24-m6-t3c1`. T3c cut by the user at its start into **T3c1** (the screen in play,
+its buttons and the army's moves, with the inbox's `judgement-day.window.txt` fix) and **T3c2**
+(the artifacts' moves), over three; T3c1 cut again by the user mid-task (the play's half being
+code, not recordings) into **T3c1a** (this) and **T3c1b** (the screen in play and the inbox's
+fix). No engine change: the engine's `Manage` was there.
+
+- **Read** (design §6.10; `docs/exe/map.toml`): `hero_screen_proc` 0x4DD2D0's click switch and
+  its army and kingdom presses, `hero_screen_hover`'s army case, `hero_screen_army` 0x4D97F0 and
+  `hero_screen_show` 0x4E1800's close (the dismissal after it). The split mode survives a swap
+  (a quirk kept); the refresh after a button keeps the selection and disables Split.
+- **Ours:** `h3_map_view::hero::Open` (now `hero/open.rs`): the buttons' input, the selection and
+  the split mode, `Answer`, `Opening`, `Child`, `hero::child` with a `Kit`, `Open::refresh` and
+  `Open::show`; `hero::hint_selected`; four keys (HEROSCRN 12, 13, 19; GENRLTXT 23); `Screen`'s
+  `plurals` and `heroes`. `h3-map-view hero` plays the engine's commands in-process and prints the
+  hero's army and flags after; new inputs `sclick:` and `key:`, `--shown`.
+- **The harness** (`h3map.py hero`): clicks anywhere, Shift-clicks, keys; the boxes as a stack;
+  the modal creature dialog's frame (`drawn.txt`); the original's army and flags after the inputs
+  compared with ours'.
+- **Recorded:** twenty-one recordings (`hero-army`), each **exact** (0 pixels in every box, the
+  army and flags the original's); `tactics-off` first differed in the status line: the hover
+  runs again after a button's mouse click (*provisional*, observed). The ninety earlier ones
+  `same` under `--drawn`. `MCL-STUB-103` (the Quest Log, unplaced).
+- **Tests:** `tests/hero.rs` (integration: one build of the library) covers every region of
+  `hero/open.rs` and the hint; `check.sh`'s gates.
