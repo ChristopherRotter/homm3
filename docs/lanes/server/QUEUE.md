@@ -8,6 +8,16 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-08 (the map-client lane, E24 M8 T3a, `map-client/e24-m8-t3a`, `cross-lane` with the
+  user's consent; **changed in your crates, for your review; nothing to build**): protocol
+  **v123**, `ServerMessage::GameDecision { n, decision }` (`docs/epics/E24-design-m8.md` §8.11):
+  the session's viewer keeps the decision it last told (every `GameSnapshot` sets it) and `tell`
+  posts the player's projected decision (`map::game::decision`, the engine's `h3_game::decision`)
+  after the events, the battle's last snapshot and the reveal whenever it differs; the fold's
+  `GameObservation::decision_told`. **`SRV-STUB-5` lifted** (the user chose this session frame over
+  the engine's part events of SRV-Q27 (2)); the fold test's decision part is exact,
+  `game_session.rs` checks each frame's place. `docs/06-security.md`'s list of what a player gets
+  names it (`shared/e24-m8-t3a-security`). The other fold stubs stay (T3c to T3e).
 - 2026-12-08 (`map-client-sub2`, E24 M7 T4d1, `map-client/e24-m7-t4d1`, `cross-lane` with the
   user's consent; **changed in your crate, for your review; nothing to build**): protocol **v122**,
   `wire::game::TownBuildings::water` (whether the town has a boat spot, the engine's

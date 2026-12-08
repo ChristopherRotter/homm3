@@ -15,7 +15,8 @@
 //!   computers' turns ended, `MCL-STUB-5`, and the battle sides no human plays; a server takes its
 //!   own before it answers), its clock ([`Host::elapse`], [`Host::deadline`]).
 //! - **G**, a seat's read the wire lacks (E24 M8 T3's list), named here with its stub until T3
-//!   gives it a wire: a decision's view ([`Host::decision`], `SRV-STUB-5`), a hero's facts
+//!   gives it a wire (a decision's view since T3a from the seat's `GameDecision`s, SRV-STUB-5
+//!   lifted, `HotSeat::decision`): a hero's facts
 //!   ([`Host::facts`], `MCL-STUB-100`), a seat's view after its battle's end ([`Told::Ended`],
 //!   `SRV-STUB-9`), a hero's army after a hire's purchases ([`Host::army`], `SRV-STUB-9`), Auto
 //!   Combat ([`Host::auto`], MCL-Q98).
@@ -49,8 +50,8 @@ use h3_protocol::session::game::{
     Allowance, Clock, CommandBounds, GameEntry, GameOptions, GameOutbound, GameSession, Spectators,
 };
 use h3_protocol::wire::game::{
-    ArmyStack, Decision, GameAnswer, GameCommand, GameEvent, GameManifest, GameObservation,
-    GameQuery, GameReject, HeroFacts, MapIdentity,
+    ArmyStack, GameAnswer, GameCommand, GameEvent, GameManifest, GameObservation, GameQuery,
+    GameReject, HeroFacts, MapIdentity,
 };
 use h3_protocol::wire::{Command, Query, ServerMessage, Target, WireU64};
 use h3_sim::adventure::replay::{MapRef, PlayerChoices, Replay, ReplayHeader};
@@ -190,12 +191,6 @@ pub trait Host {
     /// When the host's clock should next read (H; `GameSession::deadline`); none while no timer
     /// runs. A seat of a server's reads its `GameClock`s.
     fn deadline(&self) -> Option<u64>;
-
-    /// `player`'s first open decision but a battle as the engine projects it now (G: E24 M5 T4b,
-    /// design §5.27: a visit's question's facts, a chest's gold and experience, a price); none
-    /// without one. The fold of the seat's frames keeps no offer's or choice's view (stub:
-    /// SRV-STUB-5).
-    fn decision(&self, player: PlayerId) -> Option<Decision>;
 
     /// `player`'s own hero `hero`'s facts as the engine projects them now (G: E24 M6 T1b1,
     /// design §6.1; GAM-HER-004, GAM-HER-005), none for a hero not its own. The fold of the seat's
@@ -814,10 +809,6 @@ impl Host for Local<'_> {
 
     fn deadline(&self) -> Option<u64> {
         self.session.deadline()
-    }
-
-    fn decision(&self, player: PlayerId) -> Option<Decision> {
-        observe(self.session.state(), self.rules, Viewer::Player(player)).decision
     }
 
     fn facts(&self, player: PlayerId, hero: u16) -> Option<HeroFacts> {

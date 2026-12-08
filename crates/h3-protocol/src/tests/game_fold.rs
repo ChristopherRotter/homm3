@@ -1,7 +1,8 @@
 //! The game fold over the golden replays (E16 M5 T3c1, T3c2, T5c; SRV-Q26, SRV-Q27): each
-//! viewer's view, folded with its projected events after every command and then with what it
+//! viewer's view, folded with its projected events after every command, then with what it
 //! newly sees when its explored tiles grew (`h3_game::reveal` against its grid as it was last
-//! told it, as the session sends it), against `observe`, part by part. A battle's snapshot
+//! told it, as the session sends it) and its decision when it is not what it was last told (E24
+//! M8 T3a, `GameDecision`), against `observe`, part by part. A battle's snapshot
 //! replaces the view's battle when it opens (SRV-Q27 (1)); after each command the view is
 //! `observe`'s again, so each difference is that command's own. The gate: a part differs only
 //! where a stub of its own lets it (`PARTS`), and a stubbed part still differs somewhere.
@@ -17,7 +18,7 @@ use h3_contracts::{HeroId, PlayerId};
 use h3_game::{BitGrid, GameRuleset, GameSetup, GameState, Viewer, apply};
 use h3_sim::adventure::replay::Replay;
 
-use crate::map::game::{events, observe, reveal, scored};
+use crate::map::game::{decision, events, observe, reveal, scored};
 use crate::wire::WireU64;
 use crate::wire::game::*;
 
@@ -74,23 +75,6 @@ fn towns<T: PartialEq>(
 /// The town lane's stub of a Visions holder's reach (E09 T18b2a): a viewer's level of another
 /// team's town moves with no `TownChanged`, its garrison and its owner facts with it.
 const VISIONS: &str = "TWN-STUB-13";
-
-/// Whether a decision's view is one no event carries (SRV-STUB-5): an offer's, a choice's, a
-/// University's, a hire dialog's or (E08 T133b, v75) a market's.
-fn untold(decision: Option<&Decision>) -> bool {
-    matches!(
-        decision,
-        Some(
-            Decision::Offer { .. }
-                | Decision::Choice { .. }
-                | Decision::University { .. }
-                | Decision::Hire { .. }
-                | Decision::Market { .. }
-                | Decision::Altar { .. }
-                | Decision::HillFort { .. }
-        )
-    )
-}
 
 /// The hero's details but for the parts of their own (spell points, artifacts, offered levels).
 fn rest(details: &HeroDetails) -> HeroDetails {
@@ -167,19 +151,12 @@ const PARTS: &[Part] = &[
         agree: |a, b| a.events_today == b.events_today,
     },
     Part {
+        // E24 M8 T3a (v123): `SRV-STUB-5` lifted, the views no event carries (an offer's, a
+        // choice's, a University's, a hire's, a market's, an Altar's, a Hill Fort's) told by the
+        // session's `GameDecision`.
         name: "decision",
         stubs: &[],
-        agree: |a, b| {
-            untold(a.decision.as_ref()) || untold(b.decision.as_ref()) || a.decision == b.decision
-        },
-    },
-    Part {
-        name: "decision views",
-        stubs: &["SRV-STUB-5"],
-        agree: |a, b| {
-            !(untold(a.decision.as_ref()) || untold(b.decision.as_ref()))
-                || a.decision == b.decision
-        },
+        agree: |a, b| a.decision == b.decision,
     },
     Part {
         name: "battle open",
@@ -554,10 +531,18 @@ fn run() -> (BTreeMap<&'static str, Differences>, usize) {
             state.adventure().explored(player).unwrap().clone()
         };
         let mut grids: Vec<BitGrid> = viewers.iter().map(|&v| explored(&state, v)).collect();
+        // Each viewer's decision as it was last told it (E24 M8 T3a, as the session keeps it).
+        let mut decisions: Vec<Option<Decision>> =
+            views.iter().map(|v| v.decision.clone()).collect();
         for (step, (actor, command)) in replay.commands.iter().enumerate() {
             let mut told = Vec::new();
             apply(&mut state, rules, *actor, command.clone(), &mut told).unwrap();
-            for ((&viewer, view), grid) in viewers.iter().zip(&mut views).zip(&mut grids) {
+            for (((&viewer, view), grid), last) in viewers
+                .iter()
+                .zip(&mut views)
+                .zip(&mut grids)
+                .zip(&mut decisions)
+            {
                 // E10 T10c (v100): the viewer's score with the end, as the session tells it.
                 let Viewer::Player(player) = viewer;
                 let told = scored(events(&told, viewer), state.score(player));
@@ -570,6 +555,12 @@ fn run() -> (BTreeMap<&'static str, Differences>, usize) {
                 if revealed {
                     view.reveal(&reveal(&state, rules, viewer, grid));
                     *grid = now;
+                }
+                // Its decision when it is not what it was last told (E24 M8 T3a).
+                let now = decision(&state, rules, viewer);
+                if now != *last {
+                    view.decision_told(now.as_ref());
+                    *last = now;
                 }
                 let observed = observe(&state, rules, viewer);
                 // The battle's snapshot when it opens (SRV-Q27 (1)).

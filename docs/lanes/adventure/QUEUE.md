@@ -26,6 +26,12 @@ increment 2's cut queued. **Depends on:** T6 to T10 (T8 as T8a to T8c). **Status
 
 ## Inbox
 
+- 2026-12-08 (the map-client lane, E24 M8 T3a, `map-client/e24-m8-t3a`, `cross-lane` with the
+  user's consent; **changed in your crate, for your review; nothing to build**): `h3_game::decision`
+  (`observe.rs`), the builder of `GameObservation::decision` that `observe` held inline, moved out
+  unchanged and exported; the server's session tells each player its result after a command
+  (protocol v123, `GameDecision`; `SRV-STUB-5` lifted, design-m8 §8.11). SRV-Q27 (2)'s request that
+  the events carry the decision views (the server lane's note of 2026-11-09) is void.
 - 2026-12-08 (`map-client-sub2`, E24 M7 T4c2's follow-up, `cross-lane`; informational): #1523's
   `h3-towns` fix (only a horde is offered as its upgraded horde, TWN-BLD-003) moved four of your
   workloads, re-baselined on `master` with the reasons in their descriptions:

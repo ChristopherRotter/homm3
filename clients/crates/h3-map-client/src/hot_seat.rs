@@ -188,6 +188,12 @@ impl Seat {
                 let unready = unready(self.colour);
                 self.view.as_mut().ok_or(unready)?.reveal(&reveal);
             }
+            // E24 M8 T3a (v123): its decision's view, which no event carries whole.
+            ServerMessage::GameDecision { decision, .. } => {
+                let unready = unready(self.colour);
+                let view = self.view.as_mut().ok_or(unready)?;
+                view.decision_told(decision.as_ref());
+            }
             ServerMessage::GameTurn { legal, .. } => self.legal = Some(legal),
             ServerMessage::GameClock { clock, .. } => self.clock = Some(clock),
             // A command's answers change no view; a battle's `Snapshot` is its battle seat's
@@ -276,6 +282,7 @@ fn number(message: &ServerMessage) -> Option<u32> {
         ServerMessage::GameSnapshot { n, .. }
         | ServerMessage::GameEvents { n, .. }
         | ServerMessage::GameReveal { n, .. }
+        | ServerMessage::GameDecision { n, .. }
         | ServerMessage::GameTurn { n, .. }
         | ServerMessage::GameAccepted { n, .. }
         | ServerMessage::GameRejected { n, .. }
@@ -754,11 +761,13 @@ impl<'r> HotSeat<'r> {
         }
     }
 
-    /// `player`'s first open decision but a battle as the engine projects it now (E24 M5 T4b,
-    /// design §5.27; [`Host::decision`], SRV-STUB-5), none without one.
+    /// `player`'s first open decision but a battle as its seat's frames told it (E24 M5 T4b,
+    /// design §5.27: a visit's question's facts, a chest's gold and experience, a price; since E24
+    /// M8 T3a its `GameDecision`, SRV-STUB-5 lifted), none without one.
     #[must_use]
     pub fn decision(&self, player: PlayerId) -> Option<Decision> {
-        self.host.decision(player)
+        let view = self.seat(player)?.view.as_ref()?;
+        view.decision.clone()
     }
 
     /// `player`'s own hero `hero`'s army as the engine projects it now (E24 M6 T2b: after a hire

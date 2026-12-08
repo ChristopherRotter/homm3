@@ -2251,6 +2251,20 @@ pub enum ServerMessage {
         /// What it newly sees.
         reveal: game::GameReveal,
     },
+    /// The player's open decision as it sees it now (E24 M8 T3a, v123; SRV-STUB-5 lifted;
+    /// `h3_game::decision`): its offer's, choice's, University's, hire's, market's, Altar's or
+    /// Hill Fort's view, which the events that open and change them do not carry, any other's as
+    /// its events tell it; none once it has none. After a command's `GameEvents` (its battle's
+    /// last `Snapshot`, its `GameReveal`) to each player whose decision is not what it was last
+    /// told (by this message or a `GameSnapshot`), before a battle's opening `Snapshot` and the
+    /// turns. The viewer replaces its view's decision with it
+    /// ([`game::GameObservation::decision_told`]).
+    GameDecision {
+        /// The viewer's message number.
+        n: u32,
+        /// The decision, none when it has none.
+        decision: Option<game::Decision>,
+    },
     /// The player may act in the whole game (E16 M5 T5a, v39): its legal commands but its moves
     /// (`h3_game::legal_commands`: in its turn, an open decision's answers, its battle side's
     /// commands while that side is to act, also outside its turn). Sent when the game starts and

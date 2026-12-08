@@ -44,6 +44,13 @@ the model's `HallKit`, `HallFacts`, `Ask::Hall`, `Ask::Build`, the show's `Displ
 
 ## Inbox
 
+- 2026-12-08 (the lane, E24 M8 T3a, `map-client/e24-m8-t3a`; **for your screens, nothing to
+  change; merge `master` before your next push**): the session tells each seat its open decision
+  whole (`ServerMessage::GameDecision`, protocol v123, design-m8 §8.11; `SRV-STUB-5` lifted), so
+  `Host::decision` is gone: `HotSeat::decision` and `Session::decision` read the seat's own view,
+  and `Session::view` shows a hire, a market, a University, an Altar or a Hill Fort open with its
+  view (`recruit_play::hire_view` is the view). `Host::facts` and `Host::army` stay until T3c
+  and T3d.
 - 2026-12-08 (`map-client-sub1`, E24 M6 T3c1b, `map-client/e24-m6-t3c1b`; **for your town screen's
   hero portraits, when you take them; nothing changed in your paths**): the hero screen is hosted
   in play (design-m6 §6.11): `crate::hero_play::HeroScreen::open(session, fixed, hero)` lays out
