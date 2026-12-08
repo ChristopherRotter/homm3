@@ -99,11 +99,16 @@ fn texts() -> Catalogue {
 
 /// A game on the map: its art and Red's first observation.
 fn game() -> (MapArt, GameObservation) {
+    game_of(MAP)
+}
+
+/// A game on the situation `text`'s map: its art and Red's first observation.
+fn game_of(text: &str) -> (MapArt, GameObservation) {
     let templates: Vec<ObjectTemplate> = LINES
         .iter()
         .map(|l| ObjectTemplate::from_objects_txt(l).unwrap())
         .collect();
-    let (map, extras) = Situation::parse(MAP)
+    let (map, extras) = Situation::parse(text)
         .unwrap()
         .build(&BTreeMap::new(), &templates)
         .unwrap();
@@ -532,4 +537,66 @@ fn a_towns_own_garrison_shows_in_the_creature_dialog() {
     let garrison = unknown.towns.iter_mut().find(|t| t.town == town).unwrap();
     garrison.garrison.army.as_mut().unwrap()[0].creature = u16::MAX;
     assert!(creature::of(&sources, &unknown, at, true, (true, None)).is_none());
+}
+
+/// Red's Castle; Blue's Rampart with a garrison, Red's hero on its entrance; Red and Blue one
+/// team (the map's teams).
+const ALLIED: &str = r#"
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [28, 10], class = 5, map_army = [[28, 20]] },
+    { at = [33, 33], owner = 1, class = 6 },
+]
+towns = [
+    { at = [16, 8], faction = 0, owner = 0, buildings = "fort", name = "Brightmoor" },
+    { at = [30, 10], faction = 1, owner = 1, buildings = "village", name = "Elmwood", garrison = [[14, 10]] },
+]
+teams = [0, 0, 1, 2, 3, 4, 5, 6]
+teams_in_map = true
+select = { hero = [28, 10] }
+view = [0, 0, 0]
+"#;
+
+#[test]
+fn an_allys_town_at_its_visit_outside_the_list() {
+    // E24 M7 T4d2 (design-m7 §7.30): Red's hero on the entrance of Blue's Rampart, Blue an ally:
+    // the town not in Red's list but shown (its buildings the view's: an ally's visit,
+    // TWN-VEW-004), with its name, entrance and picture; Red's own town and an unknown anchor not.
+    let (map, o) = game_of(ALLIED);
+    let creatures = Creatures::new(rules());
+    let texts = texts();
+    let sources = sources(&map, &creatures, &texts);
+    let list = played::list(&o, &sources);
+    assert_eq!(
+        list.iter().map(|l| l.name.as_str()).collect::<Vec<_>>(),
+        ["Brightmoor"]
+    );
+    assert!(played::visited(&o, [16, 8, 0], &sources).is_none());
+    assert!(played::visited(&o, [3, 3, 0], &sources).is_none());
+    let elmwood = played::visited(&o, [30, 10, 0], &sources).unwrap();
+    assert_eq!(elmwood.name, "Elmwood");
+    assert_eq!(elmwood.entrance, Some([28, 10, 0]));
+    // Its facts outside the list: no place, the list's own frames, the ally's garrison above and
+    // the visitor below; its upper bar another player's.
+    let town = played::outside(&o, (&list, &elmwood, 0), &sources).unwrap();
+    let panel = town.panel.facts();
+    assert_eq!((town.place, panel.list.place, town.top), (None, None, 0));
+    assert!(town.ally);
+    assert_eq!(panel.list.frames.len(), 1);
+    assert_eq!(town.upper[0], [14, 10]);
+    assert_eq!(town.lower.as_ref().map(|l| l[0]), Some([28, 20]));
+    let hover = town.hover(&[]);
+    assert!(hover.ally);
+    // Red's own town: its upper bar Red's.
+    assert!(!played::of(&o, (&list, 0, 0), &sources).unwrap().ally);
+    // The hall without an offer (the engine's is the owner's): nothing offered, Build greyed.
+    let hall = played::hall(&o, (elmwood.town, None), rules(), 0).unwrap();
+    assert!(!hall.own);
+    assert!(hall.possible.is_empty() && hall.buildable.is_empty() && hall.payable.is_empty());
+    assert!(
+        played::hall(&o, (list[0].town, None), rules(), 0)
+            .unwrap()
+            .own
+    );
 }

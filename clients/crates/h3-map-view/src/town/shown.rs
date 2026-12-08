@@ -50,6 +50,9 @@ pub struct TownShown {
     pub creatures: TownCreatures,
     /// Its quick view (a list slot's right press).
     pub quick: QuickView,
+    /// Another player's town (an ally's at its visit, E24 M7 T4d2, design-m7 §7.30): its upper
+    /// bar not the screen player's (the garrison logic's owner tests).
+    pub ally: bool,
 }
 
 impl TownShown {
@@ -101,6 +104,7 @@ impl TownShown {
                 army: self.lower.as_deref(),
             },
             creatures: &self.creatures,
+            ally: self.ally,
         }
     }
 }

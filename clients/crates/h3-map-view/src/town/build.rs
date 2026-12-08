@@ -325,8 +325,9 @@ impl Build {
     /// background in the viewer's colours, the building's picture (the faction's hall icons
     /// `icons`), the title, the description, the requirements (in `font`, the item's), the
     /// status text empty, the cost's amounts and pictures by their count; Build disabled unless
-    /// the building was never built, is buildable now and paid (the hall's test); a popup without
-    /// Build, Cancel and their boxes.
+    /// the building was never built, is buildable now and paid (the hall's test), since E24 M7
+    /// T4d2 greyed in a town not the current player's (an ally's); a popup without Build, Cancel
+    /// and their boxes.
     #[must_use]
     pub fn open(
         layout: &BuildLayout,
@@ -357,7 +358,10 @@ impl Build {
             requirements(facts, (building, shows.missing), (font, width), texts),
         );
         shown.texts.insert(id::STATUS, String::new());
-        let open = !facts.every_built.contains(&building)
+        // Greyed at the creation for a town not the current player's (0x5D5AE2: an ally's, E24
+        // M7 T4d2), else by the hall's test (`build_dialog_run`).
+        let open = facts.own
+            && !facts.every_built.contains(&building)
             && facts.buildable.contains(&building)
             && facts.payable.contains(&building);
         if !open {

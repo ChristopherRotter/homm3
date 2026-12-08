@@ -14,6 +14,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   callers of `scenario_condition_met`) opens GENRLTXT 7's box, and every later turn's start the
   days left's (ArrayTxt 128): a sequence that is not about them gives Red a town out of the way
   (the `seq-find-*` situations). A pile's `amount` is the map's: gold in hundreds.
+- **A situation of one team alone ends at once in play** (E24 M7 T4d2, design-m7 §7.30): the
+  engine's end check finds no enemy where every player is of one team (`teams`, `teams_in_map`)
+  and play ends at the first command (Conquest, "the game is over"). An allied situation gives a
+  third player of another team a hero out of the way (`ally-play`'s Tan).
 - **The original's new game draws what an engine's start must match** (E24 M4 T3b1, design
   §5.10): a hero's army (unless the map gives one), the starting bonus (500 to 1 000 gold, a
   resource, or an artifact that changes a hero's stored primary skills: `engine-start-owners`'

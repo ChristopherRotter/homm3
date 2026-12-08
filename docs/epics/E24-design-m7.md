@@ -1508,3 +1508,68 @@ left open (a dynamic fact: every hero's or boat's move onto or off a town's spot
 - **Left** (T4d2): the map at the close (the town's picture, the town list's portrait with the
   day's mark), Build greyed in an ally's town (the constructor's 0x20 for an owner not the current
   player), a Fort's or the Capitol's play game.
+
+### 7.30 The map at a build's close; an ally's town (M7 T4d2, 2026-12-08)
+
+T4d2 offered cut at the map's side against an ally's town (play hosted only the viewer's own
+towns); the user took it whole and answered MCL-Q306 (the hall's offer at an ally's town: none,
+every building greyed, a harmless deviation) and MCL-Q307 (the visitor's gift into an ally's
+garrison: the engine, `cross-lane`).
+
+- **Read** (the map at the close): `town_build_effects` 0x5BEDE0 gives the town's object a new
+  picture at the build itself (`object_template_redraw` 0x4C9990: a copy of its template, its DEF
+  by the buildings, `town_picture`'s lists) when the Capitol stands now and not before, or a first
+  fort level (the Fort, Citadel or Castle: 7, 8, 9) where none stood (0x5BEE0A to 0x5BEE57 before
+  `town_build`, 0x5BF03F to 0x5BF0B8 after); a Citadel or Castle over a Fort changes nothing.
+  Nothing draws the map under the screen: the close's `adventure_full_update` 0x417420 draws it
+  whole, the town list (`town_list_update`: its portraits by faction, fort and day's mark), the
+  status window, **the resource bar** (`resource_bar_update` 0x403F00: a build's cost spent) and
+  the view with the new picture.
+- **The model** (`h3_map_view::reach::TownAfter`, `engine::town_after`, `Loop::town_after`): the
+  close's `rows` (the town list's rows after, the view's: each `KingdomTown` by its place, a place
+  past them kept), `pictures` (each town whose picture by its fort and Capitol, `engine::town_drawn`
+  as a start's, differs between the views before and after the screen, by its object in the art:
+  a town of its faction, `Drawn` with no `own`) and `resources` (the kingdom's after). The loop
+  sets the rows and the resources (the drawn kingdom's too) and appends the pictures to the view's
+  `pictures` (a reveal's random objects' since E24 M5 T9a: a town may now be named twice, the
+  painter applying the list in order, the later picture last), shown from the close's draw.
+- **An ally's town at its visit** (read): `town_visit` 0x4AAFD0 opens the town screen for a
+  human at a town of its team; `town_screen_init` sets `town_screen_list_place` to the town's
+  place in the screen player's list, −1 for an ally's (`player_town_index` 0x4BAA10), and
+  `town_dialog_create` the list's top to the place less one kept within 0 and the count less
+  three: 0. With −1 the list's frame is hidden; a slot's press switches to that town; **Up**
+  nothing (0x5D49D9: the place not above 0); **Down** the list's first town (0x5D491F: −1 below
+  the count less one), the top moved down one while three are below it, as from any place (its
+  frame then out of view with more than three towns). The bars' owner tests
+  (`town_garrison_hover` 0x5C7400): the selected slot itself views it whoever's (0x5C747C); a
+  stack of another player's bar selected, the hover with nothing selected (0x5C74EE); the same
+  creature merges only into its own owner's bar (0x5C7532), else the empty target's way: an empty
+  target a move or a split whatever its bar's owner (0x5C7609 to 0x5C76FA), a held one of another
+  owner the select (0x5C7700); Split enabled by a select of the current player's bar alone
+  (0x5D4C91). The portraits (`town_hero_hover` 0x5C7250): between the ally's garrison hero and the
+  visitor no move, TCOMMAND 9 ("Cannot move allied heroes to garrison.") with no mode. The hall
+  marks the town's buildable set by the current player's treasury; the build dialog greys Build at
+  its creation for a town not the current player's (`build_dialog_owner_test` 0x5D5AE2).
+- **Built:** `played::visited` (the town at an anchor not the viewer's whose buildings the view
+  shows: an ally's at its visit, TWN-VEW-004) and `played::outside` (its facts with no place);
+  `TownShown::ally` and `hover::Facts::ally` (its upper bar another player's); `town_play::Facts`
+  holds such a town after the list's (`listed` the list's count, `opened` to find it again after a
+  change: `Facts::reopened`); the model's Down from no place, the bars' owner tests
+  (`Screen::bar_hover`, Split), `garrison::Hints::heroes`' (TCOMMAND 9, the key
+  `map.garrison.hint.allied-heroes`), `hall::Facts::own` (Build greyed). **MCL-Q306 (the user):**
+  no offer at an ally's town (the engine's is the owner's), so every building not built is never
+  buildable there (the grey bar, the mark's frame 1, HallInfo 2): a harmless deviation from the
+  original's marks. **MCL-Q307 (the user, `cross-lane`):** the engine admits the visitor's gift
+  into an ally's town's upper bar (its garrison, or its garrison hero's army) as the original
+  (`h3_adventure`'s `ally_held`; listed by `h3_game::legal`'s `town_partner`; a garrison hero's
+  slot told to its owner; TWN-ROW-001 amended); nothing taken, merged or swapped (ADV-GAR-003).
+- **Played:** `map/games/town-fort.window.txt` (`castle-hall`: Ashford's Fort built, the map after
+  the close: Ashford drawn fortified, its list slot and status window with the Fort and the day's
+  mark, the resource bar 20 wood, 20 ore and 5 000 gold less) and `town-ally.window.txt`
+  (`ally-play`, a situation of its own: Blue's Elmwood entered by Red's hero, Blue Red's ally, Tan
+  their enemy: the screen outside the list, the Griffins given into Blue's garrison, the hall
+  greyed, the Tavern's dialog with Build greyed, Down to Ashford); every frame read back exact and
+  every change the headless loop's; the five earlier town games too.
+- **Left:** the hero screen of an ally's garrison hero (mode 4 over the ally's portrait: play's
+  hero screen is the viewer's, M6's); an ally's dwellings and windows (T5, T6; the engine sells an
+  ally's visitor nothing, TD-11); `MCL-STUB-7`'s notice for the other buildings' windows.

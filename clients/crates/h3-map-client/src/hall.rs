@@ -315,6 +315,7 @@ fn draw(options: &Options) -> Result<(), String> {
         payable: &payable,
         holds_capitol,
         water,
+        own: true,
     };
     // The art, the texts, the archives.
     let table = load_table(&options.map)?;

@@ -1,0 +1,51 @@
+# E24 M7 T4d2 (design-m7 §7.30): an ally's town at its visit in play, on the town set's
+# `ally-play` situation (Red's Castle Ashford; Blue's Castle Elmwood, Blue Red's ally, Red's hero
+# below its entrance, selected): write its map with `h3-map-view situation
+# map/town/situations/ally-play.toml --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run
+# clients/map/games/town-ally.window.txt --map <m>.gz`. The hero walks north onto Elmwood's
+# entrance: its town screen hosted though it is not in Red's list (the list's frame hidden). The
+# visitor's Griffins moved into an empty slot of Blue's garrison (another player's bar takes a
+# move into its empty slots alone). The hall: every building not built greyed (no offer: an
+# ally's, MCL-Q306), the Tavern's dialog with Build greyed, Cancel, the hall's Exit. Down: Red's
+# first town, Ashford; Exit. Points at scale 1: the entrance a tile north of the view's middle
+# (304, 248), the lower bar's slot i at (334 + 62 i, 515), the upper's at (334 + 62 i, 419), the
+# hall's building (108, 255), the hall's Tavern slot (497, 72), Cancel (524, 501), the hall's Exit
+# (772, 576), the town's Exit (760, 555).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+# the entrance clicked: its path, then the walk; the town screen at its end
+click 304 248
+wait 1
+click 304 248
+wait 3
+shot entry-town
+# the visitor's Griffins selected, then moved into Blue's garrison's empty third slot
+click 396 515
+wait 1
+click 458 419
+wait 1
+shot moved
+# the hall, greyed
+click 108 255
+wait 1
+shot hall
+# the Tavern's slot: its dialog, Build greyed; Cancel; the hall's Exit
+click 497 72
+wait 1
+shot build-dialog
+click 524 501
+wait 1
+click 772 576
+wait 1
+shot hall-closed
+# Down: Red's first town
+key Down
+wait 1.5
+shot switched
+click 760 555
+wait 1.5
+shot back
+quit

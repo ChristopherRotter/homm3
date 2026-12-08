@@ -352,13 +352,19 @@ fn town_status(town: &Town, picks: Option<u64>, creatures: &Creatures) -> Table 
 
 /// A town's entrance: its file's object at its anchor's first visitable cell.
 fn town_entrance(art: &MapArt, town: &Town) -> Option<[i64; 3]> {
+    let index = town_object(art, town)?;
+    let z = i64::from(town.anchor.level);
+    objects::entrance(art, index).map(|(x, y)| [i64::from(x), i64::from(y), z])
+}
+
+/// The index in `art` of the view's town `town`: the town (or random town) object at its anchor.
+pub(super) fn town_object(art: &MapArt, town: &Town) -> Option<usize> {
     let a = town.anchor;
-    let index = (0..art.objects.len()).find(|&i| {
+    (0..art.objects.len()).find(|&i| {
         let o = &art.objects[i];
         objects::template(art, i).is_some_and(|t| matches!(t.class, TOWN_CLASS | RANDOM_TOWN))
             && (u16::from(o.anchor.x), u16::from(o.anchor.y), o.anchor.z) == (a.x, a.y, a.level)
-    })?;
-    objects::entrance(art, index).map(|(x, y)| [i64::from(x), i64::from(y), i64::from(a.level)])
+    })
 }
 
 /// The kingdom's window (`live::KingdomStatus`): the viewer's towns by their halls, the players

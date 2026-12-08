@@ -104,6 +104,8 @@ pub struct HallFacts {
     pub holds_capitol: bool,
     /// The town has a boat spot.
     pub water: bool,
+    /// The town's owner is the current player (E24 M7 T4d2: Build greyed in an ally's town).
+    pub own: bool,
 }
 
 impl HallFacts {
@@ -121,6 +123,7 @@ impl HallFacts {
             payable: &self.payable,
             holds_capitol: self.holds_capitol,
             water: self.water,
+            own: self.own,
         }
     }
 }

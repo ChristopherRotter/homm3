@@ -281,6 +281,10 @@ pub struct Facts<'a> {
     pub holds_capitol: bool,
     /// The town has a boat spot (`town_has_boat_spot`): its Shipyard's water.
     pub water: bool,
+    /// The town's owner is the current player (E24 M7 T4d2, design-m7 §7.30: the build dialog
+    /// greys Build at its creation otherwise, `build_dialog_owner_test` 0x5D5AE2: an ally's
+    /// town).
+    pub own: bool,
 }
 
 /// A slot's look (`hall_dialog_fill`'s states).
