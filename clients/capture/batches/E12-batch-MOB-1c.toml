@@ -1,0 +1,133 @@
+# E12 batch MOB-1, part c, played by the capture harness (E12 T10; h3adv.py batch): the procedure
+# of experiments/specs/E12-batch-MOB-1c.toml as steps, on Easy, hot seat, Red and Blue human (Blue
+# only ends its turn), the starting bonus Gold. Day 1, Red: MOB-1-1 picks up the Admiral's Hat
+# (the game assembles it: worn on the head, the neck locked), visits Seer S1 (asking for the Sea
+# Captain's Hat) twice; the control MOB-1-1c (a loose Sea Captain's Hat) visits Seer S2 twice;
+# MOB-1-2 (10 Pikemen only) visits Seer S3 (asking for 10 Pikemen), then steps once; MOB-1-3 walks
+# onto the Eye of the Magi; End Turn. Blue: End Turn. Day 2, Red: MOB-1-2's reads, then its attack
+# on a single Peasant (last: an armyless hero's battle may end the game).
+#
+# Every Seer's question (OK and Cancel; its text not an ADVEVENT record: kind `other`) is answered
+# yes. The reads: `order` (the boxes; a Seer's default texts by their SEERHUT.TXT row and column,
+# `seer_record`), `hero:positions` (worn by position number), `hero:backpack`, `hero:byte:<offset>`
+# (the combination locks, +0x1C5 to +0x1C8), `hero:slots`, `hero:army`, `hero:points`,
+# `hero:day_points`, `hero:on_map`, `path_tiles`, `again`, `tile:x,y`, `access:x0,y0:x1,y1`,
+# `battles`, `stacks:start`, `monster:x,y`.
+
+spec = "experiments/specs/E12-batch-MOB-1c.toml"
+players = ["Red", "Blue"]
+difficulty = "easy"
+gold = true
+
+# --- Day 1, Red: MOB-1-1, the part inside the combination ------------------------------------------
+
+[[step]]
+encounter = "MOB-1-1"
+hero = "MOB-1-1"
+record = { "before (day 1, Red): MOB-1-1's worn artifacts and backpack; MOB-1-1c's" = ["text:MOB-1-1 worn: ", "hero:positions", "text:backpack: ", "hero:backpack", "text:MOB-1-1c worn: ", "hero[MOB-1-1c]:positions", "text:backpack: ", "hero[MOB-1-1c]:backpack"] }
+note = { "the game's version; the difficulty" = ["map_kind", "difficulty"] }
+
+[[step]]
+encounter = "MOB-1-1"
+hero = "MOB-1-1"
+walk = [6, 5]
+answer = "yes"
+record = { "MOB-1-1 onto the pile (6, 5): the boxes; its tile; worn by position; backpack; the locks +0x1C5 to +0x1C8" = ["text:boxes: ", "order", "text:tile: ", "hero:tile", "text:worn: ", "hero:positions", "text:backpack: ", "hero:backpack", "text:+0x1C5: ", "hero:byte:0x1C5", "text:+0x1C6: ", "hero:byte:0x1C6", "text:+0x1C7: ", "hero:byte:0x1C7", "text:+0x1C8: ", "hero:byte:0x1C8"] }
+
+[[step]]
+encounter = "MOB-1-1"
+hero = "MOB-1-1"
+walk = [9, 5]
+answer = "yes"
+record = { "the row: MOB-1-1's first visit to S1 (9, 5): the boxes in order (a question answered yes); its tile" = ["text:boxes: ", "order", "text:tile: ", "hero:tile"], "the row after it: MOB-1-1's worn artifacts by position; backpack; the locks +0x1C5 to +0x1C8" = ["text:worn: ", "hero:positions", "text:backpack: ", "hero:backpack", "text:+0x1C5: ", "hero:byte:0x1C5", "text:+0x1C6: ", "hero:byte:0x1C6", "text:+0x1C7: ", "hero:byte:0x1C7", "text:+0x1C8: ", "hero:byte:0x1C8"] }
+
+[[step]]  # off the entrance (a click on the hero's own tile opens its screen), then back on
+encounter = "MOB-1-1"
+hero = "MOB-1-1"
+walk = [8, 5]
+answer = "yes"
+
+[[step]]
+encounter = "MOB-1-1"
+hero = "MOB-1-1"
+walk = [9, 5]
+answer = "yes"
+record = { "the row: MOB-1-1's second visit to S1: the boxes; worn by position after" = ["text:boxes: ", "order", "text:tile: ", "hero:tile", "text:worn: ", "hero:positions"] }
+
+[[step]]
+encounter = "MOB-1-1"
+hero = "MOB-1-1c"
+walk = [9, 9]
+answer = "yes"
+record = { "the control: MOB-1-1c's first visit to S2 (9, 9): the boxes in order; its worn artifacts and backpack after" = ["text:boxes: ", "order", "text:tile: ", "hero:tile", "text:worn: ", "hero:positions", "text:backpack: ", "hero:backpack"] }
+
+[[step]]  # off the entrance (a click on the hero's own tile opens its screen), then back on
+encounter = "MOB-1-1"
+hero = "MOB-1-1c"
+walk = [8, 9]
+answer = "yes"
+
+[[step]]
+encounter = "MOB-1-1"
+hero = "MOB-1-1c"
+walk = [9, 9]
+answer = "yes"
+record = { "the control: MOB-1-1c's second visit to S2: the boxes" = ["text:boxes: ", "order", "text:worn: ", "hero:positions"] }
+
+# --- Day 1, Red: MOB-1-2, the whole army ---------------------------------------------------------------
+
+[[step]]
+encounter = "MOB-1-2"
+hero = "MOB-1-2"
+record = { "before (day 1, Red): MOB-1-2's army slots; points" = ["text:slots: ", "hero:slots", "text:points: ", "hero:points"] }
+
+[[step]]
+encounter = "MOB-1-2"
+hero = "MOB-1-2"
+walk = [9, 13]
+answer = "yes"
+record = { "the row: the visit to S3 (9, 13): the boxes in order (a question answered yes); its tile" = ["text:boxes: ", "order", "text:tile: ", "hero:tile"], "after the take: MOB-1-2's army slots; army; points" = ["text:slots: ", "hero:slots", "text:army: ", "hero:army", "text:points: ", "hero:points"] }
+
+[[step]]
+encounter = "MOB-1-2"
+hero = "MOB-1-2"
+walk = [8, 14]
+answer = "yes"
+record = { "the step to (8, 14): moved; tile; points; the boxes" = ["text:moved: ", "moved", "text:tile: ", "hero:tile", "text:points: ", "hero:points", "text:boxes: ", "order"] }
+
+# --- Day 1, Red: MOB-1-3, the Eye of the Magi ----------------------------------------------------------
+
+[[step]]
+encounter = "MOB-1-3"
+hero = "MOB-1-3"
+record = { "before (day 1, Red): MOB-1-3's tile; points; (8, 22)'s word and object; access (7, 21) to (9, 23)" = ["text:tile: ", "hero:tile", "text:points: ", "hero:points", "text:(8, 22): ", "tile:8,22", "text:access: ", "access:7,21:9,23"] }
+
+[[step]]
+encounter = "MOB-1-3"
+hero = "MOB-1-3"
+walk = [8, 22]
+answer = "yes"
+record = { "the row: MOB-1-3's first click on (8, 22): the marks (tiles); clicked again" = ["text:mark: ", "mark", "text:marks: ", "path_tiles", "text:clicked again: ", "again"], "the row after the walk: the boxes; MOB-1-3's tile; points; (8, 22)'s word and the hero on it" = ["text:boxes: ", "order", "text:tile: ", "hero:tile", "text:points: ", "hero:points", "text:(8, 22): ", "tile:8,22"] }
+
+[[step]]
+encounter = "MOB-1-3"
+end_turn = true
+
+[[step]]
+encounter = "MOB-1-3"
+end_turn = true
+
+# --- Day 2, Red: MOB-1-2 armyless --------------------------------------------------------------------
+
+[[step]]
+encounter = "MOB-1-2"
+hero = "MOB-1-2"
+record = { "day 2: MOB-1-2's army slots; on the map; points; the day's points" = ["text:slots: ", "hero:slots", "text:on the map: ", "hero:on_map", "text:points: ", "hero:points", "text:day's points: ", "hero:day_points"] }
+
+[[step]]
+encounter = "MOB-1-2"
+hero = "MOB-1-2"
+walk = [8, 18]
+answer = "yes"
+battle = "auto"
+record = { "day 2: MOB-1-2 onto the Peasant (8, 18): the marks; the boxes; battles; the battle's stacks; MOB-1-2 after (on the map, tile, slots); the Peasant after" = ["text:marks: ", "path_tiles", "text:boxes: ", "order", "text:battles: ", "battles", "text:stacks at the start: ", "stacks:start", "text:winner: ", "winner", "text:on the map: ", "hero:on_map", "text:tile: ", "hero:tile", "text:slots: ", "hero:slots", "text:(8, 18): ", "monster:8,18"] }

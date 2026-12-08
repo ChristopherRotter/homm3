@@ -346,12 +346,13 @@ pub const GROUND_OBJECTS: [u32; 12] = [21, 46, 222, 223, 224, 225, 226, 227, 228
 /// Market of Time ([`MARKET_OF_TIME_OBJECT`], subclass 0). Since E09 T75 increment 8's Grail
 /// ([`GRAIL_OBJECT`], subclass 0, written with its radius 0) and Obelisk ([`OBELISK_OBJECT`], no
 /// body; batch TWN-8, survey `docs/rules/surveys/E09-travel-grail.md` §4, §6). Since E12 T8c the
-/// Sanctuary ([`SANCTUARY_OBJECT`], subclass 0). On either level (a level's objects,
-/// [`Underground::objects`]).
-pub const PLAIN_OBJECTS: [u32; 60] = [
-    2, 7, 8, 11, 13, 14, 16, 22, 24, 25, 28, 29, 30, 31, 35, 36, 38, 43, 44, 45, 48, 49, 50, 52,
-    55, 56, 57, 63, 64, 78, 80, 82, 84, 85, 86, 92, 94, 95, 96, 97, 99, 100, 101, 103, 104, 105,
-    106, 107, 108, 109, 110, 111, 112, 124, 135, 137, 155, 212, 213, 221,
+/// Sanctuary ([`SANCTUARY_OBJECT`], subclass 0). Since E12 T10 the Eye of the Magi (27) and the
+/// Hut of the Magi (37), subclass 0, no body, for batch MOB-1. On either level (a level's
+/// objects, [`Underground::objects`]).
+pub const PLAIN_OBJECTS: [u32; 62] = [
+    2, 7, 8, 11, 13, 14, 16, 22, 24, 25, 27, 28, 29, 30, 31, 35, 36, 37, 38, 43, 44, 45, 48, 49,
+    50, 52, 55, 56, 57, 63, 64, 78, 80, 82, 84, 85, 86, 92, 94, 95, 96, 97, 99, 100, 101, 103, 104,
+    105, 106, 107, 108, 109, 110, 111, 112, 124, 135, 137, 155, 212, 213, 221,
 ];
 /// Object class of the Sanctuary (E12 T8c; E12's increment 1 design note §2, ADV-OBJ-010), among
 /// [`PLAIN_OBJECTS`], subclass 0, no body: two blocked tiles, the right one its entrance, entered
@@ -2114,12 +2115,17 @@ mod tests {
         // the difficulty (normal) and the level limit.
         let at = 10 + 4 + map.name.len() + 4 + map.description.len();
         assert_eq!(bytes[at..at + 2], [1, 7]);
-        // E08 T36a: a tree and a Border Gate, the game's lines, without a body as well.
+        // E08 T36a: a tree and a Border Gate, the game's lines, without a body as well; since
+        // E12 T10 the Eye of the Magi and the Hut of the Magi.
         for line in [
             "AVLtr3d0.def 011111111111111111111111111111111111111111111111 \
              000000000000000000000000000000000000000000000000 111111111 000010101 155 0 0 0",
             "avxbgt00.def 000111111111111111111111111111111111111111111111 \
              010000000000000000000000000000000000000000000000 111111111 011111111 212 0 0 0",
+            "AVXeyem0.def 011111111111111111111111111111111111111111111111 \
+             100000000000000000000000000000000000000000000000 111111111 011111111 27 0 0 0",
+            "AVXhutm0.def 101111111111111111111111111111111111111111111111 \
+             010000000000000000000000000000000000000000000000 111111111 011111111 37 0 0 0",
         ] {
             map.objects = vec![MapObject::Plain(Plain {
                 tile: (5, 5),

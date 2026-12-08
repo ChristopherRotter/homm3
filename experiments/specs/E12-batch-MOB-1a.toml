@@ -1,0 +1,145 @@
+# Experiment batch MOB-1, part a (E12 T10; design note docs/epics/E12-design.md §3, survey
+# docs/rules/surveys/E12-objects.md §6.2 row 6, E12 decision 22): an ally's hero steps toward a
+# hero standing on a Sanctuary's entrance; in SoD on Easy, hot seat (Red and Blue human and
+# allied; Tan the computer, alone, walled in). Part b (`E12-batch-MOB-1b.toml`): row 7, a human's
+# flyer beside an enemy's hero on a Sanctuary. Build: docs/experiments/README.md. Predictions are
+# for the agent who evaluates the results; the template never shows them. "The reading" is the
+# survey's code reading of Heroes3.exe (§3.2: 0x4B2842's branch, the tile a flight only, without
+# bit 10, for another owner's hero on a Sanctuary's entrance); VCMI's is VCMI 1.7.5's
+# `evaluateAccessibility` (the owner test). The rules it bears on: ADV-OBJ-011 (the Sanctuary's
+# passage), GAM-TEM-003 (an ally's meeting), GAM-MET-001 (the meeting).
+#
+# | row       | settles               | the reading, VCMI (the owner test)  | otherwise (the team test)     |
+# | MOB-1-6   | decision 22: an ally  | no path onto the ally's hero on the | the hero exchange screen      |
+# |           | on a Sanctuary        | entrance: no meeting, the hero      | opens (a meeting, as on any   |
+# |           |                       | stays                               | tile): ADV-OBJ-011 switches   |
+# |           |                       |                                     | to the team test              |
+#
+# **The controls**: day 1, Blue's own second hero steps onto the same entrance (the owner's own
+# heroes meet it as anywhere: the exchange); day 2, Red's second hero steps onto Blue's hero
+# standing on a plain tile (allies meet there, GAM-TEM-003: the exchange).
+#
+# **The map** (36 x 36, grass). The Sanctuary S (`AVXsanc0`, class 80) at (10, 10): it blocks
+# (9, 10) and (10, 10), its entrance (10, 10), entered from beside or below, never from above.
+# Blue's MOB-1-6b at (11, 10) (beside S, east) and MOB-1-6p at (11, 11) (below-right of S). Red's
+# MOB-1-6 at (10, 11) (below S) and MOB-1-6c at (12, 12) (below-right of MOB-1-6p). Tan's only
+# hero MOB-1-6t alone on one grass tile (30, 30) inside rock (28, 28) to (32, 32): it never moves,
+# and Tan is there so that the map has an enemy of the team (no team of every player).
+
+[map]
+name = "E12 batch MOB-1a"
+description = "Engine-generated experiment map (E12, batch MOB-1, part a): an ally's hero steps toward a hero standing on a Sanctuary. Hot seat, Red and Blue human and allied, Tan the computer; difficulty Easy; follow the results template."
+size = 36
+terrain = "grass"
+difficulty = "easy"
+teams = [["red", "blue"]]
+instructions = [
+    "Copy `E12-batch-MOB-1a.h3m` into `D:\\Heroes3\\HoMM 3 Complete\\Maps`.",
+    "Use the HD launcher with plain HD (HD+ off).",
+    "Start the map in hot seat: *New Game → Multiplayer → Hot Seat*, Red and Blue both human (Tan is the computer's), difficulty **Easy**, both players' starting bonus Gold. Red and Blue are allied. Before you start it, compare the stamp at the start of the map's description with the stamp above.",
+    "Order: day 1, Red: the reads; End Turn. Blue: MOB-1-6b onto the Sanctuary's entrance, then MOB-1-6p onto it (the owner's control); End Turn. Tan plays. Day 2, Red: MOB-1-6 toward the entrance (the row), then MOB-1-6c onto MOB-1-6p (the plain control). Then the map is done.",
+    "Every message box is noted (its text's record or, played by hand, its words) and closed with its OK. A hero exchange screen that opens is noted (the two heroes) and closed.",
+    "The records are the game's screens and memory (the capture harness, `clients/capture/batches/E12-batch-MOB-1a.toml`, E12 T10): the players' team bytes, a hero's tile and points, a tile's word and the object under a hero, the path's marks (the adventure manager's path arrows), the cursor over the target, the status bar, the screens a walk passed and the meeting's two heroes (the swap manager).",
+    "Tiles are (column, row) from 0 at the top left. A step: click the target once (the path's marks show, or none), then again only if a path showed (the hero goes, or meets the hero there).",
+    "Fill in this file (anything unexpected goes into the encounter's last line) and keep it in the repo.",
+]
+
+[[map.patch]]  # Tan's cell
+terrain = "rock"
+from = [28, 28]
+to = [32, 32]
+
+[[map.patch]]
+terrain = "grass"
+from = [30, 30]
+to = [30, 30]
+
+[[map.object]]  # S: the Sanctuary, entrance (10, 10)
+picture = "AVXsanc0"
+at = [10, 10]
+
+# --- MOB-1-6: an ally's hero on a Sanctuary's entrance --------------------------------------------
+
+[[encounter]]
+id = "MOB-1-6"
+title = "An ally's hero standing on a Sanctuary's entrance: met or not (decision 22, the owner test against the team test)"
+questions = ["MOB-1-6", "ADV-OBJ-011", "GAM-TEM-003", "GAM-MET-001"]
+procedure = [
+    "Day 1, Red's turn: note the players' team bytes, MOB-1-6's tile and points. End Turn.",
+    "Blue's turn, day 1: MOB-1-6b at (11, 10) walks onto the Sanctuary's entrance (10, 10) (one step west). Note every box, MOB-1-6b's tile and the object under it.",
+    "**The owner's control:** MOB-1-6p at (11, 11) clicks (10, 10), where its own MOB-1-6b stands: note the marks; if a path shows, click again. Note the screens (the hero exchange screen: the two heroes; close it), the boxes and MOB-1-6p's tile. End Turn (Tan plays).",
+    "Red's turn, day 2: put the mouse on (10, 10) and note the status bar.",
+    "**The row:** MOB-1-6 at (10, 11) clicks (10, 10), where Blue's MOB-1-6b stands on the entrance: note the cursor before the click and the path's marks (or none). If a path shows, click again: note the screens (the hero exchange screen: the two heroes; close it), every box, any battle, MOB-1-6's tile and points.",
+    "**The plain control:** MOB-1-6c at (12, 12) clicks (11, 11), where Blue's MOB-1-6p stands on grass: note the cursor and the marks; if a path shows, click again. Note the screens (the exchange: the two heroes; close it), the boxes and MOB-1-6c's tile.",
+]
+record = [
+    { field = "before (day 1, Red): the players' team bytes; MOB-1-6's tile and points" },
+    { field = "day 1, Blue: MOB-1-6b's walk onto (10, 10): the boxes; its tile; the tile's word and the object under it" },
+    { field = "the owner's control (day 1, Blue): MOB-1-6p's click on (10, 10): the marks; clicked again; the screens; the meeting; the boxes; MOB-1-6p's tile" },
+    { field = "day 2, Red: the status bar over (10, 10)" },
+    { field = "the row: MOB-1-6's first click on (10, 10): points before; the cursor; the marks (tiles, or none)" },
+    { field = "the row: the second click (if a path showed): the screens; the meeting; battles; the boxes; MOB-1-6's tile and points; MOB-1-6b's tile" },
+    { field = "the plain control: MOB-1-6c's click on (11, 11): the cursor; the marks; clicked again; the screens; the meeting; the boxes; MOB-1-6c's tile" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (survey §3.2, E12 design §3: the tile a flight's pass only, never a stop, for a
+  hero of another owner on a Sanctuary's entrance; the owner test) and **VCMI 1.7.5**
+  (`evaluateAccessibility`: an ally's hero on a Sanctuary blocked): MOB-1-6's click on (10, 10)
+  shows **no path** (no marks; the plain arrow over the tile), the second click is not played,
+  **no meeting**, no box, MOB-1-6 stays on **(10, 11)** with its points. The engine now (E12 T8a,
+  ADV-OBJ-011): the same (`MoveHero` refuses the step, the reach leaves the tile out).
+- **The team test** (decision 22's other side): a one-step path (the mark on (10, 10)), the
+  second click opens the **hero exchange screen** (MOB-1-6 the visitor, left; MOB-1-6b right),
+  MOB-1-6 stays on (10, 11). Then ADV-OBJ-011 switches to the team test before the increment's
+  audit.
+- **The owner's control** (both): MOB-1-6p meets its own MOB-1-6b on the entrance (the
+  exchange screen; GAM-MET-001), stays on (11, 11).
+- **The plain control** (both): MOB-1-6c meets Blue's MOB-1-6p on grass (the exchange screen;
+  GAM-TEM-003), stays on (12, 12).
+- MOB-1-6b's walk: the Sanctuary's visit message (its box), MOB-1-6b on (10, 10) with class 80
+  under it.
+"""
+[encounter.hero]
+type = "Orrin"
+specialty = "skill Archery"
+owner = "red"
+at = [10, 11]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 10]]
+
+[[encounter.also]]
+type = "Sylvia"
+specialty = "skill Navigation"
+name = "MOB-1-6c"
+owner = "red"
+at = [12, 12]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 10]]
+
+[[encounter.also]]
+type = "Ivor"
+specialty = "creature Wood Elf"
+name = "MOB-1-6b"
+owner = "blue"
+at = [11, 10]
+primary = [1, 1, 1, 1]
+army = [["Wood Elf", 5]]
+
+[[encounter.also]]
+type = "Edric"
+specialty = "creature Griffin"
+name = "MOB-1-6p"
+owner = "blue"
+at = [11, 11]
+primary = [1, 1, 1, 1]
+army = [["Wood Elf", 5]]
+
+[[encounter.also]]
+type = "Sanya"
+specialty = "skill Eagle Eye"
+name = "MOB-1-6t"
+owner = "tan"
+at = [30, 30]
+primary = [1, 1, 1, 1]
+army = [["Peasant", 1]]

@@ -42,6 +42,14 @@ or `E31-archive.md`, their records in `E31-log.md`.
 
 ## Inbox
 
+- 2026-12-08 (the adventure lane, E12 T10, `adventure/e12-t10`, `cross-lane` with the user's
+  consent; **changed in your files, nothing to build**): E12 decision 43 (batch MOB-1 row 7, D-98;
+  the user: refused for everyone): no hero steps onto, or flies over, another owner's hero on a
+  Sanctuary's entrance. The computer's search (`h3-adventure`'s `search/through.rs`,
+  `pass_through`) now makes such a hero a leaf in every mode, where the reading's modes 3 to 5 went
+  past an enemy's: a recorded deviation in `CPU-PTH-003` and `-005` (`docs/rules/catalog/computer.toml`).
+  `computer-turns-towns-36` +0.09 % (malloc; `Search::run` flat); both bot reports unchanged.
+
 - 2026-12-08 (the map-client lane, E24 M8 T3b, `map-client/e24-m8-t3b`, `cross-lane` with the
   user's consent; **changed in your test, nothing to build**): `h3_game::DecisionView::Offer` is a
   struct variant, `{ offer, guards }` (a guarded artifact's question's first stack, `GuardsSeen`,

@@ -1,0 +1,225 @@
+# Experiment batch MOB-1, part b (E12 T10; design note docs/epics/E12-design.md §3, survey
+# docs/rules/surveys/E12-objects.md §6.2 row 7, D-98, E12 decision 42, ADV-Q72): a human's flyer
+# beside an enemy's hero standing on a Sanctuary's entrance, the tile beyond reachable only over
+# that entrance; in SoD on Easy, hot seat (Red and Blue human, enemies). Part a
+# (`E12-batch-MOB-1a.toml`): row 6, an ally on a Sanctuary. Build: docs/experiments/README.md.
+# Predictions are for the agent who evaluates the results; the template never shows them. "The
+# reading" is the survey's (§3.2 and the search as ported at E12 T8b): the tile a flight's pass
+# only, the hero's stop (class 34) with no flying copy, so its stop node is a leaf in the human's
+# mouse search (mode 0): no human path over it, as D-46's water objects (E08-sea §15, §16,
+# confirmed). "The engine" is E12 T8a's rule (design §3, §4): a flight passes over it for every
+# player (`MoveHero`, the reach). The rules it bears on: ADV-OBJ-011 (its flyer half),
+# ADV-MOV-009 (the flight).
+#
+# | row       | settles               | the reading (D-46's mechanics)     | the engine (E12 T8a)          |
+# | MOB-1-7   | D-98: a human's       | no path over the entrance: no      | a path over it: the marks     |
+# |           | flight over an        | marks to the tile beyond (the      | (10, 10), (9, 11); the flyer  |
+# |           | enemy's hero on a     | plain arrow), the flyer stays      | lands on (9, 11), no battle   |
+# |           | Sanctuary             |                                    |                               |
+#
+# **The side rows** (both sources alike): the flyer ordered onto the entrance itself (no path, no
+# battle: never a stop); a walker (no flight) in a pocket of the same shape ordered to the tile
+# beyond (no path: a walker never enters the tile). **The flight control**: a second flyer in a
+# pocket of the same shape whose middle tile holds a one-tile tree (`AVLtr3d0`, an object's blocked
+# tile, which a flight passes over: ADV-MOV-009) instead of the hero on the Sanctuary: a path over
+# it, so a refusal in the row is the hero's on the Sanctuary, not the pocket's diagonal steps.
+#
+# **The map** (36 x 36, grass). Two pockets closed by rock (a flight never crosses rock,
+# ADV-MOV-009's hidden-rock tests), each of four grass tiles: a Sanctuary's two (`AVXsanc0`, class
+# 80: it blocks `at` and the tile west of it, its entrance `at`, entered from beside or below,
+# never from above), the tile below-right of the entrance (Red's hero) and the tile below-left of
+# it (the tile beyond); the tile below the entrance is rock. So the only route between Red's tile
+# and the tile beyond is over the entrance (in from below-right, out to below-left: neither step
+# enters from above). **P1** (rock (6, 6) to (14, 14)): S1 at (10, 10) (blocks (9, 10), (10, 10));
+# Red's flyer MOB-1-7 (Angel Wings) at (11, 11); the tile beyond (9, 11), where Blue's MOB-1-7b
+# starts and from which it steps onto S1's entrance on day 1. **P2** (rock (16, 6) to (24, 14)):
+# S2 at (20, 10); Red's walker MOB-1-7w at (21, 11); Blue's MOB-1-7c starts at (19, 11) and steps
+# onto S2's entrance on day 1. **P3** (rock (26, 6) to (34, 14)): grass (30, 10) under the tree;
+# Red's second flyer MOB-1-7f (Angel Wings) at (31, 11); the tile beyond (29, 11).
+
+[map]
+name = "E12 batch MOB-1b"
+description = "Engine-generated experiment map (E12, batch MOB-1, part b): a human's flyer beside an enemy hero standing on a Sanctuary. Hot seat, Red and Blue human (enemies); difficulty Easy; follow the results template."
+size = 36
+terrain = "grass"
+difficulty = "easy"
+instructions = [
+    "Copy `E12-batch-MOB-1b.h3m` into `D:\\Heroes3\\HoMM 3 Complete\\Maps`.",
+    "Use the HD launcher with plain HD (HD+ off).",
+    "Start the map in hot seat: *New Game → Multiplayer → Hot Seat*, Red and Blue both human, difficulty **Easy**, both players' starting bonus Gold. Before you start it, compare the stamp at the start of the map's description with the stamp above.",
+    "Order: day 1, Red: the reads; End Turn. Blue: MOB-1-7b onto S1's entrance (10, 10), MOB-1-7c onto S2's (20, 10); End Turn. Day 2, Red: the status bar, the row (MOB-1-7 to (9, 11)), the flyer onto (10, 10), the walker MOB-1-7w to (19, 11), the flight control (MOB-1-7f to (29, 11)). Then the map is done.",
+    "Every message box is noted (its text's record or, played by hand, its words) and closed with its OK.",
+    "The records are the game's screens and memory (the capture harness, `clients/capture/batches/E12-batch-MOB-1b.toml`, E12 T10): a hero's tile, points and worn artifacts, a tile's word and the object under a hero, the path's marks (the adventure manager's path arrows, in walking order), the cursor over the target, the status bar, the battles and the boxes.",
+    "Tiles are (column, row) from 0 at the top left. A step: click the target once (the path's marks show, or none), then again only if a path showed (the hero goes).",
+    "Fill in this file (anything unexpected goes into the encounter's last line) and keep it in the repo.",
+]
+
+# --- P1: the flyer's pocket ------------------------------------------------------------------------
+
+[[map.patch]]
+terrain = "rock"
+from = [6, 6]
+to = [14, 14]
+
+[[map.patch]]
+terrain = "grass"
+from = [9, 10]
+to = [10, 10]
+
+[[map.patch]]
+terrain = "grass"
+from = [9, 11]
+to = [9, 11]
+
+[[map.patch]]
+terrain = "grass"
+from = [11, 11]
+to = [11, 11]
+
+# --- P2: the walker's pocket -----------------------------------------------------------------------
+
+[[map.patch]]
+terrain = "rock"
+from = [16, 6]
+to = [24, 14]
+
+[[map.patch]]
+terrain = "grass"
+from = [19, 10]
+to = [20, 10]
+
+[[map.patch]]
+terrain = "grass"
+from = [19, 11]
+to = [19, 11]
+
+[[map.patch]]
+terrain = "grass"
+from = [21, 11]
+to = [21, 11]
+
+# --- P3: the flight control's pocket -----------------------------------------------------------
+
+[[map.patch]]
+terrain = "rock"
+from = [26, 6]
+to = [34, 14]
+
+[[map.patch]]
+terrain = "grass"
+from = [30, 10]
+to = [30, 10]
+
+[[map.patch]]
+terrain = "grass"
+from = [29, 11]
+to = [29, 11]
+
+[[map.patch]]
+terrain = "grass"
+from = [31, 11]
+to = [31, 11]
+
+[[map.object]]  # the tree on P3's middle tile
+picture = "AVLtr3d0"
+at = [30, 10]
+
+[[map.object]]  # S1: entrance (10, 10)
+picture = "AVXsanc0"
+at = [10, 10]
+
+[[map.object]]  # S2: entrance (20, 10)
+picture = "AVXsanc0"
+at = [20, 10]
+
+# --- MOB-1-7: a human's flyer beside an enemy's hero on a Sanctuary --------------------------------
+
+[[encounter]]
+id = "MOB-1-7"
+title = "A human's flyer beside an enemy hero standing on a Sanctuary's entrance: a flight over it or no path (D-98, decision 42)"
+questions = ["MOB-1-7", "D-98", "ADV-Q72", "ADV-OBJ-011", "ADV-MOV-009"]
+procedure = [
+    "Day 1, Red's turn: note MOB-1-7's tile, points and worn artifacts, MOB-1-7w's and MOB-1-7f's tiles and worn artifacts. End Turn.",
+    "Blue's turn, day 1: MOB-1-7b at (9, 11) walks onto S1's entrance (10, 10) (one step up-right, from below); MOB-1-7c at (19, 11) onto S2's entrance (20, 10). Note every box, each hero's tile and the object under it. End Turn.",
+    "Red's turn, day 2: put the mouse on (9, 11), then on (10, 10): note the status bar each time.",
+    "**The row:** MOB-1-7 at (11, 11) clicks (9, 11) (the tile beyond, reachable only over (10, 10)): note its points, the cursor before the click and the path's marks in order (or none). If a path shows, click again: note MOB-1-7's tile and points, any battle, every box, MOB-1-7b's tile.",
+    "**Side row 1:** MOB-1-7, from where it stands now, clicks (10, 10) (the enemy's hero on the entrance itself): note the cursor and the marks; if a path shows, click again (a battle by auto combat). Note MOB-1-7's tile, any battle, every box.",
+    "**Side row 2:** MOB-1-7w (no flight) at (21, 11) clicks (19, 11) (the tile beyond, reachable only over (20, 10)): note the cursor and the marks; if a path shows, click again. Note MOB-1-7w's tile and points, any battle, every box.",
+    "**The flight control:** MOB-1-7f (Angel Wings) at (31, 11) clicks (29, 11) (the tile beyond, reachable only over the tree's tile (30, 10)): note the cursor and the marks in order; if a path shows, click again. Note MOB-1-7f's tile and points.",
+]
+record = [
+    { field = "before (day 1, Red): MOB-1-7's tile, points and worn artifacts; MOB-1-7w's; MOB-1-7f's" },
+    { field = "day 1, Blue: MOB-1-7b's walk onto (10, 10): the boxes; its tile; the tile's word and the object under it" },
+    { field = "day 1, Blue: MOB-1-7c's walk onto (20, 10): the boxes; its tile; the tile's word and the object under it" },
+    { field = "day 2, Red: the status bar over (9, 11); over (10, 10)" },
+    { field = "the row: MOB-1-7's first click on (9, 11): points before; the cursor; the target's mark; the marks in order (or none)" },
+    { field = "the row: the second click (if a path showed): MOB-1-7's tile and points; battles; the boxes; MOB-1-7b's tile" },
+    { field = "side row 1: MOB-1-7's click on (10, 10): the cursor; the marks; clicked again; MOB-1-7's tile; battles; the boxes" },
+    { field = "side row 2: MOB-1-7w's click on (19, 11): the cursor; the marks; clicked again; MOB-1-7w's tile and points; battles; the boxes" },
+    { field = "the flight control: MOB-1-7f's click on (29, 11) over the tree: the cursor; the marks in order; clicked again; MOB-1-7f's tile and points" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (survey §6.2 D-98, §3.2: the tile a flight's pass only, the hero's stop node a
+  leaf in the human's search, mode 0; D-46's mechanics): **no path** to (9, 11): no marks (the
+  map shows no path; the cursor over (9, 11) the plain arrow), the second click not played,
+  MOB-1-7 stays on **(11, 11)** with its points.
+- **The engine** (E12 T8a, design §3: a flight passes over it for every player): a path
+  **(10, 10), (9, 11)**; the second click lands MOB-1-7 on **(9, 11)**, two diagonal flight
+  steps' price (Angel Wings level 3; as the flight control's), no battle, no box; MOB-1-7b stays on
+  (10, 10). The row's outcome decides D-98: no path, the engine adopts the reading (no human
+  flight over another owner's hero on a Sanctuary); a path, T8a's rule stays.
+- **Side row 1** (both): no path onto (10, 10) (the tile never a stop; nothing reaches a hero on
+  a Sanctuary), no battle; MOB-1-7 where the row left it.
+- **Side row 2** (both): no path to (19, 11) (a walker never enters the tile); MOB-1-7w stays on
+  (21, 11).
+- **The flight control** (both): a path **(30, 10), (29, 11)** over the tree's tile; MOB-1-7f
+  lands on **(29, 11)**, two flight steps' price.
+- The Blue walks: the Sanctuary's visit message (its box), each hero on its entrance with
+  class 80 under it.
+"""
+[encounter.hero]
+type = "Orrin"
+specialty = "skill Archery"
+owner = "red"
+at = [11, 11]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 10]]
+artifacts = { "shoulders" = "Angel Wings" }
+
+[[encounter.also]]
+type = "Valeska"
+specialty = "creature Archer"
+name = "MOB-1-7f"
+owner = "red"
+at = [31, 11]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 10]]
+artifacts = { "shoulders" = "Angel Wings" }
+
+[[encounter.also]]
+type = "Sylvia"
+specialty = "skill Navigation"
+name = "MOB-1-7w"
+owner = "red"
+at = [21, 11]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 10]]
+
+[[encounter.also]]
+type = "Ivor"
+specialty = "creature Wood Elf"
+name = "MOB-1-7b"
+owner = "blue"
+at = [9, 11]
+primary = [1, 1, 1, 1]
+army = [["Wood Elf", 5]]
+
+[[encounter.also]]
+type = "Edric"
+specialty = "creature Griffin"
+name = "MOB-1-7c"
+owner = "blue"
+at = [19, 11]
+primary = [1, 1, 1, 1]
+army = [["Wood Elf", 5]]

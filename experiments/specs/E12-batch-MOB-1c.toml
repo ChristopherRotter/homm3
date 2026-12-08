@@ -1,0 +1,213 @@
+# Experiment batch MOB-1, part c (E12 T10; survey docs/rules/surveys/E12-objects.md §1.2, §1.4
+# D-95 and A-68, §2.2, §2.4 D-96): a Seer's mission met by a part inside an assembled combination, a
+# Seer taking a hero's whole army, a hero ordered onto an Eye of the Magi; in SoD (the Admiral's
+# Hat is SoD's) on Easy, hot seat (Red and Blue human; Blue only ends its turns). Parts a and b
+# (`E12-batch-MOB-1a.toml`, `-1b.toml`): rows 6 and 7. Build: docs/experiments/README.md.
+# Predictions are for the agent who evaluates the results; the template never shows them. "The
+# reading" is the survey's code reading of Heroes3.exe; VCMI's is VCMI 1.7.5's. The rules it bears
+# on: ADV-OBJ (the Seer's Hut's quest, the Eye of the Magi), ADV-ARM-004 (a hero's last stack).
+#
+# | row     | settles              | the reading                         | VCMI                          |
+# | MOB-1-1 | D-95: a part inside  | the check does not see the Sea      | counted: the question; yes    |
+# |         | a combination        | Captain's Hat inside the Admiral's  | disassembles the Admiral's    |
+# |         |                      | Hat: the proposal only, no question;| Hat and takes the Sea         |
+# |         |                      | the second visit the progress text  | Captain's Hat (the Necklace   |
+# |         |                      | (SEERHUT 23); nothing taken         | of Ocean Guidance left)       |
+# | MOB-1-2 | A-68: the whole army | the question; yes takes all 10      | `h3BugQuestTakesEntireArmy`   |
+# |         |                      | Pikemen: the hero armyless (every   | off: the check fails (one     |
+# |         |                      | slot empty); it still walks         | creature beyond the mission)  |
+# | MOB-1-3 | D-96: the Eye        | entered: the hero on (8, 22) after  | visited from beside: the hero |
+# |         | entered or beside    | the visit                           | stops on (7, 22)              |
+#
+# **The controls**: MOB-1-1c wears a loose Sea Captain's Hat and visits a second Seer with the
+# same mission (both: the proposal, then the question; yes takes the hat; a second visit the
+# Seer's empty text, SEERHUT 1).
+#
+# **The map** (36 x 36, grass). Every Seer (`AVXseer0`, class 83) is the tile west of its `at`,
+# entered from the west (the hero stands on it); no deadline, no texts (the game's defaults, SEERHUT.TXT), the reward
+# nothing. MOB-1-1 at (4, 5), the Admiral's Hat's pile at (6, 5) (picked up from (5, 5): worn on
+# the head, the neck locked, as the game assembles a combination it gives), Seer S1 (9, 5) asking
+# for the Sea Captain's Hat. MOB-1-1c at (4, 9), Seer S2 (9, 9), the same mission. MOB-1-2 at
+# (4, 13) with 10 Pikemen only, Seer S3 (9, 13) asking for 10 Pikemen; a single Peasant (savage,
+# never flees) at (8, 18). MOB-1-3 at (4, 22), the Eye of the Magi (`AVXeyem0`, class 27) at
+# (8, 22). Blue's only hero MOB-1-B at (30, 30).
+
+[map]
+name = "E12 batch MOB-1c"
+description = "Engine-generated experiment map (E12, batch MOB-1, part c): Seer's Huts asking for a part of an assembled combination and for a hero's whole army; a hero ordered onto an Eye of the Magi. Hot seat, Red and Blue human; difficulty Easy; follow the results template."
+size = 36
+terrain = "grass"
+difficulty = "easy"
+instructions = [
+    "Copy `E12-batch-MOB-1c.h3m` into `D:\\Heroes3\\HoMM 3 Complete\\Maps`.",
+    "Use the HD launcher with plain HD (HD+ off).",
+    "Start the map in hot seat: *New Game → Multiplayer → Hot Seat*, Red and Blue both human, difficulty **Easy**, both players' starting bonus Gold. Before you start it, compare the stamp at the start of the map's description with the stamp above.",
+    "Order: day 1, Red: MOB-1-1 (the pile, then Seer S1 twice: off its entrance and back), MOB-1-1c (Seer S2 twice), MOB-1-2 (Seer S3, then one step), MOB-1-3 (onto the Eye); End Turn. Blue: End Turn. Day 2, Red: MOB-1-2's reads, then MOB-1-2 attacks the Peasant. Then the map is done.",
+    "Every message box is noted (its text's record or, played by hand, its words) and closed with its OK; a Seer's question (OK and Cancel) is answered **yes** (OK). A battle is played by auto combat.",
+    "The records are the game's memory (the capture harness, `clients/capture/batches/E12-batch-MOB-1c.toml`, E12 T10): a hero's tile and points, its worn artifacts by position and its backpack, the combination locks (hero bytes +0x1C5 to +0x1C8), its army slots, a tile's word and the object under it, the path's marks, the boxes in their order (a Seer's default texts by their SEERHUT.TXT row and column).",
+    "Tiles are (column, row) from 0 at the top left. A step: click the target once (the path's marks show), then again (the hero goes, or visits what stands there).",
+    "Fill in this file (anything unexpected goes into the encounter's last line) and keep it in the repo.",
+]
+
+[[map.artifact]]  # the Admiral's Hat's pile, picked up from (5, 5)
+artifact = "Admiral's Hat"
+at = [6, 5]
+
+[[map.seer]]  # S1: the row's Seer, the hut (9, 5)
+at = [10, 5]
+artifacts = ["Sea Captain's Hat"]
+
+[[map.seer]]  # S2: the control's Seer, the hut (9, 9)
+at = [10, 9]
+artifacts = ["Sea Captain's Hat"]
+
+[[map.seer]]  # S3: MOB-1-2's Seer, the hut (9, 13)
+at = [10, 13]
+creatures = [["Pikeman", 10]]
+
+[[map.monster]]  # MOB-1-2's day 2 target
+creature = "Peasant"
+count = 1
+at = [8, 18]
+
+[[map.object]]  # the Eye of the Magi, entered at (8, 22)
+picture = "AVXeyem0"
+at = [8, 22]
+
+# --- MOB-1-1: a part inside an assembled combination ------------------------------------------------
+
+[[encounter]]
+id = "MOB-1-1"
+title = "A Seer asking for the Sea Captain's Hat, visited wearing the assembled Admiral's Hat (D-95: the part inside the combination seen or not)"
+questions = ["MOB-1-1", "D-95"]
+procedure = [
+    "Day 1, Red's turn: note MOB-1-1's and MOB-1-1c's worn artifacts and backpacks.",
+    "MOB-1-1 at (4, 5) clicks the Admiral's Hat's pile at (6, 5) (twice): note the boxes, MOB-1-1's tile, its worn artifacts by position, its backpack and the combination locks.",
+    "**The row:** MOB-1-1 clicks Seer S1's hut at (9, 5) (twice): note every box in order (a question: answer yes) and MOB-1-1's tile; then its worn artifacts by position, its backpack and the locks.",
+    "MOB-1-1 steps off west to (8, 5) and back onto the hut (a second visit; a click on the hero's own tile opens the hero screen): note the boxes.",
+    "**The control:** MOB-1-1c at (4, 9), wearing a loose Sea Captain's Hat, clicks Seer S2's hut at (9, 9): note every box in order (a question: answer yes), MOB-1-1c's worn artifacts and backpack after; then a second visit (off west to (8, 9) and back): the boxes.",
+]
+record = [
+    { field = "before (day 1, Red): MOB-1-1's worn artifacts and backpack; MOB-1-1c's" },
+    { field = "MOB-1-1 onto the pile (6, 5): the boxes; its tile; worn by position; backpack; the locks +0x1C5 to +0x1C8" },
+    { field = "the row: MOB-1-1's first visit to S1 (9, 5): the boxes in order (a question answered yes); its tile" },
+    { field = "the row after it: MOB-1-1's worn artifacts by position; backpack; the locks +0x1C5 to +0x1C8" },
+    { field = "the row: MOB-1-1's second visit to S1: the boxes; worn by position after" },
+    { field = "the control: MOB-1-1c's first visit to S2 (9, 9): the boxes in order; its worn artifacts and backpack after" },
+    { field = "the control: MOB-1-1c's second visit to S2: the boxes" },
+    { field = "anything odd" },
+]
+predictions = """
+- The pile: the find's box; MOB-1-1 on (5, 5) with the Admiral's Hat on the head (position 0),
+  the neck (2) empty and locked (a lock byte set), the backpack empty.
+- **The reading** (survey §1.2: `hero_has_artifact` 0x4D91B0 reads the 19 positions and the
+  backpack; a part assembled into a combination holds no position, D-95): the first visit shows
+  the proposal (SEERHUT 22) and **no question**; the second the progress text (SEERHUT 23);
+  MOB-1-1 keeps the Admiral's Hat. Then E12's engine keeps its rule (the part must be loose).
+- **VCMI 1.7.5** (`Limiter::heroAllowed` counts a combination's parts; `CQuest::completeQuest`
+  disassembles): the proposal, then the **question**; yes: the completion text (SEERHUT 24), the
+  Admiral's Hat gone, the Necklace of Ocean Guidance left on the neck; the second visit the empty
+  text (SEERHUT 1).
+- **The control** (both): the proposal, the question; yes: the completion text, the Sea
+  Captain's Hat gone (head empty); the second visit the empty text.
+"""
+[encounter.hero]
+type = "Orrin"
+specialty = "skill Archery"
+owner = "red"
+at = [4, 5]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 10]]
+
+[[encounter.also]]
+type = "Valeska"
+specialty = "creature Archer"
+name = "MOB-1-1c"
+owner = "red"
+at = [4, 9]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 10]]
+artifacts = { head = "Sea Captain's Hat" }
+
+# --- MOB-1-2: a Seer taking a hero's whole army -----------------------------------------------------
+
+[[encounter]]
+id = "MOB-1-2"
+title = "A Seer asking for exactly a hero's whole army (A-68: the last stack taken, the hero armyless)"
+questions = ["MOB-1-2", "A-68", "ADV-ARM-004"]
+procedure = [
+    "Day 1, Red's turn: note MOB-1-2's army slots and points.",
+    "**The row:** MOB-1-2 at (4, 13), with 10 Pikemen only, clicks Seer S3's hut at (9, 13) (twice): note every box in order (a question: answer yes) and MOB-1-2's tile; then its army slots and points.",
+    "MOB-1-2 clicks (8, 14) (one step south): note whether it moves, its tile, its points and any box.",
+    "End Turn; Blue: End Turn.",
+    "Day 2, Red's turn: note MOB-1-2's army slots, whether it is on the map, its points and the day's points.",
+    "MOB-1-2 clicks the Peasant at (8, 18) (twice): note the marks, every box, whether a battle opens (its stacks; auto combat), MOB-1-2 after (on the map, tile, slots) and the Peasant after.",
+]
+record = [
+    { field = "before (day 1, Red): MOB-1-2's army slots; points" },
+    { field = "the row: the visit to S3 (9, 13): the boxes in order (a question answered yes); its tile" },
+    { field = "after the take: MOB-1-2's army slots; army; points" },
+    { field = "the step to (8, 14): moved; tile; points; the boxes" },
+    { field = "day 2: MOB-1-2's army slots; on the map; points; the day's points" },
+    { field = "day 2: MOB-1-2 onto the Peasant (8, 18): the marks; the boxes; battles; the battle's stacks; MOB-1-2 after (on the map, tile, slots); the Peasant after" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (survey §1.2: type 6's check `army_count_of_type` ≥ 10 holds; the take
+  0x5707C0 clears every Pikeman slot; nothing keeps a last creature, A-68): the proposal (SEERHUT
+  27), the question; yes: the completion (SEERHUT 29), **every slot empty**; MOB-1-2 still steps
+  to (8, 14). Day 2 its points by an empty army (the slowest creature's speed over no stack); the
+  attack on the Peasant: not predicted (a battle lost at once, a refusal or a crash: the row's
+  point).
+- **VCMI 1.7.5** (`h3BugQuestTakesEntireArmy` off: the check needs one creature beyond the
+  mission unless the reward gives creatures): the proposal only (or the progress text), no
+  question; the 10 Pikemen kept. The engine's suggested class: `exploit-fix` (ADV-ARM-004: a hero
+  never armyless), with VCMI's rule.
+"""
+[encounter.hero]
+type = "Edric"
+specialty = "creature Griffin"
+owner = "red"
+at = [4, 13]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 10]]
+
+# --- MOB-1-3: the Eye of the Magi entered or visited from beside -----------------------------------
+
+[[encounter]]
+id = "MOB-1-3"
+title = "A hero ordered onto an Eye of the Magi: on its tile after the visit, or beside it (D-96)"
+questions = ["MOB-1-3", "D-96"]
+procedure = [
+    "Day 1, Red's turn: note MOB-1-3's tile and points, the Eye's tile (8, 22) (its word and object) and the access bytes of (7, 21) to (9, 23).",
+    "**The row:** MOB-1-3 at (4, 22) clicks the Eye at (8, 22): note the path's marks (their tiles); click again: note every box, MOB-1-3's tile and points after and the object under it.",
+]
+record = [
+    { field = "before (day 1, Red): MOB-1-3's tile; points; (8, 22)'s word and object; access (7, 21) to (9, 23)" },
+    { field = "the row: MOB-1-3's first click on (8, 22): the marks (tiles); clicked again" },
+    { field = "the row after the walk: the boxes; MOB-1-3's tile; points; (8, 22)'s word and the hero on it" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (survey §2.2, §2.4: the class table 0x63AA58 lacks 27, so the Eye is entered, D-96):
+  the marks end on (8, 22); after the visit's box MOB-1-3 stands **on (8, 22)**, 400 points spent.
+- **VCMI 1.7.5** (`blockVisit`): the marks end on (7, 22) with the Eye's visit; MOB-1-3 stays on
+  **(7, 22)** (300 points spent, the visit costing the last step's points or none).
+- Without a Hut of the Magi the Eye's visit shows its plain box (ADVEVENT) or nothing.
+"""
+[encounter.hero]
+type = "Sorsha"
+specialty = "creature Swordsman"
+owner = "red"
+at = [4, 22]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 10]]
+
+[[encounter.also]]
+type = "Rion"
+specialty = "skill First Aid"
+name = "MOB-1-B"
+owner = "blue"
+at = [30, 30]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 10]]
