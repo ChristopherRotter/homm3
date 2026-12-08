@@ -1395,6 +1395,7 @@ fn the_dismissed_hero_dissolves_off_the_map_then_the_close_updates_the_map() {
         towns: vec![None],
         rows: Vec::new(),
         pictures: Vec::new(),
+        resources: None,
         dismissed: Some(16),
     };
     let l = hero_closed(&start, &after, 20);
@@ -1429,6 +1430,7 @@ fn the_dismissed_hero_dissolves_off_the_map_then_the_close_updates_the_map() {
         towns: vec![None],
         rows: Vec::new(),
         pictures: Vec::new(),
+        resources: None,
         dismissed: Some(20),
     };
     let l = hero_closed(&start, &after, end);
@@ -1476,6 +1478,7 @@ fn the_visitor_into_the_garrison_leaves_the_map_and_the_list_at_the_close() {
         towns: vec![Some(town_status(5))],
         rows: Vec::new(),
         pictures: Vec::new(),
+        resources: None,
         dismissed: None,
     };
     let l = town_closed(&start, after, None);
@@ -1510,8 +1513,8 @@ fn the_visitor_into_the_garrison_leaves_the_map_and_the_list_at_the_close() {
 fn a_build_marks_the_towns_row_and_gives_its_object_a_new_picture_at_the_close() {
     // E24 M7 T4d2 (design-m7 §7.30): the town's row after the screen (its Fort and the day's
     // mark: its portrait in the list), its object drawn as a fortified town from the close's
-    // draw on (the view's pictures: `object_template_redraw` at the build); a row past the list
-    // passed over. The heroes as they were.
+    // draw on (the view's pictures: `object_template_redraw` at the build), the resource bar
+    // with the cost spent; a row past the list passed over. The heroes as they were.
     let mut start = town_start();
     let village = KingdomTown {
         faction: 0,
@@ -1538,6 +1541,7 @@ fn a_build_marks_the_towns_row_and_gives_its_object_a_new_picture_at_the_close()
         towns: vec![None],
         rows: vec![fort, village],
         pictures: vec![(2, picture.clone())],
+        resources: Some([1, 2, 3, 4, 5, 6, 700]),
         ..TownAfter::default()
     };
     let l = town_closed(&start, after, None);
@@ -1545,8 +1549,9 @@ fn a_build_marks_the_towns_row_and_gives_its_object_a_new_picture_at_the_close()
     let drawn = l.drawn();
     assert_eq!(drawn.kingdom.towns, [fort]);
     assert_eq!(*drawn.pictures, [(2, picture)]);
+    assert_eq!(drawn.kingdom.resources, [1, 2, 3, 4, 5, 6, 700]);
     assert!(l.left.is_empty());
-    // Nothing built: the rows and pictures as they were.
+    // Nothing built: the rows, pictures and resources as they were.
     let after = TownAfter {
         heroes: vec![
             (16, row(5), hero_status(16, false, 10)),
@@ -1558,6 +1563,7 @@ fn a_build_marks_the_towns_row_and_gives_its_object_a_new_picture_at_the_close()
     let l = town_closed(&start, after, None);
     assert_eq!(l.kingdom.towns, [village]);
     assert!(l.drawn().pictures.is_empty());
+    assert_eq!(l.kingdom.resources, start.kingdom.resources);
 }
 
 #[test]
@@ -1585,6 +1591,7 @@ fn the_selected_hero_keeps_its_choice_where_the_list_moved_it() {
         towns: vec![None],
         rows: Vec::new(),
         pictures: Vec::new(),
+        resources: None,
         dismissed: None,
     };
     let l = town_closed(&start, after, None);
@@ -1627,6 +1634,7 @@ fn the_garrison_hero_out_stands_after_the_map_s_heroes_and_is_chosen() {
         towns: Vec::new(),
         rows: Vec::new(),
         pictures: Vec::new(),
+        resources: None,
         dismissed: None,
     };
     let l = town_closed(&start, after, Some([4, 3, 0]));
@@ -1671,6 +1679,7 @@ fn a_town_s_stacks_moves_alone_build_its_window_again() {
         towns: vec![Some(town_status(12))],
         rows: Vec::new(),
         pictures: Vec::new(),
+        resources: None,
         dismissed: None,
     };
     let l = town_closed(&start, after, None);
@@ -1694,6 +1703,7 @@ fn without_the_mouse_over_s_facts_a_town_s_moves_know_no_hero() {
         towns: Vec::new(),
         rows: Vec::new(),
         pictures: Vec::new(),
+        resources: None,
         dismissed: None,
     };
     let l = town_closed(&start, after, None);
@@ -1738,6 +1748,7 @@ fn a_sleeping_hero_stays_asleep_through_the_close() {
         towns: Vec::new(),
         rows: Vec::new(),
         pictures: Vec::new(),
+        resources: None,
         dismissed: None,
     };
     let l = town_closed(&start, after, None);
@@ -1798,6 +1809,7 @@ fn a_hero_back_out_of_the_garrison_faces_as_it_last_stood() {
         towns: Vec::new(),
         rows: Vec::new(),
         pictures: Vec::new(),
+        resources: None,
         dismissed: None,
     };
     let second = TownAfter {
@@ -1810,6 +1822,7 @@ fn a_hero_back_out_of_the_garrison_faces_as_it_last_stood() {
         towns: Vec::new(),
         rows: Vec::new(),
         pictures: Vec::new(),
+        resources: None,
         dismissed: None,
     };
     let l = towns_closed(&start, first, second);

@@ -254,6 +254,10 @@ pub struct TownAfter {
     /// none stood), each by its object's index in the map's art with what it is drawn as now;
     /// shown from the close's whole update.
     pub pictures: Vec<(usize, Drawn)>,
+    /// The kingdom's resources after the screen (E24 M7 T4d2: a build's cost spent; the close's
+    /// whole update draws the resource bar again, `resource_bar_update` 0x403F00); none: as they
+    /// were.
+    pub resources: Option<[i32; 7]>,
     /// The hero the hero screen dismissed (E24 M6 T3c1b, design-m6 §6.11), by its record's index:
     /// taken off the map with its view dissolved before the rest
     /// (`crate::timeline::Loop::dialog_gone`); none at a town screen's close or a hero screen's

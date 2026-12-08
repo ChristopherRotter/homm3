@@ -245,6 +245,9 @@ fn a_fort_built_changes_the_towns_picture_and_its_row() {
     let after = town_after((&before, &fort), (&art, town_art()), None, numbered);
     let ashford = row_of(&fort, &after.rows, 24, 20);
     assert!(ashford.fort && ashford.built);
+    // The Fort's cost spent: 20 wood, 20 ore, 5000 gold (the resource bar's order).
+    let (had, has) = (still.resources.unwrap(), after.resources.unwrap());
+    assert_eq!([has[0], has[2], has[6]], [had[0] - 20, had[2] - 20, had[6] - 5000]);
     let brightmoor = row_of(&fort, &after.rows, 16, 8);
     assert!(brightmoor.fort && !brightmoor.built);
     let index = art

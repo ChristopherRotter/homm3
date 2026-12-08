@@ -17,6 +17,7 @@
 //!   day's mark, as the view gives them after the screen's builds.
 //! - **The towns' pictures** (E24 M7 T4d2, §7.30): each town of the view whose picture by its fort
 //!   and Capitol (`super::town_drawn`, a start's) the screen changed, by its object in the art.
+//! - **The resources** (E24 M7 T4d2): the kingdom's after the screen (a build's cost spent).
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -101,6 +102,7 @@ pub fn town_after(
         towns,
         rows: kingdom.towns,
         pictures: pictures((before, after), art, town_art),
+        resources: Some(kingdom.resources),
         dismissed: None,
     }
 }

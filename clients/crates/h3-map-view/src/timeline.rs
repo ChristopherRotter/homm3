@@ -5065,8 +5065,9 @@ impl Loop {
     /// read to write it), the selected hero's slot where the list moved it, the
     /// hero list's first slot kept (`hero_list_update` with −1); the towns' status windows; since
     /// E24 M7 T4d2 (design-m7 §7.30) the town list's rows (a build's day's mark, a Fort's
-    /// portrait) and the towns' new pictures (a first fort level's or the Capitol's,
-    /// `object_template_redraw` 0x4C9990 at the build) drawn from the view's next draw. Then
+    /// portrait), the towns' new pictures (a first fort level's or the Capitol's,
+    /// `object_template_redraw` 0x4C9990 at the build) drawn from the view's next draw and the
+    /// resources (a build's cost: the resource bar). Then
     /// the close's whole update (`manager_run` 0x4B0C70's `adventure_full_update` 0x417420 with 1,
     /// 0): the status window built again, forced (`status_window_choose` with 1, 0, 0: the selected
     /// hero's, else the selected town's, else the date's at its first frame with its sound), the
@@ -5091,6 +5092,10 @@ impl Loop {
         }
         if !after.pictures.is_empty() {
             Arc::make_mut(&mut self.drawn.pictures).extend(after.pictures.iter().cloned());
+        }
+        if let Some(resources) = after.resources {
+            self.kingdom.resources = resources;
+            Arc::make_mut(&mut self.drawn.kingdom).resources = resources;
         }
         self.relist(after);
         self.choose(t, true);
