@@ -46,8 +46,8 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** the T3c2b1 one (`map-client/e24-m6-t3c2b1`; the session entry): watch
-  it until it merges.
+- **Open pull requests:** **#1550** (T3c2b1, `map-client/e24-m6-t3c2b1`): watch it until it
+  merges.
 
 ## Recent sessions
 
@@ -58,7 +58,7 @@ lane HANDOFF's (three sessions).
   questions in `hero::Open` (`Answer::Commands`, `Open::pending`, `with_combinations`), `rclick`
   in `h3-map-view hero` and the harness; twelve recordings exact; three stale `test_h3map.py`
   hero tests fixed. `judgement-day.window.txt` run again: the pinned 0xf52eed3082ca9bf6, every
-  view's frames exact.
+  view's frames exact. PR #1550.
 
 - **2026-12-08, M6 T3c2a** (the PC's originals staged first, the PC gone soon after; the setup's
   baseline lost to a VM restart, CI's green Clients run on `master` taken; Wine set up). T3c2 cut
