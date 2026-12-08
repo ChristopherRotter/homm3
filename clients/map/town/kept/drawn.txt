@@ -1,5 +1,6 @@
 # Ours at each town still's kept live part (h3map.py drawn --record): the
-# whole screen's digest (town_digest of its 5-6-5 pixels), `<id> <16 digits>`.
+# whole screen's digest (town_digest of its 5-6-5 pixels), `<id> <16 digits>`;
+# the hall's stills as `hall-<id>` (E24 M7 T4c1).
 castle-all 1b7fda5906b5d70e
 castle-few 9a14679ddc84a476
 castle-heroes 2ad13b34003c4aed
@@ -13,6 +14,37 @@ dungeon-few 5e6d42e8d1f0bdc4
 dungeon-portal 253237c373fcea17
 fortress-all ea741bd874d022a5
 fortress-few 4b4704730baa8df5
+hall-build-blacksmith 2f2e116c23f3a3fb
+hall-build-capitol df7b94fc3a736df8
+hall-build-cloud 39778993147f8409
+hall-build-fort 23d3e870e2ec0956
+hall-build-guardhouse b4f6df53d101682f
+hall-build-guild ba2672f0c88600e9
+hall-build-popup f1d57a40cf985ec0
+hall-build-portal c71d6114d4abbbe0
+hall-build-shipyard d1efb4e6655b9909
+hall-build-tavern fa5308331f7a099f
+hall-build-townhall b7b2717a709e9703
+hall-castle-all 937c4650ec0010b8
+hall-castle-few 2aa16504f81de550
+hall-castle-looks 8ba90bbdb2a9e1cd
+hall-castle-today 2f9dd65eff0ba3c6
+hall-conflux-all e83344a3f2b68636
+hall-conflux-few 09ff8626cc6d432f
+hall-dungeon-all d0c36ad300c7ea0e
+hall-dungeon-few 23237b2e5213c201
+hall-fortress-all bca6b8afcf0714c7
+hall-fortress-few 6803268851ecb9c4
+hall-inferno-all e6cc993486eaaf5f
+hall-inferno-few da43785edbe4ad4e
+hall-necropolis-all 94333a0182609ed4
+hall-necropolis-few 9bda571c781f86b2
+hall-rampart-all a6a5047dfcbbea6d
+hall-rampart-few 44edefefe295b9a3
+hall-stronghold-all ce8e5e51c0ef2f66
+hall-stronghold-few 9dc2dabd0870f748
+hall-tower-all b8776da55b4a6413
+hall-tower-few d05b6fe0b9d3d882
 inferno-all ad2ed69f8b2f6980
 inferno-cityhall 7bb6c05f4eeb172d
 inferno-few fe5710cdc9325a21

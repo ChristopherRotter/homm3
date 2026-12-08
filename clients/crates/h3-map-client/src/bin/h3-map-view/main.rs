@@ -5,8 +5,8 @@
 use std::process::ExitCode;
 
 use h3_map_client::{
-    army, creature, gate, hero, play, records, recruit, render, sequences, situation, split, town,
-    town_frames, window,
+    army, creature, gate, hall, hero, play, records, recruit, render, sequences, situation, split,
+    town, town_frames, window,
 };
 
 const USAGE: &str = "\
@@ -151,6 +151,15 @@ commands:
           checked against the ones the original held, and the panel from the still's facts,
           checked against its kept items (a difference fails); the view at the still's frame step,
           the panel, the resource bar and the map's arrow at the kept pointer.
+  hall <kept.toml> --out <png> [--install <dir>] [--map <dir>] [--packs <dir>]
+          draws the hall (E24 M7 T4c1) at a still of the original's: the still's entry in
+          <map>/town/hall.toml gives its situation, begun by the engine, its town, its hovers and
+          the building whose dialog opens (held by a right press: the popup); the town's buildings
+          and the hall's offer the engine's (checked against the kept live part
+          clients/map/town/kept/hall-<id>.toml), the treasury, the day's mark and the water the
+          kept part's; the hall's and the dialog's items checked against the kept ones (a
+          difference fails); the hall, the kingdom's resource bar, the dialog and the map's arrow
+          at the kept pointer.
   town-frames <id> --out <dir> [--install <dir>] [--map <dir>]
           replays a town sequence (<map>/town/sequences.toml, E24 M7 T2c1) without the original:
           its kept live part (<map>/town/timelines/<id>-live.toml) and situation give the town,
@@ -297,6 +306,13 @@ fn main() -> ExitCode {
         },
         Some((command, rest)) if command == "situation" => match situation::Options::parse(rest) {
             Ok(options) => situation::run(&options),
+            Err(message) => {
+                eprintln!("{message}");
+                ExitCode::from(2)
+            }
+        },
+        Some((command, rest)) if command == "hall" => match hall::Options::parse(rest) {
+            Ok(options) => hall::run(&options),
             Err(message) => {
                 eprintln!("{message}");
                 ExitCode::from(2)

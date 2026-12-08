@@ -2082,7 +2082,14 @@ order `[id, state, frame, label, x, y, width, height]` (a DEF picture's or butto
 another's), the hovers `[x, y, label]`, the pointer). The digest (the whole screen's, as a town
 still's) against the entry's: `ok`, `CHANGED`, `new`; as recorded or new the live part is kept
 as `map/town/kept/hall-<id>.toml`. A new still is recorded twice, the second run `ok` (the first
-run's digest written into `hall.toml` by hand). Ours draws none of them yet (M7 T4c).
+run's digest written into `hall.toml` by hand). Ours draws each since M7 T4c1 (design §7.27):
+`h3-map-view hall map/town/kept/hall-<id>.toml --out <png>` begins the still's situation by the
+engine, takes the town's buildings and the hall's offer from it (checked against the kept sets),
+the treasury, the day's mark and the boat spot from the kept part, plays the hovers and the slot's
+dialog, checks both dialogs' items against the kept ones (shown, disabled, a DEF's frame, the box,
+a literal text) and draws the screen; `drawn` (`drawn_hall`) runs every still so, as
+`hall-<id>` (`drawn --only hall-<id>` for one), its digest against the kept part's (`exact`) and
+ours' against `town/kept/drawn.txt` (`same`).
 
 **The town screen's sequences** (E24 M7 T1b2a, `map-client-sub2`; `docs/epics/E24-design-m7.md`
 §7.13): from `clients/`, after `cargo build --release -p h3-map-client`,

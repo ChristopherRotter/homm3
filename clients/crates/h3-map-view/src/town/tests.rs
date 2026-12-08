@@ -18,6 +18,7 @@ fn small(faction: u8, pieces: &[[u8; 2]]) -> Table {
             music: "CstleTown".to_string(),
             display: Vec::new(),
             companions: Vec::new(),
+            hall: None,
             pieces: pieces
                 .iter()
                 .map(|&[building, x]| PieceArt {

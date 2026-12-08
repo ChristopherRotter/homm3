@@ -65,6 +65,7 @@ fn view(shown: [bool; 2]) -> View {
             music: "CstleTown".to_string(),
             display: Vec::new(),
             companions: Vec::new(),
+            hall: None,
             pieces: pieces.collect(),
         }],
     };
