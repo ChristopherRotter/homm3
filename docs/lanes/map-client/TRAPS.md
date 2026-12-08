@@ -156,6 +156,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   and its first step after the close comes from them (`castle-dismiss`' counters). A window with
   its own tick (the recruit dialog, the hall's) is checked against a recording's `due` lines
   before its model is trusted.
+- **A cross-lane engine fix needs the engine's bench gate before its PR** (E24 M7 T4c2, #1523):
+  `clients/scripts/check.sh` and the scoped map-client verify never run `bench-check`, so an
+  `h3-towns` change merged with four adventure workloads past the gate. Run `cargo xtask
+  bench-check --workload <w>` for the workloads that call the changed code (grep the function in
+  `callgrind_annotate` of a `master` run) and re-baseline with the reason in the same PR.
 - **An offset into a palette object counts from its colours at +0x1C** (E24 M7 T4c2, design-m7
   §7.28): `town_screen_build_flash`'s `+0xDC` is the outline's entry 96, not 110, and
   `game_palette16`'s `+0x11C` `game.pal`'s 128, not 142 (E17's DEF palettes the same). Read an

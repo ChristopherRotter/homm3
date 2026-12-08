@@ -9,7 +9,9 @@
 //! download it (`FetchReplay`). A replay that does not write keeps the journal, which the next
 //! start re-runs and finishes at once. A game that does not verify is void: its journal moves to
 //! `<data>/void/`, the replay as its journal holds it beside, the diagnosis in its first line,
-//! and its replay is withheld.
+//! and its replay is withheld. A host's custom map (E24 M8 T2c3a) is archived beside its replay
+//! (`<id>.h3m`, before the replay's write; a shipped map's never), and its stored file goes with
+//! the journal unless another journal names it (`host::Store`); a void game's journal keeps it.
 //!
 //! Provisional (the M7 review list): the archive's file name (the offer, the game and a random
 //! part, as a battle's), the replay's map named by its file's name, the void replay's name.
@@ -59,7 +61,7 @@ pub(super) fn finish(
 ) -> Option<String> {
     let journal_path = journal.path().to_path_buf();
     let unverified = match verify(offer, (&journal_path, data), session) {
-        Ok(text) => {
+        Ok((text, hosted)) => {
             // Listed if its creator let spectators watch and no seat's account opted out (as a
             // battle's, E16 M3 T3; an account the log does not know cannot let it).
             let accounts = session.accounts();
@@ -68,6 +70,13 @@ pub(super) fn finish(
                 && logins.all(|login| stores.accounts.get(login).is_some_and(|a| a.listed));
             let written = name(&offer.id, game).and_then(|name| {
                 let path = archive::dir(data, listed).join(name);
+                // A host's custom map beside its replay, before it (E24 M8 T2c3a): the replay's
+                // write keeps it.
+                if let Some(hash) = hosted {
+                    let beside = path.with_extension("h3m");
+                    (stores.maps.beside(hash, &beside))
+                        .map_err(|e| crate::Error(format!("its map: {e}")))?;
+                }
                 archive::write(&path, &text)
                     .map(|()| path)
                     .map_err(|e| crate::Error(e.to_string()))
@@ -76,6 +85,9 @@ pub(super) fn finish(
                 Ok(path) => {
                     eprintln!("h3-server: game {game} over, replay {}", path.display());
                     journal.remove();
+                    if let Some(hash) = hosted {
+                        stores.maps.release(hash);
+                    }
                     lock(registry).archived(path, listed);
                 }
                 Err(e) => eprintln!(
@@ -119,12 +131,12 @@ fn name(offer: &str, game: u32) -> Result<String, crate::Error> {
 
 /// Verifies the ended game `session` against its journal at `journal` (the module's text), a
 /// host's map against its stored file in the data directory `data` (E24 M8 T2c1: missing or
-/// another, the game is void): the replay as the CLI's file.
+/// another, the game is void): the replay as the CLI's file, and a host's map's content hash.
 fn verify(
     offer: &MapOffer,
     (journal, data): (&Path, &Path),
     session: &GameSession<'_>,
-) -> Result<String, Unverified> {
+) -> Result<(String, Option<u64>), Unverified> {
     let rules = &offer.rules;
     let intact = hash_of(rules.core()) == rules.core().content_hash()
         && hash_of(rules.battle()) == rules.battle().content_hash()
@@ -137,8 +149,8 @@ fn verify(
     }
     let read = journal::read(journal)
         .map_err(|e| Unverified::alike(format!("the journal does not read: {e}")))?;
-    if read.start.map.is_some() {
-        let hash = offer.map.content_hash;
+    let hosted = read.start.map.is_some().then_some(offer.map.content_hash);
+    if let Some(hash) = hosted {
         let kept = fs::read(host::file(data, hash)).map(|bytes| map_content_hash(&bytes));
         if kept.ok() != Some(hash) {
             return Err(Unverified::alike(String::from(
@@ -185,7 +197,7 @@ fn verify(
             why: why(&e),
             played: Some(text.clone()),
         })?;
-    Ok(text)
+    Ok((text, hosted))
 }
 
 /// Why a replay does not verify, for the log: a hash mismatch names its step, not its hashes.
