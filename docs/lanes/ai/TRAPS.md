@@ -272,6 +272,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   (`StreamId::seat`, the neutral seat's `AGENT`, as `play`'s): a caller's agent of `AGENT` under the
   same seed draws the same numbers as the hosted neutral seat. A `while let` over `to_move()` holds
   its borrow through the body (a step inside fails to borrow): take the seat in a `let … else`.
+  A field of `AdventureEnv` costs every fork (the adventure lane's `fork-*` workloads, gated at
+  2 %): T5c's first three fields cost +5 % (the env built in a temporary and copied), a boxed
+  one the same; what a fork copies stays one `Option<Arc<_>>` per concern (`computers`, cannot
+  fail) and the rules and the setup one `Arc<Shared>` (E31-log T5c).
 - `legal_commands` lists no casts: the cast heads come from `cast_targets` × `second_targets` (the battle lane's trap; `h3_sim::action`).
 - The batch (`h3_sim::batch`) skips an episode that ends before an external seat could act and gives up after 64 in a row (no side to move until a reset): a scenario whose internal seat always acts first and ends it (a step limit of one) does that. Its per-env values come back as `EnvReport`s, which `h3-ffi` converts for the C arrays.
 - `batch::pool` holds this lane's only `unsafe` outside `h3-ffi`: `Pool::run` erases a job's lifetime and is sound only because it blocks until every worker is done (a worker's panic too). Keep any new call through `run`, never a stored job.

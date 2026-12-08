@@ -82,7 +82,8 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   #1524, #1527 re-baselines them). The user (AI-Q62): Rust only, the C ABI and `h3env` to E13;
   the neutral seat nameable. `h3_sim::computer::Host` (`play` on it, the same games),
   `AdventureEnv::with_computers` (`StepError::Hosted`, `::Computer`, `fault`, `reset_journaled`);
-  the map-client and client lanes' inboxes. No version moved. PR: see `ai/e31-t5c`.
+  the map-client and client lanes' inboxes; the env's rules and setup behind one `Arc` (the
+  `fork-*` workloads −0.5 % on `master`). No version moved. PR: see `ai/e31-t5c`.
 
 ### 2026-12-08 — E31 T5b: the victory town's hold and F4's stand-up
 
