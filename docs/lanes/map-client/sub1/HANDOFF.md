@@ -46,7 +46,8 @@ lane HANDOFF's (three sessions).
   `hero_reset`'s and `load_hero_body`'s Catapult; built the gap-fill's link, `h3_heroes::catapult`
   and every record's Catapult; 169 replays and the reports re-recorded (hash lines only); the
   situations' `worn = []`; ninety hero recordings exact again. `master` moved under the branch
-  (replay format 37): merged in, the replays re-recorded after it.
+  (replay format 37): merged in, every replay verified as it was. Judgement Day's script hash
+  pinned anew; its window run waits on the inbox's item (out of step since T2b).
 
 - **2026-12-07, M6 T3b2b2** (the PC's originals staged first, the PC gone soon after; the setup's
   baseline passed all gates; Wine set up, a ballast for the disk check). T3b2b2 taken whole (the
