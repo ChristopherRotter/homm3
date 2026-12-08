@@ -258,6 +258,59 @@ class HallStills(unittest.TestCase):
         self.assertEqual(h3lod.label("Exit Hall"), "[GENRLTXT:601] [GENRLTXT:593]")
 
 
+class WindowStills(unittest.TestCase):
+    """E24 M7 T5b (docs/epics/E24-design-m7.md §7.32): the fort's and the guild's stills' entries,
+    their items and labels, without the game."""
+
+    def test_every_window_still_passes_its_checks(self):
+        for kind, path in (("fort", h3map.FORT_SET), ("guild", h3map.GUILD_SET)):
+            stills = tomllib.loads(path.read_text())["still"]
+            self.assertEqual(len({e["id"] for e in stills}), len(stills))
+            for e in stills:
+                h3map.check_window_entry(e, kind)
+                situation = h3map.TOWN_SITUATIONS / f"{e['situation']}.toml"
+                sit = tomllib.loads(situation.read_text())
+                h3map.check_situation(situation, sit)
+                towns = {tuple(t["at"]): t for t in sit["towns"]}
+                self.assertEqual(towns[tuple(e["town"])].get("owner"), 0, e["id"])
+                # The guild's spells are the start's draw: every guild still has its seed.
+                self.assertTrue(kind == "fort" or "seed" in e, e["id"])
+
+    def test_a_window_still_s_mistakes_are_refused(self):
+        base = {"id": "w", "situation": "castle-mixed", "town": [20, 20]}
+        for wrong in ({"hover": []}, {"right": True}, {"press_opens": "hire"},
+                      {"press": [100, 60], "right": True, "pointer": [1, 1]},
+                      {"opens": "hire"}, {"opens": "message", "hovers": [[1, 1]]},
+                      {"hovers": [[800, 10]]}):
+            with self.assertRaises(ValueError, msg=wrong):
+                h3map.check_window_entry({**base, **wrong}, "fort")
+        h3map.check_window_entry({**base, "press": [100, 60], "right": True}, "fort")
+        h3map.check_window_entry({**base, "opens": "message", "seed": 1}, "guild")
+
+    def test_the_windows_label_their_texts(self):
+        self.assertEqual(h3map.window_label("Available:  14"), "[GENRLTXT:218]  14")
+        self.assertEqual(h3map.window_label("Damage per Attack"), "[CASTINFO:2]")
+        self.assertEqual(h3map.window_label("Exit Citadel"), "[CASTINFO:6]")
+        self.assertEqual(h3map.window_label("The Aurora Borealias makes all spells available."),
+                         "[GENRLTXT:715]")
+        description = h3lod.table("SPTRAITS.TXT")[5][29].strip('"')
+        self.assertEqual(h3map.window_label(description).strip(), "[SPTRAITS:5.29]")
+        # The hall's and the common labels as they were.
+        self.assertNotIn("CASTINFO", h3map.hall_label("Damage per Attack"))
+        self.assertEqual(h3lod.label("Exit Hall"), "[GENRLTXT:601] [GENRLTXT:593]")
+
+    def test_a_sequence_keeps_a_window_s_items_but_the_shared_ids(self):
+        items = [{"id": 1, "vtable": h3mem.PICTURE_VTABLE, "frame": 37, "text": None, "state": 6},
+                 {"id": 65535, "vtable": h3mem.PICTURE_VTABLE, "frame": 3, "text": None,
+                  "state": 6},
+                 {"id": 65535, "vtable": h3mem.PICTURE_VTABLE, "frame": 4, "text": None,
+                  "state": 6},
+                 {"id": 138, "vtable": h3mem.TEXT_VTABLE, "frame": 0, "text": "Attack Skill",
+                  "state": 6}]
+        self.assertEqual(h3map.window_over_items(items, ()),
+                         {1: [6, 37, ""], 138: [6, -1, "[PRISKILL:0]"]})
+
+
 class TownSequences(unittest.TestCase):
     """E24 M7 T1b2a (docs/epics/E24-design-m7.md §7.13): a town sequence's checks, its timeline's
     lines and the screen's changed box, without the game."""
@@ -303,7 +356,7 @@ class TownSequences(unittest.TestCase):
     def test_a_sequence_s_mistakes_are_refused(self):
         for items, more in [
                 ([], {"ms": 0}), ([], {"ms": 20_001}), ([], {"outlines": 2}),
-                ([], {"outlines": True}), ([], {"seed": 1}),
+                ([], {"outlines": True}), ([], {"seed": -1}), ([], {"seed": True}),
                 ([{"at": 0, "pointer": [1, 1]}], {}), ([{"at": 101, "pointer": [1, 1]}], {}),
                 ([{"at": 5, "pointer": [1, 1]}, {"at": 4, "pointer": [1, 1]}], {}),
                 ([{"at": 5, "pointer": [800, 1]}], {}), ([{"at": 5, "pointer": [1]}], {}),

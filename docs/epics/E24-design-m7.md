@@ -1773,3 +1773,50 @@ The engine's facts for T5c and T5d are there: the creatures' stats and a dwellin
 ruleset (`town::growth`, §7.17), the built set, the available counts, the Portal, the guild's slots
 and the Aurora from the view (`TownBuildingsView`), the hero's book from its view, `BuySpellBook`
 (E09's; its learning in the engine's events, §12's trigger after the guild). No question opened.
+
+### 7.32 The fort's window and the Mage Guild recorded (M7 T5b, 2026-12-08)
+
+T5b taken whole by the user. The harness (the runbook's "The fort's and the guild's stills"):
+`h3map.py fort` and `guild` (`window_capture`, `check_window_entry`, `run_window`: a town still's
+staging, the window opened by a click on its building where the screen's hover names it,
+`h3adv.open_window` and `hovered_point`; the Rampart's Mage Guild 5's status text did not match
+its name for `building_point`), their live parts `kept/fort-<id>.toml`, `kept/guild-<id>.toml`
+(the window's items in its order, the fort's creatures' group and frame by row, the hovers, what a
+press or the book's offer opened); `h3lod.label`'s `hall = "window"` (the hall's records, CastInfo's
+lines, the spells' basic descriptions; no other kept label changed); a still's and a sequence's
+`seed` (**the guild's spells are the start's draw**: the first guild run's digests differed
+between runs; the fort's creatures draw their groups); `town_state` keeps the two windows' items
+over the town screen and the fort's creatures apart (`creatures`), `town_overdue` runs the fort's
+due step; a situation's town takes `forbidden` (`h3-map-view`'s `TownSpec::forbidden`, the map's
+forbidden bits).
+
+- **Situations:** `castle-mixed` (every row state, a guild of level 2), `castle-forbidden` (guild 1,
+  level 3 forbidden), `conflux-guild` (no Aurora), `castle-book` and `castle-book-poor` (a Knight on
+  the entrance from the start, 20 000 and 400 gold).
+- **Recorded:** `map/town/fort.toml`'s 25 stills (every faction's window over its `-few` and `-all`
+  town, the Citadel's title, the eight rows, the mixed rows and their hovers, a hire by a left and
+  a right press, a press on an unbuilt row, the Portal's hire) and `guild.toml`'s 18 (every
+  faction's guild, the plain Conflux, a forbidden level, a level not built, the Library, the Aurora,
+  a spell's boxes, a press on an empty scroll, the book's two boxes), each twice, the second run
+  `ok`; twelve sequences (`fort-exit`, `fort-hire`, `fort-right`, `fort-portal`, `guild-exit`,
+  `guild-boxes`, `guild-aurora`, `guild-book-yes`, `guild-book-no`, `guild-book-poor`,
+  `town-hire`, `town-hire-horde`), twice, the second run `ok` (`drawn = false` until T5c).
+- **Settled** (§7.31's reading, throughout): seven rows with the seventh in the middle, eight with
+  the Portal's (its creature on its own town's background, its growth "0"); the title the standing
+  fort's name; every row's creature, name, picture and stats whether built or not, the count
+  ("Available:" and **two spaces**) and the growth only for an ever-built dwelling; the labels'
+  overlap answered by the later kind (Defense over Attack); a built row's "Recruit %s", an unbuilt
+  row's and the Portal's area silent; the frame clock at 100 ms from the click, caught up after a
+  modal hire by the lateness; **a right press on a row opens its hire** as a left one (VCMI's
+  creature window differs); a two-creature town hire closed after Recruit, the Portal's
+  one-creature hire too; the row's count and the window's bar after it. The guild's twenty places,
+  the empty scroll (frame 1), nothing for a level the map forbids or the faction lacks, the
+  Library's six to two, the Aurora's frame 70 and GENRLTXT 715 for every scroll; the spell's name
+  on hover, its description with its picture left in an OK box and right in a held box; **the
+  resource bar silent** and an empty scroll silent; the book's GENRLTXT 215 and 214 **with the
+  book's picture**, Yes the book (500 gold) and the window, No and too little gold no window. The
+  town screen's dwelling and horde open their hire at once; a purchase closes the town's dialog,
+  the screen refreshed with the garrison's stack.
+- **Found:** the first `fort-portal` take's Close click after the hire fell on the fort's sixth row
+  (the Portal's dialog had closed after Recruit) and opened that row's hire: the sequence ends at
+  Exit now; `test_h3map`'s three `HeroScreens` tests fail on `master` (sub1's inbox).

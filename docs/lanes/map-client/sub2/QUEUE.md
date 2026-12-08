@@ -17,20 +17,14 @@ again at its start. Branches `map-client/e24-m7-t5<part>`.
 
 - **T5a** the code read, taken whole by the user: **done** (design §7.31; the log's "M7 T5a": the
   fort's window, its rows, clock, hover and presses; the dwellings' hire; the guild's window, its
-  fill, hover, presses and the book's offer; VCMI compared; T5b's list). Next **T5b**:
-- **T5b** recorded (§7.31's list): `h3map.py` gains `fort` and `guild` (stills over the town
-  screen's situations, as `hall`), their sequences in `town-frames`; the fort's stills per faction
-  and row state (eight rows with a Portal, a Citadel's and a Castle's title), the guild's per
-  faction and level (the Library, the Aurora, a forbidden level), the hovers' texts, the openings
-  and Exit, the creatures' animation (a seed), a hire by a left and a right press, the Portal's,
-  the guild's boxes, the book's offer (Yes, No, below 500 gold), a dwelling's and a horde's hire
-  from the town screen; each recorded twice. The reading's points to settle: the fort's right
-  press, the count's two spaces, the guild's silent resource bar, the refused book's missing
-  window.
+  fill, hover, presses and the book's offer; VCMI compared; T5b's list). **T5b** recorded, taken
+  whole by the user: **done** (design §7.32; the log's "M7 T5b": `h3map.py fort` and `guild`, 25
+  and 18 stills, twelve sequences, each twice; the reading settled throughout). Next **T5c**:
 - **T5c** drawn: `town::fort` and `town::guild` (static facts from the engine's ruleset: the
   creatures' stats, a dwelling's growth by `town::growth`; dynamic from the view: the built set,
   the counts, the Portal, the guild's slots, the Aurora), `h3-map-view fort` and `guild`,
-  `drawn`'s stills and the sequences exact.
+  `drawn`'s stills (`fort-<id>`, `guild-<id>`: `kept/`) and the twelve sequences exact (their
+  `drawn = false` lifted; `seed = 1` each, the guild's spells the start's draw).
 - **T5d** in play: both windows on the town screen in play; the rows', the Portal's and a
   dwelling's hire through M6's `recruit_play` (a town's dialog closed after a purchase), the book
   through `BuySpellBook` (its learning from the engine's events), the map told at the close; play

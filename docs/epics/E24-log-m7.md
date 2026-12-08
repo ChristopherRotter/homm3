@@ -722,3 +722,27 @@ user. The original data staged from the user's machine at the start; nothing rec
   completed (`fort_dialog_hire`, `mage_guild_open`, `mage_guild_dialog_create`,
   `town_screen_proc`'s fort case).
 - **Checked:** `scripts/exe.py check`, the scoped verify. No code; no question opened.
+
+### M7 T5b — the fort's window and the Mage Guild recorded (2026-12-08)
+
+On `map-client/e24-m7-t5b` (from `master` after T5a's #1549). Offered cut at the fort against the
+guild; taken whole by the user. The original data as T5a staged them in the same sandbox; the VM
+restarted once before the harness's setup (nothing lost).
+
+- **Harness** (design §7.32; the runbook's "The fort's and the guild's stills"): `h3map.py fort`
+  and `guild` (`window_capture`, `check_window_entry`, `window_items`, `window_hovers`,
+  `window_label`, `fort_creatures`, `run_window`), `h3adv.open_window` and `hovered_point`, the
+  screen kinds `fort` and `guild`; `h3lod.label`'s `hall = "window"` (`label_tables`); a still's
+  and a town sequence's `seed`; `town_state`'s `window_over_items` and `creatures`,
+  `town_overdue` for the fort; `Mem.dialog_pictures`' `at`; `test_h3map`'s `WindowStills` (four
+  tests) and the sequences' `seed` check. `h3-map-view`'s `TownSpec::forbidden` (the map's
+  forbidden bits; its test).
+- **Situations:** `castle-mixed`, `castle-forbidden`, `conflux-guild`, `castle-book`,
+  `castle-book-poor`.
+- **Recorded:** `map/town/fort.toml`'s 25 stills and `guild.toml`'s 18, twice, all `ok` (the guild's
+  with `seed = 1`: its spells are the start's draw); twelve sequences, twice, the second `ok`
+  (`fort-portal` taken again with its Close left out).
+- **Settled:** §7.31's reading throughout, the right press's hire, the count's two spaces, the
+  unbuilt growth, the guild's silent resource bar and the refused book's missing window among them.
+- **Checked:** `test_h3map` (but the three `HeroScreens` tests, failing on `master`: sub1's inbox),
+  `h3-map-view`'s situation tests, the client workspace's `check.sh`, the scoped verify.

@@ -2835,6 +2835,14 @@ SCREEN_KINDS[h3mem.RECRUIT_DIALOG] = "hire"
 HALL_VTABLE, BUILD_VTABLE = 0x6437A0, 0x643944
 SCREEN_KINDS[HALL_VTABLE] = "hall"
 SCREEN_KINDS[BUILD_VTABLE] = "build"
+# E24 M7 T5b (docs/epics/E24-design-m7.md §7.31): the fort's window (fort_dialog_create 0x5D86F0,
+# opened by the Fort, Citadel or Castle, the shown one of 7 to 9) and the Mage Guild's
+# (mage_guild_dialog_create 0x5CC980, a guild level 0 to 4; a hero without a spell book is offered
+# one first, a message box), both read; their Exit 0x7800.
+FORT_VTABLE, GUILD_VTABLE = 0x6439BC, 0x6437DC
+SCREEN_KINDS[FORT_VTABLE] = "fort"
+SCREEN_KINDS[GUILD_VTABLE] = "guild"
+FORT_BUILDINGS, GUILD_BUILDINGS = range(7, 10), range(5)
 # E08 T110 (batch E12a): a garrison's exchange (garrison_exchange_create 0x5D0E00 writes the vtable
 # 0x643890 over garrison_dialog_create 0x5CE830, the army dialog's base, `read`): the garrison's
 # army the upper bar, the hero's the lower, the army dialog's items (garrison_dialog_create builds
@@ -3895,6 +3903,40 @@ def open_slot(game, mem, building):
     quiet_screen(game)
 
 
+def open_window(game, mem, kind, opens=None):
+    """E24 M7 T5b: on the town screen, a click on the building that opens `kind`'s window (the
+    shown one of FORT_BUILDINGS for `fort`, of GUILD_BUILDINGS for `guild`), where the status line
+    names it (building_point), and what it opens: `opens` (TOWN_OPENS; `kind` by default, a
+    `message` for the guild's spell book offer). Returns the screen kind showing."""
+    if screen_kind(mem) != "town":
+        raise RuntimeError(f"`{kind}`: no town screen shows ({screen_kind(mem)})")
+    ids = FORT_BUILDINGS if kind == "fort" else GUILD_BUILDINGS
+    shown = [i for i in mem.dialog_items() if i["id"] in ids and i["state"] & 0x6 == 0x6]
+    if len(shown) != 1:
+        raise RuntimeError(f"`{kind}`: the town screen shows {len(shown)} of its buildings")
+    point = hovered_point(game, mem, shown[0]["id"], shown[0]["box"])
+    return town_click(game, mem, point, opens or kind,
+                      f"`{kind}`: the building {shown[0]['id']} (at {point})")
+
+
+def hovered_point(game, mem, building, box):
+    """E24 M7 T5b: the point of a town screen building's box (x, y, width, height) where the
+    screen's hover names it (the town manager's hovered building, `Mem.town_screen`; the Rampart's
+    Mage Guild 5's status text did not match its name for building_point): the centre first, then
+    a grid 8 pixels apart from its middle out; the centre when none does."""
+    x, y, width, height = box
+    middle = (x + width // 2, y + height // 2)
+    grid = sorted(((px, py) for px in range(x + 4, x + width - 3, 8)
+                   for py in range(y + 4, y + height - 3, 8)),
+                  key=lambda p: ((p[0] - middle[0]) ** 2 + (p[1] - middle[1]) ** 2, p))
+    for point in [middle, *grid]:
+        game.move(*point)
+        time.sleep(0.08)
+        if mem.town_screen()["hovered"] == building:
+            return point
+    return middle
+
+
 def hero_into_garrison(game, mem):
     """E09 T23 (batch TWN-3; survey E09-growth.md §9, move 7): on the town screen, the visitor's
     portrait (the lower bar's, TOWN_PORTRAITS) selected and the garrison's (the upper bar's: the
@@ -3948,7 +3990,8 @@ def item_text(mem, item):
 # E09 T54 (batch TWN-6): what a town screen's click (a building's, a pixel's) may open, by the
 # screen kind it waits for (`nothing`: the town screen still shows OPENS_NOTHING seconds later).
 TOWN_OPENS = ("hire", "market", "message", "boat", "university", "nothing",
-              "gate")  # E09 T75: the Castle Gate's list
+              "gate",  # E09 T75: the Castle Gate's list
+              "fort", "guild")  # E24 M7 T5b: the fort's and the Mage Guild's windows
 OPENS_NOTHING = 1.5
 BOAT_PAYMENT = 8.0  # E09 T54: the longest wait for a town's boat's price (run_actions)
 

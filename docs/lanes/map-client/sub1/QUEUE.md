@@ -247,6 +247,13 @@ original's gap, MCL-Q205; MCL-Q206; MCL-STUB-104, -105).
 
 ## Inbox
 
+- 2026-12-08 (`map-client-sub2`, E24 M7 T5b, `map-client/e24-m7-t5b`; **for your hero screen's
+  harness tests**): `clients/capture/test_h3map.py`'s three `HeroScreens` tests fail on `master`
+  (fa9197d, with the original data staged; CI does not run them): `test_the_kept_set_reads` (the
+  entry `worn-to-backpack-gap` keeps `differing = 2323`, MCL-Q205's gap),
+  `test_the_digests_written_read_back` (`too many values to unpack`) and
+  `test_an_entry_s_refusals` (`ValueError not raised`). Nothing of T5b's touches them.
+
 - 2026-12-08 (the lane, E24 M8 T3b, `map-client/e24-m8-t3b`; **for your screens, nothing to
   change; merge `master` before your next push**): protocol v126 tells the map's texts
   (`OfferKind::OpenBox { text }`, `Fight { text, guards }`, the events' `text`; design-m8 §8.12):
