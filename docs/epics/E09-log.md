@@ -9201,3 +9201,45 @@ the existing flags block.
   `h3-files` and `h3-game` tested apart.
 - Versions: the adventure state hash v33, the protocol v118 (both the next at merge). Ids:
   decisions next 304; `TWN-QUIRK-32` entered; `TWN-STUB-25` still planned (T80b).
+
+### T80b — the Grail's place (2026-12-08)
+
+Baseline: CI's green run on `master` b04ad34 (5c41003's run was cancelled by the next push; the
+setup's full baseline stopped in `test` to build the branch). 57 files staged from the PC at the
+start. The cut: T80b whole, decision 303's (the one pull request at its end). `master` merged
+twice: 5c41003 (E24 M8 T2c2a took protocol v118: T80a's event moved to **v119**) and 3996992
+(E24 M6 T3b3, game state hash v48: the goldens and `h3-server`'s pinned hashes taken from
+`master`, then re-recorded).
+
+- **The place** (`h3-adventure`'s `town/grail.rs`, the town lane's module; `cross-lane` for
+  `state.rs`' field, accessor and hash line): `AdventureState::place_grail(part, grail, draws)`,
+  called by `GameState::new` with `MapSetup::grail` right after the Artifact Merchants' draw, the
+  setup stream's last. Radius 0: the object's tile, no test, no draw. No object: none without a
+  numbered Obelisk, else the centre (w/2, h/2), radius 127, the level `below(levels)` on two
+  levels. The candidates: the box of the radius clipped to columns 10..w−10 and rows 9..w−9 (the
+  width for both), column outer, row inner, each `diggable`; none on the level: the other level
+  (`level ^ 1`), at most the map's levels passes (`TWN-QUIRK-31`, entered); then `below(count)`
+  (none for one) and the k-th. The candidates an iterator walked twice (counted, then `nth`): no
+  collection in a `StaticMap` or `AdventureState` method (the lane's trap).
+- **The diggable test at the new game** (`diggable`, for T82 to extend with the dug Holes): land
+  (`Passage::Land`), not `blocked`, not `visitable`, no `hole`, no event on the tile (the
+  original's class 26 on an event's entrance); heroes and boats are no static objects. A tile off
+  the map is not.
+- **The state**: `StaticMap::grail` (`Option<Pos>`, written through `Arc::make_mut` after the
+  build; the cached content hash leaves it out), `Merchants::grail` (the presence, the town
+  lane's block: no new `AdventureState` field), `AdventureState::grail_buried`; `hash_grail`
+  writes both last (0 none; 1, the tile, the presence) under T80a's v33.
+- **Stubs and ids**: `TWN-STUB-25` registered (the tavern's rumour of the Grail's direction; its
+  marker at `place`); TWN-GRL-001 (`implemented`; TWN-8-5 observes radius 0 alone; T84's census
+  may verify the draws); `grail_place` and `tile_diggable` in `docs/exe/map.toml` marked ported.
+- **Tests**: `town/grail/tests.rs` (radius 0 on the sea with no draw; no object and no Obelisk;
+  the box's margins, order and radius, the rows by the width on a map of 12 rows; the drawn
+  place on one and two levels, the draws replayed; the other level; `twn_quirk_31_…`; each
+  non-diggable kind around one hero's tile; the hash), `h3-game`'s `town/tests/grail.rs` (a game
+  with a Grail is the same game but for it; a radius on a map narrower than the margins).
+- **Replays**: the 169 re-recorded from `master`'s files by the throwaway test of T80a's entry
+  (`h3-files`' `adventure/tests.rs`, `#[ignore]`, fast-test, 6 s; deleted): hash lines and
+  `adventure_state_hash_version` only. No fixture map holds an Obelisk or a Grail object.
+- **Codegen units** (`-Zprint-mono-items`, `master` 5c41003 in `target/wt-master`): `walking_step`
+  external in another unit than `Reach::search` on both (the fast layout).
+- **Measured and verified**: RESULTS.

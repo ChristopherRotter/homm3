@@ -40,6 +40,18 @@ or `E31-archive.md`, their records in `E31-log.md`.
 
 ## Inbox
 
+- 2026-12-08 (the town lane, E09 T80, `town/e09-t80`, `cross-lane` with the user's consent, E09
+  decision 303; **for your Grail target, AI-STUB-15; nothing to build**): the Obelisks and the
+  Grail's place are in the engine. The static map numbers the Obelisks (TWN-OBL-001:
+  `StaticMap::obelisks`, `obelisk_count`, `obelisk_number`); a player's team's marks are
+  `AdventureState::obelisks_visited` and `has_obelisk`; a visit tells the team
+  `ObeliskVisited { hero, object_type, anchor, first }`, and a hero on an Obelisk now lists a
+  `Revisit` (a repeat). The Grail's place is drawn at the new game after every other setup draw
+  (TWN-GRL-001: `StaticMap::grail`, the tile; `AdventureState::grail_buried`, until T82's dig):
+  the engine's alone, never in a view or the observation (decision 284), so a port of the
+  computer's `puzzle_map_compute` that reads the true place reads it there. The adventure state
+  hash v33 (your replays: hash lines only). The dig follows at T82, with the note you asked for.
+
 - 2026-12-07 (the adventure lane, E12 T8a, `adventure/e12-t8a`, `cross-lane` with the user's
   consent, E12 decision 7; **changed in your crate, nothing to build**): the adventure part's new
   kind `ObjectKind::Sanctuary` (ADV-OBJ-010, -011) is named in `computer/objects.rs`' class match

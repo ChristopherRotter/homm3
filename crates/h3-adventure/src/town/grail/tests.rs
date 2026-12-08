@@ -123,7 +123,7 @@ fn draws() -> Rng {
 
 #[test]
 fn a_grail_of_radius_0_lies_at_its_tile_without_a_test_or_a_draw() {
-    // rule: TWN-GRL-001
+    // covers: TWN-GRL-001
     let rules = rules();
     let grail = GrailSetup {
         anchor: p(3, 3, 0),
@@ -140,7 +140,7 @@ fn a_grail_of_radius_0_lies_at_its_tile_without_a_test_or_a_draw() {
 
 #[test]
 fn without_a_grail_object_or_an_obelisk_no_grail() {
-    // rule: TWN-GRL-001
+    // covers: TWN-GRL-001
     let rules = rules();
     let setup = setup(2, 24, &[], None);
     let mut rng = draws();
@@ -152,7 +152,7 @@ fn without_a_grail_object_or_an_obelisk_no_grail() {
 
 #[test]
 fn the_box_is_clipped_to_the_margins_by_the_width_column_outer_row_inner() {
-    // rule: TWN-GRL-001
+    // covers: TWN-GRL-001
     let rules = rules();
     let state = started(&rules, &setup(1, 24, &[], None)).unwrap();
     let tiles: Vec<Pos> = candidates(state.map(), &rules.1, p(12, 12, 0), 127).collect();
@@ -173,7 +173,7 @@ fn the_box_is_clipped_to_the_margins_by_the_width_column_outer_row_inner() {
 
 #[test]
 fn with_obelisks_the_place_is_drawn_round_the_centre() {
-    // rule: TWN-GRL-001
+    // covers: TWN-GRL-001
     let rules = rules();
     let mut one = setup(1, 24, &[], None);
     one.map.objects.push(obelisk(&rules));
@@ -199,7 +199,7 @@ fn with_obelisks_the_place_is_drawn_round_the_centre() {
 
 #[test]
 fn none_on_the_object_s_level_the_other_level() {
-    // rule: TWN-GRL-001
+    // covers: TWN-GRL-001
     let rules = rules();
     let grail = GrailSetup {
         anchor: p(12, 12, 0),
@@ -217,7 +217,7 @@ fn none_on_the_object_s_level_the_other_level() {
 
 #[test]
 fn twn_quirk_31_no_candidate_on_one_level_is_no_grail() {
-    // rule: TWN-GRL-001
+    // covers: TWN-GRL-001
     // TWN-QUIRK-31: the original's second pass reads a level 1 past the tiles; here none.
     let rules = rules();
     let grail = GrailSetup {
@@ -242,7 +242,7 @@ fn twn_quirk_31_no_candidate_on_one_level_is_no_grail() {
 
 #[test]
 fn only_a_diggable_tile_is_a_candidate() {
-    // rule: TWN-GRL-001
+    // covers: TWN-GRL-001
     let rules = rules();
     let grail = GrailSetup {
         anchor: p(12, 12, 0),
@@ -290,7 +290,7 @@ fn only_a_diggable_tile_is_a_candidate() {
 
 #[test]
 fn the_state_hash_writes_the_place_and_the_presence() {
-    // rule: TWN-GRL-001
+    // covers: TWN-GRL-001
     let rules = rules();
     let grail = GrailSetup {
         anchor: p(3, 3, 0),

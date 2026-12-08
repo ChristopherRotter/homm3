@@ -4924,7 +4924,8 @@ past the table).
 
 **As built at T80a** (decision 303; `E09-log.md`): the numbering is `StaticMap::number_obelisks`
 (`h3-adventure`'s `state/obelisks.rs`, after the economy's lists): the typed Obelisks with an
-entrance on the map, ordered by (level, row, column, object index) in a `BTreeSet`, the first
+entrance on the map, the next by (level, row, column, object index) above the last (a selection:
+a `BTreeSet` moved the reach's codegen unit, the lane's `TRAPS.md`), the first
 `AdventureParams::obelisks` kept (`StaticMap::obelisks`, `obelisk_count`, `obelisk_number`; left
 out of the static map's hash). The marks are a `Vec<u8>` in the existing flags block (`Flags`,
 beside the keys and the kind marks: no new field of `AdventureState`), laid out for every numbered
@@ -4984,6 +4985,22 @@ written into the static map before it is shared (the tile and level; `StaticMap:
   the second pass reads no tiles (the original's flip to level 1 reads past them).
 The place is **never in any view**, the owner's or a spectator's (decision 284; the server's
 projection, the observation).
+
+**As built at T80b** (decision 303; `E09-log.md`): `h3-adventure`'s `town/grail.rs` (the town lane's
+module): `AdventureState::place_grail(part, grail, draws)`, which `GameState::new` calls with the
+import's `MapSetup::grail` right after `town::merchants::at_setup`; the place a free function over
+the static map, the candidates an iterator walked twice (counted, then the k-th taken: no
+collection), the draws the kernel's `below` (`below(levels)` on two levels, `below(count)` for more
+than one candidate). The constants: the radius 127 and the margins (10, 9) from the width, in
+code (the original's geometry, not a pack's). The diggable test at the new game (`diggable`, for
+T82 to extend with the dug Holes): `Passage::Land`, neither `blocked` nor `visitable`, no `hole`
+(the map's Holes' drawn tiles), no event on the tile (`events_at`: the original's class 26 on an
+event's entrance). The place is `StaticMap::grail` (`Option<Pos>`, written once through
+`Arc::make_mut` after the build, so the static map's cached content hash leaves it out); the
+presence a `bool` in the town lane's block (`Merchants`, beside the sea points: no new field of
+`AdventureState`); the state hash writes both last (0 none, or 1, the tile and the presence), under
+T80a's v33. `TWN-STUB-25`'s marker beside `place`. A malformed object level past the map's has no
+tile on it: its pass finds none.
 
 ### 149. The dig (TWN-DIG-001; `TWN-QUIRK-33`; `ADV-STUB-23` lifted)
 

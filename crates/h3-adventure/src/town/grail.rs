@@ -150,13 +150,11 @@ fn candidates<'a>(
     let width = i32::from(map.width());
     let columns = (x - r).max(FIRST.0)..=(x + r).min(width - LAST.0);
     let rows = (y - r).max(FIRST.1)..=(y + r).min(width - LAST.1);
+    // The box starts at (10, 9), so every coordinate fits; one past a `u16` would be off the map.
+    let coordinate = |value: i32| u16::try_from(value).unwrap_or(u16::MAX);
     columns
         .flat_map(move |column| rows.clone().map(move |row| (column, row)))
-        .filter_map(move |(column, row)| {
-            let column = u16::try_from(column).ok()?;
-            let row = u16::try_from(row).ok()?;
-            Some(Pos::new(column, row, centre.level))
-        })
+        .map(move |(column, row)| Pos::new(coordinate(column), coordinate(row), centre.level))
         .filter(move |&pos| diggable(map, part, pos))
 }
 
