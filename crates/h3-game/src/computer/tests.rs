@@ -555,6 +555,13 @@ fn a_battle_is_the_battle_seats_and_a_level_up_is_answered_while_it_holds_the_ga
         GameCommand::Answer(default_answer(&held, &rules, BLUE).unwrap())
     );
     assert!(matches!(answer, GameCommand::Answer(Answer::LevelUp(_))));
+    // Counted in the census (E31 T5e1), once: the memory holds no turn.
+    let census = Census {
+        level_ups: 1,
+        ..Census::default()
+    };
+    assert_eq!(memory.take_census(), census);
+    assert_eq!(memory.take_census(), Census::default());
     // An errand in progress waits for the answer (E31 T3g: a level-up its own command opened,
     // the engine refusing every other command meanwhile), and goes on after it.
     let formation = armies::arrange::Formation::new(&held, &rules, HeroId::new(1));
@@ -653,6 +660,7 @@ fn record_strategy() -> impl Strategy<Value = Record> {
                     .into_iter()
                     .map(|(t, c)| (TownId::new(t), c))
                     .collect(),
+                ..Record::default()
             }
         },
     )
@@ -716,6 +724,7 @@ fn sample_record() -> Record {
         )],
         threats: vec![(HeroId::new(9), 2_500_000)],
         towns: vec![(TownId::new(0), 2)],
+        ..Record::default()
     }
 }
 

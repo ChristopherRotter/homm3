@@ -7,11 +7,11 @@
 //! memory and stream: [`play`] with `checked`), the shipped maps' check
 //! (`examples/original_data.rs`) and the computer's benchmark (`h3 ai computer`). The adventure
 //! env's computer seats are a host's (`AdventureEnv::with_computers`, E31 T5c); the server's are
-//! E31 T5d's.
+//! E31 T5d's; the sweep over the shipped maps (`h3 ai sweep`, E31 T5e1) plays its games on one.
 
 use h3_battle::BattleState;
 use h3_contracts::{BattleSide, PlayerId};
-use h3_game::computer::{Memory, choose};
+use h3_game::computer::{Census, Memory, choose};
 use h3_game::{Actor, GameCommand, GameCommandError, GameRuleset, GameState, NoopSink, apply};
 use h3_kernel::{Rng, StreamId};
 use h3_towns::{TownCommand, TownHeroChange};
@@ -109,6 +109,13 @@ impl Host {
     /// check); none for an outside seat.
     pub fn memory(&self, player: PlayerId) -> Option<&Memory> {
         self.computer(player).map(|computer| &computer.memory)
+    }
+
+    /// The census of hosted player `player`'s fallbacks since the last call (E31 T5e1, `h3 ai
+    /// sweep`: `Memory::take_census`); none for an outside seat.
+    pub fn take_census(&mut self, player: PlayerId) -> Option<Census> {
+        let computer = self.players.get_mut(player.index())?.as_mut()?;
+        Some(computer.memory.take_census())
     }
 
     /// The hosted player `player`'s memory and stream.

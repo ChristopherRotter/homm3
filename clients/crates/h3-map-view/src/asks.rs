@@ -567,12 +567,15 @@ pub enum Ask {
         reveal: Reveal,
     },
     /// Pandora's Box (part A2; `visit_pandora_box` 0x4A0C50: ADVEVENT 14): what it gives and the
-    /// hero its boxes name.
+    /// hero its boxes name; since E24 M8 T3b its own text as the session told it with the offer
+    /// (MCL-Q62 (a)), shown in a box of its own before the question.
     OpenBox {
         /// What it gives.
         rewards: Rewards,
         /// The hero's name.
         hero: String,
+        /// Its own text (the map's), if told.
+        text: Option<String>,
     },
     /// A treasure chest's choice (part B; `chest_gold_or_experience` 0x4A6440: ADVEVENT 146,
     /// style 7 with the "or"): its gold (its word's bit 10 clear) or the experience, the gold
@@ -773,6 +776,7 @@ impl Ask {
                 Self::OpenBox {
                     rewards,
                     hero: visitor.hero.clone(),
+                    text: None,
                 }
             }
             _ => return None,
@@ -1194,7 +1198,7 @@ impl Ask {
                     ..Reply::default()
                 })
             }
-            Self::OpenBox { rewards, hero } => {
+            Self::OpenBox { rewards, hero, .. } => {
                 let (boxes, gain) = finds::rewards(rewards, texts, hero, "");
                 Some(Reply {
                     boxes,

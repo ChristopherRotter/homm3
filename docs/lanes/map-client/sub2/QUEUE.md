@@ -6,36 +6,38 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 
 ## Tasks
 
-### E24 M7 T4 — the hall and its builds (written in full 2026-12-07 at its start)
+### E24 M7 T5 — the fort's window and the Mage Guild (written in full 2026-12-08 at its start)
 
-The hall from the town screen's hall building, the build dialog, the build through the engine
-and the new building shown (epic M7, decisions: the static facts from the engine's ruleset, the
-dynamic from the view and the hall's offer, faithful first). Four parts in the M7 order; each may
-be cut again at its start. Branches `map-client/e24-m7-t4<part>`. T4a, the code read, and T4b,
-the recordings, are done (design §7.25, §7.26; the log's "M7 T4a", "M7 T4b": `map/town/hall.toml`'s
-31 stills, `kept/hall-*`, the eight `hall-*` sequences); T4c, drawn, done: T4c1 the 31 stills,
-T4c2 the eight sequences, every one exact (design §7.27, §7.28; the log's "M7 T4c1", "M7 T4c2":
-the model's `HallKit`, `HallFacts`, `Ask::Hall`, `Ask::Build`, the show's `Display`); T4d1 done
-(design §7.29); next T4d2.
+T1 to T4 done (the log's "M7 T1a1" to "M7 T4d2"; design §7.1 to §7.30). The fort's window from
+the Fort, Citadel or Castle with its rows' hire, a dwelling's and a horde's hire from the town
+screen (M6's recruit dialog, merged), and the Mage Guild's window with its spells' boxes and the
+spell book's purchase (`BuySpellBook`) (epic M7, decisions: the static facts from the engine's
+ruleset, the dynamic from the view, faithful first). Four parts in the M7 order; each may be cut
+again at its start. Branches `map-client/e24-m7-t5<part>`.
 
-- **T4d** in play, cut by the user at its start: **T4d1 done** (design §7.29; the log's "M7
-  T4d1": the hall and its builds on the town screen in play, the offer through `Session::offer`,
-  Build through the session, the boat spot from the view, MCL-Q305 answered (a) `cross-lane`,
-  protocol v122; `town-build.window.txt`). Next **T4d2**:
-  - **T4d2** the map's side: the map told of a build at the town screen's close (§7.23's
-    `adventure_full_update`): the town's picture after a Fort (to a Castle) or the Capitol
-    (`engine::town_picture` from the view after the close, the loop's object art changed: a
-    `TownAfter` field), the town list's portrait with the day's mark and the fort
-    (`KingdomTown`), as the engine's view gives them; Build greyed in an ally's town (the
-    constructor's 0x20 when the town's owner is not the current player, E09 §13: read whether
-    play hosts an ally's town at a visit, then the dialog's flag from the view's owner); a play
-    game `town-fort.window.txt` building a Fort read back exact; `MCL-STUB-7`'s notice left to
-    the other buildings' windows (T5, T6).
+- **T5a** the code read, taken whole by the user: **done** (design §7.31; the log's "M7 T5a": the
+  fort's window, its rows, clock, hover and presses; the dwellings' hire; the guild's window, its
+  fill, hover, presses and the book's offer; VCMI compared; T5b's list). Next **T5b**:
+- **T5b** recorded (§7.31's list): `h3map.py` gains `fort` and `guild` (stills over the town
+  screen's situations, as `hall`), their sequences in `town-frames`; the fort's stills per faction
+  and row state (eight rows with a Portal, a Citadel's and a Castle's title), the guild's per
+  faction and level (the Library, the Aurora, a forbidden level), the hovers' texts, the openings
+  and Exit, the creatures' animation (a seed), a hire by a left and a right press, the Portal's,
+  the guild's boxes, the book's offer (Yes, No, below 500 gold), a dwelling's and a horde's hire
+  from the town screen; each recorded twice. The reading's points to settle: the fort's right
+  press, the count's two spaces, the guild's silent resource bar, the refused book's missing
+  window.
+- **T5c** drawn: `town::fort` and `town::guild` (static facts from the engine's ruleset: the
+  creatures' stats, a dwelling's growth by `town::growth`; dynamic from the view: the built set,
+  the counts, the Portal, the guild's slots, the Aurora), `h3-map-view fort` and `guild`,
+  `drawn`'s stills and the sequences exact.
+- **T5d** in play: both windows on the town screen in play; the rows', the Portal's and a
+  dwelling's hire through M6's `recruit_play` (a town's dialog closed after a purchase), the book
+  through `BuySpellBook` (its learning from the engine's events), the map told at the close; play
+  games read back exact; `MCL-STUB-7`'s notice narrowed.
 
-### E24 M7 T5 to T8 (outline; each written in full and cut with the user at its start)
+### E24 M7 T6 to T8 (outline; each written in full and cut with the user at its start)
 
-- **T5** the fort's window and the Mage Guild with the book's purchase (`BuySpellBook`); a
-  dwelling's hire M6's recruit dialog (its notice until merged).
 - **T6** the town-only windows (the Blacksmith and the Ballista Yard, the Skeleton Transformer,
   the description boxes), the Thieves' Guild's window, the town events' boxes, M6's dialogs hosted.
 - **T7** a whole hot-seat game through the town screen, headless by script and in the window by
@@ -44,6 +46,12 @@ the model's `HallKit`, `HallFacts`, `Ask::Hall`, `Ask::Build`, the show's `Displ
 
 ## Inbox
 
+- 2026-12-08 (the lane, E24 M8 T3b, `map-client/e24-m8-t3b`; **for your screens, nothing to
+  change; merge `master` before your next push**): protocol v126 tells the map's texts
+  (`OfferKind::OpenBox { text }`, `Fight { text, guards }`, the events' `text`; design-m8 §8.12):
+  `window::Session::bodies` and `paint::Bodies` are gone, `Session::sod` tells the hero screen's
+  edition (`sod_map`), `Ask::OpenBox` carries its own text; `paint::for_live` and `live_walks`
+  take no map bodies (`MCL-STUB-28` lifted).
 - 2026-12-08 (the lane, E24 M8 T3a, `map-client/e24-m8-t3a`; **for your screens, nothing to
   change; merge `master` before your next push**): the session tells each seat its open decision
   whole (`ServerMessage::GameDecision`, protocol v123, design-m8 §8.11; `SRV-STUB-5` lifted), so

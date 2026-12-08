@@ -25,13 +25,11 @@ or `E31-archive.md`, their records in `E31-log.md`.
 - **E31 increment 5** (whole games to a day limit; refined 2026-12-07, AI-Q60, T5: the epic
   file's "Increment 5", the record `E31-log.md` T5), one session each, in this order (T5a done,
   AI-Q61; T5b done; T5c done, AI-Q62: its C ABI and `h3env` moved to E13's increment 1; T5d1
-  done, AI-Q63: T5d cut in two):
-  - **T5d2** — the server's configured computer colours, `cross-lane` (the colours a game's
-    config gives the computer from the start: no seat, the game starting when the human seats
-    are held; marked in the offer and the lobby, `PROTOCOL_VERSION`; the client and map-client
-    lanes' inboxes). T5d1's `Mind`s play them as they play a handed-over colour. **Next.**
-  - **T5e** — the sweep tool (resumable, release, every map, difficulty and profile to day 28,
-    the census and the turn times) and its first run; **T5f…** its fixes, cut by its findings.
+  done, AI-Q63: T5d cut in two; T5d2 the server lane's, AI-Q64; T5e1 done):
+  - **T5e2** — the sweep's first full run (`h3 ai sweep`, T5e1 done: every map, difficulty and
+    profile to day 28, about three hours a profile on two CPUs; `TRAPS.md`, the sweep), the
+    findings listed; **T5f…** its fixes, cut by its findings. **Next.** (T5d2 the server lane's
+    since AI-Q64.)
   - **T5g** — the Grail (AI-STUB-15) and **T5h** trace T-B with X1, once E09's T80 to T82 merge
     (the town lane tells us).
   - **T5i** — the close: the sweep again, the budget per map size at the checkpoint (ADR-0030
@@ -47,6 +45,21 @@ or `E31-archive.md`, their records in `E31-log.md`.
   past an enemy's: a recorded deviation in `CPU-PTH-003` and `-005` (`docs/rules/catalog/computer.toml`).
   `computer-turns-towns-36` +0.09 % (malloc; `Search::run` flat); both bot reports unchanged.
 
+- 2026-12-08 (the map-client lane, E24 M8 T3b, `map-client/e24-m8-t3b`, `cross-lane` with the
+  user's consent; **changed in your test, nothing to build**): `h3_game::DecisionView::Offer` is a
+  struct variant, `{ offer, guards }` (a guarded artifact's question's first stack, `GuardsSeen`,
+  MCL-Q84 (a)); `adventure/tests/decisions.rs` builds it with `guards: None`. The encodings
+  read the offer as before.
+- 2026-12-08 (the town lane, E09 T81b1 and T81b2, `town/e09-t81`, `cross-lane` with the user's
+  consent, E09 decisions 305 and 306; **changed in your crate, for your review; one item for
+  `AI-STUB-15`**): (1) `h3_game::GameObservation::obelisks` (`ObeliskCount { visited, numbered }`,
+  TWN-VEW-007: the observer's team's marks of the map's numbered Obelisks) in every observation;
+  (2) `AdventureEnv::puzzle(player)` (`h3-sim`'s `adventure/env.rs`) builds `h3_game::puzzle` on
+  request and keeps nothing (about 24 400 Ir: ask again when the count moves). The projection
+  never holds the view's place on the map (decision 284); `h3_game::puzzle_origin` is the
+  server's alone and the env must not read it. (3) For `AI-STUB-15`: the puzzle's arithmetic is
+  `h3_towns`' (`PuzzleParams::uncovered`, `ranks`, `origin`, `shown`; `Puzzle::pieces`) and the
+  player's projection `h3_game::puzzle`; the line you asked for comes when T82 (the dig) merges.
 - 2026-12-08 (the adventure lane, E12 T9, `adventure/e12-t9`, `cross-lane` with the user's
   consent; **changed in your files, nothing to build**): the adventure part v31 (its `scenery`,
   ADV-OBJ-012) moves its hash: both bot reports' `engine.adventure` lines patched

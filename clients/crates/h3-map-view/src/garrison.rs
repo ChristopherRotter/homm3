@@ -239,6 +239,9 @@ pub struct Hints {
     move_to: String,
     /// Another creature (7).
     exchange: String,
+    /// A hero's move refused by the owner tests (9, "Cannot move allied heroes to garrison."; E24
+    /// M7 T4d2: an ally's town).
+    allied: String,
 }
 
 /// `template` with its names put in.
@@ -286,6 +289,7 @@ impl Hints {
                 "map.garrison.hint.exchange",
                 &Args::new().text("creature", NAME).text("other", OTHER),
             ),
+            allied: plain("map.garrison.hint.allied-heroes"),
         }
     }
 
@@ -357,15 +361,17 @@ impl Hints {
     /// names. The same portrait views its hero (TCOMMAND 4, the mode 4); from the garrison hero
     /// "Move %s" (TCOMMAND 6, the mode 8) without a visitor, else "Exchange %s with %s" (TCOMMAND
     /// 7, the garrison hero first; the mode 9); from the visitor "Move %s" (the mode 7) without a
-    /// garrison hero, else the exchange with the visitor first. The owner tests (the visitor the
-    /// town's owner's, both heroes one owner's; else TCOMMAND 9 with no mode) hold for every
-    /// visitor play shows (the viewer's own, `super::town::played`): not built (*provisional*).
-    /// None for a selected portrait without its hero (the selection needs one).
+    /// garrison hero, else the exchange with the visitor first. Since E24 M7 T4d2 the owner tests
+    /// (design-m7 §7.30): in a town of another player's (`ally`, an ally's at its visit: the
+    /// visitor not the town's owner's, the two heroes not one owner's) every move but the garrison
+    /// hero's out with no visitor is TCOMMAND 9 with no mode. None for a selected portrait without
+    /// its hero (the selection needs one).
     #[must_use]
     pub fn heroes(
         &self,
         (selected, target): (Bar, Bar),
         (garrison, visitor): (Option<&str>, Option<&str>),
+        ally: bool,
     ) -> Option<(String, Mode)> {
         let (own, other) = match selected {
             Bar::Upper => (garrison?, visitor),
@@ -376,6 +382,7 @@ impl Hints {
         }
         Some(match (selected, other) {
             (Bar::Upper, None) => (filled(&self.move_to, own, ""), Mode::Out),
+            _ if ally => (self.allied.clone(), Mode::None),
             (Bar::Lower, None) => (filled(&self.move_to, own, ""), Mode::In),
             (_, Some(other)) => (filled(&self.exchange, own, other), Mode::Swap),
         })

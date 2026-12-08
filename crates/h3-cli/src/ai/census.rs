@@ -251,16 +251,26 @@ pub struct Skipped {
 ///
 /// A pack that does not compile (never for the built-in packs).
 pub fn original_rules() -> Result<GameRuleset, String> {
-    let (core, part) = h3_pack_adventure::compile(&h3_pack_adventure::ORIGINAL_PACKS, PROFILE)
+    original_rules_of(PROFILE)
+}
+
+/// The original packs (RoE to SoD) under `profile` (E31 T5e1: `h3 ai sweep`'s profiles), as
+/// [`original_rules`] compiles them.
+///
+/// # Errors
+///
+/// A profile the packs do not have.
+pub fn original_rules_of(profile: &str) -> Result<GameRuleset, String> {
+    let (core, part) = h3_pack_adventure::compile(&h3_pack_adventure::ORIGINAL_PACKS, profile)
         .map_err(|e| format!("the original adventure packs: {e}"))?;
     let packs = [
         h3_pack_battle::BASE_PACK,
         h3_pack_battle::AB_PACK,
         h3_pack_battle::SOD_PACK,
     ];
-    let battle = h3_pack_battle::compile(&packs, PROFILE)
+    let battle = h3_pack_battle::compile(&packs, profile)
         .map_err(|e| format!("the original battle packs: {e}"))?;
-    let towns = h3_pack_towns::compile(&h3_pack_towns::ORIGINAL_PACKS, PROFILE)
+    let towns = h3_pack_towns::compile(&h3_pack_towns::ORIGINAL_PACKS, profile)
         .map_err(|e| format!("the original town packs: {e}"))?;
     GameRuleset::new(
         Arc::new(core),

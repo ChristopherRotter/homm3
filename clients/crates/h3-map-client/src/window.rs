@@ -239,9 +239,10 @@ pub(crate) enum Source<'a> {
 pub(crate) trait Session {
     /// The map file the game was begun on (its name in play's report).
     fn map(&self) -> &Path;
-    /// Where the view's finds read the map's own texts (E24 M8 T2b3b2, `MCL-STUB-28`: the host's
-    /// map file until the wire tells them, T3: MCL-Q62 (a)).
-    fn bodies(&self) -> paint::Bodies<'_>;
+    /// Whether the game's map is SoD's (E24 M6 T3c1b; since E24 M8 T3b, `MCL-STUB-28` lifted, its
+    /// own: the view's finds take the map's texts from the wire): the host's file's header, a
+    /// session without a file SoD's (*provisional*: the wire names no map kind).
+    fn sod(&self) -> bool;
     /// The game's rules.
     fn rules(&self) -> &GameRuleset;
     /// The viewer's colour.
@@ -1261,15 +1262,9 @@ fn headless(
 }
 
 /// Whether the session's map is SoD's (E24 M6 T3c1b: the hero screen's background and fifth misc
-/// position, design-m6 §6.6), by its file's header; a session without a file SoD's
-/// (*provisional*: the wire names no map kind).
+/// position, design-m6 §6.6): [`Session::sod`].
 fn sod_map(s: &dyn Session) -> bool {
-    match s.bodies() {
-        paint::Bodies::Indexed(raw) | paint::Bodies::Placed(raw) => {
-            raw.header.version == h3_map::model::Version::Sod
-        }
-        paint::Bodies::None => true,
-    }
+    s.sod()
 }
 
 /// Opens the window and plays the map until a quit, a close, or the unattended run's end.
@@ -1332,8 +1327,7 @@ pub(crate) fn window(
             // The game's manifest as its record names it (E24 M8 T2b3b2: no map file read).
             manifest = Some(record.header.manifest.clone());
             first_day = s.first_day().then(|| tables.map.status.date.sound.clone());
-            let (setup, heroes) =
-                paint::for_live(&assets, (record, s.rules(), live), s.bodies(), label)?;
+            let (setup, heroes) = paint::for_live(&assets, (record, s.rules(), live), label)?;
             ids = heroes;
             // The warning's length from the installation (none: no warning's sound held), read
             // once a play (E24 M5 T8, F4, R4-7: play keeps it), a failure a line of play's
@@ -2407,7 +2401,7 @@ pub(crate) fn window(
                                 let creatures = Creatures::new(rules);
                                 Arc::new(h3_map_view::engine::town_after(
                                     (before, &view),
-                                    painter.art(),
+                                    (painter.art(), &tables.map.towns),
                                     picks,
                                     (rules, &creatures),
                                 ))
@@ -2415,10 +2409,15 @@ pub(crate) fn window(
                             if let Some(after) = &after {
                                 lines.push(format!(
                                     "{t} ms: the town screen's close: heroes gone {:?}, come {:?}, \
-                                     listed {:?}",
+                                     listed {:?}, towns pictured {:?}",
                                     after.gone,
                                     after.came.iter().map(|c| c.id).collect::<Vec<_>>(),
-                                    after.heroes.iter().map(|h| h.0).collect::<Vec<_>>()
+                                    after.heroes.iter().map(|h| h.0).collect::<Vec<_>>(),
+                                    after
+                                        .pictures
+                                        .iter()
+                                        .map(|(o, d)| (*o, d.def.as_str()))
+                                        .collect::<Vec<_>>()
                                 ));
                             }
                             let closing = Closing {
@@ -2579,7 +2578,7 @@ pub(crate) fn window(
                         let creatures = Creatures::new(rules);
                         let mut after = h3_map_view::engine::town_after(
                             (before, &view),
-                            painter.art(),
+                            (painter.art(), &tables.map.towns),
                             picks,
                             (rules, &creatures),
                         );
@@ -2668,7 +2667,6 @@ pub(crate) fn window(
                 &mut painter,
                 (record, s.rules(), live),
                 (start.hover.as_deref(), &opened),
-                s.bodies(),
                 label,
             )?;
             let added = moves.get(known..).unwrap_or_default();
@@ -2930,7 +2928,6 @@ pub(crate) fn window(
                         &mut painter,
                         (record, s.rules(), live),
                         (start.hover.as_deref(), &opened),
-                        s.bodies(),
                         label,
                     )?;
                     let found = finds
@@ -3069,7 +3066,6 @@ pub(crate) fn window(
                         &mut painter,
                         (record, s.rules(), live),
                         (start.hover.as_deref(), &opened),
-                        s.bodies(),
                         label,
                     )?;
                     let next: Vec<LevelBox> = finds
@@ -3176,7 +3172,6 @@ pub(crate) fn window(
                         &mut painter,
                         (record, s.rules(), live),
                         (start.hover.as_deref(), &opened),
-                        s.bodies(),
                         label,
                     )?;
                     // Its visit's find, by its own key, with the visitor's status after it (E24
@@ -3881,7 +3876,6 @@ fn fought_after(
         painter,
         (record, s.rules(), live),
         (start.hover.as_deref(), opened),
-        s.bodies(),
         label.clone(),
     )?;
     let of = |f: Option<&Fight>| f.is_some_and(|f| f.battle == battle);
@@ -4223,7 +4217,13 @@ mod tests {
         let cases = [
             (offer(OfferKind::Join {}), [accept, decline, decline]),
             // The guards' questions (E24 M5 T6e1): the OK fights.
-            (offer(OfferKind::Fight {}), [accept, decline, decline]),
+            (
+                offer(OfferKind::Fight {
+                    text: None,
+                    guards: None,
+                }),
+                [accept, decline, decline],
+            ),
             (offer(OfferKind::Search {}), [accept, decline, decline]),
             (
                 offer(OfferKind::Guarded {

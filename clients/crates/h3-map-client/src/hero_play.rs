@@ -234,7 +234,7 @@ impl<'a> HeroScreen<'a> {
             answer = match answer {
                 Answer::Nothing => return Ok(()),
                 // stub: MCL-STUB-105 (the artifacts' moves in play: the screen is made without
-                // them, so it never asks a refresh for a held artifact; T3c2b)
+                // them, so it never asks a refresh for a held artifact; T3c2b2)
                 Answer::Changed | Answer::Refresh => {
                     self.changed = true;
                     return Ok(());
@@ -281,16 +281,13 @@ impl<'a> HeroScreen<'a> {
                     answer
                 }
                 Answer::Command(command) => {
-                    let refused = s.manage(now, command.clone())?;
-                    self.lines.push(match refused {
-                        None => format!("the hero screen's {command:?} taken"),
-                        Some(why) => format!("the hero screen's {command:?} refused: {why}"),
-                    });
-                    let view = view(s)?;
-                    let (screen, window) = shown(&self.fixed, &*s, &view, self.hero)?;
-                    self.open.refresh(window, screen, texts);
-                    self.decode_shown()?;
-                    self.changed = true;
+                    self.managed(s, vec![command], now)?;
+                    return Ok(());
+                }
+                // A drop's move and its question's assembly (T3c2b1): unreached in play until
+                // the artifacts' moves are (MCL-STUB-105), played as the other commands.
+                Answer::Commands(commands) => {
+                    self.managed(s, commands, now)?;
                     return Ok(());
                 }
                 Answer::Hero(k) => {
@@ -337,6 +334,30 @@ impl<'a> HeroScreen<'a> {
                 }
             };
         }
+    }
+
+    /// `commands` played by the session in order at the host's `now`, then the screen given the
+    /// engine's view again.
+    fn managed(
+        &mut self,
+        s: &mut dyn Session,
+        commands: Vec<GameCommand>,
+        now: u64,
+    ) -> Result<(), String> {
+        let texts = self.fixed.catalogue;
+        for command in commands {
+            let refused = s.manage(now, command.clone())?;
+            self.lines.push(match refused {
+                None => format!("the hero screen's {command:?} taken"),
+                Some(why) => format!("the hero screen's {command:?} refused: {why}"),
+            });
+        }
+        let view = view(s)?;
+        let (screen, window) = shown(&self.fixed, &*s, &view, self.hero)?;
+        self.open.refresh(window, screen, texts);
+        self.decode_shown()?;
+        self.changed = true;
+        Ok(())
     }
 
     /// `input` given to the screen at the host's `now` (the module's documentation).

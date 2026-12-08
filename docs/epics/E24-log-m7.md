@@ -655,3 +655,70 @@ after). #1527 (T4c2's bench re-baseline) open beside it.
 - **Checked:** the engine's tests of `h3-game`'s towns, `h3-protocol`, `h3-map`'s views; the
   engine crates' clippy; `check.sh`, the scoped verify (`check-lane` failing by design),
   `check-lane --cross-lane`, the workspace check; the four earlier town games read back exact.
+
+### M7 T4d2 — the map at a build's close; an ally's town (2026-12-08)
+
+On `map-client/e24-m7-t4d2` (from `master` after T4d1's #1532). T4d2 offered cut at the map's
+side against an ally's town (play hosted only the viewer's towns); the user took it whole, then
+answered MCL-Q306 (the hall at an ally's town: no offer, greyed, a harmless deviation) and
+MCL-Q307 (the visitor's gift into an ally's garrison: the engine, `cross-lane`). The original
+data staged at the session's start (the user's PC left soon after); the sandbox's VM restarted
+twice (files kept), so the setup's baseline `check.sh` never finished (CI's run on `master`
+stands for it).
+
+- **Read** (design §7.30): `town_build_effects`' `object_template_redraw` for a first fort level
+  or the Capitol; `adventure_full_update`'s lists, status window, resource bar and view at the
+  close; an ally's town at its visit (`town_visit`, the list's place −1 and its top 0, Down to the
+  list's first town, Up nothing); the bars' owner tests (`town_garrison_hover`,
+  `town_hero_hover`'s TCOMMAND 9, Split's select); the build dialog's owner test.
+- **The map at the close:** `TownAfter::rows`, `pictures` and `resources` from the views before and
+  after (`engine::town_after`, now with the towns' art; `engine::town_drawn`,
+  `panels::town_object`), set by `Loop::town_after` (the view's pictures as a reveal's, the
+  painter loading the DEF); the window's report names the towns pictured.
+- **An ally's town:** `played::visited`, `played::outside`, `TownShown::ally`,
+  `hover::Facts::ally`; `town_play::Facts::listed`, `opened`, `reopened`, `opened_town` and the
+  opening for a town outside the list; the model's Down from no place; the bars' owner tests in
+  `Screen::bar_hover` and Split's state; `garrison::Hints::heroes`' `ally` (the key
+  `map.garrison.hint.allied-heroes`, TCOMMAND 9, in `army::KEYS`); `hall::Facts::own`
+  (`HallFacts::own`, Build greyed); `played::hall`'s Capitol test by the town's owner.
+- **Engine, `cross-lane`** (MCL-Q307, the user): `h3_adventure`'s `Held::AllyTown` and
+  `Held::AllyTownHero` (`ally_held`: an ally's town's garrison with no garrison hero, or its
+  garrison hero, never its owner's bar), `h3_game::legal`'s `town_partner` (an ally's town's
+  visitor lists its gifts), `GameState::tell_town_ally_stack` (a garrison hero's slot told to its
+  owner); TWN-ROW-001 amended (a source: the hover's empty-target path); `town/tests/gift.rs`. The
+  bench gate: manage-army-12 +1.69 %, legal-heroes-36 +0.03 %, legal-towns-36 −0.05 % (inside
+  2 %). The adventure and town lanes' inboxes told.
+- **Found:** a situation whose players are all one team ends at its first check (Conquest): the
+  ally's situation needs an enemy (Tan's hero). Judgement Day's script test (installation only)
+  failed on `master` 12635ed (hash 0xf52eed3082ca9bf6 for the pinned 0x0c8cee928e60a094) and its
+  window file ended at the main menu before line 484: not T4d2's (no town screen on its path);
+  re-pinned by the lane's E24 M8 T3a (#1540), merged in.
+- **Played:** `town-fort.window.txt` (41 of 41 frames exact, 43 of 43 changes the headless
+  loop's; the map after the close drawn with the Fort, the town list's and status window's
+  portrait, the resource bar) and `town-ally.window.txt` (`ally-play`; 42 of 42, 43 of 43); the
+  five earlier town games read back exact.
+
+### M7 T5a — the fort's window and the Mage Guild read (2026-12-08)
+
+On `map-client/e24-m7-t5a` (from `master` after T4d2's #1544). T5 written in full at its start
+(T5a the code read, T5b recorded, T5c drawn, T5d in play; the queue); T5a taken whole by the
+user. The original data staged from the user's machine at the start; nothing recorded.
+
+- **Read** (design §7.31): `fort_dialog_create` 0x5D86F0 (named: 17 KB of unrolled items, listed
+  by a throwaway script, not committed), `fort_dialog_fill` 0x5DD390, `fort_dialog_proc`
+  0x5DCF80, `fort_dialog_hover` 0x5DCBF0 (all named), `fort_dialog_hire` and `town_screen_proc`'s
+  fort, dwelling and horde cases again; `mage_guild_dialog_create` (its items; read now),
+  `mage_guild_dialog_proc` 0x5CE370, `mage_guild_dialog_hover` 0x5CE1C0 (named), `mage_guild_open`
+  and `mage_guild_dialog_fill`'s drawing; `castinfo_load` 0x5B96C0 (named), `castle_info_texts`
+  0x6A5C28, `building_names_neutral` 0x6A64E4, `fort_creature_backgrounds` 0x68A2F8,
+  `mage_guild_pictures` 0x68A31C; `dialog_proc_default`'s right press. Found: the fort's rows
+  answer a right press with the hire (no item has a text for `dialog_right_click`, the switch
+  tests no button), the count's two spaces, the growth empty for an unbuilt dwelling, the Portal's
+  area silent, the guild's resource bar silent, the book refused without a window and with its
+  picture. VCMI 1.7.5 compared (§7.31): the places, the creature, the hovers and the guild's boxes
+  agree; the right press, the count's text, the unbuilt growth, the refusal's window and a few
+  places differ.
+- **Address map:** thirteen entries (the eleven above, the two windows' vtables), four summaries
+  completed (`fort_dialog_hire`, `mage_guild_open`, `mage_guild_dialog_create`,
+  `town_screen_proc`'s fort case).
+- **Checked:** `scripts/exe.py check`, the scoped verify. No code; no question opened.

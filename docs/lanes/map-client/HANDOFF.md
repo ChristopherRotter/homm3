@@ -25,13 +25,12 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   the shipped maps' table, what keeps a stored map and its fetch after the game; design-m8 §8.6
   to §8.10; protocol v118, v119, v121; `[limits] host_map_file_bytes` 1 MiB since T2c3b).
   **T3** cut in five by the user (2026-12-08, design-m8 §8.11): **T3a done** (the session's
-  `GameDecision`, protocol v123; `SRV-STUB-5` lifted, `Host::decision` gone); **next T3b** (the
-  objects' texts and a guards' question's first stack: MCL-Q62 (a), Q84 (a), `MCL-STUB-28`), then
-  T3c (facts, `MCL-STUB-100`), T3d (`SRV-STUB-9`), T3e (`SRV-STUB-6`, `-7`, `-8`, `-10` where
+  `GameDecision`, protocol v123; `SRV-STUB-5` lifted); **T3b done** (kept whole: the map's texts
+  told with their offers and events from a session layer beside the pictures, a guarded
+  artifact's first stack; protocol v126; `MCL-STUB-28` lifted; design-m8 §8.12); **next T3c**
+  (facts, `MCL-STUB-100`), then T3d (`SRV-STUB-9`), T3e (`SRV-STUB-6`, `-7`, `-8`, `-10` where
   play needs them); each cut with the user at its start. Auto Combat (MCL-Q98, answered) is T6's.
-  **Refactoring target** (the user, not E24): the `RawMap` → `MapPictures` conversion's three
-  copies (`h3-server`, `h3_map_view::art::told::map_pictures` since T2b3b2, the protocol's tests)
-  in one place; for `BACKLOG.md` at the next `shared/` PR.
+  The pictures' and texts' conversion copies: `BACKLOG.md`'s refactoring target (T3b's `shared/`).
 - **Sub-lanes** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
   parallel plan"): **`map-client-sub1`** runs M6 (`sub1/HANDOFF.md`, `QUEUE.md`), **`-sub2`** M7
   (`sub2/`), beside this lane's M8; their branches `map-client/e24-m6-…`, `-m7-…`. Ids by
@@ -41,13 +40,13 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   sub-lanes' to take.
 - **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q60, Q63, Q64, Q67 to Q74, Q76 to Q83,
   Q85 to Q88, Q92, Q93, Q95, Q96 (none blocks); MCL-Q87 and Q88 asked of the engine lanes.
-  Answered lately: Q62 (a) and Q84 (a) (T2b3c's cut: T3b builds them), Q98 (T3's cut: the server
-  plays Auto Combat one action at a time; T6), Q60 (a) (done by T3a).
+  Answered lately: Q62 (a) and Q84 (a) (built by T3b; a quest's texts E12's), Q98 (T3's cut: the
+  server plays Auto Combat one action at a time; T6), Q60 (a) (done by T3a).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
-  `-26`, `-28`. Next ids **MCL-Q100**, **MCL-STUB-31**.
-- **Open pull requests** (2026-12-08): T3a's #1540 (`map-client/e24-m8-t3a`, `cross-lane`) and
-  its `shared/` #1538 (`06-security.md`'s list of what a player gets; merges first): watch them
-  until they merge.
+  `-26`. Next ids **MCL-Q100**, **MCL-STUB-31**.
+- **Open pull requests** (2026-12-08): T3b's #1546 (`map-client/e24-m8-t3b`, `cross-lane`;
+  protocol v126: E12 T9b and E09 T81 took v124 and v125) and `shared/` #1547 (`06-security.md`'s
+  version; merges first; #1545 merged): watch them until they merge.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -73,6 +72,14 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-08, E24 M8 T3b** (kept whole by the user at its start; the texts from a session
+  layer beside the pictures, the user's over the engine's import; the original data staged before
+  the user's PC left). Protocol v126: `h3_map::texts`, the session's `Teller` telling each text
+  with what shows it (bounded per text and per message), `Fight`'s first stack where the original
+  names it (a guarded artifact's without a text; `question_guards`, `DecisionView::Offer`'s
+  `guards`); play's questions from the told offer, `paint::Bodies` gone. Inbox: server,
+  adventure, town, ai, sub1, sub2.
+
 - **2026-12-08, E24 M8 T3a** (T3 cut in five by the user at its start, T3a first; the shape, the
   session's frame over the engine's part events, the user's after the trade-offs; MCL-Q98
   answered; the original data staged before the user's PC left). Protocol v123:
@@ -80,11 +87,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   (`h3_game::decision` moved out of `observe`; measured 5 % of `apply` over the golden replays);
   the fold's `decision_told`; play's decisions from the seats' frames. MCL-Q84 (a) moved to T3b.
   Inbox: server, adventure.
-
-- **2026-12-08, E24 M8 T2c3b** (kept whole by the user at its start; the map's bytes whole in one
-  frame, the upload's default bound lowered to 1 MiB to fit `outbound_bytes`; the original data
-  and the four installations' `Maps` staged before the user's PC left; CI's green `master` stood
-  for the baseline). Protocol v121: `FetchMap`, `FetchArchivedMap`, `MapFile`, `NoMapFile` (both
-  paths); the seats' copy published with the replay, the archive's read beside it; a shipped map
-  or one past the bound never served; the test client's `fetch_map`; `06-security.md`'s "A host's
-  map" and ADR-0018 point 11 in a `shared/` PR. Inbox: server.

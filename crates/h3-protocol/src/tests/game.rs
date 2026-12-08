@@ -776,42 +776,51 @@ fn primary_back(p: PrimarySkill) -> EnginePrimary {
 
 fn decision_back(d: &Decision) -> DecisionView {
     match d {
-        Decision::Offer { offer } => DecisionView::Offer(h3_adventure::Offer {
-            hero: HeroId::new(offer.hero),
-            object_type: Handle::from_raw(offer.object_type),
-            anchor: pos_back(offer.anchor),
-            kind: match &offer.kind {
-                OfferKind::Reveal { price } => EngineOfferKind::Reveal {
-                    price: amounts_back(price),
-                },
-                OfferKind::Pass {} => EngineOfferKind::Pass,
-                OfferKind::Join {} => EngineOfferKind::Join,
-                OfferKind::JoinForGold { price } => EngineOfferKind::JoinForGold {
-                    price: amounts_back(price),
-                },
-                OfferKind::Pursue {} => EngineOfferKind::Pursue,
-                OfferKind::Fight {} => EngineOfferKind::Fight,
-                OfferKind::Gift { price } => EngineOfferKind::Gift {
-                    price: amounts_back(price),
-                },
-                OfferKind::Search {} => EngineOfferKind::Search,
-                OfferKind::OpenBox {} => EngineOfferKind::OpenBox,
-                OfferKind::SearchPyramid {} => EngineOfferKind::SearchPyramid,
-                OfferKind::Boat { price } => EngineOfferKind::Boat {
-                    price: amounts_back(price),
-                },
-                OfferKind::Hire { creatures } => EngineOfferKind::Hire {
-                    creatures: creatures.iter().copied().map(Handle::from_raw).collect(),
-                },
-                OfferKind::Guarded {
-                    creature,
-                    count_word,
-                } => EngineOfferKind::Guarded {
-                    creature: Handle::from_raw(*creature),
-                    count_word: *count_word,
+        Decision::Offer { offer } => DecisionView::Offer {
+            guards: match &offer.kind {
+                OfferKind::Fight { guards, .. } => guards.map(|g| h3_game::GuardsSeen {
+                    creature: Handle::from_raw(g.creature),
+                    count_word: g.count_word,
+                }),
+                _ => None,
+            },
+            offer: h3_adventure::Offer {
+                hero: HeroId::new(offer.hero),
+                object_type: Handle::from_raw(offer.object_type),
+                anchor: pos_back(offer.anchor),
+                kind: match &offer.kind {
+                    OfferKind::Reveal { price } => EngineOfferKind::Reveal {
+                        price: amounts_back(price),
+                    },
+                    OfferKind::Pass {} => EngineOfferKind::Pass,
+                    OfferKind::Join {} => EngineOfferKind::Join,
+                    OfferKind::JoinForGold { price } => EngineOfferKind::JoinForGold {
+                        price: amounts_back(price),
+                    },
+                    OfferKind::Pursue {} => EngineOfferKind::Pursue,
+                    OfferKind::Fight { .. } => EngineOfferKind::Fight,
+                    OfferKind::Gift { price } => EngineOfferKind::Gift {
+                        price: amounts_back(price),
+                    },
+                    OfferKind::Search {} => EngineOfferKind::Search,
+                    OfferKind::OpenBox { .. } => EngineOfferKind::OpenBox,
+                    OfferKind::SearchPyramid {} => EngineOfferKind::SearchPyramid,
+                    OfferKind::Boat { price } => EngineOfferKind::Boat {
+                        price: amounts_back(price),
+                    },
+                    OfferKind::Hire { creatures } => EngineOfferKind::Hire {
+                        creatures: creatures.iter().copied().map(Handle::from_raw).collect(),
+                    },
+                    OfferKind::Guarded {
+                        creature,
+                        count_word,
+                    } => EngineOfferKind::Guarded {
+                        creature: Handle::from_raw(*creature),
+                        count_word: *count_word,
+                    },
                 },
             },
-        }),
+        },
         Decision::LevelUp { level_up } => DecisionView::LevelUp(LevelUpView {
             hero: HeroId::new(level_up.hero),
             level: level_up.level,
@@ -1392,6 +1401,10 @@ fn inverse_game(
             base: s.base,
             total: s.total,
         }),
+        obelisks: h3_game::ObeliskCount {
+            visited: g.obelisks.visited,
+            numbered: g.obelisks.numbered,
+        },
     }
 }
 
@@ -1554,15 +1567,29 @@ fn every_decision() -> Vec<DecisionView> {
     ];
     let mut out: Vec<DecisionView> = offers
         .into_iter()
-        .map(|kind| {
-            DecisionView::Offer(h3_adventure::Offer {
+        .map(|kind| DecisionView::Offer {
+            offer: h3_adventure::Offer {
                 hero,
                 object_type,
                 anchor,
                 kind,
-            })
+            },
+            guards: None,
         })
         .collect();
+    // E24 M8 T3b (v126): a guarded artifact's question with its guards' first stack.
+    out.push(DecisionView::Offer {
+        offer: h3_adventure::Offer {
+            hero,
+            object_type,
+            anchor,
+            kind: EngineOfferKind::Fight,
+        },
+        guards: Some(h3_game::GuardsSeen {
+            creature: Handle::from_raw(9),
+            count_word: 2,
+        }),
+    });
     let primaries = [
         EnginePrimary::Attack,
         EnginePrimary::Defense,
@@ -2215,6 +2242,11 @@ pub(super) fn every_game_part(
             base: 224,
             total: 291,
         }),
+        // E09 T81b1 (v125): the viewer's count of the Obelisks, 2 of 5.
+        obelisks: h3_game::ObeliskCount {
+            visited: 2,
+            numbered: 5,
+        },
     }
 }
 

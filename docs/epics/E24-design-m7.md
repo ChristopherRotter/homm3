@@ -1508,3 +1508,268 @@ left open (a dynamic fact: every hero's or boat's move onto or off a town's spot
 - **Left** (T4d2): the map at the close (the town's picture, the town list's portrait with the
   day's mark), Build greyed in an ally's town (the constructor's 0x20 for an owner not the current
   player), a Fort's or the Capitol's play game.
+
+### 7.30 The map at a build's close; an ally's town (M7 T4d2, 2026-12-08)
+
+T4d2 offered cut at the map's side against an ally's town (play hosted only the viewer's own
+towns); the user took it whole and answered MCL-Q306 (the hall's offer at an ally's town: none,
+every building greyed, a harmless deviation) and MCL-Q307 (the visitor's gift into an ally's
+garrison: the engine, `cross-lane`).
+
+- **Read** (the map at the close): `town_build_effects` 0x5BEDE0 gives the town's object a new
+  picture at the build itself (`object_template_redraw` 0x4C9990: a copy of its template, its DEF
+  by the buildings, `town_picture`'s lists) when the Capitol stands now and not before, or a first
+  fort level (the Fort, Citadel or Castle: 7, 8, 9) where none stood (0x5BEE0A to 0x5BEE57 before
+  `town_build`, 0x5BF03F to 0x5BF0B8 after); a Citadel or Castle over a Fort changes nothing.
+  Nothing draws the map under the screen: the close's `adventure_full_update` 0x417420 draws it
+  whole, the town list (`town_list_update`: its portraits by faction, fort and day's mark), the
+  status window, **the resource bar** (`resource_bar_update` 0x403F00: a build's cost spent) and
+  the view with the new picture.
+- **The model** (`h3_map_view::reach::TownAfter`, `engine::town_after`, `Loop::town_after`): the
+  close's `rows` (the town list's rows after, the view's: each `KingdomTown` by its place, a place
+  past them kept), `pictures` (each town whose picture by its fort and Capitol, `engine::town_drawn`
+  as a start's, differs between the views before and after the screen, by its object in the art:
+  a town of its faction, `Drawn` with no `own`) and `resources` (the kingdom's after). The loop
+  sets the rows and the resources (the drawn kingdom's too) and appends the pictures to the view's
+  `pictures` (a reveal's random objects' since E24 M5 T9a: a town may now be named twice, the
+  painter applying the list in order, the later picture last), shown from the close's draw.
+- **An ally's town at its visit** (read): `town_visit` 0x4AAFD0 opens the town screen for a
+  human at a town of its team; `town_screen_init` sets `town_screen_list_place` to the town's
+  place in the screen player's list, −1 for an ally's (`player_town_index` 0x4BAA10), and
+  `town_dialog_create` the list's top to the place less one kept within 0 and the count less
+  three: 0. With −1 the list's frame is hidden; a slot's press switches to that town; **Up**
+  nothing (0x5D49D9: the place not above 0); **Down** the list's first town (0x5D491F: −1 below
+  the count less one), the top moved down one while three are below it, as from any place (its
+  frame then out of view with more than three towns). The bars' owner tests
+  (`town_garrison_hover` 0x5C7400): the selected slot itself views it whoever's (0x5C747C); a
+  stack of another player's bar selected, the hover with nothing selected (0x5C74EE); the same
+  creature merges only into its own owner's bar (0x5C7532), else the empty target's way: an empty
+  target a move or a split whatever its bar's owner (0x5C7609 to 0x5C76FA), a held one of another
+  owner the select (0x5C7700); Split enabled by a select of the current player's bar alone
+  (0x5D4C91). The portraits (`town_hero_hover` 0x5C7250): between the ally's garrison hero and the
+  visitor no move, TCOMMAND 9 ("Cannot move allied heroes to garrison.") with no mode. The hall
+  marks the town's buildable set by the current player's treasury; the build dialog greys Build at
+  its creation for a town not the current player's (`build_dialog_owner_test` 0x5D5AE2).
+- **Built:** `played::visited` (the town at an anchor not the viewer's whose buildings the view
+  shows: an ally's at its visit, TWN-VEW-004) and `played::outside` (its facts with no place);
+  `TownShown::ally` and `hover::Facts::ally` (its upper bar another player's); `town_play::Facts`
+  holds such a town after the list's (`listed` the list's count, `opened` to find it again after a
+  change: `Facts::reopened`); the model's Down from no place, the bars' owner tests
+  (`Screen::bar_hover`, Split), `garrison::Hints::heroes`' (TCOMMAND 9, the key
+  `map.garrison.hint.allied-heroes`), `hall::Facts::own` (Build greyed). **MCL-Q306 (the user):**
+  no offer at an ally's town (the engine's is the owner's), so every building not built is never
+  buildable there (the grey bar, the mark's frame 1, HallInfo 2): a harmless deviation from the
+  original's marks. **MCL-Q307 (the user, `cross-lane`):** the engine admits the visitor's gift
+  into an ally's town's upper bar (its garrison, or its garrison hero's army) as the original
+  (`h3_adventure`'s `ally_held`; listed by `h3_game::legal`'s `town_partner`; a garrison hero's
+  slot told to its owner; TWN-ROW-001 amended); nothing taken, merged or swapped (ADV-GAR-003).
+- **Played:** `map/games/town-fort.window.txt` (`castle-hall`: Ashford's Fort built, the map after
+  the close: Ashford drawn fortified, its list slot and status window with the Fort and the day's
+  mark, the resource bar 20 wood, 20 ore and 5 000 gold less) and `town-ally.window.txt`
+  (`ally-play`, a situation of its own: Blue's Elmwood entered by Red's hero, Blue Red's ally, Tan
+  their enemy: the screen outside the list, the Griffins given into Blue's garrison, the hall
+  greyed, the Tavern's dialog with Build greyed, Down to Ashford); every frame read back exact and
+  every change the headless loop's; the five earlier town games too.
+- **Left:** the hero screen of an ally's garrison hero (mode 4 over the ally's portrait: play's
+  hero screen is the viewer's, M6's); an ally's dwellings and windows (T5, T6; the engine sells an
+  ally's visitor nothing, TD-11); `MCL-STUB-7`'s notice for the other buildings' windows.
+
+### 7.31 The fort's window and the Mage Guild read (M7 T5a, 2026-12-08)
+
+T5 written in full at its start (T5a the code read, T5b recorded, T5c drawn, T5d in play); T5a
+taken whole by the user. Read whole: `fort_dialog_create` 0x5D86F0 (named here; 17 KB of
+unrolled item creation, its items listed by a throwaway script over `exe.py fn --all`, not
+committed), `fort_dialog_fill` 0x5DD390, `fort_dialog_proc` 0x5DCF80, `fort_dialog_hover`
+0x5DCBF0, `fort_dialog_hire` 0x5DCE50 again, `town_screen_proc`'s fort case (0x5D359A to
+0x5D3691) and its dwellings' and hordes' cases again (0x5D34E1, 0x5D3DF0, 0x5D3EC4; E09 T21's);
+`mage_guild_dialog_create` 0x5CC980 (its items), `mage_guild_dialog_proc` 0x5CE370,
+`mage_guild_dialog_hover` 0x5CE1C0, `mage_guild_open` and `mage_guild_dialog_fill` again (E09
+T42a's, here their drawing), `castinfo_load` 0x5B96C0, `dialog_proc_default` 0x5FF820 and
+`dialog_right_click` 0x5FF790 (the right press). The engine's side (the growth, the guild's draw,
+learning, the book) is E09's (`E09-growth.md` §7, §8; `E09-guild.md` §3, §6, §12, §13). The
+press's subtypes: 12 the left, 14 the right (with +0xC's 0x200; `fort_dialog_proc` picks the
+resource bar's box style by the subtype alone).
+
+**The fort's window**
+
+- **The way in:** a left press on the Fort, Citadel or Castle (7 to 9) on the town screen
+  (`town_screen_proc` 0x5D359A; right, its description box, §7.18): the window built and filled
+  (`fort_dialog_fill` is the town manager's, the window its argument), a kingdom resource bar
+  made on it (`resource_bar_create` with 1, as the hall's, §7.25: `kresbar.pcx` at (7, 575); the
+  town screen's own bar stays, the screen's +0x1B0 pointed at the window's while it runs), every
+  item drawn to the screen (`dialog_redraw` with the screen, every id), the frame deadline set to
+  now + 100 ms, run modal: **no fade, no sound** on the path read. At its end the screen's bar
+  pointer back, `hero_screen_view_only` 0x6AA9D8 cleared (the fill set it), the bar and the window
+  deleted, `town_screen_refresh`.
+- **Seven or eight rows:** eight (the window's +0x60) in a Dungeon whose Portal of Summoning (22)
+  stands (+0x150) and holds a creature (+0x3C not −1; `portal_of_summoning_week` is drawn first
+  when it holds none yet, E09 `E09-growth.md` §5, so the window's opening may draw the Portal's
+  week). The background [0] `TPCastl8.pcx` for eight, else `TPCastl7.pcx`, 800 × 600, in the
+  viewing player's colours (0x200/0xD). Row k's place (X, Y): (14, 43), (408, 43), (14, 176),
+  (408, 176), (14, 309), (408, 309) for rows 0 to 5; row 6 (14, 442) with eight rows, else
+  (210, 442); row 7, the Portal, (408, 442).
+- **A row's items** (ids in brackets; `smalfont.fnt`, colour 1 for every text):
+  - the dwelling's picture [1 + k] (`town_hall_icon_defs`, the hall's DEFs by faction, §7.25) at
+    (X, Y), 150 × 70, its frame the building 30 + i of the row's index i (the Portal's 22);
+  - the building's name [9 + k] (`town_building_name`) at (X, Y + 72), 150 × 20, centred;
+  - the count [33 + k] at (X, Y + 90), 150 × 20, centred: GENRLTXT 218 ("Available: ") and the
+    index's count (+0x16 + 2i) by "%s %d", so **two spaces** before the number, only when the
+    dwelling 30 + i was ever built (+0x158), else empty; the Portal's its count (+0x40);
+  - the creature's plural name (its record +0x18) [25 + k] at (X, Y − 19), 150 × 20, centred;
+  - the creature's background (`fort_creature_backgrounds` 0x68A2F8: `TPCasCas`, `TPCasRam`,
+    `TPCasTow`, `TPCasInf`, `TPCasNec`, `TPCasDun`, `TPCasStr`, `TPCasFor`, `TPCasEle.pcx` by
+    faction; the Portal's by its creature's town; under RoE rules the elementals 112 to 115 take
+    index −1, the word before the table) at (X + 155, Y − 17), 100 × 120, no id; the creature's
+    own DEF (its record +0xC) over it, 99 × 119, no id, frame 0, flags 0x12, animated (below);
+  - `TPCaInfo.pcx` (the six stats' icons) at (X + 257, Y − 18), 23 × 121, no id;
+  - six labels at (X + 286, y), 91 × 30, left: GENRLTXT 191 "Attack" [57 + k] at y = Y − 17, 192
+    "Defense" [65 + k] at Y + 3, 200 "Damage" [73 + k] at Y + 24, 389 "Health" [81 + k] at Y + 44,
+    194 "Speed" [89 + k] at Y + 65, 195 "Growth" [97 + k] at Y + 85; each label's value in the
+    same box, right-aligned, made before it: [41 + k], [49 + k], [105 + k], [113 + k], [121 + k],
+    [129 + k] ("%d"; the damage "%d" and "-%d" when the high differs; the growth
+    `town_dwelling_growth` of the index only when its dwelling was ever built, else empty; the
+    Portal's growth the text "0");
+  - the row's area [17 + k] (`dialog_area_create`) at (X − 4, Y − 21), 386 × 126, made after the
+    pictures and names and before the values and labels: a press or hover there answers as the row
+    except on a label (and a value, which lies under its label). The labels' boxes overlap by 10
+    px; the later kind lies above.
+- **The window's own items:** the title [0] at (0, 0), 800 × 30, `bigfont.fnt`, colour 1,
+  centred: the standing fort building's name (`building_names_neutral` 0x6A64E4 at 7 when the
+  Fort stands, else 8 when the Citadel stands, else 9; the window's +0x88); `TStatBar.pcx` [137]
+  at (3, 555), 741 × 18, its text [138] in the same box, centred; Exit [0x7800] `TPMage1.def` at
+  (748, 556), 48 × 40, Enter, closing.
+- **The rows' creatures** (the town manager's +0x1CC, which `town_screen_load` and the build's
+  show keep, §7.25, and the fill sets again): level i's index i + 7 when its upgraded dwelling
+  (37 + i) was ever built, else i; `town_creatures` by the faction. Every row shows its creature,
+  its name, its picture and its stats whether its dwelling stands or not: only the count and the
+  growth wait for an ever-built dwelling. The stats are the creature table's own (attack +0x54,
+  defence +0x58, damage +0x5C and +0x60, health +0x4C, speed +0x50): no bonus.
+- **The frame clock** (`fort_dialog_proc`, at every message): once the clock passes
+  `frame_deadline` 0x698998, the deadline moves on by 100 ms or by the lateness when more (§7.2's
+  with 100 for 150); each row's creature DEF steps (`dialog_creature_step`: its group's next
+  frame, after the last a group drawn by the weights, E17 M6 T2a1), the seven and the Portal's
+  (the window's +0x68 to +0x84), and every item is drawn to the screen. The draws use the game's
+  generator: T5b's sequences need a seed.
+- **The hover** (`fort_dialog_hover`, message 4; nothing again for the place the town manager's
+  +0x194 and +0x198 last named): a label [57 to 104] CastInfo.txt's line of its kind
+  (`castle_info_texts` 0x6A5C28: "Attack Skill", "Defense Skill", "Damage per Attack", "Health",
+  "Speed", "Growth per Week"; the Portal's labels too); a row's area [17 to 23] GENRLTXT 17 and
+  the row's creature's plural name by "%s %s" ("Recruit Pikemen") when the dwelling was ever
+  built, else empty; **the Portal's area [24] empty**; the resource bar [1001 to 1015] Help.txt's
+  short texts; Exit "Exit %s" (CastInfo's line 6) with the title's name; any other item empty.
+  The text into [138], items 137 and 138 drawn, (10, 556, 726, 19) shown.
+- **A press:** on a row's area or any of its six labels `fort_dialog_hire` with the row (E09 §8):
+  when the row's dwelling 30 + i was ever built, the town's hire (`recruit_dialog_init_town` with
+  the index and 1: M6's recruit dialog, design-m6 §6.4, over the window) run, the window's bar
+  redrawn and the row's count set again; else nothing. The Portal's area or labels: the Portal's
+  hire (`recruit_dialog_init` with `town_garrison_army`, the creature +0x3C and its count +0x40,
+  as `town_portal_hire`'s without its week's draw), its bar and count again. Nothing else is
+  redrawn by the hire: the next frame step draws the window whole. The resource bar: an OK box
+  (12) or a held box (14) with Help's long text. **A right press opens the hire too:**
+  `dialog_proc_default` gives it first to `dialog_right_click`, which answers only an item with a
+  right-click text or a hint, and no item of the window has one, so the press reaches the
+  window's switch, which never tests the button (a reading: T5b records it; VCMI shows the
+  creature's window). Exit's command ends the window.
+
+**The dwellings from the town screen** (E09 §8's paths, read again for the screen): a left press
+on a dwelling 30 to 43 (0x5D3EC4) or a horde 18, 19 (0x5D34E1), 24, 25 (0x5D3DF0) builds the
+town's hire of its index at once (`recruit_dialog_init_town` with 1; no ever-built test: a
+standing building's piece is the click), runs it, then `town_screen_refresh`; a right press its
+held popup (`dwelling_popup_town`, §7.18). The hire is M6's recruit dialog (design-m6 §6.4; this
+queue's inbox: a town's closes after any purchase); the fort's is the same dialog over the fort's
+window, which stays (the town screen refreshed only at the window's end).
+
+**The Mage Guild**
+
+- **The way in** (`mage_guild_open`; E09 `E09-guild.md` §6 read the offer): a left press on a
+  guild level 0 to 4 (`town_screen_proc` 0x5D3572). The book's offer first, only for a player
+  with both human flags whose hero (the visitor, else the garrison hero) carries no spell book:
+  below 500 gold an OK box GENRLTXT 214 **with the spell book's picture** (type 8, subtype 0) and
+  **no window**; else a question GENRLTXT 215 with the same picture: No (0x7806) no window; Yes the
+  book given (`hero_give_artifact`), 500 gold taken, then the window. Both boxes at the default
+  place (x, y −1). (The campaign's Yog, GENRLTXT 737 with no picture and no window: not in M7.)
+- **The window** (`mage_guild_dialog_create`, vtable `mage_guild_dialog_vtable` 0x6437DC; 800 ×
+  600 at (0, 0)): `TPMage.pcx` [0], a 16-bit picture (`dialog_picture16_create`; the fill sends
+  it the viewing player's colours, 0x200/0xD, as every town window's background); the guild's
+  picture [1] (`mage_guild_pictures` 0x68A31C: `TPMageCs`, `TPMageRm`, `TPMageTw`, `TPMageIn`,
+  `TPMageNc`, `TPMageDn`, `TPMageSt`, `TPMageFr`, `TPMageEl.pcx` by faction) at (332, 76), 141 ×
+  217; per level L 0 to 4 and slot s the scroll [10 + 6L + s] (`TPMageS.def`) and the spell
+  [40 + 6L + s] (`spellscr.def`, made after) at the same place, 83 × 61: L 0's six at y 445, x
+  222, 312, 402, 520, 610, 700; L 1's five at x 48, y 53, 147, 241, 335, 429; L 2's four at
+  (570, 82), (672, 82), (570, 157), (672, 157); L 3's three at x 183, y 42, 148, 253; L 4's two
+  at (491, 325), (591, 325). `TStatBar.pcx` [2] at (9, 556), 734 × 18; its text [3] at (8, 556),
+  736 × 18, `smalfont.fnt`, colour 1, centred; Exit [0x7800] `TPMage1.def` at (747, 556), 48 ×
+  40, Enter, closing. No title.
+- **The fill** (`mage_guild_dialog_fill`, E09 §6): a level's slots `guild_spell_slots` (5, 4, 3,
+  2, 1), one more in a Tower with the Library (22) ever built, none when the map forbids the
+  level's building (`town_building_allowed`); a slot below the count (+0xBC, the spells shown)
+  keeps its scroll at frame 0 and shows its spell's frame (70, the "all spells" scroll, in a
+  Conflux whose Aurora Borealis (26) was ever built); a slot below the slots but not the count
+  its scroll at frame 1 (the empty scroll), its spell hidden (0x200/6); past the slots both
+  hidden.
+- **Shown** (`mage_guild_open`): the town screen's resource bar deleted and a kingdom bar made on
+  the window (as the fort's), the screen's +0x1B0 pointed at it, every item drawn, the screen shown
+  at once (0, 0, 800, 600): **no fade, no sound**; run modal. At its end the pointer back, the
+  window's bar and the window deleted; then `town_heroes_learn_spells` with 0 (both heroes: a book
+  just bought teaches at once, E09 §12) and `town_screen_refresh`.
+- **The hover** (`mage_guild_dialog_hover`; message 4, nothing again for the item the window
+  manager's +0x3C named): a scroll or spell item [10 to 35, 40 to 65] shown: in a Conflux with the
+  Aurora GENRLTXT 715 with its name ("The Aurora Borealis makes all spells available.", the empty
+  scrolls too); else below the count the spell's name (+0x10); else empty; Exit GENRLTXT 594
+  ("Exit Mage Guild"); any other item empty, **the resource bar too**. The text into [3], items 2
+  and 3 drawn, (8, 556, 736, 18) shown.
+- **A press** (`mage_guild_dialog_proc`): on a scroll or spell item, in a Conflux with the Aurora
+  GENRLTXT 715 (no picture, the empty scrolls too); else below the count the spell's basic
+  description (+0x78) with its picture (type 9); else nothing. The left an OK box, the right a
+  held box (style 4; `dialog_right_click` passes it on: no item has a text). **The resource bar
+  answers nothing** (no branch for 1001 to 1015, unlike the fort's and the hall's). Exit's
+  command ends the window.
+
+**VCMI 1.7.5 compared** (`CFortScreen`, `CMageGuildScreen`, `CCastleBuildings::enterMagesGuild`):
+
+- **The fort agrees:** the rows' places and areas (386 × 126 from (10, 22)), the seventh row in the
+  middle unless the Portal makes eight (`TPCASTL7`, `TPCASTL8`), `TPCAINFO` and the building's
+  picture in a row; the creature the upgrade once its dwelling is built; the six labels and their
+  hovers (CastInfo's lines); "Recruit %s" over a built row, nothing over an unbuilt one; a press
+  on a built row its hire, an unbuilt row nothing; the title the fort's name; Exit "Exit %s".
+- **The fort differs:** a right press VCMI's creature window (the reading: the hire); the count
+  "Available: " and the number with one space (two); the growth shown for an unbuilt dwelling
+  (empty); the values' boxes 96 × 18 from (X + 283, Y − 17), steps 20 and 21 (91 × 30 at X + 286,
+  the same steps); the status bar (4, 554, 740, 18) ((3, 555, 741, 18)); the Portal's row hovered
+  as any (empty over its area).
+- **The guild agrees:** the 20 places, the guild's picture at (332, 76), `TPMAGES` frame 1 for an
+  empty slot, `SPELLSCR` frame 70 and GENRLTXT 715 for the Aurora, the spell's name on hover, its
+  description and picture left in an OK box and right in a popup, Exit's hover, Yog's refusal.
+- **The guild differs:** below 500 gold VCMI opens the window and shows GENRLTXT 214 without a
+  picture (the reading: the box with the book, no window); No opens the window (none); Exit at
+  (748, 556) ((747, 556)); the status bar (7, 556, 737, 18) ((9, 556), the text (8, 556, 736,
+  18)); the Aurora's scroll on every slot of the type's levels (the reading: frame 70 below the
+  count, the other slots empty yet answering 715).
+
+**What T5b records** (the harness: the town screen's situations; `h3map.py` gains `fort` and
+`guild` stills as `hall`, their sequences in `town-frames`):
+
+- the fort's stills: each faction once with rows of every state (not built, built, upgraded
+  built), a Citadel's and a Castle's title, a Dungeon whose Portal holds another faction's
+  creature (eight rows), a non-red viewer; the hover's texts: each label's kind (one point in an
+  overlap), a built and an unbuilt row, the Portal's area and a label, Exit, the resource bar, a
+  value under its label;
+- the fort's sequences: the opening and Exit (Enter) from the town screen; the creatures' animation
+  for a few seconds (a seed); a left press on a built row (the hire over the window, a purchase,
+  its close, the count and the bar after); a right press on a built row (the reading's hire); a
+  press on an unbuilt row (nothing); the Portal's hire; an ally's town's fort at its visit (the
+  hire viewed only, `recruit_dialog_init_town`'s +0x4C);
+- the guild's stills: each faction's picture with levels 1 to 5, a level not yet built (empty
+  scrolls), a level the map forbids (none), a Tower with the Library (six, five, four, three,
+  two), a Conflux with the Aurora; the hover's texts: a spell, an empty scroll, the Aurora's, Exit,
+  the resource bar (the reading: empty);
+- the guild's sequences: the opening and Exit; a left and a right press on a spell; the Aurora's
+  press; the book's offer: Yes (the book, 500 gold, the window, the hero's spells after), No (no
+  window), below 500 gold (the box, no window);
+- the town screen's hires: a left press on a dwelling and on a horde (the hire over the screen, a
+  purchase closing it, the refresh), beside M6's recorded recruit dialog.
+
+The engine's facts for T5c and T5d are there: the creatures' stats and a dwelling's growth from the
+ruleset (`town::growth`, §7.17), the built set, the available counts, the Portal, the guild's slots
+and the Aurora from the view (`TownBuildingsView`), the hero's book from its view, `BuySpellBook`
+(E09's; its learning in the engine's events, §12's trigger after the guild). No question opened.

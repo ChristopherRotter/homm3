@@ -119,6 +119,7 @@ impl Errand {
                     return Some(step.command());
                 }
                 // stub: AI-STUB-28
+                ctx.record.dropped.note();
                 self.queue.clear();
                 return None;
             }

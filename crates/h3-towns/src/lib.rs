@@ -35,7 +35,10 @@
 //! learns there ([`teaches`]; E09 T48a), the spell points a town gives ([`refills`], [`vortex`];
 //! E09 T49a1). Increment 7: the Lighthouse's towns ([`has_lighthouse`]; E09 T68c), the Necromancy's
 //! towns part ([`necromancy_points`]; E09 T69a), the creature upgrade ([`town_upgrades`],
-//! [`upgrade_price`]; E09 T70).
+//! [`upgrade_price`]; E09 T70). Increment 8: the puzzle map's arithmetic, the count, the ranks
+//! and their pieces, the view's origin and its shown tiles ([`PuzzleParams::uncovered`],
+//! [`PuzzleParams::ranks`], [`Puzzle::pieces`], [`PuzzleParams::origin`],
+//! [`PuzzleParams::shown`]; E09 T81a).
 //!
 //! Logic crate: pure, deterministic, `no_std` + `alloc` (ADR-0003, ADR-0005). The lint header
 //! below is required and checked by `cargo xtask check-arch`.
@@ -74,6 +77,7 @@ mod market;
 mod necromancy;
 mod pond;
 mod portal;
+mod puzzle;
 mod record;
 mod recruit;
 mod ruleset;

@@ -65,7 +65,7 @@ use h3_map::writer::ObjectTemplate;
 use h3_map::{Limits, MAP_IMPORT_VERSION, RawMap};
 use h3_protocol::map::game::manifest;
 use h3_protocol::record::{self, RecordError};
-use h3_protocol::wire::game::{GameObservation, GameRecordHeader, MapIdentity, Object};
+use h3_protocol::wire::game::{GameObservation, GameRecordHeader, MapIdentity, Object, Town};
 use h3_protocol::wire::{ServerMessage, WireU64};
 use h3_protocol::{PROTOCOL_VERSION, RECORD_FORMAT_VERSION};
 use toml::{Table, Value};
@@ -769,6 +769,13 @@ fn town_picture<'a>(
         .towns
         .iter()
         .find(|t| Some(t.town) == object.town)?;
+    town_drawn(town, town_art)
+}
+
+/// The picture of the view's town `town` by its faction, fort and Capitol (`town_art`'s lists, as
+/// [`town_picture`]; E24 M7 T4d2: a build's new picture at the town screen's close, `after`);
+/// none for a faction without one; with its faction.
+fn town_drawn<'a>(town: &Town, town_art: &'a TownArt) -> Option<(&'a str, u32)> {
     let bit = |id: u32| 1u64 << id;
     let built =
         if town.capitol { bit(CAPITOL) } else { 0 } | if town.fort > 0 { bit(FORT) } else { 0 };

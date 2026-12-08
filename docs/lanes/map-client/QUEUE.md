@@ -42,10 +42,28 @@ tasks in `sub1/QUEUE.md` and `sub2/QUEUE.md` (the epic's "The parallel plan"); t
 M8 (M5's follow-ups done 2026-12-05; MCL-Q97 (b), the user's addition, done 2026-12-05). **M8** refined with the user
 at T0 (2026-12-05): its scope, decisions, exit and task cut in the epic's M8 section. T1 cut in two by
 the user at its start (2026-12-05): T1a (the inventory, design §8.2) done with T2a (the ADR draft,
-accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b done 2026-12-07 (T2b1, T2b2, T2b3a, T2b3b1 2026-12-06, T2b3b2 and T2b3c 2026-12-07; its entry in `QUEUE-ARCHIVE.md`); T2c cut in three by the user at its start (2026-12-07): T2c1 done 2026-12-07 (its entry in `QUEUE-ARCHIVE.md`); T2c2 cut in two by the user at its start (2026-12-08): T2c2a done 2026-12-08, T2c2b (kept whole by the user) done 2026-12-08 (their entries in `QUEUE-ARCHIVE.md`); T2c3 cut in two by the user at its start (2026-12-08): T2c3a done 2026-12-08 (its entry in `QUEUE-ARCHIVE.md`), T2c3b (kept whole by the user) done 2026-12-08: **T2c done** (T2c's entry in `QUEUE-ARCHIVE.md`). T3 (the wire's gaps) cut in five by the user at its start (2026-12-08; design-m8 §8.11): T3a (the decision views, the session's `GameDecision`) done 2026-12-08; next T3b (the objects' texts and a guards' question's first stack), then T3c to T3e, each cut with the user at its start; Auto Combat (MCL-Q98) T6's. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
+accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b done 2026-12-07 (T2b1, T2b2, T2b3a, T2b3b1 2026-12-06, T2b3b2 and T2b3c 2026-12-07; its entry in `QUEUE-ARCHIVE.md`); T2c cut in three by the user at its start (2026-12-07): T2c1 done 2026-12-07 (its entry in `QUEUE-ARCHIVE.md`); T2c2 cut in two by the user at its start (2026-12-08): T2c2a done 2026-12-08, T2c2b (kept whole by the user) done 2026-12-08 (their entries in `QUEUE-ARCHIVE.md`); T2c3 cut in two by the user at its start (2026-12-08): T2c3a done 2026-12-08 (its entry in `QUEUE-ARCHIVE.md`), T2c3b (kept whole by the user) done 2026-12-08: **T2c done** (T2c's entry in `QUEUE-ARCHIVE.md`). T3 (the wire's gaps) cut in five by the user at its start (2026-12-08; design-m8 §8.11): T3a (the decision views, the session's `GameDecision`) done 2026-12-08; T3b (the map's texts and a guards' question's first stack, kept whole by the user) done 2026-12-08; next T3c (a hero's facts), then T3d and T3e, each cut with the user at its start; Auto Combat (MCL-Q98) T6's. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
 is that sub-lane's to take.
 
 ## Inbox
+
+- 2026-12-08 (the town lane, E09 T81b2, `town/e09-t81`, `cross-lane` with the user's consent,
+  E09 decision 306; **two items: the puzzle map to draw, and a fidelity gap of your session's
+  pictures the user wants closed**): (1) `GameQuery::Puzzle` answers the puzzle map whole for a
+  client to draw (protocol v125): `Puzzle` (the count v of n, the faction's handle for its pieces'
+  pictures, the uncovered pieces as bits, the view's tiles by place as codes) and
+  `Puzzle::pictures` (`PuzzlePictures`: the tiles in sight's terrain pictures, the decoration the
+  original draws there, classes 114 to 161 but 124 and 139 to 146, not flat, each `[column, row,
+  template]` by its anchor's place in the view, past the view's edge for one reaching in). Never the
+  view's place on the map nor the Grail's tile (decision 284): draw the pieces over the view as
+  the original does (`puzzle_map_show` 0x41A7F0). (2) **The user (2026-12-08): the tiles an object
+  counts as seen on must be made exact as the original**, here and in the regular map's view: the
+  session tells scenery once a tile of its masks or its anchor is `Seen` (`Painter::scenery`,
+  E24 M8 T2b2), but the original places an object on every tile of its picture's width × height
+  (the `.msk`'s, placement 0x505B20, `E24-design.md` §2.1) and draws a body only in the colour
+  mask's cells, a shadow only in the shadow mask's (§2.2). The map's file holds no `.msk`: the
+  host would give the session each template's size and two masks. Yours to plan (a stub of yours
+  for the regular view; `TWN-STUB-26` marks the puzzle's, to lift with it).
 
 - 2026-12-08 (the adventure lane, E12 T9b, `adventure/e12-t9b`, `cross-lane`; **for your
   planning, nothing blocks**): protocol **v124**: `wire::game::SystemCommand::TakeOver { player }`

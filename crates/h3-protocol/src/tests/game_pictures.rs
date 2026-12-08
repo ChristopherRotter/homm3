@@ -3,9 +3,10 @@
 //! pictures, each player's frames folded, every fresh snapshot's pictures equal to the view its
 //! stream folded to, every picture told the map's own (a shown tile's record, an object's
 //! template at its anchor), none of an event's or the Grail's, each template told once; and the
-//! session's refusals of pictures that are not its map's.
+//! session's refusals of pictures that are not its map's. A puzzle's pictures (E09 T81b2): the
+//! map's at the tiles the puzzle shows, by their place in the view.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 use std::string::{String, ToString};
@@ -13,8 +14,9 @@ use std::sync::Arc;
 use std::vec::Vec;
 use std::{format, vec};
 
-use h3_contracts::PlayerId;
-use h3_game::Actor;
+use h3_adventure::{AdventureCommand, GrailSetup, Holds, ObjectSetup, Scenery, TileMask};
+use h3_contracts::{HeroId, PlayerId};
+use h3_game::{Actor, GameCommand};
 
 use super::game_fold::one;
 use super::game_seats::{OPTIONS, end_turn, join, send, token};
@@ -22,10 +24,14 @@ use super::game_session::{MAP, duel, options};
 use crate::codec;
 use crate::map::game::{command, manifest};
 use crate::session::game::{
-    GameOptions, GameOutbound, GameSession, MapPictures, PicturesError, Spectators,
+    GameOptions, GameOutbound, GameSession, MapPictures, MapTexts, ObjectText, PicturesError,
+    Spectators, TextKind,
 };
 use crate::session::{ConnId, Outbound};
-use crate::wire::game::{Adventure, GameObservation, Pictures, TemplatePicture, Tile, TilePicture};
+use crate::wire::game::{
+    Adventure, GameAnswer, GameObservation, GameQuery, Pictures, PuzzlePictures, PuzzleTile,
+    TemplatePicture, Tile, TilePicture,
+};
 use crate::wire::{ClientMessage, ServerMessage};
 
 /// A map's pictures as a host gives them (the server's `whole::map_pictures`; a refactoring
@@ -63,11 +69,34 @@ pub(super) fn map_pictures(raw: &h3_map::RawMap) -> Arc<MapPictures> {
                 priority: t.priority,
             })
             .collect(),
+        texts: map_texts(raw),
     })
 }
 
+/// A map's texts as a host gives them (the server's `whole::map_texts`, E24 M8 T3b).
+pub(super) fn map_texts(raw: &h3_map::RawMap) -> MapTexts {
+    use h3_map::texts::TextKind as Kind;
+    let texts = h3_map::texts(raw).unwrap();
+    MapTexts {
+        objects: (texts.objects.into_iter())
+            .map(|o| ObjectText {
+                index: o.index,
+                kind: match o.kind {
+                    Kind::Pandora => TextKind::Pandora,
+                    Kind::Guards => TextKind::Guards,
+                    Kind::Sign => TextKind::Sign,
+                    Kind::Event => TextKind::Event,
+                },
+                text: o.text,
+            })
+            .collect(),
+        timed: texts.timed,
+        towns: texts.towns,
+    }
+}
+
 /// The golden replay `name`'s map file, read.
-fn raw(path: &str) -> h3_map::RawMap {
+pub(super) fn raw(path: &str) -> h3_map::RawMap {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let bytes = fs::read(root.join(path)).unwrap();
     h3_map::read(&bytes, &h3_map::Limits::default()).unwrap()
@@ -430,4 +459,196 @@ fn a_late_spectator_is_shown_each_players_pictures_as_it_was_told_them() {
         }
     }
     assert_eq!(shown, 2);
+}
+
+/// Whether the original's puzzle map draws an object of `template` (E09 T81b2, decision 306:
+/// the decoration's classes 114 to 161 but the Hole's and 139 to 146, not flat), read again.
+fn decoration(template: &TemplatePicture) -> bool {
+    let class = template.class;
+    template.priority == 0
+        && (114..=161).contains(&class)
+        && class != 124
+        && !(139..=146).contains(&class)
+}
+
+#[test]
+fn a_puzzle_shows_the_maps_terrain_and_decoration_where_it_is_in_sight() {
+    // E09 T81b2 (decision 306): the duel's map with two Obelisks, one on each player's first
+    // hero's tile (entered there), and the Grail on its first drawn decoration's anchor. Red's
+    // hero revisits its Obelisk: 1 of 2, 18 of the 48 pieces. Red's puzzle then carries the map's
+    // pictures of the tiles it shows by their place in the view: each one's terrain (no river,
+    // road or coast) and the decoration with a tile there, never another object.
+    let (rules, mut setup, replay) = one("duel-s3560-d28");
+    let raw = raw(&replay.map.path);
+    let mut pictures = (*map_pictures(&raw)).clone();
+    let start = replay.new_game(&rules, &setup).unwrap();
+    let hero = |id| start.adventure().hero(HeroId::new(id)).unwrap();
+    let obelisk = |anchor| ObjectSetup {
+        anchor,
+        blocked: TileMask::default(),
+        visitable: TileMask::from_bits(1),
+        object_type: rules.adventure().object_type_by_key("base:obelisk"),
+        amount: None,
+        drawn: TileMask::default(),
+        monster: None,
+        guards: None,
+        scenery: Scenery::Other,
+        holds: Holds::Nothing,
+        owner: None,
+    };
+    assert!(
+        rules
+            .adventure()
+            .object_type_by_key("base:obelisk")
+            .is_some()
+    );
+    setup
+        .map
+        .objects
+        .extend([obelisk(hero(0).pos), obelisk(hero(1).pos)]);
+    // Objects of the map's file: the Obelisks are the setup's, never told.
+    pictures.objects.extend([None, None]);
+    let statics = start.adventure().map().objects();
+    let drawn =
+        |i: usize| pictures.objects[i].is_some_and(|t| decoration(&pictures.templates[t as usize]));
+    let grail = (0..statics.len())
+        .find(|&i| statics[i].anchor.level == 0 && drawn(i))
+        .map(|i| statics[i].anchor)
+        .unwrap();
+    setup.map.grail = Some(GrailSetup {
+        anchor: grail,
+        radius: 0,
+    });
+    let (red, blue) = (hero(0).owner, hero(1).owner);
+    let mut out = Vec::new();
+    let session = GameSession::prepare(
+        &rules,
+        &setup,
+        replay.seed,
+        manifest(&rules, MAP),
+        options(0),
+        replay.endless,
+    )
+    .unwrap();
+    let mut session = (session.pictured(Arc::new(pictures.clone())).unwrap()).launch(&mut out);
+    assert_eq!(session.state().turn_group()[0], red);
+    let revisit = GameCommand::Adventure(AdventureCommand::Revisit {
+        hero: HeroId::new(0),
+    });
+    session.play(red, 0, command(&revisit), &mut out).unwrap();
+    let asked = |player| match session.query(player, GameQuery::Puzzle).unwrap() {
+        GameAnswer::Puzzle { puzzle } => puzzle.unwrap(),
+        other => panic!("{other:?}"),
+    };
+    let puzzle = asked(red);
+    assert_eq!((puzzle.obelisks, puzzle.visited), (2, 1));
+    assert_eq!(puzzle.pieces.0.count_ones(), 18);
+    // The view's place on the map, the server's alone: no field of the answer holds it.
+    let state = session.state();
+    let origin = h3_game::puzzle_origin(state, &rules).unwrap();
+    let map = state.adventure().map();
+    let (width, height) = (usize::from(map.width()), usize::from(map.height()));
+    let columns = usize::from(puzzle.columns);
+    let told = &puzzle.pictures;
+    let mut shown = BTreeSet::new();
+    let mut covered = 0;
+    for at in 0..puzzle.tiles.len() {
+        let n = told.tiles.get(at).copied().unwrap_or(0);
+        match puzzle.tile(at).unwrap() {
+            PuzzleTile::Terrain(terrain) => {
+                let (x, y) = origin.tile(at, columns).unwrap();
+                let i =
+                    (usize::from(origin.level) * height + usize::from(y)) * width + usize::from(x);
+                let TilePicture(m) = pictures.tiles[i];
+                let only = TilePicture([m[0], m[1], 0, 0, 0, 0, m[6] & 0b11]);
+                assert_eq!(told.palette[n as usize - 1], only, "place {at}");
+                assert_eq!(u16::from(m[0]), terrain, "place {at}");
+                shown.insert(h3_adventure::Pos::new(x, y, origin.level));
+            }
+            PuzzleTile::Covered | PuzzleTile::Outside => {
+                assert_eq!(n, 0, "place {at}");
+                covered += 1;
+            }
+        }
+    }
+    assert!(!shown.is_empty() && covered > 0, "{covered}");
+    // The decoration with a tile in sight (its masks' or its anchor's, as a snapshot's scenery:
+    // `TWN-STUB-26`), in the map's order, by its anchor's place in the view; nothing else.
+    let place = |at: u16, from: i32| u16::try_from(i32::from(at) - from).unwrap();
+    let in_sight = |object: &h3_adventure::MapObject| {
+        object
+            .tiles(map)
+            .chain([object.anchor])
+            .any(|pos| shown.contains(&pos))
+    };
+    let mut skipped = 0;
+    let expected: Vec<(u16, u16, &TemplatePicture)> = (map.objects().iter().enumerate())
+        .filter(|&(_, object)| in_sight(object))
+        .filter_map(|(i, object)| {
+            let template = &pictures.templates[pictures.objects[i]? as usize];
+            let told = object.object_type.is_none() && decoration(template);
+            skipped += usize::from(!told);
+            told.then(|| {
+                let (x, y) = (object.anchor.x, object.anchor.y);
+                (place(x, origin.column), place(y, origin.row), template)
+            })
+        })
+        .collect();
+    let objects: Vec<(u16, u16, &TemplatePicture)> = (told.objects.iter())
+        .map(|o| {
+            let (column, row) = o.place();
+            (column, row, &told.templates[o.template() as usize])
+        })
+        .collect();
+    assert_eq!(objects, expected);
+    assert!(objects.len() > 2, "{objects:?}");
+    // Each template told once, numbered by its first use.
+    let mut first = Vec::new();
+    for o in &told.objects {
+        if !first.contains(&o.template()) {
+            first.push(o.template());
+        }
+    }
+    assert_eq!(first, (0..told.templates.len() as u32).collect::<Vec<_>>());
+    // Measured 51 tiles shown and 272 covered, 3 objects told of 2 templates and 2 objects in
+    // sight not drawn (2026-12-08).
+    assert!(skipped > 0 && told.templates.len() > 1, "{skipped}");
+    // Blue holds no mark: every tile covered, no picture.
+    let blues = asked(blue);
+    assert_eq!((blues.visited, blues.pieces.0), (0, 0));
+    assert_eq!(blues.pictures, PuzzlePictures::default());
+    // A session without the map's pictures answers the engine's projection alone.
+    let bare = GameSession::prepare(
+        &rules,
+        &setup,
+        replay.seed,
+        manifest(&rules, MAP),
+        options(0),
+        replay.endless,
+    )
+    .unwrap()
+    .launch(&mut out);
+    let GameAnswer::Puzzle { puzzle: Some(bare) } = bare.query(blue, GameQuery::Puzzle).unwrap()
+    else {
+        panic!("no puzzle");
+    };
+    assert_eq!(bare.pictures, PuzzlePictures::default());
+    // Without Obelisks (the replay's own map) the puzzle has no map and no pictures.
+    let (_, plain, _) = one("duel-s3560-d28");
+    let session = GameSession::prepare(
+        &rules,
+        &plain,
+        replay.seed,
+        manifest(&rules, MAP),
+        options(0),
+        replay.endless,
+    )
+    .unwrap();
+    let session = (session.pictured(map_pictures(&raw)).unwrap()).launch(&mut out);
+    let GameAnswer::Puzzle { puzzle: Some(none) } = session.query(red, GameQuery::Puzzle).unwrap()
+    else {
+        panic!("no puzzle");
+    };
+    assert!(none.tiles.is_empty());
+    assert_eq!(none.pictures, PuzzlePictures::default());
 }

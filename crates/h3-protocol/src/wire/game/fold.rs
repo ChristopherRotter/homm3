@@ -106,8 +106,12 @@ impl GameObservation {
             GameEvent::WeekStarted { week: _, kind } => self.week = kind,
             GameEvent::MonthStarted { month: _, kind } => self.month = kind,
             GameEvent::TurnStarted { player } => self.start_turn(player),
-            GameEvent::TimedEventFired { player: _, event } => self.events_today.push(event),
-            GameEvent::Adventure { event } => self.fold_adventure(event),
+            GameEvent::TimedEventFired {
+                player: _,
+                event,
+                text: _,
+            } => self.events_today.push(event),
+            GameEvent::Adventure { ref event } => self.fold_adventure(event),
             GameEvent::ResourceGained {
                 player: _,
                 resource,
@@ -554,8 +558,8 @@ impl GameObservation {
     }
 
     /// Folds an adventure event.
-    fn fold_adventure(&mut self, event: AdventureEvent) {
-        match event {
+    fn fold_adventure(&mut self, event: &AdventureEvent) {
+        match *event {
             // A hero coming into sight was told first, `HeroSighted` (SRV-Q26 (c), E24 M5 T11b);
             // the mover's movement points come as `MovementChanged`, the command's last events
             // (a step's points, v112, F5, are for a client's walk as it goes: the command's own
@@ -678,9 +682,15 @@ impl GameObservation {
             | AdventureEvent::JoinRefused { .. }
             | AdventureEvent::LeadsNowhere { .. }
             | AdventureEvent::NothingGained { .. } => {}
-            // E09 T80a (v118): an Obelisk's visit. The view holds no obelisk count yet (the
-            // puzzle's view, E09 T81).
-            AdventureEvent::ObeliskVisited { .. } => {}
+            // E09 T80a (v118): an Obelisk's visit, told to the visitor's team; since E09 T81b1
+            // (v125, TWN-VEW-007) a marking one adds one to the team's count (a mark is the whole
+            // team's at once).
+            AdventureEvent::ObeliskVisited { first, .. } => {
+                if first {
+                    let count = &mut self.obelisks;
+                    count.visited = count.visited.saturating_add(1);
+                }
+            }
             // E08 T115b: a kind mark the viewer's team learned (ADV-BON-009).
             AdventureEvent::KindKnown { object_type } => {
                 let kinds = &mut self.adventure.kinds;

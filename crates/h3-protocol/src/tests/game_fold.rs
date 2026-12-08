@@ -134,6 +134,12 @@ const PARTS: &[Part] = &[
             (a.days_without_town, a.result, a.score) == (b.days_without_town, b.result, b.score)
         },
     },
+    // E09 T81b1 (v125, TWN-VEW-007): the viewer's count of the Obelisks, a marking visit's.
+    Part {
+        name: "obelisks",
+        stubs: &[],
+        agree: |a, b| a.obelisks == b.obelisks,
+    },
     // E10 T10a2b (v95): the scenario's conditions, which no command changes.
     Part {
         name: "the conditions",
@@ -742,6 +748,7 @@ fn the_fold_keeps_the_calendar_the_turns_and_the_treasury() {
             GameEvent::TimedEventFired {
                 player: 0,
                 event: 4,
+                text: None,
             },
             GameEvent::ResourceGained {
                 player: 1,
@@ -979,6 +986,43 @@ fn the_fold_keeps_the_days_the_defeats_and_the_result() {
 }
 
 #[test]
+fn a_marking_obelisk_visit_adds_one_to_the_team_s_count() {
+    // E09 T81b1 (v125, TWN-VEW-007): the hand-built view's 2 of 5; a repeat visit leaves the view,
+    // a marking one adds one to v and changes nothing else.
+    let before = view();
+    assert_eq!(
+        before.obelisks,
+        ObeliskCount {
+            visited: 2,
+            numbered: 5
+        }
+    );
+    let visit = |first| {
+        adventure(AdventureEvent::ObeliskVisited {
+            hero: 4,
+            object_type: 57,
+            anchor: at(3, 4),
+            first,
+        })
+    };
+    let mut v = before.clone();
+    fold(&mut v, &[visit(false)]);
+    assert_eq!(v, before);
+    fold(&mut v, &[visit(true), visit(false), visit(true)]);
+    let counted = ObeliskCount {
+        visited: 4,
+        numbered: 5,
+    };
+    assert_eq!(
+        v,
+        GameObservation {
+            obelisks: counted,
+            ..before
+        }
+    );
+}
+
+#[test]
 fn the_fold_leaves_the_view_for_messages_and_what_no_event_carries() {
     let before = view();
     let mut v = before.clone();
@@ -1074,6 +1118,7 @@ fn the_fold_leaves_the_view_for_messages_and_what_no_event_carries() {
                 player: 1,
                 town: 1,
                 event: 0,
+                text: Some("A town's event".into()),
             },
             // Heroes without details or own view, an unknown one, a town not in sight.
             GameEvent::HeroChanged {
@@ -1178,11 +1223,16 @@ fn the_fold_leaves_the_view_for_messages_and_what_no_event_carries() {
                 creature: 3,
                 count: 2,
             }),
-            adventure(AdventureEvent::EventFired { hero: 4, tile: a }),
+            adventure(AdventureEvent::EventFired {
+                hero: 4,
+                tile: a,
+                text: None,
+            }),
             adventure(AdventureEvent::MessageRead {
                 hero: 4,
                 object_type: ty,
                 anchor: a,
+                text: Some("A sign's".into()),
             }),
             adventure(AdventureEvent::ObjectEmpty {
                 object_type: ty,

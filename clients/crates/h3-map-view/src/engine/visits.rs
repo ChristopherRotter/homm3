@@ -390,8 +390,9 @@ fn guards_asked(visit: &Visit, [class, subclass]: [u32; 2]) -> Option<Told> {
 /// kind's ([`Ask::Search`]), a dwelling's guards (GENRLTXT 422, [`Ask::Guarded`]: the offer's
 /// creature, by the original's number once `super::Creatures::decision` numbered it, and the
 /// first count of its count word) and every other object's guards' question (a guarded pile's, an
-/// artifact's, a scroll's: [`Ask::Text`] with no text, the map's message being no fact of the
-/// offer, MCL-Q62; the client gives it).
+/// artifact's, a scroll's: [`Ask::Text`] with the object's own text the offer carries since E24
+/// M8 T3b, MCL-Q62 (a), or a guarded artifact's [`Ask::Artifact`] with the guards' first stack it
+/// carries, MCL-Q84 (a); with neither no text).
 #[must_use]
 pub fn opened(
     decision: &Decision,
@@ -445,9 +446,10 @@ pub fn opened(
             (ChoiceKind::Chest { .. }, _) => None,
         },
         Decision::Offer { offer } => match (&offer.kind, class) {
-            (OfferKind::OpenBox {}, PANDORA) => Some(Ask::OpenBox {
+            (OfferKind::OpenBox { text }, PANDORA) => Some(Ask::OpenBox {
                 rewards: Rewards::default(),
                 hero: String::from(hero),
+                text: text.clone(),
             }),
             (OfferKind::Search {}, TOMB) => Some(Ask::Tomb {
                 artifact: None,
@@ -505,13 +507,33 @@ pub fn opened(
             }
             (OfferKind::Pursue {}, _) => Some(monster(AskOffer::Flee)),
             // The guards' questions (E24 M5 T6e1, design §5.37).
-            (OfferKind::Fight {}, MINE) => Some(Ask::Mine),
-            (OfferKind::Fight {}, BANK) => Some(Ask::Bank {
+            (OfferKind::Fight { .. }, MINE) => Some(Ask::Mine),
+            (OfferKind::Fight { .. }, BANK) => Some(Ask::Bank {
                 kind: subclass,
                 looted: false,
             }),
-            (OfferKind::Fight {}, UTOPIA) => Some(Ask::Utopia),
-            (OfferKind::Fight {}, _) => Some(Ask::Text(String::new())),
+            (OfferKind::Fight { .. }, UTOPIA) => Some(Ask::Utopia),
+            // Since E24 M8 T3b (MCL-Q62 (a), MCL-Q84 (a)) the object's own text as the session
+            // told it, else a guarded artifact's GENRLTXT 421 with its guards' first stack (the
+            // offer's, numbered: `super::Creatures::decision`).
+            (
+                OfferKind::Fight {
+                    text: Some(text), ..
+                },
+                _,
+            ) => Some(Ask::Text(text.clone())),
+            (
+                OfferKind::Fight {
+                    guards: Some(guards),
+                    ..
+                },
+                ARTIFACT | RANDOM_ARTIFACT..=RANDOM_RELIC,
+            ) => Some(Ask::Artifact(Stack {
+                creature: guards.creature,
+                count: i32::try_from(super::hover::first_count(guards.count_word))
+                    .unwrap_or(i32::MAX),
+            })),
+            (OfferKind::Fight { .. }, _) => Some(Ask::Text(String::new())),
             (OfferKind::Search {}, DERELICT_SHIP | CRYPT | SHIPWRECK) => Some(Ask::Search(class)),
             (
                 OfferKind::Guarded {
@@ -599,9 +621,10 @@ pub fn live(
         _ => Answered::No,
     };
     let ask = match ask {
-        Ask::OpenBox { hero, .. } => Ask::OpenBox {
+        Ask::OpenBox { hero, text, .. } => Ask::OpenBox {
             rewards: rewards(visit),
             hero,
+            text,
         },
         // The Tomb's artifact and its morale lost (`OnceMarkChanged`), the record's.
         Ask::Tomb { .. } => Ask::Tomb {
@@ -1105,7 +1128,14 @@ fn asked(visit: &Visit, class: u32, hero: &str) -> Option<Told> {
                 Consent::Decline => Answered::No,
             };
             let hero = String::from(hero);
-            (Ask::OpenBox { rewards, hero }, answered)
+            (
+                Ask::OpenBox {
+                    rewards,
+                    hero,
+                    text: None,
+                },
+                answered,
+            )
         }
         // The School of War's the same (E24 M5 T8, F3, R3-1).
         (SCHOOL | SCHOOL_OF_WAR, Answer::School { choice }) => {

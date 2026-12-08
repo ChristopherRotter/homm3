@@ -13,6 +13,24 @@ increment 3: survey §6.2, "At T10"). **Depends on:** T6 to T10 (done). **Status
 
 ## Inbox
 
+- 2026-12-08 (the map-client lane, E24 M8 T3b, `map-client/e24-m8-t3b`, `cross-lane` with the
+  user's consent; **changed in your crates, for your review; one item for E12**): `h3_map::texts`
+  (a new module beside `pictures`: the static objects' own texts, the timed events' and the towns'
+  events' messages, by what the engine names them; `import::windows_1252` re-exported
+  `pub(crate)`), `AdventureState::question_guards` (a guarded artifact's or scroll's question's
+  first standing stack, ADV-PIK-007) and `h3_game::DecisionView::Offer { offer, guards }` with
+  `GuardsSeen` (MCL-Q84 (a); the stored offer and the state hash unchanged). **For E12:** a quest's
+  texts (a Seer's Hut's and a Quest Guard's first, next and done texts) are no fact of any event
+  or offer yet; when E12 names them, the session tells them as the others
+  (`h3_protocol::session::game::texts`, a `TextKind` of their own; `docs/epics/E24-design-m8.md`
+  §8.12): say so in the map-client lane's inbox.
+- 2026-12-08 (`map-client-sub2`, E24 M7 T4d2, `map-client/e24-m7-t4d2`, `cross-lane` with the
+  user's consent, MCL-Q307; **changed in your crate, for your review; nothing to build**):
+  `state/manage.rs`'s `Held` has `AllyTown` and `AllyTownHero` (an ally's town's upper bar, named
+  only as a command's target through `ally_held`, never its owner's bar: the one owner rule's
+  gifts), so a visitor gives stacks into an ally's town's empty slots (TWN-ROW-001 amended). The
+  bench gate: manage-army-12 +1.69 % (inside 2 %), legal-heroes-36 +0.03 %.
+
 - 2026-12-08 (`map-client-sub1`, E24 M6 T3c2a, `map-client/e24-m6-t3c2a`, `cross-lane` with the
   user's consent at the task's cut; **in your paths; for your review, nothing to do**):
   `GameState::artifact_off(rules, hero, place)` (h3-game, `state.rs`, additive): a copy of the game

@@ -485,3 +485,58 @@ client):
   will; the hire window's view is the seat's (`recruit_play::hire_view`); the record player folds
   it (`engine::played`). MCL-Q60 (a) done. A record's choice's untaken part (MCL-Q41) is now in the
   record: the record player's use of it is left (`stub: MCL-Q41`).
+
+### 8.12 The map's texts and a guards' question's first stack over the wire (M8 T3b, 2026-12-08)
+
+**The cut** (the user at T3b's start, 2026-12-08; offered: T3b1 the offers' texts and the first
+stack, T3b2 the events' texts later, or three parts): **kept whole**, MCL-Q62 (a) and MCL-Q84 (a)
+in one `cross-lane` pull request. **The texts' source** (offered: a session layer beside the
+pictures, or the engine's import keeping them in the adventure state): **the session layer**; the
+engine and its `apply` hold no text (logic crates have no text concerns).
+
+**Built** (protocol v126, *provisional*; `h3-map`, `h3-adventure`, `h3-game`, `h3-protocol`,
+`h3-server`, the map client):
+
+- **The layer** (`h3_map::texts`, beside `h3_map::pictures`): the static layer's objects' own texts
+  by index with the kind that shows them (Pandora's Box's, a guarded pile's, scroll's or
+  artifact's message, a sign's or a bottle's, an event's), the timed events' messages in the
+  map's order, each town's events' (towns in the map's order: the engine's town ids); Windows-1252
+  decoded as the import decodes names (`import::windows_1252`, now `pub(crate)`). The protocol's
+  `MapPictures::texts` (`MapTexts`) carries it to the session; the server's `whole::map_texts`,
+  the hot seat's `art::told::map_texts` and the protocol's tests convert it (the refactoring
+  target's fourth copy).
+- **The session** (`session::game::texts`, the painter's `Teller`): each text told to the viewer
+  of what shows it, never before, as the engine names it: an offer's (`OpenBox`'s, `Fight`'s) by
+  its object type and anchor, `MessageRead` by type and anchor, `EventFired` by its tile,
+  `TimedEventFired` by its index, `TownEventFired` by town and index; alike objects on one anchor
+  the last in the map's order (the engine's `object_named`). Told in every frame that carries
+  them: a command's events, the game's opening town events, the `GameDecision`, every snapshot's
+  decision (a join's, a refresh's, a spectator's). A host's texts that are not of its map's static
+  objects (an index past them, out of order) are refused (`PicturesError::Text`).
+- **Bounds** (a host's map is untrusted input, ADR-0018 point 9): each text at most 4 KiB, cut at a
+  character's boundary (the shipped maps' longest string is 1 314 bytes); a message's texts at most
+  64 KiB in all, the rest told as none (a map's 1 024 timed events could otherwise make one day's
+  frame megabytes long).
+- **The first stack** (MCL-Q84 (a)): `h3_adventure::AdventureState::question_guards` (the guards
+  standing at the artifact or Spell Scroll a `Fight` offer names, their lowest slot) and
+  `h3_game::DecisionView::Offer { offer, guards }` with `GuardsSeen` (creature and the word of its
+  count, as `Guarded`'s; projected when the view is made, so a battle the guards survived shows
+  its survivors). **Only where the original's question names them** (agent's call, *provisional*,
+  for the review list): a guarded artifact's without a text (GENRLTXT 421); a pile's, a mine's and
+  a bank's questions name no guards, and with a text of its own the session tells the text and no
+  guards: one shape (`OfferKind::Fight { text, guards }`) for every guards' question, told as the
+  dialog shows it, never the hidden guards of a pile or a bank.
+- **The wire:** `OfferKind::OpenBox { text }`, `Fight { text, guards }`, `GuardsSeen`;
+  `GameEvent::TimedEventFired`'s and `TownEventFired`'s `text`; `AdventureEvent::MessageRead`'s
+  and `EventFired`'s `text` (`AdventureEvent` no longer `Copy`); `map::game` maps none, the session
+  tells them. The fold keeps none (a text is the event's, as the original's message box).
+- **The client:** play's questions take their text and guards from the told offer
+  (`engine::visits::opened`: `Ask::Text` with the object's text, `Ask::Artifact` with the numbered
+  first stack, `Ask::OpenBox::text` shown first in a box of its own); `paint::Bodies` gone,
+  `MCL-STUB-28` lifted. A record drawn on its file (the test tooling's) keeps reading its questions'
+  texts from the file (a record holds no offer: `engine::visits::guards_asked` builds them by
+  class). `window::Session::sod` replaces `bodies` for the hero screen's edition.
+- **Not built:** the Seer's Hut's and the Quest Guard's texts (no engine event or offer names a
+  quest yet: E12's, the adventure lane's inbox); a monster's own message (`MonsterTreasure::text`,
+  no event names it); play shows none of the events' texts yet (its message boxes for a sign, an
+  event, a timed or town event are T5's window or M6/M7's screens; the wire tells them).

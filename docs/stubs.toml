@@ -292,13 +292,6 @@ epic   = "E16"
 # reason = "A computer colour's attack on a human of a hot seat (the defended battle) is not played in play's window (E24 M5 T6c, design section 5.34: the box GENRLTXT 48 to 50 and its cover, the battle with the human defending, the result window in the highest human's colours, the return to the computer's covered turn and the level-up, built for the record player): play's computers take no turn (MCL-STUB-5), so none attacks, and the host refuses such a battle with an error. Narrowed by E24 M5 T8 (F1, R1-3): a human's attack on a computer's hero, town or garrison is played, the computer's side by the host's battle AI as that player's commands, its level-up answered with the engine's default. The record player's hot seat whose recording hands the seat over takes its start, turns and the computer's walks from the recording. Lifted with MCL-STUB-5 (E31's computer turns hosted), or another answer then"
 # epic   = "E24"
 
-# MCL-STUB-28, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-28` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-28"
-# where  = "clients/crates/h3-map-client/src/paint.rs::Bodies"
-# reason = "Play's view is drawn from its frames alone since E24 M8 T2b3b2, but the texts of the map's objects its finds show (Pandora's Box's own text, a guarded object's message, `paint::pandora_text`, `guards_ask`) are not told over the wire: the hot seat's views read them from the host's map file (`Bodies::Placed`, by a told object's anchor and template), a server's client would show the defaults; the first stack of a guarded artifact's guards too (MCL-Q84). Lifted by T3 (the user at T2b3c's cut, 2026-12-07: MCL-Q62 (a) and MCL-Q84 (a), the offers carry an object's own text and its guards' first stack, projected for the visitor)"
-# epic   = "E24"
-
 # --- map-client-sub1, E24 M6 (MCL-STUB-100 to -199; docs/08-work-process.md, "Sub-lanes") ---
 # The sub-lane's stubs below this line, counted from MCL-STUB-100.
 
@@ -340,7 +333,7 @@ epic   = "E24"
 # [[stub]]
 # id     = "MCL-STUB-105"
 # where  = "clients/crates/h3-map-client/src/hero_play.rs::Opened::play"
-# reason = "The hero screen in play takes no artifact move (E24 M6 T3c2a, design section 6.12): its screen is made without them (`h3_map_view::hero::Open::with_artifact_moves` left off), so a worn or carried artifact's left press and the backpack's arrows take nothing there, while `h3-map-view hero` plays them in-process with the held artifact's reads (`crate::held`). Lifted by M6 T3c2b (the reads through the `Host` seam, the cursor in the window, the give-back at the close)"
+# reason = "The hero screen in play takes no artifact move (E24 M6 T3c2a, design section 6.12): its screen is made without them (`h3_map_view::hero::Open::with_artifact_moves` left off), so a worn or carried artifact's left press and the backpack's arrows take nothing there, while `h3-map-view hero` plays them in-process with the held artifact's reads (`crate::held`). Lifted by M6 T3c2b2 (the reads through the `Host` seam, the cursor in the window, the give-back at the close, the combinations' memory kept per player; the drop's question and `Answer::Commands` built at T3c2b1)"
 # epic   = "E24"
 
 # --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---
@@ -398,6 +391,12 @@ where  = "crates/h3-adventure/src/town/grail.rs::place"
 reason = "The tavern's rumour of the Grail's direction (the town epic's design note E09-design.md sections 141 and 155; survey E09-travel-grail.md section 14: sub_4CD170, not read): the original's taverns tell, among their rumours, the direction of the Grail's place (TWN-GRL-001, E09 T80b: StaticMap::grail). No lane models the taverns' rumours; lifted with them, the rumour then the direction alone, never the tile (decision 284)"
 epic   = "E09"
 
+[[stub]]
+id     = "TWN-STUB-26"
+where  = "crates/h3-protocol/src/session/game/pictures.rs::Painter::puzzle"
+reason = "A puzzle's decoration counts as on a tile in sight by its masks' tiles and its anchor (E09 T81b2, decision 306: the user, for now), as the session's regular view tells its scenery once a tile is seen (Painter::scenery, E24 M8 T2b2). The original places an object on every tile of its picture's width x height (the .msk's: placement 0x505B20, E24-design.md section 2.1) and draws a body piece only in the colour mask's cells and a shadow only in the shadow mask's (section 2.2), so a tree's crown over a passable tile counts there and an empty cell does not. The user: to be made exact as the original, here and in the regular view (the map-client lane's inbox, 2026-12-08). The map's file holds no .msk: the host must give the session each template's size and two masks; a tile in sight then tells the decoration with a body or shadow cell on it"
+epic   = "E09"
+
 # --- ai (AI-STUB-<n>) ---
 
 [[stub]]
@@ -415,7 +414,7 @@ epic   = "E31"
 [[stub]]
 id     = "AI-STUB-6"
 where  = "crates/h3-game/src/computer/mod.rs::choose"
-reason = "The original's computer player (E31 T2a; narrowed at T4a, T4b and T4e1): an open decision of the computer's that its answers (CPU-ANS-001 to -010: the offers' yes or no, the chest, the Arena, the Schools, the visits' purchases and windows, the meeting's and the map garrison's exchanges; CPU-ANS-013: an own mine's Leave Guards; CPU-SKL-004: its level-up) do not take is answered by h3_game::default_answer (the system actor's default): a level-up before the computer's memory holds a turn (the original's reads its start-up record), a decision outside its turn but a level-up (no turn's record: an army dialog, a meeting), and the Seer's reward (survey section 3.4; no quests before E12). The shipped maps meet none of them (E31 T4e1's census: 1 600 games under faithful and strict-fixed, every default taken counted by kind)"
+reason = "The original's computer player (E31 T2a; narrowed at T4a, T4b and T4e1): an open decision of the computer's that its answers (CPU-ANS-001 to -010: the offers' yes or no, the chest, the Arena, the Schools, the visits' purchases and windows, the meeting's and the map garrison's exchanges; CPU-ANS-013: an own mine's Leave Guards; CPU-SKL-004: its level-up) do not take is answered by h3_game::default_answer (the system actor's default): a level-up before the computer's memory holds a turn (the original's reads its start-up record), a decision outside its turn but a level-up (no turn's record: an army dialog, a meeting), and the Seer's reward (survey section 3.4; no quests before E12). The shipped maps meet none of them (E31 T4e1's census: 1 600 games under faithful and strict-fixed, every default taken counted by kind); h3 ai sweep counts them by kind since E31 T5e1 (h3_game::computer::Census)"
 epic   = "E31"
 
 [[stub]]
@@ -495,7 +494,7 @@ epic   = "E09"
 [[stub]]
 id     = "AI-STUB-28"
 where  = "crates/h3-game/src/computer/errand.rs::Errand::resume"
-reason = "The original's computer player (E31 T3a): its runs and its formation write the armies directly (ai_army_plan_run 0x42D690, ai_army_arrange 0x42D8E0), where the engine's army commands refuse a merge past a stack's most (ADV-ARM-007) and a hero's last stack leaving it (ADV-ARM-002, -004); an errand's move, split or dismissal the engine's legal listings do not list is dropped with the rest of the errand. Counted by increment 5's whole games (no refusal on any shipped map), where a gap that matters becomes a rule row (E31)"
+reason = "The original's computer player (E31 T3a): its runs and its formation write the armies directly (ai_army_plan_run 0x42D690, ai_army_arrange 0x42D8E0), where the engine's army commands refuse a merge past a stack's most (ADV-ARM-007) and a hero's last stack leaving it (ADV-ARM-002, -004); an errand's move, split or dismissal the engine's legal listings do not list is dropped with the rest of the errand. Counted by increment 5's whole games (no refusal on any shipped map; h3 ai sweep's census since E31 T5e1), where a gap that matters becomes a rule row (E31)"
 epic   = "E31"
 
 [[stub]]

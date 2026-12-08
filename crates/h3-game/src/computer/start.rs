@@ -31,6 +31,7 @@ use super::build;
 use super::fight::{self, Fighter};
 use super::order::library_sort;
 use super::spells::{self, SpellGains};
+use super::trace::Dropped;
 use super::turn::towns_of;
 use crate::{GameRuleset, GameState};
 
@@ -87,6 +88,8 @@ pub(super) struct Record {
     /// Each of the player's towns that an enemy hero would take, with how many (+0x3; every other
     /// town's is 0), in ascending id order.
     pub(super) towns: Vec<(TownId, u8)>,
+    /// The errands dropped since the census was last taken (E31 T5e1): no part of its value.
+    pub(super) dropped: Dropped,
 }
 
 /// A hero's values per unit at the turn start (`ai_hero_effectiveness` 0x527760; H3API's AI

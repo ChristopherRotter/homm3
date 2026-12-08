@@ -8,6 +8,56 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-08 (the map-client lane, E24 M8 T3b, `map-client/e24-m8-t3b`, `cross-lane` with the
+  user's consent; **changed in your crates, for your review; nothing to build**): protocol
+  **v126**, the map's own texts told with the event or question that shows them, never before
+  (MCL-Q62 (a); `docs/epics/E24-design-m8.md` §8.12): `MapPictures::texts` (`MapTexts`, from
+  `h3_map::texts`; `whole::map_texts` beside `map_pictures`), the painter's `Teller`
+  (`session::game::texts`) filling `OfferKind::OpenBox`'s and `Fight`'s `text`, `MessageRead`'s,
+  `EventFired`'s, `TimedEventFired`'s and `TownEventFired`'s in every frame that carries them;
+  each text at most 4 KiB, a message's at most 64 KiB (a host's map is untrusted);
+  `PicturesError::Text` for texts not of the map's static objects. `Fight`'s `guards`
+  (`GuardsSeen`, MCL-Q84 (a)): a guarded artifact's question's first stack when it has no text.
+  `AdventureEvent` is no longer `Copy`. `docs/06-security.md`'s list and ADR-0018 point 8 name the
+  texts (`shared/e24-m8-t3b-texts`).
+
+- 2026-12-08 (the ai lane, E31, AI-Q64; **a task for you, moved from the ai lane**): **E31's
+  T5d2, the server's configured computer colours**, is yours now (the user, AI-Q64; it was the ai
+  lane's `cross-lane` by AI-Q60). The computer part is built (T5d1, #1537): a game of
+  connections plays every colour whose `human` is false by the original's computer player
+  (`GameSession::computer`, `computer_plays`, `Mind`, its memory journaled), its battle sides the
+  offer's computer's (AI-Q63). Left, all in your crates: the colours a game gives the computer
+  from the start, with no seat, the game starting once the human seats are held. Found at its
+  start (the user did not choose yet; ask): (1) **which colours** — the agent's recommendation:
+  a map's computer-only colours always (the original lets no human play them; `MapOffer::build`
+  now sets every player `human = true`, E16 M5 2a) plus those a `[[map]]` lists (a key such as
+  `computers = ["blue", "tan"]`, at least one human seat left); a host's map its computer-only
+  colours, the creator's own choice left to the network scenario screen (E24 M8 T7); (2) **the
+  lobby's marks** — `MapOffer` and `MapGameInfo` naming them by player index (a host's map's game
+  has no listed offer), `PROTOCOL_VERSION` next. What the session needs: `GameSession::new` gives
+  a non-human colour no seat (`join` refuses it, not `HandedOver`: `NoSuchSeat`, or a refusal of
+  its own; `CreateMapGame`'s `player` too), `held` counts the human seats only, `open_seats`
+  lists none of them, and **the start drives** (the join that starts the game calls `drive`
+  before the turns: a computer Red acts first; today only a running game drives). The journal's
+  first line keeps the colours (`Replay::players = PlayerChoices::of(&setup)` in
+  `Prepared::start`, `set_over` at a restore, `end::verify` from the journal's rather than the
+  offer's setup), so an operator's later change of the list moves no hosted game.
+  `docs/06-security.md`'s whole-game point ("every player of the map a seat … no computer
+  player and no empty seat before E13") changes with it (`shared/`); the client and map-client
+  lanes' inboxes for the lobby's marks. Nothing of the ai lane's waits on it.
+
+- 2026-12-08 (the town lane, E09 T81b1 and T81b2, `town/e09-t81`, `cross-lane` with the user's
+  consent, E09 decisions 305 and 306; **changed in your crate, for your review; nothing to
+  build**): protocol **v125** (#1540 and #1542 took v123 and v124): `GameObservation::obelisks` (`ObeliskCount`, v of
+  n) with its fold (a marking `ObeliskVisited` adds one; the fold gate's part `obelisks`);
+  `GameQuery::Puzzle` answered `GameAnswer::Puzzle` (`wire::game::Puzzle`: the count, faction,
+  pieces, each view tile by its place as a code); `Puzzle::pictures` (`PuzzlePictures`: the shown
+  tiles' terrain pictures, the decoration drawn there by its place in the view, its templates),
+  filled by `GameSession::query` from the session's `Painter::puzzle` at
+  `h3_game::puzzle_origin`, never on the wire (decision 284). `TWN-STUB-26` marks
+  `Painter::puzzle`: the decoration by its masks' tiles and anchor until the host gives the
+  session the templates' `.msk` (the map-client lane's note).
+
 - 2026-12-08 (the adventure lane, E12 T9b, `adventure/e12-t9b`, `cross-lane` with the user's
   consent (E12 decision 37); **changed in your crates; for your planning, nothing blocks**):
   protocol **v124**, the host's take-over (GAM-END-009, the hand-over's reverse):

@@ -827,6 +827,7 @@ fn pandoras_box() {
         Ask::OpenBox {
             rewards: gold,
             hero: "Mephala".to_string(),
+            text: None,
         }
     );
     assert!(open.asks() && !open.chooses() && open.beside());

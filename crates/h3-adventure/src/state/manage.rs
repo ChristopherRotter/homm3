@@ -29,7 +29,10 @@ use crate::setup::Holds;
 /// town's garrison by its object index ([`Self::Town`], TWN-ROW-001: its town's owner's bar).
 /// Since E10 T3b1 an ally's hero on the map by its index among the heroes ([`Self::Ally`],
 /// GAM-TEM-003: its owner's bar, named only as a command's target, so the one owner rule makes
-/// every command onto it a gift into an empty slot).
+/// every command onto it a gift into an empty slot). Since E24 M7 T4d2 (MCL-Q307, the user,
+/// `cross-lane`) an ally's town's upper bar the same way, at its town screen by its visitor: its
+/// garrison by the town's object index ([`Self::AllyTown`]) or its garrison hero by its place
+/// among the towns' garrison heroes ([`Self::AllyTownHero`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Held {
     Hero(usize),
@@ -38,6 +41,8 @@ enum Held {
     TownHero(usize),
     Town(usize),
     Ally(usize),
+    AllyTown(usize),
+    AllyTownHero(usize),
 }
 
 impl Held {
@@ -45,19 +50,22 @@ impl Held {
     /// too (TWN-ROW-001: the original's 0x5C7436); the group and a stationary army, a town's
     /// garrison among them, may be emptied (increment 12's design note §13).
     const fn keeps_last(self) -> bool {
-        matches!(self, Self::Hero(_) | Self::TownHero(_) | Self::Ally(_))
+        matches!(
+            self,
+            Self::Hero(_) | Self::TownHero(_) | Self::Ally(_) | Self::AllyTownHero(_)
+        )
     }
 
     /// Whether the army's bar owner is the acting player: a hero's (its owner, the player's) and
     /// the group (its dialog's owner, the player) always; a map garrison's as found; a garrison
     /// hero's (its owner, the player) and an own town's garrison (its town's owner, the player:
     /// another's is not named, [`ArmyCommandError::Garrison`]) always; an ally's hero's never
-    /// (E10 T3b1, its owner's).
+    /// (E10 T3b1, its owner's), nor since E24 M7 T4d2 an ally's town's upper bar (its owner's).
     const fn own(self) -> bool {
         match self {
             Self::Hero(_) | Self::Group | Self::TownHero(_) | Self::Town(_) => true,
             Self::MapGarrison { own, .. } => own,
-            Self::Ally(_) => false,
+            Self::Ally(_) | Self::AllyTown(_) | Self::AllyTownHero(_) => false,
         }
     }
 }
@@ -111,8 +119,12 @@ impl AdventureState {
     }
 
     /// [`Self::held_target`]'s ally's hero (E10 T3b1): a hero on the map of `player`'s team but
-    /// not its own, `error` for any other army; out of line, so a hero's lookup stays as small as
-    /// before.
+    /// not its own; since E24 M7 T4d2 (MCL-Q307: the original's `town_garrison_hover` 0x5C7400
+    /// offers a move or split into an empty slot of another owner's bar, testing no owner on that
+    /// path) an ally's town's upper bar, its garrison hero's army or, with none, its garrison (the
+    /// game admits it only with the town's visitor, the player's: TWN-ROW-001's bars); `error`
+    /// for any other army; out of line, so a hero's lookup stays as small as before.
+    // rule: GAM-TEM-003, ADV-GAR-003, TWN-ROW-001
     #[cold]
     #[inline(never)]
     fn ally_held(
@@ -121,18 +133,31 @@ impl AdventureState {
         army: ArmyRef,
         error: ArmyCommandError,
     ) -> Result<Held, ArmyCommandError> {
-        let ArmyRef::Hero(id) = army else {
-            return Err(error);
-        };
-        self.heroes
-            .binary_search_by_key(&id, |h| h.id)
-            .ok()
-            .filter(|&index| {
-                let owner = self.heroes[index].owner;
-                owner != player && self.allied(owner, player)
-            })
-            .map(Held::Ally)
-            .ok_or(error)
+        let ally = |owner: PlayerId| owner != player && self.allied(owner, player);
+        match army {
+            ArmyRef::Hero(id) => self
+                .heroes
+                .binary_search_by_key(&id, |h| h.id)
+                .ok()
+                .filter(|&index| ally(self.heroes[index].owner))
+                .map(Held::Ally)
+                .or_else(|| {
+                    self.town_heroes()
+                        .iter()
+                        .position(|(_, on)| on.id == id && ally(on.owner))
+                        .map(Held::AllyTownHero)
+                })
+                .ok_or(error),
+            ArmyRef::Garrison(town) => self
+                .map()
+                .town_object(town)
+                .filter(|&index| {
+                    self.owner(index).is_some_and(ally) && self.town_hero(town).is_none()
+                })
+                .map(Held::AllyTown)
+                .ok_or(error),
+            ArmyRef::Group | ArmyRef::MapGarrison(_) => Err(error),
+        }
     }
 
     /// [`Self::held`]'s garrison hero `id` of `player`, `error` when it is none (E09 T28a): out of
@@ -186,8 +211,8 @@ impl AdventureState {
             Held::Hero(index) | Held::Ally(index) => &self.heroes[index].army,
             Held::Group => group.unwrap_or_default(),
             Held::MapGarrison { index, .. } => self.garrison_stacks(index),
-            Held::TownHero(at) => self.town_hero_stacks(at),
-            Held::Town(index) => self.town_stacks(index),
+            Held::TownHero(at) | Held::AllyTownHero(at) => self.town_hero_stacks(at),
+            Held::Town(index) | Held::AllyTown(index) => self.town_stacks(index),
         }
     }
 
@@ -272,10 +297,10 @@ impl AdventureState {
             match held {
                 Held::Hero(index) | Held::Ally(index) => self.heroes[index].army = stacks,
                 Held::Group => *group = stacks,
-                Held::MapGarrison { index, .. } | Held::Town(index) => {
+                Held::MapGarrison { index, .. } | Held::Town(index) | Held::AllyTown(index) => {
                     self.set_army_left(index, stacks);
                 }
-                Held::TownHero(at) => {
+                Held::TownHero(at) | Held::AllyTownHero(at) => {
                     let hero = self.town_hero_at_mut(at);
                     hero.into_iter()
                         .for_each(|hero| hero.army.clone_from(&stacks));

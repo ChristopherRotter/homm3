@@ -423,11 +423,11 @@ impl<'r> HotSeat<'r> {
         Ok(hot)
     }
 
-    /// Where its views read their objects' own texts (E24 M8 T2b3b2, `MCL-STUB-28`): the host's
-    /// map file, by a told object's anchor and template.
+    /// Whether its map is SoD's (E24 M6 T3c1b; `window::Session::sod`): the host's file's header.
+    /// Its views' texts come from their frames since E24 M8 T3b (`MCL-STUB-28` lifted).
     #[must_use]
-    pub fn bodies(&self) -> crate::paint::Bodies<'_> {
-        crate::paint::Bodies::Placed(self.host.raw())
+    pub fn sod(&self) -> bool {
+        self.host.raw().header.version == h3_map::model::Version::Sod
     }
 
     /// The seats, by player.
@@ -2423,7 +2423,8 @@ pub(crate) mod tests {
                 pile.into(),
                 gold,
                 [79, 6],
-                |a| matches!(a, Ask::Text(t) if t.is_empty()),
+                // Its own text as the seat's session told it (E24 M8 T3b, MCL-Q62 (a)).
+                |a| matches!(a, Ask::Text(t) if t == "Guards. Fight?"),
             ),
         ];
         for (name, object, line, class, asked) in kinds {
@@ -2449,7 +2450,7 @@ pub(crate) mod tests {
                 &decision,
                 Decision::Offer { offer } if matches!(
                     offer.kind,
-                    OfferKind::Fight {} | OfferKind::Guarded { .. }
+                    OfferKind::Fight { .. } | OfferKind::Guarded { .. }
                 )
             ));
             // Its OK fights: the battle the host's seat follows, to its end.
@@ -2533,7 +2534,15 @@ pub(crate) mod tests {
                         answered: Answered::Yes,
                         ..
                     }),
-                ) => assert_eq!(ask, told, "{name}"),
+                ) => {
+                    // A record holds no offer: a guarded pile's text its file's, read when its
+                    // view is painted (E24 M8 T3b; play's the session's).
+                    let told = match told {
+                        Ask::Text(_) => &Ask::Text(String::new()),
+                        told => told,
+                    };
+                    assert_eq!(ask, told, "{name}");
+                }
                 (_, other) => panic!("{name}: {other:?}"),
             }
         }
@@ -2749,7 +2758,7 @@ pub(crate) mod tests {
                             hero: ours,
                             object_type: 0,
                             anchor: north,
-                            kind: OfferKind::OpenBox {},
+                            kind: OfferKind::OpenBox { text: None },
                         },
                     },
                 )];

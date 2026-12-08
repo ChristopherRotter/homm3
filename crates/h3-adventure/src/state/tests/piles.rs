@@ -209,6 +209,8 @@ fn a_guarded_pile_asks_first_and_a_declined_question_changes_nothing() {
     assert!(hero.movement < before);
     assert!(events.is_empty());
     assert!(s.offer_stands(&question()));
+    // A pile's question names no guards (E24 M8 T3b: only an artifact's or a scroll's).
+    assert_eq!(s.question_guards(&question()), None);
     // Declined: nothing happens.
     let after = s.clone();
     let mut events = Vec::new();

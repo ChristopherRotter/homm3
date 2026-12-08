@@ -3,7 +3,7 @@ use alloc::string::{String, ToString};
 use alloc::vec;
 use h3_protocol::codec;
 
-use h3_protocol::wire::game::{AdventureCommand, GameKeyTables, MapIdentity};
+use h3_protocol::wire::game::{AdventureCommand, GameKeyTables, MapIdentity, ObeliskCount};
 use h3_protocol::wire::{Command, KeyTables, RejectCode, WireU64};
 
 use crate::record::tests::{manifest as battle_manifest, observation};
@@ -474,6 +474,7 @@ fn game_snapshot(n: u32, battle: Option<Observation>) -> ServerMessage {
                 loss: Loss::Standard {},
             },
             score: None,
+            obelisks: ObeliskCount::default(),
         },
     }
 }

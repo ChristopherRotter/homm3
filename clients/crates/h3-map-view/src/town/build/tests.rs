@@ -80,6 +80,7 @@ fn facts() -> Facts<'static> {
         payable: &[5],
         holds_capitol: true,
         water: false,
+        own: true,
     }
 }
 
@@ -248,6 +249,13 @@ fn a_dialog_disabled_held_or_free() {
         assert!(build.shown.state(id::BUILD).disabled);
         assert_eq!(build.dialog.items.len(), 11);
     }
+    // The Tavern, buildable and paid: Build enabled; in an ally's town greyed (E24 M7 T4d2, the
+    // constructor's owner test).
+    let paid = Build::open(&layout, ("HALLCSTL.def", &font), &f, shows(5, false), &t);
+    assert!(!paid.shown.state(id::BUILD).disabled);
+    let ally = Facts { own: false, ..f };
+    let greyed = Build::open(&layout, ("HALLCSTL.def", &font), &ally, shows(5, false), &t);
+    assert!(greyed.shown.state(id::BUILD).disabled);
     // The popup without Build, Cancel and their boxes.
     let build = Build::open(&layout, ("HALLCSTL.def", &font), &f, shows(5, true), &t);
     for item in [id::BUILD_BOX, id::BUILD, id::CANCEL_BOX, id::CANCEL] {

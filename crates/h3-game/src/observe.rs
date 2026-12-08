@@ -27,6 +27,7 @@ use crate::end::{Defeat, GameResult, Score};
 use crate::facts::{HeroFacts, own_facts};
 use crate::garrisons::{MapGarrisonView, garrison_views, lost_garrisons, revealed};
 use crate::looks::HeroLooks;
+use crate::town::puzzle::ObeliskCount;
 use crate::town::tavern::TavernHeroView;
 use crate::town::view::{TownView, town_views, views_of};
 use crate::{Bonus, GameRuleset, GameState, Handicap, MonthKind, WeekKind};
@@ -118,13 +119,37 @@ pub struct GameObservation {
     /// (GAM-SCO-001, -002; E10 T10c, increment 2's design note §32, [`GameState::score`]): its
     /// own, never another player's (`docs/06-security.md`).
     pub score: Option<Score>,
+    /// The viewer's count of the Obelisks, v of n (TWN-OBL-001, TWN-VEW-007; E09 T81b1, decision
+    /// 305): its team's marks, never another team's; its puzzle is [`crate::puzzle`]'s, on
+    /// request.
+    pub obelisks: ObeliskCount,
+}
+
+/// The first stack of guards as a question names it (E24 M8 T3b, MCL-Q84 (a)): its creature and
+/// the word of its count ([`h3_adventure::MonsterParams::count_word`]), as a dwelling's guards'
+/// question names its guards (`h3_adventure::OfferKind::Guarded`), never the count.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GuardsSeen {
+    /// The stack's creature.
+    pub creature: CreatureTypeId,
+    /// The word of its count (0 for a ruleset without monster parameters).
+    pub count_word: u8,
 }
 
 /// An open decision as its owner sees it (E08 T30): a battle is [`GameObservation::battle`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DecisionView {
-    /// An offer (GAM-DEC-001), answered `Offer`.
-    Offer(Offer),
+    /// An offer (GAM-DEC-001), answered `Offer`. Since E24 M8 T3b (MCL-Q84 (a)) with the first
+    /// stack of the guards a guarded artifact's or scroll's question names
+    /// ([`h3_adventure::AdventureState::question_guards`]: what the original's question shows when
+    /// the object has no text of its own), as they stand when the view is made; none for every
+    /// other offer.
+    Offer {
+        /// The offer.
+        offer: Offer,
+        /// The guards' first stack its question names.
+        guards: Option<GuardsSeen>,
+    },
     /// A level-up with two offers (GAM-DEC-002), answered `LevelUp`.
     LevelUp(LevelUpView),
     /// A meeting of two of the viewer's heroes (GAM-DEC-003, E08 T51b), closed with `Close`;
@@ -296,7 +321,7 @@ impl DecisionView {
     /// The offer, if the decision is one.
     pub const fn offer(&self) -> Option<&Offer> {
         match self {
-            Self::Offer(offer) => Some(offer),
+            Self::Offer { offer, .. } => Some(offer),
             _ => None,
         }
     }
@@ -483,6 +508,18 @@ pub struct PlayerView {
     pub bonus: Option<Bonus>,
 }
 
+/// The first stack of the guards `offer`'s question names as its visitor sees it (E24 M8 T3b,
+/// MCL-Q84 (a); ADV-PIK-007): [`h3_adventure::AdventureState::question_guards`]'s with the word
+/// of its count.
+fn question_guards(state: &GameState, rules: &GameRuleset, offer: &Offer) -> Option<GuardsSeen> {
+    let stack = state.adventure().question_guards(offer)?;
+    let words = rules.adventure().params().monsters();
+    Some(GuardsSeen {
+        creature: stack.creature,
+        count_word: words.map_or(0, |m| m.count_word(stack.count)),
+    })
+}
+
 /// `player`'s first open decision but a battle as its owner sees it ([`GameObservation::decision`];
 /// a battle is [`GameObservation::battle`]): what a seat's dialog shows. Since E24 M8 T3a (SRV-STUB-5
 /// lifted) the session tells it on its own after a command whenever it changed, since the events
@@ -491,8 +528,10 @@ pub struct PlayerView {
 pub fn decision(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Option<DecisionView> {
     state
         .decision(player)
-        .cloned()
-        .map(DecisionView::Offer)
+        .map(|offer| DecisionView::Offer {
+            guards: question_guards(state, rules, offer),
+            offer: offer.clone(),
+        })
         .or_else(|| state.level_up(player).map(DecisionView::LevelUp))
         .or_else(|| {
             let heroes = state.meeting(player)?;
@@ -630,6 +669,8 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
         }),
         // rule: GAM-SCO-001, GAM-SCO-002
         score: state.score(player),
+        // rule: TWN-VEW-007
+        obelisks: crate::town::puzzle::obelisk_count(state, player),
     }
 }
 

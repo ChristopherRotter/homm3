@@ -25,11 +25,12 @@ use super::game_seats::{MAP, OPTIONS, end_turn, join, send, to, token};
 use super::game_session::duel;
 use super::wire::moves as tree;
 use crate::map;
-use crate::map::game::{answer, events, manifest, moves, pos};
+use crate::map::game::{answer, events, manifest, moves, pos, puzzle};
 use crate::session::ConnId;
 use crate::session::game::{GameOutbound, GameSession};
 use crate::wire::game::{
-    GameAnswer, GameEvent, GameQuery, GameReject, Moves, Pos, Route, TownOffer,
+    GameAnswer, GameEvent, GameQuery, GameReject, Moves, Pos, Puzzle, PuzzlePictures, PuzzleTile,
+    Route, TownOffer,
 };
 use crate::wire::{ClientMessage, GoodbyeReason, Query, ServerMessage, WireU64};
 
@@ -431,6 +432,72 @@ fn the_thieves_guild_is_the_engines_for_the_asking_player() {
         }
     });
     assert!(shown > 0 && none > 0, "{shown} {none}");
+}
+
+#[test]
+fn the_puzzle_is_the_engines_for_the_asking_player() {
+    // E09 T81b1 (v125): the puzzle a seat asks for is `h3_game::puzzle` for its player, on the
+    // wire by `puzzle`; none for a player not in the game; at the golden replays' starts.
+    let (mut shown, mut none) = (0, 0);
+    golden(|name, rules, setup, replay| {
+        let state = replay.new_game(rules, setup).unwrap();
+        for player in (0..=u8::MAX).take(state.players() + 1).map(PlayerId::new) {
+            let engine = h3_game::puzzle(&state, rules, player);
+            shown += usize::from(engine.is_some());
+            none += usize::from(engine.is_none());
+            let expected = GameAnswer::Puzzle {
+                puzzle: engine.as_ref().map(puzzle),
+            };
+            assert_eq!(
+                answer(&state, rules, player, GameQuery::Puzzle),
+                expected,
+                "{name}"
+            );
+        }
+    });
+    assert!(shown > 0 && none > 0, "{shown} {none}");
+}
+
+#[test]
+fn a_puzzle_s_tiles_go_by_their_place_as_codes() {
+    // E09 T81b1 (v125): each tile covered (0), off the map (1) or its terrain's handle plus 2, in
+    // the view's order; the count, faction and pieces as the engine's; a client reads each back.
+    let view = h3_game::PuzzleView {
+        obelisks: 5,
+        visited: 2,
+        faction: h3_content::FactionId::from_raw(3),
+        pieces: (1 << 47) | 0b101,
+        columns: 2,
+        tiles: vec![
+            h3_game::PuzzleTile::Covered,
+            h3_game::PuzzleTile::Terrain(h3_content::TerrainId::from_raw(0)),
+            h3_game::PuzzleTile::Outside,
+            h3_game::PuzzleTile::Terrain(h3_content::TerrainId::from_raw(7)),
+        ],
+    };
+    let wire = puzzle(&view);
+    assert_eq!(
+        wire,
+        Puzzle {
+            obelisks: 5,
+            visited: 2,
+            faction: 3,
+            pieces: WireU64((1 << 47) | 0b101),
+            columns: 2,
+            tiles: vec![0, 2, 1, 9],
+            // E09 T81b2: the session's to add.
+            pictures: PuzzlePictures::default(),
+        }
+    );
+    let read: Vec<_> = (0..5).map(|place| wire.tile(place)).collect();
+    let expected = [
+        Some(PuzzleTile::Covered),
+        Some(PuzzleTile::Terrain(0)),
+        Some(PuzzleTile::Outside),
+        Some(PuzzleTile::Terrain(7)),
+        None,
+    ];
+    assert_eq!(read, expected);
 }
 
 /// Connections of a test.

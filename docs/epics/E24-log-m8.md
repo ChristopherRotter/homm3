@@ -529,3 +529,48 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
 - **Checks:** `h3-protocol`, `h3-game`, `h3-server` tested; the clients' crates tested; the
   scoped verify (map-client, with the original data), `check-lane --cross-lane` and
   `cargo check --workspace --all-targets`; the pull requests' CI.
+
+### M8 T3b — the map's texts and a guards' question's first stack over the wire (2026-12-08)
+
+- **The cut** (the user at T3b's start, 2026-12-08; design §8.12): offered T3b1 (the offers' texts
+  and the first stack) and T3b2 (the events' texts), or three parts: **kept whole**. The texts'
+  source (offered: a session layer beside the pictures, or the engine's import keeping them in the
+  adventure state): **the session layer**. The original data (the four LODs, the executables, the
+  DLLs, the sound archives, the videos the gate needs, the maps, the four installations' `Maps`
+  and the MP3s) staged at the session's start before the user's PC left; the clients' baseline
+  verified in the sandbox (`verify-once.sh clients`: CI's fingerprint, the light gates).
+- **Built** (design §8.12; protocol v126): `h3_map::texts` (`Texts`, `ObjectText`, `TextKind`;
+  `import::windows_1252` `pub(crate)`); `AdventureState::question_guards`;
+  `h3_game::DecisionView::Offer { offer, guards }` and `GuardsSeen`; the wire's
+  `OfferKind::OpenBox { text }`, `Fight { text, guards }`, `GuardsSeen`, the four events' `text`
+  (`AdventureEvent` no longer `Copy`), `map::game`'s `guards`; the session's
+  `MapPictures::texts` (`MapTexts`), the painter's `Teller` in the six places a frame carries an
+  offer or an event, `PicturesError::Text`, the bounds `TEXT_BYTES` and `MESSAGE_TEXT_BYTES`;
+  `h3-server`'s `whole::map_texts`; the map client's `art::told::map_texts`,
+  `engine::visits::opened` (the told text, `Ask::Artifact` from the guards, `Ask::OpenBox::text`),
+  `Creatures::decision` numbering `Fight`'s guards, `paint::Bodies` gone (a record's file kept for
+  the record player's questions), `window::Session::sod`. `MCL-STUB-28` lifted.
+- **Agent decisions** (change freely): the names (`texts`, `Teller`, `GuardsSeen`,
+  `question_guards`); the first stack only where the original's question names it (a guarded
+  artifact's without a text: the guards of a pile, a mine, a bank stay hidden; for the review
+  list); the guards projected when the view is made (the survivors of another player's battle
+  while the question is open), not stored in the offer (the state hash unchanged); the texts
+  told in the snapshots' decisions too (a join mid-question sees the text); the bounds (4 KiB a
+  text, 64 KiB a message, the shipped maps' longest string 1 314 bytes); alike objects on one
+  anchor the last in the map's order; a record's questions keep their file's texts (a record
+  holds no offer).
+- **Tests:** `h3-map`: `tests/texts.rs` (each kind and its index, the empty ones, the refusal,
+  every fixture map paired with its import, arbitrary maps); `h3-adventure`: a guarded artifact's
+  first stack and its survivors, a pile's none; `h3-game`: the decision's `guards` as the visitor
+  sees them; `h3-protocol`: `session::game::texts`' own (the lookups, the last of alike objects,
+  the bounds, the refusals), `tests/game_texts.rs` (seven golden replays through a pictured
+  session, every text told the map's, Pandora's, the events' and the towns' given where the maps
+  have none; a session's refusal), `wire.rs` (the round trips), the decision's round trip with
+  guards; the map client's `tests/engine.rs` (the asks from the told offer) and the hot seat's
+  guards' question (its pile's text now the session's).
+- **Checks:** `h3-adventure`, `h3-game`, `h3-protocol`, `h3-server` tested, `h3-map`'s texts and
+  pictures tests (its play proptests left to CI); clippy on the changed engine crates; the
+  clients' `check.sh` (its coverage found `art::told::map_texts`' kinds untested: a test added);
+  `h3map.py drawn` (56 situations and every sequence the same); the scoped verify (map-client,
+  with the original data; `check-lane` by design), `check-lane --cross-lane` and `cargo check
+  --workspace --all-targets`; the pull requests' CI.

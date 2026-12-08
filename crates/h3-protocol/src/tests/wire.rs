@@ -250,6 +250,11 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             seq: 40,
             query: game::GameQuery::ThievesGuild,
         },
+        // E09 T81b1 (v125).
+        ClientMessage::GameQuery {
+            seq: 41,
+            query: game::GameQuery::Puzzle,
+        },
     ];
     out.extend(
         commands()
@@ -851,6 +856,103 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             n: 8,
             decision: None,
         },
+        // E24 M8 T3b (v126): a guarded object's question with its text, a guarded artifact's
+        // with its guards' first stack, Pandora's Box's with its text; events with theirs.
+        ServerMessage::GameDecision {
+            n: 9,
+            decision: Some(game::Decision::Offer {
+                offer: game::Offer {
+                    hero: 3,
+                    object_type: 79,
+                    anchor: game::Pos {
+                        x: 4,
+                        y: 5,
+                        level: 0,
+                    },
+                    kind: game::OfferKind::Fight {
+                        text: Some("Gu\u{e9}rd\u{e9}d \"gold\"\n".into()),
+                        guards: None,
+                    },
+                },
+            }),
+        },
+        ServerMessage::GameDecision {
+            n: 10,
+            decision: Some(game::Decision::Offer {
+                offer: game::Offer {
+                    hero: 3,
+                    object_type: 5,
+                    anchor: game::Pos {
+                        x: 4,
+                        y: 6,
+                        level: 1,
+                    },
+                    kind: game::OfferKind::Fight {
+                        text: None,
+                        guards: Some(game::GuardsSeen {
+                            creature: 17,
+                            count_word: 4,
+                        }),
+                    },
+                },
+            }),
+        },
+        ServerMessage::GameDecision {
+            n: 11,
+            decision: Some(game::Decision::Offer {
+                offer: game::Offer {
+                    hero: 3,
+                    object_type: 6,
+                    anchor: game::Pos {
+                        x: 4,
+                        y: 7,
+                        level: 0,
+                    },
+                    kind: game::OfferKind::OpenBox {
+                        text: Some("Open me".into()),
+                    },
+                },
+            }),
+        },
+        ServerMessage::GameEvents {
+            n: 12,
+            events: vec![
+                game::GameEvent::TimedEventFired {
+                    player: 1,
+                    event: 2,
+                    text: Some("A week of rain".into()),
+                },
+                game::GameEvent::TownEventFired {
+                    player: 1,
+                    town: 0,
+                    event: 3,
+                    text: None,
+                },
+                game::GameEvent::Adventure {
+                    event: game::AdventureEvent::MessageRead {
+                        hero: 3,
+                        object_type: 91,
+                        anchor: game::Pos {
+                            x: 1,
+                            y: 1,
+                            level: 0,
+                        },
+                        text: Some("Turn back".into()),
+                    },
+                },
+                game::GameEvent::Adventure {
+                    event: game::AdventureEvent::EventFired {
+                        hero: 3,
+                        tile: game::Pos {
+                            x: 2,
+                            y: 1,
+                            level: 0,
+                        },
+                        text: Some("It fires".into()),
+                    },
+                },
+            ],
+        },
         // E16 M5 T16 (v58): a player's clock.
         ServerMessage::GameClock {
             n: 7,
@@ -950,6 +1052,40 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             n: 7,
             seq: 19,
             answer: game::GameAnswer::ThievesGuild { guild: None },
+        },
+        // E09 T81b1 (v125): a puzzle with a view of two tiles, and none.
+        ServerMessage::GameAnswer {
+            n: 7,
+            seq: 20,
+            answer: game::GameAnswer::Puzzle {
+                puzzle: Some(game::Puzzle {
+                    obelisks: 5,
+                    visited: 2,
+                    faction: 3,
+                    pieces: WireU64(0b101),
+                    columns: 2,
+                    tiles: vec![game::PUZZLE_COVERED, game::PUZZLE_TERRAIN + 4],
+                    // E09 T81b2 (v125): the shown tile's terrain picture and a tree by its place.
+                    pictures: game::PuzzlePictures {
+                        palette: vec![game::TilePicture([4, 21, 0, 0, 0, 0, 2])],
+                        tiles: vec![0, 1],
+                        templates: vec![game::TemplatePicture {
+                            def: "AVLtree0.def".into(),
+                            passable: [255, 255, 255, 255, 255, 127],
+                            visitable: [0; 6],
+                            class: 155,
+                            subclass: 2,
+                            priority: 0,
+                        }],
+                        objects: vec![game::PuzzleObject(2, 0, 0)],
+                    },
+                }),
+            },
+        },
+        ServerMessage::GameAnswer {
+            n: 7,
+            seq: 21,
+            answer: game::GameAnswer::Puzzle { puzzle: None },
         },
         // E16 M5 T22a: a player's message as a spectator sees it.
         ServerMessage::GameWatched {
@@ -1377,6 +1513,22 @@ fn the_json_is_serdes_default_enum_form() {
     assert_eq!(
         serde_json::to_string(&pictures).unwrap(),
         r#"{"palette":[[2,13,1,4,0,0,65]],"tiles":[1,0,1],"templates":[{"def":"AVLtree0.def","passable":[255,255,255,255,255,127],"visitable":[0,0,0,0,0,1],"class":155,"subclass":2,"priority":0}],"objects":[[4,5,1,null,0],[9,5,1,17,0]],"places":[0,2]}"#
+    );
+    // E09 T81b2 (v125): a puzzle's pictures, each object `[column, row, template]` by its place in
+    // the view (past its last column for one reaching in from the right), never a map coordinate.
+    let puzzle = game::PuzzlePictures {
+        palette: vec![game::TilePicture([4, 21, 0, 0, 0, 0, 2])],
+        tiles: vec![0, 1, 1],
+        templates: vec![],
+        objects: vec![game::PuzzleObject(20, 3, 0)],
+    };
+    assert_eq!(
+        serde_json::to_string(&puzzle).unwrap(),
+        r#"{"palette":[[4,21,0,0,0,0,2]],"tiles":[0,1,1],"templates":[],"objects":[[20,3,0]]}"#
+    );
+    assert_eq!(
+        (puzzle.objects[0].place(), puzzle.objects[0].template()),
+        ((20, 3), 0)
     );
     // E16 M5 T16 (v58): a clock's times are plain numbers (32 bits: far below 2^53).
     assert_eq!(

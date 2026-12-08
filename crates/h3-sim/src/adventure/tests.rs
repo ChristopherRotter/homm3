@@ -170,6 +170,13 @@ fn the_duel_starts_with_red_to_move_and_both_its_heroes_free() {
             h3_game::Viewer::Player(PlayerId::new(1))
         )
     );
+    // E09 T81b1: the puzzle on request, the engine's projection; none for a player not of the game.
+    for player in (0..3).map(PlayerId::new) {
+        let puzzle = h3_game::puzzle(env.state(), env.rules(), player);
+        assert_eq!(env.puzzle(player), puzzle);
+    }
+    assert!(env.puzzle(PlayerId::new(0)).is_some());
+    assert_eq!(env.puzzle(PlayerId::new(2)), None);
 }
 
 #[test]
