@@ -479,3 +479,43 @@ hero quick view).
   past the heroes; the six buttons' texts (disabled ones too) and Exit (nothing). A scroll is not
   recorded (a map gives a hero no scroll's spell). All ninety hero recordings drawn the same;
   `creature --drawn` and `army --drawn` the same.
+
+### M6 T3b3 — every hero's Catapult in the engine (2026-12-07)
+
+On `map-client/e24-m6-t3b3`, `cross-lane` (the adventure lane's `h3-game` and `h3-heroes`, the
+battle lane's harvester and core pack, the server lane's test, the ai lane's reports; MCL-Q204 (a),
+the user's). Taken whole at its start (the user's choice over a cut between the engine and the
+recordings); the data **"the same way the other war machines are done"** (the user's answer over
+an adventure parameter or a link found by the creature's flag alone).
+
+- **Read** (`docs/exe/map.toml`): `hero_reset` 0x4D8720 writes artifact 3 at worn position 16
+  (+0x1AD, 0x4D896D) of every record it resets (`game_reset`: all 156, so a tavern's hero too);
+  `load_hero_body` 0x502612 sets a map body's own artifacts' position 16 to the Catapult whatever
+  the map gives there, and `placed_hero_setup` 0x4D8B30 equips that list after clearing the
+  record's worn positions. VCMI gives every hero one too (GAM-HER-001's source, read at E08).
+- **Built:** the harvester's gap-fill links the Catapult's artifact to the Catapult
+  (`[[artifacts.war_machines]]`, the `pending: E08-E10` entry gone), so the core's `catapult`
+  places it as the Ballista's places its machine (core ruleset hash 0x1fd02fa65de7d89f);
+  `h3_heroes::catapult` (a war machine with the catapult flag; `moves` and `lost_war_machine` use
+  it); `war_machines` (HER-WAR-001) leaves it out, the siege's Catapult staying the battle's
+  (BAT-SIE-009); `h3_game::setup::hero_details` wears each Catapult's artifact
+  (`wear_machines` over `catapults`) before the starting army's machines, its artifacts the map's
+  own or not, so every placed hero, prisoner, main town's hero, customised type's record and
+  tavern record wears it (GAM-HER-001 amended). Game state hash **v48** (the content of the store
+  of heroes; the encoding unchanged). Tests: `h3-heroes`' Catapult and its machine left out,
+  `h3-map`'s `every_hero_record_wears_the_catapult` on the taverns map; four literals followed.
+- **Re-recorded:** the 169 adventure replays from their own commands (hash lines only), the bot
+  reports (the `engine` line only); the battle part's hash did not move (battle replays as they
+  were); the server's record test's literals.
+- **The harness:** a situation's `worn` given empty (`worn = []`) gives the map's own artifacts
+  with none worn (the type's war machines off in both games); the hero situations' `[16, 3]`
+  gone. All ninety hero recordings drawn the same, and recorded again exact under Wine.
+- **The speed gate** (CI's first run: the day starts up to +22 %): every new record scanned the
+  creatures for the Catapult, and every hero's derive walks put the effect-less Catapult into
+  their dedupe sets, an allocation per call. Built: the Catapult's artifact is the first that
+  places one (`catapult_artifact`: artifact 3 in the packs), worn with the default book in one
+  `wearing`; an artifact without effects takes no entry in `worn_types`' and
+  `sourced_artifact_effects`' sets; `first_free` skips the slots' count without locks (each
+  artifact then holds a position of its own slot). Against `master` in the same sandbox: +0.5 to
+  +3.6 % on the day starts (one more worn artifact in each hero's daily walks), random play
+  −0.005 %; five workloads re-baselined with the reason (`benches/adventure/`).

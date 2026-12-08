@@ -2338,7 +2338,8 @@ Ours: `h3-map-view hero` (the situation's map begun by the engine in-process, th
 from Red's view in Red's colours; alone on black, the original's profile; its box and the facts
 it shows printed: the run keeps them in `facts.txt`). `--record` and `--drawn` as the army
 dialog's. A recording takes about 50 seconds. A situation gives each hero its `experience` (a new
-game draws it) and the Catapult in `worn` (`[16, 3]`: MCL-Q204, the engine's heroes have none);
+game draws it) and its artifacts in the map (`worn = []` none worn, the type's war machines off:
+both games' heroes wear the Catapult alone, the engine's since E24 M6 T3b3, MCL-Q204);
 a hero's `tight` is written into the original's record after the staging too (the original resets
 every placed hero to loose, ADV-QUIRK-8). Since T3b2a (design §6.7) an entry's `inputs` move the
 mouse in order (`hover:<x>,<y>`, a point from the screen's corner (64, 7)), the frozen clock

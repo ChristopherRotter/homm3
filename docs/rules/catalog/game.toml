@@ -43,7 +43,7 @@ id       = "GAM-HER-001"
 title    = "The store of heroes: a hero's details when the game is built"
 context  = "game"
 status   = "verified"
-summary  = "The game keeps every hero's details by id, built when the game is built (ADR-0017 point 1): each field the setup customises (the map's hero body over its hero type's map-wide entry: experience, primary and secondary skills, artifacts worn and in the backpack, learned spells), else the default: level 1; an experience of 40 + a draw of 0-50 from the setup stream (a placeholder, drawn in hero order after every starting army; D-12, the original's rand() bias not kept); the class's primary skills; the hero type's secondary skills and spells; worn, the spell book when the type starts with one (only without custom artifacts) and the artifact of each war machine its starting army's roll gave (GAM-SET-001), where no worn artifact takes its slot. Then the spell points full (HER-MAN-001). The hero model validates them (h3_heroes::validate); a custom experience is gained from experience 0 with its levels at load (GAM-SET-002, E08 T29). The owner sees its heroes' details, every viewer the type of the heroes it sees. E08 T18b: `h3_game::GameState::new`. Since E09 T37a a record made at a tavern's draw (TWN-TAV-002; design note section 61) takes these defaults with its default experience drawn from the taverns' stream. Since E09 T37b (decisions 137, 138; design note section 70) the setup's map-wide entries are its own (`GameSetup::custom_types`, SoD's customised types): every hero the game builds of such a type takes its type's entry under its own customisations, field by field (`HeroDetailsSetup::over`: a placed hero, whose import merged it already; a random hero by its drawn type; a main town's hero, TWN-SET-009), and each such type still free after the build's heroes gets its record at the build (TWN-SET-005), its id after them in type order, its default experience drawn after theirs; the setup refuses an entry whose type is not the ruleset's or is named twice (`GameSetupError::CustomType`) and one that breaks the hero model on its own at experience 0 (`CustomDetails`), before any draw."
+summary  = "The game keeps every hero's details by id, built when the game is built (ADR-0017 point 1): each field the setup customises (the map's hero body over its hero type's map-wide entry: experience, primary and secondary skills, artifacts worn and in the backpack, learned spells), else the default: level 1; an experience of 40 + a draw of 0-50 from the setup stream (a placeholder, drawn in hero order after every starting army; D-12, the original's rand() bias not kept); the class's primary skills; the hero type's secondary skills and spells; worn, the spell book when the type starts with one (only without custom artifacts) and the artifact of each war machine its starting army's roll gave (GAM-SET-001), where no worn artifact takes its slot. Then the spell points full (HER-MAN-001). The hero model validates them (h3_heroes::validate); a custom experience is gained from experience 0 with its levels at load (GAM-SET-002, E08 T29). The owner sees its heroes' details, every viewer the type of the heroes it sees. E08 T18b: `h3_game::GameState::new`. Since E09 T37a a record made at a tavern's draw (TWN-TAV-002; design note section 61) takes these defaults with its default experience drawn from the taverns' stream. Since E09 T37b (decisions 137, 138; design note section 70) the setup's map-wide entries are its own (`GameSetup::custom_types`, SoD's customised types): every hero the game builds of such a type takes its type's entry under its own customisations, field by field (`HeroDetailsSetup::over`: a placed hero, whose import merged it already; a random hero by its drawn type; a main town's hero, TWN-SET-009), and each such type still free after the build's heroes gets its record at the build (TWN-SET-005), its id after them in type order, its default experience drawn after theirs; the setup refuses an entry whose type is not the ruleset's or is named twice (`GameSetupError::CustomType`) and one that breaks the hero model on its own at experience 0 (`CustomDetails`), before any draw. Since E24 M6 T3b3 (MCL-Q204, game state hash v48) every hero, its artifacts the map's own or the defaults, wears the artifact of each Catapult (a war machine with the catapult flag, HER-WAR-001: the core's `catapult` places the Catapult as the Ballista's its machine) at the first position that takes it where none is worn, before its starting army's machines; so does every record a tavern's draw makes (TWN-TAV-002) and a customised type's at the build."
 numeric  = "integer"
 
   [[rule.source]]
@@ -70,7 +70,7 @@ numeric  = "integer"
   url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/mapObjects/CGHeroInstance.cpp#L379-L455"
   retrieved  = "2026-10-14"
   confidence = "high"
-  note       = "Disagrees on the experience's upper bound (89 against the code's 90; D-12 as the code reading). VCMI also gives every hero a catapult (siege only, E04c/E09) and resets the formation to loose, as the original never applies the map's (E3-9, E08 T22b; kept here: ADV-QUIRK-8)."
+  note       = "Disagrees on the experience's upper bound (89 against the code's 90; D-12 as the code reading). VCMI also gives every hero a catapult (built since E24 M6 T3b3; the battle's own in sieges, BAT-SIE-009) and resets the formation to loose, as the original never applies the map's (E3-9, E08 T22b; kept here: ADV-QUIRK-8)."
 
   [[rule.source]]
   kind       = "observation"
@@ -78,6 +78,24 @@ numeric  = "integer"
   retrieved  = "2026-10-20"
   confidence = "high"
   note       = "Confirms D-12 as the reading (40 to 90; VCMI's 40 to 89 refuted by the 90). E3-6 (a custom 5 000) started at level 5 with four level-ups' gains (3/6/1/1 from 2/3/1/1, four secondary advances), as VCMI: the import refuses such a hero until increment 4's levels. E08 T22b."
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E24 M6 T3b3, MCL-Q204; docs/epics/E24-design-m6.md section 6.6): hero_reset 0x4D8720 writes artifact 3, the Catapult, at worn position 16 (+0x1AD = +0x12D + 16 x 8; 0x4D896D) of every hero record it resets, game_reset 0x4BF1A0 resetting all 156 records, so a tavern's hero too; a map body's own artifacts (load_hero_body 0x5021C0, the flag +0x67) get it at their position 16 whatever the map gives there (setup +0xE8 = 3, +0xEC = -1 at 0x502612), which placed_hero_setup 0x4D8B30 equips after clearing the record's worn positions (0x4D8D3E, 0x4D8D63)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "E24 M6 T3b1's first hero screen recordings (clients/map/hero/set.toml; Complete 4.0 Heroes3.exe under Wine, 2026-12-06): every original hero wears the Catapult at position 16, a type's own artifacts (hero-knight's Orrin) and a map's customised artifacts without it (hero-backpack) alike; seven recordings 850 pixels apart where the engine's hero showed none (MCL-Q204)"
+  retrieved  = "2026-12-06"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "War Machine - Heroes 3 wiki: \"All heroes have the Catapult with them\""
+  url        = "https://heroes.shoutwiki.com/wiki/Cannon"
+  retrieved  = "2026-12-07"
+  confidence = "high"
 
 [[rule]]
 id       = "GAM-HER-002"

@@ -203,7 +203,7 @@ id       = "HER-WAR-001"
 title    = "War machines a hero brings"
 context  = "heroes"
 status   = "implemented"
-summary  = "A hero brings to a battle the war machine of every worn artifact that places one (Ballista, Ammo Cart, First Aid Tent; each in its own slot, so at most one of each), in position order (E08 T49a: the machine slots' order); they become BattleSetup.war_machines (BAT-WAR-001). The Catapult's artifact places none: the battle sets the Catapult up for any attacking hero at a town with a fort (BAT-SIE-009); artifacts in the backpack never place one."
+summary  = "A hero brings to a battle the war machine of every worn artifact that places one (Ballista, Ammo Cart, First Aid Tent; each in its own slot, so at most one of each), in position order (E08 T49a: the machine slots' order); they become BattleSetup.war_machines (BAT-WAR-001). The Catapult's machine is never brought (`h3_heroes::catapult`, a war machine with the catapult flag): the battle sets the Catapult up for any attacking hero at a town with a fort (BAT-SIE-009); until E24 M6 T3b3 its artifact placed none, since then it places the Catapult as the others place theirs and every hero wears it (GAM-HER-001); artifacts in the backpack never place one."
 numeric  = "integer"
 
   [[rule.source]]

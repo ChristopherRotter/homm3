@@ -90,14 +90,6 @@ from a host's map stays T4's and T7's.
   original's default `sign_default_texts[x mod 25]`, 0x696C74, x the entrance's column). A hero on
   a Sign now lists `Revisit`. The Sanctuary follows with T8.
 
-- 2026-12-07 (this lane, E24 M8 T2b3b2; **for `map-client-sub1`, M6**): `judgement-day.window.txt`
-  falls out of step on `master` since M6 T2b: at Blue's Ogre Fort (line 203, day 3) play opens the
-  recruit dialog where the file expects the dwelling's notice, and its `key Return` presses the
-  disabled Recruit, so the dialog stays and the battle's `await` at line 251 times out (seen with
-  `master`'s release build and T2b3b2's, the same frame). Its dwellings' declines (lines 43, 208,
-  233, 303, 356, 362, 396) need the dialog's Cancel (Escape) and the game run again (its replay
-  still the script's: the runbook, "A game by hand in play"; M6's review list).
-
 - 2026-12-07 (the adventure lane, E12 T5, `adventure/e12-t5`; **for your planning, nothing
   blocks**): (1) E24 M5's load with names (the client lane's CLT-Q160 (a), CLT-Q170 (a)) gets
   `SystemCommand::TakeOver { player }` beside `HandOver` (E12 decision 37, T9b; GAM-END-009, the

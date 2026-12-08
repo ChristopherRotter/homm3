@@ -4451,11 +4451,12 @@ class = "special"
 grail = true
 
 [[artifact]]
-id = "catapult"  # original id 3; pending: E08-E10
+id = "catapult"  # original id 3
 name = "Catapult"
 class = "special"
 cost = { "gold" = 1000 }
 slot = "war_machine_4"
+war_machine = "catapult"
 
 [[artifact]]
 id = "ballista"  # original id 4
