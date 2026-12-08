@@ -63,10 +63,9 @@ lane HANDOFF's (three sessions).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
 - **Open pull requests:** T4d1's (`map-client/e24-m7-t4d1`, `cross-lane`: the town view's boat
-  spot and protocol v121, the user's consent) and T4c2's bench follow-up #1527
-  (`map-client/e24-m7-t4c2-bench`, `cross-lane`: four of the adventure lane's workloads
-  re-baselined after #1523's `h3-towns` fix); watch both until they merge (a protocol bump
-  elsewhere moves T4d1's to the next version).
+  spot and protocol v121, the user's consent); watch it until it merges (a protocol bump
+  elsewhere, M8 T2c3b's next, moves T4d1's to the next version). T4c2's bench follow-up #1527
+  merged.
 - **The hall's sequences** (since T4c2): `town-frames hall-<id>` asks the engine for the hall's
   facts and the build (the runbook's "The town screen's sequences"); seconds each, no Wine.
 - **The hall in play** (since T4d1): `map/games/town-build.window.txt` on `castle-hall`'s map
@@ -105,7 +104,8 @@ lane HANDOFF's (three sessions).
   entries read again (96 and `game.pal`'s 128 on, not 110 and 142); the town's hover at the hall's
   end where the mouse moved; the town by its anchor (MCL-Q38). All eight sequences exact after an
   `h3-towns` fix the user consented to (an upgraded dwelling beside its base horde was never
-  buildable; the town lane's inbox). `check.sh`, the scoped verify; PR opened.
+  buildable; the town lane's inbox). `check.sh`, the scoped verify; #1523 merged by the user with
+  the bench step red; four workloads re-baselined on a follow-up PR (the adventure inbox told).
 
 - **2026-12-07 (night), M7 T4c1** (T4c offered cut at the stills and the sequences; the user
   took T4c1). #1511 (T4b) found merged; the originals staged from the user's machine at the start

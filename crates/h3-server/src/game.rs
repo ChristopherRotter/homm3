@@ -76,7 +76,7 @@ use crate::registry::{Hosted, Shared, lock};
 use crate::{Error, archive};
 
 /// The server's books a game reads and writes beside its journal: the accounts (E16 M3 T3), the
-/// ladders' results and the game ids (E16 M4 T3b).
+/// ladders' results and the game ids (E16 M4 T3b), the hosts' stored maps (E24 M8 T2c3a).
 #[derive(Debug, Clone)]
 pub(crate) struct Stores {
     /// The accounts.
@@ -85,6 +85,8 @@ pub(crate) struct Stores {
     pub ladders: Arc<Ladders>,
     /// The ids handed out.
     pub ids: Arc<GameIds>,
+    /// The hosts' stored maps.
+    pub maps: Arc<crate::whole::host::Store>,
 }
 
 /// What became of a finished game (E16 M4 T3b): the replay's text for its players and, if it was

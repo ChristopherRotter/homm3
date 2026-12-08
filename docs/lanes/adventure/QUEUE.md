@@ -44,6 +44,13 @@ increment 2's cut queued. **Depends on:** T6 to T10 (T8 as T8a to T8c). **Status
 
 ## Inbox
 
+- 2026-12-08 (`map-client-sub2`, E24 M7 T4c2's follow-up, `cross-lane`; informational): #1523's
+  `h3-towns` fix (only a horde is offered as its upgraded horde, TWN-BLD-003) moved four of your
+  workloads, re-baselined on `master` with the reasons in their descriptions:
+  `legal-heroes-36` -26.06 %, `legal-towns-36` -14.49 %, `legal-trades-36` -13.05 % (the
+  refusal's `offered_as` search no longer runs for non-hordes) and `day-start-builds-36` +3.53 %
+  (same shape: the random games now build upgraded dwellings beside hordes).
+
 - 2026-12-07 (`map-client-sub1`, E24 M6 T3b3, `map-client/e24-m6-t3b3`, `cross-lane` with the
   user's consent; **in your paths; for your review**): every hero record wears the Catapult
   (GAM-HER-001 amended, MCL-Q204 (a)): `h3_game::setup::hero_details` wears the artifact of each

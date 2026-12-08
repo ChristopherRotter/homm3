@@ -4,6 +4,27 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-08 (the map-client lane, **E24 M8 T2c3a done**, T2c3 cut in two by the user at its
+  start: the table (the base game's 161 copies) and the retention now, the fetch over the wire and
+  the security doc T2c3b; the log's "M8 T2c3a"; T2c3's entry as it stood in `QUEUE.md`, verbatim).
+
+  #### T2c3 — after the end: the shipped maps' table and a custom map's fetch
+
+  - **Scope:** the committed table of the shipped maps' identities (names and content hashes); the
+    archive keeping a custom map beside its replay and dropping it with it; the fetch to whoever may
+    fetch the replay, a shipped map never (also when a host uploaded it); `docs/06-security.md`'s
+    rules for a client's map (a `shared/` pull request).
+  - **The table's copies** (the user, 2026-12-07): a map shipped in byte-different copies is listed
+    once per copy. Found at T2c's start: **Faeries** has two (the 1999 SoD copy and the Complete
+    edition's, which HotA's and WoG's installations share); **All for One** and **Ascension** have
+    one each, the 1999 bytes of the SoD and HotA installations: the user's Complete and WoG copies
+    were saved again by accident (2024-12-29 and 2025-01-26; only the unused bytes of colours nobody
+    plays differ), and `original-data` was set back to the shipped bytes the same day. A session
+    without the user's computer needs the SoD copy of Faeries staged (`D:\Heroes3\HoMM 3 SoD\Maps`).
+  - **Acceptance:** the fetch's rule tested (a custom map served after the end only to whoever may
+    fetch the replay, a shipped one never); the log's "M8 T2c3". **Depends on:** T2c2 (done 2026-12-08).
+    **Status:** ready; its cut with the user at its start.
+
 - 2026-12-08 (the map-client lane, **E24 M8 T2c2b done**, kept whole by the user at its start:
   the rules in the lobby's `Games`, no upload bound listed; the log's "M8 T2c2b"; its entry as it
   stood in `QUEUE.md`, verbatim).
