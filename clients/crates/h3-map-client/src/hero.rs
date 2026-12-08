@@ -27,6 +27,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use h3_contracts::PlayerId;
+use h3_formats::lod::LodArchive;
 use h3_game::{Actor, NoopSink};
 use h3_map_view::batch::{self, Batch};
 use h3_map_view::compose::compose;
@@ -34,6 +35,7 @@ use h3_map_view::creature::{self, Sources};
 use h3_map_view::finds;
 use h3_map_view::hero::{self, Answer, Child, Kit, Open, Portraits};
 use h3_map_view::scene::{Draw, Scene};
+use h3_map_view::tables::ViewArt;
 use h3_protocol::map::game::{command_to_engine, observe};
 use h3_protocol::wire::game::{Formation, GameCommand, Manage};
 use h3_render::Bugs;
@@ -430,27 +432,12 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         large: &map_tables.map.status.portraits,
         small: &map_tables.map.lists.portraits,
     };
-    // A box laid out with its own fonts and picture decoded (each call its own batch).
     let told = |told: &hero::Told, style: Style| -> Option<MessageBox> {
-        let mut own = Batch::default();
-        let shown = match told.picture {
-            Some((kind, subtype)) => Some(finds::picture(
-                &map_tables.map.finds,
-                &catalogue,
-                kind,
-                subtype,
-            )?),
-            None => None,
-        };
-        let mut names = vec![
-            layout.message.font.clone(),
-            layout.message.caption_font.clone(),
-        ];
-        names.extend(shown.as_ref().map(|p| p.def.clone()));
-        for name in names {
-            load(&mut own, &name).ok()?;
-        }
-        laid_out(&own, &layout.message, (told, style), shown, bugs).ok()
+        told_box(
+            (&archives, &layout.message, &map_tables.map, &catalogue),
+            (told, style),
+            (0, bugs),
+        )
     };
     let hero_id = begun.hero;
     let mut run = Run {
@@ -515,15 +502,46 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
     Ok(lines)
 }
 
+/// The hero screen's box `told` of `style` laid out (since E24 M6 T3c1b play's hosted screen's
+/// too, `crate::hero_play`): its fonts and picture decoded from `archives` into a batch of its
+/// own, the picture by the map's art `art` and the catalogue, the box by `layout` in the colours
+/// of `player` ([`laid_out`]); none when its picture is not built or an asset does not decode.
+pub(crate) fn told_box(
+    (archives, layout, art, catalogue): (
+        &[LodArchive<'_>],
+        &message::MessageLayout,
+        &ViewArt,
+        &h3_ui::text::Catalogue,
+    ),
+    (told, style): (&hero::Told, Style),
+    (player, bugs): (u8, Bugs),
+) -> Option<MessageBox> {
+    let mut own = Batch::default();
+    let shown = match told.picture {
+        Some((kind, subtype)) => Some(finds::picture(&art.finds, catalogue, kind, subtype)?),
+        None => None,
+    };
+    let mut names = vec![layout.font.clone(), layout.caption_font.clone()];
+    names.extend(shown.as_ref().map(|p| p.def.clone()));
+    for name in names {
+        let name = name.to_ascii_uppercase();
+        if own.sprite(&name).is_none() && own.font(&name).is_none() {
+            let (_, data) = files::find(archives, &name).ok()??;
+            own.add(&name, &data).ok()?;
+        }
+    }
+    laid_out(&own, layout, (told, style), shown, (player, bugs)).ok()
+}
+
 /// The box `told` of `style` laid out with the fonts and the picture `shown` decoded in `batch`,
-/// in Red's colours, placed as `message_box_layout` 0x4F5D80 places it: centred across, at its
-/// top or centred down.
+/// in the colours of `player` (the recordings' Red's), placed as `message_box_layout` 0x4F5D80
+/// places it: centred across, at its top or centred down.
 fn laid_out(
     batch: &Batch,
     layout: &message::MessageLayout,
     (told, style): (&hero::Told, Style),
     shown: Option<finds::Shown>,
-    bugs: Bugs,
+    (player, bugs): (u8, Bugs),
 ) -> Result<MessageBox, String> {
     let font = |n: &str| {
         batch
@@ -544,16 +562,16 @@ fn laid_out(
             })
         })
         .transpose()?;
-    let mut told_box = message::told(
+    let mut laid = message::told(
         layout,
         (font(&layout.font)?, font(&layout.caption_font)?),
         &told.text,
         style,
         pictures.as_slice(),
-        (0, bugs),
+        (player, bugs),
     );
-    told_box.place_at([-1, told.top.unwrap_or(-1)]);
-    Ok(told_box)
+    laid.place_at([-1, told.top.unwrap_or(-1)]);
+    Ok(laid)
 }
 
 fn write_png(out: &Path, png: &[u8]) -> Result<(), String> {

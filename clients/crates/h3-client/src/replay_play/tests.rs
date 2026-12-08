@@ -333,7 +333,7 @@ fn the_inputs_are_xdotool_s_events() {
             "key-down:shift+Tab",
             "key-up:Tab",
             "key-hold:Down:0.7",
-            "type:aB",
+            "type:aG",
             "click-wait:1,2:3",
             "settle:8",
             "step:500",
@@ -408,17 +408,17 @@ fn a_typed_text_comes_with_its_characters_while_the_window_types() {
 #[test]
 fn a_typed_character_no_key_names_stops_the_replay_while_the_window_types() {
     // E27 M5 T7 (B1, decision 117): Save's edit takes a key's scan code by its name, so a typed
-    // character the window's keys cannot name (B, the underscore) would be dropped without a
-    // word; while the window types the replay stops there, naming it. With no typing the text's
-    // keys are given (a hotkey's `Key::Other`).
-    let (mut s, run, _) = steps("untyped", &["type:Big_1"]);
+    // character the window's keys cannot name (G, the underscore; B until E24 M6 T3c1b's
+    // `Key::B`) would be dropped without a word; while the window types the replay stops there,
+    // naming it. With no typing the text's keys are given (a hotkey's `Key::Other`).
+    let (mut s, run, _) = steps("untyped", &["type:Gig_1"]);
     let w = s.wait(1_000 * MS, 250, &widened(&blank()), true);
     assert_eq!(w.events, vec![Event::Quit]);
     assert_eq!(
         run.borrow().stop.as_deref(),
-        Some("stop 0 unknown key 'B' typed (no h3_sdl::Key names it)")
+        Some("stop 0 unknown key 'G' typed (no h3_sdl::Key names it)")
     );
-    let (mut s, run, _) = steps("untyped-hotkeys", &["type:Big_1"]);
+    let (mut s, run, _) = steps("untyped-hotkeys", &["type:Gig_1"]);
     let w = s.wait(1_000 * MS, 250, &widened(&blank()), false);
     assert_eq!(w.events.first(), Some(&Event::Key(Key::Other)));
     assert!(run.borrow().stop.is_none() && w.typed.is_empty());
