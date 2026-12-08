@@ -91,7 +91,7 @@ own (`session.state()`, `observe` in-process, the journal, the manifest, `play`,
 | `held` (`in_turn`) | `waiting_for` | W | as `turn` |
 | `held_over`, `answer_default` (play's `answer`, `held_level`, `shows`, `held_refusal`) | `waiting_for`, `is_acting`, `h3_game::default_answer` | S | another human's level-up asked in the viewer's view; over the wire its owner answers it on its own client, the server by its default at its timer's end (`GameClock::level_up`); the waiting seat sees `GameClock::waits` |
 | `decision` (the window's `decision`, `held_level`) | `observe(…).decision` | G, since T3a W | `SRV-STUB-5` (lifted by T3a, §8.11): an offer's, a choice's, a University's, a hire's, a market's, an Altar's and a Hill Fort's views come with no event; since T3a the session's `GameDecision`, the seat's own view |
-| `facts` (M6's creature dialog) | `observe(…).heroes[…].facts` | G | `MCL-STUB-100`: no event carries an own hero's facts |
+| `facts` (M6's creature dialog) | `observe(…).heroes[…].facts` | G, since T3c W | `MCL-STUB-100` (lifted by T3c, §8.13): no event carries an own hero's facts; since T3c the session's `GameFacts`, the seat's own view |
 | `query` (the window's `moves`, script) | `GameSession::query` | W | `GameQuery` / `GameAnswer`, answered later over a connection (the window's synchronous `moves` is T5's to change) |
 | `serve`, a battle seat's query | `state.battle(p)`, `h3_protocol::map::query` | W | `GameQuery::Battle` |
 | `serve`, `auto`, `answered`, `auto_played` (Auto Combat) | `state.battle(p)`, `h3_battle_ai::Decision::human` all-seeing, the host's stream | G | no wire for it: MCL-Q98 |
@@ -139,8 +139,7 @@ the sub-lanes' screens unchanged).
   differed; it was removed before the commit.
 
 **T3's list** (the wire's gaps; T3's cut and T3a: §8.11): `SRV-STUB-5` (the decision views,
-lifted by T3a), `MCL-STUB-100` (a hero's
-facts), `SRV-STUB-9` (what a battle leaves; with `SRV-STUB-6` to `-8` and `-10`, the fold's other
+lifted by T3a), `MCL-STUB-100` (a hero's facts, lifted by T3c, §8.13), `SRV-STUB-9` (what a battle leaves; with `SRV-STUB-6` to `-8` and `-10`, the fold's other
 gaps, where a view needs them), MCL-Q98 (Auto Combat over the wire), and T2's pictures; since
 T2b3c (§8.5) the objects' own texts and a guarded artifact's guards (`MCL-STUB-28`, MCL-Q62 (a),
 MCL-Q84 (a)).
@@ -540,3 +539,42 @@ engine and its `apply` hold no text (logic crates have no text concerns).
   quest yet: E12's, the adventure lane's inbox); a monster's own message (`MonsterTreasure::text`,
   no event names it); play shows none of the events' texts yet (its message boxes for a sign, an
   event, a timed or town event are T5's window or M6/M7's screens; the wire tells them).
+
+### 8.13 A hero's facts over the wire (M8 T3c, 2026-12-08)
+
+**The cut and the shape** (the user at T3c's start, 2026-12-08; offered: a session frame as
+T3a's, a fold that derives them, the events carrying them): **kept whole**, **the session frame**.
+The facts (`HeroInfo::facts`, GAM-HER-004: the hero's primary skills as the map reads them, its
+morale and luck with their sources, its most spell points, each stack's numbers with it) are told
+as the engine projects them; the client derives nothing (no second authority, no ruleset or visit
+marks on the wire), and no event of the adventure, town or battle lanes changes.
+
+**Built** (protocol v127, `cross-lane`: `h3-game`, `h3-protocol`, `h3-server`'s test; the map
+client):
+
+- **The engine** (the adventure lane's `h3-game`): `own_facts(state, rules, player)`, the builder
+  `observe` held inline, moved out and sorted by hero (`observe` calls it, its own list read in
+  place as before); `FactsInputs` (each own hero's details, its bonuses on the map and its army, in
+  the state's order: what the facts are made of), `FactsInputs::of`, `FactsInputs::is_of` (compared
+  in place, nothing copied; a hero's details first by their place in the store) and
+  `facts_from(rules, inputs)`: the facts a function of the inputs and the rules alone.
+- **The wire** (`h3-protocol`): `ServerMessage::GameFacts { n, facts }` with
+  `wire::game::FactsTold { hero, facts }` (none once the player has the hero no more) and
+  `facts_changed(last, now)` (the heroes gone, then those new or changed); `map::game::facts`,
+  `facts_from`. The session's viewer keeps the facts it last told with their inputs (both set by
+  every `GameSnapshot`, a refresh's among them) and, after a command, right after the
+  `GameDecision`'s place, derives them again only when the inputs are no longer the state's, and
+  posts a `GameFacts` when a hero's differ. The fold takes it (`GameObservation::facts_told`: each
+  into its hero's `HeroInfo`, a hero the view does not hold ignored). A spectator gets it with the
+  player's frames; a record holds it (format 5 unchanged).
+- **Measured** (the golden replays in release, an ad-hoc test not kept: 25 320 commands, 50 755
+  viewer-commands; `apply` 97 ms in all): the facts derived anew for every viewer after every
+  command 575 ms (5.2 times `apply`, against the decision's 5 ms), so the inputs: their compare
+  2.6 ms, the 933 derivations where they changed 19 ms, 22 ms in all (22 % of `apply`); 270
+  `GameFacts` told 275 heroes' facts. A derivation of a player's facts is about 20 µs
+  (`derive_battle_hero` and each stack's numbers, the engine's); deriving only the changed heroes
+  (the Alliance's flag joins them) would cut the rest, not built.
+- **The client:** the hot seat's seats fold it (`Seat::fold`); `Host::facts` and `Local`'s gone,
+  `HotSeat::facts` reads the seat's view, so the creature dialog, the hero screen and the status
+  window read a hero's facts as a server's client will; the record player folds it
+  (`engine::played`). `MCL-STUB-100` lifted.

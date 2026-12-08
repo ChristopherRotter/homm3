@@ -189,8 +189,8 @@ use h3_battle::{BattleSide, LegalCommands};
 use h3_contracts::{HeroId, PlayerId};
 use h3_game::computer::{Memory, choose};
 use h3_game::{
-    Actor, BitGrid, GameCommandError, GameRuleset, GameSetup, GameSetupError, GameState, NoopSink,
-    OpenBattle, Sink, SystemCommand, Viewer as EngineViewer,
+    Actor, BitGrid, FactsInputs, GameCommandError, GameRuleset, GameSetup, GameSetupError,
+    GameState, NoopSink, OpenBattle, Sink, SystemCommand, Viewer as EngineViewer,
 };
 use h3_kernel::{Rng, StreamId};
 
@@ -208,8 +208,8 @@ use crate::RECORD_FORMAT_VERSION;
 use crate::codec;
 use crate::map;
 use crate::wire::game::{
-    Decision, GameAnswer, GameClock, GameCommand, GameEvent, GameManifest, GameQuery,
-    GameRecordHeader, GameReject,
+    Decision, GameAnswer, GameClock, GameCommand, GameEvent, GameManifest, GameObservation,
+    GameQuery, GameRecordHeader, GameReject, HeroFacts, facts_changed,
 };
 use crate::wire::{ClientMessage, GoodbyeReason, Observation, Phase, Refusal, ServerMessage};
 pub use bounds::CommandBounds;
@@ -425,6 +425,10 @@ struct Viewer {
     /// Its open decision as it was last told it, by its snapshot or a `GameDecision` (E24 M8
     /// T3a): the view [`map::game::decision`] compares with after a command.
     decision: Option<Decision>,
+    /// Its own heroes' facts as it was last told them, by hero, by its snapshot or a `GameFacts`
+    /// (E24 M8 T3c), with what they were made of: after a command they are derived again
+    /// ([`map::game::facts_from`]) only when these changed.
+    facts: (FactsInputs, Vec<(u16, HeroFacts)>),
 }
 
 impl Viewer {
@@ -468,6 +472,7 @@ impl Viewer {
                 painter.texts.decision(&mut observation.decision);
             }
             self.decision.clone_from(&observation.decision);
+            self.facts = (FactsInputs::of(state, to), own_facts(&observation));
             self.post(to, |n| ServerMessage::GameSnapshot { n, observation }, out);
         }
         due
@@ -1048,6 +1053,7 @@ impl<'r> GameSession<'r> {
             clock: (GameClock::default(), None),
             told: pictures::Told::default(),
             decision: None,
+            facts: (FactsInputs::default(), Vec::new()),
         };
         let mut clock = clock::Timers::new(options.clock, state.players());
         clock.sync(&state, None);
@@ -1151,6 +1157,10 @@ impl<'r> GameSession<'r> {
         viewer.battle = own_battle(&self.state, player).map(BattleKey::of);
         viewer.explored = explored(&self.state, player);
         viewer.decision.clone_from(&observation.decision);
+        viewer.facts = (
+            FactsInputs::of(&self.state, player),
+            own_facts(&observation),
+        );
         viewer.post(
             player,
             |n| ServerMessage::GameSnapshot { n, observation },
@@ -2458,6 +2468,18 @@ impl<'r> GameSession<'r> {
                 viewer.decision.clone_from(&decision);
                 viewer.post(player, |n| ServerMessage::GameDecision { n, decision }, out);
             }
+            // Its own heroes' facts, which no event carries (E24 M8 T3c, `MCL-STUB-100` lifted):
+            // those that are not what it was last told, derived again only when what they are
+            // made of changed.
+            if !viewer.facts.0.is_of(&self.state, player) {
+                let inputs = FactsInputs::of(&self.state, player);
+                let now = map::game::facts_from(self.rules, &inputs);
+                let facts = facts_changed(&viewer.facts.1, &now);
+                viewer.facts = (inputs, now);
+                if !facts.is_empty() {
+                    viewer.post(player, |n| ServerMessage::GameFacts { n, facts }, out);
+                }
+            }
             let open = own_battle(&self.state, player);
             let key = open.map(BattleKey::of);
             // By its identity (E16 M5 T12): a battle started for the player while its first is
@@ -2568,6 +2590,14 @@ fn choices(
     });
     core::iter::once(choice)
         .chain(legal.iter().copied())
+        .collect()
+}
+
+/// The own heroes' facts `observation` holds (E24 M8 T3c), by hero: what its viewer was told of them
+/// by it.
+fn own_facts(observation: &GameObservation) -> Vec<(u16, HeroFacts)> {
+    (observation.heroes.iter())
+        .filter_map(|info| info.facts.clone().map(|facts| (info.id, facts)))
         .collect()
 }
 

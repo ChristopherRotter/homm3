@@ -943,6 +943,8 @@ pub fn played(
             ServerMessage::GameDecision { decision, .. } => {
                 observation.decision_told(decision.as_ref());
             }
+            // E24 M8 T3c (v127): its own heroes' facts as the session told them.
+            ServerMessage::GameFacts { facts, .. } => observation.facts_told(facts),
             ServerMessage::GameTurn { .. } => close(
                 &mut open,
                 &observation,
