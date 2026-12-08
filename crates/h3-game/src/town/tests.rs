@@ -1108,6 +1108,7 @@ mod offer;
 mod open;
 mod pool;
 mod portal;
+mod puzzle;
 mod recruit;
 mod rows;
 mod siege;

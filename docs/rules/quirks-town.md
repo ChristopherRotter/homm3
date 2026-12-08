@@ -357,6 +357,19 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Regression test: `crates/h3-game/src/town/tests/income.rs`, `twn_quirk_27_two_treasuries_each_pay_a_tenth_of_the_same_gold_and_the_treasury_saturates`; `crates/h3-towns/src/income.rs`, `a_treasury_ever_built_gives_its_percent_of_the_gold`
 - Decided by / date: the user, 2026-12-01 (TWN-Q39; decision 245 (4)); entered by E09 T68a, 2026-12-02
 
+### TWN-QUIRK-28 — A look at the puzzle map reseeds the game's generator
+- Class: fix, no flag (a view that changes the state; quirk candidate T-34, fixed in every profile, the user's acceptance of the survey's calls at the checkpoint, 2026-12-04, TWN-Q43; the epic's decision 278)
+- Context / rules affected: town, the puzzle map (TWN-PUZ-001, TWN-PUZ-002; E09 T81a)
+- Original behavior: every look at the puzzle (`puzzle_map_show` 0x41A7F0: a human's first Obelisk visit, the Adventure Options' button, the key; the computer's `puzzle_map_compute` 0x52C9B0 at its Obelisk visit, its turn's start and after a dig) reseeds the one generator from the colour (`puzzle_pieces_revealed` 0x4BAF00, before the count's test, so at 0 pieces too) and, with obelisks, again from the Grail's tile (`puzzle_origin` 0x4CEA70) with two draws, so the game's later draws depend on whether and how often a player looked.
+- Intended/expected behavior: the puzzle is a projection built on request (`h3_game::puzzle`), a pure function of the state: the walk's and the view's generators are a local port of the C runtime's, seeded as the original seeds them, never a stream of the game (ADR-0003); the state is the same whether or how often a player looks.
+- Impact: none on the pieces and the view a player sees (the same seeds give the same pictures); the original's later draws after a look (the battles', the computer's, the week's) are not reproduced, as no engine stream is the original's one generator.
+- Community status: VCMI 1.7.5 draws nothing for the puzzle (a fixed order per faction, the view centred); the wiki is silent.
+- Sources: code reading (E09 T73; survey `docs/rules/surveys/E09-travel-grail.md` §5, §12.2 T-34); no batch row (moot by construction).
+- Flag: none (fixed in every profile)
+- Defaults: faithful = fixed, strict-fixed = fixed
+- Regression test: `crates/h3-game/src/town/tests/puzzle.rs`, `a_player_s_puzzle_shows_its_team_s_pieces_and_the_terrain_they_uncover` (the state hash unchanged by looks) and `the_view_shows_nothing_off_the_map_and_no_seed_of_the_game`
+- Decided by / date: the user, 2026-12-04 (TWN-Q43; the epic's decision 278); entered by E09 T81a, 2026-12-08
+
 ### TWN-QUIRK-29 — The Castle Gate sends an ally's visitor
 - Class: fix-optional (the user, 2026-12-04, TWN-Q43, quirk candidate T-35; the epic's decision 279; the agent recommended `faithful`)
 - Context / rules affected: town, the Castle Gate (TWN-CGT-001; E09 T79a)

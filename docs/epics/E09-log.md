@@ -9259,3 +9259,59 @@ twice: 5c41003 (E24 M8 T2c2a took protocol v118: T80a's event moved to **v119**)
 - Versions: the adventure state hash v33 (T80a's, with the Grail's block), the protocol v120 (at
   the merges). Ids: decisions next 304; `TWN-QUIRK-31` entered; `TWN-STUB-25` registered (next
   `TWN-STUB-26`).
+
+### T81a — the puzzle map's projection: the count, the walk, the view, the mask (2026-12-08)
+
+Baseline: CI's run on `master` bedc71e (every gate green but the bench, red since #1523, the
+map-client sub-lane 2's `h3-towns` fix, merged with its bench red; #1527 re-baselines the four
+workloads; T80's #1524 and the AI lane's #1526 green on their own). The setup's full run stopped
+in `test`: the task's first files sat in the main clone while it compiled, so it was killed and
+the work moved to a worktree. 57 files staged from the PC at the start. The cut (decision 304, the
+user): T81a now, T81b (the wire, the env's observation) next, one branch `town/e09-t81`, its one
+pull request at T81b's end; the half-shown column at its shown half's centre.
+
+- **The reading re-read** (`scripts/exe.py`): `puzzle_pieces_revealed` 0x4BAF00 (the count's x87
+  steps, the reseed, the walk: a step `random_between(1, 5)` over set ranks below 47, the fallback
+  `random_between(1, ebx)` to the k-th clear rank, `ebx` the clear ranks below the last),
+  `puzzle_origin` 0x4CEA70 (the seed 67843 x + 81901 y + 79451, the column's draw then the row's),
+  `random_between` 0x50B230 (no draw at `high <= low`), `crt_rand` 0x617E5C. A Python model gave
+  every rank set of rows TWN-8-1 and TWN-8-2 before the port (a throwaway, not committed).
+- **`h3-towns`** (`puzzle.rs`, the lane's): `Crt` (the C runtime's generator, private);
+  `PuzzleParams::uncovered(n, v)` (TWN-PUZ-001: `X87` and `SignedX87` in the original's order,
+  each `f32` store rounded to 24 bits; 0 at n = 0, P at v = n), `ranks(colour, count)` (the walk,
+  P pieces in place of 48), `origin(grail)` (TWN-PUZ-002, signed, not clamped), `shown(puzzle,
+  uncovered)` (row by row: a tile in sight when the doubled centre of its shown part lies in some
+  piece and in no covered one; each piece's rows and columns found by `partition_point` over the
+  rising centres); `Puzzle::pieces(ranks)`.
+- **`h3-game`** (`town/puzzle.rs`, the lane's; `lib.rs`' export `cross-lane`): `puzzle(state,
+  rules, viewer) -> Option<PuzzleView>` (none for a player not of the game or a part without a
+  record); the viewer's colour, the pool's faction (else the first record's), the static map's
+  `obelisk_count`, the team's `obelisks_visited`, the place `StaticMap::grail` with n > 0 for a
+  map; each tile `Covered`, `Outside` (off the map: below 0 or past it) or `Terrain` on the
+  Grail's level. Nothing stored, nothing drawn from the game's streams.
+- **Tests**: `h3-towns`' `puzzle/tests.rs` (the generator against MSVC's `rand` after `srand(1)`;
+  the count's TWN-8-1 cells and every cell n ≤ 48 against an IEEE double model of the x87 steps
+  at 53 bits, P below n; the walk's recorded ranks of both rows, each colour's order, P = 64; a
+  rank's piece; the origin against the model at six tiles and its ±2 bounds; the mask's tabs, a
+  gap, the half column at 72 of a view of 80); `h3-pack-towns`' `the_original_puzzles` (the
+  Castle's recorded pieces 2, 4, 7, 19, 45, 47 and 2, 4, 7, 19, 39, 46; every faction's 19 × 17
+  tiles hidden with no piece uncovered and in sight with all, so the 584 test holds on the
+  original pieces); `h3-game`'s `town/tests/puzzle.rs` (a team's mark on a map of two Obelisks,
+  the terrain in sight and off the map, blue's covered view, the state hash unchanged; the
+  Grail by the corner and two game seeds; no map without Obelisks or without a place; a player
+  without a faction; no part, no puzzle). The hire tests' `rules_with` made `pub(super)`.
+- **Measured** (a throwaway test in `h3-pack-towns` under callgrind, release, the Castle's 48
+  pieces, 1 000 projections at varied counts and places): `shown` 72 100 Ir a call, then 21 000
+  with the spans (the scan of every column per piece row dropped); `ranks` 2 500, `uncovered`
+  1 000, `origin` and `pieces` inlined; about 24 400 Ir a projection with the game's 323 terrain
+  reads. No hot path touched (nothing calls it in play), so no bench workload moves.
+- **Docs**: TWN-PUZ-001 (`verified`: the port gives every recorded count and rank set) and
+  TWN-PUZ-002 (`implemented`) in the catalog, `TWN-QUIRK-28` entered, `puzzle_pieces_revealed`
+  and `puzzle_origin` marked ported in `docs/exe/map.toml`, the design note's §147 "As built".
+- **For T81b**: the protocol's puzzle view (the count v of n folded from `ObeliskVisited`, the
+  pieces, the tiles by place), the server's pictures for the shown tiles (the terrain pictures
+  and the non-flat objects' templates at the tiles' map positions, server-side; a frame query of
+  the origin kept off the wire), the env's observation (rebuilt on a change of the team's marks,
+  not each step: 24 400 Ir).
+- Versions: none moved (no state, hash or encoding). Ids: decisions next 305; `TWN-QUIRK-28`
+  entered.

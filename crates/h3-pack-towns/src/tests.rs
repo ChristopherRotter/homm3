@@ -937,6 +937,7 @@ fn the_original_packs_compile_with_every_faction() {
     the_original_requirements_costs_and_shipyards(&sod, &core);
     the_original_growth_roles(&sod, &core);
     the_original_travel_and_grail_parts(&roe, &sod, &core);
+    the_original_puzzles(&sod, &core);
     // The growth's parameters (E09 T25a, design §38).
     assert_eq!(
         params.week,
@@ -1504,6 +1505,32 @@ fn the_original_travel_and_grail_parts(roe: &TownRuleset, sod: &TownRuleset, cor
         let bottom = record.puzzle.pieces.iter().map(|p| p.y + p.height);
         let wide = if record.faction == conflux { 595 } else { 592 };
         assert_eq!((right.max(), bottom.max()), (Some(wide), Some(544)));
+    }
+}
+
+/// The original packs' puzzles in the puzzle's arithmetic (TWN-PUZ-001, -002; E09 T81a): the
+/// Castle's pieces of batch rows TWN-8-1 and TWN-8-2 (red's and blue's first six through the one
+/// order table), and every faction's pieces covering the view whole, its half-shown last column
+/// tested at its shown half's centre (decision 304): every tile hidden with no piece uncovered,
+/// every one in sight with all of them.
+fn the_original_puzzles(sod: &TownRuleset, core: &Ruleset) {
+    // covers: TWN-PUZ-001, TWN-PUZ-002
+    let params = sod.params().unwrap().puzzle;
+    let castle = &sod
+        .town(core.faction_by_key("base:castle").unwrap())
+        .unwrap()
+        .puzzle;
+    let pieces = |colour, count| {
+        let pieces = castle.pieces(params.ranks(colour, count));
+        (0..48).filter(|&p| pieces >> p & 1 == 1).collect::<Vec<u8>>()
+    };
+    assert_eq!(params.uncovered(5, 1), 6);
+    assert_eq!(pieces(0, 6), [2, 4, 7, 19, 45, 47]);
+    assert_eq!(pieces(1, 6), [2, 4, 7, 19, 39, 46]);
+    assert_eq!(params.tiles(), [19, 17]);
+    for record in sod.towns() {
+        assert_eq!(params.shown(&record.puzzle, 0), vec![false; 19 * 17]);
+        assert_eq!(params.shown(&record.puzzle, (1 << 48) - 1), vec![true; 19 * 17]);
     }
 }
 

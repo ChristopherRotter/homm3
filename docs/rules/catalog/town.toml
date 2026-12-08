@@ -3118,3 +3118,71 @@ quirks   = ["TWN-QUIRK-31"]
   ref        = "docs/epics/E09-design.md section 148; E09 decisions 283 (the place static, the presence in the state), 284 (never in a view), 287 call 6 (the setup stream's last draws) and 303 (T80's cut); TD-46 the original's"
   confidence = "high"
   note       = "Regression tests: crates/h3-adventure/src/town/grail/tests.rs (radius 0, no Grail, the box and its order, the draws, the other level, the diggable test, TWN-QUIRK-31, the hash), crates/h3-game/src/town/tests/grail.rs (the new game's last draws)."
+
+[[rule]]
+id       = "TWN-PUZ-001"
+title    = "The puzzle map's count and pieces"
+context  = "town"
+status   = "verified"
+summary  = "A player's puzzle map shows as many pieces uncovered as its team's Obelisk marks give: with n Obelisks numbered on the map (TWN-OBL-001) and v of them marked by the player's team, none at n = 0, every piece at v = n, else trunc((P - n) * t + v) with P the town part's puzzle pieces (48), r = f32(v / n) and t = f32((r + 1) * r / 2), in the original's x87 steps (each operation rounded to 53 bits, each store to f32 to 24 bits: h3_kernel's X87); at n = 5 the counts 6, 14, 23, 34, 48, at n = 4 7, 18, 31, 48. The typed code's bonus byte is a cheat's: none. The uncovered ranks are the first c of the player's colour's walk: the C runtime's generator seeded with colour x 424909 + 423869 (a local port, never a stream of the game: TWN-QUIRK-28), each piece from rank 0 stepping random_between(1, 5) over the ranks already uncovered, falling back, when a step reaches the last rank, to the k-th covered rank below it with k random_between(1, the covered ranks below the last); so rank 0 first, the last only with every piece, each count's ranks holding the smaller counts'. Rank k uncovers the piece the order of the player's chosen faction's record gives it (the setup's resolved choice; a player without one, the part's first record's: the engine's call). A projection built on request (h3_game::puzzle), never stored: the state is the same whether or how often a player looks. E09 T81a (design note section 147): h3_towns' PuzzleParams::uncovered, ranks and Puzzle::pieces, h3_game's town::puzzle."
+numeric  = "integer"
+quirks   = ["TWN-QUIRK-28"]
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T73, second look; T81a re-read; survey E09-travel-grail.md section 5): puzzle_pieces_revealed 0x4BAF00 read whole (the count's x87 steps 0x4BAF71 to 0x4BAFB0 with crt_ftol, 48 at v = n, the bonus byte game +0x20B08 + 0x168 x colour + 0x38, 0 without obelisks; the reseed 0x4BB072, the walk 0x4BB087 to 0x4BB149 over puzzle_shown_mask 0x6976E8); random_between 0x50B230, set_random_seed 0x50C5F0, crt_rand 0x617E5C; puzzle_piece_order 0x681F64 through puzzle_dialog_construct 0x52C1E0 with the player's chosen faction (game +0x1F6B0)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E09-batch-8a.md and E09-batch-8a-run2.md, batch TWN-8 rows TWN-8-1 and TWN-8-2 (E09 T75; survey E09-travel-grail.md section 13.1): red's counts 6, 14, 23, 34, 48 on five obelisks and its ranks [0, 1, 2, 4, 5, 6], then [0 to 2, 4 to 12, 14, 15], [0 to 20, 22, 24], [0 to 32, 35]; blue's [0, 1, 3, 4, 5, 10] and [0, 1, 3 to 12, 14, 16]; the Castle's pieces 2, 7, 47, 4, 19, 45 and 2, 7, 39, 4, 19, 46"
+  retrieved  = "2026-12-05"
+  confidence = "high"
+  note       = "Marked verified by E09 T81a: the port gives every recorded count and rank set (h3_towns puzzle tests, h3-pack-towns' original packs' test)."
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "VCMI 1.7.5, as read by survey E09-travel-grail.md sections 11.1 and 12.1 (TD-43, TD-44): the count linear, 48 v / n (9, 19, 28, 38 at n = 5); a fixed order per faction, no colour"
+  url        = "https://github.com/vcmi/vcmi/tree/1.7.5"
+  retrieved  = "2026-12-04"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Heroes 3 wiki, Obelisk (survey E09-travel-grail.md sections 11.2 and 12.1, TD-43): the original's formula but 13 pieces at n = 5, v = 2 (refuted by TWN-8-1: 14)"
+  url        = "https://heroes.thelazy.net/index.php/Obelisk"
+  retrieved  = "2026-12-04"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md section 147; E09 decisions 277 (TD-43, TD-44 the original's), 278 (TWN-QUIRK-28 fixed), 287 call 7 (the arithmetic pinned, the generators local) and 304 (T81's cut)"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-towns/src/puzzle/tests.rs (the count against an IEEE double model of every cell, the walk's recorded ranks and its order per colour, a rank's piece), crates/h3-pack-towns/src/tests.rs the_original_puzzles (the Castle's recorded pieces), crates/h3-game/src/town/tests/puzzle.rs (the team's marks, the faction, a pure projection)."
+
+[[rule]]
+id       = "TWN-PUZ-002"
+title    = "The puzzle map's view, masked by the pieces"
+context  = "town"
+status   = "implemented"
+summary  = "With numbered Obelisks and a Grail's place (TWN-GRL-001), a player's puzzle map shows the view round the place: its top-left tile the Grail's tile less the town part's puzzle grail (9, 8), then shifted by random_between(-2, 2) on the column and then on the row with the C runtime's generator seeded by column x 67843 + row x 81901 + 79451 of the Grail's tile (local: TWN-QUIRK-28), not clamped, on the Grail's level; the view's tiles the part's view (592 x 544) in tiles (32): 19 x 17, the last column half shown. Masked by the pieces (decision 284): a view tile is in sight when the centre of its shown part lies in a piece of the player's faction's puzzle and in no covered piece (the last column at its shown half's centre, 584: decision 304), so nothing shows at a piece's tabs; a tile in sight is its terrain there, or nothing off the map. The view's tiles go by their place in the view, never with the map's coordinates of its origin, and the Grail's tile is never marked, even with every piece uncovered or after the dig (the original's mark, T-41, does not arise): the place can only be inferred. Without Obelisks or without a place: the pieces alone, no map. The objects' pictures are a client's (the map's picture layer), the engine giving each tile in sight its terrain. E09 T81a (design note section 147): h3_towns' PuzzleParams::origin and shown, h3_game's town::puzzle (PuzzleView, PuzzleTile)."
+numeric  = "integer"
+quirks   = ["TWN-QUIRK-28"]
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T73, T77a; T81a re-read; survey E09-travel-grail.md section 5): puzzle_origin 0x4CEA70 read whole (the Grail's tile +0x1F690, +0x1F692 less 9 and 8, the reseed 0x4CEAEF, two random_between(-2, 2), the 10-bit fields); puzzle_map_show 0x41A7F0 read whole (the screen's rectangle from (8, 8), 592 x 544, the adventure view in tiles of 32 without rivers, roads, flat objects, heroes or shroud, the Grail's mark at its true tile)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "VCMI 1.7.5, as read by survey E09-travel-grail.md sections 11.1 and 12.1 (TD-45): the view centred on the Grail, no shift"
+  url        = "https://github.com/vcmi/vcmi/tree/1.7.5"
+  retrieved  = "2026-12-04"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md section 147; E09 decisions 277 (TD-45 the original's), 278 (TWN-QUIRK-28 fixed), 284 (masked, the place never disclosed), 287 call 8 and 291 (view-local), 304 (T81's cut; the half-shown column at its shown half's centre)"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-towns/src/puzzle/tests.rs (the shift against a model of the C runtime, the shown tiles: tabs, gaps, the half column), crates/h3-pack-towns/src/tests.rs the_original_puzzles (every faction's pieces cover the 19 x 17 tiles), crates/h3-game/src/town/tests/puzzle.rs (the terrain in sight, off the map, the game's seed, no map without Obelisks or a place)."

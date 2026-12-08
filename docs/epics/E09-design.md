@@ -4967,6 +4967,22 @@ profile, decision 278).
 - **Whose:** each player sees its own; the env's observation carries the same projection
   (§154); the server's projection and the protocol the same (`docs/06-security.md`, T76).
 
+**As built at T81a** (decision 304; `E09-log.md`): the arithmetic in `h3-towns` beside the part's
+puzzle (`puzzle.rs`: `PuzzleParams::uncovered`, `ranks`, `origin`, `shown`, `Puzzle::pieces`; the
+C runtime's generator a private port), the projection in `h3-game`'s `town/puzzle.rs`
+(`h3_game::puzzle` → `PuzzleView { obelisks, visited, faction, pieces, columns, tiles }`, each
+`PuzzleTile` `Covered`, `Outside` or `Terrain`). Call 7 amended: the count computed in
+`h3_kernel`'s `X87` (the original's steps exactly, no float), the table pinned by the test against
+an IEEE double model of every cell, not kept as data. The parts' pieces P in place of 48 (the
+walk's last rank P − 1). A centre in no piece stays hidden (the original packs' pieces cover the
+view whole). The player's faction the pool's resolved choice; a player without one sees the
+part's first record's puzzle (the engine's call). The engine's tiles carry the terrain only: the
+non-flat objects' pictures are the map's picture layer's, the server's to add at T81b by the
+shown tiles (never their coordinates on the wire). Cost: about 24 400 Ir a projection on the
+original's 48 pieces (`shown` 21 000 after a span search per piece, 72 100 before; the walk
+2 500, the count 1 000), so the env must not rebuild it each step (T81b: on a change of the
+team's marks).
+
 ### 148. The Grail's place (TWN-GRL-001; TD-46; `TWN-QUIRK-31`)
 
 Drawn once at the new game (decision 283; §6), **after the setup stream's existing draws** (call 6),

@@ -10,13 +10,14 @@ tasks in `E09-log.md`; increments 1 to 7 (closed by T10, T20, T30, T41, T51, T61
 `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T81** (queued; T77a's point: the 19th column's centre lies on the shown edge, 592, in no
-piece but the Conflux's, so the plain centre test would always show it: test the centre of a
-tile's shown part, 584, or leave the column out; `E09-log.md` T77a): the puzzle (§147;
-TWN-PUZ-001, -002; `TWN-QUIRK-28`; T80a left the views' obelisk count, v of n, to it:
-`AdventureState::obelisks_visited`, `StaticMap::obelisk_count`, `ObeliskVisited`'s fold): the pinned count, the
-colours' walks, the view, the masked view-local projection (decision 284), the observation, the
-wire; the projection's cost measured.
+**E09 T81b** (queued; `cross-lane`; decision 304: continues `town/e09-t81`, T81a done there,
+`E09-log.md` T81a "For T81b"): the puzzle on the wire and in the env (§147, §153, §154): the
+protocol's puzzle view (the count v of n folded from `ObeliskVisited`, the pieces, the tiles by
+their place; the version the next at merge), the server's projection with the map's pictures for
+the shown tiles (terrain pictures and the non-flat objects' templates, by the tiles' map
+positions server-side; never the origin on the wire), the env's observation (rebuilt on a change
+of the team's marks, not each step: about 24 400 Ir a projection); then the one `cross-lane` pull
+request of the branch.
 
 **E09 T82** (queued; `cross-lane`): the dig (§149; TWN-DIG-001; `TWN-QUIRK-33`; `ADV-STUB-23`
 lifted): `AdventureCommand::Dig`, its refusals, the Hole, the find, `grail_finder`, the env's 8
@@ -36,15 +37,6 @@ maps (§156), the properties, the benchmarks, `--with-original-data`.
 increment 9 (decision 272) refined.
 
 ## Inbox
-
-- 2026-12-08 (`map-client-sub2`, E24 M7 T4c2, `map-client/e24-m7-t4c2`, `cross-lane` with the
-  user's consent; **for your review**): `h3_towns::build`'s refusal offered *any* building
-  automatic with an upgraded horde that supersedes it as that horde, so an upgraded dwelling
-  beside its standing base horde (a Castle's 39 with 18) was refused as `OfferedAs(19)`, and 19
-  requires 39: never buildable; the original builds it (`hall-build-horde`, recorded at M7 T4b).
-  Now only a building of role `horde` is offered so (`refusal`'s test, `offered_as`'s doc);
-  TWN-BLD-003's summary amended; `the_hall_offers_a_horde_as_its_upgraded_horde` holds the case.
-  No hash moved; the adventure replays verify and the bot reports regenerate unchanged.
 
 - 2026-12-07 (`map-client-sub2`, E24 M7 T4c1, `map-client/e24-m7-t4c1`; **for your view, when
   you take MCL-Q300**): the hall names a never buildable Shipyard by its cause (no boat spot
