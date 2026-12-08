@@ -85,12 +85,15 @@
 //! open battle the seat only sees gets none: its messages then go on as before at the next
 //! `GameEvents` or the call's end); a seat's turn, level-up and battle read from its own view.
 
+use std::collections::BTreeSet;
+
 use h3_battle_client::game_seat::{GameSeat, ToHost};
 use h3_battle_client::live::Question;
 use h3_contracts::PlayerId;
 use h3_game::GameRuleset;
 use h3_game::GameSetup;
 use h3_map_view::engine::{GameRecord, Live};
+use h3_map_view::hero::Held;
 use h3_protocol::codec;
 use h3_protocol::wire::game::{
     AdventureEvent, ArmyStack, Decision, GameAnswer, GameClock, GameCommand, GameEvent,
@@ -99,6 +102,7 @@ use h3_protocol::wire::game::{
 use h3_protocol::wire::{ServerMessage, Side};
 use h3_sim::adventure::replay::Replay;
 
+use crate::held::Read;
 use crate::host::{Auto, AutoPlayed, GAME, Host, Local, Told, ends};
 pub use crate::host::{TURN_MINUTES, UNLIMITED, clock};
 use crate::play::Game;
@@ -130,6 +134,10 @@ pub struct Seat {
     /// How many of its own turns' starts it was told (E24 M5 T8, F1, R1-1): a view knows its
     /// turn passed even when the same player's next one runs (a timed turn's end with one human).
     turns: u32,
+    /// The combinations its hero screens asked of after a drop or saw equipped (E24 M6 T3c2b2,
+    /// design-m6 §6.14: the original's player record bits +0xE8, the client's per session, the
+    /// user's choice at T3c2b's cut; lost when a game is reloaded), by the combination's number.
+    pub combinations: BTreeSet<u32>,
 }
 
 impl Seat {
@@ -146,6 +154,7 @@ impl Seat {
             clock: None,
             n: 0,
             turns: 0,
+            combinations: BTreeSet::new(),
         }
     }
 
@@ -775,6 +784,21 @@ impl<'r> HotSeat<'r> {
     #[must_use]
     pub fn army(&self, player: PlayerId, hero: u16) -> Option<Vec<ArmyStack>> {
         self.host.army(player, hero)
+    }
+
+    /// What `player`'s own hero `hero`'s screen reads while the artifact `held` is on its cursor
+    /// ([`Host::artifact_held`], E24 M6 T3c2b2, `MCL-STUB-106`), none for a hero not its own.
+    #[must_use]
+    pub fn artifact_held(&self, player: PlayerId, hero: u16, held: &Held) -> Option<Read> {
+        self.host.artifact_held(player, hero, held)
+    }
+
+    /// `player`'s hero screens' combinations now `combinations` ([`Seat::combinations`], E24 M6
+    /// T3c2b2): kept for its next screen; nothing for a player not of the game.
+    pub fn remember(&mut self, player: PlayerId, combinations: BTreeSet<u32>) {
+        if let Some(seat) = self.seats.get_mut(player.index()) {
+            seat.combinations = combinations;
+        }
     }
 
     /// `player`'s own hero `hero`'s facts as the engine projects them now (E24 M6 T1b1;

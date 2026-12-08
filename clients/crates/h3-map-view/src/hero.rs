@@ -59,7 +59,9 @@ use alloc::vec::Vec;
 
 use h3_content::ArtifactSlotId;
 use h3_kernel::Handle;
-use h3_protocol::wire::game::{Formation, GameObservation, HeroDetails, HeroInfo, Loss, MapHero};
+use h3_protocol::wire::game::{
+    ArtifactPlace, Formation, GameObservation, HeroDetails, HeroInfo, Loss, MapHero,
+};
 use h3_ui::message::MessageBox;
 use h3_ui::stats::{HeroList, describe};
 use h3_ui::text::{Args, Catalogue};
@@ -669,6 +671,28 @@ pub fn dropped(
             Ask::Assemble(whole) => Dropped::Completes(whole),
         })
     })
+}
+
+/// The combination the close's give-back of the held artifact to `to` remembers
+/// (`hero_screen_destroy` 0x4E1550's `hero_give_artifact` 0x4E3070, which asks nothing and builds
+/// nothing there; E24 M6 T3c2b2, design §6.14): a combination its own, a part the combination it
+/// completes at the worn position it goes to ([`Screen::dropped`]'s, the screen's while it is
+/// held: SoD's); none else (a part carried, an artifact of no combination, before SoD).
+#[must_use]
+pub fn given_back(screen: &Screen, to: ArtifactPlace) -> Option<u32> {
+    let at = match to {
+        ArtifactPlace::Worn { position } => screen.positions.iter().position(|&e| e == position),
+        ArtifactPlace::Backpack { .. } => None,
+    };
+    screen
+        .dropped
+        .iter()
+        .enumerate()
+        .find_map(|(p, dropped)| match *dropped {
+            Some(Dropped::Whole(c)) => Some(c),
+            Some(Dropped::Completes(c)) if at == Some(p) => Some(c),
+            _ => None,
+        })
 }
 
 /// A listed hero's quick view of `map_hero` and `info` in `view` (E24 M6 T3b2b2): the status

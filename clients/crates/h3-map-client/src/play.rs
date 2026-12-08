@@ -52,7 +52,7 @@
 //! the game's adventure replay ([`HotSeat::replay`]); both also when play stops with an error
 //! (E24 M5 T8, F1, R1-4: the game so far).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -65,6 +65,7 @@ use h3_game::{
     Actor, FactionChoice, GameCommand as EngineCommand, GameRuleset, GameSetup, GameState,
 };
 use h3_map_view::engine::{self, GameRecord, Leveled, Live};
+use h3_map_view::hero::Held;
 use h3_protocol::wire::game::{
     AdventureCommand, Answer, ArmyStack, Decision, GameAnswer, GameCommand, GameEvent,
     GameObservation, GameQuery, HeroFacts, Moves, Pos as WirePos, TownCommand, TownOffer,
@@ -73,6 +74,7 @@ use h3_render::Bugs;
 use h3_sdl::{Config, Window};
 
 use crate::files;
+use crate::held::Read;
 use crate::hot_seat::{self, HotSeat, Left};
 use crate::paint::Seated;
 use crate::window::{self, Ended, Host, Source};
@@ -701,6 +703,26 @@ impl window::Session for Viewed<'_, '_> {
     fn facts(&self, hero: u16) -> Option<HeroFacts> {
         // The engine's projection (E24 M6 T3a, MCL-STUB-100): the fold keeps facts as they were.
         self.hot.facts(self.player, hero)
+    }
+
+    fn artifact_moves(&self) -> bool {
+        true
+    }
+
+    fn artifact_held(&self, hero: u16, held: &Held) -> Option<Read> {
+        // The engine's own reads (E24 M6 T3c2b2, MCL-STUB-106): no query asks them over the wire.
+        self.hot.artifact_held(self.player, hero, held)
+    }
+
+    fn combinations(&self) -> BTreeSet<u32> {
+        self.hot
+            .seat(self.player)
+            .map(|seat| seat.combinations.clone())
+            .unwrap_or_default()
+    }
+
+    fn remember(&mut self, combinations: BTreeSet<u32>) {
+        self.hot.remember(self.player, combinations);
     }
 
     fn view(&self) -> Option<GameObservation> {

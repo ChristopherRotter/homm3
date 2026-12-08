@@ -70,6 +70,12 @@ book = 1
 battle_def = "crcombat.def"
 battle_frame = 6
 battle_hot = [0, 0]
+# An artifact held on the cursor (the mouse manager's type 4, cursor_defs 0x67FF38; E24 M6 T3c2b2,
+# design-m6 §6.14): the hero screen's pick-up sets the artifact's frame (mouse_set_cursor(artifact,
+# 4) at 0x4DDF41); every frame's hot spot 0x67FF50 + (4 x 144 + frame) x 8 is (22, 22), read: the
+# 44-pixel picture centred on the mouse.
+artifact_def = "artifact.def"
+artifact_hot = [22, 22]
 
 # The adventure screen's dialog (E24 M3 T2a; design §4.1: adventure_dialog_create 0x401510, the
 # manager's +0x44): at (0, 0), its items in the executable's order, each with its control id (the

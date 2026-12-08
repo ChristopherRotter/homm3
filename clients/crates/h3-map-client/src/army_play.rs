@@ -403,6 +403,10 @@ impl Dialog for Hosted<'_, '_> {
         }
     }
 
+    fn artifact(&self) -> Option<u32> {
+        self.hero.as_ref().and_then(HeroScreen::artifact)
+    }
+
     fn closed(&self) -> Option<Closed> {
         self.closed.clone()
     }

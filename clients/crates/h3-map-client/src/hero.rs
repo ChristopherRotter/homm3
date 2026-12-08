@@ -345,7 +345,8 @@ impl Run<'_> {
         .ok_or_else(|| format!("no hero screen of hero {hero}"))?;
         if let Some(held) = held {
             let begun = &*self.begun;
-            screen.lit = held::lit(&begun.state, &begun.rules, hero, held, &screen.positions);
+            let takes = held::takes(&begun.state, &begun.rules, hero, held);
+            screen.lit = held::lit(&takes, held, &screen.positions);
             screen.refusal = held::refusal(&begun.state, &begun.rules, hero, held);
             screen.dropped = hero::dropped(self.sources, &screen.artifacts, held.artifact);
         }
@@ -421,13 +422,14 @@ impl Run<'_> {
     }
 
     /// The artifact held on `open`'s cursor given back at the close (`hero_screen_destroy`
-    /// 0x4E1550: `held::give_back`'s move), when one is held.
+    /// 0x4E1550: `held::back`'s place), when one is held.
     fn give_back(&mut self, open: &Open) -> Result<(), String> {
         let Some(held) = open.held() else {
             return Ok(());
         };
         let begun = &*self.begun;
-        if let Some(command) = held::give_back(&begun.state, &begun.rules, self.hero, held) {
+        let back = held::back(&begun.state, &begun.rules, self.hero, held);
+        if let Some(command) = back.and_then(|to| held::give_back(self.hero, held, to)) {
             self.lines.push(format!("given back {command:?}"));
             if let Some(why) = self.apply(command)? {
                 self.lines.push(format!("refused {why}"));
