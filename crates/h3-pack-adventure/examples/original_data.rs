@@ -42,8 +42,10 @@
 //! tables' binary32 bit patterns at counts 1 to 10); the Hill Fort's percents its gold factors;
 //! every creature with an upgrade in the packs is a town's unupgraded creature and its first
 //! upgrade the town table's upgraded one (`creature_is_unupgraded`, `creature_upgrade`); the Altar
-//! and the Hill Fort set the kind mark (check 6). Fails with the mismatches of the first check that
-//! has any.
+//! and the Hill Fort set the kind mark (check 6). Since E12 T9 the scenery (E12's increment 1
+//! design note §8; ADV-OBJ-012): the original packs' `scenery` classes equal the executable's
+//! decoration classes (`object_classes_decoration`, 95 `i32`s), none named twice there. Fails with
+//! the mismatches of the first check that has any.
 //!
 //! `cargo run -p h3-pack-adventure --example original_data -- original-data/install`
 //!
@@ -87,6 +89,11 @@ const NEVER: [u32; 5] = [7, 13, 16, 47, 51];
 const OBJECT_CLASSES_NOT_ENTERED: u32 = 0x0063_AA58;
 /// The executable's 42 classes (u32) whose objects may be entered from above.
 const OBJECT_CLASSES_FROM_ABOVE: u32 = 0x0063_AB00;
+/// The executable's 95 classes (u32) whose settings get the decoration flag +0xC
+/// (`object_classes_decoration`, set by `object_settings_init` 0x41B500; E12 T9).
+const OBJECT_CLASSES_DECORATION: u32 = 0x0063_A854;
+/// The number of classes in [`OBJECT_CLASSES_DECORATION`].
+const DECORATION_CLASSES: usize = 95;
 /// The monoliths' classes, their ways and their types' key prefixes (E08 T103a).
 const MONOLITHS: [(u32, MonolithWay, &str); 3] = [
     (43, MonolithWay::Entrance, "monolith_entrance"),
@@ -518,15 +525,56 @@ fn check(files: &[PathBuf; 8]) -> Result<String, Vec<String>> {
         [&not_entered, &from_above],
     )?;
 
+    // 9. The scenery (E12 T9).
+    let decoration = table(
+        OBJECT_CLASSES_DECORATION,
+        DECORATION_CLASSES,
+        "object_classes_decoration",
+    )?;
+    let scenery = scenery(&part, &decoration)?;
+
     Ok(format!(
         "{} dwelling types match {} CrGen1 + {} CrGen4 rows, their Objects.txt footprints and \
          the executable's creatures; the {} factions' random dwelling tables match the \
-         original's derivation ({} outcomes); {teleporters}; {bonuses}; {banks}; {trades}",
+         original's derivation ({} outcomes); {teleporters}; {bonuses}; {banks}; {trades}; \
+         {scenery}",
         types.len(),
         rows[0].1.len(),
         rows[1].1.len(),
         FACTIONS.len(),
         outcomes.len()
+    ))
+}
+
+/// Check 9 (E12 T9, ADV-OBJ-012): the part's scenery classes against the executable's decoration
+/// classes (`decoration`), each named once there.
+fn scenery(part: &AdventureRuleset, decoration: &[i32]) -> Result<String, Vec<String>> {
+    let mut mismatches = Vec::new();
+    let mut flagged = BTreeSet::new();
+    for &class in decoration {
+        match u32::try_from(class) {
+            Ok(class) if flagged.insert(class) => {}
+            _ => mismatches.push(format!(
+                "object_classes_decoration names class {class} twice or below 0"
+            )),
+        }
+    }
+    let named: BTreeSet<u32> = part
+        .scenery_ranges()
+        .iter()
+        .flat_map(|&[first, last]| first..=last)
+        .collect();
+    for class in flagged.difference(&named) {
+        mismatches.push(format!("class {class} is a decoration but not scenery"));
+    }
+    for class in named.difference(&flagged) {
+        mismatches.push(format!("class {class} is scenery but no decoration"));
+    }
+    done(mismatches)?;
+    Ok(format!(
+        "the {} scenery classes ({:?}) are the executable's decorations",
+        named.len(),
+        part.scenery_ranges()
     ))
 }
 

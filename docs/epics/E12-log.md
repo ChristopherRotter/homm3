@@ -407,3 +407,33 @@ turns, 1 187 727 commands, no refusal and no stall.
 merges of #1523, #1524, #1526, re-baselined by the map-client sub-lane's #1527); fmt and clippy
 fixed after it; `h3-protocol`'s and `h3-server`'s golden tests, the workspace's check.
 
+
+### T9, the import's class rule (2026-12-08, `adventure/e12-t9`, `cross-lane`)
+
+ADV-OBJ-012 (design note §7 to §10), **map import v37**: a class `codes::object_type` does not
+type is a blocker only when the adventure part names it scenery or it is one of E12's five listed
+classes (`h3_map::import::LISTED_BLOCKERS`: 15, 27, 37, 83, 215; `ADV-STUB-24`, new); any other is
+refused, `ImportError::Class(index)` (`import::untyped`, after the typed test, so the hole stays
+typed). **The data** (adventure part v31): a top-level `scenery` of class ranges, inclusive, in
+each pack's `adventure.toml`; base's `[[114, 161], [165, 211]]`; the part keeps the union as
+merged ranges (one form per set), a range running backwards or a class named twice in the
+enabled packs `AdventureCompileError::Scenery`; hashed last; `AdventureRuleset::scenery(class)`
+and `scenery_ranges()`. *Agent's call:* a range in the file is parsed strictly (`ClassRange`, from
+a `Vec<u32>` of two): a `[u32; 2]` field takes a longer TOML array's first two silently
+(`TRAPS.md`). **The checks:** `h3-pack-adventure`'s `original_data` (check 9): base's 95 classes
+are `object_classes_decoration` 0x63A854's, each once there. `h3-map`'s `original_data`: every
+object by outcome, checked against the survey's census (§0, §3.3, moved by the classes typed
+since): typed 99 128 objects of 122 classes, scenery 278 559 of 37, listed 763 of 5 (105, 173,
+106, 265, 114), heroes 284 of 2, boats 118, the Grail 21, nothing else; all 160 maps import. The
+rmg lane's `census` (`--per 20` in each format, both profiles): every generated map imports, no
+`ImportError::Class`.
+
+**Replays and reports:** every golden (168 fixtures, the three shipped maps') patched to
+`import_version = 37` and the part hash `0x57634c3cebf459f2`; all 171 verify unchanged. The bot
+reports regenerated: the `engine.adventure` lines alone (`cross-lane`, the user's consent). The
+server's record test reads the import version from its constant (no change there). No sweep: no
+shipped or generated map imports otherwise. CT-60's line in E18's survey marked done (a shared
+path: its own pull request, `shared/e12-t9-ct60`, #1535). **Checks:** the scoped verify with
+original data green but `check-lane` (`--cross-lane` ok) and `coverage` (`h3-game`'s `setup.rs`
+953, `master`'s); `bench-check` green; `h3-protocol`'s and `h3-server`'s golden tests, the
+workspace's check.

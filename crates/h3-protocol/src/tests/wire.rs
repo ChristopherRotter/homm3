@@ -820,6 +820,37 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             n: 7,
             reveal: reveal(),
         },
+        // E24 M8 T3a (v123): a player's open decision as it sees it, and none.
+        ServerMessage::GameDecision {
+            n: 7,
+            decision: Some(game::Decision::Offer {
+                offer: game::Offer {
+                    hero: 3,
+                    object_type: 12,
+                    anchor: game::Pos {
+                        x: 4,
+                        y: 5,
+                        level: 0,
+                    },
+                    kind: game::OfferKind::Boat {
+                        price: vec![
+                            game::Amount {
+                                resource: 6,
+                                amount: 1000,
+                            },
+                            game::Amount {
+                                resource: 0,
+                                amount: 10,
+                            },
+                        ],
+                    },
+                },
+            }),
+        },
+        ServerMessage::GameDecision {
+            n: 8,
+            decision: None,
+        },
         // E16 M5 T16 (v58): a player's clock.
         ServerMessage::GameClock {
             n: 7,

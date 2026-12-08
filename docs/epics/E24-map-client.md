@@ -412,7 +412,11 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   §8.9; the log's "M8 T2c3a"), **T2c3b done** 2026-12-08 (kept whole by the user, the map's
   bytes whole in one frame: a custom map's fetch after its game, protocol v121, `cross-lane`, and
   `06-security.md`'s rules in a `shared/` pull request; design §8.10; the log's "M8 T2c3b"):
-  **T2c done**. Next T3 (the wire's gaps).
+  **T2c done**. T3 cut in five by the user (2026-12-08; design §8.11: T3a the decision views,
+  T3b the objects' texts and a guards' question's first stack, T3c a hero's facts, T3d what a
+  battle leaves, T3e the fold's other gaps; Auto Combat, MCL-Q98, T6's): **T3a done** 2026-12-08
+  (the session's `GameDecision`, the user's shape over the engine's part events, protocol v123,
+  `cross-lane`; `SRV-STUB-5` lifted; design §8.11; the log's "M8 T3a"). Next T3b.
 
 ### The parallel plan (the user, 2026-12-04)
 

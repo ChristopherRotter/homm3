@@ -126,7 +126,10 @@ pub use pictures::{Pictures, PicturesError, pictures};
 /// v36 (E12 T8c, E12's increment 1 design note §2; ADV-OBJ-010, -011): the Sanctuary (class 80)
 /// typed (the type `sanctuary`, a subclass past 0 refused), no longer a blocker: its entrance is
 /// visited.
-pub const MAP_IMPORT_VERSION: u32 = 36;
+/// v37 (E12 T9, E12's increment 1 design note §7 to §9; ADV-OBJ-012): the class rule: a class
+/// without a type is a blocker only when the adventure part names it scenery or it is one of
+/// E12's five listed classes (`ADV-STUB-24`); any other is refused (`ImportError::Class`).
+pub const MAP_IMPORT_VERSION: u32 = 37;
 
 /// Reads a map file as the game stores it (gzip-compressed) within `limits`.
 ///

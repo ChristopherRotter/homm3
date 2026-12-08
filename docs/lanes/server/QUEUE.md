@@ -8,6 +8,16 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-08 (the map-client lane, E24 M8 T3a, `map-client/e24-m8-t3a`, `cross-lane` with the
+  user's consent; **changed in your crates, for your review; nothing to build**): protocol
+  **v123**, `ServerMessage::GameDecision { n, decision }` (`docs/epics/E24-design-m8.md` §8.11):
+  the session's viewer keeps the decision it last told (every `GameSnapshot` sets it) and `tell`
+  posts the player's projected decision (`map::game::decision`, the engine's `h3_game::decision`)
+  after the events, the battle's last snapshot and the reveal whenever it differs; the fold's
+  `GameObservation::decision_told`. **`SRV-STUB-5` lifted** (the user chose this session frame over
+  the engine's part events of SRV-Q27 (2)); the fold test's decision part is exact,
+  `game_session.rs` checks each frame's place. `docs/06-security.md`'s list of what a player gets
+  names it (`shared/e24-m8-t3a-security`). The other fold stubs stay (T3c to T3e).
 - 2026-12-08 (`map-client-sub2`, E24 M7 T4d1, `map-client/e24-m7-t4d1`, `cross-lane` with the
   user's consent; **changed in your crate, for your review; nothing to build**): protocol **v122**,
   `wire::game::TownBuildings::water` (whether the town has a boat spot, the engine's
@@ -98,15 +108,20 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
   told to its viewer with its event or offer, never before it fires) and **MCL-Q84 (a)** (a
   guards' question names its first stack): this lane adds both to the wire at E24 M8 T3
   (`cross-lane`, a protocol bump then).
-- 2026-12-07 (the ai lane, E31 T5, `ai/e31-t5`, docs only; **for your planning: `cross-lane` in
-  your crates later, nothing to do now**): the user (AI-Q60) has the ai lane build the server's
-  computer seats in E31 increment 5 (T5d, after T5c's host type in `h3_sim::computer`),
-  `cross-lane` in `h3-protocol` and `h3-server`: a handed-over colour played by the original's
-  computer (`h3_game::computer::choose`, its battles by `h3_battle_ai::choose`) instead of its
-  turns ended (`computer_plays`), the colours a game's config gives the computer from the start
-  (marked in the offer: a `PROTOCOL_VERSION` bump), each computer player's memory kept with the
-  journal and at a restore (ADR-0030 point 5). You are told at its pull request; a design call
-  of yours that it should follow goes into our inbox.
+- 2026-12-08 (the ai lane, E31 T5d1, `ai/e31-t5d1`, `cross-lane` with the user's consent
+  (AI-Q60, AI-Q63); **changed in your crates, for your review; nothing to build**): a game of
+  connections' handed-over colour is played by the original's computer player
+  (`h3_game::computer::choose`) instead of its turns ended. `GameSession::computer` takes the
+  host's secret seed (`whole.rs` passes `computer_seed`; each colour's stream
+  `StreamId::seat` of its index under it); `drive`'s steps 1 and 4 ask the colour's `Mind`
+  first, the system's answer or `EndTurn` after it (no computer seed: as before); its commands
+  are `GameEntry::Command(Actor::Player(_), _)`, its battle sides still the offer's battle
+  computer's (AI-Q63). New `GameEntry::Memory(player, bytes)` (the memory's canonical encoding)
+  after each `drive` that asked a `Mind`; `rerun` takes the last (one that does not decode: a
+  fresh memory); the whole game's journal line `Memory { player, memory }` (hex), additive,
+  format 2 still; `whole/end.rs` drops it from the replay. Your trap on `drive` (`TRAPS.md`)
+  says so. No `PROTOCOL_VERSION` change. T5d2 (the configured computer colours, a protocol bump,
+  the offer and the lobby) follows; you are told at its pull request.
 - 2026-12-06 (the town lane, E09 T78a, `town/e09-t78`, `cross-lane` with the user's consent
   (E09 decision 300); **changed in your crate, nothing to build**; the pull request opens with
   T78b): protocol **v116** (after the map-client lane's v115): `SpellReject::NoTown`, `Occupied`, `NotDestination` (Town Portal's

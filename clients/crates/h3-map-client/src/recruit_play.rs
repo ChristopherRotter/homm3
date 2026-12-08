@@ -94,13 +94,10 @@ fn decode(batch: &mut Batch, archives: &[LodArchive<'_>], name: &str) -> Result<
     batch.add(&name, &data).map_err(|e| e.to_string())
 }
 
-/// The session's view with its decision the engine's projection (`Session::decision`): the
-/// fold of the seat's frames carries no hire dialog's creatures and costs (SRV-STUB-5), so the
-/// in-process host reads them as it reads every decision (`HotSeat::decision`).
+/// The session's view, its decision the hire as the session told it (E24 M8 T3a: its
+/// `GameDecision`, the hire dialog's creatures and costs; SRV-STUB-5 lifted).
 fn hire_view(s: &dyn Session) -> Result<GameObservation, String> {
-    let mut view = s.view().ok_or("the session gives no view")?;
-    view.decision = s.decision();
-    Ok(view)
+    s.view().ok_or_else(|| "the session gives no view".into())
 }
 
 /// The sources of `fixed` and the session's rules.

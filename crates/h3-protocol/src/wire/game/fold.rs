@@ -132,9 +132,10 @@ impl GameObservation {
                 }
             }
             // Their views are not carried (SRV-Q27 (2)): an offer's kind and price, a choice's
-            // options, a University's skills and slots, a hire dialog's creatures and costs, since
-            // E08 T133b (v75) a market's window, since E08 T134a (v76) an Altar's, since E08
-            // T134b1 (v77) a Hill Fort's (stub: SRV-STUB-5).
+            // options, a University's skills and slots, a hire dialog's creatures and costs, a
+            // market's window, an Altar's, a Hill Fort's. The session tells them after the
+            // command's events (`ServerMessage::GameDecision`, E24 M8 T3a, v123:
+            // [`Self::decision_told`]).
             GameEvent::OfferOpened { .. }
             | GameEvent::ChoiceOpened { .. }
             | GameEvent::UniversityOpened { .. }
@@ -960,6 +961,14 @@ impl GameObservation {
                 }
             }
         }
+    }
+
+    /// Takes the viewer's open decision as the session told it (`ServerMessage::GameDecision`,
+    /// E24 M8 T3a, v123): after the events and the reveal of the command that changed it, it
+    /// replaces whatever the events left, the views no event carries among them (an offer's, a
+    /// choice's, a University's, a hire's, a market's, an Altar's, a Hill Fort's).
+    pub fn decision_told(&mut self, decision: Option<&Decision>) {
+        self.decision = decision.cloned();
     }
 
     /// Folds what the viewer newly sees (E16 M5 T5c; SRV-Q26 (a)), after the events of the

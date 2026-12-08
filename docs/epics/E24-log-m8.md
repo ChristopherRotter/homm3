@@ -497,3 +497,35 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
 - **Checks:** `h3-protocol` and `h3-server` tested and linted; the scoped verify (server, with the
   original data) and `check-lane --cross-lane`; `cargo check --workspace --all-targets`; the pull
   requests' CI.
+
+### M8 T3a — the decision views over the wire (2026-12-08)
+
+- **The cut** (the user at T3's start, 2026-12-08; design §8.11): T3 in five `cross-lane` pull
+  requests, T3a (the decision views, `SRV-STUB-5`) first; the shape (offered: a session frame, the
+  engine's part events as SRV-Q27 (2)): **the session frame**, after the user asked for the
+  architectural and speed trade-offs; MCL-Q98 answered (Auto Combat, T6's). The original data
+  staged at the session's start before the user's PC left; the clients' baseline verified in the
+  sandbox (`verify-once.sh clients`), CI's green run on `master` for the engine.
+- **Built** (design §8.11; protocol v123): `h3_game::decision` (moved out of `observe`);
+  `ServerMessage::GameDecision`, `map::game::decision`, the session's viewer's last told decision
+  and its frame in `tell`; `GameObservation::decision_told`; the hot seat's `Seat::fold` and
+  `HotSeat::decision` from the seat's view, `Host::decision` dropped; `recruit_play::hire_view`;
+  the record player's fold. `SRV-STUB-5` lifted (`docs/stubs.toml`, the fold's comment).
+- **Agent decisions** (change freely): the names (`GameDecision`, `decision_told`); a closed
+  decision told too (`None`) rather than left to the events' close (one rule: the frame follows the
+  projection); the frame's place before a battle's opening snapshot; MCL-Q84 (a) moved to T3b (its
+  question's existence and text are the map message's, T3b's).
+- **Tests:** `h3-protocol`: `game_fold.rs` (the decision part exact over the golden replays, its
+  stub gone; the harness tells the decision as the session does), `game_session.rs` (every
+  `GameDecision` where the projection changed and nowhere else, in its place in the sequence),
+  `game_bounds.rs` and `game_mutation.rs` (the frame bounded and folded), `wire.rs` (its round
+  trips); `h3-server`: `tests/record.rs` (a whole game's record holds it). The map client's
+  tests as before (play's decisions now from the seats' frames; an ad-hoc check, not kept, found
+  every `HotSeat::decision` of the crate's tests equal to the engine's projection).
+- **Judgement Day's pin:** the script's game moved on `master` since #1532 (its hash the same with
+  T3a's code undone, the commands as before): `0xf52eed3082ca9bf6` pinned in `script::tests` and
+  both files' headers from the script's replay; the window file's run not repeated (the window
+  header names the hash its last run checked).
+- **Checks:** `h3-protocol`, `h3-game`, `h3-server` tested; the clients' crates tested; the
+  scoped verify (map-client, with the original data), `check-lane --cross-lane` and
+  `cargo check --workspace --all-targets`; the pull requests' CI.

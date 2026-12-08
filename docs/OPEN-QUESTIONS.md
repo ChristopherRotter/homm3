@@ -346,7 +346,9 @@ part not taken shown without its amount. **Recommended (a)**; notes in the serve
 lanes' inboxes (2026-11-20). Meanwhile (c), played so since T4b1 (`stub: MCL-Q41`: `game-asks`'s
 chest box shows the experience's picture with no amount; its frames list the difference, E24
 design §5.14). The Arena's gain and Pandora's Box's rewards come from the answer's gains, which
-the record holds. Blocks nothing.
+the record holds. Since E24 M8 T3a (protocol v123, design-m8 §8.11) a record holds every
+decision's view whole (the session's `GameDecision`, `SRV-STUB-5` lifted), the chest's untaken
+part among them: the record player's use of it is what is left. Blocks nothing.
 
 #### MCL-Q42 — A record's visit again to a once-per-hero object tells nothing (E24 M4 T4b1, a record)
 
@@ -495,16 +497,6 @@ adventure lane's inbox told. T4c's facts audit (design §5.29) built the client'
 Tomb's morale, a Cartographer's price and tiles, the prices paid and losses, the objects taken,
 the joined creatures' slots, the observatories' find and the Deity's week from the record; the
 rest asked (MCL-Q61 to MCL-Q67). Blocks nothing.
-
-#### MCL-Q60 — The hot seat reads an offer's and a choice's view through `observe` (E24 M5 T4b)
-
-A visit's question needs the decision's facts (a chest's gold and experience, a price, the
-Arena's gain); the fold of a seat's frames keeps no offer's or choice's view (`SRV-STUB-5`), so
-the in-process host reads the engine's projection (`observe(state, rules, viewer).decision`,
-`HotSeat::decision`), which is what a server's snapshot sends. A client over the network would
-need the frames to carry it. Options: (a) keep `observe` in the hot seat until `SRV-STUB-5` lifts,
-then read the folded view; (b) a snapshot asked after each command that opens a decision.
-**Recommended (a)**; the server lane's inbox told. Blocks nothing.
 
 #### MCL-Q63 — A monster's offer names no count (E24 M5 T4c, the facts audit)
 
@@ -833,21 +825,6 @@ fixed as MCL-Q90's answer says), the original's as read; (b) both as the origina
 sample and `COMBAT04`. Options: (a) a seed per battle (the battle's own from the engine, or the
 battles hosted so far), the opening then varied as the original's, the tracks asked ahead from it;
 (b) as now. **Built (b)**. **Recommended (a)**. Blocks nothing.
-
-#### MCL-Q98 — Auto Combat in a game over the wire (E24 M8 T1a, design §8.2)
-
-In play's hot seat the in-process host decides Auto Combat for a human's side (E24 M5 T6d,
-design §5.36): the original's computer as of a human's side (`h3_battle_ai::Decision::human`),
-seeing the whole battle, from the host's own stream, its retreat test asking the human Auto
-Combat's question. Over a server the seat's client holds only its side's sight and no stream of
-the game, and the wire has no Auto Combat. Options: (a) the client decides from its battle
-seat's state with the fair sight (`Sight::Fair`) and a stream of its own, the server seeing
-ordinary commands (no wire change; Auto Combat differs from the original's all-seeing one and from
-the hot seat's); (b) the server plays it: the seat asks for Auto Combat's turn, the server's
-battle AI decides as of a human's side, all-seeing, from the game's stream, journaled as the
-player's commands, its retreat question asked of the seat and answered by it (a `cross-lane`
-wire change, T3; the hot seat and a network game alike, the original's computer as now). **Built
-in-process (the hot seat's)**. **Recommended (b)**. Blocks T6 (battles over the wire), not T1b.
 
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 

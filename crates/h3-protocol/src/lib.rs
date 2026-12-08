@@ -458,7 +458,12 @@ pub mod wire;
 /// v122 (E24 M7 T4d1, the map client's sub-lane `map-client-sub2`, `cross-lane`; MCL-Q305): a
 /// town's buildings as its owner sees them (`wire::game::TownBuildings`) tell whether it has a
 /// boat spot (`water`, TWN-SET-011): the hall names a never buildable Shipyard by it.
-pub const PROTOCOL_VERSION: u32 = 122;
+/// v123 (E24 M8 T3a, the map client lane's, `cross-lane`; SRV-STUB-5 lifted): the player's open
+/// decision as it sees it, `ServerMessage::GameDecision`, after a command's other messages but the
+/// battle's opening snapshot and the turns whenever it is not what the player was last told: the
+/// views of an offer, a choice, a University, a hire, a market, an Altar and a Hill Fort reach a
+/// seat (their events carry none).
+pub const PROTOCOL_VERSION: u32 = 123;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same
