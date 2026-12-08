@@ -101,11 +101,6 @@ pub fn legal_commands(state: &GameState, rules: &GameRuleset, actor: Actor) -> V
         .adventure()
         .revisitable(rules.adventure(), player)
         .map(|hero| GameCommand::Adventure(AdventureCommand::Revisit { hero }));
-    // E09 T82 (TWN-DIG-001): a dig for each hero that may dig now.
-    let digs = state
-        .adventure()
-        .diggers((rules.core(), rules.adventure(), state.heroes()), player)
-        .map(|hero| GameCommand::Adventure(AdventureCommand::Dig { hero }));
     // E09 T38a2: folded into a list sized for a turn's usual commands (the end, a town's builds,
     // recruitments and hires), so that the chain's parts run without the nested `next` and the
     // list without its first regrowths (`legal-towns-36`).
@@ -113,9 +108,14 @@ pub fn legal_commands(state: &GameState, rules: &GameRuleset, actor: Actor) -> V
     core::iter::once(GameCommand::EndTurn)
         .chain(boats)
         .chain(revisits)
-        .chain(digs)
-        .chain(crate::town::legal_builds(state, rules, player))
         .for_each(|command| listed.push(command));
+    // E09 T82 (TWN-DIG-001): a dig for each hero that may dig now, apart from the chain (which
+    // would carry its iterator: `bench-check`).
+    let digs = state
+        .adventure()
+        .diggers((rules.core(), rules.adventure(), state.heroes()), player);
+    digs.for_each(|hero| listed.push(GameCommand::Adventure(AdventureCommand::Dig { hero })));
+    crate::town::legal_builds(state, rules, player).for_each(|command| listed.push(command));
     state.legal_casts(rules, player, &mut listed);
     listed
 }

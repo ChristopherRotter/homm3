@@ -1294,6 +1294,7 @@ impl StaticMap {
     /// The events lying on `pos`, by index in map order (ADV-OBJ-007, E08 T62b2; none off the
     /// map): a step onto the tile fires the last of them still on the map
     /// ([`AdventureState::event_at`]).
+    #[inline]
     pub fn events_at(&self, pos: Pos) -> &[usize] {
         self.index(pos)
             .filter(|&index| self.event_tiles[index / 64] >> (index % 64) & 1 == 1)

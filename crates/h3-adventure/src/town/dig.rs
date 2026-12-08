@@ -128,19 +128,25 @@ impl AdventureState {
         Ok(hero.pos)
     }
 
-    /// `player`'s heroes whose `Dig` [`Self::apply`] accepts now ([`Self::check_dig`]), in the
-    /// order of their ids (TWN-DIG-001; `h3_game::legal_commands`' `Dig`s).
+    /// `player`'s heroes whose `Dig` [`Self::apply`] accepts now ([`Self::check_dig`]'s tests on
+    /// each hero record, the cheap ones first and the core's room read once), in the order of
+    /// their ids (TWN-DIG-001; `h3_game::legal_commands`' `Dig`s, a listing's: `bench-check`).
     pub fn diggers<'a>(
         &'a self,
-        rules: Rules<'a>,
+        (core, part, heroes): Rules<'a>,
         player: PlayerId,
     ) -> impl Iterator<Item = HeroId> + 'a {
+        let room = core
+            .hero_params()
+            .map_or(0, |params| usize::from(params.backpack));
         self.heroes()
             .iter()
             .filter(move |hero| {
                 hero.owner == player
                     && hero.movement == hero.max_movement
-                    && self.check_dig(rules, (player, hero.id)).is_ok()
+                    && hero.boat.is_none()
+                    && details_of(heroes, hero.id).is_some_and(|d| d.backpack.len() < room)
+                    && self.diggable(part, hero.pos)
             })
             .map(|hero| hero.id)
     }
@@ -151,14 +157,23 @@ impl AdventureState {
     /// visited from it; no event still on the map lies on it; no Hole lies on it, the map's or one
     /// dug since ([`crate::StaticTile::hole`] of the tile as it stands now). A hero or a boat
     /// leaves the tile as what lies under it. No road or river test. A tile off the map is not.
+    /// A tile no object covered at the build and none added in play covers is the static map's
+    /// (no live tile computed), and one without an event's mark has no event (a listing's test,
+    /// `bench-check`).
     // rule: TWN-DIG-001
+    #[inline]
     pub fn diggable(&self, part: &AdventureRuleset, pos: Pos) -> bool {
-        let tile = self.live(pos, self.map().at(pos));
+        let Some(&tile) = self.map().tile(pos) else {
+            return false;
+        };
+        let covered =
+            tile.blocked || tile.visitable || self.added_tiles().is_some_and(|added| added.get(pos));
+        let tile = if covered { self.live(pos, tile) } else { tile };
         enterable_terrain(part, &tile)
             && !tile.blocked
             && !tile.visitable
             && !tile.hole
-            && self.event_at(pos).is_none()
+            && (self.map().events_at(pos).is_empty() || self.event_at(pos).is_none())
     }
 }
 
