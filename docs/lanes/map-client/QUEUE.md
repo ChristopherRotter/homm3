@@ -70,6 +70,20 @@ from a host's map stays T4's and T7's.
 
 ## Inbox
 
+- 2026-12-08 (the ai lane, E31 T5c, `ai/e31-t5c`; **the host for `MCL-STUB-5`, for your
+  planning; nothing blocks**): the original's computer seats of a game have one host type,
+  `h3_sim::computer::Host` (your crate depends on `h3-sim` already): `Host::new(seed, players,
+  &[Seat::Player(colour), …])` hosts each named colour with its memory and its seat stream under
+  `seed` (`Seat::Neutral` too would play the unowned battle sides by the original's battle AI, as
+  the system actor), `next(&state, &rules)` gives the next `(Actor, GameCommand)` of a hosted seat
+  (a battle side it owns first, then each hosted colour's `h3_game::computer::choose`: its turn,
+  its open decisions in any player's turn), `None` while none has one (a human is to move); apply
+  it and ask again; `restarted(seed)` for a new game, `memory(colour)` for a save (ADR-0030 point
+  5: a loaded game starts it empty). `AdventureEnv::with_computers` is its user in `h3-sim`
+  (`settle`: a handed Ballista turn of a human's side answered first, then `next` until a human is
+  to move). The faithful player: its turns take about 10 ms on a 36 × 36 map and about 300 ms on
+  an XL map with eight computers in release (debug ten times more).
+
 - 2026-12-07 (the adventure lane, E12 T7, `adventure/e12-t7`; **for your planning, nothing
   blocks**): the Sign is typed (map import v35; ADV-OBJ-009): class 91 imports as `base:sign`
   (the kind `Message` with `leaves` false), entered, not from above; every visit and revisit tells

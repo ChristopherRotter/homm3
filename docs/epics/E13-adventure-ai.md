@@ -73,7 +73,8 @@ its player's projection (`docs/06-security.md`, "Information hiding"), as the ba
 ## Increments (sketch; cut at E13's start)
 
 1. The observation encoding, the macro-actions and their executor, the reward with its shaping,
-   the C ABI for the adventure batch; scripted baselines (random goals, a greedy collector, a
+   the C ABI for the adventure batch (with the env's computer seats from its start,
+   `AdventureEnv::with_computers`, E31 T5c: AI-Q62 moved their C ABI and `h3env` here); scripted baselines (random goals, a greedy collector, a
    rusher) and an evaluation runner against E31's computer player.
 2. A first training run of 1v1 on small maps; its reading at the checkpoint.
 3. Onwards as the measurements say: the network for the map (spatial and entity parts), the

@@ -1,17 +1,166 @@
-//! The original's computer player hosted (E31 T2a; ADR-0030 points 2, 3, 7): a game every player
-//! of which `h3_game::computer::choose` plays, each with its memory and its own stream, the sides
-//! of its battles by the original's battle AI (`h3_battle_ai::choose`, the faithful variant's
-//! battle seat), the sides no player owns by the same as the system actor. For the property tests
-//! (every command legal, a turn ending within a bound of commands, the same command for the same
-//! state, memory and stream: [`play`] with `checked`), the shipped maps' check
-//! (`examples/original_data.rs`) and the computer's benchmark (`h3 ai computer`). The env's and
-//! the server's computer seats are E31 increment 5's.
+//! The original's computer player hosted (E31 T2a, T5c; ADR-0030 points 2, 3, 5, 7, 8): [`Host`],
+//! the computer seats of one game (each computer player's memory and its own stream, the sides of
+//! its battles by the original's battle AI, `h3_battle_ai::choose`, the faithful variant's battle
+//! seat, and when hosted the neutral seat, a battle's unowned side by the same as the system
+//! actor), and [`play`], a game every seat of which a host plays: for the property tests (every
+//! command legal, a turn ending within a bound of commands, the same command for the same state,
+//! memory and stream: [`play`] with `checked`), the shipped maps' check
+//! (`examples/original_data.rs`) and the computer's benchmark (`h3 ai computer`). The adventure
+//! env's computer seats are a host's (`AdventureEnv::with_computers`, E31 T5c); the server's are
+//! E31 T5d's.
 
-use h3_contracts::PlayerId;
+use h3_battle::BattleState;
+use h3_contracts::{BattleSide, PlayerId};
 use h3_game::computer::{Memory, choose};
 use h3_game::{Actor, GameCommand, GameCommandError, GameRuleset, GameState, NoopSink, apply};
 use h3_kernel::{Rng, StreamId};
 use h3_towns::{TownCommand, TownHeroChange};
+
+use crate::adventure::Seat;
+
+/// The computer seats of one game, hosted (E31 T5c; ADR-0030 points 2, 5, 7, 8): for each hosted
+/// player its memory (point 5: the host's, never the game's; a fresh one for a fresh game) and the
+/// stream of its seat under the game's seed ([`StreamId::seat`] of its index; point 8), the sides
+/// it owns of its battles played by the original's battle AI (`h3_battle_ai::choose`, point 7)
+/// from that stream as its `GameCommand::Battle`; and when the neutral seat is hosted, a battle's
+/// unowned side (a wandering monster's) by the same as the system actor, from the system's stream
+/// ([`StreamId::AGENT`] under the seed). [`play`] hosts every seat ([`Host::every`]); the adventure
+/// env the seats its setup names (`AdventureEnv::with_computers`). A plain value: a copy (a fork
+/// of the env) plays on as the original would, the same state giving the same commands.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Host {
+    /// The hosted players by index: their memory and stream; `None` an outside seat's.
+    players: Vec<Option<Computer>>,
+    /// The system's stream when the neutral seat is hosted.
+    system: Option<Rng>,
+}
+
+/// A hosted computer player: its memory and its seat's stream.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Computer {
+    memory: Memory,
+    stream: Rng,
+}
+
+impl Computer {
+    /// The fresh computer player at `index` of a game of `seed`.
+    fn new(seed: u64, index: u8) -> Self {
+        Self {
+            memory: Memory::new(),
+            stream: Rng::for_stream(seed, StreamId::seat(index)),
+        }
+    }
+}
+
+impl Host {
+    /// The host of `seats` in a game of `seed` with `players` players: each named player
+    /// (a player the game does not have is none of its seats) and, when named, the neutral seat.
+    pub fn new(seed: u64, players: usize, seats: &[Seat]) -> Self {
+        let players = (0..=u8::MAX)
+            .take(players)
+            .map(|index| {
+                seats
+                    .contains(&Seat::Player(PlayerId::new(index)))
+                    .then(|| Computer::new(seed, index))
+            })
+            .collect();
+        let system = seats
+            .contains(&Seat::Neutral)
+            .then(|| Rng::for_stream(seed, StreamId::AGENT));
+        Self { players, system }
+    }
+
+    /// The host of every seat of a game of `seed` with `players` players ([`play`]'s).
+    pub fn every(seed: u64, players: usize) -> Self {
+        let seats: Vec<Seat> = (0..=u8::MAX)
+            .take(players)
+            .map(|index| Seat::Player(PlayerId::new(index)))
+            .chain([Seat::Neutral])
+            .collect();
+        Self::new(seed, players, &seats)
+    }
+
+    /// The same seats hosted in a fresh game of `seed`: fresh memories (ADR-0030 point 5) and the
+    /// new seed's streams.
+    #[must_use]
+    pub fn restarted(&self, seed: u64) -> Self {
+        let seats: Vec<Seat> = self.seats().collect();
+        Self::new(seed, self.players.len(), &seats)
+    }
+
+    /// The hosted seats: the players in id order, then the neutral seat.
+    pub fn seats(&self) -> impl Iterator<Item = Seat> + '_ {
+        (0..=u8::MAX)
+            .zip(&self.players)
+            .filter(|(_, computer)| computer.is_some())
+            .map(|(index, _)| Seat::Player(PlayerId::new(index)))
+            .chain(self.system.is_some().then_some(Seat::Neutral))
+    }
+
+    /// Whether `seat` is hosted.
+    pub fn hosts(&self, seat: Seat) -> bool {
+        match seat {
+            Seat::Player(player) => self.computer(player).is_some(),
+            Seat::Neutral => self.system.is_some(),
+        }
+    }
+
+    /// The memory of hosted player `player` (ADR-0030 point 5: for a saved game, a replay's
+    /// check); none for an outside seat.
+    pub fn memory(&self, player: PlayerId) -> Option<&Memory> {
+        self.computer(player).map(|computer| &computer.memory)
+    }
+
+    /// The hosted player `player`'s memory and stream.
+    fn computer(&self, player: PlayerId) -> Option<&Computer> {
+        self.players.get(player.index()).and_then(Option::as_ref)
+    }
+
+    /// The next command of a hosted seat, issued as its actor: a battle's ([`Self::battle`]),
+    /// else the first hosted player's in id order that has one on the map ([`choose`]: its turn's,
+    /// an open decision's in any player's turn). `None` while no hosted seat has a command: an
+    /// outside seat is to move, or the game cannot go on.
+    pub fn next(&mut self, state: &GameState, rules: &GameRuleset) -> Option<(Actor, GameCommand)> {
+        if let Some(found) = self.battle(state, rules) {
+            return Some(found);
+        }
+        (0..=u8::MAX)
+            .zip(&mut self.players)
+            .find_map(|(index, computer)| {
+                let player = PlayerId::new(index);
+                let computer = computer.as_mut()?;
+                choose(
+                    state,
+                    rules,
+                    player,
+                    &mut computer.memory,
+                    &mut computer.stream,
+                )
+                .map(|command| (Actor::Player(player), command))
+            })
+    }
+
+    /// The next battle command of a hosted seat, if one is to act: the first hosted player's in id
+    /// order whose battle's side to act it owns, by its stream as its `GameCommand::Battle`; else
+    /// with the neutral seat hosted an unowned side to act, by the system's stream as the system
+    /// actor's (the original's battle AI, `h3_battle_ai::choose`; ADR-0030 point 7).
+    pub fn battle(
+        &mut self,
+        state: &GameState,
+        rules: &GameRuleset,
+    ) -> Option<(Actor, GameCommand)> {
+        let owned = owned_side(state, self.players.len(), |index| {
+            self.players[index].is_some()
+        });
+        if let Some((index, player, battle, side)) = owned {
+            let computer = self.players[index].as_mut()?;
+            let command = h3_battle_ai::choose(battle, rules.battle(), side, &mut computer.stream);
+            return Some((Actor::Player(player), GameCommand::Battle(command)));
+        }
+        let system = self.system.as_mut()?;
+        unowned(state, rules, system)
+    }
+}
 
 /// What a game [`play`]ed gave.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -151,9 +300,9 @@ pub fn turn_bound(state: &GameState, player: PlayerId) -> u32 {
     u32::try_from(bound).unwrap_or(u32::MAX)
 }
 
-/// Plays `state` to the end of day `days` (until its day is `days + 1`), every player the
-/// original's computer ([`choose`], each with a memory and the seat stream of its index under
-/// `seed`), the owned battle sides by `h3_battle_ai::choose` as their owners' `Battle` commands
+/// Plays `state` to the end of day `days` (until its day is `days + 1`), every seat hosted
+/// ([`Host::every`]): every player the original's computer ([`choose`], each with a memory and the
+/// seat stream of its index under `seed`), the owned battle sides by `h3_battle_ai::choose` as their owners' `Battle` commands
 /// and the unowned ones as the system actor's, each battle side drawing from the stream of its
 /// owner's seat (the system actor's: [`StreamId::AGENT`]). With `checked` each player's command
 /// is asked twice, on copies of its memory and stream, and each turn held to [`turn_bound`].
@@ -170,36 +319,32 @@ pub fn play(
     checked: bool,
 ) -> Result<Played, PlayError> {
     let players = u8::try_from(state.players()).unwrap_or(u8::MAX);
-    let mut memories = vec![Memory::new(); usize::from(players)];
-    let mut streams: Vec<Rng> = (0..players)
-        .map(|index| Rng::for_stream(seed, StreamId::seat(index)))
-        .collect();
-    let mut system = Rng::for_stream(seed, StreamId::AGENT);
+    let mut host = Host::every(seed, usize::from(players));
     let mut turn = vec![(0_u32, 0_u32); usize::from(players)];
     let mut played = Played::default();
     while state.day() <= days {
         let day = state.day();
-        let (actor, command) = match battle_command(&state, rules, &mut streams, &mut system) {
+        let (actor, command) = match host.battle(&state, rules) {
             Some(found) => {
                 played.battle_commands += 1;
                 found
             }
             None => {
                 let mut found = None;
-                for index in 0..players {
+                for (index, computer) in (0..players).zip(&mut host.players) {
                     let player = PlayerId::new(index);
-                    let (memory, rng) = (
-                        &mut memories[usize::from(index)],
-                        &mut streams[usize::from(index)],
-                    );
-                    let (again, mut other) = (memory.clone(), rng.clone());
-                    let Some(command) = choose(&state, rules, player, memory, rng) else {
+                    let Some(Computer { memory, stream }) = computer.as_mut() else {
+                        continue;
+                    };
+                    let (again, mut other) = (memory.clone(), stream.clone());
+                    let Some(command) = choose(&state, rules, player, memory, stream) else {
                         continue;
                     };
                     if checked {
                         let mut again = again;
                         let twice = choose(&state, rules, player, &mut again, &mut other);
-                        if twice.as_ref() != Some(&command) || again != *memory || other != *rng {
+                        if twice.as_ref() != Some(&command) || again != *memory || other != *stream
+                        {
                             return Err(PlayError::Unequal { day, player });
                         }
                     }
@@ -259,25 +404,51 @@ const fn move_index(change: TownHeroChange) -> usize {
 }
 
 /// The next battle command, if a battle's side is to act: the side an owner owns by its seat's
-/// stream, else an unowned side by the system's (the battle AI of the original, `h3_battle_ai`).
-/// Public for `h3 ai trace` (E31 T4e2), which fights a trace's battles as [`play`] does.
+/// stream, else an unowned side by the system's (the battle AI of the original, `h3_battle_ai`):
+/// a [`Host`] of every seat's ([`Host::battle`]) on the caller's streams. Public for `h3 ai
+/// trace` (E31 T4e2), which fights a trace's battles as [`play`] does.
 pub fn battle_command(
     state: &GameState,
     rules: &GameRuleset,
     streams: &mut [Rng],
     system: &mut Rng,
 ) -> Option<(Actor, GameCommand)> {
-    let owned = (0..streams.len()).find_map(|index| {
-        let player = PlayerId::new(u8::try_from(index).ok()?);
-        let battle = state.battle(player)?;
-        let side = battle.state().side_to_act()?;
-        (battle.owners()[side.index()] == Some(player)).then_some((index, player, side))
-    });
-    if let Some((index, player, side)) = owned {
-        let battle = state.battle(player)?.state();
+    if let Some((index, player, battle, side)) = owned_side(state, streams.len(), |_| true) {
         let command = h3_battle_ai::choose(battle, rules.battle(), side, &mut streams[index]);
         return Some((Actor::Player(player), GameCommand::Battle(command)));
     }
+    unowned(state, rules, system)
+}
+
+/// The first player of `players` in id order for which `hosted` holds whose battle's side to act
+/// it owns: its index, its id, the battle and the side.
+fn owned_side(
+    state: &GameState,
+    players: usize,
+    hosted: impl Fn(usize) -> bool,
+) -> Option<(usize, PlayerId, &BattleState, BattleSide)> {
+    (0..players)
+        .filter(|&index| hosted(index))
+        .find_map(|index| {
+            let player = PlayerId::new(u8::try_from(index).ok()?);
+            let battle = state.battle(player)?;
+            let side = battle.state().side_to_act()?;
+            (battle.owners()[side.index()] == Some(player)).then_some((
+                index,
+                player,
+                battle.state(),
+                side,
+            ))
+        })
+}
+
+/// The system actor's command for a battle's unowned side to act, by `system`'s draws (the
+/// original's battle AI, `h3_battle_ai::choose`).
+fn unowned(
+    state: &GameState,
+    rules: &GameRuleset,
+    system: &mut Rng,
+) -> Option<(Actor, GameCommand)> {
     let battle = state.unowned_battle()?.state();
     let side = battle.side_to_act()?;
     let command = h3_battle_ai::choose(battle, rules.battle(), side, system);
