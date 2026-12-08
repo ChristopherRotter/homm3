@@ -420,6 +420,14 @@ only Red's); the battle log's entries read as empty strings this way. Batches 4a
   screen's advanced options (a handicap only in a hot seat), and the engine's half sets them in
   its setup (`PlayerSetup::bonus`, `handicap`). None: the template is silent (the original's
   Random bonus, no handicap).
+  **Seer's Huts and the Magi** (E12 T10, batch MOB-1): `[[map.seer]]` a Seer's Hut (class 83)
+  with `at` (the hut is the tile west of it), `picture` (`AVXseer0` by default, `AVXseey0`,
+  `AVXseeb0`), `level`, and exactly one mission, not empty: `artifacts = ["Sea Captain's Hat"]`
+  (bring artifacts) or `creatures = [["Pikeman", 10]]` (bring creatures, 1 to 7 stacks); no
+  deadline, no texts, the reward nothing (the writer's extras, written after the other objects;
+  SoD maps only). The template lists each with its quest. `[[map.object]]` takes the Eye of the
+  Magi `AVXeyem0` (class 27, entered at `at`) and the Hut of the Magi `AVXhutm0` (class 37, the
+  tile west of `at`), no body.
 - `[[encounter]]`: `id` (also the hero's name in the game), `title`, `questions`, `level` (E08
   T22a1: 1 puts the encounter's heroes and opponent on the underground; the template says so),
   `procedure`

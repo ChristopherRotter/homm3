@@ -58,7 +58,8 @@ impl<A: SearchAsks> Search<'_, A> {
     /// only (0x4B2882); onto one a place below mode 4 a step kept in the boat, a leaf, from mode
     /// 4 the landing with the day's rest ([`Self::landing`], `pathfinder_landing_day` 0x4B28A6).
     /// Another owner's hero on a Sanctuary's entrance, in every mode, only flown over without a
-    /// place (0x4B2842; ADV-OBJ-011). From mode 4 a step onto another hero, a garrison or a
+    /// place (0x4B2842; ADV-OBJ-011), its stop gone past in no mode since E12 decision 43
+    /// ([`Self::pass_through`]). From mode 4 a step onto another hero, a garrison or a
     /// monster is weighed
     /// (`pathfinder_target_weigh_call` 0x4B2932) and refused one only flown over; then any other
     /// step's guard (`pathfinder_guard_call` 0x4B2A51), a refused one losing its place and only
@@ -247,7 +248,8 @@ impl<A: SearchAsks> Search<'_, A> {
                 _ => {}
             }
             // Another owner's hero on a Sanctuary's entrance, only flown over, without a place, in
-            // every mode (`pathfinder_hero_sanctuary` 0x4B2842; E12 T8b); from mode 4 still
+            // every mode (`pathfinder_hero_sanctuary` 0x4B2842; E12 T8b): its stop no place and,
+            // since E12 decision 43, gone past in no mode (`pass_through`); from mode 4 still
             // weighed as any other hero.
             let entrance = tile.entrance;
             if let Some(entrance) = entrance {

@@ -21,9 +21,10 @@
 //! once), and mode [`SearchMode::Plan`] has the hero's jumps (CPU-PTH-007: the Door legs, the Fly
 //! stretch, the sea spells, the boat node of Summon Boat and the boat marks; from mode 4 the
 //! boarding and landing with the day's rest). Since E12 T8b the Sanctuary (ADV-OBJ-011): another
-//! owner's hero on one only flown over in every mode (0x4B2842), an empty one's entrance in mode
-//! [`SearchMode::Threat`] (0x4B263F). Not in the engine: the Castle Gate and Town Portal (E09,
-//! `AI-STUB-22`) and the Quest Guard (E12, `AI-STUB-23`).
+//! owner's hero on one only flown over in every mode (0x4B2842), its stop gone past in no mode
+//! since E12 decision 43 (the original's from mode 3: a recorded deviation), an empty one's
+//! entrance in mode [`SearchMode::Threat`] (0x4B263F). Not in the engine: the Castle Gate and
+//! Town Portal (E09, `AI-STUB-22`) and the Quest Guard (E12, `AI-STUB-23`).
 
 use alloc::sync::Arc;
 use alloc::vec;
@@ -436,7 +437,8 @@ impl Frame {
 enum Class {
     /// 34: another hero, of this owner; `refuge` when it stands on a Sanctuary's entrance and
     /// this owner is not the searching hero's (`pathfinder_hero_sanctuary` 0x4B2842: the hero's
-    /// record read, `+0x10` set and `+0xC` 80, its `+0x22` against the searching hero's; E12 T8b).
+    /// record read, `+0x10` set and `+0xC` 80, its `+0x22` against the searching hero's; E12 T8b),
+    /// whose stop is a leaf in every mode (E12 decision 43).
     Hero { owner: PlayerId, refuge: bool },
     /// 8: an empty boat.
     Boat,

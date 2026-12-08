@@ -323,11 +323,11 @@ epic   = "E16"
 # reason = "The hero screen's Spell Book (worn position 17: `spell_book_dialog` 0x59BDF0 from 0x4DDE76) opens nothing at the left press (E24 M6 T3c2a, design section 6.12): the spell book on the map is M6 T5's (the battle's book moved into `h3-ui` with its adventure spells). Lifted by M6 T5"
 # epic   = "E24"
 
-# MCL-STUB-105, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-105` is in the code.
+# MCL-STUB-106, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-106` is in the code.
 # [[stub]]
-# id     = "MCL-STUB-105"
-# where  = "clients/crates/h3-map-client/src/hero_play.rs::Opened::play"
-# reason = "The hero screen in play takes no artifact move (E24 M6 T3c2a, design section 6.12): its screen is made without them (`h3_map_view::hero::Open::with_artifact_moves` left off), so a worn or carried artifact's left press and the backpack's arrows take nothing there, while `h3-map-view hero` plays them in-process with the held artifact's reads (`crate::held`). Lifted by M6 T3c2b2 (the reads through the `Host` seam, the cursor in the window, the give-back at the close, the combinations' memory kept per player; the drop's question and `Answer::Commands` built at T3c2b1)"
+# id     = "MCL-STUB-106"
+# where  = "clients/crates/h3-map-client/src/host.rs::Local::artifact_held"
+# reason = "What the hero screen reads of the engine while an artifact is held on its cursor (E24 M6 T3c2b2, design section 6.14: the hero without it, the worn positions that take it, the backpack's refusal, where it goes back at the close) is the in-process host's own read of the engine (`Host::artifact_held`, G): no query asks it over the wire, so a client of a server takes no artifact move on the hero screen. Lifted by a `GameQuery` of the held artifact's reads (E24 M8, with the server lane)"
 # epic   = "E24"
 
 # --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---

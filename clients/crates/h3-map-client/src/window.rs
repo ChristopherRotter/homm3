@@ -111,7 +111,9 @@ pub struct Options {
     scale: Option<u32>,
     vsync: bool,
     fullscreen: bool,
-    drawn_cursor: bool,
+    /// The cursor drawn into the frames, no hardware cursor (`--drawn-cursor`; since E24 M6
+    /// T3c2b2 play's too).
+    pub(crate) drawn_cursor: bool,
     bugs: Bugs,
     install: PathBuf,
     map: PathBuf,
@@ -378,6 +380,31 @@ pub(crate) trait Session {
     fn facts(&self, _hero: u16) -> Option<HeroFacts> {
         None
     }
+    /// Whether the hero screen takes the artifacts' moves here (E24 M6 T3c2b2, design-m6 §6.14:
+    /// the session reads [`Session::artifact_held`]); not without a host (each source but
+    /// play's): its worn and carried artifacts then take no left press but the Catapult's box.
+    fn artifact_moves(&self) -> bool {
+        false
+    }
+    /// What the viewer's hero `hero`'s screen reads of the engine while the artifact `held` is on
+    /// its cursor (E24 M6 T3c2b2: `Host::artifact_held`, `MCL-STUB-106`); none for a hero not its
+    /// own, or without a host (each source but play's).
+    fn artifact_held(
+        &self,
+        _hero: u16,
+        _held: &h3_map_view::hero::Held,
+    ) -> Option<crate::held::Read> {
+        None
+    }
+    /// The combinations the viewer's hero screens asked of after a drop or saw equipped (E24 M6
+    /// T3c2b2: the original's player record bits +0xE8, the client's per session); none without a
+    /// host.
+    fn combinations(&self) -> BTreeSet<u32> {
+        BTreeSet::new()
+    }
+    /// The viewer's hero screens' combinations now `combinations`, kept for its next screen (E24
+    /// M6 T3c2b2); nothing kept without a host.
+    fn remember(&mut self, _combinations: BTreeSet<u32>) {}
     /// The viewer's management `command` (`GameCommand::Manage`, E24 M6 T1c2: the army dialog's
     /// moves) at the host's clock `now` (as [`Session::walk`]'s): why the game or the host
     /// refused it, none when it took it.

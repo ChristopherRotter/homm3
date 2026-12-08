@@ -84,6 +84,14 @@ no Sanctuary, Dimension Door and Town Portal land on free tiles only, a siege is
 `hero_move_step`'s own test was not read (survey §3.2): the move follows the pathfinder's path,
 and the engine's `MoveHero` checks the same rows as its reach.
 
+**Amended at T10** (E12 decision 43, batch MOB-1 rows 6 and 7, 2026-12-08): the owner test stays
+(row 6: an ally's hero is not met); **no flight passes over** such a hero (row 7: the original
+offers a human's flyer no path over it; the user: refused for everyone). The tile is as an
+object's blocked tile for every step of another owner's hero, a walker's, a water walker's and a
+flyer's (`passage`'s `hero_entry`, the reach through it), and the computer's search goes past it
+in no mode (`pass_through`'s leaf); the reading's modes 3 to 5 are a recorded deviation (D-46's
+analog). §4 and §5 below describe T8's build before the amendment.
+
 ### 4. The passage in the engine: `MoveHero` and the reach
 
 One predicate, `AdventureState::refuge(part, mover_owner, other)`: the other hero's owner is not
@@ -359,7 +367,7 @@ lane: nothing (57 and 36 are its own and typed).
    maps import; `original_data`'s census gate holds (ADV-OBJ-012).
 4. `reach-sea-xl-144` re-set down by the landing's points (decision 29 (a)); every other workload
    inside its gate.
-5. Batch MOB-1 run and scored (rows 1 to 6), each outcome placed (decision 11).
+5. Batch MOB-1 run and scored (rows 1 to 6; row 7 since decision 42), each outcome placed (decision 11).
 6. `SystemCommand::TakeOver` built (GAM-END-009; §12, decision 37).
 7. The gates: rule ids with sources and tests, the replays and bot reports, coverage, the
    properties (the reach's with Sanctuaries), ADR-0015, -0016, -0029 and the security doc

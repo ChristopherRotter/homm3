@@ -2,9 +2,10 @@
 //! object entered and not visitable from above (the base pack's `base:sanctuary`, here the test
 //! pack's `t:sanctuary`, two blocked tiles, the right one its entrance, as the original's class
 //! 80), whose every visit tells its visitor's owner alone its message; a hero standing on its
-//! entrance is met by no hero of another owner: a walker's step there is refused as onto a
-//! blocked tile, a flight passes over it and never ends there, a water walk never steps there,
-//! and the reachable tiles leave it out; the owner's own heroes meet it as anywhere.
+//! entrance is met by no hero of another owner: every step there is refused as onto a blocked
+//! tile, a walker's, a water walker's and (since E12 decision 43) a flyer's, which no longer
+//! passes over it, and the reachable tiles leave it out; the owner's own heroes meet it as
+//! anywhere.
 
 use alloc::sync::Arc;
 
@@ -200,28 +201,31 @@ fn a_walker_never_meets_another_owner_s_hero_on_a_sanctuary_and_meets_its_own() 
 
 // covers: ADV-OBJ-011, ADV-MOV-009, ADV-MOV-010
 #[test]
-fn a_flight_passes_over_another_owner_s_hero_on_a_sanctuary_and_never_ends_there() {
+fn neither_a_flight_nor_a_water_walk_steps_onto_another_owner_s_hero_on_a_sanctuary() {
     let rules = sanctuary_rules();
     let (flyer, water_walker) = (store(&[(FLYING, 3)]), store(&[(WATER_WALKING, 3)]));
     let blue = || vec![hero_at(2, 1, ENTRANCE, &[PEASANT])];
-    // A flight over the entrance goes on beyond it; one ending there is refused (`NoStop`).
+    // E12 decision 43 (batch MOB-1's row 7): a flight neither ends there nor passes over it, a
+    // water walk never steps there: each refused as onto a blocked tile, the state untouched;
+    // an ally's hero the same (the owner test).
+    for (store, allied) in [(&flyer, false), (&water_walker, false), (&flyer, true)] {
+        let state = sanctuary_world(&rules, &ROWS, p(5, 1), blue(), allied);
+        let paths: [&[Pos]; 3] = [
+            &[ENTRANCE],
+            &[ENTRANCE, p(3, 2)],
+            &[p(5, 2), ENTRANCE, p(3, 1)],
+        ];
+        for path in paths {
+            let mut moved = state.clone();
+            let at = path.iter().position(|&tile| tile == ENTRANCE).unwrap();
+            assert_eq!(step(&rules, &mut moved, store, path), Err(blocked(at)));
+            assert!(moved == state);
+        }
+    }
+    // A flight around it goes on beyond it, over the Sanctuary's blocked tile.
     let mut state = sanctuary_world(&rules, &ROWS, p(5, 1), blue(), false);
-    assert_eq!(
-        step(&rules, &mut state, &flyer, &[ENTRANCE]),
-        Err(AdventureCommandError::NoStop { step: 0 })
-    );
-    step(&rules, &mut state, &flyer, &[ENTRANCE, p(3, 2)]).unwrap();
-    assert_eq!(state.hero(HERO).unwrap().pos, p(3, 2));
-    // A water walk, a walk on land, never steps there.
-    let mut state = sanctuary_world(&rules, &ROWS, p(5, 1), blue(), false);
-    assert_eq!(
-        step(&rules, &mut state, &water_walker, &[ENTRANCE]),
-        Err(AdventureCommandError::NoStop { step: 0 })
-    );
-    assert_eq!(
-        step(&rules, &mut state, &water_walker, &[ENTRANCE, p(3, 2)]),
-        Err(AdventureCommandError::NoStop { step: 0 })
-    );
+    step(&rules, &mut state, &flyer, &[p(4, 2), p(3, 1), p(2, 1)]).unwrap();
+    assert_eq!(state.hero(HERO).unwrap().pos, p(2, 1));
     // An own hero there: a flight meets it from a stop, as anywhere.
     let own = vec![hero_at(2, 0, ENTRANCE, &[PEASANT])];
     let mut state = sanctuary_world(&rules, &ROWS, p(5, 1), own, false);
@@ -235,7 +239,7 @@ fn the_reachable_tiles_leave_out_another_owner_s_hero_on_a_sanctuary() {
     let rules = sanctuary_rules();
     // A corridor between rock: the way west crosses the Sanctuary's entrance and its blocked
     // tile. With blue's hero on the entrance a walker reaches the tile before it and not the
-    // entrance (no battle there); a flyer passes over both and lands beyond, never on it.
+    // entrance (no battle there); a flyer neither (E12 decision 43), nor anything beyond it.
     let rows = ["########", "gggggggg", "########"];
     let reach = |state: &AdventureState, store: &[Arc<HeroDetails>]| {
         state.reach(&rules.0, &rules.1, store, HERO).unwrap()
@@ -247,12 +251,18 @@ fn the_reachable_tiles_leave_out_another_owner_s_hero_on_a_sanctuary() {
     assert_eq!(walker.points_left(ENTRANCE), None);
     assert_eq!(walker.path(ENTRANCE), None);
     let flyer = reach(&state, &store(&[(FLYING, 3)]));
+    assert!(flyer.points_left(p(5, 1)).is_some());
     assert_eq!(flyer.points_left(ENTRANCE), None);
-    // Over the entrance and the Sanctuary's blocked tile.
-    assert_eq!(
-        flyer.path(p(2, 1)),
-        Some(vec![p(5, 1), ENTRANCE, p(3, 1), p(2, 1)])
-    );
+    // Not over the entrance: nothing past it.
+    assert_eq!(flyer.path(p(2, 1)), None);
+    let tiles: Vec<Pos> = flyer.tiles().map(|(pos, _)| pos).collect();
+    assert_eq!(tiles, [p(5, 1), p(7, 1)]);
+    // On the open grass a flight goes around it, over the Sanctuary's blocked tile.
+    let open = sanctuary_world(&rules, &ROWS, p(6, 1), blue.clone(), false);
+    let around = reach(&open, &store(&[(FLYING, 3)]));
+    assert_eq!(around.points_left(ENTRANCE), None);
+    let path = around.path(p(2, 1)).unwrap();
+    assert!(!path.contains(&ENTRANCE), "{path:?}");
     // The walker's query is the same after another query (the closed tiles opened again), and
     // red's own hero there is a destination (a meeting from the tile before).
     assert_eq!(reach(&state, &[]), walker);

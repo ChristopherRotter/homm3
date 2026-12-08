@@ -3507,8 +3507,9 @@ impl AdventureState {
         // the town's visitor: a hero on the entrance of a town whose owner is not of its team is
         // met as a hero); an ally's there is met (E10 T3b1). Since E12 T8a another owner's hero
         // on a Sanctuary's entrance is met by none: the step is refused as onto a blocked tile
-        // (the original's "a flight only", 0x4B2842; no error of its own, E12 decision 39), after
-        // the test from above (a Sanctuary is not visited from above) and before the siege's.
+        // (no error of its own, E12 decision 39; a flight's too since decision 43, `passage`),
+        // after the test from above (a Sanctuary is not visited from above) and before the
+        // siege's.
         // rule: GAM-BAT-004, GAM-MET-001, TWN-VIS-002, GAM-TEM-003, ADV-OBJ-011
         if let Some(other) = self
             .heroes

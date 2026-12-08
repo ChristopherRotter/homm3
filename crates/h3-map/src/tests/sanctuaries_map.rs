@@ -2,9 +2,9 @@
 //! §2, §3, §13): the writer's Sanctuary (class 80) reads back without a body in SoD and RoE, and
 //! since map import v36 the import types it as the base pack's `sanctuary` (a subclass past 0
 //! refused, by the writer and by the import). On the map Red's walker reads a Sign and then a
-//! Sanctuary (ADV-OBJ-009, -010); Blue's hero stands on the other Sanctuary, where Red's walker
-//! may not step and Red's flyer may not end its flight, but flies over it (ADV-OBJ-011, T8a's
-//! rule until batch MOB-1's row 7, E12 decision 42). Written by [`crate::writer`]; the golden
+//! Sanctuary (ADV-OBJ-009, -010); Blue's hero stands on the other Sanctuary, where neither Red's
+//! walker nor Red's flyer may step, the flyer not even over her (ADV-OBJ-011; E12 decision 43,
+//! batch MOB-1's row 7), but flies around her. Written by [`crate::writer`]; the golden
 //! replays `sanctuaries-visit-s1` and `sanctuaries-flight-s1` play it
 //! (`crates/h3-cli/tests/adventure_replays.rs`). The test checks that the committed file reads to
 //! the map written here and imports its objects typed, and plays the replays' commands with the
@@ -261,8 +261,8 @@ fn end_turn(state: &mut GameState, player: u8) {
     .unwrap();
 }
 
-/// A walker's step refused at `step` of a path: another owner's hero on a Sanctuary
-/// (ADV-OBJ-011), as a blocked tile.
+/// A step refused at `step` of a path, a walker's or (since E12 decision 43) a flyer's: another
+/// owner's hero on a Sanctuary (ADV-OBJ-011), as a blocked tile.
 fn refused(step: usize) -> Result<Vec<GameEvent>, GameCommandError> {
     Err(GameCommandError::Adventure(
         AdventureCommandError::Blocked {
@@ -274,7 +274,7 @@ fn refused(step: usize) -> Result<Vec<GameEvent>, GameCommandError> {
 
 // covers: ADV-OBJ-009, ADV-OBJ-010, ADV-OBJ-011
 #[test]
-fn the_replays_read_a_sign_and_a_sanctuary_and_fly_over_a_hero_on_one() {
+fn the_replays_read_a_sign_and_a_sanctuary_and_fly_around_a_hero_on_one() {
     let setup = import(&committed(), &FAITHFUL).unwrap();
     let mut state = GameState::new(&FAITHFUL, &setup, 1).unwrap();
     let (orrin, tyris, adela) = (HeroId::new(0), HeroId::new(1), HeroId::new(2));
@@ -317,17 +317,18 @@ fn the_replays_read_a_sign_and_a_sanctuary_and_fly_over_a_hero_on_one() {
     path.push(second);
     assert_eq!(moved(&mut state, 0, 0, &path), refused(7));
     assert!(state == before);
-    // Tyris may not end a flight on her either (no stop there); he flies over her and the tile her Sanctuary
-    // blocks to the tile beyond, meeting nobody (T8a's rule until MOB-1's row 7).
-    let no_stop = Err(GameCommandError::Adventure(AdventureCommandError::NoStop {
-        step: 2,
-    }));
-    assert_eq!(
-        moved(&mut state, 0, 1, &[(20, 10), (21, 10), second]),
-        no_stop
-    );
-    assert!(state == before);
-    let events = moved(&mut state, 0, 1, &[(20, 10), (21, 10), second, (23, 10)]).unwrap();
+    // Tyris may not end a flight on her either, nor fly over her (E12 decision 43, batch MOB-1's
+    // row 7): each refused as onto a blocked tile, the state untouched.
+    for path in [
+        &[(20, 10), (21, 10), second][..],
+        &[(20, 10), (21, 10), second, (23, 10)],
+    ] {
+        assert_eq!(moved(&mut state, 0, 1, path), refused(2));
+        assert!(state == before);
+    }
+    // He flies around her, over the tile her Sanctuary blocks, to the tile beyond, meeting
+    // nobody (`sanctuaries-flight-s1`).
+    let events = moved(&mut state, 0, 1, &[(20, 10), (21, 10), (22, 9), (23, 10)]).unwrap();
     assert!(
         !(events.iter()).any(|e| matches!(
             e,

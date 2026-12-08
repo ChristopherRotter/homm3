@@ -24,17 +24,18 @@ pub mod tables;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
-use h3_map::model::{Rewards, Stack};
+use h3_map::model::{Mission, Rewards, Stack};
 use h3_map::writer::{
     ABANDONED_MINE_OBJECT, ABANDONED_MINE_SUBCLASS, ARMY_SLOTS, ARTIFACT_OBJECT, ARTIFACT_SLOTS,
-    AnyTown, BOAT_OBJECT, Conditions, EVENT_OBJECT, Event, Format, GARRISON_OBJECT, Ground, Guards,
-    Hero, HeroArtifacts, Loss, MINE_OBJECT, MainTown, Map, MapObject, Message, Monster,
-    ObjectTemplate, OwnedBody, OwnedObject, PANDORA_OBJECT, PLAYERS, Patch, Pile, Plain, Player,
-    Pos, Prison, RANDOM_ARTIFACT_OBJECTS, RANDOM_DWELLING_BY_FACTION_OBJECT,
-    RANDOM_DWELLING_BY_LEVEL_OBJECT, RANDOM_DWELLING_OBJECT, RewardBody, RewardObject, Road,
-    RoadKind, SCROLL_OBJECT, SHRINE_OBJECTS, SIGN_OBJECTS, SUBTERRANEAN_GATE_OBJECT, TOWN_OBJECT,
-    Teams, Terrain, TimedEvent, Town, TownBuildings, TownSpells, Treasure, Underground,
-    VERTICAL_GARRISON_OBJECT, Victory, VictoryGoal, WHIRLPOOL_OBJECT, WITCH_HUT_OBJECT,
+    AnyObject, AnyTown, BOAT_OBJECT, Conditions, EVENT_OBJECT, Event, Extras, Format,
+    GARRISON_OBJECT, Ground, Guards, Hero, HeroArtifacts, Loss, MINE_OBJECT, MainTown, Map,
+    MapObject, Message, Monster, ObjectTemplate, OwnedBody, OwnedObject, PANDORA_OBJECT, PLAYERS,
+    Patch, Pile, Plain, Player, Pos, Prison, RANDOM_ARTIFACT_OBJECTS,
+    RANDOM_DWELLING_BY_FACTION_OBJECT, RANDOM_DWELLING_BY_LEVEL_OBJECT, RANDOM_DWELLING_OBJECT,
+    RewardBody, RewardObject, Road, RoadKind, SCROLL_OBJECT, SHRINE_OBJECTS, SIGN_OBJECTS,
+    SUBTERRANEAN_GATE_OBJECT, TOWN_OBJECT, Teams, Terrain, TimedEvent, Town, TownBuildings,
+    TownSpells, Treasure, Underground, VERTICAL_GARRISON_OBJECT, Victory, VictoryGoal,
+    WHIRLPOOL_OBJECT, WITCH_HUT_OBJECT,
 };
 use serde::Deserialize;
 
@@ -244,7 +245,8 @@ pub struct MapSpec {
     /// Objects without a body (`[[map.object]]`, E08 T32a): the Cartographers; since E08 T36a
     /// the trees and the Border Gates; later increments' (the list at [`ObjectSpec::picture`]),
     /// since E08 T109a the fifteen bonus visitables, since E08 T119 the creature banks, since E09
-    /// T34 the Tavern and the Den of Thieves, since E08 T128 the trades and services.
+    /// T34 the Tavern and the Den of Thieves, since E08 T128 the trades and services, since E12
+    /// T10 the Eye of the Magi and the Hut of the Magi.
     #[serde(default)]
     pub object: Vec<ObjectSpec>,
     /// The scenario's level limit (E08 T32a; 0, the default: none).
@@ -287,6 +289,10 @@ pub struct MapSpec {
     /// Witch Huts (`[[map.hut]]`, E08 T56).
     #[serde(default)]
     pub hut: Vec<HutSpec>,
+    /// Seer's Huts with a quest (`[[map.seer]]`, E12 T10: batch MOB-1's rows 1 and 2), written
+    /// after the map's other objects ([`extras`]). An RoE map holds none.
+    #[serde(default)]
+    pub seer: Vec<SeerSpec>,
     /// Pandora's Boxes (`[[map.pandora]]`, E08 T56).
     #[serde(default)]
     pub pandora: Vec<PandoraSpec>,
@@ -584,6 +590,37 @@ pub struct HutSpec {
     /// More copies.
     #[serde(default)]
     pub grid: Grid,
+}
+
+/// A Seer's Hut (class 83) with its quest (E12 T10: batch MOB-1's MOB-1-1 and MOB-1-2): bring
+/// artifacts or bring creatures, written as the writer's extras write one ([`Extras::quests`]: no
+/// deadline, no texts, the reward nothing). Exactly one of `artifacts` and `creatures`.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SeerSpec {
+    /// The picture's name in `Objects.txt` (`AVXseer0` or `AVXseer0.def`, any case), which names
+    /// the subclass: `AVXseer0` (0, the default), `AVXseey0` (1) or `AVXseeb0` (2).
+    #[serde(default = "seer_picture")]
+    pub picture: String,
+    /// The object's position: the picture's bottom-right tile (the hut is the tile west of it,
+    /// which it blocks and the hero visits, as a Witch Hut).
+    pub at: [u8; 2],
+    /// The level: 0 the surface (the default), 1 the underground (needs
+    /// [`MapSpec::underground`]).
+    #[serde(default)]
+    pub level: u8,
+    /// The mission "bring artifacts": the artifacts by `ARTRAITS.TXT` name (`--list artifacts`),
+    /// one at least.
+    #[serde(default)]
+    pub artifacts: Option<Vec<String>>,
+    /// The mission "bring creatures": stacks as `[name, count]` (`--list creatures`), 1 to 7 of
+    /// one creature at least.
+    #[serde(default)]
+    pub creatures: Option<Vec<(String, u16)>>,
+}
+
+fn seer_picture() -> String {
+    "AVXseer0".into()
 }
 
 /// Pandora's Box (class 6) with its message and reward records (E08 T56).
@@ -933,7 +970,9 @@ pub struct ObjectSpec {
     /// Post `AVXpost0` (dirt and grass), `AVXpstr0` (rough) or `AVXpsSn` (snow, class 221); at the
     /// tile west of `at` the War Machine Factory `AVGsieg0` and the Freelancer's Guild `avxfgld`
     /// (which also blocks the second tile west); the guild and the snow post are AB's, refused in
-    /// the RoE format. No picture's terrains are checked).
+    /// the RoE format; since E12 T10 the Eye of the Magi `AVXeyem0`, entered at `at`, and the Hut
+    /// of the Magi `AVXhutm0`, at the tile west of `at` (batch MOB-1). No picture's terrains are
+    /// checked).
     pub picture: String,
     /// The object's position, `[column, row]`: the picture's bottom-right tile (the land
     /// Cartographer covers it and the tile west of it, its entrance; a Border Gate it and the two
@@ -1737,6 +1776,28 @@ pub fn build_only(
             }),
         ));
     }
+    // The Seer's Huts (E12 T10), the writer's extras: a line each, in one list.
+    let seers = extras(spec, tables)?;
+    if !seers.objects.is_empty() && !text.ends_with("\n\n") {
+        text.push('\n');
+    }
+    for (s, seer) in spec.map.seer.iter().zip(&seers.objects) {
+        let below = if seer.level == 1 { " underground" } else { "" };
+        let wanted: Vec<String> = match (&s.artifacts, &s.creatures) {
+            (Some(names), _) => names.clone(),
+            (_, stacks) => stacks
+                .iter()
+                .flatten()
+                .map(|(name, count)| format!("{count} {name}"))
+                .collect(),
+        };
+        let _ = writeln!(
+            text,
+            "- A Seer's Hut at {:?}{below}, its quest: bring {}.",
+            s.at,
+            wanted.join(", ")
+        );
+    }
     // Heroes and monsters stand on grounds; two grounds may overlap (the game takes the last). A
     // plain object counts with every tile it covers. A spec makes no town of any kind and no
     // random hero (the town lane's writer objects, E09 T9a).
@@ -1773,6 +1834,11 @@ pub fn build_only(
             MapObject::AnyTown(t) => vec![(*level, t.tile)],
             MapObject::Ground(_) | MapObject::RandomHero(_) => vec![],
         })
+        .chain(seers.objects.iter().flat_map(|o| {
+            covered(&o.template, o.tile)
+                .into_iter()
+                .map(|tile| (o.level, tile))
+        }))
         .collect();
     tiles.sort_unstable();
     if let Some(w) = tiles.windows(2).find(|w| w[0] == w[1]) {
@@ -3498,6 +3564,83 @@ pub fn map_format(spec: &Spec) -> Result<Format, String> {
     }
 }
 
+/// The objects of `spec` the writer takes as extras ([`h3_map::writer::write_with_conditions`];
+/// E12 T10): the Seer's Huts (`[[map.seer]]`) with their quests, in the spec's order, written
+/// after the map's other objects.
+///
+/// # Errors
+/// A seer in an RoE map, on no level or off the map; an unknown picture, artifact or creature;
+/// both missions or neither, an empty one, more than 7 stacks or an empty stack.
+pub fn extras(spec: &Spec, tables: &Tables) -> Result<Extras, String> {
+    let roe = map_format(spec)? == Format::RoE;
+    let levels = 1 + u8::from(spec.map.underground.is_some());
+    let size = spec.map.size;
+    let mut extras = Extras::default();
+    for s in &spec.map.seer {
+        let ctx = |e: String| format!("the Seer's Hut at {:?}: {e}", s.at);
+        if roe {
+            return Err(ctx(
+                "an RoE map stores one artifact as a seer's quest: SoD maps only".into(),
+            ));
+        }
+        if s.level >= levels {
+            return Err(ctx(format!(
+                "level {}: no such level (`[map.underground]` adds level 1)",
+                s.level
+            )));
+        }
+        let [x, y] = s.at;
+        if x == 0 || x >= size || y >= size {
+            return Err(ctx("off the map (the hut is the tile west of `at`)".into()));
+        }
+        let name = s.picture.to_ascii_lowercase();
+        let name = name.strip_suffix(".def").unwrap_or(&name);
+        let template = tables
+            .seers
+            .iter()
+            .find(|t| t.def.to_ascii_lowercase().strip_suffix(".def") == Some(name))
+            .cloned()
+            .ok_or_else(|| ctx(format!("no Seer's Hut picture `{}`", s.picture)))?;
+        let mission = match (&s.artifacts, &s.creatures) {
+            (Some(names), None) if !names.is_empty() => Mission::Artifacts(
+                names
+                    .iter()
+                    .map(|n| artifact_id(tables, n))
+                    .collect::<Result<_, _>>()
+                    .map_err(ctx)?,
+            ),
+            (None, Some(stacks)) if !stacks.is_empty() => {
+                if stacks.len() > ARMY_SLOTS {
+                    return Err(ctx(format!("{} stacks (1–{ARMY_SLOTS})", stacks.len())));
+                }
+                let stacks = stacks.iter().map(|(name, count)| {
+                    if *count == 0 {
+                        return Err(format!("an empty stack of {name}"));
+                    }
+                    Ok(Stack {
+                        creature: lookup(&tables.creatures, name, "creature")? as u16,
+                        count: *count,
+                    })
+                });
+                Mission::Army(stacks.collect::<Result<_, _>>().map_err(ctx)?)
+            }
+            _ => {
+                return Err(ctx(
+                    "a quest is `artifacts` or `creatures`, exactly one, not empty".into(),
+                ));
+            }
+        };
+        extras.quests.insert(extras.objects.len(), mission);
+        extras.objects.push(AnyObject {
+            level: s.level,
+            tile: (x, y),
+            template,
+            owner: None,
+        });
+    }
+    Ok(extras)
+}
+
 /// One line describing a hero as the user should see it in the game.
 fn hero_summary(h: &HeroSpec, hero: &Hero, tables: &Tables) -> String {
     let owner = ["Red", "Blue", "Tan (the computer)"][usize::from(hero.owner.min(2))];
@@ -3788,6 +3931,20 @@ mod tests {
                  100000000000000000000000000000000000000000000000 011111111 000000001 36 0 4 0",
                 "AvXOblG.def 011111111111111111111111111111111111111111111111 \
                  100000000000000000000000000000000000000000000000 111111111 000000001 57 0 0 0",
+                // E12 T10: the Eye of the Magi and the Hut of the Magi (batch MOB-1).
+                "AVXeyem0.def 011111111111111111111111111111111111111111111111 \
+                 100000000000000000000000000000000000000000000000 111111111 011111111 27 0 0 0",
+                "AVXhutm0.def 101111111111111111111111111111111111111111111111 \
+                 010000000000000000000000000000000000000000000000 111111111 011111111 37 0 0 0",
+            ]
+            .map(|line| ObjectTemplate::from_objects_txt(line).expect("template"))
+            .to_vec(),
+            // E12 T10: two Seer's Huts, the game's lines; no `AVXseey0`, to see the error.
+            seers: [
+                "AVXseer0.def 101111111111111111111111111111111111111111111111 \
+                 010000000000000000000000000000000000000000000000 111111111 011111111 83 0 0 0",
+                "AVXseeb0.def 101111111111111111111111111111111111111111111111 \
+                 010000000000000000000000000000000000000000000000 111111111 011111111 83 2 0 0",
             ]
             .map(|line| ObjectTemplate::from_objects_txt(line).expect("template"))
             .to_vec(),
@@ -6888,7 +7045,7 @@ mod tests {
             let conditions = conditions(spec, &t).expect("conditions");
             let bytes = h3_map::writer::write_with_conditions(
                 &map,
-                &h3_map::writer::Extras::default(),
+                &Extras::default(),
                 &h3_map::writer::Layout::default(),
                 Format::Sod,
                 conditions,
@@ -7157,6 +7314,213 @@ mod tests {
             ),
         ];
         for (err, expected) in cases {
+            assert!(err.contains(expected), "{err} / {expected}");
+        }
+    }
+
+    /// E12 T10 (batch MOB-1): two Seer's Huts with their quests, the writer's extras (bring
+    /// artifacts, bring creatures), an Eye of the Magi and a Hut of the Magi without a body, read
+    /// back as written; the template's lines.
+    #[test]
+    fn writes_seers_huts_and_the_magi_s_objects() {
+        let objects = r#"
+            [[map.seer]]
+            at = [20, 20]
+            artifacts = ["Ballista", "spell book"]
+            [[map.seer]]
+            picture = "avxseeb0.def"
+            at = [24, 20]
+            creatures = [["Pikeman", 10], ["Archangel", 1]]
+            [[map.object]]
+            picture = "AVXeyem0"
+            at = [20, 24]
+            [[map.object]]
+            picture = "AVXhutm0"
+            at = [24, 24]
+        "#;
+        let text = SPEC.replacen(
+            "instructions = [\"Start it.\"]",
+            &format!("instructions = [\"Start it.\"]\n{objects}"),
+            1,
+        );
+        let t = tables();
+        let spec = parse(&text).expect("spec");
+        let (map, template) = build(&spec, &t, "s.h3m").expect("build");
+        assert!(
+            template.contains(
+                "- A Seer's Hut at [20, 20], its quest: bring Ballista, spell book.\n\
+             - A Seer's Hut at [24, 20], its quest: bring 10 Pikeman, 1 Archangel.\n"
+            ),
+            "{template}"
+        );
+        let seers = extras(&spec, &t).expect("extras");
+        let missions = [
+            Mission::Artifacts(vec![0, 1]),
+            Mission::Army(vec![
+                Stack {
+                    creature: 0,
+                    count: 10,
+                },
+                Stack {
+                    creature: 1,
+                    count: 1,
+                },
+            ]),
+        ];
+        assert_eq!(
+            seers.quests,
+            BTreeMap::from([(0, missions[0].clone()), (1, missions[1].clone())])
+        );
+        // The hut is the tile west of its position.
+        assert_eq!(covered(&seers.objects[0].template, (20, 20)), [(19, 20)]);
+        let bytes = h3_map::writer::write_with_conditions(
+            &map,
+            &seers,
+            &h3_map::writer::Layout::default(),
+            Format::Sod,
+            conditions(&spec, &t).expect("conditions"),
+        )
+        .expect("writes");
+        let raw = h3_map::parse(&bytes, &h3_map::Limits::default()).expect("reads back");
+        let read: Vec<_> = raw
+            .objects
+            .iter()
+            .map(|o| {
+                let template = &raw.templates[o.template as usize];
+                (
+                    (template.class, template.subclass),
+                    (o.pos.x, o.pos.y),
+                    &o.body,
+                )
+            })
+            .filter(|((class, _), _, _)| [27, 37, 83].contains(class))
+            .collect();
+        let magi: Vec<_> = read
+            .iter()
+            .take(2)
+            .map(|(c, at, b)| (*c, *at, *b))
+            .collect();
+        assert_eq!(
+            magi,
+            [
+                ((27, 0), (20, 24), &h3_map::model::Body::None),
+                ((37, 0), (24, 24), &h3_map::model::Body::None),
+            ]
+        );
+        for ((class, at, body), (subclass, tile, mission)) in read[2..]
+            .iter()
+            .zip([(0, (20, 20), &missions[0]), (2, (24, 20), &missions[1])])
+        {
+            assert_eq!((*class, *at), ((83, subclass), tile));
+            let h3_map::model::Body::SeerHut(Some(task)) = body else {
+                panic!("a seer's hut with a quest: {body:?}")
+            };
+            assert_eq!(
+                (&task.quest.mission, task.reward),
+                (mission, h3_map::model::Reward::Nothing)
+            );
+        }
+        // No seer: no extras, as before.
+        assert_eq!(
+            extras(&parse(SPEC).expect("spec"), &t),
+            Ok(Extras::default())
+        );
+    }
+
+    /// E12 T10: a seer's quest is one mission of one thing at least, of known names, on a level
+    /// and on the map, in an SoD map; a seer's hut on another object is refused.
+    #[test]
+    fn refuses_bad_seers() {
+        let t = tables();
+        let fails = |seer: &str, more: &str| {
+            let text = SPEC.replacen(
+                "instructions = [\"Start it.\"]",
+                &format!("instructions = [\"Start it.\"]\n{more}\n[[map.seer]]\n{seer}"),
+                1,
+            );
+            let spec = parse(&text).expect("spec");
+            extras(&spec, &t)
+                .and_then(|_| build(&spec, &t, "s.h3m"))
+                .unwrap_err()
+        };
+        let at = "at = [20, 20]\n";
+        let cases = [
+            (
+                format!("{at}artifacts = [\"Ballista\"]"),
+                "format = \"roe\"",
+                "the Seer's Hut at [20, 20]: an RoE map stores one artifact as a seer's quest: SoD \
+                 maps only",
+            ),
+            (
+                format!("{at}artifacts = [\"Ballista\"]\ncreatures = [[\"Pikeman\", 1]]"),
+                "",
+                "the Seer's Hut at [20, 20]: a quest is `artifacts` or `creatures`, exactly one, \
+                 not empty",
+            ),
+            (at.to_owned(), "", "a quest is `artifacts` or `creatures`"),
+            (
+                format!("{at}artifacts = []"),
+                "",
+                "a quest is `artifacts` or `creatures`",
+            ),
+            (
+                format!("{at}creatures = []"),
+                "",
+                "a quest is `artifacts` or `creatures`",
+            ),
+            (
+                format!("{at}artifacts = [\"Grail\"]"),
+                "",
+                "unknown artifact `Grail`",
+            ),
+            (
+                format!("{at}creatures = [[\"Imp\", 1]]"),
+                "",
+                "unknown creature `Imp`",
+            ),
+            (
+                format!("{at}creatures = [[\"Pikeman\", 0]]"),
+                "",
+                "an empty stack of Pikeman",
+            ),
+            (
+                format!("{at}creatures = [{}]", ["[\"Pikeman\", 1]"; 8].join(", ")),
+                "",
+                "8 stacks (1–7)",
+            ),
+            (
+                format!("{at}picture = \"AVXseey0\"\nartifacts = [\"Ballista\"]"),
+                "",
+                "no Seer's Hut picture `AVXseey0`",
+            ),
+            (
+                format!("{at}level = 1\nartifacts = [\"Ballista\"]"),
+                "",
+                "level 1: no such level",
+            ),
+            (
+                "at = [0, 20]\nartifacts = [\"Ballista\"]".to_owned(),
+                "",
+                "the Seer's Hut at [0, 20]: off the map (the hut is the tile west of `at`)",
+            ),
+            (
+                "at = [36, 20]\nartifacts = [\"Ballista\"]".to_owned(),
+                "",
+                "off the map",
+            ),
+            (
+                "at = [20, 36]\nartifacts = [\"Ballista\"]".to_owned(),
+                "",
+                "off the map",
+            ),
+            (
+                format!("{at}artifacts = [\"Ballista\"]"),
+                "[[map.object]]\npicture = \"AVXeyem0\"\nat = [19, 20]",
+                "two objects on the tile (19, 20)",
+            ),
+        ];
+        for (seer, more, expected) in cases {
+            let err = fails(&seer, more);
             assert!(err.contains(expected), "{err} / {expected}");
         }
     }

@@ -4,19 +4,12 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) is refined: T3 to T11 in the epic file, T3 to T7 done (T5's checkpoint ADV-Q71, 2026-12-07: E12 decisions 36 to 40, the design note `E12-design.md`; T6 the drafts applied; T7 the Sign); T8 cut in three by the user (decision 41: class 80 typed last), T8a to T8c done (T8b: decision 42, batch MOB-1's row 7 for a flight over a hero on a Sanctuary; T8c: class 80 typed, map import v36); T9 done (the class rule, map import v37); T9b done (the host's take-over, replay format v38, protocol v124); T10 and T11 below, in rounds (design note §15). E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
-
-**E12 T10 — batch MOB-1** (decisions 11, 42; survey §6.2, rows 1 to 7). **Scope:** T10a the maps
-and recipes (row 6: an ally's hero stepping toward a hero on a Sanctuary; row 7: a human's flyer
-beside an enemy hero on a Sanctuary, the tile beyond reachable only over it, D-98; the writer's
-Sanctuary, `w::SANCTUARY_OBJECT`; the map `e12-sanctuaries-36` a start), T10b the run on the capture harness with the user's PC, each outcome into its rule
-(row 6 into ADV-OBJ-011: the team test if the ally meets; row 7 into ADV-OBJ-011's flyer half:
-no human flight over it if the mouse offers none, the user's choice of the computer's side then). **Depends on:** T8c for row 6's map (done). **Status:**
-T10a ready.
+**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) is refined: T3 to T11 in the epic file, T3 to T7 done (T5's checkpoint ADV-Q71, 2026-12-07: E12 decisions 36 to 40, the design note `E12-design.md`; T6 the drafts applied; T7 the Sign); T8 cut in three by the user (decision 41: class 80 typed last), T8a to T8c done (T8b: decision 42, batch MOB-1's row 7 for a flight over a hero on a Sanctuary; T8c: class 80 typed, map import v36); T9 done (the class rule, map import v37); T9b done (the host's take-over, replay format v38, protocol v124); T10 done (batch MOB-1 whole, every row the reading's; decision 43: no flight over another owner's hero on a Sanctuary); T11 below (design note §15). E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
 **E12 T11 — increment 1's audit** (design note §16). **Scope:** the exit criteria checked, the ADRs
 and the security doc as built (`shared/`), the README's row, increment 1 to `E12-archive.md`,
-increment 2's cut queued. **Depends on:** T6 to T10 (T8 as T8a to T8c). **Status:** waits.
+increment 2's cut queued (with MOB-1's rows 1, 2 for increment 2 and rows 3 to 5 and A-72 for
+increment 3: survey §6.2, "At T10"). **Depends on:** T6 to T10 (done). **Status:** ready.
 
 ## Inbox
 

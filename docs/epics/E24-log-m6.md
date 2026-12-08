@@ -640,3 +640,31 @@ completing drop): lost when a game is reloaded. No engine change.
   every other hero recording drawn as kept (`h3map.py hero --drawn`).
 - **`judgement_day`:** the pinned hash was already the script's on `master` (E24 M8 T3a,
   0xf52eed3082ca9bf6); the window file run again (below in the HANDOFF's session entry).
+
+### M6 T3c2b2 — the hero screen's artifact moves in play (2026-12-08)
+
+On `map-client/e24-m6-t3c2b2`. Taken whole by the user at its start (offered: the reads and the
+moves in play first, the cursor and the window's run after). No engine change.
+
+- **Read** (design §6.14; `docs/exe/map.toml`): `mouse_set_cursor`'s type 4 (`artifact.DEF`)
+  and its hot spots, (22, 22) for every frame; the pick-up's cursor (0x4DDF41); the close's
+  give-back before the dismissal.
+- **The seam:** `Host::artifact_held` (G, `MCL-STUB-106`) over `crate::held::read` (`Read`: the
+  view without the held artifact, the positions that take it, the backpack's refusal, its place
+  at the close), `HotSeat::artifact_held`, `window::Session::artifact_held` and `artifact_moves`;
+  `crate::held` split (`takes`, `lit`, `back`, `give_back`), `h3-map-view hero` on the same
+  functions. The memory: `hot_seat::Seat::combinations`, `HotSeat::remember`,
+  `Session::combinations`, `remember`; `hero::given_back` (h3-map-view) for the close's give-back.
+- **Play:** `crate::hero_play` with the artifacts' moves (the screen from the session's read
+  while one is held; the give-back at Exit and before Dismiss's dismissal; the memory in and out);
+  `MCL-STUB-105` lifted. The cursor: `timeline::ARTIFACT_CURSOR`, the layout's `artifact_def` and
+  `artifact_hot`, the painter's (and hardware) cursor, `Dialog::artifact`; play's `--drawn-cursor`
+  and `h3play.py run --drawn-cursor`.
+- **Recorded:** `h3-map-view hero --pointer`; `h3map.py hero` compares the held cursor: the twelve
+  recordings ending with one held and the pointer kept **exact** (0 pixels), their digests
+  recorded again; the other 134 `same`.
+- **Played:** `hero-artifacts.window.txt` (design §6.14, "Played"): two commands, 48 of 48 frames
+  read back exact with the drawn cursor, 48 of 48 changes the headless loop's;
+  `hero-screen.window.txt` again exact.
+- **Tests:** `hot_seat`'s `a_held_artifact_s_reads_are_the_engine_s_for_its_owner_alone`,
+  `tests/hero.rs`' give-back's memory, play's `--drawn-cursor`, `test_h3play`'s.

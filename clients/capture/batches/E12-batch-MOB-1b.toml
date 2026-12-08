@@ -1,0 +1,90 @@
+# E12 batch MOB-1, part b, played by the capture harness (E12 T10; h3adv.py batch): the procedure
+# of experiments/specs/E12-batch-MOB-1b.toml as steps, on Easy, hot seat, Red and Blue human
+# (enemies), the starting bonus Gold. Day 1, Red: the reads, End Turn. Blue: MOB-1-7b onto S1's
+# entrance (10, 10), MOB-1-7c onto S2's (20, 10); End Turn. Day 2, Red: the status bar over
+# (9, 11) and (10, 10); the row (the flyer MOB-1-7 to (9, 11): the second click only if the first
+# showed a path); side row 1 (the flyer onto (10, 10)); side row 2 (the walker MOB-1-7w to
+# (19, 11)); the flight control (the flyer MOB-1-7f to (29, 11) over a tree's tile in a pocket of
+# the same shape).
+#
+# The reads: `hero:fly` (the flying level), `tile:x,y` (the tile's word and the hero and the object
+# under it), a walk's `cursor` (over the target before the first click), `mark` and `path_order`
+# (the marks in walking order, read only while the map shows a path), `again`, `battles`, `order`
+# (the boxes), `hints` (the status bar over each tile).
+
+spec = "experiments/specs/E12-batch-MOB-1b.toml"
+players = ["Red", "Blue"]
+difficulty = "easy"
+gold = true
+
+# --- Day 1, Red: the reads -----------------------------------------------------------------------------
+
+[[step]]
+encounter = "MOB-1-7"
+hero = "MOB-1-7"
+record = { "before (day 1, Red): MOB-1-7's tile, points and worn artifacts; MOB-1-7w's; MOB-1-7f's" = ["text:MOB-1-7: ", "hero:tile", "text:points: ", "hero:points", "text:worn: ", "hero:equipment", "text:MOB-1-7w: ", "hero[MOB-1-7w]:tile", "text:worn: ", "hero[MOB-1-7w]:equipment", "text:MOB-1-7f: ", "hero[MOB-1-7f]:tile", "text:worn: ", "hero[MOB-1-7f]:equipment"] }
+note = { "the game's version; the difficulty" = ["map_kind", "difficulty"] }
+
+[[step]]
+encounter = "MOB-1-7"
+end_turn = true
+
+# --- Day 1, Blue: onto the two Sanctuaries -------------------------------------------------------------
+
+[[step]]
+encounter = "MOB-1-7"
+hero = "MOB-1-7b"
+walk = [10, 10]
+battle = "auto"
+record = { "day 1, Blue: MOB-1-7b's walk onto (10, 10): the boxes; its tile; the tile's word and the object under it" = ["text:boxes: ", "order", "text:tile: ", "hero:tile", "text:(10, 10): ", "tile:10,10"] }
+
+[[step]]
+encounter = "MOB-1-7"
+hero = "MOB-1-7c"
+walk = [20, 10]
+battle = "auto"
+record = { "day 1, Blue: MOB-1-7c's walk onto (20, 10): the boxes; its tile; the tile's word and the object under it" = ["text:boxes: ", "order", "text:tile: ", "hero:tile", "text:(20, 10): ", "tile:20,10"] }
+
+[[step]]
+encounter = "MOB-1-7"
+end_turn = true
+
+# --- Day 2, Red: the row and the side rows -------------------------------------------------------------
+
+[[step]]
+encounter = "MOB-1-7"
+hero = "MOB-1-7"
+hint = [[9, 11], [10, 10]]
+record = { "day 2, Red: the status bar over (9, 11); over (10, 10)" = ["text:hints: ", "hints", "text:(10, 10): ", "tile:10,10"] }
+
+[[step]]
+encounter = "MOB-1-7"
+hero = "MOB-1-7"
+walk = [9, 11]
+again_if = { marks = "any" }
+battle = "auto"
+record = { "the row: MOB-1-7's first click on (9, 11): points before; the cursor; the target's mark; the marks in order (or none)" = ["text:points before: ", "before:hero:points", "text:cursor: ", "cursor", "text:mark: ", "mark", "text:marks: ", "path_order"], "the row: the second click (if a path showed): MOB-1-7's tile and points; battles; the boxes; MOB-1-7b's tile" = ["text:clicked again: ", "again", "text:MOB-1-7: ", "hero:tile", "text:points: ", "hero:points", "text:battles: ", "battles", "text:boxes: ", "order", "text:MOB-1-7b: ", "hero[MOB-1-7b]:tile"] }
+
+[[step]]
+encounter = "MOB-1-7"
+hero = "MOB-1-7"
+walk = [10, 10]
+again_if = { marks = "any" }
+battle = "auto"
+record = { "side row 1: MOB-1-7's click on (10, 10): the cursor; the marks; clicked again; MOB-1-7's tile; battles; the boxes" = ["text:from: ", "before:hero:tile", "text:cursor: ", "cursor", "text:marks: ", "path_order", "text:clicked again: ", "again", "text:tile: ", "hero:tile", "text:battles: ", "battles", "text:boxes: ", "order"] }
+
+[[step]]
+encounter = "MOB-1-7"
+hero = "MOB-1-7w"
+walk = [19, 11]
+again_if = { marks = "any" }
+battle = "auto"
+record = { "side row 2: MOB-1-7w's click on (19, 11): the cursor; the marks; clicked again; MOB-1-7w's tile and points; battles; the boxes" = ["text:points before: ", "before:hero:points", "text:cursor: ", "cursor", "text:marks: ", "path_order", "text:clicked again: ", "again", "text:tile: ", "hero:tile", "text:points: ", "hero:points", "text:battles: ", "battles", "text:boxes: ", "order"] }
+
+[[step]]
+encounter = "MOB-1-7"
+hero = "MOB-1-7f"
+walk = [29, 11]
+again_if = { marks = "any" }
+battle = "auto"
+record = { "the flight control: MOB-1-7f's click on (29, 11) over the tree: the cursor; the marks in order; clicked again; MOB-1-7f's tile and points" = ["text:points before: ", "before:hero:points", "text:cursor: ", "cursor", "text:marks: ", "path_order", "text:clicked again: ", "again", "text:tile: ", "hero:tile", "text:points: ", "hero:points", "text:tree's tile (30, 10): ", "tile:30,10"] }

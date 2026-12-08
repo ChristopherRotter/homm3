@@ -1602,7 +1602,9 @@ def settle(game, mem, index, answer=None, battle=None, level_up="left", actions=
         if oks or cancels:
             known = time.monotonic()
         if oks and cancels:
-            record = h3lod.identify(mem.dialog_text())
+            record = h3lod.identify(asked := mem.dialog_text())
+            if record in (None, "GENRLTXT:16"):
+                record = seer_record(asked) or record  # E12 T10: a Seer's question
             kind = KINDS.get(record, "other")
             said = reply(answer, kind)
             if said not in ("yes", "no"):
@@ -3144,6 +3146,8 @@ def message_name(mem, text):
         if " ".join(own.split()) in lines:
             return f'the map\'s text "{own}"'
     found = h3lod.identify(text) or "?"
+    if found in ("?", "GENRLTXT:16") and (seer := seer_record(text)):
+        return seer  # E12 T10: a Seer's Hut's default text
     if found in ("?", "GENRLTXT:16") and (lead := appended_record(mem, text)):
         return lead  # E09 T75: a record the game extends (APPENDED)
     if found in ("?", "GENRLTXT:16") and (told := artifact_description(text)):
@@ -3166,6 +3170,30 @@ def message_name(mem, text):
 # conversion: GENRLTXT 59, the dig's find (hero_dig 0x40EC90: the artifact's name and its
 # description after it; identify named the box GENRLTXT 16, `%s the %s`, GAM-2's observation).
 APPENDED, ARTIFACT_IDS = (("GENRLTXT.TXT", 59),), range(144)
+
+
+def seer_record(text):
+    """E12 T10 (batch MOB-1c): the SEERHUT.TXT cell a Seer's Hut's default text formats, whole or
+    a run of its lines (`SEERHUT:23.2`: row 23, variant column 2; identify reads only a record's
+    first field, and SEERHUT's rows hold their variants in fields 1 to 6), the most literal one
+    with more than 15 literal characters; None for none."""
+    lines = text.strip().split("\n")
+    runs = {" ".join(" ".join(lines[i:j]).split()) for i in range(len(lines))
+            for j in range(i + 1, len(lines) + 1)}
+    try:
+        rows = h3lod.table("SEERHUT.TXT")
+    except (KeyError, OSError):
+        return None
+    found = []
+    for n, row in enumerate(rows):
+        for c, cell in enumerate(row[1:], 1):
+            literal = len(re.sub(r"%[-+ #0]*\d*(?:\.\d+)?[a-zA-Z]|\s+", "", cell))
+            if literal > 15 and any(h3lod.pattern(cell).fullmatch(run) for run in runs):
+                found.append((literal, -n, -c))
+    if not found:
+        return None
+    literal, n, c = max(found)
+    return f"SEERHUT:{-n}.{-c}"
 
 
 def appended_record(mem, text):
@@ -3459,10 +3487,14 @@ LINE_TABLES = ("ARRAYTXT.TXT", "GENRLTXT.TXT")
 def popup_lines(text):
     """A window's text line by line, each named by the records of LINE_TABLES that format it
     (`ARRAYTXT:96`; several `ARRAYTXT:68|93`), else `[other: n characters]` (ADR-0009: names,
-    not the text)."""
+    not the text). Since E12 T10 (batch MOB-1d) a line of digits (a hero quick view's skills,
+    spell points and counts, `12k` from 10 000) is kept as it is."""
     out = []
     for line in (line.strip() for line in text.split("\n")):
         if not line:
+            continue
+        if re.fullmatch(r"\d+k?", line):
+            out.append(line)
             continue
         found = []
         for name in LINE_TABLES:
@@ -5689,7 +5721,9 @@ def popup_at(game, mem, x, y, level=0, dump=None):
     whether a dialog opened over the map, the record h3lod identifies its text as (`?`) and
     `text_parts`. A message left after the release is closed by its OK. Since E10 T5a (batch
     GAM-1c: a hero's popup draws its army's counts outside its text items) `dump` names the
-    screen dumped while the window shows (`<out>/<dump>.xwd`, for an agent to look at)."""
+    screen dumped while the window shows (`<out>/<dump>.xwd`, for an agent to look at). Since E12
+    T10 (batch MOB-1d) also `lines` (popup_lines) and `army`, a hero quick view's shown stacks
+    (quick_view_army)."""
     try:
         hover(game, mem, x, y, level)
     except ValueError:
@@ -5702,6 +5736,7 @@ def popup_at(game, mem, x, y, level=0, dump=None):
     opened = shown is not None and shown["at"] != before
     text = mem.dialog_text() if opened else ""
     record = (h3lod.identify(text) or "?") if opened else None
+    army = quick_view_army(mem) if opened else []
     if dump:
         game.dump(game.out / f"{dump}.xwd")
     h3drive.run("xdotool", "mouseup", "3")
@@ -5709,7 +5744,27 @@ def popup_at(game, mem, x, y, level=0, dump=None):
     quiet_screen(game)
     if screen_kind(mem) == "message":
         click_item(game, mem, "ok", None)
-    return {"opened": opened, "record": record, "parts": text_parts(mem, text, (x, y, level))}
+    return {"opened": opened, "record": record, "parts": text_parts(mem, text, (x, y, level)),
+            "lines": popup_lines(text) if opened else [], "army": army}
+
+
+def quick_view_army(mem):
+    """E12 T10 (batch MOB-1d): the stacks the topmost window shows as a hero's quick view does
+    (hero_displayed_army 0x52EAD0: a cprsmall.def picture per filled slot from item 2011, its
+    frame the creature + 2; Disguise shows other types there), in item order (`2011: Angel`);
+    [] for a window without them. The counts are text items (popup_lines: the stacks' from the
+    last slot back, then the spell points and the skills from Knowledge back; level 1 words)."""
+    shown = []
+    for item in mem.dialog_items():
+        if item["vtable"] != h3mem.PICTURE_VTABLE or not item["def"]:
+            continue
+        try:
+            name = mem.c_string(item["def"] + h3mem.DEF_NAME, 13).lower()
+        except OSError:
+            continue
+        if name == "cprsmall.def":
+            shown.append(f"{item['id']}: {mem.creature_name(item['frame'] - 2)}")
+    return shown
 
 
 GUILD_DRAWN = (6, 5, 4, 3, 2)  # E09 T44: the slots the start draws a level (5, 4, 3, 2, 1 + 1)
@@ -6375,6 +6430,13 @@ def value(obs, what, mem):
     if what == "popup:lines":
         # E08 T110: the lines of an action's right-click window, each by its records.
         return " / ".join(obs.get("popup_lines", [])) or "none"
+    if what == "popup:army":
+        # E12 T10 (batch MOB-1d): a `popup` step's hero quick view stacks (quick_view_army).
+        found = obs.get("popup")
+        if not found:
+            return "none"
+        return "; ".join(found.get("army", [])) or ("no stacks" if found["opened"]
+                                                     else "no window")
     if what == "bar:clicks":
         # E08 T110: each click of the action with the slot selected after it (`lower:1: lower 1
         # selected, upper:1: none selected`).
@@ -7701,6 +7763,7 @@ def play(recipe, recipe_path, name, out, spec, map_path, template):
                     elif "popup" in step:
                         obs["popup"] = popup_at(game, mem, *step["popup"],
                                                 dump=step.get("popup_dump"))
+                        obs["popup_lines"] = obs["popup"]["lines"]  # E12 T10: `popup:lines`
                 elif "key" in step and "repeat" in step:
                     # E08 T100b (batch E11b): the key again and again, a row each (presses).
                     obs = presses(game, mem, step["hero"], step["key"], step["repeat"],
