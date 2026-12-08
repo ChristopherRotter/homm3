@@ -851,6 +851,103 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             n: 8,
             decision: None,
         },
+        // E24 M8 T3b (v124): a guarded object's question with its text, a guarded artifact's
+        // with its guards' first stack, Pandora's Box's with its text; events with theirs.
+        ServerMessage::GameDecision {
+            n: 9,
+            decision: Some(game::Decision::Offer {
+                offer: game::Offer {
+                    hero: 3,
+                    object_type: 79,
+                    anchor: game::Pos {
+                        x: 4,
+                        y: 5,
+                        level: 0,
+                    },
+                    kind: game::OfferKind::Fight {
+                        text: Some("Gu\u{e9}rd\u{e9}d \"gold\"\n".into()),
+                        guards: None,
+                    },
+                },
+            }),
+        },
+        ServerMessage::GameDecision {
+            n: 10,
+            decision: Some(game::Decision::Offer {
+                offer: game::Offer {
+                    hero: 3,
+                    object_type: 5,
+                    anchor: game::Pos {
+                        x: 4,
+                        y: 6,
+                        level: 1,
+                    },
+                    kind: game::OfferKind::Fight {
+                        text: None,
+                        guards: Some(game::GuardsSeen {
+                            creature: 17,
+                            count_word: 4,
+                        }),
+                    },
+                },
+            }),
+        },
+        ServerMessage::GameDecision {
+            n: 11,
+            decision: Some(game::Decision::Offer {
+                offer: game::Offer {
+                    hero: 3,
+                    object_type: 6,
+                    anchor: game::Pos {
+                        x: 4,
+                        y: 7,
+                        level: 0,
+                    },
+                    kind: game::OfferKind::OpenBox {
+                        text: Some("Open me".into()),
+                    },
+                },
+            }),
+        },
+        ServerMessage::GameEvents {
+            n: 12,
+            events: vec![
+                game::GameEvent::TimedEventFired {
+                    player: 1,
+                    event: 2,
+                    text: Some("A week of rain".into()),
+                },
+                game::GameEvent::TownEventFired {
+                    player: 1,
+                    town: 0,
+                    event: 3,
+                    text: None,
+                },
+                game::GameEvent::Adventure {
+                    event: game::AdventureEvent::MessageRead {
+                        hero: 3,
+                        object_type: 91,
+                        anchor: game::Pos {
+                            x: 1,
+                            y: 1,
+                            level: 0,
+                        },
+                        text: Some("Turn back".into()),
+                    },
+                },
+                game::GameEvent::Adventure {
+                    event: game::AdventureEvent::EventFired {
+                        hero: 3,
+                        tile: game::Pos {
+                            x: 2,
+                            y: 1,
+                            level: 0,
+                        },
+                        text: Some("It fires".into()),
+                    },
+                },
+            ],
+        },
         // E16 M5 T16 (v58): a player's clock.
         ServerMessage::GameClock {
             n: 7,

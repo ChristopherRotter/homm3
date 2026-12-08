@@ -91,7 +91,7 @@ pub(super) fn map_texts(raw: &h3_map::RawMap) -> MapTexts {
 }
 
 /// The golden replay `name`'s map file, read.
-fn raw(path: &str) -> h3_map::RawMap {
+pub(super) fn raw(path: &str) -> h3_map::RawMap {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let bytes = fs::read(root.join(path)).unwrap();
     h3_map::read(&bytes, &h3_map::Limits::default()).unwrap()

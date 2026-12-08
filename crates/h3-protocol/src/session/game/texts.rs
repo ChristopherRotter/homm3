@@ -98,7 +98,7 @@ impl Teller {
         };
         let mut last = None;
         for (i, o) in texts.objects.iter().enumerate() {
-            let index = usize::try_from(o.index).map_err(|_| i)?;
+            let index = usize::try_from(o.index).unwrap_or(usize::MAX);
             let a = anchors.get(index).ok_or(i)?;
             if last >= Some(index) {
                 return Err(i);
@@ -220,5 +220,228 @@ impl Budget {
         let cut = &text[..end];
         self.left = self.left.checked_sub(cut.len())?;
         Some(String::from(cut))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use alloc::string::ToString;
+    use alloc::vec;
+
+    use super::*;
+    use crate::wire::game::{GuardsSeen, Offer};
+
+    const fn at(x: u16) -> Pos {
+        Pos { x, y: 2, level: 1 }
+    }
+
+    fn text(index: u32, kind: TextKind, text: &str) -> ObjectText {
+        ObjectText {
+            index,
+            kind,
+            text: text.to_string(),
+        }
+    }
+
+    /// Objects 0 to 5: a box (type 6) at 1, two alike signs (type 91) at 2, scenery at 3, an
+    /// event (type 26) at 4, a guarded pile (type 79) at 5; the timed events and one town's.
+    fn teller() -> Teller {
+        let texts = MapTexts {
+            objects: vec![
+                text(0, TextKind::Pandora, "Open me"),
+                text(1, TextKind::Sign, "First"),
+                text(2, TextKind::Sign, "Second"),
+                text(3, TextKind::Sign, "Never asked"),
+                text(4, TextKind::Event, "It fires"),
+                text(5, TextKind::Guards, "Fight?"),
+            ],
+            timed: vec!["A week".to_string(), String::new()],
+            towns: vec![vec![String::new(), "Town".to_string()]],
+        };
+        let anchors = [at(1), at(2), at(2), at(3), at(4), at(5)];
+        let types = [Some(6), Some(91), Some(91), None, Some(26), Some(79)];
+        Teller::new(&texts, &anchors, &types).unwrap()
+    }
+
+    fn offer(object_type: u16, anchor: Pos, kind: OfferKind) -> Option<Decision> {
+        Some(Decision::Offer {
+            offer: Offer {
+                hero: 0,
+                object_type,
+                anchor,
+                kind,
+            },
+        })
+    }
+
+    #[test]
+    fn an_offer_tells_its_object_s_text_and_names_guards_only_without_one() {
+        let t = teller();
+        let guards = Some(GuardsSeen {
+            creature: 3,
+            count_word: 1,
+        });
+        let mut d = offer(6, at(1), OfferKind::OpenBox { text: None });
+        t.decision(&mut d);
+        assert_eq!(
+            d,
+            offer(
+                6,
+                at(1),
+                OfferKind::OpenBox {
+                    text: Some("Open me".to_string())
+                }
+            )
+        );
+        let mut d = offer(79, at(5), OfferKind::Fight { text: None, guards });
+        t.decision(&mut d);
+        let told = OfferKind::Fight {
+            text: Some("Fight?".to_string()),
+            guards: None,
+        };
+        assert_eq!(d, offer(79, at(5), told));
+        // Another object (an artifact without a text): its guards stay; another kind, none.
+        let mut d = offer(5, at(5), OfferKind::Fight { text: None, guards });
+        t.decision(&mut d);
+        assert_eq!(d, offer(5, at(5), OfferKind::Fight { text: None, guards }));
+        let mut d = offer(6, at(1), OfferKind::Search {});
+        t.decision(&mut d);
+        assert_eq!(d, offer(6, at(1), OfferKind::Search {}));
+        let mut none = None;
+        t.decision(&mut none);
+        assert_eq!(none, None);
+        let mut walk = Some(Decision::Walk { hero: 1 });
+        t.decision(&mut walk);
+        assert_eq!(walk, Some(Decision::Walk { hero: 1 }));
+    }
+
+    fn sign(anchor: Pos) -> GameEvent {
+        GameEvent::Adventure {
+            event: AdventureEvent::MessageRead {
+                hero: 0,
+                object_type: 91,
+                anchor,
+                text: None,
+            },
+        }
+    }
+
+    fn fired(tile: Pos) -> GameEvent {
+        GameEvent::Adventure {
+            event: AdventureEvent::EventFired {
+                hero: 0,
+                tile,
+                text: None,
+            },
+        }
+    }
+
+    fn timed(event: u16) -> GameEvent {
+        GameEvent::TimedEventFired {
+            player: 0,
+            event,
+            text: None,
+        }
+    }
+
+    fn town(town: u16, event: u16) -> GameEvent {
+        GameEvent::TownEventFired {
+            player: 0,
+            town,
+            event,
+            text: None,
+        }
+    }
+
+    /// The texts `events` carry.
+    fn texts_of(events: &[GameEvent]) -> Vec<Option<&str>> {
+        (events.iter())
+            .map(|e| match e {
+                GameEvent::TimedEventFired { text, .. }
+                | GameEvent::TownEventFired { text, .. }
+                | GameEvent::Adventure {
+                    event:
+                        AdventureEvent::MessageRead { text, .. }
+                        | AdventureEvent::EventFired { text, .. },
+                } => text.as_deref(),
+                _ => Some("not a text's"),
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_events_tell_their_texts_by_what_names_them() {
+        let t = teller();
+        let mut events = vec![
+            sign(at(2)),
+            sign(at(1)),
+            fired(at(4)),
+            fired(at(5)),
+            timed(0),
+            timed(1),
+            timed(2),
+            town(0, 1),
+            town(0, 0),
+            town(1, 0),
+            GameEvent::TurnStarted { player: 0 },
+        ];
+        t.events(&mut events);
+        // Two alike signs on one anchor: the last in the map's order (the one a step visits).
+        assert_eq!(
+            texts_of(&events),
+            [
+                Some("Second"),
+                None,
+                Some("It fires"),
+                None,
+                Some("A week"),
+                None,
+                None,
+                Some("Town"),
+                None,
+                None,
+                Some("not a text's"),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_text_is_cut_at_its_bound_and_a_message_s_texts_at_theirs() {
+        let long = alloc::format!("a{}", "\u{e9}".repeat(TEXT_BYTES));
+        let texts = MapTexts {
+            timed: vec![long.clone()],
+            ..MapTexts::default()
+        };
+        let t = Teller::new(&texts, &[], &[]).unwrap();
+        let many = MESSAGE_TEXT_BYTES / TEXT_BYTES;
+        let mut events = vec![timed(0); many + 1];
+        t.events(&mut events);
+        let told = texts_of(&events);
+        // Each cut before the two-byte character across the bound.
+        let cut = &long[..TEXT_BYTES - 1];
+        assert!(told[..many].iter().all(|&text| text == Some(cut)));
+        assert_eq!(told[many], None);
+        // A message's budget: the next message's starts afresh.
+        let mut next = vec![timed(0)];
+        t.events(&mut next);
+        assert_eq!(texts_of(&next), [Some(cut)]);
+    }
+
+    #[test]
+    fn texts_not_of_the_static_layer_s_objects_are_refused() {
+        let texts = |indices: &[u32]| MapTexts {
+            objects: (indices.iter())
+                .map(|&i| text(i, TextKind::Sign, "A sign"))
+                .collect(),
+            ..MapTexts::default()
+        };
+        let anchors = [at(1), at(2)];
+        let types = [Some(91), Some(91)];
+        let read = |indices: &[u32]| Teller::new(&texts(indices), &anchors, &types).map(|_| ());
+        assert_eq!(read(&[0, 1]), Ok(()));
+        assert_eq!(read(&[2]), Err(0));
+        assert_eq!(read(&[1, 1]), Err(1));
+        assert_eq!(read(&[1, 0]), Err(1));
+        assert_eq!(read(&[u32::MAX]), Err(0));
     }
 }
