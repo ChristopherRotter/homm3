@@ -251,16 +251,25 @@ fn reads(state: &GameState, events: &[GameEvent]) -> Vec<(String, HeroId, Pos)> 
 
 fn end_turn(state: &mut GameState, player: u8) {
     let actor = Actor::Player(PlayerId::new(player));
-    apply(state, &FAITHFUL, actor, GameCommand::EndTurn, &mut Vec::new()).unwrap();
+    apply(
+        state,
+        &FAITHFUL,
+        actor,
+        GameCommand::EndTurn,
+        &mut Vec::new(),
+    )
+    .unwrap();
 }
 
 /// A walker's step refused at `step` of a path: another owner's hero on a Sanctuary
 /// (ADV-OBJ-011), as a blocked tile.
 fn refused(step: usize) -> Result<Vec<GameEvent>, GameCommandError> {
-    Err(GameCommandError::Adventure(AdventureCommandError::Blocked {
-        step,
-        error: StandError::Blocked,
-    }))
+    Err(GameCommandError::Adventure(
+        AdventureCommandError::Blocked {
+            step,
+            error: StandError::Blocked,
+        },
+    ))
 }
 
 // covers: ADV-OBJ-009, ADV-OBJ-010, ADV-OBJ-011
@@ -273,10 +282,13 @@ fn the_replays_read_a_sign_and_a_sanctuary_and_fly_over_a_hero_on_one() {
     // `sanctuaries-visit-s1`: Orrin reads the Sign, then the first Sanctuary from below its west
     // tile, and again at a revisit; nothing else happens there.
     let events = moved(&mut state, 0, 0, &[(9, 10), SIGN]).unwrap();
-    assert_eq!(reads(&state, &events), [("base:sign".into(), orrin, at(SIGN))]);
+    assert_eq!(
+        reads(&state, &events),
+        [("base:sign".into(), orrin, at(SIGN))]
+    );
     let events = moved(&mut state, 0, 0, &[(11, 11), (12, 11), (13, 11), first]).unwrap();
     let read = ("base:sanctuary".to_owned(), orrin, at(first));
-    assert_eq!(reads(&state, &events), [read.clone()]);
+    assert_eq!(reads(&state, &events), std::slice::from_ref(&read));
     assert_eq!(state.adventure().hero(orrin).unwrap().pos, at(first));
     let revisit = GameCommand::Adventure(AdventureCommand::Revisit { hero: orrin });
     let mut events = Vec::new();
@@ -291,7 +303,15 @@ fn the_replays_read_a_sign_and_a_sanctuary_and_fly_over_a_hero_on_one() {
     end_turn(&mut state, 1);
     // Day 2: Red's walker may not step onto her (no battle, no meeting), from below or beside,
     // and the state is untouched.
-    let walk = [(15, 11), (16, 11), (17, 11), (18, 11), (19, 11), (20, 11), (21, 11)];
+    let walk = [
+        (15, 11),
+        (16, 11),
+        (17, 11),
+        (18, 11),
+        (19, 11),
+        (20, 11),
+        (21, 11),
+    ];
     let before = state.clone();
     let mut path = walk.to_vec();
     path.push(second);
@@ -302,7 +322,10 @@ fn the_replays_read_a_sign_and_a_sanctuary_and_fly_over_a_hero_on_one() {
     let no_stop = Err(GameCommandError::Adventure(AdventureCommandError::NoStop {
         step: 2,
     }));
-    assert_eq!(moved(&mut state, 0, 1, &[(20, 10), (21, 10), second]), no_stop);
+    assert_eq!(
+        moved(&mut state, 0, 1, &[(20, 10), (21, 10), second]),
+        no_stop
+    );
     assert!(state == before);
     let events = moved(&mut state, 0, 1, &[(20, 10), (21, 10), second, (23, 10)]).unwrap();
     assert!(

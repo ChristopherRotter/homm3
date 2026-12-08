@@ -398,6 +398,12 @@ consent.
 `import_version = 36`; all verify unchanged (the fixture maps hold no Sanctuary; the shipped maps'
 replays end at Red's seven days without meeting one). The bot reports regenerated: no line moved
 (their games hold none). The ai lane's sweep over the shipped maps (`h3-sim`'s `original_data`,
-the computer now meeting the 127 Sanctuaries) run once in release: see the session's result
-below.
+the computer now meeting the 127 Sanctuaries) run once in release: 800 games of 160 maps, 28 350
+turns, 1 187 727 commands, no refusal and no stall.
+
+**Checks:** the scoped verify with original data green but `check-lane` (`--cross-lane` ok),
+`coverage` (the four regions of `h3-game`'s `setup.rs` 953, `master`'s, E24 M6 T3b3) and
+`bench-check` (`day-start-builds-36` +3.5 %, `legal-heroes-36` −26 %: `master`'s own since the
+merges of #1523, #1524, #1526, re-baselined by the map-client sub-lane's #1527); fmt and clippy
+fixed after it; `h3-protocol`'s and `h3-server`'s golden tests, the workspace's check.
 

@@ -22,7 +22,7 @@ Moved to `TRAPS.md`: forks without deep copies, RNG seeds server-only, template 
 
 ### 2026-12-08 — E12 T8c, class 80 typed
 
-Baseline: `master` e8bd717 (#1522 merged; CI's last full run on `master`, bedc71e, red in `bench` alone: `day-start-builds-36` +3.46 %, `legal-heroes-36` −26 %, not this lane's change; the setup's baseline stopped in its tests). Staged at the start: the four LODs, both executables, the DLLs, both `.snd`, the videos, `maps.tar` (sum `fb1dd29c…`, the PC's), `extracted.tar`, the 40 MP3s. One task, T8c whole: the user consented to `cross-lane` (the server lane's golden counts) and to the flight in the second replay (rewritten at T10 if row 7 overturns it). In progress: the ai lane's sweep, the scoped verify, the pull request.
+Baseline: `master` e8bd717 (#1522 merged; CI's last full run on `master`, bedc71e, red in `bench` alone: `day-start-builds-36` +3.46 %, `legal-heroes-36` −26 %, not this lane's change; the setup's baseline stopped in its tests). Staged at the start: the four LODs, both executables, the DLLs, both `.snd`, the videos, `maps.tar` (sum `fb1dd29c…`, the PC's), `extracted.tar`, the 40 MP3s. One task, T8c whole: the user consented to `cross-lane` (the server lane's golden counts) and to the flight in the second replay (rewritten at T10 if row 7 overturns it). The ai lane's sweep in release: 800 games, no refusal or stall. The scoped verify with original data green but `check-lane` (`--cross-lane` ok) and `master`'s own `coverage` (`setup.rs` 953) and `bench-check` (#1527 re-baselines it).
 
 ### 2026-12-08 — E12 T8b, the Sanctuary in the computer's search
 
