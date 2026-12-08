@@ -54,6 +54,39 @@ increment 2's cut queued. **Depends on:** T6 to T10 (T8 as T8a to T8c). **Status
 
 ## Inbox
 
+- 2026-12-07 (`map-client-sub1`, E24 M6 T3b3, `map-client/e24-m6-t3b3`, `cross-lane` with the
+  user's consent; **in your paths; for your review**): every hero record wears the Catapult
+  (GAM-HER-001 amended, MCL-Q204 (a)): `h3_game::setup::hero_details` wears the artifact of each
+  Catapult (`h3_heroes::catapult`, new: a war machine with the catapult flag; `moves` and
+  `lost_war_machine` use it) at its position where none is worn, before the starting army's
+  machines, a map's own artifacts or not (the original's `hero_reset` 0x4D896D, `load_hero_body`
+  0x502612); `h3_heroes::war_machines` (HER-WAR-001) leaves it out (the siege's is the battle's).
+  Game state hash v48 (the content only); your 169 replays re-recorded from their commands (hash
+  lines only); three `h3-map` test literals and `every_hero_record_wears_the_catapult`. For the
+  speed gate (the same results): an artifact without effects takes no entry in `derive`'s
+  `worn_types` and `sourced_artifact_effects` sets, `positions::first_free` skips the slots'
+  count without locks; five of your day-start workloads re-baselined (+0.97 to +3.63 % on
+  `master`: one more worn artifact per hero; their descriptions say so).
+
+- 2026-12-07 (the town lane, E09 T79a, `town/e09-t79`, `cross-lane` with the user's consent (E09
+  decision 301); **for your review, nothing to do**; the pull request opens with T79b): the
+  Castle Gate. In your paths: `state/jumps.rs`' `arrival` is `pub(crate)` (the gate's move,
+  `town/gate.rs`' `AdventureState::castle_gate`, the lane's); `h3-files`' word `town gate <town>
+  <target>` and the replay format **v37** (`h3-sim`'s `REPLAY_FORMAT_VERSION`, every golden's
+  `format` line, nothing else moved); `h3-map`'s plans: `town_builds` probes the gate to each town
+  and one past them, `check_town_gate` reads a listed one.
+- 2026-12-07 (the map-client lane, E24 M8 T2b3c, `map-client/e24-m8-t2b3c`, `cross-lane` with
+  the user's consent; **changed in your crate, nothing to build**): `h3_map::Pictures` loses
+  `hero_names` (read by no one: every name the map gives a hero reaches the clients in
+  `HeroLooks`, GAM-HER-006, since E24 M6 T3a; `MCL-STUB-27` lifted); the import is untouched.
+  **For your planning (E12):** the user answered **MCL-Q62 (a)** (a map text told to its viewer
+  with its event or offer, never before it fires) and **MCL-Q84 (a)** (every guards' question's
+  view names its first stack, as `Guarded` does); this lane builds both `cross-lane` at E24 M8 T3
+  (E12 decision 28), E12's Sign (`MessageRead`) included: E12's design note keeps its text "the
+  client's, found by type and anchor", which holds for a client with the map's file only (a
+  server's guest has none, ADR-0018 point 8 as amended); T3 adds the text the same way as
+  Pandora's (design-m8 §8.5).
+
 - 2026-12-07 (this lane, found by E12 T8a's scoped verify; **a latent failure of `master`, to
   fix**): `h3-map`'s property `views_move_as_the_events_say` (`tests/view.rs`) failed at line 2719,
   `HeroView { id: HeroId(0), owner: PlayerId(0), pos: (10, 2, 0), .. } shows untold`: a hero

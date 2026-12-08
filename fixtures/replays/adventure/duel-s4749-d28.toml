@@ -1467,64 +1467,64 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x52aa095e1cba99eb",
-    "0x6ec11b93a6f8e9e5",
-    "0xe3dbf3401cfd271d",
-    "0x2cefc0ca25b0fa25",
-    "0x88ad43fcf8b04922",
-    "0x492391435899df5d",
-    "0x676006c3c377fa08",
-    "0x276d23ac98b6608f",
-    "0xba268951b21ef214",
-    "0x0b1ca8a150cd4451",
-    "0x55af02a1ab836338",
-    "0x835a026706a52712",
-    "0xc101476a07d80bf7",
-    "0xca9d9b1f257b1a8a",
-    "0xe80fc476ff0b7496",
-    "0x9ccda33b22471406",
-    "0xbf47551e25832731",
-    "0xb57885d0e0757300",
-    "0xdd2f2e7d5abdfe00",
-    "0xcfede0ebb13123c6",
-    "0x8c38ded63a80eb87",
-    "0x62ebd01cade2049b",
-    "0xdb6c297ea476e881",
-    "0xfa30fd6571894551",
-    "0xeaf6f416872e899e",
-    "0x5495b959c79563a0",
-    "0x5393059dc7928c9e",
-    "0x791216611093ccc2",
-    "0xdb7b8211417dccca",
-    "0x09a5cadf6da07535",
-    "0xaf20eff9773651a1",
-    "0x45d5bbed272f9b3e",
-    "0xd89d8de7d1689278",
-    "0x9532db46cafa0a6f",
-    "0x5f23c0e53306b5ab",
-    "0xae224d6978b8d964",
-    "0x9cfc6463da741921",
-    "0x2addffe81ebc7c14",
-    "0x5046426c06ce481b",
-    "0x0648f4455a9c75de",
-    "0x13ae4a78db5f57d4",
-    "0x34f834484bafc64b",
-    "0x50374814e72719ce",
-    "0xb383c1c4012c92c1",
-    "0xedacce4db4fc1bfd",
-    "0x617a0d33cf099936",
-    "0x30cf0034c783a251",
-    "0xf87d9a3ddb820c82",
-    "0x4a06e474a1672b05",
-    "0xb1604c58db7afa17",
-    "0x3426f3a720f35833",
-    "0xf3e4d9d481ff9718",
-    "0x9545525f417a7ad9",
-    "0x1802346a2382ffb8",
-    "0x6e3ead72fc7ecf54",
-    "0xabf39f7587b6dbfa",
-    "0xed0088e5f277f5fb",
-    "0x5824d900726cbbbd",
+    "0x66daac2f344881de",
+    "0x5f29758d348b88c4",
+    "0xe0b722e99fcef14c",
+    "0x845883d0cec1739c",
+    "0x49b544a200e16a4f",
+    "0xf902691d85738d60",
+    "0x6dd7e55ea2c01931",
+    "0x60cae07256b13cbe",
+    "0x506d998f5ebd320d",
+    "0x684a73cbeb4fd018",
+    "0x1fe206f605b51ac8",
+    "0xb33a9d099d3d8116",
+    "0x49d849e2c103644b",
+    "0x4f84aa77830d24be",
+    "0x6f68f2338e6c6e92",
+    "0xb069b012b81b2cc2",
+    "0xfeac72fc630f62c1",
+    "0xae3f191a93202180",
+    "0x500c6190eb338d50",
+    "0xc54c88af7baddffe",
+    "0x556d406e9b57b787",
+    "0x367a5e400ce30547",
+    "0xd0bae0ee3282b009",
+    "0x89c0ee7f220ec171",
+    "0x3e23062f2219e742",
+    "0xe9a1562fb381334c",
+    "0xf37fde278972d67e",
+    "0x6c0d25df761e6ce2",
+    "0x2b318312148e15ba",
+    "0x287da9f2d5c09af1",
+    "0xe56c8dfd88f75755",
+    "0x48d0b812af09d7ae",
+    "0xdd19c17a01e276e4",
+    "0xa9d27c39cf596a17",
+    "0x2319ef9d3478b2e7",
+    "0xd2c02cf871f1596c",
+    "0x94cb77d296296ebd",
+    "0xc6748fad0823e8e0",
+    "0x44b3cf93c05d5fbf",
+    "0xaa373af19f66b4da",
+    "0xbd241a575a47068c",
+    "0xc981b71544646b32",
+    "0x9ab8131e449f9037",
+    "0x83ca8e074ee3f5be",
+    "0x81d3364d95f9dbfe",
+    "0x030330a8cc6a80f9",
+    "0xef89c7168f44f86a",
+    "0xc646c97164e87e8d",
+    "0xac9474847cdfbf2a",
+    "0xfa49748c02fcd5cc",
+    "0x0fdb58c9c0b85820",
+    "0x291f17280049d7ed",
+    "0x5fc443b3c506f8ec",
+    "0x6e329fc7cf08a5fd",
+    "0x8f1573bdec8e040d",
+    "0x5cf9aebd213a40bf",
+    "0xef6965d5f554a32a",
+    "0x1218a6d200e963c3",
 ]
 
 [replay]
@@ -1548,15 +1548,15 @@ packs = [
 ],
 ]
 profile = "base:faithful"
-ruleset_hash = "0x6c66e4e8aa86d276"
+ruleset_hash = "0x1fd02fa65de7d89f"
 adventure_ruleset_hash = "0x80a23a50b07e86d8"
 town_ruleset_hash = "0xdef45c515bcabb29"
 rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 47
-adventure_state_hash_version = 33
+game_state_hash_version = 48
+adventure_state_hash_version = 32
 checkpoint_every = 25
 
 [map]
@@ -1566,7 +1566,7 @@ import_version = 35
 
 [result]
 day = 29
-final_hash = "0x714ccd7edaed652b"
+final_hash = "0x3a9614ab82cfff68"
 
 [[players]]
 colour = 0

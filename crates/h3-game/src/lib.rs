@@ -247,5 +247,8 @@ pub use town::{FactionChoice, FactionSet, MainTown, PlayerStart};
 /// path, each step's points and stop flag, the points at the end, the end's tag and fields;
 /// `h3_adventure::WalkPlan`'s encoding). v47 (E24 M6 T3a, the map-client sub-lane's,
 /// `cross-lane`; GAM-HER-006): the heroes' looks the map gives after the heroes' sexes in the
-/// progression's encoding (the disposed heroes' by type, each hero's own by id).
-pub const GAME_STATE_HASH_VERSION: u32 = 47;
+/// progression's encoding (the disposed heroes' by type, each hero's own by id). v48 (E24 M6 T3b3,
+/// the map-client sub-lane's, `cross-lane`; GAM-HER-001 amended, MCL-Q204): every hero record
+/// wears the Catapult at its position from the build or its tavern draw on; the encoding is
+/// unchanged, the store of heroes' content is not.
+pub const GAME_STATE_HASH_VERSION: u32 = 48;

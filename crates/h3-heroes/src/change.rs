@@ -13,12 +13,11 @@
 use alloc::vec::Vec;
 
 use h3_content::{
-    ArtifactType, CreatureFlag, CreatureTypeId, MAX_HERO_SKILLS, MAX_SKILL_LEVEL, Ruleset, SkillId,
-    SpellId,
+    ArtifactType, CreatureTypeId, MAX_HERO_SKILLS, MAX_SKILL_LEVEL, Ruleset, SkillId, SpellId,
 };
 
 use crate::details::{
-    ArtifactInstance, HeroDetails, OfferLevels, PrimarySkill, check_artifact, hero_spell,
+    ArtifactInstance, HeroDetails, OfferLevels, PrimarySkill, catapult, check_artifact, hero_spell,
 };
 use crate::error::ChangeError;
 use crate::level::{gained_under_limit, pending_levels};
@@ -416,14 +415,12 @@ pub fn lost_war_machine(
     machine: CreatureTypeId,
 ) -> Option<ArtifactPlace> {
     // rule: HER-WAR-002
-    let catapult = ruleset
-        .creature(machine)
-        .is_some_and(|c| c.flags.contains(CreatureFlag::Catapult));
+    let stays = catapult(ruleset, machine);
     let places = |item: &Option<ArtifactInstance>| {
         item.and_then(|item| ruleset.artifact(item.artifact))
             .is_some_and(|a| a.war_machine == Some(machine))
     };
     let at = details.worn.iter().position(places);
-    at.filter(|_| !catapult)
+    at.filter(|_| !stays)
         .map(|at| ArtifactPlace::Worn(Position(at)))
 }

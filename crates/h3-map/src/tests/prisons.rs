@@ -428,10 +428,17 @@ fn the_import_types_both_objects_and_reads_the_prisoner_s_body_as_a_placed_hero_
             core.artifact_by_key(import::codes::ARTIFACTS[code])
                 .unwrap()
         };
+        // The Catapult (3) every hero wears besides (GAM-HER-001, E24 M6 T3b3).
         let imported = held.details.artifacts.as_ref().unwrap();
-        assert_eq!(details.worn, imported.worn, "{format:?}");
+        let catapult = artifact(3);
+        let own: Vec<_> = details
+            .worn
+            .iter()
+            .map(|i| i.filter(|i| i.artifact != catapult))
+            .collect();
+        assert_eq!(own, imported.worn, "{format:?}");
         let worn: Vec<_> = details.worn.iter().flatten().map(|i| i.artifact).collect();
-        assert_eq!(worn, [artifact(0)], "{format:?}");
+        assert_eq!(worn, [catapult, artifact(0)], "{format:?}");
         let backpack: Vec<_> = details.backpack.iter().map(|i| i.artifact).collect();
         assert_eq!(backpack, [artifact(9)], "{format:?}");
         assert!(game.adventure().hero(id).is_none());
