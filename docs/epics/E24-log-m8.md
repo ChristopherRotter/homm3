@@ -425,3 +425,6 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   `h3-server`'s `tests/upload.rs`: two rules listed in order with their difficulty, computer,
   clock and packs, their hashes distinct, an upload under the listed id whose `GameJoined`
   manifest names the rules as listed, and none listed by a server without any.
+- **Checks:** `h3-protocol` (the mutation tests) and `h3-server` tested; the scoped verify
+  (server, with the original data) and `check-lane --cross-lane`; `cargo check --workspace
+  --all-targets`; the clients' full check (`verify-once.sh clients`); the pull request's CI.
