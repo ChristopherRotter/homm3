@@ -165,7 +165,9 @@ pub use town::{TavernVisit, TownHeroError, TownHeroMove, TownReveal};
 /// `cross-lane`; the town epic's design note §127): each player's towns' sea points, last
 /// ([`AdventureState::town_sea_points`], TWN-LHT-001). v33 (E09 T80a, the town lane's,
 /// `cross-lane`; the town epic's design note §146): the Obelisks' marks in the flags, after the
-/// kind marks ([`AdventureState::obelisks_visited`], TWN-OBL-001).
+/// kind marks ([`AdventureState::obelisks_visited`], TWN-OBL-001); with E09 T80b (§148) the
+/// Grail's place and presence, last ([`StaticMap::grail`], [`AdventureState::grail_buried`],
+/// TWN-GRL-001).
 pub const ADVENTURE_STATE_HASH_VERSION: u32 = 33;
 
 /// Version of the adventure ruleset part's canonical hash encoding (ADR-0015 point 2; owned by the
