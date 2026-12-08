@@ -603,3 +603,9 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   bounded and folded; the record's samples hold one), `wire.rs` (its round trip); `h3-server`:
   `tests/record.rs` (a whole game's record holds it). The map client's hot seat: every seat's
   view now `observe`'s with its facts, a hero's facts after an army move the fold's.
+- **Checks:** `h3-protocol`, `h3-game`, `h3-server` tested, clippy on them; the clients' `check.sh`
+  (`verify-once.sh clients`); `h3map.py drawn` (56 situations and every sequence the same); the
+  scoped verify (map-client, with the original data; `check-lane` by design), `check-lane
+  --cross-lane` and `cargo check --workspace --all-targets`; no bench workload runs `observe`, the
+  whole game's session or `own_facts` (`alliance_worn` refactored, the same test); the pull
+  requests' CI.
