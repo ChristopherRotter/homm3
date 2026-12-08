@@ -744,5 +744,5 @@ restarted once before the harness's setup (nothing lost).
   (`fort-portal` taken again with its Close left out).
 - **Settled:** §7.31's reading throughout, the right press's hire, the count's two spaces, the
   unbuilt growth, the guild's silent resource bar and the refused book's missing window among them.
-- **Checked:** `test_h3map` (but the three `HeroScreens` tests, failing on `master`: sub1's inbox),
-  `h3-map-view`'s situation tests, the client workspace's `check.sh`, the scoped verify.
+- **Checked:** `test_h3map` (73 tests, `master` merged: its three `HeroScreens` tests, failing on
+  T5a's `master`, pass since sub1's #1552), the client workspace's `check.sh`, the scoped verify.

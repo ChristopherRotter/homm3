@@ -1819,4 +1819,4 @@ forbidden bits).
   the screen refreshed with the garrison's stack.
 - **Found:** the first `fort-portal` take's Close click after the hire fell on the fort's sixth row
   (the Portal's dialog had closed after Recruit) and opened that row's hire: the sequence ends at
-  Exit now; `test_h3map`'s three `HeroScreens` tests fail on `master` (sub1's inbox).
+  Exit now.

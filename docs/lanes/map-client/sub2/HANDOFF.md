@@ -72,8 +72,7 @@ lane HANDOFF's (three sessions).
   the harness's setup. Built `h3map.py fort` and `guild`, the windows' labels, `seed` for stills
   and sequences (the guild's spells are the start's draw) and a town's `forbidden` bits; five
   situations. Recorded 25 fort and 18 guild stills and twelve sequences, each twice, all `ok`;
-  §7.31's reading settled throughout. `test_h3map`'s three `HeroScreens` tests fail on `master`
-  (sub1's inbox). `check.sh`, the scoped verify; PR opened.
+  §7.31's reading settled throughout. `check.sh`, the scoped verify; PR opened.
 
 - **2026-12-08 (night), M7 T5a** (T5 written in full in T4's shape; the user took T5a whole).
   #1544 (T4d2) found merged; the originals staged from the user's machine at the start. Read the
