@@ -615,6 +615,19 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    host's clock paces a streamed walk outside the state, each step a journaled command; refused
    (`UnknownPlayer`, `NoDecision`, `BattleOpen`, `WrongAnswer`) unless the first decision is a
    walk; not among any actor's legal commands.
+   **E12's increment 1** (design note `E12-design.md` §12, E12 decision 37; GAM-END-009): the
+   system's closed set gains **`TakeOver { player }`**, the hand-over's reverse, for a loaded
+   game's seat taken by a person: the player's `human` flag set and `PlayerTakenOver` told to
+   every player, then the check; journaled as the system actor's command, so a save replays it
+   (a rewritten setup would replay the daily reads of the flag differently). *As built (E12
+   T9b):* refused, changing nothing, after the end (`GameOver`, first), while another player's
+   level-up holds the game, for a defeated player (`Defeated`), a player not in the game
+   (`UnknownPlayer`) and a human one (`Human`); its turn, open decisions and pieces stay;
+   `human_at_build` stays as built. Once the game's first check has run a new human changes no
+   verdict; a take-over that is the game's first command runs that first check, as any first
+   command does. Every later reader of the flag (the next day's computer factors, a battle
+   started later, the verdict) takes the colour as a human's. When a seat is taken over is the
+   host's policy (the server's and the clients'); the original has no counterpart.
 3. **Turn groups.** A day is a schedule: an ordered list of turn groups, each a set of players
    who act together. A group's turn starts with each context's start-of-turn step for its
    players and ends when each of them has ended its turn or left the game. After the last group
@@ -1595,6 +1608,12 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    **v35** (T15a), protocol **v110** (T15c: each player's handicap and drawn bonus, the server
    lane's number); the adventure state hash, the map import and the action encoding unchanged by
    increment 3.
+   **E12's increment 1** *as built:* map import **v35** (T7: the Sign typed), **v36** (T8c: the
+   Sanctuary typed) and **v37** (T9: the class rule); the adventure ruleset part **v30** (T8a:
+   the kind `Sanctuary`) and **v31** (T9: the scenery); the adventure replay format **v38** (T9b:
+   the word `take-over`); protocol **v124** (T9b: `TakeOver`, `Human`, `PlayerTakenOver`, the
+   server lane's number); the game and adventure state hashes and the action encoding unchanged
+   by increment 1.
 10. **Gains and costs cross by outcome.** A context's `apply` returns an outcome: the resources
     its command gains for the actor and the offers it opens, each with its price. The context
     never sees a treasury. The game adds the gains after the context applied (gains cannot fail,
@@ -2588,3 +2607,7 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
   increment 5 list's arrivals and increment 2's Grail half; the Consequences and Alternatives.
   Drafted in E09 T74 (design note `E09-design.md` Part J, §141 to §160), accepted at
   `TWN-Q45`, with batch TWN-8's verdicts (E09 T75).
+- 2026-12-08 (E12 T11 `shared/`; E12 decision 37; ADV-Q71): point 2, the system's
+  `TakeOver { player }` (GAM-END-009), and point 9's versions as built for E12 increment 1 (map
+  import v35 to v37, the adventure ruleset part v30 and v31, replay format v38, protocol v124).
+  Designed in E12 T5 (design note `E12-design.md` §12), accepted at ADV-Q71, built by E12 T9b.
