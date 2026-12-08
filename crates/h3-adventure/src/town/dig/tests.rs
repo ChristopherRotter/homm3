@@ -243,6 +243,7 @@ fn a_dig_lays_a_hole_spends_the_day_and_never_digs_there_again() {
         [HERO]
     );
     assert!(state.diggable(&rules.1, p(1, 1)));
+    assert!(!state.diggable(&rules.1, p(40, 1)), "off the map");
     let (outcome, events) = dig(&mut state, &rules, &room, (RED, HERO)).unwrap();
     // Nothing found: nothing given, the Grail still buried elsewhere.
     assert_eq!(outcome, AdventureOutcome::default());
