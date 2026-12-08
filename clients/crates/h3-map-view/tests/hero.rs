@@ -10,23 +10,24 @@ use std::fmt::Write as _;
 use std::path::Path;
 use std::sync::OnceLock;
 
+use h3_assets::fnt::{Font, Glyph};
 use h3_contracts::PlayerId;
 use h3_game::{GameRuleset, GameState, Viewer};
 use h3_map::{Limits, MAP_IMPORT_VERSION, writer};
-use h3_assets::fnt::{Font, Glyph};
 use h3_map_view::creature::{self, At, Sources};
-use h3_map_view::layout::AdventureLayout;
-use h3_map_view::split::Shared;
 use h3_map_view::engine;
 use h3_map_view::hero::{
-    self, ARMY, Answer, Child, Kit, Opening, Ask, BACKPACK, COUNTS, DISMISS, FRAMES, HeroLayout, LEFT, LIST, LIST_FRAME, LOOSE,
-    MORALE, PORTRAIT, Portraits, Pressed, RIGHT, SKILLS, SPLIT, Screen, Skill, TACTICS, TIGHT,
-    Told, UNDER, WORN,
+    self, ARMY, Answer, Ask, BACKPACK, COUNTS, Child, DISMISS, FRAMES, HeroLayout, Kit, LEFT, LIST,
+    LIST_FRAME, LOOSE, MORALE, Opening, PORTRAIT, Portraits, Pressed, RIGHT, SKILLS, SPLIT, Screen,
+    Skill, TACTICS, TIGHT, Told, UNDER, WORN,
 };
+use h3_map_view::layout::AdventureLayout;
+use h3_map_view::split::Shared;
 use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
-    ArmyCommand, Formation, GameCommand, Manage, ArmyStack, Artifact, GameManifest, GameObservation, HeroLook, Loss, MapIdentity, OwnLook,
+    ArmyCommand, ArmyStack, Artifact, Formation, GameCommand, GameManifest, GameObservation,
+    HeroLook, Loss, Manage, MapIdentity, OwnLook,
 };
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
@@ -953,7 +954,7 @@ fn a_press_tells_the_box_and_the_next_move_writes_the_line_again() {
     // Attack's picture at (32, 111).
     assert!(open.moved(at(50, 130), &texts));
     assert_eq!(open.status(), "primary primary-skill 0");
-    let hero::Answer::Open(hero::Opening::Told(told, Style::Ok)) =
+    let Answer::Open(Opening::Told(told, Style::Ok)) =
         open.press(at(50, 130), (false, false), &texts)
     else {
         panic!("no box");
@@ -963,8 +964,14 @@ fn a_press_tells_the_box_and_the_next_move_writes_the_line_again() {
     assert!(open.moved(at(51, 131), &texts));
     assert!(!open.moved(at(52, 131), &texts));
     // Over an item without a box, or off the screen: none.
-    assert_eq!(open.press(at(300, 10), (true, false), &texts), hero::Answer::Nothing);
-    assert_eq!(open.press(at(-1, 0), (false, false), &texts), hero::Answer::Nothing);
+    assert_eq!(
+        open.press(at(300, 10), (true, false), &texts),
+        Answer::Nothing
+    );
+    assert_eq!(
+        open.press(at(-1, 0), (false, false), &texts),
+        Answer::Nothing
+    );
 }
 
 #[test]
@@ -1572,7 +1579,10 @@ fn the_buttons_click_the_engine_s_commands() {
         managed(Manage::Tactics { hero: 4, on: false })
     );
     // Dismiss: its question; the Quest Log nothing; Exit the close.
-    let question = Answer::Open(Opening::Told(Told::plain("dismiss?".into()), Style::OkCancel));
+    let question = Answer::Open(Opening::Told(
+        Told::plain("dismiss?".into()),
+        Style::OkCancel,
+    ));
     assert_eq!(click(&mut open, DISMISS).1, question);
     assert_eq!(click(&mut open, hero::QUESTS).1, Answer::Nothing);
     assert_eq!(click(&mut open, hero::EXIT).1, Answer::Exit);
@@ -1582,9 +1592,43 @@ fn the_buttons_click_the_engine_s_commands() {
     assert_eq!(open.press(at, (true, false), &texts), Answer::Nothing);
     assert!(open.moved([0, 0], &texts));
     assert!(!open.moved([1, 0], &texts));
-    assert_eq!(open.release(&texts), Answer::Nothing);
-    // A press off the screen: nothing.
+    assert_eq!(open.release(&texts), Answer::Changed);
+    // A press off the screen, or on a disabled button (Split, nothing selected): nothing.
     assert_eq!(open.press([0, 0], (false, false), &texts), Answer::Nothing);
+    let split_at = centre(&open.window.message, SPLIT);
+    assert_eq!(
+        open.press(split_at, (false, false), &texts),
+        Answer::Nothing
+    );
+    // Nothing over the screen: its own box and draws alone.
+    assert_eq!(open.boxes().len(), 1);
+    assert!(!open.draws("PLAYERS.PAL").is_empty());
+    // Tight while loose: the engine's Formation; the view again hovers the button again.
+    let tight = managed(Manage::Formation {
+        hero: 4,
+        formation: Formation::Tight,
+    });
+    let mut loose = screen.clone();
+    loose.tight = false;
+    let mut open = opened(loose.clone());
+    assert_eq!(click(&mut open, TIGHT).1, tight);
+    open.window
+        .message
+        .shown
+        .texts
+        .insert(hero::STATUS, String::new());
+    let window = hero::layout(&the_layout(), &loose, (0, true), &texts);
+    open.refresh(window, loose, &texts);
+    assert_eq!(open.status(), "tight");
+    // A right press on a combination: its question, a yes/no box (modal).
+    let mut asking = screen.clone();
+    asking.asks[0] = Some(Ask::Disassemble);
+    let mut open = opened(asking);
+    let worn = centre(&open.window.message, WORN);
+    assert!(matches!(
+        open.press(worn, (true, false), &texts),
+        Answer::Open(Opening::Told(_, Style::OkCancel))
+    ));
     // The hotkeys: L, T, B, D, Q, Enter and Escape Exit's; any other key nothing.
     let key = |open: &mut hero::Open, code: u8| {
         let by = format!("{code:#x}");
@@ -1630,7 +1674,7 @@ fn the_buttons_click_the_engine_s_commands() {
     let at = row(&open, 0);
     assert_eq!(open.press(at, (false, false), &texts), Answer::Nothing);
     let mut one = screen.clone();
-    one.heroes.truncate(0);
+    one.heroes.clear();
     let mut alone = opened(one.clone());
     let at = row(&alone, 0);
     assert_eq!(alone.press(at, (false, false), &texts), Answer::Nothing);
@@ -1728,6 +1772,15 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
         assert_ne!(pressed, Answer::Nothing, "nothing at {at:?}");
         open.release(&texts)
     };
+    // A press that opens its window at the press (a box, the creature dialog, the split dialog):
+    // its window given, then the release (the window's).
+    let press_on = |open: &mut hero::Open, at: [i32; 2], shift: bool| {
+        open.moved(at, &texts);
+        let answer = open.press(at, (false, shift), &texts);
+        let given = opening(open, answer);
+        open.release(&texts);
+        given
+    };
     // Dismiss's question: its no closes it, its yes is the dismissal; every input its own.
     let at = item(&open, DISMISS);
     let asked = click_on(&mut open, at);
@@ -1735,7 +1788,7 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
     assert_eq!(open.boxes().len(), 2);
     assert!(open.draws("PLAYERS.PAL").len() > 1);
     let no = centre(&over(&open), message::NO);
-    assert!(open.moved(no, &texts));
+    assert!(!open.moved(no, &texts));
     assert_eq!(open.press(no, (true, false), &texts), Answer::Nothing);
     assert_eq!(open.key(Scan::plain(0x2C), "z", &texts), Answer::Nothing);
     assert_eq!(open.right_release(), Answer::Nothing);
@@ -1745,10 +1798,9 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
     opening(&mut open, asked);
     assert_eq!(open.key(Scan::plain(RETURN), "r", &texts), Answer::Changed);
     assert_eq!(open.key_up("r", &texts), Answer::Dismiss);
-    // An OK box (a primary skill's): its OK closes it; Escape takes none (no Cancel).
-    let skill = item(&open, hero::PRIMARY_ICONS);
-    let told_box = click_on(&mut open, skill);
-    opening(&mut open, told_box);
+    // An OK box (the experience's): its OK closes it; Escape takes none (no Cancel).
+    let skill = item(&open, hero::EXPERIENCE_ICON);
+    press_on(&mut open, skill, false);
     assert_eq!(open.key(Scan::plain(ESCAPE), "e", &texts), Answer::Nothing);
     let ok = centre(&over(&open), message::OK);
     assert_eq!(click_on(&mut open, ok), Answer::Changed);
@@ -1766,8 +1818,7 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
     assert_eq!(open.right_release(), Answer::Changed);
     // A box whose picture is not laid out: none shows.
     let catapult = item(&open, WORN + 16);
-    let boxed = click_on(&mut open, catapult);
-    assert_eq!(opening(&mut open, boxed), Answer::Changed);
+    assert_eq!(press_on(&mut open, catapult, false), Answer::Changed);
     assert!(open.child().is_none());
     // The stack's creature dialog held, a listed hero's quick view held; none past the list.
     let first = item(&open, FRAMES);
@@ -1790,14 +1841,16 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
     // The selected stack's creature dialog, modal: its Dismiss's question and yes the engine's
     // stack dismissal; its OK by Enter the press's end.
     click_on(&mut open, first);
-    let dialog = click_on(&mut open, first);
+    let dialog = open.press(first, (false, false), &texts);
     let Answer::Open(Opening::Creature { dismiss: true, .. }) = dialog else {
         panic!("{dialog:?}");
     };
     opening(&mut open, dialog);
+    assert_eq!(open.release(&texts), Answer::Nothing);
     assert!(open.child_mut().is_some());
     let _ = open.memory();
     assert_eq!(open.boxes().len(), 2);
+    assert!(open.draws("PLAYERS.PAL").len() > 1);
     let dismiss = centre(&over(&open), stats::DISMISS);
     assert!(open.moved(dismiss, &texts));
     assert_eq!(open.press(dismiss, (false, false), &texts), Answer::Changed);
@@ -1817,8 +1870,7 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
     open.refresh(window.clone(), screen.clone(), &texts);
     assert_eq!(open.selection(), (None, false));
     click_on(&mut open, first);
-    let dialog = click_on(&mut open, first);
-    opening(&mut open, dialog);
+    press_on(&mut open, first, false);
     assert_eq!(open.key(Scan::plain(0x2C), "z", &texts), Answer::Nothing);
     assert_eq!(open.key(Scan::plain(RETURN), "r", &texts), Answer::Changed);
     assert_eq!(open.key_up("r", &texts), Answer::Changed);
@@ -1828,16 +1880,16 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
     // command; its Cancel the press's end.
     let empty = item(&open, FRAMES + 3);
     let split = |open: &mut hero::Open| {
-        open.press(first, (false, false), &texts);
-        let answer = open.press(empty, (false, true), &texts);
-        assert!(matches!(answer, Answer::Open(Opening::Split(_))));
-        opening(open, answer);
+        click_on(open, first);
+        press_on(open, empty, true);
+        assert!(matches!(open.child(), Some(Child::Split(_))));
     };
     split(&mut open);
     assert_eq!(open.boxes().len(), 2);
     assert!(open.draws("PLAYERS.PAL").len() > 1);
     let cancel = centre(&over(&open), h3_ui::split::CANCEL);
     open.moved(cancel, &texts);
+    assert!(!open.moved(cancel, &texts));
     assert_eq!(open.typed('1', &texts), Answer::Changed);
     assert_eq!(open.key(Scan::plain(RETURN), "r", &texts), Answer::Changed);
     assert!(matches!(open.key_up("r", &texts), Answer::Command(_)));

@@ -434,12 +434,18 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
     let told = |told: &hero::Told, style: Style| -> Option<MessageBox> {
         let mut own = Batch::default();
         let shown = match told.picture {
-            Some((kind, subtype)) => {
-                Some(finds::picture(&map_tables.map.finds, &catalogue, kind, subtype)?)
-            }
+            Some((kind, subtype)) => Some(finds::picture(
+                &map_tables.map.finds,
+                &catalogue,
+                kind,
+                subtype,
+            )?),
             None => None,
         };
-        let mut names = vec![layout.message.font.clone(), layout.message.caption_font.clone()];
+        let mut names = vec![
+            layout.message.font.clone(),
+            layout.message.caption_font.clone(),
+        ];
         names.extend(shown.as_ref().map(|p| p.def.clone()));
         for name in names {
             load(&mut own, &name).ok()?;

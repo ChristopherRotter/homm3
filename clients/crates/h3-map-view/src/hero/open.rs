@@ -36,9 +36,7 @@ use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_protocol::wire::game::{
-    ArmyCommand, Formation, GameCommand, GameObservation, Manage,
-};
+use h3_protocol::wire::game::{ArmyCommand, Formation, GameCommand, GameObservation, Manage};
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
 use h3_ui::message::{self, Key, MessageBox, Outcome, Style};
 use h3_ui::split::Answer as SplitAnswer;
@@ -47,8 +45,8 @@ use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::{Dialog, Draw, Item};
 
 use super::{
-    BOX_DISMISS, DISMISS, EXIT, FRAMES, LAST_FRAME, LIST, LIST_FRAME, LOOSE, Pressed, QUESTS,
-    SIZE, SLOTS, SPLIT, STATUS, Screen, TACTICS, TIGHT, Told, hint_selected, pressed, quick_view,
+    BOX_DISMISS, DISMISS, EXIT, FRAMES, LAST_FRAME, LIST, LIST_FRAME, LOOSE, Pressed, QUESTS, SIZE,
+    SLOTS, SPLIT, STATUS, Screen, TACTICS, TIGHT, Told, hint_selected, pressed, quick_view,
 };
 use crate::creature::{self, At, HERO_SCREEN, Sources};
 use crate::split::{self, Shared};
@@ -328,11 +326,11 @@ impl Open {
                     Answer::Nothing
                 }
             }
+            // The left button's boxes are OK boxes (a question is a right press's).
             _ => match pressed(&self.screen, id, false, texts) {
                 Some(Pressed::Told(told)) => {
-                    let style = if told.asks { Style::OkCancel } else { Style::Ok };
                     self.asked = Asked::Nothing;
-                    Answer::Open(Opening::Told(told, style))
+                    Answer::Open(Opening::Told(told, Style::Ok))
                 }
                 _ => Answer::Nothing,
             },
@@ -687,10 +685,14 @@ impl Open {
         self.window = message::Open::new(window);
         self.screen = screen;
         self.window.message.shown.texts.insert(STATUS, status);
-        if self
-            .selected
-            .is_some_and(|s| self.screen.army.get(usize::from(s)).copied().flatten().is_none())
-        {
+        if self.selected.is_some_and(|s| {
+            self.screen
+                .army
+                .get(usize::from(s))
+                .copied()
+                .flatten()
+                .is_none()
+        }) {
             self.selected = None;
         }
         self.frames();
@@ -816,7 +818,9 @@ pub struct Kit<'a> {
 
 impl core::fmt::Debug for Kit<'_> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        f.debug_struct("Kit").field("player", &self.player).finish_non_exhaustive()
+        f.debug_struct("Kit")
+            .field("player", &self.player)
+            .finish_non_exhaustive()
     }
 }
 
@@ -859,10 +863,8 @@ pub fn child(
                 Child::Creature(Box::new(dialog))
             })
         }
-        Opening::Split(shared) => {
-            split::open(kit.sources, view, shared, (kit.split, kit.player))
-                .map(|open| Child::Split(Box::new(open)))
-        }
+        Opening::Split(shared) => split::open(kit.sources, view, shared, (kit.split, kit.player))
+            .map(|open| Child::Split(Box::new(open))),
         Opening::Quick(k) => {
             let quick = open.screen.quick.get(k)?;
             let (dialog, art) = kit.quick;

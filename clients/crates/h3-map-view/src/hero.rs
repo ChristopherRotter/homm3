@@ -1287,11 +1287,20 @@ pub fn hint_selected(
         ),
         FRAMES..=LAST_FRAME => {
             let target = at(FRAMES);
-            let name = |slot: usize| screen.names.get(slot).cloned().flatten().unwrap_or_default();
+            let name = |slot: usize| {
+                screen
+                    .names
+                    .get(slot)
+                    .cloned()
+                    .flatten()
+                    .unwrap_or_default()
+            };
             let source = selected.map(|(s, split)| (usize::from(s), split));
             match source.filter(|&(s, _)| s != target) {
                 None => match screen.army.get(target).copied().flatten() {
-                    Some(_) => texts.text(HINT_SELECT, &Args::new().text("creature", &name(target))),
+                    Some(_) => {
+                        texts.text(HINT_SELECT, &Args::new().text("creature", &name(target)))
+                    }
                     None => plain(HINT_EMPTY),
                 },
                 Some((s, split)) => {
