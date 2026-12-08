@@ -37,8 +37,8 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** the T3c1a pull request (`map-client/e24-m6-t3c1`; its number in the
-  newest session entry): watch it until it merges.
+- **Open pull requests:** **#1525** (T3c1a, `map-client/e24-m6-t3c1`): watch it until it
+  merges.
 
 ## Recent sessions
 
@@ -49,6 +49,7 @@ lane HANDOFF's (three sessions).
   presses, `hero_screen_army` and `hero_screen_show`'s close; built the screen's moves, buttons
   and windows (`hero/open.rs`), the CLI's in-process commands and the harness's clicks anywhere,
   Shift, keys and after-state; twenty-one recordings exact (one after the click's hover again).
+  PR #1525.
 
 - **2026-12-07, M6 T3b3** (the PC's originals staged first, the PC gone soon after; CI's
   fingerprint on `master` for the setup's baseline; Wine set up). Taken whole (the user's
