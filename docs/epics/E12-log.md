@@ -445,10 +445,14 @@ GAM-END-009 (design note §12 (a), decision 37), the hand-over's reverse:
 computer's `human` flag and tells `PlayerTakenOver { player }` to every player (public, as the
 hand-over's); refused after the end, under another player's level-up, for a defeated player, a
 stranger and, new, a human (`GameCommandError::Human`, *agent's call*: the name mirrors
-`NotHuman`). `human_at_build` stays as built. **Why the end's check never moves:** every latch is
-consumed by the previous command's check, and the conquest's (`human || !human_at_build`) and the
-missing human's tests give the same verdict with one more human; `h3-map`'s end property now mixes
-take-overs into random play and asserts `PlayerTakenOver` as the command's only event. **The next
+`NotHuman`). `human_at_build` stays as built. **Why the end's check does not move:** once the
+game's first check has run, every latch is consumed by the check before and the conquest's
+(`human || !human_at_build`) and the missing human's tests give the same verdict with one more
+human; `h3-map`'s end property now mixes take-overs into random play and asserts
+`PlayerTakenOver` as the command's only event after the first accepted command. CI's first run
+found the exception (its seed kept in `proptest-regressions/tests/end.txt`): a take-over as the
+game's first command runs the game's first check (`LastTownLost` for the plan's townless players,
+a one-team game's conquest), as any first command does; 600 local cases green after. **The next
 day's reads follow the flag:** `income.rs`' test (an Easy computer's 375 gold, 500 once taken
 over). **Replay format v38** (`system for <player> take-over`; the 171 goldens' `format` line
 patched, all verify unchanged) and the new golden `towns-takeover-s1` (e09-towns-36 on Easy, blue

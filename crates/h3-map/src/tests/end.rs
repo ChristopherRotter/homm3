@@ -117,8 +117,9 @@ proptest! {
     /// that ended the game (E10 decision 31: an `EndTurn` whose turn start's check ended it too); a
     /// hand-over tells `PlayerHandedOver` first and clears that player's flag alone, or is refused
     /// for a stranger, a defeated player, a computer or after the end; a take-over tells
-    /// `PlayerTakenOver` alone and sets that player's flag alone, or is refused for a stranger, a
-    /// defeated player, a human or after the end (E12 T9b); a defeated player
+    /// `PlayerTakenOver` first (alone once the game's first check has run) and sets that player's
+    /// flag alone, or is refused for a stranger, a defeated player, a human or after the end (E12
+    /// T9b); a defeated player
     /// owns nothing and is in no loop; allies see the same tiles; after the end every command the
     /// game listed before it, and every player's `EndTurn`, is refused (`GameOver`).
     // covers: GAM-END-003, GAM-END-007, GAM-END-008, GAM-END-009, GAM-TEM-002
@@ -141,6 +142,9 @@ proptest! {
         let mut state = GameState::new(rules, &setup, seed).unwrap();
         let everyone = players(&state);
         let (mut told, mut over) = (BTreeSet::new(), false);
+        // Whether a command was accepted: every accepted command checks the end (an `EndTurn`
+        // at its turn's end), so the game's first check has run.
+        let mut checked = false;
         let mut listed: Vec<GameCommand> = Vec::new();
         for step in &moves {
             let (actor, command) = match step {
@@ -207,10 +211,16 @@ proptest! {
                 continue;
             }
             prop_assert!(!before.is_over(), "{:?} accepted after the end", command);
+            let first_check = !checked;
+            checked = true;
             if let Some((player, take)) = host(&command) {
                 let told = if take {
-                    // E12 T9b: no check can end the game or defeat a player for a new human.
-                    prop_assert_eq!(events.len(), 1);
+                    // E12 T9b: once the game's first check has run, no check ends the game or
+                    // tells anything for a new human (CI's seed: a take-over as the game's first
+                    // command runs that check, a one-team game's conquest).
+                    if !first_check {
+                        prop_assert_eq!(events.len(), 1, "{:?}", events);
+                    }
                     GameEvent::PlayerTakenOver { player }
                 } else {
                     GameEvent::PlayerHandedOver { player }
