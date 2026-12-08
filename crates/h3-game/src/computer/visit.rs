@@ -7,8 +7,10 @@
 //! order:
 //!
 //! 1. the Grail carried to a town that may build its building (`AI-STUB-32`, E09 increment 8);
-//! 2. in an own town the victory town's hold (`ai_victory_town_hold` 0x525200, `AI-STUB-33`, E10),
-//!    then with points left (+0x4D, the turn's overlay) the recruits (`ai_town_visit_recruit`
+//! 2. in an own town the victory town's hold (`ai_victory_town_hold` 0x525200, [`hold`],
+//!    CPU-TWN-024, since E31 T5b: its points set to 0, the exchange with the upper bar and the
+//!    formation, the garrison's merge and its emptying), then with points left (+0x4D, the turn's
+//!    overlay) the recruits (`ai_town_visit_recruit`
 //!    0x42BA60: the exchange with the upper bar, `super::armies::exchange`; the formation; the run
 //!    with its trades; the visit's dwelling and the run once more; CPU-TWN-017) and the guild
 //!    (`ai_town_guild_buy` 0x42BEB0, CPU-TWN-018);
@@ -33,6 +35,7 @@
 //! step that enters it (TWN-ONC-001, the town lane's), before the computer's purchases; the
 //! original at the visit's end.
 
+mod hold;
 #[cfg(test)]
 mod tests;
 
@@ -62,6 +65,8 @@ use super::towns::{self, Asked, wears_alliance};
 use super::trades::{Payment, read_ints, treasury, write_ints};
 use super::turn::{owner, primary_sum_of, towns_of};
 use crate::{Actor, GameState, legal_commands};
+
+pub(super) use hold::holds;
 
 /// The levels of a Mage Guild the computer buys (0x42BEC5: up to the fifth).
 const GUILD_LEVELS: u8 = 5;
@@ -97,13 +102,15 @@ const UNIVERSITY_GOLD: i32 = 2000;
 const WISDOM: SkillId = SkillId::from_raw(7);
 
 /// A town visit in progress (`ai_town_visit` 0x5253D0; CPU-TWN-016): the visiting hero, the town,
-/// whether the hero had points left when the visit began (+0x4D: nothing in the visit spends
-/// them) and where the visit stands.
+/// whether the hero had points left when the visit began (+0x4D, after the victory town's hold:
+/// nothing else in the visit spends them), whether it holds the town ([`holds`], CPU-TWN-024)
+/// and where the visit stands.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Visit {
     hero: HeroId,
     town: TownId,
     moves: bool,
+    held: bool,
     stage: Stage,
 }
 
@@ -130,10 +137,14 @@ enum After {
 enum Stage {
     /// Its start: the town's owner and the points.
     Start,
-    /// The exchange with the upper bar (CPU-ARM-009).
+    /// The exchange with the upper bar (CPU-ARM-009): the hold's, or the recruits'.
     Exchange(Exchange),
     /// The formation after it (CPU-ARM-007).
     Formation(Formation),
+    /// The hold's merge of the garrison (CPU-TWN-024).
+    Merge,
+    /// The hold's emptying of the garrison (CPU-TWN-024).
+    Reset,
     /// The recruits' run (CPU-ARM-006).
     Recruits(Run),
     /// The visit's dwelling.
@@ -171,12 +182,15 @@ enum Stage {
 }
 
 impl Visit {
-    /// The visit of `town` by `hero`, `moves` whether it has points left (the turn's overlay).
-    pub(super) const fn new(hero: HeroId, town: TownId, moves: bool) -> Self {
+    /// The visit of `town` by `hero`, `moves` whether it has points left (the turn's overlay,
+    /// after the hold), `held` whether it holds the town ([`holds`]: the caller sets the points
+    /// to 0).
+    pub(super) const fn new(hero: HeroId, town: TownId, (moves, held): (bool, bool)) -> Self {
         Self {
             hero,
             town,
             moves,
+            held,
             stage: Stage::Start,
         }
     }
@@ -199,8 +213,7 @@ impl Visit {
         self.stage = match core::mem::replace(&mut self.stage, Stage::Over) {
             Stage::Start => {
                 // stub: AI-STUB-32
-                // stub: AI-STUB-33
-                if errands {
+                if self.held || errands {
                     Stage::Exchange(self.exchange(ctx))
                 } else {
                     Stage::Book
@@ -216,9 +229,19 @@ impl Visit {
             Stage::Formation(mut formation) => {
                 if formation.next(ctx, queue) {
                     Stage::Formation(formation)
+                } else if self.held {
+                    Stage::Merge
                 } else {
                     Stage::Recruits(self.run(ctx, record))
                 }
+            }
+            Stage::Merge => {
+                queue.extend(hold::merge(state, ctx.rules, (self.hero, town)));
+                Stage::Reset
+            }
+            Stage::Reset => {
+                queue.extend(hold::reset(state, town, super::slips(ctx.rules)));
+                Stage::Book
             }
             Stage::Recruits(mut run) => {
                 if run.next(ctx, queue) {
@@ -520,8 +543,9 @@ impl Visit {
         )
     }
 
-    /// The visit as the encoding writes it: the hero and the town (u16 each), the points flag
-    /// (u8), then the stage (u8, the variants' order from 0) and its fields: an exchange
+    /// The visit as the encoding writes it: the hero and the town (u16 each), the points flag and
+    /// the hold's (u8 each, E31 T5b), then the stage (u8: the variants' order from 0, the hold's
+    /// merge and emptying 20 and 21 after the end's 19) and its fields: an exchange
     /// (`Exchange::encode`), a formation (`Formation::encode`), a run (`Run::encode`), a purchase
     /// (its building u8, its cost: its length u32 and each i32, what follows it u8: a smith's place,
     /// 0xFF the book, 0xFE the stock) with its payment (`Payment::encode`), a smith's place (u8) and
@@ -530,6 +554,7 @@ impl Visit {
         out.extend_from_slice(&self.hero.raw().to_le_bytes());
         out.extend_from_slice(&self.town.raw().to_le_bytes());
         out.push(u8::from(self.moves));
+        out.push(u8::from(self.held));
         let purchase = |out: &mut Vec<u8>, p: &Purchase| {
             out.push(p.building.raw());
             write_ints(out, &p.cost);
@@ -579,6 +604,8 @@ impl Visit {
             Stage::Learning => out.push(17),
             Stage::Open => out.push(18),
             Stage::Over => out.push(19),
+            Stage::Merge => out.push(20),
+            Stage::Reset => out.push(21),
         }
     }
 
@@ -588,6 +615,7 @@ impl Visit {
         let hero = reader.hero()?;
         let town = TownId::new(u16::from_le_bytes(reader.take()?));
         let moves = reader.flag()?;
+        let held = reader.flag()?;
         let building = |reader: &mut Reader<'_>| {
             let [raw] = reader.take()?;
             BuildingId::from_index(raw.into())
@@ -634,12 +662,15 @@ impl Visit {
             [17] => Stage::Learning,
             [18] => Stage::Open,
             [19] => Stage::Over,
+            [20] => Stage::Merge,
+            [21] => Stage::Reset,
             _ => return None,
         };
         Some(Self {
             hero,
             town,
             moves,
+            held,
             stage,
         })
     }

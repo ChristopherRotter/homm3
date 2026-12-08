@@ -55,8 +55,8 @@ use super::walk::Walk;
 /// arrangement, an exchange's side (a town, a hero, a map garrison) for its town, a map garrison's
 /// bar; v14 (T4c): the walk's armed phase, after the attacker's split; v15 (T4e2): the walk's
 /// moved phase's day maximum and boat before the move, its visited phase's points before the
-/// visit's gain.
-pub const MEMORY_ENCODING_VERSION: u32 = 15;
+/// visit's gain; v16 (T5b): the visit's hold flag and its merge and emptying stages.
+pub const MEMORY_ENCODING_VERSION: u32 = 16;
 
 /// A computer player's memory (ADR-0030 point 5; CPU-TRN-005): empty at the player's first turn
 /// in a game (the original's records survive from an earlier game, a quirk candidate not

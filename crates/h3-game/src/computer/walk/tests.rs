@@ -1560,26 +1560,29 @@ fn perched(rules: &GameRuleset) -> GameState {
 
 // covers: CPU-WLK-003
 #[test]
-fn a_flight_up_off_a_closed_top_goes_on_past_the_place_the_engine_only_passes() {
+fn a_flight_up_off_a_closed_top_stands_at_the_place_as_the_engine_does() {
+    // E31 T5b: the engine stands a flyer up off the visitable tile of an object not visited from
+    // above (ADV-OBJ-004, the adventure lane's F4), so the stretch ends at the place as any other
+    // and the engine takes the move.
     let rules = jump_rules(64);
     let state = perched(&rules);
     let mut plans = Plans::default();
     let up = node(p(1, 1), REACHED | FLY | PLACE | FROM_PLACE, 100);
-    let on = vec![up, node(p(2, 0), REACHED | FLY | PLACE, 200)];
-    let mut turn = turn();
-    let flight = call((&state, &rules), (&mut turn, &mut plans), walk(on));
-    assert_eq!(flight, moving(&[p(1, 1), p(2, 0)]));
-    // Ending there, or visiting the pile from there: the engine has no such move.
     for path in [
+        vec![up, node(p(2, 0), REACHED | FLY | PLACE, 200)],
         vec![up],
         vec![up, node(p(2, 1), REACHED | FLY | PLACE | STOP, 200)],
     ] {
-        let mut stuck = self::turn();
-        let end = call((&state, &rules), (&mut stuck, &mut plans), walk(path));
-        assert_eq!(
-            (end, stuck.spent),
-            (Resumed::Over(HERO), vec![(HERO, ZEROED)])
-        );
+        let mut turn = turn();
+        let flight = call((&state, &rules), (&mut turn, &mut plans), walk(path));
+        assert_eq!(flight, moving(&[p(1, 1)]));
+        assert!(turn.spent.is_empty());
+        let Resumed::Command(command) = flight else {
+            unreachable!()
+        };
+        let (mut moved, mut events) = (state.clone(), Vec::new());
+        crate::apply(&mut moved, &rules, Actor::Player(RED), command, &mut events).unwrap();
+        assert_eq!(moved.adventure().hero(HERO).unwrap().pos, p(1, 1));
     }
 }
 

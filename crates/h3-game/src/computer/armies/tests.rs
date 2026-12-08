@@ -552,3 +552,39 @@ fn a_map_runs_next_purchase_names_a_stack_it_would_replace() {
     let mut plan = Plan::new(&rules, &weights, gogs());
     assert_eq!(plan.next_purchase(&stacks(&seven), vec![0], (&[], 0)), None);
 }
+
+// covers: CPU-TWN-024
+#[test]
+fn the_garrison_merges_by_the_greatest_gain_into_room_or_over_the_weakest() {
+    // `garrison_merge` 0x44B820 (E31 T5b), the values AI value times count. Round 1: the army
+    // (2 gogs 80, 3 imps 30, 10 neutrals 200) has room; the garrison's 5 imps 50 and 1 gog 40
+    // join their creatures' slots and the 3 Angels 1 500 the first empty slot, the greatest gain
+    // first: the Angels into slot 3, the imps onto slot 1, the gog onto slot 0.
+    let rules = rules();
+    let mut a = army(&[(1, 2), (0, 3), (3, 10)]);
+    let mut g = army(&[(0, 5), (12, 3), (1, 1)]);
+    assert_eq!(a.merge(&rules, &mut g), [(1, 3), (0, 1), (2, 0)]);
+    assert_eq!(a, army(&[(1, 3), (0, 8), (3, 10), (12, 3)]));
+    assert_eq!(g.stacks(), 0);
+    // A full army: a stack gains its value less the weakest's (the least, of equal ones the last
+    // slot) and swaps with it; the swapped stack gains nothing back, the worse one stays.
+    let full = [(0, 1), (1, 1), (3, 1), (4, 1), (5, 1), (6, 1), (7, 1)];
+    let mut a = army(&full);
+    let mut g = army(&[(10, 5), (8, 1), (11, 4)]);
+    // The weakest the imp (10, slot 0): the stack worth 100 gains 90 and swaps with it; then the
+    // weakest is the shooter 7 (15, slot 6), over which nothing gains (the imp back 10 too).
+    assert_eq!(a.merge(&rules, &mut g), [(1, 0)]);
+    assert_eq!(a.0[0], Some((c(8), 1)));
+    assert_eq!(g, army(&[(10, 5), (0, 1), (11, 4)]));
+    // Equal weakest (20: slots 0 and 6): the last slot swaps; equal gains (80): the first
+    // garrison slot. Then the imp (slot 0) is the weakest, and the 100 left gains 80 over it.
+    let mut a = army(&[(0, 2), (3, 2), (7, 2), (4, 1), (5, 1), (6, 1), (10, 20)]);
+    let mut g = army(&[(9, 1), (8, 1)]);
+    assert_eq!(a.merge(&rules, &mut g), [(0, 6), (1, 0)]);
+    assert_eq!((a.0[0], a.0[6]), (Some((c(8), 1)), Some((c(9), 1))));
+    assert_eq!(g, army(&[(10, 20), (0, 2)]));
+    // Nothing gains: no round.
+    let mut a = army(&[(12, 1)]);
+    let mut g = Army([None; SLOTS]);
+    assert!(a.merge(&rules, &mut g).is_empty());
+}

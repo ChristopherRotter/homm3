@@ -715,17 +715,36 @@ fn capture_hold(asked: Asked<'_, '_>, garrison: Option<Fighter<'_>>) -> bool {
         return false;
     }
     let hero = asked.fighter();
-    let sum = |details| {
-        i32::from(i16::from_ne_bytes(
-            primary_sum_of(details, core).to_ne_bytes(),
-        ))
-    };
+    let sum = |details| signed_sum(details, core);
     if garrison.is_some_and(|g| sum(g.details).wrapping_mul(5) / 4 >= sum(hero.details)) {
         return false;
     }
-    let strongest = list
-        .iter()
-        .filter_map(|&id| state.hero(id).map(|details| (id, sum(details))))
+    strongest(state, core, &list) != Some(hero.on_map.id)
+}
+
+/// A hero's primary sum (`hero_primary_sum` 0x4E5960, the worn artifacts counted) as the
+/// original's signed word reads it.
+pub(super) fn signed_sum(details: &h3_heroes::HeroDetails, core: &h3_content::Ruleset) -> i32 {
+    i32::from(i16::from_ne_bytes(
+        primary_sum_of(details, core).to_ne_bytes(),
+    ))
+}
+
+/// The hero of `list` (a player's list of heroes, in its order) of the highest primary sum
+/// ([`signed_sum`]) from 0, a tie to the later; none when every sum is below 0 (`ai_town_value`
+/// 0x52AB80's loop at 0x52AF97 to 0x52AFE5, `ai_victory_town_hold` 0x525200's at 0x5252FD to
+/// 0x52534B).
+pub(super) fn strongest(
+    state: &GameState,
+    core: &h3_content::Ruleset,
+    list: &[HeroId],
+) -> Option<HeroId> {
+    list.iter()
+        .filter_map(|&id| {
+            state
+                .hero(id)
+                .map(|details| (id, signed_sum(details, core)))
+        })
         .fold((None, 0), |(best, most), (id, s)| {
             if s >= most {
                 (Some(id), s)
@@ -733,6 +752,5 @@ fn capture_hold(asked: Asked<'_, '_>, garrison: Option<Fighter<'_>>) -> bool {
                 (best, most)
             }
         })
-        .0;
-    strongest != Some(hero.on_map.id)
+        .0
 }

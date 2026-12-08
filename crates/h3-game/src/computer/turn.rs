@@ -41,7 +41,7 @@ use super::errand::{self, Errand, Routine};
 use super::fight::Fighter;
 use super::hire::{self, Hiring};
 use super::meeting::{Meeting, Met};
-use super::memory::{Marks, Memory, Pass, Plans, Turn};
+use super::memory::{Marks, Memory, Pass, Plans, Turn, ZEROED};
 use super::plan::{self, Danger, Outcome, Planner};
 use super::shares::Shares;
 use super::shop::{self, Arrange};
@@ -49,7 +49,7 @@ use super::spells;
 use super::start::{self, Record};
 use super::trace::{self, TraceEvent};
 use super::trades;
-use super::visit::Visit;
+use super::visit::{Visit, holds};
 use super::walk::{self, Ctx, Resumed, Walk};
 use crate::{Answer, GameCommand, GameRuleset, GameState, MarketAnswer};
 
@@ -291,9 +291,12 @@ fn fold(
 }
 
 /// The visit of `town` by `hero` (`ai_town_visit` 0x5253D0; CPU-TWN-016; `super::visit::Visit`)
-/// as the turn's errand, its first command; the hero's points left (the overlay's, CPU-WLK-011)
-/// read at its start: nothing in the visit spends them.
-// rule: CPU-TWN-016
+/// as the turn's errand, its first command. The victory town's hold is decided at its start
+/// (`super::visit::holds`, CPU-TWN-024; E31 T5b): a hero that holds the town has its points set
+/// to 0 (the overlay's, CPU-WLK-011; 0x525359), as the visit's errand cannot; the Grail before it
+/// (`AI-STUB-32`) changes nothing the hold reads. The hero's points left are read after it:
+/// nothing else in the visit spends them.
+// rule: CPU-TWN-016, CPU-TWN-024
 fn visit(
     state: &GameState,
     rules: &GameRuleset,
@@ -301,11 +304,15 @@ fn visit(
     turn: &mut Turn,
     (hero, town): (HeroId, TownId),
 ) -> Option<GameCommand> {
+    let held = holds(state, rules, (player, &turn.record), (hero, town));
+    if held {
+        turn.spend(hero, ZEROED);
+    }
     let moves = state
         .adventure()
         .hero(hero)
         .is_some_and(|on_map| turn.points(on_map) > 0);
-    let routine = Routine::Visit(Visit::new(hero, town, moves));
+    let routine = Routine::Visit(Visit::new(hero, town, (moves, held)));
     begin(state, rules, player, turn, routine)
 }
 
@@ -620,8 +627,8 @@ pub(super) fn counted(value: u8, floor: u16) -> u16 {
 /// first, unless `visited` (its turn going on after it), a visit of its own town on whose entrance
 /// it stands (`ai_town_visit` 0x5253D0 at 0x526262, at every pick; [`visit`], CPU-TWN-016): the
 /// visit's errand, the hero kept to go on ([`Turn::visit`]); and the patrol of radius 0 that never
-/// moves (`AI-STUB-5`); then with points left (the visit spends none, its victory town's hold is
-/// `AI-STUB-33`) the selection and the danger map
+/// moves (`AI-STUB-5`); then with points left (the visit spends none, but its victory town's hold
+/// sets them to 0, CPU-TWN-024) the selection and the danger map
 /// ([`select`]), the boat marks (`walk::marks`) and the search ([`search_and_walk`]): a
 /// destination starts the walk, which the frame resumes, its garrison step after it; else the
 /// hero is done and [`garrison`]'s step.
