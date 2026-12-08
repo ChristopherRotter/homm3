@@ -240,6 +240,19 @@ fn a_hand_over_makes_the_colour_s_income_a_computer_s_from_the_next_day() {
     assert_eq!(game.day_income(&rules, RED, false)[GOLD.index()], 375);
 }
 
+// covers: GAM-DIF-002, GAM-END-009
+#[test]
+fn a_take_over_makes_the_colour_s_income_a_human_s_from_the_next_day() {
+    let rules = rules();
+    let mut game = game(&rules, EASY, false);
+    assert_eq!(next_day(&rules, &mut game)[0][GOLD.index()], 375);
+    // Red taken over by a person (E12 T9b): read at the next day's income.
+    game.take_over(RED, &mut Vec::new()).unwrap();
+    assert_eq!(game.human(RED), Some(true));
+    assert_eq!(next_day(&rules, &mut game)[0][GOLD.index()], 500);
+    assert_eq!(game.day_income(&rules, RED, false)[GOLD.index()], 500);
+}
+
 // covers: GAM-HCP-002
 #[test]
 fn the_handicap_cuts_each_day_s_resources_and_gold_but_not_the_treasury() {

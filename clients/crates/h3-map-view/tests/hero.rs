@@ -18,16 +18,16 @@ use h3_map_view::creature::{self, At, Sources};
 use h3_map_view::engine;
 use h3_map_view::hero::{
     self, ARMY, Answer, Ask, BACKPACK, COUNTS, Child, DISMISS, FRAMES, HeroLayout, Kit, LEFT, LIST,
-    LIST_FRAME, LOOSE, MORALE, Opening, PORTRAIT, Portraits, Pressed, RIGHT, SKILLS, SPLIT, Screen,
-    Skill, TACTICS, TIGHT, Told, UNDER, WORN,
+    LIST_FRAME, LOOSE, MORALE, Opening, PORTRAIT, Portraits, Pressed, RIGHT, Refusal, SKILLS,
+    SPLIT, Screen, Skill, TACTICS, TIGHT, Told, UNDER, WORN,
 };
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::split::Shared;
 use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
-    ArmyCommand, ArmyStack, Artifact, Formation, GameCommand, GameManifest, GameObservation,
-    HeroLook, Loss, Manage, MapIdentity, OwnLook,
+    ArmyCommand, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, Formation, GameCommand,
+    GameManifest, GameObservation, HeroLook, Loss, Manage, MapIdentity, OwnLook,
 };
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
@@ -146,7 +146,7 @@ const BOXES: &str = r#"{ "primary_attack": "attack's", "primary_defense": "defen
     "button_quests": "quests'", "button_dismiss": "dismiss'", "button_loose": "loose'",
     "button_tight": "tight'", "button_tactics": "tactics'", "button_split": "split'",
     "catapult": "equip it", "disassemble": "apart?", "assemble": "make {{combination}}?",
-    "dismiss": "dismiss?" }"#;
+    "dismiss": "dismiss?", "full": "full!", "large": "too large: {{artifact}}" }"#;
 
 /// Morale's and luck's boxes' messages (the battle's keys).
 const STATS: &str = r#"{
@@ -301,6 +301,12 @@ fn it_shows_the_hero_s_details_facts_army_and_kingdom() {
     assert_eq!(shown.artifacts, shown.worn);
     assert_eq!(shown.backpack, [7, 13, 19, 25, 31]);
     assert!(shown.more);
+    // T3c2a: each position's engine position (the packs' slots in the original's order but the
+    // misc slot's fifth, which the engine counts with the other four), the backpack's length,
+    // nothing held.
+    assert_eq!(shown.positions[..9], [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    assert_eq!(shown.carried, 6);
+    assert!(!shown.lit.contains(&true) && shown.refusal.is_none());
     assert!(shown.tight);
     assert!(shown.knows_tactics && shown.tactics);
     assert!(shown.dismiss);
@@ -656,6 +662,10 @@ fn a_screen() -> Screen {
         quick: Vec::new(),
         plurals: names.clone().map(|n| n.map(|n| format!("{n}s"))),
         heroes: vec![3, 4],
+        positions: core::array::from_fn(|p| u16::try_from(p).unwrap()),
+        carried: 3,
+        lit: [false; hero::POSITIONS],
+        refusal: None,
     }
 }
 
@@ -1903,4 +1913,356 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
     assert_eq!(open.release(&texts), Answer::Changed);
     assert!(open.child().is_none());
     assert_eq!(open.selection(), (None, false));
+}
+
+/// Own hero 4's artifact at `from` moved to `to` (the engine's `Manage::Artifact`).
+fn artifact_moved(from: ArtifactPlace, to: ArtifactPlace) -> Answer {
+    managed(Manage::Artifact {
+        from: ArtifactAt {
+            hero: 4,
+            place: from,
+        },
+        to: ArtifactAt { hero: 4, place: to },
+    })
+}
+
+const fn worn(position: u16) -> ArtifactPlace {
+    ArtifactPlace::Worn { position }
+}
+
+const fn carried(index: u16) -> ArtifactPlace {
+    ArtifactPlace::Backpack { index }
+}
+
+/// [`a_screen`] with the Catapult at its position, open with the artifacts' moves.
+fn moving() -> hero::Open {
+    let mut screen = a_screen();
+    screen.worn[16] = Some(3);
+    screen.artifacts[16] = Some(3);
+    opened(screen).with_artifact_moves()
+}
+
+/// `open` given `screen` as its host lays it out after an answer.
+fn given(open: &mut hero::Open, screen: Screen) {
+    let texts = catalogue();
+    let window = hero::layout(&the_layout(), &screen, (0, true), &texts);
+    open.refresh(window, screen, &texts);
+}
+
+/// The worn position `p`'s item's point.
+fn at_worn(open: &hero::Open, p: u16) -> [i32; 2] {
+    centre(&open.window.message, WORN + p)
+}
+
+// T3c2a (design §6.12): `hero_screen_worn` 0x4DAF90's lit positions.
+#[test]
+fn a_position_that_takes_the_held_artifact_is_lit_over_the_layer_under_it() {
+    let texts = catalogue();
+    let mut screen = a_screen();
+    screen.worn[0] = None;
+    screen.artifacts[0] = None;
+    screen.lit[0] = true;
+    screen.lit[18] = true;
+    let shown = hero::layout(&the_layout(), &screen, (0, true), &texts).shown;
+    // An empty lit position: frame 144, nothing under it.
+    assert_eq!(shown.frames[&WORN], 144);
+    assert!(!shown.state(WORN).hidden && shown.state(UNDER).hidden);
+    // A lit position's artifact moves under its lit frame.
+    assert_eq!(shown.frames[&(WORN + 18)], 144);
+    assert_eq!(shown.frames[&(UNDER + 18)], 74);
+    assert!(!shown.state(UNDER + 18).hidden);
+    // The others as before.
+    assert_eq!(shown.frames[&(WORN + 2)], 145);
+    assert!(shown.state(UNDER + 2).hidden && shown.state(WORN + 1).hidden);
+}
+
+#[test]
+fn a_worn_artifact_is_picked_up_and_dropped_where_it_goes() {
+    let texts = catalogue();
+    let mut open = moving();
+    let head = at_worn(&open, 0);
+    open.moved(head, &texts);
+    assert_eq!(open.status(), "artifact artifact 19");
+    assert_eq!(open.held(), None);
+    assert_eq!(open.cursor(), None);
+    assert_eq!(open.press(head, (false, false), &texts), Answer::Refresh);
+    let held = hero::Held {
+        artifact: 19,
+        spell: None,
+        place: worn(0),
+        at: Some(0),
+    };
+    assert_eq!(open.held(), Some(&held));
+    assert_eq!(open.cursor(), Some(19));
+    // The host's screen without it: the head and the misc 5 lit, fewer spell points at most,
+    // which the original does not draw again (MCL-Q206); the status line kept.
+    let mut without = a_screen();
+    without.worn[0] = None;
+    without.artifacts[0] = None;
+    without.lit[0] = true;
+    without.lit[18] = true;
+    without.mana = [5, 10];
+    given(&mut open, without.clone());
+    assert_eq!(open.window.message.shown.texts[&hero::MANA_TEXT], "5/20");
+    assert_eq!(open.status(), "artifact artifact 19");
+    // The hover writes nothing while it is held.
+    let back = centre(&open.window.message, PORTRAIT);
+    assert!(open.moved(back, &texts));
+    assert_eq!(open.status(), "artifact artifact 19");
+    // A position that does not take it: nothing.
+    let neck = at_worn(&open, 1);
+    assert_eq!(open.press(neck, (false, false), &texts), Answer::Nothing);
+    // The misc 5's artifact swapped through the cursor: the engine's move, its artifact held at
+    // the helm's place.
+    let misc = at_worn(&open, 18);
+    assert_eq!(
+        open.press(misc, (false, false), &texts),
+        artifact_moved(worn(0), worn(18))
+    );
+    assert_eq!(
+        open.held(),
+        Some(&hero::Held {
+            artifact: 74,
+            ..held
+        })
+    );
+    // Its screen: the helm at 18, the head empty and lit; the spell points still kept. The hover
+    // again after it writes nothing (one held).
+    let mut swapped = without.clone();
+    swapped.worn[18] = Some(19);
+    swapped.artifacts[18] = Some(19);
+    swapped.lit = [false; hero::POSITIONS];
+    swapped.lit[0] = true;
+    given(&mut open, swapped.clone());
+    assert_eq!(open.window.message.shown.texts[&hero::MANA_TEXT], "5/20");
+    assert_eq!(open.status(), "artifact artifact 19");
+    // Put back where it is off: no command, nothing held; the hover again writes the head's.
+    open.moved(head, &texts);
+    assert_eq!(open.press(head, (false, false), &texts), Answer::Refresh);
+    assert_eq!((open.held(), open.cursor()), (None, None));
+    let mut done = a_screen();
+    done.worn[0] = Some(74);
+    done.artifacts[0] = Some(74);
+    done.worn[18] = Some(19);
+    done.artifacts[18] = Some(19);
+    given(&mut open, done);
+    assert_eq!(open.status(), "artifact artifact 74");
+    // A refresh not after an artifact's move draws the spell points (the same formation's click).
+    assert_eq!(open.window.message.shown.texts[&hero::MANA_TEXT], "5/20");
+}
+
+#[test]
+fn a_held_artifact_goes_to_an_empty_position_and_the_book_and_the_catapult_stay() {
+    let texts = catalogue();
+    let mut open = moving();
+    // The Spell Book's press: nothing (the book on the map is T5's); the Catapult's its box.
+    assert_eq!(
+        open.press(at_worn(&open, 17), (false, false), &texts),
+        Answer::Nothing
+    );
+    assert!(matches!(
+        open.press(at_worn(&open, 16), (false, false), &texts),
+        Answer::Open(Opening::Told(_, Style::Ok))
+    ));
+    let mut open = moving();
+    // An empty or a locked position picks nothing up.
+    for p in [1, 2] {
+        assert_eq!(
+            open.press(at_worn(&open, p), (false, false), &texts),
+            Answer::Nothing
+        );
+    }
+    let misc = at_worn(&open, 18);
+    assert_eq!(open.press(misc, (false, false), &texts), Answer::Refresh);
+    let mut without = a_screen();
+    without.worn[18] = None;
+    without.artifacts[18] = None;
+    without.lit[10] = true;
+    given(&mut open, without);
+    // Into the empty misc 2 (10): the engine's move, nothing held after it.
+    assert_eq!(
+        open.press(at_worn(&open, 10), (false, false), &texts),
+        artifact_moved(worn(18), worn(10))
+    );
+    assert_eq!(open.held(), None);
+    // The same formation's click after it draws the spell points again.
+    let mut moved = a_screen();
+    moved.mana = [5, 10];
+    given(&mut open, moved);
+    assert_eq!(open.window.message.shown.texts[&hero::MANA_TEXT], "5/20");
+    let tight = centre(&open.window.message, TIGHT);
+    open.press(tight, (false, false), &texts);
+    assert_eq!(open.release(&texts), Answer::Changed);
+    assert_eq!(open.window.message.shown.texts[&hero::MANA_TEXT], "5/10");
+}
+
+#[test]
+fn a_carried_artifact_is_picked_up_inserted_or_refused() {
+    let texts = catalogue();
+    let mut open = moving();
+    let place = |open: &hero::Open, k: u16| centre(&open.window.message, BACKPACK + k);
+    // An empty place picks nothing up.
+    assert_eq!(
+        open.press(place(&open, 4), (false, false), &texts),
+        Answer::Nothing
+    );
+    assert_eq!(
+        open.press(place(&open, 1), (false, false), &texts),
+        Answer::Refresh
+    );
+    assert_eq!(
+        open.held(),
+        Some(&hero::Held {
+            artifact: 13,
+            spell: None,
+            place: carried(1),
+            at: None,
+        })
+    );
+    // The host's screen: the backpack without it.
+    let mut without = a_screen();
+    without.backpack = vec![7, 25];
+    without.backpack_scrolls = vec![None; 2];
+    without.carried = 2;
+    given(&mut open, without.clone());
+    // Back at its own index: no command.
+    assert_eq!(
+        open.press(place(&open, 1), (false, false), &texts),
+        Answer::Refresh
+    );
+    assert_eq!(open.held(), None);
+    // Picked again and dropped past the end: at the end (MCL-Q205).
+    given(&mut open, a_screen());
+    open.press(place(&open, 1), (false, false), &texts);
+    given(&mut open, without.clone());
+    assert_eq!(
+        open.press(place(&open, 4), (false, false), &texts),
+        artifact_moved(carried(1), carried(2))
+    );
+    // A refusal: its box, the artifact still held and the cursor the default under the box.
+    let mut open = moving();
+    open.press(at_worn(&open, 0), (false, false), &texts);
+    let mut full = a_screen();
+    full.refusal = Some(Refusal::Full);
+    given(&mut open, full.clone());
+    let refused = |open: &mut hero::Open| open.press(place(open, 0), (false, false), &texts);
+    assert_eq!(
+        refused(&mut open),
+        Answer::Open(Opening::Told(Told::plain("full!".into()), Style::Ok))
+    );
+    full.refusal = Some(Refusal::Large);
+    given(&mut open, full);
+    assert_eq!(
+        refused(&mut open),
+        Answer::Open(Opening::Told(
+            Told::plain("too large: artifact 19".into()),
+            Style::Ok
+        ))
+    );
+    assert!(open.held().is_some());
+}
+
+#[test]
+fn the_arrows_rotate_the_backpack_by_one_move() {
+    let texts = catalogue();
+    let mut screen = a_screen();
+    screen.backpack = vec![7, 13, 25, 31, 37];
+    screen.backpack_scrolls = vec![None; 5];
+    screen.carried = 7;
+    screen.more = true;
+    let click = |open: &mut hero::Open, id: u16| {
+        let at = centre(&open.window.message, id);
+        open.press(at, (false, false), &texts);
+        open.release(&texts)
+    };
+    // Without the artifacts' moves (play's, T3c2b) nothing.
+    let mut still = opened(screen.clone());
+    assert_eq!(click(&mut still, RIGHT), Answer::Nothing);
+    let mut open = opened(screen.clone()).with_artifact_moves();
+    assert_eq!(
+        click(&mut open, LEFT),
+        artifact_moved(carried(6), carried(0))
+    );
+    given(&mut open, screen.clone());
+    assert_eq!(
+        click(&mut open, RIGHT),
+        artifact_moved(carried(0), carried(6))
+    );
+    // With the second held off the backpack (the screen's six): the engine's indices past it,
+    // the held one's index moved along.
+    given(&mut open, screen.clone());
+    let second = centre(&open.window.message, BACKPACK + 1);
+    open.press(second, (false, false), &texts);
+    let mut without = screen.clone();
+    without.carried = 6;
+    given(&mut open, without.clone());
+    assert_eq!(
+        click(&mut open, RIGHT),
+        artifact_moved(carried(0), carried(6))
+    );
+    assert_eq!(open.held().map(|h| h.place), Some(carried(0)));
+    given(&mut open, without.clone());
+    assert_eq!(
+        click(&mut open, LEFT),
+        artifact_moved(carried(6), carried(0))
+    );
+    assert_eq!(open.held().map(|h| h.place), Some(carried(1)));
+    // One held off a worn position: the backpack's own indices.
+    let mut open = opened(screen.clone()).with_artifact_moves();
+    open.press(at_worn(&open, 0), (false, false), &texts);
+    given(&mut open, screen.clone());
+    assert_eq!(
+        click(&mut open, RIGHT),
+        artifact_moved(carried(0), carried(6))
+    );
+    assert_eq!(open.held().map(|h| h.place), Some(worn(0)));
+    // Five or fewer: nothing (the arrows disabled).
+    let mut few = opened(a_screen()).with_artifact_moves();
+    assert_eq!(click(&mut few, LEFT), Answer::Nothing);
+}
+
+#[test]
+fn with_an_artifact_held_the_other_presses_take_nothing() {
+    let texts = catalogue();
+    let mut open = moving();
+    open.press(at_worn(&open, 0), (false, false), &texts);
+    let mut without = a_screen();
+    without.worn[0] = None;
+    without.artifacts[0] = None;
+    given(&mut open, without);
+    let message = open.window.message.clone();
+    // The right button over an artifact, a primary skill or the portrait: nothing.
+    for id in [WORN + 18, BACKPACK, hero::PRIMARY_ICONS, PORTRAIT] {
+        let at = centre(&message, id);
+        assert_eq!(
+            open.press(at, (true, false), &texts),
+            Answer::Nothing,
+            "{id}"
+        );
+        if id != BACKPACK && id != WORN + 18 {
+            assert_eq!(
+                open.press(at, (false, false), &texts),
+                Answer::Nothing,
+                "{id}"
+            );
+        }
+    }
+    // A kingdom row's left press: nothing; its right one its quick view.
+    let row = centre(&message, LIST);
+    assert_eq!(open.press(row, (false, false), &texts), Answer::Nothing);
+    // The army's right press and a button's still show theirs.
+    assert!(matches!(
+        open.press(centre(&message, FRAMES), (true, false), &texts),
+        Answer::Open(Opening::Creature { held: true, .. })
+    ));
+    assert!(matches!(
+        open.press(centre(&message, TIGHT), (true, false), &texts),
+        Answer::Open(Opening::Told(_, Style::Popup))
+    ));
+    // Without the artifacts' moves a worn or carried press picks nothing up.
+    let mut still = opened(a_screen());
+    for id in [WORN, BACKPACK] {
+        let at = centre(&still.window.message, id);
+        assert_eq!(still.press(at, (false, false), &texts), Answer::Nothing);
+    }
 }

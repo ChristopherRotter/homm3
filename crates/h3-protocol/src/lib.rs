@@ -463,13 +463,20 @@ pub mod wire;
 /// battle's opening snapshot and the turns whenever it is not what the player was last told: the
 /// views of an offer, a choice, a University, a hire, a market, an Altar and a Hill Fort reach a
 /// seat (their events carry none).
-/// v124 (E09 T81b1, the town lane's, `cross-lane`; the town epic's design note §147, §153,
+/// v124 (E12 T9b, the adventure lane's, `cross-lane`; E12's increment 1's design note §12,
+/// decision 37): the host's take-over (GAM-END-009), `SystemCommand::TakeOver` (a computer's
+/// colour made human, the reverse of v94's hand-over: a loaded game's seat taken by a person), its
+/// refusal `GameReject::Human` and `GameEvent::PlayerTakenOver` (public, folded into
+/// `Player::human`). No session issues it yet: the server lane's to wire into a load.
+/// v125 (E09 T81b1, T81b2, the town lane's, `cross-lane`; the town epic's design note §147, §153,
 /// decision 305): the viewer's count of the Obelisks in `GameObservation::obelisks`
 /// (`ObeliskCount`, v of n; a marking `ObeliskVisited` folded as one more) and the puzzle map,
 /// `GameQuery::Puzzle` answered by `GameAnswer::Puzzle` (`Puzzle`: the count, the faction, the
 /// uncovered pieces and the view's tiles by their place in it, covered, off the map or the
-/// terrain; never the view's place on the map nor the Grail's tile).
-pub const PROTOCOL_VERSION: u32 = 124;
+/// terrain; never the view's place on the map nor the Grail's tile); T81b2 (decision 306) the
+/// puzzle's pictures, `Puzzle::pictures` (`PuzzlePictures`: the tiles in sight's terrain and the
+/// decoration standing there, by their place in the view).
+pub const PROTOCOL_VERSION: u32 = 125;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

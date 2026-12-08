@@ -19,8 +19,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `cross-lane` pull request #1543 open (below). **Next T82** the dig (its queue entry). **Increment 9** (decision 272): the inbox's other town rules,
   refined at T85; E09 closes with it. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox),
   `-13`, `-2`, `-16`, `-18`, `-23` (a pack's type-6 specialty), `-25` (the taverns' rumours).
-- **Open pull requests:** #1543, `town/e09-t81` (T81a, T81b1, T81b2; protocol v124, `cross-lane`),
-  holding `master` c01761b; watch it to its merge, merge `master` again on a conflict (a protocol
+- **Open pull requests:** #1543, `town/e09-t81` (T81a, T81b1, T81b2; protocol v125, `cross-lane`),
+  holding `master` d97af50; watch it to its merge, merge `master` again on a conflict (a protocol
   bump elsewhere moves its version to the next).
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
@@ -31,9 +31,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   the town ruleset part (`TOWN_RULESET_HASH_VERSION`, **v12**: T77a; the goldens' town hash
   0xdef45c515bcabb29), both in `h3-towns`; the adventure lane's (game state hash **v48** since
   E24 M6 T3b3, map import **v37** and adventure part **v31** since E12 T9, adventure state hash
-  **v33** since T80), the env's action encoding (**v29**, T79b), the protocol's (**v123** since
-  E24 M8 T3a; **v124** on `town/e09-t81`, T81b1 and T81b2) and the replay format (**v37**,
-  T79a) are bumped `cross-lane`. Shared: core ruleset hash **v55** (T76; base
+  **v33** since T80), the env's action encoding (**v29**, T79b), the protocol's (**v124** since
+  E12 T9b; **v125** on `town/e09-t81`, T81b1 and T81b2) and the replay format (**v38**,
+  E12 T9b) are bumped `cross-lane`. Shared: core ruleset hash **v55** (T76; base
   `faithful` 0x6c66e4e8aa86d276 since E12 T4c), pack format **v55** (E12 T4c), the quirk
   registry's 85 positions (`TWN-QUIRK-29`'s flag at 83).
 - **Ids** (next): questions `TWN-Q51`; decisions 307; quirks: `-28`, `-29`, `-31` and `-32` entered,
@@ -57,7 +57,8 @@ setup's baseline passed `test` on the merge and was stopped in `coverage` (#1540
 decoration only (the reading found the puzzle draws classes 114 to 161 but 124 and 139 to 146, not
 flat), `Puzzle::pictures`, mask tiles and anchor for now (`TWN-STUB-26`: exact later, here and on
 the regular map, the map-client lane's inbox), T81b2 whole. Built: `h3_game::puzzle_origin`,
-`PuzzlePictures`, the session's `Painter::puzzle`. Checks: the log's T81b2 entry.
+`PuzzlePictures`, the session's `Painter::puzzle`. Checks: the log's T81b2 entry. #1543 opened
+(CI green); then `master` d97af50 merged (#1542 took v124: the branch's protocol v125).
 
 ### 2026-12-08 — T81b1: the Obelisks' count and the puzzle on the wire and in the env
 

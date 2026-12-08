@@ -4985,7 +4985,7 @@ team's marks).
 
 **As built at T81b1** (decision 305; `E09-log.md`): the count, v of n, in every observation
 (`h3_game::ObeliskCount`, `GameObservation::obelisks`; TWN-VEW-007) and on the wire's (protocol
-v124), a marking `ObeliskVisited` folded as one more (the fold gate's part `obelisks`). The puzzle
+v125), a marking `ObeliskVisited` folded as one more (the fold gate's part `obelisks`). The puzzle
 on the wire is a query, `GameQuery::Puzzle` answered `GameAnswer::Puzzle` at any time (the
 projection changes nothing): `wire::game::Puzzle` with the count, the faction's handle, the pieces
 (a decimal string) and each view tile by its place as a code (0 covered, 1 off the map, else the
@@ -5004,7 +5004,7 @@ pictures are the map file's alone and no object added in play is drawn (T82's Ho
 `h3_game::puzzle_origin` (`PuzzleOrigin`: the view's top-left column and row, which may be
 negative, and the Grail's level; `PuzzleOrigin::tile` maps a view place onto the map) is the
 server's alone; `puzzle` reads the same origin. On the wire `Puzzle::pictures`
-(`PuzzlePictures`, protocol v124): the shown tiles' terrain pictures (the 7-byte record with the
+(`PuzzlePictures`, protocol v125): the shown tiles' terrain pictures (the 7-byte record with the
 terrain's code, picture and mirrors only) as a palette and an index per view tile, the templates
 numbered by first use and each object `[column, row, template]` by its anchor's place in the view
 (never negative, past the view for one reaching in from the right or below), in the map's order;

@@ -1,0 +1,15 @@
+# The map's hero screen with worn artifacts and their like in the backpack (E24 M6 T3c2a; design
+# §6.12): Red's hero wearing the Helm of the Alabaster Unicorn (19), the Centaur's Axe (7) and
+# the Ring of Vitality (94), and carrying the Skull Helmet (20), the Blackshard of the Dead Knight
+# (8), the Shield of the Dwarven Lords (13) and the Still Eye of the Dragon (45): a carried
+# artifact dropped on a worn one of its slot swaps them through the cursor.
+# Every hero wears the Catapult at its position (16) in both games, the engine's since E24 M6
+# T3b3 (MCL-Q204, GAM-HER-001).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 4, experience = 120, map_army = [[42, 6]], worn = [[0, 19], [3, 7], [6, 94]], backpack = [20, 8, 13, 45] },
+    { at = [30, 30], owner = 1, class = 9 },
+]
+bonus = "gold"
+view = [0, 0, 0]

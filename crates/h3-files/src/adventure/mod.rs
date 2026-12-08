@@ -58,7 +58,9 @@
 //! players' starting bonus and handicap, E10 T15a; v36 a walk streamed and stopped, F5: `<player>
 //! walk <hero> <x>,<y>,<level> …` (`MoveHero`'s first step at once, the rest a walk in progress),
 //! `system for <player> step` (the host's next step), `<player> answer stop`; v37 `town gate
-//! <town> <target>`, a town's visitor sent through its Castle Gate to the target town, E09 T79a):
+//! <town> <target>`, a town's visitor sent through its Castle Gate to the target town, E09 T79a;
+//! v38 `system for <player> take-over`, the host's take-over of a computer's colour, E12 T9b
+//! (GAM-END-009)):
 //!
 //! ```toml
 //! commands = [                        # the game commands in order, each after its actor:
@@ -76,6 +78,7 @@
 //!     "system for 1 answer default",  #   `system for <player> end-turn|answer default|battle
 //!                                     #   …`: the system's for a player (format 14);
 //!     "system for 1 hand-over",       #   `hand-over`: its colour to the computer (format 33)
+//!     "system for 1 take-over",       #   `take-over`: a computer's colour made human (38)
 //!     "0 army split 1:0 1:3 5",       #   `<player> army …` (`m12:0`: a map garrison's slot,
 //!     "0 army move 1:2 m12:4",        #   format 13), `formation …`, `tactics …`,
 //!     "0 artifact 1:b0 1:w2",         #   `artifact …`, `assemble …`, `disassemble …`,
@@ -99,7 +102,7 @@
 //! checkpoints = ["0x…"]               # state hash after every `checkpoint_every` commands
 //!
 //! [replay]
-//! format = 37
+//! format = 38
 //! engine = "0.1.0"
 //! seed = "1"                          # u64 as a decimal string
 //! difficulty = 1                      # the game's (GameSetup::difficulty), 1 the import's
@@ -454,6 +457,8 @@ pub fn format_command(actor: Actor, command: &GameCommand) -> String {
                 SystemCommand::HandOver { .. } => "hand-over".to_owned(),
                 // Format v36 (F5, GAM-SYS-004).
                 SystemCommand::Step { .. } => "step".to_owned(),
+                // Format v38 (E12 T9b, GAM-END-009).
+                SystemCommand::TakeOver { .. } => "take-over".to_owned(),
             };
             format!("{player} for {} {words}", command.player().raw())
         }
@@ -917,7 +922,7 @@ fn parse_battle<'a>(words: impl Iterator<Item = &'a str>) -> Option<h3_battle::C
 
 /// A system command's words after `for` (format v14, E16 M5 T14): the player, then `end-turn`,
 /// `answer default` or `battle <command>`; since format v33 (E10 T6a) `hand-over`; since v36
-/// (F5) `step`.
+/// (F5) `step`; since v38 (E12 T9b) `take-over`.
 fn parse_system<'a>(mut words: impl Iterator<Item = &'a str>) -> Option<SystemCommand> {
     let player = PlayerId::new(words.next()?.parse().ok()?);
     match words.next()? {
@@ -927,6 +932,8 @@ fn parse_system<'a>(mut words: impl Iterator<Item = &'a str>) -> Option<SystemCo
         "hand-over" => Some(SystemCommand::HandOver { player }),
         // Format v36 (F5, GAM-SYS-004).
         "step" => Some(SystemCommand::Step { player }),
+        // Format v38 (E12 T9b, GAM-END-009).
+        "take-over" => Some(SystemCommand::TakeOver { player }),
         _ => None,
     }
 }

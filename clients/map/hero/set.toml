@@ -14,7 +14,9 @@
 # box (`pointer = "keep"`: its cursor's square masked). Since T3c1a (design §6.10) clicks anywhere
 # in `inputs`, `sclick:<x>,<y>` (Shift held through the click) and `key:<name>` (`enter`, `escape`,
 # `l`, `t`, `b`, `d`, `q`); the right press last; the hero's army and flags after the inputs
-# compared with the engine's. New entries carry no `differing` until recorded.
+# compared with the engine's. Since T3c2a (design §6.12) its artifacts too (worn by position, the
+# backpack in its order) and the cursor (an artifact held on it: `4:<artifact>`; after Exit's
+# keys the map's, not compared). New entries carry no `differing` until recorded.
 
 [[screen]]
 id = "map"
@@ -876,3 +878,200 @@ hero = 1
 inputs = ["click:635,103"]
 differing = 0
 why = "The kingdom list's first row: the Knight's screen, the frame over its portrait."
+
+# E24 M6 T3c2a (design §6.12): an artifact held on the cursor.
+
+[[screen]]
+id = "held-worn"
+situation = "hero-artifacts"
+hero = 1
+inputs = ["click:466,44"]
+pointer = "keep"
+differing = 0
+why = "The helm picked up: off the hero (Knowledge and the spell points' most without it), its position lit, the cursor the helm, the status line kept."
+
+[[screen]]
+id = "held-ring"
+situation = "hero-artifacts"
+hero = 1
+inputs = ["click:388,83"]
+pointer = "keep"
+differing = 0
+why = "The right ring picked up: both ring positions lit, the left ring's artifact on the layer under its lit frame."
+
+[[screen]]
+id = "held-back"
+situation = "hero-artifacts"
+hero = 1
+inputs = ["click:466,44", "click:466,44"]
+pointer = "keep"
+differing = 0
+why = "The helm put back where it was: no command, the default cursor."
+
+[[screen]]
+id = "held-refused-place"
+situation = "hero-artifacts"
+hero = 1
+inputs = ["click:466,44", "click:388,83"]
+pointer = "keep"
+differing = 0
+why = "The helm over a ring: the position does not take it, nothing; still held."
+
+[[screen]]
+id = "held-hover"
+situation = "hero-artifacts"
+hero = 1
+inputs = ["click:466,44", "hover:525,256"]
+pointer = "keep"
+differing = 0
+why = "The mouse moved over the cape with the helm held: the hover writes nothing."
+
+[[screen]]
+id = "held-press-skill"
+situation = "hero-artifacts"
+hero = 1
+inputs = ["click:466,44", "click:53,132"]
+pointer = "keep"
+differing = 0
+why = "A primary skill's left press with the helm held: no box."
+
+[[screen]]
+id = "held-swap"
+situation = "hero-artifacts"
+hero = 1
+inputs = ["click:388,83", "click:567,198"]
+pointer = "keep"
+differing = 0
+why = "The right ring dropped on the left ring: the engine's move, the left ring's artifact held after it (the original's swap through the cursor)."
+
+[[screen]]
+id = "held-swap-done"
+situation = "hero-artifacts"
+hero = 1
+inputs = ["click:388,83", "click:567,198", "click:388,83"]
+pointer = "keep"
+differing = 0
+why = "The left ring's artifact dropped on the emptied right ring: no command, the rings swapped."
+
+[[screen]]
+id = "held-machine-refused"
+situation = "hero-artifacts"
+hero = 1
+inputs = ["click:521,44", "click:360,379"]
+pointer = "keep"
+differing = 0
+why = "The Ballista dropped into the backpack: GENRLTXT 154 with its name in an OK box, still held."
+
+[[screen]]
+id = "held-machine-refused-ok"
+situation = "hero-artifacts"
+hero = 1
+inputs = ["click:521,44", "click:360,379", "click:336,343"]
+pointer = "keep"
+differing = 0
+why = "The refusal's OK: the box gone, the Ballista still held."
+
+[[screen]]
+id = "held-combination"
+situation = "hero-combination"
+inputs = ["click:340,83"]
+pointer = "keep"
+differing = 0
+why = "The Angelic Alliance picked up: its locks gone with it, the positions that take it lit."
+
+[[screen]]
+id = "held-full"
+situation = "hero-full"
+inputs = ["click:466,44", "click:360,379"]
+pointer = "keep"
+differing = 0
+why = "A worn helm dropped into a full backpack: GENRLTXT 153 in an OK box, still held."
+
+[[screen]]
+id = "backpack-held"
+situation = "hero-backpack"
+inputs = ["click:360,379"]
+pointer = "keep"
+differing = 0
+why = "The backpack's first picked up: the rest move down, the right hand lit, both arrows still enabled (six left)."
+
+[[screen]]
+id = "backpack-to-worn"
+situation = "hero-backpack"
+inputs = ["click:360,379", "click:340,83"]
+pointer = "keep"
+differing = 0
+why = "The Centaur's Axe from the backpack to the right hand: Attack with it, five carried, the arrows disabled."
+
+[[screen]]
+id = "worn-to-backpack"
+situation = "hero-artifacts"
+hero = 1
+inputs = ["click:466,44", "click:360,379"]
+pointer = "keep"
+differing = 0
+why = "The helm into the empty backpack's first place."
+
+[[screen]]
+id = "worn-to-backpack-gap"
+situation = "hero-artifacts"
+hero = 1
+inputs = ["click:466,44", "click:452,379"]
+pointer = "keep"
+differing = 2323
+why = "The helm into the empty backpack's third place: the original's at that place with a gap before it, ours at the end (MCL-Q205)."
+
+[[screen]]
+id = "swap-from-backpack"
+situation = "hero-pack-worn"
+inputs = ["click:360,379", "click:466,44"]
+pointer = "keep"
+differing = 0
+why = "The carried Skull Helmet dropped on the worn helm: worn, the helm held, the backpack without either."
+
+[[screen]]
+id = "swap-into-backpack"
+situation = "hero-pack-worn"
+inputs = ["click:360,379", "click:466,44", "click:452,379"]
+pointer = "keep"
+differing = 0
+why = "Then the helm into the backpack's third place."
+
+[[screen]]
+id = "arrow-right"
+situation = "hero-backpack"
+inputs = ["click:578,379"]
+pointer = "keep"
+differing = 0
+why = "The right arrow: the backpack's first goes last."
+
+[[screen]]
+id = "arrow-left"
+situation = "hero-backpack"
+inputs = ["click:325,379"]
+pointer = "keep"
+differing = 0
+why = "The left arrow: the backpack's last goes first."
+
+[[screen]]
+id = "arrow-held"
+situation = "hero-backpack"
+inputs = ["click:406,379", "click:578,379"]
+pointer = "keep"
+differing = 0
+why = "The second carried picked up, then the right arrow: the six others rotated, the held one not."
+
+[[screen]]
+id = "arrow-held-drop"
+situation = "hero-backpack"
+inputs = ["click:406,379", "click:578,379", "click:360,379"]
+pointer = "keep"
+differing = 0
+why = "Then dropped into the first place."
+
+[[screen]]
+id = "close-held"
+situation = "hero-backpack"
+inputs = ["click:360,379", "key:escape"]
+differing = 0
+why = "Closed with the Centaur's Axe held: given back to the first position that takes it, the right hand (hero_screen_destroy)."

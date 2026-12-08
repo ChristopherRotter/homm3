@@ -676,13 +676,13 @@ pub struct GameObservation {
     /// (GAM-SCO-001, -002; v100, E10 T10c): its own, never another player's; told with the end
     /// (`GameEvent::GameOver`'s `score`).
     pub score: Option<Score>,
-    /// The viewer's count of the Obelisks, v of n (TWN-VEW-007; v124, E09 T81b1): its team's
+    /// The viewer's count of the Obelisks, v of n (TWN-VEW-007; v125, E09 T81b1): its team's
     /// marks, never another team's; a marking visit's `AdventureEvent::ObeliskVisited` adds one.
     /// Its puzzle is `GameQuery::Puzzle`'s.
     pub obelisks: ObeliskCount,
 }
 
-/// A player's count of the Obelisks (TWN-OBL-001, TWN-VEW-007; v124, E09 T81b1;
+/// A player's count of the Obelisks (TWN-OBL-001, TWN-VEW-007; v125, E09 T81b1;
 /// `h3_game::ObeliskCount`).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

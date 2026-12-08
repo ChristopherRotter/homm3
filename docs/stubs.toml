@@ -329,6 +329,20 @@ epic   = "E24"
 # reason = "The hero screen's Quest Log (button 128, its hotkey Q: `quest_log_open` 0x52E430 from 0x4DD5BF) opens nothing (E24 M6 T3c1a, design section 6.10): the quest log is unplaced (M6 T0, with the kingdom overview and the adventure options). Lifted when a milestone places the quest log"
 # epic   = "E24"
 
+# MCL-STUB-104, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-104` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-104"
+# where  = "clients/crates/h3-map-view/src/hero/open.rs::Open::worn_press"
+# reason = "The hero screen's Spell Book (worn position 17: `spell_book_dialog` 0x59BDF0 from 0x4DDE76) opens nothing at the left press (E24 M6 T3c2a, design section 6.12): the spell book on the map is M6 T5's (the battle's book moved into `h3-ui` with its adventure spells). Lifted by M6 T5"
+# epic   = "E24"
+
+# MCL-STUB-105, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-105` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-105"
+# where  = "clients/crates/h3-map-client/src/hero_play.rs::Opened::play"
+# reason = "The hero screen in play takes no artifact move (E24 M6 T3c2a, design section 6.12): its screen is made without them (`h3_map_view::hero::Open::with_artifact_moves` left off), so a worn or carried artifact's left press and the backpack's arrows take nothing there, while `h3-map-view hero` plays them in-process with the held artifact's reads (`crate::held`). Lifted by M6 T3c2b (the reads through the `Host` seam, the cursor in the window, the give-back at the close)"
+# epic   = "E24"
+
 # --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---
 # The sub-lane's stubs below this line, counted from MCL-STUB-200.
 

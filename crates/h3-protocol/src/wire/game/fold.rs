@@ -543,6 +543,13 @@ impl GameObservation {
                     view.human = false;
                 }
             }
+            // E12 T9b (v124, GAM-END-009): the player a human from then, the hand-over's
+            // reverse; its turn, decisions and pieces stay.
+            GameEvent::PlayerTakenOver { player } => {
+                if let Some(view) = self.players.get_mut(usize::from(player)) {
+                    view.human = true;
+                }
+            }
         }
     }
 
@@ -672,7 +679,7 @@ impl GameObservation {
             | AdventureEvent::LeadsNowhere { .. }
             | AdventureEvent::NothingGained { .. } => {}
             // E09 T80a (v118): an Obelisk's visit, told to the visitor's team; since E09 T81b1
-            // (v124, TWN-VEW-007) a marking one adds one to the team's count (a mark is the whole
+            // (v125, TWN-VEW-007) a marking one adds one to the team's count (a mark is the whole
             // team's at once).
             AdventureEvent::ObeliskVisited { first, .. } => {
                 if first {

@@ -208,7 +208,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
     }
 }
 
-/// A player's count of the Obelisks on the wire (TWN-VEW-007; E09 T81b1, v124).
+/// A player's count of the Obelisks on the wire (TWN-VEW-007; E09 T81b1, v125).
 pub(super) const fn obelisk_count(
     h3_game::ObeliskCount { visited, numbered }: h3_game::ObeliskCount,
 ) -> ObeliskCount {

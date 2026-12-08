@@ -2015,6 +2015,19 @@ numeric  = "integer"
   confidence = "high"
 
 [[rule]]
+id       = "GAM-END-009"
+title    = "The host makes a computer's colour human"
+context  = "game"
+status   = "implemented"
+summary  = "The trusted host alone (`GameCommand::System(SystemCommand::TakeOver { player })`; a player's is `SystemOnly`) makes a computer's colour human, the reverse of the hand-over (GAM-END-008): a loaded game's seat taken by a person (the client lanes' load of a hot-seat save with more names than its humans), journaled as the system actor's command so that the save replays it (a rewritten setup would replay the daily reads of the flag differently). The player's `human` flag is set and `PlayerTakenOver { player }` told to every player, then the end is checked as after every command (GAM-END-006). A new human changes no verdict once the game's first check has run (every latch is consumed by the check before, and the conquest's and the missing human's tests give the same verdict with one more human); a take-over that is the game's first command runs that first check, as any first command does (a game of one team ends there by conquest, E10 decision 27). Its turn, its open decisions and its pieces stay as they are; `human_at_build` stays as built (a game built without humans still never ends for want of one, GAM-END-005). Every reader of the flag takes the colour as a human's from then: the next day's computer gold factor and quarter resources (GAM-DIF-001, -002), a battle started later (BAT-MOR-004's human side; one already open keeps its sides), the verdict, its turn start's check, its timed and town events. Refused, changing nothing, after the end (`GameOver`, first), while another player's level-up holds the game (`WaitingForLevelUp`), for a defeated player (`Defeated`), a player not in the game (`UnknownPlayer`) and one that is human (`Human`). The host's policy (when a seat is taken over) is the server's and the clients'. The original has no counterpart (its load gives the saved colours their saved kind). E12 T9b (`GameState::take_over`, `system.rs`; replay format v38, protocol v124)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E12 decision 37 (ADV-Q71; the client lane's E27 M4 T6 point (4), CLT-Q160 (a), CLT-Q170 (a)): E12-design.md section 12 (a), a host-only journaled command, not a setup step at the load; Human: agent's call"
+  confidence = "high"
+
+[[rule]]
 id       = "GAM-VIC-001"
 title    = "The scenario's victory and loss come from the map, their objects resolved"
 context  = "game"
@@ -2717,7 +2730,7 @@ id       = "GAM-DIF-001"
 title    = "A computer's resource raise on Expert and Impossible"
 context  = "game"
 status   = "verified"
-summary  = "A player whose `human` is unset now (read each day: a hand-over makes the colour a computer from the next income, GAM-END-008) gains, at the game's difficulty's row of the adventure part (GAM-RES-002's rows: the base pack's Expert and Impossible), after its gold factor (GAM-DIF-002) and before the handicap (GAM-HCP-002): first each of the row's quarter resources (wood and ore) its share of t = floor(7 w / 4), w its day's income, then every resource but the start's gold its share of s = sevenths x its income after the quarter (Expert 1, Impossible 2; D-94 the reading's, decision 55: wood and ore compound, 68 a week of 6 a day on Impossible where the wiki's and VCMI's sum gives 64). A share of a week's total T on a day is T div 7, plus 1 when k < T mod 7, k = (the calendar's weekday from 0 - i) mod 7, i the resource's index in the core (the original's (date + 6 - i) mod 7: wood's offset 6, ore's 4): seven days of an unchanged income give exactly T. Computed in 64 bits, the income saturating. Its readers take the raised income (the Thieves' Guild's row, the computer's weights); a defeated player has none. A part without the start's parameters raises nothing. E10 T15b: GameState::day_income, state/income.rs."
+summary  = "A player whose `human` is unset now (read each day: a hand-over makes the colour a computer from the next income, GAM-END-008, a take-over a human, GAM-END-009) gains, at the game's difficulty's row of the adventure part (GAM-RES-002's rows: the base pack's Expert and Impossible), after its gold factor (GAM-DIF-002) and before the handicap (GAM-HCP-002): first each of the row's quarter resources (wood and ore) its share of t = floor(7 w / 4), w its day's income, then every resource but the start's gold its share of s = sevenths x its income after the quarter (Expert 1, Impossible 2; D-94 the reading's, decision 55: wood and ore compound, 68 a week of 6 a day on Impossible where the wiki's and VCMI's sum gives 64). A share of a week's total T on a day is T div 7, plus 1 when k < T mod 7, k = (the calendar's weekday from 0 - i) mod 7, i the resource's index in the core (the original's (date + 6 - i) mod 7: wood's offset 6, ore's 4): seven days of an unchanged income give exactly T. Computed in 64 bits, the income saturating. Its readers take the raised income (the Thieves' Guild's row, the computer's weights); a defeated player has none. A part without the start's parameters raises nothing. E10 T15b: GameState::day_income, state/income.rs."
 numeric  = "integer"
 
   [[rule.source]]
@@ -2755,7 +2768,7 @@ id       = "GAM-DIF-002"
 title    = "A computer's gold factor by the difficulty"
 context  = "game"
 status   = "verified"
-summary  = "A player whose `human` is unset now (read each day, GAM-END-008's hand-over included) has its day's gold, every source but the Treasuries' interest (the mines, the towns' halls and Grail buildings, its heroes' and garrison heroes' artifacts and specialists), multiplied by its difficulty row's factor (the adventure part's `computer_gold`: the base pack's 3/4 on Easy, 1 on Normal and Hard, 5/4 on Expert, 3/2 on Impossible) as trunc(fl(g x f)), f the factor's 53-bit double (`h3_kernel::arith::X87`; each exact: floor(3g/4), floor(5g/4), floor(3g/2)); then the handicap (GAM-HCP-002) and last the Treasuries' interest outside both (TWN-TRS-001, TD-33). Its readers take the raised income. A part without the start's parameters (which name the gold) scales nothing. E10 T15b: GameState::day_income, state/income.rs."
+summary  = "A player whose `human` is unset now (read each day, GAM-END-008's hand-over and GAM-END-009's take-over included) has its day's gold, every source but the Treasuries' interest (the mines, the towns' halls and Grail buildings, its heroes' and garrison heroes' artifacts and specialists), multiplied by its difficulty row's factor (the adventure part's `computer_gold`: the base pack's 3/4 on Easy, 1 on Normal and Hard, 5/4 on Expert, 3/2 on Impossible) as trunc(fl(g x f)), f the factor's 53-bit double (`h3_kernel::arith::X87`; each exact: floor(3g/4), floor(5g/4), floor(3g/2)); then the handicap (GAM-HCP-002) and last the Treasuries' interest outside both (TWN-TRS-001, TD-33). Its readers take the raised income. A part without the start's parameters (which name the gold) scales nothing. E10 T15b: GameState::day_income, state/income.rs."
 numeric  = "float"
 
   [[rule.source]]

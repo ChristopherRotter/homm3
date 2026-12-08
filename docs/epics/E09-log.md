@@ -9431,3 +9431,7 @@ over. 57 files staged from the PC at the start.
   tests and `h3-server`'s 204, the clients' `h3-view` and `h3-map-view` check; `h3-protocol`'s
   coverage alone (`cargo llvm-cov -p h3-protocol`): the new code whole but `puzzle_draws`'
   or-pattern's two alternatives, rewritten as a chain of tests every drawn template runs through.
+- **Pull request #1543** opened (CI green on 11af173); then `master` d97af50 merged (E12 T9b, #1542,
+  took protocol v124 for the host's take-over, replay format v38; E24 M6 T3c2a, #1541): the
+  branch's protocol is **v125**; the conflicts were the version's history in `h3-protocol`'s
+  `lib.rs` and the server and map-client lanes' inboxes (both notes kept, ours first).

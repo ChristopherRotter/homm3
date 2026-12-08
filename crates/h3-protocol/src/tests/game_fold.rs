@@ -134,7 +134,7 @@ const PARTS: &[Part] = &[
             (a.days_without_town, a.result, a.score) == (b.days_without_town, b.result, b.score)
         },
     },
-    // E09 T81b1 (v124, TWN-VEW-007): the viewer's count of the Obelisks, a marking visit's.
+    // E09 T81b1 (v125, TWN-VEW-007): the viewer's count of the Obelisks, a marking visit's.
     Part {
         name: "obelisks",
         stubs: &[],
@@ -480,7 +480,7 @@ pub(super) fn golden(mut each: impl FnMut(&str, &GameRuleset, &GameSetup, &Repla
         .filter(|path| path.extension().is_some_and(|e| e == "toml"))
         .collect();
     files.sort();
-    assert_eq!(files.len(), 168, "the golden adventure replays");
+    assert_eq!(files.len(), 169, "the golden adventure replays");
     let mut rules: BTreeMap<(Vec<String>, String), GameRuleset> = BTreeMap::new();
     for file in &files {
         let name = file.file_stem().unwrap().to_string_lossy().into_owned();
@@ -804,6 +804,23 @@ fn the_fold_keeps_a_hand_over() {
     assert_eq!(v, handed);
 }
 
+/// The host's take-over (E12 T9b, v124, GAM-END-009), the hand-over's reverse: the player a human
+/// from then, nothing else changed; a player out of the view's changes nothing.
+#[test]
+fn the_fold_keeps_a_take_over() {
+    let mut v = view();
+    fold(&mut v, &[GameEvent::PlayerHandedOver { player: 1 }]);
+    assert!(!v.players[1].human);
+    let before = v.clone();
+    fold(&mut v, &[GameEvent::PlayerTakenOver { player: 9 }]);
+    assert_eq!(v, before);
+    fold(&mut v, &[GameEvent::PlayerTakenOver { player: 1 }]);
+    let mut taken = before;
+    taken.players[1].human = true;
+    assert_eq!(v, taken);
+    assert_eq!(v, view());
+}
+
 /// The game's end (E10 T4, v92): the viewer's days without a town (GAM-END-002) set by
 /// `LastTownLost` and `DaysLeft`, counted down at its turn's end and ended by its capture of a
 /// town; a defeat (GAM-END-003) at the fold's day, after which its turn's end counts nothing down;
@@ -969,7 +986,7 @@ fn the_fold_keeps_the_days_the_defeats_and_the_result() {
 
 #[test]
 fn a_marking_obelisk_visit_adds_one_to_the_team_s_count() {
-    // E09 T81b1 (v124, TWN-VEW-007): the hand-built view's 2 of 5; a repeat visit leaves the view,
+    // E09 T81b1 (v125, TWN-VEW-007): the hand-built view's 2 of 5; a repeat visit leaves the view,
     // a marking one adds one to v and changes nothing else.
     let before = view();
     assert_eq!(

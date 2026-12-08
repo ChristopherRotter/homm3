@@ -5,7 +5,7 @@
 //! battle's targets (the battle wire's [`Query`], for the side the player owns in its battle),
 //! since v74 (E09 T39b2) the Thieves' Guild (`h3_game::thieves_guild`), since v111 (F4,
 //! MCL-Q88) a hero's route to a tile past today's reach (`h3_game::legal_route`, [`Route`]) and
-//! since v124 (E09 T81b1) the player's puzzle map (`h3_game::puzzle`, [`Puzzle`]).
+//! since v125 (E09 T81b1) the player's puzzle map (`h3_game::puzzle`, [`Puzzle`]).
 //!
 //! A hero's moves travel as a path tree ([`Moves`]): each tile it can reach today with the points
 //! it would have left there, and the path to it as its node's chain of steps, the paths' common
@@ -55,7 +55,7 @@ pub enum GameQuery {
         /// The destination.
         to: Pos,
     },
-    /// The player's puzzle map (`h3_game::puzzle`; TWN-PUZ-001, -002, v124): at any time, as
+    /// The player's puzzle map (`h3_game::puzzle`; TWN-PUZ-001, -002, v125): at any time, as
     /// the original's adventure options open it in the player's turn and the projection changes
     /// nothing.
     Puzzle,
@@ -103,7 +103,7 @@ pub enum GameAnswer {
         /// (`h3_game::legal_route`).
         route: Option<Route>,
     },
-    /// The puzzle map (v124).
+    /// The puzzle map (v125).
     Puzzle {
         /// The player's puzzle; none for a player the game does not have or rules without a
         /// town record (`h3_game::puzzle`).
@@ -111,7 +111,7 @@ pub enum GameAnswer {
     },
 }
 
-/// A player's puzzle map as the player sees it (E09 T81b1, v124; TWN-PUZ-001, -002, TWN-VEW-007;
+/// A player's puzzle map as the player sees it (E09 T81b1, v125; TWN-PUZ-001, -002, TWN-VEW-007;
 /// `h3_game::PuzzleView`, the town epic's design note §147): the Obelisks' count, the pieces
 /// uncovered and the view's tiles they leave in sight, each by its place in the view: **never the
 /// view's place on the map nor the Grail's tile** (decision 284, `docs/06-security.md`).
@@ -140,7 +140,7 @@ pub struct Puzzle {
     pub pictures: PuzzlePictures,
 }
 
-/// The map's pictures a puzzle's view draws (E09 T81b2, v124; decision 306, the town epic's
+/// The map's pictures a puzzle's view draws (E09 T81b2, v125; decision 306, the town epic's
 /// design note §147): the original's puzzle map (`puzzle_map_show` 0x41A7F0 draws the adventure
 /// view in its puzzle mode, `puzzle_view` 0x6989F4) draws each tile's terrain and the
 /// decoration standing there, never a river, a road, a flat object, a hero, a boat nor any other

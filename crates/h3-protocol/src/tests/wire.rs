@@ -250,7 +250,7 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             seq: 40,
             query: game::GameQuery::ThievesGuild,
         },
-        // E09 T81b1 (v124).
+        // E09 T81b1 (v125).
         ClientMessage::GameQuery {
             seq: 41,
             query: game::GameQuery::Puzzle,
@@ -956,7 +956,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             seq: 19,
             answer: game::GameAnswer::ThievesGuild { guild: None },
         },
-        // E09 T81b1 (v124): a puzzle with a view of two tiles, and none.
+        // E09 T81b1 (v125): a puzzle with a view of two tiles, and none.
         ServerMessage::GameAnswer {
             n: 7,
             seq: 20,
@@ -968,7 +968,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                     pieces: WireU64(0b101),
                     columns: 2,
                     tiles: vec![game::PUZZLE_COVERED, game::PUZZLE_TERRAIN + 4],
-                    // E09 T81b2 (v124): the shown tile's terrain picture and a tree by its place.
+                    // E09 T81b2 (v125): the shown tile's terrain picture and a tree by its place.
                     pictures: game::PuzzlePictures {
                         palette: vec![game::TilePicture([4, 21, 0, 0, 0, 0, 2])],
                         tiles: vec![0, 1],
@@ -1417,7 +1417,7 @@ fn the_json_is_serdes_default_enum_form() {
         serde_json::to_string(&pictures).unwrap(),
         r#"{"palette":[[2,13,1,4,0,0,65]],"tiles":[1,0,1],"templates":[{"def":"AVLtree0.def","passable":[255,255,255,255,255,127],"visitable":[0,0,0,0,0,1],"class":155,"subclass":2,"priority":0}],"objects":[[4,5,1,null,0],[9,5,1,17,0]],"places":[0,2]}"#
     );
-    // E09 T81b2 (v124): a puzzle's pictures, each object `[column, row, template]` by its place in
+    // E09 T81b2 (v125): a puzzle's pictures, each object `[column, row, template]` by its place in
     // the view (past its last column for one reaching in from the right), never a map coordinate.
     let puzzle = game::PuzzlePictures {
         palette: vec![game::TilePicture([4, 21, 0, 0, 0, 0, 2])],
