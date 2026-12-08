@@ -449,7 +449,13 @@ pub mod wire;
 /// adventure event `ObeliskVisited` (the hero, the Obelisk's type and anchor, whether the visit
 /// marked it), told to the visitor's team; no view changes (the count comes with the puzzle's
 /// view, E09 T81).
-pub const PROTOCOL_VERSION: u32 = 120;
+/// v121 (E24 M8 T2c3b, the map client lane's, `cross-lane`): a host's custom map fetched after its
+/// game: `ClientMessage::FetchMap` (a whole game's seat, once the game is over, as `FetchReplay`;
+/// rejected `GameReject::NotOver`, `Unverified` or the new `NoMapFile`) and
+/// `ClientMessage::FetchArchivedMap` (an archived replay's id, as `FetchArchived`; refused
+/// `Refusal::NoSuchReplay` or the new `NoMapFile`), both answered `ServerMessage::MapFile` (the
+/// file as base64 text, [`upload`]); a shipped map's, an offer's or a battle's game has none.
+pub const PROTOCOL_VERSION: u32 = 121;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

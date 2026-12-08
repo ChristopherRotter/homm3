@@ -617,6 +617,7 @@ impl Prepared {
         }
         if !session.started() {
             journal.remove();
+            self.released();
             gone();
             return None;
         }
@@ -796,7 +797,8 @@ impl Hosting for Prepared {
                 Some(ToGame::Drain | ToGame::Stop) => {
                     let started = session.started();
                     settle(&mut session, &mut journal);
-                    return shut_down(game, (&conns, started, journal), registry, &mut inbox);
+                    shut_down(game, (&conns, started, journal), registry, &mut inbox);
+                    return self.released_unless(started);
                 }
             }
             empty_since = if session.seated() {
@@ -819,7 +821,7 @@ impl Hosting for Prepared {
                     journal,
                 );
                 match finished {
-                    Some(text) => session.publish_replay(text),
+                    Some((text, map)) => session.publish_replay(text, map),
                     None => session.withhold_replay(),
                 }
             }
@@ -856,6 +858,7 @@ impl Hosting for Prepared {
                 lock(registry).leave(game);
                 // Outside the registry's lock (E16 M2 T5e): a removal is file I/O.
                 journal.into_iter().for_each(Writer::remove);
+                self.released();
                 turn_away(&mut inbox, GoodbyeReason::Abandoned);
                 return eprintln!("h3-server: game {game} abandoned before it started");
             }
@@ -885,7 +888,8 @@ impl Hosting for Prepared {
             let started = session.started();
             if matches!(signal, Some(ToGame::Stop)) || (signal.is_some() && !started) {
                 settle(&mut session, &mut journal);
-                return shut_down(game, (&conns, started, journal), registry, &mut inbox);
+                shut_down(game, (&conns, started, journal), registry, &mut inbox);
+                return self.released_unless(started);
             }
         }
         lock(registry).leave(game);
@@ -893,6 +897,22 @@ impl Hosting for Prepared {
 }
 
 impl Prepared {
+    /// Its journal left `<data>/whole/` with no void journal (abandoned, or never started): a
+    /// host's stored map goes unless another journal names it (E24 M8 T2c3a).
+    fn released(&self) {
+        if self.host.is_some() {
+            self.stores.maps.release(self.offer.map.content_hash);
+        }
+    }
+
+    /// [`Prepared::released`] after a stop's `shut_down`, which removes the journal of a game that
+    /// never `started`.
+    fn released_unless(&self, started: bool) {
+        if !started {
+            self.released();
+        }
+    }
+
     /// A new game's session for connections, its journal created with its first line (E16 M5
     /// T9a); `None`, the game gone from the lobby, if either fails.
     fn create<'r>(
@@ -920,17 +940,19 @@ impl Prepared {
             lock(registry).leave(game);
             return None;
         };
-        // A host's map is stored before the journal that names it (E24 M8 T2c1).
-        let stored = match &self.host {
-            Some((_, Some(bytes))) => host::store(&self.data, offer.map.content_hash, bytes)
-                .map_err(|e| format!("its map: {e}")),
-            _ => Ok(()),
-        };
-        let journal = stored.and_then(|()| {
+        let journal = || {
             (self.start(&session))
                 .and_then(|start| journal::create(&self.data, &start).map_err(|e| e.to_string()))
                 .map_err(|e| format!("its journal: {e}"))
-        });
+        };
+        // A host's map is stored before the journal that names it (E24 M8 T2c1), the two one step
+        // against another game's release of the same map (E24 M8 T2c3a).
+        let journal = match &self.host {
+            Some((_, Some(bytes))) => {
+                (self.stores.maps).keep((offer.map.content_hash, &bytes[..]), journal)
+            }
+            _ => journal(),
+        };
         match journal {
             Ok(journal) => Some((session, journal)),
             Err(e) => {

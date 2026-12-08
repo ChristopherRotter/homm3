@@ -50,7 +50,7 @@ checkpoint_every = 10
 [map]
 path = "original-data/install/Maps/Knee Deep in the Dead.h3m"
 hash = "0xd2be778b50e478cd"
-import_version = 35
+import_version = 36
 
 [result]
 day = 7

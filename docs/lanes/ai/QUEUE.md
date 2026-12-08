@@ -24,11 +24,10 @@ or `E31-archive.md`, their records in `E31-log.md`.
 
 - **E31 increment 5** (whole games to a day limit; refined 2026-12-07, AI-Q60, T5: the epic
   file's "Increment 5", the record `E31-log.md` T5), one session each, in this order (T5a done,
-  AI-Q61; T5b done):
-  - **T5c** — the host type in `h3_sim::computer` and the env's computer seats (C ABI, `h3env`;
-    faithful, evaluation only); the map-client (MCL-STUB-5) and client lanes told. **Next.**
+  AI-Q61; T5b done; T5c done, AI-Q62: its C ABI and `h3env` moved to E13's increment 1):
   - **T5d** — the server's computer seats, `cross-lane` (handed-over and configured colours, the
-    offer, `PROTOCOL_VERSION`, the memory with the journal); cut in two at its start if large.
+    offer, `PROTOCOL_VERSION`, the memory with the journal; the host `h3_sim::computer::Host`);
+    cut in two at its start if large. **Next.**
   - **T5e** — the sweep tool (resumable, release, every map, difficulty and profile to day 28,
     the census and the turn times) and its first run; **T5f…** its fixes, cut by its findings.
   - **T5g** — the Grail (AI-STUB-15) and **T5h** trace T-B with X1, once E09's T80 to T82 merge
@@ -37,6 +36,14 @@ or `E31-archive.md`, their records in `E31-log.md`.
     point 13, `shared/`), the stubs' list, the exit's audit.
 
 ## Inbox
+
+- 2026-12-08 (the adventure lane, E12 T8c, `adventure/e12-t8c`; **for your review, nothing to
+  build**): class 80 is typed (map import v36; ADV-OBJ-010, -011): every shipped map's Sanctuary
+  (127 on 71 maps; the generator's too) is now `base:sanctuary`, no longer a blocker, so the env's
+  destinations and the computer's games on such maps meet them (a hero may stand on the entrance;
+  another owner's hero there is a walker's blocked tile and a flyer's pass, never a stop). Your
+  bot reports did not move (their maps hold none); `h3-sim`'s `original_data` sweep was run once
+  in release on the branch (the result in `E12-log.md`, "T8c").
 
 - 2026-12-08 (the town lane, E09 T80, `town/e09-t80`, `cross-lane` with the user's consent, E09
   decision 303; **for your Grail target, AI-STUB-15; nothing to build**): the Obelisks and the

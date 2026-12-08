@@ -3,7 +3,8 @@
 //! refused `GameOver`, its timers stop (a player whose clock ran told it stopped, nothing counted
 //! or journaled after), and a seat's `FetchReplay` is answered `Replay` once the host published the
 //! replay (`NotOver` before, `Unverified` once withheld; a connection without a seat
-//! `NotSeated`).
+//! `NotSeated`), and its `FetchMap` the map's file published with it (E24 M8 T2c3b; `NoMapFile`
+//! for a game published without one).
 
 use std::string::String;
 use std::vec::Vec;
@@ -44,6 +45,11 @@ const fn fetch(seq: u32) -> ClientMessage {
     ClientMessage::FetchReplay { seq }
 }
 
+/// `FetchMap` numbered `seq` (E24 M8 T2c3b).
+const fn fetch_map(seq: u32) -> ClientMessage {
+    ClientMessage::FetchMap { seq }
+}
+
 /// `told` is `GameRejected` of `seq` with `code` alone, numbered.
 fn rejected(told: &[ServerMessage], seq: u32, code: GameReject) {
     assert!(
@@ -69,6 +75,11 @@ fn a_game_of_connections_ends_refuses_on_and_gives_its_seats_its_replay() {
     // Before the end: `NotOver`, a rejection of the seat's, numbered.
     rejected(
         &to(&send(&mut s, C, fetch(1)), C),
+        1,
+        GameReject::NotOver {},
+    );
+    rejected(
+        &to(&send(&mut s, A, fetch_map(1)), A),
         1,
         GameReject::NotOver {},
     );
@@ -138,16 +149,45 @@ fn a_game_of_connections_ends_refuses_on_and_gives_its_seats_its_replay() {
         41,
         GameReject::NotOver {},
     );
-    // Withheld: `Unverified`.
+    rejected(
+        &to(&send(&mut s, C, fetch_map(41)), C),
+        41,
+        GameReject::NotOver {},
+    );
+    // Withheld: `Unverified`, the map's too.
     s.withhold_replay();
     rejected(
         &to(&send(&mut s, A, fetch(42)), A),
         42,
         GameReject::Unverified {},
     );
-    // Published: each seat's answer carries the number of its last message and takes none.
+    rejected(
+        &to(&send(&mut s, A, fetch_map(42)), A),
+        42,
+        GameReject::Unverified {},
+    );
+    // Published without a map (a shipped map's, an offer's game): `NoMapFile`.
     let text = String::from("# the replay");
-    s.publish_replay(text.clone());
+    s.publish_replay(text.clone(), None);
+    rejected(
+        &to(&send(&mut s, C, fetch_map(42)), C),
+        42,
+        GameReject::NoMapFile {},
+    );
+    // Published with a host's custom map: each seat's answer carries the number of its last
+    // message and takes none, as the replay's.
+    let map = crate::upload::encode(b"a map's file");
+    s.publish_replay(text.clone(), Some(map.clone()));
+    for (conn, seq) in [(C, 47), (A, 48)] {
+        let told = to(&send(&mut s, conn, fetch_map(seq)), conn);
+        let [ServerMessage::MapFile { n, seq: s_, data }] = &told[..] else {
+            panic!("{told:?}");
+        };
+        assert_eq!((*s_, data), (seq, &map));
+        let record = s.record(PlayerId::new(u8::from(conn == A))).unwrap();
+        assert_eq!(usize::try_from(*n).unwrap(), record.lines().count() - 1);
+    }
+    // Published: each seat's answer carries the number of its last message and takes none.
     for (conn, seq) in [(C, 43), (A, 44), (A, 45)] {
         let told = to(&send(&mut s, conn, fetch(seq)), conn);
         let [ServerMessage::Replay { n, seq: s_, replay }] = &told[..] else {
@@ -157,17 +197,19 @@ fn a_game_of_connections_ends_refuses_on_and_gives_its_seats_its_replay() {
         let record = s.record(PlayerId::new(u8::from(conn == A))).unwrap();
         assert_eq!(usize::try_from(*n).unwrap(), record.lines().count() - 1);
     }
-    // A connection without a seat: `NotSeated`, unnumbered.
-    let told = to(&send(&mut s, E, fetch(46)), E);
-    assert!(
-        matches!(
-            &told[..],
-            [ServerMessage::GameRejected {
-                n: 0,
-                seq: 46,
-                code: GameReject::NotSeated {}
-            }]
-        ),
-        "{told:?}"
-    );
+    // A connection without a seat: `NotSeated`, unnumbered, for the replay and the map alike.
+    for ask in [fetch(46), fetch_map(46)] {
+        let told = to(&send(&mut s, E, ask), E);
+        assert!(
+            matches!(
+                &told[..],
+                [ServerMessage::GameRejected {
+                    n: 0,
+                    seq: 46,
+                    code: GameReject::NotSeated {}
+                }]
+            ),
+            "{told:?}"
+        );
+    }
 }

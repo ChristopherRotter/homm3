@@ -75,6 +75,8 @@ pub enum Key {
     Home,
     /// A.
     A,
+    /// B (E24 M6 T3c1b: the hero screen's Tactics hotkey).
+    B,
     /// C.
     C,
     /// D.
@@ -200,6 +202,7 @@ impl Key {
             SDLK_DOWN => Self::Down,
             SDLK_HOME => Self::Home,
             SDLK_A => Self::A,
+            SDLK_B => Self::B,
             SDLK_C => Self::C,
             SDLK_D => Self::D,
             SDLK_E => Self::E,
@@ -268,6 +271,7 @@ impl Key {
             Self::Down => "Down",
             Self::Home => "Home",
             Self::A => "A",
+            Self::B => "B",
             Self::C => "C",
             Self::D => "D",
             Self::E => "E",
@@ -327,7 +331,7 @@ impl Key {
     }
 
     /// Every key a table may name, in the enum's order: all but [`Key::Other`].
-    pub const ALL: [Self; 61] = [
+    pub const ALL: [Self; 62] = [
         Self::Escape,
         Self::Space,
         Self::Right,
@@ -335,6 +339,7 @@ impl Key {
         Self::Down,
         Self::Home,
         Self::A,
+        Self::B,
         Self::C,
         Self::D,
         Self::E,

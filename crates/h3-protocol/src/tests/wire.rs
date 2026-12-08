@@ -134,6 +134,12 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             seq: 17,
             replay: "duel-game3-00000000000000ff".to_string(),
         },
+        // E24 M8 T2c3b (v121): a custom map's file, by an archived replay's id or a seat's.
+        ClientMessage::FetchArchivedMap {
+            seq: 17,
+            replay: "custom-game3-00000000000000ff".to_string(),
+        },
+        ClientMessage::FetchMap { seq: 17 },
         ClientMessage::Login {
             seq: 18,
             login: "ann".to_string(),
@@ -386,6 +392,12 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             n: 9,
             seq: 10,
             replay: "[header]".to_string(),
+        },
+        // E24 M8 T2c3b (v121).
+        ServerMessage::MapFile {
+            n: 9,
+            seq: 10,
+            data: "H4sIAAAAAAAAAw==".to_string(),
         },
         ServerMessage::Record {
             n: 9,
@@ -687,6 +699,8 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             Refusal::NoUpload,
             Refusal::BadPiece,
             Refusal::UploadExpired,
+            // E24 M8 T2c3b (v121).
+            Refusal::NoMapFile,
         ]
         .map(|reason| ServerMessage::Refused { reason }),
     );
@@ -794,6 +808,12 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             n: 7,
             seq: 12,
             code: game::GameReject::NotStarted {},
+        },
+        // E24 M8 T2c3b (v121).
+        ServerMessage::GameRejected {
+            n: 7,
+            seq: 13,
+            code: game::GameReject::NoMapFile {},
         },
         // E16 M5 T5c (v43).
         ServerMessage::GameReveal {

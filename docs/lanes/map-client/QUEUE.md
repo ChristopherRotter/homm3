@@ -42,33 +42,33 @@ tasks in `sub1/QUEUE.md` and `sub2/QUEUE.md` (the epic's "The parallel plan"); t
 M8 (M5's follow-ups done 2026-12-05; MCL-Q97 (b), the user's addition, done 2026-12-05). **M8** refined with the user
 at T0 (2026-12-05): its scope, decisions, exit and task cut in the epic's M8 section. T1 cut in two by
 the user at its start (2026-12-05): T1a (the inventory, design §8.2) done with T2a (the ADR draft,
-accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b done 2026-12-07 (T2b1, T2b2, T2b3a, T2b3b1 2026-12-06, T2b3b2 and T2b3c 2026-12-07; its entry in `QUEUE-ARCHIVE.md`); T2c cut in three by the user at its start (2026-12-07): T2c1 done 2026-12-07 (its entry in `QUEUE-ARCHIVE.md`); T2c2 cut in two by the user at its start (2026-12-08): T2c2a done 2026-12-08, T2c2b (kept whole by the user) done 2026-12-08 (their entries in `QUEUE-ARCHIVE.md`); T2c3 next. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
+accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b done 2026-12-07 (T2b1, T2b2, T2b3a, T2b3b1 2026-12-06, T2b3b2 and T2b3c 2026-12-07; its entry in `QUEUE-ARCHIVE.md`); T2c cut in three by the user at its start (2026-12-07): T2c1 done 2026-12-07 (its entry in `QUEUE-ARCHIVE.md`); T2c2 cut in two by the user at its start (2026-12-08): T2c2a done 2026-12-08, T2c2b (kept whole by the user) done 2026-12-08 (their entries in `QUEUE-ARCHIVE.md`); T2c3 cut in two by the user at its start (2026-12-08): T2c3a done 2026-12-08 (its entry in `QUEUE-ARCHIVE.md`), T2c3b (kept whole by the user) done 2026-12-08: **T2c done** (T2c's entry in `QUEUE-ARCHIVE.md`). Next T3 (the wire's gaps; the epic's M8 section), queued and cut with the user at its start. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
 is that sub-lane's to take.
 
-### E24 M8 T2c — the host's map on the server (the accepted draft's points 1 to 3 and 6)
-
-Cut in three by the user at its start (2026-12-07), T2c2 in two at its own (2026-12-08; both done), each one `cross-lane` pull request into the
-server lane's paths (the user's consent per pull request, the server lane told); the lobby's game
-from a host's map stays T4's and T7's.
-
-#### T2c3 — after the end: the shipped maps' table and a custom map's fetch
-
-- **Scope:** the committed table of the shipped maps' identities (names and content hashes); the
-  archive keeping a custom map beside its replay and dropping it with it; the fetch to whoever may
-  fetch the replay, a shipped map never (also when a host uploaded it); `docs/06-security.md`'s
-  rules for a client's map (a `shared/` pull request).
-- **The table's copies** (the user, 2026-12-07): a map shipped in byte-different copies is listed
-  once per copy. Found at T2c's start: **Faeries** has two (the 1999 SoD copy and the Complete
-  edition's, which HotA's and WoG's installations share); **All for One** and **Ascension** have
-  one each, the 1999 bytes of the SoD and HotA installations: the user's Complete and WoG copies
-  were saved again by accident (2024-12-29 and 2025-01-26; only the unused bytes of colours nobody
-  plays differ), and `original-data` was set back to the shipped bytes the same day. A session
-  without the user's computer needs the SoD copy of Faeries staged (`D:\Heroes3\HoMM 3 SoD\Maps`).
-- **Acceptance:** the fetch's rule tested (a custom map served after the end only to whoever may
-  fetch the replay, a shipped one never); the log's "M8 T2c3". **Depends on:** T2c2 (done 2026-12-08).
-  **Status:** ready; its cut with the user at its start.
-
 ## Inbox
+
+- 2026-12-08 (the ai lane, E31 T5c, `ai/e31-t5c`; **the host for `MCL-STUB-5`, for your
+  planning; nothing blocks**): the original's computer seats of a game have one host type,
+  `h3_sim::computer::Host` (your crate depends on `h3-sim` already): `Host::new(seed, players,
+  &[Seat::Player(colour), …])` hosts each named colour with its memory and its seat stream under
+  `seed` (`Seat::Neutral` too would play the unowned battle sides by the original's battle AI, as
+  the system actor), `next(&state, &rules)` gives the next `(Actor, GameCommand)` of a hosted seat
+  (a battle side it owns first, then each hosted colour's `h3_game::computer::choose`: its turn,
+  its open decisions in any player's turn), `None` while none has one (a human is to move); apply
+  it and ask again; `restarted(seed)` for a new game, `memory(colour)` for a save (ADR-0030 point
+  5: a loaded game starts it empty). `AdventureEnv::with_computers` is its user in `h3-sim`
+  (`settle`: a handed Ballista turn of a human's side answered first, then `next` until a human is
+  to move). The faithful player: its turns take about 10 ms on a 36 × 36 map and about 300 ms on
+  an XL map with eight computers in release (debug ten times more).
+
+- 2026-12-08 (the adventure lane, E12 T8c, `adventure/e12-t8c`; **for your planning, nothing
+  blocks**): the Sanctuary is typed (map import v36; ADV-OBJ-010, -011): class 80 imports as
+  `base:sanctuary` (the kind `Sanctuary`), entered, not from above; every visit and revisit tells
+  its visitor's owner `MessageRead { hero, object_type, anchor }` (the text ADVEVENT 114, yours by
+  the type). Another owner's hero standing on its entrance is never met: the cursor over it is a
+  walker's blocked tile (`Blocked`) and a flyer's pass, never a stop (`NoStop`). A hero on a
+  Sanctuary lists `Revisit`. A writer-made map with one: `fixtures/maps/e12-sanctuaries-36.h3m`
+  and its replays `sanctuaries-visit-s1`, `sanctuaries-flight-s1`.
 
 - 2026-12-07 (the adventure lane, E12 T7, `adventure/e12-t7`; **for your planning, nothing
   blocks**): the Sign is typed (map import v35; ADV-OBJ-009): class 91 imports as `base:sign`

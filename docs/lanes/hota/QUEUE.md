@@ -13,4 +13,13 @@ Epic: `docs/epics/E34-hota.md` (M1 closed, M2 refined 2026-11-30, HTA-Q2). Each 
 
 ## Inbox
 
-(empty)
+- 2026-12-08 (the map-client lane, E24 M8 T2c3a; **for when HotA's map format imports, nothing
+  now**): the server's committed table of the shipped maps' identities
+  (`crates/h3-server/shipped-maps.toml`, `h3_server::shipped`; ADR-0018 point 8: a host's map it
+  lists is never served after its game's end, a client resolves it from its installation) holds
+  the base game's 161 copies (the user, 2026-12-08). HotA's own maps (70 in the user's HotA
+  installation, beside its 160 base maps and maps of the user's own) are yours to add once the
+  engine imports their format: `cargo run -p h3-server --example original_data -- --print
+  <Maps directory>...` writes the table from the shipped installations' directories (the base
+  game's two and HotA's own files only), and the example checks it. The PC keeps the four
+  installations' `Maps` as `original-data/maps-installs/maps-<edition>.tar` (2026-12-08).

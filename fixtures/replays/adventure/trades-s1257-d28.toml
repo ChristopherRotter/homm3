@@ -483,7 +483,7 @@ checkpoint_every = 25
 [map]
 path = "fixtures/maps/e08-trades-36.h3m"
 hash = "0x48433d5f224b496d"
-import_version = 35
+import_version = 36
 
 [result]
 day = 29

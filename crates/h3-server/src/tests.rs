@@ -24,9 +24,11 @@ mod bounds;
 mod card;
 mod clock;
 mod host_map;
+mod host_map_kept;
 mod identity;
 mod ladders;
 mod lists;
+mod map_fetch;
 mod options;
 mod peers;
 mod proxy;
@@ -74,6 +76,7 @@ fn config(limits: Limits) -> Config {
             name: None,
             description: String::new(),
             operator: String::new(),
+            test_shipped: vec![],
         },
         content: Content {
             packs: root().join("packs"),

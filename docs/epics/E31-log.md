@@ -2467,3 +2467,60 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   month maps to day 28), 28 350 turns, 1 186 358 commands (60 851 answers, 264 228 battle
   commands; T5a's 1 187 114: the games moved), the longest turn 151, no refusal, stall or turn
   past its bound; 39 minutes.
+
+## T5c — the host and the env's computer seats (2026-12-08, increment 5)
+
+- **Start.** A cloud clone; the PC's engine set staged at the start (the executable, the four
+  LODs, the five DLLs, both `.snd`, the two `.vid`, `maps.tar`, `extracted.tar`, the 40
+  non-campaign MP3s). `master` at #1526 (T5b). The VM restarted during the setup's baseline;
+  `master`'s CI after #1526 was red on `bench-check` alone (`day-start-builds-36` +3.46 %,
+  `legal-heroes-36`, `-towns-36`, `-trades-36` −13 to −26 %: #1523's h3-towns fix and #1524's
+  Obelisks, merged within two minutes of #1526; #1527 re-baselines them), its gates, coverage and
+  replays green.
+- **The cut** (AI-Q62, the user present): the row's "C ABI and `h3env`" has no adventure env to
+  extend (`h3-ffi` and `h3env` are the battle env's and batch's, and there is no adventure
+  observation encoding): moved to E13's increment 1, whose adventure batch takes the computer
+  seats from its start. The neutral seat nameable among the env's seats.
+- **Built.** `h3_sim::computer::Host`: by player index each hosted player's `Memory` and its
+  seat stream (`StreamId::seat` of its index under the game's seed), the neutral seat's system
+  stream (`AGENT`) when named; `next` (a hosted battle side to act first, the players in id order
+  then the unowned side, then each hosted player's `choose` in id order), `battle`, `restarted`,
+  `seats`, `hosts`, `memory`. `play` on `Host::every` (its `checked` loop reads the host's
+  computers in place); `battle_command` (for `h3 ai trace`) shares `owned_side` and `unowned`
+  with it. `AdventureEnv::with_computers(seats, seed)`: the named players `human` false, the game
+  built again with the seed (a reset's: the env keeps no seed), the seats played at once;
+  `settle` after each step and at each start: the env's answer of an outside player's handed
+  Ballista turn (a computer seat's is its battle AI's), then the host's `next`, until neither has
+  a command; each command applied goes to the step's sink and journal. `to_move` never names a
+  hosted seat, its step is `StepError::Hosted`; a refusal of the env's own command or a game that
+  goes on with no outside seat to move is the env's `Fault` (`StepError::Computer`, the one error
+  after which the env changed; the episode over). `reset_journaled` journals a start. `host()`,
+  `fault()`.
+- **The fork's cost.** The first build cost the `fork-*` workloads +2.9 % to +5.2 % (three fields:
+  the seed, the host, the fault): the env built in a temporary and copied (`memcpy` +101 Ir a
+  fork). Boxed, the same; one `Option<Arc<Computers>>` (a fork's copy cannot allocate or fail)
+  +1.6 % (`fork-boxes-xl-144`); the field first +0.7 % (the env's drop no longer inlined into the
+  workload's loop), still over the gate on `fork-xl-144` (+2.06 % on its file, `master` itself
+  +1.59 % since #1519). The rules and the setup behind one `Arc<Shared>` (one count for a fork in
+  place of five): `fork-xl-144` 386.9 M Ir (`master` 389.2 M, −0.6 %), `fork-boxes-xl-144`
+  261.6 M (263.9 M), `fork-towns-36` 471.6 M (473.9 M). Not re-baselined.
+- **The same games.** `h3 ai computer` on the workload's arguments (four games of 28 days on the
+  town map, release): `master` and the branch print the same counts (224 turns, 9 604 commands,
+  708 answers, 543 battle commands, the longest turn 163); `computer-turns-towns-36`
+  25 252 860 487 Ir (−0.43 % on its file).
+- **Tests** (`computer/tests.rs`, `adventure/tests/computers.rs`): a host's seats and restart, its
+  `next` playing `play`'s game; every seat hosted plays `play`'s game at the env's build (the
+  same hash); a computer Blue between a random Red's steps to day 4, only Red to move, both
+  ending four turns, the journal replaying the game; a fork plays on alike, the host copied; a
+  hosted seat's step refused with the env unchanged, a player the game lacks refused, no seats
+  as before; a reset playing a computer Red's day 1, journaled, as a fresh env of its seed.
+- **Verify** (scoped): every step passed but `coverage`, whose four misses are `master`'s
+  (`setup.rs:953`, #1519's Catapult), and `bench-check`, whose four are `master`'s (#1527
+  re-baselined them; merged in before the pull request); every `fork-*`, `random-play-*` and the
+  ai lane's workloads inside the gate. `cargo clippy` of `h3-cli` and `h3-game` clean. The
+  `original-data` step's debug sweep stopped; the sweep in release by hand: 800 games of the 160
+  shipped maps (difficulties 0 to 4, the five month maps to day 28), 28 350 turns, 1 186 595
+  commands (61 020 answers, 264 583 battle commands; T5b's 1 186 358 before #1523 and #1524), the
+  longest turn 146, no refusal, stall or turn past its bound. After merging `master` (E12 T8c,
+  E24 M6 T3c1b): `h3-sim`'s computer and adventure tests, `fmt`, `clippy`, `check-docs`,
+  `check-lane`, `check-stubs`, `check-rules` again, clean.

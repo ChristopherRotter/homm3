@@ -428,3 +428,72 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
 - **Checks:** `h3-protocol` (the mutation tests) and `h3-server` tested; the scoped verify
   (server, with the original data) and `check-lane --cross-lane`; `cargo check --workspace
   --all-targets`; the clients' full check (`verify-once.sh clients`); the pull request's CI.
+
+### M8 T2c3a — the shipped maps' table and what keeps a stored map (2026-12-08)
+
+- **The cut** (the user at T2c3's start, 2026-12-08; offered: two parts, three, whole): **two
+  parts**, T2c3a in-process (the table, the retention), T2c3b the fetch over the wire and
+  `docs/06-security.md`'s rules (a `shared/` pull request). The table's rows (offered: the base
+  game's 161, or with HotA's own 70): **the base game's 161**; HotA's to the hota lane's inbox.
+  The original data and the four installations' `Maps` (tars and SHA-256 lists in the PC's
+  `original-data/maps-installs/`) staged at the session's start, before the user's PC left.
+- **Built** (design §8.9; `cross-lane`: `h3-server`; no protocol or journal change):
+  `shipped-maps.toml` and `h3_server::shipped` (`table`, `render`, `Shipped`);
+  `examples/original_data.rs` (the check, `--print`); `whole::host::Store` (`keep`, `beside`,
+  `release`, `sweep`) in `game::Stores`, `host::parse_hash`; `journal::whole::named_map`; the
+  creation's store and journal as one step; the release at an archive, an abandon, a stop or a
+  restore of a game that never started, a failed creation; the sweep after the restore;
+  `whole::end`'s map beside the replay; the archive's trim and load of the maps beside;
+  `config::Server::test_shipped` (tests only). `MCL-STUB-30` lifted.
+- **Agent decisions** (change freely): the table in the server's crate, TOML, by file name (the
+  map's own name may repeat); a void journal keeping its map; the scan of the journals' first lines
+  at each release (live and void games are few) over a count in memory; a hard link beside the
+  replay; the copy beside named by the replay's id, not the map's hash (dropped with its replay,
+  no count).
+- **Tests**: `shipped`'s (the committed table: 161 rows, Faeries twice, the generator's text; a
+  table out of order, twice or with a bad hash refused); `tests/host_map_kept.rs`: a custom map's
+  replay with the map beside (its bytes; the replay verifying against it under `<hash>.h3m`), the
+  stored file kept for a waiting game of the same map and gone at its abandon, the trim dropping
+  a replay's map, the load removing a map without its replay; a shipped map (a test's
+  `test_shipped`) with none beside; the stop removing a never-started game's map, the start
+  removing a stored map no journal names and keeping a running game's and a void journal's (and
+  a file of another name); `tests/upload.rs`' end-to-end game now verifying against the map
+  beside its replay. The check against the original data: 160 copies in `original-data`, 161 with
+  the SoD installation's `Maps`; the user's Complete installation fails it (its All for One and
+  Ascension saved again).
+- **Checks:** `h3-server` tested and linted; the scoped verify (server, with the original data);
+  `check-lane --cross-lane`; `cargo check --workspace --all-targets`; the pull request's CI.
+
+### M8 T2c3b — a custom map's fetch after its game (2026-12-08)
+
+- **The cut** (the user at T2c3b's start, 2026-12-08; offered: two parts, three, whole): **whole**,
+  the fetch (`cross-lane`) and `06-security.md`'s rules (`shared/`); the map's bytes (offered: one
+  message with the upload's default bound lowered to 1 MiB, client-pulled pieces, server-pushed
+  pieces): **one message**. The original data and the four installations' `Maps` staged at the
+  session's start, before the user's PC left; CI's green run on `master` (8a99a1a) stood for the
+  baseline.
+- **Built** (design §8.10; protocol v121; `cross-lane`: `h3-protocol`, `h3-server`):
+  `ClientMessage::FetchMap`, `FetchArchivedMap`; `ServerMessage::MapFile`; `GameReject::NoMapFile`,
+  `Refusal::NoMapFile`; `upload::map_file_frame` and `MAP_FILE_FRAME`; `GameSession::publish_replay`
+  taking the map, `fetch_map`; `whole::end::verify` keeping the stored file's bytes,
+  `finish` publishing a served one; `host::Store::serves`, `within` (the store knows the bound);
+  `registry::replay_map`, `net::archived_map`; `[limits] host_map_file_bytes` 1 MiB by default and
+  its frame checked against `outbound_bytes`; the test client's `fetch_map`.
+- **Agent decisions** (change freely): the names; one refusal per path for every map not served
+  (none beside, shipped, past the bound) over one each; the seat's copy held in the session as
+  base64 text (encoded once) rather than read again per fetch; the shipped check by the content
+  hash on the archive's path too (a table that grew since the replay was archived).
+- **Tests**: `h3-protocol`: `game_end.rs` (`NotOver` before and after the end until the host's
+  verdict, `Unverified`, `NoMapFile` without a map, `MapFile` numbered as `Replay`, `NotSeated`),
+  `session.rs` (a battle's `NotSeated`), `upload.rs` (the frame's bound at the largest numbers, 1
+  MiB fitting 2 MiB), `wire.rs` and `game_command.rs` (the new messages and codes; the mutation
+  tests take them); `h3-server`: `tests/map_fetch.rs` (a custom map fetched by both seats after the
+  end, `NotOver` before, `NotSeated` from the lobby, by its listed replay's id, an unknown and an
+  unlisted id refused, the replay verifying against the fetched map under `<hash>.h3m`, a lower
+  bound after a restart; a shipped map uploaded by a host never served, a file put beside its
+  replay neither), `tests/whole_end.rs` (an offer's game `NotOver`, `NoMapFile` from the seat and
+  the archive, a void game's `Unverified`), `tests/host_map.rs` (the default bound, 4 MiB refused
+  with the default queue and taken with a larger one).
+- **Checks:** `h3-protocol` and `h3-server` tested and linted; the scoped verify (server, with the
+  original data) and `check-lane --cross-lane`; `cargo check --workspace --all-targets`; the pull
+  requests' CI.

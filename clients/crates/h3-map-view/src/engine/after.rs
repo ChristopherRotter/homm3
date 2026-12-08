@@ -92,5 +92,6 @@ pub fn town_after(
         came,
         heroes,
         towns,
+        dismissed: None,
     }
 }

@@ -460,7 +460,7 @@ checkpoint_every = 25
 [map]
 path = "fixtures/maps/e08-bonuses-36.h3m"
 hash = "0x25a3fac98e5682f3"
-import_version = 35
+import_version = 36
 
 [result]
 day = 29

@@ -18,13 +18,13 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** #1526 `ai/e31-t5b` (T5b; watch it until it merges); #1520 (T5a) merged
-  2026-12-08. Increment 4's (#1361 to #1457, #1403 `shared/`) in `E31-log.md`.
+- **Open pull requests:** #1534 `ai/e31-t5c` (T5c; watch it until it merges); #1526 (T5b) and
+  #1520 (T5a) merged 2026-12-08. Increment 4's (#1361 to #1457, #1403 `shared/`) in `E31-log.md`.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v29 (E09 T79b, `cross-lane`), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 20 (E31 T5b: the victory town's hold, the flight's
   stand-up) and memory encoding v16 (`MEMORY_ENCODING_VERSION`, T5b: the visit's hold flag and
-  stages) (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q62, AI-QUIRK-6 (AI-QUIRK-1
+  stages) (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q63, AI-QUIRK-6 (AI-QUIRK-1
   reserved for the slips), AI-STUB-41 (-27 the battle lane's #1292);
   CPU-SIM-014, CPU-STA-009, CPU-SPL-008, CPU-SKL-005, CPU-ART-015, CPU-ARM-010, CPU-TWN-025,
   CPU-OBJ-013, CPU-PTH-008, CPU-PLN-009, CPU-WLK-012, CPU-TRN-007, CPU-TRD-006, CPU-ANS-014; the survey's
@@ -63,7 +63,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   the sweep to day 28 and its fixes (T5e, T5f…), the Grail and trace T-B after E09's T82 (T5g,
   T5h; X2 dropped), the close with the budget per map size (T5i). T5a done (AI-Q61: the
   conditions and the teams in the values, §5.5 #6 built); T5b done (the victory town's hold,
-  §5.5 #26 built, AI-STUB-33 lifted; F4's stand-up). **Next: T5c.**
+  §5.5 #26 built, AI-STUB-33 lifted; F4's stand-up); T5c done (AI-Q62: `h3_sim::computer::Host`,
+  `AdventureEnv::with_computers`; its C ABI and `h3env` moved to E13's increment 1). **Next: T5d**
+  (the server's seats, `cross-lane`).
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
@@ -72,6 +74,16 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and replays, what `--scope ai` skips), **The computer player (E31)** (its coverage, its workload, the memory), **Environment** (what an agent sees, the batch, the pool's `unsafe`, benchmarks, the census, the encounter sampler, bots' tables) and **Python** (the trainer's resumable state, uv, PyTorch's pinned build, the sandbox's network).
 
 ## Recent sessions
+
+### 2026-12-08 — E31 T5c: the host and the env's computer seats
+
+- A cloud clone; the PC's engine set staged at the start; the VM restarted during the setup's
+  baseline (`master`'s CI red on `bench-check` only: four adventure workloads moved by #1523 and
+  #1524, #1527 re-baselines them). The user (AI-Q62): Rust only, the C ABI and `h3env` to E13;
+  the neutral seat nameable. `h3_sim::computer::Host` (`play` on it, the same games),
+  `AdventureEnv::with_computers` (`StepError::Hosted`, `::Computer`, `fault`, `reset_journaled`);
+  the map-client and client lanes' inboxes; the env's rules and setup behind one `Arc` (the
+  `fork-*` workloads −0.5 % on `master`). No version moved. PR #1534 (`ai/e31-t5c`).
 
 ### 2026-12-08 — E31 T5b: the victory town's hold and F4's stand-up
 
@@ -88,12 +100,3 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   `computer/conditions.rs` (CPU-SIM-013), AI-STUB-9, -16, -18, -31 lifted, `POLICY_VERSION` 19;
   the bench +0.38 % on `master` (the same games). The computer's kind and movement bonus in the
   adventure lane's inbox. PR #1520 (`ai/e31-t5a`).
-
-### 2026-12-07 — E31 T5: increment 5's refinement
-
-- A cloud clone; the PC's Wine set staged at the start (58 files, all equal). A release
-  measurement for the budget: Myth and Legend (XL, eight computers, Impossible) 268 ms a computer
-  turn to day 7, 293 ms to day 28. The user (AI-Q60, two rounds): E10's stubs before the sweep;
-  the server's seats by the ai lane `cross-lane` (handed-over and configured colours); the budget
-  per map size at the checkpoint; T-B whole after E09's Grail; X2 dropped. The inbox's
-  informational notices moved to `QUEUE-ARCHIVE.md`. PR #1510 (`ai/e31-t5`, docs only).

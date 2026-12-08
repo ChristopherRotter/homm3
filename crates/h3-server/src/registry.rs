@@ -357,6 +357,14 @@ impl Registry {
         self.archive.path(id)
     }
 
+    /// Where the map file beside the archive's listed replay `id` would be (`<id>.h3m`, E24 M8
+    /// T2c3b; none beside a shipped map's, an offer's or a battle's), and the store that says
+    /// whether it is served; `None` for an id the archive does not list.
+    pub(crate) fn replay_map(&self, id: &str) -> Option<(PathBuf, Arc<host::Store>)> {
+        let path = self.archive.path(id)?;
+        Some((path.with_extension("h3m"), Arc::clone(&self.stores.maps)))
+    }
+
     /// The server drains (E16 M2 T5a): the lobby refuses new games, and every game's thread hears
     /// it (a waiting one ends; a running one plays on).
     pub(crate) fn drain(&mut self) {
@@ -1228,6 +1236,8 @@ mod tests {
     use super::*;
     use crate::accounts::{Accounts, Ed25519};
     use crate::ids::GameIds;
+    use crate::shipped::Shipped;
+    use crate::whole::host::Store;
 
     /// A registry without offers, its books in a fresh directory (removed by the caller).
     fn registry() -> (Registry, PathBuf) {
@@ -1241,6 +1251,7 @@ mod tests {
             accounts: Arc::new(Accounts::open(&data, Box::new(Ed25519)).unwrap()),
             ladders: Arc::new(Ladders::default()),
             ids: Arc::new(GameIds::open(&data).unwrap()),
+            maps: Arc::new(Store::new(&data, Shipped::default(), usize::MAX)),
         };
         let limits = config::Limits::default();
         (

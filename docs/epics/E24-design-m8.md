@@ -277,7 +277,7 @@ over the wire, T2c3 the shipped maps' table and a custom map's fetch after the e
 - **The store** (`<data>/maps/<hash>.h3m`, 16 hex digits of the content hash, owner-only): written
   by the game's thread before its journal, whole or not at all (`journal::replace_bytes`), kept
   when a file of the same content is there (games of one map share it). A creation the lobby
-  refuses stores nothing. Nothing removes it yet (`MCL-STUB-30`, T2c3's retention).
+  refuses stores nothing. Nothing removed it until T2c3a's retention (§8.9; `MCL-STUB-30` lifted).
 - **The journal** (`journal::whole`, format 2): the first line's `map` names the stored map's
   content hash, `offer` its rules; a format-1 journal still reads (an offer's game). The replay's
   `[map] path` is the stored file's name. A restart, a paused game's resume and the end's
@@ -354,3 +354,89 @@ lane's crates in a `cross-lane` pull request, protocol v119):
 - **Later**: the host's choice of difficulty and clock at the network scenario screen (T7); a
   ruleset's description for a person (its name; the packs' names are the client's) when T7's
   screen needs one.
+
+### 8.9 The shipped maps' table and what keeps a stored map (M8 T2c3a, 2026-12-08)
+
+The user's cut at T2c3's start (2026-12-08; offered: two parts, three, whole): **two parts**,
+T2c3a in-process with no protocol change, T2c3b the fetch over the wire (the next protocol
+version) and `docs/06-security.md`'s rules for a client's map; the table **the base game's 161
+copies** (offered: those, or with HotA's own 70 maps; HotA's to the hota lane's inbox for when
+their format imports). T2c3a's shape (*provisional*, the server lane's crate in a `cross-lane`
+pull request; no protocol or journal change):
+
+- **The table** (`crates/h3-server/shipped-maps.toml`, `h3_server::shipped`): a row per
+  byte-different copy, its file's name and its content hash (`map_content_hash`, as the store's
+  name and the replay's `[map]`), sorted by name, then hash; read at start into a sorted list of
+  hashes (`Shipped`), a table that does not read refusing the start (a unit test reads the
+  committed one and checks it is the generator's text). The rows: `original-data/install/Maps`
+  (the Complete edition's 160 as shipped; All for One and Ascension the 1999 bytes) and the SoD
+  installation's 1999 Faeries. Every installation checked at the session's start (2026-12-08):
+  the SoD installation's 157 files are rows; the HotA installation's 160 base maps too (its 85
+  others are HotA's 70 and maps of the user's own); the user's Complete and WoG copies of All for
+  One and Ascension are not (saved again: the check fails on them, as it should).
+- **The check and the generator** (`examples/original_data.rs`, run by `verify
+  --with-original-data` in a full or the server lane's scope): a file whose name the table lists
+  must carry one of that name's hashes; a name it does not list is counted as not shipped; the
+  rows no directory holds are named (the SoD Faeries needs that installation's `Maps` as a further
+  argument: the user's PC keeps the four installations' `Maps` as
+  `original-data/maps-installs/maps-<edition>.tar` since 2026-12-08). `--print <dirs>` writes the
+  table.
+- **What keeps a stored map** (`whole::host::Store`, in `game::Stores`): a live whole game's journal
+  (`<data>/whole/`) or a void one (`<data>/void/`, the operator's) that names it in its first line
+  (`journal::whole::named_map`, read without the rest). The file goes when the last such journal
+  leaves without a void one: the game archived (after its replay's write), abandoned before it
+  started, stopped before it started (`shut_down` removes that journal), or never created (its
+  journal's creation failed); and at the start, after the restore, every stored map no journal
+  names (a crash's). The store's lock makes a map's store and its journal's creation one step
+  against a removal's look at the journals, so a game of the same map created meanwhile keeps its
+  file. A void game's journal keeps its map (the diagnosis needs it), however long the operator
+  keeps the journal.
+- **Beside its replay**: a custom map's archived replay gets the map as `<id>.h3m` beside
+  `<id>.toml` (a hard link where the file system allows, else a copy), written before the replay,
+  whose write keeps both: a failure keeps the journal for the next start, as a replay that does not
+  write. The archive's trim drops the map with its replay; its load removes a map whose replay is
+  not there (a crash between the two). A shipped map is never put beside (the table): the replay
+  names it by its `[map]` hash, a client resolves it from its installation.
+- **For T2c3b**: the fetch reads `<id>.h3m` beside the archived replay (the archive's id, as
+  `FetchArchived`'s, or a seat's game after the end, as `FetchReplay`'s); no file: a shipped map's
+  or an offer's game (refused). A client playing a fetched map names it `<hash>.h3m`, the replay's
+  `[map] path`.
+
+### 8.10 A custom map's fetch after its game (M8 T2c3b, 2026-12-08)
+
+The user's cut at T2c3b's start (2026-12-08; offered: two parts, three, whole): **whole**, the
+fetch and `docs/06-security.md`'s rules in one session; the map's bytes (offered: one message,
+client-pulled pieces, server-pushed pieces): **one message**, base64 in one frame, with the
+server's bound on a host's map lowered to fit it. Its shape (*provisional*, the server lane's
+crates in a `cross-lane` pull request, protocol v121):
+
+- **The messages** (`h3_protocol::wire`): `FetchMap { seq }`, a whole game's seat's (routed to its
+  game as `FetchReplay`); `FetchArchivedMap { seq, replay }`, the lobby's (any client, by a listed
+  replay's id, as `FetchArchived`); both answered `MapFile { n, seq, data }` (the file as base64,
+  `upload::encode`; numbered 0 from the archive, the seat's last message's number in the game, as
+  `Replay`). A client plays the replay with the file named as its `[map]` names it
+  (`<hash>.h3m`).
+- **A seat's refusals** (`GameReject`, the session's): `NotOver` before the end (the fog's rule:
+  the file shows the whole map; no client gets it while the game runs), `Unverified` once the
+  replay is withheld (a void game's map stays the operator's), the new `NoMapFile` for a game whose
+  map the server serves no file of (a shipped map's, an offer's, a battle's); `NotSeated` without a
+  seat (a battle's session and a connection in no game too).
+- **The archive's** (`Refusal`): `NoSuchReplay` for an id the archive does not list (an unlisted
+  game's too: its replay is the operator's), the new `NoMapFile` for a replay with none beside
+  (`<id>.h3m`, T2c3a: a shipped map's, an offer's, a battle's), or one the server does not serve.
+- **What is served** (`whole::host::Store::serves`): a custom map within `host_map_file_bytes`;
+  never a shipped map (the table, by the content hash: also a file found beside a replay, also when
+  a host uploaded a shipped map), never a file past the bound (one stored under a larger bound
+  before a restart; the archive checks the size before it reads). The seats' copy is the file the
+  game verified against (`whole::end::verify` reads it), published with the replay
+  (`GameSession::publish_replay(replay, map)`), held while the ended game lingers; the archive's is
+  read off the connection's task.
+- **The bound** (`[limits] host_map_file_bytes`): **1 MiB by default** (was `h3_map::Limits`' 4
+  MiB; the largest real map seen, HotA's Noble Nemesis, is 480 KB, the base game's 123 KB), and the
+  configuration refuses a bound whose `MapFile` frame (`upload::map_file_frame`: its base64 beside
+  55 bytes at the largest numbers) would not fit `outbound_bytes` (2 MiB): the frame goes into a
+  slow client's queue whole, as a long game's replay does. ADR-0018 point 11's "by default
+  `h3_map::Limits`" amended in the `shared/` pull request.
+- **`06-security.md`** (the `shared/` pull request): the rules for a client's map, a new point under
+  "Hosted games": the upload's bounds, refusals and pace, the fog's rule while the game runs, the
+  fetch after the end, the shipped maps never served.

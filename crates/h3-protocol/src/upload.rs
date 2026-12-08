@@ -1,7 +1,9 @@
 //! A host's map file sent to the server in pieces (E24 M8 T2c2a; ADR-0018 point 11 as amended at
 //! E24 M8 T2): `ClientMessage::UploadMap` opens the upload, `ClientMessage::MapPiece` carries the
 //! file's bytes in order, each piece within the server's frame bound as base64 text in its JSON
-//! frame ([`encode`], [`decode`]; ADR-0018 point 4: one JSON document per frame).
+//! frame ([`encode`], [`decode`]; ADR-0018 point 4: one JSON document per frame). After its game
+//! the file comes back whole, base64 in one `ServerMessage::MapFile` (E24 M8 T2c3b: the user's
+//! choice at its cut), within the server's bound on a slow client's queue ([`map_file_frame`]).
 //!
 //! *Provisional* (E24 M8 T2c2a): base64 (the standard alphabet, padded, decoded strictly) rather
 //! than hex, a third more of the file per frame.
@@ -18,6 +20,20 @@ pub const PIECE_FRAME: usize = 43;
 /// in `UploadReady`.
 pub const fn piece_bytes(max_frame: usize) -> usize {
     max_frame.saturating_sub(PIECE_FRAME) / 4 * 3
+}
+
+/// The bytes of a `MapFile` frame besides its file's text, at the largest numbers:
+/// `{"MapFile":{"n":4294967295,"seq":4294967295,"data":""}}` (E24 M8 T2c3b).
+pub const MAP_FILE_FRAME: usize = 55;
+
+/// The most bytes of a `MapFile` frame carrying a map file of `file_bytes` bytes (E24 M8 T2c3b):
+/// its base64 text beside [`MAP_FILE_FRAME`]. The server's bound on a host's map file must keep
+/// it within its bound on a slow client's queue.
+pub const fn map_file_frame(file_bytes: usize) -> usize {
+    file_bytes
+        .div_ceil(3)
+        .saturating_mul(4)
+        .saturating_add(MAP_FILE_FRAME)
 }
 
 /// The base64 alphabet (RFC 4648's standard one).

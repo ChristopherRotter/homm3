@@ -143,14 +143,38 @@ machine's artifact, "the same way the other war machines are done", every hero r
 game state hash v48, `cross-lane`; the replays and reports re-recorded; ninety hero recordings
 exact without the situations' Catapult, `worn = []`).
 
-#### E24 M6 T3c — the screen's actions and the screen in play
+#### E24 M6 T3c — the screen's actions and the screen in play (cut by the user at its start, 2026-12-08: T3c1, T3c2)
 
-- **Scope:** the army through T1's parts, formation, tactics, the artifacts' moves and
-  combinations, Dismiss with protocol v98's refusal (the inbox's E10 T10b2 note), the screen
-  hosted in play in place of its notice; read, recorded and compared. Likely cut again at its
-  start.
-- **Acceptance:** the hero screen in play in place of its notice; its recordings exact.
-- **Depends on:** T3b3 (done). **Status:** next (cut with the user at its start).
+The user's choice at T3c's start: two pieces, the screen in play with its buttons and the army's
+moves first, then the artifacts' moves; `judgement-day.window.txt`'s fix (the inbox) with T3c1.
+No engine change: the engine's `Manage` (`Army`, `Formation`, `Tactics`, `Artifact`, `Assemble`,
+`Disassemble`, `Dismiss` with protocol v98's `Critical`) is there.
+
+##### E24 M6 T3c1 — the screen in play, its buttons and the army's moves (cut by the user mid-task, 2026-12-08: T3c1a, T3c1b)
+
+The user's cut mid-task (the play's half being code, not recordings): the moves and buttons first,
+the screen in play after.
+
+###### E24 M6 T3c1a — the moves and buttons read, drawn and recorded
+
+**Done** 2026-12-08 (the log's "M6 T3c1a": design §6.10; `h3_map_view::hero::Open`'s moves,
+buttons and windows; twenty-one recordings exact, the engine's army and flags the original's;
+MCL-STUB-103).
+
+###### E24 M6 T3c1b — the screen in play
+
+**Done** 2026-12-08, whole (the user's choice; the log's "M6 T3c1b": design §6.11; the hero screen
+hosted from the list's slot and the map, its moves the session's, its dismissal the engine's with
+the hero dissolved off the map at the close, the army dialog's portrait; `judgement-day.window.txt`
+in step; sub2's and the client lane's inboxes told).
+
+##### E24 M6 T3c2 — the artifacts' moves
+
+- **Scope:** an artifact picked up from a worn position or the backpack and put down, swapped or
+  moved (the held artifact as the cursor, the slots that take it, the refusals' boxes), the
+  backpack's arrows, the combinations' yes (assembly, disassembly); read, recorded and compared.
+- **Acceptance:** the artifacts' moves in play the engine's commands; their recordings exact.
+- **Depends on:** T3c1b (done). **Status:** next.
 
 ### E24 M6 T4 — the meeting and a garrison's exchange
 
@@ -207,16 +231,6 @@ exact without the situations' Catapult, `worn = []`).
 ## Inbox
 
 Moved verbatim from the lane's inbox at T0 (2026-12-04).
-
-- 2026-12-07 (this lane, E24 M8 T2b3b2; **for `map-client-sub1`, M6**): `judgement-day.window.txt`
-  falls out of step on `master` since M6 T2b: at Blue's Ogre Fort (line 203, day 3) play opens the
-  recruit dialog where the file expects the dwelling's notice, and its `key Return` presses the
-  disabled Recruit, so the dialog stays and the battle's `await` at line 251 times out (seen with
-  `master`'s release build and T2b3b2's, the same frame). Its dwellings' declines (lines 43, 208,
-  233, 303, 356, 362, 396) need the dialog's Cancel (Escape) and the game run again (its replay
-  still the script's: the runbook, "A game by hand in play"; M6's review list). *(Sub1, M6 T3b3: every hero's
-  Catapult moved the script's game hash to 0xf1d280a715f61048, pinned in `script::tests` and both
-  files' headers without a window run; the run confirms it.)*
 
 - 2026-12-06 (the lane, E24 M8 T1b, `map-client/e24-m8-t1b`; **for your screens, nothing to
   change; merge `master` before your next push**): the hot seat's host moved out of

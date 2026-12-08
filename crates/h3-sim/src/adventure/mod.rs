@@ -38,7 +38,7 @@ pub use action::{
     TOWN_TRANSFORM, TOWN_UNIVERSITY, TOWN_UPGRADE, UNIVERSITY_SLOTS, WAR_MACHINE, WAR_MACHINES,
     answer_entry, market_pair, trade_entry,
 };
-pub use env::{AdventureEnv, Journal, Players, StepError, StepResult};
+pub use env::{AdventureEnv, Fault, Journal, Players, SeatsError, StepError, StepResult};
 pub use rollout::{RolloutResult, random_rollout};
 
 #[cfg(test)]

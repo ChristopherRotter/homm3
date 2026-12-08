@@ -36,6 +36,7 @@ mod files;
 pub mod gate;
 pub mod hall;
 pub mod hero;
+mod hero_play;
 pub mod host;
 pub mod hot_seat;
 mod paint;

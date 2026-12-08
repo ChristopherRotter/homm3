@@ -106,6 +106,10 @@ from inputs to outputs, with sockets, clock and files outside.
     bound, the parse, the import, the ruleset's check, a setup the map cannot start) refuses it
     whole, with no game and nothing stored or journaled. The map's identity is its content hash
     and the import's version, as an offer's. A game from a host's map is never ranked.
+    *Amended 2026-12-08 (E24 M8 T2c3b; the user, at the task's cut):* the file's default bound is
+    1 MiB, below `h3_map::Limits`' 4 MiB (the largest real map seen is 480 KB), so that its fetch
+    after the game (point 8) goes back whole in one frame within the outbound queue's bound (point
+    9); the configuration refuses a file bound whose frame would not fit that queue.
 12. **Journal, restore, integrity.** Every accepted command is appended to the game's journal and
     synced before it is acknowledged; the journal (header, seed, setup, commands, a state hash
     every N commands) is the replay in progress. Restart and resume re-run it (exact by ADR-0003);
@@ -150,3 +154,6 @@ different content diverge). Serializing live state (a second format, when the jo
   as untrusted input and kept with its game; its pictures revealed to each viewer as discovered;
   after the end a custom map served with the replay, a shipped one resolved by its hash. The
   draft keeps the context and the alternatives weighed.
+- 2026-12-08: point 11 amended (E24 M8 T2c3b; the user, at the task's cut: the map's bytes back
+  in one frame, offered against pieces the client pulls or the server pushes): a host's map file
+  1 MiB by default, within the outbound queue's bound.

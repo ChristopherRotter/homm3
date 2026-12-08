@@ -14,6 +14,24 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-08 (the ai lane, E31 T5c, `ai/e31-t5c`; **for your planning, nothing blocks**): the
+  shell's computer players (ADR-0030 point 2's third host) have one host type,
+  `h3_sim::computer::Host`: `Host::new(seed, players, &[Seat::Player(colour), …])` (each colour
+  with its memory and seat stream; `Seat::Neutral` for the unowned battle sides by the original's
+  battle AI), `next(&state, &rules)` the next `(Actor, GameCommand)` of a hosted seat or `None`
+  while a human is to move, `restarted(seed)`, `memory(colour)` (a loaded game starts it empty,
+  ADR-0030 point 5). The server's computer colours are E31 T5d's (`cross-lane`, AI-Q60); the map
+  client's hot seat its own (MCL-STUB-5, told the same).
+
+- 2026-12-08 (`map-client-sub1`, E24 M6 T3c1b, `map-client/e24-m6-t3c1b`; **in the common
+  `h3-sdl`, a change in behaviour; for your review, nothing to do**): `h3_sdl::Key::B` added (the
+  hero screen's Tactics hotkey; `Key::ALL` 62, its name "B"). The B key reached the window as
+  `Key::Other` before: your shell's and battle client's handling of `Key::Other` (a key down that
+  stops Auto Combat, a start skipped, `replay_play`'s `untyped`) now sees `Key::B` for it, and a
+  replay's typed "b" reaches the edit as the key B. **In your paths, with the user's consent
+  (`cross-lane`):** `replay_play/tests.rs`' two literals that named B as a key no `Key` names now
+  name G (`type:aG`, `type:Gig_1`).
+
 - 2026-12-07 (the adventure lane, E12 T5, `adventure/e12-t5`; **for your planning, nothing
   blocks**): your E27 M4 T6 point (4), a loaded game's human flags, is answered (ADV-Q71, E12
   decision 37): a host-only `SystemCommand::TakeOver { player }`, the hand-over's reverse (a

@@ -1530,6 +1530,17 @@ pub enum ClientMessage {
         /// The replay's id, as `Replays` lists it.
         replay: String,
     },
+    /// Download the map file of an archived replay by the replay's id (E24 M8 T2c3b, v121): a
+    /// host's custom map, kept beside its replay. Answered `MapFile` (numbered 0), or `Refused`:
+    /// `NoSuchReplay` for an id the archive does not list, `NoMapFile` for a replay whose map the
+    /// server serves no file of (a shipped map's, an offer's, a battle's: the replay names its map
+    /// by its content hash, a client resolves it from its installation). Needs no game.
+    FetchArchivedMap {
+        /// The client's sequence number.
+        seq: u32,
+        /// The replay's id, as `Replays` lists it.
+        replay: String,
+    },
     /// Log in to an account, or register one with a display name (E16 M3 T1; ADR-0019 point 1):
     /// the account's public key and its signature over [`crate::account::login_message`] (this
     /// server's id and this connection's challenge from the welcome). Answered `Account`, or
@@ -1724,6 +1735,15 @@ pub enum ClientMessage {
         /// The client's sequence number.
         seq: u32,
     },
+    /// Ask for the whole game's map file (E24 M8 T2c3b, v121; a seat's, once the game is over, as
+    /// `FetchReplay`): a host's custom map, answered `MapFile` with the seat's last message's
+    /// number; `GameRejected` before the end (`NotOver`), once the replay is withheld
+    /// (`Unverified`) or for a game whose map the server serves no file of (`NoMapFile`: a shipped
+    /// map's, an offer's).
+    FetchMap {
+        /// The client's sequence number.
+        seq: u32,
+    },
 }
 
 /// Why a join, a game's creation or an account's request was refused; the connection stays open.
@@ -1803,6 +1823,10 @@ pub enum Refusal {
     BadPiece,
     /// The upload did not finish within the server's time (E24 M8 T2c2a): it ends.
     UploadExpired,
+    /// `FetchArchivedMap` of a replay whose map the server serves no file of (E24 M8 T2c3b): a
+    /// shipped map's or an offer's game, a battle, or a file past the server's bound on a host's
+    /// map.
+    NoMapFile,
 }
 
 /// Why the server closes the connection.
@@ -1976,6 +2000,18 @@ pub enum ServerMessage {
         seq: u32,
         /// The record's text.
         record: String,
+    },
+    /// A whole game's map file (E24 M8 T2c3b, v121): a host's custom map, the answer to a seat's
+    /// `FetchMap` once the game is over or to `FetchArchivedMap` (numbered 0). The client plays its
+    /// replay with the file named as the replay's `[map]` names it (`<hash>.h3m`, the content
+    /// hash).
+    MapFile {
+        /// The number of the viewer's last numbered message (this one takes none).
+        n: u32,
+        /// The client's sequence number.
+        seq: u32,
+        /// The file's bytes as base64 text ([`crate::upload`]).
+        data: String,
     },
     /// The answer to a ping.
     Pong {

@@ -220,7 +220,13 @@ today (`MCL-STUB-7`, narrowed per window).
   T3b3 every
   hero's Catapult in the engine (MCL-Q204 (a), the user's; taken whole, **done** 2026-12-07:
   the core's Catapult a war machine's artifact, game state hash v48, `cross-lane`; ninety
-  recordings exact without the situations' Catapult)), T3c its actions); T4 the meeting and
+  recordings exact without the situations' Catapult)), T3c its actions (cut at its start with
+  the user: T3c1 the screen in play, its buttons and the army's moves, cut again with the user
+  into T3c1a the moves and buttons read, drawn and recorded, **done** 2026-12-08 (twenty-one
+  recordings exact, the engine's army and flags after them the original's), and T3c1b the screen
+  in play (taken whole by the user), **done** 2026-12-08 (the screen hosted from the list and the
+  map, its moves the engine's, the dismissal dissolved off the map, the army dialog's portrait;
+  `judgement-day.window.txt` in step); T3c2 the artifacts' moves)); T4 the meeting and
   a garrison's exchange; T5
   the spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
@@ -395,8 +401,13 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   (2026-12-08): **T2c2a done** 2026-12-08 (the upload over the wire, protocol v118, `cross-lane`;
   `MCL-STUB-29` lifted; design §8.7; the log's "M8 T2c2a"), **T2c2b done** 2026-12-08 (kept whole
   by the user: the rules for hosts' maps in the lobby's `Games`, protocol v119, `cross-lane`;
-  design §8.8; the log's "M8 T2c2b"): **T2c2 done**. T2c3 (the shipped maps' table and the
-  fetch) next.
+  design §8.8; the log's "M8 T2c2b"): **T2c2 done**. T2c3 cut in two by the user (2026-12-08):
+  **T2c3a done** 2026-12-08 (the shipped maps' table, the base game's 161 copies, and what keeps a
+  stored map: a custom map beside its archived replay, `cross-lane`; `MCL-STUB-30` lifted; design
+  §8.9; the log's "M8 T2c3a"), **T2c3b done** 2026-12-08 (kept whole by the user, the map's
+  bytes whole in one frame: a custom map's fetch after its game, protocol v121, `cross-lane`, and
+  `06-security.md`'s rules in a `shared/` pull request; design §8.10; the log's "M8 T2c3b"):
+  **T2c done**. Next T3 (the wire's gaps).
 
 ### The parallel plan (the user, 2026-12-04)
 

@@ -25,7 +25,8 @@
 //! - [`record`]: an adventure replay run through the whole game's session, each player's record
 //!   written (`h3-server record`, E16 M5 T6);
 //! - [`bench`]: the session core's workload (`benches/server/`);
-//! - [`measure`]: the long journals' measurement (`h3-server-journals`, E16 M5 T23).
+//! - [`measure`]: the long journals' measurement (`h3-server-journals`, E16 M5 T23);
+//! - [`shipped`]: the shipped maps' identities, the committed table (E24 M8 T2c3a).
 //!
 //! Provisional (E16 M1 review): the module layout, the thread and channel layout, the log lines
 //! on standard error.
@@ -61,6 +62,7 @@ mod players;
 pub mod rating;
 pub mod record;
 mod registry;
+pub mod shipped;
 mod upload;
 pub mod whole;
 
@@ -235,10 +237,21 @@ pub(crate) async fn launch(
     })?;
     // The rulesets the server's card names (E16 M6 T2).
     let content = card_content(&offers, &ladders);
+    // The hosts' stored maps (E24 M8 T2c3a), the shipped ones never kept beside a replay.
+    let shipped = shipped::Shipped::load()?;
+    #[cfg(test)]
+    let shipped = shipped.with(&config.server.test_shipped);
+    let file_bytes = config.limits.host_map_file_bytes;
+    let stored = Arc::new(whole::host::Store::new(
+        &config.server.data,
+        shipped,
+        file_bytes,
+    ));
     let stores = game::Stores {
         accounts: Arc::clone(&accounts),
         ladders: Arc::clone(&ladders),
         ids: Arc::new(ids),
+        maps: Arc::clone(&stored),
     };
     let registry = Arc::new(Mutex::new(Registry::new(
         (offers, maps, hosts),
@@ -248,6 +261,8 @@ pub(crate) async fn launch(
     )));
     registry::lock(&registry).load_archive();
     registry::restore(&registry).await?;
+    // The stored maps no journal names: a crash's (E24 M8 T2c3a).
+    stored.sweep();
     let listener = TcpListener::bind(&config.server.bind)
         .await
         .map_err(|e| Error(format!("bind {}: {e}", config.server.bind)))?;

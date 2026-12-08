@@ -357,10 +357,24 @@ fn rules_for_hosts_maps_and_their_bounds_are_configured() {
     ] {
         assert!(parse(&text).is_err(), "{why}");
     }
-    // The bounds of a host's map: `h3_map::Limits`' by default, lower ones allowed, higher not.
+    // The bounds of a host's map: `h3_map::Limits`' by default but for the file's, 1 MiB (E24 M8
+    // T2c3b: its fetch in one frame within `outbound_bytes`); lower ones allowed, higher not.
     let defaults = h3_map::Limits::default();
     let limits = Limits::default();
-    assert_eq!(limits.host_map(), defaults);
+    assert_eq!(
+        limits.host_map(),
+        h3_map::Limits {
+            max_file_bytes: 1 << 20,
+            ..defaults
+        }
+    );
+    // The parser's own bound fits only with a larger queue for a slow client: the file's fetch,
+    // base64 in one frame, must fit it.
+    let whole = format!("host_map_file_bytes = {}", defaults.max_file_bytes);
+    assert!(parse(&format!("{rules}[limits]\n{whole}\n")).is_err());
+    let room = format!("{whole}\noutbound_bytes = {}", 6 << 20);
+    let room = parse(&format!("{rules}[limits]\n{room}\n")).unwrap();
+    assert_eq!(room.limits.host_map(), defaults);
     let lower = parse(&format!(
         "{rules}[limits]\nhost_map_file_bytes = 65536\nhost_map_bytes = 262144\n"
     ));

@@ -9,7 +9,11 @@
 //! download it (`FetchReplay`). A replay that does not write keeps the journal, which the next
 //! start re-runs and finishes at once. A game that does not verify is void: its journal moves to
 //! `<data>/void/`, the replay as its journal holds it beside, the diagnosis in its first line,
-//! and its replay is withheld.
+//! and its replay is withheld. A host's custom map (E24 M8 T2c3a) is archived beside its replay
+//! (`<id>.h3m`, before the replay's write; a shipped map's never), and its stored file goes with
+//! the journal unless another journal names it (`host::Store`); a void game's journal keeps it.
+//! Its seats then fetch the map with the replay (`FetchMap`, E24 M8 T2c3b): the file the game
+//! verified against, as base64, unless it is a shipped map or past the server's bound.
 //!
 //! Provisional (the M7 review list): the archive's file name (the offer, the game and a random
 //! part, as a battle's), the replay's map named by its file's name, the void replay's name.
@@ -20,6 +24,7 @@ use std::path::Path;
 use h3_game::Actor;
 use h3_kernel::hash::hash_of;
 use h3_protocol::session::game::{GameEntry, GameSession};
+use h3_protocol::upload;
 use h3_sim::adventure::replay::{PlayerChoices, ReplayError, map_content_hash};
 
 use super::{MapOffer, host};
@@ -50,16 +55,18 @@ impl Unverified {
 }
 
 /// Game `game` of `offer` is over: verified, archived in the data directory `data` and its
-/// journal removed, or void. The replay's text for the seats; `None` if it is withheld.
+/// journal removed, or void. The replay's text for the seats with, for a host's custom map, its
+/// file as base64 (E24 M8 T2c3b: `FetchMap`; none for a shipped map or one past the server's
+/// bound); `None` if it is withheld.
 pub(super) fn finish(
     (offer, game, data): (&MapOffer, u32, &Path),
     (registry, stores): (&Shared, &Stores),
     session: &GameSession<'_>,
     journal: Writer,
-) -> Option<String> {
+) -> Option<(String, Option<String>)> {
     let journal_path = journal.path().to_path_buf();
     let unverified = match verify(offer, (&journal_path, data), session) {
-        Ok(text) => {
+        Ok((text, hosted)) => {
             // Listed if its creator let spectators watch and no seat's account opted out (as a
             // battle's, E16 M3 T3; an account the log does not know cannot let it).
             let accounts = session.accounts();
@@ -68,6 +75,13 @@ pub(super) fn finish(
                 && logins.all(|login| stores.accounts.get(login).is_some_and(|a| a.listed));
             let written = name(&offer.id, game).and_then(|name| {
                 let path = archive::dir(data, listed).join(name);
+                // A host's custom map beside its replay, before it (E24 M8 T2c3a): the replay's
+                // write keeps it.
+                if let Some((hash, _)) = hosted {
+                    let beside = path.with_extension("h3m");
+                    (stores.maps.beside(hash, &beside))
+                        .map_err(|e| crate::Error(format!("its map: {e}")))?;
+                }
                 archive::write(&path, &text)
                     .map(|()| path)
                     .map_err(|e| crate::Error(e.to_string()))
@@ -76,6 +90,9 @@ pub(super) fn finish(
                 Ok(path) => {
                     eprintln!("h3-server: game {game} over, replay {}", path.display());
                     journal.remove();
+                    if let Some((hash, _)) = hosted {
+                        stores.maps.release(hash);
+                    }
                     lock(registry).archived(path, listed);
                 }
                 Err(e) => eprintln!(
@@ -83,7 +100,12 @@ pub(super) fn finish(
                     e.0
                 ),
             }
-            return Some(text);
+            // The seats' copy (E24 M8 T2c3b): a custom map the server serves.
+            let served = |(hash, bytes): &Hosted| stores.maps.serves(*hash, bytes.len());
+            let map = hosted
+                .filter(served)
+                .map(|(_, bytes)| upload::encode(&bytes));
+            return Some((text, map));
         }
         Err(unverified) => unverified,
     };
@@ -117,14 +139,18 @@ fn name(offer: &str, game: u32) -> Result<String, crate::Error> {
     Ok(format!("{offer}-game{game}-{random:016x}.toml"))
 }
 
+/// A host's map as its game verified against it: its content hash and its stored file.
+type Hosted = (u64, Vec<u8>);
+
 /// Verifies the ended game `session` against its journal at `journal` (the module's text), a
 /// host's map against its stored file in the data directory `data` (E24 M8 T2c1: missing or
-/// another, the game is void): the replay as the CLI's file.
+/// another, the game is void): the replay as the CLI's file, and a host's map's content hash and
+/// file.
 fn verify(
     offer: &MapOffer,
     (journal, data): (&Path, &Path),
     session: &GameSession<'_>,
-) -> Result<String, Unverified> {
+) -> Result<(String, Option<Hosted>), Unverified> {
     let rules = &offer.rules;
     let intact = hash_of(rules.core()) == rules.core().content_hash()
         && hash_of(rules.battle()) == rules.battle().content_hash()
@@ -137,15 +163,18 @@ fn verify(
     }
     let read = journal::read(journal)
         .map_err(|e| Unverified::alike(format!("the journal does not read: {e}")))?;
-    if read.start.map.is_some() {
-        let hash = offer.map.content_hash;
-        let kept = fs::read(host::file(data, hash)).map(|bytes| map_content_hash(&bytes));
-        if kept.ok() != Some(hash) {
-            return Err(Unverified::alike(String::from(
-                "its stored map is missing or differs",
-            )));
+    let hosted = match read.start.map.is_some().then_some(offer.map.content_hash) {
+        Some(hash) => {
+            let kept = fs::read(host::file(data, hash)).ok();
+            let Some(bytes) = kept.filter(|bytes| map_content_hash(bytes) == hash) else {
+                return Err(Unverified::alike(String::from(
+                    "its stored map is missing or differs",
+                )));
+            };
+            Some((hash, bytes))
         }
-    }
+        None => None,
+    };
     // The first line's replay holds the seed: its parser's errors stay out of the log.
     let mut replay =
         h3_files::adventure::parse_replay(&read.start.replay).map_err(|e| Unverified {
@@ -185,7 +214,7 @@ fn verify(
             why: why(&e),
             played: Some(text.clone()),
         })?;
-    Ok(text)
+    Ok((text, hosted))
 }
 
 /// Why a replay does not verify, for the log: a hash mismatch names its step, not its hashes.

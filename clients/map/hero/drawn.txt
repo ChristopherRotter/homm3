@@ -1,5 +1,23 @@
 # Ours of each hero screen recorded (h3map.py hero --record): the digest of the
-# pixels inside its box (h3map.creature_digest), `<id> <sha256, 16 digits>`.
+# pixels inside its boxes (h3map.creature_digest), `<id> <sha256, 16 digits>`;
+# since T3c1 the modal creature dialog's picture's group and frame at the capture
+# after it where one shows.
+army-empty 595831c5fc1f0150
+army-hover-combine ecc6af014f18a2db
+army-hover-exchange 7679fb161bbf2381
+army-hover-move 29a83f7137966763
+army-merge 6ed80d25e40b5067
+army-move f4e34940cfd8d2b4
+army-select 4fbc702780643399
+army-select-tight 7614fb689822924a
+army-shift-split e74d3929358d0ac4
+army-split-dialog 795d885b341f59c9
+army-split-hover 9810798bb7ac65bc
+army-split-mode c16f5f5b1fa8b832
+army-split-swap f113a2b2dce18849
+army-swap a12b5c86bf1a78f5
+army-view ccda77efe988f89f 2 2
+army-view-dismiss 1794124a9115ceee 2 4
 artifacts 93ba93cc4d3b2101
 backpack 4d29951823523bfa
 box-army-empty-held 1171808fdd643d2f
@@ -53,8 +71,10 @@ box-split-held 3da2d401c050a4fc
 box-tactics-held ab29ab4378bef115
 box-tight-held e9e3e802bd503e44
 combination 989914ab79297567
+dismiss-ask f46a799416afb335
 extremes 1d04f895b986a5c7
 first 1c461aa987ffdebc
+formation-tight 5874620ec694d587
 hover-backpack 1da54ae88c33db6c
 hover-backpack-empty b3ab8a0d6ee0a622
 hover-book 06366020874f2ae2
@@ -86,7 +106,10 @@ hover-tactics-disabled c36e62f8ae51b56d
 hover-tight e58b15ce09fcd75e
 hover-worn d843cc10a56bf14a
 hover-worn-empty bf8f1f3210e8353c
+key-tight 38daef43e7100280
 list fc69b77f6297b30d
+list-other 21ee29f1ee1b3166
 magic 55aaea4a634276bf
 map fc69b77f6297b30d
 skills 8c413b4a6ca125d2
+tactics-off 8d6ad3014c8c5f3a

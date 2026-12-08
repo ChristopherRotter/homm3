@@ -661,7 +661,8 @@ fn reject_back(reject: w::GameReject) -> Option<GameCommandError> {
         | R::NotHost {}
         | R::AlreadyStarted {}
         | R::NotOver {}
-        | R::Unverified {} => return None,
+        | R::Unverified {}
+        | R::NoMapFile {} => return None,
         R::UnknownPlayer { player } => E::UnknownPlayer(PlayerId::new(player)),
         R::NotYourTurn { player } => E::NotYourTurn(PlayerId::new(player)),
         R::DecisionOpen {} => E::DecisionOpen,
@@ -894,6 +895,7 @@ fn every_rejection_maps_back_and_round_trips() {
         w::GameReject::AlreadyStarted {},
         w::GameReject::NotOver {},
         w::GameReject::Unverified {},
+        w::GameReject::NoMapFile {},
     ];
     for code in own {
         round_trips(&code);
