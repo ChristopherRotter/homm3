@@ -234,8 +234,9 @@ today (`MCL-STUB-7`, narrowed per window).
   questions, **done** 2026-12-08 (twelve recordings exact), T3c2b2 the moves in play (taken
   whole by the user), **done** 2026-12-08 (the held reads the `Host` seam's, `MCL-STUB-106`; the
   artifact cursor; twelve held recordings exact with it; `hero-artifacts.window.txt`)))); **T3
-  done**; T4 the meeting and
-  a garrison's exchange; T5
+  done**; T4 the meeting and a garrison's exchange (cut at its start with the user: T4a a map
+  garrison's exchange on T1c's army dialog, **done** 2026-12-09 (fifteen recordings exact, the
+  exchange hosted in play as the army dialog), T4b the meeting, cut again at its start); T5
   the spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
   [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).
