@@ -2,7 +2,8 @@
 # `hero-carried-part` situation (Red's Knight wearing the Sea Captain's Hat with the Necklace of
 # Ocean Guidance carried, Red's Cleric the same with the Necklace of Swiftness worn on the neck):
 # write its map with `h3-map-view situation map/hero/hero-carried-part.toml --out <m>.h3m`, gzip it
-# (`gzip -c`), then `h3play.py run clients/map/games/hero-artifacts.window.txt --map <m>.gz`.
+# (`gzip -c`), then `h3play.py run clients/map/games/hero-artifacts.window.txt --map <m>.gz
+# --drawn-cursor` (the cursor drawn into the frames read back: the held artifact's too).
 # The Knight's screen from the hero list's slot: the necklace picked up from the backpack (the
 # cursor the necklace, the neck lit), dropped on the neck (SoD's question: the Admiral's Hat), its
 # No (the necklace worn), picked up and put back (no question: asked once per player), picked up
