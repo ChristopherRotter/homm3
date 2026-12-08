@@ -519,6 +519,12 @@ impl Registry {
         }
     }
 
+    /// Whether the server takes hosts' maps under the `[[host_rules]]` `named` (E24 M8 T2c2a: an
+    /// upload's opening).
+    pub(crate) fn takes_host_maps(&self, named: &str) -> bool {
+        self.hosts.iter().any(|rules| rules.config.id == named)
+    }
+
     /// The answer to `ListGames`, as a frame's text.
     pub(crate) fn list(&self, seq: u32) -> String {
         codec::encode_text(&self.lobby.list(seq))
@@ -824,15 +830,8 @@ pub(crate) fn create_map(
 /// Creates a whole game of the host's map `map` (E24 M8 T2c1; accepted by [`accept_host_map`])
 /// for a client at `origin`, whose creator takes `player`'s seat, as [`create_map`] an offer's:
 /// its thread stores the map before it creates its journal, which names the map by its content
-/// hash. The game's id and inbox, or why not. Called by tests only until T2c2's wire (stub:
-/// MCL-STUB-29).
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "MCL-STUB-29: the upload over the wire is E24 M8 T2c2's; tests call it until then"
-    )
-)]
+/// hash. The game's id and inbox, or why not. A connection's upload calls it once its map is
+/// accepted (E24 M8 T2c2a).
 pub(crate) fn create_host_map(
     shared: &Shared,
     origin: IpAddr,
@@ -1141,13 +1140,6 @@ fn found_source(
 /// `host::accept`), the server's bounds and data directory taken under the lock, the map read
 /// outside it; or why not. Nothing is stored: the game created from it stores it
 /// ([`create_host_map`]).
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "MCL-STUB-29: the upload over the wire is E24 M8 T2c2's; tests call it until then"
-    )
-)]
 pub(crate) fn accept_host_map(
     shared: &Shared,
     named: &str,

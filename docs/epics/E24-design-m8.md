@@ -287,5 +287,44 @@ over the wire, T2c3 the shipped maps' table and a custom map's fetch after the e
 - **The lobby** (`Lobby::create_hosted`): the game listed with the rules' id as its offer, its seats
   and clock the host's map's; what the list says of it is T4's and T7's.
 - **Never ranked:** whole games have no ranked path (E28's); host rules are no ladder's pool.
-- **Not yet reachable** (`MCL-STUB-29`): `registry::accept_host_map` and `create_host_map` are
-  called by the tests only (dead code outside tests, expected) until T2c2's messages.
+- **Reachable since T2c2a** (§8.7; `MCL-STUB-29` lifted): a connection's upload calls
+  `registry::accept_host_map` and `create_host_map`.
+
+### 8.7 The upload over the wire (M8 T2c2a, 2026-12-08)
+
+The user's cut at T2c2's start (2026-12-08): T2c2a the upload end to end, T2c2b the lobby naming
+the rules for hosts' maps (the next protocol version); the pieces **outside the message rates**,
+paced by a byte allowance; the game **created at the last piece**. T2c2a's shape (*provisional*,
+the server lane's crates in a `cross-lane` pull request, protocol v118):
+
+- **The messages** (`h3_protocol::wire`, `upload`): `UploadMap { seq, rules, size, player,
+  spectators }` opens it (gated as `CreateMapGame`: a login where play needs one); `UploadReady {
+  seq, piece }` answers the most bytes a piece carries in the server's frame bound
+  (`upload::piece_bytes`: `max_frame` less the 43 bytes of a `MapPiece` at the largest index,
+  whole groups of three: 3 039 at the default 4 KiB); `MapPiece { index, data }`, in order from 0,
+  base64 (standard alphabet, padded, decoded strictly: a text decodes only if it is its bytes'
+  encoding), unanswered but the last. A third more of the file per frame than hex; no dependency
+  (`h3-protocol` is `no_std`).
+- **The opening's refusals**, in order: `UploadOpen` (one at a time per connection, the open one
+  kept), `NoSuchRules`, `MapUnreadable` (a size of 0), `MapTooLarge` (beyond `host_map_file_bytes`),
+  `TooManyUploads` (`[limits] host_map_uploads`, 4 in total, `host_map_uploads_per_address`, 1:
+  each upload holds the file in memory and its acceptance a thread).
+- **A piece's**: `BadPiece` for one out of order, empty, not base64 or past the opening's size
+  (the upload ends, its place freed), `NoUpload` with none open (then counted as any message).
+- **The pace** (the user's rate exemption): with an upload open the connection's task decodes a
+  frame before the rates; a piece skips the message rates (the connection's and its address's),
+  and the task reads the next message only once the pieces so far are within
+  `host_map_upload_rate` (1 MiB a second): a fast client waits in its socket (TCP's back-pressure),
+  a slow one saves up nothing. Other messages meanwhile count as ever.
+- **The time**: `host_map_upload_ms` (60 s) from the opening ends an upload not whole
+  (`UploadExpired`); the configuration refuses a pace at which a file of `host_map_file_bytes`
+  would not fit it. The lobby's deadline waits while the connection uploads.
+- **The end**: the whole file goes to `registry::accept_host_map` off the task (`spawn_blocking`,
+  the upload's place held until it returns); `host::Refused`'s kinds become `NoSuchRules`,
+  `MapTooLarge` (inflated), `MapUnreadable`, `MapUnimportable`, `MapCannotStart` (the kind alone:
+  its reason is not told); then `create_host_map`, answered as `CreateMapGame` (`GameCreated` with
+  the opening's `seq`, the game's `GameJoined` and snapshot, or the lobby's refusals: `NoSuchSeat`,
+  `TooManyGames`, `Draining`).
+- **What T2c2b adds**: the rules for hosts' maps in the lobby's `Games` (their ids, packs, profile,
+  options, hashes, difficulty, computer and clock), so a host picks one without knowing the
+  server's configuration (protocol v119); until then a client names the id its operator gave it.

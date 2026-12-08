@@ -419,13 +419,6 @@ impl Prepared {
 
     /// The game of a host's map `map` accepted for it (E24 M8 T2c1; `host::accept`, its offer
     /// this game's): its thread stores the map before the journal, which names it.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "MCL-STUB-29: the upload over the wire is E24 M8 T2c2's; tests call it until then"
-        )
-    )]
     pub(crate) fn of_host(mut self, map: &host::HostMap) -> Self {
         let hash = format!("{:#018x}", map.offer.map.content_hash);
         self.host = Some((hash, Some(Arc::clone(&map.bytes))));

@@ -315,7 +315,8 @@ fn an_accounts_requests_need_a_login() {
 }
 
 /// E16 M3 T1: on a server that takes no anonymous players, joining or creating a game waits for
-/// the login (a whole game's seat too, E16 M5 T8a, and its watch, T24); the lobby's lists do not.
+/// the login (a whole game's seat too, E16 M5 T8a, its watch, T24, and a host's map's upload, E24
+/// M8 T2c2a); the lobby's lists do not.
 #[test]
 fn without_anonymous_play_a_game_waits_for_the_login() {
     let join = ClientMessage::Join {
@@ -337,18 +338,28 @@ fn without_anonymous_play_a_game_waits_for_the_login() {
     };
     // A whole game's watch too, as a battle's spectator's `Join` (E16 M5 T24, 2c's reviewer).
     let watch = ClientMessage::GameWatch { game: 1 };
+    // A host's map's upload too, which creates a whole game (E24 M8 T2c2a).
+    let upload = ClientMessage::UploadMap {
+        seq: 3,
+        rules: "custom".to_string(),
+        size: 1,
+        player: 0,
+        spectators: None,
+    };
     let list = ClientMessage::ListGames { seq: 1 };
     let mut c = greeted(false);
     assert_eq!(receive(&mut c, &join), refused(Refusal::NotLoggedIn));
     assert_eq!(receive(&mut c, &create), refused(Refusal::NotLoggedIn));
     assert_eq!(receive(&mut c, &seat), refused(Refusal::NotLoggedIn));
     assert_eq!(receive(&mut c, &watch), refused(Refusal::NotLoggedIn));
+    assert_eq!(receive(&mut c, &upload), refused(Refusal::NotLoggedIn));
     assert_eq!(receive(&mut c, &list), Received::Game(list.clone()));
     c.logged_in("ann".to_string());
     assert_eq!(receive(&mut c, &join), Received::Game(join.clone()));
     assert_eq!(receive(&mut c, &create), Received::Game(create));
     assert_eq!(receive(&mut c, &seat), Received::Game(seat));
     assert_eq!(receive(&mut c, &watch), Received::Game(watch));
+    assert_eq!(receive(&mut c, &upload), Received::Game(upload));
     // Anonymous play: no login needed.
     assert_eq!(receive(&mut greeted(true), &join), Received::Game(join));
 }

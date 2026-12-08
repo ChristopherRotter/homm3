@@ -36,6 +36,12 @@
 //! the server fetched of its peers and of the servers its lists name, and from those lists
 //! ([`crate::peers`]).
 //!
+//! A host's map (E24 M8 T2c2a, [`crate::upload`]): a connection opens one upload at a time within
+//! the places of `host_map_uploads` and `host_map_uploads_per_address`; its pieces are outside the
+//! message rates, and the task reads the connection's next message only when they are within
+//! `host_map_upload_rate`; the lobby's deadline waits while it uploads, `host_map_upload_ms` ends
+//! an upload not whole. The whole file is accepted off the task, then its game created.
+//!
 //! Accounts in games (E16 M3 T3): a connection opens a game with the account it is logged in as.
 //! The server knows each account's logged-in connections and their keys: once one re-keyed the
 //! account, the others logged in with another key close (`Goodbye { Rekeyed }`), before anything
@@ -75,6 +81,7 @@ use crate::key::ServerKey;
 use crate::ladders::{self, Ladders};
 use crate::peers::Peers;
 use crate::registry::{self, Opening, Shared, ToConn, lock};
+use crate::upload::{self, Upload};
 
 /// What a transport received.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -233,6 +240,10 @@ enum Wake {
     Rekeyed,
     /// The connection's queue told it something (E16 M4 T2).
     Queue(Option<(String, bool)>),
+    /// The pace of an upload's pieces lets the connection be read again (E24 M8 T2c2a).
+    Read,
+    /// The open upload's time ran out (E24 M8 T2c2a).
+    Expired,
 }
 
 /// Resolves once the server stops (E16 M2 T5a); never if the signal's sender is gone unset.
@@ -395,7 +406,10 @@ pub(crate) async fn serve<T: Transport>(
         accounts: Arc::clone(&server.accounts),
         to_me,
         queued: false,
+        upload: None,
     };
+    // When the connection's next message may be read: an upload's pieces pace it (E24 M8 T2c2a).
+    let mut reading: Option<Instant> = None;
     loop {
         // The lobby's deadline waits while the connection is bound to a game, and starts afresh
         // only once it leaves a game it was in: a refused join does not restart it (E16 M2 T5e).
@@ -404,14 +418,18 @@ pub(crate) async fn serve<T: Transport>(
         if link.bound.is_none() && unjoined.is_none() {
             unjoined = Some(Instant::now() + lobby);
         }
-        let lobby_due = if link.bound.is_some() || link.queued {
+        // It waits while the connection uploads a map too (E24 M8 T2c2a), whose game it creates.
+        let lobby_due = if link.bound.is_some() || link.queued || link.upload.is_some() {
             None
         } else {
             unjoined
         };
         let was_queued = link.queued;
+        let was_uploading = link.upload.is_some();
+        let paused = reading.filter(|&at| at > Instant::now());
+        let upload_due = link.upload.as_ref().map(|upload| upload.due);
         let wake = tokio::select! {
-            incoming = transport.recv() => Wake::Client(incoming),
+            incoming = transport.recv(), if paused.is_none() => Wake::Client(incoming),
             frame = from_game(&mut link.bound) => Wake::Game(frame),
             () = sleep_until(deadline) => Wake::Idle,
             () = until(lobby_due) => Wake::Idle,
@@ -420,114 +438,159 @@ pub(crate) async fn serve<T: Transport>(
             () = stopped(&mut stop) => Wake::Stop,
             () = rekeyed.notified() => Wake::Rekeyed,
             told = from_queue.recv() => Wake::Queue(told),
+            () = until(paused) => Wake::Read,
+            () = until(upload_due) => Wake::Expired,
         };
         let now = Instant::now();
         if matches!(wake, Wake::Client(Some(_))) {
             heard = now;
         }
-        let frame = match wake {
-            Wake::Client(None) => break,
-            Wake::Client(Some(_)) if !(rate.admit(now) && place.admit(now)) => {
-                goodbye(GoodbyeReason::RateLimited)
+        // A piece of the open upload is outside the message rates (E24 M8 T2c2a, the user at T2c2's
+        // cut): its bytes pace the connection's reading instead.
+        let piece = match (&wake, &link.upload) {
+            (Wake::Client(Some(Incoming::Text(text))), Some(_)) => {
+                upload::piece(text.as_bytes(), limits.max_frame)
             }
-            // A re-key elsewhere closes the connection before it acts again (E16 M3's review).
-            Wake::Client(Some(_)) if kicked(&rekeyed) => goodbye(GoodbyeReason::Rekeyed),
-            Wake::Client(Some(Incoming::Control)) => continue,
-            Wake::Client(Some(Incoming::Binary)) => goodbye(GoodbyeReason::Malformed),
-            Wake::Client(Some(Incoming::Text(text))) => {
+            _ => None,
+        };
+        let frame = if let Some((index, data)) = piece {
+            if kicked(&rekeyed) {
+                goodbye(GoodbyeReason::Rekeyed)
+            } else {
                 deadline = now + idle;
-                let greeted = gate.greeted();
-                let received = gate.receive(text.as_bytes(), &host);
-                if !greeted && gate.greeted() {
-                    unjoined = Some(now + lobby);
-                }
-                match received {
-                    Received::Game(ClientMessage::Describe { seq }) => {
-                        describe(&server, &link.registry, seq).await
+                match link.piece(index, &data, gate.account()).await {
+                    Pieced::More(bytes) => {
+                        let rate = limits.host_map_upload_rate;
+                        reading = Some(upload::paced(reading, now, bytes, rate));
+                        continue;
                     }
-                    Received::Game(ClientMessage::ListPeers { seq, from }) => {
-                        relayed(&server, seq, from)
-                    }
-                    Received::Game(ClientMessage::Lists { seq }) => lists(&server, seq),
-                    Received::Game(message) => match link.route(message, gate.account()).await {
-                        Routed::Reply(frame) => frame,
-                        Routed::Passed => continue,
-                        Routed::GameGone => break,
-                    },
-                    Received::Reply { frame, close } => Frame {
-                        text: frame,
-                        close,
-                        left: None,
-                        held: false,
-                    },
-                    Received::Account(request) => {
-                        let at = (&place, conn, &rekeyed);
-                        account(&server, &mut gate, at, request).await
-                    }
+                    Pieced::Done(Routed::Reply(frame)) => frame,
+                    Pieced::Done(Routed::Passed) => continue,
+                    Pieced::Done(Routed::GameGone) => break,
                 }
             }
-            Wake::Game(Some(frame)) => {
-                if frame.held {
-                    unjoined = None;
+        } else {
+            match wake {
+                Wake::Client(None) => break,
+                Wake::Client(Some(_)) if !(rate.admit(now) && place.admit(now)) => {
+                    goodbye(GoodbyeReason::RateLimited)
                 }
-                if frame.left.is_some() && frame.left == link.bound.as_ref().map(|b| b.passed) {
-                    link.unbind().await;
+                // A re-key elsewhere closes the connection before it acts again (E16 M3's review).
+                Wake::Client(Some(_)) if kicked(&rekeyed) => goodbye(GoodbyeReason::Rekeyed),
+                Wake::Client(Some(Incoming::Control)) => continue,
+                Wake::Client(Some(Incoming::Binary)) => goodbye(GoodbyeReason::Malformed),
+                Wake::Client(Some(Incoming::Text(text))) => {
+                    deadline = now + idle;
+                    let greeted = gate.greeted();
+                    let received = gate.receive(text.as_bytes(), &host);
+                    if !greeted && gate.greeted() {
+                        unjoined = Some(now + lobby);
+                    }
+                    match received {
+                        Received::Game(ClientMessage::Describe { seq }) => {
+                            describe(&server, &link.registry, seq).await
+                        }
+                        Received::Game(ClientMessage::ListPeers { seq, from }) => {
+                            relayed(&server, seq, from)
+                        }
+                        Received::Game(ClientMessage::Lists { seq }) => lists(&server, seq),
+                        Received::Game(ClientMessage::UploadMap {
+                            seq,
+                            rules,
+                            size,
+                            player,
+                            spectators,
+                        }) => {
+                            let opening = (seq, rules, player, spectators.unwrap_or(false));
+                            link.open_upload((&place, &limits), opening, size, now)
+                        }
+                        Received::Game(message) => {
+                            match link.route(message, gate.account()).await {
+                                Routed::Reply(frame) => frame,
+                                Routed::Passed => continue,
+                                Routed::GameGone => break,
+                            }
+                        }
+                        Received::Reply { frame, close } => Frame {
+                            text: frame,
+                            close,
+                            left: None,
+                            held: false,
+                        },
+                        Received::Account(request) => {
+                            let at = (&place, conn, &rekeyed);
+                            account(&server, &mut gate, at, request).await
+                        }
+                    }
                 }
-                frame
-            }
-            Wake::Game(None) => goodbye(GoodbyeReason::TooSlow),
-            Wake::Idle => goodbye(GoodbyeReason::IdleTimeout),
-            Wake::Ping => {
-                next_ping = pings.map(|(every, _)| now + every);
-                let pinged = timeout(idle, transport.ping()).await;
-                heard += now.elapsed();
-                if !matches!(pinged, Ok(true)) {
+                Wake::Game(Some(frame)) => {
+                    if frame.held {
+                        unjoined = None;
+                    }
+                    if frame.left.is_some() && frame.left == link.bound.as_ref().map(|b| b.passed) {
+                        link.unbind().await;
+                    }
+                    frame
+                }
+                Wake::Game(None) => goodbye(GoodbyeReason::TooSlow),
+                Wake::Idle => goodbye(GoodbyeReason::IdleTimeout),
+                Wake::Ping => {
+                    next_ping = pings.map(|(every, _)| now + every);
+                    let pinged = timeout(idle, transport.ping()).await;
+                    heard += now.elapsed();
+                    if !matches!(pinged, Ok(true)) {
+                        break;
+                    }
+                    continue;
+                }
+                // Gone, most likely: its goodbye gets a moment, not the idle timeout.
+                Wake::Silent => {
+                    let silent = goodbye(GoodbyeReason::IdleTimeout).text;
+                    let _ = timeout(LINGER, transport.send(silent)).await;
                     break;
                 }
-                continue;
-            }
-            // Gone, most likely: its goodbye gets a moment, not the idle timeout.
-            Wake::Silent => {
-                let silent = goodbye(GoodbyeReason::IdleTimeout).text;
-                let _ = timeout(LINGER, transport.send(silent)).await;
-                break;
-            }
-            // What the game queued before the stop goes out before the goodbye: the select may
-            // pick the stop over a frame already waiting, and a seat or a spectator would miss the
-            // game's last messages (E16 M7 T1; a test's clock seen missing under load). A queued
-            // frame that closes the connection ends it in the goodbye's place. The frames get one
-            // `LINGER` in all (M7's review), so a slow reader cannot outlast the stop's grace.
-            Wake::Stop => {
-                let mut last = goodbye(GoodbyeReason::Shutdown);
-                let until = Instant::now() + LINGER;
-                if let Some(bound) = &mut link.bound {
-                    while let Some(queued) = bound.from_game.try_recv() {
-                        if queued.close {
-                            last = queued;
-                            break;
-                        }
-                        let sent = timeout_at(until, transport.send(queued.text)).await;
-                        if !matches!(sent, Ok(true)) {
-                            break;
+                // What the game queued before the stop goes out before the goodbye: the select may
+                // pick the stop over a frame already waiting, and a seat or a spectator would miss the
+                // game's last messages (E16 M7 T1; a test's clock seen missing under load). A queued
+                // frame that closes the connection ends it in the goodbye's place. The frames get one
+                // `LINGER` in all (M7's review), so a slow reader cannot outlast the stop's grace.
+                Wake::Stop => {
+                    let mut last = goodbye(GoodbyeReason::Shutdown);
+                    let until = Instant::now() + LINGER;
+                    if let Some(bound) = &mut link.bound {
+                        while let Some(queued) = bound.from_game.try_recv() {
+                            if queued.close {
+                                last = queued;
+                                break;
+                            }
+                            let sent = timeout_at(until, transport.send(queued.text)).await;
+                            if !matches!(sent, Ok(true)) {
+                                break;
+                            }
                         }
                     }
+                    last
                 }
-                last
-            }
-            Wake::Rekeyed => goodbye(GoodbyeReason::Rekeyed),
-            Wake::Queue(Some((text, waits))) => {
-                link.queued = waits;
-                Frame {
-                    text,
-                    close: false,
-                    left: None,
-                    held: false,
+                Wake::Rekeyed => goodbye(GoodbyeReason::Rekeyed),
+                Wake::Queue(Some((text, waits))) => {
+                    link.queued = waits;
+                    Frame {
+                        text,
+                        close: false,
+                        left: None,
+                        held: false,
+                    }
+                }
+                // The task holds a sender of its own: never.
+                Wake::Queue(None) => continue,
+                Wake::Read => continue,
+                Wake::Expired => {
+                    link.upload = None;
+                    refused(Refusal::UploadExpired)
                 }
             }
-            // The task holds a sender of its own: never.
-            Wake::Queue(None) => continue,
         };
-        if was_queued && !link.queued {
+        if (was_queued && !link.queued) || (was_uploading && link.upload.is_none()) {
             unjoined = Some(now + lobby);
         }
         let writing = Instant::now();
@@ -676,6 +739,16 @@ struct Link {
     to_me: ToConn,
     /// Whether the connection waits in a ladder's queue, matched or not.
     queued: bool,
+    /// The host's map the connection uploads (E24 M8 T2c2a).
+    upload: Option<Upload>,
+}
+
+/// What a piece of an upload did (E24 M8 T2c2a).
+enum Pieced {
+    /// It added this many bytes; more are to come.
+    More(usize),
+    /// It ended the upload: refused, or whole and answered as a creation.
+    Done(Routed),
 }
 
 impl Link {
@@ -805,6 +878,9 @@ impl Link {
                     }
                 }
             }
+            // With an upload open, the connection's task takes its pieces before the lobby: here
+            // there is none (E24 M8 T2c2a).
+            ClientMessage::MapPiece { .. } => Routed::Reply(refused(Refusal::NoUpload)),
             ClientMessage::GameJoin {
                 game,
                 player,
@@ -860,6 +936,96 @@ impl Link {
                 }
                 None => Routed::Reply(unbound(&message)),
             },
+        }
+    }
+
+    /// Opens an upload of a host's map (E24 M8 T2c2a): `UploadMap`'s `opening` (its number, its
+    /// rules, its player, whether its game takes spectators) of a file of `size` bytes at `now`,
+    /// within `limits` and a place beside the connection's `place`. Answered `UploadReady` with the
+    /// most bytes a piece holds in the frame bound, or refused: another upload open, rules the
+    /// server does not have, a size of none or beyond the bound, no place left.
+    fn open_upload(
+        &mut self,
+        (place, limits): (&Place, &Limits),
+        (seq, rules, player, watchable): (u32, String, u8, bool),
+        size: u32,
+        now: Instant,
+    ) -> Frame {
+        if self.upload.is_some() {
+            return refused(Refusal::UploadOpen);
+        }
+        if !lock(&self.registry).takes_host_maps(&rules) {
+            return refused(Refusal::NoSuchRules);
+        }
+        let size = usize::try_from(size).unwrap_or(usize::MAX);
+        if size == 0 {
+            return refused(Refusal::MapUnreadable);
+        }
+        if size > limits.host_map_file_bytes {
+            return refused(Refusal::MapTooLarge);
+        }
+        let Some(held) = place.upload() else {
+            return refused(Refusal::TooManyUploads);
+        };
+        let due = now + Duration::from_millis(limits.host_map_upload_ms);
+        let opening = (seq, rules, player, watchable);
+        self.upload = Some(Upload::new(opening, size, due, held));
+        let piece = h3_protocol::upload::piece_bytes(limits.max_frame);
+        let piece = u32::try_from(piece).unwrap_or(u32::MAX);
+        text(codec::encode_text(&ServerMessage::UploadReady {
+            seq,
+            piece,
+        }))
+    }
+
+    /// Adds the piece numbered `index` of base64 text `data` to the open upload (E24 M8 T2c2a):
+    /// one more, or the end, refused (`NoUpload`, `BadPiece`), or whole: then the map is accepted
+    /// off the task and its game created, its creator logged in as `login`.
+    async fn piece(&mut self, index: u32, data: &str, login: Option<&str>) -> Pieced {
+        let Some(open) = self.upload.as_mut() else {
+            return Pieced::Done(Routed::Reply(refused(Refusal::NoUpload)));
+        };
+        match open.add(index, data) {
+            Err(reason) => {
+                self.upload = None;
+                Pieced::Done(Routed::Reply(refused(reason)))
+            }
+            Ok(bytes) if !open.whole() => Pieced::More(bytes),
+            Ok(_) => match self.upload.take() {
+                Some(whole) => Pieced::Done(self.create_uploaded(whole, login).await),
+                None => Pieced::Done(Routed::Reply(refused(Refusal::NoUpload))),
+            },
+        }
+    }
+
+    /// Accepts the whole upload `upload` off the task (`registry::accept_host_map`: its parse, its
+    /// import, its game's start, within the upload's place) and creates its game, as `CreateMapGame`
+    /// creates an offer's (E24 M8 T2c2a): `GameCreated` with the upload's number, or why not.
+    async fn create_uploaded(&mut self, upload: Upload, login: Option<&str>) -> Routed {
+        let (seq, player, watchable) = (upload.seq, upload.player, upload.watchable);
+        let rules = upload.rules.clone();
+        let (bytes, held) = upload.into_bytes();
+        let shared = Arc::clone(&self.registry);
+        let accepted = tokio::task::spawn_blocking(move || {
+            let accepted = registry::accept_host_map(&shared, &rules, bytes);
+            drop(held);
+            accepted
+        });
+        let map = match accepted.await {
+            Ok(Ok(map)) => map,
+            Ok(Err(why)) => return Routed::Reply(refused(why.refusal())),
+            Err(_) => return Routed::Reply(refused(Refusal::MapCannotStart)),
+        };
+        let (to, from_game) = game::outbox(self.queue.0, self.queue.1);
+        let creator = (self.conn, to, login.map(str::to_owned));
+        let asked = (map, player, watchable);
+        match registry::create_host_map(&self.registry, self.origin, asked, creator) {
+            Err(reason) => Routed::Reply(refused(reason)),
+            Ok((game, to_game)) => {
+                let created = ServerMessage::GameCreated { seq, game };
+                self.switch(game, (to_game, from_game), None, Some(created))
+                    .await
+            }
         }
     }
 
@@ -1040,6 +1206,7 @@ fn unbound(message: &ClientMessage) -> Frame {
         | ClientMessage::ListGames { seq }
         | ClientMessage::CreateGame { seq, .. }
         | ClientMessage::CreateMapGame { seq, .. }
+        | ClientMessage::UploadMap { seq, .. }
         | ClientMessage::ListReplays { seq, .. }
         | ClientMessage::FetchArchived { seq, .. }
         | ClientMessage::Login { seq, .. }
@@ -1060,6 +1227,7 @@ fn unbound(message: &ClientMessage) -> Frame {
         | ClientMessage::Lists { seq } => *seq,
         ClientMessage::Hello { .. }
         | ClientMessage::Ping { .. }
+        | ClientMessage::MapPiece { .. }
         | ClientMessage::Join { .. }
         | ClientMessage::GameJoin { .. }
         | ClientMessage::GameWatch { .. } => 0,
@@ -1086,11 +1254,13 @@ fn goodbye(reason: GoodbyeReason) -> Frame {
     }
 }
 
-/// One address's open connections and their messages per second (E16 M2 T5b).
+/// One address's open connections and their messages per second (E16 M2 T5b), and its uploads
+/// open (E24 M8 T2c2a).
 #[derive(Debug)]
 struct Address {
     connections: usize,
     rate: Rate,
+    uploads: usize,
 }
 
 /// The open connections, in total and per address; the addresses' failed logins (E16 M3 T2a),
@@ -1098,6 +1268,8 @@ struct Address {
 #[derive(Debug, Default)]
 pub(crate) struct Counts {
     total: usize,
+    /// The hosts' maps uploading (E24 M8 T2c2a).
+    uploads: usize,
     by_address: BTreeMap<IpAddr, Address>,
     failures: BTreeMap<IpAddr, Rate>,
     /// The addresses' requests that may write the player log, kept beyond their connections for
@@ -1156,6 +1328,8 @@ pub(crate) struct Place {
     failed_logins: u32,
     /// The address's requests that may write the player log, an hour.
     account_changes: u32,
+    /// The uploads open at once, in total and from one address (E24 M8 T2c2a).
+    uploads: (usize, usize),
 }
 
 impl Place {
@@ -1174,6 +1348,7 @@ impl Place {
             .or_insert_with(|| Address {
                 connections: 0,
                 rate: rate(),
+                uploads: 0,
             })
             .connections += 1;
         Some(Self {
@@ -1182,6 +1357,7 @@ impl Place {
             per_address: true,
             failed_logins: limits.failed_logins_per_address,
             account_changes: limits.account_changes_per_address,
+            uploads: (limits.host_map_uploads, limits.host_map_uploads_per_address),
         })
     }
 
@@ -1199,6 +1375,7 @@ impl Place {
             per_address: false,
             failed_logins: limits.failed_logins_per_address,
             account_changes: limits.account_changes_per_address,
+            uploads: (limits.host_map_uploads, limits.host_map_uploads_per_address),
         })
     }
 
@@ -1232,6 +1409,32 @@ impl Place {
             .admit(now)
     }
 
+    /// A place for an upload of the connection (E24 M8 T2c2a), if the limits leave one: in the
+    /// total, and its address's (a trusted proxy's connection before its handshake names the
+    /// client has none).
+    fn upload(&self) -> Option<UploadPlace> {
+        let mut c = self.counts.lock().unwrap_or_else(PoisonError::into_inner);
+        let (total, per_address) = self.uploads;
+        if c.uploads >= total {
+            return None;
+        }
+        let address = if self.per_address {
+            let a = c.by_address.get_mut(&self.address)?;
+            if a.uploads >= per_address {
+                return None;
+            }
+            a.uploads += 1;
+            Some(self.address)
+        } else {
+            None
+        };
+        c.uploads += 1;
+        Some(UploadPlace {
+            counts: Arc::clone(&self.counts),
+            address,
+        })
+    }
+
     /// Counts a message of the address at `now`; `false` beyond its limit (E16 M2 T5b).
     fn admit(&self, now: Instant) -> bool {
         let mut c = self.counts.lock().unwrap_or_else(PoisonError::into_inner);
@@ -1253,6 +1456,28 @@ impl Drop for Place {
             if a.connections == 0 {
                 c.by_address.remove(&self.address);
             }
+        }
+    }
+}
+
+/// An upload's place among the server's and its address's (E24 M8 T2c2a); dropping it releases
+/// it.
+#[derive(Debug)]
+pub(crate) struct UploadPlace {
+    counts: Arc<Mutex<Counts>>,
+    /// Its address, where it counts there too.
+    address: Option<IpAddr>,
+}
+
+impl Drop for UploadPlace {
+    fn drop(&mut self) {
+        let mut c = self.counts.lock().unwrap_or_else(PoisonError::into_inner);
+        c.uploads = c.uploads.saturating_sub(1);
+        if let Some(a) = self
+            .address
+            .and_then(|address| c.by_address.get_mut(&address))
+        {
+            a.uploads = a.uploads.saturating_sub(1);
         }
     }
 }
@@ -1676,5 +1901,36 @@ mod tests {
         drop((second, third));
         let c = counts.lock().unwrap();
         assert_eq!((c.total, c.by_address.len()), (0, 0));
+    }
+
+    /// E24 M8 T2c2a: a host's map's uploads hold places in total and per address, released when
+    /// they end; a trusted proxy's connection before its handshake counts in the total only.
+    #[test]
+    fn uploads_are_limited_in_total_and_per_address_and_released() {
+        let counts = Arc::new(Mutex::new(Counts::default()));
+        let limits = Limits {
+            host_map_uploads: 2,
+            host_map_uploads_per_address: 1,
+            ..Limits::default()
+        };
+        let address = |last: u8| IpAddr::from([10, 0, 0, last]);
+        let places = [1, 1, 2, 3].map(|last| Place::take(&counts, address(last), &limits).unwrap());
+        let first = places[0].upload().unwrap();
+        assert!(places[1].upload().is_none(), "per address");
+        let second = places[2].upload().unwrap();
+        assert!(places[3].upload().is_none(), "in total");
+        drop(first);
+        assert!(places[1].upload().is_some(), "released, at once again");
+        let third = places[3].upload().unwrap();
+        drop((second, third));
+        let proxy = Place::proxied(&counts, address(9), &limits).unwrap();
+        let proxied = proxy.upload().unwrap();
+        {
+            let c = counts.lock().unwrap();
+            assert_eq!(c.uploads, 1);
+            assert!(c.by_address.values().all(|a| a.uploads == 0));
+        }
+        drop(proxied);
+        assert_eq!(counts.lock().unwrap().uploads, 0);
     }
 }
