@@ -28,6 +28,7 @@ mod host_map_kept;
 mod identity;
 mod ladders;
 mod lists;
+mod map_fetch;
 mod options;
 mod peers;
 mod proxy;

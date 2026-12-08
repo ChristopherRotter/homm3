@@ -404,7 +404,10 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   design §8.8; the log's "M8 T2c2b"): **T2c2 done**. T2c3 cut in two by the user (2026-12-08):
   **T2c3a done** 2026-12-08 (the shipped maps' table, the base game's 161 copies, and what keeps a
   stored map: a custom map beside its archived replay, `cross-lane`; `MCL-STUB-30` lifted; design
-  §8.9; the log's "M8 T2c3a"); T2c3b (the fetch over the wire, the security doc) next.
+  §8.9; the log's "M8 T2c3a"), **T2c3b done** 2026-12-08 (kept whole by the user, the map's
+  bytes whole in one frame: a custom map's fetch after its game, protocol v121, `cross-lane`, and
+  `06-security.md`'s rules in a `shared/` pull request; design §8.10; the log's "M8 T2c3b"):
+  **T2c done**. Next T3 (the wire's gaps).
 
 ### The parallel plan (the user, 2026-12-04)
 

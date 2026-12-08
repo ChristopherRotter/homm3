@@ -217,20 +217,39 @@ pub(crate) fn parse_hash(text: &str) -> Option<u64> {
 pub(crate) struct Store {
     /// The data directory.
     data: PathBuf,
-    /// The shipped maps: never copied beside a replay.
+    /// The shipped maps: never copied beside a replay, never served (E24 M8 T2c3b).
     shipped: Shipped,
+    /// The server's bound on a host's map file (`[limits] host_map_file_bytes`): a map past it is
+    /// not served (E24 M8 T2c3b; one stored under a larger bound before a restart).
+    file_bytes: usize,
     /// Held across a store and its journal's creation, and across a removal.
     lock: Mutex<()>,
 }
 
 impl Store {
-    /// The store of the data directory `data`, `shipped` the maps never kept beside a replay.
-    pub(crate) fn new(data: &Path, shipped: Shipped) -> Self {
+    /// The store of the data directory `data`, `shipped` the maps never kept beside a replay nor
+    /// served, `file_bytes` the bound on a host's map file a served one keeps within.
+    pub(crate) fn new(data: &Path, shipped: Shipped, file_bytes: usize) -> Self {
         Self {
             data: data.to_path_buf(),
             shipped,
+            file_bytes,
             lock: Mutex::new(()),
         }
+    }
+
+    /// Whether a seat or the archive is sent the map file `hash` of `len` bytes (E24 M8 T2c3b): a
+    /// custom map within the server's bound on a host's map (whose `MapFile` frame the
+    /// configuration keeps within a slow client's queue); never a shipped map, which a client
+    /// resolves from its installation by the replay's `[map]` hash.
+    pub(crate) fn serves(&self, hash: u64, len: usize) -> bool {
+        !self.shipped.contains(hash) && len <= self.file_bytes
+    }
+
+    /// Whether a map file of `len` bytes is within the bound a served one keeps (E24 M8 T2c3b):
+    /// asked before a file is read.
+    pub(crate) fn within(&self, len: u64) -> bool {
+        u64::try_from(self.file_bytes).is_ok_and(|bound| len <= bound)
     }
 
     /// The lock, poisoned or not (a removal's state is the files').

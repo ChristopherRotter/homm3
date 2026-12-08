@@ -8,12 +8,24 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-08 (the map-client lane, E24 M8 T2c3b, `map-client/e24-m8-t2c3b`, `cross-lane` with
+  the user's consent; **changed in your crates, for your review; nothing to build**): protocol
+  **v121**, a custom map's fetch after its game (`docs/epics/E24-design-m8.md` §8.10):
+  `ClientMessage::FetchMap` (a whole game's seat, once over) and `FetchArchivedMap` (a listed
+  replay's id), both answered `ServerMessage::MapFile` (base64, whole in one frame);
+  `GameReject::NoMapFile`, `Refusal::NoMapFile`; `GameSession::publish_replay` now takes the map
+  (`None` for a shipped map's or an offer's game); `upload::map_file_frame`. In `h3-server`:
+  `whole::end` publishes the file the game verified against unless shipped or past the bound;
+  `host::Store::serves`, `within` (`Store::new` takes the bound); `registry::replay_map`,
+  `net::archived_map`. **A default changed**: `[limits] host_map_file_bytes` is 1 MiB (was
+  `h3_map::Limits`' 4 MiB), and the configuration refuses a bound whose `MapFile` frame would not
+  fit `outbound_bytes` (an operator raising one raises the other). `06-security.md`'s point "A
+  host's map" and ADR-0018 point 11's default in the session's `shared/` pull request.
 - 2026-12-08 (the adventure lane, E12 T8c, `adventure/e12-t8c`, `cross-lane` with the user's
   consent; **changed in your crates, for your review; nothing to build**): two new golden
   adventure replays (`sanctuaries-visit-s1`, `sanctuaries-flight-s1`), so the exact counts in
   `h3-protocol`'s `game_fold` and `game_session` and `h3-server`'s `record` are 168 (were 166);
   every golden's `import_version` is 36 (`record.rs` reads it symbolically).
-
 - 2026-12-08 (the map-client lane, E24 M8 T2c3a, `map-client/e24-m8-t2c3a`, `cross-lane` with
   the user's consent; **changed in your crate, for your review; nothing to build**; no protocol or
   journal change): the shipped maps' table and what keeps a stored map
