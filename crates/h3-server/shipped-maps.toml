@@ -1,0 +1,651 @@
+# The shipped maps' identities (E24 M8 T2c3a; ADR-0018 point 8): each byte-different copy of a map
+# the original's installations ship, by its file's name and its content hash
+# (`h3_sim::adventure::replay::map_content_hash`). A host's map listed here is never served after
+# its game's end: a client resolves it from its own installation. Faeries has two copies (the 1999
+# SoD installation's and the Complete edition's). Written by
+# `cargo run -p h3-server --example original_data -- --print <Maps directory>...`; read by
+# `h3_server::shipped`.
+
+[[map]]
+file = "A Viking We Shall Go Allied.h3m"
+hash = "0x2d3dc69391d2e1e3"
+
+[[map]]
+file = "A Viking We Shall Go.h3m"
+hash = "0x99ffbaf850a7724b"
+
+[[map]]
+file = "A Warm and Familiar Place.h3m"
+hash = "0xc502ddef7cd36d6a"
+
+[[map]]
+file = "Adventures of Jared Haret.h3m"
+hash = "0xb135bdd96c505ee8"
+
+[[map]]
+file = "All for One.h3m"
+hash = "0x19fa8ab5ae1ccb29"
+
+[[map]]
+file = "And One for All.h3m"
+hash = "0x59d3f72d4ae0a70e"
+
+[[map]]
+file = "Arrogance Allied.h3m"
+hash = "0x234deca3c747a1b3"
+
+[[map]]
+file = "Arrogance.h3m"
+hash = "0xeea1bc1a42344db4"
+
+[[map]]
+file = "Ascension.h3m"
+hash = "0x8fa511c7f75b6f3d"
+
+[[map]]
+file = "Back For Revenge - Allied.h3m"
+hash = "0x0b688ae9d1daf40b"
+
+[[map]]
+file = "Back For Revenge.h3m"
+hash = "0xae3b9b13d1dbac05"
+
+[[map]]
+file = "Barbarian Breakout.h3m"
+hash = "0x8750e9c640978e24"
+
+[[map]]
+file = "Barbarian BreakoutA.h3m"
+hash = "0xdaa20dc5769df739"
+
+[[map]]
+file = "Battle of the Sexes Allied.h3m"
+hash = "0xdb2e381e3a22e8e4"
+
+[[map]]
+file = "Battle of the Sexes.h3m"
+hash = "0x45eb0ca395c9c78a"
+
+[[map]]
+file = "Brave New World(Allies).h3m"
+hash = "0x45ae020c81a79805"
+
+[[map]]
+file = "Brave New World.h3m"
+hash = "0xe79c9b8f05e9971f"
+
+[[map]]
+file = "Buried Treasure.h3m"
+hash = "0x931a9c43c2a23f41"
+
+[[map]]
+file = "Carpe Diem - Allied.h3m"
+hash = "0xdbc86a14435d6dbd"
+
+[[map]]
+file = "Carpe Diem.h3m"
+hash = "0xea7e30f3fc6db447"
+
+[[map]]
+file = "Caught in the Middle.h3m"
+hash = "0x67ea9664128802af"
+
+[[map]]
+file = "Chasing a Dream.h3m"
+hash = "0x51c9376c2416f2cf"
+
+[[map]]
+file = "Crimson and Clover.h3m"
+hash = "0x6070ce8ea02dbbb3"
+
+[[map]]
+file = "Crimson and CloverA.h3m"
+hash = "0xadcc7db269f14a06"
+
+[[map]]
+file = "Darwin's Prize(Allies).h3m"
+hash = "0xfad40beaec76af5c"
+
+[[map]]
+file = "Darwin's Prize.h3m"
+hash = "0x7c87bff38eb4669d"
+
+[[map]]
+file = "Dawn of War.h3m"
+hash = "0xb7bc244bab26a3c2"
+
+[[map]]
+file = "Dead and Buried.h3m"
+hash = "0x57adb6135f985286"
+
+[[map]]
+file = "Deluge.h3m"
+hash = "0xf8f2669632e65277"
+
+[[map]]
+file = "Divided Loyalties.h3m"
+hash = "0x02bb6a8f95cafa5d"
+
+[[map]]
+file = "Divided LoyaltiesA.h3m"
+hash = "0xdd0cd832444b4584"
+
+[[map]]
+file = "Dragon Orb.h3m"
+hash = "0x52ab3702aab2eefb"
+
+[[map]]
+file = "Dragon Pass (Allies).h3m"
+hash = "0x3da916633022ff4f"
+
+[[map]]
+file = "Dragon Pass.h3m"
+hash = "0x7bc35fb3068fafb2"
+
+[[map]]
+file = "Dungeon Keeper.h3m"
+hash = "0x89e2059d4beec767"
+
+[[map]]
+file = "Dwarven Gold.h3m"
+hash = "0x385cb01c764b4477"
+
+[[map]]
+file = "Dwarven Tunnels(Allies).h3m"
+hash = "0x5f8d6befe3e2db89"
+
+[[map]]
+file = "Dwarven Tunnels.h3m"
+hash = "0xc310400f7f800788"
+
+[[map]]
+file = "Elbow Room(Allies).h3m"
+hash = "0x1792d9a689967dc2"
+
+[[map]]
+file = "Elbow Room.h3m"
+hash = "0x06678dbfb28ecfbf"
+
+[[map]]
+file = "Emerald Isles.h3m"
+hash = "0x6df9532276ee025d"
+
+[[map]]
+file = "Emerald IslesA.h3m"
+hash = "0xb071b30763c083ba"
+
+[[map]]
+file = "Faeries.h3m"
+hash = "0x874229938ebf4a7b"
+
+[[map]]
+file = "Faeries.h3m"
+hash = "0x8aab172804946132"
+
+[[map]]
+file = "For Sale.h3m"
+hash = "0x7e4f2db40d552d12"
+
+[[map]]
+file = "Fort Noxis.h3m"
+hash = "0x429651e3803cde96"
+
+[[map]]
+file = "Free for All.h3m"
+hash = "0x99f9433a57f984ed"
+
+[[map]]
+file = "Freedom.h3m"
+hash = "0xfc27bef7670fdcc8"
+
+[[map]]
+file = "Gelea's Champions (Allies).h3m"
+hash = "0x50f314aaca2081c9"
+
+[[map]]
+file = "Gelea's Champions.h3m"
+hash = "0x1cd476e2ec1915a8"
+
+[[map]]
+file = "Goblins in the Pantry.h3m"
+hash = "0xe45761a3fc1f01b1"
+
+[[map]]
+file = "Golems Aplenty Allied.h3m"
+hash = "0x667c47941486e78f"
+
+[[map]]
+file = "Golems Aplenty.h3m"
+hash = "0x036dee52e999fff5"
+
+[[map]]
+file = "Good Witch, Bad Witch.h3m"
+hash = "0x9f797cec1afc5c3a"
+
+[[map]]
+file = "Good to Go.h3m"
+hash = "0x187e1b6ae6c5589c"
+
+[[map]]
+file = "Gorlam's Tentacle Swampland.h3m"
+hash = "0xeaf044270c0ca25f"
+
+[[map]]
+file = "Hatchet Axe and Saw.h3m"
+hash = "0x3660171e8bbd43d0"
+
+[[map]]
+file = "Heroes of Might not Magic Allied.h3m"
+hash = "0x81dd88662e31a898"
+
+[[map]]
+file = "Heroes of Might not Magic.h3m"
+hash = "0x450d64e733f496ba"
+
+[[map]]
+file = "Hoard(Allies).h3m"
+hash = "0x89ccb2c92cfecab6"
+
+[[map]]
+file = "Hoard.h3m"
+hash = "0x9f5c2a9356f277a1"
+
+[[map]]
+file = "Hold the middle.h3m"
+hash = "0xa81f0f9828a46efa"
+
+[[map]]
+file = "Irrational Hostility.h3m"
+hash = "0xdc39d0a5cde19258"
+
+[[map]]
+file = "Island King Allied.h3m"
+hash = "0x33d5bd0dfb0ea7e6"
+
+[[map]]
+file = "Island King.h3m"
+hash = "0x48a36de83441a303"
+
+[[map]]
+file = "Island of Fire.h3m"
+hash = "0x4a4500aa68db0f44"
+
+[[map]]
+file = "Islands and Caves.h3m"
+hash = "0x0c61d552cbe450f1"
+
+[[map]]
+file = "Jihad.h3m"
+hash = "0x50018ed468f50562"
+
+[[map]]
+file = "Judgement Day.h3m"
+hash = "0xb1eb20e1a69c1dc4"
+
+[[map]]
+file = "Just A Visit.h3m"
+hash = "0x96112a0ed4070c3f"
+
+[[map]]
+file = "Key to Victory.h3m"
+hash = "0x500c89d2e1d63dfc"
+
+[[map]]
+file = "King of Pain.h3m"
+hash = "0xc792053d7cf8c743"
+
+[[map]]
+file = "Kingdom for sale(allies).h3m"
+hash = "0xbf39958d00d3f1bc"
+
+[[map]]
+file = "Kingdom for sale.h3m"
+hash = "0x81cc63514bf4fdce"
+
+[[map]]
+file = "Knee Deep in the Dead.h3m"
+hash = "0xd2be778b50e478cd"
+
+[[map]]
+file = "Knight of Darkness.h3m"
+hash = "0x9393677e21d191e3"
+
+[[map]]
+file = "Land of Titans (Allied).h3m"
+hash = "0x059a610848ed46b4"
+
+[[map]]
+file = "Land of Titans.h3m"
+hash = "0xdce4e12d332b824f"
+
+[[map]]
+file = "Last Chance Allies.h3m"
+hash = "0x2a705c0d83945189"
+
+[[map]]
+file = "Last Chance.h3m"
+hash = "0x59eeb9b683ba819b"
+
+[[map]]
+file = "Loss of Innocence(Allies).h3m"
+hash = "0xf33f11a0b4947073"
+
+[[map]]
+file = "Loss of Innocence.h3m"
+hash = "0x131794d51c968e80"
+
+[[map]]
+file = "Manifest Destiny.h3m"
+hash = "0xbb5b9f6fcd5d4619"
+
+[[map]]
+file = "Marshland Menace.h3m"
+hash = "0xe3421b0637ee0728"
+
+[[map]]
+file = "Meeting in Muzgob(Allies).h3m"
+hash = "0xf02f9ad26d6fabbe"
+
+[[map]]
+file = "Meeting in Muzgob.h3m"
+hash = "0x357caf86d031ffa1"
+
+[[map]]
+file = "Merchant Princes Allied.h3m"
+hash = "0xebdbeb5658c1ebbb"
+
+[[map]]
+file = "Merchant Princes.h3m"
+hash = "0x51ba92031f6d5c70"
+
+[[map]]
+file = "Middletown.h3m"
+hash = "0x62802f868510870b"
+
+[[map]]
+file = "Monk's Retreat Allied.h3m"
+hash = "0x9b8d28e8792cdcf6"
+
+[[map]]
+file = "Monk's Retreat.h3m"
+hash = "0x254e3003f40b6379"
+
+[[map]]
+file = "Myth and Legend.h3m"
+hash = "0xaee5c967491938a7"
+
+[[map]]
+file = "Noahs Ark.h3m"
+hash = "0x743604dc612e42d1"
+
+[[map]]
+file = "One Bad Day - Allied.h3m"
+hash = "0x915bd4a9d4d69be2"
+
+[[map]]
+file = "Overthrow Thy Neighbors.h3m"
+hash = "0x0fd84169299ad61a"
+
+[[map]]
+file = "Pandora's Box .h3m"
+hash = "0xc31618cbcebfeeef"
+
+[[map]]
+file = "Peaceful Ending - Allied.h3m"
+hash = "0x407ca34e4944718d"
+
+[[map]]
+file = "Peaceful Ending.h3m"
+hash = "0xe9c48181315cda39"
+
+[[map]]
+file = "Peacemaker.h3m"
+hash = "0x068330817c740d6b"
+
+[[map]]
+file = "Pestilence Lake Allies.h3m"
+hash = "0xf5f878bfed977491"
+
+[[map]]
+file = "Pestilence Lake.h3m"
+hash = "0xf045c6c29e9b969c"
+
+[[map]]
+file = "Pirates.h3m"
+hash = "0x9d4b4bba1b9e233f"
+
+[[map]]
+file = "Race for Ardintinny.h3m"
+hash = "0xcff7efb2e1490c98"
+
+[[map]]
+file = "Race for the Town.h3m"
+hash = "0xbc54794502efda0b"
+
+[[map]]
+file = "Ready or Not.h3m"
+hash = "0xa17e46f12d46b92d"
+
+[[map]]
+file = "Realm of Chaos.h3m"
+hash = "0x56dc72996235a428"
+
+[[map]]
+file = "Realm of ChaosA.h3m"
+hash = "0x3e6a19e5a2ef5792"
+
+[[map]]
+file = "Rebellion.h3m"
+hash = "0x9496a9a0c29ae5b7"
+
+[[map]]
+file = "Reclamation Allied.h3m"
+hash = "0x1434e18a56c739f3"
+
+[[map]]
+file = "Reclamation.h3m"
+hash = "0xba92bd12d6377a06"
+
+[[map]]
+file = "Rediscovery.h3m"
+hash = "0xb63763fa552c6eaf"
+
+[[map]]
+file = "Resource War Allies.h3m"
+hash = "0xe881c06755c632f2"
+
+[[map]]
+file = "Resource War.h3m"
+hash = "0xb519b50bdd0b95ae"
+
+[[map]]
+file = "Rise of the Phoenix Allied.h3m"
+hash = "0x48e791d8a1101a1d"
+
+[[map]]
+file = "Rise of the Phoenix.h3m"
+hash = "0x8ad595cbb22a1e08"
+
+[[map]]
+file = "Rumble in the Bogs.h3m"
+hash = "0x1ae59cbb640b94b5"
+
+[[map]]
+file = "Rumble in the BogsA.h3m"
+hash = "0x30b85667e8b4c998"
+
+[[map]]
+file = "Sands of Blood.h3m"
+hash = "0xc42d304e1b1bd05f"
+
+[[map]]
+file = "Sangraal's Thief Allied.h3m"
+hash = "0x2832d5eb0a65e97e"
+
+[[map]]
+file = "Sangraal's Thief.h3m"
+hash = "0xec3296648dc8367c"
+
+[[map]]
+file = "Search for the Grail.h3m"
+hash = "0x92c24af31e4aedbd"
+
+[[map]]
+file = "Serpents Treasure.h3m"
+hash = "0xf9b3393c4efb84f1"
+
+[[map]]
+file = "Shadow Valleys.h3m"
+hash = "0xf7b5dfebdff423e1"
+
+[[map]]
+file = "South of Hell (Allies).h3m"
+hash = "0x425ec30cea0f51b5"
+
+[[map]]
+file = "South of Hell.h3m"
+hash = "0xb6aecc57f2e0877f"
+
+[[map]]
+file = "Southern Cross.h3m"
+hash = "0x77b4c0336ffe1d8e"
+
+[[map]]
+file = "Step by Step (Allies).h3m"
+hash = "0xd334f93341e80e9c"
+
+[[map]]
+file = "Step by Step.h3m"
+hash = "0x3f897532becc2372"
+
+[[map]]
+file = "Tale of two lands (Allies).h3m"
+hash = "0x4a4b68c7f9ae9c74"
+
+[[map]]
+file = "Tale of two lands.h3m"
+hash = "0x6e8fe8733917bda1"
+
+[[map]]
+file = "Terrible Rumor.h3m"
+hash = "0x3cc0a6aa10fbed7e"
+
+[[map]]
+file = "The Battle of Daeyan's Ford.h3m"
+hash = "0x2aa601f6c9a03f94"
+
+[[map]]
+file = "The Challenge.h3m"
+hash = "0x0a4fce265f45ba3e"
+
+[[map]]
+file = "The Five Rings.h3m"
+hash = "0x33ff6579d25fa1db"
+
+[[map]]
+file = "The Gauntlet.h3m"
+hash = "0xcb0e6a49ad2901cd"
+
+[[map]]
+file = "The Great Race.h3m"
+hash = "0x4f39bf46fe14c46e"
+
+[[map]]
+file = "The Mandate of Heaven.h3m"
+hash = "0x116aa710b857fba6"
+
+[[map]]
+file = "The Newcomers.h3m"
+hash = "0xbc2fb1dfff18be16"
+
+[[map]]
+file = "Thousand Islands (allies).h3m"
+hash = "0x11371bdde0b2f366"
+
+[[map]]
+file = "Thousand Islands.h3m"
+hash = "0xe67a4faf8ed5e16c"
+
+[[map]]
+file = "Time's Up.h3m"
+hash = "0x938243c4f3a7fcb4"
+
+[[map]]
+file = "Titans Winter.h3m"
+hash = "0x73811e700e6d407d"
+
+[[map]]
+file = "Too Many Monsters.h3m"
+hash = "0x11e6a774109b8aa8"
+
+[[map]]
+file = "Tovar's Fortress (Allies).h3m"
+hash = "0xd50b9b5d0cc88618"
+
+[[map]]
+file = "Tovar's Fortress.h3m"
+hash = "0x279318c0cf514943"
+
+[[map]]
+file = "Treasure Hunt.h3m"
+hash = "0x74928dcdfc531c95"
+
+[[map]]
+file = "Tutorial.tut"
+hash = "0x832ecfb345e8e106"
+
+[[map]]
+file = "Twins.h3m"
+hash = "0xcbc446e81e10618e"
+
+[[map]]
+file = "Undead Unrest.h3m"
+hash = "0xb92137d5dfbbf300"
+
+[[map]]
+file = "Unexpected Inheritance.h3m"
+hash = "0x6a59da8f5dbb1d87"
+
+[[map]]
+file = "Unholy Quest.h3m"
+hash = "0x873a2d8b50fd4a2d"
+
+[[map]]
+file = "Valleys of War.h3m"
+hash = "0xc0c35714993f5f49"
+
+[[map]]
+file = "Vial of Life.h3m"
+hash = "0x539ecdc86b59f7b5"
+
+[[map]]
+file = "War of the Mighty (Allies).h3m"
+hash = "0xf9f2af81af7e87f7"
+
+[[map]]
+file = "War of the Mighty.h3m"
+hash = "0x870e2dd62b5ab8fb"
+
+[[map]]
+file = "Warlords.h3m"
+hash = "0xdcb9e91cc0c25e82"
+
+[[map]]
+file = "WarlordsA.h3m"
+hash = "0xb3d547a8801f9f09"
+
+[[map]]
+file = "Warmongers.h3m"
+hash = "0xa3b081dcf8a0a847"
+
+[[map]]
+file = "When Dragons Clash.h3m"
+hash = "0x820a9e5cff58cfa6"
+
+[[map]]
+file = "Wings of War.h3m"
+hash = "0xb078dd68736d9cf2"
+
+[[map]]
+file = "Xathras Prize.h3m"
+hash = "0x1995d77445c59457"

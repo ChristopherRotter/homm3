@@ -1658,6 +1658,10 @@ mod tests {
                 accounts: Arc::clone(&accounts),
                 ladders: Arc::clone(&ladders),
                 ids: Arc::new(GameIds::open(&server.data).unwrap()),
+                maps: Arc::new(crate::whole::host::Store::new(
+                    &server.data,
+                    crate::shipped::Shipped::default(),
+                )),
             };
             let mut registry = Registry::new((vec![], vec![], vec![]), &limits, server, stores);
             registry.host(7, game);

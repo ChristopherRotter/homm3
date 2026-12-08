@@ -103,15 +103,22 @@ async fn a_hosts_map_uploaded_over_the_wire_is_played_to_its_end() {
         next(client, |m| ends(&m).then_some(())).await;
     }
     // Archived under the rules' id (closed to spectators: unlisted), its replay verifying against
-    // the stored map alone.
+    // the map archived beside it alone (E24 M8 T2c3a: the stored file went with the journal).
     let marker = format!("custom-game{game}-");
     let archived = fs::read_dir(data.join("replays/closed"))
         .unwrap()
         .map(|entry| entry.unwrap().path())
-        .find(|path| path.to_string_lossy().contains(&marker))
+        .find(|path| {
+            path.extension().is_some_and(|e| e == "toml")
+                && path.to_string_lossy().contains(&marker)
+        })
         .expect("no replay archived");
-    let verified =
-        h3_files::adventure::verify_file(&archived, &config.content.packs, &host::dir(&data));
+    assert!(!host::file(&data, hash).exists());
+    let maps = data.join("fetched");
+    fs::create_dir_all(&maps).unwrap();
+    let named = maps.join(format!("{hash:016x}.h3m"));
+    fs::copy(archived.with_extension("h3m"), named).unwrap();
+    let verified = h3_files::adventure::verify_file(&archived, &config.content.packs, &maps);
     assert_eq!(verified.unwrap().commands, 1);
     running.shutdown().await;
 }

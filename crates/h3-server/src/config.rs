@@ -264,6 +264,11 @@ pub struct Server {
     /// How its operator is reached, on its card (E16 M6 T2): one line of at most 256 bytes. None
     /// by default.
     pub operator: String,
+    /// A test's maps counted as shipped (E24 M8 T2c3a), by content hash, beside the committed
+    /// table's. Never in a server's build.
+    #[cfg(test)]
+    #[serde(skip)]
+    pub test_shipped: Vec<u64>,
 }
 
 impl Default for Server {
@@ -281,6 +286,8 @@ impl Default for Server {
             name: None,
             description: String::new(),
             operator: String::new(),
+            #[cfg(test)]
+            test_shipped: Vec::new(),
         }
     }
 }
