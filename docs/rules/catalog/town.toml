@@ -468,6 +468,25 @@ numeric  = "integer"
   confidence = "high"
 
 [[rule]]
+id       = "TWN-VEW-007"
+title    = "The views of travel and the Grail: the Obelisks' count and the puzzle"
+context  = "town"
+status   = "implemented"
+summary  = "Each player sees its own team's count of the Obelisks, v of n (TWN-OBL-001: the marks its team holds of the map's numbered Obelisks), in every observation, never another team's (the Thieves' Guild's row 5 ranks the players without counts, TWN-TAV-008); a marking visit's `ObeliskVisited`, told to the visitor's team alone, is the one change of it, so a view kept by events adds one at a marking visit and nothing at a repeat. Its puzzle map (TWN-PUZ-001, -002) is a projection it asks for at any time, never stored and never sent unasked: the count, the faction, the uncovered pieces and the view's tiles by their place in the view (covered, off the map or the terrain's handle), never the view's place on the map nor the Grail's tile (decision 284). E09 T81b1 (design note sections 147, 153; decision 305): `h3_game::ObeliskCount`, `GameObservation::obelisks`; on the wire (protocol v125) `GameObservation::obelisks` with its fold, `GameQuery::Puzzle` answered `GameAnswer::Puzzle` (`wire::game::Puzzle`); the env's `AdventureEnv::puzzle` on request. E09 T81b2 (decision 306): the puzzle's answer carries the map's pictures of its tiles in sight from the game's session (PuzzlePictures, TWN-PUZ-002). To come with increment 8: a dug Hole under the fog's rules (T82), the hall's offer of the Grail's building (T83)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T73, T80a; survey E09-travel-grail.md sections 4 and 5): player_obelisks_visited 0x4BABA0 (the count the puzzle reads, the player's own marks), visit_obelisk_case 0x4A9872 (the mark laid for the visitor's team), puzzle_map_show 0x41A7F0 (the puzzle opened by its own player from the adventure options)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md sections 147 and 153 (the views and events); E09 decisions 284 (the puzzle masked, the place never disclosed) and 305 (T81b's cut; the env's puzzle on request, the count in every observation); docs/06-security.md's increment 8 lines"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-game/src/town/tests/puzzle.rs every_observation_tells_its_team_s_count_of_the_obelisks; crates/h3-protocol/src/tests/game_fold.rs (the fold's part `obelisks` over the golden replays, a_marking_obelisk_visit_adds_one_to_the_team_s_count), game_query.rs (the puzzle the engine's, its tiles' codes), game.rs (the count maps back), wire.rs (the messages round-trip); crates/h3-sim/src/adventure/tests.rs (the env's puzzle the engine's)."
+
+[[rule]]
 id       = "TWN-SET-001"
 title    = "A player's factions at the start"
 context  = "town"
@@ -3118,3 +3137,76 @@ quirks   = ["TWN-QUIRK-31"]
   ref        = "docs/epics/E09-design.md section 148; E09 decisions 283 (the place static, the presence in the state), 284 (never in a view), 287 call 6 (the setup stream's last draws) and 303 (T80's cut); TD-46 the original's"
   confidence = "high"
   note       = "Regression tests: crates/h3-adventure/src/town/grail/tests.rs (radius 0, no Grail, the box and its order, the draws, the other level, the diggable test, TWN-QUIRK-31, the hash), crates/h3-game/src/town/tests/grail.rs (the new game's last draws)."
+
+[[rule]]
+id       = "TWN-PUZ-001"
+title    = "The puzzle map's count and pieces"
+context  = "town"
+status   = "verified"
+summary  = "A player's puzzle map shows as many pieces uncovered as its team's Obelisk marks give: with n Obelisks numbered on the map (TWN-OBL-001) and v of them marked by the player's team, none at n = 0, every piece at v = n, else trunc((P - n) * t + v) with P the town part's puzzle pieces (48), r = f32(v / n) and t = f32((r + 1) * r / 2), in the original's x87 steps (each operation rounded to 53 bits, each store to f32 to 24 bits: h3_kernel's X87); at n = 5 the counts 6, 14, 23, 34, 48, at n = 4 7, 18, 31, 48. The typed code's bonus byte is a cheat's: none. The uncovered ranks are the first c of the player's colour's walk: the C runtime's generator seeded with colour x 424909 + 423869 (a local port, never a stream of the game: TWN-QUIRK-28), each piece from rank 0 stepping random_between(1, 5) over the ranks already uncovered, falling back, when a step reaches the last rank, to the k-th covered rank below it with k random_between(1, the covered ranks below the last); so rank 0 first, the last only with every piece, each count's ranks holding the smaller counts'. Rank k uncovers the piece the order of the player's chosen faction's record gives it (the setup's resolved choice; a player without one, the part's first record's: the engine's call). A projection built on request (h3_game::puzzle), never stored: the state is the same whether or how often a player looks. E09 T81a (design note section 147): h3_towns' PuzzleParams::uncovered, ranks and Puzzle::pieces, h3_game's town::puzzle."
+numeric  = "integer"
+quirks   = ["TWN-QUIRK-28"]
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T73, second look; T81a re-read; survey E09-travel-grail.md section 5): puzzle_pieces_revealed 0x4BAF00 read whole (the count's x87 steps 0x4BAF71 to 0x4BAFB0 with crt_ftol, 48 at v = n, the bonus byte game +0x20B08 + 0x168 x colour + 0x38, 0 without obelisks; the reseed 0x4BB072, the walk 0x4BB087 to 0x4BB149 over puzzle_shown_mask 0x6976E8); random_between 0x50B230, set_random_seed 0x50C5F0, crt_rand 0x617E5C; puzzle_piece_order 0x681F64 through puzzle_dialog_construct 0x52C1E0 with the player's chosen faction (game +0x1F6B0)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E09-batch-8a.md and E09-batch-8a-run2.md, batch TWN-8 rows TWN-8-1 and TWN-8-2 (E09 T75; survey E09-travel-grail.md section 13.1): red's counts 6, 14, 23, 34, 48 on five obelisks and its ranks [0, 1, 2, 4, 5, 6], then [0 to 2, 4 to 12, 14, 15], [0 to 20, 22, 24], [0 to 32, 35]; blue's [0, 1, 3, 4, 5, 10] and [0, 1, 3 to 12, 14, 16]; the Castle's pieces 2, 7, 47, 4, 19, 45 and 2, 7, 39, 4, 19, 46"
+  retrieved  = "2026-12-05"
+  confidence = "high"
+  note       = "Marked verified by E09 T81a: the port gives every recorded count and rank set (h3_towns puzzle tests, h3-pack-towns' original packs' test)."
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "VCMI 1.7.5, as read by survey E09-travel-grail.md sections 11.1 and 12.1 (TD-43, TD-44): the count linear, 48 v / n (9, 19, 28, 38 at n = 5); a fixed order per faction, no colour"
+  url        = "https://github.com/vcmi/vcmi/tree/1.7.5"
+  retrieved  = "2026-12-04"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Heroes 3 wiki, Obelisk (survey E09-travel-grail.md sections 11.2 and 12.1, TD-43): the original's formula but 13 pieces at n = 5, v = 2 (refuted by TWN-8-1: 14)"
+  url        = "https://heroes.thelazy.net/index.php/Obelisk"
+  retrieved  = "2026-12-04"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md section 147; E09 decisions 277 (TD-43, TD-44 the original's), 278 (TWN-QUIRK-28 fixed), 287 call 7 (the arithmetic pinned, the generators local) and 304 (T81's cut)"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-towns/src/puzzle/tests.rs (the count against an IEEE double model of every cell, the walk's recorded ranks and its order per colour, a rank's piece), crates/h3-pack-towns/src/tests.rs the_original_puzzles (the Castle's recorded pieces), crates/h3-game/src/town/tests/puzzle.rs (the team's marks, the faction, a pure projection)."
+
+[[rule]]
+id       = "TWN-PUZ-002"
+title    = "The puzzle map's view, masked by the pieces"
+context  = "town"
+status   = "implemented"
+summary  = "With numbered Obelisks and a Grail's place (TWN-GRL-001), a player's puzzle map shows the view round the place: its top-left tile the Grail's tile less the town part's puzzle grail (9, 8), then shifted by random_between(-2, 2) on the column and then on the row with the C runtime's generator seeded by column x 67843 + row x 81901 + 79451 of the Grail's tile (local: TWN-QUIRK-28), not clamped, on the Grail's level; the view's tiles the part's view (592 x 544) in tiles (32): 19 x 17, the last column half shown. Masked by the pieces (decision 284): a view tile is in sight when the centre of its shown part lies in a piece of the player's faction's puzzle and in no covered piece (the last column at its shown half's centre, 584: decision 304), so nothing shows at a piece's tabs; a tile in sight is its terrain there, or nothing off the map. The view's tiles go by their place in the view, never with the map's coordinates of its origin, and the Grail's tile is never marked, even with every piece uncovered or after the dig (the original's mark, T-41, does not arise): the place can only be inferred. Without Obelisks or without a place: the pieces alone, no map. The objects' pictures are a client's (the map's picture layer), the engine giving each tile in sight its terrain. What the original draws there (E09 T81b2, decision 306): each tile's terrain picture (no river, road or coast) and the decoration standing there (classes 114 to 161 but the Hole, 124, and 139 to 146, the river deltas; not flat), never a flat object, a town, a mine, a monster, an artifact, a hero or a boat; the game's session reads the map's pictures of the tiles in sight at the view's place, which only the server knows (h3_game::puzzle_origin), and tells them by their place in the view; a decoration counts as on a tile by its masks' tiles and its anchor (TWN-STUB-26). E09 T81a (design note section 147): h3_towns' PuzzleParams::origin and shown, h3_game's town::puzzle (PuzzleView, PuzzleTile); T81b2: h3_game::puzzle_origin, the session's Painter::puzzle, wire::game::PuzzlePictures (protocol v125)."
+numeric  = "integer"
+quirks   = ["TWN-QUIRK-28"]
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T73, T77a; T81a re-read; survey E09-travel-grail.md section 5): puzzle_origin 0x4CEA70 read whole (the Grail's tile +0x1F690, +0x1F692 less 9 and 8, the reseed 0x4CEAEF, two random_between(-2, 2), the 10-bit fields); puzzle_map_show 0x41A7F0 read whole (the screen's rectangle from (8, 8), 592 x 544, the adventure view in tiles of 32 without rivers, roads, flat objects, heroes or shroud, the Grail's mark at its true tile)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T81b2, decision 306): under puzzle_view 0x6989F4 the bodies' pass (view_objects_pass, its test at 0x410E6A) and the shadows' pass (view_objects_shadow_pass, 0x411806) skip a flat template and keep only the classes 114 to 161 their byte tables (0x411504, 0x411B44) mark: not 124 nor 139 to 146; view_tile_heroes_boats 0x40FB36 collects no hero and no boat in the puzzle. Objects.txt's decoration of the kept classes: trees, mountains, rocks, cacti and the like (priority 0); its lakes, craters, lava, outcroppings, kelp and reefs are flat (priority 1)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "VCMI 1.7.5, as read by survey E09-travel-grail.md sections 11.1 and 12.1 (TD-45): the view centred on the Grail, no shift"
+  url        = "https://github.com/vcmi/vcmi/tree/1.7.5"
+  retrieved  = "2026-12-04"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md section 147; E09 decisions 277 (TD-45 the original's), 278 (TWN-QUIRK-28 fixed), 284 (masked, the place never disclosed), 287 call 8 and 291 (view-local), 304 (T81's cut; the half-shown column at its shown half's centre)"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-towns/src/puzzle/tests.rs (the shift against a model of the C runtime, the shown tiles: tabs, gaps, the half column), crates/h3-pack-towns/src/tests.rs the_original_puzzles (every faction's pieces cover the 19 x 17 tiles), crates/h3-game/src/town/tests/puzzle.rs (the terrain in sight, off the map, the game's seed, no map without Obelisks or a place; T81b2 the view's place), crates/h3-protocol/src/tests/game_pictures.rs a_puzzle_shows_the_maps_terrain_and_decoration_where_it_is_in_sight (the duel's map with two Obelisks: the shown tiles' terrain pictures and the decoration by place, the other objects in sight left out, none for a player without marks or a session without pictures)."

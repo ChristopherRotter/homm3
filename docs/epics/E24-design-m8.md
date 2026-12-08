@@ -494,7 +494,7 @@ in one `cross-lane` pull request. **The texts' source** (offered: a session laye
 pictures, or the engine's import keeping them in the adventure state): **the session layer**; the
 engine and its `apply` hold no text (logic crates have no text concerns).
 
-**Built** (protocol v125, *provisional*; `h3-map`, `h3-adventure`, `h3-game`, `h3-protocol`,
+**Built** (protocol v126, *provisional*; `h3-map`, `h3-adventure`, `h3-game`, `h3-protocol`,
 `h3-server`, the map client):
 
 - **The layer** (`h3_map::texts`, beside `h3_map::pictures`): the static layer's objects' own texts

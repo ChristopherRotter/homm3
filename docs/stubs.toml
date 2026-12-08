@@ -391,6 +391,12 @@ where  = "crates/h3-adventure/src/town/grail.rs::place"
 reason = "The tavern's rumour of the Grail's direction (the town epic's design note E09-design.md sections 141 and 155; survey E09-travel-grail.md section 14: sub_4CD170, not read): the original's taverns tell, among their rumours, the direction of the Grail's place (TWN-GRL-001, E09 T80b: StaticMap::grail). No lane models the taverns' rumours; lifted with them, the rumour then the direction alone, never the tile (decision 284)"
 epic   = "E09"
 
+[[stub]]
+id     = "TWN-STUB-26"
+where  = "crates/h3-protocol/src/session/game/pictures.rs::Painter::puzzle"
+reason = "A puzzle's decoration counts as on a tile in sight by its masks' tiles and its anchor (E09 T81b2, decision 306: the user, for now), as the session's regular view tells its scenery once a tile is seen (Painter::scenery, E24 M8 T2b2). The original places an object on every tile of its picture's width x height (the .msk's: placement 0x505B20, E24-design.md section 2.1) and draws a body piece only in the colour mask's cells and a shadow only in the shadow mask's (section 2.2), so a tree's crown over a passable tile counts there and an empty cell does not. The user: to be made exact as the original, here and in the regular view (the map-client lane's inbox, 2026-12-08). The map's file holds no .msk: the host must give the session each template's size and two masks; a tile in sight then tells the decoration with a body or shadow cell on it"
+epic   = "E09"
+
 # --- ai (AI-STUB-<n>) ---
 
 [[stub]]

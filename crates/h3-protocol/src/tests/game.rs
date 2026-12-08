@@ -1401,6 +1401,10 @@ fn inverse_game(
             base: s.base,
             total: s.total,
         }),
+        obelisks: h3_game::ObeliskCount {
+            visited: g.obelisks.visited,
+            numbered: g.obelisks.numbered,
+        },
     }
 }
 
@@ -1573,7 +1577,7 @@ fn every_decision() -> Vec<DecisionView> {
             guards: None,
         })
         .collect();
-    // E24 M8 T3b (v125): a guarded artifact's question with its guards' first stack.
+    // E24 M8 T3b (v126): a guarded artifact's question with its guards' first stack.
     out.push(DecisionView::Offer {
         offer: h3_adventure::Offer {
             hero,
@@ -2238,6 +2242,11 @@ pub(super) fn every_game_part(
             base: 224,
             total: 291,
         }),
+        // E09 T81b1 (v125): the viewer's count of the Obelisks, 2 of 5.
+        obelisks: h3_game::ObeliskCount {
+            visited: 2,
+            numbered: 5,
+        },
     }
 }
 

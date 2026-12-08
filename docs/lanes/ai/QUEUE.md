@@ -44,6 +44,16 @@ or `E31-archive.md`, their records in `E31-log.md`.
   struct variant, `{ offer, guards }` (a guarded artifact's question's first stack, `GuardsSeen`,
   MCL-Q84 (a)); `adventure/tests/decisions.rs` builds it with `guards: None`. The encodings
   read the offer as before.
+- 2026-12-08 (the town lane, E09 T81b1 and T81b2, `town/e09-t81`, `cross-lane` with the user's
+  consent, E09 decisions 305 and 306; **changed in your crate, for your review; one item for
+  `AI-STUB-15`**): (1) `h3_game::GameObservation::obelisks` (`ObeliskCount { visited, numbered }`,
+  TWN-VEW-007: the observer's team's marks of the map's numbered Obelisks) in every observation;
+  (2) `AdventureEnv::puzzle(player)` (`h3-sim`'s `adventure/env.rs`) builds `h3_game::puzzle` on
+  request and keeps nothing (about 24 400 Ir: ask again when the count moves). The projection
+  never holds the view's place on the map (decision 284); `h3_game::puzzle_origin` is the
+  server's alone and the env must not read it. (3) For `AI-STUB-15`: the puzzle's arithmetic is
+  `h3_towns`' (`PuzzleParams::uncovered`, `ranks`, `origin`, `shown`; `Puzzle::pieces`) and the
+  player's projection `h3_game::puzzle`; the line you asked for comes when T82 (the dig) merges.
 - 2026-12-08 (the adventure lane, E12 T9, `adventure/e12-t9`, `cross-lane` with the user's
   consent; **changed in your files, nothing to build**): the adventure part v31 (its `scenery`,
   ADV-OBJ-012) moves its hash: both bot reports' `engine.adventure` lines patched

@@ -418,7 +418,7 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   (the session's `GameDecision`, the user's shape over the engine's part events, protocol v123,
   `cross-lane`; `SRV-STUB-5` lifted; design §8.11; the log's "M8 T3a"). **T3b done** 2026-12-08
   (kept whole by the user, the texts from a session layer beside the pictures: the map's texts
-  with their offers and events and a guarded artifact's first stack, protocol v125, `cross-lane`;
+  with their offers and events and a guarded artifact's first stack, protocol v126, `cross-lane`;
   `MCL-STUB-28` lifted; design §8.12; the log's "M8 T3b"). Next T3c.
 
 ### The parallel plan (the user, 2026-12-04)

@@ -45,7 +45,7 @@ the model's `HallKit`, `HallFacts`, `Ask::Hall`, `Ask::Build`, the show's `Displ
 ## Inbox
 
 - 2026-12-08 (the lane, E24 M8 T3b, `map-client/e24-m8-t3b`; **for your screens, nothing to
-  change; merge `master` before your next push**): protocol v125 tells the map's texts
+  change; merge `master` before your next push**): protocol v126 tells the map's texts
   (`OfferKind::OpenBox { text }`, `Fight { text, guards }`, the events' `text`; design-m8 §8.12):
   `window::Session::bodies` and `paint::Bodies` are gone, `Session::sod` tells the hero screen's
   edition (`sod_map`), `Ask::OpenBox` carries its own text; `paint::for_live` and `live_walks`

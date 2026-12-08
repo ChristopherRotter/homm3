@@ -40,7 +40,7 @@ const TAVERN_SLOT: u8 = 5;
 /// The town tests' rules with a Tavern in `t:town`'s record and its tavern weights the knight 3
 /// and the cleric 2 (as the tavern tests'), the part edited by `edit`; every hero type has a
 /// starting army (a type without one 2 to 3 imps), so that a replacement's is one creature.
-fn rules_with(edit: impl FnOnce(&mut TownPack)) -> GameRuleset {
+pub(super) fn rules_with(edit: impl FnOnce(&mut TownPack)) -> GameRuleset {
     rules_in(("t:faithful", false), edit)
 }
 

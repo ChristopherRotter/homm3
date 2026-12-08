@@ -1707,7 +1707,9 @@ impl<'r> GameSession<'r> {
     /// The answer to `player`'s `query` in the running game (E16 M5 T11; in-process too): what the
     /// engine's own queries give the player now ([`map::game::answer`]: its hero's moves, its
     /// town's hall, its battle's targets), nothing of another player's (none for a player outside
-    /// the game); it changes nothing.
+    /// the game); it changes nothing. A puzzle with a map takes the map's pictures of its tiles in
+    /// sight from the session's pictures, read at the view's place on the map, which only the
+    /// server knows (E09 T81b2, decision 306: `h3_game::puzzle_origin`, `Puzzle::pictures`).
     ///
     /// # Errors
     ///
@@ -1716,7 +1718,19 @@ impl<'r> GameSession<'r> {
         if !self.started || self.paused {
             return Err(GameReject::NotStarted {});
         }
-        Ok(map::game::answer(&self.state, self.rules, player, query))
+        let mut answer = map::game::answer(&self.state, self.rules, player, query);
+        // rule: TWN-PUZ-002
+        if let (
+            GameAnswer::Puzzle {
+                puzzle: Some(puzzle),
+            },
+            Some(painter),
+        ) = (&mut answer, &self.painter)
+            && let Some(origin) = h3_game::puzzle_origin(&self.state, self.rules)
+        {
+            puzzle.pictures = painter.puzzle(puzzle, origin);
+        }
+        Ok(answer)
     }
 
     /// Pauses the game (E16 M5 T8b): an entry, and every holder hears `Goodbye { Paused }`.

@@ -25,7 +25,7 @@ use h3_battle::{Command, LegalCommands};
 use h3_contracts::PlayerId;
 use h3_game::{
     Actor, GameCommand, GameCommandError, GameObservation, GameResult, GameRuleset, GameSetup,
-    GameSetupError, GameState, NoopSink, Sink, Viewer, apply, observe,
+    GameSetupError, GameState, NoopSink, PuzzleView, Sink, Viewer, apply, observe,
 };
 
 use super::action::{self, Action, BuildingMask, EntryMask, Phase, Seat};
@@ -785,6 +785,15 @@ impl AdventureEnv {
     /// What `viewer` may know of the game ([`h3_game::observe`]).
     pub fn observation(&self, viewer: PlayerId) -> GameObservation {
         observe(&self.state, &self.shared.rules, Viewer::Player(viewer))
+    }
+
+    /// `viewer`'s puzzle map (TWN-PUZ-001, -002; E09 T81b1, decision 305: [`h3_game::puzzle`]):
+    /// built on request and never kept (about 24 400 instructions on the original's 48 pieces), so
+    /// a step costs nothing for it. It changes only with the count every observation holds
+    /// ([`GameObservation::obelisks`]): an agent asks again when that moves. None for a player the
+    /// game does not have.
+    pub fn puzzle(&self, viewer: PlayerId) -> Option<PuzzleView> {
+        h3_game::puzzle(&self.state, &self.shared.rules, viewer)
     }
 
     /// What the neutral seat may know while it is to act: the battle it plays as its unowned
