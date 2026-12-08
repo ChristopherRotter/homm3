@@ -9502,7 +9502,8 @@ the original's (`TWN-QUIRK-35`), found by `h3-game`'s events property.
   `cargo check --workspace --all-targets`, clippy over the workspace, `h3-files`, `h3-protocol`,
   `h3-sim` and `h3-server` tested apart, the plans in release (293); after `master` 8e3c73a was
   merged in (#1546 took v126: T82a's protocol v127), `h3-adventure`, `h3-game`, `h3-files`,
-  `h3-protocol` and the plans again.
+  `h3-protocol` and the plans again, the town scope's clippy and coverage (`master`'s four
+  regions alone) and the server scope's coverage (green).
 - Versions: the protocol v127, the replay format v39 (the action encoding stays v29 until T82b).
   Ids: decisions next 309, quirks next `TWN-QUIRK-36`, questions `TWN-Q51`.
 - **Inboxes**: server (v127), AI (the listing, the rollout until T82b), map-client (the dig to
