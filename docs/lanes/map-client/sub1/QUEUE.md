@@ -198,13 +198,11 @@ again).
 
 ###### E24 M6 T3c2b2 — the artifacts' moves in play
 
-- **Scope:** the artifacts' moves in play (`MCL-STUB-105`): the held artifact's reads through the
-  `Host` seam (G, with their stub), the artifact as the window's cursor, the give-back at the
-  close (and before Dismiss's), the combinations' memory kept per player by the session's host, a
-  run in the window; read, recorded and compared.
-- **Acceptance:** the artifacts' moves and the combinations in play the engine's commands; their
-  recordings exact.
-- **Depends on:** T3c2b1 (done). **Status:** next.
+**Done** 2026-12-08, whole (the user's choice; the log's "M6 T3c2b2": design §6.14; the held
+artifact's reads the `Host` seam's G read, `MCL-STUB-106`; the moves in play with the give-back
+at the close and the memory per player in the hot seat's seat, `MCL-STUB-105` lifted; the artifact
+cursor (type 4) drawn, twelve held recordings exact with it; `hero-artifacts.window.txt` run).
+**T3 done.**
 
 ### E24 M6 T4 — the meeting and a garrison's exchange
 
@@ -212,7 +210,7 @@ again).
   armies and artifacts, HER-ART-005) and a map garrison's exchange (GAM-DEC-009, `ArmyRef`'s map
   garrison while its exchange is open), on T1's and T3's parts; read, recorded and compared.
 - **Acceptance:** both in play in place of their notices; their recordings exact.
-- **Depends on:** T3. **Status:** waiting.
+- **Depends on:** T3 (done). **Status:** next.
 
 ### E24 M6 T5 — the spell book and the casts on the map
 
