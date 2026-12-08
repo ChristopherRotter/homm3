@@ -2,7 +2,8 @@
 //! 8): with the host's computer and its seed, the colour's turns and decisions are the original's
 //! computer player's (`h3_game::computer::choose`), each command journaled as the colour's
 //! player's and the same as the env's host (`h3_sim::computer::Host`) gives on the same state
-//! from the same seat's stream; its memory is journaled after each call that asked it, and a
+//! from the same seat's stream; its memory is journaled at the end of each call that asked it and
+//! left nothing due, at a pause and at the host's stop (a turn its call's bound cut), and a
 //! restore plays on from the last (one that does not decode a fresh memory; one of a player the
 //! game does not have diverges).
 
@@ -17,7 +18,7 @@ use h3_sim::adventure::Seat;
 use h3_sim::computer::Host;
 
 use super::game_clock::{Striker, pick};
-use super::game_seats::{MAP, OPTIONS, join, send, token};
+use super::game_seats::{MAP, OPTIONS, end_turn, join, send, token};
 use super::game_session::duel;
 use crate::map::game::{command, manifest};
 use crate::session::ConnId;
@@ -150,8 +151,9 @@ fn a_handed_over_colour_is_played_as_the_envs_host_plays_it_its_memory_kept() {
         h3_game::apply(&mut state, rules, actor, command, &mut NoopSink).unwrap();
     }
     assert_eq!(state.state_hash(), s.state().state_hash());
-    // Its memory is kept after each call that asked it: after each of its turns' ends, before
-    // player 0's next command; the last is the host's now.
+    // Its memory is kept at the end of each call that asked it (no turn here is cut at the
+    // call's bound): after each of its turns' ends, before player 0's next command; the last is
+    // the host's now.
     let ended = GameEntry::Command(Actor::Player(P1), h3_game::GameCommand::EndTurn);
     for (at, _) in entries.iter().enumerate().filter(|(_, e)| **e == ended) {
         let after = entries[at..].iter();
@@ -213,4 +215,52 @@ fn a_restore_plays_on_from_the_last_memory_kept() {
         reopen(&stranger).err(),
         Some(GameRestoreError::Diverged { at: entries.len() })
     );
+}
+
+#[test]
+fn a_turn_cut_at_the_calls_bound_keeps_its_memory_at_the_stop_and_at_a_pause() {
+    let (rules, setup) = humans();
+    let (mut s, mut entries) = handed_over(rules, &setup);
+    s.drive_steps(1);
+    // Player 0's turn's end: the call plays one step of player 1's turn and stops there, its
+    // memory not kept (the next call goes on at once).
+    send(&mut s, conn(0), end_turn(2));
+    let cut: Vec<GameEntry> = s.drain_entries().collect();
+    assert!(s.state().is_acting(P1));
+    assert!(
+        !cut.iter().any(|e| matches!(e, GameEntry::Memory(..))),
+        "{cut:?}"
+    );
+    entries.extend(cut);
+    // The host's stop keeps it, once.
+    s.flush_time();
+    let kept: Vec<GameEntry> = s.drain_entries().collect();
+    assert!(matches!(kept[..], [GameEntry::Memory(P1, _)]), "{kept:?}");
+    entries.extend(kept);
+    s.flush_time();
+    assert_eq!(s.drain_entries().count(), 0);
+    // The next call goes on one more step; the host's pause keeps it before the pause.
+    s.elapse(0, &mut Vec::new());
+    assert!(s.state().is_acting(P1));
+    send(&mut s, conn(0), ClientMessage::Pause { seq: 3 });
+    let paused: Vec<GameEntry> = s.drain_entries().collect();
+    let at = paused.iter().position(|e| *e == GameEntry::Paused).unwrap();
+    assert!(
+        matches!(paused[at - 1], GameEntry::Memory(P1, _)),
+        "{paused:?}"
+    );
+    entries.extend(paused);
+    // The paused game's journal restores the memory mid-turn.
+    let back = GameSession::reopen(
+        rules,
+        &setup,
+        SEED,
+        manifest(rules, MAP),
+        OPTIONS,
+        token,
+        &entries,
+    );
+    let kept = last_memory(&entries, P1);
+    assert_eq!(back.unwrap().memory(P1), Some(&kept));
+    assert_eq!(s.memory(P1), Some(&kept));
 }

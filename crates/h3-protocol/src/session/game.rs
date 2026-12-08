@@ -149,9 +149,9 @@
 //!   original's computer player (`h3_game::computer::choose`), each command journaled as the
 //!   colour's player's (a restore re-runs it and asks no computer); without the host's computer
 //!   its turns end at once and its decisions take their defaults. The computer player's memory
-//!   is journaled ([`GameEntry::Memory`]) after each host's call that asked it, and a restore
-//!   plays on from the last (ADR-0030 point 5); its stream is the host's secret, drawn afresh at
-//!   each hosting as the battle computer's.
+//!   is journaled ([`GameEntry::Memory`]) when a call that asked it ends with nothing due, at a
+//!   pause and at the host's stop, and a restore plays on from the last (ADR-0030 point 5); its
+//!   stream is the host's secret, drawn afresh at each hosting as the battle computer's.
 //! - **Not here yet:** a battle's `ProposePause`, `AnswerPause` (no whole game is ranked),
 //!   ignored here; its `Query` too (a whole game's is `GameQuery::Battle`).
 //!
@@ -348,10 +348,10 @@ pub enum GameEntry {
     Back(PlayerId),
     /// The memory of the player's computer as it stood, in its canonical encoding
     /// (`h3_game::computer::Memory::encode`; E31 T5d1, ADR-0030 point 5): kept after the system's
-    /// steps of a host's call that asked the colour's computer player (its turn, its answers),
-    /// so that a pause, a stop or a crash after the call loses nothing of it. A restore takes the
-    /// last one as the colour's memory; one that does not decode (another encoding version: a
-    /// policy's new version) as a fresh memory, so that it voids no game.
+    /// steps of a host's call that asked the colour's computer player and left none due (its
+    /// turn's end, its answers), at a pause and at the host's stop ([`GameSession::flush_time`]).
+    /// A restore takes the last one as the colour's memory; one that does not decode (another
+    /// encoding version: a policy's new version) as a fresh memory, so that it voids no game.
     Memory(PlayerId, Vec<u8>),
 }
 
@@ -653,6 +653,8 @@ pub struct GameSession<'r> {
     /// Whether the last [`Self::drive`] stopped at its steps' bound with a step still due (E16 M5
     /// T20): the host's next reading is due at once ([`Self::deadline`]).
     more: bool,
+    /// The bound: [`DRIVE_STEPS`] (a test's own, E31 T5d1: a computer player's turn cut).
+    steps: u32,
     /// Whether the game takes spectators (E16 M5 T22a): [`Spectators::open`].
     watchable: bool,
     /// How many may watch at once: [`Spectators::limit`].
@@ -1072,6 +1074,7 @@ impl<'r> GameSession<'r> {
             clock,
             counts,
             more: false,
+            steps: DRIVE_STEPS,
             watchable: options.spectators.open,
             watchers_limit: options.spectators.limit,
             watchers: Vec::new(),
@@ -1705,6 +1708,8 @@ impl<'r> GameSession<'r> {
     /// Pauses the game (E16 M5 T8b): an entry, and every holder hears `Goodbye { Paused }`.
     fn halt(&mut self, out: &mut Vec<Outbound>) {
         self.flush();
+        // A computer player's memory mid-turn (E31 T5d1): a paused game is its journal.
+        self.keep();
         self.paused = true;
         self.entries.push(GameEntry::Paused);
         // A spectator's watch ends with the game's thread (E16 M5 T22a), as a battle's.
@@ -1921,7 +1926,7 @@ impl<'r> GameSession<'r> {
         let (mut played, mut moved, mut steps) = (false, true, 0);
         self.more = false;
         while moved && self.timed() {
-            if steps == DRIVE_STEPS {
+            if steps == self.steps {
                 self.more = true;
                 break;
             }
@@ -1932,7 +1937,10 @@ impl<'r> GameSession<'r> {
             played |= moved;
             steps += 1;
         }
-        self.keep();
+        // A call cut at its bound goes on at once (`deadline`): its memories kept at the end.
+        if !self.more {
+            self.keep();
+        }
         played
     }
 
@@ -2031,10 +2039,12 @@ impl<'r> GameSession<'r> {
     }
 
     /// Journals each colour's computer's memory the computer player was asked with since it was
-    /// last kept (E31 T5d1, [`GameEntry::Memory`]), in player order: at the end of every
-    /// [`Self::drive`], the only place it is asked, so that a memory is always kept once the
-    /// host's call returns (a computer player's turn's end, a call cut at [`DRIVE_STEPS`], an
-    /// answer in another's turn); a pause and a stop find nothing more to keep.
+    /// last kept (E31 T5d1, [`GameEntry::Memory`]), in player order: at the end of a
+    /// [`Self::drive`] (the only place it is asked) that left no step due (a computer player's
+    /// turn's end, an answer in another's turn; one cut at its bound goes on at once, mid-turn,
+    /// where the memory is largest: up to 35 KB against about 300 B at a turn's end on Myth and
+    /// Legend), at a pause and at the host's stop ([`Self::flush_time`]). A crash inside a cut
+    /// turn restores the last kept (ADR-0030 point 5: one turn's destinations at most).
     fn keep(&mut self) {
         for (player, mind) in players().zip(&mut self.minds) {
             if !core::mem::replace(&mut mind.kept, true) {
@@ -2138,9 +2148,11 @@ impl<'r> GameSession<'r> {
 
     /// Journals the time the running timers counted since the last `Elapsed` entry (E16 M5 T17):
     /// a host that stops calls it after its last [`GameSession::elapse`], so that the restore
-    /// counts the time up to the stop, not only up to the last journaling.
+    /// counts the time up to the stop, not only up to the last journaling. Then each computer
+    /// player's memory not kept yet (E31 T5d1: a turn its call's bound cut, [`Self::keep`]).
     pub fn flush_time(&mut self) {
         self.flush();
+        self.keep();
     }
 
     /// The time counted since the last `Elapsed` entry, as one (none for none), then each seat's
@@ -2238,6 +2250,12 @@ impl<'r> GameSession<'r> {
     #[cfg(test)]
     pub(crate) fn spent(&self) -> (u32, u32, u32) {
         self.counts.most()
+    }
+
+    /// A test's bound of one [`Self::drive`]'s steps in place of [`DRIVE_STEPS`] (E31 T5d1).
+    #[cfg(test)]
+    pub(crate) const fn drive_steps(&mut self, steps: u32) {
+        self.steps = steps;
     }
 
     /// The memory of `player`'s computer (E31 T5d1): the tests' look at what a restore took.
