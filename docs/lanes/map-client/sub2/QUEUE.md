@@ -15,17 +15,22 @@ be cut again at its start. Branches `map-client/e24-m7-t4<part>`. T4a, the code 
 the recordings, are done (design §7.25, §7.26; the log's "M7 T4a", "M7 T4b": `map/town/hall.toml`'s
 31 stills, `kept/hall-*`, the eight `hall-*` sequences); T4c, drawn, done: T4c1 the 31 stills,
 T4c2 the eight sequences, every one exact (design §7.27, §7.28; the log's "M7 T4c1", "M7 T4c2":
-the model's `HallKit`, `HallFacts`, `Ask::Hall`, `Ask::Build`, the show's `Display`); next T4d.
+the model's `HallKit`, `HallFacts`, `Ask::Hall`, `Ask::Build`, the show's `Display`); T4d1 done
+(design §7.29); next T4d2.
 
-- **T4d** in play: the hall opened from the town screen in play (the model's `Ask::Hall` answered
-  with `HallFacts` and `Opening::hall` given a `HallKit`, as `town-frames` does since T4c2; play's
-  `answer` leaves the click to its notice until then), the offer read through
-  `Host`/`HotSeat` (`GameQuery::TownOffer`), Build as `TownCommand::Build` through the session,
-  the engine's `TownBuilt`/`TownChanged` shown (the show, the panel's icons and income, the
-  list), the map told at the close (§7.23: the town's picture after a fort or the Capitol), a
-  refusal's box; the hall's facts from the view (the water: MCL-Q305) and Build greyed in an
-  ally's town (the constructor's 0x20, not recorded at T4b); a play game `town-build.window.txt`
-  read back exact; `MCL-STUB-7`'s notice for the hall lifted.
+- **T4d** in play, cut by the user at its start: **T4d1 done** (design §7.29; the log's "M7
+  T4d1": the hall and its builds on the town screen in play, the offer through `Session::offer`,
+  Build through the session, the boat spot from the view, MCL-Q305 answered (a) `cross-lane`,
+  protocol v121; `town-build.window.txt`). Next **T4d2**:
+  - **T4d2** the map's side: the map told of a build at the town screen's close (§7.23's
+    `adventure_full_update`): the town's picture after a Fort (to a Castle) or the Capitol
+    (`engine::town_picture` from the view after the close, the loop's object art changed: a
+    `TownAfter` field), the town list's portrait with the day's mark and the fort
+    (`KingdomTown`), as the engine's view gives them; Build greyed in an ally's town (the
+    constructor's 0x20 when the town's owner is not the current player, E09 §13: read whether
+    play hosts an ally's town at a visit, then the dialog's flag from the view's owner); a play
+    game `town-fort.window.txt` building a Fort read back exact; `MCL-STUB-7`'s notice left to
+    the other buildings' windows (T5, T6).
 
 ### E24 M7 T5 to T8 (outline; each written in full and cut with the user at its start)
 

@@ -1458,3 +1458,53 @@ the original's in effect then, and every number its timeline holds), no `drawn =
   its upgraded horde now (TWN-BLD-003); the adventure replays and the bot reports unchanged.
 - **Not drawn yet:** the hall in play (T4d); a right press in the hall (the popup; recorded as a
   still only), the kingdom bar's boxes, the dialog's keys.
+
+### 7.29 The hall in play (M7 T4d1, 2026-12-08)
+
+T4d cut by the user at its start: **T4d1** the hall and its builds on the town screen in play,
+**T4d2** the map's side (the town's picture after a Fort or the Capitol and the town list's
+portrait at the close, §7.23), Build greyed in an ally's town, a Fort's play game. MCL-Q305
+answered (a) with the user (the engine's view tells the boat spot, `cross-lane`); MCL-Q300's ship
+left open (a dynamic fact: every hero's or boat's move onto or off a town's spot would need a
+`TownChanged`, the move's hot path).
+
+- **The engine's fact** (`cross-lane`, the town lane's view and the server lane's wire, the
+  user's consent): `h3_game::TownBuildingsView::water` (`StaticMap::town_boat_spot`, TWN-SET-011),
+  the owner's (and an ally's visitor's player's) as the rest of the buildings; fixed at the start,
+  never told by itself; `wire::game::TownBuildings::water`, protocol **v121**. TWN-VEW-004
+  amended. Checked against the original: the hall's stills (`h3-map-view hall`) and the replay
+  (`town-frames`) take it from the engine's view now and fail where it differs from the kept
+  part's spot for a faction with a Shipyard. **Found:** the original keeps a town's spot (+0x8)
+  only for a faction with a Shipyard: by the same sea the `-all` stills' Castle, Conflux,
+  Fortress and Necropolis keep (17, 22), the Rampart, Tower, Inferno, Dungeon and Stronghold none,
+  while the engine's spot is the map's for every town. Only a Shipyard's slot reads it (the hall,
+  the town screen's ship), so nothing shown differs; the view's fact stays the map's.
+- **The facts** (`h3_map_view::town::played::hall`): the buildings standing and ever built by the
+  town record (`h3_towns::Town::standing`; not the screen's own display pieces and companions,
+  `played::of`'s), the hall's offer the session's (`Session::offer`, `GameQuery::TownOffer` through
+  `Host::query`: possible, buildable, payable by original id; payable the engine's treasury test,
+  not the kept treasury the replay's stills need), the day's mark, the owner's Capitol and the
+  boat spot the view's, the viewer's colour play's. `played::build_index`: a building's index in
+  its faction's record (`TownCommand::Build`'s).
+- **The art** (`h3_map_client::town_play::Halls`): each faction of the viewer's list once, at the
+  opening (its record from the session's rules, its pieces' sizes decoded through the kit, the
+  requirements' font), lent as a `HallKit` with the town tables and layout; given at the opening
+  (`Opening::hall`) and at each switch (`Screen::give_hall_kit`). The kingdom's resource bar over
+  the hall from the view's treasury (`Facts::kingdom`, the town layout's `kingdom_bar`).
+- **Hosted** (`Hosted::answer`): `Ask::Hall` gives the hall's facts (a fact that does not read: the
+  click falls to the notice, the screen refusing the hall without its facts); `Ask::Build` sends
+  `TownCommand::Build` through `Session::manage`, the facts after it the view's with the panel's
+  picture and the list as the load drew them (`TownShown::keep_panel`, §7.28), the show the
+  model's; the screen composed by `Kit::compose_hall` while the hall is up, the dissolve by
+  `Kit::compose`. Every left press over the hall or during a show taken at its release as a click
+  (no list arrow, slot or resource bar press there). An engine's refusal of a build is told in the
+  report and the click dropped, the dialog kept: the hall's own facts offer no build the engine
+  refuses (`build_dialog_run` refuses nothing, so the original has no box for it).
+- **The model** (found by play's hosting): a switch was found under the hall (Up, Down, a list
+  slot's point): `Screen::switch_place` finds none while the hall is up or a build's show runs.
+- **Played** (`map/games/town-build.window.txt` on `castle-hall`'s map): Ashford opened from the
+  town list, the hall, the Tavern's dialog, Build, the show, the hall again (built today), Exit,
+  the map; every frame read back exact and every change the headless loop's.
+- **Left** (T4d2): the map at the close (the town's picture, the town list's portrait with the
+  day's mark), Build greyed in an ally's town (the constructor's 0x20 for an owner not the current
+  player), a Fort's or the Capitol's play game.

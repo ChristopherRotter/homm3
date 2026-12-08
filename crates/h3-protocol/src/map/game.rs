@@ -1131,6 +1131,7 @@ pub(crate) fn town_buildings(
         aurora,
         vortex,
         pond,
+        water,
     }: TownBuildingsView,
 ) -> TownBuildings {
     TownBuildings {
@@ -1146,6 +1147,7 @@ pub(crate) fn town_buildings(
         aurora,
         vortex,
         pond: pond.map(|p| amount((p.resource, u32::from(p.amount)))),
+        water,
     }
 }
 

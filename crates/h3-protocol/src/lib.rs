@@ -449,7 +449,10 @@ pub mod wire;
 /// adventure event `ObeliskVisited` (the hero, the Obelisk's type and anchor, whether the visit
 /// marked it), told to the visitor's team; no view changes (the count comes with the puzzle's
 /// view, E09 T81).
-pub const PROTOCOL_VERSION: u32 = 120;
+/// v121 (E24 M7 T4d1, the map client's sub-lane `map-client-sub2`, `cross-lane`; MCL-Q305): a
+/// town's buildings as its owner sees them (`wire::game::TownBuildings`) tell whether it has a
+/// boat spot (`water`, TWN-SET-011): the hall names a never buildable Shipyard by it.
+pub const PROTOCOL_VERSION: u32 = 121;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

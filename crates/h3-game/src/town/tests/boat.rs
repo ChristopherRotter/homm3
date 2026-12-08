@@ -11,13 +11,14 @@ use alloc::vec::Vec;
 
 use h3_adventure::{AdventureCommand, AdventureEventKind, Pos};
 use h3_content::{ResourceId, TerrainId};
-use h3_contracts::TownId;
+use h3_contracts::{PlayerId, TownId};
 use h3_towns::{TownCommand, TownCommandError};
 
 use super::command::{BLUE, RED, T0, T1, end_turn, run};
 use super::learn::{RED_HERO, game, setup, town_command};
 use super::{SHIPYARD_SLOT, towns_rules};
-use crate::{Actor, GameCommand, GameCommandError, GameEvent, GameRuleset, GameState};
+
+use crate::{Actor, GameCommand, GameCommandError, GameEvent, GameRuleset, GameState, Viewer};
 
 const GOLD: ResourceId = ResourceId::from_raw(0);
 /// T0's spot.
@@ -141,6 +142,36 @@ fn each_refusal_changes_nothing_in_its_order() {
         T0,
         GameCommandError::Town(TownCommandError::NotStanding),
     );
+}
+
+/// Whether `viewer` sees town `town` with a boat spot (its buildings' `water`), none without its
+/// buildings.
+fn seen_water(
+    rules: &GameRuleset,
+    game: &GameState,
+    viewer: PlayerId,
+    town: TownId,
+) -> Option<bool> {
+    crate::observe(game, rules, Viewer::Player(viewer))
+        .towns
+        .iter()
+        .find(|view| view.town == town)
+        .and_then(|view| view.buildings)
+        .map(|buildings| buildings.water)
+}
+
+// covers: TWN-VEW-004, TWN-SET-011
+#[test]
+fn the_owner_sees_whether_its_town_has_a_boat_spot_and_no_other_player_does() {
+    let rules = towns_rules();
+    // E24 M7 T4d1 (MCL-Q305): the hall's fact, fixed at the start (the sea by T0's entrance).
+    let wet = wet(&rules, &[]);
+    assert_eq!(seen_water(&rules, &wet, RED, T0), Some(true));
+    let dry = game(&rules, &setup(&rules, &[]));
+    assert_eq!(seen_water(&rules, &dry, RED, T0), Some(false));
+    // Blue's T1 lies inland on both maps; red sees no buildings of it.
+    assert_eq!(seen_water(&rules, &wet, BLUE, T1), Some(false));
+    assert_eq!(seen_water(&rules, &wet, RED, T1), None);
 }
 
 mod ally;

@@ -67,7 +67,7 @@ use h3_map_view::town::visit;
 use h3_protocol::wire::game::{
     Answer as WireAnswer, ArenaChoice, ArmyStack, ChestChoice, ChoiceKind, Consent, Decision,
     GameCommand, GameEvent, GameObservation, HeroFacts, HireTarget, Moves, Pos as WirePos,
-    SchoolChoice, SkillOffer, TownCommand,
+    SchoolChoice, SkillOffer, TownCommand, TownOffer,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, CursorImage, Event, Key, ReadBack, Window};
@@ -392,6 +392,12 @@ pub(crate) trait Session {
     /// The session's; none taken (each source but play's).
     fn town(&mut self, _now: u64, _command: TownCommand) -> Result<Option<String>, String> {
         Err("no town command is played here".into())
+    }
+    /// The hall's offer of the viewer's town `town` now (`GameQuery::TownOffer`, E24 M7 T4d1: the
+    /// hall's never, not now, now and paid); none for a town not its own, or without a host (each
+    /// source but play's).
+    fn offer(&self, _town: u16) -> Option<TownOffer> {
+        None
     }
     /// The events the viewer was told of its last command, in order (E24 M7 T3a2: the town
     /// screen's visit's boxes, an `Open`'s or a hero's entry's walk's); none (each source but
@@ -2263,15 +2269,17 @@ pub(crate) fn window(
                 opened.and_then(|view| town_play::Facts::of(&view, asked.opened, &sources, colour));
             let outlines = s.settings().is_none_or(|g| g.town_outlines);
             let hosting = facts.and_then(|facts| {
-                let kit = Kit::new(
+                let mut kit = Kit::new(
                     town_tables.clone(),
                     (&layout, &tables.map, &tables.texts),
                     &archives,
                 )?;
-                Ok((facts, kit))
+                // The hall's art of each faction of the list (E24 M7 T4d1).
+                let halls = town_play::Halls::of(&facts, s.rules(), &mut kit)?;
+                Ok((facts, kit, halls))
             });
             match hosting {
-                Ok((facts, kit)) => {
+                Ok((facts, kit, halls)) => {
                     let visited = visit::boxes(&events, facts.heroes, visit::stables(s.rules()));
                     // E24 M7 T3b: the facts after each move kept beside the opening's, the map's
                     // art lent to them while the painter draws the map under the screen.
@@ -2288,6 +2296,7 @@ pub(crate) fn window(
                         picks,
                         bugs: options.bugs,
                         colour,
+                        halls: &halls,
                     };
                     let opened = town_play::Hosted::open(
                         &chain,

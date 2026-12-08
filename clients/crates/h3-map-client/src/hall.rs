@@ -9,10 +9,12 @@
 //! town's buildings and the hall's offer are the engine's (its town and `GameState::town_offer`,
 //! each by original id), checked against the kept ones (the buildings of its record: the town
 //! screen's display pieces and companions are not the engine's); the owner's Capitol the view's
-//! towns'. Three facts are the kept part's, as the harness wrote them into the original's game:
-//! the treasury (the engine starts from a difficulty's row: what is paid is the buildable ones the
-//! kept treasury holds, the original's own test 0x46177A), the day's mark (a town built today:
-//! nothing buildable) and the boat spot (the water; the view does not tell it: MCL-Q305). The
+//! towns', since E24 M7 T4d1 the boat spot the view's too (`TownBuildings::water`, MCL-Q305),
+//! checked against the kept spot for a faction with a Shipyard (the original keeps none for the
+//! others, the engine the map's). Two facts are the kept part's, as the harness wrote them into
+//! the original's game: the treasury (the engine starts from a difficulty's row: what is paid is
+//! the buildable ones the kept treasury holds, the original's own test 0x46177A) and the day's
+//! mark (a town built today: nothing buildable). The
 //! hall (`h3_map_view::town::hall`) and the dialog (`town::build`) are opened, the still's hovers
 //! played, and their items checked against the kept ones (each shown or not, disabled or not, a
 //! DEF item's frame, its box; a text where its label is the text itself): a difference fails.
@@ -54,7 +56,7 @@ const SHARED: u16 = 65_535;
 /// No boat spot (+0x8).
 const NO_SPOT: [u8; 2] = [255, 255];
 /// The font of the build dialog's requirements.
-const REQUIREMENTS_FONT: &str = "SMALFONT.FNT";
+pub(crate) const REQUIREMENTS_FONT: &str = "SMALFONT.FNT";
 
 /// The command's options.
 #[derive(Debug, PartialEq, Eq)]
@@ -292,6 +294,16 @@ fn draw(options: &Options) -> Result<(), String> {
     };
     let payable: Vec<u8> = buildable.iter().copied().filter(pays).collect();
     let holds_capitol = (begun.view.towns.iter()).any(|t| t.owner == Some(0) && t.capitol);
+    // The boat spot the view's (E24 M7 T4d1, MCL-Q305), the original's spot kept: the original
+    // keeps one only for a faction with a Shipyard (the hall's only reader), the engine the map's.
+    let water = town.buildings.as_ref().is_some_and(|b| b.water);
+    let shipyard = record.entry(h3_map_view::town::hall::SHIPYARD).is_some();
+    if shipyard && water != (kept.spot != NO_SPOT) {
+        return Err(format!(
+            "the engine's boat spot is not the original's: water {water} (kept spot {:?})",
+            kept.spot
+        ));
+    }
     let facts = Facts {
         faction: kept.faction,
         viewer: 0,
@@ -302,7 +314,7 @@ fn draw(options: &Options) -> Result<(), String> {
         buildable: &buildable,
         payable: &payable,
         holds_capitol,
-        water: kept.spot != NO_SPOT,
+        water,
     };
     // The art, the texts, the archives.
     let table = load_table(&options.map)?;

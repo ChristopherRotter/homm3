@@ -2160,6 +2160,8 @@ fn town_changed(town: u16, hall: Option<u8>) -> GameEvent {
                 resource: 2,
                 amount: 4,
             }),
+            // E24 M7 T4d1: the boat spot folds as the rest of the buildings.
+            water: true,
         }),
     }
 }
@@ -2253,6 +2255,7 @@ fn the_fold_replaces_a_towns_view_by_its_told_one() {
                     resource: 2,
                     amount: 4,
                 }),
+                water: true,
             }),
         }
     );

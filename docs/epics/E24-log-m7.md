@@ -613,3 +613,40 @@ session's start (the user's PC left soon after).
 - **Drawn:** all eight `hall-*` sequences exact; the 26 town sequences before them still exact;
   `drawn = false` gone from `sequences.toml`.
 - **Checked:** the unit tests, `check.sh`, the scoped verify (`check-lane --cross-lane`).
+
+### M7 T4d1 — the hall in play (2026-12-08)
+
+On `map-client/e24-m7-t4d1` (from `master` after T4c2's #1523 and the town lane's #1524). T4d
+offered cut at the screen's side against the map's; the user took **T4d1** (the hall and its
+builds on the town screen in play) and answered **MCL-Q305 (a)** with a `cross-lane` fix in the
+same pull request. The original data staged at the session's start (the user's PC left soon
+after). #1527 (T4c2's bench re-baseline) open beside it.
+
+- **Engine, `cross-lane`** (the user's consent): `h3_game::TownBuildingsView::water`
+  (`StaticMap::town_boat_spot`, the owner's with the rest of the buildings, fixed at the start),
+  `wire::game::TownBuildings::water`, protocol **v121**; TWN-VEW-004 amended; a test in
+  `town/tests/boat.rs`; the protocol's and `h3-map`'s hand-built views name it. The town and
+  server lanes' inboxes told. MCL-Q300's ship (what stands on the spot) left open: a flag of it
+  needs a `TownChanged` at every move onto or off a town's spot (the user told).
+- **Built** (design §7.29): `played::hall` (the hall's facts from the view and the offer),
+  `played::build_index`; `Screen::give_hall_kit`; `Session::offer` (`GameQuery::TownOffer` through
+  the hot seat's query); `town_play::Halls` (each faction's record, sizes, the font), the
+  kingdom bar in `Facts`, `Hosted::hall` and `Hosted::build` (`TownCommand::Build` through
+  `Session::manage`, the facts after it with the panel kept), the hall drawn by
+  `Kit::compose_hall`, every press over the hall or a show taken at its release.
+  `REQUIREMENTS_FONT` one constant (`crate::hall`'s). The hall's stills and the replay take the
+  boat spot from the view now, checked against the kept spot.
+- **Found:** the original keeps a town's boat spot only for a faction with a Shipyard (the five
+  others' `-all` stills keep none by the same sea as the Castle's (17, 22)); the engine's is the
+  map's for every town; the checks compare it for a Shipyard's faction only (its only reader).
+- **Found:** a switch was found under the hall (Up, Down, a list slot's point), which in play
+  would have given another town's facts beneath the hall: `Screen::switch_place` finds none while
+  the hall is up or a show runs (a test).
+- **Played:** `map/games/town-build.window.txt` on `castle-hall`'s map: the hall (buildable the
+  Mage Guild 2, the Tavern, the Fort, the Silo), the Tavern built (5 wood and 500 gold paid, the
+  day's mark on the list's slot), the hall again (nothing offered), both Exits: 42 of 42 frames
+  read back exact, 43 of 43 changes the headless loop's.
+- **Drawn:** the 38 town sequences (the eight `hall-*` among them) exact and the same; the 31
+  hall stills exact with the view's boat spot.
+- **Checked:** the engine's tests of `h3-game`'s towns, `h3-protocol`, `h3-map`'s views;
+  `check.sh`, the scoped verify, `check-lane --cross-lane`, the workspace check.

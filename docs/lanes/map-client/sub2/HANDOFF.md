@@ -45,22 +45,32 @@ lane HANDOFF's (three sessions).
   `h3-map-view hall`, `drawn`'s hall stills; all 31 stills exact; MCL-Q305). **T4c2 done** (taken
   whole; design §7.28: the hall and the build's show in `town::sequence`'s `hall` module, the
   host's `Ask::Hall` and `Ask::Build`; all eight `hall-*` sequences exact; TWN-BLD-003 fixed
-  `cross-lane`). **Next: T4d** (the hall in play), offered with a cut at its start.
+  `cross-lane`). **T4d** cut by the user 2026-12-08 at its start: **T4d1 done** (design §7.29:
+  the hall and its builds on the town screen in play, the offer through `Session::offer`, Build
+  through the session; MCL-Q305 answered (a) `cross-lane`: `TownBuildingsView::water`, protocol
+  v121; `town-build.window.txt`). **Next: T4d2** (the map's side at the close, an ally's town;
+  the queue's entry), offered whole or cut at its start.
 - **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub1` (M6,
   refined at its T0: the army's parts and the recruit dialog first). The dialogs the town screen
   shares with M6's windows are M6's (confirmed at both T0s): the town's own parts first, M6's
   hosted once merged (T6), a notice meanwhile.
 - **Ids:** MCL-Q300 to Q399, MCL-STUB-200 to -299, MCL-QUIRK-200 to -299, in this sub-lane's
   blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q306**, **MCL-STUB-204**
+  (MCL-Q305 answered at T4d1; protocol **v121** since T4d1)
   (open: MCL-STUB-201, a visit's level-ups not over the town screen; -202, the creature dialog's
   upgrade over it; -203 lifted by T3b2b).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T4c2's #1523 (`map-client/e24-m7-t4c2`, `cross-lane`: `h3-towns`' fix, the
-  user's consent; T4c1's #1517 merged): watch it until it merges.
+- **Open pull requests:** T4d1's (`map-client/e24-m7-t4d1`, `cross-lane`: the town view's boat
+  spot and protocol v121, the user's consent) and T4c2's bench follow-up #1527
+  (`map-client/e24-m7-t4c2-bench`, `cross-lane`: four of the adventure lane's workloads
+  re-baselined after #1523's `h3-towns` fix); watch both until they merge (a protocol bump
+  elsewhere moves T4d1's to the next version).
 - **The hall's sequences** (since T4c2): `town-frames hall-<id>` asks the engine for the hall's
   facts and the build (the runbook's "The town screen's sequences"); seconds each, no Wine.
+- **The hall in play** (since T4d1): `map/games/town-build.window.txt` on `castle-hall`'s map
+  (`h3play.py run`, the release build; the runbook's "A game by hand in play"), about a minute.
 - **The hall's stills** (since T4c1): `h3-map-view hall kept/hall-<id>.toml` (the debug build
   with `--install`, the release one by `drawn`), `h3map.py drawn --only hall-<id>`; ours'
   digests in `town/kept/drawn.txt` as `hall-<id>`. Seconds a still, no Wine.
@@ -80,6 +90,15 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-08 (afternoon), M7 T4d1** (T4d offered cut at the screen's side against the map's;
+  the user took T4d1 and MCL-Q305 (a) cross-lane in the same PR). #1523 (T4c2) found merged,
+  #1527 (its bench follow-up) open; the originals staged from the user's machine at the start.
+  Built the hall in play (the view's facts and the engine's offer, Build through the session,
+  each faction's art at the opening and the switches); the town view's boat spot in the engine
+  (protocol v121), checked against the 31 stills and eight sequences; a switch under the hall
+  found and closed in the model. `town-build.window.txt` read back exact. MCL-Q300's ship left
+  open (a dynamic fact). `check.sh`, the scoped verify; PR opened.
+
 - **2026-12-08, M7 T4c2** (offered cut at the opening, Exit and Cancel against the build's show;
   taken whole). #1517 (T4c1) found merged; the originals staged from the user's machine at the
   start (it left soon after). Built the hall and the build's show over the town screen; the flash's
@@ -95,9 +114,3 @@ lane HANDOFF's (three sessions).
   at x, the others' at x − 1: the first run's 17 differences). All 31 stills exact. MCL-Q305 and
   the town lane's inbox; the battle client's catalogue test lists the two new tables (`cross-lane`,
   the user's consent). `check.sh`, the scoped verify; PR opened.
-
-- **2026-12-07 (evening), M7 T4b** (offered as the stills and the sequences; taken whole by the
-  user). #1506 (T4a) found merged. Built `h3map.py hall`; recorded the 31 hall stills and eight
-  hall sequences twice (the horde's first take needed the Barracks in its situation). The VM
-  restarted three times (a release build and the setup's baseline lost, run again; files kept).
-  `check.sh`, the scoped verify; PR opened.

@@ -282,11 +282,9 @@ fn read(path: &Path) -> Result<String, String> {
     fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
-/// The font of a building's dialog's requirements (E24 M7 T4c2).
-const REQUIREMENTS_FONT: &str = "SMALFONT.FNT";
-
 /// Whether the sequence `id`'s town has a boat spot (E24 M7 T4c2: its first kept live part's
-/// `spot`, [255, 255] none; the view does not tell it, MCL-Q305).
+/// `spot`, [255, 255] none), the original's (since E24 M7 T4d1 the hall's is the view's, checked
+/// against it: MCL-Q305).
 fn water(timelines: &Path, id: &str) -> Result<bool, String> {
     #[derive(Deserialize)]
     struct Spot {
@@ -414,8 +412,10 @@ impl Engine {
     /// The hall's facts of the opened town (E24 M7 T4c2, as `hall`'s stills take them, design
     /// §7.27): its buildings and the hall's offer the engine's (each by original id), nothing
     /// buildable once built today, what is paid by the kept `treasury` (the original's own test
-    /// 0x46177A: the engine starts from a difficulty's row), the owner's Capitol the view's, the
-    /// boat spot (`water`) the kept part's (MCL-Q305); the town of `faction` (the original's code).
+    /// 0x46177A: the engine starts from a difficulty's row), the owner's Capitol and since E24 M7
+    /// T4d1 the boat spot the view's (MCL-Q305), checked against the original's `water` for a
+    /// faction with a Shipyard (the original keeps no spot for the others); the town of `faction`
+    /// (the original's code).
     fn hall(
         &self,
         (anchor, faction): ([u8; 2], u8),
@@ -444,6 +444,16 @@ impl Engine {
             .ok_or("Red has no offer of the town")?;
         let view = self.view();
         let built_today = view.towns.iter().any(|t| t.town == raw && t.built_today);
+        let seen = (view.towns.iter().find(|t| t.town == raw))
+            .and_then(|t| t.buildings.as_ref())
+            .is_some_and(|b| b.water);
+        // The original keeps a spot only for a faction with a Shipyard, the engine the map's.
+        let shipyard = record.entry(h3_map_view::town::hall::SHIPYARD).is_some();
+        if shipyard && seen != water {
+            return Err(format!(
+                "the engine's boat spot is not the original's: water {seen} (kept {water})"
+            ));
+        }
         let buildable = if built_today {
             Vec::new()
         } else {
@@ -468,7 +478,7 @@ impl Engine {
             payable: buildable.iter().copied().filter(pays).collect(),
             buildable,
             holds_capitol: view.towns.iter().any(|t| t.owner == Some(0) && t.capitol),
-            water,
+            water: seen,
         })
     }
 
@@ -765,8 +775,8 @@ fn replay(options: &Options) -> Result<String, String> {
     let hall_table = load_table(&options.map)?;
     let hall_layout = load_town_layout(&options.map)?;
     let record = Record::of(&rules, faction);
-    kit.load(REQUIREMENTS_FONT)?;
-    let font = kit.batch.font(REQUIREMENTS_FONT).cloned();
+    kit.load(crate::hall::REQUIREMENTS_FONT)?;
+    let font = kit.batch.font(crate::hall::REQUIREMENTS_FONT).cloned();
     let sizes = kit.sizes(faction)?;
     let hall_kit = match (
         hall_table.faction(faction).and_then(|f| f.hall.as_ref()),

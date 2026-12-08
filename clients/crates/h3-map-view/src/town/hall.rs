@@ -93,7 +93,7 @@ const MARKETPLACE: u8 = 14;
 /// The Resource Silo.
 const SILO: u8 = 15;
 /// The Shipyard (refused without water).
-pub(super) const SHIPYARD: u8 = 6;
+pub const SHIPYARD: u8 = 6;
 
 /// A faction's hall in the town table (`[faction.hall]`).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]

@@ -3390,6 +3390,8 @@ fn check_town_views(
                 aurora: h3_towns::has_aurora(record, part),
                 vortex: record.vortex(),
                 pond: record.pond(),
+                // E24 M7 T4d1 (MCL-Q305): the town's boat spot.
+                water: map.town_boat_spot(town).is_some(),
             }),
         });
     }
