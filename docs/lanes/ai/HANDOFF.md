@@ -18,15 +18,14 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** #1537 `ai/e31-t5d1` (T5d1, `cross-lane`) and #1536
-  `shared/e31-t5d1-security` (its `06-security.md` sentence, to merge first); watch both until
-  they merge. #1534 (T5c), #1526 (T5b) and #1520 (T5a) merged 2026-12-08. Increment 4's (#1361
-  to #1457, #1403 `shared/`) in `E31-log.md`.
+- **Open pull requests:** this session's `ai/e31-t5e1` (T5e1; its number in the newest session
+  entry); watch it until it merges. #1537 (T5d1) and #1536 (`shared/`) merged 2026-12-08.
+  Increment 4's (#1361 to #1457, #1403 `shared/`) in `E31-log.md`.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v29 (E09 T79b, `cross-lane`), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 20 (E31 T5b: the victory town's hold, the flight's
   stand-up) and memory encoding v16 (`MEMORY_ENCODING_VERSION`, T5b: the visit's hold flag and
-  stages) (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q64, AI-QUIRK-6 (AI-QUIRK-1
+  stages) (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q65, AI-QUIRK-6 (AI-QUIRK-1
   reserved for the slips), AI-STUB-41 (-27 the battle lane's #1292);
   CPU-SIM-014, CPU-STA-009, CPU-SPL-008, CPU-SKL-005, CPU-ART-015, CPU-ARM-010, CPU-TWN-025,
   CPU-OBJ-013, CPU-PTH-008, CPU-PLN-009, CPU-WLK-012, CPU-TRN-007, CPU-TRD-006, CPU-ANS-014; the survey's
@@ -48,8 +47,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   §5.5 #26 built, AI-STUB-33 lifted; F4's stand-up); T5c done (AI-Q62: `h3_sim::computer::Host`,
   `AdventureEnv::with_computers`; its C ABI and `h3env` moved to E13's increment 1); T5d cut in two
   (AI-Q63): T5d1 done (a server's handed-over colour played by the computer player, its memory
-  journaled; a computer colour's battles the offer's computer's). **Next: T5d2** (the server's
-  configured computer colours, the offer, `PROTOCOL_VERSION`, `cross-lane`).
+  journaled; a computer colour's battles the offer's computer's); T5d2 the server lane's since
+  AI-Q64 (its inbox). T5e1 done (the census `h3_game::computer::Census`; `h3 ai sweep`,
+  resumable, its summary by map and size). **Next: T5e2** (the sweep's first full run: every
+  map, difficulty and profile to day 28, about three hours a profile; `TRAPS.md`, the sweep).
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
@@ -58,6 +59,17 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and replays, what `--scope ai` skips), **The computer player (E31)** (its coverage, its workload, the memory), **Environment** (what an agent sees, the batch, the pool's `unsafe`, benchmarks, the census, the encounter sampler, bots' tables) and **Python** (the trainer's resumable state, uv, PyTorch's pinned build, the sandbox's network).
 
 ## Recent sessions
+
+### 2026-12-08 — E31 T5e1: the sweep's tool
+
+- A cloud clone; the PC's engine set staged at the start (`maps.tar` the PC's `fb1dd29c…`); the
+  VM restarted during the setup's baseline (tools kept; `master`'s CI the baseline). The user
+  (AI-Q64): T5d2 to the server lane's inbox (with the design points), T5e cut in two. The census
+  of `AI-STUB-6`'s defaults and `AI-STUB-28`'s drops (`Census`, never a choice's input, no
+  version moved); `h3 ai sweep` (one result file per game, resumable, `lost`, `hung`, the
+  fallbacks of the server's `drive`, the turn times; its games `play`'s). Scoped verify with the
+  original data clean but `setup.rs` 953's coverage (`master`'s own); bench inside its gates.
+  PR: see `Current state`.
 
 ### 2026-12-08 — E31 T5d1: the server's handed-over colours
 
@@ -79,11 +91,3 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   `AdventureEnv::with_computers` (`StepError::Hosted`, `::Computer`, `fault`, `reset_journaled`);
   the map-client and client lanes' inboxes; the env's rules and setup behind one `Arc` (the
   `fork-*` workloads −0.5 % on `master`). No version moved. PR #1534 (`ai/e31-t5c`).
-
-### 2026-12-08 — E31 T5b: the victory town's hold and F4's stand-up
-
-- A cloud clone; the PC's engine set staged at the start (equal but `maps.tar`, the PC's newer
-  copy). T5b whole: `ai_victory_town_hold` 0x525200 and `garrison_merge` read again,
-  `computer/visit/hold.rs` (CPU-TWN-024, §5.5 #26 both ways), `Walk::stretch`'s `up_off` gone;
-  `POLICY_VERSION` 20, memory v16. The bench −0.39 % on `master` (the same games); the release
-  sweep's 800 games clean. PR #1526 (`ai/e31-t5b`).

@@ -3,7 +3,7 @@
 Status: **in progress** since 2026-11-23 (T1a1a; refined 2026-11-21, AI-Q22); increment 1 closed
 2026-11-24 (AI-Q31), increments 2 to 7 cut; increment 2 closed 2026-12-01 (AI-Q32 to AI-Q45);
 increment 3 closed 2026-12-03 (AI-Q46 to AI-Q51); increment 4 closed 2026-12-07 (AI-Q52 to
-AI-Q59); increment 5 refined 2026-12-07 (AI-Q60), T5a (AI-Q61), T5b, T5c (AI-Q62) and T5d1 (AI-Q63) done, T5d2 the server lane's (AI-Q64), T5e1 next; started after E25's increment
+AI-Q59); increment 5 refined 2026-12-07 (AI-Q60), T5a (AI-Q61), T5b, T5c (AI-Q62) and T5d1 (AI-Q63) and T5e1 done, T5d2 the server lane's (AI-Q64), T5e2 next; started after E25's increment
 10 (AI-Q23) · Lane: **ai** · Follows E23 (the battle AI) and E26 (the fair system actor) for battle · Prerequisite of E13 (its target and ladder opponent) ·
 Consumers: the env (a computer seat), the server (a computer player in a hosted game), the shell
 (a game's computer players), the adventure lane (ADV-STUB-8, ADV-STUB-9)
@@ -178,6 +178,12 @@ state; each memory asked journaled at the end of every `drive` (`GameEntry::Memo
 encoding; the whole game's journal a hex line, format 2 still: additive), a restore taking the
 last (another encoding version a fresh memory, so a policy's new version voids no game); no
 version moved (record `E31-log.md` T5d1).
+
+T5e1 (2026-12-08, AI-Q64: T5d2 to the server lane, T5e cut in two): the census of the stubs'
+fallbacks (`h3_game::computer::Census`: `AI-STUB-6`'s defaults, `AI-STUB-28`'s drops; never a
+choice's input, no version moved) and `h3 ai sweep` (resumable, one result file per game, the
+refusals, stalls, turns past the bound, defaults by kind, drops and turn times; the summary by map
+and map size; its games `play`'s) (record `E31-log.md` T5e1).
 
 ## Not in E31
 

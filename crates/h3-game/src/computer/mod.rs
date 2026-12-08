@@ -192,9 +192,10 @@ pub fn choose(
             return Some(command);
         }
         // stub: AI-STUB-6
-        let answer = default_answer(state, rules, player)?;
-        memory.defaulted(true);
-        return Some(GameCommand::Answer(answer));
+        return default_answer(state, rules, player).map(|answer| {
+            memory.defaulted(true);
+            GameCommand::Answer(answer)
+        });
     }
     if let Some(command) = turn::errand(state, rules, player, memory) {
         return Some(command);
@@ -216,9 +217,10 @@ pub fn choose(
             return Some(command);
         }
         // stub: AI-STUB-6
-        let answer = default_answer(state, rules, player)?;
-        memory.defaulted(false);
-        return Some(GameCommand::Answer(answer));
+        return default_answer(state, rules, player).map(|answer| {
+            memory.defaulted(false);
+            GameCommand::Answer(answer)
+        });
     }
     state
         .is_acting(player)

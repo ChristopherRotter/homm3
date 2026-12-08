@@ -2575,3 +2575,51 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   `EndTurn`. The other call sites pass a seed.
 - **Docs.** `docs/06-security.md`'s leaving seat (`shared/e31-t5d1-security`, #1536); the server
   lane's trap on `drive` and its inbox note.
+
+## T5e1 — the sweep's tool (2026-12-08, increment 5)
+
+- **Start.** A cloud clone; the PC's engine set staged at the start (`maps.tar` the PC's
+  `fb1dd29c…`). T5d1's PRs (#1537, #1536) merged. At T5d2's start the agent asked its two design
+  points; the user asked why the task is the ai lane's (AI-Q64): T5d2 moved to the server lane's
+  inbox with the design points found (the map's computer-only colours and a `[[map]]`'s list, the
+  offer's and the listed game's marks, the seats, the start's `drive`, the journal's players),
+  the exit's server part now the handed-over colours; T5e cut into its tool (T5e1) and its first
+  full run (T5e2). The VM restarted during the setup's baseline (the tools installed); `master`'s
+  CI the baseline.
+- **The census** (`h3_game::computer::Census`, re-exported): the level-ups and the other
+  decisions `choose` answers by `default_answer` (its two `AI-STUB-6` returns) and the errands
+  `Errand::resume` drops at a refused step (`AI-STUB-28`). The defaults are counted in the
+  memory's `Trace` beside the record (`Memory::defaulted`), the drops in the turn's `Record`
+  (`trace::Dropped`, the errand's `Ctx` writes only the record), carried over the turn start's new
+  record; `Memory::take_census` takes both. Like the record: counted always, never a choice's
+  input, never encoded, hashed or compared (`Dropped`'s and `Trace`'s equality always true), so
+  no version moved. `h3_sim::computer::Host::take_census` per hosted player.
+- **The tool** (`h3-cli`'s `src/ai/sweep.rs`, `h3 ai sweep <maps>… [--days 28] [--profiles
+  base:faithful,base:strict-fixed] [--difficulties 0,1,2,3,4] [--seed 1] [--threads <cores>]
+  [--out target/sweep] [--checked] [--hang-s 1800]`; `--summary true` for the summary alone): one
+  `Host::every` game per map, profile and difficulty (seed `--seed` + the difficulty: the verify's
+  `original_data` example's games at seed 1), on worker threads; each result its own TOML file
+  (`<out>/<profile>/d<n>/<map>.toml`, written whole by a rename), a run skipping the games with
+  one. A marker (`….started`, the starts counted) before each game: started twice without a
+  result, `lost`; a game past `--hang-s` is written `hung` and ends the run (its thread cannot be
+  stopped). A panic is `panicked`, a map that does not read or import `unplayable`. Counted per
+  game: refusals, stalls, turns past `turn_bound`, with `--checked` the commands that differ on a
+  copy of the host, the census (the decisions' kinds by `h3_game::decision`'s variant), and each
+  computer turn's wall time (from its player's acting to its turn's end: its battles and answers
+  in it): the sum, the count, the worst with its day and player. Where `play` stops the tool falls
+  back as the server's `drive` (the system's default answer, else the turn's end) and plays on, a
+  turn past its bound ended so; a refused battle command or system step is `stuck`. The summary
+  (`<out>/summary.md`, printed): the totals, the decisions' kinds, the games with a problem, the
+  turns by map size (mean and worst, the budget's input), every map's row.
+- **Checked.** The test (`h3-cli`'s `tests.rs`): its game on the town map equals `play`'s (the
+  hash, turns and commands), `--checked` finds nothing, a second run skips it, a marker of two
+  starts is `lost`, a file that is no map `unplayable` (both difficulties), the summary's lines
+  and the command line's refusals. `h3-game`: the level-up default counted once (no turn in the
+  memory), a refused army step's drop counted once with the memory unchanged; `h3-sim`: the
+  host's census per seat. A first run (release, two threads): Arrogance, Dead and Buried and Myth
+  and Legend at Easy and Impossible to day 3, 6 games in 5 s, no problem, no default, no drop;
+  Myth and Legend's computer turns 125 ms (Easy) and 192 ms (Impossible) on average, the worst
+  295 ms. The scoped verify with the original data: every step but coverage passes; coverage's
+  only gap of the branch (the level-up default's `?`, never `None` with a level-up open) closed;
+  `setup.rs` 953 is `master`'s own (the adventure lane's note). Bench: `computer-turns-towns-36`
+  −0.35 % against its baseline file, the rest inside their gates.
