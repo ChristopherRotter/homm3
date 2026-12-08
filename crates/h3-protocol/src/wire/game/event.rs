@@ -8,6 +8,8 @@
 //! The same rules as [`super`]'s; the variants and fields are documented on the engine's types.
 //! Provisional (E16 M5 part 1's review): the shapes, the viewer sets left out.
 
+use alloc::string::String;
+
 use serde::{Deserialize, Serialize};
 
 use super::{
@@ -42,9 +44,11 @@ pub enum GameEvent {
     TurnStarted {
         player: u8,
     },
+    // E24 M8 T3b (v124): the event's message, MCL-Q62 (a).
     TimedEventFired {
         player: u8,
         event: u16,
+        text: Option<String>,
     },
     Adventure {
         event: AdventureEvent,
@@ -333,10 +337,12 @@ pub enum GameEvent {
         building: u8,
         event: Option<u16>,
     },
+    // E24 M8 T3b (v124): the event's message, MCL-Q62 (a).
     TownEventFired {
         player: u8,
         town: u16,
         event: u16,
+        text: Option<String>,
     },
     // E08 T142a (v82): a cast on the map, before the spell points' `HeroChanged`.
     SpellCast {
@@ -379,9 +385,12 @@ pub enum GameEvent {
 }
 
 /// Something that happened on the adventure map, projected for its viewer
-/// (`h3_adventure::AdventureEventKind`).
+/// (`h3_adventure::AdventureEventKind`). Not `Copy` since v124 (E24 M8 T3b): a sign's and an
+/// event's message ride with their events. The texts (`text`, MCL-Q62 (a)) are the session's: the
+/// map's own, decoded as Windows-1252, told with the event that shows them and never before; none
+/// without one (or past the session's texts' bound, `session::game::texts`).
 #[allow(missing_docs)] // the variants and fields are documented on `h3_adventure::AdventureEventKind`
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum AdventureEvent {
     /// A step: the tile left and the tile entered, each `None` where the viewer does not see
@@ -429,9 +438,11 @@ pub enum AdventureEvent {
         creature: u16,
         count: u32,
     },
+    // E24 M8 T3b (v124): the event's message, MCL-Q62 (a).
     EventFired {
         hero: u16,
         tile: Pos,
+        text: Option<String>,
     },
     MonsterChanged {
         object_type: u16,
@@ -449,10 +460,12 @@ pub enum AdventureEvent {
         at: Pos,
         facing: u8,
     },
+    // E24 M8 T3b (v124): the sign's or the bottle's message, MCL-Q62 (a).
     MessageRead {
         hero: u16,
         object_type: u16,
         anchor: Pos,
+        text: Option<String>,
     },
     BoatRemoved {
         hero: u16,

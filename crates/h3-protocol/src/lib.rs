@@ -463,7 +463,15 @@ pub mod wire;
 /// battle's opening snapshot and the turns whenever it is not what the player was last told: the
 /// views of an offer, a choice, a University, a hire, a market, an Altar and a Hill Fort reach a
 /// seat (their events carry none).
-pub const PROTOCOL_VERSION: u32 = 123;
+/// v124 (E24 M8 T3b, the map client lane's, `cross-lane`; MCL-Q62 (a), MCL-Q84 (a), `MCL-STUB-28`
+/// lifted): the map's own texts with the event or question that shows them, never before
+/// (`session::game::texts`, the host's `MapPictures::texts`): Pandora's Box's (`OfferKind::OpenBox`),
+/// a guarded object's message (`OfferKind::Fight`), a sign's or a bottle's
+/// (`AdventureEvent::MessageRead`), an event's (`AdventureEvent::EventFired`), a timed event's and
+/// a town's event's (`GameEvent::TimedEventFired`, `TownEventFired`); a guarded artifact's or
+/// scroll's question's guards' first stack (`OfferKind::Fight`'s `guards`, `wire::game::GuardsSeen`)
+/// when it has no text. `AdventureEvent` is no longer `Copy`.
+pub const PROTOCOL_VERSION: u32 = 124;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

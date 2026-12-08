@@ -580,6 +580,25 @@ fn guards_ask_or_fight_and_a_win_gives_the_artifact() {
     let asked = visit(&rules, &mut s, parts.2);
     let offer = asked.offer.clone().unwrap();
     assert_eq!(offer.kind, OfferKind::Fight);
+    // E24 M8 T3b (MCL-Q84 (a)): the question names its guards' first stack.
+    let pikemen = |count| ArmyStack {
+        slot: 0,
+        creature: PIKEMAN,
+        count,
+    };
+    assert_eq!(s.question_guards(&offer), Some(pikemen(3)));
+    let other = Offer {
+        kind: OfferKind::Search,
+        ..offer.clone()
+    };
+    let elsewhere = Offer {
+        anchor: Pos { x: 9, ..AT },
+        ..offer.clone()
+    };
+    assert_eq!(
+        (s.question_guards(&other), s.question_guards(&elsewhere)),
+        (None, None)
+    );
     let mut events = Vec::new();
     let fought = s.accept_offer(parts, RED, &offer, &mut events);
     assert!(fought.battle.is_some());
@@ -606,6 +625,7 @@ fn guards_ask_or_fight_and_a_win_gives_the_artifact() {
     let ended = lost.end_unowned_battle(parts, (HERO, AT), (&left, false), &mut events);
     assert_eq!(ended, AdventureOutcome::default());
     assert_eq!(lost.guards_left(0), &left[..]);
+    assert_eq!(lost.question_guards(&offer), Some(pikemen(1)));
     // Won: the artifact after the winner's levels (E08 T63b, GAM-DEC-007: `give_won`).
     let ended = s.end_unowned_battle(parts, (HERO, AT), (&[], true), &mut events);
     assert_eq!(

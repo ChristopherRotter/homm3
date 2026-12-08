@@ -106,8 +106,12 @@ impl GameObservation {
             GameEvent::WeekStarted { week: _, kind } => self.week = kind,
             GameEvent::MonthStarted { month: _, kind } => self.month = kind,
             GameEvent::TurnStarted { player } => self.start_turn(player),
-            GameEvent::TimedEventFired { player: _, event } => self.events_today.push(event),
-            GameEvent::Adventure { event } => self.fold_adventure(event),
+            GameEvent::TimedEventFired {
+                player: _,
+                event,
+                text: _,
+            } => self.events_today.push(event),
+            GameEvent::Adventure { ref event } => self.fold_adventure(event),
             GameEvent::ResourceGained {
                 player: _,
                 resource,
@@ -547,8 +551,8 @@ impl GameObservation {
     }
 
     /// Folds an adventure event.
-    fn fold_adventure(&mut self, event: AdventureEvent) {
-        match event {
+    fn fold_adventure(&mut self, event: &AdventureEvent) {
+        match *event {
             // A hero coming into sight was told first, `HeroSighted` (SRV-Q26 (c), E24 M5 T11b);
             // the mover's movement points come as `MovementChanged`, the command's last events
             // (a step's points, v112, F5, are for a client's walk as it goes: the command's own

@@ -1383,7 +1383,7 @@ fn check_told(
     // firing; a new day starts with none.
     let mut today = before.events_today.clone();
     let named = |d: &DecisionView| match d {
-        DecisionView::Offer(o) => Open::Offer(o.hero, o.object_type, o.anchor),
+        DecisionView::Offer { offer: o, .. } => Open::Offer(o.hero, o.object_type, o.anchor),
         DecisionView::LevelUp(view) => Open::LevelUp(*view),
         DecisionView::Meeting { heroes } => Open::Meeting(*heroes),
         DecisionView::ArmyDialog { hero, group, .. } => Open::Dialog(*hero, group.clone()),
@@ -3129,7 +3129,7 @@ fn check_hire_sources(
     let hiring =
         |kind: &OfferKind| matches!(kind, OfferKind::Hire { .. } | OfferKind::Guarded { .. });
     match &view.decision {
-        Some(DecisionView::Offer(offer)) if hiring(&offer.kind) => prop_assert!(
+        Some(DecisionView::Offer { offer, .. }) if hiring(&offer.kind) => prop_assert!(
             visits(offer.hero, offer.object_type, offer.anchor),
             "{:?} open for the viewer without its visit",
             offer

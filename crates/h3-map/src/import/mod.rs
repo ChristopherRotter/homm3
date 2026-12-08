@@ -11,6 +11,8 @@ pub(crate) mod codes;
 mod conditions;
 mod town;
 
+pub(crate) use town::windows_1252;
+
 use std::collections::BTreeMap;
 use std::fmt;
 

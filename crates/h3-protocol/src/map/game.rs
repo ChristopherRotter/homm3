@@ -24,11 +24,12 @@ use h3_content::{CreatureTypeId, Formation as EngineFormation, HeroTypeId, Resou
 use h3_contracts::{ArmyStack as EngineStack, FortLevel, TownId};
 use h3_game::{
     AltarView, DecisionView, GameRuleset, GameState, GarrisonStackView, GarrisonView,
-    GuildHero as EngineGuildHero, GuildPart as EngineGuildPart, GuildPlayer as EngineGuildPlayer,
-    GuildRow as EngineGuildRow, HeroFacts as EngineFacts, HeroInfo as EngineInfo, HillFortView,
-    HireCreature as EngineCreature, HireSeen as EngineSeen, HireView, HiredPart as EngineHiredPart,
-    LevelUpView, MapGarrisonView, MarketScreen as EngineScreen, MarketSeen as EngineMarketSeen,
-    MarketView, MeetingPart as EngineMeetingPart, MonthKind, PlayerView, SlotState as EngineSlot,
+    GuardsSeen as EngineGuardsSeen, GuildHero as EngineGuildHero, GuildPart as EngineGuildPart,
+    GuildPlayer as EngineGuildPlayer, GuildRow as EngineGuildRow, HeroFacts as EngineFacts,
+    HeroInfo as EngineInfo, HillFortView, HireCreature as EngineCreature, HireSeen as EngineSeen,
+    HireView, HiredPart as EngineHiredPart, LevelUpView, MapGarrisonView,
+    MarketScreen as EngineScreen, MarketSeen as EngineMarketSeen, MarketView,
+    MeetingPart as EngineMeetingPart, MonthKind, PlayerView, SlotState as EngineSlot,
     TavernHero as EngineTavernHero, TavernHeroView as EngineTavernView,
     TavernPart as EngineTavernPart, ThievesGuildView, TownBuildingsView, TownOwnerView, TownView,
     Viewer, WeekKind,
@@ -44,16 +45,16 @@ use crate::wire::game::{
     Adventure, AdventureReveal, AltarItem, AltarStack, AltarWindow, Amount, ArmyStack, Artifact,
     ArtifactSale, Boat, Bonuses, Choice, ChoiceKind, Conditions, Decision, Defeat, DefeatReason,
     EndReason, Formation, GameObservation, GameResult, GameReveal, Garrison, GarrisonHero,
-    GarrisonStack, Goal, GoalKind, Guards, GuildHero, GuildPart, GuildPlayer, GuildRanking,
-    GuildRow, Handicap, HeroDetails, HeroFacts, HeroInfo, HeroLook, HeroLooks, HillFortRow,
-    HillFortState, HillFortWindow, Hire, HireCreature, HireSeen, HireTarget, HiredPart, Known,
-    KnownObject as WireKnownObject, LevelUp, Loss, LossKind, LostView, Lot, MapGarrison, MapHero,
-    MarketScreen, MarketSeen, MarketWindow, MeetingPart, Monster, Month, Object, ObjectRef, Offer,
-    OfferKind, OfferLevels, OwnLook, OwnMapHero, Pictures, Player, Pos, PrimarySkill, ResourceLot,
-    RevealedArea, RevealedView, SaleLots, Score, SkillLevel, SlotState, StackFacts, StartBonus,
-    StockEntry, Summoned, TavernHero, TavernHeroHead, TavernPart, ThievesGuild, Tile, Town,
-    TownBuildings, TownOwnerFacts, TradeLot, TypeLook, UniversitySeen, UniversityVisit, Victory,
-    VisitBonus, Week,
+    GarrisonStack, Goal, GoalKind, Guards, GuardsSeen, GuildHero, GuildPart, GuildPlayer,
+    GuildRanking, GuildRow, Handicap, HeroDetails, HeroFacts, HeroInfo, HeroLook, HeroLooks,
+    HillFortRow, HillFortState, HillFortWindow, Hire, HireCreature, HireSeen, HireTarget,
+    HiredPart, Known, KnownObject as WireKnownObject, LevelUp, Loss, LossKind, LostView, Lot,
+    MapGarrison, MapHero, MarketScreen, MarketSeen, MarketWindow, MeetingPart, Monster, Month,
+    Object, ObjectRef, Offer, OfferKind, OfferLevels, OwnLook, OwnMapHero, Pictures, Player, Pos,
+    PrimarySkill, ResourceLot, RevealedArea, RevealedView, SaleLots, Score, SkillLevel, SlotState,
+    StackFacts, StartBonus, StockEntry, Summoned, TavernHero, TavernHeroHead, TavernPart,
+    ThievesGuild, Tile, Town, TownBuildings, TownOwnerFacts, TradeLot, TypeLook, UniversitySeen,
+    UniversityVisit, Victory, VisitBonus, Week,
 };
 
 mod command;
@@ -524,7 +525,9 @@ const fn handle(creature: Option<CreatureTypeId>) -> Option<u16> {
 /// An open decision on the wire.
 fn decision_view(d: &DecisionView) -> Decision {
     match d {
-        DecisionView::Offer(o) => Decision::Offer { offer: offer(o) },
+        DecisionView::Offer { offer: o, guards } => Decision::Offer {
+            offer: offer(o, guards.as_ref()),
+        },
         DecisionView::LevelUp(LevelUpView {
             hero,
             level,
@@ -734,8 +737,9 @@ fn market(view: &MarketView) -> MarketWindow {
     }
 }
 
-/// An offer on the wire.
-fn offer(o: &EngineOffer) -> Offer {
+/// An offer on the wire, with the first stack of the guards its question names (E24 M8 T3b):
+/// its own text, if the map gives one, is the session's to tell (`session::game::texts`).
+fn offer(o: &EngineOffer, guards: Option<&EngineGuardsSeen>) -> Offer {
     let EngineOffer {
         hero,
         object_type,
@@ -756,12 +760,18 @@ fn offer(o: &EngineOffer) -> Offer {
                 price: amounts(price),
             },
             EngineOfferKind::Pursue => OfferKind::Pursue {},
-            EngineOfferKind::Fight => OfferKind::Fight {},
+            EngineOfferKind::Fight => OfferKind::Fight {
+                text: None,
+                guards: guards.map(|g| GuardsSeen {
+                    creature: g.creature.raw(),
+                    count_word: g.count_word,
+                }),
+            },
             EngineOfferKind::Gift { price } => OfferKind::Gift {
                 price: amounts(price),
             },
             EngineOfferKind::Search => OfferKind::Search {},
-            EngineOfferKind::OpenBox => OfferKind::OpenBox {},
+            EngineOfferKind::OpenBox => OfferKind::OpenBox { text: None },
             EngineOfferKind::SearchPyramid => OfferKind::SearchPyramid {},
             EngineOfferKind::Boat { price } => OfferKind::Boat {
                 price: amounts(price),
