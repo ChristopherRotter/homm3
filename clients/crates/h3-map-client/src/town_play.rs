@@ -368,7 +368,7 @@ impl Bars {
                 },
             }),
             Ask::Command(command) => Some(command.clone()),
-            Ask::Split { .. } | Ask::View { .. } | Ask::Hero(_) => None,
+            Ask::Split { .. } | Ask::View { .. } | Ask::Hero(_) | Ask::Hall | Ask::Build(_) => None,
         }
     }
 
@@ -788,6 +788,7 @@ impl<'f, 's> Hosted<'f, 's> {
             towns: facts.list.len(),
             music: true,
             texts: kit.texts,
+            hall: None,
         });
         let mut lines = vec![format!(
             "the town screen opened: {} (place {})",
@@ -921,6 +922,10 @@ impl<'f, 's> Hosted<'f, 's> {
         let Some(ask) = self.screen.ask(input) else {
             return true;
         };
+        // stub: MCL-STUB-7 (the hall in play, M7 T4d: no hall's art given, its click the notice)
+        if matches!(ask, Ask::Hall | Ask::Build(_)) {
+            return true;
+        }
         if let Ask::Hero(_) = ask {
             let text = self.kit.texts.text(Notice::Hero.key(), &Args::new());
             self.screen.tell(text);

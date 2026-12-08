@@ -39,8 +39,10 @@ use super::{Buildings, STEP_MS, View};
 use crate::garrison::{self, Bar, Hints, Mode, Named, Place, Selection};
 
 mod bars;
+mod hall;
 
 pub use bars::{Ask, Heroes, Window};
+pub use hall::{Display, HallFacts, HallKit};
 
 /// The load's first draw of the town: 150 ms after the click, the map faded out (§7.9, §7.13).
 pub const LOAD: u32 = 150;
@@ -275,6 +277,8 @@ pub struct Opening<'a> {
     pub music: bool,
     /// The string catalogue.
     pub texts: &'a Catalogue,
+    /// The hall's art (E24 M7 T4c2), none where a click on the hall's building is not modelled.
+    pub hall: Option<HallKit<'a>>,
 }
 
 /// A switch under way (§7.9, §7.13, §7.19): its input's millisecond, and the town's place and the
@@ -336,10 +340,21 @@ pub struct Screen<'a> {
     switch: Option<Switch>,
     /// The mouse's point.
     pointer: [i32; 2],
+    /// The point of the town's last hover (E24 M7 T4c2: the hall's end runs it again where the
+    /// mouse moved since).
+    seen: [i32; 2],
     /// The cursor as drawn.
     pub cursor: Cursor,
     /// The millisecond the screen ended, if it did.
     pub closed: Option<u32>,
+    /// The hall's facts the host gave for its next opening (E24 M7 T4c2).
+    hall_facts: Option<HallFacts>,
+    /// The hall over the screen.
+    hall: Option<hall::Open<'a>>,
+    /// A build's show under way.
+    show: Option<hall::Show>,
+    /// The flash's colour (`game.pal`'s entry) of the hovered building's outline, none.
+    flash: Option<u8>,
     /// The numbers the timelines hold, in order: (ms, kind, value).
     lines: Vec<(u32, String, String)>,
     /// The milliseconds at which what the screen shows changed.
@@ -383,12 +398,17 @@ impl<'a> Screen<'a> {
             mode: Mode::None,
             switch: None,
             pointer,
+            seen: pointer,
             cursor: Cursor {
                 kind: ADVENTURE,
                 frame: BUSY,
                 at,
             },
             closed: None,
+            hall_facts: None,
+            hall: None,
+            show: None,
+            flash: None,
             lines: Vec::new(),
             changes: Vec::new(),
         };
@@ -537,6 +557,8 @@ impl<'a> Screen<'a> {
                     && self.pressed.is_none()
                     && self.switch.is_none()
                     && self.window.is_none()
+                    && self.hall.is_none()
+                    && self.show.is_none()
                 {
                     self.step_due(t);
                 }
@@ -551,7 +573,15 @@ impl<'a> Screen<'a> {
             // A box, a button held or a window over the screen runs its own loop: the town's
             // procedure waits (design §7.17, §7.22); the creature dialog's idle tick moves the
             // frames' deadline on.
-            if self.popup.is_none() && self.pressed.is_none() && self.window.is_none() {
+            // The hall and a build's show hold the procedure too (E24 M7 T4c2): the show runs on
+            // its own clock.
+            if let Some(show) = self.show.take() {
+                self.show_clock(t, show);
+            } else if self.hall.is_none()
+                && self.popup.is_none()
+                && self.pressed.is_none()
+                && self.window.is_none()
+            {
                 self.clock(t);
             } else if self.window == Some(Window::Creature) {
                 self.window_tick(t);
@@ -728,7 +758,7 @@ impl<'a> Screen<'a> {
     fn draw_view(&mut self) {
         let outlined = self.hovered.filter(|_| self.opening.outlines);
         let town = &mut self.opening.town;
-        self.drawn = town.view.step_outlined(town.buildings, outlined);
+        self.drawn = town.view.step_flashed(town.buildings, outlined, self.flash);
         self.line("counters", self.counters());
     }
 
@@ -740,6 +770,20 @@ impl<'a> Screen<'a> {
         };
         if self.switch.is_some() {
             return Err(unmodelled("an input during a switch"));
+        }
+        // A build's show takes no input but the mouse's moves; the hall takes every input (E24 M7
+        // T4c2).
+        if self.show.is_some() {
+            return match input {
+                Input::Pointer(point) => {
+                    self.pointer = point;
+                    Ok(())
+                }
+                _ => Err(unmodelled("an input during a build's show")),
+            };
+        }
+        if let Some(open) = self.hall.take() {
+            return self.hall_input(t, input, open);
         }
         // A window over the screen takes every input, its host's, but the mouse's point (E24 M7
         // T3b).
@@ -765,6 +809,10 @@ impl<'a> Screen<'a> {
                 self.hover(t, point);
                 self.pressed_on(t);
                 match self.under(point) {
+                    Under::View => match self.hall_at(point) {
+                        Some(kit) => self.open_hall(t, kit)?,
+                        None => return Err(unmodelled("a left click there")),
+                    },
                     Under::Item(id::EXIT) => self.close(t),
                     // A disabled Split takes nothing; an enabled one's release the split mode.
                     Under::Item(id::SPLIT) => {
@@ -1169,6 +1217,7 @@ impl<'a> Screen<'a> {
     /// slot the garrison logic's text and mode ([`Self::bar_hover`]), over Split its text with the
     /// selected stack.
     fn hover(&mut self, t: u32, point: [i32; 2]) {
+        self.seen = point;
         let under = self.under(point);
         let o = &self.opening;
         let facts = Facts {

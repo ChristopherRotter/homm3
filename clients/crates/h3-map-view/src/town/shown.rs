@@ -62,6 +62,27 @@ impl TownShown {
         }
     }
 
+    /// These facts as the screen shows them after a build (E24 M7 T4c2) over the facts `before`
+    /// it showed: the panel's picture `before`'s (`town_screen_refresh` leaves it as the load drew
+    /// it), the town list `before`'s (its order, its top, the other towns' pictures: the screen's
+    /// own) with the town's own slot its new picture (`town_screen_list_update`: the day's mark).
+    pub fn keep_panel(&mut self, before: &Self) {
+        let own = self
+            .panel
+            .place
+            .and_then(|p| self.panel.frames.get(p))
+            .copied();
+        let panel = &mut self.panel;
+        panel.picture = before.panel.picture;
+        panel.frames.clone_from(&before.panel.frames);
+        (panel.top, panel.place) = (before.panel.top, before.panel.place);
+        if let (Some(frame), Some(slot)) = (own, panel.place.and_then(|p| panel.frames.get_mut(p)))
+        {
+            *slot = frame;
+        }
+        (self.place, self.top) = (before.place, before.top);
+    }
+
     /// The hover's facts of the town, the screen player's towns named `towns`.
     #[must_use]
     pub fn hover<'a>(&'a self, towns: &'a [String]) -> hover::Facts<'a> {

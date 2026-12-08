@@ -18,6 +18,8 @@ use alloc::string::String;
 use alloc::vec::Vec;
 use core::fmt;
 
+use h3_assets::palette::Palette;
+use h3_assets::pcx::Pcx;
 use h3_ui::ui::Draw;
 use serde::Deserialize;
 
@@ -268,6 +270,18 @@ impl View {
     /// piece's place right after the piece's frames (0x5C328D), so pieces later in the order draw
     /// over it; none for a hidden piece or one without an outline.
     pub fn step_outlined(&mut self, town: Buildings<'_>, outlined: Option<u8>) -> Vec<Draw> {
+        self.step_flashed(town, outlined, None)
+    }
+
+    /// [`View::step_outlined`] during a build's flash (E24 M7 T4c2, `town_screen_build_flash`
+    /// 0x5D6910): the outline's [`OUTLINE_ENTRY`] the colour of `game.pal`'s entry `flash`, its
+    /// picture named by [`flashed`].
+    pub fn step_flashed(
+        &mut self,
+        town: Buildings<'_>,
+        outlined: Option<u8>,
+        flash: Option<u8>,
+    ) -> Vec<Draw> {
         let mut draws = Vec::with_capacity(self.pieces.len() + 2);
         draws.push(Draw::Picture {
             picture: self.background.clone(),
@@ -293,7 +307,10 @@ impl View {
             );
             if piece.shown && outlined == Some(piece.building) && !piece.outline.is_empty() {
                 draws.push(Draw::Picture {
-                    picture: format!("{}.pcx", piece.outline),
+                    picture: flash.map_or_else(
+                        || format!("{}.pcx", piece.outline),
+                        |entry| flashed(&piece.outline, entry),
+                    ),
                     x: piece.x,
                     y: piece.y,
                     player: None,
@@ -303,6 +320,43 @@ impl View {
         }
         draws
     }
+}
+
+/// The outline PCX's palette entry a build's flash sets (`town_screen_build_flash` 0x5D6910: its
+/// palette object's +0xDC, the entries from +0x1C: the entry every outline is drawn in).
+pub const OUTLINE_ENTRY: usize = 96;
+
+/// The marker of a flashed outline's picture name ([`flashed`]).
+const FLASH_MARK: char = '@';
+
+/// The picture name of the outline `outline` (without its extension) with its [`OUTLINE_ENTRY`]
+/// the colour of `game.pal`'s entry `entry` (E24 M7 T4c2): "<outline>@<entry>.pcx", no name of
+/// the archives'; [`flashed_of`] reads it back.
+#[must_use]
+pub fn flashed(outline: &str, entry: u8) -> String {
+    format!("{outline}{FLASH_MARK}{entry}.pcx")
+}
+
+/// The outline's picture name (with its extension) and the entry of a [`flashed`] name, none for
+/// another name.
+#[must_use]
+pub fn flashed_of(name: &str) -> Option<(String, u8)> {
+    let (outline, rest) = name.split_once(FLASH_MARK)?;
+    let (entry, extension) = rest.split_once('.')?;
+    Some((format!("{outline}.{extension}"), entry.parse().ok()?))
+}
+
+/// The outline picture `outline` flashed (E24 M7 T4c2): its palette's [`OUTLINE_ENTRY`] the colour
+/// of `game`'s (`game.pal`'s) entry `entry` (`game_palette16` 0x6AACB0's, the same colours turned
+/// 16-bit); none for a picture without a palette.
+#[must_use]
+pub fn flash_picture(outline: &Pcx, game: &Palette, entry: u8) -> Option<Pcx> {
+    let Pcx::Indexed(image) = outline else {
+        return None;
+    };
+    let mut image = image.clone();
+    image.palette.0[OUTLINE_ENTRY] = game.0[usize::from(entry)];
+    Some(Pcx::Indexed(image))
 }
 
 /// One piece's frames drawn by `town_screen_piece_draw` 0x5C2FF0 with its step, in order, and its

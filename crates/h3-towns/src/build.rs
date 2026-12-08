@@ -125,7 +125,11 @@ fn refusal(
         Some(TownCommandError::Requirements)
     } else if holds_capitol && is_capitol(building) {
         Some(TownCommandError::Capitol)
-    } else if let Some(upgrade) = offered_as(record, built, id) {
+    } else if let Some(upgrade) = building
+        .roles
+        .horde
+        .and_then(|_| offered_as(record, built, id))
+    {
         Some(TownCommandError::OfferedAs(upgrade))
     } else if town.built_today() {
         Some(TownCommandError::BuiltToday)
@@ -140,7 +144,9 @@ fn is_capitol(building: &Building) -> bool {
     building.roles.hall == Some(4)
 }
 
-/// The upgraded horde the hall offers in the place of `horde` with the ever-built set `built`:
+/// The upgraded horde the hall offers in the place of `horde` (a building of role `horde`, the
+/// caller's test: E24 M7 T4c2, an upgraded dwelling is offered as itself) with the ever-built set
+/// `built`:
 /// the record's first building, in index order, that a build of `horde` would make automatic and
 /// that supersedes it (`horde` in its `auto_with`, the rest of its `auto_with` ever built, itself
 /// not), so that building it leaves the same ever-built set (TWN-BLD-003; survey §1.2, §6: the
@@ -368,6 +374,16 @@ mod tests {
         assert_eq!(
             built_with(&upgraded, &part, id(HORDE_1)),
             built_with(&upgraded, &part, id(UPG_HORDE_1))
+        );
+        // The horde standing, its level's dwelling not upgraded yet (E24 M7 T4c2,
+        // `hall-build-horde`): the upgraded dwelling is offered as itself (only a horde is offered
+        // as its upgraded horde), and its build makes the upgraded horde automatic.
+        let horde = town(&[VILLAGE_HALL, FORT, DWELLING_1, HORDE_1]);
+        assert!(buildable(&horde, &part, false).contains(id(UPG_DWELLING_1)));
+        assert!(check_build(&horde, &part, id(UPG_DWELLING_1), false).is_ok());
+        assert!(
+            built_with(&horde, &part, id(UPG_DWELLING_1))
+                .is_some_and(|b| b.contains(id(UPG_HORDE_1)))
         );
         // The shrine is automatic with the upgraded horde but does not supersede it: no upgrade
         // of it (the upgraded horde is offered as itself above), and offered once a custom set

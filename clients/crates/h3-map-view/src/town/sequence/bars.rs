@@ -87,6 +87,12 @@ pub enum Ask {
     Hero(Bar),
     /// A window's command (the split dialog's OK, the creature dialog's dismissal).
     Command(GameCommand),
+    /// The hall's facts of the town ([`Screen::give_hall`]): a left click on its hall's building
+    /// (E24 M7 T4c2).
+    Hall,
+    /// A building built (its original id): Build's click in its dialog over the hall, the engine's
+    /// command; the facts after it given as a move's (E24 M7 T4c2).
+    Build(u8),
 }
 
 /// A window over the screen, the host's (E24 M7 T3b): M6's dialogs a click opens.
@@ -118,8 +124,15 @@ impl Screen<'_> {
     /// the click's point sets; Space's swap with both heroes; none for anything else.
     #[must_use]
     pub fn ask(&self, input: Input) -> Option<Ask> {
-        if self.window.is_some() || self.popup.is_some() || self.switch.is_some() {
+        if self.window.is_some()
+            || self.popup.is_some()
+            || self.switch.is_some()
+            || self.show.is_some()
+        {
             return None;
+        }
+        if let Some(open) = &self.hall {
+            return super::hall::ask(open, input);
         }
         match input {
             Input::Click(point) => self.ask_click(point),
@@ -130,8 +143,10 @@ impl Screen<'_> {
 
     /// A click's ask at `point` (`town_garrison_click` in the mode its hover sets there).
     fn ask_click(&self, point: [i32; 2]) -> Option<Ask> {
-        let Under::Item(item) = self.under(point) else {
-            return None;
+        let item = match self.under(point) {
+            Under::Item(item) => item,
+            Under::View => return self.hall_at(point).map(|_| Ask::Hall),
+            Under::Nothing => return None,
         };
         if let Some(target) = crate::garrison::slot_of(item) {
             let selected = self.selected?;

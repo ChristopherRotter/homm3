@@ -1,0 +1,563 @@
+//! The hall over the town screen and a building's show (E24 M7 T4c2; `docs/epics/E24-design-m7.md`
+//! §7.25 to §7.28): a left click on the hall's building (10 to 13) opens the hall
+//! (`town_hall_run` 0x5D27B0: no fade, at once) with the host's facts ([`Ask::Hall`],
+//! [`Screen::give_hall`]); its hover, a slot's building's dialog, Build and Cancel, Exit by a
+//! click or at its keys' release (Enter, Escape). Its end refreshes the town screen; a building
+//! built ([`Ask::Build`], the facts after it the host's) is shown first (`town_screen_show_build`
+//! 0x5D6A80): the view drawn, the facts after it taken, the new piece's rectangle dissolved in 8
+//! steps of 66 ms (the Rampart's and the Necropolis' halls with their companion's piece in steps
+//! of 33 ms), its outline flashed in 7 steps of 100 ms (`town_screen_build_flash` 0x5D6910), the
+//! screen refreshed. Every draw here steps the pieces' frames; the frame steps wait meanwhile.
+//! *Provisional* (M7's review list): the kit's and the facts' shapes.
+
+use alloc::collections::BTreeMap;
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+use core::ops::RangeInclusive;
+
+use h3_assets::fnt::Font;
+use h3_ui::ui::{Dialog, Draw, Item};
+
+use super::{Ask, Input, Key, Screen, Unmodelled};
+use crate::town::build::{self, Build, BuildLayout, Entry, Record, Shows};
+use crate::town::hall::{self, Hall, HallArt, HallLayout};
+
+/// The halls (the Village Hall to the Capitol): a left click on one opens the hall (0x5D3568).
+const HALLS: RangeInclusive<u8> = 10..=13;
+/// The factions whose halls dissolve with their companion's piece: the Rampart, the Necropolis.
+const UNION_FACTIONS: [u8; 2] = [1, 4];
+/// A hall's companion piece's building: the hall's plus this (11 to 13: 27 to 29).
+const COMPANION: u8 = 16;
+/// A dissolve's step (`screen_dissolve` with 0x42), with the union −1's.
+const DISSOLVE_MS: u32 = 66;
+/// The union's step.
+const UNION_MS: u32 = 33;
+/// A dissolve's steps (the last shows the new picture whole).
+const DISSOLVE_STEPS: u32 = 8;
+/// The flash's step.
+const FLASH_MS: u32 = 100;
+/// The flash's steps (`game.pal`'s entries 128 to 134: `game_palette16`'s +0x11C to +0x128, the
+/// entries from +0x1C); the restore follows the last.
+const FLASH_STEPS: u32 = 7;
+/// `game.pal`'s entry of the flash's first step.
+const FLASH_FIRST: u8 = 128;
+/// The Dungeon, its fifth Mage Guild and its Mana Vortex: the Vortex's counter + 10 when the guild
+/// is built with the Vortex standing (0x5D6D72).
+const DUNGEON: u8 = 5;
+/// The fifth Mage Guild.
+const GUILD_5: u8 = 4;
+/// The Mana Vortex.
+const VORTEX: u8 = 21;
+/// What the Vortex's counter gains.
+const VORTEX_STEP: u32 = 10;
+/// The first dwelling; the upgraded ones (37 to 43) from it plus the levels.
+const DWELLING: u8 = 30;
+/// The upgraded dwellings.
+const UPGRADED: RangeInclusive<u8> = 37..=43;
+
+/// What the screen lays the hall and a building's dialog out from (E24 M7 T4c2): the town layout's,
+/// the faction's, the record of its buildings, the kingdom's resource bar and the pieces' sizes;
+/// given at the opening (none: a click on the hall's building is not modelled, play's notice
+/// `MCL-STUB-7`).
+#[derive(Debug, Clone, Copy)]
+pub struct HallKit<'a> {
+    /// The hall's layout (`[hall]`).
+    pub layout: &'a HallLayout,
+    /// The faction's hall (its slots and chains).
+    pub art: &'a HallArt,
+    /// The faction's hall icons' DEF.
+    pub icons: &'a str,
+    /// A building's dialog's layout (`[build]`).
+    pub build: &'a BuildLayout,
+    /// The requirements' font (`smalfont.fnt`).
+    pub font: &'a Font,
+    /// The faction's buildings (their costs and requirements).
+    pub record: &'a Record,
+    /// The kingdom's resource bar (`[kingdom_bar]`).
+    pub kingdom: &'a Dialog,
+    /// Each piece's canvas (its DEF's width and height) by its DEF's name without the extension.
+    pub sizes: &'a BTreeMap<String, [i32; 2]>,
+}
+
+/// The hall's facts of a town, owned: the host's ([`Screen::give_hall`]: the engine's town and
+/// offer, the treasury's test, the boat spot), lent as [`hall::Facts`].
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct HallFacts {
+    /// The town's faction.
+    pub faction: u8,
+    /// The viewing player.
+    pub viewer: u8,
+    /// The buildings standing.
+    pub standing: Vec<u8>,
+    /// The buildings ever built.
+    pub every_built: Vec<u8>,
+    /// A building was built in it today.
+    pub built_today: bool,
+    /// The buildings it may still build some day.
+    pub possible: Vec<u8>,
+    /// The buildings the hall offers now.
+    pub buildable: Vec<u8>,
+    /// Those of them the treasury pays.
+    pub payable: Vec<u8>,
+    /// The owner holds a Capitol.
+    pub holds_capitol: bool,
+    /// The town has a boat spot.
+    pub water: bool,
+}
+
+impl HallFacts {
+    /// The facts lent.
+    #[must_use]
+    pub fn facts(&self) -> hall::Facts<'_> {
+        hall::Facts {
+            faction: self.faction,
+            viewer: self.viewer,
+            standing: &self.standing,
+            every_built: &self.every_built,
+            built_today: self.built_today,
+            possible: &self.possible,
+            buildable: &self.buildable,
+            payable: &self.payable,
+            holds_capitol: self.holds_capitol,
+            water: self.water,
+        }
+    }
+}
+
+/// The hall open over the screen.
+#[derive(Debug)]
+pub(super) struct Open<'a> {
+    kit: HallKit<'a>,
+    hall: Hall,
+    /// A building's dialog over it, with its building.
+    build: Option<(Build, u8)>,
+    facts: HallFacts,
+    /// Exit held by its key (it acts at the release).
+    exit: bool,
+}
+
+/// A build's show under way.
+#[derive(Debug)]
+pub(super) struct Show {
+    /// Its millisecond (Build's).
+    at: u32,
+    /// The building shown (`town_build`'s return).
+    building: u8,
+    /// Its rectangle: left, top, right, bottom.
+    rect: [i32; 4],
+    /// The dissolve's step.
+    step: u32,
+    /// The view's first draw (shown at its start; the dissolve's old picture).
+    before: Vec<Draw>,
+}
+
+/// How the view reaches the screen (E24 M7 T4c2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Display {
+    /// The screen composed whole.
+    Whole,
+    /// A build's show: the screen as it stood at the show's start, its rectangle `rect` (left,
+    /// top, right, bottom) blended toward the screen composed now by `eighths` of 8
+    /// (`screen_dissolve` 0x602DC0's steps; 8 the new picture, as the flash shows it).
+    Blend {
+        /// The rectangle.
+        rect: [i32; 4],
+        /// The weight.
+        eighths: u8,
+    },
+}
+
+/// What `input` asks over the hall `open`: Build's click, enabled, the building built.
+pub(super) fn ask(open: &Open<'_>, input: Input) -> Option<Ask> {
+    let (build, building) = open.build.as_ref()?;
+    let Input::Click(point) = input else {
+        return None;
+    };
+    let disabled = build
+        .shown
+        .states
+        .get(&build::id::BUILD)
+        .is_some_and(|s| s.disabled);
+    (!disabled && on(&build.dialog, build::id::BUILD, point)).then_some(Ask::Build(*building))
+}
+
+/// Whether `point` is on the item `id` of `dialog`.
+fn on(dialog: &Dialog, id: u16, point: [i32; 2]) -> bool {
+    let [x, y] = [point[0] - dialog.place[0], point[1] - dialog.place[1]];
+    dialog
+        .item(id)
+        .and_then(Item::area)
+        .is_some_and(|([left, top], [w, h])| {
+            (left..left + w).contains(&x) && (top..top + h).contains(&y)
+        })
+}
+
+impl<'a> Screen<'a> {
+    /// The hall's facts given by the host (its answer to [`Ask::Hall`]): the hall the next click
+    /// opens shows them.
+    pub fn give_hall(&mut self, facts: HallFacts) {
+        self.hall_facts = Some(facts);
+    }
+
+    /// The hall over the screen and a building's dialog over it, none while the hall is closed.
+    #[must_use]
+    pub fn hall_open(&self) -> Option<(&Hall, Option<&Build>)> {
+        self.hall
+            .as_ref()
+            .map(|open| (&open.hall, open.build.as_ref().map(|(b, _)| b)))
+    }
+
+    /// How the view reaches the screen now: a build's show's dissolve and flash its rectangle,
+    /// from its first step on.
+    #[must_use]
+    pub fn display(&self) -> Display {
+        match &self.show {
+            Some(show) if self.now >= show.at + show.step => {
+                let steps = (self.now - show.at) / show.step;
+                Display::Blend {
+                    rect: show.rect,
+                    eighths: u8::try_from(steps.min(DISSOLVE_STEPS)).unwrap_or(8),
+                }
+            }
+            _ => Display::Whole,
+        }
+    }
+
+    /// The view's draws the screen composes now: a build's show's first draw until its dissolve's
+    /// first step (the back buffer holds the new picture unseen), else the last draw.
+    #[must_use]
+    pub fn view(&self) -> &[Draw] {
+        match &self.show {
+            Some(show) if self.now < show.at + show.step => &show.before,
+            _ => &self.drawn,
+        }
+    }
+
+    /// Whether a build's show runs (it holds every input but the mouse's moves).
+    #[must_use]
+    pub const fn showing(&self) -> bool {
+        self.show.is_some()
+    }
+
+    /// The hall's art where a click at `point` on the view opens the hall: over the hall's
+    /// building, the art given.
+    pub(super) fn hall_at(&self, point: [i32; 2]) -> Option<HallKit<'a>> {
+        let building = self.opening.town.map.building(point)?;
+        self.opening.hall.filter(|_| HALLS.contains(&building))
+    }
+
+    /// A left click on the hall's building at `t`: the hall of `kit` opened with the host's facts
+    /// (`town_hall_run`: drawn whole and shown at once; its status text empty).
+    pub(super) fn open_hall(&mut self, t: u32, kit: HallKit<'a>) -> Result<(), Unmodelled> {
+        let facts = self.hall_facts.take().ok_or_else(|| Unmodelled {
+            at: t,
+            what: String::from("the hall without its facts"),
+        })?;
+        let hall = Hall::open(
+            kit.layout,
+            (kit.art, kit.icons),
+            &facts.facts(),
+            self.opening.texts,
+        );
+        self.hall = Some(Open {
+            kit,
+            hall,
+            build: None,
+            facts,
+            exit: false,
+        });
+        self.line("top", String::from("hall"));
+        self.changed(t);
+        Ok(())
+    }
+
+    /// An input at `t` over the hall `open` (`hall_dialog_proc` 0x461AB0, `build_dialog_proc`
+    /// 0x5D6810): the mouse's moves its hover; a click its hover first, then on a slot its
+    /// building's dialog, on Exit the hall's end; Enter or Escape Exit pressed, the hall's end at
+    /// the release. In a building's dialog the moves its hover, a click on Build (enabled) the
+    /// build, on Cancel the hall again with its hover at the mouse. The rest is not modelled. The
+    /// hall stays open unless the input ends it.
+    pub(super) fn hall_input(
+        &mut self,
+        t: u32,
+        input: Input,
+        mut open: Open<'a>,
+    ) -> Result<(), Unmodelled> {
+        let (kit, texts) = (open.kit, self.opening.texts);
+        let refused = |what: &str| Unmodelled {
+            at: t,
+            what: String::from(what),
+        };
+        match input {
+            Input::Pointer(point) => {
+                self.pointer = point;
+                self.hall_hover(t, &mut open, point);
+            }
+            Input::Click(point) if open.build.is_some() => {
+                self.pointer = point;
+                self.hall_hover(t, &mut open, point);
+                match (ask(&open, input), &open.build) {
+                    (Some(Ask::Build(building)), _) => return self.build(t, building, kit),
+                    (_, Some((build, _))) if on(&build.dialog, build::id::CANCEL, point) => {
+                        open.build = None;
+                        open.hall
+                            .hover((kit.kingdom, point), &open.facts.facts(), texts);
+                        self.line("top", String::from("hall"));
+                        self.changed(t);
+                    }
+                    _ => {}
+                }
+            }
+            Input::Click(point) => {
+                self.pointer = point;
+                self.hall_hover(t, &mut open, point);
+                match open.hall.under(kit.kingdom, point) {
+                    Some(hall::id::EXIT) => {
+                        self.end_hall(t);
+                        return Ok(());
+                    }
+                    Some(item) if (hall::id::AMOUNTS..=hall::id::LAST_AREA).contains(&item) => {
+                        self.hall = Some(open);
+                        return Err(refused("a left click on the hall's resource bar"));
+                    }
+                    item => {
+                        if let Some(building) = item.and_then(|i| open.hall.building(i)) {
+                            let missing = kit.record.missing(building, &open.facts.every_built);
+                            let empty = Entry::default();
+                            let shows = Shows {
+                                building,
+                                entry: kit.record.entry(building).unwrap_or(&empty),
+                                missing: &missing,
+                                popup: false,
+                            };
+                            let dialog = Build::open(
+                                kit.build,
+                                (kit.icons, kit.font),
+                                &open.facts.facts(),
+                                shows,
+                                texts,
+                            );
+                            open.build = Some((dialog, building));
+                            self.line("top", String::from("build"));
+                            self.changed(t);
+                        }
+                    }
+                }
+            }
+            Input::KeyDown(Key::Return | Key::Escape) if open.build.is_none() => {
+                open.exit = true;
+                let state = open.hall.shown.states.entry(hall::id::EXIT).or_default();
+                state.pressed = true;
+                self.changed(t);
+            }
+            Input::KeyUp(Key::Return | Key::Escape) if open.build.is_none() && open.exit => {
+                self.end_hall(t);
+                return Ok(());
+            }
+            _ => {
+                self.hall = Some(open);
+                return Err(refused("that input over the hall"));
+            }
+        }
+        self.hall = Some(open);
+        Ok(())
+    }
+
+    /// The hover at `point` at `t` over the hall `open` (its building's dialog's over it): the
+    /// screen changed when its status text did.
+    fn hall_hover(&mut self, t: u32, open: &mut Open<'a>, point: [i32; 2]) {
+        let texts = self.opening.texts;
+        let changed = match &mut open.build {
+            Some((build, _)) => build.hover(point, texts),
+            None => open
+                .hall
+                .hover((open.kit.kingdom, point), &open.facts.facts(), texts),
+        };
+        if changed {
+            self.changed(t);
+        }
+    }
+
+    /// The hall's end at `t` without a build (`town_hall_run`'s end): the town screen refreshed,
+    /// the town list updated and the screen refreshed again (each draw steps the pieces); the
+    /// town's hover at the mouse where it moved since the town's last ([`Self::hover_moved`]).
+    fn end_hall(&mut self, t: u32) {
+        self.close_hall(t);
+        self.draw_view();
+        self.hover_moved(t);
+    }
+
+    /// The town's hover at the mouse at `t` when it moved since the town's last hover (the town
+    /// again the topmost: `hall-exit`'s Exit clicked at (772, 576) leaves the status bar empty;
+    /// Enter, Escape and a build's show end leave the click's text where the mouse stayed or
+    /// moved over nothing with a text).
+    fn hover_moved(&mut self, t: u32) {
+        if self.pointer != self.seen {
+            self.hover(t, self.pointer);
+        }
+    }
+
+    /// The hall closed at `t`: the town the topmost, the screen refreshed (`town_screen_refresh`
+    /// 0x5D5410); the next opening asks its facts again.
+    fn close_hall(&mut self, t: u32) {
+        self.hall = None;
+        self.hall_facts = None;
+        self.line("top", String::from("town"));
+        self.draw_view();
+        self.changed(t);
+    }
+
+    /// Build's click at `t` on `built`'s dialog (`build_dialog_run`, `town_hall_run`'s end,
+    /// `town_screen_show_build`): the hall closed and the screen refreshed; the view drawn and
+    /// shown (the show's first draw); the facts after the build taken (the host's: the pieces'
+    /// shown flags by the new standing set, their counters kept), the Dungeon's Vortex's counter
+    /// + 10 for its fifth guild; the view drawn again unseen; the show begun over the rectangle of
+    /// the building shown (`town_build`'s return: [`Self::shown_of`]).
+    fn build(&mut self, t: u32, built: u8, kit: HallKit<'a>) -> Result<(), Unmodelled> {
+        let building = self.shown_of(built);
+        self.close_hall(t);
+        self.draw_view();
+        let before = self.drawn.clone();
+        self.take_built(t)?;
+        let faction = self.opening.town.facts.faction;
+        if faction == DUNGEON
+            && built == GUILD_5
+            && self.opening.town.buildings.standing.contains(&VORTEX)
+            && let Some(vortex) = self
+                .opening
+                .town
+                .view
+                .pieces
+                .iter_mut()
+                .find(|p| p.building == VORTEX)
+        {
+            vortex.counter += VORTEX_STEP;
+        }
+        self.draw_view();
+        let union = UNION_FACTIONS.contains(&faction) && HALLS.contains(&building);
+        let sizes = kit.sizes;
+        let rect = self.rect_of(sizes, building).ok_or_else(|| Unmodelled {
+            at: t,
+            what: format!("the show of the building {building} without its piece"),
+        })?;
+        let companion = union.then(|| self.rect_of(sizes, building + COMPANION));
+        let (rect, step) = match companion.flatten() {
+            Some(other) => (
+                [
+                    rect[0].min(other[0]),
+                    rect[1].min(other[1]),
+                    rect[2].max(other[2]),
+                    rect[3].max(other[3]),
+                ],
+                UNION_MS,
+            ),
+            None => (rect, DISSOLVE_MS),
+        };
+        self.show = Some(Show {
+            at: t,
+            building,
+            rect,
+            step,
+            before,
+        });
+        Ok(())
+    }
+
+    /// The building a build of `built` shows (`town_build` 0x5BE930's return, 0x5BEA82): an
+    /// upgraded dwelling's upgraded horde where its base horde stands, else `built`.
+    fn shown_of(&self, built: u8) -> u8 {
+        let town = &self.opening.town;
+        if !UPGRADED.contains(&built) {
+            return built;
+        }
+        let standing = town.buildings.standing;
+        town.facts
+            .creatures
+            .hordes
+            .iter()
+            .find(|&&(horde, index)| {
+                index == built - DWELLING
+                    && horde
+                        .checked_sub(1)
+                        .is_some_and(|base| standing.contains(&base))
+            })
+            .map_or(built, |&(horde, _)| horde)
+    }
+
+    /// The facts after a build at `t` (`town_build_effects` 0x5BEDE0): the host's next ones, the
+    /// view's pieces kept (their counters) with their shown flags by the new standing set, the
+    /// click map the new one's; the panel takes them at the show's end.
+    fn take_built(&mut self, t: u32) -> Result<(), Unmodelled> {
+        let mut next = self.after.pop_front().ok_or_else(|| Unmodelled {
+            at: t,
+            what: String::from("a build without the facts after it"),
+        })?;
+        let town = &mut self.opening.town;
+        core::mem::swap(&mut next.view, &mut town.view);
+        *town = next;
+        let standing = town.buildings.standing;
+        for piece in &mut town.view.pieces {
+            piece.shown = standing.contains(&piece.building);
+        }
+        self.line("shown", self.shown());
+        Ok(())
+    }
+
+    /// The rectangle of the piece of `building` (left, top, right, bottom: its place and its DEF's
+    /// canvas), none without its piece or its size.
+    fn rect_of(&self, sizes: &BTreeMap<String, [i32; 2]>, building: u8) -> Option<[i32; 4]> {
+        let piece = self
+            .opening
+            .town
+            .view
+            .pieces
+            .iter()
+            .find(|p| p.building == building)?;
+        let [w, h] = *sizes.get(&piece.def)?;
+        Some([piece.x, piece.y, piece.x + w, piece.y + h])
+    }
+
+    /// The millisecond `t` of the show `show` (after its inputs): the dissolve's steps shown; from its end the
+    /// flash's steps (the building shown the hovered one, the outline's colour `game.pal`'s 128
+    /// to 134, every piece drawn); then the restore (the colour back, every piece drawn), nothing
+    /// hovered, the screen refreshed, the list updated and the screen refreshed again (the panel
+    /// the new facts'), the hover at the mouse and the frame steps due.
+    pub(super) fn show_clock(&mut self, t: u32, show: Show) {
+        let since = t - show.at;
+        let dissolve = DISSOLVE_STEPS * show.step;
+        let flash = since.saturating_sub(dissolve);
+        let step = flash / FLASH_MS;
+        if since < dissolve || !flash.is_multiple_of(FLASH_MS) {
+            if since < dissolve && since > 0 && since.is_multiple_of(show.step) {
+                self.changed(t);
+            }
+            self.show = Some(show);
+            return;
+        }
+        if step == 0 {
+            self.hovered = Some(show.building);
+            self.line("hovered", format!("{}", show.building));
+        }
+        if step < FLASH_STEPS {
+            self.flash = Some(FLASH_FIRST + u8::try_from(step).unwrap_or_default());
+            self.draw_view();
+            self.changed(t);
+            self.show = Some(show);
+            return;
+        }
+        self.flash = None;
+        self.draw_view();
+        self.hovered = None;
+        self.line("hovered", String::from("-1"));
+        self.draw_view();
+        self.draw_view();
+        self.taken += 1;
+        self.hover_moved(t);
+        self.changed(t);
+        self.step_due(t);
+    }
+}
+
+#[cfg(test)]
+mod tests;

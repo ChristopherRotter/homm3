@@ -7,6 +7,8 @@
 //! screen's state over it, the resource bar, a box) with its cursor ([`Kit::cursor`]).
 //! *Provisional* (the agent's): the split between the kit and its callers.
 
+use std::collections::BTreeMap;
+
 use h3_assets::pcx::Pcx;
 use h3_formats::lod::LodArchive;
 use h3_map_view::batch::{self, Batch};
@@ -20,9 +22,9 @@ use h3_map_view::town::dwelling;
 use h3_map_view::town::hover::{self, ClickMap, Zone};
 use h3_map_view::town::panel::{self, TownLayout};
 use h3_map_view::town::quick::{self, QuickView};
-use h3_map_view::town::sequence::{self, Picture as Shown, Popup, Screen, Shows};
+use h3_map_view::town::sequence::{self, Display, Picture as Shown, Popup, Screen, Shows};
 use h3_map_view::town::shown::TownShown;
-use h3_map_view::town::{Table, View};
+use h3_map_view::town::{self as town_view, Table, View};
 use h3_render::Bugs;
 use h3_render::screen::Screen as Pixels;
 use h3_ui::cursor::Cursor;
@@ -56,6 +58,9 @@ pub(crate) struct Kit<'a> {
     /// A message box's cursor (`crdeflt.def`'s frame 0) and the one the creature dialog leaves
     /// (its frame 1: E24 M7 T3b, recorded; the hot spots 0x67FF50's, both (0, 0)).
     boxed: [Cursor; 2],
+    /// The screen as a build's show found it (E24 M7 T4c2: its dissolve's old picture), none
+    /// outside a show.
+    saved: Option<Pixels>,
 }
 
 impl<'a> Kit<'a> {
@@ -114,6 +119,7 @@ impl<'a> Kit<'a> {
             batch,
             cursors,
             boxed,
+            saved: None,
         })
     }
 
@@ -179,6 +185,71 @@ impl<'a> Kit<'a> {
         Ok((view, map))
     }
 
+    /// The canvas of each piece's DEF of the town of `faction` (E24 M7 T4c2: a build's show's
+    /// rectangle), by the DEF's name without the extension, the DEFs decoded first.
+    ///
+    /// # Errors
+    /// No town table holds the faction, a DEF does not load.
+    pub fn sizes(&mut self, faction: u8) -> Result<BTreeMap<String, [i32; 2]>, String> {
+        let defs: Vec<String> = self
+            .table
+            .faction(faction)
+            .ok_or_else(|| format!("no town table holds the faction {faction}"))?
+            .pieces
+            .iter()
+            .map(|p| p.def.clone())
+            .collect();
+        let mut sizes = BTreeMap::new();
+        for def in defs {
+            let name = format!("{def}.def");
+            self.load(&name)?;
+            let sprite = self
+                .batch
+                .sprite(&name.to_ascii_uppercase())
+                .ok_or_else(|| format!("{name}: not decoded"))?;
+            let side = |v: u32| i32::try_from(v).unwrap_or(i32::MAX);
+            sizes.insert(def, [side(sprite.def.width), side(sprite.def.height)]);
+        }
+        Ok(sizes)
+    }
+
+    /// The hall over the screen and a building's dialog over it (E24 M7 T4c2), with the kingdom's
+    /// resource bar's draws `kingdom`, without the cursor; none while the hall is closed. `last`
+    /// is kept for the next call.
+    ///
+    /// # Errors
+    /// A part does not load.
+    pub fn compose_hall(
+        &mut self,
+        screen: &Screen<'_>,
+        kingdom: &[h3_ui::ui::Draw],
+        last: &mut Option<Pixels>,
+    ) -> Result<Option<Pixels>, String> {
+        let Some((hall, build)) = screen.hall_open() else {
+            return Ok(None);
+        };
+        let players = &self.town.player_palette;
+        let draws = hall
+            .dialog
+            .draws(&hall.shown, players)
+            .into_iter()
+            .chain(kingdom.iter().cloned())
+            .chain(build.iter().flat_map(|b| b.dialog.draws(&b.shown, players)));
+        let scene = Scene {
+            draws: draws.map(Draw::Dialog).collect(),
+            view: None,
+            cycles: Vec::new(),
+            flags: String::new(),
+            bugs: Bugs::Original,
+        };
+        for name in batch::names(&scene) {
+            self.load(&name)?;
+        }
+        let pixels = compose(&scene, &self.batch, SCREEN).map_err(|e| e.to_string())?;
+        *last = Some(pixels.clone());
+        Ok(Some(pixels))
+    }
+
     /// The faction's music (`town_music_names` 0x6436BC), empty for a faction the tables lack.
     #[must_use]
     pub fn music(&self, faction: u8) -> &str {
@@ -217,7 +288,7 @@ impl<'a> Kit<'a> {
             None => None,
         };
         let draws = screen
-            .drawn
+            .view()
             .iter()
             .cloned()
             .chain(dialog.draws(&state, &self.town.player_palette))
@@ -240,6 +311,20 @@ impl<'a> Kit<'a> {
             self.load(&name)?;
         }
         let mut pixels = compose(&scene, &self.batch, SCREEN).map_err(|e| e.to_string())?;
+        // A build's show (E24 M7 T4c2): its rectangle blended over the screen as the show found it.
+        match screen.display() {
+            Display::Whole => self.saved = None,
+            Display::Blend { rect, eighths } => {
+                let saved = match self.saved.take().or_else(|| last.clone()) {
+                    Some(saved) => saved,
+                    None => pixels.clone(),
+                };
+                let mut shown = saved.clone();
+                shown.dissolve_rect(&pixels, rect.map(i64::from), eighths);
+                self.saved = Some(saved);
+                pixels = shown;
+            }
+        }
         *last = Some(pixels.clone());
         if let Some(shift) = screen.fade().filter(|&s| s > 0) {
             let from = pixels.clone();
@@ -393,13 +478,29 @@ impl<'a> Kit<'a> {
     }
 }
 
-/// The part `name` decoded into `batch` from `archives`, if it is not yet.
+/// The palette a flashed outline takes its colour from (E24 M7 T4c2).
+const GAME_PALETTE: &str = "GAME.PAL";
+
+/// The part `name` decoded into `batch` from `archives`, if it is not yet; a flashed outline
+/// (E24 M7 T4c2, `town::flashed`) made of its outline and `game.pal`.
 fn load(batch: &mut Batch, archives: &[LodArchive<'_>], name: &str) -> Result<(), String> {
     let name = name.to_ascii_uppercase();
     if batch.sprite(&name).is_some()
         || batch.picture(&name).is_some()
         || batch.font(&name).is_some()
+        || batch.palette(&name).is_some()
     {
+        return Ok(());
+    }
+    if let Some((outline, entry)) = town_view::flashed_of(&name) {
+        load(batch, archives, &outline)?;
+        load(batch, archives, GAME_PALETTE)?;
+        let flashed = batch
+            .picture(&outline)
+            .zip(batch.palette(GAME_PALETTE))
+            .and_then(|(picture, game)| town_view::flash_picture(picture, game, entry))
+            .ok_or_else(|| format!("{outline}: no palette to flash"))?;
+        batch.add_picture(&name, flashed);
         return Ok(());
     }
     let (_, data) = files::find(archives, &name)?.ok_or(format!("{name}: in no archive"))?;
