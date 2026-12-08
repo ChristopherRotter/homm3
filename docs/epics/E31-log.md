@@ -2619,7 +2619,11 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   host's census per seat. A first run (release, two threads): Arrogance, Dead and Buried and Myth
   and Legend at Easy and Impossible to day 3, 6 games in 5 s, no problem, no default, no drop;
   Myth and Legend's computer turns 125 ms (Easy) and 192 ms (Impossible) on average, the worst
-  295 ms. The scoped verify with the original data: every step but coverage passes; coverage's
-  only gap of the branch (the level-up default's `?`, never `None` with a level-up open) closed;
-  `setup.rs` 953 is `master`'s own (the adventure lane's note). Bench: `computer-turns-towns-36`
+  295 ms. The scoped verify with the original data: every step passes but coverage and
+  `original-data`, whose debug sweep was stopped after 75 minutes; coverage's only gap of the
+  branch (the level-up default's `?`, never `None` with a level-up open) closed, `setup.rs` 953 is
+  `master`'s own (the adventure lane's note); the sweep in release by hand: 800 games of the 160
+  shipped maps (difficulties 0 to 4, the five month maps to day 28), 28 350 turns, 1 187 727
+  commands (61 417 answers, 264 549 battle commands), the longest turn 170, no refusal, stall or
+  turn past its bound. `cargo clippy` of `h3-cli` clean. Bench: `computer-turns-towns-36`
   −0.35 % against its baseline file, the rest inside their gates.
