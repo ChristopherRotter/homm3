@@ -89,7 +89,7 @@ fn a_move_onto_another_players_hero_opens_a_battle_in_the_battle_phase() {
             path
         }))
     );
-    let attacks = (0..400)
+    let attacks = (0..2000)
         .map(|seed| choose(&env, RED, &mut Rng::for_stream(seed, StreamId::AGENT)))
         .filter(|&a| a == Action::move_to(0, tile))
         .count();

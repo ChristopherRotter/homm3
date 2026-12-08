@@ -24,7 +24,7 @@ args = [
     "--forks",
     "100000",
     "--seed",
-    "1",
+    "3",
 ]
 collect = "*fork_workload*"
 instructions = 285400024

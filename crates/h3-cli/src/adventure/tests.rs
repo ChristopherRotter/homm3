@@ -644,7 +644,8 @@ fn the_benchmark_workloads_run_and_count_what_they_say() {
     assert_eq!((fork.operations, fork.steps), (14, play.steps));
     assert_eq!((fork.battles, fork.visits), (0, 0));
     // E08 T64a: on the rewards map the game's visits write the visits block the forks carry (as
-    // in `fork-rewards-36`'s game).
+    // in `fork-rewards-36`'s game; seed 3 since E09 T82b, whose digs left seed 1's game without a
+    // visit).
     let rewards = bench::run(
         &root().join("packs"),
         &root(),
@@ -655,7 +656,7 @@ fn the_benchmark_workloads_run_and_count_what_they_say() {
             workload: bench::Workload::Fork,
             games: 1,
             days: 7,
-            seed: 1,
+            seed: 3,
             forks: 3,
             observe: false,
             masks: false,
