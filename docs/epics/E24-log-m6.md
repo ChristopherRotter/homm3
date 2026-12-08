@@ -610,3 +610,61 @@ and every artifact move in play; the stats while one is held a read of the engin
   (MCL-Q205: the original's gap), the hero's artifacts and the cursor after each the original's.
   The harness compares the artifacts and the cursor after the inputs, masks the held cursor's
   square centred on the pointer, and compares a close by its after-state alone.
+
+### M6 T3c2b1 — the hero screen's combinations' questions (2026-12-08)
+
+On `map-client/e24-m6-t3c2b1`. T3c2b cut by the user at its start: T3c2b1 the combinations'
+questions (in `h3-map-view hero`), T3c2b2 the artifacts' moves in play; the original's
+once-per-player memory of a combination's question (the player record's bits +0xE8) the
+client's, per session (over the engine's player state, `cross-lane`, and over a question at every
+completing drop): lost when a game is reloaded. No engine change.
+
+- **Read** (design §6.13; `docs/exe/map.toml`): `combination_prompt_after_equip` 0x4DC100 whole
+  (the owner's bits; a combination's own bit; the part's question centred, 733 alone with the
+  combination's picture; asked after the equip and before the screen's redraws), its two calls in
+  `hero_screen_proc`, the worn right press's yes paths (the disassembly's own copy, the build at
+  the part's position), `hero_give_artifact` whole (its question for the viewer only with its
+  flag; a computer's build every time; the bits), `hero_screen_destroy`'s give-back (both flags
+  clear: no question, the bit set).
+- **Ours:** `hero::Dropped`, `Screen::dropped`, `hero::dropped`, `hero::assembly`;
+  `hero::Open::with_combinations`, `combinations`, `pending`; `Answer::Commands`; the right
+  press's yes the engine's `Assemble`/`Disassemble`, a drop's question (the move at the answer,
+  the assembly after it at a yes). `h3-map-view hero` reads `dropped` with the held artifact,
+  plays `Commands`, takes `rclick:<x>,<y>` and prints the after-state of a drop's question with
+  its move applied to a copy (the original's hero wears the artifact then); play's host plays
+  `Commands` too (unreached until T3c2b2, `MCL-STUB-105`). The harness: `rclick`; three stale
+  hero tests of `test_h3map.py` fixed (a set with one differing entry since T3c2a, the digests'
+  creature frame since T3c1, clicks anywhere since T3c1).
+- **Recorded:** twelve recordings (`clients/map/hero/set.toml`, the situation
+  `hero-carried-part`), **every one exact** with the after-state (design §6.13, "Recorded");
+  every other hero recording drawn as kept (`h3map.py hero --drawn`).
+- **`judgement_day`:** the pinned hash was already the script's on `master` (E24 M8 T3a,
+  0xf52eed3082ca9bf6); the window file run again (below in the HANDOFF's session entry).
+
+### M6 T3c2b2 — the hero screen's artifact moves in play (2026-12-08)
+
+On `map-client/e24-m6-t3c2b2`. Taken whole by the user at its start (offered: the reads and the
+moves in play first, the cursor and the window's run after). No engine change.
+
+- **Read** (design §6.14; `docs/exe/map.toml`): `mouse_set_cursor`'s type 4 (`artifact.DEF`)
+  and its hot spots, (22, 22) for every frame; the pick-up's cursor (0x4DDF41); the close's
+  give-back before the dismissal.
+- **The seam:** `Host::artifact_held` (G, `MCL-STUB-106`) over `crate::held::read` (`Read`: the
+  view without the held artifact, the positions that take it, the backpack's refusal, its place
+  at the close), `HotSeat::artifact_held`, `window::Session::artifact_held` and `artifact_moves`;
+  `crate::held` split (`takes`, `lit`, `back`, `give_back`), `h3-map-view hero` on the same
+  functions. The memory: `hot_seat::Seat::combinations`, `HotSeat::remember`,
+  `Session::combinations`, `remember`; `hero::given_back` (h3-map-view) for the close's give-back.
+- **Play:** `crate::hero_play` with the artifacts' moves (the screen from the session's read
+  while one is held; the give-back at Exit and before Dismiss's dismissal; the memory in and out);
+  `MCL-STUB-105` lifted. The cursor: `timeline::ARTIFACT_CURSOR`, the layout's `artifact_def` and
+  `artifact_hot`, the painter's (and hardware) cursor, `Dialog::artifact`; play's `--drawn-cursor`
+  and `h3play.py run --drawn-cursor`.
+- **Recorded:** `h3-map-view hero --pointer`; `h3map.py hero` compares the held cursor: the twelve
+  recordings ending with one held and the pointer kept **exact** (0 pixels), their digests
+  recorded again; the other 134 `same`.
+- **Played:** `hero-artifacts.window.txt` (design §6.14, "Played"): two commands, 48 of 48 frames
+  read back exact with the drawn cursor, 48 of 48 changes the headless loop's;
+  `hero-screen.window.txt` again exact.
+- **Tests:** `hot_seat`'s `a_held_artifact_s_reads_are_the_engine_s_for_its_owner_alone`,
+  `tests/hero.rs`' give-back's memory, play's `--drawn-cursor`, `test_h3play`'s.

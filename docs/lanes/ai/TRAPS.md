@@ -235,11 +235,24 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   that step brings the hero back while its points last (T4e1: the exchange took a hero's single
   stack whole by a move into a free slot, which ADV-ARM-002 refuses; 872 defaulted closes on the
   shipped maps, a colleague met about 19 times a day under `strict-fixed`). A new errand step is
-  tested against the engine with the hero's last stack in play. To find such loops and the
-  decisions left to the default: a throwaway copy of `examples/original_data.rs` counting meetings
-  per hero and day, the longest turn, and an atomic set at `choose`'s two `AI-STUB-6` returns and
-  at `Errand::resume`'s drop, the open decision classified by `GameState`'s public reads (never
-  committed; about 32 minutes for both profiles on two CPUs).
+  tested against the engine with the hero's last stack in play. The decisions left to the default
+  (by kind) and the drops are counted by `h3 ai sweep` (the census, E31 T5e1, below); a loop of
+  meetings needs a throwaway copy counting meetings per hero and day (never committed).
+- **The sweep** (E31 T5e1, `h3 ai sweep`): build it in release (`cargo build --release -p
+  h3-cli`), run it under `nohup` on `original-data/install/Maps` with `--out` outside `target/`
+  if the results must survive a `cargo clean`; it resumes from its result files (`<out>/<profile>/
+  d<n>/<map>.toml`), so a VM's restart or a background job lost while the session waits on the
+  user costs only the games in play (their markers count a start; two starts without a result:
+  `lost`). A hang inside one `choose` (a loop no turn bound sees) is written `hung` and ends the
+  run: rerun to go on, the hung game skipped. A profile to day 28 takes about 40 minutes on two
+  CPUs (E31 T5e2; the longest game 63 s), so `--hang-s 300` loses less than the default 1800 s;
+  T5e2's one hang was an endless battle (no bound on a battle's rounds anywhere): `gdb -p` on the
+  hung process shows where (`thread apply all bt`). Its census (`h3_game::computer::Census`) is never a
+  choice's input: a new count goes beside `Memory::defaulted` (the memory's `Trace`) or
+  `trace::Dropped` (the turn's record, carried over the start's new record in `turn::fold`), and
+  a `Record` literal in a test needs `..Record::default()`. Its fallbacks (the system's answer or
+  turn's end) make a game with a problem differ from `play`'s from there on: read the first
+  problem, not the counts after it.
 - **The fights** (E31 T4c, `computer/battle.rs`, CPU-ANS-011, -012, GAM-BAT-015): `start_battle`
   computes a computer side's retreat facts through `computer::retreat_facts`, whose artifacts'
   worth builds the player's record from the state (`start::valued`: the weights' inputs and every

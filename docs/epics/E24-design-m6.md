@@ -944,3 +944,128 @@ and every artifact move in play); the stats while one is held **a read of the en
   hero` prints the artifacts after the inputs (`artifacts`, `bag`) and the cursor; `h3map.py hero`
   compares them with the original's hero record and `mouse_set_cursor`'s type and frame, the held
   cursor's square centred on the pointer, a close (Exit's keys) by its after-state alone.
+
+## 6.13 The hero screen's combinations' questions (M6 T3c2b1, read 2026-12-08)
+
+T3c2b cut by the user at its start (2026-12-08) into T3c2b1 (the combinations' questions, in
+`h3-map-view hero`) and T3c2b2 (the artifacts' moves in play); the original's once-per-player
+memory of a combination's question **the client's, per session** (the user's choice over the
+engine's player state and over a question at every completing drop). Read:
+`combination_prompt_after_equip` 0x4DC100 whole, its callers in `hero_screen_proc` (0x4DDF92,
+0x4DE010; the meeting's `swap_worn_click` 0x5AF88D, 0x5AF946 for T4), the worn right press's yes
+paths (0x4DDC13 to 0x4DDE54), `hero_give_artifact` 0x4E3070 whole, `hero_screen_destroy` 0x4E1550's
+give-back.
+
+- **The memory** (the hero's owner's player record +0xE8, a bit per combination by its index,
+  setup +0x14 or +0x18; kept in the save): set by `combination_prompt_after_equip` when the
+  artifact equipped is a combination (its own bit, nothing asked) or when it asks, whatever the
+  answer; by `hero_give_artifact` when the artifact given is a combination (worn or carried) and
+  when an equipped part completes its combination (asked or not). The right press's questions
+  neither read nor set it.
+- **After a drop on a worn position** (SoD: game +0x1F698 ≥ 2; both the drop on an empty position
+  and the swap, after `hero_equip_artifact` and **before** `hero_screen_redraw_stats`, the held
+  artifact's change, `hero_screen_worn_all` and the cursor's): a combination sets its bit; a part
+  (setup +0x18 = c) whose bit c is clear and whose combination has every part worn (its 160 bits
+  less each of the 19 positions' artifacts, none left: `artifact_bits_any` 0x4E64C0; the swapped
+  artifact is off the hero by then) sets bit c and asks GENRLTXT 733 with the combination's name
+  (setup +0 of artifact c's record) in a yes/no box (`message_box` style 2), **centred** (x and y
+  −1), with the combination's picture (type 8), **without the part's description** (the right
+  press's `combination_assemble_prompt` puts it first, at y 28); its yes
+  `hero_build_combination` 0x4DBF30 (c, the position). The screen under the box is drawn as
+  before the drop (the positions lit, the dropped one as it showed). A drop back where the artifact
+  was off asks too (the same path); a backpack's drop never asks.
+- **The right press's yes** (§6.9's questions, a yes/no box modal by either button): a combination's
+  (GENRLTXT 734) removes it (`hero_remove_artifact`) and equips each of its parts at the first
+  position that takes it (0x4DDCDF: the hero screen's own copy of
+  `hero_disassemble_combination`); a part's (`combination_assemble_prompt` 0x4D9CC0's 733)
+  `hero_build_combination` (c, the part's position). Then `hero_screen_redraw_stats` (no spell
+  points, MCL-Q206), every worn position drawn (`hero_screen_worn` 0 to 18) and the window drawn.
+  Its no: nothing.
+- **The close's give-back** (`hero_screen_destroy`: `hero_give_artifact` with the question's and
+  the goal test's flags clear, 0x4E1590): no question and no build; a part that completes its
+  combination on the body sets bit c, a combination given sets its own.
+- **`hero_give_artifact`'s question** (its second argument set: the pickups, rewards, purchases;
+  not the screen's), for an equipped part that completes its combination: the viewing player's
+  hero with bit c clear the same centred box, its yes `hero_build_combination` (c, −1); with the
+  bit set nothing; another player's hero built at once when that player's record +0xE2 is clear
+  (a computer: every time, the bit not read), else nothing; then bit c set. The engine asks
+  nothing there (`E08-rewards.md` §8.3): not the hero screen's.
+- **Observed** (the recordings): the screen under the drop's question is the one before the drop
+  (the dropped position lit and as it showed, `drop-assemble-ask`, `drop-swap-ask`), the
+  original's hero wearing the artifact while it shows; after either answer and after a right
+  press's yes the screen is drawn again with no hover of its own that differs (the park's move
+  after the inputs writes the line).
+- **Ours** (*provisional*, the agent's): the engine's moves stay whole, so the drop's move waits
+  for the question's answer (`hero::Open::pending`: what the host would show of the original's
+  hero meanwhile), then `Answer::Commands` (the move, then the assembly at the position at a
+  yes; a drop back where the artifact was off the assembly alone or a lay-out again);
+  `Screen::dropped` (`hero::dropped`, the host's with the held artifact: `Dropped::Whole` a
+  combination, `Dropped::Completes` a part's with the position's artifact gone),
+  `hero::assembly` (733 centred with the picture), the right press's yes the engine's `Assemble`
+  or `Disassemble` at the position (the spell points' text kept, MCL-Q206). The memory is
+  `hero::Open::combinations` (`with_combinations`, by the combination's number): the host keeps
+  it per player (play's in T3c2b2, with the close's give-back setting it); `h3-map-view hero`
+  begins each run with none, as a new game's player record. `h3-map-view hero --input
+  rclick:<x>,<y>` and the harness's `rclick` (the right button pressed and released).
+- **Recorded:** twelve recordings (`clients/map/hero/set.toml`, the situation
+  `hero-carried-part` new), every one exact with the after-state: the drop's question over the
+  screen (a necklace from the backpack, a swap, a part put back), its yes, its no, asked once
+  (`drop-assemble-once`), the right press's yes and no of an assembly and a disassembly, and a
+  combination's drop remembered (`combination-dropped-remembered`).
+
+## 6.14 The hero screen's artifact moves in play (M6 T3c2b2, read 2026-12-08)
+
+Taken whole by the user at its start (2026-12-08; offered: the reads and the moves in play
+first, the cursor and the window's run after). Read: `mouse_set_cursor` 0x50CCA0's type 4
+(`cursor_defs` 0x67FF38's fifth, `artifact.DEF`) and its hot spots (`cursor_hot_spots` 0x67FF50 +
+(4 × 144 + frame) × 8), the pick-up's `mouse_set_cursor(artifact, 4)` (0x4DDF41) and
+`hero_screen_destroy` 0x4E1550's give-back before `hero_screen_show`'s dismissal (§6.11, §6.13).
+
+- **The cursor:** the held artifact's `artifact.DEF` frame (its number), every frame's hot spot
+  (22, 22) (all 144 entries of type 4, read): the 44-pixel picture centred on the mouse, its x
+  rounded down to even as every cursor's (0x50CE04, `Bugs::Original` only). The default cursor
+  while a box shows over the screen (§6.12's observed), none under a held popup.
+- **The memory** (§6.13): the drops' questions and a combination's drop set it (`hero::Open`'s,
+  T3c2b1); the close's give-back sets a combination's own bit (given worn or carried) and a part's
+  combination when the part completes it where it goes (`hero_give_artifact` with its question's
+  flag clear: no question, no build).
+- **The close:** Exit's (Enter, Escape), and Dismiss's yes before the dismissal: a held artifact
+  given back to the first worn position that takes it, else the backpack's end (§6.12).
+- **Ours** (*provisional*, the agent's):
+  - **The reads** through the `Host` seam (G, `MCL-STUB-106`: no query asks them over the wire):
+    `Host::artifact_held` (`crate::held::Read`: the view as if the artifact were off the hero, the
+    engine's worn positions that take it, the backpack's refusal, its place at the close; none for
+    a hero not the player's own), `HotSeat::artifact_held`, `window::Session::artifact_held` and
+    `artifact_moves` (play's session alone reads them: the screen elsewhere takes no artifact
+    move). `crate::held` split into `read`, `takes` (the engine's positions), `lit` (the screen's
+    order: its own position and each that takes it), `back` and `give_back` (the move, none where
+    it already is); `h3-map-view hero` reads its own engine through the same functions.
+  - **The memory** per player in the hot seat's seat (`hot_seat::Seat::combinations`,
+    `HotSeat::remember`; `Session::combinations`, `remember`): a screen opens with it
+    (`hero::Open::with_combinations`) and gives it back at its close (an error's close too), with
+    the give-back's (`hero::given_back`, from the screen's `dropped` while it is held). Lost when a
+    game is reloaded (T3c2b's choice).
+  - **Play's screen** (`crate::hero_play`): made with the artifacts' moves when the session reads
+    them; `Answer::Refresh` (a pick-up, a put-back) and every command's refresh lay the screen out
+    from the session's read while one is held (the lit positions, the refusal, in SoD what a drop
+    does); the close gives a held artifact back by the engine's move first (`MCL-STUB-105`
+    lifted).
+  - **The cursor:** `timeline::ARTIFACT_CURSOR` (4) and the layout's `[cursor]` `artifact_def`,
+    `artifact_hot`; the painter draws it (and makes it the hardware cursor); `Dialog::artifact`
+    (the hero screen's `Open::cursor`, the army dialog's hero screen's) chooses it over the arrow.
+    Play takes `--drawn-cursor` as the window does (`h3play.py run --drawn-cursor`): the frames
+    read back then hold the cursor.
+  - **The recordings' cursor:** `h3-map-view hero --pointer <x>,<y>` draws a held artifact at
+    the kept pointer; `h3map.py hero` passes it and compares the held cursor (masked since
+    T3c2a).
+- **Recorded:** the twelve recordings that end with an artifact held and the pointer kept,
+  compared again with the cursor: **every one exact** (0 pixels, the after-state the original's);
+  their digests recorded again, the other 134 drawn as kept.
+- **Played:** `clients/map/games/hero-artifacts.window.txt` on `hero-carried-part`'s map: the
+  Knight's necklace picked up, dropped on the neck (the Admiral's Hat's question), its No, picked
+  up and put back (no question), picked up and Exit (given back where it was: no move); the screen
+  again (no question: the session's memory); the Cleric's necklace onto the neck with no question
+  (the same player and combination), the Necklace of Swiftness on the cursor, Exit (given back to
+  the backpack, where the engine's swap left it: no move). Two commands; with `--drawn-cursor` 48
+  of 48 frames read back exact, 48 of 48 changes the headless loop's; `hero-screen.window.txt`
+  again 57 of 57 frames exact, 60 of 60 changes.

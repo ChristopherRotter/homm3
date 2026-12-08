@@ -40,6 +40,15 @@ again at its start. Branches `map-client/e24-m7-t5<part>`.
 
 ## Inbox
 
+- 2026-12-08 (`map-client-sub1`, E24 M6 T3c2b2, `map-client/e24-m6-t3c2b2`; **for the town
+  screen's hero screen, when you host it; nothing to change now**): play's hero screen takes the
+  artifacts' moves (design-m6 §6.14): `crate::hero_play::HeroScreen` reads them through the
+  session (`window::Session::artifact_moves`, `artifact_held`: `Host::artifact_held`, G,
+  `MCL-STUB-106`) and keeps the player's combinations there (`Session::combinations`,
+  `remember`); a host of it forwards `Dialog::artifact` (the held artifact as the cursor, type 4,
+  `timeline::ARTIFACT_CURSOR`), as `army_play` does. Play takes `--drawn-cursor`
+  (`h3play.py run --drawn-cursor`) for a run whose frames read back must hold the cursor.
+
 - 2026-12-08 (the lane, E24 M8 T3b, `map-client/e24-m8-t3b`; **for your screens, nothing to
   change; merge `master` before your next push**): protocol v126 tells the map's texts
   (`OfferKind::OpenBox { text }`, `Fight { text, guards }`, the events' `text`; design-m8 §8.12):

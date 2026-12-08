@@ -1,0 +1,112 @@
+# E12 batch MOB-1, part d, played by the capture harness (E12 T10; h3adv.py batch): the procedure
+# of experiments/specs/E12-batch-MOB-1d.toml as steps, on Easy, hot seat, Red and Blue human and
+# allied (the map's team), Tan the computer (walled in), the starting bonus Gold. Day 1, Red:
+# MOB-1-4 (its own popup, Disguise, its popup again), MOB-1-5 (M1's popup, Visions, M1's and M2's
+# popups, the visits of M1 and M2); End Turn. Blue: MOB-1-4b right-clicks MOB-1-4 (the row).
+#
+# Each start's draw is checked: M1's aggression must lie from 3 to 5 (the popup's answer without
+# Easy's Diplomacy + 1 and the visit's with it differ there), else the map starts again
+# (`[[require]]`'s `monster`, E10 T11; at most 20 starts). The reads: `popup` (E08 T90: a step's
+# right click, the button held while the window is read), `popup:lines` (its lines by records),
+# `popup:army` (E12 T10: a hero quick view's creature pictures, cprsmall.def), `popup_dump` (the
+# screen while the window shows: the counts are drawn outside the items), `hero:byte:0x10E` and
+# `0x129` (Disguise's and Visions' day marks), `cast` and `messages` (README, "Casts on the
+# adventure map"), `monster:x,y` and `aggression:x,y` (the tile word), a walk's `order`.
+
+spec = "experiments/specs/E12-batch-MOB-1d.toml"
+players = ["Red", "Blue"]
+difficulty = "easy"
+gold = true
+
+[[require]]
+what = "M1's aggression 3 to 5 (the popup's and the visit's answers differ)"
+monster = [13, 20]
+aggression = [3, 5]
+
+# --- Day 1, Red: MOB-1-4 (Disguise) ---------------------------------------------------------------------
+
+[[step]]
+encounter = "MOB-1-4"
+hero = "MOB-1-4"
+record = { "before (day 1, Red): MOB-1-4's army; spell points; the Disguise mark (+0x10E)" = ["text:army: ", "hero:slots", "text:spell points: ", "hero:spell_points", "text:Disguise: ", "hero:byte:0x10E"] }
+note = { "the game's version; the difficulty; the teams" = ["map_kind", "difficulty", "teams"], "the starts" = "starts" }
+
+[[step]]
+encounter = "MOB-1-4"
+hero = "MOB-1-4"
+popup = [10, 10]
+popup_dump = "popup-MOB-1-4-own-before"
+record = { "the owner's view before the cast: the lines; the stacks shown (creature; the number under it)" = ["popup", "text:lines: ", "popup:lines", "text:stacks: ", "popup:army", "text:numbers: <out>/popup-MOB-1-4-own-before.xwd"] }
+
+[[step]]
+encounter = "MOB-1-4"
+hero = "MOB-1-4"
+cast = "Disguise"
+record = { "the cast: messages; spell points; the Disguise mark after" = ["text:messages: ", "messages", "text:spell points: ", "cast:spell_points", "text:Disguise: ", "hero:byte:0x10E"] }
+
+[[step]]
+encounter = "MOB-1-4"
+hero = "MOB-1-4"
+popup = [10, 10]
+popup_dump = "popup-MOB-1-4-own-after"
+record = { "the owner's view after the cast: the lines; the stacks shown (creature; the number under it)" = ["popup", "text:lines: ", "popup:lines", "text:stacks: ", "popup:army", "text:numbers: <out>/popup-MOB-1-4-own-after.xwd"] }
+
+# --- Day 1, Red: MOB-1-5 (Visions) ----------------------------------------------------------------------
+
+[[step]]
+encounter = "MOB-1-5"
+hero = "MOB-1-5"
+record = { "before (day 1, Red): M1 (creature, count, aggression); M2; MOB-1-5's army, spell points, Visions mark (+0x129); Red's gold" = ["text:M1: ", "monster:13,20", "text:aggression ", "aggression:13,20", "text:; M2: ", "monster:10,23", "text:aggression ", "aggression:10,23", "text:; MOB-1-5: ", "hero:slots", "text:spell points: ", "hero:spell_points", "text:Visions: ", "hero:byte:0x129", "text:treasury: ", "treasury:red"] }
+
+[[step]]
+encounter = "MOB-1-5"
+hero = "MOB-1-5"
+popup = [13, 20]
+record = { "M1's popup before the cast: the lines" = ["popup", "text:lines: ", "popup:lines"] }
+
+[[step]]
+encounter = "MOB-1-5"
+hero = "MOB-1-5"
+cast = "Visions"
+record = { "the cast: messages; spell points; the Visions mark after" = ["text:messages: ", "messages", "text:spell points: ", "cast:spell_points", "text:Visions: ", "hero:byte:0x129"] }
+
+[[step]]
+encounter = "MOB-1-5"
+hero = "MOB-1-5"
+popup = [13, 20]
+record = { "M1's popup after the cast (Visions): the lines" = ["popup", "text:lines: ", "popup:lines"] }
+
+[[step]]
+encounter = "MOB-1-5"
+hero = "MOB-1-5"
+popup = [10, 23]
+record = { "the control M2's popup after the cast: the lines" = ["popup", "text:lines: ", "popup:lines"] }
+
+[[step]]
+encounter = "MOB-1-5"
+hero = "MOB-1-5"
+walk = [13, 20]
+answer = { join = "yes", "join for gold" = "yes", flee = "no" }
+battle = "auto"
+record = { "the row: the visit of M1: the questions and boxes in order; battles; MOB-1-5's army; Red's gold; M1's tile" = ["text:order: ", "order", "text:battles: ", "battles", "text:MOB-1-5: ", "hero:slots", "text:treasury: ", "treasury:red", "text:M1: ", "monster:13,20"] }
+
+[[step]]
+encounter = "MOB-1-5"
+hero = "MOB-1-5"
+walk = [10, 23]
+answer = { join = "yes", "join for gold" = "yes", flee = "no" }
+battle = "auto"
+record = { "the control: the visit of M2: the questions and boxes in order; battles; MOB-1-5's army; M2's tile" = ["text:order: ", "order", "text:battles: ", "battles", "text:MOB-1-5: ", "hero:slots", "text:M2: ", "monster:10,23"] }
+
+[[step]]
+encounter = "MOB-1-5"
+end_turn = true
+
+# --- Day 1, Blue: the row of MOB-1-4 (the ally's view) ------------------------------------------------
+
+[[step]]
+encounter = "MOB-1-4"
+hero = "MOB-1-4b"
+popup = [10, 10]
+popup_dump = "popup-MOB-1-4-ally"
+record = { "the row (day 1, Blue): the ally's view of MOB-1-4: the lines; the stacks shown (creature; the number under it); MOB-1-4's Disguise mark" = ["popup", "text:lines: ", "popup:lines", "text:stacks: ", "popup:army", "text:numbers: <out>/popup-MOB-1-4-ally.xwd", "text:; Disguise: ", "hero[MOB-1-4]:byte:0x10E"] }

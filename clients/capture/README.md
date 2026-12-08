@@ -1272,6 +1272,9 @@ left…`). Town Portal's town list (vtable 0x642E30, `town_gate_dialog_create` 0
 its texts labelled (`[TOWNNAME:9] / [GENRLTXT:687] / [SPTRAITS:14]`: one town), `cast:town_gate_items`
 its items' ids, the screen dumped (`town-gate.xwd`). A hero's popup draws its army's counts
 outside its text items: a step's `popup_dump = "<name>"` dumps the screen while the window shows.
+Since E12 T10 (batch MOB-1d) `popup:army` its shown stacks (`2011: Angel; 2012: Angel`: the
+cprsmall.def pictures, frame the creature + 2; Disguise's types) and `popup:lines` its lines
+(its counts, skills and spell points are text items: a line of digits is kept as it is).
 Observed (GAM-1a to -1e): the hot seat's turn box is GENRLTXT 14 (`%s's turn.`, the player's
 crest), before the days' box; a capture opens the new owner's town screen; a human eliminated in
 its own turn keeps its map until End Turn; the computer's siege comes with GENRLTXT 48 (`%s's %s
@@ -1504,6 +1507,8 @@ Wine (batch TWN-8c): the Grail object (class 36, radius 0) leaves nothing on its
 list empty, its class 0, not blocked: a hero walks onto it); a dig that passes leaves a Hole
 (AVLholg0.def on grass) anchored on the hero's tile; a hot seat's battle of two humans disables
 auto combat (its button greyed; `battle = "attack"` plays both sides, above).
+
+**Seer's Huts** (E12 T10, batch MOB-1c): a Seer's default texts are named by their SEERHUT.TXT row and variant column (`seer_record`: `message SEERHUT:22.3`, `question SEERHUT:24.1 (yes)`; identify reads a record's first field only); a hero stands on the hut's entrance after a visit, so a second visit steps off and back (a click on the hero's own tile opens the hero screen).
 
 **A new screen** (another recipe): get there by hand once with `Game.click`/`key`, then
 `python3 capture/h3drive.py learn <name> --in x0,y0,x1,y1 [--avoid …] [--also other-state.xwd]`
@@ -2417,6 +2422,10 @@ frame read at the capture (item 201) and given to ours (`--shown <group>,<frame>
 bit 0 tight, bit 1 tactics) are read and compared with ours' `army`, `formation` and `tactics`
 lines (the engine's after its commands: `h3-map-view hero` plays each in-process); a difference is
 `CHANGED`. Ours takes the park's move after any last input but a right press.
+Since T3c2b1 (design §6.13) the right button may be pressed and released anywhere
+(`rclick:<x>,<y>`: a combination's question stays, modal, for a click on its yes or no); while a
+drop's question shows, the original's hero wears the dropped artifact already, and ours prints its
+artifacts with the drop's move applied to a copy of the engine's state.
 
 ## The shell's screens
 

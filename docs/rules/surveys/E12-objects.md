@@ -998,6 +998,7 @@ Written by the runner from §1 to §5 (each family's "For the cut"); the questio
 | A-70 | Visions' monster answer ignores Easy's Diplomacy +1 that the visit gives | reading | `fix-optional`, faithful on | MOB-1-5 |
 | A-71 | Disguise's best-type loop does not skip an empty slot | reading; never changes the result | `preserve`, no flag | — |
 | D-98 | a human's flight over another owner's hero on a Sanctuary (T8b) | reading: no path over it (D-46's mechanics); E12 T8a: a flight passes | T8a's rule until the row (decision 42) | MOB-1-7 |
+| A-72 | Disguise shown to its owner too (T10, row 4's control) | the original (MOB-1-4: the owner's quick view disguised); the survey's ADV-FOG-006 keeps the owner's view true | increment 3's checkpoint | MOB-1-4 (played) |
 
 **Batch MOB-1** (decision 6: only the disputes): rows 1 to 5 above, on the capture harness
 (`docs/experiments/README.md`), with the harness check's growth the client lane offered (§4 #36:
@@ -1020,6 +1021,24 @@ passes over it for every player (`MoveHero`, the reach). The engine keeps T8a's 
 added: a human's flyer beside an enemy hero standing on a Sanctuary's entrance, the tile beyond
 reachable only over it (the reading: no path over it, the plain arrow beyond; T8a: a path over
 it), deciding ADV-OBJ-011's flyer half in increment 1.
+
+**At T10** (2026-12-08, E12 T10): batch MOB-1 played whole by the capture harness (Complete 4.0
+`Heroes3.exe` under Wine without HD, hot seat; `experiments/results/E12-batch-MOB-1a.md` to
+`-1e.md`, stamps `88ec4a5a`, `6a7078f2`, `a1dac5ad`, `3739e764`, `1dcff47c`). **Every row went the
+reading's way:** row 1 (D-95) the part inside an assembled Admiral's Hat not seen (the progress
+text, nothing taken; a loose Sea Captain's Hat completes); row 2 (A-68) the whole army taken, the
+armyless hero moves (the day's top land points, 2000) and a monster's attack is a defeat at once
+(GENRLTXT 309, no battle): the ledger's original side of decision 12's fix; row 3 (D-96) the Eye
+entered (the hero on its tile); row 4 (D-97) an ally sees the Disguise (Advanced: every stack as
+the army's best type, counts 0), so decision 16's `fix-optional` quirk exists; row 5 (A-70)
+Visions' answer counts Diplomacy but not Easy's +1 that the visit adds; row 6 an ally's hero not
+met (the owner test stays); row 7 (D-98) no human flight over an enemy hero on a Sanctuary (E12
+decision 43: refused for everyone, ADV-OBJ-011 amended and `verified`). **New: A-72** (row 4's
+control): the disguised hero's **owner** sees the disguise too (no viewer test at all); the
+survey's "the owner keeps its true army" (ADV-FOG-006) is then the engine's choice, not the
+original's: for increment 3's design note and checkpoint. No row needed the harness check's
+growth (§4 #36); the harness gained a Seer's texts (`seer_record`) and a quick view's army
+(`popup:army`).
 
 ### 6.3 What the build touches
 

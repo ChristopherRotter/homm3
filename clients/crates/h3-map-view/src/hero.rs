@@ -59,7 +59,9 @@ use alloc::vec::Vec;
 
 use h3_content::ArtifactSlotId;
 use h3_kernel::Handle;
-use h3_protocol::wire::game::{Formation, GameObservation, HeroDetails, HeroInfo, Loss, MapHero};
+use h3_protocol::wire::game::{
+    ArtifactPlace, Formation, GameObservation, HeroDetails, HeroInfo, Loss, MapHero,
+};
 use h3_ui::message::MessageBox;
 use h3_ui::stats::{HeroList, describe};
 use h3_ui::text::{Args, Catalogue};
@@ -490,6 +492,10 @@ pub struct Screen {
     /// 0x4E2F90; T3c2a): the host's, from the engine's hero model; none when it takes it or none
     /// is held.
     pub refusal: Option<Refusal>,
+    /// What the held artifact's drop on each worn position does in SoD, in the original's order
+    /// (`combination_prompt_after_equip` 0x4DC100; T3c2b1, design §6.13): the host's
+    /// ([`dropped`]); none when none is held.
+    pub dropped: [Option<Dropped>; POSITIONS],
 }
 
 /// Why the backpack refuses the artifact held on the cursor (`backpack_refusal_text` 0x4E2ED0;
@@ -500,6 +506,19 @@ pub enum Refusal {
     Full,
     /// The backpack carries no such artifact: a war machine (GENRLTXT 154 with its name).
     Large,
+}
+
+/// What the held artifact's drop on a worn position does in SoD (`combination_prompt_after_equip`
+/// 0x4DC100; E24 M6 T3c2b1, design §6.13): the player's memory of a combination's question (the
+/// player record's bits +0xE8; the client's, per session: the user's choice at T3c2b), each by the
+/// combination's number.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Dropped {
+    /// The held artifact is this combination: remembered, nothing asked.
+    Whole(u32),
+    /// The held part completes this combination there (the position's artifact off the hero):
+    /// its assembly asked once per player and combination, then remembered.
+    Completes(u32),
 }
 
 /// The question a worn artifact's right press asks in SoD (E24 M6 T3b2b2, design §6.9: in a yes/no
@@ -631,6 +650,49 @@ fn asks(sources: &Sources<'_>, artifacts: &[Option<u32>; POSITIONS]) -> [Option<
             .then(|| Ask::Assemble(u32::try_from(at).unwrap_or(u32::MAX)))
     };
     artifacts.map(|a| a.and_then(combination))
+}
+
+/// What a drop of artifact `held` on each worn position does in SoD (`combination_prompt_after_equip`
+/// 0x4DC100, design §6.13), with `artifacts` the worn ones without it (the screen's while it is
+/// held): a combination its own [`Dropped::Whole`] everywhere; a part, where it would complete its
+/// combination with the position's artifact gone (the original swaps it onto the cursor first),
+/// [`Dropped::Completes`]; none elsewhere and for any other artifact.
+#[must_use]
+pub fn dropped(
+    sources: &Sources<'_>,
+    artifacts: &[Option<u32>; POSITIONS],
+    held: u32,
+) -> [Option<Dropped>; POSITIONS] {
+    core::array::from_fn(|p| {
+        let mut after = *artifacts;
+        after[p] = Some(held);
+        asks(sources, &after)[p].map(|ask| match ask {
+            Ask::Disassemble => Dropped::Whole(held),
+            Ask::Assemble(whole) => Dropped::Completes(whole),
+        })
+    })
+}
+
+/// The combination the close's give-back of the held artifact to `to` remembers
+/// (`hero_screen_destroy` 0x4E1550's `hero_give_artifact` 0x4E3070, which asks nothing and builds
+/// nothing there; E24 M6 T3c2b2, design §6.14): a combination its own, a part the combination it
+/// completes at the worn position it goes to ([`Screen::dropped`]'s, the screen's while it is
+/// held: SoD's); none else (a part carried, an artifact of no combination, before SoD).
+#[must_use]
+pub fn given_back(screen: &Screen, to: ArtifactPlace) -> Option<u32> {
+    let at = match to {
+        ArtifactPlace::Worn { position } => screen.positions.iter().position(|&e| e == position),
+        ArtifactPlace::Backpack { .. } => None,
+    };
+    screen
+        .dropped
+        .iter()
+        .enumerate()
+        .find_map(|(p, dropped)| match *dropped {
+            Some(Dropped::Whole(c)) => Some(c),
+            Some(Dropped::Completes(c)) if at == Some(p) => Some(c),
+            _ => None,
+        })
 }
 
 /// A listed hero's quick view of `map_hero` and `info` in `view` (E24 M6 T3b2b2): the status
@@ -900,6 +962,7 @@ pub fn of(
         carried: details.backpack.len(),
         lit: [false; POSITIONS],
         refusal: None,
+        dropped: [None; POSITIONS],
     })
 }
 
@@ -1641,13 +1704,8 @@ pub fn pressed(screen: &Screen, id: u16, right: bool, texts: &Catalogue) -> Opti
             Some(match screen.asks.get(p).copied().flatten() {
                 Some(Ask::Disassemble) => asked(texts.text(BOX_DISASSEMBLE, &Args::new()), None),
                 Some(Ask::Assemble(whole)) => {
-                    let name = texts
-                        .known(&format!("artifact.{whole}"), &Args::new())
-                        .unwrap_or_default();
-                    asked(
-                        texts.text(BOX_ASSEMBLE, &Args::new().text("combination", &name)),
-                        Some((PICTURE_ARTIFACT, i32::try_from(whole).unwrap_or(-1))),
-                    )
+                    let Told { text, picture, .. } = assembly(texts, whole);
+                    asked(text, picture)
                 }
                 None => Pressed::Told(artifact_box(texts, artifact, spell)),
             })
@@ -1674,6 +1732,22 @@ pub fn pressed(screen: &Screen, id: u16, right: bool, texts: &Catalogue) -> Opti
         TACTICS => button("tactics"),
         SPLIT => button("split"),
         _ => told(screen, id, texts).map(Pressed::Told),
+    }
+}
+
+/// The assembly question of combination `whole` after a drop (`combination_prompt_after_equip`
+/// 0x4DC100, design §6.13): GENRLTXT 733 with the combination's name and its picture in a yes/no
+/// box centred on the screen, without the part's description (the right press's puts it first).
+#[must_use]
+pub fn assembly(texts: &Catalogue, whole: u32) -> Told {
+    let name = texts
+        .known(&format!("artifact.{whole}"), &Args::new())
+        .unwrap_or_default();
+    Told {
+        text: texts.text(BOX_ASSEMBLE, &Args::new().text("combination", &name)),
+        picture: Some((PICTURE_ARTIFACT, i32::try_from(whole).unwrap_or(-1))),
+        top: None,
+        asks: true,
     }
 }
 

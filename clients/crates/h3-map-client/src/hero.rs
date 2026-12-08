@@ -18,7 +18,12 @@
 //! button's text, the army's creature dialog held at the hero screen's place
 //! (`h3_map_view::creature::open`) and a listed hero's quick view held at its place
 //! (`h3_map_view::hero::quick_view` on the layout's `hero_quick_view`), each with its box printed;
-//! the left button's Catapult box.
+//! the left button's Catapult box. Since T3c2b1 (§6.13) the right button pressed and released
+//! (`rclick:<x>,<y>`: a combination's question stays, modal), its yes the engine's assembly or
+//! disassembly, a drop's question (`h3_map_view::hero::dropped`) with its move and assembly
+//! played at the answer; while a drop's question shows the hero's artifacts are printed with its
+//! move applied to a copy (the original's hero wears the artifact then). Each run begins with no
+//! combination asked (a new game's player record).
 //! *Provisional* (the agent's): the hero is on the map, not a town's visitor (the situations put
 //! none in a town).
 
@@ -30,7 +35,7 @@ use h3_contracts::PlayerId;
 use h3_formats::lod::LodArchive;
 use h3_game::{Actor, NoopSink};
 use h3_map_view::batch::{self, Batch};
-use h3_map_view::compose::compose;
+use h3_map_view::compose::{FORMAT, compose};
 use h3_map_view::creature::{self, Sources};
 use h3_map_view::finds;
 use h3_map_view::hero::{self, Answer, Child, Held, Kit, Open, Portraits};
@@ -68,6 +73,9 @@ pub struct Options {
     /// The modal creature dialog's creature shown at this group and frame (`--shown`: the
     /// original's at its capture).
     pub shown: Option<[u32; 2]>,
+    /// The mouse kept there after the inputs (`--pointer`, the harness's kept pointer; T3c2b2):
+    /// an artifact held on the cursor drawn there, as the original's screen shows it.
+    pub pointer: Option<[i32; 2]>,
 }
 
 /// One input, a point on the screen.
@@ -81,6 +89,9 @@ pub enum Input {
     /// The right button pressed there and held, the mouse moved there first (`rpress:<x>,<y>`):
     /// the box it shows, without buttons.
     RightPress([i32; 2]),
+    /// The right button pressed and released there, the mouse moved there first
+    /// (`rclick:<x>,<y>`, T3c2b1): a question's box stays (modal), a held box goes.
+    RightClick([i32; 2]),
     /// A key pressed and released (`key:<name>`, T3c1), by the original's scan code.
     Key(u8),
 }
@@ -100,7 +111,7 @@ fn scan(name: &str) -> Option<u8> {
 }
 
 /// An input (`hover:<x>,<y>`, `click:<x>,<y>`, `sclick:<x>,<y>`, `rpress:<x>,<y>`,
-/// `key:<name>`).
+/// `rclick:<x>,<y>`, `key:<name>`).
 fn input(text: &str) -> Option<Input> {
     let (verb, spot) = text.split_once(':')?;
     if verb == "key" {
@@ -113,18 +124,19 @@ fn input(text: &str) -> Option<Input> {
         "click" => Some(Input::Click(at, false)),
         "sclick" => Some(Input::Click(at, true)),
         "rpress" => Some(Input::RightPress(at)),
+        "rclick" => Some(Input::RightClick(at)),
         _ => None,
     }
 }
 
 impl Options {
     /// Parses `<situation.toml> --out <png> [--hero <k>] [--input <input>]... [--shown
-    /// <group>,<frame>] [--install <dir>] [--map <dir>] [--packs <dir>]`.
+    /// <group>,<frame>] [--pointer <x>,<y>] [--install <dir>] [--map <dir>] [--packs <dir>]`.
     ///
     /// # Errors
     /// An argument not understood.
     pub fn parse(args: &[String]) -> Result<Self, String> {
-        let (mut file, mut hero, mut shown) = (None, 0, None);
+        let (mut file, mut hero, mut shown, mut pointer) = (None, 0, None, None);
         let (mut install, mut map, mut packs, mut out) = (None, None, None, None);
         let mut inputs = Vec::new();
         let mut rest = args.iter();
@@ -151,6 +163,12 @@ impl Options {
                         .and_then(|(g, f)| Some([g.parse().ok()?, f.parse().ok()?]));
                     shown = Some(pair.ok_or_else(|| format!("hero: `--shown {value}`"))?);
                 }
+                "--pointer" => {
+                    let pair = value
+                        .split_once(',')
+                        .and_then(|(x, y)| Some([x.parse().ok()?, y.parse().ok()?]));
+                    pointer = Some(pair.ok_or_else(|| format!("hero: `--pointer {value}`"))?);
+                }
                 "--install" => install = Some(PathBuf::from(value)),
                 "--map" => map = Some(PathBuf::from(value)),
                 "--packs" => packs = Some(PathBuf::from(value)),
@@ -167,6 +185,7 @@ impl Options {
             out: out.ok_or("hero: --out is required")?,
             inputs,
             shown,
+            pointer,
         })
     }
 }
@@ -295,6 +314,33 @@ impl Run<'_> {
             .ok_or_else(|| format!("hero {hero} holds no artifact at {:?}", held.place))
     }
 
+    /// [`Self::view`] on a copy of the engine's state after `command` (a drop's move a question
+    /// waits for, T3c2b1).
+    fn view_after(
+        &self,
+        command: GameCommand,
+        hero: u16,
+        held: Option<&Held>,
+    ) -> Result<GameObservation, String> {
+        let begun = &*self.begun;
+        let mut state = begun.state.clone();
+        let red = PlayerId::new(0);
+        let engine = command_to_engine(command).map_err(|e| format!("{e:?}"))?;
+        h3_game::apply(
+            &mut state,
+            &begun.rules,
+            Actor::Player(red),
+            engine,
+            &mut NoopSink,
+        )
+        .map_err(|e| format!("the drop's move refused: {e:?}"))?;
+        match held {
+            Some(held) => held::view(&state, &begun.rules, red, hero, held)
+                .ok_or_else(|| format!("hero {hero} holds no artifact at {:?}", held.place)),
+            None => Ok(observe(&state, &begun.rules, h3_game::Viewer::Player(red))),
+        }
+    }
+
     /// The screen and its window of hero `hero` in the engine's view now, with the artifact
     /// `held` on the cursor (T3c2a): the hero's without it, the positions that take it lit and
     /// the backpack's refusal (`held`'s reads).
@@ -309,8 +355,10 @@ impl Run<'_> {
         .ok_or_else(|| format!("no hero screen of hero {hero}"))?;
         if let Some(held) = held {
             let begun = &*self.begun;
-            screen.lit = held::lit(&begun.state, &begun.rules, hero, held, &screen.positions);
+            let takes = held::takes(&begun.state, &begun.rules, hero, held);
+            screen.lit = held::lit(&takes, held, &screen.positions);
             screen.refusal = held::refusal(&begun.state, &begun.rules, hero, held);
+            screen.dropped = hero::dropped(self.sources, &screen.artifacts, held.artifact);
         }
         // Red's colours, the viewer's (the situations' human); the situations' maps are SoD's.
         let window = hero::layout(self.layout, &screen, (0, true), self.sources.catalogue);
@@ -331,12 +379,11 @@ impl Run<'_> {
                     open.give(child, texts)
                 }
                 Answer::Command(command) => {
-                    self.lines.push(format!("command {command:?}"));
-                    if let Some(why) = self.apply(command)? {
-                        self.lines.push(format!("refused {why}"));
-                    }
-                    let (screen, window) = self.screen(self.hero, open.held())?;
-                    open.refresh(window, screen, texts);
+                    self.commands(open, vec![command])?;
+                    return Ok(false);
+                }
+                Answer::Commands(commands) => {
+                    self.commands(open, commands)?;
                     return Ok(false);
                 }
                 Answer::Refresh => {
@@ -371,14 +418,28 @@ impl Run<'_> {
         }
     }
 
+    /// `commands` applied by the engine in order, then the screen given its view again.
+    fn commands(&mut self, open: &mut Open, commands: Vec<GameCommand>) -> Result<(), String> {
+        for command in commands {
+            self.lines.push(format!("command {command:?}"));
+            if let Some(why) = self.apply(command)? {
+                self.lines.push(format!("refused {why}"));
+            }
+        }
+        let (screen, window) = self.screen(self.hero, open.held())?;
+        open.refresh(window, screen, self.sources.catalogue);
+        Ok(())
+    }
+
     /// The artifact held on `open`'s cursor given back at the close (`hero_screen_destroy`
-    /// 0x4E1550: `held::give_back`'s move), when one is held.
+    /// 0x4E1550: `held::back`'s place), when one is held.
     fn give_back(&mut self, open: &Open) -> Result<(), String> {
         let Some(held) = open.held() else {
             return Ok(());
         };
         let begun = &*self.begun;
-        if let Some(command) = held::give_back(&begun.state, &begun.rules, self.hero, held) {
+        let back = held::back(&begun.state, &begun.rules, self.hero, held);
+        if let Some(command) = back.and_then(|to| held::give_back(self.hero, held, to)) {
             self.lines.push(format!("given back {command:?}"));
             if let Some(why) = self.apply(command)? {
                 self.lines.push(format!("refused {why}"));
@@ -429,6 +490,14 @@ fn play(mut open: Open, run: &mut Run<'_>, inputs: &[Input]) -> Result<Option<Op
                 }
                 open.moved(at, texts);
                 open.press(at, (true, false), texts)
+            }
+            Input::RightClick(at) => {
+                open.moved(at, texts);
+                let pressed = open.press(at, (true, false), texts);
+                if run.play(&mut open, pressed)? {
+                    return Ok(None);
+                }
+                open.right_release()
             }
             Input::Key(code) => {
                 let by = format!("{code:#x}");
@@ -547,7 +616,11 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
     // The first hero's, the recording's (a kingdom row's press shows another).
     lines.extend(after(run.begun, &tables, hero_id));
     let held = shown.as_ref().and_then(Open::held);
-    let view = run.view(hero_id, held)?;
+    let view = match shown.as_ref().and_then(Open::pending) {
+        // A drop's question shows (T3c2b1): the original's hero wears the artifact already.
+        Some(command) => run.view_after(command, hero_id, held)?,
+        None => run.view(hero_id, held)?,
+    };
     let cursor = shown.as_ref().and_then(Open::cursor);
     lines.extend(artifacts_after(&view, hero_id, &positions, cursor));
     let mut draws = Vec::new();
@@ -582,7 +655,25 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
     for name in batch::names(&scene) {
         load(&mut batch, &name)?;
     }
-    let shown = compose(&scene, &batch, layout.frame).map_err(|e| e.to_string())?;
+    load(&mut batch, &layout.cursor.artifact_def)?;
+    let mut shown = compose(&scene, &batch, layout.frame).map_err(|e| e.to_string())?;
+    if let (Some(at), Some(frame)) = (options.pointer, cursor) {
+        // The artifact held on the cursor at the kept pointer (T3c2b2, design §6.14): its
+        // `artifact.def` frame centred there, the x rounded down to even (the original's drawing
+        // bug, 0x50CE04), as play's window draws it (`crate::dialogs`).
+        let def = &layout.cursor.artifact_def;
+        let sprite = batch
+            .sprite(&def.to_ascii_uppercase())
+            .ok_or_else(|| format!("{def}: not decoded"))?;
+        let [hx, hy] = layout
+            .cursor
+            .artifact_hot
+            .map(|v| u32::try_from(v).unwrap_or(0));
+        let cursor = h3_ui::cursor::Cursor::read(sprite, frame, (hx, hy), FORMAT)
+            .ok_or_else(|| format!("{def}: no frame {frame}"))?;
+        let [x, y] = crate::dialogs::drawn_at(at, bugs);
+        cursor.draw(&mut shown, x, y);
+    }
     write_png(&options.out, &h3_render::png::encode(&shown))?;
     Ok(lines)
 }
@@ -678,7 +769,7 @@ mod tests {
     fn the_options_parse() {
         let o = Options::parse(&args(
             "s.toml --out o.png --hero 1 --input hover:100,20 --install i --map m --packs p \
-             --input hover:-3,4 --input click:5,6 --input rpress:7,8",
+             --input hover:-3,4 --input click:5,6 --input rclick:9,10 --input rpress:7,8",
         ))
         .unwrap();
         assert_eq!(
@@ -694,6 +785,7 @@ mod tests {
                     Input::Hover([100, 20]),
                     Input::Hover([-3, 4]),
                     Input::Click([5, 6], false),
+                    Input::RightClick([9, 10]),
                     Input::RightPress([7, 8])
                 ]
             )

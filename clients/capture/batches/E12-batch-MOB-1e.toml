@@ -1,0 +1,90 @@
+# E12 batch MOB-1, part e, played by the capture harness (E12 T10; h3adv.py batch): the procedure
+# of experiments/specs/E12-batch-MOB-1e.toml as steps, on Easy, hot seat, Red and Blue human and
+# enemies, the starting bonus Gold. Day 1, Red: MOB-1-4e casts Disguise; MOB-1-5b casts Visions,
+# right-clicks M3 and visits it; End Turn. Blue: MOB-1-4f right-clicks MOB-1-4e (the enemy's view);
+# End Turn. Day 2, Red: the mark; End Turn. Blue: the popup again (the mark cleared). Each start's
+# draw is checked: M3's aggression must be 3 (`[[require]]`, at most 20 starts). The reads as part
+# d's (`popup`, `popup:lines`, `popup:army`, `popup_dump`, `hero:byte:0x10E` and `0x129`, `cast`,
+# `messages`, `monster:x,y`, `aggression:x,y`, a walk's `order`).
+
+spec = "experiments/specs/E12-batch-MOB-1e.toml"
+players = ["Red", "Blue"]
+difficulty = "easy"
+gold = true
+
+[[require]]
+what = "M3's aggression 3 (L 0, 1 and 2 give three answers)"
+monster = [13, 20]
+aggression = [3, 3]
+
+[[step]]
+encounter = "MOB-1-4e"
+hero = "MOB-1-4e"
+record = { "before (day 1, Red): MOB-1-4e's army; spell points; the Disguise mark (+0x10E)" = ["text:army: ", "hero:slots", "text:spell points: ", "hero:spell_points", "text:Disguise: ", "hero:byte:0x10E"] }
+note = { "the game's version; the difficulty; the teams" = ["map_kind", "difficulty", "teams"], "the starts" = "starts" }
+
+[[step]]
+encounter = "MOB-1-4e"
+hero = "MOB-1-4e"
+cast = "Disguise"
+record = { "the cast: messages; spell points; the Disguise mark after" = ["text:messages: ", "messages", "text:spell points: ", "cast:spell_points", "text:Disguise: ", "hero:byte:0x10E"] }
+
+# --- Day 1, Red: MOB-1-5b (Visions at aggression 3) ------------------------------------------------------
+
+[[step]]
+encounter = "MOB-1-5b"
+hero = "MOB-1-5b"
+record = { "before (day 1, Red): M3 (creature, count, aggression); MOB-1-5b's army; Red's gold" = ["text:M3: ", "monster:13,20", "text:aggression ", "aggression:13,20", "text:; MOB-1-5b: ", "hero:slots", "text:treasury: ", "treasury:red"] }
+
+[[step]]
+encounter = "MOB-1-5b"
+hero = "MOB-1-5b"
+cast = "Visions"
+record = { "the cast: messages; spell points; the Visions mark after" = ["text:messages: ", "messages", "text:spell points: ", "cast:spell_points", "text:Visions: ", "hero:byte:0x129"] }
+
+[[step]]
+encounter = "MOB-1-5b"
+hero = "MOB-1-5b"
+popup = [13, 20]
+record = { "M3's popup after the cast (Visions): the lines" = ["popup", "text:lines: ", "popup:lines"] }
+
+[[step]]
+encounter = "MOB-1-5b"
+hero = "MOB-1-5b"
+walk = [13, 20]
+answer = { join = "yes", "join for gold" = "yes", flee = "no" }
+battle = "auto"
+record = { "the visit of M3: the questions and boxes in order; battles; MOB-1-5b's army; Red's gold; M3's tile" = ["text:order: ", "order", "text:battles: ", "battles", "text:MOB-1-5b: ", "hero:slots", "text:treasury: ", "treasury:red", "text:M3: ", "monster:13,20"] }
+
+[[step]]
+encounter = "MOB-1-4e"
+end_turn = true
+
+# --- Day 1, Blue: the enemy's view; day 2 -----------------------------------------------------------------
+
+[[step]]
+encounter = "MOB-1-4e"
+hero = "MOB-1-4f"
+popup = [10, 10]
+popup_dump = "popup-MOB-1-4e-enemy"
+record = { "the control (day 1, Blue): the enemy's view of MOB-1-4e: the lines; the stacks shown (creature; the word under it); the Disguise mark" = ["popup", "text:lines: ", "popup:lines", "text:stacks: ", "popup:army", "text:words: <out>/popup-MOB-1-4e-enemy.xwd", "text:; Disguise: ", "hero[MOB-1-4e]:byte:0x10E"] }
+
+[[step]]
+encounter = "MOB-1-4e"
+end_turn = true
+
+[[step]]
+encounter = "MOB-1-4e"
+hero = "MOB-1-4e"
+record = { "day 2, Red: MOB-1-4e's Disguise mark" = ["text:Disguise: ", "hero:byte:0x10E", "text:; the date: ", "date"] }
+
+[[step]]
+encounter = "MOB-1-4e"
+end_turn = true
+
+[[step]]
+encounter = "MOB-1-4e"
+hero = "MOB-1-4f"
+popup = [10, 10]
+popup_dump = "popup-MOB-1-4e-enemy-day2"
+record = { "day 2, Blue: the enemy's view again: the lines; the stacks shown (creature; the word under it)" = ["popup", "text:lines: ", "popup:lines", "text:stacks: ", "popup:army", "text:words: <out>/popup-MOB-1-4e-enemy-day2.xwd"] }

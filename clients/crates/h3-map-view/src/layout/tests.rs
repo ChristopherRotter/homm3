@@ -33,6 +33,8 @@ book = 1
 battle_def = "crcombat.def"
 battle_frame = 6
 battle_hot = [0, 0]
+artifact_def = "artifact.def"
+artifact_hot = [22, 22]
 
 [dialog]
 place = [0, 0]

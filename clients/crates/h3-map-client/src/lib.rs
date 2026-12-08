@@ -35,7 +35,7 @@ mod dialogs;
 mod files;
 pub mod gate;
 pub mod hall;
-mod held;
+pub mod held;
 pub mod hero;
 mod hero_play;
 pub mod host;

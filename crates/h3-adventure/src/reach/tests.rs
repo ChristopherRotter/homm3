@@ -365,7 +365,8 @@ proptest! {
     /// siege); since E09 T8b2b one another team's visitor defends the same, a step onto that
     /// visitor included. E12 T8a: a Sanctuary (one tile, entered, not from above) under each of
     /// some heroes on land without an object, the mover's, its owner's other heroes' or blue's,
-    /// whose blue hero there no step of red's meets (ADV-OBJ-011).
+    /// whose blue hero there no step of red's meets (ADV-OBJ-011) and, since E12 decision 43, no
+    /// path enters, not even a flight's pass.
     #[test]
     fn the_query_and_move_hero_agree(
         cells in proptest::collection::vec(0usize..TILES.len(), 64),
@@ -527,6 +528,14 @@ proptest! {
             let origin = state.hero(HeroId::new(1)).unwrap().pos;
             for (pos, left) in reach.tiles() {
                 let path = reach.path(pos).unwrap();
+                // Over an explored tile: a hidden one is read without its heroes (a flight's pass,
+                // ADV-QUIRK-15), its walk cut there under the compromise as above.
+                let refuge = |tile: &Pos| {
+                    state.is_explored(RED, *tile)
+                        && (state.heroes().iter())
+                            .any(|h| h.pos == *tile && state.refuge(&rules.1, RED, h))
+                };
+                prop_assert!(!path.iter().any(refuge), "{:?}", path);
                 let mut moved = state.clone();
                 let mut events = walk_of(&mut moved, &rules, &store, 1, path.clone()).unwrap();
                 // E24 M5 T11b: a sighting comes with a step, before it.

@@ -2575,3 +2575,108 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   `EndTurn`. The other call sites pass a seed.
 - **Docs.** `docs/06-security.md`'s leaving seat (`shared/e31-t5d1-security`, #1536); the server
   lane's trap on `drive` and its inbox note.
+
+## T5e1 — the sweep's tool (2026-12-08, increment 5)
+
+- **Start.** A cloud clone; the PC's engine set staged at the start (`maps.tar` the PC's
+  `fb1dd29c…`). T5d1's PRs (#1537, #1536) merged. At T5d2's start the agent asked its two design
+  points; the user asked why the task is the ai lane's (AI-Q64): T5d2 moved to the server lane's
+  inbox with the design points found (the map's computer-only colours and a `[[map]]`'s list, the
+  offer's and the listed game's marks, the seats, the start's `drive`, the journal's players),
+  the exit's server part now the handed-over colours; T5e cut into its tool (T5e1) and its first
+  full run (T5e2). The VM restarted during the setup's baseline (the tools installed); `master`'s
+  CI the baseline.
+- **The census** (`h3_game::computer::Census`, re-exported): the level-ups and the other
+  decisions `choose` answers by `default_answer` (its two `AI-STUB-6` returns) and the errands
+  `Errand::resume` drops at a refused step (`AI-STUB-28`). The defaults are counted in the
+  memory's `Trace` beside the record (`Memory::defaulted`), the drops in the turn's `Record`
+  (`trace::Dropped`, the errand's `Ctx` writes only the record), carried over the turn start's new
+  record; `Memory::take_census` takes both. Like the record: counted always, never a choice's
+  input, never encoded, hashed or compared (`Dropped`'s and `Trace`'s equality always true), so
+  no version moved. `h3_sim::computer::Host::take_census` per hosted player.
+- **The tool** (`h3-cli`'s `src/ai/sweep.rs`, `h3 ai sweep <maps>… [--days 28] [--profiles
+  base:faithful,base:strict-fixed] [--difficulties 0,1,2,3,4] [--seed 1] [--threads <cores>]
+  [--out target/sweep] [--checked] [--hang-s 1800]`; `--summary true` for the summary alone): one
+  `Host::every` game per map, profile and difficulty (seed `--seed` + the difficulty: the verify's
+  `original_data` example's games at seed 1), on worker threads; each result its own TOML file
+  (`<out>/<profile>/d<n>/<map>.toml`, written whole by a rename), a run skipping the games with
+  one. A marker (`….started`, the starts counted) before each game: started twice without a
+  result, `lost`; a game past `--hang-s` is written `hung` and ends the run (its thread cannot be
+  stopped). A panic is `panicked`, a map that does not read or import `unplayable`. Counted per
+  game: refusals, stalls, turns past `turn_bound`, with `--checked` the commands that differ on a
+  copy of the host, the census (the decisions' kinds by `h3_game::decision`'s variant), and each
+  computer turn's wall time (from its player's acting to its turn's end: its battles and answers
+  in it): the sum, the count, the worst with its day and player. Where `play` stops the tool falls
+  back as the server's `drive` (the system's default answer, else the turn's end) and plays on, a
+  turn past its bound ended so; a refused battle command or system step is `stuck`. The summary
+  (`<out>/summary.md`, printed): the totals, the decisions' kinds, the games with a problem, the
+  turns by map size (mean and worst, the budget's input), every map's row.
+- **Checked.** The test (`h3-cli`'s `tests.rs`): its game on the town map equals `play`'s (the
+  hash, turns and commands), `--checked` finds nothing, a second run skips it, a marker of two
+  starts is `lost`, a file that is no map `unplayable` (both difficulties), the summary's lines
+  and the command line's refusals. `h3-game`: the level-up default counted once (no turn in the
+  memory), a refused army step's drop counted once with the memory unchanged; `h3-sim`: the
+  host's census per seat. A first run (release, two threads): Arrogance, Dead and Buried and Myth
+  and Legend at Easy and Impossible to day 3, 6 games in 5 s, no problem, no default, no drop;
+  Myth and Legend's computer turns 125 ms (Easy) and 192 ms (Impossible) on average, the worst
+  295 ms. The scoped verify with the original data: every step passes but coverage and
+  `original-data`, whose debug sweep was stopped after 75 minutes; coverage's only gap of the
+  branch (the level-up default's `?`, never `None` with a level-up open) closed, `setup.rs` 953 is
+  `master`'s own (the adventure lane's note); the sweep in release by hand: 800 games of the 160
+  shipped maps (difficulties 0 to 4, the five month maps to day 28), 28 350 turns, 1 187 727
+  commands (61 417 answers, 264 549 battle commands), the longest turn 170, no refusal, stall or
+  turn past its bound. `cargo clippy` of `h3-cli` clean. Bench: `computer-turns-towns-36`
+  −0.35 % against its baseline file, the rest inside their gates.
+
+## T5e2 — the sweep's first full run (2026-12-08, increment 5)
+
+- **Start.** A cloud clone; the PC's engine set staged at the start (`maps.tar` the PC's
+  `fb1dd29c…`, as T5e1's). T5e1's PR (#1548) merged. The VM restarted during the setup's
+  baseline (the tools installed; `master`'s CI the baseline). The user (AI-Q65): T5e2 cut by
+  profile at first (about three hours each, as estimated at T5), then taken whole once the
+  faithful run had taken 52 minutes. No code changed; the tool as T5e1 built it, in release.
+- **The runs.** `h3 ai sweep original-data/install/Maps --days 28 --profiles <one> --difficulties
+  0,1,2,3,4 --threads 2` (no `--checked`), each profile on its own with nothing else running,
+  rerun by a driver script until every game had a result. Faithful: 800 games in 52 minutes
+  (21:29 to 22:22), of which 30 minutes one hung game held a thread (`--hang-s 1800`), then a
+  second run of 13 minutes for the 267 games left; the games themselves 4 448 s, about 37
+  minutes on two CPUs. Strict-fixed: 800 games in 36 minutes in one run (`--hang-s 300`; the
+  faithful run's longest game 63 s, Myth and Legend at Impossible), 4 285 s. So a profile to day 28 takes
+  about 40 minutes, not three hours.
+- **Counts.** 1 599 games played to the end of day 28, one hung. No refusal, stall, turn past
+  its bound, defaulted level-up or decision, or dropped errand in either profile. Faithful:
+  103 964 computer turns, 4 950 220 commands (346 243 answers, 1 095 919 battle commands);
+  strict-fixed: 104 160 turns, 4 912 244 commands (343 439 answers, 1 088 251 battle commands).
+  The longest turn 503 frame commands (Battle of the Sexes Allied, faithful, Hard), the next
+  265 (Myth and Legend, strict-fixed, Expert), each within its bound.
+- **Finding 1: an endless battle** (faithful, Island King Allied, Normal, seed 2; reproduced
+  with `h3 ai sweep "…/Island King Allied.h3m" --profiles base:faithful --difficulties 1`).
+  On day 25 player 2's hero 54 (Pyre) attacks neutral Wights at (45, 87, 0). After 5 000 battle
+  commands the battle is at round 1 661: the hero's last stack, one Psychic Elemental (44 of 75
+  hit points), stands on hex 73 and attacks each round; the Wights left, two stacks of 2 and 4
+  on hexes 57 and 74, Defend every turn. The elemental's damage is halved against them
+  (BAT-DMG-010, mind-immune: at most 14, 20 × 1.45 halved, under a Wight's 18 hit points) and the top Wight regenerates at its turn, so neither side ever loses a creature.
+  Nothing bounds a battle's rounds (the engine, `Host::battle`, the sweep's turn bound counts
+  frame commands only), so the game hangs. Found by attaching `gdb` to the hung game
+  (`Host::battle` called about 4 000 times a second) and a throwaway diagnostic in the sweep
+  (never committed). The strict-fixed game at the same seed differs before day 25 and plays
+  through. Open: whether the original's battle ends there (a round guard, the computer's
+  retreat, the neutral side's stand read in `h3-battle-ai`, the battle lane's); T5f1.
+- **Finding 2: a hang costs the run.** A game that never ends holds its thread for `--hang-s`
+  and then ends the run; a battle's own bound in the sweep would record it as a problem and go
+  on (T5f1).
+- **Finding 3: the times** (wall time per computer turn, two games at once on two CPUs; ADR-0030
+  point 13's interim budget 50 ms):
+
+  | size | faithful mean | worst | strict-fixed mean | worst |
+  |---|---|---|---|---|
+  | S (36) | 10.0 ms | 319 ms (Good to Go, Hard, day 17) | 9.6 ms | 161 ms |
+  | M (72) | 31.5 ms | 411 ms (Wings of War, Impossible, day 9) | 29.7 ms | 599 ms (And One for All, Expert, day 28) |
+  | L (108) | 52.4 ms | 439 ms (Peaceful Ending, Easy, day 16) | 50.1 ms | 441 ms |
+  | XL (144) | 92.9 ms | 611 ms (Myth and Legend, Impossible, day 23) | 91.5 ms | 516 ms |
+
+  41 maps average over 50 ms over both profiles (every XL map but two, most L maps, five M
+  maps); Myth and Legend 211 ms, Race for Ardintinny 131 ms, War of the Mighty 111 ms. The
+  budget per map size is T5i's (its sweep on the final code).
+- **Cut** (the user's checkpoint is T5i's): T5f1 the endless battle and the sweep's battle
+  bound; T5f2 the 503-command turn read (a loop inside its bound, or a long legitimate turn).

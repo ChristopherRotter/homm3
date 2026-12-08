@@ -19,6 +19,9 @@ use h3_map::writer::{
 const MONSTER_CLASS: u32 = 54;
 /// Object class of a resource pile (subclass = resource id, [`RESOURCES`] order).
 const PILE_CLASS: u32 = 79;
+/// Object class of a Seer's Hut (E12 T10; subclass the picture's: 0 `AVXseer0`, 1 `AVXseey0`, 2
+/// `AVXseeb0`).
+pub const SEER_HUT_CLASS: u32 = 83;
 /// The group rows of `SPTRAITS.TXT`, which are not spells.
 const SPELL_GROUPS: [&str; 3] = ["Adventure Spells", "Combat Spells", "Creature Abilities"];
 /// Resource names in `RESTYPES.TXT` order (specialty descriptions, resource piles).
@@ -91,8 +94,12 @@ pub struct Tables {
     /// teleporters; since E08 T109a the fifteen bonus visitables; since E08 T109b the School of
     /// War; since E08 T119 the creature banks; since E09 T34 the Tavern and the Den of Thieves;
     /// since E08 T128 the trades and services), in the file's order; since E08 T138 the Market of
-    /// Time last ([`ObjectTemplate::market_of_time`]: the file has none).
+    /// Time last ([`ObjectTemplate::market_of_time`]: the file has none); since E12 T10 the Eye
+    /// of the Magi and the Hut of the Magi.
     pub plains: Vec<ObjectTemplate>,
+    /// Seer's Hut templates (`Objects.txt`, class [`SEER_HUT_CLASS`]; E12 T10), in the file's
+    /// order.
+    pub seers: Vec<ObjectTemplate>,
     /// Town templates (`Objects.txt`, class [`TOWN_OBJECT`]) as (faction, template; E04c T5b).
     pub towns: Vec<(u32, ObjectTemplate)>,
     /// Templates of the objects that hand a visiting hero something, with a body (`Objects.txt`,
@@ -265,6 +272,10 @@ impl Tables {
             .cloned()
             .chain(std::iter::once(ObjectTemplate::market_of_time()))
             .collect();
+        let seers = of_class(SEER_HUT_CLASS)
+            .into_iter()
+            .map(|(_, t)| t)
+            .collect();
         let rewards = templates
             .iter()
             .filter(|t| is_reward(t.class))
@@ -290,6 +301,7 @@ impl Tables {
             piles,
             grounds,
             plains,
+            seers,
             towns,
             rewards,
             ownables,
@@ -377,7 +389,8 @@ mod tests {
              AVXsirn0.def {mask} 92 0 0 0\nAVXbnk70.def {mask} 16 6 0 0\n\
              AVXgyne0.def {mask} 84 0 0 0\nAVSutop0.def {mask} 25 0 0 0\n\
              AVAdlic0.def {mask} 24 0 0 0\nAVAwre20.def {mask} 85 0 0 0\n\
-             AvXAltar.def {mask} 2 0 0 0\navxfgld.def {mask} 213 0 0 0\n"
+             AvXAltar.def {mask} 2 0 0 0\navxfgld.def {mask} 213 0 0 0\n\
+             AVXeyem0.def {mask} 27 0 0 0\nAVXseey0.def {mask} 83 1 0 0\n"
         );
         let (heroes, creatures) = (table(&["Orrin"]), table(&["Pikeman"]));
         let (skills, spells) = (table(&["Archery"]), table(&["Combat Spells", "Bless"]));
@@ -411,7 +424,8 @@ mod tests {
         assert_eq!(grounds, [("AVXcf0.def", 222), ("AVXcg5.def", 223)]);
         // The Cartographers (E08 T32a); the Refugee Camp (E08 T89a); the teleporters (E08 T99a);
         // two bonus visitables (E08 T109a); the five bank classes (E08 T119); two trades (E08
-        // T128); the Market of Time last, which the file lacks (E08 T138).
+        // T128); the Eye of the Magi (E12 T10); the Market of Time last, which the file lacks
+        // (E08 T138).
         let plains: Vec<_> = t.plains.iter().map(|p| (p.def.as_str(), p.class)).collect();
         assert_eq!(
             plains,
@@ -432,9 +446,17 @@ mod tests {
                 ("AVAwre20.def", 85),
                 ("AvXAltar.def", 2),
                 ("avxfgld.def", 213),
+                ("AVXeyem0.def", 27),
                 ("AVXmktt0.def", 50),
             ]
         );
+        // A Seer's Hut (E12 T10).
+        let seers: Vec<_> = t
+            .seers
+            .iter()
+            .map(|s| (s.def.as_str(), s.subclass))
+            .collect();
+        assert_eq!(seers, [("AVXseey0.def", 1)]);
         // A mine and a Lighthouse (E08 T78); a dwelling and a random dwelling (E08 T89a); the
         // anti-magic garrisons (E08 T109a).
         let ownables: Vec<_> = t

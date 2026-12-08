@@ -25,6 +25,16 @@
 //! - **A visitor's Dismiss** (§6.6): the host names the viewer's heroes standing on a town's
 //!   entrance at the opening (`h3_map_view::town::played::visiting`): the screen's moves move no
 //!   hero on the map.
+//! - **The artifacts' moves** (E24 M6 T3c2b2, design §6.14; `MCL-STUB-105` lifted): with a session
+//!   that reads them (`Session::artifact_moves`) a worn or carried artifact is picked up onto the
+//!   cursor, dropped, swapped and refused as `h3-map-view hero` plays them (T3c2a, §6.12), the
+//!   screen drawn from the session's reads while one is held (`Session::artifact_held`: the
+//!   host's G read, `MCL-STUB-106`), each drop one management command (a drop's question in SoD
+//!   asked once per player and combination, T3c2b1: the session keeps the player's memory,
+//!   `Session::combinations`, `remember`); the close (Exit's, and before Dismiss's dismissal)
+//!   gives a held artifact back by the engine's move. The cursor is the held artifact's
+//!   (`mouse_set_cursor(artifact, 4)`, [`HeroScreen::artifact`]) while nothing shows over the
+//!   screen.
 //!
 //! *Provisional* (the agent's): an engine's refusal of a move is told in play's report and the
 //! screen drawn again from the view as it is; the session's error closes the screen (told). The
@@ -33,7 +43,7 @@
 use h3_formats::lod::LodArchive;
 use h3_map_view::batch::{self, Batch};
 use h3_map_view::creature::{self, Sources};
-use h3_map_view::hero::{self, Answer, Child, Kit, Open, Portraits};
+use h3_map_view::hero::{self, Answer, Child, Held, Kit, Open, Portraits};
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::scene::{Draw, Scene};
 use h3_map_view::tables::ViewArt;
@@ -103,12 +113,15 @@ fn view(s: &dyn Session) -> Result<GameObservation, String> {
     s.view().ok_or_else(|| "the session gives no view".into())
 }
 
-/// The screen of hero `hero` in `view` and its window laid out (the module's documentation).
+/// The screen of hero `hero` in the session's view and its window laid out (the module's
+/// documentation); with the artifact `held` on the cursor (T3c2b2, design §6.14) the session's
+/// reads of the engine (`Session::artifact_held`): the hero without it, the positions that take
+/// it lit, the backpack's refusal and, in SoD, what a drop does on each position.
 fn shown(
     fixed: &Fixed<'_>,
     s: &dyn Session,
-    view: &GameObservation,
     hero: u16,
+    held: Option<&Held>,
 ) -> Result<(hero::Screen, MessageBox), String> {
     let sources = sources(fixed, s);
     let portraits = Portraits {
@@ -116,13 +129,32 @@ fn shown(
         small: &fixed.art.lists.portraits,
     };
     let visiting = fixed.no_dismiss || fixed.visitors.contains(&hero);
-    let screen = hero::of(
+    let (view, read) = match held {
+        Some(held) => {
+            let read = s.artifact_held(hero, held).ok_or_else(|| {
+                format!(
+                    "the session reads no hero {hero} without its artifact at {:?}",
+                    held.place
+                )
+            })?;
+            (read.view, Some((read.takes, read.refusal, held)))
+        }
+        None => (view(s)?, None),
+    };
+    let mut screen = hero::of(
         &sources,
-        view,
+        &view,
         hero,
         (&fixed.layout.hero, portraits, visiting),
     )
     .ok_or_else(|| format!("no hero screen of hero {hero} in the view"))?;
+    if let Some((takes, refusal, held)) = read {
+        screen.lit = crate::held::lit(&takes, held, &screen.positions);
+        screen.refusal = refusal;
+        if fixed.sod {
+            screen.dropped = hero::dropped(&sources, &screen.artifacts, held.artifact);
+        }
+    }
     let window = hero::layout(
         &fixed.layout.hero,
         &screen,
@@ -158,7 +190,6 @@ impl<'a> HeroScreen<'a> {
     /// # Errors
     /// No view, no screen of the hero in it, or an asset that does not decode.
     pub(crate) fn open(s: &dyn Session, fixed: Fixed<'a>, hero: u16) -> Result<Self, String> {
-        let view = view(s)?;
         let mut batch = Batch::default();
         let layout = fixed.layout;
         let described = [&layout.stats.morale_described, &layout.stats.luck_described];
@@ -190,10 +221,15 @@ impl<'a> HeroScreen<'a> {
                 (fixed.player, fixed.bugs),
             )
         };
-        let (screen, window) = shown(&fixed, s, &view, hero)?;
+        let (screen, window) = shown(&fixed, s, hero, None)?;
+        let mut open =
+            Open::new(window, screen, Memory::new(fixed.bugs)).with_combinations(s.combinations());
+        if s.artifact_moves() {
+            open = open.with_artifact_moves();
+        }
         let mut opened = Self {
             fixed,
-            open: Open::new(window, screen, Memory::new(fixed.bugs)),
+            open,
             batch,
             question,
             sizes,
@@ -233,9 +269,15 @@ impl<'a> HeroScreen<'a> {
         loop {
             answer = match answer {
                 Answer::Nothing => return Ok(()),
-                // stub: MCL-STUB-105 (the artifacts' moves in play: the screen is made without
-                // them, so it never asks a refresh for a held artifact; T3c2b)
-                Answer::Changed | Answer::Refresh => {
+                Answer::Changed => {
+                    self.changed = true;
+                    return Ok(());
+                }
+                // An artifact picked up or put back (T3c2b2): the hero without the held one.
+                Answer::Refresh => {
+                    let (screen, window) = shown(&self.fixed, &*s, self.hero, self.open.held())?;
+                    self.open.refresh(window, screen, texts);
+                    self.decode_shown()?;
                     self.changed = true;
                     return Ok(());
                 }
@@ -281,16 +323,12 @@ impl<'a> HeroScreen<'a> {
                     answer
                 }
                 Answer::Command(command) => {
-                    let refused = s.manage(now, command.clone())?;
-                    self.lines.push(match refused {
-                        None => format!("the hero screen's {command:?} taken"),
-                        Some(why) => format!("the hero screen's {command:?} refused: {why}"),
-                    });
-                    let view = view(s)?;
-                    let (screen, window) = shown(&self.fixed, &*s, &view, self.hero)?;
-                    self.open.refresh(window, screen, texts);
-                    self.decode_shown()?;
-                    self.changed = true;
+                    self.managed(s, vec![command], now)?;
+                    return Ok(());
+                }
+                // A drop's move and its question's assembly (T3c2b1), played in order.
+                Answer::Commands(commands) => {
+                    self.managed(s, commands, now)?;
                     return Ok(());
                 }
                 Answer::Hero(k) => {
@@ -300,8 +338,7 @@ impl<'a> HeroScreen<'a> {
                         .heroes
                         .get(k)
                         .ok_or_else(|| format!("no hero listed at row {k}"))?;
-                    let view = view(s)?;
-                    let (screen, window) = shown(&self.fixed, &*s, &view, hero)?;
+                    let (screen, window) = shown(&self.fixed, &*s, hero, None)?;
                     self.hero = hero;
                     self.open.show(window, screen);
                     self.lines
@@ -311,14 +348,16 @@ impl<'a> HeroScreen<'a> {
                     return Ok(());
                 }
                 Answer::Exit => {
-                    self.lines.push("the hero screen closed".into());
                     self.closed = true;
                     self.changed = true;
+                    self.give_back(s, now)?;
+                    self.lines.push("the hero screen closed".into());
                     return Ok(());
                 }
                 Answer::Dismiss => {
                     self.closed = true;
                     self.changed = true;
+                    self.give_back(s, now)?;
                     let manage = Manage::Dismiss { hero: self.hero };
                     match s.manage(now, GameCommand::Manage { manage })? {
                         None => {
@@ -337,6 +376,56 @@ impl<'a> HeroScreen<'a> {
                 }
             };
         }
+    }
+
+    /// The close (Exit's, before Dismiss's dismissal; T3c2b2, design §6.14): the artifact held on
+    /// the cursor given back (`hero_screen_destroy` 0x4E1550: `hero_give_artifact` 0x4E3070, no
+    /// question, no build) by the engine's move to the place the session reads, the combination
+    /// it completes or is remembered (`hero::given_back`); the screen's combinations kept by the
+    /// session for the player's next screen.
+    fn give_back(&mut self, s: &mut dyn Session, now: u64) -> Result<(), String> {
+        let mut combinations = self.open.combinations().clone();
+        if let Some(held) = self.open.held().copied() {
+            let read = s.artifact_held(self.hero, &held).ok_or_else(|| {
+                format!(
+                    "the session reads no hero {} without its artifact at {:?}",
+                    self.hero, held.place
+                )
+            })?;
+            combinations.extend(hero::given_back(&self.open.screen, read.back));
+            if let Some(command) = crate::held::give_back(self.hero, &held, read.back) {
+                let refused = s.manage(now, command.clone())?;
+                self.lines.push(match refused {
+                    None => format!("the hero screen gave back {command:?}"),
+                    Some(why) => format!("the hero screen's give-back {command:?} refused: {why}"),
+                });
+            }
+        }
+        s.remember(combinations);
+        Ok(())
+    }
+
+    /// `commands` played by the session in order at the host's `now`, then the screen given the
+    /// engine's view again.
+    fn managed(
+        &mut self,
+        s: &mut dyn Session,
+        commands: Vec<GameCommand>,
+        now: u64,
+    ) -> Result<(), String> {
+        let texts = self.fixed.catalogue;
+        for command in commands {
+            let refused = s.manage(now, command.clone())?;
+            self.lines.push(match refused {
+                None => format!("the hero screen's {command:?} taken"),
+                Some(why) => format!("the hero screen's {command:?} refused: {why}"),
+            });
+        }
+        let (screen, window) = shown(&self.fixed, &*s, self.hero, self.open.held())?;
+        self.open.refresh(window, screen, texts);
+        self.decode_shown()?;
+        self.changed = true;
+        Ok(())
     }
 
     /// `input` given to the screen at the host's `now` (the module's documentation).
@@ -390,6 +479,7 @@ impl<'a> HeroScreen<'a> {
             return;
         }
         if let Err(why) = self.take(s, input, now) {
+            s.remember(self.open.combinations().clone());
             self.lines.push(format!("the hero screen closed: {why}"));
             self.closed = true;
             self.changed = true;
@@ -430,6 +520,12 @@ impl<'a> HeroScreen<'a> {
             Some(Child::Creature(c)) => c.asked.is_some(),
             _ => false,
         }
+    }
+
+    /// The artifact held on the cursor while nothing shows over the screen (T3c2b2: the
+    /// cursor's `artifact.def` frame, `hero::Open::cursor`), none.
+    pub(crate) fn artifact(&self) -> Option<u32> {
+        self.open.cursor()
     }
 
     /// Whether a held popup hides the cursor.
@@ -502,6 +598,10 @@ impl Dialog for Hosted<'_, '_> {
 
     fn hides_cursor(&self) -> bool {
         self.screen.hides_cursor()
+    }
+
+    fn artifact(&self) -> Option<u32> {
+        self.screen.artifact()
     }
 
     fn closed(&self) -> Option<Closed> {

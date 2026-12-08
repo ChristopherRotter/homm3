@@ -1,6 +1,7 @@
-//! The Sanctuary's passage (ADV-OBJ-011; E12 T8a, E12's increment 1 design note §3, §4): a hero
-//! standing on a Sanctuary's entrance is met by no hero of another owner. Its visit, a message
-//! read, is the Sign's (`AdventureState::visit`, ADV-OBJ-010).
+//! The Sanctuary's passage (ADV-OBJ-011; E12 T8a, E12's increment 1 design note §3, §4; E12
+//! decision 43): a hero standing on a Sanctuary's entrance is met by no hero of another owner,
+//! whose every step there is refused. Its visit, a message read, is the Sign's
+//! (`AdventureState::visit`, ADV-OBJ-010).
 
 use h3_contracts::PlayerId;
 
@@ -19,10 +20,12 @@ impl AdventureState {
     /// Whether `other`, a hero on the map, is in refuge from the heroes of `owner` (ADV-OBJ-011;
     /// E12 decision 22, the design note §3): it is of another owner (an ally's too: the owner
     /// test, as `pathfinder_expand` 0x4B2842 compares the hero records' owners; batch MOB-1's row
-    /// 6 may make it the team's) and stands on a Sanctuary's entrance ([`Self::sanctuary_at`]). A
-    /// step of `owner`'s hero toward it neither meets nor fights it: a walker's is refused as onto
-    /// a blocked tile (`check_step`), a flight passes over it and never stops there, a water walk
-    /// never steps there (`passage`), and the reachable tiles leave it out (`Reach`). Asked only
+    /// 6 kept it the owner's) and stands on a Sanctuary's entrance ([`Self::sanctuary_at`]). A
+    /// step of `owner`'s hero toward it neither meets nor fights it: since E12 decision 43 (batch
+    /// MOB-1's row 7: the original offers a flyer no path over it) every step there is refused as
+    /// onto a blocked tile, neither a pass nor a stop: a walker's (`check_step`), a flight's and a
+    /// water walk's (`passage`); the reachable tiles leave it out (`Reach`), and the computer's
+    /// search goes past it in no mode (a recorded deviation from its reading). Asked only
     /// where a step meets another hero, which is rare, so no hot loop pays for it; out of line, and
     /// on a map without a Sanctuary ([`super::StaticMap::any_sanctuary`]) answered at once.
     // rule: ADV-OBJ-011

@@ -225,6 +225,7 @@ fn each_players_start_records_its_reserve_weights_experience_and_threats() {
             heroes: vec![(RED_HERO, bookless(1_098_711_040))],
             threats: vec![(BLUE_HERO, 5_000_000)],
             towns: vec![(T0, 1)],
+            ..Record::default()
         }
     );
     // Gold: (1 750 × f32(0.1) + 1 250) / 3 000; wood: 5 over means of 0, below 1 / f32(0.1).
@@ -248,6 +249,7 @@ fn each_players_start_records_its_reserve_weights_experience_and_threats() {
             heroes: vec![(BLUE_HERO, bookless(1_084_898_673))],
             threats: vec![(RED_HERO, 5_000_000)],
             towns: vec![(T1, 1)],
+            ..Record::default()
         }
     );
     assert_eq!(

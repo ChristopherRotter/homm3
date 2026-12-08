@@ -17,9 +17,9 @@ use h3_map::{Limits, MAP_IMPORT_VERSION, writer};
 use h3_map_view::creature::{self, At, Sources};
 use h3_map_view::engine;
 use h3_map_view::hero::{
-    self, ARMY, Answer, Ask, BACKPACK, COUNTS, Child, DISMISS, FRAMES, HeroLayout, Kit, LEFT, LIST,
-    LIST_FRAME, LOOSE, MORALE, Opening, PORTRAIT, Portraits, Pressed, RIGHT, Refusal, SKILLS,
-    SPLIT, Screen, Skill, TACTICS, TIGHT, Told, UNDER, WORN,
+    self, ARMY, Answer, Ask, BACKPACK, COUNTS, Child, DISMISS, Dropped, FRAMES, HeroLayout, Kit,
+    LEFT, LIST, LIST_FRAME, LOOSE, MORALE, Opening, PORTRAIT, Portraits, Pressed, RIGHT, Refusal,
+    SKILLS, SPLIT, Screen, Skill, TACTICS, TIGHT, Told, UNDER, WORN,
 };
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::split::Shared;
@@ -666,6 +666,7 @@ fn a_screen() -> Screen {
         carried: 3,
         lit: [false; hero::POSITIONS],
         refusal: None,
+        dropped: [None; hero::POSITIONS],
     }
 }
 
@@ -2265,4 +2266,235 @@ fn with_an_artifact_held_the_other_presses_take_nothing() {
         let at = centre(&still.window.message, id);
         assert_eq!(still.press(at, (false, false), &texts), Answer::Nothing);
     }
+}
+
+// T3c2b1 (design §6.13): SoD's combinations' questions.
+
+#[test]
+fn a_drop_completes_a_combination_where_the_position_s_artifact_leaves() {
+    let (_, manifest) = game();
+    let texts = catalogue();
+    let sources = Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &texts,
+    };
+    let (captain, necklace, hat, alliance) = (
+        artifact_number("base:sea_captains_hat"),
+        artifact_number("base:necklace_of_ocean_guidance"),
+        artifact_number("sod:admirals_hat"),
+        artifact_number("sod:angelic_alliance"),
+    );
+    let mut worn = [None; hero::POSITIONS];
+    worn[2] = Some(necklace);
+    // The hat on the head completes the Admiral's Hat; over the necklace it would not.
+    let dropped = hero::dropped(&sources, &worn, captain);
+    assert_eq!(dropped[0], Some(Dropped::Completes(hat)));
+    assert_eq!(dropped[2], None);
+    // A combination anywhere: itself; any other artifact nothing.
+    assert_eq!(
+        hero::dropped(&sources, &worn, alliance),
+        [Some(Dropped::Whole(alliance)); hero::POSITIONS]
+    );
+    assert_eq!(hero::dropped(&sources, &worn, 7), [None; hero::POSITIONS]);
+    // The question: GENRLTXT 733 with the combination's name and picture, centred, yes/no.
+    assert_eq!(
+        hero::assembly(&texts, 136),
+        Told {
+            text: "make artifact 136?".into(),
+            picture: Some((8, 136)),
+            top: None,
+            asks: true,
+        }
+    );
+}
+
+// T3c2b2 (design §6.14): the close's give-back remembers a combination, never asks.
+
+#[test]
+fn the_close_s_give_back_remembers_a_combination_or_the_one_a_part_completes_where_it_goes() {
+    let mut screen = a_screen();
+    // The positions as the engine numbers them, the neck's (2) the engine's 7.
+    screen.positions[2] = 7;
+    let worn = |position| ArtifactPlace::Worn { position };
+    let carried = ArtifactPlace::Backpack { index: 3 };
+    // Nothing held, or an artifact of no combination: nothing remembered.
+    assert_eq!(hero::given_back(&screen, worn(7)), None);
+    // A part completing the Admiral's Hat (136) on the neck: remembered there alone.
+    screen.dropped[2] = Some(Dropped::Completes(136));
+    assert_eq!(hero::given_back(&screen, worn(7)), Some(136));
+    assert_eq!(hero::given_back(&screen, worn(2)), None);
+    assert_eq!(hero::given_back(&screen, carried), None);
+    // A combination anywhere, carried too: its own.
+    screen.dropped = [Some(Dropped::Whole(129)); hero::POSITIONS];
+    assert_eq!(hero::given_back(&screen, carried), Some(129));
+}
+
+/// The question over `open` answered by a click on its yes (`yes`) or its no.
+fn answered(open: &mut hero::Open, yes: bool) -> Answer {
+    let texts = catalogue();
+    let layout =
+        AdventureLayout::parse(include_str!("../../../map/layouts/adventure.toml")).unwrap();
+    let font = font();
+    let asked = message::told(
+        &layout.message,
+        (&font, &font),
+        "asked?",
+        Style::OkCancel,
+        &[],
+        (0, Bugs::Fixed),
+    );
+    let button = centre(&asked, if yes { message::YES } else { message::NO });
+    let child = Some(Child::Told(message::Open::new(asked)));
+    assert_eq!(open.give(child, &texts), Answer::Changed);
+    open.press(button, (false, false), &texts);
+    open.release(&texts)
+}
+
+#[test]
+fn a_right_press_s_question_yes_assembles_or_disassembles_at_the_position() {
+    let texts = catalogue();
+    let mut screen = a_screen();
+    screen.asks[0] = Some(Ask::Assemble(136));
+    screen.asks[18] = Some(Ask::Disassemble);
+    screen.positions[18] = 40;
+    let mut open = opened(screen.clone());
+    let question = |open: &mut hero::Open, p: u16| {
+        let at = at_worn(open, p);
+        let asked = open.press(at, (true, false), &texts);
+        assert!(matches!(
+            asked,
+            Answer::Open(Opening::Told(_, Style::OkCancel))
+        ));
+    };
+    // Its no: nothing.
+    question(&mut open, 0);
+    assert_eq!(answered(&mut open, false), Answer::Changed);
+    // Its yes: the engine's assembly at the part's position, the spell points' text kept.
+    question(&mut open, 0);
+    assert_eq!(
+        answered(&mut open, true),
+        managed(Manage::Assemble { hero: 4, at: 0 })
+    );
+    let mut fewer = screen.clone();
+    fewer.mana = [5, 10];
+    given(&mut open, fewer);
+    assert_eq!(open.window.message.shown.texts[&hero::MANA_TEXT], "5/20");
+    // A combination's: its disassembly at its engine's position.
+    question(&mut open, 18);
+    assert_eq!(answered(&mut open, false), Answer::Changed);
+    question(&mut open, 18);
+    assert_eq!(
+        answered(&mut open, true),
+        managed(Manage::Disassemble { hero: 4, at: 40 })
+    );
+    // A box that asks nothing (a button's text): its close nothing.
+    let tight = centre(&open.window.message, TIGHT);
+    assert!(matches!(
+        open.press(tight, (true, false), &texts),
+        Answer::Open(Opening::Told(_, Style::Popup))
+    ));
+}
+
+/// [`a_screen`] open with the artifacts' moves, the misc 5's artifact (74) held, the head and
+/// the misc 5 lit and the drops' facts `dropped` there.
+fn holding(dropped: [Option<Dropped>; hero::POSITIONS]) -> hero::Open {
+    let texts = catalogue();
+    let mut open = moving();
+    open.press(at_worn(&open, 18), (false, false), &texts);
+    let mut without = a_screen();
+    without.worn[18] = None;
+    without.artifacts[18] = None;
+    without.lit[0] = true;
+    without.lit[18] = true;
+    without.dropped = dropped;
+    given(&mut open, without);
+    open
+}
+
+#[test]
+fn a_drop_that_completes_a_combination_asks_once_per_player_and_combination() {
+    let texts = catalogue();
+    let mut dropped = [None; hero::POSITIONS];
+    dropped[0] = Some(Dropped::Completes(136));
+    dropped[18] = Some(Dropped::Completes(136));
+    // The swap on the head asks first: the move at the answer, the helm held after it.
+    let mut open = holding(dropped);
+    let asked = open.press(at_worn(&open, 0), (false, false), &texts);
+    assert_eq!(
+        asked,
+        Answer::Open(Opening::Told(hero::assembly(&texts, 136), Style::OkCancel))
+    );
+    assert_eq!(open.held().map(|h| h.artifact), Some(19));
+    assert_eq!(
+        open.combinations().iter().copied().collect::<Vec<_>>(),
+        [136]
+    );
+    let swap = || -> GameCommand {
+        GameCommand::Manage {
+            manage: Manage::Artifact {
+                from: ArtifactAt {
+                    hero: 4,
+                    place: worn(18),
+                },
+                to: ArtifactAt {
+                    hero: 4,
+                    place: worn(0),
+                },
+            },
+        }
+    };
+    let assemble = GameCommand::Manage {
+        manage: Manage::Assemble { hero: 4, at: 0 },
+    };
+    assert_eq!(
+        answered(&mut open, true),
+        Answer::Commands(vec![swap(), assemble.clone()])
+    );
+    // Asked: a second drop completing it asks nothing (the player's memory, given to the next
+    // screen too).
+    let mut again = holding(dropped).with_combinations(open.combinations().clone());
+    assert_eq!(
+        again.press(at_worn(&again, 0), (false, false), &texts),
+        Answer::Command(swap())
+    );
+    // Its no: the move alone.
+    let mut open = holding(dropped);
+    open.press(at_worn(&open, 0), (false, false), &texts);
+    assert_eq!(answered(&mut open, false), Answer::Command(swap()));
+    // Back where it was off: the assembly alone at a yes, nothing moved at a no.
+    let mut open = holding(dropped);
+    open.press(at_worn(&open, 18), (false, false), &texts);
+    assert_eq!(open.held(), None);
+    assert_eq!(
+        answered(&mut open, true),
+        managed(Manage::Assemble { hero: 4, at: 18 })
+    );
+    let mut open = holding(dropped);
+    open.press(at_worn(&open, 18), (false, false), &texts);
+    assert_eq!(answered(&mut open, false), Answer::Refresh);
+}
+
+#[test]
+fn a_combination_dropped_is_remembered_without_a_question() {
+    let texts = catalogue();
+    let mut dropped = [Some(Dropped::Whole(129)); hero::POSITIONS];
+    dropped[18] = None;
+    let mut open = holding(dropped);
+    assert_eq!(
+        open.press(at_worn(&open, 0), (false, false), &texts),
+        artifact_moved(worn(18), worn(0))
+    );
+    assert_eq!(
+        open.combinations().iter().copied().collect::<Vec<_>>(),
+        [129]
+    );
+    // A drop without a fact (no SoD combination there): nothing remembered.
+    let mut open = holding(dropped);
+    assert_eq!(
+        open.press(at_worn(&open, 18), (false, false), &texts),
+        Answer::Refresh
+    );
+    assert!(open.combinations().is_empty());
 }

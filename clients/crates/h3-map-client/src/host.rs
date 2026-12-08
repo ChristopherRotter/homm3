@@ -19,7 +19,8 @@
 //!   lifted, `HotSeat::decision`): a hero's facts
 //!   ([`Host::facts`], `MCL-STUB-100`), a seat's view after its battle's end ([`Told::Ended`],
 //!   `SRV-STUB-9`), a hero's army after a hire's purchases ([`Host::army`], `SRV-STUB-9`), Auto
-//!   Combat ([`Host::auto`], MCL-Q98).
+//!   Combat ([`Host::auto`], MCL-Q98), the hero screen's reads while an artifact is held on its
+//!   cursor ([`Host::artifact_held`], `MCL-STUB-106`; E24 M6 T3c2b2).
 //! - **S**, the hot seat's own (one screen for several humans, no counterpart over a server):
 //!   [`Local`]'s own methods, outside the trait: another human's level-up answered by its default
 //!   ([`Local::answer_default`]), the starts as drawn and Restart's setup ([`Local::drawn`],
@@ -43,6 +44,7 @@ use h3_contracts::PlayerId;
 use h3_game::{GameRuleset, GameSetup, Viewer};
 use h3_kernel::{Rng, StreamId};
 use h3_map::RawMap;
+use h3_map_view::hero::Held;
 use h3_protocol::codec;
 use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::record::MAX_LINE;
@@ -56,6 +58,7 @@ use h3_protocol::wire::game::{
 use h3_protocol::wire::{Command, Query, ServerMessage, Target, WireU64};
 use h3_sim::adventure::replay::{MapRef, PlayerChoices, Replay, ReplayHeader};
 
+use crate::held::Read;
 use crate::play::Game;
 
 /// The original's turn durations by `turndur.txt`'s record, in minutes, 0 unlimited
@@ -201,6 +204,13 @@ pub trait Host {
     /// §6.4: after a hire dialog's purchases), by slot; none for a hero not its own. The fold of
     /// the seat's frames places no creatures joined (stub: `SRV-STUB-9`).
     fn army(&self, player: PlayerId, hero: u16) -> Option<Vec<ArmyStack>>;
+
+    /// What `player`'s own hero `hero`'s screen reads of the engine while the artifact `held` is
+    /// on its cursor (G: E24 M6 T3c2b2, design-m6 §6.14; [`crate::held::Read`]): the view as if it
+    /// were off the hero, the worn positions that take it, the backpack's refusal and where it
+    /// goes back at the close; none for a hero not its own or holding nothing there. No query
+    /// asks it over the wire (stub: `MCL-STUB-106`).
+    fn artifact_held(&self, player: PlayerId, hero: u16, held: &Held) -> Option<Read>;
 
     /// Auto Combat's request `auto` for `player`'s side, numbered `seq` (G: E24 M5 T6d; no wire
     /// for it, MCL-Q98): its command played as the player's with that number, its frames to
@@ -827,6 +837,12 @@ impl Host for Local<'_> {
             .find(|h| h.id == hero)
             .and_then(|h| h.own)
             .map(|own| own.army)
+    }
+
+    fn artifact_held(&self, player: PlayerId, hero: u16, held: &Held) -> Option<Read> {
+        // stub: MCL-STUB-106 (the engine's own reads, in-process: no query asks them over the
+        // wire)
+        crate::held::read(self.session.state(), self.rules, player, hero, held)
     }
 
     fn auto(
