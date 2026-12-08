@@ -98,6 +98,9 @@
 //! the survey's census (`E08-spells.md` §1.1, §1.2: 89 on 41 maps, one Market of Time). Since
 //! E12 T7 the Signs (91), each typed `base:sign` (ADV-OBJ-009), by version, underground, without
 //! a text and on water, against the survey's census (`E12-objects.md` §3.3: 328 on 66 maps).
+//! Since E12 T8c the Sanctuaries (80), each typed `base:sanctuary` (ADV-OBJ-010) and entered at
+//! its anchor alone, by version, the maps by how many they hold, underground, and no placed hero
+//! on one, against the survey's census (§3.3: 127 on 71 maps, 18 underground).
 //!
 //! `cargo run -p h3-map --example original_data -- original-data/install`
 //!
@@ -157,6 +160,7 @@ struct Peaks(
     TownTrades,
     HeroBuildings,
     E12Signs,
+    E12Sanctuaries,
 );
 
 /// The census of the channels the game's build gives (E08 T104, [`built_channels`]; ADV-TEL-002,
@@ -377,6 +381,19 @@ struct E12Signs {
     water: Vec<(String, Pos)>,
 }
 
+/// The census of E12's Sanctuaries (E12 T8c, [`sanctuaries`]; survey
+/// `docs/rules/surveys/E12-objects.md` §3.3; ADV-OBJ-010): by the map's version, the maps holding
+/// one by version, the maps by how many they hold (1 to 4), those underground, and the placed
+/// heroes standing on one's entrance.
+#[derive(Default)]
+struct E12Sanctuaries {
+    sanctuaries: [usize; 3],
+    maps: [usize; 3],
+    per_map: [usize; 4],
+    underground: usize,
+    heroes_on: usize,
+}
+
 /// What [`Increment15`] counts of the prisoners' bodies (survey §1.1, "Customisations").
 const PRISONER_CUSTOM: [&str; 11] = [
     "experience",
@@ -408,6 +425,12 @@ const SIGN_CLASS: u32 = 91;
 /// The survey's Signs by version (RoE, AB, SoD), the maps holding one by version, those
 /// underground, those without a text, and the one on water (`E12-objects.md` §3.3).
 const SURVEY_SIGNS: ([usize; 3], [usize; 3], usize, usize) = ([132, 120, 76], [21, 26, 19], 58, 4);
+/// The Sanctuary's class (E12 T8c, ADV-OBJ-010).
+const SANCTUARY_CLASS: u32 = 80;
+/// The survey's Sanctuaries by version (RoE, AB, SoD), the maps holding one by version, the maps
+/// holding 1 to 4, those underground and the placed heroes on one (`E12-objects.md` §3.3).
+const SURVEY_SANCTUARIES: ([usize; 3], [usize; 3], [usize; 4], usize, usize) =
+    ([39, 50, 38], [20, 28, 23], [41, 10, 14, 6], 18, 0);
 const SURVEY_SIGNS_ON_WATER: [(&str, (u16, u16, u8)); 1] = [("Pandora's Box .h3m", (134, 104, 0))];
 /// A Prison's body's owner: none.
 const NO_OWNER: u8 = 0xFF;
@@ -742,6 +765,7 @@ fn main() -> ExitCode {
     failures += trade_differences(&peaks.18);
     failures += hero_building_differences(&peaks.19);
     failures += sign_differences(&peaks.20);
+    failures += sanctuary_differences(&peaks.21);
     // E09 T71a (survey `E09-hero-buildings.md` §1.7; TWN-SET-010, `TWN-QUIRK-25`): no shipped
     // map places a hero on another team's town's entrance, so the import refuses none for it.
     let t29 = format!(
@@ -965,6 +989,8 @@ fn check(
     increment_14(&map, &setup.map, (rules, name), &mut peaks.15)?;
     increment_15(&map, &setup.map, (rules, name), &mut peaks.17)?;
     signs(&map, &setup.map, (rules, name), &mut peaks.20)?;
+    let heroes: Vec<Pos> = setup.heroes.iter().map(|h| h.pos).collect();
+    sanctuaries(&map, (&setup.map, &heroes), rules, &mut peaks.21)?;
     if map.header.version == Version::RoE {
         let counts = &mut peaks.5;
         roe(&map, base, &mut |what, n| {
@@ -3063,6 +3089,81 @@ fn sign_differences(census: &E12Signs) -> usize {
         "h3-map: E12's Signs (checked): {:?} by version on {:?} maps, {} underground, {} without \
          a text, each typed `base:sign`; on water {water:?}",
         census.signs, census.maps, census.underground, census.untitled
+    );
+    differences
+}
+
+/// E12 increment 1's census of one map's Sanctuaries (E12 T8c; survey `E12-objects.md` §3.3;
+/// ADV-OBJ-010): each typed as the base pack's `sanctuary` and entered at its anchor alone,
+/// counted by the map's version and underground; the map by how many it holds; a placed hero on
+/// one's entrance counted.
+fn sanctuaries(
+    raw: &RawMap,
+    (setup, heroes): (&MapSetup, &[Pos]),
+    rules: &GameRuleset,
+    census: &mut E12Sanctuaries,
+) -> Result<(), String> {
+    let part = rules.adventure();
+    let version = match raw.header.version {
+        Version::RoE => 0,
+        Version::Ab => 1,
+        Version::Sod => 2,
+    };
+    let mut found = 0;
+    for ((_, class), object) in placed(raw).zip(&setup.objects) {
+        if class != SANCTUARY_CLASS {
+            continue;
+        }
+        let ty = object.object_type.and_then(|id| part.object_type(id));
+        let a = object.anchor;
+        if !ty.is_some_and(|ty| {
+            ty.key.as_str() == "base:sanctuary" && ty.kind == ObjectKind::Sanctuary
+        }) {
+            return Err(format!("a Sanctuary at {a:?} imports as {ty:?}"));
+        }
+        if object.visitable.offsets().collect::<Vec<_>>() != [(0, 0)] {
+            return Err(format!("a Sanctuary at {a:?} is not entered at its anchor"));
+        }
+        found += 1;
+        census.sanctuaries[version] += 1;
+        census.underground += usize::from(a.level > 0);
+        census.heroes_on += heroes.iter().filter(|&&pos| pos == a).count();
+    }
+    if found > 0 {
+        census.maps[version] += 1;
+        let slot = census
+            .per_map
+            .get_mut(found - 1)
+            .ok_or_else(|| format!("{found} Sanctuaries on one map"))?;
+        *slot += 1;
+    }
+    Ok(())
+}
+
+/// E12's Sanctuaries against the survey's census (§3.3; E12 T8c): prints a difference and the
+/// census; returns how many differ.
+fn sanctuary_differences(census: &E12Sanctuaries) -> usize {
+    let found = (
+        census.sanctuaries,
+        census.maps,
+        census.per_map,
+        census.underground,
+        census.heroes_on,
+    );
+    let mut differences = 0;
+    if found != SURVEY_SANCTUARIES {
+        println!(
+            "h3-map: the census's Sanctuaries ({found:?}: by version, maps by version, maps \
+             holding 1 to 4, underground, heroes on one) are not the survey's \
+             ({SURVEY_SANCTUARIES:?})"
+        );
+        differences += 1;
+    }
+    println!(
+        "h3-map: E12's Sanctuaries (checked): {:?} by version on {:?} maps ({:?} holding 1 to \
+         4), {} underground, each typed `base:sanctuary` and entered at its anchor; {} placed \
+         heroes on one",
+        census.sanctuaries, census.maps, census.per_map, census.underground, census.heroes_on
     );
     differences
 }
