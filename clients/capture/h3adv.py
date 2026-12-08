@@ -1602,7 +1602,9 @@ def settle(game, mem, index, answer=None, battle=None, level_up="left", actions=
         if oks or cancels:
             known = time.monotonic()
         if oks and cancels:
-            record = h3lod.identify(mem.dialog_text())
+            record = h3lod.identify(asked := mem.dialog_text())
+            if record in (None, "GENRLTXT:16"):
+                record = seer_record(asked) or record  # E12 T10: a Seer's question
             kind = KINDS.get(record, "other")
             said = reply(answer, kind)
             if said not in ("yes", "no"):
@@ -3144,6 +3146,8 @@ def message_name(mem, text):
         if " ".join(own.split()) in lines:
             return f'the map\'s text "{own}"'
     found = h3lod.identify(text) or "?"
+    if found in ("?", "GENRLTXT:16") and (seer := seer_record(text)):
+        return seer  # E12 T10: a Seer's Hut's default text
     if found in ("?", "GENRLTXT:16") and (lead := appended_record(mem, text)):
         return lead  # E09 T75: a record the game extends (APPENDED)
     if found in ("?", "GENRLTXT:16") and (told := artifact_description(text)):
@@ -3166,6 +3170,30 @@ def message_name(mem, text):
 # conversion: GENRLTXT 59, the dig's find (hero_dig 0x40EC90: the artifact's name and its
 # description after it; identify named the box GENRLTXT 16, `%s the %s`, GAM-2's observation).
 APPENDED, ARTIFACT_IDS = (("GENRLTXT.TXT", 59),), range(144)
+
+
+def seer_record(text):
+    """E12 T10 (batch MOB-1c): the SEERHUT.TXT cell a Seer's Hut's default text formats, whole or
+    a run of its lines (`SEERHUT:23.2`: row 23, variant column 2; identify reads only a record's
+    first field, and SEERHUT's rows hold their variants in fields 1 to 6), the most literal one
+    with more than 15 literal characters; None for none."""
+    lines = text.strip().split("\n")
+    runs = {" ".join(" ".join(lines[i:j]).split()) for i in range(len(lines))
+            for j in range(i + 1, len(lines) + 1)}
+    try:
+        rows = h3lod.table("SEERHUT.TXT")
+    except (KeyError, OSError):
+        return None
+    found = []
+    for n, row in enumerate(rows):
+        for c, cell in enumerate(row[1:], 1):
+            literal = len(re.sub(r"%[-+ #0]*\d*(?:\.\d+)?[a-zA-Z]|\s+", "", cell))
+            if literal > 15 and any(h3lod.pattern(cell).fullmatch(run) for run in runs):
+                found.append((literal, -n, -c))
+    if not found:
+        return None
+    literal, n, c = max(found)
+    return f"SEERHUT:{-n}.{-c}"
 
 
 def appended_record(mem, text):

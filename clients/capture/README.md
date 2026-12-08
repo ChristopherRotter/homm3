@@ -1505,6 +1505,8 @@ list empty, its class 0, not blocked: a hero walks onto it); a dig that passes l
 (AVLholg0.def on grass) anchored on the hero's tile; a hot seat's battle of two humans disables
 auto combat (its button greyed; `battle = "attack"` plays both sides, above).
 
+**Seer's Huts** (E12 T10, batch MOB-1c): a Seer's default texts are named by their SEERHUT.TXT row and variant column (`seer_record`: `message SEERHUT:22.3`, `question SEERHUT:24.1 (yes)`; identify reads a record's first field only); a hero stands on the hut's entrance after a visit, so a second visit steps off and back (a click on the hero's own tile opens the hero screen).
+
 **A new screen** (another recipe): get there by hand once with `Game.click`/`key`, then
 `python3 capture/h3drive.py learn <name> --in x0,y0,x1,y1 [--avoid …] [--also other-state.xwd]`
 records its probes from the part of the screen that tells it apart (`--also`: the same screen in
