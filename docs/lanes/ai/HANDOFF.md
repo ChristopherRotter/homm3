@@ -18,7 +18,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** `ai/e31-t5d1` (T5d1, `cross-lane`) and #1536
+- **Open pull requests:** #1537 `ai/e31-t5d1` (T5d1, `cross-lane`) and #1536
   `shared/e31-t5d1-security` (its `06-security.md` sentence, to merge first); watch both until
   they merge. #1534 (T5c), #1526 (T5b) and #1520 (T5a) merged 2026-12-08. Increment 4's (#1361
   to #1457, #1403 `shared/`) in `E31-log.md`.
@@ -68,7 +68,7 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   player's, the system's step the fallback; `GameEntry::Memory` kept at a call's end with nothing
   due, a pause, a stop (mid-turn memory up to 35 KB on Myth and Legend: a cut call keeps
   nothing). Every command equal to `Host`'s in the test. The server's scoped verify clean but
-  `check-lane` (cross-lane). PRs `ai/e31-t5d1`, #1536 (`shared/`).
+  `check-lane` (cross-lane). PRs #1537, #1536 (`shared/`).
 
 ### 2026-12-08 — E31 T5c: the host and the env's computer seats
 
