@@ -73,6 +73,12 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-08, E24 M8 T3b** (in progress; kept whole by the user at its start, the texts from
+  a session layer beside the pictures; the original data staged before the user's PC left).
+  Branch `map-client/e24-m8-t3b`: the plan in `TaskList` terms: `h3_map::texts`, the guarded
+  artifact's first stack in `h3_game::decision`, the session's texts on offers and events
+  (protocol v124), play reading them (`MCL-STUB-28` lifted). Nothing built yet.
+
 - **2026-12-08, E24 M8 T3a** (T3 cut in five by the user at its start, T3a first; the shape, the
   session's frame over the engine's part events, the user's after the trade-offs; MCL-Q98
   answered; the original data staged before the user's PC left). Protocol v123:
@@ -80,11 +86,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   (`h3_game::decision` moved out of `observe`; measured 5 % of `apply` over the golden replays);
   the fold's `decision_told`; play's decisions from the seats' frames. MCL-Q84 (a) moved to T3b.
   Inbox: server, adventure.
-
-- **2026-12-08, E24 M8 T2c3b** (kept whole by the user at its start; the map's bytes whole in one
-  frame, the upload's default bound lowered to 1 MiB to fit `outbound_bytes`; the original data
-  and the four installations' `Maps` staged before the user's PC left; CI's green `master` stood
-  for the baseline). Protocol v121: `FetchMap`, `FetchArchivedMap`, `MapFile`, `NoMapFile` (both
-  paths); the seats' copy published with the replay, the archive's read beside it; a shipped map
-  or one past the bound never served; the test client's `fetch_map`; `06-security.md`'s "A host's
-  map" and ADR-0018 point 11 in a `shared/` PR. Inbox: server.
