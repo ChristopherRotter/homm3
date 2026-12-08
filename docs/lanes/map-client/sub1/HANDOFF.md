@@ -43,8 +43,12 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T3c2a's (`map-client/e24-m6-t3c2a`, `cross-lane`): watch it until it
-  merges (#1530 merged).
+- **Open pull requests:** **#1541** (T3c2a, `map-client/e24-m6-t3c2a`, `cross-lane`): watch it
+  until it merges.
+- **To do at T3c2b's start:** `script::tests::judgement_day_s_game…`'s pinned hash moved on
+  `master` after #1530 (E12 T8c, #1532, #1534; now 17667319180829563894, the test with the
+  installation staged): its window run again and the new hash pinned (TRAPS, "The shipped game is
+  pinned by its hash").
 
 ## Recent sessions
 
@@ -54,6 +58,7 @@ lane HANDOFF's (three sessions).
   artifact's paths; built `GameState::artifact_off` (`cross-lane`), `hero::Held` and
   `crate::held`; twenty-three recordings, twenty-two exact, one the original's backpack gap
   (MCL-Q205); MCL-Q206; the harness compares the artifacts and the cursor after the inputs.
+  PR #1541.
 
 - **2026-12-08, M6 T3c1b** (the PC's originals staged first, the PC gone soon after; the setup's
   baseline failed only on `judgement_day`'s pinned hash, moved on `master` by E09 T80's Grail;
