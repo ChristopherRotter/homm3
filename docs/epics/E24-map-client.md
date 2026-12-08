@@ -423,7 +423,10 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   `cross-lane`; `SRV-STUB-5` lifted; design §8.11; the log's "M8 T3a"). **T3b done** 2026-12-08
   (kept whole by the user, the texts from a session layer beside the pictures: the map's texts
   with their offers and events and a guarded artifact's first stack, protocol v126, `cross-lane`;
-  `MCL-STUB-28` lifted; design §8.12; the log's "M8 T3b"). Next T3c.
+  `MCL-STUB-28` lifted; design §8.12; the log's "M8 T3b"). **T3c done** 2026-12-08 (kept whole by
+  the user, the session frame: an own hero's facts told when they changed, derived again only when
+  what they are made of changed, protocol v127, `cross-lane`; `MCL-STUB-100` lifted; design §8.13;
+  the log's "M8 T3c"). Next T3d.
 
 ### The parallel plan (the user, 2026-12-04)
 

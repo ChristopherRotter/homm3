@@ -647,8 +647,8 @@ pub struct Gain {
     /// engine projects it after its close).
     pub emptied: u8,
     /// Play's (E24 M6 T3a, MCL-Q65; *provisional*): the hero's primary skills, morale and luck as
-    /// the engine's facts give them after the reply that told this gain (the host's
-    /// `HeroFacts`, `MCL-STUB-100`: no event carries them), which the status window takes in
+    /// the engine's facts give them after the reply that told this gain (the seat's `HeroFacts`,
+    /// since E24 M8 T3c its `GameFacts`), which the status window takes in
     /// place of its own sums once the reply's gains and level-ups are shown
     /// (`crate::timeline::Loop`); none: a record's or a recording's, whose sums stand.
     pub shown: Option<HeroShown>,

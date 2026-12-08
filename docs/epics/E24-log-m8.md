@@ -574,3 +574,32 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   `h3map.py drawn` (56 situations and every sequence the same); the scoped verify (map-client,
   with the original data; `check-lane` by design), `check-lane --cross-lane` and `cargo check
   --workspace --all-targets`; the pull requests' CI.
+
+### M8 T3c — a hero's facts over the wire (2026-12-08)
+
+- **The cut** (the user at T3c's start, 2026-12-08; design §8.13): kept whole, one `cross-lane`
+  pull request and its `shared/` line in `06-security.md`; the shape (offered: a session frame as
+  T3a's, a fold that derives them, the events carrying them): **the session frame**. The original
+  data staged at the session's start before the user's PC left; the clients' baseline verified in
+  the sandbox (`verify-once.sh clients`), CI's green run on `master` for the engine.
+- **Built** (design §8.13; protocol v127): `h3_game::own_facts` (moved out of `observe`),
+  `FactsInputs` (`of`, `is_of`) and `facts_from`; `ServerMessage::GameFacts`,
+  `wire::game::FactsTold`, `facts_changed`, `map::game::facts` and `facts_from`, the session's
+  viewer's last told facts with their inputs and its frame in `tell`; `GameObservation::facts_told`;
+  the hot seat's `Seat::fold` and `HotSeat::facts` from the seat's view, `Host::facts` dropped; the
+  record player's fold. `MCL-STUB-100` lifted (`docs/stubs.toml`, the fold's comment).
+- **Measured first** (the user's rule: measure before polish): the facts derived anew for every
+  viewer after every command cost 5.2 times `apply` over the golden replays; the inputs compared in
+  place bring them to 22 % (design §8.13's table of numbers).
+- **Agent decisions** (change freely): the names (`GameFacts`, `FactsTold`, `facts_told`,
+  `FactsInputs`); a delta by hero (a hero gone told with none) rather than the whole list; the
+  frame's place right after the decision's; the inputs kept per viewer rather than one cache per
+  player (a viewer's snapshot sets both, as the decision's); the derivation of all the player's
+  heroes when any input changed (the Alliance's flag joins them; per hero not built).
+- **Tests:** `h3-protocol`: `game_fold.rs` (the facts part exact over the golden replays, its stub
+  gone; the harness tells the facts as the session does; a hire's facts told, the kludge gone),
+  `game_session.rs` (every `GameFacts` where the projection changed and nowhere else, in its place
+  in the sequence: 270 frames, 275 heroes), `game_bounds.rs` and `game_mutation.rs` (the frame
+  bounded and folded; the record's samples hold one), `wire.rs` (its round trip); `h3-server`:
+  `tests/record.rs` (a whole game's record holds it). The map client's hot seat: every seat's
+  view now `observe`'s with its facts, a hero's facts after an army move the fold's.
