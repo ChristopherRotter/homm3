@@ -62,7 +62,7 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T4d1's (`map-client/e24-m7-t4d1`, `cross-lane`: the town view's boat
+- **Open pull requests:** T4d1's **#1532** (`map-client/e24-m7-t4d1`, `cross-lane`: the town view's boat
   spot and protocol v121, the user's consent); watch it until it merges (a protocol bump
   elsewhere, M8 T2c3b's next, moves T4d1's to the next version). T4c2's bench follow-up #1527
   merged.
