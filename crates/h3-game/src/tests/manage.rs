@@ -703,9 +703,13 @@ fn a_copy_without_an_artifact_gives_a_screen_s_facts_while_it_is_held() {
     let core = Arc::new(Ruleset::compile(&[pack], "t:faithful").unwrap());
     let part = part_with(&core, vec![88, 25], 7);
     let battle = battle_part(&core, 7);
-    let rules =
-        GameRuleset::new(Arc::clone(&core), Arc::new(part), Arc::new(battle), no_towns(&core))
-            .unwrap();
+    let rules = GameRuleset::new(
+        Arc::clone(&core),
+        Arc::new(part),
+        Arc::new(battle),
+        no_towns(&core),
+    )
+    .unwrap();
     let game = GameState::new(&rules, &manage_setup(&rules), 1).unwrap();
     let details = game.hero(RED_HERO).unwrap().clone();
     let facts = |game: &GameState| {
@@ -736,6 +740,9 @@ fn a_copy_without_an_artifact_gives_a_screen_s_facts_while_it_is_held() {
         (HeroId::new(99), ArtifactPlace::Backpack(0)),
     ];
     for (hero, place) in nowhere {
-        assert!(game.artifact_off(&rules, hero, place).is_none(), "{place:?}");
+        assert!(
+            game.artifact_off(&rules, hero, place).is_none(),
+            "{place:?}"
+        );
     }
 }
