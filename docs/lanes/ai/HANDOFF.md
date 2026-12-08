@@ -18,13 +18,15 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** #1534 `ai/e31-t5c` (T5c; watch it until it merges); #1526 (T5b) and
-  #1520 (T5a) merged 2026-12-08. Increment 4's (#1361 to #1457, #1403 `shared/`) in `E31-log.md`.
+- **Open pull requests:** `ai/e31-t5d1` (T5d1, `cross-lane`) and #1536
+  `shared/e31-t5d1-security` (its `06-security.md` sentence, to merge first); watch both until
+  they merge. #1534 (T5c), #1526 (T5b) and #1520 (T5a) merged 2026-12-08. Increment 4's (#1361
+  to #1457, #1403 `shared/`) in `E31-log.md`.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v29 (E09 T79b, `cross-lane`), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 20 (E31 T5b: the victory town's hold, the flight's
   stand-up) and memory encoding v16 (`MEMORY_ENCODING_VERSION`, T5b: the visit's hold flag and
-  stages) (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q63, AI-QUIRK-6 (AI-QUIRK-1
+  stages) (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q64, AI-QUIRK-6 (AI-QUIRK-1
   reserved for the slips), AI-STUB-41 (-27 the battle lane's #1292);
   CPU-SIM-014, CPU-STA-009, CPU-SPL-008, CPU-SKL-005, CPU-ART-015, CPU-ARM-010, CPU-TWN-025,
   CPU-OBJ-013, CPU-PTH-008, CPU-PLN-009, CPU-WLK-012, CPU-TRN-007, CPU-TRD-006, CPU-ANS-014; the survey's
@@ -32,40 +34,22 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 - **E31 in progress** (the original's computer player; refined 2026-11-21, AI-Q22:
   `docs/epics/E31-original-computer-player.md`, record `E31-log.md`, closed increments
   `E31-archive.md`, the survey `docs/rules/surveys/E31-computer-player.md`, the design note
-  `E31-design.md`). **Increment 1 closed 2026-11-24** (AI-Q31): the reading (255 functions,
-  T1a1a to T1a4) and the survey's close §5 (T1b: the rules by phase, the hidden reads, nine rule
-  rows in the battle, adventure and town lanes' inboxes, the gaps by epic, the 61 quirk candidates
-  classified). **ADR-0030** (accepted 2026-11-25, AI-Q32): a module `h3_game::computer` of
-  `h3-game` for now, refactored into a crate later; the memory the policy's; every battle fought
-  until the battle lane decides; `SignedX87`; AI-QUIRK-1 for the slips. **Increment 2 closed
-  2026-12-01** (refined AI-Q32; T2a to T2k, the task list in `E31-archive.md`, the records in
-  `E31-log.md`): the frame, the simulated combat (`h3_battle::estimate`, `cross-lane`), the
-  start's records, the spells', skills', artifacts', army, town and object values, the
-  computer's search (`h3_adventure::search`, `cross-lane`), the planning and the walk
-  (`computer/`, memory v6, policy v2; `computer-turns-towns-36` about 89 M Ir, 8 ms a turn), and
-  trace T-A (T2k, AI-Q44: the neutral map; the original under Wine with `xdd.c` section 12's hooks
-  and the engine's noise forced, `clients/capture/h3trace.py`; `h3 ai trace` with the memory's
-  opt-in record): days 1 to 3 equal but for one slip, the Grail's building in the demand (§5.5
-  #80, AI-STUB-26, stubbed by AI-Q45).
-  **Increment 3 closed 2026-12-03** (refined AI-Q46, closed AI-Q51; T3a to T3g, the task list in
-  `E31-archive.md`, the records in `E31-log.md`): the trades and the errands, the defence recruits,
-  the build choice on the original's building ids, the hires and the gifts, the town visit, the
-  equipped value and the Artifact Merchants; trace T-C equal on days 1 to 7, T-A again with the
-  Grail's slip ported; the property tests over the towns; AI-Q49 not reproduced. **Increment 4 closed 2026-12-07** (refined AI-Q52, closed AI-Q59; T4a to T4e2, the task list in
-  `E31-archive.md`, the records in `E31-log.md`): the offers' and choices' answers, the visits'
-  purchases, the exchanges and the level-up (ADV-STUB-8 narrowed), a computer side's retreat facts
-  and leave question (ADV-STUB-9 lifted) and the attacker's split; AI-QUIRK-1 with every §5.5
-  slip to #86 built both ways or settled (AI-Q53 to AI-Q58); no open decision left to the default
-  on the shipped maps; trace T-A's days 1 to 7 equal with four one-sided fights (T4e2: a guard's
-  attack drops the kept plan, the visit's less 1 lost without points before its gain).
+  `E31-design.md`; **ADR-0030** accepted 2026-11-25, AI-Q32). Increments 1 to 4 closed
+  (2026-11-24, AI-Q31: the reading and the survey's close; 2026-12-01, AI-Q44, AI-Q45: the frame,
+  the values, the search, the planning and the walk, trace T-A; 2026-12-03, AI-Q51: the trades,
+  errands, builds, hires, the visit, trace T-C; 2026-12-07, AI-Q59: the answers, purchases,
+  exchanges, the level-up, the retreat, AI-QUIRK-1's slips; T-A's days 1 to 7 equal): their
+  scopes and task lists in `E31-archive.md`.
   **Increment 5 refined 2026-12-07** (AI-Q60, T5; the epic file's "Increment 5"): E10's stubs
   first (T5a, T5b), the host and the env's seats (T5c), the server's seats `cross-lane` (T5d),
   the sweep to day 28 and its fixes (T5e, T5f…), the Grail and trace T-B after E09's T82 (T5g,
   T5h; X2 dropped), the close with the budget per map size (T5i). T5a done (AI-Q61: the
   conditions and the teams in the values, §5.5 #6 built); T5b done (the victory town's hold,
   §5.5 #26 built, AI-STUB-33 lifted; F4's stand-up); T5c done (AI-Q62: `h3_sim::computer::Host`,
-  `AdventureEnv::with_computers`; its C ABI and `h3env` moved to E13's increment 1). **Next: T5d**
-  (the server's seats, `cross-lane`).
+  `AdventureEnv::with_computers`; its C ABI and `h3env` moved to E13's increment 1); T5d cut in two
+  (AI-Q63): T5d1 done (a server's handed-over colour played by the computer player, its memory
+  journaled; a computer colour's battles the offer's computer's). **Next: T5d2** (the server's
+  configured computer colours, the offer, `PROTOCOL_VERSION`, `cross-lane`).
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
@@ -74,6 +58,17 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and replays, what `--scope ai` skips), **The computer player (E31)** (its coverage, its workload, the memory), **Environment** (what an agent sees, the batch, the pool's `unsafe`, benchmarks, the census, the encounter sampler, bots' tables) and **Python** (the trainer's resumable state, uv, PyTorch's pinned build, the sandbox's network).
 
 ## Recent sessions
+
+### 2026-12-08 — E31 T5d1: the server's handed-over colours
+
+- A cloud clone; the PC's engine set staged at the start (equal; `maps.tar` the PC's newer copy);
+  the PC's clone was behind GitHub (T5c merged). The VM restarted during the user's answer
+  (AI-Q63: T5d cut in two, the offer's computer for the battles). `GameSession::computer` takes
+  the host's seed; a handed-over colour's turns and answers are `choose`'s on its `Mind`, as its
+  player's, the system's step the fallback; `GameEntry::Memory` kept at a call's end with nothing
+  due, a pause, a stop (mid-turn memory up to 35 KB on Myth and Legend: a cut call keeps
+  nothing). Every command equal to `Host`'s in the test. The server's scoped verify clean but
+  `check-lane` (cross-lane). PRs `ai/e31-t5d1`, #1536 (`shared/`).
 
 ### 2026-12-08 — E31 T5c: the host and the env's computer seats
 
@@ -92,11 +87,3 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   `computer/visit/hold.rs` (CPU-TWN-024, §5.5 #26 both ways), `Walk::stretch`'s `up_off` gone;
   `POLICY_VERSION` 20, memory v16. The bench −0.39 % on `master` (the same games); the release
   sweep's 800 games clean. PR #1526 (`ai/e31-t5b`).
-
-### 2026-12-07 — E31 T5a: the scenario's conditions in the values
-
-- A cloud clone; the PC's engine set staged at the start (all equal). The user took T5a whole and
-  chose #6's fixed side and the kind's lane (AI-Q61). Ten sites re-read, #6 blind-confirmed;
-  `computer/conditions.rs` (CPU-SIM-013), AI-STUB-9, -16, -18, -31 lifted, `POLICY_VERSION` 19;
-  the bench +0.38 % on `master` (the same games). The computer's kind and movement bonus in the
-  adventure lane's inbox. PR #1520 (`ai/e31-t5a`).
