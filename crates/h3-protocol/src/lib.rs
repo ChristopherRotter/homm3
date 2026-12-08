@@ -463,7 +463,12 @@ pub mod wire;
 /// battle's opening snapshot and the turns whenever it is not what the player was last told: the
 /// views of an offer, a choice, a University, a hire, a market, an Altar and a Hill Fort reach a
 /// seat (their events carry none).
-pub const PROTOCOL_VERSION: u32 = 123;
+/// v124 (E12 T9b, the adventure lane's, `cross-lane`; E12's increment 1's design note §12,
+/// decision 37): the host's take-over (GAM-END-009), `SystemCommand::TakeOver` (a computer's
+/// colour made human, the reverse of v94's hand-over: a loaded game's seat taken by a person), its
+/// refusal `GameReject::Human` and `GameEvent::PlayerTakenOver` (public, folded into
+/// `Player::human`). No session issues it yet: the server lane's to wire into a load.
+pub const PROTOCOL_VERSION: u32 = 124;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

@@ -4,8 +4,9 @@
 //! [`crate::default_answer`] (a level-up past the game's hold too), a command to its battle side.
 //! Each is the player's own command checked and applied as the player's, refused unless it
 //! applies; no player issues one (`GameCommandError::SystemOnly`). Since E10 T6a the host also
-//! hands a human player's colour to the computer ([`SystemCommand::HandOver`], GAM-END-008), and
-//! since F5 takes a walk's next step ([`SystemCommand::Step`], GAM-SYS-004). The
+//! hands a human player's colour to the computer ([`SystemCommand::HandOver`], GAM-END-008),
+//! since F5 takes a walk's next step ([`SystemCommand::Step`], GAM-SYS-004), and since E12 T9b
+//! makes a computer's colour human ([`SystemCommand::TakeOver`], GAM-END-009). The
 //! host's policy (when a turn's time runs out, which battle command its computer plays, when a
 //! seat that leaves is handed over) stays outside the state.
 
@@ -60,6 +61,16 @@ pub enum SystemCommand {
         /// The player handed over.
         player: PlayerId,
     },
+    /// Makes a computer's colour `player` human (GAM-END-009; E12 T9b, increment 1's design note
+    /// `E12-design.md` §12, decision 37), the reverse of [`Self::HandOver`]: a loaded game's seat
+    /// taken by a person, journaled so that the save replays it. Its `human` flag set,
+    /// `PlayerTakenOver` told to every player; its turn, its decisions and its pieces stay as
+    /// they are, and the next day's reads of the flag follow it. Refused for a defeated player
+    /// (`Defeated`) and for one that is human (`Human`).
+    TakeOver {
+        /// The player taken over.
+        player: PlayerId,
+    },
 }
 
 impl SystemCommand {
@@ -70,24 +81,26 @@ impl SystemCommand {
             | Self::Answer { player }
             | Self::Battle { player, .. }
             | Self::Step { player }
-            | Self::HandOver { player } => player,
+            | Self::HandOver { player }
+            | Self::TakeOver { player } => player,
         }
     }
 }
 
 /// Applies the system's `command` (GAM-SYS-001 to GAM-SYS-003): the player's own command, with
-/// the default answer for [`SystemCommand::Answer`]; the hand-over the game's own (GAM-END-008);
-/// since F5 a walk's next step (GAM-SYS-004).
+/// the default answer for [`SystemCommand::Answer`]; the hand-over and since E12 T9b the take-over
+/// the game's own (GAM-END-008, GAM-END-009); since F5 a walk's next step (GAM-SYS-004).
 ///
 /// # Errors
 ///
 /// First, since E10 T4, `Defeated` for a defeated player (GAM-END-003; design note §11: it acts
 /// no more); then the player's command's errors; for an answer without a default
 /// `UnknownPlayer`, then `BattleOpen` when the first decision is a battle, else `NoDecision`; for
-/// a hand-over `UnknownPlayer`, then `NotHuman`; for a step `UnknownPlayer`, then `NoDecision`,
-/// then `BattleOpen` when the first decision is a battle, else `WrongAnswer` when it is not a
-/// walk. The state is then unchanged.
+/// a hand-over `UnknownPlayer`, then `NotHuman`; for a take-over `UnknownPlayer`, then `Human`;
+/// for a step `UnknownPlayer`, then `NoDecision`, then `BattleOpen` when the first decision is a
+/// battle, else `WrongAnswer` when it is not a walk. The state is then unchanged.
 // rule: GAM-SYS-001, GAM-SYS-002, GAM-SYS-003, GAM-SYS-004, GAM-END-003, GAM-END-008
+// rule: GAM-END-009
 pub(crate) fn run<S: Sink>(
     state: &mut GameState,
     rules: &GameRuleset,
@@ -116,5 +129,6 @@ pub(crate) fn run<S: Sink>(
         }
         SystemCommand::Step { player } => state.step_walk(rules, player, sink),
         SystemCommand::HandOver { player } => state.hand_over(player, sink),
+        SystemCommand::TakeOver { player } => state.take_over(player, sink),
     }
 }

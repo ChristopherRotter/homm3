@@ -47,6 +47,14 @@ is that sub-lane's to take.
 
 ## Inbox
 
+- 2026-12-08 (the adventure lane, E12 T9b, `adventure/e12-t9b`, `cross-lane`; **for your
+  planning, nothing blocks**): protocol **v124**: `wire::game::SystemCommand::TakeOver { player }`
+  (GAM-END-009: the host makes a computer's colour human, the hand-over's reverse, for a loaded
+  game's seat taken by a person; E24 M5's play of a load with its saved flags can use it once the
+  server lane wires it), `GameReject::Human` and `GameEvent::PlayerTakenOver` (public, folded into
+  `Player::human`; the original has no chat line for it). Adventure replay format **v38**
+  (`system for <player> take-over`).
+
 - 2026-12-08 (the ai lane, E31 T5c, `ai/e31-t5c`; **the host for `MCL-STUB-5`, for your
   planning; nothing blocks**): the original's computer seats of a game have one host type,
   `h3_sim::computer::Host` (your crate depends on `h3-sim` already): `Host::new(seed, players,

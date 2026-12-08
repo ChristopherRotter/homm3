@@ -476,6 +476,12 @@
 //!   blue's turn the host hands blue over, the last human: the check ends the game for want of a
 //!   human (`GameOver`, `NoHumanLeft`, no winner: two teams left), so it does not end with both
 //!   players' turns; a further command is refused (`GameOver`).
+//! - `towns-takeover-s1` (E12 T9b, GAM-END-009; replay format v38): the host's take-over, the
+//!   hand-over's reverse, on Easy with blue a computer. Red ends its turn; in blue's own turn the
+//!   host takes blue over (`system for 1 take-over`: `PlayerTakenOver` alone, blue's turn goes on,
+//!   its 5 000 gold of a computer's start kept); blue ends its own turn, and days 2 and 3 pay it a
+//!   human's 4 500 gold each (its Stronghold's Capitol and Tower's Village Hall: 9 500, then 14 000),
+//!   not an Easy computer's 3 375 (GAM-DIF-002).
 //!
 //! **Teleporters** (E08 T106a, increment 11), on `fixtures/maps/e08-teleporters-36.h3m` (written by
 //! `h3_map::writer`; `fixtures/maps/README.md`), on two levels (an underground tile given with its
