@@ -199,8 +199,8 @@ use crate::RECORD_FORMAT_VERSION;
 use crate::codec;
 use crate::map;
 use crate::wire::game::{
-    GameAnswer, GameClock, GameCommand, GameEvent, GameManifest, GameQuery, GameRecordHeader,
-    GameReject,
+    Decision, GameAnswer, GameClock, GameCommand, GameEvent, GameManifest, GameQuery,
+    GameRecordHeader, GameReject,
 };
 use crate::wire::{ClientMessage, GoodbyeReason, Observation, Phase, Refusal, ServerMessage};
 pub use bounds::CommandBounds;
@@ -405,6 +405,9 @@ struct Viewer {
     clock: (GameClock, Option<u64>),
     /// What it was told of the map's pictures (E24 M8 T2b2).
     told: pictures::Told,
+    /// Its open decision as it was last told it, by its snapshot or a `GameDecision` (E24 M8
+    /// T3a): the view [`map::game::decision`] compares with after a command.
+    decision: Option<Decision>,
 }
 
 impl Viewer {
@@ -446,6 +449,7 @@ impl Viewer {
             if let Some(painter) = painter {
                 painter.snapshot(&mut self.told, &mut observation.adventure);
             }
+            self.decision.clone_from(&observation.decision);
             self.post(to, |n| ServerMessage::GameSnapshot { n, observation }, out);
         }
         due
@@ -997,6 +1001,7 @@ impl<'r> GameSession<'r> {
             since: 0,
             clock: (GameClock::default(), None),
             told: pictures::Told::default(),
+            decision: None,
         };
         let mut clock = clock::Timers::new(options.clock, state.players());
         clock.sync(&state, None);
@@ -1088,6 +1093,7 @@ impl<'r> GameSession<'r> {
         }
         viewer.battle = own_battle(&self.state, player).map(BattleKey::of);
         viewer.explored = explored(&self.state, player);
+        viewer.decision.clone_from(&observation.decision);
         viewer.post(
             player,
             |n| ServerMessage::GameSnapshot { n, observation },
@@ -2259,8 +2265,9 @@ impl<'r> GameSession<'r> {
     }
 
     /// Every viewer gets the command's events as it may see them, its battle's last view when the
-    /// command ended it, what it newly sees when its explored tiles grew and a battle's snapshot
-    /// when one opens for it; then each player that may act its turn.
+    /// command ended it, what it newly sees when its explored tiles grew, its open decision when it
+    /// is not what it was last told (E24 M8 T3a) and a battle's snapshot when one opens for it;
+    /// then each player that may act its turn.
     fn tell(&mut self, told: Told<'_>, out: &mut Vec<GameOutbound>) {
         let Told { events, ended, .. } = told;
         for (player, viewer) in players().zip(&mut self.viewers) {
@@ -2297,6 +2304,13 @@ impl<'r> GameSession<'r> {
                 viewer.post(player, |n| ServerMessage::GameReveal { n, reveal }, out);
             }
             viewer.explored = now;
+            // Its decision's view, which no event carries whole (E24 M8 T3a, SRV-STUB-5 lifted):
+            // when it is not what it was last told.
+            let decision = map::game::decision(&self.state, self.rules, engine_viewer);
+            if decision != viewer.decision {
+                viewer.decision.clone_from(&decision);
+                viewer.post(player, |n| ServerMessage::GameDecision { n, decision }, out);
+            }
             let open = own_battle(&self.state, player);
             let key = open.map(BattleKey::of);
             // By its identity (E16 M5 T12): a battle started for the player while its first is

@@ -71,6 +71,15 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
     observation(&h3_game::observe(state, rules, viewer))
 }
 
+/// `viewer`'s open decision as it sees it, on the wire (`h3_game::decision`; E24 M8 T3a): what
+/// [`observe`] gives as its `decision`.
+pub fn decision(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> Option<Decision> {
+    let Viewer::Player(player) = viewer;
+    h3_game::decision(state, rules, player)
+        .as_ref()
+        .map(decision_view)
+}
+
 /// What `viewer` sees now that it did not see through `since`, an earlier explored grid of its
 /// own, on the wire (`h3_game::reveal`, SRV-Q26 (a); E16 M5 T5c).
 pub fn reveal(

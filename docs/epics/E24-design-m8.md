@@ -90,7 +90,7 @@ own (`session.state()`, `observe` in-process, the journal, the manifest, `play`,
 | `turn` (play, script, headless) | `waiting_for`, `is_acting`, `state.battle(p)` | W | the seat may act while it holds a `GameTurn`; its own level-up by its `GameTurn`'s answers and `GameClock::level_up`; whose turn runs by the view's `turn_group` |
 | `held` (`in_turn`) | `waiting_for` | W | as `turn` |
 | `held_over`, `answer_default` (play's `answer`, `held_level`, `shows`, `held_refusal`) | `waiting_for`, `is_acting`, `h3_game::default_answer` | S | another human's level-up asked in the viewer's view; over the wire its owner answers it on its own client, the server by its default at its timer's end (`GameClock::level_up`); the waiting seat sees `GameClock::waits` |
-| `decision` (the window's `decision`, `held_level`) | `observe(…).decision` | G | `SRV-STUB-5`: an offer's, a choice's, a University's, a hire's, a market's, an Altar's and a Hill Fort's views come with no event, so the fold leaves the decision as it was |
+| `decision` (the window's `decision`, `held_level`) | `observe(…).decision` | G, since T3a W | `SRV-STUB-5` (lifted by T3a, §8.11): an offer's, a choice's, a University's, a hire's, a market's, an Altar's and a Hill Fort's views come with no event; since T3a the session's `GameDecision`, the seat's own view |
 | `facts` (M6's creature dialog) | `observe(…).heroes[…].facts` | G | `MCL-STUB-100`: no event carries an own hero's facts |
 | `query` (the window's `moves`, script) | `GameSession::query` | W | `GameQuery` / `GameAnswer`, answered later over a connection (the window's synchronous `moves` is T5's to change) |
 | `serve`, a battle seat's query | `state.battle(p)`, `h3_protocol::map::query` | W | `GameQuery::Battle` |
@@ -138,7 +138,8 @@ the sub-lanes' screens unchanged).
   scripted game among them) and of the window game (`judgement-day.window.txt` under Xvfb): none
   differed; it was removed before the commit.
 
-**T3's list** (the wire's gaps): `SRV-STUB-5` (the decision views), `MCL-STUB-100` (a hero's
+**T3's list** (the wire's gaps; T3's cut and T3a: §8.11): `SRV-STUB-5` (the decision views,
+lifted by T3a), `MCL-STUB-100` (a hero's
 facts), `SRV-STUB-9` (what a battle leaves; with `SRV-STUB-6` to `-8` and `-10`, the fold's other
 gaps, where a view needs them), MCL-Q98 (Auto Combat over the wire), and T2's pictures; since
 T2b3c (§8.5) the objects' own texts and a guarded artifact's guards (`MCL-STUB-28`, MCL-Q62 (a),
@@ -440,3 +441,47 @@ crates in a `cross-lane` pull request, protocol v121):
 - **`06-security.md`** (the `shared/` pull request): the rules for a client's map, a new point under
   "Hosted games": the upload's bounds, refusals and pace, the fog's rule while the game runs, the
   fetch after the end, the shipped maps never served.
+
+### 8.11 T3's cut and the decision views over the wire (M8 T3a, 2026-12-08)
+
+**T3's cut** (the user at T3's start, 2026-12-08; the agent's proposal): five pull requests,
+each `cross-lane`: **T3a** the decision views (`SRV-STUB-5`), **T3b** the objects' texts and a
+guards' question's first stack (`MCL-STUB-28`, MCL-Q62 (a), MCL-Q84 (a)), **T3c** a hero's facts
+(`MCL-STUB-100`), **T3d** what a battle leaves and where creatures land (`SRV-STUB-9`), **T3e**
+the fold's other gaps (`SRV-STUB-6`, `-7`, `-8`, `-10`) where play's views need them; Auto
+Combat over the wire (MCL-Q98, answered the same day) to T6. MCL-Q84 (a) was offered with T3a;
+the agent moved it to T3b at T3a's build (*provisional*): play's guards' question exists only
+for an object whose map message has guards, and its text is that message's
+(`paint::guards_ask`), both T3b's; the first stack rides with them.
+
+**The shape** (the user, 2026-12-08; offered: (A) a session frame, (B) the engine's events
+carrying each view in `Copy` parts, SRV-Q27 (2)'s answer of 2026-11-09): **(A)**. After a
+command the session tells each player its open decision as `h3_game::decision` projects it,
+whenever that is not what the player was last told: the views no event carries arrive whole,
+one mechanism for every decision kind (a new kind is told with no new event), the engine's
+`apply` (the self-play hot path) untouched. It keeps §14 of `E16-design.md` (no full
+observe-and-diff per viewer, 22 times a command's `apply`), as `GameClock` and `GameReveal` do.
+Not chosen: (B), seven views split into part events in the adventure and town lanes' crates, told
+again after each purchase.
+
+**Built** (protocol v123, `cross-lane`: `h3-game`, `h3-protocol`, `h3-server`'s test; the map
+client):
+
+- **The engine** (the adventure lane's `h3-game`): `decision(state, rules, player)`, the builder
+  `observe` held inline, moved out unchanged; `observe` calls it.
+- **The wire** (`h3-protocol`): `ServerMessage::GameDecision { n, decision }` and
+  `map::game::decision`; the session's viewer keeps the decision it last told (set by every
+  `GameSnapshot`, a record's refresh among them) and, after a command's `GameEvents`, its
+  battle's last `Snapshot` and its `GameReveal`, before a battle's opening `Snapshot`, the
+  clock and the turn, posts a `GameDecision` when the projection differs (a decision closed too:
+  `None`, which the events' close already folded). The fold takes it whole
+  (`GameObservation::decision_told`). A spectator gets it with the player's frames; a record holds
+  it (format 5 unchanged: one numbered message a line).
+- **Measured** (the golden replays in release, an ad-hoc test not kept: 25 315 commands, 50 745
+  viewer-commands): `apply` 151 ms in all; per viewer the events' projection 15 ms, the explored
+  grid's copy and compare 3.6 ms, the decision's projection and compare 7.8 ms (5 % of `apply`).
+- **The client:** the hot seat's seats fold it (`Seat::fold`); `Host::decision` and `Local`'s
+  gone, `HotSeat::decision` reads the seat's view, so play reads a decision as a server's client
+  will; the hire window's view is the seat's (`recruit_play::hire_view`); the record player folds
+  it (`engine::played`). MCL-Q60 (a) done. A record's choice's untaken part (MCL-Q41) is now in the
+  record: the record player's use of it is left (`stub: MCL-Q41`).
