@@ -1069,3 +1069,55 @@ first, the cursor and the window's run after). Read: `mouse_set_cursor` 0x50CCA0
   the backpack, where the engine's swap left it: no move). Two commands; with `--drawn-cursor` 48
   of 48 frames read back exact, 48 of 48 changes the headless loop's; `hero-screen.window.txt`
   again 57 of 57 frames exact, 60 of 60 changes.
+
+## 6.15 A map garrison's exchange (M6 T4a, read 2026-12-09)
+
+T4 cut by the user at its start (2026-12-09): T4a the map garrison's exchange on T1c's army
+dialog, T4b the meeting (its screen; cut again at its start). Read: `garrison_exchange_create`
+0x5D0E00 whole, `garrison_exchange_dialog` 0x5D1130 again (E08 T108a1's reading), the upper bar of
+`garrison_dialog_create` 0x5CE830 for its owner (0x5D0422 to 0x5D0446), `town_garrison_hover`
+0x5C7400 and `town_garrison_hover_other` 0x5C8080 again for the owner tests and the flag's texts.
+
+- **The dialog:** `garrison_dialog_create` with the hero, the owner (the record's colour +0x0, or
+  −1 when its troops may not be taken out, +0x3C 0) and the record's army; the vtable 0x643890
+  over the base's; its flag +0x6C 0 (the army dialog's 1). Then its own items after the base's:
+  the title 0xCB at (0, 20), 549 × 30, **`bigfont.fnt`**, colour 7, centred: GENRLTXT 595
+  ("Garrison"); a DEF picture 0xCA, **`AVCgar10.def` frame 0, at (190, 50), 128 × 64** (fixed:
+  the anti-magic garrison's too, not observed). Run modally and destroyed; the moves change the
+  record's army in place.
+- **The upper bar** (kind 0xA1, the owner as its picture and its owner): the crest at the record's
+  colour; for −1 no picture, the crest hidden (§7.7) and the bar no player's.
+- **The texts** (the flag 0): the town's selects, TCOMMAND 12 above ("Select %s (in garrison)"),
+  32 below ("Select %s (visiting)"); the rest the army dialog's (§6.3).
+- **The owner tests:** `garrison_dialog_hover` runs `town_garrison_hover` only for a selected
+  stack of a bar of the current player's, else `town_garrison_hover_other` (the select). Inside
+  it the same slot views (before any owner test); a target of the same creature in a bar of the
+  selected's owner merges (0x5C7532); every other target goes the empty slot's way (0x5C7609): an
+  empty slot takes a move or a split (no owner test), a held one of another owner the select
+  (0x5C7700, mode 0), of the same owner the exchange (TCOMMAND 7). The select enables Split for
+  a stack of the current player's bar alone (§6.3). So at a garrison of no owner or an ally's the
+  garrison's stacks are selectable (their frame shown, Split disabled) but never viewed by a left
+  click (the hover over the selected stack is the select's again), taken, merged into or swapped
+  with, and the hero's stacks (not its last) move or split into its empty slots; at an own
+  removable one the army dialog's rules hold with the town's texts, a garrison's stack clicked
+  again viewed with Dismiss (mode 1: the target not the lower bar). The engine's refusals
+  (ADV-GAR-003: `NotOwn`, `OnlyEmpty`) are moves the dialog never offers.
+- **Ours** (*provisional*, the agent's): `h3_map_view::army::Garrison` (the object index, the
+  bar's owner) as `Army::garrison`; `of` from `Decision::Exchange` (the owner the view's
+  garrison's, found by type and anchor, when `removable`, else none; none when the view does not
+  show it); the layout's `[army]` `exchange_title_font` and `exchange_picture`; `Hints::town` for
+  it; the owner tests in the hover and the select's Split (`Army::own`); the upper bar's stacks
+  `creature::Whose::MapGarrison` (`ArmyRef::MapGarrison`, their creature dialog the group's: no
+  hero, no town). A situation's garrison takes `removable` (the writer's flag; any other class
+  refuses it). `h3-map-view army` and `h3map.py army` take the exchange (its vtable; a closed one
+  compared by the situation's one garrison's army after). In play `crate::army_play` hosts it as
+  the army dialog (`Notice::Garrison` asked as a window, `HostedWindow::Army`), each move the
+  session's, its OK the decision's `Close`; `MCL-STUB-7` narrowed.
+- **Recorded:** fifteen recordings (`clients/map/army/set.toml`, the situations `garrison-own`,
+  `garrison-fixed` with its flag clear, `garrison-ally` Blue's with Blue Red's ally), **every one
+  exact at the first round** (0 pixels; the closed ones' armies the original's): each as it opens
+  (the big title and the picture, Red's crest, none, Blue's), the two selects' texts, an own
+  garrison's exchange across the bars, the owner tests (a held slot only selected, an empty one
+  moved into, a selected garrison's stack: Split disabled, the hero's only selected, clicked again
+  only selected), an own garrison's stack viewed with Dismiss, a right press held, a take closed
+  and a gift into an empty slot closed.

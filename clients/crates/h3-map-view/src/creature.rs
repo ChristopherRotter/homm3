@@ -202,7 +202,7 @@ pub(crate) fn own_army(view: &GameObservation, hero: u16) -> Option<&[ArmyStack]
 
 /// Whose stack the dialog shows (E24 M6 T1c2): an own hero's army's, or the group of the
 /// viewer's open army dialog (`Decision::ArmyDialog`'s: the army dialog's upper bar, which has no
-/// hero, design §6.3).
+/// hero, design §6.3); since E24 M6 T4a an open exchange's map garrison's.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Whose {
     /// Own hero `0`'s army.
@@ -212,6 +212,10 @@ pub enum Whose {
     /// Town `0`'s own garrison (E24 M7 T3b, the town screen's upper bar without a garrison hero:
     /// `creature_dialog` with no hero, its numbers the creature's own as the group's).
     Garrison(u16),
+    /// The map garrison of object index `0` whose exchange is open (E24 M6 T4a,
+    /// `Decision::Exchange`'s army: the exchange's upper bar, `creature_dialog` with neither a
+    /// hero nor a town, its numbers the creature's own as the group's).
+    MapGarrison(u32),
 }
 
 /// A stack's place: whose army and its slot.
@@ -241,6 +245,7 @@ impl At {
             Whose::Hero(hero) => ArmyRef::Hero { hero },
             Whose::Group => ArmyRef::Group {},
             Whose::Garrison(town) => ArmyRef::Garrison { town },
+            Whose::MapGarrison(garrison) => ArmyRef::MapGarrison { garrison },
         };
         ArmySlot {
             army,
@@ -258,8 +263,8 @@ pub(crate) fn group(view: &GameObservation) -> Option<&[ArmyStack]> {
     }
 }
 
-/// The army `whose` names in `view`: an own hero's ([`own_army`]) or the open army dialog's group
-/// ([`group`]).
+/// The army `whose` names in `view`: an own hero's ([`own_army`]), the open army dialog's group
+/// ([`group`]), a town's garrison, or the map garrison of the open exchange.
 pub(crate) fn army_of(view: &GameObservation, whose: Whose) -> Option<&[ArmyStack]> {
     match whose {
         Whose::Hero(hero) => own_army(view, hero),
@@ -269,6 +274,10 @@ pub(crate) fn army_of(view: &GameObservation, whose: Whose) -> Option<&[ArmyStac
             .iter()
             .find(|t| t.town == town)
             .and_then(|t| t.garrison.army.as_deref()),
+        Whose::MapGarrison(index) => match &view.decision {
+            Some(Decision::Exchange { garrison, army, .. }) if *garrison == index => Some(army),
+            _ => None,
+        },
     }
 }
 
@@ -422,7 +431,9 @@ pub fn of(
             let now = facts.stacks.iter().find(|s| s.slot == slot)?;
             (*now, &facts.morale_luck[..], alliance_worn(view))
         }
-        Whose::Group => (group_facts(sources, army, stack, (&[], 0))?, &[][..], false),
+        Whose::Group | Whose::MapGarrison(_) => {
+            (group_facts(sources, army, stack, (&[], 0))?, &[][..], false)
+        }
         // A town's own garrison (E24 M7 T3b): no hero passed, but the town and its owner's
         // Alliance (0x4C6DF5): the town's morale and the Alliance's factions joined.
         Whose::Garrison(town) => {

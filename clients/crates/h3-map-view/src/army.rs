@@ -4,14 +4,25 @@
 //! manager's garrison logic): two garrison bars ([`crate::garrison`]: the other army above, the
 //! hero's below), a status line, Split and OK. One dialog for a join's group with no room
 //! (GAM-DEC-004), a reward's creatures with no room and an own mine's Leave Guards (ADV-MIN-002):
-//! the engine's `Decision::ArmyDialog` ([`of`]). [`layout`] builds its items in the executable's
-//! order; [`Open`] is the dialog on the screen, each input answering what its host does next.
+//! the engine's `Decision::ArmyDialog` ([`of`]). Since E24 M6 T4a also a map garrison's exchange
+//! (GAM-DEC-009, `garrison_exchange_create` 0x5D0E00 over the same base, design §6.15): the
+//! engine's `Decision::Exchange`, the garrison's army above ([`Garrison`]). [`layout`] builds its
+//! items in the executable's order; [`Open`] is the dialog on the screen, each input answering
+//! what its host does next.
 //!
 //! The original's rules:
 //! - **The window** at (125, 102), 549 × 392 with a shadow; its background (`garrison.pcx`) in the
 //!   viewing player's colours; the title: Leave Guards for a mine, else "Make room for the %s in
 //!   your army" with the creature of the first filled upper slot (its singular for a count of 1,
 //!   else the plural); Split disabled; the status line empty.
+//! - **A garrison's exchange** (E24 M6 T4a): the title "Garrison" in the big font, the garrison's
+//!   picture (`AVCgar10.def`, frame 0) at (190, 50) added last; the upper bar the garrison's army,
+//!   its owner the record's colour when its troops may be taken out, else none (−1, the crest
+//!   hidden); the status texts the town's ("in garrison", "visiting": the dialog's flag 0). The
+//!   **owner tests** of the town manager's logic: a selected stack of a bar not the viewer's (a
+//!   non-removable or an ally's garrison) only selects again; with an own stack selected, a held
+//!   slot of a bar of another owner only selects (no merge, no swap), its empty slot takes a move
+//!   or a split; Split is enabled for a selected stack of the viewer's bar alone.
 //! - **The mouse over an item** (the topmost whose area holds the point, hidden or disabled ones
 //!   too: the slots' selection frames and the disabled Split take it): over another item than at
 //!   the last move, or with Shift taken or let go, the status line is written: a slot by the
@@ -42,9 +53,8 @@
 //! ([`Open::give`]); every input is theirs until they close ([`Child`]). The garrison logic's texts
 //! and modes are shared with the town screen since M7 T2c3 ([`garrison::Hints`], [`Mode`]; the
 //! selection's frames `garrison::frames`); the clicks they lead to stay each dialog's.
-//! *Provisional* (the agent's): both bars are the hero's owner's (the owner tests of the town's
-//! logic always pass here and are not built); Split's hotkey (`D`) and a right press over a window
-//! it opens (`MCL-STUB-101`) are not built.
+//! *Provisional* (the agent's): Split's hotkey (`D`) and a right press over a window it opens
+//! (`MCL-STUB-101`) are not built.
 
 use alloc::format;
 use alloc::string::String;
@@ -67,11 +77,12 @@ use crate::garrison::{self, Bar, Facts, Named, Place, SLOTS, Selection, slot_of}
 pub use crate::garrison::{Hints, Mode};
 use crate::split::{self, Shared};
 
-/// The catalogue's keys the dialog shows (`clients/text/keys.toml`): its two titles and the
+/// The catalogue's keys the dialog shows (`clients/text/keys.toml`): its three titles and the
 /// garrison logic's status texts ([`Hints`]; the exchange's and the town's selects with them).
-pub const KEYS: [&str; 16] = [
+pub const KEYS: [&str; 17] = [
     TITLE_GUARDS,
     TITLE_ROOM,
+    TITLE_GARRISON,
     "map.garrison.hint.split",
     "map.garrison.hint.last-combine",
     "map.garrison.hint.combine",
@@ -92,6 +103,8 @@ pub const KEYS: [&str; 16] = [
 const TITLE_GUARDS: &str = "map.army.title.guards";
 /// The make-room title (GENRLTXT 36) with the creature's name.
 const TITLE_ROOM: &str = "map.army.title.room";
+/// A garrison's exchange's title (GENRLTXT 595, `garrison_exchange_create` 0x5D0E58).
+const TITLE_GARRISON: &str = "map.army.title.garrison";
 
 /// The background (`garrison.pcx`), in the viewing player's colours.
 pub const BACKGROUND: u16 = 0x94;
@@ -105,8 +118,16 @@ pub const STATUS: u16 = 201;
 pub const SPLIT: u16 = 0x9A;
 /// OK (`iOK6432.def`, Enter): it closes the dialog.
 pub const OK: u16 = message::OK;
-/// The title (added by `army_full_dialog_create` after the rest).
+/// The title (added by `army_full_dialog_create` after the rest; an exchange's by
+/// `garrison_exchange_create`).
 pub const TITLE: u16 = 0xCB;
+/// A garrison's exchange's picture of the garrison (`garrison_exchange_create` 0x5D0ED6: added
+/// after the title), at [`GARRISON_AT`], 128 × 64.
+pub const GARRISON_PICTURE: u16 = 0xCA;
+/// Where the exchange's picture of the garrison stands in the dialog.
+pub const GARRISON_AT: [i32; 2] = [190, 50];
+/// Its item's size.
+const GARRISON_SIZE: [i32; 2] = [128, 64];
 
 /// Where the creature dialog of a stack opens over the dialog (`town_garrison_click` 0x5D4D13's
 /// and `garrison_dialog_proc` 0x5D09E7's (119, 20): the hero screen's place).
@@ -141,6 +162,10 @@ pub struct ArmyLayout {
     pub count_font: String,
     /// The title's font (`medfont.fnt`).
     pub title_font: String,
+    /// A garrison's exchange's title's font (`bigfont.fnt`, E24 M6 T4a).
+    pub exchange_title_font: String,
+    /// A garrison's exchange's picture of the garrison (`AVCgar10.def`, frame 0, E24 M6 T4a).
+    pub exchange_picture: String,
     /// The status line's picture (`TStatBar.pcx`).
     pub status: String,
     /// The status line's font (`smalfont.fnt`).
@@ -187,25 +212,57 @@ impl Stack {
     }
 }
 
+/// A map garrison's exchange's upper bar (E24 M6 T4a; `garrison_exchange_dialog` 0x5D1130): the
+/// garrison and the bar's owner.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Garrison {
+    /// The garrison's object index (the army commands' `ArmyRef::MapGarrison`).
+    pub index: u32,
+    /// The bar's owner: the record's colour when its troops may be taken out, none (−1) when
+    /// not (the crest hidden, the bar no player's).
+    pub owner: Option<u8>,
+}
+
 /// What the dialog shows: its title, the hero's owner (the crest's frame), the hero's portrait,
-/// the two armies by slot ([`SLOTS`] each, none an empty slot).
+/// the two armies by slot ([`SLOTS`] each, none an empty slot); since E24 M6 T4a a garrison's
+/// exchange's garrison.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Army {
     /// The hero (the lower bar's army's).
     pub hero: u16,
     /// The title.
     pub title: String,
-    /// The hero's owner's colour.
+    /// The hero's owner's colour (the viewer's: the current player's).
     pub owner: u8,
+    /// A garrison's exchange's garrison (its army the upper bar's), none for the army dialog.
+    pub garrison: Option<Garrison>,
     /// The hero's large portrait.
     pub portrait: String,
-    /// The other army (the group, or the mine's guards).
+    /// The other army (the group, the mine's guards, or the garrison's).
     pub upper: Vec<Option<Stack>>,
     /// The hero's army.
     pub lower: Vec<Option<Stack>>,
 }
 
 impl Army {
+    /// The upper bar's picture (`garrison_interface_create`'s kind 0xA1 with the dialog's owner):
+    /// the hero's owner's crest, an exchange's garrison's owner's, none for no owner.
+    fn crest(&self) -> garrison::Picture {
+        match self.garrison {
+            None => garrison::Picture::Crest(self.owner),
+            Some(g) => g
+                .owner
+                .map_or(garrison::Picture::None, garrison::Picture::Crest),
+        }
+    }
+
+    /// Whether `bar` is the viewer's (the bar's owner the current player, `town_garrison_hover`
+    /// 0x5C74E3's and 0x5C7532's tests): the hero's always, the upper bar unless it is an
+    /// exchange's garrison of another owner or none.
+    fn own(&self, bar: Bar) -> bool {
+        bar == Bar::Lower || self.garrison.is_none_or(|g| g.owner == Some(self.owner))
+    }
+
     /// The bar's army.
     fn bar(&self, bar: Bar) -> &[Option<Stack>] {
         match bar {
@@ -334,12 +391,12 @@ pub fn layout(layout: &ArmyLayout, army: &Army, player: u8, texts: &Catalogue) -
             hint: None,
         })
     };
-    let def = |id: u16, def: &str, at: [i32; 2], frame: u32| {
+    let def = |id: u16, def: &str, (at, size): ([i32; 2], [i32; 2]), frame: u32| {
         Item::Def(Def {
             id,
             def: Some(String::from(def)),
             at,
-            size: PICTURE_SIZE,
+            size,
             frame,
             mirrored: false,
             group: 0,
@@ -363,13 +420,13 @@ pub fn layout(layout: &ArmyLayout, army: &Army, player: u8, texts: &Catalogue) -
     items.push(picture(BACKGROUND, &layout.picture, [0, 0], SIZE));
     let [upper, lower] = BARS_AT;
     let crest = Bar::Upper.ids().crest.unwrap_or(0x64);
-    items.push(def(crest, &layout.crest, upper, 0));
+    items.push(def(crest, &layout.crest, (upper, PICTURE_SIZE), 0));
     items.push(picture(PORTRAIT, "", lower, PICTURE_SIZE));
     for (bar, [x, y]) in [(Bar::Upper, upper), (Bar::Lower, lower)] {
         let ids = bar.ids();
         let at = |i: u16| [x + SLOTS_DX + SLOT_STEP * i32::from(i), y];
         for i in 0..SLOTS {
-            items.push(def(ids.slots + i, &layout.slots, at(i), 0));
+            items.push(def(ids.slots + i, &layout.slots, (at(i), PICTURE_SIZE), 0));
         }
         for i in 0..SLOTS {
             let [cx, cy] = at(i);
@@ -381,7 +438,7 @@ pub fn layout(layout: &ArmyLayout, army: &Army, player: u8, texts: &Catalogue) -
             ));
         }
         for i in 0..SLOTS {
-            items.push(def(ids.frames + i, &layout.slots, at(i), 1));
+            items.push(def(ids.frames + i, &layout.slots, (at(i), PICTURE_SIZE), 1));
         }
     }
     items.push(picture(STATUS_BACK, &layout.status, [7, 369], [535, 19]));
@@ -393,19 +450,27 @@ pub fn layout(layout: &ArmyLayout, army: &Army, player: u8, texts: &Catalogue) -
     ));
     items.push(button(SPLIT, &layout.split, [88, 314], [64, 32]));
     items.push(button(OK, &layout.ok, [399, 314], [64, 30]));
-    items.push(label(
-        TITLE,
-        [0, 20],
-        [SIZE[0], 30],
-        (&layout.title_font, 7, 1),
-    ));
+    let title_font = if army.garrison.is_some() {
+        &layout.exchange_title_font
+    } else {
+        &layout.title_font
+    };
+    items.push(label(TITLE, [0, 20], [SIZE[0], 30], (title_font, 7, 1)));
+    if army.garrison.is_some() {
+        items.push(def(
+            GARRISON_PICTURE,
+            &layout.exchange_picture,
+            (GARRISON_AT, GARRISON_SIZE),
+            0,
+        ));
+    }
     let mut shown = Shown::default();
     shown.players.insert(BACKGROUND, player);
     shown.texts.insert(TITLE, army.title.clone());
     shown.texts.insert(STATUS, String::new());
     shown.states.entry(SPLIT).or_default().disabled = true;
     let (up, down) = (slots(&army.upper), slots(&army.lower));
-    let crest_picture = garrison::Picture::Crest(army.owner);
+    let crest_picture = army.crest();
     let portrait = garrison::Picture::Portrait(army.portrait.clone());
     for (bar, picture, slots) in [
         (Bar::Upper, &crest_picture, &up),
@@ -501,11 +566,13 @@ impl Open {
         &self.army
     }
 
-    /// The stack's place of `slot` of `bar`: the upper bar the group's, the lower the hero's.
+    /// The stack's place of `slot` of `bar`: the upper bar the group's (an exchange's: the
+    /// garrison's), the lower the hero's.
     const fn at(&self, (bar, slot): (Bar, u8)) -> At {
-        let whose = match bar {
-            Bar::Upper => Whose::Group,
-            Bar::Lower => Whose::Hero(self.army.hero),
+        let whose = match (bar, self.army.garrison) {
+            (Bar::Upper, None) => Whose::Group,
+            (Bar::Upper, Some(g)) => Whose::MapGarrison(g.index),
+            (Bar::Lower, _) => Whose::Hero(self.army.hero),
         };
         At { whose, slot }
     }
@@ -528,7 +595,7 @@ impl Open {
         let title = core::mem::take(&mut self.army.title);
         self.army = Army { title, ..army };
         let shown = &mut self.window.message.shown;
-        let crest = garrison::Picture::Crest(self.army.owner);
+        let crest = self.army.crest();
         let portrait = garrison::Picture::Portrait(self.army.portrait.clone());
         for (bar, picture) in [(Bar::Upper, &crest), (Bar::Lower, &portrait)] {
             let ids = bar.ids();
@@ -865,13 +932,14 @@ impl Open {
             Some(Click::Select(slot)) => {
                 self.selected = Some(slot);
                 self.frames();
+                // Enabled for a stack of the viewer's bar alone (the select's owner test, §6.3).
                 self.window
                     .message
                     .shown
                     .states
                     .entry(SPLIT)
                     .or_default()
-                    .disabled = false;
+                    .disabled = !self.army.own(slot.0);
                 Answer::Changed
             }
             Some(Click::View(target)) => {
@@ -950,8 +1018,11 @@ impl Open {
         self.click = None;
         match id.and_then(slot_of) {
             Some(target) => {
+                // A selected stack of the viewer's bar the town manager's logic, any other the
+                // select's (`garrison_dialog_hover`'s owner test).
                 let source = self
                     .selected
+                    .filter(|s| self.army.own(s.0))
                     .and_then(|s| self.army.stack(s).cloned().map(|stack| (s, stack)));
                 match source {
                     Some(source) => self.hover_selected(source, target, self.split || shift),
@@ -987,7 +1058,9 @@ impl Open {
 
     /// `town_garrison_hover` 0x5C7400 (the stack `source` selected in its slot, no town: the
     /// last stack the lower bar's only one with the target in the other bar), the mouse over
-    /// `target`, `split` the split mode or Shift.
+    /// `target`, `split` the split mode or Shift. A held target of a bar of another owner only
+    /// selects (0x5C7532, 0x5C7700: `town_garrison_hover_other`); its empty slot is tested by no
+    /// owner (0x5C7609).
     fn hover_selected(
         &mut self,
         (selected, source): ((Bar, u8), Stack),
@@ -997,6 +1070,10 @@ impl Open {
         let stacks = self.army.bar(selected.0).iter().flatten().count();
         let last = stacks == 1 && selected.0 == Bar::Lower && target.0 != selected.0;
         let held = self.army.stack(target).map(Stack::named);
+        if held.is_some() && self.army.own(target.0) != self.army.own(selected.0) {
+            self.hover_other(target);
+            return;
+        }
         let (text, mode) = self.hints.selected(
             &source.named(),
             (selected == target, held.as_ref()),
@@ -1117,16 +1194,45 @@ pub fn child(
 /// What the army dialog shows of the viewer's decision in `view` (`Decision::ArmyDialog`): its
 /// hero's army below and the group (a join's or a reward's, or a mine's guards) above by slot,
 /// each stack named by the catalogue, the hero's owner and its large portrait (`portraits` by
-/// its look's portrait, else by its type: E24 M6 T3a, MCL-Q61), the title; none without such a
-/// decision or a stack the tables lack.
+/// its look's portrait, else by its type: E24 M6 T3a, MCL-Q61), the title; since E24 M6 T4a a
+/// map garrison's exchange (`Decision::Exchange`): the garrison's army above, its title, the
+/// garrison by index with its bar's owner (the view's garrison's owner when its troops may be
+/// taken out, else none: `garrison_exchange_dialog` 0x5D1130). None without such a decision, a
+/// stack the tables lack, or an exchange's garrison the view does not show.
 #[must_use]
 pub fn of(sources: &Sources<'_>, view: &GameObservation, portraits: &[String]) -> Option<Army> {
-    let Some(Decision::ArmyDialog { hero, group, mine }) = &view.decision else {
-        return None;
+    let (hero, group, title, garrison) = match &view.decision {
+        Some(Decision::ArmyDialog { hero, group, mine }) => {
+            let title = if mine.is_some() {
+                Title::Guards
+            } else {
+                Title::Room
+            };
+            (*hero, group, title, None)
+        }
+        Some(Decision::Exchange {
+            hero,
+            garrison,
+            object,
+            removable,
+            army,
+        }) => {
+            let shown = view
+                .garrisons
+                .iter()
+                .find(|g| g.object_type == object.object_type && g.anchor == object.anchor)?;
+            let owner = shown.owner.filter(|_| *removable);
+            let garrison = Garrison {
+                index: *garrison,
+                owner,
+            };
+            (*hero, army, Title::Garrison, Some(garrison))
+        }
+        _ => return None,
     };
-    let army = creature::own_army(view, *hero)?;
-    let owner = view.adventure.heroes.iter().find(|h| h.id == *hero);
-    let info = view.heroes.iter().find(|h| h.id == *hero);
+    let army = creature::own_army(view, hero)?;
+    let owner = view.adventure.heroes.iter().find(|h| h.id == hero);
+    let info = view.heroes.iter().find(|h| h.id == hero);
     // Its own portrait as the view's looks give it, else its type's (E24 M6 T3a, MCL-Q61).
     let portrait = info.and_then(|h| {
         let own = view.hero_looks.of(h.id, h.hero_type).portrait;
@@ -1144,22 +1250,36 @@ pub fn of(sources: &Sources<'_>, view: &GameObservation, portraits: &[String]) -
             .collect()
     };
     let (upper, lower) = by_slot(group).zip(by_slot(army))?;
-    let title = if mine.is_some() {
-        sources.catalogue.text(TITLE_GUARDS, &Args::new())
-    } else {
-        let name = upper.iter().flatten().next().map_or("", Stack::name);
-        sources
-            .catalogue
-            .text(TITLE_ROOM, &Args::new().text("creature", name))
+    let title = match title {
+        Title::Guards => sources.catalogue.text(TITLE_GUARDS, &Args::new()),
+        Title::Room => {
+            let name = upper.iter().flatten().next().map_or("", Stack::name);
+            sources
+                .catalogue
+                .text(TITLE_ROOM, &Args::new().text("creature", name))
+        }
+        Title::Garrison => sources.catalogue.text(TITLE_GARRISON, &Args::new()),
     };
     Some(Army {
-        hero: *hero,
+        hero,
         title,
         owner,
+        garrison,
         portrait,
         upper,
         lower,
     })
+}
+
+/// Which title the dialog shows.
+#[derive(Debug, Clone, Copy)]
+enum Title {
+    /// Leave Guards (an own mine's).
+    Guards,
+    /// Make room for the first upper stack's creature.
+    Room,
+    /// A garrison's exchange's.
+    Garrison,
 }
 
 /// Stack `s` as the dialog shows it: its creature's original number and names; none when the
@@ -1193,12 +1313,13 @@ pub fn open(
 ) -> Option<Open> {
     let army = of(sources, view, portraits)?;
     let window = layout(layout_, &army, player, sources.catalogue);
-    Some(Open::new(
-        window,
-        army,
-        Hints::army(sources.catalogue),
-        memory,
-    ))
+    // The dialog's flag +0x6C: the army dialog's 1, an exchange's 0 (the town's selects).
+    let hints = if army.garrison.is_some() {
+        Hints::town(sources.catalogue)
+    } else {
+        Hints::army(sources.catalogue)
+    };
+    Some(Open::new(window, army, hints, memory))
 }
 
 /// The dialog `open` given the engine's view `view` after its host's command

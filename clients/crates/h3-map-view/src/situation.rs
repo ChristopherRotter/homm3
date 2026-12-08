@@ -448,6 +448,11 @@ pub struct ObjectSpec {
     /// Since E24 M5 T6e2 an event's and Pandora's Box's (with its `rewards`; design §5.37).
     #[serde(default)]
     pub guards: Option<GuardsSpec>,
+    /// A garrison's (33, 219) flag whether its owner may take its troops back (E24 M6 T4a,
+    /// design-m6 §6.15: an exchange's upper bar no player's when clear); none the writer's
+    /// `true`. Any other class refuses it.
+    #[serde(default)]
+    pub removable: Option<bool>,
 }
 
 /// A wandering monster's body (E24 M4 T2b1; the writer's `Monster`): no message or treasure,
@@ -505,6 +510,7 @@ impl ObjectSpec {
             || self.rewards.is_some()
             || self.monster.is_some()
             || self.guards.is_some()
+            || self.removable.is_some()
     }
 
     /// Its body as the writer takes it (E24 M4 T2a1), on its template: a pile's amount, a
@@ -532,6 +538,13 @@ impl ObjectSpec {
                 guards: Some(army),
             })
         };
+        let garrison = matches!(class, GARRISON_OBJECT | VERTICAL_GARRISON_OBJECT);
+        if self.removable.is_some() && !garrison {
+            return Err(format!(
+                "{} at {:?}: a removable flag its class {class} does not take",
+                self.def, self.at
+            ));
+        }
         match (
             &self.amount,
             &self.spell,
@@ -556,17 +569,15 @@ impl ObjectSpec {
             }
             // E24 M5 T6b (design §5.34): a garrison's army (its guards, without a text: a
             // garrison with no other body is bodied by them alone), its owner the object's.
-            (None, None, None, None, None)
-                if matches!(class, GARRISON_OBJECT | VERTICAL_GARRISON_OBJECT)
-                    && text().is_empty() =>
-            {
+            // E24 M6 T4a: its removable flag (an empty one by the flag alone).
+            (None, None, None, None, None) if garrison && text().is_empty() => {
                 Ok(MapObject::Owned(OwnedObject {
                     tile,
                     template: template.clone(),
                     body: OwnedBody::Garrison {
                         owner: self.owner,
                         army: guards.unwrap_or([None; ARMY_SLOTS]),
-                        removable: true,
+                        removable: self.removable.unwrap_or(true),
                     },
                 }))
             }

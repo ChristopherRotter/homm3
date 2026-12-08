@@ -1,6 +1,7 @@
 //! The army dialog hosted in play (E24 M6 T1c2, `docs/epics/E24-design-m6.md` §6.3;
 //! `MCL-STUB-7` narrowed): the viewer's `Decision::ArmyDialog` (a join's group or a reward's
-//! creatures with no room, an own mine's Leave Guards) drawn from the engine's view over the map
+//! creatures with no room, an own mine's Leave Guards), since E24 M6 T4a its `Decision::Exchange`
+//! (a map garrison's exchange, design-m6 §6.15) drawn from the engine's view over the map
 //! as a hosted dialog (`crate::dialogs::host`, the map still under it) in place of its notice:
 //! asked of the host at its opening (`h3_map_view::timeline::Question::window`), each of its moves
 //! the session's management command (`Session::manage`) with the dialog drawn again from the

@@ -1726,6 +1726,8 @@ fn garrisons_army() {
     { def = "gar.def", at = [5, 8], owner = 0, guards = { army = [[139, 5]] } },
     { def = "vgr.def", at = [9, 8], guards = { army = [[0, 2], [1, 3]] } },
     { def = "gar.def", at = [5, 12], owner = 1 },
+    { def = "gar.def", at = [5, 16], owner = 0, removable = false },
+    { def = "vgr.def", at = [9, 16], owner = 0, removable = true, guards = { army = [[2, 4]] } },
 ]"#,
     );
     let (map, extras) = Situation::parse(&given)
@@ -1772,6 +1774,37 @@ fn garrisons_army() {
             .any(|o| o.tile == (5, 12) && o.owner == Some(1)),
         "a garrison without guards an extra of the editor's body"
     );
+    // E24 M6 T4a: its removable flag, an empty garrison's by the flag alone.
+    let bodies: Vec<_> = map.objects[4..]
+        .iter()
+        .map(|o| match o {
+            MapObject::Owned(o) => (o.tile, o.body),
+            other => panic!("not a garrison: {other:?}"),
+        })
+        .collect();
+    let mut four = [None; 7];
+    four[0] = Some((2, 4));
+    assert_eq!(
+        bodies,
+        [
+            (
+                (5, 16),
+                OwnedBody::Garrison {
+                    owner: Some(0),
+                    army: [None; 7],
+                    removable: false
+                }
+            ),
+            (
+                (9, 16),
+                OwnedBody::Garrison {
+                    owner: Some(0),
+                    army: four,
+                    removable: true
+                }
+            ),
+        ]
+    );
     let refused = |rest: &str| {
         Situation::parse(&text(rest))
             .and_then(|s| s.build(&BTreeMap::new(), &templates).map(|_| ()))
@@ -1789,6 +1822,11 @@ fn garrisons_army() {
             "{body}"
         );
     }
+    // A removable flag on a class that is no garrison is refused.
+    assert_eq!(
+        refused(r#"objects = [{ def = "dec.def", at = [5, 4], removable = false }]"#),
+        "dec.def at [5, 4]: a removable flag its class 116 does not take"
+    );
     // Guards alone on a class that is no garrison (nor a pile or an artifact) are refused.
     assert_eq!(
         refused(r#"objects = [{ def = "dec.def", at = [5, 4], guards = { army = [[0, 1]] } }]"#),

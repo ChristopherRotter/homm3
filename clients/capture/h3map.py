@@ -4426,8 +4426,11 @@ def run_split(rest):
 ARMY = CLIENTS / "map/army"
 OUT_ARMY = CLIENTS / "out/army"
 # The army dialog's vtable (army_full_dialog_create 0x5D0B40) and box (garrison_dialog_create
-# 0x5CE830's place and size).
+# 0x5CE830's place and size). Since E24 M6 T4a a garrison's exchange too, the same dialog's
+# (garrison_exchange_create 0x5D0E00, its vtable 0x643890).
 ARMY_VTABLE = 0x643854
+EXCHANGE_VTABLE = 0x643890
+ARMY_VTABLES = (ARMY_VTABLE, EXCHANGE_VTABLE)
 # A message box (framed_dialog_vtable) before it, and how many are closed at most.
 ARMY_MESSAGE, ARMY_BOXES = 0x63DB40, 3
 ARMY_BOX = [125, 102, 549, 392]
@@ -4503,13 +4506,15 @@ def army_ours_input(step, corner):
 
 def army_capture(entry, out):
     """One recording (E24 M6 T1c1): the situation staged, Red's one hero stepped by the arrow key
-    onto the mine or the event (the dialog, its vtable 0x643854), the clock frozen, the pointer
+    onto the mine or the event (the dialog, its vtable 0x643854; since T4a onto a garrison, its
+    exchange's 0x643890), the clock frozen, the pointer
     parked; each input given and the frozen clock stepped after it. Since T1c2 the inputs may
     open windows over the dialog (the creature dialog, its question, the split dialog, the held
     creature dialog) or close it (`closed`: its OK). Returns the screen (dumped, `army.xwd`), the
     topmost box (None once closed), the pointer kept over it (None when parked), the creature
     dialog's picture's [group, frame] while it shows (None else), and once closed the armies
-    after (`slot:creature:count`: the hero's, and the mine's guards of an own mine)."""
+    after (`slot:creature:count`: the hero's, and the mine's guards of an own mine or since T4a
+    the situation's one garrison's army)."""
     path = ARMY / f"{entry['situation']}.toml"
     game, mem, _, _ = stage(path, out)
     held, buttons = [], []
@@ -4522,11 +4527,11 @@ def army_capture(entry, out):
         game.key(ARMY_STEPS[entry["step"]], 0.5)
         # An event's box before the dialog (its message, empty: the find's box) closed by Enter.
         for _ in range(ARMY_BOXES + 1):
-            h3adv.wait_for(lambda: (mem.dialog() or {}).get("vtable") in (ARMY_VTABLE,
+            h3adv.wait_for(lambda: (mem.dialog() or {}).get("vtable") in (*ARMY_VTABLES,
                                                                          ARMY_MESSAGE),
                            lambda: f"{entry['id']}: the army dialog ({mem.dialog()})",
                            limit=15.0)
-            if mem.dialog()["vtable"] == ARMY_VTABLE:
+            if mem.dialog()["vtable"] in ARMY_VTABLES:
                 break
             time.sleep(0.5)
             game.key("Return", 0.5)
@@ -4565,7 +4570,7 @@ def army_capture(entry, out):
                 game.clock("run")
                 game.key(ARMY_STEPS[arg], 0.5)
                 end = time.monotonic() + ARMY_STEP_WAIT
-                while time.monotonic() < end and (mem.dialog() or {}).get("vtable") != ARMY_VTABLE:
+                while time.monotonic() < end and (mem.dialog() or {}).get("vtable") not in ARMY_VTABLES:
                     time.sleep(0.1)
                 time.sleep(0.5)
                 game.clock("freeze")
@@ -4582,7 +4587,7 @@ def army_capture(entry, out):
             if shown.get("box") == ARMY_CREATURE_BOX:
                 picture = next((i["at"] for i in mem.dialog_items()
                                 if i["id"] == CREATURE_PICTURE), None)
-            elif shown.get("vtable") == ARMY_VTABLE:
+            elif shown.get("vtable") in ARMY_VTABLES:
                 picture = None
         if not buttons and (entry.get("pointer", "park") == "park" or pointer is None):
             game.move(*CREATURE_PARK)
@@ -4591,13 +4596,18 @@ def army_capture(entry, out):
         top = mem.dialog() or {}
         after = None
         if entry.get("closed"):
-            if top.get("vtable") in (ARMY_VTABLE, ARMY_MESSAGE):
+            if top.get("vtable") in (*ARMY_VTABLES, ARMY_MESSAGE):
                 raise RuntimeError(f"{entry['id']}: the army dialog did not close ({top})")
             hero = " ".join(f"{k}:{t}:{c}" for k, (t, c) in enumerate(mem.hero(index)["slots"])
                             if t >= 0)
             mines = [m for m in mem.mines() if m["owner"] == 0]
-            guards = (" ".join(f"{k}:{t}:{c}" for k, (t, c) in enumerate(mines[0]["guards"])
-                               if t >= 0) if len(mines) == 1 else None)
+            def listed(army):
+                return " ".join(f"{k}:{t}:{c}" for k, (t, c) in enumerate(army) if t >= 0)
+            guards = listed(mines[0]["guards"]) if len(mines) == 1 else None
+            # E24 M6 T4a: an exchange's garrison (a situation's one) after it, as the upper bar.
+            garrisons = mem.garrisons() if guards is None else []
+            if len(garrisons) == 1:
+                guards = listed(garrisons[0]["army"])
             after = {"hero": hero, "guards": guards}
         elif not top:
             raise RuntimeError(f"{entry['id']}: the army dialog closed")
