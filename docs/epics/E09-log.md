@@ -9369,4 +9369,10 @@ every observation.
   lane (`AdventureEnv::puzzle`, `GameObservation::obelisks`; its `AI-STUB-15` reads the puzzle),
   the server lane (v122's count, fold and query, the session's pictures), the map client (the
   answer its puzzle map draws).
+- **Verified locally** (`verify --scope town --with-original-data`): every step but `check-lane`
+  (`cross-lane` by design; `check-lane --cross-lane` ok) and coverage, whose four regions are
+  `master`'s `setup.rs` 953 (as T80b's and T81a's; CI's full run covers them); `bench-check`
+  inside the gate (no hot path touched), determinism and `original-data` green. Beside it: clippy
+  of `h3-protocol`, `h3-sim`, `h3-game` and `h3-server` with every target, `h3-protocol`'s 257
+  tests, `h3-server`'s 203, `h3-sim`'s adventure tests; `cargo check --workspace --all-targets`.
 - Versions: protocol **v122** (the next at merge). Ids: decisions next 306.
