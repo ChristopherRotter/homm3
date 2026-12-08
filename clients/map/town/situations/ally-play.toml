@@ -1,0 +1,22 @@
+# E24 M7 T4d2 (design-m7 §7.30): play's map for an ally's town at its visit
+# (`map/games/town-ally.window.txt`): Red's Castle Ashford; Blue's Castle Elmwood (`castle-hall`'s
+# Ashford's buildings: a Town Hall, no Tavern, no Fort) with a garrison of Pikemen, Red's hero
+# below its entrance, selected; Red and Blue one team (the map's teams), Tan's hero their enemy (a
+# team alone wins at once).
+size = 36
+terrain = "grass"
+explored = "start"
+view = [8, 12, 0]
+heroes = [
+    { at = [18, 11], map_army = [[0, 10], [4, 5]] },
+    { at = [33, 5], owner = 1 },
+    { at = [33, 33], owner = 2 },
+]
+towns = [
+    { at = [20, 20], faction = 0, owner = 0, buildings = "fort", name = "Ashford" },
+    { at = [20, 10], faction = 0, owner = 1, buildings = "village", name = "Elmwood", bits = [
+        0, 1, 7, 8, 11], garrison = [[0, 12]] },
+]
+teams = [0, 0, 1, 2, 3, 4, 5, 6]
+teams_in_map = true
+select = { hero = [18, 11] }

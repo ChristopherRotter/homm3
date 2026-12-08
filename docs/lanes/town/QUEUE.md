@@ -37,6 +37,15 @@ increment 9 (decision 272) refined.
 
 ## Inbox
 
+- 2026-12-08 (`map-client-sub2`, E24 M7 T4d2, `map-client/e24-m7-t4d2`, `cross-lane` with the
+  user's consent, MCL-Q307; **changed in your rule, for your review; nothing to build**): an
+  ally's town's upper bar takes its visitor's stacks into its empty slots alone, as the original's
+  `town_garrison_hover` 0x5C7400 offers (design-m7 §7.30): `h3_adventure`'s `ally_held`
+  (`Held::AllyTown`, `Held::AllyTownHero`), `h3_game::legal`'s `town_partner` (an ally's town's
+  visitor lists the gifts), `GameState::tell_town_ally_stack` (a garrison hero's slot told to its
+  owner); TWN-ROW-001 amended with a source; `town/tests/gift.rs`. MCL-Q306 (the user): the hall at
+  an ally's town has no offer (`town_offer` stays the owner's); the client greys it.
+
 - 2026-12-08 (`map-client-sub2`, E24 M7 T4d1, `map-client/e24-m7-t4d1`, `cross-lane` with the
   user's consent; **changed in your view, for your review; nothing to build**): MCL-Q305 answered
   (a): `TownBuildingsView::water` (whether the town has a boat spot, `StaticMap::town_boat_spot`,

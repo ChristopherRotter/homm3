@@ -34,6 +34,13 @@ increment 2's cut queued. **Depends on:** T6 to T10 (T8 as T8a to T8c). **Status
 
 ## Inbox
 
+- 2026-12-08 (`map-client-sub2`, E24 M7 T4d2, `map-client/e24-m7-t4d2`, `cross-lane` with the
+  user's consent, MCL-Q307; **changed in your crate, for your review; nothing to build**):
+  `state/manage.rs`'s `Held` has `AllyTown` and `AllyTownHero` (an ally's town's upper bar, named
+  only as a command's target through `ally_held`, never its owner's bar: the one owner rule's
+  gifts), so a visitor gives stacks into an ally's town's empty slots (TWN-ROW-001 amended). The
+  bench gate: manage-army-12 +1.69 % (inside 2 %), legal-heroes-36 +0.03 %.
+
 - 2026-12-08 (`map-client-sub2`, E24 M7 T4c2's follow-up, `cross-lane`; informational): #1523's
   `h3-towns` fix (only a horde is offered as its upgraded horde, TWN-BLD-003) moved four of your
   workloads, re-baselined on `master` with the reasons in their descriptions:

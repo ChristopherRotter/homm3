@@ -655,3 +655,42 @@ after). #1527 (T4c2's bench re-baseline) open beside it.
 - **Checked:** the engine's tests of `h3-game`'s towns, `h3-protocol`, `h3-map`'s views; the
   engine crates' clippy; `check.sh`, the scoped verify (`check-lane` failing by design),
   `check-lane --cross-lane`, the workspace check; the four earlier town games read back exact.
+
+### M7 T4d2 — the map at a build's close; an ally's town (2026-12-08)
+
+On `map-client/e24-m7-t4d2` (from `master` after T4d1's #1532). T4d2 offered cut at the map's
+side against an ally's town (play hosted only the viewer's towns); the user took it whole, then
+answered MCL-Q306 (the hall at an ally's town: no offer, greyed, a harmless deviation) and
+MCL-Q307 (the visitor's gift into an ally's garrison: the engine, `cross-lane`). The original
+data staged at the session's start (the user's PC left soon after); the sandbox's VM restarted
+twice (files kept), so the setup's baseline `check.sh` never finished (CI's run on `master`
+stands for it).
+
+- **Read** (design §7.30): `town_build_effects`' `object_template_redraw` for a first fort level
+  or the Capitol; `adventure_full_update`'s lists, status window, resource bar and view at the
+  close; an ally's town at its visit (`town_visit`, the list's place −1 and its top 0, Down to the
+  list's first town, Up nothing); the bars' owner tests (`town_garrison_hover`,
+  `town_hero_hover`'s TCOMMAND 9, Split's select); the build dialog's owner test.
+- **The map at the close:** `TownAfter::rows`, `pictures` and `resources` from the views before and
+  after (`engine::town_after`, now with the towns' art; `engine::town_drawn`,
+  `panels::town_object`), set by `Loop::town_after` (the view's pictures as a reveal's, the
+  painter loading the DEF); the window's report names the towns pictured.
+- **An ally's town:** `played::visited`, `played::outside`, `TownShown::ally`,
+  `hover::Facts::ally`; `town_play::Facts::listed`, `opened`, `reopened`, `opened_town` and the
+  opening for a town outside the list; the model's Down from no place; the bars' owner tests in
+  `Screen::bar_hover` and Split's state; `garrison::Hints::heroes`' `ally` (the key
+  `map.garrison.hint.allied-heroes`, TCOMMAND 9, in `army::KEYS`); `hall::Facts::own`
+  (`HallFacts::own`, Build greyed); `played::hall`'s Capitol test by the town's owner.
+- **Engine, `cross-lane`** (MCL-Q307, the user): `h3_adventure`'s `Held::AllyTown` and
+  `Held::AllyTownHero` (`ally_held`: an ally's town's garrison with no garrison hero, or its
+  garrison hero, never its owner's bar), `h3_game::legal`'s `town_partner` (an ally's town's
+  visitor lists its gifts), `GameState::tell_town_ally_stack` (a garrison hero's slot told to its
+  owner); TWN-ROW-001 amended (a source: the hover's empty-target path); `town/tests/gift.rs`. The
+  bench gate: manage-army-12 +1.69 %, legal-heroes-36 +0.03 %, legal-towns-36 −0.05 % (inside
+  2 %). The adventure and town lanes' inboxes told.
+- **Found:** a situation whose players are all one team ends at its first check (Conquest): the
+  ally's situation needs an enemy (Tan's hero).
+- **Played:** `town-fort.window.txt` (41 of 41 frames exact, 43 of 43 changes the headless
+  loop's; the map after the close drawn with the Fort, the town list's and status window's
+  portrait, the resource bar) and `town-ally.window.txt` (`ally-play`; 42 of 42, 43 of 43); the
+  five earlier town games read back exact.

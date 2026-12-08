@@ -168,6 +168,7 @@ fn facts(faction: u8, buildable: &[u8], paid: bool) -> HallFacts {
         payable: if paid { buildable.to_vec() } else { Vec::new() },
         holds_capitol: false,
         water: false,
+        own: true,
     }
 }
 

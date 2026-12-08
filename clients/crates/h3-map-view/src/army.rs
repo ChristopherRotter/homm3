@@ -69,7 +69,7 @@ use crate::split::{self, Shared};
 
 /// The catalogue's keys the dialog shows (`clients/text/keys.toml`): its two titles and the
 /// garrison logic's status texts ([`Hints`]; the exchange's and the town's selects with them).
-pub const KEYS: [&str; 15] = [
+pub const KEYS: [&str; 16] = [
     TITLE_GUARDS,
     TITLE_ROOM,
     "map.garrison.hint.split",
@@ -85,6 +85,7 @@ pub const KEYS: [&str; 15] = [
     "map.garrison.hint.select-visiting",
     "map.garrison.hint.select-discarded",
     "map.garrison.hint.select-army",
+    "map.garrison.hint.allied-heroes",
 ];
 
 /// Leave Guards' title (GENRLTXT 710).

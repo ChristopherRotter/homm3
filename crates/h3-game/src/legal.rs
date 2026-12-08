@@ -578,8 +578,10 @@ fn gifts_only(state: &GameState, ally: HeroId, listed: &mut Vec<Manage>) {
 
 /// The army of a town's other bar that `player`'s hero `hero` meets outside a decision
 /// (TWN-ROW-001; E09 T28a, design §52): a visitor of an own town, the town's upper bar (its
-/// garrison hero's army, else its garrison); a garrison hero, its town's visitor's army when the
-/// visitor is the player's. None for any other hero.
+/// garrison hero's army, else its garrison); since E24 M7 T4d2 (MCL-Q307) a visitor of an ally's
+/// town too (its moves onto that bar the adventure's one owner rule's gifts into empty slots); a
+/// garrison hero, its town's visitor's army when the visitor is the player's. None for any other
+/// hero.
 fn town_partner(state: &GameState, player: PlayerId, hero: HeroId) -> Option<ArmyRef> {
     let adventure = state.adventure();
     if let Some((town, _)) = adventure.garrisoned(hero) {
@@ -591,7 +593,11 @@ fn town_partner(state: &GameState, player: PlayerId, hero: HeroId) -> Option<Arm
     let town = adventure
         .hero(hero)
         .and_then(|on| map.town_at(on.pos))
-        .filter(|&town| map.town_object(town).and_then(|i| adventure.owner(i)) == Some(player))?;
+        .filter(|&town| {
+            map.town_object(town)
+                .and_then(|i| adventure.owner(i))
+                .is_some_and(|owner| adventure.allied(owner, player))
+        })?;
     Some(
         adventure
             .town_hero(town)

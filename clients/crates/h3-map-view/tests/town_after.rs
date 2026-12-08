@@ -17,8 +17,7 @@ use h3_map::Limits;
 use h3_map::writer::{self, ObjectTemplate};
 use h3_map_view::art::MapArt;
 use h3_map_view::engine::{Creatures, town_after};
-use h3_map_view::live::{Facing, LiveHero};
-use h3_map_view::live::{Drawn, KingdomTown, TOWN_CLASS};
+use h3_map_view::live::{Drawn, Facing, KingdomTown, LiveHero, TOWN_CLASS};
 use h3_map_view::situation::Situation;
 use h3_map_view::tables::{self, TownArt};
 use h3_map_view::timeline::SeenHero;
@@ -247,7 +246,10 @@ fn a_fort_built_changes_the_towns_picture_and_its_row() {
     assert!(ashford.fort && ashford.built);
     // The Fort's cost spent: 20 wood, 20 ore, 5000 gold (the resource bar's order).
     let (had, has) = (still.resources.unwrap(), after.resources.unwrap());
-    assert_eq!([has[0], has[2], has[6]], [had[0] - 20, had[2] - 20, had[6] - 5000]);
+    assert_eq!(
+        [has[0], has[2], has[6]],
+        [had[0] - 20, had[2] - 20, had[6] - 5000]
+    );
     let brightmoor = row_of(&fort, &after.rows, 16, 8);
     assert!(brightmoor.fort && !brightmoor.built);
     let index = art

@@ -322,6 +322,11 @@ impl GameState {
             if let Some(owner) = ally.filter(|&ally| at.army == ArmyRef::Hero(ally)) {
                 self.tell_ally_stack(owner, at, stack, sink);
             }
+            // E24 M7 T4d2 (MCL-Q307): a gift's slot in an ally's garrison hero's army (its town's
+            // upper bar, at its visit) told to its owner too, as its own.
+            if ally.is_none() && self.adventure.has_allies() {
+                self.tell_town_ally_stack(player, at, stack, sink);
+            }
         }
         // rule: ADV-GAR-006
         told.tell(self, rules, sink);
@@ -348,6 +353,32 @@ impl GameState {
                 stack,
             });
         });
+    }
+
+    /// The stack `stack` now at `at` told to the owner of the garrison hero whose army `at` names
+    /// when that is another player than `player` (E24 M7 T4d2, MCL-Q307: a gift into an ally's
+    /// town's upper bar at its visit, as a meeting's ally's, GAM-TEM-003); nothing else. Out of
+    /// line: only a game with allies asks it.
+    #[cold]
+    #[inline(never)]
+    fn tell_town_ally_stack<S: Sink>(
+        &self,
+        player: PlayerId,
+        at: ArmySlot,
+        stack: Option<ArmyStack>,
+        sink: &mut S,
+    ) {
+        let ArmyRef::Hero(hero) = at.army else {
+            return;
+        };
+        let owner = self.adventure.garrisoned(hero).map(|(_, on)| on.owner);
+        if let Some(owner) = owner.filter(|&owner| owner != player) {
+            sink.emit(GameEvent::StackChanged {
+                player: owner,
+                at,
+                stack,
+            });
+        }
     }
 
     /// The stack at `at`: in its hero's army on the map (since E09 T28a, or in a town's garrison),

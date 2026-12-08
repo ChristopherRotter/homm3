@@ -3276,6 +3276,10 @@ args = { creature = "text", other = "text" }
 original = [{ at = "TCOMMAND:7", printf = ["creature", "other"] }]
 
 [[key]]
+id = "map.garrison.hint.allied-heroes"
+original = [{ at = "TCOMMAND:9" }]
+
+[[key]]
 id = "map.garrison.hint.empty"
 original = [{ at = "TCOMMAND:11" }]
 
