@@ -178,7 +178,11 @@ const TERRAIN_MIRRORS: u8 = 0b11;
 /// not the Hole's (124) nor 139 to 146 (the river deltas', 143). The heroes and boats are never
 /// drawn there (`view_tile_heroes_boats` 0x40FB36).
 fn puzzle_draws(template: &TemplatePicture) -> bool {
-    template.priority == 0 && matches!(template.class, 114..=123 | 125..=138 | 147..=161)
+    let class = template.class;
+    template.priority == 0
+        && (114..=161).contains(&class)
+        && class != 124
+        && !(139..=146).contains(&class)
 }
 
 impl Painter {

@@ -9423,3 +9423,11 @@ over. 57 files staged from the PC at the start.
   and in the regular view's scenery); the regular view's part in the map-client lane's inbox.
 - Rules: TWN-PUZ-002 amended (what is drawn, the reading as a source, the tests), TWN-VEW-007's
   "to come" updated. Design note §147 "As built at T81b2".
+- **Verified locally** (`verify --scope town --summary --with-original-data`): every step but
+  `check-lane` (`cross-lane` by design; `check-lane --cross-lane` ok) and coverage's four regions
+  of `master`'s `h3-game/src/setup.rs` 953 (as at T81a and T81b1); determinism, `bench-check`
+  (no hot path touched) and `original-data` green. Beside it: `cargo check --workspace
+  --all-targets`, clippy of `h3-game` and `h3-protocol` with every target, `h3-protocol`'s 261
+  tests and `h3-server`'s 204, the clients' `h3-view` and `h3-map-view` check; `h3-protocol`'s
+  coverage alone (`cargo llvm-cov -p h3-protocol`): the new code whole but `puzzle_draws`'
+  or-pattern's two alternatives, rewritten as a chain of tests every drawn template runs through.
