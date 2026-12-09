@@ -88,7 +88,7 @@
 //! open battle the seat only sees gets none: its messages then go on as before at the next
 //! `GameEvents` or the call's end); a seat's turn, level-up and battle read from its own view.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, VecDeque};
 
 use h3_battle_client::game_seat::{GameSeat, ToHost};
 use h3_battle_client::live::Question;
@@ -449,6 +449,12 @@ pub struct Seats<H> {
     fight: Option<Fight>,
     /// Each human's battle start not yet known as its own (E24 M8 T1b), by player.
     opening: Vec<Option<Opening>>,
+    /// The queries sent and not answered yet (E24 M8 T5a, [`Seats::ask`]), in the order sent (the
+    /// host's answers come in it), each by its player and whether it is still wanted (not when
+    /// its player commanded since: its answer would tell the state before the command).
+    asked: VecDeque<(PlayerId, GameQuery, bool)>,
+    /// The answers come for wanted queries and not taken yet, by player.
+    answered: Vec<(PlayerId, GameQuery, Option<GameAnswer>)>,
 }
 
 impl<H: std::fmt::Debug> std::fmt::Debug for Seats<H> {
@@ -492,6 +498,8 @@ impl<'r> HotSeat<'r> {
             opening: vec![None; seats.len()],
             seats,
             fight: None,
+            asked: VecDeque::new(),
+            answered: Vec::new(),
         };
         hot.deliver(told)?;
         hot.settle()?;
@@ -631,6 +639,7 @@ impl<H: Host> Seats<H> {
             let colour = self.seat(player).map_or(player.raw(), |s| s.colour);
             return Err(format!("colour {colour}: not the human in turn"));
         }
+        self.forget(player);
         let mut told = Vec::new();
         let played = self.host.play(player, None, command, &mut told);
         self.deliver(told)?;
@@ -918,6 +927,55 @@ impl<H: Host> Seats<H> {
         self.host.query(player, query)
     }
 
+    /// `player`'s `query` asked without waiting (E24 M8 T5a, the user: the window's queries
+    /// asynchronous; [`Host::send`]): its answer once it came (none inside: the game does not
+    /// answer), else none, the query sent the first time it is asked and the host's frames that
+    /// came meanwhile folded at each later ask ([`Seats::listen`]). The in-process host answers
+    /// at once.
+    ///
+    /// # Errors
+    /// The connection dropped; a frame does not fold.
+    pub fn ask(
+        &mut self,
+        player: PlayerId,
+        query: GameQuery,
+    ) -> Result<Option<Option<GameAnswer>>, String> {
+        let wanted =
+            |asked: &VecDeque<(PlayerId, GameQuery, bool)>| asked.contains(&(player, query, true));
+        if wanted(&self.asked) {
+            self.settle()?;
+        }
+        for (_, answer) in self.host.answers() {
+            if let Some((p, q, true)) = self.asked.pop_front() {
+                self.answered.push((p, q, answer));
+            }
+        }
+        if let Some(at) = self
+            .answered
+            .iter()
+            .position(|&(p, q, _)| (p, q) == (player, query))
+        {
+            return Ok(Some(self.answered.remove(at).2));
+        }
+        if wanted(&self.asked) {
+            return Ok(None);
+        }
+        let answer = self.host.send(player, query)?;
+        if answer.is_none() {
+            self.asked.push_back((player, query, true));
+        }
+        Ok(answer)
+    }
+
+    /// `player`'s queries asked and not answered, or answered and not taken, no longer wanted
+    /// (E24 M8 T5a): its command changes what they ask about.
+    fn forget(&mut self, player: PlayerId) {
+        for asked in &mut self.asked {
+            asked.2 &= asked.0 != player;
+        }
+        self.answered.retain(|&(p, _, _)| p != player);
+    }
+
     /// The host's clock reads `now`, in milliseconds ([`Host::elapse`]): a turn whose time ran out
     /// ended by the session, its frames folded; the host's own steps after it ([`Host::settle`]:
     /// the unowned battle side's turns, E24 M5 T6a: a human's side the session played for it, and
@@ -1062,6 +1120,7 @@ impl<H: Host> Seats<H> {
     /// # Errors
     /// The game's rejection; a frame does not read or fold.
     fn command(&mut self, player: PlayerId, command: GameCommand) -> Result<(), String> {
+        self.forget(player);
         let mut told = Vec::new();
         let played = self.host.play(player, None, command, &mut told);
         // A rejection is told to the player too: its frames folded first.
@@ -1218,6 +1277,8 @@ impl<H: Host> Seats<H> {
             opening: vec![None; seats.len()],
             seats,
             fight: None,
+            asked: VecDeque::new(),
+            answered: Vec::new(),
         }
     }
 

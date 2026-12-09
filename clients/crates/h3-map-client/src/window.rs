@@ -92,6 +92,10 @@ const LOOK_AHEAD_MS: u32 = 600_000;
 /// The longest wait for input, so that the clock is read now and then.
 const WAIT_MS: u32 = 250;
 
+/// The longest wait for input while a question to a server's host is open (E24 M8 T5a,
+/// *provisional*): its answer is looked for at each pass.
+const POLL_MS: u32 = 10;
+
 /// The user's file of keys looked for in the working directory.
 const KEYS_FILE: &str = "keys.toml";
 
@@ -263,6 +267,15 @@ pub(crate) trait Session {
     /// # Errors
     /// The session's.
     fn end_turn(&mut self, now: u64) -> Result<Ended, String>;
+    /// What came since an End Turn that waits ([`Ended::Waits`], E24 M8 T5a) at the host's clock
+    /// `now`: the viewer's next turn ([`Ended::Again`], its turns' starts from its record), the
+    /// game's end or a turn passed on that leaves the view ([`Ended::Left`]), else it waits on.
+    ///
+    /// # Errors
+    /// The session's (the connection dropped, a frame that does not fold).
+    fn waited(&mut self, _now: u64) -> Result<Ended, String> {
+        Ok(Ended::Left)
+    }
     /// The host's clock read at `now` (ms) when the session's deadline is due (its first reading
     /// too): whether the turn the view shows still runs (E24 M5 T8, F1, R1-1: not when its time
     /// ran out and the viewer's next turn runs).
@@ -273,8 +286,13 @@ pub(crate) trait Session {
     /// The view left with its heroes' facings (by hero id), the turn passed from it.
     fn leave(&mut self, facings: Vec<(u16, u8)>);
     /// The viewer's hero `hero`'s moves now (`GameQuery::Moves`, E24 M5 T4a): none outside its
-    /// turn, with a decision of its open, or for a hero not its own on the map.
-    fn moves(&self, hero: u16) -> Option<Moves>;
+    /// turn, with a decision of its open, or for a hero not its own on the map. Since E24 M8 T5a
+    /// asked without waiting (the user: the queries asynchronous): none outside while its answer
+    /// has not come (a server's), the window asking again at its next passes.
+    ///
+    /// # Errors
+    /// The session's (the connection dropped, a frame that does not fold).
+    fn moves(&mut self, hero: u16) -> Result<Option<Option<Moves>>, String>;
     /// The viewer's hero `hero` walked along `path` (`MoveHero`, E24 M5 T4a) at the host's clock
     /// `now` (ms; read first, E24 M5 T8: a turn whose time ran out refuses it): why the game or
     /// the host refused it, none when it took it.
@@ -425,9 +443,13 @@ pub(crate) trait Session {
     }
     /// The hall's offer of the viewer's town `town` now (`GameQuery::TownOffer`, E24 M7 T4d1: the
     /// hall's never, not now, now and paid); none for a town not its own, or without a host (each
-    /// source but play's).
-    fn offer(&self, _town: u16) -> Option<TownOffer> {
-        None
+    /// source but play's). Since E24 M8 T5a asked without waiting, as [`Session::moves`]: none
+    /// outside while its answer has not come.
+    ///
+    /// # Errors
+    /// The session's.
+    fn offer(&mut self, _town: u16) -> Result<Option<Option<TownOffer>>, String> {
+        Ok(Some(None))
     }
     /// The events the viewer was told of its last command, in order (E24 M7 T3a2: the town
     /// screen's visit's boxes, an `Open`'s or a hero's entry's walk's); none (each source but
@@ -507,6 +529,9 @@ pub(crate) enum Ended {
     /// The engine refused it (E24 M5 T8, F3, R3-1: a decision of the viewer's open), why: the
     /// view goes on as it was, a line in play's report.
     Refused(String),
+    /// Another player's turn runs on a server (E24 M8 T5a): the view stays and asks
+    /// [`Session::waited`] at its next passes until the viewer's next turn or the game's end.
+    Waits,
 }
 
 /// Whether a battle winner's level-ups, each by whether the host asks it (`LevelBox::hosted`),
@@ -865,13 +890,13 @@ impl Options {
     /// and drawing, unattended for `run` (the command's check), muted or not; the window's own
     /// settings (its scale, vsync and fullscreen) the host's.
     pub(crate) fn for_play(
-        game: &crate::play::Game,
+        map: &Path,
         folders: &crate::play::Folders,
         run: Option<(u32, bool)>,
         mute: bool,
     ) -> Self {
         Self {
-            id: game.map.display().to_string(),
+            id: map.display().to_string(),
             keys: folders.keys.clone(),
             scale: None,
             vsync: false,
@@ -1638,6 +1663,11 @@ pub(crate) fn window(
     // How play ends (E24 M5 T2b): the window closed (a hosted battle's too) quits, the quit key
     // and an unattended run's end go back to the main menu.
     let mut end = End::MainMenu;
+    // Over a server (E24 M8 T5a): a question to the host open this pass (the window wakes soon),
+    // an End Turn played that waits for the viewer's next turn, and what it came to.
+    let mut polls = false;
+    let mut waits = false;
+    let mut ended_turn: Option<Ended> = None;
     'run: loop {
         let now = win.ticks_ns();
         if stop_ns.is_some_and(|s| now.saturating_sub(started) >= s) {
@@ -1697,7 +1727,12 @@ pub(crate) fn window(
             Some((due, _)) => Some(due.saturating_sub(now)),
             None => next.as_ref().and_then(|f| clock.until(now, f.change.t)),
         };
-        let timeout = wait_ms(due, after_battle);
+        // A question to a server's host open (E24 M8 T5a): the window wakes soon to ask again.
+        let timeout = wait_ms(due, after_battle).min(if std::mem::take(&mut polls) {
+            POLL_MS
+        } else {
+            WAIT_MS
+        });
 
         let mut redraw = std::mem::take(&mut after_battle);
         // The pointer's last move not yet given (a batch's moves are one).
@@ -2016,11 +2051,34 @@ pub(crate) fn window(
         // whose time ran out, the viewer's next too (E24 M5 T8, F1, R1-1: one expiry a view).
         // Not before the clock reaches it (E24 M5 T5 part five: the expiry's box closing itself
         // 15 s on, which the loop ran ahead to).
+        // Over a server (E24 M8 T5a) the End Turn played waits while another player's turn runs:
+        // the view stays, the host asked at each pass (`Session::waited`) until the viewer's next
+        // turn, then as the hot seat's next day in place.
         if let Some(s) = session.as_deref_mut()
             && let Some(t) = replay.turns_asked()
             && t <= clock.ms(win.ticks_ns())
+            && ended_turn.is_none()
         {
-            let ended = s.end_turn(host_ms(win))?;
+            let ended = if waits {
+                s.waited(host_ms(win))?
+            } else {
+                s.end_turn(host_ms(win))?
+            };
+            if ended == Ended::Waits {
+                if !waits {
+                    lines.push(format!(
+                        "{t} ms: End Turn, another player's turn runs: the view waits"
+                    ));
+                }
+                polls = true;
+            }
+            waits = ended == Ended::Waits;
+            ended_turn = (!waits).then_some(ended);
+        }
+        if let Some(s) = session.as_deref_mut()
+            && let Some(t) = replay.turns_asked()
+            && let Some(ended) = ended_turn.take()
+        {
             // Refused by the engine (E24 M5 T8, F3, R3-1): a line in play's report, the view
             // goes on as it was, the End Turn asked no more.
             if let Ended::Refused(why) = ended {
@@ -3253,14 +3311,22 @@ pub(crate) fn window(
                 .iter()
                 .find(|&&(_, i)| i == stand.hero)
                 .map(|&(id, _)| id);
-            let moves = id.and_then(|id| s.moves(id));
-            let (reach, line) = reach_of(t, moves.as_ref(), &tables.map.walk.arrows)?;
-            lines.push(line);
-            let reach = Arc::new(reach);
-            hosted(&mut start).reaches.push((stand, Arc::clone(&reach)));
-            replay.add_reach(t, stand, &reach);
-            renew = true;
-            continue;
+            let moves = match id {
+                Some(id) => s.moves(id)?,
+                None => Some(None),
+            };
+            // Not answered yet (E24 M8 T5a: a server's): the window draws on and asks again at
+            // its next pass, soon.
+            if let Some(moves) = moves {
+                let (reach, line) = reach_of(t, moves.as_ref(), &tables.map.walk.arrows)?;
+                lines.push(line);
+                let reach = Arc::new(reach);
+                hosted(&mut start).reaches.push((stand, Arc::clone(&reach)));
+                replay.add_reach(t, stand, &reach);
+                renew = true;
+                continue;
+            }
+            polls = true;
         }
         // A redraw asked for (the window's contents may be lost): whatever this turn presents is
         // uploaded whole, and the frame shown is presented again when nothing new is (E24 M3 T7's
