@@ -2098,3 +2098,42 @@ The client lane's E27 M5 T1a and T1b in `h3-map-view` and `h3-map-client` read a
   constant, a fold keeps it from the first observation, so a W read) replaces `MapArt::hero_names`
   in play; the hero's totals ride in `HeroFacts` (still `Host::facts`' G read, `MCL-STUB-100`);
   `LevelUp::levels` and `LevelUpOpened`'s `levels` on the wire (design-m6 §6.5).
+
+## E24 M8 T4, as queued (done 2026-12-09; design-m8 §8.16 to §8.18)
+
+Cut in three by the user at its start (2026-12-09), each its own pull request; the battle client's
+`h3-view connect` the template (`h3_battle_client::connect`, `h3_view::remote`).
+
+#### T4a — the seat over a connection (**done** 2026-12-09; design-m8 §8.16, the log's "M8 T4a")
+
+- **Scope:** `h3_map_client::remote::Remote`, the `Host` over a connection (`h3_battle_client::net`):
+  the dial, the hello and the welcome's checks (`h3_view::remote::Client` until welcomed; the pins
+  file as `h3-view connect`'s), then the lobby's ask: a game created of a host's map file
+  (`UploadMap`, its pieces after `UploadReady`) or of a server's offer (`CreateMapGame`), or one
+  joined (`GameJoin` by game and player, a token); `GameJoined`'s token, manifest and `last`; the
+  content check (the manifest's packs, profile and options compiled here, its four ruleset hashes
+  compared); a command numbered by the seat and answered once its events came, a query answered
+  over the wire, what came since folded at each pass. The seats' side generic over its host
+  (`hot_seat::Seats<H>`, `HotSeat` the in-process host's, its own reads `Local`'s); the client's
+  picks seeded by the game's number and the seat (design §8.2, *provisional*). `h3-map-view
+  connect`: a plain player ending its turns (an open decision answered by its first legal answer)
+  until the game's end or a day limit, a line per step. Tests over a loopback host in the crate
+  (`h3-protocol`'s gate and `GameSession`, the duel map; an upload and a join by two clients).
+- **Out:** play by script, the computer's colours (T4b); a re-join, the seat's record (T4c); a
+  battle seat's numbers over the wire and Auto Combat (T4b, T6; MCL-Q98); accounts (E28).
+
+#### T4b — Judgement Day by script over the wire (**done** 2026-12-09; design-m8 §8.17, the log's "M8 T4b")
+
+- Kept whole by the user. The creator names the colours the computer plays (protocol v132, built
+  as the original's scenario screen builds them, the user's choice over a hand-over at the start);
+  the operator's pinned `seeds` (the user's choice; ADR-0018 point 8 amended, `shared/` #1582); the
+  script over a `Remote` (its waits, a battle numbered by the connection, `MCL-STUB-31` narrowed to
+  Auto Combat), `connect --computer --script`, the plain player fighting its battles; the runner
+  `clients/map/games/judgement-day.online.sh` with its own script (the server's computer plays
+  Purple, so the hot seat's lines were rewritten from day 4).
+
+#### T4c — re-join and the seat's record (**done** 2026-12-09, kept whole by the user; design-m8 §8.18, the log's "M8 T4c")
+
+- A drop and a re-join by the token (`GameJoined`'s `last` for the numbers, the fold from the new
+  snapshot); the seat's record written, the same bytes as the server's `FetchRecord` and `h3-server
+  record`'s.

@@ -756,3 +756,37 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   Red against Purple's hero (3). A battle's end line over the wire names no turn now (its suffix
   depended on the network's pace). PR #1584 after its `shared/` #1582; protocol v132 since the
   merge of `master` (E09 T83 took v131).
+
+### M8 T4c — a re-join and the seat's record (2026-12-09)
+
+- **The cut** (design §8.18): T4c kept whole by the user (offered: two, the record first and the
+  re-join after it, or the re-join first). The original data staged at the session's start (the
+  PC leaving); the user's local repo was two merges behind GitHub (T4b merged), nothing unpushed.
+- **Built** (the map client only): `Host::game`; `Seats::record`'s header with the host's game and
+  the first kept message's number, `Seats::record_span`; `Seat::fold` taking a `GameSnapshot`
+  after a gap, `Seats::deliver` dropping the seat's earlier lines there; `Remote`: queries and
+  `FetchRecord` take no number (a query's rejection takes it), the join's `FetchRecord` (the
+  seat told its record's messages after the last it has, then what came after the record's last),
+  `Remote::rejoin` and `Online::rejoin` (the connection dropped first, the token, the numbers from
+  the later of the seat's and `GameJoined`'s `last`), `Remote::fetch_record`; `h3-map-view connect
+  --drop <day> --record <file>`, the record checked against the server's at every session's end.
+  `MCL-STUB-32` (a re-join inside a battle, T8).
+- **Tests** (loopback, `remote/tests.rs`): the test host keeps each game's entries and re-runs it
+  in-process as `h3-server record` runs a replay (`recorded`): the upload's two seats, the two
+  humans' battle by their scripts (walks' moves asked, battle seats' targets) and a battle without
+  lines record exactly its records and the server's; a seat dropped on day 2 re-joins (both
+  records the server's whole; the dropped one's one snapshot more than the re-run's); a fresh
+  client re-takes a seat whose record the host's 4 KiB bound cut (its record begins at the
+  snapshot). h3-map-client 132 green with the installation staged, after the re-pin (below).
+- **Found:** before the change each walk's `GameQuery::Moves` and each battle seat's targets took a
+  number, so the seat's `GameAccepted` lines were not `h3-server record`'s (its counter numbers a
+  player's commands from 1); the protocol checks no query's number (`GameAnswer` takes none).
+  `script::tests::judgement_day_s_game…` (run only with the installation staged) failed on `master`
+  already: E12 T14a's state hash v34 (#1575, the quests' block) moved the game's final hash from
+  `0xf52eed3082ca9bf6` to `0x278e848b4b4d332a` (128 commands, day 8, as before): re-pinned in the
+  test and both game files' headers after the window file's run (`h3play.py run`, xdotool and
+  x11-utils installed: the same hash, every frame read back exact).
+- **The runner** (`judgement-day.online.sh`, `DROP` 5): Blue drops on day 5 in its turn and
+  re-joins at once (`re-joined after message 349: 4 since`); both reports end with their records
+  the server's from message 1 (Red 633 messages, Blue 612, about 260 KB each, under the server's
+  512 KiB bound) and the counts lines of T4b unchanged; the server's journal holds Blue's `Back`.
