@@ -5486,7 +5486,8 @@ fn a_record_s_battles() {
 #[test]
 fn a_visit_s_battle_in_a_record() {
     use h3_protocol::wire::game::{
-        AdventureCommand, AdventureEvent, Answer, GameCommand, GameEvent, Pos, SkillOffer,
+        AdventureCommand, AdventureEvent, Answer, ArmyStack, ArmyTold, GameCommand, GameEvent, Pos,
+        SkillOffer,
     };
     use h3_protocol::wire::{Outcome, Side};
     let g = game();
@@ -5527,10 +5528,30 @@ fn a_visit_s_battle_in_a_record() {
             owner: 0,
         },
     };
+    // Its hero's first stack, fewer after the battle (E24 M8 T3d), by slot as the panels number it.
+    let own = (g.observation.adventure.heroes.iter())
+        .find(|h| h.id == red)
+        .and_then(|h| h.own.as_ref())
+        .unwrap();
+    let first = own.army[0];
+    let survivor = ArmyStack { count: 1, ..first };
+    let mut army = [None; 7];
+    army[usize::from(first.slot)] = Some(h3_map_view::live::Stack {
+        creature: engine::Creatures::new(rules()).number(first.creature),
+        count: 1,
+    });
     let record = text(
         &g.header,
         &[
             snapshot(&g.observation),
+            // An army told with no battle ended: no visit's (E24 M8 T3d).
+            ServerMessage::GameArmies {
+                n: 2,
+                armies: vec![ArmyTold {
+                    hero: red,
+                    army: own.army.clone(),
+                }],
+            },
             // A walk's battle (E24 M4 T5b2): its end's events from `BattleEnded` on kept, after
             // a command of the battle's.
             accepted(GameCommand::Adventure {
@@ -5542,6 +5563,20 @@ fn a_visit_s_battle_in_a_record() {
             events(vec![started.clone()]),
             accepted(GameCommand::EndTurn {}),
             events(vec![removed.clone(), ended.clone(), removed.clone()]),
+            // Its hero's survivors as the session told them (E24 M8 T3d), another hero's beside.
+            ServerMessage::GameArmies {
+                n: 52,
+                armies: vec![
+                    ArmyTold {
+                        hero: red,
+                        army: vec![survivor],
+                    },
+                    ArmyTold {
+                        hero: u16::MAX,
+                        army: Vec::new(),
+                    },
+                ],
+            },
             // Its rest after a level-up's answer (E24 M5 T6e2): the answer's batch its battle's
             // end's, its flag the visit's; a batch after it none.
             accepted(GameCommand::Answer {
@@ -5568,10 +5603,17 @@ fn a_visit_s_battle_in_a_record() {
             tile: Some(h3_map::model::Pos { x: 11, y: 10, z: 0 }),
             guards: None,
             defender: Some(7),
-            army: None,
+            army: Some(army),
         })
     );
     assert_eq!(visit.flag, Some(0));
+    // A record that told no army after the battle (before protocol v128): the army as it was.
+    let untold: Vec<&str> = (record.lines())
+        .filter(|l| !l.contains("GameArmies"))
+        .collect();
+    let loaded = engine::load(&untold.join("\n"), &g.bytes, rules()).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
+    assert_eq!(played.visits[0].battle.as_ref().unwrap().army, None);
 }
 
 #[test]

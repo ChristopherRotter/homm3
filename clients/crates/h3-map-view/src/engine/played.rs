@@ -959,12 +959,11 @@ pub fn played(
             // after the battle the last batch ended, its battle's.
             ServerMessage::GameArmies { armies, .. } => {
                 observation.armies_told(armies);
-                if let Some(visit) = armied.and_then(|k| visits.get_mut(k))
-                    && armies.iter().any(|a| a.hero == visit.hero)
-                    && let Some(battle) = visit.battle.as_mut()
-                {
-                    let (_, held) = held(&observation, visit.hero, &loaded.creatures);
-                    battle.army = Some(held.army);
+                let fought = (armied.and_then(|k| visits.get_mut(k)))
+                    .filter(|v| armies.iter().any(|a| a.hero == v.hero))
+                    .and_then(|v| v.battle.as_mut().map(|battle| (v.hero, battle)));
+                if let Some((hero, battle)) = fought {
+                    battle.army = Some(held(&observation, hero, &loaded.creatures).1.army);
                 }
             }
             ServerMessage::GameTurn { .. } => close(
