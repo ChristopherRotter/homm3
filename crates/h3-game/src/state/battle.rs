@@ -19,8 +19,8 @@ use h3_contracts::{
     PlayerId, RetreatFacts, StackOrigin, StackRecord, TownId,
 };
 use h3_heroes::{
-    HeroChange, Necromancy, check_change, derive_battle_hero, gained_experience, learns_spell,
-    lost_war_machine, max_mana, necromancy, next_capture, war_machines,
+    BattleBonuses, HeroChange, Necromancy, check_change, derive_battle_hero, gained_experience,
+    learns_spell, lost_war_machine, max_mana, necromancy, next_capture, war_machines,
 };
 use h3_kernel::arith::{SINGLE_BITS, X87, mul_div_floor};
 use h3_kernel::{CanonicalHash, Rng, StateHasher};
@@ -159,9 +159,19 @@ impl GameState {
     /// A hero's battle hero (`BattleSetup.heroes`): the hero model's translation of its details
     /// (ADR-0013 point 2) with its maximum spell points (HER-MAN-001); since E08 T115a with the
     /// hero on the map's battle bonuses beside them (ADR-0013 point 15.1 amended; increment 12's
-    /// design note §12.5, §14), none for a hero off the map.
-    pub(crate) fn battle_hero(&self, core: &Ruleset, hero: HeroId) -> Option<BattleHero> {
-        let bonuses = self.adventure().visit_marks(hero).bonuses().battle();
+    /// design note §12.5, §14), none for a hero off the map; since E09 T83b with its owner's town
+    /// buildings' morale and luck (TWN-GRB-002, [`crate::town::grail::owner_bonuses`]: the hero on
+    /// the map's or the garrison hero's owner).
+    // rule: TWN-GRB-002
+    pub(crate) fn battle_hero(&self, rules: &GameRuleset, hero: HeroId) -> Option<BattleHero> {
+        let core = rules.core();
+        let (town_morale, town_luck) =
+            town::grail::owner_bonuses(self, rules.towns(), self.hero_owner(hero));
+        let bonuses = BattleBonuses {
+            town_morale,
+            town_luck,
+            ..self.adventure().visit_marks(hero).bonuses().battle()
+        };
         self.hero(hero).and_then(|details| {
             derive_battle_hero(details, bonuses, core)
                 .ok()
@@ -249,7 +259,7 @@ impl GameState {
         };
         let mut heroes = sides.map(|side| {
             side.and_then(|side| {
-                self.battle_hero(core, side.hero).map(|mut hero| {
+                self.battle_hero(rules, side.hero).map(|mut hero| {
                     // rule: GAM-BAT-012
                     hero.sex = self.hero_sex(side.hero);
                     hero

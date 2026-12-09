@@ -3217,6 +3217,31 @@ quirks   = ["TWN-QUIRK-36"]
   note       = "Regression tests: crates/h3-towns/src/build.rs the_grail_s_building_is_built_from_its_hero_alone and every_refusal_comes_in_its_order; crates/h3-game/src/town/tests/grail_building.rs (the visitor's Grail free on any day, the refusals and the ban, the garrison hero's, the visitor hiding the garrison hero's and an ally's given); crates/h3-heroes/src/tests/change.rs the_grail_is_found_in_the_backpack_first_then_worn"
 
 [[rule]]
+id       = "TWN-GRB-002"
+title    = "The Colossus' and the Spirit Guardian's morale and luck for every hero of the owner"
+context  = "town"
+status   = "implemented"
+summary  = "Every hero of a player, on the map or in a town's garrison, anywhere, gains the largest `owner_morale` (the base pack's Castle's Colossus, 2) among the buildings ever built of the towns the player owns, and likewise the largest `owner_luck` (the Rampart's Spirit Guardian, 2): once however many such towns (a second Castle with the Colossus adds nothing), each labelled with the building it comes from (`EffectSource::Building { faction, index }`) of the first town in `TownId` order among the largest, the first such building in the record's order within a town. An ally's towns and an enemy's give nothing; a hero of no player nothing. The hero model takes them as an input (`h3_heroes::BattleBonuses`' `town_morale` and `town_luck`, `TownBonus`) after the visits' bonuses: in battle as the hero's own morale and luck changes (ADR-0013 point 2; a luck cap, the Hourglass of the Evil Hour, still holds the luck at 0, as the original's earlier exit), in the hero's facts (GAM-HER-005's own morale and luck, their labels; `FactsInputs` holds what the player's towns give, so a build re-derives every hero's facts) and in the original computer's estimate of its hero's own morale and luck (CPU-ART-003; AI-STUB-17 narrowed to the Necromancy share's cap). E09 T83b (design note section 150, decision 309): `h3_towns::owner_bonuses` (the part's derived set of such buildings tested first), `h3_game`'s `town::grail::owner_bonuses`, `GameState::battle_hero`, `facts::own_facts` and `facts_from`, `computer::artifacts::own_morale_and_luck`."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T73; survey E09-travel-grail.md section 8.3): hero_morale 0x4E39B0 adds +2 once when the hero's owner (not neutral) has a Castle town (type 0) with building 26 ever built (morale_colossus_test 0x4E3BBD), hero_luck 0x4E36C0 the same for a Rampart's (type 1; luck_spirit_guardian_test 0x4E3936), after its earlier exits (the Hourglass of the Evil Hour, the no-luck flag); they reach battle as the hero's own morale and luck; the label the building's name in \"%s +2\" (CLT-Q40)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E09-batch-8c.md and E09-batch-8c-run2.md (E09 T75, batch TWN-8 row TWN-8-8; survey E09-travel-grail.md section 13.1): Red with two Castles with the Colossus and two Ramparts with the Spirit Guardian, Blue with one of each: morale +2 and luck +2 in the hero screen for each, no army line"
+  retrieved  = "2026-12-05"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md section 150 (the Colossus and the Spirit Guardian); E09 decisions 277 (TD-47: once per hero, not per town as VCMI), 287 call 11, 297 (the roles owner_morale and owner_luck), 309 (T83's cut)"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-towns/src/owner.rs a_town_gives_its_largest_owner_morale_and_luck_ever_built; crates/h3-heroes/src/tests/derive.rs the_battle_bonuses_are_the_own_sides_temporary_and_visits_morale_and_luck; crates/h3-game/src/town/tests/owner_bonus.rs (every hero of the owner, the facts and their inputs, an enemy's and an ally's town nothing, two towns once)"
+
+[[rule]]
 id       = "TWN-GRB-003"
 title    = "The Grail lost at a battle's end"
 context  = "town"

@@ -421,8 +421,8 @@ epic   = "E31"
 
 [[stub]]
 id     = "AI-STUB-17"
-where  = "crates/h3-game/src/computer/artifacts.rs::own_morale_and_luck"
-reason = "The original's computer player (E31 T2f): the hero's reads its owner's towns change are the engine's hero model's: its own morale and luck (hero_morale 0x4E39B0, hero_luck 0x4E36C0) lack the Castle's and Rampart's Grail structures' +2 (game buildings 26 of type 0 and 1), which the engine's battles lack too; its Necromancy share (hero_necromancy_power 0x4E3CD0, read uncapped by the codes 6 and 21) is h3_heroes::necromancy's, capped at 1.0 and without the Necropolis' Amplifier and Soul Prison (HER-NEC-001: with the towns, E09)"
+where  = "crates/h3-game/src/computer/artifacts.rs::room"
+reason = "The original's computer player (E31 T2f): the hero's reads its owner's towns change are the engine's hero model's: its Necromancy share (hero_necromancy_power 0x4E3CD0, read uncapped by the codes 6 and 21) is h3_heroes::necromancy's, capped at 1.0 (the Necropolis' Amplifier and Soul Prison since E09 T69a, HER-NEC-001, TWN-NEC-001). Narrowed by E09 T83b: its own morale and luck (hero_morale 0x4E39B0, hero_luck 0x4E36C0) have the Castle's and Rampart's Grail structures' +2 (TWN-GRB-002, h3_game's town::grail::owner_bonuses), as the engine's battles"
 epic   = "E09"
 
 [[stub]]

@@ -473,7 +473,7 @@ impl Viewer {
                 painter.texts.decision(&mut observation.decision);
             }
             self.decision.clone_from(&observation.decision);
-            self.facts = (FactsInputs::of(state, to), own_facts(&observation));
+            self.facts = (FactsInputs::of(state, rules, to), own_facts(&observation));
             self.post(to, |n| ServerMessage::GameSnapshot { n, observation }, out);
         }
         due
@@ -1159,7 +1159,7 @@ impl<'r> GameSession<'r> {
         viewer.explored = explored(&self.state, player);
         viewer.decision.clone_from(&observation.decision);
         viewer.facts = (
-            FactsInputs::of(&self.state, player),
+            FactsInputs::of(&self.state, self.rules, player),
             own_facts(&observation),
         );
         viewer.post(
@@ -2472,8 +2472,8 @@ impl<'r> GameSession<'r> {
             // Its own heroes' facts, which no event carries (E24 M8 T3c, `MCL-STUB-100` lifted):
             // those that are not what it was last told, derived again only when what they are
             // made of changed.
-            if !viewer.facts.0.is_of(&self.state, player) {
-                let inputs = FactsInputs::of(&self.state, player);
+            if !viewer.facts.0.is_of(&self.state, self.rules, player) {
+                let inputs = FactsInputs::of(&self.state, self.rules, player);
                 let now = map::game::facts_from(self.rules, &inputs);
                 let facts = facts_changed(&viewer.facts.1, &now);
                 // Its own heroes' armies that changed with them (E24 M8 T3d, `SRV-STUB-9`

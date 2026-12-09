@@ -1109,6 +1109,7 @@ mod merchants;
 mod necromancy;
 mod offer;
 mod open;
+mod owner_bonus;
 mod pool;
 mod portal;
 mod puzzle;

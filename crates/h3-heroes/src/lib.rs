@@ -71,8 +71,9 @@ pub use choice::{
 pub use combine::{assemble_changes, check_assemble, check_disassemble, disassemble_changes};
 pub use day::{daily_income, day_mana, owner_town_growth, town_growth};
 pub use derive::{
-    BattleBonuses, MANA_PER_KNOWLEDGE, MAX_JOIN_BONUS, Necromancy, VisitBonus, attack_defense,
-    derive_battle_hero, gained_experience, join_bonus, max_mana, necromancy, power, primary_skills,
+    BattleBonuses, MANA_PER_KNOWLEDGE, MAX_JOIN_BONUS, Necromancy, TownBonus, VisitBonus,
+    attack_defense, derive_battle_hero, gained_experience, join_bonus, max_mana, necromancy, power,
+    primary_skills,
 };
 pub use details::{
     ArtifactInstance, HeroDetails, OfferLevels, PrimarySkill, catapult, validate,

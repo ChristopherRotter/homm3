@@ -54,6 +54,15 @@ In `TRAPS.md`.
 
 ## Recent sessions
 
+### 2026-12-09 — T83b: the Grail buildings' morale and luck; the flag; the pull request
+
+**In progress** (T83b whole, the user). A second session started T83a again from `master`'s
+HANDOFF before seeing this branch (nothing pushed; trap: check `git ls-remote` for the task's
+branch first). The flag's `shared/e09-t83b` (`QuirkFlag(86)`: E12 T13b took 85) being re-hashed;
+TWN-GRB-002 built here (`h3_towns::owner_bonuses`, `BattleBonuses`' `town_morale`/`town_luck`,
+`FactsInputs` with the towns, the computer's estimate; AI-STUB-17 narrowed). Next: the flag read
+(`TWN-STUB-27`), `master` merged (protocol v131), the bench, the pull request.
+
 ### 2026-12-09 — T83a: the Grail's building, the ban, the Grail lost at a battle's end
 
 Baseline: CI's green run on `master` fdfa628 (#1563 merged), the setup's light gates. 57 files
@@ -73,13 +82,3 @@ Built: `DIG_BASE` 217 + slot, encoding v30, the rollout draws the digs (seeds mo
 first bench found `added_live`'s walk on every Hole's tile (random play up to +57 %): the Holes in
 `Added::holes`, the searches on `Added::covers`; the code alone at master's counts, 27 workloads
 re-baselined for the changed games; the bot reports unchanged. Checks: the log's T82b entry.
-
-### 2026-12-08 — T82a: the dig's command, Hole and find
-
-Baseline: CI's green run on `master` 62b9b32 (#1543 merged); the setup's baseline lost to a VM
-restart. 57 files staged from the PC at the start. The cut (decision 307, the user): T82a now,
-T82b (the env's entries, the pull request) next; `cross-lane` consented. Decision 308 (the user):
-the dig on a hidden event's tile refused as the original's (`TWN-QUIRK-35`), found by the events'
-property test. Built: `town/dig.rs` in both crates, the dug Hole an added object, `Dug`, the
-finder, the listing, the plans' oracle, wire v127 (after `master` 8e3c73a merged in), word `dig` v39; the rollout leaves digs out of
-its draw until T82b. Checks: the log's T82a entry.

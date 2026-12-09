@@ -548,7 +548,8 @@ fn run() -> (BTreeMap<&'static str, Differences>, usize) {
             viewers.iter().map(|&v| facts(&state, rules, v)).collect();
         // What each viewer's own heroes' armies were when it was last told them (E24 M8 T3d, as
         // the session keeps them).
-        let inputs = |state: &GameState, Viewer::Player(player)| FactsInputs::of(state, player);
+        let inputs =
+            |state: &GameState, Viewer::Player(player)| FactsInputs::of(state, rules, player);
         let mut told_armies: Vec<FactsInputs> =
             viewers.iter().map(|&v| inputs(&state, v)).collect();
         for (step, (actor, command)) in replay.commands.iter().enumerate() {

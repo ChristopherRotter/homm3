@@ -85,7 +85,7 @@ pub fn decision(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> Optio
 /// [`observe`] gives as their `HeroInfo::facts`.
 pub fn facts(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> Vec<(u16, HeroFacts)> {
     let Viewer::Player(player) = viewer;
-    facts_from(rules, &h3_game::FactsInputs::of(state, player))
+    facts_from(rules, &h3_game::FactsInputs::of(state, rules, player))
 }
 
 /// The own heroes' facts made of `inputs`, on the wire, by hero (`h3_game::facts_from`; E24 M8

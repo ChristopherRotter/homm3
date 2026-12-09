@@ -325,11 +325,11 @@ fn morale_and_luck_effects_are_kept_per_source_and_count_each_artifact_once() {
     assert_eq!(hero.effects, [&skills[..], &artifacts, &specialty].concat());
 }
 
-// covers: HER-ADV-008
+// covers: HER-ADV-008, TWN-GRB-002
 #[test]
 fn the_battle_bonuses_are_the_own_sides_temporary_and_visits_morale_and_luck() {
     use Affects::{Enemy, Own};
-    use h3_contracts::EffectSource::{Artifact, Skill, Specialty, Temporary, Visit};
+    use h3_contracts::EffectSource::{Artifact, Building, Skill, Specialty, Temporary, Visit};
     let morale = |amount, affects, source| BattleEffect::Morale {
         amount,
         affects,
@@ -375,6 +375,7 @@ fn the_battle_bonuses_are_the_own_sides_temporary_and_visits_morale_and_luck() {
         morale: -1,
         luck: 2,
         once: &once,
+        ..BattleBonuses::NONE
     };
     let sums = |hero: &BattleHero| -> Vec<BattleEffect> {
         hero.effects
@@ -412,6 +413,34 @@ fn the_battle_bonuses_are_the_own_sides_temporary_and_visits_morale_and_luck() {
     };
     let hero = derive_battle_hero(&bare, tomb, &plain).unwrap();
     assert_eq!(sums(&hero), [morale(-3, Own, Visit { mark: 0 })]);
+    // E09 T83b: the owner's town buildings' morale, then their luck, last, each its building's
+    // (TWN-GRB-002: the Colossus', the Spirit Guardian's).
+    let faction = |i| h3_content::FactionId::from_index(i).unwrap();
+    let colossus = TownBonus {
+        amount: 2,
+        faction: faction(0),
+        index: 17,
+    };
+    let guardian = TownBonus {
+        amount: 2,
+        faction: faction(1),
+        index: 17,
+    };
+    let towns = BattleBonuses {
+        town_morale: Some(colossus),
+        town_luck: Some(guardian),
+        ..tomb
+    };
+    let hero = derive_battle_hero(&bare, towns, &plain).unwrap();
+    let at = |faction, index| Building { faction, index };
+    assert_eq!(
+        sums(&hero),
+        [
+            morale(-3, Own, Visit { mark: 0 }),
+            morale(2, Own, at(faction(0), 17)),
+            luck(2, Own, at(faction(1), 17)),
+        ]
+    );
     // None (a battle's end cleared them, or the hero visited nothing): none.
     let none = derive_battle_hero(&bare, BattleBonuses::NONE, &plain).unwrap();
     assert_eq!(sums(&none), []);
@@ -1336,7 +1365,12 @@ proptest! {
             .into_iter()
             .map(|(mark, (morale, luck))| VisitBonus { mark, morale, luck })
             .collect();
-        let bonuses = BattleBonuses { morale, luck, once: &once };
+        let bonuses = BattleBonuses {
+            morale,
+            luck,
+            once: &once,
+            ..BattleBonuses::NONE
+        };
         let derived = derive_battle_hero(&d, bonuses, &r);
         prop_assert_eq!(derived.is_ok(), validate(&d, &r).is_ok());
         if let Ok(hero) = derived {

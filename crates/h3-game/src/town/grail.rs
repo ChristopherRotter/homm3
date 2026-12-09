@@ -1,12 +1,13 @@
 //! The Grail's building and the Grail at a battle's end in the game (TWN-GRB-001, TWN-GRB-003;
 //! E09 T83a, the town epic's design note §150, §151): the town's hero whose Grail the building
 //! takes (the hall's offer, the legal builds and the build read it), and the Grail each hero of a
-//! side that did not win loses when its battle ends.
+//! side that did not win loses when its battle ends; since E09 T83b the morale and luck the
+//! owner's Grail buildings give its heroes (TWN-GRB-002, [`owner_bonuses`]).
 
 use h3_adventure::HeroOnMap;
 use h3_content::Ruleset;
 use h3_contracts::{HeroId, PlayerId, TownId};
-use h3_heroes::{ArtifactPlace, HeroChange, grail_place};
+use h3_heroes::{ArtifactPlace, HeroChange, TownBonus, grail_place};
 use h3_towns::{BuildingId, Town, TownRuleset};
 
 use crate::GameState;
@@ -100,4 +101,46 @@ pub(crate) fn lose<S: Sink>(
     {
         state.change_hero(core, hero, owner, HeroChange::RemoveArtifact(place), sink);
     }
+}
+
+/// The morale and luck `player`'s towns give every hero of its, anywhere (TWN-GRB-002; E09 T83b,
+/// design note §150; survey `E09-travel-grail.md` §8.3): each the largest over the towns it owns
+/// (the adventure's owner of each town object, in `TownId` order) of [`h3_towns::owner_bonuses`],
+/// with its building as the effect's source, the first such town in that order among the largest
+/// (the original's `hero_morale` 0x4E39B0 and `hero_luck` 0x4E36C0 add +2 once, for the first of
+/// the owner's towns with the building). None without a player (a neutral side's hero); an ally's
+/// towns give nothing.
+// rule: TWN-GRB-002
+pub(crate) fn owner_bonuses(
+    state: &GameState,
+    part: &TownRuleset,
+    player: Option<PlayerId>,
+) -> (Option<TownBonus>, Option<TownBonus>) {
+    let Some(player) = player else {
+        return (None, None);
+    };
+    let adventure = state.adventure();
+    let map = adventure.map();
+    let better = |best: Option<TownBonus>, faction, given: Option<(BuildingId, u8)>| {
+        let (id, amount) = given?;
+        let amount = i8::try_from(amount).unwrap_or(i8::MAX);
+        let index = u8::try_from(id.index()).unwrap_or(u8::MAX);
+        let bonus = TownBonus {
+            amount,
+            faction,
+            index,
+        };
+        Some(best.filter(|held| held.amount >= amount).unwrap_or(bonus))
+    };
+    (map.towns().iter())
+        .filter(|&&index| adventure.owner(index) == Some(player))
+        .filter_map(|&index| map.town_id(index).and_then(|id| state.towns().get(id)))
+        .fold((None, None), |(morale, luck), town| {
+            let given = h3_towns::owner_bonuses(town, part);
+            let faction = town.faction();
+            (
+                better(morale, faction, given.morale).or(morale),
+                better(luck, faction, given.luck).or(luck),
+            )
+        })
 }
