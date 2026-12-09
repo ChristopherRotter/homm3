@@ -236,7 +236,11 @@ today (`MCL-STUB-7`, narrowed per window).
   artifact cursor; twelve held recordings exact with it; `hero-artifacts.window.txt`)))); **T3
   done**; T4 the meeting and a garrison's exchange (cut at its start with the user: T4a a map
   garrison's exchange on T1c's army dialog, **done** 2026-12-09 (fifteen recordings exact, the
-  exchange hosted in play as the army dialog), T4b the meeting, cut again at its start); T5
+  exchange hosted in play as the army dialog), T4b the meeting (cut at its start with the user,
+2026-12-09: T4b1 the screen as it opens and its status line, **done** 2026-12-09 (twenty-six
+recordings exact; the line keeps the message buffer over a skill place past the hero's skills),
+T4b2 its boxes and every move, T4b3 an ally's hero's facts in the engine's view (`cross-lane`, the
+user's consent at the cut), T4b4 the meeting in play)); T5
   the spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
   [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).

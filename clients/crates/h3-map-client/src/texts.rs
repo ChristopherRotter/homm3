@@ -19,8 +19,8 @@ use h3_formats::lod::LodArchive;
 use h3_formats::text::TextTable;
 use h3_map_view::asks::Traits;
 use h3_map_view::{
-    army, asks, clock, creature, finds, garrison, hero, hover, levels, notice, panels, recruit,
-    split, status, town, turn,
+    army, asks, clock, creature, finds, garrison, hero, hover, levels, meeting, notice, panels,
+    recruit, split, status, town, turn,
 };
 use h3_ui::text::Catalogue;
 use h3_ui::text::keys::{EXECUTABLE, Entry, Keys, KeysFile, Row, address_field};
@@ -196,6 +196,7 @@ pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
         .chain(army::KEYS)
         .chain(recruit::KEYS)
         .chain(hero::KEYS)
+        .chain(meeting::KEYS)
     {
         let key = all
             .keys
@@ -413,6 +414,7 @@ mod tests {
                 .chain(army::KEYS)
                 .chain(recruit::KEYS)
                 .chain(hero::KEYS)
+                .chain(meeting::KEYS)
                 .collect();
             // E24 M6 T3b1: the hero screen's specialties, listed by the heroes' ids; T3b2b1
             // their descriptions.
