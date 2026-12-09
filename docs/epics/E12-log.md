@@ -587,3 +587,21 @@ against the original in every profile); its registry flag a task of its own, T13
 the wire mapped by T15 and T17, `cross-lane` (50). The note and the drafts amended with the
 answers; the drafts marked accepted. Queued: T13, T13b, T14; the map-client lane's inbox told the
 quests' texts and events (its note of 2026-12-08).
+
+### T13, the drafts applied (2026-12-09, `shared/e12-t13`, `cross-lane`, docs only)
+
+Baseline: `master` 2c22653 (#1564, T12, merged). The user's computer connected at the start: the
+four LODs, both executables, the five DLLs, both `.snd`, `H3ab_ahd.vid`, `battle-videos.vid`,
+`maps.tar` (`fb1dd29c…`), `extracted.tar` and the 40 non-campaign MP3s staged (for T13b and T14).
+
+**Applied as accepted** (decision 46): ADR-0015 point 4's sub-point "The quests, from E12's
+increment 2" (after the class rule); ADR-0016 point 1's block (placed after E10's increment 1, the
+list's last, where the draft said after increment 7's: the list runs by epic), point 4's entry
+"E12's increment 2" (after increment 1's) and point 6's paragraph (in the point's paragraph style,
+not a bullet); ADR-0017 point 6's item after F5's, points 10's and 11's items at their ends; the
+design note's citations written `E12-design.md` §n as the ADRs' others; a history line each (the
+0015 draft had none: written) and the index's status and Read-when cells. **The glossary:** quest,
+mission, Seer's Hut, Quest Guard, quest log. **`docs/06-security.md`:** the section "The quests
+(E12 increment 2)" (design note §32), "to be built by T14 to T19". The drafts deleted (the lane's
+paths, hence `cross-lane` as T6); the design note names them as applied. **Verify:** docs only:
+`check-docs`.
