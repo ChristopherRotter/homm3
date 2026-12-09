@@ -134,7 +134,7 @@ pub fn details_changed(
             .and_then(|(_, details)| details)
     };
     let mut told: Vec<DetailsTold> = (now.details())
-        .filter_map(|(hero, details)| Some((hero, details?)))
+        .filter_map(|(hero, details)| details.map(|details| (hero, details)))
         .filter(|&(hero, details)| was(hero) != Some(details))
         .map(|(hero, details)| DetailsTold {
             hero: hero.raw(),
