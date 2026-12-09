@@ -5,9 +5,13 @@
 //! seat with the plain player ([`plain`]) until the game ends or the day limit passes, a line per
 //! step. An adapter: the socket, the files.
 //!
-//! *Provisional* (T4a, agent decisions): the flags, the plain player (a test's player), the day
-//! limit (the session ends once its view's day is past it, its turn or not), the lines' wording.
-//! Play by script is T4b's, a re-join and the seat's record T4c's.
+//! Since E24 M8 T4b a new game's creator names the colours the server's computer plays
+//! (`--computer`, protocol v131), and a script plays the seat first (`--script`, its own player's
+//! lines alone: [`crate::script`] over the wire), the plain player after its last line.
+//!
+//! *Provisional* (T4a, T4b, agent decisions): the flags, the plain player (a test's player), the
+//! day limit (the session ends once its view's day is past it, its turn or not), the lines'
+//! wording. A re-join and the seat's record are T4c's.
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -20,6 +24,7 @@ use h3_view::remote::Content;
 use crate::host::Host;
 use crate::hot_seat::Seat;
 use crate::remote::{self, Ask, Dial, Remote, SILENCE};
+use crate::script::{self, Played};
 
 /// The most turns the plain player ends before it gives up (*provisional*).
 const TURNS: u32 = 1_000;
@@ -49,6 +54,8 @@ pub struct Options {
     pub game: Game,
     /// The player whose seat is taken: its index among the map's players.
     pub player: u8,
+    /// The players a new game's creator names the server's computer's (E24 M8 T4b), by index.
+    pub computers: Vec<u8>,
     /// The seat's token, re-taking a seat taken before.
     pub token: Option<String>,
     /// The display name in the hello.
@@ -59,12 +66,14 @@ pub struct Options {
     pub packs: PathBuf,
     /// The last day played: the session ends once its view's day is past it.
     pub days: Option<u32>,
+    /// The script whose lines of the seat's player it plays first (E24 M8 T4b).
+    pub script: Option<PathBuf>,
 }
 
 impl Options {
     /// Parses `<ws://… | wss://…> (--upload <map.h3m> --rules <id> | --offer <id> | --game <id>)
-    /// --player <index> [--token <t>] [--name <display>] [--pins <file>] [--packs <dir>]
-    /// [--days <n>]`.
+    /// --player <index> [--computer <index>]… [--token <t>] [--name <display>] [--pins <file>]
+    /// [--packs <dir>] [--days <n>] [--script <file>]`.
     ///
     /// # Errors
     /// A flag unknown or without its value, a bad number, no address, no game or two, no player.
@@ -73,6 +82,7 @@ impl Options {
             (None, None, None, None, None);
         let (mut player, mut token, mut name, mut pins, mut packs, mut days) =
             (None, None, None, None, None, None);
+        let (mut computers, mut script) = (Vec::new(), None);
         let mut rest = args.iter();
         while let Some(arg) = rest.next() {
             let mut value = || {
@@ -89,11 +99,17 @@ impl Options {
                 "--rules" => rules = Some(value()?),
                 "--offer" => offer = Some(value()?),
                 "--game" => game = Some(number(value()?)?),
-                "--player" => {
+                "--player" | "--computer" => {
                     let v = value()?;
                     let index = v.parse::<u8>().ok().filter(|&i| i < 8);
-                    player = Some(index.ok_or_else(|| format!("connect: bad player `{v}`"))?);
+                    let index = index.ok_or_else(|| format!("connect: bad player `{v}`"))?;
+                    if arg == "--player" {
+                        player = Some(index);
+                    } else {
+                        computers.push(index);
+                    }
                 }
+                "--script" => script = Some(PathBuf::from(value()?)),
                 "--token" => token = Some(value()?),
                 "--name" => name = Some(value()?),
                 "--pins" => pins = Some(PathBuf::from(value()?)),
@@ -120,11 +136,13 @@ impl Options {
             address: address.ok_or("connect: needs the server's address (ws://… or wss://…)")?,
             game,
             player: player.ok_or("connect: needs --player")?,
+            computers,
             token,
             name: name.unwrap_or_else(|| "player".to_owned()),
             pins: pins.unwrap_or_else(|| PathBuf::from("pins.txt")),
             packs: packs.unwrap_or_else(|| assets::clients_dir().join("../packs")),
             days,
+            script,
         })
     }
 }
@@ -140,6 +158,8 @@ pub struct Done {
     pub token: Option<String>,
     /// The content check's verdict.
     pub content: Content,
+    /// What the script played (E24 M8 T4b): its lines' report and counts.
+    pub played: Option<Played>,
     /// The turns the plain player ended.
     pub turns: u32,
     /// The day its view showed last.
@@ -173,15 +193,25 @@ pub fn run(options: &Options) -> ExitCode {
     }
 }
 
-/// A session: dials, takes the seat and plays it with the plain player until the game ends or
-/// its view's day is past `options`' limit. What happened goes to `lines`, a line each, whether
-/// it ends well or not.
+/// A session: dials, takes the seat, plays the script's lines of its player if there is one, then
+/// plays it with the plain player until the game ends or its view's day is past `options`' limit.
+/// What happened goes to `lines`, a line each, whether it ends well or not.
 ///
 /// # Errors
-/// The map file does not read; the dial, the welcome or the lobby failed; the server went silent
-/// or said goodbye; a frame does not fold; the plain player has nothing to give in its turn, or the
-/// game rejects it; no end after [`TURNS`] turns.
+/// The map file or the script does not read; the dial, the welcome or the lobby failed; the server
+/// went silent or said goodbye; a frame does not fold; a script's line fails
+/// ([`script::Run::step`]); the plain player has nothing to give in its turn, or the game rejects
+/// it; no end after [`TURNS`] turns.
 pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, String> {
+    let script = match &options.script {
+        Some(path) => {
+            let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+            let own = PlayerId::new(options.player);
+            let all = script::parse(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+            Some(all.into_iter().filter(|l| l.step.player() == own).collect::<Vec<_>>())
+        }
+        None => None,
+    };
     let ask = match &options.game {
         Game::Upload { map, rules } => Ask::Upload {
             map: std::fs::read(map).map_err(|e| format!("{}: {e}", map.display()))?,
@@ -194,6 +224,7 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
         address: &options.address,
         ask: &ask,
         player: options.player,
+        computers: &options.computers,
         token: options.token.as_deref(),
         name: &options.name,
         pins: &options.pins,
@@ -212,8 +243,41 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
         let view = online.seat(player).and_then(|s| s.view.as_ref());
         view.map_or(0, |v| v.day)
     };
+    // The script first (E24 M8 T4b): its report's lines as they are played. A battle of the
+    // seat's held before a line that is none of its battle's is the plain player's to fight.
+    let mut run = match script {
+        Some(_) => script::Run::start(&online),
+        None => script::Run::default(),
+    };
+    let mut told = 0;
+    let played = match script {
+        Some(script) => {
+            for line in &script {
+                if online.fighting() == Some(player) && !line.step.battle() {
+                    let fought = run.fight(&mut online, player);
+                    report(&run, &mut told, lines);
+                    fought?;
+                }
+                let stepped = run.step(&mut online, line);
+                report(&run, &mut told, lines);
+                stepped?;
+            }
+            let played = run.finish(&online, script.len());
+            lines.extend(played.lines[told..].iter().cloned());
+            (run, told) = (script::Run::default(), 0);
+            Some(played)
+        }
+        None => None,
+    };
     loop {
         online.listen()?;
+        // Its battle (E24 M8 T4b): the plain player's to fight.
+        if online.fighting() == Some(player) {
+            let fought = run.fight(&mut online, player);
+            report(&run, &mut told, lines);
+            fought?;
+            continue;
+        }
         if let Some(result) = online.result() {
             lines.push(format!("the game ended: {result:?}"));
             break;
@@ -249,9 +313,17 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
         player,
         token,
         content,
+        played,
         turns,
         day: day(&online),
     })
+}
+
+/// The lines `run` reported since the `told` first, added to `lines`.
+fn report(run: &script::Run, told: &mut usize, lines: &mut Vec<String>) {
+    let played = &run.played().lines;
+    lines.extend(played[*told..].iter().cloned());
+    *told = played.len();
 }
 
 /// The plain player's command in `seat`'s turn (*provisional*, a test's player): its open

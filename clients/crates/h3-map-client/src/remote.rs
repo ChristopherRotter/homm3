@@ -8,8 +8,9 @@
 //!   dialed, the signature, the key pinned per address in the pins file as `h3-view connect`'s),
 //!   then the lobby's ask ([`Ask`]): a game created of a host's map file (`UploadMap` under the
 //!   server's rules for hosts' maps, its pieces after `UploadReady`; ADR-0018 point 11 as amended
-//!   at E24 M8 T2), of a server's offer (`CreateMapGame`), or a game joined (`GameJoin` by its id
-//!   and the player, a token re-taking a seat taken before). Its `GameJoined` gives the seat's
+//!   at E24 M8 T2), of a server's offer (`CreateMapGame`), the colours its creator names the
+//!   server's computer's with either (E24 M8 T4b), or a game joined (`GameJoin` by its id and the
+//!   player, a token re-taking a seat taken before). Its `GameJoined` gives the seat's
 //!   token, the game's manifest and the seat's last number.
 //! - **The content check** ([`content`]): the manifest's packs, profile and options compiled here,
 //!   its four ruleset hashes compared, as `h3-view connect`'s (`h3_view::remote::Content`).
@@ -21,12 +22,15 @@
 //!   a query's answer is not (it takes its last number, as `Record` does), nor what is not the
 //!   seat's (a pong).
 //!
-//! *Provisional* (T4a, agent decisions): the names; one wait ([`SILENCE`]) for every answer; a
-//! battle seat's numbers refused (`MCL-STUB-31`: a battle over the wire is T4b's and T6's, the
-//! battle client's seat numbers its own commands from 1, which a server takes as resends); Auto
-//! Combat refused (`MCL-STUB-31`, MCL-Q98, T6); the other players' seats with a colour of their
-//! index until a view tells it; the client's picks from the game's number and the seat (design
-//! §8.2).
+//! - **A battle** (E24 M8 T4b): the battle client's seat numbers its own commands from 1 in each
+//!   battle, which a server would take as resends: each goes in the seat's one sequence, and the
+//!   answers keep the server's number (the seat's record is the server's) while the battle seat is
+//!   handed its own ([`Host::seat_number`]).
+//!
+//! *Provisional* (T4a, T4b, agent decisions): the names; one wait ([`SILENCE`]) for every answer;
+//! Auto Combat refused (`MCL-STUB-31`, MCL-Q98, T6); the other players' seats with a colour of
+//! their index until a view tells it; the client's picks from the game's number and the seat
+//! (design §8.2).
 
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
@@ -88,6 +92,9 @@ pub struct Dial<'a> {
     pub ask: &'a Ask,
     /// The player whose seat is taken: its index among the map's players.
     pub player: u8,
+    /// The players a new game's creator names the server's computer's (E24 M8 T4b, protocol
+    /// v131): by index; a join names none.
+    pub computers: &'a [u8],
     /// The seat's token, re-taking a seat taken before.
     pub token: Option<&'a str>,
     /// The display name in the hello.
@@ -108,6 +115,9 @@ pub struct Remote {
     seq: Cell<u32>,
     /// What came and was not told yet (a query's wait reads past frames).
     pending: RefCell<VecDeque<ServerMessage>>,
+    /// The battle seats' commands sent (E24 M8 T4b): each one's number on the wire and the
+    /// battle client's seat's own (it numbers each battle from 1), in the order sent.
+    battle: RefCell<Vec<(u32, u32)>>,
 }
 
 impl Remote {
@@ -195,6 +205,7 @@ impl Remote {
                         manifest,
                         seq: Cell::new(last.unwrap_or(0)),
                         pending: RefCell::new(VecDeque::new()),
+                        battle: RefCell::new(Vec::new()),
                     });
                 }
                 ServerMessage::Refused { reason } => return Err(format!("refused: {reason:?}")),
@@ -221,20 +232,6 @@ impl Remote {
     #[must_use]
     pub fn token(&self) -> Option<&str> {
         self.token.as_deref()
-    }
-
-    /// Waits up to `within` until something came that was not told yet; at once if something
-    /// did.
-    ///
-    /// # Errors
-    /// Nothing came, a ping neither; the connection ended.
-    pub fn wait(&self, within: Duration) -> Result<(), String> {
-        if !self.pending.borrow().is_empty() {
-            return Ok(());
-        }
-        let message = self.read(within)?;
-        self.pending.borrow_mut().push_back(message);
-        Ok(())
     }
 
     /// The seat of this connection's player over it, told nothing yet (its frames come with its
@@ -349,11 +346,13 @@ impl Host for Remote {
         told: &mut Vec<Told>,
     ) -> Result<Result<(), GameReject>, String> {
         self.own(player)?;
-        // stub: MCL-STUB-31 (a battle seat's numbers over the wire: E24 M8 T4b).
-        if seq.is_some() {
-            return Err("a battle seat's command over the wire: E24 M8 T4b".to_owned());
-        }
+        // A battle seat's command (E24 M8 T4b): numbered in the seat's one sequence, the battle
+        // seat's own number kept for its answer ([`Host::seat_number`]).
+        let own = seq;
         let seq = self.next();
+        if let Some(own) = own {
+            self.battle.borrow_mut().push((seq, own));
+        }
         self.connection
             .send(ClientMessage::GameCommand { seq, command });
         // Its acceptance, then every viewer's events of it; or its rejection.
@@ -408,6 +407,24 @@ impl Host for Remote {
         None
     }
 
+    fn seat_number(&self, seq: u32) -> u32 {
+        let numbers = self.battle.borrow();
+        numbers.iter().find(|&&(n, _)| n == seq).map_or(seq, |&(_, own)| own)
+    }
+
+    fn whole(&self) -> bool {
+        false
+    }
+
+    /// Until something came that was not told yet; at once if something did.
+    fn wait(&self, within: Duration) -> Result<bool, String> {
+        if self.pending.borrow().is_empty() {
+            let message = self.read(within)?;
+            self.pending.borrow_mut().push_back(message);
+        }
+        Ok(true)
+    }
+
     /// None: no query asks it over the wire (`MCL-STUB-106`).
     fn artifact_held(&self, _player: PlayerId, _hero: u16, _held: &Held) -> Option<Read> {
         None
@@ -435,12 +452,14 @@ fn ask(dial: &Dial<'_>, seq: u32) -> ClientMessage {
             size: u32::try_from(map.len()).unwrap_or(u32::MAX),
             player,
             spectators: None,
+            computers: dial.computers.to_vec(),
         },
         Ask::Offer(offer) => ClientMessage::CreateMapGame {
             seq,
             offer: offer.clone(),
             player,
             spectators: None,
+            computers: dial.computers.to_vec(),
         },
         Ask::Join(game) => ClientMessage::GameJoin {
             game: *game,

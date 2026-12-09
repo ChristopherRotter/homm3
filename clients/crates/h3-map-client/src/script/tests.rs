@@ -1,7 +1,7 @@
 use h3_game::GameRuleset;
 
 use super::*;
-use crate::hot_seat::UNLIMITED;
+use crate::hot_seat::{HotSeat, UNLIMITED};
 use crate::hot_seat::tests::hero;
 use crate::play::tests::{AMBUSH, MapFile, PEASANTS, TWO, peasants};
 use crate::play::{Game, begin};

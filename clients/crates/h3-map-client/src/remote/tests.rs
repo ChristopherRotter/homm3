@@ -62,6 +62,7 @@ struct Upload {
     seq: u32,
     size: usize,
     player: u8,
+    computers: Vec<u8>,
     bytes: Vec<u8>,
 }
 
@@ -203,19 +204,24 @@ fn lobby(shared: &mut Shared, n: u64, message: ClientMessage, out: &mut Vec<(u64
     let refused = |reason| reply(n, &ServerMessage::Refused { reason });
     match message {
         ClientMessage::CreateMapGame {
-            seq, offer, player, ..
+            seq,
+            offer,
+            player,
+            computers,
+            ..
         } => {
             if offer != OFFER {
                 return out.push(refused(Refusal::NoSuchOffer));
             }
             let bytes = std::fs::read(repo().join(DUEL)).unwrap();
-            create(shared, (n, seq), &bytes, player, out);
+            create(shared, (n, seq), &bytes, (player, &computers), out);
         }
         ClientMessage::UploadMap {
             seq,
             rules,
             size,
             player,
+            computers,
             ..
         } => {
             if rules != RULES {
@@ -229,6 +235,7 @@ fn lobby(shared: &mut Shared, n: u64, message: ClientMessage, out: &mut Vec<(u64
                     seq,
                     size,
                     player,
+                    computers,
                     bytes,
                 },
             );
@@ -241,7 +248,8 @@ fn lobby(shared: &mut Shared, n: u64, message: ClientMessage, out: &mut Vec<(u64
             upload.bytes.extend(upload::decode(&data).unwrap());
             if upload.bytes.len() >= upload.size {
                 let upload = shared.uploads.remove(&n).unwrap();
-                create(shared, (n, upload.seq), &upload.bytes, upload.player, out);
+                let seats = (upload.player, &upload.computers[..]);
+                create(shared, (n, upload.seq), &upload.bytes, seats, out);
             }
         }
         ClientMessage::GameJoin { game, .. } => {
@@ -274,12 +282,13 @@ fn play(
 }
 
 /// A game of the map file `bytes` created for connection `n`'s ask `seq`, its seat of `player`
-/// taken, as the server's lobby creates one: every player a human's seat.
+/// taken, as the server's lobby creates one: every player a human's seat but the `computers`
+/// (E24 M8 T4b; no host's computer here: the session ends their turns).
 fn create(
     shared: &mut Shared,
     (n, seq): (u64, u32),
     bytes: &[u8],
-    player: u8,
+    (player, computers): (u8, &[u8]),
     out: &mut Vec<(u64, String, bool)>,
 ) {
     let rules = shared.rules;
@@ -288,6 +297,9 @@ fn create(
     let mut setup = h3_map::import(&raw, rules).unwrap();
     for player in &mut setup.players {
         player.human = true;
+    }
+    for &computer in computers {
+        setup.players[usize::from(computer)].human = false;
     }
     let identity = MapIdentity {
         content_hash: WireU64(h3_sim::adventure::replay::map_content_hash(bytes)),
@@ -332,6 +344,8 @@ fn options(address: &str, game: Game, player: u8, dir: &Path, days: u32) -> Opti
         pins: dir.join("pins.txt"),
         packs: repo().join("packs"),
         days: Some(days),
+        computers: Vec::new(),
+        script: None,
     }
 }
 
@@ -449,6 +463,7 @@ fn a_seat_s_calls_go_over_the_wire_its_query_answered_its_rejection_told() {
             address: &address,
             ask,
             player,
+            computers: &[],
             token: None,
             name: "tester",
             pins: &dir.join("pins.txt"),
@@ -475,7 +490,8 @@ fn a_seat_s_calls_go_over_the_wire_its_query_answered_its_rejection_told() {
         told.last(),
         Some(Told::Frame(_, ServerMessage::GameRejected { .. }))
     ));
-    // Not this seat's player; a battle seat's number; Auto Combat; no deadline, no held artifact.
+    // Not this seat's player; a battle seat's number (E24 M8 T4b: sent in the seat's sequence,
+    // its answer the battle seat's number again); Auto Combat; no deadline, no held artifact.
     let other = blue.play(PlayerId::new(0), None, GameCommand::EndTurn {}, &mut told);
     assert_eq!(other, Err("player 0 is not this seat's".to_owned()));
     let numbered = blue.play(
@@ -484,7 +500,11 @@ fn a_seat_s_calls_go_over_the_wire_its_query_answered_its_rejection_told() {
         GameCommand::EndTurn {},
         &mut told,
     );
-    assert!(numbered.is_err());
+    assert!(matches!(numbered, Ok(Err(_))), "{numbered:?}");
+    let Some(Told::Frame(_, ServerMessage::GameRejected { seq, .. })) = told.last() else {
+        panic!("{told:?}")
+    };
+    assert_eq!((*seq, blue.seat_number(*seq), blue.seat_number(1)), (2, 1, 1));
     let turn = Auto::Turn {
         cast: false,
         may_ask: true,
@@ -520,6 +540,145 @@ fn a_seat_s_calls_go_over_the_wire_its_query_answered_its_rejection_told() {
     assert_eq!(ended, None);
     let started = blue_turn(&mut blue);
     assert!(started, "Blue's turn starts after Red's End Turn");
+}
+
+#[test]
+fn a_game_whose_other_colour_is_the_computer_s_starts_with_its_creator_alone() {
+    // E24 M8 T4b (v131): Blue named the computer's at the creation: no seat of anyone's, so the
+    // creator's join starts the game; Blue's turns pass (the host's session ends them here).
+    let (address, _shared) = host();
+    let dir = scratch("computer");
+    let mut created = options(&address, Game::Offer(OFFER.to_owned()), 0, &dir, 2);
+    created.computers = vec![1];
+    let mut lines = Vec::new();
+    let done = connect::session(&created, &mut lines).unwrap();
+    assert_eq!((done.turns, done.day, done.played), (2, 3, None));
+    let mut lines = Vec::new();
+    let blue = connect::session(&options(&address, Game::Join(1), 1, &dir, 2), &mut lines);
+    assert_eq!(blue, Err("refused: HandedOver".to_owned()));
+}
+
+#[test]
+fn two_humans_fight_their_battle_over_the_wire_each_by_its_script() {
+    // E24 M8 T4b: Red's hero attacks Blue's (`AMBUSH`), each client playing its own lines of one
+    // script: Red's walk begins the battle; Blue's line waits for it and for its Archangels' turn,
+    // Red's for its Peasants'; Red retreats. Each battle command numbered by its connection, its
+    // answer found by the battle seat; then each End Turn in its turn, the plain player after.
+    use crate::hot_seat::tests::hero;
+    use crate::play::tests::{AMBUSH, MapFile};
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let file = MapFile::new("connect-ambush", AMBUSH);
+    let game = crate::play::begin(&file.0, None, (4, crate::hot_seat::UNLIMITED), &rules).unwrap();
+    let hot = crate::hot_seat::HotSeat::start(&game, &rules).unwrap();
+    let (red, at) = hero(&hot, PlayerId::new(0));
+    drop(hot);
+    let (address, shared) = host();
+    let dir = scratch("battle");
+    let script = dir.join("ambush.txt");
+    let text = format!(
+        "0 to {red} {},{},{}\n1 battle defend\n0 battle retreat\n0 end-turn\n1 end-turn\n",
+        at.x + 1,
+        at.y,
+        at.level
+    );
+    std::fs::write(&script, text).unwrap();
+    let upload = Game::Upload {
+        map: file.0.clone(),
+        rules: RULES.to_owned(),
+    };
+    let mut created = options(&address, upload, 0, &dir, 1);
+    created.script = Some(script.clone());
+    let creator = spawned(created);
+    hosts(&shared, 1);
+    let mut joined = options(&address, Game::Join(1), 1, &dir, 1);
+    joined.script = Some(script);
+    let mut blue_lines = Vec::new();
+    let blue = connect::session(&joined, &mut blue_lines);
+    let (red, red_lines) = creator.join().unwrap();
+    let (red, blue) = (red.unwrap(), blue.unwrap());
+    let (red, blue) = (red.played.unwrap(), blue.played.unwrap());
+    // What follows a battle's end on the other's side is the other's pace: its start alone.
+    let ends = "the battle ends: the attacker retreats; ";
+    assert_eq!(
+        red.lines[1..3],
+        [
+            "line 1 (colour 0): accepted; a battle begins",
+            "line 3 (colour 0): battle: accepted",
+        ],
+        "{red_lines:?}"
+    );
+    assert!(red.lines[3].starts_with(ends), "{red_lines:?}");
+    assert_eq!(
+        red.lines[4..],
+        [
+            "line 4 (colour 0): End Turn; no human's turn runs",
+            "3 lines: 3 commands accepted, 0 refused, 1 battles; day 1",
+        ]
+    );
+    assert_eq!(blue.lines[1], "line 2 (colour 1): battle: accepted");
+    assert!(blue.lines[2].starts_with(ends), "{blue_lines:?}");
+    assert_eq!(
+        blue.lines[3..],
+        [
+            "line 5 (colour 1): End Turn; no human's turn runs",
+            // The day's last player: its End Turn's events begin day 2.
+            "2 lines: 2 commands accepted, 0 refused, 1 battles; day 2",
+        ]
+    );
+    // Then each played on as the plain player to the day limit.
+    for lines in [&red_lines, &blue_lines] {
+        assert_eq!(lines.last().unwrap(), "day 2: past the day limit 1");
+    }
+}
+
+#[test]
+fn a_battle_without_its_lines_is_fought_by_each_side_s_plain_player() {
+    // E24 M8 T4b: Red's script walks into Blue's hero, twenty Archers a side, and has no battle
+    // line: before its End Turn Red's plain player fights its side; Blue, without a script, fights
+    // its own as the plain player, then ends its turn.
+    use crate::hot_seat::tests::hero;
+    use crate::play::tests::MapFile;
+    let archers = "size = 36\nterrain = \"grass\"\n\
+        heroes = [{ at = [3, 3], map_army = [[2, 20]] }, { at = [30, 5] }, \
+        { at = [4, 3], owner = 1, map_army = [[2, 20]] }, { at = [32, 32], owner = 1 }]\n\
+        view = [0, 0, 0]\n";
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let file = MapFile::new("connect-plain", archers);
+    let game = crate::play::begin(&file.0, None, (4, crate::hot_seat::UNLIMITED), &rules).unwrap();
+    let hot = crate::hot_seat::HotSeat::start(&game, &rules).unwrap();
+    let (red, at) = hero(&hot, PlayerId::new(0));
+    drop(hot);
+    let (address, shared) = host();
+    let dir = scratch("plain");
+    let script = dir.join("walk.txt");
+    let walk = format!("0 to {red} {},{},{}\n0 end-turn\n", at.x + 1, at.y, at.level);
+    std::fs::write(&script, walk).unwrap();
+    let upload = Game::Upload {
+        map: file.0.clone(),
+        rules: RULES.to_owned(),
+    };
+    let mut created = options(&address, upload, 0, &dir, 1);
+    created.script = Some(script);
+    let creator = spawned(created);
+    hosts(&shared, 1);
+    let mut blue_lines = Vec::new();
+    let blue = connect::session(&options(&address, Game::Join(1), 1, &dir, 1), &mut blue_lines);
+    let (red, red_lines) = creator.join().unwrap();
+    let (red, blue) = (red.unwrap(), blue.unwrap());
+    let plain = |lines: &[String], colour: u8| {
+        let mine = format!("plain (colour {colour}): battle: accepted");
+        lines.iter().filter(|l| **l == mine).count()
+    };
+    assert!(plain(&red_lines, 0) > 0, "{red_lines:?}");
+    assert!(plain(&blue_lines, 1) > 0, "{blue_lines:?}");
+    for lines in [&red_lines, &blue_lines] {
+        let ends = lines.iter().filter(|l| l.starts_with("the battle ends: "));
+        assert_eq!(ends.count(), 1, "{lines:?}");
+        assert_eq!(lines.last().unwrap(), "day 2: past the day limit 1");
+    }
+    let red = red.played.unwrap();
+    assert_eq!((red.battles, red.refused), (1, 0));
+    assert_eq!((blue.played, blue.turns), (None, 1));
 }
 
 /// Whether Blue's frames tell its turn's start.
@@ -616,12 +775,22 @@ fn the_options_parse_one_game_and_a_player() {
         (parsed.game, parsed.pins, parsed.packs),
         (Game::Join(3), PathBuf::from("p"), PathBuf::from("k"))
     );
+    assert_eq!((parsed.computers, parsed.script), (vec![], None));
+    // E24 M8 T4b: the computer's colours and a script.
+    let line = "ws://h:1 --offer o --player 0 --computer 2 --computer 1 --script s.txt";
+    let parsed = Options::parse(&args(line)).unwrap();
+    assert_eq!(
+        (parsed.computers, parsed.script),
+        (vec![2, 1], Some(PathBuf::from("s.txt")))
+    );
     for bad in [
         "ws://h:1 --player 0",
         "ws://h:1 --upload m --player 0",
         "ws://h:1 --offer o --game 1 --player 0",
         "ws://h:1 --offer o",
         "ws://h:1 --offer o --player 8",
+        "ws://h:1 --offer o --player 0 --computer 8",
+        "ws://h:1 --offer o --player 0 --script",
         "ws://h:1 --offer o --player 0 --days x",
         "ws://h:1 --offer o --player 0 --what",
         "ws://h:1 extra --offer o --player 0",
