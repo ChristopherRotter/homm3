@@ -1,0 +1,39 @@
+# E24 M6 T4a (design-m6 §6.15): a map garrison's exchange in play, on the army set's
+# `garrison-own` situation (Red's hero below Red's garrison, its troops removable: six Unicorns
+# and a Dwarf; the hero's twelve Pikemen, seven Archers and three Griffins): write its map with
+# `h3-map-view situation map/army/garrison-own.toml --out <m>.h3m`, gzip it (`gzip -c`), then
+# `h3play.py run clients/map/games/garrison-exchange.window.txt --map <m>.gz`. The hero walks
+# north onto the garrison's entrance: its exchange hosted over the map in place of its notice. The
+# Unicorns taken into the hero's fourth slot, the hero's Archers swapped with the Dwarf, the OK:
+# the decision's Close, the map again with the hero's army as the exchange left it. Points at
+# scale 1: the entrance a tile north of the view's middle (304, 248); the dialog at (125, 102):
+# the upper bar's slot i at (246 + 62 i, 260), the lower's at (246 + 62 i, 356), the OK
+# (556, 431).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+# the entrance clicked: its path, then the walk; the exchange at its end
+click 304 248
+wait 1
+click 304 248
+wait 3
+shot exchange
+# the Unicorns selected, then moved into the hero's empty fourth slot
+click 246 260
+wait 1
+click 432 356
+wait 1
+shot taken
+# the hero's Archers selected, then swapped with the garrison's Dwarf
+click 308 356
+wait 1
+click 308 260
+wait 1
+shot swapped
+# the OK: the exchange closed, the map again
+click 556 431
+wait 2
+shot closed
+quit

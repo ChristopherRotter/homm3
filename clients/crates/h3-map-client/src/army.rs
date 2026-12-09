@@ -2,8 +2,9 @@
 //! §6.3), for its recordings (`h3map.py army`, the runbook's "The army dialog"): a situation's map
 //! begun by the engine as the creature dialog's (`crate::creature::begin`), Red's hero stepped by
 //! one tile (`--step`, the engine's `MoveHero`) onto an own mine or an event whose creatures find
-//! no room, the engine's army dialog shown (`h3_map_view::army::open`, in Red's colours at its own
-//! place), then the inputs in their order: the mouse over a point or an item (the status line), a
+//! no room (since E24 M6 T4a onto a garrison of its team: its exchange), the engine's army dialog
+//! shown (`h3_map_view::army::open`, in Red's colours at its own place), then the inputs in their
+//! order: the mouse over a point or an item (the status line), a
 //! click (pressed and released there), a press, a move and a release apart (the split dialog's
 //! bar), the right button pressed there and held (`rpress`) or released, Shift held down or let
 //! go, keys and typed text. Each input over a point moves the mouse there first, as the
@@ -17,7 +18,7 @@
 //! <height>`, the dialog's first), the status line's text (`status <text>`), the mode a press
 //! would click in (`mode <Debug>`), each command (`command <Debug>`, `refused <Debug>`) and
 //! window opened (`opened <Debug>`); closed by its OK: `answer ok`, the armies the engine held at
-//! the OK (`upper` the group's or the mine's guards, `lower` the hero's: `army <bar>
+//! the OK (`upper` the group's, the mine's guards or the garrison's, `lower` the hero's: `army <bar>
 //! <slot>:<number>:<count> ...`) and the hero's after the close (`army hero ...`). `--shown <g>,<f>`
 //! the creature dialog's picture's group and frame (the original's at the capture).
 //! *Provisional* (the agent's): the command's form.
@@ -387,9 +388,13 @@ impl Run<'_> {
         }
     }
 
-    /// The army dialog of the engine's view now, if it has one (a step's).
+    /// The army dialog of the engine's view now, if it has one (a step's): since E24 M6 T4a a
+    /// garrison's exchange too.
     fn open(&self) -> Result<Option<Open>, String> {
-        if !matches!(self.begun.view.decision, Some(Decision::ArmyDialog { .. })) {
+        if !matches!(
+            self.begun.view.decision,
+            Some(Decision::ArmyDialog { .. } | Decision::Exchange { .. })
+        ) {
             return Ok(None);
         }
         let shown = army::open(

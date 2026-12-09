@@ -2766,6 +2766,12 @@ pub(crate) fn window(
                 {
                     Some(HostedWindow::Army(*hero))
                 }
+                // A garrison's exchange (E24 M6 T4a, design-m6 §6.15): the army dialog's.
+                Some((_, Decision::Exchange { hero, .. }))
+                    if matches!(s.decision(), Some(Decision::Exchange { .. })) =>
+                {
+                    Some(HostedWindow::Army(*hero))
+                }
                 Some((_, Decision::Hire { hire }))
                     if matches!(s.decision(), Some(Decision::Hire { .. })) =>
                 {
