@@ -477,7 +477,12 @@ two clients play Judgement Day to day 8 on a local `h3-server`, the runner
 2026-12-09 (kept whole by the user: a seat's queries take no number, so that its record is
 `h3-server record`'s; the join fetches the seat's record, a drop re-takes the seat by its token,
 what it missed from the record; `connect --drop --record`, the seat's record checked against the
-server's byte for byte; `MCL-STUB-32`; design §8.18; the log's "M8 T4c"): **T4 done**. Next T5.
+server's byte for byte; `MCL-STUB-32`; design §8.18; the log's "M8 T4c"): **T4 done**. T5 cut in
+three by the user (2026-12-09: T5a the window on a connection, T5b the others' moves live, T5c the
+server's clock, a re-join and the record in the window; the queries asynchronous): **T5a done**
+2026-12-09 (play's view generic over the host, the queries sent without waiting, End Turn waiting
+through the others' turns, `h3-map-view connect --window`; `MCL-STUB-33`; design §8.19; the log's
+"M8 T5a"). Next T5b.
 
 ### The parallel plan (the user, 2026-12-04)
 
