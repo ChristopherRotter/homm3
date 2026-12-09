@@ -174,6 +174,7 @@ pub const REGISTRY: QuirkRegistry = QuirkRegistry::new(&[
     "quirk.town.castle_gate_any_visitor",
     "quirk.content.uland_advanced_wisdom",
     "quirk.adventure.seer_reward_lost",
+    "quirk.town.grail_any_visitor",
 ]);
 
 /// Q-0003: creatures of a side without a hero never get lucky strikes (BAT-LCK-002).
@@ -711,6 +712,14 @@ pub const ULAND_ADVANCED_WISDOM: QuirkFlag = QuirkFlag(84);
 /// (ADV-QST-005).
 pub const SEER_REWARD_LOST: QuirkFlag = QuirkFlag(85);
 
+/// TWN-QUIRK-36 (E09 decision 311, the user at E09 T83a; design note `E09-design.md` §150): the
+/// Grail's building takes the Grail of the town's visitor whoever owns it, else (no visitor) of its
+/// garrison hero, that hero alone tested (`town_grail_build` 0x5D30D0): an ally's hero visiting
+/// the player's town gives its Grail to the player's build, and an ally's visitor without one hides
+/// the garrison hero's. Off: the town owner's visitor, else the garrison hero. Class
+/// `fix-optional`; registered by E09 T83b, read by `h3_game`'s Grail carrier (TWN-GRB-001).
+pub const GRAIL_ANY_VISITOR: QuirkFlag = QuirkFlag(86);
+
 /// The prefix of the flags of data quirks: a gated override names one of them (`fixes`), and
 /// rule code never reads them (ADR-0007, amendment E04b T8e).
 pub const DATA_QUIRK_PREFIX: &str = "quirk.content.";
@@ -753,7 +762,7 @@ mod tests {
 
     #[test]
     fn registry_lookup_and_bitset() {
-        assert_eq!(REGISTRY.len(), 86);
+        assert_eq!(REGISTRY.len(), 87);
         assert_eq!(
             [
                 "quirk.adventure.flight_reads_hidden",
@@ -797,6 +806,7 @@ mod tests {
                 "quirk.town.castle_gate_any_visitor",
                 "quirk.content.uland_advanced_wisdom",
                 "quirk.adventure.seer_reward_lost",
+                "quirk.town.grail_any_visitor",
             ]
             .map(|name| REGISTRY.lookup(name)),
             [
@@ -841,6 +851,7 @@ mod tests {
                 CASTLE_GATE_ANY_VISITOR,
                 ULAND_ADVANCED_WISDOM,
                 SEER_REWARD_LOST,
+                GRAIL_ANY_VISITOR,
             ]
             .map(Some)
         );
@@ -1044,7 +1055,7 @@ mod tests {
         }
         // The positions stay taken, so the flags after them keep their indices
         // (`registry_lookup_and_bitset`), and the flags that exist are every other position.
-        assert_eq!(REGISTRY.len(), 86);
+        assert_eq!(REGISTRY.len(), 87);
         assert_eq!(
             [
                 REGISTRY.names[9],
@@ -1058,7 +1069,7 @@ mod tests {
             REGISTRY
                 .flags()
                 .map(QuirkFlag::index)
-                .eq((0..86).filter(|i| ![9, 10, 14, 30].contains(i)))
+                .eq((0..87).filter(|i| ![9, 10, 14, 30].contains(i)))
         );
         // A registry without retired flags has them all.
         assert!(TEST.flags().map(QuirkFlag::index).eq(0..2));

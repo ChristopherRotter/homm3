@@ -290,8 +290,12 @@ same record (the day's construction, the available creatures, the guild's spells
        destination's Order of Fire at once, power 1 to 2, its message the only one).
      - **The `grail` build's own test** (TWN-GRB-001, TWN-BLD-001 amended; §150, call 10;
        `TownCommandError::Grail` lifted): a building of role `grail`, after `Built` and `Forbidden`,
-       needs **a hero of the town carrying the core's `grail` artifact** (the visitor, else the
-       garrison hero, §8.1; `NoGrail`) in place of the requirements (the original's mask 0), the
+       needs **a hero of the town carrying the core's `grail` artifact** (the visitor if one
+       stands there, else the garrison hero, that hero alone tested, §8.1; `NoGrail`; which
+       visitor is `TWN-QUIRK-36`, `fix-optional`, E09 decision 311: the flag
+       `quirk.town.grail_any_visitor`, `QuirkFlag(86)`, on in `faithful` the visitor whoever owns
+       it, so an ally's visitor gives its Grail and hides the garrison hero's; off the town
+       owner's visitor, else the garrison hero) in place of the requirements (the original's mask 0), the
        cost (none) and the day's test; then the Grail taken from that hero, the building built with
        the day's mark set (`town_build_effects`: no other build that day), `Built` and goal 4's
        moment (`Moment::Built`, E10's GAM-VIC-008). The hall offers it while such a hero is in the
@@ -946,3 +950,6 @@ same record (the day's construction, the available creatures, the guild's spells
   the versions and `TWN-QUIRK-29`'s flag; the header, the Consequences and Alternatives. Drafted in
   E09 T74 (design note `E09-design.md` Part J, §141 to §160), accepted at `TWN-Q45`, with batch
   TWN-8's verdicts (E09 T75).
+- 2026-12-09 (E09 T83b `shared/`, `cross-lane`; E09 decision 311): point 2's `grail` build's hero
+  as read (the visitor if one stands there, else the garrison hero, that hero alone tested) and
+  `TWN-QUIRK-36`'s flag `quirk.town.grail_any_visitor` (`QuirkFlag(86)`, on in `faithful`).

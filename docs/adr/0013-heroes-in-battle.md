@@ -315,14 +315,20 @@ are computed before the seam (03-domain). The seam must change once for E04a and
        the core's `grail` flag (ADR-0028 point 5's core, call 4: the base pack's artifact 2) as it
        skips the slots not carried, so a battle's winner never takes it (TD-48's first half,
        confirmed by batch TWN-8's TWN-8-6, E09 T75: the winner took the Centaur's Axe and not the
-       Grail). **The Grail leaves the game with its defeated carrier:** the defeated hero's record
-       does not keep it (TWN-8-6: the record held no artifact after the battle and a re-hire
-       returned none; which function of the original clears it is read at T83), so nothing returns
-       it; T-40 does not arise and `TWN-QUIRK-34` is not used (by decision 286's own terms, E09
-       T75). Elsewhere it is any backpack artifact (14.1: only between backpacks; a meeting; the
+       Grail). **The Grail lost by the side that did not win** (TWN-GRB-003, E09 decision 310):
+       when a battle ends, before anything else of its heroes' part, the hero of each side that
+       did not win loses one Grail (`h3_heroes::grail_place`: the backpack first, as the
+       original's `hero_take_artifact` 0x4E2DD0), told to its owner as any change of its details:
+       a defeat, a retreat and a surrender alike, both sides' heroes after a draw (the original's
+       `battle_end` 0x4774A9 to 0x4774DD, read at E09 T83a: no retreat or surrender test there,
+       before the experience and the capture; the computers' quick battle, `sim_battle_result`,
+       the same; the wiki agrees; TWN-8-6 observed the defeat: the record held no artifact after
+       the battle and a re-hire returned none), so nothing returns it; T-40 does not arise and
+       `TWN-QUIRK-34` is not used (by decision 286's own terms, E09 T75). Elsewhere it is any backpack artifact (14.1: only between backpacks; a meeting; the
        Merchants' sale at 1 unit and the Altar's sacrifice, `TWN-QUIRK-30`, T-36 `faithful`,
        decision 280; T-36 observed by batch TWN-8's TWN-8-7: the Grail offered at 1 of every
-       resource, sold for 1 gold); a map's hero may start with it. Built at T83 (`cross-lane`).
+       resource, sold for 1 gold); a map's hero may start with it. Built at E09 T83a
+       (`cross-lane`).
 15. **Rewards are `h3-heroes`' rules** (E08 increment 7; pure functions of the details, the
     ruleset and explicit inputs; the adventure reads them through these functions and returns the
     changes, the game applies them, point 12's pattern):
@@ -718,3 +724,6 @@ are computed before the seam (03-domain). The seam must change once for E04a and
   defeated carrier (TD-48; T-40 does not arise); Town Portal's mastery, mana and movement points on
   the map. Drafted in E09 T74 (design note `E09-design.md` Part J, §141 to §160), accepted at
   `TWN-Q45`, with batch TWN-8's verdicts (E09 T75).
+- 2026-12-09 (E09 T83b `shared/`, `cross-lane`; E09 decision 310): point 14.6's Grail lost by the
+  hero of each side that did not win a battle (a retreat and a surrender too; both after a
+  draw), as `battle_end` reads (E09 T83a), not only by a defeated carrier.
