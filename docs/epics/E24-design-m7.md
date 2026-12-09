@@ -1820,3 +1820,47 @@ forbidden bits).
 - **Found:** the first `fort-portal` take's Close click after the hire fell on the fort's sixth row
   (the Portal's dialog had closed after Recruit) and opened that row's hire: the sequence ends at
   Exit now.
+
+### 7.33 The fort's window and the Mage Guild drawn: the stills (M7 T5c1, 2026-12-09)
+
+T5c offered cut at the stills and the sequences (T4c's shape); the user took T5c1, the 43 stills.
+**41 exact**; the guild's two book stills (`castle-book`, `castle-book-poor`: the offer's box over
+the *town screen*, its hover outline and status text under it) go to T5c2 with the `guild-book-*`
+sequences, the town sequences' machinery (`town-frames`), which draws a box over the town screen.
+
+- **The fort** (`h3_map_view::town::fort`, the layout's `[fort]`): `rows` the seven levels' (a
+  level's creature the upgrade once its upgraded dwelling was ever built, its building 30 + the
+  index; the count and the growth only once 30 + level was ever built) and the Portal's; the
+  creatures' stats the battle part's (`rules.battle().creature`), their numbers and DEFs the
+  battle's asset tables'; `growths` the engine's `h3_towns::growth` by index (a level's growth at
+  its current index, 0 at the other: the original's cells too), MCL-Q303's inputs none.
+  `Fort::open` the constructor's order read from the kept items (the background and the title,
+  then each kind row after row: the stats' icons, the creatures' backgrounds, the names, the
+  counts, the pictures, the creatures (**the Portal's first**), the plurals, the areas, the six
+  values' kinds, the six labels' kinds; the bar, its text, Exit); the alignments read from the
+  constructor's `text_item_create` calls (the names, counts, plurals, title and status centred
+  (1), the values right (2), the labels left (0)). `hover` the topmost item (the bar's first, the
+  items without an id too), `text` by its kind, `hires` a row's area or label of a row ever built
+  or the Portal's.
+- **The guild** (`town::guild`, `[guild]`): `slots` the part's `guild_slots`, the Library's one
+  more, none for a level whose guild building the faction lacks or the map forbids; `Guild::open`
+  the scrolls then the spells; a shown slot frame 0 and its spell (70 with the Aurora), an empty
+  slot frame 1, **past the slots frame 0** hidden (both items). The hover takes the topmost
+  **shown** item (an empty scroll under its hidden spell answers), GENRLTXT 715 **with the
+  building's name** (its "%s": the Aurora Borealis', `hall::name` of 26).
+- **The still** (`h3-map-client`'s `town_window`, `h3-map-view fort`, `guild`): the situation begun
+  by the engine (the town's buildings checked against the kept sets as the hall's), the view's
+  counts and Portal and the guild's counts checked against the kept ones; **the guild's spells the
+  kept slots'** (the start's draw by the original's generator: the engine's own draws others; its
+  counts checked), the treasury the kept part's (the hall's reason). A row's press opens the
+  engine's hire (`TownCommand::Recruit` of the row's building, M6's `recruit::open`); a spell's or
+  the Aurora's press the message box (the spell's picture captioned with its name, its text the
+  `spell-text` family's basic description; left an OK box, right a held one).
+- **Found by the first runs:** the guild's slots past their count keep scroll frame 0 (16 stills
+  off); the cursor over a box or the hire is the default one (`crdeflt.def` frame 0, the message
+  box's `mouse_set_cursor(0, 0)`; the recruit dialog's too), held none (5 stills off); the
+  recruit dialog's disabled Recruit carries state 0x20, not 8 (the item check reads both); the
+  fort's Exit holds state 14 (disabled) while the hire runs (the executive manager's start, not
+  read), drawn as before (the window is not drawn again until the next frame step).
+- **Not drawn here:** the creatures' frame clock (T5c2's sequences), the town screen under the
+  book's offer (T5c2), play (T5d).

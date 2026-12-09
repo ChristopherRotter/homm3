@@ -186,8 +186,7 @@ impl Creature {
     #[must_use]
     pub fn of(rules: &GameRuleset, tables: &Tables, handle: CreatureTypeId) -> Option<Self> {
         let core = rules.core();
-        let info = core.creature(handle)?;
-        let stats = rules.battle().creature(handle)?;
+        let (info, stats) = core.creature(handle).zip(rules.battle().creature(handle))?;
         let entry = core
             .creature_key(handle)
             .and_then(|key| tables.creatures.get(key.as_str()))?;
@@ -256,12 +255,13 @@ pub fn rows(rules: &GameRuleset, tables: &Tables, town: &Town<'_>) -> Option<Vec
             } else {
                 0
             };
-        let handle = h3_towns::index_creature(record, usize::from(index))?;
+        let creature = h3_towns::index_creature(record, usize::from(index))
+            .and_then(|handle| Creature::of(rules, tables, handle))?;
         let built = ever(DWELLING + level);
         let at = |numbers: &[i32]| numbers.get(usize::from(index)).copied().unwrap_or(0);
         rows.push(Row {
             building: DWELLING + index,
-            creature: Creature::of(rules, tables, handle)?,
+            creature,
             count: built.then(|| at(town.available)),
             growth: built.then(|| at(town.growths)),
             portal: false,

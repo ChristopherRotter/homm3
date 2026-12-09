@@ -142,6 +142,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   frames differ, crop both screens (`frames/t<ms>.npz` against ours' PNG) before guessing.
   A live part kept at a switch's own millisecond mixes the old town's screen with the new town's
   record: `town-frames` keeps them at a step whose screen shows the new town.
+- **A kept item's state has two disabled bits** (E24 M7 T5c1, design-m7 §7.33): bit 8 (0x1000's:
+  the hall's Build, the army dialog's buttons) and a button's own 0x20 (the recruit dialog's Recruit
+  at the amount 0, state 38); `hall::differences` reads either as disabled. A state a still keeps
+  need not be drawn: the fort's Exit holds 14 while the hire runs, drawn as before it.
 - **A held box hides the mouse; a timeline's `cursor` does not say so** (E24 M7 T2c2a, design
   §7.17): from a right press's held box to its release the original's screens have no cursor,
   while the timeline's `cursor` line reads the mouse manager (`0 0 <x> <y>`, the box's type);
