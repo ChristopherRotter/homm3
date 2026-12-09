@@ -8,6 +8,15 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-09 (the adventure lane, E12 T14a, `adventure/e12-t14a`, `cross-lane` with the user's
+  consent, E12 decision 51; **changed in your crate, for your review; nothing to do**): the
+  adventure state hash v34 (the quests' block, last; `Holds::Quest` in the static map's objects,
+  tag 12) and the adventure part v32 (the Seer's Hut's and the Quest Guard's kinds) moved every
+  adventure golden's hash lines: your `tests/record.rs` pins of `army-dialog-s1` re-pinned
+  (checkpoint `0x0100c2fd6c93db9e`, final hash `0xb26129576f9d446c`); the manifest's
+  `adventure_state_hash_version` follows the constant. Nothing on the wire: the quests' facts and
+  texts come with E12 T15 and T17 (decision 50).
+
 - 2026-12-09 (the town lane, E09 T83b, `town/e09-t83`, `cross-lane` with the user's consent, E09
   decisions 309, 312; **changed in your crate, for your review; nothing to do**):
   `h3_game::FactsInputs::of` and `is_of` take the rules (the facts now hold the owner's Grail

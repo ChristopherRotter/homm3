@@ -11,7 +11,8 @@ use core::fmt;
 use alloc::boxed::Box;
 
 use h3_content::{
-    ArtifactTypeId, CreatureTypeId, FactionId, Formation, ResourceId, SkillId, SpellId, TerrainId,
+    ArtifactTypeId, CreatureTypeId, FactionId, Formation, HeroTypeId, ResourceId, SkillId, SpellId,
+    TerrainId,
 };
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 use h3_heroes::{ArtifactInstance, HeroReward, ScholarGift};
@@ -204,6 +205,68 @@ pub enum Holds {
         /// Whether the troops may be taken out.
         removable: bool,
     },
+    /// A Seer's Hut's or a Quest Guard's quest (ADV-QST-001; E12 T14a, E12's increment 2 design
+    /// note §18): its mission, its deadline and a hut's reward, valid as [`QuestSetup`] says. An
+    /// object of either kind holding [`Holds::Nothing`] has no quest: a hut tells its empty
+    /// message (an RoE hut without an artifact, a hut whose quest the map gives none), a guard
+    /// never leaves (E12 T15).
+    Quest(Box<QuestSetup>),
+}
+
+/// A quest as the map gives it (ADV-QST-001; E12 T14a, E12's increment 2 design note §18, ADR-0016
+/// point 1's static part): what its object holds ([`Holds::Quest`]); what the quest stands at in
+/// play (still held, the players whose heroes visited it, a defeat mission's record) is the
+/// state's. The map's three texts (the first visit's, the next visits', the completion's) are the
+/// map's (`h3_map::texts`), not the engine's.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct QuestSetup {
+    /// What the visiting hero must meet (ADV-QST-002).
+    pub mission: Mission,
+    /// The last day on which the quest may be completed, counted from 1 (ADV-QST-006: the
+    /// calendar's day above it, it has expired; 0 has expired at the start); none has no deadline
+    /// (every shipped map's).
+    pub deadline: Option<u32>,
+    /// A Seer's Hut's reward (ADV-QST-005, §22): a reward record of exactly one part
+    /// ([`RewardRecord::parts`]), valid as a Pandora's Box's; none for a reward of nothing, and
+    /// always none for a Quest Guard.
+    pub reward: Option<RewardRecord>,
+}
+
+/// A quest's mission (ADV-QST-002; E12 T14a, E12's increment 2 design note §19): the format's codes
+/// 1 to 9, each as the setup holds it. A list holds no duplicate and every amount fits the
+/// original's signed reads (E12 decision 47: the import refuses the other forms). A list may be
+/// empty, as the format's count allows: the original's artifacts and creatures checks then never
+/// pass (0x56F800 and 0x570760 ask for a non-empty list), a resources check always does. The
+/// checks are E12 T14b's.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Mission {
+    /// 1: the hero's level at least this, at most `i32::MAX`.
+    Level(u32),
+    /// 2: the hero's primary skills as shown at least these, in [`h3_heroes::PrimarySkill`]
+    /// order, each at most 127.
+    Primary([u8; 4]),
+    /// 3: a hero defeated: the setup's placed hero by its `HeroId` (as the scenario's goal 5, its
+    /// index among the game's heroes: the record the build places or draws), none when the map's
+    /// identifier names no placed hero (a quest nothing meets, E12 decision 47). The identifiers
+    /// are resolved and checked against the game's heroes by E12 T14b (§24).
+    DefeatHero(Option<HeroId>),
+    /// 4: a monster defeated: a wandering monster of the static map by its object index (a random
+    /// monster's object, whose creature the build draws in place), none when the map's identifier
+    /// names none (as [`Self::DefeatHero`]'s; resolved by E12 T14b).
+    DefeatMonster(Option<u32>),
+    /// 5: these artifacts held, each worn or in the backpack: distinct types of the ruleset a hero
+    /// may hold without a spell (never the Spell Scroll), none a war machine.
+    Artifacts(Vec<ArtifactTypeId>),
+    /// 6: these creatures in the hero's army, each type's count at least the listed one: distinct
+    /// creatures of the ruleset, none a war machine, each count from 1 to `i32::MAX`.
+    Creatures(Vec<(CreatureTypeId, u32)>),
+    /// 7: the owner's resources at least these: distinct resources of the ruleset in the core's
+    /// order, each amount from 1 to `i32::MAX`.
+    Resources(Vec<(ResourceId, u32)>),
+    /// 8: a hero of this type, the ruleset's.
+    Hero(HeroTypeId),
+    /// 9: a hero of this player, one of the game's.
+    Player(PlayerId),
 }
 
 /// A reward record (ADV-RWD-001, E08 T61a; survey `E08-rewards.md` §7.1, increment 7's design note
@@ -219,6 +282,27 @@ pub struct RewardRecord {
     /// The creatures, stacks by slot: valid as an army's but for none at all (no war machine;
     /// the import refuses more stacks than an army's slots, A-24).
     pub creatures: Vec<ArmyStack>,
+}
+
+impl RewardRecord {
+    /// How many parts it gives (E12 T14a; a Seer's reward holds exactly one, E12's increment 2
+    /// design note §22): the experience and the spell points, the morale and the luck each one
+    /// part when not 0, each primary skill above 0, each secondary skill, artifact, spell,
+    /// resource and stack one.
+    pub fn parts(&self) -> usize {
+        let hero = &self.hero;
+        let some = |given: bool| usize::from(given);
+        some(hero.experience != 0)
+            + hero.primary.iter().filter(|&&value| value > 0).count()
+            + hero.skills.len()
+            + some(hero.mana != 0)
+            + some(hero.morale != 0)
+            + some(hero.luck != 0)
+            + hero.artifacts.len()
+            + hero.spells.len()
+            + self.resources.len()
+            + self.creatures.len()
+    }
 }
 
 /// An event as the map gives it (ADV-OBJ-007, E08 T61a; survey `E08-rewards.md` §7.3).

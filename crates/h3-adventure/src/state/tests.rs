@@ -938,6 +938,7 @@ mod obelisks;
 mod piles;
 mod portal;
 mod prisons;
+mod quests;
 mod records;
 mod revisits;
 mod rewards;
