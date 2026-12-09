@@ -543,16 +543,25 @@ and `bonus`; protocol v110: each player's handicap and drawn bonus) and audited 
 
 ### The class rule, the Sign and the Sanctuary (E12 increment 1)
 
-ADR-0015 point 4, ADR-0016 point 4 (E12 decisions 22 to 26, 36 to 40; the design note
-`epics/E12-design.md` §1 to §14; rules ADV-OBJ-009 to -012). Built by E12 T7 to T9, audited by T11.
+ADR-0015 point 4, ADR-0016 point 4, ADR-0017 point 2 (E12 decisions 22 to 26, 36 to 40, 43;
+the design note `epics/E12-design.md` §1 to §14; rules ADV-OBJ-009 to -012, GAM-END-009). Built by
+E12 T7 to T10, audited by T11 (2026-12-08).
 
 - **A message read:** `MessageRead` for the Sign and the Sanctuary is told to the visitor's owner
-  alone, as the Ocean Bottle's; the text is the client's (the map's for a Sign).
+  alone, as the Ocean Bottle's; the Sanctuary's fixed text is the client's, a Sign's (the map's)
+  reaches the viewer with that event alone (the map's own texts above, protocol v126).
 - **The Sanctuary's passage:** the refusal of a step toward another owner's hero on a Sanctuary's
-  entrance, and the reach that leaves that tile out, tell the mover nothing beyond what it sees on
-  its explored tiles (no error of its own, E12 decision 39).
+  entrance, a flight's over or onto it too (E12 decision 43), and the reach that leaves that tile
+  out, tell the mover nothing beyond what it sees on its explored tiles (no error of its own, E12
+  decision 39: `Blocked`, as onto any blocked tile).
 - **The class rule** (Untrusted files): an unknown class is refused at the import, by the host,
   before any player; scenery is data of the ruleset, never of the map.
+- **The take-over is the host's alone** (E12 T9b, GAM-END-009): `SystemCommand::TakeOver { player }`
+  makes a computer's colour human, the hand-over's reverse, a system command never a player's
+  (`SystemOnly`); refused, changing nothing, after the end, while another player's level-up holds
+  the game, for a defeated player, a player not in the game or a human one (`Human`);
+  `PlayerTakenOver` is public, as the hand-over's. When a seat is taken over (a load with more
+  names than its humans) is the host's policy; no payload's claim makes a colour human.
 
 ## Denial of service and resource limits
 

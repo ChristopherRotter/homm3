@@ -277,8 +277,8 @@ fn army(stacks: &[ArmyStack], creatures: &Creatures) -> Value {
 /// M6 T3a, MCL-Q61), its army (by `creatures`' numbers), and since E24 M6 T3a (MCL-Q65, MCL-Q36)
 /// its primary skills, morale and luck as the engine's facts give them (`HeroFacts`: the skills
 /// with its artifacts', the morale and luck held to −3..3 as the window draws them). A hero the
-/// view holds no facts of (one hired or freed since the view's snapshot, `MCL-STUB-100`): its
-/// base skills, morale and luck 0.
+/// view holds no facts of (none told: one whose details break the hero model; since E24 M8 T3c a
+/// hired or freed hero's come with the command's `GameFacts`): its base skills, morale and luck 0.
 fn hero_status(hero: &MapHero, info: &HeroInfo, looks: &HeroLooks, creatures: &Creatures) -> Table {
     let mut t = Table::new();
     t.insert("kind".into(), Value::Integer(HERO));

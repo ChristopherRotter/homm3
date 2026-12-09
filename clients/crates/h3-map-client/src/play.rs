@@ -701,7 +701,7 @@ impl window::Session for Viewed<'_, '_> {
     }
 
     fn facts(&self, hero: u16) -> Option<HeroFacts> {
-        // The engine's projection (E24 M6 T3a, MCL-STUB-100): the fold keeps facts as they were.
+        // The seat's view (E24 M8 T3c: its `GameFacts`, MCL-STUB-100 lifted).
         self.hot.facts(self.player, hero)
     }
 

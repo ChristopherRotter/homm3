@@ -16,8 +16,8 @@
 //!   own before it answers), its clock ([`Host::elapse`], [`Host::deadline`]).
 //! - **G**, a seat's read the wire lacks (E24 M8 T3's list), named here with its stub until T3
 //!   gives it a wire (a decision's view since T3a from the seat's `GameDecision`s, SRV-STUB-5
-//!   lifted, `HotSeat::decision`): a hero's facts
-//!   ([`Host::facts`], `MCL-STUB-100`), a seat's view after its battle's end ([`Told::Ended`],
+//!   lifted, `HotSeat::decision`; a hero's facts since T3c from its `GameFacts`, `MCL-STUB-100`
+//!   lifted, `HotSeat::facts`): a seat's view after its battle's end ([`Told::Ended`],
 //!   `SRV-STUB-9`), a hero's army after a hire's purchases ([`Host::army`], `SRV-STUB-9`), Auto
 //!   Combat ([`Host::auto`], MCL-Q98), the hero screen's reads while an artifact is held on its
 //!   cursor ([`Host::artifact_held`], `MCL-STUB-106`; E24 M6 T3c2b2).
@@ -53,7 +53,7 @@ use h3_protocol::session::game::{
 };
 use h3_protocol::wire::game::{
     ArmyStack, GameAnswer, GameCommand, GameEvent, GameManifest, GameObservation, GameQuery,
-    GameReject, HeroFacts, MapIdentity,
+    GameReject, MapIdentity,
 };
 use h3_protocol::wire::{Command, Query, ServerMessage, Target, WireU64};
 use h3_sim::adventure::replay::{MapRef, PlayerChoices, Replay, ReplayHeader};
@@ -194,11 +194,6 @@ pub trait Host {
     /// When the host's clock should next read (H; `GameSession::deadline`); none while no timer
     /// runs. A seat of a server's reads its `GameClock`s.
     fn deadline(&self) -> Option<u64>;
-
-    /// `player`'s own hero `hero`'s facts as the engine projects them now (G: E24 M6 T1b1,
-    /// design §6.1; GAM-HER-004, GAM-HER-005), none for a hero not its own. The fold of the seat's
-    /// frames keeps them as they were (stub: `MCL-STUB-100`).
-    fn facts(&self, player: PlayerId, hero: u16) -> Option<HeroFacts>;
 
     /// `player`'s own hero `hero`'s army as the engine projects it now (G: E24 M6 T2b, design-m6
     /// §6.4: after a hire dialog's purchases), by slot; none for a hero not its own. The fold of
@@ -819,14 +814,6 @@ impl Host for Local<'_> {
 
     fn deadline(&self) -> Option<u64> {
         self.session.deadline()
-    }
-
-    fn facts(&self, player: PlayerId, hero: u16) -> Option<HeroFacts> {
-        observe(self.session.state(), self.rules, Viewer::Player(player))
-            .heroes
-            .into_iter()
-            .find(|h| h.id == hero)
-            .and_then(|h| h.facts)
     }
 
     fn army(&self, player: PlayerId, hero: u16) -> Option<Vec<ArmyStack>> {

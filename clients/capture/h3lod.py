@@ -211,6 +211,19 @@ NAME_FIELDS = {"ARTRAITS.TXT": (0,), "CRTRAITS.TXT": (0, 1), "SPTRAITS.TXT": (0,
 # (every other kept label stays as it was).
 HALL_FORMAT_TABLES = (*FORMAT_TABLES, "HALLINFO.TXT")
 HALL_NAME_FIELDS = {**NAME_FIELDS, "BLDGNEUT.TXT": (0,), "BLDGSPEC.TXT": (0,), "DWELLING.TXT": (0,)}
+# E24 M7 T5b (the fort's and the Mage Guild's windows): `label`'s `hall = "window"` adds to the
+# hall's CastInfo's lines (the fort's hovers) and a spell's description as the guild's box shows it
+# (SPTRAITS's field 29, the basic text), for those windows' texts only.
+WINDOW_FORMAT_TABLES = (*HALL_FORMAT_TABLES, "CASTINFO.TXT")
+WINDOW_NAME_FIELDS = {**HALL_NAME_FIELDS, "SPTRAITS.TXT": (0, 29)}
+
+
+def label_tables(hall):
+    """The format tables and name fields of `label`'s set: the common one, the hall's (`True`)
+    or the windows' (`"window"`)."""
+    if hall == "window":
+        return WINDOW_FORMAT_TABLES, WINDOW_NAME_FIELDS
+    return (HALL_FORMAT_TABLES, HALL_NAME_FIELDS) if hall else (FORMAT_TABLES, NAME_FIELDS)
 KEPT = r"[ \t\r\n0-9+\-,.:;()%/'\"!?]"
 LABELLED = re.compile(rf"(?:\[(?:[A-Z][A-Z0-9]*:\d+(?:\.\d+)?(?:\+\d+)?|other: \d+ characters"
                       rf"|the map's text)\]|{KEPT})*", re.ASCII)  # `\d` the test's ASCII digits
@@ -239,7 +252,7 @@ def formats(hall=False):
     """Every record of FORMAT_TABLES (with `hall` HALL_FORMAT_TABLES) with a conversion (and each
     two neighbours' together, as `patterns`): (label, literal length, expression with groups)."""
     out = []
-    for name in HALL_FORMAT_TABLES if hall else FORMAT_TABLES:
+    for name in label_tables(hall)[0]:
         rows = table(name)
         texts = [(str(n), r[0]) for n, r in enumerate(rows) if r and r[0].strip()]
         texts += [(f"{n}+{n + 1}", rows[n][0] + rows[n + 1][0]) for n in range(len(rows) - 1)
@@ -266,13 +279,14 @@ def pieces(fold=False, hall=False):
     HALL_FORMAT_TABLES) without a conversion, longest
     first: (label, expression; with `fold` in any case)."""
     out = []
-    for name, fields in (HALL_NAME_FIELDS if hall else NAME_FIELDS).items():
+    tables, fields_of = label_tables(hall)
+    for name, fields in fields_of.items():
         for n, record in enumerate(table(name)):
             for f in fields:
                 if f < len(record) and record[f].strip():
                     out.append((f"{name.split('.')[0]}:{n}" + (f".{f}" if f else ""),
                                 record[f].strip()))
-    for name in HALL_FORMAT_TABLES if hall else FORMAT_TABLES:
+    for name in tables:
         for n, record in enumerate(table(name)):
             if record and record[0].strip() and not re.search(CONVERSION,
                                                               record[0].replace("%%", "")):

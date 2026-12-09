@@ -81,7 +81,7 @@ pub use conditions::{
     ConditionsView, Goal, GoalKind, GoalView, Loss, LossKind, LossView, Victory, VictoryView,
 };
 pub use end::{Defeat, DefeatReason, EndReason, GameResult, Score};
-pub use facts::{HeroFacts, StackFacts, hero_facts};
+pub use facts::{FactsInputs, HeroFacts, StackFacts, facts_from, hero_facts, own_facts};
 pub use garrisons::MapGarrisonView;
 /// A map Tavern's visit (E09 T39a; `h3_adventure`'s type): what [`GameState::tavern`] gives.
 pub use h3_adventure::TavernVisit;

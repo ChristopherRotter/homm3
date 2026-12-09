@@ -1,0 +1,185 @@
+0 top map 63a5e4
+0 cursor 1 1 700 300
+0 due 150
+0 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 shown 0 1 1 0 0 0 0 0 0 0 0 0 0 1 0 1 0 1 0 1 0 1 0 0 0 0 0 0 0 0 0 1 0 0 0 1 1 0
+0 hovered -1
+0 list 0 0
+0 split 0
+0 screen 0 0 800 600 -
+33 cursor 1 1 232 470
+50 screen 0 0 800 600 -
+100 screen 0 0 800 600 -
+150 screen 0 0 800 600 b892cc1ddf1f3eea
+150 top town 64372c
+150 counters 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0
+150 items 100:6:0 101:2:0 102:2:0 103:2:0 104:2:0 105:2:0 106:2:0 107:2:0 108:2:-1 109:2:-1 110:2:-1 111:2:-1 112:2:-1 113:2:-1 114:2:-1 115:2:1 116:2:1 117:2:1 118:2:1 119:2:1 120:2:1 121:2:1 122:2:-1 123:2:1 124:2:-1 125:2:1 126:2:0 127:2:0 128:2:0 129:2:0 130:2:0 131:2:0 132:2:0 133:2:-1 134:2:-1 135:2:-1 136:2:-1 137:2:-1 138:2:-1 139:2:-1 140:2:1 141:2:1 142:2:1 143:2:1 144:2:1 145:2:1 146:2:1 147:6:-1 148:6:-1 149:6:-1 150:6:0 151:6:-1 152:14:0 153:14:0 154:14:0 155:6:2 156:4:0 157:4:0 158:6:0 159:6:0 160:6:-1 163:4:1 164:6:2 165:6:4 166:6:6 167:6:8 168:2:0 169:2:0 170:2:0 171:2:0 172:6:-1 173:6:-1 174:6:-1 175:6:-1 176:2:-1 177:2:-1 178:2:-1 179:2:-1 1000:6:-1 1001:6:-1 1002:6:-1 1003:6:-1 1004:6:-1 1005:6:-1 1006:6:-1 1007:6:-1 1008:6:-1 1009:6:-1 1010:6:-1 1011:6:-1 1012:6:-1 1013:6:-1 1014:6:-1 1015:6:-1 30720:6:4
+150 label 108 0
+150 label 109 0
+150 label 110 0
+150 label 111 0
+150 label 112 0
+150 label 113 0
+150 label 114 0
+150 label 133 0
+150 label 134 0
+150 label 135 0
+150 label 136 0
+150 label 137 0
+150 label 138 0
+150 label 139 0
+150 label 149 [the map's text]
+150 label 160 500
+150 label 172 +14
+150 label 173 +9
+150 label 174 +10
+150 label 175 +4
+150 label 1001 20
+150 label 1002 20
+150 label 1003 20
+150 label 1004 20
+150 label 1005 20
+150 label 1006 20
+150 label 1007 20000
+150 label 1008 [GENRLTXT:63]: 1, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1
+200 screen 0 0 800 600 ebfc01a379b37357
+250 screen 0 0 800 600 25f5b182cd0cc768
+250 cursor 1 0 232 470
+250 due 300
+250 counters 0 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 0 0 0
+300 screen 47 119 190 309 c98579fbac3857aa
+300 due 450
+300 counters 0 3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 0 0 0 0 0 0
+400 screen 143 16 792 572 fd339e5ef3abe33d
+400 top hire 640c4c
+400 cursor 0 0 232 470
+400 due 500
+400 over 143 16 485 395
+400 over-item 0 6 -1
+400 over-item 500 6 -1 [GENRLTXT:347]
+400 over-item 504 6 -1
+400 over-item 508 0 -1
+400 over-item 512 6 -1 200
+400 over-item 516 0 -1
+400 over-item 520 6 -1 [GENRLTXT:466]
+400 over-item 521 6 -1 7
+400 over-item 525 6 -1 [GENRLTXT:17]
+400 over-item 526 6 -1 0
+400 over-item 527 6 -1 [GENRLTXT:467]
+400 over-item 528 6 -1
+400 over-item 529 0 -1
+400 over-item 530 6 -1 0
+400 over-item 531 0 -1
+400 over-item 532 6 -1
+400 over-item 534 6 -1
+400 over-item 538 6 -1
+400 over-item 542 6 -1
+400 over-item 550 6 -1 [GENRLTXT:17] [CRTRAITS:6.1]
+400 over-item 551 6 -1
+400 over-item 552 6 -1
+400 over-item 553 6 -1
+400 over-item 554 6 -1
+400 over-item 559 6 -1
+400 over-item 560 6 -1
+400 over-item 561 6 -1
+400 over-item 30721 6 -1
+400 over-item 30722 38 -1
+400 over-item 65535 6 -1
+400 over-picture cgriff.def 0
+400 over-picture resource.def 6 0
+400 over-picture resource.def 6 0
+400 over-picture resource.def 6 200
+400 over-picture resource.def 6 200
+429 screen 126 115 242 488 051e5f9ab010dd34
+429 cursor 0 0 126 115
+500 screen 348 111 424 203 0bf57502f49dc534
+500 due 600
+500 over 143 16 485 395
+500 over-item 0 6 -1
+500 over-item 500 6 -1 [GENRLTXT:347]
+500 over-item 504 6 -1
+500 over-item 508 0 -1
+500 over-item 512 6 -1 200
+500 over-item 516 0 -1
+500 over-item 520 6 -1 [GENRLTXT:466]
+500 over-item 521 6 -1 7
+500 over-item 525 6 -1 [GENRLTXT:17]
+500 over-item 526 6 -1 0
+500 over-item 527 6 -1 [GENRLTXT:467]
+500 over-item 528 6 -1
+500 over-item 529 0 -1
+500 over-item 530 6 -1 0
+500 over-item 531 0 -1
+500 over-item 532 6 -1
+500 over-item 534 6 -1
+500 over-item 538 6 -1
+500 over-item 542 6 -1
+500 over-item 550 6 -1 [GENRLTXT:17] [CRTRAITS:6.1]
+500 over-item 551 6 -1
+500 over-item 552 6 -1
+500 over-item 553 6 -1
+500 over-item 554 6 -1
+500 over-item 559 6 -1
+500 over-item 560 6 -1
+500 over-item 561 6 -1
+500 over-item 30721 6 -1
+500 over-item 30722 38 -1
+500 over-item 65535 6 -1
+500 over-picture cgriff.def 1
+500 over-picture resource.def 6 0
+500 over-picture resource.def 6 0
+500 over-picture resource.def 6 200
+500 over-picture resource.def 6 200
+600 screen 348 111 423 202 d1c701ee3bc1a540
+600 due 700
+600 over 143 16 485 395
+600 over-item 0 6 -1
+600 over-item 500 6 -1 [GENRLTXT:347]
+600 over-item 504 6 -1
+600 over-item 508 0 -1
+600 over-item 512 6 -1 200
+600 over-item 516 0 -1
+600 over-item 520 6 -1 [GENRLTXT:466]
+600 over-item 521 6 -1 7
+600 over-item 525 6 -1 [GENRLTXT:17]
+600 over-item 526 6 -1 0
+600 over-item 527 6 -1 [GENRLTXT:467]
+600 over-item 528 6 -1
+600 over-item 529 0 -1
+600 over-item 530 6 -1 0
+600 over-item 531 0 -1
+600 over-item 532 6 -1
+600 over-item 534 6 -1
+600 over-item 538 6 -1
+600 over-item 542 6 -1
+600 over-item 550 6 -1 [GENRLTXT:17] [CRTRAITS:6.1]
+600 over-item 551 6 -1
+600 over-item 552 6 -1
+600 over-item 553 6 -1
+600 over-item 554 6 -1
+600 over-item 559 6 -1
+600 over-item 560 6 -1
+600 over-item 561 6 -1
+600 over-item 30721 6 -1
+600 over-item 30722 38 -1
+600 over-item 65535 6 -1
+600 over-picture cgriff.def 2
+600 over-picture resource.def 6 0
+600 over-picture resource.def 6 0
+600 over-picture resource.def 6 200
+600 over-picture resource.def 6 200
+700 screen 48 16 792 572 4a022528adf19306
+700 top town 64372c
+700 due 800
+700 counters 0 4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4 0 0 0 0 0 0
+726 screen 126 115 474 363 c0e88747d4f9fcc6
+726 cursor 0 0 464 345
+800 screen 48 119 190 309 e23a2027577c0427
+800 due 950
+800 counters 0 5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 5 0 0 0 0 0 0
+950 screen 47 119 190 309 3d113c8821035e99
+950 due 1100
+950 counters 0 6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 6 0 0 0 0 0 0
+1100 screen 47 119 190 309 ce468264495e19d9
+1100 due 1250
+1100 counters 0 7 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 7 0 0 0 0 0 0
