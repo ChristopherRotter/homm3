@@ -1136,8 +1136,8 @@ pub(crate) fn spares(shooter: &Stack, s: &Stack) -> bool {
 /// `battle_winner` 0x4762F0's first step).
 // rule: BAT-END-001, BAT-END-002
 pub(crate) fn check_end<S: Sink>(state: &mut BattleState, ruleset: &BattleRuleset, sink: &mut S) {
-    if state.hidden.is_some() {
-        crate::hidden::finish(state, ruleset, sink);
+    if let Some(hidden) = crate::hidden::due(state) {
+        crate::hidden::finish(state, ruleset, &hidden, sink);
     }
     let alive = |side: BattleSide| {
         state

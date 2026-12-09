@@ -715,6 +715,8 @@ fn the_sweep_plays_games_resumes_and_sums_them() {
     let raw = h3_map::read(&bytes, &h3_map::Limits::default()).unwrap();
     let mut setup = h3_map::import(&raw, &rules).unwrap();
     setup.difficulty = 1;
+    assert!(setup.players.iter().any(|p| p.human));
+    super::sweep::computers(&mut setup);
     let state = h3_game::GameState::new(&rules, &setup, 2)
         .unwrap()
         .endless();
@@ -809,9 +811,14 @@ fn a_battle_past_the_sweeps_bound_ends_its_game() {
     let game = &found[0];
     assert_eq!((game.outcome, game.long_battles), (Outcome::Endless, 1));
     assert!(
-        game.first_problem.contains("a battle past its bound (round 1)"),
+        game.first_problem
+            .contains("a battle past its bound (round 1)"),
         "{game:?}"
     );
-    assert!(summary(&found).contains("problems 1 "), "{}", summary(&found));
+    assert!(
+        summary(&found).contains("problems 1 "),
+        "{}",
+        summary(&found)
+    );
     let _ = std::fs::remove_dir_all(&out);
 }

@@ -88,6 +88,17 @@ impl BattleState {
     }
 }
 
+/// What the simulation reads, if the battle is hidden, past round [`HIDDEN_ROUNDS`] and not over
+/// (BAT-END-004: `battle_winner` 0x4762F0's test, 0x4762FF): [`finish`] is due.
+#[inline]
+pub(crate) fn due(state: &BattleState) -> Option<Arc<Hidden>> {
+    state
+        .hidden
+        .as_ref()
+        .filter(|_| state.round > HIDDEN_ROUNDS && state.result.is_none())
+        .cloned()
+}
+
 /// A hidden battle past round [`HIDDEN_ROUNDS`] ended by the simulation (BAT-END-004;
 /// `battle_sim_finish_stacks` 0x476200 with `sim_battle_finish` 0x427210), at each test of the
 /// battle's end (`battle_winner` 0x4762F0 runs it before its own test, so again at every later
@@ -103,14 +114,14 @@ impl BattleState {
 /// and anti-magic garrison (the original's map tile, 0x53BC, for both sides); a hero's available
 /// spells are its book's (the setup carries no others).
 // rule: BAT-END-004
-pub(crate) fn finish<S: Sink>(state: &mut BattleState, ruleset: &BattleRuleset, sink: &mut S) {
-    let Some(hidden) = state.hidden.clone() else {
-        return;
-    };
-    if state.round <= HIDDEN_ROUNDS || state.result.is_some() {
-        return;
-    }
-    let [attacker, defender] = [(); 2].map(|()| factor(state.rng.range_inclusive(FACTORS.0, FACTORS.1)));
+pub(crate) fn finish<S: Sink>(
+    state: &mut BattleState,
+    ruleset: &BattleRuleset,
+    hidden: &Hidden,
+    sink: &mut S,
+) {
+    let [attacker, defender] =
+        [(); 2].map(|()| factor(state.rng.range_inclusive(FACTORS.0, FACTORS.1)));
     let heroes: [Option<BattleHero>; 2] = [0, 1].map(|i| {
         hidden.heroes[i].clone().map(|mut hero| {
             if let Some(record) = &state.heroes[i] {

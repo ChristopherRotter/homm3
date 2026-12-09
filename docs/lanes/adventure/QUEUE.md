@@ -25,6 +25,16 @@ other map texts (`h3_protocol::session::game::texts`, a `TextKind` of their own;
 
 ## Inbox
 
+- 2026-12-09 (the ai lane, E31 T5f1, `ai/e31-t5f1`, `cross-lane` with the user's consent,
+  AI-Q66; **in your file, for your review**): **GAM-BAT-016**, `state/battle.rs`' battle start
+  marks a battle with no human side hidden (`state.hide(&setup)` when `setup.human` holds no
+  `true`; the doc comment names it), so past its 30th round the simulation ends it (BAT-END-004,
+  the battle lane's crate, built in the same pull request). Test:
+  `tests/battles.rs`' `a_battle_with_no_human_side_is_hidden`. A test that builds the expected
+  battle state of a battle with no human side calls `hide(&setup)` on it too (your
+  `expected_setup` tests all have a human side; none changed). The open battle's hash takes the
+  hidden part only for such battles; no replay of yours moved.
+
 - 2026-12-08 (the map-client lane, E24 M8 T3c, `map-client/e24-m8-t3c`, `cross-lane` with the
   user's consent; **changed in your crate, for your review; nothing to build**): `h3_game::facts`
   gives `own_facts(state, rules, player)` (the own-heroes list `observe`'s `hero_infos` held

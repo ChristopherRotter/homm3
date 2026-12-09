@@ -53,7 +53,10 @@ fn simulated(
     mana: u16,
 ) -> ([Vec<(u8, u32)>; 2], i32) {
     let factor = |n: u32| X87::ratio(n, 100, SINGLE_BITS).unwrap();
-    let (a, b) = (factor(rng.range_inclusive(75, 125)), factor(rng.range_inclusive(75, 125)));
+    let (a, b) = (
+        factor(rng.range_inclusive(75, 125)),
+        factor(rng.range_inclusive(75, 125)),
+    );
     let mut hero = setup.heroes[0].clone().unwrap();
     hero.magic.mana = mana;
     let spells = hero.magic.spell_book.clone().unwrap_or_default();
@@ -145,7 +148,11 @@ fn a_hidden_battle_past_round_30_is_fought_again_by_the_simulation() {
     let counts = |s: &BattleState| s.stacks().iter().map(|x| x.count).collect::<Vec<_>>();
     let fought = counts(&s);
     crate::combat::check_end(&mut s, &r, &mut Vec::<Event>::new());
-    assert_ne!(counts(&s), fought, "the simulation's counts replace the fought ones");
+    assert_ne!(
+        counts(&s),
+        fought,
+        "the simulation's counts replace the fought ones"
+    );
     assert_eq!(s.rng, rng, "two draws");
     assert_eq!(i32::from(s.heroes[0].as_ref().unwrap().view.mana), mana);
     for x in s.stacks() {
@@ -161,7 +168,9 @@ fn a_hidden_battle_past_round_30_is_fought_again_by_the_simulation() {
     // side with a living army stack.
     let lives = |side: usize| {
         s.stacks().iter().any(|x| {
-            x.side.index() == side && x.is_alive() && x.creature != r.creature_by_key("t:ballista").unwrap()
+            x.side.index() == side
+                && x.is_alive()
+                && x.creature != r.creature_by_key("t:ballista").unwrap()
         })
     };
     match s.result() {

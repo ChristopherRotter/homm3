@@ -384,7 +384,11 @@ fn the_endless_battle_of_the_sweep_ends_at_round_31_when_hidden() {
     };
     for seed in 1..=3 {
         let fought = fight(false, seed);
-        assert_eq!((fought.result(), fought.round()), (None, 101), "seed {seed}");
+        assert_eq!(
+            (fought.result(), fought.round()),
+            (None, 101),
+            "seed {seed}"
+        );
         let hidden = fight(true, seed);
         assert!(hidden.result().is_some(), "seed {seed}");
         assert_eq!(hidden.round(), h3_battle::HIDDEN_ROUNDS + 1, "seed {seed}");

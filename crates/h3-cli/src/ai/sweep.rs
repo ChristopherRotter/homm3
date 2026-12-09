@@ -1,7 +1,8 @@
 //! `h3 ai sweep`: the original's computer player (E31; ADR-0030 point 3) over the shipped maps
 //! (E31 T5e1, AI-Q64): every map of the folders or files named, at each difficulty and profile
-//! asked, every player the computer (`h3_sim::computer::Host::every`, the faithful variant), each
-//! game to the end of a day limit, one game per worker thread at a time, in release.
+//! asked, every player the computer (`h3_sim::computer::Host::every`, the faithful variant; since
+//! E31 T5f1 every colour also counts as a computer in the game, [`computers`]), each game to the
+//! end of a day limit, one game per worker thread at a time, in release.
 //!
 //! **Resumable.** Each game's result is a file of its own, written whole once the game is done
 //! (`<out>/<profile>/d<difficulty>/<map>.toml`, the profile's `:` a `-`); a run plays only the
@@ -41,7 +42,8 @@ use std::time::{Duration, Instant};
 use h3_contracts::PlayerId;
 use h3_game::computer::Census;
 use h3_game::{
-    Actor, GameCommand, GameRuleset, GameSetup, GameState, NoopSink, SystemCommand, apply,
+    Actor, GameCommand, GameEvent, GameRuleset, GameSetup, GameState, OpenBattle, Sink,
+    SystemCommand, apply,
 };
 use h3_sim::computer::{Host, turn_bound};
 use serde::{Deserialize, Serialize};
@@ -139,6 +141,9 @@ pub struct GameResult {
     /// The battles fought past `--battle-rounds` (at most one: it ends the game).
     #[serde(default)]
     pub long_battles: u64,
+    /// The battles that ended past their 30th round: hidden ones, by the simulation (BAT-END-004).
+    #[serde(default)]
+    pub simulated: u64,
     /// With `--checked`, the commands that differed when asked again.
     pub unequal: u64,
     /// The first problem's description (its day, player and what), if any.
@@ -369,6 +374,7 @@ fn unplayed(job: &Job, profile: &str, options: &SweepOptions) -> GameResult {
         stalls: 0,
         too_long: 0,
         long_battles: 0,
+        simulated: 0,
         unequal: 0,
         first_problem: String::new(),
         level_ups_defaulted: 0,
@@ -393,6 +399,7 @@ fn play_job(job: &Job, rules: &GameRuleset, options: &SweepOptions) -> GameResul
                 .map_err(|e| format!("read: {e}"))?;
             let mut setup = h3_map::import(&raw, rules).map_err(|e| format!("import: {e}"))?;
             setup.difficulty = job.difficulty;
+            computers(&mut setup);
             Ok(setup)
         });
     match setup {
@@ -400,6 +407,17 @@ fn play_job(job: &Job, rules: &GameRuleset, options: &SweepOptions) -> GameResul
         Err(note) => result.note = note,
     }
     result
+}
+
+/// Every colour of `setup` the computer's (E31 T5f1, AI-Q66): the import counts a colour a human
+/// may play as human (GAM-BAT-010), but the sweep's computer plays them all, so its game reads
+/// every player as a computer: its battles with no human side are hidden (GAM-BAT-016, ended by
+/// the simulation past their 30th round, BAT-END-004), and the rules only a human's colour meets
+/// (the special loss conditions, the estimate's human factor, the battle's let-offs) stay off.
+pub fn computers(setup: &mut GameSetup) {
+    for player in &mut setup.players {
+        player.human = false;
+    }
 }
 
 /// The game of `setup` played under `rules` to the day limit, counted into `result`.
@@ -422,6 +440,7 @@ fn play(rules: &GameRuleset, setup: &GameSetup, options: &SweepOptions, result: 
         turns: vec![(0, 0); state.players()],
         clock: None,
         forced: None,
+        ends: Ends::default(),
     };
     while state.day() <= options.days {
         if !game.step(&mut state, rules, options, result) {
@@ -432,6 +451,7 @@ fn play(rules: &GameRuleset, setup: &GameSetup, options: &SweepOptions, result: 
         }
     }
     result.day = state.day();
+    result.simulated = game.ends.simulated;
     result.hash = format!("{:#018x}", state.state_hash());
     result.game_s = began.elapsed().as_secs_f64();
 }
@@ -443,6 +463,25 @@ struct Game {
     turns: Vec<(u32, u32)>,
     clock: Option<(PlayerId, Instant)>,
     forced: Option<PlayerId>,
+    ends: Ends,
+}
+
+/// The game's sink: it keeps nothing but the battles that ended past their 30th round.
+#[derive(Debug, Default)]
+struct Ends {
+    simulated: u64,
+}
+
+impl Sink for Ends {
+    const RECORDS: bool = false;
+
+    fn emit(&mut self, _: GameEvent) {}
+
+    fn battle_ended(&mut self, battle: &OpenBattle) {
+        if battle.state().round() > h3_battle::HIDDEN_ROUNDS {
+            self.simulated += 1;
+        }
+    }
 }
 
 impl Game {
@@ -508,7 +547,7 @@ impl Game {
             }
             result.longest_turn = result.longest_turn.max(*count);
         }
-        match apply(state, rules, actor, command.clone(), &mut NoopSink) {
+        match apply(state, rules, actor, command.clone(), &mut self.ends) {
             Ok(_) => {
                 self.applied(day, actor, &command, result);
                 true
@@ -541,7 +580,7 @@ impl Game {
             SystemCommand::EndTurn { player }
         });
         let day = state.day();
-        let taken = apply(state, rules, Actor::System, command.clone(), &mut NoopSink).is_ok();
+        let taken = apply(state, rules, Actor::System, command.clone(), &mut self.ends).is_ok();
         if taken {
             self.applied(day, Actor::System, &command, result);
         } else {
@@ -715,6 +754,7 @@ struct Sums {
     level_ups: u64,
     decisions: u64,
     dropped: u64,
+    simulated: u64,
     turns: u64,
     ms: f64,
     worst: f64,
@@ -735,6 +775,7 @@ impl Sums {
         self.level_ups += result.level_ups_defaulted;
         self.decisions += result.decisions_defaulted.values().sum::<u64>();
         self.dropped += result.dropped;
+        self.simulated += result.simulated;
         self.turns += result.timed_turns;
         self.ms += result.turn_ms_total;
         if result.turn_ms_worst > self.worst {
@@ -784,14 +825,15 @@ pub fn summary(results: &[GameResult]) -> String {
         text,
         "{} games ({}); problems {} (refusals, stalls, turns past the bound, battles past theirs, \
          unequal); defaults: \
-         level-ups {}, decisions {}; errands dropped {}; {} computer turns, mean {:.1} ms, worst \
-         {:.1} ms ({}).\n",
+         level-ups {}, decisions {}; errands dropped {}; battles ended by the simulation {}; {} \
+         computer turns, mean {:.1} ms, worst {:.1} ms ({}).\n",
         total.games,
         outcomes.join(", "),
         total.problems,
         total.level_ups,
         total.decisions,
         total.dropped,
+        total.simulated,
         total.turns,
         total.mean(),
         total.worst,
