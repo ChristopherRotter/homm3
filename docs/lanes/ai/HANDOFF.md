@@ -71,6 +71,16 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
 
 ## Recent sessions
 
+### 2026-12-09 — E31 T5f3: the walk's stretch priced live
+
+- A cloud clone; the PC's engine set staged at the start; the setup's baseline stopped for
+  `master`'s CI. The refusal reproduced and dumped (never committed): not the fog but a winged
+  flight the search priced by its diagonal window and without the drop, on Cursed Ground. AI-Q70
+  (the user): a `cross-lane` query, `AdventureState::move_points`; the walk prices its stretch
+  with it (CPU-WLK-003), `AI-STUB-24` widened, `POLICY_VERSION` 23. The sweep (Expert, Impossible,
+  both profiles, 640 games) clean. `legal-towns-36` re-baselined (`master`'s drift and an inlining
+  shift). PR #PR (`ai/e31-t5f3`, `cross-lane`).
+
 ### 2026-12-09 — E31 T5g: the Grail
 
 - A cloud clone; the PC's engine set staged at the start; the VM restarted during the setup's
@@ -90,14 +100,3 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   the shed (`Plan::shed_loss`), `POLICY_VERSION` 21. The sweep on the final code clean; every turn
   of 200 commands or more faithful's #86 or #87. Scoped verify: coverage only `master`'s own
   (`facts.rs`, the map-client lane's inbox). PR #1580 (`ai/e31-t5f2`).
-
-### 2026-12-09 — E31 T5f1: the endless battle
-
-- A cloud clone; the PC's engine set staged at the start (its clone was behind GitHub: T5e2
-  merged); the VM restarted while the user answered (8 hours; files kept). The battle reproduced
-  (one Psychic Elemental against Wights 2 and 4 stalls past round 200); the original never fights
-  it (row 1) and ends a hidden battle past round 30 by the simulation (row 2, read whole). The
-  user (AI-Q66): row 2 for every battle with no human side, built `cross-lane` now; the sweep's
-  colours all computers. BAT-END-004 (`h3-battle`), GAM-BAT-016 (`h3-game`), the sweep's
-  `--battle-rounds` and `simulated`; no version moved. The sweep (1 600 games, all computers):
-  clean, two simulated ends, T5e2's 503-command turn 71 now (the longest 377).

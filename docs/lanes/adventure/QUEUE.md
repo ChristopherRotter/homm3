@@ -38,7 +38,9 @@ checkpoint. **Depends on:** T14b (done: `QuestSetup::met`, `AdventureState::ques
   **AI-STUB-24 widened** (`docs/stubs.toml`, epic E12, its increment 4 the computer's own map
   rules): the original's flyer whose step mid-flight is not paid stays over the tile it was
   crossing with 0 points (and its walk's last step can fall there), a stand the engine refuses; the
-  walk does not move such a flight.
+  walk does not move such a flight. **Your workload `legal-towns-36` re-baselined** (+2.08 %:
+  `master` at the base +1.94 %, its own drift; the branch +0.13 %, an inlining shift of
+  `h3_game::town::market::window`, no code of the branch in the count; the reason in its file).
 
 - 2026-12-09 (the adventure lane, E12 T14a's scoped verify; **for the lane, a small task**): the
   scoped coverage gate counts 118 regions of `h3-game` executed only by `h3-protocol`'s tests, on

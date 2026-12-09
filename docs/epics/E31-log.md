@@ -2927,3 +2927,15 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
 - **Bench:** `computer-turns-towns-36` 23 459 465 628 Ir against `master`'s 23 457 589 751 at the
   branch's base (+0.008 %; both +0.15 % on the file's baseline, `master`'s own drift): not
   re-baselined.
+- **The sweep on the final code** (`h3 ai sweep original-data/install/Maps --days 28
+  --difficulties 3,4 --threads 2 --hang-s 900`, both profiles, as T5g's): 640 games to day 28,
+  **no problem** (no refusal, stall, turn past its bound or battle past its rounds), no default or
+  drop; one battle ended by the simulation; 83 328 computer turns (T5g's count). Island King
+  (faithful, Expert) plays to day 28. Its turn times are not comparable: the scoped verify ran on
+  the same two CPUs beside it (mean 152 ms; T5i's sweep measures them).
+- **Verify** (`--scope ai`, the original data's step by hand in release): every step passes but
+  `check-lane` (`cross-lane` by design; `--cross-lane` passes), coverage (51 regions, all
+  `master`'s own: `facts.rs`, `setup.rs` 953, as at T5f2 and T5g) and the bench:
+  `legal-towns-36` (the adventure lane's) +2.08 %, of which `master` at the base +1.94 % (its own
+  drift) and the branch +0.13 % on it, an inlining shift in the town market's answers with no code
+  of the branch in the count: re-baselined, the reason in the workload.
