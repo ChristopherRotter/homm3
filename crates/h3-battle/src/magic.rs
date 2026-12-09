@@ -2709,7 +2709,7 @@ pub(crate) fn apply_cast<S: Sink>(
         crate::mana::channel(state, ruleset, (cast.side, cast.cost), sink);
     }
     // The battle was not over before the cast: it ends at most once.
-    check_end(state, sink);
+    check_end(state, ruleset, sink);
     if state.result.is_some() {
         state.active = None;
     }

@@ -218,6 +218,9 @@ impl GameState {
     /// Since E08 T124b2 a creature bank's guards defend as a pile's, and the setup is a bank
     /// battle by that cause ([`Defender::Bank`]: `BattleSetup::creature_bank`, ADR-0022 point 8;
     /// ADV-BNK-004), never by the tile, so a hero met on a bank's entrance fights an ordinary one.
+    /// Since E31 T5f1 a battle with no human side is hidden (GAM-BAT-016,
+    /// [`BattleState::hide`]): no human watches it, so past its 30th round the simulated combat
+    /// ends it, as the original ends a hidden battle (BAT-END-004).
     /// A setup the battle refuses cannot come
     /// from a valid game (the armies, the heroes and the parts were checked when they were built);
     /// it would start no battle.
@@ -379,9 +382,13 @@ impl GameState {
             generate_setup_obstacles(rules.battle(), &setup, &mut Rng::from_seed(obstacles));
         let heroes = sides.map(|side| side.map(|side| side.hero));
         let mut events = Vec::new();
-        let Ok(state) = BattleState::start(rules.battle(), &setup, seed, &mut events) else {
+        let Ok(mut state) = BattleState::start(rules.battle(), &setup, seed, &mut events) else {
             return;
         };
+        // rule: GAM-BAT-016
+        if !setup.human.contains(&true) {
+            state.hide(&setup);
+        }
         sink.emit(GameEvent::BattleStarted {
             heroes,
             tile: start.tile,

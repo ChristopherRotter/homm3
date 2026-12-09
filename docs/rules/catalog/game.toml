@@ -1486,6 +1486,31 @@ numeric  = "integer"
   confidence = "high"
 
 [[rule]]
+id       = "GAM-BAT-016"
+title    = "A battle on the map with no human side is hidden"
+context  = "game"
+status   = "implemented"
+summary  = "A battle from the map whose sides' players both do not count as human (GAM-BAT-010: a computer's side, a neutral side, a monster's, guards') is marked hidden at its start (BattleState::hide with its setup), as the original treats a battle no human watches (battle_is_hidden 0x46A4A0, Quick Combat): past its 30th round the simulated combat ends it (BAT-END-004). A battle with a human side is not, nor any battle the game does not start (the env's battles, the tests'). The original fights no battle with no human side at all (ai_quick_battle 0x4270C0, the survey's section 3.6 row 1, not built: every such battle is fought, ADR-0030 point 7), so the mark is the engine's choice for those battles (AI-Q66), the original's rule for hidden ones."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading: battle_is_hidden 0x46A4A0 (the Quick Combat setting, a network player's copy), battle_winner 0x4762F0's test of it (E31 T5f1); ai_quick_battle 0x4270C0 from adventure_battle 0x4AD5EE (survey docs/rules/surveys/E31-computer-player.md §2.2)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "AI-Q66 (the user, 2026-12-08, E31 T5f1): the round-30 rule for every battle with no human side, built cross-lane by the ai lane"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "community"
+  ref        = "Gus Smedstad (New World Computing), comp.sys.ibm.pc.games.strategic, 2000-01-10 and -11: Quick Combat runs the battle's own code without animations; the computer's heroes use a simpler simulation of a few rounds whose result is the forces' ratio and a random factor (ai_quick_battle)"
+  url        = "https://groups.google.com/d/msg/comp.sys.ibm.pc.games.strategic/_50Bsv0SEjE/LMVlK_9CiksJ"
+  retrieved  = "2026-12-09"
+  confidence = "medium"
+
+[[rule]]
 id       = "GAM-SYS-001"
 title    = "The system actor ends a player's turn as the player's own end"
 context  = "game"

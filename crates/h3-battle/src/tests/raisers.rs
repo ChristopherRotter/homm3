@@ -261,7 +261,7 @@ fn a_pit_lord_raises_imps_from_a_corpse_of_its_side_into_its_army_slot() {
     assert_eq!(s.casts_left(StackId(0)), 0);
     // Their side wins: the outcome reports them in the dead serfs' slot.
     hurt(&mut s, &r, 4, 1000);
-    crate::combat::check_end(&mut s, &mut Vec::<Event>::new());
+    crate::combat::check_end(&mut s, &r, &mut Vec::<Event>::new());
     let outcome = s.outcome().unwrap();
     assert_eq!(outcome.result, BattleResult::Victory(BattleSide::Attacker));
     let (fiend, serf, imp) = (

@@ -268,6 +268,13 @@ epic   = "E16"
 # reason = "A computer colour's attack on a human of a hot seat (the defended battle) is not played in play's window (E24 M5 T6c, design section 5.34: the box GENRLTXT 48 to 50 and its cover, the battle with the human defending, the result window in the highest human's colours, the return to the computer's covered turn and the level-up, built for the record player): play's computers take no turn (MCL-STUB-5), so none attacks, and the host refuses such a battle with an error. Narrowed by E24 M5 T8 (F1, R1-3): a human's attack on a computer's hero, town or garrison is played, the computer's side by the host's battle AI as that player's commands, its level-up answered with the engine's default. The record player's hot seat whose recording hands the seat over takes its start, turns and the computer's walks from the recording. Lifted with MCL-STUB-5 (E31's computer turns hosted), or another answer then"
 # epic   = "E24"
 
+# MCL-STUB-31, a comment for the same reason; its marker `// stub: MCL-STUB-31` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-31"
+# where  = "clients/crates/h3-map-client/src/remote.rs::Remote::play"
+# reason = "A seat of a server's whole game (E24 M8 T4a, design-m8 section 8.16) plays no battle over the wire: a battle seat's commands, numbered by the battle client's seat from 1 (`GameSeat`, the in-process host echoes them), are refused by the connection's host, whose server takes a number at or below the seat's last as a resend; Auto Combat's requests are refused too (`Host::auto`, MCL-Q98: the server plays it, T6). Lifted by E24 M8 T4b (a battle's commands numbered by the connection, its answers matched to the seat's numbers) and T6 (Auto Combat over the wire)"
+# epic   = "E24"
+
 # --- map-client-sub1, E24 M6 (MCL-STUB-100 to -199; docs/08-work-process.md, "Sub-lanes") ---
 # The sub-lane's stubs below this line, counted from MCL-STUB-100.
 

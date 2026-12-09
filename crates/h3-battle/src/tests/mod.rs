@@ -21,6 +21,7 @@ mod flee;
 mod geometry;
 mod hero_defences;
 mod heroes;
+mod hidden;
 mod limits;
 mod magic;
 mod mana;

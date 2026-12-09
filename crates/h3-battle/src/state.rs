@@ -1,6 +1,7 @@
 //! Battle state: stacks, round bookkeeping, RNG and outcome (ADR-0004 §8: flat, index-addressed,
 //! fixed-capacity, cheap to clone).
 
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 use h3_content::{
     CreatureFlag, CreatureTypeId, MAX_ARMY_SLOTS, NO_DEFENDER_BALLISTA_AT_FORT, OBSTACLE_ANCHORS,
@@ -25,6 +26,7 @@ use crate::error::SetupError;
 use crate::event::{NoopSink, Sink};
 use crate::geometry::{Field, Footprint, Hex, HexSet};
 use crate::hero::{self, HeroRecord, HeroView};
+use crate::hidden::Hidden;
 use crate::magic::MagicLimits;
 use crate::morale::{self, Modifiers};
 use crate::natural::{NaturalObstacles, RemovableObstacle};
@@ -1084,6 +1086,10 @@ pub struct BattleState {
     /// What the heroes do to all of the battle's magic (BAT-MAG-061 to BAT-MAG-066), derived from
     /// them at the start (not hashed).
     pub(crate) limits: MagicLimits,
+    /// What the simulation reads of a hidden battle (BAT-END-004, [`BattleState::hide`]): none
+    /// for a battle a human may watch. Hashed only when set, so a battle that is not hidden keeps
+    /// its hash.
+    pub(crate) hidden: Option<Arc<Hidden>>,
     pub(crate) rng: Rng,
 }
 
@@ -1360,6 +1366,7 @@ impl BattleState {
                 battlefield.and_then(|b| ruleset.battlefield(b)),
                 setup.anti_magic,
             ),
+            hidden: None,
             rng: Rng::for_stream(seed, StreamId::BATTLE),
         };
         morale::setup(&mut state, ruleset, &setup.heroes, setup.siege.as_ref());
@@ -1839,5 +1846,10 @@ impl CanonicalHash for BattleState {
         self.binds.hash_into(h);
         self.casts.hash_into(h);
         self.rng.hash_into(h);
+        // E31 T5f1 (BAT-END-004): a hidden battle's simulation inputs, only when set.
+        if let Some(hidden) = &self.hidden {
+            h.write_bool(true);
+            hidden.hash_into(h);
+        }
     }
 }
