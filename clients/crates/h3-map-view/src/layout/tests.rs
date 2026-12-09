@@ -174,6 +174,7 @@ left = "hsbtns3.def"
 right = "hsbtns5.def"
 status = "TStatBar.pcx"
 ok = "iOkay.def"
+selection = "TradeSel.pcx"
 
 [hero_quick_view]
 place = [420, 370]

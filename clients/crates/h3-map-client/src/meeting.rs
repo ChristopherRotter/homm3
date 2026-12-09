@@ -16,7 +16,17 @@
 //! screen's; a portrait's press its hero's screen over the meeting (`crate::hero::Run::show`,
 //! Dismiss disabled), the inputs after it the hero screen's (`crate::hero::step`) until it closes,
 //! then the meeting laid out again from the engine's view; while it shows its boxes printed after
-//! the meeting's, and its status line (`hero-status <text>`).
+//! the meeting's, and its status line (`hero-status <text>`). Since T4b2b (design §6.18) every
+//! move: Shift's click (`sclick:`), the engine's commands played in-process (a stack's move, split
+//! or dismissal, an artifact's move, a combination's assembly or disassembly; each listed,
+//! `command`, `refused`), the artifact held on the cursor laid out from the engine's reads
+//! (`crate::held`: both heroes as the original shows them, the positions lit on either, the
+//! backpacks' refusals), OK's close giving it to the visitor (`given back`); after the inputs
+//! both heroes' armies and artifacts (`left army ...`, `left artifacts ...`, `left bag ...`, the
+//! same for `right`; while a drop's question shows with its move applied to a copy) and the
+//! cursor (`cursor artifact <n>` or `cursor default`), drawn at `--pointer <x>,<y>` while held;
+//! the modal creature dialog's creature at `--shown <group>,<frame>`. Once closed nothing is
+//! drawn: the lines alone.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -28,15 +38,18 @@ use h3_map_view::creature::Sources;
 use h3_map_view::hero::{self, Kit, Portraits};
 use h3_map_view::meeting::{self, Answer, Open};
 use h3_map_view::scene::{Draw, Scene};
+use h3_protocol::wire::game::GameCommand;
 use h3_render::Bugs;
 use h3_ui::edit::Scan;
 use h3_ui::message::{MessageBox, Style};
 use h3_ui::stats::Memory;
 
-use crate::army::{step, stepped};
+use crate::army::{listed, step, stepped};
 use crate::creature::begin;
-use crate::files;
-use crate::hero::{Input, Run, input, load, parts, told_box};
+use crate::hero::{
+    Input, Run, artifacts_after, held_cursor, input, load, parts, shown_at, told_box,
+};
+use crate::{files, held};
 
 /// The command's arguments.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -57,17 +70,31 @@ pub struct Options {
     pub out: PathBuf,
     /// The inputs in order (`--input`: the hero screen's, `crate::hero::input`).
     pub inputs: Vec<Input>,
+    /// The modal creature dialog's creature shown at this group and frame (`--shown`: the
+    /// original's at its capture; T4b2b).
+    pub shown: Option<[u32; 2]>,
+    /// The mouse there after the inputs (`--pointer`, the harness's; T4b2b): an artifact held on
+    /// the cursor drawn there.
+    pub pointer: Option<[i32; 2]>,
+}
+
+/// `<a>,<b>` as two numbers.
+fn pair<T: std::str::FromStr>(value: &str) -> Option<[T; 2]> {
+    let (a, b) = value.split_once(',')?;
+    Some([a.parse().ok()?, b.parse().ok()?])
 }
 
 impl Options {
     /// Parses `<situation.toml> --step <up|down|left|right> --out <png> [--hero <k>] [--input
-    /// <input>]... [--install <dir>] [--map <dir>] [--packs <dir>]`.
+    /// <input>]... [--shown <group>,<frame>] [--pointer <x>,<y>] [--install <dir>] [--map <dir>]
+    /// [--packs <dir>]`.
     ///
     /// # Errors
     /// An argument not understood.
     pub fn parse(args: &[String]) -> Result<Self, String> {
         let (mut file, mut hero, mut step_by, mut inputs) = (None, 0, None, Vec::new());
         let (mut install, mut map, mut packs, mut out) = (None, None, None, None);
+        let (mut shown, mut pointer) = (None, None);
         let mut rest = args.iter();
         while let Some(arg) = rest.next() {
             if !arg.starts_with("--") && file.is_none() {
@@ -88,6 +115,13 @@ impl Options {
                     input(value)
                         .ok_or_else(|| format!("meeting: `--input {value}` is no input"))?,
                 ),
+                "--shown" => {
+                    shown = Some(pair(value).ok_or_else(|| format!("meeting: `--shown {value}`"))?);
+                }
+                "--pointer" => {
+                    pointer =
+                        Some(pair(value).ok_or_else(|| format!("meeting: `--pointer {value}`"))?);
+                }
                 "--install" => install = Some(PathBuf::from(value)),
                 "--map" => map = Some(PathBuf::from(value)),
                 "--packs" => packs = Some(PathBuf::from(value)),
@@ -104,6 +138,8 @@ impl Options {
             packs: packs.unwrap_or_else(files::default_packs),
             out: out.ok_or("meeting: --out is required")?,
             inputs,
+            shown,
+            pointer,
         })
     }
 }
@@ -159,22 +195,78 @@ fn facts(meeting: &meeting::Meeting) -> Vec<String> {
 }
 
 /// The meeting's screen in the engine's view now, laid out (Red's colours, the viewer's: the
-/// situations' human; the situations' maps are SoD's).
+/// situations' human; the situations' maps are SoD's); with the artifact `held` off hero `.0` on
+/// the cursor (T4b2b) both heroes as the original shows them (the engine's copy without it,
+/// `held::view`), the positions lit on either (`held::takes_onto`), each backpack's refusal and
+/// each drop's question (`hero::dropped`).
 fn laid(
     run: &Run<'_>,
     layout: &meeting::MeetingLayout,
     hero: (&hero::HeroLayout, Portraits<'_>),
+    held: Option<(u16, &hero::Held)>,
 ) -> Result<(meeting::Meeting, MessageBox), String> {
-    let view = &run.begun.view;
-    let shown = meeting::of(run.sources, view, hero)
+    let view = run.view(held.map_or(0, |(off, _)| off), held.map(|(_, h)| h))?;
+    let mut shown = meeting::of(run.sources, &view, hero)
         .ok_or_else(|| format!("no meeting: {:?}", view.decision.as_ref()))?;
+    if let Some((off, h)) = held {
+        let begun = &*run.begun;
+        for screen in &mut shown.heroes {
+            let onto = screen.hero;
+            let takes = held::takes_onto(&begun.state, &begun.rules, (off, onto), h);
+            // Its own position lit on the hero it is off (a drop there puts it back).
+            let own = hero::Held {
+                at: h.at.filter(|_| onto == off),
+                ..*h
+            };
+            screen.lit = held::lit(&takes, &own, &screen.positions);
+            screen.refusal = held::refusal_onto(&begun.state, &begun.rules, (off, onto), h);
+            screen.dropped = hero::dropped(run.sources, &screen.artifacts, h.artifact);
+        }
+    }
     let window = meeting::layout(layout, &shown, (0, true), run.sources.catalogue);
     Ok((shown, window))
 }
 
+/// The artifact held on `open`'s cursor with the hero it is off.
+fn held_of(open: &Open) -> Option<(u16, hero::Held)> {
+    open.held()
+        .map(|(side, held)| (open.meeting.heroes[side].hero, *held))
+}
+
+/// Both heroes' after-state as printed (T4b2b): each side's army (`<side> army
+/// <slot>:<number>:<count> ...`) and artifacts (`<side> artifacts <p>:<number> ...`, `<side> bag
+/// <number> ...`) in the engine's view (its copy without the artifact held; while a drop's
+/// question shows with the drop's move applied: the original's hero wears it then), then the
+/// cursor; once `closed` the engine's view (the held artifact given to the visitor).
+fn after(
+    run: &Run<'_>,
+    tables: &h3_view::tables::Tables,
+    (open, closed): (&Open, bool),
+    positions: &[[u16; hero::POSITIONS]; 2],
+) -> Result<Vec<String>, String> {
+    let held = held_of(open).filter(|_| !closed);
+    let (off, held) = (held.map_or(0, |(off, _)| off), held.map(|(_, h)| h));
+    let view = match open.pending().filter(|_| !closed) {
+        Some(command) => run.view_after(command, off, held.as_ref())?,
+        None => run.view(off, held.as_ref())?,
+    };
+    let mut lines = Vec::new();
+    for (side, name) in ["left", "right"].into_iter().enumerate() {
+        let id = open.meeting.heroes[side].hero;
+        lines.push(format!("{name} army {}", listed(run.begun, tables, id)));
+        let artifacts = artifacts_after(&view, id, &positions[side], None);
+        lines.extend(artifacts.into_iter().take(2).map(|l| format!("{name} {l}")));
+    }
+    lines.push(open.cursor().filter(|_| !closed).map_or_else(
+        || "cursor default".into(),
+        |n| format!("cursor artifact {n}"),
+    ));
+    Ok(lines)
+}
+
 /// The meeting's host: the hero screen's run (the boxes' kit, the engine's game), the hero screen
-/// a portrait opened while it shows and whether the right button opened it, the meeting's layouts
-/// and the pointer's last place.
+/// a portrait opened while it shows and whether the right button opened it, the meeting's layouts,
+/// the pointer's last place and whether OK closed the screen.
 struct Host<'a, 'b> {
     run: Run<'a>,
     hero: Option<hero::Open>,
@@ -183,11 +275,14 @@ struct Host<'a, 'b> {
     bugs: Bugs,
     point: [i32; 2],
     right: bool,
+    closed: bool,
 }
 
 impl Host<'_, '_> {
-    /// `answer` played: a box or the creature dialog laid out and given, a portrait's hero
-    /// screen shown.
+    /// `answer` played: a box, the creature dialog or the split dialog laid out and given, a
+    /// portrait's hero screen shown; since T4b2b the engine's commands applied and the screen laid
+    /// out again ([`Self::update`]), the held artifact's change laid out, OK's close with the
+    /// held artifact given to the visitor.
     fn play(&mut self, open: &mut Open, answer: Answer) -> Result<(), String> {
         match answer {
             Answer::Nothing | Answer::Changed => {}
@@ -201,6 +296,59 @@ impl Host<'_, '_> {
                 self.run.lines.push(format!("shown hero {id}"));
                 self.hero = Some(self.run.show(id, Memory::new(self.bugs))?);
             }
+            Answer::Command(command) => self.commands(open, vec![command])?,
+            Answer::Commands(commands) => self.commands(open, commands)?,
+            Answer::Refresh => {
+                self.run.lines.push(format!("held {:?}", open.held()));
+                self.update(open)?;
+            }
+            Answer::Close => {
+                self.run.lines.push("closed".into());
+                self.give_back(open)?;
+                self.closed = true;
+            }
+        }
+        Ok(())
+    }
+
+    /// `commands` applied by the engine in order, then the screen laid out again.
+    fn commands(&mut self, open: &mut Open, commands: Vec<GameCommand>) -> Result<(), String> {
+        for command in commands {
+            self.run.lines.push(format!("command {command:?}"));
+            if let Some(why) = self.run.apply(command)? {
+                self.run.lines.push(format!("refused {why}"));
+            }
+        }
+        self.update(open)
+    }
+
+    /// The screen laid out again from the engine's view with the artifact held now and given.
+    fn update(&self, open: &mut Open) -> Result<(), String> {
+        let held = held_of(open);
+        let (shown, window) = laid(
+            &self.run,
+            self.layout,
+            self.shown,
+            held.as_ref().map(|(off, h)| (*off, h)),
+        )?;
+        open.update(window, shown);
+        Ok(())
+    }
+
+    /// The artifact held on `open`'s cursor given to the visitor at the close
+    /// (`swap_manager_close` 0x5AED20: `held::back_to`'s place), when one is held.
+    fn give_back(&mut self, open: &Open) -> Result<(), String> {
+        let Some((off, held)) = held_of(open) else {
+            return Ok(());
+        };
+        let visitor = open.meeting.heroes[0].hero;
+        let begun = &*self.run.begun;
+        let back = held::back_to(&begun.state, &begun.rules, (off, visitor), &held);
+        if let Some(command) = back.and_then(|to| held::give_back_to((off, visitor), &held, to)) {
+            self.run.lines.push(format!("given back {command:?}"));
+            if let Some(why) = self.run.apply(command)? {
+                self.run.lines.push(format!("refused {why}"));
+            }
         }
         Ok(())
     }
@@ -209,6 +357,10 @@ impl Host<'_, '_> {
     /// laid out again from the engine's view, then the mouse's move at the pointer's place, as
     /// the original's: observed, `portrait-exit`), else the meeting (`last` the run's last).
     fn input(&mut self, open: &mut Open, input: Input, last: bool) -> Result<(), String> {
+        // Once closed the screen takes nothing (the park's move after OK).
+        if self.closed {
+            return Ok(());
+        }
         if let Input::Hover(at)
         | Input::Click(at, _)
         | Input::RightPress(at)
@@ -220,9 +372,9 @@ impl Host<'_, '_> {
             if crate::hero::step(screen, &mut self.run, input, last)? {
                 self.hero = None;
                 self.run.lines.push("closed hero".into());
-                let (shown, window) = laid(&self.run, self.layout, self.shown)?;
+                let (shown, window) = laid(&self.run, self.layout, self.shown, None)?;
                 let texts = self.run.sources.catalogue;
-                open.refresh(window, shown, self.right, texts);
+                open.refresh(window, shown, self.right);
                 open.moved(self.point, texts);
             }
             return Ok(());
@@ -233,13 +385,13 @@ impl Host<'_, '_> {
                 open.moved(at, texts);
                 Answer::Nothing
             }
-            Input::Click(at, _) => {
+            Input::Click(at, shift) => {
                 open.moved(at, texts);
-                let pressed = open.press(at, false, texts);
+                let pressed = open.press(at, (false, shift), texts);
                 self.right = false;
                 self.play(open, pressed)?;
                 // A hero screen opened at the press (modal) takes the release: nothing.
-                if self.hero.is_some() {
+                if self.hero.is_some() || self.closed {
                     return Ok(());
                 }
                 open.release()
@@ -249,11 +401,11 @@ impl Host<'_, '_> {
                     return Err(format!("an input after the right press at {at:?}"));
                 }
                 open.moved(at, texts);
-                open.press(at, true, texts)
+                open.press(at, (true, false), texts)
             }
             Input::RightClick(at) => {
                 open.moved(at, texts);
-                let pressed = open.press(at, true, texts);
+                let pressed = open.press(at, (true, false), texts);
                 self.right = true;
                 self.play(open, pressed)?;
                 if self.hero.is_some() {
@@ -265,6 +417,9 @@ impl Host<'_, '_> {
                 let by = format!("{code:#x}");
                 let down = open.key(Scan::plain(code), &by);
                 self.play(open, down)?;
+                if self.closed {
+                    return Ok(());
+                }
                 open.key_up(&by)
             }
         };
@@ -336,16 +491,23 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         bugs,
         point: [-1, -1],
         right: false,
+        closed: false,
     };
-    let (shown, window) = laid(&host.run, &layout.meeting, (&layout.hero, portraits))?;
+    let (shown, window) = laid(&host.run, &layout.meeting, (&layout.hero, portraits), None)?;
+    let positions = [shown.heroes[0].positions, shown.heroes[1].positions];
     let mut lines = facts(&shown);
-    let mut open = Open::new(window, shown, &catalogue, Memory::new(bugs));
+    let mut open = Open::new(window, shown, Memory::new(bugs));
     for (k, &input) in options.inputs.iter().enumerate() {
         host.input(&mut open, input, k + 1 == options.inputs.len())?;
     }
     lines.append(&mut host.run.lines);
+    lines.extend(after(&host.run, &tables, (&open, host.closed), &positions)?);
+    if host.closed {
+        return Ok(lines);
+    }
     let mut boxes = open.boxes();
     lines.push(format!("status {}", open.status()));
+    shown_at(open.child_mut(), options.shown);
     let mut draws = open.draws(&layout.player_palette);
     if let Some(screen) = &host.hero {
         boxes.extend(screen.boxes());
@@ -365,7 +527,12 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
     for name in h3_map_view::batch::names(&scene) {
         load(&mut batch, &archives, &name)?;
     }
-    let screen = compose(&scene, &batch, layout.frame).map_err(|e| e.to_string())?;
+    load(&mut batch, &archives, &layout.cursor.artifact_def)?;
+    let mut screen = compose(&scene, &batch, layout.frame).map_err(|e| e.to_string())?;
+    // The artifact held on the cursor at the pointer (a box over the screen shows the default).
+    if let (Some(at), Some(frame)) = (options.pointer, open.cursor()) {
+        held_cursor(&batch, &layout, &mut screen, (at, frame), bugs)?;
+    }
     write_png(&options.out, &h3_render::png::encode(&screen))?;
     Ok(lines)
 }
@@ -421,6 +588,24 @@ mod tests {
                 Input::Key(h3_ui::edit::RETURN)
             ]
         );
+        assert_eq!((o.shown, o.pointer), (None, None));
+        let o = Options::parse(&args(
+            "s.toml --step left --out o.png --input sclick:1,2 --shown 3,4 --pointer 5,-6",
+        ))
+        .unwrap();
+        assert_eq!(
+            (o.inputs, o.shown, o.pointer),
+            (
+                vec![Input::Click([1, 2], true)],
+                Some([3, 4]),
+                Some([5, -6])
+            )
+        );
+        for wrong in ["--shown 3", "--shown x,4", "--pointer 5", "--pointer 5,y"] {
+            assert!(
+                Options::parse(&args(&format!("s.toml --step up --out o.png {wrong}"))).is_err()
+            );
+        }
         for wrong in ["press:1,2", "hover", "hover:1", "hover:x,2", "hover:1,y"] {
             assert!(
                 Options::parse(&args(&format!(

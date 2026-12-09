@@ -1240,7 +1240,8 @@ tactics = "hsbtns8.def"
 # The meeting's exchange screen (E24 M6 T4b1, design-m6 §6.16: `swap_screen_create` 0x5AAA80, read
 # whole): the whole screen, the visitor on the left; trade2.pcx (before SoD trade.pcx) in the viewer's
 # colours, the ally's arrow trarrowr.pcx, the executable's fonts and pictures at its places
-# (h3_map_view::meeting builds the items).
+# (h3_map_view::meeting builds the items); since E24 M6 T4b2b (§6.18) the army's selection's frame
+# TradeSel.pcx (swap_manager_open's +0x3C), drawn over the window by swap_army_frames 0x5AEDC0.
 [meeting]
 picture = "trade2.pcx"
 picture_before = "trade.pcx"
@@ -1265,6 +1266,7 @@ left = "hsbtns3.def"
 right = "hsbtns5.def"
 status = "TStatBar.pcx"
 ok = "iOkay.def"
+selection = "TradeSel.pcx"
 
 # A hero's quick view at the level 2 of an own hero (E24 M6 T3b2b2, design-m6 §6.9:
 # `hero_displayed_army` 0x52EAD0, read whole): the hero screen's kingdom list's right press shows it
