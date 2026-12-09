@@ -18,7 +18,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** `ai/e31-t5f2` (T5f2; its number in the newest session entry); watch it
+- **Open pull requests:** **#1580** `ai/e31-t5f2` (T5f2); watch it
   until it merges. #1572 (T5f1) merged 2026-12-09. Increment 4's (#1361 to #1457, #1403
   `shared/`) in `E31-log.md`.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
@@ -74,7 +74,7 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   armies as they began; blind-confirmed). The user (AI-Q67): a slip, strict-fixed's value nets
   the shed (`Plan::shed_loss`), `POLICY_VERSION` 21. The sweep on the final code clean; every turn
   of 200 commands or more faithful's #86 or #87. Scoped verify: coverage only `master`'s own
-  (`facts.rs`, the map-client lane's inbox). PR `ai/e31-t5f2`.
+  (`facts.rs`, the map-client lane's inbox). PR #1580 (`ai/e31-t5f2`).
 
 ### 2026-12-09 — E31 T5f1: the endless battle
 
