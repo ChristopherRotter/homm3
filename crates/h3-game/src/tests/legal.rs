@@ -22,9 +22,10 @@ fn the_acting_player_may_end_its_turn_or_move_its_hero_to_each_reachable_tile() 
     let rules = rules();
     let state = GameState::new(&rules, &setup(), 7).unwrap();
     let actor = Actor::Player(RED);
+    // E09 T82: and its hero's dig, all its points left.
     assert_eq!(
         legal_commands(&state, &rules, actor),
-        [GameCommand::EndTurn]
+        [GameCommand::EndTurn, dig(0)]
     );
     // Red's hero on (0, 0) reaches every tile but its own and the rock's; blue's hero's (2, 2) a
     // visit, a battle (E08 T19a).
@@ -73,7 +74,11 @@ fn a_player_has_nothing_outside_its_turn_nor_another_players_hero() {
     assert_eq!(legal_commands(&state, &rules, red), []);
     assert_eq!(legal_moves(&state, &rules, red, red_hero), None);
     // In blue's turn: its own hero's moves, red's hero's tile (0, 0) a visit.
-    assert_eq!(legal_commands(&state, &rules, blue), [GameCommand::EndTurn]);
+    // E09 T82: and its hero's dig, all its points left.
+    assert_eq!(
+        legal_commands(&state, &rules, blue),
+        [GameCommand::EndTurn, dig(1)]
+    );
     let moves = legal_moves(&state, &rules, blue, blue_hero).unwrap();
     let to: Vec<Pos> = moves.tiles().map(|(pos, _)| pos).collect();
     let skip = [Pos::new(2, 2, 0), Pos::new(3, 3, 0)];

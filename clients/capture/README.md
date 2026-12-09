@@ -2332,6 +2332,12 @@ records against ours' at the OK), its digest the army lines'. Ours plays each mo
 engine's command in-process and the OK as the decision's `Close`, each listed (`command`,
 `opened`, `army`).
 
+Since E24 M6 T4a (design §6.15) a map garrison's exchange is recorded the same way: the hero
+stepped onto the entrance of a garrison of its team (the situation's object of class 33 with its
+`guards` and, for one that keeps its troops, `removable = false`), the exchange's vtable
+0x643890 waited for as the army dialog's; a closed one compares the situation's one garrison's
+army after (its record's, `mem.garrisons`) with ours' upper bar at the OK.
+
 **The recruit dialog** (E24 M6 T2a, `map-client-sub1`; `docs/epics/E24-design-m6.md` §6.4): from
 `clients/`, after `cargo build --release -p h3-map-client`,
 

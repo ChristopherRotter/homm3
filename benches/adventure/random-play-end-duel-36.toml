@@ -8,7 +8,7 @@ toolchain = "rustc 1.97.0 (2d8144b78 2026-07-07)"
 target = "x86_64-unknown-linux-gnu"
 
 [workload]
-description = "10 random-vs-random games on the generated duel map played to their end by the rules (E10 T6b, increment 1's design note section 17: no --endless; the duel's players start without a town, so each game ends by day 8 at the latest: a player out of its seven days or of heroes, the other's conquest), counted inside h3_sim::adventure::random_rollout as random-play-duel-36: the check after every command, the seven days' count-down, the defeat's steps and the verdict on top of the play"
+description = "10 random-vs-random games on the generated duel map played to their end by the rules (E10 T6b, increment 1's design note section 17: no --endless; the duel's players start without a town, so each game ends by day 8 at the latest: a player out of its seven days or of heroes, the other's conquest), counted inside h3_sim::adventure::random_rollout as random-play-duel-36: the check after every command, the seven days' count-down, the defeat's steps and the verdict on top of the play; E09 T82b re-baselined at 501 218 781 (-8.85 % on `master` 1995a52 measured in the same sandbox): the random agent draws the heroes' digs (TWN-DIG-001, encoding v30; a dig ends its hero's day), so the random games changed course; the code alone, with the digs left out of the draw, measured master's counts within 0.4 % on day-start-towns-36, fork-towns-36, random-play-sea-36 and month-start-xl-144, legal-heroes-36 +1.97 % (T82a's listing)"
 args = [
     "adventure",
     "bench",
@@ -24,5 +24,5 @@ args = [
     "1",
 ]
 collect = "*adventure*random_rollout*"
-instructions = 545669949
+instructions = 501218781
 threshold_percent = 2

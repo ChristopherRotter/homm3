@@ -1584,8 +1584,11 @@ fn run<S: Sink>(
                 } => Some(state.boat_price(rules, player, *object_type, *anchor)?),
                 AdventureCommand::MoveHero { .. }
                 | AdventureCommand::Walk { .. }
-                | AdventureCommand::Revisit { .. } => None,
+                | AdventureCommand::Revisit { .. }
+                | AdventureCommand::Dig { .. } => None,
             };
+            // E09 T82 (TWN-DIG-001): whether a dig may find the Grail, for its finder after it.
+            let digging = crate::town::dig::digs_for_grail(state, &command);
             // The acting player's stream (ADR-0017 point 4; E08 T105a1): a visit's draw, a
             // jump's exit, comes from it, after the whole command is checked. The day of the week
             // is the calendar's (E08 T115b: the Idol's and the Temple's amounts).
@@ -1605,6 +1608,7 @@ fn run<S: Sink>(
                 state.pay_price(player, price, sink);
             }
             state.settle_outcome(rules, player, outcome, sink);
+            crate::town::dig::found(state, player, digging);
             Ok(())
         }
     }

@@ -489,7 +489,12 @@ pub mod wire;
 /// facts now, or none once the player has it no more), right after its `GameDecision`'s place
 /// whenever a hero's facts as the engine projects them (`h3_game::own_facts`) are not what the
 /// player was last told: a fold keeps `HeroInfo::facts` current.
-pub const PROTOCOL_VERSION: u32 = 127;
+/// v128 (E09 T82a, the town lane's, `cross-lane`; E24 M8 T3b and T3c took v126 and v127; the
+/// town epic's design note §149, §153): the dig (TWN-DIG-001), `AdventureCommand::Dig` and its
+/// four refusals (`NotFullDay`, `BackpackFull`, `Water`, `NotDiggable`), and `AdventureEvent::Dug`
+/// (the Hole's type and tile, folded as an object drawn there and the tile's hole; whether the
+/// Grail was found to the hero's team alone, never where it lies).
+pub const PROTOCOL_VERSION: u32 = 128;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

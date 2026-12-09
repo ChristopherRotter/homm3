@@ -268,6 +268,12 @@ pub enum AdventureCommand {
         /// The hero.
         hero: u16,
     },
+    /// Digs for the Grail under a hero of the actor's (TWN-DIG-001, E09 T82, v128): a Hole on its
+    /// tile, the Grail to it if it lay there, its points 0.
+    Dig {
+        /// The hero.
+        hero: u16,
+    },
     /// `MoveHero` streamed (GAM-DEC-014, ADV-MOV-013; F5, v112): the same checks, its first step
     /// at once, the rest a walk in progress the host steps on and the actor may stop
     /// ([`Answer::Stop`]).
@@ -1030,6 +1036,14 @@ pub enum AdventureReject {
     BoatTileTaken {},
     /// The hero stands on no object to visit again (E08 T105b2).
     NothingToRevisit {},
+    /// The digging hero has moved today (E09 T82, v128).
+    NotFullDay {},
+    /// The digging hero's backpack is full.
+    BackpackFull {},
+    /// The digging hero is at sea.
+    Water {},
+    /// The digging hero's tile cannot be dug.
+    NotDiggable {},
 }
 
 /// Why a hero cannot stand on a tile (`h3_adventure::StandError`).

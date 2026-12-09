@@ -1088,6 +1088,7 @@ mod capture;
 mod command;
 mod cover;
 mod custom;
+mod dig;
 mod events;
 mod garrison;
 mod gate;

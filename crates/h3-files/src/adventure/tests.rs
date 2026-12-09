@@ -415,6 +415,14 @@ fn commands_round_trip_through_their_text() {
             }),
             "1 revisit 4",
         ),
+        // Format v39 (E09 T82): a dig, by its hero.
+        (
+            PlayerId::new(0),
+            GameCommand::Adventure(AdventureCommand::Dig {
+                hero: HeroId::new(3),
+            }),
+            "0 dig 3",
+        ),
         // Format v3 (E08 T19b1): a battle command, the battle replays' text without the side.
         (
             PlayerId::new(1),
@@ -639,6 +647,10 @@ fn commands_round_trip_through_their_text() {
         "0 revisit h1",
         "0 revisit 70000",
         "0 revisit 1 2",
+        "0 dig",
+        "0 dig h1",
+        "0 dig 70000",
+        "0 dig 1 2",
         "0 town",
         "0 town build",
         "0 town build 2",

@@ -408,3 +408,29 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Defaults: faithful = fixed, strict-fixed = fixed
 - Regression test: `crates/h3-adventure/src/state/tests/obelisks.rs`, `twn_quirk_32_an_obelisk_past_the_cap_is_never_marked`
 - Decided by / date: the user, 2026-12-04 (TWN-Q43); entered by E09 T80a, 2026-12-08
+
+### TWN-QUIRK-33 — The dig's full day after the hero screen
+- Class: fix, no flag (quirk candidate T-39, fixed by construction: the engine has no hero screen; the user's classification at T74, decision 285)
+- Context / rules affected: town and adventure, the dig (TWN-DIG-001; E09 T82a)
+- Original behavior: the hero screen's close (0x4E1A33) rewrites the hero's day's maximum (+0x49) alone when its movement artifacts changed, the points left (+0x4D) kept; the dig's full-day test (`dig_full_day_test` 0x40ECE7) then finds them unequal, and a hero that has not moved is refused the dig (GENRLTXT 57) for that day.
+- Intended/expected behavior: an artifact moved changes neither the points nor the day's maximum (the maximum moves only at the turn's start, a boarding or a landing and with the Stables and the like), so a hero that has not moved digs after any artifact moves.
+- Impact: a hero that swaps a movement artifact (the Boots of Speed, say) in the hero screen before digging, without moving; the shipped maps alike.
+- Community status: the wiki and VCMI 1.7.5 are silent (VCMI's full-day test compares with the hero's movement maximum as it stands).
+- Sources: code reading (E09 T73; survey `docs/rules/surveys/E09-travel-grail.md` §7, §12.2 T-39); batch TWN-8's row TWN-8-5 (`experiments/results/E09-batch-8c.md`, `-8c-run2.md`; survey §13.1: T-39 observed, 2 600 points and a maximum of 2 000 after the Boots taken off, the dig refused).
+- Flag: none (fixed in every profile)
+- Defaults: faithful = fixed, strict-fixed = fixed
+- Regression test: `crates/h3-adventure/src/town/dig/tests.rs`, `a_dig_lays_a_hole_spends_the_day_and_never_digs_there_again` (the full-day test on the points and the maximum alone)
+- Decided by / date: the user, 2026-12-05 (decision 285, T74); entered by E09 T82a, 2026-12-08
+
+### TWN-QUIRK-35 — The dig on a hidden event's tile tells of the event
+- Class: faithful, no flag (harmless and accepted: a view's leak, as the landing's, ADV-SEA-003; the user at E09 T82a, 2026-12-08, decision 308)
+- Context / rules affected: town and adventure, the dig (TWN-DIG-001; E09 T82a) and the events' fog (ADV-FOG-007)
+- Original behavior: an event's entrance tile has the tile class 26 whoever it fires for, so `tile_diggable` 0x4FCCF0 refuses a dig there (GENRLTXT 98); a hero standing on an event that does not fire for its colour (a colour the event leaves out, or a human or computer flag) is refused, which tells its player that an event lies there before it fires.
+- Intended/expected behavior: the same; the refusal (`NotDiggable`) and the dig's absence from the listing tell of the event under the hero, as the landing's refusal tells of one on a coastal tile.
+- Impact: a hero on an event's tile that has not fired for it (few maps: an event of chosen colours, or one for humans or computers alone).
+- Community status: VCMI 1.7.5's `diggingStatus` tests the tile's objects (an event among them, refused likewise); the wiki is silent.
+- Sources: code reading (E09 T73; survey `docs/rules/surveys/E09-travel-grail.md` §6, §7: `tile_diggable` and the class 26 on an event's entrance, the Grail's candidates' test at the new game); the events' property test in `h3-game` found the leak (E09 T82a).
+- Flag: none (kept in every profile)
+- Defaults: faithful = kept, strict-fixed = kept
+- Regression test: `crates/h3-adventure/src/town/dig/tests.rs`, `the_refusals_come_in_the_originals_order_each_free` (an event's tile not diggable); `crates/h3-game/src/tests/events.rs`, `a_hidden_event_changes_nothing_a_player_sees_until_it_fires` (the dig on the event's tile its one exception)
+- Decided by / date: the user, 2026-12-08 (decision 308, E09 T82a); entered by E09 T82a, 2026-12-08

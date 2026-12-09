@@ -1130,7 +1130,9 @@ cancel = "iCancel.def"
 # The army dialog (E24 M6 T1c1, docs/epics/E24-design-m6.md §6.3: `garrison_dialog_create`
 # 0x5CE830, `army_full_dialog_create` 0x5D0B40): its background in the viewing player's colours,
 # the upper bar's crest, the slots' pictures and frames (a creature's frame its number + 2), the
-# counts', the title's and the status line's fonts, the status line, Split and OK.
+# counts', the title's and the status line's fonts, the status line, Split and OK; since E24 M6
+# T4a a map garrison's exchange's title font and its picture of the garrison
+# (`garrison_exchange_create` 0x5D0E00, design-m6 §6.15).
 [army]
 picture = "garrison.pcx"
 crest = "crest58.def"
@@ -1138,6 +1140,8 @@ slots = "twcrport.def"
 creature_frame = 2
 count_font = "Verd10B.fnt"
 title_font = "medfont.fnt"
+exchange_title_font = "bigfont.fnt"
+exchange_picture = "AVCgar10.def"
 status = "TStatBar.pcx"
 status_font = "smalfont.fnt"
 font_palette = "game.pal"
