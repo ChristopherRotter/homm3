@@ -951,3 +951,16 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Defaults: faithful = on (Advanced), strict-fixed = off (Basic); E35's two ERA profiles off (E35 increment 3)
 - Regression test: `crates/h3-pack`'s `ulands_wisdom_is_fixed_in_strict_fixed` (the harvested packs, every expansion); the override's shape `crates/h3-content`'s `a_gated_skills_override_applies_only_where_the_profile_fixes_the_quirk`, the gap-fill's `crates/h3-harvest`'s `harvests_data_quirk_fixes`
 - Decided by / date: the user 2026-12-06 (E12 decisions 33, 34); recorded by E12 T4b, the flag built by E12 T4c (2026-12-07)
+
+### ADV-QUIRK-81 — A Seer's reward that cannot be given is lost with the price
+- Class: **fix-optional** (the user, 2026-12-09, E12 decision 48, ADV-Q73: against the recommendation of the original in every profile)
+- Context / rules affected: adventure, ADV-QST-005 (the Seer's reward; E12 T15), ADV-RWD-001 (a reward record's limits), ADV-QST-004 (the visit's order)
+- Original behavior: a Seer's Hut whose quest's check passes asks its question and, accepted, takes the price first (the quest's take, vtable +0xC: artifacts, creatures or resources), then gives its reward by `seer_reward_give` 0x573C80, whose limits are the reward records' (`grant_rewards`, D-37, D-38): a spell without a Spell Book, above Wisdom + 2 or known, a secondary skill with eight known and not among them, an artifact with 64 in the backpack give nothing. The quest is completed all the same: the price is paid and the reward lost (5 of the 6 shipped spell rewards need Advanced or Expert Wisdom).
+- Intended/expected behavior: a hut whose reward its record would give nothing of asks no question: the visit ends after its text as a failing check's, the quest kept (the take never paid). A reward of nothing, or one partly given (spell points held to 999, experience past the last level, creatures through the army dialog), is no such reward.
+- Impact: gameplay-altering (small): a player that accepts loses the price for nothing; the computer values such a reward 0 and its answer follows.
+- Community status: not documented as a bug; the original's hut gives no hint before the question.
+- Sources: code reading (`seer_hut_visit` 0x573670, its completion step: the take, then `seer_reward_give`; survey `docs/rules/surveys/E12-objects.md` §1.2, the visit's step 5 and the rewards' table; E31's reading of `seer_reward_give`, its branches re-checked at E12 T1); design note `E12-design.md` §22.
+- Flag: `quirk.adventure.seer_reward_lost` (`SEER_REWARD_LOST`, `QuirkFlag(85)`; registered by E12 T13b, E12 decision 49; read by the Seer's visit from E12 T15)
+- Defaults: faithful = on (the price taken, the reward lost), strict-fixed = off (no question while the reward cannot be given)
+- Regression test: E12 T15's Seer's visit tests (`crates/h3-adventure`), both ways; until then the registry's `registry_lookup_and_bitset` (`crates/h3-content/src/quirks.rs`) holds its position
+- Decided by / date: the user 2026-12-09 (E12 decision 48, ADV-Q73); the flag registered by E12 T13b (2026-12-09)

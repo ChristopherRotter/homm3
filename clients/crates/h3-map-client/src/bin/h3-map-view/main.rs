@@ -6,7 +6,7 @@ use std::process::ExitCode;
 
 use h3_map_client::{
     army, creature, gate, hall, hero, meeting, play, records, recruit, render, sequences,
-    situation, split, town, town_frames, window,
+    situation, split, town, town_frames, town_window, window,
 };
 
 const USAGE: &str = "\
@@ -167,6 +167,16 @@ commands:
           kept part's; the hall's and the dialog's items checked against the kept ones (a
           difference fails); the hall, the kingdom's resource bar, the dialog and the map's arrow
           at the kept pointer.
+  fort <kept.toml> --out <png> [--install <dir>] [--map <dir>] [--packs <dir>]
+  guild <kept.toml> --out <png> [--install <dir>] [--map <dir>] [--packs <dir>]
+          draws the fort's window or the Mage Guild's (E24 M7 T5c1) at a still of the original's:
+          the still's entry in <map>/town/fort.toml or guild.toml gives its situation, begun by
+          the engine, its town, its hovers and a point pressed (right: held); the town's
+          buildings, the fort's counts and Portal and the guild's counts the engine's (checked
+          against the kept live part clients/map/town/kept/<fort|guild>-<id>.toml), the treasury
+          and the guild's spells (the original's draw) the kept part's; the window's items and
+          what the press opened (the hire, a box) checked against the kept ones; the window, the
+          kingdom's resource bar, the press's dialog and the map's arrow at the kept pointer.
   town-frames <id> --out <dir> [--install <dir>] [--map <dir>]
           replays a town sequence (<map>/town/sequences.toml, E24 M7 T2c1) without the original:
           its kept live part (<map>/town/timelines/<id>-live.toml) and situation give the town,
@@ -325,6 +335,20 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
+        Some((command, rest)) if command == "fort" || command == "guild" => {
+            let kind = if command == "fort" {
+                town_window::Kind::Fort
+            } else {
+                town_window::Kind::Guild
+            };
+            match town_window::Options::parse(kind, rest) {
+                Ok(options) => town_window::run(&options),
+                Err(message) => {
+                    eprintln!("{message}");
+                    ExitCode::from(2)
+                }
+            }
+        }
         Some((command, rest)) if command == "hall" => match hall::Options::parse(rest) {
             Ok(options) => hall::run(&options),
             Err(message) => {

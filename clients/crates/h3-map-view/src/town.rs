@@ -430,7 +430,9 @@ pub fn step_index(at: u32) -> Option<u32> {
 pub mod build;
 pub mod describe;
 pub mod dwelling;
+pub mod fort;
 pub mod growth;
+pub mod guild;
 pub mod hall;
 pub mod hover;
 pub mod panel;

@@ -57,4 +57,5 @@ pub mod town;
 pub mod town_frames;
 mod town_play;
 mod town_screen;
+pub mod town_window;
 pub mod window;

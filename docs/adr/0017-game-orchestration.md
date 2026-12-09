@@ -1262,6 +1262,12 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    the last, or at the stop, the decision closes (`DecisionClosed`, before the end's events) and
    the end follows, which may open the next decision. While it is open the game's end is not
    checked (GAM-END-006): a walk is one move's checks, after its end.
+   **E12's increment 2** (design note `E12-design.md` §21): a quest's question is an offer,
+   `OfferKind::Quest { reward }` (a hut's reward, none for a guard), the visitor's owner's
+   pending decision as every offer's; the original asks a human (yes completes, no leaves all but
+   the visited bit) and its computer completes a hut's quest when the reward's value less the
+   quest's price is above 0, a guard's whenever the check holds (`h3_game::computer`, E31's port).
+   A hut's creatures without room open the army dialog (GAM-DEC-004).
 7. **Simultaneous play is designed for, not built.** Built now: turn groups, streams per player,
    pending decisions. **Not decided** (deferred to the increment that builds it): the target
    that commands of the players of one group commute (any interleaving, the same state hash; a
@@ -1880,6 +1886,10 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
     an object visit, set for every object, a hero met or attacked, a boat boarded and a coast
     landed on, never a guard's attack; the hero a map event's record was given to; the monster an
     action removed) and `AdventureOutcome::flagged_mine`.
+    **E12's increment 2** (design note `E12-design.md` §20, §22): a completed quest's take crosses
+    by outcome: the resources as the outcome's losses (the check holds them, so never below 0), the
+    artifacts and creatures from the hero by the adventure; then the hut's reward record as any
+    record's (ADV-RWD-001), its hero half through `h3_heroes::grant`.
 11. **Battles through the game** (increment 3; ADR-0013 point 5). The game builds the
     `BattleSetup`: the armies from the adventure (a monster's stacks by its split), each hero's
     `BattleHero` and war machines from `h3-heroes`, the battlefield from the tile in the
@@ -2038,6 +2048,10 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
     at the entrance (E13-11), the deck for both sea banks, the Shipwreck's from the coast (E13-5),
     the survivors left by slot after a retreat (E13-9), the worn machines not on the field
     (E13-3).
+    **E12's increment 2** (design note `E12-design.md` §23): `end_battle` gives the adventure the
+    battle's result, the sides' owners and the heroes' types, which set the hero quests' records (a
+    side's win or a draw, every battle: A-69 fixed); a monster's removal by a hero (won or drawn,
+    let flee, joined) sets a monster quest's first player.
 12. **A hero's route past today's reach** (F4, MCL-Q88; the user at F4's checkpoint, 2026-12-05;
     ADV-MOV-012). `h3_adventure::AdventureState::route` answers a hero's path to a tile: the
     original's mouse search (`pathfinder_run` 0x56B440 in mode 0, run by the computer's port,
@@ -2611,3 +2625,6 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
   `TakeOver { player }` (GAM-END-009), and point 9's versions as built for E12 increment 1 (map
   import v35 to v37, the adventure ruleset part v30 and v31, replay format v38, protocol v124).
   Designed in E12 T5 (design note `E12-design.md` §12), accepted at ADV-Q71, built by E12 T9b.
+- 2026-12-09 (E12 T13 `shared/`; E12 decisions 7, 12, 14, 46, 48, 50; ADV-Q73): points 6,
+  10 and 11 for E12's increment 2, the quests. Drafted in E12 T12 (design note `E12-design.md`
+  §18 to §35), accepted at ADV-Q73.

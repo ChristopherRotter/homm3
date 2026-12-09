@@ -173,6 +173,7 @@ pub const REGISTRY: QuirkRegistry = QuirkRegistry::new(&[
     "quirk.adventure.stopped_flight_unguarded",
     "quirk.town.castle_gate_any_visitor",
     "quirk.content.uland_advanced_wisdom",
+    "quirk.adventure.seer_reward_lost",
 ]);
 
 /// Q-0003: creatures of a side without a hero never get lucky strikes (BAT-LCK-002).
@@ -701,6 +702,15 @@ pub const CASTLE_GATE_ANY_VISITOR: QuirkFlag = QuirkFlag(83);
 /// `quirk.content` flag (ADR-0007, amendment E04b T8e).
 pub const ULAND_ADVANCED_WISDOM: QuirkFlag = QuirkFlag(84);
 
+/// ADV-QUIRK-81 (E12 decisions 48, 49, the user at ADV-Q73; design note `E12-design.md` §22): a
+/// Seer's Hut takes its quest's price before it gives its reward (`seer_hut_visit` 0x573670, the
+/// take, then `seer_reward_give` 0x573C80), so a reward the hut's record would give nothing of (a
+/// spell the hero cannot learn, a secondary skill it cannot learn or raise, an artifact with 64 in
+/// the backpack) is lost with the price paid. Off: such a hut asks no question, its quest kept.
+/// Class `fix-optional`; registered by E12 T13b, read by the Seer's visit from E12 T15
+/// (ADV-QST-005).
+pub const SEER_REWARD_LOST: QuirkFlag = QuirkFlag(85);
+
 /// The prefix of the flags of data quirks: a gated override names one of them (`fixes`), and
 /// rule code never reads them (ADR-0007, amendment E04b T8e).
 pub const DATA_QUIRK_PREFIX: &str = "quirk.content.";
@@ -743,7 +753,7 @@ mod tests {
 
     #[test]
     fn registry_lookup_and_bitset() {
-        assert_eq!(REGISTRY.len(), 85);
+        assert_eq!(REGISTRY.len(), 86);
         assert_eq!(
             [
                 "quirk.adventure.flight_reads_hidden",
@@ -786,6 +796,7 @@ mod tests {
                 "quirk.adventure.stopped_flight_unguarded",
                 "quirk.town.castle_gate_any_visitor",
                 "quirk.content.uland_advanced_wisdom",
+                "quirk.adventure.seer_reward_lost",
             ]
             .map(|name| REGISTRY.lookup(name)),
             [
@@ -829,6 +840,7 @@ mod tests {
                 STOPPED_FLIGHT_UNGUARDED,
                 CASTLE_GATE_ANY_VISITOR,
                 ULAND_ADVANCED_WISDOM,
+                SEER_REWARD_LOST,
             ]
             .map(Some)
         );
@@ -1032,7 +1044,7 @@ mod tests {
         }
         // The positions stay taken, so the flags after them keep their indices
         // (`registry_lookup_and_bitset`), and the flags that exist are every other position.
-        assert_eq!(REGISTRY.len(), 85);
+        assert_eq!(REGISTRY.len(), 86);
         assert_eq!(
             [
                 REGISTRY.names[9],
@@ -1046,7 +1058,7 @@ mod tests {
             REGISTRY
                 .flags()
                 .map(QuirkFlag::index)
-                .eq((0..85).filter(|i| ![9, 10, 14, 30].contains(i)))
+                .eq((0..86).filter(|i| ![9, 10, 14, 30].contains(i)))
         );
         // A registry without retired flags has them all.
         assert!(TEST.flags().map(QuirkFlag::index).eq(0..2));

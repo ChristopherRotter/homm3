@@ -8,6 +8,15 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-09 (the adventure lane, E12 T13b, `shared/e12-t13b`, `cross-lane` with the user's consent,
+  E12 decision 49; **changed in your crate, for your review; nothing to do**): a fix-optional quirk
+  flag `quirk.adventure.seer_reward_lost` (`SEER_REWARD_LOST`, `QuirkFlag(85)`, the registry's 86
+  positions; ADV-QUIRK-81: a Seer's reward that cannot be given is lost with the price, on in
+  `faithful`, off in `strict-fixed`; no code reads it before E12 T15) moved `faithful`'s core hash
+  (the SoD set) `0x1fd02fa65de7d89f` → `0x0fade538de3250ff`; `strict-fixed`'s is unchanged (an off
+  flag sets no bit). No encoding change: the core ruleset hash version stays v55; the synthetic
+  pack's unchanged. Your `tests/record.rs` pin moved with it. Nothing on the wire.
+
 - 2026-12-09 (the map-client lane, E24 M8 T3d, `map-client/e24-m8-t3d`, `cross-lane` with the
   user's consent; **changed in your crates, for your review; nothing to build**): protocol
   **v129**, `ServerMessage::GameArmies { n, armies }` (`wire::game::ArmyTold`,

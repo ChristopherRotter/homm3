@@ -746,3 +746,27 @@ restarted once before the harness's setup (nothing lost).
   unbuilt growth, the guild's silent resource bar and the refused book's missing window among them.
 - **Checked:** `test_h3map` (73 tests, `master` merged: its three `HeroScreens` tests, failing on
   T5a's `master`, pass since sub1's #1552), the client workspace's `check.sh`, the scoped verify.
+
+### M7 T5c1 — the fort's window and the Mage Guild drawn: the stills (2026-12-09)
+
+On `map-client/e24-m7-t5c1` (from `master` after T5b's #1556). T5c offered cut at the fort's
+stills, the fort whole, all stills or whole; the user took all 43 stills (T5c1), the sequences
+T5c2. The original data staged from the user's machine at the start; the VM restarted once
+(the setup's baseline lost: CI's run on `master` stands).
+
+- **Built** (design §7.33): `h3_map_view::town::fort` (`rows`, `Creature`, `growths`, `Fort`:
+  `open`, `hover`, `text`, `hires`, `row_of`) and `town::guild` (`slots`, `Guild`: `open`,
+  `hover`, `press`, `slot_of`; `text`, `aurora_text`), `TownLayout`'s `fort` and `guild`; the keys
+  `map.town.fort-*` and `map.town.guild-*`, the map client's `spell-text` family; `h3-map-view
+  fort` and `guild` (`h3-map-client`'s `town_window`), `h3map.py drawn`'s `drawn_windows`; the
+  item check reads a button's own disabling (0x20).
+- **Read again:** the constructors' `text_item_create` arguments (the alignments), the fill's
+  formats ("%d", "-%d" 0x68C47C, "%s %d"), the hover's "%s %s" 0x660344 and GENRLTXT 715's "%s".
+- **Drawn:** 41 stills exact (the 25 fort's: every faction's few and all, the Citadel's title, the
+  Portal's eight rows, the hovers, a hire by a left and a right press, the unbuilt row's press,
+  the Portal's hire; 16 of the guild's: every faction's, the Conflux plain and with the Aurora, a
+  forbidden level, a spell's two boxes, an empty scroll's press). The book's two (its box over
+  the town screen) to T5c2.
+- **Cross-lane** (the user's consent): the battle client's `the_committed_catalogue_parses` lists
+  the catalogue's new table (CASTINFO), as T4c1 did; the client lane's inbox told.
+- **Checked:** the unit tests, `check.sh`, the scoped verify (`check-lane --cross-lane`).
