@@ -4,24 +4,28 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) is refined: T3 to T11 in the epic file, T3 to T7 done (T5's checkpoint ADV-Q71, 2026-12-07: E12 decisions 36 to 40, the design note `E12-design.md`; T6 the drafts applied; T7 the Sign); T8 cut in three by the user (decision 41: class 80 typed last), T8a to T8c done (T8b: decision 42, batch MOB-1's row 7 for a flight over a hero on a Sanctuary; T8c: class 80 typed, map import v36); T9 done (the class rule, map import v37); T9b done (the host's take-over, replay format v38, protocol v124); T10 done (batch MOB-1 whole, every row the reading's; decision 43: no flight over another owner's hero on a Sanctuary); T11 done (the audit, decision 44): **increment 1 closed** (`E12-archive.md`). **Increment 2** (the quests): T12 below, its design note; the build's tasks cut at its checkpoint. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
+**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) is refined: T3 to T11 in the epic file, T3 to T7 done (T5's checkpoint ADV-Q71, 2026-12-07: E12 decisions 36 to 40, the design note `E12-design.md`; T6 the drafts applied; T7 the Sign); T8 cut in three by the user (decision 41: class 80 typed last), T8a to T8c done (T8b: decision 42, batch MOB-1's row 7 for a flight over a hero on a Sanctuary; T8c: class 80 typed, map import v36); T9 done (the class rule, map import v37); T9b done (the host's take-over, replay format v38, protocol v124); T10 done (batch MOB-1 whole, every row the reading's; decision 43: no flight over another owner's hero on a Sanctuary); T11 done (the audit, decision 44): **increment 1 closed** (`E12-archive.md`). **Increment 2** (the quests): T12 done (its design note `E12-design.md` §18 to §35, the checkpoint ADV-Q73, decisions 45 to 50); T13, T13b and T14 below, T15 to T20 in the epic. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
-**E12 T12 — increment 2's design note and drafts** (the quests; the epic's "Increment 2").
-**Scope:** the design note `E12-design.md` from §18 on survey §1 (the quest record, the nine
-checks, the three takes, the Seer's visit and its reward through the army dialog, the deadline,
-the guard and the search's pass, the defeat records, the identifiers, the bans, the log's
-projection, the import's three forms with the two loader crashes, the generated Seer), with
-decisions 12 to 14 and batch MOB-1's rows 1 and 2 as played at T10 (D-95: the part must be loose;
-A-68: the original takes the whole army, the ledger's side of decision 12's fix; A-69 always
-fixed); the ADR drafts (ADR-0015 point 4, ADR-0016 points 1, 4, 6, ADR-0017 points 6, 10, 11;
-survey §1.6) in `adr-drafts/`; the security lines; the build's cut (about 8 tasks, survey §1.6
-"Size"), `AI-STUB-20`'s Seer's Hut and `AI-STUB-23` lifted `cross-lane` (decision 7); the
-user's checkpoint ADV-Q73. Docs only. **Inputs:** the map-client lane's note of 2026-12-08 (E24
-M8 T3b, `QUEUE-ARCHIVE.md`): a quest's texts (a Seer's and a Quest Guard's first, next and done
-texts) are no fact of any event or offer yet; when E12 names them, the session tells them as the
-other map texts (`h3_protocol::session::game::texts`, a `TextKind` of their own; `E24-design-m8.md`
-§8.12): the design note names them and the map-client lane's inbox is told. **Depends on:** T11
-(done). **Status:** ready.
+**E12 T13 — increment 2's drafts applied** (`shared/e12-t13`, docs only; design note §33, round 1).
+**Scope:** the three accepted drafts (`adr-drafts/0015-`, `0016-`, `0017-e12-increment-2.md`) applied to
+ADR-0015 point 4, ADR-0016 points 1, 4, 6 and ADR-0017 points 6, 10, 11 with their history lines and
+the index's acceptance column, then deleted; the glossary (`docs/03-domain.md`: Seer's Hut, Quest
+Guard, quest, mission, quest log); `docs/06-security.md`'s lines (design note §32). **Depends on:**
+T12 (done). **Status:** ready.
+
+**E12 T13b — the lost reward's flag** (`shared/e12-t13b`, `cross-lane`, decision 49; as T4c).
+**Scope:** `quirk.adventure.seer_reward_lost` at `QuirkFlag(85)` (the registry's 86 positions), on
+in `faithful`, off in `strict-fixed`, every expansion; `packs/base/core.toml`'s profiles; the core
+re-hash (the version v55 kept); every lane's goldens' `ruleset_hash` patched (none meets a quest:
+no hut is typed before T19), both bots' records' `engine.core`, `h3-server`'s record pin;
+`ADV-QUIRK-81`'s ledger row (`fix-optional`, decision 48; the rule by T15). Needs no original data.
+**Depends on:** T12 (done); independent of T13. **Status:** ready.
+
+**E12 T14 — the quests' model** (design note §18, §19, §24). **Scope:** the kinds `SeerHut` (tag 55)
+and `QuestGuard` (tag 56; adventure part v32), `Holds::Quest` and the setup's checks, the quests'
+state (adventure state hash v34), the identifiers resolved at the build, the nine checks with
+A-68's creature test; ADV-QST-001, -002, -009; tests by setup (no class typed). **Depends on:** T13.
+**Status:** ready after T13. T15 to T20 follow in the epic's order (`E12-map-objects.md`, "Increment 2").
 
 ## Inbox
 
