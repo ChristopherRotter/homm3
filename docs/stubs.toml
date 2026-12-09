@@ -362,14 +362,6 @@ reason = "A puzzle's decoration counts as on a tile in sight by its masks' tiles
 epic   = "E09"
 
 [[stub]]
-id     = "TWN-STUB-27"
-where  = "crates/h3-game/src/town/grail.rs::town_carrier"
-reason = "The Grail's building's hero is the original's in every profile (E09 T83a, decision 311): the town's visitor whoever owns it, an ally's hero among them, else its garrison hero (town_grail_build 0x5D30D0, TWN-QUIRK-36). The user chose fix-optional: strict-fixed takes the owner's visitor, else the garrison hero (carrier's any_visitor false, built and tested). The flag quirk.town.grail_any_visitor (QuirkFlag(85), on in faithful) comes with T83b's shared pull request (the registry, the harvester's profiles, packs/base/core.toml, the goldens re-hashed); until then town_carrier and the listing (offer.rs::legal_builds) pass any_visitor true"
-epic   = "E09"
-
-# --- ai (AI-STUB-<n>) ---
-
-[[stub]]
 id     = "AI-STUB-1"
 where  = "crates/h3-battle/src/world.rs::determinized"
 reason = "A search agent's world (E06 T8b, ADR-0025 point 12a) places the other side's hidden spell obstacles again by their rule, but keeps their number and value: the cast is public, while the number of pits or mines and a mine's value follow the caster's mastery, which is private. A world should take them from the guessed hero's mastery (the cast's rule) instead; the twin tests vary only the hexes. Also kept: a random caster's last drawn spell for stacks other than the active one (Casts::last), which only the computer's cast choice reads, never a rule or a search. Moved to E25 at E06's last checkpoint (the user, 2026-10-27): it matters only to a search trained on its own choices. Two more gaps found by E06 T9b's review (the user, 2026-10-27: E25's, with this one), each against ADR-0025 point 12a.2 (its third, the magic limits recomputed with the guess, closed 2026-10-28: a world keeps what the battle forbids every caster, BAT-MAG-061, BAT-MAG-062): a world keeps the true other hero's morale and luck modifiers (`BattleState::modifiers`, BAT-HER-003: built from its private effects at the start), so two battles that differ only in its artifacts give different worlds; and without a guess (a scenario batch, a hero type outside the distribution) `public` only removes war-machine control, so the other side's commanded Ballista, tent or Catapult acts automatically in every world"

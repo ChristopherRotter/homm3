@@ -456,7 +456,7 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Impact: gameplay in team games only (an ally's hero on the player's town's entrance in the player's turn); the shipped maps alike.
 - Community status: the wiki and VCMI 1.7.5 are silent on an ally's hero (VCMI's build reads the town's visiting hero).
 - Sources: code reading (E09 T12a, T73; survey `docs/rules/surveys/E09-travel-grail.md` §8.1; re-read at E09 T83a: 0x5D30D4 to 0x5D3126); no batch row.
-- Flag: `quirk.town.grail_any_visitor` (`QuirkFlag(85)`), with E09 T83b's `shared/` pull request; until then the original's in every profile (`TWN-STUB-27`)
+- Flag: `quirk.town.grail_any_visitor` (`QuirkFlag(86)`; E12 T13b took 85), registered by E09 T83b's `shared/e09-t83b` (#1574) and read by `h3_game`'s `town::grail::any_visitor` since T83b (`TWN-STUB-27` lifted)
 - Defaults: faithful = on (the visitor whoever owns it), strict-fixed = off (the owner's visitor, else the garrison hero)
-- Regression test: `crates/h3-game/src/town/tests/grail_building.rs`, `the_visitor_hides_the_garrison_heroes_grail_and_an_allys_gives_its_own` (both ways of `town::grail::carrier`; the ally's Grail taken through the game; E09 T83a)
+- Regression test: `crates/h3-game/src/town/tests/grail_building.rs`, `the_visitor_hides_the_garrison_heroes_grail_and_an_allys_gives_its_own` (both ways of `town::grail::carrier`; through the game the ally's Grail taken with the flag on and passed over with it off; E09 T83a, T83b)
 - Decided by / date: the user, 2026-12-09 (decision 311, E09 T83a); entered by E09 T83a, 2026-12-09

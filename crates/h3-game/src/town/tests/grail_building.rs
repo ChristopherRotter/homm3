@@ -30,10 +30,25 @@ use crate::{
 const GRAIL: usize = 9;
 const TOWN_HALL: usize = 1;
 
-/// The learning tests' rules with the core's Grail (`t:grail`, carried in the backpack only).
+/// The learning tests' rules with the core's Grail (`t:grail`, carried in the backpack only);
+/// `TWN-QUIRK-36`'s flag off, as the test pack's profile has it.
 fn rules() -> GameRuleset {
+    rules_flagged(false)
+}
+
+/// [`rules`] with `TWN-QUIRK-36`'s flag `quirk.town.grail_any_visitor` on (the original's, as
+/// `faithful` has it) or off.
+fn rules_flagged(any_visitor: bool) -> GameRuleset {
     rules_with(
         |core| {
+            if any_visitor {
+                let profile = core
+                    .profiles
+                    .iter_mut()
+                    .find(|p| p.key == crate::tests::key("t:faithful"));
+                let quirk = ("quirk.town.grail_any_visitor".into(), true);
+                profile.unwrap().quirks.push(quirk);
+            }
             core.artifacts.push(ArtifactDef {
                 key: ContentKey::parse("t:grail").unwrap(),
                 name: "Grail".into(),
@@ -215,17 +230,41 @@ fn the_visitor_hides_the_garrison_heroes_grail_and_an_allys_gives_its_own() {
     // Without `TWN-QUIRK-36`: another player's visitor is passed over for the garrison hero.
     assert_eq!(carrier(&game, core, (blue, red), (RED, false)), red_s);
     assert_eq!(carrier(&game, core, (blue, None), (RED, false)), None);
-    // Through the game, the original's: an ally's hero visiting red's T0 gives up its Grail to
-    // red's build, told to its owner.
+    // Through the game with the flag on (the original's, `faithful`'s): an ally's hero visiting
+    // red's T0 gives up its Grail to red's build, told to its owner.
     let mut allied = carrying(&rules, 1);
     allied.players[1].team = 0;
     allied.heroes[0].pos = Pos::new(2, 2, 0);
     allied.heroes[1].pos = ENTRANCE;
-    let mut game = self::game(&rules, &allied);
+    let on = rules_flagged(true);
+    let mut game = self::game(&on, &allied);
     assert_eq!(game.adventure().town_visitor(T0), Some(BLUE_HERO));
-    let events = run(&rules, &mut game, RED, build(T0, GRAIL)).unwrap();
+    assert!(
+        game.town_offer(&on, RED, T0)
+            .unwrap()
+            .buildable
+            .contains(id(GRAIL))
+    );
+    let events = run(&on, &mut game, RED, build(T0, GRAIL)).unwrap();
     assert!(events.contains(&taken(BLUE, BLUE_HERO)), "{events:?}");
-    assert!(!carries(&rules, &game, BLUE_HERO));
+    assert!(!carries(&on, &game, BLUE_HERO));
+    // With it off (`strict-fixed`'s): the ally's visitor is passed over, and with no garrison
+    // hero nothing is offered or built; the ally keeps its Grail.
+    let mut game = self::game(&rules, &allied);
+    assert!(
+        !game
+            .town_offer(&rules, RED, T0)
+            .unwrap()
+            .buildable
+            .contains(id(GRAIL))
+    );
+    let listed = legal_commands(&game, &rules, Actor::Player(RED));
+    assert!(!listed.contains(&build(T0, GRAIL)));
+    assert_eq!(
+        run(&rules, &mut game, RED, build(T0, GRAIL)),
+        Err(GameCommandError::Town(TownCommandError::NoGrail))
+    );
+    assert!(carries(&rules, &game, BLUE_HERO));
 }
 
 /// A battle red's hero (the attacker) and blue's fought, ended by `result`: the winner keeps its

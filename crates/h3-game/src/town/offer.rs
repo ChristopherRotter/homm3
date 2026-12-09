@@ -96,6 +96,8 @@ pub(crate) fn legal_builds<'a>(
     let map = adventure.map();
     let part = rules.towns();
     let core = rules.core();
+    // E09 T83b: `TWN-QUIRK-36`'s flag, once a listing (TWN-GRB-001).
+    let any_visitor = grail::any_visitor(core);
     // E09 T38a2: the hires' player-wide tests, once a listing.
     let hiring = super::hire::hire_slots(state, rules, player);
     // E09 T58a2: the player's count of Marketplaces, at the first window that opens.
@@ -114,9 +116,8 @@ pub(crate) fn legal_builds<'a>(
                 .map(|at| &adventure.heroes()[at]);
             let garrison = adventure.town_hero(town);
             // rule: TWN-GRB-001
-            // stub: TWN-STUB-27
             let heroes = (on_entrance, garrison);
-            let grail = || grail::carrier(state, core, heroes, (player, true)).is_some();
+            let grail = || grail::carrier(state, core, heroes, (player, any_visitor)).is_some();
             let buildable = record.map_or(BuildingSet::EMPTY, |record| {
                 let grail = grail();
                 if record.built_today() && !grail {

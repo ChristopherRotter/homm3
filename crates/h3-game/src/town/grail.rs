@@ -5,7 +5,7 @@
 //! owner's Grail buildings give its heroes (TWN-GRB-002, [`owner_bonuses`]).
 
 use h3_adventure::HeroOnMap;
-use h3_content::Ruleset;
+use h3_content::{GRAIL_ANY_VISITOR, Ruleset};
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_heroes::{ArtifactPlace, HeroChange, TownBonus, grail_place};
 use h3_towns::{BuildingId, Town, TownRuleset};
@@ -23,8 +23,8 @@ pub(crate) type Carrier = (HeroId, PlayerId, ArtifactPlace);
 /// if one stands there, else the garrison hero, and that hero alone is tested, so a visitor
 /// without the Grail hides the garrison hero's). With `any_visitor` (`TWN-QUIRK-36`, the
 /// original's) the visitor whoever owns it, an ally's hero among them; without it only
-/// `player`'s visitor, else the garrison hero (E09 decision 311; the flag waits for T83b,
-/// `TWN-STUB-27`).
+/// `player`'s visitor, else the garrison hero (E09 decision 311; the flag read by [`any_visitor`]
+/// since T83b).
 // rule: TWN-GRB-001
 pub(crate) fn carrier(
     state: &GameState,
@@ -40,7 +40,16 @@ pub(crate) fn carrier(
     Some((on.id, on.owner, place))
 }
 
-/// [`carrier`] of `player`'s `town` as its visitor and garrison hero stand now.
+/// Whether the Grail's building takes the Grail of a visitor whoever owns it (`TWN-QUIRK-36`, the
+/// flag `quirk.town.grail_any_visitor`, on in `faithful`: the original's), else only the town
+/// owner's visitor's (E09 decision 311; T83b, `TWN-STUB-27` lifted).
+// rule: TWN-GRB-001
+pub(crate) fn any_visitor(core: &Ruleset) -> bool {
+    core.quirks().is_enabled(GRAIL_ANY_VISITOR)
+}
+
+/// [`carrier`] of `player`'s `town` as its visitor and garrison hero stand now, the visitor by
+/// [`any_visitor`].
 // rule: TWN-GRB-001
 pub(crate) fn town_carrier(
     state: &GameState,
@@ -52,12 +61,11 @@ pub(crate) fn town_carrier(
     let visitor = adventure
         .town_visitor(town)
         .and_then(|hero| adventure.hero(hero));
-    // stub: TWN-STUB-27
     carrier(
         state,
         core,
         (visitor, adventure.town_hero(town)),
-        (player, true),
+        (player, any_visitor(core)),
     )
 }
 
