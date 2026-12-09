@@ -1062,7 +1062,8 @@ The original's recruit dialog of a town's dwelling (`recruit_dialog_init_town`: 
 after any purchase (design-m7 §7.31, recorded at T5b: `town-hire`, `fort-hire`), while the engine
 closes a hire after a purchase only when its source sells one creature (`GameState::hire`,
 GAM-DEC-008): a town's upgraded dwelling (two creatures) stays open, its decision pending. The
-replay sends `HireAnswer::Close` after a town's purchase (`town_frames::windows`, *provisional*).
+replay sends `HireAnswer::Close` after a town's purchase (`town_frames::windows`, *provisional*),
+and since T5d2 play too (`recruit_play::Recruit`, design-m7 §7.36).
 Options: (a) the client closes it so (play's T5d too); (b) the engine closes a town's hire after
 a purchase as the original (the town lane's, `cross-lane`: the env's legal answers change).
 **Built (a)** meanwhile. **Recommended (b)**: the engine's decisions follow the original's dialogs
