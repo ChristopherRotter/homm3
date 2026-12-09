@@ -1,0 +1,19 @@
+# A map garrison's exchange (E24 M6 T4a; docs/epics/E24-design-m6.md §6.15): Red's hero below
+# Red's garrison (`AVCgar10.def`, class 33, anchor (6, 4), entrance (5, 4)) steps up onto its
+# entrance: the exchange (`garrison_exchange_dialog` 0x5D1130), the garrison's troops removable.
+# Six Unicorns and a Dwarf in the garrison's slots 0 and 1; twelve Pikemen, seven Archers and three
+# Griffins in the hero's slots 0 to 2. Red's town out of the way, so that no visit's scenario test
+# warns of a town lost; Blue's hero far off in the fog.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 0, map_army = [[0, 12], [2, 7], [4, 3]] },
+    { at = [32, 32], owner = 1, class = 1 },
+]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+objects = [
+    { def = "AVCgar10.def", class = 33, at = [6, 4], owner = 0, guards = { army = [[24, 6], [16, 1]] } },
+]
+bonus = "gold"
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

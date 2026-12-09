@@ -1,0 +1,21 @@
+# A map garrison's exchange (E24 M6 T4a; docs/epics/E24-design-m6.md §6.15): garrison-own's with
+# the garrison Blue's and Blue Red's ally (the teams in the map, the engine's, and written into the
+# original's game): the dialog's upper bar Blue's (its crest Blue's), so Red only gives into its
+# empty slots. Green's hero far off an enemy of both (the allies alone would have won by conquest
+# at the step's end).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 0, map_army = [[0, 12], [2, 7], [4, 3]] },
+    { at = [32, 32], owner = 1, class = 1 },
+    { at = [32, 2], owner = 2, class = 2 },
+]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+objects = [
+    { def = "AVCgar10.def", class = 33, at = [6, 4], owner = 1, guards = { army = [[24, 6], [16, 1]] } },
+]
+bonus = "gold"
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]
+teams = [0, 0, 1, 2, 3, 4, 5, 6]
+teams_in_map = true

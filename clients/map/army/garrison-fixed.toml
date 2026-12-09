@@ -1,0 +1,20 @@
+# A map garrison's exchange of a garrison that keeps its troops (E24 M6 T4a;
+# docs/epics/E24-design-m6.md §6.15): garrison-own's with the garrison's removable flag clear (the
+# dialog's owner −1: the crest hidden, the bar no player's, so Red only gives into its empty
+# slots). Red's hero below Red's garrison (`AVCgar10.def`, class 33, anchor (6, 4), entrance
+# (5, 4)) steps up onto its entrance. Six Unicorns and a Dwarf in the garrison's slots 0 and 1;
+# twelve Pikemen, seven Archers and three Griffins in the hero's slots 0 to 2. Red's town out of
+# the way; Blue's hero far off in the fog.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 0, map_army = [[0, 12], [2, 7], [4, 3]] },
+    { at = [32, 32], owner = 1, class = 1 },
+]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+objects = [
+    { def = "AVCgar10.def", class = 33, at = [6, 4], owner = 0, removable = false, guards = { army = [[24, 6], [16, 1]] } },
+]
+bonus = "gold"
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]
