@@ -128,8 +128,8 @@ pub struct MapOffer {
     /// Its map's pictures, which its games tell their viewers as they discover the map (E24 M8
     /// T2b2; ADR-0018 point 8): no client needs the map's file.
     pub pictures: Arc<MapPictures>,
-    /// A test's seeds in place of the OS's (`config::MapOffer::seeds`, E16 M5 T13).
-    #[cfg(test)]
+    /// The operator's seeds in place of the OS's (`config::MapOffer::seeds`: E16 M5 T13 a
+    /// test's, E24 M8 T4b an operator's for test and kit servers).
     seeds: Option<(u64, u64)>,
 }
 
@@ -147,6 +147,7 @@ impl MapOffer {
         // Its profile, ranking and options (E16 M7 T4): a `CompileError` refuses the offer.
         let rules = h3_files::adventure::load_rules_setup(packs, &config.packs, &config.setup())
             .map_err(|e| at(&e))?;
+        pinned_seeds("map", &config.id, config.seeds);
         let (bytes, map) = pinned(config).map_err(|e| at(&e))?;
         Self::build(config, rules, &bytes, map, &h3_map::Limits::default()).map_err(|e| at(&e))
     }
@@ -193,9 +194,21 @@ impl MapOffer {
             info,
             clock,
             pictures,
-            #[cfg(test)]
             seeds: config.seeds,
         })
+    }
+}
+
+/// The operator's warning at the start that the `kind` `id`'s games take `seeds` (E24 M8 T4b:
+/// `config::MapOffer::seeds`), if it pins them: they repeat, and whoever knows the configuration
+/// knows them (ADR-0018 point 8 as amended).
+pub(crate) fn pinned_seeds(kind: &str, id: &str, seeds: Option<(u64, u64)>) {
+    if let Some((game, computer)) = seeds {
+        eprintln!(
+            "h3-server: WARNING: {kind} `{id}` pins its games' seeds (game {game}, computer \
+             {computer}): every game of it repeats and is known to whoever knows the \
+             configuration; for test and kit servers only"
+        );
     }
 }
 
@@ -425,9 +438,10 @@ impl Prepared {
         (origin, watchable): (IpAddr, bool),
         (server, limits, stores): (&config::Server, &config::Limits, Stores),
     ) -> Result<Self, Error> {
-        let (seed, computer_seed) = (os_u64()?, os_u64()?);
-        #[cfg(test)]
-        let (seed, computer_seed) = offer.seeds.unwrap_or((seed, computer_seed));
+        let (seed, computer_seed) = match offer.seeds {
+            Some(seeds) => seeds,
+            None => (os_u64()?, os_u64()?),
+        };
         let tokens = (offer.setup.players.iter().map(|_| token())).collect::<Result<_, _>>()?;
         (stores.ids.reach(game)).map_err(|e| Error(format!("game {game}'s id: {e}")))?;
         let options = GameOptions {
@@ -527,9 +541,10 @@ impl Prepared {
                 open: false,
             },
         };
-        let computer_seed = os_u64().map_err(|e| e.0)?;
-        #[cfg(test)]
-        let computer_seed = offer.seeds.map_or(computer_seed, |(_, computer)| computer);
+        let computer_seed = match offer.seeds {
+            Some((_, computer)) => computer,
+            None => os_u64().map_err(|e| e.0)?,
+        };
         Ok(Self {
             offer,
             game,
