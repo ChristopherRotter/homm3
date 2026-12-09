@@ -62,7 +62,7 @@ mod teach;
 
 pub use change::{
     ArtifactPlace, HeroChange, apply_change, apply_change_limited, backpack_equipped, check_change,
-    lost_war_machine, next_capture,
+    grail_place, lost_war_machine, next_capture,
 };
 pub use choice::{
     ArmyWorth, ComputerReads, TerrainShares, computer_skill_value, computer_takes_new_skill,
@@ -71,8 +71,9 @@ pub use choice::{
 pub use combine::{assemble_changes, check_assemble, check_disassemble, disassemble_changes};
 pub use day::{daily_income, day_mana, owner_town_growth, town_growth};
 pub use derive::{
-    BattleBonuses, MANA_PER_KNOWLEDGE, MAX_JOIN_BONUS, Necromancy, VisitBonus, attack_defense,
-    derive_battle_hero, gained_experience, join_bonus, max_mana, necromancy, power, primary_skills,
+    BattleBonuses, MANA_PER_KNOWLEDGE, MAX_JOIN_BONUS, Necromancy, TownBonus, VisitBonus,
+    attack_defense, derive_battle_hero, gained_experience, join_bonus, max_mana, necromancy, power,
+    primary_skills,
 };
 pub use details::{
     ArtifactInstance, HeroDetails, OfferLevels, PrimarySkill, catapult, validate,

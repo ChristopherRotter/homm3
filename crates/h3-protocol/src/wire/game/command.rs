@@ -917,8 +917,8 @@ pub enum TownReject {
     Built {},
     /// It is forbidden in this town.
     Forbidden {},
-    /// The Grail's building, which the hall never builds.
-    Grail {},
+    /// The Grail's building while the town's hero carries no Grail (protocol v130).
+    NoGrail {},
     /// Not every building it requires was ever built.
     Requirements {},
     /// A Capitol while the player holds another.

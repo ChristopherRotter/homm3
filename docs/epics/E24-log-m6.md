@@ -735,3 +735,61 @@ owner the ally's details and army, not its facts), T4b4 the meeting in play. No 
   hero screen does not show; the items in the executable's order and places, before SoD, the
   ally's arrow; the open's fill and "%dk"; every hover text; the buffer through the open).
 
+
+### M6 T4b2a — the meeting's boxes and its portraits' hero screens (2026-12-09)
+
+On `map-client/e24-m6-t4b2` (stacked on T4b1's #1569). T4b2 cut by the user at its start in two:
+T4b2a the presses that change nothing (the boxes, the creature dialog held, the portraits' hero
+screens), T4b2b every move and OK's close. No engine change.
+
+- **Read** (design §6.17; `docs/exe/map.toml`): `swap_manager_proc` 0x5AFDF0's presses whole
+  (one switch for both buttons), the right branches of `swap_army_click`, `swap_worn_click` and
+  `swap_backpack_click`, `swap_manager_create`'s +0x5C/+0x5D, `experience_for_level` 0x4DA3A0
+  and `swap_network_sync` 0x5AFBF0 whole (named), `swap_army_frames` 0x5AEDC0's start, and the
+  message buffer's writers among the boxes. Found: **the shared primary skills' pictures show the
+  visited hero's box**; **the Spell Book's right press says "This item can't be traded."**; a
+  portrait opens its hero's screen (Dismiss disabled) **by either button**; the Quest Log's right
+  press shows nothing; the backpack's right press passes an owner test the worn positions' do not;
+  a left press ends with the screen's refresh (its last number in the buffer), a right press's
+  box formatted in the buffer (the specialty's, experience's, spell points', a skill's, luck's)
+  leaves its text there. Observed: after the hero screen closes the meeting takes a mouse move at
+  the pointer's place (`portrait-exit`: "Empty" in the line and the buffer).
+- **Built:** `h3_map_view::meeting::pressed` (`Pressed`), `Opening`, `Answer`, `child`,
+  `Open::press`, `release`, `right_release`, `key`, `key_up`, `give`, `refresh` (the buffer's two
+  rules); `hero::Child::draws` and `boxes` (moved out of `hero::Open`, shared); the key
+  `map.meeting.box.untraded` (GENRLTXT 22); `h3-map-view meeting` with the hero screen's inputs,
+  hosting a portrait's hero screen through `crate::hero::Run` (`new`, `show`), `step`, `parts`
+  and `load` (out of `hero`'s `draw`); `h3map.py meeting` with the verbs `click`, `rpress`,
+  `rclick`, `key`, the boxes as a stack and the cursor's mask by the press.
+- **Recorded:** twenty-seven recordings (`clients/map/meeting/set.toml`, 53 in all), **every one
+  exact**, 25 at the first round: each box by either button (both sides' primary skills, the
+  shared pictures, the specialty, experience, spell points, morale, luck, skills), the creature
+  dialog held by a slot and by a count, a worn artifact's, the Catapult's, the Spell Book's
+  "can't be traded", a carried one's, Split's text, the Quest Log's none, the Angelic Alliance's
+  question, both portraits' hero screens and the close by Exit, the buffer after a left and after
+  two right presses. Fixed on the way: the harness masks the cursor where a right press that shows
+  no box keeps it (`rpress-quests`); the host's move after the hero screen closes
+  (`portrait-exit`).
+- **Tests:** `tests/meeting.rs` (every press's box, none and the ally's; the boxes, the held
+  ones, the question and the creature dialog over the screen until they close; the buffer after
+  each kind of press and after the hero screen). Local: clippy clean, the meeting and hero tests,
+  `meeting.rs` 100 % in the crate's coverage.
+
+### M6 T4b2a's follow-up — the backpacks the meeting leaves after a portrait's hero screen (2026-12-09)
+
+On `map-client/e24-m6-t4b2a-stale`, stacked on #1576. A second session took T4b2a in parallel
+(its PR #1579, closed as a duplicate by the user's choice); its one finding #1576 lacked comes
+here. No engine change.
+
+- **Read** (design §6.17): after a portrait's hero screen the procedure never calls
+  `swap_backpack_refresh`; after a right press not `swap_screen_refresh` either.
+- **Built:** `meeting::Open::refresh` takes the button and keeps what the original does not draw
+  again (`kept`, `keep`: the backpacks' places and arrows always, after a right press the primary
+  skills, armies and worn positions too); play's host passes it.
+- **Recorded:** `portrait-stale` and `portrait-stale-right` (a ring put into the backpack in the
+  hero screen, the screen closed by Enter), both exact at the first round; the set's other 53
+  drawn the same.
+- **Asked:** MCL-Q207 (the stale backpack: recommended fixed outside the comparisons), MCL-Q208
+  (the middle pictures' box the visited hero's, a portrait by either button: recommended kept).
+- **Tests:** `tests/meeting.rs` (the return by either button keeps the original's items).
+

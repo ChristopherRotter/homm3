@@ -1622,6 +1622,17 @@ original = [{ at = "GENRLTXT:715", printf = ["name"] }]
 id = "map.town.guild-exit"
 original = [{ at = "GENRLTXT:594" }]
 
+# The spell book's offer at a left click on the Mage Guild (E24 M7 T5c2, `mage_guild_open`
+# 0x5CE560; design-m7 §7.31): GENRLTXT 215's question (Yes buys the book and opens the window)
+# and, below 500 gold, 214's OK box; both with the book's picture.
+[[key]]
+id = "map.town.guild-book"
+original = [{ at = "GENRLTXT:215" }]
+
+[[key]]
+id = "map.town.guild-book-poor"
+original = [{ at = "GENRLTXT:214" }]
+
 # A dwelling's name (`town_building_name` 0x4610E0: the hall's slots, the build dialog's title) and
 # its description (`town_building_description` 0x5D2A40 from 30: the build dialog's) by
 # `<faction>-<building>`: DWELLING.TXT's record 14 x faction + building - 30, its fields 0 and 1.
@@ -3660,6 +3671,12 @@ original = [{ at = "GENRLTXT:139", printf = ["hero", "level", "class"] }]
 id = "map.meeting.hint.army"
 args = { creature = "text" }
 original = [{ at = "HEROSCRN:1", printf = ["creature"] }]
+
+# The meeting's boxes (E24 M6 T4b2a; design §6.17): the Spell Book's right press
+# (`swap_worn_click` 0x5AF5FF, at the boxes' top; T4b2b: the book's and the Catapult's left press).
+[[key]]
+id = "map.meeting.box.untraded"
+original = [{ at = "GENRLTXT:22" }]
 
 # Morale's and luck's descriptions (E17 M6 T2a2b2; design §12.4): the right button over the stats
 # dialog's morale and luck (`creature_dialog_proc` 0x5F4B86, 0x5F4937; `stack_morale_description`

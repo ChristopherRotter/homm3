@@ -8713,12 +8713,21 @@ fn check_town_builds(
             event: None,
         };
         prop_assert!(events.contains(&told), "{:?}", events);
-        let cost = &part
+        let def = part
             .town(old.faction())
             .unwrap()
             .building(building)
-            .unwrap()
-            .cost;
+            .unwrap();
+        // E09 T83a: a Grail's building is free and takes one Grail from the town's two heroes
+        // (TWN-GRB-001); every other build takes none.
+        let cost: &[_] = if def.roles.grail { &[] } else { &def.cost };
+        let taken = u32::from(def.roles.grail);
+        prop_assert_eq!(
+            town_grails(&probe, rules, town) + taken,
+            town_grails(state, rules, town),
+            "{:?}",
+            command
+        );
         let mut treasury = state.treasury(actor).unwrap().to_vec();
         for &(r, amount) in cost {
             treasury[r.index()] -= amount;
@@ -8762,6 +8771,31 @@ fn check_town_builds(
         prop_assert_eq!(recruits, selling, "{:?}", town);
     }
     Ok(())
+}
+
+/// The Grails (artifacts with the core's `grail` flag) the visitor and the garrison hero of `town`
+/// carry, worn or in the backpack (E09 T83a: an independent count for the Grail's building).
+fn town_grails(state: &GameState, rules: &GameRuleset, town: TownId) -> u32 {
+    let adventure = state.adventure();
+    let heroes = [
+        adventure.town_visitor(town),
+        adventure.town_hero(town).map(|on| on.id),
+    ];
+    let grail = |artifact: ArtifactTypeId| rules.core().artifact(artifact).is_some_and(|a| a.grail);
+    heroes
+        .into_iter()
+        .flatten()
+        .filter_map(|hero| state.hero(hero))
+        .map(|details| {
+            let worn = details.worn.iter().flatten().map(|item| item.artifact);
+            let carried = details.backpack.iter().map(|item| item.artifact);
+            let count = worn
+                .chain(carried)
+                .filter(|&artifact| grail(artifact))
+                .count();
+            u32::try_from(count).unwrap()
+        })
+        .sum()
 }
 
 /// Legality consistency for a command `apply` accepted although it is not an option: a move of

@@ -19,8 +19,8 @@ use h3_contracts::{
     PlayerId, RetreatFacts, StackOrigin, StackRecord, TownId,
 };
 use h3_heroes::{
-    HeroChange, Necromancy, check_change, derive_battle_hero, gained_experience, learns_spell,
-    lost_war_machine, max_mana, necromancy, next_capture, war_machines,
+    BattleBonuses, HeroChange, Necromancy, check_change, derive_battle_hero, gained_experience,
+    learns_spell, lost_war_machine, max_mana, necromancy, next_capture, war_machines,
 };
 use h3_kernel::arith::{SINGLE_BITS, X87, mul_div_floor};
 use h3_kernel::{CanonicalHash, Rng, StateHasher};
@@ -159,9 +159,19 @@ impl GameState {
     /// A hero's battle hero (`BattleSetup.heroes`): the hero model's translation of its details
     /// (ADR-0013 point 2) with its maximum spell points (HER-MAN-001); since E08 T115a with the
     /// hero on the map's battle bonuses beside them (ADR-0013 point 15.1 amended; increment 12's
-    /// design note §12.5, §14), none for a hero off the map.
-    pub(crate) fn battle_hero(&self, core: &Ruleset, hero: HeroId) -> Option<BattleHero> {
-        let bonuses = self.adventure().visit_marks(hero).bonuses().battle();
+    /// design note §12.5, §14), none for a hero off the map; since E09 T83b with its owner's town
+    /// buildings' morale and luck (TWN-GRB-002, [`crate::town::grail::owner_bonuses`]: the hero on
+    /// the map's or the garrison hero's owner).
+    // rule: TWN-GRB-002
+    pub(crate) fn battle_hero(&self, rules: &GameRuleset, hero: HeroId) -> Option<BattleHero> {
+        let core = rules.core();
+        let (town_morale, town_luck) =
+            town::grail::owner_bonuses(self, rules.towns(), self.hero_owner(hero));
+        let bonuses = BattleBonuses {
+            town_morale,
+            town_luck,
+            ..self.adventure().visit_marks(hero).bonuses().battle()
+        };
         self.hero(hero).and_then(|details| {
             derive_battle_hero(details, bonuses, core)
                 .ok()
@@ -252,7 +262,7 @@ impl GameState {
         };
         let mut heroes = sides.map(|side| {
             side.and_then(|side| {
-                self.battle_hero(core, side.hero).map(|mut hero| {
+                self.battle_hero(rules, side.hero).map(|mut hero| {
                     // rule: GAM-BAT-012
                     hero.sex = self.hero_sex(side.hero);
                     hero
@@ -699,7 +709,10 @@ impl GameState {
 
     /// The heroes' part of an ended battle's outcome (ADR-0017 point 11; E08 T19a2a), after the
     /// adventure's, each change checked by `h3_heroes` and told to the hero's owner
-    /// ([`Self::change_hero`]). Each side's hero keeps the spell points it has left
+    /// ([`Self::change_hero`]). First, since E09 T83a, the hero of each side that did not win (a
+    /// defeat's, a retreat's, a surrender's loser; both after a draw) loses its Grail
+    /// (TWN-GRB-003, `town::grail::lose`), so the winner never takes it and nobody hires it back
+    /// (TD-48; TWN-8-6). Each side's hero keeps the spell points it has left
     /// (`HeroOutcome::mana`; a siege's defender at most those it had before, TWN-SIE-004, E09
     /// T8b1: `siege`; and a siege's attacker gains 500 more experience as the winner,
     /// TWN-SIE-006) and loses the artifact of each war machine destroyed in the battle
@@ -728,6 +741,17 @@ impl GameState {
             let i = side.index();
             heroes[i].map(|hero| (i, hero, owners[i]))
         });
+        // rule: TWN-GRB-003
+        // E09 T83a: first the Grail of each hero of a side that did not win (`battle_end`
+        // 0x4774A9 to 0x4774DD, before the experience and the capture).
+        let won = outcome.result.winner().map(BattleSide::index);
+        for (_, hero, owner) in sides
+            .into_iter()
+            .flatten()
+            .filter(|&(i, ..)| won != Some(i))
+        {
+            town::grail::lose(self, core, (hero, owner), sink);
+        }
         for (i, hero, owner) in sides.into_iter().flatten() {
             // rule: GAM-BAT-002
             let mut mana = outcome.heroes[i].as_ref().map(|h| h.mana);

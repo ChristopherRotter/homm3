@@ -9,23 +9,34 @@
 //! `right` the visited: `<side> hero <id> primary <four> morale <m> luck <l> mana <points>
 //! experience <n> worn <p>:<frame> ... backpack <frames> ...`). The mouse moved over it first
 //! (`--input hover:<x>,<y>`, a point on the screen, in order: `h3_map_view::meeting::Open::moved`),
-//! the status line's text printed after the facts (`status <text>`).
+//! the status line's text printed after the facts (`status <text>`). Since T4b2a (design §6.17)
+//! the hero screen's inputs (`click:`, `rpress:` held to the end, `rclick:`, `key:<name>`;
+//! `crate::hero::input`): a press's box laid out over the screen (`crate::hero::told_box`), a
+//! stack's creature dialog held at the hero screen's place, each with its box printed after the
+//! screen's; a portrait's press its hero's screen over the meeting (`crate::hero::Run::show`,
+//! Dismiss disabled), the inputs after it the hero screen's (`crate::hero::step`) until it closes,
+//! then the meeting laid out again from the engine's view; while it shows its boxes printed after
+//! the meeting's, and its status line (`hero-status <text>`).
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use h3_map_view::batch::{self, Batch};
+use h3_map_view::batch::Batch;
 use h3_map_view::compose::compose;
 use h3_map_view::creature::Sources;
-use h3_map_view::hero::Portraits;
-use h3_map_view::meeting::{self, Open};
+use h3_map_view::hero::{self, Kit, Portraits};
+use h3_map_view::meeting::{self, Answer, Open};
 use h3_map_view::scene::{Draw, Scene};
 use h3_render::Bugs;
+use h3_ui::edit::Scan;
+use h3_ui::message::{MessageBox, Style};
+use h3_ui::stats::Memory;
 
 use crate::army::{step, stepped};
 use crate::creature::begin;
 use crate::files;
+use crate::hero::{Input, Run, input, load, parts, told_box};
 
 /// The command's arguments.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -44,19 +55,13 @@ pub struct Options {
     pub packs: PathBuf,
     /// The picture written.
     pub out: PathBuf,
-    /// The mouse moved to these points in order (`--input hover:<x>,<y>`).
-    pub inputs: Vec<[i32; 2]>,
-}
-
-/// A mouse move (`hover:<x>,<y>`).
-fn hover(text: &str) -> Option<[i32; 2]> {
-    let (x, y) = text.strip_prefix("hover:")?.split_once(',')?;
-    Some([x.parse().ok()?, y.parse().ok()?])
+    /// The inputs in order (`--input`: the hero screen's, `crate::hero::input`).
+    pub inputs: Vec<Input>,
 }
 
 impl Options {
     /// Parses `<situation.toml> --step <up|down|left|right> --out <png> [--hero <k>] [--input
-    /// hover:<x>,<y>]... [--install <dir>] [--map <dir>] [--packs <dir>]`.
+    /// <input>]... [--install <dir>] [--map <dir>] [--packs <dir>]`.
     ///
     /// # Errors
     /// An argument not understood.
@@ -80,7 +85,7 @@ impl Options {
                 }
                 "--step" => step_by = Some(step(value)?),
                 "--input" => inputs.push(
-                    hover(value)
+                    input(value)
                         .ok_or_else(|| format!("meeting: `--input {value}` is no input"))?,
                 ),
                 "--install" => install = Some(PathBuf::from(value)),
@@ -153,6 +158,120 @@ fn facts(meeting: &meeting::Meeting) -> Vec<String> {
         .collect()
 }
 
+/// The meeting's screen in the engine's view now, laid out (Red's colours, the viewer's: the
+/// situations' human; the situations' maps are SoD's).
+fn laid(
+    run: &Run<'_>,
+    layout: &meeting::MeetingLayout,
+    hero: (&hero::HeroLayout, Portraits<'_>),
+) -> Result<(meeting::Meeting, MessageBox), String> {
+    let view = &run.begun.view;
+    let shown = meeting::of(run.sources, view, hero)
+        .ok_or_else(|| format!("no meeting: {:?}", view.decision.as_ref()))?;
+    let window = meeting::layout(layout, &shown, (0, true), run.sources.catalogue);
+    Ok((shown, window))
+}
+
+/// The meeting's host: the hero screen's run (the boxes' kit, the engine's game), the hero screen
+/// a portrait opened while it shows and whether the right button opened it, the meeting's layouts
+/// and the pointer's last place.
+struct Host<'a, 'b> {
+    run: Run<'a>,
+    hero: Option<hero::Open>,
+    layout: &'b meeting::MeetingLayout,
+    shown: (&'b hero::HeroLayout, Portraits<'b>),
+    bugs: Bugs,
+    point: [i32; 2],
+    right: bool,
+}
+
+impl Host<'_, '_> {
+    /// `answer` played: a box or the creature dialog laid out and given, a portrait's hero
+    /// screen shown.
+    fn play(&mut self, open: &mut Open, answer: Answer) -> Result<(), String> {
+        match answer {
+            Answer::Nothing | Answer::Changed => {}
+            Answer::Open(opening) => {
+                self.run.lines.push(format!("opened {opening:?}"));
+                let child = meeting::child(open, &self.run.kit, &self.run.begun.view, opening);
+                open.give(child);
+            }
+            Answer::Hero(side) => {
+                let id = open.meeting.heroes[side].hero;
+                self.run.lines.push(format!("shown hero {id}"));
+                self.hero = Some(self.run.show(id, Memory::new(self.bugs))?);
+            }
+        }
+        Ok(())
+    }
+
+    /// `input` given to what shows: the hero screen a portrait opened (at its close the meeting
+    /// laid out again from the engine's view, then the mouse's move at the pointer's place, as
+    /// the original's: observed, `portrait-exit`), else the meeting (`last` the run's last).
+    fn input(&mut self, open: &mut Open, input: Input, last: bool) -> Result<(), String> {
+        if let Input::Hover(at)
+        | Input::Click(at, _)
+        | Input::RightPress(at)
+        | Input::RightClick(at) = input
+        {
+            self.point = at;
+        }
+        if let Some(screen) = &mut self.hero {
+            if crate::hero::step(screen, &mut self.run, input, last)? {
+                self.hero = None;
+                self.run.lines.push("closed hero".into());
+                let (shown, window) = laid(&self.run, self.layout, self.shown)?;
+                let texts = self.run.sources.catalogue;
+                open.refresh(window, shown, self.right, texts);
+                open.moved(self.point, texts);
+            }
+            return Ok(());
+        }
+        let texts = self.run.sources.catalogue;
+        let answer = match input {
+            Input::Hover(at) => {
+                open.moved(at, texts);
+                Answer::Nothing
+            }
+            Input::Click(at, _) => {
+                open.moved(at, texts);
+                let pressed = open.press(at, false, texts);
+                self.right = false;
+                self.play(open, pressed)?;
+                // A hero screen opened at the press (modal) takes the release: nothing.
+                if self.hero.is_some() {
+                    return Ok(());
+                }
+                open.release()
+            }
+            Input::RightPress(at) => {
+                if !last {
+                    return Err(format!("an input after the right press at {at:?}"));
+                }
+                open.moved(at, texts);
+                open.press(at, true, texts)
+            }
+            Input::RightClick(at) => {
+                open.moved(at, texts);
+                let pressed = open.press(at, true, texts);
+                self.right = true;
+                self.play(open, pressed)?;
+                if self.hero.is_some() {
+                    return Ok(());
+                }
+                open.right_release()
+            }
+            Input::Key(code) => {
+                let by = format!("{code:#x}");
+                let down = open.key(Scan::plain(code), &by);
+                self.play(open, down)?;
+                open.key_up(&by)
+            }
+        };
+        self.play(open, answer)
+    }
+}
+
 fn draw(options: &Options) -> Result<Vec<String>, String> {
     let mut begun = begin(
         &options.file,
@@ -169,9 +288,14 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
     let lods = files::read_archives(&options.install)?;
     let archives = files::parse_archives(&lods)?;
     let catalogue = crate::texts::catalogue(&options.install, &options.map, &archives)?;
+    let bugs = Bugs::Original;
+    let mut batch = Batch::default();
+    let (sizes, question) = parts(&mut batch, &archives, &layout, (&catalogue, bugs))?;
+    let manifest = begun.manifest.clone();
+    let rules = begun.rules.clone();
     let sources = Sources {
-        manifest: &begun.manifest,
-        rules: &begun.rules,
+        manifest: &manifest,
+        rules: &rules,
         tables: &tables,
         catalogue: &catalogue,
     };
@@ -179,43 +303,67 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         large: &map_tables.map.status.portraits,
         small: &map_tables.map.lists.portraits,
     };
-    let shown = meeting::of(&sources, &begun.view, (&layout.hero, portraits)).ok_or_else(|| {
-        format!(
-            "no meeting after the step: {:?}",
-            begun.view.decision.as_ref()
+    let told = |told: &hero::Told, style: Style| -> Option<MessageBox> {
+        told_box(
+            (&archives, &layout.message, &map_tables.map, &catalogue),
+            (told, style),
+            (0, bugs),
         )
-    })?;
+    };
+    let kit = Kit {
+        sources: &sources,
+        stats: &layout.stats,
+        sizes,
+        question: &question,
+        split: &layout.split,
+        quick: (&layout.hero_quick_view, &map_tables.map.status),
+        told: &told,
+        player: 0,
+    };
+    let visitor = begun.hero;
+    // The hero screen a portrait opens: Dismiss disabled (`hero_screen_show`'s edx 1, 0x5B00D6).
+    let run = Run::new(
+        &mut begun,
+        (&sources, kit),
+        (&layout.hero, portraits),
+        (visitor, true),
+    );
+    let mut host = Host {
+        run,
+        hero: None,
+        layout: &layout.meeting,
+        shown: (&layout.hero, portraits),
+        bugs,
+        point: [-1, -1],
+        right: false,
+    };
+    let (shown, window) = laid(&host.run, &layout.meeting, (&layout.hero, portraits))?;
     let mut lines = facts(&shown);
-    // Red's colours, the viewer's (the situations' human); the situations' maps are SoD's.
-    let window = meeting::layout(&layout.meeting, &shown, (0, true), &catalogue);
-    let mut open = Open::new(window, shown, &catalogue);
-    for &point in &options.inputs {
-        open.moved(point, &catalogue);
+    let mut open = Open::new(window, shown, &catalogue, Memory::new(bugs));
+    for (k, &input) in options.inputs.iter().enumerate() {
+        host.input(&mut open, input, k + 1 == options.inputs.len())?;
     }
-    for [x, y, w, h] in open.boxes() {
+    lines.append(&mut host.run.lines);
+    let mut boxes = open.boxes();
+    lines.push(format!("status {}", open.status()));
+    let mut draws = open.draws(&layout.player_palette);
+    if let Some(screen) = &host.hero {
+        boxes.extend(screen.boxes());
+        lines.push(format!("hero-status {}", screen.status()));
+        draws.extend(screen.draws(&layout.player_palette));
+    }
+    for [x, y, w, h] in boxes {
         lines.push(format!("box {x} {y} {w} {h}"));
     }
-    lines.push(format!("status {}", open.status()));
-    let bugs = Bugs::Original;
     let scene = Scene {
-        draws: open
-            .draws(&layout.player_palette)
-            .into_iter()
-            .map(Draw::Dialog)
-            .collect(),
+        draws: draws.into_iter().map(Draw::Dialog).collect(),
         view: None,
         cycles: Vec::new(),
         flags: String::new(),
         bugs,
     };
-    let mut batch = Batch::default();
-    for name in batch::names(&scene) {
-        let name = name.to_ascii_uppercase();
-        if batch.sprite(&name).is_some() || batch.font(&name).is_some() {
-            continue;
-        }
-        let (_, data) = files::find(&archives, &name)?.ok_or(format!("{name}: in no archive"))?;
-        batch.add(&name, &data).map_err(|e| e.to_string())?;
+    for name in h3_map_view::batch::names(&scene) {
+        load(&mut batch, &archives, &name)?;
     }
     let screen = compose(&scene, &batch, layout.frame).map_err(|e| e.to_string())?;
     write_png(&options.out, &h3_render::png::encode(&screen))?;
@@ -256,10 +404,24 @@ mod tests {
                 PathBuf::from("m"),
                 PathBuf::from("p"),
                 PathBuf::from("o.png"),
-                vec![[100, 20], [-3, 4]]
+                vec![Input::Hover([100, 20]), Input::Hover([-3, 4])]
             )
         );
-        for wrong in ["click:1,2", "hover", "hover:1", "hover:x,2", "hover:1,y"] {
+        let o = Options::parse(&args(
+            "s.toml --step left --out o.png --input click:1,2 --input rpress:3,4 \
+             --input rclick:5,6 --input key:enter",
+        ))
+        .unwrap();
+        assert_eq!(
+            o.inputs,
+            vec![
+                Input::Click([1, 2], false),
+                Input::RightPress([3, 4]),
+                Input::RightClick([5, 6]),
+                Input::Key(h3_ui::edit::RETURN)
+            ]
+        );
+        for wrong in ["press:1,2", "hover", "hover:1", "hover:x,2", "hover:1,y"] {
             assert!(
                 Options::parse(&args(&format!(
                     "s.toml --step up --out o.png --input {wrong}"

@@ -4,15 +4,65 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) is refined: T3 to T11 in the epic file, T3 to T7 done (T5's checkpoint ADV-Q71, 2026-12-07: E12 decisions 36 to 40, the design note `E12-design.md`; T6 the drafts applied; T7 the Sign); T8 cut in three by the user (decision 41: class 80 typed last), T8a to T8c done (T8b: decision 42, batch MOB-1's row 7 for a flight over a hero on a Sanctuary; T8c: class 80 typed, map import v36); T9 done (the class rule, map import v37); T9b done (the host's take-over, replay format v38, protocol v124); T10 done (batch MOB-1 whole, every row the reading's; decision 43: no flight over another owner's hero on a Sanctuary); T11 done (the audit, decision 44): **increment 1 closed** (`E12-archive.md`). **Increment 2** (the quests): T12 done (its design note `E12-design.md` §18 to §35, the checkpoint ADV-Q73, decisions 45 to 50); T13 and T13b done (the drafts applied; the lost reward's flag); T14 below, T15 to T20 in the epic. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
+**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) is refined: T3 to T11 in the epic file, T3 to T7 done (T5's checkpoint ADV-Q71, 2026-12-07: E12 decisions 36 to 40, the design note `E12-design.md`; T6 the drafts applied; T7 the Sign); T8 cut in three by the user (decision 41: class 80 typed last), T8a to T8c done (T8b: decision 42, batch MOB-1's row 7 for a flight over a hero on a Sanctuary; T8c: class 80 typed, map import v36); T9 done (the class rule, map import v37); T9b done (the host's take-over, replay format v38, protocol v124); T10 done (batch MOB-1 whole, every row the reading's; decision 43: no flight over another owner's hero on a Sanctuary); T11 done (the audit, decision 44): **increment 1 closed** (`E12-archive.md`). **Increment 2** (the quests): T12 done (its design note `E12-design.md` §18 to §35, the checkpoint ADV-Q73, decisions 45 to 50); T13 and T13b done (the drafts applied; the lost reward's flag); T14 cut in two (decision 51), T14a done (the data: the kinds, `Holds::Quest`, the quests' block); T14b below, T15 to T20 in the epic. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
-**E12 T14 — the quests' model** (design note §18, §19, §24). **Scope:** the kinds `SeerHut` (tag 55)
-and `QuestGuard` (tag 56; adventure part v32), `Holds::Quest` and the setup's checks, the quests'
-state (adventure state hash v34), the identifiers resolved at the build, the nine checks with
-A-68's creature test; ADV-QST-001, -002, -009; tests by setup (no class typed). **Depends on:** T13
-(done). **Status:** ready. T15 to T20 follow in the epic's order (`E12-map-objects.md`, "Increment 2").
+**E12 T14b — the quests' rules** (design note §19, §24; decision 51). **Scope:** the identifiers
+resolved and checked at the build (a defeat mission's placed hero by its `HeroId` among the game's
+heroes, its type kept; a wandering monster by its object index, a random one drawn in place; not
+found: none, a quest nothing meets, decision 47), the nine checks on the visiting hero as one pure
+function the visit, the search and the value share (the hero's derived facts, the army, the owner's
+treasury, the state's records; D-95: a part inside an assembled combination not seen; an empty
+artifacts or creatures list never passes, as 0x56F800 and 0x570760) with A-68's creature test
+(the take leaves a creature unless a hut's reward is creatures); ADV-QST-002, -009; tests by setup
+(no class typed). No version or replay moves. **Depends on:** T14a (done; T14a's data:
+`Holds::Quest`, `Mission`, `AdventureState::quest`). **Status:** ready. T15 to T20 follow in the
+epic's order (`E12-map-objects.md`, "Increment 2").
 
 ## Inbox
+
+- 2026-12-09 (the adventure lane, E12 T14a's scoped verify; **for the lane, a small task**): the
+  scoped coverage gate counts 118 regions of `h3-game` executed only by `h3-protocol`'s tests, on
+  `master` too (385baa8): `facts.rs` (the map-client lane's E24 M8 T3c to T3e1, `cross-lane`:
+  `own_facts`, `FactsInputs`, `facts_from`) and `setup.rs`' Catapult wear (E24 M6 T3b3, line 953),
+  beside the town lane's 7 (`TRAPS.md`). The lane's crate: unit tests in `h3-game` (`TRAPS.md`: a
+  region of the lane's crates executed only by another crate's tests gets one in its own crate);
+  CI's full coverage is green.
+
+- 2026-12-09 (the town lane, E09 T83b, `town/e09-t83`, `cross-lane` with the user's consent, E09
+  decisions 309, 312; **changed in your crates, for your review; nothing to do**): TWN-GRB-002, the
+  Colossus' and the Spirit Guardian's +2 for every hero of their owner: `h3_heroes::BattleBonuses`
+  gained `town_morale` and `town_luck` (`TownBonus`, effects with `EffectSource::Building` after the
+  visits'; `HeroBonuses::battle` gives none: use `..BattleBonuses::NONE` in a literal);
+  `GameState::battle_hero` takes the rules and adds its owner's (`town::grail::owner_bonuses`);
+  `h3_game::FactsInputs::of` and `is_of` take the rules and hold what the player's towns give.
+  `e09-towns-36` gives red's "Haven" the Grail building, so four of your goldens on it were
+  re-recorded (`towns-s173-d21`, `-s3435-d21`, `towns-visitor-s1` from their commands;
+  `towns-s1702-d21`'s day-7 siege re-played with random legal commands of seed 32, 408 commands for
+  587).
+
+- 2026-12-09 (the town lane, E09 T83b, `shared/e09-t83b`, `cross-lane` with the user's consent, E09
+  decisions 310, 311; **for your review, nothing to do**): a fix-optional quirk flag
+  `quirk.town.grail_any_visitor` (`GRAIL_ANY_VISITOR`, `QuirkFlag(86)`, the registry's 87 positions;
+  TWN-QUIRK-36: the Grail's building takes the Grail of the town's visitor whoever owns it, else its
+  garrison hero, on in `faithful`; off the owner's visitor, else the garrison hero; read on
+  `town/e09-t83` from T83b) moved `faithful`'s core hash (the SoD set) `0x0fade538de3250ff` →
+  `0xd73c5ec87b1153bf`; `strict-fixed`'s is unchanged (an off flag sets no bit). No encoding change:
+  the core ruleset hash version stays v55. Your goldens among `fixtures/replays/adventure/` had only
+  their `ruleset_hash` header patched. ADR-0013 point 14.6 amended: the Grail lost by the hero of
+  each side that did not win a battle (a retreat and a surrender too), as `battle_end` reads
+  (TWN-GRB-003, built on `town/e09-t83`).
+
+- 2026-12-09 (the town lane, E09 T83a, `town/e09-t83`, `cross-lane` with the user's consent, E09
+  decisions 309 to 311; **changed in your crates, for your review; nothing to do**; the pull
+  request opens with T83b): `h3_heroes::next_capture` skips an artifact with the core's `grail`
+  flag (HER-ART-004 amended; the test pack's `t:grail` flagged) and the new `h3_heroes::grail_place`
+  (the original's `hero_take_artifact`: the backpack first); `h3-game`'s `state/battle.rs`
+  `heroes_after_battle` first takes one Grail from the hero of each side that did not win (a
+  defeat, a retreat, a surrender; both after a draw: TWN-GRB-003, `battle_end` 0x4774A9;
+  `town::grail::lose`); `h3_towns::town_setup` and `check_build`, `buildable` take new inputs
+  (`computer/build.rs` passes `false`); `h3-map`'s `play.rs` oracle counts the town's heroes'
+  Grails at a listed build (`town_grails`). T83b adds the Colossus' and the Spirit Guardian's
+  morale and luck to `BattleBonuses` (ADR-0013 point 2).
 
 - 2026-12-09 (the ai lane, E31 T5f1, `ai/e31-t5f1`, `cross-lane` with the user's consent,
   AI-Q66; **in your file, for your review**): **GAM-BAT-016**, `state/battle.rs`' battle start
@@ -106,13 +156,6 @@ A-68's creature test; ADV-QST-001, -002, -009; tests by setup (no class typed). 
   (protocol v123, `GameDecision`; `SRV-STUB-5` lifted, design-m8 §8.11). SRV-Q27 (2)'s request that
   the events carry the decision views (the server lane's note of 2026-11-09) is void.
 
-- 2026-12-08 (`map-client-sub2`, E24 M7 T4c2's follow-up, `cross-lane`; informational): #1523's
-  `h3-towns` fix (only a horde is offered as its upgraded horde, TWN-BLD-003) moved four of your
-  workloads, re-baselined on `master` with the reasons in their descriptions:
-  `legal-heroes-36` -26.06 %, `legal-towns-36` -14.49 %, `legal-trades-36` -13.05 % (the
-  refusal's `offered_as` search no longer runs for non-hordes) and `day-start-builds-36` +3.53 %
-  (same shape: the random games now build upgraded dwellings beside hordes).
-
 - 2026-12-07 (`map-client-sub1`, E24 M6 T3b3, `map-client/e24-m6-t3b3`, `cross-lane` with the
   user's consent; **in your paths; for your review**): every hero record wears the Catapult
   (GAM-HER-001 amended, MCL-Q204 (a)): `h3_game::setup::hero_details` wears the artifact of each
@@ -126,25 +169,6 @@ A-68's creature test; ADV-QST-001, -002, -009; tests by setup (no class typed). 
   `worn_types` and `sourced_artifact_effects` sets, `positions::first_free` skips the slots'
   count without locks; five of your day-start workloads re-baselined (+0.97 to +3.63 % on
   `master`: one more worn artifact per hero; their descriptions say so).
-
-- 2026-12-07 (the town lane, E09 T79a, `town/e09-t79`, `cross-lane` with the user's consent (E09
-  decision 301); **for your review, nothing to do**; the pull request opens with T79b): the
-  Castle Gate. In your paths: `state/jumps.rs`' `arrival` is `pub(crate)` (the gate's move,
-  `town/gate.rs`' `AdventureState::castle_gate`, the lane's); `h3-files`' word `town gate <town>
-  <target>` and the replay format **v37** (`h3-sim`'s `REPLAY_FORMAT_VERSION`, every golden's
-  `format` line, nothing else moved); `h3-map`'s plans: `town_builds` probes the gate to each town
-  and one past them, `check_town_gate` reads a listed one.
-- 2026-12-07 (the map-client lane, E24 M8 T2b3c, `map-client/e24-m8-t2b3c`, `cross-lane` with
-  the user's consent; **changed in your crate, nothing to build**): `h3_map::Pictures` loses
-  `hero_names` (read by no one: every name the map gives a hero reaches the clients in
-  `HeroLooks`, GAM-HER-006, since E24 M6 T3a; `MCL-STUB-27` lifted); the import is untouched.
-  **For your planning (E12):** the user answered **MCL-Q62 (a)** (a map text told to its viewer
-  with its event or offer, never before it fires) and **MCL-Q84 (a)** (every guards' question's
-  view names its first stack, as `Guarded` does); this lane builds both `cross-lane` at E24 M8 T3
-  (E12 decision 28), E12's Sign (`MessageRead`) included: E12's design note keeps its text "the
-  client's, found by type and anchor", which holds for a client with the map's file only (a
-  server's guest has none, ADR-0018 point 8 as amended); T3 adds the text the same way as
-  Pandora's (design-m8 §8.5).
 
 - 2026-12-07 (this lane, found by E12 T8a's scoped verify; **a latent failure of `master`, to
   fix**): `h3-map`'s property `views_move_as_the_events_say` (`tests/view.rs`) failed at line 2719,
@@ -171,4 +195,3 @@ A-68's creature test; ADV-QST-001, -002, -009; tests by setup (no class typed). 
   `[reg + 0x34]` and `+0x20B04` over its functions), so the policy needs nothing from it; the
   Thieves' Guild's line is TWN-STUB-18's. It moves every Expert and Impossible game with computers
   (E31's sweep, T5e, plays them): before T5e if you can.
-

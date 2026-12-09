@@ -436,7 +436,7 @@ fn the_tombs_question_opens_and_its_morale_stays_on_the_hero_until_its_battle() 
     assert_eq!(tomb.once[0].morale, -3);
     assert!(state.adventure().is_emptied(0) && state.adventure().knows(RED, 0));
     // Its battle hero has it as the visit's source (ADR-0013 point 15.1 amended, CLT-Q40).
-    let effects = state.battle_hero(rules.core(), HERO).unwrap().effects;
+    let effects = state.battle_hero(&rules, HERO).unwrap().effects;
     assert!(effects.contains(&h3_contracts::BattleEffect::Morale {
         amount: -3,
         affects: h3_content::Affects::Own,

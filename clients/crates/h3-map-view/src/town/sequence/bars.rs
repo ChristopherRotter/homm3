@@ -38,7 +38,7 @@ use alloc::string::String;
 
 use h3_protocol::wire::game::GameCommand;
 
-use super::{Cursor, DEFAULT, Input, Key, Popup, Screen, Unmodelled, drawn_at};
+use super::{Cursor, DEFAULT, Input, Key, Popup, Screen, Shows, Unmodelled, drawn_at};
 use crate::garrison::{Bar, Mode};
 use crate::town::hover::Under;
 
@@ -94,6 +94,19 @@ pub enum Ask {
     /// A building built (its original id): Build's click in its dialog over the hall, the engine's
     /// command; the facts after it given as a move's (E24 M7 T4c2).
     Build(u8),
+    /// The fort's facts of the town ([`Screen::give_window`]): a left click on its Fort, Citadel
+    /// or Castle (E24 M7 T5c2).
+    Fort,
+    /// The guild's facts of the town and the book's offer ([`Screen::give_window`]): a left click
+    /// on its Mage Guild (E24 M7 T5c2).
+    Guild,
+    /// The hire of a building (its original id: a dwelling, a horde, the Portal of Summoning): a
+    /// left click on it in the view, a press on a fort's row; the host's recruit dialog
+    /// ([`Window::Hire`], E24 M7 T5c2).
+    Hire(u8),
+    /// The spell book bought: the book's offer's Yes (the engine's `BuySpellBook`, E24 M7 T5c2);
+    /// the guild opens after it.
+    BuyBook,
 }
 
 /// A window over the screen, the host's (E24 M7 T3b): M6's dialogs a click opens.
@@ -103,6 +116,8 @@ pub enum Window {
     Creature,
     /// The split dialog (mode 5).
     Split,
+    /// The recruit dialog of a hire (E24 M7 T5c2): over the town screen or the fort's window.
+    Hire,
 }
 
 /// The bar whose portrait (or the upper's crest) is item `id`, if one is (`town_screen_hover`'s
@@ -125,6 +140,16 @@ impl Screen<'_> {
     /// the click's point sets; Space's swap with both heroes; none for anything else.
     #[must_use]
     pub fn ask(&self, input: Input) -> Option<Ask> {
+        // The book's offer's Yes at Enter's release (E24 M7 T5c2).
+        if self.offer
+            && input == Input::KeyUp(Key::Return)
+            && self
+                .popup
+                .as_ref()
+                .is_some_and(|p| p.ok && matches!(p.shows, Shows::Ask { .. }))
+        {
+            return Some(Ask::BuyBook);
+        }
         if self.window.is_some()
             || self.popup.is_some()
             || self.switch.is_some()
@@ -134,6 +159,9 @@ impl Screen<'_> {
         }
         if let Some(open) = &self.hall {
             return super::hall::ask(open, input);
+        }
+        if let Some(opened) = &self.opened {
+            return super::windows::ask(opened, input);
         }
         match input {
             Input::Click(point) => self.ask_click(point),
@@ -146,7 +174,13 @@ impl Screen<'_> {
     fn ask_click(&self, point: [i32; 2]) -> Option<Ask> {
         let item = match self.under(point) {
             Under::Item(item) => item,
-            Under::View => return self.hall_at(point).map(|_| Ask::Hall),
+            Under::View => {
+                if self.hall_at(point).is_some() {
+                    return Some(Ask::Hall);
+                }
+                let building = self.opening.town.map.building(point)?;
+                return self.windows_at(building).map(|(_, ask)| ask);
+            }
             Under::Nothing => return None,
         };
         if let Some(target) = crate::garrison::slot_of(item) {
@@ -253,6 +287,10 @@ impl Screen<'_> {
         let Some(window) = self.window else {
             return Ok(());
         };
+        if window == Window::Hire {
+            self.window = None;
+            return self.hire_closed(t, took);
+        }
         if took {
             self.take_after(t, "a window's command")?;
         }
@@ -412,7 +450,7 @@ impl Screen<'_> {
         }
         let kind = match window {
             Window::Creature => "creature",
-            Window::Split => "split",
+            Window::Split | Window::Hire => "split",
         };
         self.line("top", String::from(kind));
         self.changed(t);

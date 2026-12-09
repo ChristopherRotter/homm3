@@ -333,12 +333,6 @@ epic   = "E16"
 # --- town (TWN-STUB-<n>) ---
 
 [[stub]]
-id     = "TWN-STUB-2"
-where  = "crates/h3-towns/src/setup.rs::town_buildings_setup"
-reason = "The start's forbid the original adds before a town's buildings (E09 survey E09-towns.md section 5.3 step 2; design note E09-design.md section 5, 'Not now'): the Grail building forbidden in every town a Grail-victory map's condition does not name (0x5F2160, with the victory conditions). Until then the Grail building may be built anywhere. Narrowed by E09 T18a: the Shipyard without a boat's spot is forbidden by the game at its build (TWN-SET-011, h3_towns::without_water)"
-epic   = "E09"
-
-[[stub]]
 id     = "TWN-STUB-8"
 where  = "crates/h3-game/src/town/siege.rs::siege_setup"
 reason = "A walled town whose faction's record draws natural obstacles in a siege (TWN-SIE-005, h3_towns::siege_obstacles: the base pack's Stronghold with a Citadel or a Castle, as RoE and AB play it; the SoD pack's override clears it, so the full pack set never meets it) gets none (E09 T8b1): the battle's generator (generate_setup_obstacles) places none at a town with a fort, and generate_battlefield_obstacles knows no walls, while the original's placement (0x466010) keeps every obstacle hex off a blocked hex (the walls) and, under RoE or AB rules in a Stronghold with a Citadel or a Castle, keeps the anchor plus the type's width below its row's wall hex less 2 (0x466147 to 0x466194, read 2026-11-15; docs/formats/installation.md section 7.27). Lifted by a siege-aware draw in h3-battle (the battle lane's queue, for E11)"
@@ -373,8 +367,6 @@ id     = "TWN-STUB-26"
 where  = "crates/h3-protocol/src/session/game/pictures.rs::Painter::puzzle"
 reason = "A puzzle's decoration counts as on a tile in sight by its masks' tiles and its anchor (E09 T81b2, decision 306: the user, for now), as the session's regular view tells its scenery once a tile is seen (Painter::scenery, E24 M8 T2b2). The original places an object on every tile of its picture's width x height (the .msk's: placement 0x505B20, E24-design.md section 2.1) and draws a body piece only in the colour mask's cells and a shadow only in the shadow mask's (section 2.2), so a tree's crown over a passable tile counts there and an empty cell does not. The user: to be made exact as the original, here and in the regular view (the map-client lane's inbox, 2026-12-08). The map's file holds no .msk: the host must give the session each template's size and two masks; a tile in sight then tells the decoration with a body or shadow cell on it"
 epic   = "E09"
-
-# --- ai (AI-STUB-<n>) ---
 
 [[stub]]
 id     = "AI-STUB-1"
@@ -416,8 +408,8 @@ epic   = "E31"
 
 [[stub]]
 id     = "AI-STUB-17"
-where  = "crates/h3-game/src/computer/artifacts.rs::own_morale_and_luck"
-reason = "The original's computer player (E31 T2f): the hero's reads its owner's towns change are the engine's hero model's: its own morale and luck (hero_morale 0x4E39B0, hero_luck 0x4E36C0) lack the Castle's and Rampart's Grail structures' +2 (game buildings 26 of type 0 and 1), which the engine's battles lack too; its Necromancy share (hero_necromancy_power 0x4E3CD0, read uncapped by the codes 6 and 21) is h3_heroes::necromancy's, capped at 1.0 and without the Necropolis' Amplifier and Soul Prison (HER-NEC-001: with the towns, E09)"
+where  = "crates/h3-game/src/computer/artifacts.rs::room"
+reason = "The original's computer player (E31 T2f): the hero's reads its owner's towns change are the engine's hero model's: its Necromancy share (hero_necromancy_power 0x4E3CD0, read uncapped by the codes 6 and 21) is h3_heroes::necromancy's, capped at 1.0 (the Necropolis' Amplifier and Soul Prison since E09 T69a, HER-NEC-001, TWN-NEC-001). Narrowed by E09 T83b: its own morale and luck (hero_morale 0x4E39B0, hero_luck 0x4E36C0) have the Castle's and Rampart's Grail structures' +2 (TWN-GRB-002, h3_game's town::grail::owner_bonuses), as the engine's battles"
 epic   = "E09"
 
 [[stub]]

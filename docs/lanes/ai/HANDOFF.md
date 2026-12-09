@@ -18,18 +18,18 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** **#1572** `ai/e31-t5f1` (T5f1, `cross-lane`: `h3-battle`, `h3-game`'s
-  `state/battle.rs`); watch it until it merges. #1553 (T5e2) merged 2026-12-08.
-  Increment 4's (#1361 to #1457, #1403 `shared/`) in `E31-log.md`.
+- **Open pull requests:** **#1580** `ai/e31-t5f2` (T5f2); watch it
+  until it merges. #1572 (T5f1) merged 2026-12-09. Increment 4's (#1361 to #1457, #1403
+  `shared/`) in `E31-log.md`.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v29 (E09 T79b, `cross-lane`), C ABI
-  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 20 (E31 T5b: the victory town's hold, the flight's
-  stand-up) and memory encoding v16 (`MEMORY_ENCODING_VERSION`, T5b: the visit's hold flag and
-  stages) (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q67, AI-QUIRK-6 (AI-QUIRK-1
+  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 21 (E31 T5f2: without AI-QUIRK-1 an exchange's value nets
+  its shed, §5.5 #87) and memory encoding v16 (`MEMORY_ENCODING_VERSION`, T5b: the visit's hold flag and
+  stages) (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q69, AI-QUIRK-6 (AI-QUIRK-1
   reserved for the slips), AI-STUB-41 (-27 the battle lane's #1292);
   CPU-SIM-014, CPU-STA-009, CPU-SPL-008, CPU-SKL-005, CPU-ART-015, CPU-ARM-010, CPU-TWN-025,
   CPU-OBJ-013, CPU-PTH-008, CPU-PLN-009, CPU-WLK-012, CPU-TRN-007, CPU-TRD-006, CPU-ANS-014; the survey's
-  §5.5 #87.
+  §5.5 #88.
 - **E31 in progress** (the original's computer player; refined 2026-11-21, AI-Q22:
   `docs/epics/E31-original-computer-player.md`, record `E31-log.md`, closed increments
   `E31-archive.md`, the survey `docs/rules/surveys/E31-computer-player.md`, the design note
@@ -53,8 +53,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   day 28, about 40 minutes a profile; one endless battle, the times by map size; `E31-log.md`
   T5e2). T5f1 done (AI-Q66: a hidden battle past round 30 ended by the simulation, BAT-END-004,
   every battle with no human side hidden, GAM-BAT-016, `cross-lane`; the sweep's battle bound and
-  every colour a computer; its sweep clean, two battles ended by the simulation). **Next: T5f2**
-  (the sweep's longest turn, 377 commands); then T5g, ready since E09's T82 merged (the inbox).
+  every colour a computer; its sweep clean, two battles ended by the simulation). T5f2 done (AI-Q67:
+  the longest turns faithful's slips, #86 and the new #87, a shed stack taken back, built behind
+  AI-QUIRK-1; strict-fixed's longest turn 164). **Next: T5g** (the Grail), ready since E09's T82
+  merged (the inbox); whole, one pull request (AI-Q68).
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
@@ -63,6 +65,16 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and replays, what `--scope ai` skips), **The computer player (E31)** (its coverage, its workload, the memory), **Environment** (what an agent sees, the batch, the pool's `unsafe`, benchmarks, the census, the encounter sampler, bots' tables) and **Python** (the trainer's resumable state, uv, PyTorch's pinned build, the sandbox's network).
 
 ## Recent sessions
+
+### 2026-12-09 — E31 T5f2: the sweep's longest turns
+
+- A cloud clone; the PC's engine set staged at the start; the setup's baseline stopped for
+  `master`'s CI. The turns read with a throwaway dump (never committed): 377 (faithful) §5.5 #86;
+  373 (strict-fixed) a new slip, #87 (an exchange's value counts a shed stack taken back, the
+  armies as they began; blind-confirmed). The user (AI-Q67): a slip, strict-fixed's value nets
+  the shed (`Plan::shed_loss`), `POLICY_VERSION` 21. The sweep on the final code clean; every turn
+  of 200 commands or more faithful's #86 or #87. Scoped verify: coverage only `master`'s own
+  (`facts.rs`, the map-client lane's inbox). PR #1580 (`ai/e31-t5f2`).
 
 ### 2026-12-09 — E31 T5f1: the endless battle
 
@@ -84,14 +96,3 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   Elemental against regenerating Wights that Defend, round 1 661; found with `gdb` and a
   throwaway diagnostic); the times by map size (XL 93 ms mean, worst 611 ms). T5f1, T5f2 cut.
   No code changed. PR #1553 (`ai/e31-t5e2`).
-
-### 2026-12-08 — E31 T5e1: the sweep's tool
-
-- A cloud clone; the PC's engine set staged at the start (`maps.tar` the PC's `fb1dd29c…`); the
-  VM restarted during the setup's baseline (tools kept; `master`'s CI the baseline). The user
-  (AI-Q64): T5d2 to the server lane's inbox (with the design points), T5e cut in two. The census
-  of `AI-STUB-6`'s defaults and `AI-STUB-28`'s drops (`Census`, never a choice's input, no
-  version moved); `h3 ai sweep` (one result file per game, resumable, `lost`, `hung`, the
-  fallbacks of the server's `drive`, the turn times; its games `play`'s). Scoped verify with the
-  original data clean but `setup.rs` 953's coverage (`master`'s own); bench inside its gates.
-  PR #1548 (`ai/e31-t5e1`).

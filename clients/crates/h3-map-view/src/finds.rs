@@ -239,8 +239,10 @@ pub const KEYS: [&str; 90] = [
 /// artifact, the spell, the crest, the luck's and the morale's, the experience, the secondary
 /// skill, the creature, the town's buildings', the primary skills', the spell points, type 36.
 const RESOURCES: core::ops::RangeInclusive<u32> = 0..=6;
-const ARTIFACT: u32 = 8;
-const SPELL: u32 = 9;
+/// An artifact's picture (its subtype the artifact: E24 M7 T5c2, the spell book's offer).
+pub const ARTIFACT: u32 = 8;
+/// A spell's picture (its subtype the spell: E24 M7 T5c2, the guild's boxes).
+pub const SPELL: u32 = 9;
 /// A player's crest (type 10).
 pub const CREST: u32 = 10;
 const LUCK: core::ops::RangeInclusive<u32> = 11..=13;

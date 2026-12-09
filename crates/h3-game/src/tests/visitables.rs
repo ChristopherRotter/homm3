@@ -118,7 +118,7 @@ fn each_once_mark_reaches_the_battle_hero_as_its_own_visits_source() {
         affects: h3_content::Affects::Own,
         source: h3_contracts::EffectSource::Visit { mark },
     };
-    let effects = state.battle_hero(rules.core(), HERO).unwrap().effects;
+    let effects = state.battle_hero(&rules, HERO).unwrap().effects;
     let bonus_lines: Vec<_> = (effects.iter())
         .filter(|e| match e {
             h3_contracts::BattleEffect::Morale { source, .. }

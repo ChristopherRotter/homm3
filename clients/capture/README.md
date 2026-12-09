@@ -2136,8 +2136,10 @@ engine's, M6's recruit dialog; the guild's box an OK one, held for `right`), che
 and the press's items against the kept ones and draws the screen (the default cursor over a box
 or the hire); `drawn` (`drawn_windows`) runs every still so, as `fort-<id>` and `guild-<id>`
 (`drawn --only fort-<id>` for one), its digest against the kept part's (`exact`) and ours'
-against `town/kept/drawn.txt` (`same`). A still with `opens` (the book's offer over the town
-screen) is left out until T5c2 draws it with the sequences.
+against `town/kept/drawn.txt` (`same`). Since T5c2 (design §7.34) a still with `opens` (the
+book's offer over the town screen) is drawn by the town sequence of its situation, town and seed
+(`town_open` stops at the first frame step: that sequence replayed with its first click alone at
+251 ms, the default cursor at the kept pointer).
 
 **The town screen's sequences** (E24 M7 T1b2a, `map-client-sub2`; `docs/epics/E24-design-m7.md`
 §7.13): from `clients/`, after `cargo build --release -p h3-map-client`,
@@ -2223,7 +2225,15 @@ draw, so the fort's and the guild's sequences take one. Over the town screen the
 guild's windows keep their items as the hall's (`window_over_items`, `window_label`), the fort's
 creatures apart (`creatures`, group and frame by row, out of the `over-picture` lines: they step
 every 100 ms), and the fort's frame step due is run before the state is read as the town screen's
-(`town_overdue`). Ours draws them from T5c (`drawn = false` until then).
+(`town_overdue`). Ours draws them since T5c2 (design §7.34): the windows' facts the engine's, the
+guild's spells a kept guild still's of the same situation and seed, the hire M6's recruit dialog
+in the replay. The fort's rows draw their groups from the game's one generator, whose state at the
+window the start's draws made: a fort sequence's `generator` (ours alone; the harness checks it
+and passes it by) is a state that reproduces its recorded `creatures` lines, found by simulating
+the rows' steps (`h3_ui::stats::Steps`, the window's rows in order, one step each 100 ms from the
+opening) from each state upward until every recorded draw follows (a C loop over the 2^32 states
+takes minutes; the first fit is kept: `castle-mixed`'s 203). Re-record a fort sequence and search
+again; one with no draw needs none (`fort-portal`).
 
 Since E24 M7 T3a2 (`docs/epics/E24-design-m7.md` §7.21) a sequence's `visit` lists the boxes of
 the visit of the town's buildings ours shows at the opening (`kind` `vortex`, `stables`, `attack`,
@@ -2466,6 +2476,17 @@ given the same points and the park's move. `--record` and `--drawn` as the hero 
 recording takes about 45 seconds. The pointer waits over OK as the screen opens and the screen
 sends no hover of its own, so a first move over a skill place past the visitor's skills shows
 the open's message buffer (the visited hero's last count, `hover-skill-open`).
+
+Since T4b2a (design §6.17) `inputs` take the hero screen's verbs too: `click:<x>,<y>` (the left
+button), `rpress:<x>,<y>` (the right button held to the capture: last alone), `rclick:<x>,<y>`
+(pressed and released: a question stays) and `key:enter` or `key:escape`. The last press's box
+is waited for (3 s; none: the press shows nothing) and the boxes are kept as a stack (the
+screen's, then a box, the creature dialog at (119, 20) or a portrait's hero screen at (64, 7)),
+compared with ours' in order. The pointer is parked after the inputs unless kept or held by a
+right press: a held box hides the cursor, so nothing is masked then, but a right press that shows
+nothing keeps it where it is (`pointer = "keep"` masks it there, `rpress-quests`). Ours gives a
+portrait's hero screen the inputs after its press until it closes (the hero screen's own
+handling), then lays the meeting out again and moves the mouse over it at the pointer's place.
 
 ## The shell's screens
 

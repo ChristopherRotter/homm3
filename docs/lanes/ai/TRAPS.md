@@ -256,7 +256,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `trace::Dropped` (the turn's record, carried over the start's new record in `turn::fold`), and
   a `Record` literal in a test needs `..Record::default()`. Its fallbacks (the system's answer or
   turn's end) make a game with a problem differ from `play`'s from there on: read the first
-  problem, not the counts after it.
+  problem, not the counts after it. Its longest turns are faithful's by design (E31 T5f2: §5.5
+  #86 and #87, colleagues meeting while their points last, up to 377 frame commands; strict-fixed
+  164): a long turn is read with a throwaway dump of its frame commands (never committed), each
+  with the mover's points and the armies an army move touches.
 - **The fights** (E31 T4c, `computer/battle.rs`, CPU-ANS-011, -012, GAM-BAT-015): `start_battle`
   computes a computer side's retreat facts through `computer::retreat_facts`, whose artifacts'
   worth builds the player's record from the state (`start::valued`: the weights' inputs and every

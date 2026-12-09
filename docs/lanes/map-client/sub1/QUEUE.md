@@ -37,25 +37,29 @@ screen as it opens with its status line, then its boxes and moves, then an ally'
 **Done** 2026-12-09 (the log's "M6 T4b1"; design §6.16: twenty-six recordings exact,
 `h3_map_view::meeting`, `h3-map-view meeting`, `h3map.py meeting`).
 
-##### E24 M6 T4b2 — its boxes and every move
+##### E24 M6 T4b2 — its boxes and every move (cut by the user at its start, 2026-12-09: T4b2a, T4b2b)
 
-- **Scope:** on T4b1's screen: the boxes of a press (a primary skill's, the specialty's, the
-  experience's and the spell points', morale's and luck's, a secondary skill's, an artifact's
-  and a combination's question in SoD, a stack's creature dialog held by the right button, the
-  buttons' texts), the portraits' hero screens (`hero_screen_show` from 0x5B00DB, the screen
-  refreshed after), the Quest Log (unplaced: `MCL-STUB-103`'s); the armies' moves
-  (`swap_army_click` 0x5AF2B0, `swap_army_move` 0x5B0DA0's refusals, the split dialog with both
-  flags 1, the creature dialog's Dismiss while that army keeps another stack) with their status
-  texts; the artifacts' (`swap_worn_click` 0x5AF590, `swap_backpack_click` 0x5AF990: the book and
-  the Catapult never traded, GENRLTXT 22; a drop's swap or insertion; the held artifact and its
-  cursor, T3c2's; the lit positions, `swap_worn_refresh`'s frame 144 over the layers) and the
-  backpacks' arrows; OK's close with the held artifact given back to the visitor
-  (`swap_manager_close`); read, recorded and compared (`h3-map-view meeting` playing the engine's
-  commands in-process, as `hero`).
-- **Acceptance:** each box and move as recorded; the heroes' armies and artifacts after the
-  inputs the original's.
-- **Depends on:** T4b1 (done). **Status:** next; likely cut again at its start (the boxes, then
-  the moves).
+On T4b1's screen, read, recorded and compared (`h3-map-view meeting` playing the engine's
+commands in-process, as `hero`). The user's cut: the boxes and the portraits' hero screens, then
+every move and OK's close.
+
+###### E24 M6 T4b2a — the boxes and the portraits' hero screens
+
+**Done** 2026-12-09 (the log's "M6 T4b2a"; design §6.17: twenty-seven recordings exact).
+
+###### E24 M6 T4b2b — every move and OK's close
+
+- **Scope:** the armies' moves (`swap_army_click` 0x5AF2B0's selection, `swap_army_move`
+  0x5B0DA0's refusals, the split dialog with both flags 1, the creature dialog's Dismiss while that
+  army keeps another stack, Split and Shift) with their status texts and frames
+  (`sub_5AEDC0`); the artifacts' (`swap_worn_click` 0x5AF590, `swap_backpack_click` 0x5AF990: the
+  book and the Catapult never traded, GENRLTXT 22; a drop's swap or insertion; the held artifact
+  and its cursor, T3c2's; the lit positions, `swap_worn_refresh`'s frame 144 over the layers; a
+  combination's question's yes) and the backpacks' arrows; the buttons (`sub_5B10D0`); OK's close
+  with the held artifact given back to the visitor (`swap_manager_close`).
+- **Acceptance:** each move as recorded; the heroes' armies and artifacts after the inputs the
+  original's.
+- **Depends on:** T4b2a (done). **Status:** next.
 
 ##### E24 M6 T4b3 — an ally's hero's facts in the engine's view
 

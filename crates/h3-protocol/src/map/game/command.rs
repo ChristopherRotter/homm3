@@ -764,7 +764,7 @@ pub fn reject(error: GameCommandError) -> GameReject {
                 TownCommandError::UnknownBuilding => TownReject::UnknownBuilding {},
                 TownCommandError::Built => TownReject::Built {},
                 TownCommandError::Forbidden => TownReject::Forbidden {},
-                TownCommandError::Grail => TownReject::Grail {},
+                TownCommandError::NoGrail => TownReject::NoGrail {},
                 TownCommandError::Requirements => TownReject::Requirements {},
                 TownCommandError::Capitol => TownReject::Capitol {},
                 TownCommandError::OfferedAs(building) => TownReject::OfferedAs {

@@ -10,7 +10,7 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 - 2026-12-09 (the map-client lane, E24 M8 T4b, `map-client/e24-m8-t4b`, `cross-lane` with the
   user's consent; **changed in your crates, for your review; nothing to build**): protocol
-  **v131**: `CreateMapGame` and `UploadMap` carry `computers` (players by index; the user: the
+  **v132** (E09 T83 took v131): `CreateMapGame` and `UploadMap` carry `computers` (players by index; the user: the
   creator names the colours the server's computer plays, built as the original's scenario screen
   builds them). `lobby::seats` checks them (`Refusal::BadComputers`: not another player of the map,
   or one twice; a host's map's at its last piece) and lists only the humans' seats open;
@@ -24,6 +24,38 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
   start for each (`whole::pinned_seeds`); ADR-0018 point 8 and `06-security.md` amended in
   `shared/e24-m8-t4b-seeds`. Tests: `tests/whole_computers.rs`, `game_players`' two, `lobby`'s one,
   `host_map`'s config. Design: `docs/epics/E24-design-m8.md` §8.17.
+
+- 2026-12-09 (the adventure lane, E12 T14a, `adventure/e12-t14a`, `cross-lane` with the user's
+  consent, E12 decision 51; **changed in your crate, for your review; nothing to do**): the
+  adventure state hash v34 (the quests' block, last; `Holds::Quest` in the static map's objects,
+  tag 12) and the adventure part v32 (the Seer's Hut's and the Quest Guard's kinds) moved every
+  adventure golden's hash lines: your `tests/record.rs` pins of `army-dialog-s1` re-pinned
+  (checkpoint `0x0100c2fd6c93db9e`, final hash `0xb26129576f9d446c`); the manifest's
+  `adventure_state_hash_version` follows the constant. Nothing on the wire: the quests' facts and
+  texts come with E12 T15 and T17 (decision 50).
+
+- 2026-12-09 (the town lane, E09 T83b, `town/e09-t83`, `cross-lane` with the user's consent, E09
+  decisions 309, 312; **changed in your crate, for your review; nothing to do**):
+  `h3_game::FactsInputs::of` and `is_of` take the rules (the facts now hold the owner's Grail
+  buildings' morale and luck, TWN-GRB-002, so a build re-derives every own hero's facts):
+  `session/game.rs`' three calls, `map::game::facts` and `tests/game_fold.rs` pass them. Protocol
+  v131 on the branch (the T83a note below).
+
+- 2026-12-09 (the town lane, E09 T83b, `shared/e09-t83b`, `cross-lane` with the user's consent, E09
+  decision 311; **changed in your crate, for your review; nothing to do**): a fix-optional quirk
+  flag `quirk.town.grail_any_visitor` (`GRAIL_ANY_VISITOR`, `QuirkFlag(86)`, the registry's 87
+  positions; TWN-QUIRK-36: the Grail's building takes the Grail of the town's visitor whoever owns
+  it, else its garrison hero, on in `faithful`; off the owner's visitor, else the garrison hero;
+  read on `town/e09-t83` from T83b) moved `faithful`'s core hash (the SoD set) `0x0fade538de3250ff`
+  → `0xd73c5ec87b1153bf`; `strict-fixed`'s is unchanged (an off flag sets no bit). No encoding
+  change: the core ruleset hash version stays v55. Your `tests/record.rs` pin moved with it. Nothing
+  on the wire.
+
+- 2026-12-09 (the town lane, E09 T83a, `town/e09-t83`, `cross-lane` with the user's consent, E09
+  decision 309; **changed in your crate, for your review; nothing to build**; the pull request
+  opens with T83b): protocol **v131** (#1561 and E24 M8 T3e1 took v129 and v130): `TownReject::Grail` replaced by
+  `NoGrail` (the Grail's building is built now, TWN-GRB-001, refused while the town's hero
+  carries no Grail); the round trip in `tests/game_command.rs`.
 
 - 2026-12-09 (the map-client lane, E24 M8 T3e1, `map-client/e24-m8-t3e1`, `cross-lane` with the
   user's consent; **changed in your crates, for your review; nothing to build**): protocol

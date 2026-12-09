@@ -26,7 +26,7 @@ use h3_content::{
 };
 use h3_content_battle::Ability;
 use h3_contracts::{ArmyStack, BattleEffect, BattleHero, HeroId, PlayerId};
-use h3_heroes::{HeroDetails, derive_battle_hero};
+use h3_heroes::{BattleBonuses, HeroDetails, TownBonus, derive_battle_hero};
 
 use crate::{GameRuleset, GameState};
 
@@ -163,7 +163,8 @@ pub fn hero_facts(
 }
 
 /// What a player's own heroes' facts are made of (GAM-HER-004; E24 M8 T3c): each of its heroes on
-/// the map, then in its towns' garrisons, with its details, its bonuses on the map and its army.
+/// the map, then in its towns' garrisons, with its details, its bonuses on the map and its army;
+/// since E09 T83b what its towns give every hero of its (TWN-GRB-002).
 /// The facts ([`facts_from`]) are a function of these and the rules alone, so a session that keeps
 /// what it last derived them from derives them again only when these changed
 /// ([`FactsInputs::is_of`]): derived anew for every player after every command, they cost five
@@ -172,6 +173,9 @@ pub fn hero_facts(
 pub struct FactsInputs {
     /// The heroes, in the state's order.
     heroes: Vec<HeroInputs>,
+    /// What the player's towns give every hero of its (E09 T83b, TWN-GRB-002: the morale and luck
+    /// of its Grail buildings).
+    towns: TownsGiven,
 }
 
 /// A hero's part of [`FactsInputs`].
@@ -206,7 +210,7 @@ fn own_heroes(state: &GameState, player: PlayerId) -> impl Iterator<Item = &Hero
 impl FactsInputs {
     /// What `player`'s own heroes' facts are made of in `state`.
     #[must_use]
-    pub fn of(state: &GameState, player: PlayerId) -> Self {
+    pub fn of(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Self {
         let heroes = own_heroes(state, player)
             .map(|hero| HeroInputs {
                 id: hero.id,
@@ -215,16 +219,18 @@ impl FactsInputs {
                 army: hero.army.clone(),
             })
             .collect();
-        Self { heroes }
+        let towns = towns_given(state, rules, player);
+        Self { heroes, towns }
     }
 
     /// Whether these are still what `player`'s own heroes' facts are made of in `state`: compared
     /// in place, nothing copied (a hero's details first by their place in the store).
     #[must_use]
-    pub fn is_of(&self, state: &GameState, player: PlayerId) -> bool {
+    pub fn is_of(&self, state: &GameState, rules: &GameRuleset, player: PlayerId) -> bool {
         let mut kept = self.heroes.iter();
         own_heroes(state, player).all(|hero| kept.next().is_some_and(|k| k.is_of(state, hero)))
             && kept.next().is_none()
+            && self.towns == towns_given(state, rules, player)
     }
 
     /// Each own hero's army in these, by slot, with the hero, in the state's order (E24 M8 T3d):
@@ -263,8 +269,17 @@ pub fn own_facts(
             army: &hero.army,
         })
         .collect();
-    derive(rules, &parts)
+    derive(rules, &parts, towns_given(state, rules, player))
 }
+
+/// What `player`'s towns give every hero of its (TWN-GRB-002; E09 T83b): the morale and luck of
+/// its Grail buildings ([`crate::town::grail::owner_bonuses`]).
+fn towns_given(state: &GameState, rules: &GameRuleset, player: PlayerId) -> TownsGiven {
+    crate::town::grail::owner_bonuses(state, rules.towns(), Some(player))
+}
+
+/// The morale and luck a player's towns give every hero of its, as [`towns_given`].
+type TownsGiven = (Option<TownBonus>, Option<TownBonus>);
 
 /// The facts of a player's own heroes made of `inputs` (GAM-HER-004), by id.
 #[must_use]
@@ -277,7 +292,7 @@ pub fn facts_from(rules: &GameRuleset, inputs: &FactsInputs) -> Vec<(HeroId, Her
             army: &h.army,
         })
         .collect();
-    derive(rules, &parts)
+    derive(rules, &parts, inputs.towns)
 }
 
 /// A hero's part of its facts' inputs, borrowed from the state or from [`FactsInputs`].
@@ -289,15 +304,25 @@ struct Parts<'a> {
 }
 
 /// The facts of a player's own heroes `heroes` (GAM-HER-004), by id: each hero's battle hero
-/// derived from its details with its battle bonuses on the map, the Alliance's flag of all of them
-/// (the player's heroes on the map and in its towns' garrisons, as [`alliance_worn`]). A hero
-/// whose details break the hero model has none.
-fn derive(rules: &GameRuleset, heroes: &[Parts<'_>]) -> Vec<(HeroId, HeroFacts)> {
+/// derived from its details with its battle bonuses on the map and, since E09 T83b, what the
+/// player's `towns` give (TWN-GRB-002), the Alliance's flag of all of them (the player's heroes on
+/// the map and in its towns' garrisons, as [`alliance_worn`]). A hero whose details break the hero
+/// model has none.
+fn derive(
+    rules: &GameRuleset,
+    heroes: &[Parts<'_>],
+    (town_morale, town_luck): TownsGiven,
+) -> Vec<(HeroId, HeroFacts)> {
     let alliance = (heroes.iter()).any(|h| h.details.is_some_and(wears_alliance));
     let mut facts: Vec<(HeroId, HeroFacts)> = (heroes.iter())
         .filter_map(|h| {
             h.details.and_then(|details| {
-                derive_battle_hero(details, h.bonuses.battle(), rules.core())
+                let bonuses = BattleBonuses {
+                    town_morale,
+                    town_luck,
+                    ..h.bonuses.battle()
+                };
+                derive_battle_hero(details, bonuses, rules.core())
                     .ok()
                     .map(|hero| (h.id, hero_facts(rules, details, &hero, h.army, alliance)))
             })
@@ -317,8 +342,9 @@ fn own_side(affects: Affects) -> bool {
 /// without their clamp (GAM-HER-005): the morale and luck `hero`, its battle hero, carries to its
 /// own side (`h3_heroes::derive_battle_hero` with its battle bonuses on the map: its skills,
 /// artifacts, specialty and visits), summed; its luck 0 when it carries a luck cap (the Hourglass
-/// of the Evil Hour: the original's test of artifact 85). Neither cap of the enemy's is read. The
-/// Grail structures' +2 are not in the engine (`AI-STUB-17`, as in its battles).
+/// of the Evil Hour: the original's test of artifact 85). Neither cap of the enemy's is read. Since
+/// E09 T83b with the owner's Grail buildings' +2 (the Colossus', the Spirit Guardian's;
+/// TWN-GRB-002), which the battle hero carries as its building's effects.
 // rule: GAM-HER-005
 pub fn hero_morale_and_luck(hero: &BattleHero) -> (i32, i32) {
     let (mut morale, mut luck, mut capped) = (0_i32, 0_i32, false);
