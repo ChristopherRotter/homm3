@@ -693,8 +693,8 @@ T1c's army dialog, T4b the meeting (its screen; cut again at its start). No engi
 - **Played:** `clients/map/games/garrison-exchange.window.txt` on `garrison-own`'s map: the walk
   onto the entrance, the exchange hosted over the map, the Unicorns taken into the hero's fourth
   slot, the Archers swapped with the Dwarf, the OK (the decision's `Close`), the status window's
-  army as the exchange left it; two commands, 48 of 48 frames read back exact, 50 of 50 changes
-  the headless loop's.
+  army as the exchange left it; two commands, 48 of 48 frames read back exact, every change the
+  headless loop's (design §6.15, "Played").
 - **Tests:** `tests/army_open.rs`' exchange (the items, the title's font, the picture, the crest;
   an own garrison's moves; another owner's gifts into empty slots alone), `tests/army.rs`' exchange
   from an engine's view (the owner by the removable flag, a garrison not shown, the garrison's

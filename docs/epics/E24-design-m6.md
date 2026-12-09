@@ -1121,3 +1121,8 @@ dialog, T4b the meeting (its screen; cut again at its start). Read: `garrison_ex
   moved into, a selected garrison's stack: Split disabled, the hero's only selected, clicked again
   only selected), an own garrison's stack viewed with Dismiss, a right press held, a take closed
   and a gift into an empty slot closed.
+- **Played:** `clients/map/games/garrison-exchange.window.txt` on `garrison-own`'s map: the walk
+  onto the entrance, the exchange hosted over the map, the Unicorns taken into the hero's fourth
+  slot, the Archers swapped with the Dwarf, the OK; two commands, 48 of 48 frames read back exact
+  (before and after merging `master` at E24 M8 T3c), every change the headless loop's (49 or 50,
+  run to run), the status window's army after the close the exchange's.
