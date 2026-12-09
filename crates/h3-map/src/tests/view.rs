@@ -754,7 +754,10 @@ fn vary(
             } else {
                 9
             };
-            if town.faction.is_some_and(|f| u32::from(f) % factions == NECROPOLIS) {
+            if town
+                .faction
+                .is_some_and(|f| u32::from(f) % factions == NECROPOLIS)
+            {
                 continue;
             }
             let owner = town
