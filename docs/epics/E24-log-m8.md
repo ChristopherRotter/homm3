@@ -721,7 +721,7 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   online script written now by iteration (offered: days 1 to 3, the rest a follow-up). The
   original data staged at the session's start (the PC leaving); the VM restarted during the
   server's tests (nothing lost).
-- **Built, the server** (`cross-lane`): protocol v131, `computers` in `CreateMapGame` and
+- **Built, the server** (`cross-lane`): protocol v132, `computers` in `CreateMapGame` and
   `UploadMap`, `Refusal::BadComputers`, `lobby::seats`; `whole::Prepared::computers`, the setup's
   flags, the journal's first line and the archived replay's players; `GameSession::join` and
   `open_seats` count the humans' seats only, the start drives the system's steps; `seeds` an
@@ -754,4 +754,5 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   attacks it there on day 8; the hot seat's last walk then meets Purple's hero 9 on Blue's gold
   mine (the defender wins). Battles: Blue's Griffins (12 lines), the two humans' (7, Red winning),
   Red against Purple's hero (3). A battle's end line over the wire names no turn now (its suffix
-  depended on the network's pace).
+  depended on the network's pace). PR #1584 after its `shared/` #1582; protocol v132 since the
+  merge of `master` (E09 T83 took v131).

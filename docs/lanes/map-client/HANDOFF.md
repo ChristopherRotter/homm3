@@ -21,11 +21,11 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   point 8 amended), the wire's gaps this lane's in `cross-lane` PRs. **T1** to **T3 done**
   (2026-12-05 to -09, each cut with the user; the epic's M8 section and the log: play's view from
   its frames, the host's map on the server, the wire's gaps; design-m8 §8.3 to §8.15; protocol up
-  to v131 since T4b; `SRV-STUB-10` deferred by the user until a view needs it; `[limits]
+  to v132 since T4b; `SRV-STUB-10` deferred by the user until a view needs it; `[limits]
   host_map_file_bytes` 1 MiB since T2c3b). **T4** (a headless client of a whole game) cut in
   three by the user (2026-12-09; the queue): **T4a done** (the seat over a connection:
   `remote::Remote`, `hot_seat::Seats<H>`, `h3-map-view connect`; design-m8 §8.16); **T4b done**
-  (kept whole: the creator's computer colours, protocol v131, the operator's pinned `seeds`, the
+  (kept whole: the creator's computer colours, protocol v132, the operator's pinned `seeds`, the
   script over the wire, the runner `clients/map/games/judgement-day.online.sh`; design-m8 §8.17);
   **next T4c** (re-join, the record).
   Auto Combat (MCL-Q98, answered) is T6's.
@@ -43,7 +43,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   server plays Auto Combat one action at a time; T6), Q60 (a) (done by T3a).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`, `-31` (Auto Combat over the wire only since T4b). Next ids **MCL-Q101**, **MCL-STUB-32**.
-- **Open pull requests** (2026-12-09): T4b's PR-T4B (`map-client/e24-m8-t4b`, `cross-lane`) after
+- **Open pull requests** (2026-12-09): T4b's #1584 (`map-client/e24-m8-t4b`, `cross-lane`) after
   its `shared/` #1582 (`06-security.md`, ADR-0018 point 8): watch both until they merge (T4a's #1573
   merged).
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
@@ -72,12 +72,12 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 ## Recent sessions
 
 - **2026-12-09, E24 M8 T4b** (kept whole by the user; the original data staged before the PC
-  left; the VM restarted mid-session). The creator's computer colours (protocol v131, built as the
+  left; the VM restarted mid-session). The creator's computer colours (protocol v132, built as the
   original's scenario screen builds them: the user's choice), the operator's pinned `seeds` (the
   user's choice for a real server's runner; `shared/` #1582), the script over the wire (its waits,
   a battle numbered by the connection, frames in pieces), `connect --computer --script`, the plain
   player's battles, the runner and its own Judgement Day script (written by a side task: Purple's
-  real computer changed the game from day 4). MCL-Q100. PR PR-T4B.
+  real computer changed the game from day 4). MCL-Q100. PR #1584.
 
 - **2026-12-09, E24 M8 T4a** (T4 cut in three by the user at its start; Purple: the creator names
   the computer's colours, T4b's; the original data staged before the user's PC left). The seat over

@@ -70,7 +70,7 @@ Cut in three by the user at its start (2026-12-09), each its own pull request; t
 
 #### T4b — Judgement Day by script over the wire (**done** 2026-12-09; design-m8 §8.17, the log's "M8 T4b")
 
-- Kept whole by the user. The creator names the colours the computer plays (protocol v131, built
+- Kept whole by the user. The creator names the colours the computer plays (protocol v132, built
   as the original's scenario screen builds them, the user's choice over a hand-over at the start);
   the operator's pinned `seeds` (the user's choice; ADR-0018 point 8 amended, `shared/` #1582); the
   script over a `Remote` (its waits, a battle numbered by the connection, `MCL-STUB-31` narrowed to

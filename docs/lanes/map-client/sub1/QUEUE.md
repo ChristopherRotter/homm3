@@ -132,7 +132,7 @@ every move and OK's close.
   before your next push**): `host::Host` has three more methods (`seat_number`, `whole`, `wait`;
   `Local`'s: the number itself, `true`, `false`), `Remote::wait` is the trait's now, and
   `crate::script` and `play::in_turn` are generic over the seats' host; the hot seat's behaviour is
-  unchanged (its tests as before). Protocol v131: `CreateMapGame` and `UploadMap` carry
+  unchanged (its tests as before). Protocol v132: `CreateMapGame` and `UploadMap` carry
   `computers` (design-m8 §8.17).
 
 - 2026-12-09 (the lane, E24 M8 T3e1, `map-client/e24-m8-t3e1`; **for your screens, nothing to

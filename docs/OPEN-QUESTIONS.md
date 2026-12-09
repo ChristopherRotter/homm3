@@ -832,7 +832,7 @@ A map names for each colour whether a human may play it (the import's `PlayerSet
 ADV-Q27's answer); the original's scenario screen never lets a human take a computer-only colour.
 The server's whole game makes every colour of the map a human's seat (`whole::MapOffer::build`, E16
 M5 2a, before computer players existed); since T4b its creator may name colours the computer's
-(protocol v131), any colour. Options: (a) the server builds a computer-only colour as the
+(protocol v132), any colour. Options: (a) the server builds a computer-only colour as the
 computer's whatever the creator names (no seat), and refuses naming a colour only a human may
 play; (b) as now: the creator's choice alone. **Built (b)**. **Recommended (a)**, with T7's
 network scenario screen, which shows the original's choices. Blocks nothing (Judgement Day's

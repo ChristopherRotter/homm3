@@ -456,7 +456,7 @@ computer's colours, T4c a re-join and the seat's record): **T4a done** 2026-12-0
 a server's connection, the seats' side generic over its host, `h3-map-view connect` with a plain
 player; `MCL-STUB-31`; design §8.16; the log's "M8 T4a"). **T4b done** 2026-12-09 (kept whole by
 the user: the creator names the computer's colours, built as the original's scenario screen builds
-them, protocol v131, `cross-lane`; the operator's pinned seeds, ADR-0018 point 8 amended; the
+them, protocol v132, `cross-lane`; the operator's pinned seeds, ADR-0018 point 8 amended; the
 script over the wire, a battle numbered by the connection, `MCL-STUB-31` narrowed to Auto Combat;
 two clients play Judgement Day to day 8 on a local `h3-server`, the runner
 `clients/map/games/judgement-day.online.sh`; design §8.17; the log's "M8 T4b"). Next T4c.

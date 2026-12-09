@@ -741,7 +741,7 @@ operator** for a test or kit server (offered: the runner's battles by a plain po
 different; the runner in-process only); the online script **written now** by iteration (offered:
 days 1 to 3 and the plain players after, the rest a follow-up).
 
-**The server** (protocol v131, `cross-lane`):
+**The server** (protocol v132, `cross-lane`):
 
 - `CreateMapGame` and `UploadMap` carry `computers` (players by index, left out none). The lobby
   checks them with the creator's player (`lobby::seats`: another player of the map than the
