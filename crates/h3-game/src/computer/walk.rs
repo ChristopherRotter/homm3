@@ -38,6 +38,7 @@ pub(super) use boats::{marks, purchase};
 use super::battle;
 use super::errand::Errand;
 use super::fight::Fighter;
+use super::grail;
 use super::memory::{Plan, Plans, Reader, Turn, ZEROED, write_count, write_maybe_pos, write_pos};
 use super::objects;
 use super::plan::{Candidate, Walking, entrance, spell_of};
@@ -115,6 +116,10 @@ pub(super) enum Phase {
     /// At the node after the attacker's split for its stretch's battle with a human side (E31
     /// T4c, `super::battle::before_attack`): the stretch's move, without the split again.
     Armed,
+    /// On the player's Grail target with its destination there (E31 T5g): the dig ([`Walk::dig`]).
+    Dig,
+    /// The dig was given: the target refreshed, then the end (E31 T5g).
+    Dug,
 }
 
 /// A walk in progress (`ai_hero_walk` 0x42FEE0's frame; CPU-WLK-001).
@@ -214,13 +219,14 @@ impl Walk {
     /// The walk of `hero` from `walking`, the planning's outcome (`ai_hero_search_and_walk`
     /// 0x5267B0 at 0x5269B7 and `ai_hero_walk` 0x42FEE0 to 0x43016F; CPU-WLK-001), with the turn's
     /// boat marks `marks`: the destination's tile kept for the reveal when the player has not
-    /// explored it; the Grail's dig on the puzzle target (0x42FF14..0x42FFFC) is not ported, the
-    /// engine has none (`AI-STUB-15`); the path from the last search ([`path::build`], its cut
-    /// rewriting the destination); the replans' budget, the cost of the eighth node or the last,
-    /// at most the points left (`points`, the overlay's), at least 350.
-    // rule: CPU-WLK-001, CPU-WLK-009
+    /// explored it; on the player's Grail target `target` with its destination there, the dig
+    /// (0x42FF14..0x42FFFC, CPU-WLK-012: [`Phase::Dig`], no path); else the path from the last
+    /// search ([`path::build`], its cut rewriting the destination); the replans' budget, the cost
+    /// of the eighth node or the last, at most the points left (`points`, the overlay's), at least
+    /// 350.
+    // rule: CPU-WLK-001, CPU-WLK-009, CPU-WLK-012
     pub(super) fn start(
-        (state, hero): (&GameState, &HeroOnMap),
+        (state, hero, target): (&GameState, &HeroOnMap, Option<Pos>),
         walking: Walking,
         (plans, points): (&mut Plans, u32),
         marks: Vec<Pos>,
@@ -233,7 +239,21 @@ impl Walk {
         let reveal = destination
             .pos
             .filter(|&pos| !state.adventure().is_explored(hero.owner, pos));
-        // stub: AI-STUB-15
+        if target == Some(hero.pos) && destination.pos == Some(hero.pos) {
+            return Self {
+                hero: hero.id,
+                path: Vec::new(),
+                next: 0,
+                before: 0,
+                first: true,
+                budget: 0,
+                destination,
+                score,
+                reveal,
+                marks,
+                phase: Phase::Dig,
+            };
+        }
         let built = path::build(search.as_ref(), hero.pos, destination.pos);
         built.cut(hero.id, (&mut destination, plans));
         let points = i32::from_ne_bytes(points.to_ne_bytes());
@@ -310,11 +330,39 @@ impl Walk {
                     Next::End
                 }
                 Phase::Over => Next::End,
+                Phase::Dig => self.dig(ctx, hero),
+                Phase::Dug => {
+                    // `hero_dig` 0x40EC90 at 0x40F153: every colour not defeated refreshes its
+                    // target (`player_puzzle_target_refresh` 0x4BAED0); the others' start anew at
+                    // their turn's start before they read it.
+                    ctx.turn.record.grail = grail::grail(ctx.state, ctx.rules, ctx.player);
+                    Next::End
+                }
             };
             if next != Next::On {
                 return next;
             }
         }
+    }
+
+    /// The dig on the player's Grail target (`ai_hero_walk` 0x42FEE0 at 0x42FF14..0x42FFFC;
+    /// CPU-WLK-012): with its points (the overlay's, +0x4D) its day's maximum (+0x49), the
+    /// engine's `Dig` where it accepts it (`hero_dig` 0x40EC90; the target refreshed after,
+    /// [`Phase::Dug`]), else the target cleared (`hero_dig`'s refusals of a computer, free:
+    /// 0x40ED0F, 0x40ED79, 0x40EE8F); with fewer points they go to 0. The walk ends either way.
+    // rule: CPU-WLK-012
+    fn dig(&mut self, ctx: &mut Ctx<'_>, hero: &HeroOnMap) -> Next {
+        if ctx.turn.points(hero) != hero.max_movement {
+            ctx.zero(hero.id);
+            return Next::End;
+        }
+        let dig = GameCommand::Adventure(AdventureCommand::Dig { hero: hero.id });
+        if ctx.accepts(&dig) {
+            self.phase = Phase::Dug;
+            return Next::Command(dig);
+        }
+        ctx.turn.record.grail.target = None;
+        Next::End
     }
 
     /// The path's start (0x430047..0x430113): an empty path sets the points to 0 and ends the
@@ -621,7 +669,7 @@ impl Walk {
     /// the start, 1 a node, 2 walking, 3 the step, 4 moved and its end u32, its last u8 0 or 1, its
     /// ending u8 0 plain, 1 a visit, 2 a guard, the day maximum before the move u32 and the boat
     /// before u8 0 or 1 (E31 T4e2); 5 over; 6 visited and its end u32, the points before the
-    /// visit's gain u32 (E31 T4e2); 7 armed, E31 T4c).
+    /// visit's gain u32 (E31 T4e2); 7 armed, E31 T4c; 8 the dig, 9 dug, E31 T5g).
     pub(super) fn encode(&self, out: &mut Vec<u8>) {
         out.extend_from_slice(&self.hero.raw().to_le_bytes());
         write_count(out, self.path.len());
@@ -676,6 +724,8 @@ impl Walk {
                 out.extend_from_slice(&before.to_le_bytes());
             }
             Phase::Armed => out.push(7),
+            Phase::Dig => out.push(8),
+            Phase::Dug => out.push(9),
         }
     }
 
@@ -741,6 +791,8 @@ impl Walk {
                 (end < path.len()).then_some(Phase::Visited(end, before))?
             }
             7 => Phase::Armed,
+            8 => Phase::Dig,
+            9 => Phase::Dug,
             _ => return None,
         };
         (next <= path.len()).then_some(Self {
@@ -829,12 +881,17 @@ fn visit_here(ctx: &mut Ctx<'_>, hero: HeroId, tile: Pos, before: u32) {
 }
 
 /// The step's visit (`ai_hero_step` 0x42FC50 at 0x42FE61..0x42FEB7; CPU-WLK-003): `hero_visit_here`
-/// ([`visit_here`]) at `tile`; a Hut of the Magi's (class 37) zeroing the record's Eye value is
-/// none, the engine has no Hut (`AI-STUB-20`); the hero's values per unit recomputed in the
-/// record (`ai_hero_effectiveness` 0x527760, `start::hero_values`).
-// rule: CPU-WLK-003
+/// ([`visit_here`]) at `tile`, inside whose visit a first Obelisk visit refreshes the player's
+/// Grail target (`visit_obelisk_case` 0x4A9872 at 0x4A9930, CPU-STA-009: the team's count unlike
+/// the record's); a Hut of the Magi's (class 37) zeroing the record's Eye value is none, the
+/// engine has no Hut (`AI-STUB-20`); the hero's values per unit recomputed in the record
+/// (`ai_hero_effectiveness` 0x527760, `start::hero_values`).
+// rule: CPU-WLK-003, CPU-STA-009
 fn visit(ctx: &mut Ctx<'_>, hero: &HeroOnMap, tile: Pos, before: u32) {
     visit_here(ctx, hero.id, tile, before);
+    if ctx.state.adventure().obelisks_visited(ctx.player) != ctx.turn.record.grail.visited {
+        ctx.turn.record.grail = grail::grail(ctx.state, ctx.rules, ctx.player);
+    }
     // stub: AI-STUB-20
     let (state, rules) = (ctx.state, ctx.rules);
     let heroes = &mut ctx.turn.record.heroes;

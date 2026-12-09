@@ -8,7 +8,7 @@ use h3_kernel::arith::{DOUBLE_BITS, SINGLE_BITS, SignedX87, X87};
 
 use super::super::artifacts;
 use super::super::skills;
-use super::super::towns::Asked;
+use super::super::towns::{Asked, GRAIL};
 use super::super::vision;
 use super::{
     Asking, COVERED, Class, GEMS, SKILLS, WOOD, at, backpack_full, gold_weight, learnable_spell,
@@ -104,6 +104,30 @@ fn gold(asked: Asked<'_, '_>) -> i32 {
     gold.map_or(0, |g| stock(asked, g))
 }
 
+/// An Obelisk's value (`ai_obelisk_value` 0x52A2B0, read at E31 T1a2a; CPU-OBJ-013), the object at
+/// `index`: 0 once the player's team marked it (its number's bit of the colour, `game` +0x4E3E9 +
+/// the number; one the new game did not number counts unmarked), while no Grail lies buried
+/// (+0x1F696) or once the player's Grail target (CPU-STA-009) is the Grail's own tile (+0x1F690
+/// to +0x1F694, a hidden read); else the Grail's value to the player (`ai_artifact_value_to_player`
+/// 0x433AA0 of the artifact 2) over the Obelisks the map numbered (+0x4E3E8; 32 bits, truncated).
+// rule: CPU-OBJ-013
+fn obelisk(asked: Asked<'_, '_>, index: usize) -> i32 {
+    let (state, rules) = (asked.state(), asked.hero.rules);
+    let adventure = state.adventure();
+    let (map, player) = (adventure.map(), asked.player());
+    let marked = map
+        .obelisk_number(index)
+        .is_some_and(|number| adventure.has_obelisk(player, number));
+    let grail = map.grail().filter(|_| adventure.grail_buried());
+    if marked || grail.is_none() || asked.record.grail.target == grail {
+        return 0;
+    }
+    let weights = (asked.record, asked.hero.weights);
+    let heroes = artifacts::players_heroes(state, rules, weights, (player, &[]));
+    artifacts::value_to_player(&heroes, ArtifactInstance::from(GRAIL))
+        / i32::from(map.obelisk_count().max(1))
+}
+
 /// The value of the visit or pickup of class `class` at `pos` (CPU-OBJ-009 to -011): the object
 /// at `index`, of type `ty` and kind `kind`, `cost` the candidate's cost; every class the
 /// switch does not list 0. A Lighthouse not of the team's 1 000, and without AI-QUIRK-1 a mine's
@@ -179,6 +203,7 @@ pub(super) fn value(
         Class::Observatory => {
             vision::value(asked.state(), asked.hero.rules, player, OBSERVATORY, pos)
         }
+        Class::Obelisk => obelisk(asked, index),
         Class::Keymaster => match kind {
             ObjectKind::KeyTent { key } if !adventure.has_key(player, *key) => KEY,
             _ => 0,

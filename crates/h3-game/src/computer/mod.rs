@@ -59,6 +59,7 @@ mod defence;
 mod equip;
 mod errand;
 mod fight;
+mod grail;
 mod hire;
 mod meeting;
 mod memory;
