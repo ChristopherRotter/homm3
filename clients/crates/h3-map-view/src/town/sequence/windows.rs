@@ -280,26 +280,21 @@ impl<'a> Screen<'a> {
         })
     }
 
-    /// The windows' art where a click on `building` opens a window, the art given.
-    pub(super) fn windows_at(&self, building: u8) -> Option<Ask> {
+    /// What a click on `building` opens with the windows' art, the art given.
+    pub(super) fn windows_at(&self, building: u8) -> Option<(WindowKit<'a>, Ask)> {
         let hordes = &self.opening.town.facts.creatures.hordes;
-        self.opening
-            .windows
-            .and_then(|_| view_ask(building, hordes))
+        let kit = self.opening.windows?;
+        view_ask(building, hordes).map(|ask| (kit, ask))
     }
 
     /// A left click at `t` on `building` of the view (the click's hover and press run first): the
     /// fort's window, the guild (or the book's offer before it) with the host's facts, a hire the
     /// host's window ([`Self::open_hire`]).
-    pub(super) fn open_view(&mut self, t: u32, ask: &Ask) -> Result<(), Unmodelled> {
-        let refused = |what: &str| Unmodelled {
-            at: t,
-            what: String::from(what),
-        };
-        let kit = self
-            .opening
-            .windows
-            .ok_or_else(|| refused("a window's art"))?;
+    pub(super) fn open_view(
+        &mut self,
+        t: u32,
+        (kit, ask): (WindowKit<'a>, Ask),
+    ) -> Result<(), Unmodelled> {
         match (ask, self.given.take()) {
             (Ask::Fort, Some(Given::Fort(facts))) => {
                 self.open_fort(t, kit, facts);
@@ -348,7 +343,10 @@ impl<'a> Screen<'a> {
                 self.open_hire(t);
                 Ok(())
             }
-            _ => Err(refused("a window without its facts")),
+            _ => Err(Unmodelled {
+                at: t,
+                what: String::from("a window without its facts"),
+            }),
         }
     }
 

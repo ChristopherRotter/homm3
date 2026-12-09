@@ -493,6 +493,12 @@ fn a_dwellings_click_opens_its_hire_over_the_town_screen() {
     assert!(at(&s, 320).contains(&"top town".to_string()));
     // A close without a window does nothing.
     s.window_closed(330, false).unwrap();
+    // A second hire: the cursor the first left (the default one) kept.
+    play(&mut s, 340, Input::Click(ON[3])).unwrap();
+    assert_eq!(
+        at(&s, 340),
+        ["hovered 18", "hovered -1", "due 440", "top hire"]
+    );
     // A purchase without the facts after it is not modelled.
     let mut s = screen(&f, true);
     play(&mut s, 300, Input::Click(ON[3])).unwrap();

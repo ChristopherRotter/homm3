@@ -179,7 +179,7 @@ impl Screen<'_> {
                     return Some(Ask::Hall);
                 }
                 let building = self.opening.town.map.building(point)?;
-                return self.windows_at(building);
+                return self.windows_at(building).map(|(_, ask)| ask);
             }
             Under::Nothing => return None,
         };

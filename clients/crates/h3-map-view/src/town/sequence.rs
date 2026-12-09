@@ -875,7 +875,7 @@ impl<'a> Screen<'a> {
                         None => {
                             let building = self.opening.town.map.building(point);
                             match building.and_then(|b| self.windows_at(b)) {
-                                Some(ask) => self.open_view(t, &ask)?,
+                                Some(opens) => self.open_view(t, opens)?,
                                 None => return Err(unmodelled("a left click there")),
                             }
                         }
