@@ -378,7 +378,9 @@ fn stacks(slots: &[Option<(u16, u16)>]) -> Vec<Option<Stack>> {
 /// viewer sees none of their tiles, as a plan's are laid out (on their surface, alone on their
 /// tiles, of a kind whose template the map holds), so that a channel it sees a member of may hold
 /// other hidden exits or members and a gate it sees another pair: a hidden jump's exit may differ,
-/// never what the viewer is shown.
+/// never what the viewer is shown. (E09 T84) An Obelisk and the Grail's object stay wherever they
+/// lie: the count of the numbered Obelisks is every viewer's (TWN-OBL-001), and without the
+/// Grail's object its place would be drawn (TWN-GRL-001).
 fn vary(
     m: &RawMap,
     colour: u8,
@@ -581,6 +583,11 @@ fn vary(
             town += 1;
             let after = last_seen.is_none_or(|seen| ordinal > seen);
             return own(o) || !(removed && after && unseen_town(o));
+        }
+        // E09 T84: an Obelisk and the Grail stay (TWN-OBL-001: the count of the numbered ones is
+        // every viewer's; TWN-GRL-001: without the Grail's object the place is drawn).
+        if matches!(kind(o), Some(36 | 57)) {
+            return true;
         }
         let template = usize::try_from(o.template - 1).unwrap();
         own(o)
@@ -1379,6 +1386,8 @@ fn check_told(
     let mut aboard: Vec<(HeroId, Option<u8>)> = Vec::new();
     let mut returned: Vec<HeroId> = Vec::new();
     let mut treasury = before.treasury.clone();
+    // E09 T84: the Obelisks' count (TWN-VEW-007), its v grown by the first visits told.
+    let mut obelisks = before.obelisks;
     // E08 T85b: the timed events that fired at the viewer's turn start today, told by their
     // firing; a new day starts with none.
     let mut today = before.events_today.clone();
@@ -1867,7 +1876,8 @@ fn check_told(
             // T74a: a message read likewise (ADV-PIK-017; the plans' bottles since T75b); E08
             // T105a1: a teleporter that leads nowhere likewise (ADV-TEL-004, ADV-TEL-005). E09
             // T80a: an Obelisk's visit, told to the visitor's team (TWN-OBL-001): the plans'
-            // players each on a team of its own, the visitor alone (no view holds its count yet).
+            // players each on a team of its own, the visitor alone; (E09 T84) a first visit adds
+            // one to its count (TWN-VEW-007).
             GameEvent::Adventure(AdventureEvent {
                 kind:
                     AdventureEventKind::EventFired { hero, .. }
@@ -1876,6 +1886,12 @@ fn check_told(
                     | AdventureEventKind::ObeliskVisited { hero, .. },
                 seen_by,
             }) => {
+                let first = |kind: &AdventureEventKind| {
+                    matches!(kind, AdventureEventKind::ObeliskVisited { first: true, .. })
+                };
+                if matches!(event, GameEvent::Adventure(e) if first(&e.kind)) {
+                    obelisks.visited += 1;
+                }
                 prop_assert_eq!(seen_by, alone);
                 let own = before
                     .heroes
@@ -2776,6 +2792,7 @@ fn check_told(
         }
     }
     prop_assert_eq!(&after.treasury, &treasury);
+    prop_assert_eq!(after.obelisks, obelisks);
     prop_assert_eq!(&after.events_today, &today);
     // E09 T67c: the first waiting level-up shows once the decisions before it closed.
     if decision.is_none() && !later.is_empty() {
@@ -4471,6 +4488,7 @@ fn vary_changes_what_the_viewer_never_sees_only() {
         taverns: Vec::new(),
         trades: Vec::new(),
         casters: Vec::new(),
+        travel: Default::default(),
     };
     let m = lay_out(&plan);
     let unseen = Unseen {
@@ -4576,6 +4594,7 @@ fn vary_keeps_a_random_dwelling_whose_resolved_tiles_may_show() {
         taverns: Vec::new(),
         trades: Vec::new(),
         casters: Vec::new(),
+        travel: Default::default(),
     };
     let m = lay_out(&plan);
     let random = |m: &RawMap| -> Vec<(Spot, u32)> {
@@ -4656,6 +4675,7 @@ fn vary_keeps_a_shipyard_s_boat_tiles() {
         taverns: Vec::new(),
         trades: Vec::new(),
         casters: Vec::new(),
+        travel: Default::default(),
     };
     let m = lay_out(&plan);
     let unseen = Unseen {
@@ -4744,6 +4764,7 @@ fn vary_keeps_a_town_s_boat_spots() {
         taverns: Vec::new(),
         trades: Vec::new(),
         casters: Vec::new(),
+        travel: Default::default(),
     };
     let m = lay_out(&plan);
     let water = |m: &RawMap| -> Vec<(usize, usize)> {
@@ -4816,6 +4837,7 @@ fn vary_changes_the_teleporters_the_viewer_never_sees_only() {
         taverns: Vec::new(),
         trades: Vec::new(),
         casters: Vec::new(),
+        travel: Default::default(),
     };
     let m = lay_out(&plan);
     let objects = |m: &RawMap| -> Vec<(u8, u8, u32)> {
@@ -4942,6 +4964,7 @@ fn vary_changes_the_towns_the_viewer_never_sees_only() {
         taverns: Vec::new(),
         trades: Vec::new(),
         casters: Vec::new(),
+        travel: Default::default(),
     };
     let m = lay_out(&plan);
     // Each town's anchor, owner, garrison and buildings.
@@ -5084,6 +5107,7 @@ fn a_typed_object_in_sight_shows_its_type_never_its_drawn_contents() {
         taverns: Vec::new(),
         trades: Vec::new(),
         casters: Vec::new(),
+        travel: Default::default(),
     };
     let m = lay_out(&plan);
     let red = PlayerId::new(0);
@@ -5162,6 +5186,7 @@ fn another_players_level_up_shows_nothing_of_its_offers() {
         taverns: Vec::new(),
         trades: Vec::new(),
         casters: Vec::new(),
+        travel: Default::default(),
     };
     let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
     let attack = GameCommand::Adventure(AdventureCommand::MoveHero {

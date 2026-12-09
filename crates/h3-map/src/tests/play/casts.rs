@@ -159,7 +159,7 @@ fn drawn_cast(state: &GameState, n: u16) -> Option<GameCommand> {
 /// 7): an accepted Dimension Door (its `SpellCast` of the door, arrived or failed) leaves its hero
 /// the points before less the door's points at the mastery it tells, at least 0 (ADV-SPL-007), on
 /// the arrival's tile or its own; and a new day's start leaves no hero with a day spell
-/// (ADV-SPL-002).
+/// (ADV-SPL-002). (E09 T84) An accepted Town Portal as `travel::check_portal` reads it.
 pub(super) fn check_casts_step(
     rules: &GameRuleset,
     (before, after): (&GameState, &GameState),
@@ -193,6 +193,8 @@ pub(super) fn check_casts_step(
             .any(|e| matches!(e, GameEvent::CastFailed { .. }));
         prop_assert_eq!(is.pos, if failed { was.pos } else { target.unwrap() });
     }
+    // E09 T84: Town Portal's arrival, points and mana (TWN-TPT-001 to -003).
+    travel::check_portal(rules, (before, after), command, events)?;
     let new_day = events
         .iter()
         .any(|e| matches!(e, GameEvent::DayStarted { .. }));

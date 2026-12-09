@@ -471,6 +471,7 @@ fn duel() -> Plan {
         taverns: Vec::new(),
         trades: Vec::new(),
         casters: Vec::new(),
+        travel: Default::default(),
     }
 }
 
@@ -521,6 +522,7 @@ fn xl() -> Plan {
         taverns: Vec::new(),
         trades: Vec::new(),
         casters: Vec::new(),
+        travel: Default::default(),
     }
 }
 
@@ -565,6 +567,7 @@ fn army() -> Plan {
         taverns: Vec::new(),
         trades: Vec::new(),
         casters: Vec::new(),
+        travel: Default::default(),
     }
 }
 
