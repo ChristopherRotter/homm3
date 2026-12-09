@@ -358,6 +358,7 @@ impl Halls {
             guild: &layout.guild,
             icons: layout.hall_icons.get(usize::from(faction))?,
             kingdom: &layout.kingdom_bar,
+            smith: &layout.smith,
         })
     }
 }
@@ -549,7 +550,9 @@ impl Bars {
             | Ask::Fort
             | Ask::Guild
             | Ask::Hire(_)
-            | Ask::BuyBook => None,
+            | Ask::BuyBook
+            | Ask::Smith(_)
+            | Ask::BuyMachine(_) => None,
         }
     }
 

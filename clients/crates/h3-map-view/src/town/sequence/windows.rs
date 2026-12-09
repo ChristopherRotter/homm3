@@ -40,6 +40,9 @@ use super::{Ask, Cursor, DEFAULT, Input, Key, Picture, Popup, Screen, Shows, Unm
 use crate::finds::{ARTIFACT, SPELL};
 use crate::town::fort::{self, Fort, FortLayout, Row};
 use crate::town::guild::{self, Guild, GuildLayout, LEVELS};
+use crate::town::smith::{self, SmithLayout};
+
+use super::services::{self, SmithFacts, SmithOpen};
 
 /// The Fort, the Citadel and the Castle: a left click on one opens the fort's window.
 const FORTS: RangeInclusive<u8> = 7..=9;
@@ -69,6 +72,8 @@ pub struct WindowKit<'a> {
     pub icons: &'a str,
     /// The kingdom's resource bar (`[kingdom_bar]`).
     pub kingdom: &'a Dialog,
+    /// The Blacksmith's dialog's layout (E24 M7 T6a3).
+    pub smith: &'a SmithLayout,
 }
 
 /// The fort's facts of a town, owned: the host's ([`Ask::Fort`]: the engine's rows), each row's
@@ -146,6 +151,8 @@ pub enum Given {
     Fort(FortFacts),
     /// The guild's facts and the book's offer before it, if one is made.
     Guild(GuildFacts, Option<Book>),
+    /// The Blacksmith's facts (E24 M7 T6a3).
+    Smith(SmithFacts),
 }
 
 /// The fort's window open over the screen.
@@ -161,7 +168,7 @@ pub(super) struct FortOpen<'a> {
     /// whole only then: recorded, `fort-hire`'s count at the hire's close the old one).
     counts: Option<Vec<Row>>,
     /// Exit held by its key (it acts at the release).
-    exit: bool,
+    held: Option<u16>,
 }
 
 /// The guild open over the screen.
@@ -171,7 +178,7 @@ pub(super) struct GuildOpen<'a> {
     /// The window.
     pub(super) guild: Guild,
     facts: GuildFacts,
-    exit: bool,
+    held: Option<u16>,
 }
 
 /// A window open over the screen.
@@ -181,6 +188,8 @@ pub(super) enum Opened<'a> {
     Fort(Box<FortOpen<'a>>),
     /// The guild's.
     Guild(Box<GuildOpen<'a>>),
+    /// The Blacksmith's (E24 M7 T6a3).
+    Smith(Box<SmithOpen<'a>>),
 }
 
 /// What a window over the screen shows, for its host to draw: the dialog and its items' state, the
@@ -193,13 +202,46 @@ pub struct Shown<'s> {
     pub shown: &'s h3_ui::ui::Shown,
     /// The kingdom bar's layout.
     pub kingdom: &'s Dialog,
+    /// Whether it covers the screen (the fort's, the guild's: the kingdom bar under its corner);
+    /// else it stands over the town screen (the Blacksmith's, E24 M7 T6a3).
+    pub whole: bool,
 }
 
-/// The open window's items' state and whether its Exit is held by a key.
-fn exit_of<'o>(opened: &'o mut Opened<'_>) -> (&'o mut h3_ui::ui::Shown, &'o mut bool) {
+/// The open window's items' state and the button its key holds (it acts at the release).
+fn held_of<'o>(opened: &'o mut Opened<'_>) -> (&'o mut h3_ui::ui::Shown, &'o mut Option<u16>) {
     match opened {
-        Opened::Fort(open) => (&mut open.fort.shown, &mut open.exit),
-        Opened::Guild(open) => (&mut open.guild.shown, &mut open.exit),
+        Opened::Fort(open) => (&mut open.fort.shown, &mut open.held),
+        Opened::Guild(open) => (&mut open.guild.shown, &mut open.held),
+        Opened::Smith(open) => (&mut open.smith.shown, &mut open.held),
+    }
+}
+
+/// The button Enter or Escape (`escape`) presses over `opened`: the fort's and the guild's Exit;
+/// the Blacksmith's Buy for Enter (none while it is disabled), its Cancel for Escape.
+fn key_button(opened: &Opened<'_>, escape: bool) -> Option<u16> {
+    match opened {
+        Opened::Smith(open) => services::smith_key(open, escape),
+        Opened::Fort(_) | Opened::Guild(_) => Some(fort::id::EXIT),
+    }
+}
+
+/// The button under `point` over `opened` that ends it (the fort's and the guild's Exit, the
+/// Blacksmith's Buy and Cancel), none.
+fn ending_at(opened: &Opened<'_>, point: [i32; 2]) -> Option<u16> {
+    let under = match opened {
+        Opened::Fort(open) => open.fort.under(open.kit.kingdom, point),
+        Opened::Guild(open) => open.guild.under(open.kit.kingdom, point),
+        Opened::Smith(open) => open.smith.under(point),
+    };
+    under.filter(|&item| matches!(item, fort::id::EXIT | smith::id::BUY | smith::id::CANCEL))
+}
+
+/// The kind of `opened` as the timelines' `top` names it.
+const fn top_of(opened: &Opened<'_>) -> &'static str {
+    match opened {
+        Opened::Fort(_) => "fort",
+        Opened::Guild(_) => "guild",
+        Opened::Smith(_) => "smith",
     }
 }
 
@@ -208,11 +250,14 @@ fn exit_disabled(shown: &mut h3_ui::ui::Shown, disabled: bool) {
     shown.states.entry(fort::id::EXIT).or_default().disabled = disabled;
 }
 
-/// What a click on `building` of the view asks with the windows' art given (none: not modelled
-/// here): the fort's facts, the guild's, a dwelling's or a horde's hire (a horde of `hordes`:
-/// (horde, creature index)).
-pub(super) fn view_ask(building: u8, hordes: &[(u8, u8)]) -> Option<Ask> {
-    if FORTS.contains(&building) {
+/// What a click on `building` of the view of a town of `faction` asks with the windows' art given
+/// (none: not modelled here): the fort's facts, the guild's, a dwelling's or a horde's hire (a horde
+/// of `hordes`: (horde, creature index)); since E24 M7 T6a3 the Blacksmith's with a `visitor` (none
+/// without: its box, [`super::Screen::left_box`]).
+pub(super) fn view_ask(building: u8, (faction, visitor): (u8, bool), hordes: &[(u8, u8)]) -> Option<Ask> {
+    if smith::sells(faction, building) {
+        visitor.then_some(Ask::Smith(building))
+    } else if FORTS.contains(&building) {
         Some(Ask::Fort)
     } else if GUILDS.contains(&building) {
         Some(Ask::Guild)
@@ -225,6 +270,9 @@ pub(super) fn view_ask(building: u8, hordes: &[(u8, u8)]) -> Option<Ask> {
 
 /// What `input` asks over the open window: a fort's row's press (left or right) its hire.
 pub(super) fn ask(opened: &Opened<'_>, input: Input) -> Option<Ask> {
+    if let Opened::Smith(open) = opened {
+        return services::smith_ask(open, input);
+    }
     let Opened::Fort(open) = opened else {
         return None;
     };
@@ -277,20 +325,29 @@ impl<'a> Screen<'a> {
                 dialog: &open.fort.dialog,
                 shown: &open.fort.shown,
                 kingdom: open.kit.kingdom,
+                whole: true,
             },
             Opened::Guild(open) => Shown {
                 dialog: &open.guild.dialog,
                 shown: &open.guild.shown,
                 kingdom: open.kit.kingdom,
+                whole: true,
+            },
+            Opened::Smith(open) => Shown {
+                dialog: &open.smith.dialog,
+                shown: &open.smith.shown,
+                kingdom: open.kit.kingdom,
+                whole: false,
             },
         })
     }
 
     /// What a click on `building` opens with the windows' art, the art given.
     pub(super) fn windows_at(&self, building: u8) -> Option<(WindowKit<'a>, Ask)> {
-        let hordes = &self.opening.town.facts.creatures.hordes;
+        let facts = &self.opening.town.facts;
         let kit = self.opening.windows?;
-        view_ask(building, hordes).map(|ask| (kit, ask))
+        let visitor = facts.visitor.hero.is_some();
+        view_ask(building, (facts.faction, visitor), &facts.creatures.hordes).map(|ask| (kit, ask))
     }
 
     /// A left click at `t` on `building` of the view (the click's hover and press run first): the
@@ -349,6 +406,10 @@ impl<'a> Screen<'a> {
                 self.open_hire(t);
                 Ok(())
             }
+            (Ask::Smith(_), Some(Given::Smith(facts))) => {
+                self.open_smith(t, kit, facts);
+                Ok(())
+            }
             _ => Err(Unmodelled {
                 at: t,
                 what: String::from("a window without its facts"),
@@ -396,7 +457,7 @@ impl<'a> Screen<'a> {
             facts,
             steps,
             counts: None,
-            exit: false,
+            held: None,
         })));
         self.line("top", String::from("fort"));
         self.deadline = t + FORT_STEP_MS;
@@ -413,7 +474,7 @@ impl<'a> Screen<'a> {
             kit,
             guild,
             facts,
-            exit: false,
+            held: None,
         })));
         self.line("top", String::from("guild"));
         if self.cursor.kind == DEFAULT {
@@ -558,19 +619,19 @@ impl<'a> Screen<'a> {
         {
             self.pointer = point;
         }
-        // A guild's box over it (since E24 M7 T5d1 play's notice over either): its release or its
-        // OK's key closes it.
+        // A guild's box over it (since E24 M7 T5d1 play's notice over either; since T6a3 the
+        // Blacksmith's machine's held box): its release or its OK's key closes it.
         if let Some(popup) = &self.popup {
             let (held, ok) = (popup.held, popup.ok);
-            let fort = matches!(opened, Opened::Fort(_));
+            let top = top_of(&opened);
             match input {
                 Input::Pointer(_) => {}
-                Input::RightRelease(_) if held => self.window_box_gone(t, fort),
+                Input::RightRelease(_) if held => self.window_box_gone(t, top),
                 Input::KeyDown(Key::Return | Key::Escape) if !held => {
                     self.popup = self.popup.take().map(|p| Popup { ok: true, ..p });
                     self.changed(t);
                 }
-                Input::KeyUp(Key::Return | Key::Escape) if ok => self.window_box_gone(t, fort),
+                Input::KeyUp(Key::Return | Key::Escape) if ok => self.window_box_gone(t, top),
                 _ => {
                     self.opened = Some(opened);
                     return Err(refused("that input over the window's box"));
@@ -579,41 +640,40 @@ impl<'a> Screen<'a> {
             self.opened = Some(opened);
             return Ok(());
         }
-        let ends = match input {
+        let ends: Option<u16> = match input {
             Input::Pointer(point) => {
                 self.window_hover(t, &mut opened, point);
-                false
+                None
             }
-            Input::KeyDown(Key::Return | Key::Escape) => {
-                let (shown, exit) = exit_of(&mut opened);
-                *exit = true;
-                shown.states.entry(fort::id::EXIT).or_default().pressed = true;
-                self.changed(t);
-                false
+            Input::KeyDown(key @ (Key::Return | Key::Escape)) => {
+                if let Some(button) = key_button(&opened, key == Key::Escape) {
+                    let (shown, held) = held_of(&mut opened);
+                    *held = Some(button);
+                    shown.states.entry(button).or_default().pressed = true;
+                    self.changed(t);
+                }
+                None
             }
             Input::KeyUp(Key::Return | Key::Escape) => {
-                if *exit_of(&mut opened).1 {
-                    self.window_end(t, false);
+                if let Some(button) = held_of(&mut opened).1.take() {
+                    self.window_button(t, opened, (button, false));
                     return Ok(());
                 }
-                false
+                None
             }
             Input::Click(point) => {
                 self.window_hover(t, &mut opened, point);
-                let exit = match &opened {
-                    Opened::Fort(open) => open.fort.under(open.kit.kingdom, point),
-                    Opened::Guild(open) => open.guild.under(open.kit.kingdom, point),
-                } == Some(fort::id::EXIT);
-                if !exit {
+                let ending = ending_at(&opened, point);
+                if ending.is_none() {
                     self.window_press(t, &opened, point, false);
                 }
-                exit
+                ending
             }
             Input::RightPress(point) => {
                 // The mouse moves there first: its hover (recorded: `fort-right`'s status text).
                 self.window_hover(t, &mut opened, point);
                 self.window_press(t, &opened, point, true);
-                false
+                None
             }
             _ => {
                 self.opened = Some(opened);
@@ -627,12 +687,21 @@ impl<'a> Screen<'a> {
         {
             exit_disabled(&mut open.fort.shown, true);
         }
-        if ends {
-            self.window_end(t, true);
-        } else {
-            self.opened = Some(opened);
+        match ends {
+            Some(button) => self.window_button(t, opened, (button, true)),
+            None => self.opened = Some(opened),
         }
         Ok(())
+    }
+
+    /// The window's `button` acted at `t` (`clicked`: by a click, else at its key's release): the
+    /// fort's and the guild's Exit their end; the Blacksmith's Cancel its end, Buy its end and the
+    /// purchase's box.
+    fn window_button(&mut self, t: u32, opened: Opened<'a>, (button, clicked): (u16, bool)) {
+        match opened {
+            Opened::Smith(open) => self.smith_end(t, &open, (button == smith::id::BUY, clicked)),
+            Opened::Fort(_) | Opened::Guild(_) => self.window_end(t, clicked),
+        }
     }
 
     /// The hover at `point` at `t` over `opened`: the screen changed when its status text did.
@@ -647,6 +716,7 @@ impl<'a> Screen<'a> {
                 let facts = open.facts.facts();
                 open.guild.hover((open.kit.kingdom, point), &facts, texts)
             }
+            Opened::Smith(open) => open.smith.hover(point, &open.facts.machine, texts),
         };
         if changed {
             self.changed(t);
@@ -692,6 +762,11 @@ impl<'a> Screen<'a> {
                     },
                 );
             }
+            Opened::Smith(open) => {
+                if let Some(popup) = services::smith_press(open, point, right, self.opening.texts) {
+                    self.window_box(t, popup);
+                }
+            }
         }
     }
 
@@ -708,10 +783,10 @@ impl<'a> Screen<'a> {
     }
 
     /// The box over the window gone at `t` (the guild's; since E24 M7 T5d1 play's notice over
-    /// either, `fort` the fort's): the window the topmost, the arrow at the mouse.
-    fn window_box_gone(&mut self, t: u32, fort: bool) {
+    /// either; since T6a3 the Blacksmith's), `top` the window's kind: the window the topmost, the
+    /// arrow at the mouse.
+    fn window_box_gone(&mut self, t: u32, top: &str) {
         self.popup = None;
-        let top = if fort { "fort" } else { "guild" };
         self.line("top", String::from(top));
         self.cursor = Cursor {
             kind: ADVENTURE,

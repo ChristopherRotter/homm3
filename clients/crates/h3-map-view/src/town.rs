@@ -440,6 +440,7 @@ pub mod played;
 pub mod quick;
 pub mod sequence;
 pub mod shown;
+pub mod smith;
 pub mod still;
 pub mod visit;
 

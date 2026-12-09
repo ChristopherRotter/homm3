@@ -107,6 +107,12 @@ pub enum Ask {
     /// The spell book bought: the book's offer's Yes (the engine's `BuySpellBook`, E24 M7 T5c2);
     /// the guild opens after it.
     BuyBook,
+    /// The Blacksmith's facts of the building (its original id: the Blacksmith, a Stronghold's
+    /// Ballista Yard) for the visitor ([`Screen::give_window`]): a left click on it (E24 M7 T6a3).
+    Smith(u8),
+    /// The building's war machine bought for the visitor: Buy in the Blacksmith's dialog (the
+    /// engine's `BuyWarMachine`, E24 M7 T6a3).
+    BuyMachine(u8),
 }
 
 /// A window over the screen, the host's (E24 M7 T3b): M6's dialogs a click opens.

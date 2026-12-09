@@ -898,6 +898,7 @@ fn replay(options: &Options) -> Result<String, String> {
         guild: &hall_layout.guild,
         icons: &icons,
         kingdom: &hall_layout.kingdom_bar,
+        smith: &hall_layout.smith,
     };
     let water = water(&timelines, &entry.id)?;
     let mut screen = Screen::open(Opening {
@@ -919,6 +920,8 @@ fn replay(options: &Options) -> Result<String, String> {
     // The treasury as the screen shows it (the kept one, then each purchase's charge: E24 M7
     // T5c2).
     let mut treasury_now = treasury;
+    // The resource bar to draw again at the purchase's box's close (E24 M7 T6a3).
+    let mut bar_after_box = false;
     let mut shown: Vec<&TownShown> = core::iter::once(&chain.item.0)
         .chain(pairs.iter().map(|(k, _)| k))
         .collect();
@@ -1138,6 +1141,27 @@ fn replay(options: &Options) -> Result<String, String> {
                         pending_hire = Some(opened);
                         continue;
                     }
+                    // The Blacksmith (E24 M7 T6a3): its facts the engine's; Buy the engine's
+                    // purchase, the town's resource bar drawn again at the purchase's box's close.
+                    Ask::Smith(building) => {
+                        let facts =
+                            engine.smith(entry.town, building, (&battle_tables, &mut kit))?;
+                        screen.give_window(Given::Smith(facts));
+                        continue;
+                    }
+                    Ask::BuyMachine(building) => {
+                        let before = engine.treasury();
+                        if let Some(why) = engine.buy_machine(entry.town, building)? {
+                            notes.push(format!("at {t} ms the engine refused the machine: {why}"));
+                        }
+                        let paid = windows::paid(
+                            treasury_now.ok_or("no treasury kept")?,
+                            (before, engine.treasury()),
+                        );
+                        treasury_now = Some(paid);
+                        bar_after_box = true;
+                        continue;
+                    }
                     Ask::BuyBook => {
                         let before = engine.treasury();
                         if let Some(why) = engine.buy_book(entry.town)? {
@@ -1263,6 +1287,21 @@ fn replay(options: &Options) -> Result<String, String> {
                 screen.give(town_of(&mut kit, &link.item, &towns)?);
             }
             screen.play(&inputs, t).map_err(|e| e.to_string())?;
+            // The resource bar after the Blacksmith's purchase, at its box's close (0x5D394F).
+            if bar_after_box && screen.popup.is_none() && screen.window_open().is_none() {
+                bar_after_box = false;
+                let shown_bar = panels::resource_bar_of(
+                    &layout,
+                    0,
+                    treasury_now.as_ref(),
+                    date,
+                    &texts,
+                    Bugs::Original,
+                );
+                bar_draws = layout
+                    .resource_bar
+                    .draws(&shown_bar, &layout.player_palette);
+            }
             // The window the click opened, as its ask laid it out (none: closed at once).
             if screen.window() == Some(Window::Hire) && hire.is_none() {
                 match pending_hire.take() {

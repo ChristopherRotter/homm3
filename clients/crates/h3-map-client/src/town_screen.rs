@@ -269,7 +269,7 @@ impl<'a> Kit<'a> {
         (shown, kingdom, over): (&TownShown, &[h3_ui::ui::Draw], &[h3_ui::ui::Draw]),
         last: &mut Option<Pixels>,
     ) -> Result<Option<Pixels>, String> {
-        let Some(window) = screen.window_open() else {
+        let Some(window) = screen.window_open().filter(|w| w.whole) else {
             return Ok(None);
         };
         let boxed = match &screen.popup {
@@ -376,12 +376,18 @@ impl<'a> Kit<'a> {
             Some(popup) => Some(self.popup(popup, shown, quick)?),
             None => None,
         };
+        // The model's window over the town screen (E24 M7 T6a3: the Blacksmith's), under its box.
+        let over = screen.window_open().filter(|w| !w.whole);
         let draws = screen
             .view()
             .iter()
             .cloned()
             .chain(dialog.draws(&state, &self.town.player_palette))
             .chain(bar.iter().cloned())
+            .chain(
+                over.iter()
+                    .flat_map(|w| w.dialog.draws(w.shown, &self.town.player_palette)),
+            )
             .chain(
                 boxed
                     .iter()
