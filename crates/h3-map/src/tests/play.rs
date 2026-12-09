@@ -3091,7 +3091,8 @@ fn toward(pos: TilePos, direction: u8) -> TilePos {
 /// One step of random play, resolved against the state it is played on.
 #[derive(Debug, Clone)]
 pub(super) enum Step {
-    /// The acting player's `n`-th option ([`options`]), modulo their number.
+    /// The acting player's `n`-th option ([`options`]) but its digs, modulo their number; since E09
+    /// T82a in one step of sixteen (`n % 16 == 15`) its `n / 16`-th listed dig, if it lists one.
     Legal(u16),
     /// The acting player's `n`-th option that moves a hero onto, toward or (E08 T15b: a gate with
     /// its key, a removed object's tile) across an object's visitable tile, or (T19a) toward
@@ -4822,6 +4823,7 @@ fn as_move(command: &GameCommand) -> Option<(HeroId, &[TilePos])> {
         GameCommand::Adventure(
             AdventureCommand::BuildBoat { .. }
             | AdventureCommand::Revisit { .. }
+            | AdventureCommand::Dig { .. }
             | AdventureCommand::Walk { .. },
         )
         | GameCommand::EndTurn
@@ -5259,6 +5261,14 @@ pub(super) fn options(state: &GameState, rules: &GameRuleset) -> Vec<GameCommand
     options
 }
 
+/// Whether `command` is a hero's dig (TWN-DIG-001, E09 T82a).
+fn is_dig(command: &GameCommand) -> bool {
+    matches!(
+        command,
+        GameCommand::Adventure(AdventureCommand::Dig { .. })
+    )
+}
+
 /// The `n`-th of the `legal` commands that `kind` picks (modulo their number), or the `n`-th
 /// command if it picks none ([`Step::BuildBoat`], [`Step::Build`]).
 fn nth_listed(legal: &[GameCommand], n: u16, kind: impl Fn(&GameCommand) -> bool) -> GameCommand {
@@ -5285,6 +5295,11 @@ pub(super) fn resolve(
     if state.is_over() {
         return (who, GameCommand::EndTurn);
     }
+    // E09 T82a: the steps pick among the options but the listed digs, as before the dig (so the
+    // plans' coverage holds); `Step::Legal` plays one in sixteen.
+    let digs: Vec<GameCommand> = legal.iter().filter(|c| is_dig(c)).cloned().collect();
+    let picks: Vec<GameCommand> = legal.iter().filter(|c| !is_dig(c)).cloned().collect();
+    let legal = &picks[..];
     let actor = acting(state);
     let players = u8::try_from(state.players()).unwrap();
     let heroes = u16::try_from(state.adventure().heroes().len()).unwrap();
@@ -5301,6 +5316,14 @@ pub(super) fn resolve(
         })
     };
     match step {
+        // E09 T82a: in one step of sixteen the `n / 16`-th listed dig, if the actor lists one.
+        Step::Legal(n) if n % 16 == 15 => {
+            let command = digs
+                .get(usize::from(n / 16) % digs.len().max(1))
+                .cloned()
+                .unwrap_or_else(|| legal[usize::from(*n) % legal.len()].clone());
+            (who, command)
+        }
         Step::Legal(n) => (who, legal[usize::from(*n) % legal.len()].clone()),
         Step::Visit(n) => {
             let visits: Vec<&GameCommand> = legal.iter().filter(visits).collect();
@@ -6064,12 +6087,13 @@ fn check_legal(
                 hire_answers(state, rules, player)
             } else {
                 // E08 T86b1: then the Shipyards' boats it may build (ADV-SHY-003); E08 T105b2:
-                // then its heroes' revisits (ADV-TEL-008); E09 T18b2b: then its towns' builds
-                // `apply` accepts (TWN-BLD-001); E08 T144a1: then its heroes' casts `apply`
-                // accepts (GAM-SPL-001).
+                // then its heroes' revisits (ADV-TEL-008); E09 T82: then its heroes' digs
+                // (TWN-DIG-001); E09 T18b2b: then its towns' builds `apply` accepts
+                // (TWN-BLD-001); E08 T144a1: then its heroes' casts `apply` accepts (GAM-SPL-001).
                 core::iter::once(GameCommand::EndTurn)
                     .chain(buildable(state, rules, player))
                     .chain(revisitable(state, rules, player))
+                    .chain(diggers(state, rules, player))
                     .chain(accepted_builds(state, rules, player))
                     .chain(accepted_casts(state, rules, player))
                     .collect()
@@ -6257,13 +6281,16 @@ fn check_legal(
     prop_assert_eq!(legal.first(), Some(&GameCommand::EndTurn));
     check_build_boat(state, rules, actor, legal)?;
     check_revisits(state, rules, actor, legal)?;
+    check_digs(state, rules, actor, legal)?;
     check_town_builds(state, rules, actor, legal)?;
     check_casts(state, rules, actor, legal)?;
     for command in &legal[1..] {
         if matches!(
             command,
             GameCommand::Adventure(
-                AdventureCommand::BuildBoat { .. } | AdventureCommand::Revisit { .. }
+                AdventureCommand::BuildBoat { .. }
+                    | AdventureCommand::Revisit { .. }
+                    | AdventureCommand::Dig { .. }
             ) | GameCommand::Town(_)
                 | GameCommand::Cast { .. }
         ) {
@@ -6455,6 +6482,139 @@ fn check_casts(
             points(&probe),
             points(state).map(|mana| mana.saturating_sub(cost))
         );
+    }
+    Ok(())
+}
+
+/// The `Dig`s `player` may issue now, by an oracle of TWN-DIG-001 (E09 T82; the town epic's
+/// design note §149): one for each of its heroes in the order of their ids with all its day's
+/// points, fewer artifacts in its backpack than the core's room, not in a boat, on a land tile
+/// that no object still on the map blocks or is visited from, with no event still on the map and
+/// no Hole on it, the map's or a dug one (an added object of the Hole kind drawn there).
+fn diggers(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Vec<GameCommand> {
+    let adventure = state.adventure();
+    let map = adventure.map();
+    let room = rules
+        .core()
+        .hero_params()
+        .map_or(0, |p| usize::from(p.backpack));
+    let free = |pos: TilePos| {
+        let Some(tile) = map.tile(pos) else {
+            return false;
+        };
+        let land = matches!(
+            rules.adventure().passage(tile.terrain),
+            Some(Passage::Land(_))
+        );
+        let on = map
+            .objects()
+            .iter()
+            .chain(adventure.added_objects())
+            .enumerate()
+            .filter(|&(i, _)| !adventure.is_removed(i));
+        let covered = on.clone().any(|(_, o)| o.covers(pos) != (false, false));
+        let dug = on.clone().any(|(_, o)| {
+            o.lies_on(pos)
+                && o.object_type
+                    .and_then(|ty| rules.adventure().object_type(ty))
+                    .is_some_and(|ty| matches!(ty.kind, ObjectKind::Hole))
+        });
+        land && !covered && !dug && !tile.hole && adventure.event_at(pos).is_none()
+    };
+    adventure
+        .heroes()
+        .iter()
+        .filter(|h| {
+            h.owner == player
+                && h.movement == h.max_movement
+                && state.hero(h.id).is_some_and(|d| d.backpack.len() < room)
+                && h.boat.is_none()
+                && free(h.pos)
+        })
+        .map(|h| GameCommand::Adventure(AdventureCommand::Dig { hero: h.id }))
+        .collect()
+}
+
+/// Every listed `Dig` (E09 T82; TWN-DIG-001) applies and tells `Dug` of its hero on its tile; a
+/// Hole of the part's Hole kind is added there, the hero's points are 0 and its day's maximum
+/// kept; where the Grail lay buried it lies buried no more, the hero's backpack holds one more
+/// artifact, the core's Grail, found told, and the finder is the actor if human; elsewhere nothing
+/// of the Grail changes, found told false.
+fn check_digs(
+    state: &GameState,
+    rules: &GameRuleset,
+    actor: PlayerId,
+    legal: &[GameCommand],
+) -> Result<(), TestCaseError> {
+    for command in legal {
+        let GameCommand::Adventure(AdventureCommand::Dig { hero }) = *command else {
+            continue;
+        };
+        let mut probe = state.clone();
+        let mut events = Vec::new();
+        let result = apply(
+            &mut probe,
+            rules,
+            Actor::Player(actor),
+            command.clone(),
+            &mut events,
+        );
+        prop_assert!(result.is_ok(), "legal {:?} rejected: {:?}", command, result);
+        let (b, a) = (state.adventure(), probe.adventure());
+        let was = b.hero(hero).unwrap();
+        let found = b.grail_buried() && b.map().grail() == Some(was.pos);
+        let dug = events.iter().find_map(|e| match e {
+            GameEvent::Adventure(AdventureEvent {
+                kind:
+                    AdventureEventKind::Dug {
+                        hero: h,
+                        at,
+                        found,
+                        hole,
+                        ..
+                    },
+                ..
+            }) if *h == hero => Some((*at, *found, *hole)),
+            _ => None,
+        });
+        let hole = rules
+            .adventure()
+            .object_types()
+            .iter()
+            .position(|ty| matches!(ty.kind, ObjectKind::Hole))
+            .map(|i| ObjectTypeId::from_raw(u16::try_from(i).unwrap()));
+        prop_assert_eq!(dug, Some((was.pos, Some(found), hole)));
+        let added = a.added_objects();
+        prop_assert_eq!(added.len(), b.added_objects().len() + 1);
+        let last = added.last().unwrap();
+        prop_assert_eq!((last.object_type, last.anchor), (hole, was.pos));
+        let is = a.hero(hero).unwrap();
+        prop_assert_eq!(
+            (is.pos, is.movement, is.max_movement),
+            (was.pos, 0, was.max_movement)
+        );
+        prop_assert_eq!(a.grail_buried(), b.grail_buried() && !found);
+        // The hero's artifacts, worn and carried, by type.
+        let held = |s: &GameState| {
+            let details = s.hero(hero).unwrap();
+            let mut held: Vec<u16> = (details.worn.iter().flatten())
+                .chain(&details.backpack)
+                .map(|i| i.artifact.raw())
+                .collect();
+            held.sort_unstable();
+            held
+        };
+        let mut expected = held(state);
+        let mut finder = state.grail_finder();
+        if found {
+            expected.push(rules.core().grail_artifact().unwrap().raw());
+            expected.sort_unstable();
+            if state.human(actor) == Some(true) {
+                finder = Some(actor);
+            }
+        }
+        prop_assert_eq!(held(&probe), expected);
+        prop_assert_eq!(probe.grail_finder(), finder);
     }
     Ok(())
 }

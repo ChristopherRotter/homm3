@@ -40,6 +40,7 @@
 //! | 181 + 7a + s, a < 2, s < 7 | Transform the stack in slot `s` of the town's army `a` (0 the visitor's, 1 the upper bar's) at the Skeleton Transformer of the town whose entrance is the tile in the tile head (E09 T59b2) |
 //! | 195 + 7a + s, a < 2, s < 7 | Upgrade the stack in slot `s` of the town's army `a` into the town's upgrade of its creature, at the town whose entrance is the tile in the tile head (E09 T70) |
 //! | 209 + s, s < 8 | The hero in slot `s` goes through the Castle Gate of the town it visits to the town whose entrance is the tile in the tile head (E09 T79b) |
+//! | 217 + s, s < 8 | The hero in slot `s` digs on its tile (E09 T82b) |
 //!
 //! A player's hero slots are its list of heroes' first [`HERO_SLOTS`] (since version 20, E08
 //! T141a: its heroes on the map in the order they joined it, GAM-HER-003; before, in the order of
@@ -48,8 +49,8 @@
 //! takes the slot after the last. The
 //! tile head is a tile of the map, `(level × height + row) × width + column`, the observation's
 //! order; its size is the map's tile count ([`crate::adventure::AdventureEnv::tile_count`]). After
-//! an entry that takes no tile (`EndTurn`, the answers, the hire dialog's purchases, a revisit) the
-//! tile head allows exactly 0, as the
+//! an entry that takes no tile (`EndTurn`, the answers, the hire dialog's purchases, a revisit, a
+//! dig) the tile head allows exactly 0, as the
 //! battle's heads after a non-cast entry (a policy that always samples the head never meets an
 //! empty mask on a legal entry); so does a cast of a spell without a target (E08 T144a2). The *building head* (E09 T19c1) is an index of a town's faction's
 //! record of buildings, [`BUILDING_COUNT`] (`h3_towns::MAX_BUILDINGS`, 64) wide: after [`BUILD`]
@@ -241,6 +242,12 @@
 //! `legal_commands` lists with `TWN-QUIRK-29`'s flag on, holds none of the player's slots: its
 //! gate is the command's, not the env's (design note §154). Appended after the upgrades', so that
 //! no entry moves.
+//! Version 30 (E09 T82b, the town lane's, `cross-lane` with the user's consent, E09 decision 307;
+//! the town epic's design note §154) appends the dig's eight (TWN-DIG-001): [`DIG_BASE`] plus a
+//! hero slot, the slot's hero digging on its tile (`AdventureCommand::Dig`), with tile 0 alone, as
+//! a revisit; one action per listed dig (`legal_commands` lists it for a hero with all its day's
+//! points on a tile that can be dug, out of a boat, its backpack not full). Appended after the
+//! Castle Gate's, so that no entry moves.
 
 use h3_adventure::{
     ALTAR_SLOTS, AdventureCommand, AdventureSpell, AltarPlaces, MarketParams, Pos, Reach,
@@ -259,7 +266,7 @@ use h3_towns::{BuildingId, MAX_BUILDINGS, TownArmy, TownCommand, TownHeroChange}
 use crate::action as battle;
 
 /// Version of this encoding; bump on any change of the layout above.
-pub const ACTION_ENCODING_VERSION: u32 = 29;
+pub const ACTION_ENCODING_VERSION: u32 = 30;
 
 /// Hero slots per player: the most heroes the original allows a player on the map.
 pub const HERO_SLOTS: usize = 8;
@@ -457,8 +464,12 @@ pub const TOWN_UPGRADE: usize = TOWN_TRANSFORM + TOWN_ARMIES * ARMY_SLOTS;
 /// `CASTLE_GATE_BASE + s` ([`Action::castle_gate`]).
 pub const CASTLE_GATE_BASE: usize = TOWN_UPGRADE + TOWN_ARMIES * ARMY_SLOTS;
 
+/// The first of the dig's entries (E09 T82b; TWN-DIG-001): the hero in slot `s` digs on its
+/// tile: `DIG_BASE + s` ([`Action::dig`]), with tile 0 alone.
+pub const DIG_BASE: usize = CASTLE_GATE_BASE + HERO_SLOTS;
+
 /// Number of entries.
-pub const ENTRY_COUNT: usize = CASTLE_GATE_BASE + HERO_SLOTS;
+pub const ENTRY_COUNT: usize = DIG_BASE + HERO_SLOTS;
 
 /// The building head's size (E09 T19c1): the most buildings of a town's record
 /// (`h3_towns::MAX_BUILDINGS`), each named by its index there.
@@ -676,6 +687,11 @@ impl Action {
         Self::map(CASTLE_GATE_BASE + slot, tile)
     }
 
+    /// The hero in `slot` digs on its tile (E09 T82b): [`DIG_BASE`] plus `slot`, tile 0.
+    pub const fn dig(slot: usize) -> Self {
+        Self::map(DIG_BASE + slot, 0)
+    }
+
     /// The hero in `slot` casts the adventure spell of behaviour `spell` at `tile` (E08 T144a2): its
     /// [`CAST_BASE`] entry; `tile` the target of Scuttle Boat or Dimension Door and Town Portal's
     /// from Advanced (E09 T78b), 0 for the others and Town Portal below Advanced.
@@ -851,7 +867,7 @@ fn bound_spell(rules: &GameRuleset, spell: AdventureSpell) -> Option<SpellId> {
 /// University's opening for its student, E09 T59b1, a [`TOWN_TRANSFORM`] entry a transformation of
 /// its army's slot, E09 T59b2, a [`TOWN_UPGRADE`] entry an upgrade of its army's slot, E09 T70, a
 /// [`CASTLE_GATE_BASE`] entry a gate of the town its slot's hero visits, E09 T79b (none for an
-/// ally's visitor), a
+/// ally's visitor), a hero's [`DIG_BASE`] entry its dig, E09 T82b, a
 /// hero's cast entry of Summon Boat, Fly or Water Walk its cast, E08 T144a2, and of Town Portal
 /// below Advanced, E09 T78b; or with an open
 /// decision its answers alone: `Decline`, and `Accept` while the offer stands,
@@ -885,7 +901,8 @@ pub fn legal_mask(
 }
 
 /// Fills `mask` (resized to the tile count) with the legal tiles of `seat` after choosing
-/// `entry`: 0 alone after a legal entry that takes no tile (`EndTurn`, an answer, a revisit), the
+/// `entry`: 0 alone after a legal entry that takes no tile (`EndTurn`, an answer, a revisit, a dig,
+/// E09 T82b), the
 /// reachable tiles of a hero's legal move but its own, the anchors of the Shipyards of the listed
 /// `BuildBoat`s after [`BUILD_BOAT`] (E08 T85b2b), the entrances of the towns of the listed builds
 /// after [`BUILD`] (E09 T19c1, [`town_tile`]) and of the listed recruitments after [`RECRUIT`]
@@ -1336,8 +1353,9 @@ pub fn second_mask(
 
 /// Whether `entry` takes no tile: `EndTurn`, an answer (a hire dialog's purchase too; since E08
 /// T135a the trades' and services'), a revisit (E08 T105b2) or a cast of Summon Boat, Fly or Water
-/// Walk (E08 T144a2), or a town's artifact sale (E09 T58b); not [`TOWN_OPEN`] (E09 T49a2),
-/// [`SPELL_BOOK`] (E09 T49b), [`TOWN_MARKET`] (E09 T58a2) nor the services' (E09 T59a).
+/// Walk (E08 T144a2), or a town's artifact sale (E09 T58b), or a dig (E09 T82b); not
+/// [`TOWN_OPEN`] (E09 T49a2), [`SPELL_BOOK`] (E09 T49b), [`TOWN_MARKET`] (E09 T58a2) nor the
+/// services' (E09 T59a).
 const fn tileless(entry: usize) -> bool {
     entry == END_TURN
         || (entry >= ACCEPT && entry < BUILD_BOAT)
@@ -1347,6 +1365,7 @@ const fn tileless(entry: usize) -> bool {
             && entry < TOWN_MARKET
             && !AdventureSpell::ALL[(entry - CAST_BASE) % CAST_SPELLS].targets())
         || (entry >= MARKET_SELL_ARTIFACT && entry < WAR_MACHINE)
+        || (entry >= DIG_BASE && entry < ENTRY_COUNT)
 }
 
 /// The [`MARKET_SELL_ARTIFACT`] entry of an artifact's sale at `place` (E09 T58b): none for a
@@ -1684,7 +1703,7 @@ fn tileless_entry(command: &GameCommand, hire: &[CreatureTypeId]) -> Option<usiz
         // town's build takes a tile ([`command_entry`]'s, E09 T19c1); the system's own commands
         // (E16 M5 T14) are the host's, never listed for a seat. A cast on the map (E08 T142a)
         // takes its hero's slot ([`command_entry`]'s, E08 T144a2), and so does the Castle Gate,
-        // its visitor's (E09 T79b).
+        // its visitor's (E09 T79b), and a hero's dig its own (E09 T82b).
         GameCommand::Adventure(_)
         | GameCommand::Battle(_)
         | GameCommand::Manage(_)
@@ -1706,7 +1725,8 @@ fn tileless_entry(command: &GameCommand, hire: &[CreatureTypeId]) -> Option<usiz
 /// place ([`student_entry`], E09 T59b1), a [`TOWN_TRANSFORM`] entry for a transformation by its
 /// army and slot ([`transform_entry`], E09 T59b2), a [`TOWN_UPGRADE`] entry for an upgrade by its
 /// army and slot ([`upgrade_entry`], E09 T70), a [`CASTLE_GATE_BASE`] entry for a gate by its
-/// visitor's slot ([`gate_entry`], E09 T79b: none for an ally's visitor), or a cast's by its hero's slot and its spell's behaviour (E08 T144a2,
+/// visitor's slot ([`gate_entry`], E09 T79b: none for an ally's visitor), a dig's by its hero's
+/// slot ([`dig_entry`], E09 T82b), or a cast's by its hero's slot and its spell's behaviour (E08 T144a2,
 /// [`cast_command_entry`]; `legal_commands` lists those without a target).
 fn command_entry(
     state: &GameState,
@@ -1722,6 +1742,9 @@ fn command_entry(
         GameCommand::Adventure(AdventureCommand::BuildBoat { .. }) => Some(BUILD_BOAT),
         GameCommand::Adventure(AdventureCommand::Revisit { hero }) => {
             revisit_entry(state, seat.player()?, *hero)
+        }
+        GameCommand::Adventure(AdventureCommand::Dig { hero }) => {
+            dig_entry(state, seat.player()?, *hero)
         }
         GameCommand::Town(TownCommand::Build { .. }) => Some(BUILD),
         GameCommand::Town(TownCommand::Recruit { .. }) => Some(RECRUIT),
@@ -1788,6 +1811,13 @@ fn revisit_entry(state: &GameState, player: PlayerId, hero: HeroId) -> Option<us
     hero_slot(state, player, hero).map(|slot| REVISIT_BASE + slot)
 }
 
+/// The dig entry of `player`'s hero `hero` (E09 T82b): [`DIG_BASE`] plus its slot among the
+/// player's heroes, as [`revisit_entry`]'s; none for a hero past the slots, off the map or another
+/// player's.
+fn dig_entry(state: &GameState, player: PlayerId, hero: HeroId) -> Option<usize> {
+    hero_slot(state, player, hero).map(|slot| DIG_BASE + slot)
+}
+
 /// The slot of `player`'s hero `hero` ([`hero_in_slot`]'s inverse: its place in the player's list,
 /// `h3_adventure::HeroOnMap::listed`); none for a hero past the slots, off the map or another
 /// player's.
@@ -1839,7 +1869,8 @@ fn build_boat(
 
 /// The command `seat` issues with `action`, if the action names one. In the map phase:
 /// `EndTurn` or an answer with tile 0 (a hire entry's: [`hire_answer`], E08 T95b), a `Revisit` of
-/// the hero in its entry's slot with tile 0 (E08 T105b2), a move of one of its player's heroes to
+/// the hero in its entry's slot with tile 0 (E08 T105b2), a `Dig` of the hero in a [`DIG_BASE`]
+/// entry's slot with tile 0 (E09 T82b), a move of one of its player's heroes to
 /// a tile its reachable-tiles query lists (not its own) along the query's path, a `BuildBoat`
 /// at a Shipyard its player may use, anchored on the tile ([`build_boat`], E08 T85b2b), or a
 /// town's build of the building at the building head's index in the town whose entrance is the
@@ -1982,6 +2013,10 @@ pub fn decode(
             let hero = hero_in_slot(state, player, slot)?;
             return Some(GameCommand::Adventure(AdventureCommand::Revisit { hero }));
         }
+        if let Some(slot) = action.entry.checked_sub(DIG_BASE) {
+            let hero = hero_in_slot(state, player, slot)?;
+            return Some(GameCommand::Adventure(AdventureCommand::Dig { hero }));
+        }
         if action.entry == END_TURN {
             return Some(GameCommand::EndTurn);
         }
@@ -2007,6 +2042,7 @@ pub fn decode(
 /// [`legal_commands`] lists for it, of the most: an entry buys no other amount, E08 T95b), a move
 /// of one of its player's heroes by the hero's slot and the path's last tile, a `BuildBoat` by
 /// its Shipyard's anchor (E08 T85b2b), a `Revisit` by its hero's slot (tile 0, E08 T105b2), a
+/// `Dig` by its hero's slot (tile 0, E09 T82b), a
 /// town's build by its town's entrance and its building's index (E09 T19c1), its recruitment the
 /// same way (E09 T27), a hero's move between its bars by its kind's entry and the town's entrance
 /// (E09 T28a), a hire by its slot's entry and the town's entrance (E09 T38a2), an opening by
@@ -2049,6 +2085,9 @@ pub fn encode(
         }
         GameCommand::Adventure(AdventureCommand::Revisit { hero }) => {
             return revisit_entry(state, player, *hero).map(|entry| Action::map(entry, 0));
+        }
+        GameCommand::Adventure(AdventureCommand::Dig { hero }) => {
+            return dig_entry(state, player, *hero).map(|entry| Action::map(entry, 0));
         }
         GameCommand::Town(TownCommand::Build { town, building }) => {
             return town_tile(state, *town).map(|tile| Action::build(tile, building.raw()));

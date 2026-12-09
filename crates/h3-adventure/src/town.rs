@@ -16,12 +16,13 @@
 //! towns' sea points the game sets, read with the map's Lighthouses (TWN-LHT-001, `sea`). Since E09
 //! T79a the Castle Gate's move of the visitor to another town's entrance (TWN-CGT-001, `gate`).
 //! Since E09 T80b the Grail's place, drawn at the new game, and its presence (TWN-GRL-001,
-//! `grail`).
+//! `grail`). Since E09 T82 the dig, its Hole and the Grail's find (TWN-DIG-001, `dig`).
 
 use alloc::vec::Vec;
 
 mod boat;
 mod cover;
+mod dig;
 mod gate;
 mod grail;
 mod hire;

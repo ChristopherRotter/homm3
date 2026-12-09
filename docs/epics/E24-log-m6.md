@@ -668,3 +668,34 @@ moves in play first, the cursor and the window's run after). No engine change.
   `hero-screen.window.txt` again exact.
 - **Tests:** `hot_seat`'s `a_held_artifact_s_reads_are_the_engine_s_for_its_owner_alone`,
   `tests/hero.rs`' give-back's memory, play's `--drawn-cursor`, `test_h3play`'s.
+
+### M6 T4a — a map garrison's exchange (2026-12-09)
+
+On `map-client/e24-m6-t4a`. T4 cut by the user at its start: T4a the map garrison's exchange on
+T1c's army dialog, T4b the meeting (its screen; cut again at its start). No engine change.
+
+- **Read** (design §6.15; `docs/exe/map.toml`): `garrison_exchange_create` 0x5D0E00 whole (the
+  big title GENRLTXT 595, `AVCgar10.def` frame 0 at (190, 50), 128 × 64, after the base's items),
+  the base's upper bar with the dialog's owner (the record's colour, −1 for one that keeps its
+  troops: the crest hidden), the town manager's owner tests again (`town_garrison_hover` 0x5C74E3,
+  0x5C7532, 0x5C7609, 0x5C7700) and the flag 0's selects (TCOMMAND 12, 32).
+- **Built:** `h3_map_view::army::Garrison` and `Army::garrison`; `of` from `Decision::Exchange`
+  (the bar's owner the view's garrison's when `removable`); the layout's `[army]`
+  `exchange_title_font` and `exchange_picture`; `Hints::town` for it; the owner tests in the hover
+  and the select's Split (`Army::own`); `creature::Whose::MapGarrison` (`ArmyRef::MapGarrison`,
+  the group's facts); the key `map.army.title.garrison`; a situation's garrison's `removable`.
+  `h3-map-view army` and `h3map.py army` take the exchange (vtable 0x643890; a closed one compared
+  by the garrison's army after). Play: `crate::army_play` hosts it (`Notice::Garrison` asked as a
+  window, `HostedWindow::Army`); `MCL-STUB-7` narrowed.
+- **Recorded:** fifteen recordings (`clients/map/army/set.toml`; the situations `garrison-own`,
+  `garrison-fixed`, `garrison-ally`), **every one exact at the first round** (design §6.15,
+  "Recorded"); every other army recording drawn as kept (`h3map.py army --drawn`).
+- **Played:** `clients/map/games/garrison-exchange.window.txt` on `garrison-own`'s map: the walk
+  onto the entrance, the exchange hosted over the map, the Unicorns taken into the hero's fourth
+  slot, the Archers swapped with the Dwarf, the OK (the decision's `Close`), the status window's
+  army as the exchange left it; two commands, 48 of 48 frames read back exact, every change the
+  headless loop's (design §6.15, "Played").
+- **Tests:** `tests/army_open.rs`' exchange (the items, the title's font, the picture, the crest;
+  an own garrison's moves; another owner's gifts into empty slots alone), `tests/army.rs`' exchange
+  from an engine's view (the owner by the removable flag, a garrison not shown, the garrison's
+  stacks by index), the situation's `removable`.

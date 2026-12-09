@@ -6,8 +6,8 @@
 //! the library's test build and the one these link apart).
 
 use h3_map_view::army::{
-    Answer, Army, ArmyLayout, BACKGROUND, Child, Hints, Mode, OK, Open, Opening, PORTRAIT, SPLIT,
-    Stack, TITLE, layout,
+    Answer, Army, ArmyLayout, BACKGROUND, Child, GARRISON_AT, GARRISON_PICTURE, Garrison, Hints,
+    Mode, OK, Open, Opening, PORTRAIT, SPLIT, Stack, TITLE, layout,
 };
 use h3_map_view::creature::{At, Whose};
 use h3_map_view::garrison::Bar;
@@ -19,7 +19,7 @@ use h3_ui::message;
 use h3_ui::stats::Memory;
 use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
-use h3_ui::ui::Item;
+use h3_ui::ui::{Def, Item, Label};
 
 /// A catalogue of our own words for the dialog's keys and the bars' count.
 fn texts() -> Catalogue {
@@ -37,7 +37,10 @@ fn texts() -> Catalogue {
         "map.garrison.hint.exchange": "exchange {{creature}} {{other}}",
         "map.garrison.hint.empty": "empty",
         "map.garrison.hint.select-discarded": "upper {{creature}}",
-        "map.garrison.hint.select-army": "lower {{creature}}"
+        "map.garrison.hint.select-army": "lower {{creature}}",
+        "map.army.title.garrison": "garrison",
+        "map.garrison.hint.select-garrison": "in garrison {{creature}}",
+        "map.garrison.hint.select-visiting": "visiting {{creature}}"
     }"#;
     Catalogue {
         packs: vec![Pack::from_json("en", json).unwrap()],
@@ -52,6 +55,8 @@ fn the_layout() -> ArmyLayout {
         creature_frame: 2,
         count_font: "Verd10B.fnt".into(),
         title_font: "medfont.fnt".into(),
+        exchange_title_font: "bigfont.fnt".into(),
+        exchange_picture: "AVCgar10.def".into(),
         status: "TStatBar.pcx".into(),
         status_font: "smalfont.fnt".into(),
         font_palette: "game.pal".into(),
@@ -75,6 +80,7 @@ fn guards() -> Army {
         hero: 7,
         title: "guards".into(),
         owner: 0,
+        garrison: None,
         portrait: "HPL000Kn.pcx".into(),
         upper: vec![None; 7],
         lower: vec![
@@ -579,4 +585,177 @@ fn a_press_or_key_on_nothing_that_clicks_does_nothing() {
     open.give(Some(Child::Notice(notice)));
     assert_eq!(open.press([0, 0], false), Answer::Nothing);
     assert!(open.draws("PLAYERS.PAL").len() > alone);
+}
+
+/// A garrison's exchange (E24 M6 T4a, design §6.15): hero 7's Pikemen, Archers and Griffins
+/// below, garrison 4's six Unicorns and one Dwarf above, its bar's owner `owner`.
+fn exchange(owner: Option<u8>) -> Army {
+    Army {
+        title: "garrison".into(),
+        garrison: Some(Garrison { index: 4, owner }),
+        upper: vec![stack(24, 6), None, stack(16, 1), None, None, None, None],
+        ..guards()
+    }
+}
+
+fn exchanged(owner: Option<u8>) -> Open {
+    let texts = texts();
+    let army = exchange(owner);
+    let window = layout(&the_layout(), &army, 0, &texts);
+    Open::new(window, army, Hints::town(&texts), Memory::new(Bugs::Fixed))
+}
+
+/// Slot `slot` of garrison 4 (`upper`) or of hero 7's army as the engine's commands name it.
+fn exchange_slot(upper_bar: bool, slot: u8) -> ArmySlot {
+    let army = if upper_bar {
+        ArmyRef::MapGarrison { garrison: 4 }
+    } else {
+        ArmyRef::Hero { hero: 7 }
+    };
+    ArmySlot { army, slot }
+}
+
+#[test]
+fn an_exchange_s_title_is_big_and_its_garrison_s_picture_comes_last() {
+    // garrison_dialog_create 0x5CE830, then garrison_exchange_create's title and picture.
+    let open = exchanged(Some(0));
+    let dialog = &open.window.message.dialog;
+    let ids: Vec<u16> = dialog.items.iter().map(Item::id).collect();
+    assert_eq!(ids[ids.len() - 3..], [0x7802, TITLE, GARRISON_PICTURE]);
+    match dialog.item(TITLE) {
+        Some(Item::Label(Label { font, colour, .. })) => {
+            assert_eq!((font.as_str(), *colour), ("bigfont.fnt", 7));
+        }
+        other => panic!("the title: {other:?}"),
+    }
+    match dialog.item(GARRISON_PICTURE) {
+        Some(Item::Def(Def {
+            def,
+            at,
+            size,
+            frame,
+            ..
+        })) => {
+            assert_eq!(def.as_deref(), Some("AVCgar10.def"));
+            assert_eq!((*at, *size, *frame), (GARRISON_AT, [128, 64], 0));
+        }
+        other => panic!("the picture: {other:?}"),
+    }
+    let shown = &open.window.message.shown;
+    assert_eq!(shown.texts[&TITLE], "garrison");
+    // The crest at the garrison's owner's frame; none for a garrison of no owner.
+    assert_eq!(shown.frames[&0x64], 0);
+    assert!(!hidden(&open, 0x64));
+    let blue = exchanged(Some(1));
+    assert_eq!(blue.window.message.shown.frames[&0x64], 1);
+    let fixed = exchanged(None);
+    assert!(hidden(&fixed, 0x64));
+    // The army dialog's title stays medium, with no picture.
+    let army = opened(guards());
+    assert!(army.window.message.dialog.item(GARRISON_PICTURE).is_none());
+}
+
+#[test]
+fn an_own_garrison_s_exchange_has_the_army_dialog_s_moves_with_the_town_s_selects() {
+    let mut open = exchanged(Some(0));
+    let p = centre(&open, upper(0));
+    open.moved(p, false);
+    assert_eq!(
+        (open.status(), open.mode()),
+        ("in garrison many24", Mode::Select)
+    );
+    let p = centre(&open, lower(1));
+    open.moved(p, false);
+    assert_eq!(open.status(), "visiting many2");
+    // A garrison's stack selected: Split enabled, a move to the hero's army the engine's.
+    press_at(&mut open, upper(0));
+    assert!(!open.window.message.shown.state(SPLIT).disabled);
+    assert_eq!(
+        press_at(&mut open, lower(3)),
+        moved(exchange_slot(true, 0), exchange_slot(false, 3))
+    );
+    open.refresh(exchange(Some(0)), 2, &texts());
+    // A swap across the bars and a view with Dismiss of the garrison's stack.
+    press_at(&mut open, lower(0));
+    let p = centre(&open, upper(2));
+    open.moved(p, false);
+    assert_eq!(open.status(), "exchange many0 many16");
+    assert_eq!(
+        open.press(p, false),
+        moved(exchange_slot(false, 0), exchange_slot(true, 2))
+    );
+    open.refresh(exchange(Some(0)), 2, &texts());
+    press_at(&mut open, upper(2));
+    assert_eq!(
+        press_at(&mut open, upper(2)),
+        Answer::Open(Opening::Creature {
+            at: At {
+                whose: Whose::MapGarrison(4),
+                slot: 2
+            },
+            dismiss: true,
+            held: false,
+        })
+    );
+}
+
+#[test]
+fn a_garrison_of_another_owner_takes_only_into_its_empty_slots() {
+    for owner in [None, Some(1)] {
+        let mut open = exchanged(owner);
+        press_at(&mut open, lower(1));
+        let mut over = |id, shift| {
+            let p = centre(&open, id);
+            open.moved(p, shift);
+            (open.status().to_string(), open.mode())
+        };
+        // Its empty slot: a move or a split (no owner test).
+        assert_eq!(over(upper(1), false), ("move many2".into(), Mode::Move));
+        assert_eq!(over(upper(1), true), ("split-army".into(), Mode::Split));
+        // Its held slot: only the select, of another creature or the same.
+        assert_eq!(
+            over(upper(0), false),
+            ("in garrison many24".into(), Mode::Select)
+        );
+        // The hero's own bar keeps its moves.
+        assert_eq!(
+            over(lower(0), false),
+            ("exchange many2 many0".into(), Mode::Move)
+        );
+        // A move into its empty slot is the engine's.
+        assert_eq!(
+            press_at(&mut open, upper(1)),
+            moved(exchange_slot(false, 1), exchange_slot(true, 1))
+        );
+        open.refresh(exchange(owner), 2, &texts());
+        // Its stack selected: Split disabled, every hover the select's, itself too.
+        press_at(&mut open, upper(2));
+        assert!(!hidden(&open, upper(2)));
+        assert!(open.window.message.shown.state(SPLIT).disabled);
+        let mut over = |id| {
+            let p = centre(&open, id);
+            open.moved(p, false);
+            (open.status().to_string(), open.mode())
+        };
+        assert_eq!(over(upper(2)), ("in garrison one16".into(), Mode::Select));
+        assert_eq!(over(lower(0)), ("visiting many0".into(), Mode::Select));
+        assert_eq!(over(lower(5)), ("empty".into(), Mode::None));
+        // A press selects again: nothing else.
+        assert_eq!(press_at(&mut open, lower(0)), Answer::Changed);
+        assert!(!hidden(&open, lower(0)) && hidden(&open, upper(2)));
+        assert!(!open.window.message.shown.state(SPLIT).disabled);
+    }
+    // Of the same creature: the select too, with Shift.
+    let mut army = exchange(None);
+    army.upper[0] = stack(2, 4);
+    let texts = texts();
+    let window = layout(&the_layout(), &army, 0, &texts);
+    let mut open = Open::new(window, army, Hints::town(&texts), Memory::new(Bugs::Fixed));
+    press_at(&mut open, lower(1));
+    let p = centre(&open, upper(0));
+    open.moved(p, true);
+    assert_eq!(
+        (open.status(), open.mode()),
+        ("in garrison many2", Mode::Select)
+    );
 }

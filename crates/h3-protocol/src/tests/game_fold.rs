@@ -2,8 +2,8 @@
 //! viewer's view, folded with its projected events after every command, then with what it
 //! newly sees when its explored tiles grew (`h3_game::reveal` against its grid as it was last
 //! told it, as the session sends it), its decision when it is not what it was last told (E24
-//! M8 T3a, `GameDecision`) and its own heroes' facts that changed (E24 M8 T3c, `GameFacts`),
-//! against `observe`, part by part. A battle's snapshot
+//! M8 T3a, `GameDecision`), its own heroes' facts that changed (E24 M8 T3c, `GameFacts`) and
+//! their armies that changed (E24 M8 T3d, `GameArmies`), against `observe`, part by part. A battle's snapshot
 //! replaces the view's battle when it opens (SRV-Q27 (1)); after each command the view is
 //! `observe`'s again, so each difference is that command's own. The gate: a part differs only
 //! where a stub of its own lets it (`PARTS`), and a stubbed part still differs somewhere.
@@ -16,10 +16,10 @@ use std::vec::Vec;
 use std::{eprintln, format, fs};
 
 use h3_contracts::{HeroId, PlayerId};
-use h3_game::{BitGrid, GameRuleset, GameSetup, GameState, Viewer, apply};
+use h3_game::{BitGrid, FactsInputs, GameRuleset, GameSetup, GameState, Viewer, apply};
 use h3_sim::adventure::replay::Replay;
 
-use crate::map::game::{decision, events, facts, observe, reveal, scored};
+use crate::map::game::{armies_changed, decision, events, facts, observe, reveal, scored};
 use crate::wire::WireU64;
 use crate::wire::game::*;
 
@@ -231,9 +231,10 @@ const PARTS: &[Part] = &[
         stubs: &["SRV-STUB-8"],
         agree: |a, b| details(a, b, |d| d.offered),
     },
+    // E24 M8 T3d (v129): told by the session's `GameArmies` (`SRV-STUB-9` lifted).
     Part {
         name: "armies",
-        stubs: &["SRV-STUB-9"],
+        stubs: &[],
         agree: |a, b| own(a, b, |o| o.army.clone()),
     },
     Part {
@@ -545,15 +546,21 @@ fn run() -> (BTreeMap<&'static str, Differences>, usize) {
         // Each viewer's own heroes' facts as it was last told them (E24 M8 T3c, as the session).
         let mut told_facts: Vec<Vec<(u16, HeroFacts)>> =
             viewers.iter().map(|&v| facts(&state, rules, v)).collect();
+        // What each viewer's own heroes' armies were when it was last told them (E24 M8 T3d, as
+        // the session keeps them).
+        let inputs = |state: &GameState, Viewer::Player(player)| FactsInputs::of(state, player);
+        let mut told_armies: Vec<FactsInputs> =
+            viewers.iter().map(|&v| inputs(&state, v)).collect();
         for (step, (actor, command)) in replay.commands.iter().enumerate() {
             let mut told = Vec::new();
             apply(&mut state, rules, *actor, command.clone(), &mut told).unwrap();
-            for ((((&viewer, view), grid), last), last_facts) in viewers
+            for (((((&viewer, view), grid), last), last_facts), last_armies) in viewers
                 .iter()
                 .zip(&mut views)
                 .zip(&mut grids)
                 .zip(&mut decisions)
                 .zip(&mut told_facts)
+                .zip(&mut told_armies)
             {
                 // E10 T10c (v100): the viewer's score with the end, as the session tells it.
                 let Viewer::Player(player) = viewer;
@@ -578,6 +585,10 @@ fn run() -> (BTreeMap<&'static str, Differences>, usize) {
                 let now = facts(&state, rules, viewer);
                 view.facts_told(&facts_changed(last_facts, &now));
                 *last_facts = now;
+                // Its own heroes' armies that changed (E24 M8 T3d).
+                let now = inputs(&state, viewer);
+                view.armies_told(&armies_changed(last_armies, &now));
+                *last_armies = now;
                 let observed = observe(&state, rules, viewer);
                 // The battle's snapshot when it opens (SRV-Q27 (1)).
                 if told
@@ -1030,6 +1041,56 @@ fn a_marking_obelisk_visit_adds_one_to_the_team_s_count() {
             ..before
         }
     );
+}
+
+#[test]
+fn a_dig_s_hole_lies_on_its_tile_and_makes_it_a_hole() {
+    // E09 T82a (v128, TWN-DIG-001): a dig's Hole an object of its type drawn on its one tile,
+    // the tile's hole set where the viewer sees it; a dig without a Hole type changes nothing.
+    let mut v = view();
+    // (0, 0) hidden, (1, 0) ground, the rest seen without a hole or an object.
+    let ground = v.adventure.palette[1];
+    let seen = |hole| Tile::Seen {
+        terrain: 2,
+        road: None,
+        river: None,
+        blocked: false,
+        visitable: false,
+        no_native: false,
+        winds: false,
+        hole,
+    };
+    let open = seen(false);
+    v.adventure.palette = vec![Tile::Hidden {}, ground, open];
+    v.adventure.tiles = vec![0, 1, 2, 2, 2, 2];
+    v.adventure.objects = Vec::new();
+    let tiles = |v: &GameObservation| -> Vec<Tile> {
+        (0..6).map(|i| *v.adventure.tile(i).unwrap()).collect()
+    };
+    let dug = |hole, at| {
+        adventure(AdventureEvent::Dug {
+            hero: 4,
+            hole,
+            at,
+            found: None,
+        })
+    };
+    let before = v.clone();
+    fold(&mut v, &[dug(None, at(1, 1))]);
+    assert_eq!(v, before);
+    // A Hole on the seen (1, 1) and one on the hidden (0, 0): both objects, in tile order, the
+    // seen tile alone a hole.
+    fold(&mut v, &[dug(Some(9), at(1, 1)), dug(Some(9), at(0, 0))]);
+    let holed = seen(true);
+    assert_eq!(
+        tiles(&v),
+        [Tile::Hidden {}, ground, open, open, holed, open]
+    );
+    let hole = |anchor| Object {
+        drawn: WireU64(1),
+        ..object(9, anchor, 0, 0)
+    };
+    assert_eq!(v.adventure.objects, [hole(at(0, 0)), hole(at(1, 1))]);
 }
 
 #[test]
@@ -2063,6 +2124,20 @@ fn the_fold_keeps_the_own_heroes_armies_and_the_towns() {
     let own = v.adventure.heroes[0].own.clone().unwrap();
     assert_eq!(own.army, [stack(0, 2), stack(5, 3)]);
     assert_eq!(v.towns[1].garrison.army, Some(vec![stack(3, 8)]));
+    // E24 M8 T3d (v129): an army the session told replaces the own hero's whole; one of a hero
+    // the view does not hold as its own changes nothing.
+    let before = v.clone();
+    v.armies_told(&[ArmyTold {
+        hero: 9,
+        army: vec![stack(1, 1)],
+    }]);
+    assert_eq!(v, before);
+    v.armies_told(&[ArmyTold {
+        hero: 4,
+        army: vec![stack(6, 40)],
+    }]);
+    let own = v.adventure.heroes[0].own.clone().unwrap();
+    assert_eq!(own.army, [stack(6, 40)]);
 }
 
 #[test]

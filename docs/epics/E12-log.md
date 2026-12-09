@@ -558,3 +558,32 @@ note of 2026-12-07 (the computer's kind and movement bonus) and `h3-map`'s laten
 after T1 and stay in the inbox. Increment 1 moved to `E12-archive.md` (decisions 31 to 44, T3 to
 T11); increment 2's T12 (its design note, ADV-Q73) queued with the map-client lane's quest-texts
 note folded into its inputs.
+
+## Increment 2
+
+### T12, increment 2's design note and drafts (2026-12-09, `adventure/e12-t12`, docs only)
+
+Whole (decision 45: the user, against two halves). Baseline: `master` 1995a52 (#1557, #1558
+merged). Read in slices: the survey §1.2 to §1.6, §4 #23, §6.2; E31's survey §3.5 (the Seer's
+value, the quests' price, the loader's table) and its quirk candidates (a), (d), (g); the engine
+today (`h3_map`'s `SeerTask`, `Quest`, `Mission`, `Reward`; `Holds`; `give_record`; the offers;
+`end_battle`; the monsters' `Moments::monster`, GAM-VIC-011; `banned_artifacts`; `AI-STUB-20`'s and
+`-23`'s sites); the class tables in `docs/exe/map.toml` (0x63AA58 and 0x63AB00 hold 215, not 83:
+the hut entered, the guard from beside and above). **Written:** `E12-design.md` Part E, §18 to §35
+(the record, the nine checks, the takes with A-68, the visits' order, the reward as a one-part
+record, the defeat records at `end_battle` and the monsters' sites with the draw that goal 7 leaves
+out, the identifiers, the texts and events, the computer's guard case and values, the import, the
+log, the versions, the security lines, the cut, the exit criteria, the risks); the drafts
+`adr-drafts/0015-`, `0016-`, `0017-e12-increment-2.md`. **Agent's calls in the note:** the
+monster's record matched by object, not the original's tile; the hero records at `h3-game`'s
+`end_battle`; the computer's luck reward valued as luck (the original's is load-order garbage);
+the Seer's name and the texts' draws the client's (so a 49th hut loads, `ADV-QUIRK-79`); E31's
+#60 cannot arise (`ADV-QUIRK-80`); the log carries the facts the first visit told.
+
+**The checkpoint** (ADV-Q73, two rounds; `QUESTIONS-ANSWERED.md`): decisions 46 to 50. The note
+and the drafts as written (46); the unshipped forms refused, an unknown identifier kept as the
+original's (47); a reward that cannot be given `fix-optional`, `ADV-QUIRK-81` (48: the user,
+against the original in every profile); its registry flag a task of its own, T13b, as T4c (49);
+the wire mapped by T15 and T17, `cross-lane` (50). The note and the drafts amended with the
+answers; the drafts marked accepted. Queued: T13, T13b, T14; the map-client lane's inbox told the
+quests' texts and events (its note of 2026-12-08).

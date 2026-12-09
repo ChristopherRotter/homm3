@@ -427,7 +427,8 @@ struct Viewer {
     decision: Option<Decision>,
     /// Its own heroes' facts as it was last told them, by hero, by its snapshot or a `GameFacts`
     /// (E24 M8 T3c), with what they were made of: after a command they are derived again
-    /// ([`map::game::facts_from`]) only when these changed.
+    /// ([`map::game::facts_from`]) only when these changed; its heroes' armies as it was last told
+    /// them are these' (E24 M8 T3d: [`map::game::armies_changed`], `GameArmies`).
     facts: (FactsInputs, Vec<(u16, HeroFacts)>),
 }
 
@@ -2475,9 +2476,16 @@ impl<'r> GameSession<'r> {
                 let inputs = FactsInputs::of(&self.state, player);
                 let now = map::game::facts_from(self.rules, &inputs);
                 let facts = facts_changed(&viewer.facts.1, &now);
+                // Its own heroes' armies that changed with them (E24 M8 T3d, `SRV-STUB-9`
+                // lifted): a battle's survivors and the creatures joined at a slot no event names,
+                // each hero's whole.
+                let armies = map::game::armies_changed(&viewer.facts.0, &inputs);
                 viewer.facts = (inputs, now);
                 if !facts.is_empty() {
                     viewer.post(player, |n| ServerMessage::GameFacts { n, facts }, out);
+                }
+                if !armies.is_empty() {
+                    viewer.post(player, |n| ServerMessage::GameArmies { n, armies }, out);
                 }
             }
             let open = own_battle(&self.state, player);

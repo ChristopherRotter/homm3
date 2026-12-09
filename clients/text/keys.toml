@@ -3295,6 +3295,12 @@ id = "map.army.title.room"
 args = { creature = "text" }
 original = [{ at = "GENRLTXT:36", printf = ["creature"] }]
 
+# A map garrison's exchange's title (E24 M6 T4a; design §6.15: `garrison_exchange_create`
+# 0x5D0E58, in the big font).
+[[key]]
+id = "map.army.title.garrison"
+original = [{ at = "GENRLTXT:595" }]
+
 # The garrison bars' status texts (E24 M6 T1c1; design §6.3: `garrison_dialog_hover` 0x5D05F0,
 # `town_garrison_hover` 0x5C7400 and `town_garrison_hover_other` 0x5C8080, TCOMMAND's records,
 # `town_command_texts` 0x6A5D84; the town screen's bars share them, M7): with nothing selected, a

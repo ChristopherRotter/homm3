@@ -226,6 +226,13 @@ impl FactsInputs {
         own_heroes(state, player).all(|hero| kept.next().is_some_and(|k| k.is_of(state, hero)))
             && kept.next().is_none()
     }
+
+    /// Each own hero's army in these, by slot, with the hero, in the state's order (E24 M8 T3d):
+    /// what a session tells a player of its heroes' armies when they changed (`h3-protocol`'s
+    /// `GameArmies`), since no event tells a battle's survivors or the slot creatures joined at.
+    pub fn armies(&self) -> impl Iterator<Item = (HeroId, &[ArmyStack])> {
+        (self.heroes.iter()).map(|hero| (hero.id, &hero.army[..]))
+    }
 }
 
 /// The facts of `player`'s own heroes (GAM-HER-004), by id: what [`facts_from`] derives from

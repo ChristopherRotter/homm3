@@ -204,7 +204,7 @@ impl AdventureState {
         let fits = (since.width(), since.height(), since.levels()) == (width, height, levels);
         let before = planes(if fits { Sight::of(since) } else { none() });
         let objects_on_fringe = core.quirks().is_enabled(FRINGE_SHOWS_OBJECTS);
-        let added = self.added_tiles();
+        let added = !self.added_objects().is_empty();
         let stride = now.sight.stride;
         let words = now.sight.explored.iter().zip(&now.sight.fringe);
         let was = before.sight.explored.iter().zip(&before.sight.fringe);

@@ -180,6 +180,7 @@ fn client(view: &mut Option<GameObservation>, message: &ServerMessage) {
             view.decision_told(decision.as_ref());
         }
         (ServerMessage::GameFacts { facts, .. }, Some(view)) => view.facts_told(facts),
+        (ServerMessage::GameArmies { armies, .. }, Some(view)) => view.armies_told(armies),
         _ => {}
     }
 }

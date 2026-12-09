@@ -410,3 +410,131 @@ step = "up"
 inputs = ["click:lower:1", "click:upper:3", "click:ok", "step:down", "step:up"]
 differing = 0
 why = "Guards left, the mine walked off and on again: Leave Guards with the Archers above (the engine kept them as the mine's guards)."
+
+# E24 M6 T4a (design §6.15): a map garrison's exchange, the army dialog's base
+# (`garrison_exchange_create` 0x5D0E00): Red's hero stepped up onto the garrison's entrance.
+
+[[dialog]]
+id = "garrison"
+situation = "garrison-own"
+step = "up"
+differing = 0
+why = "An own garrison's exchange as it opens: GENRLTXT 595 in the big font, the garrison's picture, Red's crest, six Unicorns and a Dwarf above."
+
+[[dialog]]
+id = "garrison-fixed"
+situation = "garrison-fixed"
+step = "up"
+differing = 0
+why = "A garrison that keeps its troops: the bar's owner -1, its crest hidden."
+
+[[dialog]]
+id = "garrison-ally"
+situation = "garrison-ally"
+step = "up"
+differing = 0
+why = "An ally's garrison: Blue's crest."
+
+[[dialog]]
+id = "garrison-hover-upper"
+situation = "garrison-own"
+step = "up"
+inputs = ["hover:upper:0"]
+pointer = "keep"
+differing = 0
+why = "A garrison's stack, nothing selected: TCOMMAND 12 (the dialog's flag 0)."
+
+[[dialog]]
+id = "garrison-hover-lower"
+situation = "garrison-own"
+step = "up"
+inputs = ["hover:lower:1"]
+pointer = "keep"
+differing = 0
+why = "A hero's stack, nothing selected: TCOMMAND 32."
+
+[[dialog]]
+id = "garrison-swap"
+situation = "garrison-own"
+step = "up"
+inputs = ["click:lower:1", "hover:upper:0"]
+pointer = "keep"
+differing = 0
+why = "An own garrison: the hero's Archers over the Unicorns exchange (TCOMMAND 7), the owner tests passed."
+
+[[dialog]]
+id = "garrison-fixed-held"
+situation = "garrison-fixed"
+step = "up"
+inputs = ["click:lower:1", "hover:upper:0"]
+pointer = "keep"
+differing = 0
+why = "A garrison of no owner: the hero's Archers over its Unicorns only select (TCOMMAND 12, town_garrison_hover 0x5C7700)."
+
+[[dialog]]
+id = "garrison-fixed-empty"
+situation = "garrison-fixed"
+step = "up"
+inputs = ["click:lower:1", "hover:upper:3"]
+pointer = "keep"
+differing = 0
+why = "Its empty slot: a move (TCOMMAND 6; 0x5C7609 tests no owner)."
+
+[[dialog]]
+id = "garrison-fixed-select"
+situation = "garrison-fixed"
+step = "up"
+inputs = ["click:upper:0", "hover:lower:0"]
+pointer = "keep"
+differing = 0
+why = "Its stack selected: its frame, Split disabled, the hero's Pikemen only select (TCOMMAND 32)."
+
+[[dialog]]
+id = "garrison-fixed-twice"
+situation = "garrison-fixed"
+step = "up"
+inputs = ["click:upper:0", "click:upper:0"]
+pointer = "keep"
+differing = 0
+why = "Its stack clicked again: selected again, no creature dialog (the hover over it the select's)."
+
+[[dialog]]
+id = "garrison-ally-held"
+situation = "garrison-ally"
+step = "up"
+inputs = ["click:lower:1", "hover:upper:1"]
+pointer = "keep"
+differing = 0
+why = "An ally's garrison: the hero's Archers over its Dwarf only select."
+
+[[dialog]]
+id = "garrison-view"
+situation = "garrison-own"
+step = "up"
+inputs = ["click:upper:0", "click:upper:0"]
+differing = 0
+why = "An own garrison's stack clicked again: its creature dialog with Dismiss, no hero, no town."
+
+[[dialog]]
+id = "garrison-held"
+situation = "garrison-fixed"
+step = "up"
+inputs = ["rpress:upper:1"]
+differing = 0
+why = "A right press on a stack of a garrison of no owner: held, no buttons."
+
+[[dialog]]
+id = "closed-garrison-take"
+situation = "garrison-own"
+step = "up"
+inputs = ["click:upper:0", "click:lower:3", "click:ok"]
+closed = true
+why = "An own garrison's OK after a take: the Unicorns in the hero's army, the garrison's Dwarf left."
+
+[[dialog]]
+id = "closed-garrison-give"
+situation = "garrison-fixed"
+step = "up"
+inputs = ["click:lower:1", "click:upper:3", "click:lower:2", "click:upper:0", "click:lower:5", "click:ok"]
+closed = true
+why = "A garrison of no owner: the Archers given into its empty slot; the Griffins over the Unicorns only select them, the empty slot then nothing; its OK."
