@@ -3,7 +3,8 @@
 //! builds on a writer's map with the repository's packs and the committed asset tables (no
 //! original data, an invented pack) and plays a step on (the visitor onto the other: the engine's
 //! meeting), its items as the executable builds them with what the open gives them, and its status
-//! line. Integration tests, not the module's own: its code is then measured in one build of the
+//! line; since T4b2a (§6.17) the boxes its presses show over it and the portraits' hero screens.
+//! Integration tests, not the module's own: its code is then measured in one build of the
 //! library alone (the coverage gate counts the library's test build and the one these link apart).
 
 use std::collections::BTreeMap;
@@ -11,22 +12,29 @@ use std::fmt::Write as _;
 use std::path::Path;
 use std::sync::OnceLock;
 
+use h3_assets::fnt::{Font, Glyph};
 use h3_contracts::PlayerId;
 use h3_game::{Actor, GameRuleset, GameState, NoopSink, Viewer};
 use h3_map::{Limits, MAP_IMPORT_VERSION, writer};
-use h3_map_view::creature::Sources;
+use h3_map_view::creature::{self, Sources};
 use h3_map_view::engine;
-use h3_map_view::hero::{HeroLayout, Portraits};
+use h3_map_view::hero::{self, Ask, Child, HeroLayout, Kit, Portraits, Told};
+use h3_map_view::layout::AdventureLayout;
 use h3_map_view::meeting::{
-    self, ARMY, BACKGROUND, BACKPACK, COUNTS, EXPERIENCE, EXPERIENCE_ICON, LEFT, LUCK, MANA,
-    MANA_ICON, MORALE, Meeting, MeetingLayout, NAME, OK, Open, PORTRAIT, PRIMARY, PRIMARY_ICONS,
-    QUESTS, RIGHT, SKILLS, SPECIALTY, SPLIT, STATUS, STATUS_BACK, UNDER, WORN,
+    self, ARMY, Answer, BACKGROUND, BACKPACK, COUNTS, EXPERIENCE, EXPERIENCE_ICON, LEFT, LUCK,
+    MANA, MANA_ICON, MORALE, Meeting, MeetingLayout, NAME, OK, Open, Opening, PORTRAIT, PRIMARY,
+    PRIMARY_ICONS, Pressed, QUESTS, RIGHT, SKILLS, SPECIALTY, SPLIT, STATUS, STATUS_BACK, UNDER,
+    WORN,
 };
 use h3_protocol::map::game::{command_to_engine, manifest, observe};
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
     AdventureCommand, Decision, GameCommand, GameManifest, GameObservation, MapIdentity, Pos,
 };
+use h3_render::Bugs;
+use h3_ui::edit::{ESCAPE, RETURN, Scan};
+use h3_ui::message::{self, MessageBox, Style};
+use h3_ui::stats::Memory;
 use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
 use h3_ui::ui::Item;
@@ -104,10 +112,14 @@ fn catalogue() -> Catalogue {
                             "number": "{{{{number}}}}",
                             "mana": "{{{{mana}}}}/{{{{most}}}}",
                             "creatures": "creatures",
-                            "hint": {HINTS} }},
+                            "hint": {HINTS},
+                            "box": {BOXES} }},
                   "status": {{ "thousands": "{{{{thousands}}}}k" }},
                   "meeting": {{ "title": "{{{{hero}}}}, level {{{{level}}}} {{{{class}}}}",
-                                "hint": {{ "army": "view {{{{creature}}}}" }} }} }} }}"#
+                                "hint": {{ "army": "view {{{{creature}}}}" }},
+                                "box": {{ "untraded": "not traded" }} }} }},
+        "hero-specialty-text": {{ "0": "zero's text", "16": "elves' text" }},
+        "artifact-text": {{ "7": "seven's", "19": "helm's" }} }}"#
     );
     Catalogue {
         packs: vec![Pack::from_json("en", &json).unwrap()],
@@ -122,6 +134,12 @@ const HINTS: &str = r#"{ "quests": "quests", "primary": "primary {{skill}}",
     "artifact": "artifact {{artifact}}", "skill": "skill {{level}} {{skill}}", "mana": "mana",
     "split": "split {{creature}}", "specialty": "specialty",
     "portrait": "{{hero}} the {{class}}" }"#;
+
+/// The hero screen's boxes' messages, each naming itself.
+const BOXES: &str = r#"{ "primary_attack": "attack's", "primary_defense": "defense's",
+    "primary_power": "power's", "primary_knowledge": "knowledge's",
+    "experience": "level {{level}}, next {{next}}, now {{experience}}",
+    "mana": "{{hero}}: {{mana}} of {{most}}", "button_split": "split'", "disassemble": "apart?" }"#;
 
 /// The engine's game on the writer's `map` with Red's hero at `(x, y)` stepped by `by`: Red's view
 /// after the step and the manifest.
@@ -535,7 +553,7 @@ fn the_open_s_status_line_follows_the_mouse() {
     let texts = catalogue();
     let laid = meeting::layout(&layout, &shown, (0, true), &texts);
     let visitor = shown.heroes[0].clone();
-    let mut open = Open::new(laid, shown, &texts);
+    let mut open = Open::new(laid, shown, &texts, Memory::new(Bugs::Original));
     assert_eq!(open.boxes(), [[0, 0, 800, 600]]);
     assert!(!open.draws("playrs.pal").is_empty());
     assert_eq!(open.status(), "");
@@ -569,7 +587,369 @@ fn the_open_s_buffer_without_a_visited_army_is_its_knowledge() {
     shown.heroes[1].army = [None; 7];
     shown.heroes[1].primary[3] = 9;
     let laid = meeting::layout(&layout, &shown, (0, true), &texts);
-    let mut open = Open::new(laid, shown, &texts);
+    let mut open = Open::new(laid, shown, &texts, Memory::new(Bugs::Original));
     assert!(open.moved([298, 103], &texts));
     assert_eq!(open.status(), "9");
+}
+
+/// The box `pressed` shows of item `id`, by the right button or the left.
+fn told_of(shown: &Meeting, id: u16, right: bool) -> Told {
+    match meeting::pressed(shown, id, right, &catalogue()) {
+        Some(Pressed::Told(told)) => told,
+        other => panic!("item {id}: {other:?}"),
+    }
+}
+
+#[test]
+fn each_press_shows_the_original_s_box() {
+    let (_, mut shown) = the_meeting();
+    let texts = catalogue();
+    let pressed =
+        |shown: &Meeting, id: u16, right: bool| meeting::pressed(shown, id, right, &texts);
+    let [visitor, visited] = shown.heroes.clone();
+    let as_hero = |screen: &hero::Screen, item: u16| hero::told(screen, item, &texts).unwrap();
+    // A portrait, either button: its hero's screen.
+    assert_eq!(pressed(&shown, PORTRAIT, false), Some(Pressed::Hero(0)));
+    assert_eq!(pressed(&shown, PORTRAIT + 1, true), Some(Pressed::Hero(1)));
+    // A primary skill's number its side's hero's box; the shared pictures the visited hero's.
+    for (id, screen, k) in [
+        (PRIMARY, &visitor, 0),
+        (PRIMARY + 3, &visitor, 3),
+        (PRIMARY + 5 + 1, &visited, 1),
+        (PRIMARY_ICONS, &visited, 0),
+        (PRIMARY_ICONS + 2, &visited, 2),
+    ] {
+        let told = told_of(&shown, id, k % 2 == 1);
+        assert_eq!(told, as_hero(screen, hero::PRIMARY_ICONS + k), "item {id}");
+        assert_eq!(told.top, Some(hero::BOX_TOP));
+    }
+    assert_eq!(told_of(&shown, PRIMARY, false).text, "attack's");
+    assert_eq!(pressed(&shown, PRIMARY + 4, false), None);
+    assert_eq!(pressed(&shown, PRIMARY + 9, true), None);
+    // Each side's stats: the hero screen's boxes of its hero.
+    for (id, side, item) in [
+        (SPECIALTY, 0, hero::SPECIALTY),
+        (SPECIALTY + 1, 1, hero::SPECIALTY),
+        (MORALE + 1, 1, hero::MORALE),
+        (LUCK, 0, hero::LUCK),
+        (EXPERIENCE_ICON + 1, 1, hero::EXPERIENCE_ICON),
+        (MANA_ICON, 0, hero::MANA_ICON),
+        (SKILLS + 2, 0, hero::SKILLS + 2),
+        (SKILLS + 8, 1, hero::SKILLS),
+    ] {
+        let screen = &shown.heroes[side];
+        for right in [false, true] {
+            assert_eq!(
+                told_of(&shown, id, right),
+                as_hero(screen, item),
+                "item {id}"
+            );
+        }
+    }
+    let mana = told_of(&shown, MANA_ICON, false).text;
+    assert_eq!(
+        mana,
+        format!(
+            "{}: {} of {}",
+            visitor.name, visitor.mana[0], visitor.mana[1]
+        )
+    );
+    // A skill place past the hero's count: none.
+    assert_eq!(pressed(&shown, SKILLS + 3, false), None);
+    assert_eq!(pressed(&shown, SKILLS + 9, true), None);
+    // A stack, the right button alone: its creature dialog (the slot's or its count's).
+    assert_eq!(
+        pressed(&shown, ARMY + 1, true),
+        Some(Pressed::Creature(0, 1))
+    );
+    assert_eq!(
+        pressed(&shown, COUNTS + 7 + 1, true),
+        Some(Pressed::Creature(1, 1))
+    );
+    assert_eq!(pressed(&shown, ARMY + 1, false), None);
+    assert_eq!(pressed(&shown, ARMY + 5, true), None);
+    // A worn artifact, the right button alone: its box; the Spell Book's "not traded" at the top.
+    let book = WORN + 19 + u16::try_from(hero::BOOK_AT).unwrap();
+    let untraded = told_of(&shown, book, true);
+    assert_eq!(
+        (untraded.text.as_str(), untraded.picture, untraded.top),
+        ("not traded", None, Some(hero::BOX_TOP))
+    );
+    assert_eq!(pressed(&shown, book, false), None);
+    let helm = told_of(&shown, WORN, true);
+    assert_eq!(
+        (helm.text.as_str(), helm.top),
+        ("helm's", Some(hero::BOX_TOP))
+    );
+    assert_eq!(pressed(&shown, WORN, false), None);
+    assert_eq!(pressed(&shown, WORN + 1, true), None);
+    // A carried artifact, the right button alone.
+    assert_eq!(told_of(&shown, BACKPACK + 5, true).text, "seven's");
+    assert_eq!(pressed(&shown, BACKPACK, false), None);
+    // Split's text, the right button alone; the Quest Log's, the arrows', OK's and the rest none.
+    assert_eq!(told_of(&shown, SPLIT, true).text, "split'");
+    assert_eq!(pressed(&shown, SPLIT + 1, false), None);
+    for id in [
+        QUESTS,
+        QUESTS + 1,
+        LEFT,
+        RIGHT + 1,
+        OK,
+        NAME,
+        EXPERIENCE,
+        MANA + 1,
+        BACKGROUND,
+        STATUS,
+        UNDER,
+    ] {
+        for right in [false, true] {
+            assert_eq!(pressed(&shown, id, right), None, "item {id}");
+        }
+    }
+    // A combination's question (SoD), the right button alone.
+    shown.heroes[0].asks[0] = Some(Ask::Disassemble);
+    let asked = told_of(&shown, WORN, true);
+    assert!(asked.asks && asked.text.ends_with("apart?"));
+    // An ally's hero: its portrait and its backpack nothing; the visitor's as before.
+    shown.ally = true;
+    assert_eq!(pressed(&shown, PORTRAIT + 1, false), None);
+    assert_eq!(pressed(&shown, BACKPACK + 5, true), None);
+    assert_eq!(pressed(&shown, PORTRAIT, true), Some(Pressed::Hero(0)));
+}
+
+fn font() -> Font {
+    Font {
+        height: 16,
+        y_offset: 0,
+        glyphs: vec![
+            Glyph {
+                left: 0,
+                width: 8,
+                right: 0,
+                pixels: Vec::new(),
+            };
+            256
+        ],
+    }
+}
+
+/// The centre of item `id` of `message` on the screen.
+fn centre(message: &MessageBox, id: u16) -> [i32; 2] {
+    let [px, py] = message.dialog.place;
+    let ([x, y], [w, h]) = message.dialog.item(id).and_then(Item::area).unwrap();
+    [px + x + w / 2, py + y + h / 2]
+}
+
+#[test]
+fn what_a_press_opens_shows_over_the_screen_until_it_closes() {
+    let (view, manifest) = met(MAP, (10, 10), [1, 0]);
+    let (_, mut shown) = the_meeting();
+    let texts = catalogue();
+    let sources = Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &texts,
+    };
+    let layout =
+        AdventureLayout::parse(include_str!("../../../map/layouts/adventure.toml")).unwrap();
+    let font = font();
+    let question = creature::question(&layout.message, (&font, &font), &texts, (0, Bugs::Fixed));
+    let text = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/assets/base.toml"),
+    )
+    .unwrap();
+    let art = h3_map_view::tables::parse(&text)
+        .unwrap()
+        .map
+        .unwrap()
+        .status;
+    // A box laid out without its picture (none built here).
+    let told = |told: &Told, style: Style| -> Option<MessageBox> {
+        told.picture.is_none().then(|| {
+            message::told(
+                &layout.message,
+                (&font, &font),
+                &told.text,
+                style,
+                &[],
+                (0, Bugs::Fixed),
+            )
+        })
+    };
+    let kit = Kit {
+        sources: &sources,
+        stats: &layout.stats,
+        sizes: [[82, 93]; 2],
+        question: &question,
+        split: &layout.split,
+        quick: (&layout.hero_quick_view, &art),
+        told: &told,
+        player: 0,
+    };
+    shown.heroes[1].asks[16] = Some(Ask::Disassemble);
+    let laid = meeting::layout(&layout.meeting, &shown, (0, true), &texts);
+    let mut open = Open::new(
+        laid.clone(),
+        shown.clone(),
+        &texts,
+        Memory::new(Bugs::Fixed),
+    );
+    let item = |open: &Open, id: u16| centre(&open.window.message, id);
+    let give = |open: &mut Open, answer: Answer| {
+        let Answer::Open(opening) = answer else {
+            panic!("no window: {answer:?}");
+        };
+        let child = meeting::child(open, &kit, &view, opening);
+        open.give(child)
+    };
+    let over = |open: &Open| -> MessageBox {
+        match open.child().unwrap() {
+            Child::Told(m) => m.message.clone(),
+            Child::Held(m) => m.clone(),
+            other => panic!("{other:?}"),
+        }
+    };
+    // The experience's picture, the left button: an OK box over the screen, every input its
+    // own; its OK's click closes it, the status line as it was.
+    let at = item(&open, EXPERIENCE_ICON);
+    assert!(open.moved(at, &texts));
+    let status = open.status().to_owned();
+    let pressed = open.press(at, false, &texts);
+    assert!(matches!(pressed, Answer::Open(Opening::Told(_, Style::Ok))));
+    assert_eq!(give(&mut open, pressed), Answer::Changed);
+    assert_eq!(open.boxes().len(), 2);
+    assert!(open.draws("PLAYERS.PAL").len() > 1);
+    let ok = centre(&over(&open), message::OK);
+    assert!(!open.moved(ok, &texts));
+    assert_eq!(open.status(), status);
+    assert_eq!(open.press(ok, true, &texts), Answer::Nothing);
+    assert_eq!(open.right_release(), Answer::Nothing);
+    assert_eq!(open.key(Scan::plain(ESCAPE), "e"), Answer::Nothing);
+    assert_eq!(open.key(Scan::plain(0x2C), "z"), Answer::Nothing);
+    assert_eq!(open.press(ok, false, &texts), Answer::Changed);
+    assert_eq!(open.release(), Answer::Changed);
+    assert!(open.child().is_none());
+    // Not pressed again over the same item: the procedure keeps the last item.
+    assert!(!open.moved(at, &texts));
+    // Enter closes it at its release.
+    let pressed = open.press(at, false, &texts);
+    give(&mut open, pressed);
+    assert_eq!(open.key(Scan::plain(RETURN), "r"), Answer::Changed);
+    assert_eq!(open.key_up("r"), Answer::Changed);
+    assert!(open.child().is_none());
+    // The right button: the same box held until its release, every other input nothing.
+    let pressed = open.press(at, true, &texts);
+    assert!(matches!(
+        pressed,
+        Answer::Open(Opening::Told(_, Style::Popup))
+    ));
+    give(&mut open, pressed);
+    assert!(matches!(open.child(), Some(Child::Held(_))));
+    assert_eq!(open.boxes().len(), 2);
+    assert!(!open.moved(ok, &texts));
+    assert_eq!(open.press(at, false, &texts), Answer::Nothing);
+    assert_eq!(open.release(), Answer::Nothing);
+    assert_eq!(open.key(Scan::plain(RETURN), "r"), Answer::Nothing);
+    assert_eq!(open.key_up("r"), Answer::Nothing);
+    assert_eq!(open.right_release(), Answer::Changed);
+    assert_eq!(open.right_release(), Answer::Nothing);
+    assert_eq!(open.release(), Answer::Nothing);
+    assert_eq!(open.key_up("r"), Answer::Nothing);
+    // A combination's question: modal by either button, its no closing it.
+    let catapult = item(&open, WORN + 19 + 16);
+    let pressed = open.press(catapult, true, &texts);
+    assert!(matches!(
+        pressed,
+        Answer::Open(Opening::Told(_, Style::OkCancel))
+    ));
+    give(&mut open, pressed);
+    let no = centre(&over(&open), message::NO);
+    open.press(no, false, &texts);
+    assert_eq!(open.release(), Answer::Changed);
+    assert!(open.child().is_none());
+    // A stack's creature dialog held at the hero screen's place; none for an empty slot.
+    let stack = item(&open, ARMY + 7);
+    let pressed = open.press(stack, true, &texts);
+    assert_eq!(pressed, Answer::Open(Opening::Creature(1, 0)));
+    give(&mut open, pressed);
+    assert_eq!(open.boxes()[1][..2], creature::HERO_SCREEN);
+    assert!(open.draws("PLAYERS.PAL").len() > 1);
+    assert_eq!(open.right_release(), Answer::Changed);
+    assert_eq!(
+        meeting::child(&mut open, &kit, &view, Opening::Creature(0, 6)),
+        None
+    );
+    assert_eq!(
+        meeting::child(&mut open, &kit, &view, Opening::Creature(2, 0)),
+        None
+    );
+    // A box whose picture is not laid out: none shows (the press ends at once).
+    let attack = item(&open, PRIMARY);
+    let pressed = open.press(attack, false, &texts);
+    assert_eq!(give(&mut open, pressed), Answer::Changed);
+    assert!(open.child().is_none());
+    // A portrait: its hero's screen, the host's; nothing at a point off every item, nor at a
+    // button's left press (its click T4b2b's).
+    let portrait = item(&open, PORTRAIT + 1);
+    assert_eq!(open.press(portrait, false, &texts), Answer::Hero(1));
+    assert_eq!(open.press([900, 700], true, &texts), Answer::Nothing);
+    assert_eq!(open.press(item(&open, OK), false, &texts), Answer::Nothing);
+    // The screen again after the hero screen: the status line kept, the next move writes it, the
+    // buffer the refresh's last number (the visited hero's last count, 4).
+    let past = item(&open, SKILLS + 7);
+    open.moved(portrait, &texts);
+    let status = open.status().to_owned();
+    shown.heroes[0].experience = 1;
+    open.refresh(laid, shown.clone(), &texts);
+    assert_eq!(open.meeting, shown);
+    assert_eq!(open.status(), status);
+    assert!(open.moved(past, &texts));
+    assert_eq!(open.status(), "4");
+}
+
+#[test]
+fn a_press_leaves_the_message_buffer_as_the_original_does() {
+    let (_, shown) = the_meeting();
+    let (_, layout) = layouts();
+    let texts = catalogue();
+    let laid = meeting::layout(&layout, &shown, (0, true), &texts);
+    let item = |id: u16| centre(&laid, id);
+    let mut open = Open::new(
+        laid.clone(),
+        shown.clone(),
+        &texts,
+        Memory::new(Bugs::Original),
+    );
+    let past = item(SKILLS + 7);
+    let portrait = item(PORTRAIT);
+    let portrait_text = format!("{} the {}", shown.heroes[0].name, shown.heroes[0].class);
+    // A left press (a box's, or none's): the refresh after it puts its last number there.
+    for id in [EXPERIENCE_ICON, NAME] {
+        open.moved(portrait, &texts);
+        assert_eq!(open.status(), portrait_text);
+        open.moved(item(id), &texts);
+        open.press(item(id), false, &texts);
+        open.give(None);
+        open.moved(past, &texts);
+        assert_eq!(open.status(), "4", "item {id}");
+    }
+    // A right press's box formatted in the buffer leaves its text there.
+    for id in [SPECIALTY + 1, LUCK, EXPERIENCE_ICON, MANA_ICON + 1, SKILLS] {
+        open.moved(item(id), &texts);
+        let Answer::Open(Opening::Told(told, _)) = open.press(item(id), true, &texts) else {
+            panic!("no box at item {id}");
+        };
+        open.moved(past, &texts);
+        assert_eq!(open.status(), told.text, "item {id}");
+    }
+    // Any other right press leaves it as it was: the hover's text over the item pressed.
+    for id in [PRIMARY, MORALE, SPLIT, ARMY, PORTRAIT, BACKGROUND] {
+        open.moved(item(id), &texts);
+        let hovered = open.status().to_owned();
+        open.press(item(id), true, &texts);
+        open.give(None);
+        open.moved(past, &texts);
+        assert_eq!(open.status(), hovered, "item {id}");
+    }
 }

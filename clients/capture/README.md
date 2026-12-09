@@ -2467,6 +2467,17 @@ recording takes about 45 seconds. The pointer waits over OK as the screen opens 
 sends no hover of its own, so a first move over a skill place past the visitor's skills shows
 the open's message buffer (the visited hero's last count, `hover-skill-open`).
 
+Since T4b2a (design §6.17) `inputs` take the hero screen's verbs too: `click:<x>,<y>` (the left
+button), `rpress:<x>,<y>` (the right button held to the capture: last alone), `rclick:<x>,<y>`
+(pressed and released: a question stays) and `key:enter` or `key:escape`. The last press's box
+is waited for (3 s; none: the press shows nothing) and the boxes are kept as a stack (the
+screen's, then a box, the creature dialog at (119, 20) or a portrait's hero screen at (64, 7)),
+compared with ours' in order. The pointer is parked after the inputs unless kept or held by a
+right press: a held box hides the cursor, so nothing is masked then, but a right press that shows
+nothing keeps it where it is (`pointer = "keep"` masks it there, `rpress-quests`). Ours gives a
+portrait's hero screen the inputs after its press until it closes (the hero screen's own
+handling), then lays the meeting out again and moves the mouse over it at the pointer's place.
+
 ## The shell's screens
 
 E27 M1 T2 (*provisional*; the catalogue: `docs/epics/E27-design.md` §2 to §5, each section's "For

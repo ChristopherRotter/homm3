@@ -1,5 +1,15 @@
 # Ours of each meeting's screen recorded (h3map.py meeting --record): the digest of
 # the pixels inside its box (h3map.creature_digest), `<id> <sha256, 16 digits>`.
+buffer-left 2dcbb163ba4f5640
+buffer-right d38b3a4afefa2868
+buffer-right-experience 339a36c15f80ff32
+click-experience 776e5d9a55818510
+click-mana 06a3dcfa36ed22a7
+click-morale a4ae30fcd7fc521a
+click-portrait 9d77c983069d5c3b
+click-primary 62443133c4191682
+click-skill 75c45273a48b1055
+click-specialty 8e6ae0ef69c1b562
 full c4946d1347aa1629
 hover-army 953feaf897a0a26b
 hover-army-empty 738b4f0bfacc6b51
@@ -26,3 +36,20 @@ hover-worn 7eed87335f0c71ee
 hover-worn-empty 53a7f48bf6eafeb9
 locks fab652773266110e
 pair 8411cc088ac691bd
+portrait-exit 9475d3ea6789de29
+rclick-alliance ec2617f3736897c5
+rclick-portrait b60b2ef2fd3c3531
+rpress-army ce90faff6af725ce
+rpress-backpack 73b026b56e83aa47
+rpress-book 602b417932c5ee45
+rpress-catapult 91bf483beccf26bd
+rpress-count e12e54ea9b85baf8
+rpress-luck e0fa88163ecd6022
+rpress-mana 67206327e2296abc
+rpress-primary-icon e74fe510fc703531
+rpress-primary-visited 8bcfebef8bd0755c
+rpress-quests 3ff9875ac0f1ff15
+rpress-skill 1db71ed0b1acad90
+rpress-specialty 299ce71f3a0bb94c
+rpress-split b24d6a244f48db52
+rpress-worn 0b1032bd56edd4d6

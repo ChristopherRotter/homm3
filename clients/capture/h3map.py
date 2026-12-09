@@ -5935,6 +5935,10 @@ OUT_MEETING = CLIENTS / "out/meeting"
 MEETING_BOX = [0, 0, 800, 600]
 MEETING_VTABLE = 0x642428
 MEETING_KEY_NAMES = {"id", "situation", "hero", "step", "inputs", "pointer", "differing", "why"}
+# Since T4b2a (design §6.17) the hero screen's verbs: a press's box, or a portrait's hero screen
+# (its box HERO_BOX over the meeting's), and the keys that close a box.
+MEETING_VERBS = ("hover", "click", "rpress", "rclick", "key")
+MEETING_KEYS = {"enter": "Return", "escape": "Escape"}
 
 
 def meeting_entries(only=None):
@@ -5945,10 +5949,14 @@ def meeting_entries(only=None):
         if extra or e.get("step") not in ARMY_STEPS:
             raise ValueError(f"{e['id']}: unknown keys {sorted(extra)} or `step` not one of "
                              f"{sorted(ARMY_STEPS)}")
-        for step in e.get("inputs", []):
+        steps = e.get("inputs", [])
+        for k, step in enumerate(steps):
             verb, _, spot = step.partition(":")
-            if verb != "hover" or len(spot.split(",")) != 2:
+            if verb not in MEETING_VERBS or (spot not in MEETING_KEYS if verb == "key"
+                                             else len(spot.split(",")) != 2):
                 raise ValueError(f"{e['id']}: `{step}` is no input")
+            if verb == "rpress" and k + 1 != len(steps):
+                raise ValueError(f"{e['id']}: `{step}`: a right press comes last")
         if e.get("pointer", "park") not in ("park", "keep"):
             raise ValueError(f"{e['id']}: `pointer` is park or keep")
     if only:
@@ -5959,8 +5967,16 @@ def meeting_entries(only=None):
 
 
 def meeting_points(entry):
-    """`entry`'s inputs' points on the screen, in order."""
-    return [tuple(int(v) for v in s.partition(":")[2].split(",")) for s in entry.get("inputs", [])]
+    """`entry`'s pointing inputs' points on the screen, in order (its keys left out)."""
+    return [tuple(int(v) for v in s.partition(":")[2].split(","))
+            for s in entry.get("inputs", []) if not s.startswith("key:")]
+
+
+def meeting_held(entry):
+    """Whether `entry`'s last input is a right press, held to the capture (T4b2a): the box it
+    holds hides the cursor."""
+    inputs = entry.get("inputs", [])
+    return bool(inputs) and inputs[-1].startswith("rpress:")
 
 
 def meeting_pointer(entry):
@@ -5971,20 +5987,35 @@ def meeting_pointer(entry):
     return None
 
 
+def meeting_parks(entry):
+    """Whether the pointer is parked again after `entry`'s inputs: after any but a right press held
+    to the capture, unless it is kept."""
+    return bool(entry.get("inputs")) and entry.get("pointer", "park") == "park" and \
+        not meeting_held(entry)
+
+
 def meeting_mask(entry):
-    """Where the cursor shows after `entry`'s inputs, its square masked: the kept point, else the
-    park (CREATURE_PARK lies over the screen, which covers the whole display)."""
-    return meeting_pointer(entry) or CREATURE_PARK
+    """Where the cursor shows after `entry`'s inputs, its square masked: the kept point (a right
+    press held that shows no box: the cursor stays), else none while a right press holds its box
+    (the cursor hidden), else the park (CREATURE_PARK lies over the screen, which covers the whole
+    display)."""
+    pointer = meeting_pointer(entry)
+    if pointer is not None:
+        return pointer
+    return None if meeting_held(entry) else CREATURE_PARK
 
 
 def meeting_capture(entry, out):
     """One recording (E24 M6 T4b1): the situation staged, Red's hero `hero` selected, the pointer
     at CREATURE_PARK, the arrow key `step` pressed (the meeting's screen waited for: its vtable),
     the clock frozen; each input given (the mouse moved to its point) and the frozen clock stepped
-    after it, then the pointer parked again unless it is kept; the screen dumped (`meeting.xwd`).
-    Returns the screen and its box."""
+    after it; since T4b2a a press (`click`, `rclick`, `rpress` held to the capture) or a key, the
+    box or hero screen the last one shows waited for, the boxes kept as a stack; then the pointer
+    parked again unless it is kept or held; the screen dumped (`meeting.xwd`). Returns the screen
+    and its boxes (the meeting's, then each over it)."""
     path = MEETING / f"{entry['situation']}.toml"
     game, mem, _, _ = stage(path, out)
+    held = []
     try:
         player = mem.player(mem.current_player())
         index = player["heroes"][entry.get("hero", 0)]
@@ -6001,10 +6032,40 @@ def meeting_capture(entry, out):
         box = list(mem.dialog()["box"])
         if box != MEETING_BOX:
             raise RuntimeError(f"{entry['id']}: the screen's box {box}, not {MEETING_BOX}")
-        for x, y in meeting_points(entry):
-            game.move(x, y)
+        boxes = [box]
+        steps = entry.get("inputs", [])
+        for k, step in enumerate(steps):
+            verb, _, arg = step.partition(":")
+            before = list(mem.dialog()["box"])
+            if verb == "key":
+                game.key(MEETING_KEYS[arg], 0.5)
+            else:
+                x, y = (int(v) for v in arg.split(","))
+                game.move(x, y)
+                creature_settle(game)
+            if verb == "click":
+                game.click(x, y, 0.5)
+            elif verb == "rpress":
+                h3drive.run("xdotool", "mousedown", "3")
+                held.append(3)
+            elif verb == "rclick":
+                h3drive.run("xdotool", "click", "3")
+                time.sleep(0.5)
+            if verb == "hover":
+                continue
+            if k + 1 == len(steps):
+                # The last press: its box waited for (none: the press shows nothing).
+                ends = time.monotonic() + HERO_BOX_WAIT
+                while time.monotonic() < ends and list(mem.dialog()["box"]) == before:
+                    time.sleep(0.1)
             creature_settle(game)
-        if meeting_pointer(entry) is None and entry.get("inputs"):
+            # The boxes shown as a stack: one closed drops those over it.
+            top = list(mem.dialog()["box"])
+            if top in boxes:
+                del boxes[boxes.index(top) + 1:]
+            else:
+                boxes.append(top)
+        if meeting_parks(entry):
             game.move(*CREATURE_PARK)
             creature_settle(game)
         cap = game.settled()
@@ -6012,19 +6073,21 @@ def meeting_capture(entry, out):
         if not np.array_equal(h3drive.xwd565((out / "meeting.xwd").read_bytes()), cap):
             raise RuntimeError("the screen changed at the frozen clock")
     finally:
+        for button in held:
+            h3drive.run("xdotool", "mouseup", str(button))
         game.stop()
-    return cap, box
+    return cap, boxes
 
 
 def meeting_ours(entry, png):
     """Ours of `entry` (`h3-map-view meeting`, from the engine's view) into `png`: its boxes and
-    the facts it printed; its inputs given as points on the screen, the park's move after them
-    when the pointer is parked."""
+    the facts it printed; its inputs given as on the screen, the park's move after them when the
+    pointer is parked (over a box or the hero screen it is theirs)."""
     args = [str(MEETING / f"{entry['situation']}.toml"), "--hero", str(entry.get("hero", 0)),
             "--step", entry["step"], "--out", str(png)]
-    for x, y in meeting_points(entry):
-        args += ["--input", f"hover:{x},{y}"]
-    if meeting_pointer(entry) is None and entry.get("inputs"):
+    for step in entry.get("inputs", []):
+        args += ["--input", step]
+    if meeting_parks(entry):
         args += ["--input", f"hover:{CREATURE_PARK[0]},{CREATURE_PARK[1]}"]
     done = run(MAP_VIEW, "meeting", *args)
     lines = done.splitlines()
@@ -6049,11 +6112,11 @@ def write_meeting_digests(digests):
 
 
 def meeting_digest_of(entry, out):
-    """Ours of `entry` drawn into `out` and its digest inside its box (the cursor's square masked
-    where the pointer shows, `meeting_mask`)."""
+    """Ours of `entry` drawn into `out` and its digest inside the meeting's box (the whole screen;
+    the cursor's square masked where the pointer shows, `meeting_mask`)."""
     boxes, _ = meeting_ours(entry, out / "ours.png")
     screen = split_masked(h3cap.png565(out / "ours.png"), meeting_mask(entry))
-    return creature_digest(screen, boxes)
+    return creature_digest(screen, boxes[:1])
 
 
 def drawn_meeting(base, record):
@@ -6115,7 +6178,7 @@ def run_meeting(rest):
                 continue
             for attempt in (1, 2):
                 try:
-                    cap, box = meeting_capture(e, out)
+                    cap, boxes = meeting_capture(e, out)
                     break
                 except (TimeoutError, RuntimeError, OSError, struct.error) as err:
                     if attempt == 2:
@@ -6131,12 +6194,13 @@ def run_meeting(rest):
         ours = split_masked(h3cap.png565(out / "ours.png"), pointer)
         cap = split_masked(cap, pointer)
         np.save(out / "cap.npy", cap)
+        box = boxes[0]
         x, y, w, h = box
         inside = np.zeros(cap.shape, dtype=bool)
         inside[y:y + h, x:x + w] = True
         differ = (cap != ours) & inside
         n = int(differ.sum())
-        same_box = ours_boxes == [box]
+        same_box = ours_boxes == boxes
         recorded = e.get("differing")
         verdict = "new" if recorded is None else "ok" if n == recorded and same_box else "CHANGED"
         failed += verdict != "ok"
@@ -6145,7 +6209,7 @@ def run_meeting(rest):
             ys, xs = np.nonzero(differ)
             where = f" in ({xs.min()}, {ys.min()}) to ({xs.max()}, {ys.max()})"
         (out / "facts.txt").write_text("\n".join(facts) + "\n")
-        print(f"{e['id']}: {n} differing{where}, box {box}"
+        print(f"{e['id']}: {n} differing{where}, boxes {boxes}"
               f"{'' if same_box else f' (ours {ours_boxes})'}: {verdict}", flush=True)
         if record and same_box:
             digests[e["id"]] = creature_digest(ours, [box])
