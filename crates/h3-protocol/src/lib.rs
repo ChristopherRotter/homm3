@@ -494,6 +494,11 @@ pub mod wire;
 /// four refusals (`NotFullDay`, `BackpackFull`, `Water`, `NotDiggable`), and `AdventureEvent::Dug`
 /// (the Hole's type and tile, folded as an object drawn there and the tile's hole; whether the
 /// Grail was found to the hero's team alone, never where it lies).
+/// v129 (E24 M8 T3d, the map client lane's, `cross-lane`; `SRV-STUB-9` lifted; E09 T82a took
+/// v128): the player's own heroes' armies that changed, `ServerMessage::GameArmies`
+/// (`wire::game::ArmyTold`: a hero with its army by slot), right after its `GameFacts`' place whenever a hero's army is not what it was
+/// when the player was last told (`h3_game::FactsInputs::armies`): a battle's survivors and the
+/// creatures `CreaturesJoined` and `CreaturesRaised` join at no named slot reach a fold.
 /// v130 (E09 T83a, the town lane's, `cross-lane`; E24 M8 T3d took v129; the town epic's design
 /// note §150): the Grail's building built from the town's hero's Grail (TWN-GRB-001), its refusal
 /// `TownReject::NoGrail` in the place of `Grail` (the hall never built it).

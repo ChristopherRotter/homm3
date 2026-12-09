@@ -30,8 +30,8 @@ use alloc::collections::BTreeMap;
 use alloc::vec::Vec;
 
 use super::{
-    Adventure, AdventureEvent, AdventureReveal, Amount, ArmyRef, ArmySlot, ArmyStack, Artifact,
-    ArtifactPlace, Boat, Bonuses, DaySpells, Decision, Defeat, FactsTold, GameEvent,
+    Adventure, AdventureEvent, AdventureReveal, Amount, ArmyRef, ArmySlot, ArmyStack, ArmyTold,
+    Artifact, ArtifactPlace, Boat, Bonuses, DaySpells, Decision, Defeat, FactsTold, GameEvent,
     GameObservation, GameReveal, Garrison, GarrisonHero, GarrisonStack, Guards, HeroChange,
     HeroDetails, HeroInfo, HiredPart, Known, KnownObject, KnownPart, LevelUp, LostView,
     MapGarrison, MapHero, MeetingPart, Monster, Object, ObjectRef, OfferLevels, OwnMapHero,
@@ -155,7 +155,8 @@ impl GameObservation {
             // The battle's snapshot follows its start; its events are the battle client's
             // (SRV-Q27 (1)).
             GameEvent::BattleStarted { .. } | GameEvent::Battle { .. } => {}
-            // Its losses in the heroes' armies are not carried (stub: SRV-STUB-9).
+            // Its survivors in the own heroes' armies come with the command's `GameArmies` (E24
+            // M8 T3d, [`Self::armies_told`]).
             GameEvent::BattleEnded { .. } => self.battle = None,
             GameEvent::HeroChanged {
                 player: _,
@@ -166,7 +167,8 @@ impl GameObservation {
                     details.fold(change);
                 }
             }
-            // Where they join is the rules' (SRV-Q27 (2); stub: SRV-STUB-9).
+            // Where they join is the rules' (SRV-Q27 (2)): the hero's army comes with the
+            // command's `GameArmies` (E24 M8 T3d, [`Self::armies_told`]).
             GameEvent::CreaturesRaised { .. } => {}
             GameEvent::LevelUpOpened {
                 player: _,
@@ -670,7 +672,8 @@ impl GameObservation {
                     heroes.insert(place, seen);
                 }
             }
-            // Where they join is the rules' (SRV-Q27 (2); stub: SRV-STUB-9).
+            // Where they join is the rules' (SRV-Q27 (2)): the hero's army comes with the
+            // command's `GameArmies` (E24 M8 T3d, [`GameObservation::armies_told`]).
             AdventureEvent::CreaturesJoined { .. } => {}
             // Messages: nothing the view holds changes. What a visit tells its visitor's owner
             // (the objects it knows, a once-per-hero mark) has no event (SRV-Q26 (d); stub:
@@ -1007,6 +1010,18 @@ impl GameObservation {
         for FactsTold { hero, facts } in told {
             if let Some(info) = self.heroes.iter_mut().find(|h| h.id == *hero) {
                 info.facts.clone_from(facts);
+            }
+        }
+    }
+
+    /// Takes the viewer's own heroes' armies as the session told them (`ServerMessage::GameArmies`,
+    /// E24 M8 T3d, v129; `SRV-STUB-9` lifted): after the events, the reveal, the decision and the
+    /// facts of the command that changed them, each into its hero's [`OwnMapHero::army`] (a hero
+    /// the view does not hold as its own takes none).
+    pub fn armies_told(&mut self, told: &[ArmyTold]) {
+        for ArmyTold { hero, army } in told {
+            if let Some(own) = self.own_mut(*hero) {
+                own.army.clone_from(army);
             }
         }
     }

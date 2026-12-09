@@ -167,8 +167,8 @@ pub struct Hosted {
     /// the millisecond of their turn's change: none is asked again, the view goes on.
     pub ends: Vec<u32>,
     /// The walked hero's army as the engine projects it after each battle the host gave (E24 M5
-    /// T8, F5, R5-2; SRV-STUB-9: the record tells no survivors), by the battle's number: a plain
-    /// cut's return shows it (a find's fight carries its own, `timeline::Fight::army`).
+    /// T8, F5, R5-2), by the battle's number: a plain cut's return shows it (a find's fight
+    /// carries its own, `timeline::Fight::army`, since E24 M8 T3d a record's too).
     pub armies: Vec<(u32, [Option<Stack>; 7])>,
     /// The host takes the system options (E27 M5 T1b, decision 79: the shell's dialog hosted over
     /// play's map): the System Options button and its hotkey ask it
