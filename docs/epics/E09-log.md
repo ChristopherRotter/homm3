@@ -9555,3 +9555,12 @@ wire at v128).
   what the dig's refusal on a hidden event's tile tells, `TWN-QUIRK-35`).
 - **Inboxes**: AI (the note asked for when T82 merges: v30, the draws, the seeds), adventure (the
   Holes' grids in its files), server (v128); the dig's two notes archived.
+- **Verified locally** (`verify --scope town --summary --with-original-data`): every step but
+  `check-lane` (`cross-lane` by design; `check-lane --cross-lane` ok) and coverage, whose one
+  region of the branch (`added_live`'s untaken `else`) was fixed and whose 99 others are
+  `master`'s (95 in `h3-game/src/facts.rs`, #1554's, covered by `h3-protocol`'s tests; four of
+  `setup.rs` 953), the same 99 on `master`'s worktree; bench-check green on the new counts,
+  determinism, original-data. `cargo clippy --workspace --all-targets`, `h3-protocol`,
+  `h3-server`, `h3-files` and `h3-cli` tested apart; the plans in release (297).
+- Versions: the action encoding v30, the protocol v128, the replay format v39. Ids unchanged
+  (decisions next 309, quirks `TWN-QUIRK-36`, questions `TWN-Q51`, stubs `TWN-STUB-27`).

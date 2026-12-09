@@ -17,13 +17,15 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   puzzle's pictures (decision 306: the original's decoration only; `h3_game::puzzle_origin`, the
   server's alone; `Puzzle::pictures`; `TWN-STUB-26`) done 2026-12-08, #1543 merged. **T82** the
   dig (decisions 307, 308): **T82a** the command done 2026-12-08 (TWN-DIG-001, `TWN-QUIRK-33`,
-  `TWN-QUIRK-35`, `ADV-STUB-23` lifted) on `town/e09-t82`; **T82b** (the env's entries, the
-  pull request) in progress 2026-12-09 (its session entry). **Increment 9** (decision 272): the inbox's other town rules,
+  `TWN-QUIRK-35`, `ADV-STUB-23` lifted) and **T82b** the env's entries done 2026-12-09
+  (encoding v30, the dug Holes' grids, 27 workloads re-baselined); **next T83** (its queue entry)
+  once T82's pull request merges. **Increment 9** (decision 272): the inbox's other town rules,
   refined at T85; E09 closes with it. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox),
   `-13`, `-2`, `-16`, `-18`, `-23` (a pack's type-6 specialty), `-25` (the taverns' rumours).
-- **Open pull requests:** none yet. `town/e09-t82` (T82a, T82b so far) and
-  `shared/e09-t82-security` (06-security.md's events lines) are pushed without one: protocol v128
-  (#1554 took v127), replay format v39 and the action encoding v30 there are the next at merge.
+- **Open pull requests:** `shared/e09-t82-security`'s (06-security.md's events lines,
+  `TWN-QUIRK-35`; merges first) and `town/e09-t82`'s (T82, `cross-lane`): watch both until they
+  merge. Protocol v128 (#1554 took v127), replay format v39 and the action encoding v30 there are
+  the next at merge: re-check `master`'s before it merges.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
@@ -51,16 +53,15 @@ In `TRAPS.md`.
 
 ## Recent sessions
 
-### 2026-12-09 — T82b: the dig's env entries (in progress)
+### 2026-12-09 — T82b: the dig's env entries; the Holes' grids; the pull requests
 
-Baseline: the setup's `test` passed on T82a's head, stopped in coverage. 57 files staged from the
-PC at the start. The cut is decision 307's (T82b whole). Done and pushed: `DIG_BASE` 217 + slot,
-encoding v30, the rollout draws the digs (seeds moved: `h3-sim` siege 29, flyer games five,
-attack draws 2 000; `h3-cli`'s rewards fork and `fork-rewards-36` seed 3; `h3-protocol`'s XL
-bounds seed 39); `master` 1995a52 merged (protocol v128); the dug Holes in `Added::holes` (the
-first bench: `added_live` walked every added object on each Hole's tile, random play +10 to
-+58 %). In progress: the adventure bench again, the plans in release; then re-baselines, the
-bot reports, the scoped verify, the docs, both pull requests.
+Baseline: the setup's `test` passed on T82a's head, stopped in coverage; a VM restart mid-bench
+(files kept). 57 files staged from the PC at the start. The cut is decision 307's (T82b whole).
+Built: `DIG_BASE` 217 + slot, encoding v30, the rollout draws the digs (seeds moved in `h3-sim`,
+`h3-cli`, `h3-protocol`; `fork-rewards-36` seed 3); `master` 1995a52 merged (protocol v128); the
+first bench found `added_live`'s walk on every Hole's tile (random play up to +57 %): the Holes in
+`Added::holes`, the searches on `Added::covers`; the code alone at master's counts, 27 workloads
+re-baselined for the changed games; the bot reports unchanged. Checks: the log's T82b entry.
 
 ### 2026-12-08 — T82a: the dig's command, Hole and find
 
