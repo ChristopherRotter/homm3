@@ -546,7 +546,8 @@ fn the_typed_classes_import_as_their_object_types() {
     // garrisons and bonus visitables, since E08 T123b increment 13's creature banks, since E09
     // T39a the map's Tavern and the Den of Thieves, since E08 T132b increment 14's six trade
     // types, since E08 T141a the Prison and the Market of Time, since E09 T77b the Obelisk, since
-    // E12 T7 the Sign and since E12 T8c the Sanctuary are among the cases).
+    // E12 T7 the Sign and since E12 T8c the Sanctuary are among the cases). The Seer's Hut and the
+    // Quest Guard (E12 T14a's base types) have no class until E12 T19 types 83 and 215.
     let typed = part
         .object_types()
         .iter()
@@ -556,11 +557,13 @@ fn the_typed_classes_import_as_their_object_types() {
                 h3_adventure::ObjectKind::Dwelling { .. }
                     | h3_adventure::ObjectKind::RandomDwelling
                     | h3_adventure::ObjectKind::RefugeeCamp { .. }
+                    | h3_adventure::ObjectKind::SeerHut
+                    | h3_adventure::ObjectKind::QuestGuard
             )
         })
         .count();
     assert_eq!(cases.len(), typed);
-    assert_eq!(part.object_types().len() - typed, 82 + 2);
+    assert_eq!(part.object_types().len() - typed, 82 + 2 + 2);
     let town = import(&typed_map(98, 0, Body::None), &SOD).unwrap();
     assert_eq!(
         (town.map.objects[0].owner, &town.map.objects[0].holds),

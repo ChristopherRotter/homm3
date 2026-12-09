@@ -55,8 +55,6 @@ const SCREEN: [u32; 2] = [800, 600];
 const RED: PlayerId = PlayerId::new(0);
 /// The creature indexes (the seven levels, then their upgrades).
 const INDEXES: usize = 14;
-/// A Dungeon (its Portal of Summoning makes the fort's eighth row).
-const DUNGEON: u8 = 5;
 /// The spell levels.
 const LEVELS: usize = 5;
 
@@ -225,41 +223,19 @@ enum Window {
     Guild(Guild, [u8; LEVELS], Vec<Vec<u16>>, bool),
 }
 
-/// The fort's rows of the engine's `town` as its owner's view `shown` tells them (E24 M7 T5c1,
-/// T5c2: the stills' and the sequences'): the counts the view's, the growths the engine's, the
-/// Portal's row for a Dungeon (the original's `faction`) with its Portal standing (in `standing`,
-/// the original ids) holding a creature; with the Portal's creature's original number and its count
-/// (`[-1, 0]` without), for the comparison with a kept part's.
+/// The fort's rows of the engine's `town` as its owner's view `shown` tells them, with the Portal's
+/// creature's number and count (E24 M7 T5c1, T5c2: the stills' and the sequences';
+/// `fort::view_rows`, since T5d1 play's too).
 ///
 /// # Errors
 /// The rules or the battle's tables lack the town's creatures.
 pub(crate) fn fort_rows(
-    (rules, tables): (&h3_game::GameRuleset, &h3_view::tables::Tables),
-    (town, shown, owned): (&h3_towns::Town, &TownBuildings, bool),
-    (faction, standing, every_built): (u8, &[u8], &[u8]),
+    sources: (&h3_game::GameRuleset, &h3_view::tables::Tables),
+    town: (&h3_towns::Town, &TownBuildings, bool),
+    facts: (u8, &[u8], &[u8]),
 ) -> Result<(Vec<fort::Row>, [i32; 2]), String> {
-    let available: Vec<i32> = shown.available.iter().map(|&n| i32::from(n)).collect();
-    let growths = fort::growths(rules, town, owned);
-    let portal = (faction == DUNGEON && standing.contains(&fort::PORTAL))
-        .then_some(shown.portal)
-        .flatten()
-        .map(|s| (h3_kernel::Handle::from_raw(s.creature), i32::from(s.count)));
-    let number = portal.and_then(|(handle, _)| {
-        fort::Creature::of(rules, tables, handle).map(|c| i32::from(c.number))
-    });
-    let facts_town = fort::Town {
-        faction,
-        every_built,
-        available: &available,
-        growths: &growths,
-        portal,
-    };
-    let rows = fort::rows(rules, tables, &facts_town)
-        .ok_or("the rules or the tables lack the town's creatures")?;
-    Ok((
-        rows,
-        [number.unwrap_or(-1), portal.map_or(0, |(_, count)| count)],
-    ))
+    fort::view_rows(sources, town, facts)
+        .ok_or_else(|| String::from("the rules or the tables lack the town's creatures"))
 }
 
 /// The engine's town's original ids of `set` by `record`, in order (E24 M7 T5c1, T5c2).

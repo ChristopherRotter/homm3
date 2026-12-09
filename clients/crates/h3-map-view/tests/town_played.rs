@@ -19,6 +19,7 @@ use h3_map_view::situation::Situation;
 use h3_map_view::tables::{self, ViewArt};
 use h3_map_view::town::Table;
 use h3_map_view::town::played::{self, Sources};
+use h3_map_view::town::sequence::Book;
 use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{ArmyRef, ArmySlot, GameObservation, MapIdentity, TownOffer};
@@ -599,4 +600,113 @@ fn an_allys_town_at_its_visit_outside_the_list() {
             .unwrap()
             .own
     );
+}
+
+#[test]
+fn the_forts_and_the_guilds_facts_from_the_view() {
+    // E24 M7 T5d1 (design-m7 §7.35): the fort's rows from the view's counts and the engine's
+    // growths of the buildings shown, the Portal's row; the guild's slots the engine's, its spells
+    // and the Aurora the view's; the book's offer to the visitor, else the garrison hero.
+    let (_, mut o) = game();
+    let fort = played::fort(&o, 0, (rules(), battle()), 3).unwrap();
+    assert_eq!((fort.faction, fort.viewer), (0, 3));
+    assert_eq!(fort.standing, [5, 7, 10, 30, 31]);
+    assert!(fort.frames.is_empty());
+    assert_eq!(fort.rows.len(), 7);
+    let available = o.towns[0].buildings.as_ref().unwrap().available;
+    assert_eq!(fort.rows[0].building, 30);
+    assert_eq!(fort.rows[0].count, Some(i32::from(available[0])));
+    assert!(fort.rows[0].growth.is_some_and(|g| g > 0));
+    assert_eq!((fort.rows[2].building, fort.rows[2].count), (32, None));
+    // The Dungeon's Portal standing with Troglodytes: an eighth row.
+    let dungeon = &mut o.towns[1];
+    let faction = dungeon.faction;
+    let shown = dungeon.buildings.as_mut().unwrap();
+    shown.built.0 |= bit(faction, 22);
+    shown.portal = Some(h3_protocol::wire::game::Summoned {
+        creature: handle("base:troglodyte"),
+        count: 3,
+    });
+    let id = o.towns[1].town;
+    let portal = played::fort(&o, id, (rules(), battle()), 0).unwrap();
+    assert_eq!(portal.rows.len(), 8);
+    let last = &portal.rows[7];
+    assert!(last.portal && last.building == 22 && last.count == Some(3));
+    // What the fort refuses: a town not in the view, tables without its creatures.
+    assert_eq!(
+        played::fort(&o, 9, (rules(), battle()), 0).unwrap_err(),
+        "town 9: not in the view"
+    );
+    let mut bare = battle().clone();
+    bare.creatures.clear();
+    assert_eq!(
+        played::fort(&o, 0, (rules(), &bare), 0).unwrap_err(),
+        "town 0: the rules or the tables lack its creatures"
+    );
+
+    // The guild: a Castle's four levels, the view's spells and Aurora; no hero, no offer.
+    let shown = o.towns[0].buildings.as_mut().unwrap();
+    shown.guild[0] = vec![15, 16];
+    shown.aurora = true;
+    let (guild, book) = played::guild(&o, (0, [None, None]), rules(), 2).unwrap();
+    assert_eq!((guild.faction, guild.viewer), (0, 2));
+    assert_eq!(guild.slots, [5, 4, 3, 2, 0]);
+    assert_eq!(guild.spells[0], [15, 16]);
+    assert!(guild.aurora && book.is_none());
+    assert_eq!(
+        played::guild(&o, (9, [None, None]), rules(), 0).unwrap_err(),
+        "town 9: not in the view"
+    );
+    // A hero of Red's without a book: offered while the treasury pays the rules' 500 gold, the
+    // poor box below; the visitor before the garrison hero.
+    let red = o.heroes.iter().find(|h| h.details.is_some()).unwrap().id;
+    // A hero whose details the viewer does not see (another player's).
+    let mut other = o.heroes.iter().find(|h| h.id == red).unwrap().clone();
+    other.id = 900;
+    other.details = None;
+    let blue = other.id;
+    o.heroes.push(other);
+    let details = |o: &mut GameObservation| {
+        o.heroes
+            .iter_mut()
+            .find(|h| h.id == red)
+            .and_then(|h| h.details.as_mut())
+            .unwrap()
+            .worn
+            .iter_mut()
+            .for_each(|w| *w = None);
+    };
+    details(&mut o);
+    o.treasury[6] = 500;
+    let offer = |o: &GameObservation, heroes| played::book_offer(o, heroes, rules());
+    assert_eq!(offer(&o, [None, Some(red)]), Some(Book::Offered));
+    assert_eq!(offer(&o, [Some(red), None]), Some(Book::Offered));
+    assert_eq!(offer(&o, [Some(red), Some(blue)]), None);
+    assert_eq!(offer(&o, [None, Some(999)]), None);
+    let (_, book) = played::guild(&o, (0, [None, Some(red)]), rules(), 0).unwrap();
+    assert_eq!(book, Some(Book::Offered));
+    o.treasury[6] = 499;
+    assert_eq!(offer(&o, [None, Some(red)]), Some(Book::Poor));
+    // A combination worn (its parts give no book), then the book: no offer.
+    let artifact = |key: &str| rules().core().artifact_by_key(key).unwrap().raw();
+    let worn = |o: &mut GameObservation, key: &str| {
+        let details = (o.heroes.iter_mut())
+            .find(|h| h.id == red)
+            .and_then(|h| h.details.as_mut())
+            .unwrap();
+        details.worn[0] = Some(h3_protocol::wire::game::Artifact {
+            artifact: artifact(key),
+            spell: None,
+        });
+    };
+    worn(&mut o, "sod:angelic_alliance");
+    assert_eq!(offer(&o, [None, Some(red)]), Some(Book::Poor));
+    worn(&mut o, "base:spell_book");
+    assert_eq!(offer(&o, [None, Some(red)]), None);
+    // An ally's town (E24 M7 T4d2): no offer there (the engine sells an ally's visitor nothing).
+    details(&mut o);
+    o.treasury[6] = 500;
+    o.towns[0].owner = Some(1);
+    let (_, book) = played::guild(&o, (0, [None, Some(red)]), rules(), 0).unwrap();
+    assert_eq!(book, None);
 }

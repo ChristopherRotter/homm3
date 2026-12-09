@@ -223,7 +223,11 @@ impl Class {
             | ObjectKind::Market(_)
             | ObjectKind::Empty
             | ObjectKind::Obelisk
-            | ObjectKind::Sanctuary => Self::Other,
+            | ObjectKind::Sanctuary
+            // E12 T14a: typed, never visited before T15; their values and the guard's case
+            // in the search are E12 T18's (E12's increment 2 design note §26, §27).
+            | ObjectKind::SeerHut
+            | ObjectKind::QuestGuard => Self::Other,
             // stub: AI-STUB-20
         }
     }

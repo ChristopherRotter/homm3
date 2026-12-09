@@ -8,6 +8,32 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-09 (the map-client lane, E24 M8 T4b, `map-client/e24-m8-t4b`, `cross-lane` with the
+  user's consent; **changed in your crates, for your review; nothing to build**): protocol
+  **v132** (E09 T83 took v131): `CreateMapGame` and `UploadMap` carry `computers` (players by index; the user: the
+  creator names the colours the server's computer plays, built as the original's scenario screen
+  builds them). `lobby::seats` checks them (`Refusal::BadComputers`: not another player of the map,
+  or one twice; a host's map's at its last piece) and lists only the humans' seats open;
+  `whole::Prepared::computers` builds them `PlayerSetup::human` false (the computer row of starting
+  resources), the journal's first line keeps them as its replay's players (none written when every
+  player is human: older journals read as before) and the archived replay holds them;
+  `GameSession::join` starts the game once the humans' seats are held and refuses a computer's seat
+  `HandedOver`, `open_seats` leaves them out, the start drives the system's steps (a computer
+  acting first plays at once). **`seeds` is an operator's key now** (`[[map]]`, `[[host_rules]]`;
+  the user's choice for the map client's runner on a real server): none by default, a warning at
+  start for each (`whole::pinned_seeds`); ADR-0018 point 8 and `06-security.md` amended in
+  `shared/e24-m8-t4b-seeds`. Tests: `tests/whole_computers.rs`, `game_players`' two, `lobby`'s one,
+  `host_map`'s config. Design: `docs/epics/E24-design-m8.md` §8.17.
+
+- 2026-12-09 (the adventure lane, E12 T14a, `adventure/e12-t14a`, `cross-lane` with the user's
+  consent, E12 decision 51; **changed in your crate, for your review; nothing to do**): the
+  adventure state hash v34 (the quests' block, last; `Holds::Quest` in the static map's objects,
+  tag 12) and the adventure part v32 (the Seer's Hut's and the Quest Guard's kinds) moved every
+  adventure golden's hash lines: your `tests/record.rs` pins of `army-dialog-s1` re-pinned
+  (checkpoint `0x0100c2fd6c93db9e`, final hash `0xb26129576f9d446c`); the manifest's
+  `adventure_state_hash_version` follows the constant. Nothing on the wire: the quests' facts and
+  texts come with E12 T15 and T17 (decision 50).
+
 - 2026-12-09 (the town lane, E09 T83b, `town/e09-t83`, `cross-lane` with the user's consent, E09
   decisions 309, 312; **changed in your crate, for your review; nothing to do**):
   `h3_game::FactsInputs::of` and `is_of` take the rules (the facts now hold the owner's Grail

@@ -25,6 +25,7 @@ use alloc::vec::Vec;
 
 use h3_content::CreatureTypeId;
 use h3_game::GameRuleset;
+use h3_protocol::wire::game::TownBuildings;
 use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::{Def, Dialog, Item, Picture, Shown};
 use h3_view::tables::Tables;
@@ -300,6 +301,46 @@ pub fn growths(rules: &GameRuleset, town: &h3_towns::Town, owned: bool) -> Vec<i
             ))
         })
         .collect()
+}
+
+/// The Dungeon's original code (its Portal of Summoning makes the eighth row).
+const DUNGEON: u8 = 5;
+
+/// The rows of the engine's `town` as its owner's view `shown` tells them (E24 M7 T5c1, T5c2: the
+/// stills' and the sequences'; since T5d1 play's, `super::played::fort`): the counts the view's,
+/// the growths the engine's ([`growths`] of an `owned` town), the Portal's row for a Dungeon (the
+/// original's `faction`) with its Portal standing (in `standing`, the original ids) holding a
+/// creature; with the Portal's creature's original number and its count (`[-1, 0]` without), for
+/// the comparison with a kept part's. None where [`rows`] has none.
+#[must_use]
+pub fn view_rows(
+    (rules, tables): (&GameRuleset, &Tables),
+    (town, shown, owned): (&h3_towns::Town, &TownBuildings, bool),
+    (faction, standing, every_built): (u8, &[u8], &[u8]),
+) -> Option<(Vec<Row>, [i32; 2])> {
+    let available: Vec<i32> = shown.available.iter().map(|&n| i32::from(n)).collect();
+    let growths = growths(rules, town, owned);
+    let portal = (faction == DUNGEON && standing.contains(&PORTAL))
+        .then_some(shown.portal)
+        .flatten()
+        .map(|s| (CreatureTypeId::from_raw(s.creature), i32::from(s.count)));
+    let number =
+        portal.and_then(|(handle, _)| Creature::of(rules, tables, handle).map(|c| c.number));
+    let facts_town = Town {
+        faction,
+        every_built,
+        available: &available,
+        growths: &growths,
+        portal,
+    };
+    let rows = rows(rules, tables, &facts_town)?;
+    Some((
+        rows,
+        [
+            number.map_or(-1, i32::from),
+            portal.map_or(0, |(_, count)| count),
+        ],
+    ))
 }
 
 /// What the window reads of a town beside its rows.

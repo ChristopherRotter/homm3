@@ -781,27 +781,28 @@ pub(crate) fn create(
 }
 
 /// Creates a whole game of the map offer `offer` for a client at `origin`, whose creator takes
-/// `player`'s seat and chose whether it takes spectators (`watchable`, E16 M5 T22b: listed so on
-/// a server that takes them), and binds the creator (`conn`, its queue `to`, its account's
-/// `login`) to it (E16 M5 T9a): the game's id and inbox, or why not. As [`create`]: the creator's
-/// join is the game's first message, the game draws its secrets and creates its journal on its own
-/// thread.
+/// `player`'s seat, names the players the server's computer plays (`computers`, E24 M8 T4b) and
+/// chose whether it takes spectators (`watchable`, E16 M5 T22b: listed so on a server that takes
+/// them), and binds the creator (`conn`, its queue `to`, its account's `login`) to it (E16 M5
+/// T9a): the game's id and inbox, or why not. As [`create`]: the creator's join is the game's
+/// first message, the game draws its secrets and creates its journal on its own thread.
 pub(crate) fn create_map(
     shared: &Shared,
     origin: IpAddr,
-    (offer, player, watchable): (&str, u8, bool),
+    (offer, (player, computers), watchable): (&str, (u8, Vec<u8>), bool),
     (conn, to, login): (ConnId, Outbox, Option<String>),
 ) -> Result<(u32, mpsc::Sender<ToGame>), Refusal> {
     let mut registry = lock(shared);
     let listed = watchable && registry.limits.spectators_per_game > 0;
-    let (game, index) = registry.lobby.create_map(origin, (offer, player), listed)?;
+    let asked = (offer, player, &computers[..]);
+    let (game, index) = registry.lobby.create_map(origin, asked, listed)?;
     let offer = Arc::clone(&registry.maps[index]);
     let (server, limits) = (registry.server.clone(), registry.limits);
     let stores = registry.stores.clone();
     let prepare = move || {
         let host = (&server, &limits, stores);
         match whole::Prepared::new(offer, game, (origin, watchable), host) {
-            Ok(prepared) => Some(prepared),
+            Ok(prepared) => Some(prepared.computers(computers)),
             Err(e) => {
                 eprintln!("h3-server: game {game} not created: {e}");
                 None
@@ -837,26 +838,28 @@ pub(crate) fn create_map(
 }
 
 /// Creates a whole game of the host's map `map` (E24 M8 T2c1; accepted by [`accept_host_map`])
-/// for a client at `origin`, whose creator takes `player`'s seat, as [`create_map`] an offer's:
+/// for a client at `origin`, whose creator takes `player`'s seat and names the players the
+/// server's computer plays (`computers`, E24 M8 T4b), as [`create_map`] an offer's:
 /// its thread stores the map before it creates its journal, which names the map by its content
 /// hash. The game's id and inbox, or why not. A connection's upload calls it once its map is
 /// accepted (E24 M8 T2c2a).
 pub(crate) fn create_host_map(
     shared: &Shared,
     origin: IpAddr,
-    (map, player, watchable): (HostMap, u8, bool),
+    (map, (player, computers), watchable): (HostMap, (u8, Vec<u8>), bool),
     (conn, to, login): (ConnId, Outbox, Option<String>),
 ) -> Result<(u32, mpsc::Sender<ToGame>), Refusal> {
     let mut registry = lock(shared);
     let listed = watchable && registry.limits.spectators_per_game > 0;
-    let game = (registry.lobby).create_hosted(origin, (&map.offer.info, player), listed)?;
+    let asked = (&map.offer.info, player, &computers[..]);
+    let game = (registry.lobby).create_hosted(origin, asked, listed)?;
     let (server, limits) = (registry.server.clone(), registry.limits);
     let stores = registry.stores.clone();
     let prepare = move || {
         let host = (&server, &limits, stores);
         let offer = Arc::clone(&map.offer);
         match whole::Prepared::new(offer, game, (origin, watchable), host) {
-            Ok(prepared) => Some(prepared.of_host(&map)),
+            Ok(prepared) => Some(prepared.of_host(&map).computers(computers)),
             Err(e) => {
                 eprintln!("h3-server: game {game} not created: {e}");
                 None

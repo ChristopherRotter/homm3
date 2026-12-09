@@ -5,7 +5,8 @@
 //! from the same seat's stream; its memory is journaled at the end of each call that asked it and
 //! left nothing due, at a pause and at the host's stop (a turn its call's bound cut), and a
 //! restore plays on from the last (one that does not decode a fresh memory; one of a player the
-//! game does not have diverges).
+//! game does not have diverges). A colour the setup builds as the computer's (E24 M8 T4b: its
+//! creator named it) is played so from the start: no one's seat, not waited for, no hand-over.
 
 use std::boxed::Box;
 use std::vec;
@@ -18,12 +19,12 @@ use h3_sim::adventure::Seat;
 use h3_sim::computer::Host;
 
 use super::game_clock::{Striker, pick};
-use super::game_seats::{MAP, OPTIONS, end_turn, join, send, token};
+use super::game_seats::{MAP, OPTIONS, end_turn, join, send, to, token};
 use super::game_session::duel;
 use crate::map::game::{command, manifest};
 use crate::session::ConnId;
 use crate::session::game::{GameEntry, GameRestoreError, GameSession};
-use crate::wire::{ClientMessage, Phase};
+use crate::wire::{ClientMessage, Phase, Refusal, ServerMessage};
 
 const P0: PlayerId = PlayerId::new(0);
 const P1: PlayerId = PlayerId::new(1);
@@ -43,6 +44,14 @@ fn humans() -> (&'static GameRuleset, GameSetup) {
     for player in &mut setup.players {
         player.human = true;
     }
+    (rules, setup)
+}
+
+/// The duel with player `computer` built as the computer's (E24 M8 T4b, its creator's choice),
+/// the other human.
+fn computer_built(computer: usize) -> (&'static GameRuleset, GameSetup) {
+    let (rules, mut setup) = humans();
+    setup.players[computer].human = false;
     (rules, setup)
 }
 
@@ -263,4 +272,71 @@ fn a_turn_cut_at_the_calls_bound_keeps_its_memory_at_the_stop_and_at_a_pause() {
     let kept = last_memory(&entries, P1);
     assert_eq!(back.unwrap().memory(P1), Some(&kept));
     assert_eq!(s.memory(P1), Some(&kept));
+}
+
+#[test]
+fn a_colour_built_as_the_computers_has_no_seat_and_its_computer_player_plays_it_from_the_start() {
+    let (rules, setup) = computer_built(1);
+    let mut s =
+        GameSession::new(rules, &setup, SEED, manifest(rules, MAP), OPTIONS, token).unwrap();
+    // The host hands its computer over before any join, as the server's thread does.
+    s.computer(Box::new(Striker(7)), SEED, &mut Vec::new());
+    // The computer's starting resources (GAM-RES-002), the human's another row.
+    assert_ne!(s.state().treasury(P0), s.state().treasury(P1));
+    assert_eq!(s.open_seats(), [0]);
+    // Its seat is no one's: refused as a handed-over colour's, nothing else sent or journaled.
+    let out = send(&mut s, conn(1), join(1, None));
+    let refused = ServerMessage::Refused {
+        reason: Refusal::HandedOver,
+    };
+    assert_eq!((out.len(), to(&out, conn(1))), (1, vec![refused]));
+    assert_eq!((s.phase(), s.drain_entries().count()), (Phase::Waiting, 0));
+    // The human's seat is the last to hold: the game starts.
+    send(&mut s, conn(0), join(0, None));
+    assert_eq!(s.phase(), Phase::Running);
+    assert!(s.open_seats().is_empty());
+    let mut entries: Vec<_> = s.drain_entries().collect();
+    entries.extend(play_to(&mut s, rules, 3));
+    // Its turns are its computer player's from day 1, the env's host's on the same state; nobody
+    // handed it over.
+    let played = commands(&entries);
+    let hand_over = h3_game::GameCommand::System(SystemCommand::HandOver { player: P1 });
+    assert!(!played.iter().any(|(_, command)| *command == hand_over));
+    let ended = (Actor::Player(P1), h3_game::GameCommand::EndTurn);
+    assert!(played.iter().filter(|c| **c == ended).count() >= 2);
+    let mut state = GameState::new(rules, &setup, SEED).unwrap();
+    let mut host = Host::new(SEED, state.players(), &[Seat::Player(P1)]);
+    for (at, (actor, command)) in played.into_iter().enumerate() {
+        if actor == Actor::Player(P1) {
+            assert_eq!(
+                host.next(&state, rules),
+                Some((actor, command.clone())),
+                "{at}"
+            );
+        }
+        h3_game::apply(&mut state, rules, actor, command, &mut NoopSink).unwrap();
+    }
+    assert_eq!(state.state_hash(), s.state().state_hash());
+}
+
+#[test]
+fn a_colour_built_as_the_computers_that_acts_first_plays_at_the_start() {
+    let (rules, setup) = computer_built(0);
+    let mut s =
+        GameSession::new(rules, &setup, SEED, manifest(rules, MAP), OPTIONS, token).unwrap();
+    s.computer(Box::new(Striker(7)), SEED, &mut Vec::new());
+    assert_eq!(s.open_seats(), [1]);
+    // Player 1's join starts the game: the computer plays player 0's first turn to its end at
+    // once, then player 1 may act, told so last.
+    let out = send(&mut s, conn(1), join(1, None));
+    assert_eq!(s.phase(), Phase::Running);
+    let played = commands(&s.drain_entries().collect::<Vec<_>>());
+    let ended = (Actor::Player(P0), h3_game::GameCommand::EndTurn);
+    assert_eq!(played.last(), Some(&ended), "{played:?}");
+    assert!(played.iter().all(|(actor, _)| *actor == Actor::Player(P0)));
+    let told = to(&out, conn(1));
+    assert!(
+        matches!(told.last(), Some(ServerMessage::GameTurn { .. })),
+        "{told:?}"
+    );
 }

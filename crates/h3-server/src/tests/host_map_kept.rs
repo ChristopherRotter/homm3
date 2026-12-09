@@ -46,7 +46,10 @@ pub(super) fn goal_bytes() -> Vec<u8> {
 /// A client that uploaded `bytes` under the rules `custom` and holds the first seat of its game.
 pub(super) async fn hosted(running: &Running, bytes: &[u8]) -> (crate::client::Client, u32) {
     let mut a = greeted(running).await;
-    assert_eq!(a.upload_map(7, ("custom", 0), bytes).await.unwrap(), None);
+    assert_eq!(
+        a.upload_map(7, ("custom", 0, &[]), bytes).await.unwrap(),
+        None
+    );
     let Some(ServerMessage::GameCreated { seq: 7, game }) = a.recv().await else {
         panic!("not created")
     };

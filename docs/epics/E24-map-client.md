@@ -345,7 +345,8 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   drawn, cut by the user at its start: T5c1 the stills, **done** 2026-12-09: the log's "M7
   T5c1", design §7.33, 41 of 43 exact, the book's two with T5c2; T5c2 the sequences, taken
   whole, **done** 2026-12-09: the log's "M7 T5c2", design §7.34, the twelve and the book's two
-  stills exact; T5d in play); T6 the town-only
+  stills exact; T5d in play, cut by the user at its start: T5d1 both windows and the book bought,
+  **done** 2026-12-09: the log's "M7 T5d1", design §7.35; T5d2 the hires); T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
@@ -456,7 +457,12 @@ deferred by the user until a view needs it: **T3 done**. T4 cut in three by the 
 T4a the seat over a connection, T4b Judgement Day by script over the wire, the creator naming the
 computer's colours, T4c a re-join and the seat's record): **T4a done** 2026-12-09 (the `Host` over
 a server's connection, the seats' side generic over its host, `h3-map-view connect` with a plain
-player; `MCL-STUB-31`; design §8.16; the log's "M8 T4a"). Next T4b.
+player; `MCL-STUB-31`; design §8.16; the log's "M8 T4a"). **T4b done** 2026-12-09 (kept whole by
+the user: the creator names the computer's colours, built as the original's scenario screen builds
+them, protocol v132, `cross-lane`; the operator's pinned seeds, ADR-0018 point 8 amended; the
+script over the wire, a battle numbered by the connection, `MCL-STUB-31` narrowed to Auto Combat;
+two clients play Judgement Day to day 8 on a local `h3-server`, the runner
+`clients/map/games/judgement-day.online.sh`; design §8.17; the log's "M8 T4b"). Next T4c.
 
 ### The parallel plan (the user, 2026-12-04)
 
@@ -633,6 +639,11 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   (the dissolve's eighths over the screen at its start), a flashed outline's name
   (`<outline>@<entry>.pcx`); the town's hover at the hall's end only where the mouse moved; the
   replay's facts after a build play's with the panel's picture and list kept.
+- The fort's window and the guild in play (M7 T5d1, *provisional*; design §7.35): no spell book's
+  offer in an ally's town (the engine sells an ally's visitor nothing, TD-11; the original offers
+  it), the guild's spells the engine's draw, the fort's rows' groups from the viewer's own
+  generator seeded by the time, the question's Yes and No by their buttons (the model takes their
+  keys), a refused purchase told with the guild opened all the same.
 
 **M8's** (queued for its closure, T9):
 
