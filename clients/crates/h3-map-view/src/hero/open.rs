@@ -350,6 +350,14 @@ impl Open {
         self.window.message.dialog.item_at(point).map(Item::id)
     }
 
+    /// The item the last mouse move named (the window manager's +0x3C; T4b2a: the meeting takes
+    /// it back from the screen its portrait opened): none after a press or before any move, else
+    /// the item or none.
+    #[must_use]
+    pub const fn hovered(&self) -> Option<Option<u16>> {
+        self.last
+    }
+
     /// The status line's text.
     #[must_use]
     pub fn status(&self) -> &str {

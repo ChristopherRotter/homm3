@@ -8,7 +8,11 @@
 # empty); the cursor's 48-pixel square masked where it shows. Compared inside the screen's box
 # (the whole screen) with ours from the engine's view (`h3-map-view meeting`). `differing` the
 # pixels inside the box ours draws otherwise. drawn.txt holds ours' digests (`--record`). New
-# entries carry no `differing` until recorded.
+# entries carry no `differing` until recorded. Since T4b2a (design §6.17) the presses too:
+# `click:<x>,<y>` (the left button: its OK box, a portrait's hero screen), `rpress:<x>,<y>` last
+# (the right button held to the capture: its box or the creature dialog, no cursor),
+# `rclick:<x>,<y>` (pressed and released: a question stays), `key:enter` and `key:escape`; the
+# boxes shown compared as a stack, the screen's first.
 
 [[screen]]
 id = "pair"
@@ -238,3 +242,173 @@ step = "right"
 differing = 0
 inputs = ["hover:513,45"]
 why = "The portrait's text, then the pointer parked over OK: the empty line."
+
+[[screen]]
+id = "box-primary"
+situation = "meeting-pair"
+step = "right"
+inputs = ["click:353,37"]
+why = "The visitor's Attack number, the left button: the skill's description in an OK box at y 28, its picture captioned by the visitor's 4."
+
+[[screen]]
+id = "box-primary-icon"
+situation = "meeting-pair"
+step = "right"
+inputs = ["rpress:400,33"]
+why = "Attack's picture in the middle, held: the visited hero's value (1), not the visitor's 4 (0x5B05BC)."
+
+[[screen]]
+id = "box-specialty"
+situation = "meeting-pair"
+step = "right"
+inputs = ["rpress:574,61"]
+why = "The visited hero's specialty, held: HeroSpec's description, centred."
+
+[[screen]]
+id = "box-experience"
+situation = "meeting-pair"
+step = "right"
+inputs = ["click:119,50"]
+why = "The visitor's experience's picture: GENRLTXT 3 (level, next level, experience) in an OK box, centred."
+
+[[screen]]
+id = "box-experience-number"
+situation = "meeting-pair"
+step = "right"
+inputs = ["click:119,70"]
+why = "Its number: no box (only the pictures take a press)."
+
+[[screen]]
+id = "box-mana"
+situation = "meeting-pair"
+step = "right"
+inputs = ["rpress:645,50"]
+why = "The visited hero's spell points' picture, held: GENRLTXT 206 with its name, points and their most."
+
+[[screen]]
+id = "box-morale"
+situation = "meeting-pair"
+step = "right"
+inputs = ["click:191,55"]
+why = "The visitor's good morale (Leadership): hero_morale_box in an OK box at y 28."
+
+[[screen]]
+id = "box-luck"
+situation = "meeting-pair"
+step = "right"
+inputs = ["rpress:717,55"]
+why = "The visited hero's neutral luck, held: hero_luck_box at y 28."
+
+[[screen]]
+id = "box-skill"
+situation = "meeting-pair"
+step = "right"
+inputs = ["rpress:46,103"]
+why = "The visitor's first skill (Advanced Leadership), held: its description at its level with its picture, centred."
+
+[[screen]]
+id = "box-skill-past"
+situation = "meeting-pair"
+step = "right"
+inputs = ["click:298,103"]
+why = "A skill place past the visitor's three: no box."
+
+[[screen]]
+id = "box-split"
+situation = "meeting-pair"
+step = "right"
+inputs = ["rpress:34,147"]
+why = "The visitor's Split, disabled, held: HeroScrn 32."
+
+[[screen]]
+id = "box-quests"
+situation = "meeting-pair"
+step = "right"
+inputs = ["rpress:766,62"]
+why = "The visited hero's Quest Log, held: no box (the meeting has no text for it)."
+
+[[screen]]
+id = "box-worn"
+situation = "meeting-pair"
+step = "right"
+inputs = ["rpress:196,202"]
+why = "The visitor's helm, held: its description at y 28."
+
+[[screen]]
+id = "box-book"
+situation = "meeting-full"
+hero = 1
+step = "right"
+inputs = ["rpress:729,483"]
+why = "The Wizard's spell book, held: GENRLTXT 22 (the item can't be traded) at y 28, not its description."
+
+[[screen]]
+id = "box-combination"
+situation = "meeting-locks"
+step = "right"
+inputs = ["rclick:70,241"]
+why = "The Angelic Alliance, the right button pressed and released: its description and GENRLTXT 734 in a yes/no box at y 28 (SoD)."
+
+[[screen]]
+id = "box-backpack"
+situation = "meeting-pair"
+step = "right"
+inputs = ["rpress:90,537"]
+why = "The visitor's first carried artifact, held: its description at y 28."
+
+[[screen]]
+id = "box-army"
+situation = "meeting-pair"
+step = "right"
+inputs = ["rpress:85,147"]
+why = "The visitor's first stack, held: its creature dialog at (119, 20), no Dismiss."
+
+[[screen]]
+id = "box-count"
+situation = "meeting-pair"
+step = "right"
+inputs = ["rpress:502,160"]
+why = "The visited hero's first stack's count, held: that stack's creature dialog."
+
+[[screen]]
+id = "buffer-specialty"
+situation = "meeting-pair"
+step = "right"
+inputs = ["click:574,61", "key:enter", "hover:298,103"]
+pointer = "keep"
+why = "The visited hero's specialty's box closed, then a skill place past the visitor's three: the line takes the message buffer, the box's text (copied there, 0x5B0523)."
+
+[[screen]]
+id = "portrait"
+situation = "meeting-pair"
+step = "right"
+inputs = ["click:285,45"]
+why = "The visitor's portrait: its hero screen over the meeting, Dismiss disabled (hero_screen_show with edx 1)."
+
+[[screen]]
+id = "portrait-visited"
+situation = "meeting-pair"
+step = "right"
+inputs = ["click:513,45"]
+why = "The visited hero's portrait: the Ranger's hero screen."
+
+[[screen]]
+id = "portrait-back"
+situation = "meeting-pair"
+step = "right"
+inputs = ["click:285,45", "key:enter"]
+why = "The hero screen closed by Enter: the meeting again."
+
+[[screen]]
+id = "portrait-stale"
+situation = "meeting-pair"
+step = "right"
+inputs = ["click:285,45", "click:452,90", "click:516,386", "key:enter"]
+why = "In the visitor's hero screen its ring put into the backpack's third place, the screen closed: the meeting's worn positions drawn again (the ring gone), its backpack not (swap_backpack_refresh not called, MCL-Q207)."
+
+[[screen]]
+id = "portrait-right"
+situation = "meeting-pair"
+step = "right"
+inputs = ["rclick:285,45"]
+why = "The visitor's portrait, the right button pressed and released: its hero screen too (the case takes either button)."

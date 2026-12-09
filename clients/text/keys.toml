@@ -3661,6 +3661,12 @@ id = "map.meeting.hint.army"
 args = { creature = "text" }
 original = [{ at = "HEROSCRN:1", printf = ["creature"] }]
 
+# The Spell Book's right press in the meeting (E24 M6 T4b2a, `swap_worn_click` 0x5AF5DF: held at
+# y 28, centred across): "This item can't be traded."
+[[key]]
+id = "map.meeting.box.traded"
+original = [{ at = "GENRLTXT:22" }]
+
 # Morale's and luck's descriptions (E17 M6 T2a2b2; design §12.4): the right button over the stats
 # dialog's morale and luck (`creature_dialog_proc` 0x5F4B86, 0x5F4937; `stack_morale_description`
 # 0x44B960, `stack_luck_description` 0x44C1C0). ARRAYTXT's records as `arraytxt_load` copies them to

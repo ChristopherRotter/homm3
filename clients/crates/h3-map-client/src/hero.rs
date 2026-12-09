@@ -39,6 +39,7 @@ use h3_map_view::compose::{FORMAT, compose};
 use h3_map_view::creature::{self, Sources};
 use h3_map_view::finds;
 use h3_map_view::hero::{self, Answer, Child, Held, Kit, Open, Portraits};
+use h3_map_view::layout::AdventureLayout;
 use h3_map_view::scene::{Draw, Scene};
 use h3_map_view::tables::ViewArt;
 use h3_protocol::map::game::{command_to_engine, observe};
@@ -111,8 +112,8 @@ fn scan(name: &str) -> Option<u8> {
 }
 
 /// An input (`hover:<x>,<y>`, `click:<x>,<y>`, `sclick:<x>,<y>`, `rpress:<x>,<y>`,
-/// `rclick:<x>,<y>`, `key:<name>`).
-fn input(text: &str) -> Option<Input> {
+/// `rclick:<x>,<y>`, `key:<name>`; the meeting's too, `crate::meeting`).
+pub(crate) fn input(text: &str) -> Option<Input> {
     let (verb, spot) = text.split_once(':')?;
     if verb == "key" {
         return scan(spot).map(Input::Key);
@@ -291,15 +292,17 @@ fn artifacts_after(
 }
 
 /// Where the screen runs: the engine's game, what the screen and its windows are laid out with,
-/// and the report's lines.
-struct Run<'a> {
-    begun: &'a mut Begun,
-    sources: &'a Sources<'a>,
-    kit: Kit<'a>,
-    layout: &'a hero::HeroLayout,
-    portraits: Portraits<'a>,
-    hero: u16,
-    lines: Vec<String>,
+/// whether its Dismiss may be enabled (not from the meeting's portrait: `hero_screen_show`'s edx
+/// 1, E24 M6 T4b2a) and the report's lines.
+pub(crate) struct Run<'a> {
+    pub(crate) begun: &'a mut Begun,
+    pub(crate) sources: &'a Sources<'a>,
+    pub(crate) kit: Kit<'a>,
+    pub(crate) layout: &'a hero::HeroLayout,
+    pub(crate) portraits: Portraits<'a>,
+    pub(crate) hero: u16,
+    pub(crate) dismiss: bool,
+    pub(crate) lines: Vec<String>,
 }
 
 impl Run<'_> {
@@ -344,7 +347,11 @@ impl Run<'_> {
     /// The screen and its window of hero `hero` in the engine's view now, with the artifact
     /// `held` on the cursor (T3c2a): the hero's without it, the positions that take it lit and
     /// the backpack's refusal (`held`'s reads).
-    fn screen(&self, hero: u16, held: Option<&Held>) -> Result<(hero::Screen, MessageBox), String> {
+    pub(crate) fn screen(
+        &self,
+        hero: u16,
+        held: Option<&Held>,
+    ) -> Result<(hero::Screen, MessageBox), String> {
         let view = self.view(hero, held)?;
         let mut screen = hero::of(
             self.sources,
@@ -353,6 +360,7 @@ impl Run<'_> {
             (self.layout, self.portraits, false),
         )
         .ok_or_else(|| format!("no hero screen of hero {hero}"))?;
+        screen.dismiss &= self.dismiss;
         if let Some(held) = held {
             let begun = &*self.begun;
             let takes = held::takes(&begun.state, &begun.rules, hero, held);
@@ -468,51 +476,102 @@ impl Run<'_> {
 
 /// The inputs given in order to the screen shown: the screen after them, none once it closed.
 fn play(mut open: Open, run: &mut Run<'_>, inputs: &[Input]) -> Result<Option<Open>, String> {
-    let texts = run.sources.catalogue;
     for (k, &input) in inputs.iter().enumerate() {
-        let answer = match input {
-            Input::Hover(at) => {
-                open.moved(at, texts);
-                Answer::Nothing
-            }
-            Input::Click(at, shift) => {
-                // The mouse comes over the item first: its hint in the status line.
-                open.moved(at, texts);
-                let pressed = open.press(at, (false, shift), texts);
-                if run.play(&mut open, pressed)? {
-                    return Ok(None);
-                }
-                open.release(texts)
-            }
-            Input::RightPress(at) => {
-                if k + 1 != inputs.len() {
-                    return Err(format!("an input after the right press at {at:?}"));
-                }
-                open.moved(at, texts);
-                open.press(at, (true, false), texts)
-            }
-            Input::RightClick(at) => {
-                open.moved(at, texts);
-                let pressed = open.press(at, (true, false), texts);
-                if run.play(&mut open, pressed)? {
-                    return Ok(None);
-                }
-                open.right_release()
-            }
-            Input::Key(code) => {
-                let by = format!("{code:#x}");
-                let down = open.key(Scan::plain(code), &by, texts);
-                if run.play(&mut open, down)? {
-                    return Ok(None);
-                }
-                open.key_up(&by, texts)
-            }
-        };
-        if run.play(&mut open, answer)? {
+        if given(&mut open, run, input, k + 1 == inputs.len())? {
             return Ok(None);
         }
     }
     Ok(Some(open))
+}
+
+/// `input` given to the screen shown (`last` the run's last: a right press held comes last):
+/// whether the screen closed.
+pub(crate) fn given(
+    open: &mut Open,
+    run: &mut Run<'_>,
+    input: Input,
+    last: bool,
+) -> Result<bool, String> {
+    let texts = run.sources.catalogue;
+    let answer = match input {
+        Input::Hover(at) => {
+            open.moved(at, texts);
+            Answer::Nothing
+        }
+        Input::Click(at, shift) => {
+            // The mouse comes over the item first: its hint in the status line.
+            open.moved(at, texts);
+            let pressed = open.press(at, (false, shift), texts);
+            if run.play(open, pressed)? {
+                return Ok(true);
+            }
+            open.release(texts)
+        }
+        Input::RightPress(at) => {
+            if !last {
+                return Err(format!("an input after the right press at {at:?}"));
+            }
+            open.moved(at, texts);
+            open.press(at, (true, false), texts)
+        }
+        Input::RightClick(at) => {
+            open.moved(at, texts);
+            let pressed = open.press(at, (true, false), texts);
+            if run.play(open, pressed)? {
+                return Ok(true);
+            }
+            open.right_release()
+        }
+        Input::Key(code) => {
+            let by = format!("{code:#x}");
+            let down = open.key(Scan::plain(code), &by, texts);
+            if run.play(open, down)? {
+                return Ok(true);
+            }
+            open.key_up(&by, texts)
+        }
+    };
+    run.play(open, answer)
+}
+
+/// The fonts every box over a screen needs decoded into `batch` by `load` (the message boxes' and
+/// morale's and luck's descriptions' pictures), those pictures' sizes and the creature dialog's
+/// question laid out (`creature::question`), in the original's profile `bugs` (since E24 M6 T4b2a
+/// the meeting's too, `crate::meeting`).
+pub(crate) fn box_parts(
+    layout: &AdventureLayout,
+    batch: &mut Batch,
+    load: &dyn Fn(&mut Batch, &str) -> Result<(), String>,
+    (catalogue, bugs): (&h3_ui::text::Catalogue, Bugs),
+) -> Result<([[i32; 2]; 2], MessageBox), String> {
+    let morale_and_luck = [
+        layout.stats.morale_described.clone(),
+        layout.stats.luck_described.clone(),
+    ];
+    for name in [
+        &layout.message.font,
+        &layout.message.caption_font,
+        &morale_and_luck[0],
+        &morale_and_luck[1],
+    ] {
+        load(batch, name)?;
+    }
+    let sizes = morale_and_luck.map(|d| {
+        batch.sprite(&d.to_ascii_uppercase()).map_or([0, 0], |s| {
+            [s.def.width, s.def.height].map(|v| i32::try_from(v).unwrap_or(i32::MAX))
+        })
+    });
+    let font = |n: &str| {
+        batch
+            .font(&n.to_ascii_uppercase())
+            .ok_or_else(|| format!("{n}: not decoded"))
+    };
+    let fonts = (
+        font(&layout.message.font)?,
+        font(&layout.message.caption_font)?,
+    );
+    let question = creature::question(&layout.message, fonts, catalogue, (0, bugs));
+    Ok((sizes, question))
 }
 
 fn draw(options: &Options) -> Result<Vec<String>, String> {
@@ -540,35 +599,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         let (_, data) = files::find(&archives, &name)?.ok_or(format!("{name}: in no archive"))?;
         batch.add(&name, &data).map_err(|e| e.to_string())
     };
-    let described = [
-        layout.stats.morale_described.clone(),
-        layout.stats.luck_described.clone(),
-    ];
-    for name in [
-        &layout.message.font,
-        &layout.message.caption_font,
-        &described[0],
-        &described[1],
-    ] {
-        load(&mut batch, name)?;
-    }
-    let sizes = described.map(|d| {
-        batch.sprite(&d.to_ascii_uppercase()).map_or([0, 0], |s| {
-            [s.def.width, s.def.height].map(|v| i32::try_from(v).unwrap_or(i32::MAX))
-        })
-    });
-    let question = {
-        let font = |n: &str| {
-            batch
-                .font(&n.to_ascii_uppercase())
-                .ok_or_else(|| format!("{n}: not decoded"))
-        };
-        let fonts = (
-            font(&layout.message.font)?,
-            font(&layout.message.caption_font)?,
-        );
-        creature::question(&layout.message, fonts, &catalogue, (0, bugs))
-    };
+    let (sizes, question) = box_parts(&layout, &mut batch, &load, (&catalogue, bugs))?;
     let manifest = begun.manifest.clone();
     let rules = begun.rules.clone();
     let sources = Sources {
@@ -605,6 +636,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         layout: &layout.hero,
         portraits,
         hero: hero_id,
+        dismiss: true,
         lines: Vec::new(),
     };
     let (screen, window) = run.screen(hero_id, None)?;

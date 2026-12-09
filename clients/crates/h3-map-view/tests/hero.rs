@@ -835,9 +835,11 @@ fn a_mouse_move_over_another_item_writes_its_text() {
     let [x, y] = hero::PLACE;
     let at = |dx: i32, dy: i32| [x + dx, y + dy];
     assert_eq!(open.status(), "");
+    assert_eq!(open.hovered(), None);
     // The first army slot: its hidden selection frame takes the mouse.
     assert_eq!(open.item_at(at(20, 490)), Some(FRAMES));
     assert!(open.moved(at(20, 490), &texts));
+    assert_eq!(open.hovered(), Some(Some(FRAMES)));
     assert_eq!(open.status(), "select Pikeman");
     // Over the same item again: nothing.
     assert!(!open.moved(at(21, 491), &texts));

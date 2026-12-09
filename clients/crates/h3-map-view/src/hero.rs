@@ -1559,100 +1559,177 @@ pub enum Pressed {
 /// held (T3c's) the original shows none.
 #[must_use]
 pub fn told(screen: &Screen, id: u16, texts: &Catalogue) -> Option<Told> {
-    let at = |first: u16| usize::from(id - first);
-    let plain = |text: String| Some(Told::plain(text));
     match id {
-        PORTRAIT => plain(screen.biography.map_or_else(
+        PORTRAIT => Some(Told::plain(screen.biography.map_or_else(
             || screen.name.clone(),
             |ty| {
                 texts
                     .known(&format!("hero-biography.{ty}"), &Args::new())
                     .unwrap_or_default()
             },
-        )),
-        PRIMARY_ICONS..ARMY => {
-            let k = id - PRIMARY_ICONS;
-            let [attack, defense, power, knowledge] = screen.primary;
-            let (context, value) = match k {
-                0 => ("attack", attack),
-                1 => ("defense", defense),
-                2 => ("power", power),
-                _ => ("knowledge", knowledge),
-            };
-            Some(Told {
-                text: texts.text(BOX_PRIMARY, &Args::new().context(context)),
-                picture: Some((
-                    PICTURE_PRIMARY + u32::from(k),
-                    i32::from(value) | PRIMARY_COUNTED,
-                )),
-                top: Some(BOX_TOP),
-                asks: false,
-            })
-        }
-        SPECIALTY_LABEL | SPECIALTY_ICON | SPECIALTY => plain(
-            texts
-                .known(
-                    &format!("hero-specialty-text.{}", screen.specialty),
-                    &Args::new(),
-                )
-                .unwrap_or_default(),
-        ),
-        EXPERIENCE_LABEL | EXPERIENCE | EXPERIENCE_ICON => plain(
-            texts.text(
-                BOX_EXPERIENCE,
-                &Args::new()
-                    .number("level", i64::from(screen.level_number))
-                    .number("next", i64::from(screen.next_level))
-                    .number("experience", i64::from(screen.experience)),
-            ),
-        ),
-        MANA_LABEL | MANA_TEXT | MANA_ICON => plain(
-            texts.text(
-                BOX_MANA,
-                &Args::new()
-                    .text("hero", &screen.name)
-                    .number("mana", i64::from(screen.mana[0]))
-                    .number("most", i64::from(screen.mana[1])),
-            ),
-        ),
-        MORALE => Some(Told {
-            text: describe::hero_morale(texts, &screen.morale_list, i32::from(screen.morale)),
-            picture: Some((by_sign(PICTURE_MORALE, screen.morale), 0)),
-            top: Some(BOX_TOP),
-            asks: false,
-        }),
-        LUCK => Some(Told {
-            text: describe::hero_luck(texts, &screen.luck_list, i32::from(screen.luck)),
-            picture: Some((by_sign(PICTURE_LUCK, screen.luck), 0)),
-            top: Some(BOX_TOP),
-            asks: false,
-        }),
-        SKILLS..LABELS => {
-            let skill = screen.skills.get(at(SKILLS) % SKILL_PLACES)?;
-            let mastery = match skill.mastery {
-                1 => "basic",
-                2 => "advanced",
-                3 => "expert",
-                _ => return None,
-            };
-            Some(Told {
-                text: texts
-                    .known(
-                        &format!("secondary-skill-text.{}", skill.skill),
-                        &Args::new().context(mastery),
-                    )
-                    .unwrap_or_default(),
-                // 3 × the skill + the level + 2, the picture's frame too.
-                picture: Some((
-                    PICTURE_SECONDARY,
-                    3 * i32::from(skill.skill) + i32::from(skill.mastery) + 2,
-                )),
-                top: None,
-                asks: false,
-            })
-        }
+        ))),
+        PRIMARY_ICONS..ARMY => Some(primary_box(screen, usize::from(id - PRIMARY_ICONS), texts)),
+        SPECIALTY_LABEL | SPECIALTY_ICON | SPECIALTY => Some(specialty_box(screen, texts)),
+        EXPERIENCE_LABEL | EXPERIENCE | EXPERIENCE_ICON => Some(experience_box(screen, texts)),
+        MANA_LABEL | MANA_TEXT | MANA_ICON => Some(mana_box(screen, texts)),
+        MORALE => Some(morale_box(screen, texts)),
+        LUCK => Some(luck_box(screen, texts)),
+        SKILLS..LABELS => skill_box(screen, usize::from(id - SKILLS) % SKILL_PLACES, texts),
         _ => None,
     }
+}
+
+/// Primary skill `k`'s box (0 Attack to 3 Knowledge; `hero_primary_skill_box` 0x4D9990, the hero
+/// screen's and the meeting's): its description (ARRAYTXT 2 to 5) with its picture captioned by
+/// the value `screen` shows and the skill's name, at [`BOX_TOP`].
+#[must_use]
+pub fn primary_box(screen: &Screen, k: usize, texts: &Catalogue) -> Told {
+    let [attack, defense, power, knowledge] = screen.primary;
+    let (context, value) = match k {
+        0 => ("attack", attack),
+        1 => ("defense", defense),
+        2 => ("power", power),
+        _ => ("knowledge", knowledge),
+    };
+    Told {
+        text: texts.text(BOX_PRIMARY, &Args::new().context(context)),
+        picture: Some((
+            PICTURE_PRIMARY + u32::try_from(k).unwrap_or(3),
+            i32::from(value) | PRIMARY_COUNTED,
+        )),
+        top: Some(BOX_TOP),
+        asks: false,
+    }
+}
+
+/// The specialty's box: its description (HeroSpec's third column, `hero-specialty-text`) alone,
+/// centred on the screen.
+#[must_use]
+pub fn specialty_box(screen: &Screen, texts: &Catalogue) -> Told {
+    Told::plain(
+        texts
+            .known(
+                &format!("hero-specialty-text.{}", screen.specialty),
+                &Args::new(),
+            )
+            .unwrap_or_default(),
+    )
+}
+
+/// The experience's box: the level, the next level's experience and the experience (GENRLTXT 3),
+/// centred on the screen.
+#[must_use]
+pub fn experience_box(screen: &Screen, texts: &Catalogue) -> Told {
+    Told::plain(
+        texts.text(
+            BOX_EXPERIENCE,
+            &Args::new()
+                .number("level", i64::from(screen.level_number))
+                .number("next", i64::from(screen.next_level))
+                .number("experience", i64::from(screen.experience)),
+        ),
+    )
+}
+
+/// The spell points' box: the hero's name, its points and their most (GENRLTXT 206), centred on
+/// the screen.
+#[must_use]
+pub fn mana_box(screen: &Screen, texts: &Catalogue) -> Told {
+    Told::plain(
+        texts.text(
+            BOX_MANA,
+            &Args::new()
+                .text("hero", &screen.name)
+                .number("mana", i64::from(screen.mana[0]))
+                .number("most", i64::from(screen.mana[1])),
+        ),
+    )
+}
+
+/// Morale's box (`hero_morale_box` 0x4F32A0): the header by the sign of the value shown and the
+/// hero's list (`h3_ui::stats::describe::hero_morale`) with the sign's picture, at [`BOX_TOP`].
+#[must_use]
+pub fn morale_box(screen: &Screen, texts: &Catalogue) -> Told {
+    Told {
+        text: describe::hero_morale(texts, &screen.morale_list, i32::from(screen.morale)),
+        picture: Some((by_sign(PICTURE_MORALE, screen.morale), 0)),
+        top: Some(BOX_TOP),
+        asks: false,
+    }
+}
+
+/// Luck's box (`hero_luck_box` 0x4F3540), as morale's.
+#[must_use]
+pub fn luck_box(screen: &Screen, texts: &Catalogue) -> Told {
+    Told {
+        text: describe::hero_luck(texts, &screen.luck_list, i32::from(screen.luck)),
+        picture: Some((by_sign(PICTURE_LUCK, screen.luck), 0)),
+        top: Some(BOX_TOP),
+        asks: false,
+    }
+}
+
+/// The box of the secondary skill at place `k` of `screen` (in the hero's order): its description
+/// at its level (SSTRAITS' columns 1 to 3, `secondary-skill-text`) with its picture captioned by
+/// its level's and its name, centred on the screen; none for a place past the hero's skills.
+#[must_use]
+pub fn skill_box(screen: &Screen, k: usize, texts: &Catalogue) -> Option<Told> {
+    let skill = screen.skills.get(k)?;
+    let mastery = match skill.mastery {
+        1 => "basic",
+        2 => "advanced",
+        3 => "expert",
+        _ => return None,
+    };
+    Some(Told {
+        text: texts
+            .known(
+                &format!("secondary-skill-text.{}", skill.skill),
+                &Args::new().context(mastery),
+            )
+            .unwrap_or_default(),
+        // 3 × the skill + the level + 2, the picture's frame too.
+        picture: Some((
+            PICTURE_SECONDARY,
+            3 * i32::from(skill.skill) + i32::from(skill.mastery) + 2,
+        )),
+        top: None,
+        asks: false,
+    })
+}
+
+/// A button's right-press text by its context (`quests`, `dismiss`, `loose`, `tight`, `tactics`,
+/// `split`: Help.txt 295's second text, HeroScrn 28 to 32), centred on the screen.
+#[must_use]
+pub fn button_box(context: &str, texts: &Catalogue) -> Told {
+    Told::plain(texts.text(BOX_BUTTON, &Args::new().context(context)))
+}
+
+/// The right press's box over worn position `p` of `screen` (the original's order): its question
+/// in SoD ([`Screen::asks`]: the description, `"\n\n"` and the question in a yes/no box at
+/// [`BOX_TOP`], an assembly's with the combination's picture), else [`artifact_box`]; none for an
+/// empty position.
+#[must_use]
+pub fn worn_box(screen: &Screen, p: usize, texts: &Catalogue) -> Option<Told> {
+    let artifact = screen.artifacts.get(p).copied().flatten()?;
+    let spell = screen.scrolls.get(p).copied().flatten();
+    let asked = |question: String, picture| {
+        let text = artifact_text(texts, artifact, spell);
+        Told {
+            text: format!("{text}{PARAGRAPH}{question}"),
+            picture,
+            top: Some(BOX_TOP),
+            asks: true,
+        }
+    };
+    Some(match screen.asks.get(p).copied().flatten() {
+        Some(Ask::Disassemble) => asked(texts.text(BOX_DISASSEMBLE, &Args::new()), None),
+        Some(Ask::Assemble(whole)) => {
+            let Told { text, picture, .. } = assembly(texts, whole);
+            asked(text, picture)
+        }
+        None => artifact_box(texts, artifact, spell),
+    })
 }
 
 /// What a press of the right button (`right`) or the left on item `id` of `screen` shows over it
@@ -1672,42 +1749,19 @@ pub fn told(screen: &Screen, id: u16, texts: &Catalogue) -> Option<Told> {
 #[must_use]
 pub fn pressed(screen: &Screen, id: u16, right: bool, texts: &Catalogue) -> Option<Pressed> {
     let at = |first: u16| usize::from(id - first);
-    let button = |context: &str| {
-        right.then(|| {
-            Pressed::Told(Told::plain(
-                texts.text(BOX_BUTTON, &Args::new().context(context)),
-            ))
-        })
-    };
+    let button = |context: &str| right.then(|| Pressed::Told(button_box(context, texts)));
     match id {
         WORN..UNDER => {
             let p = at(WORN);
-            let artifact = screen.artifacts.get(p).copied().flatten()?;
-            if !right {
-                return (p == CATAPULT_AT).then(|| {
-                    Pressed::Told(Told {
-                        picture: Some((PICTURE_ARTIFACT, CATAPULT)),
-                        ..Told::plain(texts.text(BOX_CATAPULT, &Args::new()))
-                    })
-                });
+            if right {
+                return worn_box(screen, p, texts).map(Pressed::Told);
             }
-            let spell = screen.scrolls.get(p).copied().flatten();
-            let asked = |question: String, picture| {
-                let text = artifact_text(texts, artifact, spell);
+            screen.artifacts.get(p).copied().flatten()?;
+            (p == CATAPULT_AT).then(|| {
                 Pressed::Told(Told {
-                    text: format!("{text}{PARAGRAPH}{question}"),
-                    picture,
-                    top: Some(BOX_TOP),
-                    asks: true,
+                    picture: Some((PICTURE_ARTIFACT, CATAPULT)),
+                    ..Told::plain(texts.text(BOX_CATAPULT, &Args::new()))
                 })
-            };
-            Some(match screen.asks.get(p).copied().flatten() {
-                Some(Ask::Disassemble) => asked(texts.text(BOX_DISASSEMBLE, &Args::new()), None),
-                Some(Ask::Assemble(whole)) => {
-                    let Told { text, picture, .. } = assembly(texts, whole);
-                    asked(text, picture)
-                }
-                None => Pressed::Told(artifact_box(texts, artifact, spell)),
             })
         }
         BACKPACK..PORTRAIT => {
