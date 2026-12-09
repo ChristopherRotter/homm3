@@ -175,7 +175,13 @@ impl Seat {
         }
         self.n = n.unwrap_or(self.n);
         match message {
-            ServerMessage::GameSnapshot { observation, .. } => self.view = Some(observation),
+            ServerMessage::GameSnapshot { observation, .. } => {
+                // E24 M8 T4a: a seat of a server's learns its colour here (the hot seat's is its
+                // setup's, the same).
+                let own = observation.players.get(self.player.index());
+                self.colour = own.map_or(self.colour, |p| p.colour);
+                self.view = Some(observation);
+            }
             ServerMessage::GameEvents { events, .. } => {
                 // Each accepted command's events go to every player, then its turn to each that
                 // may act: what it may give is its next `GameTurn`'s.
@@ -304,7 +310,7 @@ fn sight<'m>(view: &mut GameObservation, messages: impl Iterator<Item = &'m Serv
 }
 
 /// A message's number in the player's sequence, if it has one.
-fn number(message: &ServerMessage) -> Option<u32> {
+pub(crate) fn number(message: &ServerMessage) -> Option<u32> {
     match message {
         ServerMessage::GameSnapshot { n, .. }
         | ServerMessage::GameEvents { n, .. }
@@ -392,9 +398,18 @@ fn hand(seat: &mut GameSeat, player: PlayerId, messages: &[(PlayerId, ServerMess
 }
 
 /// The game hosted in-process, a seat per player: the seats' side, its host [`Local`].
-pub struct HotSeat<'r> {
-    host: Local<'r>,
-    /// The seed of the client's own picks in its views (E24 M5 T4b, `h3_map_view::picks`).
+pub type HotSeat<'r> = Seats<Local<'r>>;
+
+/// The seats' side of a game, by player, over its host `H` (E24 M8 T4a, design-m8 §8.16): the
+/// in-process host's ([`HotSeat`], every seat the host's) or a server's connection's
+/// (`crate::remote::Online`, one seat a human's, the others the server's). Its methods call the
+/// host through [`Host`] alone; the hot seat's own reads (one screen for several humans: Restart,
+/// Save, another human's level-up, the replay) are [`HotSeat`]'s, through [`Local`]'s own
+/// methods (*provisional*: the impl blocks interleave in the methods' order of before T4a).
+pub struct Seats<H> {
+    host: H,
+    /// The seed of the client's own picks in its views (E24 M5 T4b, `h3_map_view::picks`; a
+    /// client of a server's from the game's number and its seat, E24 M8 T4a).
     picks: u64,
     seats: Vec<Seat>,
     /// Each player's frames as delivered, decoded, by player (E24 M5 T8, F1, R1-5: its record's
@@ -406,9 +421,9 @@ pub struct HotSeat<'r> {
     opening: Vec<Option<Opening>>,
 }
 
-impl std::fmt::Debug for HotSeat<'_> {
+impl<H: std::fmt::Debug> std::fmt::Debug for Seats<H> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("HotSeat")
+        f.debug_struct("Seats")
             .field("seats", &self.seats)
             .field("host", &self.host)
             .field("fight", &self.fight)
@@ -459,7 +474,9 @@ impl<'r> HotSeat<'r> {
     pub fn sod(&self) -> bool {
         self.host.raw().header.version == h3_map::model::Version::Sod
     }
+}
 
+impl<H: Host> Seats<H> {
     /// The seats, by player.
     #[must_use]
     pub fn seats(&self) -> &[Seat] {
@@ -474,7 +491,9 @@ impl<'r> HotSeat<'r> {
             .iter()
             .find_map(|s| s.view.as_ref().and_then(|v| v.result))
     }
+}
 
+impl HotSeat<'_> {
     /// Each player's start as the game `game` (the game this host started) drew it (E27 M5 T1a,
     /// [`crate::play::drawn`]; the host's, [`Local::drawn`]): the restart's, and a save's table
     /// from play (E27 M5 T4).
@@ -499,7 +518,9 @@ impl<'r> HotSeat<'r> {
     pub fn saved(&self, game: &Game) -> Result<Game, String> {
         self.host.saved(game)
     }
+}
 
+impl<H: Host> Seats<H> {
     /// `player`'s seat, if it is a player of the game.
     #[must_use]
     pub fn seat(&self, player: PlayerId) -> Option<&Seat> {
@@ -587,7 +608,9 @@ impl<'r> HotSeat<'r> {
         self.settle()?;
         Ok(played.err())
     }
+}
 
+impl HotSeat<'_> {
     /// `player`'s first open decision answered with the engine's default (the host's,
     /// [`Local::answer_default`]) as its command, the computers' turns ended after it; whether it
     /// had one (E24 M5 T8, F1, R1-2: play's for another human's level-up held in the viewer's
@@ -605,14 +628,18 @@ impl<'r> HotSeat<'r> {
         self.settle()?;
         Ok(true)
     }
+}
 
+impl<H: Host> Seats<H> {
     /// The humans of the battle held by side, attacker first (E24 M5 T7a: a script's battle line
     /// is the side's that acts); none without one.
     #[must_use]
     pub fn fighters(&self) -> [Option<PlayerId>; 2] {
         self.fight.as_ref().map_or([None, None], |f| f.humans)
     }
+}
 
+impl HotSeat<'_> {
     /// The game so far as an adventure replay (E24 M5 T7a, design §5.38; the host's,
     /// [`Local::replay`]).
     ///
@@ -621,7 +648,9 @@ impl<'r> HotSeat<'r> {
     pub fn replay(&self, game: &Game) -> Result<Replay, String> {
         self.host.replay(game)
     }
+}
 
+impl<H: Host> Seats<H> {
     /// The human whose battle is held (E24 M5 T6a), from the command that began it until its
     /// return ([`HotSeat::returned`]); none without one. In a battle of two humans (E24 M5 T6c) the
     /// attacker, whose turn runs.
@@ -1095,6 +1124,34 @@ impl<'r> HotSeat<'r> {
                 .messages
                 .extend(messages.into_iter().map(|m| (player, m)));
         }
+    }
+
+    /// The seats `seats` over `host`, their picks seeded by `picks`, told nothing yet (E24 M8
+    /// T4a: a client of a server's, `crate::remote`; the frames come with its first call).
+    pub(crate) fn hosting(host: H, seats: Vec<Seat>, picks: u64) -> Self {
+        Self {
+            host,
+            picks,
+            told: vec![Vec::new(); seats.len()],
+            opening: vec![None; seats.len()],
+            seats,
+            fight: None,
+        }
+    }
+
+    /// The host (E24 M8 T4a: a client of a server's waits on its connection).
+    #[must_use]
+    pub fn host(&self) -> &H {
+        &self.host
+    }
+
+    /// What the host told since the last call folded in ([`Host::settle`]; E24 M8 T4a: a server's
+    /// frames that came meanwhile, the other players' moves and its clock).
+    ///
+    /// # Errors
+    /// [`Host::settle`]'s; a frame does not fold.
+    pub fn listen(&mut self) -> Result<(), String> {
+        self.settle()
     }
 }
 

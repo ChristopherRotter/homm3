@@ -1,0 +1,633 @@
+//! A seat of a whole game over loopback (E24 M8 T4a): a host of whole games over a real
+//! WebSocket on threads, as `h3-server` hosts them (`h3-protocol`'s `Connection` for each
+//! connection, a `GameSession` for each game, sans-I/O both), with a lobby of its own: the duel
+//! map of the golden adventure replays offered (`duel-map`) and taken from a host under the rules
+//! `host`, in pieces of [`PIECE`] bytes; every player of a map a human's seat, as the server's.
+
+use std::collections::BTreeMap;
+use std::io::ErrorKind;
+use std::net::{TcpListener, TcpStream};
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{self, Sender};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
+
+use ed25519_dalek::{Signer as _, SigningKey};
+use h3_game::GameRuleset;
+use h3_protocol::account::{KEY_BYTES, SIGNATURE_BYTES};
+use h3_protocol::codec::{self, DEFAULT_MAX_CLIENT_FRAME};
+use h3_protocol::connection::{Connection as Gate, Host as Welcome, Received, Signer};
+use h3_protocol::map::game::manifest;
+use h3_protocol::session::ConnId;
+use h3_protocol::session::game::{
+    Allowance, Clock, CommandBounds, GameOptions, GameSession, Spectators,
+};
+use h3_protocol::wire::game::{Answer, ChestChoice, GameEvent, MapIdentity};
+use h3_protocol::wire::{GameOption, Refusal, WireU64};
+use tungstenite::Message;
+
+use super::*;
+use crate::connect::{self, Done, Game, Options};
+use crate::host::map_pictures;
+
+/// The offer's id.
+const OFFER: &str = "duel-map";
+
+/// The rules for hosts' maps' id.
+const RULES: &str = "host";
+
+/// The most bytes of the file a piece carries (the server's are near its frame bound): the duel
+/// map's 1 646 come in four.
+const PIECE: u32 = 512;
+
+/// The duel map's path in the repository.
+const DUEL: &str = "fixtures/maps/e08-duel-36.h3m";
+
+/// The host's key, which signs its welcomes.
+#[derive(Debug)]
+struct Key(SigningKey);
+
+impl Signer for Key {
+    fn key(&self) -> [u8; KEY_BYTES] {
+        self.0.verifying_key().to_bytes()
+    }
+
+    fn sign(&self, message: &[u8]) -> [u8; SIGNATURE_BYTES] {
+        self.0.sign(message).to_bytes()
+    }
+}
+
+/// A connection's open upload.
+struct Upload {
+    seq: u32,
+    size: usize,
+    player: u8,
+    bytes: Vec<u8>,
+}
+
+/// What the host's connections share: the rules, the games by id, each connection's gate and
+/// queue, the game each connection's seat is of, each connection's open upload.
+struct Shared {
+    rules: &'static GameRuleset,
+    games: BTreeMap<u32, GameSession<'static>>,
+    gates: BTreeMap<u64, (Gate, Sender<(String, bool)>)>,
+    seated: BTreeMap<u64, u32>,
+    uploads: BTreeMap<u64, Upload>,
+}
+
+/// The repository's root.
+fn repo() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
+}
+
+/// The packs' rules the golden replays are played under (`h3-server`'s offer's).
+fn rules() -> GameRuleset {
+    let ids = ["base", "ab", "sod"].map(String::from);
+    h3_files::adventure::load_rules(&repo().join("packs"), &ids, "base:faithful").unwrap()
+}
+
+/// A fresh directory for one test's files.
+fn scratch(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("h3-map-connect-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+fn lock(shared: &Mutex<Shared>) -> MutexGuard<'_, Shared> {
+    shared.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// A host of whole games: its address (`ws://127.0.0.1:…`) and what its connections share.
+fn host() -> (String, Arc<Mutex<Shared>>) {
+    let shared = Arc::new(Mutex::new(Shared {
+        rules: Box::leak(Box::new(rules())),
+        games: BTreeMap::new(),
+        gates: BTreeMap::new(),
+        seated: BTreeMap::new(),
+        uploads: BTreeMap::new(),
+    }));
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = format!("ws://127.0.0.1:{}", listener.local_addr().unwrap().port());
+    let key = Arc::new(Key(SigningKey::from_bytes(&[42; 32])));
+    let (id, all) = (address.clone(), shared.clone());
+    std::thread::Builder::new()
+        .spawn(move || {
+            for (n, stream) in (1..).zip(listener.incoming()) {
+                let (shared, key, id) = (all.clone(), key.clone(), id.clone());
+                std::thread::Builder::new()
+                    .spawn(move || connection(stream.unwrap(), n, &shared, (&key, &id)))
+                    .unwrap();
+            }
+        })
+        .unwrap();
+    (address, shared)
+}
+
+/// One connection numbered `n`, until either side closes it.
+fn connection(stream: TcpStream, n: u64, shared: &Mutex<Shared>, (key, id): (&Key, &str)) {
+    let handle = stream.try_clone().unwrap();
+    let Ok(mut socket) = tungstenite::accept(stream) else {
+        return;
+    };
+    handle
+        .set_read_timeout(Some(Duration::from_millis(2)))
+        .unwrap();
+    let (queue, queued) = mpsc::channel();
+    let challenge = [u8::try_from(n % 256).unwrap(); 32];
+    let gate = Gate::new(DEFAULT_MAX_CLIENT_FRAME, challenge, true);
+    lock(shared).gates.insert(n, (gate, queue));
+    let welcome = Welcome {
+        program: "loopback host",
+        id,
+        addresses: &[],
+        signer: key,
+    };
+    loop {
+        while let Ok((frame, close)) = queued.try_recv() {
+            if socket.send(Message::text(frame)).is_err() {
+                return gone(shared, n);
+            }
+            if close {
+                let _ = socket.close(None);
+                let _ = socket.flush();
+                return gone(shared, n);
+            }
+        }
+        match socket.read() {
+            Ok(Message::Text(text)) => receive(&mut lock(shared), n, text.as_bytes(), &welcome),
+            Ok(_) => {}
+            Err(tungstenite::Error::Io(e))
+                if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {}
+            Err(_) => return gone(shared, n),
+        }
+    }
+}
+
+/// Connection `n` closed.
+fn gone(shared: &Mutex<Shared>, n: u64) {
+    let mut shared = lock(shared);
+    shared.gates.remove(&n);
+    if let Some(game) = shared.seated.remove(&n)
+        && let Some(session) = shared.games.get_mut(&game)
+    {
+        session.disconnected(ConnId(n));
+    }
+}
+
+/// The client's `frame` on connection `n`, as the server's host takes it.
+fn receive(shared: &mut Shared, n: u64, frame: &[u8], welcome: &Welcome<'_>) {
+    let Some((gate, _)) = shared.gates.get_mut(&n) else {
+        return;
+    };
+    let mut out = Vec::new();
+    match gate.receive(frame, welcome) {
+        Received::Reply { frame, close } => out.push((n, frame, close)),
+        Received::Game(message) => lobby(shared, n, message, &mut out),
+        Received::Account(_) => {}
+    }
+    for (to, frame, close) in out {
+        if let Some((_, queue)) = shared.gates.get(&to) {
+            let _ = queue.send((frame, close));
+        }
+    }
+}
+
+/// A frame of `message` for connection `n`.
+fn reply(n: u64, message: &ServerMessage) -> (u64, String, bool) {
+    (n, codec::encode_text(message), false)
+}
+
+/// The lobby's and the games' answer to connection `n`'s `message`.
+fn lobby(shared: &mut Shared, n: u64, message: ClientMessage, out: &mut Vec<(u64, String, bool)>) {
+    let refused = |reason| reply(n, &ServerMessage::Refused { reason });
+    match message {
+        ClientMessage::CreateMapGame {
+            seq, offer, player, ..
+        } => {
+            if offer != OFFER {
+                return out.push(refused(Refusal::NoSuchOffer));
+            }
+            let bytes = std::fs::read(repo().join(DUEL)).unwrap();
+            create(shared, (n, seq), &bytes, player, out);
+        }
+        ClientMessage::UploadMap {
+            seq,
+            rules,
+            size,
+            player,
+            ..
+        } => {
+            if rules != RULES {
+                return out.push(refused(Refusal::NoSuchRules));
+            }
+            let size = usize::try_from(size).unwrap();
+            let bytes = Vec::new();
+            (shared.uploads).insert(
+                n,
+                Upload {
+                    seq,
+                    size,
+                    player,
+                    bytes,
+                },
+            );
+            out.push(reply(n, &ServerMessage::UploadReady { seq, piece: PIECE }));
+        }
+        ClientMessage::MapPiece { data, .. } => {
+            let Some(upload) = shared.uploads.get_mut(&n) else {
+                return out.push(refused(Refusal::NoUpload));
+            };
+            upload.bytes.extend(upload::decode(&data).unwrap());
+            if upload.bytes.len() >= upload.size {
+                let upload = shared.uploads.remove(&n).unwrap();
+                create(shared, (n, upload.seq), &upload.bytes, upload.player, out);
+            }
+        }
+        ClientMessage::GameJoin { game, .. } => {
+            if !shared.games.contains_key(&game) {
+                return out.push(refused(Refusal::NoSuchGame));
+            }
+            shared.seated.insert(n, game);
+            play(shared, (n, game), message, out);
+        }
+        message => {
+            if let Some(&game) = shared.seated.get(&n) {
+                play(shared, (n, game), message, out);
+            }
+        }
+    }
+}
+
+/// Connection `n`'s `message` to its game `game`.
+fn play(
+    shared: &mut Shared,
+    (n, game): (u64, u32),
+    message: ClientMessage,
+    out: &mut Vec<(u64, String, bool)>,
+) {
+    let mut sent = Vec::new();
+    if let Some(session) = shared.games.get_mut(&game) {
+        session.handle(ConnId(n), message, &mut sent);
+    }
+    out.extend(sent.into_iter().map(|o| (o.to.0, o.frame, o.close)));
+}
+
+/// A game of the map file `bytes` created for connection `n`'s ask `seq`, its seat of `player`
+/// taken, as the server's lobby creates one: every player a human's seat.
+fn create(
+    shared: &mut Shared,
+    (n, seq): (u64, u32),
+    bytes: &[u8],
+    player: u8,
+    out: &mut Vec<(u64, String, bool)>,
+) {
+    let rules = shared.rules;
+    let game = u32::try_from(shared.games.len()).unwrap() + 1;
+    let raw = h3_map::read(bytes, &h3_map::Limits::default()).unwrap();
+    let mut setup = h3_map::import(&raw, rules).unwrap();
+    for player in &mut setup.players {
+        player.human = true;
+    }
+    let identity = MapIdentity {
+        content_hash: WireU64(h3_sim::adventure::replay::map_content_hash(bytes)),
+        import_version: h3_map::MAP_IMPORT_VERSION,
+    };
+    let options = GameOptions {
+        game,
+        checkpoint_every: 0,
+        record_bytes: usize::MAX,
+        clock: Clock {
+            turn_ms: None,
+            level_up_ms: None,
+            battle: Allowance::DEFAULT,
+        },
+        commands: CommandBounds::NONE,
+        spectators: Spectators::NONE,
+    };
+    let token = |p: PlayerId| format!("token-{game}-{}", p.raw());
+    let session = GameSession::new(rules, &setup, 7, manifest(rules, identity), options, token)
+        .unwrap()
+        .pictured(Arc::new(map_pictures(&raw).unwrap()))
+        .unwrap();
+    shared.games.insert(game, session);
+    out.push(reply(n, &ServerMessage::GameCreated { seq, game }));
+    shared.seated.insert(n, game);
+    let join = ClientMessage::GameJoin {
+        game,
+        player,
+        token: None,
+    };
+    play(shared, (n, game), join, out);
+}
+
+/// The options of a session at `address` of `game` as `player`, its pins in `dir`, to day `days`.
+fn options(address: &str, game: Game, player: u8, dir: &Path, days: u32) -> Options {
+    Options {
+        address: address.to_owned(),
+        game,
+        player,
+        token: None,
+        name: "tester".to_owned(),
+        pins: dir.join("pins.txt"),
+        packs: repo().join("packs"),
+        days: Some(days),
+    }
+}
+
+/// Waits until the host holds game `game`.
+fn hosts(shared: &Mutex<Shared>, game: u32) {
+    for _ in 0..2_000 {
+        if lock(shared).games.contains_key(&game) {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    panic!("no game {game}");
+}
+
+/// A session of `options` on a thread of its own: its end and its lines.
+fn spawned(options: Options) -> std::thread::JoinHandle<(Result<Done, String>, Vec<String>)> {
+    std::thread::Builder::new()
+        .spawn(move || {
+            let mut lines = Vec::new();
+            let done = connect::session(&options, &mut lines);
+            (done, lines)
+        })
+        .unwrap()
+}
+
+#[test]
+fn two_seats_play_a_host_s_map_uploaded_in_pieces_to_its_day_limit() {
+    let (address, shared) = host();
+    let dir = scratch("upload");
+    let upload = Game::Upload {
+        map: repo().join(DUEL),
+        rules: RULES.to_owned(),
+    };
+    let creator = spawned(options(&address, upload, 0, &dir, 2));
+    hosts(&shared, 1);
+    let mut lines = Vec::new();
+    let joiner = connect::session(&options(&address, Game::Join(1), 1, &dir, 2), &mut lines);
+    let (created, created_lines) = creator.join().unwrap();
+    let (created, joined) = (created.unwrap(), joiner.unwrap());
+    for done in [&created, &joined] {
+        // Each ended its turns of days 1 and 2, then saw day 3 begin.
+        assert_eq!(
+            (done.game, done.content, done.turns, done.day),
+            (1, Content::Same, 2, 3)
+        );
+    }
+    assert_eq!(created.player, PlayerId::new(0));
+    assert_eq!(created.token.as_deref(), Some("token-1-0"));
+    assert_eq!(joined.token.as_deref(), Some("token-1-1"));
+    let size = std::fs::metadata(repo().join(DUEL)).unwrap().len();
+    let expected = [
+        "welcomed by loopback host".to_owned(),
+        format!("uploaded the map: {size} bytes in pieces of {PIECE}"),
+        "created game 1".to_owned(),
+        "joined game 1 as player 0".to_owned(),
+        "the seat's token: token-1-0".to_owned(),
+        "content: Same".to_owned(),
+        "day 1: ended its turn".to_owned(),
+        "day 2: ended its turn".to_owned(),
+        "day 3: past the day limit 2".to_owned(),
+    ];
+    // The first contact pinned the key; the joiner found it pinned.
+    assert!(created_lines[0].starts_with("pinned the server's key "));
+    assert_eq!(created_lines[1..], expected);
+    assert_eq!(lines[1], "joined game 1 as player 1");
+    assert!(lines.iter().all(|l| !l.starts_with("pinned")));
+    // The pin holds the host's key.
+    let pins = read_pins(&dir.join("pins.txt")).unwrap();
+    let key = Key(SigningKey::from_bytes(&[42; 32])).key();
+    assert_eq!(pins.key(&address), Some(key));
+}
+
+#[test]
+fn an_offer_s_game_is_created_and_a_join_of_none_or_of_a_taken_seat_refused() {
+    let (address, shared) = host();
+    let dir = scratch("offer");
+    let offer = Game::Offer(OFFER.to_owned());
+    let creator = spawned(options(&address, offer, 1, &dir, 1));
+    hosts(&shared, 1);
+    // Another seat's join of the same seat, and a join of a game the host does not hold.
+    let mut lines = Vec::new();
+    let taken = connect::session(&options(&address, Game::Join(1), 1, &dir, 1), &mut lines);
+    assert_eq!(taken, Err("refused: SeatTaken".to_owned()));
+    let none = connect::session(&options(&address, Game::Join(9), 0, &dir, 1), &mut lines);
+    assert_eq!(none, Err("refused: NoSuchGame".to_owned()));
+    let unknown = Game::Offer("nothing".to_owned());
+    let refused = connect::session(&options(&address, unknown, 0, &dir, 1), &mut lines);
+    assert_eq!(refused, Err("refused: NoSuchOffer".to_owned()));
+    let rules = Game::Upload {
+        map: repo().join(DUEL),
+        rules: "other".to_owned(),
+    };
+    let refused = connect::session(&options(&address, rules, 0, &dir, 1), &mut lines);
+    assert_eq!(refused, Err("refused: NoSuchRules".to_owned()));
+    let joined = connect::session(&options(&address, Game::Join(1), 0, &dir, 1), &mut lines);
+    let (created, _) = creator.join().unwrap();
+    let (created, joined) = (created.unwrap(), joined.unwrap());
+    assert_eq!(
+        (created.player, created.turns, created.day),
+        (PlayerId::new(1), 1, 2)
+    );
+    assert_eq!(
+        (joined.player, joined.turns, joined.day),
+        (PlayerId::new(0), 1, 2)
+    );
+}
+
+#[test]
+fn a_seat_s_calls_go_over_the_wire_its_query_answered_its_rejection_told() {
+    let (address, shared) = host();
+    let dir = scratch("calls");
+    let ask = Ask::Offer(OFFER.to_owned());
+    let dial = |ask: &Ask, player| {
+        let dial = Dial {
+            address: &address,
+            ask,
+            player,
+            token: None,
+            name: "tester",
+            pins: &dir.join("pins.txt"),
+        };
+        Remote::join(&dial, &mut Vec::new()).unwrap()
+    };
+    let red = dial(&ask, 0);
+    hosts(&shared, 1);
+    let blue = dial(&Ask::Join(1), 1);
+    assert_eq!(
+        (red.game(), red.player(), blue.player()),
+        (1, PlayerId::new(0), PlayerId::new(1))
+    );
+    assert_eq!(red.manifest().packs[0].id, "base");
+    // Blue's command out of its turn: rejected, the rejection told after its snapshot.
+    let mut blue = blue;
+    let mut told = Vec::new();
+    let played = blue.play(PlayerId::new(1), None, GameCommand::EndTurn {}, &mut told);
+    assert!(matches!(played, Ok(Err(_))), "{played:?}");
+    assert!(
+        matches!(told.first(), Some(Told::Frame(p, ServerMessage::GameSnapshot { .. })) if p.raw() == 1)
+    );
+    assert!(matches!(
+        told.last(),
+        Some(Told::Frame(_, ServerMessage::GameRejected { .. }))
+    ));
+    // Not this seat's player; a battle seat's number; Auto Combat; no deadline, no held artifact.
+    let other = blue.play(PlayerId::new(0), None, GameCommand::EndTurn {}, &mut told);
+    assert_eq!(other, Err("player 0 is not this seat's".to_owned()));
+    let numbered = blue.play(
+        PlayerId::new(1),
+        Some(1),
+        GameCommand::EndTurn {},
+        &mut told,
+    );
+    assert!(numbered.is_err());
+    let turn = Auto::Turn {
+        cast: false,
+        may_ask: true,
+    };
+    assert!(blue.auto(PlayerId::new(1), 1, turn, &mut told).is_err());
+    assert_eq!(blue.deadline(), None);
+    assert!(blue.elapse(0, &mut told).is_ok());
+    // Red's seat: its turn runs; its hero's moves answered over the wire, nothing for Blue's.
+    let mut online = red.seated();
+    while online.turn() != Some(PlayerId::new(0)) {
+        online.host().wait(SILENCE).unwrap();
+        online.listen().unwrap();
+    }
+    let view = online
+        .seat(PlayerId::new(0))
+        .and_then(|s| s.view.clone())
+        .unwrap();
+    let hero = view.hero_list[0];
+    let moves = online.query(PlayerId::new(0), GameQuery::Moves { hero });
+    assert!(matches!(moves, Some(GameAnswer::Moves { hero: h, moves: Some(_) }) if h == hero));
+    assert_eq!(
+        online.query(PlayerId::new(1), GameQuery::Moves { hero }),
+        None
+    );
+    let battle = Query::CreatureCastTargets {};
+    assert_eq!(online.host().targets(PlayerId::new(1), battle), None);
+    // No battle of Red's: no targets, or the query's rejection told as a command's.
+    let _ = online.host().targets(PlayerId::new(0), battle);
+    // Its End Turn: accepted once its events came; Blue's turn then.
+    let ended = online
+        .play(PlayerId::new(0), GameCommand::EndTurn {})
+        .unwrap();
+    assert_eq!(ended, None);
+    let started = blue_turn(&mut blue);
+    assert!(started, "Blue's turn starts after Red's End Turn");
+}
+
+/// Whether Blue's frames tell its turn's start.
+fn blue_turn(blue: &mut Remote) -> bool {
+    let mut told = Vec::new();
+    for _ in 0..200 {
+        blue.wait(SILENCE).unwrap();
+        blue.settle(&mut told).unwrap();
+        let started = told.iter().any(|Told::Frame(_, m)| match m {
+            ServerMessage::GameEvents { events, .. } => events
+                .iter()
+                .any(|e| matches!(e, GameEvent::TurnStarted { player: 1 })),
+            _ => false,
+        });
+        if started {
+            return true;
+        }
+    }
+    false
+}
+
+#[test]
+fn the_content_check_compiles_the_manifest_s_packs() {
+    let rules = rules();
+    let identity = MapIdentity {
+        content_hash: WireU64(0),
+        import_version: 0,
+    };
+    let game = manifest(&rules, identity);
+    let packs = repo().join("packs");
+    assert_eq!(content(&packs, &game), Content::Same);
+    let mut other = game.clone();
+    other.town_ruleset_hash = WireU64(1);
+    assert_eq!(content(&packs, &other), Content::Different);
+    let mut missing = game.clone();
+    missing.packs[0].id = "nowhere".to_owned();
+    assert_eq!(content(&packs, &missing), Content::Absent);
+    let mut options = game;
+    options.options = vec![
+        GameOption {
+            key: "option.base.nothing".to_owned(),
+            value: OptionValue::Bool(true),
+        },
+        GameOption {
+            key: "option.base.none".to_owned(),
+            value: OptionValue::Choice("a".to_owned()),
+        },
+        GameOption {
+            key: "option.base.no".to_owned(),
+            value: OptionValue::Int(1),
+        },
+    ];
+    // Unknown options do not compile: not the game's content here.
+    assert_eq!(content(&packs, &options), Content::Absent);
+}
+
+#[test]
+fn the_plain_player_answers_its_decision_first_then_ends_its_turn() {
+    let mut seat = Seat::new(PlayerId::new(0), 0, true, None);
+    assert_eq!(connect::plain(&seat), None);
+    seat.legal = Some(vec![GameCommand::EndTurn {}]);
+    assert_eq!(connect::plain(&seat), Some(GameCommand::EndTurn {}));
+    let answer = GameCommand::Answer {
+        answer: Answer::Chest {
+            choice: ChestChoice::Gold,
+        },
+    };
+    seat.legal = Some(vec![GameCommand::EndTurn {}, answer.clone()]);
+    assert_eq!(connect::plain(&seat), Some(answer));
+}
+
+#[test]
+fn the_options_parse_one_game_and_a_player() {
+    let args = |s: &str| s.split(' ').map(str::to_owned).collect::<Vec<_>>();
+    let parsed = Options::parse(&args(
+        "ws://h:1 --upload m.h3m --rules r --player 2 --days 8",
+    ));
+    let parsed = parsed.unwrap();
+    assert_eq!(
+        parsed.game,
+        Game::Upload {
+            map: PathBuf::from("m.h3m"),
+            rules: "r".to_owned()
+        }
+    );
+    assert_eq!((parsed.player, parsed.days), (2, Some(8)));
+    let parsed = Options::parse(&args("ws://h:1 --offer o --player 0 --token t --name n")).unwrap();
+    assert_eq!(
+        (parsed.game, parsed.token.as_deref(), parsed.name.as_str()),
+        (Game::Offer("o".to_owned()), Some("t"), "n")
+    );
+    let parsed = Options::parse(&args("ws://h:1 --game 3 --player 1 --pins p --packs k")).unwrap();
+    assert_eq!(
+        (parsed.game, parsed.pins, parsed.packs),
+        (Game::Join(3), PathBuf::from("p"), PathBuf::from("k"))
+    );
+    for bad in [
+        "ws://h:1 --player 0",
+        "ws://h:1 --upload m --player 0",
+        "ws://h:1 --offer o --game 1 --player 0",
+        "ws://h:1 --offer o",
+        "ws://h:1 --offer o --player 8",
+        "ws://h:1 --offer o --player 0 --days x",
+        "ws://h:1 --offer o --player 0 --what",
+        "ws://h:1 extra --offer o --player 0",
+        "--offer o --player 0",
+        "ws://h:1 --offer",
+    ] {
+        assert!(Options::parse(&args(bad)).is_err(), "{bad}");
+    }
+}
