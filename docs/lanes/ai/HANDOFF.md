@@ -25,7 +25,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v29 (E09 T79b, `cross-lane`), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 21 (E31 T5f2: without AI-QUIRK-1 an exchange's value nets
   its shed, §5.5 #87) and memory encoding v16 (`MEMORY_ENCODING_VERSION`, T5b: the visit's hold flag and
-  stages) (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q68, AI-QUIRK-6 (AI-QUIRK-1
+  stages) (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q69, AI-QUIRK-6 (AI-QUIRK-1
   reserved for the slips), AI-STUB-41 (-27 the battle lane's #1292);
   CPU-SIM-014, CPU-STA-009, CPU-SPL-008, CPU-SKL-005, CPU-ART-015, CPU-ARM-010, CPU-TWN-025,
   CPU-OBJ-013, CPU-PTH-008, CPU-PLN-009, CPU-WLK-012, CPU-TRN-007, CPU-TRD-006, CPU-ANS-014; the survey's
@@ -56,7 +56,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   every colour a computer; its sweep clean, two battles ended by the simulation). T5f2 done (AI-Q67:
   the longest turns faithful's slips, #86 and the new #87, a shed stack taken back, built behind
   AI-QUIRK-1; strict-fixed's longest turn 164). **Next: T5g** (the Grail), ready since E09's T82
-  merged (the inbox); a seam to confirm with the user at its start.
+  merged (the inbox); whole, one pull request (AI-Q68).
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
