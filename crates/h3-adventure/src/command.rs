@@ -1391,7 +1391,8 @@ pub enum OfferKind {
     /// A quest's question (ADV-QST-004; E12 T15a, E12's increment 2 design note §21 step 4, ADR-0017
     /// point 6): its visiting hero meets its mission (ADV-QST-002) and the visitor's owner is asked
     /// whether to complete it. Accepted, the completion ([`AdventureEventKind::QuestCompleted`]),
-    /// the take (ADV-QST-003) and a Seer's Hut's reward (ADV-QST-005); declined, nothing (the
+    /// the take (ADV-QST-003), then a Seer's Hut's reward (ADV-QST-005) or a Quest Guard's removal
+    /// (E12 T15b, ADV-QST-007: `ObjectRemoved`, the guard open to everyone); declined, nothing (the
     /// visited bit stays). A resources mission's amounts are its price (E12 decision 52, ADV-Q74:
     /// the game opens it only when the treasury pays and pays them at its acceptance, the take's
     /// resources).
@@ -1717,8 +1718,8 @@ pub enum AdventureEventKind {
     },
     /// A hero completed a quest (ADV-QST-004; E12 T15a, E12's increment 2 design note §21 step 5,
     /// §25): its owner accepted its question. The completion text is the client's; the take's
-    /// and the reward's events follow (the hero's changes, the creatures joined, the treasury's).
-    /// Seen by the hero's owner alone.
+    /// and the reward's events follow (the hero's changes, the creatures joined, the treasury's),
+    /// or a Quest Guard's `ObjectRemoved` (E12 T15b). Seen by the hero's owner alone.
     QuestCompleted {
         /// The hero.
         hero: HeroId,
