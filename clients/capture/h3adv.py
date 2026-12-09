@@ -2815,6 +2815,12 @@ SCREEN_KINDS[TOWN_SCREEN_VTABLE] = "town"
 # The Castle Gate is the town screen's building 22 (the Inferno's, town_castle_gate_click
 # 0x5D3B6D); its click opens the list, or GENRLTXT 127 without a visitor.
 SCREEN_KINDS[TOWN_GATE_VTABLE] = "gate"
+# E24 M7 T6a2 (design-m7 §7.37): the town screen's Blacksmith's dialog (blacksmith_dialog_create
+# 0x5D1360, the Ballista Yard's too) and the Skeleton Transformer's (transformer_dialog_create
+# 0x5654F0), by their vtables.
+SMITH_VTABLE, TRANSFORMER_VTABLE = 0x6438CC, 0x641694
+SCREEN_KINDS[SMITH_VTABLE] = "smith"
+SCREEN_KINDS[TRANSFORMER_VTABLE] = "transformer"
 CASTLE_GATE = 22
 GATE_OPENS = 5.0  # seconds a Castle Gate's click is given to open its list or a message
 GATE_ARRIVAL = 15.0  # seconds a gate's choice is given to rebuild the town screen for the town
