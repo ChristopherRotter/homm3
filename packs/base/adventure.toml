@@ -2411,6 +2411,26 @@ visit = "enter"
 from_above = false
 sanctuary = {}
 
+# ADV-QST-001 (E12 T14a; E12's increment 2 design note section 18, survey E12-objects.md section
+# 1): the Seer's Hut (class 83), entered and not visitable from above (on neither
+# object_classes_not_entered 0x63AA58 nor object_classes_from_above 0x63AB00), and the Quest Guard
+# (class 215), visited from a neighbour and from above (on both lists), blocking until its quest
+# is completed. Each holds the map's quest, a hut its reward too; the visits come with E12 T15,
+# the import's classes with T19. After the Sanctuary, so that the others keep their handles.
+[[object_type]]
+id = "seer_hut"
+name = "Seer's Hut"
+visit = "enter"
+from_above = false
+seer_hut = {}
+
+[[object_type]]
+id = "quest_guard"
+name = "Quest Guard"
+visit = "neighbour"
+from_above = true
+quest_guard = {}
+
 # ADV-DWL-005 (E08 T93a, increment 10's design note section 2): what a random dwelling of level n
 # of the faction becomes. The original derives it (random_dwellings_resolve 0x502B60 steps 3 and
 # 4; survey E08-dwellings.md section 3.2): town_creatures 0x6747B4[faction x 14 + level], the
