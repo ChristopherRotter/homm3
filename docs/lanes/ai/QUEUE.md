@@ -28,9 +28,9 @@ or `E31-archive.md`, their records in `E31-log.md`.
   done, AI-Q63: T5d cut in two; T5d2 the server lane's, AI-Q64; T5e1 done; T5e2 done, AI-Q65:
   its findings in `E31-log.md` T5e2; T5f1 done, AI-Q66: the round-30 rule, the sweep all
   computers):
-  - **T5f2** — the 503-command turn (Battle of the Sexes Allied, faithful, Hard; T5e2's sweep,
-    before T5f1 made every colour a computer: find it again in T5f1's sweep, `E31-log.md` T5f1):
-    read it; a fix if it is a loop inside its bound. **Next.**
+  - **T5f2** — the longest turn (T5e2's 503-command turn is 71 since T5f1 made every colour a
+    computer; T5f1's sweep's longest: 377 frame commands, Merchant Princes Allied, faithful,
+    Expert, `E31-log.md` T5f1): read it; a fix if it is a loop inside its bound. **Next.**
   - **T5g** — the Grail (AI-STUB-15) and **T5h** trace T-B with X1, once E09's T80 to T82 merge
     (the town lane tells us).
   - **T5i** — the close: the sweep again, the budget per map size at the checkpoint (ADR-0030

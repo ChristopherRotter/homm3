@@ -53,7 +53,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   day 28, about 40 minutes a profile; one endless battle, the times by map size; `E31-log.md`
   T5e2). T5f1 done (AI-Q66: a hidden battle past round 30 ended by the simulation, BAT-END-004,
   every battle with no human side hidden, GAM-BAT-016, `cross-lane`; the sweep's battle bound and
-  every colour a computer). **Next: T5f2** (the 503-command turn).
+  every colour a computer; its sweep clean, two battles ended by the simulation). **Next: T5f2**
+  (the sweep's longest turn, 377 commands).
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
@@ -71,8 +72,8 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   it (row 1) and ends a hidden battle past round 30 by the simulation (row 2, read whole). The
   user (AI-Q66): row 2 for every battle with no human side, built `cross-lane` now; the sweep's
   colours all computers. BAT-END-004 (`h3-battle`), GAM-BAT-016 (`h3-game`), the sweep's
-  `--battle-rounds` and `simulated`; no version moved. IN PROGRESS: the sweep's run, the verify,
-  the PR.
+  `--battle-rounds` and `simulated`; no version moved. The sweep (1 600 games, all computers):
+  clean, two simulated ends, T5e2's 503-command turn 71 now (the longest 377).
 
 ### 2026-12-08 — E31 T5e2: the sweep's first full run
 

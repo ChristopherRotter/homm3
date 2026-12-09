@@ -124,9 +124,9 @@ pub(crate) fn finish<S: Sink>(
         [(); 2].map(|()| factor(state.rng.range_inclusive(FACTORS.0, FACTORS.1)));
     let heroes: [Option<BattleHero>; 2] = [0, 1].map(|i| {
         hidden.heroes[i].clone().map(|mut hero| {
-            if let Some(record) = &state.heroes[i] {
-                hero.magic.mana = record.view.mana;
-            }
+            hero.magic.mana = state.heroes[i]
+                .as_ref()
+                .map_or(hero.magic.mana, |record| record.view.mana);
             hero
         })
     });
