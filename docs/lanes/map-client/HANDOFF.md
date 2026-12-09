@@ -28,8 +28,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   (kept whole: the creator's computer colours, protocol v132, the operator's pinned `seeds`, the
   script over the wire, the runner `clients/map/games/judgement-day.online.sh`; design-m8 §8.17);
   **T4c done** (kept whole: the seat's record the server's byte for byte, a drop re-joined by the
-  token; design-m8 §8.18): **T4 done**; **next T5** (the window's live play; the queue's outline),
-  cut with the user at its start.
+  token; design-m8 §8.18): **T4 done**. **T5** (the window's live play) cut in three by the user
+  (2026-12-09; the queue: T5a the window on a connection, T5b the others' moves live, T5c the
+  server's clock, a re-join, the record; the queries asynchronous): **T5a in progress**.
   Auto Combat (MCL-Q98, answered) is T6's.
   The pictures' and texts' conversion copies: `BACKLOG.md`'s refactoring target (T3b's `shared/`).
 - **Sub-lanes** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
