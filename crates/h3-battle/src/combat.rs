@@ -602,7 +602,7 @@ fn turret_shot<S: Sink>(
     effects::damaged(state, ruleset, target, sink);
     // rule: BAT-MAG-059
     crate::raise::rebirths(state, ruleset, sink);
-    check_end(state, sink);
+    check_end(state, ruleset, sink);
 }
 
 /// The ranged or melee penalty of a strike, in percent, if any: shots at a target farther than
@@ -994,7 +994,7 @@ pub(crate) fn melee<S: Sink>(
     effects::attacked(state, ruleset, attacker, sink);
     // rule: BAT-MAG-059
     crate::raise::rebirths(state, ruleset, sink);
-    check_end(state, sink);
+    check_end(state, ruleset, sink);
 }
 
 /// The retaliation of `retaliator` on `attacker` (BAT-RET-001): if both live, the attacker's
@@ -1093,7 +1093,7 @@ pub(crate) fn shoot<S: Sink>(
     effects::attacked(state, ruleset, shooter, sink);
     // rule: BAT-MAG-059
     crate::raise::rebirths(state, ruleset, sink);
-    check_end(state, sink);
+    check_end(state, ruleset, sink);
 }
 
 /// The secondary targets of a shot: for area shots every living stack other than the primary
@@ -1132,8 +1132,13 @@ pub(crate) fn spares(shooter: &Stack, s: &Stack) -> bool {
 /// The battle ends when a side has no living stacks other than war machines (BAT-WAR-001): the
 /// other side wins (BAT-END-001), or nobody if neither side has any left (BAT-END-002) or the
 /// other side's are all created in the battle (both lose, BAT-MAG-037; the original's 0x4658B0).
+/// A hidden battle past its 30th round is first fought again by the simulation (BAT-END-004,
+/// `battle_winner` 0x4762F0's first step).
 // rule: BAT-END-001, BAT-END-002
-pub(crate) fn check_end<S: Sink>(state: &mut BattleState, sink: &mut S) {
+pub(crate) fn check_end<S: Sink>(state: &mut BattleState, ruleset: &BattleRuleset, sink: &mut S) {
+    if let Some(hidden) = crate::hidden::due(state) {
+        crate::hidden::finish(state, ruleset, &hidden, sink);
+    }
     let alive = |side: BattleSide| {
         state
             .stacks

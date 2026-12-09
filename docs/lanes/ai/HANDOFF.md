@@ -18,14 +18,14 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** **#1553** `ai/e31-t5e2` (T5e2, docs only; no `cross-lane`); watch it
-  until it merges. #1548 (T5e1) merged 2026-12-08.
+- **Open pull requests:** **#1572** `ai/e31-t5f1` (T5f1, `cross-lane`: `h3-battle`, `h3-game`'s
+  `state/battle.rs`); watch it until it merges. #1553 (T5e2) merged 2026-12-08.
   Increment 4's (#1361 to #1457, #1403 `shared/`) in `E31-log.md`.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v29 (E09 T79b, `cross-lane`), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 20 (E31 T5b: the victory town's hold, the flight's
   stand-up) and memory encoding v16 (`MEMORY_ENCODING_VERSION`, T5b: the visit's hold flag and
-  stages) (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q66, AI-QUIRK-6 (AI-QUIRK-1
+  stages) (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q67, AI-QUIRK-6 (AI-QUIRK-1
   reserved for the slips), AI-STUB-41 (-27 the battle lane's #1292);
   CPU-SIM-014, CPU-STA-009, CPU-SPL-008, CPU-SKL-005, CPU-ART-015, CPU-ARM-010, CPU-TWN-025,
   CPU-OBJ-013, CPU-PTH-008, CPU-PLN-009, CPU-WLK-012, CPU-TRN-007, CPU-TRD-006, CPU-ANS-014; the survey's
@@ -51,8 +51,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   AI-Q64 (its inbox). T5e1 done (the census `h3_game::computer::Census`; `h3 ai sweep`,
   resumable, its summary by map and size). T5e2 done (AI-Q65: both profiles, 1 600 games to
   day 28, about 40 minutes a profile; one endless battle, the times by map size; `E31-log.md`
-  T5e2). **Next: T5f1** (the endless battle and the sweep's battle bound), then T5f2 (the
-  503-command turn).
+  T5e2). T5f1 done (AI-Q66: a hidden battle past round 30 ended by the simulation, BAT-END-004,
+  every battle with no human side hidden, GAM-BAT-016, `cross-lane`; the sweep's battle bound and
+  every colour a computer; its sweep clean, two battles ended by the simulation). **Next: T5f2**
+  (the sweep's longest turn, 377 commands); then T5g, ready since E09's T82 merged (the inbox).
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
@@ -61,6 +63,17 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and replays, what `--scope ai` skips), **The computer player (E31)** (its coverage, its workload, the memory), **Environment** (what an agent sees, the batch, the pool's `unsafe`, benchmarks, the census, the encounter sampler, bots' tables) and **Python** (the trainer's resumable state, uv, PyTorch's pinned build, the sandbox's network).
 
 ## Recent sessions
+
+### 2026-12-09 — E31 T5f1: the endless battle
+
+- A cloud clone; the PC's engine set staged at the start (its clone was behind GitHub: T5e2
+  merged); the VM restarted while the user answered (8 hours; files kept). The battle reproduced
+  (one Psychic Elemental against Wights 2 and 4 stalls past round 200); the original never fights
+  it (row 1) and ends a hidden battle past round 30 by the simulation (row 2, read whole). The
+  user (AI-Q66): row 2 for every battle with no human side, built `cross-lane` now; the sweep's
+  colours all computers. BAT-END-004 (`h3-battle`), GAM-BAT-016 (`h3-game`), the sweep's
+  `--battle-rounds` and `simulated`; no version moved. The sweep (1 600 games, all computers):
+  clean, two simulated ends, T5e2's 503-command turn 71 now (the longest 377).
 
 ### 2026-12-08 — E31 T5e2: the sweep's first full run
 
@@ -82,14 +95,3 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   fallbacks of the server's `drive`, the turn times; its games `play`'s). Scoped verify with the
   original data clean but `setup.rs` 953's coverage (`master`'s own); bench inside its gates.
   PR #1548 (`ai/e31-t5e1`).
-
-### 2026-12-08 — E31 T5d1: the server's handed-over colours
-
-- A cloud clone; the PC's engine set staged at the start (equal; `maps.tar` the PC's newer copy);
-  the PC's clone was behind GitHub (T5c merged). The VM restarted during the user's answer
-  (AI-Q63: T5d cut in two, the offer's computer for the battles). `GameSession::computer` takes
-  the host's seed; a handed-over colour's turns and answers are `choose`'s on its `Mind`, as its
-  player's, the system's step the fallback; `GameEntry::Memory` kept at a call's end with nothing
-  due, a pause, a stop (mid-turn memory up to 35 KB on Myth and Legend: a cut call keeps
-  nothing). Every command equal to `Host`'s in the test. The server's scoped verify clean but
-  `check-lane` (cross-lane). PRs #1537, #1536 (`shared/`).
