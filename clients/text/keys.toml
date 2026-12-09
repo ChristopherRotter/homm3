@@ -3661,6 +3661,12 @@ id = "map.meeting.hint.army"
 args = { creature = "text" }
 original = [{ at = "HEROSCRN:1", printf = ["creature"] }]
 
+# The meeting's boxes (E24 M6 T4b2a; design §6.17): the Spell Book's right press
+# (`swap_worn_click` 0x5AF5FF, at the boxes' top; T4b2b: the book's and the Catapult's left press).
+[[key]]
+id = "map.meeting.box.untraded"
+original = [{ at = "GENRLTXT:22" }]
+
 # Morale's and luck's descriptions (E17 M6 T2a2b2; design §12.4): the right button over the stats
 # dialog's morale and luck (`creature_dialog_proc` 0x5F4B86, 0x5F4937; `stack_morale_description`
 # 0x44B960, `stack_luck_description` 0x44C1C0). ARRAYTXT's records as `arraytxt_load` copies them to

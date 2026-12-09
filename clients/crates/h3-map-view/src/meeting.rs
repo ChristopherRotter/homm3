@@ -44,22 +44,31 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use h3_protocol::wire::game::{Decision, GameObservation};
-use h3_ui::message::{self, MessageBox};
+use h3_ui::edit::{ESCAPE, RETURN, Scan};
+use h3_ui::message::{self, Key, MessageBox, Outcome, Style};
+use h3_ui::stats::Memory;
 use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::{Button, Def, Dialog, Draw, Frames, Item, Label, Picture, Shown, State};
 use serde::Deserialize;
 
-use crate::creature::Sources;
-use crate::hero::{self, HeroLayout, PLACES, POSITIONS, Portraits, SKILL_PLACES, Screen};
+use crate::creature::{self, HERO_SCREEN, Sources};
+use crate::hero::{
+    self, Child, HeroLayout, Kit, PLACES, POSITIONS, Portraits, SKILL_PLACES, Screen, Told,
+};
 
 /// The catalogue's keys the screen shows beside the hero screen's ([`hero::KEYS`]) and the status
 /// window's thousands (`map.status.thousands`).
-pub const KEYS: [&str; 2] = [TITLE, HINT_ARMY];
+pub const KEYS: [&str; 3] = [TITLE, HINT_ARMY, BOX_UNTRADED];
 
 /// "%s, Level %d %s" (GENRLTXT 139): the name, the level and the class.
 const TITLE: &str = "map.meeting.title";
 /// "View %s Info" (HEROSCRN 1) with an army slot's creature's plural.
 const HINT_ARMY: &str = "map.meeting.hint.army";
+/// "This item can't be traded." (GENRLTXT 22): the Spell Book's right press (`swap_worn_click`
+/// 0x5AF5FF, at the boxes' top).
+const BOX_UNTRADED: &str = "map.meeting.box.untraded";
+/// The Spell Book's number.
+const BOOK: u32 = 0;
 /// `%d` (0x660A1C).
 const NUMBER: &str = "map.hero.number";
 /// "%dk" (0x660CB0).
@@ -242,7 +251,7 @@ fn experience(texts: &Catalogue, value: u32) -> String {
 }
 
 /// A text's font, colour and alignment.
-type Style<'a> = (&'a str, u32, u32);
+type TextStyle<'a> = (&'a str, u32, u32);
 
 /// The screen laid out as the executable builds it (`swap_screen_create` 0x5AAA80) and the open
 /// fills it, its background in the colours of `player` (the viewing player's); `sod` the map's:
@@ -254,7 +263,7 @@ pub fn layout(
     (player, sod): (u8, bool),
     texts: &Catalogue,
 ) -> MessageBox {
-    let label = |id: u16, at: [i32; 2], size: [i32; 2], (font, colour, align): Style<'_>| {
+    let label = |id: u16, at: [i32; 2], size: [i32; 2], (font, colour, align): TextStyle<'_>| {
         Item::Label(Label {
             id,
             at,
@@ -719,6 +728,17 @@ pub fn hint(meeting: &Meeting, id: u16, buffer: &str, texts: &Catalogue) -> Stri
     }
 }
 
+/// Whether a right press's box on item `id` is formatted in the executable's message buffer (the
+/// specialty's, the experience's and the spell points' pictures', a secondary skill's, luck's:
+/// `swap_manager_proc` 0x5B0057 to 0x5B04E3, `hero_luck_box` 0x4F357F; the other boxes take their
+/// texts elsewhere).
+fn buffered(id: u16) -> bool {
+    [SPECIALTY, LUCK, EXPERIENCE_ICON, MANA_ICON]
+        .into_iter()
+        .any(|first| sided(id, first, 1).is_some())
+        || sided(id, SKILLS, 8).is_some()
+}
+
 /// The message buffer at the opening: the refresh's last number (`swap_screen_refresh`'s last
 /// `%d`, the visited hero's last stack's count; its fourth primary skill without one).
 fn opening_buffer(meeting: &Meeting, texts: &Catalogue) -> String {
@@ -732,8 +752,153 @@ fn opening_buffer(meeting: &Meeting, texts: &Catalogue) -> String {
     texts.text(NUMBER, &Args::new().number("number", last))
 }
 
-/// The meeting's screen open: its window, what it shows, the item at the last mouse move and the
-/// executable's message buffer (the hover's last text).
+/// What a press on the screen shows over it ([`pressed`], design §6.17).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Pressed {
+    /// A box.
+    Told(Told),
+    /// The stack at this slot of this side's army in its creature dialog, held at the hero
+    /// screen's place (`creature_dialog` 0x4C6C50 from 0x5AF2F0 at (119, 20): no Dismiss).
+    Creature(usize, u8),
+    /// This side's hero's screen (`hero_screen_show` 0x4E1800 from 0x5B00DB, Dismiss disabled).
+    Hero(usize),
+}
+
+/// What a press of the right button (`right`) or the left on item `id` of `meeting` shows over
+/// the screen (`swap_manager_proc` 0x5AFDF0's presses, the left button's 0x200/12 and the right
+/// button's 0x200/14 alike, design §6.17), none for an item without one (the Quest Log's, the
+/// arrows' and OK's right presses among them) or whose left press moves (T4b2b's):
+/// - a portrait, either button: its hero's screen when the hero is the viewer's (0x5B00BE);
+/// - either button, its side's hero's box as the hero screen shows it ([`hero::told`]): a primary
+///   skill's number (each side's own), its shared picture (the visited hero's: 0x5B05BC), the
+///   specialty, the experience's and the spell points' pictures, morale, luck, a secondary
+///   skill's place below the hero's count;
+/// - the right button alone: an army slot's or count's stack its creature dialog held
+///   ([`Pressed::Creature`]); a worn artifact its box ([`hero::pressed`]: in SoD a combination's
+///   question), the Spell Book's "This item can't be traded." (GENRLTXT 22) at the boxes' top
+///   instead; a backpack artifact of a hero of the viewer's its box (`swap_backpack_click`'s
+///   owner test, 0x5AFA65); Split its text (HEROSCRN 32, enabled or not).
+#[must_use]
+pub fn pressed(meeting: &Meeting, id: u16, right: bool, texts: &Catalogue) -> Option<Pressed> {
+    let own = |side: usize| side == 0 || !meeting.ally;
+    let told =
+        |side: usize, item: u16| hero::told(&meeting.heroes[side], item, texts).map(Pressed::Told);
+    // The right button's boxes of the hero screen's items.
+    let held =
+        |side: usize, item: u16| match hero::pressed(&meeting.heroes[side], item, true, texts) {
+            Some(hero::Pressed::Told(told)) if right => Some(Pressed::Told(told)),
+            _ => None,
+        };
+    // Item numbers inside one side's group (at most 19).
+    let index = |k: usize| u16::try_from(k).unwrap_or(u16::MAX);
+    if let Some((side, _)) = sided(id, PORTRAIT, 1) {
+        return own(side).then_some(Pressed::Hero(side));
+    }
+    if let Some((side, k)) = sided(id, PRIMARY, 5).filter(|&(_, k)| k < 4) {
+        return told(side, hero::PRIMARY_ICONS + index(k));
+    }
+    if let Some(k @ 0..4) = id.checked_sub(PRIMARY_ICONS) {
+        return told(1, hero::PRIMARY_ICONS + k);
+    }
+    if let Some((side, s)) = sided(id, ARMY, 7).or_else(|| sided(id, COUNTS, 7)) {
+        let stack = meeting.heroes[side].army.get(s).copied().flatten();
+        let slot = u8::try_from(s).unwrap_or(u8::MAX);
+        return (right && stack.is_some()).then_some(Pressed::Creature(side, slot));
+    }
+    if let Some((side, p)) = sided(id, WORN, 19) {
+        let artifact = meeting.heroes[side].artifacts.get(p).copied().flatten()?;
+        if right && artifact == BOOK {
+            return Some(Pressed::Told(Told {
+                top: Some(hero::BOX_TOP),
+                ..Told::plain(texts.text(BOX_UNTRADED, &Args::new()))
+            }));
+        }
+        return held(side, hero::WORN + index(p));
+    }
+    if let Some((side, k)) = sided(id, BACKPACK, 5) {
+        return own(side).then(|| held(side, hero::BACKPACK + index(k)))?;
+    }
+    if let Some((side, k)) = sided(id, SKILLS, 8) {
+        return told(side, hero::SKILLS + index(k));
+    }
+    let single = |first: u16| sided(id, first, 1).map(|(side, _)| side);
+    if let Some(side) = single(SPLIT) {
+        return held(side, hero::SPLIT);
+    }
+    [
+        (SPECIALTY, hero::SPECIALTY),
+        (MORALE, hero::MORALE),
+        (LUCK, hero::LUCK),
+        (EXPERIENCE_ICON, hero::EXPERIENCE_ICON),
+        (MANA_ICON, hero::MANA_ICON),
+    ]
+    .into_iter()
+    .find_map(|(first, item)| single(first).map(|side| (side, item)))
+    .and_then(|(side, item)| told(side, item))
+}
+
+/// What the host opens over the screen for a press ([`Open::press`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Opening {
+    /// A box of this style: a left press's OK box, a right press's held one (`Style::Popup`), a
+    /// question (`Style::OkCancel`, modal by either button: its yes T4b2b's).
+    Told(Told, Style),
+    /// The creature dialog of this side's stack at this slot, held ([`Pressed::Creature`]).
+    Creature(usize, u8),
+}
+
+/// What an input did to the screen, for its host.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Answer {
+    /// Nothing.
+    Nothing,
+    /// The screen changed: draw it again.
+    Changed,
+    /// Open this over the screen: the host lays it out ([`child`]) and gives it back
+    /// ([`Open::give`]).
+    Open(Opening),
+    /// This side's hero's screen: the host shows it over the meeting (Dismiss disabled), then
+    /// gives the meeting the engine's view again at its close ([`Open::refresh`]).
+    Hero(usize),
+}
+
+/// The child of `opening` over `open` laid out from `view` with `kit`: a box (modal, or held for
+/// a right press's popup), the creature dialog held at [`HERO_SCREEN`] (`creature_dialog`'s
+/// (119, 20) from 0x5AF2E3, no Dismiss); none when it does not lay out.
+#[must_use]
+pub fn child(
+    open: &mut Open,
+    kit: &Kit<'_>,
+    view: &GameObservation,
+    opening: Opening,
+) -> Option<Child> {
+    match opening {
+        Opening::Told(told, style) => {
+            let laid = (kit.told)(&told, style)?;
+            Some(if style == Style::Popup {
+                Child::Held(laid)
+            } else {
+                Child::Told(message::Open::new(laid))
+            })
+        }
+        Opening::Creature(side, slot) => {
+            let hero = open.meeting.heroes.get(side)?.hero;
+            let dialog = creature::open(
+                kit.sources,
+                view,
+                ((hero, slot).into(), false, (false, None)),
+                (kit.stats, HERO_SCREEN, kit.player, kit.sizes),
+                kit.question.clone(),
+                &mut open.memory,
+            )?;
+            Some(Child::Held(dialog.modal.open.message))
+        }
+    }
+}
+
+/// The meeting's screen open: its window, what it shows, the item at the last mouse move, the
+/// executable's message buffer (the hover's last text), what shows over it (a press's box or
+/// creature dialog, T4b2a) and the creature dialogs' memory.
 #[derive(Debug, Clone)]
 pub struct Open {
     /// The laid-out screen ([`layout`]) and its buttons' input.
@@ -742,19 +907,23 @@ pub struct Open {
     pub meeting: Meeting,
     last: Option<Option<u16>>,
     buffer: String,
+    child: Option<Child>,
+    memory: Memory,
 }
 
 impl Open {
     /// The screen `window` showing `meeting`, no mouse move yet, the message buffer the refresh's
-    /// last number ([`opening_buffer`]).
+    /// last number ([`opening_buffer`]); the creature dialogs it opens remembering in `memory`.
     #[must_use]
-    pub fn new(window: MessageBox, meeting: Meeting, texts: &Catalogue) -> Self {
+    pub fn new(window: MessageBox, meeting: Meeting, texts: &Catalogue, memory: Memory) -> Self {
         let buffer = opening_buffer(&meeting, texts);
         Self {
             window: message::Open::new(window),
             meeting,
             last: None,
             buffer,
+            child: None,
+            memory,
         }
     }
 
@@ -776,10 +945,22 @@ impl Open {
             .map_or("", String::as_str)
     }
 
-    /// The mouse moved to `point`: over another item than at the last move, the status line takes
-    /// that item's text ([`hint`]; the buffer takes it too, items 122 and 123 drawn again).
-    /// Whether anything changed.
+    /// What shows over the screen, if anything.
+    #[must_use]
+    pub const fn child(&self) -> Option<&Child> {
+        self.child.as_ref()
+    }
+
+    /// The mouse moved to `point`: over what shows over the screen, its own (a held one takes
+    /// nothing); else over another item than at the last move, the status line takes that item's
+    /// text ([`hint`]; the buffer takes it too, items 122 and 123 drawn again). Whether anything
+    /// changed.
     pub fn moved(&mut self, point: [i32; 2], texts: &Catalogue) -> bool {
+        match &mut self.child {
+            Some(Child::Told(open)) => return open.moved(point) != Outcome::Nothing,
+            Some(_) => return false,
+            None => {}
+        }
         let now = self.item_at(point);
         if self.last == Some(now) {
             return false;
@@ -794,18 +975,166 @@ impl Open {
         true
     }
 
-    /// The screen's draws (in the players' colours of the palette `players`).
+    /// A button pressed at `point`, the right (`right`) or the left: what shows over the screen
+    /// takes the left; else a button's left press nothing yet (its click T4b2b's); else the
+    /// press's box, creature dialog or hero screen ([`pressed`]: the style the button's, a
+    /// question's modal). The procedure leaves the window manager's last item as it is (no reset
+    /// at a press, unlike the hero screen's 0x4DD3BC): the next move over the same item writes
+    /// nothing. The message buffer: a left press ends with the screen's refresh (0x5B060C), its
+    /// last number there again ([`opening_buffer`]); a right press's box formatted in the buffer
+    /// (the specialty's, the experience's, the spell points', a secondary skill's, luck's:
+    /// 0x5B0057 to 0x5B04E3, `hero_luck_box` 0x4F357F) leaves its text there.
+    pub fn press(&mut self, point: [i32; 2], right: bool, texts: &Catalogue) -> Answer {
+        match &mut self.child {
+            Some(Child::Told(open)) if !right => {
+                let outcome = open.press(point);
+                return self.box_answer(outcome);
+            }
+            Some(_) => return Answer::Nothing,
+            None => {}
+        }
+        let Some(id) = self.item_at(point) else {
+            return Answer::Nothing;
+        };
+        if !right && self.window.message.dialog.button_at(point).is_some() {
+            return Answer::Nothing;
+        }
+        let answer = match pressed(&self.meeting, id, right, texts) {
+            Some(Pressed::Told(told)) => {
+                let style = if told.asks {
+                    Style::OkCancel
+                } else if right {
+                    Style::Popup
+                } else {
+                    Style::Ok
+                };
+                Answer::Open(Opening::Told(told, style))
+            }
+            Some(Pressed::Creature(side, slot)) => Answer::Open(Opening::Creature(side, slot)),
+            Some(Pressed::Hero(side)) => Answer::Hero(side),
+            None => Answer::Nothing,
+        };
+        if !right {
+            self.buffer = opening_buffer(&self.meeting, texts);
+        } else if let Answer::Open(Opening::Told(told, _)) = &answer
+            && buffered(id)
+        {
+            self.buffer.clone_from(&told.text);
+        }
+        answer
+    }
+
+    /// The left button released: a box over the screen takes it.
+    pub fn release(&mut self) -> Answer {
+        match &mut self.child {
+            Some(Child::Told(open)) => {
+                let outcome = open.release();
+                self.box_answer(outcome)
+            }
+            _ => Answer::Nothing,
+        }
+    }
+
+    /// The right button released: the box or dialog it held closes.
+    pub fn right_release(&mut self) -> Answer {
+        if matches!(self.child, Some(Child::Held(_))) {
+            self.child = None;
+            return Answer::Changed;
+        }
+        Answer::Nothing
+    }
+
+    /// A key down by the original's scan code `scan` (`by` the key whose release clicks): Enter
+    /// the OK's and Escape the Cancel's of a box over the screen.
+    pub fn key(&mut self, scan: Scan, by: &str) -> Answer {
+        let key = match scan.code {
+            RETURN => Key::Ok,
+            ESCAPE => Key::Cancel,
+            _ => return Answer::Nothing,
+        };
+        match &mut self.child {
+            Some(Child::Told(open)) => {
+                let outcome = open.key(key, by);
+                self.box_answer(outcome)
+            }
+            _ => Answer::Nothing,
+        }
+    }
+
+    /// The key `by` released: a box over the screen takes it.
+    pub fn key_up(&mut self, by: &str) -> Answer {
+        match &mut self.child {
+            Some(Child::Told(open)) => {
+                let outcome = open.key_up(by);
+                self.box_answer(outcome)
+            }
+            _ => Answer::Nothing,
+        }
+    }
+
+    /// The box's `outcome`: its close ends the press (a question's yes is T4b2b's).
+    fn box_answer(&mut self, outcome: Outcome) -> Answer {
+        match outcome {
+            Outcome::Nothing => Answer::Nothing,
+            Outcome::Changed => Answer::Changed,
+            Outcome::Closed(_) => {
+                self.child = None;
+                Answer::Changed
+            }
+        }
+    }
+
+    /// `child` laid out by the host for the [`Answer::Open`] it was asked: shown over the screen
+    /// until it closes; none (it did not lay out) ends the press at once, as one closed.
+    pub fn give(&mut self, child: Option<Child>) -> Answer {
+        self.child = child;
+        Answer::Changed
+    }
+
+    /// The screen after the hero screen a portrait opened closed (0x5B00E0 to 0x5B011B, then the
+    /// left press's refresh 0x5B060C): `window` laid out again from the engine's view and
+    /// `meeting` what it shows now, the refresh's last number in the buffer; the status line
+    /// kept; the next mouse move writes the line again (the hero screen's moves and presses
+    /// changed the window manager's last item). *Provisional*: after a right press the original
+    /// refreshes nothing but morale, luck and Split (`swap_selection_reset`), and the buffer keeps
+    /// the hero screen's last text; ours lays out all of it and takes the refresh's number.
+    pub fn refresh(&mut self, window: MessageBox, meeting: Meeting, texts: &Catalogue) {
+        let status = self
+            .window
+            .message
+            .shown
+            .texts
+            .remove(&STATUS)
+            .unwrap_or_default();
+        self.window = message::Open::new(window);
+        self.window.message.shown.texts.insert(STATUS, status);
+        self.buffer = opening_buffer(&meeting, texts);
+        self.meeting = meeting;
+        self.last = None;
+    }
+
+    /// The screen's draws and what shows over it (in the players' colours of the palette
+    /// `players`).
     #[must_use]
     pub fn draws(&self, players: &str) -> Vec<Draw> {
         let message = &self.window.message;
-        message.dialog.draws(&message.shown, players)
+        let mut draws = message.dialog.draws(&message.shown, players);
+        if let Some(child) = &self.child {
+            draws.extend(child.draws(players));
+        }
+        draws
     }
 
-    /// The boxes shown (`[x, y, width, height]`): the screen's, what a recording compares.
+    /// The boxes shown (`[x, y, width, height]`): the screen's, then what shows over it: what a
+    /// recording compares.
     #[must_use]
     pub fn boxes(&self) -> Vec<[i32; 4]> {
         let [x, y] = self.window.message.dialog.place;
         let [w, h] = SIZE;
-        alloc::vec![[x, y, w, h]]
+        let mut boxes = alloc::vec![[x, y, w, h]];
+        if let Some(child) = &self.child {
+            boxes.extend(child.boxes());
+        }
+        boxes
     }
 }
