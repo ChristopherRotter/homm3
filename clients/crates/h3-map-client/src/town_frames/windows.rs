@@ -177,14 +177,17 @@ pub(super) fn kept_spells(
     town: &Path,
     (situation, seed): (&str, u32),
 ) -> Result<(Vec<usize>, Vec<Vec<u16>>), String> {
-    let read = |path: &Path| fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()));
+    let read =
+        |path: &Path| fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()));
     let path = town.join("guild.toml");
-    let set: GuildSet = toml::from_str(&read(&path)?).map_err(|e| format!("{}: {e}", path.display()))?;
+    let set: GuildSet =
+        toml::from_str(&read(&path)?).map_err(|e| format!("{}: {e}", path.display()))?;
     let still = (set.still.iter())
         .find(|s| s.situation == situation && s.seed == seed)
         .ok_or_else(|| format!("no guild still of `{situation}` with the seed {seed}"))?;
     let path = town.join("kept").join(format!("guild-{}.toml", still.id));
-    let kept: KeptGuild = toml::from_str(&read(&path)?).map_err(|e| format!("{}: {e}", path.display()))?;
+    let kept: KeptGuild =
+        toml::from_str(&read(&path)?).map_err(|e| format!("{}: {e}", path.display()))?;
     let spells = (kept.guild_slots.iter())
         .zip(&kept.guild_counts)
         .map(|(level, &count)| {
@@ -212,8 +215,7 @@ impl Engine {
             &h3_towns::TownRecord,
         ),
         String,
-    >
-    {
+    > {
         let (state, rules) = (&self.begun.state, &self.begun.rules);
         let raw = self.town_at(anchor)?;
         let town = state
@@ -397,10 +399,13 @@ impl Engine {
     ) -> Result<(Option<String>, bool), String> {
         let closing = closes(&command);
         let refused = self.apply(command)?;
-        if refused.is_none() && !closing && hire.town() && recruit::hire(&self.view()).is_some() {
-            if let Some(why) = self.apply(close())? {
-                return Err(format!("the town's hire's close refused: {why}"));
-            }
+        if refused.is_none()
+            && !closing
+            && hire.town()
+            && recruit::hire(&self.view()).is_some()
+            && let Some(why) = self.apply(close())?
+        {
+            return Err(format!("the town's hire's close refused: {why}"));
         }
         let view = self.view();
         let sources = Sources {

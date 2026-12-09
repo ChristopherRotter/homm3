@@ -981,8 +981,7 @@ fn replay(options: &Options) -> Result<String, String> {
                 let engine = engine.as_mut().ok_or("a hire without the engine")?;
                 let closing = windows::closes(&command);
                 let before = engine.treasury();
-                let (refused, closed) =
-                    engine.answered(open, command, (&battle_tables, &texts))?;
+                let (refused, closed) = engine.answered(open, command, (&battle_tables, &texts))?;
                 if let Some(why) = &refused {
                     notes.push(format!("at {t} ms the engine refused the hire's: {why}"));
                 }
@@ -997,9 +996,17 @@ fn replay(options: &Options) -> Result<String, String> {
                         (before, engine.treasury()),
                     );
                     treasury_now = Some(paid);
-                    let shown_bar =
-                        panels::resource_bar_of(&layout, 0, Some(&paid), date, &texts, Bugs::Original);
-                    bar_draws = layout.resource_bar.draws(&shown_bar, &layout.player_palette);
+                    let shown_bar = panels::resource_bar_of(
+                        &layout,
+                        0,
+                        Some(&paid),
+                        date,
+                        &texts,
+                        Bugs::Original,
+                    );
+                    bar_draws = layout
+                        .resource_bar
+                        .draws(&shown_bar, &layout.player_palette);
                     let shown_kingdom = panels::resource_bar_shown(
                         &hall_layout.kingdom_bar,
                         0,
@@ -1027,7 +1034,7 @@ fn replay(options: &Options) -> Result<String, String> {
                 screen.window_closed(t, took).map_err(|e| e.to_string())?;
             }
         } else if over.is_some() {
-        // A window over the screen takes the millisecond's inputs, the screen the mouse's point.
+            // A window over the screen takes the millisecond's inputs, the screen the mouse's point.
             // The screen keeps the mouse's point of each (its poll's cursor).
             screen.play(&here, t).map_err(|e| e.to_string())?;
             for timed in &here {
@@ -1106,10 +1113,8 @@ fn replay(options: &Options) -> Result<String, String> {
                         continue;
                     }
                     Ask::Guild => {
-                        let (counts, spells) = windows::kept_spells(
-                            &set,
-                            (&entry.situation, entry.seed),
-                        )?;
+                        let (counts, spells) =
+                            windows::kept_spells(&set, (&entry.situation, entry.seed))?;
                         let gold = treasury_now.as_ref().map_or(0, windows::gold);
                         let (facts, book) =
                             engine.guild((entry.town, faction), (&counts, spells), gold)?;
@@ -1153,9 +1158,17 @@ fn replay(options: &Options) -> Result<String, String> {
                         kingdom = hall_layout
                             .kingdom_bar
                             .draws(&shown_kingdom, &hall_layout.player_palette);
-                        let shown_bar =
-                            panels::resource_bar_of(&layout, 0, Some(&paid), date, &texts, Bugs::Original);
-                        bar_draws = layout.resource_bar.draws(&shown_bar, &layout.player_palette);
+                        let shown_bar = panels::resource_bar_of(
+                            &layout,
+                            0,
+                            Some(&paid),
+                            date,
+                            &texts,
+                            Bugs::Original,
+                        );
+                        bar_draws = layout
+                            .resource_bar
+                            .draws(&shown_bar, &layout.player_palette);
                         continue;
                     }
                     _ => {}

@@ -25,23 +25,25 @@ lane HANDOFF's (three sessions).
   design §7.32: `h3map.py fort` and `guild`, 25 and 18 stills, twelve sequences, each twice; the
   reading settled throughout, the fort's right press opening the hire among it). **T5c** cut by
   the user at its start: **T5c1 done** (the stills; design §7.33: `town::fort`, `town::guild`,
-  `h3-map-view fort` and `guild`, 41 of 43 exact). **Next: T5c2** (the twelve sequences and the
-  guild's two book stills, whose box lies over the town screen; the queue), offered whole or cut
-  at its start.
+  `h3-map-view fort` and `guild`, 41 of 43 exact). **T5c2 done** (taken whole by the user; design
+  §7.34: the twelve sequences and the book's two stills exact; `town::sequence`'s windows, the
+  hire hosted in the replay, the fort's `generator`). **Next: T5d** (both windows in play; the
+  queue), offered whole or cut at its start.
 - **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub1` (M6,
   refined at its T0: the army's parts and the recruit dialog first). The dialogs the town screen
   shares with M6's windows are M6's (confirmed at both T0s): the town's own parts first, M6's
   hosted once merged (T6), a notice meanwhile.
 - **Ids:** MCL-Q300 to Q399, MCL-STUB-200 to -299, MCL-QUIRK-200 to -299, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q308**, **MCL-STUB-204**
-  (MCL-Q305 answered at T4d1, MCL-Q306 and -Q307 at T4d2; protocol **v122** since T4d1)
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q309**, **MCL-STUB-204**
+  (MCL-Q305 answered at T4d1, MCL-Q306 and -Q307 at T4d2; protocol **v122** since T4d1; open:
+  MCL-Q308, the engine keeps a town's hire open after a purchase, built (a) the client's close)
   (open: MCL-STUB-201, a visit's level-ups not over the town screen; -202, the creature dialog's
   upgrade over it; -203 lifted by T3b2b).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T5c1's **#1571** (`map-client/e24-m7-t5c1`, `cross-lane`: the catalogue's
-  CASTINFO in the client lane's test); watch it until it merges. T5b's #1556 merged.
+- **Open pull requests:** T5c2's (`map-client/e24-m7-t5c2`; the newest session entry names it);
+  watch it until it merges. T5c1's #1571 merged.
 - **The hall's sequences** (since T4c2): `town-frames hall-<id>` asks the engine for the hall's
   facts and the build (the runbook's "The town screen's sequences"); seconds each, no Wine.
 - **The hall in play** (since T4d1): `map/games/town-build.window.txt` on `castle-hall`'s map
@@ -52,7 +54,9 @@ lane HANDOFF's (three sessions).
   `seed = 1` for every guild still (its spells the start's draw); their sequences in
   `town-frames` with `seed`, `drawn = false` until T5c2. Ours since T5c1: `h3-map-view fort` and
   `guild kept/<fort|guild>-<id>.toml` (the release build), `drawn --only fort-<id>`, seconds a
-  still, no Wine; ours' digests in `town/kept/drawn.txt`.
+  still, no Wine; ours' digests in `town/kept/drawn.txt`. Since T5c2 their sequences are drawn
+  (`drawn = false` none), the book's stills by the town sequence of their situation; a fort
+  sequence's `generator` the original's state found from its draws (the runbook).
 - **The hall's stills** (since T4c1): `h3-map-view hall kept/hall-<id>.toml` (the debug build
   with `--install`, the release one by `drawn`), `h3map.py drawn --only hall-<id>`; ours'
   digests in `town/kept/drawn.txt` as `hall-<id>`. Seconds a still, no Wine.
@@ -72,6 +76,14 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-09 (afternoon), M7 T5c2** (offered cut at the hire against the guild, or in three; the
+  user took it whole). #1571 (T5c1) found merged; the originals staged from the user's machine at
+  the start; the capture harness set up here to see the original's frames (four recordings, each
+  `ok`, and the book still). Built the windows over the town screen in `town::sequence`, the hire
+  hosted in the replay, `town_frames::book_still`; searched the fort's generator state (203 for
+  `castle-mixed`); the twelve sequences and the two book stills exact, ours' digests recorded;
+  MCL-Q308 asked. Unit tests, `check.sh`, the scoped verify; PR opened.
+
 - **2026-12-09, M7 T5c1** (T5c offered cut four ways; the user took all 43 stills, the sequences
   T5c2; CASTINFO's table `cross-lane` with the user's consent). #1556 (T5b) found merged; the
   originals staged from the user's machine at the start; the VM restarted once (the baseline lost:
@@ -85,12 +97,3 @@ lane HANDOFF's (three sessions).
   and sequences (the guild's spells are the start's draw) and a town's `forbidden` bits; five
   situations. Recorded 25 fort and 18 guild stills and twelve sequences, each twice, all `ok`;
   §7.31's reading settled throughout. `check.sh`, the scoped verify; PR #1556 opened.
-
-- **2026-12-08 (night), M7 T5a** (T5 written in full in T4's shape; the user took T5a whole).
-  #1544 (T4d2) found merged; the originals staged from the user's machine at the start. Read the
-  fort's window (its 17 KB constructor listed by a throwaway script), its fill, clock, hover and
-  presses, the dwellings' hire, the Mage Guild's window, fill, hover and boxes and the book's
-  offer; VCMI 1.7.5 compared; thirteen address-map entries. Found by reading
-  (T5b records them): a right press on a fort row opens the hire, the count's two spaces, the
-  guild's resource bar silent, the refused book without a window. `exe.py check`, the scoped
-  verify; PR #1549 opened.

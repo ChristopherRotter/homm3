@@ -624,10 +624,11 @@ impl Fort {
     /// Row `k`'s count again from `row` (a hire's purchase: `fort_dialog_hire` sets the row's
     /// count again, E24 M7 T5c2).
     pub fn count_again(&mut self, k: usize, row: &Row, texts: &Catalogue) {
-        let Ok(k) = u16::try_from(k) else {
-            return;
-        };
-        self.shown.texts.insert(id::COUNT + k, count_text(row, texts));
+        if let Ok(k) = u16::try_from(k) {
+            self.shown
+                .texts
+                .insert(id::COUNT + k, count_text(row, texts));
+        }
     }
 }
 

@@ -1,1 +1,671 @@
+use super::super::tests::{at, bar, panel, zone};
 use super::*;
+use alloc::string::ToString;
+use alloc::vec;
+use h3_render::Bugs;
+use h3_ui::text::Catalogue;
+use h3_ui::text::pack::Pack;
+use h3_ui::ui::{Dialog, Item};
+
+use crate::town::dwelling::TownCreatures;
+use crate::town::fort::Creature;
+use crate::town::hover::{ClickMap, Facts, Side};
+use crate::town::panel::TownLayout;
+use crate::town::sequence::{Opening, Timed, Town};
+use crate::town::{Buildings, Faction, PieceArt, Table, View};
+
+/// The view's buildings: the Fort, the first guild, the Pikemen's dwelling, the Griffins' horde
+/// and the Tavern, each a piece 100 apart from (10, 20) with a zone of 4 × 2.
+const PIECES: [u8; 5] = [7, 0, 30, 18, 5];
+/// A point on each piece's zone, in `PIECES`' order.
+const ON: [[i32; 2]; 5] = [[11, 21], [111, 21], [211, 21], [311, 21], [411, 21]];
+
+/// What the screens are laid out from.
+struct Fixture {
+    layout: TownLayout,
+    texts: Catalogue,
+    panel: Dialog,
+    bar: Dialog,
+    hordes: TownCreatures,
+}
+
+impl Fixture {
+    fn new() -> Self {
+        let json = concat!(
+            r#"{ "map.town.guild-book": "Buy a book?", "map.town.guild-book-poor": "Too poor", "#,
+            r#""map.town.guild-exit": "Exit Mage Guild", "spell.37": "Haste", "#,
+            r#""map.town.available": "{{count}}" }"#,
+        );
+        Self {
+            layout: TownLayout::parse(include_str!("../../../../../../map/layouts/town.toml"))
+                .unwrap(),
+            texts: Catalogue {
+                packs: vec![Pack::from_json("en", json).unwrap()],
+            },
+            panel: panel(),
+            bar: bar(),
+            hordes: TownCreatures {
+                creatures: Vec::new(),
+                hordes: vec![(18, 2)],
+            },
+        }
+    }
+
+    fn kit(&self) -> WindowKit<'_> {
+        WindowKit {
+            fort: &self.layout.fort,
+            guild: &self.layout.guild,
+            icons: "hallcstl.def",
+            kingdom: &self.layout.kingdom_bar,
+        }
+    }
+}
+
+/// The view of `PIECES`, all standing.
+fn view() -> View {
+    let pieces: Vec<PieceArt> = (0..)
+        .zip(PIECES)
+        .map(|(n, building)| PieceArt {
+            building,
+            def: format!("d{building}"),
+            x: 10 + 100 * n,
+            y: 20,
+            outline: format!("o{building}"),
+        })
+        .collect();
+    let table = Table {
+        factions: vec![Faction {
+            index: 0,
+            background: "Back.pcx".to_string(),
+            music: String::new(),
+            display: Vec::new(),
+            companions: Vec::new(),
+            hall: None,
+            pieces,
+        }],
+    };
+    let town = Buildings {
+        standing: &PIECES,
+        every_built: &[],
+    };
+    View::load(&table, 0, town, &|_| Some(4)).unwrap()
+}
+
+/// The screen opened over the town of `PIECES` (with the windows' art when `windows`) and its
+/// first frame step run.
+fn screen<'a>(f: &'a Fixture, windows: bool) -> Screen<'a> {
+    let view = view();
+    let map = ClickMap::build(&view, &zone).unwrap();
+    let side = Side {
+        hero: None,
+        army: None,
+    };
+    let town = Town {
+        view,
+        buildings: Buildings {
+            standing: &PIECES,
+            every_built: &[],
+        },
+        map,
+        place: None,
+        facts: Facts {
+            faction: 0,
+            standing: &PIECES,
+            cells: &[],
+            towns: &[],
+            top: 0,
+            garrison: side,
+            visitor: side,
+            creatures: &f.hordes,
+            ally: false,
+        },
+        growths: &[],
+        pond: [0, -1],
+        music: "",
+    };
+    let mut s = Screen::open(Opening {
+        town,
+        after: Vec::new(),
+        outlines: true,
+        pointer: [233, 470],
+        poll_ms: 33,
+        bugs: Bugs::Original,
+        panel: &f.panel,
+        bar: &f.bar,
+        towns: 1,
+        music: false,
+        texts: &f.texts,
+        hall: None,
+        windows: windows.then(|| f.kit()),
+    });
+    s.play(&[], 299).unwrap();
+    s
+}
+
+fn play(screen: &mut Screen<'_>, t: u32, input: Input) -> Result<(), Unmodelled> {
+    screen.play(&[Timed { at: t, input }], t)
+}
+
+/// A creature of the original's `number` whose DEF has `frames`' groups.
+fn creature(number: u16) -> Creature {
+    Creature {
+        number,
+        def: format!("c{number}.def"),
+        town: Some(0),
+        attack: 4,
+        defense: 5,
+        damage: [1, 3],
+        health: 10,
+        speed: 4,
+    }
+}
+
+/// The fort's facts: the Pikemen's row built (14), the Archers' not, the Portal's (3); each
+/// creature's DEF with a standing group of two frames and a walk of one.
+fn fort_facts(count: i32) -> FortFacts {
+    let row = |building, number, count: Option<i32>, portal| Row {
+        building,
+        creature: creature(number),
+        count,
+        growth: count.map(|_| 0),
+        portal,
+    };
+    FortFacts {
+        faction: 0,
+        viewer: 0,
+        standing: vec![7],
+        rows: vec![
+            row(30, 0, Some(count), false),
+            row(31, 2, None, false),
+            row(22, 13, Some(3), true),
+        ],
+        frames: vec![
+            [(2, 2), (0, 1), (1, 1), (3, 1), (4, 1)]
+                .into_iter()
+                .collect();
+            3
+        ],
+    }
+}
+
+/// The guild's facts: Haste and Slow in level 1's two first slots.
+fn guild_facts(aurora: bool) -> GuildFacts {
+    GuildFacts {
+        faction: 0,
+        viewer: 0,
+        slots: [5, 4, 3, 2, 1],
+        spells: vec![vec![37, 54], Vec::new(), Vec::new(), Vec::new(), Vec::new()],
+        aurora,
+    }
+}
+
+/// The centre of the item `id` of `dialog`.
+fn centre(dialog: &Dialog, id: u16) -> [i32; 2] {
+    let ([x, y], [w, h]) = dialog.item(id).and_then(Item::area).unwrap();
+    [dialog.place[0] + x + w / 2, dialog.place[1] + y + h / 2]
+}
+
+/// The open window's dialog.
+fn dialog(s: &Screen<'_>) -> Dialog {
+    s.window_open().unwrap().dialog.clone()
+}
+
+/// The open fort's status text.
+fn status(s: &Screen<'_>) -> String {
+    let shown = s.window_open().unwrap().shown;
+    shown
+        .texts
+        .get(&fort::id::STATUS)
+        .cloned()
+        .unwrap_or_default()
+}
+
+/// The open guild's status text.
+fn guild_status(s: &Screen<'_>) -> String {
+    let shown = s.window_open().unwrap().shown;
+    shown
+        .texts
+        .get(&guild::id::STATUS)
+        .cloned()
+        .unwrap_or_default()
+}
+
+/// The fort opened by a click on its building at 300.
+fn fort_opened(f: &Fixture) -> Screen<'_> {
+    let mut s = screen(f, true);
+    assert_eq!(s.ask(Input::Click(ON[0])), Some(Ask::Fort));
+    s.give_window(Given::Fort(fort_facts(14)));
+    play(&mut s, 300, Input::Click(ON[0])).unwrap();
+    s
+}
+
+#[test]
+fn a_click_asks_the_fort_the_guild_a_hire_or_nothing_by_its_building() {
+    let f = Fixture::new();
+    let s = screen(&f, true);
+    assert_eq!(s.ask(Input::Click(ON[0])), Some(Ask::Fort));
+    assert_eq!(s.ask(Input::Click(ON[1])), Some(Ask::Guild));
+    assert_eq!(s.ask(Input::Click(ON[2])), Some(Ask::Hire(30)));
+    assert_eq!(s.ask(Input::Click(ON[3])), Some(Ask::Hire(18)));
+    assert_eq!(s.ask(Input::Click(ON[4])), None);
+    assert_eq!(s.ask(Input::Click([799, 0])), None);
+    // Without the windows' art nothing is asked, and the click is not modelled.
+    let mut plain = screen(&f, false);
+    assert_eq!(plain.ask(Input::Click(ON[0])), None);
+    assert!(play(&mut plain, 300, Input::Click(ON[0])).is_err());
+}
+
+#[test]
+fn the_fort_opens_with_its_facts_and_its_clock_steps_its_creatures() {
+    let f = Fixture::new();
+    let mut s = fort_opened(&f);
+    assert_eq!(s.deadline(), 400);
+    assert_eq!(
+        at(&s, 300),
+        [
+            "due 450",
+            "counters 3 3 3 3 3",
+            "hovered 7",
+            "hovered -1",
+            "top fort",
+            "due 400",
+            "creatures 2 0 2 0 2 0",
+        ]
+    );
+    s.seed(5);
+    assert_eq!(s.generator(), 5);
+    s.play(&[], 450).unwrap();
+    assert_eq!(at(&s, 400), ["due 500", "creatures 2 1 2 1 2 1"]);
+    // A group's end draws the next from the shared generator, moving it on.
+    s.play(&[], 500).unwrap();
+    assert_ne!(s.generator(), 5);
+    assert!(at(&s, 500).iter().any(|l| l.starts_with("creatures")));
+    // A late step moves the deadline on by the lateness; the creatures shown are the items'.
+    let w = s.window_open().unwrap();
+    assert!(
+        w.dialog
+            .items
+            .iter()
+            .any(|i| matches!(i, Item::Def(d) if d.creature))
+    );
+    assert_eq!(w.kingdom.items, f.layout.kingdom_bar.items);
+}
+
+#[test]
+fn the_fort_without_its_facts_or_art_is_not_modelled() {
+    let f = Fixture::new();
+    let mut s = screen(&f, true);
+    let refused = play(&mut s, 300, Input::Click(ON[0])).unwrap_err();
+    assert_eq!(refused.what, "a window without its facts");
+    // The facts of another window are refused too.
+    let mut s = screen(&f, true);
+    s.give_window(Given::Guild(guild_facts(false), None));
+    assert!(play(&mut s, 300, Input::Click(ON[0])).is_err());
+}
+
+#[test]
+fn the_forts_hover_names_a_row_and_exit_by_a_click_ends_it() {
+    let f = Fixture::new();
+    let mut s = fort_opened(&f);
+    let d = dialog(&s);
+    let row = centre(&d, fort::id::AREA);
+    play(&mut s, 310, Input::Pointer(row)).unwrap();
+    assert!(!status(&s).is_empty());
+    // The same item again sets nothing.
+    play(&mut s, 311, Input::Pointer(row)).unwrap();
+    assert!(at(&s, 311).is_empty());
+    // A click on Exit: the town again, its view drawn, its hover at the mouse.
+    let exit = centre(&d, fort::id::EXIT);
+    play(&mut s, 320, Input::Click(exit)).unwrap();
+    assert!(s.window_open().is_none());
+    let lines = at(&s, 320);
+    assert!(lines.contains(&"top town".to_string()), "{lines:?}");
+    assert!(lines.iter().any(|l| l.starts_with("counters")));
+    // The next frame step is the town's again (its 150 ms).
+    s.play(&[], 400).unwrap();
+    assert_eq!(at(&s, 400).first().map(String::as_str), Some("due 550"));
+}
+
+#[test]
+fn the_forts_exit_by_its_key_ends_it_at_the_release_without_a_hover() {
+    let f = Fixture::new();
+    let mut s = fort_opened(&f);
+    // A release before the press does nothing.
+    play(&mut s, 305, Input::KeyUp(Key::Return)).unwrap();
+    assert!(s.window_open().is_some());
+    play(&mut s, 310, Input::KeyDown(Key::Escape)).unwrap();
+    let shown = s.window_open().unwrap().shown;
+    assert!(shown.state(fort::id::EXIT).pressed);
+    play(&mut s, 320, Input::KeyUp(Key::Escape)).unwrap();
+    assert!(s.window_open().is_none());
+    assert!(!at(&s, 320).iter().any(|l| l.starts_with("hovered")));
+    // Another input over the window is not modelled.
+    let mut s = fort_opened(&f);
+    assert!(play(&mut s, 310, Input::KeyDown(Key::Space)).is_err());
+    assert!(s.window_open().is_some());
+}
+
+#[test]
+fn a_rows_press_asks_its_hire_and_a_purchase_counts_at_the_next_step() {
+    let f = Fixture::new();
+    let mut s = fort_opened(&f);
+    let d = dialog(&s);
+    let row = centre(&d, fort::id::AREA);
+    let unbuilt = centre(&d, fort::id::AREA + 1);
+    assert_eq!(s.ask(Input::Click(row)), Some(Ask::Hire(30)));
+    assert_eq!(s.ask(Input::RightPress(row)), Some(Ask::Hire(30)));
+    assert_eq!(s.ask(Input::Click(unbuilt)), None);
+    assert_eq!(s.ask(Input::Pointer(row)), None);
+    // An unbuilt row's press opens nothing.
+    play(&mut s, 305, Input::Click(unbuilt)).unwrap();
+    assert_eq!(s.window(), None);
+    // A right press: the hover first, then the hire over the fort, its Exit disabled.
+    play(&mut s, 310, Input::RightPress(row)).unwrap();
+    assert_eq!(s.window(), Some(Window::Hire));
+    assert!(
+        s.window_open()
+            .unwrap()
+            .shown
+            .state(fort::id::EXIT)
+            .disabled
+    );
+    assert_eq!(at(&s, 310), ["due 410", "top hire", "cursor 0 0 232 470"]);
+    // The hire's ticks move the deadline; the fort's creatures wait.
+    s.play(&[], 420).unwrap();
+    assert_eq!(at(&s, 410), ["due 510"]);
+    // Its close after a purchase: the row's count at the next step, Exit enabled again.
+    s.give_window(Given::Fort(fort_facts(4)));
+    s.window_closed(420, true).unwrap_err();
+    let mut s = fort_opened(&f);
+    play(&mut s, 310, Input::Click(row)).unwrap();
+    s.give_window(Given::Fort(fort_facts(4)));
+    s.play(&[], 330).unwrap();
+    s.window_closed(330, false).unwrap();
+    assert_eq!(s.window(), None);
+    assert!(
+        !s.window_open()
+            .unwrap()
+            .shown
+            .state(fort::id::EXIT)
+            .disabled
+    );
+    assert!(at(&s, 330).contains(&"top fort".to_string()));
+}
+
+#[test]
+fn a_purchase_over_the_fort_takes_the_towns_facts_and_the_rows_count() {
+    let f = Fixture::new();
+    let mut s = screen_with_after(&f);
+    assert_eq!(s.ask(Input::Click(ON[0])), Some(Ask::Fort));
+    s.give_window(Given::Fort(fort_facts(14)));
+    play(&mut s, 300, Input::Click(ON[0])).unwrap();
+    let d = dialog(&s);
+    let row = centre(&d, fort::id::AREA);
+    play(&mut s, 310, Input::Click(row)).unwrap();
+    s.give_window(Given::Fort(fort_facts(4)));
+    s.play(&[], 330).unwrap();
+    s.window_closed(330, true).unwrap();
+    assert_eq!(s.taken(), 1);
+    let count = |s: &Screen<'_>| {
+        let shown = s.window_open().unwrap().shown;
+        shown
+            .texts
+            .get(&fort::id::COUNT)
+            .cloned()
+            .unwrap_or_default()
+    };
+    let before = count(&s);
+    s.play(&[], 600).unwrap();
+    assert_ne!(count(&s), before);
+}
+
+/// The screen of `screen` with a town's facts after one change given.
+fn screen_with_after(f: &Fixture) -> Screen<'_> {
+    let view = view();
+    let map = ClickMap::build(&view, &zone).unwrap();
+    let side = Side {
+        hero: None,
+        army: None,
+    };
+    let town = |view, map| Town {
+        view,
+        buildings: Buildings {
+            standing: &PIECES,
+            every_built: &[],
+        },
+        map,
+        place: None,
+        facts: Facts {
+            faction: 0,
+            standing: &PIECES,
+            cells: &[],
+            towns: &[],
+            top: 0,
+            garrison: side,
+            visitor: side,
+            creatures: &f.hordes,
+            ally: false,
+        },
+        growths: &[],
+        pond: [0, -1],
+        music: "",
+    };
+    let after = view.clone();
+    let after_map = ClickMap::build(&after, &zone).unwrap();
+    let mut s = Screen::open(Opening {
+        town: town(view, map),
+        after: vec![town(after, after_map)],
+        outlines: true,
+        pointer: [233, 470],
+        poll_ms: 33,
+        bugs: Bugs::Original,
+        panel: &f.panel,
+        bar: &f.bar,
+        towns: 1,
+        music: false,
+        texts: &f.texts,
+        hall: None,
+        windows: Some(f.kit()),
+    });
+    s.play(&[], 299).unwrap();
+    s
+}
+
+#[test]
+fn a_dwellings_click_opens_its_hire_over_the_town_screen() {
+    let f = Fixture::new();
+    let mut s = screen_with_after(&f);
+    assert_eq!(s.ask(Input::Click(ON[2])), Some(Ask::Hire(30)));
+    play(&mut s, 300, Input::Click(ON[2])).unwrap();
+    assert_eq!(s.window(), Some(Window::Hire));
+    // The town's Exit is disabled under it.
+    let mut shown = h3_ui::ui::Shown::default();
+    s.over(&mut shown);
+    assert!(shown.state(crate::town::panel::id::EXIT).disabled);
+    // A window's ask is none, the mouse's point kept.
+    assert_eq!(s.ask(Input::Click(ON[2])), None);
+    play(&mut s, 310, Input::Pointer([500, 300])).unwrap();
+    // The purchase taken: the town's facts after it, the view drawn, the hover at the mouse.
+    s.play(&[], 320).unwrap();
+    s.window_closed(320, true).unwrap();
+    assert_eq!(s.window(), None);
+    assert_eq!(s.taken(), 1);
+    assert!(at(&s, 320).contains(&"top town".to_string()));
+    // A close without a window does nothing.
+    s.window_closed(330, false).unwrap();
+    // A purchase without the facts after it is not modelled.
+    let mut s = screen(&f, true);
+    play(&mut s, 300, Input::Click(ON[3])).unwrap();
+    assert!(s.window_closed(320, true).is_err());
+}
+
+#[test]
+fn the_guild_opens_hovers_and_shows_a_spells_boxes() {
+    let f = Fixture::new();
+    let mut s = screen(&f, true);
+    s.give_window(Given::Guild(guild_facts(false), None));
+    play(&mut s, 300, Input::Click(ON[1])).unwrap();
+    assert!(at(&s, 300).contains(&"top guild".to_string()));
+    let d = dialog(&s);
+    let spell = centre(&d, guild::id::SPELL);
+    play(&mut s, 310, Input::Pointer(spell)).unwrap();
+    assert_eq!(guild_status(&s), "Haste");
+    // The guild draws no clock.
+    s.play(&[], 600).unwrap();
+    assert!(!s.lines().iter().any(|(t, k, _)| *t > 310 && k == "due"));
+    // A left press: an OK box, closed by Enter's release.
+    play(&mut s, 610, Input::Click(spell)).unwrap();
+    assert!(s.popup.as_ref().is_some_and(|p| !p.held));
+    assert_eq!(at(&s, 610), ["top message", "cursor 0 0 262 475"]);
+    play(&mut s, 615, Input::Pointer(spell)).unwrap();
+    assert!(play(&mut s, 616, Input::Click(spell)).is_err());
+    play(&mut s, 620, Input::KeyDown(Key::Return)).unwrap();
+    assert!(s.popup.as_ref().is_some_and(|p| p.ok));
+    play(&mut s, 630, Input::KeyUp(Key::Return)).unwrap();
+    assert!(s.popup.is_none());
+    assert_eq!(at(&s, 630), ["top guild", "cursor 1 0 262 475"]);
+    // A right press: a held box, gone at the release.
+    play(&mut s, 640, Input::RightPress(spell)).unwrap();
+    assert!(s.popup.as_ref().is_some_and(|p| p.held));
+    play(&mut s, 650, Input::RightRelease(spell)).unwrap();
+    assert!(s.popup.is_none());
+    // An empty scroll shows nothing.
+    play(&mut s, 660, Input::Click(centre(&d, guild::id::SCROLL + 2))).unwrap();
+    assert!(s.popup.is_none());
+    // A right press on Exit's own art does not end it; a click on Exit does.
+    let exit = centre(&d, guild::id::EXIT);
+    play(&mut s, 670, Input::RightPress(exit)).unwrap();
+    assert!(s.window_open().is_some());
+    play(&mut s, 680, Input::Click(exit)).unwrap();
+    assert!(s.window_open().is_none());
+    // The town's late frame steps at once.
+    let lines = at(&s, 680);
+    assert!(
+        lines.iter().filter(|l| l.starts_with("due")).count() >= 1,
+        "{lines:?}"
+    );
+}
+
+#[test]
+fn the_auroras_guild_shows_its_text_for_every_scroll() {
+    let f = Fixture::new();
+    let mut s = screen(&f, true);
+    s.give_window(Given::Guild(guild_facts(true), None));
+    play(&mut s, 300, Input::Click(ON[1])).unwrap();
+    let d = dialog(&s);
+    play(&mut s, 310, Input::Click(centre(&d, guild::id::SPELL))).unwrap();
+    let popup = s.popup.as_ref().unwrap();
+    assert!(matches!(&popup.shows, Shows::Message { picture: None, .. }));
+    // Escape closes the box as Enter does.
+    play(&mut s, 320, Input::KeyDown(Key::Escape)).unwrap();
+    play(&mut s, 330, Input::KeyUp(Key::Escape)).unwrap();
+    assert!(s.popup.is_none());
+}
+
+#[test]
+fn the_books_offer_yes_buys_and_opens_the_guild() {
+    let f = Fixture::new();
+    let mut s = screen(&f, true);
+    s.give_window(Given::Guild(guild_facts(false), Some(Book::Offered)));
+    play(&mut s, 300, Input::Click(ON[1])).unwrap();
+    let popup = s.popup.as_ref().unwrap();
+    assert!(popup.message());
+    assert!(matches!(
+        &popup.shows,
+        Shows::Ask { text, picture: Some(Picture::Of(ARTIFACT, 0)), no: false } if text == "Buy a book?"
+    ));
+    assert_eq!(s.ask(Input::KeyUp(Key::Return)), None);
+    play(&mut s, 310, Input::KeyDown(Key::Return)).unwrap();
+    assert_eq!(s.ask(Input::KeyUp(Key::Return)), Some(Ask::BuyBook));
+    assert_eq!(s.ask(Input::KeyUp(Key::Escape)), None);
+    play(&mut s, 320, Input::KeyUp(Key::Return)).unwrap();
+    assert!(s.window_open().is_some());
+    assert_eq!(at(&s, 320), ["top guild", "cursor 1 0 110 21"]);
+}
+
+#[test]
+fn the_books_offer_no_and_the_poor_box_open_nothing() {
+    let f = Fixture::new();
+    let mut s = screen(&f, true);
+    s.give_window(Given::Guild(guild_facts(false), Some(Book::Offered)));
+    play(&mut s, 300, Input::Click(ON[1])).unwrap();
+    // Escape's release before its press does nothing.
+    play(&mut s, 305, Input::KeyUp(Key::Escape)).unwrap();
+    assert!(s.popup.is_some());
+    play(&mut s, 310, Input::KeyDown(Key::Escape)).unwrap();
+    assert!(matches!(
+        &s.popup.as_ref().unwrap().shows,
+        Shows::Ask { no: true, .. }
+    ));
+    play(&mut s, 320, Input::KeyUp(Key::Escape)).unwrap();
+    assert!(s.popup.is_none() && s.window_open().is_none());
+    let lines = at(&s, 320);
+    assert!(lines.contains(&"top town".to_string()), "{lines:?}");
+    // The poor box: an OK, Escape not its key; Enter opens nothing.
+    let mut s = screen(&f, true);
+    s.give_window(Given::Guild(guild_facts(false), Some(Book::Poor)));
+    play(&mut s, 300, Input::Click(ON[1])).unwrap();
+    assert!(matches!(
+        &s.popup.as_ref().unwrap().shows,
+        Shows::Message { text, .. } if text == "Too poor"
+    ));
+    play(&mut s, 310, Input::KeyDown(Key::Escape)).unwrap();
+    assert!(!s.popup.as_ref().unwrap().ok);
+    play(&mut s, 320, Input::KeyDown(Key::Return)).unwrap();
+    assert_eq!(s.ask(Input::KeyUp(Key::Return)), None);
+    play(&mut s, 330, Input::KeyUp(Key::Return)).unwrap();
+    assert!(s.popup.is_none() && s.window_open().is_none());
+}
+
+#[test]
+fn the_facts_lend_themselves() {
+    let fort = fort_facts(14);
+    assert_eq!(fort.facts().rows.len(), 3);
+    let guild = guild_facts(false);
+    assert_eq!(guild.facts().spell(0, 1), Some(54));
+    assert_eq!(view_ask(9, &[]), Some(Ask::Fort));
+    assert_eq!(view_ask(4, &[]), Some(Ask::Guild));
+    assert_eq!(view_ask(43, &[]), Some(Ask::Hire(43)));
+    assert_eq!(view_ask(19, &[(19, 2)]), Some(Ask::Hire(19)));
+    assert_eq!(view_ask(10, &[]), None);
+}
+
+#[test]
+fn the_guilds_exit_by_its_key_and_its_unmodelled_inputs() {
+    let f = Fixture::new();
+    let mut s = screen(&f, true);
+    s.give_window(Given::Guild(guild_facts(false), None));
+    play(&mut s, 300, Input::Click(ON[1])).unwrap();
+    // Over the guild nothing is asked; a press or a release alone is not modelled.
+    assert_eq!(s.ask(Input::Click([400, 300])), None);
+    assert!(play(&mut s, 305, Input::Press([400, 300])).is_err());
+    assert!(play(&mut s, 306, Input::Release([400, 300])).is_err());
+    play(&mut s, 310, Input::KeyDown(Key::Return)).unwrap();
+    play(&mut s, 320, Input::KeyUp(Key::Return)).unwrap();
+    assert!(s.window_open().is_none());
+}
+
+#[test]
+fn a_rows_creature_shows_its_step_with_or_without_the_portal() {
+    let f = Fixture::new();
+    let mut facts = fort_facts(14);
+    let creatures = |fort: &Fort| -> Vec<(u32, u32)> {
+        fort.dialog
+            .items
+            .iter()
+            .filter_map(|i| match i {
+                Item::Def(d) if d.creature => Some((d.group, d.frame)),
+                _ => None,
+            })
+            .collect()
+    };
+    let mut fort = Fort::open(&f.layout.fort, "hallcstl.def", &facts.facts(), &f.texts);
+    fort.show_creature(2, [0, 1]);
+    fort.show_creature(1, [3, 2]);
+    assert_eq!(creatures(&fort), [(0, 1), (2, 0), (3, 2)]);
+    facts.rows.pop();
+    let mut fort = Fort::open(&f.layout.fort, "hallcstl.def", &facts.facts(), &f.texts);
+    fort.show_creature(1, [4, 1]);
+    fort.show_creature(5, [4, 1]);
+    assert_eq!(creatures(&fort), [(2, 0), (4, 1)]);
+}

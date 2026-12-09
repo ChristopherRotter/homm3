@@ -146,6 +146,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   the hall's Build, the army dialog's buttons) and a button's own 0x20 (the recruit dialog's Recruit
   at the amount 0, state 38); `hall::differences` reads either as disabled. A state a still keeps
   need not be drawn: the fort's Exit holds 14 while the hire runs, drawn as before it.
+- **A window over the town screen is read only while it is the topmost** (E24 M7 T5c2, design-m7
+  §7.34): the fort's `creatures` lines (and every dialog's items) are read where it is the topmost,
+  so the step of a press's message that opens a hire (`fort-hire`'s 600) shows only at the hire's
+  close; a model tells such numbers where its window is the topmost, not where they change. And
+  the original draws the window whole only at its frame step: a hire's purchase sets the row's
+  count at once but shows it at the next step.
 - **A held box hides the mouse; a timeline's `cursor` does not say so** (E24 M7 T2c2a, design
   §7.17): from a right press's held box to its release the original's screens have no cursor,
   while the timeline's `cursor` line reads the mouse manager (`0 0 <x> <y>`, the box's type);

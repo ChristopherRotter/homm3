@@ -35,8 +35,8 @@ use h3_ui::stats::Steps;
 use h3_ui::text::Args;
 use h3_ui::ui::Dialog;
 
-use super::{Ask, Cursor, DEFAULT, Input, Key, Picture, Popup, Screen, Shows, Unmodelled, Window};
 use super::{ADVENTURE, ARROW, drawn_at};
+use super::{Ask, Cursor, DEFAULT, Input, Key, Picture, Popup, Screen, Shows, Unmodelled, Window};
 use crate::finds::{ARTIFACT, SPELL};
 use crate::town::fort::{self, Fort, FortLayout, Row};
 use crate::town::guild::{self, Guild, GuildLayout, LEVELS};
@@ -296,7 +296,10 @@ impl<'a> Screen<'a> {
             at: t,
             what: String::from(what),
         };
-        let kit = self.opening.windows.ok_or_else(|| refused("a window's art"))?;
+        let kit = self
+            .opening
+            .windows
+            .ok_or_else(|| refused("a window's art"))?;
         match (ask, self.given.take()) {
             (Ask::Fort, Some(Given::Fort(facts))) => {
                 self.open_fort(t, kit, facts);

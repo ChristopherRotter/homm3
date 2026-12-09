@@ -980,7 +980,9 @@ impl<'a> Screen<'a> {
             }
             // The book's offer (E24 M7 T5c2): Yes (or the poor box's OK) at Enter's release, No
             // at Escape's.
-            Input::KeyUp(Key::Return) if self.offer && self.popup.as_ref().is_some_and(|p| p.ok) => {
+            Input::KeyUp(Key::Return)
+                if self.offer && self.popup.as_ref().is_some_and(|p| p.ok) =>
+            {
                 let yes = self
                     .popup
                     .as_ref()
