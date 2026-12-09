@@ -40,7 +40,7 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T5c1's (`map-client/e24-m7-t5c1`, `cross-lane`: the catalogue's
+- **Open pull requests:** T5c1's **#1571** (`map-client/e24-m7-t5c1`, `cross-lane`: the catalogue's
   CASTINFO in the client lane's test); watch it until it merges. T5b's #1556 merged.
 - **The hall's sequences** (since T4c2): `town-frames hall-<id>` asks the engine for the hall's
   facts and the build (the runbook's "The town screen's sequences"); seconds each, no Wine.
