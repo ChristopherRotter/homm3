@@ -296,6 +296,24 @@ impl<'a> Kit<'a> {
         Ok(Some(pixels))
     }
 
+    /// The button of the screen's box at `point` (E24 M7 T5d1: play's question, the spell book's
+    /// offer: its Yes or No), its picture's town `shown`'s; none without a box or a button there.
+    ///
+    /// # Errors
+    /// The box does not lay out.
+    pub fn popup_button(
+        &mut self,
+        screen: &Screen<'_>,
+        shown: &TownShown,
+        point: [i32; 2],
+    ) -> Result<Option<u16>, String> {
+        let Some(popup) = &screen.popup else {
+            return Ok(None);
+        };
+        let (dialog, _) = self.popup(popup, shown, &|_| None)?;
+        Ok(dialog.button_at(point))
+    }
+
     /// The frame count of each group of the DEF `def` (a creature's: E24 M7 T5c2, the fort's
     /// rows' and a hire's cards' steps), decoded first.
     ///

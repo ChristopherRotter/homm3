@@ -675,3 +675,26 @@ fn a_rows_creature_shows_its_step_with_or_without_the_portal() {
     fort.show_creature(5, [4, 1]);
     assert_eq!(creatures(&fort), [(2, 0), (4, 1)]);
 }
+
+#[test]
+fn the_windows_art_given_at_a_switch_and_a_box_told_over_the_fort() {
+    // E24 M7 T5d1 (design-m7 §7.35): play gives the art of the town a switch shows; without it a
+    // click on the fort asks nothing.
+    let f = Fixture::new();
+    let mut s = screen(&f, false);
+    assert_eq!(s.ask(Input::Click(ON[0])), None);
+    s.give_windows_kit(Some(f.kit()));
+    assert_eq!(s.ask(Input::Click(ON[0])), Some(Ask::Fort));
+    s.give_windows_kit(None);
+    assert_eq!(s.ask(Input::Click(ON[0])), None);
+    // A box the host tells over the fort (play's notice of a row's hire): its clock held, its OK by
+    // Enter, then the fort the topmost again under the arrow.
+    let mut s = fort_opened(&f);
+    s.tell("Not yet.".to_string());
+    assert_eq!(at(&s, 300).last().map(String::as_str), Some("cursor 0 0 10 21"));
+    play(&mut s, 310, Input::KeyDown(Key::Return)).unwrap();
+    assert!(s.popup.as_ref().unwrap().ok);
+    play(&mut s, 320, Input::KeyUp(Key::Return)).unwrap();
+    assert!(s.popup.is_none() && s.window_open().is_some());
+    assert_eq!(at(&s, 320), ["top fort", "cursor 1 0 10 21"]);
+}

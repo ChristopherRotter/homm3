@@ -20,6 +20,12 @@
 //!   (`GameQuery::TownOffer`: never, not now, now and paid), the owner's Capitol and the boat spot
 //!   the view's (`TownBuildings::water`, protocol v122, MCL-Q305); a build's command by the
 //!   record's index ([`build_index`]).
+//! - **The fort's window and the guild** ([`fort`], [`guild`], E24 M7 T5d1, design-m7 §7.35): the
+//!   rows' counts and the Portal the view's, their growths the engine's of the buildings shown;
+//!   the guild's slots the engine's, its spells and the Aurora the view's; the spell book's offer
+//!   ([`book_offer`]) by the visitor's (else the garrison hero's) details and the treasury against
+//!   the rules' price, in the viewer's own town alone (*provisional*: an ally's sells nothing,
+//!   TD-11, as MCL-Q306's hall offers nothing).
 //!
 //! *Provisional* (M7's review list): [`Sources`], the list's order.
 
@@ -27,9 +33,11 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use h3_content::FactionId;
+use h3_content::{ArtifactTypeId, FactionId, HeroEffect};
 use h3_game::GameRuleset;
-use h3_protocol::wire::game::{ArmyStack, GameObservation, MapHero, Town, TownOffer};
+use h3_protocol::wire::game::{
+    ArmyStack, GameObservation, HeroDetails, MapHero, Town, TownBuildings, TownOffer,
+};
 use h3_towns::{BuildingId, BuildingSet, GrowthInputs, TownRecord};
 use h3_ui::text::{Args, Catalogue};
 use h3_view::tables::Tables;
@@ -38,7 +46,9 @@ use super::dwelling::TownCreatures;
 use super::growth::{self, FACTION_KEYS, Growth};
 use super::panel::{CELLS, LIST_SLOTS, Level};
 use super::quick::{self, QuickView};
-use super::sequence::HallFacts;
+use super::fort;
+use super::guild;
+use super::sequence::{Book, FortFacts, GuildFacts, HallFacts};
 use super::shown::TownShown;
 use super::still::PanelFacts;
 use super::{Buildings, Faction, Table};
@@ -142,28 +152,14 @@ pub fn hall(
     rules: &GameRuleset,
     colour: u8,
 ) -> Result<HallFacts, String> {
-    let town = observation
-        .towns
-        .iter()
-        .find(|t| t.town == id)
-        .ok_or_else(|| format!("town {id}: not in the view"))?;
-    let shown = town
-        .buildings
-        .as_ref()
-        .ok_or_else(|| format!("town {id}: its buildings not shown"))?;
-    let faction_id = FactionId::from_raw(town.faction);
-    let (faction, record) = code(rules, town.faction)
-        .zip(rules.towns().town(faction_id))
-        .ok_or_else(|| format!("town {id}: its faction is no town's of the rules"))?;
-    let built = set_of(shown.built.0);
-    let engine_town = h3_towns::Town::new(faction_id, built, set_of(shown.forbidden.0));
+    let viewed = Viewed::of(observation, id, rules)?;
+    let (town, shown, record) = (viewed.town, viewed.shown, viewed.record);
     let offered = |bits: Option<u64>| originals(set_of(bits.unwrap_or(0)), record);
-    let viewer = observation.adventure.viewer;
     Ok(HallFacts {
-        faction,
+        faction: viewed.faction,
         viewer: colour,
-        standing: originals(engine_town.standing(record), record),
-        every_built: originals(built, record),
+        standing: viewed.standing(),
+        every_built: viewed.every_built(),
         built_today: town.built_today,
         possible: offered(offer.map(|o| o.possible.0)),
         buildable: offered(offer.map(|o| o.buildable.0)),
@@ -173,7 +169,174 @@ pub fn hall(
             .iter()
             .any(|t| t.owner.is_some() && t.owner == town.owner && t.capitol),
         water: shown.water,
-        own: town.owner == Some(viewer),
+        own: viewed.own(observation),
+    })
+}
+
+/// A town of the view read for its windows (E24 M7 T4d1's hall, T5d1's fort and guild): the town,
+/// its buildings shown, its faction's original code and town record, and the engine's town of its
+/// buildings (`h3_towns::Town`: the standing ones, the growths, the guild's slots).
+struct Viewed<'o> {
+    town: &'o Town,
+    shown: &'o TownBuildings,
+    faction: u8,
+    record: &'o TownRecord,
+    engine: h3_towns::Town,
+}
+
+impl<'o> Viewed<'o> {
+    /// The town `id` of `observation` by `rules`.
+    fn of(observation: &'o GameObservation, id: u16, rules: &'o GameRuleset) -> Result<Self, String> {
+        let town = observation
+            .towns
+            .iter()
+            .find(|t| t.town == id)
+            .ok_or_else(|| format!("town {id}: not in the view"))?;
+        let shown = town
+            .buildings
+            .as_ref()
+            .ok_or_else(|| format!("town {id}: its buildings not shown"))?;
+        let faction_id = FactionId::from_raw(town.faction);
+        let (faction, record) = code(rules, town.faction)
+            .zip(rules.towns().town(faction_id))
+            .ok_or_else(|| format!("town {id}: its faction is no town's of the rules"))?;
+        let engine = h3_towns::Town::new(faction_id, set_of(shown.built.0), set_of(shown.forbidden.0));
+        Ok(Self {
+            town,
+            shown,
+            faction,
+            record,
+            engine,
+        })
+    }
+
+    /// The buildings standing, by their original ids.
+    fn standing(&self) -> Vec<u8> {
+        originals(self.engine.standing(self.record), self.record)
+    }
+
+    /// The buildings ever built, by their original ids.
+    fn every_built(&self) -> Vec<u8> {
+        originals(self.engine.built(), self.record)
+    }
+
+    /// Whether the town is the viewer's (not an ally's at its visit, E24 M7 T4d2).
+    fn own(&self, observation: &GameObservation) -> bool {
+        self.town.owner == Some(observation.adventure.viewer)
+    }
+}
+
+/// The fort's window's facts of the town `id` in `observation` (E24 M7 T5d1, design-m7 §7.35): its
+/// rows ([`fort::view_rows`]: the counts and the Portal the view's, the growths the engine's of its
+/// buildings by `rules`, the creatures drawn by the battle's `tables`), the buildings standing (the
+/// title's), the viewer's colour `colour`; the rows' DEFs' groups the host's to decode (`frames`
+/// empty).
+///
+/// # Errors
+/// The town is not in the view or its buildings not shown, its faction no town's of the rules, the
+/// rules or the tables lack its creatures.
+pub fn fort(
+    observation: &GameObservation,
+    id: u16,
+    (rules, tables): (&GameRuleset, &Tables),
+    colour: u8,
+) -> Result<FortFacts, String> {
+    let viewed = Viewed::of(observation, id, rules)?;
+    let standing = viewed.standing();
+    let every_built = viewed.every_built();
+    let owned = viewed.town.owner.is_some();
+    let (rows, _) = fort::view_rows(
+        (rules, tables),
+        (&viewed.engine, viewed.shown, owned),
+        (viewed.faction, &standing, &every_built),
+    )
+    .ok_or_else(|| format!("town {id}: the rules or the tables lack its creatures"))?;
+    Ok(FortFacts {
+        faction: viewed.faction,
+        viewer: colour,
+        standing,
+        rows,
+        frames: Vec::new(),
+    })
+}
+
+/// The Mage Guild's facts of the town `id` in `observation` and the spell book's offer before it
+/// (E24 M7 T5d1, design-m7 §7.35): each level's slots the engine's of its buildings by `rules`
+/// ([`guild::slots`]), its spells the view's (`TownBuildings::guild`, the engine's draw), the
+/// Aurora the view's, the viewer's colour `colour`. The offer ([`book_offer`]) to the town's
+/// `heroes` (its garrison hero and its visitor), in the viewer's own town alone.
+///
+/// # Errors
+/// The town is not in the view or its buildings not shown, its faction no town's of the rules.
+pub fn guild(
+    observation: &GameObservation,
+    (id, heroes): (u16, [Option<u16>; 2]),
+    rules: &GameRuleset,
+    colour: u8,
+) -> Result<(GuildFacts, Option<Book>), String> {
+    let viewed = Viewed::of(observation, id, rules)?;
+    // Rules without the town part's parameters show no slot (the record is the view's town's).
+    let slots = guild::slots(rules, &viewed.engine).unwrap_or_default();
+    let book = if viewed.own(observation) {
+        book_offer(observation, heroes, rules)
+    } else {
+        None
+    };
+    Ok((
+        GuildFacts {
+            faction: viewed.faction,
+            viewer: colour,
+            slots,
+            spells: viewed.shown.guild.to_vec(),
+            aurora: viewed.shown.aurora,
+        },
+        book,
+    ))
+}
+
+/// The spell book's offer at a guild (`mage_guild_open`, design-m7 §7.31; the engine's
+/// `TownCommand::BuySpellBook`, TWN-GLD-007): to the visitor, else the garrison hero (`heroes`:
+/// the garrison hero, the visitor), when its details are the viewer's and it wears no spell book
+/// (a worn artifact, or one of a worn combination's parts, of the `spell_book` effect); offered
+/// when the treasury pays the rules' price, else the poor box. None without such a hero.
+#[must_use]
+pub fn book_offer(
+    observation: &GameObservation,
+    [garrison, visitor]: [Option<u16>; 2],
+    rules: &GameRuleset,
+) -> Option<Book> {
+    let buyer = visitor.or(garrison)?;
+    let details = (observation.heroes.iter())
+        .find(|h| h.id == buyer)
+        .and_then(|h| h.details.as_ref())?;
+    if wears_book(details, rules) {
+        return None;
+    }
+    let price = rules
+        .towns()
+        .params()
+        .map_or(&[][..], |p| p.spell_book_price.as_slice());
+    let pays = price.iter().all(|&(resource, amount)| {
+        observation
+            .treasury
+            .get(resource.index())
+            .is_some_and(|&have| have >= amount)
+    });
+    Some(if pays { Book::Offered } else { Book::Poor })
+}
+
+/// Whether a hero of `details` wears a spell book by `rules`: a worn artifact of the `spell_book`
+/// effect, or a worn combination with such a part (`h3_heroes::wears_spell_book`'s test on the
+/// view's details).
+fn wears_book(details: &HeroDetails, rules: &GameRuleset) -> bool {
+    let core = rules.core();
+    let gives = |id: ArtifactTypeId| {
+        core.artifact(id)
+            .is_some_and(|a| a.effects.iter().any(|e| matches!(e, HeroEffect::SpellBook)))
+    };
+    details.worn.iter().flatten().any(|worn| {
+        let id = ArtifactTypeId::from_raw(worn.artifact);
+        gives(id) || core.artifact(id).is_some_and(|a| a.parts.iter().any(|&p| gives(p)))
     })
 }
 

@@ -31,6 +31,17 @@
 //!   view's, the panel's picture and the list as the load drew them (`TownShown::keep_panel`), the
 //!   build's show the model's. An engine's refusal of a build (which the hall's own facts never
 //!   offer: `build_dialog_run` refuses nothing) is told in the report, the click dropped.
+//! - **The fort's window and the guild** (E24 M7 T5d1, design-m7 §7.35; `MCL-STUB-7` narrowed): a
+//!   left click on the Fort, Citadel or Castle gives the screen the fort's facts from the view
+//!   (`played::fort`: the rows' counts and the Portal, the growths the engine's; each row's DEF
+//!   decoded for its steps), on a Mage Guild the guild's (`played::guild`: the slots, the view's
+//!   spells, the Aurora) with the spell book's offer to the town's hero (`played::book_offer`);
+//!   the windows' art of the town's faction ([`Halls::windows`], given again at each switch), the
+//!   rows' groups from the viewer's own generator seeded at the opening. The offer's Yes sends
+//!   `TownCommand::BuySpellBook` through the session (the engine teaches the guild's spells, told
+//!   in the report), the bars' treasury the view's after it; the question's Yes and No by their
+//!   buttons (Enter and Escape for the model). A hire (a dwelling's, a horde's, a fort's row's, the
+//!   Portal's) keeps its notice (T5d2).
 //!
 //! An adapter: it decodes the archives' parts.
 
@@ -53,7 +64,7 @@ use h3_map_view::town::build::Record;
 use h3_map_view::town::hover::{self, Under};
 use h3_map_view::town::panel::{self, LIST_SLOTS, TownLayout, id};
 use h3_map_view::town::played::{self, Listed};
-use h3_map_view::town::sequence::HallKit;
+use h3_map_view::town::sequence::{Given as Window, HallKit, Shows, WindowKit};
 use h3_map_view::town::sequence::{self, Input, Key, Opening, Picture, Screen, Timed, Town};
 use h3_map_view::town::sequence::{Ask, Heroes};
 use h3_map_view::town::shown::TownShown;
@@ -320,6 +331,21 @@ impl Halls {
             record,
             kingdom: &layout.kingdom_bar,
             sizes,
+        })
+    }
+}
+
+impl Halls {
+    /// The fort's and the guild's art of `faction` with the town layout `town` (E24 M7 T5d1, design-m7
+    /// §7.35): the layout's `[fort]` and `[guild]`, the faction's hall icons (the rows' pictures),
+    /// the kingdom's resource bar; none for a faction without hall icons.
+    #[must_use]
+    pub fn windows(layout: &TownLayout, faction: u8) -> Option<WindowKit<'_>> {
+        Some(WindowKit {
+            fort: &layout.fort,
+            guild: &layout.guild,
+            icons: layout.hall_icons.get(usize::from(faction))?,
+            kingdom: &layout.kingdom_bar,
         })
     }
 }
@@ -864,6 +890,9 @@ pub(crate) struct Hosted<'f, 's> {
     music: Option<String>,
     /// A left press the model takes at the release (a click).
     press: Option<[i32; 2]>,
+    /// The key a press on a question's button gave (E24 M7 T5d1: Yes Enter, No Escape), its
+    /// release's.
+    asked: Option<Key>,
     /// The model's close's millisecond, then the host's close.
     end: Option<u32>,
     closed: bool,
@@ -921,9 +950,8 @@ impl<'f, 's> Hosted<'f, 's> {
     ) -> Result<Self, String> {
         let facts = &chain.item;
         let town = facts.town(&mut kit, facts.place)?;
-        let hall = fixed
-            .halls
-            .kit(fixed.town, facts.towns[facts.place].faction);
+        let faction = facts.towns[facts.place].faction;
+        let hall = fixed.halls.kit(fixed.town, faction);
         let mut screen = Screen::open(Opening {
             town,
             after: Vec::new(),
@@ -937,8 +965,15 @@ impl<'f, 's> Hosted<'f, 's> {
             music: true,
             texts: kit.texts,
             hall,
-            windows: None,
+            windows: Halls::windows(&fixed.town.1, faction),
         });
+        // The windows' draws (the fort's rows' groups) from the viewer's own generator, seeded by
+        // the time (E24 M7 T5d1: the original's `rand()` state is the game's, not the engine's).
+        let seed = u32::try_from(now & u64::from(u32::MAX))
+            .unwrap_or(0)
+            .wrapping_mul(2_654_435_761)
+            | 1;
+        screen.seed(seed);
         let mut lines = vec![format!(
             "the town screen opened: {} (place {})",
             facts.names[facts.place], facts.place
@@ -963,6 +998,7 @@ impl<'f, 's> Hosted<'f, 's> {
             read: 0,
             music: None,
             press: None,
+            asked: None,
             end: None,
             closed: false,
             lines,
@@ -1014,6 +1050,9 @@ impl<'f, 's> Hosted<'f, 's> {
                     let fixed = &self.fixed;
                     self.screen
                         .give_hall_kit(fixed.halls.kit(fixed.town, faction));
+                    // The fort's and the guild's art of the town's faction (E24 M7 T5d1).
+                    self.screen
+                        .give_windows_kit(Halls::windows(&fixed.town.1, faction));
                     self.lines.push(format!(
                         "at {at} ms: switched to {} (place {place})",
                         self.facts.names[place]
@@ -1083,6 +1122,28 @@ impl<'f, 's> Hosted<'f, 's> {
         }
         if let Ask::Build(building) = ask {
             return self.build(at, building, now);
+        }
+        // The fort's window and the guild (E24 M7 T5d1): their facts the view's, the book's
+        // purchase the session's; a hire's window not hosted yet (T5d2): its notice.
+        match ask {
+            Ask::Fort => {
+                self.fort(at);
+                return true;
+            }
+            Ask::Guild => {
+                self.guild(at);
+                return true;
+            }
+            Ask::BuyBook => return self.buy_book(at, now),
+            Ask::Hire(building) => {
+                // stub: MCL-STUB-7 (a hire's window over the town screen a notice in play: T5d2)
+                let text = self.kit.texts.text(Notice::TownWindow.key(), &Args::new());
+                self.screen.tell(text);
+                self.lines
+                    .push(format!("at {at} ms: the hire of building {building}, its notice"));
+                return false;
+            }
+            _ => {}
         }
         if let Ask::Hero(_) = ask {
             let text = self.kit.texts.text(Notice::Hero.key(), &Args::new());
@@ -1167,6 +1228,135 @@ impl<'f, 's> Hosted<'f, 's> {
             }
             Err(why) => self.lines.push(format!("at {at} ms: the hall: {why}")),
         }
+    }
+
+    /// The fort's facts of the town shown given to the screen (E24 M7 T5d1, design-m7 §7.35): the
+    /// view's rows (`played::fort`), each row's creature's DEF's groups decoded (its steps'); a fact
+    /// that does not read told (the click then the notice's: the screen refuses the window without
+    /// its facts).
+    fn fort(&mut self, at: u32) {
+        let Some(town) = self.facts.list.get(self.shown()).map(|l| l.town) else {
+            return;
+        };
+        let facts = self
+            .s
+            .view()
+            .ok_or_else(|| "the session gives no view".to_owned())
+            .and_then(|view| {
+                let sources = (self.s.rules(), self.fixed.battle);
+                played::fort(&view, town, sources, self.fixed.colour)
+            })
+            .and_then(|mut facts| {
+                facts.frames = (facts.rows.iter())
+                    .map(|row| self.kit.groups(&row.creature.def))
+                    .collect::<Result<_, _>>()?;
+                Ok(facts)
+            });
+        match facts {
+            Ok(facts) => {
+                let counts: Vec<Option<i32>> = facts.rows.iter().map(|r| r.count).collect();
+                self.lines.push(format!(
+                    "at {at} ms: the fort of town {town}: the rows' counts {counts:?}"
+                ));
+                self.screen.give_window(Window::Fort(facts));
+            }
+            Err(why) => self.lines.push(format!("at {at} ms: the fort: {why}")),
+        }
+    }
+
+    /// The guild's facts of the town shown and the book's offer given to the screen (E24 M7 T5d1):
+    /// the view's (`played::guild`, the offer to the town's heroes); a fact that does not read
+    /// told.
+    fn guild(&mut self, at: u32) {
+        let Some(listed) = self.facts.list.get(self.shown()) else {
+            return;
+        };
+        let town = listed.town;
+        let facts = self
+            .s
+            .view()
+            .ok_or_else(|| "the session gives no view".to_owned())
+            .and_then(|view| {
+                let heroes = played::heroes(&view, listed);
+                played::guild(&view, (town, heroes), self.s.rules(), self.fixed.colour)
+            });
+        match facts {
+            Ok((facts, book)) => {
+                self.lines.push(format!(
+                    "at {at} ms: the guild of town {town}: spells {:?}, the book's offer {book:?}",
+                    facts.spells
+                ));
+                self.screen.give_window(Window::Guild(facts, book));
+            }
+            Err(why) => self.lines.push(format!("at {at} ms: the guild: {why}")),
+        }
+    }
+
+    /// The spell book bought in the town shown at the model's `at` and the host's `now` (E24 M7
+    /// T5d1: the offer's Yes): `TownCommand::BuySpellBook` through the session (the engine gives
+    /// the book, takes its price and teaches the guild's spells, E09 §12), the facts after it the
+    /// view's (the bars' treasury) without a change of the screen's (the guild opens with the facts
+    /// it kept); a refusal told, the guild opened all the same (*provisional*: the offer's own test
+    /// is the engine's).
+    fn buy_book(&mut self, at: u32, now: u64) -> bool {
+        let place = self.shown();
+        let Some(listed) = self.facts.list.get(place) else {
+            return true;
+        };
+        let town = listed.town;
+        let buyer = self.s.view().and_then(|view| {
+            let [garrison, visitor] = played::heroes(&view, listed);
+            visitor.or(garrison)
+        });
+        let known = |s: &dyn Session| {
+            let view = s.view()?;
+            let hero = view.heroes.iter().find(|h| Some(h.id) == buyer)?;
+            hero.details.as_ref().map(|d| d.spells.len())
+        };
+        let before = known(&*self.s);
+        let command = GameCommand::Town {
+            command: TownCommand::BuySpellBook { town },
+        };
+        match self.s.manage(now, command.clone()) {
+            Ok(None) => self.lines.push(format!(
+                "at {at} ms: {command:?} taken: hero {buyer:?}'s spells {before:?} then {:?}",
+                known(&*self.s)
+            )),
+            Ok(Some(why)) => {
+                self.lines
+                    .push(format!("at {at} ms: {command:?} refused: {why}"));
+                return true;
+            }
+            Err(why) => {
+                self.lines.push(format!(
+                    "at {at} ms: {command:?}: the session's error: {why}"
+                ));
+                return true;
+            }
+        }
+        let after = self
+            .s
+            .view()
+            .ok_or_else(|| "the session gives no view".to_owned())
+            .and_then(|view| {
+                let sources = self.fixed.sources(self.s.rules());
+                Facts::of(
+                    &view,
+                    self.facts.reopened(place),
+                    &sources,
+                    self.fixed.colour,
+                )
+            });
+        match after {
+            Ok(facts) => {
+                let link = self.chain.push(facts);
+                self.facts = &link.item;
+            }
+            Err(why) => self
+                .lines
+                .push(format!("at {at} ms: the facts after it: {why}")),
+        }
+        true
     }
 
     /// The build of the original id `building` in the town shown, at the model's `at` and the
@@ -1360,13 +1550,30 @@ impl<'f, 's> Hosted<'f, 's> {
             } else {
                 Input::Release([x, y])
             }),
+            // A question's buttons (E24 M7 T5d1, the spell book's offer): Yes its Enter, No its
+            // Escape, a press elsewhere nothing (the model takes the question's keys alone).
+            Event::Click { down: true, at } if boxed && self.question() => {
+                self.asked = match self.question_button([at.0, at.1]) {
+                    Some(message::YES) => Some(Key::Return),
+                    Some(message::NO) => Some(Key::Escape),
+                    _ => None,
+                };
+                self.asked.map(Input::KeyDown)
+            }
+            Event::Click { down: false, .. } if boxed && self.question() => {
+                self.asked.take().map(Input::KeyUp)
+            }
             Event::Click { down: true, .. } if boxed => Some(Input::KeyDown(Key::Return)),
             Event::Click { down: false, .. } if boxed => Some(Input::KeyUp(Key::Return)),
-            // The hall and a build's show take every press at its release (E24 M7 T4d1).
+            // The hall, a build's show (E24 M7 T4d1), the fort's window and the guild (T5d1) take
+            // every press at its release.
             Event::Click {
                 down: true,
                 at: (x, y),
-            } if self.screen.hall_open().is_some() || self.screen.showing() => {
+            } if self.screen.hall_open().is_some()
+                || self.screen.showing()
+                || self.screen.window_open().is_some() =>
+            {
                 self.press = Some([x, y]);
                 None
             }
@@ -1404,6 +1611,24 @@ impl<'f, 's> Hosted<'f, 's> {
             Event::Key(key) => key_of(key).map(Input::KeyDown),
             Event::KeyUp(key) => key_of(key).map(Input::KeyUp),
             _ => None,
+        }
+    }
+
+    /// Whether the box over the screen is a question (E24 M7 T5d1: the spell book's offer).
+    fn question(&self) -> bool {
+        (self.screen.popup.as_ref()).is_some_and(|p| matches!(p.shows, Shows::Ask { .. }))
+    }
+
+    /// The question's button at `point` (its Yes or No), none elsewhere or where its box does not
+    /// lay out (told).
+    fn question_button(&mut self, point: [i32; 2]) -> Option<u16> {
+        let shown = &self.facts.towns[self.shown()];
+        match self.kit.popup_button(&self.screen, shown, point) {
+            Ok(button) => button,
+            Err(why) => {
+                self.lines.push(format!("the question's box: {why}"));
+                None
+            }
         }
     }
 
@@ -1488,12 +1713,16 @@ impl Dialog for Hosted<'_, '_> {
                     .over
                     .as_ref()
                     .map_or_else(Vec::new, |o| o.draws(&self.kit.layout.player_palette));
-                // The hall over the screen (E24 M7 T4d1), else the town screen.
-                let pixels =
-                    match self
-                        .kit
-                        .compose_hall(&self.screen, &self.facts.kingdom, &mut kept)?
-                    {
+                // The hall over the screen (E24 M7 T4d1), the fort's window or the guild (T5d1),
+                // else the town screen.
+                let kingdom = &self.facts.kingdom;
+                let pixels = match self.kit.compose_hall(&self.screen, kingdom, &mut kept)? {
+                    Some(pixels) => pixels,
+                    None => match self.kit.compose_window(
+                        &self.screen,
+                        (shown, kingdom, &window),
+                        &mut kept,
+                    )? {
                         Some(pixels) => pixels,
                         None => self.kit.compose(
                             &self.screen,
@@ -1501,7 +1730,8 @@ impl Dialog for Hosted<'_, '_> {
                             (&self.facts.bar, &window),
                             &mut kept,
                         )?,
-                    };
+                    },
+                };
                 self.last = kept;
                 *screen = pixels;
             }
