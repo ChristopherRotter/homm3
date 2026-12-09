@@ -28,6 +28,18 @@ epic's order (`E12-map-objects.md`, "Increment 2").
   region of the lane's crates executed only by another crate's tests gets one in its own crate);
   CI's full coverage is green.
 
+- 2026-12-09 (the town lane, E09 T83b, `shared/e09-t83b`, `cross-lane` with the user's consent, E09
+  decisions 310, 311; **for your review, nothing to do**): a fix-optional quirk flag
+  `quirk.town.grail_any_visitor` (`GRAIL_ANY_VISITOR`, `QuirkFlag(86)`, the registry's 87 positions;
+  TWN-QUIRK-36: the Grail's building takes the Grail of the town's visitor whoever owns it, else its
+  garrison hero, on in `faithful`; off the owner's visitor, else the garrison hero; read on
+  `town/e09-t83` from T83b) moved `faithful`'s core hash (the SoD set) `0x0fade538de3250ff` →
+  `0xd73c5ec87b1153bf`; `strict-fixed`'s is unchanged (an off flag sets no bit). No encoding change:
+  the core ruleset hash version stays v55. Your goldens among `fixtures/replays/adventure/` had only
+  their `ruleset_hash` header patched. ADR-0013 point 14.6 amended: the Grail lost by the hero of
+  each side that did not win a battle (a retreat and a surrender too), as `battle_end` reads
+  (TWN-GRB-003, built on `town/e09-t83`).
+
 - 2026-12-09 (the ai lane, E31 T5f1, `ai/e31-t5f1`, `cross-lane` with the user's consent,
   AI-Q66; **in your file, for your review**): **GAM-BAT-016**, `state/battle.rs`' battle start
   marks a battle with no human side hidden (`state.hide(&setup)` when `setup.human` holds no
