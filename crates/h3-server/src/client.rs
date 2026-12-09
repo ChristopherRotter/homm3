@@ -414,13 +414,18 @@ impl Client {
     }
 
     /// Creates a whole game of the server's map offer `offer` and takes `player`'s seat in it
-    /// (E16 M5 T9a).
-    pub async fn create_map(&mut self, offer: &str, player: u8) -> Result<(), Error> {
+    /// (E16 M5 T9a), the players `computers` the server's computer's (E24 M8 T4b).
+    pub async fn create_map(
+        &mut self,
+        offer: &str,
+        (player, computers): (u8, &[u8]),
+    ) -> Result<(), Error> {
         self.send(&ClientMessage::CreateMapGame {
             seq: 0,
             offer: offer.to_owned(),
             player,
             spectators: None,
+            computers: computers.to_vec(),
         })
         .await
     }
@@ -440,7 +445,8 @@ impl Client {
     }
 
     /// Uploads the map file `bytes` to create a whole game of it under the server's rules for
-    /// hosts' maps `rules`, taking `player`'s seat (E24 M8 T2c2a): its opening numbered `seq`,
+    /// hosts' maps `rules`, taking `player`'s seat (E24 M8 T2c2a), the players `computers` the
+    /// server's computer's (E24 M8 T4b): its opening numbered `seq`,
     /// then, once the server is ready, its pieces of the most bytes the server takes, in order. The
     /// server's answer to the opening when it is not `UploadReady` (a refusal), else `None`: what
     /// the last piece brings (`GameCreated` and the game's messages, or a refusal) is the caller's
@@ -448,7 +454,7 @@ impl Client {
     pub async fn upload_map(
         &mut self,
         seq: u32,
-        (rules, player): (&str, u8),
+        (rules, player, computers): (&str, u8, &[u8]),
         bytes: &[u8],
     ) -> Result<Option<ServerMessage>, Error> {
         let size =
@@ -459,6 +465,7 @@ impl Client {
             size,
             player,
             spectators: None,
+            computers: computers.to_vec(),
         })
         .await?;
         let piece = match self.recv().await {

@@ -826,6 +826,18 @@ sample and `COMBAT04`. Options: (a) a seed per battle (the battle's own from the
 battles hosted so far), the opening then varied as the original's, the tracks asked ahead from it;
 (b) as now. **Built (b)**. **Recommended (a)**. Blocks nothing.
 
+#### MCL-Q100 — A map's computer-only colour is a human's seat on the server (E24 M8 T4b, a reading)
+
+A map names for each colour whether a human may play it (the import's `PlayerSetup::human`,
+ADV-Q27's answer); the original's scenario screen never lets a human take a computer-only colour.
+The server's whole game makes every colour of the map a human's seat (`whole::MapOffer::build`, E16
+M5 2a, before computer players existed); since T4b its creator may name colours the computer's
+(protocol v132), any colour. Options: (a) the server builds a computer-only colour as the
+computer's whatever the creator names (no seat), and refuses naming a colour only a human may
+play; (b) as now: the creator's choice alone. **Built (b)**. **Recommended (a)**, with T7's
+network scenario screen, which shows the original's choices. Blocks nothing (Judgement Day's
+Purple: named by the runner).
+
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted

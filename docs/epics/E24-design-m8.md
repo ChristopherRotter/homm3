@@ -729,3 +729,72 @@ colour's (E31's player): T4b's, `cross-lane`, the original's scenario screen set
   with the duel map offered and taken from a host in pieces of 512 bytes): two clients play a
   host's map to their day limit, an offer's game and the lobby's refusals, a seat's calls (a query
   answered, a rejection told, the refusals), the content check, the plain player, the options.
+
+### 8.17 Judgement Day by script over the wire (M8 T4b, 2026-12-09)
+
+**The cut** (the user at T4b's start, 2026-12-09): offered two (the server's part, then the
+client's) or three (the client's split again): **kept whole**, one pull request, `cross-lane`.
+Asked during it: a colour the creator names the computer's **starts as the original's scenario
+screen builds it** (offered: handed over at the start as a resigned colour's, the human row of
+starting resources and a `PlayerHandedOver` on day 1); the server's seeds **pinned by its
+operator** for a test or kit server (offered: the runner's battles by a plain policy, each run
+different; the runner in-process only); the online script **written now** by iteration (offered:
+days 1 to 3 and the plain players after, the rest a follow-up).
+
+**The server** (protocol v132, `cross-lane`):
+
+- `CreateMapGame` and `UploadMap` carry `computers` (players by index, left out none). The lobby
+  checks them with the creator's player (`lobby::seats`: another player of the map than the
+  creator's, each once, else `Refusal::BadComputers`; a host's map's once accepted, at its last
+  piece) and lists only the humans' seats open.
+- The game's setup builds them as the computer's (`PlayerSetup::human` false, `whole::Prepared::
+  computers`): the computer row of starting resources (GAM-RES-002), sides not human in battles
+  (GAM-BAT-010). The session (`GameSession::join`) counts only the humans' seats for the start and
+  refuses a join of a computer's seat `HandedOver`; `open_seats` leaves them out; the start drives
+  the system's steps, so a computer that acts first (Red the computer's) plays at once. Its turns
+  and decisions are the session's computer player's (E31 T5d1's, as a handed-over colour's,
+  `computer_plays`), never handed over.
+- The journal's first line keeps them (its replay's players, `PlayerChoices`; none written when
+  every player is human, so older journals read as before); a restore takes them from there, and
+  the archived replay holds them and verifies against the map alone.
+- `seeds = [game, computer]` on a `[[map]]` or `[[host_rules]]` (a unit test's until now): the
+  operator's for a test or kit server, its games repeating; none by default, a warning at the
+  server's start for each (`whole::pinned_seeds`); ADR-0018 point 8 and `06-security.md` amended
+  in the session's `shared/` pull request.
+
+**The client** (the map client only; *provisional*, the agent's shape):
+
+- **A battle seat's numbers:** the battle client's seat numbers its commands from 1 in each battle,
+  which a server takes as resends. `Remote::play` sends a battle seat's command in the seat's one
+  sequence and keeps both numbers; the told frames keep the server's (the seat's record stays the
+  server's, T4c), and `Seats` hands the battle seat its own (`Host::seat_number`, identity
+  in-process). `MCL-STUB-31` narrowed to Auto Combat (T6).
+- **Frames in pieces:** over the wire a battle's opening `GameEvents` and its `Snapshot` can come
+  in two reads, and `Seats::deliver`'s flush at a batch's end took the battle for one the seat only
+  sees. A host that tells its frames piecemeal (`Host::whole` false) keeps the opening until the
+  seat's next message says which; a seat's own command reads on to its battle's `Snapshot` (the
+  very next frame for an owner) and folds only its own frames (not what came since), so that what
+  the seat shows after it does not depend on the network's pace.
+- **Waiting:** `Host::wait` (false at once in-process). The script (`crate::script`, generic over
+  the host) waits for its player's turn before a line, for its battle to begin before a battle
+  line, and in a battle for its side's turn; a pass that brought frames first serves what the
+  battle seat asks (its turn's targets: the seat's turn shows only once they are answered).
+- **`h3-map-view connect`:** `--computer <index>` (repeatable), `--script <file>` (its player's
+  lines alone, as `play --script` reads them), then the plain player to the day limit. The plain
+  player fights its battles (`script::Run::fight`): its first Shoot, else its first Attack, else
+  the Move fewest steps from an enemy's stack around the obstacles (BAT-GEO-001's neighbours over
+  the last `Snapshot`'s obstacles and the stacks' moves and kills since), else its first command;
+  a question answered Cancel. A battle the script has no line for is the plain player's too.
+  A walk out of reach names its nearest tile today; over the wire a battle's end line names no
+  turn (whose runs next depends on what came by then).
+- **The runner** (`clients/map/games/judgement-day.online.sh`): a local `h3-server` with a
+  `[[host_rules]]` of `base`, `ab`, `sod` (faithful) pinning the seeds `[0, 0]`; Red uploads the
+  shipped map naming Purple the computer's, Blue joins game 1; each plays its lines of
+  `judgement-day.online.txt` and the plain player to day 8; the script's `# expect <player>:
+  <line>` lines are checked in the reports. The game is not the hot seat's: Purple's computer
+  plays (two heroes in the map's middle from day 2, its own battles against the monsters there),
+  and Blue's Griffins are fought by `battle` lines (Auto Combat is T6's).
+- **Tests** (loopback, `remote/tests.rs`): a game whose other colour is the computer's starts with
+  its creator alone; two humans' battle fought by both clients' scripts (Red's walk begins it,
+  Blue's line waits for its Archangels' turn, Red retreats); a battle without lines fought by both
+  plain players (twenty Archers a side, around the obstacles once their arrows ran out).

@@ -41,6 +41,13 @@ again at its start. Branches `map-client/e24-m7-t5<part>`.
 Acted on (the recruitment and the Portal: T5d2; the bars, the creature and split dialogs, the
 message boxes: T2 and T3; the builds: T4) or informational (`master` merged before T5d2's push).
 
+- 2026-12-09 (the lane, E24 M8 T4b, `map-client/e24-m8-t4b`; **nothing to change; merge `master`
+  before your next push**): `host::Host` has three more methods (`seat_number`, `whole`, `wait`;
+  `Local`'s: the number itself, `true`, `false`), `Remote::wait` is the trait's now, and
+  `crate::script` and `play::in_turn` are generic over the seats' host; the hot seat's behaviour is
+  unchanged (its tests as before). Protocol v132: `CreateMapGame` and `UploadMap` carry
+  `computers` (design-m8 §8.17).
+
 - 2026-12-09 (the lane, E24 M8 T3e1, `map-client/e24-m8-t3e1`; **for your screens, nothing to
   change; merge `master` before your next push**): the session tells each seat its own heroes'
   details when they changed (`ServerMessage::GameDetails`, protocol v130, design-m8 §8.15;

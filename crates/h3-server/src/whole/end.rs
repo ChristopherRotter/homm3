@@ -202,8 +202,11 @@ fn verify(
         }
     }
     // The hosted game's players (every seat human, E16 M5 2a) over the map's import, so that the
-    // CLI verifies the file against the map alone.
-    replay.players = PlayerChoices::of(&offer.setup);
+    // CLI verifies the file against the map alone; with the computer's colours its creator named
+    // (E24 M8 T4b) the journal's first line holds them already.
+    if replay.players.is_empty() {
+        replay.players = PlayerChoices::of(&offer.setup);
+    }
     replay.final_day = session.state().day();
     replay.final_hash = session.state().state_hash();
     let text = h3_files::adventure::replay_to_toml(&replay)
