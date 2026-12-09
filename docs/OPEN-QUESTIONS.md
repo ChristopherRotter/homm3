@@ -897,6 +897,34 @@ built in every profile; (b) the text drawn again after each move, the original's
 original` for the comparisons. **Recommended (b)**: a stale number misinforms the player, and
 the engine's facts hold the right one. Blocks nothing.
 
+#### MCL-Q207 — The meeting's backpacks are not drawn again after a portrait's hero screen (E24 M6 T4b2a, a reading and a recording)
+
+A portrait pressed in the meeting opens that hero's screen (`hero_screen_show` from 0x5B00DB,
+design §6.17); at its close the meeting draws morale and luck again and, for the left button's
+press, the primary skills, the armies and the worn positions (`swap_screen_refresh`), but never
+the backpacks and their arrows (`swap_backpack_refresh` 0x5AF150 is not called): an artifact moved
+into or out of the backpack in the hero screen leaves the meeting's backpack as drawn before
+(recorded: `portrait-stale`, the ring put into the backpack shown gone from the hand and absent
+from the backpack). With the right button's press (which opens the screen too, MCL-Q208) the
+primary skills, armies and worn positions stay as they were as well. Built as the original's
+(`h3_map_view::meeting::Open::returned`, in every profile). Options: (a) as built; (b) the whole
+screen given again at the return, the original's behind `--bugs original` for the comparisons.
+**Recommended (b)**: a stale backpack hides an artifact the hero carries, and a press on its
+place then shows or moves another than the one drawn. Blocks nothing.
+
+#### MCL-Q208 — Two harmless turns of the meeting's presses (E24 M6 T4b2a, a reading and recordings)
+
+(1) The four primary skills' pictures in the middle of the meeting are shared by both heroes, but
+their box (`hero_primary_skill_box`, 0x5B05BC) is the visited hero's: its picture's caption shows
+the visited hero's value, not the visitor's (recorded: `box-primary-icon`, 1 where the visitor's
+Attack is 4); the numbers beside them give each side's own. (2) A portrait takes either button:
+the right button's press opens the hero's screen too, not a held box (recorded: `portrait-right`;
+the hero screen's own portrait shows the biography). Both built as the original's
+(`h3_map_view::meeting::pressed`). Options: (a) as built; (b) the pictures' box the visitor's or
+none, the right press on a portrait nothing (or its biography held), the original's behind `--bugs
+original` for the comparisons. **Recommended (a)**: neither misinforms (the numbers are beside
+the pictures, the screen opened is the hero's own). Blocks nothing.
+
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
 The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.

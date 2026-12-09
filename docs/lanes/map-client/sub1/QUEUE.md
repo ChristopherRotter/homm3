@@ -37,25 +37,41 @@ screen as it opens with its status line, then its boxes and moves, then an ally'
 **Done** 2026-12-09 (the log's "M6 T4b1"; design §6.16: twenty-six recordings exact,
 `h3_map_view::meeting`, `h3-map-view meeting`, `h3map.py meeting`).
 
-##### E24 M6 T4b2 — its boxes and every move
+##### E24 M6 T4b2 — its boxes and every move (cut by the user at its start, 2026-12-09: T4b2a to T4b2c)
 
-- **Scope:** on T4b1's screen: the boxes of a press (a primary skill's, the specialty's, the
-  experience's and the spell points', morale's and luck's, a secondary skill's, an artifact's
-  and a combination's question in SoD, a stack's creature dialog held by the right button, the
-  buttons' texts), the portraits' hero screens (`hero_screen_show` from 0x5B00DB, the screen
-  refreshed after), the Quest Log (unplaced: `MCL-STUB-103`'s); the armies' moves
-  (`swap_army_click` 0x5AF2B0, `swap_army_move` 0x5B0DA0's refusals, the split dialog with both
-  flags 1, the creature dialog's Dismiss while that army keeps another stack) with their status
-  texts; the artifacts' (`swap_worn_click` 0x5AF590, `swap_backpack_click` 0x5AF990: the book and
-  the Catapult never traded, GENRLTXT 22; a drop's swap or insertion; the held artifact and its
-  cursor, T3c2's; the lit positions, `swap_worn_refresh`'s frame 144 over the layers) and the
-  backpacks' arrows; OK's close with the held artifact given back to the visitor
-  (`swap_manager_close`); read, recorded and compared (`h3-map-view meeting` playing the engine's
-  commands in-process, as `hero`).
-- **Acceptance:** each box and move as recorded; the heroes' armies and artifacts after the
-  inputs the original's.
-- **Depends on:** T4b1 (done). **Status:** next; likely cut again at its start (the boxes, then
-  the moves).
+On T4b1's screen, read, recorded and compared (`h3-map-view meeting` playing the engine's
+commands in-process, as `hero`). The user's cut: the boxes, then the armies' moves, then the
+artifacts' moves with the arrows and OK's close.
+
+###### E24 M6 T4b2a — the boxes of a press and the portraits' hero screens
+
+**Done** 2026-12-09 (the log's "M6 T4b2a"; design §6.17: twenty-nine recordings exact, the hero
+screen's boxes shared, a portrait's hero screen hosted, MCL-Q207 and Q208).
+
+###### E24 M6 T4b2b — the armies' moves
+
+- **Scope:** `swap_army_click` 0x5AF2B0 (the left button: a stack of the viewer's hero selected,
+  its selection frame; the selected again its creature dialog run modally, its Dismiss while that
+  army keeps another stack; Split or Shift with the target empty or of the same creature the
+  split dialog with both flags 1; else `swap_army_move` 0x5B0DA0: a merge, a swap within an army,
+  a move or swap between the heroes, its refusals (an army's last stack never to an empty slot; a
+  team-mate's hero an empty slot only); the selection cleared after every second click), Split's
+  button and its mode (`sub_5B10D0`), the status texts with a selection (`swap_screen_hover`'s);
+  the heroes' armies after the inputs the original's (the harness's after-state, as `hero`'s).
+- **Acceptance:** each move and refusal as recorded; the armies after the inputs the original's.
+- **Depends on:** T4b2a (done). **Status:** next; likely cut again at its start.
+
+###### E24 M6 T4b2c — the artifacts' moves, the backpacks' arrows and OK's close
+
+- **Scope:** `swap_worn_click` 0x5AF590 and `swap_backpack_click` 0x5AF990 with the left button
+  (the book and the Catapult never traded, GENRLTXT 22 in an OK box; a pick-up from the viewer's
+  hero; a drop's swap or insertion on either hero, `backpack_refusal_text`'s refusals; the held
+  artifact and its cursor, T3c2's; the lit positions, `swap_worn_refresh`'s frame 144 over the
+  layers), a combination's question's yes (the disassembly or assembly, then the screen given
+  again), the backpacks' arrows (`sub_5B10D0`), OK's close with the held artifact given back to the
+  visitor (`swap_manager_close` 0x5AED20); the heroes' artifacts after the inputs the original's.
+- **Acceptance:** each move as recorded; the artifacts after the inputs the original's.
+- **Depends on:** T4b2a (done). **Status:** waiting (after T4b2b).
 
 ##### E24 M6 T4b3 — an ally's hero's facts in the engine's view
 
@@ -76,7 +92,7 @@ screen as it opens with its status line, then its boxes and moves, then an ally'
   window, as T4a's exchange), its moves the session's, OK the decision's `Close`; a played game
   file (`clients/map/games/meeting.window.txt`); `MCL-STUB-7` narrowed.
 - **Acceptance:** the meeting in play in place of its notice; its window game read back exact.
-- **Depends on:** T4b2, T4b3. **Status:** waiting.
+- **Depends on:** T4b2 (T4b2a to T4b2c), T4b3. **Status:** waiting.
 
 ### E24 M6 T5 — the spell book and the casts on the map
 

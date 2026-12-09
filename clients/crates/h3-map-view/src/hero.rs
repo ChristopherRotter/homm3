@@ -1756,8 +1756,8 @@ pub fn pressed(screen: &Screen, id: u16, right: bool, texts: &Catalogue) -> Opti
             if right {
                 return worn_box(screen, p, texts).map(Pressed::Told);
             }
-            screen.artifacts.get(p).copied().flatten()?;
-            (p == CATAPULT_AT).then(|| {
+            let worn = screen.artifacts.get(p).copied().flatten();
+            (p == CATAPULT_AT && worn.is_some()).then(|| {
                 Pressed::Told(Told {
                     picture: Some((PICTURE_ARTIFACT, CATAPULT)),
                     ..Told::plain(texts.text(BOX_CATAPULT, &Args::new()))

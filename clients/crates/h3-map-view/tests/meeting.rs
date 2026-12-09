@@ -797,6 +797,7 @@ fn a_press_s_box_and_the_hero_screen_s_return() {
     assert_eq!(open.boxes().len(), 2);
     assert!(open.draws("playrs.pal").len() > 1);
     assert_eq!(open.press(at, true, &texts), Answer::Nothing);
+    assert_eq!(open.press(at, false, &texts), Answer::Nothing);
     assert_eq!(open.key(Scan::plain(0x10), "q"), Answer::Nothing);
     let ok = {
         let laid = told(&experience, Style::Ok).unwrap();
@@ -810,11 +811,13 @@ fn a_press_s_box_and_the_hero_screen_s_return() {
     assert_eq!(open.release(), Answer::Changed);
     assert_eq!(open.boxes().len(), 1);
     assert_eq!(open.release(), Answer::Nothing);
-    // A skill place past the visitor's: the line takes the buffer, the box's text.
+    // A skill place past the visitor's: the line takes the buffer, the refresh's last number
+    // after the left button's case (the visited hero's last count).
     assert!(open.moved(centre(&open, SKILLS + 7), &texts));
-    assert_eq!(open.status(), experience.text);
+    assert_eq!(open.status(), "4");
     // The specialty by the right button: held until its release, every other input nothing.
     let at = centre(&open, SPECIALTY);
+    assert!(open.moved(at, &texts));
     let answer = open.press(at, true, &texts);
     assert!(matches!(
         answer,
@@ -827,6 +830,24 @@ fn a_press_s_box_and_the_hero_screen_s_return() {
     assert_eq!(open.key_up("r"), Answer::Nothing);
     assert_eq!(open.right_release(), Answer::Changed);
     assert_eq!(open.right_release(), Answer::Nothing);
+    // The right button's box leaves its text in the buffer: the place past the skills shows it.
+    assert!(open.moved(centre(&open, SKILLS + 7), &texts));
+    assert_eq!(
+        open.status(),
+        hero::specialty_box(&shown.heroes[0], &texts).text
+    );
+    // An enabled button takes the left press itself (the Quest Log: nothing, the buffer kept);
+    // a disabled one passes it on (Split: no box, the refresh's number in the buffer).
+    let at = centre(&open, QUESTS);
+    assert!(open.moved(at, &texts));
+    assert_eq!(open.press(at, false, &texts), Answer::Nothing);
+    assert!(open.moved(centre(&open, SKILLS + 7), &texts));
+    assert_eq!(open.status(), "quests");
+    let at = centre(&open, SPLIT);
+    assert!(open.moved(at, &texts));
+    assert_eq!(open.press(at, false, &texts), Answer::Nothing);
+    assert!(open.moved(centre(&open, SKILLS + 7), &texts));
+    assert_eq!(open.status(), "4");
     // The spell points' picture by the left button, closed by Enter; no key without a box.
     let answer = open.press(centre(&open, MANA_ICON), false, &texts);
     give(&mut open, answer);
@@ -872,6 +893,7 @@ fn a_press_s_box_and_the_hero_screen_s_return() {
         window.clone(),
         changed.clone(),
         (Some(Some(PRIMARY + 2)), false),
+        &texts,
     );
     let shown_now = &open.window.message.shown;
     assert_eq!(shown_now.frames.get(&BACKPACK), Some(&20));
@@ -882,8 +904,13 @@ fn a_press_s_box_and_the_hero_screen_s_return() {
     assert!(!open.moved(centre(&open, PRIMARY + 2), &texts));
     // By the right button: the army and the worn positions as they were too; no last move kept.
     let window = meeting::layout(&layout.meeting, &shown, (0, true), &texts);
-    open.returned(window, shown.clone(), (None, false));
-    open.returned(window_of(&layout, &changed, &texts), changed, (None, true));
+    open.returned(window, shown.clone(), (None, false), &texts);
+    open.returned(
+        window_of(&layout, &changed, &texts),
+        changed,
+        (None, true),
+        &texts,
+    );
     let shown_now = &open.window.message.shown;
     assert!(shown_now.frames.contains_key(&ARMY));
     assert_eq!(shown_now.texts.get(&COUNTS).map(String::as_str), Some("12"));

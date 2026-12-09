@@ -311,7 +311,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
                 over = None;
                 run.lines.push("hero screen closed".into());
                 let (shown, window) = laid(&run)?;
-                open.returned(window, shown, (hovered, right));
+                open.returned(window, shown, (hovered, right), &catalogue);
             }
             continue;
         }

@@ -1,5 +1,29 @@
 # Ours of each meeting's screen recorded (h3map.py meeting --record): the digest of
 # the pixels inside its box (h3map.creature_digest), `<id> <sha256, 16 digits>`.
+box-army 8e3620c37caefd53
+box-backpack cce900dd12c22ae5
+box-book 9c927100815547ae
+box-combination beed90bd50a84ee1
+box-count 0a1469e77e1b04eb
+box-experience 2eecd78d0be28a4d
+box-experience-number 8411cc088ac691bd
+box-luck 509287aaa26ed27b
+box-mana 0e62818d6aae3c15
+box-morale 10a4ea25faeeaa19
+box-primary 97558c678297c0b4
+box-primary-icon 87338554266d7cdf
+box-quests a9dd33d31d42a691
+box-skill ac44acded6abca30
+box-skill-past 8411cc088ac691bd
+box-specialty 15f597323f085b04
+box-split a843d3b513fc6dda
+box-worn fe343041581226fb
+buffer-label 2dcbb163ba4f5640
+buffer-luck-right 98b8b905b1bdff83
+buffer-portrait 2dcbb163ba4f5640
+buffer-specialty 2dcbb163ba4f5640
+buffer-specialty-right d38b3a4afefa2868
+buffer-split 2dcbb163ba4f5640
 full c4946d1347aa1629
 hover-army 953feaf897a0a26b
 hover-army-empty 738b4f0bfacc6b51
@@ -26,3 +50,8 @@ hover-worn 7eed87335f0c71ee
 hover-worn-empty 53a7f48bf6eafeb9
 locks fab652773266110e
 pair 8411cc088ac691bd
+portrait 6d41131a0eefd629
+portrait-back 8411cc088ac691bd
+portrait-right 6d41131a0eefd629
+portrait-stale 4fd4bfda7b925722
+portrait-visited 75c45d72aecb0b8f

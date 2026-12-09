@@ -1201,3 +1201,64 @@ reader sub-agent), the manager's open `swap_manager_open` 0x5AE750, `swap_select
   screen's and `map.status.thousands`; `h3-map-view meeting` (a situation's visitor stepped by the
   engine, `--input hover:<x>,<y>`) and `h3map.py meeting` (`clients/map/meeting/`). The chat, the
   network trade and an ally's hero (T4b3) not built.
+
+## 6.17 The meeting's boxes of a press and its portraits' hero screens (M6 T4b2a, read 2026-12-09)
+
+T4b2 cut by the user at its start (2026-12-09) in three: T4b2a the boxes (this), T4b2b the
+armies' moves, T4b2c the artifacts' moves, the backpacks' arrows and OK's close. Read at T4b2a:
+`swap_manager_proc` 0x5AFDF0's 0x200 cases (0x5AFF2B to 0x5B0645: its jump tables 0x5B0754 and
+0x5B0768, its index table 0x5B07D4), the right branches of `swap_army_click` 0x5AF2B0,
+`swap_worn_click` 0x5AF590 and `swap_backpack_click` 0x5AF990, `swap_manager_create`'s flags
+(+0x5C, +0x5D), `hero_luck_box`'s and the other boxes' use of the message buffer (`exe.py refs
+message_buffer`).
+
+- **The press** (0x200 of subtype 12, the left button over an item, or 14, the right with its
+  flag 0x200 in the message's +0xC: the procedure keeps it at [ebp−4]; subtype 13, a button's
+  click, goes to `sub_5B10D0`, the left alone, T4b2b's and T4b2c's). Every case but the worn
+  positions' and the backpacks' (whose clicks test it themselves) does nothing with an artifact
+  held (`held_artifact` 0x698A88, T4b2c's). After any case: with the right button nothing more;
+  with the left the screen given again (`swap_screen_refresh`, drawn whole) unless the item was
+  the chat's edit (300). Unlike the hero screen's, the procedure leaves the window manager's
+  +0x3C (the last move's item) as it was: a move over the item pressed writes nothing again.
+- **The boxes** (by either button, an OK box for the left, the same held for the right; the
+  hero screen's, §6.8, but where said): a primary skill's number (3 to 6 the visitor's, 8 to 11
+  the visited's) `hero_primary_skill_box` of that side; the four pictures in the middle (115 to
+  118) **the visited hero's** (0x5B05BC: its value in the picture's caption); the specialty (105,
+  106) HeroSpec's description; the experience's **picture** alone (111, 112) GENRLTXT 3; the spell
+  points' picture alone (113, 114) GENRLTXT 206 (the most as the hero screen's: Knowledge held to
+  1..99 × 10 × `hero_intelligence`); morale (107, 108) `hero_morale_box`, luck (109, 110)
+  `hero_luck_box`; a secondary skill (200 to 215) by `hero_skill_at`, a place past the hero's
+  skills none. The names, the experience's and the spell points' numbers, the Quest Log, the
+  arrows and OK show none (the jump table's default 0x5B05F2).
+- **The right button alone**: Split (103, 104; disabled too) HeroScrn 32 held (0x5B05C7); a stack
+  or its count (13 to 26, 65 to 78) `creature_dialog` held at (119, 20), no town, no Dismiss
+  (0x5AF2D7); a worn artifact (`swap_worn_click`, any owner): the Spell Book GENRLTXT 22 ("This
+  item can't be traded.") held at y 28 (0x5AF5DF), else in SoD a combination's or a part's
+  question as the hero screen's (a yes/no box, modal; its yes the disassembly or assembly, then
+  the screen given again: T4b2c's), else `artifact_box`; a carried artifact
+  (`swap_backpack_click`) of the viewing player's hero (in a hot-seat game a team-mate's too)
+  `artifact_box`. An empty position or place none.
+- **A portrait** (1, 2), either button, nothing held, the hero the viewing player's (and +0x5D
+  set, always in a game not played over the network): `hero_screen_show` with edx 1 (its
+  Dismiss off, 0x5B00D6) over the meeting; at its close the meeting drawn whole, shown, and
+  `swap_selection_reset` (morale and luck given again); then with the left button
+  `swap_screen_refresh` (the primary skills, the armies, the worn positions). **Nothing gives the
+  backpacks and their arrows again** (`swap_backpack_refresh` is not called): an artifact moved
+  into or out of the backpack in the hero screen leaves the meeting's backpack as it was drawn
+  (MCL-Q207); with the right button the primary skills, armies and worn positions too.
+- **The message buffer** (§6.16's): the specialty's, the experience's, the spell points' and a
+  secondary skill's boxes format or copy their text there (0x5B03AC, 0x5B02EE, 0x5B036B,
+  0x5B006E), luck's too (`hero_luck_box` 0x4F357F); morale's, a primary skill's, an artifact's
+  and a button's do not. A skill place past the hero's skills then shows that text. The held
+  creature dialog's lines write it too (`creature_dialog_attack_line` 0x5F5340 and the others;
+  their last not read), and the hero screen's refresh and hover.
+- **Ours** (*provisional*, the agent's): the hero screen's boxes shared
+  (`h3_map_view::hero::primary_box`, `specialty_box`, `experience_box`, `mana_box`,
+  `morale_box`, `luck_box`, `skill_box`, `button_box`, `worn_box`); `meeting::pressed`
+  ([`Pressed`]: a box, a side's stack's creature dialog, a side's hero screen),
+  `meeting::Open::press`, `release`, `right_release`, `key`, `key_up`, `give` and `returned` (the
+  backpacks kept, with the right button the rest too), `meeting::child` (the hero screen's
+  `Kit`); the key `map.meeting.box.traded` (GENRLTXT 22); `h3-map-view meeting` with the hero
+  screen's inputs, a portrait's hero screen hosted by `h3_map_client::hero::Run` (its Dismiss
+  off); `h3map.py meeting` with presses. **Not built:** a question's yes (T4b2c), the buffer the
+  held creature dialog and the hero screen leave (kept as it was), an ally's hero (T4b3).

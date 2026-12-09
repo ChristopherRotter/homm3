@@ -247,6 +247,7 @@ why = "The portrait's text, then the pointer parked over OK: the empty line."
 id = "box-primary"
 situation = "meeting-pair"
 step = "right"
+differing = 0
 inputs = ["click:353,37"]
 why = "The visitor's Attack number, the left button: the skill's description in an OK box at y 28, its picture captioned by the visitor's 4."
 
@@ -254,6 +255,7 @@ why = "The visitor's Attack number, the left button: the skill's description in 
 id = "box-primary-icon"
 situation = "meeting-pair"
 step = "right"
+differing = 0
 inputs = ["rpress:400,33"]
 why = "Attack's picture in the middle, held: the visited hero's value (1), not the visitor's 4 (0x5B05BC)."
 
@@ -261,6 +263,7 @@ why = "Attack's picture in the middle, held: the visited hero's value (1), not t
 id = "box-specialty"
 situation = "meeting-pair"
 step = "right"
+differing = 0
 inputs = ["rpress:574,61"]
 why = "The visited hero's specialty, held: HeroSpec's description, centred."
 
@@ -268,6 +271,7 @@ why = "The visited hero's specialty, held: HeroSpec's description, centred."
 id = "box-experience"
 situation = "meeting-pair"
 step = "right"
+differing = 0
 inputs = ["click:119,50"]
 why = "The visitor's experience's picture: GENRLTXT 3 (level, next level, experience) in an OK box, centred."
 
@@ -275,6 +279,7 @@ why = "The visitor's experience's picture: GENRLTXT 3 (level, next level, experi
 id = "box-experience-number"
 situation = "meeting-pair"
 step = "right"
+differing = 0
 inputs = ["click:119,70"]
 why = "Its number: no box (only the pictures take a press)."
 
@@ -282,6 +287,7 @@ why = "Its number: no box (only the pictures take a press)."
 id = "box-mana"
 situation = "meeting-pair"
 step = "right"
+differing = 0
 inputs = ["rpress:645,50"]
 why = "The visited hero's spell points' picture, held: GENRLTXT 206 with its name, points and their most."
 
@@ -289,6 +295,7 @@ why = "The visited hero's spell points' picture, held: GENRLTXT 206 with its nam
 id = "box-morale"
 situation = "meeting-pair"
 step = "right"
+differing = 0
 inputs = ["click:191,55"]
 why = "The visitor's good morale (Leadership): hero_morale_box in an OK box at y 28."
 
@@ -296,6 +303,7 @@ why = "The visitor's good morale (Leadership): hero_morale_box in an OK box at y
 id = "box-luck"
 situation = "meeting-pair"
 step = "right"
+differing = 0
 inputs = ["rpress:717,55"]
 why = "The visited hero's neutral luck, held: hero_luck_box at y 28."
 
@@ -303,6 +311,7 @@ why = "The visited hero's neutral luck, held: hero_luck_box at y 28."
 id = "box-skill"
 situation = "meeting-pair"
 step = "right"
+differing = 0
 inputs = ["rpress:46,103"]
 why = "The visitor's first skill (Advanced Leadership), held: its description at its level with its picture, centred."
 
@@ -310,6 +319,7 @@ why = "The visitor's first skill (Advanced Leadership), held: its description at
 id = "box-skill-past"
 situation = "meeting-pair"
 step = "right"
+differing = 0
 inputs = ["click:298,103"]
 why = "A skill place past the visitor's three: no box."
 
@@ -317,6 +327,7 @@ why = "A skill place past the visitor's three: no box."
 id = "box-split"
 situation = "meeting-pair"
 step = "right"
+differing = 0
 inputs = ["rpress:34,147"]
 why = "The visitor's Split, disabled, held: HeroScrn 32."
 
@@ -324,13 +335,16 @@ why = "The visitor's Split, disabled, held: HeroScrn 32."
 id = "box-quests"
 situation = "meeting-pair"
 step = "right"
+differing = 0
 inputs = ["rpress:766,62"]
-why = "The visited hero's Quest Log, held: no box (the meeting has no text for it)."
+pointer = "keep"
+why = "The visited hero's Quest Log, held: no box (the meeting has no text for it); no box hides the cursor."
 
 [[screen]]
 id = "box-worn"
 situation = "meeting-pair"
 step = "right"
+differing = 0
 inputs = ["rpress:196,202"]
 why = "The visitor's helm, held: its description at y 28."
 
@@ -339,6 +353,7 @@ id = "box-book"
 situation = "meeting-full"
 hero = 1
 step = "right"
+differing = 0
 inputs = ["rpress:729,483"]
 why = "The Wizard's spell book, held: GENRLTXT 22 (the item can't be traded) at y 28, not its description."
 
@@ -346,6 +361,7 @@ why = "The Wizard's spell book, held: GENRLTXT 22 (the item can't be traded) at 
 id = "box-combination"
 situation = "meeting-locks"
 step = "right"
+differing = 0
 inputs = ["rclick:70,241"]
 why = "The Angelic Alliance, the right button pressed and released: its description and GENRLTXT 734 in a yes/no box at y 28 (SoD)."
 
@@ -353,6 +369,7 @@ why = "The Angelic Alliance, the right button pressed and released: its descript
 id = "box-backpack"
 situation = "meeting-pair"
 step = "right"
+differing = 0
 inputs = ["rpress:90,537"]
 why = "The visitor's first carried artifact, held: its description at y 28."
 
@@ -360,6 +377,7 @@ why = "The visitor's first carried artifact, held: its description at y 28."
 id = "box-army"
 situation = "meeting-pair"
 step = "right"
+differing = 0
 inputs = ["rpress:85,147"]
 why = "The visitor's first stack, held: its creature dialog at (119, 20), no Dismiss."
 
@@ -367,6 +385,7 @@ why = "The visitor's first stack, held: its creature dialog at (119, 20), no Dis
 id = "box-count"
 situation = "meeting-pair"
 step = "right"
+differing = 0
 inputs = ["rpress:502,160"]
 why = "The visited hero's first stack's count, held: that stack's creature dialog."
 
@@ -374,14 +393,16 @@ why = "The visited hero's first stack's count, held: that stack's creature dialo
 id = "buffer-specialty"
 situation = "meeting-pair"
 step = "right"
+differing = 0
 inputs = ["click:574,61", "key:enter", "hover:298,103"]
 pointer = "keep"
-why = "The visited hero's specialty's box closed, then a skill place past the visitor's three: the line takes the message buffer, the box's text (copied there, 0x5B0523)."
+why = "The visited hero's specialty's OK box closed, then a skill place past the visitor's three: the line takes the message buffer, the refresh's last number (4) after the left button's case, not the box's text (copied there, 0x5B0523)."
 
 [[screen]]
 id = "portrait"
 situation = "meeting-pair"
 step = "right"
+differing = 0
 inputs = ["click:285,45"]
 why = "The visitor's portrait: its hero screen over the meeting, Dismiss disabled (hero_screen_show with edx 1)."
 
@@ -389,6 +410,7 @@ why = "The visitor's portrait: its hero screen over the meeting, Dismiss disable
 id = "portrait-visited"
 situation = "meeting-pair"
 step = "right"
+differing = 0
 inputs = ["click:513,45"]
 why = "The visited hero's portrait: the Ranger's hero screen."
 
@@ -396,6 +418,7 @@ why = "The visited hero's portrait: the Ranger's hero screen."
 id = "portrait-back"
 situation = "meeting-pair"
 step = "right"
+differing = 0
 inputs = ["click:285,45", "key:enter"]
 why = "The hero screen closed by Enter: the meeting again."
 
@@ -403,6 +426,7 @@ why = "The hero screen closed by Enter: the meeting again."
 id = "portrait-stale"
 situation = "meeting-pair"
 step = "right"
+differing = 0
 inputs = ["click:285,45", "click:452,90", "click:516,386", "key:enter"]
 why = "In the visitor's hero screen its ring put into the backpack's third place, the screen closed: the meeting's worn positions drawn again (the ring gone), its backpack not (swap_backpack_refresh not called, MCL-Q207)."
 
@@ -410,5 +434,51 @@ why = "In the visitor's hero screen its ring put into the backpack's third place
 id = "portrait-right"
 situation = "meeting-pair"
 step = "right"
+differing = 0
 inputs = ["rclick:285,45"]
 why = "The visitor's portrait, the right button pressed and released: its hero screen too (the case takes either button)."
+
+[[screen]]
+id = "buffer-specialty-right"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["rclick:574,61", "hover:298,103"]
+pointer = "keep"
+why = "The visited hero's specialty by the right button, released, then a skill place past the visitor's three: the box's text stays in the buffer (no refresh after the right button's case)."
+
+[[screen]]
+id = "buffer-luck-right"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["rclick:717,55", "hover:298,103"]
+pointer = "keep"
+why = "The visited hero's luck by the right button, released: hero_luck_box's text stays in the buffer (0x4F357F)."
+
+[[screen]]
+id = "buffer-label"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["click:119,70", "hover:298,103"]
+pointer = "keep"
+why = "The experience's number clicked (its hover's empty text in the buffer, no box): the left button's refresh writes its last number (4)."
+
+[[screen]]
+id = "buffer-split"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["click:34,147", "hover:298,103"]
+pointer = "keep"
+why = "The disabled Split clicked: a disabled button passes the press on to the procedure (its case nothing), whose refresh writes the buffer, its last number (4)."
+
+[[screen]]
+id = "buffer-portrait"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["click:285,45", "key:enter", "hover:298,103"]
+pointer = "keep"
+why = "The visitor's hero screen closed: the left button's refresh writes the buffer, its last number (4)."

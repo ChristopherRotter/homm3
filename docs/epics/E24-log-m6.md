@@ -735,3 +735,39 @@ owner the ally's details and army, not its facts), T4b4 the meeting in play. No 
   hero screen does not show; the items in the executable's order and places, before SoD, the
   ally's arrow; the open's fill and "%dk"; every hover text; the buffer through the open).
 
+### M6 T4b2a — the meeting's boxes of a press and its portraits' hero screens (2026-12-09)
+
+On `map-client/e24-m6-t4b2a`. T4b2 cut by the user at its start in three: T4b2a the boxes (this),
+T4b2b the armies' moves, T4b2c the artifacts' moves, the backpacks' arrows and OK's close. No
+engine change.
+
+- **Read** (design §6.17; `docs/exe/map.toml`): `swap_manager_proc` 0x5AFDF0's 0x200 cases (its
+  two jump tables and the index table), the right branches of `swap_army_click`,
+  `swap_worn_click` and `swap_backpack_click`, `swap_manager_create`'s +0x5C and +0x5D, which
+  boxes write the message buffer. Found: the boxes are the hero screen's but the middle primary
+  skills' pictures (the visited hero's value, MCL-Q208), the experience and spell points by
+  their pictures alone, the Spell Book's right press "can't be traded" (GENRLTXT 22), the Quest
+  Log without a right-press text, a stack's dialog without Dismiss; a portrait opens its hero's
+  screen by either button (Dismiss off), after which the backpacks are not drawn again
+  (MCL-Q207); the left button's press runs the refresh, whose numbers overwrite the buffer.
+- **Built:** the hero screen's boxes shared (`h3_map_view::hero::primary_box` and the others,
+  `worn_box`); `meeting::pressed`, `Open::press`/`release`/`right_release`/`key`/`key_up`/`give`/
+  `returned` and `meeting::child` (the hero screen's `Kit`); `hero::Open::hovered`; the key
+  `map.meeting.box.traded`; `h3-map-view meeting` with the hero screen's inputs, a portrait's hero
+  screen hosted by `h3_map_client::hero::Run` (`dismiss` off; `hero::given` and `box_parts`
+  shared); `h3map.py meeting` with presses (the boxes compared as a stack).
+- **Recorded:** twenty-nine new recordings, twenty-seven exact at the first round: every box by
+  either button (the primary skills by number and by picture, the specialty, the experience's
+  picture and its number's none, the spell points, morale, luck, a skill and a place past them,
+  Split's text, the Quest Log's none, a worn artifact, the book, the Angelic Alliance's question,
+  a carried artifact, a stack's and a count's creature dialog), the buffer after a box by either
+  button, after a label's and a disabled button's press, the portraits' hero screens (both
+  heroes, by either button, closed, and the backpack left stale after a move in it). The two
+  others: `box-quests` showed the cursor no box hides (its pointer kept since), `buffer-split`
+  showed the refresh's number (a disabled button passes the left press on: ours since). The
+  twenty-six of T4b1 exact again.
+- **Tests:** `tests/meeting.rs` (every press's box, the ally's none; the boxes over the screen by
+  either button, Enter and Escape, a box that does not lay out, the held creature dialog, the
+  buffer by button, a button's press, the return from a hero screen by either button);
+  `tests/hero.rs` (`hovered`).
+

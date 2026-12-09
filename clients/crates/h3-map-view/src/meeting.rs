@@ -821,9 +821,10 @@ pub fn pressed(meeting: &Meeting, id: u16, right: bool, texts: &Catalogue) -> Op
 /// (design §6.17): the specialty's, the experience's, the spell points' and a secondary skill's
 /// are formatted or copied there (0x5B03AC, 0x5B02EE, 0x5B036B, 0x5B006E), luck's too
 /// (`hero_luck_box` 0x4F357F); the others' are not (morale's, a primary skill's, an artifact's
-/// and a button's: their texts' own strings). *Not built:* the held creature dialog's lines write
-/// it too (`creature_dialog_attack_line` 0x5F5340 and the others), their last not read: the buffer
-/// is kept across it.
+/// and a button's: their texts' own strings). It stays there after a right press alone: the left
+/// button's runs `swap_screen_refresh` after its case, whose numbers overwrite it. *Not built:*
+/// the held creature dialog's lines write it too (`creature_dialog_attack_line` 0x5F5340 and the
+/// others), their last not read: the buffer is kept across it.
 fn leaves_buffer(id: u16) -> bool {
     let side = |first: u16| sided(id, first, 1).is_some();
     side(SPECIALTY)
@@ -996,10 +997,14 @@ impl Open {
     }
 
     /// A button pressed at `point`, the right (`right`) or the left: a modal box over the screen
-    /// takes the left; else the press's box, dialog or hero screen ([`pressed`]), the buffer
-    /// taking a box's text where the original formats it there ([`leaves_buffer`]). Unlike the
-    /// hero screen's, the press leaves the last move's item (the window manager's +0x3C) as it
-    /// was: the procedure writes it at a move alone.
+    /// takes the left; an enabled button takes the left itself (its click: T4b2b's and T4b2c's; a
+    /// disabled one passes it on, recorded: `buffer-split`); else the
+    /// press's box, dialog or hero screen ([`pressed`]). The buffer then: the right button's box's
+    /// text where the original formats it there ([`leaves_buffer`]); after the left button's case
+    /// the refresh's last number (`swap_screen_refresh` 0x5B0EF0 from 0x5B060C, a hero screen's
+    /// at its return: [`Self::returned`]). Unlike the hero screen's, the press leaves the last
+    /// move's item (the window manager's +0x3C) as it was: the procedure writes it at a move
+    /// alone.
     pub fn press(&mut self, point: [i32; 2], right: bool, texts: &Catalogue) -> Answer {
         if let Some(child) = &mut self.child {
             let Child::Told(open) = child else {
@@ -1014,9 +1019,14 @@ impl Open {
         let Some(id) = self.item_at(point) else {
             return Answer::Nothing;
         };
-        match pressed(&self.meeting, id, right, texts) {
+        let message = &self.window.message;
+        let enabled = |button: u16| !message.shown.state(button).disabled;
+        if !right && message.dialog.button_at(point).is_some_and(enabled) {
+            return Answer::Nothing;
+        }
+        let answer = match pressed(&self.meeting, id, right, texts) {
             Some(Pressed::Told(told)) => {
-                if leaves_buffer(id) {
+                if right && leaves_buffer(id) {
                     self.buffer.clone_from(&told.text);
                 }
                 let style = match (told.asks, right) {
@@ -1027,9 +1037,13 @@ impl Open {
                 Answer::Open(Opening::Told(told, style))
             }
             Some(Pressed::Creature(side, slot)) => Answer::Open(Opening::Creature(side, slot)),
-            Some(Pressed::Hero(side)) => Answer::Hero(side),
+            Some(Pressed::Hero(side)) => return Answer::Hero(side),
             None => Answer::Nothing,
+        };
+        if !right {
+            self.buffer = opening_buffer(&self.meeting, texts);
         }
+        answer
     }
 
     /// A box's `outcome`: its close ends the press (a question's yes too: the assembly and the
@@ -1099,13 +1113,15 @@ impl Open {
     /// the items the original leaves as they were ([`kept`]: the backpacks always, MCL-Q207; with
     /// the right button the primary skills, the armies and the worn positions too); the status
     /// line kept; the item the hero screen's last mouse move named its `hovered` (the window
-    /// manager's +0x3C, none when it had none: kept). *Not built:* the message buffer the hero
-    /// screen leaves (its refresh's and hover's formats, not read): kept.
+    /// manager's +0x3C, none when it had none: kept); with the left button the message buffer the
+    /// refresh's last number ([`opening_buffer`]). *Not built:* the buffer the hero screen leaves
+    /// after the right button's (its refresh's and hover's formats, not read): kept.
     pub fn returned(
         &mut self,
         window: MessageBox,
         meeting: Meeting,
         (hovered, right): (Option<Option<u16>>, bool),
+        texts: &Catalogue,
     ) {
         let old = core::mem::take(&mut self.window.message.shown);
         let status = old.texts.get(&STATUS).cloned().unwrap_or_default();
@@ -1138,6 +1154,9 @@ impl Open {
             take(id);
         }
         shown.texts.insert(STATUS, status);
+        if !right {
+            self.buffer = opening_buffer(&meeting, texts);
+        }
         self.meeting = meeting;
         if let Some(hovered) = hovered {
             self.last = Some(hovered);

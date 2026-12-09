@@ -239,8 +239,11 @@ today (`MCL-STUB-7`, narrowed per window).
   exchange hosted in play as the army dialog), T4b the meeting (cut at its start with the user,
 2026-12-09: T4b1 the screen as it opens and its status line, **done** 2026-12-09 (twenty-six
 recordings exact; the line keeps the message buffer over a skill place past the hero's skills),
-T4b2 its boxes and every move, T4b3 an ally's hero's facts in the engine's view (`cross-lane`, the
-user's consent at the cut), T4b4 the meeting in play)); T5
+T4b2 its boxes and every move (cut at its start with the user, 2026-12-09: T4b2a the boxes of a
+press and the portraits' hero screens, **done** 2026-12-09 (twenty-nine recordings exact; the
+backpacks not drawn again after a hero screen, MCL-Q207), T4b2b the armies' moves, T4b2c the
+artifacts' moves, the arrows and OK's close), T4b3 an ally's hero's facts in the engine's view
+(`cross-lane`, the user's consent at the cut), T4b4 the meeting in play)); T5
   the spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
   [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).
