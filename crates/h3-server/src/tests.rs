@@ -37,6 +37,7 @@ mod seats;
 mod upload;
 mod watch;
 mod whole;
+mod whole_computers;
 mod whole_end;
 mod whole_leave;
 

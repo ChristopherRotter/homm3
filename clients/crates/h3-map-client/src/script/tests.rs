@@ -1,8 +1,8 @@
 use h3_game::GameRuleset;
 
 use super::*;
-use crate::hot_seat::UNLIMITED;
 use crate::hot_seat::tests::hero;
+use crate::hot_seat::{HotSeat, UNLIMITED};
 use crate::play::tests::{AMBUSH, MapFile, PEASANTS, TWO, peasants};
 use crate::play::{Game, begin};
 
@@ -144,7 +144,8 @@ fn a_line_out_of_turn_or_out_of_reach_stops_the_script() {
     );
     assert_eq!(
         error("0 to 0 30,30,0"),
-        "line 1 (colour 0): hero 0 does not reach 30,30,0 today"
+        // E24 M8 T4b: with the nearest tile it reaches, for a script written anew.
+        "line 1 (colour 0): hero 0 does not reach 30,30,0 today (its nearest today: 6,6,0)"
     );
     assert_eq!(error("5 end-turn"), "line 1: player 5 is no human");
     assert_eq!(error("0 auto"), "line 1 (colour 0): no battle is held");

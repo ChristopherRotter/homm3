@@ -345,6 +345,7 @@ fn without_anonymous_play_a_game_waits_for_the_login() {
         size: 1,
         player: 0,
         spectators: None,
+        computers: Vec::new(),
     };
     let list = ClientMessage::ListGames { seq: 1 };
     let mut c = greeted(false);

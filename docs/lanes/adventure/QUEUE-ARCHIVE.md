@@ -4,6 +4,12 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Completed tasks (the "Tasks" text as it stood on 2026-10-24)
 
+*(Moved 2026-12-09, E12 T14a: cut in two by the user (decision 51); T14a done, `adventure/e12-t14a`, `cross-lane`; the record `docs/epics/E12-log.md`; T14b queued with the rules.)* **E12 T14 — the quests' model** (design note §18, §19, §24). **Scope:** the kinds `SeerHut` (tag 55)
+and `QuestGuard` (tag 56; adventure part v32), `Holds::Quest` and the setup's checks, the quests'
+state (adventure state hash v34), the identifiers resolved at the build, the nine checks with
+A-68's creature test; ADV-QST-001, -002, -009; tests by setup (no class typed). **Depends on:** T13
+(done). **Status:** ready. T15 to T20 follow in the epic's order (`E12-map-objects.md`, "Increment 2").
+
 *(Moved 2026-12-09, E12 T12: done whole (decision 45), `adventure/e12-t12`, docs only; the record `docs/epics/E12-log.md`; T13, T13b, T14 next.)* **E12 T12 — increment 2's design note and drafts** (the quests; the epic's "Increment 2").
 **Scope:** the design note `E12-design.md` from §18 on survey §1 (the quest record, the nine
 checks, the three takes, the Seer's visit and its reward through the army dialog, the deadline,
@@ -4411,3 +4417,12 @@ Archive of the lane's finished and informational entries: `QUEUE-ARCHIVE.md` (gr
   <target>` and the replay format **v37** (`h3-sim`'s `REPLAY_FORMAT_VERSION`, every golden's
   `format` line, nothing else moved); `h3-map`'s plans: `town_builds` probes the gate to each town
   and one past them, `check_town_gate` reads a listed one.
+
+## Inbox note read by E12 T14a (moved 2026-12-09: informational, nothing to do)
+
+- 2026-12-08 (`map-client-sub2`, E24 M7 T4c2's follow-up, `cross-lane`; informational): #1523's
+  `h3-towns` fix (only a horde is offered as its upgraded horde, TWN-BLD-003) moved four of your
+  workloads, re-baselined on `master` with the reasons in their descriptions:
+  `legal-heroes-36` -26.06 %, `legal-towns-36` -14.49 %, `legal-trades-36` -13.05 % (the
+  refusal's `offered_as` search no longer runs for non-hordes) and `day-start-builds-36` +3.53 %
+  (same shape: the random games now build upgraded dwellings beside hordes).

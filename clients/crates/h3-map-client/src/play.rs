@@ -75,7 +75,8 @@ use h3_sdl::{Config, Window};
 
 use crate::files;
 use crate::held::Read;
-use crate::hot_seat::{self, HotSeat, Left};
+use crate::host::Host as GameHost;
+use crate::hot_seat::{self, HotSeat, Left, Seats};
 use crate::paint::Seated;
 use crate::window::{self, Ended, Host, Source};
 use h3_map_view::clock::{ChatLine, Warning};
@@ -1245,7 +1246,7 @@ pub fn headless(hot: &mut HotSeat<'_>, turns: u32) -> Result<Vec<String>, String
 
 /// Whose turn runs in `hot`, and its day, as its seat's view has it; a level-up that holds the
 /// game named as its (E24 M5 T8, F6, R6-2: a battle's defender that won, in the attacker's turn).
-pub(crate) fn in_turn(hot: &HotSeat<'_>) -> String {
+pub(crate) fn in_turn<H: GameHost>(hot: &Seats<H>) -> String {
     let Some(seat) = hot.turn().and_then(|p| hot.seat(p)) else {
         return "no human's turn runs".into();
     };
