@@ -260,11 +260,9 @@ impl AdventureState {
     #[cold]
     #[inline(never)]
     pub(crate) fn added_live(&self, pos: Pos, mut tile: StaticTile) -> StaticTile {
-        let Some(added) = self.added.as_deref() else {
-            return tile;
-        };
-        tile.hole |= added.holes.get(pos);
-        if added.covers.get(pos) {
+        let added = self.added.as_deref();
+        tile.hole |= added.is_some_and(|added| added.holes.get(pos));
+        if added.is_some_and(|added| added.covers.get(pos)) {
             let (blocked, visitable) = self
                 .added_on_map()
                 .map(|(_, object)| object.covers(pos))
