@@ -42,7 +42,7 @@ tasks in `sub1/QUEUE.md` and `sub2/QUEUE.md` (the epic's "The parallel plan"); t
 M8 (M5's follow-ups done 2026-12-05; MCL-Q97 (b), the user's addition, done 2026-12-05). **M8** refined with the user
 at T0 (2026-12-05): its scope, decisions, exit and task cut in the epic's M8 section. T1 cut in two by
 the user at its start (2026-12-05): T1a (the inventory, design §8.2) done with T2a (the ADR draft,
-accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b done 2026-12-07 (T2b1, T2b2, T2b3a, T2b3b1 2026-12-06, T2b3b2 and T2b3c 2026-12-07; its entry in `QUEUE-ARCHIVE.md`); T2c cut in three by the user at its start (2026-12-07): T2c1 done 2026-12-07 (its entry in `QUEUE-ARCHIVE.md`); T2c2 cut in two by the user at its start (2026-12-08): T2c2a done 2026-12-08, T2c2b (kept whole by the user) done 2026-12-08 (their entries in `QUEUE-ARCHIVE.md`); T2c3 cut in two by the user at its start (2026-12-08): T2c3a done 2026-12-08 (its entry in `QUEUE-ARCHIVE.md`), T2c3b (kept whole by the user) done 2026-12-08: **T2c done** (T2c's entry in `QUEUE-ARCHIVE.md`). T3 (the wire's gaps) cut in five by the user at its start (2026-12-08; design-m8 §8.11): T3a (the decision views, the session's `GameDecision`) done 2026-12-08; T3b (the map's texts and a guards' question's first stack, kept whole by the user) done 2026-12-08; T3c (a hero's facts, kept whole by the user, the session's `GameFacts`) done 2026-12-08; T3d (an own hero's army, kept whole by the user, the session's `GameArmies`) done 2026-12-09; T3e cut by the user at its start (2026-12-09): T3e1 (an own hero's details, the session's `GameDetails`; `Told::Ended` retired) done 2026-12-09, `SRV-STUB-10` deferred until a view needs it: **T3 done**; T4 (a headless client of a whole game) cut in three by the user at its start (2026-12-09; below): T4a done 2026-12-09, next T4b; Auto Combat (MCL-Q98) T6's. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
+accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b done 2026-12-07 (T2b1, T2b2, T2b3a, T2b3b1 2026-12-06, T2b3b2 and T2b3c 2026-12-07; its entry in `QUEUE-ARCHIVE.md`); T2c cut in three by the user at its start (2026-12-07): T2c1 done 2026-12-07 (its entry in `QUEUE-ARCHIVE.md`); T2c2 cut in two by the user at its start (2026-12-08): T2c2a done 2026-12-08, T2c2b (kept whole by the user) done 2026-12-08 (their entries in `QUEUE-ARCHIVE.md`); T2c3 cut in two by the user at its start (2026-12-08): T2c3a done 2026-12-08 (its entry in `QUEUE-ARCHIVE.md`), T2c3b (kept whole by the user) done 2026-12-08: **T2c done** (T2c's entry in `QUEUE-ARCHIVE.md`). T3 (the wire's gaps) cut in five by the user at its start (2026-12-08; design-m8 §8.11): T3a (the decision views, the session's `GameDecision`) done 2026-12-08; T3b (the map's texts and a guards' question's first stack, kept whole by the user) done 2026-12-08; T3c (a hero's facts, kept whole by the user, the session's `GameFacts`) done 2026-12-08; T3d (an own hero's army, kept whole by the user, the session's `GameArmies`) done 2026-12-09; T3e cut by the user at its start (2026-12-09): T3e1 (an own hero's details, the session's `GameDetails`; `Told::Ended` retired) done 2026-12-09, `SRV-STUB-10` deferred until a view needs it: **T3 done**; T4 (a headless client of a whole game) cut in three by the user at its start (2026-12-09; below): T4a done 2026-12-09, T4b (kept whole by the user) done 2026-12-09, next T4c; Auto Combat (MCL-Q98) T6's. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
 is that sub-lane's to take.
 
 ### E24 M8 T4 — a headless client of a whole game
@@ -68,15 +68,15 @@ Cut in three by the user at its start (2026-12-09), each its own pull request; t
 - **Out:** play by script, the computer's colours (T4b); a re-join, the seat's record (T4c); a
   battle seat's numbers over the wire and Auto Combat (T4b, T6; MCL-Q98); accounts (E28).
 
-#### T4b — Judgement Day by script over the wire (outline)
+#### T4b — Judgement Day by script over the wire (**done** 2026-12-09; design-m8 §8.17, the log's "M8 T4b")
 
-- The script's lines of the seat's own player over a `Remote` (its turn waited for, walks by
-  `GameQuery::Moves`, battles by `battle` lines through the battle client's seat, numbered by the
-  connection; `auto` T6's, so the Griffins fought by `battle` lines); **the creator names the
-  colours the computer plays** (the user, 2026-12-09: `UploadMap` and `CreateMapGame` carry them,
-  the server hands them to its computer at the start as a resigned colour's; `cross-lane`, the
-  server lane told; the original's scenario screen sets them too, T7); two clients on a local
-  `h3-server` play Judgement Day to day 8 (a runner script).
+- Kept whole by the user. The creator names the colours the computer plays (protocol v131, built
+  as the original's scenario screen builds them, the user's choice over a hand-over at the start);
+  the operator's pinned `seeds` (the user's choice; ADR-0018 point 8 amended, `shared/` #1582); the
+  script over a `Remote` (its waits, a battle numbered by the connection, `MCL-STUB-31` narrowed to
+  Auto Combat), `connect --computer --script`, the plain player fighting its battles; the runner
+  `clients/map/games/judgement-day.online.sh` with its own script (the server's computer plays
+  Purple, so the hot seat's lines were rewritten from day 4).
 
 #### T4c — re-join and the seat's record (outline)
 

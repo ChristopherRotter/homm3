@@ -8,6 +8,23 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-09 (the map-client lane, E24 M8 T4b, `map-client/e24-m8-t4b`, `cross-lane` with the
+  user's consent; **changed in your crates, for your review; nothing to build**): protocol
+  **v131**: `CreateMapGame` and `UploadMap` carry `computers` (players by index; the user: the
+  creator names the colours the server's computer plays, built as the original's scenario screen
+  builds them). `lobby::seats` checks them (`Refusal::BadComputers`: not another player of the map,
+  or one twice; a host's map's at its last piece) and lists only the humans' seats open;
+  `whole::Prepared::computers` builds them `PlayerSetup::human` false (the computer row of starting
+  resources), the journal's first line keeps them as its replay's players (none written when every
+  player is human: older journals read as before) and the archived replay holds them;
+  `GameSession::join` starts the game once the humans' seats are held and refuses a computer's seat
+  `HandedOver`, `open_seats` leaves them out, the start drives the system's steps (a computer
+  acting first plays at once). **`seeds` is an operator's key now** (`[[map]]`, `[[host_rules]]`;
+  the user's choice for the map client's runner on a real server): none by default, a warning at
+  start for each (`whole::pinned_seeds`); ADR-0018 point 8 and `06-security.md` amended in
+  `shared/e24-m8-t4b-seeds`. Tests: `tests/whole_computers.rs`, `game_players`' two, `lobby`'s one,
+  `host_map`'s config. Design: `docs/epics/E24-design-m8.md` §8.17.
+
 - 2026-12-09 (the map-client lane, E24 M8 T3e1, `map-client/e24-m8-t3e1`, `cross-lane` with the
   user's consent; **changed in your crates, for your review; nothing to build**): protocol
   **v130**, `ServerMessage::GameDetails { n, details }` (`wire::game::DetailsTold`: a hero with its

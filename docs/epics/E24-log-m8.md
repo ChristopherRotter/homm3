@@ -711,3 +711,37 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   `base`, `ab`, `sod`, faithful): two `h3-map-view connect` processes, Red uploading the duel map
   (one piece of the server's 3 039 bytes) and Blue joining, both `content: Same`, three End Turns
   each, both stopping at day 4's start. Not a fixture: T4b's runner script makes it one.
+
+### M8 T4b — Judgement Day by script over the wire (2026-12-09)
+
+- **The cut and the user's choices** (design §8.17): T4b kept whole (offered two or three parts);
+  a colour named the computer's built as the original's scenario screen builds it (offered: handed
+  over at the start, the human row of resources); the server's seeds pinned by its operator
+  (offered: the battles by a plain policy, each run different; the runner in-process only); the
+  online script written now by iteration (offered: days 1 to 3, the rest a follow-up). The
+  original data staged at the session's start (the PC leaving); the VM restarted during the
+  server's tests (nothing lost).
+- **Built, the server** (`cross-lane`): protocol v131, `computers` in `CreateMapGame` and
+  `UploadMap`, `Refusal::BadComputers`, `lobby::seats`; `whole::Prepared::computers`, the setup's
+  flags, the journal's first line and the archived replay's players; `GameSession::join` and
+  `open_seats` count the humans' seats only, the start drives the system's steps; `seeds` an
+  operator's key (`whole::pinned_seeds` warns at start). Tests: `tests/whole_computers.rs` (an
+  offer's game through a restart, an upload's archived replay verifying, the refusals),
+  `game_players`' two (no seat, the computer player from day 1; a computer acting first),
+  `lobby`'s one, `host_map`'s config; h3-protocol 273 and h3-server 206 green.
+- **Built, the client**: `Host::seat_number`, `whole`, `wait`; `Remote`'s battle numbers;
+  `Seats` keeping a piecemeal host's openings, a seat's own command folding its own frames;
+  `crate::script` generic over the host (the waits), `Run::fight` (the plain player's battle);
+  `h3-map-view connect --computer --script`, the plain player fighting its battles, a walk out of
+  reach naming its nearest tile; `MCL-STUB-31` narrowed to Auto Combat; the runner
+  `clients/map/games/judgement-day.online.sh` and its script `judgement-day.online.txt`. Loopback
+  tests: three new (a computer's colour, two humans' battle by their scripts, a battle without
+  lines), one changed (a battle seat's number); h3-map-client 130 green.
+- **Found:** over the wire a battle's opening and its `Snapshot` came in two reads, and the seats
+  took the battle for one only seen (both clients then waited a minute); a battle seat's turn shows
+  only once its turn's targets are answered, which a loop that waited first never served; the plain
+  player's first aim (the other side's edge, then the nearest stack by the empty field's distance)
+  walked the stacks past each other or into the obstacles: the aim is the steps around them. Over
+  the wire the hot seat's Judgement Day stops fitting from day 4: the server's computer plays
+  Purple (two heroes in the map's middle from day 2, their own battles there).
+- **The runner:** RUNNER-RESULTS

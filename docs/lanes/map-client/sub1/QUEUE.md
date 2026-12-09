@@ -124,6 +124,13 @@ screen as it opens with its status line, then its boxes and moves, then an ally'
 
 ## Inbox
 
+- 2026-12-09 (the lane, E24 M8 T4b, `map-client/e24-m8-t4b`; **nothing to change; merge `master`
+  before your next push**): `host::Host` has three more methods (`seat_number`, `whole`, `wait`;
+  `Local`'s: the number itself, `true`, `false`), `Remote::wait` is the trait's now, and
+  `crate::script` and `play::in_turn` are generic over the seats' host; the hot seat's behaviour is
+  unchanged (its tests as before). Protocol v131: `CreateMapGame` and `UploadMap` carry
+  `computers` (design-m8 §8.17).
+
 - 2026-12-09 (the lane, E24 M8 T3e1, `map-client/e24-m8-t3e1`; **for your screens, nothing to
   change; merge `master` before your next push**): the session tells each seat its own heroes'
   details when they changed (`ServerMessage::GameDetails`, protocol v130, design-m8 §8.15;
