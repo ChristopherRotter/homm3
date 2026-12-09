@@ -261,15 +261,39 @@ pub fn own_facts(
     rules: &GameRuleset,
     player: PlayerId,
 ) -> Vec<(HeroId, HeroFacts)> {
-    let parts: Vec<Parts<'_>> = own_heroes(state, player)
+    derive(
+        rules,
+        &own_parts(state, player),
+        towns_given(state, rules, player),
+    )
+}
+
+/// The facts of `hero`, a hero on the map, as its owner has them (GAM-HER-004): [`own_facts`]'
+/// derivation for it alone, with what its owner's towns give and the Angelic Alliance's flag of
+/// all its owner's heroes; none for a hero not on the map or whose details break the hero model.
+/// What [`crate::observe`] gives the visitor's owner of its open meeting's ally's hero
+/// (GAM-TEM-003; E24 M6 T4b3a: the exchange screen's other hero's primary skills, morale, luck
+/// and most spell points, as the original's screen reads them off the hero).
+// rule: GAM-HER-004, GAM-TEM-003
+#[must_use]
+pub fn hero_facts_of(state: &GameState, rules: &GameRuleset, hero: HeroId) -> Option<HeroFacts> {
+    let owner = state.adventure().hero(hero)?.owner;
+    let parts = own_parts(state, owner);
+    let alliance = alliance_of(&parts);
+    let towns = towns_given(state, rules, owner);
+    (parts.iter().find(|h| h.id == hero)).and_then(|h| derive_one(rules, h, towns, alliance))
+}
+
+/// The parts of `player`'s own heroes' facts, borrowed from `state`, in [`own_heroes`]' order.
+fn own_parts(state: &GameState, player: PlayerId) -> Vec<Parts<'_>> {
+    own_heroes(state, player)
         .map(|hero| Parts {
             id: hero.id,
             details: state.hero(hero.id),
             bonuses: state.adventure().visit_marks(hero.id).bonuses(),
             army: &hero.army,
         })
-        .collect();
-    derive(rules, &parts, towns_given(state, rules, player))
+        .collect()
 }
 
 /// What `player`'s towns give every hero of its (TWN-GRB-002; E09 T83b): the morale and luck of
@@ -311,26 +335,41 @@ struct Parts<'a> {
 fn derive(
     rules: &GameRuleset,
     heroes: &[Parts<'_>],
-    (town_morale, town_luck): TownsGiven,
+    towns: TownsGiven,
 ) -> Vec<(HeroId, HeroFacts)> {
-    let alliance = (heroes.iter()).any(|h| h.details.is_some_and(wears_alliance));
+    let alliance = alliance_of(heroes);
     let mut facts: Vec<(HeroId, HeroFacts)> = (heroes.iter())
-        .filter_map(|h| {
-            h.details.and_then(|details| {
-                let bonuses = BattleBonuses {
-                    town_morale,
-                    town_luck,
-                    ..h.bonuses.battle()
-                };
-                derive_battle_hero(details, bonuses, rules.core())
-                    .ok()
-                    .map(|hero| (h.id, hero_facts(rules, details, &hero, h.army, alliance)))
-            })
-        })
+        .filter_map(|h| derive_one(rules, h, towns, alliance).map(|facts| (h.id, facts)))
         .collect();
     // A hero's id is unique (ADR-0003 §9).
     let _ = h3_kernel::order::sort_by_unique_key(&mut facts, |&(id, _)| id);
     facts
+}
+
+/// Whether any of a player's `heroes` wears the Angelic Alliance (as [`alliance_worn`]).
+fn alliance_of(heroes: &[Parts<'_>]) -> bool {
+    (heroes.iter()).any(|h| h.details.is_some_and(wears_alliance))
+}
+
+/// The facts of one of a player's heroes `h` (GAM-HER-004), as [`derive`] gives them with what
+/// the player's `towns` give and its heroes' Alliance flag `alliance`; none for a hero whose
+/// details break the hero model.
+fn derive_one(
+    rules: &GameRuleset,
+    h: &Parts<'_>,
+    (town_morale, town_luck): TownsGiven,
+    alliance: bool,
+) -> Option<HeroFacts> {
+    h.details.and_then(|details| {
+        let bonuses = BattleBonuses {
+            town_morale,
+            town_luck,
+            ..h.bonuses.battle()
+        };
+        derive_battle_hero(details, bonuses, rules.core())
+            .ok()
+            .map(|hero| hero_facts(rules, details, &hero, h.army, alliance))
+    })
 }
 
 /// Whether a morale or luck effect on `affects` reaches the hero's own stacks.

@@ -24,7 +24,7 @@ use h3_heroes::{HeroDetails, PrimarySkill, SlotState};
 use crate::command::GameEvent;
 use crate::conditions::ConditionsView;
 use crate::end::{Defeat, GameResult, Score};
-use crate::facts::{HeroFacts, own_facts};
+use crate::facts::{HeroFacts, hero_facts_of, own_facts};
 use crate::garrisons::{MapGarrisonView, garrison_views, lost_garrisons, revealed};
 use crate::looks::HeroLooks;
 use crate::town::puzzle::ObeliskCount;
@@ -477,7 +477,9 @@ pub struct HeroInfo {
     /// Its facts, for its owner only (GAM-HER-004, E24 M6 T1b1): its morale and luck effects
     /// with their sources and each stack's numbers, morale and luck with it, as the creature
     /// dialog on the map shows them ([`crate::hero_facts`]); none for a hero whose details break
-    /// the hero model.
+    /// the hero model. Since E24 M6 T4b3a also for the visitor's owner while its meeting with this
+    /// hero, an ally's, is open, as its owner has them (GAM-TEM-003, [`crate::hero_facts_of`]:
+    /// the exchange screen's other hero's primary skills, morale, luck and most spell points).
     pub facts: Option<HeroFacts>,
 }
 
@@ -680,7 +682,8 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
 /// ally's hero, with its details and army (GAM-TEM-003); since E10 T3b2 each hero of an ally of
 /// the viewer with its army (GAM-TEM-004), which a game without teams never looks for; since E24
 /// M6 T1b1 each of its own with its facts (GAM-HER-004: [`own_facts`] of the viewer, its heroes
-/// with their armies, by id).
+/// with their armies, by id); since E24 M6 T4b3a `ally` with its facts too, as its owner has them
+/// ([`hero_facts_of`], GAM-TEM-003).
 fn hero_infos(
     (state, rules): (&GameState, &GameRuleset),
     (viewer, ally): (PlayerId, Option<HeroId>),
@@ -716,10 +719,13 @@ fn hero_infos(
                 army: (allied || met)
                     .then(|| adventure.hero(id).map(|on| on.army.clone()))
                     .flatten(),
-                facts: own
-                    .then(|| facts.binary_search_by_key(&id, |&(hero, _)| hero).ok())
-                    .flatten()
-                    .map(|at| facts[at].1.clone()),
+                facts: if met {
+                    hero_facts_of(state, rules, id)
+                } else {
+                    own.then(|| facts.binary_search_by_key(&id, |&(hero, _)| hero).ok())
+                        .flatten()
+                        .map(|at| facts[at].1.clone())
+                },
             })
         })
         .collect()

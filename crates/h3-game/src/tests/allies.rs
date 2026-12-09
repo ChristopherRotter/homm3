@@ -102,7 +102,8 @@ fn a_step_toward_an_ally_s_hero_opens_the_visitor_s_meeting_with_that_hero_shown
         (game.meeting(BLUE), game.meeting_ally_of(BLUE)),
         (None, None)
     );
-    // While it is open red sees blue's hero's details and army; blue its own as before.
+    // While it is open red sees blue's hero's details and army, and since E24 M6 T4b3a its facts
+    // as blue has them; blue its own as before.
     let seen = info(&game, &rules, RED, SECOND);
     assert_eq!(seen.details.as_deref(), game.hero(SECOND));
     assert_eq!(seen.army, Some(vec![imp(0, 3)]));
@@ -111,14 +112,29 @@ fn a_step_toward_an_ally_s_hero_opens_the_visitor_s_meeting_with_that_hero_shown
         (own.details.as_deref(), own.army),
         (game.hero(SECOND), None)
     );
+    assert!(own.facts.is_some());
+    assert_eq!(seen.facts, own.facts);
+    assert_eq!(seen.facts, hero_facts_of(&game, &rules, SECOND));
+    assert_eq!(
+        own_facts(&game, &rules, BLUE)
+            .into_iter()
+            .find(|&(hero, _)| hero == SECOND)
+            .map(|(_, facts)| facts),
+        own.facts
+    );
     assert_eq!(
         observe(&game, &rules, Viewer::Player(RED)).decision,
         Some(DecisionView::Meeting { heroes })
     );
-    // Closed, red's view of its details ends; its army stays, an ally's (GAM-TEM-004).
+    // Closed, red's view of its details and facts ends; its army stays, an ally's (GAM-TEM-004).
     run(&mut game, &rules, RED_ACTOR, CLOSE).unwrap();
     let seen = info(&game, &rules, RED, SECOND);
-    assert_eq!((seen.details, seen.army), (None, Some(vec![imp(0, 3)])));
+    assert_eq!(
+        (seen.details, seen.army, seen.facts),
+        (None, Some(vec![imp(0, 3)]), None)
+    );
+    // A hero not on the map has none.
+    assert_eq!(hero_facts_of(&game, &rules, HeroId::new(99)), None);
     // An own hero's meeting tells no part (`exchanges.rs`); another team's is a battle.
     let mut apart = GameState::new(&rules, &setup_of(&rules, false), 1).unwrap();
     let events = meet(&mut apart, &rules);
@@ -172,6 +188,13 @@ fn onto_an_ally_s_hero_in_a_meeting_only_gifts_pass_each_told_to_its_owner() {
         info(&game, &rules, RED, SECOND).army,
         Some(vec![imp(0, 3), imp(1, 4)])
     );
+    // Its facts follow the gift (E24 M6 T4b3a): the new stack's, as blue has them.
+    let facts = info(&game, &rules, RED, SECOND).facts.unwrap();
+    assert_eq!(
+        facts.stacks.iter().map(|s| s.slot).collect::<Vec<_>>(),
+        [0, 1]
+    );
+    assert_eq!(Some(facts), info(&game, &rules, BLUE, SECOND).facts);
     // The band from red's backpack onto blue's hero's free ring position, the charm into its
     // backpack: red's removal told to red, blue's hero's placement to blue and red.
     let ring = art(&rules, "t:ring");
