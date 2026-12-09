@@ -21,8 +21,8 @@ again at its start). Branches `map-client/e24-m7-t6<part>`.
   `TownCommand::BuyWarMachine`), the Skeleton Transformer's (a Necropolis's 22;
   `TownCommand::Transform`), the description boxes of the buildings that open nothing (an OK box;
   **the Grail's building 26 added by the user**, E09 T83 having built it). In parts: **T6a1** the
-  code read, **done** (design §7.37; the log's "M7 T6a1"); **T6a2** recorded (`h3map.py`'s
-  windows, stills and sequences of both dialogs and the boxes); **T6a3** drawn (`h3-map-view`'s
+  code read, **done** (design §7.37; the log's "M7 T6a1"); **T6a2** recorded, **done** (design
+  §7.38; the log's "M7 T6a2": ten town sequences, `drawn = false`); **T6a3** drawn (`h3-map-view`'s
   `town::smith`, `town::transformer`, the OK boxes, their sequences exact); **T6a4** in play (both
   commands through the session, the Transformer's holding area mapped onto `Transform`; play
   games read back exact; `MCL-STUB-7` narrowed to the buildings below).

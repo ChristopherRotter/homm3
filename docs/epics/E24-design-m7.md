@@ -2070,7 +2070,8 @@ targets, Convert's and Cancel's work) are E09's (`E09-trades.md` §4, §7; E09 d
   `CannotPay` and `HasWarMachine`).
 - **The clock:** the frame deadline now + 100 ms at the opening; at each deadline the machine's
   frame + 1 (modulo the group's count, `dialog_def_set_frame`), the deadline + max(100, the
-  lateness), the dialog redrawn.
+  lateness), the dialog redrawn. The Ballista's and the Ammo Cart's standing groups hold one frame
+  (T6a2: the deadline moves every 100 ms, the frame stays 0, the screen unchanged).
 - **The hover** (a mouse move onto another item than +0x60's): over Buy GENRLTXT 596 "Build %s",
   over Cancel 597 "Don't build %s" (the creature's singular name), else the empty text, into the
   status text, its area shown. **The right press** on any item: the machine artifact's description
@@ -2101,8 +2102,9 @@ targets, Convert's and Cancel's work) are E09's (`E09-trades.md` §4, §7; E09 d
   "The %s will become %s", or 491 / 492 when the creature is its own target (the singular name
   for a count of 1, else the plural; the target's likewise); none for an empty slot.
 - **The presses** (`transformer_slot_click`, E09 T52): the right press, or a left press on the
-  selected slot, the creature type's dialog (`creature_type_dialog_create` at (119, 32): held for
-  the right, modal for the left; M6's, as the hire dialog's cards). Nothing selected: the slot
+  selected slot, the creature type's dialog (`creature_type_dialog_create` with 119, 32 as the
+  hire dialog's cards; recorded centred at (251, 144), 298 × 311, T6a2): held for the right, modal
+  for the left; M6's. Nothing selected: the slot
   selected and its frame shown (an empty one too). A slot selected: the same creature merges into
   the pressed slot, a different one (or an empty slot) swaps; the frame hidden, both slots drawn
   again; Convert enabled while a holding stack's target differs from it, Move all while the given
@@ -2139,3 +2141,37 @@ worn, a Stronghold's both buildings, the no-visitor box; the hover, the right pr
 purchase box, Cancel, the clock over a few frames); the Transformer (a visitor's army and a
 garrison's, a selection, a merge, a swap, Move all, Convert, Cancel, the hover, a right press);
 the description OK boxes of each faction's buildings above and the Grail's.
+
+### 7.38 The town-only windows recorded (M7 T6a2, 2026-12-09)
+
+In the same session as T6a1 (T6a taken whole). Recorded as town sequences (no stills: the
+sequences' frames hold every state the stills would), each twice, the second run `ok`.
+
+- **Harness:** the screen kinds `smith` and `transformer` (`h3adv.SMITH_VTABLE` 0x6438CC,
+  `TRANSFORMER_VTABLE` 0x641694); their items over the town screen kept with their DEF frames
+  (`service_over_items`: the Transformer's slots' and custom buttons' vtables too) and labelled with
+  `h3lod.label`'s `hall = "services"` (the windows' set with TCommand's records, JKTEXT's lines and
+  Help.txt's two fields); the Blacksmith's machine apart (`machine`: its item 6's frame), its frame
+  deadline waited for as the fort's (`town_overdue`). `test_h3map`'s `ServiceWindows` (three
+  tests).
+- **Situations:** `castle-smith` (the Blacksmith, the Silo and the Grail's building; a visitor with
+  no war machine), `castle-smith-worn` (the visitor wears a Ballista), `stronghold-smith` (the
+  Blacksmith and the Ballista Yard), `stronghold-smith-none` (no visitor; the Hall of Valhalla),
+  `necropolis-transformer` (the Veil of Darkness and the Transformer; Pikemen in two stacks,
+  Walking Dead, Skeletons, a Green Dragon), `necropolis-transformer-garrison` (no visitor; the
+  town's Archers and Skeleton Warriors). A visitor's town holds no building whose visit shows a box
+  at the opening (a first try with the Hall of Valhalla showed its +1 Attack box at 250 ms).
+- **Sequences** (`map/town/sequences.toml`, `drawn = false` until T6a3): `smith-castle` (the
+  dialog, Buy's and Cancel's hovers, the machine's none, a right press held, Buy, the purchase's
+  box, the resource bar's 17 500), `smith-castle-worn` (Buy disabled, state 12: a click does
+  nothing), `smith-stronghold` (the Ballista Yard's Ballista at 2 500, Cancel; the Blacksmith's
+  Ammo Cart at 1 000, bought), `smith-stronghold-none` (GENRLTXT 274 naming the Blacksmith),
+  `transformer` (a move into the holding area with the selection frame, the hints 482, 490, 492, a
+  swap, Convert: the Green Dragon a Bone Dragon, Cancel), `transformer-all` (a right press's
+  creature dialog, Move all, Convert's Help 591, Cancel), `transformer-garrison` (the garrison
+  given, a swap on the given side), `describe-castle` (the Silo's and the Grail's OK boxes),
+  `describe-stronghold` (the Hall of Valhalla's), `describe-necropolis` (the Veil of Darkness's).
+- **Settled:** §7.37's reading throughout; the machine's one-frame groups; the creature type's
+  dialog centred; the Transformer's items 101 to 142 the slots by side and slot (count, portrait,
+  selection frame each: the given army's 0 to 6 then the holding army's), 143 to 145 the buttons,
+  146 the status text.

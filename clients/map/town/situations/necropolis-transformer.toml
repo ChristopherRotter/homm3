@@ -6,8 +6,11 @@ size = 36
 terrain = "grass"
 explored = "start"
 view = [8, 12, 0]
-heroes = [{ at = [18, 20], map_army = [[0, 12], [58, 6], [56, 9], [26, 1], [0, 5]] }, {
-    at = [5, 8] }, { at = [33, 5], owner = 1 }]
+heroes = [
+    { at = [18, 20], map_army = [[0, 12], [58, 6], [56, 9], [26, 1], [0, 5]] },
+    { at = [5, 8] },
+    { at = [33, 5], owner = 1 },
+]
 towns = [{ at = [20, 20], faction = 4, owner = 0, buildings = "fort", name = "Deadmoor", bits = [
     18, 20] }]
 bonus = "gold"

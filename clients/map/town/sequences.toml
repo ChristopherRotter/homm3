@@ -911,7 +911,7 @@ town = [20, 20]
 seed = 1
 ms = 2100
 drawn = false
-why = "The Skeleton Transformer (22) with the visitor's army: a stack moved into the holding area, the hint, a merge, the Skeletons moved (already their target), Convert, Cancel (the stacks back)."
+why = "The Skeleton Transformer (22) with the visitor's army: the Pikemen moved into the holding area (the selection frame, the hint), the Green Dragon swapped for them, the Skeletons moved (already their target), Convert (the dragon a Bone Dragon), Cancel (the stacks back)."
 inputs = [
     { at = 400, click = [292, 290] },
     { at = 600, click = [174, 208] },
@@ -933,7 +933,7 @@ town = [20, 20]
 seed = 1
 ms = 1900
 drawn = false
-why = "A right press on the Green Dragon held (its type's creature dialog at (119, 32)), Move all, Convert (the dragon a Bone Dragon), Cancel."
+why = "A right press on the second Pikemen held (their type's creature dialog, centred), Move all, Convert (the dragon a Bone Dragon), Cancel."
 inputs = [
     { at = 400, click = [292, 290] },
     { at = 600, rpress = [257, 306] },
