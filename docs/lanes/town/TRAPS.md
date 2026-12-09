@@ -113,7 +113,7 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   A rehash too (E09 T68b): `h3-server`'s `tests/record.rs` pins `army-dialog-s1`'s checkpoint and
   final hash in its broken-replay cases and its record line.
 - **A change of the town part's hash moves only the goldens' `town_ruleset_hash` line** (E09
-  T77a): patch that header line in `fixtures/replays/adventure/` (169 files, one value) and run
+  T77a): patch that header line in `fixtures/replays/adventure/` (174 files, one value) and run
   `target/release/h3 adventure verify --root . fixtures/replays/adventure/*.toml
   fixtures/replays/adventure/original/*.toml` (seconds; every checkpoint and final hash checked).
   A re-record with `h3 adventure run`'s seed, profile and difficulty flags alone ends the games
