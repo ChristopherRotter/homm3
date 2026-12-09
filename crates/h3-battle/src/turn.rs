@@ -269,7 +269,7 @@ pub(crate) fn start_round<S: Sink>(state: &mut BattleState, ruleset: &BattleRule
     crate::created::count_down(state, ruleset, sink);
     obstacles::count_down(state, sink);
     // rule: BAT-END-001
-    crate::combat::check_end(state, sink);
+    crate::combat::check_end(state, ruleset, sink);
 }
 
 /// The side the tie-break counts as activated last after stack `s`'s turn (BAT-TRN-001): its

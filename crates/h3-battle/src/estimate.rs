@@ -653,6 +653,12 @@ impl Side {
             .collect()
     }
 
+    /// The side's spell points left (+0x14): its hero's, less each simulated cast's cost (0
+    /// without a hero).
+    pub const fn mana(&self) -> i32 {
+        self.mana
+    }
+
     /// The side's hero's magic as a stack's controller reads it, if it has a hero.
     fn magic(&self) -> Option<&HeroMagic> {
         self.data.hero.as_ref().map(|h| &h.magic)

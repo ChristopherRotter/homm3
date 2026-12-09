@@ -23,6 +23,25 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
   `packs/base/core.toml`'s profiles name it (the harvester's `--check` matches); your replays'
   header unchanged.
 
+- 2026-12-09 (the ai lane, E31 T5f1, `ai/e31-t5f1`, `cross-lane` with the user's consent,
+  AI-Q66; **in your crate, for your review; and your survey row's placement**): the original's end
+  of a hidden battle (survey `E31-computer-player.md` §3.6 row 2, your inbox of 2026-11-24) is
+  built, for every battle the game marks hidden (no human side, GAM-BAT-016, the user's choice).
+  **BAT-END-004** (`h3-battle`'s new `hidden.rs`, read whole: `battle_winner` 0x4762F0,
+  `battle_sim_finish_stacks` 0x476200, `sim_battle_finish` 0x427210): `BattleState::hide(setup)`
+  keeps the setup's armies, heroes and fort (`hidden: Option<Arc<Hidden>>`, hashed only when set,
+  so no battle hash moved); at every end test (`combat::check_end`, which now takes the ruleset:
+  its eight callers and eleven test calls changed) past round `HIDDEN_ROUNDS` (30) two draws of
+  the battle's stream, `estimate::side` and `estimate::run` on the start's armies (`Side::mana`
+  new), each hero's spell points from its side's, every living army stack (not a war machine,
+  not created) its slot's simulated count, an emptied one through `created::died`. No event for
+  the counts; the end's test follows. Tests: `tests/hidden.rs`; `h3-sim`'s computer tests play
+  the sweep's endless battle (one Psychic Elemental against Wights 2 and 4: past round 200 on
+  every seed fought, round 31 hidden). A battle nobody marks (the battle env, your fixtures,
+  goldens and workloads) is unchanged. Still yours: row 1 (`ai_quick_battle`, no battle with no
+  human side fought at all), which would replace most of these hidden battles in `faithful`.
+  For your `TRAPS.md` if you keep it: a test that sets `round` past 30 on a hidden battle meets
+  the simulation at its next end test.
 - 2026-12-09 (the adventure lane, E12 T13b, `shared/e12-t13b`, `cross-lane` with the user's consent,
   E12 decision 49; **in your paths; for your review, nothing to do**): a fix-optional quirk flag
   `quirk.adventure.seer_reward_lost` (`SEER_REWARD_LOST`, `QuirkFlag(85)`, the registry's 86

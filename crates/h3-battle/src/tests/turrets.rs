@@ -619,7 +619,7 @@ fn the_turrets_are_left_out_of_the_outcome_and_the_surrender_price() {
     // The defender wins; its outcome lists its army stack only, its war machines none.
     s.stacks.as_mut_slice()[0].count = 0;
     let mut events = Vec::new();
-    crate::combat::check_end(&mut s, &mut events);
+    crate::combat::check_end(&mut s, &r, &mut events);
     let outcome = s.outcome().unwrap();
     assert_eq!(outcome.stacks[1].len(), 1);
     assert!(outcome.war_machines[1].is_empty());
@@ -627,7 +627,7 @@ fn the_turrets_are_left_out_of_the_outcome_and_the_surrender_price() {
     // the attacker wins while they stand.
     let (mut s, _) = start(&r, &setup, 3);
     s.stacks.as_mut_slice()[2].count = 0;
-    crate::combat::check_end(&mut s, &mut events);
+    crate::combat::check_end(&mut s, &r, &mut events);
     assert_eq!(
         s.result(),
         Some(BattleResult::Victory(BattleSide::Attacker))

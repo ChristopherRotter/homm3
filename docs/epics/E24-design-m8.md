@@ -677,3 +677,55 @@ client):
 - **The record player:** `engine::played` folds it; a record's pickup's primary skills stay the
   tables', taken as worn (*provisional*, the test tooling's: the `GameDetails` after it tell where
   it landed, not read there).
+
+### 8.16 A seat over a connection (M8 T4a, 2026-12-09)
+
+**The cut** (the user at T4's start, 2026-12-09; nothing in `clients/` spoke the whole-game lobby
+before): **three** (offered: four, T4a split again; T4 whole), each its own pull request: T4a the
+seat over a connection (this), T4b Judgement Day by script over the wire, T4c a re-join and the
+seat's record. **Purple** (Judgement Day's third colour, which the server makes a human's seat as
+every player of a map, so that its game never starts with two clients): **the creator names the
+colours the computer plays** (offered: a third client that resigns at once; another map), in
+`UploadMap` and `CreateMapGame`, handed to the server's computer at the start as a resigned
+colour's (E31's player): T4b's, `cross-lane`, the original's scenario screen sets them too (T7).
+
+**Built** (the map client only; the agent's shape, *provisional*):
+
+- **The second host** (`h3_map_client::remote::Remote`, a `Host`): the battle client's connection
+  (`h3_battle_client::net`) and, until the welcome, its protocol checks
+  (`h3_view::remote::Client`: the version, the address dialed, the signature, the key pinned per
+  address in the pins file); then the lobby's ask (`remote::Ask`): a host's map file uploaded
+  (`UploadMap` under the server's rules for hosts' maps, its pieces of `UploadReady`'s size), a
+  server's offer (`CreateMapGame`), or a game joined (`GameJoin` by its id and the player, a token
+  re-taking a seat). `GameJoined` gives the seat's token, the manifest and the seat's last number.
+  The client lane's `h3_view::remote::Client` speaks a battle's lobby only (a `GameCreated` there
+  is out of place): it is fed nothing after the welcome.
+- **A command** is numbered by the seat (its commands' and queries' one sequence from
+  `GameJoined`'s `last`) and returns once its acceptance's `GameEvents` came (the session sends the
+  sender `GameAccepted` first, then every viewer the events): before them the seat's `legal` still
+  holds the turn it ended. A rejection returns at its `GameRejected`. **A query** waits for its
+  `GameAnswer`, which takes the seat's last number (as `Record`) and is not told; the frames that
+  came meanwhile are kept and told at the next call, its rejection among them (numbered).
+  `settle` and `elapse` tell what came since; no deadline (the server's clock runs on its own).
+  A battle seat's numbers and Auto Combat are refused (`MCL-STUB-31`: T4b, T6, MCL-Q98); a held
+  artifact's reads none (`MCL-STUB-106`).
+- **The seats' side generic** (`hot_seat::Seats<H>`; `HotSeat<'r>` the in-process host's alias, so
+  play, the script, the window and the sub-lanes' screens are unchanged): every method calls the
+  host through `Host`; the hot seat's own reads (Restart's, Save's, another human's level-up, the
+  replay, SoD) stay `HotSeat`'s, through `Local`'s methods. The impl blocks interleave in the
+  methods' order of before (the sub-lanes' merges). `remote::Online` (`Seats<Remote>`): seats up
+  to the seat's own player, the others the server's (not human here, told nothing, their index
+  for a colour); a seat learns its colour from its snapshot (the hot seat's: the same as its
+  setup's). The client's picks: the game's number and the seat mixed with `PICKS` (design §8.2).
+- **The content check** (`remote::content`): the manifest's packs (their order the ranking, as a
+  replay's), profile and options compiled from the packs here, its four ruleset hashes compared
+  (the battle client's compares two).
+- **`h3-map-view connect`** (`h3_map_client::connect`): the dial, the content check's line, then
+  a plain player (its open decision's first legal answer, else End Turn) until the game's end or
+  its view's day past `--days` (its turn or not: the other client stops at the same day); each
+  pass tells what came, then acts or waits for the next frame.
+- **Tests** over a loopback host in the crate (`remote/tests.rs`, as the battle client's
+  `connect` tests: `h3-protocol`'s gate and a `GameSession` a game, a lobby of the test's own
+  with the duel map offered and taken from a host in pieces of 512 bytes): two clients play a
+  host's map to their day limit, an offer's game and the lobby's refusals, a seat's calls (a query
+  answered, a rejection told, the refusals), the content check, the plain player, the options.

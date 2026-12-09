@@ -5,7 +5,7 @@
 use std::process::ExitCode;
 
 use h3_map_client::{
-    army, creature, gate, hall, hero, meeting, play, records, recruit, render, sequences,
+    army, connect, creature, gate, hall, hero, meeting, play, records, recruit, render, sequences,
     situation, split, town, town_frames, town_window, window,
 };
 
@@ -253,6 +253,17 @@ commands:
           Auto Combat), `#` a comment; a line for each. --records writes each human's record at
           the end (`<stem>.player-<k>.jsonl`, for `record`), --replay the game's adventure replay
           (for `h3 adventure verify` and `h3-server record`).
+  connect <ws://…|wss://…> (--upload <map.h3m> --rules <id> | --offer <id> | --game <id>)
+          --player <index> [--token <t>] [--name <display>] [--pins <file>] [--packs <dir>]
+          [--days <n>]
+          a seat of a server's whole game, headless (E24 M8 T4a): dials the server, checks its
+          welcome (its key pinned per address in --pins, default pins.txt), creates a game of the
+          map file under the server's rules for hosts' maps (--upload, --rules) or of its offer
+          (--offer), or joins game <id>, taking the seat of the map's player <index> (--token
+          re-takes one taken before), runs the content check (the manifest's packs, profile and
+          options compiled from --packs, default the repository's packs/), and plays the seat
+          with a plain player (its open decision's first answer, else End Turn) until the game
+          ends or its view's day is past --days; a line per step.
 ";
 
 fn main() -> ExitCode {
@@ -374,6 +385,13 @@ fn main() -> ExitCode {
         }
         Some((command, rest)) if command == "window" => match window::Options::parse(rest) {
             Ok(options) => window::run(&options),
+            Err(message) => {
+                eprintln!("{message}");
+                ExitCode::from(2)
+            }
+        },
+        Some((command, rest)) if command == "connect" => match connect::Options::parse(rest) {
+            Ok(options) => connect::run(&options),
             Err(message) => {
                 eprintln!("{message}");
                 ExitCode::from(2)
