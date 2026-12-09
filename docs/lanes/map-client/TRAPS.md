@@ -364,6 +364,14 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   object, or anything the draw lists' order decides, walks `in_order`. A record on its file
   (`engine::Art::File`) has them in the map's order, so a test there misses an index taken for
   the order; `script::tests::told_as_drawn` compares the two on Judgement Day's game.
+- **A seat over the wire reads its turn after its command's events** (E24 M8 T4a, design-m8
+  §8.16): a server answers a command `GameAccepted` first and every viewer's `GameEvents` after,
+  and between the two the seat's `legal` still lists the turn it ended: `Remote::play` returns
+  after the events. A `GameAnswer` takes the seat's last number (as `Record`): never fold it. The
+  battle client's `h3_view::remote::Client` speaks a battle's lobby only (a whole game's
+  `GameCreated` is out of place there): feed it nothing after the welcome. The lobby of
+  `remote/tests.rs` is the test's own (the server's registry is not in `h3-protocol`): a change to
+  the server's lobby needs it changed too.
 - **A live call can grow the painter** (E24 M8 T2b3b2): `paint::live_turns` and `live_walks` add
   the objects told since (`Painter::tell`); the window grafts `Painter::grown` on its start and
   its replay (`Start::tell`, `Replay::tell`) before a `replay.add_*`. A new live call whose

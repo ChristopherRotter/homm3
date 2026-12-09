@@ -489,6 +489,7 @@ dependencies = [
 name = "h3-map-client"
 version = "0.1.0"
 dependencies = [
+ "ed25519-dalek",
  "h3-assets",
  "h3-battle-ai",
  "h3-battle-client",
@@ -511,6 +512,7 @@ dependencies = [
  "nanomp3",
  "serde",
  "toml 1.1.8+spec-1.1.0",
+ "tungstenite",
 ]
 
 [[package]]

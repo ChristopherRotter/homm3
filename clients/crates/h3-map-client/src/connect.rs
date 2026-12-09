@@ -1,0 +1,265 @@
+//! `h3-map-view connect` (E24 M8 T4a, `docs/epics/E24-design-m8.md` §8.16): a seat of a
+//! server's whole game, headless, as the battle client's `h3-view connect` plays a battle's. It
+//! dials the server and takes the seat ([`crate::remote::Remote::join`]: a game created of a
+//! host's map file or of the server's offer, or one joined), runs the content check, and plays the
+//! seat with the plain player ([`plain`]) until the game ends or the day limit passes, a line per
+//! step. An adapter: the socket, the files.
+//!
+//! *Provisional* (T4a, agent decisions): the flags, the plain player (a test's player), the day
+//! limit (the session ends once its view's day is past it, its turn or not), the lines' wording.
+//! Play by script is T4b's, a re-join and the seat's record T4c's.
+
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+use h3_battle_client::assets;
+use h3_contracts::PlayerId;
+use h3_protocol::wire::game::GameCommand;
+use h3_view::remote::Content;
+
+use crate::host::Host;
+use crate::hot_seat::Seat;
+use crate::remote::{self, Ask, Dial, Remote, SILENCE};
+
+/// The most turns the plain player ends before it gives up (*provisional*).
+const TURNS: u32 = 1_000;
+
+/// The game a session plays.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Game {
+    /// A new game of the host's map file `map`, under the server's rules for hosts' maps `rules`.
+    Upload {
+        /// The map file.
+        map: PathBuf,
+        /// The rules' id.
+        rules: String,
+    },
+    /// A new game of the server's map offer, by its id.
+    Offer(String),
+    /// A game on the server, by its id.
+    Join(u32),
+}
+
+/// The command's options.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Options {
+    /// The address dialed.
+    pub address: String,
+    /// The game created or joined.
+    pub game: Game,
+    /// The player whose seat is taken: its index among the map's players.
+    pub player: u8,
+    /// The seat's token, re-taking a seat taken before.
+    pub token: Option<String>,
+    /// The display name in the hello.
+    pub name: String,
+    /// The pins file.
+    pub pins: PathBuf,
+    /// The packs the content check compiles.
+    pub packs: PathBuf,
+    /// The last day played: the session ends once its view's day is past it.
+    pub days: Option<u32>,
+}
+
+impl Options {
+    /// Parses `<ws://… | wss://…> (--upload <map.h3m> --rules <id> | --offer <id> | --game <id>)
+    /// --player <index> [--token <t>] [--name <display>] [--pins <file>] [--packs <dir>]
+    /// [--days <n>]`.
+    ///
+    /// # Errors
+    /// A flag unknown or without its value, a bad number, no address, no game or two, no player.
+    pub fn parse(args: &[String]) -> Result<Self, String> {
+        let (mut address, mut upload, mut rules, mut offer, mut game) =
+            (None, None, None, None, None);
+        let (mut player, mut token, mut name, mut pins, mut packs, mut days) =
+            (None, None, None, None, None, None);
+        let mut rest = args.iter();
+        while let Some(arg) = rest.next() {
+            let mut value = || {
+                rest.next()
+                    .cloned()
+                    .ok_or_else(|| format!("connect: `{arg}` needs a value"))
+            };
+            let number = |v: String| {
+                v.parse::<u32>()
+                    .map_err(|_| format!("connect: bad number `{v}` for `{arg}`"))
+            };
+            match arg.as_str() {
+                "--upload" => upload = Some(PathBuf::from(value()?)),
+                "--rules" => rules = Some(value()?),
+                "--offer" => offer = Some(value()?),
+                "--game" => game = Some(number(value()?)?),
+                "--player" => {
+                    let v = value()?;
+                    let index = v.parse::<u8>().ok().filter(|&i| i < 8);
+                    player = Some(index.ok_or_else(|| format!("connect: bad player `{v}`"))?);
+                }
+                "--token" => token = Some(value()?),
+                "--name" => name = Some(value()?),
+                "--pins" => pins = Some(PathBuf::from(value()?)),
+                "--packs" => packs = Some(PathBuf::from(value()?)),
+                "--days" => days = Some(number(value()?)?),
+                flag if flag.starts_with("--") => {
+                    return Err(format!("connect: unknown option `{flag}`"));
+                }
+                url if address.is_none() => address = Some(url.to_owned()),
+                extra => return Err(format!("connect: unexpected `{extra}`")),
+            }
+        }
+        let game = match (upload, rules, offer, game) {
+            (Some(map), Some(rules), None, None) => Game::Upload { map, rules },
+            (Some(_), None, None, None) => return Err("connect: --upload needs --rules".into()),
+            (None, None, Some(offer), None) => Game::Offer(offer),
+            (None, None, None, Some(id)) => Game::Join(id),
+            (None, None, None, None) => {
+                return Err("connect: needs --upload, --offer or --game".to_owned());
+            }
+            _ => return Err("connect: one of --upload (with --rules), --offer, --game".into()),
+        };
+        Ok(Self {
+            address: address.ok_or("connect: needs the server's address (ws://… or wss://…)")?,
+            game,
+            player: player.ok_or("connect: needs --player")?,
+            token,
+            name: name.unwrap_or_else(|| "player".to_owned()),
+            pins: pins.unwrap_or_else(|| PathBuf::from("pins.txt")),
+            packs: packs.unwrap_or_else(|| assets::clients_dir().join("../packs")),
+            days,
+        })
+    }
+}
+
+/// What a session ended with.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Done {
+    /// The game's id on the server.
+    pub game: u32,
+    /// The seat's player.
+    pub player: PlayerId,
+    /// The seat's token (none for an account's).
+    pub token: Option<String>,
+    /// The content check's verdict.
+    pub content: Content,
+    /// The turns the plain player ended.
+    pub turns: u32,
+    /// The day its view showed last.
+    pub day: u32,
+}
+
+/// Runs the command: what happened, a line each, printed whether the session ends well or not.
+#[must_use]
+pub fn run(options: &Options) -> ExitCode {
+    let mut lines = Vec::new();
+    let ran = session(options, &mut lines);
+    for line in &lines {
+        println!("{line}");
+    }
+    match ran {
+        Ok(done) => {
+            println!(
+                "game {}, player {}: content {:?}; {} turns ended; day {}",
+                done.game,
+                done.player.raw(),
+                done.content,
+                done.turns,
+                done.day
+            );
+            ExitCode::SUCCESS
+        }
+        Err(message) => {
+            eprintln!("h3-map-view connect: {message}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// A session: dials, takes the seat and plays it with the plain player until the game ends or
+/// its view's day is past `options`' limit. What happened goes to `lines`, a line each, whether
+/// it ends well or not.
+///
+/// # Errors
+/// The map file does not read; the dial, the welcome or the lobby failed; the server went silent
+/// or said goodbye; a frame does not fold; the plain player has nothing to give in its turn, or the
+/// game rejects it; no end after [`TURNS`] turns.
+pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, String> {
+    let ask = match &options.game {
+        Game::Upload { map, rules } => Ask::Upload {
+            map: std::fs::read(map).map_err(|e| format!("{}: {e}", map.display()))?,
+            rules: rules.clone(),
+        },
+        Game::Offer(offer) => Ask::Offer(offer.clone()),
+        Game::Join(game) => Ask::Join(*game),
+    };
+    let dial = Dial {
+        address: &options.address,
+        ask: &ask,
+        player: options.player,
+        token: options.token.as_deref(),
+        name: &options.name,
+        pins: &options.pins,
+    };
+    let remote = Remote::join(&dial, lines)?;
+    let token = remote.token().map(str::to_owned);
+    if let Some(token) = &token {
+        lines.push(format!("the seat's token: {token}"));
+    }
+    let content = remote::content(&options.packs, remote.manifest());
+    lines.push(format!("content: {content:?}"));
+    let (game, player) = (remote.game(), remote.player());
+    let mut online = remote.seated();
+    let mut turns = 0;
+    let day = |online: &remote::Online| {
+        let view = online.seat(player).and_then(|s| s.view.as_ref());
+        view.map_or(0, |v| v.day)
+    };
+    loop {
+        online.listen()?;
+        if let Some(result) = online.result() {
+            lines.push(format!("the game ended: {result:?}"));
+            break;
+        }
+        if let Some(days) = options.days.filter(|&days| day(&online) > days) {
+            lines.push(format!("day {}: past the day limit {days}", day(&online)));
+            break;
+        }
+        if online.turn() != Some(player) {
+            online.host().wait(SILENCE)?;
+            continue;
+        }
+        if turns >= TURNS {
+            return Err(format!("no end after {TURNS} turns"));
+        }
+        let seat = online.seat(player).ok_or("the seat")?;
+        let command = plain(seat).ok_or("a turn without an End Turn or an answer")?;
+        let (end, today) = (matches!(command, GameCommand::EndTurn {}), day(&online));
+        if let Some(code) = online.play(player, command)? {
+            return Err(format!(
+                "the game rejects the plain player's command: {code:?}"
+            ));
+        }
+        if end {
+            turns += 1;
+            lines.push(format!("day {today}: ended its turn"));
+        } else {
+            lines.push(format!("day {today}: answered its decision"));
+        }
+    }
+    Ok(Done {
+        game,
+        player,
+        token,
+        content,
+        turns,
+        day: day(&online),
+    })
+}
+
+/// The plain player's command in `seat`'s turn (*provisional*, a test's player): its open
+/// decision's first legal answer, else its End Turn; none when it may give neither.
+#[must_use]
+pub fn plain(seat: &Seat) -> Option<GameCommand> {
+    let legal = seat.legal.as_ref()?;
+    let first = |f: fn(&GameCommand) -> bool| legal.iter().find(|c| f(c)).cloned();
+    first(|c| matches!(c, GameCommand::Answer { .. }))
+        .or_else(|| first(|c| matches!(c, GameCommand::EndTurn {})))
+}
