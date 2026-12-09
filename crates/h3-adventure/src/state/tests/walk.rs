@@ -141,6 +141,68 @@ fn a_walk_takes_its_first_step_and_holds_the_rest() {
     );
 }
 
+// covers: ADV-MOV-005, ADV-MOV-006
+#[test]
+fn the_move_s_points_are_moveheros_from_any_points_and_name_the_step_they_do_not_pay() {
+    let rules = hero_rules(true);
+    let heroes = store(false);
+    let mut state = state(&rules, &["ggggg", "ggggg"]);
+    let context = (&rules.0, &rules.1, &heroes[..]);
+    // From the hero's own points: each step's points as `MoveHero` tells them.
+    let own = state.hero(HERO).unwrap().movement;
+    let points = state.move_points(context, (RED, HERO), &row(4), own);
+    let mut told = Vec::new();
+    let command = AdventureCommand::MoveHero {
+        hero: HERO,
+        path: row(4),
+    };
+    let turn = (RED, Weekday::FIRST, &mut stream());
+    state
+        .clone()
+        .apply(&rules.0, &rules.1, &heroes, turn, &command, &mut told)
+        .unwrap();
+    let told: Vec<_> = self::points(&told).into_iter().flatten().collect();
+    assert_eq!(points, Ok(told));
+    assert_eq!(points, Ok(vec![1200, 1100, 1000, 900]));
+    // From 250: 50 left after the second step drop to 0, so the third is not paid.
+    assert_eq!(
+        state.move_points(context, (RED, HERO), &row(4), 250),
+        Err(AdventureCommandError::TooFewPoints {
+            step: 2,
+            cost: 100,
+            points: 0,
+        })
+    );
+    // A diagonal priced at the points it starts from: 141 from 241, 100 from 141 (the
+    // exception), whose 41 left drop to 0.
+    let diagonal = [p(1, 1), p(2, 1)];
+    assert_eq!(
+        state.move_points(context, (RED, HERO), &diagonal, 241),
+        Ok(vec![100, 0])
+    );
+    assert_eq!(
+        state.move_points(context, (RED, HERO), &diagonal, 141),
+        Err(AdventureCommandError::TooFewPoints {
+            step: 1,
+            cost: 100,
+            points: 0,
+        })
+    );
+    // `MoveHero`'s other errors; nothing written.
+    let before = state.clone();
+    assert_eq!(
+        state.move_points(context, (RED, HERO), &[p(2, 0)], own),
+        Err(AdventureCommandError::NotNeighbour { step: 0 })
+    );
+    state.heroes[0].owner = PlayerId::new(1);
+    assert_eq!(
+        state.move_points(context, (RED, HERO), &row(1), own),
+        Err(AdventureCommandError::NotYourHero(HERO))
+    );
+    state.heroes[0].owner = RED;
+    assert_eq!(state, before);
+}
+
 // covers: GAM-DEC-014
 #[test]
 fn a_walk_of_one_step_or_a_refused_path_is_moveheros() {

@@ -26,6 +26,20 @@ checkpoint. **Depends on:** T14b (done: `QuestSetup::met`, `AdventureState::ques
 
 ## Inbox
 
+- 2026-12-09 (the ai lane, E31 T5f3, `ai/e31-t5f3`, `cross-lane` with the user's consent;
+  **changed in your crate, for your review; and AI-STUB-24 for E12 increment 4**): a public
+  read-only query, `AdventureState::move_points` (`state/walk.rs`): `MoveHero`'s plan from given
+  points, the points left after each step taken, or `MoveHero`'s error (`TooFewPoints` names the
+  first step not paid); `plan_move` takes `(record, start)`, `start` the hero's own points when
+  `None` (both callers pass `None`: nothing else moved). The computer's walk prices its stretch with
+  it, as the original's `hero_move_step` 0x4805E0 prices each step live (the search's diagonal
+  window and its lack of the drop had the engine refuse a flight in Island King, faithful, Expert).
+  Test: `state::tests::walk::the_move_s_points_are_moveheros_from_any_points_and_name_the_step_they_do_not_pay`.
+  **AI-STUB-24 widened** (`docs/stubs.toml`, epic E12, its increment 4 the computer's own map
+  rules): the original's flyer whose step mid-flight is not paid stays over the tile it was
+  crossing with 0 points (and its walk's last step can fall there), a stand the engine refuses; the
+  walk does not move such a flight.
+
 - 2026-12-09 (the adventure lane, E12 T14a's scoped verify; **for the lane, a small task**): the
   scoped coverage gate counts 118 regions of `h3-game` executed only by `h3-protocol`'s tests, on
   `master` too (385baa8): `facts.rs` (the map-client lane's E24 M8 T3c to T3e1, `cross-lane`:

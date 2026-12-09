@@ -2880,3 +2880,50 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   stretches and the engine's price of a step into the fog, reached by T5g's games, not by its
   code (found with a throwaway dump in `h3 ai sweep` and the walk, never committed).
 - **Next:** T5f3 (the stretch into the fog), then T5h (trace T-B with X1).
+
+## T5f3 — the walk's stretch priced as the engine moves it (2026-12-09, increment 5)
+
+- **Start.** A cloud clone; the PC's engine set staged at the start (the four LODs, the
+  executables and DLLs, both `.snd`, the videos but `VIDEO.VID`, `maps.tar`, `extracted.tar`, the
+  40 MP3s); the PC's clone was in step with GitHub. The setup's baseline stopped for `master`'s
+  CI (green at T5g's merge and after).
+- **The finding read again.** T5g's refusal reproduced in 10 s (`h3 ai sweep "Island King.h3m"
+  --days 28 --profiles base:faithful --difficulties 3`) and dumped (a throwaway print in
+  `Walk::stretch`, never committed): hero 20 from (23, 9), 318 points by the overlay (the state's
+  320), **flying** (Angel Wings: the nodes marked Fly, the walk's cast already had); its stretch
+  (22, 9), (21, 8), (20, 8): two blocked tiles crossed (no place), then a place; the search's
+  costs 490, 590, 690 from 390. **Every tile was explored** (T5g's record said fog: the
+  destination beyond, (19, 8), was the only one not). The engine's price from 320: 100 to
+  (22, 9); the diagonal to (21, 8) 141 (the search priced it 100: its diagonal window is the
+  points it had left when it searched, ADV-MOV-005); (21, 8) is Cursed Ground, so the drop after
+  the step (ADV-MOV-006, under `ADV-QUIRK-17` without the wings' price) takes the 79 left to 0;
+  the third step refused (`TooFewPoints { step: 2, cost: 100, points: 0 }`). The search never
+  drops (0x4B2300, ported as read).
+- **The original** (the map's readings at T1a1c and T2j, `ai_hero_walk` 0x4302B9..0x4302E5
+  re-read): the walk's last-step test compares the search's costs (the next node's less the one
+  stood on) with the hero's **live** points (+0x4D, 0x4302C4); `ai_hero_step` then calls
+  `hero_move_step`, which prices the step live (0x4B18C0 at the points left) and refuses one it
+  cannot pay (0x480864: the points 0, the walk's end). So the original's flyer crosses (22, 9),
+  stops over (21, 8) with 0 points, and its next step is refused there: it stays over the blocked
+  tile, a stand the engine refuses (a move ends on no pass).
+- **The user (AI-Q70):** the live price from the engine, a public read-only query `cross-lane`.
+  **Built:** `h3_adventure::AdventureState::move_points` (`state/walk.rs`): `MoveHero`'s plan from
+  given points, the points after each step taken, or `MoveHero`'s error (`TooFewPoints` the first
+  step not paid); `plan_move` takes `(record, start)` (its callers `None`). `Walk::stretch`
+  (CPU-WLK-003): the stretch priced from the original's points (the overlay's, CPU-WLK-011) and,
+  when they differ, from the state's own as the engine takes the move; a step not paid: the points
+  0, the walk's end, nothing moved (a walker's stretch is its one step, so exactly the original; a
+  flyer's crosses tiles it cannot stand on: `AI-STUB-24` widened, its lift E12's increment 4);
+  another error goes to the engine as before (none expected, so a bug shows in the sweep). The
+  last-step test at each node of the stretch on the live points (inside a flight it ends the walk
+  at the stretch's end: `AI-STUB-24`). `POLICY_VERSION` 23; the memory unchanged.
+- **Tests.** `h3-adventure`: the query's points equal `MoveHero`'s, a short start names the
+  unpaid step (the drop), the diagonal priced at the given points (141 from 241, 100 from 141),
+  the other errors, nothing written. `h3-game`: T5f3's shape (a winged hero's diagonal over a
+  blocker the search priced 100: from 200 the walk ends with the points 0, from 241 the flight),
+  another refusal given as is; the last-step test at a node crossed; the replan test's step of 50
+  below 100 points now a trail's 70 (the computer fixture's adventure part gains the trail, on no
+  map of its).
+- **Bench:** `computer-turns-towns-36` 23 459 465 628 Ir against `master`'s 23 457 589 751 at the
+  branch's base (+0.008 %; both +0.15 % on the file's baseline, `master`'s own drift): not
+  re-baselined.

@@ -2139,7 +2139,7 @@ impl AdventureState {
         turn: (Weekday, &mut Rng),
         sink: &mut S,
     ) -> Result<AdventureOutcome, AdventureCommandError> {
-        let plan = self.plan_move(rules, (player, id), path, S::RECORDS)?;
+        let plan = self.plan_move(rules, (player, id), path, (S::RECORDS, None))?;
         Ok(self.run_plan(rules, (player, id), path, plan, turn, sink))
     }
 
@@ -2147,7 +2147,8 @@ impl AdventureState {
     /// checked and priced as [`Self::move_hero`] says, and where it ends decided (an event that
     /// fires, the compromise's cut, a visit, a guard, a boarding or a landing), with nothing
     /// written and nothing drawn. With `record`, each step's points left and node too
-    /// ([`Plan::steps`]: a sink that keeps events, a walk).
+    /// ([`Plan::steps`]: a sink that keeps events, a walk). `start` the points the hero starts
+    /// with, its own when `None` (E31 T5f3: [`Self::move_points`]).
     ///
     /// # Errors
     ///
@@ -2157,7 +2158,7 @@ impl AdventureState {
         (core, part, heroes): (&Ruleset, &'p AdventureRuleset, &[Arc<HeroDetails>]),
         (player, id): (PlayerId, HeroId),
         path: &[Pos],
-        record: bool,
+        (record, start): (bool, Option<u32>),
     ) -> Result<Plan<'p>, AdventureCommandError> {
         let index = self
             .heroes
@@ -2178,9 +2179,10 @@ impl AdventureState {
         // path is checked and priced over what the player knows, then the steps onto and off
         // the tiles it had not explored are checked against what they reveal.
         let blind = mode == Mode::Fly(Fog::Assumed);
+        let movement_left = start.unwrap_or(hero.movement);
         let start = hero.pos;
         let (mut at, mut from, mut points) =
-            (start, self.live(start, self.map.at(start)), hero.movement);
+            (start, self.live(start, self.map.at(start)), movement_left);
         let (mut node, mut visit, mut guard) = (Node::Stop, None, None);
         // The first step that fires an event: the step, the event, the points left after it.
         let mut fired = None;
@@ -2268,7 +2270,7 @@ impl AdventureState {
             // The compromise's stop (decision 407): on the last stop node before the step the
             // revealed tile forbids, with the points left there (the start's when it was none);
             // the passes after it are undone, free, and the rest of the path dropped.
-            let (walked, left) = stand.map_or((0, hero.movement), |(step, left)| (step + 1, left));
+            let (walked, left) = stand.map_or((0, movement_left), |(step, left)| (step + 1, left));
             (at, points) = (walked.checked_sub(1).map_or(start, |i| path[i]), left);
             (walked, PlanEnd::Cut(cut))
         } else {
