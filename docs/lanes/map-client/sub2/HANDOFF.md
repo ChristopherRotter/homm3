@@ -93,7 +93,9 @@ lane HANDOFF's (three sessions).
   it), hosted it over the town screen and the fort (`Recruit` through the session, the shared
   deadline, MCL-Q308's close, the facts after a purchase), the right button over the fort and the
   guild, `h3play.py rclick`. Played the four hire games exact, `town-windows` without its notices
-  and the earlier town games. `check.sh`, the scoped verify; PR opened.
+  and the earlier town games. Judgement Day's pinned hash moved on `master` by E12 T14a (local
+  only: CI skips it): pinned again, its window file run again. `check.sh`, the scoped verify; PR
+  opened.
 
 - **2026-12-09 (evening), M7 T5d1** (T5d offered whole or cut; the user cut it at the windows
   against the hires). #1577 (T5c2) found merged; the originals staged from the user's machine at

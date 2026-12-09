@@ -850,4 +850,11 @@ during the setup (its baseline ran the light gates on CI's fingerprint of the ba
   (41, 43), `town-windows` (41, 43); before it the earlier town games as before (`town-ally` 42
   and 44, `town-book` 41 and 43, `town-bars` 41 and 42, `town-build` 41 and 43, `town-fort` 42 and
   43, `town-heroes` 130 and 133, `town-list-three` 62 and 67, `town-visit` 75 and 79).
-- **Checked:** `h3play.py`'s unit tests, `check.sh`, the scoped verify with the original data.
+- **Judgement Day's pinned hash** (not this task's; `check.sh`'s coverage run failed on it): E12
+  T14a (the quests' data, part v32, merged on `master` the same day) moved the script's replay's
+  final hash, the counts unchanged (bisected: passing at 9571f49f6, failing at 6298ca2d8; the test
+  runs only with the installation, CI skips it). Pinned again, `0x278e848b4b4d332a`; the window
+  file run again (134 and 66 frames read back exact, the same hash); both files' headers.
+- **Checked:** `h3play.py`'s unit tests, `check.sh`, the scoped verify with the original data; the
+  map's own hire after the split played by hand (`recruit-archers`: 9 Archers bought, the dialog
+  closed by the engine, every frame exact; not kept).
