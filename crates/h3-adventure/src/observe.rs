@@ -32,7 +32,6 @@ use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 
 use crate::command::{AdventureEvent, AdventureEventKind, Sink, Viewers};
 use crate::fog::Sight;
-use crate::persistent::BitGrid;
 use crate::ruleset::{AdventureRuleset, ObjectKind, ObjectTypeId, RiverId, RoadId};
 use crate::setup::{Pos, TileMask};
 use crate::state::{
@@ -402,7 +401,7 @@ impl AdventureState {
             garrison_heroes: Vec::new(),
         };
         let row_tiles = usize::from(width);
-        let added = self.added_tiles();
+        let added = !self.added_objects().is_empty();
         for (row, tiles) in map.tiles().chunks_exact(row_tiles).enumerate() {
             let start = row * observation.stride;
             for (x, tile) in tiles.iter().enumerate() {
@@ -479,14 +478,10 @@ impl AdventureState {
     }
 
     /// A tile as it stands now, `tile` the static map's at `pos`: only a tile an object covered, or
-    /// one an object added in play covers (E08 T83b2a), can differ from the static map's.
-    fn live_tile(
-        &self,
-        added: Option<&BitGrid>,
-        tile: StaticTile,
-        pos: impl Fn() -> Pos,
-    ) -> StaticTile {
-        if tile.blocked || tile.visitable || added.is_some_and(|grid| grid.get(pos())) {
+    /// one an object added in play covers (E08 T83b2a) or lies on (a dug Hole, E09 T82), can
+    /// differ from the static map's; `added` whether any object was added.
+    fn live_tile(&self, added: bool, tile: StaticTile, pos: impl Fn() -> Pos) -> StaticTile {
+        if tile.blocked || tile.visitable || (added && self.added_at(pos())) {
             self.live(pos(), tile)
         } else {
             tile

@@ -157,18 +157,16 @@ impl AdventureState {
     /// visited from it; no event still on the map lies on it; no Hole lies on it, the map's or one
     /// dug since ([`crate::StaticTile::hole`] of the tile as it stands now). A hero or a boat
     /// leaves the tile as what lies under it. No road or river test. A tile off the map is not.
-    /// A tile no object covered at the build and none added in play covers is the static map's
-    /// (no live tile computed), and one without an event's mark has no event (a listing's test,
-    /// `bench-check`).
+    /// A tile no object covered at the build and none added in play covers or lies on is the
+    /// static map's (no live tile computed), and one without an event's mark has no event (a
+    /// listing's test, `bench-check`).
     // rule: TWN-DIG-001
     #[inline]
     pub fn diggable(&self, part: &AdventureRuleset, pos: Pos) -> bool {
         let Some(&tile) = self.map().tile(pos) else {
             return false;
         };
-        let covered = tile.blocked
-            || tile.visitable
-            || self.added_tiles().is_some_and(|added| added.get(pos));
+        let covered = tile.blocked || tile.visitable || self.added_at(pos);
         let tile = if covered { self.live(pos, tile) } else { tile };
         enterable_terrain(part, &tile)
             && !tile.blocked

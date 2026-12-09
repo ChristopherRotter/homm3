@@ -3653,14 +3653,17 @@ impl AdventureState {
 
     /// The tile at `pos` as it stands now (ADR-0016 point 1): `tile`, the static map's tile there,
     /// blocked or visitable only where an object still on the map covers it so, an object added
-    /// in play's included (E08 T83b2a).
+    /// in play's included (E08 T83b2a), with a hole where a dug Hole lies (E09 T82).
     #[inline]
     pub(crate) fn live(&self, pos: Pos, tile: StaticTile) -> StaticTile {
-        let tile = self.live_placed(pos, tile);
-        match &self.added {
-            Some(added) if added.tiles.get(pos) => self.added_live(pos, tile),
-            _ => tile,
+        let mut tile = self.live_placed(pos, tile);
+        if let Some(added) = &self.added {
+            if added.tiles.get(pos) {
+                tile = self.added_live(pos, tile);
+            }
+            tile.hole |= added.holes.get(pos);
         }
+        tile
     }
 
     /// [`Self::live`] but for the objects added in play: the static map's objects still on it
@@ -3733,11 +3736,24 @@ impl AdventureState {
                 .is_some_and(|added| added.near.get(pos))
     }
 
-    /// The tiles an object added in play blocks or is visited from, if one was added (E08
-    /// T83b2a): where a search that reads the static map's marks first must also ask
-    /// [`Self::live`].
+    /// The tiles an object added in play blocks or is visited from, if one such was added (E08
+    /// T83b2a; not for a dug Hole alone, E09 T82b): where a search that reads the static map's
+    /// marks first must also ask [`Self::live`].
     pub(crate) fn added_tiles(&self) -> Option<&BitGrid> {
-        self.added.as_deref().map(|added| &added.tiles)
+        self.added
+            .as_deref()
+            .filter(|added| added.covering)
+            .map(|added| &added.tiles)
+    }
+
+    /// Whether an object added in play blocks, is visited from or lies on the tile at `pos` (a
+    /// dug Hole's, E09 T82b): where the tile as it stands now ([`Self::live`]) can differ from the
+    /// static map's beyond the placed objects' marks.
+    #[inline]
+    pub(crate) fn added_at(&self, pos: Pos) -> bool {
+        self.added
+            .as_deref()
+            .is_some_and(|added| added.tiles.get(pos) || added.holes.get(pos))
     }
 
     /// A wandering monster's fraction of a creature at object index `index`, in the monsters'

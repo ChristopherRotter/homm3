@@ -140,9 +140,17 @@ impl CanonicalHash for Occupancy {
 pub(crate) struct Added {
     /// The objects, in the order they came, on the map or not (a removal is the occupancy's).
     pub(crate) objects: Vec<MapObject>,
-    /// The tiles an added object blocks, is visited from or lies on (a dug Hole's, E09 T82), left
-    /// or not: where [`AdventureState::live`] and the visit's lookup read the added objects.
+    /// The tiles an added object blocks or is visited from, left or not: where
+    /// [`AdventureState::live`] and the visit's lookup read the added objects.
     pub(crate) tiles: BitGrid,
+    /// Whether an added object blocks or is visited from a tile (a monster): without one the
+    /// searches read no added object (a dug Hole is neither, E09 T82b).
+    pub(crate) covering: bool,
+    /// The tiles a dug Hole lies on (E09 T82: an added object drawn on a tile it neither blocks
+    /// nor is visited from, never taken off the map): the live tile's hole, one bit's test (E09
+    /// T82b: in [`Self::tiles`] every search took the walk over the added objects on each Hole's
+    /// tile, `bench-check`).
+    pub(crate) holes: BitGrid,
     /// The tiles within one step of an added monster's visitable tile on its level, left or not
     /// (its 3 × 3, as [`StaticMap::near_monster`] marks the placed ones): where a guard's search
     /// reads them.
@@ -155,24 +163,33 @@ impl Added {
         Self {
             objects: Vec::new(),
             tiles: BitGrid::new(map.width(), map.height(), map.levels()),
+            covering: false,
+            holes: BitGrid::new(map.width(), map.height(), map.levels()),
             near: BitGrid::new(map.width(), map.height(), map.levels()),
         }
     }
 
-    /// Adds `object`, its tiles marked in [`Self::tiles`] and a monster's 3 × 3 around each
-    /// visitable tile in [`Self::near`]. The caller has checked that it is a monster on land
-    /// tiles no other object still on the map covers, or a dug Hole on a diggable tile (E09 T82).
+    /// Adds `object`, the tiles it blocks or is visited from marked in [`Self::tiles`], a monster's
+    /// 3 × 3 around each visitable tile in [`Self::near`], and the tiles an object drawn on tiles
+    /// it neither blocks nor is visited from lies on (a dug Hole's) in [`Self::holes`]. The caller
+    /// has checked that it is a monster on land tiles no other object still on the map covers, or
+    /// a dug Hole on a diggable tile (E09 T82).
     pub(crate) fn push(&mut self, map: &StaticMap, object: MapObject) {
         let anchor = object.anchor;
         let on_map = |mask: crate::setup::TileMask| {
             mask.offsets()
                 .filter_map(move |(column, row)| map.offset_pos(anchor, column, row))
         };
-        let covered = crate::setup::TileMask::from_bits(
-            object.blocked.bits() | object.visitable.bits() | object.drawn.bits(),
-        );
+        let covered =
+            crate::setup::TileMask::from_bits(object.blocked.bits() | object.visitable.bits());
         for pos in on_map(covered) {
             self.tiles.set(pos, true);
+            self.covering = true;
+        }
+        if covered.bits() == 0 {
+            for pos in on_map(object.drawn) {
+                self.holes.set(pos, true);
+            }
         }
         for pos in on_map(object.visitable) {
             if object.monster.is_some() {
@@ -230,21 +247,17 @@ impl AdventureState {
     }
 
     /// `tile` blocked and visitable where an object added in play still on the map covers `pos`
-    /// so, and with a hole where a dug Hole lies on it (E09 T82: the only added object drawn
-    /// beyond its blocked and visitable tiles), besides what it is already ([`Self::live`]'s
-    /// second half, out of the hot paths).
+    /// so, besides what it is already ([`Self::live`]'s second half, out of the hot paths; a dug
+    /// Hole's hole is [`Added::holes`]', E09 T82b).
     #[cold]
     #[inline(never)]
     pub(crate) fn added_live(&self, pos: Pos, mut tile: StaticTile) -> StaticTile {
-        let (blocked, visitable, hole) = self
+        let (blocked, visitable) = self
             .added_on_map()
-            .map(|(_, object)| (object.covers(pos), object.lies_on(pos)))
-            .fold((false, false, false), |(b, v, h), ((ob, ov), oh)| {
-                (b || ob, v || ov, h || oh)
-            });
+            .map(|(_, object)| object.covers(pos))
+            .fold((false, false), |(b, v), (ob, ov)| (b || ob, v || ov));
         tile.blocked |= blocked;
         tile.visitable |= visitable;
-        tile.hole |= hole;
         tile
     }
 
@@ -255,7 +268,7 @@ impl AdventureState {
     /// land tile marked in the added objects' grid (a visitable one in the grid near them too)
     /// that no other object still on the map blocks or is visited from; or (E09 T82) a dug Hole,
     /// a typed object of the Hole kind without a monster, neither blocked nor visited from, drawn
-    /// on one land tile marked in the grid.
+    /// on one land tile marked in the holes' grid (E09 T82b).
     pub fn check_added(&self, part: &AdventureRuleset) -> bool {
         let unit = part
             .params()
@@ -291,7 +304,7 @@ impl AdventureState {
                 && object.tiles(map).count() == 1
                 && object
                     .tiles(map)
-                    .all(|pos| land(pos) && added.tiles.get(pos));
+                    .all(|pos| land(pos) && added.holes.get(pos) && object.lies_on(pos));
             if hole {
                 return true;
             }
