@@ -3714,7 +3714,7 @@ TOWN_KEYS = ("Up", "Down", "space", "Return", "Escape")
 # `visit` (E24 M7 T3a2): the visit's boxes ours shows at the opening (the recording's own come by
 # themselves: `town_visit_buildings` at `town_screen_init`'s end).
 TOWN_SEQUENCE_KEYS = {"id", "situation", "town", "ms", "why", "inputs", "outlines", "every",
-                      "music", "drawn", "visit", "refused", "seed"}
+                      "music", "drawn", "visit", "refused", "seed", "generator"}
 TOWN_SEQUENCE_LIMIT = 20_000
 # Every millisecond's screen is dumped until the opening is over (the fades change the screen
 # with nothing in memory: design §7.9); after it only where the state read or an input says the
@@ -3735,7 +3735,9 @@ def town_sequence_inputs(entry):
     milliseconds whose every screen is dumped (a switch's or the closing's fades, which change the
     screen with nothing in memory), each inside 1 to `ms`; `music` (T1b2b) true or false; `drawn`
     (T2c1) true or false, false for a sequence ours does not draw yet (`drawn` passes it by);
-    `seed` (E24 M7 T5b) the new game's, a whole number (the fort's creatures' draws); each
+    `seed` (E24 M7 T5b) the new game's, a whole number (the fort's creatures' draws); `generator`
+    (E24 M7 T5c2) ours alone, the original's generator's state at the fort's window (searched from
+    its recorded draws: design §7.34), below 2**32, passed by here; each
     input one of TOWN_INPUTS at a
     millisecond from 1 to `ms`, in order of time, a key one of TOWN_KEYS released only once
     pressed and not pressed again while down, each button likewise (a click is the left's), a
@@ -3758,6 +3760,10 @@ def town_sequence_inputs(entry):
     seed = entry.get("seed", 0)
     if not (isinstance(seed, int) and not isinstance(seed, bool) and seed >= 0):
         raise ValueError(f"{name}: `seed` is a whole number: {seed!r}")
+    generator = entry.get("generator", 0)
+    if not (isinstance(generator, int) and not isinstance(generator, bool)
+            and 0 <= generator < 2 ** 32):
+        raise ValueError(f"{name}: `generator` is a whole number below 2**32: {generator!r}")
     for span in entry.get("every", []):
         if not (isinstance(span, list) and len(span) == 2
                 and all(isinstance(v, int) and not isinstance(v, bool) for v in span)

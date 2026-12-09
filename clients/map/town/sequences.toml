@@ -653,7 +653,7 @@ situation = "castle-mixed"
 town = [20, 20]
 seed = 1
 ms = 1800
-drawn = false
+generator = 203
 why = "The fort's window from the Fort (7): its creatures stepping; the Defense label, a built row, an unbuilt row and Exit hovered; closed by Exit's click."
 inputs = [
     { at = 400, click = [697, 128] },
@@ -670,7 +670,7 @@ situation = "castle-mixed"
 town = [20, 20]
 seed = 1
 ms = 2000
-drawn = false
+generator = 203
 why = "The fort's first row (the Halberdiers, upgraded) pressed: the town's hire over the window; Max, Recruit (the town's dialog closes after it), the row's count and the bar again; Exit by Enter."
 inputs = [
     { at = 400, click = [697, 128] },
@@ -687,7 +687,7 @@ situation = "castle-mixed"
 town = [20, 20]
 seed = 1
 ms = 1600
-drawn = false
+generator = 203
 why = "A right press on the fort's first row opens its hire as a left one does (design §7.31: no item answers the right press, the switch tests no button); Close, then Exit by Enter."
 inputs = [
     { at = 400, click = [697, 128] },
@@ -704,7 +704,6 @@ situation = "dungeon-portal"
 town = [20, 20]
 seed = 1
 ms = 1600
-drawn = false
 why = "The eight rows of a Dungeon whose Portal of Summoning holds the Pikemen: the Portal's row pressed, its hire (Max, Recruit: one creature's dialog closes after it), its count and the bar again; Exit by Enter."
 inputs = [
     { at = 400, click = [462, 209] },
@@ -817,7 +816,6 @@ situation = "castle-mixed"
 town = [20, 20]
 seed = 1
 ms = 1400
-drawn = false
 why = "The upgraded Guardhouse (37) pressed on the town screen: the hire at once (design §7.31); Max, Recruit: the town's dialog closes, the screen refreshed with the garrison's new stack."
 inputs = [
     { at = 400, click = [336, 120] },
@@ -831,7 +829,6 @@ situation = "castle-horde"
 town = [20, 20]
 seed = 1
 ms = 1200
-drawn = false
 why = "The Griffin Bastion (18) pressed: the hire of its level's index (the Griffins), closed by Close."
 inputs = [
     { at = 400, click = [126, 115] },

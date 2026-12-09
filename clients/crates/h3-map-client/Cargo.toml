@@ -53,6 +53,9 @@ h3-content.workspace = true
 # The hero model's checks of an artifact held on the hero screen's cursor (E24 M6 T3c2a: the
 # positions that take it, the backpack's refusal, the give-back's position; `held`).
 h3-heroes.workspace = true
+# The engine's town and its record of buildings, the fort's rows and the guild's slots drawn from
+# them (E24 M7 T5c2: the stills' and the sequences' shared `town_window::fort_rows`, `originals`).
+h3-towns.workspace = true
 
 [lints]
 workspace = true

@@ -250,6 +250,71 @@ impl<'a> Kit<'a> {
         Ok(Some(pixels))
     }
 
+    /// The fort's window or the guild over the screen (E24 M7 T5c2), with the kingdom's resource
+    /// bar's draws `kingdom`, the guild's box over them (its picture's town `shown`'s) and the
+    /// host's window `over` (a hire's recruit dialog), without the cursor; none while neither is
+    /// open. `last` is kept for the next call.
+    ///
+    /// # Errors
+    /// A part does not load.
+    pub fn compose_window(
+        &mut self,
+        screen: &Screen<'_>,
+        (shown, kingdom, over): (&TownShown, &[h3_ui::ui::Draw], &[h3_ui::ui::Draw]),
+        last: &mut Option<Pixels>,
+    ) -> Result<Option<Pixels>, String> {
+        let Some(window) = screen.window_open() else {
+            return Ok(None);
+        };
+        let boxed = match &screen.popup {
+            Some(popup) => Some(self.popup(popup, shown, &|_| None)?),
+            None => None,
+        };
+        let draws = window
+            .dialog
+            .draws(window.shown, &self.town.player_palette)
+            .into_iter()
+            .chain(kingdom.iter().cloned())
+            .chain(
+                boxed
+                    .iter()
+                    .flat_map(|(dialog, state)| dialog.draws(state, &self.layout.player_palette)),
+            )
+            .chain(over.iter().cloned());
+        let scene = Scene {
+            draws: draws.map(Draw::Dialog).collect(),
+            view: None,
+            cycles: Vec::new(),
+            flags: String::new(),
+            bugs: Bugs::Original,
+        };
+        for name in batch::names(&scene) {
+            self.load(&name)?;
+        }
+        let pixels = compose(&scene, &self.batch, SCREEN).map_err(|e| e.to_string())?;
+        *last = Some(pixels.clone());
+        Ok(Some(pixels))
+    }
+
+    /// The frame count of each group of the DEF `def` (a creature's: E24 M7 T5c2, the fort's
+    /// rows' and a hire's cards' steps), decoded first.
+    ///
+    /// # Errors
+    /// The DEF does not load.
+    pub fn groups(&mut self, def: &str) -> Result<BTreeMap<u32, u32>, String> {
+        self.load(def)?;
+        let sprite = self
+            .batch
+            .sprite(&def.to_ascii_uppercase())
+            .ok_or_else(|| format!("{def}: not decoded"))?;
+        Ok(sprite
+            .def
+            .groups
+            .iter()
+            .map(|g| (g.id, u32::try_from(g.frames.len()).unwrap_or(0)))
+            .collect())
+    }
+
     /// The faction's music (`town_music_names` 0x6436BC), empty for a faction the tables lack.
     #[must_use]
     pub fn music(&self, faction: u8) -> &str {
@@ -370,6 +435,27 @@ impl<'a> Kit<'a> {
                 let boxed = self.message(popup, text, (*picture, shown.faction), *at)?;
                 Ok((boxed.dialog, boxed.shown))
             }
+            // A question (E24 M7 T5c2, the spell book's offer): Yes and No, centred.
+            Shows::Ask { text, picture, no } => {
+                let mut boxed = self.message(popup, text, (*picture, shown.faction), [-1, -1])?;
+                let mut press = |id: u16| {
+                    let state = boxed.shown.state(id);
+                    boxed.shown.states.insert(
+                        id,
+                        State {
+                            pressed: true,
+                            ..state
+                        },
+                    );
+                };
+                if popup.ok {
+                    press(message::YES);
+                }
+                if *no {
+                    press(message::NO);
+                }
+                Ok((boxed.dialog, boxed.shown))
+            }
             Shows::Quick(place) => {
                 let view = quick(*place)
                     .ok_or_else(|| format!("no quick view of the list's town {place}"))?;
@@ -438,7 +524,11 @@ impl<'a> Kit<'a> {
             font(&layout.message.font)?,
             font(&layout.message.caption_font)?,
         );
-        let style = if popup.held { Style::Popup } else { Style::Ok };
+        let style = match (&popup.shows, popup.held) {
+            (Shows::Ask { .. }, _) => Style::OkCancel,
+            (_, true) => Style::Popup,
+            (_, false) => Style::Ok,
+        };
         let mut boxed = message::layout(
             &layout.message,
             fonts,
@@ -448,7 +538,7 @@ impl<'a> Kit<'a> {
             (0, Bugs::Original),
         );
         boxed.place_at(at);
-        if popup.ok {
+        if popup.ok && !matches!(popup.shows, Shows::Ask { .. }) {
             let state = boxed.shown.state(message::OK);
             boxed.shown.states.insert(
                 message::OK,
