@@ -4968,7 +4968,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "original-data"
-  ref        = "Heroes3.exe code reading (survey E12-objects.md section 1.2, the table of vtable slot +0xC): 0x56F9A0 with hero_take_artifact 0x4E2DD0 (the backpack first, then the body), 0x5707C0 (per type, slots 0 to 6 of that type cleared by army_clear_slot while the count left covers them, else lowered), 0x5718C0 (the owner's seven lowered by the amounts); the take runs before seer_reward_give 0x573C80"
+  ref        = "Heroes3.exe code reading (survey E12-objects.md section 1.2, the table of vtable slot +0xC): 0x56F860 with hero_take_artifact 0x4E2DD0 (the backpack first, then the body), 0x5707C0 (per type, slots 0 to 6 of that type cleared by army_clear_slot while the count left covers them, else lowered), 0x571800 (the owner's seven lowered by the amounts); the take runs before seer_reward_give 0x573C80"
   confidence = "high"
 
   [[rule.source]]

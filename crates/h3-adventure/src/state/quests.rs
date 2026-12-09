@@ -171,15 +171,15 @@ impl AdventureState {
     /// The state of the quest of the object at `index`, to change: the block copied first when a
     /// fork shares it (E12 T15a).
     fn quest_mut(&mut self, index: usize) -> Option<&mut QuestState> {
-        let place = self.map.quest_index(index)?;
-        Arc::make_mut(self.quests.as_mut()?).get_mut(place)
+        let place = self.map.quest_index(index);
+        (self.quests.as_mut().map(Arc::make_mut))
+            .zip(place)
+            .and_then(|(quests, place)| quests.get_mut(place))
     }
 
     /// Sets `player`'s visited bit of the quest of the object at `index` (ADV-QST-001).
     fn quest_visited(&mut self, index: usize, player: PlayerId) {
-        if let Some(state) = self.quest_mut(index) {
-            state.visited |= bit(player);
-        }
+        (self.quest_mut(index).into_iter()).for_each(|state| state.visited |= bit(player));
     }
 
     /// A Seer's Hut's visit by `player`'s hero `hero` (ADV-QST-004, ADV-QST-006; E12 T15a, E12's
@@ -362,9 +362,7 @@ impl AdventureState {
             });
             gains.changes.splice(0..0, taken);
         }
-        if let Some(state) = self.quest_mut(index) {
-            state.held = false;
-        }
+        (self.quest_mut(index).into_iter()).for_each(|state| state.held = false);
         outcome
     }
 

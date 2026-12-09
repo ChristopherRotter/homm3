@@ -272,6 +272,23 @@ fn a_join_for_gold_is_taken_when_the_group_less_its_price_beats_the_fight() {
     );
 }
 
+// covers: ADV-QST-004
+#[test]
+fn a_quests_question_is_declined_until_its_answer_is_ported() {
+    // E12 T15a (`ADV-STUB-25`): the answer is E12 T18's.
+    let rules = rules();
+    let state = shared(&rules, |_| {});
+    let mut case = Case::new(&state, &rules);
+    let kind = OfferKind::Quest {
+        reward: None,
+        price: Vec::new(),
+    };
+    assert_eq!(
+        consent(&mut case, &rules, "t:pile", kind),
+        Some(Consent::Decline)
+    );
+}
+
 // covers: CPU-ANS-003, CPU-ANS-005
 #[test]
 fn the_trees_price_the_tombs_search_and_the_chests_gold() {

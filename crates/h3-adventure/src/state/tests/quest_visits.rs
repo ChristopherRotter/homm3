@@ -397,6 +397,15 @@ fn a_hero_without_details_fails_the_check_and_a_completion_without_a_quest_gives
         (outcome, events),
         (AdventureOutcome::default(), vec![completed(&rules)])
     );
+    // Without a reward, the take alone is the outcome's hero changes.
+    let carried = HeroDetails {
+        backpack: vec![RING.into()],
+        ..hero()
+    };
+    let mut ring = hut(&rules, quest(Mission::Artifacts(vec![RING])));
+    let (outcome, _) = accept(&rules, &mut ring, &carried, &offer);
+    let taken = HeroChange::RemoveArtifact(ArtifactPlace::Backpack(0));
+    assert_eq!(outcome, gives(&[taken]));
     let mut none = hut(&rules, quest(Mission::Artifacts(vec![RING])));
     let mut events = Vec::new();
     let context = (&rules.0, &rules.1, &[][..]);
