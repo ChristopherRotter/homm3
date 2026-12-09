@@ -468,9 +468,8 @@ checks that every change is told.
   ally's hero's army exact, each slot a command changes told to the allies after it,
   `HeroStackSeen`), a visit's knowledge is the team's where the original's tile bits are
   (`ObjectKnown`, each ally told part by part). While a meeting with an ally's hero is open its
-  visitor's owner sees that hero whole with its army (`MeetingPartSeen`) and, since E24 M6
-  T4b3a (protocol v133), its facts as its owner has them (`GameFacts`), as the exchange screen's
-  other hero; the close ends the view of its details and facts. Not shared, each player's own: its treasury, the border gates' keys, its
+  visitor's owner sees that hero whole with its army (`MeetingPartSeen`), as the exchange
+  screen's other hero. Not shared, each player's own: its treasury, the border gates' keys, its
   turn, its decisions, its days without a town, the Corpse's, the Lean To's, the Spring's and the
   University's visits.
 - **An ally's things are validated against the trusted actor:** at an ally's hero the meeting
