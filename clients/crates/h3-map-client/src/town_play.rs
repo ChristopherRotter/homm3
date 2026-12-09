@@ -501,7 +501,17 @@ impl Bars {
                 },
             }),
             Ask::Command(command) => Some(command.clone()),
-            Ask::Split { .. } | Ask::View { .. } | Ask::Hero(_) | Ask::Hall | Ask::Build(_) => None,
+            // The fort's window, the guild and a hire are not hosted in play yet (M7 T5d: the
+            // opening gives no windows' art, so a click on them asks nothing).
+            Ask::Split { .. }
+            | Ask::View { .. }
+            | Ask::Hero(_)
+            | Ask::Hall
+            | Ask::Build(_)
+            | Ask::Fort
+            | Ask::Guild
+            | Ask::Hire(_)
+            | Ask::BuyBook => None,
         }
     }
 
@@ -927,6 +937,7 @@ impl<'f, 's> Hosted<'f, 's> {
             music: true,
             texts: kit.texts,
             hall,
+            windows: None,
         });
         let mut lines = vec![format!(
             "the town screen opened: {} (place {})",

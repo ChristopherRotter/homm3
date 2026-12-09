@@ -97,6 +97,7 @@ pub(super) fn opened<'a>(
         music: false,
         texts,
         hall: None,
+        windows: None,
     })
 }
 

@@ -458,6 +458,51 @@ fn an_exchange_takes_the_best_stacks_by_the_advantage() {
     assert_eq!(plan.spare, Some(army(&[(11, 1), (10, 1)])));
 }
 
+/// AI-QUIRK-1 both ways for a shed stack taken back (survey §5.5 #87, E31 T5f2, AI-Q67): three
+/// shooters of the third town (540, 1, 1) and one undead (60) meet the second town's lone stack
+/// (30). The shed moves the undead out (morale-bad: the shooters' 542 and its own 60 are 10 times
+/// its 60; no stack alone in its alignment to replace). The first step takes the lone stack into
+/// the free slot (30); the second, the undead the other army's single stack (forced), takes it
+/// back over the lone stack, now alone in its alignment (60 − 30). The armies end as they began.
+/// With the flag the sum is 30 + 30; without, less the undead's 60 (rounded up), at least 0. With
+/// an Angel there too (500, first) the undead comes back over the lone stack as before: the sum
+/// 560, the army's change the Angel's 500.
+// covers: CPU-ARM-004
+#[test]
+fn ai_quirk_1_an_exchange_that_takes_a_shed_stack_back_counts_it_or_nets_it() {
+    let hero = stacks(&[(7, 36), (10, 1), (11, 1), (5, 1)]);
+    let lone = stacks(&[(4, 1)]);
+    let angel = stacks(&[(4, 1), (12, 1)]);
+    for (profile, nil, seven, with_angel) in [("t:faithful", 60, 10, 560), ("t:fixed", 0, 0, 500)] {
+        let rules = rules_on(profile);
+        let mut plan = Plan::new(&rules, &[], vec![]);
+        assert_eq!(
+            plan.exchange_value((&hero, &lone), (&[], 0, 40)),
+            nil,
+            "{profile}"
+        );
+        assert_eq!(plan.army, army(&[(7, 36), (10, 1), (11, 1), (5, 1)]));
+        assert_eq!(plan.spare, Some(army(&[(4, 1)])));
+        // An advantage of 7: each step 210 / 40, 5; the loss 420 / 40 rounded up, 11: 10 − 11.
+        let mut plan = Plan::new(&rules, &[], vec![]);
+        assert_eq!(
+            plan.exchange_value((&hero, &lone), (&[], 0, 7)),
+            seven,
+            "{profile}"
+        );
+        let mut plan = Plan::new(&rules, &[], vec![]);
+        assert_eq!(
+            plan.exchange_value((&hero, &angel), (&[], 0, 40)),
+            with_angel,
+            "{profile}"
+        );
+        assert_eq!(
+            plan.army,
+            army(&[(7, 36), (10, 1), (11, 1), (12, 1), (5, 1)])
+        );
+    }
+}
+
 // covers: CPU-ARM-005
 #[test]
 fn a_purchase_weighs_its_costs_but_keeps_a_quarter() {

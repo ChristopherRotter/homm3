@@ -28,6 +28,7 @@ fn the_options() {
             packs: "p".into(),
             out: "o".into(),
             engine: true,
+            still: None,
         }
     );
     assert!(Options::parse(&args(&["--out", "o"])).is_err());

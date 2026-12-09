@@ -770,3 +770,34 @@ T5c2. The original data staged from the user's machine at the start; the VM rest
 - **Cross-lane** (the user's consent): the battle client's `the_committed_catalogue_parses` lists
   the catalogue's new table (CASTINFO), as T4c1 did; the client lane's inbox told.
 - **Checked:** the unit tests, `check.sh`, the scoped verify (`check-lane --cross-lane`).
+
+### M7 T5c2 — the fort's window and the Mage Guild drawn: the sequences (2026-12-09)
+
+On `map-client/e24-m7-t5c2` (from `master` after T5c1's #1571). Offered cut at the hire against the
+guild, or in three; the user took it whole. The original data staged from the user's machine at
+the start; the capture harness set up in the sandbox to see the original's frames of a sequence
+not exact (`fort-right`, `town-hire`, `fort-hire`; the book still).
+
+- **Built** (design §7.34): `town::sequence`'s `windows` module (`WindowKit`, `FortFacts`,
+  `GuildFacts`, `Book`, `Given`; `Screen::give_window`, `seed`, `generator`, `deadline`,
+  `window_open`), `Ask::Fort`, `Guild`, `Hire`, `BuyBook`, `Window::Hire`, `Shows::Ask` (a
+  question box), the `creatures` lines in the compared kinds; `Fort::show_creature`,
+  `count_again`; `h3_ui::stats::Steps::step_with` (a shared generator); `finds::ARTIFACT`,
+  `SPELL` public; the keys `map.town.guild-book` and `-poor`. The client: `town_frames`'s
+  `windows` (the hire hosted and driven, the fort's and the guild's facts from the engine, the
+  kept still's spells, the book's offer and purchase), `Kit::compose_window`, `Kit::groups`,
+  `town_window::fort_rows` and `originals` (shared with the stills), `town_frames::book_still`;
+  the sequences' `generator` (the harness checks and passes it by); `h3-towns` a dependency of
+  `h3-map-client`.
+- **Found by the first runs** (each against the original's frames): the fort's creatures are
+  read only while it is the topmost (`fort-hire`'s 600); the right press hovers first; the
+  parent's Exit is disabled under a hire (the fort's and the town's, drawn so); the cards stand at
+  the hire's opening; the fort's hover runs after the hire; a purchase's count shows at the next
+  step; a window's end by a key runs no hover (`fort-portal`).
+- **The generator:** a brute-force search over 2^32 states (a throwaway C loop, six minutes) found
+  14.7 million states that give `fort-exit`'s draws; the first, 203, kept for `castle-mixed`
+  (`fort-hire` and `fort-right` draw in the same order, `fort-portal` none).
+- **Drawn:** the twelve sequences exact and the two book stills exact; every other town sequence
+  and window still as before (50 sequences, 43 stills); ours' digests recorded.
+- **Asked:** MCL-Q308 (the engine keeps a town's hire open after a purchase).
+- **Checked:** the unit tests, `check.sh`, the scoped verify.

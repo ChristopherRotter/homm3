@@ -188,8 +188,8 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x0e0888f785d43694",
-    "0x79e677fcad4a1727",
+    "0xac9f73b3a39e1d9b",
+    "0x8d153e360419b2d5",
     "0x51e344f6cdd57d04",
     "0xf761cb5a6258bf83",
     "0x9f7638634911fe5d",

@@ -53,6 +53,7 @@ fn the_bonuses_add_up_saturating_and_a_once_mark_gates_its_bonus() {
             morale: 127,
             luck: 127,
             once: &b.once,
+            ..BattleBonuses::NONE
         }
     );
     // No fixed count: every mark a byte names, sorted whatever the order of the visits.

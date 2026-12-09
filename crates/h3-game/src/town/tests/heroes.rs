@@ -163,7 +163,7 @@ fn the_main_towns_heroes_draw_after_the_random_towns_and_before_the_towns_buildi
             let built = town_setup(
                 &setup.towns[index],
                 castle,
-                owned,
+                (owned, false),
                 rules.towns(),
                 rules.core(),
                 &mut replay,

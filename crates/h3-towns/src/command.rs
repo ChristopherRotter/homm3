@@ -252,8 +252,11 @@ pub enum TownCommandError {
     Built,
     /// It is forbidden in this town (the map's set, the Shipyard without water).
     Forbidden,
-    /// The Grail's building, which the hall never builds (the Grail's path, increment 6).
-    Grail,
+    /// The Grail's building while the town's hero carries no Grail (TWN-GRB-001; E09 T83a, design
+    /// §150): the hero the game names (its visitor, else its garrison hero, `TWN-QUIRK-36`) holds
+    /// no artifact with the core's `grail` flag. The original's hall then opens as usual
+    /// (`town_grail_build` 0x5D30D0).
+    NoGrail,
     /// Not every building it requires was ever built.
     Requirements,
     /// A Capitol (a hall-4 building) while the player holds another.
@@ -349,7 +352,7 @@ impl fmt::Display for TownCommandError {
             Self::UnknownBuilding => f.write_str("the town's faction has no such building"),
             Self::Built => f.write_str("the building was built already"),
             Self::Forbidden => f.write_str("the building is forbidden in this town"),
-            Self::Grail => f.write_str("the Grail's building is not built by the hall"),
+            Self::NoGrail => f.write_str("the town's hero carries no Grail"),
             Self::Requirements => f.write_str("a building it requires was never built"),
             Self::Capitol => f.write_str("the player holds a Capitol already"),
             Self::OfferedAs(upgrade) => {
@@ -407,7 +410,7 @@ mod tests {
             TownCommandError::UnknownBuilding,
             TownCommandError::Built,
             TownCommandError::Forbidden,
-            TownCommandError::Grail,
+            TownCommandError::NoGrail,
             TownCommandError::Requirements,
             TownCommandError::Capitol,
             TownCommandError::OfferedAs(upgrade),

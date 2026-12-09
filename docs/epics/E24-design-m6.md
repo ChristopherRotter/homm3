@@ -1201,3 +1201,79 @@ reader sub-agent), the manager's open `swap_manager_open` 0x5AE750, `swap_select
   screen's and `map.status.thousands`; `h3-map-view meeting` (a situation's visitor stepped by the
   engine, `--input hover:<x>,<y>`) and `h3map.py meeting` (`clients/map/meeting/`). The chat, the
   network trade and an ally's hero (T4b3) not built.
+
+## 6.17 The meeting's boxes and its portraits' hero screens (M6 T4b2a, read 2026-12-09)
+
+T4b2 cut by the user at its start (2026-12-09) in two: T4b2a the presses that change nothing (the
+boxes, the creature dialog held, the portraits' hero screens), T4b2b every move and OK's close.
+Read at T4b2a: `swap_manager_proc` 0x5AFDF0's presses whole (0x5AFF36 to 0x5B0645, its switch
+0x5AFFE7 with the index table 0x5B07D4), the right branches of `swap_army_click` 0x5AF2B0,
+`swap_worn_click` 0x5AF590 and `swap_backpack_click` 0x5AF990, `swap_manager_create` 0x5AE500
+(+0x5C, +0x5D), `experience_for_level` 0x4DA3A0 and `swap_network_sync` 0x5AFBF0 whole, the start
+of `swap_army_frames` 0x5AEDC0, and which box functions write the executable's message buffer
+(`scripts/exe.py refs 0x6973D8 --group`). The moves (the left presses on the armies, the
+artifacts and the buttons, `sub_5B10D0`) are T4b2b's.
+
+- **The press** (0x200 of subtype 12, the left button, or 14, the right: the flag +0xC bit 9; Shift
+  +0xC bits 0 and 1 for the army's): one switch over the item for both buttons. With an artifact
+  held every case but the worn positions', the backpack's and Split's shows nothing (T4b2b). The
+  procedure does not reset the window manager's last item at a press (the hero screen's does,
+  0x4DD3BC): a move over the same item after a box writes nothing.
+- **The boxes** (the hero screen's, §6.8 and §6.9, of the side's hero; style 1 for the left
+  button, 4 held for the right, centred across):
+  - a primary skill's number (3 to 6, 8 to 11): its side's `hero_primary_skill_box` (ARRAYTXT 2 to
+    5 at y 28 with `pskill.def`'s picture captioned by the value shown and the name); **the shared
+    pictures (115 to 118) the visited hero's** (0x5B05BC);
+  - the specialty (105, 106) HeroSpec's text; the experience's picture (111, 112) GENRLTXT 3 with
+    the level, `experience_for_level`(level + 1) and the experience; the spell points' picture
+    (113, 114) GENRLTXT 206 with the name, the points and Knowledge (1 to 99) × 10 ×
+    `hero_intelligence`; a secondary skill's place below the hero's count (200 to 215) its
+    description with `secsk82.def`'s picture, captioned: each centred down; their numbers, the
+    names and the counts none;
+  - morale (107, 108) `hero_morale_box`, luck (109, 110) `hero_luck_box` (y 28, the sign's
+    picture);
+  - the right button alone: Split (103, 104) HEROSCRN 32, enabled or not (`def_button_message`
+    turns the press into 14); a stack (13 to 26, its count 65 to 78) its creature dialog at (119,
+    20), no Dismiss, held (`swap_army_click`, no owner test); a worn artifact its box (in SoD a
+    combination's or a complete part's question, yes/no at y 28, modal: its yes T4b2b's), **the
+    Spell Book's "This item can't be traded." (GENRLTXT 22) at y 28** in place of its description;
+    a carried artifact its box when the hero passes `swap_backpack_click`'s owner test (in a hot
+    seat the hero's owner on the viewer's team, else the viewer: an ally's computer hero's none);
+    the Quest Log (85, 86), the arrows (99 to 102), OK and the rest none.
+- **A portrait** (1, 2) by **either button**, nothing held, its hero the viewer's (and +0x5D set,
+  outside a network trade always): `hero_screen_show`(hero, 1) at 0x5B00DB, its Dismiss disabled
+  (`hero_screen_no_dismiss`), modal over the meeting; at its close the meeting redrawn whole and
+  shown, `swap_selection_reset` (morale, luck, Split), `swap_network_sync` (a network trade's
+  alone), then for the left button the refresh below. **Then the meeting takes a mouse move at
+  the pointer's place** (observed, `portrait-exit`: closed by Exit's click over the visited
+  hero's fifth backpack place, the line and the buffer "Empty" after it; the source not read, as
+  the hero screen's hover again after a click, §6.10): the hero screen's presses left the window
+  manager's last item −1, so that move writes the line. **Nothing draws the backpacks again**
+  (`swap_backpack_refresh` is not called, T4b2a's follow-up): an artifact put into or taken out
+  of the backpack in the hero screen leaves the meeting's backpack and its arrows as they were
+  drawn (recorded: `portrait-stale`, the ring gone from the hand and absent from the backpack;
+  MCL-Q207); after the right button's press the primary skills, the armies and the worn
+  positions stay as they were too (`portrait-stale-right`, the ring still shown worn).
+- **After every press but the right button's** (and the chat's edit 300): `swap_screen_refresh`,
+  the window redrawn and shown, `swap_army_frames` (0x5B060C). A DEF button's left press never
+  reaches the case (its click comes at the release: T4b2b).
+- **The message buffer** (T4b1's status line keeps it over a skill place past the hero's count):
+  the refresh after a left press leaves its last `%d` there (the visited hero's last stack's
+  count, T4b1's opening value); a right press's box formatted in it (the specialty's, the
+  experience's, the spell points', a skill's, luck's: `hero_luck_box` builds its text there,
+  0x4F357F) leaves that text; the other boxes take theirs elsewhere (`hero_morale_box` a string
+  of its own; the primary skills', Split's and the artifacts' boxes their tables'). The held
+  creature dialog's lines (`creature_dialog_attack_line` 0x5F5340 to `creature_dialog_speed_line`
+  0x5F62F0) and the hero screen's hover and refresh write it too: not followed.
+- **Ours** (*provisional*, the agent's): `h3_map_view::meeting::pressed` (a press's `Pressed`: a
+  box, a stack's creature dialog, a side's hero screen) over `hero::told` and `hero::pressed`;
+  `meeting::Open::press`, `release`, `right_release`, `key`, `key_up`, `give` and `refresh`
+  (the host's after the hero screen, then its move at the pointer's last place), its child drawn and boxed by `hero::Child::draws` and
+  `boxes` (moved from `hero::Open`); `meeting::child` (a box, the creature dialog held at
+  `creature::HERO_SCREEN`); the key `map.meeting.box.untraded`; `h3-map-view meeting` with the
+  hero screen's inputs, hosting a portrait's hero screen with `crate::hero::Run` (`show`, `step`;
+  `parts` and `load` shared); `h3map.py meeting` with the hero harness's verbs and the boxes as
+  a stack; since the follow-up `refresh` keeps the items the original does not draw again
+  (`meeting::kept`: the backpacks always, after a right press the primary skills, armies and worn
+  positions too). *Not built:* the buffer after the held creature dialog and after the hero
+  screen.

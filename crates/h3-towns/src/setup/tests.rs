@@ -18,7 +18,7 @@ fn draws(seed: u64) -> Rng {
 /// The Keep's buildings at the start from `setup`, owned when `owned`, in `part`.
 fn keep_town(part: &TownRuleset, setup: BuildingsSetup, owned: bool, rng: &mut Rng) -> Town {
     let record = part.town(KEEP).unwrap();
-    town_buildings_setup(record, part.params().unwrap(), &setup, owned, rng)
+    town_buildings_setup(record, part.params().unwrap(), &setup, (owned, false), rng)
 }
 
 /// A custom set of the Keep's buildings at `built` and `forbidden`.
@@ -166,7 +166,7 @@ fn a_horde_and_its_levels_upgraded_dwelling_stand_as_the_upgraded_horde_alone() 
         forbidden: SlotSet::EMPTY.with(39),
     };
     let params = part.params().unwrap();
-    let town = town_buildings_setup(&record, params, &setup, true, &mut draws(4));
+    let town = town_buildings_setup(&record, params, &setup, (true, false), &mut draws(4));
     assert_eq!(town.built(), set(&level_1).union(set(&[VILLAGE_HALL])));
     assert_eq!(town.forbidden(), set(&[SHRINE]));
     // The horde alone, or the upgraded dwelling alone, upgrades nothing.
@@ -175,6 +175,40 @@ fn a_horde_and_its_levels_upgraded_dwelling_stand_as_the_upgraded_horde_alone() 
         town.built(),
         set(&[VILLAGE_HALL, DWELLING_1, UPG_DWELLING_1])
     );
+}
+
+#[test]
+fn a_grail_victory_elsewhere_forbids_the_grails_building_from_the_start() {
+    // covers: TWN-SET-003
+    let part = part();
+    let record = part.town(KEEP).unwrap();
+    let params = part.params().unwrap();
+    for setup in [
+        BuildingsSetup::Standard { fort: true },
+        BuildingsSetup::Standard { fort: false },
+        custom(&[FORT], &[LOOKOUT]),
+    ] {
+        for owned in [false, true] {
+            let (mut free, mut banned) = (draws(9), draws(9));
+            let town = town_buildings_setup(record, params, &setup, (owned, false), &mut free);
+            let ban = town_buildings_setup(record, params, &setup, (owned, true), &mut banned);
+            // The same buildings and draws; the Grail's building forbidden besides.
+            assert_eq!(ban.built(), town.built());
+            assert_eq!(ban.forbidden(), town.forbidden().union(set(&[GRAIL])));
+            assert_eq!(banned, free);
+        }
+    }
+    // A custom set's built Grail's building is not built where it is banned (the original's
+    // built bits less what is not buildable), and stands elsewhere.
+    let grail = custom(&[GRAIL], &[]);
+    let town = keep_town(&part, grail, true, &mut draws(9));
+    assert!(
+        town.built()
+            .contains(BuildingId::from_index(GRAIL).unwrap())
+    );
+    let banned = town_buildings_setup(record, params, &grail, (true, true), &mut draws(9));
+    assert_eq!(banned.built(), set(&[VILLAGE_HALL]));
+    assert_eq!(banned.forbidden(), set(&[GRAIL]));
 }
 
 #[test]
@@ -266,15 +300,15 @@ fn a_standard_set_builds_only_what_the_record_has() {
     let mut reference = rng.clone();
     reference.range_inclusive(1, 100);
     let fort = BuildingsSetup::Standard { fort: true };
-    let town = town_buildings_setup(marsh, params, &fort, true, &mut rng);
+    let town = town_buildings_setup(marsh, params, &fort, (true, false), &mut rng);
     assert_eq!((town.faction(), town.built()), (MARSH, set(&[0])));
     assert_eq!(rng, reference);
-    let neutral = town_buildings_setup(marsh, params, &fort, false, &mut rng);
+    let neutral = town_buildings_setup(marsh, params, &fort, (false, false), &mut rng);
     assert_eq!(neutral.built(), set(&[0]));
     // A record without a Village Hall builds none.
     let mut record = marsh.clone();
     record.buildings[0].roles.hall = None;
-    let town = town_buildings_setup(&record, params, &fort, false, &mut rng);
+    let town = town_buildings_setup(&record, params, &fort, (false, false), &mut rng);
     assert!(town.built().is_empty());
 }
 
@@ -422,12 +456,18 @@ fn the_whole_town_draws_its_garrison_then_its_buildings() {
         let mut rng = draws(13);
         let mut reference = rng.clone();
         let garrison = town_garrison(record, params, None, owned, &mut reference);
-        let town = town_buildings_setup(record, params, &setup.buildings, owned, &mut reference);
+        let town = town_buildings_setup(
+            record,
+            params,
+            &setup.buildings,
+            (owned, false),
+            &mut reference,
+        );
         // Each dwelling ever built gives its first creatures (TWN-GRO-005): both of a neutral
         // town, an owned one's level-1 with its Fort.
         let town = first_creatures(town.clone(), record, &core(), town.built());
         assert_eq!(town.available(0), 14);
-        let built = town_setup(&setup, KEEP, owned, &part, &core(), &mut rng).unwrap();
+        let built = town_setup(&setup, KEEP, (owned, false), &part, &core(), &mut rng).unwrap();
         assert_eq!((&built.town, &built.garrison), (&town, &garrison));
         assert_eq!(rng, reference);
         assert_eq!(built.town_static.name.as_deref(), Some("Keepstead"));
@@ -458,7 +498,7 @@ fn the_whole_town_draws_its_garrison_then_its_buildings() {
     }]);
     setup.buildings = custom(&[TAVERN], &[]);
     setup.name = None;
-    let built = town_setup(&setup, KEEP, false, &part, &core(), &mut draws(14)).unwrap();
+    let built = town_setup(&setup, KEEP, (false, false), &part, &core(), &mut draws(14)).unwrap();
     assert_eq!(built.garrison, [stack(4, 41, 9)]);
     assert_eq!(built.town.built(), set(&[VILLAGE_HALL, TAVERN]));
     assert_eq!(*built.town.available_all(), [0; crate::CREATURE_INDEXES]);
@@ -467,7 +507,7 @@ fn the_whole_town_draws_its_garrison_then_its_buildings() {
     // A custom set's upgraded dwelling, with the dwelling it supersedes: the upgrade's index
     // holds the base's growth, as the original's `town_build` in id order leaves it.
     setup.buildings = custom(&[UPG_DWELLING_1, DWELLING_2], &[]);
-    let built = town_setup(&setup, KEEP, true, &part, &core(), &mut draws(14)).unwrap();
+    let built = town_setup(&setup, KEEP, (true, false), &part, &core(), &mut draws(14)).unwrap();
     let town = &built.town;
     assert!(
         town.built()
@@ -547,17 +587,31 @@ fn a_faction_without_a_town_record_or_parameters_cannot_be_set_up() {
     };
     let mut rng = draws(15);
     let before = rng.clone();
-    let error = town_setup(&setup, WILD, false, &part(), &core(), &mut rng).unwrap_err();
+    let error = town_setup(&setup, WILD, (false, false), &part(), &core(), &mut rng).unwrap_err();
     assert_eq!(error, TownSetupError::NoTownRecord(WILD));
     assert_eq!(
         error.to_string(),
         "faction 2 has no town record in the town part"
     );
     // The empty part, and a part of records without parameters (only built so in tests).
-    let empty = town_setup(&setup, KEEP, false, &empty_part(), &core(), &mut rng);
+    let empty = town_setup(
+        &setup,
+        KEEP,
+        (false, false),
+        &empty_part(),
+        &core(),
+        &mut rng,
+    );
     assert_eq!(empty, Err(TownSetupError::NoTownRecord(KEEP)));
     let unparametrised = TownRuleset::new(&core(), None, part().towns().to_vec());
-    let none = town_setup(&setup, KEEP, false, &unparametrised, &core(), &mut rng);
+    let none = town_setup(
+        &setup,
+        KEEP,
+        (false, false),
+        &unparametrised,
+        &core(),
+        &mut rng,
+    );
     assert_eq!(none, Err(TownSetupError::NoTownRecord(KEEP)));
     assert_eq!(rng, before);
 }

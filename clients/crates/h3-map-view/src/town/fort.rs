@@ -372,6 +372,8 @@ pub struct Fort {
     pub shown: Shown,
     /// The rows' count (7 or 8).
     pub rows: usize,
+    /// The Portal's row, if one is (its creature the first creature item).
+    portal: Option<usize>,
     /// The item the hover last named (the town manager's +0x194).
     last: Option<u16>,
 }
@@ -435,18 +437,9 @@ impl Fort {
             let name = hall::name(facts.faction, row.building, texts);
             shown.texts.insert(id::NAME + k, name);
         }
-        let word = texts.text(super::dwelling::KEYS[1], &Args::new());
         for &(k, corner, row) in &rows {
             added.push(art.count.label(id::COUNT + k, corner));
-            let text = row.count.map_or_else(String::new, |n| {
-                texts.text(
-                    super::dwelling::KEYS[0],
-                    &Args::new()
-                        .text("word", &word)
-                        .number("count", i64::from(n)),
-                )
-            });
-            shown.texts.insert(id::COUNT + k, text);
+            shown.texts.insert(id::COUNT + k, count_text(row, texts));
         }
         for &(k, corner, row) in &rows {
             let at = place(corner, &art.picture);
@@ -507,6 +500,7 @@ impl Fort {
             },
             shown,
             rows: count,
+            portal: facts.rows.iter().position(|r| r.portal),
             last: None,
         }
     }
@@ -603,6 +597,51 @@ impl Fort {
     pub fn status(&self) -> &str {
         self.shown.texts.get(&id::STATUS).map_or("", String::as_str)
     }
+
+    /// Row `k`'s creature shown at `frame` of `group` (the frame clock's step, E24 M7 T5c2:
+    /// `dialog_creature_step` on the window's +0x68 to +0x84). The creatures are the items
+    /// without an id whose DEF is a creature's, the Portal's first.
+    pub fn show_creature(&mut self, k: usize, [group, frame]: [u32; 2]) {
+        let place = match self.portal {
+            Some(portal) if portal == k => 0,
+            Some(portal) => k + usize::from(k < portal),
+            None => k,
+        };
+        let creature = self
+            .dialog
+            .items
+            .iter_mut()
+            .filter_map(|item| match item {
+                Item::Def(d) if d.creature => Some(d),
+                _ => None,
+            })
+            .nth(place);
+        if let Some(d) = creature {
+            (d.group, d.frame) = (group, frame);
+        }
+    }
+
+    /// Row `k`'s count again from `row` (a hire's purchase: `fort_dialog_hire` sets the row's
+    /// count again, E24 M7 T5c2).
+    pub fn count_again(&mut self, k: usize, row: &Row, texts: &Catalogue) {
+        let k = u16::try_from(k).unwrap_or(u16::MAX);
+        self.shown
+            .texts
+            .insert(id::COUNT.saturating_add(k), count_text(row, texts));
+    }
+}
+
+/// A row's count's text: "Available:  n" once its dwelling was ever built, else nothing.
+fn count_text(row: &Row, texts: &Catalogue) -> String {
+    let word = texts.text(super::dwelling::KEYS[1], &Args::new());
+    row.count.map_or_else(String::new, |n| {
+        texts.text(
+            super::dwelling::KEYS[0],
+            &Args::new()
+                .text("word", &word)
+                .number("count", i64::from(n)),
+        )
+    })
 }
 
 /// A row's creature standing (group 2, frame 0, flags 0x12) at `place`.

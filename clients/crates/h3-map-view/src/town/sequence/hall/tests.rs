@@ -150,6 +150,7 @@ fn screen<'a>(
         music: false,
         texts: &f.texts,
         hall: kit,
+        windows: None,
     });
     screen.play(&[], 299).unwrap();
     screen
@@ -267,6 +268,7 @@ fn no_switch_is_found_while_the_hall_is_open() {
         music: false,
         texts: &f.texts,
         hall: Some(f.kit(0)),
+        windows: None,
     });
     s.play(&[], 299).unwrap();
     assert_eq!(s.switch_place(Input::KeyUp(Key::Down)), Some(1));

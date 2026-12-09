@@ -239,8 +239,12 @@ today (`MCL-STUB-7`, narrowed per window).
   exchange hosted in play as the army dialog), T4b the meeting (cut at its start with the user,
 2026-12-09: T4b1 the screen as it opens and its status line, **done** 2026-12-09 (twenty-six
 recordings exact; the line keeps the message buffer over a skill place past the hero's skills),
-T4b2 its boxes and every move, T4b3 an ally's hero's facts in the engine's view (`cross-lane`, the
-user's consent at the cut), T4b4 the meeting in play)); T5
+T4b2 its boxes and every move (cut at its start with the user: T4b2a the boxes and the portraits'
+hero screens, **done** 2026-12-09 (twenty-seven recordings exact; the shared pictures the visited
+hero's, the book "can't be traded", the buffer after a press; its follow-up the backpacks left as
+drawn after a portrait's hero screen, two more exact, MCL-Q207), T4b2b every move and OK's close),
+T4b3 an ally's hero's facts in the engine's view (`cross-lane`, the user's consent at the cut),
+T4b4 the meeting in play)); T5
   the spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
   [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).
@@ -337,8 +341,9 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   code read, taken whole by the user, **done** 2026-12-08: the log's "M7 T5a", design §7.31; T5b
   recorded, taken whole by the user, **done** 2026-12-08: the log's "M7 T5b", design §7.32; T5c
   drawn, cut by the user at its start: T5c1 the stills, **done** 2026-12-09: the log's "M7
-  T5c1", design §7.33, 41 of 43 exact, the book's two with T5c2; T5c2 the sequences; T5d in
-  play); T6 the town-only
+  T5c1", design §7.33, 41 of 43 exact, the book's two with T5c2; T5c2 the sequences, taken
+  whole, **done** 2026-12-09: the log's "M7 T5c2", design §7.34, the twelve and the book's two
+  stills exact; T5d in play); T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).

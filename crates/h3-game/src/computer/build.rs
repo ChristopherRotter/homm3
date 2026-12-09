@@ -1066,7 +1066,7 @@ fn buys(ctx: &Ctx<'_>, choice: &Choice) -> Option<BuildingId> {
         .all(|r| at(reserve, r).wrapping_add(at(&choice.cost, r)) <= at(&stock, r));
     let town = state.towns().get(choice.town);
     let target = town.map(|town| {
-        let offered = h3_towns::check_build(town, rules.towns(), choice.building, false);
+        let offered = h3_towns::check_build(town, rules.towns(), choice.building, false, false);
         match offered {
             Err(h3_towns::TownCommandError::OfferedAs(upgrade)) => upgrade,
             _ => choice.building,

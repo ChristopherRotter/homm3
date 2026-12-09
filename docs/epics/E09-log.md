@@ -9564,3 +9564,121 @@ wire at v128).
   `h3-server`, `h3-files` and `h3-cli` tested apart; the plans in release (297).
 - Versions: the action encoding v30, the protocol v128, the replay format v39. Ids unchanged
   (decisions next 309, quirks `TWN-QUIRK-36`, questions `TWN-Q51`, stubs `TWN-STUB-27`).
+
+### T83a — the Grail's building, the Grail victory's ban, the Grail lost at a battle's end (2026-12-09)
+
+One session, the user present; branch `town/e09-t83`, `cross-lane` (`h3-heroes`, `h3-game`'s
+`state/battle.rs` and `computer/build.rs`, `h3-map`'s plans and `builds_map.rs` the adventure and
+AI lanes'; `h3-protocol` the server lane's; `heroes.toml`). Starting point: `master` at fdfa628
+(#1563, T82, merged); CI's green run there and the setup's light gates the baseline. The user's
+computer was connected at the start: 57 files of `original-data/` staged (the skill's list).
+`master` 2c22653 merged mid-task (#1561 took protocol v129, #1564).
+
+- **The cut** (decision 309, `AskUserQuestion`): T83a the build, the ban and the Grail elsewhere;
+  T83b the morale and luck with the bench, the flag's `shared/` pull request and the one pull
+  request. Two rulings at the task (decisions 310, 311), each asked with the reading in hand.
+- **The reading** (`scripts/exe.py`): `town_grail_build` 0x5D30D0 again: the visitor (+0x10) if
+  one stands, else the garrison hero (+0xC), and that hero alone tested (0x5D30D4 to 0x5D3126),
+  whoever owns it. Where the loser's Grail goes (the queue entry's question): `battle_end`
+  0x477470 starts by taking it (`hero_take_artifact` 2) from the hero of side 1 - winner
+  (0x4774A9 to 0x4774DD; after a draw, -1, from both, the attacker's first), before the
+  experience (0x477747) and the capture (0x477782), with no retreat or surrender test;
+  `sim_battle_result` 0x426EE0 does the same for the computers' quick battle (0x426F8E,
+  0x426FD6). The wiki (the H3 wiki's mirror, Grail) agrees: a hero that retreats, surrenders or
+  is defeated loses the Grail; a dismissed one keeps it. New site `battle_end_grail_taken`
+  0x4774A9; `capture_skips_grail` 0x46A150's note corrected.
+- **The build** (TWN-GRB-001): `h3_towns::buildable` and `check_build` take the input `grail`
+  beside `holds_capitol` (a private `Hall` pair inside); the refusal `NoGrail` replaces `Grail`
+  after `Built` and `Forbidden`; with the Grail the Grail's building passes with no price (whatever
+  the record gives it), no requirement and no day's mark, so a town built in today offers it
+  alone. The game's `town/grail.rs`: `carrier` (the visitor, else the garrison hero, that hero
+  alone; `any_visitor` false passes another player's visitor over, built and tested),
+  `town_carrier` (passes `true`: `TWN-STUB-27` until T83b's flag), `is_grail`, `take`
+  (`HeroChange::RemoveArtifact` to the hero's owner, before `TownBuilt`). `town::command` reads
+  the carrier for every build; `town_offer` and `legal_builds` offer it (the listing finds the
+  visitor and the garrison hero once, before the buildable set); `payable` counts a Grail's
+  building free. Protocol v130: `TownReject::NoGrail`.
+- **The ban** (TWN-SET-003 amended, `TWN-STUB-2` lifted): `town_setup` and `town_buildings_setup`
+  take `(owned, grail_banned)`; with it the record's `grail` buildings are the start's forbidden
+  (the same buildings and draws, a custom set's built one not built); `build_towns` reads
+  `grail_banned(&setup.victory, town)` (a special victory naming another town; "any town" none).
+- **The Grail elsewhere** (TWN-GRB-003, HER-ART-004 amended): `h3_heroes::next_capture` never
+  yields a `grail` artifact (worn or carried; the backpack's walk from its end skips it);
+  `h3_heroes::grail_place` (the backpack first, then the worn positions: `hero_take_artifact`);
+  `heroes_after_battle` first takes one Grail from the hero of each side that did not win
+  (`town::grail::lose`). `TWN-QUIRK-30` entered (T-36, faithful; the Merchants' sale at 1 unit as
+  its test), `TWN-QUIRK-36` entered (decision 311, its flag with T83b).
+- **Tests**: `h3-towns` (`the_grail_s_building_is_built_from_its_hero_alone`, the refusals'
+  order with `NoGrail`, the offer against `check_build` with both inputs;
+  `a_grail_victory_elsewhere_forbids_the_grails_building_from_the_start`); `h3-heroes`
+  (the capture skips the Grail, the test pack's `t:grail` flagged; `grail_place`); `h3-game`'s
+  `town/tests/grail_building.rs` (the visitor's Grail free on any day, the refusals and the ban,
+  the garrison hero's, `carrier` both ways and an ally's Grail through the game, a battle's end
+  for a victory either way, a retreat, a surrender and a draw) and `market.rs`'s
+  `twn_quirk_30_…`; `h3-map`'s plans count the town's heroes' Grails at a listed build
+  (`town_grails`; the plans in release, 297); `h3-protocol`'s round trip.
+- **Verified locally** (`verify --scope town --summary --with-original-data`): every step but
+  `check-lane` (`cross-lane` by design; `check-lane --cross-lane` ok) and coverage, whose 108
+  regions are `master`'s (104 in `h3-game/src/facts.rs`, covered by `h3-protocol`'s tests; four
+  of `setup.rs` 953), none in the branch's code; fmt, clippy and check-rules fixed and re-run;
+  determinism (no golden replay or bot report moved), bench-check green (`legal-towns-36`
+  +1.61 %, the listing's two heroes found before the buildable set; no workload re-baselined),
+  original-data. `cargo clippy --workspace --all-targets`, `h3-protocol`, `h3-server`, `h3-sim`,
+  `h3-files` and `h3-cli` tested apart.
+- Versions: the protocol v130 (the next at the merge). Ids: decisions next 312, quirks next
+  `TWN-QUIRK-37` (`-34` unused), stubs `TWN-STUB-28`, questions `TWN-Q51`.
+
+### T83b — the Grail buildings' morale and luck; the flag; the branch's pull request (2026-12-09)
+
+One session, the user present; branch `town/e09-t83` continued, `cross-lane` (decision 309's
+consent: `h3-heroes`, `h3-adventure`'s bonuses, `h3-game`'s battle, facts and computer, `h3-protocol`;
+the goldens). Starting point: CI's green run on `master` a80976a and the setup's `test` step on it
+(stopped in coverage by a VM restart). 57 files of `original-data/` staged from the user's PC.
+
+- **A false start.** The session read `master`'s HANDOFF (T83 next) and built a second T83a before
+  its push was refused: T83a was on `town/e09-t83` since the morning, unmerged. Nothing of the
+  duplicate was kept; its one finding (where `battle_end` takes the Grail) was T83a's too. The
+  trap is in `TRAPS.md` (check the remote for the task's branch before planning).
+- **The cut** (decision 312, `AskUserQuestion`): T83b whole; sub-agents for the re-hash and the
+  re-recording (the user: "use subagents where it makes sense").
+- **The flag** (`shared/e09-t83b`, #1574, CI green): `quirk.town.grail_any_visitor`
+  (`GRAIL_ANY_VISITOR`, `QuirkFlag(86)`: E12 T13b took 85), on in `faithful`; `faithful`'s core
+  hash `0x0fade538de3250ff` → `0xd73c5ec87b1153bf` (`strict-fixed`'s unchanged); 165 goldens' header,
+  both bots' records' `engine.core`, `h3-server`'s pin; the harvester's profiles and
+  `packs/base/core.toml` (`--check` with the original data); ADR-0013 point 14.6 (decision 310)
+  and ADR-0028 point 2 (decision 311) amended; the battle, AI, server and adventure lanes' inboxes.
+  Merged into the branch (stacked); the branch reads it in `town::grail::any_visitor` (the carrier
+  and the listing, once a listing; `TWN-STUB-27` lifted); `grail_building.rs`' ally's Grail with the
+  flag on (taken) and off (passed over, `NoGrail`, nothing listed).
+- **The morale and luck** (TWN-GRB-002): `h3_towns::owner_bonuses` (each kind's largest among a
+  town's buildings ever built, the first in the record's order; the part's derived set `owners`);
+  `h3_heroes::TownBonus` and `BattleBonuses`' `town_morale`, `town_luck` (effects with
+  `EffectSource::Building`, after the visits'); `h3_game`'s `town::grail::owner_bonuses` (the
+  largest over the player's towns in `TownId` order, the first such town's building the label;
+  none without a player); `GameState::battle_hero` takes the rules and its hero's owner's;
+  `facts::own_facts`, `facts_from` and `FactsInputs` (which holds them: `of`, `is_of` take the
+  rules; `h3-protocol`'s session and fold test); the computer's `own_sides` (CPU-ART-003;
+  AI-STUB-17 narrowed to the Necromancy share's cap, its marker moved to `room`); GAM-HER-005
+  and CPU-ART-003 amended. Tests: `owner.rs`, the hero model's bonuses test, `owner_bonus.rs`.
+- **`master` merged** (a80976a: E24 M8 T3e1 took protocol v130): the branch's `NoGrail` is
+  **protocol v131**; the inboxes' notes kept side by side.
+- **The goldens moved** (a sub-agent, skill `homm3-rerecord-replays`): `e09-towns-36` gives red's
+  "Haven" the Grail building from the start, so red's heroes fight at +2 morale. `towns-s173-d21`,
+  `towns-s3435-d21` and `towns-visitor-s1` re-recorded from their commands (only checkpoints inside
+  red's battles moved); `towns-s1702-d21`'s commands broke at 96 (a good-morale turn in hero 6's
+  day-7 siege of the Tower, commands 70 to 367): that battle re-played with uniform random legal
+  commands of seed 32 (the first whose battle ends as before and whose later commands apply; the
+  battle AI's for both sides made hero 6 win and lost blue the game on day 19), 408 commands for
+  587, day 22, the day-16 and day-20 battles as before. Both bots' reports regenerate identical.
+- **Checks**: the scoped verify with the original data on the morale commit: every step but
+  `check-lane` (`cross-lane`), coverage (one region of the new code, the no-player branch, then
+  tested; the others `master`'s: `h3-game`'s `facts.rs` 239 to 296, covered by `h3-protocol`'s
+  tests, and `setup.rs` 953) and determinism (the goldens above, then re-recorded); bench-check
+  green, no workload re-baselined (`manage-army-12` +1.69 %, `legal-towns-36` +1.52 % with T83a's
+  listing, `siege-towns-36` +0.71 %, the rest within ±1.2 %); original-data. After the
+  re-recording: `h3-cli`'s replay tests, `h3-sim`, `h3-protocol`, `h3-server`, `h3-files`,
+  `h3-ffi`. The flag's branch: fmt, clippy, `h3-content`, `h3-harvest`, `h3-pack`, `h3-server`
+  record, every replay, `check-lane --cross-lane`.
+- Versions: protocol v131 (the next at the merge), the quirk registry's 87 positions. Ids:
+  decisions next 313, quirks next `TWN-QUIRK-37`, stubs `TWN-STUB-28` (27 lifted), questions
+  `TWN-Q51`.

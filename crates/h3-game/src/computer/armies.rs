@@ -719,7 +719,12 @@ impl<'a> Plan<'a> {
     /// `join` (empty without its flag), the hero's own `morale` and its primary `advantage` (its
     /// primary sum less the other hero's, none 0; at least 0): the army's later stacks of a slot's
     /// creature merged into it, [`Plan::shed`], then [`Plan::exchange_step`] while it gains; the
-    /// gains summed. So a hero no stronger than the other values the exchange at 0.
+    /// gains summed. So a hero no stronger than the other values the exchange at 0. The shed
+    /// stacks are the other army's then, so a step may take one back over a stack that came in
+    /// alone in its alignment, and the sum counts its worth though the armies end as they began
+    /// (AI-QUIRK-1, survey §5.5 #87: a hero meets its colleague again while its points last);
+    /// without AI-QUIRK-1 (the user's fixed side, AI-Q67) the sum is less [`Plan::shed_loss`], at
+    /// least 0, so it nets the army's change: nothing for an exchange that ends where it began.
     // rule: CPU-ARM-004
     pub(super) fn exchange_value(
         &mut self,
@@ -732,16 +737,40 @@ impl<'a> Plan<'a> {
         self.morale = morale;
         self.advantage = advantage.max(0);
         let _ = self.army.merge_types();
-        let _ = self.shed();
-        let mut sum = 0_i32;
+        let kept = self.army;
+        let shed = self.shed();
+        let slips = super::slips(self.rules);
+        let mut sum = if slips {
+            0
+        } else {
+            self.shed_loss(&kept, &shed).wrapping_neg()
+        };
         loop {
             let several = self.spare.is_some_and(|s| s.stacks() > 1);
             let gain = self.exchange_step(several);
             sum = sum.wrapping_add(gain);
             if gain <= 0 {
-                return sum;
+                return if slips { sum } else { sum.max(0) };
             }
         }
+    }
+
+    /// What the stacks [`Plan::shed`] moved out of `kept` (the army before it; `shed` its slots)
+    /// were worth, scaled as [`Plan::exchange_step`] scales a gain (survey §5.5 #87's fixed side,
+    /// AI-Q67): each stack's AI value times its count's low 16 bits, times the advantage over 40,
+    /// rounded up, so the steps' gains (each rounded down, and never above the AI value they put
+    /// in) net no more than the army's change.
+    // rule: CPU-ARM-004
+    fn shed_loss(&self, kept: &Army, shed: &[(usize, usize)]) -> i32 {
+        let advantage = i32::from(self.advantage);
+        shed.iter()
+            .filter_map(|&(at, _)| kept.0[at])
+            .fold(0_i32, |loss, (creature, count)| {
+                let worth = ai_value(self.rules, creature).wrapping_mul(short(count).into());
+                let scaled = advantage.wrapping_mul(worth);
+                let ceil = scaled.wrapping_neg().div_euclid(40).wrapping_neg();
+                loss.wrapping_add(ceil)
+            })
     }
 
     /// How many of `offer` the plan's resources pay: its count, at most each resource's stock over

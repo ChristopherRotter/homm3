@@ -1161,18 +1161,8 @@ impl Open {
     pub fn draws(&self, players: &str) -> Vec<Draw> {
         let message = &self.window.message;
         let mut draws = message.dialog.draws(&message.shown, players);
-        let boxed = |m: &MessageBox| m.dialog.draws(&m.shown, players);
-        match &self.child {
-            Some(Child::Told(open)) => draws.extend(boxed(&open.message)),
-            Some(Child::Held(held)) => draws.extend(boxed(held)),
-            Some(Child::Creature(open)) => {
-                draws.extend(boxed(&open.modal.open.message));
-                if let Some(asked) = &open.asked {
-                    draws.extend(boxed(&asked.message));
-                }
-            }
-            Some(Child::Split(open)) => draws.extend(open.dialog.draws(players)),
-            None => {}
+        if let Some(child) = &self.child {
+            draws.extend(child.draws(players));
         }
         draws
     }
@@ -1181,25 +1171,57 @@ impl Open {
     /// recording compares.
     #[must_use]
     pub fn boxes(&self) -> Vec<[i32; 4]> {
-        let rect = |m: &MessageBox, size: Option<[i32; 2]>| {
-            let [x, y] = m.dialog.place;
-            let [w, h] = size.or(m.dialog.shadow).unwrap_or_default();
-            [x, y, w, h]
-        };
-        let mut boxes = vec![rect(&self.window.message, Some(SIZE))];
-        match &self.child {
-            Some(Child::Told(open)) => boxes.push(rect(&open.message, None)),
-            Some(Child::Held(held)) => boxes.push(rect(held, None)),
-            Some(Child::Creature(open)) => {
-                boxes.push(rect(&open.modal.open.message, None));
-                if let Some(asked) = &open.asked {
-                    boxes.push(rect(&asked.message, None));
-                }
-            }
-            Some(Child::Split(open)) => boxes.push(rect(&open.dialog.window.message, None)),
-            None => {}
+        let [x, y] = self.window.message.dialog.place;
+        let [w, h] = SIZE;
+        let mut boxes = vec![[x, y, w, h]];
+        if let Some(child) = &self.child {
+            boxes.extend(child.boxes());
         }
         boxes
+    }
+}
+
+impl Child {
+    /// Its draw list (a creature dialog's with its question over it), the player's colours from
+    /// `players` (the meeting's too, T4b2a).
+    #[must_use]
+    pub fn draws(&self, players: &str) -> Vec<Draw> {
+        let boxed = |m: &MessageBox| m.dialog.draws(&m.shown, players);
+        match self {
+            Self::Told(open) => boxed(&open.message),
+            Self::Held(held) => boxed(held),
+            Self::Creature(open) => {
+                let mut draws = boxed(&open.modal.open.message);
+                if let Some(asked) = &open.asked {
+                    draws.extend(boxed(&asked.message));
+                }
+                draws
+            }
+            Self::Split(open) => open.dialog.draws(players),
+        }
+    }
+
+    /// Its boxes (`[x, y, width, height]`, each by its shadow's size): a creature dialog's
+    /// question after it.
+    #[must_use]
+    pub fn boxes(&self) -> Vec<[i32; 4]> {
+        let rect = |m: &MessageBox| {
+            let [x, y] = m.dialog.place;
+            let [w, h] = m.dialog.shadow.unwrap_or_default();
+            [x, y, w, h]
+        };
+        match self {
+            Self::Told(open) => vec![rect(&open.message)],
+            Self::Held(held) => vec![rect(held)],
+            Self::Creature(open) => {
+                let mut boxes = vec![rect(&open.modal.open.message)];
+                if let Some(asked) = &open.asked {
+                    boxes.push(rect(&asked.message));
+                }
+                boxes
+            }
+            Self::Split(open) => vec![rect(&open.dialog.window.message)],
+        }
     }
 }
 

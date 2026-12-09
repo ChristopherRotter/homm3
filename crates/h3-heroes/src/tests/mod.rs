@@ -197,7 +197,11 @@ fn pack() -> ContentPack {
             kit,
             artifact("t:hook", Some("t:engine")),
             artifact("t:book", Some("t:book")),
-            artifact("t:grail", None),
+            // The core's Grail (E09 T76): never captured, lost at a battle's end (E09 T83a).
+            ArtifactDef {
+                grail: true,
+                ..artifact("t:grail", None)
+            },
             scroll,
             tome,
             crown,

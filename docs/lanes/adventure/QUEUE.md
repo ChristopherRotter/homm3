@@ -28,6 +28,18 @@ epic's order (`E12-map-objects.md`, "Increment 2").
   region of the lane's crates executed only by another crate's tests gets one in its own crate);
   CI's full coverage is green.
 
+- 2026-12-09 (the town lane, E09 T83b, `town/e09-t83`, `cross-lane` with the user's consent, E09
+  decisions 309, 312; **changed in your crates, for your review; nothing to do**): TWN-GRB-002, the
+  Colossus' and the Spirit Guardian's +2 for every hero of their owner: `h3_heroes::BattleBonuses`
+  gained `town_morale` and `town_luck` (`TownBonus`, effects with `EffectSource::Building` after the
+  visits'; `HeroBonuses::battle` gives none: use `..BattleBonuses::NONE` in a literal);
+  `GameState::battle_hero` takes the rules and adds its owner's (`town::grail::owner_bonuses`);
+  `h3_game::FactsInputs::of` and `is_of` take the rules and hold what the player's towns give.
+  `e09-towns-36` gives red's "Haven" the Grail building, so four of your goldens on it were
+  re-recorded (`towns-s173-d21`, `-s3435-d21`, `towns-visitor-s1` from their commands;
+  `towns-s1702-d21`'s day-7 siege re-played with random legal commands of seed 32, 408 commands for
+  587).
+
 - 2026-12-09 (the town lane, E09 T83b, `shared/e09-t83b`, `cross-lane` with the user's consent, E09
   decisions 310, 311; **for your review, nothing to do**): a fix-optional quirk flag
   `quirk.town.grail_any_visitor` (`GRAIL_ANY_VISITOR`, `QuirkFlag(86)`, the registry's 87 positions;
@@ -39,6 +51,18 @@ epic's order (`E12-map-objects.md`, "Increment 2").
   their `ruleset_hash` header patched. ADR-0013 point 14.6 amended: the Grail lost by the hero of
   each side that did not win a battle (a retreat and a surrender too), as `battle_end` reads
   (TWN-GRB-003, built on `town/e09-t83`).
+
+- 2026-12-09 (the town lane, E09 T83a, `town/e09-t83`, `cross-lane` with the user's consent, E09
+  decisions 309 to 311; **changed in your crates, for your review; nothing to do**; the pull
+  request opens with T83b): `h3_heroes::next_capture` skips an artifact with the core's `grail`
+  flag (HER-ART-004 amended; the test pack's `t:grail` flagged) and the new `h3_heroes::grail_place`
+  (the original's `hero_take_artifact`: the backpack first); `h3-game`'s `state/battle.rs`
+  `heroes_after_battle` first takes one Grail from the hero of each side that did not win (a
+  defeat, a retreat, a surrender; both after a draw: TWN-GRB-003, `battle_end` 0x4774A9;
+  `town::grail::lose`); `h3_towns::town_setup` and `check_build`, `buildable` take new inputs
+  (`computer/build.rs` passes `false`); `h3-map`'s `play.rs` oracle counts the town's heroes'
+  Grails at a listed build (`town_grails`). T83b adds the Colossus' and the Spirit Guardian's
+  morale and luck to `BattleBonuses` (ADR-0013 point 2).
 
 - 2026-12-09 (the ai lane, E31 T5f1, `ai/e31-t5f1`, `cross-lane` with the user's consent,
   AI-Q66; **in your file, for your review**): **GAM-BAT-016**, `state/battle.rs`' battle start

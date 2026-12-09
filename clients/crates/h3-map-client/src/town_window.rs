@@ -36,7 +36,7 @@ use h3_map_view::scene::{Draw, Scene};
 use h3_map_view::town::fort::{self, Fort};
 use h3_map_view::town::guild::{self, Guild, Shows};
 use h3_protocol::map::game::{command_to_engine, observe, reject};
-use h3_protocol::wire::game::{GameCommand, TownCommand};
+use h3_protocol::wire::game::{GameCommand, TownBuildings, TownCommand};
 use h3_render::Bugs;
 use h3_ui::cursor::Cursor;
 use h3_ui::message::{self, MessageBox, Picture, Style};
@@ -167,6 +167,9 @@ struct Entry {
     town: [u16; 2],
     #[serde(default)]
     opens: Option<String>,
+    /// The new game's seed (E24 M7 T5b: the guild's spells the start's draw).
+    #[serde(default)]
+    seed: u32,
     #[serde(default)]
     hovers: Vec<[i32; 2]>,
     #[serde(default)]
@@ -222,6 +225,53 @@ enum Window {
     Guild(Guild, [u8; LEVELS], Vec<Vec<u16>>, bool),
 }
 
+/// The fort's rows of the engine's `town` as its owner's view `shown` tells them (E24 M7 T5c1,
+/// T5c2: the stills' and the sequences'): the counts the view's, the growths the engine's, the
+/// Portal's row for a Dungeon (the original's `faction`) with its Portal standing (in `standing`,
+/// the original ids) holding a creature; with the Portal's creature's original number and its count
+/// (`[-1, 0]` without), for the comparison with a kept part's.
+///
+/// # Errors
+/// The rules or the battle's tables lack the town's creatures.
+pub(crate) fn fort_rows(
+    (rules, tables): (&h3_game::GameRuleset, &h3_view::tables::Tables),
+    (town, shown, owned): (&h3_towns::Town, &TownBuildings, bool),
+    (faction, standing, every_built): (u8, &[u8], &[u8]),
+) -> Result<(Vec<fort::Row>, [i32; 2]), String> {
+    let available: Vec<i32> = shown.available.iter().map(|&n| i32::from(n)).collect();
+    let growths = fort::growths(rules, town, owned);
+    let portal = (faction == DUNGEON && standing.contains(&fort::PORTAL))
+        .then_some(shown.portal)
+        .flatten()
+        .map(|s| (h3_kernel::Handle::from_raw(s.creature), i32::from(s.count)));
+    let number = portal.and_then(|(handle, _)| {
+        fort::Creature::of(rules, tables, handle).map(|c| i32::from(c.number))
+    });
+    let facts_town = fort::Town {
+        faction,
+        every_built,
+        available: &available,
+        growths: &growths,
+        portal,
+    };
+    let rows = fort::rows(rules, tables, &facts_town)
+        .ok_or("the rules or the tables lack the town's creatures")?;
+    Ok((
+        rows,
+        [number.unwrap_or(-1), portal.map_or(0, |(_, count)| count)],
+    ))
+}
+
+/// The engine's town's original ids of `set` by `record`, in order (E24 M7 T5c1, T5c2).
+pub(crate) fn originals(record: &h3_towns::TownRecord, set: BuildingSet) -> Vec<u8> {
+    let mut ids: Vec<u8> = set
+        .iter()
+        .filter_map(|id| record.building(id).and_then(|b| b.original_id))
+        .collect();
+    ids.sort_unstable();
+    ids
+}
+
 #[allow(clippy::too_many_lines)] // the still's steps in their order, one function as `hall`'s
 fn draw(options: &Options) -> Result<(), String> {
     let path = &options.kept;
@@ -231,11 +281,16 @@ fn draw(options: &Options) -> Result<(), String> {
     if kept.owner != 0 {
         return Err(format!("the town is not Red's (owner {})", kept.owner));
     }
+    // The guild's book offer over the town screen (E24 M7 T5c2): the town sequence's replay of
+    // its situation draws it.
     if entry.opens.is_some() {
-        return Err(format!(
-            "`{}`: a box over the town screen is drawn with the sequences (T5c2)",
-            entry.id
-        ));
+        let town = entry.town;
+        return crate::town_frames::book_still(
+            (&options.install, &options.map, &options.packs),
+            (&entry.situation, town, entry.seed),
+            kept.pointer,
+            &options.out,
+        );
     }
     // The situation begun by the engine; its town at the entry's anchor.
     let situation = set_dir
@@ -260,16 +315,8 @@ fn draw(options: &Options) -> Result<(), String> {
         .towns()
         .town(engine_town.faction())
         .ok_or("the rules have no record of the town's faction")?;
-    let originals = |set: BuildingSet| -> Vec<u8> {
-        let mut ids: Vec<u8> = set
-            .iter()
-            .filter_map(|id| town_record.building(id).and_then(|b| b.original_id))
-            .collect();
-        ids.sort_unstable();
-        ids
-    };
-    let standing = originals(engine_town.standing(town_record));
-    let every_built = originals(engine_town.built());
+    let standing = originals(town_record, engine_town.standing(town_record));
+    let every_built = originals(town_record, engine_town.built());
     // The kept sets hold the screen's own pieces too (display pieces, the halls' companions), no
     // building of the engine's record: those compared alone.
     let recorded = |set: &[u8]| -> Vec<u8> {
@@ -325,18 +372,11 @@ fn draw(options: &Options) -> Result<(), String> {
                     kept.recruits
                 ));
             }
-            let growths = fort::growths(&rules, &engine_town, town.owner.is_some());
-            let portal = (kept.faction == DUNGEON && standing.contains(&fort::PORTAL))
-                .then_some(shown.portal)
-                .flatten()
-                .map(|s| (h3_kernel::Handle::from_raw(s.creature), i32::from(s.count)));
-            let portal_number = portal.and_then(|(handle, _)| {
-                fort::Creature::of(&rules, &tables, handle).map(|c| i32::from(c.number))
-            });
-            let ours = [
-                portal_number.unwrap_or(-1),
-                portal.map_or(0, |(_, count)| count),
-            ];
+            let (rows, ours) = fort_rows(
+                (&rules, &tables),
+                (&engine_town, &shown, town.owner.is_some()),
+                (kept.faction, &standing, &every_built),
+            )?;
             let theirs = if kept.portal[0] < 0 {
                 [-1, 0]
             } else {
@@ -348,15 +388,6 @@ fn draw(options: &Options) -> Result<(), String> {
                     kept.portal
                 ));
             }
-            let facts_town = fort::Town {
-                faction: kept.faction,
-                every_built: &every_built,
-                available: &available,
-                growths: &growths,
-                portal,
-            };
-            let rows = fort::rows(&rules, &tables, &facts_town)
-                .ok_or("the rules or the tables lack the town's creatures")?;
             let icons = (layout.hall_icons.get(usize::from(kept.faction)))
                 .ok_or("no hall icons of the faction")?
                 .clone();

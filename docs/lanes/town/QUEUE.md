@@ -10,13 +10,6 @@ tasks in `E09-log.md`; increments 1 to 7 (closed by T10, T20, T30, T41, T51, T61
 `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T83** (queued; `cross-lane`): the Grail's building and the Grail (§150, §151; TWN-GRB-001,
--002; `TWN-STUB-2` lifted; HER-ART-004; `TWN-QUIRK-30`): the `grail` build's own test, the
-ban, the morale and luck input with `EffectSource::Building`, the capture's skip; the bench.
-T75: a defeated carrier loses the Grail (row TWN-8-6; no `TWN-QUIRK-34`): read first where the
-original clears the loser's record after `battle_capture_artifacts` (not that function, not
-`hero_leave_game` as read at T32); the hero screen's morale and luck held no army line (TWN-8-8).
-
 **E09 T84** (queued): the map of travel and the Grail, its scripted replays, the census of the 160
 maps (§156), the properties, the benchmarks, `--with-original-data`.
 

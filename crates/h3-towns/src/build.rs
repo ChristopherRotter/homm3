@@ -2,7 +2,8 @@
 //! plain inputs, beside increment 1's derivations: what a build does ([`built_with`], E09 T17a),
 //! the hall's offer and tests ([`buildable`], [`possible`], [`check_build`]) and a town event's
 //! buildings ([`event_buildings`]; E09 T17b). The game gives the inputs no town holds: whether the
-//! town's owner holds a Capitol in another town (`holds_capitol`, as the capture's limit) and
+//! town's owner holds a Capitol in another town (`holds_capitol`, as the capture's limit), whether
+//! the town's hero carries the Grail (`grail`, E09 T83a: the heroes are the adventure's) and
 //! whether the town has water (its boat spot, the adventure's).
 
 use h3_content::ResourceId;
@@ -35,23 +36,39 @@ pub fn built_with(town: &Town, part: &TownRuleset, building: BuildingId) -> Opti
 /// The hall's offer of `town`: every building of its faction's record that [`check_build`]
 /// allows, in index order (the original's buildable-now set, `town_buildable_now` 0x5C0F20, as
 /// the hall shows it, `hall_dialog_fill` 0x461190; E09 survey `E09-construction.md` §1.2, §1.3,
-/// §2.1). `holds_capitol`: the town's owner holds another town with a standing Capitol. Empty
-/// while the town was built in today, and for a faction without a record.
+/// §2.1). `holds_capitol`: the town's owner holds another town with a standing Capitol; `grail`:
+/// the town's hero carries the Grail (E09 T83a, TWN-GRB-001). Empty for a faction without a
+/// record, and while the town was built in today unless `grail`: then only its Grail's building,
+/// whose build reads no day's mark.
 ///
 /// A horde whose level's upgraded dwelling was ever built is offered as its upgraded horde alone
 /// (the hall's horde slot shows the upgrade then, at the same cost, and buying either gives the
-/// same ever-built set; E09 design §27, the agent's call): one command names one outcome.
-// rule: TWN-BLD-002, TWN-BLD-003, TWN-BLD-004
-pub fn buildable(town: &Town, part: &TownRuleset, holds_capitol: bool) -> BuildingSet {
+/// same ever-built set; E09 design §27, the agent's call): one command names one outcome. The
+/// Grail's building is offered only with `grail` (the original's hall asks for it at its click,
+/// `town_grail_build` 0x5D30D0; E09 design §153: the hall's offer of it).
+// rule: TWN-BLD-002, TWN-BLD-003, TWN-BLD-004, TWN-GRB-001
+pub fn buildable(town: &Town, part: &TownRuleset, holds_capitol: bool, grail: bool) -> BuildingSet {
     let Some(record) = part.town(town.faction()) else {
         return BuildingSet::EMPTY;
     };
-    if town.built_today() {
+    if town.built_today() && !grail {
         return BuildingSet::EMPTY;
     }
+    let hall = Hall {
+        holds_capitol,
+        grail,
+    };
     indexed(record)
-        .filter(|&(id, building)| refusal(town, record, id, building, holds_capitol).is_none())
+        .filter(|&(id, building)| refusal(town, record, id, building, hall).is_none())
         .fold(BuildingSet::EMPTY, |set, (id, _)| set.with(id))
+}
+
+/// The inputs of the hall's tests that no town holds (the game's): whether the town's owner holds
+/// another town with a standing Capitol, and whether the town's hero carries the Grail.
+#[derive(Debug, Clone, Copy)]
+struct Hall {
+    holds_capitol: bool,
+    grail: bool,
 }
 
 /// The buildings `town`'s hall may still build some day, ever built or not (the original's
@@ -80,21 +97,26 @@ pub fn possible(town: &Town, part: &TownRuleset, holds_capitol: bool) -> Buildin
 /// The town's part of a build of `building` in `town` (TWN-BLD-001; E09 design §27): its cost
 /// in the core's resource order (`Building.txt`'s, TWN-BLD-006; empty for a free building), or
 /// the first refusal in [`TownCommandError`]'s order: [`TownCommandError::UnknownBuilding`] (not
-/// of the faction's record), `Built` (ever built), `Forbidden`, `Grail` (never by the hall),
-/// `Requirements` (not every requirement ever built, TWN-BLD-007), `Capitol` (a hall-4 building
-/// while `holds_capitol`), `OfferedAs` (a horde the hall offers as its upgraded horde,
-/// TWN-BLD-003), `BuiltToday` (the day's mark, TWN-BLD-004). `Ok` exactly for the buildings of
-/// [`buildable`]. The game checks the town, its owner and the treasury (E09 design §29).
+/// of the faction's record), `Built` (ever built), `Forbidden`, `NoGrail` (the Grail's building
+/// without `grail`), `Requirements` (not every requirement ever built, TWN-BLD-007), `Capitol` (a
+/// hall-4 building while `holds_capitol`), `OfferedAs` (a horde the hall offers as its upgraded
+/// horde, TWN-BLD-003), `BuiltToday` (the day's mark, TWN-BLD-004). A building of role `grail`
+/// with `grail` (the town's hero carries the Grail) passes after `Forbidden` with no price: the
+/// original's `town_grail_build` 0x5D30D0 reads neither the requirements, nor a cost, nor the
+/// day's mark (TWN-GRB-001; E09 T83a, design §150). `Ok` exactly for the buildings of
+/// [`buildable`]. The game checks the town, its owner, the Grail's hero and the treasury (E09
+/// design §29).
 ///
 /// # Errors
 ///
 /// The first refusal, as above; the state is the caller's and unchanged.
-// rule: TWN-BLD-001, TWN-BLD-002, TWN-BLD-003, TWN-BLD-004, TWN-BLD-006
+// rule: TWN-BLD-001, TWN-BLD-002, TWN-BLD-003, TWN-BLD-004, TWN-BLD-006, TWN-GRB-001
 pub fn check_build<'a>(
     town: &Town,
     part: &'a TownRuleset,
     building: BuildingId,
     holds_capitol: bool,
+    grail: bool,
 ) -> Result<&'a [(ResourceId, u32)], TownCommandError> {
     let record = part
         .town(town.faction())
@@ -102,17 +124,27 @@ pub fn check_build<'a>(
     let def = record
         .building(building)
         .ok_or(TownCommandError::UnknownBuilding)?;
-    refusal(town, record, building, def, holds_capitol).map_or(Ok(def.cost.as_slice()), Err)
+    let hall = Hall {
+        holds_capitol,
+        grail,
+    };
+    let price = if def.roles.grail {
+        &[][..]
+    } else {
+        def.cost.as_slice()
+    };
+    refusal(town, record, building, def, hall).map_or(Ok(price), Err)
 }
 
 /// The first of the hall's refusals of `building` (its `id` in `record`, the town's faction's) in
-/// `town`, if any (E09 design §27's order: the hall's texts', the day's mark last).
+/// `town`, if any (E09 design §27's order: the hall's texts', the day's mark last); a Grail's
+/// building none past `Forbidden` but its hero's (E09 design §150).
 fn refusal(
     town: &Town,
     record: &TownRecord,
     id: BuildingId,
     building: &Building,
-    holds_capitol: bool,
+    hall: Hall,
 ) -> Option<TownCommandError> {
     let built = town.built();
     if built.contains(id) {
@@ -120,10 +152,11 @@ fn refusal(
     } else if town.forbidden().contains(id) {
         Some(TownCommandError::Forbidden)
     } else if building.roles.grail {
-        Some(TownCommandError::Grail)
+        // rule: TWN-GRB-001
+        (!hall.grail).then_some(TownCommandError::NoGrail)
     } else if !building.requires.difference(built).is_empty() {
         Some(TownCommandError::Requirements)
-    } else if holds_capitol && is_capitol(building) {
+    } else if hall.holds_capitol && is_capitol(building) {
         Some(TownCommandError::Capitol)
     } else if let Some(upgrade) = building
         .roles
@@ -319,29 +352,37 @@ mod tests {
         let part = part();
         // At the start: what requires nothing, less the Village Hall that stands and the Grail.
         assert_eq!(
-            buildable(&town(&[VILLAGE_HALL]), &part, false),
+            buildable(&town(&[VILLAGE_HALL]), &part, false, false),
             set(&[FORT, TAVERN, MYSTIC_POND, SHIPYARD])
         );
         assert_eq!(
-            buildable(&town(&[VILLAGE_HALL, FORT, TAVERN]), &part, false),
+            buildable(&town(&[VILLAGE_HALL, FORT, TAVERN]), &part, false, false),
             set(&FORT_AND_TAVERN_OFFER)
         );
         // A requirement holds while it is ever built: a Castle's town keeps its Fort for the
         // Lookout and the dwellings.
-        let castle = buildable(&town(&[VILLAGE_HALL, FORT, CITADEL, CASTLE]), &part, false);
+        let castle = buildable(
+            &town(&[VILLAGE_HALL, FORT, CITADEL, CASTLE]),
+            &part,
+            false,
+            false,
+        );
         assert!(castle.contains(id(LOOKOUT)) && castle.contains(id(DWELLING_1)));
         assert!(!castle.contains(id(CASTLE)) && !castle.contains(id(FORT)));
         // The forbidden are never offered.
         let forbidding = keep_town(&[VILLAGE_HALL, FORT, TAVERN], &[TOWN_HALL, SHIPYARD]);
         assert_eq!(
-            buildable(&forbidding, &part, false),
+            buildable(&forbidding, &part, false, false),
             set(&FORT_AND_TAVERN_OFFER).difference(set(&[TOWN_HALL, SHIPYARD]))
         );
         // The Marsh's free buildings require nothing; a faction without a record has no hall.
-        assert_eq!(buildable(&town_of(MARSH, &[0]), &part, false), set(&[1, 2]));
-        assert!(buildable(&town_of(WILD, &[]), &part, false).is_empty());
         assert_eq!(
-            check_build(&town_of(WILD, &[]), &part, id(0), false),
+            buildable(&town_of(MARSH, &[0]), &part, false, false),
+            set(&[1, 2])
+        );
+        assert!(buildable(&town_of(WILD, &[]), &part, false, false).is_empty());
+        assert_eq!(
+            check_build(&town_of(WILD, &[]), &part, id(0), false, false),
             Err(TownCommandError::UnknownBuilding)
         );
     }
@@ -352,23 +393,23 @@ mod tests {
         let part = part();
         // The level's dwelling alone: the horde; its upgrade needs the upgraded dwelling.
         let dwelling = town(&[VILLAGE_HALL, FORT, DWELLING_1]);
-        let offer = buildable(&dwelling, &part, false);
+        let offer = buildable(&dwelling, &part, false, false);
         assert!(offer.contains(id(HORDE_1)) && !offer.contains(id(UPG_HORDE_1)));
         assert_eq!(
-            check_build(&dwelling, &part, id(UPG_HORDE_1), false),
+            check_build(&dwelling, &part, id(UPG_HORDE_1), false, false),
             Err(TownCommandError::Requirements)
         );
         // The upgraded dwelling ever built: the horde's slot offers the upgraded horde alone, at
         // its own cost, and either build leaves the same ever-built set.
         let upgraded = town(&[VILLAGE_HALL, FORT, DWELLING_1, UPG_DWELLING_1]);
-        let offer = buildable(&upgraded, &part, false);
+        let offer = buildable(&upgraded, &part, false, false);
         assert!(!offer.contains(id(HORDE_1)) && offer.contains(id(UPG_HORDE_1)));
         assert_eq!(
-            check_build(&upgraded, &part, id(HORDE_1), false),
+            check_build(&upgraded, &part, id(HORDE_1), false, false),
             Err(TownCommandError::OfferedAs(id(UPG_HORDE_1)))
         );
         assert_eq!(
-            check_build(&upgraded, &part, id(UPG_HORDE_1), false),
+            check_build(&upgraded, &part, id(UPG_HORDE_1), false, false),
             Ok(&[(GOLD, 1000)][..])
         );
         assert_eq!(
@@ -379,8 +420,8 @@ mod tests {
         // `hall-build-horde`): the upgraded dwelling is offered as itself (only a horde is offered
         // as its upgraded horde), and its build makes the upgraded horde automatic.
         let horde = town(&[VILLAGE_HALL, FORT, DWELLING_1, HORDE_1]);
-        assert!(buildable(&horde, &part, false).contains(id(UPG_DWELLING_1)));
-        assert!(check_build(&horde, &part, id(UPG_DWELLING_1), false).is_ok());
+        assert!(buildable(&horde, &part, false, false).contains(id(UPG_DWELLING_1)));
+        assert!(check_build(&horde, &part, id(UPG_DWELLING_1), false, false).is_ok());
         assert!(
             built_with(&horde, &part, id(UPG_DWELLING_1))
                 .is_some_and(|b| b.contains(id(UPG_HORDE_1)))
@@ -396,28 +437,28 @@ mod tests {
             HORDE_1,
             UPG_HORDE_1,
         ]);
-        assert!(buildable(&without_shrine, &part, false).contains(id(SHRINE)));
+        assert!(buildable(&without_shrine, &part, false, false).contains(id(SHRINE)));
         // A forbidden upgraded horde: the horde is still offered as it, which is forbidden, so
         // neither is (a horde's build would make the forbidden upgrade).
         let forbidding = keep_town(
             &[VILLAGE_HALL, FORT, DWELLING_1, UPG_DWELLING_1],
             &[UPG_HORDE_1, SHRINE],
         );
-        let offer = buildable(&forbidding, &part, false);
+        let offer = buildable(&forbidding, &part, false, false);
         assert!(!offer.contains(id(HORDE_1)) && !offer.contains(id(UPG_HORDE_1)));
         assert_eq!(
-            check_build(&forbidding, &part, id(HORDE_1), false),
+            check_build(&forbidding, &part, id(HORDE_1), false, false),
             Err(TownCommandError::OfferedAs(id(UPG_HORDE_1)))
         );
         assert_eq!(
-            check_build(&forbidding, &part, id(UPG_HORDE_1), false),
+            check_build(&forbidding, &part, id(UPG_HORDE_1), false, false),
             Err(TownCommandError::Forbidden)
         );
         // An upgraded horde a custom set built without its horde: the horde is no longer
         // offered as it (it stands), so the horde is offered as itself.
         let custom = town(&[VILLAGE_HALL, FORT, DWELLING_1, UPG_DWELLING_1, UPG_HORDE_1]);
         assert_eq!(
-            check_build(&custom, &part, id(HORDE_1), false),
+            check_build(&custom, &part, id(HORDE_1), false, false),
             Ok(&[(GOLD, 1000)][..])
         );
     }
@@ -435,50 +476,86 @@ mod tests {
             CITADEL,
             CASTLE,
         ]);
-        assert!(buildable(&ready, &part, false).contains(id(CAPITOL)));
+        assert!(buildable(&ready, &part, false, false).contains(id(CAPITOL)));
         assert_eq!(
-            check_build(&ready, &part, id(CAPITOL), false),
+            check_build(&ready, &part, id(CAPITOL), false, false),
             Ok(&[(GOLD, 10_000)][..])
         );
         // The owner holds another town with a standing Capitol: never, but the rest as before.
-        assert!(!buildable(&ready, &part, true).contains(id(CAPITOL)));
+        assert!(!buildable(&ready, &part, true, false).contains(id(CAPITOL)));
         assert_eq!(
-            buildable(&ready, &part, true),
-            buildable(&ready, &part, false).difference(set(&[CAPITOL]))
+            buildable(&ready, &part, true, false),
+            buildable(&ready, &part, false, false).difference(set(&[CAPITOL]))
         );
         assert_eq!(
-            check_build(&ready, &part, id(CAPITOL), true),
+            check_build(&ready, &part, id(CAPITOL), true, false),
             Err(TownCommandError::Capitol)
         );
         assert!(!possible(&ready, &part, true).contains(id(CAPITOL)));
         assert!(possible(&ready, &part, false).contains(id(CAPITOL)));
         // Short of its requirements the Capitol is refused for them first.
         assert_eq!(
-            check_build(&town(&[VILLAGE_HALL]), &part, id(CAPITOL), true),
+            check_build(&town(&[VILLAGE_HALL]), &part, id(CAPITOL), true, false),
             Err(TownCommandError::Requirements)
         );
     }
 
     #[test]
-    fn the_hall_never_builds_the_grail() {
-        // covers: TWN-BLD-002
+    fn the_grail_s_building_is_built_from_its_hero_alone() {
+        // covers: TWN-BLD-002, TWN-GRB-001
         let part = part();
         for built in [&[VILLAGE_HALL][..], &FORT_AND_TAVERN_OFFER] {
             let town = town(built);
-            assert!(!buildable(&town, &part, false).contains(id(GRAIL)));
+            // Without the Grail the hall neither offers nor builds it.
+            assert!(!buildable(&town, &part, false, false).contains(id(GRAIL)));
             assert_eq!(
-                check_build(&town, &part, id(GRAIL), false),
-                Err(TownCommandError::Grail)
+                check_build(&town, &part, id(GRAIL), false, false),
+                Err(TownCommandError::NoGrail)
+            );
+            // With it: offered beside the rest, free, no requirement read.
+            let offer = buildable(&town, &part, false, true);
+            assert_eq!(offer, buildable(&town, &part, false, false).with(id(GRAIL)));
+            assert_eq!(
+                check_build(&town, &part, id(GRAIL), false, true),
+                Ok(&[][..])
             );
             // As the original's `town_build_possible`, which no hall slot asks of it.
             assert!(possible(&town, &part, false).contains(id(GRAIL)));
+            // The Grail changes no other building's test.
+            for other in (0..MAX_BUILDINGS).map(id).filter(|&b| b != id(GRAIL)) {
+                assert_eq!(
+                    check_build(&town, &part, other, false, true),
+                    check_build(&town, &part, other, false, false)
+                );
+            }
         }
+        // Nor the day's mark: a town built in today offers it alone.
+        let today = marked(&town(&[VILLAGE_HALL, FORT, TAVERN]));
+        assert_eq!(buildable(&today, &part, false, true), set(&[GRAIL]));
+        assert_eq!(
+            check_build(&today, &part, id(GRAIL), true, true),
+            Ok(&[][..])
+        );
+        // A price the record gives it is not read either.
+        let priced = part_with_keep(|keep| keep.buildings[GRAIL].cost = std::vec![(GOLD, 5000)]);
+        assert_eq!(
+            check_build(&today, &priced, id(GRAIL), false, true),
+            Ok(&[][..])
+        );
+        // Forbidden (the Grail victory's ban, TWN-SET-003) or built, it is refused for that.
         let forbidden = keep_town(&[VILLAGE_HALL], &[GRAIL]);
         assert_eq!(
-            check_build(&forbidden, &part, id(GRAIL), false),
+            check_build(&forbidden, &part, id(GRAIL), false, true),
             Err(TownCommandError::Forbidden)
         );
+        assert!(!buildable(&forbidden, &part, false, true).contains(id(GRAIL)));
         assert!(!possible(&forbidden, &part, false).contains(id(GRAIL)));
+        let standing = town(&[VILLAGE_HALL, GRAIL]);
+        assert_eq!(
+            check_build(&standing, &part, id(GRAIL), false, true),
+            Err(TownCommandError::Built)
+        );
+        assert!(buildable(&marked(&standing), &part, false, true).is_empty());
     }
 
     #[test]
@@ -486,13 +563,13 @@ mod tests {
         // covers: TWN-BLD-004
         let part = part();
         let today = marked(&town(&[VILLAGE_HALL, FORT, TAVERN]));
-        assert!(buildable(&today, &part, false).is_empty());
+        assert!(buildable(&today, &part, false, false).is_empty());
         assert_eq!(
-            check_build(&today, &part, id(TAVERN), false),
+            check_build(&today, &part, id(TAVERN), false, false),
             Err(TownCommandError::Built)
         );
         assert_eq!(
-            check_build(&today, &part, id(CITADEL), false),
+            check_build(&today, &part, id(CITADEL), false, false),
             Err(TownCommandError::BuiltToday)
         );
         // Not now, but still possible.
@@ -512,20 +589,20 @@ mod tests {
             keep.buildings[HORDE_1].roles.hall = Some(4);
         });
         let horde = id(HORDE_1);
-        let check = |town: &Town, holds: bool| check_build(town, &part, horde, holds);
+        let check = |town: &Town, holds: bool| check_build(town, &part, horde, holds, false);
         let past = id(part.town(KEEP).unwrap().buildings.len());
         let all = marked(&keep_town(&[VILLAGE_HALL, HORDE_1], &[HORDE_1]));
         assert_eq!(
-            check_build(&all, &part, past, true),
+            check_build(&all, &part, past, true, false),
             Err(TownCommandError::UnknownBuilding)
         );
         assert_eq!(check(&all, true), Err(TownCommandError::Built));
         let unbuilt = marked(&keep_town(&[VILLAGE_HALL], &[HORDE_1]));
         assert_eq!(check(&unbuilt, true), Err(TownCommandError::Forbidden));
         let allowed = marked(&town(&[VILLAGE_HALL]));
-        assert_eq!(check(&allowed, true), Err(TownCommandError::Grail));
+        assert_eq!(check(&allowed, true), Err(TownCommandError::NoGrail));
         let part = part_with_keep(|keep| keep.buildings[HORDE_1].roles.hall = Some(4));
-        let check = |town: &Town, holds: bool| check_build(town, &part, horde, holds);
+        let check = |town: &Town, holds: bool| check_build(town, &part, horde, holds, false);
         assert_eq!(check(&allowed, true), Err(TownCommandError::Requirements));
         let required = marked(&town(&[VILLAGE_HALL, FORT, DWELLING_1, UPG_DWELLING_1]));
         assert_eq!(check(&required, true), Err(TownCommandError::Capitol));
@@ -543,7 +620,7 @@ mod tests {
         // A free building's price is empty.
         let part = part_with_keep(|keep| keep.buildings[TAVERN].cost.clear());
         assert_eq!(
-            check_build(&town(&[VILLAGE_HALL]), &part, id(TAVERN), false),
+            check_build(&town(&[VILLAGE_HALL]), &part, id(TAVERN), false, false),
             Ok(&[][..])
         );
     }
@@ -561,12 +638,12 @@ mod tests {
             town_of(MARSH, &[0, 2]),
         ];
         for town in &towns {
-            for holds in [false, true] {
+            for (holds, grail) in [(false, false), (true, false), (false, true), (true, true)] {
                 let allowed = (0..MAX_BUILDINGS)
                     .map(id)
-                    .filter(|&b| check_build(town, &part, b, holds).is_ok())
+                    .filter(|&b| check_build(town, &part, b, holds, grail).is_ok())
                     .fold(BuildingSet::EMPTY, BuildingSet::with);
-                let offer = buildable(town, &part, holds);
+                let offer = buildable(town, &part, holds, grail);
                 assert_eq!(offer, allowed, "{town:?}");
                 assert_eq!(
                     offer.difference(possible(town, &part, holds)),

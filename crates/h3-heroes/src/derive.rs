@@ -7,8 +7,8 @@ use core::num::NonZeroU32;
 
 use h3_content::{
     Affects, ArtifactType, ArtifactTypeId, CompiledHeroEffect, CreatureSelector, CreatureStat,
-    CreatureTypeId, FULL_BP, HeroEffect, HeroParams, RAISED_LEVELS, RaisedCreature, Ruleset,
-    SINGLE_PRECISION_RATES, SchoolId, SkillId, SpellCategory, SpellId, SpellScope,
+    CreatureTypeId, FULL_BP, FactionId, HeroEffect, HeroParams, RAISED_LEVELS, RaisedCreature,
+    Ruleset, SINGLE_PRECISION_RATES, SchoolId, SkillId, SpellCategory, SpellId, SpellScope,
 };
 use h3_contracts::{
     BallistaControl, BattleEffect, BattleHero, BattleMagic, CatapultControl, DamageBonuses,
@@ -658,9 +658,22 @@ pub struct VisitBonus {
     pub luck: i8,
 }
 
+/// A town building's morale or luck for every hero of its town's owner (E09 T83b, TWN-GRB-002;
+/// ADR-0013 point 2: the Colossus', the Spirit Guardian's): its amount and its building, the
+/// effect's source ([`EffectSource::Building`]). The game finds it over the owner's towns.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TownBonus {
+    /// The amount.
+    pub amount: i8,
+    /// The building's town's faction.
+    pub faction: FactionId,
+    /// The building's index in the faction's town record.
+    pub index: u8,
+}
+
 /// The battle bonuses a hero is derived with (ADR-0013 point 15.1 as amended by E08 T112;
-/// HER-ADV-008, E08 T115a): the hero on the map's, which the game passes beside the details. Any
-/// value is valid.
+/// HER-ADV-008, E08 T115a): the hero on the map's, which the game passes beside the details; since
+/// E09 T83b its owner's town buildings' morale and luck (TWN-GRB-002). Any value is valid.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct BattleBonuses<'a> {
     /// The morale no once-mark names (a Pandora's Box's, an event's): the temporary source.
@@ -669,6 +682,11 @@ pub struct BattleBonuses<'a> {
     pub luck: i8,
     /// The once-marks with their amounts, each its own source ([`EffectSource::Visit`]).
     pub once: &'a [VisitBonus],
+    /// The morale of its owner's town buildings (the Colossus'), none for a hero without an owner
+    /// or an owner without such a building.
+    pub town_morale: Option<TownBonus>,
+    /// The luck of its owner's town buildings (the Spirit Guardian's), as [`Self::town_morale`].
+    pub town_luck: Option<TownBonus>,
 }
 
 impl BattleBonuses<'_> {
@@ -677,6 +695,8 @@ impl BattleBonuses<'_> {
         morale: 0,
         luck: 0,
         once: &[],
+        town_morale: None,
+        town_luck: None,
     };
 }
 
@@ -684,8 +704,12 @@ impl BattleBonuses<'_> {
 /// (a change of 0 left out), then the hero's battle bonuses: the morale and luck no once-mark names
 /// as the temporary source's, then each once-mark's as its visit's
 /// (`EffectSource::Visit { mark }`, E08 T115a: the original's +0x105 lines; a mark of no amount,
-/// the Sirens', gives none): HER-BAT-003, HER-ADV-008. The battle sums the changes and takes the
-/// smallest cap; content gives a source at most one effect of a kind.
+/// the Sirens', gives none), then its owner's town buildings' morale, then their luck, each as its
+/// building's (`EffectSource::Building`, E09 T83b: `hero_morale` 0x4E39B0's and `hero_luck`
+/// 0x4E36C0's +2 for the Colossus and the Spirit Guardian): HER-BAT-003, HER-ADV-008, TWN-GRB-002.
+/// The battle sums the changes and takes the smallest cap (the Hourglass of the Evil Hour's luck 0
+/// before the Spirit Guardian's, as the original's earlier exit); content gives a source at most
+/// one effect of a kind.
 fn morale_and_luck<'a>(
     effects: impl Iterator<Item = (EffectSource, &'a CompiledHeroEffect)>,
     bonuses: BattleBonuses<'_>,
@@ -710,10 +734,27 @@ fn morale_and_luck<'a>(
         .once
         .iter()
         .flat_map(|b| pair(b.morale, b.luck, EffectSource::Visit { mark: b.mark }));
+    // rule: TWN-GRB-002
+    let building = |b: TownBonus| EffectSource::Building {
+        faction: b.faction,
+        index: b.index,
+    };
+    let town_morale = bonuses.town_morale.map(|b| BattleEffect::Morale {
+        amount: b.amount,
+        affects: Affects::Own,
+        source: building(b),
+    });
+    let town_luck = bonuses.town_luck.map(|b| BattleEffect::Luck {
+        amount: b.amount,
+        affects: Affects::Own,
+        source: building(b),
+    });
     effects
         .filter_map(|(source, effect)| sourced(effect, source))
         .chain(temporary)
         .chain(visits)
+        .chain(town_morale)
+        .chain(town_luck)
         .filter(|e| {
             !matches!(
                 e,
