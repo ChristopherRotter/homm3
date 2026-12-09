@@ -136,8 +136,8 @@ task as increment 4's (its `CPU-` ids, tests, coverage at 100 %, gaps as `AI-STU
 | T5e1 | **The sweep's tool** (AI-Q64: the tool and its first full run apart): `h3 ai sweep`, a committed, resumable release tool over the shipped maps, difficulties and profiles to a day limit, one result file per game, counting refusals, stalls, turns past the bound, the decisions left to the default (by kind), the dropped errands (`h3_game::computer::Census`) and the times per computer turn (mean and worst per map); a game that hangs or panics recorded, the others going on; its summary | — |
 | T5e2 | **The sweep's first full run** (every shipped map, the five difficulties, both profiles, to day 28; about three hours a profile on two CPUs), the findings listed; T5f… cut from them | — |
 | T5f1 | **The endless battle** (T5e2's finding 1: a Psychic Elemental's halved damage against regenerating Wights that Defend every turn, faithful, Island King Allied, Normal, day 25): a test from its setup; whether the original ends it (a round guard in its battle loop, the computer's retreat, the neutral side's choice in `h3-battle-ai`, compared with VCMI); the fix in its owner's code (the battle lane's by its inbox, or `cross-lane` with consent); and the sweep's own battle bound (a battle past it recorded as a problem, the game ended, the run going on) | the battle loop's guard, if any |
-| T5f2 | **The 503-command turn** (T5e2: Battle of the Sexes Allied, faithful, Hard; the next longest 265): which day and player, what the commands repeat; a fix if it is a loop inside its bound | — |
-| T5g | **The Grail** (AI-STUB-15; after E09's T80 to T82): `player_puzzle_target` 0x4BAE50 over `puzzle_map_compute` 0x52C9B0 and `puzzle_target_pick` 0x52CF10 (not read yet), the candidates' Grail step (0x42F35A to 0x42F54E), the walk's dig (0x42FF14 to 0x42FFFC) | about 3 600 |
+| T5f2 | **The longest turn** (T5e2's 503, after T5f1 377: Merchant Princes Allied, faithful, Expert; the next 373): which day and player, what the commands repeat; a fix if it is a loop inside its bound | — |
+| T5g | **The Grail** (AI-STUB-15; after E09's T80 to T82; whole, one pull request, AI-Q68): `player_puzzle_target` 0x4BAE50 over `puzzle_map_compute` 0x52C9B0 and `puzzle_target_pick` 0x52CF10 (not read yet), the player's target at the turn start and its refresh after an Obelisk visit and a dig, the candidates' Grail step (0x42F35A to 0x42F54E), the walk's dig (0x42FF14 to 0x42FFFC) | about 3 600 |
 | T5h | **Trace T-B** (T-A's map, a Grail, Expert, days 1 to 4) with **X1** (the C runtime's seed after `player_puzzle_target` returns on days 2 to 4) | the harness |
 | T5i | **The close**: the sweep again on the final code, the times by map size, the budget set at the checkpoint (ADR-0030 point 13 amended, `shared/`), the stubs' list current, the exit's audit | — |
 
@@ -200,6 +200,13 @@ simulation (`h3-battle`'s `hidden.rs`, BAT-END-004: `battle_sim_finish_stacks` 0
 with no human side hidden (`h3-game`, GAM-BAT-016); the sweep's `--battle-rounds` (`endless`),
 its count of the simulated ends, its colours all computers (`sweep::computers`); no version moved
 (record `E31-log.md` T5f1).
+
+T5f2 (2026-12-09, AI-Q67): the sweep's longest turns read (a throwaway dump of a turn's frame
+commands, never committed): 377 (faithful, Merchant Princes Allied, Expert) §5.5 #86, kept in
+faithful; 373 (strict-fixed, Back For Revenge, Impossible) a new slip, §5.5 #87 (an exchange's
+value counts a shed stack taken back, so a colleague is met again while the points last;
+blind-confirmed), built behind AI-QUIRK-1 (without it the value nets the shed, `Plan::shed_loss`,
+CPU-ARM-004; that turn 114 now); `POLICY_VERSION` 21 (record `E31-log.md` T5f2).
 
 ## Not in E31
 

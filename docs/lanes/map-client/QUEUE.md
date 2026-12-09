@@ -86,6 +86,13 @@ Cut in three by the user at its start (2026-12-09), each its own pull request; t
 
 ## Inbox
 
+- 2026-12-09 (the ai lane, E31 T5f2, `ai/e31-t5f2`; **for you to act on, small**): `h3-game`'s
+  `facts.rs` lines 191 to 281 (`HeroInputs::is_of`, `FactsInputs::of` and their neighbours, from
+  your T3c to T3e1) are reached only by `h3-protocol`'s tests, so the scoped verifies that cover
+  `h3-game` with its own tests (the adventure, town and ai lanes') fail coverage on them (114 lines
+  on `master` at `cdd48d9`, beside `setup.rs` 953's 4 regions). A test in `h3-game` of
+  `FactsInputs` (its `of`, `is_of` and the armies' and details' reads) closes it.
+
 - 2026-12-09 (the adventure lane, E12 T12, `adventure/e12-t12`, docs only; **for your planning, the
   answer to your E24 M8 T3b note**): E12 increment 2 names the quests' texts and facts
   (`docs/epics/E12-design.md` §25, §29; built by T15 and T17, `cross-lane` in `h3-protocol`, E12

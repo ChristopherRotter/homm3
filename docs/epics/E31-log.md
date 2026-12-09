@@ -2755,3 +2755,60 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   time; T5i measures the budget's times on a quiet machine.
 - **Next:** T5f2 reads the longest turn of this sweep (377, Merchant Princes Allied, faithful,
   Expert) in place of T5e2's 503: a loop inside its bound or a long legitimate turn.
+
+## T5f2 — the sweep's longest turns (2026-12-09, increment 5)
+
+- **Start.** A cloud clone; the PC's engine set staged at the start (`maps.tar` as T5f1's); the
+  PC's clone was behind GitHub (T5f1, #1572, merged), so the task was read from the clone. The
+  setup's baseline stopped for `master`'s CI (green on T5f1's merge). The user (AI-Q67, one round):
+  §5.5 #87 a slip, its fixed side the exchange's value netting the shed.
+- **The turns read** (a throwaway dump in `h3 ai sweep`, never committed: with an environment
+  variable, each turn of at least n frame commands printed at its end with each command, the
+  mover's points and both armies of an army move). 377 (faithful, Merchant Princes Allied,
+  Expert, seed 4): day 22, player 1's hero 5 meets hero 12 at (43, 14) 18 times; each meeting
+  moves the whole army to the larger sum and the artifacts after it, which turns the sums, so the
+  next moves all back: §5.5 #86, kept in faithful (its row: "not seen in faithful" corrected).
+  373 (strict-fixed, Back For Revenge, Impossible, seed 5): day 24, player 1's hero 33 (Walking
+  Dead, Troglodytes, Harpies) and hero 34 (a Castle army and 17 Skeletons) visit each other 57
+  times (hero 33 28 times, 65 points each from 1 900; hero 34 29 times): five moves a meeting that
+  leave both armies as they were. The taker (hero 34, the larger sum) sheds the Skeletons (morale-bad in the Castle army,
+  no stack alone in its alignment to replace: worth 0), takes the Harpies (924), then the
+  Skeletons back over the Harpies, now alone in theirs (1 020 − 924); the value
+  (`ai_army_exchange_value`, the visitor's "above, the other's whole exchange") sums the steps'
+  gains, the Skeletons' 1 020 times the advantage over 40, and nothing for the shed: §5.5 #87, new.
+- **Blind re-read** (Q30; a fresh agent, four neutral questions on 0x42C4A0, 0x42C5B0 and
+  0x42C280): the value is the steps' gains alone (accumulated at 0x42C594; the shed's result
+  unused, 0x42C576); the shed puts a stack whose marginal value is not above 0 into the other army
+  (0x42C63C), its stop tests equalities; the step scans the other army whole with no stack
+  excluded (0x42C2A9) and values each on the army as it stands; so a shed stack can come back and
+  its gain is counted. All as the port reads them.
+- **Built** (`computer/armies.rs`, CPU-ARM-004): `Plan::exchange_value` keeps the army before the
+  shed; without AI-QUIRK-1 its sum starts at minus `Plan::shed_loss` (each shed stack's AI value
+  times its count's low 16 bits, times the advantage over 40, rounded up, so the steps' gains,
+  each rounded down and never above the value they put in, net no more than the army's change)
+  and ends at least 0. The exchange carried out (`Exchange`) unchanged: a meeting the value no
+  longer seeks does not happen. Its four callers (a meeting, a map garrison, a town's exchange
+  value, a hired hero's prospects, whose value is unused) all read the fixed side.
+  `POLICY_VERSION` 21; `Memory` unchanged.
+- **Tests.** `armies/tests.rs::ai_quirk_1_an_exchange_that_takes_a_shed_stack_back_counts_it_or_nets_it`
+  (the test core: three shooters of one town and an undead meet a lone stack of another town: 60
+  with the flag, 0 without, the armies as they began; the advantage 7: 10 against 10 − 11, so 0;
+  with an Angel first, 560 against 500, the Angel). `h3-game`'s computer tests and `h3-sim`'s
+  pass. Scoped verify (`--scope ai --with-original-data`): every step passes but coverage, 118
+  lines and regions of `master`'s own (`facts.rs` 191 to 281, the map-client lane's
+  `FactsInputs`, reached only by `h3-protocol`'s tests: its inbox; `setup.rs` 953 as at T5e1);
+  bench inside its gate (the workload plays faithful); the original-data step stopped after an
+  hour in debug beside the sweep (its example's games are the sweep below, in release).
+- **The sweep on the final code** (`h3 ai sweep original-data/install/Maps --days 28 --threads 2
+  --hang-s 900`, both profiles, every difficulty; with the dump at 200; faithful's games of
+  difficulties 0 to 2 from a run on `master`'s code, which plays faithful alike; the scoped verify
+  beside it the whole time, so its times are not the budget's): 1 600 games to day 28, no
+  problem, default or drop. Faithful as T5f1's to the command (104 160 turns, 4 402 133
+  commands, 297 043 answers, 784 867 battle commands, two simulated ends); strict-fixed 104 160
+  turns, 4 359 479 commands (T5f1's 4 372 823), 297 719 answers, 769 645 battle commands, none
+  simulated, the longest turn 164 (T5f1's 373; Back For Revenge at Impossible 114). Every turn of
+  200 commands or more is faithful's, and a slip: 377 and 271 (Knight of Darkness, Impossible, day
+  14) and 233 (Wings of War, Impossible, day 25) #86; 210 twice (Realm of Chaos and Realm of
+  ChaosA, Impossible, day 9: a Tower army shedding 18 Zombies, taking 34 Troglodytes, the Zombies
+  back over them, 22 meetings) #87.
+- **Next:** T5g (the Grail), ready since E09's T82 merged.
