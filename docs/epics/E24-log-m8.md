@@ -744,4 +744,14 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   walked the stacks past each other or into the obstacles: the aim is the steps around them. Over
   the wire the hot seat's Judgement Day stops fitting from day 4: the server's computer plays
   Purple (two heroes in the map's middle from day 2, their own battles there).
-- **The runner:** RUNNER-RESULTS
+- **The runner** (`judgement-day.online.sh`, a local debug `h3-server` seeded `[0, 0]`): two
+  clients play `judgement-day.online.txt` to day 8, every run alike (about 8 s with the builds
+  done): Red's `50 lines: 49 commands accepted, 1 refused, 2 battles; day 8`, Blue's `44 lines: 44
+  commands accepted, 0 refused, 2 battles; day 8`, both `day 9: past the day limit 8`. The script
+  (written by a side task from a first run's plain battles and the journal's commands) keeps the
+  hot seat's lines but three: Blue's day-4 walk stops beside the chest Purple's hero 2 took on day
+  3, Blue waits on day 7 at 28,22 (Purple's hero 9 attacked it at the hot seat's 23,23), Red
+  attacks it there on day 8; the hot seat's last walk then meets Purple's hero 9 on Blue's gold
+  mine (the defender wins). Battles: Blue's Griffins (12 lines), the two humans' (7, Red winning),
+  Red against Purple's hero (3). A battle's end line over the wire names no turn now (its suffix
+  depended on the network's pace).

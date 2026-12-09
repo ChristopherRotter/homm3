@@ -600,8 +600,8 @@ fn two_humans_fight_their_battle_over_the_wire_each_by_its_script() {
     let (red, red_lines) = creator.join().unwrap();
     let (red, blue) = (red.unwrap(), blue.unwrap());
     let (red, blue) = (red.played.unwrap(), blue.played.unwrap());
-    // What follows a battle's end on the other's side is the other's pace: its start alone.
-    let ends = "the battle ends: the attacker retreats; ";
+    // Over the wire a battle's end names no turn (what came by then is the network's pace).
+    let ends = "the battle ends: the attacker retreats";
     assert_eq!(
         red.lines[1..3],
         [
@@ -610,7 +610,7 @@ fn two_humans_fight_their_battle_over_the_wire_each_by_its_script() {
         ],
         "{red_lines:?}"
     );
-    assert!(red.lines[3].starts_with(ends), "{red_lines:?}");
+    assert_eq!(red.lines[3], ends, "{red_lines:?}");
     assert_eq!(
         red.lines[4..],
         [
@@ -619,7 +619,7 @@ fn two_humans_fight_their_battle_over_the_wire_each_by_its_script() {
         ]
     );
     assert_eq!(blue.lines[1], "line 2 (colour 1): battle: accepted");
-    assert!(blue.lines[2].starts_with(ends), "{blue_lines:?}");
+    assert_eq!(blue.lines[2], ends, "{blue_lines:?}");
     assert_eq!(
         blue.lines[3..],
         [

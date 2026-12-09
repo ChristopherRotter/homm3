@@ -4,7 +4,43 @@
 # the game's creation, `--computer 2`, protocol v131) from day 1, the server's seeds pinned
 # (`[[host_rules]] seeds = [0, 0]`) so that every run repeats.
 #
-# DISCOVERY DRAFT: no battle lines yet.
+#   clients/map/games/judgement-day.online.sh [--keep]   (SCRIPT=<file> plays another script)
+#
+# The map: the shipped `Judgement Day.h3m` (36 × 36, one level): Red (player 0, uploading the map)
+# and Blue (player 1, joining) the humans, Purple the server's computer's, played to day 8: Red's
+# turns of days 1 to 8, Blue's of days 1 to 7 and, on day 8, its side of Red's attack (then each
+# client's plain player ends its turns until its view's day is past 8).
+#
+# Each line as `judgement-day.txt` reads it (`h3_map_client::script`): `<player> to <hero> <x,y,z>`
+# a walk as a click on the tile gives it, `<player> battle <command>` a battle command of the side
+# that acts (it waits for its battle and its side's turn), any other an adventure replay's command
+# line; each client plays only its own player's. Every battle is fought by its lines here (none by
+# `connect`'s plain player): its humans' commands as the server's journal kept them
+# (`data/whole/1.journal` of a `--keep` run), the computer's and the monsters' sides the server's.
+#
+# What it plays: the hot seat's game wherever it still fits: the finds, mines and dwellings within
+# reach (both humans' mines and dwellings flagged in turn), chests' gold, two Idols of Fortune, a
+# Mercenary Camp, a key's step into the town refused, Space's revisit of a dwelling, every
+# dwelling's offer declined; Blue's Griffins at 21,21 fought by Blue (day 4, 12 lines, Blue
+# winning); Red's hero attacking Blue's (day 8, the two humans' battle: 5 lines Red's and 2 Blue's,
+# the attacker winning, Blue's hero lost); then Red's walk to the gold mine at 22,20, the hot
+# seat's last, attacking Purple's hero 9 that took the mine on day 7 (3 lines Red's, the defender
+# winning, Red's hero lost).
+#
+# How it differs from the hot seat's game: there Purple's turns ended at once (MCL-STUB-5); here
+# the computer plays them, and its heroes roam the map's middle. Its hero 2 takes the chest at
+# 21,17 on day 3, so Blue's day-4 walk stops where the hot seat's stopped to take it, at 22,18
+# (onto the empty tile, a step further, the chest at 29,20 is out of day 5's reach). Its hero 9
+# follows Red's flags through the middle from day 6 (Red's sulfur mine, the Troglodytes' dwelling,
+# Red's crystal mine, the Orcs' dwelling) and on day 7, from the Orcs' dwelling, attacks Blue's
+# hero waiting at the hot seat's meeting tile 23,23 and wins; so Blue waits at 28,22 instead, out
+# of its way (it ends day 7 on Blue's gold mine at 22,20), and Red attacks Blue there on day 8;
+# the hot seat's last walk, to that gold mine, then meets Purple's hero 9. Every other line is the
+# hot seat's but the battles' (there the Griffins fought by Auto Combat, `1 auto`).
+#
+# Its reports' counts lines (and each client's `day 9: past the day limit 8`), pinned below:
+# Red's `50 lines: 49 commands accepted, 1 refused, 2 battles; day 8`, Blue's `44 lines: 44
+# commands accepted, 0 refused, 2 battles; day 8`.
 
 # day 1, colour 0
 0 move 0 3,34,0  # a step east into the town: refused
@@ -55,9 +91,20 @@
 0 end-turn
 # day 4, colour 1
 1 to 1 22,22,0  # AVWmon3.def at 21,21
+1 battle move 109
+1 battle shoot 3 163
+1 battle move 57
+1 battle attack 3 109
+1 battle attack 4 172
+1 battle attack 3 93
+1 battle attack 3 93
+1 battle attack 4 142
+1 battle attack 4 142
+1 battle attack 4 124
+1 battle attack 5 157
+1 battle attack 6 175
 1 to 1 21,20,0  # AVMgosb0.def at 22,20
-1 to 1 21,17,0  # AVTchst0.def at 21,17
-1 answer chest gold
+1 to 1 22,18,0  # where the hot seat's took AVTchst0.def at 21,17 (Purple's hero 2's on day 3)
 1 end-turn
 # day 5, colour 0
 0 to 0 9,21,0  # AVTchst0.def at 9,21
@@ -88,10 +135,25 @@
 0 answer offer decline
 0 end-turn
 # day 7, colour 1
-1 to 1 23,23,0  # toward colour 0's hero at 25,25
+1 to 1 28,22,0  # toward colour 0's hero at 26,25, out of Purple's hero 9's way
 1 end-turn
 # day 8, colour 0
-0 to 0 23,23,0  # attack colour 1's hero
-0 to 0 21,20,0  # AVMgosb0.def at 22,20
+0 to 0 28,22,0  # attack colour 1's hero
+0 battle move 109
+1 battle move 112
+0 battle move 40
+0 battle attack 2 113
+1 battle attack 0 58
+0 battle attack 2 59
+0 battle attack 2 75
+0 to 0 21,20,0  # AVMgosb0.def at 22,20: attack Purple's hero 9 on it
+0 battle move 109
+0 battle move 73
+0 battle attack 3 110
 0 end-turn
 # day 8, colour 1
+
+# expect 0: 50 lines: 49 commands accepted, 1 refused, 2 battles; day 8
+# expect 1: 44 lines: 44 commands accepted, 0 refused, 2 battles; day 8
+# expect 0: day 9: past the day limit 8
+# expect 1: day 9: past the day limit 8

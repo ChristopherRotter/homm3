@@ -785,7 +785,8 @@ days 1 to 3 and the plain players after, the rest a follow-up).
   the Move fewest steps from an enemy's stack around the obstacles (BAT-GEO-001's neighbours over
   the last `Snapshot`'s obstacles and the stacks' moves and kills since), else its first command;
   a question answered Cancel. A battle the script has no line for is the plain player's too.
-  A walk out of reach names its nearest tile today.
+  A walk out of reach names its nearest tile today; over the wire a battle's end line names no
+  turn (whose runs next depends on what came by then).
 - **The runner** (`clients/map/games/judgement-day.online.sh`): a local `h3-server` with a
   `[[host_rules]]` of `base`, `ab`, `sod` (faithful) pinning the seeds `[0, 0]`; Red uploads the
   shipped map naming Purple the computer's, Blue joins game 1; each plays its lines of

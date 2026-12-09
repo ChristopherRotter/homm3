@@ -425,13 +425,13 @@ fn held<H: Host>(
             .map_or_else(|| "no result".into(), outcome);
         played.battles += 1;
         let next = hot.returned();
-        played.lines.push(format!(
-            "the battle ends: {result}; {}",
-            next.map_or_else(
-                || "no human's turn runs".into(),
-                |_| crate::play::in_turn(hot)
-            )
-        ));
+        // Over the wire whose turn runs next depends on what came by now (E24 M8 T4b): untold.
+        let next = match next {
+            _ if !hot.host().whole() => String::new(),
+            None => "; no human's turn runs".into(),
+            Some(_) => format!("; {}", crate::play::in_turn(hot)),
+        };
+        played.lines.push(format!("the battle ends: {result}{next}"));
         *seat = None;
     }
     Ok(())

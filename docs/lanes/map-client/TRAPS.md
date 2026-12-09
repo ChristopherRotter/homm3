@@ -564,7 +564,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   are answered (`GameSeat::poll` asks them): a loop over a waiting host serves before it waits
   (`script::ready`). The battle client's seat numbers its commands from 1 per battle: never send
   them as the seat's numbers (`Host::seat_number`). Two scripted clients on one `h3-server`
-  outrun its message rates: the runner raises them.
+  outrun its message rates: the runner raises them. A script line that waits for a battle or a
+  turn that never comes waits on while frames come: a drifted online script (`judgement-day.
+  online.txt`, the server's computer plays Purple) shows as a hang; rewrite it from a `--keep`
+  run's journal (`data/whole/1.journal`), the plain player fighting a battle without lines.
 - **The shipped game is pinned by its hash** (M5 T8, R6-5): `script::tests::judgement_day_s_game…`
   holds the replay's final hash, the window game's (`judgement-day.window.txt`); it runs only with
   the installation staged (CI skips it). After a change of the engine's rules (a `master` merge
