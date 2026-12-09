@@ -685,7 +685,7 @@ fn the_golden_replays_run_through_the_session() {
         seen.details.0 > 100 && seen.details.1 >= seen.details.0,
         "{seen:?}"
     );
-    assert_eq!(seen.restores, 169, "{seen:?}");
+    assert_eq!(seen.restores, 174, "{seen:?}");
     // The server's bounds counted, never met (E16 M5 T18: 26 and 348 when measured; T20: the
     // system's 505 in one battle).
     assert!(seen.spent.0 > 10 && seen.spent.1 > 100, "{seen:?}");

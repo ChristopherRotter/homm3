@@ -113,7 +113,7 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   A rehash too (E09 T68b): `h3-server`'s `tests/record.rs` pins `army-dialog-s1`'s checkpoint and
   final hash in its broken-replay cases and its record line.
 - **A change of the town part's hash moves only the goldens' `town_ruleset_hash` line** (E09
-  T77a): patch that header line in `fixtures/replays/adventure/` (169 files, one value) and run
+  T77a): patch that header line in `fixtures/replays/adventure/` (174 files, one value) and run
   `target/release/h3 adventure verify --root . fixtures/replays/adventure/*.toml
   fixtures/replays/adventure/original/*.toml` (seconds; every checkpoint and final hash checked).
   A re-record with `h3 adventure run`'s seed, profile and difficulty flags alone ends the games
@@ -381,6 +381,18 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   decline once the digs were listed. `resolve` picks among the options but the digs and plays one
   in a `Legal` step of sixteen; the listing's own oracle (`diggers`, `check_digs`) still probes
   every listed dig. Do the same for the next such command.
+
+- **The plans' players are each a team of their own** (E09 T84): a team-wide rule (an Obelisk's
+  marks, an ally's town for Town Portal or the Castle Gate) is met only for the visitor's own
+  player; a mutation marking only the visitor's player passes the plans. Its team part is
+  `h3-adventure`'s unit tests'; adding alliances to the plans changes every oracle's assumptions.
+- **The Grail's paths in the oracles** (E09 T84): the Grail's building reads no day's mark
+  (`check_towns`), and one Grail of each hero on a side that did not win leaves the game
+  (`check_heroes_after_battle`, which receives the result). A new path of the Grail goes there.
+- **The hygiene's `vary` keeps what is public** (E09 T84): a Necropolis keeps its owner and
+  buildings and none is added (its Cover's fog is told, TWN-COV-001), the Obelisks stay (the
+  numbered count is public) and the Grail's object stays (without it the place is drawn).
+  Something new whose presence any player learns belongs in that list.
 
 ## The views (`h3-game` `src/town/view.rs`)
 

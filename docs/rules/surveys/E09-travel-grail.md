@@ -114,6 +114,19 @@ fields; the slots are the pack's (h3m) bits.
 - **Holes (class 124):** 732 on 115 maps, placed as decorations: never diggable, never a Grail tile.
 - **Goal 10 (transport an artifact):** one map (Vial of Life); Town Portal's arrival tests it (§2.4).
 
+*E09 T84's census (`h3-map`'s `original_data`; the new game's numbering, Grail, ban, Grail's
+buildings and Castle Gates checked against it, every map agreeing): every count above holds but
+three, pinned as read. The maps by their Obelisks are 28, **63**, **22** and **14** (1–4, 5–9,
+10–14, 15–25; no choice of the buckets' bounds gives 59, 27 and 13: a slip of the tally, the 127
+maps and 1 051 Obelisks hold). **Two** Grail objects have the radius 2 (the list gives 20 radii for
+21 objects). The fewest candidates on a level holding one with the Grail drawn are **7**, on Dead
+and Buried's underground (307 of its box's 323 tiles rock); Too Many Monsters' one level holds
+**43**, not 42: a random hero stands on the 43rd, which §6 judges by what lies under it (the
+approximation took the hero's template for an object). The census's diggable test reads the
+templates' masks as §6 says, but a random dwelling covers the tiles of the dwelling the map's
+read resolves it into (`random_dwellings_resolve` 0x502B60, before `grail_place`); the most round a Grail object, 2 346, is on Back For
+Revenge - Allied.*
+
 ## 2. Town Portal (`hero_relocate_spell` 0x41D360, read whole)
 
 The path: the adventure's cast (`adventure_cast_open` 0x41C2F0, the spell book) to `adventure_spell`

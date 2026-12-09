@@ -52,7 +52,13 @@ pub(in crate::tests) struct ServiceTown {
 /// Hall of Valhalla (21); a Fortress with the Tavern (6, which its upgraded dwelling requires) and
 /// the Cage of Warlords (18). The other requirements are left out (a map's custom set may hold a
 /// building without them).
-pub(in crate::tests) const SERVICE_TOWNS: [ServiceTown; 14] = [
+///
+/// (E09 T84) Then travel's and the Grail's ([`HERO_KINDS`] on; increment 8, the town epic's design
+/// note §156), which [`travel::travelled`] lays out, never [`services`]: an Inferno
+/// with the Town Hall, the Fort and the Castle Gate (19; TWN-CGT-001), and a Castle and a Rampart
+/// with the Town Hall and the Fort, whose halls offer the Colossus and the Spirit Guardian (17) to
+/// a visitor carrying the Grail (TWN-GRB-001, -002).
+pub(in crate::tests) const SERVICE_TOWNS: [ServiceTown; 17] = [
     ServiceTown {
         faction: 0,
         built: [0b1001, 0, 0b1, 0, 0, 0],
@@ -165,17 +171,72 @@ pub(in crate::tests) const SERVICE_TOWNS: [ServiceTown; 14] = [
         merchants: false,
         upgrade: Some(98),
     },
+    ServiceTown {
+        faction: 3,
+        built: [0b1001, 0, 0b1000, 0, 0, 0],
+        shipyard: false,
+        visited: false,
+        merchants: false,
+        upgrade: None,
+    },
+    ServiceTown {
+        faction: 0,
+        built: [0b1001, 0, 0, 0, 0, 0],
+        shipyard: false,
+        visited: true,
+        merchants: false,
+        upgrade: None,
+    },
+    ServiceTown {
+        faction: 1,
+        built: [0b1001, 0, 0, 0, 0, 0],
+        shipyard: false,
+        visited: true,
+        merchants: false,
+        upgrade: None,
+    },
 ];
 
 /// The service towns of the trades and services (E09 T60b), the first of [`SERVICE_TOWNS`]; the
 /// buildings for heroes' follow (E09 T71b).
 const TRADE_KINDS: usize = 6;
+/// The end of the buildings for heroes' kinds in [`SERVICE_TOWNS`] (E09 T71b), the first of travel's
+/// (E09 T84): [`hero_town`] draws below it, so that its cover test keeps its draws.
+const HERO_KINDS: usize = 14;
+/// Travel's gated Inferno in [`SERVICE_TOWNS`] (E09 T84).
+pub(in crate::tests) const GATED_INFERNO: usize = HERO_KINDS;
+/// Travel's Castle and Rampart whose halls offer the Grail's building (E09 T84).
+pub(in crate::tests) const GRAIL_TOWNS: [usize; 2] = [HERO_KINDS + 1, HERO_KINDS + 2];
 
 /// The custom set of the service town `kind` ([`SERVICE_TOWNS`]), nothing forbidden.
 pub(in crate::tests) fn buildings(kind: usize) -> Buildings {
     Buildings::Custom {
         built: SERVICE_TOWNS[kind].built,
         forbidden: [0; 6],
+    }
+}
+
+/// A plan's town of the service town `kind` (E09 T84: travel's, [`GATED_INFERNO`] and
+/// [`GRAIL_TOWNS`]): of its faction and custom set, its entrance at `at` (as [`TownPlan::at`]),
+/// owned by `owner` (a playing colour by its index; a visited town is its visitor's owner's), its
+/// garrison the editor's, no event.
+pub(in crate::tests) fn town_of(
+    kind: usize,
+    at: ((u8, u8), u8),
+    owner: Option<u8>,
+    visited: bool,
+) -> TownPlan {
+    TownPlan {
+        at,
+        faction: Some(SERVICE_TOWNS[kind].faction),
+        owner,
+        alignment: None,
+        garrison: None,
+        buildings: 0,
+        tight: false,
+        visited,
+        events: Vec::new(),
+        service: Some(kind),
     }
 }
 
@@ -210,11 +271,7 @@ fn service_town() -> impl Strategy<Value = Drawn> {
 
 /// A service town of the buildings for heroes ([`Drawn`]; E09 T71b).
 fn hero_town() -> impl Strategy<Value = Drawn> {
-    (
-        town(),
-        TRADE_KINDS..SERVICE_TOWNS.len(),
-        vec(7u16..=40, 1..=4),
-    )
+    (town(), TRADE_KINDS..HERO_KINDS, vec(7u16..=40, 1..=4))
 }
 
 /// A plan's service towns (E09 T60b): none in one plan of two, else one or two, (E09 T71b) each
@@ -265,12 +322,15 @@ fn served(mut plan: Plan, drawn: Vec<Drawn>) -> Plan {
     plan
 }
 
-/// [`spell_plan`]'s plans with service towns (E09 T60b; [`services`], [`served`]). The properties
-/// of `play.rs` and `view.rs` draw these; the cover tests [`plan`]'s (the trades' precedent).
+/// [`spell_plan`]'s plans with service towns (E09 T60b; [`services`], [`served`]) and (E09 T84)
+/// travel's and the Grail's ([`travel::travel`], drawn after them: [`travel::travelled`]). The
+/// properties of `play.rs` and `view.rs` draw these; the cover tests [`plan`]'s (the trades'
+/// precedent).
 pub(in crate::tests) fn service_plan() -> impl Strategy<Value = Plan> {
     // Boxed: the hygiene property's arguments' value tree, one layer deeper, overflowed a debug
-    // test thread's stack (2 MiB) inline.
-    (spell_plan().boxed(), services()).prop_map(|(plan, drawn)| served(plan, drawn))
+    // test thread's stack (2 MiB) inline; (E09 T84) travel's boxed beside it.
+    (spell_plan().boxed(), services(), travel::travel().boxed())
+        .prop_map(|(plan, drawn, travel)| travel::travelled(served(plan, drawn), travel))
 }
 
 /// What the plans' games did at the towns' services (E09 T60b): the towns laid out, the boats
