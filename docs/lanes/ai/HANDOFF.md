@@ -18,7 +18,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** `ai/e31-t5g` (T5g; its number in the newest session entry); watch it
+- **Open pull requests:** **#1588** `ai/e31-t5g` (T5g); watch it
   until it merges. #1580 (T5f2) merged 2026-12-09. Increment 4's (#1361 to #1457, #1403
   `shared/`) in `E31-log.md`.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
@@ -77,7 +77,7 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   found the one-short bounds too). `computer/grail.rs` (CPU-STA-009), the candidates' step, the
   dig, the Obelisk; `POLICY_VERSION` 22, memory v17. `computer-turns-towns-36` re-baselined for
   `master`'s own drift (-7.55 %, the same games; T5g -0.10 %). The sweep (Expert, Impossible,
-  both profiles, 640 games): one refusal, T5f3. PR (`ai/e31-t5g`).
+  both profiles, 640 games): one refusal, T5f3. PR #1588 (`ai/e31-t5g`).
 
 ### 2026-12-09 — E31 T5f2: the sweep's longest turns
 
