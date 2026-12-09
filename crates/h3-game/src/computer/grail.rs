@@ -172,10 +172,13 @@ impl<'a> Cells<'a> {
                 .and_then(|ty| part.object_type(ty))
                 .is_some_and(|ty| matches!(ty.kind, ObjectKind::Hole));
             let anchor = object.anchor;
+            // A tile of an object sticking out past the map's right or bottom edge is none of the
+            // map's (ADV-OBJ-001).
             let mut take = |pos: Pos, walk: u8| {
-                let at = (usize::from(pos.level) * height + usize::from(pos.y)) * width
-                    + usize::from(pos.x);
-                tops.get_mut(at)
+                let (x, y) = (usize::from(pos.x), usize::from(pos.y));
+                (x < width && y < height)
+                    .then(|| (usize::from(pos.level) * height + y) * width + x)
+                    .and_then(|at| tops.get_mut(at))
                     .filter(|slot| walk < slot.0)
                     .into_iter()
                     .for_each(|slot| *slot = (walk, index));
@@ -398,4 +401,4 @@ pub(super) fn refine(
 }
 
 #[cfg(test)]
-mod tests;
+pub(in crate::computer) mod tests;

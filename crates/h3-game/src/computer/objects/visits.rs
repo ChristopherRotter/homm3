@@ -111,7 +111,7 @@ fn gold(asked: Asked<'_, '_>) -> i32 {
 /// to +0x1F694, a hidden read); else the Grail's value to the player (`ai_artifact_value_to_player`
 /// 0x433AA0 of the artifact 2) over the Obelisks the map numbered (+0x4E3E8; 32 bits, truncated).
 // rule: CPU-OBJ-013
-fn obelisk(asked: Asked<'_, '_>, index: usize) -> i32 {
+pub(super) fn obelisk(asked: Asked<'_, '_>, index: usize) -> i32 {
     let (state, rules) = (asked.state(), asked.hero.rules);
     let adventure = state.adventure();
     let (map, player) = (adventure.map(), asked.player());

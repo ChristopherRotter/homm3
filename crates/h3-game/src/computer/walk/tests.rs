@@ -1793,6 +1793,8 @@ fn the_memory_keeps_the_selection_s_map_the_overlay_and_the_walk_in_one_encoding
         Phase::Over,
         Phase::Visited(1, 399),
         Phase::Armed,
+        Phase::Dig,
+        Phase::Dug,
     ];
     for phase in phases {
         let memory = holding(Turn {
@@ -1867,7 +1869,7 @@ fn the_memory_keeps_the_selection_s_map_the_overlay_and_the_walk_in_one_encoding
     // cost and value (8), the destination's tag (42), the budget (4), the first step's flag (47);
     // a move's last (13), ending (12) and boat flag (7; its day maximum 8 to 11, E31 T4e2).
     let edits: [(&[u8], usize, u8); 9] = [
-        (&node, 7, 8),
+        (&node, 7, 10),
         (&moved, 7, 2),
         (&moved, 12, 3),
         (&moved, 13, 2),
@@ -2103,4 +2105,105 @@ fn a_flight_entered_by_a_jump_cuts_the_path_its_source_the_destination() {
         ..kept
     };
     assert_eq!(plans.get(HERO), Some(plan));
+}
+
+// covers: CPU-WLK-012, CPU-STA-009
+#[test]
+fn a_hero_on_its_grail_target_digs_with_its_day_s_points_else_its_points_go_to_0() {
+    use crate::computer::grail::Grail;
+    let rules = fixture::rules();
+    let state = fixture::game(&rules, vec![], |_| {});
+    let hero = state.adventure().hero(HERO).unwrap();
+    let here = hero.pos;
+    let mut plans = Plans::default();
+    let walking = |to: Pos| Walking {
+        search: None,
+        destination: goal(to, 0, false),
+        score: 1,
+    };
+    let start = |target: Option<Pos>, to: Pos, plans: &mut Plans| {
+        Walk::start((&state, hero, target), walking(to), (plans, 1000), vec![])
+    };
+    // The target elsewhere, or the destination elsewhere: the path's walk.
+    assert_eq!(start(Some(p(5, 5)), here, &mut plans).phase, Phase::Start);
+    assert_eq!(start(Some(here), p(3, 0), &mut plans).phase, Phase::Start);
+    // On the target with its destination there: the dig, no path.
+    let dig = start(Some(here), here, &mut plans);
+    assert_eq!((dig.phase, dig.path.len()), (Phase::Dig, 0));
+    // With its day's points: the engine's Dig; then the target refreshed (no puzzle: none) and the
+    // end.
+    let target = Grail {
+        target: Some(here),
+        visited: 7,
+    };
+    let mut digging = turn();
+    digging.record.grail = target;
+    let command = GameCommand::Adventure(AdventureCommand::Dig { hero: HERO });
+    let reads = (&state, &rules);
+    let first = call(reads, (&mut digging, &mut plans), dig.clone());
+    assert_eq!(first, Resumed::Command(command.clone()));
+    let dug = kept(&digging).clone();
+    assert_eq!(dug.phase, Phase::Dug);
+    let mut after = state.clone();
+    let mut events: Vec<crate::GameEvent> = Vec::new();
+    let actor = Actor::Player(RED);
+    crate::apply(&mut after, &rules, actor, command, &mut events).unwrap();
+    let over = call((&after, &rules), (&mut digging, &mut plans), dug);
+    assert_eq!(over, Resumed::Over(HERO));
+    assert_eq!(digging.record.grail, Grail::default());
+    // Fewer points: they go to 0, the target kept.
+    let mut short = turn();
+    short.record.grail = target;
+    short.spent = vec![(HERO, 1)];
+    let ended = call(reads, (&mut short, &mut plans), dig.clone());
+    assert_eq!(ended, Resumed::Over(HERO));
+    assert_eq!((short.spent, short.record.grail), (vec![(HERO, ZEROED)], target));
+    // A dig the engine refuses (no room in a backpack of 0): the target cleared, the points kept.
+    let full = fixture::rules_edited("t:faithful", |pack| {
+        pack.hero_params.as_mut().unwrap().backpack = 0;
+    });
+    let crowded = fixture::game(&full, vec![], |_| {});
+    let mut refused = turn();
+    refused.record.grail = target;
+    let ended = call((&crowded, &full), (&mut refused, &mut plans), dig);
+    assert_eq!(ended, Resumed::Over(HERO));
+    assert_eq!((refused.record.grail.target, refused.spent), (None, vec![]));
+}
+
+// covers: CPU-STA-009, CPU-WLK-003
+#[test]
+fn a_first_obelisk_visit_refreshes_the_grail_target() {
+    use crate::computer::grail::{Grail, tests as grail};
+    let rules = grail::rules();
+    let mut state = grail::game(&rules, 1, |_| {});
+    grail::visit(&rules, &mut state);
+    let hero = state.adventure().hero(HERO).unwrap().clone();
+    let mut plans = Plans::default();
+    let visited = |grail: Grail, plans: &mut Plans| {
+        let mut turn = turn();
+        turn.record.grail = grail;
+        let mut rng = stream();
+        let mut ctx = Ctx {
+            state: &state,
+            rules: &rules,
+            player: RED,
+            turn: &mut turn,
+            plans,
+            rng: &mut rng,
+        };
+        visit(&mut ctx, &hero, hero.pos, hero.movement);
+        turn.record.grail
+    };
+    // The team's count risen from 0 to 1: the target computed (the Grail's tile, in sight).
+    let found = Grail {
+        target: Some(Pos::new(5, 3, 0)),
+        visited: 1,
+    };
+    assert_eq!(visited(Grail::default(), &mut plans), found);
+    // The count the record's: no refresh.
+    let same = Grail {
+        target: None,
+        visited: 1,
+    };
+    assert_eq!(visited(same, &mut plans), same);
 }

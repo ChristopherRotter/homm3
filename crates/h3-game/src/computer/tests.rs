@@ -21,6 +21,7 @@ use h3_towns::{TownCommand, TownHeroChange};
 use proptest::prelude::*;
 
 use super::defence::Fold;
+use super::grail::Grail;
 use super::memory::{Marks, Pass, Plan, Turn};
 use super::spells::SpellGains;
 use super::start::{self, HeroValues, Record};
@@ -627,8 +628,15 @@ fn record_strategy() -> impl Strategy<Value = Record> {
             .prop_map(move |v| (v[..n].to_vec(), v[n..2 * n].to_vec(), v[2 * n..].to_vec()))
     });
     let means = (any::<i32>(), any::<u32>());
-    (any::<i32>(), arrays, 1_u8..=10, means, lists).prop_map(
-        |(eyes, (reserve, means, demand), markets, (mean, artifacts), (heroes, threats, towns))| {
+    let tile = (any::<u16>(), any::<u16>(), any::<u8>()).prop_map(|(x, y, l)| Pos::new(x, y, l));
+    let grail = (proptest::option::of(tile), any::<u8>())
+        .prop_map(|(target, visited)| Grail { target, visited });
+    let (record, start) = ((any::<i32>(), arrays, 1_u8..=10), (means, grail, lists));
+    (record, start).prop_map(
+        |(
+            (eyes, (reserve, means, demand), markets),
+            ((mean, artifacts), grail, (heroes, threats, towns)),
+        )| {
             Record {
                 eyes,
                 reserve,
@@ -637,6 +645,7 @@ fn record_strategy() -> impl Strategy<Value = Record> {
                 markets,
                 mean,
                 artifacts,
+                grail,
                 heroes: heroes
                     .into_iter()
                     .map(
@@ -709,6 +718,10 @@ fn sample_record() -> Record {
         markets: 3,
         mean: 7,
         artifacts: 0x4120_0000,
+        grail: Grail {
+            target: Some(Pos::new(0x0102, 3, 1)),
+            visited: 4,
+        },
         heroes: vec![(
             HeroId::new(1),
             HeroValues {
@@ -766,7 +779,7 @@ fn planned(turn: Turn, plans: &[(HeroId, Plan)]) -> Memory {
 fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let empty = Memory::new();
     assert_eq!(empty, Memory::default());
-    assert_eq!(empty.encode(), [16, 0, 0, 0, 0, 0, 0, 0, 0]);
+    assert_eq!(empty.encode(), [17, 0, 0, 0, 0, 0, 0, 0, 0]);
     let turn = Turn {
         day: 0x0102_0304,
         pass: Pass::Second,
@@ -788,11 +801,14 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let full = planned(turn.clone(), &sample_plans());
     let bytes = full.encode();
     let frame: [u8; 26] = [
-        16, 0, 0, 0, 1, 4, 3, 2, 1, 3, 1, 1, 6, 5, 1, 8, 7, 1, 2, 0, 0, 0, 1, 0, 3, 2,
+        17, 0, 0, 0, 1, 4, 3, 2, 1, 3, 1, 1, 6, 5, 1, 8, 7, 1, 2, 0, 0, 0, 1, 0, 3, 2,
     ];
-    let record: [u8; 88] = [
+    // ... the artifacts' mean, the Grail target (its tag, column, row and level) and the Obelisk
+    // count it was computed at (CPU-STA-009), the heroes' values ...
+    let record: [u8; 95] = [
         0xFE, 0xFF, 0xFF, 0xFF, 2, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 0xFF, 0xFF, 0xFF,
-        0xFF, 0, 1, 0, 0, 4, 0, 0, 0, 3, 7, 0, 0, 0, 0, 0, 0x20, 0x41, 1, 0, 0, 0, 1, 0, 0, 0,
+        0xFF, 0, 1, 0, 0, 4, 0, 0, 0, 3, 7, 0, 0, 0, 0, 0, 0x20, 0x41, 1, 2, 1, 3, 0, 1, 4, 1, 0,
+        0, 0, 1, 0, 0, 0,
         0x80, 0x3F, 10, 0, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF, 12, 0, 0, 0, 3, 0, 0, 0, 4, 3, 2, 1, 1, 0,
         0, 0, 9, 0, 0xA0, 0x25, 0x26, 0, 1, 0, 0, 0, 0, 0, 2,
     ];
@@ -817,8 +833,8 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     assert_ne!(full.hash(), empty.hash());
     // Every shorter prefix, a longer one and each value out of its range are refused: the tags,
     // the pass, the flag, the visited hero's tag and alone flag, the done heroes' order, the rate's
-    // row (0 and 11), a threat of 0, a town's count of 0, the next day's marks' order, a must-go of
-    // 2 and the plans' heroes' order.
+    // row (0 and 11), the Grail target's tag, a threat of 0, a town's count of 0, the next day's
+    // marks' order, a must-go of 2 and the plans' heroes' order.
     let malformed = Err(MemoryError::Malformed);
     for end in 0..bytes.len() {
         assert_eq!(Memory::decode(&bytes[..end]), malformed, "{end}");
@@ -826,7 +842,7 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let mut longer = bytes.clone();
     longer.push(0);
     assert_eq!(Memory::decode(&longer), malformed);
-    let edits: [(usize, &[u8]); 14] = [
+    let edits: [(usize, &[u8]); 15] = [
         (4, &[2]),
         (9, &[7]),
         (10, &[2]),
@@ -836,11 +852,12 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
         (23, &[3]),
         (58, &[0]),
         (58, &[11]),
-        (103, &[0, 0, 0, 0]),
-        (113, &[0]),
-        (134, &[1, 0]),
-        (149, &[2]),
-        (150, &[1, 0]),
+        (67, &[2]),
+        (110, &[0, 0, 0, 0]),
+        (120, &[0]),
+        (141, &[1, 0]),
+        (156, &[2]),
+        (157, &[1, 0]),
     ];
     for (at, values) in edits {
         let mut edited = bytes.clone();
@@ -880,7 +897,7 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let mut other = bytes;
     other[0] = 1;
     assert_eq!(Memory::decode(&other), Err(MemoryError::Version(1)));
-    assert_eq!(MEMORY_ENCODING_VERSION, 16);
+    assert_eq!(MEMORY_ENCODING_VERSION, 17);
     // A fold of the start: its searches and its place.
     let folding = holding(Turn {
         pass: Pass::Start,
