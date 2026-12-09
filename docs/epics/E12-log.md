@@ -767,3 +767,12 @@ updated (the hut's effect); `h3-map`'s view property and `observe`'s projection 
 events. Catalog ADV-QST-003 to -006 added; the ledger's `ADV-QUIRK-77` row (A-68) and
 `ADV-QUIRK-81`'s test and reading; `ADV-STUB-25` registered. No replay, bot report or state hash
 moved (no map types a hut before T19).
+
+**Verify** (scoped, with the original data): fmt, clippy, the checks, test, determinism, doc-drift,
+original-data pass; check-lane `--cross-lane` ok (`h3-protocol`, the computer's answer arm); coverage
+at `master`'s 51 (`h3-game`'s regions only `h3-protocol`'s tests execute) once three gaps of mine got
+tests (the take without reward, the computer's decline, the open question's hash) and `quest_mut`
+lost its unreachable `?`s; bench-check: `legal-towns-36` +2.08 %, `master` cd9a30f measured +1.94 %
+in the same sandbox (earlier merges), the branch +0.13 % on it with the same shape (inlining among
+`h3_game::town`'s functions): re-baselined, the reason in its description. Two take addresses
+first cited wrong (the survey's 0x56F860 and 0x571800; `check-exe-map` caught them).
