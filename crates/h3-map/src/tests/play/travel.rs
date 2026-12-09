@@ -709,6 +709,11 @@ fn travels(rules: &GameRuleset, command: &GameCommand) -> bool {
 fn the_plans_travel_and_find_the_grail() {
     use proptest::strategy::ValueTree;
     let mut runner = proptest::test_runner::TestRunner::deterministic();
+    // TWN-TPT-003: the points [`check_portal`] reads, the original's 300, 200 at Expert.
+    for rules in [&*STRICT, &*FAITHFUL] {
+        let points = rules.adventure().params().spells().map(|p| p.portal_points);
+        assert_eq!(points, Some([300, 300, 300, 200]));
+    }
     let strategy = travel_plans();
     let mut met = Travelled::default();
     for _ in 0..128 {

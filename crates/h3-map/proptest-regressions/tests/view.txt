@@ -54,3 +54,4 @@ cc ce1cd3b14911ec36ceed7dfec10c34cf68e1341de145c26858aaa2173e2e5d55 # E09 T68c: 
 cc 6b2eef067f99beacbbb49001349cec3c0896fb92a79a2cf8d64cfaa5d819ab91 # E09 T68c: a seen town's guild drawn apart in the two games (the hygiene's `guildless`)
 cc 26ad2e4ef5737265bb9316be6379cc688d7aa781d508283cdb3e800279d3d4b5 # E09 T68c: a seen town's guild drawn apart in the two games (the hygiene's `guildless`)
 cc e383eaa76e6547697e1effa9f0b549620913e9ecb3464bce194d6b384c0c98fa # E09 T71b: a tile seen on day 1 and hidden by a Cover later (the hygiene reads the tiles ever explored)
+cc 59dcb5b9bb8aac71bfb678a8e42c4254b930a7e4c454c94846bf1cf908c40515 # E09 T84: an unseen Necropolis' Cover hid the viewer's tiles in one game, its buildings varied in the other (the hygiene keeps a Necropolis)

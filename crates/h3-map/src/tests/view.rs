@@ -71,6 +71,9 @@ fn hygienic_town(town: &mut TownPlan) {
     }
 }
 
+/// The Necropolis' faction code (a town's subclass, `TOWNTYPE.TXT`'s order).
+const NECROPOLIS: u32 = 4;
+
 /// The Mage Guild's five levels' bits in a town's sets (11 to 15, the second byte's top five;
 /// `docs/formats/h3m.md`, "Town buildings").
 const GUILD_BITS: u8 = 0b1111_1000;
@@ -380,7 +383,8 @@ fn stacks(slots: &[Option<(u16, u16)>]) -> Vec<Option<Stack>> {
 /// other hidden exits or members and a gate it sees another pair: a hidden jump's exit may differ,
 /// never what the viewer is shown. (E09 T84) An Obelisk and the Grail's object stay wherever they
 /// lie: the count of the numbered Obelisks is every viewer's (TWN-OBL-001), and without the
-/// Grail's object its place would be drawn (TWN-GRL-001).
+/// Grail's object its place would be drawn (TWN-GRL-001); a Necropolis stays as it is and none is
+/// added: its Cover of Darkness hides the viewer's tiles whoever sees it (TWN-COV-001).
 fn vary(
     m: &RawMap,
     colour: u8,
@@ -570,6 +574,17 @@ fn vary(
         .map(|o| !footprint(o, side).into_iter().all(&objects))
         .collect();
     let last_seen = seen.iter().rposition(|&seen| seen);
+    // E09 T84 (a gap of `master`'s met at the raised cases): a Necropolis may stand the Cover of
+    // Darkness (the plans' service town, a town event's build), which from day 2 hides a disc of
+    // every other team's explored tiles, told to the viewer whoever sees the town (TWN-COV-001):
+    // its fog is public, so a Necropolis stays with its owner and buildings, and none is added.
+    let templates = m.templates.clone();
+    let necropolis = |o: &Object| {
+        matches!(o.body, Body::Town(_)) && {
+            let t = &templates[usize::try_from(o.template).unwrap()];
+            (t.class, t.subclass) == (98, NECROPOLIS)
+        }
+    };
     let (mut blocker, mut town) = (0, 0);
     m.objects.retain(|o| {
         if o.template == HERO_TEMPLATE {
@@ -582,7 +597,7 @@ fn vary(
             let ordinal = town;
             town += 1;
             let after = last_seen.is_none_or(|seen| ordinal > seen);
-            return own(o) || !(removed && after && unseen_town(o));
+            return own(o) || necropolis(o) || !(removed && after && unseen_town(o));
         }
         // E09 T84: an Obelisk and the Grail stay (TWN-OBL-001: the count of the numbered ones is
         // every viewer's; TWN-GRL-001: without the Grail's object the place is drawn).
@@ -674,12 +689,13 @@ fn vary(
         }
         let visited = town_entrance((o.pos.x, o.pos.y, o.pos.z))
             .is_some_and(|entrance| standing.contains(&entrance));
+        let kept = necropolis(o);
         let Body::Town(body) = &mut o.body else {
             continue;
         };
         let index = ownable;
         ownable += 1;
-        if body.owner == colour {
+        if body.owner == colour || kept {
             continue;
         }
         match unseen.owners.get(index % unseen.owners.len().max(1)) {
@@ -732,6 +748,15 @@ fn vary(
                 ..town.clone()
             };
             hygienic_town(&mut town);
+            // E09 T84: no Necropolis added (its Cover's fog is public, above).
+            let factions = if m.header.version == crate::model::Version::RoE {
+                8
+            } else {
+                9
+            };
+            if town.faction.is_some_and(|f| u32::from(f) % factions == NECROPOLIS) {
+                continue;
+            }
             let owner = town
                 .owner
                 .filter(|_| !playing.is_empty())
