@@ -69,16 +69,29 @@ common=(--days "$days" --script "$script" --pins "$work/pins.txt" --packs "$root
 red_pid=$!
 # A fresh data directory's first game is game 1 (the client prints its lines at its end): Blue
 # joins it once Red's upload created it.
-blue=1
-for _ in $(seq 300); do
-    blue=0
-    "$view" connect "$address" --game 1 --player 1 --name blue "${common[@]}" \
-        > "$work/blue.txt" 2>&1 || blue=$?
-    grep -q "refused: NoSuchGame" "$work/blue.txt" || break
-    sleep 0.1
-done
-red=0
-wait "$red_pid" || red=$?
+join() {
+    for _ in $(seq 300); do
+        "$view" connect "$address" --game 1 --player 1 --name blue "${common[@]}" \
+            > "$work/blue.txt" 2>&1 && return 0
+        grep -q "refused: NoSuchGame" "$work/blue.txt" || return 1
+        sleep 0.1
+    done
+    return 1
+}
+join &
+blue_pid=$!
+# The first to fail stops the other, which would wait for it until the server's idle timeout.
+red=0 blue=0
+while kill -0 "$red_pid" 2> /dev/null && kill -0 "$blue_pid" 2> /dev/null; do sleep 0.5; done
+if ! kill -0 "$red_pid" 2> /dev/null; then
+    wait "$red_pid" || red=$?
+    [ "$red" = 0 ] || { pkill -P "$blue_pid" 2> /dev/null; kill "$blue_pid" 2> /dev/null; } || true
+    wait "$blue_pid" || blue=$?
+else
+    wait "$blue_pid" || blue=$?
+    [ "$blue" = 0 ] || kill "$red_pid" 2> /dev/null || true
+    wait "$red_pid" || red=$?
+fi
 
 failed=0
 for side in red blue; do
