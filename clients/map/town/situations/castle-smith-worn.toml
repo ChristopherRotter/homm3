@@ -1,0 +1,11 @@
+# E24 M7 T6a2 (design §7.37): `castle-smith` with the visitor wearing a Ballista (slot 13,
+# artifact 4): the Blacksmith's Buy disabled.
+size = 36
+terrain = "grass"
+explored = "start"
+view = [8, 12, 0]
+heroes = [{ at = [18, 20], worn = [[13, 4]] }, { at = [5, 8] }, { at = [33, 5], owner = 1 }]
+towns = [{ at = [20, 20], faction = 0, owner = 0, buildings = "fort", name = "Ashford", bits = [7, 9, 17] }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [5, 8] }

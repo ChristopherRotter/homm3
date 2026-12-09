@@ -1,0 +1,15 @@
+# E24 M7 T6a2 (design §7.37): a Necropolis with the Veil of Darkness (17) and the Skeleton
+# Transformer (22) (the map's bits 18, 20), a hero of Red's on its entrance with Pikemen (two
+# stacks: a merge), Walking Dead, Skeletons (already their own target) and a Green Dragon (a Bone
+# Dragon's); a hero of Red's and of Blue's elsewhere.
+size = 36
+terrain = "grass"
+explored = "start"
+view = [8, 12, 0]
+heroes = [{ at = [18, 20], map_army = [[0, 12], [58, 6], [56, 9], [26, 1], [0, 5]] }, {
+    at = [5, 8] }, { at = [33, 5], owner = 1 }]
+towns = [{ at = [20, 20], faction = 4, owner = 0, buildings = "fort", name = "Deadmoor", bits = [
+    18, 20] }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [5, 8] }

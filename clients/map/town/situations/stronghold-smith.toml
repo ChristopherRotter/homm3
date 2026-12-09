@@ -1,0 +1,13 @@
+# E24 M7 T6a2 (design §7.37): a Stronghold with a Blacksmith (the Ammo Cart) and the Ballista Yard
+# (22) (the map's bits 7, 20; no Hall of Valhalla: its visit's box would show at the opening), a
+# hero of Red's on its entrance
+# wearing no war machine, 20 000 gold; a hero of Red's and of Blue's elsewhere.
+size = 36
+terrain = "grass"
+explored = "start"
+view = [8, 12, 0]
+heroes = [{ at = [18, 20], worn = [] }, { at = [5, 8] }, { at = [33, 5], owner = 1 }]
+towns = [{ at = [20, 20], faction = 6, owner = 0, buildings = "fort", name = "Ironrock", bits = [7, 20] }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [5, 8] }
