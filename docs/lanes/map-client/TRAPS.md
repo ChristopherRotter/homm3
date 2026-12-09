@@ -597,6 +597,15 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   seat's record holds its re-join's snapshot (and turn), which no replay has; a rejected command's
   `GameRejected` neither. A `GameSnapshot` after a gap drops the seat's earlier lines (the server's
   were cut there): never fold a numbered frame past a gap otherwise.
+- **A query sent without waiting is answered by order** (E24 M8 T5a, design-m8 §8.19): while a
+  query of `Host::send` is outstanding, `Remote` takes every `GameAnswer` it reads as the first
+  one's (`Remote::came`, on every read path: a new path that reads the connection without it
+  hands the answer to the wrong asker). `Seats::ask` drops a player's answers once it commands
+  (they tell the state before the command). The window's `Session::moves` and `offer` give none
+  until the answer came, the in-process host's at once: a caller that takes none for "no moves"
+  lays out an empty reach for good. A server's view waits through the others' turns
+  (`Ended::Waits`): its `tick` gives `true` meanwhile, or the run loop takes the wait for an
+  expired turn and leaves the view.
 - **The shipped game is pinned by its hash** (M5 T8, R6-5): `script::tests::judgement_day_s_game…`
   holds the replay's final hash, the window game's (`judgement-day.window.txt`); it runs only with
   the installation staged (CI skips it). After a change of the engine's rules (a `master` merge

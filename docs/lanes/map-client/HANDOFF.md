@@ -5,34 +5,23 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 ## Current state
 
 - **E24** (`docs/epics/E24-map-client.md`; log `E24-log.md`, design `E24-design.md`): **M1** to
-  **M5** closed and archived (`E24-archive.md`); **M5** (hot seat on the adventure map) closed
-  2026-12-05 after five hand tests and T13, its review list accepted with the user's conditions
-  (the archive's end); its rules bind what follows: **the engine and the server the only
-  authority**, **the shell on top** (the epic's M5 summary), and since its closure **no freeze for
-  loading content** (the epic's decisions). The crates `clients/crates/h3-map-view` (pure) and
-  `h3-map-client` (its adapters, play and the `h3-map-view` binary); 56 situations and every
-  sequence and scripted game as recorded (a viewer change runs `h3map.py drawn` first: the
-  runbook, "Which captures a change needs"; the scripted ones need `h3` and `h3-server` in the
-  root's `target/debug`). **Hand tests** (the user, 2026-12-05; `docs/08-work-process.md`,
-  "Checkpoints"): kept to a minimum; a reported issue reproduced here and its fix verified here
-  before another kit. **M8** (live play against the server) refined with the user at T0
-  (2026-12-05; the epic's M8 section, design `E24-design-m8.md`, log `E24-log-m8.md`): the
-  entry the original's TCP/IP path, the map the host's, its pictures from the server (ADR-0020
-  point 8 amended), the wire's gaps this lane's in `cross-lane` PRs. **T1** to **T3 done**
-  (2026-12-05 to -09, each cut with the user; the epic's M8 section and the log: play's view from
-  its frames, the host's map on the server, the wire's gaps; design-m8 §8.3 to §8.15; protocol up
-  to v132 since T4b; `SRV-STUB-10` deferred by the user until a view needs it; `[limits]
-  host_map_file_bytes` 1 MiB since T2c3b). **T4** (a headless client of a whole game) cut in
-  three by the user (2026-12-09; the queue): **T4a done** (the seat over a connection:
-  `remote::Remote`, `hot_seat::Seats<H>`, `h3-map-view connect`; design-m8 §8.16); **T4b done**
-  (kept whole: the creator's computer colours, protocol v132, the operator's pinned `seeds`, the
-  script over the wire, the runner `clients/map/games/judgement-day.online.sh`; design-m8 §8.17);
-  **T4c done** (kept whole: the seat's record the server's byte for byte, a drop re-joined by the
-  token; design-m8 §8.18): **T4 done**. **T5** (the window's live play) cut in three by the user
-  (2026-12-09; the queue: T5a the window on a connection, T5b the others' moves live, T5c the
-  server's clock, a re-join, the record; the queries asynchronous): **T5a in progress**.
-  Auto Combat (MCL-Q98, answered) is T6's.
-  The pictures' and texts' conversion copies: `BACKLOG.md`'s refactoring target (T3b's `shared/`).
+  **M5** closed and archived (`E24-archive.md`); M5's rules bind what follows: **the engine and
+  the server the only authority**, **the shell on top**, **no freeze for loading content** (the
+  epic's decisions). The crates `clients/crates/h3-map-view` (pure) and `h3-map-client` (its
+  adapters, play and the `h3-map-view` binary); 56 situations and every sequence and scripted game
+  as recorded (a viewer change runs `h3map.py drawn` first: the runbook, "Which captures a change
+  needs"; the scripted ones need `h3` and `h3-server` in the root's `target/debug`). **Hand
+  tests** (the user, 2026-12-05): kept to a minimum; a reported issue reproduced and its fix
+  verified here before another kit. **M8** (live play against the server; the epic's M8 section,
+  design `E24-design-m8.md`, log `E24-log-m8.md`): **T1** to **T4 done** (design-m8 §8.2 to
+  §8.18: the seam, the host's map and its pictures, the wire's gaps up to protocol v132, a
+  headless client of a whole game with its re-join and record). **T5** (the window's live play)
+  cut in three by the user (2026-12-09; the queue; **the queries asynchronous**): **T5a done**
+  (the window on a connection: `h3-map-view connect --window`, design-m8 §8.19); **next T5b**
+  (the others' moves live), then T5c (the server's clock, a re-join, the runner). Battles over the
+  wire and Auto Combat (MCL-Q98) are T6's (`MCL-STUB-31`, `-33`). `SRV-STUB-10` deferred by the
+  user until a view needs it; `[limits] host_map_file_bytes` 1 MiB since T2c3b. The pictures' and
+  texts' conversion copies: `BACKLOG.md`'s refactoring target (T3b's `shared/`).
 - **Sub-lanes** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
   parallel plan"): **`map-client-sub1`** runs M6 (`sub1/HANDOFF.md`, `QUEUE.md`), **`-sub2`** M7
   (`sub2/`), beside this lane's M8; their branches `map-client/e24-m6-…`, `-m7-…`. Ids by
@@ -45,10 +34,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   Answered lately: Q62 (a) and Q84 (a) (built by T3b; a quest's texts E12's), Q98 (T3's cut: the
   server plays Auto Combat one action at a time; T6), Q60 (a) (done by T3a).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
-  `-26`, `-31` (Auto Combat over the wire only since T4b), `-32` (a re-join inside a battle, T8).
-  Next ids **MCL-Q101**, **MCL-STUB-33**.
-- **Open pull requests** (2026-12-09): T4c's #1587 (`map-client/e24-m8-t4c`, the map client only, not
-  cross-lane): watch it until it merges (T4b's #1584 and its `shared/` #1582 merged).
+  `-26`, `-31` (Auto Combat over the wire only since T4b), `-32` (a re-join inside a battle, T8),
+  `-33` (the window's battles over the wire, T6). Next ids **MCL-Q101**, **MCL-STUB-34**.
+- **Open pull requests** (2026-12-09): T5a's (`map-client/e24-m8-t5a`, the map client only, not
+  cross-lane): watch it until it merges.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -74,6 +63,13 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-09, E24 M8 T5a** (T5 cut in three by the user; the queries asynchronous; the original
+  data staged before the PC left, the user's repo level with GitHub). Play's view generic over the
+  host (`Hosting`), `Host::send`/`answers` and `Seats::ask` (in order; a command drops its
+  player's answers still to come), the window's reach and the hall's offer answered later, End
+  Turn waiting (`Ended::Waits`, `Session::waited`), `connect --window`. Run by hand under Xvfb
+  against a local server (Red's window to day 2, its record the server's). `MCL-STUB-33`.
+
 - **2026-12-09, E24 M8 T4c** (kept whole by the user; the original data staged before the PC
   left; the user's local repo was behind GitHub, nothing unpushed). The seat's record (the host's
   game id and its first message in the header; queries take no number, so a seat's accepted
@@ -87,7 +83,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   v132), the operator's pinned `seeds` (`shared/` #1582), the script over the wire, `connect
   --computer --script`, the plain player's battles, the runner and its own Judgement Day script.
   MCL-Q100. PR #1584.
-
-- **2026-12-09, E24 M8 T4a** (T4 cut in three by the user at its start). The seat over a
-  connection: `remote::Remote`, `hot_seat::Seats<H>`, `h3-map-view connect` with a plain player;
-  loopback tests in the crate. `MCL-STUB-31`. PR #1573.

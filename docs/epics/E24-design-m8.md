@@ -850,3 +850,54 @@ and the re-join after it, or the re-join first), one pull request, the map clien
   to the scratch directory. A dropped seat's record is not `h3-server record`'s: it holds the
   re-join's snapshot and turn, which no replay has; a seat that never dropped and whose commands
   were all accepted records `h3-server record`'s (the loopback tests).
+
+### 8.19 The window on a connection (M8 T5a, 2026-12-09)
+
+**The cut** (the user at T5's start, 2026-12-09): T5 in **three**, each its own pull request, the
+map client only: T5a the window on a connection (this), T5b the others' moves live, T5c the
+server's clock, a re-join and the record in the window, the window's run against a server.
+**The queries asynchronous now** (offered: a blocking round trip), latency hiding (a prefetch)
+perhaps later. Battles in the window over the wire stay T6's (`MCL-STUB-33`).
+
+**Built** (the map client only; the agent's shape, *provisional*):
+
+- **A query without waiting** (`Host::send`, `Host::answers`): the in-process host answers at
+  once (`send` gives `Host::query`'s), so the hot seat and the record player are as before. A
+  server's connection (`Remote`) sends it with the seat's next number without taking it (T4c) and
+  keeps it outstanding in the order sent; the server answers in order, so a `GameAnswer` read
+  while any is outstanding is the first one's (`Remote::came`, on every read: a command's, a
+  query's wait, a drain), and a query waited for after them (a script's, a battle seat's targets)
+  takes the first answer past theirs. A rejection numbered as the first outstanding one that no
+  command took answers it with none (E16 refuses queries only before the start and while paused).
+  A re-join sends the outstanding ones again.
+- **`Seats::ask`**: a query sent the first time it is asked, its answer once it came (the host's
+  frames folded at each later ask: `listen`), none meanwhile; the answers kept in the order sent,
+  each by its player. A player's command drops its queries' answers still to come or not taken:
+  they tell the state before it (a reach asked before a walk).
+- **The window** (`window::Session`): `moves` and `offer` give none while the answer has not come;
+  the run loop answers the reach question once it came (the loop already runs again from the
+  question's millisecond, so a late answer lays out as an early one), the window waking every
+  10 ms meanwhile (`POLL_MS`). The town screen's hall holds its click while the offer is asked
+  (played again at the next pass, the dialog host ticking it every 10 ms: `Dialog::waits`); a click
+  or a key before the offer came drops it.
+- **End Turn over a server** (`Ended::Waits`, `Session::waited`): the run loop asks the End Turn
+  (`end_turn`), then, while it waits, `waited` at each pass (the frames folded, `tick` reading the
+  connection at every pass for a server's game) until the viewer's next turn (`Again`: the hot
+  seat's next day in place, the turns since from the record: the others' turns as a computer's,
+  their walks in sight) or the game's end (`Left`). The view waits through them by design (`tick`
+  gives `true`). The other-turn panel and the walks live are T5b's.
+- **Play's view generic** (`Viewed<'h, H>` over `Seats<H>`, `Hosting`): the hot seat's own reads
+  apart (whether the game is a server's, its map's kind, a default answer, Save's game, Restart's
+  setup). A server's game: SoD (the wire names no map kind), no Save (the server's journal: T8),
+  no Restart (the main menu), its default answer the seat's first legal `Answer` (the plain
+  player's; `MCL-STUB-21`'s case), its first day the view's day 1.
+- **The entry** (`h3-map-view connect --window`, with play's window flags `--install`, `--map`,
+  `--keys`, `--scale`, `--mute`, `--bugs`, `--check`/`--measure`, `--drawn-cursor`; no `--days`,
+  `--script` or `--drop`): the dial and the content check, the rules compiled from the manifest
+  (`remote::ruleset`), the frames waited for headless until the seat's turn, then the view from
+  its whole record in a window of its own (`play::online_in_window`, `online_viewed`), until the
+  game ends or the window closes; the seat's record checked against the server's at the end.
+- **Not yet:** the view opens at the seat's turn (a seat joined in another's turn waits headless);
+  the others' walks play only once the viewer's next turn came (T5b); a timed game's clock in the
+  window, a drop and re-join there, the runner (T5c); commands still wait for their acceptance's
+  events (a round trip each; not asked).

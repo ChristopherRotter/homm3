@@ -2137,3 +2137,15 @@ Cut in three by the user at its start (2026-12-09), each its own pull request; t
 - A drop and a re-join by the token (`GameJoined`'s `last` for the numbers, the fold from the new
   snapshot); the seat's record written, the same bytes as the server's `FetchRecord` and `h3-server
   record`'s.
+
+### E24 M8 T5 — the window's live play (cut in three by the user at its start, 2026-12-09)
+
+#### T5a — the window on a connection (**done** 2026-12-09; design-m8 §8.19, the log's "M8 T5a")
+
+- The queries asynchronous (the user's answer at T5's start); battles in the window over the wire
+  T6's (`MCL-STUB-33`). Play's view generic over the host (the hot seat's own reads apart: Save,
+  Restart, SoD, a default answer); `h3-map-view connect --window` (the dial, the content check's
+  ruleset, then the seat's view in the window); the reach's `GameQuery::Moves` and the hall's
+  `GameQuery::TownOffer` sent, each given once its answer came (the in-process host answers at
+  once); End Turn keeps the view open and polls the connection until the viewer's next turn, the
+  others' turns then played as a computer's; loopback tests.
