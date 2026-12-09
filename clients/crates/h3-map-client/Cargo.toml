@@ -54,5 +54,11 @@ h3-content.workspace = true
 # positions that take it, the backpack's refusal, the give-back's position; `held`).
 h3-heroes.workspace = true
 
+[dev-dependencies]
+# A host of whole games over loopback for the seat of a server's (E24 M8 T4a, `remote`'s tests):
+# the WebSocket's server side and the key that signs its welcomes, as the battle client's tests.
+tungstenite.workspace = true
+ed25519-dalek.workspace = true
+
 [lints]
 workspace = true
