@@ -42,7 +42,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   server plays Auto Combat one action at a time; T6), Q60 (a) (done by T3a).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`, `-31`. Next ids **MCL-Q100**, **MCL-STUB-32**.
-- **Open pull requests** (2026-12-09): T4a's #1572 (`map-client/e24-m8-t4a`, the map client
+- **Open pull requests** (2026-12-09): T4a's #1573 (`map-client/e24-m8-t4a`, the map client
   only, not cross-lane): watch it until it merges (T3e1's #1570 and #1567 merged).
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
@@ -75,7 +75,7 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   checks, the upload, an offer's game, a join; commands answered after their events, queries over
   the wire), `hot_seat::Seats<H>` (`HotSeat` its alias), `h3-map-view connect` with a plain player;
   loopback tests in the crate; checked by hand against a local `h3-server` (two clients, a host's
-  map uploaded, three days each). `MCL-STUB-31`. PR #1572.
+  map uploaded, three days each). `MCL-STUB-31`. PR #1573.
 
 - **2026-12-09, E24 M8 T3e1** (T3e cut by the user at its start: `-10` deferred, the session
   frame, the tavern pool's spell points left; the original data staged before the user's PC left).
