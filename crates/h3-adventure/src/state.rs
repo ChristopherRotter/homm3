@@ -38,8 +38,7 @@ use crate::ruleset::{
 };
 use crate::setup::{
     AdventureSetup, ArmyError, Bans, EventSetup, Guards, HeroSetup, Holds, MapSetup, Mission,
-    MonsterSetup, ObjectSetup, Pos, PrisonerSetup, Scenery, Seat, SetupError, StandError,
-    TileMask,
+    MonsterSetup, ObjectSetup, Pos, PrisonerSetup, Scenery, Seat, SetupError, StandError, TileMask,
 };
 use crate::town::{Merchants, TavernVisit, TownHeroes, TownReveal};
 

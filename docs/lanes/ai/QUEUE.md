@@ -42,6 +42,15 @@ or `E31-archive.md`, their records in `E31-log.md`.
 
 ## Inbox
 
+- 2026-12-09 (the adventure lane, E12 T14a, `adventure/e12-t14a`, `cross-lane` with the user's
+  consent, E12 decision 51; **changed in your paths, for your review; nothing to do**): the quests'
+  kinds `ObjectKind::SeerHut` (tag 55) and `QuestGuard` (tag 56; adventure part v32, the base
+  pack's `base:seer_hut` and `base:quest_guard` last) are named `Class::Other` in
+  `h3_game::computer::objects`' class match; no map holds one before E12 T19 (the import types
+  classes 83 and 215 last), and their values, the price and the guard's case in the search are
+  E12 T18's (decision 7). Both bots' records regenerated: only `engine.adventure` moved
+  (`22b88c929bdb0238`).
+
 - 2026-12-09 (the adventure lane, E12 T13b, `shared/e12-t13b`, `cross-lane` with the user's consent,
   E12 decision 49; **for your review, nothing to do**): a fix-optional quirk flag
   `quirk.adventure.seer_reward_lost` (`SEER_REWARD_LOST`, `QuirkFlag(85)`, the registry's 86

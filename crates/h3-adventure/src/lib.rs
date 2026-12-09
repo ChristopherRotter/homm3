@@ -120,9 +120,8 @@ pub use state::{
     BACKGROUND_RADIUS, Boat, Cast, CastError, CastFailure, Channels, DaySpells, GateEntry,
     HeroBonuses, HeroOnMap, HillFortRow, HillFortUpgrade, HirePurchase, MapObject, MarketOffers,
     MarketPurchase, MarketWindow, Monster, QuestRecord, QuestState, Resolved, Sacrifice,
-    Sacrificed, Sale, SaleOffer,
-    StaticMap, StaticTile, StockEntry, TradeOffer, VisitMarks, Visits, WalkPlan, Weekly,
-    WhirlpoolTile, hire_price,
+    Sacrificed, Sale, SaleOffer, StaticMap, StaticTile, StockEntry, TradeOffer, VisitMarks, Visits,
+    WalkPlan, Weekly, WhirlpoolTile, hire_price,
 };
 pub use town::{TavernVisit, TownHeroError, TownHeroMove, TownReveal};
 

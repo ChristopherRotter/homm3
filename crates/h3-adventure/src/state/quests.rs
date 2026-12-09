@@ -101,7 +101,9 @@ impl StaticMap {
                 object
                     .object_type
                     .and_then(|id| part.object_type(id))
-                    .is_some_and(|ty| matches!(ty.kind, ObjectKind::SeerHut | ObjectKind::QuestGuard))
+                    .is_some_and(|ty| {
+                        matches!(ty.kind, ObjectKind::SeerHut | ObjectKind::QuestGuard)
+                    })
             })
             .map(|(index, _)| index)
             .collect();

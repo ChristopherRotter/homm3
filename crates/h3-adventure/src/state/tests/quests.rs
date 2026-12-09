@@ -79,7 +79,12 @@ fn rules() -> Rules {
             };
             types.extend([
                 ty("t:seer", Visit::Enter, false, ObjectKindDef::SeerHut),
-                ty("t:quest_guard", Visit::Neighbour, true, ObjectKindDef::QuestGuard),
+                ty(
+                    "t:quest_guard",
+                    Visit::Neighbour,
+                    true,
+                    ObjectKindDef::QuestGuard,
+                ),
                 ty("t:box", Visit::Neighbour, true, ObjectKindDef::PandoraBox),
             ]);
         },
@@ -144,7 +149,11 @@ fn valid(rules: &Rules) -> Vec<ObjectSetup> {
     ];
     let mut objects: Vec<ObjectSetup> = (missions.into_iter().enumerate())
         .map(|(x, mission)| {
-            let k = if x % 2 == 0 { "t:seer" } else { "t:quest_guard" };
+            let k = if x % 2 == 0 {
+                "t:seer"
+            } else {
+                "t:quest_guard"
+            };
             object(rules, u16::try_from(x).unwrap(), k, quest(mission))
         })
         .collect();
@@ -246,7 +255,12 @@ fn a_seer_s_reward_is_one_valid_part_and_a_guard_has_none() {
     let with = |k: &str, reward| {
         built(
             &rules,
-            vec![object(&rules, 3, k, rewarded(Mission::Level(1), None, reward))],
+            vec![object(
+                &rules,
+                3,
+                k,
+                rewarded(Mission::Level(1), None, reward),
+            )],
         )
     };
     let one_part = [
@@ -427,30 +441,48 @@ fn the_hash_sees_the_quests_and_their_state() {
     // The dynamic part: each field of an entry.
     let entries = state.quests.as_deref().unwrap().to_vec();
     for (place, change) in [
-        (12, QuestState {
-            held: true,
-            ..entries[12]
-        }),
-        (0, QuestState {
-            held: false,
-            ..entries[0]
-        }),
-        (0, QuestState {
-            visited: 0b10,
-            ..entries[0]
-        }),
-        (2, QuestState {
-            record: QuestRecord::Heroes(0b01),
-            ..entries[2]
-        }),
-        (4, QuestState {
-            record: QuestRecord::Monster(Some(RED)),
-            ..entries[4]
-        }),
-        (4, QuestState {
-            record: QuestRecord::Nothing,
-            ..entries[4]
-        }),
+        (
+            12,
+            QuestState {
+                held: true,
+                ..entries[12]
+            },
+        ),
+        (
+            0,
+            QuestState {
+                held: false,
+                ..entries[0]
+            },
+        ),
+        (
+            0,
+            QuestState {
+                visited: 0b10,
+                ..entries[0]
+            },
+        ),
+        (
+            2,
+            QuestState {
+                record: QuestRecord::Heroes(0b01),
+                ..entries[2]
+            },
+        ),
+        (
+            4,
+            QuestState {
+                record: QuestRecord::Monster(Some(RED)),
+                ..entries[4]
+            },
+        ),
+        (
+            4,
+            QuestState {
+                record: QuestRecord::Nothing,
+                ..entries[4]
+            },
+        ),
     ] {
         let mut other = state.clone();
         let mut changed = entries.clone();

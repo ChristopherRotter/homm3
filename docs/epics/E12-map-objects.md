@@ -69,6 +69,10 @@ The quests' missions, Seer's Huts / Quest Guards: level 22 / 29, primary skills 
 49. **The flag a task of its own, T13b** (recommended; as E12 T4c, decision 34): `shared/e12-t13b`, `cross-lane`: the registry's 86th position, the profiles, the core re-hash, every lane's goldens' `ruleset_hash`, the bots' records. Not chosen: inside T15's own `shared/` pull request.
 50. **The wire's new types mapped in `h3-protocol` by T15 and T17, `cross-lane`** (recommended; as T9b, decision 37): `OfferKind::Quest`, `QuestShown`, `QuestCompleted` and the log, each in the pull request that adds it, the server lane told. Not chosen: the server lane first.
 
+## Decisions at T14 (2026-12-09, the user; T14's cut)
+
+51. **T14 cut in two, data then rules** (recommended): **T14a** the kinds and base types (part v32), `Holds::Quest` and the setup's checks, the quests' block (adventure state hash v34), so that every version and every replay moves once; **T14b** the identifiers resolved at the build (§24) and the nine checks with A-68's test (§19), no version or replay moving. Not chosen: static then dynamic (the replays re-recorded twice); T14 whole. T14a's `cross-lane` paths (the computer's class match, the bots' records, `h3-server`'s pins) with the user's consent.
+
 ## Exit criteria
 
 1. Every object class of the shipped maps and the generated maps is typed and played as the original's, or scenery, or refused at the import; `original_data`'s census shows no untyped class outside scenery.
@@ -86,7 +90,7 @@ Cut at T2 (2026-12-06, decisions 10 to 30): four, each as E08's and E10's (decis
 | Increment | Scope | Tasks | Lifts | MOB-1 | State |
 |---|---|---|---|---|---|
 | 1. The class rule, the Sign and the Sanctuary | survey §3 (ADV-OBJ-009 to -012); decisions 22 to 26, 29 (a), 36 to 40; the inbox's small fixes and ledger rows (decision 30) | T3 to T11 (T9b) | `AI-STUB-23`'s Sanctuary half | row 6; the batch's run (T10) | closed (T11, `E12-archive.md`) |
-| 2. The quests | survey §1 (ADV-QST-001 to -013, the two loader crashes in -012); decisions 12 to 14 | T12 to T20 (T13b) | `AI-STUB-20` (the Seer's Hut), `-23` (the Quest Guard) | rows 1, 2 (played at T10) | refined (T12); next T13, T13b |
+| 2. The quests | survey §1 (ADV-QST-001 to -013, the two loader crashes in -012); decisions 12 to 14 | T12 to T20 (T13b) | `AI-STUB-20` (the Seer's Hut), `-23` (the Quest Guard) | rows 1, 2 (played at T10) | refined (T12); T13 to T14a done; next T14b |
 | 3. The information objects and the four spells | survey §2 (ADV-INF-001 to -013); decisions 15 to 21 | about 7 | `ADV-STUB-19`, `AI-STUB-10`, `-20` (the Hut), `TWN-STUB-13` | rows 3 to 5 (played at T10), A-72 | sketched |
 | 4. The computer's map rules and the close | decision 27's rows; decision 29 (b); the audit of E12's exit criteria | about 6 | `AI-STUB-5`, `-24`, `-25`, `-39` | — | sketched |
 
@@ -101,7 +105,8 @@ Exit criterion 1 holds after increment 3 (the listed blockers are E12's own five
 - **T12** the design note and the drafts: **done** 2026-12-09 (`adventure/e12-t12`, docs only, whole: decision 45): `E12-design.md` §18 to §35, the drafts `0015-`, `0016-`, `0017-e12-increment-2.md`, the checkpoint ADV-Q73, decisions 45 to 50; record `E12-log.md`.
 - **T13** the drafts applied: **done** 2026-12-09 (`shared/e12-t13`, `cross-lane`, docs only): ADR-0015 point 4, ADR-0016 points 1, 4, 6, ADR-0017 points 6, 10, 11 and the index; the glossary (quest, mission, Seer's Hut, Quest Guard, quest log); `docs/06-security.md` (§32); the drafts deleted; record `E12-log.md`.
 - **T13b** the reward's flag: **done** 2026-12-09 (`shared/e12-t13b`, `cross-lane`, decision 49): `quirk.adventure.seer_reward_lost` at `QuirkFlag(85)` (86 positions), the profiles, the core re-hash (`faithful` `0x1fd02fa65de7d89f` → `0x0fade538de3250ff`; `strict-fixed` unchanged), the goldens' headers and the bots' records; `ADV-QUIRK-81`'s row; record `E12-log.md`.
-- **T14** the model (§18, §19, §24): the kinds (part v32), `Holds::Quest`, the quests' state (adventure state hash v34), the identifiers, the nine checks with A-68's test; ADV-QST-001, -002, -009.
+- **T14a** the data (§18; decision 51): **done** 2026-12-09 (`adventure/e12-t14a`, `cross-lane`): the kinds `SeerHut` and `QuestGuard` (tags 55, 56; part v32), `base:seer_hut` and `base:quest_guard`; `Holds::Quest` (`QuestSetup`, `Mission`) and the setup's checks (decision 47's refusals); the quests' block (`QuestState`, `QuestRecord`; adventure state hash v34); ADV-QST-001; the 172 replays, the bots' records, the server's pins; record `E12-log.md`.
+- **T14b** the rules (§19, §24; decision 51): the identifiers resolved and checked at the build, the nine checks with A-68's creature test; ADV-QST-002, -009; no version or replay moves.
 - **T15** the visits (§20 to §22, §25): the order, the texts as events, `OfferKind::Quest`, the takes, the reward and `ADV-QUIRK-81`'s off side, the deadline, the guard's removal and passage; `ADV-QUIRK-77`; ADV-QST-003 to -007; the protocol's mapping (`cross-lane`, decision 50).
 - **T16** the defeat records (§23): `end_battle`'s hero bits, the monsters' sites and the draw; `ADV-QUIRK-78`; ADV-QST-008.
 - **T17** the log and the views (§29), the protocol's mapping (`cross-lane`), the views' property.
