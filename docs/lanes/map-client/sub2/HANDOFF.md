@@ -56,7 +56,7 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T6a1 and T6a2's (`map-client/e24-m7-t6a`, docs and the harness);
+- **Open pull requests:** T6a1 and T6a2's **#1595** (`map-client/e24-m7-t6a`, docs and the harness);
   watch it until it merges. T5d2's #1589 merged.
 - **The hall's sequences** (since T4c2): `town-frames hall-<id>` asks the engine for the hall's
   facts and the build (the runbook's "The town screen's sequences"); seconds each, no Wine.
@@ -102,7 +102,7 @@ lane HANDOFF's (three sessions).
   Transformer's dialogs and the description OK boxes (design §7.37; VCMI compared); set up the
   capture harness (the VM restarted once before it), added the kinds `smith` and `transformer`,
   six situations and ten sequences, each recorded twice (design §7.38). Stopped at the seam after
-  T6a2: T6a3 (drawing) and T6a4 (play) are each a session. Docs and harness only; PR opened.
+  T6a2: T6a3 (drawing) and T6a4 (play) are each a session. Docs and harness only; PR #1595 opened.
 
 - **2026-12-09 (night), M7 T5d2** (offered whole or cut at the town screen's hires against the
   fort's; the user took it whole). #1583 (T5d1) found merged; the originals staged from the user's
