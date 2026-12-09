@@ -38,7 +38,8 @@ use h3_map_view::town::dwelling::TownCreatures;
 use h3_map_view::town::panel;
 use h3_map_view::town::quick;
 use h3_map_view::town::sequence::{
-    self, Ask, HallFacts, HallKit, Input, Key, Opening, Screen, Timed, Town,
+    self, Ask, Given, HallFacts, HallKit, Input, Key, Opening, Screen, Timed, Town, Window,
+    WindowKit,
 };
 use h3_map_view::town::shown::TownShown;
 use h3_map_view::town::still::Still;
@@ -66,6 +67,65 @@ pub struct Options {
     out: PathBuf,
     /// Play's facts and boxes in place of the kept ones (E24 M7 T3a2, `--engine`).
     engine: bool,
+    /// A still drawn by the sequence's replay in place of its frames (E24 M7 T5c2: the guild's
+    /// book offer over the town screen, [`book_still`]).
+    still: Option<Shot>,
+}
+
+/// A still the replay draws (E24 M7 T5c2): its sequence's inputs replaced by a click at `click`
+/// in `at` (the screen as the sequence's first frame step left it), the screen then drawn with the
+/// cursor at `pointer` into `png`.
+#[derive(Debug, PartialEq, Eq)]
+struct Shot {
+    at: u32,
+    click: [i32; 2],
+    pointer: [i32; 2],
+    png: PathBuf,
+}
+
+/// The millisecond a still's click comes in its sequence's replay: after the opening's first
+/// frame step (250: `town_open` stops the clock once it ran).
+const STILL_CLICK: u32 = sequence::SHOWN + 1;
+
+/// The guild's book offer's still of `situation`'s town at `town` with the new game's `seed`
+/// (E24 M7 T5c2, design §7.34): the town screen as a town still's opening leaves it is the town
+/// sequence's of the same situation, town and seed at its first frame step (its first live part:
+/// `town_open` stops there), the click its first input's (the guild's); the offer's box over it,
+/// the default cursor at the kept `pointer`, drawn into `out` from `install`, `map` and `packs`.
+///
+/// # Errors
+/// No such sequence, or its replay's.
+pub(crate) fn book_still(
+    (install, map, packs): (&Path, &Path, &Path),
+    (situation, town, seed): (&str, [u16; 2], u32),
+    pointer: [i32; 2],
+    out: &Path,
+) -> Result<(), String> {
+    let set = map.join("town");
+    let sequences: Sequences =
+        toml::from_str(&read(&set.join("sequences.toml"))?).map_err(|e| e.to_string())?;
+    let (entry, click) = sequences
+        .sequence
+        .iter()
+        .filter(|e| e.situation == situation && e.seed == seed)
+        .filter(|e| e.town.map(u16::from) == town)
+        .find_map(|e| e.inputs.first().and_then(|i| i.click).map(|c| (e, c)))
+        .ok_or_else(|| format!("no town sequence of `{situation}` with a click to replay"))?;
+    let options = Options {
+        id: entry.id.clone(),
+        install: install.to_path_buf(),
+        map: map.to_path_buf(),
+        packs: packs.to_path_buf(),
+        out: out.with_extension("frames"),
+        engine: false,
+        still: Some(Shot {
+            at: STILL_CLICK,
+            click,
+            pointer,
+            png: out.to_path_buf(),
+        }),
+    };
+    replay(&options).map(|_| ())
 }
 
 impl Options {
@@ -104,6 +164,7 @@ impl Options {
             packs: packs.unwrap_or_else(files::default_packs),
             out: out.ok_or("town-frames: --out is required")?,
             engine,
+            still: None,
         })
     }
 }
@@ -159,6 +220,13 @@ struct Entry {
     /// refusal gives the box, here the recording's, by its kind.
     #[serde(default)]
     refused: Vec<RefusedEntry>,
+    /// The new game's seed (E24 M7 T5b): the guild's spells' kept still's.
+    #[serde(default)]
+    seed: u32,
+    /// The original's generator's state at the sequence's windows (E24 M7 T5c2, design §7.34:
+    /// searched from the fort's recorded draws; the start's draws are the original's own).
+    #[serde(default)]
+    generator: u32,
 }
 
 /// A heroes' move refused as `sequences.toml` writes it: the click's millisecond and its box's
@@ -607,11 +675,22 @@ fn replay(options: &Options) -> Result<String, String> {
         .iter()
         .find(|e| e.id == options.id)
         .ok_or_else(|| format!("no sequence `{}`", options.id))?;
-    let inputs = entry
+    let mut inputs = entry
         .inputs
         .iter()
         .map(input)
         .collect::<Result<Vec<_>, _>>()?;
+    // A still's replay (E24 M7 T5c2): its click alone, to its millisecond.
+    let ms = match &options.still {
+        Some(shot) => {
+            inputs = vec![Timed {
+                at: shot.at,
+                input: Input::Click(shot.click),
+            }];
+            shot.at
+        }
+        None => entry.ms,
+    };
     let timelines = set.join("timelines");
     let stills = stills(&timelines, &entry.id)?;
     let timeline = read(&timelines.join(format!("{}.txt", entry.id)))?;
@@ -805,9 +884,21 @@ fn replay(options: &Options) -> Result<String, String> {
         &texts,
         Bugs::Original,
     );
-    let kingdom = hall_layout
+    let mut kingdom = hall_layout
         .kingdom_bar
         .draws(&kingdom_shown, &hall_layout.player_palette);
+    // The fort's and the guild's art (E24 M7 T5c2), the faction's hall icons.
+    let icons = hall_layout
+        .hall_icons
+        .get(usize::from(faction))
+        .cloned()
+        .unwrap_or_default();
+    let windows_kit = WindowKit {
+        fort: &hall_layout.fort,
+        guild: &hall_layout.guild,
+        icons: &icons,
+        kingdom: &hall_layout.kingdom_bar,
+    };
     let water = water(&timelines, &entry.id)?;
     let mut screen = Screen::open(Opening {
         town,
@@ -822,7 +913,12 @@ fn replay(options: &Options) -> Result<String, String> {
         music: entry.music,
         texts: &texts,
         hall: hall_kit,
+        windows: Some(windows_kit),
     });
+    screen.seed(entry.generator);
+    // The treasury as the screen shows it (the kept one, then each purchase's charge: E24 M7
+    // T5c2).
+    let mut treasury_now = treasury;
     let mut shown: Vec<&TownShown> = core::iter::once(&chain.item.0)
         .chain(pairs.iter().map(|(k, _)| k))
         .collect();
@@ -858,10 +954,87 @@ fn replay(options: &Options) -> Result<String, String> {
     let mut memory = Memory::new(Bugs::Original);
     let mut over: Option<town_play::Over> = None;
     let mut pending: Option<Option<h3_map_view::army::Child>> = None;
-    for t in 1..=entry.ms {
+    // A hire over the screen (E24 M7 T5c2) and the one laid out for the click that asked it.
+    let mut hire: Option<windows::Hire> = None;
+    let mut pending_hire: Option<windows::Hire> = None;
+    for t in 1..=ms {
         let here: Vec<Timed> = inputs.iter().filter(|i| i.at == t).copied().collect();
-        // A window over the screen takes the millisecond's inputs, the screen the mouse's point.
-        if over.is_some() {
+        // A hire over the screen takes the millisecond's inputs, the screen the mouse's point and
+        // its tick (its cards stepped as the deadline moves).
+        if hire.is_some() {
+            screen.play(&here, t).map_err(|e| e.to_string())?;
+            if let Some(open) = hire.as_mut() {
+                open.tick(screen.deadline());
+            }
+            for timed in &here {
+                let Some(open) = hire.as_mut() else {
+                    break;
+                };
+                let command = match open.drive(timed.input) {
+                    windows::Done::Nothing => continue,
+                    windows::Done::Changed => {
+                        screen.window_changed(t);
+                        continue;
+                    }
+                    windows::Done::Command(command) => command,
+                };
+                let engine = engine.as_mut().ok_or("a hire without the engine")?;
+                let closing = windows::closes(&command);
+                let before = engine.treasury();
+                let (refused, closed) = engine.answered(open, command, (&battle_tables, &texts))?;
+                if let Some(why) = &refused {
+                    notes.push(format!("at {t} ms the engine refused the hire's: {why}"));
+                }
+                if !closed {
+                    screen.window_changed(t);
+                    continue;
+                }
+                let took = refused.is_none() && !closing;
+                if took {
+                    let paid = windows::paid(
+                        treasury_now.ok_or("no treasury kept")?,
+                        (before, engine.treasury()),
+                    );
+                    treasury_now = Some(paid);
+                    let shown_bar = panels::resource_bar_of(
+                        &layout,
+                        0,
+                        Some(&paid),
+                        date,
+                        &texts,
+                        Bugs::Original,
+                    );
+                    bar_draws = layout
+                        .resource_bar
+                        .draws(&shown_bar, &layout.player_palette);
+                    let shown_kingdom = panels::resource_bar_shown(
+                        &hall_layout.kingdom_bar,
+                        0,
+                        (Some(&paid), date),
+                        &texts,
+                        Bugs::Original,
+                    );
+                    kingdom = hall_layout
+                        .kingdom_bar
+                        .draws(&shown_kingdom, &hall_layout.player_palette);
+                    if screen.window_open().is_some() {
+                        let facts = engine.fort((entry.town, faction), &battle_tables, &mut kit)?;
+                        screen.give_window(Given::Fort(facts));
+                    }
+                    if options.engine {
+                        let after = engine.facts(given, &battle_tables)?;
+                        let ours = played(&after, Some(engine.place), shown.len(), &mut notes)?;
+                        let music = kit.music(ours.faction).to_owned();
+                        let link = chain.push((ours, music));
+                        shown.push(&link.item.0);
+                        screen.give(town_of(&mut kit, &link.item, &towns)?);
+                    }
+                }
+                hire = None;
+                screen.window_closed(t, took).map_err(|e| e.to_string())?;
+            }
+        } else if over.is_some() {
+            // A window over the screen takes the millisecond's inputs, the screen the mouse's point.
             // The screen keeps the mouse's point of each (its poll's cursor).
             screen.play(&here, t).map_err(|e| e.to_string())?;
             for timed in &here {
@@ -930,6 +1103,76 @@ fn replay(options: &Options) -> Result<String, String> {
                 // The hall (E24 M7 T4c2): its facts the engine's; a build the engine's command,
                 // the treasury paid on the resource bar at once and the facts after it play's
                 // (no live part is kept after a build), the panel's picture as the load drew it.
+                // The fort's window, the guild, a hire (E24 M7 T5c2): their facts the engine's, the
+                // guild's spells the kept still's, the book's offer by the kept gold; the book's
+                // purchase the engine's.
+                match ask {
+                    Ask::Fort => {
+                        let facts = engine.fort((entry.town, faction), &battle_tables, &mut kit)?;
+                        screen.give_window(Given::Fort(facts));
+                        continue;
+                    }
+                    Ask::Guild => {
+                        let (counts, spells) =
+                            windows::kept_spells(&set, (&entry.situation, entry.seed))?;
+                        let gold = treasury_now.as_ref().map_or(0, windows::gold);
+                        let (facts, book) =
+                            engine.guild((entry.town, faction), (&counts, spells), gold)?;
+                        screen.give_window(Given::Guild(facts, book));
+                        continue;
+                    }
+                    Ask::Hire(building) => {
+                        let horde = chain
+                            .item
+                            .0
+                            .creatures
+                            .hordes
+                            .iter()
+                            .find(|&&(h, _)| h == building)
+                            .map(|&(_, index)| 30 + index % 7);
+                        let opened = engine.hire(
+                            (entry.town, building),
+                            (&layout, &mut kit, &battle_tables, &texts),
+                            (horde, screen.generator()),
+                        )?;
+                        pending_hire = Some(opened);
+                        continue;
+                    }
+                    Ask::BuyBook => {
+                        let before = engine.treasury();
+                        if let Some(why) = engine.buy_book(entry.town)? {
+                            notes.push(format!("at {t} ms the engine refused the book: {why}"));
+                        }
+                        let paid = windows::paid(
+                            treasury_now.ok_or("no treasury kept")?,
+                            (before, engine.treasury()),
+                        );
+                        treasury_now = Some(paid);
+                        let shown_kingdom = panels::resource_bar_shown(
+                            &hall_layout.kingdom_bar,
+                            0,
+                            (Some(&paid), date),
+                            &texts,
+                            Bugs::Original,
+                        );
+                        kingdom = hall_layout
+                            .kingdom_bar
+                            .draws(&shown_kingdom, &hall_layout.player_palette);
+                        let shown_bar = panels::resource_bar_of(
+                            &layout,
+                            0,
+                            Some(&paid),
+                            date,
+                            &texts,
+                            Bugs::Original,
+                        );
+                        bar_draws = layout
+                            .resource_bar
+                            .draws(&shown_bar, &layout.player_palette);
+                        continue;
+                    }
+                    _ => {}
+                }
                 if let Ask::Hall = ask {
                     let record = record.as_ref().ok_or("no record of the town's faction")?;
                     let treasury = treasury.ok_or("no treasury kept")?;
@@ -1021,7 +1264,15 @@ fn replay(options: &Options) -> Result<String, String> {
             }
             screen.play(&inputs, t).map_err(|e| e.to_string())?;
             // The window the click opened, as its ask laid it out (none: closed at once).
-            if screen.window().is_some() && over.is_none() {
+            if screen.window() == Some(Window::Hire) && hire.is_none() {
+                match pending_hire.take() {
+                    Some(mut opened) => {
+                        opened.start(screen.deadline());
+                        hire = Some(opened);
+                    }
+                    None => screen.window_closed(t, false).map_err(|e| e.to_string())?,
+                }
+            } else if screen.window().is_some() && over.is_none() && hire.is_none() {
                 match pending.take().flatten() {
                     Some(child) => over = Some(town_play::Over { child }),
                     None => screen.window_closed(t, false).map_err(|e| e.to_string())?,
@@ -1031,22 +1282,41 @@ fn replay(options: &Options) -> Result<String, String> {
         if screen.closed.is_some() {
             break;
         }
-        if !(recorded_screens.contains(&t) || screen.changes().last() == Some(&t)) {
+        if options.still.is_none()
+            && !(recorded_screens.contains(&t) || screen.changes().last() == Some(&t))
+        {
+            continue;
+        }
+        if options.still.as_ref().is_some_and(|shot| t < shot.at) {
             continue;
         }
         let k = *shown
             .get(screen.taken())
             .ok_or("the screen took more facts than were given")?;
-        let window = over
-            .as_ref()
-            .map_or_else(Vec::new, |o| o.draws(&layout.player_palette));
-        // The hall over the screen (E24 M7 T4c2), else the town screen.
+        let window = match (&over, &hire) {
+            (Some(o), _) => o.draws(&layout.player_palette),
+            (None, Some(h)) => h.draws(&layout.player_palette),
+            (None, None) => Vec::new(),
+        };
+        // The hall over the screen (E24 M7 T4c2), the fort's window or the guild (T5c2), else the
+        // town screen.
         let mut pixels = match kit.compose_hall(&screen, &kingdom, &mut last)? {
             Some(pixels) => pixels,
-            None => kit.compose(&screen, (k, &quick), (&bar_draws, &window), &mut last)?,
+            None => match kit.compose_window(&screen, (k, &kingdom, &window), &mut last)? {
+                Some(pixels) => pixels,
+                None => kit.compose(&screen, (k, &quick), (&bar_draws, &window), &mut last)?,
+            },
         };
+        // A still's cursor at its kept pointer (the box's own: the mouse moved over it).
+        let at = options.still.as_ref().map(|shot| shot.pointer);
         if let Some((cursor, [cx, cy])) = kit.cursor(&screen) {
+            let [cx, cy] = at.unwrap_or([cx, cy]);
             cursor.draw(&mut pixels, cx, cy);
+        }
+        if let Some(shot) = &options.still {
+            fs::write(&shot.png, h3_render::png::encode(&pixels))
+                .map_err(|e| format!("{}: {e}", shot.png.display()))?;
+            return Ok(String::from("the still drawn"));
         }
         let path = ours_dir.join(format!("t{t:05}.png"));
         fs::write(&path, h3_render::png::encode(&pixels))
@@ -1073,6 +1343,8 @@ fn replay(options: &Options) -> Result<String, String> {
         "as recorded to {until} ms; {written} frames{notes}"
     ))
 }
+
+mod windows;
 
 #[cfg(test)]
 mod tests;

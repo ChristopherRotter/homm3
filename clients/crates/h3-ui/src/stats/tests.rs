@@ -327,6 +327,28 @@ fn a_seed_gives_the_same_steps() {
 }
 
 #[test]
+fn a_shared_generator_draws_as_the_creatures_own() {
+    // Two creatures on one generator draw what one creature on it draws twice as often; its own
+    // state stays as it was.
+    let groups = frames(&[(1, 1), (2, 1), (3, 1), (4, 1)]);
+    let mut own = Steps::new(groups.clone(), false, 5);
+    let (mut a, mut b) = (
+        Steps::new(groups.clone(), false, 0),
+        Steps::new(groups, false, 0),
+    );
+    let mut shared = 5;
+    for _ in 0..20 {
+        a.step_with(&mut shared);
+        own.step();
+        assert_eq!((a.group, a.frame), (own.group, own.frame));
+        b.step_with(&mut shared);
+        own.step();
+        assert_eq!((b.group, b.frame), (own.group, own.frame));
+    }
+    assert_eq!(a.rng, 0);
+}
+
+#[test]
 fn each_item_has_its_hint_tables_index() {
     // 0x5F46C0: the lines' labels and values share their line's.
     let index = |id| hint_index(id, Bugs::Original);

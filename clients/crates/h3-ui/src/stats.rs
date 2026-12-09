@@ -1033,6 +1033,14 @@ impl Steps {
         (self.rng >> 16) & 0x7FFF
     }
 
+    /// One step drawing from the generator state `shared` in place of its own (E24 M7 T5c2: the
+    /// fort's rows draw their groups one after another from the game's single generator).
+    pub fn step_with(&mut self, shared: &mut u32) {
+        core::mem::swap(&mut self.rng, shared);
+        self.step();
+        core::mem::swap(&mut self.rng, shared);
+    }
+
     /// One step: the group's next frame, or after its last the next group.
     pub fn step(&mut self) {
         let next = self.frame.saturating_add(1);

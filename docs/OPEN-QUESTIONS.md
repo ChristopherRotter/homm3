@@ -1002,6 +1002,18 @@ Stables' week bonus the original gives only at an opening); (c) the engine gets 
 without the visit (`TownCommand::Open { visit: false }` or a command of its own: the town lane's,
 `cross-lane`). **Built (a)** meanwhile. **Recommended (c)**, (a) until it exists. Blocks nothing.
 
+#### MCL-Q308 — The engine keeps a town's hire open after a purchase (E24 M7 T5c2, a fact)
+
+The original's recruit dialog of a town's dwelling (`recruit_dialog_init_town`: +0x48 98) closes
+after any purchase (design-m7 §7.31, recorded at T5b: `town-hire`, `fort-hire`), while the engine
+closes a hire after a purchase only when its source sells one creature (`GameState::hire`,
+GAM-DEC-008): a town's upgraded dwelling (two creatures) stays open, its decision pending. The
+replay sends `HireAnswer::Close` after a town's purchase (`town_frames::windows`, *provisional*).
+Options: (a) the client closes it so (play's T5d too); (b) the engine closes a town's hire after
+a purchase as the original (the town lane's, `cross-lane`: the env's legal answers change).
+**Built (a)** meanwhile. **Recommended (b)**: the engine's decisions follow the original's dialogs
+(the single source's close is already the original's). Blocks nothing.
+
 ### RMG lane (`RMG-Q<n>`)
 
 (no open questions)

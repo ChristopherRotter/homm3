@@ -40,9 +40,11 @@ use crate::garrison::{self, Bar, Hints, Mode, Named, Place, Selection};
 
 mod bars;
 mod hall;
+mod windows;
 
 pub use bars::{Ask, Heroes, Window};
 pub use hall::{Display, HallFacts, HallKit};
+pub use windows::{Book, FortFacts, Given, GuildFacts, KEYS as BOOK_KEYS, WindowKit};
 
 /// The load's first draw of the town: 150 ms after the click, the map faded out (§7.9, §7.13).
 pub const LOAD: u32 = 150;
@@ -182,6 +184,16 @@ pub enum Shows {
         /// The corner asked for.
         at: [i32; 2],
     },
+    /// A question (`message_box` style 2, E24 M7 T5c2: the spell book's offer): its text and
+    /// picture centred, Yes (Enter) and No (Escape); No held down.
+    Ask {
+        /// Its text.
+        text: String,
+        /// Its picture.
+        picture: Option<Picture>,
+        /// No pressed (by Escape's key down; Yes is the popup's `ok`).
+        no: bool,
+    },
     /// The quick view of the town at this place of the town list (`town_quick_view_create`
     /// 0x530120).
     Quick(usize),
@@ -221,7 +233,7 @@ impl Popup {
     /// Whether it is a message box (the box's cursor, `crdeflt.def`, while it shows).
     #[must_use]
     pub fn message(&self) -> bool {
-        matches!(self.shows, Shows::Message { .. })
+        matches!(self.shows, Shows::Message { .. } | Shows::Ask { .. })
     }
 }
 
@@ -279,6 +291,9 @@ pub struct Opening<'a> {
     pub texts: &'a Catalogue,
     /// The hall's art (E24 M7 T4c2), none where a click on the hall's building is not modelled.
     pub hall: Option<HallKit<'a>>,
+    /// The fort's and the guild's art (E24 M7 T5c2), none where a click on their buildings and
+    /// a dwelling's is not modelled.
+    pub windows: Option<WindowKit<'a>>,
 }
 
 /// A switch under way (§7.9, §7.13, §7.19): its input's millisecond, and the town's place and the
@@ -355,6 +370,14 @@ pub struct Screen<'a> {
     show: Option<hall::Show>,
     /// The flash's colour (`game.pal`'s entry) of the hovered building's outline, none.
     flash: Option<u8>,
+    /// The fort's or the guild's facts the host gave (E24 M7 T5c2).
+    given: Option<Given>,
+    /// The fort's window or the guild over the screen.
+    opened: Option<windows::Opened<'a>>,
+    /// The book's offer shows (the popup is its box).
+    offer: bool,
+    /// The original's generator's state (`rand()`'s: the fort's rows' groups drawn).
+    generator: u32,
     /// The numbers the timelines hold, in order: (ms, kind, value).
     lines: Vec<(u32, String, String)>,
     /// The milliseconds at which what the screen shows changed.
@@ -409,6 +432,10 @@ impl<'a> Screen<'a> {
             hall: None,
             show: None,
             flash: None,
+            given: None,
+            opened: None,
+            offer: false,
+            generator: 0,
             lines: Vec::new(),
             changes: Vec::new(),
         };
@@ -527,6 +554,11 @@ impl<'a> Screen<'a> {
         if self.selected.is_some_and(|(bar, _)| own(bar)) {
             shown.states.entry(id::SPLIT).or_default().disabled = false;
         }
+        // A hire over the screen disables its Exit while it runs (E24 M7 T5c2: state 14, the
+        // executive manager's start; recorded, `town-hire`'s Exit drawn disabled under it).
+        if self.window == Some(Window::Hire) {
+            shown.states.entry(id::EXIT).or_default().disabled = true;
+        }
         if let Some(switch) = self.switch.as_ref().filter(|s| self.now < s.at + LOAD) {
             let top = switch.shown.0;
             shown.states.entry(id::UP).or_default().disabled = top == 0;
@@ -563,7 +595,13 @@ impl<'a> Screen<'a> {
                     && self.hall.is_none()
                     && self.show.is_none()
                 {
-                    self.step_due(t);
+                    // The fort's procedure steps its own clock at each message (E24 M7 T5c2);
+                    // the guild's none.
+                    match &self.opened {
+                        None => self.step_due(t),
+                        Some(windows::Opened::Fort(_)) => self.fort_due(t),
+                        Some(windows::Opened::Guild(_)) => {}
+                    }
                 }
                 if let Err(why) = self.input(t, timed.input) {
                     refused = Some(why);
@@ -578,17 +616,24 @@ impl<'a> Screen<'a> {
             // frames' deadline on.
             // The hall and a build's show hold the procedure too (E24 M7 T4c2): the show runs on
             // its own clock.
+            // A hire's tick moves the frames' deadline on as the creature dialog's (E24 M7 T5c2);
+            // the fort's window runs its own clock, the guild none.
             if let Some(show) = self.show.take() {
                 self.show_clock(t, show);
+            } else if matches!(self.window, Some(Window::Creature | Window::Hire)) {
+                self.window_tick(t);
+            } else if self.opened.is_some() {
+                if self.popup.is_none() {
+                    self.fort_due(t);
+                }
             } else if self.hall.is_none()
                 && self.popup.is_none()
                 && self.pressed.is_none()
                 && self.window.is_none()
             {
                 self.clock(t);
-            } else if self.window == Some(Window::Creature) {
-                self.window_tick(t);
             }
+            self.creatures_seen();
             if let Some(why) = refused {
                 return Err(why);
             }
@@ -811,6 +856,10 @@ impl<'a> Screen<'a> {
             }
             return Ok(());
         }
+        // The fort's window or the guild takes every input (E24 M7 T5c2).
+        if let Some(opened) = self.opened.take() {
+            return self.window_input(t, input, opened);
+        }
         match input {
             Input::Pointer(point) => {
                 self.pointer = point;
@@ -823,7 +872,13 @@ impl<'a> Screen<'a> {
                 match self.under(point) {
                     Under::View => match self.hall_at(point) {
                         Some(kit) => self.open_hall(t, kit)?,
-                        None => return Err(unmodelled("a left click there")),
+                        None => {
+                            let building = self.opening.town.map.building(point);
+                            match building.and_then(|b| self.windows_at(b)) {
+                                Some(opens) => self.open_view(t, opens)?,
+                                None => return Err(unmodelled("a left click there")),
+                            }
+                        }
                     },
                     Under::Item(id::EXIT) => self.close(t),
                     // A disabled Split takes nothing; an enabled one's release the split mode.
@@ -921,6 +976,39 @@ impl<'a> Screen<'a> {
                 self.pointer = point;
                 if self.popup.as_ref().is_some_and(|p| p.held) {
                     self.hide(t);
+                }
+            }
+            // The book's offer (E24 M7 T5c2): Yes (or the poor box's OK) at Enter's release, No
+            // at Escape's.
+            Input::KeyUp(Key::Return)
+                if self.offer && self.popup.as_ref().is_some_and(|p| p.ok) =>
+            {
+                let yes = self
+                    .popup
+                    .as_ref()
+                    .is_some_and(|p| matches!(p.shows, Shows::Ask { .. }));
+                self.offer_gone(t, yes);
+            }
+            Input::KeyDown(Key::Escape) if self.offer => {
+                if let Some(Popup {
+                    shows: Shows::Ask { no, .. },
+                    ..
+                }) = &mut self.popup
+                {
+                    *no = true;
+                    self.changed(t);
+                }
+            }
+            Input::KeyUp(Key::Escape) if self.offer => {
+                let no = matches!(
+                    &self.popup,
+                    Some(Popup {
+                        shows: Shows::Ask { no: true, .. },
+                        ..
+                    })
+                );
+                if no {
+                    self.offer_gone(t, false);
                 }
             }
             Input::KeyDown(Key::Return) if self.popup.as_ref().is_some_and(|p| !p.held) => {
@@ -1427,7 +1515,7 @@ fn numbers(values: impl Iterator<Item = u32>) -> String {
 }
 
 /// The kinds of a timeline's lines the model gives (the rest are the harness's alone).
-pub const KINDS: [&str; 10] = [
+pub const KINDS: [&str; 11] = [
     "due",
     "counters",
     "shown",
@@ -1438,6 +1526,7 @@ pub const KINDS: [&str; 10] = [
     "top",
     "item 30720",
     "music",
+    "creatures",
 ];
 
 /// A recorded timeline's lines of the [`KINDS`]: (ms, kind, value), in order.

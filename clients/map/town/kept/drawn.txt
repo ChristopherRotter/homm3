@@ -41,6 +41,8 @@ fort-tower-few c94ac85160a36ea0
 fortress-all ea741bd874d022a5
 fortress-few 4b4704730baa8df5
 guild-castle-all 41e1f271c7febe45
+guild-castle-book d06f22fe95129308
+guild-castle-book-poor c6b29f3911196b01
 guild-castle-empty f94b4fc33dd806ba
 guild-castle-forbidden 42418dc3149d513a
 guild-castle-mixed f94b4fc33dd806ba

@@ -401,7 +401,7 @@ impl<'a> Screen<'a> {
     /// again the topmost: `hall-exit`'s Exit clicked at (772, 576) leaves the status bar empty;
     /// Enter, Escape and a build's show end leave the click's text where the mouse stayed or
     /// moved over nothing with a text).
-    fn hover_moved(&mut self, t: u32) {
+    pub(super) fn hover_moved(&mut self, t: u32) {
         if self.pointer != self.seen {
             self.hover(t, self.pointer);
         }

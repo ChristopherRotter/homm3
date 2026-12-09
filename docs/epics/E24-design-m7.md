@@ -1864,3 +1864,62 @@ sequences, the town sequences' machinery (`town-frames`), which draws a box over
   read), drawn as before (the window is not drawn again until the next frame step).
 - **Not drawn here:** the creatures' frame clock (T5c2's sequences), the town screen under the
   book's offer (T5c2), play (T5d).
+
+### 7.34 The fort's window and the Mage Guild drawn: the sequences (M7 T5c2, 2026-12-09)
+
+Taken whole by the user (offered cut at the hire against the guild, or in three). Every one of the
+twelve T5b sequences is drawn exact (every screen ours writes equal to the original's then, and
+every number its timeline holds), no `drawn = false` left; the guild's two book stills too.
+
+- **The model** (`town::sequence`'s `windows` module): a left click on the view's building asks the
+  host (`Ask::Fort` for 7 to 9, `Ask::Guild` for 0 to 4, `Ask::Hire` for a dwelling 30 to 43 or a
+  horde of the town's creatures) and opens what it gives (`Screen::give_window`, `Given`: the
+  fort's rows owned, `FortFacts`, each row's creature's DEF's groups; the guild's slots and spells,
+  `GuildFacts`, and the book's offer, `Book`), at once, no fade; the art given at the opening
+  (`Opening::windows`, `WindowKit`: none in play until T5d, so a click there keeps play's notice).
+  The window takes every input but a hire's: the moves its hover, a click its hover then Exit (the
+  window's end) or a press, a **right press its hover then its press** (`fort-right`), Enter and
+  Escape Exit pressed and the end at the release; the guild's box over it (an OK box or held)
+  takes its own keys and release.
+- **The fort's clock** (`fort_dialog_proc`): at its opening the frames' deadline (shared,
+  0x698998) 100 ms on; then at each message and each idle millisecond, once the clock passes it,
+  the deadline moved on by 100 ms or by the lateness and every row's creature stepped
+  (`h3_ui::stats::Steps::step_with`: **one generator for all the rows**, the window's +0x68 to
+  +0x84 in order) and the window drawn. The groups drawn are the original's `rand()`'s, whose state
+  at the window is the start's draws' (the engine cannot repeat them): a sequence's `generator`
+  (ours alone, the harness passes it by) is a state that reproduces its recorded draws, the first
+  found by simulating the rows' steps from each state upward (`castle-mixed`'s 203 explains the
+  three sequences that draw; `fort-portal` draws none). The rows' `creatures` lines are told only
+  while the fort is the topmost (the recording reads them only then): the step of a press's
+  message (`fort-hire`'s 600, before the hire's loop) shows at the hire's close.
+- **A hire** (`Window::Hire`, the host's M6 recruit dialog, `town_frames::windows::Hire`): over
+  the town screen or the fort; its tick moves the shared deadline on as the creature dialog's (its
+  cards stepped by the host when it moves, standing at the opening); the default cursor (frame 0)
+  where the cursor is drawn; **the parent's Exit disabled while it runs** (state 14, drawn so:
+  the fort's by the step of the press's message, the town's by the panel). Its close: over the
+  fort the fort again, its hover at the mouse, **a purchase's row count drawn at the next step**
+  (`fort-hire`'s 1000 still shows the old count: the window is drawn whole only then), the town's
+  facts after it taken under it; over the town the town again, its facts after it, its view drawn,
+  its hover at the mouse where it moved, the frame steps due. A town's dialog closes after a
+  purchase as the original's (+0x48 98); the engine keeps a town's hire of two creatures open, so
+  the host sends its `Close` (MCL-Q308).
+- **The guild** (`mage_guild_open`): no clock; the offer before it a question (style 2: Yes and No,
+  `Shows::Ask`, GENRLTXT 215 with the spell book's picture, type 8) or an OK box (214); Yes's
+  release asks the purchase (`Ask::BuyBook`, the engine's `BuySpellBook`) and opens the guild with
+  the facts kept; No and the OK nothing, the town refreshed. A spell's box its description with its
+  picture (type 9), the Aurora's GENRLTXT 715 without one; the cursor the box's, then the arrow.
+- **A window's end** (`town_screen_refresh`): the town the topmost, the view drawn once, the frame
+  steps due run at once (the guild's and the offer's two late ones: they hold no clock), **the
+  town's hover at the mouse only after a click** (an Exit click empties the status bar over the
+  town's Exit; after Enter none: `fort-portal`'s mouse over a building left it unhovered, the
+  opening click's text shown).
+- **The facts** in the replay (`town-frames`): the fort's rows the engine's as the stills take them
+  (`town_window::fort_rows`, shared), the guild's spells a kept guild still's of the sequence's
+  situation and seed (`windows::kept_spells`: the start drew them), the book's offer by the
+  engine's hero (its purchase tried on a copy) and the kept gold; a purchase's charge on both bars
+  from the kept treasury.
+- **The book's two stills** (`h3-map-view guild kept/guild-castle-book*.toml`): `town_open` stops at
+  the first frame step and the click asks nothing more, so the still is the town sequence of its
+  situation, town and seed replayed with its first click alone at 251 (`town_frames::book_still`),
+  drawn with the default cursor at the kept pointer: both exact.
+- **Not drawn yet:** play (T5d); the guild's spells learnt at its end (nothing on the screen).
