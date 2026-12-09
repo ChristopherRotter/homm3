@@ -2074,6 +2074,20 @@ fn the_fold_keeps_the_own_heroes_armies_and_the_towns() {
     let own = v.adventure.heroes[0].own.clone().unwrap();
     assert_eq!(own.army, [stack(0, 2), stack(5, 3)]);
     assert_eq!(v.towns[1].garrison.army, Some(vec![stack(3, 8)]));
+    // E24 M8 T3d (v128): an army the session told replaces the own hero's whole; one of a hero
+    // the view does not hold as its own changes nothing.
+    let before = v.clone();
+    v.armies_told(&[ArmyTold {
+        hero: 9,
+        army: vec![stack(1, 1)],
+    }]);
+    assert_eq!(v, before);
+    v.armies_told(&[ArmyTold {
+        hero: 4,
+        army: vec![stack(6, 40)],
+    }]);
+    let own = v.adventure.heroes[0].own.clone().unwrap();
+    assert_eq!(own.army, [stack(6, 40)]);
 }
 
 #[test]
