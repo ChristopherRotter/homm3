@@ -9893,3 +9893,11 @@ ok. Commits 4284d46, 994de79, c8e23b7.
   their own commands (only the checkpoints, the final hash and the version line moved); every
   golden and the three shipped maps' replays verify (177).
 - **Versions:** none moved by T84. Ids: decisions next 314; no rule, quirk, stub or question new.
+
+**Verify** (the runner, after the merge of `master`): `cargo xtask verify --scope town --summary
+--with-original-data`: every step passes but `check-lane` (by design; `check-lane --cross-lane
+--base origin/master` ok) and coverage's 51 regions, all `master`'s (47 in `h3-game/src/facts.rs`,
+four in `setup.rs` 953; no logic crate differs from `master`): test 464 s, determinism 516 s,
+bench-check 961 s (every workload inside its gate, `legal-travel-36` among them), original-data
+69 s (the census among it). `cargo check --workspace --all-targets` clean. The workers' runs are
+in their parts above.
