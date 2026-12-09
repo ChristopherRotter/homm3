@@ -499,10 +499,16 @@ pub mod wire;
 /// (`wire::game::ArmyTold`: a hero with its army by slot), right after its `GameFacts`' place whenever a hero's army is not what it was
 /// when the player was last told (`h3_game::FactsInputs::armies`): a battle's survivors and the
 /// creatures `CreaturesJoined` and `CreaturesRaised` join at no named slot reach a fold.
-/// v130 (E09 T83a, the town lane's, `cross-lane`; E24 M8 T3d took v129; the town epic's design
+/// v130 (E24 M8 T3e1, the map client lane's, `cross-lane`; `SRV-STUB-7` and `-8` lifted, `-6` for
+/// an own hero): the player's own heroes' details that changed, `ServerMessage::GameDetails`
+/// (`wire::game::DetailsTold`: a hero with its details whole), right after its `GameArmies`' place
+/// whenever a hero's details are not what they were when the player was last told
+/// (`h3_game::FactsInputs::details`): the spell points a new day restores, where an added artifact
+/// lands and the levels a level-up's answer last offered Wisdom and a school at reach a fold.
+/// v131 (E09 T83a, the town lane's, `cross-lane`; E24 M8 T3d and T3e1 took v129 and v130; the town epic's design
 /// note §150): the Grail's building built from the town's hero's Grail (TWN-GRB-001), its refusal
 /// `TownReject::NoGrail` in the place of `Grail` (the hall never built it).
-pub const PROTOCOL_VERSION: u32 = 130;
+pub const PROTOCOL_VERSION: u32 = 131;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

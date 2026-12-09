@@ -13,10 +13,13 @@
 //! battle is its snapshots' (SRV-Q27 (1)): its events are the battle client's, and the fold only
 //! ends it.
 //!
-//! Each gap is a stub (`SRV-STUB-4` to `SRV-STUB-11` and the town lane's `TWN-STUB-13`,
+//! Each gap is a stub (`SRV-STUB-4`, `-6`, `-10`, `-11` and the town lane's `TWN-STUB-13`,
 //! `docs/stubs.toml`, marked where its event is folded), lifted when its lane's events carry it
 //! (`SRV-STUB-2`, a hero's movement points, by `MovementChanged`; `SRV-STUB-3`, a hero coming
-//! into sight, by `HeroSighted`, E24 M5 T11b). A reveal's content comes after
+//! into sight, by `HeroSighted`, E24 M5 T11b) or the session tells it after a command (E24 M8 T3:
+//! the decision views, `SRV-STUB-5`, by `GameDecision`; an own hero's army, `-9`, by
+//! `GameArmies`; its details, `-7`, `-8` and `-6`'s own heroes' part, by `GameDetails`). A
+//! reveal's content comes after
 //! the events that a command told the viewer, when the command explored tiles for it
 //! ([`GameObservation::reveal`], E16 M5 T5c; `SRV-STUB-1` lifted): the tiles whose sight changed,
 //! the heroes, objects, empty boats, towns and (E08 T114b) map garrisons it newly sees. The gate is `tests/game_fold.rs`:
@@ -31,9 +34,9 @@ use alloc::vec::Vec;
 
 use super::{
     Adventure, AdventureEvent, AdventureReveal, Amount, ArmyRef, ArmySlot, ArmyStack, ArmyTold,
-    Artifact, ArtifactPlace, Boat, Bonuses, DaySpells, Decision, Defeat, FactsTold, GameEvent,
-    GameObservation, GameReveal, Garrison, GarrisonHero, GarrisonStack, Guards, HeroChange,
-    HeroDetails, HeroInfo, HiredPart, Known, KnownObject, KnownPart, LevelUp, LostView,
+    Artifact, ArtifactPlace, Boat, Bonuses, DaySpells, Decision, Defeat, DetailsTold, FactsTold,
+    GameEvent, GameObservation, GameReveal, Garrison, GarrisonHero, GarrisonStack, Guards,
+    HeroChange, HeroDetails, HeroInfo, HiredPart, Known, KnownObject, KnownPart, LevelUp, LostView,
     MapGarrison, MapHero, MeetingPart, Monster, Object, ObjectRef, OfferLevels, OwnMapHero,
     Pictures, Pos, PrimarySkill, RevealedArea, RevealedView, SkillLevel, TavernHero, TavernPart,
     Tile, TilePicture, Town, TownOwnerFacts,
@@ -99,7 +102,9 @@ impl GameObservation {
                 }
             }
             GameEvent::DayStarted { day } => {
-                // The spell points a new day restores are not carried (stub: SRV-STUB-6).
+                // The spell points a new day restores: an own hero's come with the command's
+                // `GameDetails` (E24 M8 T3e1, [`Self::details_told`]); a tavern's heroes' are not
+                // carried (stub: SRV-STUB-6).
                 self.day = day;
                 // Today's timed events fire at the viewer's turn start (GAM-CAL-004).
                 self.events_today.clear();
@@ -195,8 +200,8 @@ impl GameObservation {
                 primary,
                 skill,
             } => {
-                // The levels at which Wisdom and a school were last offered are not carried
-                // (stub: SRV-STUB-8).
+                // The levels at which Wisdom and a school were last offered come with the
+                // command's `GameDetails` (E24 M8 T3e1, [`Self::details_told`]).
                 if matches!(&self.decision, Some(Decision::LevelUp { level_up }) if level_up.hero == hero)
                 {
                     self.decision = None;
@@ -1022,6 +1027,22 @@ impl GameObservation {
         for ArmyTold { hero, army } in told {
             if let Some(own) = self.own_mut(*hero) {
                 own.army.clone_from(army);
+            }
+        }
+    }
+
+    /// Takes the viewer's own heroes' details as the session told them
+    /// (`ServerMessage::GameDetails`, E24 M8 T3e1, v130; `SRV-STUB-7`, `-8` lifted, `-6` for an
+    /// own hero): after the events, the reveal, the decision, the facts and the armies of the
+    /// command that changed them, each into its hero's [`HeroInfo::details`] whole (a hero the
+    /// view does not hold takes none).
+    pub fn details_told(&mut self, told: &[DetailsTold]) {
+        for DetailsTold { hero, details } in told {
+            if let Some(info) = self.heroes.iter_mut().find(|info| info.id == *hero) {
+                match &mut info.details {
+                    Some(held) => held.clone_from(details),
+                    none => *none = Some(details.clone()),
+                }
             }
         }
     }
@@ -1859,7 +1880,8 @@ impl HeroDetails {
                 self.experience = self.experience.saturating_add(amount);
             }
             HeroChange::SetSpellPoints { points } => self.mana = points,
-            // Where it lands is the rules' (stub: SRV-STUB-7).
+            // Where it lands is the rules': the hero's details come with the command's
+            // `GameDetails` (E24 M8 T3e1, [`GameObservation::details_told`]).
             HeroChange::AddArtifact { artifact: _ } => {}
             HeroChange::RemoveArtifact { place } => self.remove_artifact(place),
             HeroChange::PlaceArtifact { artifact, at } => self.place_artifact(artifact, at),

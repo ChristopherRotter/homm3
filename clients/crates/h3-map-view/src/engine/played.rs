@@ -965,6 +965,9 @@ pub fn played(
                     battle.army = Some(held(&observation, hero, &loaded.creatures).1.army);
                 }
             }
+            // E24 M8 T3e1 (v130): its own heroes' details as the session told them (a new day's
+            // spell points, an added artifact's place, a level-up's offered levels).
+            ServerMessage::GameDetails { details, .. } => observation.details_told(details),
             ServerMessage::GameTurn { .. } => close(
                 &mut open,
                 &observation,

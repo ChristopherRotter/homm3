@@ -428,7 +428,8 @@ struct Viewer {
     /// Its own heroes' facts as it was last told them, by hero, by its snapshot or a `GameFacts`
     /// (E24 M8 T3c), with what they were made of: after a command they are derived again
     /// ([`map::game::facts_from`]) only when these changed; its heroes' armies as it was last told
-    /// them are these' (E24 M8 T3d: [`map::game::armies_changed`], `GameArmies`).
+    /// them are these' (E24 M8 T3d: [`map::game::armies_changed`], `GameArmies`), and so are their
+    /// details (E24 M8 T3e1: [`map::game::details_changed`], `GameDetails`).
     facts: (FactsInputs, Vec<(u16, HeroFacts)>),
 }
 
@@ -2480,12 +2481,19 @@ impl<'r> GameSession<'r> {
                 // lifted): a battle's survivors and the creatures joined at a slot no event names,
                 // each hero's whole.
                 let armies = map::game::armies_changed(&viewer.facts.0, &inputs);
+                // And their details (E24 M8 T3e1, `SRV-STUB-7`, `-8` lifted, `-6` for an own
+                // hero): the spell points a new day restores, where an added artifact lands, the
+                // levels a level-up's answer last offered, each hero's whole.
+                let details = map::game::details_changed(&viewer.facts.0, &inputs);
                 viewer.facts = (inputs, now);
                 if !facts.is_empty() {
                     viewer.post(player, |n| ServerMessage::GameFacts { n, facts }, out);
                 }
                 if !armies.is_empty() {
                     viewer.post(player, |n| ServerMessage::GameArmies { n, armies }, out);
+                }
+                if !details.is_empty() {
+                    viewer.post(player, |n| ServerMessage::GameDetails { n, details }, out);
                 }
             }
             let open = own_battle(&self.state, player);

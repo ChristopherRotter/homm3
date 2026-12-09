@@ -10,9 +10,32 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 - 2026-12-09 (the town lane, E09 T83a, `town/e09-t83`, `cross-lane` with the user's consent, E09
   decision 309; **changed in your crate, for your review; nothing to build**; the pull request
-  opens with T83b): protocol **v130** (#1561 took v129): `TownReject::Grail` replaced by
+  opens with T83b): protocol **v131** (#1561 and E24 M8 T3e1 took v129 and v130): `TownReject::Grail` replaced by
   `NoGrail` (the Grail's building is built now, TWN-GRB-001, refused while the town's hero
   carries no Grail); the round trip in `tests/game_command.rs`.
+
+- 2026-12-09 (the map-client lane, E24 M8 T3e1, `map-client/e24-m8-t3e1`, `cross-lane` with the
+  user's consent; **changed in your crates, for your review; nothing to build**): protocol
+  **v130**, `ServerMessage::GameDetails { n, details }` (`wire::game::DetailsTold`: a hero with its
+  details whole; `map::game::details_changed`; `docs/epics/E24-design-m8.md` §8.15): where T3c's
+  kept inputs changed, `tell` posts each own hero whose details are not what they were when the
+  player was last told, right after the `GameArmies`' place (769 frames, 1 225 heroes over the
+  golden replays); the fold's `GameObservation::details_told`. **`SRV-STUB-7` and `-8` lifted,
+  `-6` narrowed** to a tavern's heroes (the user's choice: the session frame over the events
+  carrying them; the tavern pool's left, no view reads it); the fold test's spell points, artifacts
+  and offered levels parts are exact, `game_session.rs` checks each frame's place,
+  `tests/record.rs` takes it. `docs/06-security.md`'s list names it (`shared/e24-m8-t3e1-security`).
+  `SRV-STUB-10` (a flagged object's production and boat tile) stays, deferred by the user until a
+  view needs it.
+
+- 2026-12-09 (the adventure lane, E12 T13b, `shared/e12-t13b`, `cross-lane` with the user's consent,
+  E12 decision 49; **changed in your crate, for your review; nothing to do**): a fix-optional quirk
+  flag `quirk.adventure.seer_reward_lost` (`SEER_REWARD_LOST`, `QuirkFlag(85)`, the registry's 86
+  positions; ADV-QUIRK-81: a Seer's reward that cannot be given is lost with the price, on in
+  `faithful`, off in `strict-fixed`; no code reads it before E12 T15) moved `faithful`'s core hash
+  (the SoD set) `0x1fd02fa65de7d89f` → `0x0fade538de3250ff`; `strict-fixed`'s is unchanged (an off
+  flag sets no bit). No encoding change: the core ruleset hash version stays v55; the synthetic
+  pack's unchanged. Your `tests/record.rs` pin moved with it. Nothing on the wire.
 
 - 2026-12-09 (the map-client lane, E24 M8 T3d, `map-client/e24-m8-t3d`, `cross-lane` with the
   user's consent; **changed in your crates, for your review; nothing to build**): protocol

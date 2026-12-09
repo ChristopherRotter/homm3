@@ -107,12 +107,13 @@ fn check(name: &str, replay: &Replay, game: u32, k: usize, text: &str) -> usize 
             }
             ServerMessage::GameAccepted { seq, .. } => seqs.push(seq),
             // E24 M8 T3a (v123): the player's decision when it changed; T3c (v127) its own heroes'
-            // facts; T3d (v129) their armies.
+            // facts; T3d (v129) their armies; T3e1 (v130) their details.
             ServerMessage::GameTurn { .. }
             | ServerMessage::Snapshot { .. }
             | ServerMessage::GameDecision { .. }
             | ServerMessage::GameFacts { .. }
-            | ServerMessage::GameArmies { .. } => {}
+            | ServerMessage::GameArmies { .. }
+            | ServerMessage::GameDetails { .. } => {}
             // E16 M5 T16: an untimed game tells only that it waits for another's level-up.
             ServerMessage::GameClock { clock, .. } => assert_eq!(
                 (clock.turn, clock.battle, clock.level_up),
@@ -244,7 +245,7 @@ fn a_replay_that_is_not_its_rerun_records_nothing() {
         ),
         (
             "rules",
-            "ruleset_hash = \"0x1fd02fa65de7d89f\"",
+            "ruleset_hash = \"0x0fade538de3250ff\"",
             "ruleset_hash = \"0x437388440d9286a0\"",
             "replay header mismatch: ruleset_hash",
         ),

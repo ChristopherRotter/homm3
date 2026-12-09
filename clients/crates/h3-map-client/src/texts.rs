@@ -19,8 +19,8 @@ use h3_formats::lod::LodArchive;
 use h3_formats::text::TextTable;
 use h3_map_view::asks::Traits;
 use h3_map_view::{
-    army, asks, clock, creature, finds, garrison, hero, hover, levels, notice, panels, recruit,
-    split, status, town, turn,
+    army, asks, clock, creature, finds, garrison, hero, hover, levels, meeting, notice, panels,
+    recruit, split, status, town, turn,
 };
 use h3_ui::text::Catalogue;
 use h3_ui::text::keys::{EXECUTABLE, Entry, Keys, KeysFile, Row, address_field};
@@ -45,7 +45,7 @@ use crate::files;
 /// and a secondary skill's descriptions (`hero-specialty-text.5`, `secondary-skill-text.7`, §6.8);
 /// since E24 M6 T3b2b2 a hero type's biography and an artifact's description (`hero-biography.5`,
 /// `artifact-text.7`, §6.9).
-pub const FAMILIES: [&str; 35] = [
+pub const FAMILIES: [&str; 36] = [
     "hero",
     "town-name",
     "map-hint",
@@ -81,6 +81,7 @@ pub const FAMILIES: [&str; 35] = [
     "secondary-skill-text",
     "hero-biography",
     "artifact-text",
+    "spell-text",
 ];
 
 /// The committed key catalogue (`clients/text/keys.toml`).
@@ -143,7 +144,8 @@ pub fn own_pack(catalogue: &Path) -> Result<Pack, String> {
 /// dwelling's popup's, [`town::describe::KEYS`], [`town::dwelling::KEYS`]; since E24 M6 T2a the
 /// recruit dialog's, [`recruit::KEYS`]; since E24 M7 T3a2 the visit's boxes',
 /// [`town::visit::KEYS`]; since E24 M6 T3b1 the hero screen's, [`hero::KEYS`]; since E24 M7 T4c1
-/// the hall's and the build dialog's, [`town::hall::KEYS`], [`town::build::KEYS`]), each one it must
+/// the hall's and the build dialog's, [`town::hall::KEYS`], [`town::build::KEYS`]; since T5c1 the
+/// fort's and the guild's windows', [`town::fort::KEYS`], [`town::guild::KEYS`]), each one it must
 /// hold, and its families' ([`FAMILIES`]) over as many
 /// ids as `ids` gives each.
 pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
@@ -187,11 +189,14 @@ pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
         .chain(town::visit::KEYS)
         .chain(town::hall::KEYS)
         .chain(town::build::KEYS)
+        .chain(town::fort::KEYS)
+        .chain(town::guild::KEYS)
         .chain(crate::town_play::REFUSALS)
         .chain(garrison::KEYS)
         .chain(army::KEYS)
         .chain(recruit::KEYS)
         .chain(hero::KEYS)
+        .chain(meeting::KEYS)
     {
         let key = all
             .keys
@@ -402,11 +407,14 @@ mod tests {
                 .chain(town::visit::KEYS)
                 .chain(town::hall::KEYS)
                 .chain(town::build::KEYS)
+                .chain(town::fort::KEYS)
+                .chain(town::guild::KEYS)
                 .chain(crate::town_play::REFUSALS)
                 .chain(garrison::KEYS)
                 .chain(army::KEYS)
                 .chain(recruit::KEYS)
                 .chain(hero::KEYS)
+                .chain(meeting::KEYS)
                 .collect();
             // E24 M6 T3b1: the hero screen's specialties, listed by the heroes' ids; T3b2b1
             // their descriptions.

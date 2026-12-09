@@ -1,0 +1,16 @@
+# The meeting's exchange screen with a combination's locks on both sides (E24 M6 T4b1; design
+# §6.16): Red's Knight with the Angelic Alliance in its right hand (its slots' locks fill the
+# highest-numbered empty positions of each, frame 145) steps right onto Red's Cleric with the
+# Cloak of the Undead King, one stack each; the Cleric's spell book its type's. Red's town out of
+# the way; Blue's hero far off in the fog. Experience below 1 000 (TRAPS).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 0, experience = 300, map_army = [[0, 10]], worn = [[3, 129], [6, 94], [9, 49]] },
+    { at = [11, 10], class = 1, experience = 100, map_army = [[2, 6]], worn = [[1, 130]] },
+    { at = [32, 32], owner = 1, class = 9 },
+]
+towns = [{ at = [16, 22], faction = 0, owner = 0, buildings = "fort" }]
+bonus = "gold"
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

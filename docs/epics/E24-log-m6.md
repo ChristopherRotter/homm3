@@ -699,3 +699,39 @@ T1c's army dialog, T4b the meeting (its screen; cut again at its start). No engi
   an own garrison's moves; another owner's gifts into empty slots alone), `tests/army.rs`' exchange
   from an engine's view (the owner by the removable flag, a garrison not shown, the garrison's
   stacks by index), the situation's `removable`.
+
+### M6 T4b1 — the meeting's exchange screen as it opens, and its status line (2026-12-09)
+
+On `map-client/e24-m6-t4b1`. T4b cut by the user at its start in four: T4b1 the screen as it
+opens with its status line, T4b2 its boxes and every move, T4b3 an ally's hero's facts in the
+engine's view (the user's `cross-lane` consent given at the cut: the view gives the visitor's
+owner the ally's details and army, not its facts), T4b4 the meeting in play. No engine change.
+
+- **Read** (design §6.16; `docs/exe/map.toml`): `swap_screen_create` 0x5AAA80 whole (178 unrolled
+  constructors, tabled by one reader sub-agent: the whole screen, `trade2.pcx`, the shared primary
+  skills' pictures, each side's head, armies, worn positions at the hero screen's places moved by
+  (−270, 158), backpacks and skills, the status line, OK; the chat's text and edit; a network
+  trade's arrows and button; the ally's arrow), `swap_manager_open` 0x5AE750,
+  `swap_selection_reset` 0x5AE5B0 (morale and luck, Split), `swap_screen_refresh` 0x5B0EF0,
+  `swap_worn_refresh` 0x5AEF00, `swap_backpack_refresh` 0x5AF150, `hero_skill_at` 0x4E23A0, the
+  mouse move of `swap_manager_proc` and `swap_screen_hover` 0x5B08B0 with `artifact_hint_text`
+  0x4DB350. Found: the army's hover the plural with "View %s Info" (the hero screen's "Select"
+  with the singular); the numbers, names and counts take no text; a skill place past the hero's
+  skills formats nothing, so the line keeps the executable's message buffer (the last hover's
+  text, at the opening the refresh's last `%d`: the visited hero's last count).
+- **Built:** `h3_map_view::meeting` (`Meeting` from `Decision::Meeting` by `hero::of` for both
+  heroes, `layout` with the layout's `[meeting]`, `hint`, `Open` with the buffer); the keys
+  `map.meeting.title` (GENRLTXT 139) and `map.meeting.hint.army` (HEROSCRN 1); `h3-map-view
+  meeting` (the visitor stepped by the engine, `--input hover:`); `h3map.py meeting` (the step by
+  the arrow key from (790, 595), the parked cursor masked: it lies over the full screen).
+- **Recorded:** twenty-six recordings (`clients/map/meeting/set.toml`; the situations
+  `meeting-pair`, `meeting-full`, `meeting-locks`), **every one exact at the first round**: the
+  three stills (both sides' heads and stats, seven stacks and eight skills, every position, the
+  backpack's arrows, the Wizard's 0 0 1 1, the Angelic Alliance's and the Cloak's locks) and
+  twenty-three hovers (each item kind's text, an empty slot's empty line, a hidden position's and
+  a lock's "Empty", the disabled Split, the pictures' texts and the numbers' none, the buffer at
+  the opening and after the portrait, the park's empty line).
+- **Tests:** `tests/meeting.rs` (the engine's meeting shown, none without one or for a hero the
+  hero screen does not show; the items in the executable's order and places, before SoD, the
+  ally's arrow; the open's fill and "%dk"; every hover text; the buffer through the open).
+

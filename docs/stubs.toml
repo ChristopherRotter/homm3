@@ -86,19 +86,7 @@ epic   = "E16"
 [[stub]]
 id     = "SRV-STUB-6"
 where  = "crates/h3-protocol/src/wire/game/fold.rs::GameObservation::fold"
-reason = "The spell points a new day restores (SRV-Q27 (2)): no SetSpellPoints is told at the day's start, so the fold keeps the hero's mana as it was (155 viewer-commands of the golden replays). The adventure lane's inbox (2026-11-09)"
-epic   = "E16"
-
-[[stub]]
-id     = "SRV-STUB-7"
-where  = "crates/h3-protocol/src/wire/game/fold.rs::HeroDetails::fold"
-reason = "Where an added artifact lands (SRV-Q27 (2)): HeroChange::AddArtifact names the artifact, not its place (worn or the backpack's index), so the fold leaves the hero's artifacts as they were: a pickup, a reward, a battle's spoils. The adventure lane's inbox (2026-11-09)"
-epic   = "E16"
-
-[[stub]]
-id     = "SRV-STUB-8"
-where  = "crates/h3-protocol/src/wire/game/fold.rs::GameObservation::fold"
-reason = "A level-up's answer (GameEvent::LevelGained) carries no levels at which Wisdom and a magic school were last offered (HeroDetails::offered, HER-LVL-004), which HeroChange::GainLevel does, so the fold keeps them as they were. The adventure lane's inbox (2026-11-09)"
+reason = "The spell points a new day restores to a tavern's heroes (SRV-Q27 (2)): no SetSpellPoints is told at the day's start, so the fold keeps a tavern view's hero's mana as it was; an own hero's come with the session's GameDetails since E24 M8 T3e1 (protocol v130). Only a pool's hero below its maximum regains (one back from the map, E09 T38b: a fill sets the maximum), which no golden replay holds, so the fold test's tavern part meets no difference. No view reads a tavern hero's spell points yet (the user at T3e1's start, 2026-12-09). The adventure lane's inbox (2026-11-09)"
 epic   = "E16"
 
 [[stub]]

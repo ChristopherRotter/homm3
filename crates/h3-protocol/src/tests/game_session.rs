@@ -172,6 +172,23 @@ fn own_armies(
     armies
 }
 
+/// `player`'s own heroes' details as `observe` gives them (E24 M8 T3e1), by hero: those of the
+/// heroes [`own_armies`] names.
+fn own_details(
+    state: &GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+) -> Vec<(u16, HeroDetails)> {
+    let own = own_armies(state, rules, player);
+    let view = observe(state, rules, Viewer::Player(player));
+    let mut details: Vec<(u16, HeroDetails)> = (view.heroes.iter())
+        .filter(|info| own.iter().any(|&(hero, _)| hero == info.id))
+        .filter_map(|info| info.details.clone().map(|d| (info.id, d)))
+        .collect();
+    details.sort_by_key(|&(hero, _)| hero);
+    details
+}
+
 /// A message's number.
 fn number(message: &ServerMessage) -> u32 {
     match message {
@@ -181,6 +198,7 @@ fn number(message: &ServerMessage) -> u32 {
         | ServerMessage::GameDecision { n, .. }
         | ServerMessage::GameFacts { n, .. }
         | ServerMessage::GameArmies { n, .. }
+        | ServerMessage::GameDetails { n, .. }
         | ServerMessage::GameTurn { n, .. }
         | ServerMessage::GameAccepted { n, .. }
         | ServerMessage::GameRejected { n, .. }
@@ -230,6 +248,8 @@ struct Seen {
     facts: (usize, usize),
     /// The `GameArmies` (E24 M8 T3d) and the heroes they told.
     armies: (usize, usize),
+    /// The `GameDetails` (E24 M8 T3e1) and the heroes they told.
+    details: (usize, usize),
     /// The commands that ended the game, after which nobody has a turn (E10 T10b1a: the goal
     /// replays end at their first or second command).
     ends: usize,
@@ -246,7 +266,9 @@ struct Seen {
 /// `GameDecision` when its decision is not `decision`, the one it was last told (then kept; E24
 /// M8 T3a), its `GameFacts` when its own heroes' facts are not `facts`, as it was last told them
 /// (then kept; E24 M8 T3c), its `GameArmies` when its own heroes' armies are not `armies`, as
-/// `observe` gave them when it was last told (then kept; E24 M8 T3d), a battle's snapshot when one opens for it, its clock when whether the game waits for another player's
+/// `observe` gave them when it was last told (then kept; E24 M8 T3d), its `GameDetails` when its
+/// own heroes' details are not `details`, as `observe` gave them when it was last told (then
+/// kept; E24 M8 T3e1), a battle's snapshot when one opens for it, its clock when whether the game waits for another player's
 /// level-up changed (`waits`, as last told; E16 M5 T16), its turn if it may act. `battle` is
 /// whether its view holds a battle.
 #[allow(
@@ -262,13 +284,14 @@ fn check(
     state: &GameState,
     rules: &GameRuleset,
     player: PlayerId,
-    (battle_held, grid, waits, last, facts, armies): (
+    (battle_held, grid, waits, last, facts, armies, details): (
         &mut bool,
         &mut BitGrid,
         &mut GameClock,
         &mut Option<Decision>,
         &mut Vec<(u16, HeroFacts)>,
         &mut Vec<(u16, Vec<ArmyStack>)>,
+        &mut Vec<(u16, HeroDetails)>,
     ),
     seen: &mut Seen,
 ) {
@@ -366,6 +389,24 @@ fn check(
         assert_eq!(changed, [], "the armies changed untold");
     }
     *armies = now;
+    let now = own_details(state, rules, player);
+    let changed: Vec<DetailsTold> = (now.iter())
+        .filter(|&told| !details.contains(told))
+        .map(|(hero, details)| DetailsTold {
+            hero: *hero,
+            details: details.clone(),
+        })
+        .collect();
+    if let Some(ServerMessage::GameDetails { details: told, .. }) = rest.first() {
+        assert_eq!(*told, changed);
+        assert!(!changed.is_empty(), "details only when they changed");
+        seen.details.0 += 1;
+        seen.details.1 += told.len();
+        rest.remove(0);
+    } else {
+        assert_eq!(changed, [], "the details changed untold");
+    }
+    *details = now;
     if let Some(ServerMessage::Snapshot { observation, .. }) = rest.first() {
         assert_eq!(Some(observation), observed.as_ref());
         assert!(
@@ -465,6 +506,10 @@ fn the_golden_replays_run_through_the_session() {
         let mut armies: Vec<Vec<(u16, Vec<ArmyStack>)>> = (ids.iter())
             .map(|&p| own_armies(&shadow, rules, p))
             .collect();
+        // And their details (E24 M8 T3e1).
+        let mut details: Vec<Vec<(u16, HeroDetails)>> = (ids.iter())
+            .map(|&p| own_details(&shadow, rules, p))
+            .collect();
         assert!(session.system_legal().is_empty());
         assert_eq!(
             session.drain_entries().count(),
@@ -535,6 +580,7 @@ fn the_golden_replays_run_through_the_session() {
                         &mut decisions[player.index()],
                         &mut facts[player.index()],
                         &mut armies[player.index()],
+                        &mut details[player.index()],
                     ),
                     &mut seen,
                 );
@@ -610,6 +656,12 @@ fn the_golden_replays_run_through_the_session() {
     // 145 when measured).
     assert!(
         seen.armies.0 > 100 && seen.armies.1 >= seen.armies.0,
+        "{seen:?}"
+    );
+    // E24 M8 T3e1: a new day's spell points, an added artifact's place, a level-up's offered
+    // levels, every change of an own hero's details.
+    assert!(
+        seen.details.0 > 100 && seen.details.1 >= seen.details.0,
         "{seen:?}"
     );
     assert_eq!(seen.restores, 169, "{seen:?}");

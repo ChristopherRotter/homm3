@@ -150,6 +150,31 @@ picture = "AdStatOt.pcx"
 at = [0, 0]
 size = [176, 166]
 
+[meeting]
+picture = "trade2.pcx"
+picture_before = "trade.pcx"
+arrow = "trarrowr.pcx"
+font = "smalfont.fnt"
+count_font = "tiny.fnt"
+font_palette = "game.pal"
+skills = "pskil32.def"
+primary_frames = [0, 1, 2, 3]
+experience_frame = 4
+mana_frame = 5
+specialty = "un32.def"
+morale = "imrl30.def"
+luck = "ilck30.def"
+slots = "cprsmall.def"
+creature_frame = 2
+secondary = "secsk32.def"
+artifacts = "artifact.def"
+quests = "hsbtns4.def"
+split = "tsbtns.def"
+left = "hsbtns3.def"
+right = "hsbtns5.def"
+status = "TStatBar.pcx"
+ok = "iOkay.def"
+
 [hero_quick_view]
 place = [420, 370]
 shadow = [194, 186]

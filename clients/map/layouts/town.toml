@@ -485,6 +485,160 @@ name = { at = [0, 71], size = [150, 17], font = "smalfont.fnt", font_palette = "
 picture = { at = [0, 0], size = [150, 70] }
 mark = { def = "TPTHChk.def", at = [135, 54], size = [16, 16] }
 
+# The fort's window (E24 M7 T5c1; docs/epics/E24-design-m7.md §7.31, §7.33: `fort_dialog_create`
+# 0x5D86F0), 800 x 600 at (0, 0): the background (0: `backgrounds`' first for seven rows, its second
+# for eight; in the viewing player's colours, 0x200/0xD) and the title (0: the standing fort's
+# name), then each row's items (`row`: at the row's corner, `rows` the seven's, `eight` the
+# seventh's and the Portal's with eight rows), the status bar (137), its text (138) and Exit
+# (0x7800), in the order the constructor adds them. Loader: h3_map_view::town::fort
+# (*provisional*, M7's review list).
+[fort]
+place = [0, 0]
+backgrounds = ["TPCastl7.pcx", "TPCastl8.pcx"]
+rows = [[14, 43], [408, 43], [14, 176], [408, 176], [14, 309], [408, 309], [210, 442]]
+eight = [[14, 442], [408, 442]]
+# The creatures' backgrounds by their town (`fort_creature_backgrounds` 0x68A2F8).
+creature_backgrounds = [
+    "TPCasCas.pcx",
+    "TPCasRam.pcx",
+    "TPCasTow.pcx",
+    "TPCasInf.pcx",
+    "TPCasNec.pcx",
+    "TPCasDun.pcx",
+    "TPCasStr.pcx",
+    "TPCasFor.pcx",
+    "TPCasEle.pcx",
+]
+
+[[fort.items]]
+kind = "picture"
+id = 0
+picture = ""
+at = [0, 0]
+size = [800, 600]
+
+[[fort.items]]
+kind = "label"
+id = 0
+at = [0, 0]
+size = [800, 30]
+font = "bigfont.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 1
+
+[[fort.items]]
+kind = "picture"
+id = 137
+picture = "TStatBar.pcx"
+at = [3, 555]
+size = [741, 18]
+
+[[fort.items]]
+kind = "label"
+id = 138
+at = [3, 555]
+size = [741, 18]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 1
+
+[[fort.items]]
+kind = "button"
+id = 30720
+def = "TPMage1.def"
+at = [748, 556]
+size = [48, 40]
+
+# A row's items from its corner, in the constructor's order by kind (each kind row after row): the
+# stats' icons, the creature's background (no id), the building's name (9 + k), the count (33 +
+# k), the dwelling's picture (1 + k; the faction's `hall_icons` DEF, its frame the building), the
+# creature standing (no id), its plural (25 + k), the row's area (17 + k), the six values (41, 49,
+# 105, 113, 121, 129 + k: right) and the six labels (57, 65, 73, 81, 89, 97 + k: left) at the
+# `lines`' y. The texts smalfont, colour 1, the names, count and plural centred.
+[fort.row]
+info = "TPCaInfo.pcx"
+info_at = { at = [257, -18], size = [23, 121] }
+background = { at = [155, -17], size = [100, 120] }
+name = { at = [0, 72], size = [150, 20], font = "smalfont.fnt", font_palette = "game.pal", colour = 1, align = 1 }
+count = { at = [0, 90], size = [150, 20], font = "smalfont.fnt", font_palette = "game.pal", colour = 1, align = 1 }
+picture = { at = [0, 0], size = [150, 70] }
+creature = { at = [155, -17], size = [99, 119] }
+plural = { at = [0, -19], size = [150, 20], font = "smalfont.fnt", font_palette = "game.pal", colour = 1, align = 1 }
+area = { at = [-4, -21], size = [386, 126] }
+value = { at = [286, 0], size = [91, 30], font = "smalfont.fnt", font_palette = "game.pal", colour = 1, align = 2 }
+label = { at = [286, 0], size = [91, 30], font = "smalfont.fnt", font_palette = "game.pal", colour = 1, align = 0 }
+lines = [-17, 3, 24, 44, 65, 85]
+
+# The Mage Guild's window (E24 M7 T5c1; docs/epics/E24-design-m7.md §7.31, §7.33:
+# `mage_guild_dialog_create` 0x5CC980), 800 x 600 at (0, 0): the background (0, a 16-bit picture in
+# the viewing player's colours) and the guild's picture (1, `pictures` by faction), then each
+# level's slots (`levels`: its places), the scrolls (10 + 6 x level + slot, `scroll`) then the
+# spells (40 + 6 x level + slot, `spell`), each `size`; the status bar (2), its text (3) and Exit
+# (0x7800). Loader: h3_map_view::town::guild (*provisional*, M7's review list).
+[guild]
+place = [0, 0]
+pictures = [
+    "TPMageCs.pcx",
+    "TPMageRm.pcx",
+    "TPMageTw.pcx",
+    "TPMageIn.pcx",
+    "TPMageNc.pcx",
+    "TPMageDn.pcx",
+    "TPMageSt.pcx",
+    "TPMageFr.pcx",
+    "TPMageEl.pcx",
+]
+scroll = "TPMageS.def"
+spell = "spellscr.def"
+size = [83, 61]
+levels = [
+    [[222, 445], [312, 445], [402, 445], [520, 445], [610, 445], [700, 445]],
+    [[48, 53], [48, 147], [48, 241], [48, 335], [48, 429]],
+    [[570, 82], [672, 82], [570, 157], [672, 157]],
+    [[183, 42], [183, 148], [183, 253]],
+    [[491, 325], [591, 325]],
+]
+
+[[guild.items]]
+kind = "picture"
+id = 0
+picture = "TPMage.pcx"
+at = [0, 0]
+size = [800, 600]
+
+[[guild.items]]
+kind = "picture"
+id = 1
+picture = ""
+at = [332, 76]
+size = [141, 217]
+
+[[guild.items]]
+kind = "picture"
+id = 2
+picture = "TStatBar.pcx"
+at = [9, 556]
+size = [734, 18]
+
+[[guild.items]]
+kind = "label"
+id = 3
+at = [8, 556]
+size = [736, 18]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 1
+
+[[guild.items]]
+kind = "button"
+id = 30720
+def = "TPMage1.def"
+at = [747, 556]
+size = [48, 40]
+
 # The kingdom's resource bar on the hall (`resource_bar_create` 0x558BA0 with 1: `kresbar.pcx` at
 # (7, 575), 738 x 22, in the viewer's colours), as the adventure layout's `[resource_bar]` with the
 # amounts 76 apart: the seven amounts 1001-1007, the date 1008, each amount's hint area 1009-1015

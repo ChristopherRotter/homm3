@@ -2,8 +2,9 @@
 //! viewer's view, folded with its projected events after every command, then with what it
 //! newly sees when its explored tiles grew (`h3_game::reveal` against its grid as it was last
 //! told it, as the session sends it), its decision when it is not what it was last told (E24
-//! M8 T3a, `GameDecision`), its own heroes' facts that changed (E24 M8 T3c, `GameFacts`) and
-//! their armies that changed (E24 M8 T3d, `GameArmies`), against `observe`, part by part. A battle's snapshot
+//! M8 T3a, `GameDecision`), its own heroes' facts that changed (E24 M8 T3c, `GameFacts`), their
+//! armies (E24 M8 T3d, `GameArmies`) and their details that changed (E24 M8 T3e1,
+//! `GameDetails`), against `observe`, part by part. A battle's snapshot
 //! replaces the view's battle when it opens (SRV-Q27 (1)); after each command the view is
 //! `observe`'s again, so each difference is that command's own. The gate: a part differs only
 //! where a stub of its own lets it (`PARTS`), and a stubbed part still differs somewhere.
@@ -19,7 +20,9 @@ use h3_contracts::{HeroId, PlayerId};
 use h3_game::{BitGrid, FactsInputs, GameRuleset, GameSetup, GameState, Viewer, apply};
 use h3_sim::adventure::replay::Replay;
 
-use crate::map::game::{armies_changed, decision, events, facts, observe, reveal, scored};
+use crate::map::game::{
+    armies_changed, decision, details_changed, events, facts, observe, reveal, scored,
+};
 use crate::wire::WireU64;
 use crate::wire::game::*;
 
@@ -203,32 +206,31 @@ const PARTS: &[Part] = &[
         stubs: &[],
         agree: |a, b| pairs(&a.heroes, &b.heroes, |h| h.id).all(|(x, y)| x.facts == y.facts),
     },
+    // E24 M8 T3e1 (v130): an own hero's told by the session's `GameDetails` (`SRV-STUB-6` an own
+    // hero's part lifted).
     Part {
         name: "spell points",
-        stubs: &["SRV-STUB-6"],
-        agree: |a, b| details(a, b, |d| d.mana) && tavern(a, b, |t| t.hero.mana),
+        stubs: &[],
+        agree: |a, b| details(a, b, |d| d.mana),
     },
-    // E09 T37a (v70): the tavern heroes, but for their spell points (a day's regain tells
-    // nothing, SRV-STUB-6, above).
+    // E09 T37a (v70): the tavern heroes, their spell points among them since E24 M8 T3e1: a day's
+    // regain tells nothing of a tavern's hero's (`SRV-STUB-6`, the fold's), but a pool's hero
+    // stays at its maximum from its fill, and no golden replay holds one back in a tavern below
+    // it (E09 T38b's return), so this part meets no difference.
     Part {
         name: "tavern heroes",
         stubs: &[],
-        agree: |a, b| {
-            tavern(a, b, |t| {
-                let mut t = t.clone();
-                t.hero.mana = 0;
-                t
-            })
-        },
+        agree: |a, b| tavern(a, b, Clone::clone),
     },
+    // E24 M8 T3e1 (v130): told by the session's `GameDetails` (`SRV-STUB-7`, `-8` lifted).
     Part {
         name: "artifacts",
-        stubs: &["SRV-STUB-7"],
+        stubs: &[],
         agree: |a, b| details(a, b, |d| (d.worn.clone(), d.backpack.clone())),
     },
     Part {
         name: "offered levels",
-        stubs: &["SRV-STUB-8"],
+        stubs: &[],
         agree: |a, b| details(a, b, |d| d.offered),
     },
     // E24 M8 T3d (v129): told by the session's `GameArmies` (`SRV-STUB-9` lifted).
@@ -546,8 +548,8 @@ fn run() -> (BTreeMap<&'static str, Differences>, usize) {
         // Each viewer's own heroes' facts as it was last told them (E24 M8 T3c, as the session).
         let mut told_facts: Vec<Vec<(u16, HeroFacts)>> =
             viewers.iter().map(|&v| facts(&state, rules, v)).collect();
-        // What each viewer's own heroes' armies were when it was last told them (E24 M8 T3d, as
-        // the session keeps them).
+        // What each viewer's own heroes' armies (E24 M8 T3d) and details (T3e1) were when it was
+        // last told them, as the session keeps them.
         let inputs =
             |state: &GameState, Viewer::Player(player)| FactsInputs::of(state, rules, player);
         let mut told_armies: Vec<FactsInputs> =
@@ -589,6 +591,8 @@ fn run() -> (BTreeMap<&'static str, Differences>, usize) {
                 // Its own heroes' armies that changed (E24 M8 T3d).
                 let now = inputs(&state, viewer);
                 view.armies_told(&armies_changed(last_armies, &now));
+                // And their details that changed (E24 M8 T3e1), from the same kept inputs.
+                view.details_told(&details_changed(last_armies, &now));
                 *last_armies = now;
                 let observed = observe(&state, rules, viewer);
                 // The battle's snapshot when it opens (SRV-Q27 (1)).
@@ -2139,6 +2143,48 @@ fn the_fold_keeps_the_own_heroes_armies_and_the_towns() {
     }]);
     let own = v.adventure.heroes[0].own.clone().unwrap();
     assert_eq!(own.army, [stack(6, 40)]);
+}
+
+#[test]
+fn the_fold_takes_an_own_hero_s_details_whole() {
+    // E24 M8 T3e1 (v130): details the session told replace the hero's whole, given to a hero the
+    // view holds without them too; one of a hero the view does not hold changes nothing.
+    let mut v = view();
+    let told = |hero, mana| DetailsTold {
+        hero,
+        details: HeroDetails {
+            hero_type: 7,
+            level: 5,
+            experience: 4000,
+            offered: OfferLevels {
+                wisdom: 4,
+                school: 5,
+            },
+            primary: [2, 2, 1, 1],
+            skills: vec![SkillLevel { skill: 5, level: 1 }],
+            worn: vec![
+                None,
+                Some(Artifact {
+                    artifact: 9,
+                    spell: None,
+                }),
+            ],
+            backpack: vec![],
+            spells: vec![],
+            mana,
+        },
+    };
+    let before = v.clone();
+    v.details_told(&[told(999, 1)]);
+    assert_eq!(v, before);
+    let held = v.heroes.iter().position(|h| h.details.is_some()).unwrap();
+    let hero = v.heroes[held].id;
+    v.details_told(&[told(hero, 12)]);
+    assert_eq!(v.heroes[held].details, Some(told(hero, 12).details));
+    let bare = v.heroes.iter().position(|h| h.details.is_none()).unwrap();
+    let hero = v.heroes[bare].id;
+    v.details_told(&[told(hero, 3)]);
+    assert_eq!(v.heroes[bare].details, Some(told(hero, 3).details));
 }
 
 #[test]

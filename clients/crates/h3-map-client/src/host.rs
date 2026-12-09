@@ -18,9 +18,10 @@
 //!   gives it a wire (a decision's view since T3a from the seat's `GameDecision`s, SRV-STUB-5
 //!   lifted, `HotSeat::decision`; a hero's facts since T3c from its `GameFacts`, `MCL-STUB-100`
 //!   lifted, `HotSeat::facts`; a hero's army since T3d from its `GameArmies`, `SRV-STUB-9`
-//!   lifted, `HotSeat::army`): a seat's view after its battle's end ([`Told::Ended`], a battle's
-//!   spoils and level-ups, `SRV-STUB-7`, `-8`), Auto Combat ([`Host::auto`], MCL-Q98), the hero screen's reads while an artifact is held on its
-//!   cursor ([`Host::artifact_held`], `MCL-STUB-106`; E24 M6 T3c2b2).
+//!   lifted, `HotSeat::army`; a hero's details since T3e1 from its `GameDetails`, `SRV-STUB-7`,
+//!   `-8` lifted, so that a seat's view after its battle's end is its frames' alone): Auto Combat
+//!   ([`Host::auto`], MCL-Q98), the hero screen's reads while an artifact is held on its cursor
+//!   ([`Host::artifact_held`], `MCL-STUB-106`; E24 M6 T3c2b2).
 //! - **S**, the hot seat's own (one screen for several humans, no counterpart over a server):
 //!   [`Local`]'s own methods, outside the trait: another human's level-up answered by its default
 //!   ([`Local::answer_default`]), the starts as drawn and Restart's setup ([`Local::drawn`],
@@ -30,9 +31,7 @@
 //! *Provisional* (T1b, agent decisions): the hot seat holds a [`Local`] and its seats' side calls
 //! it through [`Host`] alone, the S reads through `Local`'s own methods (no generic client before
 //! T4 has a second host); the host keeps each player's legal commands as its frames told them
-//! (its own steps read them, as the seats' did before T1b); a seat's view after its battle's end is
-//! told for every human whose frames of one call hold a `BattleEnded`, the seat taking it when the
-//! battle was the one it held.
+//! (its own steps read them, as the seats' did before T1b).
 
 use std::ffi::OsStr;
 use std::path::Path;
@@ -41,19 +40,18 @@ use std::sync::Arc;
 use h3_battle_ai::{Decision as Choice, Leaving, Sight};
 use h3_battle_client::live::Question;
 use h3_contracts::PlayerId;
-use h3_game::{GameRuleset, GameSetup, Viewer};
+use h3_game::{GameRuleset, GameSetup};
 use h3_kernel::{Rng, StreamId};
 use h3_map::RawMap;
 use h3_map_view::hero::Held;
 use h3_protocol::codec;
-use h3_protocol::map::game::{manifest, observe};
+use h3_protocol::map::game::manifest;
 use h3_protocol::record::MAX_LINE;
 use h3_protocol::session::game::{
     Allowance, Clock, CommandBounds, GameEntry, GameOptions, GameOutbound, GameSession, Spectators,
 };
 use h3_protocol::wire::game::{
-    GameAnswer, GameCommand, GameEvent, GameManifest, GameObservation, GameQuery, GameReject,
-    MapIdentity,
+    GameAnswer, GameCommand, GameEvent, GameManifest, GameQuery, GameReject, MapIdentity,
 };
 use h3_protocol::wire::{Command, Query, ServerMessage, Target, WireU64};
 use h3_sim::adventure::replay::{MapRef, PlayerChoices, Replay, ReplayHeader};
@@ -101,14 +99,11 @@ pub use h3_map_view::art::told::map_pictures;
 /// What the host tells the seats, in the order it told it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Told {
-    /// A frame for a player, decoded (W).
+    /// A frame for a player, decoded (W). Since E24 M8 T3e1 the only thing a host tells: a
+    /// human's view after its battle is its frames' alone (the battle's survivors from its
+    /// `GameArmies`, its spoils and level-ups from its `GameDetails`), where the in-process host
+    /// told the engine's projection after it (`Told::Ended`, E24 M5 T6a to M8 T3d).
     Frame(PlayerId, ServerMessage),
-    /// A human's view as the engine projects it right after one call's frames that held a
-    /// `BattleEnded` for it (G, the in-process host's: the fold keeps a battle's spoils and its
-    /// level-ups' offered levels as they were, stubs `SRV-STUB-7`, `-8`; its survivors come with
-    /// the `GameArmies` since E24 M8 T3d). The seat takes it when the battle was the one it held,
-    /// so that the view left at the turn's end starts the next turn right.
-    Ended(PlayerId, GameObservation),
 }
 
 /// Auto Combat's request for a human's battle side (E24 M5 T6d, design §5.36; G: no wire for it,
@@ -712,14 +707,11 @@ impl<'r> Local<'r> {
         Err("Auto Combat's commands are all refused".into())
     }
 
-    /// The session's frames `out` read, in order, to `told`, each player's legal commands kept;
-    /// after them each human's view as the engine projects it now, for each whose frames held a
-    /// `BattleEnded` ([`Told::Ended`]).
+    /// The session's frames `out` read, in order, to `told`, each player's legal commands kept.
     ///
     /// # Errors
     /// A frame does not read; it is not a player of the game's.
     fn tell(&mut self, out: Vec<GameOutbound>, told: &mut Vec<Told>) -> Result<(), String> {
-        let mut ended = Vec::new();
         for GameOutbound { to, frame } in out {
             let message = codec::decode_server(frame.as_bytes(), MAX_LINE)
                 .map_err(|e| format!("player {}: a frame does not read: {e:?}", to.index()))?;
@@ -731,14 +723,7 @@ impl<'r> Local<'r> {
                 ServerMessage::GameTurn { legal, .. } => party.legal = Some(legal.clone()),
                 _ => {}
             }
-            if party.human && ends(&message) && !ended.contains(&to) {
-                ended.push(to);
-            }
             told.push(Told::Frame(to, message));
-        }
-        for player in ended {
-            let view = observe(self.session.state(), self.rules, Viewer::Player(player));
-            told.push(Told::Ended(player, view));
         }
         Ok(())
     }
