@@ -17,12 +17,13 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   puzzle's pictures (decision 306: the original's decoration only; `h3_game::puzzle_origin`, the
   server's alone; `Puzzle::pictures`; `TWN-STUB-26`) done 2026-12-08, #1543 merged. **T82** the
   dig (decisions 307, 308): **T82a** the command done 2026-12-08 (TWN-DIG-001, `TWN-QUIRK-33`,
-  `TWN-QUIRK-35`, `ADV-STUB-23` lifted) on `town/e09-t82`, pushed, no pull request; **next T82b**
-  the env's entries and the branch's pull request (its queue entry). **Increment 9** (decision 272): the inbox's other town rules,
+  `TWN-QUIRK-35`, `ADV-STUB-23` lifted) on `town/e09-t82`; **T82b** (the env's entries, the
+  pull request) in progress 2026-12-09 (its session entry). **Increment 9** (decision 272): the inbox's other town rules,
   refined at T85; E09 closes with it. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox),
   `-13`, `-2`, `-16`, `-18`, `-23` (a pack's type-6 specialty), `-25` (the taverns' rumours).
-- **Open pull requests:** none. `town/e09-t82` (T82a) is pushed without one: protocol v127 (#1546
-  took v126) and replay format v39 there are the next at merge.
+- **Open pull requests:** none yet. `town/e09-t82` (T82a, T82b so far) and
+  `shared/e09-t82-security` (06-security.md's events lines) are pushed without one: protocol v128
+  (#1554 took v127), replay format v39 and the action encoding v30 there are the next at merge.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
@@ -32,9 +33,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   the town ruleset part (`TOWN_RULESET_HASH_VERSION`, **v12**: T77a; the goldens' town hash
   0xdef45c515bcabb29), both in `h3-towns`; the adventure lane's (game state hash **v48** since
   E24 M6 T3b3, map import **v37** and adventure part **v31** since E12 T9, adventure state hash
-  **v33** since T80), the env's action encoding (**v29**, T79b; v30 at T82b), the protocol's (**v125**
-  since E24 M8 T3b, #1546; **v127** on `town/e09-t82`) and the replay format (**v38**, E12 T9b; **v39** on
-  `town/e09-t82`) are bumped `cross-lane`. Shared: core ruleset hash **v55** (T76; base
+  **v33** since T80), the env's action encoding (**v29**, T79b; **v30** on `town/e09-t82`), the
+  protocol's (**v127** since E24 M8 T3c, #1554; **v128** on `town/e09-t82`) and the replay format
+  (**v38**, E12 T9b; **v39** on `town/e09-t82`) are bumped `cross-lane`. Shared: core ruleset hash **v55** (T76; base
   `faithful` 0x6c66e4e8aa86d276 since E12 T4c), pack format **v55** (E12 T4c), the quirk
   registry's 85 positions (`TWN-QUIRK-29`'s flag at 83).
 - **Ids** (next): questions `TWN-Q51`; decisions 309; quirks: `-28`, `-29`, `-31` to `-33` and `-35`
@@ -49,6 +50,17 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 In `TRAPS.md`.
 
 ## Recent sessions
+
+### 2026-12-09 — T82b: the dig's env entries (in progress)
+
+Baseline: the setup's `test` passed on T82a's head, stopped in coverage. 57 files staged from the
+PC at the start. The cut is decision 307's (T82b whole). Done and pushed: `DIG_BASE` 217 + slot,
+encoding v30, the rollout draws the digs (seeds moved: `h3-sim` siege 29, flyer games five,
+attack draws 2 000; `h3-cli`'s rewards fork and `fork-rewards-36` seed 3; `h3-protocol`'s XL
+bounds seed 39); `master` 1995a52 merged (protocol v128); the dug Holes in `Added::holes` (the
+first bench: `added_live` walked every added object on each Hole's tile, random play +10 to
++58 %). In progress: the adventure bench again, the plans in release; then re-baselines, the
+bot reports, the scoped verify, the docs, both pull requests.
 
 ### 2026-12-08 — T82a: the dig's command, Hole and find
 
@@ -70,12 +82,3 @@ flat), `Puzzle::pictures`, mask tiles and anchor for now (`TWN-STUB-26`: exact l
 the regular map, the map-client lane's inbox), T81b2 whole. Built: `h3_game::puzzle_origin`,
 `PuzzlePictures`, the session's `Painter::puzzle`. Checks: the log's T81b2 entry. #1543 opened
 (CI green); then `master` d97af50 merged (#1542 took v124: the branch's protocol v125).
-
-### 2026-12-08 — T81b1: the Obelisks' count and the puzzle on the wire and in the env
-
-Baseline: `master` 27e925e merged at the start (clean), pushed; the setup's baseline stopped in
-`test` (the work written in a worktree meanwhile). 57 files staged from the PC at the start. The
-cut (decision 305, the user): T81b1 now, T81b2 (the session's pictures, the pull request) next;
-the env's puzzle on request, the count in every observation. Built: `h3_game::ObeliskCount` in
-every observation, the wire's count and its fold, `GameQuery::Puzzle` with the tiles as codes,
-`AdventureEnv::puzzle`; protocol v123; TWN-VEW-007 entered. Checks: the log's T81b1 entry.
