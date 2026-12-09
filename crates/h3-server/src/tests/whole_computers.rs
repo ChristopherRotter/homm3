@@ -17,7 +17,7 @@ use h3_protocol::wire::{ClientMessage, Phase, Refusal, ServerMessage};
 use h3_sim::adventure::replay::map_content_hash;
 
 use super::host_map::custom;
-use super::whole::{game_joined, listed_until, next, rejoined, with_map};
+use super::whole::{game_joined, listed_until, next, rejoined, rewrite, voided, with_map};
 use super::whole_end::{ends, goal_map, golden};
 use super::{config, fast, greeted};
 use crate::client::Client;
@@ -131,6 +131,20 @@ async fn a_colour_its_creator_names_the_computers_is_no_seat_through_a_restart()
     listed_until(&running, running_open).await;
     a.close().await;
     running.shutdown().await;
+    // A first line whose players name a colour the map does not have: the journal is void.
+    let (mut start_line, entries) = journal_of(&config, game);
+    let mut replay = h3_files::adventure::parse_replay(&start_line.replay).unwrap();
+    replay.players[1].colour = 7;
+    start_line.replay = h3_files::adventure::replay_to_toml(&replay).unwrap();
+    rewrite(&config.server.data, &start_line, &entries);
+    let running = start(&config).await.unwrap();
+    let void = voided(&config.server.data);
+    assert!(
+        void.iter()
+            .any(|name| name.starts_with(&format!("{game}-"))),
+        "{void:?}"
+    );
+    running.shutdown().await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -185,7 +199,9 @@ async fn an_uploaded_maps_computers_colour_is_archived_with_its_replay_which_ver
         .expect("no replay archived");
     let text = fs::read_to_string(&archived).unwrap();
     let replay = h3_files::adventure::parse_replay(&text).unwrap();
-    let players: Vec<_> = (replay.players.iter()).map(|p| (p.colour, p.human)).collect();
+    let players: Vec<_> = (replay.players.iter())
+        .map(|p| (p.colour, p.human))
+        .collect();
     assert_eq!(players, [(0, true), (1, false)]);
     let maps = data.join("fetched");
     fs::create_dir_all(&maps).unwrap();

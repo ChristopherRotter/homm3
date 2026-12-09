@@ -1375,9 +1375,8 @@ impl<'r> GameSession<'r> {
         let back = core::mem::take(&mut seat.away) > 0;
         // Every human's seat (E24 M8 T4b: a colour built as the computer's has no holder).
         let mut players = seats.iter().zip(players());
-        let held = players.all(|(seat, player)| {
-            seat.holder.is_some() || self.state.human(player) == Some(false)
-        });
+        let held = players
+            .all(|(seat, player)| seat.holder.is_some() || self.state.human(player) == Some(false));
         let manifest = self.manifest.clone();
         let spectators = self.may_be_watched();
         out.push(reply(

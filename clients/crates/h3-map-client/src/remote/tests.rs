@@ -504,7 +504,10 @@ fn a_seat_s_calls_go_over_the_wire_its_query_answered_its_rejection_told() {
     let Some(Told::Frame(_, ServerMessage::GameRejected { seq, .. })) = told.last() else {
         panic!("{told:?}")
     };
-    assert_eq!((*seq, blue.seat_number(*seq), blue.seat_number(1)), (2, 1, 1));
+    assert_eq!(
+        (*seq, blue.seat_number(*seq), blue.seat_number(1)),
+        (2, 1, 1)
+    );
     let turn = Auto::Turn {
         cast: false,
         may_ask: true,
@@ -651,7 +654,12 @@ fn a_battle_without_its_lines_is_fought_by_each_side_s_plain_player() {
     let (address, shared) = host();
     let dir = scratch("plain");
     let script = dir.join("walk.txt");
-    let walk = format!("0 to {red} {},{},{}\n0 end-turn\n", at.x + 1, at.y, at.level);
+    let walk = format!(
+        "0 to {red} {},{},{}\n0 end-turn\n",
+        at.x + 1,
+        at.y,
+        at.level
+    );
     std::fs::write(&script, walk).unwrap();
     let upload = Game::Upload {
         map: file.0.clone(),
@@ -662,7 +670,10 @@ fn a_battle_without_its_lines_is_fought_by_each_side_s_plain_player() {
     let creator = spawned(created);
     hosts(&shared, 1);
     let mut blue_lines = Vec::new();
-    let blue = connect::session(&options(&address, Game::Join(1), 1, &dir, 1), &mut blue_lines);
+    let blue = connect::session(
+        &options(&address, Game::Join(1), 1, &dir, 1),
+        &mut blue_lines,
+    );
     let (red, red_lines) = creator.join().unwrap();
     let (red, blue) = (red.unwrap(), blue.unwrap());
     let plain = |lines: &[String], colour: u8| {

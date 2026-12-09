@@ -205,10 +205,15 @@ pub fn run(options: &Options) -> ExitCode {
 pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, String> {
     let script = match &options.script {
         Some(path) => {
-            let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+            let text =
+                std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
             let own = PlayerId::new(options.player);
             let all = script::parse(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-            Some(all.into_iter().filter(|l| l.step.player() == own).collect::<Vec<_>>())
+            Some(
+                all.into_iter()
+                    .filter(|l| l.step.player() == own)
+                    .collect::<Vec<_>>(),
+            )
         }
         None => None,
     };

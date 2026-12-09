@@ -277,7 +277,8 @@ fn a_turn_cut_at_the_calls_bound_keeps_its_memory_at_the_stop_and_at_a_pause() {
 #[test]
 fn a_colour_built_as_the_computers_has_no_seat_and_its_computer_player_plays_it_from_the_start() {
     let (rules, setup) = computer_built(1);
-    let mut s = GameSession::new(rules, &setup, SEED, manifest(rules, MAP), OPTIONS, token).unwrap();
+    let mut s =
+        GameSession::new(rules, &setup, SEED, manifest(rules, MAP), OPTIONS, token).unwrap();
     // The host hands its computer over before any join, as the server's thread does.
     s.computer(Box::new(Striker(7)), SEED, &mut Vec::new());
     // The computer's starting resources (GAM-RES-002), the human's another row.
@@ -307,7 +308,11 @@ fn a_colour_built_as_the_computers_has_no_seat_and_its_computer_player_plays_it_
     let mut host = Host::new(SEED, state.players(), &[Seat::Player(P1)]);
     for (at, (actor, command)) in played.into_iter().enumerate() {
         if actor == Actor::Player(P1) {
-            assert_eq!(host.next(&state, rules), Some((actor, command.clone())), "{at}");
+            assert_eq!(
+                host.next(&state, rules),
+                Some((actor, command.clone())),
+                "{at}"
+            );
         }
         h3_game::apply(&mut state, rules, actor, command, &mut NoopSink).unwrap();
     }
@@ -317,7 +322,8 @@ fn a_colour_built_as_the_computers_has_no_seat_and_its_computer_player_plays_it_
 #[test]
 fn a_colour_built_as_the_computers_that_acts_first_plays_at_the_start() {
     let (rules, setup) = computer_built(0);
-    let mut s = GameSession::new(rules, &setup, SEED, manifest(rules, MAP), OPTIONS, token).unwrap();
+    let mut s =
+        GameSession::new(rules, &setup, SEED, manifest(rules, MAP), OPTIONS, token).unwrap();
     s.computer(Box::new(Striker(7)), SEED, &mut Vec::new());
     assert_eq!(s.open_seats(), [1]);
     // Player 1's join starts the game: the computer plays player 0's first turn to its end at

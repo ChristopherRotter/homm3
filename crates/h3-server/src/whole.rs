@@ -745,10 +745,8 @@ impl Hosting for Prepared {
         let mut setup = offer.setup.clone();
         setup.difficulty = self.difficulty;
         // Its computer's colours (E24 M8 T4b), as the original's scenario screen builds them.
-        for &computer in &self.computers {
-            if let Some(player) = setup.players.get_mut(usize::from(computer)) {
-                player.human = false;
-            }
+        for (index, player) in (0..=u8::MAX).zip(&mut setup.players) {
+            player.human &= !self.computers.contains(&index);
         }
         let begun = match std::mem::replace(&mut self.begin, Begin::New) {
             Begin::New => self.create(&offer, &setup, registry),

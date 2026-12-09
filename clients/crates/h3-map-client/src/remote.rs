@@ -409,7 +409,10 @@ impl Host for Remote {
 
     fn seat_number(&self, seq: u32) -> u32 {
         let numbers = self.battle.borrow();
-        numbers.iter().find(|&&(n, _)| n == seq).map_or(seq, |&(_, own)| own)
+        numbers
+            .iter()
+            .find(|&&(n, _)| n == seq)
+            .map_or(seq, |&(_, own)| own)
     }
 
     fn whole(&self) -> bool {

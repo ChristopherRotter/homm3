@@ -263,7 +263,10 @@ impl Run {
                 seat.reply(false)?;
                 continue;
             }
-            let field = seat.record().map(|r| enemies(r, acting(seat))).unwrap_or_default();
+            let field = seat
+                .record()
+                .map(|r| enemies(r, acting(seat)))
+                .unwrap_or_default();
             let Some(command) = seat.turn().map(|(legal, _)| strike(legal, &field)) else {
                 continue;
             };
@@ -495,7 +498,10 @@ fn strike(legal: &[Command], field: &Field) -> Command {
     let closer = || {
         let moves = legal.iter().filter_map(|c| Some((near(c)?, *c)));
         let least = moves.clone().map(|(d, _)| d).min()?;
-        moves.map(|(d, c)| (d, c)).find(|&(d, _)| d == least).map(|(_, c)| c)
+        moves
+            .map(|(d, c)| (d, c))
+            .find(|&(d, _)| d == least)
+            .map(|(_, c)| c)
     };
     first(|c| matches!(c, Command::Shoot { .. }))
         .or_else(|| first(|c| matches!(c, Command::Attack { .. })))
@@ -517,7 +523,9 @@ struct Field {
 /// struck for as many kills as they had.
 fn enemies(record: &Record, side: Side) -> Field {
     let messages = &record.messages;
-    let last = messages.iter().rposition(|m| matches!(m, ServerMessage::Snapshot { .. }));
+    let last = messages
+        .iter()
+        .rposition(|m| matches!(m, ServerMessage::Snapshot { .. }));
     let Some(ServerMessage::Snapshot { observation, .. }) = last.map(|i| &messages[i]) else {
         return Field::default();
     };
