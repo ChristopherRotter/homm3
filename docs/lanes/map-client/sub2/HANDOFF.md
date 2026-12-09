@@ -45,7 +45,7 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T5d1's (`map-client/e24-m7-t5d1`); watch it until it merges. T5c2's
+- **Open pull requests:** T5d1's **#1583** (`map-client/e24-m7-t5d1`); watch it until it merges. T5c2's
   #1577 merged.
 - **The hall's sequences** (since T4c2): `town-frames hall-<id>` asks the engine for the hall's
   facts and the build (the runbook's "The town screen's sequences"); seconds each, no Wine.
@@ -87,7 +87,7 @@ lane HANDOFF's (three sessions).
   `fort::view_rows` shared with the stills), their hosting in play's town screen, `BuySpellBook`
   through the session, the question's buttons; a hire's click keeps its notice. Played
   `town-windows` and `town-book` exact, the seven earlier town games too. Unit tests, `check.sh`,
-  the scoped verify; PR opened.
+  the scoped verify; PR #1583 opened.
 
 - **2026-12-09 (afternoon), M7 T5c2** (offered cut at the hire against the guild, or in three; the
   user took it whole). #1571 (T5c1) found merged; the originals staged from the user's machine at
