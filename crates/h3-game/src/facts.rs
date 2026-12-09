@@ -233,6 +233,15 @@ impl FactsInputs {
     pub fn armies(&self) -> impl Iterator<Item = (HeroId, &[ArmyStack])> {
         (self.heroes.iter()).map(|hero| (hero.id, &hero.army[..]))
     }
+
+    /// Each own hero's details in these, with the hero, in the state's order (E24 M8 T3e1): what a
+    /// session tells a player of its heroes' details when they changed (`h3-protocol`'s
+    /// `GameDetails`), since no event tells the spell points a new day restores, where an added
+    /// artifact lands or the levels a level-up's answer last offered Wisdom and a school at; none
+    /// for a hero whose details the store lacks.
+    pub fn details(&self) -> impl Iterator<Item = (HeroId, Option<&HeroDetails>)> {
+        (self.heroes.iter()).map(|hero| (hero.id, hero.details.as_deref()))
+    }
 }
 
 /// The facts of `player`'s own heroes (GAM-HER-004), by id: what [`facts_from`] derives from
