@@ -259,7 +259,7 @@ fn after(begun: &Begun, tables: &h3_view::tables::Tables, hero: u16) -> Vec<Stri
 /// backpack in its order, in `view` (the engine's, or its copy without the artifact held: the
 /// original's hero holds it no more), and the cursor (`cursor artifact <number>` while `held`
 /// shows on it, else `cursor default`).
-fn artifacts_after(
+pub(crate) fn artifacts_after(
     view: &GameObservation,
     hero: u16,
     positions: &[u16; hero::POSITIONS],
@@ -336,7 +336,7 @@ impl<'a> Run<'a> {
 
     /// The view the screen of hero `hero` shows with the artifact `held` on the cursor: the
     /// engine's copy without it (`held::view`), else the engine's view now.
-    fn view(&self, hero: u16, held: Option<&Held>) -> Result<GameObservation, String> {
+    pub(crate) fn view(&self, hero: u16, held: Option<&Held>) -> Result<GameObservation, String> {
         let Some(held) = held else {
             return Ok(self.begun.view.clone());
         };
@@ -347,7 +347,7 @@ impl<'a> Run<'a> {
 
     /// [`Self::view`] on a copy of the engine's state after `command` (a drop's move a question
     /// waits for, T3c2b1).
-    fn view_after(
+    pub(crate) fn view_after(
         &self,
         command: GameCommand,
         hero: u16,
@@ -481,7 +481,7 @@ impl<'a> Run<'a> {
 
     /// `command` played by Red in the engine, its view taken again: why the engine refused it,
     /// none when it took it.
-    fn apply(&mut self, command: GameCommand) -> Result<Option<String>, String> {
+    pub(crate) fn apply(&mut self, command: GameCommand) -> Result<Option<String>, String> {
         let engine = command_to_engine(command).map_err(|e| format!("{e:?}"))?;
         let red = PlayerId::new(0);
         let begun = &mut *self.begun;
@@ -686,16 +686,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
             lines.push(format!("box {x} {y} {w} {h}"));
         }
         lines.push(format!("status {}", open.status()));
-        if let (Some([group, frame]), Some(Child::Creature(c))) = (options.shown, open.child_mut())
-        {
-            for item in &mut c.modal.open.message.dialog.items {
-                if let Item::Def(d) = item
-                    && d.id == stats::CREATURE
-                {
-                    (d.group, d.frame) = (group, frame);
-                }
-            }
-        }
+        shown_at(open.child_mut(), options.shown);
         draws = open
             .draws(&layout.player_palette)
             .into_iter()
@@ -715,24 +706,50 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
     load(&mut batch, &archives, &layout.cursor.artifact_def)?;
     let mut shown = compose(&scene, &batch, layout.frame).map_err(|e| e.to_string())?;
     if let (Some(at), Some(frame)) = (options.pointer, cursor) {
-        // The artifact held on the cursor at the kept pointer (T3c2b2, design §6.14): its
-        // `artifact.def` frame centred there, the x rounded down to even (the original's drawing
-        // bug, 0x50CE04), as play's window draws it (`crate::dialogs`).
-        let def = &layout.cursor.artifact_def;
-        let sprite = batch
-            .sprite(&def.to_ascii_uppercase())
-            .ok_or_else(|| format!("{def}: not decoded"))?;
-        let [hx, hy] = layout
-            .cursor
-            .artifact_hot
-            .map(|v| u32::try_from(v).unwrap_or(0));
-        let cursor = h3_ui::cursor::Cursor::read(sprite, frame, (hx, hy), FORMAT)
-            .ok_or_else(|| format!("{def}: no frame {frame}"))?;
-        let [x, y] = crate::dialogs::drawn_at(at, bugs);
-        cursor.draw(&mut shown, x, y);
+        held_cursor(&batch, &layout, &mut shown, (at, frame), bugs)?;
     }
     write_png(&options.out, &h3_render::png::encode(&shown))?;
     Ok(lines)
+}
+
+/// The modal creature dialog's creature in `child` shown at `shown`'s group and frame (`--shown`,
+/// the original's at its capture), if both are there (the meeting's too, T4b2b).
+pub(crate) fn shown_at(child: Option<&mut Child>, shown: Option<[u32; 2]>) {
+    if let (Some([group, frame]), Some(Child::Creature(c))) = (shown, child) {
+        for item in &mut c.modal.open.message.dialog.items {
+            if let Item::Def(d) = item
+                && d.id == stats::CREATURE
+            {
+                (d.group, d.frame) = (group, frame);
+            }
+        }
+    }
+}
+
+/// The artifact `frame` held on the cursor drawn onto `screen` at the kept pointer `at` (T3c2b2,
+/// design §6.14; the meeting's too, T4b2b): its `artifact.def` frame (decoded in `batch`) centred
+/// there, the x rounded down to even (the original's drawing bug, 0x50CE04), as play's window
+/// draws it (`crate::dialogs`).
+pub(crate) fn held_cursor(
+    batch: &Batch,
+    layout: &AdventureLayout,
+    screen: &mut h3_render::screen::Screen,
+    (at, frame): ([i32; 2], u32),
+    bugs: Bugs,
+) -> Result<(), String> {
+    let def = &layout.cursor.artifact_def;
+    let sprite = batch
+        .sprite(&def.to_ascii_uppercase())
+        .ok_or_else(|| format!("{def}: not decoded"))?;
+    let [hx, hy] = layout
+        .cursor
+        .artifact_hot
+        .map(|v| u32::try_from(v).unwrap_or(0));
+    let cursor = h3_ui::cursor::Cursor::read(sprite, frame, (hx, hy), FORMAT)
+        .ok_or_else(|| format!("{def}: no frame {frame}"))?;
+    let [x, y] = crate::dialogs::drawn_at(at, bugs);
+    cursor.draw(screen, x, y);
+    Ok(())
 }
 
 /// The hero screen's box `told` of `style` laid out (since E24 M6 T3c1b play's hosted screen's

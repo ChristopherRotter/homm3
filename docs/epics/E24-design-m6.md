@@ -1277,3 +1277,91 @@ artifacts and the buttons, `sub_5B10D0`) are T4b2b's.
   (`meeting::kept`: the backpacks always, after a right press the primary skills, armies and worn
   positions too). *Not built:* the buffer after the held creature dialog and after the hero
   screen.
+
+## 6.18 The meeting's moves and OK's close (M6 T4b2b, read 2026-12-09)
+
+Taken whole by the user at its start (2026-12-09: the hero screen's parts reused, not duplicated).
+Read whole: `swap_army_click` 0x5AF2B0, `swap_army_move` 0x5B0DA0, `swap_worn_click` 0x5AF590,
+`swap_backpack_click` 0x5AF990, `swap_army_frames` 0x5AEDC0, the buttons' clicks `sub_5B10D0`
+(named `swap_button_click`, *provisional*), the backpack's rotations `hero_backpack_last_first`
+0x4DBDB0 and `hero_backpack_first_last` 0x4DBE10 (named), `swap_manager_close` 0x5AED20, and
+`swap_manager_proc`'s mouse move (0x5B068B to 0x5B074E) and its press cases' tests of
+`held_artifact` (`docs/exe/map.toml`).
+
+- **The army's press** (the left button, nothing held: the proc's test 0x5B01A9): nothing selected
+  (the manager's +0x58 set), a stack of the viewer's hero is selected (+0x48 side, +0x50 slot; a
+  hot seat the viewer's team, a network trade +0x5D) and **both** Splits enabled (103 and 104,
+  0x200/6 with 0x4008) for the current player's hero; an empty slot or another's nothing. With one
+  selected: the same slot its creature dialog (`creature_dialog` at (119, 20), modal, Dismiss
+  offered while that army holds another stack, 0x5AF43A); else a selected stack whose hero is not
+  the current player's nothing (0x5AF46C); in the split mode (0x6A3D08) or with Shift, an empty
+  slot or one of the same creature: the split mode off, then for a target hero of the viewer's the
+  split dialog of both slots **with both flags 1** (0x5AF57A; the bounds of §6.2's `bounds`); else
+  `swap_army_move`: a target of the same creature takes the stack whole unless its army holds no
+  other (a merge, the counts added in place), within one army `army_swap_slots` (a move or a
+  swap), into the other army never a hero's last stack into an empty slot and onto a stack only of
+  the viewer's hero (a team-mate's empty slot alone). Every second press resets the selection
+  after it (`swap_selection_reset`: nothing selected, the split mode off, both Splits disabled,
+  morale and luck drawn again), a refused move and the view included. The engine's `Move`, `Split`
+  and `Dismiss` do each (ADV-ARM-001 to -003: the same refusals).
+- **The frames** (`swap_army_frames`, no item: `TradeSel.pcx`, the manager's +0x3C, 36 × 36,
+  drawn over the screen at (65 + 36 × slot, 129), the visited's 418 right): nothing without a
+  selection; out of the split mode the selected slot's; in it every other slot of both armies that
+  is empty or holds the selected creature. Called at a left press's end and at Split's click only:
+  a whole redraw without it (an arrow's click, a right press's question's yes) leaves the stack
+  selected with no frame (MCL-Q209); under a modal dialog the frames stay as drawn (the split
+  dialog over the split mode's).
+- **The artifacts** (the left button): a worn position's press with nothing held: an empty or
+  locked position nothing; **positions 16 and 17** (the Catapult's, the book's) "This item can't be
+  traded." (GENRLTXT 22) in an OK box, centred (0x5AF7B6, by position); a hero not the viewer's
+  nothing; else picked up (`held_artifact` and its second word, `hero_remove_artifact`, the refresh,
+  the cursor the artifact's, the selection reset). With one held (the right button nothing): a
+  position `hero_can_replace_artifact` refuses nothing; *a campaign's Grail refusal not built*
+  (0x5AF7F0, GENRLTXT 762); an empty position equipped **with no owner test**, an occupied one of
+  the viewer's hero swapped (its artifact held after), each in SoD with the hero screen's
+  `combination_prompt_after_equip` (§6.13), the selection reset after. A backpack place's press:
+  the place is the backpack's index (the arrows rotate the array); with nothing held its entry
+  picked up (the later ones down, `hero_remove_backpack_artifact`; **no selection reset**); with
+  one held `hero_give_backpack_artifact` at the place on that side's hero, no owner test (refused:
+  `backpack_refusal_text` in an OK box, centred, still held). Both sides' positions lit by
+  `swap_worn_refresh` (frame 144 over the layers, §6.12) for the hero each lies on.
+- **While held** the presses but the worn positions', the backpack's and Split's do nothing (§6.17;
+  a right press shows Split's text alone) and **the hover writes** (`swap_screen_hover` has no test
+  of it, unlike the hero screen's).
+- **The buttons' clicks** (`swap_button_click`, 0x200/13, an artifact held or not): Split (either)
+  the split mode on, the refresh, the window drawn whole, the frames; an arrow its side's backpack
+  rotated (99, 100 the last first; 101, 102 the first last: the hero screen's rotations), that
+  backpack drawn again and the window drawn whole, **no refresh** (the buffer kept) **and no
+  frames**; a Quest Log `quest_log_open` for the viewer's hero (unplaced, `MCL-STUB-103`); OK (and
+  its Enter) the close.
+- **The close** (`swap_manager_close`): a held artifact given to **the visitor**, whichever hero it
+  is off (`hero_give_artifact` with its question's and goal test's flags clear: the hero screen's
+  give-back, §6.13; MCL-Q211).
+- **Observed** (the recordings): every left press's end draws the window whole, and the chat's edit
+  300 (the last item, the status line's picture over it) covers the status line's text until a
+  mouse move over another item draws items 122 and 123 again; the modal creature dialog's run draws
+  the screen under it whole too, the split dialog's and a box's not (MCL-Q210). So after a press
+  the line shows empty while the mouse stays on the pressed item.
+- **Ours** (*provisional*, the agent's): the hero screen's parts made shared and called, not
+  copied: what shows over a screen takes its inputs by `hero::Child`'s own methods (`press`,
+  `release`, `key`, `key_up`, `typed`, `moved`, each a `hero::Done`); `hero::Held::worn`,
+  `carried`, `swapped`; the questions `hero::Asked` (each command naming its hero: `commands`,
+  `pending`); `hero::rotation`, `framed`, `army_click`, `asked_after`, `refused`,
+  `worn_shown`. `meeting::Open`: the selection and split mode, the frames drawn (a snapshot, as
+  the original's pixels), the artifact held off a side's hero, the question's yes, the
+  combinations' memory (`with_combinations`), the status line's cover; `press` takes Shift,
+  `release` the buttons' clicks; `Answer::Command`, `Commands`, `Refresh`, `Close`; `Opening::View`
+  and `Split`; `Open::update` after the host's command or read. The layout's `[meeting]`
+  `selection`; `meeting::SELECTION`. `h3-map-client`: `crate::held`'s reads between two heroes
+  (`takes_onto`, `refusal_onto`, `back_to`, `give_back_to`), `h3-map-view meeting` playing each
+  command in the engine in-process, its after-state (`left army`, ..., `cursor`), `--pointer`,
+  `--shown`, `sclick:`; `h3map.py meeting` the original's records after the inputs, `closed`.
+- **Recorded:** fifty-five recordings (`clients/map/meeting/set.toml`, the situation
+  `meeting-parts` new), **every one exact** (0 pixels, both heroes' armies and artifacts and the
+  cursor after the inputs the original's): the select, the moves, swaps and merges within and
+  across, the refusals of a lone stack, the split mode (either Split), the split dialog by the mode
+  and by Shift and its OK, the view with and without Dismiss and the dismissal, the pick-ups, drops,
+  swaps and refusals of both kinds of place, the Catapult's and the book's box, the backpack's
+  refusal, the hover while held, the arrows (one held), the frame lost at an arrow's click, the
+  drop's question with its yes and no, the Angelic Alliance's disassembly, OK's and Enter's close
+  with and without one held; seven first differed in the status line only (the cover, above).

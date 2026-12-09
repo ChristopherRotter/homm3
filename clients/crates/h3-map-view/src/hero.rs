@@ -577,6 +577,42 @@ fn engine_positions(sources: &Sources<'_>, positions: &[(String, u8)]) -> Option
         .collect()
 }
 
+/// The first `positions` worn positions of `screen` and the layers under them in `shown`, the
+/// positions from item `worn` on and the layers from `under` (`hero_screen_worn` 0x4DAF90, the
+/// meeting's `swap_worn_refresh` 0x5AEF00): each its frame (an artifact or a lock), hidden when it
+/// shows nothing, the layer hidden; a position that takes the held artifact ([`Screen::lit`],
+/// 0x4DB04F, T3c2a) the lit frame, what it shows moved to the layer under it.
+pub(crate) fn worn_shown(
+    shown: &mut Shown,
+    screen: &Screen,
+    (worn, under): (u16, u16),
+    positions: usize,
+) {
+    let hidden = State {
+        hidden: true,
+        ..State::default()
+    };
+    let i = |n: usize| u16::try_from(n).unwrap_or(u16::MAX);
+    for (p, frame) in screen.worn.iter().enumerate().take(positions) {
+        let lit = screen.lit.get(p).copied().unwrap_or_default();
+        let (layer, top) = if lit {
+            (*frame, Some(LIT))
+        } else {
+            (None, *frame)
+        };
+        for (id, frame) in [(under + i(p), layer), (worn + i(p), top)] {
+            match frame {
+                Some(frame) => {
+                    shown.frames.insert(id, frame);
+                }
+                None => {
+                    shown.states.insert(id, hidden);
+                }
+            }
+        }
+    }
+}
+
 /// The worn positions' frames of `details` in the original's order: an artifact's number, or
 /// `lock` where a worn combination locks the position's slot (the slot's locks on its
 /// highest-numbered empty positions, `sub_4DAF90`); none for an empty position. Beside them each
@@ -1293,32 +1329,7 @@ fn shown(
             }
         }
     }
-    for (p, frame) in screen.worn.iter().enumerate().take(positions) {
-        // A position that takes the held artifact (`hero_screen_worn` 0x4DB04F, T3c2a): what it
-        // shows moves to the layer under it, the position itself the lit frame.
-        let lit = screen.lit.get(p).copied().unwrap_or_default();
-        let (under, top) = if lit {
-            (*frame, Some(LIT))
-        } else {
-            (None, *frame)
-        };
-        match under {
-            Some(frame) => {
-                shown.frames.insert(UNDER + i(p), frame);
-            }
-            None => {
-                shown.states.insert(UNDER + i(p), hidden);
-            }
-        }
-        match top {
-            Some(frame) => {
-                shown.frames.insert(WORN + i(p), frame);
-            }
-            None => {
-                shown.states.insert(WORN + i(p), hidden);
-            }
-        }
-    }
+    worn_shown(&mut shown, screen, (WORN, UNDER), positions);
     for k in 0..PLACES {
         match screen.backpack.get(k) {
             Some(&artifact) => {
@@ -1803,4 +1814,5 @@ pub fn quick_view(art: &StatusArt, quick: &Quick, texts: &Catalogue) -> Shown {
 }
 
 mod open;
-pub use open::{Answer, Child, Held, Kit, Open, Opening, child};
+pub use open::{Answer, Child, Done, Held, Kit, Open, Opening, child};
+pub(crate) use open::{ArmyClick, Asked, army_click, asked_after, framed, refused, rotation};

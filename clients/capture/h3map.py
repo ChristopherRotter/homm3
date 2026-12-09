@@ -5936,11 +5936,21 @@ MEETING = CLIENTS / "map/meeting"
 OUT_MEETING = CLIENTS / "out/meeting"
 MEETING_BOX = [0, 0, 800, 600]
 MEETING_VTABLE = 0x642428
-MEETING_KEY_NAMES = {"id", "situation", "hero", "step", "inputs", "pointer", "differing", "why"}
+MEETING_KEY_NAMES = {"id", "situation", "hero", "step", "inputs", "pointer", "differing", "closed",
+                     "why"}
 # Since T4b2a (design §6.17) the hero screen's verbs: a press's box, or a portrait's hero screen
-# (its box HERO_BOX over the meeting's), and the keys that close a box.
-MEETING_VERBS = ("hover", "click", "rpress", "rclick", "key")
+# (its box HERO_BOX over the meeting's), and the keys that close a box; since T4b2b (§6.18) Shift's
+# click (`sclick`) too.
+MEETING_VERBS = ("hover", "click", "sclick", "rpress", "rclick", "key")
 MEETING_KEYS = {"enter": "Return", "escape": "Escape"}
+# Since T4b2b ours' lines of both heroes after the inputs, compared with the original's records.
+MEETING_AFTER = tuple(f"{side} {what}" for side in ("left", "right")
+                      for what in ("army", "artifacts", "bag")) + ("cursor",)
+
+
+def meeting_after_lines(facts):
+    """Ours' after lines among its `facts` (T4b2b), in order."""
+    return [f for f in facts if f.startswith(MEETING_AFTER)]
 
 
 def meeting_entries(only=None):
@@ -5996,15 +6006,23 @@ def meeting_parks(entry):
         not meeting_held(entry)
 
 
-def meeting_mask(entry):
-    """Where the cursor shows after `entry`'s inputs, its square masked: the kept point (a right
-    press held that shows no box: the cursor stays), else none while a right press holds its box
-    (the cursor hidden), else the park (CREATURE_PARK lies over the screen, which covers the whole
-    display)."""
+def meeting_at(entry):
+    """Where the pointer is after `entry`'s inputs: the kept point, else none while a right press
+    holds its box (the cursor hidden), else the park (CREATURE_PARK lies over the screen, which
+    covers the whole display)."""
     pointer = meeting_pointer(entry)
     if pointer is not None:
         return pointer
     return None if meeting_held(entry) else CREATURE_PARK
+
+
+def meeting_mask(entry, facts=()):
+    """Where the cursor shows after `entry`'s inputs, its square masked (`meeting_at`); since
+    T4b2b none while an artifact is held on it (ours' `facts` say `cursor artifact`): ours draws it
+    at the pointer, as the original shows it."""
+    if any(f.startswith("cursor artifact") for f in facts):
+        return None
+    return meeting_at(entry)
 
 
 def meeting_capture(entry, out):
@@ -6021,6 +6039,8 @@ def meeting_capture(entry, out):
     try:
         player = mem.player(mem.current_player())
         index = player["heroes"][entry.get("hero", 0)]
+        # Since T4b2b the visited hero: Red's other one (the situations hold two).
+        visited = next(i for i in player["heroes"] if i != index)
         h3adv.select(game, mem, mem.hero(index)["name"])
         game.move(*CREATURE_PARK)
         time.sleep(0.3)
@@ -6035,6 +6055,7 @@ def meeting_capture(entry, out):
         if box != MEETING_BOX:
             raise RuntimeError(f"{entry['id']}: the screen's box {box}, not {MEETING_BOX}")
         boxes = [box]
+        picture = None
         steps = entry.get("inputs", [])
         for k, step in enumerate(steps):
             verb, _, arg = step.partition(":")
@@ -6047,6 +6068,12 @@ def meeting_capture(entry, out):
                 creature_settle(game)
             if verb == "click":
                 game.click(x, y, 0.5)
+            elif verb == "sclick":
+                h3drive.run("xdotool", "keydown", "shift")
+                try:
+                    game.click(x, y, 0.5)
+                finally:
+                    h3drive.run("xdotool", "keyup", "shift")
             elif verb == "rpress":
                 h3drive.run("xdotool", "mousedown", "3")
                 held.append(3)
@@ -6055,6 +6082,11 @@ def meeting_capture(entry, out):
                 time.sleep(0.5)
             if verb == "hover":
                 continue
+            if entry.get("closed") and k + 1 == len(steps):
+                # Since T4b2b OK's close: the screen gone, compared by the heroes after it.
+                h3adv.wait_for(lambda: (mem.dialog() or {}).get("vtable") != MEETING_VTABLE,
+                               lambda: f"{entry['id']}: the meeting still shows", limit=10.0)
+                break
             if k + 1 == len(steps):
                 # The last press: its box waited for (none: the press shows nothing).
                 ends = time.monotonic() + HERO_BOX_WAIT
@@ -6067,9 +6099,21 @@ def meeting_capture(entry, out):
                 del boxes[boxes.index(top) + 1:]
             else:
                 boxes.append(top)
+            # Since T4b2b the modal creature dialog's picture while it shows.
+            if top[:2] == list(HERO_CREATURE_AT):
+                picture = next((i["at"] for i in mem.dialog_items()
+                                if i["id"] == CREATURE_PICTURE), None)
+            elif not any(b[:2] == list(HERO_CREATURE_AT) for b in boxes):
+                picture = None
+        if entry.get("closed"):
+            return None, [], None, meeting_after(mem, (index, visited), shown=False)
         if meeting_parks(entry):
             game.move(*CREATURE_PARK)
             creature_settle(game)
+        creature = None
+        if picture is not None and not meeting_held(entry):
+            creature = [mem.i32(picture + CREATURE_GROUP), mem.i32(picture + CREATURE_FRAME)]
+        after = meeting_after(mem, (index, visited), shown=True)
         cap = game.settled()
         game.dump(out / "meeting.xwd")
         if not np.array_equal(h3drive.xwd565((out / "meeting.xwd").read_bytes()), cap):
@@ -6078,19 +6122,48 @@ def meeting_capture(entry, out):
         for button in held:
             h3drive.run("xdotool", "mouseup", str(button))
         game.stop()
-    return cap, boxes
+    return cap, boxes, creature, after
 
 
-def meeting_ours(entry, png):
+def meeting_after(mem, heroes, shown):
+    """Both heroes' after-state as ours prints it (T4b2b): each side's army slot by slot, its
+    worn artifacts by position in the original's order and its backpack (an artifact held on the
+    cursor is off its hero), then the cursor (`held_artifact`'s type 4 and frame while the screen
+    shows, else the default)."""
+    lines = []
+    for side, index in zip(("left", "right"), heroes):
+        hero = mem.hero(index)
+        worn = hero["worn"]
+        lines += [
+            f"{side} army " + " ".join(f"{k}:{t}:{c}" for k, (t, c) in enumerate(hero["slots"])
+                                       if t >= 0),
+            f"{side} artifacts " + " ".join(f"{p}:{worn[name]}"
+                                            for p, name in enumerate(h3mem.ARTIFACT_SLOTS)
+                                            if name in worn),
+            f"{side} bag " + " ".join(str(a) for a in hero["backpack"]),
+        ]
+    kind, frame = mem.cursor()[:2]
+    lines.append(f"cursor {f'artifact {frame}' if shown and kind == HELD_CURSOR_TYPE else 'default'}")
+    return lines
+
+
+def meeting_ours(entry, png, creature=None):
     """Ours of `entry` (`h3-map-view meeting`, from the engine's view) into `png`: its boxes and
     the facts it printed; its inputs given as on the screen, the park's move after them when the
-    pointer is parked (over a box or the hero screen it is theirs)."""
+    pointer is parked (over a box or the hero screen it is theirs). Since T4b2b the pointer's
+    place after them (an artifact held drawn there) and the modal creature dialog's picture at
+    `creature`."""
     args = [str(MEETING / f"{entry['situation']}.toml"), "--hero", str(entry.get("hero", 0)),
             "--step", entry["step"], "--out", str(png)]
     for step in entry.get("inputs", []):
         args += ["--input", step]
-    if meeting_parks(entry):
+    if meeting_parks(entry) and not entry.get("closed"):
         args += ["--input", f"hover:{CREATURE_PARK[0]},{CREATURE_PARK[1]}"]
+    at = meeting_at(entry)
+    if at is not None:
+        args += ["--pointer", f"{at[0]},{at[1]}"]
+    if creature is not None:
+        args += ["--shown", f"{creature[0]},{creature[1]}"]
     done = run(MAP_VIEW, "meeting", *args)
     lines = done.splitlines()
     boxes = [[int(v) for v in line.split()[1:]] for line in lines if line.startswith("box ")]
@@ -6098,26 +6171,45 @@ def meeting_ours(entry, png):
 
 
 def meeting_drawn_digests():
-    """drawn.txt's digests by id."""
+    """drawn.txt's digests by id: `(digest, creature)`, since T4b2b the modal creature dialog's
+    picture's [group, frame] at the capture where one shows, else None."""
     path = MEETING / "drawn.txt"
     if not path.exists():
         return {}
-    return dict(line.split()[:2] for line in path.read_text().splitlines()
-                if line and not line.startswith("#"))
+    digests = {}
+    for line in path.read_text().splitlines():
+        if line and not line.startswith("#"):
+            ident, digest, *creature = line.split()
+            digests[ident] = (digest, [int(v) for v in creature] if creature else None)
+    return digests
 
 
 def write_meeting_digests(digests):
     lines = ["# Ours of each meeting's screen recorded (h3map.py meeting --record): the digest of",
-             "# the pixels inside its box (h3map.creature_digest), `<id> <sha256, 16 digits>`."]
-    lines += [f"{i} {d}" for i, d in sorted(digests.items())]
+             "# the pixels inside its box (h3map.creature_digest), `<id> <sha256, 16 digits>`;",
+             "# since T4b2b once closed of its after lines (`left ...`, `right ...`), and the",
+             "# modal creature dialog's picture's group and frame at the capture after it where",
+             "# one shows."]
+    for i, (d, creature) in sorted(digests.items()):
+        tail = f" {creature[0]} {creature[1]}" if creature else ""
+        lines.append(f"{i} {d}{tail}")
     (MEETING / "drawn.txt").write_text("\n".join(lines) + "\n")
 
 
-def meeting_digest_of(entry, out):
+def meeting_lines_digest(facts):
+    """The digest of ours once closed (T4b2b): both heroes' after lines, in order."""
+    text = "\n".join(meeting_after_lines(facts))
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+def meeting_digest_of(entry, out, creature=None):
     """Ours of `entry` drawn into `out` and its digest inside the meeting's box (the whole screen;
-    the cursor's square masked where the pointer shows, `meeting_mask`)."""
-    boxes, _ = meeting_ours(entry, out / "ours.png")
-    screen = split_masked(h3cap.png565(out / "ours.png"), meeting_mask(entry))
+    the cursor's square masked where the pointer shows, `meeting_mask`); once closed (T4b2b) of
+    its after lines."""
+    boxes, facts = meeting_ours(entry, out / "ours.png", creature)
+    if entry.get("closed"):
+        return meeting_lines_digest(facts)
+    screen = split_masked(h3cap.png565(out / "ours.png"), meeting_mask(entry, facts))
     return creature_digest(screen, boxes[:1])
 
 
@@ -6128,7 +6220,7 @@ def drawn_meeting(base, record):
     digests = meeting_drawn_digests()
     failed = broken = 0
     for e in meeting_entries():
-        kept = digests.get(e["id"])
+        kept, creature = digests.get(e["id"], (None, None))
         if kept is None:
             print(f"meeting {e['id']}: not recorded (`meeting --only {e['id']} --record`)",
                   flush=True)
@@ -6138,7 +6230,7 @@ def drawn_meeting(base, record):
         out = base / e["id"]
         out.mkdir(parents=True, exist_ok=True)
         try:
-            digest = meeting_digest_of(e, out)
+            digest = meeting_digest_of(e, out, creature)
         except (RuntimeError, OSError) as err:
             print(f"meeting {e['id']}: the viewer failed ({last_lines(err)})", flush=True)
             failed += 1
@@ -6147,7 +6239,7 @@ def drawn_meeting(base, record):
         verdict = "same" if digest == kept else "CHANGED"
         failed += verdict != "same"
         print(f"meeting {e['id']}: {verdict}", flush=True)
-        digests[e["id"]] = digest
+        digests[e["id"]] = (digest, creature)
     if record and not broken:
         write_meeting_digests(digests)
     return failed, broken
@@ -6168,31 +6260,46 @@ def run_meeting(rest):
         out.mkdir(parents=True, exist_ok=True)
         try:
             if drawn_only:
-                kept = digests.get(e["id"])
+                kept, creature = digests.get(e["id"], (None, None))
                 if kept is None:
                     print(f"{e['id']}: not recorded (`meeting --only {e['id']} --record`)",
                           flush=True)
                     failed += 1
                     continue
-                verdict = "same" if meeting_digest_of(e, out) == kept else "CHANGED"
+                verdict = "same" if meeting_digest_of(e, out, creature) == kept else "CHANGED"
                 failed += verdict != "same"
                 print(f"{e['id']}: {verdict}", flush=True)
                 continue
             for attempt in (1, 2):
                 try:
-                    cap, boxes = meeting_capture(e, out)
+                    cap, boxes, creature, after = meeting_capture(e, out)
                     break
                 except (TimeoutError, RuntimeError, OSError, struct.error) as err:
                     if attempt == 2:
                         raise
                     print(f"{e['id']}: not shown ({err}); shown again", file=sys.stderr,
                           flush=True)
-            ours_boxes, facts = meeting_ours(e, out / "ours.png")
+            ours_boxes, facts = meeting_ours(e, out / "ours.png", creature)
         except Exception as err:  # noqa: BLE001 (any failure fails this recording alone)
             failed += 1
             print(f"{e['id']}: FAILED ({type(err).__name__}: {err})", flush=True)
             continue
-        pointer = meeting_mask(e)
+        (out / "facts.txt").write_text("\n".join(facts) + "\n")
+        # Since T4b2b both heroes' armies and artifacts and the cursor after the inputs: the
+        # engine's as the original's records.
+        ours_after = meeting_after_lines(facts)
+        same_after = ours_after == after
+        recorded = e.get("differing")
+        if e.get("closed"):
+            verdict = "new" if recorded is None and same_after else \
+                "ok" if same_after else "CHANGED"
+            failed += verdict != "ok"
+            print(f"{e['id']}: closed{'' if same_after else f', after {after} (ours {ours_after})'}"
+                  f": {verdict}", flush=True)
+            if record and same_after:
+                digests[e["id"]] = (meeting_lines_digest(facts), None)
+            continue
+        pointer = meeting_mask(e, facts)
         ours = split_masked(h3cap.png565(out / "ours.png"), pointer)
         cap = split_masked(cap, pointer)
         np.save(out / "cap.npy", cap)
@@ -6203,18 +6310,19 @@ def run_meeting(rest):
         differ = (cap != ours) & inside
         n = int(differ.sum())
         same_box = ours_boxes == boxes
-        recorded = e.get("differing")
-        verdict = "new" if recorded is None else "ok" if n == recorded and same_box else "CHANGED"
+        verdict = ("new" if recorded is None and same_after else
+                   "ok" if n == recorded and same_box and same_after else "CHANGED")
         failed += verdict != "ok"
         where = ""
         if n:
             ys, xs = np.nonzero(differ)
             where = f" in ({xs.min()}, {ys.min()}) to ({xs.max()}, {ys.max()})"
-        (out / "facts.txt").write_text("\n".join(facts) + "\n")
         print(f"{e['id']}: {n} differing{where}, boxes {boxes}"
-              f"{'' if same_box else f' (ours {ours_boxes})'}: {verdict}", flush=True)
+              f"{'' if same_box else f' (ours {ours_boxes})'}"
+              f"{'' if same_after else f', after {after} (ours {ours_after})'}: {verdict}",
+              flush=True)
         if record and same_box:
-            digests[e["id"]] = creature_digest(ours, [box])
+            digests[e["id"]] = (creature_digest(ours, [box]), creature)
     if record:
         write_meeting_digests(digests)
     return 1 if failed else 0

@@ -153,28 +153,71 @@ pub enum Answer {
     Exit,
 }
 
-/// What a question's answer does.
+/// What a question's answer does (the hero screen's and, since E24 M6 T4b2b, the meeting's: each
+/// command names its hero).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Asked {
+pub(crate) enum Asked {
     /// Nothing.
     Nothing,
     /// The hero's dismissal at its yes.
     Dismiss,
-    /// At its yes the engine's assembly of the part at this (engine's) position (a right press's
-    /// question, 0x4DDDED: `hero_build_combination`).
-    Assemble(u16),
-    /// At its yes the engine's disassembly of the combination at this position (a right press's
-    /// question, 0x4DDCDF).
-    Disassemble(u16),
+    /// At its yes the engine's assembly of the part at this hero's (engine's) position (a right
+    /// press's question, 0x4DDDED, 0x5AF684: `hero_build_combination`).
+    Assemble(u16, u16),
+    /// At its yes the engine's disassembly of the combination at this hero's position (a right
+    /// press's question, 0x4DDCDF, 0x5AF64F).
+    Disassemble(u16, u16),
     /// A drop's question (0x4DC100): the drop's move from the held artifact's place to the
-    /// position (none: back where it was off) sent at either answer, the assembly of the part
-    /// at that position after it at its yes.
+    /// position (none: back where it was off) sent at either answer, the assembly of the part at
+    /// that hero's position after it at its yes.
     Dropped {
         /// The drop's move.
-        moved: Option<(ArtifactPlace, ArtifactPlace)>,
+        moved: Option<(ArtifactAt, ArtifactAt)>,
+        /// The hero dropped on.
+        hero: u16,
         /// The position.
         at: u16,
     },
+}
+
+impl Asked {
+    /// The engine's commands the question's answer (`yes` or no) sends: a combination's assembly
+    /// or disassembly at its yes; a drop's move at either, the assembly after it at its yes
+    /// (empty: the drop put the artifact back); none for any other answer (a dismissal's yes is
+    /// the screen's own).
+    pub(crate) fn commands(self, yes: bool) -> Option<Vec<GameCommand>> {
+        let manage = |manage| GameCommand::Manage { manage };
+        match self {
+            Self::Assemble(hero, at) if yes => Some(vec![manage(Manage::Assemble { hero, at })]),
+            Self::Disassemble(hero, at) if yes => {
+                Some(vec![manage(Manage::Disassemble { hero, at })])
+            }
+            Self::Dropped { moved, hero, at } => {
+                let mut commands: Vec<GameCommand> = moved
+                    .map(|(from, to)| manage(Manage::Artifact { from, to }))
+                    .into_iter()
+                    .collect();
+                if yes {
+                    commands.push(manage(Manage::Assemble { hero, at }));
+                }
+                Some(commands)
+            }
+            _ => None,
+        }
+    }
+
+    /// The drop's move the question waits for, none for any other question.
+    pub(crate) fn pending(self) -> Option<GameCommand> {
+        match self {
+            Self::Dropped {
+                moved: Some((from, to)),
+                ..
+            } => Some(GameCommand::Manage {
+                manage: Manage::Artifact { from, to },
+            }),
+            _ => None,
+        }
+    }
 }
 
 /// The artifact held on the mouse's cursor (`held_artifact` 0x698A88; T3c2a, design §6.12): off the
@@ -192,6 +235,170 @@ pub struct Held {
     /// The worn position (the original's order) it is off, none for the backpack: a drop there
     /// puts it back, which the engine never saw leave.
     pub at: Option<usize>,
+}
+
+impl Held {
+    /// The artifact at worn position `p` (the original's order) of `screen` picked up (a left
+    /// press, 0x4DDEE7, the meeting's 0x5AF795): none for an empty or a locked position.
+    #[must_use]
+    pub fn worn(screen: &Screen, p: usize) -> Option<Self> {
+        let artifact = screen.artifacts.get(p).copied().flatten()?;
+        Some(Self {
+            artifact,
+            spell: screen.scrolls.get(p).copied().flatten(),
+            place: ArtifactPlace::Worn {
+                position: screen.positions.get(p).copied().unwrap_or(u16::MAX),
+            },
+            at: Some(p),
+        })
+    }
+
+    /// The artifact at backpack place `k` of `screen` picked up (0x4DE06B, the meeting's
+    /// 0x5AFA9D): none for an empty place.
+    #[must_use]
+    pub fn carried(screen: &Screen, k: usize) -> Option<Self> {
+        let &artifact = screen.backpack.get(k)?;
+        Some(Self {
+            artifact,
+            spell: screen.backpack_scrolls.get(k).copied().flatten(),
+            place: ArtifactPlace::Backpack {
+                index: u16::try_from(k).unwrap_or(u16::MAX),
+            },
+            at: None,
+        })
+    }
+
+    /// The artifact at worn position `p` of `screen` held after this one was dropped there (the
+    /// swap through the cursor, 0x4DDFDE, the meeting's 0x5AF94B): in the engine at this one's
+    /// place, where the move sends it back; none for an empty position.
+    #[must_use]
+    pub fn swapped(self, screen: &Screen, p: usize) -> Option<Self> {
+        let artifact = screen.artifacts.get(p).copied().flatten()?;
+        Some(Self {
+            artifact,
+            spell: screen.scrolls.get(p).copied().flatten(),
+            ..self
+        })
+    }
+
+    /// Its index in the backpack it is off, none when it is off a worn position.
+    #[must_use]
+    pub fn carried_at(&self) -> Option<usize> {
+        match self.place {
+            ArtifactPlace::Backpack { index } => Some(usize::from(index)),
+            ArtifactPlace::Worn { .. } => None,
+        }
+    }
+}
+
+/// The backpack rotated by an arrow (the hero screen's 77 and 78, 0x4DD46E and 0x4DD4E2; the
+/// meeting's 99 to 102, `hero_backpack_last_first` 0x4DBDB0 and `hero_backpack_first_last`
+/// 0x4DBE10: the last filled entry first, or the first last) as the engine's move of one artifact
+/// within it, for a backpack of `carried` shown (one held off it, `off` its index in the
+/// engine's, not counted): the engine's source and target indices and the held one's index after
+/// the move.
+#[must_use]
+pub(crate) fn rotation(
+    carried: usize,
+    off: Option<usize>,
+    last_first: bool,
+) -> (usize, usize, Option<usize>) {
+    let (from, to) = if last_first {
+        (carried - 1, 0)
+    } else {
+        (0, carried - 1)
+    };
+    // The shown backpack's index `c` in the engine's (the held one still there).
+    let engine = |c: usize| c + usize::from(off.is_some_and(|h| c >= h));
+    let source = engine(from);
+    match off {
+        Some(h) => {
+            let left = h - usize::from(source < h);
+            let target = if to <= left { to } else { to + 1 };
+            (source, target, Some(left + usize::from(target <= left)))
+        }
+        None => (source, to, None),
+    }
+}
+
+/// Whether an army slot holding `creature` shows the selection's frame (`hero_screen_army`
+/// 0x4D97F0, the meeting's `swap_army_frames` 0x5AEDC0): an empty one in the split mode alone;
+/// the selected one (`selected`) out of it alone; in it every other of the selected creature
+/// (`chosen`).
+#[must_use]
+pub(crate) fn framed(
+    creature: Option<u16>,
+    selected: bool,
+    chosen: Option<u16>,
+    split: bool,
+) -> bool {
+    match creature {
+        None => split,
+        Some(_) if selected => !split,
+        Some(c) => split && chosen == Some(c),
+    }
+}
+
+/// What a press on a slot holding `target` does with the stack of `chosen` selected (the hero
+/// screen's 0x4DD962, the meeting's `swap_army_click` 0x5AF40B): the selected slot again
+/// (`same`) its view; in the split mode or with Shift (`split`) an empty slot or one of the same
+/// creature the split dialog; else a move (a merge, a move or a swap).
+#[must_use]
+pub(crate) fn army_click(
+    same: bool,
+    target: Option<u16>,
+    chosen: Option<u16>,
+    split: bool,
+) -> ArmyClick {
+    if same {
+        ArmyClick::View
+    } else if split && (target.is_none() || target == chosen) {
+        ArmyClick::Split
+    } else {
+        ArmyClick::Move
+    }
+}
+
+/// What a press on an army slot does with a stack selected ([`army_click`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ArmyClick {
+    /// The selected stack's creature dialog.
+    View,
+    /// The split dialog of the selected stack and the slot.
+    Split,
+    /// The selected stack moved onto the slot.
+    Move,
+}
+
+/// The combination a drop asks the assembly of (`combination_prompt_after_equip` 0x4DC100, design
+/// §6.13) by what it does there (`dropped`, [`Screen::dropped`]'s), `remembered` the player's
+/// memory: a combination dropped remembered, nothing asked; a part completing its combination
+/// asked once, then remembered; none else.
+pub(crate) fn asked_after(dropped: Option<Dropped>, remembered: &mut BTreeSet<u32>) -> Option<u32> {
+    match dropped {
+        Some(Dropped::Whole(whole)) => {
+            remembered.insert(whole);
+            None
+        }
+        Some(Dropped::Completes(whole)) if remembered.insert(whole) => Some(whole),
+        _ => None,
+    }
+}
+
+/// The backpack's `refusal` of artifact `artifact` as its box says it (`backpack_refusal_text`
+/// 0x4E2ED0: GENRLTXT 153, else 154 with its name), centred.
+#[must_use]
+pub(crate) fn refused(refusal: Refusal, artifact: u32, texts: &Catalogue) -> Told {
+    let text = match refusal {
+        Refusal::Full => texts.text(BOX_FULL, &Args::new()),
+        Refusal::Large => {
+            let name = texts
+                .known(&alloc::format!("artifact.{artifact}"), &Args::new())
+                .unwrap_or_default();
+            texts.text(BOX_LARGE, &Args::new().text("artifact", &name))
+        }
+    };
+    Told::plain(text)
 }
 
 /// The screen on the map: its window and buttons' input, what it shows, the item under the mouse
@@ -216,17 +423,6 @@ pub struct Open {
     artifacts: bool,
     moved: bool,
     combinations: BTreeSet<u32>,
-}
-
-/// The split dialog `open`'s `answer` as the screen takes it: its OK's counts the engine's command
-/// (none when they are as before), its Cancel none; else (`Err`) its answer as it is.
-fn split_result(open: &split::Open, answer: SplitAnswer) -> Result<Option<GameCommand>, Answer> {
-    match answer {
-        SplitAnswer::Nothing => Err(Answer::Nothing),
-        SplitAnswer::Changed => Err(Answer::Changed),
-        SplitAnswer::Ok(after) => Ok(open.command(after)),
-        SplitAnswer::Cancel => Ok(None),
-    }
 }
 
 impl Open {
@@ -267,20 +463,7 @@ impl Open {
     /// engine's command sent at the answer, none while no drop's question shows.
     #[must_use]
     pub fn pending(&self) -> Option<GameCommand> {
-        let Asked::Dropped {
-            moved: Some((from, to)),
-            ..
-        } = self.asked
-        else {
-            return None;
-        };
-        let hero = self.screen.hero;
-        Some(GameCommand::Manage {
-            manage: Manage::Artifact {
-                from: ArtifactAt { hero, place: from },
-                to: ArtifactAt { hero, place: to },
-            },
-        })
+        self.asked.pending()
     }
 
     /// The combinations the player was asked of after a drop or equipped, these included
@@ -378,18 +561,7 @@ impl Open {
     pub fn moved(&mut self, point: [i32; 2], texts: &Catalogue) -> bool {
         self.point = point;
         if let Some(child) = &mut self.child {
-            return match child {
-                Child::Told(open) => open.moved(point) != Outcome::Nothing,
-                Child::Held(_) => false,
-                Child::Creature(open) => {
-                    let button = open.moved(point) != creature::Answer::Nothing;
-                    open.hover(&mut self.memory, point) || button
-                }
-                Child::Split(open) => {
-                    let button = open.dialog.moved(point) != SplitAnswer::Nothing;
-                    open.dialog.hover(point) || button
-                }
-            };
+            return child.moved(point, &mut self.memory);
         }
         if self.window.holds_mouse() {
             return self.window.moved(point) != Outcome::Nothing;
@@ -492,9 +664,10 @@ impl Open {
     fn right_asked(&self, id: u16) -> Asked {
         let p = usize::from(id.wrapping_sub(WORN));
         let position = self.screen.positions.get(p).copied().unwrap_or(u16::MAX);
+        let hero = self.screen.hero;
         match self.screen.asks.get(p).copied().flatten() {
-            Some(Ask::Disassemble) => Asked::Disassemble(position),
-            Some(Ask::Assemble(_)) => Asked::Assemble(position),
+            Some(Ask::Disassemble) => Asked::Disassemble(hero, position),
+            Some(Ask::Assemble(_)) => Asked::Assemble(hero, position),
             None => Asked::Nothing,
         }
     }
@@ -502,20 +675,11 @@ impl Open {
     /// The left press at `point` over what shows over the screen.
     fn child_press(&mut self, point: [i32; 2], texts: &Catalogue) -> Answer {
         match &mut self.child {
-            Some(Child::Told(open)) => {
-                let outcome = open.press(point);
-                self.box_answer(outcome)
+            Some(child) => {
+                let done = child.press(point);
+                self.done(done, texts)
             }
-            Some(Child::Creature(open)) => {
-                let answer = open.press(point);
-                self.creature_answer(answer, texts)
-            }
-            Some(Child::Split(open)) => {
-                let answer = open.dialog.press(point);
-                let result = split_result(open, answer);
-                self.split_done(result, texts)
-            }
-            Some(Child::Held(_)) | None => Answer::Nothing,
+            None => Answer::Nothing,
         }
     }
 
@@ -528,7 +692,7 @@ impl Open {
         if let Some(held) = self.held {
             return self.drop_worn(held, p, texts);
         }
-        let Some(artifact) = self.screen.artifacts.get(p).copied().flatten() else {
+        let Some(held) = Held::worn(&self.screen, p) else {
             return Answer::Nothing;
         };
         if p == CATAPULT_AT || p == BOOK_AT || !self.artifacts {
@@ -546,13 +710,7 @@ impl Open {
                 _ => Answer::Nothing,
             };
         }
-        let position = self.screen.positions.get(p).copied().unwrap_or(u16::MAX);
-        self.held = Some(Held {
-            artifact,
-            spell: self.screen.scrolls.get(p).copied().flatten(),
-            place: ArtifactPlace::Worn { position },
-            at: Some(p),
-        });
+        self.held = Some(held);
         self.artifact_changed();
         Answer::Refresh
     }
@@ -565,38 +723,25 @@ impl Open {
     /// combination dropped is remembered; a part that completes its combination there, when the
     /// player was not asked of it yet, asks its assembly first ([`assembly`], remembered), the
     /// screen under the box as before the drop: the move goes at the answer
-    /// ([`Self::box_answer`]).
+    /// ([`Self::box_closed`]).
     fn drop_worn(&mut self, held: Held, p: usize, texts: &Catalogue) -> Answer {
         if !self.screen.lit.get(p).copied().unwrap_or_default() {
             return Answer::Nothing;
         }
         let position = self.screen.positions.get(p).copied().unwrap_or(u16::MAX);
         let moved = (held.at != Some(p)).then_some((held.place, ArtifactPlace::Worn { position }));
-        self.held = moved.and_then(|_| {
-            self.screen
-                .artifacts
-                .get(p)
-                .copied()
-                .flatten()
-                .map(|artifact| Held {
-                    artifact,
-                    spell: self.screen.scrolls.get(p).copied().flatten(),
-                    ..held
-                })
-        });
+        self.held = moved.and_then(|_| held.swapped(&self.screen, p));
         self.artifact_changed();
-        match self.screen.dropped.get(p).copied().flatten() {
-            Some(Dropped::Whole(whole)) => {
-                self.combinations.insert(whole);
-            }
-            Some(Dropped::Completes(whole)) if self.combinations.insert(whole) => {
-                self.asked = Asked::Dropped {
-                    moved,
-                    at: position,
-                };
-                return Answer::Open(Opening::Told(assembly(texts, whole), Style::OkCancel));
-            }
-            _ => {}
+        let dropped = self.screen.dropped.get(p).copied().flatten();
+        if let Some(whole) = asked_after(dropped, &mut self.combinations) {
+            let hero = self.screen.hero;
+            let at = |place| ArtifactAt { hero, place };
+            self.asked = Asked::Dropped {
+                moved: moved.map(|(from, to)| (at(from), at(to))),
+                hero,
+                at: position,
+            };
+            return Answer::Open(Opening::Told(assembly(texts, whole), Style::OkCancel));
         }
         match moved {
             Some((from, to)) => self.artifact_move(from, to),
@@ -611,17 +756,13 @@ impl Open {
         if let Some(held) = self.held {
             return self.drop_backpack(held, k, texts);
         }
-        let Some(&artifact) = self.screen.backpack.get(k).filter(|_| self.artifacts) else {
+        if !self.artifacts {
+            return Answer::Nothing;
+        }
+        let Some(held) = Held::carried(&self.screen, k) else {
             return Answer::Nothing;
         };
-        self.held = Some(Held {
-            artifact,
-            spell: self.screen.backpack_scrolls.get(k).copied().flatten(),
-            place: ArtifactPlace::Backpack {
-                index: u16::try_from(k).unwrap_or(u16::MAX),
-            },
-            at: None,
-        });
+        self.held = Some(held);
         self.artifact_changed();
         Answer::Refresh
     }
@@ -633,17 +774,11 @@ impl Open {
     /// MCL-Q205), the cursor the default. Back where it was off, no command.
     fn drop_backpack(&mut self, held: Held, k: usize, texts: &Catalogue) -> Answer {
         if let Some(refusal) = self.screen.refusal {
-            let text = match refusal {
-                Refusal::Full => texts.text(BOX_FULL, &Args::new()),
-                Refusal::Large => {
-                    let name = texts
-                        .known(&alloc::format!("artifact.{}", held.artifact), &Args::new())
-                        .unwrap_or_default();
-                    texts.text(BOX_LARGE, &Args::new().text("artifact", &name))
-                }
-            };
             self.asked = Asked::Nothing;
-            return Answer::Open(Opening::Told(Told::plain(text), Style::Ok));
+            return Answer::Open(Opening::Told(
+                refused(refusal, held.artifact, texts),
+                Style::Ok,
+            ));
         }
         self.held = None;
         let index = u16::try_from(k.min(self.screen.carried)).unwrap_or(u16::MAX);
@@ -664,22 +799,8 @@ impl Open {
         if n <= PLACES || !self.artifacts {
             return Answer::Nothing;
         }
-        let (from, to) = if last_first { (n - 1, 0) } else { (0, n - 1) };
-        let off = self.held.and_then(|held| match held.place {
-            ArtifactPlace::Backpack { index } => Some(usize::from(index)),
-            ArtifactPlace::Worn { .. } => None,
-        });
-        // The shown backpack's index `c` in the engine's (the held one still there).
-        let engine = |c: usize| c + usize::from(off.is_some_and(|h| c >= h));
-        let source = engine(from);
-        let (target, after) = match off {
-            Some(h) => {
-                let left = h - usize::from(source < h);
-                let target = if to <= left { to } else { to + 1 };
-                (target, Some(left + usize::from(target <= left)))
-            }
-            None => (to, None),
-        };
+        let off = self.held.and_then(|held| held.carried_at());
+        let (source, target, after) = rotation(n, off, last_first);
         if let (Some(held), Some(index)) = (&mut self.held, after) {
             held.place = ArtifactPlace::Backpack {
                 index: u16::try_from(index).unwrap_or(u16::MAX),
@@ -734,56 +855,51 @@ impl Open {
             return Answer::Changed;
         };
         self.after = Some(Some(id));
-        if selected == slot {
-            self.split = false;
-            let stacks = self.screen.army.iter().flatten().count();
-            return Answer::Open(Opening::Creature {
-                slot,
-                dismiss: stacks > 1,
-                held: false,
-            });
+        let creature = |s: u8| stack(s).map(|(c, _)| c);
+        let click = army_click(
+            selected == slot,
+            creature(slot),
+            creature(selected),
+            self.split || shift,
+        );
+        match click {
+            ArmyClick::View => {
+                self.split = false;
+                let stacks = self.screen.army.iter().flatten().count();
+                Answer::Open(Opening::Creature {
+                    slot,
+                    dismiss: stacks > 1,
+                    held: false,
+                })
+            }
+            ArmyClick::Split => {
+                self.split = false;
+                Answer::Open(Opening::Split(Shared::from((
+                    self.screen.hero,
+                    selected,
+                    slot,
+                ))))
+            }
+            ArmyClick::Move => {
+                let at = |s: u8| At::from((self.screen.hero, s)).slot();
+                Answer::Command(GameCommand::Manage {
+                    manage: Manage::Army {
+                        command: ArmyCommand::Move {
+                            from: at(selected),
+                            to: at(slot),
+                        },
+                    },
+                })
+            }
         }
-        let same = stack(slot)
-            .zip(stack(selected))
-            .is_some_and(|((a, _), (b, _))| a == b);
-        if (self.split || shift) && (stack(slot).is_none() || same) {
-            self.split = false;
-            return Answer::Open(Opening::Split(Shared::from((
-                self.screen.hero,
-                selected,
-                slot,
-            ))));
-        }
-        let at = |s: u8| At::from((self.screen.hero, s)).slot();
-        Answer::Command(GameCommand::Manage {
-            manage: Manage::Army {
-                command: ArmyCommand::Move {
-                    from: at(selected),
-                    to: at(slot),
-                },
-            },
-        })
     }
 
     /// The left button released: what shows over the screen takes it; else the button it held
     /// clicks ([`Self::clicked`]).
     pub fn release(&mut self, texts: &Catalogue) -> Answer {
-        match &mut self.child {
-            Some(Child::Told(open)) => {
-                let outcome = open.release();
-                return self.box_answer(outcome);
-            }
-            Some(Child::Creature(open)) => {
-                let answer = open.release();
-                return self.creature_answer(answer, texts);
-            }
-            Some(Child::Split(open)) => {
-                let answer = open.dialog.release();
-                let result = split_result(open, answer);
-                return self.split_done(result, texts);
-            }
-            Some(Child::Held(_)) => return Answer::Nothing,
-            None => {}
+        if let Some(child) = &mut self.child {
+            let done = child.release();
+            return self.done(done, texts);
         }
         let outcome = self.window.release();
         let answer = self.window_answer(outcome, texts);
@@ -820,33 +936,9 @@ impl Open {
     /// split dialog's; Enter the OK's and Escape the Cancel's of a box or the creature dialog over
     /// the screen; else a button's hotkey goes down (L, T, B, D, Q; Enter and Escape Exit's).
     pub fn key(&mut self, scan: Scan, by: &str, texts: &Catalogue) -> Answer {
-        let key = match scan.code {
-            RETURN => Some(Key::Ok),
-            ESCAPE => Some(Key::Cancel),
-            _ => None,
-        };
-        match &mut self.child {
-            Some(Child::Split(open)) => {
-                let answer = open.dialog.key(scan, by);
-                let result = split_result(open, answer);
-                return self.split_done(result, texts);
-            }
-            Some(Child::Told(open)) => {
-                let Some(key) = key else {
-                    return Answer::Nothing;
-                };
-                let outcome = open.key(key, by);
-                return self.box_answer(outcome);
-            }
-            Some(Child::Creature(open)) => {
-                let Some(key) = key else {
-                    return Answer::Nothing;
-                };
-                let answer = open.key(key, by);
-                return self.creature_answer(answer, texts);
-            }
-            Some(Child::Held(_)) => return Answer::Nothing,
-            None => {}
+        if let Some(child) = &mut self.child {
+            let done = child.key(scan, by);
+            return self.done(done, texts);
         }
         let id = match scan.code {
             RETURN | ESCAPE => EXIT,
@@ -865,37 +957,22 @@ impl Open {
 
     /// A key up (`by`): the button its key held clicks.
     pub fn key_up(&mut self, by: &str, texts: &Catalogue) -> Answer {
-        match &mut self.child {
-            Some(Child::Split(open)) => {
-                let answer = open.dialog.key_up(by);
-                let result = split_result(open, answer);
-                self.split_done(result, texts)
-            }
-            Some(Child::Told(open)) => {
-                let outcome = open.key_up(by);
-                self.box_answer(outcome)
-            }
-            Some(Child::Creature(open)) => {
-                let answer = open.key_up(by);
-                self.creature_answer(answer, texts)
-            }
-            Some(Child::Held(_)) => Answer::Nothing,
-            None => {
-                let outcome = self.window.key_up(by);
-                self.window_answer(outcome, texts)
-            }
+        if let Some(child) = &mut self.child {
+            let done = child.key_up(by);
+            return self.done(done, texts);
         }
+        let outcome = self.window.key_up(by);
+        self.window_answer(outcome, texts)
     }
 
     /// A character typed (the window's text input): the split dialog's focused edit's.
     pub fn typed(&mut self, c: char, texts: &Catalogue) -> Answer {
         match &mut self.child {
-            Some(Child::Split(open)) => {
-                let answer = open.dialog.typed(c);
-                let result = split_result(open, answer);
-                self.split_done(result, texts)
+            Some(child) => {
+                let done = child.typed(c);
+                self.done(done, texts)
             }
-            _ => Answer::Nothing,
+            None => Answer::Nothing,
         }
     }
 
@@ -962,87 +1039,63 @@ impl Open {
         Answer::Changed
     }
 
-    /// The box's `outcome`: its close ends the press; a question's answer does what it asked.
-    /// A combination's yes is the engine's command, the spell points' text kept across it
-    /// (`hero_screen_redraw_stats` after it, MCL-Q206); a drop's question sends the drop's move
-    /// at either answer and the assembly after it at a yes (a drop back where the artifact was
-    /// off moves nothing: the assembly alone, or the screen laid out again).
-    fn box_answer(&mut self, outcome: Outcome) -> Answer {
-        match outcome {
-            Outcome::Nothing => Answer::Nothing,
-            Outcome::Changed => Answer::Changed,
-            Outcome::Closed(id) => {
-                self.child = None;
-                let pending = self.pending();
-                let asked = core::mem::replace(&mut self.asked, Asked::Nothing);
-                let yes = id == message::YES;
-                let hero = self.screen.hero;
-                let manage = |manage| GameCommand::Manage { manage };
-                let assemble = |at| manage(Manage::Assemble { hero, at });
-                match asked {
-                    Asked::Dismiss if yes => Answer::Dismiss,
-                    Asked::Assemble(at) if yes => {
-                        self.moved = true;
-                        Answer::Command(assemble(at))
-                    }
-                    Asked::Disassemble(at) if yes => {
-                        self.moved = true;
-                        Answer::Command(manage(Manage::Disassemble { hero, at }))
-                    }
-                    Asked::Dropped { at, .. } => {
-                        let mut commands: Vec<GameCommand> = pending.into_iter().collect();
-                        if yes {
-                            commands.push(assemble(at));
-                        }
-                        match commands.len() {
-                            0 => Answer::Refresh,
-                            1 => commands.pop().map_or(Answer::Refresh, Answer::Command),
-                            _ => Answer::Commands(commands),
-                        }
-                    }
-                    _ => Answer::Changed,
-                }
-            }
-        }
-    }
-
-    /// The creature dialog's `answer`: its close ends the press (nothing selected after it),
-    /// its dismissal is the engine's command.
-    fn creature_answer(&mut self, answer: creature::Answer, texts: &Catalogue) -> Answer {
-        match answer {
-            creature::Answer::Nothing => Answer::Nothing,
-            creature::Answer::Changed => Answer::Changed,
-            creature::Answer::Closed(_) => {
+    /// What shows over the screen `done` with an input: a box's close ends the press, a
+    /// question's answer doing what it asked ([`Self::box_closed`]); the creature dialog's close
+    /// ends the press (nothing selected after it), its dismissal is the engine's command; the
+    /// split dialog's OK its command, or the press's end when it has none.
+    fn done(&mut self, done: Done, texts: &Catalogue) -> Answer {
+        match done {
+            Done::Nothing => Answer::Nothing,
+            Done::Changed => Answer::Changed,
+            Done::Closed(id) => self.box_closed(id),
+            Done::Viewed => {
                 self.child = None;
                 // The refresh after it (0x4DDA57): the spell points drawn again too.
                 self.mana_drawn(texts);
                 self.pending_end(texts);
                 Answer::Changed
             }
-            creature::Answer::Dismissed(command) => {
+            Done::Dismissed(command) => {
                 self.child = None;
                 Answer::Command(command)
+            }
+            Done::Split(command) => {
+                self.child = None;
+                match command {
+                    Some(command) => Answer::Command(command),
+                    None => {
+                        self.pending_end(texts);
+                        Answer::Changed
+                    }
+                }
             }
         }
     }
 
-    /// The split dialog's `result`: its OK's command, or the press's end when it has none.
-    fn split_done(
-        &mut self,
-        result: Result<Option<GameCommand>, Answer>,
-        texts: &Catalogue,
-    ) -> Answer {
-        let command = match result {
-            Ok(command) => command,
-            Err(answer) => return answer,
-        };
+    /// A box closed by its button `id`: a question's answer does what it asked. A combination's
+    /// yes is the engine's command, the spell points' text kept across it
+    /// (`hero_screen_redraw_stats` after it, MCL-Q206); a drop's question sends the drop's move
+    /// at either answer and the assembly after it at a yes (a drop back where the artifact was
+    /// off moves nothing: the assembly alone, or the screen laid out again).
+    fn box_closed(&mut self, id: u16) -> Answer {
         self.child = None;
-        match command {
-            Some(command) => Answer::Command(command),
-            None => {
-                self.pending_end(texts);
+        let asked = core::mem::replace(&mut self.asked, Asked::Nothing);
+        let yes = id == message::YES;
+        if asked == Asked::Dismiss {
+            return if yes {
+                Answer::Dismiss
+            } else {
                 Answer::Changed
-            }
+            };
+        }
+        let Some(mut commands) = asked.commands(yes) else {
+            return Answer::Changed;
+        };
+        self.moved = true;
+        match commands.len() {
+            0 => Answer::Refresh,
+            1 => commands.pop().map_or(Answer::Refresh, Answer::Command),
+            _ => Answer::Commands(commands),
         }
     }
 
@@ -1145,12 +1198,7 @@ impl Open {
         let chosen = selected.and_then(creature);
         let states = &mut self.window.message.shown.states;
         for s in 0..SLOTS {
-            let shown = match (creature(s), selected) {
-                (None, _) => self.split,
-                (Some(_), Some(at)) if at == s => !self.split,
-                (Some(c), Some(_)) => self.split && chosen == Some(c),
-                (Some(_), None) => false,
-            };
+            let shown = framed(creature(s), selected == Some(s), chosen, self.split);
             let id = FRAMES + u16::try_from(s).unwrap_or(u16::MAX);
             states.entry(id).or_default().hidden = !shown;
         }
@@ -1181,7 +1229,142 @@ impl Open {
     }
 }
 
+/// What an input did to what shows over a screen ([`Child`]'s inputs; the hero screen's and,
+/// since E24 M6 T4b2b, the meeting's): the screen acts on it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Done {
+    /// Nothing.
+    Nothing,
+    /// It changed: draw it again.
+    Changed,
+    /// A box closed by its button of this id (a question's yes `message::YES`).
+    Closed(u16),
+    /// The creature dialog closed without a dismissal.
+    Viewed,
+    /// The creature dialog's dismissal said yes: the engine's command.
+    Dismissed(GameCommand),
+    /// The split dialog's OK (its command, none when its counts are as before) or Cancel (none).
+    Split(Option<GameCommand>),
+}
+
+/// A box's `outcome` as done.
+const fn boxed(outcome: Outcome) -> Done {
+    match outcome {
+        Outcome::Nothing => Done::Nothing,
+        Outcome::Changed => Done::Changed,
+        Outcome::Closed(id) => Done::Closed(id),
+    }
+}
+
+/// The creature dialog's `answer` as done.
+fn viewed(answer: creature::Answer) -> Done {
+    match answer {
+        creature::Answer::Nothing => Done::Nothing,
+        creature::Answer::Changed => Done::Changed,
+        creature::Answer::Closed(_) => Done::Viewed,
+        creature::Answer::Dismissed(command) => Done::Dismissed(command),
+    }
+}
+
+/// The split dialog `open`'s `answer` as done: its OK's counts the engine's command (none when
+/// they are as before), its Cancel none.
+fn split(open: &split::Open, answer: SplitAnswer) -> Done {
+    match answer {
+        SplitAnswer::Nothing => Done::Nothing,
+        SplitAnswer::Changed => Done::Changed,
+        SplitAnswer::Ok(after) => Done::Split(open.command(after)),
+        SplitAnswer::Cancel => Done::Split(None),
+    }
+}
+
 impl Child {
+    /// The left button pressed at `point` (a held one takes nothing).
+    pub fn press(&mut self, point: [i32; 2]) -> Done {
+        match self {
+            Self::Told(open) => boxed(open.press(point)),
+            Self::Creature(open) => viewed(open.press(point)),
+            Self::Split(open) => {
+                let answer = open.dialog.press(point);
+                split(open, answer)
+            }
+            Self::Held(_) => Done::Nothing,
+        }
+    }
+
+    /// The left button released.
+    pub fn release(&mut self) -> Done {
+        match self {
+            Self::Told(open) => boxed(open.release()),
+            Self::Creature(open) => viewed(open.release()),
+            Self::Split(open) => {
+                let answer = open.dialog.release();
+                split(open, answer)
+            }
+            Self::Held(_) => Done::Nothing,
+        }
+    }
+
+    /// A key down by the original's scan code `scan` (`by` the key whose release clicks): the
+    /// split dialog's own; Enter the OK's and Escape the Cancel's of a box or the creature
+    /// dialog.
+    pub fn key(&mut self, scan: Scan, by: &str) -> Done {
+        let key = match scan.code {
+            RETURN => Some(Key::Ok),
+            ESCAPE => Some(Key::Cancel),
+            _ => None,
+        };
+        match (self, key) {
+            (Self::Split(open), _) => {
+                let answer = open.dialog.key(scan, by);
+                split(open, answer)
+            }
+            (Self::Told(open), Some(key)) => boxed(open.key(key, by)),
+            (Self::Creature(open), Some(key)) => viewed(open.key(key, by)),
+            _ => Done::Nothing,
+        }
+    }
+
+    /// The key `by` released: the button it held clicks.
+    pub fn key_up(&mut self, by: &str) -> Done {
+        match self {
+            Self::Told(open) => boxed(open.key_up(by)),
+            Self::Creature(open) => viewed(open.key_up(by)),
+            Self::Split(open) => {
+                let answer = open.dialog.key_up(by);
+                split(open, answer)
+            }
+            Self::Held(_) => Done::Nothing,
+        }
+    }
+
+    /// A character typed: the split dialog's focused edit's.
+    pub fn typed(&mut self, c: char) -> Done {
+        match self {
+            Self::Split(open) => {
+                let answer = open.dialog.typed(c);
+                split(open, answer)
+            }
+            _ => Done::Nothing,
+        }
+    }
+
+    /// The mouse moved to `point` (a held one takes nothing; the creature dialog's status line
+    /// with `memory`, the screen's): whether anything changed.
+    pub fn moved(&mut self, point: [i32; 2], memory: &mut Memory) -> bool {
+        match self {
+            Self::Told(open) => open.moved(point) != Outcome::Nothing,
+            Self::Held(_) => false,
+            Self::Creature(open) => {
+                let button = open.moved(point) != creature::Answer::Nothing;
+                open.hover(memory, point) || button
+            }
+            Self::Split(open) => {
+                let button = open.dialog.moved(point) != SplitAnswer::Nothing;
+                open.dialog.hover(point) || button
+            }
+        }
+    }
+
     /// Its draw list (a creature dialog's with its question over it), the player's colours from
     /// `players` (the meeting's too, T4b2a).
     #[must_use]
