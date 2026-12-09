@@ -53,7 +53,7 @@ use h3_map_view::damage::{Held, tidy};
 use h3_map_view::engine::{Creatures, GameRecord, Leveled, Live, REVISIT};
 use h3_map_view::finds::HeroShown;
 use h3_map_view::keys::{Command, Context, Keys, Playback, refuse_shift};
-use h3_map_view::live::Stack;
+use h3_map_view::live::{Stack, Status};
 use h3_map_view::notice::{self, Notice};
 use h3_map_view::reach::{Closing, Fought, Hosted, Pick, Reach, TownOpened};
 use h3_map_view::replay::{Change, Replay};
@@ -783,34 +783,66 @@ fn host_ms(win: &Window) -> u64 {
     win.ticks_ns() / 1_000_000
 }
 
+/// The report's line of the turns `added` grafted on at `g` (E24 M8 T5b1): each another
+/// player's (its colour, its walks so far, an open one marked) or the viewer's own; none when
+/// nothing was added.
+fn told_since(added: &[NextTurn], g: u32) -> Option<String> {
+    let turns: Vec<String> = added
+        .iter()
+        .map(|n| match n.turn.status {
+            Status::Turn(_) => {
+                let open = if n.open { ", open" } else { "" };
+                format!("colour {}: {} walks{open}", n.turn.player, n.walks.len())
+            }
+            _ => "the viewer's".to_owned(),
+        })
+        .collect();
+    (!turns.is_empty()).then(|| format!("{g} ms: turns told since: {}", turns.join("; ")))
+}
+
 /// The turns a server's host told since grafted onto `start`'s (E24 M8 T5b1, design-m8 §8.20):
-/// `turns` the record's, `known` of them `start`'s; when its last is open (another player's turn
-/// under way) the record's one there grown ([`timeline::grows`]), its walks and close taken. What
-/// the replay takes ([`Replay::grow_turns`]): the open one grown first, then the turns after it;
-/// none when nothing is new.
+/// `turns` the record's, `known` the view's turns of which `vanished` the record no longer lists.
+/// When the view's last is open (another player's turn under way) the record's one there grown
+/// ([`timeline::grows`]), its walks and close taken; one with no walk seen that the record no
+/// longer lists (its close keeps no table: no walk the viewer saw) closed once a turn after it
+/// came, counted among the vanished. What the replay takes ([`Replay::grow_turns`]): the open one
+/// grown first, then the turns after it; none when nothing is new.
 ///
 /// # Errors
-/// The record's turn there does not grow the open one.
-fn grafted(start: &mut Start, turns: &[NextTurn], known: usize) -> Result<Vec<NextTurn>, String> {
+/// The record's turn there is another than the open one with walks.
+fn grafted(
+    start: &mut Start,
+    turns: &[NextTurn],
+    (known, vanished): (usize, &mut usize),
+) -> Result<Vec<NextTurn>, String> {
+    let known = known.saturating_sub(*vanished);
     let Some(open) = start.turns.last_mut().filter(|n| n.open) else {
         let added = turns.get(known..).unwrap_or_default().to_vec();
         start.turns.extend_from_slice(&added);
         return Ok(added);
     };
     let grown = turns.get(known.saturating_sub(1)..).unwrap_or_default();
-    let Some((first, rest)) = grown
-        .split_first()
-        .filter(|(first, _)| timeline::grows(open, first))
-    else {
-        return Err("another player's turn told since does not grow the one shown".to_owned());
-    };
-    if rest.is_empty() && first.open && first.walks == open.walks {
-        return Ok(Vec::new());
+    match grown.split_first() {
+        Some((first, rest)) if timeline::grows(open, first) => {
+            if rest.is_empty() && first.open && first.walks == open.walks {
+                return Ok(Vec::new());
+            }
+            open.walks.clone_from(&first.walks);
+            open.open = first.open;
+            start.turns.extend_from_slice(rest);
+            Ok(grown.to_vec())
+        }
+        Some(_) if open.walks.is_empty() => {
+            open.open = false;
+            let mut added = vec![open.clone()];
+            added.extend_from_slice(grown);
+            start.turns.extend_from_slice(grown);
+            *vanished += 1;
+            Ok(added)
+        }
+        None => Ok(Vec::new()),
+        Some(_) => Err("another player's turn told since does not grow the one shown".to_owned()),
     }
-    open.walks.clone_from(&first.walks);
-    open.open = first.open;
-    start.turns.extend_from_slice(rest);
-    Ok(grown.to_vec())
 }
 
 /// The facings of the view's heroes as far as `replay` ran, by hero id (`ids`: each start hero's
@@ -1703,6 +1735,9 @@ pub(crate) fn window(
     let mut polls = false;
     let mut waits = false;
     let mut ended_turn: Option<Ended> = None;
+    // Another player's turns grafted on that the record no longer lists (E24 M8 T5b1: closed with
+    // no walk the viewer saw): the view's turns past the record's.
+    let mut vanished = 0_usize;
     'run: loop {
         let now = win.ticks_ns();
         if stop_ns.is_some_and(|s| now.saturating_sub(started) >= s) {
@@ -2175,8 +2210,9 @@ pub(crate) fn window(
                 let g = clock
                     .ms(win.ticks_ns())
                     .max(shown.as_ref().map_or(0, |f| f.change.t).saturating_add(1));
-                let added =
-                    grafted(&mut start, &turns, known).map_err(|why| format!("{g} ms: {why}"))?;
+                let added = grafted(&mut start, &turns, (known, &mut vanished))
+                    .map_err(|why| format!("{g} ms: {why}"))?;
+                lines.extend(told_since(&added, g));
                 match (replay.turns_asked(), added.is_empty()) {
                     (_, true) => {}
                     (Some(t), false) => replay.add_turns(t, &added),

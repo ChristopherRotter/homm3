@@ -1365,6 +1365,11 @@ fn what_grows_an_open_turn() {
     let mut fewer = whole[0].clone();
     fewer.walks.clear();
     assert!(!grows(&open.turns[0], &fewer));
+    // Another player's turn (none of its walks known): not this one grown.
+    let mut none = open.turns[0].clone();
+    none.walks.clear();
+    assert!(grows(&none, &whole[0]));
+    assert!(!grows(&none, &whole[1]));
     let mut ended = whole[0].clone();
     ended.walks[0].ends = vec![End {
         after: 1,

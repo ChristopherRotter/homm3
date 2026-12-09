@@ -2503,11 +2503,14 @@ fn steps_from(walk: &Steps, from: usize) -> impl Iterator<Item = (Hero, bool, Op
 }
 
 /// Whether `grown` is the open turn `known` grown (E24 M8 T5b1, design-m8 §8.20: a server's
-/// record read again): the known walks but the last the same, the last one's steps and moves'
-/// ends extended (the same hero walking on), new walks after it. The rest of its facts are the
-/// known turn's ([`Loop::grow_turns`] keeps them).
+/// record read again): the same player's, the known walks but the last the same, the last one's
+/// steps and moves' ends extended (the same hero walking on), new walks after it. The rest of its
+/// facts are the known turn's ([`Loop::grow_turns`] keeps them).
 #[must_use]
 pub fn grows(known: &NextTurn, grown: &NextTurn) -> bool {
+    if known.turn.player != grown.turn.player {
+        return false;
+    }
     let k = known.walks.len();
     let Some(rest) = k.checked_sub(1) else {
         return true;
