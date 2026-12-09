@@ -36,7 +36,7 @@ lane HANDOFF's (three sessions).
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** **T4b1's** (`map-client/e24-m6-t4b1`): watch it until it merges.
+- **Open pull requests:** **#1569** (T4b1, `map-client/e24-m6-t4b1`): watch it until it merges.
 
 ## Recent sessions
 
@@ -45,7 +45,7 @@ lane HANDOFF's (three sessions).
   check's ballast re-balanced before each recording). T4b cut with the user (T4b1 to T4b4; the
   ally's facts `cross-lane`, consented). Read `swap_screen_create` whole (its items by one reader
   sub-agent), the open, the refreshes and the hover; built `h3_map_view::meeting`, `h3-map-view
-  meeting`, `h3map.py meeting`; twenty-six recordings exact at the first round. PR (T4b1's).
+  meeting`, `h3map.py meeting`; twenty-six recordings exact at the first round. PR #1569.
 
 - **2026-12-09, M6 T4a** (the PC's originals staged first, the PC gone soon after; the setup's
   clients baseline stopped after the tree was edited under it, CI's green runs on `master` taken;
