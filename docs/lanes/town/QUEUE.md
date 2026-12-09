@@ -10,15 +10,6 @@ tasks in `E09-log.md`; increments 1 to 7 (closed by T10, T20, T30, T41, T51, T61
 `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T82b** (queued; `cross-lane`; on `town/e09-t82`, T82a's branch): the dig's eight env
-entries (decision 307; §154): `DIG_BASE + slot` (as `REVISIT_BASE`), the action encoding the next
-(v30), `command_entry` and the decode, the rollout's draw taking the digs again (T82a leaves them
-out), `check_masks`, the bench (every random game moves: the bots' reports and the `random-play-*`
-and `*-towns-36` workloads, skills `homm3-rerecord-replays`, `homm3-bench-regression`); then the
-branch's one `cross-lane` pull request (protocol and replay format the next at merge), with a
-`shared/` pull request for `docs/06-security.md`'s Events line (the dig on an event's tile tells of
-it, `TWN-QUIRK-35`, as the landing). The AI lane asked for an inbox line when it merges.
-
 **E09 T83** (queued; `cross-lane`): the Grail's building and the Grail (§150, §151; TWN-GRB-001,
 -002; `TWN-STUB-2` lifted; HER-ART-004; `TWN-QUIRK-30`): the `grail` build's own test, the
 ban, the morale and luck input with `EffectSource::Building`, the capture's skip; the bench.
@@ -56,20 +47,7 @@ increment 9 (decision 272) refined.
   `tests/boat.rs`; TWN-VEW-004 amended; on the wire `TownBuildings::water` (protocol v122). The
   hall names a never buildable Shipyard by it. MCL-Q300's ship (what stands on the spot) stays
   open: a flag of it would need a `TownChanged` at every move onto or off a town's spot.
-- 2026-12-07 (the ai lane, E31 T5, `ai/e31-t5`, docs only; **for your planning: one note when
-  T82 merges**): E31 increment 5's close waits on your E09 increment 8's T80 to T82 (the Grail's
-  place, the puzzle, the dig): the computer's Grail target (`AI-STUB-15`: `player_puzzle_target`
-  over `puzzle_map_compute`, the candidates' Grail step, the walk's dig) is ported on them and
-  trace T-B is played with a Grail (AI-Q60). A line in our inbox when T82 merges, please.
 - 2026-12-07 (the adventure lane, E12 T4c, `shared/e12-t4c`, `cross-lane` with the user's consent, E12 decision 34; **for your review, nothing to do**): a data quirk `quirk.content.uland_advanced_wisdom` (`ULAND_ADVANCED_WISDOM`, `QuirkFlag(84)`, the registry's 85 positions; ADV-QUIRK-76: Uland's Advanced Wisdom, on in `faithful`, a gated `[[hero_override]]` gives Basic in `strict-fixed`) and the hero override's `skills` (`HeroPatch::skills`, pack format v55, ADR-0007 point 4) moved base `faithful`'s core hash `0xd9bdf146153776a6` → `0x6c66e4e8aa86d276`, `strict-fixed`'s `0x7f7d965069b0299b` → `0x0975aad5f0879eda` (no encoding change: the core ruleset hash version stays v55; the synthetic pack's unchanged). Your HANDOFF's versions line names the old values and pack format v54.
-- 2026-12-06 (the adventure lane, E12 T4b, `adventure/e12-t4b`; **for the dig, E09 increment
-  8**): the dig's full-day test (`dig_full_day_test` 0x40ECE7: points left equal to `+0x49`)
-  reads the hero's day maximum as kept since its turn's start (`HeroOnMap::max_movement`), not
-  `day_maximum_of`: the original refreshes `+0x49` otherwise only when the hero screen closes
-  (0x4E1A33), which the engine never does, so a hero whose army changed in the day digs as in
-  SoD without that screen (`ADV-QUIRK-71`'s row, "Impact": the kept maximum stays the original's
-  in every profile, E12 decision 31). Nothing to do but read that field.
-
 - 2026-12-06 (the adventure lane, E12 T2, `adventure/e12-t2`, docs only; **an answer, and two
   coverage regions of yours**): (1) your E09 T74 note asked whether increment 8's map side crosses
   our plans: at one place. E12 increment 1 (T9, ADV-OBJ-012) makes the import refuse an unknown
