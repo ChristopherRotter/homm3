@@ -46,7 +46,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`, `-31` (Auto Combat over the wire only since T4b), `-32` (a re-join inside a battle, T8).
   Next ids **MCL-Q101**, **MCL-STUB-33**.
-- **Open pull requests** (2026-12-09): T4c's (`map-client/e24-m8-t4c`, the map client only, not
+- **Open pull requests** (2026-12-09): T4c's #1587 (`map-client/e24-m8-t4c`, the map client only, not
   cross-lane): watch it until it merges (T4b's #1584 and its `shared/` #1582 merged).
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
@@ -80,7 +80,7 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   `Remote::rejoin`, `connect --drop --record` (the record checked against the server's at the
   end); loopback tests against an in-process re-run of the game; the runner drops Blue on day 5.
   Found: `judgement_day`'s pinned hash moved on `master` with E12 T14a's state hash v34 (#1575):
-  re-pinned. `MCL-STUB-32`.
+  re-pinned. `MCL-STUB-32`. PR #1587.
 
 - **2026-12-09, E24 M8 T4b** (kept whole by the user). The creator's computer colours (protocol
   v132), the operator's pinned `seeds` (`shared/` #1582), the script over the wire, `connect

@@ -790,3 +790,4 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   re-joins at once (`re-joined after message 349: 4 since`); both reports end with their records
   the server's from message 1 (Red 633 messages, Blue 612, about 260 KB each, under the server's
   512 KiB bound) and the counts lines of T4b unchanged; the server's journal holds Blue's `Back`.
+  PR #1587.
