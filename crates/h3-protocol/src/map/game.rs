@@ -42,19 +42,19 @@ use h3_kernel::handle::Handle;
 
 use crate::wire::WireU64;
 use crate::wire::game::{
-    Adventure, AdventureReveal, AltarItem, AltarStack, AltarWindow, Amount, ArmyStack, Artifact,
-    ArtifactSale, Boat, Bonuses, Choice, ChoiceKind, Conditions, Decision, Defeat, DefeatReason,
-    EndReason, Formation, GameObservation, GameResult, GameReveal, Garrison, GarrisonHero,
-    GarrisonStack, Goal, GoalKind, Guards, GuardsSeen, GuildHero, GuildPart, GuildPlayer,
-    GuildRanking, GuildRow, Handicap, HeroDetails, HeroFacts, HeroInfo, HeroLook, HeroLooks,
-    HillFortRow, HillFortState, HillFortWindow, Hire, HireCreature, HireSeen, HireTarget,
-    HiredPart, Known, KnownObject as WireKnownObject, LevelUp, Loss, LossKind, LostView, Lot,
-    MapGarrison, MapHero, MarketScreen, MarketSeen, MarketWindow, MeetingPart, Monster, Month,
-    ObeliskCount, Object, ObjectRef, Offer, OfferKind, OfferLevels, OwnLook, OwnMapHero, Pictures,
-    Player, Pos, PrimarySkill, ResourceLot, RevealedArea, RevealedView, SaleLots, Score,
-    SkillLevel, SlotState, StackFacts, StartBonus, StockEntry, Summoned, TavernHero,
-    TavernHeroHead, TavernPart, ThievesGuild, Tile, Town, TownBuildings, TownOwnerFacts, TradeLot,
-    TypeLook, UniversitySeen, UniversityVisit, Victory, VisitBonus, Week,
+    Adventure, AdventureReveal, AltarItem, AltarStack, AltarWindow, Amount, ArmyStack, ArmyTold,
+    Artifact, ArtifactSale, Boat, Bonuses, Choice, ChoiceKind, Conditions, Decision, Defeat,
+    DefeatReason, EndReason, Formation, GameObservation, GameResult, GameReveal, Garrison,
+    GarrisonHero, GarrisonStack, Goal, GoalKind, Guards, GuardsSeen, GuildHero, GuildPart,
+    GuildPlayer, GuildRanking, GuildRow, Handicap, HeroDetails, HeroFacts, HeroInfo, HeroLook,
+    HeroLooks, HillFortRow, HillFortState, HillFortWindow, Hire, HireCreature, HireSeen,
+    HireTarget, HiredPart, Known, KnownObject as WireKnownObject, LevelUp, Loss, LossKind,
+    LostView, Lot, MapGarrison, MapHero, MarketScreen, MarketSeen, MarketWindow, MeetingPart,
+    Monster, Month, ObeliskCount, Object, ObjectRef, Offer, OfferKind, OfferLevels, OwnLook,
+    OwnMapHero, Pictures, Player, Pos, PrimarySkill, ResourceLot, RevealedArea, RevealedView,
+    SaleLots, Score, SkillLevel, SlotState, StackFacts, StartBonus, StockEntry, Summoned,
+    TavernHero, TavernHeroHead, TavernPart, ThievesGuild, Tile, Town, TownBuildings,
+    TownOwnerFacts, TradeLot, TypeLook, UniversitySeen, UniversityVisit, Victory, VisitBonus, Week,
 };
 
 mod command;
@@ -95,6 +95,28 @@ pub fn facts_from(rules: &GameRuleset, inputs: &h3_game::FactsInputs) -> Vec<(u1
         .iter()
         .map(|(hero, facts)| (hero.raw(), hero_facts(facts)))
         .collect()
+}
+
+/// What a player is told of its own heroes' armies (E24 M8 T3d; `SRV-STUB-9` lifted): from
+/// `last`, what its heroes' facts were made of when it was last told, to `now`, what they are made
+/// of now (`h3_game::FactsInputs::armies`), each own hero of `now` whose army is not its army in
+/// `last` (a hero new to it with its army), on the wire, by hero.
+pub fn armies_changed(last: &h3_game::FactsInputs, now: &h3_game::FactsInputs) -> Vec<ArmyTold> {
+    let was = |hero| {
+        last.armies()
+            .find(|&(h, _)| h == hero)
+            .map(|(_, army)| army)
+    };
+    let mut told: Vec<ArmyTold> = (now.armies())
+        .filter(|&(hero, army)| was(hero) != Some(army))
+        .map(|(hero, stacks)| ArmyTold {
+            hero: hero.raw(),
+            army: army(stacks),
+        })
+        .collect();
+    // A hero's id is unique (ADR-0003 §9).
+    let _ = h3_kernel::order::sort_by_unique_key(&mut told, |t| t.hero);
+    told
 }
 
 /// What `viewer` sees now that it did not see through `since`, an earlier explored grid of its

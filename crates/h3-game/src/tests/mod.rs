@@ -151,6 +151,14 @@ pub(crate) fn undated(events: Vec<GameEvent>) -> Vec<GameEvent> {
         .collect()
 }
 
+/// The dig of the hero `hero` (E09 T82, TWN-DIG-001): listed for each hero with all its day's
+/// points on a diggable tile, after `EndTurn`, the boats and the revisits.
+pub(crate) fn dig(hero: u16) -> GameCommand {
+    GameCommand::Adventure(h3_adventure::AdventureCommand::Dig {
+        hero: HeroId::new(hero),
+    })
+}
+
 pub(crate) fn key(text: &str) -> ContentKey {
     ContentKey::parse(text).unwrap()
 }

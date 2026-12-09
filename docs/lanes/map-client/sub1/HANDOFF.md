@@ -19,19 +19,31 @@ lane HANDOFF's (three sessions).
   (`GameState::artifact_off`, `cross-lane`; MCL-Q205, Q206), T3c2b1 #1550 (the combinations'
   questions; the memory the client's per session), T3c2b2 #1552 (taken whole: the moves in play, the
   held reads the `Host` seam's G read `MCL-STUB-106`, the artifact cursor; `MCL-STUB-105`
-  lifted). **Next: T4** (the meeting and a garrison's exchange), cut with the user at its start.
+  lifted). **T4** (the meeting and a garrison's exchange) cut by the user 2026-12-09 into T4a (a
+  map garrison's exchange on T1c's army dialog) and T4b (the meeting): **T4a done** 2026-12-09
+  (fifteen recordings exact; hosted in play as the army dialog; design §6.15). **Next: T4b** (the
+  meeting's screen), cut with the user at its start.
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
 - **Ids:** MCL-Q200 to Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199, in this sub-lane's
   blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q207**, **MCL-STUB-107**.
-  Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6).
+  Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6); the
+  queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** **#1552** (T3c2b2, `map-client/e24-m6-t3c2b2`): watch it until it
-  merges.
+- **Open pull requests:** **#1559** (T4a, `map-client/e24-m6-t4a`): watch it until it merges.
 
 ## Recent sessions
+
+- **2026-12-09, M6 T4a** (the PC's originals staged first, the PC gone soon after; the setup's
+  clients baseline stopped after the tree was edited under it, CI's green runs on `master` taken;
+  Wine, xdotool, `x11-utils` set up). T4 cut with the user (T4a the garrison's exchange, T4b the
+  meeting). Read `garrison_exchange_create` and the owner tests again; built the exchange on the
+  army dialog (`army::Garrison`, `Whose::MapGarrison`, a situation's `removable`), the harness's
+  exchange, play's hosting; fifteen recordings exact at the first round;
+  `garrison-exchange.window.txt` run (48 of 48 frames exact). The queue's done tasks moved to
+  `QUEUE-ARCHIVE.md`. PR #1559.
 
 - **2026-12-08, M6 T3c2b2** (the PC's originals staged first, the PC gone soon after; the
   setup's clients baseline CI's (light gates); Wine, xdotool, `x11-utils` set up; the VM restarted
@@ -49,11 +61,3 @@ lane HANDOFF's (three sessions).
   in `h3-map-view hero` and the harness; twelve recordings exact; three stale `test_h3map.py`
   hero tests fixed. `judgement-day.window.txt` run again: the pinned 0xf52eed3082ca9bf6, every
   view's frames exact. PR #1550.
-
-- **2026-12-08, M6 T3c2a** (the PC's originals staged first, the PC gone soon after; the setup's
-  baseline lost to a VM restart, CI's green Clients run on `master` taken; Wine set up). T3c2 cut
-  with the user (T3c2a, T3c2b; the stats while held a read of the engine). Read the held
-  artifact's paths; built `GameState::artifact_off` (`cross-lane`), `hero::Held` and
-  `crate::held`; twenty-three recordings, twenty-two exact, one the original's backpack gap
-  (MCL-Q205); MCL-Q206; the harness compares the artifacts and the cursor after the inputs.
-  PR #1541.

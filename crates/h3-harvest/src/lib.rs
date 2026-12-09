@@ -1130,7 +1130,8 @@ pub fn harvest(inputs: &Inputs, gap: &GapFill) -> Result<Harvest, String> {
          \"quirk.adventure.route_slips\" = true, \
          \"quirk.adventure.stopped_flight_unguarded\" = true, \
          \"quirk.town.castle_gate_any_visitor\" = true, \
-         \"quirk.content.uland_advanced_wisdom\" = true }    # Q-0003, Q-0005, Q-0004, Q-0006, Q-0007, Q-0008, Q-0009, Q-0010, Q-0011, Q-0012, BAT-QUIRK-3 to BAT-QUIRK-5, BAT-QUIRK-7, BAT-QUIRK-13, BAT-QUIRK-19, BAT-QUIRK-23, BAT-QUIRK-24, BAT-QUIRK-25, BAT-QUIRK-27 to BAT-QUIRK-30, ADV-QUIRK-1 to ADV-QUIRK-6, ADV-QUIRK-9, ADV-QUIRK-10, ADV-QUIRK-15, ADV-QUIRK-17, ADV-QUIRK-18, ADV-QUIRK-21, ADV-QUIRK-22, ADV-QUIRK-46, ADV-QUIRK-51 to ADV-QUIRK-55, ADV-QUIRK-71, ADV-QUIRK-72, ADV-QUIRK-76, TWN-QUIRK-9, TWN-QUIRK-10, TWN-QUIRK-12 to TWN-QUIRK-16, TWN-QUIRK-24, TWN-QUIRK-29, RMG-QUIRK-1, RMG-QUIRK-2, RMG-QUIRK-7, RMG-QUIRK-9 to RMG-QUIRK-19, RMG-QUIRK-21, RMG-QUIRK-22, RMG-QUIRK-24 to RMG-QUIRK-33, AI-QUIRK-1\n",
+         \"quirk.content.uland_advanced_wisdom\" = true, \
+         \"quirk.adventure.seer_reward_lost\" = true }    # Q-0003, Q-0005, Q-0004, Q-0006, Q-0007, Q-0008, Q-0009, Q-0010, Q-0011, Q-0012, BAT-QUIRK-3 to BAT-QUIRK-5, BAT-QUIRK-7, BAT-QUIRK-13, BAT-QUIRK-19, BAT-QUIRK-23, BAT-QUIRK-24, BAT-QUIRK-25, BAT-QUIRK-27 to BAT-QUIRK-30, ADV-QUIRK-1 to ADV-QUIRK-6, ADV-QUIRK-9, ADV-QUIRK-10, ADV-QUIRK-15, ADV-QUIRK-17, ADV-QUIRK-18, ADV-QUIRK-21, ADV-QUIRK-22, ADV-QUIRK-46, ADV-QUIRK-51 to ADV-QUIRK-55, ADV-QUIRK-71, ADV-QUIRK-72, ADV-QUIRK-76, ADV-QUIRK-81, TWN-QUIRK-9, TWN-QUIRK-10, TWN-QUIRK-12 to TWN-QUIRK-16, TWN-QUIRK-24, TWN-QUIRK-29, RMG-QUIRK-1, RMG-QUIRK-2, RMG-QUIRK-7, RMG-QUIRK-9 to RMG-QUIRK-19, RMG-QUIRK-21, RMG-QUIRK-22, RMG-QUIRK-24 to RMG-QUIRK-33, AI-QUIRK-1\n",
     );
     base.push_str(
         "\n[[profile]]\nid = \"strict-fixed\"    # all quirks fixed\n\
@@ -1214,7 +1215,8 @@ pub fn harvest(inputs: &Inputs, gap: &GapFill) -> Result<Harvest, String> {
          \"quirk.adventure.route_slips\" = false, \
          \"quirk.adventure.stopped_flight_unguarded\" = false, \
          \"quirk.town.castle_gate_any_visitor\" = false, \
-         \"quirk.content.uland_advanced_wisdom\" = false }   # Q-0003, Q-0005, Q-0004, Q-0006, Q-0007, Q-0008, Q-0009, Q-0010, Q-0011, Q-0012, BAT-QUIRK-3 to BAT-QUIRK-5, BAT-QUIRK-7, BAT-QUIRK-13, BAT-QUIRK-19, BAT-QUIRK-23, BAT-QUIRK-24, BAT-QUIRK-25, BAT-QUIRK-27 to BAT-QUIRK-30, ADV-QUIRK-1 to ADV-QUIRK-6, ADV-QUIRK-9, ADV-QUIRK-10, ADV-QUIRK-15, ADV-QUIRK-17, ADV-QUIRK-18, ADV-QUIRK-21, ADV-QUIRK-22, ADV-QUIRK-46, ADV-QUIRK-51 to ADV-QUIRK-55, ADV-QUIRK-71, ADV-QUIRK-72, ADV-QUIRK-76, TWN-QUIRK-9, TWN-QUIRK-10, TWN-QUIRK-12 to TWN-QUIRK-16, TWN-QUIRK-24, TWN-QUIRK-29, RMG-QUIRK-1, RMG-QUIRK-2, RMG-QUIRK-7, RMG-QUIRK-9 to RMG-QUIRK-19, RMG-QUIRK-21, RMG-QUIRK-22, RMG-QUIRK-24 to RMG-QUIRK-33, AI-QUIRK-1\n",
+         \"quirk.content.uland_advanced_wisdom\" = false, \
+         \"quirk.adventure.seer_reward_lost\" = false }   # Q-0003, Q-0005, Q-0004, Q-0006, Q-0007, Q-0008, Q-0009, Q-0010, Q-0011, Q-0012, BAT-QUIRK-3 to BAT-QUIRK-5, BAT-QUIRK-7, BAT-QUIRK-13, BAT-QUIRK-19, BAT-QUIRK-23, BAT-QUIRK-24, BAT-QUIRK-25, BAT-QUIRK-27 to BAT-QUIRK-30, ADV-QUIRK-1 to ADV-QUIRK-6, ADV-QUIRK-9, ADV-QUIRK-10, ADV-QUIRK-15, ADV-QUIRK-17, ADV-QUIRK-18, ADV-QUIRK-21, ADV-QUIRK-22, ADV-QUIRK-46, ADV-QUIRK-51 to ADV-QUIRK-55, ADV-QUIRK-71, ADV-QUIRK-72, ADV-QUIRK-76, ADV-QUIRK-81, TWN-QUIRK-9, TWN-QUIRK-10, TWN-QUIRK-12 to TWN-QUIRK-16, TWN-QUIRK-24, TWN-QUIRK-29, RMG-QUIRK-1, RMG-QUIRK-2, RMG-QUIRK-7, RMG-QUIRK-9 to RMG-QUIRK-19, RMG-QUIRK-21, RMG-QUIRK-22, RMG-QUIRK-24 to RMG-QUIRK-33, AI-QUIRK-1\n",
     );
 
     // ab

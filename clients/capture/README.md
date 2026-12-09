@@ -2127,6 +2127,17 @@ step. The digest against the entry's: `ok`, `CHANGED`, `new`; as recorded or new
 kept as `map/town/kept/<fort|guild>-<id>.toml`. A new still is recorded twice, the second run `ok`
 (the first run's digest written into the set by hand). Since T5b a situation's town takes
 `forbidden` (the map's forbidden bits, as `bits`: a guild level the map forbids shows no scrolls).
+Ours draws each since M7 T5c1 (design §7.33): `h3-map-view fort map/town/kept/fort-<id>.toml --out
+<png>` (`guild` alike) begins the still's situation by the engine, takes the town's buildings, the
+fort's counts and Portal and the guild's counts from it (checked against the kept part), the
+treasury and **the guild's spells** from the kept part (the original's draw of the start, which
+the engine's generator does not repeat), plays the hovers and the press (the fort's hire is the
+engine's, M6's recruit dialog; the guild's box an OK one, held for `right`), checks the window's
+and the press's items against the kept ones and draws the screen (the default cursor over a box
+or the hire); `drawn` (`drawn_windows`) runs every still so, as `fort-<id>` and `guild-<id>`
+(`drawn --only fort-<id>` for one), its digest against the kept part's (`exact`) and ours'
+against `town/kept/drawn.txt` (`same`). A still with `opens` (the book's offer over the town
+screen) is left out until T5c2 draws it with the sequences.
 
 **The town screen's sequences** (E24 M7 T1b2a, `map-client-sub2`; `docs/epics/E24-design-m7.md`
 §7.13): from `clients/`, after `cargo build --release -p h3-map-client`,
@@ -2331,6 +2342,12 @@ armies after compared instead (the hero's from its record, an own mine's guards 
 records against ours' at the OK), its digest the army lines'. Ours plays each move as the
 engine's command in-process and the OK as the decision's `Close`, each listed (`command`,
 `opened`, `army`).
+
+Since E24 M6 T4a (design §6.15) a map garrison's exchange is recorded the same way: the hero
+stepped onto the entrance of a garrison of its team (the situation's object of class 33 with its
+`guards` and, for one that keeps its troops, `removable = false`), the exchange's vtable
+0x643890 waited for as the army dialog's; a closed one compares the situation's one garrison's
+army after (its record's, `mem.garrisons`) with ours' upper bar at the OK.
 
 **The recruit dialog** (E24 M6 T2a, `map-client-sub1`; `docs/epics/E24-design-m6.md` §6.4): from
 `clients/`, after `cargo build --release -p h3-map-client`,

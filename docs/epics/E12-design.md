@@ -1,6 +1,6 @@
-# E12 design notes: increment 1 (the class rule, the Sign and the Sanctuary)
+# E12 design notes: increment 1 (the class rule, the Sign and the Sanctuary), increment 2 (the quests)
 
-Increment 1's note is §1 to §17 (Parts A to D). The code cites each as "increment N's design note
+Increment 1's note is §1 to §17 (Parts A to D); increment 2's is §18 to §35 (Part E). The code cites each as "increment N's design note
 §M" (E12's increments; E08's notes are in `E08-log.md`, E10's in `E10-design.md`).
 
 Written by T5 (2026-12-07; E12 decisions 6, 10, 22 to 26, 29, 30). Inputs: the survey
@@ -388,3 +388,357 @@ lane: nothing (57 and 36 are its own and typed).
   classes are typed, scenery, 83 listed): then a finding for the rmg lane before T9's pull request.
 - **Scenery by data** puts class numbers in the part: if E34 or E35 need per-format scenery
   beyond a pack's ranges, the key grows a format field then (not now).
+
+## Part E — increment 2: the quests (Seer's Hut 83, Quest Guard 215)
+
+Written by T12 (2026-12-09; E12 decisions 6, 7, 10 to 14, 28, 45). Inputs: the survey §1 (the
+reading §1.2, the census §1.3, VCMI and the wiki §1.4, the engine §1.5, the cut §1.6), §6.2 ("At
+T10": batch MOB-1's rows 1 and 2), §4 #23 (the two loader crashes); E31's survey §3.5 (the Seer's
+value, the quests' price) and its quirk candidates (a), (d), (g), §5.5 #54 and #60; the map-client
+lane's note of 2026-12-08 (E24 M8 T3b: the quests' texts). Re-read for the note: the class tables
+(`object_classes_not_entered` 0x63AA58 holds 215, not 83; `object_classes_from_above` 0x63AB00
+holds 215, not 83). Drafts (applied by T13, 2026-12-09, then deleted): `docs/lanes/adventure/adr-drafts/` `0015-e12-increment-2.md` (point 4:
+the import's quests), `0016-e12-increment-2.md` (points 1, 4, 6: the record, two kinds, the log)
+and `0017-e12-increment-2.md` (points 6, 10, 11: the question, the take and the reward, the
+battles' records). Rule ids `ADV-QST-001` to `-013` (survey §1.6).
+
+**The checkpoint's answers** (ADV-Q73, the user, 2026-12-09; E12 decisions 45 to 50): T12 whole
+(45); the note, the drafts and the cut as written (46); the import refuses the unshipped malformed
+forms and keeps a quest whose identifier names nothing, which nothing meets (47, §24, §28); a
+reward the hut cannot give is a `fix-optional` quirk, `ADV-QUIRK-81` (48, §22), its flag a task of
+its own, T13b, as E12 T4c (49); T15 and T17 map the wire's new types in `h3-protocol` in their own
+pull requests, `cross-lane` (50, §33).
+
+### 18. The quest record (ADV-QST-001)
+
+- **A quest belongs to its object.** Static, per object, `Holds::Quest(Box<QuestSetup>)` (the
+  setup's contents, ADR-0016 point 1's static part): the **mission** (one of nine, §19), the
+  **deadline** (`Option<u32>`, the last valid day counted from 1; none on every shipped map) and,
+  for a Seer's Hut, the **reward** (§22) as a one-part `RewardRecord` or none. The map's three
+  texts stay the map's (`h3_map::texts`, the client's and the session's; §25).
+- **Dynamic, per quest object** (the adventure state, a chunked per-object table as ADR-0016
+  point 1's; a new block `quests: Option<Arc<[QuestState]>>`, indexed by the quest's place among
+  the static map's quest objects): **held** (`bool`: cleared at completion, for everyone; a
+  guard's removal is the object's), **visited** (one bit per player: set at every visit of that
+  player's hero, before the check; per player, not per team, as the original's colours), and the
+  **defeat record** of a defeat mission (§23): a hero mission's colours (one bit per player), a
+  monster mission's first colour (`Option<PlayerId>`). Adventure state hash v34.
+- **Any player may complete it**; completion clears it for all. A Seer's Hut then stays (the
+  empty message); a Quest Guard leaves the map (§21).
+
+### 19. The nine checks (ADV-QST-002)
+
+On the visiting hero at its visit only (vtable +8, §1.2's table), each a pure function of the
+state, the hero's derived facts (ADR-0013 point 2: `h3-heroes`) and the record, shared by the
+visit, the computer's search (§26) and the computer's value (§27):
+
+| Mission | Passes when |
+|---|---|
+| 1 level | the hero's level ≥ the mission's |
+| 2 primary skills | each of the four as shown (worn artifacts included; above 99 counted 99, ≤ 0 counted 0, Spell Power and Knowledge at least 1) ≥ the mission's |
+| 3 defeat a hero | the hero's owner's bit in the quest's record |
+| 4 defeat a monster | the quest's record is the hero's owner |
+| 5 artifacts | each listed type worn or in the backpack (a part inside an assembled combination is neither: **D-95**, MOB-1-1, decision 13) |
+| 6 creatures | each listed type's count in the hero's army (that exact type) ≥ the listed count, **and the take leaves a creature** (§20, A-68) |
+| 7 resources | each of the owner's seven ≥ the mission's |
+| 8 be a hero | the hero's type is the mission's (resolved, §24) |
+| 9 be a player | the hero's owner is the mission's |
+
+A defeat mission whose identifier was not found never passes (§24). A list of a mission holds no
+duplicate (§28).
+
+### 20. The takes (ADV-QST-003; A-68, decision 12)
+
+At completion, before the reward, from the visiting hero:
+- **artifacts** (5): per listed type, the first backpack place holding it (the rest shifted up),
+  else the first body position holding it (`hero_take_artifact` 0x4E2DD0), through the hero
+  model's `RemoveArtifact` (no new effect); the Spell Scroll and the war machines are never
+  listed (§28);
+- **creatures** (6): per listed type, slots 0 to 6 of that type cleared while the count left
+  covers them, else the slot lowered by what is left (0x5707C0);
+- **resources** (7): the seven from the owner's treasury (the outcome's losses, ADR-0017 point 10;
+  the check holds them, so never below 0);
+- the other six missions take nothing.
+
+**A-68 (decision 12, `exploit-fix`):** VCMI's rule with `h3BugQuestTakesEntireArmy` off: a
+creatures mission's check fails when its take would leave the hero without a creature, unless a
+Seer's reward is creatures (which then joins the emptied army: no army dialog needed). A Quest
+Guard has no reward, so it always needs one creature beyond the mission. The original's side (the
+whole army taken, the armyless hero moving at the day's top land points and losing at once to any
+attack, GENRLTXT 309: MOB-1-2) is the ledger's row, `ADV-QUIRK-77`, always fixed. The computer's
+search and value read the same check (§26, §27): the fix holds for every player.
+
+### 21. The visits (ADV-QST-004, -006, -007)
+
+- **The kinds** (adventure part v32): **`SeerHut`** (tag 55; class 83, subclass 0): **entered**
+  (83 is on neither class table), not from above, no owner; **`QuestGuard`** (tag 56; class 215,
+  subclass 0): **visited from a neighbouring tile and from above** (on both tables, as the border
+  guard's class 9), blocking until removed. Both: no price, no draw, no limit of days.
+- **The visit's order** (`seer_hut_visit` 0x573670, `quest_guard_visit` 0x572B60), every visit, a
+  `Revisit` of a hut too:
+  1. **No quest** (none on the map, or completed): the hut sets the player's bit and tells the
+     visitor's owner `QuestShown { .., shown: Empty }`; a guard with no quest on the map does
+     nothing (a blocker for ever: kept as read, none shipped).
+  2. **Deadline passed** (today's day above the deadline): the hut as 1, its quest kept (and in the
+     log); the guard tells `Expired` and returns: **no bit, no removal**, the guard blocks for
+     ever (the reading and the wiki; VCMI opens it: not followed, survey §1.4).
+  3. **The text:** `Proposal` when the player's bit is clear, else `Progress` when the check fails;
+     then the player's bit is set and the check runs: failing ends the visit.
+  4. **Passing:** the question, an offer `OfferKind::Quest { reward }` (the Seer's reward, none for
+     a guard) to the visitor's owner, answered as every offer (ADR-0017 point 6). A human's no
+     leaves everything but the bit; a computer's answer is §27's.
+  5. **Accepted:** `QuestCompleted` to the visitor's owner (the completion text, §25), the take
+     (§20), then the hut's reward (§22) or the guard's removal (`ObjectRemoved` to those who see
+     its tiles, its tiles freed in the occupancy layer, the hero staying where it stood: the border
+     guard's `Pass`), then the quest's `held` cleared.
+  So a first visit that already meets the mission tells the proposal, then asks.
+- **The deadline (ADV-QST-006):** the absolute day from 1 ((month × 4 + week − 5) × 7 + day), the
+  calendar's day number; valid through the stored day. Nothing happens at a turn's start: no
+  event, no removal, no log change.
+- **The guard's passage (ADV-QST-007, the engine's half):** a blocking object visited from beside
+  or above, as the border guard without its key: the walking reach and `MoveHero` end a route at
+  its visit; its completion opens it for everyone (a `be a player` guard opened by red is open to
+  blue). No per-hero or per-player passage.
+
+### 22. The Seer's reward (ADV-QST-005)
+
+A one-part `RewardRecord` given by `AdventureState::give_record` (ADV-RWD-001; its hero half
+`h3_heroes::grant`, HER-CHG-003), whose limits are `grant_rewards`' part by part (survey §1.2's
+table: D-37, D-38): experience × Learning; spell points, the total held to 999; morale and luck
+until the end of the next battle (HER-ADV-008); a resource; a primary skill unclamped
+(`ADV-QUIRK-13`'s wrap); a secondary skill learned below eight known or raised to the level, else
+nothing (no class or ban test); an artifact unless the backpack holds 64; a spell with a Spell
+Book, level ≤ Wisdom + 2, not known; creatures by `add_stack` (ADV-ARM-007), without room the army
+dialog (GAM-DEC-004; the computer's `ai_join_without_room` as the other records'); nothing (2
+shipped huts). **The take comes first:** a reward that cannot be given is lost with the price
+paid (5 of the 6 shipped spell rewards need Advanced or Expert Wisdom). **`ADV-QUIRK-81`,
+`fix-optional`** (decision 48; flag `quirk.adventure.seer_reward_lost`, on in `faithful`): off
+(`strict-fixed`), a hut whose reward its record would give nothing of (a spell the hero cannot
+learn, a secondary skill it cannot learn or raise, an artifact with 64 in the backpack) asks no
+question: the visit ends after its text as a failing check's, the quest kept; a reward of nothing,
+or one partly given (spell points held to 999, experience past the last level, creatures through
+the army dialog), is no such reward. The computer's answer follows (it values such a reward 0).
+
+### 23. The defeat records (ADV-QST-008; A-69, decision 14)
+
+Kept by the adventure at the battles' and the monsters' ends, in every battle (A-69 fixed: a
+battle with no human side records as any other, HotA 1.8.1 and VCMI; `ADV-QUIRK-78`
+`exploit-fix`, the original's side its row):
+- **A hero mission** (by the target's **type**, §24): after a battle between sides with heroes
+  or a town's garrison, a defender's win or a draw sets the defender's owner's bit in every
+  quest whose type is the attacking hero's; an attacker's win or a draw sets the attacker's
+  owner's bit for the defending hero's type (`adventure_battle_quest_hooks` 0x4AE45A). A
+  retreated, surrendered or dismissed hero stays the target: every colour that beats its type
+  later may complete. Neutral sides record nothing. Built at `h3-game`'s `end_battle` (the
+  result, the owners and the heroes' types at hand), *agent's call*.
+- **A monster mission** (by the target's object, §24): the first player whose hero beat it (its
+  battle won **or drawn**: the original records the battle's tile for the attacker's owner on a
+  draw too), let it flee (a declined pursuit) or took it into its army (a join, free or for gold).
+  The sites are E10's `Moments::monster` (GAM-VIC-011: won, let go, joined) plus a draw's removal
+  at `end_unowned_battle`, which goal 7 leaves out; *agent's call*: matched by the object, not the
+  original's tile (no other monster can stand there while it does; a creature month's newcomer is
+  another object). A monster beaten by another player makes the quest that player's alone; one
+  gone before any record (none shipped) leaves it impossible for all.
+
+### 24. The identifiers (ADV-QST-009)
+
+Resolved at the build, after the heroes and the random monsters are drawn (`new_game_heroes`
+0x4C0054 to 0x4C0078; E10's design note §23 for the conditions): a hero mission's identifier
+names a placed hero (the import: its index among the setup's heroes, as E10's goal 5) and keeps
+**its type** (a random hero's drawn type); a monster mission's names a wandering monster (its
+object index, a random monster drawn in place, as goal 7's). **Not found:** the original keeps the
+quest and nothing ever meets it; so does the engine (decision 47: the record's target is none, the
+check never passes, the quest stays held and in the logs). Missions 8 and 9 name a hero type and a
+player directly (a player past the map's players refused, a type not the ruleset's refused).
+
+### 25. The texts and the events
+
+- **Events** (to the visitor's owner alone, `Viewers::NONE.with(owner)`): `QuestShown { hero,
+  object_type, anchor, shown, quest }` (`shown`: `Empty`, `Proposal`, `Progress`, `Expired`;
+  `quest`: the quest's facts, §29, told with its first text so that a client without the map's
+  file can compose the original's default text), `QuestCompleted { hero, object_type, anchor }`,
+  then the take's and the reward's own events (artifacts removed, `CreaturesJoined`, the
+  treasury's) and the guard's `ObjectRemoved`.
+- **The texts are the client's** (ADR-0016 point 6; MCL-Q62 (a)): the map's proposal, progress and
+  completion texts, the guard's expired text, the hut's empty message (one of three by
+  `crt_rand`, a client's draw, no rule), RoE's text variant (`crt_rand() % 3` at the load: the
+  client's) and the default texts composed from the mission and the reward (`sub_573F10`, not
+  read: the map-client lane's reading). The session tells a quest's map texts with these events
+  and the question as the other map texts (`h3_protocol::session::game::texts`, a `TextKind` of
+  their own; `E24-design-m8.md` §8.12): **the map-client lane's**, its inbox told (decision 28).
+- **The Seer's name** (one of 48 by `crt_rand` at the load, `seer_name_draw` 0x574A1D) is the
+  client's; the engine keeps no name, so a 49th hut loads (the original divides by zero:
+  `ADV-QUIRK-79`, `exploit-fix`, E31 §5.5 #54).
+
+### 26. The computer's search: the guard's case (`AI-STUB-23` lifted; decision 7, `cross-lane`)
+
+`Search::pass_through`'s Quest Guard (`pathfinder_quest_guard_case` 0x56ABD3), as read, in the
+computer's modes from 4 only (the human's mouse, mode 0, and modes 1 to 3 stop at it as at any
+blocking object): no quest, or the deadline passed, stops the path; a guard **the searching
+hero's player has not visited** lets it on with no check and no cost (E31 quirk candidate (d):
+ported as read, the computer's own rule under E31 decision 2; the visit then stops it, the walk
+replans); a visited one lets it on when the quest's check (§19) passes for the hero, its price
+(§27) added to the node's key, the path going on through the guard's tile. Measured on `computer-turns-towns-36` (`search.rs`, the adventure lane's trap).
+
+### 27. The computer's values and answers (`AI-STUB-20`'s Seer's Hut lifted; decision 7)
+
+- **The quests' price** (vtable +4, E31 §3.5): artifacts the sum of `ai_artifact_value_to_player`
+  (CPU-ART-011's, ported); creatures `ai_quest_creatures_price` 0x570480 (Σ AI value × count, the
+  player unused); resources `ai_weighted_cost` (CPU-ARM-005's); the other six 0.
+- **The Seer's value** (`ai_seer_hut_value` 0x5735A0, `Class::of`'s class 83): unvisited by the
+  player, its reward's value (`seer_reward_value` 0x573A70) and at least 20; visited, the reward's
+  value less the quest's price if the hero passes the check before the deadline, else 0. The
+  reward's value by kind as E31 §3.5's list; **the luck case** (E31 quirk candidate (a): its value
+  dropped, the resource case reading the record's unwritten bytes, which depend on the objects
+  loaded before) is valued as luck (`ai_luck_gain_value`), *agent's call*: the original's value is
+  load-order garbage no engine can reproduce; no shipped luck reward; a recorded deviation in the
+  ai lane's catalog row.
+- **The visit's answers:** at a hut the computer completes when the reward's value less the
+  quest's price is above 0 (`seer_hut_ai_accept` 0x5738FF: never for a hut with no reward); at a
+  guard always (0x572D2A).
+- `AI-STUB-20` keeps the Hut of the Magi (increment 3); the Obelisk's half is E09's.
+
+### 28. The import (ADV-QST-010, -012, -013; map import v38)
+
+- **The forms** (survey §1.2): RoE's hut an artifact byte (none: no quest) as an artifacts mission
+  without deadline or texts; AB and SoD the type byte and the type's body; the guard's one form
+  (AB and SoD). The reward's body is read by its kind **with or without a quest** (the parser
+  today skips one byte after a hut without a quest: equal on the shipped maps, wrong for any other
+  kind; fixed, the reward then dropped: no quest, nothing given).
+- **Classes 83 and 215 typed** (`base:seer_hut`, `base:quest_guard`, subclass 0 each; the
+  census's 265 huts on 66 maps, 114 guards on 31), and they leave `ADV-STUB-24`'s listed
+  blockers (15, 27 and 37 stay, increment 3's).
+- **Quest artifacts banned** from the random draws at the import (every version, 0x570071,
+  0x5746DF): each mission's artifact joins `banned_artifacts`; reward artifacts do not.
+- **Refused** (`ImportError::Quest`, decision 47): a list with a duplicate; a value
+  past the original's signed reads (a level or an amount above `i32::MAX`, a primary skill above
+  127: the original reads them negative, so always met); the Spell Scroll or a war machine in an
+  artifacts mission (the take refuses the Scroll; every hero wears the Catapult); an artifact,
+  creature or hero type not the ruleset's; a player past the map's players. None shipped (§1.3).
+  An identifier not found is kept (§24).
+- **The creature quest's counts** are read pair by pair (the parser's `Stack`), so E31's #60 (the
+  counts indexed without a length test, 0x5704C0) cannot arise: `ADV-QUIRK-80`, `exploit-fix`,
+  for the ledger.
+- **The generated Seer** (ADV-QST-013; `h3_map::generated` `Body::Seer`): the generator's one
+  placed treasure artifact as an artifacts mission, no deadline, the reward experience, gold
+  (5 000 to 20 000) or a creature stack; written by the writer and read back by the same import,
+  so the rmg census (ADR-0029) types them; ADR-0029's consequence as built at the audit.
+- **The writer** writes both kinds with every mission and reward (the test maps, the goldens).
+
+### 29. The quest log and the views (ADV-QST-011)
+
+- **The log** (`GameObservation`'s, per viewer): the quest objects whose quest is held and whose
+  bit the viewer's player has set, the huts first then the guards, in the static map's order,
+  each by type and anchor with its **quest facts**: the mission (a hero mission's target by type,
+  a monster's by its creature and anchor), the deadline, a hut's reward. An expired quest stays
+  (no deadline test); a completed one leaves (the original's `quest_log_open` 0x52E430: a player
+  sees a quest it visited leave when another completes it; kept). The facts were told with the
+  first visit's proposal (§25), so the log tells nothing new; the visited bits, the defeat records
+  and other players' visits are never in a view.
+- **The objects' views:** a hut and a guard show their type (a guard while it stands); nothing of
+  the quest. The original's right-click hints were not read: the map-client lane's.
+- **The computer** reads the state as the original does (E31: an unvisited hut's reward, its
+  hidden read §2.1, the guard's price only once visited).
+
+### 30. What a battle, a monster and a hand-over change
+
+- `h3-game`'s `end_battle` gains the hero records (§23); the monsters' sites gain the draw's.
+- A hero that leaves the game (a tavern return, a defeat) leaves no quest: a hero mission names a
+  type; the visited bits and records stay with the player.
+- A hand-over or a take-over (GAM-END-008, -009) changes no quest: the bits are the colour's.
+
+### 31. Versions, rule ids, stubs, quirks, replays
+
+| What | Change | Task |
+|---|---|---|
+| core ruleset hash | the registry's 86th position, `quirk.adventure.seer_reward_lost` (`QuirkFlag(85)`): `faithful` re-hashed (an off flag sets no bit: `strict-fixed`'s hash stays, found at T13b), the version v55 kept (no encoding change, as T4c) | T13b |
+| adventure part | v32: the kinds `SeerHut` (tag 55), `QuestGuard` (tag 56) | T14 |
+| adventure state hash | v34: the quests' block (held, visited, records) | T14 |
+| map import | v38: 83 and 215 typed, the bodies, the bans, the refusals | T19 |
+| protocol | the server lane's next: `OfferKind::Quest`, `QuestShown`, `QuestCompleted` (T15); the log (T17) | T15, T17 |
+| game state hash, replay format, env encoding | none: the answers are the offers'; the records are the adventure's | — |
+
+- **Rule ids** (`docs/rules/catalog/adventure.toml`): ADV-QST-001 to -013 as §18 to §28; the
+  computer's under the ai lane's `CPU-*` rows (`cross-lane`): the guard's case, the price, the
+  Seer's value and answer.
+- **Stubs:** `AI-STUB-20` narrowed to the Hut of the Magi (§27), `AI-STUB-23` lifted (§26),
+  `ADV-STUB-24` narrowed to 15, 27, 37 (§28). No new stub.
+- **Quirks** (`docs/rules/quirks-adventure.md`, next 77): `ADV-QUIRK-77` A-68 (§20),
+  `ADV-QUIRK-78` A-69 (§23), `ADV-QUIRK-79` the 49th hut (§25), `ADV-QUIRK-80` the creature
+  counts' length (§28), each `exploit-fix`, always on; `ADV-QUIRK-81` the reward lost
+  (§22, `fix-optional`, decision 48: the flag by T13b, the rule by T15). D-95 is the original's
+  rule, no quirk.
+- **Replays:** T13b's re-hash patches every lane's goldens' `ruleset_hash` (a strict game that
+  meets a quest none yet: no hut is typed before T19) and the bots' records' `engine.core`; the
+  part and the import versions patch the goldens' headers; a shipped map's
+  replay with a hut or a guard on a hero's path moves only if a hero stepped toward one (none
+  could enter before: blockers); the bots' reports move with the computer's values (T18, T19). New:
+  the writer's map `e12-quests-36` (every mission and reward kind, a guard on the only road) and
+  its goldens: a hut's quest proposed, refused, completed; a guard passed; a defeat record by a
+  monster battle (T19).
+
+### 32. Security lines (`docs/06-security.md`, the adventure map; applied by T13)
+
+- A quest's facts and texts reach a player only with its hero's visit (`QuestShown`, the
+  question) and in its own log after that; another player's visits, the visited bits and the
+  defeat records are in no view.
+- The question, the take and the reward are the visitor's owner's (the take's resources its
+  treasury's); a guard's removal is told to those who see its tiles.
+- The import refuses the malformed forms by the host before any player (Untrusted files); an
+  unknown identifier is kept as a quest nothing meets (decision 47).
+
+### 33. The cut: shared and `cross-lane` work, the tasks, the inboxes
+
+**Hazard** (as increment 1's §15): classes 83 and 215 are typed at the import **last**, once the
+visits, the records and the computer are in, so no map holds a playable quest object before its
+whole rule, nor a guard the computer's search would plan through as a blocker.
+
+| Round | Task | Content |
+|---|---|---|
+| 1 | **T13** | `shared/e12-t13`: the three drafts applied; the glossary (Seer's Hut, Quest Guard, quest, mission, quest log); `docs/06-security.md`'s lines (§32) |
+| 1 | **T13b** | `shared/e12-t13b`, `cross-lane` (decision 49, as T4c): `quirk.adventure.seer_reward_lost` at `QuirkFlag(85)`, on in `faithful`, off in `strict-fixed`; the profiles; the core re-hash; every lane's goldens' `ruleset_hash`, the bots' records, the server's record pin; `ADV-QUIRK-81`'s ledger row |
+| 1 | **T14** | The model: the kinds (part v32), `Holds::Quest` and the setup's checks, the quests' state (state hash v34), the identifiers resolved at the build (§24), the nine checks (§19) with A-68's creature test; ADV-QST-001, -002, -009 |
+| 2 | **T15** | The visits (§21, §22, §25): the order, the texts as events, the question (`OfferKind::Quest`), the takes (§20), the reward and `ADV-QUIRK-81`'s off side, the deadline, the guard's removal and passage; `ADV-QUIRK-77`; ADV-QST-003 to -007; the protocol's mapping (`cross-lane`, decision 50) |
+| 2 | **T16** | The defeat records (§23): `end_battle`'s hero bits, the monsters' sites and the draw; `ADV-QUIRK-78`; ADV-QST-008 |
+| 3 | **T17** | The log and the views (§29) in `GameObservation`, the protocol's mapping (`cross-lane`), the property that no view tells another player's quest facts |
+| 3 | **T18** | The computer (§26, §27; `cross-lane`, decision 7): the guard's case, the price, the Seer's value and answer, `AI-STUB-20`'s hut and `AI-STUB-23` lifted, measured |
+| 4 | **T19** | The import (§28): 83 and 215 typed (map import v38), the bodies, the bans, the refusals, the reward's body without a quest, `ADV-QUIRK-79`, `-80`, ADV-QST-010, -012, -013; the census (265 and 114), the rmg census, `ADV-STUB-24` narrowed; the writer's quests, the map `e12-quests-36` and its goldens; the bots' reports |
+| 5 | **T20** | The audit of §34; the ADRs and the security doc as built (`shared/`), ADR-0029's line; the README's row; increment 2 to `E12-archive.md`; increment 3's design note queued |
+
+**`cross-lane`:** T13b (every lane's goldens and the bots' records re-hashed, decision 49); T15
+and T17 in `h3-protocol` (the server lane's crate: a new `OfferKind`, `EventKind` variant or
+`GameObservation` field breaks its build until mapped, the global HANDOFF's trap; decision 50); T18 in `h3_game::computer` and the ai lane's catalog (decision 7's
+consent); T19's bots' reports. **The inboxes:** the map-client lane (T15, T17: the quest's texts
+as a `TextKind`, the question's reward, the log; the hints and the default texts to read), the
+ai lane (T18), the server lane (T15, T17: the mapping), the rmg lane (T19: the generated Seers
+typed).
+
+### 34. Increment 2's exit criteria
+
+1. The shipped maps' 265 Seer's Huts and 114 Quest Guards import typed (the 3 RoE huts without a
+   quest included), the generated maps' Seers too; the malformed forms refused as decided; the
+   quest artifacts banned from the random draws (ADV-QST-010, -012, -013).
+2. Each of the nine missions checked and taken as §19, §20 (D-95 as the original; A-68 fixed),
+   the reward as §22, the deadline as §21, each visit's order and texts as §21, §25
+   (ADV-QST-001 to -007).
+3. The defeat records in every battle and at the monsters' ends (A-69 fixed; ADV-QST-008); the
+   identifiers resolved at the build (ADV-QST-009).
+4. The log in each player's view and nothing of another player's quests (ADV-QST-011; the
+   security lines).
+5. `AI-STUB-20`'s Seer's Hut and `AI-STUB-23` lifted; the search's guard case measured.
+6. The gates: rule ids with sources and tests, the quirk rows, the replays and bots' reports,
+   coverage, a property over random visits (a quest completed once, by one player; a guard
+   removed once; a refused take changes nothing), ADR-0015, -0016, -0017, -0029 and the security
+   doc as built, the README's row.
+
+### 35. Risks and open points
+
+- **The default texts** (`sub_573F10`) and the log's items were not read: the view carries every
+  fact they can be built from (§29); the map-client lane reads them.
+- **The computer's quirk (d)** (an unvisited guard passed with no check) may make the computer
+  walk to guards it cannot pass: the walk replans after the visit, as read; E31's sweep measures
+  it after T19.
+- **A battle's hero records** sit in `end_battle`, which several lanes extend (the town lane's
+  siege, E10's moments): one call after the outcome is applied, before the heroes leave.
+- **The visited bits per player** follow the original's colours: an ally's visit is its own (the
+  original's log); nothing shared by team.

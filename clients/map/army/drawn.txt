@@ -3,8 +3,23 @@
 # army lines); the original's dialog corner the inputs' points are from, the pointer
 # kept (`-`: parked) and the creature dialog's picture's group and frame, if it shows.
 # `<id> <sha256, 16 digits> <x>,<y> <x>,<y>|- [<group>,<frame>]`.
+closed-garrison-give c21988f218257639 125,102 -
+closed-garrison-take 00b81de6e66340f1 125,102 -
 closed-guards 117f3a16570d3d85 125,102 -
 closed-room 83faa52946f5e8fb 125,102 -
+garrison 5587681176aa70f3 125,102 -
+garrison-ally aa1eab26c17febc2 125,102 -
+garrison-ally-held e2d63446b820348a 125,102 308,260
+garrison-fixed 8ca01cc1ced573fc 125,102 -
+garrison-fixed-empty cc0636ae5c7714a0 125,102 432,260
+garrison-fixed-held 0cb6a0a26732173b 125,102 246,260
+garrison-fixed-select 8cf70aa59b9df399 125,102 246,356
+garrison-fixed-twice 6f5f44b45118eeeb 125,102 246,260
+garrison-held f19a087896289c4b 125,102 308,260 2,0
+garrison-hover-lower 573baaee5a54b6da 125,102 308,356
+garrison-hover-upper d82181a9d480a56f 125,102 246,260
+garrison-swap 487f00ab12522207 125,102 246,260
+garrison-view 5a3a2add52e418f5 125,102 - 2,4
 guards baec9d8b627d3ba4 125,102 -
 guards-again 75adda30002e078b 125,102 -
 held 31973aad7124458b 125,102 308,356

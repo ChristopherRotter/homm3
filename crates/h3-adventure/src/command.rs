@@ -77,6 +77,15 @@ pub enum AdventureCommand {
         /// The hero.
         hero: HeroId,
     },
+    /// Digs for the Grail under one of the player's heroes (TWN-DIG-001, E09 T82; the town epic's
+    /// design note §149; the original's dig, `adventure_dig` 0x40EE90): free to give but refused,
+    /// changing nothing, unless the hero has all its day's points, room in its backpack, stands on
+    /// land and on a diggable tile; then a Hole lies on its tile, the Grail goes to its backpack if
+    /// it lies buried there, and its points are 0 ([`AdventureEventKind::Dug`]).
+    Dig {
+        /// The hero.
+        hero: HeroId,
+    },
 }
 
 /// Why an adventure command was rejected; the state is unchanged. `step` counts a path's steps
@@ -175,6 +184,19 @@ pub enum AdventureCommandError {
     /// gate the player passes. One error for every case, naming nothing but the player's own tile
     /// (increment 11's design note §13).
     NothingToRevisit,
+    /// `Dig`'s hero has not all its day's points (TWN-DIG-001, E09 T82; the original's text 57):
+    /// its points left differ from its day's maximum.
+    NotFullDay,
+    /// `Dig`'s hero carries a full backpack (TWN-DIG-001; the core's
+    /// [`h3_content::HeroParams::backpack`], the original's 64; its text 248), whether or not the
+    /// Grail lies under it.
+    BackpackFull,
+    /// `Dig`'s hero is in a boat (TWN-DIG-001; the original's text 61).
+    Water,
+    /// `Dig`'s hero stands on a tile that cannot be dug (TWN-DIG-001; the original's text 98): an
+    /// object is visited from it or blocks it, an event lies on it, or a Hole, the map's or a dug
+    /// one ([`AdventureState::diggable`]).
+    NotDiggable,
 }
 
 impl fmt::Display for AdventureCommandError {
@@ -206,6 +228,10 @@ impl fmt::Display for AdventureCommandError {
             Self::NoBoatTile => f.write_str("the Shipyard has no boat tile"),
             Self::BoatTileTaken => f.write_str("a boat or a hero is on the Shipyard's boat tile"),
             Self::NothingToRevisit => f.write_str("the hero stands on no object to visit again"),
+            Self::NotFullDay => f.write_str("the hero has moved today"),
+            Self::BackpackFull => f.write_str("the hero's backpack is full"),
+            Self::Water => f.write_str("the hero is at sea"),
+            Self::NotDiggable => f.write_str("the hero's tile cannot be dug"),
             Self::Coast { step } => {
                 write!(f, "step {step} sails diagonally past the coast")
             }
@@ -2032,6 +2058,27 @@ pub enum AdventureEventKind {
         tile: Pos,
         /// The boat's type (appearance only).
         boat: u8,
+    },
+    /// A hero dug on its tile (TWN-DIG-001, E09 T82; the town epic's design note §149, §153): a
+    /// Hole of the type `hole` lies on `at` from now on, an object added in play (none for a part
+    /// without a Hole kind), and `found` tells whether the Grail was there. Seen by the players
+    /// that see the Hole's tile (ADV-FOG-004, as a placed Hole: every player of the hero's team
+    /// among them), `found` by the hero's team alone (`None` in another viewer's projection); the
+    /// Grail's place is never told otherwise (decision 284). Told before the find's `HeroChanged`
+    /// (the game gives the Grail as it settles the command's outcome) and the hero's
+    /// `MovementChanged` (its points 0).
+    Dug {
+        /// The hero.
+        hero: HeroId,
+        /// The Hole's type, if the part has one.
+        hole: Option<ObjectTypeId>,
+        /// The hero's tile, the Hole's anchor.
+        at: Pos,
+        /// Whether the Grail lay there (always given when emitted; `None` in a projection for a
+        /// viewer outside the hero's team).
+        found: Option<bool>,
+        /// The hero's team, who see `found` (the viewer alone in a projection).
+        team: Viewers,
     },
 }
 

@@ -234,8 +234,9 @@ today (`MCL-STUB-7`, narrowed per window).
   questions, **done** 2026-12-08 (twelve recordings exact), T3c2b2 the moves in play (taken
   whole by the user), **done** 2026-12-08 (the held reads the `Host` seam's, `MCL-STUB-106`; the
   artifact cursor; twelve held recordings exact with it; `hero-artifacts.window.txt`)))); **T3
-  done**; T4 the meeting and
-  a garrison's exchange; T5
+  done**; T4 the meeting and a garrison's exchange (cut at its start with the user: T4a a map
+  garrison's exchange on T1c's army dialog, **done** 2026-12-09 (fifteen recordings exact, the
+  exchange hosted in play as the army dialog), T4b the meeting, cut again at its start); T5
   the spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
   [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).
@@ -331,7 +332,9 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   cross-lane: T4 done); T5 the fort and the Mage Guild (written in full at its start: T5a the
   code read, taken whole by the user, **done** 2026-12-08: the log's "M7 T5a", design §7.31; T5b
   recorded, taken whole by the user, **done** 2026-12-08: the log's "M7 T5b", design §7.32; T5c
-  drawn, T5d in play); T6 the town-only
+  drawn, cut by the user at its start: T5c1 the stills, **done** 2026-12-09: the log's "M7
+  T5c1", design §7.33, 41 of 43 exact, the book's two with T5c2; T5c2 the sequences; T5d in
+  play); T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
@@ -432,7 +435,9 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   `MCL-STUB-28` lifted; design §8.12; the log's "M8 T3b"). **T3c done** 2026-12-08 (kept whole by
   the user, the session frame: an own hero's facts told when they changed, derived again only when
   what they are made of changed, protocol v127, `cross-lane`; `MCL-STUB-100` lifted; design §8.13;
-  the log's "M8 T3c"). Next T3d.
+  the log's "M8 T3c"). **T3d done** 2026-12-09 (kept whole by the user, the session frame: an own
+  hero's army told when it changed, protocol v129, `cross-lane`; the hot seat and the record player
+  read it; `SRV-STUB-9` lifted; design §8.14; the log's "M8 T3d"). Next T3e.
 
 ### The parallel plan (the user, 2026-12-04)
 

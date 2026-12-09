@@ -4,24 +4,13 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) is refined: T3 to T11 in the epic file, T3 to T7 done (T5's checkpoint ADV-Q71, 2026-12-07: E12 decisions 36 to 40, the design note `E12-design.md`; T6 the drafts applied; T7 the Sign); T8 cut in three by the user (decision 41: class 80 typed last), T8a to T8c done (T8b: decision 42, batch MOB-1's row 7 for a flight over a hero on a Sanctuary; T8c: class 80 typed, map import v36); T9 done (the class rule, map import v37); T9b done (the host's take-over, replay format v38, protocol v124); T10 done (batch MOB-1 whole, every row the reading's; decision 43: no flight over another owner's hero on a Sanctuary); T11 done (the audit, decision 44): **increment 1 closed** (`E12-archive.md`). **Increment 2** (the quests): T12 below, its design note; the build's tasks cut at its checkpoint. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
+**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) is refined: T3 to T11 in the epic file, T3 to T7 done (T5's checkpoint ADV-Q71, 2026-12-07: E12 decisions 36 to 40, the design note `E12-design.md`; T6 the drafts applied; T7 the Sign); T8 cut in three by the user (decision 41: class 80 typed last), T8a to T8c done (T8b: decision 42, batch MOB-1's row 7 for a flight over a hero on a Sanctuary; T8c: class 80 typed, map import v36); T9 done (the class rule, map import v37); T9b done (the host's take-over, replay format v38, protocol v124); T10 done (batch MOB-1 whole, every row the reading's; decision 43: no flight over another owner's hero on a Sanctuary); T11 done (the audit, decision 44): **increment 1 closed** (`E12-archive.md`). **Increment 2** (the quests): T12 done (its design note `E12-design.md` §18 to §35, the checkpoint ADV-Q73, decisions 45 to 50); T13 and T13b done (the drafts applied; the lost reward's flag); T14 below, T15 to T20 in the epic. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
-**E12 T12 — increment 2's design note and drafts** (the quests; the epic's "Increment 2").
-**Scope:** the design note `E12-design.md` from §18 on survey §1 (the quest record, the nine
-checks, the three takes, the Seer's visit and its reward through the army dialog, the deadline,
-the guard and the search's pass, the defeat records, the identifiers, the bans, the log's
-projection, the import's three forms with the two loader crashes, the generated Seer), with
-decisions 12 to 14 and batch MOB-1's rows 1 and 2 as played at T10 (D-95: the part must be loose;
-A-68: the original takes the whole army, the ledger's side of decision 12's fix; A-69 always
-fixed); the ADR drafts (ADR-0015 point 4, ADR-0016 points 1, 4, 6, ADR-0017 points 6, 10, 11;
-survey §1.6) in `adr-drafts/`; the security lines; the build's cut (about 8 tasks, survey §1.6
-"Size"), `AI-STUB-20`'s Seer's Hut and `AI-STUB-23` lifted `cross-lane` (decision 7); the
-user's checkpoint ADV-Q73. Docs only. **Inputs:** the map-client lane's note of 2026-12-08 (E24
-M8 T3b, `QUEUE-ARCHIVE.md`): a quest's texts (a Seer's and a Quest Guard's first, next and done
-texts) are no fact of any event or offer yet; when E12 names them, the session tells them as the
-other map texts (`h3_protocol::session::game::texts`, a `TextKind` of their own; `E24-design-m8.md`
-§8.12): the design note names them and the map-client lane's inbox is told. **Depends on:** T11
-(done). **Status:** ready.
+**E12 T14 — the quests' model** (design note §18, §19, §24). **Scope:** the kinds `SeerHut` (tag 55)
+and `QuestGuard` (tag 56; adventure part v32), `Holds::Quest` and the setup's checks, the quests'
+state (adventure state hash v34), the identifiers resolved at the build, the nine checks with
+A-68's creature test; ADV-QST-001, -002, -009; tests by setup (no class typed). **Depends on:** T13
+(done). **Status:** ready. T15 to T20 follow in the epic's order (`E12-map-objects.md`, "Increment 2").
 
 ## Inbox
 
@@ -35,6 +24,45 @@ other map texts (`h3_protocol::session::game::texts`, a `TextKind` of their own;
   `expected_setup` tests all have a human side; none changed). The open battle's hash takes the
   hidden part only for such battles; no replay of yours moved.
 
+- 2026-12-09 (the map-client lane, E24 M8 T3d, `map-client/e24-m8-t3d`, `cross-lane` with the
+  user's consent; **changed in your crate, for your review; nothing to build**):
+  `h3_game::FactsInputs::armies` (each own hero's army with the hero, in the state's order: T3c's
+  inputs already held them). The server's session tells each player its heroes' armies after a
+  command when they changed (protocol v129, `GameArmies`; `SRV-STUB-9` lifted, design-m8 §8.14),
+  so `CreaturesJoined` and `CreaturesRaised` need no slot and `BattleEnded` no survivors for a
+  client's fold (SRV-Q27 (2)'s item for them is done this way).
+
+- 2026-12-08 (the town lane, E09 T82a and T82b, `town/e09-t82`, `cross-lane` with the user's
+  consent, E09 decisions 307 and 308; **changed in your crates, for your review; nothing to do**;
+  the pull request opens with T82b): the dig (TWN-DIG-001; `h3-adventure`'s and `h3-game`'s `town/dig.rs`
+  are the town lane's). In your paths: `AdventureCommand::Dig`, the errors `NotFullDay`,
+  `BackpackFull`, `Water`, `NotDiggable`, `AdventureEventKind::Dug` and its projection
+  (`command.rs`, `observe.rs`, `apply`'s arm); the dug Hole an added object (`occupancy.rs`:
+  `Added::push` marks a drawn tile, `added_live` sets the live tile's `hole`, `check_added` takes a
+  Hole); `h3-game`'s `legal_commands` lists the digs after the revisits, `command.rs` asks
+  `town::dig` before and after the outcome, `set_grail_finder` no longer test-only; twelve tests'
+  exact listings name the digs (`tests::dig`); the events' property exempts the dig on the
+  event's tile (`TWN-QUIRK-35`: the original's tile class 26 refuses it, as a landing's;
+  ADV-FOG-007's summary amended); `h3-map`'s plans list and check the digs (`diggers`,
+  `check_digs`) and `view.rs` folds `Dug`; `h3-files`' word `dig <hero>` and the replay format
+  **v39** (every golden's `format` line, nothing else moved).
+  T82b (2026-12-09): the dug Holes in grids of their own (`occupancy.rs`' `Added`: `tiles` every
+  tile an added object covers or lies on, `covers` what one blocks or is visited from, read by the
+  searches, the visit's lookup and `added_live`'s walk, `covering`, `holes` the live tile's hole;
+  `AdventureState::added_at` for the observation and the dig): with the random agent digging, the
+  walk over the added objects on every Hole's tile cost random play up to +57 %.
+
+- 2026-12-08 (the map-client lane, E24 M8 T3b, `map-client/e24-m8-t3b`, `cross-lane` with the
+  user's consent; **changed in your crates, for your review; one item for E12**): `h3_map::texts`
+  (a new module beside `pictures`: the static objects' own texts, the timed events' and the towns'
+  events' messages, by what the engine names them; `import::windows_1252` re-exported
+  `pub(crate)`), `AdventureState::question_guards` (a guarded artifact's or scroll's question's
+  first standing stack, ADV-PIK-007) and `h3_game::DecisionView::Offer { offer, guards }` with
+  `GuardsSeen` (MCL-Q84 (a); the stored offer and the state hash unchanged). **For E12:** a quest's
+  texts (a Seer's Hut's and a Quest Guard's first, next and done texts) are no fact of any event
+  or offer yet; when E12 names them, the session tells them as the others
+  (`h3_protocol::session::game::texts`, a `TextKind` of their own; `docs/epics/E24-design-m8.md`
+  §8.12): say so in the map-client lane's inbox.
 - 2026-12-08 (the map-client lane, E24 M8 T3c, `map-client/e24-m8-t3c`, `cross-lane` with the
   user's consent; **changed in your crate, for your review; nothing to build**): `h3_game::facts`
   gives `own_facts(state, rules, player)` (the own-heroes list `observe`'s `hero_infos` held

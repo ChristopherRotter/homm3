@@ -4,6 +4,23 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Completed tasks (the "Tasks" text as it stood on 2026-10-24)
 
+*(Moved 2026-12-09, E12 T12: done whole (decision 45), `adventure/e12-t12`, docs only; the record `docs/epics/E12-log.md`; T13, T13b, T14 next.)* **E12 T12 — increment 2's design note and drafts** (the quests; the epic's "Increment 2").
+**Scope:** the design note `E12-design.md` from §18 on survey §1 (the quest record, the nine
+checks, the three takes, the Seer's visit and its reward through the army dialog, the deadline,
+the guard and the search's pass, the defeat records, the identifiers, the bans, the log's
+projection, the import's three forms with the two loader crashes, the generated Seer), with
+decisions 12 to 14 and batch MOB-1's rows 1 and 2 as played at T10 (D-95: the part must be loose;
+A-68: the original takes the whole army, the ledger's side of decision 12's fix; A-69 always
+fixed); the ADR drafts (ADR-0015 point 4, ADR-0016 points 1, 4, 6, ADR-0017 points 6, 10, 11;
+survey §1.6) in `adr-drafts/`; the security lines; the build's cut (about 8 tasks, survey §1.6
+"Size"), `AI-STUB-20`'s Seer's Hut and `AI-STUB-23` lifted `cross-lane` (decision 7); the
+user's checkpoint ADV-Q73. Docs only. **Inputs:** the map-client lane's note of 2026-12-08 (E24
+M8 T3b, `QUEUE-ARCHIVE.md`): a quest's texts (a Seer's and a Quest Guard's first, next and done
+texts) are no fact of any event or offer yet; when E12 names them, the session tells them as the
+other map texts (`h3_protocol::session::game::texts`, a `TextKind` of their own; `E24-design-m8.md`
+§8.12): the design note names them and the map-client lane's inbox is told. **Depends on:** T11
+(done). **Status:** ready.
+
 *(Moved 2026-12-08, E12 T11: done whole (decision 44), `adventure/e12-t11`, `shared/e12-t11`, docs only; the record `docs/epics/E12-log.md`; increment 1 closed, T12 next.)* **E12 T11 — increment 1's audit** (design note §16). **Scope:** the exit criteria checked, the ADRs
 and the security doc as built (`shared/`), the README's row, increment 1 to `E12-archive.md`,
 increment 2's cut queued (with MOB-1's rows 1, 2 for increment 2 and rows 3 to 5 and A-72 for

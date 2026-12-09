@@ -19,12 +19,16 @@ again at its start. Branches `map-client/e24-m7-t5<part>`.
   fort's window, its rows, clock, hover and presses; the dwellings' hire; the guild's window, its
   fill, hover, presses and the book's offer; VCMI compared; T5b's list). **T5b** recorded, taken
   whole by the user: **done** (design §7.32; the log's "M7 T5b": `h3map.py fort` and `guild`, 25
-  and 18 stills, twelve sequences, each twice; the reading settled throughout). Next **T5c**:
-- **T5c** drawn: `town::fort` and `town::guild` (static facts from the engine's ruleset: the
-  creatures' stats, a dwelling's growth by `town::growth`; dynamic from the view: the built set,
-  the counts, the Portal, the guild's slots, the Aurora), `h3-map-view fort` and `guild`,
-  `drawn`'s stills (`fort-<id>`, `guild-<id>`: `kept/`) and the twelve sequences exact (their
-  `drawn = false` lifted; `seed = 1` each, the guild's spells the start's draw).
+  and 18 stills, twelve sequences, each twice; the reading settled throughout). Then **T5c**:
+- **T5c** drawn, cut by the user at its start: **T5c1** the stills, **done** (design §7.33; the
+  log's "M7 T5c1": `town::fort`, `town::guild`, `h3-map-view fort` and `guild`, 41 of 43 exact).
+  Next **T5c2**: the twelve sequences exact (`fort-exit`, `fort-hire`, `fort-right`,
+  `fort-portal`, `guild-exit`, `guild-boxes`, `guild-aurora`, `guild-book-yes`, `-no`, `-poor`,
+  `town-hire`, `town-hire-horde`: their `drawn = false` lifted; `seed = 1` each, the guild's
+  spells the start's draw; the fort's creatures' frame clock at 100 ms, §7.31) in `town-frames`
+  (`town::sequence`'s windows over the town screen, as the hall's T4c2), and the guild's two book
+  stills (`guild-castle-book`, `-poor`: the offer's box over the town screen, its hover's outline
+  and status text; `drawn_windows` leaves out a still with `opens` until then).
 - **T5d** in play: both windows on the town screen in play; the rows', the Portal's and a
   dwelling's hire through M6's `recruit_play` (a town's dialog closed after a purchase), the book
   through `BuySpellBook` (its learning from the engine's events), the map told at the close; play
@@ -39,6 +43,14 @@ again at its start. Branches `map-client/e24-m7-t5<part>`.
 - **T8** M7's closure: the reviewers, the review list, the kit `m7a`, a hand test.
 
 ## Inbox
+
+- 2026-12-09 (the lane, E24 M8 T3d, `map-client/e24-m8-t3d`; **for your screens, nothing to
+  change; merge `master` before your next push**): the session tells each seat its own heroes'
+  armies when they changed (`ServerMessage::GameArmies`, protocol v129, design-m8 §8.14;
+  `SRV-STUB-9` lifted), so `Host::army` is gone: `HotSeat::army` and `Session::army` read the seat's
+  own view (a hire's purchases, the creatures joined, a battle's survivors). A record's visit's
+  battle carries the army its record told (`engine::Battled::army`, `visits::Told::Fight`'s and
+  `Guarded`'s `army`).
 
 - 2026-12-08 (`map-client-sub1`, E24 M6 T3c2b2, `map-client/e24-m6-t3c2b2`; **for the town
   screen's hero screen, when you host it; nothing to change now**): play's hero screen takes the

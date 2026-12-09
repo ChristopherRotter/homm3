@@ -42,10 +42,35 @@ tasks in `sub1/QUEUE.md` and `sub2/QUEUE.md` (the epic's "The parallel plan"); t
 M8 (M5's follow-ups done 2026-12-05; MCL-Q97 (b), the user's addition, done 2026-12-05). **M8** refined with the user
 at T0 (2026-12-05): its scope, decisions, exit and task cut in the epic's M8 section. T1 cut in two by
 the user at its start (2026-12-05): T1a (the inventory, design §8.2) done with T2a (the ADR draft,
-accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b done 2026-12-07 (T2b1, T2b2, T2b3a, T2b3b1 2026-12-06, T2b3b2 and T2b3c 2026-12-07; its entry in `QUEUE-ARCHIVE.md`); T2c cut in three by the user at its start (2026-12-07): T2c1 done 2026-12-07 (its entry in `QUEUE-ARCHIVE.md`); T2c2 cut in two by the user at its start (2026-12-08): T2c2a done 2026-12-08, T2c2b (kept whole by the user) done 2026-12-08 (their entries in `QUEUE-ARCHIVE.md`); T2c3 cut in two by the user at its start (2026-12-08): T2c3a done 2026-12-08 (its entry in `QUEUE-ARCHIVE.md`), T2c3b (kept whole by the user) done 2026-12-08: **T2c done** (T2c's entry in `QUEUE-ARCHIVE.md`). T3 (the wire's gaps) cut in five by the user at its start (2026-12-08; design-m8 §8.11): T3a (the decision views, the session's `GameDecision`) done 2026-12-08; T3b (the map's texts and a guards' question's first stack, kept whole by the user) done 2026-12-08; T3c (a hero's facts, kept whole by the user, the session's `GameFacts`) done 2026-12-08; next T3d (what a battle leaves, `SRV-STUB-9`), then T3e, each cut with the user at its start; Auto Combat (MCL-Q98) T6's. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
+accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b done 2026-12-07 (T2b1, T2b2, T2b3a, T2b3b1 2026-12-06, T2b3b2 and T2b3c 2026-12-07; its entry in `QUEUE-ARCHIVE.md`); T2c cut in three by the user at its start (2026-12-07): T2c1 done 2026-12-07 (its entry in `QUEUE-ARCHIVE.md`); T2c2 cut in two by the user at its start (2026-12-08): T2c2a done 2026-12-08, T2c2b (kept whole by the user) done 2026-12-08 (their entries in `QUEUE-ARCHIVE.md`); T2c3 cut in two by the user at its start (2026-12-08): T2c3a done 2026-12-08 (its entry in `QUEUE-ARCHIVE.md`), T2c3b (kept whole by the user) done 2026-12-08: **T2c done** (T2c's entry in `QUEUE-ARCHIVE.md`). T3 (the wire's gaps) cut in five by the user at its start (2026-12-08; design-m8 §8.11): T3a (the decision views, the session's `GameDecision`) done 2026-12-08; T3b (the map's texts and a guards' question's first stack, kept whole by the user) done 2026-12-08; T3c (a hero's facts, kept whole by the user, the session's `GameFacts`) done 2026-12-08; T3d (an own hero's army, kept whole by the user, the session's `GameArmies`) done 2026-12-09; next T3e (the fold's other gaps), cut with the user at its start; Auto Combat (MCL-Q98) T6's. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
 is that sub-lane's to take.
 
 ## Inbox
+
+- 2026-12-09 (the adventure lane, E12 T12, `adventure/e12-t12`, docs only; **for your planning, the
+  answer to your E24 M8 T3b note**): E12 increment 2 names the quests' texts and facts
+  (`docs/epics/E12-design.md` §25, §29; built by T15 and T17, `cross-lane` in `h3-protocol`, E12
+  decision 50). Events to the visitor's owner alone: `QuestShown { hero, object_type, anchor, shown,
+  quest }` (`shown`: `Empty`, `Proposal`, `Progress`, `Expired`; `quest`: the mission, the deadline, a
+  hut's reward, so a client without the map's file can compose the original's default text) and
+  `QuestCompleted`; the question `OfferKind::Quest { reward }`; the quest log in each player's
+  observation (the held quests its player visited, with their facts). Yours (decision 28): the
+  session's `TextKind`s for a quest's proposal, progress and completion texts and a guard's expired
+  text with these events and the question; the hut's empty message (one of three) and RoE's text
+  variant are client draws; the Seer's name (one of 48) the client's; the default texts
+  (`sub_573F10`), the log's items and the right-click hints are not read yet. Nothing to build
+  before T15 merges.
+
+- 2026-12-08 (the town lane, E09 T82a, `town/e09-t82`, `cross-lane` with the user's consent, E09
+  decision 307; **for your planning: the dig to issue and draw**): protocol v127 (the next at merge)
+  carries `AdventureCommand::Dig { hero }` (the original's dig key and the Adventure Options'
+  button for the selected hero) with its refusals `NotFullDay` (GENRLTXT 57), `BackpackFull` (248),
+  `Water` (61), `NotDiggable` (98), and `AdventureEvent::Dug { hero, hole, at, found }`: a Hole of
+  the type `hole` lies on `at` from then on (the fold adds it, drawn on its one tile, and the tile's
+  `hole`); the original draws it with the template by the tile's terrain (`AVLholg0` on grass,
+  survey `E09-travel-grail.md` §7, §13.1). `found` (to the hero's team alone) picks the message:
+  59 with the Grail's name and description, else 60; the Grail itself comes as the hero's
+  `HeroChanged` (`AddArtifact`) after it.
 
 - 2026-12-08 (the town lane, E09 T81b2, `town/e09-t81`, `cross-lane` with the user's consent,
   E09 decision 306; **two items: the puzzle map to draw, and a fidelity gap of your session's

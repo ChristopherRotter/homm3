@@ -25,7 +25,11 @@ fn a_revisit_is_listed_on_an_entered_object_and_opens_its_offer_again() {
     let red = Actor::Player(RED);
     // 3 000 gold: the Cartographer's offer opens at the step and at the revisit.
     let mut state = game(&rules, 0);
-    assert_eq!(legal_commands(&state, &rules, red), [GameCommand::EndTurn]);
+    // E09 T82: the hero's dig, all its points left.
+    assert_eq!(
+        legal_commands(&state, &rules, red),
+        [GameCommand::EndTurn, dig(0)]
+    );
     assert_eq!(
         play(&mut state, &rules, RED, revisit(0)),
         Err(GameCommandError::Adventure(

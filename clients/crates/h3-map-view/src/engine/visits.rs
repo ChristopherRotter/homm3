@@ -229,6 +229,9 @@ pub enum Told {
         /// faction the object's subclass, its Fort and its building today the record's last
         /// `TownChanged` of it.
         captured: Option<KingdomTown>,
+        /// The visit's hero's army after it as the record told it (E24 M8 T3d:
+        /// [`Battled::army`]); none: as it was.
+        army: Option<[Option<Stack>; 7]>,
     },
     /// A neutral mine's guards' question accepted and their battle (E24 M4 T5b2, design §5.21):
     /// the battle, its winner, the colour of the flag raised after it (the record's
@@ -248,6 +251,9 @@ pub enum Told {
         resource: u8,
         /// The experience gained.
         experience: i32,
+        /// The visit's hero's army after it as the record told it (E24 M8 T3d:
+        /// [`Battled::army`]); none: as it was.
+        army: Option<[Option<Stack>; 7]>,
     },
     /// A flag raised and nothing else built (E24 M4 T6, the reviewers' R3-4, *provisional*): a
     /// dwelling whose hire is declined, not free or of class 20, a Shipyard, an abandoned mine, a
@@ -794,6 +800,7 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
             flag: visit.flag,
             resource: u8::try_from(subclass).unwrap_or(u8::MAX),
             experience: gain(&battle.ended).experience,
+            army: battle.army,
         });
     }
     let flag = visit.flag;
@@ -1698,6 +1705,7 @@ fn fight_of(battle: &Battled, hero: u16, faction: u32) -> Told {
         experience: gain(ended).experience,
         beaten: removes(Some(false)),
         captured: captured(ended, faction),
+        army: battle.army,
     }
 }
 

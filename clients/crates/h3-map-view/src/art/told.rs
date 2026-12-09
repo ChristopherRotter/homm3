@@ -99,7 +99,7 @@ impl ToldArt {
     /// later snapshot): its tiles' pictures, its templates past those held, and its objects these
     /// do not hold, each after them with its place in the map's order (the view's objects are all
     /// told in that order, those held among them); the new objects' indexes. A view told no
-    /// pictures (a battle's end's, the engine's projection: `SRV-STUB-9`) tells nothing.
+    /// pictures (a battle's end's, the engine's projection: `SRV-STUB-7`, `-8`) tells nothing.
     ///
     /// # Errors
     /// As [`Self::of`]'s; [`ArtError::Told`]: the view's objects do not hold this art's in order.

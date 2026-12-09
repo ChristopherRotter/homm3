@@ -135,6 +135,23 @@ input that must not build a state no sequence of commands could build (`docs/06-
      is the host's, before any player (`docs/06-security.md`, "Untrusted files"). The 160 shipped
      maps and the generated maps import (the `--with-original-data` census, checked). Map import
      v35 (the Sign typed), v36 (the Sanctuary typed), v37 (the rule).
+   - *The quests, from E12's increment 2* (ADV-QST-009, -010, -012, -013; increment 2's design
+     note `E12-design.md` §24, §28). Classes 83 (the Seer's Hut) and 215 (the Quest Guard) are
+     typed at subclass 0 and leave the listed blockers (15, 27 and 37 stay, `ADV-STUB-24`). Their
+     bodies become the object's contents (`Holds::Quest`, ADR-0016 point 1): RoE's hut an
+     artifact byte as an artifacts mission without deadline or texts, AB's and SoD's the type
+     byte and its body; a Seer's reward read by its kind with or without a quest, and dropped
+     without one. A hero mission names a placed hero by its index among the setup's heroes, a
+     monster mission a wandering monster by its object index (as E10's conditions); the game
+     keeps the hero's type and the monster's object at the build (ADR-0017). Each artifact an
+     artifacts mission names joins the map's banned artifacts (the original bans them at the
+     load, every version); a reward's does not. **Refused** (`ImportError::Quest`, the host's,
+     before any player): a list with a duplicate, a value past the original's signed reads, the
+     Spell Scroll or a war machine in an artifacts mission, a content not the ruleset's, a player
+     past the map's players. An identifier that names no placed hero or wandering monster is
+     kept, as the original keeps it: a quest nothing meets (E12 decision 47). The
+     generated maps' Seers (`h3_map::generated`) are written and read back by the same import.
+     Map import v38.
    - *Validate* (logic): `h3-game` builds the state from the setup, checks its own part
      (players, schedule) and hands each context its setup type (`h3_adventure::AdventureSetup`),
      which the context validates as `h3-battle` validates `BattleSetup`. A setup must satisfy
@@ -252,3 +269,7 @@ Point 3 carried out (BACKLOG R01; detail in `docs/epics/R01-content-split.md`):
   rule (scenery by the adventure part's data, E12's listed blockers, any other class refused,
   `ImportError::Class`). Drafted in E12 T5 (design note `E12-design.md` §7 to §10), accepted at
   ADV-Q71.
+- 2026-12-09 (E12 T13 `shared/`; E12 decisions 13, 25, 46, 47; ADV-Q73): point 4's quests
+  (classes 83 and 215 typed, their bodies the object's contents, the missions' identifiers, the
+  banned artifacts, the refused forms and an unknown identifier kept). Drafted in E12 T12 (design
+  note `E12-design.md` §24, §28), accepted at ADV-Q73.

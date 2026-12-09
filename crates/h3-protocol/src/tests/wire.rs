@@ -987,6 +987,25 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 },
             ],
         },
+        // E24 M8 T3d (v129): an own hero's army that changed.
+        ServerMessage::GameArmies {
+            n: 14,
+            armies: vec![game::ArmyTold {
+                hero: 5,
+                army: vec![
+                    game::ArmyStack {
+                        slot: 0,
+                        creature: 13,
+                        count: 1,
+                    },
+                    game::ArmyStack {
+                        slot: 6,
+                        creature: 140,
+                        count: u32::MAX,
+                    },
+                ],
+            }],
+        },
         // E16 M5 T16 (v58): a player's clock.
         ServerMessage::GameClock {
             n: 7,

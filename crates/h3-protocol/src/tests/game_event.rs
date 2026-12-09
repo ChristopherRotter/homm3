@@ -515,6 +515,22 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
             anchor: pos_back(anchor),
             first,
         },
+        A::Dug {
+            hero,
+            hole,
+            at,
+            found,
+        } => K::Dug {
+            hero: id(hero),
+            hole: hole.map(ty),
+            at: pos_back(at),
+            found,
+            team: if found.is_some() {
+                alone
+            } else {
+                Viewers::NONE
+            },
+        },
     }
 }
 
@@ -2242,6 +2258,22 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             object_type: ty,
             anchor: next,
             first: false,
+        },
+        // E09 T82 (v128): a dig that found the Grail, its team player 1 alone (player 0 told the
+        // Hole, not the find); one without a Hole type that found nothing, told to both.
+        K::Dug {
+            hero,
+            hole: Some(ty),
+            at,
+            found: Some(true),
+            team: only_p1,
+        },
+        K::Dug {
+            hero,
+            hole: None,
+            at: next,
+            found: Some(false),
+            team: seen_by,
         },
         // E08 T143a (v83): a summoned boat seen at both ends by both, by player 0 at one end
         // only; a made boat; a sunk one.

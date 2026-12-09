@@ -85,7 +85,7 @@ own (`session.state()`, `observe` in-process, the journal, the manifest, `play`,
 | `start` (`play::play`, `in_window`, the tests) | the map file (`h3_files::adventure::read_map`), `GameSession::start` / `restore`, `manifest` | H | the server creates or restores the game (T2's map from the host, T4's create and join); the seat gets `GameJoined`'s manifest and its snapshot |
 | `play`, `command`, `end_turn` | `GameSession::play` numbered by the host's `seq` | W (the seat's command), H (the numbers) | `GameCommand` with the seat's own `seq`; `GameAccepted` / `GameRejected` |
 | `deliver` (after every host call) | each frame decoded, folded into its seat | W | the seat's frames over its connection |
-| `deliver`, a battle's end | `observe` for the battle's humans | G | `SRV-STUB-9`: `BattleEnded` carries no hero's survivors, so the fold keeps the armies as they were |
+| `deliver`, a battle's end | `observe` for the battle's humans | G | `SRV-STUB-9`: `BattleEnded` carries no hero's survivors, so the fold keeps the armies as they were (since T3d the session's `GameArmies`, §8.14; the projection stays for a battle's spoils and level-ups, `SRV-STUB-7`, `-8`) |
 | `keep` (a battle held for its humans) | `state.battle(p)`, `owners()`, at `BattleStarted` | W, S | the seat's own battle by its battle's frames (its `Snapshot`, its `GameTurn`'s battle commands); a battle's other human is S (one seat over both sides, E24 M5 T6c) |
 | `turn` (play, script, headless) | `waiting_for`, `is_acting`, `state.battle(p)` | W | the seat may act while it holds a `GameTurn`; its own level-up by its `GameTurn`'s answers and `GameClock::level_up`; whose turn runs by the view's `turn_group` |
 | `held` (`in_turn`) | `waiting_for` | W | as `turn` |
@@ -139,7 +139,7 @@ the sub-lanes' screens unchanged).
   differed; it was removed before the commit.
 
 **T3's list** (the wire's gaps; T3's cut and T3a: §8.11): `SRV-STUB-5` (the decision views,
-lifted by T3a), `MCL-STUB-100` (a hero's facts, lifted by T3c, §8.13), `SRV-STUB-9` (what a battle leaves; with `SRV-STUB-6` to `-8` and `-10`, the fold's other
+lifted by T3a), `MCL-STUB-100` (a hero's facts, lifted by T3c, §8.13), `SRV-STUB-9` (what a battle leaves, lifted by T3d, §8.14; with `SRV-STUB-6` to `-8` and `-10`, the fold's other
 gaps, where a view needs them), MCL-Q98 (Auto Combat over the wire), and T2's pictures; since
 T2b3c (§8.5) the objects' own texts and a guarded artifact's guards (`MCL-STUB-28`, MCL-Q62 (a),
 MCL-Q84 (a)).
@@ -578,3 +578,50 @@ client):
   `HotSeat::facts` reads the seat's view, so the creature dialog, the hero screen and the status
   window read a hero's facts as a server's client will; the record player folds it
   (`engine::played`). `MCL-STUB-100` lifted.
+
+### 8.14 An own hero's army over the wire (M8 T3d, 2026-12-09)
+
+**The cut and the shape** (the user at T3d's start, 2026-12-09; offered: a session frame as T3a's
+and T3c's, or the engine's events carrying it, `CreaturesJoined` and `CreaturesRaised` naming their
+slot and a battle's end its survivors): **the session frame**, **kept whole** (the wire, the hot
+seat and the record player in one `cross-lane` pull request). No event of the adventure, town or
+battle lanes changes; the engine's `apply` is untouched.
+
+**Built** (protocol v129, `cross-lane`: `h3-game`, `h3-protocol`, `h3-server`'s test; the map
+client; E09 T82a took v128):
+
+- **The engine** (the adventure lane's `h3-game`): `FactsInputs::armies`, each own hero's army
+  with the hero in the state's order (T3c's inputs hold them already).
+- **The wire** (`h3-protocol`): `ServerMessage::GameArmies { n, armies }` with
+  `wire::game::ArmyTold { hero, army }`; `map::game::armies_changed(last, now)`: each own hero of
+  `now` whose army is not its army in `last` (a hero new to the player with its army; one gone is
+  told by its events). The session tells it where T3c's inputs changed, right after the
+  `GameFacts`' place, from the inputs it kept with the facts (set by every `GameSnapshot`): no
+  second copy and no compare where nothing changed. The fold takes it whole
+  (`GameObservation::armies_told`: each into its hero's `OwnMapHero::army`, a hero the view does
+  not hold as its own ignored); a spectator gets it with the player's frames, a record holds it
+  (format 5 unchanged). `SRV-STUB-9` lifted (the fold test's armies part exact over the golden
+  replays, the fold's comments).
+- **Every change told, not only the unplaced ones** (agent's call, *provisional*): an army moved
+  in the army dialog or by a garrison's exchange, already told by `ArmySlot` events, is told again
+  whole; the fold's result is the same. Told only where the events cannot
+  place it would need the session to fold each player's events (E16 §14's cost).
+- **Measured** (the golden replays, 25 320 commands, 50 755 viewer-commands): 141 `GameArmies`
+  told 145 heroes; the compare runs only where T3c's inputs changed (933 viewer-commands), over at
+  most a player's heroes' seven slots each.
+- **The hot seat:** `Seat::fold` folds it; `Host::army` and `Local`'s gone, `HotSeat::army` reads
+  the seat's view (a hire's purchases, the creatures a dwelling or a monster joined, a battle's
+  survivors), so a hosted window (the recruit dialog's army, the army dialog's close) reads it as a
+  server's client will. **`Told::Ended` stays** (agent's call, *provisional*, measured): after a
+  human's battle the fold still keeps a battle's spoils (`SRV-STUB-7`: the fold test's artifacts
+  part differs on 39 viewer-commands, a battle's `HeroChanged` among them) and its level-ups'
+  offered levels (`SRV-STUB-8`: 24) as they were, so the seat's view is still the engine's
+  projection there; its reason is now those two stubs, T3e's.
+- **The record player:** `engine::played` folds it; a visit's battle keeps its hero's army as the
+  `GameArmies` after its end (or its rest's batch) told it (`Battled::army`), carried by
+  `visits::Told::Fight` and `Told::Guarded` to the find's fight (`paint`'s three fights:
+  `Fight::army`), so a record shows the survivors at the battle's return as live play does; a
+  record told none (no change, or one before v129) keeps the army as it was. A turn's panels
+  after it are the folded view's, the survivors among them. A plain cut's return (a battle with no
+  find) stays the host's (`reach::Hosted::armies`), a defended battle's fight none (its hero is
+  not the selected one; the next turn's panels show it).

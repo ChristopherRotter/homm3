@@ -12,6 +12,7 @@ use std::sync::OnceLock;
 use h3_assets::fnt::{Font, Glyph};
 use h3_contracts::PlayerId;
 use h3_game::{GameRuleset, GameState, Viewer};
+use h3_map::writer::ObjectTemplate;
 use h3_map::{Limits, MAP_IMPORT_VERSION, writer};
 use h3_map_view::army::{self, Answer, Child, Kit, Opening, Stack, TITLE};
 use h3_map_view::creature::{self, At, Sources, Whose};
@@ -80,7 +81,8 @@ fn catalogue() -> Catalogue {
     }
     let json = format!(
         r#"{{ "creature": {{ {names} }},
-        "map": {{ "army": {{ "title": {{ "guards": "guards", "room": "room {{{{creature}}}}" }} }},
+        "map": {{ "army": {{ "title": {{ "guards": "guards", "room": "room {{{{creature}}}}",
+                                       "garrison": "garrison" }} }},
                   "garrison": {{ "count": "{{{{count}}}}" }} }} }}"#
     );
     Catalogue {
@@ -89,10 +91,15 @@ fn catalogue() -> Catalogue {
 }
 
 fn game() -> (GameObservation, GameManifest) {
+    game_on(MAP, &[])
+}
+
+/// The game of situation `text` with `templates`, Red's view and the manifest.
+fn game_on(text: &str, templates: &[ObjectTemplate]) -> (GameObservation, GameManifest) {
     let rules = rules();
-    let (map, extras) = Situation::parse(MAP)
+    let (map, extras) = Situation::parse(text)
         .unwrap()
-        .build(&BTreeMap::new(), &[])
+        .build(&BTreeMap::new(), templates)
         .unwrap();
     let bytes = writer::gzip(&writer::write_with(&map, &extras).unwrap());
     let raw = h3_map::read(&bytes, &Limits::default()).unwrap();
@@ -664,4 +671,130 @@ fn the_split_dialog_over_the_dialog_answers_with_the_engine_s_command() {
     // A hover over nothing of the dialog's at the click's end: no window, the hover alone.
     assert!(open.moved([0, 0], false));
     assert_eq!(message::OK, h3_ui::split::OK);
+}
+
+/// Red's hero beside Red's garrison (E24 M6 T4a): six Unicorns in it.
+const GARRISON_MAP: &str = r#"
+size = 36
+terrain = "grass"
+heroes = [{ at = [10, 10], class = 2, map_army = [[0, 12], [2, 1]] }, { at = [30, 30], owner = 1, class = 9 }]
+objects = [{ def = "AVCgar10.def", class = 33, at = [13, 10], owner = 0, guards = { army = [[24, 6]] } }]
+view = [0, 0, 0]
+"#;
+
+/// Red's view with the exchange of its garrison (its index 3, `removable`) open.
+fn exchanged(removable: bool) -> (GameObservation, GameManifest) {
+    // The garrison's template (Objects.txt's line: its masks, class 33).
+    let garrison = "AVCgar10.def 000111111111111111111111111111111111111111111111 \
+                    010000000000000000000000000000000000000000000000 111111111 011111111 33 0 0 0";
+    let templates = [ObjectTemplate::from_objects_txt(garrison).unwrap()];
+    let (mut view, manifest) = game_on(GARRISON_MAP, &templates);
+    let shown = view
+        .garrisons
+        .first()
+        .expect("the garrison in sight")
+        .clone();
+    view.decision = Some(Decision::Exchange {
+        hero: view.hero_list[0],
+        garrison: 3,
+        object: ObjectRef {
+            object_type: shown.object_type,
+            anchor: shown.anchor,
+        },
+        removable,
+        army: vec![ArmyStack {
+            slot: 2,
+            creature: creature("base:unicorn"),
+            count: 6,
+        }],
+    });
+    (view, manifest)
+}
+
+#[test]
+fn an_exchange_shows_the_garrison_above_its_owner_by_its_removable_flag() {
+    let (view, manifest) = exchanged(true);
+    let catalogue = catalogue();
+    let sources = Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &catalogue,
+    };
+    let shown = army::of(&sources, &view, &portraits()).unwrap();
+    assert_eq!(shown.title, "garrison");
+    assert_eq!(
+        shown.garrison,
+        Some(army::Garrison {
+            index: 3,
+            owner: Some(0)
+        })
+    );
+    assert_eq!(
+        shown.upper[2].as_ref().map(|s| (s.creature, s.count)),
+        Some((24, 6))
+    );
+    assert_eq!(shown.lower[0].as_ref().map(|s| s.count), Some(12));
+    // Its troops kept: the bar no player's.
+    let (fixed, _) = exchanged(false);
+    let none = army::of(&sources, &fixed, &portraits()).unwrap();
+    assert_eq!(none.garrison.map(|g| g.owner), Some(None));
+    // A garrison the view does not show: nothing.
+    let mut unseen = view.clone();
+    unseen.garrisons.clear();
+    assert_eq!(army::of(&sources, &unseen, &portraits()), None);
+    // Opened: its title and the town's selects (the dialog's flag 0).
+    let layout =
+        AdventureLayout::parse(include_str!("../../../map/layouts/adventure.toml")).unwrap();
+    let open = army::open(
+        &sources,
+        &view,
+        (&layout.army, &portraits(), 0),
+        Memory::new(Bugs::Fixed),
+    )
+    .unwrap();
+    assert_eq!(open.window.message.shown.texts[&TITLE], "garrison");
+    assert!(
+        open.window
+            .message
+            .dialog
+            .item(army::GARRISON_PICTURE)
+            .is_some()
+    );
+}
+
+#[test]
+fn the_garrison_s_stacks_show_their_own_numbers_by_its_index() {
+    let (view, manifest) = exchanged(true);
+    let catalogue = catalogue();
+    let sources = Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &catalogue,
+    };
+    let at = |index, slot| At {
+        whose: Whose::MapGarrison(index),
+        slot,
+    };
+    assert_eq!(
+        at(3, 2).slot(),
+        ArmySlot {
+            army: ArmyRef::MapGarrison { garrison: 3 },
+            slot: 2
+        }
+    );
+    // No hero, no town: the creature's own numbers, no luck.
+    let stats = creature::of(&sources, &view, at(3, 2), true, (true, None)).unwrap();
+    assert_eq!(stats.count, 6);
+    assert_eq!(stats.attack.own, stats.attack.now);
+    assert_eq!(stats.luck, 0);
+    // Another garrison's index, an empty slot, no exchange: none.
+    assert!(creature::of(&sources, &view, at(4, 2), true, (true, None)).is_none());
+    assert!(creature::of(&sources, &view, at(3, 0), true, (true, None)).is_none());
+    let closed = GameObservation {
+        decision: None,
+        ..view
+    };
+    assert!(creature::of(&sources, &closed, at(3, 2), true, (true, None)).is_none());
 }

@@ -558,3 +558,74 @@ note of 2026-12-07 (the computer's kind and movement bonus) and `h3-map`'s laten
 after T1 and stay in the inbox. Increment 1 moved to `E12-archive.md` (decisions 31 to 44, T3 to
 T11); increment 2's T12 (its design note, ADV-Q73) queued with the map-client lane's quest-texts
 note folded into its inputs.
+
+## Increment 2
+
+### T12, increment 2's design note and drafts (2026-12-09, `adventure/e12-t12`, docs only)
+
+Whole (decision 45: the user, against two halves). Baseline: `master` 1995a52 (#1557, #1558
+merged). Read in slices: the survey §1.2 to §1.6, §4 #23, §6.2; E31's survey §3.5 (the Seer's
+value, the quests' price, the loader's table) and its quirk candidates (a), (d), (g); the engine
+today (`h3_map`'s `SeerTask`, `Quest`, `Mission`, `Reward`; `Holds`; `give_record`; the offers;
+`end_battle`; the monsters' `Moments::monster`, GAM-VIC-011; `banned_artifacts`; `AI-STUB-20`'s and
+`-23`'s sites); the class tables in `docs/exe/map.toml` (0x63AA58 and 0x63AB00 hold 215, not 83:
+the hut entered, the guard from beside and above). **Written:** `E12-design.md` Part E, §18 to §35
+(the record, the nine checks, the takes with A-68, the visits' order, the reward as a one-part
+record, the defeat records at `end_battle` and the monsters' sites with the draw that goal 7 leaves
+out, the identifiers, the texts and events, the computer's guard case and values, the import, the
+log, the versions, the security lines, the cut, the exit criteria, the risks); the drafts
+`adr-drafts/0015-`, `0016-`, `0017-e12-increment-2.md`. **Agent's calls in the note:** the
+monster's record matched by object, not the original's tile; the hero records at `h3-game`'s
+`end_battle`; the computer's luck reward valued as luck (the original's is load-order garbage);
+the Seer's name and the texts' draws the client's (so a 49th hut loads, `ADV-QUIRK-79`); E31's
+#60 cannot arise (`ADV-QUIRK-80`); the log carries the facts the first visit told.
+
+**The checkpoint** (ADV-Q73, two rounds; `QUESTIONS-ANSWERED.md`): decisions 46 to 50. The note
+and the drafts as written (46); the unshipped forms refused, an unknown identifier kept as the
+original's (47); a reward that cannot be given `fix-optional`, `ADV-QUIRK-81` (48: the user,
+against the original in every profile); its registry flag a task of its own, T13b, as T4c (49);
+the wire mapped by T15 and T17, `cross-lane` (50). The note and the drafts amended with the
+answers; the drafts marked accepted. Queued: T13, T13b, T14; the map-client lane's inbox told the
+quests' texts and events (its note of 2026-12-08).
+
+### T13, the drafts applied (2026-12-09, `shared/e12-t13`, `cross-lane`, docs only)
+
+Baseline: `master` 2c22653 (#1564, T12, merged). The user's computer connected at the start: the
+four LODs, both executables, the five DLLs, both `.snd`, `H3ab_ahd.vid`, `battle-videos.vid`,
+`maps.tar` (`fb1dd29c…`), `extracted.tar` and the 40 non-campaign MP3s staged (for T13b and T14).
+
+**Applied as accepted** (decision 46): ADR-0015 point 4's sub-point "The quests, from E12's
+increment 2" (after the class rule); ADR-0016 point 1's block (placed after E10's increment 1, the
+list's last, where the draft said after increment 7's: the list runs by epic), point 4's entry
+"E12's increment 2" (after increment 1's) and point 6's paragraph (in the point's paragraph style,
+not a bullet); ADR-0017 point 6's item after F5's, points 10's and 11's items at their ends; the
+design note's citations written `E12-design.md` §n as the ADRs' others; a history line each (the
+0015 draft had none: written) and the index's status and Read-when cells. **The glossary:** quest,
+mission, Seer's Hut, Quest Guard, quest log. **`docs/06-security.md`:** the section "The quests
+(E12 increment 2)" (design note §32), "to be built by T14 to T19". The drafts deleted (the lane's
+paths, hence `cross-lane` as T6); the design note names them as applied. **Verify:** docs only:
+`check-docs`.
+
+### T13b, the lost reward's flag (2026-12-09, `shared/e12-t13b`, `cross-lane`)
+
+Stacked on T13's `shared/e12-t13` (#1566). The user's consent: decision 49. Baseline: CI green on
+`master` (c9ef7df's code, 2c22653 docs only; the setup's local baseline stopped in its coverage
+step to free the CPUs, its earlier gates green). No original data needed.
+
+**Built:** (1) the core's registry: `quirk.adventure.seer_reward_lost`, `QuirkFlag(85)`
+(`SEER_REWARD_LOST`; 86 positions), on in `faithful`, off in `strict-fixed`, every expansion
+(`h3-harvest`'s profile text and `packs/base/core.toml`'s two profiles, their comments naming
+`ADV-QUIRK-81`); no code reads it before T15. (2) The re-hash (no encoding change, the core hash
+version stays v55): `faithful` (the SoD set, the goldens') `0x1fd02fa65de7d89f` →
+`0x0fade538de3250ff` (RoE alone `0xeaa4bd2e52a9296d` → `0x5f297d4b583ef5cd`, AB
+`0xe21e0c455af6ae6d` → `0x973c781e558b898d`); **`strict-fixed` unchanged**
+(`0x7b729c1a534c272b`): an off flag sets no bit of the profile's set, so its seven strict
+replays keep their header (the design note §31 said both: corrected). The 165 `faithful`
+adventure replays' `ruleset_hash` patched (no other lane's goldens hold the core hash: the battle
+replays compile the synthetic pack); `h3 adventure verify` passes all 172. Both bots' records:
+only `engine.core`. `h3-server`'s record pin. (3) Tests: the registry's
+`registry_lookup_and_bitset` and the retired positions' test (86). (4) `ADV-QUIRK-81`'s ledger row
+(`fix-optional`, decision 48; its regression tests T15's).
+
+**Docs:** the battle, town, ai and server lanes told (their inboxes). Versions: the quirk registry
+86 positions; no lane version.

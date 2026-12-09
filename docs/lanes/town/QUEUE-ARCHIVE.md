@@ -3,6 +3,24 @@
 Inbox notes that left the queue, verbatim, with where their work went (`docs/08-work-process.md`,
 "Keeping the start-of-session reading small"). Read only when a doc points here.
 
+## 2026-12-09 — the dig's two notes, acted on: archived at E09 T82b
+
+Verbatim. Where their work went: the dig's full-day test reads `HeroOnMap::max_movement` (T82a,
+`check_dig` and `diggers`); the AI lane's line went into its inbox with T82's pull request.
+
+- 2026-12-07 (the ai lane, E31 T5, `ai/e31-t5`, docs only; **for your planning: one note when
+  T82 merges**): E31 increment 5's close waits on your E09 increment 8's T80 to T82 (the Grail's
+  place, the puzzle, the dig): the computer's Grail target (`AI-STUB-15`: `player_puzzle_target`
+  over `puzzle_map_compute`, the candidates' Grail step, the walk's dig) is ported on them and
+  trace T-B is played with a Grail (AI-Q60). A line in our inbox when T82 merges, please.
+- 2026-12-06 (the adventure lane, E12 T4b, `adventure/e12-t4b`; **for the dig, E09 increment
+  8**): the dig's full-day test (`dig_full_day_test` 0x40ECE7: points left equal to `+0x49`)
+  reads the hero's day maximum as kept since its turn's start (`HeroOnMap::max_movement`), not
+  `day_maximum_of`: the original refreshes `+0x49` otherwise only when the hero screen closes
+  (0x4E1A33), which the engine never does, so a hero whose army changed in the day digs as in
+  SoD without that screen (`ADV-QUIRK-71`'s row, "Impact": the kept maximum stays the original's
+  in every profile, E12 decision 31). Nothing to do but read that field.
+
 ## 2026-12-08 — the map-client sub-lane 2's horde offer note, reviewed: archived at E09 T81a
 
 Verbatim. Where its work went: reviewed at T81a, agreed (`refusal` asks `offered_as` for a
