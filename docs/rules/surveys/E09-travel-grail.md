@@ -123,8 +123,8 @@ maps and 1 051 Obelisks hold). **Two** Grail objects have the radius 2 (the list
 and Buried's underground (307 of its box's 323 tiles rock); Too Many Monsters' one level holds
 **43**, not 42: a random hero stands on the 43rd, which §6 judges by what lies under it (the
 approximation took the hero's template for an object). The census's diggable test reads the
-templates' masks as §6 says, but a random dwelling covers the tiles of the dwelling the build
-resolves it into (the Grail is drawn after); the most round a Grail object, 2 346, is on Back For
+templates' masks as §6 says, but a random dwelling covers the tiles of the dwelling the map's
+read resolves it into (`random_dwellings_resolve` 0x502B60, before `grail_place`); the most round a Grail object, 2 346, is on Back For
 Revenge - Allied.*
 
 ## 2. Town Portal (`hero_relocate_spell` 0x41D360, read whole)

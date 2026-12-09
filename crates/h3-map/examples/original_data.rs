@@ -7788,7 +7788,8 @@ const RANDOM_DWELLINGS: [u32; 3] = [216, 217, 218];
 /// layer ([`placed`]): their tiles are judged by what lies under them. A random dwelling covers
 /// the tiles of the dwelling the build resolved it into (`objects`, the built static map's, at
 /// its index among the static layer's: its anchor and masks, which [`built_dwellings`] checks),
-/// not its placeholder's template: the new game draws the Grail after the build.
+/// not its placeholder's template: the original resolves it in the map's read
+/// (`random_dwellings_resolve` 0x502B60), before `grail_place` 0x4C0870.
 fn diggable_tiles(raw: &RawMap, objects: &[h3_adventure::MapObject]) -> Vec<bool> {
     let size = raw.terrain.size;
     let mut grid: Vec<bool> = (raw.terrain.tiles.iter())
