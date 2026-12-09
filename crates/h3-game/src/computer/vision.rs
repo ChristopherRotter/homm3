@@ -16,7 +16,7 @@ use crate::{GameRuleset, GameState};
 /// The scouting value of an unexplored entrance by its class (`ai_class_scout_value_list`
 /// 0x6605D8: 75 pairs of a class and its value, in the list's order; a class it does not list
 /// 0). Among them classes the engine does not have: the Cover of Darkness (15), the Grail (36),
-/// the Hut of the Magi (37), the Obelisk (57) and the Seer's Hut (83).
+/// the Hut of the Magi (37) and the Seer's Hut (83); the Obelisk (57) since E31 T5g.
 pub(super) const SCOUT: [(u8, i32); 75] = [
     (2, 1),
     (4, 100),

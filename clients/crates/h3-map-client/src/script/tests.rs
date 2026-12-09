@@ -379,8 +379,8 @@ fn judgement_day_s_game_plays_to_day_8_and_is_the_engine_s_replay() {
     // engine's rules or of play's input), the window file is run again (the map-client TRAPS'
     // "A game by hand"). E24 M8 T3a: moved on `master` since #1532 (the same with T3a's change
     // undone), pinned from the script's replay; E24 M6 T3c2b1: the window file's run repeated,
-    // the same hash. E24 M7 T5d2: moved on `master` by E12 T14a (the quests' data, part v32; the
-    // counts unchanged), pinned again and the window file's run repeated, the same hash.
+    // the same hash; E24 M8 T4c: moved on `master` by E12 T14a's state hash v34 (#1575), the window
+    // file's run repeated.
     assert_eq!(
         verified(&hot, &game, &rules),
         (128, 8, 0x278e_848b_4b4d_332a)

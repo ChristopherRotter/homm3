@@ -760,6 +760,56 @@ fn the_candidates_are_the_reached_entrances_of_value_but_the_hero_s_own_tile() {
     assert_eq!(at_tile(&list, p(0, 1)).map(|c| c.value), Some(0));
 }
 
+// covers: CPU-PLN-009
+#[test]
+fn the_grail_target_is_a_candidate_reached_free_and_not_claimed_more_cheaply() {
+    let rules = fixture::rules();
+    // Blue's hero on (2, 2); red's second hero 2 on (9, 0) (a colleague: 300 from (6, 0), 600 from
+    // (3, 0)).
+    let state = world(&rules, &[], |s| {
+        let mut colleague = s.heroes[0].clone();
+        colleague.pos = p(9, 0);
+        s.heroes.push(colleague);
+    });
+    let case = Case::new(&state, &rules);
+    let run = |target: Option<Pos>, state: &GameState| {
+        let mut reads = Reads::of(&case);
+        reads.record.grail = crate::computer::grail::Grail { target, visited: 1 };
+        reads.red((state, &rules), |planner| {
+            candidates_of(planner, &Plans::default()).1
+        })
+    };
+    let adventure = state.adventure();
+    let hero = adventure.hero(HERO).unwrap();
+    let most = adventure
+        .day_maximum_of(rules.core(), rules.adventure(), state.heroes(), HERO)
+        .unwrap();
+    let day = i32::try_from(most + hero.movement).unwrap();
+    // On (3, 0), 300 away: the Grail's value to the player (at least 10), its cost the day's
+    // maximum plus the points left, neither near nor a must-go.
+    let found = at_tile(&run(Some(p(3, 0)), &state), p(3, 0)).unwrap();
+    assert!(found.value >= 10);
+    assert_eq!((found.cost, found.near, found.must_go), (day, false, false));
+    // On the hero's own tile too (its dig's destination).
+    assert!(at_tile(&run(Some(p(0, 0)), &state), p(0, 0)).is_some());
+    // None: no target; one the colleague reaches more cheaply (on (6, 0)); one past the search's
+    // bound; one under another hero (blue's on (2, 2) is a candidate once, as a hero).
+    assert_eq!(run(None, &state), run(Some(p(11, 11)), &state));
+    assert_eq!(at_tile(&run(Some(p(6, 0)), &state), p(6, 0)), None);
+    let blue = run(Some(p(2, 2)), &state);
+    assert_eq!(blue.iter().filter(|c| c.pos == Some(p(2, 2))).count(), 1);
+    // Under the goal to build the Grail: 5 000 000.
+    let goal = world(&rules, &[], |s| {
+        s.victory = crate::conditions::Victory::Special {
+            goal: crate::conditions::Goal::Grail { town: None },
+            standard_also: true,
+            computers_too: true,
+        };
+    });
+    let must = at_tile(&run(Some(p(3, 0)), &goal), p(3, 0)).unwrap();
+    assert_eq!(must.value, 5_000_000);
+}
+
 // covers: CPU-PLN-002, CPU-PLN-003
 #[test]
 fn a_colleague_claims_a_claimed_class_it_reaches_more_cheaply_from_its_kept_destination() {

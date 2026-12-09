@@ -854,7 +854,8 @@ during the setup (its baseline ran the light gates on CI's fingerprint of the ba
   T14a (the quests' data, part v32, merged on `master` the same day) moved the script's replay's
   final hash, the counts unchanged (bisected: passing at 9571f49f6, failing at 6298ca2d8; the test
   runs only with the installation, CI skips it). Pinned again, `0x278e848b4b4d332a`; the window
-  file run again (134 and 66 frames read back exact, the same hash); both files' headers.
+  file run again (134 and 66 frames read back exact, the same hash). The lane's M8 T4c pinned the
+  same value on `master` meanwhile: the merge took its test and headers.
 - **Checked:** `h3play.py`'s unit tests, `check.sh`, the scoped verify with the original data; the
   map's own hire after the split played by hand (`recruit-archers`: 9 Archers bought, the dialog
   closed by the engine, every frame exact; not kept).

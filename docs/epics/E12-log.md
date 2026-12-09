@@ -680,3 +680,42 @@ records: only `engine.adventure` (`22b88c929bdb0238`). `h3-server`'s `tests::rec
 
 **Docs:** ADV-QST-001 in the catalog; decision 51 in the epic; the ai and server lanes told (their
 inboxes).
+
+### T14b, the quests' rules (2026-12-09, `adventure/e12-t14b`)
+
+The user: continue E12, small tasks or one bigger one (T14b alone). Baseline: CI green on `master`
+b820fc7 (the setup's light gates on its code). Staged at the start: the four LODs, both
+executables, the DLLs, both `.snd`, the videos, `maps.tar`, `extracted.tar`, 39 MP3s. No version,
+hash or replay moves.
+
+**Built:** (1) The identifiers (ADV-QST-009; design note §24): `state/quests.rs`' `targets_found`,
+called by `AdventureState::new` for every quest (it took over T14a's player check): a defeat-a-hero
+mission's `HeroId` one of the setup's placed heroes (ADR-0015 point 4; a prisoner refused: its
+identifier is in `h3_map`'s `HeroBody` too and `quest_hero_resolve` 0x56E6F0 seeks every hero
+record, so whether the original resolves it is T19's reading, noted on T19's line; no shipped
+defeat-a-hero mission), a defeat-a-monster mission's object a wandering monster of the static map
+(`monster.is_some()`, E10's goal 7 test), a be-a-player mission's player one of the game's; else
+`SetupError::Holds` (no new error). The type a defeat matches is the hero record's, read through the
+`HeroId` by T16: nothing is stored. (2) The check (ADV-QST-002; §19): `QuestSetup::met(core, state,
+visitor)`, `AdventureState::quest_met(core, index, visitor)` (false for an object without a quest)
+and `QuestVisitor { owner, details, army, resources }` (`on_map` from a `HeroOnMap`); `MapObject::quest`.
+Level from `HeroDetails::level`; primary skills from `h3_heroes::primary_skills` (HER-ADV-001: worn
+artifacts, the ruleset's bounds); defeat records by the owner's bit (`command::bit`) and the
+monster's first player, never met when the identifier was none; artifacts worn (`worn.flatten()`) or
+in the backpack, a non-empty list (a worn combination is one instance: its parts unseen, D-95);
+creatures summed per exact type, a non-empty list, and the army's total above the listed total unless
+the reward holds creatures (A-68, u64 sums); resources against the row, a kind past it unmet; the
+type and the player. Neither the deadline nor `held` is read (the callers' first tests, §21, §26,
+§27). *Agent's call:* the player's resources come in as a row the caller reads from the game's
+treasury (`QuestVisitor::resources`): the computer reads it in `h3-game`; how the visit (T15) gets
+it, given ADR-0017 point 10 ("the context never sees a treasury"), is T15's first point (its queue
+entry).
+
+**Tests** (`state/tests/quests.rs`; the rules gain hero parameters, a helm of +5 Attack and −3
+Knowledge, the crown a combination of the ring and the charm on two fingers, a Prison; `valid()`
+gains a wandering monster, object 15, and the hash test names it and hero 1 where T14a named
+objects and heroes the build now refuses): `a_defeat_mission_names_a_hero_or_a_monster_on_the_map_or_nothing`,
+`the_nine_checks_read_the_visiting_hero_its_army_and_its_player_s_resources` (24 cases at the
+bounds, the guard's extra creature, the worn helm and its clamp, 127 against 99, the lookups),
+`a_defeat_mission_is_met_by_the_players_its_record_holds_once_its_target_was_found`. Catalog:
+ADV-QST-002 and ADV-QST-009 added, ADV-QST-001 amended (the check's place).

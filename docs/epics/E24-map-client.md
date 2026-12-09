@@ -464,7 +464,11 @@ the user: the creator names the computer's colours, built as the original's scen
 them, protocol v132, `cross-lane`; the operator's pinned seeds, ADR-0018 point 8 amended; the
 script over the wire, a battle numbered by the connection, `MCL-STUB-31` narrowed to Auto Combat;
 two clients play Judgement Day to day 8 on a local `h3-server`, the runner
-`clients/map/games/judgement-day.online.sh`; design §8.17; the log's "M8 T4b"). Next T4c.
+`clients/map/games/judgement-day.online.sh`; design §8.17; the log's "M8 T4b"). **T4c done**
+2026-12-09 (kept whole by the user: a seat's queries take no number, so that its record is
+`h3-server record`'s; the join fetches the seat's record, a drop re-takes the seat by its token,
+what it missed from the record; `connect --drop --record`, the seat's record checked against the
+server's byte for byte; `MCL-STUB-32`; design §8.18; the log's "M8 T4c"): **T4 done**. Next T5.
 
 ### The parallel plan (the user, 2026-12-04)
 

@@ -4,19 +4,25 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) is refined: T3 to T11 in the epic file, T3 to T7 done (T5's checkpoint ADV-Q71, 2026-12-07: E12 decisions 36 to 40, the design note `E12-design.md`; T6 the drafts applied; T7 the Sign); T8 cut in three by the user (decision 41: class 80 typed last), T8a to T8c done (T8b: decision 42, batch MOB-1's row 7 for a flight over a hero on a Sanctuary; T8c: class 80 typed, map import v36); T9 done (the class rule, map import v37); T9b done (the host's take-over, replay format v38, protocol v124); T10 done (batch MOB-1 whole, every row the reading's; decision 43: no flight over another owner's hero on a Sanctuary); T11 done (the audit, decision 44): **increment 1 closed** (`E12-archive.md`). **Increment 2** (the quests): T12 done (its design note `E12-design.md` §18 to §35, the checkpoint ADV-Q73, decisions 45 to 50); T13 and T13b done (the drafts applied; the lost reward's flag); T14 cut in two (decision 51), T14a done (the data: the kinds, `Holds::Quest`, the quests' block); T14b below, T15 to T20 in the epic. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
+**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests): T12 to T14b done (the design note `E12-design.md` §18 to §35, decisions 45 to 51; the epic's task list); T15 below, T16 to T20 in the epic. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
-**E12 T14b — the quests' rules** (design note §19, §24; decision 51). **Scope:** the identifiers
-resolved and checked at the build (a defeat mission's placed hero by its `HeroId` among the game's
-heroes, its type kept; a wandering monster by its object index, a random one drawn in place; not
-found: none, a quest nothing meets, decision 47), the nine checks on the visiting hero as one pure
-function the visit, the search and the value share (the hero's derived facts, the army, the owner's
-treasury, the state's records; D-95: a part inside an assembled combination not seen; an empty
-artifacts or creatures list never passes, as 0x56F800 and 0x570760) with A-68's creature test
-(the take leaves a creature unless a hut's reward is creatures); ADV-QST-002, -009; tests by setup
-(no class typed). No version or replay moves. **Depends on:** T14a (done; T14a's data:
-`Holds::Quest`, `Mission`, `AdventureState::quest`). **Status:** ready. T15 to T20 follow in the
-epic's order (`E12-map-objects.md`, "Increment 2").
+**E12 T15 — the quests' visits** (design note §20 to §22, §25; decisions 12, 48, 50). **Scope:**
+the two kinds' visits in the original's order (§21: no quest, the deadline, the text, the check,
+the question, the completion), the texts as events to the visitor's owner (`QuestShown`,
+`QuestCompleted`), the question as an offer (`OfferKind::Quest { reward }`), the takes (§20:
+artifacts by `RemoveArtifact`, creatures slot by slot, resources as the outcome's losses), the
+Seer's reward through `give_record` and the army dialog (§22) with `ADV-QUIRK-81`'s off side, the
+deadline (ADV-QST-006), the guard's removal and passage (ADV-QST-007); `ADV-QUIRK-77`'s row (A-68,
+the original's side); ADV-QST-003 to -007; the protocol's mapping in `h3-protocol` (`cross-lane`,
+decision 50; the server lane told); the map-client lane's inbox (the texts' `TextKind`, the
+question's reward). **First point, before the code:** the resources mission's check reads the
+player's treasury row (`QuestVisitor::resources`, E12 T14b), but the adventure's visit never sees
+a treasury (ADR-0017 point 10): the visit's offer carrying the mission's resources as its price
+(the game opens it only when the treasury pays, as a gift's; the progress text then the game's
+refusal event) or the game handing the row in read-only; an ADR-level point, the user's
+checkpoint. **Depends on:** T14b (done: `QuestSetup::met`, `AdventureState::quest_met`,
+`targets_found`). **Status:** ready. T16 to T20 follow in the epic's order
+(`E12-map-objects.md`, "Increment 2").
 
 ## Inbox
 
