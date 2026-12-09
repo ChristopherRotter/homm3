@@ -9,9 +9,15 @@
 //! (`--computer`, protocol v132), and a script plays the seat first (`--script`, its own player's
 //! lines alone: [`crate::script`] over the wire), the plain player after its last line.
 //!
-//! *Provisional* (T4a, T4b, agent decisions): the flags, the plain player (a test's player), the
-//! day limit (the session ends once its view's day is past it, its turn or not), the lines'
-//! wording. A re-join and the seat's record are T4c's.
+//! Since E24 M8 T4c the session checks its seat's record at its end against the server's
+//! (`FetchRecord`: the part the server keeps, byte for byte) and writes it (`--record`), and it
+//! may drop its connection once its view reaches a day and re-take the seat by its token at once
+//! (`--drop`: what it missed from the seat's record, the fresh snapshot folded).
+//!
+//! *Provisional* (T4a to T4c, agent decisions): the flags, the plain player (a test's player), the
+//! day limit (the session ends once its view's day is past it, its turn or not), the drop's moment
+//! (the first pass outside a battle of its view at the day, before a script's line or the plain
+//! player's step), the lines' wording.
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -68,12 +74,17 @@ pub struct Options {
     pub days: Option<u32>,
     /// The script whose lines of the seat's player it plays first (E24 M8 T4b).
     pub script: Option<PathBuf>,
+    /// The day its view reaches when it drops its connection and re-takes the seat by its token
+    /// (E24 M8 T4c).
+    pub drop: Option<u32>,
+    /// Where the seat's record is written at the end (E24 M8 T4c).
+    pub record: Option<PathBuf>,
 }
 
 impl Options {
     /// Parses `<ws://… | wss://…> (--upload <map.h3m> --rules <id> | --offer <id> | --game <id>)
     /// --player <index> [--computer <index>]… [--token <t>] [--name <display>] [--pins <file>]
-    /// [--packs <dir>] [--days <n>] [--script <file>]`.
+    /// [--packs <dir>] [--days <n>] [--script <file>] [--drop <day>] [--record <file>]`.
     ///
     /// # Errors
     /// A flag unknown or without its value, a bad number, no address, no game or two, no player.
@@ -82,7 +93,7 @@ impl Options {
             (None, None, None, None, None);
         let (mut player, mut token, mut name, mut pins, mut packs, mut days) =
             (None, None, None, None, None, None);
-        let (mut computers, mut script) = (Vec::new(), None);
+        let (mut computers, mut script, mut drop, mut record) = (Vec::new(), None, None, None);
         let mut rest = args.iter();
         while let Some(arg) = rest.next() {
             let mut value = || {
@@ -115,6 +126,8 @@ impl Options {
                 "--pins" => pins = Some(PathBuf::from(value()?)),
                 "--packs" => packs = Some(PathBuf::from(value()?)),
                 "--days" => days = Some(number(value()?)?),
+                "--drop" => drop = Some(number(value()?)?),
+                "--record" => record = Some(PathBuf::from(value()?)),
                 flag if flag.starts_with("--") => {
                     return Err(format!("connect: unknown option `{flag}`"));
                 }
@@ -143,6 +156,8 @@ impl Options {
             packs: packs.unwrap_or_else(|| assets::clients_dir().join("../packs")),
             days,
             script,
+            drop,
+            record,
         })
     }
 }
@@ -164,6 +179,8 @@ pub struct Done {
     pub turns: u32,
     /// The day its view showed last.
     pub day: u32,
+    /// The seat's record (E24 M8 T4c), as `--record` writes it.
+    pub record: String,
 }
 
 /// Runs the command: what happened, a line each, printed whether the session ends well or not.
@@ -255,6 +272,8 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
         None => script::Run::default(),
     };
     let mut told = 0;
+    // The drop (E24 M8 T4c), once.
+    let mut drop = options.drop;
     let played = match script {
         Some(script) => {
             for line in &script {
@@ -262,6 +281,9 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
                     let fought = run.fight(&mut online, player);
                     report(&run, &mut told, lines);
                     fought?;
+                }
+                if !line.step.battle() {
+                    dropped(&mut online, &dial, &mut drop, lines)?;
                 }
                 let stepped = run.step(&mut online, line);
                 report(&run, &mut told, lines);
@@ -291,6 +313,9 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
             lines.push(format!("day {}: past the day limit {days}", day(&online)));
             break;
         }
+        if dropped(&mut online, &dial, &mut drop, lines)? {
+            continue;
+        }
         if online.turn() != Some(player) {
             online.host().wait(SILENCE)?;
             continue;
@@ -313,6 +338,10 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
             lines.push(format!("day {today}: answered its decision"));
         }
     }
+    let record = checked(&mut online, lines)?;
+    if let Some(path) = &options.record {
+        std::fs::write(path, &record).map_err(|e| format!("{}: {e}", path.display()))?;
+    }
     Ok(Done {
         game,
         player,
@@ -321,7 +350,67 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
         played,
         turns,
         day: day(&online),
+        record,
     })
+}
+
+/// The connection dropped and the seat re-taken by its token (E24 M8 T4c) once `online`'s view
+/// reaches the day `drop` holds, outside a battle of its: whether it did (`drop` then none).
+///
+/// # Errors
+/// [`remote::Online::rejoin`]'s.
+fn dropped(
+    online: &mut remote::Online,
+    dial: &Dial<'_>,
+    drop: &mut Option<u32>,
+    lines: &mut Vec<String>,
+) -> Result<bool, String> {
+    let player = online.host().player();
+    let view = online.seat(player).and_then(|s| s.view.as_ref());
+    let today = view.map_or(0, |v| v.day);
+    // stub: MCL-STUB-32 (a re-join inside the seat's battle: E24 M8 T8).
+    let due = drop.is_some_and(|day| today >= day) && online.fighting() != Some(player);
+    if due {
+        *drop = None;
+        lines.push(format!("day {today}: dropped the connection"));
+        online.rejoin(dial, lines)?;
+    }
+    Ok(due)
+}
+
+/// The seat's record checked against the server's at the session's end (E24 M8 T4c): the server's
+/// (`FetchRecord`) is fetched, what came before its answer folded, and the seat's record of the
+/// messages the server's holds must be its text, byte for byte. The seat's whole record.
+///
+/// # Errors
+/// The fetch failed; a frame does not fold; the server's record does not read, or differs.
+fn checked(online: &mut remote::Online, lines: &mut Vec<String>) -> Result<String, String> {
+    let player = online.host().player();
+    let server = online.host().fetch_record()?;
+    // Every frame up to the record's last came before its answer.
+    online.listen()?;
+    let (header, messages) =
+        h3_protocol::record::read_game(&server).map_err(|e| format!("the server's record: {e}"))?;
+    let last = messages
+        .last()
+        .and_then(crate::hot_seat::number)
+        .unwrap_or(header.first.saturating_sub(1));
+    let ours = online.record_span(player, header.first, last);
+    if ours.as_deref() != Some(server.as_str()) {
+        let at = ours.as_deref().map_or(0, |ours| {
+            let mut pairs = ours.lines().zip(server.lines());
+            pairs.position(|(a, b)| a != b).unwrap_or(0) + 1
+        });
+        return Err(format!(
+            "the seat's record differs from the server's (messages {} to {last}): line {at}",
+            header.first
+        ));
+    }
+    lines.push(format!(
+        "the seat's record: the server's, messages {} to {last}",
+        header.first
+    ));
+    online.record(player).ok_or_else(|| "no record".to_owned())
 }
 
 /// The lines `run` reported since the `told` first, added to `lines`.

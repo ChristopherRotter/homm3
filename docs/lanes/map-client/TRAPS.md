@@ -587,6 +587,16 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   turn that never comes waits on while frames come: a drifted online script (`judgement-day.
   online.txt`, the server's computer plays Purple) shows as a hang; rewrite it from a `--keep`
   run's journal (`data/whole/1.journal`), the plain player fighting a battle without lines.
+- **A seat's record is the server's, byte for byte** (E24 M8 T4c, design-m8 §8.18): the seat
+  encodes its frames again as told (`Seats::record`) and `connect` checks them at its end against
+  `FetchRecord` (the span the server keeps: past its bound, `[limits] record_bytes` 512 KiB, the
+  server cuts its record at a snapshot). A `GameQuery` or `FetchRecord` takes no number (sent
+  with the next, which a query's rejection takes): one that took a number would leave gaps in the
+  seat's command numbers, and its `GameAccepted` lines would stop being `h3-server record`'s
+  (`remote/tests.rs::recorded`, the game re-run in-process as the tool runs a replay). A re-joined
+  seat's record holds its re-join's snapshot (and turn), which no replay has; a rejected command's
+  `GameRejected` neither. A `GameSnapshot` after a gap drops the seat's earlier lines (the server's
+  were cut there): never fold a numbered frame past a gap otherwise.
 - **The shipped game is pinned by its hash** (M5 T8, R6-5): `script::tests::judgement_day_s_game…`
   holds the replay's final hash, the window game's (`judgement-day.window.txt`); it runs only with
   the installation staged (CI skips it). After a change of the engine's rules (a `master` merge

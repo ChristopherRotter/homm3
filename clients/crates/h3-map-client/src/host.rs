@@ -169,6 +169,10 @@ pub trait Host {
     /// What the game is made of (W; `GameJoined`'s manifest): a record's header's.
     fn manifest(&self) -> &GameManifest;
 
+    /// The game's id (W; `GameJoined`'s game, E24 M8 T4c): a record's header's; the in-process
+    /// host's [`GAME`].
+    fn game(&self) -> u32;
+
     /// The host's own steps after a seat's call (H), their frames to `told`: in-process a
     /// computer's attack on a human refused (`MCL-STUB-13`), the battle sides no human plays
     /// played, the computers' turns ended (`MCL-STUB-5`). A server takes its own before it
@@ -799,6 +803,10 @@ impl Host for Local<'_> {
 
     fn manifest(&self) -> &GameManifest {
         self.session.manifest()
+    }
+
+    fn game(&self) -> u32 {
+        GAME
     }
 
     fn settle(&mut self, told: &mut Vec<Told>) -> Result<(), String> {

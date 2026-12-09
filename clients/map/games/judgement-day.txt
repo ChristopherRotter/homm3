@@ -19,7 +19,7 @@
 # user's choice: in play a dwelling's recruit question was then M7's notice, whose OK declined it,
 # MCL-STUB-7; since M6 T2b the hire question's No; T7a's game hired there). The game's report ends `88 lines: 103 commands accepted, 1
 # refused, 2 battles; day 8`; its replay (128 commands with the computer's End Turns and the
-# Griffins' turns, final hash 0xf52eed3082ca9bf6) verifies (`h3 adventure verify`) and is the window
+# Griffins' turns, final hash 0x278e848b4b4d332a since E12 T14a's state hash v34) verifies (`h3 adventure verify`) and is the window
 # game's, byte for byte.
 #
 # Written with a simple policy's help (the nearest find, mine, dwelling or monster in today's reach;
