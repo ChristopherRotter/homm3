@@ -833,3 +833,36 @@ the meeting's heroes were there (ADV-ARM-001 to -003, the artifacts' moves).
 - **Tests:** `tests/meeting.rs` (`every_army_move_is_the_original_s`,
   `every_artifact_move_is_the_original_s`), `tests/hero.rs` unchanged and passing over the
   shared parts; `check.sh`'s gates.
+
+### M6 T4b3a — an ally's hero's facts in the engine's view and on the wire (2026-12-09)
+
+On `map-client/e24-m6-t4b3a`, `cross-lane` (the adventure lane's `h3-game`, the server lane's
+`h3-protocol`; the user's consent given at T4b's cut). T4b3 cut by the user at its start in two:
+T4b3a the engine's view and the wire, T4b3b the meeting with an ally's hero drawn, recorded and
+compared (offered: whole, or three pieces with the recordings split in the opening and the moves).
+Before it the view gave the visitor's owner the ally's hero's details and army while the meeting
+was open (E10 T3b1), not its facts, so `h3_map_view::meeting::of` had no ally's side to draw.
+
+- **The engine** (`h3-game`, GAM-TEM-003, GAM-HER-004): `hero_facts_of(state, rules, hero)`, a
+  hero's facts as its owner has them (`own_facts`' derivation for it alone: its owner's towns'
+  morale and luck, the Angelic Alliance's flag of all its owner's heroes), `derive` split into
+  `derive_one`, `own_parts` and `alliance_of` (`own_facts` and `facts_from` unchanged).
+  `observe`'s `hero_infos` gives the meeting's ally's hero (`meeting_ally_of`) its facts beside
+  its details and army; the close ends them with the details.
+- **The wire** (`h3-protocol`, protocol **v133**): `map::game::met_facts` (the viewer's open
+  meeting's ally's hero with its facts); the session keeps them apart from its own heroes' cache
+  (`Viewer::met`) and after every command tells them in the command's `GameFacts`, after its own
+  heroes', when they are not what it last told (the opening, a gift); nothing at the close, whose
+  `DecisionClosed` ends them in the fold (`forget_met` drops the facts with the details). A
+  snapshot inside the meeting holds them and keeps them out of the own heroes' list
+  (`own_facts(&observation, met)`), so the next command tells no end of them.
+- **Bench:** no workload counts the changed code (`observe` and the game session lie outside
+  every workload's `collect`: the random rollouts step without observing, the server workload's
+  sessions are battles'); none run.
+- **Tests:** `h3-game` `tests/allies.rs` (the ally's facts equal its owner's and `hero_facts_of`'s
+  while the meeting is open, follow a gift, end at the close; none for a hero off the map);
+  `h3-protocol` `game_fold.rs` (the fold over the golden replays takes the met facts as the
+  session tells them; `teams-conquest-s1`'s meeting; the unit fold drops them at the close and
+  the game's end), `game_session.rs` (the golden replays' check counts them: the opening and the
+  gift; `a_meeting_s_ally_hero_s_facts_are_told_to_the_visitor_s_owner_until_its_close`: the
+  opening, the gift, the close and a restore inside the meeting, the fold `observe`'s throughout).

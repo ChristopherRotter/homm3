@@ -8,6 +8,16 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-09 (the map-client sub-lane 1, E24 M6 T4b3a, `map-client/e24-m6-t4b3a`, `cross-lane`
+  with the user's consent; **changed in your crate, for your review; nothing to build**):
+  protocol **v133**: the session tells the visitor's owner its open meeting's ally's hero's facts
+  (`map::game::met_facts`, `h3_game::hero_facts_of`) in the command's `GameFacts`, after its own
+  heroes', when they are not what it last told (`Viewer::met`, kept apart from the own heroes'
+  `FactsInputs` cache); nothing at the close, which ends them in the fold (`forget_met` drops the
+  facts with the details); a snapshot inside the meeting holds them (`own_facts(&observation,
+  met)` leaves them out of the own list). Tests: `game_fold.rs`, `game_session.rs` (a new one on
+  `teams-conquest-s1`, the restore inside the meeting).
+
 - 2026-12-09 (the map-client lane, E24 M8 T4b, `map-client/e24-m8-t4b`, `cross-lane` with the
   user's consent; **changed in your crates, for your review; nothing to build**): protocol
   **v132** (E09 T83 took v131): `CreateMapGame` and `UploadMap` carry `computers` (players by index; the user: the

@@ -260,6 +260,10 @@ struct Seen {
     spent: (u32, u32, u32),
 }
 
+/// A player's own heroes' facts as it was last told them, with its open meeting's ally's hero's
+/// (E24 M6 T4b3a).
+type FactsKept = (Vec<(u16, HeroFacts)>, Option<(u16, HeroFacts)>);
+
 /// Checks the player's messages `messages` after a command, their numbers from `next`: a
 /// `GameAccepted` first if it sent `echo`, then its `GameEvents` (`told`), the last snapshot of
 /// each battle of `ended` it owned a side of unless they open another battle for it, its
@@ -292,7 +296,7 @@ fn check(
         &mut BitGrid,
         &mut GameClock,
         &mut Option<Decision>,
-        &mut (Vec<(u16, HeroFacts)>, Option<(u16, HeroFacts)>),
+        &mut FactsKept,
         &mut Vec<(u16, Vec<ArmyStack>)>,
         &mut Vec<(u16, HeroDetails)>,
     ),
@@ -509,7 +513,7 @@ fn the_golden_replays_run_through_the_session() {
             .collect();
         // Each player's own heroes' facts as its snapshot told them (E24 M8 T3c), with its open
         // meeting's ally's hero's (E24 M6 T4b3a).
-        let mut facts: Vec<(Vec<(u16, HeroFacts)>, Option<(u16, HeroFacts)>)> = ids
+        let mut facts: Vec<FactsKept> = ids
             .iter()
             .map(|&p| {
                 let viewer = Viewer::Player(p);

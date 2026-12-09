@@ -1200,7 +1200,9 @@ reader sub-agent), the manager's open `swap_manager_open` 0x5AE750, `swap_select
   `map.meeting.title` (GENRLTXT 139) and `map.meeting.hint.army` (HEROSCRN 1), the rest the hero
   screen's and `map.status.thousands`; `h3-map-view meeting` (a situation's visitor stepped by the
   engine, `--input hover:<x>,<y>`) and `h3map.py meeting` (`clients/map/meeting/`). The chat, the
-  network trade and an ally's hero (T4b3) not built.
+  network trade and an ally's hero (T4b3b) not built; since T4b3a the engine's view and the wire
+  give the visitor's owner the ally's hero's facts as its owner has them while the meeting is open
+  (`h3_game::hero_facts_of`, protocol v133; the log's "M6 T4b3a").
 
 ## 6.17 The meeting's boxes and its portraits' hero screens (M6 T4b2a, read 2026-12-09)
 

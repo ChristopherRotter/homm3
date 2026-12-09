@@ -245,8 +245,10 @@ hero's, the book "can't be traded", the buffer after a press; its follow-up the 
 drawn after a portrait's hero screen, two more exact, MCL-Q207), T4b2b every move and OK's close,
 **done** 2026-12-09 (taken whole, the hero screen's parts shared; fifty-five recordings exact; the
 frames over the window, the status line covered after a press, MCL-Q209 to Q211)),
-T4b3 an ally's hero's facts in the engine's view (`cross-lane`, the user's consent at the cut),
-T4b4 the meeting in play)); T5
+T4b3 an ally's hero (cut at its start with the user, 2026-12-09: T4b3a its facts in the engine's
+view and on the wire, `cross-lane` with the user's consent at T4b's cut, **done** 2026-12-09
+(protocol v133; the visitor's owner sees them as the ally has them, the close ends them), T4b3b the
+meeting with an ally's hero drawn, recorded and compared), T4b4 the meeting in play)); T5
   the spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
   [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).

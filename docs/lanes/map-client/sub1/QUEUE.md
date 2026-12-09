@@ -43,18 +43,29 @@ screen as it opens with its status line, then its boxes and moves, then an ally'
 T4b2a twenty-seven recordings exact (two more by its follow-up), T4b2b taken whole by the user
 (the hero screen's parts shared), fifty-five exact; MCL-Q207 to Q211.
 
-##### E24 M6 T4b3 — an ally's hero's facts in the engine's view
+##### E24 M6 T4b3 — an ally's hero (cut by the user at its start, 2026-12-09: T4b3a, T4b3b)
 
-- **Scope:** `HeroInfo::facts` for the visitor's owner while its meeting with an ally's hero is
-  open (GAM-TEM-003, as `details` and `army` since E10 T3b1; the user's `cross-lane` consent given
-  at T4b's cut, 2026-12-09): the engine's projection (`h3-game`'s `observe`, the adventure lane's)
-  and the wire (`h3-protocol`, the server lane's) in a `cross-lane` pull request, noted in both
-  lanes' inboxes; `h3_map_view::meeting::of` takes an ally's hero (the right arrow
-  `trarrowr.pcx`, its gifts alone); recorded with an allied situation (a third colour of another
-  team, TRAPS).
-- **Acceptance:** the meeting with an ally's hero drawn as recorded; the engine's bench gate
-  before its pull request (TRAPS).
-- **Depends on:** T4b1 (done). **Status:** next.
+The meeting with an ally's hero (GAM-TEM-003, as `details` and `army` since E10 T3b1): the
+engine's view and the wire first, then the screen drawn, recorded and compared.
+
+###### E24 M6 T4b3a — its facts in the engine's view and on the wire
+
+**Done** 2026-12-09 (the log's "M6 T4b3a"; `cross-lane`, the user's consent given at T4b's cut):
+`h3_game::hero_facts_of`, `observe`'s `HeroInfo::facts` for the visitor's owner while the meeting
+is open, protocol v133 (`GameFacts` after the own heroes', the close's end in the fold); both
+lanes' inboxes told.
+
+###### E24 M6 T4b3b — the meeting with an ally's hero drawn, recorded and compared
+
+- **Scope:** `h3_map_view::meeting::of` takes an ally's hero (its facts since T4b3a): the right
+  arrow `trarrowr.pcx` (design §6.16), the presses and moves as the original's owner tests allow
+  them (`swap_army_click`, `swap_worn_click`, `swap_backpack_click`: its gifts alone; a carried
+  artifact's box by the owner test, §6.17; MCL-Q211's held artifact at OK: (a) recommended, an
+  ally's artifact given back to its own hero); recorded with an allied situation (a third colour
+  of another team, TRAPS) and compared (`h3map.py meeting`). Cut it with the user at its start if
+  big (the opening and the line, then the moves).
+- **Acceptance:** the meeting with an ally's hero drawn as recorded, its moves as the original's.
+- **Depends on:** T4b3a (done). **Status:** next.
 
 ##### E24 M6 T4b4 — the meeting in play
 
@@ -62,7 +73,7 @@ T4b2a twenty-seven recordings exact (two more by its follow-up), T4b2b taken who
   window, as T4a's exchange), its moves the session's, OK the decision's `Close`; a played game
   file (`clients/map/games/meeting.window.txt`); `MCL-STUB-7` narrowed.
 - **Acceptance:** the meeting in play in place of its notice; its window game read back exact.
-- **Depends on:** T4b2, T4b3. **Status:** waiting.
+- **Depends on:** T4b2, T4b3b. **Status:** waiting.
 
 ### E24 M6 T5 — the spell book and the casts on the map
 
