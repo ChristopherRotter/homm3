@@ -822,4 +822,5 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   --upload … --computer 2 --measure 150`, Blue's plain player to day 1. Red's report: the reach
   given (42 tiles), a walk of 8 tiles, Darkhold's town screen and its hall (the offer over the
   wire), End Turn waiting through Blue's and Purple's turns, Red's day 2 in place; Red's record
-  the server's (messages 1 to 58).
+  the server's (messages 1 to 58). The hot seat's window game run again: 128 commands, day 8, the pinned
+  hash, all 16 views' frames read back exact. PR #1593.

@@ -36,7 +36,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`, `-31` (Auto Combat over the wire only since T4b), `-32` (a re-join inside a battle, T8),
   `-33` (the window's battles over the wire, T6). Next ids **MCL-Q101**, **MCL-STUB-34**.
-- **Open pull requests** (2026-12-09): T5a's (`map-client/e24-m8-t5a`, the map client only, not
+- **Open pull requests** (2026-12-09): T5a's #1593 (`map-client/e24-m8-t5a`, the map client only, not
   cross-lane): watch it until it merges.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
@@ -68,7 +68,7 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   host (`Hosting`), `Host::send`/`answers` and `Seats::ask` (in order; a command drops its
   player's answers still to come), the window's reach and the hall's offer answered later, End
   Turn waiting (`Ended::Waits`, `Session::waited`), `connect --window`. Run by hand under Xvfb
-  against a local server (Red's window to day 2, its record the server's). `MCL-STUB-33`.
+  against a local server (Red's window to day 2, its record the server's). `MCL-STUB-33`. PR #1593.
 
 - **2026-12-09, E24 M8 T4c** (kept whole by the user; the original data staged before the PC
   left; the user's local repo was behind GitHub, nothing unpushed). The seat's record (the host's
