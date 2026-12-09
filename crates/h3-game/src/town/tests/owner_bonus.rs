@@ -95,8 +95,10 @@ fn the_owners_grail_building_gives_every_hero_of_its_morale_and_luck() {
     );
     assert!(!inputs.is_of(&game, &rules, RED));
     assert!(FactsInputs::of(&game, &rules, RED).is_of(&game, &rules, RED));
-    // An enemy's town gives blue's hero nothing.
+    // An enemy's town gives blue's hero nothing; a hero of no player nothing.
     assert!(from_buildings(&rules, &game, BLUE_HERO).is_empty());
+    let nobody = crate::town::grail::owner_bonuses(&game, rules.towns(), None);
+    assert_eq!(nobody, (None, None));
     // Blue's own Grail's building gives blue's hero its own.
     build_grail(&rules, &mut game, T1);
     assert_eq!(
