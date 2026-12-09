@@ -3114,13 +3114,13 @@ quirks   = ["TWN-QUIRK-32"]
   kind       = "design"
   ref        = "docs/epics/E09-design.md section 146; E09 decisions 283 (the marks in the state), 287 call 5 (the static map's numbering) and 303 (T80's cut); TD-42 the original's (the cap)"
   confidence = "high"
-  note       = "Regression tests: crates/h3-adventure/src/state/tests/obelisks.rs (the numbering, the team's marks, TWN-QUIRK-32), crates/h3-game/src/town/tests/hire/thieves.rs (the guild's row 5)."
+  note       = "Regression tests: crates/h3-adventure/src/state/tests/obelisks.rs (the numbering, the team's marks, TWN-QUIRK-32), crates/h3-game/src/town/tests/hire/thieves.rs (the guild's row 5). The census: crates/h3-map/examples/original_data.rs (E09 T84: the new game's numbering on the 127 shipped maps with Obelisks, 1 051, against the census's own by entrance tile)."
 
 [[rule]]
 id       = "TWN-GRL-001"
 title    = "The Grail's place"
 context  = "town"
-status   = "implemented"
+status   = "verified"
 summary  = "At the new game, after every other draw of the setup stream (the Artifact Merchants' stock's included), the Grail's place is drawn once from the map's Grail object (the import's MapSetup::grail: its anchor and the low byte of its radius, the last in the file winning) and the static map's Obelisks (TWN-OBL-001): a Grail object of radius 0 places it at its tile with no test and no draw; with no Grail object a map whose static map numbered no Obelisk has no Grail, else the centre (width / 2, height / 2) with the radius 127 on a level drawn uniformly (one draw on two levels, none on one); a Grail object of another radius its anchor's tile and level with that radius. The candidates are the tiles of the square box of the radius round the centre on the level, clipped to columns 10 to width - 10 and rows 9 to width - 9 (the width for both, as the original; a tile off the map is none), column outer, row inner, each diggable as the new game finds it: land (not water, not rock), no object blocking it, no object visited from it (an event's tile included), no Hole lying on it (heroes and boats, no objects of the static map, leave what lies under them). None on the level: the other level, at most the map's levels passes (TWN-QUIRK-31 fixed by construction: a one-level map makes one). Then the k-th candidate in that order, k uniform over them (no draw for one); none on any level: no Grail. Where it places one, the static map keeps the tile (StaticMap::grail) and the Grail lies buried there (AdventureState::grail_buried, the town lane's block of the state; cleared by the dig, TWN-DIG-001, E09 T82); the adventure state hash v33 writes both last. The place is never in a view, the owner's or a spectator's, nor in the env's observation (decision 284). E09 T80b (design note section 148, decision 303): h3_adventure's town/grail.rs (place_grail, the place, the candidates, the diggable test), h3_game's new game."
 numeric  = "integer"
 quirks   = ["TWN-QUIRK-31"]
@@ -3137,6 +3137,11 @@ quirks   = ["TWN-QUIRK-31"]
   confidence = "high"
 
   [[rule.source]]
+  kind       = "original-data"
+  ref        = "The 160 shipped maps (E09 T84's census, crates/h3-map/examples/original_data.rs; survey E09-travel-grail.md section 1): the new game's place (seed 0) on every map with a Grail object or an Obelisk: the object's tile on the 4 of radius 0; on the 17 other Grail objects' and the 106 drawn maps a candidate of section 6's box on the right level by the census's own diggable test, which the static map gives on every tile of the 160 maps (a random dwelling's tiles the resolved dwelling's); none on the 33 without; no map without a candidate (T-37)"
+  confidence = "high"
+
+  [[rule.source]]
   kind       = "vcmi"
   ref        = "VCMI 1.7.5, as read by survey E09-travel-grail.md sections 11.1 and 12.1 (TD-46): a Grail hidden without an object or obelisks, a circle with both levels pooled, margins 9 to size - 10, the whole radius, the object's tile when no candidate; the original's kept"
   url        = "https://github.com/vcmi/vcmi/tree/1.7.5"
@@ -3147,7 +3152,7 @@ quirks   = ["TWN-QUIRK-31"]
   kind       = "design"
   ref        = "docs/epics/E09-design.md section 148; E09 decisions 283 (the place static, the presence in the state), 284 (never in a view), 287 call 6 (the setup stream's last draws) and 303 (T80's cut); TD-46 the original's"
   confidence = "high"
-  note       = "Regression tests: crates/h3-adventure/src/town/grail/tests.rs (radius 0, no Grail, the box and its order, the draws, the other level, the diggable test, TWN-QUIRK-31, the hash), crates/h3-game/src/town/tests/grail.rs (the new game's last draws)."
+  note       = "Regression tests: crates/h3-adventure/src/town/grail/tests.rs (radius 0, no Grail, the box and its order, the draws, the other level, the diggable test, TWN-QUIRK-31, the hash), crates/h3-game/src/town/tests/grail.rs (the new game's last draws). The census: crates/h3-map/examples/original_data.rs (E09 T84, the original-data step)."
 
 [[rule]]
 id       = "TWN-DIG-001"

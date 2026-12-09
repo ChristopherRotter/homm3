@@ -105,6 +105,16 @@
 //! note §10): typed, scenery, E12's listed classes, the heroes, the boats, the Grail, and nothing
 //! else, each outcome's classes and objects against the survey's census (§3.3, the classes E09 T77b
 //! and E12 T7, T8c typed since moved to the typed).
+//! Since E09 T84 (the town epic's increment 8, design §143, §156) travel and the Grail at the
+//! start, against the survey's census (`E09-travel-grail.md` §1: 1 051 Obelisks on 127 maps, 21
+//! Grail objects, 7 Grail victories, 80 fixed Infernos, 732 Holes): the Obelisks by edition,
+//! level and map, the new game's numbering checked against the census's own by entrance tile;
+//! the Grail objects by radius, the import's Grail and the new game's place checked (radius 0
+//! its object's tile, else one of the census's candidates by §6's box and its own diggable test,
+//! which the static map must give on every tile; none without an object or an Obelisk); the
+//! Grail victories, their ban of the Grail's building in every other town and the heroes placed
+//! with the Grail; each town's Grail's building and an Inferno's Castle Gate, built and forbidden
+//! as its bits say; Town Portal's bans and sources; the Holes (no Grail on one).
 //!
 //! `cargo run -p h3-map --example original_data -- original-data/install`
 //!
@@ -166,6 +176,7 @@ struct Peaks(
     E12Signs,
     E12Sanctuaries,
     E12Classes,
+    TravelGrail,
 );
 
 /// The census of the channels the game's build gives (E08 T104, [`built_channels`]; ADV-TEL-002,
@@ -803,6 +814,7 @@ fn main() -> ExitCode {
     failures += sign_differences(&peaks.20);
     failures += sanctuary_differences(&peaks.21);
     failures += class_differences(&peaks.22);
+    failures += travel_grail_differences(&peaks.23);
     // E09 T71a (survey `E09-hero-buildings.md` §1.7; TWN-SET-010, `TWN-QUIRK-25`): no shipped
     // map places a hero on another team's town's entrance, so the import refuses none for it.
     let t29 = format!(
@@ -1082,6 +1094,9 @@ fn check(
             // (increment 7's design §136, "the census").
             built_hero_buildings(&setup, &game, rules, name, &mut peaks.19)
                 .map_err(|e| format!("hero buildings: {e}"))?;
+            // E09 T84: travel and the Grail at the start (increment 8's design §143, §156).
+            travel_grail(&map, &setup, &game, (rules, name), &mut peaks.23)
+                .map_err(|e| format!("travel and the Grail: {e}"))?;
             // E08 T133a1: the stocks again under the map's bans (GAM-SET-003).
             let banned = (&setup.banned_artifacts[..], MARKETS_IMPORTED);
             built_markets(&game, rules, banned, &mut peaks.5)?;
@@ -7377,6 +7392,1124 @@ fn hero_building_differences(census: &HeroBuildings) -> usize {
                  ({expected}{survey})",
                 maps(what)
             );
+            differences += 1;
+        }
+    }
+    differences
+}
+
+/// E09 T84: increment 8's census (survey `E09-travel-grail.md` §1; the town epic's design §143,
+/// §156): each count with the maps it is on (as [`HeroBuildings`]), and the Grail's candidates'
+/// extremes, each with its map ([`TravelGrail::extreme`]).
+#[derive(Default)]
+struct TravelGrail(
+    BTreeMap<String, usize>,
+    BTreeMap<String, BTreeSet<String>>,
+    BTreeMap<&'static str, (usize, String)>,
+);
+
+impl TravelGrail {
+    /// `n` more of `what`, on `map` when `n` is above 0.
+    fn add(&mut self, what: impl Into<String>, n: usize, map: &str) {
+        let what = what.into();
+        if n > 0 {
+            (self.1.entry(what.clone()).or_default()).insert(map.to_owned());
+        }
+        *self.0.entry(what).or_default() += n;
+    }
+
+    /// `value` of `what` on `map`, kept when it is the fewest so far (with `most`, the most); on
+    /// a tie the first map in the maps' order.
+    fn extreme(&mut self, what: &'static str, (value, most): (usize, bool), map: &str) {
+        let kept = (self.2.entry(what)).or_insert_with(|| (value, map.to_owned()));
+        if (most && value > kept.0) || (!most && value < kept.0) {
+            *kept = (value, map.to_owned());
+        }
+    }
+}
+
+/// The Obelisks' class (TWN-OBL-001; survey `E09-travel-grail.md` §1, §4).
+const OBELISK: u32 = 57;
+
+/// The original's cap on the numbered Obelisks (survey §4: `setup_obelisk_index` stops at 48).
+const OBELISK_CAP: usize = 48;
+
+/// The Holes' class (survey §1, §7): each picture one tile, the object's position (E08 T72's
+/// reading of the eight holes' `.msk`, the import's `GROUND_PICTURES`).
+const HOLE: u32 = 124;
+
+/// The towns' classes: 77 a random town, 98 a town of its subclass's faction.
+const TOWN_CLASSES: [u32; 2] = [77, 98];
+
+/// The class of a town of a fixed faction.
+const FIXED_TOWN: u32 = 98;
+
+/// The Inferno's subclass of class 98 (the original packs' order, as [`FACTIONS`]).
+const INFERNO: u32 = 3;
+
+/// The factions' names in the original packs' order (Castle 0 to Conflux 8).
+const FACTION_NAMES: [&str; 9] = [
+    "Castle",
+    "Rampart",
+    "Tower",
+    "Inferno",
+    "Necropolis",
+    "Dungeon",
+    "Stronghold",
+    "Fortress",
+    "Conflux",
+];
+
+/// A town's building bits' slots (`docs/formats/h3m.md`; survey §1): every faction's Grail's
+/// building 17, the Inferno's Castle Gate 19.
+const GRAIL_SLOT: usize = 17;
+const CASTLE_GATE_SLOT: usize = 19;
+
+/// The Grail's original artifact id and Town Portal's original spell id.
+const GRAIL_ID: u16 = 2;
+const TOWN_PORTAL: u8 = 9;
+
+/// The terrain codes a Grail never lies under: water and rock.
+const NOT_DIGGABLE: [u8; 2] = [8, 9];
+
+/// The Grail's box (survey §6, `grail_place` 0x4C0870): its first column and row (10, 9), its
+/// last the width less 10 and less 9 (the width for both), and its radius round the map's
+/// centre without a Grail object.
+const GRAIL_FIRST: (usize, usize) = (10, 9);
+const GRAIL_LAST: (usize, usize) = (10, 9);
+const GRAIL_CENTRE_RADIUS: usize = 127;
+
+const TG_OBELISKS: &str = "Obelisks";
+const TG_OBELISKS_UNDER: &str = "Obelisks underground";
+const TG_OBELISKS_NUMBERED: &str = "Obelisks numbered at the new game";
+const TG_OBELISKS_NO_ENTRANCE: &str = "Obelisks visited from no tile of the map";
+const TG_OBELISKS_ENTRANCES: &str = "Obelisks visited from two or more tiles";
+const TG_OBELISK_BUCKETS: [&str; 6] = [
+    "maps with 1 to 4 Obelisks",
+    "maps with 5 to 9 Obelisks",
+    "maps with 10 to 14 Obelisks",
+    "maps with 15 to 25 Obelisks",
+    "maps with 26 to 48 Obelisks",
+    "maps with more Obelisks than the cap",
+];
+const TG_GRAILS: &str = "Grail objects";
+const TG_GRAILS_UNDER: &str = "Grail objects underground";
+const TG_DRAWN: &str = "maps with Obelisks and no Grail object (the Grail drawn)";
+const TG_NEITHER: &str = "maps with neither Obelisks nor a Grail object (no Grail)";
+const TG_OBJECT_ONLY: &str = "maps with a Grail object and no Obelisk";
+const TG_BOTH: &str = "maps with a Grail object and Obelisks";
+const TG_PLACED_ANCHOR: &str = "Grails placed at the Grail object's tile (radius 0)";
+const TG_PLACED_OBJECT: &str = "Grails drawn round a Grail object";
+const TG_PLACED_CENTRE: &str = "Grails drawn round the map's centre";
+const TG_PLACED_OTHER: &str = "Grails drawn round a Grail object on the other level";
+const TG_NO_CANDIDATE: &str = "maps whose Grail finds no candidate (T-37)";
+const TG_NONE_ON_LEVEL: &str = "maps with the Grail drawn and a level without a candidate";
+const TG_FEWEST_OBJECT: &str = "the fewest candidates round a Grail object with a radius";
+const TG_MOST_OBJECT: &str = "the most candidates round a Grail object with a radius";
+const TG_FEWEST_DRAWN: &str = "the fewest candidates on a level holding one, the Grail drawn";
+const TG_MOST_DRAWN: &str = "the most candidates on a level, the Grail drawn";
+const TG_HOLES: &str = "Holes";
+const TG_GRAIL_VICTORY: &str = "Grail victories (goal 4)";
+const TG_GRAIL_VICTORY_TOWN: &str = "Grail victories naming a town";
+const TG_GRAIL_VICTORY_ANY: &str = "Grail victories in any town";
+const TG_GRAIL_VICTORY_OBJECT: &str = "Grail victories with a Grail object";
+const TG_GRAIL_VICTORY_DRAWN: &str = "Grail victories with the Grail drawn";
+const TG_GRAIL_VICTORY_NONE: &str = "Grail victories without a Grail in the ground";
+const TG_BANNED: &str = "towns whose Grail's building a Grail victory bans";
+const TG_NAMED: &str = "towns a Grail victory names";
+const TG_GRAIL_HEROES: &str = "heroes placed carrying the Grail";
+const TG_GRAIL_HEROES_BUILT: &str = "heroes carrying the Grail at the start";
+const TG_GRAIL_CUSTOM: &str = "customised hero types carrying the Grail";
+const TG_GRAIL_ELSEWHERE: &str =
+    "the Grail given otherwise (an artifact object, a seer, an event, a Pandora's box, goal 0)";
+const TG_GRAIL_BUILT: &str = "the Grail's building built at the start";
+const TG_GRAIL_FORBIDDEN: &str = "the Grail's building forbidden";
+const TG_INFERNOS: &str = "fixed Inferno towns";
+const TG_INFERNOS_OWNED: &str = "fixed Inferno towns, owned at the start";
+const TG_INFERNOS_NEUTRAL: &str = "fixed Inferno towns, neutral";
+const TG_INFERNO_MAPS: [&str; 3] = [
+    "maps with one fixed Inferno",
+    "maps with two fixed Infernos",
+    "maps with three or more fixed Infernos",
+];
+const TG_GATES_BUILT: &str = "fixed Infernos' Castle Gate built at the start";
+const TG_GATES_FORBIDDEN: &str = "fixed Infernos' Castle Gate forbidden";
+const TG_RANDOM_TOWNS: &str = "random towns";
+const TG_RANDOM_INFERNOS: &str = "random towns drawn as Infernos";
+const TG_TP_MAPS: &str = "maps banning Town Portal";
+const TG_TP_TOWNS_BANNED: &str = "towns whose guild may not offer Town Portal";
+const TG_TP_TOWNS_REQUIRED: &str = "towns whose guild must offer Town Portal";
+const TG_TP_SCROLLS: &str = "spell scrolls of Town Portal";
+const TG_TP_PANDORAS: &str = "Pandora's boxes giving Town Portal";
+const TG_TP_EVENTS: &str = "events giving Town Portal";
+const TG_TP_SEERS: &str = "seers giving Town Portal";
+const TG_TP_SHRINES: &str = "shrines of Town Portal";
+const TG_TP_HEROES: &str = "heroes placed knowing Town Portal";
+const TG_TP_CUSTOM: &str = "customised hero types knowing Town Portal";
+const TG_TP_GUILDS: &str = "guilds showing Town Portal at the start";
+const TG_TP_KNOWN: &str = "heroes knowing Town Portal at the start";
+const TG_TRANSPORT: &str = "transport victories (goal 10)";
+
+/// Survey `E09-travel-grail.md`'s census (§1; seed 0 where a random town or the Grail's draw is
+/// involved), each count with the maps it is on where the survey gives them;
+/// [`travel_grail_differences`] checks the built games' against them. Two differ from the
+/// survey's text (its §1 note since T84): the maps by their Obelisks are 28, **63**, **22** and
+/// **14** in its buckets, not 28, 59, 27 and 13 (no choice of the buckets' bounds gives the
+/// text's: a slip of its tally; the 127 maps and 1 051 Obelisks hold); and **two** Grail objects
+/// have the radius 2 (the text lists 20 radii for its 21 objects).
+const SURVEY_TRAVEL_GRAIL: [(&str, usize, Option<usize>); 77] = [
+    (TG_OBELISKS, 1_051, Some(127)),
+    (TG_OBELISKS_UNDER, 166, None),
+    ("maps with Obelisks: RoE", 39, Some(39)),
+    ("maps with Obelisks: AB", 49, Some(49)),
+    ("maps with Obelisks: SoD", 39, Some(39)),
+    ("maps with 1 to 4 Obelisks", 28, Some(28)),
+    ("maps with 5 to 9 Obelisks", 63, Some(63)),
+    ("maps with 10 to 14 Obelisks", 22, Some(22)),
+    ("maps with 15 to 25 Obelisks", 14, Some(14)),
+    ("maps with 26 to 48 Obelisks", 0, None),
+    ("maps with more Obelisks than the cap", 0, None),
+    (TG_OBELISKS_NUMBERED, 1_051, Some(127)),
+    (TG_OBELISKS_NO_ENTRANCE, 0, None),
+    (TG_OBELISKS_ENTRANCES, 0, None),
+    (TG_GRAILS, 21, Some(21)),
+    ("Grail objects: RoE", 5, Some(5)),
+    ("Grail objects: AB", 12, Some(12)),
+    ("Grail objects: SoD", 4, Some(4)),
+    (TG_GRAILS_UNDER, 1, Some(1)),
+    ("Grail objects of radius 0", 4, Some(4)),
+    ("Grail objects of radius 1", 1, Some(1)),
+    ("Grail objects of radius 2", 2, Some(2)),
+    ("Grail objects of radius 3", 3, Some(3)),
+    ("Grail objects of radius 5", 2, Some(2)),
+    ("Grail objects of radius 8", 3, Some(3)),
+    ("Grail objects of radius 10", 1, Some(1)),
+    ("Grail objects of radius 15", 3, Some(3)),
+    ("Grail objects of radius 100", 2, Some(2)),
+    (TG_DRAWN, 106, Some(106)),
+    (TG_NEITHER, 33, Some(33)),
+    (TG_OBJECT_ONLY, 0, None),
+    (TG_BOTH, 21, Some(21)),
+    (TG_PLACED_ANCHOR, 4, Some(4)),
+    (TG_PLACED_OBJECT, 17, Some(17)),
+    (TG_PLACED_CENTRE, 106, Some(106)),
+    (TG_NO_CANDIDATE, 0, None),
+    (TG_NONE_ON_LEVEL, 2, Some(2)),
+    (TG_HOLES, 732, Some(115)),
+    (TG_GRAIL_VICTORY, 7, Some(7)),
+    (TG_GRAIL_VICTORY_TOWN, 6, Some(6)),
+    (TG_GRAIL_VICTORY_ANY, 1, Some(1)),
+    (TG_GRAIL_VICTORY_OBJECT, 1, Some(1)),
+    (TG_GRAIL_VICTORY_DRAWN, 4, Some(4)),
+    (TG_GRAIL_VICTORY_NONE, 2, Some(2)),
+    (
+        "Obelisks on a Grail victory's map: Rebellion.h3m",
+        4,
+        Some(1),
+    ),
+    (
+        "Obelisks on a Grail victory's map: Search for the Grail.h3m",
+        11,
+        Some(1),
+    ),
+    (
+        "Obelisks on a Grail victory's map: The Challenge.h3m",
+        14,
+        Some(1),
+    ),
+    (
+        "Obelisks on a Grail victory's map: Xathras Prize.h3m",
+        2,
+        Some(1),
+    ),
+    (TG_NAMED, 6, Some(6)),
+    (TG_GRAIL_HEROES, 2, Some(2)),
+    (TG_GRAIL_HEROES_BUILT, 2, Some(2)),
+    (TG_GRAIL_CUSTOM, 0, None),
+    (TG_GRAIL_ELSEWHERE, 0, None),
+    (TG_GRAIL_BUILT, 10, None),
+    ("the Grail's building built at the start: Castle", 1, None),
+    ("the Grail's building built at the start: Tower", 2, None),
+    (
+        "the Grail's building built at the start: a random town",
+        7,
+        None,
+    ),
+    (TG_GRAIL_FORBIDDEN, 10, None),
+    ("the Grail's building forbidden: Castle", 3, None),
+    ("the Grail's building forbidden: Rampart", 3, None),
+    ("the Grail's building forbidden: Tower", 1, None),
+    ("the Grail's building forbidden: Inferno", 1, None),
+    ("the Grail's building forbidden: Necropolis", 1, None),
+    ("the Grail's building forbidden: a random town", 1, None),
+    (TG_INFERNOS, 80, Some(42)),
+    (TG_INFERNOS_OWNED, 56, None),
+    (TG_INFERNOS_NEUTRAL, 24, None),
+    ("maps with one fixed Inferno", 26, Some(26)),
+    ("maps with two fixed Infernos", 5, Some(5)),
+    ("maps with three or more fixed Infernos", 11, Some(11)),
+    (TG_GATES_BUILT, 5, None),
+    (TG_GATES_FORBIDDEN, 0, None),
+    (TG_RANDOM_TOWNS, 876, None),
+    (TG_TP_MAPS, 6, Some(6)),
+    ("maps banning Town Portal: SoD", 6, Some(6)),
+    (TG_TP_TOWNS_BANNED, 55, None),
+    (TG_TP_TOWNS_REQUIRED, 0, None),
+];
+
+/// The rest of the survey's §1 census for Town Portal and goal 10 (its counts), split off
+/// [`SURVEY_TRAVEL_GRAIL`] to keep each table short.
+const SURVEY_TRAVEL_SOURCES: [(&str, usize, Option<usize>); 8] = [
+    (TG_TP_SCROLLS, 4, None),
+    (TG_TP_PANDORAS, 2, None),
+    (TG_TP_EVENTS, 1, None),
+    (TG_TP_SEERS, 0, None),
+    (TG_TP_SHRINES, 0, None),
+    (TG_TP_HEROES, 0, None),
+    (TG_TP_CUSTOM, 0, None),
+    (TG_TRANSPORT, 1, Some(1)),
+];
+
+/// The maps the survey's §1 names for a count (the file names, sorted).
+const SURVEY_TRAVEL_GRAIL_MAPS: [(&str, &[&str]); 11] = [
+    (
+        "Grail objects of radius 0",
+        &[
+            "South of Hell (Allies).h3m",
+            "South of Hell.h3m",
+            "The Mandate of Heaven.h3m",
+            "Tutorial.tut",
+        ],
+    ),
+    ("Grail objects of radius 1", &["The Gauntlet.h3m"]),
+    (TG_GRAILS_UNDER, &["Hold the middle.h3m"]),
+    (
+        TG_NONE_ON_LEVEL,
+        &["Darwin's Prize(Allies).h3m", "Island of Fire.h3m"],
+    ),
+    (
+        TG_GRAIL_VICTORY,
+        &[
+            "Rebellion.h3m",
+            "Sangraal's Thief Allied.h3m",
+            "Sangraal's Thief.h3m",
+            "Search for the Grail.h3m",
+            "The Challenge.h3m",
+            "Tutorial.tut",
+            "Xathras Prize.h3m",
+        ],
+    ),
+    (TG_GRAIL_VICTORY_ANY, &["Search for the Grail.h3m"]),
+    (TG_GRAIL_VICTORY_OBJECT, &["Tutorial.tut"]),
+    (
+        TG_GRAIL_VICTORY_DRAWN,
+        &[
+            "Rebellion.h3m",
+            "Search for the Grail.h3m",
+            "The Challenge.h3m",
+            "Xathras Prize.h3m",
+        ],
+    ),
+    (
+        TG_GRAIL_VICTORY_NONE,
+        &["Sangraal's Thief Allied.h3m", "Sangraal's Thief.h3m"],
+    ),
+    (
+        TG_GRAIL_HEROES,
+        &["Sangraal's Thief Allied.h3m", "Sangraal's Thief.h3m"],
+    ),
+    (TG_TRANSPORT, &["Vial of Life.h3m"]),
+];
+
+/// The Grail's candidates' extremes the survey's §1 gives (survey §6's rule, the census's own
+/// diggable test), each with its map (the most round an object's the census's: the survey names
+/// none). One differs from the survey's text (its §1 note since T84): the fewest on a level
+/// holding one with the Grail drawn are **7**, on Dead and Buried's underground (307 of its box's
+/// 323 tiles rock), not 42 on Too Many Monsters, whose one level holds **43**: a random hero
+/// stands on the 43rd, which §6 judges by what lies under it and the survey's approximation from
+/// the templates' masks took for the hero's.
+const SURVEY_GRAIL_CANDIDATES: [(&str, usize, Option<&str>); 3] = [
+    (TG_FEWEST_OBJECT, 1, Some("The Gauntlet.h3m")),
+    (TG_MOST_OBJECT, 2_346, Some("Back For Revenge - Allied.h3m")),
+    (TG_FEWEST_DRAWN, 7, Some("Dead and Buried.h3m")),
+];
+
+/// The edition of a map, as the survey's §1 names them.
+const fn edition(raw: &RawMap) -> &'static str {
+    match raw.header.version {
+        Version::RoE => "RoE",
+        Version::Ab => "AB",
+        Version::Sod => "SoD",
+    }
+}
+
+/// The template of a map's object.
+fn template_of<'a>(raw: &'a RawMap, object: &Object) -> Option<&'a h3_map::model::Template> {
+    raw.templates.get(usize::try_from(object.template).ok()?)
+}
+
+/// The tiles of a map of side `size` that `object`'s template blocks or is visited from, each as
+/// (column, row, blocked, visited): the file's bit `j` of byte `i` of each mask is the tile
+/// `7 − j` columns left of and `5 − i` rows above the object's position (`docs/formats/h3m.md`),
+/// a cleared passability bit blocked, a set visitability bit visited; tiles off the map left out.
+fn covered(
+    object: &Object,
+    template: &h3_map::model::Template,
+    size: usize,
+) -> Vec<(usize, usize, bool, bool)> {
+    let mut cells = Vec::new();
+    let rows = template.passable.iter().zip(&template.visitable);
+    for (i, (&passable, &visitable)) in rows.enumerate() {
+        for j in 0..8 {
+            let blocked = passable >> j & 1 == 0;
+            let visited = visitable >> j & 1 == 1;
+            let x = usize::from(object.pos.x).checked_sub(7 - j);
+            let y = usize::from(object.pos.y).checked_sub(5 - i);
+            if let (Some(x), Some(y), true) = (x, y, blocked || visited)
+                && x < size
+                && y < size
+            {
+                cells.push((x, y, blocked, visited));
+            }
+        }
+    }
+    cells
+}
+
+/// The random dwellings' classes (216 to 218), which the game's build resolves into a dwelling of
+/// another template (ADV-DWL-005, E08 T94a).
+const RANDOM_DWELLINGS: [u32; 3] = [216, 217, 218];
+
+/// The census's own diggable test at the new game (survey §1, §6, §7; TWN-GRL-001), a flag per
+/// tile in the terrain's order: neither water nor rock; no object of the static layer blocks it
+/// or is visited from it (an event's tile among them); no Hole lies on it (its picture's one
+/// tile, the Hole's position). A hero, a boat and the Grail object are no objects of the static
+/// layer ([`placed`]): their tiles are judged by what lies under them. A random dwelling covers
+/// the tiles of the dwelling the build resolved it into (`objects`, the built static map's, at
+/// its index among the static layer's: its anchor and masks, which [`built_dwellings`] checks),
+/// not its placeholder's template: the new game draws the Grail after the build.
+fn diggable_tiles(raw: &RawMap, objects: &[h3_adventure::MapObject]) -> Vec<bool> {
+    let size = raw.terrain.size;
+    let mut grid: Vec<bool> = (raw.terrain.tiles.iter())
+        .map(|tile| !NOT_DIGGABLE.contains(&tile.terrain))
+        .collect();
+    let mut clear = |x: usize, y: usize, z: usize| {
+        if x < size
+            && y < size
+            && let Some(tile) = grid.get_mut((z * size + y) * size + x)
+        {
+            *tile = false;
+        }
+    };
+    for (index, (object, class)) in placed(raw).enumerate() {
+        let z = usize::from(object.pos.z);
+        if RANDOM_DWELLINGS.contains(&class) {
+            let Some(built) = objects.get(index) else {
+                continue;
+            };
+            let (x, y) = (usize::from(built.anchor.x), usize::from(built.anchor.y));
+            let mask =
+                h3_adventure::TileMask::from_bits(built.blocked.bits() | built.visitable.bits());
+            for (column, row) in mask.offsets() {
+                if let (Some(x), Some(y)) = (
+                    x.checked_sub(usize::from(column)),
+                    y.checked_sub(usize::from(row)),
+                ) {
+                    clear(x, y, z);
+                }
+            }
+            continue;
+        }
+        let template = template_of(raw, object);
+        for (x, y, _, _) in template.map_or_else(Vec::new, |t| covered(object, t, size)) {
+            clear(x, y, z);
+        }
+        if class == HOLE {
+            clear(usize::from(object.pos.x), usize::from(object.pos.y), z);
+        }
+    }
+    grid
+}
+
+/// The census's candidates for the Grail round `centre` (column, row, level) with `radius` on a
+/// map of side `size` (survey §6): the box's tiles clipped to the margins ([`GRAIL_FIRST`],
+/// [`GRAIL_LAST`]), column outer, row inner, that `grid` ([`diggable_tiles`]) finds diggable; a
+/// level past the map's holds none.
+fn grail_candidates(
+    grid: &[bool],
+    size: usize,
+    (x, y, level): (usize, usize, usize),
+    radius: usize,
+) -> Vec<(usize, usize)> {
+    let columns =
+        x.saturating_sub(radius).max(GRAIL_FIRST.0)..=(x + radius).min(size - GRAIL_LAST.0);
+    let rows = y.saturating_sub(radius).max(GRAIL_FIRST.1)..=(y + radius).min(size - GRAIL_LAST.1);
+    columns
+        .flat_map(|column| rows.clone().map(move |row| (column, row)))
+        .filter(|&(column, row)| {
+            (grid.get((level * size + row) * size + column)).is_some_and(|&diggable| diggable)
+        })
+        .collect()
+}
+
+/// E09 T84: a built game's travel and Grail (TWN-OBL-001, TWN-GRL-001, TWN-GRB-001, TWN-CGT-001,
+/// TWN-TPT-001; survey `E09-travel-grail.md` §1; the town epic's design §143, §156): the
+/// Obelisks ([`obelisk_census`]), the Grail objects, the Grail's place and the Holes
+/// ([`grail_census`]), the towns' Grail's buildings, the ban, the Infernos and their guilds' Town
+/// Portal ([`town_census`]), and what gives the Grail and Town Portal ([`source_census`]). An
+/// error fails the map.
+fn travel_grail(
+    raw: &RawMap,
+    setup: &GameSetup,
+    game: &GameState,
+    (rules, name): (&GameRuleset, &str),
+    census: &mut TravelGrail,
+) -> Result<(), String> {
+    let cap = rules.adventure().params().obelisks();
+    if cap.map(usize::from) != Some(OBELISK_CAP) {
+        return Err(format!(
+            "the part's Obelisks' cap {cap:?}, the original's {OBELISK_CAP}"
+        ));
+    }
+    let obelisks = obelisk_census(raw, game, name, census)?;
+    grail_census(raw, setup, game, (rules, name), obelisks, census)?;
+    town_census(raw, setup, game, (rules, name), census)?;
+    source_census(raw, setup, game, (rules, name), census)
+}
+
+/// E09 T84: the Obelisks (survey §1, §4; TWN-OBL-001) by edition, level and the maps' buckets.
+/// Checked: the new game's numbering (`StaticMap::obelisks`) is the census's own: the class-57
+/// objects by their entrance (the tile they are visited from) level, row, column, then the
+/// map's order, the first [`OBELISK_CAP`], each by its index among the static layer's objects
+/// ([`placed`]). The number of Obelisks on the map.
+fn obelisk_census(
+    raw: &RawMap,
+    game: &GameState,
+    name: &str,
+    census: &mut TravelGrail,
+) -> Result<usize, String> {
+    let size = raw.terrain.size;
+    let objects = game.adventure().map().objects();
+    let mut keys = Vec::new();
+    let mut count = 0;
+    for (index, (object, class)) in placed(raw).enumerate() {
+        if class != OBELISK {
+            continue;
+        }
+        count += 1;
+        let anchor = Pos::new(
+            u16::from(object.pos.x),
+            u16::from(object.pos.y),
+            object.pos.z,
+        );
+        if objects.get(index).map(|o| o.anchor) != Some(anchor) {
+            return Err(format!(
+                "the Obelisk at {anchor:?} is not the static layer's {index}"
+            ));
+        }
+        census.add(TG_OBELISKS, 1, name);
+        census.add(TG_OBELISKS_UNDER, usize::from(object.pos.z > 0), name);
+        let template = template_of(raw, object).ok_or("an Obelisk without its template")?;
+        let entrances: Vec<(usize, usize)> = (covered(object, template, size).into_iter())
+            .filter(|&(_, _, _, visited)| visited)
+            .map(|(x, y, _, _)| (y, x))
+            .collect();
+        census.add(
+            TG_OBELISKS_NO_ENTRANCE,
+            usize::from(entrances.is_empty()),
+            name,
+        );
+        census.add(
+            TG_OBELISKS_ENTRANCES,
+            usize::from(entrances.len() > 1),
+            name,
+        );
+        if let Some(&(y, x)) = entrances.iter().min() {
+            keys.push((object.pos.z, y, x, index));
+        }
+    }
+    keys.sort_unstable();
+    let own: Vec<usize> = keys.iter().take(OBELISK_CAP).map(|key| key.3).collect();
+    let numbered = game.adventure().map().obelisks();
+    if numbered != own.as_slice() {
+        return Err(format!(
+            "the new game numbers the Obelisks {numbered:?}, the census {own:?}"
+        ));
+    }
+    census.add(TG_OBELISKS_NUMBERED, numbered.len(), name);
+    if count > 0 {
+        census.add(format!("maps with Obelisks: {}", edition(raw)), 1, name);
+        let bucket = match count {
+            1..=4 => 0,
+            5..=9 => 1,
+            10..=14 => 2,
+            15..=25 => 3,
+            26..=OBELISK_CAP => 4,
+            _ => 5,
+        };
+        census.add(TG_OBELISK_BUCKETS[bucket], 1, name);
+    }
+    Ok(count)
+}
+
+/// E09 T84: the Grail objects (survey §1, §6; TWN-GRL-001, the import's `MapSetup::grail`) by
+/// edition, level and radius, the maps by their Grail objects and Obelisks, the Grail victories
+/// by their town and their Grail, and the Holes. Checked: the import's Grail is the last Grail
+/// object's position with its radius's low byte; the new game's place ([`StaticMap::grail`], its
+/// presence buried) is the object's tile for a radius of 0, else one of the census's candidates
+/// ([`grail_candidates`]) round the object on its level, else on the other, or round the map's
+/// centre on a level holding one when the map has Obelisks and no Grail object, and none with
+/// neither; the engine's static map judges every tile as the census's own diggable test
+/// ([`diggable_tiles`]); every Hole's tile is a hole in the static map and never the Grail's.
+///
+/// [`StaticMap::grail`]: h3_adventure::StaticMap::grail
+fn grail_census(
+    raw: &RawMap,
+    setup: &GameSetup,
+    game: &GameState,
+    (rules, name): (&GameRuleset, &str),
+    obelisks: usize,
+    census: &mut TravelGrail,
+) -> Result<(), String> {
+    let (size, levels) = (raw.terrain.size, raw.terrain.levels);
+    let mut grails = Vec::new();
+    for object in (raw.objects.iter()).filter(|o| class_of(raw, o) == Some(GRAIL)) {
+        let Body::Grail { radius } = object.body else {
+            return Err("a Grail object without its radius".to_owned());
+        };
+        let radius = radius.to_le_bytes()[0];
+        census.add(TG_GRAILS, 1, name);
+        census.add(format!("Grail objects: {}", edition(raw)), 1, name);
+        census.add(TG_GRAILS_UNDER, usize::from(object.pos.z > 0), name);
+        census.add(format!("Grail objects of radius {radius}"), 1, name);
+        grails.push((object.pos, radius));
+    }
+    let last = grails.last().copied();
+    let imported = (setup.map.grail).map(|g| ((g.anchor.x, g.anchor.y, g.anchor.level), g.radius));
+    let own = last.map(|(at, radius)| ((u16::from(at.x), u16::from(at.y), at.z), radius));
+    if imported != own {
+        return Err(format!(
+            "the Grail imported as {imported:?}, the census {own:?}"
+        ));
+    }
+    let kind = match (last.is_some(), obelisks > 0) {
+        (false, true) => TG_DRAWN,
+        (false, false) => TG_NEITHER,
+        (true, false) => TG_OBJECT_ONLY,
+        (true, true) => TG_BOTH,
+    };
+    census.add(kind, 1, name);
+    if let h3_map::model::Victory::Special {
+        goal: h3_map::model::VictoryGoal::BuildGrail { pos },
+        ..
+    } = raw.victory
+    {
+        census.add(TG_GRAIL_VICTORY, 1, name);
+        let any = pos.x == NO_OWNER;
+        census.add(TG_GRAIL_VICTORY_ANY, usize::from(any), name);
+        census.add(TG_GRAIL_VICTORY_TOWN, usize::from(!any), name);
+        let ground = match (last, obelisks > 0) {
+            (Some(_), _) => TG_GRAIL_VICTORY_OBJECT,
+            (None, true) => TG_GRAIL_VICTORY_DRAWN,
+            (None, false) => TG_GRAIL_VICTORY_NONE,
+        };
+        census.add(ground, 1, name);
+        let what = format!("Obelisks on a Grail victory's map: {name}");
+        census.add(what, obelisks, name);
+    }
+    // The census's own diggable test against the engine's static map, tile by tile.
+    let map = game.adventure().map();
+    let part = rules.adventure();
+    let grid = diggable_tiles(raw, map.objects());
+    let tile_of = |index: usize| {
+        let narrow = |n: usize| u16::try_from(n).unwrap_or(u16::MAX);
+        let level = u8::try_from(index / (size * size)).unwrap_or(u8::MAX);
+        Pos::new(narrow(index % size), narrow(index / size % size), level)
+    };
+    for (index, &own) in grid.iter().enumerate() {
+        let pos = tile_of(index);
+        let engine = map.tile(pos).is_some_and(|tile| {
+            matches!(
+                part.passage(tile.terrain),
+                Some(h3_adventure::Passage::Land(_))
+            ) && !tile.blocked
+                && !tile.visitable
+                && !tile.hole
+        }) && map.events_at(pos).is_empty();
+        if engine != own {
+            return Err(format!(
+                "{pos:?}: the engine's static map reads it diggable {engine}, the census {own}"
+            ));
+        }
+    }
+    // The Holes (survey §1: decorations, never diggable, never the Grail's tile).
+    let place = map.grail();
+    for object in (raw.objects.iter()).filter(|o| class_of(raw, o) == Some(HOLE)) {
+        census.add(TG_HOLES, 1, name);
+        let at = Pos::new(
+            u16::from(object.pos.x),
+            u16::from(object.pos.y),
+            object.pos.z,
+        );
+        let on_map = usize::from(object.pos.x) < size && usize::from(object.pos.y) < size;
+        if on_map && (!map.tile(at).is_some_and(|tile| tile.hole) || place == Some(at)) {
+            return Err(format!(
+                "the Hole at {at:?}: no hole in the static map, or the Grail's"
+            ));
+        }
+    }
+    // The place (TWN-GRL-001).
+    if place.is_some() != game.adventure().grail_buried() {
+        return Err(format!("the Grail at {place:?} is not buried there"));
+    }
+    let (centre, radius) = match last {
+        Some((at, 0)) => {
+            let anchor = Pos::new(u16::from(at.x), u16::from(at.y), at.z);
+            if place != Some(anchor) {
+                return Err(format!(
+                    "the Grail at {place:?}, not its object's {anchor:?}"
+                ));
+            }
+            census.add(TG_PLACED_ANCHOR, 1, name);
+            return Ok(());
+        }
+        Some((at, radius)) => (
+            (usize::from(at.x), usize::from(at.y), usize::from(at.z)),
+            usize::from(radius),
+        ),
+        None if obelisks == 0 => {
+            return match place {
+                None => Ok(()),
+                Some(place) => Err(format!(
+                    "a Grail at {place:?} without Obelisks or an object"
+                )),
+            };
+        }
+        None => ((size / 2, size / 2, 0), GRAIL_CENTRE_RADIUS),
+    };
+    let candidates =
+        |level: usize| grail_candidates(&grid, size, (centre.0, centre.1, level), radius);
+    // The levels the Grail may lie on: round an object its own, else the other (at most the
+    // map's levels passes); drawn round the centre, any holding a candidate.
+    let allowed: Vec<usize> = if last.is_some() {
+        let passes = [centre.2, centre.2 ^ 1].into_iter().take(levels);
+        let first = passes
+            .map(|level| (level, candidates(level).len()))
+            .find(|&(_, n)| n > 0);
+        if let Some((level, n)) = first {
+            census.extreme(TG_FEWEST_OBJECT, (n, false), name);
+            census.extreme(TG_MOST_OBJECT, (n, true), name);
+            census.add(TG_PLACED_OTHER, usize::from(level != centre.2), name);
+        }
+        first.map(|(level, _)| level).into_iter().collect()
+    } else {
+        let counts: Vec<usize> = (0..levels).map(|level| candidates(level).len()).collect();
+        census.add(TG_NONE_ON_LEVEL, usize::from(counts.contains(&0)), name);
+        for &n in counts.iter().filter(|&&n| n > 0) {
+            census.extreme(TG_FEWEST_DRAWN, (n, false), name);
+            census.extreme(TG_MOST_DRAWN, (n, true), name);
+        }
+        (0..levels).filter(|&level| counts[level] > 0).collect()
+    };
+    let at = place.map(|p| (usize::from(p.x), usize::from(p.y), usize::from(p.level)));
+    match at {
+        None if allowed.is_empty() => census.add(TG_NO_CANDIDATE, 1, name),
+        Some((x, y, level)) if allowed.contains(&level) && candidates(level).contains(&(x, y)) => {
+            let what = if last.is_some() {
+                TG_PLACED_OBJECT
+            } else {
+                TG_PLACED_CENTRE
+            };
+            census.add(what, 1, name);
+        }
+        _ => {
+            return Err(format!(
+                "the Grail at {place:?}, not a candidate on the levels {allowed:?} round {centre:?} \
+                 with the radius {radius}"
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// The index of `record`'s first building with a role `role` gives.
+fn role_building(
+    record: &h3_towns::TownRecord,
+    role: fn(&h3_towns::BuildingRoles) -> bool,
+) -> Option<h3_towns::BuildingId> {
+    (record.buildings.iter())
+        .position(|building| role(&building.roles))
+        .and_then(h3_towns::BuildingId::from_index)
+}
+
+/// E09 T84: the towns (survey §1, §8.2; TWN-GRB-001, TWN-CGT-001): the Grail's building built
+/// and forbidden by the map (slot [`GRAIL_SLOT`]) by faction, the towns a Grail victory names and
+/// bans, the fixed Infernos by owner and map with their Castle Gate (slot
+/// [`CASTLE_GATE_SLOT`]), the random towns, and the guilds that may not or must offer Town Portal.
+/// Checked against the census's reading of each town's bits: the engine's Grail's building (by
+/// its role `grail`) built as the map says and forbidden as the map says or the Grail victory's
+/// ban (a victory naming a town by its entrance bans it in every other town, `TWN-STUB-2`
+/// lifted), the hall then refusing it there as forbidden and offering it in the named town to a
+/// hero with the Grail; the Castle Gate (by its role `castle_gate`) of every town with one built
+/// and forbidden as the map says; no guild showing Town Portal where the town or the scenario
+/// bans it.
+fn town_census(
+    raw: &RawMap,
+    setup: &GameSetup,
+    game: &GameState,
+    (rules, name): (&GameRuleset, &str),
+    census: &mut TravelGrail,
+) -> Result<(), String> {
+    let size = raw.terrain.size;
+    let part = rules.towns();
+    let map = game.adventure().map();
+    let town_portal = (original_spells(rules.core())
+        .get(&usize::from(TOWN_PORTAL))
+        .copied())
+    .ok_or("no Town Portal among the core's spells")?;
+    let scenario_bans = raw.banned_spells.get(usize::from(TOWN_PORTAL));
+    let towns: Vec<_> = (raw.objects.iter())
+        .filter_map(|object| {
+            let template = template_of(raw, object)?;
+            match &object.body {
+                Body::Town(body) if TOWN_CLASSES.contains(&template.class) => {
+                    Some((object, template, &**body))
+                }
+                _ => None,
+            }
+        })
+        .collect();
+    // The town a Grail victory names: the one whose entrance is the condition's tile.
+    let named_tile = match raw.victory {
+        h3_map::model::Victory::Special {
+            goal: h3_map::model::VictoryGoal::BuildGrail { pos },
+            ..
+        } if pos.x != NO_OWNER => Some(pos),
+        _ => None,
+    };
+    let named = named_tile.and_then(|tile| {
+        towns.iter().position(|(object, template, _)| {
+            object.pos.z == tile.z
+                && (covered(object, template, size).iter()).any(|&(x, y, _, visited)| {
+                    visited && (x, y) == (usize::from(tile.x), usize::from(tile.y))
+                })
+        })
+    });
+    if named_tile.is_some() != named.is_some() {
+        return Err(format!(
+            "the Grail victory's tile {named_tile:?} names no town"
+        ));
+    }
+    if let Victory::Special {
+        goal: Goal::Grail { town },
+        ..
+    } = setup.victory
+    {
+        let own = named.and_then(|n| u16::try_from(n).ok()).map(TownId::new);
+        if town != own {
+            return Err(format!(
+                "the Grail victory imported for {town:?}, the census {own:?}"
+            ));
+        }
+    }
+    let mut infernos = 0;
+    for (index, &(object, template, body)) in towns.iter().enumerate() {
+        let id = TownId::new(u16::try_from(index).map_err(|_| "too many towns")?);
+        let at = |e: String| format!("town {index}: {e}");
+        let town = (game.towns().get(id)).ok_or_else(|| at("no record".to_owned()))?;
+        let record = (part.town(town.faction())).ok_or_else(|| at("no faction".to_owned()))?;
+        let anchor = Pos::new(
+            u16::from(object.pos.x),
+            u16::from(object.pos.y),
+            object.pos.z,
+        );
+        let placed_at = (map.town_object(id))
+            .and_then(|o| map.objects().get(o))
+            .map(|o| o.anchor);
+        if placed_at != Some(anchor) {
+            return Err(at(format!("placed at {placed_at:?}, the map's {anchor:?}")));
+        }
+        let (built, forbidden) = match body.buildings {
+            h3_map::model::Buildings::Custom { built, forbidden } => (built, forbidden),
+            h3_map::model::Buildings::Standard { .. } => ([0; 6], [0; 6]),
+        };
+        let bit = |bits: &[u8; 6], slot: usize| {
+            bits.get(slot / 8).is_some_and(|b| b >> (slot % 8) & 1 == 1)
+        };
+        let fixed = template.class == FIXED_TOWN;
+        let faction = if fixed {
+            (usize::try_from(template.subclass).ok())
+                .and_then(|f| FACTION_NAMES.get(f).copied())
+                .unwrap_or("an unknown faction")
+        } else {
+            "a random town"
+        };
+        // The Grail's building (survey §1, §8.2).
+        let (grail_built, grail_forbidden) = (bit(&built, GRAIL_SLOT), bit(&forbidden, GRAIL_SLOT));
+        for (what, n) in [
+            (TG_GRAIL_BUILT, grail_built),
+            (TG_GRAIL_FORBIDDEN, grail_forbidden),
+        ] {
+            census.add(what, usize::from(n), name);
+            census.add(format!("{what}: {faction}"), usize::from(n), name);
+        }
+        let banned = named.is_some_and(|n| n != index);
+        census.add(TG_BANNED, usize::from(banned), name);
+        census.add(TG_NAMED, usize::from(named == Some(index)), name);
+        let grail = role_building(record, |roles| roles.grail)
+            .ok_or_else(|| at("no Grail's building".to_owned()))?;
+        let engine = (
+            town.built().contains(grail),
+            town.forbidden().contains(grail),
+        );
+        if engine != (grail_built, grail_forbidden || banned) {
+            return Err(at(format!(
+                "the Grail's building built and forbidden {engine:?}, the census {:?}",
+                (grail_built, grail_forbidden || banned)
+            )));
+        }
+        if named.is_some() {
+            let offer = h3_towns::check_build(town, part, grail, false, true);
+            let refused = matches!(offer, Err(h3_towns::TownCommandError::Forbidden));
+            let offered = matches!(offer, Ok(_) | Err(h3_towns::TownCommandError::Built));
+            if (banned && !refused) || (!banned && !offered) {
+                return Err(at(format!(
+                    "the hall's Grail's building {offer:?}, banned {banned}"
+                )));
+            }
+        }
+        // The Infernos and their Castle Gate (survey §1, §3).
+        let (gate_built, gate_forbidden) = (
+            bit(&built, CASTLE_GATE_SLOT),
+            bit(&forbidden, CASTLE_GATE_SLOT),
+        );
+        if fixed && template.subclass == INFERNO {
+            infernos += 1;
+            let owned = body.owner != NO_OWNER;
+            census.add(TG_INFERNOS, 1, name);
+            census.add(TG_INFERNOS_OWNED, usize::from(owned), name);
+            census.add(TG_INFERNOS_NEUTRAL, usize::from(!owned), name);
+            census.add(TG_GATES_BUILT, usize::from(gate_built), name);
+            census.add(TG_GATES_FORBIDDEN, usize::from(gate_forbidden), name);
+        }
+        if !fixed {
+            census.add(TG_RANDOM_TOWNS, 1, name);
+            let inferno = town.faction().index() == INFERNO as usize;
+            census.add(TG_RANDOM_INFERNOS, usize::from(inferno), name);
+        }
+        if let Some(gate) = role_building(record, |roles| roles.castle_gate) {
+            let engine = (town.built().contains(gate), town.forbidden().contains(gate));
+            if engine != (gate_built, gate_forbidden) {
+                return Err(at(format!(
+                    "the Castle Gate built and forbidden {engine:?}, the census {:?}",
+                    (gate_built, gate_forbidden)
+                )));
+            }
+        }
+        // Town Portal in the guild (survey §1).
+        let banned_portal = body.banned_spells.get(usize::from(TOWN_PORTAL));
+        let required =
+            (body.required_spells.as_ref()).is_some_and(|bits| bits.get(usize::from(TOWN_PORTAL)));
+        census.add(TG_TP_TOWNS_BANNED, usize::from(banned_portal), name);
+        census.add(TG_TP_TOWNS_REQUIRED, usize::from(required), name);
+        let shows = town.guild().all().any(|spell| spell == Some(town_portal));
+        if shows && (banned_portal || scenario_bans) {
+            return Err(at(
+                "its guild shows Town Portal, which the map bans".to_owned()
+            ));
+        }
+        census.add(TG_TP_GUILDS, usize::from(shows), name);
+    }
+    if infernos > 0 {
+        census.add(TG_INFERNO_MAPS[infernos.min(3) - 1], 1, name);
+    }
+    Ok(())
+}
+
+/// E09 T84: what gives the Grail and Town Portal (survey §1; HER-ART-004, TWN-GRB-001,
+/// TWN-TPT-001): the heroes placed carrying the Grail (any hero body: a hero, a random hero, a
+/// prisoner) or knowing Town Portal, the customised hero types doing either, the scrolls,
+/// Pandora's boxes, events, seers and shrines of Town Portal, any other source of the Grail
+/// (an artifact object, a seer, an event, a Pandora's box, an acquire-the-Grail goal), the maps
+/// banning Town Portal and the transport victories (goal 10). Checked: the game's store holds as
+/// many heroes carrying the Grail at the start as the map places (`h3_heroes::grail_place`), the
+/// setup's scenario bans hold Town Portal exactly where the map bans it, and a transport victory
+/// imports as one.
+fn source_census(
+    raw: &RawMap,
+    setup: &GameSetup,
+    game: &GameState,
+    (rules, name): (&GameRuleset, &str),
+    census: &mut TravelGrail,
+) -> Result<(), String> {
+    let carries = |artifacts: &Option<Artifacts>| {
+        (artifacts.as_ref()).is_some_and(|a| {
+            (a.worn.iter().chain(&a.backpack)).any(|&artifact| artifact == Some(GRAIL_ID))
+        })
+    };
+    let knows = |spells: &Option<Bits>| {
+        (spells.as_ref()).is_some_and(|bits| bits.get(usize::from(TOWN_PORTAL)))
+    };
+    let gives = |rewards: &h3_map::model::Rewards| {
+        (
+            rewards.spells.contains(&TOWN_PORTAL),
+            rewards.artifacts.contains(&GRAIL_ID),
+        )
+    };
+    let mut carriers = 0;
+    for object in &raw.objects {
+        let (portal, grail) = match &object.body {
+            Body::Hero(hero) => {
+                let grail = carries(&hero.artifacts);
+                carriers += usize::from(grail);
+                census.add(TG_GRAIL_HEROES, usize::from(grail), name);
+                let portal = knows(&hero.spells) || hero.spell == Some(TOWN_PORTAL);
+                census.add(TG_TP_HEROES, usize::from(portal), name);
+                continue;
+            }
+            Body::Scroll { spell, .. } => {
+                census.add(
+                    TG_TP_SCROLLS,
+                    usize::from(*spell == u32::from(TOWN_PORTAL)),
+                    name,
+                );
+                continue;
+            }
+            Body::Shrine { spell } => {
+                census.add(
+                    TG_TP_SHRINES,
+                    usize::from(*spell == u32::from(TOWN_PORTAL)),
+                    name,
+                );
+                continue;
+            }
+            Body::Pandora { rewards, .. } => (TG_TP_PANDORAS, gives(rewards)),
+            Body::Event(event) => (TG_TP_EVENTS, gives(&event.rewards)),
+            Body::SeerHut(Some(task)) => (
+                TG_TP_SEERS,
+                (
+                    task.reward == h3_map::model::Reward::Spell(TOWN_PORTAL),
+                    task.reward == h3_map::model::Reward::Artifact(GRAIL_ID),
+                ),
+            ),
+            Body::Artifact(_) => {
+                let grail = (template_of(raw, object))
+                    .is_some_and(|t| t.class == 5 && t.subclass == u32::from(GRAIL_ID));
+                ("", (false, grail))
+            }
+            _ => continue,
+        };
+        let (what, (spell, artifact)) = (portal, grail);
+        if !what.is_empty() {
+            census.add(what, usize::from(spell), name);
+        }
+        census.add(TG_GRAIL_ELSEWHERE, usize::from(artifact), name);
+    }
+    for hero in &raw.custom_heroes {
+        census.add(TG_GRAIL_CUSTOM, usize::from(carries(&hero.artifacts)), name);
+        census.add(TG_TP_CUSTOM, usize::from(knows(&hero.spells)), name);
+    }
+    let goal = match raw.victory {
+        h3_map::model::Victory::Special { goal, .. } => Some(goal),
+        h3_map::model::Victory::Standard => None,
+    };
+    let acquire = matches!(
+        goal,
+        Some(h3_map::model::VictoryGoal::AcquireArtifact { artifact: GRAIL_ID })
+    );
+    census.add(TG_GRAIL_ELSEWHERE, usize::from(acquire), name);
+    let transport = matches!(
+        goal,
+        Some(h3_map::model::VictoryGoal::TransportArtifact { .. })
+    );
+    census.add(TG_TRANSPORT, usize::from(transport), name);
+    let imported = matches!(
+        setup.victory,
+        Victory::Special {
+            goal: Goal::Transport { .. },
+            ..
+        }
+    );
+    if transport != imported {
+        return Err(format!(
+            "a transport victory {transport}, imported as one {imported}"
+        ));
+    }
+    // The scenario's ban (SoD's header).
+    let town_portal = (original_spells(rules.core())
+        .get(&usize::from(TOWN_PORTAL))
+        .copied())
+    .ok_or("no Town Portal among the core's spells")?;
+    let banned = raw.banned_spells.get(usize::from(TOWN_PORTAL));
+    census.add(TG_TP_MAPS, usize::from(banned), name);
+    census.add(
+        format!("{TG_TP_MAPS}: {}", edition(raw)),
+        usize::from(banned),
+        name,
+    );
+    if setup.banned_spells.contains(&town_portal) != banned {
+        return Err(format!(
+            "Town Portal banned by the map {banned}, not by the setup"
+        ));
+    }
+    // The game's heroes at the start.
+    let core = rules.core();
+    let with_grail = (game.heroes().iter())
+        .filter(|hero| h3_heroes::grail_place(hero, core).is_some())
+        .count();
+    census.add(TG_GRAIL_HEROES_BUILT, with_grail, name);
+    if with_grail != carriers {
+        return Err(format!(
+            "{with_grail} heroes carry the Grail at the start, the map places {carriers}"
+        ));
+    }
+    let knowing = (game.heroes().iter())
+        .filter(|hero| hero.spells.contains(&town_portal))
+        .count();
+    census.add(TG_TP_KNOWN, knowing, name);
+    Ok(())
+}
+
+/// E09 T84: increment 8's census printed and checked against the survey's
+/// ([`SURVEY_TRAVEL_GRAIL`], [`SURVEY_TRAVEL_SOURCES`], [`SURVEY_TRAVEL_GRAIL_MAPS`],
+/// [`SURVEY_GRAIL_CANDIDATES`]); the number of differences.
+fn travel_grail_differences(census: &TravelGrail) -> usize {
+    println!("  increment 8's travel and Grail (seed {SEED}), checked:");
+    let maps = |what: &str| census.1.get(what).map_or(0, BTreeSet::len);
+    for (what, n) in &census.0 {
+        println!("    {what}: {n} ({} maps)", maps(what));
+    }
+    for (what, (n, map)) in &census.2 {
+        println!("    {what}: {n} ({map})");
+    }
+    let mut differences = 0;
+    for (what, expected, on) in SURVEY_TRAVEL_GRAIL.into_iter().chain(SURVEY_TRAVEL_SOURCES) {
+        let found = census.0.get(what).copied().unwrap_or(0);
+        if found != expected || on.is_some_and(|on| on != maps(what)) {
+            let survey = on.map_or_else(String::new, |on| format!(" on {on} maps"));
+            println!(
+                "h3-map: the census's {what} ({found} on {} maps) is not the survey's \
+                 ({expected}{survey})",
+                maps(what)
+            );
+            differences += 1;
+        }
+    }
+    for (what, expected) in SURVEY_TRAVEL_GRAIL_MAPS {
+        let found: Vec<&str> = (census.1.get(what).into_iter().flatten())
+            .map(String::as_str)
+            .collect();
+        if found != expected {
+            println!("h3-map: the census's {what} on {found:?}, the survey's {expected:?}");
+            differences += 1;
+        }
+    }
+    for (what, expected, on) in SURVEY_GRAIL_CANDIDATES {
+        let found = census.2.get(what);
+        let same =
+            found.is_some_and(|(n, map)| *n == expected && on.is_none_or(|on| on == map.as_str()));
+        if !same {
+            println!("h3-map: the census's {what} {found:?}, the survey's {expected} ({on:?})");
             differences += 1;
         }
     }
