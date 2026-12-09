@@ -237,8 +237,10 @@ proptest! {
     /// ADV-FOG-007, ADV-MOV-011). Since E08 T64b in both games a wandering monster of any
     /// disposition in half the cases, which guards the event's tile when it stands beside it: the
     /// event waits for the guard's visit (its offers answered, its battle and levels given;
-    /// GAM-DEC-007) and shows nothing while it is held.
-    // covers: ADV-FOG-007, ADV-MOV-011, ADV-OBJ-007, ADV-MON-006, GAM-DEC-007
+    /// GAM-DEC-007) and shows nothing while it is held. Since E09 T82a but a hero's dig on the
+    /// event's tile (`TWN-QUIRK-35`): refused there, as the original's tile tells of the event (a
+    /// landing's too, ADV-SEA-003), so neither listing compares it and its choice ends the case.
+    // covers: ADV-FOG-007, ADV-MOV-011, ADV-OBJ-007, ADV-MON-006, GAM-DEC-007, TWN-DIG-001
     #[test]
     fn a_hidden_event_changes_nothing_a_player_sees_until_it_fires(
         tile in 0u16..15,
@@ -269,14 +271,25 @@ proptest! {
         let mut plain = GameState::new(&rules, &setup, seed).unwrap();
         setup.map.objects.push(event_at(&rules, at, flags, guarded));
         let mut hidden = GameState::new(&rules, &setup, seed).unwrap();
+        // A dig by a hero on the event's tile (TWN-QUIRK-35).
+        let on_event = |state: &GameState, c: &GameCommand| {
+            matches!(c, GameCommand::Adventure(h3_adventure::AdventureCommand::Dig { hero })
+                if state.adventure().hero(*hero).is_some_and(|h| h.pos == at))
+        };
         for choice in choices {
             for player in [RED, BLUE] {
-                prop_assert_eq!(seen(&plain, &rules, player), seen(&hidden, &rules, player));
+                let (mut a, mut b) = (seen(&plain, &rules, player), seen(&hidden, &rules, player));
+                a.1.retain(|c| !on_event(&plain, c));
+                b.1.retain(|c| !on_event(&hidden, c));
+                prop_assert_eq!(a, b);
             }
             let Some((player, commands)) = options(&plain, &rules) else {
                 break;
             };
             let command = commands[usize::from(choice) % commands.len()].clone();
+            if on_event(&plain, &command) {
+                break;
+            }
             let mut told = (Vec::new(), Vec::new());
             let actor = Actor::Player(player);
             let a = apply(&mut plain, &rules, actor, command.clone(), &mut told.0);

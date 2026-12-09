@@ -47,6 +47,17 @@ is that sub-lane's to take.
 
 ## Inbox
 
+- 2026-12-08 (the town lane, E09 T82a, `town/e09-t82`, `cross-lane` with the user's consent, E09
+  decision 307; **for your planning: the dig to issue and draw**): protocol v127 (the next at merge)
+  carries `AdventureCommand::Dig { hero }` (the original's dig key and the Adventure Options'
+  button for the selected hero) with its refusals `NotFullDay` (GENRLTXT 57), `BackpackFull` (248),
+  `Water` (61), `NotDiggable` (98), and `AdventureEvent::Dug { hero, hole, at, found }`: a Hole of
+  the type `hole` lies on `at` from then on (the fold adds it, drawn on its one tile, and the tile's
+  `hole`); the original draws it with the template by the tile's terrain (`AVLholg0` on grass,
+  survey `E09-travel-grail.md` §7, §13.1). `found` (to the hero's team alone) picks the message:
+  59 with the Grail's name and description, else 60; the Grail itself comes as the hero's
+  `HeroChanged` (`AddArtifact`) after it.
+
 - 2026-12-08 (the town lane, E09 T81b2, `town/e09-t81`, `cross-lane` with the user's consent,
   E09 decision 306; **two items: the puzzle map to draw, and a fidelity gap of your session's
   pictures the user wants closed**): (1) `GameQuery::Puzzle` answers the puzzle map whole for a

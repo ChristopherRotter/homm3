@@ -9435,3 +9435,132 @@ over. 57 files staged from the PC at the start.
   took protocol v124 for the host's take-over, replay format v38; E24 M6 T3c2a, #1541): the
   branch's protocol is **v125**; the conflicts were the version's history in `h3-protocol`'s
   `lib.rs` and the server and map-client lanes' inboxes (both notes kept, ours first).
+
+### T82a — the dig: the command, its refusals, the dug Hole, the Grail's find (2026-12-08)
+
+Baseline: CI's green run on `master` 62b9b32 (#1543, T81, merged; the setup's local baseline lost
+to a VM restart in `test`). 57 files staged from the PC at the start. The cut (decision 307, the
+user, `AskUserQuestion`): T82a now on `town/e09-t82`, T82b (the env's entries, the pull request)
+next; `cross-lane` consented. Decision 308 (the user): the dig on a hidden event's tile kept as
+the original's (`TWN-QUIRK-35`), found by `h3-game`'s events property.
+
+- **The adventure** (`h3-adventure`; `town/dig.rs` the lane's): `AdventureCommand::Dig { hero }`
+  (`apply`'s arm, `cross-lane`); `check_dig` in the original's order: `NotYourHero`, `NotFullDay`
+  (points left ≠ the day's maximum), `BackpackFull` (the hero's details' backpack against the
+  core's `HeroParams::backpack`; a hero without details or a core without parameters too),
+  `Water` (in a boat), `NotDiggable` (`diggable`: the live tile, land, neither blocked nor visited
+  from, no hole, no event still on the map, `event_at`, whoever it fires for). Then the Hole: an
+  added object of the part's first Hole type (`base:hole`; none in a part without one) on the
+  hero's tile, drawn there, neither blocked nor visited from (`add_object`; `Added::push` marks a
+  drawn tile, `added_live` sets the live tile's `hole`, `check_added` takes a Hole: `cross-lane`
+  in `occupancy.rs`), so the reach's landings, `free_coast` and the observation read it; the
+  find where the Grail lies buried (`Merchants::grail` cleared; the outcome's
+  `HeroChange::AddArtifact` of `Ruleset::grail_artifact`); the points 0, the maximum kept; `Dug {
+  hero, hole, at, found, team }` to the Hole's viewers (`object_viewers`), `found` to the team in
+  the projection. `diggers` lists the heroes `check_dig` accepts. No draw (the original's draw of
+  the Hole's animation phase is a picture's).
+- **The game** (`h3-game`; `town/dig.rs` the lane's): `digs_for_grail` before the command and
+  `found` after the outcome (a human's find sets `grail_finder`, `set_grail_finder` no longer
+  test-only; `ADV-STUB-23` lifted); `legal_commands` lists the digs after the revisits (`cross-lane`).
+  The Grail comes as the outcome's `HeroChanged` after `Dug`, with the artifact moment
+  (`change_hero`).
+- **The env** (`h3-sim`, `cross-lane`): no entry until T82b (`tileless_entry`'s comment); the
+  rollout's `choose` leaves the listed digs out of its draw (decision 56's way), so no random game,
+  workload or bot report moves.
+- **The plans** (`h3-map`, `cross-lane`): `diggers` (an oracle of the listing: the points, the
+  backpack, the boat, the tile by its live objects, events and Holes) and `check_digs` (every
+  listed dig applies: `Dug` of its hero on its tile with the find, the Hole added, the points 0,
+  the presence, the artifacts and the finder); `resolve` picks among the options but the digs
+  and plays one in a `Legal` step of sixteen (the plans' coverage of `the_plans_visit_every_kind`
+  held: a plain listing missed a gift's decline); `view.rs` folds `Dug` (the Hole shown, the
+  tile's hole). `cargo test --release -p h3-map --lib tests::` 293 green.
+- **The wire** (`h3-protocol`, `cross-lane`): v127 (#1546 took v126; `master` 8e3c73a merged in), `AdventureCommand::Dig`, the four rejects
+  (round trip 197), `AdventureEvent::Dug` folded by `add_hole` (an object drawn on its tile, the
+  seen tile's `hole`); a fold test. **The word** (`h3-files`): `<player> dig <hero>`, replay format
+  **v39** (`REPLAY_FORMAT_VERSION`, the hiring test's pin, the 172 goldens' `format` line by `sed`).
+- **Tests**: `h3-adventure` `town/dig/tests.rs` (the refusals in order and free, an event's tile,
+  the map's Hole; the dug Hole, the points, one dig a day; the find once and `found`'s projection;
+  no landing onto a dug Hole), the refusals' texts; `h3-game` `town/tests/dig.rs` (the listing, the
+  Grail after `Dug`, the finder human or not, a part without a Hole type), twelve exact listings
+  naming the digs (`tests::dig`), the events property's exemption (its regression seed kept in
+  `proptest-regressions/tests/events.txt`); `h3-protocol`, `h3-files` round trips.
+- **Catalog and ledger**: TWN-DIG-001 (`implemented`); `TWN-QUIRK-33` (fixed by construction) and
+  `TWN-QUIRK-35` (kept) entered; ADV-FOG-007's summary names the dig. Design note §149's As built.
+- **Measured** (callgrind, Ir; `master` 62b9b32 built in a worktree of the same sandbox):
+  `legal-towns-36` master 44 717 365, the first build +5.67 % (`check_dig` by id per hero, the
+  live tile and `events_at` out of line, the digs carried in the listing's chain), +4.92 % with
+  the cheap tests first and the static tile's fast path, **+3.29 %** pushed apart from the chain
+  with `events_at` inlined (the heroes' walk about 1.17 M Ir, ~300 Ir a listing: the rule's own
+  cost); `legal-heroes-36` master 81 077 588, **+1.77 %**; both re-baselined with the reason.
+  Every other workload inside the gate; `manage-army-12` (+1.69 %) and `random-play-bonuses-36`
+  (+1.77 %) are `master`'s own (the branch equal on them in the same sandbox).
+- **Verified locally** (`verify --scope town --summary --with-original-data`, then its failed
+  steps again): every step but `check-lane` (`cross-lane` by design) and coverage's four regions
+  of `master`'s `h3-game/src/setup.rs` 953; the first run's `check-rules` (quirk ids as `covers`
+  markers), coverage (the four refusals' texts, an `if let`'s untaken `else`) and determinism
+  (the worktree's `original-data` a link: "leads outside", a hard-linked copy since) fixed.
+  `cargo check --workspace --all-targets`, clippy over the workspace, `h3-files`, `h3-protocol`,
+  `h3-sim` and `h3-server` tested apart, the plans in release (293); after `master` 8e3c73a was
+  merged in (#1546 took v126: T82a's protocol v127), `h3-adventure`, `h3-game`, `h3-files`,
+  `h3-protocol` and the plans again, the town scope's clippy and coverage (`master`'s four
+  regions alone) and the server scope's coverage (green).
+- Versions: the protocol v127, the replay format v39 (the action encoding stays v29 until T82b).
+  Ids: decisions next 309, quirks next `TWN-QUIRK-36`, questions `TWN-Q51`.
+- **Inboxes**: server (v127), AI (the listing, the rollout until T82b), map-client (the dig to
+  issue and draw), adventure (the changes in its crates).
+
+### T82b — the dig's env entries; the Holes' grids; the branch's pull request (2026-12-09)
+
+Baseline: the setup's `test` step passed on T82a's head (3babfb9), stopped in coverage (T82a's own
+checks in its entry). 57 files staged from the PC at the start. The cut is decision 307's (T82b
+whole); `cross-lane` consented there. `master` 1995a52 merged in (#1554 took protocol v127: T82's
+wire at v128).
+
+- **The env** (`h3-sim`, `cross-lane`): `DIG_BASE` 217 + the hero slot, after the Castle Gate's
+  (`ENTRY_COUNT` 225, no entry moved), tile 0 alone (`tileless`, as a revisit): the mask where
+  `legal_commands` lists the slot's hero's `Dig`, the decode by the slot (`hero_in_slot`), the
+  encode by the hero (`dig_entry`; none for another player's hero or past the slots); the action
+  encoding **v30** (the module's table and its version paragraph). The rollout's `choose` draws the
+  listed digs again (T82a's `retain` gone). `check_masks` and the gate test bound the gates by
+  `DIG_BASE`; `tests/digs.rs` (the entries with tile 0 alone, decode and encode, an empty slot, a
+  tile, the neutral seat, the step's `Dug` and the spent day; the agent draws each listed dig).
+- **The games moved** (a dig ends its hero's day): seeds searched with throwaway tests, deleted:
+  `h3-sim`'s town-map siege seed 29 (6: no siege by day 3), the flyer and water walker's five games
+  (four: the walker's games stayed on land), the attack's 2 000 draws (400); `h3-cli`'s rewards fork
+  game and `fork-rewards-36` on seed 3 (seed 1's game visits nothing); `h3-protocol`'s XL bounds
+  game on seed 39 (of seeds 1 to 40, 4, 7, 11, 14, 27, 33, 34 and 39 reveal a whole map; 39 the
+  largest snapshot, 580 KB).
+- **The Holes' grids** (`h3-adventure`, `cross-lane`; T82a's agent's call changed): the first bench
+  had random play +10 to +58 % on `master` (`random-play-economy-36` +57 %, 29 % of it in
+  `added_live`): every search and visit lookup on a dug Hole's tile walked every added object, and
+  random play now digs hundreds. `Added::tiles` marks every tile an added object covers or lies on
+  (`live`'s one test), `Added::covers` what one blocks or is visited from (the searches, the visit's
+  lookup and `added_live`'s walk; `covering`: none while only Holes were added), `Added::holes` the
+  live tile's hole; `added_at` for the observation's live tile and the dig's tile test; the check
+  of the added objects reads a Hole in both grids. Dropped: `holes` out of `tiles` with a second
+  test in `live` (`month-start-xl-144` +7.9 %, the month's walk).
+- **Measured** (callgrind, Ir; `master` 1995a52 built in `target/wt-master`): with the digs left out
+  of the draw the code measured master's counts (`day-start-towns-36` +0.00 %, `fork-towns-36`
+  equal, `random-play-sea-36` +0.12 %, `month-start-xl-144` +0.39 %: the grids' writes at a push;
+  `legal-heroes-36` +1.97 %, T82a's listing). With the digs drawn, 27 workloads re-baselined with
+  the reason: random play -4 to -13 % on master, the reach workloads -6 to -17 %,
+  `reach-sea-xl-144` -54 % (about half the sail queries: a hero beside its boat digs at even odds
+  with its first move), `legal-towns-36` -11 %, `day-start-towns-36` +5.18 %, `fork-towns-36`
+  +4.60 %, `legal-heroes-36` +5.28 %, `month-start-xl-144` +1.83 %; `fork-rewards-36` on seed 3
+  +0.42 %. The others inside ±1.2 % of their counts. Both bot reports regenerate unchanged (battle
+  env reports; no hash moved).
+- **Catalog and docs**: TWN-DIG-001 (the env's entries, v128), design note §154's As built at T82b;
+  the trap of the Holes' walk (`TRAPS.md`). `shared/e09-t82-security`: `docs/06-security.md`'s two
+  events lines (increment 7's names the landing's and the dig's refusals; the Grail section's says
+  what the dig's refusal on a hidden event's tile tells, `TWN-QUIRK-35`).
+- **Inboxes**: AI (the note asked for when T82 merges: v30, the draws, the seeds), adventure (the
+  Holes' grids in its files), server (v128); the dig's two notes archived.
+- **Verified locally** (`verify --scope town --summary --with-original-data`): every step but
+  `check-lane` (`cross-lane` by design; `check-lane --cross-lane` ok) and coverage, whose one
+  region of the branch (`added_live`'s untaken `else`) was fixed and whose 99 others are
+  `master`'s (95 in `h3-game/src/facts.rs`, #1554's, covered by `h3-protocol`'s tests; four of
+  `setup.rs` 953), the same 99 on `master`'s worktree; bench-check green on the new counts,
+  determinism, original-data. `cargo clippy --workspace --all-targets`, `h3-protocol`,
+  `h3-server`, `h3-files` and `h3-cli` tested apart; the plans in release (297).
+- Versions: the action encoding v30, the protocol v128, the replay format v39. Ids unchanged
+  (decisions next 309, quirks `TWN-QUIRK-36`, questions `TWN-Q51`, stubs `TWN-STUB-27`).

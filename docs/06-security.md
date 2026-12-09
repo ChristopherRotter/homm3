@@ -66,7 +66,7 @@ Increment 3 (battles on the map; ADR-0013 point 9, ADR-0016 point 6, ADR-0017 po
 Increment 7 (rewards on the map; `docs/epics/E08-design.md` §13, survey `rules/surveys/E08-rewards.md`) adds:
 
 - **Its own:** what its heroes' visits learned of an object (ADV-VIS-006, E08 T62a): what the game's build drew for it (a Shrine's spell, a Witch Hut's skill, a gift's drawn price, a University's skills) and whether a find is emptied, kept while the object is on the map; and its heroes' once-per-hero marks. No other player learns it. What a chest, an artifact, a box or the Pyramid holds and what the build drew for it are hidden from every player; a visit tells the visitor's owner what it gives.
-- **Events** (ADV-FOG-007, E08 T62b2): an event is never observed, whatever the player explored, and nothing tells of one before it fires (paths are blind to it, ADV-MOV-011); its firing is told to the mover's owner alone, then what its guards' battle or its record gives as any visit's.
+- **Events** (ADV-FOG-007, E08 T62b2): an event is never observed, whatever the player explored, and nothing tells of one before it fires (paths are blind to it, ADV-MOV-011) but two refusals the original makes on its tile: a landing onto its coastal tile (ADV-SEA-003) and, since E09 T82, a dig on it (`TWN-QUIRK-35`, below); its firing is told to the mover's owner alone, then what its guards' battle or its record gives as any visit's.
 
 Increment 8 (boats and the sea; ADR-0016 points 1 and 6, ADR-0017 point 8; `docs/epics/E08-design.md` §12, survey `rules/surveys/E08-sea.md` §9) adds:
 
@@ -448,7 +448,11 @@ T77 to T83 implement it, each with its view tests; the fold gate checks that eve
   forbidden set, its owner's to see as any forbidden building.
 - **Events:** the moves (`HeroTeleported`), the learning, the visit's gains, the build, the
   artifact moves and a dig's Hole are existing events told to whom E08 tells them;
-  `ObeliskVisited` and `Dug` are the new ones (ADR-0016 point 6).
+  `ObeliskVisited` and `Dug` are the new ones (ADR-0016 point 6). A hero standing on an event
+  that has not fired for it is refused a dig (`NotDiggable`) and is listed none, which tells its
+  player that an event lies under it before it fires, as a landing's refusal on a coastal
+  event's tile does (ADV-SEA-003): the original's tile class refuses both (`TWN-QUIRK-35`, kept in
+  every profile, E09 decision 308; `h3-game`'s events property exempts that one dig).
 
 ### The teams and the game's end (E10 increment 1)
 

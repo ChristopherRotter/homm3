@@ -5607,7 +5607,7 @@ fn a_visit_s_battle_in_a_record() {
         })
     );
     assert_eq!(visit.flag, Some(0));
-    // A record that told no army after the battle (before protocol v128): the army as it was.
+    // A record that told no army after the battle (before protocol v129): the army as it was.
     let untold: Vec<&str> = (record.lines())
         .filter(|l| !l.contains("GameArmies"))
         .collect();

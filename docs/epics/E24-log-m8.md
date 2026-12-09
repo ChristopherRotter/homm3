@@ -619,7 +619,7 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   `06-security.md`. The original data staged at the session's start before the user's PC left
   (the PC's repo was a day behind GitHub: T3c merged); the clients' baseline verified in the
   sandbox (`verify-once.sh clients`).
-- **Built** (design §8.14; protocol v128): `h3_game::FactsInputs::armies`;
+- **Built** (design §8.14; protocol v129, E09 T82a took v128): `h3_game::FactsInputs::armies`;
   `ServerMessage::GameArmies`, `wire::game::ArmyTold`, `map::game::armies_changed`, the session's
   frame from T3c's kept inputs; `GameObservation::armies_told`; the hot seat's `Seat::fold` and
   `HotSeat::army` from the seat's view, `Host::army` dropped, `Told::Ended`'s reason now

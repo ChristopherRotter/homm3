@@ -3,7 +3,8 @@
 //! and the neutral seat's since T20b3a; a town's build since E09 T19c1, encoding v9's entry; the
 //! listed builds skipped before it, E09 T18b2b, decision 56; a town's hire since E09 T38a2,
 //! encoding v12; the listed casts skipped from E08 T144a1 to encoding v21, T144a2, which draws
-//! them; a town's market window since E09 T58a2, encoding v22).
+//! them; a town's market window since E09 T58a2, encoding v22; a hero's dig since E09 T82b,
+//! encoding v30, the listed digs skipped from T82a to it).
 
 use h3_adventure::Reach;
 use h3_battle::LegalCommands;
@@ -67,7 +68,8 @@ pub fn random_rollout(env: &mut AdventureEnv, agent_seed: u64, max_steps: u32) -
 /// the turn) and its market windows (by its entrance, E09 T58a2, encoding v22; their answers the
 /// market's entries) and its visitors' Castle Gates (by the visitor's slot and the destination's
 /// entrance, E09 T79b, encoding v29; from T79a to it, and still for an ally's visitor, which has
-/// no action, a drawn gate ends the turn), or with an open decision its answers alone (`Decline`, and `Accept` while the offer
+/// no action, a drawn gate ends the turn) and its heroes' digs (by the hero's slot, E09 T82b,
+/// encoding v30; listed since T82a and left out of the draw until then), or with an open decision its answers alone (`Decline`, and `Accept` while the offer
 /// stands; a level-up's `First` and `Second`, E08 T30), each at even odds with each hero's move
 /// (GAM-DEC-001, GAM-DEC-002; E08 T14b, T15a) and each hero's cast of Scuttle Boat, Dimension
 /// Door or, from Advanced, Town Portal (E09 T78b) that has a target (E08 T144a2: the hero's query,

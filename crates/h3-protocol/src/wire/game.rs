@@ -1749,7 +1749,7 @@ fn facts_of(list: &[(u16, HeroFacts)], hero: u16) -> Option<&HeroFacts> {
     (list.binary_search_by_key(&hero, |&(id, _)| id).ok()).map(|at| &list[at].1)
 }
 
-/// An own hero's army as the session tells it after a command (v128, E24 M8 T3d;
+/// An own hero's army as the session tells it after a command (v129, E24 M8 T3d;
 /// `ServerMessage::GameArmies`; `SRV-STUB-9` lifted): a hero of the player's whose army changed.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

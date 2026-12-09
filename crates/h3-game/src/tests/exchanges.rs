@@ -85,9 +85,10 @@ fn a_step_toward_an_own_hero_opens_a_meeting_its_decline_closes() {
     assert_eq!(closed, [GameEvent::DecisionClosed { player: RED }]);
     assert_eq!(project(&closed[0], Viewer::Player(BLUE)), None);
     assert_eq!(game.meeting(RED), None);
+    // E09 T82: the hero met, which has not moved, may dig.
     assert_eq!(
         legal_commands(&game, &rules, RED_ACTOR),
-        [GameCommand::EndTurn]
+        [GameCommand::EndTurn, dig(2)]
     );
     // Another step meets again; the meeting cost the step's points as T50's visit.
     let points = game.adventure().hero(RED_HERO).unwrap().movement;

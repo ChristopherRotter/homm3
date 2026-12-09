@@ -987,7 +987,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 },
             ],
         },
-        // E24 M8 T3d (v128): an own hero's army that changed.
+        // E24 M8 T3d (v129): an own hero's army that changed.
         ServerMessage::GameArmies {
             n: 14,
             armies: vec![game::ArmyTold {

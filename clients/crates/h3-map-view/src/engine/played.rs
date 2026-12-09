@@ -382,7 +382,7 @@ pub struct Battled {
     pub defender: Option<u16>,
     /// The visit's hero's army after it, by slot, as the record's `GameArmies` after its end
     /// told it (E24 M8 T3d, `SRV-STUB-9` lifted: its survivors, the creatures its rest joined);
-    /// none where the record told none (the army as it was; a record before protocol v128).
+    /// none where the record told none (the army as it was; a record before protocol v129).
     pub army: Option<[Option<Stack>; 7]>,
 }
 
@@ -954,8 +954,7 @@ pub fn played(
             }
             // E24 M8 T3c (v127): its own heroes' facts as the session told them.
             ServerMessage::GameFacts { facts, .. } => observation.facts_told(facts),
-            // E24 M8 T3d (v128): its own heroes' armies as the session told them.
-            // E24 M8 T3d (v128): its own heroes' armies as the session told them; a visit's hero's
+            // E24 M8 T3d (v129): its own heroes' armies as the session told them; a visit's hero's
             // after the battle the last batch ended, its battle's.
             ServerMessage::GameArmies { armies, .. } => {
                 observation.armies_told(armies);

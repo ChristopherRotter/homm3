@@ -210,7 +210,7 @@ impl Seat {
                 let unready = unready(self.colour);
                 self.view.as_mut().ok_or(unready)?.facts_told(&facts);
             }
-            // E24 M8 T3d (v128): its own heroes' armies that changed, which no event places whole.
+            // E24 M8 T3d (v129): its own heroes' armies that changed, which no event places whole.
             ServerMessage::GameArmies { armies, .. } => {
                 let unready = unready(self.colour);
                 self.view.as_mut().ok_or(unready)?.armies_told(&armies);

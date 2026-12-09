@@ -295,10 +295,10 @@ impl AdventureState {
     }
 
     /// Adds `object` to the map after every object before it (E08 T83b2a, increment 9's design
-    /// note §6; a creature month's monster since T85a) and returns its index: the removed
-    /// objects' grid makes room for it, the added objects' block takes it with its tiles. The
-    /// caller has checked that it is a monster on land tiles no other object still on the map
-    /// covers ([`Self::check_added`]).
+    /// note §6; a creature month's monster since T85a, a dug Hole since E09 T82) and returns its
+    /// index: the removed objects' grid makes room for it, the added objects' block takes it with
+    /// its tiles. The caller has checked that it is a monster on land tiles no other object still
+    /// on the map covers, or a Hole on a diggable tile ([`Self::check_added`]).
     pub(crate) fn add_object(&mut self, object: MapObject) -> usize {
         let index = self.map.objects().len() + self.added_objects().len();
         if let Some(occupancy) = &mut self.occupancy {

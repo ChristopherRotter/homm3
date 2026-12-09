@@ -89,8 +89,10 @@ const MAPS: [(&str, &[u8], u64); 8] = [
         // A whole map's reveal (seed 5 until E09 T37b's record of the map's customised type 3,
         // which changed its games: of seeds 1 to 24, 3, 4, 11, 13 and 23 revealed a whole map;
         // 13 until E08 T142b's flights over the hidden tiles, which changed them again: of seeds
-        // 1 to 30, 3, 4, 11 and 23 reveal a whole map, 23 with the largest snapshot as measured).
-        23,
+        // 1 to 30, 3, 4, 11 and 23 reveal a whole map; 23 until E09 T82b's digs in the random
+        // agent's draw, which changed them again: of seeds 1 to 40, 4, 7, 11, 14, 27, 33, 34 and 39
+        // reveal a whole map, 39 with the largest snapshot as measured, 580 KB).
+        39,
     ),
 ];
 

@@ -432,9 +432,10 @@ fn a_battle_played_to_its_end_applies_its_outcome() {
         let (won, lost) = (heroes[winner.index()], heroes[winner.opponent().index()]);
         // The decision closed: both players act again as before (red in its turn).
         assert_eq!((game.battle(RED), game.battle(BLUE)), (None, None));
+        // E09 T82: red's other hero, which has not moved, may dig.
         assert_eq!(
             legal_commands(&game, &rules, Actor::Player(RED)),
-            [GameCommand::EndTurn]
+            [GameCommand::EndTurn, dig(2)]
         );
         // The winner keeps its survivors; the loser left the map, told where it was seen.
         assert_eq!(

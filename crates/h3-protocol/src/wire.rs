@@ -2278,7 +2278,7 @@ pub enum ServerMessage {
         /// The heroes whose facts changed, by hero.
         facts: Vec<game::FactsTold>,
     },
-    /// The player's own heroes' armies that changed (E24 M8 T3d, v128; `SRV-STUB-9` lifted): each
+    /// The player's own heroes' armies that changed (E24 M8 T3d, v129; `SRV-STUB-9` lifted): each
     /// hero of its own whose army, by slot, is not what it was when the player was last told (by
     /// this message or a snapshot), a hero new to it with its army, by hero in order: what no
     /// event places whole (a battle's survivors, the creatures a hire, a dwelling, a monster or

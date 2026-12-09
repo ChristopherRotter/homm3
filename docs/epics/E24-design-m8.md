@@ -587,8 +587,8 @@ slot and a battle's end its survivors): **the session frame**, **kept whole** (t
 seat and the record player in one `cross-lane` pull request). No event of the adventure, town or
 battle lanes changes; the engine's `apply` is untouched.
 
-**Built** (protocol v128, `cross-lane`: `h3-game`, `h3-protocol`, `h3-server`'s test; the map
-client):
+**Built** (protocol v129, `cross-lane`: `h3-game`, `h3-protocol`, `h3-server`'s test; the map
+client; E09 T82a took v128):
 
 - **The engine** (the adventure lane's `h3-game`): `FactsInputs::armies`, each own hero's army
   with the hero in the state's order (T3c's inputs hold them already).
@@ -621,7 +621,7 @@ client):
   `GameArmies` after its end (or its rest's batch) told it (`Battled::army`), carried by
   `visits::Told::Fight` and `Told::Guarded` to the find's fight (`paint`'s three fights:
   `Fight::army`), so a record shows the survivors at the battle's return as live play does; a
-  record told none (no change, or one before v128) keeps the army as it was. A turn's panels
+  record told none (no change, or one before v129) keeps the army as it was. A turn's panels
   after it are the folded view's, the survivors among them. A plain cut's return (a battle with no
   find) stays the host's (`reach::Hosted::armies`), a defended battle's fight none (its hero is
   not the selected one; the next turn's panels show it).

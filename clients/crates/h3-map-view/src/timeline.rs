@@ -1333,7 +1333,7 @@ pub struct Fight {
     /// The hero's army after the battle as the engine projects it, by slot (an emptied slot
     /// empty), shown at the map's return (E24 M5 T6a, design §5.33, *provisional*: live, the
     /// host's; a record's since E24 M8 T3d its `GameArmies` after the battle, `SRV-STUB-9`
-    /// lifted). None: as it was (no army told: unchanged, or a record before protocol v128).
+    /// lifted). None: as it was (no army told: unchanged, or a record before protocol v129).
     pub army: Option<[Option<Stack>; 7]>,
     /// Another player's side the battle is fought against (E24 M5 T6c, design §5.34): no attack
     /// drawn before it, [`AfterBattle::Beaten`] and [`AfterBattle::Captured`] after it. None: a

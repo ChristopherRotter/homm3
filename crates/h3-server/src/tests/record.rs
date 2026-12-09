@@ -107,7 +107,7 @@ fn check(name: &str, replay: &Replay, game: u32, k: usize, text: &str) -> usize 
             }
             ServerMessage::GameAccepted { seq, .. } => seqs.push(seq),
             // E24 M8 T3a (v123): the player's decision when it changed; T3c (v127) its own heroes'
-            // facts; T3d (v128) their armies.
+            // facts; T3d (v129) their armies.
             ServerMessage::GameTurn { .. }
             | ServerMessage::Snapshot { .. }
             | ServerMessage::GameDecision { .. }

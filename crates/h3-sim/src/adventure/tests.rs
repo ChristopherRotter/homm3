@@ -32,6 +32,7 @@ mod battles;
 mod casts;
 mod computers;
 mod decisions;
+mod digs;
 mod end;
 mod gates;
 mod hiring;
@@ -148,9 +149,11 @@ fn the_duel_starts_with_red_to_move_and_both_its_heroes_free() {
     assert_eq!(env.phase(PlayerId::new(0)), Phase::Adventure);
     let mut mask = [true; ENTRY_COUNT];
     env.legal_mask(PlayerId::new(0), &mut mask);
-    // `EndTurn` and the two heroes' moves alone.
+    // `EndTurn`, the two heroes' moves and their digs (E09 T82b: each with all its day's points
+    // on land) alone.
     let mut expected = [false; ENTRY_COUNT];
     expected[..3].fill(true);
+    expected[DIG_BASE..DIG_BASE + 2].fill(true);
     assert_eq!(mask, expected);
     env.legal_mask(PlayerId::new(1), &mut mask);
     assert_eq!(mask, [false; ENTRY_COUNT]);
@@ -190,13 +193,19 @@ fn tiles_and_actions_encode_as_documented() {
     assert_eq!(tile_index(state, h3_adventure::Pos::new(0, 36, 0)), None);
     assert_eq!(tile_index(state, h3_adventure::Pos::new(0, 0, 2)), None);
     assert_eq!(tile_pos(state, 36 * 36 * 2), None);
-    assert_eq!(ACTION_ENCODING_VERSION, 29);
-    assert_eq!((ACCEPT, DECLINE, BUILD_BOAT, ENTRY_COUNT), (9, 10, 17, 217));
+    assert_eq!(ACTION_ENCODING_VERSION, 30);
+    assert_eq!((ACCEPT, DECLINE, BUILD_BOAT, ENTRY_COUNT), (9, 10, 17, 225));
     // E09 T79b (v29): the Castle Gate's eight by the visitor's slot, after the upgrades.
     assert_eq!(CASTLE_GATE_BASE, 209);
     assert_eq!(
         [Action::castle_gate(0, 9), Action::castle_gate(7, 9)],
         [Action::map(209, 9), Action::map(216, 9)]
+    );
+    // E09 T82b (v30): the dig's eight by the hero's slot, after the gates, tile 0.
+    assert_eq!(DIG_BASE, 217);
+    assert_eq!(
+        [Action::dig(0), Action::dig(7)],
+        [Action::map(217, 0), Action::map(224, 0)]
     );
     // E09 T78b (v28): every entry from the town's market window on moved by 8 (the casts' stride
     // 5 → 6, below).
@@ -544,7 +553,8 @@ fn is_move(entry: usize) -> bool {
 /// moves but its own tile (since encoding v3 other players' heroes' too, E08 T19b1), each decoding
 /// to the query's path; [`BUILD_BOAT`]'s tiles are the anchors of the listed `BuildBoat`s'
 /// Shipyards ([`check_build_boat`], E08 T85b2b); a revisit entry decodes to the `Revisit` of the
-/// hero in its slot, none with no hero there (E08 T105b2); [`BUILD`]'s tiles are the entrances of
+/// hero in its slot, none with no hero there (E08 T105b2), and a [`DIG_BASE`] entry to its `Dig`
+/// (E09 T82b); [`BUILD`]'s tiles are the entrances of
 /// the towns of the listed builds and its buildings theirs ([`check_build`], E09 T19c1), and
 /// [`RECRUIT`]'s those of the listed recruitments (E09 T27); a [`TOWN_HEROES`] entry's the
 /// entrances of the towns of the listed hero moves of its kind, each decoding to that move
@@ -632,7 +642,7 @@ fn check_masks(env: &AdventureEnv, seat: impl Into<Seat>) -> Result<(), TestCase
             check_town_heroes(env, (player, entry), &commands, &tiles)?;
             continue;
         }
-        if (CASTLE_GATE_BASE..ENTRY_COUNT).contains(&entry) {
+        if (CASTLE_GATE_BASE..DIG_BASE).contains(&entry) {
             gates::check_gate(env, (player, entry), &commands, &tiles)?;
             continue;
         }
@@ -652,6 +662,13 @@ fn check_masks(env: &AdventureEnv, seat: impl Into<Seat>) -> Result<(), TestCase
                     .map(|hero| GameCommand::Adventure(AdventureCommand::Revisit { hero }));
                 prop_assert_eq!(&command, &revisit);
             }
+            // E09 T82b: a dig entry names its slot's hero's dig, legal where it is listed.
+            let digs = DIG_BASE..ENTRY_COUNT;
+            if let Some(slot) = entry.checked_sub(DIG_BASE) {
+                let dig = hero_in_slot(state, player, slot)
+                    .map(|hero| GameCommand::Adventure(AdventureCommand::Dig { hero }));
+                prop_assert_eq!(&command, &dig);
+            }
             prop_assert_eq!(
                 legal,
                 command
@@ -662,7 +679,7 @@ fn check_masks(env: &AdventureEnv, seat: impl Into<Seat>) -> Result<(), TestCase
             );
             // E08 T135a: a trade's or service's entry names an answer too.
             prop_assert!(
-                revisits.contains(&entry) || command.is_some(),
+                revisits.contains(&entry) || digs.contains(&entry) || command.is_some(),
                 "entry {}",
                 entry
             );
@@ -1331,7 +1348,8 @@ fn check_lifted(env: &AdventureEnv, player: PlayerId, passed: &mut [usize; 2]) {
 
 /// The env plays flyers and water walkers (E08 T42, increment 5's design note §8 in `E08-log.md`:
 /// no encoding change): on the duel (red's surface hero flies, its underground hero walks on water,
-/// `fixtures.rs`' kits), over random games of two weeks, their move heads allow only tiles a hero
+/// `fixtures.rs`' kits), over five random games of two weeks (four before E09 T82b, whose digs
+/// left the water walker's on land), their move heads allow only tiles a hero
 /// may stop on, the reach's stop tiles (`steps_agree_with_the_masks_and_the_game` checks them
 /// against the reach), and some of those tiles are reached over water or (the flyer) over tiles
 /// objects block.
@@ -1339,7 +1357,7 @@ fn check_lifted(env: &AdventureEnv, player: PlayerId, passed: &mut [usize; 2]) {
 #[test]
 fn a_flyer_and_a_water_walker_are_masked_by_their_stop_tiles() {
     let mut passed = [0; 2];
-    for seed in 0..4 {
+    for seed in 0..5 {
         let mut env = env(seed, 14);
         let mut rng = Rng::for_stream(seed, StreamId::AGENT);
         loop {

@@ -177,7 +177,9 @@ fn each_hero_slot_has_six_cast_entries_masked_by_the_game() {
                 );
             }
         }
-        assert!(!legal.iter().any(|&e| e >= CAST_BASE + 2 * CAST_SPELLS));
+        // No other slot's cast nor any town entry; the heroes' digs (E09 T82b) after them.
+        let later = CAST_BASE + 2 * CAST_SPELLS..DIG_BASE;
+        assert!(!legal.iter().any(|e| later.contains(e)));
         assert!(!legal_entries(&env, BLUE).iter().any(|&e| e >= CAST_BASE));
         let mut entries = [true; ENTRY_COUNT];
         env.legal_mask(Seat::Neutral, &mut entries);

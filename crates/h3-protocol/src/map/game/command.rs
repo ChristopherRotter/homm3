@@ -55,6 +55,8 @@ pub fn command(command: &EngineCommand) -> GameCommand {
                     anchor: pos(*anchor),
                 },
                 EngineAdventure::Revisit { hero } => AdventureCommand::Revisit { hero: hero.raw() },
+                // E09 T82 (v128).
+                EngineAdventure::Dig { hero } => AdventureCommand::Dig { hero: hero.raw() },
                 // F5 (v112).
                 EngineAdventure::Walk { hero, path } => AdventureCommand::Walk {
                     hero: hero.raw(),
@@ -399,6 +401,9 @@ pub fn command_to_engine(command: GameCommand) -> Result<EngineCommand, GameReje
                 anchor: pos_to_engine(anchor),
             },
             AdventureCommand::Revisit { hero } => EngineAdventure::Revisit {
+                hero: HeroId::new(hero),
+            },
+            AdventureCommand::Dig { hero } => EngineAdventure::Dig {
                 hero: HeroId::new(hero),
             },
             // F5 (v112).
@@ -941,6 +946,10 @@ fn adventure_reject(error: AdventureCommandError) -> AdventureReject {
         E::NoBoatTile => AdventureReject::NoBoatTile {},
         E::BoatTileTaken => AdventureReject::BoatTileTaken {},
         E::NothingToRevisit => AdventureReject::NothingToRevisit {},
+        E::NotFullDay => AdventureReject::NotFullDay {},
+        E::BackpackFull => AdventureReject::BackpackFull {},
+        E::Water => AdventureReject::Water {},
+        E::NotDiggable => AdventureReject::NotDiggable {},
     }
 }
 
