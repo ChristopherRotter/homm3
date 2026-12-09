@@ -637,5 +637,10 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   where an own army changed and nowhere else, in its place: 141 frames, 145 heroes),
   `game_bounds.rs` and `game_mutation.rs` (the frame bounded and folded), `wire.rs` (its round
   trip); `h3-server`: `tests/record.rs`. The map client: the hot seat's losses test (the frame
-  told, the record player's visit's battle holding the survivors by slot); the record player's
-  literals in `tests/engine.rs`.
+  told, the record player's visit's battle holding the survivors by slot); `tests/engine.rs`'s
+  visit's battle in a record (the army told after it, none in a record told none).
+- **Checks:** `h3-protocol` and `h3-server` tested, clippy on `h3-game`, `h3-protocol`,
+  `h3-server`; the clients' `check.sh` (`verify-once.sh clients`); `h3map.py drawn` (56 situations
+  and every sequence the same); the scoped verify (map-client, with the original data; `check-lane`
+  by design), `check-lane --cross-lane` and `cargo check --workspace --all-targets`; no bench
+  workload runs the whole game's session; the pull requests' CI.
