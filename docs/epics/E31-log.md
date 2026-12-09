@@ -2864,3 +2864,19 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   is `master`'s own drift (`master` at T5g's base 23 446 431 928 Ir, the same games: the map has no
   Obelisk; T5g -0.10 % against it; E09 T83's Grail building in the computer's morale is the merge
   since T5f2's measure that touches this map's values): re-baselined, the reason in the workload.
+- **The sweep on the final code** (`h3 ai sweep original-data/install/Maps --days 28
+  --difficulties 3,4 --threads 2 --hang-s 900`, both profiles: Expert and Impossible, where the
+  target is computed from the first piece; Normal and Hard need a half and a quarter of the
+  pieces, Easy never; the Obelisk's value moves every difficulty's games, left to T5i's sweep):
+  640 games to day 28, no stall, default or drop; one battle ended by the simulation; 83 328
+  computer turns; the mean turn 14.1 ms (36), 41.7 (72), 65.3 (108), 116.7 (144), the worst
+  608.2 ms (Divided LoyaltiesA, faithful, Impossible). **One refusal** (T5f3 cut): Island King,
+  faithful, Expert, day 25, player 6: hero 20 from (23, 9) with 318 points walks a stretch of
+  three steps toward an unexplored tile (value 100; its Grail target none), (22, 9), (21, 8) and
+  (20, 8), which the search priced 100 each (the fogged tiles' assumption); (21, 8) is Cursed
+  Ground on dearer terrain, and the engine leaves the hero 0 points there, so it refuses the
+  move (`TooFewPoints { step: 2 }`). `master` at the branch's base plays that game without it (the
+  game differs from day 1 on: the Obelisks' value). A latent mismatch between the walk's
+  stretches and the engine's price of a step into the fog, reached by T5g's games, not by its
+  code (found with a throwaway dump in `h3 ai sweep` and the walk, never committed).
+- **Next:** T5f3 (the stretch into the fog), then T5h (trace T-B with X1).

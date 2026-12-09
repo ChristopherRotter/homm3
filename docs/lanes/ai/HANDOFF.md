@@ -57,8 +57,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   the longest turns faithful's slips, #86 and the new #87, a shed stack taken back, built behind
   AI-QUIRK-1; strict-fixed's longest turn 164). T5g done (AI-Q68, AI-Q69: the Grail target, the
   candidates' step, the dig, the Obelisk's value; §5.5 #88 built; AI-STUB-15 lifted, -20 narrowed,
-  -41 new). **Next: T5h** (trace T-B with X1, the harness); the town visit's Grail build
-  (AI-STUB-32, buildable since E09 T83) beside it when the user chooses.
+  -41 new; its sweep at Expert and Impossible: one refusal, a stretch into the fog, T5f3 cut).
+  **Next: T5f3** (the stretch into the fog), then T5h (trace T-B with X1, the harness); the town
+  visit's Grail build (AI-STUB-32, buildable since E09 T83) beside them when the user chooses.
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
@@ -75,7 +76,8 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   pick's cell from the engine's reads (AI-STUB-41), §5.5 #88 a slip (blind-confirmed; the re-read
   found the one-short bounds too). `computer/grail.rs` (CPU-STA-009), the candidates' step, the
   dig, the Obelisk; `POLICY_VERSION` 22, memory v17. `computer-turns-towns-36` re-baselined for
-  `master`'s own drift (-7.55 %, the same games; T5g -0.10 %). PR (`ai/e31-t5g`).
+  `master`'s own drift (-7.55 %, the same games; T5g -0.10 %). The sweep (Expert, Impossible,
+  both profiles, 640 games): one refusal, T5f3. PR (`ai/e31-t5g`).
 
 ### 2026-12-09 — E31 T5f2: the sweep's longest turns
 
