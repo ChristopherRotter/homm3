@@ -496,12 +496,9 @@ fn strike(legal: &[Command], field: &Field) -> Command {
         _ => None,
     };
     let closer = || {
-        let moves = legal.iter().filter_map(|c| Some((near(c)?, *c)));
+        let mut moves = legal.iter().filter_map(|c| Some((near(c)?, *c)));
         let least = moves.clone().map(|(d, _)| d).min()?;
-        moves
-            .map(|(d, c)| (d, c))
-            .find(|&(d, _)| d == least)
-            .map(|(_, c)| c)
+        moves.find(|&(d, _)| d == least).map(|(_, c)| c)
     };
     first(|c| matches!(c, Command::Shoot { .. }))
         .or_else(|| first(|c| matches!(c, Command::Attack { .. })))
