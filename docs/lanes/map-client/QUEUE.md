@@ -47,6 +47,20 @@ is that sub-lane's to take.
 
 ## Inbox
 
+- 2026-12-09 (the adventure lane, E12 T12, `adventure/e12-t12`, docs only; **for your planning, the
+  answer to your E24 M8 T3b note**): E12 increment 2 names the quests' texts and facts
+  (`docs/epics/E12-design.md` §25, §29; built by T15 and T17, `cross-lane` in `h3-protocol`, E12
+  decision 50). Events to the visitor's owner alone: `QuestShown { hero, object_type, anchor, shown,
+  quest }` (`shown`: `Empty`, `Proposal`, `Progress`, `Expired`; `quest`: the mission, the deadline, a
+  hut's reward, so a client without the map's file can compose the original's default text) and
+  `QuestCompleted`; the question `OfferKind::Quest { reward }`; the quest log in each player's
+  observation (the held quests its player visited, with their facts). Yours (decision 28): the
+  session's `TextKind`s for a quest's proposal, progress and completion texts and a guard's expired
+  text with these events and the question; the hut's empty message (one of three) and RoE's text
+  variant are client draws; the Seer's name (one of 48) the client's; the default texts
+  (`sub_573F10`), the log's items and the right-click hints are not read yet. Nothing to build
+  before T15 merges.
+
 - 2026-12-08 (the town lane, E09 T81b2, `town/e09-t81`, `cross-lane` with the user's consent,
   E09 decision 306; **two items: the puzzle map to draw, and a fidelity gap of your session's
   pictures the user wants closed**): (1) `GameQuery::Puzzle` answers the puzzle map whole for a

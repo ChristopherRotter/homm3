@@ -1,8 +1,8 @@
 # ADR-0016 amendment draft: the quests' record, two kinds, the log (E12 increment 2)
 
-Status: **draft**, for E12's increment 2 checkpoint (ADV-Q73). Applied by T13 (`shared/e12-t13`)
-as accepted, then deleted. Inputs: the design note `docs/epics/E12-design.md` §18 to §23, §25,
-§29; the survey `docs/rules/surveys/E12-objects.md` §1; E12 decisions 12 to 14.
+Status: **accepted** at E12's increment 2 checkpoint (ADV-Q73, the user, 2026-12-09; E12 decisions
+46 to 48). Applied by T13 (`shared/e12-t13`), then deleted. Inputs: the design note `docs/epics/E12-design.md` §18 to §23, §25,
+§29; the survey `docs/rules/surveys/E12-objects.md` §1; E12 decisions 12 to 14, 46 to 48.
 
 ## Point 1, storage: after "Increment 7's block"
 
@@ -35,7 +35,9 @@ as accepted, then deleted. Inputs: the design note `docs/epics/E12-design.md` §
        everyone, then the quest no longer held. **A creatures mission never leaves a hero
        without a creature** (A-68 fixed, `ADV-QUIRK-77`): its check fails when the take would
        empty the army, unless a hut's reward is creatures. The take comes first: a reward that
-       cannot be given is lost with the price [checkpoint question 3].
+       cannot be given is lost with the price, a `fix-optional` quirk (`ADV-QUIRK-81`,
+       `quirk.adventure.seer_reward_lost`, E12 decision 48): off, a hut whose reward its record
+       would give nothing of (a spell, a secondary skill, an artifact) asks no question.
      - **The defeat records** (ADV-QST-008): after every battle (A-69 fixed, `ADV-QUIRK-78`: a
        battle with no human side too), a side's win or a draw sets the owner's bit in each hero
        quest of the other side's hero's type; a monster mission records the first player whose
@@ -57,6 +59,6 @@ as accepted, then deleted. Inputs: the design note `docs/epics/E12-design.md` §
 
 ## History line
 
-- 2026-12-xx (E12 T13 `shared/`; E12 decisions 12 to 14 and the checkpoint's; ADV-Q73): points 1,
+- 2026-12-xx (E12 T13 `shared/`; E12 decisions 12 to 14, 46 to 48; ADV-Q73): points 1,
   4 and 6 for E12's increment 2, the quests. Drafted in E12 T12 (design note `E12-design.md` §18
   to §35), accepted at ADV-Q73.

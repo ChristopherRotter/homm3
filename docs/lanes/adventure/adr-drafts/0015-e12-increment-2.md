@@ -1,9 +1,9 @@
 # ADR-0015 amendment draft: the import's quests (E12 increment 2)
 
-Status: **draft**, for E12's increment 2 checkpoint (ADV-Q73). Applied by T13 (`shared/e12-t13`)
-as accepted, then deleted. Inputs: the design note `docs/epics/E12-design.md` §24, §28; the survey
+Status: **accepted** at E12's increment 2 checkpoint (ADV-Q73, the user, 2026-12-09; E12 decisions
+46, 47). Applied by T13 (`shared/e12-t13`), then deleted. Inputs: the design note `docs/epics/E12-design.md` §24, §28; the survey
 `docs/rules/surveys/E12-objects.md` §1.2 ("The forms", "The identifiers"), §1.3, §1.6; E12
-decisions 13, 25, 40; the checkpoint's question 2.
+decisions 13, 25, 40; decision 47.
 
 ## Point 4, the import: a new paragraph after "The import's class rule, from E12's increment 1"
 
@@ -20,7 +20,7 @@ decisions 13, 25, 40; the checkpoint's question 2.
      load, every version); a reward's does not. **Refused** (`ImportError::Quest`, the host's,
      before any player): a list with a duplicate, a value past the original's signed reads, the
      Spell Scroll or a war machine in an artifacts mission, a content not the ruleset's, a player
-     past the map's players; an identifier that names no placed hero or wandering monster
-     [checkpoint question 2: kept as a quest nothing meets (recommended) / refused]. The
+     past the map's players. An identifier that names no placed hero or wandering monster is
+     kept, as the original keeps it: a quest nothing meets (E12 decision 47). The
      generated maps' Seers (`h3_map::generated`) are written and read back by the same import.
      Map import v38.

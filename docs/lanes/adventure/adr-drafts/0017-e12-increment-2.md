@@ -1,8 +1,8 @@
 # ADR-0017 amendment draft: the quest's question, take and reward, the battles' records (E12 increment 2)
 
-Status: **draft**, for E12's increment 2 checkpoint (ADV-Q73). Applied by T13 (`shared/e12-t13`)
-as accepted, then deleted. Inputs: the design note `docs/epics/E12-design.md` §20 to §23, §27;
-E12 decisions 7, 12, 14.
+Status: **accepted** at E12's increment 2 checkpoint (ADV-Q73, the user, 2026-12-09; E12 decision
+46). Applied by T13 (`shared/e12-t13`), then deleted. Inputs: the design note `docs/epics/E12-design.md` §20 to §23, §27;
+E12 decisions 7, 12, 14, 46, 48, 50.
 
 ## Point 6, pending decisions: an item after F5's
 
@@ -29,6 +29,6 @@ E12 decisions 7, 12, 14.
 
 ## History line
 
-- 2026-12-xx (E12 T13 `shared/`; E12 decisions 7, 12, 14 and the checkpoint's; ADV-Q73): points 6,
+- 2026-12-xx (E12 T13 `shared/`; E12 decisions 7, 12, 14, 46, 48, 50; ADV-Q73): points 6,
   10 and 11 for E12's increment 2, the quests. Drafted in E12 T12 (design note `E12-design.md`
   §18 to §35), accepted at ADV-Q73.
