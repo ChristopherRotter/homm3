@@ -245,6 +245,12 @@ impl<'a> Screen<'a> {
         self.given = Some(given);
     }
 
+    /// The windows' art of the town a switch shows given (E24 M7 T5d1: play's, its faction's; none:
+    /// a click on these buildings not modelled, as [`super::Opening::windows`]'s).
+    pub fn give_windows_kit(&mut self, kit: Option<WindowKit<'a>>) {
+        self.opening.windows = kit;
+    }
+
     /// The original's generator's state the windows draw from (E24 M7 T5c2: the fort's rows'
     /// groups, `rand()`'s): a recording's searched from its draws, play's the viewer's own.
     pub fn seed(&mut self, state: u32) {
@@ -552,17 +558,19 @@ impl<'a> Screen<'a> {
         {
             self.pointer = point;
         }
-        // A guild's box over it: its release or its OK's key closes it.
+        // A guild's box over it (since E24 M7 T5d1 play's notice over either): its release or its
+        // OK's key closes it.
         if let Some(popup) = &self.popup {
             let (held, ok) = (popup.held, popup.ok);
+            let fort = matches!(opened, Opened::Fort(_));
             match input {
                 Input::Pointer(_) => {}
-                Input::RightRelease(_) if held => self.window_box_gone(t),
+                Input::RightRelease(_) if held => self.window_box_gone(t, fort),
                 Input::KeyDown(Key::Return | Key::Escape) if !held => {
                     self.popup = self.popup.take().map(|p| Popup { ok: true, ..p });
                     self.changed(t);
                 }
-                Input::KeyUp(Key::Return | Key::Escape) if ok => self.window_box_gone(t),
+                Input::KeyUp(Key::Return | Key::Escape) if ok => self.window_box_gone(t, fort),
                 _ => {
                     self.opened = Some(opened);
                     return Err(refused("that input over the window's box"));
@@ -699,10 +707,12 @@ impl<'a> Screen<'a> {
         self.cursor_line(t);
     }
 
-    /// The guild's box gone at `t`: the guild the topmost, the arrow at the mouse.
-    fn window_box_gone(&mut self, t: u32) {
+    /// The box over the window gone at `t` (the guild's; since E24 M7 T5d1 play's notice over
+    /// either, `fort` the fort's): the window the topmost, the arrow at the mouse.
+    fn window_box_gone(&mut self, t: u32, fort: bool) {
         self.popup = None;
-        self.line("top", String::from("guild"));
+        let top = if fort { "fort" } else { "guild" };
+        self.line("top", String::from(top));
         self.cursor = Cursor {
             kind: ADVENTURE,
             frame: ARROW,
