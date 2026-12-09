@@ -60,6 +60,7 @@ impl HostRules {
         let offer = config.offer(PathBuf::new(), 0);
         let rules = h3_files::adventure::load_rules_setup(packs, &config.packs, &offer.setup())
             .map_err(|e| Error(format!("host_rules `{}`: {e}", config.id)))?;
+        super::pinned_seeds("host_rules", &config.id, config.seeds);
         let info = host_rules(
             &config.id,
             (&rules, config.difficulty),

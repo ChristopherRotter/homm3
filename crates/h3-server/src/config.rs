@@ -91,6 +91,9 @@
 //! battle_ms = 180000                 # optional: each side's time in a battle between two
 //!                                    # players' sides, under a limited turn (not 0)
 //! battle_increment_ms = 10000        # optional: what a side gains after each battle command
+//! seeds = [0, 0]                     # optional, tests and kits only (E24 M8 T4b): the game's
+//!                                    # and its computer's seeds in place of the OS's, so that
+//!                                    # its games repeat; the server warns at its start
 //! [map.options]                      # optional: the game options by key (E16 M7 T4), every
 //! "option.sod.example" = true        # option left out at its default
 //!
@@ -98,7 +101,7 @@
 //! id = "custom"                      # point 11); none by default: hosts' maps refused. Its id is
 //! packs = ["base", "ab", "sod"]      # distinct from the offers' and the maps'; its other fields
 //! profile = "base:faithful"          # are a [[map]]'s but `file`, `hash` and `name` (the host's
-//! difficulty = 1                     # map is the file)
+//! difficulty = 1                     # map is the file), `seeds` among them
 //!
 //! [[ladder]]                         # a ranked game configuration (E16 M4); none by default
 //! id = "arena"                       # a-z 0-9 _ -, at most 32: its results log's file name
@@ -456,11 +459,13 @@ pub struct MapOffer {
     /// increment).
     #[serde(default = "battle_increment_ms")]
     pub battle_increment_ms: u32,
-    /// A test's seeds for the offer's games in place of the OS's (E16 M5 T13, *provisional*): the
-    /// game's and its computer's at each hosting, so that a golden replay's commands play on a
-    /// hosted game and its battles against the computer repeat. Never in a server's build.
-    #[cfg(test)]
-    #[serde(skip)]
+    /// The operator's seeds for the offer's games in place of the OS's (E16 M5 T13 a test's; an
+    /// operator's since E24 M8 T4b, the user's choice, for test and kit servers): the game's and
+    /// its computer's at each hosting, so that a script's game plays alike on every run and its
+    /// battles against the computer repeat. Every such game is then known to whoever knows the
+    /// configuration: none by default, and the server warns at its start (ADR-0018 point 8 as
+    /// amended).
+    #[serde(default)]
     pub seeds: Option<(u64, u64)>,
     /// A test's clock in place of the configured one (E16 M5 T17): times of a test's length.
     #[cfg(test)]
@@ -509,9 +514,8 @@ pub struct HostRules {
     /// The time a side gains after each of its battle commands there, in milliseconds.
     #[serde(default = "battle_increment_ms")]
     pub battle_increment_ms: u32,
-    /// A test's seeds, as a `[[map]]`'s.
-    #[cfg(test)]
-    #[serde(skip)]
+    /// The operator's seeds, as a `[[map]]`'s (E24 M8 T4b): its hosts' games alike on every run.
+    #[serde(default)]
     pub seeds: Option<(u64, u64)>,
     /// A test's clock, as a `[[map]]`'s.
     #[cfg(test)]
@@ -538,7 +542,6 @@ impl HostRules {
             level_up_ms: self.level_up_ms,
             battle_ms: self.battle_ms,
             battle_increment_ms: self.battle_increment_ms,
-            #[cfg(test)]
             seeds: self.seeds,
             #[cfg(test)]
             test_clock: self.test_clock,

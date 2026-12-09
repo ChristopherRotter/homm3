@@ -500,8 +500,10 @@ pub(crate) async fn serve<T: Transport>(
                             size,
                             player,
                             spectators,
+                            computers,
                         }) => {
-                            let opening = (seq, rules, player, spectators.unwrap_or(false));
+                            let seats = (player, computers);
+                            let opening = (seq, rules, seats, spectators.unwrap_or(false));
                             link.open_upload((&place, &limits), opening, size, now)
                         }
                         Received::Game(message) => {
@@ -848,10 +850,12 @@ impl Link {
                 offer,
                 player,
                 spectators,
+                computers,
             } => {
                 let (to, from_game) = game::outbox(self.queue.0, self.queue.1);
                 let creator = (self.conn, to, login);
-                let asked = (offer.as_str(), player, spectators.unwrap_or(false));
+                let seats = (player, computers);
+                let asked = (offer.as_str(), seats, spectators.unwrap_or(false));
                 match registry::create_map(&self.registry, self.origin, asked, creator) {
                     Err(reason) => Routed::Reply(refused(reason)),
                     Ok((game, to_game)) => {
@@ -943,14 +947,15 @@ impl Link {
     }
 
     /// Opens an upload of a host's map (E24 M8 T2c2a): `UploadMap`'s `opening` (its number, its
-    /// rules, its player, whether its game takes spectators) of a file of `size` bytes at `now`,
+    /// rules, its player and computers, whether its game takes spectators) of a file of `size`
+    /// bytes at `now`,
     /// within `limits` and a place beside the connection's `place`. Answered `UploadReady` with the
     /// most bytes a piece holds in the frame bound, or refused: another upload open, rules the
     /// server does not have, a size of none or beyond the bound, no place left.
     fn open_upload(
         &mut self,
         (place, limits): (&Place, &Limits),
-        (seq, rules, player, watchable): (u32, String, u8, bool),
+        (seq, rules, seats, watchable): (u32, String, (u8, Vec<u8>), bool),
         size: u32,
         now: Instant,
     ) -> Frame {
@@ -971,7 +976,7 @@ impl Link {
             return refused(Refusal::TooManyUploads);
         };
         let due = now + Duration::from_millis(limits.host_map_upload_ms);
-        let opening = (seq, rules, player, watchable);
+        let opening = (seq, rules, seats, watchable);
         self.upload = Some(Upload::new(opening, size, due, held));
         let piece = h3_protocol::upload::piece_bytes(limits.max_frame);
         let piece = u32::try_from(piece).unwrap_or(u32::MAX);
@@ -1004,8 +1009,9 @@ impl Link {
     /// Accepts the whole upload `upload` off the task (`registry::accept_host_map`: its parse, its
     /// import, its game's start, within the upload's place) and creates its game, as `CreateMapGame`
     /// creates an offer's (E24 M8 T2c2a): `GameCreated` with the upload's number, or why not.
-    async fn create_uploaded(&mut self, upload: Upload, login: Option<&str>) -> Routed {
+    async fn create_uploaded(&mut self, mut upload: Upload, login: Option<&str>) -> Routed {
         let (seq, player, watchable) = (upload.seq, upload.player, upload.watchable);
+        let computers = std::mem::take(&mut upload.computers);
         let rules = upload.rules.clone();
         let (bytes, held) = upload.into_bytes();
         let shared = Arc::clone(&self.registry);
@@ -1021,7 +1027,7 @@ impl Link {
         };
         let (to, from_game) = game::outbox(self.queue.0, self.queue.1);
         let creator = (self.conn, to, login.map(str::to_owned));
-        let asked = (map, player, watchable);
+        let asked = (map, (player, computers), watchable);
         match registry::create_host_map(&self.registry, self.origin, asked, creator) {
             Err(reason) => Routed::Reply(refused(reason)),
             Ok((game, to_game)) => {

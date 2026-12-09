@@ -51,7 +51,14 @@
 //! pause, its void and the server's stop as the seats do; after a disconnect or a restart it
 //! watches again, numbered afresh (a restored game takes them as its journal says it started).
 //!
-//! Provisional (the 2a review list): every seat's player human, a map's name from its header as
+//! Its computer's colours (E24 M8 T4b): the players its creator named (`CreateMapGame`'s and
+//! `UploadMap`'s `computers`) are built as computers' (`PlayerSetup::human` false, as the original's
+//! scenario screen builds them: the computer's starting resources), their seats no one's, the game
+//! starting when the humans' seats are held; the session's computer player plays them as
+//! handed-over colours. The journal's first line keeps them (its replay's players), and so does
+//! the archived replay.
+//!
+//! Provisional (the 2a review list): every other seat's player human, a map's name from its header as
 //! Latin-1 within 64 characters, a draining server's running whole games playing on until the
 //! stop; a restored game at the difficulty its journal names; the computer's stream drawn afresh
 //! at each hosting, its config key `computer` (T10).
@@ -78,7 +85,7 @@ use h3_protocol::wire::game::{
     Computer, MapGameInfo, MapIdentity, SeatedPlayer, TemplatePicture, TilePicture,
 };
 use h3_protocol::wire::{GoodbyeReason, Phase, WireU64};
-use h3_sim::adventure::replay::{MapRef, Replay, ReplayHeader};
+use h3_sim::adventure::replay::{MapRef, PlayerChoices, Replay, ReplayHeader};
 use tokio::sync::{mpsc, oneshot};
 use tokio::time::Instant;
 
@@ -121,8 +128,8 @@ pub struct MapOffer {
     /// Its map's pictures, which its games tell their viewers as they discover the map (E24 M8
     /// T2b2; ADR-0018 point 8): no client needs the map's file.
     pub pictures: Arc<MapPictures>,
-    /// A test's seeds in place of the OS's (`config::MapOffer::seeds`, E16 M5 T13).
-    #[cfg(test)]
+    /// The operator's seeds in place of the OS's (`config::MapOffer::seeds`: E16 M5 T13 a
+    /// test's, E24 M8 T4b an operator's for test and kit servers).
     seeds: Option<(u64, u64)>,
 }
 
@@ -140,6 +147,7 @@ impl MapOffer {
         // Its profile, ranking and options (E16 M7 T4): a `CompileError` refuses the offer.
         let rules = h3_files::adventure::load_rules_setup(packs, &config.packs, &config.setup())
             .map_err(|e| at(&e))?;
+        pinned_seeds("map", &config.id, config.seeds);
         let (bytes, map) = pinned(config).map_err(|e| at(&e))?;
         Self::build(config, rules, &bytes, map, &h3_map::Limits::default()).map_err(|e| at(&e))
     }
@@ -186,9 +194,21 @@ impl MapOffer {
             info,
             clock,
             pictures,
-            #[cfg(test)]
             seeds: config.seeds,
         })
+    }
+}
+
+/// The operator's warning at the start that the `kind` `id`'s games take `seeds` (E24 M8 T4b:
+/// `config::MapOffer::seeds`), if it pins them: they repeat, and whoever knows the configuration
+/// knows them (ADR-0018 point 8 as amended).
+pub(crate) fn pinned_seeds(kind: &str, id: &str, seeds: Option<(u64, u64)>) {
+    if let Some((game, computer)) = seeds {
+        eprintln!(
+            "h3-server: WARNING: {kind} `{id}` pins its games' seeds (game {game}, computer \
+             {computer}): every game of it repeats and is known to whoever knows the \
+             configuration; for test and kit servers only"
+        );
     }
 }
 
@@ -376,6 +396,10 @@ pub(crate) struct Prepared {
     /// A host's map's game (E24 M8 T2c1): the content hash its journal names it by and, for a new
     /// game, its bytes, stored before its journal. `None`: an offer's map.
     host: Option<(String, Option<Arc<[u8]>>)>,
+    /// The players its creator named the computer's (E24 M8 T4b), by index: built as computers'
+    /// (`PlayerSetup::human` false), as its journal's first line keeps them (its replay's
+    /// players).
+    computers: Vec<u8>,
 }
 
 /// How a whole game's thread begins (E16 M5 T9b).
@@ -414,9 +438,10 @@ impl Prepared {
         (origin, watchable): (IpAddr, bool),
         (server, limits, stores): (&config::Server, &config::Limits, Stores),
     ) -> Result<Self, Error> {
-        let (seed, computer_seed) = (os_u64()?, os_u64()?);
-        #[cfg(test)]
-        let (seed, computer_seed) = offer.seeds.unwrap_or((seed, computer_seed));
+        let (seed, computer_seed) = match offer.seeds {
+            Some(seeds) => seeds,
+            None => (os_u64()?, os_u64()?),
+        };
         let tokens = (offer.setup.players.iter().map(|_| token())).collect::<Result<_, _>>()?;
         (stores.ids.reach(game)).map_err(|e| Error(format!("game {game}'s id: {e}")))?;
         let options = GameOptions {
@@ -445,7 +470,15 @@ impl Prepared {
             grace: limits.whole_grace(),
             begin: Begin::New,
             host: None,
+            computers: Vec::new(),
         })
+    }
+
+    /// The game with the players `computers` the computer's (E24 M8 T4b; the lobby checked them:
+    /// other players of the map than the creator's, each once).
+    pub(crate) fn computers(mut self, computers: Vec<u8>) -> Self {
+        self.computers = computers;
+        self
     }
 
     /// The game of a host's map `map` accepted for it (E24 M8 T2c1; `host::accept`, its offer
@@ -486,6 +519,12 @@ impl Prepared {
                 "the journal's seats are not the map's players",
             ));
         }
+        // The computer's colours its creator named (E24 M8 T4b): its replay's players not human.
+        let mut setup = offer.setup.clone();
+        PlayerChoices::set_over(&replay.players, &mut setup).map_err(|e| e.to_string())?;
+        let computers = (setup.players.iter().zip(0..=u8::MAX))
+            .filter_map(|(player, index)| (!player.human).then_some(index))
+            .collect();
         let game = read.start.game;
         let options = GameOptions {
             game,
@@ -502,9 +541,10 @@ impl Prepared {
                 open: false,
             },
         };
-        let computer_seed = os_u64().map_err(|e| e.0)?;
-        #[cfg(test)]
-        let computer_seed = offer.seeds.map_or(computer_seed, |(_, computer)| computer);
+        let computer_seed = match offer.seeds {
+            Some((_, computer)) => computer,
+            None => os_u64().map_err(|e| e.0)?,
+        };
         Ok(Self {
             offer,
             game,
@@ -525,6 +565,7 @@ impl Prepared {
                 listing,
             }),
             host: read.start.map.map(|hash| (hash, None)),
+            computers,
         })
     }
 
@@ -537,16 +578,23 @@ impl Prepared {
         launch(self.game, move || Some(self), inbox, registry)
     }
 
-    /// The journal's first line for the game as `session` began it.
-    fn start(&self, session: &GameSession<'_>) -> Result<GameStart, String> {
+    /// The journal's first line for the game of `setup` as `session` began it.
+    fn start(&self, session: &GameSession<'_>, setup: &GameSetup) -> Result<GameStart, String> {
         let offer = &self.offer;
+        // The offer's setup, or with the computer's colours its creator named (E24 M8 T4b): the
+        // players' choices.
+        let players = if self.computers.is_empty() {
+            Vec::new()
+        } else {
+            PlayerChoices::of(setup)
+        };
         let replay = Replay {
             header: ReplayHeader::current(&offer.rules),
             map: offer.map.clone(),
             seed: self.seed,
             difficulty: self.difficulty,
             // None: the offer's setup (E27 M4 T3a; the seats' choices are the server lane's).
-            players: Vec::new(),
+            players,
             // A hosted game always ends (E10 decision 26).
             endless: false,
             commands: Vec::new(),
@@ -696,6 +744,10 @@ impl Hosting for Prepared {
         let (game, offer) = (self.game, Arc::clone(&self.offer));
         let mut setup = offer.setup.clone();
         setup.difficulty = self.difficulty;
+        // Its computer's colours (E24 M8 T4b), as the original's scenario screen builds them.
+        for (index, player) in (0..=u8::MAX).zip(&mut setup.players) {
+            player.human &= !self.computers.contains(&index);
+        }
         let begun = match std::mem::replace(&mut self.begin, Begin::New) {
             Begin::New => self.create(&offer, &setup, registry),
             Begin::Restored(restored) => self.resume((&offer, &setup), restored, registry),
@@ -969,7 +1021,7 @@ impl Prepared {
             return None;
         };
         let journal = || {
-            (self.start(&session))
+            (self.start(&session, setup))
                 .and_then(|start| journal::create(&self.data, &start).map_err(|e| e.to_string()))
                 .map_err(|e| format!("its journal: {e}"))
         };

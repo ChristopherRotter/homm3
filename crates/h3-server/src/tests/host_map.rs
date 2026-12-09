@@ -214,7 +214,7 @@ async fn a_game_of_a_hosts_map_is_stored_journaled_and_restored_from_its_file() 
     let creator = ConnId(u64::MAX);
     let (to, _from) = outbox(64, 1 << 20);
     let localhost = IpAddr::V4(Ipv4Addr::LOCALHOST);
-    let asked = (map, 0, false);
+    let asked = (map, (0, Vec::new()), false);
     let (game, to_game) =
         registry::create_host_map(&running.registry, localhost, asked, (creator, to, None))
             .unwrap();
@@ -256,7 +256,7 @@ async fn a_game_of_a_hosts_map_is_stored_journaled_and_restored_from_its_file() 
     // A second game of the same map shares its file.
     let again = registry::accept_host_map(&running.registry, "custom", bytes.clone()).unwrap();
     let (to, _from_second) = outbox(64, 1 << 20);
-    let asked = (again, 1, false);
+    let asked = (again, (1, Vec::new()), false);
     let (second, _) = registry::create_host_map(
         &running.registry,
         localhost,
@@ -320,8 +320,26 @@ fn rules_for_hosts_maps_and_their_bounds_are_configured() {
     );
     let h = &parsed.host_rules[0];
     assert_eq!(
-        (h.id.as_str(), h.difficulty, h.computer, h.turn_minutes),
-        ("h", 1, config::Computer::Fair, None)
+        (
+            h.id.as_str(),
+            h.difficulty,
+            h.computer,
+            h.turn_minutes,
+            h.seeds
+        ),
+        ("h", 1, config::Computer::Fair, None, None)
+    );
+    // The operator's seeds for a test or kit server (E24 M8 T4b), the game's and its computer's,
+    // carried into a stored map's offer; a `[[map]]`'s alike.
+    let pinned = parse(&format!("{rules}seeds = [5, 6]\n")).unwrap();
+    let pinned = &pinned.host_rules[0];
+    assert_eq!(pinned.seeds, Some((5, 6)));
+    assert_eq!(pinned.offer(base.join("x.h3m"), 1).seeds, Some((5, 6)));
+    let map =
+        "[[map]]\nid = \"m\"\nfile = \"m.h3m\"\nhash = \"0x0\"\npacks = []\nprofile = \"p\"\n";
+    assert_eq!(
+        parse(&format!("{map}seeds = [0, 7]\n")).unwrap().maps[0].seeds,
+        Some((0, 7))
     );
     // As a stored map's `[[map]]`: its id, the map's own name, the file and hash it names.
     let offer = h.offer(base.join("maps/x.h3m"), 0xab);

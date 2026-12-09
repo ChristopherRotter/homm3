@@ -1407,7 +1407,8 @@ pub enum ClientMessage {
     /// Create a whole game of one of the server's map offers and take `player`'s seat in it (E16
     /// M5 T9a, v47): answered `GameCreated`, then the game's `GameJoined` and the player's
     /// `GameSnapshot`, or `Refused` (`NoSuchOffer`, `NoSuchSeat` for a player the map does not
-    /// have, `TooManyGames`, `Draining`). The game starts when every seat is held.
+    /// have, `BadComputers`, `TooManyGames`, `Draining`). The game starts when every human's seat
+    /// is held.
     CreateMapGame {
         /// The client's sequence number.
         seq: u32,
@@ -1420,6 +1421,14 @@ pub enum ClientMessage {
         /// the game starts (`SetSpectators`).
         #[serde(default)]
         spectators: Option<bool>,
+        /// The players the server's computer plays, by index among the map's players (E24 M8 T4b,
+        /// v131; the original's scenario screen sets a colour to the computer): each built as a
+        /// computer's colour (`PlayerSetup::human` false: the computer's starting resources, its
+        /// sides not human), no seat of anyone's, played by the server's computer player as a
+        /// handed-over colour's. Left out: none, every player a seat. Neither the creator's own
+        /// nor one the map does not have, nor one twice (`BadComputers`).
+        #[serde(default)]
+        computers: Vec<u8>,
     },
     /// Upload a map file of one's own to create a whole game of it and take `player`'s seat in it
     /// (E24 M8 T2c2a, v118; ADR-0018 point 11 as amended at E24 M8 T2): the file's `size` in
@@ -1442,6 +1451,10 @@ pub enum ClientMessage {
         /// not.
         #[serde(default)]
         spectators: Option<bool>,
+        /// The players the server's computer plays, as `CreateMapGame`'s (E24 M8 T4b, v131):
+        /// checked against the map once it is accepted, with `CreateMapGame`'s refusals.
+        #[serde(default)]
+        computers: Vec<u8>,
     },
     /// A piece of the map file the connection uploads (E24 M8 T2c2a, v118), in order from 0: its
     /// bytes as base64 text ([`crate::upload`]), at most `UploadReady`'s `piece` of them and no
@@ -1827,6 +1840,9 @@ pub enum Refusal {
     /// shipped map's or an offer's game, a battle, or a file past the server's bound on a host's
     /// map.
     NoMapFile,
+    /// `CreateMapGame`'s or `UploadMap`'s computers name a player the map does not have, the
+    /// creator's own, or one twice (E24 M8 T4b, v131).
+    BadComputers,
 }
 
 /// Why the server closes the connection.
