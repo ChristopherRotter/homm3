@@ -341,3 +341,52 @@ fn a_host_names_its_seats_and_restarts_fresh() {
     assert_eq!(state.state_hash(), played.hash);
     assert_ne!(host, Host::every(1, 2));
 }
+
+/// E31 T5e2's finding 1 (T5f1, AI-Q66): a Psychic Elemental against two stacks of Wights, each
+/// side played by the original's battle AI. The Wights defend every turn, the elemental's halved
+/// strike (the undead are immune to the mind) never kills a Wight, which regenerates: a battle
+/// with a human side would never end. Hidden (no human side, GAM-BAT-016), the simulation ends it
+/// at its 31st round (BAT-END-004).
+// covers: BAT-END-004
+#[test]
+fn the_endless_battle_of_the_sweep_ends_at_round_31_when_hidden() {
+    use h3_contracts::{Army, ArmyStack, BattleSetup};
+    let r = FAITHFUL.battle();
+    let creature = |key: &str| r.creature_by_key(key).unwrap();
+    let army = |stacks: &[(&str, u32)]| Army {
+        stacks: (0u8..)
+            .zip(stacks)
+            .map(|(slot, &(key, count))| ArmyStack {
+                slot,
+                creature: creature(key),
+                count,
+            })
+            .collect(),
+    };
+    let setup = BattleSetup {
+        attacker: army(&[("ab:psychic_elemental", 1)]),
+        defender: army(&[("base:wight", 2), ("base:wight", 4)]),
+        difficulty: 1,
+        ..BattleSetup::default()
+    };
+    let fight = |hidden: bool, seed: u64| {
+        let mut battle = BattleState::new(r, &setup, seed).unwrap();
+        if hidden {
+            battle.hide(&setup);
+        }
+        let mut streams = [Rng::from_seed(seed), Rng::from_seed(seed + 100)];
+        while battle.result().is_none() && battle.round() <= 100 {
+            let side = battle.side_to_act().unwrap();
+            let command = h3_battle_ai::choose(&battle, r, side, &mut streams[side.index()]);
+            h3_battle::apply(&mut battle, r, side, command, &mut h3_battle::NoopSink).unwrap();
+        }
+        battle
+    };
+    for seed in 1..=3 {
+        let fought = fight(false, seed);
+        assert_eq!((fought.result(), fought.round()), (None, 101), "seed {seed}");
+        let hidden = fight(true, seed);
+        assert!(hidden.result().is_some(), "seed {seed}");
+        assert_eq!(hidden.round(), h3_battle::HIDDEN_ROUNDS + 1, "seed {seed}");
+    }
+}

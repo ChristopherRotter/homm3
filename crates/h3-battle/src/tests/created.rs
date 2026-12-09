@@ -146,7 +146,7 @@ fn clone_copies_an_own_stack_of_a_level_its_mastery_allows() {
     // The outcome reports the clone as created, after the army, and leaves it out of the
     // survivors.
     hurt(&mut s, &r, 3, 1000);
-    crate::combat::check_end(&mut s, &mut Vec::<Event>::new());
+    crate::combat::check_end(&mut s, &r, &mut Vec::<Event>::new());
     let outcome = s.outcome().unwrap();
     assert_eq!(outcome.result, BattleResult::Victory(BattleSide::Attacker));
     let origins: Vec<_> = outcome.stacks[0].iter().map(|r| r.origin).collect();
@@ -494,7 +494,7 @@ fn with_quirk_bat_quirk_7_a_vanished_original_keeps_its_record() {
     assert_eq!((s.stacks()[0].creature, s.stacks()[0].count), (ogre, 0));
     // The outcome still reports the ogres: one lost, two vanished with the stack.
     hurt(&mut s, &r, 1, 1000);
-    crate::combat::check_end(&mut s, &mut Vec::<Event>::new());
+    crate::combat::check_end(&mut s, &r, &mut Vec::<Event>::new());
     let outcome = s.outcome().unwrap();
     assert_eq!(outcome.result, BattleResult::Draw);
     let sprite = r.creature_by_key("t:sprite").unwrap();
@@ -749,7 +749,7 @@ fn the_outcome_reports_each_created_stack_with_its_losses() {
     assert_eq!(clone[0].0, 3);
     hurt(&mut s, &r, 0, 1000);
     hurt(&mut s, &r, 1, 1000);
-    crate::combat::check_end(&mut s, &mut Vec::<Event>::new());
+    crate::combat::check_end(&mut s, &r, &mut Vec::<Event>::new());
     let outcome = s.outcome().unwrap();
     assert_eq!(outcome.result, BattleResult::Draw);
     let (serf, sprite) = (
@@ -873,7 +873,7 @@ fn a_created_stack_whose_rounds_ran_out_keeps_its_record() {
     // The outcome keeps the clone's record with the creatures it vanished with, which were
     // not killed (BAT-END-003).
     hurt(&mut s, &r, 1, 1000);
-    crate::combat::check_end(&mut s, &mut Vec::<Event>::new());
+    crate::combat::check_end(&mut s, &r, &mut Vec::<Event>::new());
     let outcome = s.outcome().unwrap();
     let (serf, sprite) = (
         r.creature_by_key("t:serf").unwrap(),
@@ -993,11 +993,11 @@ fn a_side_left_with_only_created_stacks_does_not_win() {
     // The serfs die: the sprites fight on.
     hurt(&mut s, &r, 0, 1000);
     let mut events = Vec::new();
-    crate::combat::check_end(&mut s, &mut events);
+    crate::combat::check_end(&mut s, &r, &mut events);
     assert_eq!(s.result(), None);
     // The enemy dies: both lose.
     hurt(&mut s, &r, 1, 1000);
-    crate::combat::check_end(&mut s, &mut events);
+    crate::combat::check_end(&mut s, &r, &mut events);
     assert_eq!(s.result(), Some(BattleResult::Draw));
     let outcome = s.outcome().unwrap();
     assert_eq!(

@@ -20,8 +20,10 @@
 //! mean and worst per game). Where `h3_sim::computer::play` stops, the sweep falls back as the
 //! server's host does (`h3_protocol::session::game`'s `drive`): the system's step for the player
 //! (its open decision's default answer, else its turn's end), counted, and plays on; a turn past
-//! its bound is ended so. A refused battle command or system step ends the game (`stuck`). With
-//! no fallback its games are `play`'s (the test checks the hashes).
+//! its bound is ended so. A refused battle command or system step ends the game (`stuck`); so does
+//! a battle still fought past `--battle-rounds` (`endless`, counted: E31 T5e2's finding 2, T5f1),
+//! so that a battle neither side can end costs its game, not the run. With no fallback its games
+//! are `play`'s (the test checks the hashes).
 //!
 //! **The summary** (`<out>/summary.md`, printed): the results by map (its games' problems,
 //! defaults, drops and turn times) and by map size (the budget's input, ADR-0030 point 13).
@@ -69,6 +71,9 @@ pub struct SweepOptions {
     pub checked: bool,
     /// A game playing longer than this many seconds is `hung` and ends the run.
     pub hang_s: u64,
+    /// A battle command in a later round than this ends its game, `endless` (a hidden battle ends
+    /// by the simulation after its 30th, `h3_battle::HIDDEN_ROUNDS`, BAT-END-004).
+    pub battle_rounds: u16,
 }
 
 /// How a game ended.
@@ -85,6 +90,8 @@ pub enum Outcome {
     Panicked,
     /// The game played past `--hang-s` seconds: its run ended.
     Hung,
+    /// A battle was still fought past `--battle-rounds`: the game ended there.
+    Endless,
     /// The game started twice without a result: its process stopped both times.
     Lost,
 }
@@ -129,6 +136,9 @@ pub struct GameResult {
     pub stalls: u64,
     /// The turns past their bound.
     pub too_long: u64,
+    /// The battles fought past `--battle-rounds` (at most one: it ends the game).
+    #[serde(default)]
+    pub long_battles: u64,
     /// With `--checked`, the commands that differed when asked again.
     pub unequal: u64,
     /// The first problem's description (its day, player and what), if any.
@@ -358,6 +368,7 @@ fn unplayed(job: &Job, profile: &str, options: &SweepOptions) -> GameResult {
         refusals: 0,
         stalls: 0,
         too_long: 0,
+        long_battles: 0,
         unequal: 0,
         first_problem: String::new(),
         level_ups_defaulted: 0,
@@ -413,8 +424,10 @@ fn play(rules: &GameRuleset, setup: &GameSetup, options: &SweepOptions, result: 
         forced: None,
     };
     while state.day() <= options.days {
-        if !game.step(&mut state, rules, options.checked, result) {
-            result.outcome = Outcome::Stuck;
+        if !game.step(&mut state, rules, options, result) {
+            if result.outcome == Outcome::Played {
+                result.outcome = Outcome::Stuck;
+            }
             break;
         }
     }
@@ -439,7 +452,7 @@ impl Game {
         &mut self,
         state: &mut GameState,
         rules: &GameRuleset,
-        checked: bool,
+        options: &SweepOptions,
         result: &mut GameResult,
     ) -> bool {
         let day = state.day();
@@ -449,7 +462,7 @@ impl Game {
         if let Some(player) = self.forced {
             return self.system(state, rules, player, result);
         }
-        let copy = checked.then(|| self.host.clone());
+        let copy = options.checked.then(|| self.host.clone());
         let Some((actor, command)) = self.host.next(state, rules) else {
             result.stalls += 1;
             let player = state.waiting_for().or_else(|| acting(state));
@@ -469,6 +482,16 @@ impl Game {
             }
         }
         self.census(state, rules, actor, result);
+        if matches!(command, GameCommand::Battle(_))
+            && let Some(round) = battle_round(state)
+            && round > options.battle_rounds
+        {
+            result.long_battles += 1;
+            result.outcome = Outcome::Endless;
+            let what = format!("a battle past its bound (round {round})");
+            problem(result, day, actor_player(actor), &what);
+            return false;
+        }
         if let Actor::Player(player) = actor
             && !matches!(command, GameCommand::Battle(_) | GameCommand::Answer(_))
         {
@@ -599,6 +622,14 @@ impl Game {
     }
 }
 
+/// The round of the battle open in `state`, if one (each battle has an owner: the visitor's).
+fn battle_round(state: &GameState) -> Option<u16> {
+    (0..=u8::MAX)
+        .take(state.players())
+        .find_map(|index| state.battle(PlayerId::new(index)))
+        .map(|battle| battle.state().round())
+}
+
 /// The player that acts now, if one (sequential play: the first in id order).
 fn acting(state: &GameState) -> Option<PlayerId> {
     (0..=u8::MAX)
@@ -696,7 +727,11 @@ impl Sums {
     fn add(&mut self, result: &GameResult) {
         self.games += 1;
         self.not_played += u64::from(result.outcome != Outcome::Played);
-        self.problems += result.refusals + result.stalls + result.too_long + result.unequal;
+        self.problems += result.refusals
+            + result.stalls
+            + result.too_long
+            + result.long_battles
+            + result.unequal;
         self.level_ups += result.level_ups_defaulted;
         self.decisions += result.decisions_defaulted.values().sum::<u64>();
         self.dropped += result.dropped;
@@ -747,7 +782,8 @@ pub fn summary(results: &[GameResult]) -> String {
         .collect();
     let _ = writeln!(
         text,
-        "{} games ({}); problems {} (refusals, stalls, turns past the bound, unequal); defaults: \
+        "{} games ({}); problems {} (refusals, stalls, turns past the bound, battles past theirs, \
+         unequal); defaults: \
          level-ups {}, decisions {}; errands dropped {}; {} computer turns, mean {:.1} ms, worst \
          {:.1} ms ({}).\n",
         total.games,

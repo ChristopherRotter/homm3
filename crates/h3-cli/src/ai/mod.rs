@@ -11,7 +11,7 @@
 //! h3 ai trace --map <h3m> [--days 3] [--seed 1] [--difficulty 1] [--out <file>]
 //! h3 ai sweep <maps folder or file>... [--days 28] [--profiles base:faithful,base:strict-fixed]
 //!             [--difficulties 0,1,2,3,4] [--seed 1] [--threads <cores>] [--out target/sweep]
-//!             [--checked false|true] [--hang-s 1800]
+//!             [--checked false|true] [--hang-s 1800] [--battle-rounds 100]
 //! h3 ai sweep --summary [--out target/sweep]
 //! h3 ai eval [--set report-v1|neutral-v1|v0]
 //!            [--policies random,aggressor,greedy,system,system-all-seeing]
@@ -49,6 +49,7 @@ pub const USAGE: &str = "usage:
   h3 ai sweep <maps folder or file>... [--days 28]
               [--profiles base:faithful,base:strict-fixed] [--difficulties 0,1,2,3,4] [--seed 1]
               [--threads <cores>] [--out target/sweep] [--checked false|true] [--hang-s 1800]
+              [--battle-rounds 100]
               (E31 T5e1: the computer on every map, resumable; its summary <out>/summary.md)
   h3 ai sweep --summary [--out target/sweep]
   h3 ai ceiling [--set report-v1|neutral-v1] [--episodes <per kind, 100>]
@@ -223,6 +224,7 @@ fn sweep(args: &Args) -> Result<(), String> {
         "out",
         "checked",
         "hang-s",
+        "battle-rounds",
         "summary",
     ];
     if let Some((n, _)) = args
@@ -261,6 +263,7 @@ fn sweep(args: &Args) -> Result<(), String> {
             out: out.clone(),
             checked: args.num("checked", false)?,
             hang_s: args.num("hang-s", 1800)?,
+            battle_rounds: args.num("battle-rounds", 100)?,
         };
         let report = sweep::run(&options)?;
         eprintln!(

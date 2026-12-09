@@ -844,6 +844,37 @@ fn a_battle_after_a_hand_over_takes_the_colour_for_a_computers() {
     assert_eq!(expected.human, [false, true]);
     let started = BattleState::start(rules.battle(), &expected, seed, &mut Vec::new()).unwrap();
     assert_eq!(battle, &started);
+    assert!(!battle.is_hidden());
+}
+
+/// GAM-BAT-016 (E31 T5f1, AI-Q66): a battle with no human side is hidden, from its setup (past its
+/// 30th round the simulation ends it, BAT-END-004); one with a human side is not.
+// covers: GAM-BAT-016
+#[test]
+fn a_battle_with_no_human_side_is_hidden() {
+    let rules = rules();
+    let mut setup = three_players();
+    setup.players[0].human = false;
+    setup.players[1].human = false;
+    let mut game = GameState::new(&rules, &setup, 5).unwrap();
+    let before = game.clone();
+    apply(
+        &mut game,
+        &rules,
+        Actor::Player(RED),
+        attack(),
+        &mut Vec::new(),
+    )
+    .unwrap();
+    let battle = game.battle(RED).unwrap().state();
+    assert!(battle.is_hidden());
+    let mut stream = before.stream(RED);
+    let seed = stream.next_u64();
+    let expected = expected_setup(&before, &rules, stream.next_u64());
+    assert_eq!(expected.human, [false, false]);
+    let mut started = BattleState::start(rules.battle(), &expected, seed, &mut Vec::new()).unwrap();
+    started.hide(&expected);
+    assert_eq!(battle, &started);
 }
 
 // covers: GAM-BAT-001
