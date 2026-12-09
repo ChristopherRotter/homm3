@@ -892,6 +892,9 @@ pub(crate) struct Hosted<'f, 's> {
     /// click that asked it.
     hire: Option<Recruit<'f>>,
     pending_hire: Option<Recruit<'f>>,
+    /// The hall's click held while its offer is asked of a server (E24 M8 T5a: the queries
+    /// asynchronous), played once the offer came.
+    held: Option<Input>,
     kit: Kit<'f>,
     screen: Screen<'f>,
     /// The host's millisecond of the opening (the model's 0).
@@ -1010,6 +1013,7 @@ impl<'f, 's> Hosted<'f, 's> {
             pending: None,
             hire: None,
             pending_hire: None,
+            held: None,
             kit,
             screen,
             began: now,
@@ -1038,6 +1042,17 @@ impl<'f, 's> Hosted<'f, 's> {
     fn play(&mut self, t: u32, input: Option<Input>, now: u64) {
         if self.end.is_some() {
             return;
+        }
+        // The hall's click held for its offer (E24 M8 T5a) played again first, its hall asking
+        // the offer again; a click or a key since drops it (the screen went on without it).
+        if let Some(held) = self.held.take() {
+            if input.is_some_and(|i| !matches!(i, Input::Pointer(_))) {
+                self.lines.push(format!(
+                    "at {t} ms: the hall's click dropped before its offer came"
+                ));
+            } else {
+                self.play(t, Some(held), now);
+            }
         }
         let at = t.max(self.screen.now() + u32::from(input.is_some()));
         // A window over the screen takes the input (E24 M7 T3b), the screen the mouse's point.
@@ -1301,9 +1316,14 @@ impl<'f, 's> Hosted<'f, 's> {
         let Some(ask) = self.screen.ask(input) else {
             return true;
         };
-        // The hall (E24 M7 T4d1): its facts the view's and the offer's, a build the session's.
+        // The hall (E24 M7 T4d1): its facts the view's and the offer's, a build the session's;
+        // since E24 M8 T5a its click held while the offer is asked (dropped now, played again at
+        // the next pass).
         if let Ask::Hall = ask {
-            self.hall(at);
+            if !self.hall(at) {
+                self.held = Some(input);
+                return false;
+            }
             return true;
         }
         if let Ask::Build(building) = ask {
@@ -1382,13 +1402,22 @@ impl<'f, 's> Hosted<'f, 's> {
 
     /// The hall's facts of the town shown given to the screen (E24 M7 T4d1): the view's and the
     /// session's offer (`Session::offer`); a fact that does not read told (the click then the
-    /// notice's: the screen refuses the hall without its facts).
-    fn hall(&mut self, at: u32) {
+    /// notice's: the screen refuses the hall without its facts). Whether they were given or told;
+    /// not while the offer's answer has not come (E24 M8 T5a: a server's).
+    fn hall(&mut self, at: u32) -> bool {
         let place = self.shown();
         let Some(town) = self.facts.list.get(place).map(|l| l.town) else {
-            return;
+            return true;
         };
-        let offer = self.s.offer(town);
+        let offer = match self.s.offer(town) {
+            Ok(Some(offer)) => offer,
+            Ok(None) => return false,
+            Err(why) => {
+                self.lines
+                    .push(format!("at {at} ms: the hall's offer: {why}"));
+                None
+            }
+        };
         let facts = self
             .s
             .view()
@@ -1411,6 +1440,7 @@ impl<'f, 's> Hosted<'f, 's> {
             }
             Err(why) => self.lines.push(format!("at {at} ms: the hall: {why}")),
         }
+        true
     }
 
     /// The fort's facts of the town shown given to the screen (E24 M7 T5d1, design-m7 §7.35): the
@@ -1956,6 +1986,10 @@ impl Dialog for Hosted<'_, '_> {
 
     fn types(&self) -> bool {
         self.hire.as_ref().is_some_and(Recruit::types)
+    }
+
+    fn waits(&self) -> bool {
+        self.held.is_some()
     }
 
     fn boxed(&self) -> bool {

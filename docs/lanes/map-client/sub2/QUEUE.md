@@ -9,10 +9,36 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 T1 to T5 done (the log's "M7 T1a1" to "M7 T5d2"; design §7.1 to §7.36; T5's entry in
 `QUEUE-ARCHIVE.md`).
 
-### E24 M7 T6 to T8 (outline; each written in full and cut with the user at its start)
+### E24 M7 T6 — the town-only windows, the Thieves' Guild, the town events, M6's dialogs (written in full 2026-12-09 at its start) — in progress
 
-- **T6** the town-only windows (the Blacksmith and the Ballista Yard, the Skeleton Transformer,
-  the description boxes), the Thieves' Guild's window, the town events' boxes, M6's dialogs hosted.
+T1 to T5 done. The town screen's remaining windows (epic M7, decisions: the static facts from the
+engine's ruleset, the dynamic from the view, faithful first), cut by the user at its start into
+four parts by window, each read, recorded, drawn and played in the M7 order (each part may be cut
+again at its start). Branches `map-client/e24-m7-t6<part>`.
+
+- **T6a** the town-only windows, **taken whole by the user for one session** (stopped at a seam if
+  it grows): the Blacksmith's dialog (the Blacksmith 16, a Stronghold's Ballista Yard 22;
+  `TownCommand::BuyWarMachine`), the Skeleton Transformer's (a Necropolis's 22;
+  `TownCommand::Transform`), the description boxes of the buildings that open nothing (an OK box;
+  **the Grail's building 26 added by the user**, E09 T83 having built it). In parts: **T6a1** the
+  code read, **done** (design §7.37; the log's "M7 T6a1"); **T6a2** recorded, **done** (design
+  §7.38; the log's "M7 T6a2": ten town sequences, `drawn = false`); **T6a3** drawn (`h3-map-view`'s
+  `town::smith`, `town::transformer`, the OK boxes, their sequences exact); **T6a4** in play (both
+  commands through the session, the Transformer's holding area mapped onto `Transform`; play
+  games read back exact; `MCL-STUB-7` narrowed to the buildings below).
+- **T6b** the Thieves' Guild's window (`GameQuery::ThievesGuild`, a Den of Thieves'
+  `ThievesGuildSeen`): opened from the map's Den of Thieves; from the Tavern once M6 hosts the
+  Tavern's dialog.
+- **T6c** the town events' boxes at their owner's turn start (`TownEventFired`: the event's
+  message, its buildings' and its creatures' boxes).
+- **T6d** M6's dialogs hosted from the town screen, those merged: the hero screen from the
+  portraits (`no_dismiss`), the hero quick view at (320, 370), the creature dialog's Upgrade
+  (`MCL-STUB-202`), a visit's level-ups (`MCL-STUB-201`). **The market, the Tavern, the Shipyard
+  and the University keep their notice** (the user, 2026-12-09): hosted at T7 or a later T6e once
+  M6's T6 merges them.
+
+### E24 M7 T7 and T8 (outline; each written in full and cut with the user at its start)
+
 - **T7** a whole hot-seat game through the town screen, headless by script and in the window by
   hand.
 - **T8** M7's closure: the reviewers, the review list, the kit `m7a`, a hand test.

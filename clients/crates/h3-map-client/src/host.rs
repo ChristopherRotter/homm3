@@ -162,6 +162,27 @@ pub trait Host {
     /// moves); none while the game does not answer (not started, paused).
     fn query(&self, player: PlayerId, query: GameQuery) -> Option<GameAnswer>;
 
+    /// `player`'s `query` sent without waiting for its answer (W; E24 M8 T5a, the user: the
+    /// window's queries asynchronous): the answer at once where the host has it (the in-process
+    /// host: [`Host::query`]'s), else none: it comes later, among [`Host::answers`].
+    ///
+    /// # Errors
+    /// The connection dropped.
+    fn send(
+        &self,
+        player: PlayerId,
+        query: GameQuery,
+    ) -> Result<Option<Option<GameAnswer>>, String> {
+        Ok(Some(self.query(player, query)))
+    }
+
+    /// The answers that came since the last call to the queries [`Host::send`] sent and did not
+    /// answer at once, each with its query, in the order sent (none where it answers at once). An
+    /// answer comes with the frames a call reads ([`Host::settle`] reads what came).
+    fn answers(&self) -> Vec<(GameQuery, Option<GameAnswer>)> {
+        Vec::new()
+    }
+
     /// The targets the rules allow `player`'s side for `query` in its battle (W; `GameQuery::Battle`
     /// over the wire): none without a battle of its, or a side of its there.
     fn targets(&self, player: PlayerId, query: Query) -> Option<Vec<Target>>;

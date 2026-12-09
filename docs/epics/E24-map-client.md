@@ -245,8 +245,10 @@ hero's, the book "can't be traded", the buffer after a press; its follow-up the 
 drawn after a portrait's hero screen, two more exact, MCL-Q207), T4b2b every move and OK's close,
 **done** 2026-12-09 (taken whole, the hero screen's parts shared; fifty-five recordings exact; the
 frames over the window, the status line covered after a press, MCL-Q209 to Q211)),
-T4b3 an ally's hero's facts in the engine's view (`cross-lane`, the user's consent at the cut),
-T4b4 the meeting in play)); T5
+T4b3 an ally's hero (cut at its start with the user, 2026-12-09: T4b3a its facts in the engine's
+view and on the wire, `cross-lane` with the user's consent at T4b's cut, **done** 2026-12-09
+(protocol v133; the visitor's owner sees them as the ally has them, the close ends them), T4b3b the
+meeting with an ally's hero drawn, recorded and compared), T4b4 the meeting in play)); T5
   the spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
   [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).
@@ -276,8 +278,9 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   merged (the recruit dialog through `Recruit`, the market through `Market`, the Tavern through
   `Hire`, the Shipyard through `BuildBoat`, the University through `University`, the creature
   dialog with Upgrade, the army's exchange and split on the bars, the hero screen); the inbox's
-  notes for them (this sub-lane's queue). **Not in M7:** the Castle Gate and the Grail's building
-  (E09's increment 8: their click keeps a notice until the engine builds them), the Kingdom
+  notes for them (this sub-lane's queue). **Not in M7:** the Castle Gate (E09's increment 8: its
+  click keeps a notice until the engine builds it; the Grail's building joined T6a once E09 T83
+  built it, the user, 2026-12-09), the Kingdom
   Overview (unplaced, M6 T0), a siege (the battle client's), live play (M8).
 - **Decisions (the user, M7 T0, 2026-12-04):**
   - **The scope** as above (the full town, the recommendation): the Thieves' Guild's window placed
@@ -349,7 +352,13 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   **done** 2026-12-09: the log's "M7 T5d1", design §7.35; T5d2 the hires, taken whole, **done**
   2026-12-09: the log's "M7 T5d2", design §7.36, MCL-STUB-7 narrowed to T6's buildings: T5
   done); T6 the town-only
-  windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
+  windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted (written in full at
+  its start, cut by the user by window: T6a the town-only windows and the description boxes,
+  taken whole for one session, T6a1 the code read **done** 2026-12-09: the log's "M7 T6a1",
+  design §7.37, T6a2 recorded **done** 2026-12-09: the log's "M7 T6a2", design §7.38, T6a3 drawn,
+  T6a4 in play; T6b the Thieves' Guild; T6c the town events' boxes; T6d M6's dialogs merged, the
+  market, the Tavern, the Shipyard and the University kept as notices until M6 merges them); T7 a
+  whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
 - **Exit:** the town screen and each window as recorded; a hot-seat game that builds, recruits
@@ -468,7 +477,12 @@ two clients play Judgement Day to day 8 on a local `h3-server`, the runner
 2026-12-09 (kept whole by the user: a seat's queries take no number, so that its record is
 `h3-server record`'s; the join fetches the seat's record, a drop re-takes the seat by its token,
 what it missed from the record; `connect --drop --record`, the seat's record checked against the
-server's byte for byte; `MCL-STUB-32`; design §8.18; the log's "M8 T4c"): **T4 done**. Next T5.
+server's byte for byte; `MCL-STUB-32`; design §8.18; the log's "M8 T4c"): **T4 done**. T5 cut in
+three by the user (2026-12-09: T5a the window on a connection, T5b the others' moves live, T5c the
+server's clock, a re-join and the record in the window; the queries asynchronous): **T5a done**
+2026-12-09 (play's view generic over the host, the queries sent without waiting, End Turn waiting
+through the others' turns, `h3-map-view connect --window`; `MCL-STUB-33`; design §8.19; the log's
+"M8 T5a"). Next T5b.
 
 ### The parallel plan (the user, 2026-12-04)
 

@@ -28,9 +28,11 @@ lane HANDOFF's (three sessions).
   §6.17; its follow-up the backpacks left stale after a hero screen, two recordings exact,
   MCL-Q207, Q208), **T4b2b done** 2026-12-09 (taken whole by the user, the hero screen's parts
   shared through `hero::Child`; fifty-five recordings exact, both heroes' records and the cursor
-  compared; design §6.18; MCL-Q209 to Q211); T4b3 an ally's hero's facts in the engine's view
-  (**`cross-lane`, the user's consent given at the cut**; MCL-Q211 bears on it: OK gives a held
-  artifact to the visitor whoever it came from), T4b4 the meeting in play. **Next: T4b3** (cut it
+  compared; design §6.18; MCL-Q209 to Q211); **T4b3** (an ally's hero) cut by the user in two:
+  **T4b3a done** 2026-12-09 (its facts in the engine's view and on the wire, `cross-lane` with
+  the consent given at T4b's cut: `h3_game::hero_facts_of`, protocol **v133**), T4b3b the
+  meeting with an ally's hero drawn, recorded and compared (MCL-Q211 bears on it: OK gives a held
+  artifact to the visitor whoever it came from); T4b4 the meeting in play. **Next: T4b3b** (cut it
   with the user at its start if it is big).
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
@@ -41,10 +43,17 @@ lane HANDOFF's (three sessions).
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T4b2b's, the one open on `map-client/e24-m6-t4b2b`: watch it until it
-  merges.
+- **Open pull requests:** T4b3a's, the one open on `map-client/e24-m6-t4b3a` (`cross-lane`):
+  watch it until it merges.
 
 ## Recent sessions
+
+- **2026-12-09, M6 T4b3a** (the PC's originals staged first, the PC gone soon after; the setup's
+  clients baseline CI's (light gates)). T4b3 cut with the user in two (T4b3a the engine's view and
+  the wire, T4b3b the screen). `hero_facts_of`, `observe`'s met ally's facts, protocol v133 (the
+  session's `Viewer::met`, told in `GameFacts`, ended by the fold at the close); the golden fold
+  and session tests take them (`teams-conquest-s1`'s meeting); no bench workload counts the change.
+  Both lanes' inboxes told. Its PR: the one open on the branch.
 
 - **2026-12-09, M6 T4b2b** (the PC's originals staged first, the PC gone soon after; Wine's
   `libheif` 404 again, fixed by naming noble-updates' version, TRAPS; the setup's clients baseline
@@ -53,7 +62,7 @@ lane HANDOFF's (three sessions).
   selection, moves, refusals, split mode and dialog, Dismiss, the artifacts' picks, drops, swaps,
   questions, the arrows and OK's close (the held artifact to the visitor); `h3map.py meeting`
   compares both heroes' records and the cursor; fifty-five recordings exact, the set's old 55
-  drawn the same; MCL-Q209 to Q211. `master` merged (M8 T4b's inbox note done). Its PR: the one open on the branch.
+  drawn the same; MCL-Q209 to Q211. `master` merged (M8 T4b's inbox note done). PR #1586, merged.
 
 - **2026-12-09, M6 T4b2a's follow-up** (a second session, started while #1576's was finishing:
   it took T4b2a again in parallel, cut in three with the user, its PR #1579 closed as a duplicate
@@ -61,12 +70,3 @@ lane HANDOFF's (three sessions).
   newer one 404; the VM restarted once, files kept). Ported its one new finding onto #1576's
   branch: the backpacks (and after a right press the rest) left as drawn after a portrait's hero
   screen; `portrait-stale` and `-right` exact at the first round; MCL-Q207, Q208. PR #1581.
-
-- **2026-12-09, M6 T4b2a** (the PC's originals staged first, the PC gone soon after; the setup's
-  clients baseline CI's (light gates); Wine set up; the VM restarted once before any job). T4b2
-  cut with the user (T4b2a the boxes and the portraits' hero screens, T4b2b every move). Read
-  `swap_manager_proc`'s presses whole and the click handlers' right branches; built
-  `meeting::pressed`, the press's input and children, the hero screen hosted over the meeting
-  (`crate::hero::Run`, `step`), the harness's verbs; twenty-seven recordings exact (two fixed:
-  the cursor of a right press showing nothing, the move after the hero screen's close). #1569
-  merged meanwhile: rebased on `master`.

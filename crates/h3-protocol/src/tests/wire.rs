@@ -926,7 +926,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 },
             }),
         },
-        // E12 T15a (v133): a quest's question with a Seer's Hut's reward and a price.
+        // E12 T15a (v134): a quest's question with a Seer's Hut's reward and a price.
         ServerMessage::GameDecision {
             n: 11,
             decision: Some(game::Decision::Offer {
@@ -992,7 +992,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                         text: Some("Turn back".into()),
                     },
                 },
-                // E12 T15a (v133).
+                // E12 T15a (v134).
                 game::GameEvent::Adventure {
                     event: game::AdventureEvent::QuestShown {
                         hero: 3,

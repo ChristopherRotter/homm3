@@ -2236,6 +2236,16 @@ opening) from each state upward until every recorded draw follows (a C loop over
 takes minutes; the first fit is kept: `castle-mixed`'s 203). Re-record a fort sequence and search
 again; one with no draw needs none (`fort-portal`).
 
+Since E24 M7 T6a2 (design §7.38) the town's services' dialogs over the town screen have their
+kinds: `smith` (the Blacksmith's and the Ballista Yard's, `h3adv.SMITH_VTABLE`) and `transformer`
+(the Skeleton Transformer's): their items kept with the frames of their DEF pictures, slots and
+buttons and labelled with `h3lod.label`'s `hall = "services"` (`service_over_items`: TCommand's
+records, JKTEXT's lines and Help.txt's two fields beside the windows' set), the Blacksmith's
+machine apart (`machine`, its item 6's frame, its deadline run as the fort's: its standing group
+holds one frame, so it never shows a step). A situation whose town a visitor enters at the opening
+holds no building whose visit shows a box then (the Hall of Valhalla's, the Stables'): the box
+takes the first click.
+
 Since E24 M7 T3a2 (`docs/epics/E24-design-m7.md` §7.21) a sequence's `visit` lists the boxes of
 the visit of the town's buildings ours shows at the opening (`kind` `vortex`, `stables`, `attack`,
 `defense`, `power`, `knowledge`, `scholars` with its `points`; the recording's own come by

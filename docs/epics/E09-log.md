@@ -9682,3 +9682,222 @@ the goldens). Starting point: CI's green run on `master` a80976a and the setup's
 - Versions: protocol v131 (the next at the merge), the quirk registry's 87 positions. Ids:
   decisions next 313, quirks next `TWN-QUIRK-37`, stubs `TWN-STUB-28` (27 lifted), questions
   `TWN-Q51`.
+
+### T84 — the census, the plans' properties, the travel map, its replays and workload (2026-12-09)
+
+One session, the user present at the start; branch `town/e09-t84`, `cross-lane` (the adventure
+lane's `h3-map` census `examples/original_data.rs`, plans `src/tests/play.rs`, `play/*.rs`,
+`view.rs`, `fixtures.rs`, `proptest-regressions/tests/view.txt`, the new `tests/travel_map.rs`, the
+fixture and its README row, the golden replays, `h3-cli`'s `tests/adventure_replays.rs`,
+`benches/adventure/`; the server lane's `h3-protocol` and `h3-server` golden counts). **The cut**
+(decision 313): T84 whole, the user's choice (the agent recommended three parts), with sub-agents:
+the runner handed each part to one worker in turn (A the census, B the plans, C the map, its
+replays, the goldens and the workload) and kept the docs, the merge, the verify and the pull
+request. 57 files staged from the PC at the start. Starting point: `master` at 9571f49 (T83's
+#1574 and #1578 merged); the setup's `test` step passed on it, then stopped (CI's green run on
+`master` c0438d1 standing for the rest). The session's worker process restarted once during part
+B; the worker resumed from its transcript and nothing was lost.
+
+**Part A — the census** (worker A; three commits):
+
+
+Branch `town/e09-t84` from `master` 9571f49, `cross-lane` (the adventure lane's `h3-map` census
+`examples/original_data.rs`). Every map imports whole (160 of 160), so every check runs on the
+imported game (seed 0).
+
+- **The census** (`TravelGrail`, `travel_grail` → `obelisk_census`, `grail_census`, `town_census`,
+  `source_census`; `travel_grail_differences`; `SURVEY_TRAVEL_GRAIL` (77 counts),
+  `SURVEY_TRAVEL_SOURCES` (8), `SURVEY_TRAVEL_GRAIL_MAPS` (11 lists of named maps),
+  `SURVEY_GRAIL_CANDIDATES` (3 extremes); helpers `covered`, `diggable_tiles` (the census's own §6
+  test), `grail_candidates` (§6's box), `role_building`), after T71a's `built_hero_buildings`.
+- **Counts held** (survey §1): Obelisks 1 051 on 127 maps (39/49/39), 166 underground, none past 48,
+  each visited from one tile; Grail objects 21 on 21 maps (5/12/4), one underground (Hold the
+  middle), radius 0 on South of Hell, its Allies copy, The Mandate of Heaven, the Tutorial, 1 on The
+  Gauntlet, then 3 ×3, 5 ×2, 8 ×3, 10, 15 ×3, 100 ×2; 106 maps drawn, 33 with neither, none with an
+  object and no Obelisk; candidates round an object 1 (The Gauntlet) to 2 346 (Back For Revenge -
+  Allied); two drawn maps without a candidate underground (Darwin's Prize(Allies), Island of Fire);
+  no map without a candidate (T-37); Grail victories 7 (6 name a town, Search for the Grail any
+  town; the Tutorial its object, 4 drawn, the two Sangraal's Thief maps no Grail in the ground); 2
+  heroes placed with the Grail (Sangraal's), nothing else gives it; the Grail's building built in 10
+  towns (1 Castle, 2 Tower, 7 random), forbidden in 10 (3 Castle, 3 Rampart, 1 Tower, 1 Inferno, 1
+  Necropolis, 1 random); 80 fixed Infernos on 42 maps (56 owned, 24 neutral; 26/5/11), the Castle
+  Gate built in 5, forbidden in none; 876 random towns; Town Portal banned by 6 SoD maps and 55
+  towns' guilds, required by none, given by 4 scrolls, 2 Pandora's boxes, 1 event; 732 Holes on 115
+  maps; one transport victory (Vial of Life).
+- **Printed, not in the survey:** 41 towns banned by a Grail victory on 6 maps; random towns drawn
+  as Infernos 117 on 87 maps; guilds showing Town Portal at the start 268 on 99 maps, no hero
+  knowing it; no Grail round an object drawn on the other level; most candidates on a drawn level 5
+  538 (War of the Mighty (Allies)).
+- **Checked** (an error fails the map; every map holds): the Obelisks' numbering
+  (`StaticMap::obelisks`) against the census's own (by the one visited tile: level, row, column,
+  then the map's order; the first 48); `MapSetup::grail` the last class-36 object's position and
+  radius low byte; the Grail's place (radius 0 the anchor; else a census candidate on the object's
+  level, else the other; drawn maps on a level holding a candidate; neither none; buried exactly
+  when placed); **the draws replayed** from four known streams (`GRAIL_REPLAYS`, `place_grail` on a
+  clone of the adventure state against the census's own draw from a twin stream; both streams end
+  alike); **every tile of the 160 maps** judged diggable by the engine as by the census's test
+  (land, no static object's blocked or visited cell, no Hole, an event's tile excluded; heroes,
+  boats and the Grail object judged by what lies under them); each Hole's tile a hole, never the
+  Grail's; the Grail victory's town (`Goal::Grail { town }`); the Grail's building (role `grail`)
+  built and forbidden as slot 17's bits say, and forbidden where a Grail victory names another town
+  (`h3_towns::check_build` with a Grail refuses it `Forbidden` there, offers it in the named town);
+  the Castle Gate (role `castle_gate`, the random Infernos' too) as slot 19's bits; no guild showing
+  Town Portal where the town or scenario bans it, the scenario bans on exactly the 6 maps; the
+  store's heroes carrying the Grail (`h3_heroes::grail_place`) as many as placed (2); the transport
+  victory imported.
+- **The random dwellings** (first run: about 60 maps failing the tile comparison): their placeholder
+  templates (216 to 218) are not their tiles at the new game; the census reads the resolved
+  dwelling's anchor and masks from the built static map, as the original resolves them in the map's
+  read (`random_dwellings_resolve` 0x502B60, before `grail_place` 0x4C0870). No engine disagreement.
+- **Three survey slips** (pinned as read; a note under the survey's §1): the maps by their Obelisks
+  are 28, **63**, **22**, **14** (1–4, 5–9, 10–14, 15–25), not 28, 59, 27, 13; **two** Grail objects
+  have radius 2 (the text lists 20 radii for 21 objects); the fewest candidates on a drawn level are
+  **7** (Dead and Buried's underground: 307 of its box's 323 tiles rock), not 42 on Too Many
+  Monsters, whose one level holds **43** (a random hero stands on the 43rd, (16, 26), judged by what
+  lies under it; the survey counted the hero's tile as blocked).
+- **Mutations** (reverted): the Grail round an object with radius 127 fails 12 of the 17 maps with a
+  radius; the Obelisks in object order fail 116 of 127; the ban not applied fails the 6 maps naming
+  a town; the Grail's diggable test without the Hole passed the first census (membership only), so
+  the replayed draws were added: then 67 maps fail; the box's first column at 9 fails 109.
+- **Catalog and survey:** TWN-GRL-001 `implemented` → **`verified`** (an `original-data` source: the
+  census on the 160 maps; T80b's entry foresaw it); TWN-OBL-001's note names the census. Versions:
+  none. Ids: none.
+
+**Runs:** `cargo run -q -p h3-map --example original_data -- original-data/install`: exit 0, 56 to
+84 s a run in a debug build (about 40 s before T84's block). `cargo clippy -p h3-map --all-targets
+-- -D warnings`, `cargo fmt -p h3-map --check`, `cargo xtask check-rules` (932 rules), `check-docs`
+ok. Commits 4284d46, 994de79, c8e23b7.
+
+**Part B — the plans meet travel, the Obelisks, the dig and the build** (worker B; three commits):
+
+
+`cross-lane`: the adventure lane's `h3-map` plans `src/tests/play.rs`, `play/casts.rs`,
+`play/services.rs`, the new `play/travel.rs`, `view.rs`, `fixtures.rs`,
+`proptest-regressions/tests/view.txt`. Baseline `tests::` in release 297 in 94.3 s.
+
+- **Built** (`play/travel.rs`, drawn with the service towns): `service_plan` draws a third part,
+  `travel().boxed()`, after the service towns (no cover test's draws moved); the hero-buildings
+  range bounded by `HERO_KINDS` (14), so `hero_town()` keeps its draws; three `SERVICE_TOWNS` kinds
+  (a gated Inferno: Town Hall, Fort, Castle Gate bit 19; a Castle and a Rampart: Town Hall, Fort;
+  `services::town_of`); two `KINDS` appended, the Obelisk (57, one tile blocked and entered) and the
+  Grail (36, no masks, `Body::Grail { radius: 0 }`) as `TRAVEL`, `OBELISK_OBJECT`, `GRAIL_OBJECT`
+  (plans without travel keep their maps; the fixtures unchanged); `Plan::travel`: the Town Portal
+  casters (SoD only: Town Portal, Earth Magic (17) at levels 0 to 3, knowledge 2 to 8, a Spell
+  Book), Obelisks near heroes, the Grail on a hero's tile; `travelled` appends a gated Inferno
+  visited by hero h, a second gated Inferno of h's player, Grail towns whose visitor carries the
+  Grail (code 2); `travel_laid_out` places the Obelisks and the Grail after the towns.
+- **Oracles:** `check_portal` (TWN-TPT-001 to -003, independent: the target from Advanced, below it
+  the nearest team town by dx² + dy² with the level ignored, the first on a tie; the entrance free,
+  not in a boat; the arrival as the visitor; the points less `portal_points` at the mastery, pinned
+  300, 300, 300, 200; the mana; `HeroTeleported`; no town visit: records, visit marks, town mark,
+  primary skills and experience unchanged; a probe whose check defeated a player skipped), called
+  from `check_casts`' probes, `check_portal_targets` (every queried target probed) and
+  `casts::check_casts_step`; `check_numbered` (the numbering: level, row, column, index; the cap);
+  `check_obelisks` (each `ObeliskVisited`: the object and hero on it, told to the team, `first` iff
+  no mark, the team marked, every mark and count, the observation's and the puzzle's count for the
+  told players); `check_owner_bonuses` (TWN-GRB-002: the largest `owner_morale`/`owner_luck` among
+  the buildings ever built in the player's towns against the `Building`-sourced effects of every own
+  hero's facts). The properties run `check_numbered` at the start, `check_obelisks` and
+  `check_owner_bonuses` after every accepted command; `view.rs`' `check_told` counts
+  `obelisks.visited` from the first visits told.
+- **The cover test** `the_plans_travel_and_find_the_grail` (128 cases, 4.5 s in release), counts
+  asserted: Town Portal 154 listed untargeted, 232 queried targets, 26 untargeted and 62 targeted
+  casts played; the Castle Gate 450 listed, 33 played; Obelisks 135 numbered, 104 first visits, 172
+  repeats; the Grail buried in all 128 games, 214 listed digs on its tile, 6 finds played, 53 Grail
+  buildings built; heroes with the Colossus' morale 1 490, the Spirit Guardian's luck 1 841 (summed
+  over states).
+- **Gaps met:** (1) `check_towns` required a free day for every build; TWN-GRB-001 reads no day's
+  mark: the Grail's building allowed on a day built. (2) `check_heroes_after_battle` took the
+  loser's lost Grail as vanished: one Grail of each hero on a side that did not win now leaves the
+  game (TWN-GRB-003; it receives the result). (3) Hygiene, a gap of `master`'s (found at the final
+  run, fails with every travel part disabled): `vary` gave an unseen Necropolis standing the Cover
+  of Darkness other buildings, so `TilesHidden` was told in one game only (TWN-COV-001); a
+  Necropolis now keeps its owner and buildings and none is added; the seed in
+  `proptest-regressions/tests/view.txt`. (4) `vary` keeps the Obelisks (the numbered count is
+  public) and the Grail's object (without it the place would be drawn).
+- **Mutations** (reverted): Town Portal spending no points (caught by `check_portal`); an Obelisk
+  visit marking only the visitor's player **not caught** (the plans' players are each a team of
+  their own; the team part is `h3-adventure`'s unit tests'); a first visit marking nothing
+  (`check_obelisks`); the observation's count doubled (`check_obelisks`,
+  `views_move_as_the_events_say`); the dig never finding (`check_digs`); the Grail building giving
+  +1 (`check_owner_bonuses`); the loser keeping its Grail (`check_heroes_after_battle`, in the cover
+  test and `every_step`).
+- **Raised cases** (the TRAPS routine): the `play.rs` block at 240 + view block at 240: five
+  properties passed, `every_step` ran past 12 minutes and was killed (likely a shrink; no seed
+  persisted); then `every_step` alone at 240 (105 s), at 480 twice (176 s, 174 s), the whole
+  `play.rs` block at 480 + view at 240 (170 s), `every_step` + `forks` at 1 500 (523 s), the view
+  block at 480 after the fix (22 s): all passed (3 180 later cases). The hygiene property's debug
+  stack: overflows at 1.5 MiB, passes at 1.625 MiB (T60b's band).
+- **Runs:** `cargo test --release -p h3-map --lib tests::` 298 in 97.4 s; clippy `-p h3-map
+  --all-targets -D warnings`, `cargo fmt -p h3-map --check`, `check-rules` (932 rules, 5 654 covers
+  markers) ok. Versions none; ids none. The cover test's `// covers:` tags name TWN-TPT-001 to -003,
+  TWN-CGT-001, TWN-OBL-001, TWN-VEW-007, TWN-DIG-001, TWN-GRL-001, TWN-GRB-001, -002. Commits
+  94347ca, a09eb54, 7dd9ac8.
+- **Open:** the killed `every_step` run (if CI meets a failure there, keep its seed); the plans have
+  no alliances (adding teams would change every oracle's assumptions; not in T84).
+
+**Part C — the travel map, its replays, its workload** (worker C; four commits):
+
+- **The travel map** (`fixtures/maps/e09-travel-36.h3m`, `h3-map`'s `travel_map.rs`; SoD, 36 × 36
+  of grass, one level, red and blue human, no teams): red's Castle "Keep" 0 (8, 5) (the Colossus to
+  build), Rampart "Grove" 1 (16, 5) (the Spirit Guardian standing), Infernos "Pyre" 2 (8, 12) and
+  "Ember" 3 (24, 12) (the Citadel and the Castle Gate; Ember Mage Guild 1); blue's Fortress
+  "Warren" 4 (32, 26); each with the Town Hall and the Fort, the garrisons empty. Heroes: red's
+  Wizard 0 (10, 8) (a Spell Book, Town Portal, Basic Earth Magic, knowledge 3; Keep's and Grove's
+  entrances both at dx² + dy² = 25, Pyre's at 32), Wizard 1 (20, 20) (the same at Expert,
+  knowledge 2), Demoniac 2 on Pyre's entrance (a Spell Book), Rangers 3 and 4 (13, 24), (15, 24)
+  either side of the first Obelisk, Knight 5 (6, 9) below the Grail, Barbarian 6 (31, 32) with a
+  Grail in its backpack beside thirty savage Gnolls that never flee (32, 32); blue's Beastmaster 7
+  (14, 25) below the first Obelisk. The Grail's object (6, 8), radius 0; Obelisks (14, 24),
+  (16, 24), (26, 30), numbered in that order. Its own test checks the committed file and its
+  import (the places, Pyre's visitor, the buildings, the Grail buried on its object's tile with no
+  draw, the numbering, the 0-of-3 counts, the casters' spell and points, the Barbarian's Grail).
+  An Obelisk is refused when entered from above (`FromAbove`), so blue's hero stands below it.
+- **The replays** (seed 1, `--checkpoint-every 1`; each with its test in `travel_map.rs` and its
+  line in `h3-cli`'s `adventure_replays.rs`): `travel-portal-s1` (3 commands; TWN-TPT-001 to -003:
+  the Basic caster's cast without a target to Keep, the first in town order of the tie, 300 points
+  and 12 spell points, Keep's visitor, no town changed; the test refuses a target below Advanced
+  (`MapCastError::Target`), a next cast `Occupied`, lists the Expert caster's destinations in town
+  order (Keep, Grove, Ember; Grove and Ember once Keep is held), Pyre's entrance `Occupied`,
+  Warren's `NotDestination`; the Expert cast to Grove, not its nearest town, 200 points);
+  `travel-gate-s1` (3; TWN-CGT-001: Pyre's visitor through the gate to Ember, free, learning the
+  five spells of Ember's guild level 1, and back; `NoGate`, `NoVisitor`, `Target` for Keep, Pyre
+  itself and Warren); `travel-obelisks-s1` (7; TWN-OBL-001, TWN-VEW-007: Ranger 3's first visit,
+  Ranger 4's repeat (`first: false`) and its first of the second Obelisk; red 2 of 3 in the
+  observation and the puzzle; blue's first visit gives blue 1, red's stays 2);
+  `travel-grail-s1` (8; TWN-DIG-001, TWN-GRB-001, -002: day 1 the dig refused `NotFullDay`; day 2
+  the find (carried, no longer buried, red the finder, the points (0, maximum)); day 3 `NoGrail`
+  before the visit, then the hall builds the Colossus (building 21) free with the Grail taken;
+  every red hero's facts show its +2 morale beside Grove's +2 luck; a second build that day
+  `BuiltToday`); `travel-grail-lost-s1` (3; TWN-GRB-003: the Barbarian attacks the Gnolls and
+  retreats; no hero's record holds a Grail).
+- **Not on the map** (each needs teams or a second level): `TWN-QUIRK-29`'s ally's visitor through
+  the gate, a team-wide Obelisk mark, Town Portal ignoring the level: `h3-adventure`'s and
+  `h3-game`'s unit tests hold them (the plans have no teams either, part B). The Merchants' sale
+  of the Grail (TWN-QUIRK-30) keeps its unit test.
+- **Mutations** (each caught by its replay's test, reverted): Town Portal's tie broken by the last
+  `TownId`; every Obelisk visit a first; no guild learning at the gate's arrival; the Grail not
+  taken at a battle's end; the dig not spending the points; the towns' morale bonus dropped.
+- **The goldens to 174** (`h3-protocol`'s `game_fold.rs` and `game_session.rs`, `h3-server`'s
+  `record.rs`): `h3-protocol` 270 tests (430 s), `h3-server` 204 (177 s); the fold, query and
+  session gates meet `Dug`, the teleports, `ObeliskVisited`, the Grail's build and a retreat,
+  unchanged; `h3-cli`'s `adventure_replays` (66 s).
+- **The workload** `legal-travel-36` (new: the listing before each step of 16 random games of 7
+  days on the map; 2 711 listings, **49 299 240 Ir**, about 18 200 a listing; 26 s under
+  callgrind): the casts 26 % (`legal_casts`; the heroes' map spells 16 %, their masteries 6 %,
+  Town Portal's `portal_destination` 0.9 %), the windows' answers 18 % (the market's 16 %),
+  `holds_capitol` 9 %, the hall's offer 6 %, the revisits 5 %, the opening's offers 3 %, the
+  services 2 %, the Castle Gate's destinations 1.1 %, the digs' backpack place 0.6 %.
+- **The merge of `master`** (cd9a30f, by the runner): #1575 (E12 T14a) moved the adventure part to
+  v32 and the adventure state hash to v34, so the five `travel-*` replays were re-recorded from
+  their own commands (only the checkpoints, the final hash and the version line moved); every
+  golden and the three shipped maps' replays verify (177).
+- **Versions:** none moved by T84. Ids: decisions next 314; no rule, quirk, stub or question new.
+
+**Verify** (the runner, after the merge of `master`): `cargo xtask verify --scope town --summary
+--with-original-data`: every step passes but `check-lane` (by design; `check-lane --cross-lane
+--base origin/master` ok) and coverage's 51 regions, all `master`'s (47 in `h3-game/src/facts.rs`,
+four in `setup.rs` 953; no logic crate differs from `master`): test 464 s, determinism 516 s,
+bench-check 961 s (every workload inside its gate, `legal-travel-36` among them), original-data
+69 s (the census among it). `cargo check --workspace --all-targets` clean. The workers' runs are
+in their parts above.

@@ -750,7 +750,7 @@ The deadline (ADV-QST-006): `Weekday` carries the game's day number (`Weekday::d
 first week's day d, `CalendarParams::weekday(day)` both), so no call site changed. (6) `h3-game`:
 the decision's hash tag 13 (the price, then the reward's presence and record; no version: no older
 state holds one); the computer declines the question until T18 (`ADV-STUB-25`, `computer/answer.rs`).
-(7) `h3-protocol` (`cross-lane`, decision 50; protocol v133): `OfferKind::Quest` with a wire
+(7) `h3-protocol` (`cross-lane`, decision 50; protocol v134: v133 was taken by #1592 meanwhile): `OfferKind::Quest` with a wire
 `Reward`, `AdventureEvent::QuestShown` (a wire `QuestText`) and `QuestCompleted`, folded as
 `MessageRead`; every new branch in its tests. *Agent's calls:* `QuestShown` carries no quest facts
 (`AdventureEventKind` is `Copy`; the facts are the log's, T17: in the observation after the visit

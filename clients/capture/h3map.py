@@ -3002,6 +3002,11 @@ def run_town(rest):
 HALL_SET = TOWN / "hall.toml"
 OUT_HALL = CLIENTS / "out/hall"
 HALL_DEF_VTABLES = {h3mem.PICTURE_VTABLE, 0x63BB54}
+# E24 M7 T6a2 (design §7.37): the town's services' dialogs keep the frames of the Transformer's
+# slots (transformer_slot_vtable) and of their buttons (a custom button's vtable) too; the
+# Blacksmith's machine (its item 6) steps on the frame deadline as the fort's creatures do.
+SERVICE_DEF_VTABLES = {*HALL_DEF_VTABLES, 0x64165C, 0x63BBBC}
+SMITH_MACHINE = 6
 HALL_STATUS, BUILD_STATUS = 502, 7
 HALL_PARK, BUILD_PARK = (790, 300), (100, 300)
 HALL_HOVER_WAIT = 0.4
@@ -3866,9 +3871,15 @@ def town_state(mem, t0, own):
         if kind == "fort":
             stepped = fort_creature_items(mem, shown)
             s["creatures"] = [c for pair in fort_creatures(mem, shown) for c in pair]
-        over = (hall_over_items(mem.dialog_items(), own) if kind in ("hall", "build")
-                else window_over_items(mem.dialog_items(), own) if kind in ("fort", "guild")
-                else town_items(mem.dialog_items(), own))
+        items = mem.dialog_items()
+        if kind == "smith":
+            # E24 M7 T6a2: the machine's frame apart (it steps every 100 ms).
+            s["machine"] = [i["frame"] for i in items if i["id"] == SMITH_MACHINE]
+            items = [i for i in items if i["id"] != SMITH_MACHINE]
+        over = (hall_over_items(items, own) if kind in ("hall", "build")
+                else window_over_items(items, own) if kind in ("fort", "guild")
+                else service_over_items(items, own) if kind in ("smith", "transformer")
+                else town_items(items, own))
         s["over"] = {"box": shown["box"], "items": over,
                      "pictures": [[p["def"], p["frame"],
                                    h3lod.label(p["text"], own=own) if p["text"] else ""]
@@ -3882,6 +3893,17 @@ def window_over_items(items, own):
     ids = [i["id"] for i in items]
     return {i["id"]: [i["state"], i["frame"] if i["vtable"] in HALL_DEF_VTABLES else -1,
                       window_label(i["text"], own).replace("\n", " ") if i["text"] else ""]
+            for i in items if ids.count(i["id"]) == 1}
+
+
+def service_over_items(items, own):
+    """The Blacksmith's or the Transformer's dialog's items as a town sequence keeps them (E24 M7
+    T6a2): `hall_over_items` with their DEF frames (SERVICE_DEF_VTABLES) and the services'
+    labels (`h3lod.label`'s `hall = "services"`)."""
+    ids = [i["id"] for i in items]
+    return {i["id"]: [i["state"], i["frame"] if i["vtable"] in SERVICE_DEF_VTABLES else -1,
+                      h3lod.label(i["text"], own=own, hall="services").replace("\n", " ")
+                      if i["text"] else ""]
             for i in items if ids.count(i["id"]) == 1}
 
 
@@ -3930,7 +3952,8 @@ def town_overdue(mem, t0, i):
     """Whether the town screen's next frame step is due by the millisecond `i` after the click
     while its dialog is the topmost (E24 M7 T1b2b): the game has yet to run it."""
     # E24 M7 T5b: the fort's window steps its creatures on the same deadline (frame_deadline).
-    if not mem.town_screen() or h3adv.screen_kind(mem) not in ("town", "fort"):
+    # E24 M7 T6a2: the Blacksmith's machine too.
+    if not mem.town_screen() or h3adv.screen_kind(mem) not in ("town", "fort", "smith"):
         return False
     return mem.map_due()[1] - t0 <= i
 

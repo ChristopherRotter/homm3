@@ -210,8 +210,8 @@ use crate::RECORD_FORMAT_VERSION;
 use crate::codec;
 use crate::map;
 use crate::wire::game::{
-    Decision, GameAnswer, GameClock, GameCommand, GameEvent, GameManifest, GameObservation,
-    GameQuery, GameRecordHeader, GameReject, HeroFacts, facts_changed,
+    Decision, FactsTold, GameAnswer, GameClock, GameCommand, GameEvent, GameManifest,
+    GameObservation, GameQuery, GameRecordHeader, GameReject, HeroFacts, facts_changed,
 };
 use crate::wire::{ClientMessage, GoodbyeReason, Observation, Phase, Refusal, ServerMessage};
 pub use bounds::CommandBounds;
@@ -433,6 +433,10 @@ struct Viewer {
     /// them are these' (E24 M8 T3d: [`map::game::armies_changed`], `GameArmies`), and so are their
     /// details (E24 M8 T3e1: [`map::game::details_changed`], `GameDetails`).
     facts: (FactsInputs, Vec<(u16, HeroFacts)>),
+    /// Its open meeting's ally's hero's facts as it was last told them, by its snapshot or a
+    /// `GameFacts` (E24 M6 T4b3a, GAM-TEM-003: [`map::game::met_facts`]); none without such a
+    /// meeting, whose close ends them in the viewer's fold too.
+    met: Option<(u16, HeroFacts)>,
 }
 
 impl Viewer {
@@ -476,7 +480,11 @@ impl Viewer {
                 painter.texts.decision(&mut observation.decision);
             }
             self.decision.clone_from(&observation.decision);
-            self.facts = (FactsInputs::of(state, rules, to), own_facts(&observation));
+            self.met = map::game::met_facts(state, rules, EngineViewer::Player(to));
+            self.facts = (
+                FactsInputs::of(state, rules, to),
+                own_facts(&observation, self.met.as_ref()),
+            );
             self.post(to, |n| ServerMessage::GameSnapshot { n, observation }, out);
         }
         due
@@ -1061,6 +1069,7 @@ impl<'r> GameSession<'r> {
             told: pictures::Told::default(),
             decision: None,
             facts: (FactsInputs::default(), Vec::new()),
+            met: None,
         };
         let mut clock = clock::Timers::new(options.clock, state.players());
         clock.sync(&state, None);
@@ -1164,9 +1173,10 @@ impl<'r> GameSession<'r> {
         viewer.battle = own_battle(&self.state, player).map(BattleKey::of);
         viewer.explored = explored(&self.state, player);
         viewer.decision.clone_from(&observation.decision);
+        viewer.met = map::game::met_facts(&self.state, self.rules, EngineViewer::Player(player));
         viewer.facts = (
             FactsInputs::of(&self.state, self.rules, player),
-            own_facts(&observation),
+            own_facts(&observation, viewer.met.as_ref()),
         );
         viewer.post(
             player,
@@ -2485,28 +2495,40 @@ impl<'r> GameSession<'r> {
             // Its own heroes' facts, which no event carries (E24 M8 T3c, `MCL-STUB-100` lifted):
             // those that are not what it was last told, derived again only when what they are
             // made of changed.
+            let (mut facts, mut armies, mut details) = (Vec::new(), Vec::new(), Vec::new());
             if !viewer.facts.0.is_of(&self.state, self.rules, player) {
                 let inputs = FactsInputs::of(&self.state, self.rules, player);
                 let now = map::game::facts_from(self.rules, &inputs);
-                let facts = facts_changed(&viewer.facts.1, &now);
+                facts = facts_changed(&viewer.facts.1, &now);
                 // Its own heroes' armies that changed with them (E24 M8 T3d, `SRV-STUB-9`
                 // lifted): a battle's survivors and the creatures joined at a slot no event names,
                 // each hero's whole.
-                let armies = map::game::armies_changed(&viewer.facts.0, &inputs);
+                armies = map::game::armies_changed(&viewer.facts.0, &inputs);
                 // And their details (E24 M8 T3e1, `SRV-STUB-7`, `-8` lifted, `-6` for an own
                 // hero): the spell points a new day restores, where an added artifact lands, the
                 // levels a level-up's answer last offered, each hero's whole.
-                let details = map::game::details_changed(&viewer.facts.0, &inputs);
+                details = map::game::details_changed(&viewer.facts.0, &inputs);
                 viewer.facts = (inputs, now);
-                if !facts.is_empty() {
-                    viewer.post(player, |n| ServerMessage::GameFacts { n, facts }, out);
-                }
-                if !armies.is_empty() {
-                    viewer.post(player, |n| ServerMessage::GameArmies { n, armies }, out);
-                }
-                if !details.is_empty() {
-                    viewer.post(player, |n| ServerMessage::GameDetails { n, details }, out);
-                }
+            }
+            // Its open meeting's ally's hero's facts (E24 M6 T4b3a, GAM-TEM-003), after its own
+            // heroes': when they are not what it was last told; the meeting's close ends them
+            // in the fold, told nothing.
+            let met = map::game::met_facts(&self.state, self.rules, engine_viewer);
+            if met != viewer.met {
+                facts.extend(met.iter().map(|(hero, now)| FactsTold {
+                    hero: *hero,
+                    facts: Some(now.clone()),
+                }));
+                viewer.met = met;
+            }
+            if !facts.is_empty() {
+                viewer.post(player, |n| ServerMessage::GameFacts { n, facts }, out);
+            }
+            if !armies.is_empty() {
+                viewer.post(player, |n| ServerMessage::GameArmies { n, armies }, out);
+            }
+            if !details.is_empty() {
+                viewer.post(player, |n| ServerMessage::GameDetails { n, details }, out);
             }
             let open = own_battle(&self.state, player);
             let key = open.map(BattleKey::of);
@@ -2622,9 +2644,15 @@ fn choices(
 }
 
 /// The own heroes' facts `observation` holds (E24 M8 T3c), by hero: what its viewer was told of them
-/// by it.
-fn own_facts(observation: &GameObservation) -> Vec<(u16, HeroFacts)> {
+/// by it; all it holds but those of its open meeting's ally's hero `met` (E24 M6 T4b3a), told
+/// apart.
+fn own_facts(
+    observation: &GameObservation,
+    met: Option<&(u16, HeroFacts)>,
+) -> Vec<(u16, HeroFacts)> {
+    let met = met.map(|&(hero, _)| hero);
     (observation.heroes.iter())
+        .filter(|info| Some(info.id) != met)
         .filter_map(|info| info.facts.clone().map(|facts| (info.id, facts)))
         .collect()
 }

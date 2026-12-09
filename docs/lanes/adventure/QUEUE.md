@@ -23,6 +23,15 @@ epic's order (`E12-map-objects.md`, "Increment 2").
 
 ## Inbox
 
+- 2026-12-09 (the map-client sub-lane 1, E24 M6 T4b3a, `map-client/e24-m6-t4b3a`, `cross-lane`
+  with the user's consent; **changed in your crate, for your review; nothing to build**):
+  `h3_game::hero_facts_of(state, rules, hero)`, a hero's facts as its owner has them
+  (`own_facts`' derivation for it alone; `facts.rs`' `derive` split into `derive_one`,
+  `own_parts`, `alliance_of`, `own_facts` and `facts_from` unchanged), and `observe` gives the
+  visitor's owner its open meeting's ally's hero's facts beside its details and army
+  (GAM-TEM-003, GAM-HER-004 amended); the close ends them. Tests in `tests/allies.rs`. No bench
+  workload counts the change (`observe` is outside every `collect`).
+
 - 2026-12-09 (the adventure lane, E12 T14a's scoped verify; **for the lane, a small task**): the
   scoped coverage gate counts 118 regions of `h3-game` executed only by `h3-protocol`'s tests, on
   `master` too (385baa8): `facts.rs` (the map-client lane's E24 M8 T3c to T3e1, `cross-lane`:

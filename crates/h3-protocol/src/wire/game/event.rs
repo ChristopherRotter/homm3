@@ -471,7 +471,7 @@ pub enum AdventureEvent {
         anchor: Pos,
         text: Option<String>,
     },
-    // E12 T15a (v133): a quest object's visit, what it told (its text the client's, by type and
+    // E12 T15a (v134): a quest object's visit, what it told (its text the client's, by type and
     // anchor), the owner's alone.
     QuestShown {
         hero: u16,
@@ -479,7 +479,7 @@ pub enum AdventureEvent {
         anchor: Pos,
         shown: QuestText,
     },
-    // E12 T15a (v133): a quest completed, the owner's alone.
+    // E12 T15a (v134): a quest completed, the owner's alone.
     QuestCompleted {
         hero: u16,
         object_type: u16,
@@ -717,7 +717,7 @@ pub enum ShipyardBlock {
     Taken,
 }
 
-/// What a quest object told its visitor (`h3_adventure::QuestText`; E12 T15a, v133).
+/// What a quest object told its visitor (`h3_adventure::QuestText`; E12 T15a, v134).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum QuestText {
     /// No quest, a completed one or a Seer's Hut's expired one: the hut's empty message.

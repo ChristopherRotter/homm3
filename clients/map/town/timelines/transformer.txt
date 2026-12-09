@@ -1,0 +1,478 @@
+0 top map 63a5e4
+0 cursor 1 1 700 300
+0 due 150
+0 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 shown 0 0 0 0 0 0 0 0 1 1 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 1 0 0
+0 hovered -1
+0 list 0 0
+0 split 0
+0 screen 0 0 800 600 -
+33 cursor 1 1 232 470
+50 screen 0 0 800 600 -
+100 screen 0 0 800 600 -
+150 screen 0 0 800 600 a1ecd5c98d189cf0
+150 top town 64372c
+150 counters 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+150 items 100:6:0 101:2:0 102:2:0 103:2:0 104:2:0 105:2:0 106:2:0 107:2:0 108:2:-1 109:2:-1 110:2:-1 111:2:-1 112:2:-1 113:2:-1 114:2:-1 115:2:1 116:2:1 117:2:1 118:2:1 119:2:1 120:2:1 121:2:1 122:2:-1 123:2:1 124:6:-1 125:2:1 126:6:2 127:6:60 128:6:58 129:6:28 130:6:2 131:2:0 132:2:0 133:6:-1 134:6:-1 135:6:-1 136:6:-1 137:6:-1 138:2:-1 139:2:-1 140:2:1 141:2:1 142:2:1 143:2:1 144:2:1 145:2:1 146:2:1 147:6:-1 148:6:-1 149:6:-1 150:6:8 151:6:-1 152:14:0 153:14:0 154:14:0 155:6:10 156:4:0 157:4:0 158:6:0 159:6:0 160:6:-1 163:4:1 164:2:0 165:2:0 166:2:0 167:2:0 168:2:0 169:2:0 170:2:0 171:2:0 172:2:-1 173:2:-1 174:2:-1 175:2:-1 176:2:-1 177:2:-1 178:2:-1 179:2:-1 1000:6:-1 1001:6:-1 1002:6:-1 1003:6:-1 1004:6:-1 1005:6:-1 1006:6:-1 1007:6:-1 1008:6:-1 1009:6:-1 1010:6:-1 1011:6:-1 1012:6:-1 1013:6:-1 1014:6:-1 1015:6:-1 30720:6:4
+150 label 108 0
+150 label 109 0
+150 label 110 0
+150 label 111 0
+150 label 112 0
+150 label 113 0
+150 label 114 0
+150 label 133 12
+150 label 134 6
+150 label 135 9
+150 label 136 1
+150 label 137 5
+150 label 138 0
+150 label 139 0
+150 label 149 [the map's text]
+150 label 160 500
+150 label 1001 20
+150 label 1002 10
+150 label 1003 20
+150 label 1004 10
+150 label 1005 10
+150 label 1006 10
+150 label 1007 20000
+150 label 1008 [GENRLTXT:63]: 1, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1
+200 screen 0 0 800 600 bfcd33e1301d482b
+250 screen 0 0 800 600 1744468def5bed90
+250 cursor 1 0 232 470
+250 due 300
+250 counters 0 0 0 0 0 0 0 0 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+300 screen 25 0 221 89 270550b2d68b85b3
+300 due 450
+300 counters 0 0 0 0 0 0 0 0 3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+400 screen 100 67 708 568 5befad31e3b7a1a8
+400 top transformer 641694
+400 over 100 67 600 485
+400 over-item 100 6 -1
+400 over-item 101 6 -1 12
+400 over-item 102 6 2
+400 over-item 103 2 1
+400 over-item 104 6 -1 6
+400 over-item 105 6 60
+400 over-item 106 2 1
+400 over-item 107 6 -1 9
+400 over-item 108 6 58
+400 over-item 109 2 1
+400 over-item 110 6 -1 1
+400 over-item 111 6 28
+400 over-item 112 2 1
+400 over-item 113 6 -1 5
+400 over-item 114 6 2
+400 over-item 115 2 1
+400 over-item 116 2 -1
+400 over-item 117 2 0
+400 over-item 118 2 1
+400 over-item 119 2 -1
+400 over-item 120 2 0
+400 over-item 121 2 1
+400 over-item 122 6 -1
+400 over-item 123 6 0
+400 over-item 124 2 1
+400 over-item 125 6 -1
+400 over-item 126 6 0
+400 over-item 127 2 1
+400 over-item 128 6 -1
+400 over-item 129 6 0
+400 over-item 130 2 1
+400 over-item 131 6 -1
+400 over-item 132 6 0
+400 over-item 133 2 1
+400 over-item 134 6 -1
+400 over-item 135 6 0
+400 over-item 136 2 1
+400 over-item 137 6 -1
+400 over-item 138 6 0
+400 over-item 139 2 1
+400 over-item 140 6 -1
+400 over-item 141 6 0
+400 over-item 142 2 1
+400 over-item 143 6 0
+400 over-item 144 38 0
+400 over-item 145 6 0
+400 over-item 146 6 -1
+429 screen 232 290 302 488 52cb9e16b43e3e02
+429 cursor 1 0 292 290
+600 screen 145 176 443 539 107cd1a75678868c
+600 over 100 67 600 485
+600 over-item 100 6 -1
+600 over-item 101 6 -1 12
+600 over-item 102 6 2
+600 over-item 103 6 1
+600 over-item 104 6 -1 6
+600 over-item 105 6 60
+600 over-item 106 2 1
+600 over-item 107 6 -1 9
+600 over-item 108 6 58
+600 over-item 109 2 1
+600 over-item 110 6 -1 1
+600 over-item 111 6 28
+600 over-item 112 2 1
+600 over-item 113 6 -1 5
+600 over-item 114 6 2
+600 over-item 115 2 1
+600 over-item 116 2 -1
+600 over-item 117 2 0
+600 over-item 118 2 1
+600 over-item 119 2 -1
+600 over-item 120 2 0
+600 over-item 121 2 1
+600 over-item 122 6 -1
+600 over-item 123 6 0
+600 over-item 124 2 1
+600 over-item 125 6 -1
+600 over-item 126 6 0
+600 over-item 127 2 1
+600 over-item 128 6 -1
+600 over-item 129 6 0
+600 over-item 130 2 1
+600 over-item 131 6 -1
+600 over-item 132 6 0
+600 over-item 133 2 1
+600 over-item 134 6 -1
+600 over-item 135 6 0
+600 over-item 136 2 1
+600 over-item 137 6 -1
+600 over-item 138 6 0
+600 over-item 139 2 1
+600 over-item 140 6 -1
+600 over-item 141 6 0
+600 over-item 142 2 1
+600 over-item 143 6 0
+600 over-item 144 38 0
+600 over-item 145 6 0
+600 over-item 146 6 -1 [GENRLTXT:482]
+627 screen 174 208 302 308 e24322063a9f6cb5
+627 cursor 1 0 174 208
+700 screen 145 176 502 539 165dba45701a676c
+700 over 100 67 600 485
+700 over-item 100 6 -1
+700 over-item 101 2 -1 12
+700 over-item 102 2 2
+700 over-item 103 2 1
+700 over-item 104 6 -1 6
+700 over-item 105 6 60
+700 over-item 106 2 1
+700 over-item 107 6 -1 9
+700 over-item 108 6 58
+700 over-item 109 2 1
+700 over-item 110 6 -1 1
+700 over-item 111 6 28
+700 over-item 112 2 1
+700 over-item 113 6 -1 5
+700 over-item 114 6 2
+700 over-item 115 2 1
+700 over-item 116 2 -1
+700 over-item 117 2 0
+700 over-item 118 2 1
+700 over-item 119 2 -1
+700 over-item 120 2 0
+700 over-item 121 2 1
+700 over-item 122 6 -1 12
+700 over-item 123 6 2
+700 over-item 124 2 1
+700 over-item 125 6 -1
+700 over-item 126 6 0
+700 over-item 127 2 1
+700 over-item 128 6 -1
+700 over-item 129 6 0
+700 over-item 130 2 1
+700 over-item 131 6 -1
+700 over-item 132 6 0
+700 over-item 133 2 1
+700 over-item 134 6 -1
+700 over-item 135 6 0
+700 over-item 136 2 1
+700 over-item 137 6 -1
+700 over-item 138 6 0
+700 over-item 139 2 1
+700 over-item 140 6 -1
+700 over-item 141 6 0
+700 over-item 142 2 1
+700 over-item 143 6 0
+700 over-item 144 6 0
+700 over-item 145 6 0
+700 over-item 146 6 -1 [GENRLTXT:490]
+726 screen 174 208 472 226 0c564bcbf5df84a5
+726 cursor 1 0 462 208
+825 screen 462 208 480 233 48d026cb663f042c
+825 cursor 1 0 470 215
+900 screen 145 274 502 542 62d6df6f216d64f5
+900 over 100 67 600 485
+900 over-item 100 6 -1
+900 over-item 101 2 -1 12
+900 over-item 102 2 2
+900 over-item 103 2 1
+900 over-item 104 6 -1 6
+900 over-item 105 6 60
+900 over-item 106 2 1
+900 over-item 107 6 -1 9
+900 over-item 108 6 58
+900 over-item 109 2 1
+900 over-item 110 6 -1 1
+900 over-item 111 6 28
+900 over-item 112 6 1
+900 over-item 113 6 -1 5
+900 over-item 114 6 2
+900 over-item 115 2 1
+900 over-item 116 2 -1
+900 over-item 117 2 0
+900 over-item 118 2 1
+900 over-item 119 2 -1
+900 over-item 120 2 0
+900 over-item 121 2 1
+900 over-item 122 6 -1 12
+900 over-item 123 6 2
+900 over-item 124 2 1
+900 over-item 125 6 -1
+900 over-item 126 6 0
+900 over-item 127 2 1
+900 over-item 128 6 -1
+900 over-item 129 6 0
+900 over-item 130 2 1
+900 over-item 131 6 -1
+900 over-item 132 6 0
+900 over-item 133 2 1
+900 over-item 134 6 -1
+900 over-item 135 6 0
+900 over-item 136 2 1
+900 over-item 137 6 -1
+900 over-item 138 6 0
+900 over-item 139 2 1
+900 over-item 140 6 -1
+900 over-item 141 6 0
+900 over-item 142 2 1
+900 over-item 143 6 0
+900 over-item 144 6 0
+900 over-item 145 6 0
+900 over-item 146 6 -1 [GENRLTXT:482]
+924 screen 174 215 480 324 3f81ca932325e18e
+924 cursor 1 0 174 306
+1000 screen 145 176 528 542 2621d4c2f4771159
+1000 over 100 67 600 485
+1000 over-item 100 6 -1
+1000 over-item 101 2 -1 12
+1000 over-item 102 2 2
+1000 over-item 103 2 1
+1000 over-item 104 6 -1 6
+1000 over-item 105 6 60
+1000 over-item 106 2 1
+1000 over-item 107 6 -1 9
+1000 over-item 108 6 58
+1000 over-item 109 2 1
+1000 over-item 110 6 -1 12
+1000 over-item 111 6 2
+1000 over-item 112 2 1
+1000 over-item 113 6 -1 5
+1000 over-item 114 6 2
+1000 over-item 115 2 1
+1000 over-item 116 2 -1
+1000 over-item 117 2 0
+1000 over-item 118 2 1
+1000 over-item 119 2 -1
+1000 over-item 120 2 0
+1000 over-item 121 2 1
+1000 over-item 122 6 -1 1
+1000 over-item 123 6 28
+1000 over-item 124 2 1
+1000 over-item 125 6 -1
+1000 over-item 126 6 0
+1000 over-item 127 2 1
+1000 over-item 128 6 -1
+1000 over-item 129 6 0
+1000 over-item 130 2 1
+1000 over-item 131 6 -1
+1000 over-item 132 6 0
+1000 over-item 133 2 1
+1000 over-item 134 6 -1
+1000 over-item 135 6 0
+1000 over-item 136 2 1
+1000 over-item 137 6 -1
+1000 over-item 138 6 0
+1000 over-item 139 2 1
+1000 over-item 140 6 -1
+1000 over-item 141 6 0
+1000 over-item 142 2 1
+1000 over-item 143 6 0
+1000 over-item 144 6 0
+1000 over-item 145 6 0
+1000 over-item 146 6 -1 [GENRLTXT:490]
+1023 screen 174 208 472 324 78c8b57ab478a8ed
+1023 cursor 1 0 462 208
+1100 screen 273 176 528 542 acc8f9738ae971a2
+1100 over 100 67 600 485
+1100 over-item 100 6 -1
+1100 over-item 101 2 -1 12
+1100 over-item 102 2 2
+1100 over-item 103 2 1
+1100 over-item 104 6 -1 6
+1100 over-item 105 6 60
+1100 over-item 106 2 1
+1100 over-item 107 6 -1 9
+1100 over-item 108 6 58
+1100 over-item 109 6 1
+1100 over-item 110 6 -1 12
+1100 over-item 111 6 2
+1100 over-item 112 2 1
+1100 over-item 113 6 -1 5
+1100 over-item 114 6 2
+1100 over-item 115 2 1
+1100 over-item 116 2 -1
+1100 over-item 117 2 0
+1100 over-item 118 2 1
+1100 over-item 119 2 -1
+1100 over-item 120 2 0
+1100 over-item 121 2 1
+1100 over-item 122 6 -1 1
+1100 over-item 123 6 28
+1100 over-item 124 2 1
+1100 over-item 125 6 -1
+1100 over-item 126 6 0
+1100 over-item 127 2 1
+1100 over-item 128 6 -1
+1100 over-item 129 6 0
+1100 over-item 130 2 1
+1100 over-item 131 6 -1
+1100 over-item 132 6 0
+1100 over-item 133 2 1
+1100 over-item 134 6 -1
+1100 over-item 135 6 0
+1100 over-item 136 2 1
+1100 over-item 137 6 -1
+1100 over-item 138 6 0
+1100 over-item 139 2 1
+1100 over-item 140 6 -1
+1100 over-item 141 6 0
+1100 over-item 142 2 1
+1100 over-item 143 6 0
+1100 over-item 144 6 0
+1100 over-item 145 6 0
+1100 over-item 146 6 -1 [GENRLTXT:482]
+1122 screen 340 208 472 226 26dc87fde85e8dfe
+1122 cursor 1 0 340 208
+1200 screen 297 176 575 542 e24b5722b6a70025
+1200 over 100 67 600 485
+1200 over-item 100 6 -1
+1200 over-item 101 2 -1 12
+1200 over-item 102 2 2
+1200 over-item 103 2 1
+1200 over-item 104 6 -1 6
+1200 over-item 105 6 60
+1200 over-item 106 2 1
+1200 over-item 107 2 -1 9
+1200 over-item 108 2 58
+1200 over-item 109 2 1
+1200 over-item 110 6 -1 12
+1200 over-item 111 6 2
+1200 over-item 112 2 1
+1200 over-item 113 6 -1 5
+1200 over-item 114 6 2
+1200 over-item 115 2 1
+1200 over-item 116 2 -1
+1200 over-item 117 2 0
+1200 over-item 118 2 1
+1200 over-item 119 2 -1
+1200 over-item 120 2 0
+1200 over-item 121 2 1
+1200 over-item 122 6 -1 1
+1200 over-item 123 6 28
+1200 over-item 124 2 1
+1200 over-item 125 6 -1 9
+1200 over-item 126 6 58
+1200 over-item 127 2 1
+1200 over-item 128 6 -1
+1200 over-item 129 6 0
+1200 over-item 130 2 1
+1200 over-item 131 6 -1
+1200 over-item 132 6 0
+1200 over-item 133 2 1
+1200 over-item 134 6 -1
+1200 over-item 135 6 0
+1200 over-item 136 2 1
+1200 over-item 137 6 -1
+1200 over-item 138 6 0
+1200 over-item 139 2 1
+1200 over-item 140 6 -1
+1200 over-item 141 6 0
+1200 over-item 142 2 1
+1200 over-item 143 6 0
+1200 over-item 144 6 0
+1200 over-item 145 6 0
+1200 over-item 146 6 -1 [GENRLTXT:492]
+1221 screen 340 208 556 226 e73854394b9bd8fa
+1221 cursor 1 0 546 208
+1320 screen 546 208 560 233 90343f1ede2c7d5d
+1320 cursor 1 0 550 215
+1400 screen 262 176 538 542 5f2d0357fad5dc6a
+1400 over 100 67 600 485
+1400 over-item 100 6 -1
+1400 over-item 101 2 -1 12
+1400 over-item 102 2 2
+1400 over-item 103 2 1
+1400 over-item 104 6 -1 6
+1400 over-item 105 6 60
+1400 over-item 106 2 1
+1400 over-item 107 2 -1 9
+1400 over-item 108 2 58
+1400 over-item 109 2 1
+1400 over-item 110 6 -1 12
+1400 over-item 111 6 2
+1400 over-item 112 2 1
+1400 over-item 113 6 -1 5
+1400 over-item 114 6 2
+1400 over-item 115 2 1
+1400 over-item 116 2 -1
+1400 over-item 117 2 0
+1400 over-item 118 2 1
+1400 over-item 119 2 -1
+1400 over-item 120 2 0
+1400 over-item 121 2 1
+1400 over-item 122 6 -1 1
+1400 over-item 123 6 70
+1400 over-item 124 2 1
+1400 over-item 125 6 -1 9
+1400 over-item 126 6 58
+1400 over-item 127 2 1
+1400 over-item 128 6 -1
+1400 over-item 129 6 0
+1400 over-item 130 2 1
+1400 over-item 131 6 -1
+1400 over-item 132 6 0
+1400 over-item 133 2 1
+1400 over-item 134 6 -1
+1400 over-item 135 6 0
+1400 over-item 136 2 1
+1400 over-item 137 6 -1
+1400 over-item 138 6 0
+1400 over-item 139 2 1
+1400 over-item 140 6 -1
+1400 over-item 141 6 0
+1400 over-item 142 2 1
+1400 over-item 143 6 0
+1400 over-item 144 6 0
+1400 over-item 145 6 0
+1400 over-item 146 6 -1 [HELP:591]
+1419 screen 400 215 560 517 0140a6a4f3016bf9
+1419 cursor 1 0 400 499
+1700 screen 21 0 708 571 3729bc203fe91fd9
+1700 top town 64372c
+1700 due 1850
+1700 counters 0 0 0 0 0 0 0 0 6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+1700 item 126 6 70
+1700 item 129 6 2
+1700 item 133 6 -1 1
+1700 item 136 6 -1 12
+1700 item 151 6 -1 [other: 6 characters][CRTRAITS:2.1][other: 10 characters]
+1716 screen 400 499 534 517 9631d6e7b6a478a1
+1716 cursor 1 0 524 499
+1850 screen 21 0 221 89 e0751d4334bcdd0e
+1850 due 2000
+1850 counters 0 0 0 0 0 0 0 0 7 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+2000 screen 22 0 221 89 a404b9a413ba2bf6
+2000 due 2150
+2000 counters 0 0 0 0 0 0 0 0 8 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0

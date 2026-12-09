@@ -1,0 +1,68 @@
+commands = [
+    "0 move 3 14,24,0",
+    "0 move 3 13,24,0",
+    "0 move 4 14,24,0",
+    "0 move 4 15,24,0 16,24,0",
+    "0 end-turn",
+    "1 move 7 14,24,0",
+    "1 end-turn",
+]
+checkpoints = [
+    "0xe9d51f8669bf77cf",
+    "0x2c60b027044fc88f",
+    "0x412667ad7f529ccd",
+    "0x6cc0907e49d93d38",
+    "0xc114622971699e2d",
+    "0x348f446af68b3f0f",
+    "0x599d9f29be38d34a",
+]
+
+[replay]
+format = 39
+engine = "0.1.0"
+seed = "1"
+difficulty = 1
+packs = [
+    [
+    "base",
+    "harvest-1",
+],
+    [
+    "ab",
+    "harvest-1",
+],
+    [
+    "sod",
+    "harvest-1",
+],
+]
+profile = "base:faithful"
+ruleset_hash = "0xd73c5ec87b1153bf"
+adventure_ruleset_hash = "0x22b88c929bdb0238"
+town_ruleset_hash = "0xdef45c515bcabb29"
+rng = "xoshiro256starstar+splitmix64"
+rng_version = 1
+hash = "fnv1a64-le"
+hash_version = 1
+game_state_hash_version = 48
+adventure_state_hash_version = 34
+checkpoint_every = 1
+
+[map]
+path = "fixtures/maps/e09-travel-36.h3m"
+hash = "0x6cc405f9742db966"
+import_version = 37
+
+[result]
+day = 2
+final_hash = "0x599d9f29be38d34a"
+
+[[players]]
+colour = 0
+human = true
+faction = 0
+
+[[players]]
+colour = 1
+human = true
+faction = 7

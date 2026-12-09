@@ -248,7 +248,7 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
             object_type: ty(object_type),
             anchor: pos_back(anchor),
         },
-        // E12 T15a (v133).
+        // E12 T15a (v134).
         A::QuestShown {
             hero,
             object_type,
@@ -2133,7 +2133,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             object_type: ty,
             anchor: at,
         },
-        // E12 T15a (v133): a quest's visit, every text, and its completion.
+        // E12 T15a (v134): a quest's visit, every text, and its completion.
         K::QuestShown {
             hero,
             object_type: ty,

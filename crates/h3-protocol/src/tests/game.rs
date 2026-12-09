@@ -766,7 +766,7 @@ fn amounts_back(a: &[Amount]) -> Vec<(h3_content::ResourceId, u32)> {
         .collect()
 }
 
-// E12 T15a (v133): a Seer's Hut's reward record.
+// E12 T15a (v134): a Seer's Hut's reward record.
 fn reward_back(r: &Reward) -> h3_adventure::RewardRecord {
     h3_adventure::RewardRecord {
         hero: h3_heroes::HeroReward {
@@ -1595,7 +1595,7 @@ fn every_decision() -> Vec<DecisionView> {
             creature: Handle::from_raw(9),
             count_word: 3,
         },
-        // E12 T15a (v133): a quest's question, without a reward and with one of every part.
+        // E12 T15a (v134): a quest's question, without a reward and with one of every part.
         EngineOfferKind::Quest {
             reward: None,
             price: Vec::new(),

@@ -1086,6 +1086,32 @@
 //! - `town-heroes-upgrade-s1`: the Vault's Centaurs upgraded to Centaur Captains in its garrison and
 //!   in the Ranger's army (TWN-UPG-001).
 //!
+//! **Travel and the Grail** (E09 T84; the town epic's design note §156, increment 8), on
+//! `fixtures/maps/e09-travel-36.h3m`: red's Castle "Keep" 0 and Rampart "Grove" 1 (the Spirit
+//! Guardian) at the same distance from the Wizard 0 (Town Portal, Basic Earth Magic), red's
+//! Infernos "Pyre" 2 and "Ember" 3 with the Castle Gate (Ember with Mage Guild 1, the Demoniac 2
+//! Pyre's visitor), blue's Fortress "Warren" 4; red's Wizard 1 (Town Portal, Expert Earth Magic),
+//! the Rangers 3 and 4 either side of the first of three Obelisks and blue's Beastmaster 7 below
+//! it, red's Knight 5 below the Grail (its object's tile, radius 0), red's Barbarian 6 carrying a
+//! Grail beside thirty Gnolls. Scripted, each with `h3-map`'s test in `travel_map.rs` that plays
+//! its commands and checks what it shows, recorded with `h3 adventure run --map
+//! fixtures/maps/e09-travel-36.h3m --seed 1 --checkpoint-every 1 --script <script> --record
+//! <replay>`:
+//!
+//! - `travel-portal-s1`: the Wizard 0's Town Portal without a target to Keep, the first in town
+//!   order of its two nearest towns, for 300 points (a next cast there refused: occupied); the
+//!   Wizard 1's at Expert to Grove, not its nearest town, for 200 (TWN-TPT-001 to -003).
+//! - `travel-gate-s1`: Pyre's visitor through the Castle Gate to Ember, free, learning the guild's
+//!   first level, and back (TWN-CGT-001).
+//! - `travel-obelisks-s1`: the Ranger 3's first visit of the first Obelisk, the Ranger 4's repeat
+//!   and its first visit of the second, red's count 2 of 3; blue's first visit of the first, its
+//!   count 1 (TWN-OBL-001, TWN-VEW-007).
+//! - `travel-grail-s1`: the Knight onto the Grail's tile on day 1, its dig on day 2 finds it (red
+//!   the finder), on day 3 into Keep, whose hall builds the Colossus (building 21) with it: +2
+//!   morale in every red hero's facts beside Grove's +2 luck (TWN-DIG-001, TWN-GRB-001, -002).
+//! - `travel-grail-lost-s1`: the Barbarian attacks the Gnolls and retreats: its Grail leaves the
+//!   game (TWN-GRB-003).
+//!
 //! **Teams** (E10 T6b; increment 1's design note `E10-design.md` §17), on
 //! `fixtures/maps/e10-teams-36.h3m` (written by `h3_map::writer`; `fixtures/maps/README.md`): Red
 //! and Blue allied humans holding a town each, Tan the computer's with a hero and no town.

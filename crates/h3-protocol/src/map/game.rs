@@ -89,6 +89,19 @@ pub fn facts(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> Vec<(u16
     facts_from(rules, &h3_game::FactsInputs::of(state, rules, player))
 }
 
+/// `viewer`'s open meeting's ally's hero with its facts, on the wire (`h3_game::hero_facts_of`;
+/// E24 M6 T4b3a, GAM-TEM-003): what [`observe`] gives as that hero's `HeroInfo::facts`; none
+/// without such a meeting (or for a hero whose details break the hero model).
+pub fn met_facts(
+    state: &GameState,
+    rules: &GameRuleset,
+    viewer: Viewer,
+) -> Option<(u16, HeroFacts)> {
+    let Viewer::Player(player) = viewer;
+    let hero = state.meeting_ally_of(player)?;
+    h3_game::hero_facts_of(state, rules, hero).map(|facts| (hero.raw(), hero_facts(&facts)))
+}
+
 /// The own heroes' facts made of `inputs`, on the wire, by hero (`h3_game::facts_from`; E24 M8
 /// T3c).
 pub fn facts_from(rules: &GameRuleset, inputs: &h3_game::FactsInputs) -> Vec<(u16, HeroFacts)> {
@@ -869,7 +882,7 @@ fn offer(o: &EngineOffer, guards: Option<&EngineGuardsSeen>) -> Offer {
     }
 }
 
-/// A reward record on the wire (E12 T15a, v133).
+/// A reward record on the wire (E12 T15a, v134).
 fn reward(r: &RewardRecord) -> Reward {
     let RewardRecord {
         hero:

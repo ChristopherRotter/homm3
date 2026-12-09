@@ -83,6 +83,10 @@ mod casts;
 /// towns' layer, drawn apart from [`plan`], and their cover test.
 mod services;
 mod trades;
+/// Travel and the Grail in the plans (E09 T84, the town epic's design note §156): Town Portal's
+/// casters, the gated Infernos, the Obelisks, the buried Grail and its carriers, drawn with the
+/// service towns; their oracles and their cover test.
+mod travel;
 /// The walk streamed and stopped in the plans (F5): every move walked too, and stopped.
 mod walks;
 pub(super) use casts::{spell_plan, spell_steps};
@@ -158,8 +162,9 @@ pub(super) const BLOCKER_CLASS: u32 = 118;
 /// visitables ([`BONUSES`]); then (E08 T125b2a, increment 13's design note §17) the creature banks
 /// ([`BANKS`]); then (E09 T40b, the town epic's design note §78) the adventure map's Tavern and the
 /// Den of Thieves ([`TAVERNS`]); then (E08 T135b2, increment 14's design note §18) the trades and
-/// services ([`TRADES`]).
-pub(super) const KINDS: [(u32, u32, Option<u32>); 142] = [
+/// services ([`TRADES`]); then (E09 T84, the town epic's design note §156) the Obelisk and the
+/// Grail ([`TRAVEL`]).
+pub(super) const KINDS: [(u32, u32, Option<u32>); 144] = [
     (BLOCKER_CLASS, 0, None),
     (79, 0, Some(0)),
     (79, 6, Some(3)),
@@ -302,6 +307,8 @@ pub(super) const KINDS: [(u32, u32, Option<u32>); 142] = [
     (2, 0, None),
     (35, 0, None),
     (106, 0, None),
+    (57, 0, None),
+    (36, 0, None),
 ];
 /// Increment 7's kinds in [`KINDS`] (E08 T64b, increment 7's design note §16): the first of them,
 /// and how many. In order: the Arena, Centaur's Axe, a Pandora's Box (experience, gold, Magic Arrow
@@ -554,6 +561,17 @@ pub(super) const TRADE_OBJECTS: [usize; 7] = {
 /// second and third): an RoE plan lays out the Trading Post (99) for either.
 pub(super) const AB_TRADES: [usize; 2] = [TRADE_OBJECTS[1], TRADE_OBJECTS[2]];
 
+/// The town epic's increment 8 kinds in [`KINDS`] (E09 T84, the town epic's design note §156):
+/// the first of them, and how many. In order: the Obelisk (57; TWN-OBL-001), one tile blocked and
+/// entered (the original's template, `AvXOblG`), no body; and the Grail (36; TWN-GRL-001), which
+/// neither blocks nor is visited, its body's radius 0, so that the Grail lies buried on its tile
+/// with no draw. The plans lay them out from [`travel::Travel`].
+pub(super) const TRAVEL: (usize, usize) = (142, 2);
+/// The Obelisk's object ([`TRAVEL`]' first kind).
+pub(super) const OBELISK_OBJECT: usize = BLOCKERS.len() * TRAVEL.0;
+/// The Grail's object ([`TRAVEL`]' second kind).
+pub(super) const GRAIL_OBJECT: usize = BLOCKERS.len() * (TRAVEL.0 + 1);
+
 /// Whether an object of kind `kind` is ownable, its owner at load from the plan's
 /// [`Plan::owners`]: [`OWNABLE`]'s (E08 T86b1) and (E08 T96b1) a dwelling or a random dwelling of
 /// [`DWELLINGS`] (not the camp), as the import's ownable kinds (ADV-OWN-001).
@@ -653,7 +671,8 @@ pub(super) type Mask = &'static [(u8, u8)];
 /// templates (two tiles of a row, visited on the left one for the Tavern, on the anchor for the
 /// Den: [`TAVERN_OBJECT`], [`DEN_OBJECT`]); (E08 T135b2) the trades' and services' (two tiles of a
 /// row entered on the anchor, the factory's on the left one, the Freelancer's Guild's three
-/// entered on the middle one: [`TRADE_OBJECTS`]).
+/// entered on the middle one: [`TRADE_OBJECTS`]); (E09 T84) the Obelisk's one tile, blocked and
+/// visited, and nothing of the Grail's ([`TRAVEL`]).
 pub(super) fn masks(object: usize) -> (Mask, Mask) {
     let (class, subclass, _) = KINDS[object / BLOCKERS.len()];
     match (class, subclass) {
@@ -666,7 +685,7 @@ pub(super) fn masks(object: usize) -> (Mask, Mask) {
         _ => {}
     }
     match class {
-        54 | 26 | 8 | 29 | 82 | 86 | 59 | 43 | 44 | 45 => (&[(0, 0)], &[(0, 0)]),
+        54 | 26 | 8 | 29 | 82 | 86 | 59 | 43 | 44 | 45 | 57 => (&[(0, 0)], &[(0, 0)]),
         30 | 38 | 49 | 11 | 52 | 92 => (&[(0, 0)], &[(0, 0)]),
         14 | 28 | 96 | 95 => (&[(0, 0), (1, 0)], &[(1, 0)]),
         64 | 94 | 97 => (&[(0, 0), (1, 0)], &[(0, 0)]),
@@ -685,7 +704,7 @@ pub(super) fn masks(object: usize) -> (Mask, Mask) {
         99 | 221 | 7 | 2 | 35 => (&[(0, 0), (1, 0)], &[(0, 0)]),
         106 => (&[(0, 0), (1, 0)], &[(1, 0)]),
         213 => (&[(0, 0), (1, 0), (2, 0)], &[(1, 0)]),
-        21 | 46 | 225 => (&[], &[]),
+        21 | 46 | 225 | 36 => (&[], &[]),
         _ => BLOCKERS[object % BLOCKERS.len()],
     }
 }
@@ -706,6 +725,10 @@ fn body(kind: usize, v: Version, identifier: u32) -> Body {
     }
     if kind == SEA.0 + 6 {
         return Body::Sign(Text(b"Ahoy".to_vec()));
+    }
+    // E09 T84: the Grail of radius 0, buried on its tile (TWN-GRL-001).
+    if kind == TRAVEL.0 + 1 {
+        return Body::Grail { radius: 0 };
     }
     if let Some(&(_, count, disposition, never_flees, gold)) = MONSTERS.iter().find(|m| m.0 == kind)
     {
@@ -1049,6 +1072,11 @@ pub(super) struct Plan {
     /// (E08 T144b; increment 15's design note §17) The casters ([`casts::spell_plan`]): heroes
     /// with a Spell Book and some of the five adventure spells, laid out with the heroes.
     pub(super) casters: Vec<casts::Caster>,
+    /// (E09 T84; the town epic's design note §156) Travel and the Grail ([`travel::Travel`], drawn
+    /// apart from [`plan`] with the service towns, [`services::service_plan`]): Town Portal's
+    /// casters, laid out with the heroes; the Obelisks and the buried Grail, laid out after the
+    /// towns ([`travel::travel_laid_out`]). Its towns are the plan's ([`Plan::towns`]).
+    pub(super) travel: travel::Travel,
 }
 
 /// A plan's map garrison (E08 T116b1; increment 12's design note §16; ADV-GAR-001): where it
@@ -1635,6 +1663,7 @@ pub(super) fn plan() -> impl Strategy<Value = Plan> {
                     taverns: Vec::new(),
                     trades: Vec::new(),
                     casters: Vec::new(),
+                    travel: travel::Travel::default(),
                 }
             },
         )
@@ -2164,6 +2193,8 @@ pub(super) fn lay_out(plan: &Plan) -> RawMap {
     let used = used.chain(plan.taverns.iter().map(|&(_, o)| o));
     // E08 T135b2: the trades' and services'.
     let used = used.chain(plan.trades.iter().map(|&(_, o)| o));
+    // E09 T84: the Obelisk's and the Grail's.
+    let used = used.chain(travel::objects(&plan.travel));
     let used = used.map(|o| o + 1).max().unwrap_or(0);
     m.templates.extend((0..used.max(BLOCKERS.len())).map(|o| {
         let (blocked, visitable) = masks(o);
@@ -2336,6 +2367,8 @@ pub(super) fn lay_out(plan: &Plan) -> RawMap {
     garrisons_laid_out(&mut m, plan, &heroes, &owners, &mut covered);
     bonuses_laid_out(&mut m, plan, &heroes, &mut covered);
     let watered = towns_laid_out(&mut m, plan, &heroes, &owners, &mut covered);
+    // E09 T84: the Obelisks and the Grail after the towns, which keep their tiles.
+    travel::travel_laid_out(&mut m, plan, &heroes, &mut covered);
     boats_laid_out(&mut m, &boats, watered, &mut covered);
     // E08 T42: the hero with Nomads (AB and SoD know the creature).
     let nomads = plan
@@ -2384,7 +2417,15 @@ pub(super) fn lay_out(plan: &Plan) -> RawMap {
             .map_or(&[][..], |_| &ELIXIR_PARTS[..]);
         // E08 T144b: a caster wears a Spell Book with its adventure spells of its own.
         let caster = casts::caster_of(plan, usize::from(index), heroes.len());
-        let book = skills.is_some() || (index == 0 && exchange.is_some()) || caster.is_some();
+        // E09 T84: Town Portal's caster on a SoD map, with Earth Magic at its level, if any.
+        let portal = travel::portal_of(plan, usize::from(index), heroes.len());
+        if let Some(portal) = portal {
+            travel::with_earth(skills.get_or_insert_with(Vec::new), portal.earth);
+        }
+        let book = skills.is_some()
+            || (index == 0 && exchange.is_some())
+            || caster.is_some()
+            || portal.is_some();
         let own = backpack.is_some() || book || !worn_kit.is_empty();
         let artifacts = own.then(|| {
             let mut worn = vec![None; v.artifact_slots()];
@@ -2408,7 +2449,8 @@ pub(super) fn lay_out(plan: &Plan) -> RawMap {
         let mate_spells = mate_spells.iter().map(|&i| MATE_SPELLS[i]);
         let cast_spells = caster.map_or(&[][..], |c| &c.spells[..]);
         let cast_spells = cast_spells.iter().map(|&i| casts::ADVENTURE_SPELLS[i]);
-        let own: Vec<u8> = mate_spells.chain(cast_spells).collect();
+        let portal_spell = portal.map(|_| travel::TOWN_PORTAL);
+        let own: Vec<u8> = mate_spells.chain(cast_spells).chain(portal_spell).collect();
         let spells = (v == Version::Sod && !own.is_empty()).then(|| {
             let mut bits = vec![0u8; 9];
             for spell in own {
@@ -2420,8 +2462,10 @@ pub(super) fn lay_out(plan: &Plan) -> RawMap {
         let spell = (v == Version::Ab)
             .then(|| caster.map_or(u8::MAX, |c| casts::ADVENTURE_SPELLS[c.spells[0]]));
         let primary_skills = caster
+            .map(|c| c.knowledge)
+            .or(portal.map(|p| p.knowledge))
             .filter(|_| v == Version::Sod)
-            .map(|c| [1, 1, 1, c.knowledge]);
+            .map(|knowledge| [1, 1, 1, knowledge]);
         let owner = if mated.is_some() {
             0
         } else {
@@ -6114,6 +6158,10 @@ fn check_legal(
             && !levelling
             && !fighting;
         check_cast_targets(state, rules, player, ready)?;
+        // E09 T84: each Town Portal at a queried town, probed (TWN-TPT-001 to -003).
+        if ready {
+            travel::check_portal_targets(state, rules, player)?;
+        }
         for (hero, reach) in reaches {
             let moves = legal_moves(state, rules, Actor::Player(player), *hero);
             let own = me
@@ -6482,6 +6530,8 @@ fn check_casts(
             points(&probe),
             points(state).map(|mana| mana.saturating_sub(cost))
         );
+        // E09 T84: a Town Portal below Advanced, by an independent reading (TWN-TPT-001 to -003).
+        travel::check_portal(rules, (state, &probe), command, &events)?;
     }
     Ok(())
 }
@@ -10883,8 +10933,15 @@ fn check_towns(
             }
             prop_assert_eq!(new.built(), standing.built());
             prop_assert_eq!(new.forbidden(), old.forbidden());
+            // E09 T84: the Grail's building reads no day's mark (TWN-GRB-001), and sets it.
+            let grail = (part.town(old.faction()).unwrap().building(built[0].0))
+                .is_some_and(|b| b.roles.grail);
             if commanded {
-                prop_assert!(!old.built_today() && new.built_today(), "{:?}", town);
+                prop_assert!(
+                    (grail || !old.built_today()) && new.built_today(),
+                    "{:?}",
+                    town
+                );
             } else {
                 let mark = old.built_today() && !day_started;
                 prop_assert_eq!(new.built_today(), mark, "{:?} marked by an event", town);
@@ -12136,7 +12193,7 @@ fn check_battle_end(
             prop_assert_eq!(b, a);
         }
     }
-    check_heroes_after_battle(rules, (before, after), events, heroes)
+    check_heroes_after_battle(rules, (before, after), events, (heroes, result))
 }
 
 /// The unowned side's part of [`check_battle_end`]: the object fought is the one visited at the
@@ -13727,12 +13784,14 @@ fn experience_cap(rules: &GameRuleset, state: &GameState, level: u8) -> u32 {
 /// battle (a guarded object's, an event's; GAM-DEC-007), applied in the order told with its
 /// levels, every battle hero's bonuses end (GAM-BAT-014), and an artifact appears only as one an
 /// object that left the map held (a guarded artifact's, a monster's treasure, ADV-MON-011) or (E08
-/// T125b2a) one drawn for a creature bank looted in the command (ADV-BNK-005).
+/// T125b2a) one drawn for a creature bank looted in the command (ADV-BNK-005). (E09 T84) A hero
+/// of a side that did not win (both after a draw) carrying the Grail loses one, which leaves the
+/// game (TWN-GRB-003: never captured).
 fn check_heroes_after_battle(
     rules: &GameRuleset,
     (before, after): (&GameState, &GameState),
     events: &[GameEvent],
-    heroes: [Option<HeroId>; 2],
+    (heroes, result): ([Option<HeroId>; 2], BattleResult),
 ) -> Result<(), TestCaseError> {
     let fought: Vec<HeroId> = heroes.iter().flatten().copied().collect();
     for event in events {
@@ -13918,6 +13977,21 @@ fn check_heroes_after_battle(
         let at = held.iter().position(|&i| i == item);
         prop_assert!(at.is_some(), "{:?} appeared", item);
         held.remove(at.unwrap());
+    }
+    // E09 T84: one Grail of each hero of a side that did not win leaves the game (TWN-GRB-003).
+    let grail = rules.core().grail_artifact().map(|a| (a.raw(), None));
+    let carries = |id: HeroId| {
+        let d = before.hero(id).unwrap();
+        (d.worn.iter().flatten().chain(&d.backpack))
+            .any(|i| Some((i.artifact.raw(), i.spell.map(|s| s.raw()))) == grail)
+    };
+    for (side, hero) in heroes.iter().enumerate() {
+        let lost = result.winner().map(|w| w.index()) != Some(side);
+        if let Some(hero) = hero.filter(|&id| lost && carries(id)) {
+            let at = gone.iter().position(|&i| Some(i) == grail);
+            prop_assert!(at.is_some(), "{:?} kept its Grail", hero);
+            gone.remove(at.unwrap());
+        }
     }
     for (artifact, _) in gone {
         let lost = rules
@@ -15067,6 +15141,8 @@ proptest! {
         check_resolved(rules, &m, &state)?;
         // E08 T106b1: the channels as the plan laid the teleporters out, the build's for the game.
         check_channels(&m, &state)?;
+        // E09 T84: the Obelisks numbered (TWN-OBL-001).
+        travel::check_numbered(rules, &state)?;
         let channels = state.adventure().map().channels().clone();
         let mut given = vec![0; state.towns().len()];
         for step in &steps {
@@ -15141,8 +15217,12 @@ proptest! {
             check_banks(rules, (&before, &state), (player, &command), &events)?;
             // E08 T135b2: the trades' stocks and the answers' effects, listed or not.
             trades::check_trades(rules, (&before, &state), (player, &command), &events)?;
-            // E08 T144b: the door's points and the day spells cleared at a new day.
+            // E08 T144b: the door's points and the day spells cleared at a new day; (E09 T84)
+            // Town Portal's arrival.
             casts::check_casts_step(rules, (&before, &state), &command, &events)?;
+            // E09 T84: the Obelisks' marks and counts, the owners' Grail buildings' bonuses.
+            travel::check_obelisks(rules, (&before, &state), &events)?;
+            travel::check_owner_bonuses(rules, &state)?;
             // E08 T52: management (GAM-MAN-001), and a move's inverse.
             if let GameCommand::Manage(manage) = &command {
                 check_management(rules, (&before, &state), player, manage, &events)?;
@@ -16033,6 +16113,7 @@ fn the_levels_at_load_follow_the_seed_in_faithful_and_the_stream_in_strict_fixed
         taverns: Vec::new(),
         trades: Vec::new(),
         casters: Vec::new(),
+        travel: Default::default(),
     };
     // The second hero's levels at load, at 12 000 experience (level 8), after the first hero's
     // at `first` experience.

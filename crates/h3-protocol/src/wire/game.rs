@@ -1393,7 +1393,7 @@ pub enum OfferKind {
         /// The word of the guards' total count.
         count_word: u8,
     },
-    /// A quest's question (ADV-QST-004; E12 T15a, v133): its visiting hero meets its mission;
+    /// A quest's question (ADV-QST-004; E12 T15a, v134): its visiting hero meets its mission;
     /// accepted, the quest is completed, its take paid and a Seer's Hut's reward given. The quest's
     /// texts are the client's (by the object's type and anchor), not sent here.
     Quest {
@@ -1404,7 +1404,7 @@ pub enum OfferKind {
     },
 }
 
-/// A reward record as a question shows it (`h3_adventure::RewardRecord`; E12 T15a, v133): the
+/// A reward record as a question shows it (`h3_adventure::RewardRecord`; E12 T15a, v134): the
 /// hero's half (`h3_heroes::HeroReward`), the resources and the creatures.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1431,7 +1431,7 @@ pub struct Reward {
     pub creatures: Vec<ArmyStack>,
 }
 
-/// A signed amount of one resource (E12 T15a, v133): negative a loss.
+/// A signed amount of one resource (E12 T15a, v134): negative a loss.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ResourceChange {
@@ -1650,7 +1650,10 @@ pub struct HeroInfo {
     pub army: Option<Vec<ArmyStack>>,
     /// Its facts, for its owner only (v108, GAM-HER-004: `h3_game::HeroFacts`): what the creature
     /// dialog on the map shows; kept current by `ServerMessage::GameFacts` (v127, E24 M8 T3c;
-    /// [`GameObservation::facts_told`]).
+    /// [`GameObservation::facts_told`]). Since v133 also for the visitor's owner while its meeting
+    /// with this hero, an ally's, is open, as its owner has them (GAM-TEM-003, E24 M6 T4b3a:
+    /// `h3_game::hero_facts_of`), told by a `GameFacts` after its opening and ended by its close
+    /// (as its details).
     pub facts: Option<HeroFacts>,
 }
 
@@ -1764,7 +1767,8 @@ pub struct StackFacts {
 }
 
 /// An own hero's facts as the session tells them after a command (v127, E24 M8 T3c;
-/// `ServerMessage::GameFacts`): a hero of the player's whose facts are not what it was last told.
+/// `ServerMessage::GameFacts`): a hero of the player's whose facts are not what it was last told;
+/// since v133 also its open meeting's ally's hero's (E24 M6 T4b3a, GAM-TEM-003), never none.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FactsTold {

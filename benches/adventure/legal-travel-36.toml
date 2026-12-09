@@ -1,0 +1,29 @@
+# Instruction-count baseline of one `cargo xtask bench-check` workload (valgrind/callgrind, event
+# Ir); the directory names the owning lane (lanes.toml). Counts are deterministic for a given
+# toolchain + target + source and are compared only when both match this file. A change above
+# `threshold_percent` fails verify. Update intentionally with
+# `cargo xtask bench-check --update --workload <name>` and state the reason in the commit message.
+
+toolchain = "rustc 1.97.0 (2d8144b78 2026-07-07)"
+target = "x86_64-unknown-linux-gnu"
+
+[workload]
+description = "E09 T84 (the town epic's design note §156: the listing measured where travel and the Grail are offered): the legal commands but the moves (h3_game::legal_commands) before each step of a player's seat in the map's phase, over 16 random games of 7 days on the travel map (e09-travel-36.h3m, 36 x 36, five towns: red's Castle, its Rampart with the Spirit Guardian, its two Infernos with the Castle Gate, one with Mage Guild 1 and a visitor, blue's Fortress; red's Town Portal casters at Basic and Expert Earth Magic, three Obelisks, the Grail buried at radius 0 beside a hero, a hero carrying a Grail, thirty Gnolls): 2 711 listings, about 18 200 Ir a listing; the casts 26 % (h3_game::GameState::legal_casts: the heroes' map spells, h3_heroes::spells::map_spells 16 %, their masteries 6 %; Town Portal's nearest town AdventureState::portal_destination 0.9 %), the windows' answers 18 % (h3_game::legal::answers; the market's 16 %, its offers 11 %), holds_capitol 9 %, the hall's offer 6 % (h3_towns::build::buildable), the revisits 5 % (AdventureState::revisit_at), the opening's offers 3 % (h3_game::town::guild::offers), the services' listing 2 %, the Castle Gate's destinations 1.1 % (h3_game::town::gate::Gates, gate::listed), the digs' backpack place 0.6 % (h3_heroes::change::grail_place); counts only inside h3_cli::adventure::bench::legal_queries; a new workload, no engine code changed (master's code); 26 s under callgrind"
+args = [
+    "adventure",
+    "bench",
+    "--endless",
+    "--map",
+    "fixtures/maps/e09-travel-36.h3m",
+    "--workload",
+    "legal",
+    "--games",
+    "16",
+    "--days",
+    "7",
+    "--seed",
+    "1",
+]
+collect = "*legal_queries*"
+instructions = 49299240
+threshold_percent = 2
