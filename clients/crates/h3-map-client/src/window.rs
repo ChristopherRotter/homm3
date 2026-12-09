@@ -60,8 +60,8 @@ use h3_map_view::replay::{Change, Replay};
 use h3_map_view::sequence::Sequences;
 use h3_map_view::sound;
 use h3_map_view::timeline::{
-    self, Action, Answer, CURSOR_TYPE, Cursor, Fight, Found, Hero, LevelBox, Rules, Start,
-    Unplayable,
+    self, Action, Answer, CURSOR_TYPE, Cursor, Fight, Found, Hero, LevelBox, NextTurn, Rules,
+    Start, Unplayable,
 };
 use h3_map_view::town::{played, visit};
 use h3_protocol::wire::game::{
@@ -269,7 +269,9 @@ pub(crate) trait Session {
     fn end_turn(&mut self, now: u64) -> Result<Ended, String>;
     /// What came since an End Turn that waits ([`Ended::Waits`], E24 M8 T5a) at the host's clock
     /// `now`: the viewer's next turn ([`Ended::Again`], its turns' starts from its record), the
-    /// game's end or a turn passed on that leaves the view ([`Ended::Left`]), else it waits on.
+    /// game's end or a turn passed on that leaves the view ([`Ended::Left`]); since E24 M8 T5b1
+    /// more of the others' turns told since the last ask ([`Ended::Grew`]: the view grafts its
+    /// record's turns on), else it waits on.
     ///
     /// # Errors
     /// The session's (the connection dropped, a frame that does not fold).
@@ -532,6 +534,9 @@ pub(crate) enum Ended {
     /// Another player's turn runs on a server (E24 M8 T5a): the view stays and asks
     /// [`Session::waited`] at its next passes until the viewer's next turn or the game's end.
     Waits,
+    /// Another player's turn runs on a server and the host told more of it since the last ask
+    /// (E24 M8 T5b1, [`Session::waited`]): the turns told since grafted on, the view waits on.
+    Grew,
 }
 
 /// Whether a battle winner's level-ups, each by whether the host asks it (`LevelBox::hosted`),
@@ -776,6 +781,36 @@ fn timer_told(told: &mut Option<u32>, at: Option<u32>, ms: u32) -> Option<u32> {
 /// The window's clock in milliseconds (the session's host's clock, E24 M5 T3b).
 fn host_ms(win: &Window) -> u64 {
     win.ticks_ns() / 1_000_000
+}
+
+/// The turns a server's host told since grafted onto `start`'s (E24 M8 T5b1, design-m8 §8.20):
+/// `turns` the record's, `known` of them `start`'s; when its last is open (another player's turn
+/// under way) the record's one there grown ([`timeline::grows`]), its walks and close taken. What
+/// the replay takes ([`Replay::grow_turns`]): the open one grown first, then the turns after it;
+/// none when nothing is new.
+///
+/// # Errors
+/// The record's turn there does not grow the open one.
+fn grafted(start: &mut Start, turns: &[NextTurn], known: usize) -> Result<Vec<NextTurn>, String> {
+    let Some(open) = start.turns.last_mut().filter(|n| n.open) else {
+        let added = turns.get(known..).unwrap_or_default().to_vec();
+        start.turns.extend_from_slice(&added);
+        return Ok(added);
+    };
+    let grown = turns.get(known.saturating_sub(1)..).unwrap_or_default();
+    let Some((first, rest)) = grown
+        .split_first()
+        .filter(|(first, _)| timeline::grows(open, first))
+    else {
+        return Err("another player's turn told since does not grow the one shown".to_owned());
+    };
+    if rest.is_empty() && first.open && first.walks == open.walks {
+        return Ok(Vec::new());
+    }
+    open.walks.clone_from(&first.walks);
+    open.open = first.open;
+    start.turns.extend_from_slice(rest);
+    Ok(grown.to_vec())
 }
 
 /// The facings of the view's heroes as far as `replay` ran, by hero id (`ids`: each start hero's
@@ -2052,33 +2087,50 @@ pub(crate) fn window(
         // Not before the clock reaches it (E24 M5 T5 part five: the expiry's box closing itself
         // 15 s on, which the loop ran ahead to).
         // Over a server (E24 M8 T5a) the End Turn played waits while another player's turn runs:
-        // the view stays, the host asked at each pass (`Session::waited`) until the viewer's next
-        // turn, then as the hot seat's next day in place.
+        // the view stays, the host asked at each pass (`Session::waited`); since E24 M8 T5b1 the
+        // turns told so far grafted on at once (the next player's start came with the End Turn's
+        // events), then whatever the host tells since as it comes, the viewer's next turn too.
         if let Some(s) = session.as_deref_mut()
             && let Some(t) = replay.turns_asked()
             && t <= clock.ms(win.ticks_ns())
             && ended_turn.is_none()
+            && !waits
         {
-            let ended = if waits {
-                s.waited(host_ms(win))?
-            } else {
-                s.end_turn(host_ms(win))?
-            };
+            let ended = s.end_turn(host_ms(win))?;
             if ended == Ended::Waits {
-                if !waits {
-                    lines.push(format!(
-                        "{t} ms: End Turn, another player's turn runs: the view waits"
-                    ));
-                }
-                polls = true;
+                lines.push(format!(
+                    "{t} ms: End Turn, another player's turn runs: the view waits"
+                ));
+                waits = true;
+                ended_turn = Some(Ended::Grew);
+            } else {
+                ended_turn = Some(ended);
             }
-            waits = ended == Ended::Waits;
-            ended_turn = (!waits).then_some(ended);
         }
+        // Waiting through the others' turns (E24 M8 T5b1): the host asked at each pass, what it
+        // told since grafted on; the viewer's next turn the last of it.
+        if waits
+            && ended_turn.is_none()
+            && let Some(s) = session.as_deref_mut()
+        {
+            match s.waited(host_ms(win))? {
+                Ended::Waits => {}
+                Ended::Again => {
+                    let t = clock.ms(win.ticks_ns());
+                    lines.push(format!("{t} ms: the viewer's next turn came"));
+                    waits = false;
+                    ended_turn = Some(Ended::Grew);
+                }
+                ended => ended_turn = Some(ended),
+            }
+        }
+        polls |= waits;
         if let Some(s) = session.as_deref_mut()
-            && let Some(t) = replay.turns_asked()
             && let Some(ended) = ended_turn.take()
         {
+            let t = replay
+                .turns_asked()
+                .unwrap_or_else(|| clock.ms(win.ticks_ns()));
             // Refused by the engine (E24 M5 T8, F3, R3-1): a line in play's report, the view
             // goes on as it was, the End Turn asked no more.
             if let Ended::Refused(why) = ended {
@@ -2094,6 +2146,8 @@ pub(crate) fn window(
                 s.leave(facings(&replay, &ids));
                 let why = if expired {
                     "its time ran out"
+                } else if waits {
+                    "the game ended"
                 } else {
                     "the turn passed on"
                 };
@@ -2103,6 +2157,11 @@ pub(crate) fn window(
             let label = format!("play: colour {}'s view", s.colour());
             let (record, live) = s.record()?;
             let turns = paint::live_turns(&mut painter, (record, s.rules(), live), &ids, label)?;
+            // What play's view was told since (E24 M8 T2b3b2), grafted on from 0.
+            if let Some(grown) = painter.grown()? {
+                start.tell(&grown);
+                replay.tell(&grown);
+            }
             // The record's turns known (a hot seat's opening or replay's cover made covered is
             // none of them).
             let known = start
@@ -2110,6 +2169,22 @@ pub(crate) fn window(
                 .iter()
                 .filter(|n| !n.cover.as_ref().is_some_and(|c| c.opening || c.replay))
                 .count();
+            // Over a server (E24 M8 T5b1): the turns told since grafted on at the clock's
+            // millisecond, another player's open one grown.
+            if ended == Ended::Grew {
+                let g = clock
+                    .ms(win.ticks_ns())
+                    .max(shown.as_ref().map_or(0, |f| f.change.t).saturating_add(1));
+                let added =
+                    grafted(&mut start, &turns, known).map_err(|why| format!("{g} ms: {why}"))?;
+                match (replay.turns_asked(), added.is_empty()) {
+                    (_, true) => {}
+                    (Some(t), false) => replay.add_turns(t, &added),
+                    (None, false) => replay.grow_turns(g, &added),
+                }
+                renew = true;
+                continue;
+            }
             let mut added = turns.get(known..).unwrap_or_default().to_vec();
             if added.is_empty() {
                 return Err(format!(
@@ -2123,11 +2198,6 @@ pub(crate) fn window(
             }
             lines.push(format!("{t} ms: End Turn, the viewer's next turn in place"));
             start.turns.extend_from_slice(&added);
-            // What play's view was told since (E24 M8 T2b3b2), grafted on from 0.
-            if let Some(grown) = painter.grown()? {
-                start.tell(&grown);
-                replay.tell(&grown);
-            }
             replay.add_turns(t, &added);
             renew = true;
             continue;

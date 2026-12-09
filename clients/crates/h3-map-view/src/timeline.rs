@@ -2211,6 +2211,10 @@ pub struct Loop {
     /// The millisecond End Turn's change found no next turn while live (E24 M5 T3b): the host's
     /// session plays the End Turn and gives the turns after it ([`Loop::add_turns`]).
     turns_asked: Option<u32>,
+    /// What a server's host grafted onto the turns later (E24 M8 T5b1, [`Loop::grow_turns`]): by
+    /// the turn's place among [`Loop::turns`], each graft's millisecond and how far the turn's
+    /// known walks went before it.
+    grafts: Arc<BTreeMap<usize, Vec<(u32, Mark)>>>,
     /// The millisecond the System Options button's command asked the host for its dialog (E27 M5
     /// T1b, decision 79: [`Hosted::dialogs`]); none since [`Loop::close_dialog`].
     dialog_asked: Option<u32>,
@@ -2423,6 +2427,103 @@ struct AiTurn {
     ended: Ended,
     /// The battle the walk under way begins at its end (E24 M5 T6c, [`Steps::defend`]).
     defend: Option<Defend>,
+    /// The walks begun and the moves' ends of the one under way taken (E24 M8 T5b1, with
+    /// [`AiTurn::done`]: how far the turn went, [`Mark`]).
+    begun: usize,
+    taken: usize,
+    /// What a server's host grafted on since the turn's start (E24 M8 T5b1), each graft's
+    /// millisecond and how far its known walks went before it: nothing past that before the
+    /// millisecond.
+    grafts: VecDeque<(u32, Mark)>,
+}
+
+impl AiTurn {
+    /// How far the turn went.
+    fn at(&self) -> Mark {
+        Mark {
+            walks: self.begun,
+            steps: self.done,
+            ends: self.taken,
+        }
+    }
+
+    /// The turn grown at `g` by a server's host (E24 M8 T5b1, [`Loop::grow_turns`]): `known` its
+    /// walks before, `grown` the turn grown ([`grows`]). The walks not begun the grown ones; the
+    /// last known one's new steps and moves' ends after its known ones when it is under way or
+    /// done (the same hero walking on), the new walks after it; then whether it is still open,
+    /// none of it taken before `g`.
+    fn grow(&mut self, known: &[Steps], grown: &NextTurn, g: u32) {
+        let k = known.len();
+        if self.begun < k {
+            self.walks = grown.walks.iter().skip(self.begun).cloned().collect();
+        } else {
+            let last = k
+                .checked_sub(1)
+                .and_then(|i| Some((known.get(i)?, grown.walks.get(i)?)));
+            if let Some((old, new)) = last {
+                self.steps.extend(steps_from(new, old.steps.len()));
+                self.ends
+                    .extend(new.ends.iter().skip(old.ends.len()).cloned());
+            }
+            self.walks.extend(grown.walks.iter().skip(k).cloned());
+        }
+        self.open = grown.open;
+        self.grafts.push_back((g, Mark::of(known)));
+    }
+}
+
+/// How far into another player's turn a graft's parts begin (E24 M8 T5b1, design-m8 §8.20,
+/// *provisional*): the walks begun, then the steps and the moves' ends taken of the last; ordered
+/// as a computer's turn takes them (each walk's ends taken as its steps reach them).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
+struct Mark {
+    walks: usize,
+    steps: usize,
+    ends: usize,
+}
+
+impl Mark {
+    /// The end of the walks `walks`: all of them begun, the last one's steps and ends taken.
+    fn of(walks: &[Steps]) -> Self {
+        walks.last().map_or(Self::default(), |w| Self {
+            walks: walks.len(),
+            steps: w.steps.len(),
+            ends: w.ends.len(),
+        })
+    }
+}
+
+/// The steps of `walk` from its `from`th on as a computer's turn takes them: each with whether it
+/// is taken unseen and what it does with a boat.
+fn steps_from(walk: &Steps, from: usize) -> impl Iterator<Item = (Hero, bool, Option<Sea>)> + '_ {
+    walk.steps.iter().enumerate().skip(from).map(|(i, &h)| {
+        let sea = walk.sea.iter().find(|(s, _)| *s == i).map(|&(_, sea)| sea);
+        (h, walk.unseen.contains(&i), sea)
+    })
+}
+
+/// Whether `grown` is the open turn `known` grown (E24 M8 T5b1, design-m8 §8.20: a server's
+/// record read again): the known walks but the last the same, the last one's steps and moves'
+/// ends extended (the same hero walking on), new walks after it. The rest of its facts are the
+/// known turn's ([`Loop::grow_turns`] keeps them).
+#[must_use]
+pub fn grows(known: &NextTurn, grown: &NextTurn) -> bool {
+    let k = known.walks.len();
+    let Some(rest) = k.checked_sub(1) else {
+        return true;
+    };
+    let (Some(old), Some(new)) = (known.walks.get(rest), grown.walks.get(rest)) else {
+        return false;
+    };
+    let n = old.steps.len();
+    let cut = Steps {
+        steps: new.steps.iter().take(n).copied().collect(),
+        unseen: new.unseen.iter().filter(|&&i| i < n).copied().collect(),
+        sea: new.sea.iter().filter(|(i, _)| *i < n).copied().collect(),
+        ends: new.ends.iter().take(old.ends.len()).cloned().collect(),
+        ..new.clone()
+    };
+    known.walks.get(..rest) == grown.walks.get(..rest) && cut == *old
 }
 
 /// What the viewer's turn's end leaves for its next day (E24 M4 T1a's turn's change): its
@@ -2883,6 +2984,7 @@ impl Loop {
             turns: Arc::new(start.turns.clone()),
             next_turn: 0,
             turns_asked: None,
+            grafts: Arc::default(),
             dialog_asked: None,
             town_asked: None,
             hero_asked: None,
@@ -3076,6 +3178,38 @@ impl Loop {
     pub fn add_turns(&mut self, turns: &[NextTurn]) {
         Arc::make_mut(&mut self.turns).extend_from_slice(turns);
         self.turns_asked = None;
+    }
+
+    /// The turns grown since the known ones, given by a server's host at `g` (E24 M8 T5b1,
+    /// design-m8 §8.20): when the last known turn is open (another player's under way), `turns`'
+    /// first is it grown ([`grows`]): its walks and whether it is still open taken from it (the
+    /// rest of its facts the known ones), its new walks and its close taken by a computer's turn
+    /// no earlier than `g`, the turn under way grown too. The turns after it follow the known
+    /// ones (each reached only after the open one closed).
+    pub fn grow_turns(&mut self, g: u32, turns: &[NextTurn]) {
+        let all = Arc::make_mut(&mut self.turns);
+        let open = all.len().checked_sub(1).filter(|&i| all[i].open);
+        let rest = match (open, turns.split_first()) {
+            (Some(i), Some((grown, rest))) => {
+                let known = &mut all[i];
+                // The turn under way (its place the last begun).
+                if self.next_turn == i + 1
+                    && let Some(ai) = &mut self.ai
+                {
+                    ai.grow(&known.walks, grown, g);
+                }
+                let mark = Mark::of(&known.walks);
+                Arc::make_mut(&mut self.grafts)
+                    .entry(i)
+                    .or_default()
+                    .push((g, mark));
+                known.walks.clone_from(&grown.walks);
+                known.open = grown.open;
+                rest
+            }
+            _ => turns,
+        };
+        all.extend_from_slice(rest);
     }
 
     /// The End Turn whose turn's change asked the host at `t` refused by the engine (E24 M5 T8,
@@ -4534,6 +4668,12 @@ impl Loop {
         status: TurnStatus,
         ended: Ended,
     ) -> Result<(), Unplayable> {
+        // What a server's host grafted onto it later (E24 M8 T5b1).
+        let grafts = self
+            .grafts
+            .get(&self.next_turn)
+            .cloned()
+            .unwrap_or_default();
         self.next_turn += 1;
         let NextTurn {
             turn,
@@ -4588,6 +4728,9 @@ impl Loop {
             open,
             ended,
             defend: None,
+            begun: 0,
+            taken: 0,
+            grafts: grafts.into(),
         });
         self.ai_on(t)?;
         Ok(())
@@ -4609,7 +4752,13 @@ impl Loop {
                 }
                 // A move's last step (E24 M4 T6, R1-3: each command's move ends at its own).
                 let end = ai.ends.front().filter(|e| e.after == ai.done);
-                let last = ai.steps.is_empty() || end.is_some();
+                // Steps a server's host grafted on later (E24 M8 T5b1) are not known yet: the
+                // hero stands at the last one known.
+                let held = ai
+                    .grafts
+                    .front()
+                    .is_some_and(|&(g, mark)| t < g && ai.at() >= mark);
+                let last = ai.steps.is_empty() || end.is_some() || held;
                 // A move that ends taking an object from beside: the object's node is the move's
                 // last, not this step (E24 M4 T4c2: `game-ai` at 660, its draw at 1180).
                 let beside = end.is_some_and(|e| !e.taken.is_empty());
@@ -4652,9 +4801,20 @@ impl Loop {
                 }
                 continue;
             }
+            // A server's turn grafted on (E24 M8 T5b1): what came at `g` not taken before `g`.
+            if let Some(&(g, mark)) = ai.grafts.front()
+                && ai.at() >= mark
+            {
+                if t < g {
+                    return Ok(Some(false));
+                }
+                ai.grafts.pop_front();
+                continue;
+            }
             // A move's end (E24 M4 T6, R1-3, R1-5): its command's changes, its pickup last.
             if ai.ends.front().is_some_and(|e| e.after <= ai.done) {
                 let end = ai.ends.pop_front().unwrap_or_default();
+                ai.taken += 1;
                 let seen = ai.judged.map(|_| end.seen);
                 self.changed(&end.removed, &end.flags, &end.lost, &end.boats);
                 if !end.taken.is_empty() && self.ai_take(t, &end.taken, seen) {
@@ -4678,18 +4838,10 @@ impl Loop {
                 let again = core::mem::replace(&mut ai.chosen, true);
                 ai.slot = walk.slot;
                 ai.defend.clone_from(&walk.defend);
+                ai.steps = steps_from(&walk, 0).collect();
                 ai.ends = walk.ends.into();
-                ai.done = 0;
+                (ai.begun, ai.done, ai.taken) = (ai.begun + 1, 0, 0);
                 ai.judged = walk.seen;
-                ai.steps = walk
-                    .steps
-                    .iter()
-                    .enumerate()
-                    .map(|(i, &h)| {
-                        let sea = walk.sea.iter().find(|(s, _)| *s == i).map(|&(_, sea)| sea);
-                        (h, walk.unseen.contains(&i), sea)
-                    })
-                    .collect();
                 self.ai_hero(t, walk.hero, again, walk.seen);
                 continue;
             }

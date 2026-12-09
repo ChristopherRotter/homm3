@@ -9,7 +9,7 @@ use alloc::collections::BTreeMap;
 use crate::art::{MapArt, Piece, TileArt};
 use crate::live::{Boat, Calendar, Explored, Facing, Live, LiveBoat, Moment, TurnStatus, Walking};
 use crate::objects::{DrawLists, Shapes};
-use crate::replay::Replay;
+use crate::replay::{Change, Replay};
 use crate::status::OtherArt;
 
 /// E24 M4 T1b2's sequences: their situations, timelines and kept live parts.
@@ -1218,4 +1218,161 @@ fn a_timed_human_after_a_computer_s_turn_in_sight_is_timed_from_its_start() {
     }
     assert_eq!(l.state(1660).player, 0);
     assert_eq!(started, Some(1660));
+}
+
+/// `ai-walk`'s turn as a server's would come (E24 M8 T5b1): the computer's turn its record ends
+/// in, open, with its walk's first `steps` steps only, and the whole turn closed with the next
+/// day after it.
+fn grown_from(steps: usize) -> (Start, Vec<NextTurn>) {
+    let (start, ..) = computing("ai-walk");
+    let whole = start.turns.clone();
+    let mut open = start;
+    open.turns.truncate(1);
+    open.turns[0].open = true;
+    open.turns[0].walks[0].steps.truncate(steps);
+    (open, whole)
+}
+
+/// `l` run from `from` to `until` with `ai-walk`'s input.
+fn run_on(l: &mut Loop, from: u32, until: u32) {
+    let (_, actions, _, _) = computing("ai-walk");
+    for t in from..=until {
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+    }
+}
+
+#[test]
+fn a_server_s_turn_grows_as_its_walks_come() {
+    // E24 M8 T5b1 (design-m8 §8.20): another player's turn under way with two steps known, the map
+    // left in its screen after them; the rest of its walk, its close and the next day grafted on
+    // at 2000: the hero walks on from there (nothing before), the turn ends, the next day starts
+    // with the hero where the whole turn leaves it.
+    let (open, whole) = grown_from(2);
+    assert!(grows(&open.turns[0], &whole[0]));
+    let second = open.turns[0].walks[0].steps[1].at;
+    let mut l = Loop::start(rules(Bugs::Original), &open).unwrap();
+    run_on(&mut l, 1, 1999);
+    assert!(l.ai.is_some() && l.idle());
+    assert_eq!(l.hero.map(|h| h.at), Some(second));
+    l.grow_turns(2000, &whole);
+    assert!(!l.idle());
+    run_on(&mut l, 2000, 2020);
+    assert!(l.ai_step.is_some());
+    run_on(&mut l, 2021, 6000);
+    assert!(l.ai.is_none() && l.next_turn == 2);
+    assert_eq!(l.heroes[1].at, Pos { x: 20, y: 24, z: 0 });
+    // Known from 0 (a restart's), nothing of it is taken before 2000.
+    let mut early = Loop::start(rules(Bugs::Original), &open).unwrap();
+    early.grow_turns(2000, &whole);
+    run_on(&mut early, 1, 1999);
+    assert!(early.ai_step.is_none() && early.hero.map(|h| h.at) == Some(second));
+    run_on(&mut early, 2000, 6000);
+    assert_eq!(early.state(6000), l.state(6000));
+}
+
+#[test]
+fn a_server_s_turn_grown_shows_alike_after_a_restart() {
+    // E24 M8 T5b1: the replay grown at 2000 as it runs and again from 0 shows the same changes.
+    let (open, whole) = grown_from(2);
+    let (_, actions, _, _) = computing("ai-walk");
+    let mut replay = Replay::new(rules(Bugs::Original), &open, actions).unwrap();
+    replay.at(2000).unwrap();
+    replay.grow_turns(2000, &whole);
+    let live: Vec<Change> = (1990..4000).map(|t| replay.at(t).unwrap()).collect();
+    replay.restart();
+    let again: Vec<Change> = (1990..4000).map(|t| replay.at(t).unwrap()).collect();
+    let first = live.iter().zip(&again).position(|(a, b)| a != b);
+    let shown = |c: &Change| {
+        (
+            c.t,
+            c.drawn.hero,
+            c.drawn.offset,
+            c.drawn.cycles,
+            c.drawn.frames,
+        )
+    };
+    assert!(
+        first.is_none(),
+        "{:?}",
+        first.map(|i| (shown(&live[i]), shown(&again[i])))
+    );
+}
+
+#[test]
+fn a_server_s_turn_grown_under_an_earlier_walk_and_from_none() {
+    // E24 M8 T5b1: two walks known (the hero's first two steps, then its third), the second grown
+    // to the walk's end at 170 while the first is under way: the turn takes the grown one, its new
+    // steps no earlier than 170; the hero ends where the whole walk does.
+    let (mut open, whole) = grown_from(3);
+    let mut two = open.turns[0].walks[0].clone();
+    two.steps.drain(..2);
+    open.turns[0].walks[0].steps.truncate(2);
+    open.turns[0].walks.push(two.clone());
+    let mut grown = whole.clone();
+    let mut rest = whole[0].walks[0].clone();
+    rest.steps.drain(..2);
+    grown[0].walks = vec![open.turns[0].walks[0].clone(), rest];
+    assert!(grows(&open.turns[0], &grown[0]));
+    let mut l = Loop::start(rules(Bugs::Original), &open).unwrap();
+    run_on(&mut l, 1, 170);
+    assert_eq!(l.ai.as_ref().map(|ai| ai.begun), Some(1));
+    l.grow_turns(170, &grown);
+    run_on(&mut l, 171, 6000);
+    assert!(l.ai.is_none() && l.next_turn == 2);
+    assert_eq!(l.heroes[1].at, Pos { x: 20, y: 24, z: 0 });
+    // A turn under way with no walk yet: the whole walk from 2000 on.
+    let (mut none, whole) = grown_from(0);
+    none.turns[0].walks.clear();
+    assert!(grows(&none.turns[0], &whole[0]));
+    let mut l = Loop::start(rules(Bugs::Original), &none).unwrap();
+    run_on(&mut l, 1, 1000);
+    let before = l.hero;
+    l.grow_turns(2000, &whole);
+    run_on(&mut l, 1001, 1999);
+    assert_eq!(l.hero, before);
+    run_on(&mut l, 2000, 8000);
+    assert!(l.ai.is_none());
+    assert_eq!(l.heroes[1].at, Pos { x: 20, y: 24, z: 0 });
+}
+
+#[test]
+fn a_server_s_turn_closed_alone_ends_at_its_graft() {
+    // E24 M8 T5b1: its whole walk known, its close (no new walk) and the next day grafted on at
+    // 4000: the computer's screen held until then, the next day at 4000.
+    let (open, whole) = grown_from(usize::MAX);
+    let mut l = Loop::start(rules(Bugs::Original), &open).unwrap();
+    l.grow_turns(4000, &whole);
+    run_on(&mut l, 1, 3999);
+    assert!(l.ai.is_some() && !l.idle());
+    run_on(&mut l, 4000, 4000);
+    assert!(l.ai.is_none() && l.next_turn == 2);
+    // A turn not open: the turns after the known ones, as added.
+    let (start, ..) = computing("ai-walk");
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    l.grow_turns(10, &whole[1..]);
+    assert_eq!(l.turns.len(), 3);
+}
+
+#[test]
+fn what_grows_an_open_turn() {
+    // E24 M8 T5b1: the known walks the same, the last one's steps and ends extended; not another
+    // hero's walk in its place, nor fewer walks.
+    let (open, whole) = grown_from(2);
+    let mut other = whole[0].clone();
+    other.walks[0].hero += 1;
+    assert!(!grows(&open.turns[0], &other));
+    let mut fewer = whole[0].clone();
+    fewer.walks.clear();
+    assert!(!grows(&open.turns[0], &fewer));
+    let mut ended = whole[0].clone();
+    ended.walks[0].ends = vec![End {
+        after: 1,
+        ..End::default()
+    }];
+    let mut known = open.turns[0].clone();
+    known.walks[0].ends = ended.walks[0].ends.clone();
+    assert!(grows(&known, &ended));
+    known.walks[0].ends[0].after = 2;
+    assert!(!grows(&known, &ended));
 }
