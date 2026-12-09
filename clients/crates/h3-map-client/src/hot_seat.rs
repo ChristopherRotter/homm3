@@ -16,8 +16,9 @@
 //!   numbered from 1 without a gap; a gap is an error. A battle's own `Snapshot` is numbered but
 //!   not folded: the battle is its battle seat's (below), the view's `battle` stays none and its
 //!   events change nothing but the battle's end (`GameObservation::fold`); at the end of a human's
-//!   own battle its view is the engine's projection again ([`Told::Ended`]: `BattleEnded` carries
-//!   no survivors, SRV-STUB-9).
+//!   own battle its view is the engine's projection again ([`Told::Ended`]: the fold keeps a
+//!   battle's spoils and its level-ups' offered levels as they were, `SRV-STUB-7`, `-8`; its
+//!   survivors come with the `GameArmies` since E24 M8 T3d).
 //! - **The turn:** the human who may act ([`HotSeat::turn`]: the one whose level-up holds the
 //!   game, a battle's defender that won outside its turn, else the one whose turn runs; in its
 //!   battle its legal commands are the battle's), read from the seats' own views since E24 M8 T1b
@@ -123,7 +124,8 @@ pub struct Seat {
     /// A human's name in the hot seat (its colour's), if the shell gave one.
     pub name: Option<String>,
     /// Its view, every frame it was told folded in; none before its first snapshot. At the end
-    /// of a battle of its the engine's projection again (E24 M5 T6a: SRV-STUB-9's survivors).
+    /// of a battle of its the engine's projection again (E24 M5 T6a; since E24 M8 T3d for a
+    /// battle's spoils and level-ups, `SRV-STUB-7`, `-8`).
     pub view: Option<GameObservation>,
     /// The commands it may give now, as its last `GameTurn` listed them; none when it may not act.
     pub legal: Option<Vec<GameCommand>>,
@@ -207,6 +209,11 @@ impl Seat {
             ServerMessage::GameFacts { facts, .. } => {
                 let unready = unready(self.colour);
                 self.view.as_mut().ok_or(unready)?.facts_told(&facts);
+            }
+            // E24 M8 T3d (v129): its own heroes' armies that changed, which no event places whole.
+            ServerMessage::GameArmies { armies, .. } => {
+                let unready = unready(self.colour);
+                self.view.as_mut().ok_or(unready)?.armies_told(&armies);
             }
             ServerMessage::GameTurn { legal, .. } => self.legal = Some(legal),
             ServerMessage::GameClock { clock, .. } => self.clock = Some(clock),
@@ -298,6 +305,7 @@ fn number(message: &ServerMessage) -> Option<u32> {
         | ServerMessage::GameReveal { n, .. }
         | ServerMessage::GameDecision { n, .. }
         | ServerMessage::GameFacts { n, .. }
+        | ServerMessage::GameArmies { n, .. }
         | ServerMessage::GameTurn { n, .. }
         | ServerMessage::GameAccepted { n, .. }
         | ServerMessage::GameRejected { n, .. }
@@ -785,11 +793,14 @@ impl<'r> HotSeat<'r> {
         view.decision.clone()
     }
 
-    /// `player`'s own hero `hero`'s army as the engine projects it now (E24 M6 T2b: after a hire
-    /// dialog's purchases; [`Host::army`], `SRV-STUB-9`), by slot; none for a hero not its own.
+    /// `player`'s own hero `hero`'s army on the map as its seat's frames told it (E24 M6 T2b: after
+    /// a hire dialog's purchases; since E24 M8 T3d the creatures joined and a battle's survivors
+    /// from its `GameArmies`, `SRV-STUB-9` lifted), by slot; none for a hero not its own.
     #[must_use]
     pub fn army(&self, player: PlayerId, hero: u16) -> Option<Vec<ArmyStack>> {
-        self.host.army(player, hero)
+        let view = self.seat(player)?.view.as_ref()?;
+        let hero = view.adventure.heroes.iter().find(|h| h.id == hero)?;
+        hero.own.as_ref().map(|own| own.army.clone())
     }
 
     /// What `player`'s own hero `hero`'s screen reads while the artifact `held` is on its cursor
@@ -971,9 +982,10 @@ impl<'r> HotSeat<'r> {
     /// What the host told folded into the players' seats, in order; a human's battle's kept from
     /// its start (E24 M5 T6a, [`HotSeat::keep`]); a human's view after the battle held ended the
     /// engine's projection again ([`Told::Ended`]: E24 M5 T6a, *provisional*; both, a battle of
-    /// two, E24 M5 T6c), since `BattleEnded` carries no hero's survivors and the fold keeps the
-    /// armies as they were (SRV-STUB-9): the view left at the turn's end then starts the next turn
-    /// right; its map's pictures the seat's as told (the projection has none: E24 M8 T2b3a).
+    /// two, E24 M5 T6c), since the fold keeps a battle's spoils and its level-ups' offered levels
+    /// as they were (`SRV-STUB-7`, `-8`; its survivors since E24 M8 T3d from the `GameArmies`): the
+    /// view left at the turn's end then starts the next turn right; its map's pictures the seat's
+    /// as told (the projection has none: E24 M8 T2b3a).
     ///
     /// # Errors
     /// A frame is not a player of the game's; it does not fold.
@@ -2061,8 +2073,8 @@ pub(crate) mod tests {
 
     #[test]
     fn a_battle_s_losses_show_in_the_view_after_it() {
-        // E24 M5 T6a: twenty Pikemen beat ninety Peasants and lose some; `BattleEnded` carries no
-        // survivors (SRV-STUB-9), and the host's view of Red is the engine's after the battle.
+        // E24 M5 T6a: twenty Pikemen beat ninety Peasants and lose some; since E24 M8 T3d the
+        // survivors come with the session's `GameArmies`, and Red's view is the engine's after it.
         let rules = h3_battle_client::maps::rules().unwrap();
         let file = MapFile::with("losses", &peasants("[[0, 20]]", 90), &[PEASANTS]);
         let game = begin(&file.0, None, (4, UNLIMITED), &rules).unwrap();
@@ -2080,6 +2092,29 @@ pub(crate) mod tests {
         let own = army.and_then(|h| h.own.as_ref()).unwrap();
         // The seed's battle: some Pikemen fell.
         assert!(own.army.iter().all(|s| s.count < 20), "{:?}", own.army);
+        // Told by the session after the battle's end (E24 M8 T3d, `GameArmies`), as the view has
+        // them.
+        let told = hot.told[red.index()].iter().rev().find_map(|m| match m {
+            ServerMessage::GameArmies { armies, .. } => armies.iter().find(|a| a.hero == ours),
+            _ => None,
+        });
+        assert_eq!(told.map(|a| &a.army), Some(&own.army));
+        // The record player's (E24 M8 T3d): the visit's battle keeps the army its record told
+        // after it, by slot.
+        let bytes = std::fs::read(&file.0).unwrap();
+        let (record, live) = hot.since(red, None).unwrap();
+        let loaded = engine::live_on_file(record, &bytes, &rules, live).unwrap();
+        let art = h3_map_view::art::MapArt::from_raw(&loaded.file.as_ref().unwrap().raw).unwrap();
+        let played = engine::played(&loaded, engine::Art::File(&art), &rules, &[]).unwrap();
+        let visit = played.visits.iter().find(|v| v.walk == 0).unwrap();
+        let army = visit.battle.as_ref().and_then(|b| b.army).unwrap();
+        let counts: Vec<(usize, i32)> = (army.iter().enumerate())
+            .filter_map(|(slot, s)| s.map(|s| (slot, s.count)))
+            .collect();
+        let survivors: Vec<(usize, i32)> = (own.army.iter())
+            .map(|s| (usize::from(s.slot), i32::try_from(s.count).unwrap()))
+            .collect();
+        assert_eq!(counts, survivors);
     }
 
     #[test]

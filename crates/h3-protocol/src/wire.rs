@@ -2278,6 +2278,20 @@ pub enum ServerMessage {
         /// The heroes whose facts changed, by hero.
         facts: Vec<game::FactsTold>,
     },
+    /// The player's own heroes' armies that changed (E24 M8 T3d, v129; `SRV-STUB-9` lifted): each
+    /// hero of its own whose army, by slot, is not what it was when the player was last told (by
+    /// this message or a snapshot), a hero new to it with its army, by hero in order: what no
+    /// event places whole (a battle's survivors, the creatures a hire, a dwelling, a monster or
+    /// Necromancy joined, `CreaturesJoined` and `CreaturesRaised` naming no slot). Right after its
+    /// `GameFacts` (or where that would be), before a battle's opening `Snapshot` and the turns.
+    /// The viewer puts each into its hero's `OwnMapHero::army`
+    /// ([`game::GameObservation::armies_told`]).
+    GameArmies {
+        /// The viewer's message number.
+        n: u32,
+        /// The heroes whose armies changed, by hero.
+        armies: Vec<game::ArmyTold>,
+    },
     /// The player may act in the whole game (E16 M5 T5a, v39): its legal commands but its moves
     /// (`h3_game::legal_commands`: in its turn, an open decision's answers, its battle side's
     /// commands while that side is to act, also outside its turn). Sent when the game starts and
