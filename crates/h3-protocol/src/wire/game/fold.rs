@@ -31,11 +31,12 @@ use alloc::vec::Vec;
 
 use super::{
     Adventure, AdventureEvent, AdventureReveal, Amount, ArmyRef, ArmySlot, ArmyStack, Artifact,
-    ArtifactPlace, Boat, Bonuses, DaySpells, Decision, Defeat, GameEvent, GameObservation,
-    GameReveal, Garrison, GarrisonHero, GarrisonStack, Guards, HeroChange, HeroDetails, HeroInfo,
-    HiredPart, Known, KnownObject, KnownPart, LevelUp, LostView, MapGarrison, MapHero, MeetingPart,
-    Monster, Object, ObjectRef, OfferLevels, OwnMapHero, Pictures, Pos, PrimarySkill, RevealedArea,
-    RevealedView, SkillLevel, TavernHero, TavernPart, Tile, TilePicture, Town, TownOwnerFacts,
+    ArtifactPlace, Boat, Bonuses, DaySpells, Decision, Defeat, FactsTold, GameEvent,
+    GameObservation, GameReveal, Garrison, GarrisonHero, GarrisonStack, Guards, HeroChange,
+    HeroDetails, HeroInfo, HiredPart, Known, KnownObject, KnownPart, LevelUp, LostView,
+    MapGarrison, MapHero, MeetingPart, Monster, Object, ObjectRef, OfferLevels, OwnMapHero,
+    Pictures, Pos, PrimarySkill, RevealedArea, RevealedView, SkillLevel, TavernHero, TavernPart,
+    Tile, TilePicture, Town, TownOwnerFacts,
 };
 use crate::wire::WireU64;
 
@@ -988,6 +989,18 @@ impl GameObservation {
         self.decision = decision.cloned();
     }
 
+    /// Takes the viewer's own heroes' facts as the session told them (`ServerMessage::GameFacts`,
+    /// E24 M8 T3c, v127; `MCL-STUB-100` lifted): after the events, the reveal and the decision of
+    /// the command that changed them, each into its hero's [`HeroInfo::facts`] (a hero the view
+    /// does not hold takes none).
+    pub fn facts_told(&mut self, told: &[FactsTold]) {
+        for FactsTold { hero, facts } in told {
+            if let Some(info) = self.heroes.iter_mut().find(|h| h.id == *hero) {
+                info.facts.clone_from(facts);
+            }
+        }
+    }
+
     /// Folds what the viewer newly sees (E16 M5 T5c; SRV-Q26 (a)), after the events of the
     /// command that explored tiles for it: the tiles whose sight changed with their views, the
     /// heroes with their types, the objects and empty boats it newly sees and its views of the
@@ -1147,8 +1160,8 @@ impl GameObservation {
                 hero_type,
                 details,
                 army: None,
-                // A hero's facts are `observe`'s alone (GAM-HER-004): a hired or freed hero's
-                // come with the next observation (stub: MCL-STUB-100).
+                // A hero's facts are the engine's (GAM-HER-004): a hired or freed hero's come
+                // with the command's `GameFacts` (E24 M8 T3c, [`Self::facts_told`]).
                 facts: None,
             },
         );

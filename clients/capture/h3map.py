@@ -3166,6 +3166,210 @@ def run_hall(rest):
         shutil.copy(out / "hall.toml", TOWN / "kept" / f"hall-{e['id']}.toml")
     return 1 if changed else 0
 
+# E24 M7 T5b (design §7.31, §7.32): the fort's window and the Mage Guild's as stills, opened by a
+# click on their building over a town still's screen. Their status items (the fort's 138, the
+# guild's 3), their parks off every row, label and scroll (the title; the background under the
+# first level's scrolls: both hover empty). The fort's rows' creatures are DEF items without an id
+# that its procedure steps (the window's +0x68 to +0x84: their group +0x38 and frame +0x34 kept).
+FORT_SET, GUILD_SET = TOWN / "fort.toml", TOWN / "guild.toml"
+OUT_FORT, OUT_GUILD = CLIENTS / "out/fort", CLIENTS / "out/guild"
+WINDOW_STATUS = {"fort": 138, "guild": 3}
+WINDOW_PARK = {"fort": (400, 10), "guild": (400, 525)}
+FORT_CREATURES, FORT_PORTAL_CREATURE, FORT_ROWS_FLAG = 0x68, 0x84, 0x60
+CREATURE_GROUP = 0x38
+WINDOW_PRESS_WAIT = 3.0
+WINDOW_KEYS = {"id", "situation", "town", "digest", "opens", "hovers", "press", "right",
+               "press_opens", "pointer", "seed"}
+
+
+def check_window_entry(entry, kind):
+    """A fort's or guild's still's mistakes refused (E24 M7 T5b): an unknown key, `opens` neither
+    the window nor a message (the guild's book offer), `right` or `press_opens` without `press`,
+    `pointer` with `right` (the held press holds the pointer), hovers or a press over a message,
+    a point off the screen."""
+    unknown = set(entry) - WINDOW_KEYS
+    if unknown:
+        raise ValueError(f"{entry.get('id')}: unknown keys {sorted(unknown)}")
+    if entry.get("opens", kind) not in (kind, "message"):
+        raise ValueError(f"{entry['id']}: `opens` is `{kind}` or `message`")
+    if ("right" in entry or "press_opens" in entry) and "press" not in entry:
+        raise ValueError(f"{entry['id']}: `right` and `press_opens` need a `press`")
+    if entry.get("right") and "pointer" in entry:
+        raise ValueError(f"{entry['id']}: the held press holds the pointer")
+    if entry.get("opens", kind) != kind and ("hovers" in entry or "press" in entry):
+        raise ValueError(f"{entry['id']}: hovers and a press are the window's")
+    points = [*entry.get("hovers", []), *([entry["press"]] if "press" in entry else []),
+              *([entry["pointer"]] if "pointer" in entry else [])]
+    if any(not (0 <= x < 800 and 0 <= y < 600) for x, y in points):
+        raise ValueError(f"{entry['id']}: a point off the screen")
+
+
+def window_label(text, own=()):
+    """A fort's or guild's text as a label (E24 M7 T5b): `h3lod.label` with the hall's records,
+    CastInfo's lines and the spells' descriptions (`h3lod.label`'s `hall = "window"`)."""
+    return h3lod.label(text, own=own, hall="window")
+
+
+def window_items(items, own):
+    """A window's items as its stills keep them (numbers and labels only, ADR-0009), in the
+    dialog's order: [id, state, frame, label, x, y, width, height] as `hall_items`, a text's
+    `window_label`."""
+    return [[i["id"], i["state"], i["frame"] if i["vtable"] in HALL_DEF_VTABLES else -1,
+             window_label(i["text"], own) if i["text"] else "", *i["box"]] for i in items]
+
+
+def window_hovers(game, mem, points, item, own):
+    """Each point's status text over a window (E24 M7 T5b): as `hall_hovers`, `window_label`."""
+    out = []
+    for point in points:
+        game.move(*point)
+        time.sleep(HALL_HOVER_WAIT)
+        found = next((i for i in mem.dialog_items() if i["id"] == item), None)
+        out.append([*point, window_label((found and found["text"]) or "", own)])
+    return out
+
+
+def fort_creatures(mem, dialog):
+    """The fort's rows' creature DEF items (E24 M7 T5b; design §7.31: the window's +0x68 to +0x80,
+    and +0x84 with eight rows, the window's byte +0x60): [group, frame] each, in the rows' order."""
+    at = dialog["at"]
+    rows = 8 if mem.read(at + FORT_ROWS_FLAG, 1)[0] else 7
+    items = [mem.u32(at + FORT_CREATURES + 4 * k) for k in range(7)]
+    if rows == 8:
+        items.append(mem.u32(at + FORT_PORTAL_CREATURE))
+    return [[mem.i32(item + CREATURE_GROUP), mem.i32(item + h3mem.PICTURE_FRAME)]
+            for item in items]
+
+
+def window_capture(entry, out, kind, keep=False):
+    """One fort's or guild's still (E24 M7 T5b): the situation staged and its town opened as a
+    town still (`town_open`), the window opened by a click on its building at the frozen clock
+    (h3adv.open_window; `opens = "message"`: the guild's spell book offer, a box over the town
+    screen; `seed` the new game's, the guild's spells the start's draw), its `hovers` read (the status item, WINDOW_STATUS); with `press` a left click there
+    (`right`: a right press held) and what it opened (`press_opens`, checked when given: the hire
+    over the fort, a spell's box over the guild); the pointer at `pointer` (else the park), the
+    screen dumped (`window.xwd`) and checked unchanged, the live part written (`window.toml`); a
+    held press released. Returns the screen and the live part's text."""
+    check_window_entry(entry, kind)
+    path = TOWN_SITUATIONS / f"{entry['situation']}.toml"
+    # `seed` the new game's generator's: the guild's spells are the start's draw.
+    game, mem, sit, _ = stage(path, out, seed=entry.get("seed"))
+    held = False
+    try:
+        x, y = entry["town"]
+        town = mem.town_at(x - 2, y, 0)
+        if town is None or town["owner"] != mem.current_player():
+            raise ValueError(f"{entry['id']}: no town of Red's anchored at {entry['town']}")
+        own = [t["name"] for t in sit.get("towns", []) if "name" in t]
+        h3adv.select_town(game, mem, town["index"])
+        game.clock("step 100")
+        town_open(game, mem, town["index"])
+        opens = entry.get("opens", kind)
+        h3adv.open_window(game, mem, kind, opens)
+        window = mem.dialog() if opens == kind else None
+        hovers = window_hovers(game, mem, entry.get("hovers", []), WINDOW_STATUS[kind], own)
+        pressed = None
+        if "press" in entry:
+            point = entry["press"]
+            if entry.get("right"):
+                give_town_input(game, "rpress", point)
+                held = True
+            else:
+                game.click(*point, 0.3)
+            end = time.monotonic() + WINDOW_PRESS_WAIT
+            while time.monotonic() < end and h3adv.screen_kind(mem) == kind:
+                time.sleep(0.1)
+            h3adv.quiet_screen(game)
+            pressed = h3adv.screen_kind(mem)
+            if "press_opens" in entry and pressed != entry["press_opens"]:
+                raise RuntimeError(f"{entry['id']}: the press opened {pressed}, "
+                                   f"{entry['press_opens']} expected")
+        if not held:
+            hall_pointer(game, mem, entry.get("pointer", WINDOW_PARK[kind] if window
+                                              else h3adv.PARK))
+        cap = game.settled()
+        game.dump(out / "window.xwd")
+        if not np.array_equal(h3drive.xwd565((out / "window.xwd").read_bytes()), cap):
+            raise RuntimeError(f"the {kind}'s screen changed at the frozen clock")
+        record = mem.town_record(town["index"])
+        player = mem.player(mem.current_player())
+        over_kind = h3adv.screen_kind(mem)
+        over = ([] if window is not None and over_kind == kind
+                else window_items(mem.dialog_items(), own))
+        items = ([] if window is None
+                 else window_items(mem.dialog_items(window) if over else mem.dialog_items(), own))
+        live = {"digest": json.dumps(town_digest(cap)), "town": town["index"],
+                "owner": record["owner"], "faction": record["faction"],
+                "standing": record["built"], "every_built": record["every_built"],
+                "recruits": record["recruits"], "portal": record["portal"],
+                "guild_level": record["guild_level"], "guild_counts": record["guild_counts"],
+                "guild_slots": json.dumps(record["guild_slots"]),
+                "garrison_hero": record["garrison_hero"], "visitor": record["visiting_hero"],
+                "resources": list(player["resources"].values()), "window": json.dumps(items),
+                **({"creatures": json.dumps(fort_creatures(mem, window))}
+                   if kind == "fort" and window is not None else {}),
+                "hovers": json.dumps(hovers),
+                **({"pressed": json.dumps(pressed)} if pressed is not None else {}),
+                "over_kind": json.dumps(over_kind if over else ""), "over": json.dumps(over),
+                "over_pictures": json.dumps([[p["def"], p["frame"],
+                                              window_label(p["text"], own) if p["text"] else ""]
+                                             for p in mem.dialog_pictures()] if over else []),
+                "pointer": mem.cursor()[2:]}
+        text = (f"# The original's {kind} window at the still (h3map.py {kind}).\n"
+                + "".join(f"{key} = {value}\n" for key, value in live.items()))
+        (out / "window.toml").write_text(text)
+    finally:
+        if held:
+            h3drive.run("xdotool", "mouseup", "3")
+        if not keep:
+            game.stop()
+    return cap, text
+
+
+def run_window(rest, kind):
+    """`fort`, `guild` (E24 M7 T5b): every still of clients/map/town/<kind>.toml (or one), as
+    `hall` runs the hall's: a failure shown once more, each digest against the one recorded, the
+    live part kept as kept/<kind>-<id>.toml when as recorded or new."""
+    only = rest[rest.index("--only") + 1] if "--only" in rest else None
+    base = (Path(rest[rest.index("--out") + 1]) if "--out" in rest
+            else OUT_FORT if kind == "fort" else OUT_GUILD)
+    path = FORT_SET if kind == "fort" else GUILD_SET
+    entries = tomllib.loads(path.read_text())["still"]
+    for e in entries:
+        check_window_entry(e, kind)
+    if only:
+        entries = [e for e in entries if e["id"] == only]
+        if not entries:
+            sys.exit(f"no {kind} still `{only}` in clients/map/town/{kind}.toml")
+    changed = 0
+    for e in entries:
+        out = base / e["id"]
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            for attempt in (1, 2):
+                try:
+                    cap, _ = window_capture(e, out, kind, "--keep" in rest)
+                    break
+                except (TimeoutError, RuntimeError, OSError, struct.error) as err:
+                    if attempt == 2:
+                        raise
+                    print(f"{e['id']}: not shown ({err}); shown again", file=sys.stderr,
+                          flush=True)
+        except Exception as err:  # noqa: BLE001 (any failure fails this still alone)
+            changed += 1
+            print(f"{e['id']}: FAILED ({type(err).__name__}: {err})", flush=True)
+            continue
+        digest, recorded = town_digest(cap), e.get("digest")
+        verdict = "new" if recorded is None else ("ok" if digest == recorded else "CHANGED")
+        changed += verdict != "ok"
+        print(f"{e['id']}: {digest} (recorded {recorded}) {verdict}", flush=True)
+        if verdict == "CHANGED":
+            print(f"{e['id']}: not as recorded, `kept/` left as it was", flush=True)
+            continue
+        shutil.copy(out / "window.toml", TOWN / "kept" / f"{kind}-{e['id']}.toml")
+    return 1 if changed else 0
+
+
 def town_drawn_digests():
     """Ours' digests of the town stills as last recorded (`town/kept/drawn.txt`): {id: digest}."""
     path = TOWN / "kept" / "drawn.txt"
@@ -3387,6 +3591,10 @@ def played_town_sequences(base, only):
         ident = e["id"]
         if only is not None and ident != only:
             continue
+        if not e.get("drawn", True):
+            # E24 M7 T5b: ours does not draw it yet (the fort's and the guild's until T5c).
+            print(f"town-frames {ident}: not played yet", flush=True)
+            continue
         out = base / ident
         shutil.rmtree(out, ignore_errors=True)
         out.mkdir(parents=True)
@@ -3427,7 +3635,7 @@ TOWN_KEYS = ("Up", "Down", "space", "Return", "Escape")
 # `visit` (E24 M7 T3a2): the visit's boxes ours shows at the opening (the recording's own come by
 # themselves: `town_visit_buildings` at `town_screen_init`'s end).
 TOWN_SEQUENCE_KEYS = {"id", "situation", "town", "ms", "why", "inputs", "outlines", "every",
-                      "music", "drawn", "visit", "refused"}
+                      "music", "drawn", "visit", "refused", "seed"}
 TOWN_SEQUENCE_LIMIT = 20_000
 # Every millisecond's screen is dumped until the opening is over (the fades change the screen
 # with nothing in memory: design §7.9); after it only where the state read or an input says the
@@ -3447,7 +3655,8 @@ def town_sequence_inputs(entry):
     when left out: the harness writes it in every sequence); `every` (T1b2b) spans [from, to] of
     milliseconds whose every screen is dumped (a switch's or the closing's fades, which change the
     screen with nothing in memory), each inside 1 to `ms`; `music` (T1b2b) true or false; `drawn`
-    (T2c1) true or false, false for a sequence ours does not draw yet (`drawn` passes it by); each
+    (T2c1) true or false, false for a sequence ours does not draw yet (`drawn` passes it by);
+    `seed` (E24 M7 T5b) the new game's, a whole number (the fort's creatures' draws); each
     input one of TOWN_INPUTS at a
     millisecond from 1 to `ms`, in order of time, a key one of TOWN_KEYS released only once
     pressed and not pressed again while down, each button likewise (a click is the left's), a
@@ -3467,6 +3676,9 @@ def town_sequence_inputs(entry):
         raise ValueError(f"{name}: `music` is true or false: {entry['music']!r}")
     if not isinstance(entry.get("drawn", True), bool):
         raise ValueError(f"{name}: `drawn` is true or false: {entry['drawn']!r}")
+    seed = entry.get("seed", 0)
+    if not (isinstance(seed, int) and not isinstance(seed, bool) and seed >= 0):
+        raise ValueError(f"{name}: `seed` is a whole number: {seed!r}")
     for span in entry.get("every", []):
         if not (isinstance(span, list) and len(span) == 2
                 and all(isinstance(v, int) and not isinstance(v, bool) for v in span)
@@ -3566,14 +3778,38 @@ def town_state(mem, t0, own):
         s["items"] = town_items([i for i in mem.dialog_items() if i["id"] in TOWN_ITEMS], own)
     elif shown and kind != "map":
         # E24 M7 T4b2: the hall and a building's dialog keep their DEF items' frames and the
-        # hall's labels (`hall_over_items`).
+        # hall's labels (`hall_over_items`); since T5b the fort's and the guild's windows theirs
+        # with the windows' labels (`window_over_items`), the fort's creatures apart (`creatures`,
+        # [group, frame] by row: they step every 100 ms) and out of its pictures.
+        stepped = set()
+        if kind == "fort":
+            stepped = fort_creature_items(mem, shown)
+            s["creatures"] = [c for pair in fort_creatures(mem, shown) for c in pair]
         over = (hall_over_items(mem.dialog_items(), own) if kind in ("hall", "build")
+                else window_over_items(mem.dialog_items(), own) if kind in ("fort", "guild")
                 else town_items(mem.dialog_items(), own))
         s["over"] = {"box": shown["box"], "items": over,
                      "pictures": [[p["def"], p["frame"],
                                    h3lod.label(p["text"], own=own) if p["text"] else ""]
-                                  for p in mem.dialog_pictures()]}
+                                  for p in mem.dialog_pictures() if p.get("at") not in stepped]}
     return s
+
+
+def window_over_items(items, own):
+    """A fort's or guild's window's items as a town sequence keeps them (E24 M7 T5b):
+    `hall_over_items` with `window_label`."""
+    ids = [i["id"] for i in items]
+    return {i["id"]: [i["state"], i["frame"] if i["vtable"] in HALL_DEF_VTABLES else -1,
+                      window_label(i["text"], own).replace("\n", " ") if i["text"] else ""]
+            for i in items if ids.count(i["id"]) == 1}
+
+
+def fort_creature_items(mem, dialog):
+    """The fort's rows' creature DEF items' addresses (E24 M7 T5b; `fort_creatures`)."""
+    at = dialog["at"]
+    rows = 8 if mem.read(at + FORT_ROWS_FLAG, 1)[0] else 7
+    return {mem.u32(at + FORT_CREATURES + 4 * k) for k in range(7)} | (
+        {mem.u32(at + FORT_PORTAL_CREATURE)} if rows == 8 else set())
 
 
 def town_lines(t, before, now):
@@ -3612,7 +3848,8 @@ def town_lines(t, before, now):
 def town_overdue(mem, t0, i):
     """Whether the town screen's next frame step is due by the millisecond `i` after the click
     while its dialog is the topmost (E24 M7 T1b2b): the game has yet to run it."""
-    if not mem.town_screen() or h3adv.screen_kind(mem) != "town":
+    # E24 M7 T5b: the fort's window steps its creatures on the same deadline (frame_deadline).
+    if not mem.town_screen() or h3adv.screen_kind(mem) not in ("town", "fort"):
         return False
     return mem.map_due()[1] - t0 <= i
 
@@ -3679,7 +3916,8 @@ def town_sequence(entry, out, full=False):
     if music:
         os.environ["H3MUSIC"] = "1"
     try:
-        game, mem, sit, _ = stage(path, out)
+        # E24 M7 T5b: `seed` the new game's generator's (the fort's creatures draw their groups).
+        game, mem, sit, _ = stage(path, out, seed=entry.get("seed"))
     finally:
         os.environ.pop("H3MUSIC", None)
     own = [t["name"] for t in sit.get("towns", []) if "name" in t]
@@ -5625,6 +5863,8 @@ def main(args):
         return run_town_frames(args[1:])
     if args[:1] == ["hall"]:
         return run_hall(args[1:])
+    if args[:1] in (["fort"], ["guild"]):
+        return run_window(args[1:], args[0])
     if args[:1] == ["creature"]:
         return run_creature(args[1:])
     if args[:1] == ["split"]:

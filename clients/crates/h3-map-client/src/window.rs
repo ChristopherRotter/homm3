@@ -373,10 +373,10 @@ pub(crate) trait Session {
     fn view(&self) -> Option<GameObservation> {
         None
     }
-    /// The viewer's hero `hero`'s facts as the engine projects them now (E24 M6 T3a, MCL-Q65:
-    /// the status window's primary skills, morale and luck after a reply; `MCL-STUB-100`, no
-    /// event carries them); none for a hero not its own, or without a host (each source but
-    /// play's).
+    /// The viewer's hero `hero`'s facts as its seat was told them (E24 M6 T3a, MCL-Q65: the
+    /// status window's primary skills, morale and luck after a reply; since E24 M8 T3c its
+    /// `GameFacts`, `MCL-STUB-100` lifted); none for a hero not its own, or without a host (each
+    /// source but play's).
     fn facts(&self, _hero: u16) -> Option<HeroFacts> {
         None
     }
@@ -3808,8 +3808,8 @@ fn mouse_after(pointer: Option<(i32, i32)>, frame: [u32; 2]) -> [i32; 2] {
 }
 
 /// The viewer's hero `hero`'s status as the engine's facts give it now (E24 M6 T3a, MCL-Q65,
-/// *provisional*: read after each reply the host gives, `Session::facts`; `MCL-STUB-100`, no
-/// event carries them): what the status window shows once the reply's gains and level-ups are
+/// *provisional*: read after each reply the host gives, `Session::facts`; since E24 M8 T3c the
+/// seat's `GameFacts`): what the status window shows once the reply's gains and level-ups are
 /// shown (`Gain::shown`); none without a hero or its facts.
 fn status_of(s: &dyn Session, hero: Option<u16>) -> Option<HeroShown> {
     hero.and_then(|hero| s.facts(hero))

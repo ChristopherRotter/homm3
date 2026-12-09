@@ -2265,6 +2265,19 @@ pub enum ServerMessage {
         /// The decision, none when it has none.
         decision: Option<game::Decision>,
     },
+    /// The player's own heroes' facts that changed (E24 M8 T3c, v127; `MCL-STUB-100` lifted;
+    /// `h3_game::own_facts`): each hero whose facts as the engine projects them for it now are not
+    /// what it was last told (by this message or a `GameSnapshot`'s `HeroInfo::facts`), by hero in
+    /// order: its morale and luck with their sources, its primary skills, its most spell points and
+    /// its stacks' numbers, which no event carries. Right after its `GameDecision` (or where that
+    /// would be), before a battle's opening `Snapshot` and the turns. The viewer puts each into its
+    /// hero's `HeroInfo` ([`game::GameObservation::facts_told`]).
+    GameFacts {
+        /// The viewer's message number.
+        n: u32,
+        /// The heroes whose facts changed, by hero.
+        facts: Vec<game::FactsTold>,
+    },
     /// The player may act in the whole game (E16 M5 T5a, v39): its legal commands but its moves
     /// (`h3_game::legal_commands`: in its turn, an open decision's answers, its battle side's
     /// commands while that side is to act, also outside its turn). Sent when the game starts and

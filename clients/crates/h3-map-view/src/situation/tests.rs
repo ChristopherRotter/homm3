@@ -1300,6 +1300,23 @@ fn a_towns_more_built_bits() {
         build("buildings = \"village\", bits = [48]"),
         Err("town at [20, 20]: the built bit 48: past 47".to_string())
     );
+    // E24 M7 T5b: the forbidden bits likewise (a standard set's buildings chosen with them),
+    // none past 47 nor built.
+    assert_eq!(
+        build("buildings = \"fort\", forbidden = [13, 47]"),
+        Ok(TownBuildings::Custom {
+            built: [0b1000, 0, 0, 0, 0, 0],
+            forbidden: [0, 0b10_0000, 0, 0, 0, 0b1000_0000],
+        })
+    );
+    assert_eq!(
+        build("buildings = \"village\", bits = [12], forbidden = [48]"),
+        Err("town at [20, 20]: the forbidden bit 48: past 47 or built".to_string())
+    );
+    assert_eq!(
+        build("buildings = \"village\", bits = [12], forbidden = [12]"),
+        Err("town at [20, 20]: the forbidden bit 12: past 47 or built".to_string())
+    );
 }
 
 fn theirs_with_silo() -> Situation {

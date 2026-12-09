@@ -483,9 +483,11 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
      leavable.
      **Since E12's increment 1, a hero standing on a Sanctuary's entrance** (the kind
      `Sanctuary`, below) **is neither met nor fought by a hero of another owner** (an ally's
-     included, the original's owner test, ADV-OBJ-011): its tile is a flight's pass only, never a
-     stop; a walker does not enter it. The reach, `MoveHero` and the computer's search hold the
-     same rule.
+     included, the original's owner test, ADV-OBJ-011; batch MOB-1's row 6): for every step of
+     another owner's hero its tile is as an object's blocked tile, neither a pass nor a stop, a
+     walker's, a water walker's and a flyer's alike (E12 decision 43, batch MOB-1's row 7: the
+     original offers a human's flyer no path over it). The reach, `MoveHero` and the computer's
+     search hold the same rule.
    - **Increment 2's kinds** (E08 decision 13): `Blocker`; `Pickup` (resources gained, then the
      object leaves: piles, random resources, campfires); `RevealTerrain` (a price, a set of
      terrains on every level, once per player and type: the Cartographers); `RevealArea` (a
@@ -863,9 +865,10 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
      - **The kind `Sanctuary`** (class 80; tag 54, no parameter): entered, not visitable from
        above, no owner, no mark, no limit, no price; every visit tells the visitor's owner
        `MessageRead` (the client shows its fixed text); its passage is the "Visits" line above.
-       The computer's search keeps the original's two sites (a hero of another owner on its
-       entrance a flight only in every mode; in the threat run its empty entrance a flight only)
-       and a computer's hero on it does not step off.
+       The computer's search keeps the original's two sites (in the threat run its empty
+       entrance a flight only) and a computer's hero on it does not step off; a hero of another
+       owner on its entrance is a leaf in every mode, where the reading's modes 3 to 5 go past an
+       enemy's (a recorded deviation, E12 decision 43, as D-46's).
    - **Increment 10's kinds** (the import maps classes 17, 20, 78 and 216 to 218; every one
      entered, none visitable from above):
      - **Dwellings** (`dwelling`: one to four creatures in the original's order, its own
@@ -1894,3 +1897,8 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
   `Sanctuary`, a hero on a Sanctuary met by no hero of another owner. Drafted in E12 T5 (design
   note `E12-design.md` §1 to §8), accepted at ADV-Q71; batch MOB-1's row 6 may turn the owner
   test into the team test (E12 decision 22).
+- 2026-12-08 (E12 T11 `shared/`; E12 decisions 22, 42, 43): point 4 as built for E12 increment 1:
+  the owner test kept (batch MOB-1's row 6: an ally not met); a hero of another owner on a
+  Sanctuary's entrance is as an object's blocked tile for every step, a flight's too (batch
+  MOB-1's row 7, D-98), and a leaf of the computer's search in every mode (the reading's modes 3
+  to 5 a recorded deviation).

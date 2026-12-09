@@ -203,6 +203,11 @@ impl Seat {
                 let view = self.view.as_mut().ok_or(unready)?;
                 view.decision_told(decision.as_ref());
             }
+            // E24 M8 T3c (v127): its own heroes' facts that changed, which no event carries.
+            ServerMessage::GameFacts { facts, .. } => {
+                let unready = unready(self.colour);
+                self.view.as_mut().ok_or(unready)?.facts_told(&facts);
+            }
             ServerMessage::GameTurn { legal, .. } => self.legal = Some(legal),
             ServerMessage::GameClock { clock, .. } => self.clock = Some(clock),
             // A command's answers change no view; a battle's `Snapshot` is its battle seat's
@@ -292,6 +297,7 @@ fn number(message: &ServerMessage) -> Option<u32> {
         | ServerMessage::GameEvents { n, .. }
         | ServerMessage::GameReveal { n, .. }
         | ServerMessage::GameDecision { n, .. }
+        | ServerMessage::GameFacts { n, .. }
         | ServerMessage::GameTurn { n, .. }
         | ServerMessage::GameAccepted { n, .. }
         | ServerMessage::GameRejected { n, .. }
@@ -801,11 +807,12 @@ impl<'r> HotSeat<'r> {
         }
     }
 
-    /// `player`'s own hero `hero`'s facts as the engine projects them now (E24 M6 T1b1;
-    /// [`Host::facts`], `MCL-STUB-100`), none for a hero not its own.
+    /// `player`'s own hero `hero`'s facts as its seat's frames told them (E24 M6 T1b1; since E24
+    /// M8 T3c its snapshot's and `GameFacts`, `MCL-STUB-100` lifted), none for a hero not its own.
     #[must_use]
     pub fn facts(&self, player: PlayerId, hero: u16) -> Option<HeroFacts> {
-        self.host.facts(player, hero)
+        let view = self.seat(player)?.view.as_ref()?;
+        view.heroes.iter().find(|h| h.id == hero)?.facts.clone()
     }
 
     /// `player`'s `query` of the running game ([`Host::query`], E24 M5 T4a: a hero's moves); none
@@ -1272,18 +1279,16 @@ pub(crate) mod tests {
             let record = engine::parse(&text).unwrap();
             assert_eq!(hot.since(seat.player, None).unwrap().0, record);
             let observed = observe(hot.state(), rules, Viewer::Player(seat.player));
-            // An own hero's facts are `observe`'s alone (protocol v108, `MCL-STUB-100`): the
-            // fold keeps them as they were; the map's pictures the session's alone (E24 M8
-            // T2b3a; [`told_as_the_file`] checks them).
-            let unfacted = |view: &GameObservation| {
+            // The map's pictures are the session's alone (E24 M8 T2b3a; [`told_as_the_file`]
+            // checks them); since E24 M8 T3c an own hero's facts are told (`GameFacts`).
+            let unpictured = |view: &GameObservation| {
                 let mut view = view.clone();
-                view.heroes.iter_mut().for_each(|hero| hero.facts = None);
                 view.adventure.pictures = Pictures::default();
                 view
             };
             assert_eq!(
-                seat.view.as_ref().map(unfacted),
-                Some(unfacted(&observed)),
+                seat.view.as_ref().map(unpictured),
+                Some(unpictured(&observed)),
                 "colour {}",
                 seat.colour
             );
@@ -1351,9 +1356,10 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_hero_s_facts_are_the_engine_s_not_the_fold_s() {
-        // E24 M6 T1b1 (MCL-STUB-100): the fold keeps an own hero's facts as they were; the host
-        // reads them from the engine's projection, as `observe` gives them.
+    fn a_hero_s_facts_are_told_as_the_engine_projects_them() {
+        // E24 M6 T1b1; since E24 M8 T3c (MCL-STUB-100 lifted) the seat's fold takes an own hero's
+        // facts from the session's `GameFacts` after the command that changed them, as `observe`
+        // gives them.
         use h3_protocol::wire::game::{ArmyCommand, ArmyRef, ArmySlot, Manage};
         let rules = h3_battle_client::maps::rules().unwrap();
         let file = MapFile::new("facts", TWO);
@@ -1390,8 +1396,8 @@ pub(crate) mod tests {
         assert_eq!(hot.play(red, moved).unwrap(), None);
         let now = hot.facts(red, ours).unwrap();
         assert_eq!(now, observed(&hot));
-        assert_ne!(now, folded(&hot));
-        assert_eq!(folded(&hot), before);
+        assert_eq!(now, folded(&hot));
+        assert_ne!(now, before);
         assert!(now.stacks.iter().any(|s| s.slot == 6));
         // Another player's hero, or none: no facts.
         assert_eq!(hot.facts(blue, ours), None);

@@ -4,6 +4,11 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Completed tasks (the "Tasks" text as it stood on 2026-10-24)
 
+*(Moved 2026-12-08, E12 T11: done whole (decision 44), `adventure/e12-t11`, `shared/e12-t11`, docs only; the record `docs/epics/E12-log.md`; increment 1 closed, T12 next.)* **E12 T11 — increment 1's audit** (design note §16). **Scope:** the exit criteria checked, the ADRs
+and the security doc as built (`shared/`), the README's row, increment 1 to `E12-archive.md`,
+increment 2's cut queued (with MOB-1's rows 1, 2 for increment 2 and rows 3 to 5 and A-72 for
+increment 3: survey §6.2, "At T10"). **Depends on:** T6 to T10 (done). **Status:** ready.
+
 *(Moved 2026-12-07, E12 T7: done whole, `adventure/e12-t7`, `cross-lane` (the bot reports); the record `docs/epics/E12-log.md`; T8 next.)* **E12 T7 — the Sign and the landing's points** (ADV-OBJ-009; decision 29 (a); design note §1,
 §11). **Scope:** `base:sign` (`message = {}`) in `packs/base/adventure.toml`; class 91 at subclass
 0 in the import's table (map import v35); its visit's tests (entered, not from above, a
@@ -659,6 +664,19 @@ The text's increment 7 paragraph as it stood on 2026-10-28, before T65 closed th
 Epic: `docs/epics/E08-adventure-map.md`; done tasks in `E08-log.md`; the chronicle of the rounds T1 to T51b (cuts, pull requests, decisions) is in `QUEUE-ARCHIVE.md`. Increments 1 to 6 are closed (2026-10-12, -13, -20, -21, -23, -26; increment 6, army and hero management, by T53's audit). **Increment 7, rewards on the map**, refined with the user at T53 (ADV-Q26; decisions 121 to 123): T54 (the battle seam's facts) done; the survey and the ADR amendment drafts (T55a, T55b) done, each task's cut confirmed with the user at its start. T55a is cut in four (decision 125): all four done (survey `docs/rules/surveys/E08-rewards.md`; decisions 126 to 128 the cuts, its checkpoint ADV-Q28 decisions 129 to 136); T55b done (decision 137; its checkpoint ADV-Q29 decisions 138 to 141: the drafts accepted with typed answers, eight rounds with batch E7 first, design §19). T56 done (decision 142: whole, batch E7's maps and specs). Round 2: T57 done (decision 143: whole, the harness's reads, the recipes and the three runs), T58 done (decision 144: scored, A-23 withdrawn). T58b done (decision 144: `h3-map`'s view test's oracle; ADV-Q30, decision 145: A-25 a quirk with a flag). Round 3: T59 done (decision 146: whole, `shared/e08-t59`). Round 4: T60 in two (decision 147): T60a done (`adventure/e08-t60a`, the bonuses and the four changes), T60b done (`adventure/e08-t60b`, `grant` and the teachers). Round 5: T61 in two (decision 148): T61a done (`adventure/e08-t61a`, the import and the kinds), T61b done (`adventure/e08-t61b`, decision 149: whole, the bans, the draws and the state). Round 6: T62 in two (decision 150): T62a done (`adventure/e08-t62a`, the pickups, teachers and finds), T62b in two (decision 151: the rest stays in T63): T62b1 done (`adventure/e08-t62b1`, the record, the box and the Pyramid), T62b2 done (`adventure/e08-t62b2`, decision 152: whole, events and the move). Round 7: T63 in two (decision 153): T63a done (`adventure/e08-t63a`, `cross-lane`: the typed answers, the choices and the University, the env's purchase entries), T63b done (`adventure/e08-t63b`; decision 154, whole: the visit's rests, the guard's wait fixed, `ClearBonuses`, the event after the guard). Round 8: T64 in two (decision 155): T64a done (`adventure/e08-t64a`, the rewards map, its replays and benchmarks), T64b done (`adventure/e08-t64b`; decision 156, whole: the properties, the hidden-event property with a guard, decision 133's 144 × 144 maps and their forks); T65 below. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
 ## Notices from other lanes and finished items, newest first
+
+*(Moved 2026-12-08, E12 T11: its E12 item folded into T12's inputs (increment 2's design note names the quests' texts and tells the map-client lane's inbox); the rest read.)*
+- 2026-12-08 (the map-client lane, E24 M8 T3b, `map-client/e24-m8-t3b`, `cross-lane` with the
+  user's consent; **changed in your crates, for your review; one item for E12**): `h3_map::texts`
+  (a new module beside `pictures`: the static objects' own texts, the timed events' and the towns'
+  events' messages, by what the engine names them; `import::windows_1252` re-exported
+  `pub(crate)`), `AdventureState::question_guards` (a guarded artifact's or scroll's question's
+  first standing stack, ADV-PIK-007) and `h3_game::DecisionView::Offer { offer, guards }` with
+  `GuardsSeen` (MCL-Q84 (a); the stored offer and the state hash unchanged). **For E12:** a quest's
+  texts (a Seer's Hut's and a Quest Guard's first, next and done texts) are no fact of any event
+  or offer yet; when E12 names them, the session tells them as the others
+  (`h3_protocol::session::game::texts`, a `TextKind` of their own; `docs/epics/E24-design-m8.md`
+  §8.12): say so in the map-client lane's inbox.
 
 *(Moved 2026-12-07, E12 T5: read; `ADV-STUB-20` lifted and the versions in the lane HANDOFF.)*
 - 2026-12-07 (the town lane, E09 T78a and T78b, `town/e09-t78`, one `cross-lane` pull request

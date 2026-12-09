@@ -953,6 +953,40 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 },
             ],
         },
+        // E24 M8 T3c (v127): an own hero's facts that changed, and one the player has no more.
+        ServerMessage::GameFacts {
+            n: 13,
+            facts: vec![
+                game::FactsTold {
+                    hero: 2,
+                    facts: None,
+                },
+                game::FactsTold {
+                    hero: 5,
+                    facts: Some(game::HeroFacts {
+                        primary: [1, 2, 3, 4],
+                        morale: -128,
+                        luck: 127,
+                        mana_max: 20,
+                        morale_luck: vec![MoraleLuck::Morale {
+                            amount: 1,
+                            affects: Affects::Own,
+                            source: Source::Artifact { artifact: 9 },
+                        }],
+                        stacks: vec![game::StackFacts {
+                            slot: 6,
+                            attack: 7,
+                            defense: 9,
+                            damage: [1, 3],
+                            health: 10,
+                            speed: 5,
+                            morale: 3,
+                            luck: -3,
+                        }],
+                    }),
+                },
+            ],
+        },
         // E16 M5 T16 (v58): a player's clock.
         ServerMessage::GameClock {
             n: 7,

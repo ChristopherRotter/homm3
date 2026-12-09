@@ -81,6 +81,22 @@ pub fn decision(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> Optio
         .map(decision_view)
 }
 
+/// `viewer`'s own heroes' facts, on the wire, by hero (`h3_game::own_facts`; E24 M8 T3c): what
+/// [`observe`] gives as their `HeroInfo::facts`.
+pub fn facts(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> Vec<(u16, HeroFacts)> {
+    let Viewer::Player(player) = viewer;
+    facts_from(rules, &h3_game::FactsInputs::of(state, player))
+}
+
+/// The own heroes' facts made of `inputs`, on the wire, by hero (`h3_game::facts_from`; E24 M8
+/// T3c).
+pub fn facts_from(rules: &GameRuleset, inputs: &h3_game::FactsInputs) -> Vec<(u16, HeroFacts)> {
+    h3_game::facts_from(rules, inputs)
+        .iter()
+        .map(|(hero, facts)| (hero.raw(), hero_facts(facts)))
+        .collect()
+}
+
 /// What `viewer` sees now that it did not see through `since`, an earlier explored grid of its
 /// own, on the wire (`h3_game::reveal`, SRV-Q26 (a); E16 M5 T5c).
 pub fn reveal(

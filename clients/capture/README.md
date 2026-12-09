@@ -2096,6 +2096,38 @@ a literal text) and draws the screen; `drawn` (`drawn_hall`) runs every still so
 `hall-<id>` (`drawn --only hall-<id>` for one), its digest against the kept part's (`exact`) and
 ours' against `town/kept/drawn.txt` (`same`).
 
+**The fort's and the guild's stills** (E24 M7 T5b, `map-client-sub2`; `docs/epics/E24-design-m7.md`
+§7.31, §7.32): from `clients/`, after `cargo build --release -p h3-map-client`,
+
+```
+python3 capture/h3map.py fort [--only <id>] [--out <dir>] [--keep]    # clients/map/town/fort.toml
+python3 capture/h3map.py guild [--only <id>] [--out <dir>] [--keep]   # clients/map/town/guild.toml
+```
+
+A still (`map/town/fort.toml`, `guild.toml`: its id, a situation of `map/town/situations/` and
+Red's town's anchor; `seed`, `opens`, `hovers`, `press`, `right`, `press_opens`, `pointer`;
+`check_window_entry` refuses the rest) is staged (with `seed` the new game's: **the guild's spells
+are the start's draw**, so every guild still has one) and its town opened as a town still, then
+the window opened by a click on its building at the frozen clock (`h3adv.open_window`: the shown
+one of 7 to 9 for the fort, of 0 to 4 for the guild, at a point where the screen's hover names it,
+`hovered_point`), or with `opens = "message"` the guild's spell book offer over the town screen.
+Each point of `hovers` is read (the status item: the fort's 138, the guild's 3; `window_label`:
+`h3lod.label`'s `hall = "window"`, the hall's records with CastInfo's lines and the spells'
+descriptions); `press` is a left click there (`right`: a right press held, released after the
+dump) and what it opened is kept (`pressed`; checked against `press_opens` when given). The pointer
+then at `pointer`, else the park (the fort's (400, 10), the title; the guild's (400, 525), its
+background: both hover empty), the screen dumped (`window.xwd`) and checked unchanged, the live part
+written (`window.toml`, numbers and labels only: the town's standing and every-built sets, its
+available creatures and Portal, its guild's level, counts and slots, its heroes, Red's resources,
+the window's items in its order `[id, state, frame, label, x, y, width, height]`, the fort's
+creatures `[group, frame]` by row (its window's +0x68 to +0x84), the hovers, the dialog a press or
+the offer opened (`over_kind`, `over`, `over_pictures`), the pointer). The fort's creatures step
+on the clock (100 ms, from the click's time; design §7.31): a still dumps them before their first
+step. The digest against the entry's: `ok`, `CHANGED`, `new`; as recorded or new the live part is
+kept as `map/town/kept/<fort|guild>-<id>.toml`. A new still is recorded twice, the second run `ok`
+(the first run's digest written into the set by hand). Since T5b a situation's town takes
+`forbidden` (the map's forbidden bits, as `bits`: a guild level the map forbids shows no scrolls).
+
 **The town screen's sequences** (E24 M7 T1b2a, `map-client-sub2`; `docs/epics/E24-design-m7.md`
 §7.13): from `clients/`, after `cargo build --release -p h3-map-client`,
 
@@ -2173,6 +2205,14 @@ play's list orders Red's towns its own way, MCL-Q38; the treasury and the boat s
 part's); Build plays `TownCommand::Build` there, the resource bar shows the treasury paid at once,
 and the facts after it are play's (no live part is kept after a build) with the panel's picture and
 the town list the screen's own.
+
+Since E24 M7 T5b (design §7.32) a sequence's `seed` is the new game's (`stage`'s): the fort's
+creatures draw their next groups from the game's generator and the guild's spells are the start's
+draw, so the fort's and the guild's sequences take one. Over the town screen the fort's and the
+guild's windows keep their items as the hall's (`window_over_items`, `window_label`), the fort's
+creatures apart (`creatures`, group and frame by row, out of the `over-picture` lines: they step
+every 100 ms), and the fort's frame step due is run before the state is read as the town screen's
+(`town_overdue`). Ours draws them from T5c (`drawn = false` until then).
 
 Since E24 M7 T3a2 (`docs/epics/E24-design-m7.md` §7.21) a sequence's `visit` lists the boxes of
 the visit of the town's buildings ours shows at the opening (`kind` `vortex`, `stables`, `attack`,

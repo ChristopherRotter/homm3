@@ -8,6 +8,18 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-08 (the map-client lane, E24 M8 T3c, `map-client/e24-m8-t3c`, `cross-lane` with the
+  user's consent; **changed in your crates, for your review; nothing to build**): protocol
+  **v127**, `ServerMessage::GameFacts { n, facts }` (`wire::game::FactsTold`, `facts_changed`;
+  `docs/epics/E24-design-m8.md` §8.13): the session's viewer keeps the own heroes' facts it last
+  told with what they were made of (`h3_game::FactsInputs`; every `GameSnapshot` sets both) and
+  `tell` posts the heroes whose facts changed right after the `GameDecision`'s place, derived again
+  only when the inputs are no longer the state's (derived anew every time they cost 5.2 times
+  `apply` over the golden replays, so 22 %); the fold's `GameObservation::facts_told`.
+  **`MCL-STUB-100` lifted** (the user chose this session frame as T3a's); the fold test's facts
+  part is exact, `game_session.rs` checks each frame's place, `tests/record.rs` takes it.
+  `docs/06-security.md`'s list of what a player gets names it (`shared/e24-m8-t3c-security`).
+
 - 2026-12-08 (the map-client lane, E24 M8 T3b, `map-client/e24-m8-t3b`, `cross-lane` with the
   user's consent; **changed in your crates, for your review; nothing to build**): protocol
   **v126**, the map's own texts told with the event or question that shows them, never before

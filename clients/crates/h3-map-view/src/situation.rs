@@ -746,6 +746,11 @@ pub struct TownSpec {
     /// chosen ones, the set's (a standard set's Fort as bit 3) and these.
     #[serde(default)]
     pub bits: Vec<u8>,
+    /// The map's forbidden bits (E24 M7 T5b: the Mage Guild's window shows no scrolls for a level
+    /// the map forbids, `docs/epics/E24-design-m7.md` §7.31; the same bits as [`Self::bits`]):
+    /// with them the town's buildings are chosen ones as with `bits`.
+    #[serde(default)]
+    pub forbidden: Vec<u8>,
 }
 
 impl TownSpec {
@@ -764,7 +769,7 @@ impl TownSpec {
     /// has one (E24 M3 T5b1; the checks refuse a silo with a standard set).
     fn writer_buildings(&self) -> TownBuildings {
         let mut buildings = self.buildings.writer();
-        if !self.bits.is_empty() {
+        if !self.bits.is_empty() || !self.forbidden.is_empty() {
             let mut built = match buildings {
                 TownBuildings::Custom { built, .. } => built,
                 TownBuildings::Standard { fort } => [u8::from(fort) << 3, 0, 0, 0, 0, 0],
@@ -772,10 +777,11 @@ impl TownSpec {
             for &bit in &self.bits {
                 built[usize::from(bit / 8)] |= 1 << (bit % 8);
             }
-            buildings = TownBuildings::Custom {
-                built,
-                forbidden: [0; 6],
-            };
+            let mut forbidden = [0; 6];
+            for &bit in &self.forbidden {
+                forbidden[usize::from(bit / 8)] |= 1 << (bit % 8);
+            }
+            buildings = TownBuildings::Custom { built, forbidden };
         }
         match buildings {
             TownBuildings::Custom {
@@ -1588,6 +1594,17 @@ impl Situation {
             // E24 M7 T1b1: the map's 48 built bits.
             if let Some(bit) = t.bits.iter().find(|&&bit| bit >= TOWN_BITS) {
                 return Err(format!("town at {:?}: the built bit {bit}: past 47", t.at));
+            }
+            // E24 M7 T5b: and its 48 forbidden bits, none of them built.
+            if let Some(bit) = t
+                .forbidden
+                .iter()
+                .find(|&&bit| bit >= TOWN_BITS || t.bits.contains(&bit))
+            {
+                return Err(format!(
+                    "town at {:?}: the forbidden bit {bit}: past 47 or built",
+                    t.at
+                ));
             }
         }
         let slots = self

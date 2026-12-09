@@ -1,0 +1,143 @@
+# The Mage Guild's window's stills (E24 M7 T5b; docs/epics/E24-design-m7.md §7.31, §7.32; the
+# runbook's "The fort's and the guild's stills"): as fort.toml's, the window opened by a click on
+# the town's guild; `opens = "message"` the spell book's offer over the town screen instead (a
+# visitor without a book); `seed` the new game's (the guild's spells, the start's draw);
+# `digest` as last recorded (`h3map.py guild`), kept/guild-<id>.toml.
+
+[[still]]
+id = "castle-mixed"
+situation = "castle-mixed"
+town = [20, 20]
+seed = 1
+digest = "f94b4fc33dd806ba"
+hovers = [[263, 475], [611, 112], [770, 575], [60, 585], [400, 525]]
+
+[[still]]
+id = "castle-all"
+situation = "castle-all"
+town = [20, 20]
+seed = 1
+digest = "41e1f271c7febe45"
+
+[[still]]
+id = "rampart-all"
+situation = "rampart-all"
+town = [20, 20]
+seed = 1
+digest = "6f22a90b6d553f0a"
+
+[[still]]
+id = "tower-all"
+situation = "tower-all"
+town = [20, 20]
+seed = 1
+digest = "0fa218ab722cbcaa"
+
+[[still]]
+id = "inferno-all"
+situation = "inferno-all"
+town = [20, 20]
+seed = 1
+digest = "971f2bc97bd9651f"
+
+[[still]]
+id = "necropolis-all"
+situation = "necropolis-all"
+town = [20, 20]
+seed = 1
+digest = "38c6e2b78e7bef77"
+
+[[still]]
+id = "dungeon-all"
+situation = "dungeon-all"
+town = [20, 20]
+seed = 1
+digest = "4eb8f43c389c757d"
+
+[[still]]
+id = "stronghold-all"
+situation = "stronghold-all"
+town = [20, 20]
+seed = 1
+digest = "8f63bab7142d368d"
+
+[[still]]
+id = "fortress-all"
+situation = "fortress-all"
+town = [20, 20]
+seed = 1
+digest = "152bedd3fd61678c"
+
+[[still]]
+id = "conflux-all"
+situation = "conflux-all"
+town = [20, 20]
+seed = 1
+digest = "4a4d57f82d6bb42b"
+hovers = [[263, 475], [770, 575]]
+
+[[still]]
+id = "conflux-guild"
+situation = "conflux-guild"
+town = [20, 20]
+seed = 1
+digest = "50944610f45f6ebd"
+
+[[still]]
+id = "castle-forbidden"
+situation = "castle-forbidden"
+town = [20, 20]
+seed = 1
+digest = "42418dc3149d513a"
+
+[[still]]
+id = "castle-spell"
+situation = "castle-mixed"
+town = [20, 20]
+seed = 1
+digest = "cea55990da5c1f8a"
+press = [263, 475]
+press_opens = "message"
+
+[[still]]
+id = "castle-spell-right"
+situation = "castle-mixed"
+town = [20, 20]
+seed = 1
+digest = "b31129202986fcae"
+press = [263, 475]
+right = true
+
+[[still]]
+id = "castle-empty"
+situation = "castle-mixed"
+town = [20, 20]
+seed = 1
+digest = "f94b4fc33dd806ba"
+press = [611, 112]
+press_opens = "guild"
+
+[[still]]
+id = "conflux-aurora"
+situation = "conflux-all"
+town = [20, 20]
+seed = 1
+digest = "94eb26d58c49dbda"
+press = [263, 475]
+press_opens = "message"
+
+[[still]]
+id = "castle-book"
+situation = "castle-book"
+town = [20, 20]
+seed = 1
+digest = "d06f22fe95129308"
+opens = "message"
+
+[[still]]
+id = "castle-book-poor"
+situation = "castle-book-poor"
+town = [20, 20]
+seed = 1
+digest = "c6b29f3911196b01"
+opens = "message"

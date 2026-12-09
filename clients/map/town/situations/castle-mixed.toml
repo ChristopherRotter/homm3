@@ -1,0 +1,16 @@
+# E24 M7 T5b (design §7.31, §7.32): a Castle with a Fort and its dwellings in every state for the
+# fort's window (level 1 and level 6 upgraded, levels 2 and 4 built, levels 3, 5 and 7 not) and a
+# Mage Guild of level 2 for the guild's (levels 3 and 4 not built yet: their scrolls empty); a hero
+# of Red's and of Blue's elsewhere.
+size = 36
+terrain = "grass"
+explored = "start"
+view = [8, 12, 0]
+heroes = [{ at = [5, 5] }, { at = [5, 8] }, { at = [33, 5], owner = 1 }]
+towns = [{ at = [20, 20], faction = 0, owner = 0, buildings = "fort", name = "Ashford", bits = [
+    6, 11, 12, 22, 23, 25, 31, 37, 38] }]
+# The start's bonus gold and the resources written (the bonus a new game's draw: the
+# stills' digests the same in every run), a second hero of Red's selected.
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [5, 8] }

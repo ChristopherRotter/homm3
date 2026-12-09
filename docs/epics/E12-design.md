@@ -361,6 +361,9 @@ lane: nothing (57 and 36 are its own and typed).
    the walker's step and a flight's end there, a flight passes over it; the reach reports no such
    destination; the computer's search in every mode, the threat run's empty entrance and the
    step-off as read; `AI-STUB-23`'s Sanctuary half lifted (ADV-OBJ-011); MOB-1-6's outcome in.
+   *As built (decision 43, T10; audited by T11):* no flight passes over it either, for everyone;
+   the computer's search makes such a hero a leaf in every mode (the reading's modes 3 to 5 a
+   recorded deviation); MOB-1-6 kept the owner test.
 3. Every object of a map is typed, scenery by the part's data (equal to 0x63A854's 95 classes,
    checked), a hero, a boat, the Grail, refused as before, one of the five listed blockers
    (`ADV-STUB-24`) or refused with `ImportError::Class`; the 160 shipped maps and the generated
@@ -372,6 +375,8 @@ lane: nothing (57 and 36 are its own and typed).
 7. The gates: rule ids with sources and tests, the replays and bot reports, coverage, the
    properties (the reach's with Sanctuaries), ADR-0015, -0016, -0029 and the security doc
    amended as built, the README's row.
+   *As built (T11):* ADR-0016 and ADR-0017 (the take-over, §12) amended as built, ADR-0015 and
+   -0029 already so (T6), the security doc and the glossary as built, the README's row 1/4.
 
 ### 17. Risks and open points
 
