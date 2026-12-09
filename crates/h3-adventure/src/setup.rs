@@ -237,7 +237,7 @@ pub struct QuestSetup {
 /// original's signed reads (E12 decision 47: the import refuses the other forms). A list may be
 /// empty, as the format's count allows: the original's artifacts and creatures checks then never
 /// pass (0x56F800 and 0x570760 ask for a non-empty list), a resources check always does. The
-/// checks are E12 T14b's.
+/// check on a visiting hero is [`QuestSetup::met`] (E12 T14b).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Mission {
     /// 1: the hero's level at least this, at most `i32::MAX`.
@@ -246,13 +246,13 @@ pub enum Mission {
     /// order, each at most 127.
     Primary([u8; 4]),
     /// 3: a hero defeated: the setup's placed hero by its `HeroId` (as the scenario's goal 5, its
-    /// index among the game's heroes: the record the build places or draws), none when the map's
-    /// identifier names no placed hero (a quest nothing meets, E12 decision 47). The identifiers
-    /// are resolved and checked against the game's heroes by E12 T14b (§24).
+    /// index among the game's heroes: the record the build places or draws, whose type the
+    /// defeats match), none when the map's identifier names no placed hero (a quest nothing
+    /// meets, E12 decision 47). Checked at the build (ADV-QST-009, E12 T14b, §24).
     DefeatHero(Option<HeroId>),
     /// 4: a monster defeated: a wandering monster of the static map by its object index (a random
     /// monster's object, whose creature the build draws in place), none when the map's identifier
-    /// names none (as [`Self::DefeatHero`]'s; resolved by E12 T14b).
+    /// names none (as [`Self::DefeatHero`]'s; checked at the build, ADV-QST-009).
     DefeatMonster(Option<u32>),
     /// 5: these artifacts held, each worn or in the backpack: distinct types of the ruleset a hero
     /// may hold without a spell (never the Spell Scroll), none a war machine.

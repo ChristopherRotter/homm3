@@ -37,8 +37,8 @@ use crate::ruleset::{
     Weekday,
 };
 use crate::setup::{
-    AdventureSetup, ArmyError, Bans, EventSetup, Guards, HeroSetup, Holds, MapSetup, Mission,
-    MonsterSetup, ObjectSetup, Pos, PrisonerSetup, Scenery, Seat, SetupError, StandError, TileMask,
+    AdventureSetup, ArmyError, Bans, EventSetup, Guards, HeroSetup, Holds, MapSetup, MonsterSetup,
+    ObjectSetup, Pos, PrisonerSetup, Scenery, Seat, SetupError, StandError, TileMask,
 };
 use crate::town::{Merchants, TavernVisit, TownHeroes, TownReveal};
 
@@ -188,7 +188,7 @@ pub(crate) use monsters::{Room, join_at, room};
 pub(crate) use occupancy::{Added, Occupancy};
 pub(crate) use passage::{Fog, Mode, Node, Side};
 pub(crate) use pool::{ArtifactMarks, ArtifactPool};
-pub use quests::{QuestRecord, QuestState};
+pub use quests::{QuestRecord, QuestState, QuestVisitor};
 pub use spells::{Cast, CastError, CastFailure, DaySpells};
 pub(crate) use spells::{DaySpellBook, spells_in};
 pub use visits::Visits;
@@ -1718,11 +1718,11 @@ impl AdventureState {
             {
                 return Err(SetupError::ObjectOwner(index));
             }
-            // rule: ADV-QST-001
-            // E12 T14a: a player mission names one of the game's players (E12 decision 47).
+            // rule: ADV-QST-001, ADV-QST-009
+            // E12 T14a, T14b: a quest's identifiers name the game's heroes, monsters and players
+            // (E12 decision 47).
             if let Holds::Quest(quest) = &object.holds
-                && let Mission::Player(player) = quest.mission
-                && player.index() >= usize::from(setup.players)
+                && !quests::targets_found(setup, quest)
             {
                 return Err(SetupError::Holds(index));
             }
