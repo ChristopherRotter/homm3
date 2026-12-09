@@ -53,6 +53,16 @@ In `TRAPS.md`.
 
 ## Recent sessions
 
+### 2026-12-09 — T83a: the Grail's building, the ban, the Grail lost at a battle's end
+
+Baseline: CI's green run on `master` fdfa628 (#1563 merged), the setup's light gates. 57 files
+staged from the PC at the start. The cut (decision 309, the user): T83a now, T83b (the morale and
+luck, the flag's `shared/` pull request, the bench, the one pull request) next; `cross-lane`
+consented. Decisions 310 (the Grail lost by the side that did not win: `battle_end` 0x4774A9, the
+wiki) and 311 (`TWN-QUIRK-36` fix-optional, its flag in T83b). Built: `town/grail.rs`, the build,
+the ban, the loss, the skip, protocol v130; `master` 2c22653 merged (#1561 took v129). **In
+progress:** the scoped verify; then the log's T83a entry, the HANDOFF's state, the push.
+
 ### 2026-12-09 — T82b: the dig's env entries; the Holes' grids; the pull requests
 
 Baseline: the setup's `test` passed on T82a's head, stopped in coverage; a VM restart mid-bench
@@ -72,14 +82,3 @@ the dig on a hidden event's tile refused as the original's (`TWN-QUIRK-35`), fou
 property test. Built: `town/dig.rs` in both crates, the dug Hole an added object, `Dug`, the
 finder, the listing, the plans' oracle, wire v127 (after `master` 8e3c73a merged in), word `dig` v39; the rollout leaves digs out of
 its draw until T82b. Checks: the log's T82a entry.
-
-### 2026-12-08 — T81b2: the puzzle's pictures; the branch's pull request
-
-Baseline: `master` c01761b merged at the start (#1540 took v123: T81b1's at v124), pushed; the
-setup's baseline passed `test` on the merge and was stopped in `coverage` (#1540's CI green).
-57 files staged from the PC at the start. The cut (decision 306, the user): the original's
-decoration only (the reading found the puzzle draws classes 114 to 161 but 124 and 139 to 146, not
-flat), `Puzzle::pictures`, mask tiles and anchor for now (`TWN-STUB-26`: exact later, here and on
-the regular map, the map-client lane's inbox), T81b2 whole. Built: `h3_game::puzzle_origin`,
-`PuzzlePictures`, the session's `Painter::puzzle`. Checks: the log's T81b2 entry. #1543 opened
-(CI green); then `master` d97af50 merged (#1542 took v124: the branch's protocol v125).

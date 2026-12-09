@@ -22,7 +22,7 @@ in `faithful`), the harvester's profiles, `packs/base/core.toml`, the goldens re
 flag); ADR-0013 point 14.6 (the Grail lost by the side that did not win, TWN-GRB-003, decision
 310, not only a defeated carrier; `battle_end` 0x4774A9) and ADR-0028's Grail lines (the build's
 hero, `TWN-QUIRK-36`) amended there. Then the branch's one `cross-lane` pull request: re-check
-`master`'s protocol (v130 on the branch; #1561 took v129) and the env (a listed Grail's build, the
+`master`'s protocol (v130 on the branch; #1561 took v129, merged) and the env (a listed Grail's build, the
 Grail's loss in random games: bench and replays).
 
 **E09 T84** (queued): the map of travel and the Grail, its scripted replays, the census of the 160

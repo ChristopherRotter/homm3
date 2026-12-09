@@ -10,7 +10,7 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 - 2026-12-09 (the town lane, E09 T83a, `town/e09-t83`, `cross-lane` with the user's consent, E09
   decision 309; **changed in your crate, for your review; nothing to build**; the pull request
-  opens with T83b): protocol **v130** (#1561 takes v129): `TownReject::Grail` replaced by
+  opens with T83b): protocol **v130** (#1561 took v129): `TownReject::Grail` replaced by
   `NoGrail` (the Grail's building is built now, TWN-GRB-001, refused while the town's hero
   carries no Grail); the round trip in `tests/game_command.rs`.
 
