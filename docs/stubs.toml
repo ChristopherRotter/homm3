@@ -296,7 +296,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-103"
 # where  = "clients/crates/h3-map-view/src/hero/open.rs::Open::clicked"
-# reason = "The hero screen's Quest Log (button 128, its hotkey Q: `quest_log_open` 0x52E430 from 0x4DD5BF) opens nothing (E24 M6 T3c1a, design section 6.10): the quest log is unplaced (M6 T0, with the kingdom overview and the adventure options). Lifted when a milestone places the quest log"
+# reason = "The hero screen's Quest Log (button 128, its hotkey Q: `quest_log_open` 0x52E430 from 0x4DD5BF) opens nothing (E24 M6 T3c1a, design section 6.10): the quest log is unplaced (M6 T0, with the kingdom overview and the adventure options); since E24 M6 T4b2b the meeting's two (85, 86: `swap_button_click` 0x5B1170, `h3_map_view::meeting::Open::clicked`) too. Lifted when a milestone places the quest log"
 # epic   = "E24"
 
 # MCL-STUB-104, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-104` is in the code.

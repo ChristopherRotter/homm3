@@ -2489,6 +2489,18 @@ nothing keeps it where it is (`pointer = "keep"` masks it there, `rpress-quests`
 portrait's hero screen the inputs after its press until it closes (the hero screen's own
 handling), then lays the meeting out again and moves the mouse over it at the pointer's place.
 
+Since T4b2b (design §6.18) `inputs` take Shift's click too (`sclick:<x>,<y>`), and after the
+inputs both heroes' records are read (the visitor's and Red's other hero: the army slot by slot,
+the worn artifacts by position in the original's order, the backpack) with the cursor
+(`held_artifact`'s type 4 and frame), compared with ours' `left army`, `left artifacts`, `left
+bag`, the same `right` lines and `cursor` (a difference is `CHANGED`; ours plays every command in
+the engine in-process). Ours gets the pointer's place after the inputs (`--pointer`: the kept
+point or the park) and draws an artifact held on the cursor there, so a held cursor is compared,
+not masked; the modal creature dialog's picture is read at the capture (as the hero screen's) and
+given to ours (`--shown`, kept in `drawn.txt` after the digest). An entry with `closed = true`
+ends with the screen closed (OK's click or `key:enter`): no pixels, both heroes after it compared
+alone, its digest those lines'.
+
 ## The shell's screens
 
 E27 M1 T2 (*provisional*; the catalogue: `docs/epics/E27-design.md` §2 to §5, each section's "For

@@ -793,3 +793,43 @@ here. No engine change.
   (the middle pictures' box the visited hero's, a portrait by either button: recommended kept).
 - **Tests:** `tests/meeting.rs` (the return by either button keeps the original's items).
 
+
+### M6 T4b2b — the meeting's every move and OK's close (2026-12-09)
+
+On `map-client/e24-m6-t4b2b`. Taken whole by the user at its start (its directive: the hero
+screen's parts reused, not duplicated). No engine change: the engine's `Manage` commands between
+the meeting's heroes were there (ADV-ARM-001 to -003, the artifacts' moves).
+
+- **Read** (design §6.18; `docs/exe/map.toml`): `swap_army_click`, `swap_army_move`,
+  `swap_worn_click`, `swap_backpack_click`, `swap_army_frames` whole; the buttons' clicks
+  `sub_5B10D0` (named `swap_button_click`), the rotations 0x4DBDB0 and 0x4DBE10 (named
+  `hero_backpack_last_first`, `hero_backpack_first_last`), `swap_manager_close`; the procedure's
+  mouse move and its press cases' tests of the held artifact. Both Splits enabled by a select,
+  the split dialog with both flags, the Catapult's and the book's refusal by position, no owner
+  test on a drop's target, no selection reset at a carried artifact's pick-up, OK's give-back to
+  the visitor.
+- **Built:** shared from the hero screen: `hero::Child`'s input methods with `hero::Done` (the
+  hero screen's dispatch moved there), `hero::Held::worn`, `carried`, `swapped`, the questions'
+  `Asked` with each command's hero, `rotation`, `framed`, `army_click`, `asked_after`,
+  `refused`, `worn_shown`. `meeting::Open`: the selection, the split mode, the frames drawn over
+  the window (`TradeSel.pcx`, the layout's `selection`), the artifact held off a side's hero, the
+  drops on either, the arrows, the questions' yes, OK and Enter's close, the status line's cover;
+  `Answer::Command`, `Commands`, `Refresh`, `Close`, `Opening::View`, `Split`, `Open::update`.
+  `h3-map-client`: `crate::held`'s reads between two heroes; `h3-map-view meeting` plays the
+  engine's commands, gives a held artifact to the visitor at OK, prints both heroes' after-state
+  and the cursor, takes `sclick:`, `--pointer`, `--shown`.
+- **The harness** (`h3map.py meeting`): Shift's click, both heroes' records and the cursor after
+  the inputs compared with ours', the held cursor compared (ours draws it at the pointer), the
+  modal creature dialog's frame, `closed` entries by their after-state alone.
+- **Recorded:** fifty-five recordings (`clients/map/meeting/set.toml`, the situation
+  `meeting-parts` new), **every one exact**, both heroes' armies and artifacts and the cursor
+  after the inputs the original's; eleven first differed in the status line alone: the window's
+  whole redraw after a press draws the chat's edit 300 over it until a hover (observed, built;
+  MCL-Q210). The set's other 55 drawn the same.
+- **Asked:** MCL-Q209 (the frame lost at an arrow's click, a selection kept at a carried pick-up),
+  MCL-Q210 (the status line hidden after a press), MCL-Q211 (OK's give-back to the visitor,
+  whoever the artifact was taken from): each built as the original's, recommended kept.
+  `MCL-STUB-103` widened to the meeting's Quest Logs.
+- **Tests:** `tests/meeting.rs` (`every_army_move_is_the_original_s`,
+  `every_artifact_move_is_the_original_s`), `tests/hero.rs` unchanged and passing over the
+  shared parts; `check.sh`'s gates.

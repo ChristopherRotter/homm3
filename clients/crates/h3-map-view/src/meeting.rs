@@ -1,5 +1,5 @@
-//! The meeting's exchange screen on the adventure map (E24 M6 T4b1,
-//! `docs/epics/E24-design-m6.md` §6.16): the window `swap_manager_open` 0x5AE750 builds
+//! The meeting's exchange screen on the adventure map (E24 M6 T4b1 to T4b2b,
+//! `docs/epics/E24-design-m6.md` §6.16 to §6.18): the window `swap_manager_open` 0x5AE750 builds
 //! (`swap_screen_create` 0x5AAA80: the whole screen, 800 × 600, no shadow) and fills (the open
 //! itself, `swap_selection_reset` 0x5AE5B0, `swap_screen_refresh` 0x5B0EF0 with
 //! `swap_worn_refresh` 0x5AEF00, and `swap_backpack_refresh` 0x5AF150) as a meeting of two of the
@@ -35,26 +35,50 @@
 //!   hover wrote, or at the opening the refresh's last number (the visited hero's last stack's
 //!   count, [`Open::new`]).
 //!
-//! *Not built:* the network game's trade (its arrows and button 302) and the chat (the text 301
-//! and the edit 300 over the status line: an empty edit draws what the line's picture draws).
+//! - **The moves** (E24 M6 T4b2b, design §6.18; [`Open::press`], [`Open::release`]): an army
+//!   slot's left press selects a stack of the viewer's hero (`swap_army_click` 0x5AF2B0: its frame
+//!   `TradeSel.pcx` drawn over the window, both Splits enabled); a second press views the selected
+//!   stack (its creature dialog, modal, Dismiss offered while its army holds another), splits it
+//!   in the split mode or with Shift onto an empty slot or its own creature (the split dialog, both
+//!   flags set) or moves it (`swap_army_move` 0x5B0DA0: never a hero's last stack into the other
+//!   army's empty slot nor merged away), then resets the selection. A worn position's or a
+//!   backpack place's left press picks its artifact up onto the cursor (the Catapult's and the
+//!   Spell Book's positions refused, GENRLTXT 22), drops the held one on either hero (a worn
+//!   position that takes it, the swap through the cursor, SoD's combination question; a backpack
+//!   at the place, its refusal's box). The buttons' clicks (`swap_button_click` 0x5B10D0): Split
+//!   the split mode, the arrows their backpack rotated, OK the close (the held artifact given to
+//!   the visitor, `swap_manager_close` 0x5AED20). Each left press ends with the window refreshed
+//!   and drawn whole, which draws the chat's edit 300 (the last item, the line's picture) over
+//!   the status line until a hover draws it again (observed).
+//!
+//! *Not built:* the network game's trade (its arrows and button 302), the chat (the text 301 and
+//! the edit 300 over the status line: drawn as the line's picture), a campaign's refusal of the
+//! Grail (`swap_worn_click` 0x5AF7F0) and the Quest Log (`MCL-STUB-103`).
 //! *Provisional* (the agent's): the two heroes the viewer's (an ally's hero's facts: T4b3).
 
+use alloc::boxed::Box;
+use alloc::collections::BTreeSet;
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use h3_protocol::wire::game::{Decision, GameObservation};
-use h3_ui::edit::{ESCAPE, RETURN, Scan};
-use h3_ui::message::{self, Key, MessageBox, Outcome, Style};
+use h3_protocol::wire::game::{
+    ArmyCommand, ArtifactAt, ArtifactPlace, Decision, GameCommand, GameObservation, Manage,
+};
+use h3_ui::edit::{RETURN, Scan};
+use h3_ui::message::{self, MessageBox, Outcome, Style};
 use h3_ui::stats::Memory;
 use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::{Button, Def, Dialog, Draw, Frames, Item, Label, Picture, Shown, State};
 use serde::Deserialize;
 
-use crate::creature::{self, HERO_SCREEN, Sources};
+use crate::creature::{self, At, HERO_SCREEN, Sources};
 use crate::hero::{
-    self, Child, HeroLayout, Kit, PLACES, POSITIONS, Portraits, SKILL_PLACES, Screen, Told,
+    self, ArmyClick, Asked, BOOK_AT, CATAPULT_AT, Child, Done, Held, HeroLayout, Kit, PLACES,
+    POSITIONS, Portraits, SKILL_PLACES, Screen, Told, army_click, asked_after, assembly, framed,
+    refused, rotation,
 };
+use crate::split::{self, Shared};
 
 /// The catalogue's keys the screen shows beside the hero screen's ([`hero::KEYS`]) and the status
 /// window's thousands (`map.status.thousands`).
@@ -144,9 +168,18 @@ pub const UNDER: u16 = 150;
 pub const SKILLS: u16 = 200;
 /// OK (Enter).
 pub const OK: u16 = 0x7800;
+/// The selection's frame's picture in what the layout gives ([`layout`]'s `pictures`): no item
+/// (`TradeSel.pcx`, the manager's +0x3C, which `swap_army_frames` 0x5AEDC0 draws over the
+/// window, E24 M6 T4b2b).
+pub const SELECTION: u16 = 124;
 
 /// The army's slots.
 const SLOTS: usize = 7;
+/// Where the selection's frames lie (`swap_army_frames` 0x5AEDC0: the visitor's first slot's at
+/// (65, 129), each 36 further, the visited's 418 right), 36 × 36.
+const FRAME_AT: [i32; 2] = [65, 129];
+/// The frames' size.
+const FRAME_SIZE: i32 = 36;
 /// Where the screen's worn positions lie from the hero screen's (`swap_screen_create`: each the
 /// hero screen's corner moved by this).
 const WORN_FROM_HERO: [i32; 2] = [-270, 158];
@@ -203,6 +236,9 @@ pub struct MeetingLayout {
     pub status: String,
     /// OK (`iOkay.def`).
     pub ok: String,
+    /// The army's selection's frame (`TradeSel.pcx`, E24 M6 T4b2b: drawn over the window by
+    /// `swap_army_frames` 0x5AEDC0, no item).
+    pub selection: String,
 }
 
 /// What the screen shows of a meeting.
@@ -521,6 +557,7 @@ fn shown(
     let number = |n: i64| texts.text(NUMBER, &Args::new().number("number", n));
     let mut shown = Shown::default();
     shown.players.insert(BACKGROUND, player);
+    shown.pictures.insert(SELECTION, layout.selection.clone());
     for (side, screen) in meeting.heroes.iter().enumerate() {
         shown
             .pictures
@@ -596,18 +633,13 @@ fn shown(
                 }
             }
         }
-        for (p, frame) in screen.worn.iter().enumerate().take(positions) {
-            shown.states.insert(on(UNDER, side, 19) + i(p), hidden);
-            let id = on(WORN, side, 19) + i(p);
-            match *frame {
-                Some(frame) => {
-                    shown.frames.insert(id, frame);
-                }
-                None => {
-                    shown.states.insert(id, hidden);
-                }
-            }
-        }
+        // The positions that take a held artifact lit (`swap_worn_refresh` 0x5AEF00, T4b2b).
+        hero::worn_shown(
+            &mut shown,
+            screen,
+            (on(WORN, side, 19), on(UNDER, side, 19)),
+            positions,
+        );
     }
     shown.texts.insert(STATUS, String::new());
     shown
@@ -841,10 +873,23 @@ pub fn pressed(meeting: &Meeting, id: u16, right: bool, texts: &Catalogue) -> Op
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Opening {
     /// A box of this style: a left press's OK box, a right press's held one (`Style::Popup`), a
-    /// question (`Style::OkCancel`, modal by either button: its yes T4b2b's).
+    /// question (`Style::OkCancel`, modal by either button).
     Told(Told, Style),
     /// The creature dialog of this side's stack at this slot, held ([`Pressed::Creature`]).
     Creature(usize, u8),
+    /// The selected stack's creature dialog run modally (T4b2b: `swap_army_click` 0x5AF459, the
+    /// selected slot pressed again), its Dismiss offered while that army holds another stack.
+    View {
+        /// The side.
+        side: usize,
+        /// The slot.
+        slot: u8,
+        /// Its Dismiss offered.
+        dismiss: bool,
+    },
+    /// The split dialog of the selected stack and the slot pressed, both flags set (T4b2b:
+    /// `split_dialog` 0x449E90 from 0x5AF57A).
+    Split(Shared),
 }
 
 /// What an input did to the screen, for its host.
@@ -860,11 +905,26 @@ pub enum Answer {
     /// This side's hero's screen: the host shows it over the meeting (Dismiss disabled), then
     /// gives the meeting the engine's view again at its close ([`Open::refresh`]).
     Hero(usize),
+    /// The engine's command the host sends (T4b2b: a stack's move, split or dismissal; an
+    /// artifact's move, a combination's assembly or disassembly), then gives the screen the
+    /// engine's view again ([`Open::update`]) whether the engine took it or not.
+    Command(GameCommand),
+    /// The engine's commands the host sends in order (a drop's move and the assembly its
+    /// question's yes asked), then gives the screen the engine's view once.
+    Commands(Vec<GameCommand>),
+    /// The artifact held on the cursor changed without a command (one picked up, or put back
+    /// where it was): the host lays the screen out again, its heroes without the one held now
+    /// ([`Open::held`]), and gives it ([`Open::update`]).
+    Refresh,
+    /// OK: the host gives the artifact held, if any, to the visitor (`swap_manager_close`
+    /// 0x5AED20: `hero_give_artifact`) and closes the screen.
+    Close,
 }
 
 /// The child of `opening` over `open` laid out from `view` with `kit`: a box (modal, or held for
-/// a right press's popup), the creature dialog held at [`HERO_SCREEN`] (`creature_dialog`'s
-/// (119, 20) from 0x5AF2E3, no Dismiss); none when it does not lay out.
+/// a right press's popup), the creature dialog held or modal at [`HERO_SCREEN`]
+/// (`creature_dialog`'s (119, 20) from 0x5AF2E3 and 0x5AF44E: Dismiss offered by the modal one's
+/// flag), the split dialog at its own place; none when it does not lay out.
 #[must_use]
 pub fn child(
     open: &mut Open,
@@ -872,28 +932,40 @@ pub fn child(
     view: &GameObservation,
     opening: Opening,
 ) -> Option<Child> {
-    match opening {
+    let (side, slot, held, dismiss) = match opening {
         Opening::Told(told, style) => {
             let laid = (kit.told)(&told, style)?;
-            Some(if style == Style::Popup {
+            return Some(if style == Style::Popup {
                 Child::Held(laid)
             } else {
                 Child::Told(message::Open::new(laid))
-            })
+            });
         }
-        Opening::Creature(side, slot) => {
-            let hero = open.meeting.heroes.get(side)?.hero;
-            let dialog = creature::open(
-                kit.sources,
-                view,
-                ((hero, slot).into(), false, (false, None)),
-                (kit.stats, HERO_SCREEN, kit.player, kit.sizes),
-                kit.question.clone(),
-                &mut open.memory,
-            )?;
-            Some(Child::Held(dialog.modal.open.message))
+        Opening::Split(shared) => {
+            return split::open(kit.sources, view, shared, (kit.split, kit.player))
+                .map(|split| Child::Split(Box::new(split)));
         }
-    }
+        Opening::Creature(side, slot) => (side, slot, true, false),
+        Opening::View {
+            side,
+            slot,
+            dismiss,
+        } => (side, slot, false, dismiss),
+    };
+    let hero = open.meeting.heroes.get(side)?.hero;
+    let dialog = creature::open(
+        kit.sources,
+        view,
+        ((hero, slot).into(), !held, (dismiss, None)),
+        (kit.stats, HERO_SCREEN, kit.player, kit.sizes),
+        kit.question.clone(),
+        &mut open.memory,
+    )?;
+    Some(if held {
+        Child::Held(dialog.modal.open.message)
+    } else {
+        Child::Creature(Box::new(dialog))
+    })
 }
 
 /// Whether item `id` keeps what it showed at the return from a portrait's hero screen opened by
@@ -933,9 +1005,25 @@ fn keep(old: &Shown, shown: &mut Shown, id: u16) {
     }
 }
 
+/// What the end of a left press does once what it opened closes or its command is played.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum End {
+    /// Nothing waits.
+    Nothing,
+    /// A left press's end (`swap_manager_proc` 0x5B060C): the selection reset where the press
+    /// asked it, the screen refreshed (its last number in the message buffer), redrawn whole and
+    /// the selection's frames drawn over it.
+    Press,
+    /// A right press's question's yes (`swap_worn_click` 0x5AF689): refreshed and redrawn whole,
+    /// no frames.
+    Redraw,
+}
+
 /// The meeting's screen open: its window, what it shows, the item at the last mouse move, the
 /// executable's message buffer (the hover's last text), what shows over it (a press's box or
-/// creature dialog, T4b2a) and the creature dialogs' memory.
+/// creature dialog, T4b2a; the modal creature dialog and the split dialog, T4b2b) and the creature
+/// dialogs' memory; since T4b2b the army's selection and split mode, the frames drawn, the
+/// artifact held on the cursor, a question's yes and the player's combinations asked.
 #[derive(Debug, Clone)]
 pub struct Open {
     /// The laid-out screen ([`layout`]) and its buttons' input.
@@ -943,25 +1031,59 @@ pub struct Open {
     /// What it shows ([`of`]).
     pub meeting: Meeting,
     last: Option<Option<u16>>,
-    buffer: String,
+    /// The message buffer; none: the refresh's last number ([`opening_buffer`]).
+    buffer: Option<String>,
     child: Option<Child>,
     memory: Memory,
+    selected: Option<(usize, u8)>,
+    split: bool,
+    frames: Vec<(usize, usize)>,
+    held: Option<(usize, Held)>,
+    asked: Asked,
+    combinations: BTreeSet<u32>,
+    end: End,
+    reset: bool,
+    covered: bool,
 }
 
 impl Open {
     /// The screen `window` showing `meeting`, no mouse move yet, the message buffer the refresh's
-    /// last number ([`opening_buffer`]); the creature dialogs it opens remembering in `memory`.
+    /// last number ([`opening_buffer`]), nothing selected, nothing held; the creature dialogs it
+    /// opens remembering in `memory`.
     #[must_use]
-    pub fn new(window: MessageBox, meeting: Meeting, texts: &Catalogue, memory: Memory) -> Self {
-        let buffer = opening_buffer(&meeting, texts);
+    pub fn new(window: MessageBox, meeting: Meeting, memory: Memory) -> Self {
         Self {
             window: message::Open::new(window),
             meeting,
             last: None,
-            buffer,
+            buffer: None,
             child: None,
             memory,
+            selected: None,
+            split: false,
+            frames: Vec::new(),
+            held: None,
+            asked: Asked::Nothing,
+            combinations: BTreeSet::new(),
+            end: End::Nothing,
+            reset: false,
+            covered: true,
         }
+    }
+
+    /// The screen of a player whose questions after a drop were asked of these combinations, or
+    /// who equipped them (the hero screen's memory, design §6.13: the host's per session).
+    #[must_use]
+    pub fn with_combinations(mut self, combinations: BTreeSet<u32>) -> Self {
+        self.combinations = combinations;
+        self
+    }
+
+    /// The combinations the player was asked of after a drop or equipped, these included: the
+    /// host keeps them.
+    #[must_use]
+    pub const fn combinations(&self) -> &BTreeSet<u32> {
+        &self.combinations
     }
 
     /// The item under the mouse at `point` (on the screen): the last whose area holds it, a
@@ -988,87 +1110,482 @@ impl Open {
         self.child.as_ref()
     }
 
+    /// What shows over the screen, to change what it draws (a recording's creature's frame).
+    pub const fn child_mut(&mut self) -> Option<&mut Child> {
+        self.child.as_mut()
+    }
+
+    /// The selected stack (its side and slot) and the split mode (`swap_split_mode` 0x6A3D08).
+    #[must_use]
+    pub const fn selection(&self) -> (Option<(usize, u8)>, bool) {
+        (self.selected, self.split)
+    }
+
+    /// The artifact held on the cursor and the side of the hero it is off (`held_artifact`
+    /// 0x698A88; in the engine still at its place there): the host lays the screen out with both
+    /// heroes as the original shows them ([`Answer::Refresh`]).
+    #[must_use]
+    pub fn held(&self) -> Option<(usize, &Held)> {
+        self.held.as_ref().map(|(side, held)| (*side, held))
+    }
+
+    /// The cursor's `artifact.def` frame while an artifact is held and nothing shows over the
+    /// screen (`mouse_set_cursor` with type 4, 0x5AF972; a box's loop draws the default cursor),
+    /// else none.
+    #[must_use]
+    pub fn cursor(&self) -> Option<u32> {
+        self.held
+            .filter(|_| self.child.is_none())
+            .map(|(_, held)| held.artifact)
+    }
+
+    /// The drop's move a question waits for (the original's hero wears the artifact while it
+    /// shows), none while no drop's question shows.
+    #[must_use]
+    pub fn pending(&self) -> Option<GameCommand> {
+        self.asked.pending()
+    }
+
+    /// Whether the hero on `side` is the viewer's: the owner tests of the selection, the moves and
+    /// the pick-ups (in a hot seat the owner's team, not built: T4b3's ally).
+    const fn own(&self, side: usize) -> bool {
+        side == 0 || !self.meeting.ally
+    }
+
     /// The mouse moved to `point`: over what shows over the screen, its own (a held one takes
-    /// nothing); else over another item than at the last move, the status line takes that item's
-    /// text ([`hint`]; the buffer takes it too, items 122 and 123 drawn again). Whether anything
-    /// changed.
+    /// nothing); else a button the mouse holds follows it; else over another item than at the last
+    /// move, the status line takes that item's text ([`hint`]; the buffer takes it too, items 122
+    /// and 123 drawn again: an artifact held changes nothing). Whether anything changed.
     pub fn moved(&mut self, point: [i32; 2], texts: &Catalogue) -> bool {
-        match &mut self.child {
-            Some(Child::Told(open)) => return open.moved(point) != Outcome::Nothing,
-            Some(_) => return false,
-            None => {}
+        if let Some(child) = &mut self.child {
+            return child.moved(point, &mut self.memory);
+        }
+        if self.window.holds_mouse() {
+            return self.window.moved(point) != Outcome::Nothing;
         }
         let now = self.item_at(point);
         if self.last == Some(now) {
             return false;
         }
         self.last = Some(now);
+        let buffer = self
+            .buffer
+            .clone()
+            .unwrap_or_else(|| opening_buffer(&self.meeting, texts));
         // No item (off the screen, which the window covers whole): as an item of no case.
-        let text = now.map_or_else(String::new, |id| {
-            hint(&self.meeting, id, &self.buffer, texts)
-        });
-        self.buffer.clone_from(&text);
+        let text = now.map_or_else(String::new, |id| hint(&self.meeting, id, &buffer, texts));
+        self.buffer = Some(text.clone());
         self.window.message.shown.texts.insert(STATUS, text);
+        self.covered = false;
         true
     }
 
-    /// A button pressed at `point`, the right (`right`) or the left: what shows over the screen
-    /// takes the left; else a button's left press nothing yet (its click T4b2b's); else the
-    /// press's box, creature dialog or hero screen ([`pressed`]: the style the button's, a
-    /// question's modal). The procedure leaves the window manager's last item as it is (no reset
-    /// at a press, unlike the hero screen's 0x4DD3BC): the next move over the same item writes
-    /// nothing. The message buffer: a left press ends with the screen's refresh (0x5B060C), its
-    /// last number there again ([`opening_buffer`]); a right press's box formatted in the buffer
-    /// (the specialty's, the experience's, the spell points', a secondary skill's, luck's:
-    /// 0x5B0057 to 0x5B04E3, `hero_luck_box` 0x4F357F) leaves its text there.
-    pub fn press(&mut self, point: [i32; 2], right: bool, texts: &Catalogue) -> Answer {
-        match &mut self.child {
-            Some(Child::Told(open)) if !right => {
-                let outcome = open.press(point);
-                return self.box_answer(outcome);
+    /// A button pressed at `point`, the right (`right`) or the left, Shift held or not: what
+    /// shows over the screen takes the left; else a button's left press holds it down (its click
+    /// at the release, [`Self::release`]); else the press's case (`swap_manager_proc` 0x5AFDF0's
+    /// switch, [`Self::left_press`], [`Self::right_press`]). The procedure leaves the window
+    /// manager's last item as it is (no reset at a press, unlike the hero screen's 0x4DD3BC): the
+    /// next move over the same item writes nothing. A left press ends with the screen refreshed,
+    /// redrawn and its selection's frames drawn (0x5B060C), once what it opened closed or its
+    /// command was played; a right press's box formatted in the buffer (the specialty's, the
+    /// experience's, the spell points', a secondary skill's, luck's: 0x5B0057 to 0x5B04E3,
+    /// `hero_luck_box` 0x4F357F) leaves its text there.
+    pub fn press(
+        &mut self,
+        point: [i32; 2],
+        (right, shift): (bool, bool),
+        texts: &Catalogue,
+    ) -> Answer {
+        if let Some(child) = &mut self.child {
+            if right {
+                return Answer::Nothing;
             }
-            Some(_) => return Answer::Nothing,
-            None => {}
+            let done = child.press(point);
+            return self.done(done);
         }
         let Some(id) = self.item_at(point) else {
             return Answer::Nothing;
         };
-        if !right && self.window.message.dialog.button_at(point).is_some() {
+        if right {
+            return self.right_press(id, texts);
+        }
+        if self.window.message.dialog.button_at(point).is_some() {
+            return match self.window.press(point) {
+                Outcome::Nothing => Answer::Nothing,
+                _ => Answer::Changed,
+            };
+        }
+        let answer = self.left_press(id, shift, texts);
+        match answer {
+            Answer::Hero(_) => {}
+            Answer::Open(_) | Answer::Command(_) | Answer::Commands(_) | Answer::Refresh => {
+                self.end = End::Press;
+            }
+            _ => self.press_end(),
+        }
+        answer
+    }
+
+    /// The right button's press on item `id` ([`pressed`]: the style the button's, a question's
+    /// modal, its yes the engine's assembly or disassembly at the position). With an artifact
+    /// held only Split's box shows (the worn positions' and the backpack's cases show none with
+    /// one held, every other case tests it: 0x5AFFEE to 0x5B0238).
+    fn right_press(&mut self, id: u16, texts: &Catalogue) -> Answer {
+        if self.held.is_some() && sided(id, SPLIT, 1).is_none() {
             return Answer::Nothing;
         }
-        let answer = match pressed(&self.meeting, id, right, texts) {
+        let answer = match pressed(&self.meeting, id, true, texts) {
             Some(Pressed::Told(told)) => {
                 let style = if told.asks {
                     Style::OkCancel
-                } else if right {
-                    Style::Popup
                 } else {
-                    Style::Ok
+                    Style::Popup
                 };
+                self.asked = self.right_asked(id);
                 Answer::Open(Opening::Told(told, style))
             }
             Some(Pressed::Creature(side, slot)) => Answer::Open(Opening::Creature(side, slot)),
             Some(Pressed::Hero(side)) => Answer::Hero(side),
             None => Answer::Nothing,
         };
-        if !right {
-            self.buffer = opening_buffer(&self.meeting, texts);
-        } else if let Answer::Open(Opening::Told(told, _)) = &answer
+        if let Answer::Open(Opening::Told(told, _)) = &answer
             && buffered(id)
         {
-            self.buffer.clone_from(&told.text);
+            self.buffer = Some(told.text.clone());
         }
         answer
     }
 
-    /// The left button released: a box over the screen takes it.
-    pub fn release(&mut self) -> Answer {
-        match &mut self.child {
-            Some(Child::Told(open)) => {
-                let outcome = open.release();
-                self.box_answer(outcome)
+    /// What the yes of a right press's question on item `id` does (`swap_worn_click` 0x5AF636 to
+    /// 0x5AF684): on a worn position with a question ([`Screen::asks`]) the engine's
+    /// disassembly or assembly at its position of that side's hero; nothing for any other.
+    fn right_asked(&self, id: u16) -> Asked {
+        let Some((side, p)) = sided(id, WORN, 19) else {
+            return Asked::Nothing;
+        };
+        let screen = &self.meeting.heroes[side];
+        let position = screen.positions.get(p).copied().unwrap_or(u16::MAX);
+        match screen.asks.get(p).copied().flatten() {
+            Some(hero::Ask::Disassemble) => Asked::Disassemble(screen.hero, position),
+            Some(hero::Ask::Assemble(_)) => Asked::Assemble(screen.hero, position),
+            None => Asked::Nothing,
+        }
+    }
+
+    /// The left button's press on item `id`, Shift held or not: a worn position's
+    /// ([`Self::worn_press`]) and a backpack place's ([`Self::backpack_press`]); with an artifact
+    /// held nothing else; an army slot's or count's ([`Self::army_press`]); else the box or the
+    /// hero screen ([`pressed`]: an OK box, a portrait's hero screen).
+    fn left_press(&mut self, id: u16, shift: bool, texts: &Catalogue) -> Answer {
+        if let Some((side, p)) = sided(id, WORN, 19) {
+            return self.worn_press(side, p, texts);
+        }
+        if let Some((side, k)) = sided(id, BACKPACK, 5) {
+            return self.backpack_press(side, k, texts);
+        }
+        if self.held.is_some() {
+            return Answer::Changed;
+        }
+        if let Some((side, s)) = sided(id, ARMY, 7).or_else(|| sided(id, COUNTS, 7)) {
+            return self.army_press(side, u8::try_from(s).unwrap_or(u8::MAX), shift);
+        }
+        match pressed(&self.meeting, id, false, texts) {
+            Some(Pressed::Told(told)) => Answer::Open(Opening::Told(told, Style::Ok)),
+            Some(Pressed::Hero(side)) => Answer::Hero(side),
+            _ => Answer::Changed,
+        }
+    }
+
+    /// The left press on army slot `slot` of `side` (`swap_army_click` 0x5AF2B0), Shift held or
+    /// not: with nothing selected a stack of the viewer's hero selected, both Splits enabled
+    /// (0x5AF3D2); else the selected slot again its creature dialog, modal, Dismiss offered while
+    /// that army holds another stack; a selected stack of a hero not the viewer's nothing; in the
+    /// split mode or with Shift an empty slot or one of the same creature of the viewer's hero
+    /// the split dialog with both flags (the split mode off first); else the move
+    /// ([`Self::army_move`]). Each of these resets the selection after it
+    /// (`swap_selection_reset` 0x5AE5B0: nothing selected, the split mode off, both Splits
+    /// disabled).
+    fn army_press(&mut self, side: usize, slot: u8, shift: bool) -> Answer {
+        let creature = |side: usize, slot: u8| {
+            self.meeting.heroes[side]
+                .army
+                .get(usize::from(slot))
+                .copied()
+                .flatten()
+                .map(|(c, _)| c)
+        };
+        let Some((from_side, from)) = self.selected else {
+            if creature(side, slot).is_some() && self.own(side) {
+                self.selected = Some((side, slot));
             }
-            _ => Answer::Nothing,
+            return Answer::Changed;
+        };
+        self.reset = true;
+        let click = army_click(
+            (from_side, from) == (side, slot),
+            creature(side, slot),
+            creature(from_side, from),
+            self.split || shift,
+        );
+        let stacks = self.meeting.heroes[from_side].army.iter().flatten().count();
+        match click {
+            ArmyClick::View => Answer::Open(Opening::View {
+                side: from_side,
+                slot: from,
+                dismiss: stacks > 1,
+            }),
+            _ if !self.own(from_side) => Answer::Changed,
+            ArmyClick::Split => {
+                self.split = false;
+                if !self.own(side) {
+                    return Answer::Changed;
+                }
+                let hero = |side: usize| self.meeting.heroes[side].hero;
+                Answer::Open(Opening::Split(Shared {
+                    from: At::from((hero(from_side), from)),
+                    to: At::from((hero(side), slot)),
+                    keep: [true, true],
+                }))
+            }
+            ArmyClick::Move => self
+                .army_move((from_side, from), (side, slot))
+                .map_or(Answer::Changed, Answer::Command),
+        }
+    }
+
+    /// The selected stack at `from` moved onto `to` (`swap_army_move` 0x5B0DA0), the engine's
+    /// `Move` (a merge, a move or a swap): onto its own creature unless its army holds no other
+    /// stack; within one army always; into the other army unless its last stack would go into an
+    /// empty slot, and onto a stack only of the viewer's hero (a team-mate's empty slot alone).
+    /// None where the original moves nothing.
+    fn army_move(&self, from: (usize, u8), to: (usize, u8)) -> Option<GameCommand> {
+        let stack = |(side, slot): (usize, u8)| {
+            self.meeting.heroes[side]
+                .army
+                .get(usize::from(slot))
+                .copied()
+                .flatten()
+                .map(|(c, _)| c)
+        };
+        let stacks = self.meeting.heroes[from.0].army.iter().flatten().count();
+        let there = stack(to);
+        let moves = if there == stack(from) {
+            stacks > 1
+        } else {
+            from.0 == to.0
+                || (!(stacks == 1 && there.is_none()) && (self.own(to.0) || there.is_none()))
+        };
+        let at =
+            |(side, slot): (usize, u8)| At::from((self.meeting.heroes[side].hero, slot)).slot();
+        moves.then(|| GameCommand::Manage {
+            manage: Manage::Army {
+                command: ArmyCommand::Move {
+                    from: at(from),
+                    to: at(to),
+                },
+            },
+        })
+    }
+
+    /// Where the engine keeps an artifact at `place` of the hero on `side`.
+    fn artifact_at(&self, side: usize, place: ArtifactPlace) -> ArtifactAt {
+        ArtifactAt {
+            hero: self.meeting.heroes[side].hero,
+            place,
+        }
+    }
+
+    /// The left press on worn position `p` of `side` (`swap_worn_click` 0x5AF590): with an
+    /// artifact held its drop ([`Self::drop_worn`]); else an empty or locked position nothing;
+    /// the Catapult's and the Spell Book's positions "This item can't be traded." (GENRLTXT 22) in
+    /// an OK box, centred (0x5AF7B6); a hero's not the viewer's nothing; else its artifact picked
+    /// up onto the cursor, off the hero (`hero_remove_artifact`), the selection reset after it
+    /// (0x5AF977).
+    fn worn_press(&mut self, side: usize, p: usize, texts: &Catalogue) -> Answer {
+        if let Some(held) = self.held {
+            return self.drop_worn(held, side, p, texts);
+        }
+        let Some(held) = Held::worn(&self.meeting.heroes[side], p) else {
+            return Answer::Changed;
+        };
+        if p == CATAPULT_AT || p == BOOK_AT {
+            let told = Told::plain(texts.text(BOX_UNTRADED, &Args::new()));
+            return Answer::Open(Opening::Told(told, Style::Ok));
+        }
+        if !self.own(side) {
+            return Answer::Changed;
+        }
+        self.held = Some((side, held));
+        self.reset = true;
+        Answer::Refresh
+    }
+
+    /// The artifact `held` off the hero on side `.0` dropped on worn position `p` of `side`
+    /// (0x5AF7D4): nothing where it does not go (`hero_can_replace_artifact` 0x4E2840:
+    /// [`Screen::lit`]) or onto an artifact of a hero not the viewer's; back where it was off,
+    /// no command; else the engine's move from its place, the position's artifact going back
+    /// there, which the original holds on the cursor instead (a swap, 0x5AF94B). In SoD
+    /// (0x5AF88D, 0x5AF946: `combination_prompt_after_equip` 0x4DC100) the hero screen's
+    /// question, the move sent at its answer. The selection reset after it. *Not built:* a
+    /// campaign's refusal of the Grail (0x5AF7F0).
+    fn drop_worn(
+        &mut self,
+        (from_side, held): (usize, Held),
+        side: usize,
+        p: usize,
+        texts: &Catalogue,
+    ) -> Answer {
+        let screen = &self.meeting.heroes[side];
+        let occupied = screen.artifacts.get(p).copied().flatten().is_some();
+        if !screen.lit.get(p).copied().unwrap_or_default() || (occupied && !self.own(side)) {
+            return Answer::Changed;
+        }
+        let position = screen.positions.get(p).copied().unwrap_or(u16::MAX);
+        let back = from_side == side && held.at == Some(p);
+        let moved = (!back).then(|| {
+            (
+                self.artifact_at(from_side, held.place),
+                self.artifact_at(side, ArtifactPlace::Worn { position }),
+            )
+        });
+        self.held = moved
+            .and_then(|_| held.swapped(screen, p))
+            .map(|swapped| (from_side, swapped));
+        self.reset = true;
+        let dropped = screen.dropped.get(p).copied().flatten();
+        if let Some(whole) = asked_after(dropped, &mut self.combinations) {
+            self.asked = Asked::Dropped {
+                moved,
+                hero: screen.hero,
+                at: position,
+            };
+            return Answer::Open(Opening::Told(assembly(texts, whole), Style::OkCancel));
+        }
+        moved.map_or(Answer::Refresh, |(from, to)| {
+            Answer::Command(GameCommand::Manage {
+                manage: Manage::Artifact { from, to },
+            })
+        })
+    }
+
+    /// The left press on backpack place `k` of `side` (`swap_backpack_click` 0x5AF990): with an
+    /// artifact held its drop ([`Self::drop_backpack`]); else an empty place nothing, a hero's not
+    /// the viewer's nothing; else its artifact picked up, off the backpack (the later ones move
+    /// down: `hero_remove_backpack_artifact` 0x4E2D50). No selection reset.
+    fn backpack_press(&mut self, side: usize, k: usize, texts: &Catalogue) -> Answer {
+        if let Some(held) = self.held {
+            return self.drop_backpack(held, side, k, texts);
+        }
+        let Some(held) = Held::carried(&self.meeting.heroes[side], k) else {
+            return Answer::Changed;
+        };
+        if !self.own(side) {
+            return Answer::Changed;
+        }
+        self.held = Some((side, held));
+        Answer::Refresh
+    }
+
+    /// The artifact `held` off the hero on side `.0` dropped on backpack place `k` of `side`
+    /// (0x5AFAE7: `hero_give_backpack_artifact` at the place, any hero's): a backpack that refuses
+    /// it shows why in an OK box, centred, the artifact still held (`backpack_refusal_text`
+    /// 0x4E2ED0); else the engine's move into that backpack at the place, past its end at its end
+    /// (MCL-Q205), the cursor the default. Back where it was off, no command.
+    fn drop_backpack(
+        &mut self,
+        (from_side, held): (usize, Held),
+        side: usize,
+        k: usize,
+        texts: &Catalogue,
+    ) -> Answer {
+        let screen = &self.meeting.heroes[side];
+        if let Some(refusal) = screen.refusal {
+            let told = refused(refusal, held.artifact, texts);
+            return Answer::Open(Opening::Told(told, Style::Ok));
+        }
+        let index = u16::try_from(k.min(screen.carried)).unwrap_or(u16::MAX);
+        let from = self.artifact_at(from_side, held.place);
+        let to = self.artifact_at(side, ArtifactPlace::Backpack { index });
+        self.held = None;
+        if from == to {
+            return Answer::Refresh;
+        }
+        Answer::Command(GameCommand::Manage {
+            manage: Manage::Artifact { from, to },
+        })
+    }
+
+    /// Button `id` clicked (`sub_5B10D0`, the release of the left button over it or its key's):
+    /// Split the split mode on, the screen refreshed and redrawn and the frames drawn (0x5B11AD);
+    /// an arrow its side's backpack rotated ([`Self::rotate`]); the Quest Log its hero's for the
+    /// viewer's (`quest_log_open` 0x52E430: not built); OK the close.
+    fn clicked(&mut self, id: u16) -> Answer {
+        if sided(id, SPLIT, 1).is_some() {
+            self.split = true;
+            self.press_end();
+            return Answer::Changed;
+        }
+        if let Some((side, _)) = sided(id, LEFT, 1) {
+            return self.rotate(side, true);
+        }
+        if let Some((side, _)) = sided(id, RIGHT, 1) {
+            return self.rotate(side, false);
+        }
+        if id == OK {
+            return Answer::Close;
+        }
+        // stub: MCL-STUB-103 (the meeting's Quest Logs, the quest log unplaced)
+        Answer::Nothing
+    }
+
+    /// The backpack of `side` rotated by an arrow (99 and 100 the last first,
+    /// `hero_backpack_last_first` 0x4DBDB0; 101 and 102 the first last, 0x4DBE10) as the engine's
+    /// move of one artifact within it ([`rotation`]: with one held off it, its index moved
+    /// along); the window redrawn whole without the frames and not refreshed (the buffer as it
+    /// was).
+    fn rotate(&mut self, side: usize, last_first: bool) -> Answer {
+        let n = self.meeting.heroes[side].carried;
+        if n <= PLACES {
+            return Answer::Nothing;
+        }
+        let off = self
+            .held
+            .filter(|(from, _)| *from == side)
+            .and_then(|(_, held)| held.carried_at());
+        let (source, target, after) = rotation(n, off, last_first);
+        let place = |index: usize| ArtifactPlace::Backpack {
+            index: u16::try_from(index).unwrap_or(u16::MAX),
+        };
+        if let (Some((_, held)), Some(index)) = (&mut self.held, after) {
+            held.place = place(index);
+        }
+        self.frames.clear();
+        self.covered = true;
+        Answer::Command(GameCommand::Manage {
+            manage: Manage::Artifact {
+                from: self.artifact_at(side, place(source)),
+                to: self.artifact_at(side, place(target)),
+            },
+        })
+    }
+
+    /// The left button released: what shows over the screen takes it; else the button it held
+    /// clicks ([`Self::clicked`]).
+    pub fn release(&mut self) -> Answer {
+        if let Some(child) = &mut self.child {
+            let done = child.release();
+            return self.done(done);
+        }
+        let outcome = self.window.release();
+        self.window_answer(outcome)
+    }
+
+    /// The screen's own button's `outcome`: its click ([`Self::clicked`]).
+    fn window_answer(&mut self, outcome: Outcome) -> Answer {
+        match outcome {
+            Outcome::Closed(id) => self.clicked(id),
+            Outcome::Changed => Answer::Changed,
+            Outcome::Nothing => Answer::Nothing,
         }
     }
 
@@ -1081,43 +1598,83 @@ impl Open {
         Answer::Nothing
     }
 
-    /// A key down by the original's scan code `scan` (`by` the key whose release clicks): Enter
-    /// the OK's and Escape the Cancel's of a box over the screen.
+    /// A key down by the original's scan code `scan` (`by` the key whose release clicks): what
+    /// shows over the screen takes it; else Enter holds OK down (its hotkey).
     pub fn key(&mut self, scan: Scan, by: &str) -> Answer {
-        let key = match scan.code {
-            RETURN => Key::Ok,
-            ESCAPE => Key::Cancel,
-            _ => return Answer::Nothing,
-        };
-        match &mut self.child {
-            Some(Child::Told(open)) => {
-                let outcome = open.key(key, by);
-                self.box_answer(outcome)
-            }
-            _ => Answer::Nothing,
+        if let Some(child) = &mut self.child {
+            let done = child.key(scan, by);
+            return self.done(done);
         }
-    }
-
-    /// The key `by` released: a box over the screen takes it.
-    pub fn key_up(&mut self, by: &str) -> Answer {
-        match &mut self.child {
-            Some(Child::Told(open)) => {
-                let outcome = open.key_up(by);
-                self.box_answer(outcome)
-            }
-            _ => Answer::Nothing,
+        if scan.code != RETURN {
+            return Answer::Nothing;
         }
-    }
-
-    /// The box's `outcome`: its close ends the press (a question's yes is T4b2b's).
-    fn box_answer(&mut self, outcome: Outcome) -> Answer {
-        match outcome {
+        match self.window.key_on(OK, by) {
             Outcome::Nothing => Answer::Nothing,
-            Outcome::Changed => Answer::Changed,
-            Outcome::Closed(_) => {
+            _ => Answer::Changed,
+        }
+    }
+
+    /// The key `by` released: what shows over the screen takes it; else the button its key held
+    /// clicks.
+    pub fn key_up(&mut self, by: &str) -> Answer {
+        if let Some(child) = &mut self.child {
+            let done = child.key_up(by);
+            return self.done(done);
+        }
+        let outcome = self.window.key_up(by);
+        self.window_answer(outcome)
+    }
+
+    /// A character typed (the window's text input): the split dialog's focused edit's.
+    pub fn typed(&mut self, c: char) -> Answer {
+        match &mut self.child {
+            Some(child) => {
+                let done = child.typed(c);
+                self.done(done)
+            }
+            None => Answer::Nothing,
+        }
+    }
+
+    /// What shows over the screen `done` with an input: a box's close ends the press, a
+    /// question's answer doing what it asked ([`Self::box_closed`]); the creature dialog's close
+    /// ends the press, its dismissal is the engine's command; the split dialog's OK its command,
+    /// or the press's end when it has none.
+    fn done(&mut self, done: Done) -> Answer {
+        match done {
+            Done::Nothing => Answer::Nothing,
+            Done::Changed => Answer::Changed,
+            Done::Closed(id) => self.box_closed(id),
+            Done::Viewed | Done::Split(None) => {
                 self.child = None;
+                self.child_end();
                 Answer::Changed
             }
+            Done::Dismissed(command) | Done::Split(Some(command)) => {
+                self.child = None;
+                Answer::Command(command)
+            }
+        }
+    }
+
+    /// A box closed by its button `id`: a question's answer does what it asked (the hero
+    /// screen's, [`Asked::commands`]); a right press's yes ends with the screen refreshed and
+    /// redrawn (0x5AF689), a drop's with its press's end.
+    fn box_closed(&mut self, id: u16) -> Answer {
+        self.child = None;
+        let asked = core::mem::replace(&mut self.asked, Asked::Nothing);
+        let right = matches!(asked, Asked::Assemble(..) | Asked::Disassemble(..));
+        let Some(mut commands) = asked.commands(id == message::YES) else {
+            self.child_end();
+            return Answer::Changed;
+        };
+        if right {
+            self.end = End::Redraw;
+        }
+        match commands.len() {
+            0 => Answer::Refresh,
+            1 => commands.pop().map_or(Answer::Refresh, Answer::Command),
+            _ => Answer::Commands(commands),
         }
     }
 
@@ -1125,7 +1682,98 @@ impl Open {
     /// until it closes; none (it did not lay out) ends the press at once, as one closed.
     pub fn give(&mut self, child: Option<Child>) -> Answer {
         self.child = child;
+        // The modal creature dialog's run draws the screen under it whole (observed: `view-keep`,
+        // its status line covered).
+        self.covered |= matches!(self.child, Some(Child::Creature(_)));
+        if self.child.is_none() {
+            self.asked = Asked::Nothing;
+            self.child_end();
+        }
         Answer::Changed
+    }
+
+    /// What showed over the screen gone without a command: the press's end when one waits.
+    fn child_end(&mut self) {
+        if self.end == End::Press {
+            self.press_end();
+        }
+    }
+
+    /// A left press's end (0x5B060C): the selection reset when the press asked it
+    /// (`swap_selection_reset` 0x5AE5B0), the refresh's last number in the message buffer, the
+    /// window drawn whole (the status line covered by the chat's edit), the selection's frames
+    /// drawn ([`Self::army_frames`]).
+    fn press_end(&mut self) {
+        self.end = End::Nothing;
+        if core::mem::take(&mut self.reset) {
+            self.selected = None;
+            self.split = false;
+        }
+        self.buffer = None;
+        self.frames = self.army_frames();
+        self.covered = true;
+        self.split_shown();
+    }
+
+    /// Both Splits enabled while a stack is selected, else disabled (the select's 0x200/6 at
+    /// 0x5AF3D2, the reset's 0x200/5).
+    fn split_shown(&mut self) {
+        let states = &mut self.window.message.shown.states;
+        for id in [SPLIT, SPLIT + 1] {
+            states.entry(id).or_default().disabled = self.selected.is_none();
+        }
+    }
+
+    /// The slots framed now (`swap_army_frames` 0x5AEDC0, each side's in order): with a stack
+    /// selected, out of the split mode its own; in it every other slot of both armies that is
+    /// empty or holds its creature ([`hero::framed`]); none without one.
+    fn army_frames(&self) -> Vec<(usize, usize)> {
+        let Some((side, slot)) = self.selected else {
+            return Vec::new();
+        };
+        let creature = |side: usize, s: usize| {
+            self.meeting.heroes[side]
+                .army
+                .get(s)
+                .copied()
+                .flatten()
+                .map(|(c, _)| c)
+        };
+        let chosen = creature(side, usize::from(slot));
+        (0..2)
+            .flat_map(|at| (0..SLOTS).map(move |s| (at, s)))
+            .filter(|&(at, s)| {
+                framed(
+                    creature(at, s),
+                    (at, s) == (side, usize::from(slot)),
+                    chosen,
+                    self.split,
+                )
+            })
+            .collect()
+    }
+
+    /// The screen after the host's command or the held artifact's change (an [`Answer::Command`],
+    /// [`Answer::Commands`], [`Answer::Refresh`]): `window` laid out again from the engine's view
+    /// (with an artifact held, the heroes as the original shows them) and `meeting` what it shows
+    /// now, the status line kept; then what waits: a left press's end, or a right press's yes's
+    /// redraw (the frames gone, the buffer the refresh's, the status line covered); the Splits by
+    /// the selection.
+    pub fn update(&mut self, window: MessageBox, meeting: Meeting) {
+        let status = String::from(self.status());
+        self.window = message::Open::new(window);
+        self.window.message.shown.texts.insert(STATUS, status);
+        self.meeting = meeting;
+        match core::mem::replace(&mut self.end, End::Nothing) {
+            End::Press => self.press_end(),
+            End::Redraw => {
+                self.buffer = None;
+                self.frames.clear();
+                self.covered = true;
+            }
+            End::Nothing => {}
+        }
+        self.split_shown();
     }
 
     /// The screen after the hero screen a portrait opened by the `right` button's press or the
@@ -1133,18 +1781,13 @@ impl Open {
     /// out again from the engine's view and `meeting` what it shows now, but for the items the
     /// original leaves as they were ([`kept`]: the backpacks and their arrows always,
     /// `swap_backpack_refresh` not called, MCL-Q207; after a right press the primary skills, the
-    /// armies and the worn positions too, `swap_screen_refresh` not called); the refresh's last
+    /// armies and the worn positions too, `swap_screen_refresh` not called); the selection reset
+    /// (`swap_selection_reset`) and the window redrawn whole (no frames); the refresh's last
     /// number in the buffer; the status line kept; the next mouse move writes the line again (the
     /// hero screen's moves and presses changed the window manager's last item). *Provisional*:
     /// after a right press the buffer keeps the hero screen's last text; ours takes the refresh's
     /// number.
-    pub fn refresh(
-        &mut self,
-        window: MessageBox,
-        meeting: Meeting,
-        right: bool,
-        texts: &Catalogue,
-    ) {
+    pub fn refresh(&mut self, window: MessageBox, meeting: Meeting, right: bool) {
         let old = core::mem::take(&mut self.window.message.shown);
         let status = old.texts.get(&STATUS).cloned().unwrap_or_default();
         self.window = message::Open::new(window);
@@ -1155,17 +1798,48 @@ impl Open {
             }
         }
         self.window.message.shown.texts.insert(STATUS, status);
-        self.buffer = opening_buffer(&meeting, texts);
+        self.buffer = None;
         self.meeting = meeting;
         self.last = None;
+        self.selected = None;
+        self.split = false;
+        self.frames.clear();
+        self.covered = true;
+        self.split_shown();
     }
 
-    /// The screen's draws and what shows over it (in the players' colours of the palette
+    /// The screen's draws, the status line covered while it is (the chat's edit 300, the last
+    /// item, drawing the line's picture over it after a whole redraw, until a hover draws items
+    /// 122 and 123 again: observed, design §6.18), the selection's frames over it (`TradeSel.pcx`
+    /// at each slot framed) and what shows over it (in the players' colours of the palette
     /// `players`).
     #[must_use]
     pub fn draws(&self, players: &str) -> Vec<Draw> {
         let message = &self.window.message;
         let mut draws = message.dialog.draws(&message.shown, players);
+        let [x, y] = message.dialog.place;
+        if self.covered
+            && let Some(Item::Picture(line)) = message.dialog.item(STATUS_BACK)
+        {
+            draws.push(Draw::Picture {
+                picture: line.picture.clone(),
+                x: x + line.at[0],
+                y: y + line.at[1],
+                player: None,
+                size: line.size,
+            });
+        }
+        let i = |n: usize| i32::try_from(n).unwrap_or(i32::MAX);
+        let picture = message.shown.pictures.get(&SELECTION);
+        draws.extend(picture.into_iter().flat_map(|picture| {
+            self.frames.iter().map(move |&(side, s)| Draw::Picture {
+                picture: picture.clone(),
+                x: x + FRAME_AT[0] + i(side) * 418 + FRAME_SIZE * i(s),
+                y: y + FRAME_AT[1],
+                player: None,
+                size: Some([FRAME_SIZE, FRAME_SIZE]),
+            })
+        }));
         if let Some(child) = &self.child {
             draws.extend(child.draws(players));
         }

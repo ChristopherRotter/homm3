@@ -26,25 +26,34 @@ lane HANDOFF's (three sessions).
   line; twenty-six recordings exact; design §6.16); **T4b2** cut by the user in two: **T4b2a done**
   2026-12-09 (the boxes and the portraits' hero screens; twenty-seven recordings exact; design
   §6.17; its follow-up the backpacks left stale after a hero screen, two recordings exact,
-  MCL-Q207, Q208), T4b2b every move and OK's close; T4b3 an ally's hero's facts in the engine's view
-  (**`cross-lane`, the user's consent given at the cut**), T4b4 the meeting in play. **Next:
-  T4b2b** (cut it with the user at its start if it is big: likely the armies' moves, then the
-  artifacts' and OK).
+  MCL-Q207, Q208), **T4b2b done** 2026-12-09 (taken whole by the user, the hero screen's parts
+  shared through `hero::Child`; fifty-five recordings exact, both heroes' records and the cursor
+  compared; design §6.18; MCL-Q209 to Q211); T4b3 an ally's hero's facts in the engine's view
+  (**`cross-lane`, the user's consent given at the cut**; MCL-Q211 bears on it: OK gives a held
+  artifact to the visitor whoever it came from), T4b4 the meeting in play. **Next: T4b3** (cut it
+  with the user at its start if it is big).
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
 - **Ids:** MCL-Q200 to Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q209**, **MCL-STUB-107**.
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q212**, **MCL-STUB-107**.
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6); the
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** **#1576** (T4b2a, `map-client/e24-m6-t4b2`, rebased on `master` after #1569
-  merged) and **#1581** (its follow-up, `map-client/e24-m6-t4b2a-stale`, stacked on #1576: once
-  #1576 merges, `git rebase --onto origin/master <#1576's head>`, its base set to `master`):
-  watch both until they merge.
+- **Open pull requests:** T4b2b's, the one open on `map-client/e24-m6-t4b2b`: watch it until it
+  merges.
 
 ## Recent sessions
+
+- **2026-12-09, M6 T4b2b** (the PC's originals staged first, the PC gone soon after; Wine's
+  `libheif` 404 again, fixed by naming noble-updates' version, TRAPS; the setup's clients baseline
+  green). Taken whole by the user ("mostly the hero screen's"); built by one worker agent: the
+  hero screen's input routing moved into `hero::Child` and shared, `meeting::Open`'s army
+  selection, moves, refusals, split mode and dialog, Dismiss, the artifacts' picks, drops, swaps,
+  questions, the arrows and OK's close (the held artifact to the visitor); `h3map.py meeting`
+  compares both heroes' records and the cursor; fifty-five recordings exact, the set's old 55
+  drawn the same; MCL-Q209 to Q211. `master` merged (M8 T4b's inbox note done). Its PR: the one open on the branch.
 
 - **2026-12-09, M6 T4b2a's follow-up** (a second session, started while #1576's was finishing:
   it took T4b2a again in parallel, cut in three with the user, its PR #1579 closed as a duplicate
@@ -61,10 +70,3 @@ lane HANDOFF's (three sessions).
   (`crate::hero::Run`, `step`), the harness's verbs; twenty-seven recordings exact (two fixed:
   the cursor of a right press showing nothing, the move after the hero screen's close). #1569
   merged meanwhile: rebased on `master`.
-
-- **2026-12-09, M6 T4b1** (the PC's originals staged first, the PC gone soon after; the setup's
-  clients baseline green, finished seconds before the first compiled edit; Wine set up; the disk
-  check's ballast re-balanced before each recording). T4b cut with the user (T4b1 to T4b4; the
-  ally's facts `cross-lane`, consented). Read `swap_screen_create` whole (its items by one reader
-  sub-agent), the open, the refreshes and the hover; built `h3_map_view::meeting`, `h3-map-view
-  meeting`, `h3map.py meeting`; twenty-six recordings exact at the first round. PR #1569.

@@ -121,6 +121,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `sandbox-setup.sh`'s and `setup.sh`'s installs) found nothing. Switch
   `/etc/apt/sources.list.d/ubuntu.sources` to `https://` and set
   `Acquire::https::Proxy "http://127.0.0.1:32889";` in `/etc/apt/apt.conf.d/`, then update.
+- **`setup.sh`'s apt fails on `libheif`** (M6 T4b2a, T4b2b, 2026-12-09): the security mirror's
+  newer `libheif1` 404s (amd64 and i386), so `wine32:i386` stops on "held broken packages". Name
+  noble-updates' version for both architectures in one `apt-get install` (`apt-cache policy
+  libheif1` lists it; here `V=1.17.6-1ubuntu4.10`: `libheif1:i386=$V libheif-plugin-{aomdec,dav1d,libde265}:i386=$V` and the same without
+  `:i386`, plus `setup.sh`'s package list), then run `setup.sh` again; a pin in
+  `preferences.d` was not taken.
 - **The VM restarts mid-run** (M3 T7a: twice in one session; files kept, jobs gone): a whole
   `frames` run loses every sequence after the one in progress. Run `frames --only <id>` per
   sequence from a loop that marks each id done, so a restart costs one sequence; `set` is short
@@ -520,6 +526,13 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   after-state read with the question open needs that move applied (`h3-map-view hero` prints it
   so). The memory of asked combinations (the player record's +0xE8) is the client's, per
   session (the user's choice): a recording's run starts with none, as a new game.
+- **The meeting's whole redraws hide its status line** (M6 T4b2b, design-m6 §6.18, MCL-Q210):
+  the chat's edit 300 lies over the line, the last item, so every redraw of the whole window
+  (each left press's end, Split's and the arrows' clicks, a right press's yes, the modal creature
+  dialog's run) draws the line's picture over the text until a hover over another item; a
+  host that draws the meeting must keep `meeting::Open`'s draws (the cover and the selection's
+  frames, which are no items), not the window's alone. A recording that keeps the pointer on a
+  pressed item shows the line empty.
 - **A hero screen's situation gives the experience and the Catapult** (M6 T3b1): a new game draws
   each hero's starting experience (the original's Orrin 46, the engine's 66) and the original
   gives every hero the Catapult at position 16, a map's artifacts or not, while the engine gives

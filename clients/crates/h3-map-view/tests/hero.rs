@@ -2368,8 +2368,9 @@ fn a_right_press_s_question_yes_assembles_or_disassembles_at_the_position() {
             Answer::Open(Opening::Told(_, Style::OkCancel))
         ));
     };
-    // Its no: nothing.
+    // Its no: nothing (no drop's move waits for it).
     question(&mut open, 0);
+    assert_eq!(open.pending(), None);
     assert_eq!(answered(&mut open, false), Answer::Changed);
     // Its yes: the engine's assembly at the part's position, the spell points' text kept.
     question(&mut open, 0);
