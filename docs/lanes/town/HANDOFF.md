@@ -16,7 +16,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `TWN-STUB-8` (the battle lane's inbox), `-13`, `-18`, `-23` (a pack's type-6 specialty), `-25`
   (the taverns' rumours), `-26` (the puzzle's pictures).
 - **Open pull requests:** `town/e09-t85`'s (T85, `cross-lane`: one test in `h3-adventure`'s
-  `state/tests/altar.rs`, decision 318; docs) and `shared/e09-t85`'s (the README's row 8/9).
+  `state/tests/altar.rs`, decision 318; docs) and `shared/e09-t85`'s (#1597, the README's row 8/9).
   Watch both until they merge.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
