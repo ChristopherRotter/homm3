@@ -16,16 +16,17 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `GameObservation::obelisks`, `GameQuery::Puzzle`, `AdventureEnv::puzzle`) and **T81b2** the
   puzzle's pictures (decision 306: the original's decoration only; `h3_game::puzzle_origin`, the
   server's alone; `Puzzle::pictures`; `TWN-STUB-26`) done 2026-12-08, #1543 merged. **T82** the
-  dig (decisions 307, 308): **T82a** the command done 2026-12-08 (TWN-DIG-001, `TWN-QUIRK-33`,
-  `TWN-QUIRK-35`, `ADV-STUB-23` lifted) and **T82b** the env's entries done 2026-12-09
-  (encoding v30, the dug Holes' grids, 27 workloads re-baselined); **next T83** (its queue entry)
-  once T82's pull request merges. **Increment 9** (decision 272): the inbox's other town rules,
-  refined at T85; E09 closes with it. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox),
-  `-13`, `-2`, `-16`, `-18`, `-23` (a pack's type-6 specialty), `-25` (the taverns' rumours).
-- **Open pull requests:** `shared/e09-t82-security`'s (06-security.md's events lines,
-  `TWN-QUIRK-35`; merges first) and `town/e09-t82`'s (T82, `cross-lane`): watch both until they
-  merge. Protocol v128 (#1554 took v127), replay format v39 and the action encoding v30 there are
-  the next at merge: re-check `master`'s before it merges.
+  dig (decisions 307, 308): T82a, T82b done (#1563 merged). **T83** the Grail's building and the
+  Grail (decisions 309 to 311): **T83a** done 2026-12-09 (TWN-GRB-001, -003, the ban
+  (`TWN-STUB-2` lifted), the capture's skip, `TWN-QUIRK-30`, `-36`; `TWN-STUB-27` for the flag;
+  protocol v130), pushed to `town/e09-t83`, no pull request; **next T83b** (its queue entry: the
+  morale and luck, the flag's `shared/` pull request, the bench, the branch's one pull request).
+  **Increment 9** (decision 272): the inbox's other town rules, refined at T85; E09 closes with
+  it. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`, `-16`, `-18`, `-23` (a
+  pack's type-6 specialty), `-25` (the taverns' rumours).
+- **Open pull requests:** none. `town/e09-t83` (T83a, `cross-lane`) opens its one pull request at
+  T83b's end, after the flag's `shared/` one merges; protocol v130 there is the next at merge
+  (`master` v129, #1561): re-check before it opens.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
@@ -35,14 +36,14 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   the town ruleset part (`TOWN_RULESET_HASH_VERSION`, **v12**: T77a; the goldens' town hash
   0xdef45c515bcabb29), both in `h3-towns`; the adventure lane's (game state hash **v48** since
   E24 M6 T3b3, map import **v37** and adventure part **v31** since E12 T9, adventure state hash
-  **v33** since T80), the env's action encoding (**v29**, T79b; **v30** on `town/e09-t82`), the
-  protocol's (**v127** since E24 M8 T3c, #1554; **v128** on `town/e09-t82`) and the replay format
-  (**v38**, E12 T9b; **v39** on `town/e09-t82`) are bumped `cross-lane`. Shared: core ruleset hash **v55** (T76; base
+  **v33** since T80), the env's action encoding (**v30**, T82b), the protocol's (**v129** since
+  E24 M8 T3d, #1561; **v130** on `town/e09-t83`) and the replay format (**v39**, T82a) are bumped
+  `cross-lane`. Shared: core ruleset hash **v55** (T76; base
   `faithful` 0x6c66e4e8aa86d276 since E12 T4c), pack format **v55** (E12 T4c), the quirk
   registry's 85 positions (`TWN-QUIRK-29`'s flag at 83).
-- **Ids** (next): questions `TWN-Q51`; decisions 309; quirks: `-28`, `-29`, `-31` to `-33` and `-35`
-  entered, `-30` planned for T-36 (T83), `-34` unused, next new `-36`;
-  stubs `TWN-STUB-27`; experiment batch `TWN-9`; disputes `TD-49`; quirk candidates `T-42`.
+- **Ids** (next): questions `TWN-Q51`; decisions 312; quirks: `-28` to `-33`, `-35`, `-36`
+  entered (`-36`'s flag `QuirkFlag(85)` with T83b), `-34` unused, next new `-37`; stubs
+  `TWN-STUB-28`; experiment batch `TWN-9`; disputes `TD-49`; quirk candidates `T-42`.
   ADR-0028 is the lane's; no drafts open; every TWN-GLD rule `verified` but TWN-GLD-007.
 - **Working agreement:** a domain lane: a user checkpoint per increment and the cut confirmed at
   each round; the user confirms seams and ADRs; tokens first.
@@ -60,8 +61,8 @@ staged from the PC at the start. The cut (decision 309, the user): T83a now, T83
 luck, the flag's `shared/` pull request, the bench, the one pull request) next; `cross-lane`
 consented. Decisions 310 (the Grail lost by the side that did not win: `battle_end` 0x4774A9, the
 wiki) and 311 (`TWN-QUIRK-36` fix-optional, its flag in T83b). Built: `town/grail.rs`, the build,
-the ban, the loss, the skip, protocol v130; `master` 2c22653 merged (#1561 took v129). **In
-progress:** the scoped verify; then the log's T83a entry, the HANDOFF's state, the push.
+the ban, the loss, the skip, protocol v130; `master` 2c22653 merged (#1561 took v129). Checks: the
+log's T83a entry (no golden or workload moved). Branch pushed, no pull request.
 
 ### 2026-12-09 — T82b: the dig's env entries; the Holes' grids; the pull requests
 

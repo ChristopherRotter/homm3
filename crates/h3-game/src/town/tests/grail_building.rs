@@ -163,7 +163,13 @@ fn without_the_towns_heroes_grail_or_where_a_grail_victory_names_another_town_it
     let forbidden = |game: &GameState, town| game.towns().get(town).unwrap().forbidden();
     assert!(forbidden(&game, T0).contains(id(GRAIL)));
     assert!(!forbidden(&game, T1).contains(id(GRAIL)));
-    assert!(!game.town_offer(&rules, RED, T0).unwrap().buildable.contains(id(GRAIL)));
+    assert!(
+        !game
+            .town_offer(&rules, RED, T0)
+            .unwrap()
+            .buildable
+            .contains(id(GRAIL))
+    );
     assert_eq!(
         run(&rules, &mut game, RED, build(T0, GRAIL)),
         Err(GameCommandError::Town(TownCommandError::Forbidden))
@@ -277,7 +283,7 @@ fn a_side_that_did_not_win_loses_its_heroes_grail_first() {
             .filter(|e| matches!(e, GameEvent::HeroChanged { .. }))
             .collect();
         let expected: Vec<GameEvent> = lost.iter().map(|&(p, h)| taken(p, h)).collect();
-        let first: Vec<GameEvent> = changes.iter().take(lost.len()).map(|&e| e.clone()).collect();
+        let first: Vec<GameEvent> = changes.iter().take(lost.len()).map(|&&e| e).collect();
         assert_eq!(first, expected, "{result:?}: {events:?}");
         for hero in [RED_HERO, BLUE_HERO] {
             let lost_it = lost.iter().any(|&(_, h)| h == hero);

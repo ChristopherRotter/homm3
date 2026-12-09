@@ -8713,7 +8713,11 @@ fn check_town_builds(
             event: None,
         };
         prop_assert!(events.contains(&told), "{:?}", events);
-        let def = part.town(old.faction()).unwrap().building(building).unwrap();
+        let def = part
+            .town(old.faction())
+            .unwrap()
+            .building(building)
+            .unwrap();
         // E09 T83a: a Grail's building is free and takes one Grail from the town's two heroes
         // (TWN-GRB-001); every other build takes none.
         let cost: &[_] = if def.roles.grail { &[] } else { &def.cost };
@@ -8773,13 +8777,11 @@ fn check_town_builds(
 /// carry, worn or in the backpack (E09 T83a: an independent count for the Grail's building).
 fn town_grails(state: &GameState, rules: &GameRuleset, town: TownId) -> u32 {
     let adventure = state.adventure();
-    let heroes = [adventure.town_visitor(town), adventure.town_hero(town).map(|on| on.id)];
-    let grail = |artifact: ArtifactTypeId| {
-        rules
-            .core()
-            .artifact(artifact)
-            .is_some_and(|a| a.grail)
-    };
+    let heroes = [
+        adventure.town_visitor(town),
+        adventure.town_hero(town).map(|on| on.id),
+    ];
+    let grail = |artifact: ArtifactTypeId| rules.core().artifact(artifact).is_some_and(|a| a.grail);
     heroes
         .into_iter()
         .flatten()
@@ -8787,7 +8789,10 @@ fn town_grails(state: &GameState, rules: &GameRuleset, town: TownId) -> u32 {
         .map(|details| {
             let worn = details.worn.iter().flatten().map(|item| item.artifact);
             let carried = details.backpack.iter().map(|item| item.artifact);
-            let count = worn.chain(carried).filter(|&artifact| grail(artifact)).count();
+            let count = worn
+                .chain(carried)
+                .filter(|&artifact| grail(artifact))
+                .count();
             u32::try_from(count).unwrap()
         })
         .sum()
