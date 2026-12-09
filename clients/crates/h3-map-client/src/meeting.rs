@@ -173,13 +173,14 @@ fn laid(
 }
 
 /// The meeting's host: the hero screen's run (the boxes' kit, the engine's game), the hero screen
-/// a portrait opened while it shows, and the meeting's layouts.
+/// a portrait opened while it shows, the meeting's layouts and the pointer's last place.
 struct Host<'a, 'b> {
     run: Run<'a>,
     hero: Option<hero::Open>,
     layout: &'b meeting::MeetingLayout,
     shown: (&'b hero::HeroLayout, Portraits<'b>),
     bugs: Bugs,
+    point: [i32; 2],
 }
 
 impl Host<'_, '_> {
@@ -202,15 +203,25 @@ impl Host<'_, '_> {
         Ok(())
     }
 
-    /// `input` given to what shows: the hero screen a portrait opened (the meeting laid out again
-    /// from the engine's view at its close), else the meeting (`last` the run's last).
+    /// `input` given to what shows: the hero screen a portrait opened (at its close the meeting
+    /// laid out again from the engine's view, then the mouse's move at the pointer's place, as
+    /// the original's: observed, `portrait-exit`), else the meeting (`last` the run's last).
     fn input(&mut self, open: &mut Open, input: Input, last: bool) -> Result<(), String> {
+        if let Input::Hover(at)
+        | Input::Click(at, _)
+        | Input::RightPress(at)
+        | Input::RightClick(at) = input
+        {
+            self.point = at;
+        }
         if let Some(screen) = &mut self.hero {
             if crate::hero::step(screen, &mut self.run, input, last)? {
                 self.hero = None;
                 self.run.lines.push("closed hero".into());
                 let (shown, window) = laid(&self.run, self.layout, self.shown)?;
-                open.refresh(window, shown, self.run.sources.catalogue);
+                let texts = self.run.sources.catalogue;
+                open.refresh(window, shown, texts);
+                open.moved(self.point, texts);
             }
             return Ok(());
         }
@@ -319,6 +330,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         layout: &layout.meeting,
         shown: (&layout.hero, portraits),
         bugs,
+        point: [-1, -1],
     };
     let (shown, window) = laid(&host.run, &layout.meeting, (&layout.hero, portraits))?;
     let mut lines = facts(&shown);

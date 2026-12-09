@@ -5982,7 +5982,7 @@ def meeting_held(entry):
 def meeting_pointer(entry):
     """The pointer kept after `entry`'s inputs (`pointer = "keep"`: the last point), else None."""
     points = meeting_points(entry)
-    if entry.get("pointer", "park") == "keep" and points and not meeting_held(entry):
+    if entry.get("pointer", "park") == "keep" and points:
         return points[-1]
     return None
 
@@ -5995,12 +5995,14 @@ def meeting_parks(entry):
 
 
 def meeting_mask(entry):
-    """Where the cursor shows after `entry`'s inputs, its square masked: the kept point, else the
-    park (CREATURE_PARK lies over the screen, which covers the whole display); none while a right
-    press holds its box (the cursor hidden)."""
-    if meeting_held(entry):
-        return None
-    return meeting_pointer(entry) or CREATURE_PARK
+    """Where the cursor shows after `entry`'s inputs, its square masked: the kept point (a right
+    press held that shows no box: the cursor stays), else none while a right press holds its box
+    (the cursor hidden), else the park (CREATURE_PARK lies over the screen, which covers the whole
+    display)."""
+    pointer = meeting_pointer(entry)
+    if pointer is not None:
+        return pointer
+    return None if meeting_held(entry) else CREATURE_PARK
 
 
 def meeting_capture(entry, out):

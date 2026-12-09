@@ -22,11 +22,13 @@ lane HANDOFF's (three sessions).
   lifted). **T4** (the meeting and a garrison's exchange) cut by the user 2026-12-09 into T4a (a
   map garrison's exchange on T1c's army dialog) and T4b (the meeting): **T4a done** 2026-12-09
   (fifteen recordings exact; hosted in play as the army dialog; design §6.15). **T4b** cut by the
-  user 2026-12-09 in four: **T4b1 done** 2026-12-09 (the screen as it opens and its status line;
-  twenty-six recordings exact; design §6.16), T4b2 its boxes and every move, T4b3 an ally's
-  hero's facts in the engine's view (**`cross-lane`, the user's consent given at the cut**), T4b4
-  the meeting in play. **Next: T4b2**, cut with the user at its start (likely the boxes, then the
-  moves).
+  user 2026-12-09 in four: **T4b1 done** 2026-12-09 (#1569: the screen as it opens and its status
+  line; twenty-six recordings exact; design §6.16); **T4b2** cut by the user in two: **T4b2a done**
+  2026-12-09 (the boxes and the portraits' hero screens; twenty-seven recordings exact; design
+  §6.17), T4b2b every move and OK's close; T4b3 an ally's hero's facts in the engine's view
+  (**`cross-lane`, the user's consent given at the cut**), T4b4 the meeting in play. **Next:
+  T4b2b** (cut it with the user at its start if it is big: likely the armies' moves, then the
+  artifacts' and OK).
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
@@ -36,9 +38,19 @@ lane HANDOFF's (three sessions).
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** **#1569** (T4b1, `map-client/e24-m6-t4b1`): watch it until it merges.
+- **Open pull requests:** the T4b2a one (`map-client/e24-m6-t4b2`, rebased on `master` after #1569
+  merged): watch it until it merges.
 
 ## Recent sessions
+
+- **2026-12-09, M6 T4b2a** (the PC's originals staged first, the PC gone soon after; the setup's
+  clients baseline CI's (light gates); Wine set up; the VM restarted once before any job). T4b2
+  cut with the user (T4b2a the boxes and the portraits' hero screens, T4b2b every move). Read
+  `swap_manager_proc`'s presses whole and the click handlers' right branches; built
+  `meeting::pressed`, the press's input and children, the hero screen hosted over the meeting
+  (`crate::hero::Run`, `step`), the harness's verbs; twenty-seven recordings exact (two fixed:
+  the cursor of a right press showing nothing, the move after the hero screen's close). #1569
+  merged meanwhile: rebased on `master`.
 
 - **2026-12-09, M6 T4b1** (the PC's originals staged first, the PC gone soon after; the setup's
   clients baseline green, finished seconds before the first compiled edit; Wine set up; the disk
@@ -55,11 +67,3 @@ lane HANDOFF's (three sessions).
   exchange, play's hosting; fifteen recordings exact at the first round;
   `garrison-exchange.window.txt` run (48 of 48 frames exact). The queue's done tasks moved to
   `QUEUE-ARCHIVE.md`. PR #1559.
-
-- **2026-12-08, M6 T3c2b2** (the PC's originals staged first, the PC gone soon after; the
-  setup's clients baseline CI's (light gates); Wine, xdotool, `x11-utils` set up; the VM restarted
-  once before any job). Taken whole (the user's choice). Read the cursor's type 4 and its hot
-  spots; built `Host::artifact_held` (`MCL-STUB-106`), the seat's combinations, play's moves with
-  the give-back, the artifact cursor (`Dialog::artifact`, play's `--drawn-cursor`) and
-  `h3-map-view hero --pointer`; twelve held recordings exact with the cursor;
-  `hero-artifacts.window.txt` run (every frame exact). sub2's inbox told. PR #1552.

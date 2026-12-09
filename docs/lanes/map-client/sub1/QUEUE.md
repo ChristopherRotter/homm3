@@ -45,17 +45,7 @@ every move and OK's close.
 
 ###### E24 M6 T4b2a — the boxes and the portraits' hero screens
 
-- **Scope:** `swap_manager_proc` 0x5AFDF0's presses that change nothing: the left and right
-  presses' boxes of the primary skills (each side's numbers its hero's, the shared pictures the
-  visited hero's: 0x5B05BC), the specialty, the experience's and the spell points' pictures,
-  morale, luck and the secondary skills; the right press's alone: a stack's creature dialog held
-  (`swap_army_click` 0x5AF2B0, no Dismiss), a worn artifact's box (the Spell Book's GENRLTXT 22;
-  in SoD a combination's question drawn, its yes T4b2b's), a backpack artifact's box (the viewer's
-  hero's: `swap_backpack_click`'s owner test), Split's text (HEROSCRN 32; the Quest Log, the
-  arrows and OK none); a portrait's press by either button the hero's screen (`hero_screen_show`
-  from 0x5B00DB, Dismiss disabled) over the meeting, the meeting laid out again at its close.
-- **Acceptance:** each box and hero screen as recorded.
-- **Depends on:** T4b1 (done). **Status:** in progress (2026-12-09).
+**Done** 2026-12-09 (the log's "M6 T4b2a"; design §6.17: twenty-seven recordings exact).
 
 ###### E24 M6 T4b2b — every move and OK's close
 
@@ -69,7 +59,7 @@ every move and OK's close.
   with the held artifact given back to the visitor (`swap_manager_close`).
 - **Acceptance:** each move as recorded; the heroes' armies and artifacts after the inputs the
   original's.
-- **Depends on:** T4b2a. **Status:** waiting.
+- **Depends on:** T4b2a (done). **Status:** next.
 
 ##### E24 M6 T4b3 — an ally's hero's facts in the engine's view
 
