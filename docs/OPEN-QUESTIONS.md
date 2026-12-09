@@ -925,6 +925,48 @@ its biography held), the original's behind `--bugs original` for the comparisons
 (a)**: neither misinforms (the numbers are beside the pictures, the screen opened is the hero's
 own). Blocks nothing.
 
+#### MCL-Q209 — The meeting's selection frame lost at an arrow's click (E24 M6 T4b2b, a reading and a recording)
+
+The meeting's army selection frame (`TradeSel.pcx`) is no item: `swap_army_frames` 0x5AEDC0
+draws it over the window after a left press and at Split's click. A backpack arrow's click
+(`swap_button_click` 0x5B10D0) and a right press's question's yes (`swap_worn_click` 0x5AF689)
+draw the window whole without it, so the stack stays selected (Split enabled, the next press its
+move) with no frame (recorded: `select-arrow`). Related: a carried artifact's pick-up does not
+reset the selection (`swap_backpack_click`), a worn one's does, so a stack may stay selected while
+an artifact is held (the army's presses take nothing until it is dropped). Both built as the
+original's (`h3_map_view::meeting::Open`, design §6.18). Options: (a) as built; (b) the frames
+drawn again after each whole redraw and the selection reset at every pick-up, the original's
+behind `--bugs original` for the comparisons. **Recommended (a)**: the selection still works and
+the next press shows what it did; nothing misinforms for long. Blocks nothing.
+
+#### MCL-Q210 — The meeting's status line hidden after every press (E24 M6 T4b2b, recordings)
+
+The meeting's status line (items 122, 123) lies under the chat's edit 300 (`swap_screen_create`:
+the last item, the line's picture `TStatBar.pcx`, empty outside a network game's chat). Every
+left press's end draws the window whole (`swap_manager_proc` 0x5B0611), as do Split's and the
+arrows' clicks, a right press's yes and the modal creature dialog's run: the edit then covers the
+line's text until a mouse move over another item draws items 122 and 123 again
+(`swap_screen_hover`); a move within the pressed item writes nothing (the window manager's last
+item). So after a press the line shows empty (recorded: `pick-worn`, `held-hover-same`,
+`view-keep`; eleven recordings first differed there). Built as the original's (`Open`'s cover).
+Options: (a) as built; (b) the line's text kept after a press (the edit not drawn over it), the
+original's behind `--bugs original`. **Recommended (a)**: harmless, the next move writes it.
+Blocks nothing.
+
+#### MCL-Q211 — OK gives a held artifact to the visitor, whoever it was taken from (E24 M6 T4b2b, a reading and recordings)
+
+`swap_manager_close` 0x5AED20 gives an artifact still on the cursor at OK to the visitor
+(`hero_give_artifact`: its first worn position that takes it, else its backpack's end), whichever
+hero it was picked up from: one of the visited hero's carried artifacts held at OK changes hands
+(recorded: `close-held`). Between two of the player's heroes this is a move the screen allows
+anyway; in a hot seat the pick-up's owner test passes for a team-mate's hero
+(`swap_worn_click`, `swap_backpack_click`: the viewer's team), so a team-mate's artifact held at OK
+would go to the visitor (the engine refuses a take from an ally's hero, GAM-TEM-003: T4b3's to
+show). Built as the original's for the player's own heroes (`h3-map-view meeting`, play's T4b4).
+Options: (a) as built, an ally's artifact (T4b3) given back to its own hero instead; (b) every
+held artifact given back to the hero it was taken from. **Recommended (a)**: the original's
+outcome for the player's heroes, no exploit through the engine. Blocks nothing.
+
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
 The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.

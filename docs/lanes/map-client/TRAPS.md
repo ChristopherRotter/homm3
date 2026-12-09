@@ -520,6 +520,13 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   after-state read with the question open needs that move applied (`h3-map-view hero` prints it
   so). The memory of asked combinations (the player record's +0xE8) is the client's, per
   session (the user's choice): a recording's run starts with none, as a new game.
+- **The meeting's whole redraws hide its status line** (M6 T4b2b, design-m6 §6.18, MCL-Q210):
+  the chat's edit 300 lies over the line, the last item, so every redraw of the whole window
+  (each left press's end, Split's and the arrows' clicks, a right press's yes, the modal creature
+  dialog's run) draws the line's picture over the text until a hover over another item; a
+  host that draws the meeting must keep `meeting::Open`'s draws (the cover and the selection's
+  frames, which are no items), not the window's alone. A recording that keeps the pointer on a
+  pressed item shows the line empty.
 - **A hero screen's situation gives the experience and the Catapult** (M6 T3b1): a new game draws
   each hero's starting experience (the original's Orrin 46, the engine's 66) and the original
   gives every hero the Catapult at position 16, a map's artifacts or not, while the engine gives

@@ -1829,16 +1829,17 @@ impl Open {
                 size: line.size,
             });
         }
-        if let Some(picture) = message.shown.pictures.get(&SELECTION) {
-            let i = |n: usize| i32::try_from(n).unwrap_or(i32::MAX);
-            draws.extend(self.frames.iter().map(|&(side, s)| Draw::Picture {
+        let i = |n: usize| i32::try_from(n).unwrap_or(i32::MAX);
+        let picture = message.shown.pictures.get(&SELECTION);
+        draws.extend(picture.into_iter().flat_map(|picture| {
+            self.frames.iter().map(move |&(side, s)| Draw::Picture {
                 picture: picture.clone(),
                 x: x + FRAME_AT[0] + i(side) * 418 + FRAME_SIZE * i(s),
                 y: y + FRAME_AT[1],
                 player: None,
                 size: Some([FRAME_SIZE, FRAME_SIZE]),
-            }));
-        }
+            })
+        }));
         if let Some(child) = &self.child {
             draws.extend(child.draws(players));
         }

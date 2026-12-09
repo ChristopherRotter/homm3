@@ -1149,6 +1149,23 @@ fn every_army_move_is_the_original_s() {
                 .map(String::as_str),
             Some("TradeSel.pcx")
         );
+        // A disabled button's press, a release with none held, a second Enter: nothing.
+        assert_eq!(
+            open.press(spot(&open, SPLIT), (false, false), &texts),
+            Answer::Nothing
+        );
+        assert_eq!(open.release(), Answer::Nothing);
+        assert_eq!(open.key(Scan::plain(RETURN), "r"), Answer::Changed);
+        assert_eq!(open.key(Scan::plain(RETURN), "r"), Answer::Nothing);
+        assert_eq!(open.key_up("x"), Answer::Nothing);
+        open = Open::new(laid(&shown), shown.clone(), Memory::new(Bugs::Fixed));
+        // OK pressed, the mouse off it, released: no click.
+        assert_eq!(
+            open.press(spot(&open, OK), (false, false), &texts),
+            Answer::Changed
+        );
+        assert!(open.moved([400, 300], &texts));
+        assert_eq!(open.release(), Answer::Changed);
         // An empty slot with nothing selected: nothing.
         assert_eq!(press(&mut open, ARMY + 3, false), Answer::Changed);
         assert_eq!(open.selection(), (None, false));

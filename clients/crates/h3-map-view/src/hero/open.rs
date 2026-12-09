@@ -588,12 +588,12 @@ impl Open {
     ) -> Answer {
         self.last = None;
         self.point = point;
-        if self.child.is_some() {
-            return if right {
-                Answer::Nothing
-            } else {
-                self.child_press(point, texts)
-            };
+        if let Some(child) = &mut self.child {
+            if right {
+                return Answer::Nothing;
+            }
+            let done = child.press(point);
+            return self.done(done, texts);
         }
         if self.window.holds_mouse() {
             return Answer::Nothing;
@@ -669,17 +669,6 @@ impl Open {
             Some(Ask::Disassemble) => Asked::Disassemble(hero, position),
             Some(Ask::Assemble(_)) => Asked::Assemble(hero, position),
             None => Asked::Nothing,
-        }
-    }
-
-    /// The left press at `point` over what shows over the screen.
-    fn child_press(&mut self, point: [i32; 2], texts: &Catalogue) -> Answer {
-        match &mut self.child {
-            Some(child) => {
-                let done = child.press(point);
-                self.done(done, texts)
-            }
-            None => Answer::Nothing,
         }
     }
 

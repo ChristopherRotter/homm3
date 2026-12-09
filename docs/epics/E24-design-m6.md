@@ -1364,4 +1364,4 @@ Read whole: `swap_army_click` 0x5AF2B0, `swap_army_move` 0x5B0DA0, `swap_worn_cl
   swaps and refusals of both kinds of place, the Catapult's and the book's box, the backpack's
   refusal, the hover while held, the arrows (one held), the frame lost at an arrow's click, the
   drop's question with its yes and no, the Angelic Alliance's disassembly, OK's and Enter's close
-  with and without one held; seven first differed in the status line only (the cover, above).
+  with and without one held; eleven first differed in the status line alone (the cover, above).

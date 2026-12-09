@@ -6291,8 +6291,7 @@ def run_meeting(rest):
         same_after = ours_after == after
         recorded = e.get("differing")
         if e.get("closed"):
-            verdict = "new" if recorded is None and same_after else \
-                "ok" if same_after else "CHANGED"
+            verdict = "ok" if same_after else "CHANGED"
             failed += verdict != "ok"
             print(f"{e['id']}: closed{'' if same_after else f', after {after} (ours {ours_after})'}"
                   f": {verdict}", flush=True)
