@@ -283,7 +283,7 @@ const CATAPULT: i32 = 3;
 const LIT: u32 = 144;
 
 /// Each worn position's corner (0x4DFD24 to 0x4E08D0), the original's order (`ArtSlots.txt`).
-const POSITION_AT: [[i32; 2]; POSITIONS] = [
+pub(crate) const POSITION_AT: [[i32; 2]; POSITIONS] = [
     [444, 22],
     [503, 234],
     [444, 72],
