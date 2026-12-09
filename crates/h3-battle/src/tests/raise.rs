@@ -126,7 +126,7 @@ fn resurrection_raises_a_wounded_stack_for_the_battle_below_advanced() {
     assert_eq!(targets(&s, &r, "rise"), Vec::<u8>::new());
     // The temporary creatures are left out of the end count (S-20's winner keeps the rest).
     kill(&mut s, &r, 2);
-    crate::combat::check_end(&mut s, &mut Vec::<Event>::new());
+    crate::combat::check_end(&mut s, &r, &mut Vec::<Event>::new());
     let outcome = s.outcome().unwrap();
     assert_eq!(outcome.result, BattleResult::Victory(BattleSide::Attacker));
     assert_eq!(outcome.stacks[0][0].end, 5);
@@ -732,7 +732,7 @@ fn a_side_left_with_creatures_raised_for_the_battle_only_keeps_one() {
         .position(|st| st.side == BattleSide::Defender)
         .unwrap();
     kill(&mut s, &r, u8::try_from(defender).unwrap());
-    crate::combat::check_end(&mut s, &mut Vec::<Event>::new());
+    crate::combat::check_end(&mut s, &r, &mut Vec::<Event>::new());
     let outcome = s.outcome().unwrap();
     assert_eq!(outcome.result, BattleResult::Victory(BattleSide::Attacker));
     // The last living army stack keeps one creature; the Ballista survives as it is.

@@ -2680,3 +2680,78 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   budget per map size is T5i's (its sweep on the final code).
 - **Cut** (the user's checkpoint is T5i's): T5f1 the endless battle and the sweep's battle
   bound; T5f2 the 503-command turn read (a loop inside its bound, or a long legitimate turn).
+
+## T5f1 — the endless battle (2026-12-09, increment 5)
+
+- **Start.** A cloud clone; the PC's engine set staged at the start (`maps.tar` as T5e2's); the
+  PC's clone was behind GitHub (T5e2 merged), so the task was read from the clone. The VM
+  restarted while the user answered the second question (8 hours; files kept, the branch pushed
+  after it). The user (AI-Q66, two rounds): the round-30 rule for every battle with no human
+  side, built `cross-lane` this session; the sweep's colours all computers.
+- **The battle reproduced** (a throwaway example, never committed): on Island King Allied
+  (faithful, Normal, seed 2) player 2's hero 54 attacks five stacks of five Wights on day 25; from
+  round 3 its last stack, one Psychic Elemental on hex 73, attacks each round and strikes both
+  adjacent Wight stacks (2 and 4) for at most 14 (BAT-DMG-010's halving against the undead) under
+  a Wight's 18 hit points, the top Wight regenerates, and both Wight stacks defend every turn
+  (the battle AI's walker scores the attack below 0). The hero casts once (round 1) and has no
+  retreat to make. One Psychic Elemental against Wights 2 and 4 without heroes stalls past round
+  200 on every seed (1 to 5), two elementals win by round 5: the regression test's setup.
+- **The original** (read whole: `battle_winner` 0x4762F0, `battle_sim_finish_stacks` 0x476200,
+  `sim_battle_finish` 0x427210; the battle loop's call 0x4743B8): it fights no battle with no
+  human side (`ai_quick_battle`, survey §3.6 row 1), and a hidden (Quick Combat) battle is tested
+  at each `battle_winner` call: hidden and the round counter above 30 (the counter is 1 in the
+  first round; the loop calls `battle_winner` after `round_start`, so the first test past 30 is at
+  round 31's start), both armies as they stood at the start (+0x54C4) are fought again by the
+  simulation (two draws, side 0 first; side 0 with the town and the tile, side 1 with the tile and
+  no town; the copies' survivors; each hero's spell points from its side's), then every battle
+  stack with a count above 0, not a war machine, from an army slot takes its slot's count, a 0
+  the dead flag, no death routine; then `battle_is_over`. The map entry of 0x427210 said the
+  tile was side 0's only: corrected. The wiki is silent; Gus Smedstad's posts of January 2000
+  confirm the computer's simplified battles (row 1), nothing on round 30; VCMI not compared.
+- **Built.** BAT-END-004 (`h3-battle`'s `hidden.rs`): `BattleState::hide(setup)` keeps the
+  setup's armies, heroes and the siege's fort (`hidden: Option<Arc<Hidden>>`, one pointer a
+  clone; hashed only when set, so no battle's hash moved and the state hash version stays);
+  `combat::check_end` takes the ruleset and runs `hidden::finish` first when `hidden::due` (hidden,
+  round above `HIDDEN_ROUNDS`, not over): two draws of the battle's stream (`range_inclusive(75,
+  125)`, the factor `X87::ratio(n, 100, SINGLE_BITS)`), `estimate::side` for each side (the
+  attacker against the fort, both on the battle's battlefield and anti-magic garrison; each hero a
+  copy of the setup's with the battle's spell points; its book's spells), `estimate::run`, the
+  heroes' spell points (`Side::mana`, new), the living army stacks' counts, an emptied one through
+  `created::died`. No event for the counts. GAM-BAT-016 (`h3-game`'s `state/battle.rs`): a battle
+  from the map with no human side is hidden at its start. The engine's differences, recorded in
+  the rule: a hero's available spells are its book's; a retreat in such a battle past round 30
+  ends it without the simulation. Agent's call (change freely): the inputs kept from the setup
+  rather than read from the map at the end (the battle reads no adventure state; equal but for a
+  bookless hero's Earthquake).
+- **The sweep** (`h3 ai sweep`): `--battle-rounds` (default 100): a battle command past it ends
+  its game, `endless`, `long_battles` counted (T5e2's finding 2); its sink counts the battles that
+  ended past round 30 (`simulated`); every colour a computer (`sweep::computers`, AI-Q66: the
+  import counts a colour a human may play as human, GAM-BAT-010, so T5e2's endless battle, player
+  2's on Island King Allied, had a "human" side and stayed fought until then). New result fields
+  default to 0 in older files.
+- **Tests.** `h3-battle`'s `tests/hidden.rs` (the simulation's counts and spell points against
+  `estimate`'s on the start's armies, a dead stack and the Ballista kept, round 30 untouched, a
+  battle not hidden untouched and its hash as before, a played-out stalemate ended at round 31);
+  `h3-game`'s `a_battle_with_no_human_side_is_hidden`; `h3-sim`'s
+  `the_endless_battle_of_the_sweep_ends_at_round_31_when_hidden` (the original battle AI on both
+  sides: round 101 fought, 31 hidden, seeds 1 to 3); `h3-cli`'s
+  `a_battle_past_the_sweeps_bound_ends_its_game`. The tests of `h3-battle`, `h3-battle-ai`,
+  `h3-game`, `h3-sim`, `h3-cli`, `h3-server` and `h3-protocol` pass; clippy clean on the four
+  touched crates. Bench: `computer-turns-towns-36` −0.35 %, `random-rollouts-full` +0.15 %
+  (inside their gates; the fixture map's colours keep their flags, so its battles are not hidden).
+- **The sweep on the final code** (`h3 ai sweep original-data/install/Maps --days 28 --threads 2
+  --hang-s 900`, both profiles, every difficulty, every colour a computer; one run of about 95
+  minutes, a benchmark and clippy beside it for about 25 of them): 1 600 games played to day 28;
+  no refusal, stall, turn past its bound, battle past its bound, default or drop. Two battles
+  ended by the simulation (faithful: Search for the Grail at Hard, Elbow Room (Allies) at
+  Impossible). Faithful 104 160 turns, 4 402 133 commands (297 043 answers, 784 867 battle
+  commands), the games 6 782 s; strict-fixed 104 160 turns, 4 372 823 commands (299 274
+  answers, 766 587 battle commands), 6 258 s. The longest turns 377 frame commands (Merchant
+  Princes Allied, faithful, Expert), 373 (Back For Revenge, strict-fixed, Impossible), 324, 281;
+  T5e2's 503 (Battle of the Sexes Allied, faithful, Hard) is 71 now. The mean computer turn by
+  map size 18.3, 50.6, 73.3 and 125.5 ms (worst 445, 892, 1 042 and 1 092 ms; Pandora's Box,
+  strict-fixed, Impossible, the worst): above T5e2's (10.0, 31.5, 52.4, 92.9), the games all
+  computers' now (fewer commands, longer turns) and the run shared its CPUs for a quarter of its
+  time; T5i measures the budget's times on a quiet machine.
+- **Next:** T5f2 reads the longest turn of this sweep (377, Merchant Princes Allied, faithful,
+  Expert) in place of T5e2's 503: a loop inside its bound or a long legitimate turn.

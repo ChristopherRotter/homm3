@@ -2086,7 +2086,7 @@ naming its epic when the port reaches it (decision 6); "§3.6 r" is a row of §3
 | A computer's step into the fog (one step with a town, the fog ignored without one) | pathfinder (§1.7) | none: ADV-MOV-008 holds every player to the human's rule | not placed (adventure; §5.3 row 9) |
 | A placed computer hero's patrol radius | hero order, hero's turn (§1.2, §1.3, §3.6 r6) | partial: the map's field read by `h3-map`; no rule | not placed (adventure, ai) |
 | A battle with no human side not fought (`ai_quick_battle`) | the fight (§2.2, §3.6 r1) | none | not placed (battle, adventure) |
-| A hidden battle past round 30 re-fought by the simulation | the fight (§2.2, §3.6 r2) | none | not placed (battle) |
+| A hidden battle past round 30 re-fought by the simulation | the fight (§2.2, §3.6 r2) | BAT-END-004 (`BattleState::hide`), GAM-BAT-016: every battle with no human side hidden (AI-Q66) | E31 T5f1 (`cross-lane`) |
 | A computer defender's split with the better Tactics | battle's split (§3.5, §3.6 r8) | none | not placed (battle, adventure) |
 | The computer's artifact price truncated, not rounded | markets (§3.5, §3.6 r7) | partial: ADV-MKT-007 (the human's price) | not placed (adventure, town) |
 | A map Shipyard's boat bought from afar | the walk (§1.10, §3.6 r3) | ADV-SHY-003 (an own or an ally's Shipyard, no visit) | E08 increment 9 (closed); another player's Shipyard left to compare (§5.3) |

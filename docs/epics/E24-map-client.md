@@ -236,7 +236,11 @@ today (`MCL-STUB-7`, narrowed per window).
   artifact cursor; twelve held recordings exact with it; `hero-artifacts.window.txt`)))); **T3
   done**; T4 the meeting and a garrison's exchange (cut at its start with the user: T4a a map
   garrison's exchange on T1c's army dialog, **done** 2026-12-09 (fifteen recordings exact, the
-  exchange hosted in play as the army dialog), T4b the meeting, cut again at its start); T5
+  exchange hosted in play as the army dialog), T4b the meeting (cut at its start with the user,
+2026-12-09: T4b1 the screen as it opens and its status line, **done** 2026-12-09 (twenty-six
+recordings exact; the line keeps the message buffer over a skill place past the hero's skills),
+T4b2 its boxes and every move, T4b3 an ally's hero's facts in the engine's view (`cross-lane`, the
+user's consent at the cut), T4b4 the meeting in play)); T5
   the spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
   [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).
@@ -441,7 +445,11 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
 (2026-12-09): **T3e1 done** 2026-12-09 (the session frame: an own hero's details told when they
 changed, protocol v130, `cross-lane`; `SRV-STUB-7`, `-8` lifted, `-6` narrowed to a tavern's
 heroes; the hot seat's `Told::Ended` retired; design §8.15; the log's "M8 T3e1"); `SRV-STUB-10`
-deferred by the user until a view needs it: **T3 done**. Next T4, cut with the user at its start.
+deferred by the user until a view needs it: **T3 done**. T4 cut in three by the user (2026-12-09:
+T4a the seat over a connection, T4b Judgement Day by script over the wire, the creator naming the
+computer's colours, T4c a re-join and the seat's record): **T4a done** 2026-12-09 (the `Host` over
+a server's connection, the seats' side generic over its host, `h3-map-view connect` with a plain
+player; `MCL-STUB-31`; design §8.16; the log's "M8 T4a"). Next T4b.
 
 ### The parallel plan (the user, 2026-12-04)
 

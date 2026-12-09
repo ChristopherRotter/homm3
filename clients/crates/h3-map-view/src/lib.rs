@@ -75,6 +75,7 @@ pub mod layout;
 pub mod levels;
 pub mod lists;
 pub mod live;
+pub mod meeting;
 pub mod minimap;
 pub mod notice;
 pub mod objects;

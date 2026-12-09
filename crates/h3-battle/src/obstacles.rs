@@ -728,7 +728,7 @@ fn enter<S: Sink>(
             crate::raise::rebirths(state, ruleset, sink);
             // Only this stack takes damage: the battle was not over before this burn.
             if ends {
-                check_end(state, sink);
+                check_end(state, ruleset, sink);
             }
         }
         if state.at(s).is_alive()
@@ -743,7 +743,7 @@ fn enter<S: Sink>(
             // rule: BAT-MAG-059
             crate::raise::rebirths(state, ruleset, sink);
             if ends {
-                check_end(state, sink);
+                check_end(state, ruleset, sink);
             }
         }
     }
@@ -783,7 +783,7 @@ fn explode<S: Sink>(
     crate::raise::rebirths(state, ruleset, sink);
     // Only this stack takes damage: the battle was not over before.
     if ends {
-        check_end(state, sink);
+        check_end(state, ruleset, sink);
     }
 }
 
