@@ -17,6 +17,8 @@ use serde::Deserialize;
 
 use super::build::BuildLayout;
 use super::dwelling::DwellingArt;
+use super::fort::FortLayout;
+use super::guild::GuildLayout;
 use super::hall::HallLayout;
 use crate::garrison::{self, Bar};
 
@@ -46,6 +48,10 @@ pub struct TownLayout {
     pub kingdom_bar: Dialog,
     /// A building's dialog (E24 M7 T4c1, [`super::build`]).
     pub build: BuildLayout,
+    /// The fort's window (E24 M7 T5c1, [`super::fort`]).
+    pub fort: FortLayout,
+    /// The Mage Guild's window (E24 M7 T5c1, [`super::guild`]).
+    pub guild: GuildLayout,
 }
 
 impl TownLayout {

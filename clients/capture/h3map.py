@@ -2399,14 +2399,17 @@ def run_drawn(rest):
     town_sequences = [e["id"] for e in
                       tomllib.loads((TOWN / "sequences.toml").read_text())["sequence"]]
     halls = [f"hall-{e['id']}" for e in tomllib.loads(HALL_SET.read_text())["still"]]
+    windows = [f"{kind}-{e['id']}" for kind, path in (("fort", FORT_SET), ("guild", GUILD_SET))
+               for e in tomllib.loads(path.read_text())["still"]]
     if only:
         entries = [e for e in entries if e["id"] == only]
         sequences = [e["id"] for e in tomllib.loads(SEQUENCES.read_text())["sequence"]]
         if (not entries and only not in sequences and only not in towns
-                and only not in town_sequences and only not in halls):
-            sys.exit(f"no situation, sequence, town still, town sequence or hall still `{only}` "
-                     "(set.toml, sequences.toml, town/set.toml, town/sequences.toml, "
-                     "town/hall.toml as hall-<id>)")
+                and only not in town_sequences and only not in halls and only not in windows):
+            sys.exit(f"no situation, sequence, town still, town sequence, hall, fort or guild "
+                     f"still `{only}` (set.toml, sequences.toml, town/set.toml, "
+                     "town/sequences.toml, town/hall.toml as hall-<id>, town/fort.toml and "
+                     "town/guild.toml as fort-<id> and guild-<id>)")
     digests_path = SITUATIONS / "kept" / "drawn.txt"
     recorded = {}
     if digests_path.exists():
@@ -2480,6 +2483,11 @@ def run_drawn(rest):
         h_failed, h_broken = drawn_hall(base / "hall", only, record)
         failed += h_failed
         broken += h_broken
+    # The fort's and the guild's stills (E24 M7 T5c1): ours' whole screen against the original's.
+    if only is None or only in windows:
+        w_failed, w_broken = drawn_windows(base, only, record)
+        failed += w_failed
+        broken += w_broken
     # The town screen's sequences (E24 M7 T2c1): ours' frames against the recorded screens.
     if only is None or only in town_sequences:
         f_failed, f_broken = drawn_town_sequences(base / "town-frames", only, record)
@@ -3480,12 +3488,70 @@ def drawn_hall(base, only, record):
     return failed, broken
 
 
+def drawn_windows(base, only, record):
+    """`drawn` over the fort's and the guild's stills (E24 M7 T5c1; the runbook's "The fort's and
+    the guild's stills"): each drawn by ours from its kept live part (`h3-map-view fort
+    kept/fort-<id>.toml`, `guild kept/guild-<id>.toml`, which fail when the engine's town or the
+    items are not the original's), its whole screen's digest (`town_digest`) against the
+    original's (the live part's `digest`): `exact`, else `not the original's` (with the differing
+    pixels and their box when the still's capture is in out/<fort|guild>/<id>/window.xwd); and
+    ours' digest against town/kept/drawn.txt as `<fort|guild>-<id>` (`same`, `CHANGED`, `new`);
+    with `record` those written (beside the town stills'). A still whose box opens over the town
+    screen (`opens`: the guild's book) is drawn with the sequences (T5c2): left out, said. Returns
+    the count not exact or not the same and the count not drawn."""
+    digests = town_drawn_digests()
+    failed = broken = 0
+    for kind, path, out_dir in (("fort", FORT_SET, OUT_FORT), ("guild", GUILD_SET, OUT_GUILD)):
+        for e in tomllib.loads(path.read_text())["still"]:
+            ident = f"{kind}-{e['id']}"
+            if only is not None and ident != only:
+                continue
+            if "opens" in e:
+                print(f"{ident}: its box over the town screen is drawn with the sequences (T5c2)",
+                      flush=True)
+                continue
+            kept = TOWN / "kept" / f"{ident}.toml"
+            original = tomllib.loads(kept.read_text()).get("digest") if kept.exists() else None
+            if original is None:
+                print(f"{ident}: no live part kept (capture it: `{kind} --only {e['id']}`)",
+                      flush=True)
+                failed += 1
+                broken += 1
+                continue
+            out = base / kind / e["id"]
+            out.mkdir(parents=True, exist_ok=True)
+            try:
+                run(MAP_VIEW, kind, kept, "--out", out / "ours.png")
+            except (RuntimeError, OSError) as err:
+                print(f"{ident}: the viewer failed ({last_lines(err)})", flush=True)
+                failed += 1
+                broken += 1
+                continue
+            ours = h3cap.png565(out / "ours.png")
+            digest = town_digest(ours)
+            verdict = "exact" if digest == original else "not the original's"
+            cap_path = out_dir / e["id"] / "window.xwd"
+            if verdict != "exact" and cap_path.exists():
+                cap = h3drive.xwd565(cap_path.read_bytes())
+                verdict += (f": {int((cap != ours).sum())} pixels in "
+                            f"{h3drive.changed_box(cap, ours)}")
+            before = digests.get(ident)
+            same = "new" if before is None else ("same" if before == digest else "CHANGED")
+            failed += not (verdict == "exact" and same == "same")
+            print(f"{ident}: {verdict}; ours {same}", flush=True)
+            digests[ident] = digest
+    if record and not broken:
+        write_town_drawn(digests)
+    return failed, broken
+
+
 def write_town_drawn(digests):
     """town/kept/drawn.txt from `digests` {id: digest} (the town stills' and, as `hall-<id>`, the
     hall's)."""
     lines = ["# Ours at each town still's kept live part (h3map.py drawn --record): the",
              "# whole screen's digest (town_digest of its 5-6-5 pixels), `<id> <16 digits>`;",
-             "# the hall's stills as `hall-<id>` (E24 M7 T4c1)."]
+             "# the hall's stills as `hall-<id>` (E24 M7 T4c1), the fort's and the guild's as",
+             "# `fort-<id>` and `guild-<id>` (T5c1)."]
     lines += [f"{ident} {digests[ident]}" for ident in sorted(digests)]
     (TOWN / "kept" / "drawn.txt").write_text("\n".join(lines) + "\n")
 
