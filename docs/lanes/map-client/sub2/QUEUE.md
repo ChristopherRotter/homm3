@@ -40,6 +40,13 @@ again at its start. Branches `map-client/e24-m7-t5<part>`.
 
 ## Inbox
 
+- 2026-12-09 (the lane, E24 M8 T3e1, `map-client/e24-m8-t3e1`; **for your screens, nothing to
+  change; merge `master` before your next push**): the session tells each seat its own heroes'
+  details when they changed (`ServerMessage::GameDetails`, protocol v130, design-m8 §8.15;
+  `SRV-STUB-7`, `-8` lifted), so the seat's view holds a new day's spell points, an artifact's place
+  and a level-up's offered levels. A tavern's heroes' spell points stay as told (`SRV-STUB-6`, the
+  user's call: no view reads them yet); a tavern window that shows them would need it lifted.
+
 - 2026-12-09 (the lane, E24 M8 T3d, `map-client/e24-m8-t3d`; **for your screens, nothing to
   change; merge `master` before your next push**): the session tells each seat its own heroes'
   armies when they changed (`ServerMessage::GameArmies`, protocol v129, design-m8 §8.14;
