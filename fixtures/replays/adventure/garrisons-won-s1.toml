@@ -23,7 +23,7 @@ checkpoints = [
 ]
 
 [replay]
-format = 38
+format = 39
 engine = "0.1.0"
 seed = "1"
 difficulty = 1

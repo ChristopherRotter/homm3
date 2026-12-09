@@ -229,9 +229,10 @@ fn a_won_battle_opens_the_winners_level_up_which_its_answer_gives() {
         assert_eq!(answered.hero(RED_HERO), Some(&expected));
         assert_eq!(expected.level, 2);
         assert!(!answered.has_decision(RED));
+        // E09 T82: and the digs of red's two heroes, which have not moved.
         assert_eq!(
             legal_commands(&answered, &rules, red),
-            [GameCommand::EndTurn]
+            [GameCommand::EndTurn, dig(0), dig(2)]
         );
         assert_eq!(answered.stream(RED), stream);
         hashes.push(answered.state_hash());
@@ -373,7 +374,11 @@ fn a_defender_that_wins_holds_the_game_until_it_answers_outside_its_turn() {
     assert_eq!(state.hero(BLUE_HERO).unwrap().level, 2);
     assert_eq!(state.waiting_for(), None);
     assert_eq!(legal_commands(&state, &rules, blue), []);
-    assert_eq!(legal_commands(&state, &rules, red), [GameCommand::EndTurn]);
+    // E09 T82: and the dig of red's hero, which has not moved.
+    assert_eq!(
+        legal_commands(&state, &rules, red),
+        [GameCommand::EndTurn, dig(2)]
+    );
     assert!(legal_moves(&state, &rules, red, HeroId::new(2)).is_some());
     play(&mut state, &rules, RED, step).unwrap();
 }

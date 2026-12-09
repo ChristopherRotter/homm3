@@ -139,12 +139,12 @@ fn a_gate_action_names_its_hero_by_the_slot_and_the_destination_by_its_entrance(
     // ally's visitor's gate has no entry.
     let mut entries = [false; ENTRY_COUNT];
     env.legal_mask(RED, &mut entries);
-    let legal: Vec<usize> = (CASTLE_GATE_BASE..ENTRY_COUNT)
+    let legal: Vec<usize> = (CASTLE_GATE_BASE..DIG_BASE)
         .filter(|&entry| entries[entry])
         .collect();
     assert_eq!(legal, [CASTLE_GATE_BASE + slot]);
     let mut tiles = Vec::new();
-    for entry in CASTLE_GATE_BASE..ENTRY_COUNT {
+    for entry in CASTLE_GATE_BASE..DIG_BASE {
         env.tile_mask(RED, entry, &mut tiles);
         check_gate(&env, (RED, entry), &commands, &tiles).unwrap();
     }

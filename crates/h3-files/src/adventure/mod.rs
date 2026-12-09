@@ -60,7 +60,7 @@
 //! `system for <player> step` (the host's next step), `<player> answer stop`; v37 `town gate
 //! <town> <target>`, a town's visitor sent through its Castle Gate to the target town, E09 T79a;
 //! v38 `system for <player> take-over`, the host's take-over of a computer's colour, E12 T9b
-//! (GAM-END-009)):
+//! (GAM-END-009); v39 `dig <hero>`, a hero's dig on its tile, E09 T82 (TWN-DIG-001)):
 //!
 //! ```toml
 //! commands = [                        # the game commands in order, each after its actor:
@@ -96,13 +96,14 @@
 //!     "0 town transform 2 garrison 0",#   `<player> town transform <town> visitor|garrison
 //!                                     #   <slot>` (format 31)
 //!     "0 revisit 1",                  #   `<player> revisit <hero>` (format 12)
+//!     "0 dig 1",                      #   `<player> dig <hero>` (format 39)
 //!     "0 cast 1 6",                   #   `<player> cast <hero> <spell> [<x>,<y>,<level>]`
 //!     "0 cast 1 8 12,4,0",            #   (format 26)
 //! ]
 //! checkpoints = ["0x…"]               # state hash after every `checkpoint_every` commands
 //!
 //! [replay]
-//! format = 38
+//! format = 39
 //! engine = "0.1.0"
 //! seed = "1"                          # u64 as a decimal string
 //! difficulty = 1                      # the game's (GameSetup::difficulty), 1 the import's
@@ -435,7 +436,8 @@ fn parse_hex64(s: &str) -> Result<u64> {
 /// map (format v26, E08 T142a) by its hero, its spell's index and its target, if any; a town's
 /// University (format v30, E09 T59b1) by its town and hero; a town's transformation (format v31,
 /// E09 T59b2) by its town, army and slot; the host's hand-over (format v33, E10 T6a) by `for`, its
-/// player and `hand-over`; a town's Castle Gate (format v37, E09 T79a) by its town and target.
+/// player and `hand-over`; a town's Castle Gate (format v37, E09 T79a) by its town and target; a
+/// dig (format v39, E09 T82) by its hero.
 pub fn format_command(actor: Actor, command: &GameCommand) -> String {
     let player = match actor {
         Actor::Player(player) => player.raw().to_string(),
@@ -485,6 +487,10 @@ pub fn format_command(actor: Actor, command: &GameCommand) -> String {
         // Format v12 (E08 T105b2).
         GameCommand::Adventure(AdventureCommand::Revisit { hero }) => {
             format!("{player} revisit {}", hero.raw())
+        }
+        // Format v39 (E09 T82).
+        GameCommand::Adventure(AdventureCommand::Dig { hero }) => {
+            format!("{player} dig {}", hero.raw())
         }
         GameCommand::Manage(command) => format!("{player} {}", format_manage(command)),
         // Format v11 (E09 T18b1).
@@ -1020,6 +1026,15 @@ pub fn parse_command(text: &str) -> Result<(Actor, GameCommand)> {
                 .map(HeroId::new)
                 .ok_or_else(bad)?;
             GameCommand::Adventure(AdventureCommand::Revisit { hero })
+        }
+        // Format v39 (E09 T82): a hero's dig on its tile.
+        Some("dig") => {
+            let hero = words
+                .next()
+                .and_then(|w| w.parse().ok())
+                .map(HeroId::new)
+                .ok_or_else(bad)?;
+            GameCommand::Adventure(AdventureCommand::Dig { hero })
         }
         // Format v16 (E09 T28a): a hero's move between a town's two bars.
         Some("town") if words.clone().next() == Some("heroes") => {

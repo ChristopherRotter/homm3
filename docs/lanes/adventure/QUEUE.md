@@ -25,6 +25,37 @@ other map texts (`h3_protocol::session::game::texts`, a `TextKind` of their own;
 
 ## Inbox
 
+- 2026-12-08 (the town lane, E09 T82a and T82b, `town/e09-t82`, `cross-lane` with the user's
+  consent, E09 decisions 307 and 308; **changed in your crates, for your review; nothing to do**;
+  the pull request opens with T82b): the dig (TWN-DIG-001; `h3-adventure`'s and `h3-game`'s `town/dig.rs`
+  are the town lane's). In your paths: `AdventureCommand::Dig`, the errors `NotFullDay`,
+  `BackpackFull`, `Water`, `NotDiggable`, `AdventureEventKind::Dug` and its projection
+  (`command.rs`, `observe.rs`, `apply`'s arm); the dug Hole an added object (`occupancy.rs`:
+  `Added::push` marks a drawn tile, `added_live` sets the live tile's `hole`, `check_added` takes a
+  Hole); `h3-game`'s `legal_commands` lists the digs after the revisits, `command.rs` asks
+  `town::dig` before and after the outcome, `set_grail_finder` no longer test-only; twelve tests'
+  exact listings name the digs (`tests::dig`); the events' property exempts the dig on the
+  event's tile (`TWN-QUIRK-35`: the original's tile class 26 refuses it, as a landing's;
+  ADV-FOG-007's summary amended); `h3-map`'s plans list and check the digs (`diggers`,
+  `check_digs`) and `view.rs` folds `Dug`; `h3-files`' word `dig <hero>` and the replay format
+  **v39** (every golden's `format` line, nothing else moved).
+  T82b (2026-12-09): the dug Holes in grids of their own (`occupancy.rs`' `Added`: `tiles` every
+  tile an added object covers or lies on, `covers` what one blocks or is visited from, read by the
+  searches, the visit's lookup and `added_live`'s walk, `covering`, `holes` the live tile's hole;
+  `AdventureState::added_at` for the observation and the dig): with the random agent digging, the
+  walk over the added objects on every Hole's tile cost random play up to +57 %.
+
+- 2026-12-08 (the map-client lane, E24 M8 T3b, `map-client/e24-m8-t3b`, `cross-lane` with the
+  user's consent; **changed in your crates, for your review; one item for E12**): `h3_map::texts`
+  (a new module beside `pictures`: the static objects' own texts, the timed events' and the towns'
+  events' messages, by what the engine names them; `import::windows_1252` re-exported
+  `pub(crate)`), `AdventureState::question_guards` (a guarded artifact's or scroll's question's
+  first standing stack, ADV-PIK-007) and `h3_game::DecisionView::Offer { offer, guards }` with
+  `GuardsSeen` (MCL-Q84 (a); the stored offer and the state hash unchanged). **For E12:** a quest's
+  texts (a Seer's Hut's and a Quest Guard's first, next and done texts) are no fact of any event
+  or offer yet; when E12 names them, the session tells them as the others
+  (`h3_protocol::session::game::texts`, a `TextKind` of their own; `docs/epics/E24-design-m8.md`
+  §8.12): say so in the map-client lane's inbox.
 - 2026-12-08 (the map-client lane, E24 M8 T3c, `map-client/e24-m8-t3c`, `cross-lane` with the
   user's consent; **changed in your crate, for your review; nothing to build**): `h3_game::facts`
   gives `own_facts(state, rules, player)` (the own-heroes list `observe`'s `hero_infos` held

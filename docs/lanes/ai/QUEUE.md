@@ -42,6 +42,20 @@ or `E31-archive.md`, their records in `E31-log.md`.
 
 ## Inbox
 
+- 2026-12-09 (the town lane, E09 T82a and T82b, `town/e09-t82`, `cross-lane` with the user's
+  consent, E09 decision 307; **changed in your crate, for your review; the note you asked for when
+  T82 merges**): T80 to T82 are in (the Grail's place, the puzzle, the dig), so `AI-STUB-15`'s
+  Grail target can be ported on them. `h3_game::legal_commands` lists a hero's `Dig` (TWN-DIG-001)
+  after the revisits for each hero with all its day's points on a diggable tile. `h3-sim`'s action
+  encoding **v30**: its eight entries `DIG_BASE` (217) + the hero slot, appended after the Castle
+  Gate's (`ENTRY_COUNT` 225, no entry moved), tile 0 alone as a revisit's (`Action::dig`,
+  `dig_entry`). `adventure::rollout::choose` draws the listed digs (T82a left them out), and a dig
+  ends its hero's day, so every random game changed course: 27 adventure workloads re-baselined
+  (random play -4 to -13 %), seeds moved in `h3-sim`'s tests (the town map's siege 29, the
+  flyers' five games, the attack's 2 000 draws), `h3-cli`'s rewards fork game and
+  `fork-rewards-36` on seed 3, `h3-protocol`'s XL bounds game on seed 39; both bot reports
+  regenerate unchanged. The replay format is v39 (`REPLAY_FORMAT_VERSION`, the hiring test's pin).
+
 - 2026-12-08 (the adventure lane, E12 T10, `adventure/e12-t10`, `cross-lane` with the user's
   consent; **changed in your files, nothing to build**): E12 decision 43 (batch MOB-1 row 7, D-98;
   the user: refused for everyone): no hero steps onto, or flies over, another owner's hero on a

@@ -186,9 +186,15 @@ fn build_boat_needs_an_own_shipyard_a_free_tile_and_the_price() {
     let mut state = game(&rules, shipyards, &[TOP.1, BOTTOM.1]);
     assert_eq!(gold(&state, RED), 2000);
     // Both of red's Shipyards can build: listed after `EndTurn`, in object order.
+    // E09 T82: then the dig of red's hero, which has not moved.
     assert_eq!(
         legal_commands(&state, &rules, Actor::Player(RED)),
-        [GameCommand::EndTurn, build(ty, TOP.0), build(ty, BOTTOM.0)]
+        [
+            GameCommand::EndTurn,
+            build(ty, TOP.0),
+            build(ty, BOTTOM.0),
+            dig(0)
+        ]
     );
     // Built without a hero: the boat, then the price.
     let events = play(&mut state, &rules, RED, build(ty, TOP.0)).unwrap();
@@ -214,7 +220,7 @@ fn build_boat_needs_an_own_shipyard_a_free_tile_and_the_price() {
     // The other's price is more than red holds now: not listed, refused whole.
     assert_eq!(
         legal_commands(&state, &rules, Actor::Player(RED)),
-        [GameCommand::EndTurn]
+        [GameCommand::EndTurn, dig(0)]
     );
     assert_eq!(
         play(&mut state, &rules, RED, build(ty, BOTTOM.0)),
@@ -233,11 +239,11 @@ fn build_boat_needs_an_own_shipyard_a_free_tile_and_the_price() {
         }]
     );
     assert!(!state.has_decision(RED));
-    // Blue, in its turn, builds at none of red's.
+    // Blue, in its turn, builds at none of red's (its hero may dig, E09 T82).
     play(&mut state, &rules, RED, GameCommand::EndTurn).unwrap();
     assert_eq!(
         legal_commands(&state, &rules, Actor::Player(BLUE)),
-        [GameCommand::EndTurn]
+        [GameCommand::EndTurn, dig(1)]
     );
     assert_eq!(
         play(&mut state, &rules, BLUE, build(ty, BOTTOM.0)),

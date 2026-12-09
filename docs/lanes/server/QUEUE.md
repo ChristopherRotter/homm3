@@ -8,6 +8,15 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-08 (the town lane, E09 T82a, `town/e09-t82`, `cross-lane` with the user's consent, E09
+  decisions 307 and 308; **changed in your crate, for your review; nothing to build**; the pull
+  request opens with T82b): protocol **v128** (#1546 and #1554 took v126 and v127): `AdventureCommand::Dig { hero }` and its refusals `AdventureReject::NotFullDay`,
+  `BackpackFull`, `Water`, `NotDiggable` (the rejections' round trip 197);
+  `AdventureEvent::Dug { hero, hole, at, found }` (`found` `None` outside the hero's team), folded
+  as an object of the Hole's type drawn on `at` and the tile's `hole` (`Adventure::add_hole`). Your
+  journal writes it as `<player> dig <hero>` (replay format v39). Run `cargo xtask verify-step
+  coverage --scope server` on your next change there if CI's run on the pull request flags a
+  region of the new fold.
 - 2026-12-08 (the map-client lane, E24 M8 T3c, `map-client/e24-m8-t3c`, `cross-lane` with the
   user's consent; **changed in your crates, for your review; nothing to build**): protocol
   **v127**, `ServerMessage::GameFacts { n, facts }` (`wire::game::FactsTold`, `facts_changed`;
