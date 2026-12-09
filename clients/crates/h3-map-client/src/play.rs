@@ -1465,6 +1465,9 @@ pub(crate) fn online_viewed(
         window: &mut *window,
         sound: &mut *sound,
     };
+    // A battle of the seat's is hosted as the hot seat's, its seat's queries answered by a round
+    // trip each, Auto Combat refused (`MCL-STUB-31`); not tried yet.
+    // stub: MCL-STUB-33 (the window's battles over the wire: E24 M8 T6)
     let (view, ok, end) = window::window(options, Source::Session(&mut viewed), host)?;
     let left = viewed.left.is_some();
     lines.push(format!("colour {colour}'s view:"));

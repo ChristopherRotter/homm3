@@ -22,6 +22,11 @@
 //!   a query's answer is not (it takes its last number, as `Record` does), nor what is not the
 //!   seat's (a pong).
 //!
+//! - **A query without waiting** (E24 M8 T5a, the user: the window's queries asynchronous;
+//!   [`Host::send`]): sent with the seat's next number (not taken), kept outstanding in the order
+//!   sent; the server answers in order, so a `GameAnswer` read while any is outstanding is the
+//!   first one's ([`Host::answers`]), and a query waited for after them takes the first answer
+//!   past theirs. A re-join sends the outstanding ones again.
 //! - **A battle** (E24 M8 T4b): the battle client's seat numbers its own commands from 1 in each
 //!   battle, which a server would take as resends: each goes in the seat's one sequence, and the
 //!   answers keep the server's number (the seat's record is the server's) while the battle seat is
