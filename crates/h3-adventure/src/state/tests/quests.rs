@@ -26,7 +26,7 @@ use crate::testing::{PEASANT, PIKEMAN, key, started};
 
 const BLUE: PlayerId = PlayerId::new(1);
 
-/// The draws' rules with a Seer's Hut `t:seer` and a Quest Guard `t:guard` as the base pack's, a
+/// The draws' rules with a Seer's Hut `t:seer` and a Quest Guard `t:quest_guard` as the base pack's, a
 /// Pandora's Box `t:box`, the Spell Scroll `t:spell_scroll`, a war machine `t:cart` and its
 /// artifact `t:ballista`, and a hero type `t:sir`.
 fn rules() -> Rules {
@@ -40,11 +40,11 @@ fn rules() -> Rules {
             let mut ballista = core.artifacts[0].clone();
             ballista.key = key("t:ballista");
             ballista.class = ArtifactClass::Special;
-            ballista.slot = None;
             ballista.war_machine = Some(key("t:cart"));
             core.artifacts.extend([scroll, ballista]);
             let mut cart = core.creatures[0].clone();
             cart.key = key("t:cart");
+            cart.speed = 0;
             cart.info.flags = vec!["war_machine".into()];
             core.creatures.push(cart);
             core.hero_classes = vec![HeroClassDef {
@@ -79,7 +79,7 @@ fn rules() -> Rules {
             };
             types.extend([
                 ty("t:seer", Visit::Enter, false, ObjectKindDef::SeerHut),
-                ty("t:guard", Visit::Neighbour, true, ObjectKindDef::QuestGuard),
+                ty("t:quest_guard", Visit::Neighbour, true, ObjectKindDef::QuestGuard),
                 ty("t:box", Visit::Neighbour, true, ObjectKindDef::PandoraBox),
             ]);
         },
@@ -144,7 +144,7 @@ fn valid(rules: &Rules) -> Vec<ObjectSetup> {
     ];
     let mut objects: Vec<ObjectSetup> = (missions.into_iter().enumerate())
         .map(|(x, mission)| {
-            let k = if x % 2 == 0 { "t:seer" } else { "t:guard" };
+            let k = if x % 2 == 0 { "t:seer" } else { "t:quest_guard" };
             object(rules, u16::try_from(x).unwrap(), k, quest(mission))
         })
         .collect();
@@ -156,7 +156,7 @@ fn valid(rules: &Rules) -> Vec<ObjectSetup> {
             rewarded(Mission::Level(5), Some(0), resources(vec![(GOLD, -500)])),
         ),
         object(rules, 12, "t:seer", Holds::Nothing),
-        object(rules, 13, "t:guard", Holds::Nothing),
+        object(rules, 13, "t:quest_guard", Holds::Nothing),
         object(rules, 14, "t:box", Holds::Record(Box::default())),
     ]);
     objects
@@ -224,7 +224,7 @@ fn a_quest_s_mission_is_one_the_original_reads_with_no_duplicate() {
         // A player past the game's two.
         Mission::Player(PlayerId::new(2)),
     ];
-    for k in ["t:seer", "t:guard"] {
+    for k in ["t:seer", "t:quest_guard"] {
         for mission in &refused {
             let objects = vec![
                 object(&rules, 0, k, quest(Mission::Level(1))),
@@ -292,7 +292,7 @@ fn a_seer_s_reward_is_one_valid_part_and_a_guard_has_none() {
         assert_eq!(reward.parts(), 1, "{reward:?}");
         assert!(with("t:seer", reward.clone()).is_ok(), "{reward:?}");
         assert_eq!(
-            with("t:guard", reward.clone()).err(),
+            with("t:quest_guard", reward.clone()).err(),
             Some(SetupError::Holds(0)),
             "{reward:?}"
         );
@@ -380,7 +380,8 @@ fn every_quest_object_has_its_quest_s_state_held_unvisited_with_its_record() {
         Some(QuestRecord::Monster(None))
     );
     // A map without a quest object has no block: every object reads none.
-    let other = built(&rules, vec![object(&rules, 3, "t:box", Holds::Nothing)]).unwrap();
+    let box_only = object(&rules, 3, "t:box", Holds::Record(Box::default()));
+    let other = built(&rules, vec![box_only]).unwrap();
     assert!(other.quests.is_none() && other.map().quests().is_empty());
     assert_eq!(other.quest(0), None);
     // The forks share the block.
