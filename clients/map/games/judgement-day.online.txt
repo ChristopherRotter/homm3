@@ -1,0 +1,97 @@
+# E24 M8 T4b (design-m8 §8.17): the game of `judgement-day.txt` over the wire: two map clients on a
+# local `h3-server` (`judgement-day.online.sh`), each playing its own player's lines here
+# (`h3-map-view connect --script`), the server's computer playing Purple (player 2, named so at
+# the game's creation, `--computer 2`, protocol v131) from day 1, the server's seeds pinned
+# (`[[host_rules]] seeds = [0, 0]`) so that every run repeats.
+#
+# DISCOVERY DRAFT: no battle lines yet.
+
+# day 1, colour 0
+0 move 0 3,34,0  # a step east into the town: refused
+0 to 0 3,29,0  # AVTsulf0.def at 3,29
+0 to 0 2,29,0  # AVTgems0.def at 2,29
+0 to 0 1,30,0  # AVGgnll0.def at 1,30
+0 answer offer decline
+0 to 0 1,29,0  # AVTgems0.def at 1,29
+0 end-turn
+# day 1, colour 1
+1 to 1 28,34,0  # AVTgems0.def at 28,34
+1 to 1 28,33,0  # AVTsulf0.def at 28,33
+1 to 1 27,33,0  # AVTcrys0.def at 27,33
+1 to 1 27,32,0  # AVMorsb0.def at 28,32
+1 to 1 26,33,0  # AVTmerc0.def at 26,33
+1 end-turn
+# day 2, colour 0
+0 to 0 2,27,0  # AVMsawl0.def at 3,27
+0 to 0 8,30,0  # AVTcrys0.def at 8,30
+0 to 0 9,30,0  # AVTgems0.def at 9,30
+0 end-turn
+# day 2, colour 1
+1 to 1 28,30,0  # AVTsulf0.def at 28,30
+1 to 1 30,30,0  # AVSidol0.def at 30,30
+1 to 1 31,27,0  # AVTgems0.def at 31,27
+1 to 1 32,28,0  # AVTgold0.def at 32,28
+1 to 1 32,26,0  # AVMsawl0.def at 33,26
+1 end-turn
+# day 3, colour 0
+0 to 0 10,30,0  # AVSidol0.def at 10,30
+0 to 0 10,31,0  # AVTsulf0.def at 10,31
+0 to 0 10,32,0  # AVTmerc0.def at 10,32
+0 to 0 9,33,0  # AVTgold0.def at 9,33
+0 to 0 8,33,0  # AVTgold0.def at 8,33
+0 to 0 8,32,0  # AVMorsb0.def at 9,32
+0 end-turn
+# day 3, colour 1
+1 to 1 32,27,0  # AVTgems0.def at 32,27
+1 to 1 33,28,0  # AVTgold0.def at 33,28
+1 to 1 25,25,0  # AVGogre0.def at 25,25
+1 answer offer decline
+1 end-turn
+# day 4, colour 0
+0 to 0 10,25,0  # AVTchst0.def at 10,25
+0 answer chest gold
+0 to 0 8,23,0  # AVGlzrd0.def at 8,23
+0 answer offer decline
+0 end-turn
+# day 4, colour 1
+1 to 1 22,22,0  # AVWmon3.def at 21,21
+1 to 1 21,20,0  # AVMgosb0.def at 22,20
+1 to 1 21,17,0  # AVTchst0.def at 21,17
+1 answer chest gold
+1 end-turn
+# day 5, colour 0
+0 to 0 9,21,0  # AVTchst0.def at 9,21
+0 answer chest gold
+0 to 0 10,18,0  # AVMsulf0.def at 11,18
+0 to 0 12,22,0  # AVGtrog0.def at 12,22
+0 answer offer decline
+0 end-turn
+# day 5, colour 1
+1 to 1 24,17,0  # AVMalch0.def at 25,17
+1 to 1 27,20,0  # AVMsawl0.def at 28,20
+1 to 1 29,20,0  # AVTchst0.def at 29,20
+1 answer chest gold
+1 end-turn
+# day 6, colour 0
+0 to 0 16,24,0  # AVMcrsu0.def at 17,24
+0 to 0 20,26,0  # AVGorcg0.def at 20,26
+0 answer offer decline
+0 revisit 0  # the Orc dwelling again (Space)
+0 answer offer decline
+0 end-turn
+# day 6, colour 1
+1 to 1 32,19,0  # AVSmerc0.def at 33,19
+1 end-turn
+# day 7, colour 0
+0 to 0 25,24,0  # toward colour 1's hero at 32,19
+0 to 0 25,25,0  # AVGogre0.def at 25,25
+0 answer offer decline
+0 end-turn
+# day 7, colour 1
+1 to 1 23,23,0  # toward colour 0's hero at 25,25
+1 end-turn
+# day 8, colour 0
+0 to 0 23,23,0  # attack colour 1's hero
+0 to 0 21,20,0  # AVMgosb0.def at 22,20
+0 end-turn
+# day 8, colour 1

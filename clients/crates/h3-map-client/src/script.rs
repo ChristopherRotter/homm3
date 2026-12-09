@@ -334,15 +334,22 @@ fn adventure<H: Host>(
                 Some(GameAnswer::Moves { moves, .. }) => moves,
                 _ => None,
             };
-            let path = moves
+            let path = (moves.as_ref())
                 .and_then(|m| m.path(tile))
-                .filter(|path| !path.is_empty())
-                .ok_or_else(|| {
-                    format!(
-                        "hero {hero} does not reach {},{},{} today",
-                        tile.x, tile.y, tile.level
-                    )
-                })?;
+                .filter(|path| !path.is_empty());
+            let Some(path) = path else {
+                // The nearest tile it reaches today (E24 M8 T4b: a script's walk written anew).
+                let reached = moves.map(|m| m.tiles()).unwrap_or_default();
+                let off = |p: Pos| p.x.abs_diff(tile.x).max(p.y.abs_diff(tile.y));
+                let nearest = reached.iter().map(|&(p, _)| p).min_by_key(|&p| off(p));
+                let nearest = nearest.map_or_else(String::new, |p| {
+                    format!(" (its nearest today: {},{},{})", p.x, p.y, p.level)
+                });
+                return Err(format!(
+                    "hero {hero} does not reach {},{},{} today{nearest}",
+                    tile.x, tile.y, tile.level
+                ));
+            };
             GameCommand::Adventure {
                 command: AdventureCommand::MoveHero { hero, path },
             }
