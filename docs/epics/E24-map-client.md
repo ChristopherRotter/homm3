@@ -276,8 +276,9 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   merged (the recruit dialog through `Recruit`, the market through `Market`, the Tavern through
   `Hire`, the Shipyard through `BuildBoat`, the University through `University`, the creature
   dialog with Upgrade, the army's exchange and split on the bars, the hero screen); the inbox's
-  notes for them (this sub-lane's queue). **Not in M7:** the Castle Gate and the Grail's building
-  (E09's increment 8: their click keeps a notice until the engine builds them), the Kingdom
+  notes for them (this sub-lane's queue). **Not in M7:** the Castle Gate (E09's increment 8: its
+  click keeps a notice until the engine builds it; the Grail's building joined T6a once E09 T83
+  built it, the user, 2026-12-09), the Kingdom
   Overview (unplaced, M6 T0), a siege (the battle client's), live play (M8).
 - **Decisions (the user, M7 T0, 2026-12-04):**
   - **The scope** as above (the full town, the recommendation): the Thieves' Guild's window placed
@@ -349,7 +350,12 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   **done** 2026-12-09: the log's "M7 T5d1", design §7.35; T5d2 the hires, taken whole, **done**
   2026-12-09: the log's "M7 T5d2", design §7.36, MCL-STUB-7 narrowed to T6's buildings: T5
   done); T6 the town-only
-  windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
+  windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted (written in full at
+  its start, cut by the user by window: T6a the town-only windows and the description boxes,
+  taken whole for one session, T6a1 the code read **done** 2026-12-09: the log's "M7 T6a1",
+  design §7.37; T6b the Thieves' Guild; T6c the town events' boxes; T6d M6's dialogs merged, the
+  market, the Tavern, the Shipyard and the University kept as notices until M6 merges them); T7 a
+  whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
 - **Exit:** the town screen and each window as recorded; a hot-seat game that builds, recruits

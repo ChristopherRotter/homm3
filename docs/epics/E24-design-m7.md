@@ -2029,3 +2029,113 @@ screen, a fort's row's (left or right) and the Portal's from the fort's window.
   Griffins), `town-portal.window.txt` (`dungeon-portal`: the Portal's 14 Pikemen, its row at 0);
   `town-windows.window.txt` without its two hire notices (the hires' own games now); every frame
   read back exact and every change the headless loop's, the earlier town games too.
+
+### 7.37 The town-only windows read (M7 T6a1, 2026-12-09)
+
+T6 written in full at its start (T6a the town-only windows, T6b the Thieves' Guild, T6c the town
+events' boxes, T6d M6's dialogs hosted; each read, recorded, drawn and played in M7's order);
+T6a taken whole by the user for one session (stopped at a seam if it grows). Read whole:
+`blacksmith_dialog_create` 0x5D1360 (its items), `blacksmith_dialog_proc` 0x5D1C60,
+`blacksmith_dialog_hover` 0x5D1B60 (named), `blacksmith_dialog_right_click` 0x5D1AA0,
+`town_blacksmith_buy` 0x5D1D30 again (its boxes); `transformer_dialog_create` 0x5654F0 (its
+drawing, E09 T52 read its rules), `transformer_slot_row_create` 0x566760, `transformer_slot_refresh`
+0x566030, `transformer_slot_click` 0x566490's views; `town_screen_proc`'s left cases of the
+buildings T6a owns; `dialog_def_set_frame` 0x4EAFF0. The rules (the price, the refusals, the
+targets, Convert's and Cancel's work) are E09's (`E09-trades.md` §4, §7; E09 design §110, §113).
+
+**The Blacksmith's dialog** (the Blacksmith 16 of any faction, a Stronghold's Ballista Yard 22)
+
+- **The way in** (`town_screen_proc` 0x5D3935 and 0x5D3BB0): `town_blacksmith_buy` with the town's
+  visitor and the faction (the Ballista Yard faction 0: the Castle's Ballista). No visitor: GENRLTXT
+  274 "Only visiting heroes may use the %s." with the **Blacksmith's** name (`building_names_neutral`
+  16, the Ballista Yard's too) in an OK box (style 1, centred, no picture), no dialog. Else the
+  dialog built, run modally (`dialog_run_modal`), destroyed; on Buy (0x7802) with a human current
+  player the machine given and its gold taken, then TCOMMAND 31 "%s purchased" with the creature's
+  singular name in an OK box (style 1, no picture). Either way the town screen's resource bar
+  redrawn after (0x5D394F, 0x5D3BBA); nothing else of the screen changes (a machine is no army).
+- **The dialog** at (235, 106), 329 × 388, flags 0x12 (a shadow), in the viewing player's colours
+  (0x200/0xD to every item): `TPSmith.pcx` the whole; the title GENRLTXT 275 "Build a new %s"
+  (the creature's singular name) at (0, 15), the width × 30, `bigfont.fnt` colour 7 centred;
+  "Resource cost:" (JKTEXT's last line, `dialog_static_texts_set` kind 25 on item 2) at (0, 210),
+  the width × 30, `medfont.fnt` colour 1 centred; the price (the creature's gold cost, decimal) at
+  (129, 284), 69 × 17, `smalfont.fnt` colour 1, alignment 5; `resource.def` frame 6 at (147, 244);
+  `tpsmitbk.pcx` at (64, 50), 200 × 150, and over it the machine's creature DEF (its record +0xC) at
+  the same place, **group 2** from frame 0; `StatBar.pcx` at (8, 363), 312 × 17, and the status
+  text over it (`smalfont.fnt` colour 1 centred, empty at first); Buy `iBUY30.def` (42, 312) and
+  Cancel `iCancel.def` (224, 312), 64 × 30, Enter and Esc. The machine is
+  `blacksmith_machine_creatures` 0x642E90's by faction (the Ballista, the First Aid Tent, the Ammo
+  Cart: the engine's `WarMachineSale`).
+- **Buy disabled** (0x200/5 with 0x1000) for a current player not human, and when the viewing
+  player's gold is below the price or the visitor wears the machine (no message; E09's
+  `CannotPay` and `HasWarMachine`).
+- **The clock:** the frame deadline now + 100 ms at the opening; at each deadline the machine's
+  frame + 1 (modulo the group's count, `dialog_def_set_frame`), the deadline + max(100, the
+  lateness), the dialog redrawn.
+- **The hover** (a mouse move onto another item than +0x60's): over Buy GENRLTXT 596 "Build %s",
+  over Cancel 597 "Don't build %s" (the creature's singular name), else the empty text, into the
+  status text, its area shown. **The right press** on any item: the machine artifact's description
+  (`artifact_description_text` 0x4DB3E0, M6's artifact box's text) held (style 4) at (−1, 28), no
+  picture.
+
+**The Skeleton Transformer's dialog** (a Necropolis's 22)
+
+- **The way in** (`town_skeleton_transformer_open` 0x5D2F90, E09 T52): the visitor's army, else the
+  upper bar's (the garrison hero's, else the town's); a stack selected in the upper bar gives the
+  upper bar's even with a visitor. Run modally; at its end the screen's selections cleared, both
+  bars redrawn, `town_screen_refresh`. No hero or owner test.
+- **The dialog** at (100, 67), 600 × 485, flags 0x12, `SkTrnBk.pcx` in the viewing player's
+  colours; `smalfont.fnt` colour 7 centred GENRLTXT 486 "Holding Area" at (25, 21) and 487
+  "Skeleton Transformer" at (320, 21), 257 × 18; `medfont.fnt` colour 7 centred 488 at (25, 55)
+  and 489 at (320, 55), 257 × 42 (the left half names the given army's side: the original's
+  labels as they are). The slots (`transformer_slot_row_create`): the given army's 0 to 5 at
+  (45 + 83c, 109 + 98r), its 6 at (128, 305); the holding army's at (334 + 83c, 109 + 98r) and
+  (417, 305). Each slot: the portrait `twcrport.def` (frame the creature + 2) at (X, Y), 58 × 64;
+  the selection frame `TwCrPort.def` frame 1 at the same place, hidden; the count (decimal) at
+  (X − 5, Y + 68), 66 × 16, `smalfont.fnt` colour 1 centred; an empty slot's portrait and count
+  hidden. The buttons (`custom_button_create`): Move all `AltArmy.def` (146, 416), Convert
+  `AltSacr.def` (269, 416, disabled at the opening), Cancel `iCancel.def` (392, 416), 64 × 32, no
+  hotkey; their hints and right-click texts Help.txt 590 to 592. The status text at (8, 459),
+  585 × 19, `smalfont.fnt` centred.
+- **The hover:** the base dialog's (`dialog_mouse_move`): the hint of the item under the mouse into
+  the status text. A slot's hint: the given side GENRLTXT 482 "Select %s"; the holding side 490
+  "The %s will become %s", or 491 / 492 when the creature is its own target (the singular name
+  for a count of 1, else the plural; the target's likewise); none for an empty slot.
+- **The presses** (`transformer_slot_click`, E09 T52): the right press, or a left press on the
+  selected slot, the creature type's dialog (`creature_type_dialog_create` at (119, 32): held for
+  the right, modal for the left; M6's, as the hire dialog's cards). Nothing selected: the slot
+  selected and its frame shown (an empty one too). A slot selected: the same creature merges into
+  the pressed slot, a different one (or an empty slot) swaps; the frame hidden, both slots drawn
+  again; Convert enabled while a holding stack's target differs from it, Move all while the given
+  army has creatures. A button's right press its Help text held.
+- **The buttons:** Move all each given slot i into the holding army (at i when empty, else the
+  first of the type or the first empty), then drawn; Convert each holding stack to its target (its
+  sound: the creature's record's wav, played), its count kept; Cancel every holding stack back (at
+  its own index when empty, else the first of the type or the first empty) and the dialog ended.
+- **The engine's side** (E09 design §113, decision 229): `TownCommand::Transform { town, army,
+  slot }` converts one given stack in place; the holding army is no state of the game. Play maps
+  the dialog's work onto it at T6a4 (a holding stack's origin slots, Convert's commands, the
+  merges and the re-slotting Cancel makes) and asks where it cannot be the original's.
+
+**The description boxes** (the left press of a building that opens nothing)
+
+- The Silo 15; 17 but the Tower's, the Dungeon's and the Conflux's (the Artifact Merchants, M6's
+  market); 21 but the Stronghold's (the Freelancer's Guild, M6's market) and the Conflux's (the
+  University, M6's); 22 of the Rampart, the Tower and the Fortress; 23 of the Tower, the Inferno,
+  the Dungeon and the Stronghold; the Grail's building 26 (E09 T83's): the right press's
+  description box (§7.18) as an **OK box** (style 1; the same title, text, picture and caption).
+  The ship 20, 27 to 29, a Conflux's 22 and the other factions' 23: nothing.
+- **Keep their notice** (M6's, the epic's M7 decisions): the Tavern 5 and a Castle's 22 (its
+  Tavern), the Shipyard 6, the Marketplace 14 and the merchants' 17 and 21, the University; an
+  Inferno's Castle Gate 22 (outside M7).
+
+**VCMI 1.7.5 compared** (`CBlacksmithDialog`, `CTransformerWindow`): the Blacksmith's places, the
+title, the cost's label and value, the buttons and their hovers agree; VCMI clips the creature to
+the background's box. The Transformer's background, labels, slot places and buttons agree;
+VCMI moves a whole slot between the two sides by one click (no selection, no merge, no swap) and
+trades each moved slot by its index, as our engine's `Transform` does.
+
+**What T6a2 records:** the Blacksmith (a Castle's with and without the gold, with the machine
+worn, a Stronghold's both buildings, the no-visitor box; the hover, the right press, Buy's
+purchase box, Cancel, the clock over a few frames); the Transformer (a visitor's army and a
+garrison's, a selection, a merge, a swap, Move all, Convert, Cancel, the hover, a right press);
+the description OK boxes of each faction's buildings above and the Grail's.

@@ -859,3 +859,26 @@ during the setup (its baseline ran the light gates on CI's fingerprint of the ba
 - **Checked:** `h3play.py`'s unit tests, `check.sh`, the scoped verify with the original data; the
   map's own hire after the split played by hand (`recruit-archers`: 9 Archers bought, the dialog
   closed by the engine, every frame exact; not kept).
+
+### M7 T6a1 — the town-only windows read (2026-12-09)
+
+On `map-client/e24-m7-t6a` (from `master` after T5d2's #1589). T6 written in full at its start
+(the queue: T6a the town-only windows, T6b the Thieves' Guild, T6c the town events' boxes, T6d
+M6's dialogs hosted); the user took T6a whole for one session, added the Grail's building's box
+to it (E09 T83 built the building) and kept the market's, the Tavern's, the Shipyard's and the
+University's notices until M6 merges them. The original data staged from the user's machine at
+the start.
+
+- **Read** (design §7.37): the Blacksmith's dialog (`blacksmith_dialog_create` whole, its hover
+  0x5D1B60 named, its right press, its clock), `town_blacksmith_buy`'s boxes; the Skeleton
+  Transformer's drawing (`transformer_dialog_create` whole, `transformer_slot_row_create`,
+  `transformer_slot_refresh`, the slot click's views, the buttons' Help.txt pairs
+  `transformer_help_texts` 0x6A77D0 named); `town_screen_proc`'s left cases for the description
+  OK boxes (the Silo, the special buildings without a window, the Grail's); `dialog_def_set_frame`.
+  Found: the Ballista Yard's no-visitor box names the Blacksmith; a right press anywhere in the
+  Blacksmith's dialog shows the machine's description; the cost's label is JKTEXT's last line;
+  the Transformer's holding area against the engine's one-stack `Transform` (T6a4 maps it).
+  VCMI 1.7.5 compared: the places agree; its Transformer moves whole slots, as our engine does.
+- **Address map:** two entries (`blacksmith_dialog_hover`, `transformer_help_texts`), nine
+  summaries completed.
+- **Checked:** `scripts/exe.py check`. No code; no question opened.
