@@ -242,7 +242,9 @@ recordings exact; the line keeps the message buffer over a skill place past the 
 T4b2 its boxes and every move (cut at its start with the user: T4b2a the boxes and the portraits'
 hero screens, **done** 2026-12-09 (twenty-seven recordings exact; the shared pictures the visited
 hero's, the book "can't be traded", the buffer after a press; its follow-up the backpacks left as
-drawn after a portrait's hero screen, two more exact, MCL-Q207), T4b2b every move and OK's close),
+drawn after a portrait's hero screen, two more exact, MCL-Q207), T4b2b every move and OK's close,
+**done** 2026-12-09 (taken whole, the hero screen's parts shared; fifty-five recordings exact; the
+frames over the window, the status line covered after a press, MCL-Q209 to Q211)),
 T4b3 an ally's hero's facts in the engine's view (`cross-lane`, the user's consent at the cut),
 T4b4 the meeting in play)); T5
   the spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's
@@ -343,7 +345,10 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   drawn, cut by the user at its start: T5c1 the stills, **done** 2026-12-09: the log's "M7
   T5c1", design §7.33, 41 of 43 exact, the book's two with T5c2; T5c2 the sequences, taken
   whole, **done** 2026-12-09: the log's "M7 T5c2", design §7.34, the twelve and the book's two
-  stills exact; T5d in play); T6 the town-only
+  stills exact; T5d in play, cut by the user at its start: T5d1 both windows and the book bought,
+  **done** 2026-12-09: the log's "M7 T5d1", design §7.35; T5d2 the hires, taken whole, **done**
+  2026-12-09: the log's "M7 T5d2", design §7.36, MCL-STUB-7 narrowed to T6's buildings: T5
+  done); T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
@@ -454,7 +459,16 @@ deferred by the user until a view needs it: **T3 done**. T4 cut in three by the 
 T4a the seat over a connection, T4b Judgement Day by script over the wire, the creator naming the
 computer's colours, T4c a re-join and the seat's record): **T4a done** 2026-12-09 (the `Host` over
 a server's connection, the seats' side generic over its host, `h3-map-view connect` with a plain
-player; `MCL-STUB-31`; design §8.16; the log's "M8 T4a"). Next T4b.
+player; `MCL-STUB-31`; design §8.16; the log's "M8 T4a"). **T4b done** 2026-12-09 (kept whole by
+the user: the creator names the computer's colours, built as the original's scenario screen builds
+them, protocol v132, `cross-lane`; the operator's pinned seeds, ADR-0018 point 8 amended; the
+script over the wire, a battle numbered by the connection, `MCL-STUB-31` narrowed to Auto Combat;
+two clients play Judgement Day to day 8 on a local `h3-server`, the runner
+`clients/map/games/judgement-day.online.sh`; design §8.17; the log's "M8 T4b"). **T4c done**
+2026-12-09 (kept whole by the user: a seat's queries take no number, so that its record is
+`h3-server record`'s; the join fetches the seat's record, a drop re-takes the seat by its token,
+what it missed from the record; `connect --drop --record`, the seat's record checked against the
+server's byte for byte; `MCL-STUB-32`; design §8.18; the log's "M8 T4c"): **T4 done**. Next T5.
 
 ### The parallel plan (the user, 2026-12-04)
 
@@ -631,6 +645,19 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   (the dissolve's eighths over the screen at its start), a flashed outline's name
   (`<outline>@<entry>.pcx`); the town's hover at the hall's end only where the mouse moved; the
   replay's facts after a build play's with the panel's picture and list kept.
+- The fort's window and the guild in play (M7 T5d1, *provisional*; design §7.35): no spell book's
+  offer in an ally's town (the engine sells an ally's visitor nothing, TD-11; the original offers
+  it), the guild's spells the engine's draw, the fort's rows' groups from the viewer's own
+  generator seeded by the time, the question's Yes and No by their buttons (the model takes their
+  keys), a refused purchase told with the guild opened all the same.
+- The hires in play (M7 T5d2, *provisional*; design §7.36): M6's recruit dialog split from its
+  session (`recruit_play::Recruit`, the map's `Hosted` around it) and hosted by the town screen,
+  its cards stepped at the screen's shared deadline from the viewer's own generator seeded by the
+  time; a town's dialog closed after a purchase by the client's `Close` (MCL-Q308 (a), (b)
+  recommended); a horde's `Recruit` tried before its level's dwelling (the replay's order); a
+  refused `Recruit` or a dialog that does not lay out told in the report only (the window closed
+  at once, no box); the right button taken over the fort's window and the guild alone (the town
+  screen's held boxes still not in play); `h3play.py`'s `rclick`.
 
 **M8's** (queued for its closure, T9):
 

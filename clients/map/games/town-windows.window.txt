@@ -1,0 +1,49 @@
+# E24 M7 T5d1 (design-m7 §7.35): the fort's window and the Mage Guild in play, on the town set's
+# `castle-mixed` situation's map (Red's Castle Ashford with a Fort, its dwellings in every state and
+# a Mage Guild of level 2, no hero in it): write it with `h3-map-view situation
+# map/town/situations/castle-mixed.toml --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run
+# clients/map/games/town-windows.window.txt --map <m>.gz`. Ashford opened from the town list, the
+# Fort's window (its rows from the view: the counts, the growths the engine's), its Exit, the guild
+# (the engine's spells, no hero: no book's offer), a spell's box, its Exit, the town's Exit. The
+# hires (a row's press, a dwelling's click) have their own games since T5d2 (`town-hire`,
+# `town-fort-hire`, `town-horde`, `town-portal`). Points at scale 1: the town list's first slot
+# (771, 228), the Fort (697, 128), the fort's Exit (772, 576), the guild (753, 202), its first
+# level's first spell (263, 475), the box's OK (400, 400), the guild's Exit (771, 576), the town's
+# Exit (760, 555).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+# Ashford chosen, then its slot again: the town screen
+click 771 228
+wait 1
+click 771 228
+wait 1.5
+shot town-open
+# the Fort: its window
+click 697 128
+wait 1
+shot fort
+# the fort's Exit
+click 772 576
+wait 1
+shot fort-closed
+# the guild: no hero, no offer
+click 753 202
+wait 1
+shot guild
+# a spell's box, its OK
+click 263 475
+wait 1
+shot spell-box
+click 400 400
+wait 1
+# the guild's Exit, then the town's
+click 771 576
+wait 1
+shot guild-closed
+click 760 555
+wait 1.5
+shot map-back
+quit

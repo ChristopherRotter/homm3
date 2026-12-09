@@ -1,8 +1,20 @@
 # Ours of each meeting's screen recorded (h3map.py meeting --record): the digest of
-# the pixels inside its box (h3map.creature_digest), `<id> <sha256, 16 digits>`.
+# the pixels inside its box (h3map.creature_digest), `<id> <sha256, 16 digits>`;
+# since T4b2b once closed of its after lines (`left ...`, `right ...`), and the
+# modal creature dialog's picture's group and frame at the capture after it where
+# one shows.
+alliance-yes 32e9f0c0a638caed
+arrow-held f93b02f07c4bf303
+arrow-left a08b11388a9ae250
+arrow-right 721640f34c815e62
+bag-across 525f8772e4efb587
+bag-to-worn-across a3603474cd602c3c
+ballista-bag 0e91e6d8234122d8
+book 272aa346d443becc
 buffer-left 2dcbb163ba4f5640
 buffer-right d38b3a4afefa2868
 buffer-right-experience 339a36c15f80ff32
+catapult a07110b026724712
 click-experience 776e5d9a55818510
 click-mana 06a3dcfa36ed22a7
 click-morale a4ae30fcd7fc521a
@@ -10,13 +22,33 @@ click-portrait 9d77c983069d5c3b
 click-primary 62443133c4191682
 click-skill 75c45273a48b1055
 click-specialty 8e6ae0ef69c1b562
+close 2df57a570479e01f
+close-enter 92410852f17a12af
+close-held 1f93010644bae64d
+close-held-worn f363903b671d5735
+dismiss-ask 762d321a20d1bace 2 4
+dismiss-yes ae5df0acadbc6d08
+drop-across b50ad00379400d65
+drop-back 8411cc088ac691bd
+drop-question 275f9864a790ae79
+drop-question-no 61237a60d09d6389
+drop-question-yes a1f65b6cd26aa784
+drop-refused 4be88372a12a6051
+empty-press 8411cc088ac691bd
 full c4946d1347aa1629
+held-army df49a4a5c0144889
+held-hover-bag 12f3f0ad70335f93
+held-hover-head 01d5017e5ca658ce
+held-hover-same 3f79fad355695a11
+held-hover-skill e4da74bb46e8ba95
+held-rpress-split fe21847fdce28367
 hover-army 953feaf897a0a26b
 hover-army-empty 738b4f0bfacc6b51
 hover-backpack 222a8101db7ac522
 hover-backpack-empty 010751e195561be6
 hover-experience f729ff45a2d126ae
 hover-experience-number 87be8196ca7fae05
+hover-held 84d1b8f42ba0b1e9
 hover-lock 4bdf3e989e9a5102
 hover-luck e3b3a4980da1bc61
 hover-mana 969adc992533a973
@@ -34,8 +66,18 @@ hover-spells e51d55ee898b8f6d
 hover-split 990aa69e765068e7
 hover-worn 7eed87335f0c71ee
 hover-worn-empty 53a7f48bf6eafeb9
+last-alone fab652773266110e
+last-merge 1527946685c242a3
+last-swap 757e536d51ee784d
 locks fab652773266110e
+merge-across 8fa03747d90e19d0
+merge-into-last 1dfb0af4703515fd
+merge-within 9bf432e8cf3cc62e
+move-across 60ee751c065e5d7e
+move-within 5cbc958ad610f764
 pair 8411cc088ac691bd
+pick-bag 3876918ad57509ff
+pick-worn e9b7eaded6fdc737
 portrait-exit 9475d3ea6789de29
 portrait-stale 4fd4bfda7b925722
 portrait-stale-right 8411cc088ac691bd
@@ -55,3 +97,19 @@ rpress-skill 1db71ed0b1acad90
 rpress-specialty 299ce71f3a0bb94c
 rpress-split b24d6a244f48db52
 rpress-worn 0b1032bd56edd4d6
+select a1463cbd8953aa33
+select-arrow de69404ae7186baa
+split-dialog 3ebf4f8fe7ab7811
+split-mode 72b4dfdb35a584fc
+split-mode-visited 72b4dfdb35a584fc
+split-ok 9f2fcfcc94ad5daa
+split-shift 790713751802d98a
+split-shift-same 511e0fbc407e7c92
+split-shift-swap 4c33d2eeb9e763b5
+swap-across 4c33d2eeb9e763b5
+swap-held d91c4ae8d492b05a
+view-alone 0071c6a0ece20e10 2 4
+view-dismiss 30c63864cd1f0a57 2 4
+view-hover-under 7de1e5c3dcb5c23a 2 4
+view-keep f1c886797bddea43 2 2
+worn-to-bag-across e53d83267f32b9da

@@ -307,11 +307,11 @@ fn a_matchs_game_counts_against_the_servers_limit_only() {
 fn whole_games_are_created_from_map_offers_and_listed() {
     let mut lobby = lobby(8, 8);
     assert!(map_games(&lobby).is_empty());
-    assert_eq!(lobby.create_map(1, ("duel", 0), false), Ok((1, 0)));
+    assert_eq!(lobby.create_map(1, ("duel", 0, &[]), false), Ok((1, 0)));
     assert_eq!(lobby.create(1, "pvp", Seat::Attacker, true), Ok((2, 0)));
     // Taking spectators if its creator said so (E16 M5 T22a).
     assert_eq!(
-        lobby.create_map(2, ("duel", 1), true),
+        lobby.create_map(2, ("duel", 1, &[]), true),
         Ok((3, 0)),
         "one id space"
     );
@@ -380,7 +380,7 @@ fn whole_games_are_created_from_map_offers_and_listed() {
     assert_ne!(restored.clock, waiting(7).clock);
     lobby.reopen_map(2, restored.clone());
     assert_eq!(map_games(&lobby)[1..], [restored]);
-    assert_eq!(lobby.create_map(2, ("duel", 0), false), Ok((8, 0)));
+    assert_eq!(lobby.create_map(2, ("duel", 0, &[]), false), Ok((8, 0)));
 }
 
 #[test]
@@ -392,7 +392,7 @@ fn map_creations_are_refused_with_their_reason() {
         ("duel", 2, Refusal::NoSuchSeat),
     ] {
         assert_eq!(
-            lobby.create_map(1, (offer, player), false),
+            lobby.create_map(1, (offer, player, &[]), false),
             Err(refusal),
             "{offer}"
         );
@@ -404,21 +404,54 @@ fn map_creations_are_refused_with_their_reason() {
     );
     // The limits count battles and whole games alike: the origin's, then the total's.
     assert_eq!(lobby.create(1, "pvp", Seat::Attacker, true), Ok((1, 0)));
-    assert_eq!(lobby.create_map(1, ("duel", 0), false), Ok((2, 0)));
+    assert_eq!(lobby.create_map(1, ("duel", 0, &[]), false), Ok((2, 0)));
     assert_eq!(
-        lobby.create_map(1, ("duel", 0), false),
+        lobby.create_map(1, ("duel", 0, &[]), false),
         Err(Refusal::TooManyGames)
     );
-    assert_eq!(lobby.create_map(2, ("duel", 1), false), Ok((3, 0)));
+    assert_eq!(lobby.create_map(2, ("duel", 1, &[]), false), Ok((3, 0)));
     assert_eq!(
-        lobby.create_map(3, ("duel", 0), false),
+        lobby.create_map(3, ("duel", 0, &[]), false),
         Err(Refusal::TooManyGames)
     );
     lobby.drain();
     assert_eq!(
-        lobby.create_map(3, ("duel", 0), false),
+        lobby.create_map(3, ("duel", 0, &[]), false),
         Err(Refusal::Draining)
     );
+}
+
+#[test]
+fn the_computers_colours_are_other_players_of_the_map_each_once_and_no_seat() {
+    // E24 M8 T4b (v131): a host's map of three players, the creator's own the first.
+    let hosted = MapOffer {
+        id: "custom".to_string(),
+        players: vec![0, 1, 2],
+        ..maps()[0].clone()
+    };
+    let mut lobby = lobby(9, 9);
+    for computers in [&[3][..], &[0], &[2, 2], &[1, 2, 1]] {
+        assert_eq!(
+            lobby.create_hosted(1, (&hosted, 0, computers), false),
+            Err(Refusal::BadComputers),
+            "{computers:?}"
+        );
+    }
+    // The creator's player is checked first; an offer's computers as a host's map's.
+    assert_eq!(
+        lobby.create_hosted(1, (&hosted, 3, &[0]), false),
+        Err(Refusal::NoSuchSeat)
+    );
+    assert_eq!(
+        lobby.create_map(1, ("duel", 1, &[1]), false),
+        Err(Refusal::BadComputers)
+    );
+    assert!(map_games(&lobby).is_empty(), "nothing created");
+    // The computers' seats are not open: the creator's and the other human's are.
+    assert_eq!(lobby.create_hosted(1, (&hosted, 1, &[2]), false), Ok(1));
+    assert_eq!(lobby.create_map(1, ("duel", 1, &[0]), false), Ok((2, 0)));
+    let open: Vec<_> = (map_games(&lobby).iter()).map(|g| g.open.clone()).collect();
+    assert_eq!(open, [vec![0, 1], vec![1]]);
 }
 
 #[test]
@@ -435,11 +468,11 @@ fn whole_games_of_hosts_maps_are_listed_beside_the_offers_games() {
     };
     let mut lobby = lobby(3, 2);
     assert_eq!(
-        lobby.create_hosted(1, (&hosted, 3), false),
+        lobby.create_hosted(1, (&hosted, 3, &[]), false),
         Err(Refusal::NoSuchSeat)
     );
-    assert_eq!(lobby.create_map(1, ("duel", 0), false), Ok((1, 0)));
-    assert_eq!(lobby.create_hosted(2, (&hosted, 2), true), Ok(2));
+    assert_eq!(lobby.create_map(1, ("duel", 0, &[]), false), Ok((1, 0)));
+    assert_eq!(lobby.create_hosted(2, (&hosted, 2, &[]), true), Ok(2));
     let listed = MapGameInfo {
         game: 2,
         offer: "custom".to_string(),
@@ -452,18 +485,18 @@ fn whole_games_of_hosts_maps_are_listed_beside_the_offers_games() {
     assert_eq!(map_games(&lobby)[1..], [listed]);
     // The limits count them as any game: the origin's, then the total's; a drain refuses them.
     assert_eq!(
-        lobby.create_hosted(1, (&hosted, 0), false),
+        lobby.create_hosted(1, (&hosted, 0, &[]), false),
         Ok(3),
         "the origin's second"
     );
     assert_eq!(
-        lobby.create_hosted(2, (&hosted, 0), false),
+        lobby.create_hosted(2, (&hosted, 0, &[]), false),
         Err(Refusal::TooManyGames)
     );
     lobby.remove(3);
     lobby.drain();
     assert_eq!(
-        lobby.create_hosted(2, (&hosted, 0), false),
+        lobby.create_hosted(2, (&hosted, 0, &[]), false),
         Err(Refusal::Draining)
     );
 }

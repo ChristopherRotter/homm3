@@ -1,0 +1,21 @@
+# The meeting with a combination's last part carried and a lone stack (E24 M6 T4b2b;
+# docs/epics/E24-design-m6.md §6.18): Red's Knight, ten Pikemen alone, carries the Necklace of
+# Ocean Guidance (71); Red's Cleric beside it wears the Sea Captain's Hat (123), its neck empty,
+# with four Pikemen and three Archers. The necklace dropped on the Cleric's neck completes the
+# Admiral's Hat (136): SoD asks its assembly (`combination_prompt_after_equip` 0x4DC100 from
+# `swap_worn_click` 0x5AF88D). The Knight's lone stack never merges away (`swap_army_move`
+# 0x5B0DA0); the Cleric's Pikemen merge into it. Red's town out of the way, Blue's hero far off
+# in the fog; every hero's experience below 1 000 (level 1: no level drawn at the start, TRAPS).
+# Every hero wears the Catapult at its position (16) in both games (MCL-Q204); `worn = []` gives
+# the map's own artifacts with none worn.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 0, experience = 300, map_army = [[0, 10]], worn = [], backpack = [71] },
+    { at = [11, 10], class = 1, experience = 100, map_army = [[0, 4], [2, 3]], worn = [[0, 123]] },
+    { at = [32, 32], owner = 1, class = 9 },
+]
+towns = [{ at = [16, 22], faction = 0, owner = 0, buildings = "fort" }]
+bonus = "gold"
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

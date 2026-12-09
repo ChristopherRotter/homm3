@@ -121,6 +121,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `sandbox-setup.sh`'s and `setup.sh`'s installs) found nothing. Switch
   `/etc/apt/sources.list.d/ubuntu.sources` to `https://` and set
   `Acquire::https::Proxy "http://127.0.0.1:32889";` in `/etc/apt/apt.conf.d/`, then update.
+- **`setup.sh`'s apt fails on `libheif`** (M6 T4b2a, T4b2b, 2026-12-09): the security mirror's
+  newer `libheif1` 404s (amd64 and i386), so `wine32:i386` stops on "held broken packages". Name
+  noble-updates' version for both architectures in one `apt-get install` (`apt-cache policy
+  libheif1` lists it; here `V=1.17.6-1ubuntu4.10`: `libheif1:i386=$V libheif-plugin-{aomdec,dav1d,libde265}:i386=$V` and the same without
+  `:i386`, plus `setup.sh`'s package list), then run `setup.sh` again; a pin in
+  `preferences.d` was not taken.
 - **The VM restarts mid-run** (M3 T7a: twice in one session; files kept, jobs gone): a whole
   `frames` run loses every sequence after the one in progress. Run `frames --only <id>` per
   sequence from a loop that marks each id done, so a restart costs one sequence; `set` is short
@@ -520,6 +526,13 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   after-state read with the question open needs that move applied (`h3-map-view hero` prints it
   so). The memory of asked combinations (the player record's +0xE8) is the client's, per
   session (the user's choice): a recording's run starts with none, as a new game.
+- **The meeting's whole redraws hide its status line** (M6 T4b2b, design-m6 §6.18, MCL-Q210):
+  the chat's edit 300 lies over the line, the last item, so every redraw of the whole window
+  (each left press's end, Split's and the arrows' clicks, a right press's yes, the modal creature
+  dialog's run) draws the line's picture over the text until a hover over another item; a
+  host that draws the meeting must keep `meeting::Open`'s draws (the cover and the selection's
+  frames, which are no items), not the window's alone. A recording that keeps the pointer on a
+  pressed item shows the line empty.
 - **A hero screen's situation gives the experience and the Catapult** (M6 T3b1): a new game draws
   each hero's starting experience (the original's Orrin 46, the engine's 66) and the original
   gives every hero the Catapult at position 16, a map's artifacts or not, while the engine gives
@@ -562,6 +575,28 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   original under Wine waits up to 4 s for `NewWeek.wav` (the harness's `xdd.dll` answers the
   sample's status from the WAV's length). The record player keeps the wait (a recording's sound
   run passes the sample's length): a `seat-*` sequence and play differ there by design.
+- **Over the wire a command's frames come in pieces** (E24 M8 T4b, design-m8 §8.17): a battle's
+  opening `GameEvents` and its `Snapshot` may come in two reads, so `Seats` keeps an opening past
+  a batch's end for a host whose `Host::whole` is false, and a seat's own command folds only its
+  own frames (and its battle's `Snapshot`): what came since waits for the next call, or the
+  report depends on the network's pace. A battle seat's turn shows only once its turn's targets
+  are answered (`GameSeat::poll` asks them): a loop over a waiting host serves before it waits
+  (`script::ready`). The battle client's seat numbers its commands from 1 per battle: never send
+  them as the seat's numbers (`Host::seat_number`). Two scripted clients on one `h3-server`
+  outrun its message rates: the runner raises them. A script line that waits for a battle or a
+  turn that never comes waits on while frames come: a drifted online script (`judgement-day.
+  online.txt`, the server's computer plays Purple) shows as a hang; rewrite it from a `--keep`
+  run's journal (`data/whole/1.journal`), the plain player fighting a battle without lines.
+- **A seat's record is the server's, byte for byte** (E24 M8 T4c, design-m8 §8.18): the seat
+  encodes its frames again as told (`Seats::record`) and `connect` checks them at its end against
+  `FetchRecord` (the span the server keeps: past its bound, `[limits] record_bytes` 512 KiB, the
+  server cuts its record at a snapshot). A `GameQuery` or `FetchRecord` takes no number (sent
+  with the next, which a query's rejection takes): one that took a number would leave gaps in the
+  seat's command numbers, and its `GameAccepted` lines would stop being `h3-server record`'s
+  (`remote/tests.rs::recorded`, the game re-run in-process as the tool runs a replay). A re-joined
+  seat's record holds its re-join's snapshot (and turn), which no replay has; a rejected command's
+  `GameRejected` neither. A `GameSnapshot` after a gap drops the seat's earlier lines (the server's
+  were cut there): never fold a numbered frame past a gap otherwise.
 - **The shipped game is pinned by its hash** (M5 T8, R6-5): `script::tests::judgement_day_s_game…`
   holds the replay's final hash, the window game's (`judgement-day.window.txt`); it runs only with
   the installation staged (CI skips it). After a change of the engine's rules (a `master` merge

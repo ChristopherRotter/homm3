@@ -156,6 +156,7 @@ mod piles;
 mod pool;
 mod portal;
 mod prisons;
+mod quests;
 mod records;
 mod revisits;
 mod rewards;
@@ -187,6 +188,7 @@ pub(crate) use monsters::{Room, join_at, room};
 pub(crate) use occupancy::{Added, Occupancy};
 pub(crate) use passage::{Fog, Mode, Node, Side};
 pub(crate) use pool::{ArtifactMarks, ArtifactPool};
+pub use quests::{QuestRecord, QuestState, QuestVisitor};
 pub use spells::{Cast, CastError, CastFailure, DaySpells};
 pub(crate) use spells::{DaySpellBook, spells_in};
 pub use visits::Visits;
@@ -402,6 +404,10 @@ pub struct StaticMap {
     /// The Refugee Camps' indices, in object order (E08 T94a; increment 10's design note §5:
     /// [`ObjectKind::RefugeeCamp`]), the camp index. Follows from the objects.
     camps: Vec<usize>,
+    /// The quest objects' indices, in object order (ADV-QST-001; E12 T14a, E12's increment 2
+    /// design note §18: every Seer's Hut and Quest Guard, with a quest or none); the state's
+    /// quests are by their place here. Follows from the objects.
+    quests: Vec<usize>,
     /// The Fountains of Fortune's indices, in object order (E08 T115b; increment 12's design note
     /// §5: [`ObjectKind::FountainOfFortune`]); the state's fortunes are by their place here.
     /// Follows from the objects.
@@ -517,6 +523,7 @@ impl StaticMap {
             dwellings: Vec::new(),
             full_weeks: Vec::new(),
             camps: Vec::new(),
+            quests: Vec::new(),
             camp_levels: Vec::new(),
             channels: Channels::default(),
             teams: NO_TEAMS,
@@ -644,6 +651,7 @@ impl StaticMap {
         map.list_economy(core, part);
         // rule: TWN-OBL-001
         map.number_obelisks(part);
+        map.list_quests(part);
         if u16::try_from(map.towns.len().saturating_sub(1)).is_err() {
             return Err(SetupError::Towns(map.towns.len()));
         }
@@ -1625,6 +1633,13 @@ pub struct AdventureState {
     /// order; none for a map without one, else one block the forks share, the week's step making
     /// a new one. Never shown (ADR-0016 point 6: the visitor learns it as its hero's bonus).
     fortunes: Option<Arc<[i8]>>,
+    /// The quests' state by their place among the static map's quest objects (ADV-QST-001; E12
+    /// T14a, E12's increment 2 design note §18, ADR-0016 point 1; `quests.rs`): each one still
+    /// held, the players whose heroes visited it, a defeat mission's record. None for a map
+    /// without a Seer's Hut or a Quest Guard, so a fork of one costs nothing more, else one block
+    /// the forks share (a visit or a record will copy it, E12 T15, T16). Never shown but as the
+    /// quest log tells (E12 T17).
+    quests: Option<Arc<[QuestState]>>,
     /// The Magic Springs' entrances emptied this week, by tile, sorted (ADV-BON-007, E08 T115b;
     /// increment 12's design note §5, §8.4, D-62): **none while every entrance is full**, when the
     /// game is built and after each week's step, which drops it ([`Self::start_week`]); a visit
@@ -1703,6 +1718,14 @@ impl AdventureState {
             {
                 return Err(SetupError::ObjectOwner(index));
             }
+            // rule: ADV-QST-001, ADV-QST-009
+            // E12 T14a, T14b: a quest's identifiers name the game's heroes, monsters and players
+            // (E12 decision 47).
+            if let Holds::Quest(quest) = &object.holds
+                && !quests::targets_found(setup, quest)
+            {
+                return Err(SetupError::Holds(index));
+            }
         }
         let army_left = garrisons(core, part, &map, &setup.garrisons)?;
         let mut seats = [Seat::default(); MAX_PLAYERS as usize];
@@ -1711,6 +1734,8 @@ impl AdventureState {
         let refused = dwellings::refused_tiles(part, &map, &setup.map.objects);
         let owners = economy::owners_at_start(&map, &setup.map.objects);
         let (weekly, camps, fortunes) = economy::first_week(core, part, &map, draws);
+        // rule: ADV-QST-001
+        let quests = quests::quests_at_start(&map);
         let unexplored = BitGrid::new(map.width(), map.height(), map.levels());
         map.teams = teams;
         let mut state = Self {
@@ -1734,6 +1759,7 @@ impl AdventureState {
             town_heroes: None,
             visited: None,
             fortunes,
+            quests,
             springs: None,
             day_spells: None,
             merchants: Arc::new(Merchants::new(marks)),
@@ -3930,7 +3956,8 @@ impl CanonicalHash for AdventureState {
     /// `merchants.rs`' `hash_merchants`); since v32 the towns' sea points, each player's (`town`'s
     /// `sea.rs`' `hash_town_sea`); since v33 the Obelisks' marks in the flags after the kind marks
     /// and, last, the Grail's place, 0 for none or 1, its tile and whether it lies buried
-    /// (`town`'s `grail.rs`' `hash_grail`).
+    /// (`town`'s `grail.rs`' `hash_grail`); since v34 the static map's quests in the objects'
+    /// contents ([`Holds`]' tag 12) and, last, the quests' block (`quests.rs`' `hash_quests`).
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u32(ADVENTURE_STATE_HASH_VERSION);
         h.write_u64(self.map.content_hash());
@@ -4008,6 +4035,8 @@ impl CanonicalHash for AdventureState {
         self.hash_town_sea(h);
         // v33 (E09 T80b, the town lane's, `cross-lane`): the Grail's place and presence.
         self.hash_grail(h);
+        // v34 (E12 T14a): the quests.
+        self.hash_quests(h);
     }
 }
 

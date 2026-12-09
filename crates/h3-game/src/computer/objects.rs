@@ -15,8 +15,8 @@
 //! `fights`, the visits and pickups in `visits`; the vision circle of the Redwood Observatory
 //! and the Pillar of Fire is `super::vision`.
 //!
-//! Not here: the Hut of the Magi (37), the Obelisk (57) and the Seer's Hut (83), which the engine
-//! does not have (`AI-STUB-20`: E12, E09 increment 8); a campaign's garrisons (`AI-STUB-21`,
+//! Not here: the Hut of the Magi (37) and the Seer's Hut (83), which the engine does not have
+//! (`AI-STUB-20`: E12; the Obelisk, 57, since E31 T5g); a campaign's garrisons (`AI-STUB-21`,
 //! E20); the artifact's
 //! pickup conditions 1 to 6, which no map reaches (`E08-rewards.md` §3.3: the loader and the new
 //! game leave the nibble 0); `ai_join_without_room` 0x52BC60, which goes with its
@@ -112,6 +112,8 @@ pub(super) enum Class {
     MysticalGarden = 55,
     /// The Fountain of Youth, the Oasis and the Watering Hole: one morale and the cost lowered.
     Oasis = 56,
+    /// The Obelisk (E31 T5g, `ai_obelisk_value` 0x52A2B0).
+    Obelisk = 57,
     Observatory = 58,
     StarAxis = 61,
     Prison = 62,
@@ -178,6 +180,7 @@ impl Class {
             ObjectKind::Pyramid(_) => Self::Pyramid,
             ObjectKind::Mine { .. } | ObjectKind::AbandonedMine { .. } => Self::Mine,
             ObjectKind::Lighthouse { .. } => Self::Lighthouse,
+            ObjectKind::Obelisk => Self::Obelisk,
             ObjectKind::Shipyard { .. } => Self::Shipyard,
             ObjectKind::Windmill { .. } => Self::Windmill,
             ObjectKind::WaterWheel { .. } => Self::WaterWheel,
@@ -222,8 +225,11 @@ impl Class {
             | ObjectKind::DenOfThieves
             | ObjectKind::Market(_)
             | ObjectKind::Empty
-            | ObjectKind::Obelisk
-            | ObjectKind::Sanctuary => Self::Other,
+            | ObjectKind::Sanctuary
+            // E12 T14a: typed, never visited before T15; their values and the guard's case
+            // in the search are E12 T18's (E12's increment 2 design note §26, §27).
+            | ObjectKind::SeerHut
+            | ObjectKind::QuestGuard => Self::Other,
             // stub: AI-STUB-20
         }
     }

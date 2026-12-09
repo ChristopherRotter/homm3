@@ -711,3 +711,83 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   `base`, `ab`, `sod`, faithful): two `h3-map-view connect` processes, Red uploading the duel map
   (one piece of the server's 3 039 bytes) and Blue joining, both `content: Same`, three End Turns
   each, both stopping at day 4's start. Not a fixture: T4b's runner script makes it one.
+
+### M8 T4b — Judgement Day by script over the wire (2026-12-09)
+
+- **The cut and the user's choices** (design §8.17): T4b kept whole (offered two or three parts);
+  a colour named the computer's built as the original's scenario screen builds it (offered: handed
+  over at the start, the human row of resources); the server's seeds pinned by its operator
+  (offered: the battles by a plain policy, each run different; the runner in-process only); the
+  online script written now by iteration (offered: days 1 to 3, the rest a follow-up). The
+  original data staged at the session's start (the PC leaving); the VM restarted during the
+  server's tests (nothing lost).
+- **Built, the server** (`cross-lane`): protocol v132, `computers` in `CreateMapGame` and
+  `UploadMap`, `Refusal::BadComputers`, `lobby::seats`; `whole::Prepared::computers`, the setup's
+  flags, the journal's first line and the archived replay's players; `GameSession::join` and
+  `open_seats` count the humans' seats only, the start drives the system's steps; `seeds` an
+  operator's key (`whole::pinned_seeds` warns at start). Tests: `tests/whole_computers.rs` (an
+  offer's game through a restart, an upload's archived replay verifying, the refusals),
+  `game_players`' two (no seat, the computer player from day 1; a computer acting first),
+  `lobby`'s one, `host_map`'s config; h3-protocol 273 and h3-server 206 green.
+- **Built, the client**: `Host::seat_number`, `whole`, `wait`; `Remote`'s battle numbers;
+  `Seats` keeping a piecemeal host's openings, a seat's own command folding its own frames;
+  `crate::script` generic over the host (the waits), `Run::fight` (the plain player's battle);
+  `h3-map-view connect --computer --script`, the plain player fighting its battles, a walk out of
+  reach naming its nearest tile; `MCL-STUB-31` narrowed to Auto Combat; the runner
+  `clients/map/games/judgement-day.online.sh` and its script `judgement-day.online.txt`. Loopback
+  tests: three new (a computer's colour, two humans' battle by their scripts, a battle without
+  lines), one changed (a battle seat's number); h3-map-client 130 green.
+- **Found:** over the wire a battle's opening and its `Snapshot` came in two reads, and the seats
+  took the battle for one only seen (both clients then waited a minute); a battle seat's turn shows
+  only once its turn's targets are answered, which a loop that waited first never served; the plain
+  player's first aim (the other side's edge, then the nearest stack by the empty field's distance)
+  walked the stacks past each other or into the obstacles: the aim is the steps around them. Over
+  the wire the hot seat's Judgement Day stops fitting from day 4: the server's computer plays
+  Purple (two heroes in the map's middle from day 2, their own battles there).
+- **The runner** (`judgement-day.online.sh`, a local debug `h3-server` seeded `[0, 0]`): two
+  clients play `judgement-day.online.txt` to day 8, every run alike (about 8 s with the builds
+  done): Red's `50 lines: 49 commands accepted, 1 refused, 2 battles; day 8`, Blue's `44 lines: 44
+  commands accepted, 0 refused, 2 battles; day 8`, both `day 9: past the day limit 8`. The script
+  (written by a side task from a first run's plain battles and the journal's commands) keeps the
+  hot seat's lines but three: Blue's day-4 walk stops beside the chest Purple's hero 2 took on day
+  3, Blue waits on day 7 at 28,22 (Purple's hero 9 attacked it at the hot seat's 23,23), Red
+  attacks it there on day 8; the hot seat's last walk then meets Purple's hero 9 on Blue's gold
+  mine (the defender wins). Battles: Blue's Griffins (12 lines), the two humans' (7, Red winning),
+  Red against Purple's hero (3). A battle's end line over the wire names no turn now (its suffix
+  depended on the network's pace). PR #1584 after its `shared/` #1582; protocol v132 since the
+  merge of `master` (E09 T83 took v131).
+
+### M8 T4c — a re-join and the seat's record (2026-12-09)
+
+- **The cut** (design §8.18): T4c kept whole by the user (offered: two, the record first and the
+  re-join after it, or the re-join first). The original data staged at the session's start (the
+  PC leaving); the user's local repo was two merges behind GitHub (T4b merged), nothing unpushed.
+- **Built** (the map client only): `Host::game`; `Seats::record`'s header with the host's game and
+  the first kept message's number, `Seats::record_span`; `Seat::fold` taking a `GameSnapshot`
+  after a gap, `Seats::deliver` dropping the seat's earlier lines there; `Remote`: queries and
+  `FetchRecord` take no number (a query's rejection takes it), the join's `FetchRecord` (the
+  seat told its record's messages after the last it has, then what came after the record's last),
+  `Remote::rejoin` and `Online::rejoin` (the connection dropped first, the token, the numbers from
+  the later of the seat's and `GameJoined`'s `last`), `Remote::fetch_record`; `h3-map-view connect
+  --drop <day> --record <file>`, the record checked against the server's at every session's end.
+  `MCL-STUB-32` (a re-join inside a battle, T8).
+- **Tests** (loopback, `remote/tests.rs`): the test host keeps each game's entries and re-runs it
+  in-process as `h3-server record` runs a replay (`recorded`): the upload's two seats, the two
+  humans' battle by their scripts (walks' moves asked, battle seats' targets) and a battle without
+  lines record exactly its records and the server's; a seat dropped on day 2 re-joins (both
+  records the server's whole; the dropped one's one snapshot more than the re-run's); a fresh
+  client re-takes a seat whose record the host's 4 KiB bound cut (its record begins at the
+  snapshot). h3-map-client 132 green with the installation staged, after the re-pin (below).
+- **Found:** before the change each walk's `GameQuery::Moves` and each battle seat's targets took a
+  number, so the seat's `GameAccepted` lines were not `h3-server record`'s (its counter numbers a
+  player's commands from 1); the protocol checks no query's number (`GameAnswer` takes none).
+  `script::tests::judgement_day_s_game…` (run only with the installation staged) failed on `master`
+  already: E12 T14a's state hash v34 (#1575, the quests' block) moved the game's final hash from
+  `0xf52eed3082ca9bf6` to `0x278e848b4b4d332a` (128 commands, day 8, as before): re-pinned in the
+  test and both game files' headers after the window file's run (`h3play.py run`, xdotool and
+  x11-utils installed: the same hash, every frame read back exact).
+- **The runner** (`judgement-day.online.sh`, `DROP` 5): Blue drops on day 5 in its turn and
+  re-joins at once (`re-joined after message 349: 4 since`); both reports end with their records
+  the server's from message 1 (Red 633 messages, Blue 612, about 260 KB each, under the server's
+  512 KiB bound) and the counts lines of T4b unchanged; the server's journal holds Blue's `Back`.
+  PR #1587.

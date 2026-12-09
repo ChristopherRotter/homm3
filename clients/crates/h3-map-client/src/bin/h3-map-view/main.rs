@@ -254,16 +254,23 @@ commands:
           the end (`<stem>.player-<k>.jsonl`, for `record`), --replay the game's adventure replay
           (for `h3 adventure verify` and `h3-server record`).
   connect <ws://…|wss://…> (--upload <map.h3m> --rules <id> | --offer <id> | --game <id>)
-          --player <index> [--token <t>] [--name <display>] [--pins <file>] [--packs <dir>]
-          [--days <n>]
+          --player <index> [--computer <index>]… [--token <t>] [--name <display>]
+          [--pins <file>] [--packs <dir>] [--days <n>] [--script <file>] [--drop <day>]
+          [--record <file>]
           a seat of a server's whole game, headless (E24 M8 T4a): dials the server, checks its
           welcome (its key pinned per address in --pins, default pins.txt), creates a game of the
           map file under the server's rules for hosts' maps (--upload, --rules) or of its offer
-          (--offer), or joins game <id>, taking the seat of the map's player <index> (--token
-          re-takes one taken before), runs the content check (the manifest's packs, profile and
-          options compiled from --packs, default the repository's packs/), and plays the seat
-          with a plain player (its open decision's first answer, else End Turn) until the game
-          ends or its view's day is past --days; a line per step.
+          (--offer), the map's players --computer names the server's computer's (E24 M8 T4b), or
+          joins game <id>, taking the seat of the map's player <index> (--token re-takes one
+          taken before), runs the content check (the manifest's packs, profile and options
+          compiled from --packs, default the repository's packs/), plays the lines of its player
+          in --script (as `play --script` reads them: each waits for its turn, a battle line for
+          its battle and its side's turn; E24 M8 T4b), then plays the seat with a plain player
+          (its open decision's first answer, else End Turn) until the game ends or its view's day
+          is past --days; a line per step. Once its view shows day --drop (outside a battle) it
+          drops its connection and re-takes the seat by its token, what it missed from the seat's
+          record (E24 M8 T4c). At the end it checks the seat's record against the server's (the
+          part the server keeps, byte for byte) and writes it to --record.
 ";
 
 fn main() -> ExitCode {

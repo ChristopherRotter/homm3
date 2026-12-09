@@ -73,7 +73,7 @@ const BOOK: (i32, i32) = (500, 1000);
 const LEVELS_WITHOUT_WISDOM: u8 = 2;
 
 /// The Grail (the original's artifact 2).
-const GRAIL: ArtifactTypeId = ArtifactTypeId::from_raw(2);
+pub(super) const GRAIL: ArtifactTypeId = ArtifactTypeId::from_raw(2);
 
 /// The Statue of Legion's parts (0x640558: 118 to 122).
 const LEGION_PARTS: [u16; 5] = [118, 119, 120, 121, 122];

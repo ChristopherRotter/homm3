@@ -2812,3 +2812,71 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   ChaosA, Impossible, day 9: a Tower army shedding 18 Zombies, taking 34 Troglodytes, the Zombies
   back over them, 22 meetings) #87.
 - **Next:** T5g (the Grail), ready since E09's T82 merged.
+
+## T5g — the Grail (2026-12-09, increment 5)
+
+- **Start.** A cloud clone; the PC's engine set staged at the start (the four LODs, the
+  executable, `maps.tar`, `extracted.tar`); the PC's clone was in step with GitHub. The VM
+  restarted during the setup's baseline: `master`'s CI (green on T5f2's merge) the baseline.
+  AI-Q68 had settled T5g whole; the reading raised three points, asked at once (AI-Q69, two
+  rounds): the Obelisk's value ported here (AI-STUB-20 narrowed), the pick's cell from the
+  engine's reads with a stub (AI-STUB-41), §5.5 #88 a slip (its bounds part after the re-read).
+- **Read whole:** `puzzle_map_compute` 0x52C9B0 (the gate; the 19 × 17 mask cleared under each
+  covered piece's picture by `puzzle_mask_piece` 0x52C8B0, a tile's centre pixel; the grid of
+  16-byte cells, column-major, placed by `puzzle_origin` from the Grail's true tile and filled by
+  `puzzle_cell_build` 0x52C770: the tile's object class and offset to its anchor, terrain, river,
+  road, the dig's test, the Grail's mark; the pick; the 5 × 5 refinement), `puzzle_target_pick`
+  0x52CF10 (the placements matched against the explored map: a mismatch drops one, the most
+  matches win, more than two near-ties none), the candidates' Grail step 0x42F35A..0x42F54E, the
+  walk's dig 0x42FF14..0x42FFFC, `hero_dig`'s three computer refusals (each clears +0x39), the
+  refresh `player_puzzle_target_refresh` 0x4BAED0 (after a computer's first Obelisk visit, after
+  any dig). The pick is no hidden read beyond the view's own placement: it infers where the view
+  lies from the tiles it shows, as a human does; the refinement reads the grid as if the pick
+  were the view's (9, 8), so a wrong pick reads wrong cells (ported as read).
+- **Blind re-read** (Q30; a fresh agent on a copy of the map with every summary blanked, five
+  neutral questions on 0x52CF10): as read, the rows from r0 in every column confirmed (#88), and
+  two finds of its own: the right and bottom bounds one tile short (a placement whose cells reach
+  the last column or row never tried: part of #88, AI-Q69) and the bottom bound using the map's
+  width (0x52D0B3; every map square, ported as read).
+- **Built** (`computer/grail.rs`, CPU-STA-009): the gate as percents of the part's pieces
+  (exact for the original's f64s), the grid from the engine's view (`crate::puzzle`, its
+  rectangles standing in for the pictures' pixels, TWN-PUZ-002) and `puzzle_origin`, the cells
+  (`Cells`: 0x505610's walks over the objects still on the map, the topmost the last in order,
+  a typed object's type or a decoration's scenery for its class, AI-STUB-41), `pick` and `refine`
+  as pure functions; no reseed (ADR-0030 points 5, 8; X1 at T5h). The record keeps `Grail
+  { target, visited }` (memory v17): the turn start computes it; `walk::visit` refreshes it when
+  the team's Obelisk count is not the record's (within the computer's turn only its own first
+  visits raise it). The candidates' Grail step (`Planner::grail`, CPU-PLN-009), the walk's dig
+  (`Phase::Dig`, `Phase::Dug`, CPU-WLK-012: the engine's `Dig` where it accepts it, else the
+  target cleared; fewer points, the points 0), the Obelisk's value (`Class::Obelisk`,
+  `visits::obelisk`, CPU-OBJ-013). `POLICY_VERSION` 22. AI-STUB-15 lifted; AI-STUB-32 (the town
+  visit's Grail build) is buildable since E09 T83 and left for its own task.
+- **Tests.** `grail/tests.rs` (the pick and refinement on maps of digits: the unique placement,
+  none in sight or explored, the ties, #88 both ways for the rows and the last column; the target
+  on a 10 × 10 game of the town fixture with a puzzle of 5 × 5: none without a mark, on Easy or
+  without the Grail, the Grail's tile after one of two Obelisks at Normal; the cells' walks and
+  offsets), the planner's (`the_grail_target_is_a_candidate_reached_free_and_not_claimed_more_cheaply`),
+  the walk's (the dig, its refusal, fewer points; the refresh after a first Obelisk visit), the
+  Obelisk's value; the memory's encoding (v17, the edits' offsets).
+- **Verify** (`--scope ai --with-original-data`): every step passes but coverage (the Obelisk's
+  arm of the object value's switch, then covered by a test through it; the rest `master`'s own:
+  `facts.rs`, `setup.rs` 953, as at T5f2) and the bench: `computer-turns-towns-36` -7.64 %, which
+  is `master`'s own drift (`master` at T5g's base 23 446 431 928 Ir, the same games: the map has no
+  Obelisk; T5g -0.10 % against it; E09 T83's Grail building in the computer's morale is the merge
+  since T5f2's measure that touches this map's values): re-baselined, the reason in the workload.
+- **The sweep on the final code** (`h3 ai sweep original-data/install/Maps --days 28
+  --difficulties 3,4 --threads 2 --hang-s 900`, both profiles: Expert and Impossible, where the
+  target is computed from the first piece; Normal and Hard need a half and a quarter of the
+  pieces, Easy never; the Obelisk's value moves every difficulty's games, left to T5i's sweep):
+  640 games to day 28, no stall, default or drop; one battle ended by the simulation; 83 328
+  computer turns; the mean turn 14.1 ms (36), 41.7 (72), 65.3 (108), 116.7 (144), the worst
+  608.2 ms (Divided LoyaltiesA, faithful, Impossible). **One refusal** (T5f3 cut): Island King,
+  faithful, Expert, day 25, player 6: hero 20 from (23, 9) with 318 points walks a stretch of
+  three steps toward an unexplored tile (value 100; its Grail target none), (22, 9), (21, 8) and
+  (20, 8), which the search priced 100 each (the fogged tiles' assumption); (21, 8) is Cursed
+  Ground on dearer terrain, and the engine leaves the hero 0 points there, so it refuses the
+  move (`TooFewPoints { step: 2 }`). `master` at the branch's base plays that game without it (the
+  game differs from day 1 on: the Obelisks' value). A latent mismatch between the walk's
+  stretches and the engine's price of a step into the fog, reached by T5g's games, not by its
+  code (found with a throwaway dump in `h3 ai sweep` and the walk, never committed).
+- **Next:** T5f3 (the stretch into the fog), then T5h (trace T-B with X1).

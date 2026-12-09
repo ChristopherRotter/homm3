@@ -18,18 +18,18 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** **#1580** `ai/e31-t5f2` (T5f2); watch it
-  until it merges. #1572 (T5f1) merged 2026-12-09. Increment 4's (#1361 to #1457, #1403
+- **Open pull requests:** **#1588** `ai/e31-t5g` (T5g); watch it
+  until it merges. #1580 (T5f2) merged 2026-12-09. Increment 4's (#1361 to #1457, #1403
   `shared/`) in `E31-log.md`.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v29 (E09 T79b, `cross-lane`), C ABI
-  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 21 (E31 T5f2: without AI-QUIRK-1 an exchange's value nets
-  its shed, §5.5 #87) and memory encoding v16 (`MEMORY_ENCODING_VERSION`, T5b: the visit's hold flag and
-  stages) (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q69, AI-QUIRK-6 (AI-QUIRK-1
-  reserved for the slips), AI-STUB-41 (-27 the battle lane's #1292);
-  CPU-SIM-014, CPU-STA-009, CPU-SPL-008, CPU-SKL-005, CPU-ART-015, CPU-ARM-010, CPU-TWN-025,
-  CPU-OBJ-013, CPU-PTH-008, CPU-PLN-009, CPU-WLK-012, CPU-TRN-007, CPU-TRD-006, CPU-ANS-014; the survey's
-  §5.5 #88.
+  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 22 (E31 T5g: the Grail target, its readers, the
+  Obelisk's value, §5.5 #88) and memory encoding v17 (`MEMORY_ENCODING_VERSION`, T5g: the record's
+  Grail target, the walk's dig phases) (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q70,
+  AI-QUIRK-6 (AI-QUIRK-1 reserved for the slips), AI-STUB-42 (-27 the battle lane's #1292);
+  CPU-SIM-014, CPU-STA-010, CPU-SPL-008, CPU-SKL-005, CPU-ART-015, CPU-ARM-010, CPU-TWN-025,
+  CPU-OBJ-014, CPU-PTH-008, CPU-PLN-010, CPU-WLK-013, CPU-TRN-007, CPU-TRD-006, CPU-ANS-014; the
+  survey's §5.5 #89.
 - **E31 in progress** (the original's computer player; refined 2026-11-21, AI-Q22:
   `docs/epics/E31-original-computer-player.md`, record `E31-log.md`, closed increments
   `E31-archive.md`, the survey `docs/rules/surveys/E31-computer-player.md`, the design note
@@ -55,8 +55,11 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   every battle with no human side hidden, GAM-BAT-016, `cross-lane`; the sweep's battle bound and
   every colour a computer; its sweep clean, two battles ended by the simulation). T5f2 done (AI-Q67:
   the longest turns faithful's slips, #86 and the new #87, a shed stack taken back, built behind
-  AI-QUIRK-1; strict-fixed's longest turn 164). **Next: T5g** (the Grail), ready since E09's T82
-  merged (the inbox); whole, one pull request (AI-Q68).
+  AI-QUIRK-1; strict-fixed's longest turn 164). T5g done (AI-Q68, AI-Q69: the Grail target, the
+  candidates' step, the dig, the Obelisk's value; §5.5 #88 built; AI-STUB-15 lifted, -20 narrowed,
+  -41 new; its sweep at Expert and Impossible: one refusal, a stretch into the fog, T5f3 cut).
+  **Next: T5f3** (the stretch into the fog), then T5h (trace T-B with X1, the harness); the town
+  visit's Grail build (AI-STUB-32, buildable since E09 T83) beside them when the user chooses.
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
@@ -65,6 +68,16 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and replays, what `--scope ai` skips), **The computer player (E31)** (its coverage, its workload, the memory), **Environment** (what an agent sees, the batch, the pool's `unsafe`, benchmarks, the census, the encounter sampler, bots' tables) and **Python** (the trainer's resumable state, uv, PyTorch's pinned build, the sandbox's network).
 
 ## Recent sessions
+
+### 2026-12-09 — E31 T5g: the Grail
+
+- A cloud clone; the PC's engine set staged at the start; the VM restarted during the setup's
+  baseline (`master`'s CI the baseline). AI-Q69 (two rounds): the Obelisk's value here, the
+  pick's cell from the engine's reads (AI-STUB-41), §5.5 #88 a slip (blind-confirmed; the re-read
+  found the one-short bounds too). `computer/grail.rs` (CPU-STA-009), the candidates' step, the
+  dig, the Obelisk; `POLICY_VERSION` 22, memory v17. `computer-turns-towns-36` re-baselined for
+  `master`'s own drift (-7.55 %, the same games; T5g -0.10 %). The sweep (Expert, Impossible,
+  both profiles, 640 games): one refusal, T5f3. PR #1588 (`ai/e31-t5g`).
 
 ### 2026-12-09 — E31 T5f2: the sweep's longest turns
 
@@ -86,13 +99,3 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   colours all computers. BAT-END-004 (`h3-battle`), GAM-BAT-016 (`h3-game`), the sweep's
   `--battle-rounds` and `simulated`; no version moved. The sweep (1 600 games, all computers):
   clean, two simulated ends, T5e2's 503-command turn 71 now (the longest 377).
-
-### 2026-12-08 — E31 T5e2: the sweep's first full run
-
-- A cloud clone; the PC's engine set staged at the start (`maps.tar` `fb1dd29c…`); the VM
-  restarted during the setup's baseline (`master`'s CI the baseline). The user (AI-Q65): one
-  profile first, then both once faithful took 52 minutes. 1 600 games to day 28: no refusal,
-  stall, turn past its bound, default or drop; one hung game, an endless battle (a Psychic
-  Elemental against regenerating Wights that Defend, round 1 661; found with `gdb` and a
-  throwaway diagnostic); the times by map size (XL 93 ms mean, worst 611 ms). T5f1, T5f2 cut.
-  No code changed. PR #1553 (`ai/e31-t5e2`).

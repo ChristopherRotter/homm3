@@ -801,3 +801,61 @@ not exact (`fort-right`, `town-hire`, `fort-hire`; the book still).
   and window still as before (50 sequences, 43 stills); ours' digests recorded.
 - **Asked:** MCL-Q308 (the engine keeps a town's hire open after a purchase).
 - **Checked:** the unit tests, `check.sh`, the scoped verify.
+
+### M7 T5d1 — the fort's window and the Mage Guild in play (2026-12-09)
+
+On `map-client/e24-m7-t5d1` (from `master` after T5c2's #1577). T5d offered whole or cut at the
+windows against the hires, or at the fort with its hires against the guild; the user cut it at the
+windows (T5d1) against the hires (T5d2). The original data staged from the user's machine at the
+start; the VM restarted during the setup's baseline (CI's green Clients run on the base stands).
+
+- **Built** (design §7.35): `played::fort`, `guild`, `book_offer` (the view's facts; `hall` on the
+  same reading, `Viewed`), `fort::view_rows` (the stills' `town_window::fort_rows` moved, the client's
+  a wrapper), `Screen::give_windows_kit`; the client: `Halls::windows`, the windows' asks answered
+  from the view, `BuySpellBook` through the session, `Kit::popup_button` (the question's Yes and
+  No by their buttons), `Kit::compose_window` in play's draw, every press over a window at its
+  release, a hire's notice. Found: a box over the fort returned the guild's `top` line (the
+  window is out of the model while its input runs): `window_box_gone` takes the window.
+- **Played:** `town-windows.window.txt` (42 of 42 frames read back exact, 43 of 43 changes the
+  headless loop's) and `town-book.window.txt` (42 of 42, 43 of 43: Orrin's spells 0 then 9); the
+  seven earlier town games as before (`town-ally` 44 and 45, `town-bars`, `town-build` 42 and 43,
+  `town-fort` 43 and 44, `town-heroes` 130 and 134, `town-list-three` 63 and 67, `town-visit` 79
+  and 82).
+- **Checked:** the unit tests (`town_played`'s fort and guild, the windows' kit and the box over
+  the fort), `check.sh`, the scoped verify.
+
+### M7 T5d2 — the hires in play (2026-12-09)
+
+On `map-client/e24-m7-t5d2` (from `master` after T5d1's #1583; `master` merged again after the
+lane's #1584). T5d2 offered whole or cut at the town screen's hires against the fort's; the user
+took it whole. The original data staged from the user's machine at the start; the VM restarted
+during the setup (its baseline ran the light gates on CI's fingerprint of the base).
+
+- **Built** (design §7.36): `recruit_play::Recruit`, M6's recruit dialog without its session (each
+  call lends it; `step_at` for a host's deadline, `draws` for a host's kit, `bought`; a town's
+  source's purchase sends the engine's `Close` while the hire stays open, MCL-Q308 (a)); the map's
+  `Hosted` the dialog with its session, its behaviour as before. `town_play`: `hire_open`
+  (`TownCommand::Recruit` of the original id's index, a horde's level's dwelling after a refusal),
+  the dialog hosted while the model's `Window::Hire` shows (`hire_input`: every event the dialog's,
+  the model the mouse's point; the cards at the shared deadline), `hire_closed` (after a purchase
+  the fort's facts again, then the town's by `give_after`, shared with `sent`, then the model's
+  close); the right button over the fort's window and the guild; `Dialog::types` for the amount's
+  digits; `town_screen::Kit::archives`. `h3play.py`'s `rclick` (its test). `MCL-STUB-7` narrowed
+  to T6's buildings; `town-windows.window.txt` without its two hire notices.
+- **Found:** the engine sells through a horde itself (`Recruit` of the Griffin Bastion taken: the
+  replay's fallback to the level's dwelling never ran here); the map's close needed nothing new
+  (`TownAfter` tells the armies, T3b2b).
+- **Played** (after the merge of `master`): `town-hire` (40 of 40 frames read back exact, 42 of 42
+  changes the headless loop's), `town-fort-hire` (40, 42), `town-horde` (41, 42), `town-portal`
+  (41, 43), `town-windows` (41, 43); before it the earlier town games as before (`town-ally` 42
+  and 44, `town-book` 41 and 43, `town-bars` 41 and 42, `town-build` 41 and 43, `town-fort` 42 and
+  43, `town-heroes` 130 and 133, `town-list-three` 62 and 67, `town-visit` 75 and 79).
+- **Judgement Day's pinned hash** (not this task's; `check.sh`'s coverage run failed on it): E12
+  T14a (the quests' data, part v32, merged on `master` the same day) moved the script's replay's
+  final hash, the counts unchanged (bisected: passing at 9571f49f6, failing at 6298ca2d8; the test
+  runs only with the installation, CI skips it). Pinned again, `0x278e848b4b4d332a`; the window
+  file run again (134 and 66 frames read back exact, the same hash). The lane's M8 T4c pinned the
+  same value on `master` meanwhile: the merge took its test and headers.
+- **Checked:** `h3play.py`'s unit tests, `check.sh`, the scoped verify with the original data; the
+  map's own hire after the split played by hand (`recruit-archers`: 9 Archers bought, the dialog
+  closed by the engine, every frame exact; not kept).

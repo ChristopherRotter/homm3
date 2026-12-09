@@ -629,3 +629,93 @@ only `engine.core`. `h3-server`'s record pin. (3) Tests: the registry's
 
 **Docs:** the battle, town, ai and server lanes told (their inboxes). Versions: the quirk registry
 86 positions; no lane version.
+
+### T14a, the quests' data (2026-12-09, `adventure/e12-t14a`, `cross-lane`)
+
+T14 cut in two by the user at its start (E12 decision 51): the data now, so that every version and
+replay moves once; the rules (the identifiers, the nine checks) in T14b. The user's consent to the
+`cross-lane` paths at the start. Baseline: CI green on `master` 385baa8 (the setup's local baseline,
+on 027eb06, stopped in its tests to free the CPUs). Staged at the start: the four LODs, both
+executables, the DLLs, both `.snd`, the videos, `maps.tar` (`fb1dd29c…`), `extracted.tar`, the 40
+MP3s.
+
+**Built:** (1) The kinds (ADV-QST-001; design note §18): `ObjectKind::SeerHut` (tag 55), entered
+and not from above, and `QuestGuard` (tag 56), a neighbour's and from above, each refused with
+another footprint (one reason each); no effect yet, so a step onto one's entrance is refused as an
+unbuilt visit's until T15; `base:seer_hut` and `base:quest_guard` the last of base's types (the
+others keep their handles), the adapter's keys `seer_hut = {}` and `quest_guard = {}`; adventure
+part v32. The computer's class match (`h3_game::computer::objects`, `cross-lane`) names both
+`Class::Other` until T18. (2) The static part: `Holds::Quest(Box<QuestSetup>)` (`mission`,
+`deadline: Option<u32>`, `reward: Option<RewardRecord>`), `Mission`'s nine shapes (a defeat
+mission's identifier `Option<HeroId>` or `Option<u32>`, as the scenario's goals 5 and 7; mission
+8's a `HeroTypeId`), `RewardRecord::parts`; `holds.rs`' `check_quest` and `check_mission`
+(decision 47's refusals: past `i32::MAX`, a primary skill past 127, a duplicate, an artifact a hero
+may not hold without a spell (the Spell Scroll) or a war machine's, a war machine creature, a count
+or amount of 0, resources out of the core's order, an unknown type; a hut's reward exactly one
+valid part, a guard's none); a player past the game's players in `AdventureState::new` (both
+`SetupError::Holds`, no new error); the identifiers' checks left to T14b. `Holds`' hash tag 12.
+*Agent's calls (change freely):* an empty list kept (the format's count allows it; the original's
+artifacts and creatures checks then never pass, 0x56F800 and 0x570760, a resources check always
+does); a reward of nothing is none (a record of no part refused); any deadline (0 has expired on
+day 1). (3) The dynamic part (`state/quests.rs`): `StaticMap::quests` (every hut and guard in
+object order, with a quest or none) and `quest_index`; the block `quests: Option<Arc<[QuestState]>>`
+(none for a map without one), `QuestState { held, visited, record }`, `QuestRecord::{Nothing,
+Heroes(u8), Monster(Option<PlayerId>)}` by the mission; `AdventureState::quest`; hashed last
+(`hash_quests`): adventure state hash v34.
+
+**Tests:** `ruleset/tests/quests.rs` (the footprints and their refusals, the hash),
+`state/tests/quests.rs` (every mission valid at its bounds, the refusals by kind and by mission, the
+reward's parts, the block's entries and records, the forks' sharing, the hash's static and dynamic
+parts), `h3-pack-adventure`'s base types (the Obelisk's, the Sign's and the Sanctuary's places moved
+two), `h3-map`'s typed classes' test leaves the two out (their classes typed by T19).
+
+**Replays and reports:** the 172 adventure replays re-recorded from their own commands (a scratch
+script, as T7's): `adventure_ruleset_hash`, `adventure_state_hash_version`, the checkpoints and the
+final hashes, nothing else; all verify (the three shipped maps' with the original data). Both bots'
+records: only `engine.adventure` (`22b88c929bdb0238`). `h3-server`'s `tests::record` pins of
+`army-dialog-s1` (`cross-lane`). The scoped verify with the original data: every gate passes but
+`check-lane` (`--cross-lane` ok) and coverage, whose 118 regions are `master`'s (`h3-game`'s
+`facts.rs` and `setup.rs`, executed only by `h3-protocol`'s tests: the lane's inbox, `TRAPS.md`);
+`bench-check` within its gate (one more `Option<Arc>` a fork copies, none on every map).
+
+**Docs:** ADV-QST-001 in the catalog; decision 51 in the epic; the ai and server lanes told (their
+inboxes).
+
+### T14b, the quests' rules (2026-12-09, `adventure/e12-t14b`)
+
+The user: continue E12, small tasks or one bigger one (T14b alone). Baseline: CI green on `master`
+b820fc7 (the setup's light gates on its code). Staged at the start: the four LODs, both
+executables, the DLLs, both `.snd`, the videos, `maps.tar`, `extracted.tar`, 39 MP3s. No version,
+hash or replay moves.
+
+**Built:** (1) The identifiers (ADV-QST-009; design note §24): `state/quests.rs`' `targets_found`,
+called by `AdventureState::new` for every quest (it took over T14a's player check): a defeat-a-hero
+mission's `HeroId` one of the setup's placed heroes (ADR-0015 point 4; a prisoner refused: its
+identifier is in `h3_map`'s `HeroBody` too and `quest_hero_resolve` 0x56E6F0 seeks every hero
+record, so whether the original resolves it is T19's reading, noted on T19's line; no shipped
+defeat-a-hero mission), a defeat-a-monster mission's object a wandering monster of the static map
+(`monster.is_some()`, E10's goal 7 test), a be-a-player mission's player one of the game's; else
+`SetupError::Holds` (no new error). The type a defeat matches is the hero record's, read through the
+`HeroId` by T16: nothing is stored. (2) The check (ADV-QST-002; §19): `QuestSetup::met(core, state,
+visitor)`, `AdventureState::quest_met(core, index, visitor)` (false for an object without a quest)
+and `QuestVisitor { owner, details, army, resources }` (`on_map` from a `HeroOnMap`); `MapObject::quest`.
+Level from `HeroDetails::level`; primary skills from `h3_heroes::primary_skills` (HER-ADV-001: worn
+artifacts, the ruleset's bounds); defeat records by the owner's bit (`command::bit`) and the
+monster's first player, never met when the identifier was none; artifacts worn (`worn.flatten()`) or
+in the backpack, a non-empty list (a worn combination is one instance: its parts unseen, D-95);
+creatures summed per exact type, a non-empty list, and the army's total above the listed total unless
+the reward holds creatures (A-68, u64 sums); resources against the row, a kind past it unmet; the
+type and the player. Neither the deadline nor `held` is read (the callers' first tests, §21, §26,
+§27). *Agent's call:* the player's resources come in as a row the caller reads from the game's
+treasury (`QuestVisitor::resources`): the computer reads it in `h3-game`; how the visit (T15) gets
+it, given ADR-0017 point 10 ("the context never sees a treasury"), is T15's first point (its queue
+entry).
+
+**Tests** (`state/tests/quests.rs`; the rules gain hero parameters, a helm of +5 Attack and −3
+Knowledge, the crown a combination of the ring and the charm on two fingers, a Prison; `valid()`
+gains a wandering monster, object 15, and the hash test names it and hero 1 where T14a named
+objects and heroes the build now refuses): `a_defeat_mission_names_a_hero_or_a_monster_on_the_map_or_nothing`,
+`the_nine_checks_read_the_visiting_hero_its_army_and_its_player_s_resources` (24 cases at the
+bounds, the guard's extra creature, the worn helm and its clamp, 127 against 99, the lookups),
+`a_defeat_mission_is_met_by_the_players_its_record_holds_once_its_target_was_found`. Catalog:
+ADV-QST-002 and ADV-QST-009 added, ADV-QST-001 amended (the check's place).

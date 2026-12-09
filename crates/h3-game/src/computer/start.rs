@@ -9,12 +9,12 @@
 //! read the last start's in the other players' turns.
 //!
 //! Not here: the Eye value, 0 while the engine has no Eye of the Magi (`AI-STUB-10`; the vision
-//! circle with T2h); the Grail target (`AI-STUB-15`, T2i). Since T2i0 the fold searches with the
-//! computer's search (`h3_adventure::search`, mode 3; `AI-STUB-11` lifted). Since T3b the defence
-//! fold's recruits before the records (`super::defence`, CPU-TWN-006; `AI-STUB-12` lifted): the
-//! searches ([`reaches`]) are made once for both folds, and the records read the state the
-//! recruits made. The
-//! difficulty's weights are a function of the difficulty alone (`fight::blend`).
+//! circle with T2h). The Grail target since T5g (`super::grail`, CPU-STA-009). Since T2i0 the
+//! fold searches with the computer's search (`h3_adventure::search`, mode 3; `AI-STUB-11`
+//! lifted). Since T3b the defence fold's recruits before the records (`super::defence`,
+//! CPU-TWN-006; `AI-STUB-12` lifted): the searches ([`reaches`]) are made once for both folds, and
+//! the records read the state the recruits made. The difficulty's weights are a function of the
+//! difficulty alone (`fight::blend`).
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -29,6 +29,7 @@ use h3_towns::{BuildingId, CREATURE_INDEXES, Town, TownRuleset, index_creature};
 use super::artifacts;
 use super::build;
 use super::fight::{self, Fighter};
+use super::grail::{self, Grail};
 use super::order::library_sort;
 use super::spells::{self, SpellGains};
 use super::trace::Dropped;
@@ -79,6 +80,9 @@ pub(super) struct Record {
     pub(super) mean: i32,
     /// The player's mean artifact value (+0x164, an f32 bit pattern; CPU-STA-008).
     pub(super) artifacts: u32,
+    /// The player's Grail target (+0x39, CPU-STA-009) with its team's Obelisk count then; refreshed
+    /// in its turn after its first Obelisk visit and its dig (`super::walk`).
+    pub(super) grail: Grail,
     /// Each of the player's heroes on the map with its values per unit (CPU-STA-006, -007), in
     /// ascending id order.
     pub(super) heroes: Vec<(HeroId, HeroValues)>,
@@ -106,7 +110,8 @@ pub(super) struct HeroValues {
 /// 0x527960; survey §1.5; CPU-STA-001) on the state after its defence fold's recruits
 /// (`super::defence`, CPU-TWN-006), with the fold's searches `reaches` ([`reaches`]), in the
 /// original's order: the Eye value (`AI-STUB-10`), the threat fold ([`threats`]), the recruit
-/// reserve ([`reserve`]), the resource weights ([`weights`]), the Grail target (`AI-STUB-15`); then
+/// reserve ([`reserve`]), the resource weights ([`weights`]), the Grail target
+/// ([`grail::grail`], CPU-STA-009); then
 /// each hero's values per unit ([`heroes`]: its experience weight and its spell gains) and the
 /// artifacts' mean (`artifacts::mean`, CPU-STA-008: on the weights and the gains just set).
 /// Nothing in it writes the state, so each reads the same state.
@@ -121,7 +126,7 @@ pub(super) fn recorded(
     let (threats, towns) = threats(state, rules, player, reaches);
     let reserve = reserve(state, rules, player);
     let mut record = weights(state, rules, player);
-    // stub: AI-STUB-15
+    record.grail = grail::grail(state, rules, player);
     record.reserve = reserve;
     record.threats = threats;
     record.towns = towns;

@@ -29,6 +29,7 @@ async fn created(client: &mut Client, spectators: Option<bool>) -> (u32, String)
         offer: String::from("duel-map"),
         player: 0,
         spectators,
+        computers: Vec::new(),
     };
     client.send(&create).await.unwrap();
     let Some(ServerMessage::GameCreated { game, .. }) = client.recv().await else {

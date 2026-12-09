@@ -90,7 +90,11 @@ from inputs to outputs, with sockets, clock and files outside.
    (Pandora's Box's, a guarded object's message, a sign's, an event's, a timed or a town's
    event's) reach a viewer with the event or the question that shows them, never before, bounded
    per text and per message; a guards' question names its guards' first stack only where the
-   original's does (a guarded artifact's without a text).
+   original's does (a guarded artifact's without a text). *Amended 2026-12-09 (E24 M8 T4b; the
+   user, for the map client lane's runner):* the operator may pin a `[[map]]`'s or
+   `[[host_rules]]`' game and computer seeds (`seeds`) for a test or kit server, so that its games
+   repeat; none by default, and the server warns at its start for each that does: such games are
+   known to whoever knows the configuration, never to a client by the wire.
 9. **Bounds, all configured:** frame size, messages per second per connection, one command in
    flight per seat, connections in total and per address, idle timeout. Decoder and session core
    are property-tested on arbitrary input and on mutated valid messages (*amended 2026-10-11*,

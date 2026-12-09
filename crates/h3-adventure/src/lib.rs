@@ -105,8 +105,8 @@ pub use search::{
 };
 pub use setup::{
     AdventureSetup, ArmyError, Bans, BoatSetup, EventSetup, GrailSetup, Guards, HeroSetup, Holds,
-    MapSetup, MonsterSetup, ObjectSetup, Pos, PrisonerSetup, RewardRecord, Scenery, Seat,
-    SetupError, StandError, TileMask, TileSetup,
+    MapSetup, Mission, MonsterSetup, ObjectSetup, Pos, PrisonerSetup, QuestSetup, RewardRecord,
+    Scenery, Seat, SetupError, StandError, TileMask, TileSetup,
 };
 pub use split::{TileRand, split, split_with_second};
 
@@ -119,9 +119,9 @@ pub use state::{
     AdventureState, AltarArtifact, AltarOffers, AltarStack, ArtifactSale, ArtifactSaleOffer,
     BACKGROUND_RADIUS, Boat, Cast, CastError, CastFailure, Channels, DaySpells, GateEntry,
     HeroBonuses, HeroOnMap, HillFortRow, HillFortUpgrade, HirePurchase, MapObject, MarketOffers,
-    MarketPurchase, MarketWindow, Monster, Resolved, Sacrifice, Sacrificed, Sale, SaleOffer,
-    StaticMap, StaticTile, StockEntry, TradeOffer, VisitMarks, Visits, WalkPlan, Weekly,
-    WhirlpoolTile, hire_price,
+    MarketPurchase, MarketWindow, Monster, QuestRecord, QuestState, QuestVisitor, Resolved,
+    Sacrifice, Sacrificed, Sale, SaleOffer, StaticMap, StaticTile, StockEntry, TradeOffer,
+    VisitMarks, Visits, WalkPlan, Weekly, WhirlpoolTile, hire_price,
 };
 pub use town::{TavernVisit, TownHeroError, TownHeroMove, TownReveal};
 
@@ -167,8 +167,11 @@ pub use town::{TavernVisit, TownHeroError, TownHeroMove, TownReveal};
 /// `cross-lane`; the town epic's design note §146): the Obelisks' marks in the flags, after the
 /// kind marks ([`AdventureState::obelisks_visited`], TWN-OBL-001); with E09 T80b (§148) the
 /// Grail's place and presence, last ([`StaticMap::grail`], [`AdventureState::grail_buried`],
-/// TWN-GRL-001).
-pub const ADVENTURE_STATE_HASH_VERSION: u32 = 33;
+/// TWN-GRL-001). v34 (E12 T14a, E12's increment 2 design note §18): the quests in the static map's
+/// objects ([`Holds::Quest`], tag 12) and, last, the quests' block ([`AdventureState::quest`]:
+/// each Seer's Hut's and Quest Guard's quest still held, the players whose heroes visited it, a
+/// defeat mission's record).
+pub const ADVENTURE_STATE_HASH_VERSION: u32 = 34;
 
 /// Version of the adventure ruleset part's canonical hash encoding (ADR-0015 point 2; owned by the
 /// adventure lane). v2 (E08 T5a): the setup bounds and the army slots. v3 (E08 T6b): the starting
@@ -205,5 +208,6 @@ pub const ADVENTURE_STATE_HASH_VERSION: u32 = 33;
 /// (tag 53, no parameter) and the parameters' `obelisks` (0 for none, else 1 and the cap) after
 /// the start's. v30 (E12 T8a, E12's increment 1 design note §2): the Sanctuary's kind (tag 54, no
 /// parameter). v31 (E12 T9, E12's increment 1 design note §8): last the scenery, its merged
-/// ranges (their number, then each one's first and last class).
-pub const ADVENTURE_RULESET_HASH_VERSION: u32 = 31;
+/// ranges (their number, then each one's first and last class). v32 (E12 T14a, E12's increment 2
+/// design note §18): the Seer's Hut's and the Quest Guard's kinds (tags 55 and 56, no parameter).
+pub const ADVENTURE_RULESET_HASH_VERSION: u32 = 32;

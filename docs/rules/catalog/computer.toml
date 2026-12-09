@@ -297,7 +297,7 @@ id       = "CPU-STA-001"
 title    = "The turn start's records"
 context  = "computer"
 status   = "implemented"
-summary  = "What a computer player's turn start writes before its first pass (ai_turn_start 0x4297C0, ai_turn_start_values 0x527960; h3_game::computer's start record, kept in the memory, CPU-TRN-005), in the original's order, none of it writing the game state: the done marks cleared (CPU-TRN-002); the Eye value 0 while the engine has no Eye of the Magi (AI-STUB-10); the defence fold (since E31 T3b its recruits as the human's commands, CPU-TWN-006, after which the rest is computed on the state they made; meanwhile the record is the last turn's, or the original's zeros in a memory with no last turn) and the threat fold (CPU-STA-004); the recruit reserve (CPU-STA-002); the resource weights (CPU-STA-003); the Grail target (AI-STUB-15); then each of the player's heroes on the map its values per unit (its experience weight CPU-STA-006, its spell gains CPU-STA-007) and the artifacts' mean (CPU-STA-008). The difficulty's two weights are functions of the difficulty alone (CPU-SIM-012's blend). The record is read in the computer's own turn and, until its next start, by its answers in the other players' turns."
+summary  = "What a computer player's turn start writes before its first pass (ai_turn_start 0x4297C0, ai_turn_start_values 0x527960; h3_game::computer's start record, kept in the memory, CPU-TRN-005), in the original's order, none of it writing the game state: the done marks cleared (CPU-TRN-002); the Eye value 0 while the engine has no Eye of the Magi (AI-STUB-10); the defence fold (since E31 T3b its recruits as the human's commands, CPU-TWN-006, after which the rest is computed on the state they made; meanwhile the record is the last turn's, or the original's zeros in a memory with no last turn) and the threat fold (CPU-STA-004); the recruit reserve (CPU-STA-002); the resource weights (CPU-STA-003); the Grail target (CPU-STA-009); then each of the player's heroes on the map its values per unit (its experience weight CPU-STA-006, its spell gains CPU-STA-007) and the artifacts' mean (CPU-STA-008). The difficulty's two weights are functions of the difficulty alone (CPU-SIM-012's blend). The record is read in the computer's own turn and, until its next start, by its answers in the other players' turns."
 numeric  = "integer"
 
   [[rule.source]]
@@ -751,6 +751,19 @@ numeric  = "float"
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (survey section 1.5; E31 T1a2, read whole at T2f): 0x527960 (0x5279C1 to 0x527A28), artifact_table_load 0x44CD50 (artifacts_disabled 0x63B98C: 141, 142, 143)"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-STA-009"
+title    = "The Grail target"
+context  = "computer"
+status   = "implemented"
+summary  = "A computer player's Grail target (the player record's +0x39; h3_game::computer::grail, kept in the turn start's record with its team's Obelisk count then): computed at the turn start (player_puzzle_target 0x4BAE50, after the resource weights) and again inside its turn after its hero's first Obelisk visit (visit_obelisk_case at 0x4A9930: within its turn its team's count rises only so) and after its dig (hero_dig at 0x40F153: every colour's in the original; the others are read only in their own turn, after their start computes theirs); a computer's refused dig clears it (0x40ED0F, 0x40ED79, 0x40EE8F). puzzle_map_compute 0x52C9B0: none unless the pieces the player's puzzle shows uncovered (TWN-PUZ-001: its team's Obelisk marks) reach the difficulty's share of the pieces (puzzle_ai_thresholds 0x6822C8: 1.1, 0.5, 0.25, 0 and 0, so never on Easy and from the first piece on Expert and Impossible), the Grail lies buried and at least one piece is uncovered. The view's tiles in sight (the engine's view, TWN-PUZ-002: a tile covered by its centre in the covered pieces' rectangles, where the original tests that centre's pixel in the covered pieces' pictures; its place on the map from the Grail's true tile, as the original's) are each a cell: the object the tile records (0x505610's walks: the topmost visited from it, else the topmost ownable one blocking it, else the topmost one blocking it, else a Hole on it; the topmost the last in the objects' order) with the tile's offset to its anchor, the terrain, river and road, whether it can be dug, and on the Grail's tile its mark. The pick (puzzle_target_pick 0x52CF10): the first cell in sight column by column (column c0, row r0), every placement of it on the map level by level, row by row, column by column, within the bounds that keep the view's Grail place (the original's (9, 8)) and the cells in sight on the map; each placement compares the cells with the map's own on the tiles the player explored: one unlike drops it, each alike counts; a count above the best takes it, every count at least the best adds a tie (reset to 1 above twice the best); none with more than two ties, or when no placement counted. With AI-QUIRK-1 (survey section 5.5 #88, AI-Q69) only the cells from row r0 down are compared, in every column, and the bounds keep the cells one tile short of the map's last column and row; without it every cell in sight is compared and a placement may reach them. The bottom bound takes the map's width for its height (no effect: every map is square). The target: over the tiles within two columns and rows of the pick that can be dug, column by column, each read in the grid as if the pick were the view's Grail place: a cell in sight with the Grail's mark is the target at once, one in sight without it is passed, a covered one counts by its steps to the pick (the first of the fewest). The original's class of a cell's object stands as a typed object's type and a decoration's scenery (AI-STUB-41); the reseeds of the game's generator inside the view are not made (ADR-0030 points 5 and 8; experiment X1)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T5g: read whole, the pick blind-re-read): player_puzzle_target 0x4BAE50, player_puzzle_target_refresh 0x4BAED0 (its callers 0x4A9930 and 0x40F153), puzzle_map_compute 0x52C9B0 (the gate to 0x52CA47, the grid 0x52CB0E to 0x52CC58, the refinement 0x52CC8D to 0x52CEF0), puzzle_cell_build 0x52C770, puzzle_mask_piece 0x52C8B0, puzzle_target_pick 0x52CF10 (the bounds 0x52D003 to 0x52D0E0, the rows from r0 at 0x52D1A4, the ties 0x52D36A to 0x52D3E4 and 0x52D490), hero_dig 0x40EC90's computer refusals; survey E09-travel-grail.md sections 4, 5 and 7"
   confidence = "high"
 
 [[rule]]
@@ -1463,6 +1476,19 @@ numeric  = "integer"
   confidence = "high"
 
 [[rule]]
+id       = "CPU-OBJ-013"
+title    = "The Obelisk's value"
+context  = "computer"
+status   = "implemented"
+summary  = "ai_obelisk_value 0x52A2B0 (class 57): 0 once the player's team marked the Obelisk (its number's bit of the colour, TWN-OBL-001; one the new game did not number counts unmarked), while no Grail lies buried, or once the player's Grail target (CPU-STA-009) is the Grail's own tile (a hidden read); else the Grail's value to the player (CPU-ART-011, the artifact 2) over the Obelisks the map numbered, in 32 bits, truncated. Its scouting value (10) is the vision circle's (CPU-OBJ-012). Since E31 T5g (AI-Q69); until then a class the engine did not have (AI-STUB-20)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T1a2a, re-read at T5g): ai_obelisk_value 0x52A2B0 (the mark 0x52A2BF, the Grail's presence 0x52A2DC, the target against the Grail's tile 0x52A30B to 0x52A33F, the division 0x52A35F to 0x52A36F)"
+  confidence = "high"
+
+[[rule]]
 id       = "CPU-PTH-001"
 title    = "The computer's search: its set-up, start, loop and open list"
 context  = "computer"
@@ -1584,7 +1610,7 @@ id       = "CPU-PLN-003"
 title    = "The planning: the candidates"
 context  = "computer"
 status   = "implemented"
-summary  = "A computer hero's candidate destinations (ai_hero_candidates 0x42EDD0 but the values it calls and its Grail step): the claims (CPU-PLN-002); on a town's entrance that two or more enemy heroes threaten (town +0x3, the turn start's count, CPU-STA-004) none; one: only the enemy heroes it reaches with its points left, each a must-go (0x42EF7D to 0x42EFF7). Else each place of the reached list from its end: an entrance (explored or not) or an unexplored tile while the player owns a town; inside the patrol (AI-STUB-5); not the hero's own tile; of a claimed class only when no colleague claims it at less cost; its cost the node's second cost (the third argument 0 from ai_hero_destination 0x42E0B0); its value for an unexplored tile while the player owns a town 100, or 100 000 under the turn's flag, else the object value (CPU-OBJ-001, which may change the cost); kept above 0, or at 0 while the hero's tile is in danger. With the mode flag clear (the walk's replans, CPU-WLK-008: 0x42EEDD) only nodes whose cost is not below their second cost. The Grail step (0x42F35A to 0x42F54E: the player's puzzle target) is not ported: the engine has no Grail on the map nor obelisks (AI-STUB-15)."
+summary  = "A computer hero's candidate destinations (ai_hero_candidates 0x42EDD0 but the values it calls; its Grail step CPU-PLN-009): the claims (CPU-PLN-002); on a town's entrance that two or more enemy heroes threaten (town +0x3, the turn start's count, CPU-STA-004) none; one: only the enemy heroes it reaches with its points left, each a must-go (0x42EF7D to 0x42EFF7). Else each place of the reached list from its end: an entrance (explored or not) or an unexplored tile while the player owns a town; inside the patrol (AI-STUB-5); not the hero's own tile; of a claimed class only when no colleague claims it at less cost; its cost the node's second cost (the third argument 0 from ai_hero_destination 0x42E0B0); its value for an unexplored tile while the player owns a town 100, or 100 000 under the turn's flag, else the object value (CPU-OBJ-001, which may change the cost); kept above 0, or at 0 while the hero's tile is in danger. With the mode flag clear (the walk's replans, CPU-WLK-008: 0x42EEDD) only nodes whose cost is not below their second cost. Then, with no enemy hero threatening the hero's town, the Grail step (CPU-PLN-009)."
 numeric  = "integer"
 
   [[rule.source]]
@@ -1670,11 +1696,24 @@ numeric  = "integer"
   confidence = "high"
 
 [[rule]]
+id       = "CPU-PLN-009"
+title    = "The candidates' Grail step"
+context  = "computer"
+status   = "implemented"
+summary  = "ai_hero_candidates 0x42EDD0 at 0x42F35A to 0x42F54E, after the reached places and skipped while one enemy hero threatens the hero's town: the player's Grail target (CPU-STA-009) when the hero's search reached it as a place, no other hero stands on it (the tile's class 34 with its entrance, of another hero), it lies inside the hero's patrol (AI-STUB-5: every tile) and no colleague claims it at less cost than its node's (CPU-PLN-002): worth 5 000 000 under the special goal to build the Grail (goal 4), else the Grail's value to the player (CPU-ART-011, the artifact 2); its cost the node's, at least the hero's day's maximum now (hero_max_movement 0x4E4D90) plus its points left; neither near (the choice sets it) nor a must-go. The hero's own tile may be it: the dig's destination (CPU-WLK-012)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T1a1b, read whole at T5g): ai_hero_candidates 0x42EDD0 at 0x42F35A to 0x42F54E (the threatened town's flag 0x42EE8E, the reach 0x42F42D, the hero's tile 0x42F469, the claims 0x42F4DE, the goal 0x42F4E8, the cost 0x42F519 to 0x42F538)"
+  confidence = "high"
+
+[[rule]]
 id       = "CPU-WLK-001"
 title    = "The walk: its frame and the sleep after it"
 context  = "computer"
 status   = "implemented"
-summary  = "ai_hero_walk 0x42FEE0 (survey section 1.10) after ai_hero_search_and_walk 0x5267B0's choice (h3_game::computer::walk::Walk): the walk lives in the memory's turn frame, one command a call, resumed first by the frame (CPU-TRN-002). The Grail's dig (0x42FF14..0x42FFFC) is not ported (AI-STUB-15). The path from the hero's last search (CPU-WLK-002); none: the points 0 (CPU-WLK-011) and the end. A first node marked 0x200 (a teleporter's exit from the hero's own tile): hero_visit_here 0x4ACCA0 on its tile (the kept plan dropped when its destination is that tile, the points less 1; the engine's Revisit, a refusal the points 0) and the end. The replans' budget once per walk: the cost of node min(len - 1, 7), at most the points left, at least 350. Then node by node: the Castle Gate's and Town Portal's nodes never marked (AI-STUB-22); the Door (CPU-WLK-005); a node marked 0x10 Fly, then one marked 0x20 Water Walk, their casts (CPU-WLK-004); the step over a stretch (CPU-WLK-003); after a step that goes on, each node's: the destination's cost less the step's (at least 0), no longer the first step, its cost the one stood on; the last step ends the walk; at a place (0x400) with 100 points or more and no must-go the replan (CPU-WLK-008). After the walk the reveal (CPU-WLK-009); the hero is not put asleep (it is picked again while it has points: survey section 1.2), its garrison step after it (CPU-TRN-004)."
+summary  = "ai_hero_walk 0x42FEE0 (survey section 1.10) after ai_hero_search_and_walk 0x5267B0's choice (h3_game::computer::walk::Walk): the walk lives in the memory's turn frame, one command a call, resumed first by the frame (CPU-TRN-002). On the player's Grail target with its destination there, the dig instead of the path (CPU-WLK-012). The path from the hero's last search (CPU-WLK-002); none: the points 0 (CPU-WLK-011) and the end. A first node marked 0x200 (a teleporter's exit from the hero's own tile): hero_visit_here 0x4ACCA0 on its tile (the kept plan dropped when its destination is that tile, the points less 1; the engine's Revisit, a refusal the points 0) and the end. The replans' budget once per walk: the cost of node min(len - 1, 7), at most the points left, at least 350. Then node by node: the Castle Gate's and Town Portal's nodes never marked (AI-STUB-22); the Door (CPU-WLK-005); a node marked 0x10 Fly, then one marked 0x20 Water Walk, their casts (CPU-WLK-004); the step over a stretch (CPU-WLK-003); after a step that goes on, each node's: the destination's cost less the step's (at least 0), no longer the first step, its cost the one stood on; the last step ends the walk; at a place (0x400) with 100 points or more and no must-go the replan (CPU-WLK-008). After the walk the reveal (CPU-WLK-009); the hero is not put asleep (it is picked again while it has points: survey section 1.2), its garrison step after it (CPU-TRN-004)."
 numeric  = "integer"
 
   [[rule.source]]
@@ -1716,7 +1755,7 @@ id       = "CPU-WLK-003"
 title    = "The walk's step over a stretch and its outcome"
 context  = "computer"
 status   = "implemented"
-summary  = "ai_hero_step 0x42FC50 with hero_move_step 0x4805E0's object and out flags (h3_game::computer::walk::Walk::stretch, ending, visit): a move is a MoveHero over a stretch, from the node to the first that is a place (0x400), the path's last, or an entrance the hero visits (a flyer only at its destination: 0x48147D..0x4814E1, which the step makes every place's by setting the destination to the node, 0x42FDA4..0x42FDE6); inside a stretch the original takes no decision. A place a flyer enters up off the visitable tile of an object not visited from above ends it as any other place (the engine stands the hero there as the original does, ADV-OBJ-004 as amended at the adventure lane's F4; E31 T5b). Where a tile is unexplored (AI-STUB-24) or the stretch costs more than the points left (the step it cannot pay, 0x480864): the points 0 and the end. Its last step the walk's last when it is the path's last or the node after costs more than the points left before it (0x4302B9..0x4302D4). Read before the move: a visit (an entrance the hero visits there, a boat boarded, a landing from a boat: 0x48143B..0x481528) ends the walk after hero_visit_here's bookkeeping (the kept plan dropped when its destination is that tile, the points less 1) and the hero's values per unit recomputed (ai_hero_effectiveness 0x527760; the Hut of the Magi's Eye value AI-STUB-20); a guard's fight (guard_attack 0x481900's out flag; a flyer only at its last step or destination, after_step_guard_check 0x480090) drops the kept plan whatever its destination (guard_attack sets +0x35, +0x39 to -1 before the monster's visit, 0x481A0E..0x481A1D; E31 T4e2, trace T-A) and ends it; an event sets neither flag (0x4816A5..0x481746): the walk goes on. A hero no longer the player's on the map ends it (0x42FE2D)."
+summary  = "ai_hero_step 0x42FC50 with hero_move_step 0x4805E0's object and out flags (h3_game::computer::walk::Walk::stretch, ending, visit): a move is a MoveHero over a stretch, from the node to the first that is a place (0x400), the path's last, or an entrance the hero visits (a flyer only at its destination: 0x48147D..0x4814E1, which the step makes every place's by setting the destination to the node, 0x42FDA4..0x42FDE6); inside a stretch the original takes no decision. A place a flyer enters up off the visitable tile of an object not visited from above ends it as any other place (the engine stands the hero there as the original does, ADV-OBJ-004 as amended at the adventure lane's F4; E31 T5b). Where a tile is unexplored (AI-STUB-24) or the stretch costs more than the points left (the step it cannot pay, 0x480864): the points 0 and the end. Its last step the walk's last when it is the path's last or the node after costs more than the points left before it (0x4302B9..0x4302D4). Read before the move: a visit (an entrance the hero visits there, a boat boarded, a landing from a boat: 0x48143B..0x481528) ends the walk after hero_visit_here's bookkeeping (the kept plan dropped when its destination is that tile, the points less 1) and the hero's values per unit recomputed (ai_hero_effectiveness 0x527760; the Hut of the Magi's Eye value AI-STUB-20; inside the visit a first Obelisk visit refreshes the Grail target, CPU-STA-009); a guard's fight (guard_attack 0x481900's out flag; a flyer only at its last step or destination, after_step_guard_check 0x480090) drops the kept plan whatever its destination (guard_attack sets +0x35, +0x39 to -1 before the monster's visit, 0x481A0E..0x481A1D; E31 T4e2, trace T-A) and ends it; an event sets neither flag (0x4816A5..0x481746): the walk goes on. A hero no longer the player's on the map ends it (0x42FE2D)."
 numeric  = "integer"
 
   [[rule.source]]
@@ -1876,6 +1915,19 @@ numeric  = "integer"
   [[rule.source]]
   kind       = "design"
   ref        = "E31 T2j's brief (target/t2j, the main session's readings of 2026-11-30) and ADR-0030 points 2, 3, 5: one command a call, the walk in the memory, every command one the game accepts"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-WLK-012"
+title    = "The walk's dig"
+context  = "computer"
+status   = "implemented"
+summary  = "ai_hero_walk 0x42FEE0 at 0x42FF14 to 0x42FFFC, before the path: a hero standing on the player's Grail target (CPU-STA-009) with its destination there digs (hero_dig 0x40EC90; the engine's Dig, TWN-DIG-001) when its points are its day's maximum (+0x4D against +0x49; the turn's overlay), else its points go to 0 (CPU-WLK-011); a dig the engine refuses (a full backpack, a boat, a tile that cannot be dug) clears the target, free (hero_dig's refusals of a computer). The walk ends either way; after the dig the target is computed again (CPU-STA-009)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T1a1c, read whole at T5g): ai_hero_walk 0x42FEE0 at 0x42FF14 to 0x42FFFC; hero_dig 0x40EC90 (0x40ED0F, 0x40ED79, 0x40EE8F, 0x40F153)"
   confidence = "high"
 
 [[rule]]

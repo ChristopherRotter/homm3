@@ -106,9 +106,10 @@ use h3_protocol::wire::{ServerMessage, Side};
 use h3_sim::adventure::replay::Replay;
 
 use crate::held::Read;
-use crate::host::{Auto, AutoPlayed, GAME, Host, Local, Told, ends};
+use crate::host::{Auto, AutoPlayed, Host, Local, Told, ends};
 pub use crate::host::{TURN_MINUTES, UNLIMITED, clock};
 use crate::play::Game;
+use crate::remote;
 
 /// What the game's seed is mixed with for the client's own picks in its views (E24 M5 T4b): a
 /// stream apart from the engine's, the same for every view of the game.
@@ -167,8 +168,13 @@ impl Seat {
     /// Its number does not follow the last one's.
     fn fold(&mut self, message: ServerMessage) -> Result<(), String> {
         let n = number(&message);
+        // A snapshot may follow a gap (E24 M8 T4c): a seat re-taken after its record was cut while
+        // it was away, or by a client that kept none of it, folds the rest onto it, as a record's
+        // reader does.
+        let snapshot = matches!(message, ServerMessage::GameSnapshot { .. });
         if let Some(n) = n
             && n != self.n + 1
+            && !(snapshot && n > self.n)
         {
             return Err(format!(
                 "colour {}: message {n} after {}",
@@ -388,9 +394,31 @@ impl Fight {
 }
 
 /// The kept `messages` handed to a battle's `seat`, in order: `player`'s (the record shown) as its
-/// own, the other human's of a battle of two as the other's (E24 M5 T6c, `GameSeat::both`).
-fn hand(seat: &mut GameSeat, player: PlayerId, messages: &[(PlayerId, ServerMessage)]) {
+/// own, the other human's of a battle of two as the other's (E24 M5 T6c, `GameSeat::both`); each
+/// answer's number as the battle seat's (`numbered`, the host's [`Host::seat_number`]).
+fn hand(
+    seat: &mut GameSeat,
+    player: PlayerId,
+    messages: &[(PlayerId, ServerMessage)],
+    numbered: &dyn Fn(u32) -> u32,
+) {
     for (to, message) in messages {
+        // An answer numbered as the battle seat numbered its command (E24 M8 T4b: a server's
+        // connection numbers it otherwise).
+        let own = match message {
+            ServerMessage::GameAccepted { n, seq, command } => Some(ServerMessage::GameAccepted {
+                n: *n,
+                seq: numbered(*seq),
+                command: command.clone(),
+            }),
+            ServerMessage::GameRejected { n, seq, code } => Some(ServerMessage::GameRejected {
+                n: *n,
+                seq: numbered(*seq),
+                code: *code,
+            }),
+            _ => None,
+        };
+        let message = own.as_ref().unwrap_or(message);
         if *to == player {
             seat.receive(message);
         } else {
@@ -607,7 +635,15 @@ impl<H: Host> Seats<H> {
         let played = self.host.play(player, None, command, &mut told);
         self.deliver(told)?;
         let played = played?;
-        self.settle()?;
+        if self.host.whole() {
+            self.settle()?;
+        }
+        // Over the wire (E24 M8 T4b) the command's own frames alone, so that what the seat shows
+        // after it does not depend on what came since; a battle it began, its `Snapshot` too,
+        // the very next frame.
+        while self.opening[player.index()].is_some() && self.host.wait(remote::SILENCE)? {
+            self.settle()?;
+        }
         Ok(played.err())
     }
 }
@@ -679,7 +715,9 @@ impl<H: Host> Seats<H> {
             None => GameSeat::new(&header),
         };
         let fight = self.fight.as_mut()?;
-        hand(&mut seat, player, &fight.messages);
+        hand(&mut seat, player, &fight.messages, &|seq| {
+            self.host.seat_number(seq)
+        });
         fight.handed = fight.messages.len();
         seat.opened().then_some(seat)
     }
@@ -748,10 +786,12 @@ impl<H: Host> Seats<H> {
         if let Some(fight) = self.fight.as_mut()
             && let Some(player) = fight.player()
         {
+            let host = &self.host;
             hand(
                 seat,
                 player,
                 fight.messages.get(fight.handed..).unwrap_or_default(),
+                &|seq| host.seat_number(seq),
             );
             fight.handed = fight.messages.len();
         }
@@ -810,15 +850,22 @@ impl<H: Host> Seats<H> {
         self.turn()
     }
 
-    /// `player`'s record's header (as `GameSession::record` writes it: the game's, the manifest,
-    /// every message from 1).
+    /// `player`'s record's header (as `GameSession::record` writes it: the game's id and manifest,
+    /// the host's since E24 M8 T4c; the number of the first message kept, one more than the last
+    /// told while none is).
     fn header(&self, player: PlayerId) -> GameRecordHeader {
+        let told = self.told.get(player.index());
+        let last = self.seat(player).map_or(0, Seat::told);
+        let first = told
+            .and_then(|t| t.first())
+            .and_then(number)
+            .unwrap_or(last + 1);
         GameRecordHeader {
             format: h3_protocol::RECORD_FORMAT_VERSION,
-            game: GAME,
+            game: self.host.game(),
             player: player.raw(),
             manifest: self.host.manifest().clone(),
-            first: 1,
+            first,
         }
     }
 
@@ -922,6 +969,27 @@ impl<H: Host> Seats<H> {
         let told = self.told.get(player.index())?;
         let mut text = codec::encode_text(&self.header(player));
         for message in told {
+            text.push('\n');
+            text.push_str(&codec::encode_text(message));
+        }
+        Some(text)
+    }
+
+    /// `player`'s record of its messages numbered `first` to `last` (E24 M8 T4c: the part a
+    /// server's record of the seat holds, to compare with it), its header's `first` the first of
+    /// them (one more than `last` when none is); none for a player outside the game.
+    #[must_use]
+    pub fn record_span(&self, player: PlayerId, first: u32, last: u32) -> Option<String> {
+        let told = self.told.get(player.index())?;
+        let mut header = self.header(player);
+        let span = |m: &&ServerMessage| number(m).is_some_and(|n| (first..=last).contains(&n));
+        let messages: Vec<&ServerMessage> = told.iter().filter(span).collect();
+        header.first = messages
+            .first()
+            .and_then(|m| number(m))
+            .unwrap_or_else(|| last.saturating_add(1));
+        let mut text = codec::encode_text(&header);
+        for message in messages {
             text.push('\n');
             text.push_str(&codec::encode_text(message));
         }
@@ -1037,12 +1105,24 @@ impl<H: Host> Seats<H> {
                     fight.open = false;
                 }
             }
-            self.told[to.index()].push(message.clone());
+            // A snapshot after a gap begins the record anew (E24 M8 T4c), as the server's was cut
+            // there.
+            let told = &mut self.told[to.index()];
+            if matches!(message, ServerMessage::GameSnapshot { .. })
+                && number(&message) > Some(self.seats[to.index()].n + 1)
+            {
+                told.clear();
+            }
+            told.push(message.clone());
             self.seats[to.index()].fold(message)?;
         }
-        // A battle's start no snapshot of the seat's followed: one it only sees.
-        for index in 0..self.opening.len() {
-            self.flush(index);
+        // A battle's start no snapshot of the seat's followed: one it only sees. A host that tells
+        // its frames piecemeal (E24 M8 T4b, a server's connection) keeps it until the seat's next
+        // message says which.
+        if self.host.whole() {
+            for index in 0..self.opening.len() {
+                self.flush(index);
+            }
         }
         Ok(())
     }
@@ -1145,6 +1225,11 @@ impl<H: Host> Seats<H> {
     #[must_use]
     pub fn host(&self) -> &H {
         &self.host
+    }
+
+    /// The host, to change (E24 M8 T4c: a client of a server's re-dials it).
+    pub(crate) fn host_mut(&mut self) -> &mut H {
+        &mut self.host
     }
 
     /// What the host told since the last call folded in ([`Host::settle`]; E24 M8 T4a: a server's

@@ -33,6 +33,7 @@ use h3_kernel::hash::{CanonicalHash, StateHasher, hash_of};
 
 use super::defence::Fold;
 use super::errand::Errand;
+use super::grail::Grail;
 use super::plan::Danger;
 use super::spells::SpellGains;
 use super::start::{HeroValues, Record};
@@ -55,8 +56,9 @@ use super::walk::Walk;
 /// arrangement, an exchange's side (a town, a hero, a map garrison) for its town, a map garrison's
 /// bar; v14 (T4c): the walk's armed phase, after the attacker's split; v15 (T4e2): the walk's
 /// moved phase's day maximum and boat before the move, its visited phase's points before the
-/// visit's gain; v16 (T5b): the visit's hold flag and its merge and emptying stages.
-pub const MEMORY_ENCODING_VERSION: u32 = 16;
+/// visit's gain; v16 (T5b): the visit's hold flag and its merge and emptying stages; v17 (T5g):
+/// the record's Grail target and Obelisk count after the artifacts' mean, the walk's dig phases.
+pub const MEMORY_ENCODING_VERSION: u32 = 17;
 
 /// A computer player's memory (ADR-0030 point 5; CPU-TRN-005): empty at the player's first turn
 /// in a game (the original's records survive from an earlier game, a quirk candidate not
@@ -410,7 +412,9 @@ impl Memory {
     /// goes on after its visit (u8 0, or 1, the hero's id u16 and its alone flag u8), the number of heroes done (u32) and each one's id (u16) in ascending order;
     /// then the start's record: the Eye value (i32), the number of resources (u32) and per
     /// resource the reserve, then the means, then the demand (i32 each), the rate's row (u8, 1 to
-    /// 10), the mean weight (i32), the artifacts' mean (its f32 bits, u32), and three lists, each
+    /// 10), the mean weight (i32), the artifacts' mean (its f32 bits, u32), the Grail target (u8
+    /// 0, or 1 and the tile: its column and row u16 each, its level u8) and the team's Obelisk
+    /// count it was computed at (u8), and three lists, each
     /// its length (u32) then its entries in ascending id order: the heroes' values per unit (the
     /// hero's id u16, the experience weight's f32 bits u32, then the spell gains as i32: one Spell
     /// Power, one round, a Knowledge point, the mana doubled, the mana refilled), the threats (the
@@ -705,6 +709,8 @@ impl Reader<'_> {
         }
         let mean = self.int()?;
         let artifacts = u32::from_le_bytes(self.take()?);
+        let target = self.maybe_pos()?;
+        let [visited] = self.take()?;
         let heroes = self.ascending(|reader| {
             let hero = reader.hero()?;
             let experience = u32::from_le_bytes(reader.take()?);
@@ -738,6 +744,7 @@ impl Reader<'_> {
             markets,
             mean,
             artifacts,
+            grail: Grail { target, visited },
             heroes,
             threats,
             towns,
@@ -763,6 +770,8 @@ fn encode_record(out: &mut Vec<u8>, record: &Record) {
     out.push(record.markets);
     out.extend_from_slice(&record.mean.to_le_bytes());
     out.extend_from_slice(&record.artifacts.to_le_bytes());
+    write_maybe_pos(out, record.grail.target);
+    out.push(record.grail.visited);
     write_count(out, record.heroes.len());
     for (hero, values) in &record.heroes {
         out.extend_from_slice(&hero.raw().to_le_bytes());

@@ -273,7 +273,7 @@ async fn a_whole_game_is_created_joined_and_played_its_journal_ahead() {
     assert!(games.is_empty());
     // The creator takes the first player's seat; the game waits for the second.
     let mut a = greeted(&running).await;
-    a.create_map("duel-map", 0).await.unwrap();
+    a.create_map("duel-map", (0, &[])).await.unwrap();
     let created = a.recv().await;
     let Some(ServerMessage::GameCreated { seq: 0, game }) = created else {
         panic!("{created:?}")
@@ -434,7 +434,7 @@ async fn a_whole_game_is_created_joined_and_played_its_journal_ahead() {
     );
     // The ids handed out after it are higher.
     let mut c = greeted(&again).await;
-    c.create_map("duel-map", 1).await.unwrap();
+    c.create_map("duel-map", (1, &[])).await.unwrap();
     let created = c.recv().await;
     assert!(
         matches!(created, Some(ServerMessage::GameCreated { game: g, .. }) if g > game),
@@ -470,6 +470,7 @@ pub(super) async fn started_with(
         offer: String::from(offer),
         player: 0,
         spectators,
+        computers: Vec::new(),
     };
     a.send(&create).await.unwrap();
     let Some(ServerMessage::GameCreated { game, .. }) = a.recv().await else {
@@ -695,7 +696,7 @@ async fn a_draining_server_does_not_wait_for_a_running_whole_game() {
     let running = start(&config).await.unwrap();
     let (mut a, mut b, game, _) = started(&running).await;
     let mut c = greeted(&running).await;
-    c.create_map("duel-map", 0).await.unwrap();
+    c.create_map("duel-map", (0, &[])).await.unwrap();
     let Some(ServerMessage::GameCreated { game: waiting, .. }) = c.recv().await else {
         panic!("not created")
     };
@@ -737,6 +738,7 @@ async fn whole_games_refuse_out_of_place_and_go_when_abandoned() {
         offer: offer.to_owned(),
         player,
         spectators: None,
+        computers: Vec::new(),
     };
     let join = |game, player| ClientMessage::GameJoin {
         game,
@@ -755,7 +757,7 @@ async fn whole_games_refuse_out_of_place_and_go_when_abandoned() {
         );
     }
     // A created game: its taken seat, a battle's join and a player it does not have refused.
-    c.create_map("duel-map", 0).await.unwrap();
+    c.create_map("duel-map", (0, &[])).await.unwrap();
     let Some(ServerMessage::GameCreated { game, .. }) = c.recv().await else {
         panic!("not created")
     };

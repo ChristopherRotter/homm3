@@ -729,3 +729,124 @@ colour's (E31's player): T4b's, `cross-lane`, the original's scenario screen set
   with the duel map offered and taken from a host in pieces of 512 bytes): two clients play a
   host's map to their day limit, an offer's game and the lobby's refusals, a seat's calls (a query
   answered, a rejection told, the refusals), the content check, the plain player, the options.
+
+### 8.17 Judgement Day by script over the wire (M8 T4b, 2026-12-09)
+
+**The cut** (the user at T4b's start, 2026-12-09): offered two (the server's part, then the
+client's) or three (the client's split again): **kept whole**, one pull request, `cross-lane`.
+Asked during it: a colour the creator names the computer's **starts as the original's scenario
+screen builds it** (offered: handed over at the start as a resigned colour's, the human row of
+starting resources and a `PlayerHandedOver` on day 1); the server's seeds **pinned by its
+operator** for a test or kit server (offered: the runner's battles by a plain policy, each run
+different; the runner in-process only); the online script **written now** by iteration (offered:
+days 1 to 3 and the plain players after, the rest a follow-up).
+
+**The server** (protocol v132, `cross-lane`):
+
+- `CreateMapGame` and `UploadMap` carry `computers` (players by index, left out none). The lobby
+  checks them with the creator's player (`lobby::seats`: another player of the map than the
+  creator's, each once, else `Refusal::BadComputers`; a host's map's once accepted, at its last
+  piece) and lists only the humans' seats open.
+- The game's setup builds them as the computer's (`PlayerSetup::human` false, `whole::Prepared::
+  computers`): the computer row of starting resources (GAM-RES-002), sides not human in battles
+  (GAM-BAT-010). The session (`GameSession::join`) counts only the humans' seats for the start and
+  refuses a join of a computer's seat `HandedOver`; `open_seats` leaves them out; the start drives
+  the system's steps, so a computer that acts first (Red the computer's) plays at once. Its turns
+  and decisions are the session's computer player's (E31 T5d1's, as a handed-over colour's,
+  `computer_plays`), never handed over.
+- The journal's first line keeps them (its replay's players, `PlayerChoices`; none written when
+  every player is human, so older journals read as before); a restore takes them from there, and
+  the archived replay holds them and verifies against the map alone.
+- `seeds = [game, computer]` on a `[[map]]` or `[[host_rules]]` (a unit test's until now): the
+  operator's for a test or kit server, its games repeating; none by default, a warning at the
+  server's start for each (`whole::pinned_seeds`); ADR-0018 point 8 and `06-security.md` amended
+  in the session's `shared/` pull request.
+
+**The client** (the map client only; *provisional*, the agent's shape):
+
+- **A battle seat's numbers:** the battle client's seat numbers its commands from 1 in each battle,
+  which a server takes as resends. `Remote::play` sends a battle seat's command in the seat's one
+  sequence and keeps both numbers; the told frames keep the server's (the seat's record stays the
+  server's, T4c), and `Seats` hands the battle seat its own (`Host::seat_number`, identity
+  in-process). `MCL-STUB-31` narrowed to Auto Combat (T6).
+- **Frames in pieces:** over the wire a battle's opening `GameEvents` and its `Snapshot` can come
+  in two reads, and `Seats::deliver`'s flush at a batch's end took the battle for one the seat only
+  sees. A host that tells its frames piecemeal (`Host::whole` false) keeps the opening until the
+  seat's next message says which; a seat's own command reads on to its battle's `Snapshot` (the
+  very next frame for an owner) and folds only its own frames (not what came since), so that what
+  the seat shows after it does not depend on the network's pace.
+- **Waiting:** `Host::wait` (false at once in-process). The script (`crate::script`, generic over
+  the host) waits for its player's turn before a line, for its battle to begin before a battle
+  line, and in a battle for its side's turn; a pass that brought frames first serves what the
+  battle seat asks (its turn's targets: the seat's turn shows only once they are answered).
+- **`h3-map-view connect`:** `--computer <index>` (repeatable), `--script <file>` (its player's
+  lines alone, as `play --script` reads them), then the plain player to the day limit. The plain
+  player fights its battles (`script::Run::fight`): its first Shoot, else its first Attack, else
+  the Move fewest steps from an enemy's stack around the obstacles (BAT-GEO-001's neighbours over
+  the last `Snapshot`'s obstacles and the stacks' moves and kills since), else its first command;
+  a question answered Cancel. A battle the script has no line for is the plain player's too.
+  A walk out of reach names its nearest tile today; over the wire a battle's end line names no
+  turn (whose runs next depends on what came by then).
+- **The runner** (`clients/map/games/judgement-day.online.sh`): a local `h3-server` with a
+  `[[host_rules]]` of `base`, `ab`, `sod` (faithful) pinning the seeds `[0, 0]`; Red uploads the
+  shipped map naming Purple the computer's, Blue joins game 1; each plays its lines of
+  `judgement-day.online.txt` and the plain player to day 8; the script's `# expect <player>:
+  <line>` lines are checked in the reports. The game is not the hot seat's: Purple's computer
+  plays (two heroes in the map's middle from day 2, its own battles against the monsters there),
+  and Blue's Griffins are fought by `battle` lines (Auto Combat is T6's).
+- **Tests** (loopback, `remote/tests.rs`): a game whose other colour is the computer's starts with
+  its creator alone; two humans' battle fought by both clients' scripts (Red's walk begins it,
+  Blue's line waits for its Archangels' turn, Red retreats); a battle without lines fought by both
+  plain players (twenty Archers a side, around the obstacles once their arrows ran out).
+
+### 8.18 A re-join and the seat's record (M8 T4c, 2026-12-09)
+
+**The cut** (the user at T4c's start, 2026-12-09): **kept whole** (offered: two, the record first
+and the re-join after it, or the re-join first), one pull request, the map client only.
+
+**Built** (the map client only; the agent's shape, *provisional*):
+
+- **The seat's record** (`Seats::record`): its frames as told, each encoded again (the server's
+  text, byte for byte), under the server's header: the game's id from the host (`Host::game`, the
+  in-process host's `GAME`), the first kept message's number as `first`. `Seats::record_span`
+  gives the part between two numbers, to compare with a server's record that its bound cut.
+- **Queries take no number** (`Remote::ask`): a `GameQuery`, and a `FetchRecord`, go with the
+  seat's next number without taking it (the server checks none: `GameAnswer` and `Record` take
+  none, ADR-0018 point 7); a query's rejection takes it. A seat's accepted commands are then
+  numbered from 1 without a gap, as `h3-server record` numbers a replay's (each player's from 1,
+  `h3_server::record::record_replay`), so that a seat's `GameAccepted` lines are the same. Before,
+  a walk's `GameQuery::Moves` or a battle seat's targets took one each.
+- **The join fetches the record** (`Remote::join`, as `h3_view::remote::Client` does): after
+  `GameJoined` a `FetchRecord`; the frames that came meanwhile are held, those the record holds
+  dropped; the seat is told the record's messages after the last it has, then the held ones after
+  the record's last. A fresh client re-taking a seat by its token (`--token`) so folds its whole
+  record; a seat's view folds a `GameSnapshot` after a gap (`Seat::fold`: a record the server cut
+  while the seat was away, or one a fresh client takes up), which begins the seat's record anew
+  (`Seats::deliver`: its earlier lines dropped, as the server's were).
+- **A drop and a re-join** (`Remote::rejoin`, `Online::rejoin`): the connection dropped first (the
+  server holds the seat with none: `Absent`, then `Back` in its journal), a new one dialed with the
+  game, the player and the token, the welcome checked again; the numbers go on from the later of
+  the seat's and `GameJoined`'s `last`; what the seat missed comes from its record after the last
+  frame it was told or kept, the fresh `GameSnapshot` a re-taken seat gets among them, folded at
+  the next call. A seat without a token (an account's) is refused (E28).
+- **`h3-map-view connect`**: `--drop <day>` drops the connection once the view shows that day, at
+  the first pass outside a battle of its (before a script's line or the plain player's step), and
+  re-takes the seat at once; at the session's end `FetchRecord`, what came before its answer
+  folded, and the seat's record of the messages the server's holds must be its text byte for
+  byte ("the seat's record: the server's, messages f to l"; an error names the first line that
+  differs); `--record <file>` writes the seat's whole record. A re-join inside a battle is not
+  done (`MCL-STUB-32`: T8).
+- **Tests** (loopback, `remote/tests.rs`): the test host keeps each game's journal entries and
+  re-runs a game in-process as `h3-server record` runs a replay (`recorded`: the map, setup and
+  seed, every accepted command, each player's numbered from 1, unbounded records): the upload's
+  two seats and the two humans' battle by their scripts (walks' queries, battle seats' targets)
+  record exactly its records; a seat dropped on day 2 re-joins by its token, both records the
+  server's whole, the dropped seat's one `GameSnapshot` more than the re-run's (its re-join's); on
+  a host whose records are bounded at 4 KiB a fresh client re-takes Blue's seat after its first
+  ended, its record beginning at the snapshot the server's was cut to.
+- **The runner** (`judgement-day.online.sh`): Blue drops on day 5 (`DROP`) and re-joins at once
+  (in its turn: 4 messages since its last); both clients' records are the server's from message 1
+  (Red's 633 messages, Blue's 612, about 260 KB each: under the server's 512 KiB bound), written
+  to the scratch directory. A dropped seat's record is not `h3-server record`'s: it holds the
+  re-join's snapshot and turn, which no replay has; a seat that never dropped and whose commands
+  were all accepted records `h3-server record`'s (the loopback tests).

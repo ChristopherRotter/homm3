@@ -9,7 +9,10 @@
 //! these reads stand in for the original's hero without it: each the engine's own derivation (the
 //! user's choice at T3c2's cut, 2026-12-08: a read, no state), in-process. Since E24 M6 T3c2b2
 //! (design §6.14) play asks them of the game's host whole ([`read`], [`Read`]: the `Host` seam's
-//! G read `Host::artifact_held`, `MCL-STUB-106`), `h3-map-view hero` of its own engine.
+//! G read `Host::artifact_held`, `MCL-STUB-106`), `h3-map-view hero` of its own engine. Since E24
+//! M6 T4b2b (design §6.18) the meeting's too, an artifact held off one hero dropped on either
+//! ([`takes_onto`], [`refusal_onto`]) and given to the visitor at the close ([`back_to`],
+//! [`give_back_to`]): `h3-map-view meeting` of its own engine.
 
 use h3_contracts::{HeroId, PlayerId};
 use h3_game::{GameRuleset, GameState, Viewer};
@@ -89,16 +92,32 @@ pub fn view(
 /// position's artifact going back to that place, the original's swap through the cursor).
 #[must_use]
 pub fn takes(state: &GameState, rules: &GameRuleset, hero: u16, held: &Held) -> Vec<u16> {
-    let Some(details) = state.hero(HeroId::new(hero)) else {
+    takes_onto(state, rules, (hero, hero), held)
+}
+
+/// The engine's worn positions of hero `onto` that take the artifact `held` off hero `off`,
+/// ascending (the meeting's, T4b2b: `hero_can_replace_artifact` 0x4E2840 on the hero dropped on,
+/// `swap_worn_refresh` 0x5AEF00): each where the engine's move between the two heroes goes
+/// (`h3_heroes::check_move` with the receiving hero), the same hero's as [`takes`].
+#[must_use]
+pub fn takes_onto(
+    state: &GameState,
+    rules: &GameRuleset,
+    (off, onto): (u16, u16),
+    held: &Held,
+) -> Vec<u16> {
+    let (Some(from), Some(details)) = (state.hero(HeroId::new(off)), state.hero(HeroId::new(onto)))
+    else {
         return Vec::new();
     };
+    let to = (off != onto).then_some(details);
     (0..details.worn.len())
         .filter(|&p| {
             let move_ = ArtifactMove {
                 from: place(held.place),
                 to: Place::Worn(Position(p)),
             };
-            check_move(details, None, rules.core(), move_).is_ok()
+            check_move(from, to, rules.core(), move_).is_ok()
         })
         .filter_map(|p| u16::try_from(p).ok())
         .collect()
@@ -117,9 +136,24 @@ pub fn lit(takes: &[u16], held: &Held, positions: &[u16; POSITIONS]) -> [bool; P
 /// off the backpack always goes back).
 #[must_use]
 pub fn refusal(state: &GameState, rules: &GameRuleset, hero: u16, held: &Held) -> Option<Refusal> {
-    let details = state.hero(HeroId::new(hero))?;
+    refusal_onto(state, rules, (hero, hero), held)
+}
+
+/// Why hero `onto`'s backpack refuses the artifact `held` off hero `off` (the meeting's, T4b2b:
+/// `swap_backpack_click` 0x5AFAFA, `hero_give_backpack_artifact` on the hero dropped on): its
+/// backpack full, then a war machine; the same hero's as [`refusal`] (one held off its own
+/// backpack always goes back).
+#[must_use]
+pub fn refusal_onto(
+    state: &GameState,
+    rules: &GameRuleset,
+    (off, onto): (u16, u16),
+    held: &Held,
+) -> Option<Refusal> {
+    let source = state.hero(HeroId::new(off))?;
+    let details = state.hero(HeroId::new(onto))?;
     let from = place(held.place);
-    if matches!(from, Place::Backpack(_)) {
+    if off == onto && matches!(from, Place::Backpack(_)) {
         return None;
     }
     let most = rules
@@ -133,9 +167,14 @@ pub fn refusal(state: &GameState, rules: &GameRuleset, hero: u16, held: &Held) -
         from,
         to: Place::Backpack(details.backpack.len()),
     };
-    check_move(details, None, rules.core(), move_)
-        .is_err()
-        .then_some(Refusal::Large)
+    check_move(
+        source,
+        (off != onto).then_some(details),
+        rules.core(),
+        move_,
+    )
+    .is_err()
+    .then_some(Refusal::Large)
 }
 
 /// Where the artifact `held` off `hero` goes back at the screen's close (`hero_screen_destroy`
@@ -149,14 +188,28 @@ pub fn back(
     hero: u16,
     held: &Held,
 ) -> Option<ArtifactPlace> {
-    let id = HeroId::new(hero);
+    back_to(state, rules, (hero, hero), held)
+}
+
+/// Where the artifact `held` off hero `off` goes when given to hero `to` (the meeting's close,
+/// T4b2b: `swap_manager_close` 0x5AED20, `hero_give_artifact` 0x4E3070 on the visitor, whichever
+/// hero it is off): the first worn position of `to` that takes it (the hero without it when it is
+/// `off`, [`back`]), else that backpack's end; none when `off` holds nothing there.
+#[must_use]
+pub fn back_to(
+    state: &GameState,
+    rules: &GameRuleset,
+    (off, to): (u16, u16),
+    held: &Held,
+) -> Option<ArtifactPlace> {
+    let id = HeroId::new(off);
     let from = place(held.place);
     let copy = state.artifact_off(rules, id, from)?;
-    let details = copy.hero(id)?;
     let artifact = state.hero(id).and_then(|d| match from {
         Place::Worn(p) => d.worn.get(p.0).copied().flatten(),
         Place::Backpack(i) => d.backpack.get(i).copied(),
     })?;
+    let details = copy.hero(HeroId::new(to))?;
     Some(
         first_position(details, rules.core(), artifact.artifact).map_or_else(
             || ArtifactPlace::Backpack {
@@ -173,13 +226,27 @@ pub fn back(
 /// ([`back`]'s place): none where it is already.
 #[must_use]
 pub fn give_back(hero: u16, held: &Held, to: ArtifactPlace) -> Option<GameCommand> {
-    (to != held.place).then_some(GameCommand::Manage {
+    give_back_to((hero, hero), held, to)
+}
+
+/// The engine's move of the artifact `held` off hero `off` to place `to` of hero `onto` (the
+/// meeting's close, [`back_to`]'s place): none where it is already.
+#[must_use]
+pub fn give_back_to(
+    (off, onto): (u16, u16),
+    held: &Held,
+    to: ArtifactPlace,
+) -> Option<GameCommand> {
+    (off != onto || to != held.place).then_some(GameCommand::Manage {
         manage: Manage::Artifact {
             from: ArtifactAt {
-                hero,
+                hero: off,
                 place: held.place,
             },
-            to: ArtifactAt { hero, place: to },
+            to: ArtifactAt {
+                hero: onto,
+                place: to,
+            },
         },
     })
 }

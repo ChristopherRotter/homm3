@@ -1923,3 +1923,109 @@ every number its timeline holds), no `drawn = false` left; the guild's two book 
   situation, town and seed replayed with its first click alone at 251 (`town_frames::book_still`),
   drawn with the default cursor at the kept pointer: both exact.
 - **Not drawn yet:** play (T5d); the guild's spells learnt at its end (nothing on the screen).
+
+### 7.35 The fort's window and the Mage Guild in play (M7 T5d1, 2026-12-09)
+
+T5d cut by the user at its start: **T5d1** both windows on the town screen in play and the spell
+book bought, a hire's click its notice; **T5d2** every hire through M6's recruit dialog over the town
+screen and the fort (MCL-Q308's close), its play games.
+
+- **The facts** (`h3_map_view::town::played`): `fort` (the rows by `fort::view_rows`, shared with
+  the stills and the replay since T5c1's `town_window::fort_rows` moved there: the counts and the
+  Portal the view's, the growths the engine's of the buildings shown, MCL-Q303's inputs none; the
+  standing set the title's; the viewer's colour) and `guild` (the slots the engine's `guild::slots`
+  of the buildings shown, none for rules without the town part's parameters; the spells the view's
+  `TownBuildings::guild`, the engine's own draw: play shows what the engine teaches, where the
+  replay keeps the original's; the Aurora the view's). Both read the town as `hall` does (one
+  helper, `Viewed`: the town, its buildings shown, its faction's code and record, the engine's town
+  of its built and forbidden sets).
+- **The book's offer** (`played::book_offer`, `mage_guild_open`'s test as the engine's
+  `guild::offers`): to the visitor, else the garrison hero; offered when its details are the
+  viewer's and it wears no spell book (a worn artifact of the `spell_book` effect, or a worn
+  combination with such a part), the question when the treasury pays the rules' price
+  (`spell_book_price`: the original's 500 gold), the poor box below. *Provisional* (the agent's,
+  M7's review list): **no offer in an ally's town** (the engine sells an ally's visitor nothing,
+  TD-11), as MCL-Q306's hall offers nothing there; the original offers it to the current player.
+- **Hosted** (`h3_map_client::town_play`): the windows' art of the town's faction
+  (`Halls::windows`: the layout's `[fort]` and `[guild]`, the hall icons, the kingdom bar; given at
+  the opening and again at each switch, `Screen::give_windows_kit`); `Ask::Fort` and `Ask::Guild`
+  answered from the view (`Given::Fort` with each row's DEF's groups decoded, `Given::Guild` with the
+  offer); a fact that does not read leaves the click to the notice. The rows' groups from the
+  viewer's own generator seeded by the time at the opening (`Screen::seed`; the original's `rand()`
+  is the game's, never the engine's). Drawn by `Kit::compose_window` (the window, the kingdom bar
+  from the view's treasury, a box over it), every press over a window taken at its release.
+- **The purchase** (`Ask::BuyBook`, the offer's Yes): `TownCommand::BuySpellBook` through the
+  session (the engine gives the book, takes the price and teaches the guild's spells at once, E09
+  §12: the report tells the hero's spells before and after); the facts after it the view's (both
+  bars' treasury) with no change of the screen's (the guild opens with the facts it kept). A
+  refusal is told and the guild opens all the same (*provisional*: the offer's own test is the
+  engine's, so none is expected).
+- **The question's buttons** (play's input): the model takes the offer's keys alone (Enter Yes,
+  Escape No, as recorded); a press on its Yes gives Enter, on its No Escape, elsewhere nothing
+  (`Kit::popup_button`: the box's own layout), each key's release at the button's release. An OK
+  box takes any press as its OK (Enter), as before.
+- **A hire's click** (a dwelling's, a horde's, a fort's row's or the Portal's, left or right): its
+  notice (`Notice::TownWindow`, `MCL-STUB-7` narrowed to it and the buildings of T6), the input
+  dropped; over the fort an OK box over the window, the fort the topmost again at its OK (the
+  model's `window_box_gone` names the window it returns to).
+- **The map at the close:** nothing new to tell: the close's `TownAfter` gives the resources (the
+  book's price spent), the hero's book shows in the status window (its spell points).
+- **Played:** `map/games/town-windows.window.txt` (`castle-mixed`: the fort's rows from the view, a
+  row's and a dwelling's notice, the guild with the engine's spells, a spell's box) and
+  `town-book.window.txt` (`castle-book`: the offer, Yes by its button, the guild with 19 500 gold,
+  the map with Orrin's spell points and 19 500 gold); every frame read back exact and every change
+  the headless loop's; the seven earlier town games too.
+- **Left** (T5d2): the hires (the dwellings', the hordes', the fort's rows', the Portal's) through
+  M6's recruit dialog, a town's dialog closed after a purchase (MCL-Q308), the fort's count again
+  at its next step, the map at the close (the garrison's and the visitor's armies).
+
+### 7.36 The hires in play (M7 T5d2, 2026-12-09)
+
+Taken whole by the user (offered cut at the town screen's hires against the fort's). Every hire
+of the town screen goes through M6's recruit dialog in play: a dwelling's and a horde's from the
+screen, a fort's row's (left or right) and the Portal's from the fort's window.
+
+- **The dialog without its session** (`h3_map_client::recruit_play::Recruit`): the recruit dialog
+  of M6 T2b holds no session now; each call lends it (`open(&dyn Session, ..)`, `input(&mut dyn
+  Session, ..)`), as `hero_play::HeroScreen` does, so the town screen, which holds the session,
+  hosts it. The map's `Hosted` is the dialog with its session (its own clock: the cards stepped
+  100 ms on); over the town screen the cards step when the screen's shared frames' deadline moves
+  (`Recruit::step_at`: the creature dialog's tick, design §7.22, `town-frames`' `Hire::tick`), the
+  first telling only kept (the cards stand at the opening). Its draws are the kit's to draw
+  (`Recruit::draws`, as the replay's `Hire`), the no-room box and a card's creature dialog among
+  them.
+- **The way in** (`town_play::Hosted::hire_open`): the model's `Ask::Hire` of the original id (a
+  dwelling 30 to 43, a horde, a fort's row's building, the Portal's 22) sends
+  `TownCommand::Recruit` of its index in the faction's record through the session; a horde the
+  engine refuses would try its creature level's dwelling (the replay's order; the engine took the
+  Griffin Bastion itself). The dialog laid out from the view waits for the model's
+  `Window::Hire` (the click's or the press's), then is hosted. A refusal or a dialog that does not
+  lay out is told in the report and the model's window closed at once (*provisional*: no box), an
+  open decision then closed.
+- **While it shows:** every window event is the dialog's (its typed digits too: `Dialog::types`),
+  the model played to it with the mouse's point alone (its window takes no other); its change
+  marks the model's (`window_changed`); the model's own state draws the parent's Exit disabled and
+  the default cursor (T5c2); a held creature dialog hides the cursor.
+- **A town's dialog after a purchase** (MCL-Q308 (a), now in play too): a taken `Buy` of a town's
+  source (`HireSeen::Town`) whose hire the engine keeps open (two creatures) sends its `Close` at
+  once; a one-creature source (a dwelling without its upgrade, a horde, the Portal) the engine
+  closes itself.
+- **Its close** (`hire_closed`): after a purchase over the fort the fort's facts again from the view
+  (`played::fort`: the row's count, drawn at the fort's next step by the model), then the town's
+  facts after it from the view (the bars, both resource bars' treasury; `give_after`, shared with
+  the moves' `sent`), then the model's `window_closed` with the purchase (the fort or the town the
+  topmost, the hover at the mouse); without one the model's close alone.
+- **The right button** over the fort's window and the guild (`input_of`: `Key::RightButton`'s
+  press and release at the mouse the window's events left): a row's press opens its hire as a left
+  one (recorded, `fort-right`), a spell's held box; the town screen's held boxes stay out of play
+  (*provisional*). `h3play.py`'s `rclick x y` presses the right button.
+- **The map at the close:** nothing new: `TownAfter` already tells the heroes' status windows with
+  their armies and the towns' garrisons, the resource bar (design §7.24, §7.30).
+- **Played:** `map/games/town-hire.window.txt` (`castle-mixed`: the upgraded Guardhouse's hire,
+  Max, Recruit, closed after the purchase, 14 Halberdiers in the garrison and 18 950 gold; the Upg.
+  Training Grounds' hire closed by Close), `town-fort-hire.window.txt` (`castle-mixed`: the
+  Halberdiers' row by the left button, Max, Recruit, the fort's row at 0 and 18 950 gold; by the
+  right button, Close), `town-horde.window.txt` (`castle-horde`: the Griffin Bastion's seven
+  Griffins), `town-portal.window.txt` (`dungeon-portal`: the Portal's 14 Pikemen, its row at 0);
+  `town-windows.window.txt` without its two hire notices (the hires' own games now); every frame
+  read back exact and every change the headless loop's, the earlier town games too.

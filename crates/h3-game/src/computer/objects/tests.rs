@@ -768,6 +768,7 @@ fn the_class_comes_from_the_kind() {
         (ObjectKind::Message { leaves: false }, Class::Other),
         (ObjectKind::SeaGround, Class::Other),
         (ObjectKind::Hole, Class::Other),
+        (ObjectKind::Obelisk, Class::Obelisk),
         (ObjectKind::RandomDwelling, Class::Other),
         (ObjectKind::SubterraneanGate, Class::Other),
         (ObjectKind::Tavern, Class::Other),
@@ -2467,4 +2468,43 @@ fn an_allys_hero_is_worth_nothing() {
     let state = shared(&rules, |s| s.players[1].team = 0);
     let blue = state.adventure().hero(HeroId::new(1)).unwrap().pos;
     assert_eq!(Case::new(&state, &rules).value(blue, 0).0, 0);
+}
+
+// covers: CPU-OBJ-013
+#[test]
+fn an_obelisk_is_worth_the_grail_over_the_obelisks_until_marked_or_the_target_is_the_grail() {
+    use crate::computer::grail::{Grail, tests as grail};
+    let rules = grail::rules();
+    // The fixture's Obelisks are the objects 2 (on (0, 2)) and 3 (on (9, 9)), after its towns.
+    let (near, far) = (2, 3);
+    let obelisk = |case: &Case<'_>, index| case.ask(|a| visits::obelisk(a.asked, index));
+    let fresh = grail::game(&rules, 1, |_| {});
+    let case = Case::new(&fresh, &rules);
+    let whole = case.ask(|a| {
+        let weights = (a.asked.record, a.asked.hero.weights);
+        let heroes = artifacts::players_heroes(&fresh, &rules, weights, (RED, &[]));
+        let grail = h3_heroes::ArtifactInstance::from(super::super::towns::GRAIL);
+        artifacts::value_to_player(&heroes, grail)
+    });
+    // Two numbered, neither marked: half the Grail's value to the player each.
+    assert!(whole >= 10);
+    assert_eq!(
+        (obelisk(&case, near), obelisk(&case, far)),
+        (whole / 2, whole / 2)
+    );
+    // The object value's class 57 is it (CPU-OBJ-001).
+    assert_eq!(case.value(Pos::new(9, 9, 0), 300), (whole / 2, 300));
+    // Red's team marked the one on (0, 2): 0 there.
+    let mut marked = fresh.clone();
+    grail::visit(&rules, &mut marked);
+    let mut case = Case::new(&marked, &rules);
+    assert_eq!((obelisk(&case, near), obelisk(&case, far)), (0, whole / 2));
+    // The target the Grail's own tile, or no Grail buried: 0.
+    case.record.grail = Grail {
+        target: marked.adventure().map().grail(),
+        visited: 1,
+    };
+    assert_eq!(obelisk(&case, far), 0);
+    let none = grail::game(&rules, 1, |setup| setup.map.grail = None);
+    assert_eq!(obelisk(&Case::new(&none, &rules), far), 0);
 }

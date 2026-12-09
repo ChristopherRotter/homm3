@@ -169,6 +169,10 @@ pub trait Host {
     /// What the game is made of (W; `GameJoined`'s manifest): a record's header's.
     fn manifest(&self) -> &GameManifest;
 
+    /// The game's id (W; `GameJoined`'s game, E24 M8 T4c): a record's header's; the in-process
+    /// host's [`GAME`].
+    fn game(&self) -> u32;
+
     /// The host's own steps after a seat's call (H), their frames to `told`: in-process a
     /// computer's attack on a human refused (`MCL-STUB-13`), the battle sides no human plays
     /// played, the computers' turns ended (`MCL-STUB-5`). A server takes its own before it
@@ -197,6 +201,26 @@ pub trait Host {
     /// goes back at the close; none for a hero not its own or holding nothing there. No query
     /// asks it over the wire (stub: `MCL-STUB-106`).
     fn artifact_held(&self, player: PlayerId, hero: u16, held: &Held) -> Option<Read>;
+
+    /// The battle seat's own number of a seat's answer numbered `seq` (H; E24 M8 T4b): the
+    /// in-process host plays a battle seat's command with the seat's own number ([`Host::play`]),
+    /// so its answers echo it; a server's connection numbers it in the seat's one sequence and gives
+    /// the battle seat's back, so that the battle client's seat finds its answer.
+    fn seat_number(&self, seq: u32) -> u32;
+
+    /// Whether each call tells its frames whole (H; E24 M8 T4b): the in-process host tells every
+    /// frame of a command in the call that played it; a server's connection tells what came so
+    /// far, a battle's start perhaps without the `Snapshot` that follows it.
+    fn whole(&self) -> bool;
+
+    /// Waits up to `within` until the host told something of its own accord (H; E24 M8 T4b):
+    /// another seat's command, the server's clock, a battle's other side. `false` at once for a
+    /// host that tells nothing of its own accord (the in-process host: every frame answers a call
+    /// here).
+    ///
+    /// # Errors
+    /// Nothing came within `within`, a ping neither; the connection ended.
+    fn wait(&self, within: std::time::Duration) -> Result<bool, String>;
 
     /// Auto Combat's request `auto` for `player`'s side, numbered `seq` (G: E24 M5 T6d; no wire
     /// for it, MCL-Q98): its command played as the player's with that number, its frames to
@@ -781,6 +805,10 @@ impl Host for Local<'_> {
         self.session.manifest()
     }
 
+    fn game(&self) -> u32 {
+        GAME
+    }
+
     fn settle(&mut self, told: &mut Vec<Told>) -> Result<(), String> {
         self.duels()?;
         self.sides(told)?;
@@ -795,6 +823,18 @@ impl Host for Local<'_> {
 
     fn deadline(&self) -> Option<u64> {
         self.session.deadline()
+    }
+
+    fn seat_number(&self, seq: u32) -> u32 {
+        seq
+    }
+
+    fn whole(&self) -> bool {
+        true
+    }
+
+    fn wait(&self, _within: std::time::Duration) -> Result<bool, String> {
+        Ok(false)
     }
 
     fn artifact_held(&self, player: PlayerId, hero: u16, held: &Held) -> Option<Read> {

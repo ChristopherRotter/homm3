@@ -1,8 +1,8 @@
 use h3_game::GameRuleset;
 
 use super::*;
-use crate::hot_seat::UNLIMITED;
 use crate::hot_seat::tests::hero;
+use crate::hot_seat::{HotSeat, UNLIMITED};
 use crate::play::tests::{AMBUSH, MapFile, PEASANTS, TWO, peasants};
 use crate::play::{Game, begin};
 
@@ -144,7 +144,8 @@ fn a_line_out_of_turn_or_out_of_reach_stops_the_script() {
     );
     assert_eq!(
         error("0 to 0 30,30,0"),
-        "line 1 (colour 0): hero 0 does not reach 30,30,0 today"
+        // E24 M8 T4b: with the nearest tile it reaches, for a script written anew.
+        "line 1 (colour 0): hero 0 does not reach 30,30,0 today (its nearest today: 6,6,0)"
     );
     assert_eq!(error("5 end-turn"), "line 1: player 5 is no human");
     assert_eq!(error("0 auto"), "line 1 (colour 0): no battle is held");
@@ -378,10 +379,11 @@ fn judgement_day_s_game_plays_to_day_8_and_is_the_engine_s_replay() {
     // engine's rules or of play's input), the window file is run again (the map-client TRAPS'
     // "A game by hand"). E24 M8 T3a: moved on `master` since #1532 (the same with T3a's change
     // undone), pinned from the script's replay; E24 M6 T3c2b1: the window file's run repeated,
-    // the same hash.
+    // the same hash; E24 M8 T4c: moved on `master` by E12 T14a's state hash v34 (#1575), the window
+    // file's run repeated.
     assert_eq!(
         verified(&hot, &game, &rules),
-        (128, 8, 0xf52e_ed30_82ca_9bf6)
+        (128, 8, 0x278e_848b_4b4d_332a)
     );
     let bytes = std::fs::read(&map).unwrap();
     for k in 0..2 {

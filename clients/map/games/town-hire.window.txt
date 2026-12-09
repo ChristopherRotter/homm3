@@ -1,0 +1,45 @@
+# E24 M7 T5d2 (design-m7 §7.36): a dwelling's hire on the town screen in play, on the town set's
+# `castle-mixed` situation's map (Red's Castle Ashford with a Fort and its dwellings in every
+# state, no hero in it): write it with `h3-map-view situation map/town/situations/castle-mixed.toml
+# --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run clients/map/games/town-hire.window.txt
+# --map <m>.gz`. Ashford opened from the town list; the upgraded Guardhouse's hire (M6's recruit
+# dialog over the screen, its Exit disabled), Max, Recruit: the town's two-creature dialog closes
+# after the purchase (MCL-Q308: its Close sent), the garrison's new stack and both bars' treasury
+# from the view; the Upg. Training Grounds' hire closed by Close (nothing bought); the town's Exit,
+# the map. Points at scale 1 (the recorded `town-hire`'s): the town list's first slot (771, 228),
+# the upgraded Guardhouse (336, 120), the dialog's Max (309, 345), Recruit (387, 345) and Close
+# (465, 345), the Upg. Training Grounds (228, 226), the town's Exit (760, 555).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+# Ashford chosen, then its slot again: the town screen
+click 771 228
+wait 1
+click 771 228
+wait 1.5
+shot town-open
+# the upgraded Guardhouse: its hire over the screen
+click 336 120
+wait 1
+shot hire
+# Max, then Recruit: the dialog closes, the garrison's new stack
+click 309 345
+wait 0.5
+shot hire-max
+click 387 345
+wait 1
+shot hire-bought
+# the Upg. Training Grounds: its hire, closed by Close
+click 228 226
+wait 1
+shot hire-two
+click 465 345
+wait 1
+shot hire-closed
+# the town's Exit: the map
+click 760 555
+wait 1.5
+shot map-back
+quit

@@ -4895,6 +4895,96 @@ numeric  = "integer"
   note       = "Census (h3-map's original_data, E12 T9): the 160 shipped maps import; typed 99 128 objects of 122 classes, scenery 278 559 of 37, listed 763 of 5, heroes 284 of 2, boats 118, the Grail 21, nothing else. Regression tests: crates/h3-map/src/tests/import.rs (the_class_rule_sorts_every_class, scenery_is_the_ruleset_s), crates/h3-adventure/src/ruleset/tests/scenery.rs, crates/h3-pack-adventure/src/tests.rs (the_base_pack_names_the_scenery)."
 
 [[rule]]
+id       = "ADV-QST-001"
+title    = "The quest record: a Seer's Hut's or a Quest Guard's quest, held per object, its state per quest"
+context  = "adventure"
+status   = "implemented"
+summary  = "A Seer's Hut (the original's class 83; the base pack's `base:seer_hut`, the kind `SeerHut`, tag 55) is entered and not visited from above (class 83 on neither object_classes_not_entered 0x63AA58 nor object_classes_from_above 0x63AB00); a Quest Guard (class 215; `base:quest_guard`, the kind `QuestGuard`, tag 56) is visited from a neighbour and from above (on both lists), blocking as a border guard: the part refuses a type of either kind with another footprint (E12 T14a, adventure part v32; E12's increment 2 design note section 18; ADR-0016 points 1 and 4). Neither has an owner or a parameter. **The static part** (ADR-0016 point 1): each object holds its quest or none (`Holds::Quest`, `QuestSetup`): the mission (one of the format's nine, `Mission`), the deadline (the last valid day counted from 1, or none: every shipped map's) and, for a hut, the reward as a reward record of exactly one part (ADV-RWD-001's record; `RewardRecord::parts`) or none for a reward of nothing; a guard never holds a reward. The build refuses (E12 decision 47; `SetupError::Holds`) a quest on an object of another kind, another holding on a quest object, and a quest the original reads otherwise: a level, a count or an amount above i32::MAX (the original's signed reads), a primary skill above 127 (its i8), a duplicate in a list, an artifact not the ruleset's or one a hero may not hold without a spell (so the Spell Scroll, which the original's take refuses) or a war machine's, a creature not the ruleset's or a war machine, a count or amount of 0, resources out of the core's order, a hero type not the ruleset's, a player past the game's players, a hut's reward of no part, of two or more, or one invalid as a Pandora's Box's (a guard's reward of any kind). An empty list is kept, as the format's count allows (the original's artifacts and creatures checks then never pass, 0x56F800 and 0x570760). A defeat mission names a placed hero by its `HeroId` or a wandering monster by its object index (none when the map's identifier names none: a quest nothing meets, decision 47), checked at the build by ADV-QST-009 (E12 T14b). The map's three texts are the map's, not the engine's. **The dynamic part** (the adventure state hash v34; `AdventureState::quest`): one entry per quest object, every Seer's Hut and Quest Guard of the static map in object order (`StaticMap::quests`), a block the forks share and none for a map without one: whether the quest is held (true when the object holds a quest, cleared for everyone at its completion, E12 T15), the players whose heroes visited it (a bit per player id, not per team; set by the visit, T15) and a defeat mission's record (`QuestRecord`: a hero mission's players, one bit each; a monster mission's first player or none; nothing for the other seven missions; set by ADV-QST-008, T16). The check on a visiting hero is ADV-QST-002 (E12 T14b); the visits (ADV-QST-004, -006, -007), the takes and the reward (ADV-QST-003, -005) and the defeat records (ADV-QST-008) come with E12 T15 and T16; until then a step onto a quest object's entrance is refused as an unbuilt visit's (ADV-OBJ-003), and the import types neither class (E12 T19)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E12-objects.md section 1.2; E12's increment 2 design note section 18): quest_create 0x573240 builds a quest of type 1 to 9 on quest_init 0x56CB80, one per object; each type's map load (vtable +0x30: 0x56EDF0, 0x56DE90, 0x56FEA0, 0x571BB0, 0x572230) and quest_base_map_load 0x56CE50 (the deadline as an i32, then the three texts); the checks read the level, the amounts and the primary skills signed (0x56D490, 0x5717B0, 0x56DA70); the Seer's colour bits and the defeat records at +0x48 and +0x4C; class 215 on object_classes_not_entered 0x63AA58 and object_classes_from_above 0x63AB00, class 83 on neither"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "lib/mapObjects/CQuest.cpp (CQuest, CGSeerHut, CGQuestGuard: the quest per object, the players who visited it); lib/mapping/MapFormatH3M.cpp (readQuest, readSeerHut)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/mapObjects/CQuest.cpp"
+  retrieved  = "2026-12-06"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Seer's Hut and Quest Guard: each holds one quest any player's hero may complete; a Quest Guard blocks until its quest is completed"
+  url        = "https://heroes.thelazy.net/index.php/Seer's_Hut"
+  retrieved  = "2026-12-06"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E12 decisions 12 to 14, 46, 47 (ADV-Q70, ADV-Q73); E12's increment 2 design note sections 18, 19, 24, 28; ADR-0016 points 1 and 4 as amended by E12 T13"
+  confidence = "high"
+  note       = "Census (survey E12-objects.md section 1.3): 265 Seer's Huts on 66 shipped maps and 114 Quest Guards on 31, every quest within the build's checks; typed at the import by E12 T19. Regression tests: crates/h3-adventure/src/state/tests/quests.rs, crates/h3-adventure/src/ruleset/tests/quests.rs, crates/h3-pack-adventure/src/tests.rs (the base pack's two types)."
+
+[[rule]]
+id       = "ADV-QST-002"
+title    = "The nine missions' check on a visiting hero"
+context  = "adventure"
+status   = "implemented"
+summary  = "Whether a hero meets a quest's mission is one pure function of the quest's record, its state and the hero's facts (E12 T14b; E12's increment 2 design note section 19; `QuestSetup::met`, `AdventureState::quest_met`, `QuestVisitor`: the hero's player, its details from the game's store, its army, its player's resources read from the game's treasury), which the visit (E12 T15), the computer's search and its value (T18) share; neither the deadline nor whether the quest is still held is part of it. Level: the hero's level at least the mission's. Primary skills: each of the four as the adventure map reads it (HER-ADV-001's `primary_skills`: worn artifacts included, held to the ruleset's bounds, the original's 0 to 99 with Spell Power and Knowledge at least 1) at least the mission's, so a skill asked above 99 is never met. Defeat a hero: the hero's player's bit in the quest's record; defeat a monster: the record's player is the hero's (the records are ADV-QST-008's); neither when the identifier named nothing (ADV-QST-009). Artifacts: a list of at least one, each type worn or in the backpack; a part inside a worn assembled combination is neither (D-95, E12 decision 13: the combination is one artifact). Creatures: a list of at least one, each type's count in the army (that exact type, its stacks summed) at least the listed count, and the take leaves a creature (A-68, E12 decision 12, `exploit-fix`: the army left after the take is the army's total less the listed counts, at least 1) unless the reward is creatures, which then join the emptied army; a Quest Guard has no reward, so it always needs one creature beyond the mission (the original's side, the whole army taken, is `ADV-QUIRK-77`'s ledger row, E12 T15). Resources: each listed amount at most the player's (a kind the treasury lacks counts 0); an empty list is met. Be a hero: the hero's type is the mission's. Be a player: the hero's player is the mission's."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E12-objects.md section 1.2, the table of vtable slot +8): 0x56D490 (hero +0x55 against +0x40, signed), 0x56DA70 (each skill's +0x476 byte, above 99 counted 99, at most 0 counted 0, Spell Power and Knowledge at least 1, against the quest's i8), 0x56E3E0 (the owner's bit in +0x48), 0x56EBD0 (+0x4C equals the owner), 0x56F800 (a non-empty list, each id hero_has_artifact 0x4D91B0 over the 19 body positions and 64 backpack places), 0x570760 (a non-empty list, each type's army_count_of_type 0x44ADC0 at least its count), 0x5717B0 (the owner's seven at game +0x20B6C, signed), 0x571F00 (hero +0x1A equals +0x40), 0x5724F0 (the owner equals +0x40); the take 0x5707C0 may clear every slot (A-68)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "lib/mapObjects/CQuest.cpp (CQuest::checkQuest; h3BugQuestTakesEntireArmy off: a creatures mission needs one creature beyond it unless the reward gives creatures); lib/rewardable/Limiter.cpp (Limiter::heroAllowed counts a combination's parts: not followed, D-95)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/mapObjects/CQuest.cpp"
+  retrieved  = "2026-12-06"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E12-batch-MOB-1c.md (E12 T10): MOB-1-1, a hero wearing the assembled Admiral's Hat at a Seer asking for the Sea Captain's Hat gets the progress text (the part not seen, D-95); MOB-1-2, a Seer asking for the hero's whole army takes it all (A-68, the original's side)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E12 decisions 12, 13, 51 (ADV-Q70, ADV-Q73); E12's increment 2 design note sections 19 and 20; ADR-0013 point 2 (the hero's facts from h3-heroes)"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-adventure/src/state/tests/quests.rs (the_nine_checks_read_the_visiting_hero_its_army_and_its_player_s_resources, a_defeat_mission_is_met_by_the_players_its_record_holds_once_its_target_was_found)."
+
+[[rule]]
+id       = "ADV-QST-009"
+title    = "A quest's identifiers resolved and checked at the build"
+context  = "adventure"
+status   = "implemented"
+summary  = "The build checks what a quest names (E12 T14b; E12's increment 2 design note section 24, E12 decision 47; `SetupError::Holds` with the quest object's index): a defeat-a-hero mission's `HeroId` is one of the setup's placed heroes (ADR-0015 point 4, as E10's goal 5; the record keeps its type, a random hero's drawn one, through a defeat and a re-hire, and the defeats match that type, ADV-QST-008); a defeat-a-monster mission's object index is a wandering monster of the static map (a random monster's object, whose creature the build draws in place; the original keeps its tile); a be-a-player mission's player is one of the game's; a be-a-hero mission's type is the ruleset's (ADV-QST-001's static check). A defeat mission whose map identifier names nothing holds none and is kept: the quest stays held and in the logs, and its check is never met (ADV-QST-002), as the original's. The import resolves the map's identifiers to these (E12 T19)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E12-objects.md section 1.2, 'The identifiers'): after new_game_heroes 0x4C0054 to 0x4C0078 each quest's slot +0x38 runs; type 3 quest_hero_resolve 0x56E6F0 seeks hero records 155 down to 0 whose +0x1E equals the map's identifier, its type into +0x44 or -1; type 4 quest_monster_resolve 0x56EF20 asks object_identifier_position 0x4CEF10 for the monster's packed tile, not found all ones; not found: a quest no hook can meet"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "lib/mapping/MapFormatH3M.cpp (readQuest: the hero's and the monster's identifiers); lib/mapObjects/CQuest.cpp (CQuest::checkQuest's destroyedObjects)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/mapObjects/CQuest.cpp"
+  retrieved  = "2026-12-06"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E12 decisions 47, 51 (ADV-Q73); E12's increment 2 design note section 24; E10's goals 5 and 7 (GAM-VIC-001: a hero by its HeroId, a monster by its object index)"
+  confidence = "high"
+  note       = "Census (survey E12-objects.md section 1.3): 38 defeat-a-monster missions on the shipped maps, every identifier found, 24 naming a random monster; no defeat-a-hero mission. Open for E12 T19's import: a prisoner's identifier (h3_map's HeroBody is a hero's, a Prison's or a random hero's, its identifier the one quests refer to; the original seeks every hero record) is refused at the build as no placed hero; none shipped. Regression tests: crates/h3-adventure/src/state/tests/quests.rs (a_defeat_mission_names_a_hero_or_a_monster_on_the_map_or_nothing, a_quest_s_mission_is_one_the_original_reads_with_no_duplicate)."
+
+[[rule]]
 id       = "ADV-SPL-001"
 title    = "The spells cast on the adventure map, their mastery and cost"
 context  = "adventure"
