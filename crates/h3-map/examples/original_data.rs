@@ -111,7 +111,8 @@
 //! level and map, the new game's numbering checked against the census's own by entrance tile;
 //! the Grail objects by radius, the import's Grail and the new game's place checked (radius 0
 //! its object's tile, else one of the census's candidates by §6's box and its own diggable test,
-//! which the static map must give on every tile; none without an object or an Obelisk); the
+//! which the static map must give on every tile, and drawn again from known streams the census's
+//! own k-th candidate; none without an object or an Obelisk); the
 //! Grail victories, their ban of the Grail's building in every other town and the heroes placed
 //! with the Grail; each town's Grail's building and an Inferno's Castle Gate, built and forbidden
 //! as its bits say; Town Portal's bans and sources; the Holes (no Grail on one).
@@ -7959,8 +7960,10 @@ fn obelisk_census(
 /// presence buried) is the object's tile for a radius of 0, else one of the census's candidates
 /// ([`grail_candidates`]) round the object on its level, else on the other, or round the map's
 /// centre on a level holding one when the map has Obelisks and no Grail object, and none with
-/// neither; the engine's static map judges every tile as the census's own diggable test
-/// ([`diggable_tiles`]); every Hole's tile is a hole in the static map and never the Grail's.
+/// neither; drawn again from known streams ([`GRAIL_REPLAYS`]), the engine's place is the
+/// census's own draw (the level, then the k-th candidate) from a twin stream; the engine's static
+/// map judges every tile as the census's own diggable test ([`diggable_tiles`]); every Hole's tile
+/// is a hole in the static map and never the Grail's.
 ///
 /// [`StaticMap::grail`]: h3_adventure::StaticMap::grail
 fn grail_census(
@@ -8129,8 +8132,49 @@ fn grail_census(
             ));
         }
     }
+    // The draw replayed (§6's draws: the level of a map of two levels without a Grail object,
+    // then the k-th candidate when there are several): the engine's place with a known stream
+    // is the census's k-th candidate drawn from its twin, and both streams end alike.
+    let mut replay = game.adventure().clone();
+    for seed in GRAIL_REPLAYS {
+        let mut engine = h3_kernel::Rng::from_seed(seed);
+        let mut own = engine.clone();
+        replay.place_grail(part, setup.map.grail, &mut engine);
+        let below = |rng: &mut h3_kernel::Rng, n: usize| {
+            usize::try_from(rng.below(u32::try_from(n).unwrap_or(u32::MAX))).unwrap_or(0)
+        };
+        let first = match last {
+            None if levels > 1 => below(&mut own, levels),
+            _ => centre.2,
+        };
+        let passes = [first, first ^ 1].into_iter().take(levels);
+        let drawn = (passes.map(|level| (level, candidates(level))))
+            .find(|(_, tiles)| !tiles.is_empty())
+            .and_then(|(level, tiles)| {
+                let k = if tiles.len() > 1 {
+                    below(&mut own, tiles.len())
+                } else {
+                    0
+                };
+                let narrow = |n: usize| u16::try_from(n).unwrap_or(u16::MAX);
+                let (x, y) = tiles.get(k).copied()?;
+                Some(Pos::new(narrow(x), narrow(y), u8::try_from(level).ok()?))
+            });
+        let engine_place = replay.map().grail();
+        if (drawn.is_some() && engine_place != drawn) || engine != own {
+            return Err(format!(
+                "the Grail drawn with the stream {seed} at {engine_place:?}, the census's draw \
+                 {drawn:?} (the streams alike: {})",
+                engine == own
+            ));
+        }
+    }
     Ok(())
 }
+
+/// The seeds of the Grail's replayed draws ([`grail_census`]): with each the engine places the
+/// Grail again from a stream of its own, which the census's own draw must follow.
+const GRAIL_REPLAYS: [u64; 4] = [1, 2, 3, 4];
 
 /// The index of `record`'s first building with a role `role` gives.
 fn role_building(

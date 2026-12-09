@@ -3138,7 +3138,7 @@ quirks   = ["TWN-QUIRK-31"]
 
   [[rule.source]]
   kind       = "original-data"
-  ref        = "The 160 shipped maps (E09 T84's census, crates/h3-map/examples/original_data.rs; survey E09-travel-grail.md section 1): the new game's place (seed 0) on every map with a Grail object or an Obelisk: the object's tile on the 4 of radius 0; on the 17 other Grail objects' and the 106 drawn maps a candidate of section 6's box on the right level by the census's own diggable test, which the static map gives on every tile of the 160 maps (a random dwelling's tiles the resolved dwelling's); none on the 33 without; no map without a candidate (T-37)"
+  ref        = "The 160 shipped maps (E09 T84's census, crates/h3-map/examples/original_data.rs; survey E09-travel-grail.md section 1): the new game's place (seed 0) on every map with a Grail object or an Obelisk: the object's tile on the 4 of radius 0; on the 17 other Grail objects' and the 106 drawn maps a candidate of section 6's box on the right level by the census's own diggable test, which the static map gives on every tile of the 160 maps (a random dwelling's tiles the resolved dwelling's), and, the place drawn again from four known streams, the census's own draw (the level, then the k-th candidate); none on the 33 without; no map without a candidate (T-37)"
   confidence = "high"
 
   [[rule.source]]
