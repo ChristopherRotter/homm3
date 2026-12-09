@@ -24,6 +24,15 @@
 //! - **The cursor** (`dialogs::host`'s arrow): the default cursor's under the no-room box (a
 //!   message box), none under the held creature dialog (*provisional*: as a held popup's).
 //!
+//! - **Over the town screen** (E24 M7 T5d2, `docs/epics/E24-design-m7.md` §7.36): the dialog
+//!   itself is [`Recruit`], which holds no session (each call lends it), so the town screen
+//!   (`crate::town_play`) hosts it over its screen or the fort's window as the map hosts
+//!   [`Hosted`]: its cards stepped when the town's frames' deadline moves ([`Recruit::step_at`],
+//!   the screen's shared deadline) in place of its own clock, drawn by the town screen's kit
+//!   ([`Recruit::draws`]). A town's dialog closes after a purchase as the original's
+//!   (`recruit_dialog_init_town`'s +0x48 98): the engine keeps a two-creature hire open, so the
+//!   dialog sends its `Close` after the purchase (MCL-Q308, built (a)).
+//!
 //! *Provisional* (the agent's): a refusal other than the no-room one is told in play's report and
 //! the dialog drawn again from the view as it is; the session's error closes the dialog (told).
 
@@ -35,7 +44,9 @@ use h3_map_view::creature::Sources;
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::recruit::{self, After, Answer, Child, Kit, Open, Opening};
 use h3_map_view::scene::{Draw, Scene};
-use h3_protocol::wire::game::{GameCommand, GameManifest, GameObservation};
+use h3_protocol::wire::game::{
+    Answer as WireAnswer, GameCommand, GameManifest, GameObservation, HireAnswer, HireSeen,
+};
 use h3_render::Bugs;
 use h3_render::screen::Screen;
 use h3_sdl::{Event, Key};
@@ -65,23 +76,34 @@ pub(crate) struct Fixed<'a> {
     pub bugs: Bugs,
 }
 
-/// The recruit dialog hosted over play's map: the session its answers go through, the dialog,
-/// the assets it decoded, the descriptions' pictures' sizes, the cards' steps and their deadline,
-/// the mouse as the inputs left it, whether its drawing changed, how it closed and the lines it
-/// tells play's report.
-pub(crate) struct Hosted<'s, 'a> {
-    s: &'s mut dyn Session,
+/// The recruit dialog without the session its answers go through (E24 M7 T5d2: each call lends
+/// it, so the town screen hosts it too): the dialog, the assets it decoded, the descriptions'
+/// pictures' sizes, the cards' steps and their deadline (its own clock's, or the host's frames'
+/// deadline last stepped at), the mouse as the inputs left it, whether its drawing changed,
+/// whether its source is a town's (its dialog closes after a purchase) and a purchase was taken,
+/// how it closed and the lines it tells play's report.
+pub(crate) struct Recruit<'a> {
     fixed: Fixed<'a>,
     open: Open,
     batch: Batch,
     sizes: [[i32; 2]; 2],
     steps: Vec<Steps>,
     deadline: Option<u64>,
+    stepped: Option<u32>,
     mouse: [i32; 2],
     changed: bool,
+    town: bool,
+    bought: bool,
     closed: Option<Closed>,
     /// The lines for play's report.
     pub lines: Vec<String>,
+}
+
+/// The recruit dialog hosted over play's map: the session its answers go through and the dialog
+/// ([`Recruit`]).
+pub(crate) struct Hosted<'s, 'a> {
+    s: &'s mut dyn Session,
+    recruit: Recruit<'a>,
 }
 
 /// `name` decoded into `batch` from `archives` unless it is already.
@@ -110,14 +132,14 @@ fn sources<'a>(fixed: &'a Fixed<'a>, s: &'a dyn Session) -> Sources<'a> {
     }
 }
 
-impl<'s, 'a> Hosted<'s, 'a> {
+impl<'a> Recruit<'a> {
     /// The viewer's hire in the session's view `s` opened at the host's `now`, laid out with
     /// `fixed` and its assets decoded (before its first frame).
     ///
     /// # Errors
     /// No view, no hire in it, or an asset that does not decode.
-    pub(crate) fn open(s: &'s mut dyn Session, fixed: Fixed<'a>, now: u64) -> Result<Self, String> {
-        let view = hire_view(&*s)?;
+    pub(crate) fn open(s: &dyn Session, fixed: Fixed<'a>, now: u64) -> Result<Self, String> {
+        let view = hire_view(s)?;
         let mut batch = Batch::default();
         let layout = fixed.layout;
         let described = [&layout.stats.morale_described, &layout.stats.luck_described];
@@ -139,22 +161,24 @@ impl<'s, 'a> Hosted<'s, 'a> {
             Memory::new(fixed.bugs),
         )
         .ok_or_else(|| format!("no hire in the view: {:?}", view.decision))?;
+        let town = matches!(open.hire.source, HireSeen::Town { .. });
         let mut hosted = Self {
-            s,
             fixed,
             open,
             batch,
             sizes,
             steps: Vec::new(),
             deadline: None,
+            stepped: None,
             mouse: [0, 0],
             changed: true,
+            town,
+            bought: false,
             closed: None,
             lines: Vec::new(),
         };
         hosted.decode_shown()?;
         hosted.steps = hosted.card_steps(now);
-        hosted.deadline = Some(now.saturating_add(u64::from(STEP_MS)));
         Ok(hosted)
     }
 
@@ -212,13 +236,8 @@ impl<'s, 'a> Hosted<'s, 'a> {
         Ok(())
     }
 
-    /// The engine's view now, its hire the engine's projection ([`hire_view`]).
-    fn view(&self) -> Result<GameObservation, String> {
-        hire_view(&*self.s)
-    }
-
-    /// `opening` laid out over the dialog and given, its assets decoded.
-    fn give(&mut self, opening: Opening) -> Result<Answer, String> {
+    /// `opening` laid out over the dialog and given (the session `s`'s rules), its assets decoded.
+    fn give(&mut self, s: &dyn Session, opening: Opening) -> Result<Answer, String> {
         let fonts = |name: &str| {
             self.batch
                 .font(&name.to_ascii_uppercase())
@@ -227,7 +246,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
         };
         let message = &self.fixed.layout.message;
         let fonts = (fonts(&message.font)?, fonts(&message.caption_font)?);
-        let sources = sources(&self.fixed, &*self.s);
+        let sources = sources(&self.fixed, s);
         let kit = Kit {
             sources: &sources,
             stats: &self.fixed.layout.stats,
@@ -251,9 +270,10 @@ impl<'s, 'a> Hosted<'s, 'a> {
     }
 
     /// `answer` played through at the host's `now`: a window laid out over the dialog and its
-    /// assets decoded, an answer played by the session and the dialog given the engine's view
-    /// after it.
-    fn play(&mut self, mut answer: Answer, now: u64) -> Result<(), String> {
+    /// assets decoded, an answer played by the session `s` and the dialog given the engine's view
+    /// after it; a town's dialog closed after its purchase (MCL-Q308: the engine's `Close` sent
+    /// while its hire stays open).
+    fn play(&mut self, s: &mut dyn Session, mut answer: Answer, now: u64) -> Result<(), String> {
         loop {
             answer = match answer {
                 Answer::Nothing => return Ok(()),
@@ -261,18 +281,32 @@ impl<'s, 'a> Hosted<'s, 'a> {
                     self.changed = true;
                     return Ok(());
                 }
-                Answer::Open(opening) => self.give(opening)?,
+                Answer::Open(opening) => self.give(&*s, opening)?,
                 Answer::Command(command) => {
                     let GameCommand::Answer { answer: wire } = command else {
                         return Err(format!("not an answer: {command:?}"));
                     };
-                    let refused = self.s.answer(now, wire)?;
+                    let refused = s.answer(now, wire)?;
                     self.lines.push(match &refused {
                         None => format!("the recruit dialog's {wire:?} taken"),
                         Some(why) => format!("the recruit dialog's {wire:?} refused: {why}"),
                     });
-                    let view = self.view()?;
-                    let sources = sources(&self.fixed, &*self.s);
+                    let close = WireAnswer::Hire {
+                        answer: HireAnswer::Close {},
+                    };
+                    if refused.is_none() && wire != close {
+                        self.bought = true;
+                        // A town's dialog closes after a purchase (MCL-Q308, built (a)).
+                        if self.town && recruit::hire(&hire_view(&*s)?).is_some() {
+                            let closed = s.answer(now, close)?;
+                            self.lines.push(match closed {
+                                None => format!("the town's hire's {close:?} taken"),
+                                Some(why) => format!("the town's hire's {close:?} refused: {why}"),
+                            });
+                        }
+                    }
+                    let view = hire_view(&*s)?;
+                    let sources = sources(&self.fixed, &*s);
                     let after = self.open.after(&sources, &view, refused.as_deref());
                     self.changed = true;
                     match after {
@@ -288,8 +322,9 @@ impl<'s, 'a> Hosted<'s, 'a> {
         }
     }
 
-    /// `input` given to the dialog at the host's `now` (the module's documentation).
-    fn take(&mut self, input: &Input, now: u64) -> Result<(), String> {
+    /// `input` given to the dialog at the host's `now` (the module's documentation), its answers
+    /// through the session `s`.
+    fn take(&mut self, s: &mut dyn Session, input: &Input, now: u64) -> Result<(), String> {
         let scan = |code: u8, by: &str| (Scan::plain(code), by.to_owned());
         let answer = match *input {
             Input::Event(Event::Pointer(Some((x, y))), _) => {
@@ -327,65 +362,159 @@ impl<'s, 'a> Hosted<'s, 'a> {
             Input::Typed(c) => self.open.typed(c),
             Input::Event(..) => Answer::Nothing,
         };
-        self.play(answer, now)
+        self.play(s, answer, now)
     }
-}
 
-impl Dialog for Hosted<'_, '_> {
-    fn input(&mut self, input: &Input, now: u64) {
+    /// `input` at the host's `now`, its answers through the session `s` (an error told, the dialog
+    /// closed); nothing once closed.
+    pub(crate) fn input(&mut self, s: &mut dyn Session, input: &Input, now: u64) {
         if self.closed.is_some() {
             return;
         }
-        if let Err(why) = self.take(input, now) {
+        if let Err(why) = self.take(s, input, now) {
             self.lines.push(format!("the recruit dialog closed: {why}"));
             self.closed = Some(Closed::Return);
         }
     }
 
-    fn tick(&mut self, now: u64) {
-        let Some(deadline) = self.deadline else {
-            return;
-        };
-        if self.open.child().is_some() || now < deadline {
-            return;
+    /// Each card's creature stepped (none while a window shows over the dialog: its loop runs no
+    /// procedure of the dialog's); whether it was.
+    fn step(&mut self) -> bool {
+        if self.open.child().is_some() {
+            return false;
         }
         for (card, steps) in self.steps.iter_mut().enumerate() {
             steps.step();
             self.open.dialog.show(card, [steps.group, steps.frame]);
         }
-        self.deadline = Some(now.max(deadline.saturating_add(u64::from(STEP_MS))));
         self.changed = true;
+        true
     }
 
-    fn changed(&self) -> bool {
+    /// Its own clock at the host's `now` (over the map): the cards stepped once the clock reaches
+    /// the frame deadline, which then moves to the later of now and itself plus 100 ms.
+    pub(crate) fn tick(&mut self, now: u64) {
+        let Some(deadline) = self.deadline else {
+            return;
+        };
+        if now < deadline || !self.step() {
+            return;
+        }
+        self.deadline = Some(now.max(deadline.saturating_add(u64::from(STEP_MS))));
+    }
+
+    /// The host's frames' `deadline` now (E24 M7 T5d2: over the town screen, its shared deadline,
+    /// which the dialog's tick moves on): the cards stepped when it moved since last told (the
+    /// first telling only kept: the cards stand at the opening); whether they were.
+    pub(crate) fn step_at(&mut self, deadline: u32) -> bool {
+        self.deadline = None;
+        match self.stepped.replace(deadline) {
+            Some(last) if last != deadline => self.step(),
+            _ => false,
+        }
+    }
+
+    /// Whether its drawing changed since it was last drawn or its draws taken.
+    pub(crate) const fn changed(&self) -> bool {
         self.changed
     }
 
-    fn report(&mut self) -> Vec<String> {
+    /// The lines for play's report since they were last taken.
+    pub(crate) fn report(&mut self) -> Vec<String> {
         self.lines.drain(..).collect()
     }
 
-    fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
-        for draw in self.open.draws(&self.fixed.layout.player_palette) {
+    /// Its draws (the town screen's kit draws them over its screen: E24 M7 T5d2), its change
+    /// taken.
+    pub(crate) fn draws(&mut self) -> Vec<h3_ui::ui::Draw> {
+        self.changed = false;
+        self.open.draws(&self.fixed.layout.player_palette)
+    }
+
+    /// Drawn over `screen` with its own decoded assets.
+    ///
+    /// # Errors
+    /// A draw's asset is not decoded.
+    pub(crate) fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
+        for draw in self.draws() {
             h3_ui::paint::draw(screen, &draw, &self.batch, self.fixed.bugs)?;
         }
-        self.changed = false;
         Ok(())
     }
 
-    fn types(&self) -> bool {
+    /// Whether its amount's edit takes typed digits (no window over it).
+    pub(crate) fn types(&self) -> bool {
         self.open.child().is_none()
     }
 
-    fn boxed(&self) -> bool {
+    /// Whether a message box shows over it (the no-room box).
+    pub(crate) fn boxed(&self) -> bool {
         matches!(self.open.child(), Some(Child::Box(_)))
     }
 
-    fn hides_cursor(&self) -> bool {
+    /// Whether the cursor hides (a creature dialog held over it).
+    pub(crate) fn hides_cursor(&self) -> bool {
         matches!(self.open.child(), Some(Child::Held(_)))
     }
 
-    fn closed(&self) -> Option<Closed> {
+    /// Whether a purchase was taken (E24 M7 T5d2: the town screen's facts after it).
+    pub(crate) const fn bought(&self) -> bool {
+        self.bought
+    }
+
+    /// How it closed; none while it shows.
+    pub(crate) fn closed(&self) -> Option<Closed> {
         self.closed.clone()
+    }
+}
+
+impl<'s, 'a> Hosted<'s, 'a> {
+    /// The viewer's hire in the session's view `s` opened at the host's `now` over the map
+    /// ([`Recruit::open`]), its cards on its own clock (100 ms on).
+    ///
+    /// # Errors
+    /// No view, no hire in it, or an asset that does not decode.
+    pub(crate) fn open(s: &'s mut dyn Session, fixed: Fixed<'a>, now: u64) -> Result<Self, String> {
+        let mut recruit = Recruit::open(&*s, fixed, now)?;
+        recruit.deadline = Some(now.saturating_add(u64::from(STEP_MS)));
+        Ok(Self { s, recruit })
+    }
+}
+
+impl Dialog for Hosted<'_, '_> {
+    fn input(&mut self, input: &Input, now: u64) {
+        self.recruit.input(&mut *self.s, input, now);
+    }
+
+    fn tick(&mut self, now: u64) {
+        self.recruit.tick(now);
+    }
+
+    fn changed(&self) -> bool {
+        self.recruit.changed()
+    }
+
+    fn report(&mut self) -> Vec<String> {
+        self.recruit.report()
+    }
+
+    fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
+        self.recruit.draw(screen)
+    }
+
+    fn types(&self) -> bool {
+        self.recruit.types()
+    }
+
+    fn boxed(&self) -> bool {
+        self.recruit.boxed()
+    }
+
+    fn hides_cursor(&self) -> bool {
+        self.recruit.hides_cursor()
+    }
+
+    fn closed(&self) -> Option<Closed> {
+        self.recruit.closed()
     }
 }

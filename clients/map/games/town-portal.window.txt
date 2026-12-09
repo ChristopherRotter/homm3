@@ -1,0 +1,43 @@
+# E24 M7 T5d2 (design-m7 §7.36): the Portal of Summoning's hire in play, on the town set's
+# `dungeon-portal` situation's map (Red's Dungeon with all seven dwellings and the Portal holding
+# the Pikemen): write it with `h3-map-view situation map/town/situations/dungeon-portal.toml --out
+# <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run clients/map/games/town-portal.window.txt --map
+# <m>.gz`. The town opened from the town list, the Fort's window of eight rows; the Portal's row
+# pressed: its hire over the fort (one creature's dialog), Max, Recruit: the engine closes it after
+# the purchase, the fort again with the Portal's count and the kingdom bar from the view; the
+# fort's Exit by Enter, the town's (the garrison's Pikemen), the map. Points at scale 1 (the
+# recorded `fort-portal`'s): the town list's first slot (771, 228), the Fort (462, 209), the
+# Portal's row (450, 470), the dialog's Max (309, 345) and Recruit (387, 345), the town's Exit
+# (760, 555).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+# the town chosen, then its slot again: the town screen
+click 771 228
+wait 1
+click 771 228
+wait 1.5
+# the Fort: its window of eight rows
+click 462 209
+wait 1
+shot fort
+# the Portal's row: its hire over the fort
+click 450 470
+wait 1
+shot portal-hire
+# Max, then Recruit: the dialog closes, the fort again with the Portal's count
+click 309 345
+wait 0.5
+click 387 345
+wait 1
+shot portal-bought
+# the fort's Exit by Enter, then the town's
+key Return
+wait 1
+shot town-after
+click 760 555
+wait 1.5
+shot map-back
+quit

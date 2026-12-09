@@ -123,6 +123,12 @@ impl<'a> Kit<'a> {
         })
     }
 
+    /// The archives the parts are decoded from (E24 M7 T5d2: a hire's recruit dialog decodes its
+    /// own from them).
+    pub const fn archives(&self) -> &'a [LodArchive<'a>] {
+        self.archives
+    }
+
     /// The part `name` decoded, if it is not yet.
     ///
     /// # Errors

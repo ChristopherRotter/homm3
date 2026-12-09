@@ -344,7 +344,9 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   T5c1", design §7.33, 41 of 43 exact, the book's two with T5c2; T5c2 the sequences, taken
   whole, **done** 2026-12-09: the log's "M7 T5c2", design §7.34, the twelve and the book's two
   stills exact; T5d in play, cut by the user at its start: T5d1 both windows and the book bought,
-  **done** 2026-12-09: the log's "M7 T5d1", design §7.35; T5d2 the hires); T6 the town-only
+  **done** 2026-12-09: the log's "M7 T5d1", design §7.35; T5d2 the hires, taken whole, **done**
+  2026-12-09: the log's "M7 T5d2", design §7.36, MCL-STUB-7 narrowed to T6's buildings: T5
+  done); T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
@@ -637,6 +639,14 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   it), the guild's spells the engine's draw, the fort's rows' groups from the viewer's own
   generator seeded by the time, the question's Yes and No by their buttons (the model takes their
   keys), a refused purchase told with the guild opened all the same.
+- The hires in play (M7 T5d2, *provisional*; design §7.36): M6's recruit dialog split from its
+  session (`recruit_play::Recruit`, the map's `Hosted` around it) and hosted by the town screen,
+  its cards stepped at the screen's shared deadline from the viewer's own generator seeded by the
+  time; a town's dialog closed after a purchase by the client's `Close` (MCL-Q308 (a), (b)
+  recommended); a horde's `Recruit` tried before its level's dwelling (the replay's order); a
+  refused `Recruit` or a dialog that does not lay out told in the report only (the window closed
+  at once, no box); the right button taken over the fort's window and the guild alone (the town
+  screen's held boxes still not in play); `h3play.py`'s `rclick`.
 
 **M8's** (queued for its closure, T9):
 

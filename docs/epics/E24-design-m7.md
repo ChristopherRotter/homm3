@@ -1978,3 +1978,54 @@ screen and the fort (MCL-Q308's close), its play games.
 - **Left** (T5d2): the hires (the dwellings', the hordes', the fort's rows', the Portal's) through
   M6's recruit dialog, a town's dialog closed after a purchase (MCL-Q308), the fort's count again
   at its next step, the map at the close (the garrison's and the visitor's armies).
+
+### 7.36 The hires in play (M7 T5d2, 2026-12-09)
+
+Taken whole by the user (offered cut at the town screen's hires against the fort's). Every hire
+of the town screen goes through M6's recruit dialog in play: a dwelling's and a horde's from the
+screen, a fort's row's (left or right) and the Portal's from the fort's window.
+
+- **The dialog without its session** (`h3_map_client::recruit_play::Recruit`): the recruit dialog
+  of M6 T2b holds no session now; each call lends it (`open(&dyn Session, ..)`, `input(&mut dyn
+  Session, ..)`), as `hero_play::HeroScreen` does, so the town screen, which holds the session,
+  hosts it. The map's `Hosted` is the dialog with its session (its own clock: the cards stepped
+  100 ms on); over the town screen the cards step when the screen's shared frames' deadline moves
+  (`Recruit::step_at`: the creature dialog's tick, design §7.22, `town-frames`' `Hire::tick`), the
+  first telling only kept (the cards stand at the opening). Its draws are the kit's to draw
+  (`Recruit::draws`, as the replay's `Hire`), the no-room box and a card's creature dialog among
+  them.
+- **The way in** (`town_play::Hosted::hire_open`): the model's `Ask::Hire` of the original id (a
+  dwelling 30 to 43, a horde, a fort's row's building, the Portal's 22) sends
+  `TownCommand::Recruit` of its index in the faction's record through the session; a horde the
+  engine refuses would try its creature level's dwelling (the replay's order; the engine took the
+  Griffin Bastion itself). The dialog laid out from the view waits for the model's
+  `Window::Hire` (the click's or the press's), then is hosted. A refusal or a dialog that does not
+  lay out is told in the report and the model's window closed at once (*provisional*: no box), an
+  open decision then closed.
+- **While it shows:** every window event is the dialog's (its typed digits too: `Dialog::types`),
+  the model played to it with the mouse's point alone (its window takes no other); its change
+  marks the model's (`window_changed`); the model's own state draws the parent's Exit disabled and
+  the default cursor (T5c2); a held creature dialog hides the cursor.
+- **A town's dialog after a purchase** (MCL-Q308 (a), now in play too): a taken `Buy` of a town's
+  source (`HireSeen::Town`) whose hire the engine keeps open (two creatures) sends its `Close` at
+  once; a one-creature source (a dwelling without its upgrade, a horde, the Portal) the engine
+  closes itself.
+- **Its close** (`hire_closed`): after a purchase over the fort the fort's facts again from the view
+  (`played::fort`: the row's count, drawn at the fort's next step by the model), then the town's
+  facts after it from the view (the bars, both resource bars' treasury; `give_after`, shared with
+  the moves' `sent`), then the model's `window_closed` with the purchase (the fort or the town the
+  topmost, the hover at the mouse); without one the model's close alone.
+- **The right button** over the fort's window and the guild (`input_of`: `Key::RightButton`'s
+  press and release at the mouse the window's events left): a row's press opens its hire as a left
+  one (recorded, `fort-right`), a spell's held box; the town screen's held boxes stay out of play
+  (*provisional*). `h3play.py`'s `rclick x y` presses the right button.
+- **The map at the close:** nothing new: `TownAfter` already tells the heroes' status windows with
+  their armies and the towns' garrisons, the resource bar (design §7.24, §7.30).
+- **Played:** `map/games/town-hire.window.txt` (`castle-mixed`: the upgraded Guardhouse's hire,
+  Max, Recruit, closed after the purchase, 14 Halberdiers in the garrison and 18 950 gold; the Upg.
+  Training Grounds' hire closed by Close), `town-fort-hire.window.txt` (`castle-mixed`: the
+  Halberdiers' row by the left button, Max, Recruit, the fort's row at 0 and 18 950 gold; by the
+  right button, Close), `town-horde.window.txt` (`castle-horde`: the Griffin Bastion's seven
+  Griffins), `town-portal.window.txt` (`dungeon-portal`: the Portal's 14 Pikemen, its row at 0);
+  `town-windows.window.txt` without its two hire notices (the hires' own games now); every frame
+  read back exact and every change the headless loop's, the earlier town games too.

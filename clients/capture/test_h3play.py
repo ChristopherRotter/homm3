@@ -16,10 +16,12 @@ class CommandFiles(unittest.TestCase):
     def test_a_line_reads_as_its_verb(self):
         self.assertEqual(h3play.parse("click 304 248  # a walk"), ("click", ["304", "248"]))
         self.assertEqual(h3play.parse("key Return"), ("key", ["Return"]))
+        # E24 M7 T5d2: the right button's click (a fort's row's hire).
+        self.assertEqual(h3play.parse("rclick 100 60"), ("rclick", ["100", "60"]))
         self.assertEqual(h3play.parse("quit"), ("quit", []))
         self.assertIsNone(h3play.parse("   # a comment"))
         self.assertIsNone(h3play.parse(""))
-        for bad in ("click 800 10", "click 1", "wait -1", "press 3 4", "key"):
+        for bad in ("click 800 10", "click 1", "rclick 0 600", "wait -1", "press 3 4", "key"):
             with self.assertRaises(ValueError):
                 h3play.parse(bad)
 
