@@ -54,7 +54,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   T5e2). T5f1 done (AI-Q66: a hidden battle past round 30 ended by the simulation, BAT-END-004,
   every battle with no human side hidden, GAM-BAT-016, `cross-lane`; the sweep's battle bound and
   every colour a computer; its sweep clean, two battles ended by the simulation). **Next: T5f2**
-  (the sweep's longest turn, 377 commands).
+  (the sweep's longest turn, 377 commands); then T5g, ready since E09's T82 merged (the inbox).
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
