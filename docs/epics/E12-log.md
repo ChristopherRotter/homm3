@@ -605,3 +605,27 @@ mission, Seer's Hut, Quest Guard, quest log. **`docs/06-security.md`:** the sect
 (E12 increment 2)" (design note §32), "to be built by T14 to T19". The drafts deleted (the lane's
 paths, hence `cross-lane` as T6); the design note names them as applied. **Verify:** docs only:
 `check-docs`.
+
+### T13b, the lost reward's flag (2026-12-09, `shared/e12-t13b`, `cross-lane`)
+
+Stacked on T13's `shared/e12-t13` (#1566). The user's consent: decision 49. Baseline: CI green on
+`master` (c9ef7df's code, 2c22653 docs only; the setup's local baseline stopped in its coverage
+step to free the CPUs, its earlier gates green). No original data needed.
+
+**Built:** (1) the core's registry: `quirk.adventure.seer_reward_lost`, `QuirkFlag(85)`
+(`SEER_REWARD_LOST`; 86 positions), on in `faithful`, off in `strict-fixed`, every expansion
+(`h3-harvest`'s profile text and `packs/base/core.toml`'s two profiles, their comments naming
+`ADV-QUIRK-81`); no code reads it before T15. (2) The re-hash (no encoding change, the core hash
+version stays v55): `faithful` (the SoD set, the goldens') `0x1fd02fa65de7d89f` →
+`0x0fade538de3250ff` (RoE alone `0xeaa4bd2e52a9296d` → `0x5f297d4b583ef5cd`, AB
+`0xe21e0c455af6ae6d` → `0x973c781e558b898d`); **`strict-fixed` unchanged**
+(`0x7b729c1a534c272b`): an off flag sets no bit of the profile's set, so its seven strict
+replays keep their header (the design note §31 said both: corrected). The 165 `faithful`
+adventure replays' `ruleset_hash` patched (no other lane's goldens hold the core hash: the battle
+replays compile the synthetic pack); `h3 adventure verify` passes all 172. Both bots' records:
+only `engine.core`. `h3-server`'s record pin. (3) Tests: the registry's
+`registry_lookup_and_bitset` and the retired positions' test (86). (4) `ADV-QUIRK-81`'s ledger row
+(`fix-optional`, decision 48; its regression tests T15's).
+
+**Docs:** the battle, town, ai and server lanes told (their inboxes). Versions: the quirk registry
+86 positions; no lane version.
