@@ -766,6 +766,8 @@ fn source(state: &GameState, town: u16, key: &str) -> EffectSource {
 #[test]
 fn the_delver_digs_up_the_grail_and_keep_builds_the_colossus_with_it() {
     let mut state = game(1);
+    // The replay's word names the Colossus by its index in the Castle's record.
+    assert_eq!(building(&state, KEEP, "colossus").index(), 21);
     let colossus = build(&state, KEEP, "colossus");
     let town = |error| GameCommandError::Town(error);
     refused(
