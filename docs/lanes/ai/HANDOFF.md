@@ -78,8 +78,8 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   flight the search priced by its diagonal window and without the drop, on Cursed Ground. AI-Q70
   (the user): a `cross-lane` query, `AdventureState::move_points`; the walk prices its stretch
   with it (CPU-WLK-003), `AI-STUB-24` widened, `POLICY_VERSION` 23. The sweep (Expert, Impossible,
-  both profiles, 640 games) clean. `legal-towns-36` re-baselined (`master`'s drift and an inlining
-  shift). PR #PR (`ai/e31-t5f3`, `cross-lane`).
+  both profiles, 640 games) clean; the benches inside their gates after `master` merged in. PR #PR
+  (`ai/e31-t5f3`, `cross-lane`).
 
 ### 2026-12-09 — E31 T5g: the Grail
 

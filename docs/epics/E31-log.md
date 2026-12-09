@@ -2938,4 +2938,6 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   `master`'s own: `facts.rs`, `setup.rs` 953, as at T5f2 and T5g) and the bench:
   `legal-towns-36` (the adventure lane's) +2.08 %, of which `master` at the base +1.94 % (its own
   drift) and the branch +0.13 % on it, an inlining shift in the town market's answers with no code
-  of the branch in the count: re-baselined, the reason in the workload.
+  of the branch in the count. The adventure lane re-baselined it for the same drift (E12 T15a,
+  #1596); after `master` merged in, the branch +0.00 % on it, `computer-turns-towns-36` +0.15 %
+  (`master`'s drift): nothing re-baselined.
