@@ -38,6 +38,8 @@ pub(crate) struct Upload {
     pub rules: String,
     /// The player whose seat its creator takes.
     pub player: u8,
+    /// The players the server's computer plays (E24 M8 T4b), checked once the map is accepted.
+    pub computers: Vec<u8>,
     /// Whether its game takes spectators.
     pub watchable: bool,
     /// When it ends unless whole.
@@ -53,10 +55,10 @@ pub(crate) struct Upload {
 }
 
 impl Upload {
-    /// An upload of a file of `size` bytes, as `UploadMap` opened it (`seq`, `rules`, `player`,
-    /// `watchable`), due at `due`, holding `place`.
+    /// An upload of a file of `size` bytes, as `UploadMap` opened it (`seq`, `rules`, `player`
+    /// and `computers`, `watchable`), due at `due`, holding `place`.
     pub(crate) fn new(
-        (seq, rules, player, watchable): (u32, String, u8, bool),
+        (seq, rules, (player, computers), watchable): (u32, String, (u8, Vec<u8>), bool),
         size: usize,
         due: Instant,
         place: UploadPlace,
@@ -65,6 +67,7 @@ impl Upload {
             seq,
             rules,
             player,
+            computers,
             watchable,
             due,
             place,

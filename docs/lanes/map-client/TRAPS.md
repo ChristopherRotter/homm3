@@ -562,6 +562,18 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   original under Wine waits up to 4 s for `NewWeek.wav` (the harness's `xdd.dll` answers the
   sample's status from the WAV's length). The record player keeps the wait (a recording's sound
   run passes the sample's length): a `seat-*` sequence and play differ there by design.
+- **Over the wire a command's frames come in pieces** (E24 M8 T4b, design-m8 §8.17): a battle's
+  opening `GameEvents` and its `Snapshot` may come in two reads, so `Seats` keeps an opening past
+  a batch's end for a host whose `Host::whole` is false, and a seat's own command folds only its
+  own frames (and its battle's `Snapshot`): what came since waits for the next call, or the
+  report depends on the network's pace. A battle seat's turn shows only once its turn's targets
+  are answered (`GameSeat::poll` asks them): a loop over a waiting host serves before it waits
+  (`script::ready`). The battle client's seat numbers its commands from 1 per battle: never send
+  them as the seat's numbers (`Host::seat_number`). Two scripted clients on one `h3-server`
+  outrun its message rates: the runner raises them. A script line that waits for a battle or a
+  turn that never comes waits on while frames come: a drifted online script (`judgement-day.
+  online.txt`, the server's computer plays Purple) shows as a hang; rewrite it from a `--keep`
+  run's journal (`data/whole/1.journal`), the plain player fighting a battle without lines.
 - **The shipped game is pinned by its hash** (M5 T8, R6-5): `script::tests::judgement_day_s_game…`
   holds the replay's final hash, the window game's (`judgement-day.window.txt`); it runs only with
   the installation staged (CI skips it). After a change of the engine's rules (a `master` merge

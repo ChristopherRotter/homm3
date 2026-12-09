@@ -107,6 +107,15 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             offer: "duel".to_string(),
             player: 1,
             spectators: Some(true),
+            computers: vec![],
+        },
+        // E24 M8 T4b (v131): the computer's colours.
+        ClientMessage::CreateMapGame {
+            seq: 14,
+            offer: "duel".to_string(),
+            player: 0,
+            spectators: None,
+            computers: vec![2, 1],
         },
         // E24 M8 T2c2a (v118): a host's map uploaded, a piece of it.
         ClientMessage::UploadMap {
@@ -115,6 +124,7 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             size: 29_429,
             player: 0,
             spectators: None,
+            computers: vec![2],
         },
         ClientMessage::MapPiece {
             index: 2,
@@ -706,6 +716,8 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             Refusal::UploadExpired,
             // E24 M8 T2c3b (v121).
             Refusal::NoMapFile,
+            // E24 M8 T4b (v131).
+            Refusal::BadComputers,
         ]
         .map(|reason| ServerMessage::Refused { reason }),
     );
@@ -1311,10 +1323,11 @@ fn the_json_is_serdes_default_enum_form() {
             offer: "duel".to_string(),
             player: 1,
             spectators: Some(true),
+            computers: vec![2],
         }),
-        r#"{"CreateMapGame":{"seq":2,"offer":"duel","player":1,"spectators":true}}"#
+        r#"{"CreateMapGame":{"seq":2,"offer":"duel","player":1,"spectators":true,"computers":[2]}}"#
     );
-    // Left out, the game takes no spectators (E16 M5 T22a).
+    // Left out, the game takes no spectators (E16 M5 T22a) and no computer's colour (E24 M8 T4b).
     assert_eq!(
         crate::codec::decode_client(
             br#"{"CreateMapGame":{"seq":2,"offer":"duel","player":1}}"#,
@@ -1325,6 +1338,7 @@ fn the_json_is_serdes_default_enum_form() {
             offer: "duel".to_string(),
             player: 1,
             spectators: None,
+            computers: vec![],
         })
     );
     // A host's map (E24 M8 T2c2a): its opening, a piece in base64, the server's answer.
@@ -1339,6 +1353,7 @@ fn the_json_is_serdes_default_enum_form() {
             size: 29_429,
             player: 0,
             spectators: None,
+            computers: vec![],
         })
     );
     assert_eq!(
