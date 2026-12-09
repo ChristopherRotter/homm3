@@ -16,16 +16,18 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `GameObservation::obelisks`, `GameQuery::Puzzle`, `AdventureEnv::puzzle`) and **T81b2** the
   puzzle's pictures (decision 306: the original's decoration only; `h3_game::puzzle_origin`, the
   server's alone; `Puzzle::pictures`; `TWN-STUB-26`) done 2026-12-08, #1543 merged. **T82** the
-  dig (decisions 307, 308): **T82a** the command done 2026-12-08 (TWN-DIG-001, `TWN-QUIRK-33`,
-  `TWN-QUIRK-35`, `ADV-STUB-23` lifted) and **T82b** the env's entries done 2026-12-09
-  (encoding v30, the dug Holes' grids, 27 workloads re-baselined); **next T83** (its queue entry)
-  once T82's pull request merges. **Increment 9** (decision 272): the inbox's other town rules,
-  refined at T85; E09 closes with it. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox),
-  `-13`, `-2`, `-16`, `-18`, `-23` (a pack's type-6 specialty), `-25` (the taverns' rumours).
-- **Open pull requests:** `shared/e09-t82-security`'s (06-security.md's events lines,
-  `TWN-QUIRK-35`; merges first) and `town/e09-t82`'s (T82, `cross-lane`): watch both until they
-  merge. Protocol v128 (#1554 took v127), replay format v39 and the action encoding v30 there are
-  the next at merge: re-check `master`'s before it merges.
+  dig (decisions 307, 308): T82a, T82b done (#1563 merged). **T83** the Grail's building and the
+  Grail (decisions 309 to 312): **T83a** (TWN-GRB-001, -003, the ban (`TWN-STUB-2` lifted), the
+  capture's skip, `TWN-QUIRK-30`, `-36`) and **T83b** (TWN-GRB-002, the flag, `TWN-STUB-27`
+  lifted, AI-STUB-17 narrowed) done 2026-12-09 on `town/e09-t83`; **next T84** (its queue entry)
+  once both pull requests merge.
+  **Increment 9** (decision 272): the inbox's other town rules, refined at T85; E09 closes with
+  it. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`, `-16`, `-18`, `-23` (a
+  pack's type-6 specialty), `-25` (the taverns' rumours).
+- **Open pull requests:** #1574 `shared/e09-t83b` (the flag, `cross-lane`; CI green; merges
+  first) and `town/e09-t83`'s (T83, `cross-lane`, stacked on it: after #1574's squash merge, merge
+  `master` in; the flag's commits fall away). Protocol v131 there (`master` v130, E24 M8 T3e1):
+  re-check at the merge. Watch both until they merge.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
@@ -35,14 +37,15 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   the town ruleset part (`TOWN_RULESET_HASH_VERSION`, **v12**: T77a; the goldens' town hash
   0xdef45c515bcabb29), both in `h3-towns`; the adventure lane's (game state hash **v48** since
   E24 M6 T3b3, map import **v37** and adventure part **v31** since E12 T9, adventure state hash
-  **v33** since T80), the env's action encoding (**v29**, T79b; **v30** on `town/e09-t82`), the
-  protocol's (**v127** since E24 M8 T3c, #1554; **v128** on `town/e09-t82`) and the replay format
-  (**v38**, E12 T9b; **v39** on `town/e09-t82`) are bumped `cross-lane`. Shared: core ruleset hash **v55** (T76; base
-  `faithful` 0x6c66e4e8aa86d276 since E12 T4c), pack format **v55** (E12 T4c), the quirk
-  registry's 85 positions (`TWN-QUIRK-29`'s flag at 83).
-- **Ids** (next): questions `TWN-Q51`; decisions 309; quirks: `-28`, `-29`, `-31` to `-33` and `-35`
-  entered, `-30` planned for T-36 (T83), `-34` unused, next new `-36`;
-  stubs `TWN-STUB-27`; experiment batch `TWN-9`; disputes `TD-49`; quirk candidates `T-42`.
+  **v33** since T80), the env's action encoding (**v30**, T82b), the protocol's (**v130** since
+  E24 M8 T3e1; **v131** on `town/e09-t83`) and the replay format (**v39**, T82a) are bumped
+  `cross-lane`. Shared: core ruleset hash **v55** (T76; base
+  `faithful` 0x0fade538de3250ff since E12 T13b, **0xd73c5ec87b1153bf** with #1574), pack format
+  **v55** (E12 T4c), the quirk registry's 86 positions (87 with #1574: `TWN-QUIRK-29`'s flag at
+  83, `TWN-QUIRK-36`'s at 86).
+- **Ids** (next): questions `TWN-Q51`; decisions 313; quirks: `-28` to `-33`, `-35`, `-36`
+  entered, `-34` unused, next new `-37`; stubs
+  `TWN-STUB-28`; experiment batch `TWN-9`; disputes `TD-49`; quirk candidates `T-42`.
   ADR-0028 is the lane's; no drafts open; every TWN-GLD rule `verified` but TWN-GLD-007.
 - **Working agreement:** a domain lane: a user checkpoint per increment and the cut confirmed at
   each round; the user confirms seams and ADRs; tokens first.
@@ -53,6 +56,26 @@ In `TRAPS.md`.
 
 ## Recent sessions
 
+### 2026-12-09 — T83b: the Grail buildings' morale and luck; the flag; the pull requests
+
+Baseline: the setup's `test` on `master` a80976a (CI green), stopped by a VM restart. 57 files
+staged from the PC. A false start first: a second T83a from `master`'s HANDOFF, dropped unpushed
+(the trap in `TRAPS.md`). The cut (decision 312, the user): T83b whole, sub-agents for the re-hash
+and the re-recording. Built: #1574 (`QuirkFlag(86)`, `faithful` re-hashed, ADR-0013 14.6,
+ADR-0028), merged into the branch and read (`TWN-STUB-27` lifted); TWN-GRB-002; `master` merged
+(protocol v131); four `e09-towns-36` goldens re-recorded (`towns-s1702-d21`'s siege re-played,
+seed 32). Bench green. Checks: the log's T83b entry.
+
+### 2026-12-09 — T83a: the Grail's building, the ban, the Grail lost at a battle's end
+
+Baseline: CI's green run on `master` fdfa628 (#1563 merged), the setup's light gates. 57 files
+staged from the PC at the start. The cut (decision 309, the user): T83a now, T83b (the morale and
+luck, the flag's `shared/` pull request, the bench, the one pull request) next; `cross-lane`
+consented. Decisions 310 (the Grail lost by the side that did not win: `battle_end` 0x4774A9, the
+wiki) and 311 (`TWN-QUIRK-36` fix-optional, its flag in T83b). Built: `town/grail.rs`, the build,
+the ban, the loss, the skip, protocol v130; `master` 2c22653 merged (#1561 took v129). Checks: the
+log's T83a entry (no golden or workload moved). Branch pushed, no pull request.
+
 ### 2026-12-09 — T82b: the dig's env entries; the Holes' grids; the pull requests
 
 Baseline: the setup's `test` passed on T82a's head, stopped in coverage; a VM restart mid-bench
@@ -62,24 +85,3 @@ Built: `DIG_BASE` 217 + slot, encoding v30, the rollout draws the digs (seeds mo
 first bench found `added_live`'s walk on every Hole's tile (random play up to +57 %): the Holes in
 `Added::holes`, the searches on `Added::covers`; the code alone at master's counts, 27 workloads
 re-baselined for the changed games; the bot reports unchanged. Checks: the log's T82b entry.
-
-### 2026-12-08 — T82a: the dig's command, Hole and find
-
-Baseline: CI's green run on `master` 62b9b32 (#1543 merged); the setup's baseline lost to a VM
-restart. 57 files staged from the PC at the start. The cut (decision 307, the user): T82a now,
-T82b (the env's entries, the pull request) next; `cross-lane` consented. Decision 308 (the user):
-the dig on a hidden event's tile refused as the original's (`TWN-QUIRK-35`), found by the events'
-property test. Built: `town/dig.rs` in both crates, the dug Hole an added object, `Dug`, the
-finder, the listing, the plans' oracle, wire v127 (after `master` 8e3c73a merged in), word `dig` v39; the rollout leaves digs out of
-its draw until T82b. Checks: the log's T82a entry.
-
-### 2026-12-08 — T81b2: the puzzle's pictures; the branch's pull request
-
-Baseline: `master` c01761b merged at the start (#1540 took v123: T81b1's at v124), pushed; the
-setup's baseline passed `test` on the merge and was stopped in `coverage` (#1540's CI green).
-57 files staged from the PC at the start. The cut (decision 306, the user): the original's
-decoration only (the reading found the puzzle draws classes 114 to 161 but 124 and 139 to 146, not
-flat), `Puzzle::pictures`, mask tiles and anchor for now (`TWN-STUB-26`: exact later, here and on
-the regular map, the map-client lane's inbox), T81b2 whole. Built: `h3_game::puzzle_origin`,
-`PuzzlePictures`, the session's `Painter::puzzle`. Checks: the log's T81b2 entry. #1543 opened
-(CI green); then `master` d97af50 merged (#1542 took v124: the branch's protocol v125).

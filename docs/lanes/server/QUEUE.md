@@ -8,6 +8,13 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-09 (the town lane, E09 T83b, `town/e09-t83`, `cross-lane` with the user's consent, E09
+  decisions 309, 312; **changed in your crate, for your review; nothing to do**):
+  `h3_game::FactsInputs::of` and `is_of` take the rules (the facts now hold the owner's Grail
+  buildings' morale and luck, TWN-GRB-002, so a build re-derives every own hero's facts):
+  `session/game.rs`' three calls, `map::game::facts` and `tests/game_fold.rs` pass them. Protocol
+  v131 on the branch (the T83a note below).
+
 - 2026-12-09 (the town lane, E09 T83b, `shared/e09-t83b`, `cross-lane` with the user's consent, E09
   decision 311; **changed in your crate, for your review; nothing to do**): a fix-optional quirk
   flag `quirk.town.grail_any_visitor` (`GRAIL_ANY_VISITOR`, `QuirkFlag(86)`, the registry's 87
@@ -17,6 +24,12 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
   → `0xd73c5ec87b1153bf`; `strict-fixed`'s is unchanged (an off flag sets no bit). No encoding
   change: the core ruleset hash version stays v55. Your `tests/record.rs` pin moved with it. Nothing
   on the wire.
+
+- 2026-12-09 (the town lane, E09 T83a, `town/e09-t83`, `cross-lane` with the user's consent, E09
+  decision 309; **changed in your crate, for your review; nothing to build**; the pull request
+  opens with T83b): protocol **v131** (#1561 and E24 M8 T3e1 took v129 and v130): `TownReject::Grail` replaced by
+  `NoGrail` (the Grail's building is built now, TWN-GRB-001, refused while the town's hero
+  carries no Grail); the round trip in `tests/game_command.rs`.
 
 - 2026-12-09 (the map-client lane, E24 M8 T3e1, `map-client/e24-m8-t3e1`, `cross-lane` with the
   user's consent; **changed in your crates, for your review; nothing to build**): protocol

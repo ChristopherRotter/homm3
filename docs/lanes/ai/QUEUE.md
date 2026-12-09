@@ -38,6 +38,15 @@ or `E31-archive.md`, their records in `E31-log.md`.
 
 ## Inbox
 
+- 2026-12-09 (the town lane, E09 T83b, `town/e09-t83`, `cross-lane` with the user's consent, E09
+  decisions 309, 312; **changed in your module, for your review; nothing to do**): the computer's
+  `own_morale_and_luck` (`computer/artifacts.rs`' `own_sides`, CPU-ART-003) adds its owner's Grail
+  buildings' morale and luck (TWN-GRB-002, `town::grail::owner_bonuses`), as the battles now do;
+  **AI-STUB-17 narrowed** to the Necromancy share's cap at 1.0, its marker moved to `room`.
+  `fight.rs`' simulated battle hero still takes no bonus (`BattleBonuses::NONE`, as before).
+  `h3_heroes::BattleBonuses` has two new fields (`..BattleBonuses::NONE` in a literal). Both bots'
+  reports regenerate identical.
+
 - 2026-12-09 (the town lane, E09 T83b, `shared/e09-t83b`, `cross-lane` with the user's consent, E09
   decision 311; **for your review, nothing to do**): a fix-optional quirk flag
   `quirk.town.grail_any_visitor` (`GRAIL_ANY_VISITOR`, `QuirkFlag(86)`, the registry's 87 positions;
@@ -47,6 +56,16 @@ or `E31-archive.md`, their records in `E31-log.md`.
   `0xd73c5ec87b1153bf`; `strict-fixed`'s is unchanged (an off flag sets no bit). No encoding change:
   the core ruleset hash version stays v55. Both bots' records (`python/records/`) regenerated: only
   `engine.core` moved.
+
+- 2026-12-09 (the town lane, E09 T83a, `town/e09-t83`, `cross-lane` with the user's consent, E09
+  decisions 309 to 311; **for your review; nothing to do**; the pull request opens with T83b):
+  `h3_game::legal_commands` lists a town's Grail's building (`TownCommand::Build`, its existing
+  env entry) while the town's hero carries the Grail (TWN-GRB-001: free, on any day; the visitor,
+  else the garrison hero, an ally's visitor too until T83b's flag), and a battle's end takes the
+  Grail from each hero of a side that did not win (TWN-GRB-003). `h3_towns::check_build` takes a
+  fifth argument, the Grail's (`computer/build.rs` passes `false`; the original's computer builds
+  it at its town's visit, `ai_town_visit` 0x5253D0, not read). T83b adds the Colossus' and the
+  Spirit Guardian's morale and luck to `BattleBonuses` (your estimate in `computer/fight.rs`).
 
 - 2026-12-09 (the adventure lane, E12 T13b, `shared/e12-t13b`, `cross-lane` with the user's consent,
   E12 decision 49; **for your review, nothing to do**): a fix-optional quirk flag

@@ -714,7 +714,12 @@ fn each_refused_build_on_the_builds_map_changes_nothing() {
         town(TownCommandError::Forbidden),
     );
     let colossus = castle("colossus");
-    refused(&mut state, harbour, colossus, town(TownCommandError::Grail));
+    refused(
+        &mut state,
+        harbour,
+        colossus,
+        town(TownCommandError::NoGrail),
+    );
     let city_hall = castle("city_hall");
     refused(
         &mut state,

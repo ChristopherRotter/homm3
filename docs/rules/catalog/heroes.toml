@@ -1070,7 +1070,7 @@ id       = "HER-ART-004"
 title    = "What a defeated hero yields, in which order"
 context  = "heroes"
 status   = "implemented"
-summary  = "A hero defeated by another hero yields its artifacts one at a time (GAM-BAT-004): first each worn one whose slot's artifacts may be carried (so neither a war machine, nor the Catapult, nor the spell book), in position order (HER-ART-001; since E08 T49a the original's: the fifth misc position, the original's 18, comes before the machines and the book here, which the walk skips), then the backpack's from its last to its first. The original also keeps the Grail, which the packs do not mark yet. E08 T19a2a: `h3_heroes::next_capture`."
+summary  = "A hero defeated by another hero yields its artifacts one at a time (GAM-BAT-004): first each worn one whose slot's artifacts may be carried (so neither a war machine, nor the Catapult, nor the spell book), in position order (HER-ART-001; since E08 T49a the original's: the fifth misc position, the original's 18, comes before the machines and the book here, which the walk skips), then the backpack's from its last to its first. Never an artifact with the core's `grail` flag, worn or carried (E09 T83a, TD-48: the original's walks skip the Grail, `capture_skips_grail` 0x46A150; the game took the loser's Grail first anyway, TWN-GRB-003, so only a second one a map gave stays). E08 T19a2a: `h3_heroes::next_capture`."
 numeric  = "integer"
 
   [[rule.source]]

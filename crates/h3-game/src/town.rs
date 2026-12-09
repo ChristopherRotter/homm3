@@ -27,7 +27,8 @@
 //! visited once); since E09 T68c it counts the towns' Lighthouses into the adventure's towns' sea
 //! points ([`lighthouse`]); since E09 T70 it upgrades a stack of a town's armies ([`upgrade`];
 //! listed by [`services`]); since E09 T78 Town Portal's arrival ([`travel`]); since E09 T81a a player's
-//! puzzle map ([`puzzle`]).
+//! puzzle map ([`puzzle`]); since E09 T83a the Grail's building's hero and the Grail lost at a
+//! battle's end ([`grail`]).
 
 use alloc::vec::Vec;
 
@@ -49,6 +50,7 @@ pub(crate) mod dig;
 pub(crate) mod events;
 pub(crate) mod garrison;
 pub(crate) mod gate;
+pub(crate) mod grail;
 pub(crate) mod growth;
 pub(crate) mod guild;
 pub(crate) mod heroes;

@@ -63,6 +63,7 @@ impl HeroBonuses {
             morale: self.morale,
             luck: self.luck,
             once: &self.once,
+            ..BattleBonuses::NONE
         }
     }
 

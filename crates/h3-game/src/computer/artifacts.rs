@@ -15,9 +15,9 @@
 //! not the original's id (SoD appends Titan's Lightning Bolt), is the one its artifact grants.
 //!
 //! Not here: `ai_hero_equipped_value` 0x433C60 (the hero's value as equipped), with the
-//! arrangements that ask it (E31 T3f, `super::equip`); the hero's reads its owner's towns would
-//! change (the Grail structures' morale and luck, the Necromancy buildings; the share capped at
-//! 1.0: `AI-STUB-17`). The victory condition's artifact (5 000 000) since E31 T5a
+//! arrangements that ask it (E31 T3f, `super::equip`); the Necromancy share's cap at 1.0
+//! (`AI-STUB-17`; the Necromancy buildings since E09 T69a, the Grail structures' morale and luck
+//! since E09 T83b, TWN-GRB-002). The victory condition's artifact (5 000 000) since E31 T5a
 //! ([`hero_value`], `super::conditions`).
 
 use alloc::vec::Vec;
@@ -552,8 +552,8 @@ const fn word(value: u32) -> i32 {
 /// The hero's own morale and luck as `hero_morale` 0x4E39B0 and `hero_luck` 0x4E36C0 compute them
 /// without their clamp (CPU-ART-003): the map's ([`crate::facts::hero_morale_and_luck`],
 /// GAM-HER-005) of its battle hero (`h3_heroes::derive_battle_hero` with its battle bonuses on the
-/// map: its skills, artifacts, specialty and visits). The Grail structures' +2 are not in the
-/// engine (`AI-STUB-17`).
+/// map: its skills, artifacts, specialty and visits; since E09 T83b its owner's Grail structures'
+/// +2, TWN-GRB-002).
 // rule: CPU-ART-003
 pub(super) fn own_morale_and_luck(
     state: &GameState,
@@ -568,9 +568,15 @@ pub(super) fn own_morale_and_luck(
 /// a worn Hourglass, survey §5.5 #48): the same derivation of its battle hero without its luck
 /// caps.
 fn own_sides(state: &GameState, rules: &GameRuleset, hero: Fighter<'_>) -> (i32, i32, i32) {
-    // stub: AI-STUB-17
     let marks = state.adventure().visit_marks(hero.on_map.id);
-    let bonuses: BattleBonuses<'_> = marks.bonuses().battle();
+    // rule: TWN-GRB-002
+    let owner = Some(hero.on_map.owner);
+    let (town_morale, town_luck) = crate::town::grail::owner_bonuses(state, rules.towns(), owner);
+    let bonuses = BattleBonuses {
+        town_morale,
+        town_luck,
+        ..marks.bonuses().battle()
+    };
     derive_battle_hero(hero.details, bonuses, rules.core()).map_or((0, 0, 0), |mut battle| {
         let (morale, luck) = crate::facts::hero_morale_and_luck(&battle);
         battle
@@ -587,6 +593,7 @@ fn own_sides(state: &GameState, rules: &GameRuleset, hero: Fighter<'_>) -> (i32,
 /// and 0 with nothing to raise, `AI-STUB-17`), then `p + min(h, 0)` for a worn artifact, `min(p, h)` for a
 /// candidate.
 fn room(v: &Valued<'_>, p: i32, worn: bool) -> i32 {
+    // stub: AI-STUB-17
     // rule: TWN-NEC-001
     let towns = crate::town::necromancy::points(v.state, v.rules, Some(v.hero.on_map.owner));
     let share =
