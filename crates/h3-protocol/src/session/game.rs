@@ -13,7 +13,9 @@
 //!   ([`GameSession::logged_in`]; the battle's rules, `super::refusal`); taken without a token
 //!   only the first time, re-taken after a disconnect with its token or by its account, a re-take
 //!   replacing a connection that still holds it. The game starts when every seat is held at
-//!   once; until then a command is rejected `NotStarted`. A joining seat gets `GameJoined`, its
+//!   once (a human's: a colour the setup builds as the computer's has no seat, E24 M8 T4b, and
+//!   is played by the host's computer player as a handed-over one); until then a command is
+//!   rejected `NotStarted`. A joining seat gets `GameJoined`, its
 //!   `GameSnapshot` of the game as it stands and, once the game started, its `GameTurn` if it may
 //!   act; a seat's record goes on while no connection holds it (its frames are recorded, not
 //!   sent). A command is applied with the seat's player, never with anything the client wrote
@@ -791,7 +793,10 @@ impl<'r> GameSession<'r> {
     /// Hosts the game of `setup` as [`GameSession::start`] builds it, for connections (E16 M5
     /// T8a): a seat per player of the map, its token `token(player)`'s (the host draws each from
     /// the OS, ADR-0018 point 6), taken by the connections' `GameJoin`s ([`GameSession::handle`]).
-    /// Nothing is sent until a connection joins; the game starts when every seat is held.
+    /// Nothing is sent until a connection joins; the game starts when every seat is held. A
+    /// player `setup` builds as the computer's (`PlayerSetup::human` false, E24 M8 T4b) has a seat
+    /// no one takes (`HandedOver`), not waited for: the host's computer player plays it
+    /// ([`GameSession::computer`]), from the start.
     ///
     /// # Errors
     ///
@@ -1308,10 +1313,12 @@ impl<'r> GameSession<'r> {
     }
 
     /// The players whose seats were never taken (E16 M5 T9a): a newcomer takes one without a
-    /// token, as the lobby lists them.
+    /// token, as the lobby lists them. A computer's colour has none (E24 M8 T4b: built as the
+    /// computer's, or handed over since).
     pub fn open_seats(&self) -> Vec<u8> {
         let open = self.taken().iter().zip(0..=u8::MAX);
-        open.filter_map(|(seat, player)| (!seat.issued).then_some(player))
+        let human = |player| self.state.human(PlayerId::new(player)) != Some(false);
+        open.filter_map(|(seat, player)| (!seat.issued && human(player)).then_some(player))
             .collect()
     }
 
@@ -1366,7 +1373,11 @@ impl<'r> GameSession<'r> {
         // Its stretch away ends (E16 M7 T3): what it counted and did not journal yet goes with it.
         seat.pending = 0;
         let back = core::mem::take(&mut seat.away) > 0;
-        let held = seats.iter().all(|seat| seat.holder.is_some());
+        // Every human's seat (E24 M8 T4b: a colour built as the computer's has no holder).
+        let mut players = seats.iter().zip(players());
+        let held = players.all(|(seat, player)| {
+            seat.holder.is_some() || self.state.human(player) == Some(false)
+        });
         let manifest = self.manifest.clone();
         let spectators = self.may_be_watched();
         out.push(reply(
@@ -1408,6 +1419,8 @@ impl<'r> GameSession<'r> {
             // runs now (E16 M5 T19, the 2b reviewer's).
             self.tell_clocks(&mut frames);
             self.turns(&mut frames);
+            // A colour built as the computer's may act first (E24 M8 T4b).
+            self.drive(&mut frames);
         }
         self.route(frames, out);
     }

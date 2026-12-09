@@ -505,7 +505,14 @@ pub mod wire;
 /// whenever a hero's details are not what they were when the player was last told
 /// (`h3_game::FactsInputs::details`): the spell points a new day restores, where an added artifact
 /// lands and the levels a level-up's answer last offered Wisdom and a school at reach a fold.
-pub const PROTOCOL_VERSION: u32 = 130;
+/// v131 (E24 M8 T4b, the map client lane's, `cross-lane`): the creator names the colours the
+/// server's computer plays, `CreateMapGame`'s and `UploadMap`'s `computers` (players by index), each
+/// built as a computer's (`PlayerSetup::human` false, as the original's scenario screen sets a
+/// colour to the computer) and played by the server's computer player as a handed-over colour's:
+/// no seat of anyone's (a join `HandedOver`), not listed open, the game starting when the humans'
+/// seats are held; `Refusal::BadComputers` for a player the map does not have, the creator's own,
+/// or one twice.
+pub const PROTOCOL_VERSION: u32 = 131;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

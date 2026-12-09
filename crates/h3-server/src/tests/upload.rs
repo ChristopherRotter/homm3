@@ -46,6 +46,7 @@ async fn opened(client: &mut Client, seq: u32, rules: &str, size: u32) -> Server
         size,
         player: 0,
         spectators: None,
+        computers: Vec::new(),
     };
     client.send(&opening).await.unwrap();
     client.recv().await.expect("the connection closed")
@@ -73,7 +74,7 @@ async fn a_hosts_map_uploaded_over_the_wire_is_played_to_its_end() {
     // The goal map's file, uploaded: its game created, its creator in the first seat.
     let bytes = fs::read(goal_map(seed).file).unwrap();
     let mut a = greeted(&running).await;
-    assert_eq!(a.upload_map(7, ("custom", 0), &bytes).await.unwrap(), None);
+    assert_eq!(a.upload_map(7, ("custom", 0, &[]), &bytes).await.unwrap(), None);
     let Some(ServerMessage::GameCreated { seq: 7, game }) = a.recv().await else {
         panic!("not created")
     };
@@ -165,7 +166,7 @@ async fn the_lobby_lists_the_rules_for_hosts_maps_and_an_upload_takes_one() {
     );
     // An upload under a listed id: its game's manifest names the rules as listed.
     assert_eq!(
-        a.upload_map(7, (&custom.id, 0), &duel()).await.unwrap(),
+        a.upload_map(7, (&custom.id, 0, &[]), &duel()).await.unwrap(),
         None
     );
     let Some(ServerMessage::GameCreated { seq: 7, game }) = a.recv().await else {
@@ -287,7 +288,7 @@ async fn an_upload_is_refused_whole_at_each_bound_and_by_its_pieces() {
         (&bytes, "hard", 0, Refusal::MapCannotStart),
         (&bytes, "custom", 5, Refusal::NoSuchSeat),
     ] {
-        assert_eq!(b.upload_map(5, (rules, player), file).await.unwrap(), None);
+        assert_eq!(b.upload_map(5, (rules, player, &[]), file).await.unwrap(), None);
         assert_eq!(refusal(&mut b).await, reason, "{rules} {player}");
     }
     assert!(!host::dir(&data).exists(), "no refusal stored anything");
@@ -322,7 +323,7 @@ async fn an_uploads_pieces_are_paced_outside_the_message_rates_and_its_time_runs
     // The hello and the opening count; the pieces do not, and are read at 4 KiB a second.
     let mut a = greeted(&running).await;
     let started = Instant::now();
-    assert_eq!(a.upload_map(1, ("custom", 0), &bytes).await.unwrap(), None);
+    assert_eq!(a.upload_map(1, ("custom", 0, &[]), &bytes).await.unwrap(), None);
     let created = next(&mut a, |m| {
         matches!(m, ServerMessage::GameCreated { seq: 1, .. }).then_some(())
     });
