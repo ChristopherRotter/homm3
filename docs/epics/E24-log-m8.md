@@ -685,3 +685,29 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   the same); the scoped verify (map-client, with the original data; `check-lane` by design),
   `check-lane --cross-lane` and `cargo check --workspace --all-targets`; no bench workload runs the
   whole game's session; the pull requests' CI.
+
+### M8 T4a — the seat over a connection (2026-12-09)
+
+- **The cut** (the user at T4's start, 2026-12-09; design §8.16): offered three (T4a the seat over
+  a connection, T4b Judgement Day by script, T4c a re-join and the record), four (T4a split again)
+  or T4 whole: **three, T4a now**. Judgement Day's third colour (every player of a map a seat on
+  the server, the game started when all are held; offered: the creator names the computer's
+  colours, a third client resigns at once, another map): **the creator names them**, T4b's,
+  `cross-lane`. The original data staged at the session's start (the PC leaving soon); the VM
+  restarted during the setup (the clients' baseline CI's).
+- **Built** (design §8.16; no engine or protocol change): `h3_map_client::remote` (`Remote`, the
+  `Host` over a connection; `Ask`, `Dial`, `Online`, `content`), `hot_seat::Seats<H>` with
+  `HotSeat<'r>` its in-process alias, `h3_map_client::connect` (`h3-map-view connect`, the plain
+  player); `MCL-STUB-31` (a battle seat's numbers and Auto Combat over the wire refused: T4b, T6).
+  Tests over a loopback host of whole games in the crate (six, all green at the first run);
+  `hot_seat::`, `script::` and `host::` tests unchanged and green, Judgement Day's pinned game
+  among them.
+- **Found:** the battle client's `h3_view::remote::Client` speaks a battle's lobby only (a whole
+  game's `GameCreated` is out of place there): the seat feeds it nothing after the welcome. A
+  command over the wire answers with `GameAccepted` before its `GameEvents`: a seat that reads its
+  turn between the two sees the turn it ended (the call returns after the events). A `GameAnswer`
+  takes the seat's last number and must not be folded.
+- **Checked by hand** against a local `h3-server` (debug, protocol 130, a `[[host_rules]]` of
+  `base`, `ab`, `sod`, faithful): two `h3-map-view connect` processes, Red uploading the duel map
+  (one piece of the server's 3 039 bytes) and Blue joining, both `content: Same`, three End Turns
+  each, both stopping at day 4's start. Not a fixture: T4b's runner script makes it one.

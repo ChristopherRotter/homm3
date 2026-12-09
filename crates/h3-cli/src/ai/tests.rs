@@ -693,6 +693,7 @@ fn the_sweep_plays_games_resumes_and_sums_them() {
         out: out.clone(),
         checked: true,
         hang_s: 600,
+        battle_rounds: 100,
     };
     let report = run(&options).unwrap();
     assert_eq!((report.played, report.skipped), (1, 0));
@@ -714,6 +715,8 @@ fn the_sweep_plays_games_resumes_and_sums_them() {
     let raw = h3_map::read(&bytes, &h3_map::Limits::default()).unwrap();
     let mut setup = h3_map::import(&raw, &rules).unwrap();
     setup.difficulty = 1;
+    assert!(setup.players.iter().any(|p| p.human));
+    super::sweep::computers(&mut setup);
     let state = h3_game::GameState::new(&rules, &setup, 2)
         .unwrap()
         .endless();
@@ -780,5 +783,42 @@ fn the_sweep_plays_games_resumes_and_sums_them() {
     let bad = words(&["sweep", "x.h3m", "--difficulties", "7", "--out", folder]);
     assert!(main(&bad).unwrap_err().contains("not 0 to 4"));
     assert!(main(&words(&["sweep", "nowhere.h3m", "--out", folder])).is_err());
+    let _ = std::fs::remove_dir_all(&out);
+}
+
+/// E31 T5f1 (T5e2's finding 2): a battle still fought past `--battle-rounds` ends its game,
+/// `endless`, counted as a problem; the run goes on. With a bound of 0 the town map's first
+/// battle command is past it.
+#[test]
+fn a_battle_past_the_sweeps_bound_ends_its_game() {
+    use super::sweep::{Outcome, SweepOptions, results, run, summary};
+    let out = std::env::temp_dir().join(format!("h3-ai-sweep-rounds-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&out);
+    let options = SweepOptions {
+        maps: vec![root().join("fixtures/maps/e09-towns-36.h3m")],
+        days: 2,
+        profiles: vec![String::from("base:faithful")],
+        difficulties: vec![1],
+        seed: 1,
+        threads: 1,
+        out: out.clone(),
+        checked: false,
+        hang_s: 600,
+        battle_rounds: 0,
+    };
+    assert_eq!(run(&options).unwrap().played, 1);
+    let found = results(&out).unwrap();
+    let game = &found[0];
+    assert_eq!((game.outcome, game.long_battles), (Outcome::Endless, 1));
+    assert!(
+        game.first_problem
+            .contains("a battle past its bound (round 1)"),
+        "{game:?}"
+    );
+    assert!(
+        summary(&found).contains("problems 1 "),
+        "{}",
+        summary(&found)
+    );
     let _ = std::fs::remove_dir_all(&out);
 }

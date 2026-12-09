@@ -2254,6 +2254,24 @@ quirks   = ["BAT-QUIRK-6", "BAT-QUIRK-11"]
   confidence = "high"
 
 [[rule]]
+id       = "BAT-END-004"
+title    = "A hidden battle past its 30th round ends by the simulation"
+context  = "battle"
+status   = "implemented"
+summary  = "A battle its caller marks hidden (BattleState::hide: no human watches it, the original's Quick Combat, battle_is_hidden 0x46A4A0; the game marks a battle with no human side, GAM-BAT-016) is ended by the simulated combat once it is still fought past round 30 (HIDDEN_ROUNDS; the round of the first round is 1): at each test of the battle's end (BAT-END-001; the original's battle_winner 0x4762F0 runs it first, so again at every later test while the battle goes on), before that test, two draws from the battle's stream give the sides' factors (random_between(75, 125) / 100 in single precision, the attacker's first: sim_battle_finish 0x427210's 0x42723C and 0x427260); the attacker's side (its hero against the defender's hero, facing the siege's fort, on the battle's battlefield and anti-magic garrison) and the defender's (no fort, the same ground) are built from the armies as they stood at the battle's start (CPU-SIM-001: the rounds fought do not enter, the original's +0x54C4 copies) and fought (CPU-SIM-005, h3_battle::estimate); each hero's spell points become its side's left (its spell points at the time, less the simulated casts); then every living stack from an army slot (not a war machine, not created in the battle) takes its slot's simulated count, and one whose slot the simulation emptied dies (its binds released, its clone gone, as at any death). Stacks dead before stay dead (the original's loop skips a count of 0, 0x47628A) and created stacks and war machines keep their counts (0x4762A1, the war machine bit). One side of the simulation is wiped (CPU-SIM-003's stand-off), so the end's test that follows ends the battle unless created stacks keep that side alive. No event reports the new counts; the battle's end and its outcome do (BAT-END-003: its casualties, experience and Necromancy count them). A battle not marked hidden is never touched: a battle of its own (a test, the battle env, a human's side) is fought to its end. The engine's differences: a hero's available spells are its book's (the setup carries no others: a hero without a book and with Earthquake from elsewhere faces the walls); a retreat or surrender in such a battle ends it as before (the original would run the simulation first)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T5f1, read whole): battle_winner 0x4762F0 (battle_is_hidden, then the round +0x13D6C above 30, then battle_sim_finish_stacks 0x476200, then battle_is_over); battle_sim_finish_stacks 0x476200 (both armies +0x54C4 copied, sim_battle_finish with the heroes +0x53CC/+0x53D0, the town +0x53C8 and the tile +0x53BC; each side's records with a count above 0, not a war machine, an army slot +0x5C of at least 0, take the copy's count of their slot, a 0 the dead flag 0x200000); sim_battle_finish 0x427210 (the two draws, side 0 with the town and the tile, side 1 with the tile and no town, sim_combat_run, sim_apply_losses with 0 on the copies, each hero's spell points +0x18 from its side's +0x14); the battle loop's call 0x4743B8 after the round start (round_start 0x475ED0 from the dispatcher 0x479C7E), so the first test past round 30 comes at round 31's start; survey docs/rules/surveys/E31-computer-player.md §2.2 and §3.6 row 2"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "AI-Q66 (the user, 2026-12-08, E31 T5f1): the rule applied to every battle with no human side, in every profile, to end the endless battle of E31 T5e2's sweep (a Psychic Elemental against regenerating Wights that defend); the user's answer of 2026-11-30 to E31 T1b's rows 1 and 2 (the battle lane's inbox: both copied as configuration). The wiki is silent; VCMI not compared (its battles are fought, the computer's included)"
+  confidence = "high"
+
+[[rule]]
 id       = "BAT-MAG-001"
 title    = "When a hero casts"
 context  = "battle"

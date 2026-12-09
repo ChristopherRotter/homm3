@@ -1,8 +1,8 @@
 //! The game's host behind the seats (E24 M8 T1b, `docs/epics/E24-design-m8.md` §8.2,
 //! *provisional*): what a seat's client asks of the game's host and what the host tells it
 //! ([`Host`]), and the in-process host the hot seat plays on ([`Local`]). Over a server (E24 M8
-//! T4) a client holds one seat and a connection to the server is its host: it answers the same
-//! calls, the frames it tells being the server's.
+//! T4a) a client holds one seat and a connection to the server is its host
+//! (`crate::remote::Remote`): it answers the same calls, the frames it tells being the server's.
 //!
 //! The calls by kind (design §8.2's table):
 //!
@@ -29,9 +29,10 @@
 //!   ([`Local::replay`]).
 //!
 //! *Provisional* (T1b, agent decisions): the hot seat holds a [`Local`] and its seats' side calls
-//! it through [`Host`] alone, the S reads through `Local`'s own methods (no generic client before
-//! T4 has a second host); the host keeps each player's legal commands as its frames told them
-//! (its own steps read them, as the seats' did before T1b).
+//! it through [`Host`] alone, the S reads through `Local`'s own methods; the host keeps each
+//! player's legal commands as its frames told them (its own steps read them, as the seats' did
+//! before T1b). Since E24 M8 T4a the second host: a server's connection
+//! (`crate::remote::Remote`), the seats' side generic over both (`crate::hot_seat::Seats`).
 
 use std::ffi::OsStr;
 use std::path::Path;

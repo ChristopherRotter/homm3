@@ -59,7 +59,8 @@ Every step it takes is one of the game's validated commands.
   signature and the memory are ADR-0030's (accepted at increment 2's start, AI-Q32). A computer player's battles are played by the
   host's battle seat: E23's port in the faithful variant, E26's fair actor in the fair one. Every
   battle is fought until the battle lane decides the original's quick battle (§3.6 row 1; the
-  draft's point 7, AI-Q31).
+  draft's point 7, AI-Q31); since T5f1 a battle with no human side past its 30th round is ended
+  by the simulation, the original's end of a hidden battle (§3.6 row 2, BAT-END-004, AI-Q66).
 - **Sources:** the code reading (primary); the original under Wine (observation); H3API's names
   and record layouts (pointers only); VCMI's adventure AI is a different design and is not
   ported (a pointer for what an object is worth at most).
@@ -191,6 +192,14 @@ hours): 1 600 games, every shipped map, difficulty and profile to day 28; no ref
 past its bound, default or drop; one hung game, an endless battle (faithful, Island King Allied,
 Normal); the times per map size (means 10, 31, 52 and 93 ms, the worst 611 ms; 41 maps over the
 interim 50 ms); T5f1 and T5f2 cut from them (record `E31-log.md` T5e2).
+
+T5f1 (2026-12-09, AI-Q66: the round-30 rule for every battle with no human side, built
+`cross-lane`; the sweep every colour a computer): a hidden battle past its 30th round ended by the
+simulation (`h3-battle`'s `hidden.rs`, BAT-END-004: `battle_sim_finish_stacks` 0x476200 and
+`sim_battle_finish` 0x427210 read whole; `BattleState::hide`, `HIDDEN_ROUNDS`), a battle on the map
+with no human side hidden (`h3-game`, GAM-BAT-016); the sweep's `--battle-rounds` (`endless`),
+its count of the simulated ends, its colours all computers (`sweep::computers`); no version moved
+(record `E31-log.md` T5f1).
 
 ## Not in E31
 
