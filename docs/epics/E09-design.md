@@ -5189,6 +5189,9 @@ legal where `legal_commands` lists the slot's hero's `Dig`, with tile 0 alone (`
 revisit); the decode takes the slot's hero, the encode its slot (`dig_entry`, none for another
 player's hero or one past the slots). The random agent draws the listed digs again (T82a left them
 out): a hero with all its day's points on land has one, so every random game changed course.
+The dug Holes then got grids of their own in the added objects' block (`Added::holes`, and
+`Added::covers` for what an added object blocks or is visited from, which the searches read), so
+no search walks the added objects on a Hole's tile; the live tile keeps its one test.
 
 ### 155. The increment's ids, versions, quirks and stubs
 

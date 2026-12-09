@@ -81,6 +81,13 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   `choose` draws uniformly over `legal_commands` and ends the turn on one it cannot encode, so a
   command listed for most heroes (the dig) moves every game, workload and bot report. Leave it out
   of the draw (`commands.retain`) until its entries land, as decision 56 did for the builds.
+- **An added object that random play adds in numbers must stay out of the searches' walk** (E09
+  T82b): the dug Holes were marked in `Added::tiles`, so every search and visit lookup on a Hole's
+  tile walked every added object (`added_live`, `added_visited`); once the random agent dug,
+  random play cost up to +57 % (29 % in `added_live`). The Holes' own grid (`Added::holes`) and
+  `Added::covers` for the searches restored it; a second bit test in `live` cost the month's walk
+  +7.9 % (`month-start-xl-144`), so `live` keeps its one test. To tell code from changed games,
+  measure with the new command left out of the draw (a `retain` in `choose`, not committed).
 - **A listed command refused on a hidden event's tile breaks the events property** (E09 T82a):
   `h3-game`'s `a_hidden_event_changes_nothing_a_player_sees_until_it_fires` compares the listings
   of two games that differ by an event; the dig's refusal there (`TWN-QUIRK-35`) is its one

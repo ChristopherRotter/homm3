@@ -25,9 +25,9 @@ other map texts (`h3_protocol::session::game::texts`, a `TextKind` of their own;
 
 ## Inbox
 
-- 2026-12-08 (the town lane, E09 T82a, `town/e09-t82`, `cross-lane` with the user's consent, E09
-  decisions 307 and 308; **changed in your crates, for your review; nothing to do**; the pull
-  request opens with T82b): the dig (TWN-DIG-001; `h3-adventure`'s and `h3-game`'s `town/dig.rs`
+- 2026-12-08 (the town lane, E09 T82a and T82b, `town/e09-t82`, `cross-lane` with the user's
+  consent, E09 decisions 307 and 308; **changed in your crates, for your review; nothing to do**;
+  the pull request opens with T82b): the dig (TWN-DIG-001; `h3-adventure`'s and `h3-game`'s `town/dig.rs`
   are the town lane's). In your paths: `AdventureCommand::Dig`, the errors `NotFullDay`,
   `BackpackFull`, `Water`, `NotDiggable`, `AdventureEventKind::Dug` and its projection
   (`command.rs`, `observe.rs`, `apply`'s arm); the dug Hole an added object (`occupancy.rs`:
@@ -39,6 +39,11 @@ other map texts (`h3_protocol::session::game::texts`, a `TextKind` of their own;
   ADV-FOG-007's summary amended); `h3-map`'s plans list and check the digs (`diggers`,
   `check_digs`) and `view.rs` folds `Dug`; `h3-files`' word `dig <hero>` and the replay format
   **v39** (every golden's `format` line, nothing else moved).
+  T82b (2026-12-09): the dug Holes in grids of their own (`occupancy.rs`' `Added`: `tiles` every
+  tile an added object covers or lies on, `covers` what one blocks or is visited from, read by the
+  searches, the visit's lookup and `added_live`'s walk, `covering`, `holes` the live tile's hole;
+  `AdventureState::added_at` for the observation and the dig): with the random agent digging, the
+  walk over the added objects on every Hole's tile cost random play up to +57 %.
 
 - 2026-12-08 (the map-client lane, E24 M8 T3b, `map-client/e24-m8-t3b`, `cross-lane` with the
   user's consent; **changed in your crates, for your review; one item for E12**): `h3_map::texts`

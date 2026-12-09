@@ -9508,3 +9508,50 @@ the original's (`TWN-QUIRK-35`), found by `h3-game`'s events property.
   Ids: decisions next 309, quirks next `TWN-QUIRK-36`, questions `TWN-Q51`.
 - **Inboxes**: server (v127), AI (the listing, the rollout until T82b), map-client (the dig to
   issue and draw), adventure (the changes in its crates).
+
+### T82b — the dig's env entries; the Holes' grids; the branch's pull request (2026-12-09)
+
+Baseline: the setup's `test` step passed on T82a's head (3babfb9), stopped in coverage (T82a's own
+checks in its entry). 57 files staged from the PC at the start. The cut is decision 307's (T82b
+whole); `cross-lane` consented there. `master` 1995a52 merged in (#1554 took protocol v127: T82's
+wire at v128).
+
+- **The env** (`h3-sim`, `cross-lane`): `DIG_BASE` 217 + the hero slot, after the Castle Gate's
+  (`ENTRY_COUNT` 225, no entry moved), tile 0 alone (`tileless`, as a revisit): the mask where
+  `legal_commands` lists the slot's hero's `Dig`, the decode by the slot (`hero_in_slot`), the
+  encode by the hero (`dig_entry`; none for another player's hero or past the slots); the action
+  encoding **v30** (the module's table and its version paragraph). The rollout's `choose` draws the
+  listed digs again (T82a's `retain` gone). `check_masks` and the gate test bound the gates by
+  `DIG_BASE`; `tests/digs.rs` (the entries with tile 0 alone, decode and encode, an empty slot, a
+  tile, the neutral seat, the step's `Dug` and the spent day; the agent draws each listed dig).
+- **The games moved** (a dig ends its hero's day): seeds searched with throwaway tests, deleted:
+  `h3-sim`'s town-map siege seed 29 (6: no siege by day 3), the flyer and water walker's five games
+  (four: the walker's games stayed on land), the attack's 2 000 draws (400); `h3-cli`'s rewards fork
+  game and `fork-rewards-36` on seed 3 (seed 1's game visits nothing); `h3-protocol`'s XL bounds
+  game on seed 39 (of seeds 1 to 40, 4, 7, 11, 14, 27, 33, 34 and 39 reveal a whole map; 39 the
+  largest snapshot, 580 KB).
+- **The Holes' grids** (`h3-adventure`, `cross-lane`; T82a's agent's call changed): the first bench
+  had random play +10 to +58 % on `master` (`random-play-economy-36` +57 %, 29 % of it in
+  `added_live`): every search and visit lookup on a dug Hole's tile walked every added object, and
+  random play now digs hundreds. `Added::tiles` marks every tile an added object covers or lies on
+  (`live`'s one test), `Added::covers` what one blocks or is visited from (the searches, the visit's
+  lookup and `added_live`'s walk; `covering`: none while only Holes were added), `Added::holes` the
+  live tile's hole; `added_at` for the observation's live tile and the dig's tile test; the check
+  of the added objects reads a Hole in both grids. Dropped: `holes` out of `tiles` with a second
+  test in `live` (`month-start-xl-144` +7.9 %, the month's walk).
+- **Measured** (callgrind, Ir; `master` 1995a52 built in `target/wt-master`): with the digs left out
+  of the draw the code measured master's counts (`day-start-towns-36` +0.00 %, `fork-towns-36`
+  equal, `random-play-sea-36` +0.12 %, `month-start-xl-144` +0.39 %: the grids' writes at a push;
+  `legal-heroes-36` +1.97 %, T82a's listing). With the digs drawn, 27 workloads re-baselined with
+  the reason: random play -4 to -13 % on master, the reach workloads -6 to -17 %,
+  `reach-sea-xl-144` -54 % (about half the sail queries: a hero beside its boat digs at even odds
+  with its first move), `legal-towns-36` -11 %, `day-start-towns-36` +5.18 %, `fork-towns-36`
+  +4.60 %, `legal-heroes-36` +5.28 %, `month-start-xl-144` +1.83 %; `fork-rewards-36` on seed 3
+  +0.42 %. The others inside ±1.2 % of their counts. Both bot reports regenerate unchanged (battle
+  env reports; no hash moved).
+- **Catalog and docs**: TWN-DIG-001 (the env's entries, v128), design note §154's As built at T82b;
+  the trap of the Holes' walk (`TRAPS.md`). `shared/e09-t82-security`: `docs/06-security.md`'s two
+  events lines (increment 7's names the landing's and the dig's refusals; the Grail section's says
+  what the dig's refusal on a hidden event's tile tells, `TWN-QUIRK-35`).
+- **Inboxes**: AI (the note asked for when T82 merges: v30, the draws, the seeds), adventure (the
+  Holes' grids in its files), server (v128); the dig's two notes archived.
