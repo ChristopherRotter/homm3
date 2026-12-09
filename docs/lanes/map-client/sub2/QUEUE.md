@@ -40,6 +40,14 @@ again at its start. Branches `map-client/e24-m7-t5<part>`.
 
 ## Inbox
 
+- 2026-12-09 (the lane, E24 M8 T3d, `map-client/e24-m8-t3d`; **for your screens, nothing to
+  change; merge `master` before your next push**): the session tells each seat its own heroes'
+  armies when they changed (`ServerMessage::GameArmies`, protocol v129, design-m8 §8.14;
+  `SRV-STUB-9` lifted), so `Host::army` is gone: `HotSeat::army` and `Session::army` read the seat's
+  own view (a hire's purchases, the creatures joined, a battle's survivors). A record's visit's
+  battle carries the army its record told (`engine::Battled::army`, `visits::Told::Fight`'s and
+  `Guarded`'s `army`).
+
 - 2026-12-08 (`map-client-sub1`, E24 M6 T3c2b2, `map-client/e24-m6-t3c2b2`; **for the town
   screen's hero screen, when you host it; nothing to change now**): play's hero screen takes the
   artifacts' moves (design-m6 §6.14): `crate::hero_play::HeroScreen` reads them through the

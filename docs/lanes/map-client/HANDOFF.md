@@ -24,15 +24,12 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   -08, each part cut with the user: the host's map on the server, its upload, the lobby's rules,
   the shipped maps' table, what keeps a stored map and its fetch after the game; design-m8 §8.6
   to §8.10; protocol v118, v119, v121; `[limits] host_map_file_bytes` 1 MiB since T2c3b).
-  **T3** cut in five by the user (2026-12-08, design-m8 §8.11): **T3a done** (the session's
-  `GameDecision`, protocol v123; `SRV-STUB-5` lifted); **T3b done** (kept whole: the map's texts
-  told with their offers and events from a session layer beside the pictures, a guarded
-  artifact's first stack; protocol v126; `MCL-STUB-28` lifted; design-m8 §8.12); **T3c done**
-  (kept whole: the session's `GameFacts`, an own hero's facts derived again only when what they are
-  made of changed, 22 % of `apply` where derived anew they cost 5.2 times; protocol v127;
-  `MCL-STUB-100` lifted; design-m8 §8.13); **next T3d** (`SRV-STUB-9`: what a battle leaves, and
-  `Host::army`), then T3e (`SRV-STUB-6`, `-7`, `-8`, `-10` where play needs them); each cut with
-  the user at its start. Auto Combat (MCL-Q98, answered) is T6's.
+  **T3** cut in five by the user (2026-12-08, design-m8 §8.11): **T3a to T3d done** (2026-12-08
+  to -09, each the session's frame by the user's choice: `GameDecision` v123, the map's texts
+  v126, `GameFacts` v127, `GameArmies` v129; `SRV-STUB-5`, `MCL-STUB-28`, `-100`, `SRV-STUB-9`
+  lifted; design-m8 §8.11 to §8.14); **next T3e** (`SRV-STUB-6`, `-7`, `-8`, `-10` where play
+  needs them; `Told::Ended`, kept by T3d, goes with `-7` and `-8`), cut with the user at its start.
+  Auto Combat (MCL-Q98, answered) is T6's.
   The pictures' and texts' conversion copies: `BACKLOG.md`'s refactoring target (T3b's `shared/`).
 - **Sub-lanes** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
   parallel plan"): **`map-client-sub1`** runs M6 (`sub1/HANDOFF.md`, `QUEUE.md`), **`-sub2`** M7
@@ -47,9 +44,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   server plays Auto Combat one action at a time; T6), Q60 (a) (done by T3a).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`. Next ids **MCL-Q100**, **MCL-STUB-31**.
-- **Open pull requests** (2026-12-08): T3c's #1554 (`map-client/e24-m8-t3c`, `cross-lane`;
-  protocol v127) and its `shared/` #1551 (`06-security.md`'s list of what a player gets; merges
-  first): watch them until they merge.
+- **Open pull requests** (2026-12-09): T3d's #1561 (`map-client/e24-m8-t3d`, `cross-lane`;
+  protocol v129: E09 T82 took v128) and its `shared/` #1565 (`06-security.md`'s version; merges
+  first; #1560 merged): watch them until they merge.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -75,6 +72,15 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-09, E24 M8 T3d** (the session frame and kept whole, both by the user at its start; the
+  original data staged before the user's PC left, its repo a day behind GitHub). Protocol v129:
+  `GameArmies` with each own hero whose army changed, from T3c's kept inputs
+  (`FactsInputs::armies`, `armies_changed`; 141 frames over the golden replays); the fold's
+  `armies_told`; the hot seat's `HotSeat::army` from the seat's view, `Host::army` gone; the record
+  player's visit battles carry the told army (`Battled::army`, the fights' `army`). `Told::Ended`
+  kept: the fold still misses a battle's spoils and level-ups (`SRV-STUB-7`, `-8`). Inbox: server,
+  adventure, sub1, sub2.
+
 - **2026-12-08, E24 M8 T3c** (kept whole by the user at its start; the session frame, the user's
   over a fold that derives them or the events carrying them; the original data staged before the
   user's PC left). Protocol v127: `GameFacts` with each own hero whose facts changed, right after
@@ -83,10 +89,7 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   inputs changed (22 %); the fold's `facts_told`; play's facts from the seats' frames,
   `Host::facts` gone. Inbox: server, adventure.
 
-- **2026-12-08, E24 M8 T3b** (kept whole by the user at its start; the texts from a session
-  layer beside the pictures, the user's over the engine's import; the original data staged before
-  the user's PC left). Protocol v126: `h3_map::texts`, the session's `Teller` telling each text
-  with what shows it (bounded per text and per message), `Fight`'s first stack where the original
-  names it (a guarded artifact's without a text; `question_guards`, `DecisionView::Offer`'s
-  `guards`); play's questions from the told offer, `paint::Bodies` gone. Inbox: server,
+- **2026-12-08, E24 M8 T3b** (kept whole by the user; the texts from a session layer beside the
+  pictures). Protocol v126: `h3_map::texts`, the session's `Teller` (bounded texts), `Fight`'s
+  first stack where the original names it; play's questions from the told offer. Inbox: server,
   adventure, town, ai, sub1, sub2.

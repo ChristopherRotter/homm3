@@ -17,9 +17,9 @@
 //! - **G**, a seat's read the wire lacks (E24 M8 T3's list), named here with its stub until T3
 //!   gives it a wire (a decision's view since T3a from the seat's `GameDecision`s, SRV-STUB-5
 //!   lifted, `HotSeat::decision`; a hero's facts since T3c from its `GameFacts`, `MCL-STUB-100`
-//!   lifted, `HotSeat::facts`): a seat's view after its battle's end ([`Told::Ended`],
-//!   `SRV-STUB-9`), a hero's army after a hire's purchases ([`Host::army`], `SRV-STUB-9`), Auto
-//!   Combat ([`Host::auto`], MCL-Q98), the hero screen's reads while an artifact is held on its
+//!   lifted, `HotSeat::facts`; a hero's army since T3d from its `GameArmies`, `SRV-STUB-9`
+//!   lifted, `HotSeat::army`): a seat's view after its battle's end ([`Told::Ended`], a battle's
+//!   spoils and level-ups, `SRV-STUB-7`, `-8`), Auto Combat ([`Host::auto`], MCL-Q98), the hero screen's reads while an artifact is held on its
 //!   cursor ([`Host::artifact_held`], `MCL-STUB-106`; E24 M6 T3c2b2).
 //! - **S**, the hot seat's own (one screen for several humans, no counterpart over a server):
 //!   [`Local`]'s own methods, outside the trait: another human's level-up answered by its default
@@ -52,8 +52,8 @@ use h3_protocol::session::game::{
     Allowance, Clock, CommandBounds, GameEntry, GameOptions, GameOutbound, GameSession, Spectators,
 };
 use h3_protocol::wire::game::{
-    ArmyStack, GameAnswer, GameCommand, GameEvent, GameManifest, GameObservation, GameQuery,
-    GameReject, MapIdentity,
+    GameAnswer, GameCommand, GameEvent, GameManifest, GameObservation, GameQuery, GameReject,
+    MapIdentity,
 };
 use h3_protocol::wire::{Command, Query, ServerMessage, Target, WireU64};
 use h3_sim::adventure::replay::{MapRef, PlayerChoices, Replay, ReplayHeader};
@@ -104,10 +104,10 @@ pub enum Told {
     /// A frame for a player, decoded (W).
     Frame(PlayerId, ServerMessage),
     /// A human's view as the engine projects it right after one call's frames that held a
-    /// `BattleEnded` for it (G, the in-process host's: `BattleEnded` carries no hero's survivors,
-    /// so the fold keeps the armies as they were; stub: SRV-STUB-9). The seat takes it when the
-    /// battle was the one it held, so that the view left at the turn's end starts the next turn
-    /// right.
+    /// `BattleEnded` for it (G, the in-process host's: the fold keeps a battle's spoils and its
+    /// level-ups' offered levels as they were, stubs `SRV-STUB-7`, `-8`; its survivors come with
+    /// the `GameArmies` since E24 M8 T3d). The seat takes it when the battle was the one it held,
+    /// so that the view left at the turn's end starts the next turn right.
     Ended(PlayerId, GameObservation),
 }
 
@@ -194,11 +194,6 @@ pub trait Host {
     /// When the host's clock should next read (H; `GameSession::deadline`); none while no timer
     /// runs. A seat of a server's reads its `GameClock`s.
     fn deadline(&self) -> Option<u64>;
-
-    /// `player`'s own hero `hero`'s army as the engine projects it now (G: E24 M6 T2b, design-m6
-    /// §6.4: after a hire dialog's purchases), by slot; none for a hero not its own. The fold of
-    /// the seat's frames places no creatures joined (stub: `SRV-STUB-9`).
-    fn army(&self, player: PlayerId, hero: u16) -> Option<Vec<ArmyStack>>;
 
     /// What `player`'s own hero `hero`'s screen reads of the engine while the artifact `held` is
     /// on its cursor (G: E24 M6 T3c2b2, design-m6 §6.14; [`crate::held::Read`]): the view as if it
@@ -814,16 +809,6 @@ impl Host for Local<'_> {
 
     fn deadline(&self) -> Option<u64> {
         self.session.deadline()
-    }
-
-    fn army(&self, player: PlayerId, hero: u16) -> Option<Vec<ArmyStack>> {
-        observe(self.session.state(), self.rules, Viewer::Player(player))
-            .adventure
-            .heroes
-            .into_iter()
-            .find(|h| h.id == hero)
-            .and_then(|h| h.own)
-            .map(|own| own.army)
     }
 
     fn artifact_held(&self, player: PlayerId, hero: u16, held: &Held) -> Option<Read> {

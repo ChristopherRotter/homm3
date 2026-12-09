@@ -8,6 +8,17 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-09 (the map-client lane, E24 M8 T3d, `map-client/e24-m8-t3d`, `cross-lane` with the
+  user's consent; **changed in your crates, for your review; nothing to build**): protocol
+  **v129**, `ServerMessage::GameArmies { n, armies }` (`wire::game::ArmyTold`,
+  `map::game::armies_changed`; `docs/epics/E24-design-m8.md` §8.14): where T3c's kept inputs
+  changed, `tell` posts each own hero whose army is not what it was when the player was last told,
+  right after the `GameFacts`' place (141 frames over the golden replays); the fold's
+  `GameObservation::armies_told`. **`SRV-STUB-9` lifted** (the user chose the session frame over
+  the events naming the slot and the survivors); the fold test's armies part is exact,
+  `game_session.rs` checks each frame's place, `tests/record.rs` takes it. `docs/06-security.md`'s
+  list of what a player gets names it (`shared/e24-m8-t3d-security`).
+
 - 2026-12-08 (the town lane, E09 T82a, `town/e09-t82`, `cross-lane` with the user's consent, E09
   decisions 307 and 308; **changed in your crate, for your review; nothing to build**; the pull
   request opens with T82b): protocol **v128** (#1546 and #1554 took v126 and v127): `AdventureCommand::Dig { hero }` and its refusals `AdventureReject::NotFullDay`,
