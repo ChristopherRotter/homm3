@@ -51,6 +51,9 @@ const RED: PlayerId = PlayerId::new(0);
 const SHOWN: u16 = 4;
 /// Disabled.
 const DISABLED: u16 = 8;
+/// A button disabled by its own (the recruit dialog's Recruit at the amount 0: E24 M7 T5c1, the
+/// fort's hire).
+const DISABLED_BUTTON: u16 = 0x20;
 /// The id the original's cost items share.
 const SHARED: u16 = 65_535;
 /// No boat spot (+0x8).
@@ -115,7 +118,7 @@ pub fn run(options: &Options) -> ExitCode {
 }
 
 /// A kept item: [id, state, frame, label, x, y, width, height].
-type KeptItem = (u16, u16, i32, String, i32, i32, i32, i32);
+pub(crate) type KeptItem = (u16, u16, i32, String, i32, i32, i32, i32);
 
 /// A hall still's kept live part (`h3map.py hall`).
 #[derive(Debug, Deserialize)]
@@ -178,7 +181,7 @@ fn entry_of(kept: &Path) -> Result<(Entry, PathBuf), String> {
 /// Where `dialog` drawn as `shown` differs from the original's `kept` items (by id; the ids two
 /// kept items share left out): shown or not, disabled or not, a DEF item's frame, the box, a text
 /// whose label is the text itself.
-fn differences(dialog: &Dialog, shown: &Shown, kept: &[KeptItem]) -> Vec<String> {
+pub(crate) fn differences(dialog: &Dialog, shown: &Shown, kept: &[KeptItem]) -> Vec<String> {
     let mut out = Vec::new();
     for item in &dialog.items {
         let id = item.id();
@@ -194,7 +197,7 @@ fn differences(dialog: &Dialog, shown: &Shown, kept: &[KeptItem]) -> Vec<String>
         if (state & SHOWN != 0) == ours.hidden {
             out.push(format!("{id}: shown {} (kept state {state})", !ours.hidden));
         }
-        if (state & DISABLED != 0) != ours.disabled {
+        if (state & (DISABLED | DISABLED_BUTTON) != 0) != ours.disabled {
             out.push(format!(
                 "{id}: disabled {} (kept state {state})",
                 ours.disabled

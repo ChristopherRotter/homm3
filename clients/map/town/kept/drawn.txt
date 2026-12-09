@@ -1,6 +1,7 @@
 # Ours at each town still's kept live part (h3map.py drawn --record): the
 # whole screen's digest (town_digest of its 5-6-5 pixels), `<id> <16 digits>`;
-# the hall's stills as `hall-<id>` (E24 M7 T4c1).
+# the hall's stills as `hall-<id>` (E24 M7 T4c1), the fort's and the guild's as
+# `fort-<id>` and `guild-<id>` (T5c1).
 castle-all 1b7fda5906b5d70e
 castle-few 9a14679ddc84a476
 castle-heroes 2ad13b34003c4aed
@@ -12,8 +13,49 @@ conflux-few 529d474853e351c7
 dungeon-all ccf0f8ad13d3bf27
 dungeon-few 5e6d42e8d1f0bdc4
 dungeon-portal 253237c373fcea17
+fort-castle-all e76a2264fcc8d1f8
+fort-castle-few 7171c45558c1401d
+fort-castle-hire 4c6ba805f8d5fcc2
+fort-castle-hire-right 131fe88c70505f05
+fort-castle-mixed 1f34b7a09a6d60fe
+fort-castle-unbuilt 1f34b7a09a6d60fe
+fort-conflux-all b56b2870ab49a167
+fort-conflux-few 7d573a5d41d97a40
+fort-dungeon-all 64749a793ac5e98d
+fort-dungeon-few 6ec4d8b457ebc339
+fort-dungeon-portal e308520ca6565844
+fort-dungeon-portal-hire fd7426fb0bf1dab9
+fort-fortress-all 37e639ef2f1014a9
+fort-fortress-few 1f13b9ff52c074c7
+fort-inferno-all 3cb4413797a1dbbe
+fort-inferno-few a9e5db700afa93e0
+fort-necropolis-all 870aa63108ee9267
+fort-necropolis-few bf81e115cfab3dbc
+fort-rampart-all 15a82028dfffaa40
+fort-rampart-few 6be64e77e711a8cf
+fort-stronghold-all 7c8068d922453e22
+fort-stronghold-few 7c56b6a5179894c4
+fort-tower-all 392e52bb4050eb17
+fort-tower-citadel 6caf100a922c67ac
+fort-tower-few c94ac85160a36ea0
 fortress-all ea741bd874d022a5
 fortress-few 4b4704730baa8df5
+guild-castle-all 41e1f271c7febe45
+guild-castle-empty f94b4fc33dd806ba
+guild-castle-forbidden 42418dc3149d513a
+guild-castle-mixed f94b4fc33dd806ba
+guild-castle-spell cea55990da5c1f8a
+guild-castle-spell-right b31129202986fcae
+guild-conflux-all 4a4d57f82d6bb42b
+guild-conflux-aurora 94eb26d58c49dbda
+guild-conflux-guild 50944610f45f6ebd
+guild-dungeon-all 4eb8f43c389c757d
+guild-fortress-all 152bedd3fd61678c
+guild-inferno-all 971f2bc97bd9651f
+guild-necropolis-all 38c6e2b78e7bef77
+guild-rampart-all 6f22a90b6d553f0a
+guild-stronghold-all 8f63bab7142d368d
+guild-tower-all 0fa218ab722cbcaa
 hall-build-blacksmith 2f2e116c23f3a3fb
 hall-build-capitol df7b94fc3a736df8
 hall-build-cloud 39778993147f8409

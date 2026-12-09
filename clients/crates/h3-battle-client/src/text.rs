@@ -530,15 +530,16 @@ mod tests {
         // a hero popup's class and specialty (HCTRAITS.TXT, HEROSPEC.TXT); E27 M4 T2 the credits
         // (CREDITS.TXT); E24 M6 T1c1 the garrison bars' status texts (TCOMMAND.TXT); E24 M6 T3b2a
         // the map viewer's hero screen's status texts (HEROSCRN.TXT); E24 M7 T4c1 the hall's
-        // (HALLINFO.TXT) and the dwellings' names and descriptions (DWELLING.TXT).
+        // (HALLINFO.TXT) and the dwellings' names and descriptions (DWELLING.TXT); T5c1 the fort's
+        // window's hovers (CASTINFO.TXT).
         assert!(keys.keys.contains_key("stats.attack"));
         assert!(keys.keys.contains_key("creature-ability.base:marksman"));
         assert!(keys.keys.contains_key("stats.hint.ok"));
         let tables = [
-            "ADVEVENT", "ARRAYTXT", "ARTRAITS", "BLDGNEUT", "BLDGSPEC", "CREDITS", "CRTRAITS",
-            "DWELLING", "EXE", "GENRLTXT", "HALLINFO", "HCTRAITS", "HELP", "HEROSCRN", "HEROSPEC",
-            "HOTRAITS", "LCDESC", "MINENAME", "PRISKILL", "SEERHUT", "SKILLLEV", "SPTRAITS",
-            "TCOMMAND", "TURNDUR", "VCDESC", "WALLS",
+            "ADVEVENT", "ARRAYTXT", "ARTRAITS", "BLDGNEUT", "BLDGSPEC", "CASTINFO", "CREDITS",
+            "CRTRAITS", "DWELLING", "EXE", "GENRLTXT", "HALLINFO", "HCTRAITS", "HELP", "HEROSCRN",
+            "HEROSPEC", "HOTRAITS", "LCDESC", "MINENAME", "PRISKILL", "SEERHUT", "SKILLLEV",
+            "SPTRAITS", "TCOMMAND", "TURNDUR", "VCDESC", "WALLS",
         ];
         assert_eq!(names, BTreeSet::from(tables));
     }
