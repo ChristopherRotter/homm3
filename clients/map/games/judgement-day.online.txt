@@ -1,7 +1,7 @@
 # E24 M8 T4b (design-m8 §8.17): the game of `judgement-day.txt` over the wire: two map clients on a
 # local `h3-server` (`judgement-day.online.sh`), each playing its own player's lines here
 # (`h3-map-view connect --script`), the server's computer playing Purple (player 2, named so at
-# the game's creation, `--computer 2`, protocol v131) from day 1, the server's seeds pinned
+# the game's creation, `--computer 2`, protocol v132) from day 1, the server's seeds pinned
 # (`[[host_rules]] seeds = [0, 0]`) so that every run repeats.
 #
 #   clients/map/games/judgement-day.online.sh [--keep]   (SCRIPT=<file> plays another script)

@@ -547,7 +547,7 @@ fn a_seat_s_calls_go_over_the_wire_its_query_answered_its_rejection_told() {
 
 #[test]
 fn a_game_whose_other_colour_is_the_computer_s_starts_with_its_creator_alone() {
-    // E24 M8 T4b (v131): Blue named the computer's at the creation: no seat of anyone's, so the
+    // E24 M8 T4b (v132): Blue named the computer's at the creation: no seat of anyone's, so the
     // creator's join starts the game; Blue's turns pass (the host's session ends them here).
     let (address, _shared) = host();
     let dir = scratch("computer");

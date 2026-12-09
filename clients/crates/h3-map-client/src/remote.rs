@@ -93,7 +93,7 @@ pub struct Dial<'a> {
     /// The player whose seat is taken: its index among the map's players.
     pub player: u8,
     /// The players a new game's creator names the server's computer's (E24 M8 T4b, protocol
-    /// v131): by index; a join names none.
+    /// v132): by index; a join names none.
     pub computers: &'a [u8],
     /// The seat's token, re-taking a seat taken before.
     pub token: Option<&'a str>,

@@ -6,7 +6,7 @@
 //! step. An adapter: the socket, the files.
 //!
 //! Since E24 M8 T4b a new game's creator names the colours the server's computer plays
-//! (`--computer`, protocol v131), and a script plays the seat first (`--script`, its own player's
+//! (`--computer`, protocol v132), and a script plays the seat first (`--script`, its own player's
 //! lines alone: [`crate::script`] over the wire), the plain player after its last line.
 //!
 //! *Provisional* (T4a, T4b, agent decisions): the flags, the plain player (a test's player), the

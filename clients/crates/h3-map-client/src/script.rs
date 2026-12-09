@@ -431,7 +431,9 @@ fn held<H: Host>(
             None => "; no human's turn runs".into(),
             Some(_) => format!("; {}", crate::play::in_turn(hot)),
         };
-        played.lines.push(format!("the battle ends: {result}{next}"));
+        played
+            .lines
+            .push(format!("the battle ends: {result}{next}"));
         *seat = None;
     }
     Ok(())
