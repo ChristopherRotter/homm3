@@ -9,7 +9,7 @@ use alloc::vec::Vec;
 
 use h3_adventure::{
     AdventureEvent as EngineAdventure, AdventureEventKind, KnownPart as EnginePart,
-    NothingWhy as Why, ShipyardBlock as Block,
+    NothingWhy as Why, QuestText as Quest, ShipyardBlock as Block,
 };
 use h3_content::Formation as EngineFormation;
 use h3_game::{GameEvent as EngineEvent, HeroChange as EngineChange, Viewer};
@@ -26,7 +26,7 @@ use super::{
 use crate::map::{from_engine, outcome};
 use crate::wire::game::{
     AdventureEvent, CastFailure, DaySpells, Formation, GameEvent, HeroChange, KnownPart,
-    NothingWhy, OfferLevels, ShipyardBlock,
+    NothingWhy, OfferLevels, QuestText, ShipyardBlock,
 };
 
 /// The events `viewer` may see, in order, on the wire (`h3_game::project`); the others are
@@ -704,6 +704,31 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
             object_type: object_type.raw(),
             anchor: pos(anchor),
             text: None,
+        },
+        K::QuestShown {
+            hero,
+            object_type,
+            anchor,
+            shown,
+        } => AdventureEvent::QuestShown {
+            hero: hero.raw(),
+            object_type: object_type.raw(),
+            anchor: pos(anchor),
+            shown: match shown {
+                Quest::Empty => QuestText::Empty,
+                Quest::Proposal => QuestText::Proposal,
+                Quest::Progress => QuestText::Progress,
+                Quest::Expired => QuestText::Expired,
+            },
+        },
+        K::QuestCompleted {
+            hero,
+            object_type,
+            anchor,
+        } => AdventureEvent::QuestCompleted {
+            hero: hero.raw(),
+            object_type: object_type.raw(),
+            anchor: pos(anchor),
         },
         K::BoatRemoved { hero, boat, at } => AdventureEvent::BoatRemoved {
             hero: hero.raw(),

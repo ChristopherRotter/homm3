@@ -17,6 +17,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import h3adv
 import h3drive
 import h3lod
 import h3map
@@ -309,6 +310,37 @@ class WindowStills(unittest.TestCase):
                   "state": 6}]
         self.assertEqual(h3map.window_over_items(items, ()),
                          {1: [6, 37, ""], 138: [6, -1, "[PRISKILL:0]"]})
+
+
+class ServiceWindows(unittest.TestCase):
+    """E24 M7 T6a2 (docs/epics/E24-design-m7.md §7.37, §7.38): the Blacksmith's and the
+    Transformer's dialogs over the town screen, their kinds, items and labels, without the game."""
+
+    def test_their_vtables_name_their_kinds(self):
+        self.assertEqual(h3adv.SCREEN_KINDS[h3adv.SMITH_VTABLE], "smith")
+        self.assertEqual(h3adv.SCREEN_KINDS[h3adv.TRANSFORMER_VTABLE], "transformer")
+
+    def test_the_services_label_their_texts(self):
+        self.assertEqual(h3lod.label("Ballista purchased", hall="services"), "[TCOMMAND:31]")
+        self.assertEqual(h3lod.label("Place all creatures in the transformer", hall="services"),
+                         "[HELP:590]")
+        self.assertEqual(h3lod.label("Only visiting heroes may use the Blacksmith.",
+                                     hall="services"), "[GENRLTXT:274]")
+        # The windows' and the common labels as they were.
+        self.assertNotIn("TCOMMAND", h3map.window_label("Ballista purchased"))
+        self.assertEqual(h3lod.label("Exit Hall"), "[GENRLTXT:601] [GENRLTXT:593]")
+
+    def test_a_sequence_keeps_their_slots_and_buttons_frames(self):
+        items = [{"id": 102, "vtable": 0x64165C, "frame": 60, "text": None, "state": 6},
+                 {"id": 144, "vtable": 0x63BBBC, "frame": 0, "text": None, "state": 38},
+                 {"id": 146, "vtable": h3mem.TEXT_VTABLE, "frame": 0,
+                  "text": "The Walking Dead will become Skeletons", "state": 6},
+                 {"id": 65535, "vtable": h3mem.TEXT_VTABLE, "frame": 0, "text": "1",
+                  "state": 6},
+                 {"id": 65535, "vtable": h3mem.TEXT_VTABLE, "frame": 0, "text": "2",
+                  "state": 6}]
+        self.assertEqual(h3map.service_over_items(items, ()),
+                         {102: [6, 60, ""], 144: [38, 0, ""], 146: [6, -1, "[GENRLTXT:490]"]})
 
 
 class TownSequences(unittest.TestCase):

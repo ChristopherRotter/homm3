@@ -2912,6 +2912,8 @@ impl AdventureState {
     /// Since E08 T133a2 a market (ADV-MKT-001: entered, its window at every visit,
     /// [`AdventureOutcome::service`]). Since E12 T7 the Sign and since E12 T8a the Sanctuary
     /// (ADV-OBJ-009, ADV-OBJ-010): their message read by the visitor's owner, as the bottle's.
+    /// Since E12 T15a a Seer's Hut (ADV-QST-004: its text, check and question,
+    /// [`Self::visit_quest`]), the deadline by `weekday`'s day number (ADV-QST-006).
     // rule: ADV-PIK-001, ADV-PIK-003, ADV-OBJ-005, ADV-VIS-001, ADV-VIS-002, ADV-VIS-003, ADV-VIS-004
     // rule: ADV-VIS-005, ADV-PIK-004, ADV-PIK-017, ADV-DWL-004, ADV-RFG-001, ADV-BON-002
     // rule: ADV-BNK-003, ADV-VIS-007, ADV-VIS-008
@@ -3102,6 +3104,9 @@ impl AdventureState {
             // rule: ADV-WMF-001
             Effect::Factory(factory) => outcome = self.ask_factory(hero, object, factory),
             Effect::PandoraBox => outcome = self.ask(hero, object, OfferKind::OpenBox),
+            Effect::Quest => {
+                outcome = self.visit_quest(rules, (player, hero), object, weekday, sink);
+            }
             Effect::Pyramid => outcome = self.ask(hero, object, OfferKind::SearchPyramid),
             // rule: ADV-PIK-017, ADV-OBJ-009, ADV-OBJ-010
             // E09 T80a: an Obelisk's marks (`obelisks.rs`).
@@ -3188,10 +3193,12 @@ impl AdventureState {
     /// group (E08 T15a); a Cartographer never leaves it, and nothing of its owner's but its answer
     /// runs while an offer is open (ADR-0017 point 6). A Shipyard's boat offer (ADV-SHY-002, E08
     /// T84b2) also needs its boat tile still free: another player's boat may end on it meanwhile.
+    /// A quest's question (E12 T15a) needs its quest still held: another player may complete it.
     pub fn offer_stands(&self, offer: &Offer) -> bool {
         self.offer_object(offer)
             .is_some_and(|index| match offer.kind {
                 OfferKind::Boat { .. } => self.boat_site(index).is_ok(),
+                OfferKind::Quest { .. } => self.quest_held(index),
                 _ => true,
             })
     }
@@ -3230,11 +3237,12 @@ impl AdventureState {
     /// battle, or the visit's rest when none stand any more ([`Self::fight_for_dwelling`]). A
     /// creature bank's question (ADV-BNK-003, E08 T124b2), `Fight` or `Search` routed by its kind:
     /// a search kind's marks, a looted one's once-bonus, its guards' battle or its reward
-    /// ([`Self::enter_bank`]).
+    /// ([`Self::enter_bank`]). Since E12 T15a a quest's question (ADV-QST-004): its completion,
+    /// take and reward ([`Self::complete_quest`]; the game paid a resources mission's amounts).
     /// Infallible; the outcome is what the game applies after.
     // rule: ADV-VIS-001, ADV-VIS-004, ADV-MON-008, ADV-PIK-004, ADV-TCH-003, ADV-PIK-011
     // rule: ADV-PIK-013, ADV-TCH-008, ADV-MIN-002, ADV-SHY-002, ADV-HIR-001, ADV-DWL-004
-    // rule: ADV-HIR-002, ADV-BNK-003
+    // rule: ADV-HIR-002, ADV-BNK-003, ADV-QST-004
     pub fn accept_offer<S: Sink>(
         &mut self,
         rules: (&Ruleset, &AdventureRuleset, &[Arc<HeroDetails>]),
@@ -3297,6 +3305,10 @@ impl AdventureState {
                     let object = (index, offer.object_type);
                     self.fight_for_dwelling((core, part), (player, offer.hero), object, sink)
                 })
+                .unwrap_or_default(),
+            OfferKind::Quest { .. } => self
+                .offer_object(offer)
+                .map(|index| self.complete_quest(rules, player, (index, offer), sink))
                 .unwrap_or_default(),
         }
     }

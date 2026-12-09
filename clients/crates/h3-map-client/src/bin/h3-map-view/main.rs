@@ -256,7 +256,9 @@ commands:
   connect <ws://…|wss://…> (--upload <map.h3m> --rules <id> | --offer <id> | --game <id>)
           --player <index> [--computer <index>]… [--token <t>] [--name <display>]
           [--pins <file>] [--packs <dir>] [--days <n>] [--script <file>] [--drop <day>]
-          [--record <file>]
+          [--record <file>] [--window [--install <dir>] [--map <dir>] [--keys <file>]
+          [--scale <n>] [--mute] [--bugs fixed|original] [--check <s> | --measure <s>]
+          [--drawn-cursor]]
           a seat of a server's whole game, headless (E24 M8 T4a): dials the server, checks its
           welcome (its key pinned per address in --pins, default pins.txt), creates a game of the
           map file under the server's rules for hosts' maps (--upload, --rules) or of its offer
@@ -270,7 +272,12 @@ commands:
           is past --days; a line per step. Once its view shows day --drop (outside a battle) it
           drops its connection and re-takes the seat by its token, what it missed from the seat's
           record (E24 M8 T4c). At the end it checks the seat's record against the server's (the
-          part the server keeps, byte for byte) and writes it to --record.
+          part the server keeps, byte for byte) and writes it to --record. With --window (E24 M8
+          T5a) the seat is played by hand in a window (play's window flags, the rules compiled
+          from --packs): its view opens at the seat's turn and stays through the other players'
+          turns (End Turn waits for its next turn, the others' turns then played as a computer's;
+          the reach and the hall's offer asked without waiting), until the game ends or the
+          window closes; no --days, --script or --drop.
 ";
 
 fn main() -> ExitCode {

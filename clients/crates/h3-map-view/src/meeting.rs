@@ -54,7 +54,8 @@
 //! *Not built:* the network game's trade (its arrows and button 302), the chat (the text 301 and
 //! the edit 300 over the status line: drawn as the line's picture), a campaign's refusal of the
 //! Grail (`swap_worn_click` 0x5AF7F0) and the Quest Log (`MCL-STUB-103`).
-//! *Provisional* (the agent's): the two heroes the viewer's (an ally's hero's facts: T4b3).
+//! *Provisional* (the agent's): the two heroes the viewer's (an ally's hero, its facts in the view
+//! since T4b3a: T4b3b).
 
 use alloc::boxed::Box;
 use alloc::collections::BTreeSet;
@@ -1147,7 +1148,7 @@ impl Open {
     }
 
     /// Whether the hero on `side` is the viewer's: the owner tests of the selection, the moves and
-    /// the pick-ups (in a hot seat the owner's team, not built: T4b3's ally).
+    /// the pick-ups (in a hot seat the owner's team, not built: T4b3b's ally).
     const fn own(&self, side: usize) -> bool {
         side == 0 || !self.meeting.ally
     }

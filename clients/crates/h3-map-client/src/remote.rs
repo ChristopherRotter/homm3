@@ -22,6 +22,11 @@
 //!   a query's answer is not (it takes its last number, as `Record` does), nor what is not the
 //!   seat's (a pong).
 //!
+//! - **A query without waiting** (E24 M8 T5a, the user: the window's queries asynchronous;
+//!   [`Host::send`]): sent with the seat's next number (not taken), kept outstanding in the order
+//!   sent; the server answers in order, so a `GameAnswer` read while any is outstanding is the
+//!   first one's ([`Host::answers`]), and a query waited for after them takes the first answer
+//!   past theirs. A re-join sends the outstanding ones again.
 //! - **A battle** (E24 M8 T4b): the battle client's seat numbers its own commands from 1 in each
 //!   battle, which a server would take as resends: each goes in the seat's one sequence, and the
 //!   answers keep the server's number (the seat's record is the server's) while the battle seat is
@@ -40,6 +45,7 @@ use std::time::Duration;
 use h3_battle_client::connect::{hex, pin, printable, read_pins};
 use h3_battle_client::net::{self, Connection, Incoming};
 use h3_contracts::PlayerId;
+use h3_game::GameRuleset;
 use h3_map_view::hero::Held;
 use h3_protocol::upload;
 use h3_protocol::wire::game::{GameAnswer, GameCommand, GameManifest, GameQuery, GameReject};
@@ -51,7 +57,7 @@ use crate::host::{Auto, AutoPlayed, Host, Told};
 use crate::hot_seat::{Seat, Seats, number};
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 /// The program's name in the hello.
 pub const PROGRAM: &str = concat!("h3-map-view ", env!("CARGO_PKG_VERSION"));
@@ -124,6 +130,12 @@ pub struct Remote {
     /// The battle seats' commands sent (E24 M8 T4b): each one's number on the wire and the
     /// battle client's seat's own (it numbers each battle from 1), in the order sent.
     battle: RefCell<Vec<(u32, u32)>>,
+    /// The queries sent without waiting (E24 M8 T5a, [`Host::send`]) whose answers did not come
+    /// yet, each with the number it went with, in the order sent: the server answers in order, so
+    /// each `GameAnswer` read is the first one's while any is outstanding.
+    sent: RefCell<VecDeque<(u32, GameQuery)>>,
+    /// Their answers come and not taken yet ([`Host::answers`]).
+    answered: RefCell<Vec<(GameQuery, Option<GameAnswer>)>>,
 }
 
 impl Remote {
@@ -151,6 +163,8 @@ impl Remote {
             told: Cell::new(0),
             pending: RefCell::new(missed.into()),
             battle: RefCell::new(Vec::new()),
+            sent: RefCell::new(VecDeque::new()),
+            answered: RefCell::new(Vec::new()),
         })
     }
 
@@ -191,7 +205,12 @@ impl Remote {
             missed.len()
         ));
         self.pending.borrow_mut().extend(missed);
+        // The queries whose answers the dropped connection took with it sent again (E24 M8 T5a).
+        let sent: Vec<GameQuery> = self.sent.borrow_mut().drain(..).map(|(_, q)| q).collect();
         self.connection = Some(connection);
+        for query in sent {
+            self.post(query)?;
+        }
         Ok(())
     }
 
@@ -250,7 +269,8 @@ impl Remote {
         seq
     }
 
-    /// The next message from the connection, waiting up to `within` (a ping waits on).
+    /// The next message from the connection, waiting up to `within` (a ping waits on); an answer
+    /// to a query sent without waiting is kept for [`Host::answers`] and waited past.
     fn read(&self, within: Duration) -> Result<ServerMessage, String> {
         let connection = self.link()?;
         loop {
@@ -258,9 +278,48 @@ impl Remote {
                 None => return Err(format!("nothing from the server in {within:?}")),
                 Some(Incoming::Closed(why)) => return Err(why),
                 Some(Incoming::Heard) => {}
-                Some(Incoming::Message(message)) => return Ok(*message),
+                Some(Incoming::Message(message)) => {
+                    if let Some(message) = self.came(*message) {
+                        return Ok(message);
+                    }
+                }
             }
         }
+    }
+
+    /// `message` as it came (E24 M8 T5a): while queries sent without waiting are outstanding, a
+    /// `GameAnswer` is the first one's, kept for [`Host::answers`] (none returned); a rejection
+    /// numbered as the first one, which no command took (E16's queries are refused only before
+    /// the start and while the game pauses), answers it with none and is returned (a numbered
+    /// frame, the seat's to fold), its number taken. Anything else returned.
+    fn came(&self, message: ServerMessage) -> Option<ServerMessage> {
+        let first = self.sent.borrow().front().copied();
+        let Some((seq, query)) = first else {
+            return Some(message);
+        };
+        match message {
+            ServerMessage::GameAnswer { answer, .. } => {
+                self.sent.borrow_mut().pop_front();
+                self.answered.borrow_mut().push((query, Some(answer)));
+                None
+            }
+            ServerMessage::GameRejected { seq: s, .. } if s == seq && s > self.seq.get() => {
+                self.sent.borrow_mut().pop_front();
+                self.answered.borrow_mut().push((query, None));
+                self.seq.set(s);
+                Some(message)
+            }
+            message => Some(message),
+        }
+    }
+
+    /// `query` sent without waiting (E24 M8 T5a), numbered as the seat's next without taking it
+    /// (E24 M8 T4c), kept outstanding until its answer comes.
+    fn post(&self, query: GameQuery) -> Result<(), String> {
+        let seq = self.seq.get().saturating_add(1);
+        self.link()?.send(ClientMessage::GameQuery { seq, query });
+        self.sent.borrow_mut().push_back((seq, query));
+        Ok(())
     }
 
     /// The connection, unless it dropped.
@@ -304,7 +363,10 @@ impl Remote {
                     None => return Ok(()),
                     Some(Incoming::Closed(why)) => return Err(why),
                     Some(Incoming::Heard) => continue,
-                    Some(Incoming::Message(message)) => *message,
+                    Some(Incoming::Message(message)) => match self.came(*message) {
+                        Some(message) => message,
+                        None => continue,
+                    },
                 },
             };
             self.tell(message, told)?;
@@ -400,6 +462,21 @@ impl Host for Remote {
     fn query(&self, player: PlayerId, query: GameQuery) -> Option<GameAnswer> {
         self.own(player).ok()?;
         self.ask(query).ok().flatten()
+    }
+
+    /// Sent, answered later (E24 M8 T5a): the answer comes with a later read.
+    fn send(
+        &self,
+        player: PlayerId,
+        query: GameQuery,
+    ) -> Result<Option<Option<GameAnswer>>, String> {
+        self.own(player)?;
+        self.post(query)?;
+        Ok(None)
+    }
+
+    fn answers(&self) -> Vec<(GameQuery, Option<GameAnswer>)> {
+        std::mem::take(&mut *self.answered.borrow_mut())
     }
 
     fn targets(&self, player: PlayerId, query: Query) -> Option<Vec<Target>> {
@@ -641,6 +718,23 @@ fn ask(dial: &Dial<'_>, seq: u32) -> ClientMessage {
 /// with the game's.
 #[must_use]
 pub fn content(packs: &Path, manifest: &GameManifest) -> Content {
+    compiled(packs, manifest).1
+}
+
+/// The game's rules compiled here from `packs` for `manifest` as the content check compiles them
+/// (E24 M8 T5a: the window's view reads them).
+///
+/// # Errors
+/// They do not compile, or are not the game's (the check's verdict named).
+pub fn ruleset(packs: &Path, manifest: &GameManifest) -> Result<GameRuleset, String> {
+    match compiled(packs, manifest) {
+        (Some(rules), Content::Same) => Ok(rules),
+        (_, verdict) => Err(format!("the game's content here: {verdict:?}")),
+    }
+}
+
+/// `manifest`'s rules compiled from `packs` ([`content`]) and the check's verdict.
+fn compiled(packs: &Path, manifest: &GameManifest) -> (Option<GameRuleset>, Content) {
     let ids: Vec<String> = manifest.packs.iter().map(|p| p.id.clone()).collect();
     let options = manifest.options.iter().map(|o| {
         let value = match &o.value {
@@ -654,7 +748,7 @@ pub fn content(packs: &Path, manifest: &GameManifest) -> Content {
         .with_ranking(&ids)
         .with_options(options);
     let Ok(rules) = h3_files::adventure::load_rules_setup(packs, &ids, &setup) else {
-        return Content::Absent;
+        return (None, Content::Absent);
     };
     let own = h3_protocol::map::game::manifest(&rules, manifest.map);
     let hashes = |m: &GameManifest| {
@@ -666,8 +760,8 @@ pub fn content(packs: &Path, manifest: &GameManifest) -> Content {
         )
     };
     if hashes(&own) == hashes(manifest) {
-        Content::Same
+        (Some(rules), Content::Same)
     } else {
-        Content::Different
+        (Some(rules), Content::Different)
     }
 }

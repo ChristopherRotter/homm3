@@ -89,7 +89,7 @@ fn repo() -> PathBuf {
 }
 
 /// The packs' rules the golden replays are played under (`h3-server`'s offer's).
-fn rules() -> GameRuleset {
+pub(crate) fn rules() -> GameRuleset {
     let ids = ["base", "ab", "sod"].map(String::from);
     h3_files::adventure::load_rules(&repo().join("packs"), &ids, "base:faithful").unwrap()
 }
@@ -417,6 +417,7 @@ fn options(address: &str, game: Game, player: u8, dir: &Path, days: u32) -> Opti
         script: None,
         drop: None,
         record: None,
+        window: None,
     }
 }
 
@@ -881,7 +882,7 @@ fn a_fresh_client_re_takes_a_seat_whose_record_was_cut_from_its_snapshot() {
 }
 
 /// Whether Blue's frames tell its turn's start.
-fn blue_turn(blue: &mut Remote) -> bool {
+pub(crate) fn blue_turn(blue: &mut Remote) -> bool {
     let mut told = Vec::new();
     for _ in 0..200 {
         blue.wait(SILENCE).unwrap();
@@ -897,6 +898,90 @@ fn blue_turn(blue: &mut Remote) -> bool {
         }
     }
     false
+}
+
+/// Red's seat of an offer's game on a loopback host, in its first turn, and Blue's connection
+/// (E24 M8 T5a: play's tests take them too); the pins in the scratch directory `name`.
+pub(crate) fn seated_pair(name: &str) -> (Online, Remote) {
+    let (address, shared) = host();
+    let dir = scratch(name);
+    let pins = dir.join("pins.txt");
+    let dial = |ask: &Ask, player| {
+        let dial = Dial {
+            address: &address,
+            ask,
+            player,
+            computers: &[],
+            token: None,
+            name: "tester",
+            pins: &pins,
+        };
+        Remote::join(&dial, &mut Vec::new()).unwrap()
+    };
+    let red = dial(&Ask::Offer(OFFER.to_owned()), 0);
+    hosts(&shared, 1);
+    let blue = dial(&Ask::Join(1), 1);
+    let mut online = red.seated();
+    while online.turn() != Some(PlayerId::new(0)) {
+        online.host().wait(SILENCE).unwrap();
+        online.listen().unwrap();
+    }
+    (online, blue)
+}
+
+/// `player`'s `query` asked of `online` without waiting until its answer comes (a few seconds at
+/// most): the asks that found none, and the answer.
+pub(crate) fn answered(
+    online: &mut Online,
+    player: PlayerId,
+    query: GameQuery,
+) -> (u32, Option<GameAnswer>) {
+    for misses in 0..500 {
+        if let Some(answer) = online.ask(player, query).unwrap() {
+            return (misses, answer);
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    panic!("no answer to {query:?}");
+}
+
+#[test]
+fn a_seat_s_queries_go_without_waiting_and_their_answers_come_in_order() {
+    let (mut online, _blue) = seated_pair("asked");
+    let red = PlayerId::new(0);
+    let view = online.seat(red).and_then(|s| s.view.clone()).unwrap();
+    let hero = view.hero_list[0];
+    let (moves, offer) = (GameQuery::Moves { hero }, GameQuery::TownOffer { town: 0 });
+    // Sent, not waited for: none yet; asked again, not sent again.
+    assert_eq!(online.ask(red, moves).unwrap(), None);
+    assert_eq!(online.ask(red, offer).unwrap(), None);
+    assert_eq!(online.ask(red, moves).unwrap(), None);
+    // A query waited for between them takes its own answer; theirs, read past it, kept in order.
+    let waited = online.query(red, GameQuery::Moves { hero: hero + 1 });
+    assert!(matches!(waited, Some(GameAnswer::Moves { hero: h, .. }) if h == hero + 1));
+    let given = online.ask(red, offer).unwrap();
+    assert!(
+        matches!(given, Some(Some(GameAnswer::TownOffer { town: 0, .. }))),
+        "{given:?}"
+    );
+    let given = online.ask(red, moves).unwrap();
+    assert!(
+        matches!(given, Some(Some(GameAnswer::Moves { hero: h, moves: Some(_) })) if h == hero),
+        "{given:?}"
+    );
+    // Not this seat's player: refused.
+    assert!(online.ask(PlayerId::new(1), moves).is_err());
+    // Asked again, then the seat's command: the answer telling the turn before it is dropped, a
+    // new ask sent (out of its turn now: no moves).
+    assert_eq!(online.ask(red, moves).unwrap(), None);
+    let ended = online.play(red, GameCommand::EndTurn {}).unwrap();
+    assert_eq!(ended, None);
+    let (misses, given) = answered(&mut online, red, moves);
+    assert!(misses > 0, "a new ask after the command, sent");
+    assert!(
+        matches!(given, Some(GameAnswer::Moves { moves: None, .. })),
+        "{given:?}"
+    );
 }
 
 #[test]
@@ -991,6 +1076,49 @@ fn the_options_parse_one_game_and_a_player() {
         (parsed.drop, parsed.record),
         (Some(4), Some(PathBuf::from("r.jsonl")))
     );
+    // E24 M8 T5a: the window and its flags.
+    let parsed = Options::parse(&args(
+        "ws://h:1 --game 1 --player 1 --window --install i --map m --keys k --scale 2 --mute \
+         --bugs original --measure 30 --drawn-cursor --record r",
+    ));
+    let window = parsed.unwrap().window.unwrap();
+    assert_eq!(
+        (
+            window.folders.install,
+            window.folders.map,
+            window.folders.keys,
+            window.folders.bugs
+        ),
+        (
+            PathBuf::from("i"),
+            PathBuf::from("m"),
+            Some(PathBuf::from("k")),
+            h3_render::Bugs::Original
+        )
+    );
+    assert_eq!(
+        (window.scale, window.mute, window.run, window.drawn_cursor),
+        (Some(2), true, Some((30, false)), true)
+    );
+    let parsed = Options::parse(&args("ws://h:1 --game 1 --player 1 --window --check 5"));
+    assert_eq!(parsed.unwrap().window.unwrap().run, Some((5, true)));
+    assert_eq!(
+        Options::parse(&args("ws://h:1 --game 1 --player 1"))
+            .unwrap()
+            .window,
+        None
+    );
+    for bad in [
+        "ws://h:1 --game 1 --player 1 --mute",
+        "ws://h:1 --game 1 --player 1 --check 5",
+        "ws://h:1 --game 1 --player 1 --window --days 8",
+        "ws://h:1 --game 1 --player 1 --window --script s",
+        "ws://h:1 --game 1 --player 1 --window --drop 2",
+        "ws://h:1 --game 1 --player 1 --window --bugs none",
+        "ws://h:1 --game 1 --player 1 --window --scale x",
+    ] {
+        assert!(Options::parse(&args(bad)).is_err(), "{bad}");
+    }
     for bad in [
         "ws://h:1 --offer o --player 0 --drop",
         "ws://h:1 --offer o --player 0 --drop x",

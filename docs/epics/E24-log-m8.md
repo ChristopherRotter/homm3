@@ -791,3 +791,36 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   the server's from message 1 (Red 633 messages, Blue 612, about 260 KB each, under the server's
   512 KiB bound) and the counts lines of T4b unchanged; the server's journal holds Blue's `Back`.
   PR #1587.
+
+### M8 T5a — the window on a connection (2026-12-09)
+
+- **The cut** (design §8.19): T5 cut in three by the user at its start (T5a the window on a
+  connection, T5b the others' moves live, T5c the server's clock, a re-join and the record, the
+  window's run against a server); **the queries asynchronous now** (offered: a blocking round
+  trip; the user: latency hiding perhaps later); battles in the window over the wire T6's, a stub
+  meanwhile. The original data staged at the session's start (the PC leaving); the user's local
+  repo level with GitHub (T4c merged), nothing unpushed.
+- **Built** (the map client only): `Host::send` and `Host::answers` (the in-process host answers
+  at once); `Remote`'s outstanding queries in order, their answers taken off every read (`came`),
+  a rejection numbered as the first answering it, sent again after a re-join; `Seats::ask` (sent
+  once, the host's frames folded at each later ask, an answer dropped once its player commanded
+  since); the window's `Session::moves` and `offer` answered later (`None` outside), `waited` and
+  `Ended::Waits`, the run loop's End Turn split in two (asked, then answered) and its wait capped
+  at 10 ms while a question is open; the town screen's hall click held for its offer
+  (`Dialog::waits`); play's `Viewed` generic over the host with `Hosting` (the hot seat's own
+  reads; a server's: SoD, no Save, no Restart, the first legal answer as the default);
+  `play::online_viewed` and `online_in_window`; `remote::ruleset`; `h3-map-view connect --window`
+  with play's window flags. `MCL-STUB-33` (the window's battles over the wire, T6).
+- **Tests:** loopback (`remote/tests.rs`): two queries sent, a third waited for between them takes
+  its own answer and theirs come in order; an ask after the seat's End Turn drops the earlier
+  answer and is sent again (no moves out of its turn); the options. Play's: a server's view asks
+  its reach and the hall's offer without waiting, waits through Blue's turn after its End Turn and
+  takes its next day in place (day 2); the in-process host answers at once. h3-map-client's
+  loopback tests and the new ones green.
+- **The window's run** (by hand under Xvfb, xdotool installed; not kept: T5c makes it a runner):
+  a local `h3-server` (the runner's `[[host_rules]]`, seeds pinned), Red's `connect --window
+  --upload … --computer 2 --measure 150`, Blue's plain player to day 1. Red's report: the reach
+  given (42 tiles), a walk of 8 tiles, Darkhold's town screen and its hall (the offer over the
+  wire), End Turn waiting through Blue's and Purple's turns, Red's day 2 in place; Red's record
+  the server's (messages 1 to 58). The hot seat's window game run again (`h3play.py run`): 128
+  commands, day 8, the pinned hash, all 16 views' frames read back exact. PR #1593.

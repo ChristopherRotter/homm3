@@ -14,7 +14,11 @@
 //! may drop its connection once its view reaches a day and re-take the seat by its token at once
 //! (`--drop`: what it missed from the seat's record, the fresh snapshot folded).
 //!
-//! *Provisional* (T4a to T4c, agent decisions): the flags, the plain player (a test's player), the
+//! Since E24 M8 T5a the seat may be played by hand in a window (`--window`, with `play`'s window
+//! flags): the view opens at the seat's turn and stays through the other players' turns
+//! ([`crate::play::online_viewed`]); the record is checked at its end as the headless session's.
+//!
+//! *Provisional* (T4a to T5a, agent decisions): the flags, the plain player (a test's player), the
 //! day limit (the session ends once its view's day is past it, its turn or not), the drop's moment
 //! (the first pass outside a battle of its view at the day, before a script's line or the plain
 //! player's step), the lines' wording.
@@ -25,10 +29,13 @@ use std::process::ExitCode;
 use h3_battle_client::assets;
 use h3_contracts::PlayerId;
 use h3_protocol::wire::game::GameCommand;
+use h3_render::Bugs;
 use h3_view::remote::Content;
 
+use crate::files;
 use crate::host::Host;
 use crate::hot_seat::Seat;
+use crate::play::{self, Folders, Windowed};
 use crate::remote::{self, Ask, Dial, Remote, SILENCE};
 use crate::script::{self, Played};
 
@@ -79,16 +86,25 @@ pub struct Options {
     pub drop: Option<u32>,
     /// Where the seat's record is written at the end (E24 M8 T4c).
     pub record: Option<PathBuf>,
+    /// The seat played by hand in a window (E24 M8 T5a, `--window`), with its options.
+    pub window: Option<Windowed>,
 }
 
 impl Options {
     /// Parses `<ws://… | wss://…> (--upload <map.h3m> --rules <id> | --offer <id> | --game <id>)
     /// --player <index> [--computer <index>]… [--token <t>] [--name <display>] [--pins <file>]
-    /// [--packs <dir>] [--days <n>] [--script <file>] [--drop <day>] [--record <file>]`.
+    /// [--packs <dir>] [--days <n>] [--script <file>] [--drop <day>] [--record <file>]
+    /// [--window [--install <dir>] [--map <dir>] [--keys <file>] [--scale <n>] [--mute] [--bugs
+    /// fixed|original] [--check <s> | --measure <s>] [--drawn-cursor]]`.
     ///
     /// # Errors
-    /// A flag unknown or without its value, a bad number, no address, no game or two, no player.
+    /// A flag unknown or without its value, a bad number, no address, no game or two, no player;
+    /// a window's flag without `--window`, or `--window` with `--days`, `--script` or `--drop`.
     pub fn parse(args: &[String]) -> Result<Self, String> {
+        let (mut window, mut install, mut folder, mut keys, mut scale) =
+            (false, None, None, None, None);
+        let (mut mute, mut bugs, mut run, mut drawn_cursor, mut windowed) =
+            (false, Bugs::Fixed, None, false, false);
         let (mut address, mut upload, mut rules, mut offer, mut game) =
             (None, None, None, None, None);
         let (mut player, mut token, mut name, mut pins, mut packs, mut days) =
@@ -128,6 +144,23 @@ impl Options {
                 "--days" => days = Some(number(value()?)?),
                 "--drop" => drop = Some(number(value()?)?),
                 "--record" => record = Some(PathBuf::from(value()?)),
+                "--window" => window = true,
+                // `play`'s window flags (E24 M8 T5a).
+                "--install" => install = Some(PathBuf::from(value()?)),
+                "--map" => folder = Some(PathBuf::from(value()?)),
+                "--keys" => keys = Some(PathBuf::from(value()?)),
+                "--scale" => scale = Some(number(value()?)?.clamp(1, 16)),
+                "--mute" => mute = true,
+                "--drawn-cursor" => drawn_cursor = true,
+                "--bugs" => {
+                    bugs = match value()?.as_str() {
+                        "fixed" => Bugs::Fixed,
+                        "original" => Bugs::Original,
+                        _ => return Err("connect: --bugs takes fixed or original".into()),
+                    };
+                }
+                "--check" => run = Some((number(value()?)?, true)),
+                "--measure" => run = Some((number(value()?)?, false)),
                 flag if flag.starts_with("--") => {
                     return Err(format!("connect: unknown option `{flag}`"));
                 }
@@ -145,6 +178,26 @@ impl Options {
             }
             _ => return Err("connect: one of --upload (with --rules), --offer, --game".into()),
         };
+        windowed |= install.is_some() || folder.is_some() || keys.is_some() || scale.is_some();
+        windowed |= mute || drawn_cursor || run.is_some() || bugs != Bugs::Fixed;
+        if windowed && !window {
+            return Err("connect: a window's flag needs --window".into());
+        }
+        if window && (days.is_some() || script.is_some() || drop.is_some()) {
+            return Err("connect: --window plays by hand: no --days, --script or --drop".into());
+        }
+        let window = window.then(|| Windowed {
+            folders: Folders {
+                keys,
+                bugs,
+                map: folder.unwrap_or_else(files::default_map),
+                ..Folders::new(install.unwrap_or_else(files::default_install))
+            },
+            scale,
+            mute,
+            run,
+            drawn_cursor,
+        });
         Ok(Self {
             address: address.ok_or("connect: needs the server's address (ws://… or wss://…)")?,
             game,
@@ -158,6 +211,7 @@ impl Options {
             script,
             drop,
             record,
+            window,
         })
     }
 }
@@ -181,6 +235,8 @@ pub struct Done {
     pub day: u32,
     /// The seat's record (E24 M8 T4c), as `--record` writes it.
     pub record: String,
+    /// How the window's play ended (E24 M8 T5a), with `--window`.
+    pub window: Option<String>,
 }
 
 /// Runs the command: what happened, a line each, printed whether the session ends well or not.
@@ -259,7 +315,43 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
     let content = remote::content(&options.packs, remote.manifest());
     lines.push(format!("content: {content:?}"));
     let (game, player) = (remote.game(), remote.player());
+    // The seat played by hand in a window (E24 M8 T5a), under the rules compiled here.
+    let rules = match &options.window {
+        Some(_) => Some(remote::ruleset(&options.packs, remote.manifest())?),
+        None => None,
+    };
     let mut online = remote.seated();
+    if let (Some(windowed), Some(rules)) = (&options.window, &rules) {
+        let map = match &options.game {
+            Game::Upload { map, .. } => map.clone(),
+            _ => PathBuf::from(format!("game {game} on {}", options.address)),
+        };
+        let (view, ok, end) = play::online_in_window(&mut online, rules, &map, windowed)?;
+        lines.extend(view);
+        let ended = format!("the window's play ended: {end:?}");
+        lines.push(ended.clone());
+        if !ok {
+            return Err("the window's check failed".to_owned());
+        }
+        let record = checked(&mut online, lines)?;
+        if let Some(path) = &options.record {
+            std::fs::write(path, &record).map_err(|e| format!("{}: {e}", path.display()))?;
+        }
+        return Ok(Done {
+            game,
+            player,
+            token,
+            content,
+            played: None,
+            turns: 0,
+            day: online
+                .seat(player)
+                .and_then(|s| s.view.as_ref())
+                .map_or(0, |v| v.day),
+            record,
+            window: Some(ended),
+        });
+    }
     let mut turns = 0;
     let day = |online: &remote::Online| {
         let view = online.seat(player).and_then(|s| s.view.as_ref());
@@ -351,6 +443,7 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
         turns,
         day: day(&online),
         record,
+        window: None,
     })
 }
 

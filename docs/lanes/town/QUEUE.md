@@ -10,9 +10,6 @@ tasks in `E09-log.md`; increments 1 to 7 (closed by T10, T20, T30, T41, T51, T61
 `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T84** (queued): the map of travel and the Grail, its scripted replays, the census of the 160
-maps (§156), the properties, the benchmarks, `--with-original-data`.
-
 **E09 T85** (queued): the audit of increment 8's exit criteria (§159); increment 8 closed;
 increment 9 (decision 272) refined.
 

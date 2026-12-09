@@ -2285,9 +2285,12 @@ pub enum ServerMessage {
     /// `h3_game::own_facts`): each hero whose facts as the engine projects them for it now are not
     /// what it was last told (by this message or a `GameSnapshot`'s `HeroInfo::facts`), by hero in
     /// order: its morale and luck with their sources, its primary skills, its most spell points and
-    /// its stacks' numbers, which no event carries. Right after its `GameDecision` (or where that
-    /// would be), before a battle's opening `Snapshot` and the turns. The viewer puts each into its
-    /// hero's `HeroInfo` ([`game::GameObservation::facts_told`]).
+    /// its stacks' numbers, which no event carries. Since v133 (E24 M6 T4b3a, GAM-TEM-003) its open
+    /// meeting's ally's hero's facts too, after its own heroes', when they are not what it was last
+    /// told (`h3_game::hero_facts_of`: as the ally has them); the meeting's close ends them in the
+    /// fold, told nothing. Right after its `GameDecision` (or where that would be), before a
+    /// battle's opening `Snapshot` and the turns. The viewer puts each into its hero's `HeroInfo`
+    /// ([`game::GameObservation::facts_told`]).
     GameFacts {
         /// The viewer's message number.
         n: u32,

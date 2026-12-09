@@ -216,13 +216,20 @@ HALL_NAME_FIELDS = {**NAME_FIELDS, "BLDGNEUT.TXT": (0,), "BLDGSPEC.TXT": (0,), "
 # (SPTRAITS's field 29, the basic text), for those windows' texts only.
 WINDOW_FORMAT_TABLES = (*HALL_FORMAT_TABLES, "CASTINFO.TXT")
 WINDOW_NAME_FIELDS = {**HALL_NAME_FIELDS, "SPTRAITS.TXT": (0, 29)}
+# E24 M7 T6a2 (the Blacksmith's and the Skeleton Transformer's dialogs): `label`'s
+# `hall = "services"` adds to the windows' TCommand's records (a purchase's box), JKTEXT's lines
+# (the cost's label) and Help.txt's hints and right-click texts (the Transformer's buttons).
+SERVICE_FORMAT_TABLES = (*WINDOW_FORMAT_TABLES, "TCOMMAND.TXT", "JKTEXT.TXT")
+SERVICE_NAME_FIELDS = {**WINDOW_NAME_FIELDS, "HELP.TXT": (0, 1)}
 
 
 def label_tables(hall):
-    """The format tables and name fields of `label`'s set: the common one, the hall's (`True`)
-    or the windows' (`"window"`)."""
+    """The format tables and name fields of `label`'s set: the common one, the hall's (`True`),
+    the windows' (`"window"`) or the town's services' (`"services"`)."""
     if hall == "window":
         return WINDOW_FORMAT_TABLES, WINDOW_NAME_FIELDS
+    if hall == "services":
+        return SERVICE_FORMAT_TABLES, SERVICE_NAME_FIELDS
     return (HALL_FORMAT_TABLES, HALL_NAME_FIELDS) if hall else (FORMAT_TABLES, NAME_FIELDS)
 KEPT = r"[ \t\r\n0-9+\-,.:;()%/'\"!?]"
 LABELLED = re.compile(rf"(?:\[(?:[A-Z][A-Z0-9]*:\d+(?:\.\d+)?(?:\+\d+)?|other: \d+ characters"

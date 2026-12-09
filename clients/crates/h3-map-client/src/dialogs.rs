@@ -52,6 +52,10 @@ use crate::play::Game;
 /// The longest wait for input while a dialog shows, ms (the window's own, so the clock is read).
 const WAIT_MS: u32 = 250;
 
+/// The longest wait for input while the dialog waits for a server's answer (E24 M8 T5a,
+/// *provisional*, [`Dialog::waits`]).
+const POLL_MS: u32 = 10;
+
 /// How far past the map's change shown the run looks for the next before it waits for input only.
 const LOOK_AHEAD_MS: u32 = 600_000;
 
@@ -216,6 +220,12 @@ pub trait Dialog {
     /// The pass's time at the host's `now` without an input (a press's frame, a popup's):
     /// nothing by default.
     fn tick(&mut self, _now: u64) {}
+
+    /// Whether it waits for an answer of a server's host (E24 M8 T5a: the town screen's hall's
+    /// offer asked): the host then ticks it soon, at least every [`POLL_MS`]. Not by default.
+    fn waits(&self) -> bool {
+        false
+    }
 
     /// Whether its drawing changed since it was last drawn.
     fn changed(&self) -> bool;
@@ -594,7 +604,8 @@ pub(crate) fn host(
                 u32::try_from(ns / 1_000_000)
                     .unwrap_or(WAIT_MS)
                     .min(WAIT_MS)
-            });
+            })
+            .min(if dialog.waits() { POLL_MS } else { WAIT_MS });
         let events = win.wait(timeout);
         focus.extend_from_slice(win.focus_changes());
         let inputs = merged(events, win.scans(), win.typed());

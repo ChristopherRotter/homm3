@@ -47,7 +47,9 @@ fn the_calendars_day_of_the_week_decides_a_bonus_visit() {
     for _ in 2..8 {
         next_day(&mut state, &rules);
     }
-    assert_eq!((state.day(), state.weekday(&rules)), (8, Weekday::FIRST));
+    // E12 T15a: the input carries the game's day too.
+    let weekday = state.weekday(&rules);
+    assert_eq!((state.day(), weekday.get(), weekday.day()), (8, 1, 8));
 }
 
 // covers: ADV-BON-008, HER-EXP-001

@@ -515,7 +515,17 @@ pub mod wire;
 /// handed-over colour's: no seat of anyone's (a join `HandedOver`), not listed open, the game
 /// starting when the humans' seats are held; `Refusal::BadComputers` for a player the map does not
 /// have, the creator's own, or one twice.
-pub const PROTOCOL_VERSION: u32 = 132;
+/// v133 (E24 M6 T4b3a, the map client lane's sub-lane 1, `cross-lane`; GAM-TEM-003): the
+/// visitor's owner sees its open meeting's ally's hero's facts as the ally has them
+/// (`h3_game::hero_facts_of`: the exchange screen's other hero's primary skills, morale, luck and
+/// most spell points): in the observation's `HeroInfo::facts` and, after the opening and whenever
+/// they change, in a `GameFacts` after its own heroes'; the meeting's close ends them in a fold, as
+/// its details.
+/// v134 (E12 T15a, the adventure lane, `cross-lane`): a quest's question and its two events,
+/// `OfferKind::Quest` (a Seer's Hut's reward record, `wire::game::Reward`, and a resources
+/// mission's price), `AdventureEvent::QuestShown` (`wire::game::QuestText`) and `QuestCompleted`,
+/// the hero's owner's alone; their texts are the client's.
+pub const PROTOCOL_VERSION: u32 = 134;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

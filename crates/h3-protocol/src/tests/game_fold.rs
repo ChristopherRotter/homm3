@@ -2,9 +2,9 @@
 //! viewer's view, folded with its projected events after every command, then with what it
 //! newly sees when its explored tiles grew (`h3_game::reveal` against its grid as it was last
 //! told it, as the session sends it), its decision when it is not what it was last told (E24
-//! M8 T3a, `GameDecision`), its own heroes' facts that changed (E24 M8 T3c, `GameFacts`), their
-//! armies (E24 M8 T3d, `GameArmies`) and their details that changed (E24 M8 T3e1,
-//! `GameDetails`), against `observe`, part by part. A battle's snapshot
+//! M8 T3a, `GameDecision`), its own heroes' facts that changed (E24 M8 T3c, `GameFacts`; since
+//! E24 M6 T4b3a its open meeting's ally's hero's too), their armies (E24 M8 T3d, `GameArmies`) and
+//! their details that changed (E24 M8 T3e1, `GameDetails`), against `observe`, part by part. A battle's snapshot
 //! replaces the view's battle when it opens (SRV-Q27 (1)); after each command the view is
 //! `observe`'s again, so each difference is that command's own. The gate: a part differs only
 //! where a stub of its own lets it (`PARTS`), and a stubbed part still differs somewhere.
@@ -21,7 +21,7 @@ use h3_game::{BitGrid, FactsInputs, GameRuleset, GameSetup, GameState, Viewer, a
 use h3_sim::adventure::replay::Replay;
 
 use crate::map::game::{
-    armies_changed, decision, details_changed, events, facts, observe, reveal, scored,
+    armies_changed, decision, details_changed, events, facts, met_facts, observe, reveal, scored,
 };
 use crate::wire::WireU64;
 use crate::wire::game::*;
@@ -474,6 +474,17 @@ fn kind(event: &GameEvent) -> String {
         .to_string()
 }
 
+/// What the session tells of a viewer's open meeting's ally's hero's facts `met` when they
+/// changed (E24 M6 T4b3a): the hero with them, nothing once the meeting closed.
+pub(super) fn met_told(met: Option<&(u16, HeroFacts)>) -> Vec<FactsTold> {
+    (met.iter())
+        .map(|(hero, facts)| FactsTold {
+            hero: *hero,
+            facts: Some(facts.clone()),
+        })
+        .collect()
+}
+
 /// Calls `each` with every golden adventure replay, by name: its name, its rules, its map's setup
 /// at its difficulty with its players' choices (`Replay::setup`) and the replay (also the game session's test, E16 M5 T5a).
 pub(super) fn golden(mut each: impl FnMut(&str, &GameRuleset, &GameSetup, &Replay)) {
@@ -485,7 +496,7 @@ pub(super) fn golden(mut each: impl FnMut(&str, &GameRuleset, &GameSetup, &Repla
         .filter(|path| path.extension().is_some_and(|e| e == "toml"))
         .collect();
     files.sort();
-    assert_eq!(files.len(), 169, "the golden adventure replays");
+    assert_eq!(files.len(), 174, "the golden adventure replays");
     let mut rules: BTreeMap<(Vec<String>, String), GameRuleset> = BTreeMap::new();
     for file in &files {
         let name = file.file_stem().unwrap().to_string_lossy().into_owned();
@@ -548,6 +559,11 @@ fn run() -> (BTreeMap<&'static str, Differences>, usize) {
         // Each viewer's own heroes' facts as it was last told them (E24 M8 T3c, as the session).
         let mut told_facts: Vec<Vec<(u16, HeroFacts)>> =
             viewers.iter().map(|&v| facts(&state, rules, v)).collect();
+        // And its open meeting's ally's hero's (E24 M6 T4b3a, as the session keeps them).
+        let mut told_met: Vec<Option<(u16, HeroFacts)>> = viewers
+            .iter()
+            .map(|&v| met_facts(&state, rules, v))
+            .collect();
         // What each viewer's own heroes' armies (E24 M8 T3d) and details (T3e1) were when it was
         // last told them, as the session keeps them.
         let inputs =
@@ -557,12 +573,13 @@ fn run() -> (BTreeMap<&'static str, Differences>, usize) {
         for (step, (actor, command)) in replay.commands.iter().enumerate() {
             let mut told = Vec::new();
             apply(&mut state, rules, *actor, command.clone(), &mut told).unwrap();
-            for (((((&viewer, view), grid), last), last_facts), last_armies) in viewers
+            for ((((((&viewer, view), grid), last), last_facts), last_met), last_armies) in viewers
                 .iter()
                 .zip(&mut views)
                 .zip(&mut grids)
                 .zip(&mut decisions)
                 .zip(&mut told_facts)
+                .zip(&mut told_met)
                 .zip(&mut told_armies)
             {
                 // E10 T10c (v100): the viewer's score with the end, as the session tells it.
@@ -588,6 +605,13 @@ fn run() -> (BTreeMap<&'static str, Differences>, usize) {
                 let now = facts(&state, rules, viewer);
                 view.facts_told(&facts_changed(last_facts, &now));
                 *last_facts = now;
+                // Its open meeting's ally's hero's when they changed (E24 M6 T4b3a); its close
+                // ends them in the fold.
+                let now = met_facts(&state, rules, viewer);
+                if now != *last_met {
+                    view.facts_told(&met_told(now.as_ref()));
+                    *last_met = now;
+                }
                 // Its own heroes' armies that changed (E24 M8 T3d).
                 let now = inputs(&state, viewer);
                 view.armies_told(&armies_changed(last_armies, &now));
@@ -1310,6 +1334,18 @@ fn the_fold_leaves_the_view_for_messages_and_what_no_event_carries() {
                 anchor: a,
                 text: Some("A sign's".into()),
             }),
+            // E12 T15a (v134).
+            adventure(AdventureEvent::QuestShown {
+                hero: 4,
+                object_type: ty,
+                anchor: a,
+                shown: QuestText::Progress,
+            }),
+            adventure(AdventureEvent::QuestCompleted {
+                hero: 4,
+                object_type: ty,
+                anchor: a,
+            }),
             adventure(AdventureEvent::ObjectEmpty {
                 object_type: ty,
                 anchor: a,
@@ -1402,7 +1438,8 @@ fn the_fold_leaves_the_view_for_messages_and_what_no_event_carries() {
 
 /// A meeting with an ally's hero (E10 T3b1, GAM-TEM-003, v89) folds into the visitor's view as
 /// `observe` shows it while it is open: the hero's parts make its details and army, a gift's
-/// slot and a change of its details follow, the meeting's close ends the view of them.
+/// slot and a change of its details follow, the meeting's close ends the view of them; since v133
+/// (E24 M6 T4b3a) its facts the session tells, which the close ends too.
 #[test]
 fn a_meeting_s_ally_hero_folds_its_parts_until_the_meeting_closes() {
     use alloc::sync::Arc;
@@ -1486,6 +1523,17 @@ fn a_meeting_s_ally_hero_folds_its_parts_until_the_meeting_closes() {
     let met = &v.heroes[at];
     assert_eq!(met.army.as_ref().unwrap().last(), Some(&stack));
     assert_eq!(met.details.as_ref().unwrap().spells, [10, 12]);
+    // Its facts as the session tells them (v133).
+    let facts = HeroFacts {
+        primary: [1, 2, 1, 1],
+        morale: 1,
+        luck: 0,
+        mana_max: 10,
+        morale_luck: Vec::new(),
+        stacks: Vec::new(),
+    };
+    v.facts_told(&met_told(Some(&(9, facts.clone()))));
+    assert_eq!(v.heroes[at].facts, Some(facts));
     // A stray part for a hero the viewer does not see changes nothing.
     let before = v.clone();
     fold(
@@ -1511,6 +1559,7 @@ fn a_meeting_s_ally_hero_folds_its_parts_until_the_meeting_closes() {
         }],
     );
     assert_eq!((&ended.heroes[at].details, &ended.decision), (&None, &None));
+    assert_eq!(ended.heroes[at].facts, None);
     assert!(ended.heroes[at].army.is_some());
     // Closed: no details; its army stays, an ally's (v91, GAM-TEM-004); the viewer's own hero
     // keeps its details.
@@ -1520,6 +1569,7 @@ fn a_meeting_s_ally_hero_folds_its_parts_until_the_meeting_closes() {
         (&v.heroes[at].details, shown.as_deref().map(<[_]>::len)),
         (&None, Some(2))
     );
+    assert_eq!(v.heroes[at].facts, None);
     assert!(v.decision.is_none());
     assert!(
         v.heroes

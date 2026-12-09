@@ -898,6 +898,8 @@ impl AdventureEvent {
                 | AdventureEventKind::Boarded { .. }
                 | AdventureEventKind::Landed { .. }
                 | AdventureEventKind::MessageRead { .. }
+                | AdventureEventKind::QuestShown { .. }
+                | AdventureEventKind::QuestCompleted { .. }
                 | AdventureEventKind::BoatRemoved { .. }
                 | AdventureEventKind::ObjectFlagged { .. }
                 | AdventureEventKind::ObjectFreed { .. }

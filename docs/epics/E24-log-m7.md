@@ -859,3 +859,47 @@ during the setup (its baseline ran the light gates on CI's fingerprint of the ba
 - **Checked:** `h3play.py`'s unit tests, `check.sh`, the scoped verify with the original data; the
   map's own hire after the split played by hand (`recruit-archers`: 9 Archers bought, the dialog
   closed by the engine, every frame exact; not kept).
+
+### M7 T6a1 — the town-only windows read (2026-12-09)
+
+On `map-client/e24-m7-t6a` (from `master` after T5d2's #1589). T6 written in full at its start
+(the queue: T6a the town-only windows, T6b the Thieves' Guild, T6c the town events' boxes, T6d
+M6's dialogs hosted); the user took T6a whole for one session, added the Grail's building's box
+to it (E09 T83 built the building) and kept the market's, the Tavern's, the Shipyard's and the
+University's notices until M6 merges them. The original data staged from the user's machine at
+the start.
+
+- **Read** (design §7.37): the Blacksmith's dialog (`blacksmith_dialog_create` whole, its hover
+  0x5D1B60 named, its right press, its clock), `town_blacksmith_buy`'s boxes; the Skeleton
+  Transformer's drawing (`transformer_dialog_create` whole, `transformer_slot_row_create`,
+  `transformer_slot_refresh`, the slot click's views, the buttons' Help.txt pairs
+  `transformer_help_texts` 0x6A77D0 named); `town_screen_proc`'s left cases for the description
+  OK boxes (the Silo, the special buildings without a window, the Grail's); `dialog_def_set_frame`.
+  Found: the Ballista Yard's no-visitor box names the Blacksmith; a right press anywhere in the
+  Blacksmith's dialog shows the machine's description; the cost's label is JKTEXT's last line;
+  the Transformer's holding area against the engine's one-stack `Transform` (T6a4 maps it).
+  VCMI 1.7.5 compared: the places agree; its Transformer moves whole slots, as our engine does.
+- **Address map:** two entries (`blacksmith_dialog_hover`, `transformer_help_texts`), nine
+  summaries completed.
+- **Checked:** `scripts/exe.py check`. No code; no question opened.
+
+### M7 T6a2 — the town-only windows recorded (2026-12-09)
+
+On `map-client/e24-m7-t6a`, after T6a1 in the same session (T6a taken whole). The capture harness
+set up here; the VM restarted once before it (nothing lost).
+
+- **Harness** (design §7.38; the runbook's "The town screen's sequences"): the screen kinds `smith`
+  and `transformer`, `service_over_items`, `h3lod.label`'s `hall = "services"`, the Blacksmith's
+  `machine`, `town_overdue` for it; `test_h3map`'s `ServiceWindows` (three tests).
+- **Situations:** `castle-smith`, `castle-smith-worn`, `stronghold-smith`, `stronghold-smith-none`,
+  `necropolis-transformer`, `necropolis-transformer-garrison`.
+- **Recorded:** ten sequences (`smith-castle`, `smith-castle-worn`, `smith-stronghold`,
+  `smith-stronghold-none`, `transformer`, `transformer-all`, `transformer-garrison`,
+  `describe-castle`, `describe-stronghold`, `describe-necropolis`), `drawn = false`, each twice,
+  the second run `ok`. Points on the town screen picked by a throwaway script over `base.toml`'s
+  pieces and their zone PCXs (a point the building owns with every piece standing; not committed).
+- **Settled:** §7.37 throughout; found: the machines' standing groups hold one frame (no step
+  shows), the creature type's dialog over the Transformer is centred (not at the hire's 119, 32),
+  a visit's box at the opening takes the first click (the Hall of Valhalla's: the situations hold
+  none).
+- **Checked:** `test_h3map`'s town and window classes. No Rust changed.

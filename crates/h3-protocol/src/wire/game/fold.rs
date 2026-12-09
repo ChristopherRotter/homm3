@@ -685,6 +685,8 @@ impl GameObservation {
             // SRV-STUB-4); what it teaches the visitor's allies has since v91 (`ObjectKnown`).
             AdventureEvent::EventFired { .. }
             | AdventureEvent::MessageRead { .. }
+            | AdventureEvent::QuestShown { .. }
+            | AdventureEvent::QuestCompleted { .. }
             | AdventureEvent::ObjectEmpty { .. }
             | AdventureEvent::ShipyardBlocked { .. }
             | AdventureEvent::NoneToRecruit { .. }
@@ -1008,9 +1010,10 @@ impl GameObservation {
     }
 
     /// Takes the viewer's own heroes' facts as the session told them (`ServerMessage::GameFacts`,
-    /// E24 M8 T3c, v127; `MCL-STUB-100` lifted): after the events, the reveal and the decision of
-    /// the command that changed them, each into its hero's [`HeroInfo::facts`] (a hero the view
-    /// does not hold takes none).
+    /// E24 M8 T3c, v127; `MCL-STUB-100` lifted), since v133 its open meeting's ally's hero's too
+    /// (E24 M6 T4b3a, GAM-TEM-003): after the events, the reveal and the decision of the command
+    /// that changed them, each into its hero's [`HeroInfo::facts`] (a hero the view does not hold
+    /// takes none).
     pub fn facts_told(&mut self, told: &[FactsTold]) {
         for FactsTold { hero, facts } in told {
             if let Some(info) = self.heroes.iter_mut().find(|h| h.id == *hero) {
@@ -1286,14 +1289,16 @@ impl GameObservation {
     }
 
     /// E10 T3b1 (GAM-TEM-003): a meeting with an ally's hero (`decision`, the one that ends) ends
-    /// the viewer's view of its details, at its close or the game's end (E16 M7 T1, the review);
-    /// its army stays, as every ally's hero's (v91, GAM-TEM-004).
+    /// the viewer's view of its details, at its close or the game's end (E16 M7 T1, the review),
+    /// and since v133 of its facts (E24 M6 T4b3a); its army stays, as every ally's hero's (v91,
+    /// GAM-TEM-004).
     fn forget_met(&mut self, decision: Option<&Decision>) {
         if let Some(&Decision::Meeting { heroes: [_, met] }) = decision
             && self.own_mut(met).is_none()
             && let Some(info) = self.heroes.iter_mut().find(|info| info.id == met)
         {
             info.details = None;
+            info.facts = None;
         }
     }
 

@@ -471,6 +471,20 @@ pub enum AdventureEvent {
         anchor: Pos,
         text: Option<String>,
     },
+    // E12 T15a (v134): a quest object's visit, what it told (its text the client's, by type and
+    // anchor), the owner's alone.
+    QuestShown {
+        hero: u16,
+        object_type: u16,
+        anchor: Pos,
+        shown: QuestText,
+    },
+    // E12 T15a (v134): a quest completed, the owner's alone.
+    QuestCompleted {
+        hero: u16,
+        object_type: u16,
+        anchor: Pos,
+    },
     BoatRemoved {
         hero: u16,
         boat: u8,
@@ -701,6 +715,19 @@ pub enum ShipyardBlock {
     NoTile,
     /// A boat or a hero is on its boat tile.
     Taken,
+}
+
+/// What a quest object told its visitor (`h3_adventure::QuestText`; E12 T15a, v134).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum QuestText {
+    /// No quest, a completed one or a Seer's Hut's expired one: the hut's empty message.
+    Empty,
+    /// The quest's first text, at the player's first visit.
+    Proposal,
+    /// The quest's progress text, at a later visit whose hero does not meet the mission.
+    Progress,
+    /// A Quest Guard's expired text.
+    Expired,
 }
 
 /// A change of a hero's details (`h3_heroes::HeroChange`).
