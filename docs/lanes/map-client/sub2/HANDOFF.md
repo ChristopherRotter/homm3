@@ -42,8 +42,8 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T5c2's (`map-client/e24-m7-t5c2`; the newest session entry names it);
-  watch it until it merges. T5c1's #1571 merged.
+- **Open pull requests:** T5c2's **#1577** (`map-client/e24-m7-t5c2`); watch it until it merges.
+  T5c1's #1571 merged.
 - **The hall's sequences** (since T4c2): `town-frames hall-<id>` asks the engine for the hall's
   facts and the build (the runbook's "The town screen's sequences"); seconds each, no Wine.
 - **The hall in play** (since T4d1): `map/games/town-build.window.txt` on `castle-hall`'s map
@@ -82,7 +82,7 @@ lane HANDOFF's (three sessions).
   `ok`, and the book still). Built the windows over the town screen in `town::sequence`, the hire
   hosted in the replay, `town_frames::book_still`; searched the fort's generator state (203 for
   `castle-mixed`); the twelve sequences and the two book stills exact, ours' digests recorded;
-  MCL-Q308 asked. Unit tests, `check.sh`, the scoped verify; PR opened.
+  MCL-Q308 asked. Unit tests, `check.sh`, the scoped verify; PR #1577 opened.
 
 - **2026-12-09, M7 T5c1** (T5c offered cut four ways; the user took all 43 stills, the sequences
   T5c2; CASTINFO's table `cross-lane` with the user's consent). #1556 (T5b) found merged; the
