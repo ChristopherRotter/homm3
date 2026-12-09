@@ -846,7 +846,7 @@ hero reaches it merges the garrison's stacks and **buys** the town's recruits wi
 resources (`ai_army_plan_run` 0x42D690, §2.3); the fold step also sets the enemy hero's +0x11D to
 5 000 000 / own towns. `player_puzzle_target` 0x4BAE50: the puzzle grid is placed from the
 Grail's true place; a target only when the uncovered share reaches 1.1 / 0.5 / 0.25 / 0 / 0
-(Easy never, Expert and Impossible from the first piece); the pick (0x52CF10) not read. The node
+(Easy never, Expert and Impossible from the first piece); the pick (0x52CF10) read whole at T5g (CPU-STA-009: the cells in sight matched against the explored map, the 5 × 5 refinement; §5.5 #88). The node
 key +0x10: 0 at the start, copied along each step; lowered by a teleport's lowest exit guard
 answer, 500 for a Whirlpool, and a Castle Gate's unbuilt cost value.
 
@@ -865,8 +865,8 @@ answer, 500 for a Whirlpool, and a Castle Gate's unbuilt cost value.
    Expert (0x524D20); the Ballista's q × s overflows 32 bits for large armies (0x4337C3); the
    week-roll test counts day 7 itself (0x529DEF); the University test needs 2 000 gold once but
    sums four skills (0x525BF0); the guild loop reads one level beyond the built one (harmless).
-6. **Not read**: 0x52CF10, the puzzle's pick (the 24 artifact effect methods and their build:
-   §4.1).
+6. **Not read**: the 24 artifact effect methods and their build (§4.1); the puzzle's pick
+   (0x52CF10) read at T5g.
 
 ### 2.5 What the values read, draw and change (for T1b)
 
@@ -2064,8 +2064,8 @@ naming its epic when the port reaches it (decision 6); "§3.6 r" is a row of §3
 | The build choice's faction specials (Treasury, Mystic Pond, Lookout Tower, Necromancy Amplifier, Cover of Darkness) | build choice (§3.1) | partial: built by TWN-BLD-*; their effects none | E09 increment 7 |
 | Town Portal applied on the walk | the walk's jumps (§1.10, §3.6) | none | E09 increment 8 |
 | Castle Gate jump with building 22 bought mid-walk | the walk's jumps (§1.10, §3.6 r5) | none | E09 increment 8 |
-| Obelisk (57) | object value (§2.1) | none | E09 increment 8 |
-| The puzzle map and its target | turn start (§1.5, §2.4) | none | E09 increment 8 |
+| Obelisk (57) | object value (§2.1) | none | E09 increment 8; ported at T5g (CPU-OBJ-013) |
+| The puzzle map and its target | turn start (§1.5, §2.4) | none | E09 increment 8; ported at T5g (CPU-STA-009) |
 | The dig for the Grail | the walk (§1.10) | none | E09 increment 8 |
 | The Grail's building built at a town visit | town visit (§3.3) | partial: TWN-INC-001 (its gold), TWN-BLD-002 | E09 increment 8 |
 | Creature upgrades in a town | build choice's upgrade value, town visit (§3.1, §3.3) | none found in the catalog | not found: asked of the town lane (its inbox) |
@@ -2112,7 +2112,7 @@ increment 2 (ADR draft point 1), the exploit-fix entries first.
 
 Counts: 36 slips, 6 state, 5 exploit-fix, 13 none, 2 fixed (one item); T2b's re-read added two
 state rows, #63 and #64, T2c's reading two more, #65 and #66 (10 state), T2d's two slips, #67
-and #68 (38 slips), T2e's one, #69 (39 slips). T2f to T2h added #70 to #73 (slips); T2i0's search #74 to #79 (five slips, one none); T2k's #80 (a slip), T3a's #81 and #82 and T3d's #83 (exploit-fixes), T3e's #84 (state); T4d3's sweep #86 (a slip of the meeting's sums, made frequent by #1's fixed side; built at T4e1). T5f2's sweep #87 (a slip of the exchange's value, a shed stack taken back; built at T5f2).
+and #68 (38 slips), T2e's one, #69 (39 slips). T2f to T2h added #70 to #73 (slips); T2i0's search #74 to #79 (five slips, one none); T2k's #80 (a slip), T3a's #81 and #82 and T3d's #83 (exploit-fixes), T3e's #84 (state); T4d3's sweep #86 (a slip of the meeting's sums, made frequent by #1's fixed side; built at T4e1). T5f2's sweep #87 (a slip of the exchange's value, a shed stack taken back; built at T5f2). T5g's reading #88 (a slip of the Grail target's pick; built at T5g).
 
 | # | § | Candidate | Address | Class | Lane | Confirm | Note |
 |---|---|---|---|---|---|---|---|
@@ -2203,3 +2203,4 @@ and #68 (38 slips), T2e's one, #69 (39 slips). T2f to T2h added #70 to #73 (slip
 | 85 | §3.3 | the arrangement tries an artifact on with `hero_equip_artifact`, which equips a Spell Book at the empty book position with Titan's Thunder; `hero_remove_artifact` leaves it: a hero without a book that is offered Titan's Thunder (its own backpack's at a gain, another's in an exchange) keeps a Spell Book whether it takes the Thunder or not, and the values after count its spells | 0x4E2A64 (0x4E2A00); 0x433EF7, 0x433E98 (0x433E20) | exploit-fix | ai | read at T3f | not reproduced: a book no human command gives; the port values the copy without it and moves no book (CPU-ART-013) |
 | 86 | §3.4 (a), §2.1 | meeting an own hero is valued by the primary sums with the worn artifacts (`hero_primary_sum` 0x4E5960; the higher's side takes all, `ai_object_value` at 0x528D0C) and the meeting's exchange (`ai_meeting` 0x525DC0: the army to the larger sum, then the artifacts both ways) moves artifacts that follow the army and can turn the sums, so two colleagues side by side may visit each other in turn, each meeting moving the whole army and artifacts back, while their points last; reachable as read where a hero reaches its colleague's tile more cheaply than the colleague's claim (class 34 claimed, #1), not seen in `faithful`'s games at T4e1 (meetings, none back and forth); seen at T5f2 (the sweep's longest turn, 377 commands: Merchant Princes Allied, Expert, day 22, player 1's heroes 5 and 12 meeting 18 times) | 0x4E5960, 0x4E2A00, 0x525DC0, 0x528D0C | slip | ai | observed at T4d3 (the strict-fixed sweep: The Gauntlet at difficulty 4, player 5's heroes 4 and 5, 486 commands in a turn); blind-confirmed at T4e1 | made frequent by #1's fixed side (heroes not among the listed classes); built behind AI-QUIRK-1 (E31 T4e1: without it the meeting and its value compare the heroes' own skills, without their artifacts, the user's, AI-Q58) |
 | 87 | §2.3, §3.4 (a) | an army exchange's value (`ai_army_exchange_value` 0x42C4A0) sums only its steps' gains (0x42C594), nothing for the stacks the shed (`ai_army_plan_shed` 0x42C5B0) moved into the other army (its result unused, 0x42C576); the steps scan that army whole (`ai_army_exchange_step` 0x42C280 at 0x42C2A9, no stack excluded) and value each on the army as it stands, so a stack shed as morale-bad with no stack alone in its alignment to replace comes back over one that came in alone, and the value counts its worth though the armies end as they began: a hero meets its colleague again while its points last, each exchange 5 moves that change nothing | 0x42C4A0, 0x42C5B0, 0x42C280, 0x42C690 | slip | ai | observed at T5f2 (the strict-fixed sweep's second longest turn, 373 commands: Back For Revenge, Impossible, day 24, player 1's heroes 33 and 34 visiting each other 57 times: 17 Skeletons shed from a Castle army, 6 Harpies taken, the Skeletons back over them, +96); blind-confirmed at T5f2 | built behind AI-QUIRK-1 (E31 T5f2: without it the value less each shed stack's worth times the advantage over 40, rounded up, at least 0: the army's change, nothing for an exchange that ends where it began; the user's, AI-Q67); the exchange carried out unchanged |
+| 88 | §2.4 | the Grail target's pick (`puzzle_target_pick` 0x52CF10) compares the cells in sight from the first cell's row r0 down in every column (0x52D1A4), r0 found column by column, so cells in sight above it in later columns are never compared; and its right and bottom bounds keep the cells one tile short of the map's last column and row (0x52D046; the bottom bound also takes the map's width for its height, 0x52D0B3, no effect on a square map): a wrong placement wins more easily, and a view reaching the map's right or bottom edge loses its true placement (the target then mostly none) | 0x52CF10, 0x52D1A4, 0x52D046 | slip | ai | read at T5g (`puzzle_target_pick` read whole); blind-confirmed at T5g (the re-read also found the bounds) | built behind AI-QUIRK-1 (E31 T5g: without it every cell in sight is compared and the placements reach the last column and row; the user's, AI-Q69); the width for the height ported as read |

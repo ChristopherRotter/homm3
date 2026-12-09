@@ -208,6 +208,15 @@ value counts a shed stack taken back, so a colleague is met again while the poin
 blind-confirmed), built behind AI-QUIRK-1 (without it the value nets the shed, `Plan::shed_loss`,
 CPU-ARM-004; that turn 114 now); `POLICY_VERSION` 21 (record `E31-log.md` T5f2).
 
+T5g (2026-12-09, AI-Q68, AI-Q69): the Grail (AI-STUB-15 lifted): `puzzle_map_compute` 0x52C9B0
+and `puzzle_target_pick` 0x52CF10 read whole (the pick infers where the view lies from the
+explored tiles in sight), ported in `computer/grail.rs` on the engine's puzzle (CPU-STA-009: the
+target at the turn start, refreshed after a first Obelisk visit and a dig), the candidates' Grail
+step (CPU-PLN-009), the walk's dig (CPU-WLK-012) and the Obelisk's value (CPU-OBJ-013, AI-STUB-20
+narrowed); a new slip §5.5 #88 (the pick's skipped rows and one-short bounds; blind-confirmed),
+built behind AI-QUIRK-1; a cell's class stands as a type or a scenery (AI-STUB-41);
+`POLICY_VERSION` 22, memory encoding v17 (record `E31-log.md` T5g).
+
 ## Not in E31
 
 The learned adventure agent (E13). The game's end and setup (E10). The computer players' rules

@@ -808,9 +808,8 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let record: [u8; 95] = [
         0xFE, 0xFF, 0xFF, 0xFF, 2, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 0xFF, 0xFF, 0xFF,
         0xFF, 0, 1, 0, 0, 4, 0, 0, 0, 3, 7, 0, 0, 0, 0, 0, 0x20, 0x41, 1, 2, 1, 3, 0, 1, 4, 1, 0,
-        0, 0, 1, 0, 0, 0,
-        0x80, 0x3F, 10, 0, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF, 12, 0, 0, 0, 3, 0, 0, 0, 4, 3, 2, 1, 1, 0,
-        0, 0, 9, 0, 0xA0, 0x25, 0x26, 0, 1, 0, 0, 0, 0, 0, 2,
+        0, 0, 1, 0, 0, 0, 0x80, 0x3F, 10, 0, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF, 12, 0, 0, 0, 3, 0, 0, 0,
+        4, 3, 2, 1, 1, 0, 0, 0, 9, 0, 0xA0, 0x25, 0x26, 0, 1, 0, 0, 0, 0, 0, 2,
     ];
     // No selection, no overlay, no walk, no errand, no fold (CPU-WLK-001, -010, -011; CPU-TRN-006;
     // CPU-TWN-006); the kept marks, today's and the next day's (CPU-TWN-011).

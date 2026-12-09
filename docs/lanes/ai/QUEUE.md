@@ -27,12 +27,10 @@ or `E31-archive.md`, their records in `E31-log.md`.
   AI-Q61; T5b done; T5c done, AI-Q62: its C ABI and `h3env` moved to E13's increment 1; T5d1
   done, AI-Q63: T5d cut in two; T5d2 the server lane's, AI-Q64; T5e1 done; T5e2 done, AI-Q65:
   its findings in `E31-log.md` T5e2; T5f1 done, AI-Q66: the round-30 rule, the sweep all
-  computers):
-  - **T5f2** — the longest turn (T5e2's 503-command turn is 71 since T5f1 made every colour a
-    computer; T5f1's sweep's longest: 377 frame commands, Merchant Princes Allied, faithful,
-    Expert, `E31-log.md` T5f1): read it; a fix if it is a loop inside its bound. **Next.**
-  - **T5g** — the Grail (AI-STUB-15) and **T5h** trace T-B with X1, once E09's T80 to T82 merge
-    (the town lane tells us).
+  computers; T5f2 done, AI-Q67; T5g done, AI-Q68, AI-Q69: the Grail, `E31-log.md` T5g):
+  - **T5h** — trace T-B with X1 (T-A's map with a Grail, Expert, days 1 to 4; the harness).
+    **Next.** Beside it, when the user chooses: the town visit's Grail build (AI-STUB-32, buildable
+    since E09 T83: a hero carrying the Grail into a town that may build its building).
   - **T5i** — the close: the sweep again, the budget per map size at the checkpoint (ADR-0030
     point 13, `shared/`), the stubs' list, the exit's audit.
 
@@ -76,20 +74,6 @@ or `E31-archive.md`, their records in `E31-log.md`.
   flag sets no bit). No encoding change: the core ruleset hash version stays v55; the synthetic
   pack's unchanged. Both bots' records (`python/records/`) regenerated: only `engine.core` moved.
 
-- 2026-12-09 (the town lane, E09 T82a and T82b, `town/e09-t82`, `cross-lane` with the user's
-  consent, E09 decision 307; **changed in your crate, for your review; the note you asked for when
-  T82 merges**): T80 to T82 are in (the Grail's place, the puzzle, the dig), so `AI-STUB-15`'s
-  Grail target can be ported on them. `h3_game::legal_commands` lists a hero's `Dig` (TWN-DIG-001)
-  after the revisits for each hero with all its day's points on a diggable tile. `h3-sim`'s action
-  encoding **v30**: its eight entries `DIG_BASE` (217) + the hero slot, appended after the Castle
-  Gate's (`ENTRY_COUNT` 225, no entry moved), tile 0 alone as a revisit's (`Action::dig`,
-  `dig_entry`). `adventure::rollout::choose` draws the listed digs (T82a left them out), and a dig
-  ends its hero's day, so every random game changed course: 27 adventure workloads re-baselined
-  (random play -4 to -13 %), seeds moved in `h3-sim`'s tests (the town map's siege 29, the
-  flyers' five games, the attack's 2 000 draws), `h3-cli`'s rewards fork game and
-  `fork-rewards-36` on seed 3, `h3-protocol`'s XL bounds game on seed 39; both bot reports
-  regenerate unchanged. The replay format is v39 (`REPLAY_FORMAT_VERSION`, the hiring test's pin).
-
 - 2026-12-08 (the adventure lane, E12 T10, `adventure/e12-t10`, `cross-lane` with the user's
   consent; **changed in your files, nothing to build**): E12 decision 43 (batch MOB-1 row 7, D-98;
   the user: refused for everyone): no hero steps onto, or flies over, another owner's hero on a
@@ -103,16 +87,6 @@ or `E31-archive.md`, their records in `E31-log.md`.
   struct variant, `{ offer, guards }` (a guarded artifact's question's first stack, `GuardsSeen`,
   MCL-Q84 (a)); `adventure/tests/decisions.rs` builds it with `guards: None`. The encodings
   read the offer as before.
-- 2026-12-08 (the town lane, E09 T81b1 and T81b2, `town/e09-t81`, `cross-lane` with the user's
-  consent, E09 decisions 305 and 306; **changed in your crate, for your review; one item for
-  `AI-STUB-15`**): (1) `h3_game::GameObservation::obelisks` (`ObeliskCount { visited, numbered }`,
-  TWN-VEW-007: the observer's team's marks of the map's numbered Obelisks) in every observation;
-  (2) `AdventureEnv::puzzle(player)` (`h3-sim`'s `adventure/env.rs`) builds `h3_game::puzzle` on
-  request and keeps nothing (about 24 400 Ir: ask again when the count moves). The projection
-  never holds the view's place on the map (decision 284); `h3_game::puzzle_origin` is the
-  server's alone and the env must not read it. (3) For `AI-STUB-15`: the puzzle's arithmetic is
-  `h3_towns`' (`PuzzleParams::uncovered`, `ranks`, `origin`, `shown`; `Puzzle::pieces`) and the
-  player's projection `h3_game::puzzle`; the line you asked for comes when T82 (the dig) merges.
 - 2026-12-08 (the adventure lane, E12 T9, `adventure/e12-t9`, `cross-lane` with the user's
   consent; **changed in your files, nothing to build**): the adventure part v31 (its `scenery`,
   ADV-OBJ-012) moves its hash: both bot reports' `engine.adventure` lines patched
@@ -126,18 +100,6 @@ or `E31-archive.md`, their records in `E31-log.md`.
   another owner's hero there is a walker's blocked tile and a flyer's pass, never a stop). Your
   bot reports did not move (their maps hold none); `h3-sim`'s `original_data` sweep was run once
   in release on the branch (the result in `E12-log.md`, "T8c").
-
-- 2026-12-08 (the town lane, E09 T80, `town/e09-t80`, `cross-lane` with the user's consent, E09
-  decision 303; **for your Grail target, AI-STUB-15; nothing to build**): the Obelisks and the
-  Grail's place are in the engine. The static map numbers the Obelisks (TWN-OBL-001:
-  `StaticMap::obelisks`, `obelisk_count`, `obelisk_number`); a player's team's marks are
-  `AdventureState::obelisks_visited` and `has_obelisk`; a visit tells the team
-  `ObeliskVisited { hero, object_type, anchor, first }`, and a hero on an Obelisk now lists a
-  `Revisit` (a repeat). The Grail's place is drawn at the new game after every other setup draw
-  (TWN-GRL-001: `StaticMap::grail`, the tile; `AdventureState::grail_buried`, until T82's dig):
-  the engine's alone, never in a view or the observation (decision 284), so a port of the
-  computer's `puzzle_map_compute` that reads the true place reads it there. The adventure state
-  hash v33 (your replays: hash lines only). The dig follows at T82, with the note you asked for.
 
 - 2026-12-08 (the adventure lane, E12 T8b, `adventure/e12-t8b`, `cross-lane` with the user's
   consent, E12 decision 7; **changed in your module and catalog, nothing to build**): the search's

@@ -111,8 +111,9 @@ pub(super) fn target(state: &GameState, rules: &GameRuleset, player: PlayerId) -
                     .then(|| cells.matches(pos, cell))
                     .flatten()
             };
-            pick(&grid, same, (size, place), slips(rules))
-                .and_then(|picked| refine(&grid, picked, |pos| adventure.diggable(part, pos), place))
+            pick(&grid, same, (size, place), slips(rules)).and_then(|picked| {
+                refine(&grid, picked, |pos| adventure.diggable(part, pos), place)
+            })
         })
 }
 
@@ -216,7 +217,9 @@ impl<'a> Cells<'a> {
     fn object(&self, pos: Pos) -> Option<(Drawn, u8)> {
         let map = self.adventure.map();
         let (width, height) = (usize::from(map.width()), usize::from(map.height()));
-        let at = (usize::from(pos.level) * height + usize::from(pos.y)) * width + usize::from(pos.x);
+        let at =
+            (usize::from(pos.level) * height + usize::from(pos.y)) * width + usize::from(pos.x);
+        // stub: AI-STUB-41
         self.tops
             .get(at)
             .filter(|&&(walk, _)| walk < 5)
@@ -331,7 +334,10 @@ pub(super) fn pick(
     let bottom = seen.iter().map(|&(_, r, _)| r + 1).max().unwrap_or(r0);
     let (w, h) = (i32::from(width), i32::from(height));
     let edge = i32::from(!slips);
-    let (x_from, x_to) = ((c0 - vx).max(0), w.min(w + c0 - vx).min(w - right + c0 + edge));
+    let (x_from, x_to) = (
+        (c0 - vx).max(0),
+        w.min(w + c0 - vx).min(w - right + c0 + edge),
+    );
     let y_from = (r0 - vy).max(r0 - top).max(0);
     let y_to = h.min(h + r0 - vy).min(w - bottom + r0 + edge);
     let compared: Vec<&(i32, i32, Cell)> = seen.iter().filter(|s| !slips || s.1 >= r0).collect();

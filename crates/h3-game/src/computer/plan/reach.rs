@@ -573,7 +573,10 @@ impl Planner<'_> {
         let target = self.record.grail.target?;
         let node = search.node(target)?;
         let adventure = state.adventure();
-        let other = adventure.heroes().iter().any(|h| h.pos == target && h.id != hero.id);
+        let other = adventure
+            .heroes()
+            .iter()
+            .any(|h| h.pos == target && h.id != hero.id);
         if other || node.cost > claims[self.index(target)] {
             return None;
         }

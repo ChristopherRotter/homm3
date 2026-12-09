@@ -2488,7 +2488,12 @@ fn an_obelisk_is_worth_the_grail_over_the_obelisks_until_marked_or_the_target_is
     });
     // Two numbered, neither marked: half the Grail's value to the player each.
     assert!(whole >= 10);
-    assert_eq!((obelisk(&case, near), obelisk(&case, far)), (whole / 2, whole / 2));
+    assert_eq!(
+        (obelisk(&case, near), obelisk(&case, far)),
+        (whole / 2, whole / 2)
+    );
+    // The object value's class 57 is it (CPU-OBJ-001).
+    assert_eq!(case.value(Pos::new(9, 9, 0), 300), (whole / 2, 300));
     // Red's team marked the one on (0, 2): 0 there.
     let mut marked = fresh.clone();
     grail::visit(&rules, &mut marked);

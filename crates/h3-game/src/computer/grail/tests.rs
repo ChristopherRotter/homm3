@@ -4,7 +4,7 @@
 
 use alloc::vec;
 use alloc::vec::Vec;
-use core::num::{NonZeroU16, NonZeroU8};
+use core::num::{NonZeroU8, NonZeroU16};
 
 use h3_adventure::{
     AdventureCommand, GrailSetup, Holds, ObjectKindDef, ObjectSetup, ObjectTypeDef, Pos, Scenery,
@@ -183,7 +183,10 @@ fn the_target_is_the_grail_s_mark_in_sight_else_the_nearest_covered_tile_that_ca
     // fewest steps from the pick first, column by column: (1, 2) four, (1, 3) three, (1, 5) three
     // and (2, 2) three later; the tiles in sight are passed.
     let hidden = view(&MAP, (1, 2), right, Pos::new(2, 4, 0));
-    assert_eq!(refine(&hidden, picked, grass, PLACE), Some(Pos::new(1, 3, 0)));
+    assert_eq!(
+        refine(&hidden, picked, grass, PLACE),
+        Some(Pos::new(1, 3, 0))
+    );
     // Nothing to dig: none.
     assert_eq!(refine(&hidden, picked, |_| false, PLACE), None);
     // At the map's corner the tiles left of and above it are none; the pick's own tile, covered,

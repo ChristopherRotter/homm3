@@ -328,7 +328,12 @@ fn a_lost_hero_an_empty_path_and_a_walk_past_its_path_end_at_once() {
         destination: goal(p(3, 0), 300, false),
         score: 5,
     };
-    let empty = Walk::start((&state, hero, None), walking, (&mut plans, 1000), vec![p(9, 9)]);
+    let empty = Walk::start(
+        (&state, hero, None),
+        walking,
+        (&mut plans, 1000),
+        vec![p(9, 9)],
+    );
     assert_eq!(
         (empty.path.len(), empty.budget, empty.phase),
         (0, 0, Phase::Start)
@@ -839,9 +844,19 @@ fn a_walk_that_reveals_its_unexplored_destination_clears_the_flag_and_wakes_the_
         destination: goal(pos, 300, false),
         score: 0,
     };
-    let start = Walk::start((&state, hero, None), walking(p(1, 0)), (&mut plans, 0), vec![]);
+    let start = Walk::start(
+        (&state, hero, None),
+        walking(p(1, 0)),
+        (&mut plans, 0),
+        vec![],
+    );
     assert_eq!(start.reveal, None);
-    let start = Walk::start((&state, hero, None), walking(p(11, 10)), (&mut plans, 0), vec![]);
+    let start = Walk::start(
+        (&state, hero, None),
+        walking(p(11, 10)),
+        (&mut plans, 0),
+        vec![],
+    );
     assert_eq!(start.reveal, Some(p(11, 10)));
 }
 
@@ -2157,7 +2172,10 @@ fn a_hero_on_its_grail_target_digs_with_its_day_s_points_else_its_points_go_to_0
     short.spent = vec![(HERO, 1)];
     let ended = call(reads, (&mut short, &mut plans), dig.clone());
     assert_eq!(ended, Resumed::Over(HERO));
-    assert_eq!((short.spent, short.record.grail), (vec![(HERO, ZEROED)], target));
+    assert_eq!(
+        (short.spent, short.record.grail),
+        (vec![(HERO, ZEROED)], target)
+    );
     // A dig the engine refuses (no room in a backpack of 0): the target cleared, the points kept.
     let full = fixture::rules_edited("t:faithful", |pack| {
         pack.hero_params.as_mut().unwrap().backpack = 0;
