@@ -567,6 +567,23 @@ E12 T7 to T10, audited by T11 (2026-12-08).
   `PlayerTakenOver` is public, as the hand-over's. When a seat is taken over (a load with more
   names than its humans) is the host's policy; no payload's claim makes a colour human.
 
+### The quests (E12 increment 2)
+
+ADR-0015 point 4, ADR-0016 points 1, 4, 6, ADR-0017 points 6, 10, 11 (E12 decisions 12 to 14, 46
+to 50; the design note `epics/E12-design.md` §18 to §32; rules ADV-QST-001 to -013). Designed in
+E12 T12, accepted at ADV-Q73; to be built by T14 to T19 and audited by T20.
+
+- **A quest's facts:** its mission, deadline, a hut's reward and the shown text reach a player only
+  with its own hero's visit (`QuestShown`, the question) and in its own quest log after that;
+  another player's visits, the visited bits and the defeat records are in no view.
+- **The question, the take and the reward** are the visitor's owner's: the take's resources its
+  treasury's (never below 0: the check holds them), its artifacts and creatures the visiting
+  hero's; a guard's removal is told to those who see its tiles.
+- **The import** (Untrusted files): the malformed forms (a list with a duplicate, a value past the
+  original's signed reads, the Spell Scroll or a war machine in an artifacts mission, a content not
+  the ruleset's, a player past the map's players) are refused by the host before any player
+  (`ImportError::Quest`); an unknown identifier is kept as a quest nothing meets (E12 decision 47).
+
 ## Denial of service and resource limits
 
 - Bounded command size and count per turn; bounded work per command (path search limits, list lengths).

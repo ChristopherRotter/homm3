@@ -397,7 +397,7 @@ T10": batch MOB-1's rows 1 and 2), §4 #23 (the two loader crashes); E31's surve
 value, the quests' price) and its quirk candidates (a), (d), (g), §5.5 #54 and #60; the map-client
 lane's note of 2026-12-08 (E24 M8 T3b: the quests' texts). Re-read for the note: the class tables
 (`object_classes_not_entered` 0x63AA58 holds 215, not 83; `object_classes_from_above` 0x63AB00
-holds 215, not 83). Drafts: `docs/lanes/adventure/adr-drafts/` `0015-e12-increment-2.md` (point 4:
+holds 215, not 83). Drafts (applied by T13, 2026-12-09, then deleted): `docs/lanes/adventure/adr-drafts/` `0015-e12-increment-2.md` (point 4:
 the import's quests), `0016-e12-increment-2.md` (points 1, 4, 6: the record, two kinds, the log)
 and `0017-e12-increment-2.md` (points 6, 10, 11: the question, the take and the reward, the
 battles' records). Rule ids `ADV-QST-001` to `-013` (survey §1.6).
