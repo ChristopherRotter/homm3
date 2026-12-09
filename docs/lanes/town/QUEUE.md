@@ -10,12 +10,20 @@ tasks in `E09-log.md`; increments 1 to 7 (closed by T10, T20, T30, T41, T51, T61
 `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T83** (queued; `cross-lane`): the Grail's building and the Grail (§150, §151; TWN-GRB-001,
--002; `TWN-STUB-2` lifted; HER-ART-004; `TWN-QUIRK-30`): the `grail` build's own test, the
-ban, the morale and luck input with `EffectSource::Building`, the capture's skip; the bench.
-T75: a defeated carrier loses the Grail (row TWN-8-6; no `TWN-QUIRK-34`): read first where the
-original clears the loser's record after `battle_capture_artifacts` (not that function, not
-`hero_leave_game` as read at T32); the hero screen's morale and luck held no army line (TWN-8-8).
+**E09 T83b** (queued; `cross-lane`; on `town/e09-t83`, T83a pushed there, decision 309): the
+Colossus' and the Spirit Guardian's morale and luck (§150, TWN-GRB-002; CLT-Q40): each player's
+largest `owner_morale` and `owner_luck` over its towns' ever-built sets as a derived input of the
+hero model's morale and luck, `BattleBonuses` (`h3-heroes`) with `EffectSource::Building` of the
+first such town in `TownId` order, in battle and in `facts::hero_morale_and_luck`, the computer's
+estimate (`computer/fight.rs`); the bench (`derive_battle_hero` is on the battle path). The flag's
+`shared/` pull request first (decision 311): `quirk.town.grail_any_visitor` (`QuirkFlag(85)`, on
+in `faithful`), the harvester's profiles, `packs/base/core.toml`, the goldens re-hashed (skill
+`homm3-rerecord-replays`), `TWN-STUB-27` lifted (`town_carrier` and `offer.rs`' listing read the
+flag); ADR-0013 point 14.6 (the Grail lost by the side that did not win, TWN-GRB-003, decision
+310, not only a defeated carrier; `battle_end` 0x4774A9) and ADR-0028's Grail lines (the build's
+hero, `TWN-QUIRK-36`) amended there. Then the branch's one `cross-lane` pull request: re-check
+`master`'s protocol (v130 on the branch; #1561 took v129) and the env (a listed Grail's build, the
+Grail's loss in random games: bench and replays).
 
 **E09 T84** (queued): the map of travel and the Grail, its scripted replays, the census of the 160
 maps (§156), the properties, the benchmarks, `--with-original-data`.

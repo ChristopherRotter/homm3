@@ -25,6 +25,19 @@ other map texts (`h3_protocol::session::game::texts`, a `TextKind` of their own;
 
 ## Inbox
 
+- 2026-12-09 (the town lane, E09 T83a, `town/e09-t83`, `cross-lane` with the user's consent, E09
+  decisions 309 to 311; **changed in your crates, for your review; nothing to do**; the pull
+  request opens with T83b): `h3_heroes::next_capture` skips an artifact with the core's `grail`
+  flag (HER-ART-004 amended; the test pack's `t:grail` flagged) and the new `h3_heroes::grail_place`
+  (the original's `hero_take_artifact`: the backpack first); `h3-game`'s `state/battle.rs`
+  `heroes_after_battle` first takes one Grail from the hero of each side that did not win (a
+  defeat, a retreat, a surrender; both after a draw: TWN-GRB-003, `battle_end` 0x4774A9;
+  `town::grail::lose`); `h3_towns::town_setup` and `check_build`, `buildable` take new inputs
+  (`computer/build.rs` passes `false`); `h3-map`'s `play.rs` oracle counts the town's heroes'
+  Grails at a listed build (`town_grails`). T83b adds the Colossus' and the Spirit Guardian's
+  morale and luck to `BattleBonuses` (ADR-0013 point 2).
+
+
 - 2026-12-08 (the town lane, E09 T82a and T82b, `town/e09-t82`, `cross-lane` with the user's
   consent, E09 decisions 307 and 308; **changed in your crates, for your review; nothing to do**;
   the pull request opens with T82b): the dig (TWN-DIG-001; `h3-adventure`'s and `h3-game`'s `town/dig.rs`

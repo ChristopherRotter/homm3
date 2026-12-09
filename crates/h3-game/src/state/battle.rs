@@ -692,7 +692,10 @@ impl GameState {
 
     /// The heroes' part of an ended battle's outcome (ADR-0017 point 11; E08 T19a2a), after the
     /// adventure's, each change checked by `h3_heroes` and told to the hero's owner
-    /// ([`Self::change_hero`]). Each side's hero keeps the spell points it has left
+    /// ([`Self::change_hero`]). First, since E09 T83a, the hero of each side that did not win (a
+    /// defeat's, a retreat's, a surrender's loser; both after a draw) loses its Grail
+    /// (TWN-GRB-003, `town::grail::lose`), so the winner never takes it and nobody hires it back
+    /// (TD-48; TWN-8-6). Each side's hero keeps the spell points it has left
     /// (`HeroOutcome::mana`; a siege's defender at most those it had before, TWN-SIE-004, E09
     /// T8b1: `siege`; and a siege's attacker gains 500 more experience as the winner,
     /// TWN-SIE-006) and loses the artifact of each war machine destroyed in the battle
@@ -721,6 +724,17 @@ impl GameState {
             let i = side.index();
             heroes[i].map(|hero| (i, hero, owners[i]))
         });
+        // rule: TWN-GRB-003
+        // E09 T83a: first the Grail of each hero of a side that did not win (`battle_end`
+        // 0x4774A9 to 0x4774DD, before the experience and the capture).
+        let won = outcome.result.winner().map(BattleSide::index);
+        for (_, hero, owner) in sides
+            .into_iter()
+            .flatten()
+            .filter(|&(i, ..)| won != Some(i))
+        {
+            town::grail::lose(self, core, (hero, owner), sink);
+        }
         for (i, hero, owner) in sides.into_iter().flatten() {
             // rule: GAM-BAT-002
             let mut mana = outcome.heroes[i].as_ref().map(|h| h.mana);

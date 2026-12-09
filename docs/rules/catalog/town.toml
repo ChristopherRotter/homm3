@@ -562,7 +562,7 @@ id       = "TWN-SET-003"
 title    = "A town's buildings at the start"
 context  = "town"
 status   = "verified"
-summary  = "At the game's build each town's buildings ever built and forbidden are set from the map's (h3m) set, its faction's record read through the map editor's 41 slots (a slot without one of the faction's buildings gives nothing). The record's Village Hall (its building of `hall` 1) is always ever built, even when a custom set forbids it. A custom set: forbidden its forbidden slots' buildings and, to a fixpoint, each building whose `forbidden_with` is forbidden (a horde's upgrade with its horde); built each built slot's building with every building it supersedes, less the forbidden; no draw. A standard set: the Fort (`fort` 1) with the map's flag; an owned town its Tavern (the building of role `tavern` that supersedes no other, not the Castle's Brotherhood of the Sword) and, only with the map's Fort, the level-1 dwelling and, when one draw of 1 to 100 from the setup stream is at most the part's `level_2_dwelling_chance` (the base pack's 30), the level-2 one (owned without a Fort: no dwelling and no draw; the draw is made with the Fort whether or not the record has the dwellings); a neutral town both dwellings, Fort or not, without a draw (TD-3); each with what it supersedes. Then the hordes' upgrade (decision 29): a building not forbidden whose non-empty `auto_with` is all ever built becomes ever built with what it supersedes, to a fixpoint, so that a horde and its level's upgraded dwelling stand as the upgraded horde alone. The standing set is derived from the ever-built set, so a custom set's horde never leaves its dwelling standing (the original's does: TWN-QUIRK-5, fixed). Not yet: the start's forbidden Grail building on a Grail-victory map in another town (TWN-STUB-2, with the victory conditions); the Shipyard without a boat's spot is forbidden by the game once the static map fixed the spots (TWN-SET-011, E09 T18a). The game draws the garrison (TWN-SET-004) before the buildings. E09 T6c (design §5): `h3_towns::town_buildings_setup`, `h3_towns::town_setup`; the game calls them at its build (E09 T7b2a, design §14 step 4: `h3_game`'s `town::build_towns`, each town in `TownId` order, owned when it has an owner at the start, after the random towns' factions and before the starting armies)."
+summary  = "At the game's build each town's buildings ever built and forbidden are set from the map's (h3m) set, its faction's record read through the map editor's 41 slots (a slot without one of the faction's buildings gives nothing). The record's Village Hall (its building of `hall` 1) is always ever built, even when a custom set forbids it. A custom set: forbidden its forbidden slots' buildings and, to a fixpoint, each building whose `forbidden_with` is forbidden (a horde's upgrade with its horde); built each built slot's building with every building it supersedes, less the forbidden; no draw. A standard set: the Fort (`fort` 1) with the map's flag; an owned town its Tavern (the building of role `tavern` that supersedes no other, not the Castle's Brotherhood of the Sword) and, only with the map's Fort, the level-1 dwelling and, when one draw of 1 to 100 from the setup stream is at most the part's `level_2_dwelling_chance` (the base pack's 30), the level-2 one (owned without a Fort: no dwelling and no draw; the draw is made with the Fort whether or not the record has the dwellings); a neutral town both dwellings, Fort or not, without a draw (TD-3); each with what it supersedes. Then the hordes' upgrade (decision 29): a building not forbidden whose non-empty `auto_with` is all ever built becomes ever built with what it supersedes, to a fixpoint, so that a horde and its level's upgraded dwelling stand as the upgraded horde alone. The standing set is derived from the ever-built set, so a custom set's horde never leaves its dwelling standing (the original's does: TWN-QUIRK-5, fixed). Since E09 T83a (design note section 150; TWN-STUB-2 lifted) the original's forbidden from the start: under a special victory to build the Grail in a named town (E10's Goal::Grail with a town), every other town has its record's buildings of role `grail` forbidden whatever the set, so a custom set's Grail's building is not built there and no owner ever builds it, after a capture too; "any town" bans nothing (h3_game's town::grail_banned, passed to town_setup); the Shipyard without a boat's spot is forbidden by the game once the static map fixed the spots (TWN-SET-011, E09 T18a). The game draws the garrison (TWN-SET-004) before the buildings. E09 T6c (design §5): `h3_towns::town_buildings_setup`, `h3_towns::town_setup`; the game calls them at its build (E09 T7b2a, design §14 step 4: `h3_game`'s `town::build_towns`, each town in `TownId` order, owned when it has an owner at the start, after the random towns' factions and before the starting armies)."
 numeric  = "integer"
 
   [[rule.source]]
@@ -581,6 +581,12 @@ numeric  = "integer"
   url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/gameState/CGameState.cpp"
   retrieved  = "2026-11-02"
   confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E09 T83a (the Grail victory's ban, TWN-STUB-2 lifted; docs/epics/E09-design.md section 150; survey E09-travel-grail.md section 8.2: town_buildings_setup 0x5C08C0 with grail_victory_town 0x5F2160, a town whose entrance is not the condition's tile, 'any town' read as -1 banning nothing)"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-towns/src/setup/tests.rs a_grail_victory_elsewhere_forbids_the_grails_building_from_the_start (the same buildings and draws, the building forbidden; a custom set's built one not built); crates/h3-game/src/town/tests/grail_building.rs without_the_towns_heroes_grail_or_where_a_grail_victory_names_another_town_it_is_refused"
 
   [[rule.source]]
   kind       = "design"
@@ -844,7 +850,7 @@ id       = "TWN-BLD-001"
 title    = "The build command: the owner builds in its town for the part's price"
 context  = "town"
 status   = "verified"
-summary  = "A player builds a building in a town by the command `h3_towns::TownCommand::Build { town, building }` (no hero, no visit: the original's town list opens the hall; no field trusted but the two ids): only the town's owner, in its turn (TD-11 by batch TWN-2: the original's build dialog greys Build when the town's owner is not the current player, so a visitor of an ally's town never builds there), a building the hall offers (TWN-BLD-002 to -004), paid from the owner's treasury at the part's cost (TWN-BLD-006), then built with the day's mark (TWN-BLD-005). A refusal is typed (`h3_towns::TownCommandError`), the first in this order: `UnknownTown`, `NotOwner` (the game's), `UnknownBuilding`, `Built`, `Forbidden`, `Grail`, `Requirements`, `Capitol`, `OfferedAs` (a horde offered as its upgraded horde), `BuiltToday` (the hall's texts' order, the day's mark last; E09 design section 27, the agent's call), and leaves the state unchanged; a treasury short of the price is the game's `CannotPay`. E09 T17b: the command, its errors and the town's part `h3_towns::check_build` (the refusals from `UnknownBuilding` on and the price). E09 T18b1 (design section 29): the game's `GameCommand::Town`, checked as an adventure command (`GameState::check_ready`: the turn, no open decision), then `h3_game`'s `town::command`: the store (`UnknownTown`), the owner by the adventure's owners (`NotOwner`), whether the owner holds another town with a standing Capitol (`town::holds_capitol`, the capture's too), `check_build`, the treasury (`CannotPay`), then infallibly the price paid (`ResourcePaid` per resource), the build with the mark and `TownBuilt` to the owner alone (`GameCommandError::Town` wraps the town's refusals). E09 T18b2b (design section 29): `h3_game::legal_commands` lists, after the boats, for each town the player owns in `TownId` order each building of the hall's offer (`h3_towns::buildable` with `holds_capitol`) whose price the treasury holds, in the record's order, none for a town built in today, so a listed build is one `apply` accepts (the plans' property probes every build of every town); `GameState::town_offer(rules, player, town)` gives the owner alone its hall (`possible`, `buildable`, `payable`), in its turn or not."
+summary  = "A player builds a building in a town by the command `h3_towns::TownCommand::Build { town, building }` (no hero, no visit: the original's town list opens the hall; no field trusted but the two ids): only the town's owner, in its turn (TD-11 by batch TWN-2: the original's build dialog greys Build when the town's owner is not the current player, so a visitor of an ally's town never builds there), a building the hall offers (TWN-BLD-002 to -004), paid from the owner's treasury at the part's cost (TWN-BLD-006), then built with the day's mark (TWN-BLD-005). A refusal is typed (`h3_towns::TownCommandError`), the first in this order: `UnknownTown`, `NotOwner` (the game's), `UnknownBuilding`, `Built`, `Forbidden`, `NoGrail` (E09 T83a: the Grail's building without the town's hero's Grail, which with it skips the rest and the price, TWN-GRB-001; `Grail` before), `Requirements`, `Capitol`, `OfferedAs` (a horde offered as its upgraded horde), `BuiltToday` (the hall's texts' order, the day's mark last; E09 design section 27, the agent's call), and leaves the state unchanged; a treasury short of the price is the game's `CannotPay`. E09 T17b: the command, its errors and the town's part `h3_towns::check_build` (the refusals from `UnknownBuilding` on and the price). E09 T18b1 (design section 29): the game's `GameCommand::Town`, checked as an adventure command (`GameState::check_ready`: the turn, no open decision), then `h3_game`'s `town::command`: the store (`UnknownTown`), the owner by the adventure's owners (`NotOwner`), whether the owner holds another town with a standing Capitol (`town::holds_capitol`, the capture's too), `check_build`, the treasury (`CannotPay`), then infallibly the price paid (`ResourcePaid` per resource), the build with the mark and `TownBuilt` to the owner alone (`GameCommandError::Town` wraps the town's refusals). E09 T18b2b (design section 29): `h3_game::legal_commands` lists, after the boats, for each town the player owns in `TownId` order each building of the hall's offer (`h3_towns::buildable` with `holds_capitol`) whose price the treasury holds, in the record's order, none for a town built in today, so a listed build is one `apply` accepts (the plans' property probes every build of every town); `GameState::town_offer(rules, player, town)` gives the owner alone its hall (`possible`, `buildable`, `payable`), in its turn or not."
 numeric  = "integer"
 
   [[rule.source]]
@@ -875,7 +881,7 @@ id       = "TWN-BLD-002"
 title    = "Buildable now: the requirements, the forbidden, the Grail, one Capitol"
 context  = "town"
 status   = "verified"
-summary  = "A town's hall may build a building of its faction's record that was never built (it or a building superseding it, the ever-built set), whose every requirement (the closure, TWN-BLD-007) is in the ever-built set (so a Castle satisfies a Fort, a Capitol a Town Hall), that is not forbidden (the map's set; the Shipyard without water is forbidden from the start, TWN-SET-011) and not of role `grail` (no hall slot offers it: the Grail's path, increment 8), and a Capitol (a hall-4 building) only while the owner holds no other town with a standing Capitol; nothing while the town was built in today (TWN-BLD-004). Ever buildable (the hall's \"not now\" against \"never\", for clients): not forbidden, not a Capitol while the owner holds one, every requirement ever built or not forbidden; neither the ever-built set nor the mark tested (the original's, so the Grail's building is ever buildable too). E09 T17b (design section 27): `h3_towns::buildable` (with the hall's offer of the hordes, TWN-BLD-003), `h3_towns::possible`, the refusals `Built`, `Forbidden`, `Grail`, `Requirements`, `Capitol` of `h3_towns::check_build`; the game's holds_capitol and the legal builds with E09 T18b."
+summary  = "A town's hall may build a building of its faction's record that was never built (it or a building superseding it, the ever-built set), whose every requirement (the closure, TWN-BLD-007) is in the ever-built set (so a Castle satisfies a Fort, a Capitol a Town Hall), that is not forbidden (the map's set; the Shipyard without water is forbidden from the start, TWN-SET-011) and not of role `grail` (no hall slot offers it; since E09 T83a offered, free and even on a day the town was built in, while the town's hero carries the Grail: TWN-GRB-001), and a Capitol (a hall-4 building) only while the owner holds no other town with a standing Capitol; nothing while the town was built in today (TWN-BLD-004). Ever buildable (the hall's \"not now\" against \"never\", for clients): not forbidden, not a Capitol while the owner holds one, every requirement ever built or not forbidden; neither the ever-built set nor the mark tested (the original's, so the Grail's building is ever buildable too). E09 T17b (design section 27): `h3_towns::buildable` (with the hall's offer of the hordes, TWN-BLD-003), `h3_towns::possible`, the refusals `Built`, `Forbidden`, `Grail` (`NoGrail` since E09 T83a), `Requirements`, `Capitol` of `h3_towns::check_build`; the game's holds_capitol and the legal builds with E09 T18b."
 numeric  = "integer"
 
   [[rule.source]]
@@ -3182,6 +3188,65 @@ quirks   = ["TWN-QUIRK-33", "TWN-QUIRK-35"]
   ref        = "docs/epics/E09-design.md section 149; E09 decisions 283 (the Hole an added object), 284 (the place never in a view), 285 (TWN-QUIRK-33), 287 (the dig an adventure command) and 307 (T82's cut and the agent's calls)"
   confidence = "high"
   note       = "Regression tests: crates/h3-adventure/src/town/dig/tests.rs (the refusals in order and free, the Hole, the points, the find once, the projection of found, no landing onto a dug Hole), crates/h3-game/src/town/tests/dig.rs (the listing, the Grail given after Dug, the finder human or not), h3-map's plans (check_digs: every listed dig, the oracle's listing; view.rs: the told Hole), h3-protocol's round trips."
+
+[[rule]]
+id       = "TWN-GRB-001"
+title    = "The Grail's building"
+context  = "town"
+status   = "implemented"
+summary  = "The town's owner builds a building of role `grail` with TownCommand::Build (TownCommandError::Grail lifted) when the town's hero carries the Grail (an artifact with the core's `grail` flag): its visitor if one stands on its entrance, else its garrison hero, that hero alone tested (a visitor without the Grail hides the garrison hero's; TWN-QUIRK-36: the visitor whoever owns it, an ally's hero too, in faithful; its flag with T83b, TWN-STUB-27). After the refusals Built and Forbidden (the Grail victory's ban, TWN-SET-003) the build is refused NoGrail without it, and with it reads no requirement, no cost and no day's mark: it is free and allowed on a day the town was built in; then the Grail is taken from that hero (its first backpack entry holding one, else its first worn position: the original's hero_take_artifact, h3_heroes::grail_place; HeroChanged to the hero's owner), the building built with the day's mark, TownBuilt and goal 4's moment (GAM-VIC-008) as every build. The hall's offer (GameState::town_offer) and the legal builds list it then, for free, on any day; never otherwise (TWN-BLD-002). E09 T83a: h3_towns::buildable and check_build with the input grail, h3_game's town::grail (carrier, town_carrier, take), town/command.rs, town/offer.rs; protocol v130's TownReject::NoGrail."
+numeric  = "integer"
+quirks   = ["TWN-QUIRK-36"]
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T12a, re-read at T73 and T83a; survey E09-travel-grail.md section 8.1): town_grail_build 0x5D30D0 at the hall's click: the town's visitor (+0x10) if not -1, else its garrison hero (+0xC), then hero_has_artifact 2 of that hero alone (0x5D3126), building 26 not standing, the current player human; with 26 allowed (town_building_allowed 0x5C12A0) the question and on yes hero_take_artifact 2 (0x5D31BA) and town_screen_show_build 26 (town_build_effects with the mark), then victory_grail_test (0x5D31D3); no requirement, cost or day's mark read"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Grail (the H3 wiki's mirror): the Grail taken to a town of the player's enables that town's Grail building"
+  url        = "https://heroes.shoutwiki.com/wiki/Grail"
+  retrieved  = "2026-12-09"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md sections 150 and 153; E09 decisions 277 (TD-47's build: the visitor else the garrison hero), 287 call 10, 309 (T83's cut) and 311 (TWN-QUIRK-36 fix-optional)"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-towns/src/build.rs the_grail_s_building_is_built_from_its_hero_alone and every_refusal_comes_in_its_order; crates/h3-game/src/town/tests/grail_building.rs (the visitor's Grail free on any day, the refusals and the ban, the garrison hero's, the visitor hiding the garrison hero's and an ally's given); crates/h3-heroes/src/tests/change.rs the_grail_is_found_in_the_backpack_first_then_worn"
+
+[[rule]]
+id       = "TWN-GRB-003"
+title    = "The Grail lost at a battle's end"
+context  = "town"
+status   = "implemented"
+summary  = "When a battle ends, before anything else of its heroes' part (the spell points, the war machines' artifacts, the experience, Necromancy, Eagle Eye and the capture), the hero of each side that did not win loses one Grail (an artifact with the core's `grail` flag, at h3_heroes::grail_place: the first backpack entry holding one, else the first worn position), told to its owner as HeroChanged: the defeated side's, the side that retreated or surrendered, and both sides' after a draw (the attacker's first). So the winner never takes it (HER-ART-004 skips it besides) and a hero that leaves the game, or returns to its owner's tavern, never brings it back; a winner's hero keeps its own. A dismissed hero keeps it (TWN-TAV-006's record, as the original's TWN-4-5). E09 T83a: h3_game's town::grail::lose, called first in GameState::heroes_after_battle."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T83a): battle_end 0x477470 begins with the loser 1 - winner ([ebp-0x20], 2 for a draw's -1): its side's hero (+0x53CC, +0x53D0) gets hero_take_artifact 2 (0x4774DD), and in a draw both sides' heroes (0x4774CC, 0x4774DD), before the experience (0x477747) and battle_capture_artifacts (0x477782); no retreat or surrender test there. sim_battle_result 0x426EE0 (the computers' quick battle) takes the loser's Grail likewise (0x426F8E, 0x426FD6). hero_leave_game 0x4D9EC0 touches no artifact (E09 T32)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E09-batch-8c.md and E09-batch-8c-run2.md (E09 T75, batch TWN-8 row TWN-8-6; survey E09-travel-grail.md section 13.1): Blue won; Blue's hero took the Centaur's Axe and not the Grail; the loser's record held no artifact right after the battle, and hired again it came back without the Grail"
+  retrieved  = "2026-12-05"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Grail (the H3 wiki's mirror): if the hero carrying the Grail retreats, surrenders or is defeated in battle, the Grail is lost forever; dismissed, the hero may be found in a tavern with it"
+  url        = "https://heroes.shoutwiki.com/wiki/Grail"
+  retrieved  = "2026-12-09"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md section 151; E09 decisions 277 (TD-48), 286 (T-40: does not arise) and 310 (the side that did not win, every profile)"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-game/src/town/tests/grail_building.rs a_side_that_did_not_win_loses_its_heroes_grail_first (a victory either way, a retreat, a surrender, a draw); crates/h3-heroes/src/tests/change.rs a_defeated_hero_yields_its_worn_artifacts_then_its_backpack_from_the_end_but_the_grail"
 
 [[rule]]
 id       = "TWN-PUZ-001"

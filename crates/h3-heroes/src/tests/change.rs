@@ -215,7 +215,7 @@ fn an_artifact_is_placed_at_a_given_place() {
 
 // covers: HER-ART-004
 #[test]
-fn a_defeated_hero_yields_its_worn_artifacts_then_its_backpack_from_the_end() {
+fn a_defeated_hero_yields_its_worn_artifacts_then_its_backpack_from_the_end_but_the_grail() {
     let r = ruleset();
     let mut d = details(&r);
     // An unknown artifact (which validation refuses) is never yielded.
@@ -235,14 +235,39 @@ fn a_defeated_hero_yields_its_worn_artifacts_then_its_backpack_from_the_end() {
             worn(3, "t:eye"),
             worn(4, "t:eye"),
             carried(2, "t:eye"),
-            carried(1, "t:grail"),
             carried(0, "t:helm"),
         ]
     );
-    // The war machines, the engine and the book stay.
+    // The war machines, the engine and the book stay; the Grail too (E09 T83a, TD-48: the
+    // backpack's walk skips it, `capture_skips_grail` 0x46A150).
     let kept = ["t:kit", "t:hook", "t:book"].map(|k| Some(art(&r, k)));
     assert_eq!(d.worn[6..], kept);
     assert!(d.worn[..5].iter().all(Option::is_none));
+    assert_eq!(d.backpack, [art(&r, "t:grail")]);
+}
+
+// covers: TWN-GRB-001, TWN-GRB-003
+#[test]
+fn the_grail_is_found_in_the_backpack_first_then_worn() {
+    let r = ruleset();
+    let mut d = details(&r);
+    let grail = art(&r, "t:grail");
+    // The details' backpack holds it second.
+    assert_eq!(grail_place(&d, &r), Some(ArtifactPlace::Backpack(1)));
+    d.backpack.insert(0, grail);
+    assert_eq!(grail_place(&d, &r), Some(ArtifactPlace::Backpack(0)));
+    // Worn only (a hand-built hero's: no slot places it), the first position holding it.
+    d.backpack.retain(|&item| item != grail);
+    assert_eq!(grail_place(&d, &r), None);
+    d.worn[5] = Some(grail);
+    d.worn[7] = Some(grail);
+    assert_eq!(grail_place(&d, &r), Some(ArtifactPlace::Worn(Position(5))));
+    // A ruleset without a Grail finds none.
+    let mut pack = pack();
+    for a in &mut pack.artifacts {
+        a.grail = false;
+    }
+    assert_eq!(grail_place(&d, &compile(pack).unwrap()), None);
 }
 
 // covers: HER-WAR-002

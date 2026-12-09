@@ -383,6 +383,19 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Regression test: `crates/h3-pack/src/tests.rs`, `the_harvested_flags_of_e09_increment_8` (the profiles, E09 T76); the rule's `crates/h3-game/src/town/tests/gate.rs`, `twn_quirk_29_an_ally_s_visitor_at_an_own_town_goes_only_with_the_flag` (E09 T79a)
 - Decided by / date: the user, 2026-12-04 (TWN-Q43; decision 279); confirmed by batch TWN-8 (E09 T75, TWN-8-4); the flag added by E09 T76, 2026-12-06; the entry made by E09 T79a, 2026-12-07
 
+### TWN-QUIRK-30 — The Grail sold for one unit, sacrificed for nothing
+- Class: faithful, no flag (harmless and accepted: the player gives up its Grail; quirk candidate T-36, the user's classification at the checkpoint, 2026-12-04, TWN-Q43; the epic's decision 280; the agent recommended `faithful`)
+- Context / rules affected: town and adventure, the Artifact Merchants' purchase from the hero (TWN-MKT-005) and the Altar of Sacrifice's artifacts (E08's), the Grail as any backpack artifact (TWN-GRB-001, -003; E09 T83a)
+- Original behavior: `market_sell_artifact_proc` 0x5EDF60 tests no artifact's id: the Grail, of cost 0, sells at the sale's least, 1 unit of the resource chosen (`market_artifact_sale_rate` 0x5ECDC0's floor of 1), and is gone; the Altar takes it as any backpack artifact, its class's experience (the special class: 0, inferred). The Merchants never offer it (their stock draws the treasure, minor and major classes).
+- Intended/expected behavior: the same: the Merchants offer to buy the hero's Grail at 1 of every valued resource and the sale removes it; the Altar takes it for its class's experience.
+- Impact: a player who sells or sacrifices its Grail loses it (and with it the Grail's building and a Grail victory), for almost nothing; nobody is wronged but the seller.
+- Community status: the wiki and VCMI 1.7.5 are silent on the sale (VCMI's market prices an artifact by its cost likewise).
+- Sources: code reading (E09 T73; survey `docs/rules/surveys/E09-travel-grail.md` §8.4, §12.2 T-36); batch TWN-8's row TWN-8-7 (`experiments/results/E09-batch-8c.md`, `-8c-run2.md`; survey §13.1: the Grail offered at 1 of every resource, sold for 1 gold, gone, no message, the stock without it).
+- Flag: none (kept in every profile)
+- Defaults: faithful = kept, strict-fixed = kept
+- Regression test: `crates/h3-game/src/town/tests/market.rs`, `twn_quirk_30_the_merchants_buy_the_grail_for_one_unit_of_any_resource` (the offer, the listing, the sale for 1 gold, never stocked; E09 T83a)
+- Decided by / date: the user, 2026-12-04 (TWN-Q43; decision 280); confirmed by batch TWN-8 (E09 T75, TWN-8-7); entered by E09 T83a, 2026-12-09
+
 ### TWN-QUIRK-31 — No candidate for the Grail on a one-level map
 - Class: fix, no flag (state-corrupting: tiles read past the map; quirk candidate T-37, fixed by construction, the user's acceptance of the survey's calls at the checkpoint, 2026-12-04, TWN-Q43; the epic's decision 281)
 - Context / rules affected: town and adventure, the Grail's place at the new game (TWN-GRL-001; E09 T80b)
@@ -434,3 +447,16 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Defaults: faithful = kept, strict-fixed = kept
 - Regression test: `crates/h3-adventure/src/town/dig/tests.rs`, `the_refusals_come_in_the_originals_order_each_free` (an event's tile not diggable); `crates/h3-game/src/tests/events.rs`, `a_hidden_event_changes_nothing_a_player_sees_until_it_fires` (the dig on the event's tile its one exception)
 - Decided by / date: the user, 2026-12-08 (decision 308, E09 T82a); entered by E09 T82a, 2026-12-08
+
+### TWN-QUIRK-36 — An ally's visitor gives its Grail to the town's build
+- Class: fix-optional (the user at E09 T83a, 2026-12-09, decision 311; the agent recommended the original's in every profile)
+- Context / rules affected: town, the Grail's building (TWN-GRB-001; E09 T83a)
+- Original behavior: `town_grail_build` 0x5D30D0, at the hall's click, reads the town's visitor (+0x10) whoever owns it and, only when none stands there, its garrison hero (+0xC), and tests that hero alone for the Grail (`hero_has_artifact` 2): an ally's hero visiting the player's town gives up its Grail to the player's build (`hero_take_artifact`), and an ally's visitor without the Grail hides the player's garrison hero's.
+- Intended/expected behavior: with the flag on (the original's) the town's visitor whoever owns it, else its garrison hero; with it off the town owner's visitor, else its garrison hero, so an ally's visitor neither gives nor hides a Grail.
+- Impact: gameplay in team games only (an ally's hero on the player's town's entrance in the player's turn); the shipped maps alike.
+- Community status: the wiki and VCMI 1.7.5 are silent on an ally's hero (VCMI's build reads the town's visiting hero).
+- Sources: code reading (E09 T12a, T73; survey `docs/rules/surveys/E09-travel-grail.md` §8.1; re-read at E09 T83a: 0x5D30D4 to 0x5D3126); no batch row.
+- Flag: `quirk.town.grail_any_visitor` (`QuirkFlag(85)`), with E09 T83b's `shared/` pull request; until then the original's in every profile (`TWN-STUB-27`)
+- Defaults: faithful = on (the visitor whoever owns it), strict-fixed = off (the owner's visitor, else the garrison hero)
+- Regression test: `crates/h3-game/src/town/tests/grail_building.rs`, `the_visitor_hides_the_garrison_heroes_grail_and_an_allys_gives_its_own` (both ways of `town::grail::carrier`; the ally's Grail taken through the game; E09 T83a)
+- Decided by / date: the user, 2026-12-09 (decision 311, E09 T83a); entered by E09 T83a, 2026-12-09

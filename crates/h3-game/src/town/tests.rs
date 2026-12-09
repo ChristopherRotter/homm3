@@ -1094,6 +1094,7 @@ mod garrison;
 mod gate;
 mod gift;
 mod grail;
+mod grail_building;
 mod growth;
 mod guild;
 mod heroes;

@@ -5109,6 +5109,14 @@ replay word `<player> dig <hero>` (format v39).
   views (`facts::hero_morale_and_luck`); the original's earlier exits (the Hourglass of the Evil
   Hour, a no-luck flag) as the hero model's.
 
+**As built at T83a** (decisions 309, 311): `h3_towns::buildable` and `check_build` take the
+input `grail` (the town's hero carries the Grail) beside `holds_capitol`; the Grail's building
+then passes after `Forbidden` with no price, on any day, else `NoGrail` (protocol v130). The hero
+is `h3_game`'s `town::grail::carrier`: the visitor, else the garrison hero, that hero alone tested;
+an ally's visitor counts by `TWN-QUIRK-36`, the original's in every profile until T83b's flag
+(`TWN-STUB-27`). The ban is `town_setup`'s input `grail_banned` (`town::grail_banned` of the
+setup's victory), the record's `grail` buildings forbidden from the start.
+
 ### 151. The Grail elsewhere (HER-ART-004 amended; `TWN-QUIRK-30`, `-34`)
 
 - **Never captured** (TD-48): `h3_heroes::next_capture` skips a `grail` artifact as the slots it
@@ -5124,6 +5132,14 @@ replay word `<player> dig <hero>` (format v39).
   Altar for nothing, as any backpack artifact; never in a stock (the merchants draw treasure,
   minor and major classes).
 - Between heroes and in a meeting as any backpack artifact; a map's hero may start with it.
+
+**As built at T83a** (decision 310): the reading found where the Grail leaves: `battle_end`
+0x4774A9 to 0x4774DD takes one Grail from the hero of the side that did not win (both after a
+draw) before the experience and the capture, with no retreat or surrender test; the wiki says the
+same (a retreat, a surrender or a defeat loses it). TWN-GRB-003: `town::grail::lose`, first in
+`heroes_after_battle`; `next_capture` skips the Grail besides; `h3_heroes::grail_place` the
+original's `hero_take_artifact` (the backpack first). `TWN-QUIRK-30` entered with the Merchants'
+sale as its test.
 
 ### 152. The Thieves' Guild's row 5 (TWN-TAV-008 amended; `TWN-STUB-17` lifted)
 

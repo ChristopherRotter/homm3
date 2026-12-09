@@ -381,28 +381,52 @@ pub fn backpack_equipped(details: &HeroDetails, ruleset: &Ruleset) -> Vec<HeroCh
 
 /// The next artifact a defeated hero yields to the winner, with its place (HER-ART-004): the
 /// first worn artifact of a slot whose artifacts may go into the backpack (so no war machine, no
-/// Catapult and no spell book), in position order, then the last one of the backpack. The
-/// original takes the worn ones by body position, skipping the spell book, the Grail and the four
-/// war machines, then the backpack from its end (`battle_capture_artifacts` 0x46A070).
+/// Catapult and no spell book), in position order, then the last one of the backpack; never one
+/// with the core's `grail` flag (E09 T83a, TD-48: the winner never takes the Grail, which the
+/// game took from the loser first, [`grail_place`]). The original takes the worn ones by body
+/// position, skipping the spell book, the Grail and the four war machines, then the backpack from
+/// its end, skipping the Grail (`battle_capture_artifacts` 0x46A070, `capture_skips_grail`
+/// 0x46A150).
 pub fn next_capture(
     details: &HeroDetails,
     ruleset: &Ruleset,
 ) -> Option<(ArtifactPlace, ArtifactInstance)> {
     // rule: HER-ART-004
+    let grail = |item: &ArtifactInstance| ruleset.artifact(item.artifact).is_some_and(|a| a.grail);
     let capturable = |item: &ArtifactInstance| {
-        ruleset
-            .artifact(item.artifact)
-            .and_then(|a| a.slot)
-            .and_then(|s| ruleset.artifact_slot(s))
-            .is_some_and(|slot| slot.backpack)
+        !grail(item)
+            && ruleset
+                .artifact(item.artifact)
+                .and_then(|a| a.slot)
+                .and_then(|s| ruleset.artifact_slot(s))
+                .is_some_and(|slot| slot.backpack)
     };
     let worn = details.worn.iter().enumerate().find_map(|(i, item)| {
         item.filter(capturable)
             .map(|item| (ArtifactPlace::Worn(Position(i)), item))
     });
     worn.or_else(|| {
-        let last = details.backpack.iter().enumerate().next_back();
+        let mut carried = details.backpack.iter().enumerate().rev();
+        let last = carried.find(|(_, item)| !grail(item));
         last.map(|(i, &item)| (ArtifactPlace::Backpack(i), item))
+    })
+}
+
+/// Where the Grail `details` carries is, if it carries one (E09 T83a; TWN-GRB-001, -003): the
+/// first backpack entry holding an artifact with the core's `grail` flag, else the first worn
+/// position holding one, as the original's `hero_take_artifact` 0x4E2DD0 looks for the artifact
+/// it takes (a combination's part holds no position, so it is not found). The Grail's building
+/// takes it from the town's hero, a battle's end from each hero of a side that did not win. One
+/// place: a hero a map gave two Grails keeps the other.
+pub fn grail_place(details: &HeroDetails, ruleset: &Ruleset) -> Option<ArtifactPlace> {
+    let grail = |item: &ArtifactInstance| ruleset.artifact(item.artifact).is_some_and(|a| a.grail);
+    let carried = details.backpack.iter().position(grail);
+    carried.map(ArtifactPlace::Backpack).or_else(|| {
+        let worn = details
+            .worn
+            .iter()
+            .position(|item| item.is_some_and(|i| grail(&i)));
+        worn.map(|at| ArtifactPlace::Worn(Position(at)))
     })
 }
 

@@ -14,7 +14,9 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_adventure::{ArmyRef, ArmySlot, MarketParamsDef, ObjectKindDef, ObjectTypeDef, Pos, Visit};
-use h3_content::{ArtifactTypeId, ProfileDef, ResourceDef, ResourceId, Ruleset};
+use h3_content::{
+    ArtifactClass, ArtifactDef, ArtifactTypeId, ProfileDef, ResourceDef, ResourceId, Ruleset,
+};
 use h3_contracts::{PlayerId, TownId};
 use h3_heroes::{ArtifactPlace, HeroChange, Position};
 use h3_towns::{BuildingDef, BuildingRoles, TownCommand, TownCommandError, TownHeroChange};
@@ -49,6 +51,19 @@ fn rules_in(profile: &str, resources: Vec<u16>) -> GameRuleset {
     for artifact in &mut core.artifacts {
         artifact.cost = vec![(key("t:gold"), 2000)];
     }
+    // E09 T83a: the core's Grail, of no cost, in the backpack only (`TWN-QUIRK-30`).
+    core.artifacts.push(ArtifactDef {
+        key: key("t:grail"),
+        name: "Grail".into(),
+        class: ArtifactClass::Special,
+        cost: vec![],
+        slot: None,
+        war_machine: None,
+        needs_skill: None,
+        effects: vec![],
+        parts: vec![],
+        grail: true,
+    });
     core.profiles.push(ProfileDef {
         key: key("t:visitor"),
         quirks: vec![("quirk.town.visitor_only_trades".to_string(), true)],
@@ -715,3 +730,46 @@ fn the_merchants_buy_the_visitors_artifact_at_the_place_it_names_for_its_price()
 }
 
 mod ally;
+
+// covers: TWN-MKT-005
+// quirk: TWN-QUIRK-30
+#[test]
+fn twn_quirk_30_the_merchants_buy_the_grail_for_one_unit_of_any_resource() {
+    let rules = rules();
+    let core = rules.core();
+    let grail = core.grail_artifact().unwrap();
+    let mut setup = setup(&rules, &[MERCHANTS_SLOT]);
+    setup.heroes[0].details.artifacts = Some(HeroArtifactsSetup {
+        worn: h3_heroes::wearing(core, &[]),
+        backpack: vec![grail.into()],
+    });
+    let mut game = game(&rules, &setup);
+    // Never in the stock (the merchants draw treasure, minor and major artifacts).
+    let stocked = |game: &GameState| {
+        game.adventure()
+            .merchants_stock()
+            .iter()
+            .flatten()
+            .any(|&artifact| artifact == grail)
+    };
+    assert!(!stocked(&game));
+    run(&rules, &mut game, RED, market(T0)).unwrap();
+    // Of no cost: the sale's least, 1 of every valued resource (TWN-8-7), as any backpack
+    // artifact; listed for gold.
+    let offer = ArtifactSaleOffer {
+        place: ArtifactPlace::Backpack(0),
+        artifact: grail,
+        prices: vec![(GOLD, 1), (WOOD, 1)],
+    };
+    assert_eq!(view(&rules, &game).offers.artifacts, [offer]);
+    let sell = answer(MarketAnswer::SellArtifact {
+        place: ArtifactPlace::Backpack(0),
+        take: GOLD,
+    });
+    assert!(crate::legal_commands(&game, &rules, crate::Actor::Player(RED)).contains(&sell));
+    let gold = held(&game, GOLD);
+    run(&rules, &mut game, RED, sell).unwrap();
+    assert_eq!(held(&game, GOLD), gold + 1);
+    assert!(game.hero(RED_HERO).unwrap().backpack.is_empty());
+    assert!(!stocked(&game));
+}

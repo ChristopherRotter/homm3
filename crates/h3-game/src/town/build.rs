@@ -13,6 +13,7 @@ use h3_contracts::{PlayerId, TownId};
 use h3_kernel::Rng;
 use h3_towns::{BuildingId, BuiltTown, MAX_TOWNS, Reveal, Town, TownFaction};
 
+use crate::conditions::{Goal, Victory};
 use crate::{GameRuleset, GameSetup};
 
 /// Step 2's random towns (TWN-SET-002; design note §14 step 2, TD-1, TD-2): each town's faction in
@@ -59,7 +60,9 @@ pub(crate) fn draw_towns(
 
 /// Step 4 (TWN-SET-004, TWN-SET-003; design note §14 step 4, §5): each town in `TownId` order
 /// built by `h3_towns::town_setup` with its faction from step 2 ([`draw_towns`]), owned when it
-/// has an owner at the start (`owners`), drawing from `draws` (its garrison's draws, then its
+/// has an owner at the start (`owners`), its Grail's building forbidden when the scenario's
+/// victory is to build the Grail in another town (E09 T83a, design note §150: [`grail_banned`];
+/// `TWN-STUB-2` lifted), drawing from `draws` (its garrison's draws, then its
 /// buildings'). After the setup's checks every town has a faction with a town record
 /// ([`draw_towns`]), which `town_setup` refuses for nothing else (a part with a town record has
 /// its parameters), so every town is built; one without would be left out, and the adventure
@@ -78,13 +81,30 @@ pub(crate) fn build_towns(
         .zip(owners)
         .zip(factions)
         .take(MAX_TOWNS)
-        .filter_map(|((town, owner), faction)| {
+        .zip((0..=u16::MAX).map(TownId::new))
+        .filter_map(|(((town, owner), faction), id)| {
             faction.and_then(|faction| {
-                let owned = owner.is_some();
-                h3_towns::town_setup(town, faction, owned, rules.towns(), rules.core(), draws).ok()
+                let sides = (owner.is_some(), grail_banned(&setup.victory, id));
+                h3_towns::town_setup(town, faction, sides, rules.towns(), rules.core(), draws).ok()
             })
         })
         .collect()
+}
+
+/// Whether `town`'s Grail's building is forbidden for the whole game by the scenario's `victory`
+/// (TWN-SET-003; E09 T83a, design note §150; survey `E09-travel-grail.md` §8.2: the original's
+/// `town_buildings_setup` 0x5C08C0 with `grail_victory_town` 0x5F2160): a special victory to
+/// build the Grail in a town other than `town`; "any town" bans nothing, nor does any other goal.
+/// Whatever the town's owner, after a capture too (it stays forbidden).
+// rule: TWN-SET-003
+pub(crate) fn grail_banned(victory: &Victory, town: TownId) -> bool {
+    matches!(
+        *victory,
+        Victory::Special {
+            goal: Goal::Grail { town: Some(named) },
+            ..
+        } if named != town
+    )
 }
 
 /// The towns without water (TWN-SET-011; E09 T18a, design note §28): after the adventure built

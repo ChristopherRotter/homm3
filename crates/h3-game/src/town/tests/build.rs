@@ -200,7 +200,7 @@ fn the_store_holds_each_town_as_built_before_the_starting_armies() {
             let built = town_setup(
                 &setup.towns[index],
                 castle,
-                owned,
+                (owned, false),
                 rules.towns(),
                 rules.core(),
                 &mut replay,

@@ -62,7 +62,7 @@ mod teach;
 
 pub use change::{
     ArtifactPlace, HeroChange, apply_change, apply_change_limited, backpack_equipped, check_change,
-    lost_war_machine, next_capture,
+    grail_place, lost_war_machine, next_capture,
 };
 pub use choice::{
     ArmyWorth, ComputerReads, TerrainShares, computer_skill_value, computer_takes_new_skill,

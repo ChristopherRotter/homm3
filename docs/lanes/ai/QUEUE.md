@@ -42,6 +42,17 @@ or `E31-archive.md`, their records in `E31-log.md`.
 
 ## Inbox
 
+- 2026-12-09 (the town lane, E09 T83a, `town/e09-t83`, `cross-lane` with the user's consent, E09
+  decisions 309 to 311; **for your review; nothing to do**; the pull request opens with T83b):
+  `h3_game::legal_commands` lists a town's Grail's building (`TownCommand::Build`, its existing
+  env entry) while the town's hero carries the Grail (TWN-GRB-001: free, on any day; the visitor,
+  else the garrison hero, an ally's visitor too until T83b's flag), and a battle's end takes the
+  Grail from each hero of a side that did not win (TWN-GRB-003). `h3_towns::check_build` takes a
+  fifth argument, the Grail's (`computer/build.rs` passes `false`; the original's computer builds
+  it at its town's visit, `ai_town_visit` 0x5253D0, not read). T83b adds the Colossus' and the
+  Spirit Guardian's morale and luck to `BattleBonuses` (your estimate in `computer/fight.rs`).
+
+
 - 2026-12-09 (the town lane, E09 T82a and T82b, `town/e09-t82`, `cross-lane` with the user's
   consent, E09 decision 307; **changed in your crate, for your review; the note you asked for when
   T82 merges**): T80 to T82 are in (the Grail's place, the puzzle, the dig), so `AI-STUB-15`'s

@@ -11,8 +11,8 @@ use h3_towns::{BuildingId, TownCommand, TownCommandError};
 
 use super::view::Told;
 use super::{
-    Draws, boat, build, buildings, gate, guild, hire, holds_capitol, lighthouse, market, portal,
-    recruit, rows, smith, transform, university, upgrade,
+    Draws, boat, build, buildings, gate, grail, guild, hire, holds_capitol, lighthouse, market,
+    portal, recruit, rows, smith, transform, university, upgrade,
 };
 use crate::command::{AdventureSink, GameCommandError, GameEvent, Sink};
 use crate::state::Moment;
@@ -41,10 +41,14 @@ use crate::{GameRuleset, GameState};
 ///    [`TownCommandError::NotOwner`] (TD-11, E09 decision 42: a visitor of another player's town
 ///    does not build there);
 /// 3. the hall's tests with whether `player` holds another town with a standing Capitol
-///    ([`holds_capitol`]): [`h3_towns::check_build`]'s refusal or the building's price;
+///    ([`holds_capitol`]) and since E09 T83a whether the town's hero carries the Grail
+///    ([`grail::town_carrier`], TWN-GRB-001): [`h3_towns::check_build`]'s refusal or the
+///    building's price (none for the Grail's building);
 /// 4. the treasury holds the price, else [`GameCommandError::CannotPay`] (GAM-RES-001).
 ///
-/// Then, infallibly: the price paid (`ResourcePaid` per resource, the part's order), the building
+/// Then, infallibly: the price paid (`ResourcePaid` per resource, the part's order), for the
+/// Grail's building the Grail taken from the town's hero ([`grail::take`], `HeroChanged` to its
+/// owner; the original's `hero_take_artifact` before the build), the building
 /// built with the day's mark ([`h3_towns::Towns::build`], TWN-BLD-004, -005),
 /// [`GameEvent::TownBuilt`] told to `player`, then each view the build changed told to its viewer
 /// ([`Told`], E09 T18b2a: the town's by every player that sees it; for a town without a standing
@@ -55,7 +59,7 @@ use crate::{GameRuleset, GameState};
 /// # Errors
 ///
 /// [`GameCommandError::Town`] with the town's refusal, or [`GameCommandError::CannotPay`].
-// rule: TWN-BLD-001
+// rule: TWN-BLD-001, TWN-GRB-001
 pub(crate) fn command<S: Sink>(
     state: &mut GameState,
     rules: &GameRuleset,
@@ -110,12 +114,19 @@ pub(crate) fn command<S: Sink>(
         return Err(GameCommandError::Town(TownCommandError::NotOwner));
     }
     let holds = holds_capitol(state.adventure(), state.towns(), part, player, town);
-    let price =
-        h3_towns::check_build(record, part, building, holds).map_err(GameCommandError::Town)?;
+    // rule: TWN-GRB-001
+    let carrier = grail::town_carrier(state, rules.core(), town, player);
+    let price = h3_towns::check_build(record, part, building, holds, carrier.is_some())
+        .map_err(GameCommandError::Town)?;
     if !state.can_pay(player, price) {
         return Err(GameCommandError::CannotPay);
     }
+    let grail = carrier.filter(|_| grail::is_grail(record, part, building));
     state.pay_price(player, price, sink);
+    // rule: TWN-GRB-001
+    if let Some(carrier) = grail {
+        grail::take(state, rules.core(), carrier, sink);
+    }
     // The store has the town and its record the building (both checked above).
     build_told(state, rules, player, town, building, None, sink);
     Ok(())

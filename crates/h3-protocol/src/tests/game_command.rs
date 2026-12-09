@@ -419,7 +419,7 @@ fn every_rejection() -> Vec<GameCommandError> {
             TownCommandError::UnknownBuilding,
             TownCommandError::Built,
             TownCommandError::Forbidden,
-            TownCommandError::Grail,
+            TownCommandError::NoGrail,
             TownCommandError::Requirements,
             TownCommandError::Capitol,
             TownCommandError::OfferedAs(BuildingId::from_index(37).unwrap()),
@@ -710,7 +710,7 @@ fn reject_back(reject: w::GameReject) -> Option<GameCommandError> {
             w::TownReject::UnknownBuilding {} => TownCommandError::UnknownBuilding,
             w::TownReject::Built {} => TownCommandError::Built,
             w::TownReject::Forbidden {} => TownCommandError::Forbidden,
-            w::TownReject::Grail {} => TownCommandError::Grail,
+            w::TownReject::NoGrail {} => TownCommandError::NoGrail,
             w::TownReject::Requirements {} => TownCommandError::Requirements,
             w::TownReject::Capitol {} => TownCommandError::Capitol,
             w::TownReject::OfferedAs { building } => {

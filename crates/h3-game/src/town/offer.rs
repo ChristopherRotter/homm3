@@ -8,7 +8,7 @@
 use h3_contracts::{PlayerId, TownId};
 use h3_towns::{BuildingSet, TownCommand};
 
-use super::holds_capitol;
+use super::{grail, holds_capitol};
 use crate::command::GameCommand;
 use crate::{GameRuleset, GameState};
 
@@ -31,8 +31,10 @@ impl GameState {
     /// The hall of `town` as `player` sees it (E09 T18b2b, design §29): `None` unless `player`
     /// owns the town (the adventure's owner of its object; the owner's buildings are its own to
     /// see, TWN-VEW-004). In its turn or not, as the original's town list opens the hall at any
-    /// time (survey `E09-construction.md` §1.1); a build is still `apply`'s to accept.
-    // rule: TWN-BLD-002, TWN-BLD-003, TWN-BLD-004
+    /// time (survey `E09-construction.md` §1.1); a build is still `apply`'s to accept. Since E09
+    /// T83a its Grail's building while the town's hero carries the Grail (TWN-GRB-001, design
+    /// §153: [`super::grail::town_carrier`]), free and offered on a day the town was built in.
+    // rule: TWN-BLD-002, TWN-BLD-003, TWN-BLD-004, TWN-GRB-001
     pub fn town_offer(
         &self,
         rules: &GameRuleset,
@@ -47,7 +49,9 @@ impl GameState {
         let record = self.towns().get(town).filter(|_| owner == Some(player))?;
         let part = rules.towns();
         let holds = holds_capitol(adventure, self.towns(), part, player, town);
-        let buildable = h3_towns::buildable(record, part, holds);
+        // rule: TWN-GRB-001
+        let grail = grail::town_carrier(self, rules.core(), town, player).is_some();
+        let buildable = h3_towns::buildable(record, part, holds, grail);
         Some(TownOffer {
             possible: h3_towns::possible(record, part, holds),
             buildable,
@@ -76,11 +80,13 @@ impl GameState {
 /// `gate::listed`: its own, with `TWN-QUIRK-29`'s flag on an ally's too), then since E09 T28a the
 /// hero moves between its bars `Enter`, `Leave`, `Swap` the adventure accepts (TWN-ROW-002 to
 /// -004; `rows::legal_moves`). A town built in today offers no build (TWN-BLD-004) and costs no
-/// Capitol test; a map without towns walks nothing. Since E10 T3c2, after its own towns, the
-/// market's window and the services at each ally's town its hero visits ([`visits`]).
+/// Capitol test, but since E09 T83a its Grail's building while the town's hero carries the Grail
+/// (TWN-GRB-001: the builds' offer reads the town's hero, [`grail::carrier`]); a map without
+/// towns walks nothing. Since E10 T3c2, after its own towns, the market's window and the services
+/// at each ally's town its hero visits ([`visits`]).
 // rule: TWN-BLD-001, TWN-BLD-004, TWN-REC-001, TWN-REC-002, TWN-ROW-002, TWN-ROW-003, TWN-ROW-004
 // rule: TWN-TAV-003, TWN-GLD-006, TWN-GLD-007, TWN-MKT-002, TWN-SMT-001, TWN-SHY-001
-// rule: TWN-CGT-001
+// rule: TWN-CGT-001, TWN-GRB-001
 pub(crate) fn legal_builds<'a>(
     state: &'a GameState,
     rules: &'a GameRuleset,
@@ -89,6 +95,7 @@ pub(crate) fn legal_builds<'a>(
     let adventure = state.adventure();
     let map = adventure.map();
     let part = rules.towns();
+    let core = rules.core();
     // E09 T38a2: the hires' player-wide tests, once a listing.
     let hiring = super::hire::hire_slots(state, rules, player);
     // E09 T58a2: the player's count of Marketplaces, at the first window that opens.
@@ -99,13 +106,25 @@ pub(crate) fn legal_builds<'a>(
         .filter_map(move |&index| map.town_id(index))
         .flat_map(move |town| {
             let record = state.towns().get(town);
-            let buildable = record.filter(|record| !record.built_today()).map_or(
-                BuildingSet::EMPTY,
-                |record| {
-                    let holds = holds_capitol(adventure, state.towns(), part, player, town);
-                    h3_towns::buildable(record, part, holds)
-                },
-            );
+            // E09 T49a2: the hero on its entrance found once, for the hires, the opening and the
+            // moves (`bench-check`'s `legal-towns-36`); since E09 T83a for the Grail's building.
+            let entrance = adventure.town_entrance_hero(town);
+            let on_entrance = entrance
+                .and_then(|(_, at)| at)
+                .map(|at| &adventure.heroes()[at]);
+            let garrison = adventure.town_hero(town);
+            // rule: TWN-GRB-001
+            // stub: TWN-STUB-27
+            let heroes = (on_entrance, garrison);
+            let grail = || grail::carrier(state, core, heroes, (player, true)).is_some();
+            let buildable = record.map_or(BuildingSet::EMPTY, |record| {
+                let grail = grail();
+                if record.built_today() && !grail {
+                    return BuildingSet::EMPTY;
+                }
+                let holds = holds_capitol(adventure, state.towns(), part, player, town);
+                h3_towns::buildable(record, part, holds, grail)
+            });
             let recruiting = record.map_or(BuildingSet::EMPTY, |record| {
                 h3_towns::recruiting(record, part)
             });
@@ -115,12 +134,6 @@ pub(crate) fn legal_builds<'a>(
             let recruits = recruiting
                 .iter()
                 .map(move |building| GameCommand::Town(TownCommand::Recruit { town, building }));
-            // E09 T49a2: the hero on its entrance found once, for the hires, the opening and the
-            // moves (`bench-check`'s `legal-towns-36`).
-            let entrance = adventure.town_entrance_hero(town);
-            let on_entrance = entrance
-                .and_then(|(_, at)| at)
-                .map(|at| &adventure.heroes()[at]);
             let visitor = on_entrance.map(|on| on.id);
             let free = entrance.is_some_and(|(_, at)| at.is_none());
             // E09 T38a2: the hires of its Tavern (TWN-TAV-003).
@@ -129,7 +142,6 @@ pub(crate) fn legal_builds<'a>(
             // T49b: then a spell book's purchase for its hero (TWN-GLD-007). Both asked at once,
             // each carried as a town command (`bench-check`'s `legal-towns-36`: a game command
             // in the chain's state is copied with it).
-            let garrison = adventure.town_hero(town);
             let heroes = (visitor, garrison.map(|on| on.id));
             let (open, book) = super::guild::offers(state, rules, (town, player), heroes);
             let open = open.then_some(TownCommand::Open { town });
@@ -209,7 +221,8 @@ fn visits<'a>(
 }
 
 /// The buildings of `buildable` (a set over `town`'s faction's record) whose price `player`'s
-/// treasury holds (GAM-RES-001; the part's `Building.txt` costs, TWN-BLD-006).
+/// treasury holds (GAM-RES-001; the part's `Building.txt` costs, TWN-BLD-006); a Grail's building
+/// costs nothing (TWN-GRB-001: [`h3_towns::check_build`]'s price).
 fn payable(
     state: &GameState,
     rules: &GameRuleset,
@@ -226,7 +239,9 @@ fn payable(
         .filter(|&id| {
             record
                 .and_then(|record| record.building(id))
-                .is_some_and(|building| state.can_pay(player, &building.cost))
+                .is_some_and(|building| {
+                    building.roles.grail || state.can_pay(player, &building.cost)
+                })
         })
         .fold(BuildingSet::EMPTY, BuildingSet::with)
 }

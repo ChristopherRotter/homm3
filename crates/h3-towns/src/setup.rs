@@ -291,9 +291,12 @@ fn tavern(record: &TownRecord) -> Option<BuildingId> {
 /// buildings ever built and forbidden.
 ///
 /// The record's Village Hall (its first building of `hall` 1) is ever built, whatever the set.
-/// A custom set's forbidden buildings are its forbidden slots' with each building whose
-/// `forbidden_with` is forbidden; its built ones each built slot's building with what it
-/// supersedes, less the forbidden. A standard set builds a Fort (its first of `fort` 1) with
+/// With `grail_banned` (the game's: the scenario's victory is to build the Grail in another town,
+/// E09 T83a, design §150) the record's buildings of role `grail` are forbidden from the start,
+/// whatever the set, as the original's step 2 before the map's sets (`town_buildings_setup`
+/// 0x5C08C0 with `grail_victory_town` 0x5F2160). A custom set's forbidden buildings are its
+/// forbidden slots' with each building whose `forbidden_with` is forbidden; its built ones each
+/// built slot's building with what it supersedes, less the forbidden. A standard set builds a Fort (its first of `fort` 1) with
 /// `fort`; an owned town's (`owned`) its Tavern and, only with a Fort, its level-1 dwelling and,
 /// when one draw `1..=100` from `draws` is at most `params`' `level_2_dwelling_chance`, its
 /// level-2 one (no draw without a Fort); a neutral town's both dwellings, Fort or not, without a
@@ -307,17 +310,22 @@ pub fn town_buildings_setup(
     record: &TownRecord,
     params: &TownParams,
     setup: &BuildingsSetup,
-    owned: bool,
+    (owned, grail_banned): (bool, bool),
     draws: &mut Rng,
 ) -> Town {
     let hall = first(record, |b| b.roles.hall == Some(1))
         .map_or(BuildingSet::EMPTY, |id| closed(record, id));
     // The original's forbidden from the start whatever the set: the Grail building on a map whose
-    // victory is to build the Grail in another town (0x5F2160, increment 2). The Shipyard without
-    // a boat's spot by the entrance (0x5C0C90) is the game's, once the static map fixed the spots
+    // victory is to build the Grail in another town (0x5F2160; E09 T83a). The Shipyard without a
+    // boat's spot by the entrance (0x5C0C90) is the game's, once the static map fixed the spots
     // ([`without_water`], E09 T18a).
-    // stub: TWN-STUB-2
-    let start_forbidden = BuildingSet::EMPTY;
+    let start_forbidden = if grail_banned {
+        indexed(record)
+            .filter(|(_, b)| b.roles.grail)
+            .fold(BuildingSet::EMPTY, |set, (id, _)| set.with(id))
+    } else {
+        BuildingSet::EMPTY
+    };
     let (picked, forbidden) = match *setup {
         BuildingsSetup::Custom { built, forbidden } => (
             built
@@ -464,7 +472,8 @@ fn town_event(record: &TownRecord, event: &TownEventSetup) -> TownEvent {
 }
 
 /// A town at the game's build (E09 survey §5.1, design §5): `setup`, its faction resolved to
-/// `faction` by the game, owned by a player when `owned`, with `part`'s record of the faction and
+/// `faction` by the game, owned by a player when `owned`, its Grail's building forbidden when
+/// `grail_banned` ([`town_buildings_setup`]; E09 T83a), with `part`'s record of the faction and
 /// its parameters, drawing from `draws` (the setup stream): the garrison's draws first
 /// ([`town_garrison`]), then the buildings' ([`town_buildings_setup`]), the original's order;
 /// each dwelling ever built gives its first creatures, the growths read in `core` (TWN-GRO-005,
@@ -478,7 +487,7 @@ fn town_event(record: &TownRecord, event: &TownEventSetup) -> TownEvent {
 pub fn town_setup(
     setup: &TownSetup,
     faction: FactionId,
-    owned: bool,
+    (owned, grail_banned): (bool, bool),
     part: &TownRuleset,
     core: &Ruleset,
     draws: &mut Rng,
@@ -488,7 +497,8 @@ pub fn town_setup(
         .zip(part.params())
         .ok_or(TownSetupError::NoTownRecord(faction))?;
     let garrison = town_garrison(record, params, setup.garrison.as_deref(), owned, draws);
-    let town = town_buildings_setup(record, params, &setup.buildings, owned, draws);
+    let sides = (owned, grail_banned);
+    let town = town_buildings_setup(record, params, &setup.buildings, sides, draws);
     let built = town.built();
     // rule: TWN-GRO-005
     let town = first_creatures(town, record, core, built);

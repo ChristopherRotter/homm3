@@ -494,7 +494,10 @@ pub mod wire;
 /// four refusals (`NotFullDay`, `BackpackFull`, `Water`, `NotDiggable`), and `AdventureEvent::Dug`
 /// (the Hole's type and tile, folded as an object drawn there and the tile's hole; whether the
 /// Grail was found to the hero's team alone, never where it lies).
-pub const PROTOCOL_VERSION: u32 = 128;
+/// v130 (E09 T83a, the town lane's, `cross-lane`; E24 M8 T3d took v129; the town epic's design
+/// note §150): the Grail's building built from the town's hero's Grail (TWN-GRB-001), its refusal
+/// `TownReject::NoGrail` in the place of `Grail` (the hall never built it).
+pub const PROTOCOL_VERSION: u32 = 130;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same
