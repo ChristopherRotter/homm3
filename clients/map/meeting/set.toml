@@ -465,3 +465,19 @@ differing = 0
 inputs = ["rclick:119,50", "hover:298,103"]
 pointer = "keep"
 why = "The experience's right press: its text (GENRLTXT 3, three lines) in the buffer, drawn in the line."
+
+[[screen]]
+id = "portrait-stale"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["click:285,45", "click:452,90", "click:516,386", "key:enter"]
+why = "In the visitor's hero screen its ring put into the backpack's third place, the screen closed: the meeting's worn positions drawn again (the ring gone), its backpack not (swap_backpack_refresh not called, MCL-Q207)."
+
+[[screen]]
+id = "portrait-stale-right"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["rclick:285,45", "click:452,90", "click:516,386", "key:enter"]
+why = "The same opened by the right button: the worn positions not drawn again either (no swap_screen_refresh after a right press), the ring still shown worn."
