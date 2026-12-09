@@ -106,13 +106,19 @@ pub struct Dial<'a> {
 /// The game's host as a seat of a server's game sees it: its connection (E24 M8 T4a).
 #[derive(Debug)]
 pub struct Remote {
-    connection: Connection,
+    /// The connection; none between a drop and its re-join (E24 M8 T4c).
+    connection: Option<Connection>,
     game: u32,
     player: PlayerId,
     token: Option<String>,
     manifest: GameManifest,
-    /// The seat's last number: its commands' and queries' one sequence.
+    /// The seat's last number taken: its commands' (E24 M8 T4c: a query takes none, nor a fetch
+    /// of the record, so that its accepted commands are numbered as `h3-server record` numbers a
+    /// replay's, from 1 without a gap).
     seq: Cell<u32>,
+    /// The number of the last frame told the seat (E24 M8 T4c): a re-join's record adds what
+    /// came after it.
+    told: Cell<u32>,
     /// What came and was not told yet (a query's wait reads past frames).
     pending: RefCell<VecDeque<ServerMessage>>,
     /// The battle seats' commands sent (E24 M8 T4b): each one's number on the wire and the
@@ -121,97 +127,87 @@ pub struct Remote {
 }
 
 impl Remote {
-    /// Dials `dial`'s address, checks the welcome (pinning the server's key at a first contact)
-    /// and asks the lobby: the seat as `GameJoined` gave it. What happened goes to `lines`, a line
-    /// each.
+    /// Dials `dial`'s address, checks the welcome (pinning the server's key at a first contact),
+    /// asks the lobby and fetches the seat's record (E24 M8 T4c: what it holds is told the seat
+    /// first, so a seat re-taken by a client that kept nothing has what it missed): the seat as
+    /// `GameJoined` gave it. What happened goes to `lines`, a line each.
     ///
     /// # Errors
     /// The dial, the welcome's checks or the pins file failed; the lobby refused; the server said
-    /// goodbye or went silent for [`SILENCE`]; a `GameJoined` of another seat.
+    /// goodbye or went silent for [`SILENCE`]; a `GameJoined` of another seat; the record does not
+    /// read.
     pub fn join(dial: &Dial<'_>, lines: &mut Vec<String>) -> Result<Self, String> {
-        let pins = read_pins(dial.pins)?;
-        let mut client = Client::new(dial.address, net::nonce()?, pins.key(dial.address));
-        let connection = Connection::open(dial.address, net::os_roots);
-        connection.send(client.hello(PROGRAM, dial.name));
-        let mut welcomed = false;
-        // The lobby's ask's sequence number, which its answers echo.
-        let seq = 1;
+        let (connection, joined) = open(dial, lines)?;
+        let last = joined.last.unwrap_or(0);
+        let missed = fetch(&connection, last.saturating_add(1), 0)?;
+        let token = joined.token.or_else(|| dial.token.map(str::to_owned));
+        Ok(Self {
+            connection: Some(connection),
+            game: joined.game,
+            player: PlayerId::new(joined.player),
+            token,
+            manifest: joined.manifest,
+            seq: Cell::new(last),
+            told: Cell::new(0),
+            pending: RefCell::new(missed.into()),
+            battle: RefCell::new(Vec::new()),
+        })
+    }
+
+    /// The connection dropped and the seat re-taken by its token over a new one (E24 M8 T4c):
+    /// `dial`'s address, pins and name, the game and player its own. The numbers go on from the
+    /// later of its own and `GameJoined`'s last; what it missed comes from the seat's record
+    /// (`FetchRecord`), the frames after the last told, then those that came meanwhile; the fresh
+    /// `GameSnapshot` a re-taken seat gets is among them, which the seat's view folds anew.
+    ///
+    /// # Errors
+    /// As [`Remote::join`]'s; a seat without a token (an account's: E28).
+    pub fn rejoin(&mut self, dial: &Dial<'_>, lines: &mut Vec<String>) -> Result<(), String> {
+        let token = self
+            .token
+            .clone()
+            .ok_or("a seat without a token: E28's accounts")?;
+        // Dropped first, so that the server holds the seat with no connection until the join.
+        self.connection = None;
+        let ask = Ask::Join(self.game);
+        let again = Dial {
+            ask: &ask,
+            player: self.player.raw(),
+            computers: &[],
+            token: Some(&token),
+            ..*dial
+        };
+        let (connection, joined) = open(&again, lines)?;
+        let seq = self.seq.get().max(joined.last.unwrap_or(0));
+        self.seq.set(seq);
+        // The last number the seat has: told, or kept to tell.
+        let pending = self.pending.borrow();
+        let kept = pending.iter().filter_map(number).max();
+        let after = kept.unwrap_or(0).max(self.told.get());
+        drop(pending);
+        let missed = fetch(&connection, seq.saturating_add(1), after)?;
+        lines.push(format!(
+            "re-joined after message {after}: {} since",
+            missed.len()
+        ));
+        self.pending.borrow_mut().extend(missed);
+        self.connection = Some(connection);
+        Ok(())
+    }
+
+    /// The seat's record as the server keeps it (`FetchRecord`, E24 M8 T4c), the frames that came
+    /// meanwhile kept for the next call.
+    ///
+    /// # Errors
+    /// The connection ended or went silent; the server said goodbye.
+    pub fn fetch_record(&self) -> Result<String, String> {
+        let seq = self.seq.get().saturating_add(1);
+        self.link()?.send(ClientMessage::FetchRecord { seq });
         loop {
-            let message = match connection.wait(SILENCE) {
-                None => return Err(format!("nothing from the server in {SILENCE:?}")),
-                Some(Incoming::Closed(why)) => return Err(why),
-                Some(Incoming::Heard) => continue,
-                Some(Incoming::Message(message)) => *message,
-            };
-            if !welcomed {
-                let notes = (client.receive(message, net::verify)).map_err(|f| f.to_string())?;
-                for note in notes {
-                    match note {
-                        Note::Pinned(key) => {
-                            pin(dial.pins, dial.address, key)?;
-                            lines.push(format!("pinned the server's key {}", hex(&key)));
-                        }
-                        Note::Welcomed(server) => {
-                            lines.push(format!("welcomed by {}", printable(&server)));
-                            connection.send(ask(dial, seq));
-                            welcomed = true;
-                        }
-                        Note::Goodbye(reason) => return Err(format!("goodbye: {reason:?}")),
-                        Note::Refused(reason) => return Err(format!("refused: {reason:?}")),
-                        _ => {}
-                    }
-                }
-                continue;
-            }
-            match message {
-                ServerMessage::UploadReady { seq: s, piece } if s == seq => {
-                    let Ask::Upload { map, .. } = dial.ask else {
-                        return Err("an upload's opening for no upload".to_owned());
-                    };
-                    let piece = usize::try_from(piece.max(1)).unwrap_or(usize::MAX);
-                    for (index, bytes) in (0..).zip(map.chunks(piece)) {
-                        let data = upload::encode(bytes);
-                        connection.send(ClientMessage::MapPiece { index, data });
-                    }
-                    lines.push(format!(
-                        "uploaded the map: {} bytes in pieces of {piece}",
-                        map.len()
-                    ));
-                }
-                ServerMessage::GameCreated { game, .. } => {
-                    lines.push(format!("created game {game}"));
-                }
-                ServerMessage::GameJoined {
-                    game,
-                    player,
-                    token,
-                    manifest,
-                    last,
-                    ..
-                } => {
-                    if player != dial.player {
-                        return Err(format!(
-                            "joined player {player}'s seat, not {}",
-                            dial.player
-                        ));
-                    }
-                    lines.push(format!("joined game {game} as player {player}"));
-                    let token = token.or_else(|| dial.token.map(str::to_owned));
-                    return Ok(Self {
-                        connection,
-                        game,
-                        player: PlayerId::new(player),
-                        token,
-                        manifest,
-                        seq: Cell::new(last.unwrap_or(0)),
-                        pending: RefCell::new(VecDeque::new()),
-                        battle: RefCell::new(Vec::new()),
-                    });
-                }
-                ServerMessage::Refused { reason } => return Err(format!("refused: {reason:?}")),
+            match self.read(SILENCE)? {
+                ServerMessage::Record { seq: s, record, .. } if s == seq => return Ok(record),
                 ServerMessage::Goodbye { reason } => return Err(format!("goodbye: {reason:?}")),
-                // A pong; a lobby's answer this client did not ask.
-                _ => {}
+                message => self.pending.borrow_mut().push_back(message),
             }
         }
     }
@@ -256,14 +252,22 @@ impl Remote {
 
     /// The next message from the connection, waiting up to `within` (a ping waits on).
     fn read(&self, within: Duration) -> Result<ServerMessage, String> {
+        let connection = self.link()?;
         loop {
-            match self.connection.wait(within) {
+            match connection.wait(within) {
                 None => return Err(format!("nothing from the server in {within:?}")),
                 Some(Incoming::Closed(why)) => return Err(why),
                 Some(Incoming::Heard) => {}
                 Some(Incoming::Message(message)) => return Ok(*message),
             }
         }
+    }
+
+    /// The connection, unless it dropped.
+    fn link(&self) -> Result<&Connection, String> {
+        self.connection
+            .as_ref()
+            .ok_or_else(|| "the connection dropped".to_owned())
     }
 
     /// The next message not told yet: one kept, else one from the connection within `within`.
@@ -278,7 +282,10 @@ impl Remote {
     /// The server said goodbye or refused something this seat asked.
     fn tell(&self, message: ServerMessage, told: &mut Vec<Told>) -> Result<(), String> {
         match message {
-            m if number(&m).is_some() => told.push(Told::Frame(self.player, m)),
+            m if let Some(n) = number(&m) => {
+                self.told.set(n);
+                told.push(Told::Frame(self.player, m));
+            }
             ServerMessage::Goodbye { reason } => return Err(format!("goodbye: {reason:?}")),
             ServerMessage::Refused { reason } => return Err(format!("refused: {reason:?}")),
             // A pong; a query's answer come late.
@@ -293,7 +300,7 @@ impl Remote {
             let kept = self.pending.borrow_mut().pop_front();
             let message = match kept {
                 Some(message) => message,
-                None => match self.connection.poll() {
+                None => match self.link()?.poll() {
                     None => return Ok(()),
                     Some(Incoming::Closed(why)) => return Err(why),
                     Some(Incoming::Heard) => continue,
@@ -305,11 +312,11 @@ impl Remote {
     }
 
     /// The answer to the seat's `query`, the frames that came meanwhile kept; none when the game
-    /// rejected it (its rejection kept, a numbered frame).
+    /// rejected it (its rejection kept, a numbered frame). It takes no number (E24 M8 T4c: it is
+    /// sent with the next, which its rejection takes).
     fn ask(&self, query: GameQuery) -> Result<Option<GameAnswer>, String> {
-        let seq = self.next();
-        self.connection
-            .send(ClientMessage::GameQuery { seq, query });
+        let seq = self.seq.get().saturating_add(1);
+        self.link()?.send(ClientMessage::GameQuery { seq, query });
         loop {
             match self.read(SILENCE)? {
                 ServerMessage::GameAnswer { seq: s, answer, .. } if s == seq => {
@@ -320,6 +327,7 @@ impl Remote {
                         matches!(message, ServerMessage::GameRejected { seq: s, .. } if s == seq);
                     self.pending.borrow_mut().push_back(message);
                     if rejected {
+                        self.seq.set(seq);
                         return Ok(None);
                     }
                 }
@@ -334,6 +342,17 @@ impl Remote {
         } else {
             Err(format!("player {} is not this seat's", player.raw()))
         }
+    }
+}
+
+impl Online {
+    /// The seat's connection dropped and re-taken by its token (E24 M8 T4c, [`Remote::rejoin`]):
+    /// what it missed and the fresh snapshot are folded at the next call.
+    ///
+    /// # Errors
+    /// [`Remote::rejoin`]'s.
+    pub fn rejoin(&mut self, dial: &Dial<'_>, lines: &mut Vec<String>) -> Result<(), String> {
+        self.host_mut().rejoin(dial, lines)
     }
 }
 
@@ -353,7 +372,7 @@ impl Host for Remote {
         if let Some(own) = own {
             self.battle.borrow_mut().push((seq, own));
         }
-        self.connection
+        self.link()?
             .send(ClientMessage::GameCommand { seq, command });
         // Its acceptance, then every viewer's events of it; or its rejection.
         let mut accepted = false;
@@ -393,6 +412,10 @@ impl Host for Remote {
 
     fn manifest(&self) -> &GameManifest {
         &self.manifest
+    }
+
+    fn game(&self) -> u32 {
+        self.game
     }
 
     fn settle(&mut self, told: &mut Vec<Told>) -> Result<(), String> {
@@ -443,6 +466,147 @@ impl Host for Remote {
         // stub: MCL-STUB-31 (Auto Combat over the wire: MCL-Q98, E24 M8 T6).
         Err("Auto Combat over the wire: MCL-Q98, E24 M8 T6".to_owned())
     }
+}
+
+/// What a join gave the seat (`GameJoined`).
+struct Joined {
+    game: u32,
+    player: u8,
+    token: Option<String>,
+    manifest: GameManifest,
+    last: Option<u32>,
+}
+
+/// Dials `dial`'s address, checks the welcome (pinning the server's key at a first contact) and
+/// asks the lobby: the connection and what its `GameJoined` gave. What happened goes to `lines`.
+///
+/// # Errors
+/// As [`Remote::join`]'s, the record's apart.
+fn open(dial: &Dial<'_>, lines: &mut Vec<String>) -> Result<(Connection, Joined), String> {
+    let pins = read_pins(dial.pins)?;
+    let mut client = Client::new(dial.address, net::nonce()?, pins.key(dial.address));
+    let connection = Connection::open(dial.address, net::os_roots);
+    connection.send(client.hello(PROGRAM, dial.name));
+    let mut welcomed = false;
+    // The lobby's ask's sequence number, which its answers echo.
+    let seq = 1;
+    loop {
+        let message = match connection.wait(SILENCE) {
+            None => return Err(format!("nothing from the server in {SILENCE:?}")),
+            Some(Incoming::Closed(why)) => return Err(why),
+            Some(Incoming::Heard) => continue,
+            Some(Incoming::Message(message)) => *message,
+        };
+        if !welcomed {
+            let notes = (client.receive(message, net::verify)).map_err(|f| f.to_string())?;
+            for note in notes {
+                match note {
+                    Note::Pinned(key) => {
+                        pin(dial.pins, dial.address, key)?;
+                        lines.push(format!("pinned the server's key {}", hex(&key)));
+                    }
+                    Note::Welcomed(server) => {
+                        lines.push(format!("welcomed by {}", printable(&server)));
+                        connection.send(ask(dial, seq));
+                        welcomed = true;
+                    }
+                    Note::Goodbye(reason) => return Err(format!("goodbye: {reason:?}")),
+                    Note::Refused(reason) => return Err(format!("refused: {reason:?}")),
+                    _ => {}
+                }
+            }
+            continue;
+        }
+        match message {
+            ServerMessage::UploadReady { seq: s, piece } if s == seq => {
+                let Ask::Upload { map, .. } = dial.ask else {
+                    return Err("an upload's opening for no upload".to_owned());
+                };
+                let piece = usize::try_from(piece.max(1)).unwrap_or(usize::MAX);
+                for (index, bytes) in (0..).zip(map.chunks(piece)) {
+                    let data = upload::encode(bytes);
+                    connection.send(ClientMessage::MapPiece { index, data });
+                }
+                lines.push(format!(
+                    "uploaded the map: {} bytes in pieces of {piece}",
+                    map.len()
+                ));
+            }
+            ServerMessage::GameCreated { game, .. } => {
+                lines.push(format!("created game {game}"));
+            }
+            ServerMessage::GameJoined {
+                game,
+                player,
+                token,
+                manifest,
+                last,
+                ..
+            } => {
+                if player != dial.player {
+                    return Err(format!(
+                        "joined player {player}'s seat, not {}",
+                        dial.player
+                    ));
+                }
+                lines.push(format!("joined game {game} as player {player}"));
+                let joined = Joined {
+                    game,
+                    player,
+                    token,
+                    manifest,
+                    last,
+                };
+                return Ok((connection, joined));
+            }
+            ServerMessage::Refused { reason } => return Err(format!("refused: {reason:?}")),
+            ServerMessage::Goodbye { reason } => return Err(format!("goodbye: {reason:?}")),
+            // A pong; a lobby's answer this client did not ask.
+            _ => {}
+        }
+    }
+}
+
+/// The seat's record fetched over `connection` (`FetchRecord` numbered `seq`, E24 M8 T4c): its
+/// messages after the number `after` (the last the seat has), then those that came meanwhile and
+/// after the record's last, in order (what came meanwhile that the record holds is dropped).
+///
+/// # Errors
+/// The connection ended or went silent; the server said goodbye or refused; the record does not
+/// read, or a message the record lists is not numbered after the one before it.
+fn fetch(connection: &Connection, seq: u32, after: u32) -> Result<Vec<ServerMessage>, String> {
+    connection.send(ClientMessage::FetchRecord { seq });
+    let mut held = Vec::new();
+    let (n, record) = loop {
+        let message = match connection.wait(SILENCE) {
+            None => return Err(format!("nothing from the server in {SILENCE:?}")),
+            Some(Incoming::Closed(why)) => return Err(why),
+            Some(Incoming::Heard) => continue,
+            Some(Incoming::Message(message)) => *message,
+        };
+        match message {
+            ServerMessage::Record {
+                seq: s, n, record, ..
+            } if s == seq => break (n, record),
+            ServerMessage::Goodbye { reason } => return Err(format!("goodbye: {reason:?}")),
+            ServerMessage::Refused { reason } => return Err(format!("refused: {reason:?}")),
+            message => held.push(message),
+        }
+    };
+    let (_, messages) =
+        h3_protocol::record::read_game(&record).map_err(|e| format!("the seat's record: {e}"))?;
+    let mut last = 0;
+    for message in &messages {
+        let numbered = number(message).filter(|&k| k > last);
+        last = numbered.ok_or("the seat's record: a message out of its order")?;
+    }
+    let later = held
+        .into_iter()
+        .filter(|m| number(m).is_some_and(|k| k > n));
+    let missed = messages
+        .into_iter()
+        .filter(|m| number(m).is_some_and(|k| k > after));
+    Ok(missed.chain(later).collect())
 }
 
 /// The lobby's ask of `dial`, numbered `seq`.

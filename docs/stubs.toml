@@ -275,6 +275,13 @@ epic   = "E16"
 # reason = "A seat of a server's whole game (E24 M8 T4a, design-m8 section 8.16) asks no Auto Combat over the wire: its requests are refused by the connection's host (`Host::auto`, MCL-Q98: the server plays it, T6). Narrowed by E24 M8 T4b (design-m8 section 8.17): a battle seat's commands go over the wire, numbered in the seat's one sequence, their answers handed to the battle seat with its own numbers (`Host::seat_number`). Lifted by E24 M8 T6 (Auto Combat over the wire)"
 # epic   = "E24"
 
+# MCL-STUB-32, a comment for the same reason; its marker `// stub: MCL-STUB-32` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-32"
+# where  = "clients/crates/h3-map-client/src/connect.rs::dropped"
+# reason = "A seat of a server's whole game re-takes its seat after a drop only outside a battle of its (E24 M8 T4c, design-m8 section 8.18): `h3-map-view connect --drop` waits for the battle's end. Inside one, the battle seat in hand would be handed the missed frames and the fresh snapshot (which then holds the battle's view) untested, and a client that kept nothing, or whose record the server cut past the battle's start, holds no battle seat at all (no `BattleStarted` folded). Lifted by E24 M8 T8 (drops, leaving seats, the game's end)"
+# epic   = "E24"
+
 # --- map-client-sub1, E24 M6 (MCL-STUB-100 to -199; docs/08-work-process.md, "Sub-lanes") ---
 # The sub-lane's stubs below this line, counted from MCL-STUB-100.
 
