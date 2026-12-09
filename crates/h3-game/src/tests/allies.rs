@@ -246,14 +246,11 @@ fn onto_an_ally_s_hero_in_a_meeting_only_gifts_pass_each_told_to_its_owner() {
     let ally = GameCommandError::AllyHero(SECOND);
     let manage = |m| GameCommand::Manage(m);
     for command in [
-        // A stack taken, a move and a split onto an occupied slot, a stack dismissed.
+        // A stack taken, a split onto an occupied slot, a stack dismissed (a move onto one: the
+        // test below).
         manage(Manage::Army(ArmyCommand::Move {
             from: slot(SECOND, 0),
             to: slot(RED_HERO, 2),
-        })),
-        manage(Manage::Army(ArmyCommand::Move {
-            from: slot(RED_HERO, 1),
-            to: slot(SECOND, 0),
         })),
         manage(Manage::Army(ArmyCommand::Split {
             from: slot(RED_HERO, 1),
@@ -306,6 +303,55 @@ fn onto_an_ally_s_hero_in_a_meeting_only_gifts_pass_each_told_to_its_owner() {
             manage(Manage::Dismiss { hero: RED_HERO })
         ),
         GameCommandError::DecisionOpen
+    );
+}
+
+// covers: GAM-TEM-003, ADV-GAR-003, ADV-ARM-002
+#[test]
+fn a_move_onto_an_ally_s_stack_of_its_creature_merges_another_is_refused() {
+    // E24 M6 T4b3b: the original's `swap_army_move` 0x5B0DA0 merges before its owner test. Red's
+    // hero holds two gogs in slot 0 besides its nine imps in slot 1; blue's hero three imps in
+    // slot 0.
+    let rules = manage_rules();
+    let mut setup = setup_of(&rules, true);
+    let gog = ArmyStack {
+        slot: 0,
+        creature: CreatureTypeId::from_raw(1),
+        count: 2,
+    };
+    setup.heroes[0].army = HeroArmy::Custom(vec![gog, imp(1, 9)]);
+    let mut game = GameState::new(&rules, &setup, 1)
+        .unwrap()
+        .endless_if_one_team();
+    meet(&mut game, &rules);
+    let onto = |from| ArmyCommand::Move {
+        from: slot(RED_HERO, from),
+        to: slot(SECOND, 0),
+    };
+    // Listed: the merge of the imps, not the gogs' swap.
+    let listed = legal_management(&game, &rules, RED_ACTOR, RED_HERO);
+    assert!(listed.contains(&Manage::Army(onto(1))));
+    assert!(!listed.contains(&Manage::Army(onto(0))));
+    // The gogs onto blue's imps: a swap, refused.
+    assert_eq!(
+        refused(&mut game, &rules, RED_ACTOR, army(onto(0))),
+        GameCommandError::AllyHero(SECOND)
+    );
+    // The imps onto blue's imps: merged, red's slot emptied, each told to its owner.
+    let told = |player, at, stack| GameEvent::StackChanged { player, at, stack };
+    let events = run(&mut game, &rules, RED_ACTOR, army(onto(1))).unwrap();
+    assert!(events.contains(&told(RED, slot(RED_HERO, 1), None)));
+    assert!(events.contains(&told(BLUE, slot(SECOND, 0), Some(imp(0, 12)))));
+    assert_eq!(game.adventure().hero(SECOND).unwrap().army, [imp(0, 12)]);
+    assert_eq!(game.adventure().hero(RED_HERO).unwrap().army, [gog]);
+    // Red's last stack never merges away (ADV-ARM-002).
+    let last = ArmyCommand::Move {
+        from: slot(RED_HERO, 0),
+        to: slot(SECOND, 1),
+    };
+    assert_eq!(
+        refused(&mut game, &rules, RED_ACTOR, army(last)),
+        GameCommandError::Manage(ManageError::Army(ArmyCommandError::LastStack))
     );
 }
 

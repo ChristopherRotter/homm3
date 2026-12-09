@@ -241,8 +241,11 @@ impl AdventureState {
 
     /// The one owner rule's refusal of `command` on its armies `source` and `target` (ADV-GAR-003;
     /// E08 T114a2): a stack taken from a bar not the player's (`NotOwn`), or put onto a stack in
-    /// such a bar (`OnlyEmpty`; a slot past the army's left to the plan's `NoSlot`). Asked only
-    /// when a bar is not the player's (a map garrison's), out of line.
+    /// such a bar (`OnlyEmpty`; a slot past the army's left to the plan's `NoSlot`), but for a
+    /// merge onto an ally's hero's stack of the same creature (since E24 M6 T4b3b, GAM-TEM-003:
+    /// the original's `swap_army_move` 0x5B0DA0 merges before its owner test; a map garrison's
+    /// and an ally's town's bars take none, D-61). Asked only when a bar is not the player's (a
+    /// map garrison's), out of line.
     #[cold]
     #[inline(never)]
     fn check_bar_owners(
@@ -254,13 +257,26 @@ impl AdventureState {
         if !source.own() {
             return Err(ArmyCommandError::NotOwn);
         }
-        match (target, command.slots()) {
-            (Some(held), (_, Some(to)))
-                if !held.own() && self.stacks(held, group).iter().any(|s| s.slot == to.slot) =>
-            {
-                Err(ArmyCommandError::OnlyEmpty)
-            }
-            _ => Ok(()),
+        let (from, to) = command.slots();
+        let (Some(held), Some(to)) = (target, to) else {
+            return Ok(());
+        };
+        let Some(onto) = self.stacks(held, group).iter().find(|s| s.slot == to.slot) else {
+            return Ok(());
+        };
+        let creature = |slot: u8| {
+            self.stacks(source, group)
+                .iter()
+                .find(|s| s.slot == slot)
+                .map(|s| s.creature)
+        };
+        let merge = matches!(held, Held::Ally(_))
+            && matches!(command, ArmyCommand::Move { .. })
+            && creature(from.slot) == Some(onto.creature);
+        if held.own() || merge {
+            Ok(())
+        } else {
+            Err(ArmyCommandError::OnlyEmpty)
         }
     }
 

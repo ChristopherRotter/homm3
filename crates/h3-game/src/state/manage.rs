@@ -87,17 +87,18 @@ impl GameState {
     /// Checks that `command`, given in a meeting with the ally's hero `ally`, is a gift to it or
     /// names it not at all, before the meeting's other checks (GAM-TEM-003; E10 T3b1, increment
     /// 1's design note §5, D-82): a stack
-    /// moved or split into an empty slot of its army (`swap_army_move` 0x5B0DA0: no merge, no
-    /// swap; the adventure's one owner rule backs it, ADV-GAR-003), an artifact moved into an
-    /// empty worn position or into its backpack (`swap_worn_click` 0x5AF590,
+    /// moved or split into an empty slot of its army, since E24 M6 T4b3b also moved onto a stack
+    /// of its own creature there, a merge (`swap_army_move` 0x5B0DA0: the merge before the owner
+    /// test, no swap; the adventure's one owner rule backs it, ADV-GAR-003), an artifact moved
+    /// into an empty worn position or into its backpack (`swap_worn_click` 0x5AF590,
     /// `swap_backpack_click` 0x5AF990). Nothing is taken from it and none of its settings changes.
     /// Out of line: only a meeting with an ally's hero meets it.
     ///
     /// # Errors
     ///
     /// [`GameCommandError::AllyHero`]: a stack or an artifact taken from it, a stack onto an
-    /// occupied slot, an artifact onto an occupied position, its formation, flag, assembly,
-    /// disassembly or dismissal.
+    /// occupied slot but a merge, an artifact onto an occupied position, its formation, flag,
+    /// assembly, disassembly or dismissal.
     // rule: GAM-TEM-003
     #[cold]
     #[inline(never)]
@@ -110,9 +111,17 @@ impl GameState {
         let refused = match *command {
             Manage::Army(army) => {
                 let (from, to) = army.slots();
+                // A move onto a stack of the moved stack's creature merges (E24 M6 T4b3b).
+                let merges = |onto: ArmyStack| {
+                    matches!(army, ArmyCommand::Move { .. })
+                        && self
+                            .stack_at(player, from)
+                            .is_some_and(|s| s.creature == onto.creature)
+                };
                 from.army == ArmyRef::Hero(ally)
                     || to.is_some_and(|to| {
-                        to.army == ArmyRef::Hero(ally) && self.stack_at(player, to).is_some()
+                        to.army == ArmyRef::Hero(ally)
+                            && self.stack_at(player, to).is_some_and(|onto| !merges(onto))
                     })
             }
             Manage::Artifact { from, to } => {
