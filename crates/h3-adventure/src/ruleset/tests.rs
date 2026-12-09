@@ -1737,6 +1737,7 @@ mod economy;
 mod garrisons;
 mod obelisks;
 mod prisons;
+mod quests;
 mod rewards;
 mod sanctuaries;
 mod scenery;

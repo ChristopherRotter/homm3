@@ -464,6 +464,16 @@ pub enum ObjectKind {
     /// Every visit tells its visitor's owner its message (`Effect::Sanctuary`); a hero standing on
     /// its entrance is met by no hero of another owner (`AdventureState::refuge`).
     Sanctuary,
+    /// A Seer's Hut (ADV-QST-001; E12 T14a, E12's increment 2 design note §18; the original's
+    /// class 83): entered, not visited from above, owned by nobody, no parameter. The object holds
+    /// its quest and its reward ([`crate::Holds::Quest`]), the state what the quest stands at;
+    /// it never leaves the map. Its visit comes with E12 T15.
+    SeerHut,
+    /// A Quest Guard (ADV-QST-001; E12 T14a, E12's increment 2 design note §18; the original's
+    /// class 215): visited from a neighbouring tile and from above, owned by nobody, no
+    /// parameter; it blocks as a border guard until its quest is completed. The object holds its
+    /// quest ([`crate::Holds::Quest`], never a reward). Its visit and removal come with E12 T15.
+    QuestGuard,
 }
 
 /// How long a hero holds a timed mark (E08 T115a; increment 12's design note §12.4): the
@@ -759,11 +769,15 @@ impl ObjectKind {
             Self::Sanctuary => Some(Effect::Sanctuary),
             // E09 T80a (the town epic's design note §146): typed since T77b.
             Self::Obelisk => Some(Effect::Obelisk),
+            // E12 T14a (E12's increment 2 design note §18): the quests' kinds are typed; their
+            // visits come with T15 (§21), so a step onto one's entrance is refused until then.
             Self::Ground { .. }
             | Self::Event
             | Self::SeaGround
             | Self::Hole
-            | Self::RandomDwelling => None,
+            | Self::RandomDwelling
+            | Self::SeerHut
+            | Self::QuestGuard => None,
         }
     }
 
@@ -1180,6 +1194,10 @@ pub enum ObjectKindDef {
     Obelisk,
     /// [`ObjectKind::Sanctuary`] (E12 T8a): its type entered and not visited from above.
     Sanctuary,
+    /// [`ObjectKind::SeerHut`] (E12 T14a): its type entered and not visited from above.
+    SeerHut,
+    /// [`ObjectKind::QuestGuard`] (E12 T14a): its type visited from a neighbour and from above.
+    QuestGuard,
 }
 
 /// An object type as a pack defines it.
@@ -1428,6 +1446,24 @@ pub(super) fn compile_object_types(
         if matches!(kind, ObjectKind::Sanctuary) && (def.visit != Visit::Enter || def.from_above) {
             return Err(invalid(
                 "a sanctuary is not entered or is visited from above",
+            ));
+        }
+        // A Seer's Hut is entered and not visited from above (class 83 is on neither
+        // `object_classes_not_entered` 0x63AA58 nor `object_classes_from_above` 0x63AB00), a
+        // Quest Guard visited from a neighbour and from above (class 215 is on both; E12's
+        // increment 2 design note, Part E's reading): its visitor stands beside it, as a border
+        // guard's, until it leaves the map.
+        // rule: ADV-QST-001
+        if matches!(kind, ObjectKind::SeerHut) && (def.visit != Visit::Enter || def.from_above) {
+            return Err(invalid(
+                "a seer's hut is not entered or is visited from above",
+            ));
+        }
+        if matches!(kind, ObjectKind::QuestGuard)
+            && (def.visit != Visit::Neighbour || !def.from_above)
+        {
+            return Err(invalid(
+                "a quest guard is not visited from a neighbour and from above",
             ));
         }
         tables.types.push(ObjectType {
@@ -2062,6 +2098,8 @@ fn compile_kind(
         ObjectKindDef::Empty => Ok(ObjectKind::Empty),
         ObjectKindDef::Obelisk => Ok(ObjectKind::Obelisk),
         ObjectKindDef::Sanctuary => Ok(ObjectKind::Sanctuary),
+        ObjectKindDef::SeerHut => Ok(ObjectKind::SeerHut),
+        ObjectKindDef::QuestGuard => Ok(ObjectKind::QuestGuard),
         ObjectKindDef::WarMachineFactory(def) => {
             compile_factory(scope, def)?.map(ObjectKind::WarMachineFactory)
         }
@@ -2472,6 +2510,8 @@ impl CanonicalHash for ObjectType {
             ObjectKind::Empty => h.write_u8(52),
             ObjectKind::Obelisk => h.write_u8(53),
             ObjectKind::Sanctuary => h.write_u8(54),
+            ObjectKind::SeerHut => h.write_u8(55),
+            ObjectKind::QuestGuard => h.write_u8(56),
         }
     }
 }
