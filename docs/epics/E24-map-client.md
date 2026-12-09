@@ -241,7 +241,8 @@ today (`MCL-STUB-7`, narrowed per window).
 recordings exact; the line keeps the message buffer over a skill place past the hero's skills),
 T4b2 its boxes and every move (cut at its start with the user: T4b2a the boxes and the portraits'
 hero screens, **done** 2026-12-09 (twenty-seven recordings exact; the shared pictures the visited
-hero's, the book "can't be traded", the buffer after a press), T4b2b every move and OK's close),
+hero's, the book "can't be traded", the buffer after a press; its follow-up the backpacks left as
+drawn after a portrait's hero screen, two more exact, MCL-Q207), T4b2b every move and OK's close),
 T4b3 an ally's hero's facts in the engine's view (`cross-lane`, the user's consent at the cut),
 T4b4 the meeting in play)); T5
   the spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's

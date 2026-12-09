@@ -1248,7 +1248,12 @@ artifacts and the buttons, `sub_5B10D0`) are T4b2b's.
   the pointer's place** (observed, `portrait-exit`: closed by Exit's click over the visited
   hero's fifth backpack place, the line and the buffer "Empty" after it; the source not read, as
   the hero screen's hover again after a click, §6.10): the hero screen's presses left the window
-  manager's last item −1, so that move writes the line.
+  manager's last item −1, so that move writes the line. **Nothing draws the backpacks again**
+  (`swap_backpack_refresh` is not called, T4b2a's follow-up): an artifact put into or taken out
+  of the backpack in the hero screen leaves the meeting's backpack and its arrows as they were
+  drawn (recorded: `portrait-stale`, the ring gone from the hand and absent from the backpack;
+  MCL-Q207); after the right button's press the primary skills, the armies and the worn
+  positions stay as they were too (`portrait-stale-right`, the ring still shown worn).
 - **After every press but the right button's** (and the chat's edit 300): `swap_screen_refresh`,
   the window redrawn and shown, `swap_army_frames` (0x5B060C). A DEF button's left press never
   reaches the case (its click comes at the release: T4b2b).
@@ -1268,6 +1273,7 @@ artifacts and the buttons, `sub_5B10D0`) are T4b2b's.
   `creature::HERO_SCREEN`); the key `map.meeting.box.untraded`; `h3-map-view meeting` with the
   hero screen's inputs, hosting a portrait's hero screen with `crate::hero::Run` (`show`, `step`;
   `parts` and `load` shared); `h3map.py meeting` with the hero harness's verbs and the boxes as
-  a stack. *Not built:* the buffer after the held creature dialog and after the hero screen, and
-  after a right press's hero screen the original's items as they were (it refreshes only
-  morale, luck and Split; ours lays the whole screen out again).
+  a stack; since the follow-up `refresh` keeps the items the original does not draw again
+  (`meeting::kept`: the backpacks always, after a right press the primary skills, armies and worn
+  positions too). *Not built:* the buffer after the held creature dialog and after the hero
+  screen.

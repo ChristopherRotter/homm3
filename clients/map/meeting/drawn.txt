@@ -37,6 +37,8 @@ hover-worn-empty 53a7f48bf6eafeb9
 locks fab652773266110e
 pair 8411cc088ac691bd
 portrait-exit 9475d3ea6789de29
+portrait-stale 4fd4bfda7b925722
+portrait-stale-right 8411cc088ac691bd
 rclick-alliance ec2617f3736897c5
 rclick-portrait b60b2ef2fd3c3531
 rpress-army ce90faff6af725ce

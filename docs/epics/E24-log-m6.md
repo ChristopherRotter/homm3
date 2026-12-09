@@ -774,3 +774,22 @@ screens), T4b2b every move and OK's close. No engine change.
   ones, the question and the creature dialog over the screen until they close; the buffer after
   each kind of press and after the hero screen). Local: clippy clean, the meeting and hero tests,
   `meeting.rs` 100 % in the crate's coverage.
+
+### M6 T4b2a's follow-up — the backpacks the meeting leaves after a portrait's hero screen (2026-12-09)
+
+On `map-client/e24-m6-t4b2a-stale`, stacked on #1576. A second session took T4b2a in parallel
+(its PR #1579, closed as a duplicate by the user's choice); its one finding #1576 lacked comes
+here. No engine change.
+
+- **Read** (design §6.17): after a portrait's hero screen the procedure never calls
+  `swap_backpack_refresh`; after a right press not `swap_screen_refresh` either.
+- **Built:** `meeting::Open::refresh` takes the button and keeps what the original does not draw
+  again (`kept`, `keep`: the backpacks' places and arrows always, after a right press the primary
+  skills, armies and worn positions too); play's host passes it.
+- **Recorded:** `portrait-stale` and `portrait-stale-right` (a ring put into the backpack in the
+  hero screen, the screen closed by Enter), both exact at the first round; the set's other 53
+  drawn the same.
+- **Asked:** MCL-Q207 (the stale backpack: recommended fixed outside the comparisons), MCL-Q208
+  (the middle pictures' box the visited hero's, a portrait by either button: recommended kept).
+- **Tests:** `tests/meeting.rs` (the return by either button keeps the original's items).
+

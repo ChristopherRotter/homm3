@@ -173,7 +173,8 @@ fn laid(
 }
 
 /// The meeting's host: the hero screen's run (the boxes' kit, the engine's game), the hero screen
-/// a portrait opened while it shows, the meeting's layouts and the pointer's last place.
+/// a portrait opened while it shows and whether the right button opened it, the meeting's layouts
+/// and the pointer's last place.
 struct Host<'a, 'b> {
     run: Run<'a>,
     hero: Option<hero::Open>,
@@ -181,6 +182,7 @@ struct Host<'a, 'b> {
     shown: (&'b hero::HeroLayout, Portraits<'b>),
     bugs: Bugs,
     point: [i32; 2],
+    right: bool,
 }
 
 impl Host<'_, '_> {
@@ -220,7 +222,7 @@ impl Host<'_, '_> {
                 self.run.lines.push("closed hero".into());
                 let (shown, window) = laid(&self.run, self.layout, self.shown)?;
                 let texts = self.run.sources.catalogue;
-                open.refresh(window, shown, texts);
+                open.refresh(window, shown, self.right, texts);
                 open.moved(self.point, texts);
             }
             return Ok(());
@@ -234,6 +236,7 @@ impl Host<'_, '_> {
             Input::Click(at, _) => {
                 open.moved(at, texts);
                 let pressed = open.press(at, false, texts);
+                self.right = false;
                 self.play(open, pressed)?;
                 // A hero screen opened at the press (modal) takes the release: nothing.
                 if self.hero.is_some() {
@@ -251,6 +254,7 @@ impl Host<'_, '_> {
             Input::RightClick(at) => {
                 open.moved(at, texts);
                 let pressed = open.press(at, true, texts);
+                self.right = true;
                 self.play(open, pressed)?;
                 if self.hero.is_some() {
                     return Ok(());
@@ -331,6 +335,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         shown: (&layout.hero, portraits),
         bugs,
         point: [-1, -1],
+        right: false,
     };
     let (shown, window) = laid(&host.run, &layout.meeting, (&layout.hero, portraits))?;
     let mut lines = facts(&shown);

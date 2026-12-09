@@ -901,11 +901,33 @@ fn what_a_press_opens_shows_over_the_screen_until_it_closes() {
     open.moved(portrait, &texts);
     let status = open.status().to_owned();
     shown.heroes[0].experience = 1;
-    open.refresh(laid, shown.clone(), &texts);
+    open.refresh(laid, shown.clone(), false, &texts);
     assert_eq!(open.meeting, shown);
     assert_eq!(open.status(), status);
     assert!(open.moved(past, &texts));
     assert_eq!(open.status(), "4");
+    // The visitor's first carried artifact worn and its first stack gone in the hero screen: the
+    // backpack as it was drawn (MCL-Q207), the army and the worn positions given again.
+    let mut changed = shown.clone();
+    changed.heroes[0].backpack.remove(0);
+    changed.heroes[0].army[0] = None;
+    changed.heroes[0].worn[0] = Some(20);
+    let window = meeting::layout(&layout.meeting, &changed, (0, true), &texts);
+    open.refresh(window, changed.clone(), false, &texts);
+    let now = &open.window.message.shown;
+    assert_eq!(now.frames.get(&BACKPACK), Some(&20));
+    assert!(now.states.get(&ARMY).is_some_and(|s| s.hidden));
+    assert_eq!(now.frames.get(&WORN), Some(&20));
+    assert_eq!(open.meeting, changed);
+    // After a right press the army and the worn positions as they were too.
+    let window = meeting::layout(&layout.meeting, &shown, (0, true), &texts);
+    open.refresh(window, shown.clone(), false, &texts);
+    let window = meeting::layout(&layout.meeting, &changed, (0, true), &texts);
+    open.refresh(window, changed, true, &texts);
+    let now = &open.window.message.shown;
+    assert!(now.frames.contains_key(&ARMY));
+    assert_eq!(now.texts.get(&COUNTS).map(String::as_str), Some("12"));
+    assert_ne!(now.frames.get(&WORN), Some(&20));
 }
 
 #[test]

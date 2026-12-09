@@ -896,6 +896,43 @@ pub fn child(
     }
 }
 
+/// Whether item `id` keeps what it showed at the return from a portrait's hero screen opened by
+/// the `right` button or the left (design §6.17, MCL-Q207): the backpacks' places and arrows
+/// always (`swap_backpack_refresh` 0x5AF150 is not called); after a right press the primary
+/// skills' numbers, the armies' pictures and counts, the worn positions and their layers too
+/// (the procedure ends without `swap_screen_refresh`).
+fn kept(id: u16, right: bool) -> bool {
+    let refreshed = sided(id, PRIMARY, 5).is_some()
+        || sided(id, ARMY, 7).is_some()
+        || sided(id, COUNTS, 7).is_some()
+        || sided(id, WORN, 19).is_some()
+        || sided(id, UNDER, 19).is_some();
+    (BACKPACK..SPLIT).contains(&id) || (right && refreshed)
+}
+
+/// Item `id` given in `shown` what it showed in `old`: its text, DEF, picture, frame and state
+/// (none where it had none).
+fn keep(old: &Shown, shown: &mut Shown, id: u16) {
+    for (from, to) in [
+        (&old.texts, &mut shown.texts),
+        (&old.defs, &mut shown.defs),
+        (&old.pictures, &mut shown.pictures),
+    ] {
+        to.remove(&id);
+        if let Some(value) = from.get(&id) {
+            to.insert(id, value.clone());
+        }
+    }
+    shown.frames.remove(&id);
+    if let Some(&frame) = old.frames.get(&id) {
+        shown.frames.insert(id, frame);
+    }
+    shown.states.remove(&id);
+    if let Some(&state) = old.states.get(&id) {
+        shown.states.insert(id, state);
+    }
+}
+
 /// The meeting's screen open: its window, what it shows, the item at the last mouse move, the
 /// executable's message buffer (the hover's last text), what shows over it (a press's box or
 /// creature dialog, T4b2a) and the creature dialogs' memory.
@@ -1091,22 +1128,32 @@ impl Open {
         Answer::Changed
     }
 
-    /// The screen after the hero screen a portrait opened closed (0x5B00E0 to 0x5B011B, then the
-    /// left press's refresh 0x5B060C): `window` laid out again from the engine's view and
-    /// `meeting` what it shows now, the refresh's last number in the buffer; the status line
-    /// kept; the next mouse move writes the line again (the hero screen's moves and presses
-    /// changed the window manager's last item). *Provisional*: after a right press the original
-    /// refreshes nothing but morale, luck and Split (`swap_selection_reset`), and the buffer keeps
-    /// the hero screen's last text; ours lays out all of it and takes the refresh's number.
-    pub fn refresh(&mut self, window: MessageBox, meeting: Meeting, texts: &Catalogue) {
-        let status = self
-            .window
-            .message
-            .shown
-            .texts
-            .remove(&STATUS)
-            .unwrap_or_default();
+    /// The screen after the hero screen a portrait opened by the `right` button's press or the
+    /// left's closed (0x5B00E0 to 0x5B011B, then the left press's refresh 0x5B060C): `window` laid
+    /// out again from the engine's view and `meeting` what it shows now, but for the items the
+    /// original leaves as they were ([`kept`]: the backpacks and their arrows always,
+    /// `swap_backpack_refresh` not called, MCL-Q207; after a right press the primary skills, the
+    /// armies and the worn positions too, `swap_screen_refresh` not called); the refresh's last
+    /// number in the buffer; the status line kept; the next mouse move writes the line again (the
+    /// hero screen's moves and presses changed the window manager's last item). *Provisional*:
+    /// after a right press the buffer keeps the hero screen's last text; ours takes the refresh's
+    /// number.
+    pub fn refresh(
+        &mut self,
+        window: MessageBox,
+        meeting: Meeting,
+        right: bool,
+        texts: &Catalogue,
+    ) {
+        let old = core::mem::take(&mut self.window.message.shown);
+        let status = old.texts.get(&STATUS).cloned().unwrap_or_default();
         self.window = message::Open::new(window);
+        let message = &mut self.window.message;
+        for id in message.dialog.items.iter().map(Item::id) {
+            if kept(id, right) {
+                keep(&old, &mut message.shown, id);
+            }
+        }
         self.window.message.shown.texts.insert(STATUS, status);
         self.buffer = opening_buffer(&meeting, texts);
         self.meeting = meeting;
