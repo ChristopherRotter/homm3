@@ -121,6 +121,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `sandbox-setup.sh`'s and `setup.sh`'s installs) found nothing. Switch
   `/etc/apt/sources.list.d/ubuntu.sources` to `https://` and set
   `Acquire::https::Proxy "http://127.0.0.1:32889";` in `/etc/apt/apt.conf.d/`, then update.
+- **`setup.sh`'s apt fails on `libheif`** (M6 T4b2a, T4b2b, 2026-12-09): the security mirror's
+  newer `libheif1` 404s (amd64 and i386), so `wine32:i386` stops on "held broken packages". Name
+  noble-updates' version for both architectures in one `apt-get install` (`apt-cache policy
+  libheif1` lists it; here `V=1.17.6-1ubuntu4.10`: `libheif1:i386=$V libheif-plugin-{aomdec,dav1d,libde265}:i386=$V` and the same without
+  `:i386`, plus `setup.sh`'s package list), then run `setup.sh` again; a pin in
+  `preferences.d` was not taken.
 - **The VM restarts mid-run** (M3 T7a: twice in one session; files kept, jobs gone): a whole
   `frames` run loses every sequence after the one in progress. Run `frames --only <id>` per
   sequence from a loop that marks each id done, so a restart costs one sequence; `set` is short

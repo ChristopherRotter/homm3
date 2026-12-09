@@ -221,3 +221,56 @@ cursor (type 4) drawn, twelve held recordings exact with it; `hero-artifacts.win
   and `Session::view` shows a hire, a market, a University, an Altar or a Hill Fort open with its
   view (`recruit_play::hire_view` is the view). `Host::facts` and `Host::army` stay until T3c
   and T3d.
+
+## Moved at M6 T4b2b (2026-12-09)
+
+### Tasks
+
+##### E24 M6 T4b2 — its boxes and every move (cut by the user at its start, 2026-12-09: T4b2a, T4b2b)
+
+On T4b1's screen, read, recorded and compared (`h3-map-view meeting` playing the engine's
+commands in-process, as `hero`). The user's cut: the boxes and the portraits' hero screens, then
+every move and OK's close.
+
+###### E24 M6 T4b2a — the boxes and the portraits' hero screens
+
+**Done** 2026-12-09 (the log's "M6 T4b2a"; design §6.17: twenty-seven recordings exact).
+
+###### E24 M6 T4b2b — every move and OK's close
+
+- **Scope:** the armies' moves (`swap_army_click` 0x5AF2B0's selection, `swap_army_move`
+  0x5B0DA0's refusals, the split dialog with both flags 1, the creature dialog's Dismiss while that
+  army keeps another stack, Split and Shift) with their status texts and frames
+  (`sub_5AEDC0`); the artifacts' (`swap_worn_click` 0x5AF590, `swap_backpack_click` 0x5AF990: the
+  book and the Catapult never traded, GENRLTXT 22; a drop's swap or insertion; the held artifact
+  and its cursor, T3c2's; the lit positions, `swap_worn_refresh`'s frame 144 over the layers; a
+  combination's question's yes) and the backpacks' arrows; the buttons (`sub_5B10D0`); OK's close
+  with the held artifact given back to the visitor (`swap_manager_close`).
+- **Acceptance:** each move as recorded; the heroes' armies and artifacts after the inputs the
+  original's.
+- **Depends on:** T4b2a (done). **Status:** next.
+
+### Inbox (done by T4b2b's merge of `master`)
+
+- 2026-12-09 (the lane, E24 M8 T4b, `map-client/e24-m8-t4b`; **nothing to change; merge `master`
+  before your next push**): `host::Host` has three more methods (`seat_number`, `whole`, `wait`;
+  `Local`'s: the number itself, `true`, `false`), `Remote::wait` is the trait's now, and
+  `crate::script` and `play::in_turn` are generic over the seats' host; the hot seat's behaviour is
+  unchanged (its tests as before). Protocol v132: `CreateMapGame` and `UploadMap` carry
+  `computers` (design-m8 §8.17).
+
+- 2026-12-09 (the lane, E24 M8 T3e1, `map-client/e24-m8-t3e1`; **for your screens, nothing to
+  change; merge `master` before your next push**): the session tells each seat its own heroes'
+  details when they changed (`ServerMessage::GameDetails`, protocol v130, design-m8 §8.15;
+  `SRV-STUB-7`, `-8` lifted), so the seat's view (`Session::view`, the hero screen's) holds an
+  artifact picked up, bought or won where it landed, a new day's spell points and a level-up's
+  offered levels; `Told::Ended` is gone (a seat's view after its battle is its frames' alone,
+  the hot seat's tests compare it with the engine's but for the fold's open stubs).
+
+- 2026-12-09 (the lane, E24 M8 T3d, `map-client/e24-m8-t3d`; **for your screens, nothing to
+  change; merge `master` before your next push**): the session tells each seat its own heroes'
+  armies when they changed (`ServerMessage::GameArmies`, protocol v129, design-m8 §8.14;
+  `SRV-STUB-9` lifted), so `Host::army` is gone: `HotSeat::army` and `Session::army` read the seat's
+  own view (a hire's purchases, the creatures joined, a battle's survivors). A record's visit's
+  battle carries the army its record told (`engine::Battled::army`, `visits::Told::Fight`'s and
+  `Guarded`'s `army`).
