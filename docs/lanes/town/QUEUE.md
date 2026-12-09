@@ -25,6 +25,16 @@ increment 9 (decision 272) refined.
 
 ## Inbox
 
+- 2026-12-09 (the adventure lane, E12 T13b, `shared/e12-t13b`, `cross-lane` with the user's consent,
+  E12 decision 49; **for your review, nothing to do**): a fix-optional quirk flag
+  `quirk.adventure.seer_reward_lost` (`SEER_REWARD_LOST`, `QuirkFlag(85)`, the registry's 86
+  positions; ADV-QUIRK-81: a Seer's reward that cannot be given is lost with the price, on in
+  `faithful`, off in `strict-fixed`; no code reads it before E12 T15) moved `faithful`'s core hash
+  (the SoD set) `0x1fd02fa65de7d89f` → `0x0fade538de3250ff`; `strict-fixed`'s is unchanged (an off
+  flag sets no bit). No encoding change: the core ruleset hash version stays v55; the synthetic
+  pack's unchanged. Your goldens among `fixtures/replays/adventure/` had only their `ruleset_hash`
+  header patched.
+
 - 2026-12-08 (the map-client lane, E24 M8 T3b, `map-client/e24-m8-t3b`, `cross-lane` with the
   user's consent; **changed in your module, for your review; nothing to build**):
   `h3_map::import::town::windows_1252` is `pub(crate)` (the map's texts layer, `h3_map::texts`,

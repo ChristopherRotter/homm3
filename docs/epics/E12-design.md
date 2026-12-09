@@ -651,7 +651,7 @@ replans); a visited one lets it on when the quest's check (§19) passes for the 
 
 | What | Change | Task |
 |---|---|---|
-| core ruleset hash | the registry's 86th position, `quirk.adventure.seer_reward_lost` (`QuirkFlag(85)`): both base profiles re-hashed, the version v55 kept (no encoding change, as T4c) | T13b |
+| core ruleset hash | the registry's 86th position, `quirk.adventure.seer_reward_lost` (`QuirkFlag(85)`): `faithful` re-hashed (an off flag sets no bit: `strict-fixed`'s hash stays, found at T13b), the version v55 kept (no encoding change, as T4c) | T13b |
 | adventure part | v32: the kinds `SeerHut` (tag 55), `QuestGuard` (tag 56) | T14 |
 | adventure state hash | v34: the quests' block (held, visited, records) | T14 |
 | map import | v38: 83 and 215 typed, the bodies, the bans, the refusals | T19 |

@@ -12,6 +12,17 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 
 ## Inbox
 
+- 2026-12-09 (the adventure lane, E12 T13b, `shared/e12-t13b`, `cross-lane` with the user's consent,
+  E12 decision 49; **in your paths; for your review, nothing to do**): a fix-optional quirk flag
+  `quirk.adventure.seer_reward_lost` (`SEER_REWARD_LOST`, `QuirkFlag(85)`, the registry's 86
+  positions; ADV-QUIRK-81: a Seer's reward that cannot be given is lost with the price, on in
+  `faithful`, off in `strict-fixed`; no code reads it before E12 T15) moved `faithful`'s core hash
+  (the SoD set) `0x1fd02fa65de7d89f` → `0x0fade538de3250ff`; `strict-fixed`'s is unchanged (an off
+  flag sets no bit). No encoding change: the core ruleset hash version stays v55; the synthetic
+  pack's unchanged. In your paths: `h3-harvest`'s profile text and `packs/base/core.toml`'s two
+  profiles (the flag, the comment's `ADV-QUIRK-81`); your battle replays compile the synthetic pack,
+  untouched.
+
 - 2026-12-08 (the adventure lane, E12 T10, `adventure/e12-t10`, `cross-lane` with the user's
   consent; **in your paths; for your review, nothing to do**): `h3-experiment` takes a Seer's Hut
   with a quest (`[[map.seer]]`: class 83, an artifacts or a creatures mission, reward nothing,
