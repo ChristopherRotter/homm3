@@ -441,7 +441,11 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
 (2026-12-09): **T3e1 done** 2026-12-09 (the session frame: an own hero's details told when they
 changed, protocol v130, `cross-lane`; `SRV-STUB-7`, `-8` lifted, `-6` narrowed to a tavern's
 heroes; the hot seat's `Told::Ended` retired; design §8.15; the log's "M8 T3e1"); `SRV-STUB-10`
-deferred by the user until a view needs it: **T3 done**. Next T4, cut with the user at its start.
+deferred by the user until a view needs it: **T3 done**. T4 cut in three by the user (2026-12-09:
+T4a the seat over a connection, T4b Judgement Day by script over the wire, the creator naming the
+computer's colours, T4c a re-join and the seat's record): **T4a done** 2026-12-09 (the `Host` over
+a server's connection, the seats' side generic over its host, `h3-map-view connect` with a plain
+player; `MCL-STUB-31`; design §8.16; the log's "M8 T4a"). Next T4b.
 
 ### The parallel plan (the user, 2026-12-04)
 

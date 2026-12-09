@@ -22,10 +22,11 @@
 //!   seat's (a pong).
 //!
 //! *Provisional* (T4a, agent decisions): the names; one wait ([`SILENCE`]) for every answer; a
-//! battle seat's numbers refused (a battle over the wire is T4b's and T6's: the battle client's
-//! seat numbers its own commands from 1, which a server takes as resends); Auto Combat refused
-//! (MCL-Q98, T6); the other players' seats with a colour of their index until a view tells it; the
-//! client's picks from the game's number and the seat (design §8.2).
+//! battle seat's numbers refused (`MCL-STUB-31`: a battle over the wire is T4b's and T6's, the
+//! battle client's seat numbers its own commands from 1, which a server takes as resends); Auto
+//! Combat refused (`MCL-STUB-31`, MCL-Q98, T6); the other players' seats with a colour of their
+//! index until a view tells it; the client's picks from the game's number and the seat (design
+//! §8.2).
 
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
@@ -348,6 +349,7 @@ impl Host for Remote {
         told: &mut Vec<Told>,
     ) -> Result<Result<(), GameReject>, String> {
         self.own(player)?;
+        // stub: MCL-STUB-31 (a battle seat's numbers over the wire: E24 M8 T4b).
         if seq.is_some() {
             return Err("a battle seat's command over the wire: E24 M8 T4b".to_owned());
         }
@@ -406,6 +408,7 @@ impl Host for Remote {
         None
     }
 
+    /// None: no query asks it over the wire (`MCL-STUB-106`).
     fn artifact_held(&self, _player: PlayerId, _hero: u16, _held: &Held) -> Option<Read> {
         None
     }
@@ -417,6 +420,7 @@ impl Host for Remote {
         _auto: Auto,
         _told: &mut Vec<Told>,
     ) -> Result<AutoPlayed, String> {
+        // stub: MCL-STUB-31 (Auto Combat over the wire: MCL-Q98, E24 M8 T6).
         Err("Auto Combat over the wire: MCL-Q98, E24 M8 T6".to_owned())
     }
 }

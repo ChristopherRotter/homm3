@@ -4,8 +4,10 @@
 //! holding every seat at once), a [`Seat`] per player of the map, each human's by its colour's
 //! hot-seat name. Since E24 M8 T1b (design §8.2) the seats' side and the host's are apart: the
 //! seats call the host through [`Host`] alone (a seat's command or query in, its frames out), as
-//! a client of a server will (E24 M8 T4); the hot seat's own reads (one screen for several
-//! humans) go to `Local`'s own methods.
+//! a client of a server does; the hot seat's own reads (one screen for several humans) go to
+//! `Local`'s own methods. Since E24 M8 T4a (design §8.16) the seats' side is generic over its
+//! host ([`Seats`]): [`HotSeat`] the in-process host's, `crate::remote::Online` a server's
+//! connection's, one seat of it a human's.
 //!
 //! - **The frames folded:** every frame the host tells a player ([`Told::Frame`]) is folded into
 //!   that seat's own view, as a client keeps its `GameObservation`: a `GameSnapshot` the view, a

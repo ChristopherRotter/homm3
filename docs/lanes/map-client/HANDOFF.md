@@ -18,18 +18,15 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   before another kit. **M8** (live play against the server) refined with the user at T0
   (2026-12-05; the epic's M8 section, design `E24-design-m8.md`, log `E24-log-m8.md`): the
   entry the original's TCP/IP path, the map the host's, its pictures from the server (ADR-0020
-  point 8 amended), the wire's gaps this lane's in `cross-lane` PRs. **T1** and **T2b** done
-  (2026-12-05 to -07, each cut with the user: the epic's M8 section, the log; play's view drawn
-  from its frames, design-m8 §8.3 to §8.5; protocol v113, v115). **T2c done** (2026-12-07 to
-  -08, each part cut with the user: the host's map on the server, its upload, the lobby's rules,
-  the shipped maps' table, what keeps a stored map and its fetch after the game; design-m8 §8.6
-  to §8.10; protocol v118, v119, v121; `[limits] host_map_file_bytes` 1 MiB since T2c3b).
-  **T3 done** (cut in five by the user, 2026-12-08, design-m8 §8.11; T3a to T3e1 2026-12-08 to
-  -09, each the session's frame by the user's choice: `GameDecision` v123, the map's texts v126,
-  `GameFacts` v127, `GameArmies` v129, `GameDetails` v130; `SRV-STUB-5`, `-7`, `-8`, `-9`,
-  `MCL-STUB-28`, `-100` lifted, `SRV-STUB-6` narrowed to a tavern's heroes, the hot seat's
-  `Told::Ended` retired; `SRV-STUB-10` deferred by the user until a view needs it; design-m8 §8.11
-  to §8.15). **Next T4** (a headless client of a whole game), cut with the user at its start.
+  point 8 amended), the wire's gaps this lane's in `cross-lane` PRs. **T1** to **T3 done**
+  (2026-12-05 to -09, each cut with the user; the epic's M8 section and the log: play's view from
+  its frames, the host's map on the server, the wire's gaps; design-m8 §8.3 to §8.15; protocol up
+  to v130; `SRV-STUB-10` deferred by the user until a view needs it; `[limits]
+  host_map_file_bytes` 1 MiB since T2c3b). **T4** (a headless client of a whole game) cut in
+  three by the user (2026-12-09; the queue): **T4a done** (the seat over a connection:
+  `remote::Remote`, `hot_seat::Seats<H>`, `h3-map-view connect`; design-m8 §8.16); **next T4b**
+  (Judgement Day by script over the wire; the creator naming the computer's colours,
+  `cross-lane`), then T4c (re-join, the record).
   Auto Combat (MCL-Q98, answered) is T6's.
   The pictures' and texts' conversion copies: `BACKLOG.md`'s refactoring target (T3b's `shared/`).
 - **Sub-lanes** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
@@ -44,10 +41,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   Answered lately: Q62 (a) and Q84 (a) (built by T3b; a quest's texts E12's), Q98 (T3's cut: the
   server plays Auto Combat one action at a time; T6), Q60 (a) (done by T3a).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
-  `-26`. Next ids **MCL-Q100**, **MCL-STUB-31**.
-- **Open pull requests** (2026-12-09): T3e1's #1570 (`map-client/e24-m8-t3e1`, `cross-lane`;
-  protocol v130) and its `shared/` #1567 (`shared/e24-m8-t3e1-security`; merges first; #1565
-  merged): watch them until they merge.
+  `-26`, `-31`. Next ids **MCL-Q100**, **MCL-STUB-32**.
+- **Open pull requests** (2026-12-09): T4a's #1572 (`map-client/e24-m8-t4a`, the map client
+  only, not cross-lane): watch it until it merges (T3e1's #1570 and #1567 merged).
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -73,6 +69,14 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-09, E24 M8 T4a** (T4 cut in three by the user at its start; Purple: the creator names
+  the computer's colours, T4b's; the original data staged before the user's PC left). The seat over
+  a connection: `remote::Remote` (the `Host` over the battle client's connection: the welcome's
+  checks, the upload, an offer's game, a join; commands answered after their events, queries over
+  the wire), `hot_seat::Seats<H>` (`HotSeat` its alias), `h3-map-view connect` with a plain player;
+  loopback tests in the crate; checked by hand against a local `h3-server` (two clients, a host's
+  map uploaded, three days each). `MCL-STUB-31`. PR #1572.
+
 - **2026-12-09, E24 M8 T3e1** (T3e cut by the user at its start: `-10` deferred, the session
   frame, the tavern pool's spell points left; the original data staged before the user's PC left).
   Protocol v130: `GameDetails` with each own hero whose details changed, from T3c's kept inputs
@@ -85,7 +89,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   `GameArmies` with each own hero whose army changed, from T3c's kept inputs (141 frames over the
   golden replays); `HotSeat::army` from the seat's view, `Host::army` gone; the record player's
   visit battles carry the told army. Inbox: server, adventure, sub1, sub2.
-
-- **2026-12-08, E24 M8 T3c** (kept whole by the user; the session frame). Protocol v127:
-  `GameFacts` with each own hero whose facts changed, derived again only when their inputs changed
-  (`FactsInputs`; measured: 22 % of `apply`); `Host::facts` gone. Inbox: server, adventure.
