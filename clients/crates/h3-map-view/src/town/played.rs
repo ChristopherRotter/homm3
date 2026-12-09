@@ -43,11 +43,11 @@ use h3_ui::text::{Args, Catalogue};
 use h3_view::tables::Tables;
 
 use super::dwelling::TownCreatures;
+use super::fort;
 use super::growth::{self, FACTION_KEYS, Growth};
+use super::guild;
 use super::panel::{CELLS, LIST_SLOTS, Level};
 use super::quick::{self, QuickView};
-use super::fort;
-use super::guild;
 use super::sequence::{Book, FortFacts, GuildFacts, HallFacts};
 use super::shown::TownShown;
 use super::still::PanelFacts;
@@ -186,7 +186,11 @@ struct Viewed<'o> {
 
 impl<'o> Viewed<'o> {
     /// The town `id` of `observation` by `rules`.
-    fn of(observation: &'o GameObservation, id: u16, rules: &'o GameRuleset) -> Result<Self, String> {
+    fn of(
+        observation: &'o GameObservation,
+        id: u16,
+        rules: &'o GameRuleset,
+    ) -> Result<Self, String> {
         let town = observation
             .towns
             .iter()
@@ -200,7 +204,8 @@ impl<'o> Viewed<'o> {
         let (faction, record) = code(rules, town.faction)
             .zip(rules.towns().town(faction_id))
             .ok_or_else(|| format!("town {id}: its faction is no town's of the rules"))?;
-        let engine = h3_towns::Town::new(faction_id, set_of(shown.built.0), set_of(shown.forbidden.0));
+        let engine =
+            h3_towns::Town::new(faction_id, set_of(shown.built.0), set_of(shown.forbidden.0));
         Ok(Self {
             town,
             shown,
@@ -336,7 +341,10 @@ fn wears_book(details: &HeroDetails, rules: &GameRuleset) -> bool {
     };
     details.worn.iter().flatten().any(|worn| {
         let id = ArtifactTypeId::from_raw(worn.artifact);
-        gives(id) || core.artifact(id).is_some_and(|a| a.parts.iter().any(|&p| gives(p)))
+        gives(id)
+            || core
+                .artifact(id)
+                .is_some_and(|a| a.parts.iter().any(|&p| gives(p)))
     })
 }
 

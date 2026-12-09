@@ -691,7 +691,10 @@ fn the_windows_art_given_at_a_switch_and_a_box_told_over_the_fort() {
     // Enter, then the fort the topmost again under the arrow.
     let mut s = fort_opened(&f);
     s.tell("Not yet.".to_string());
-    assert_eq!(at(&s, 300).last().map(String::as_str), Some("cursor 0 0 10 21"));
+    assert_eq!(
+        at(&s, 300).last().map(String::as_str),
+        Some("cursor 0 0 10 21")
+    );
     play(&mut s, 310, Input::KeyDown(Key::Return)).unwrap();
     assert!(s.popup.as_ref().unwrap().ok);
     play(&mut s, 320, Input::KeyUp(Key::Return)).unwrap();

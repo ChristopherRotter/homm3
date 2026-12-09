@@ -64,9 +64,9 @@ use h3_map_view::town::build::Record;
 use h3_map_view::town::hover::{self, Under};
 use h3_map_view::town::panel::{self, LIST_SLOTS, TownLayout, id};
 use h3_map_view::town::played::{self, Listed};
-use h3_map_view::town::sequence::{Given as Window, HallKit, Shows, WindowKit};
 use h3_map_view::town::sequence::{self, Input, Key, Opening, Picture, Screen, Timed, Town};
 use h3_map_view::town::sequence::{Ask, Heroes};
+use h3_map_view::town::sequence::{Given as Window, HallKit, Shows, WindowKit};
 use h3_map_view::town::shown::TownShown;
 use h3_map_view::town::visit::Visited;
 use h3_map_view::town::{Table, View};
@@ -1139,8 +1139,9 @@ impl<'f, 's> Hosted<'f, 's> {
                 // stub: MCL-STUB-7 (a hire's window over the town screen a notice in play: T5d2)
                 let text = self.kit.texts.text(Notice::TownWindow.key(), &Args::new());
                 self.screen.tell(text);
-                self.lines
-                    .push(format!("at {at} ms: the hire of building {building}, its notice"));
+                self.lines.push(format!(
+                    "at {at} ms: the hire of building {building}, its notice"
+                ));
                 return false;
             }
             _ => {}
