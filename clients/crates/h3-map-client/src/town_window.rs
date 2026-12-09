@@ -167,6 +167,9 @@ struct Entry {
     town: [u16; 2],
     #[serde(default)]
     opens: Option<String>,
+    /// The new game's seed (E24 M7 T5b: the guild's spells the start's draw).
+    #[serde(default)]
+    seed: u32,
     #[serde(default)]
     hovers: Vec<[i32; 2]>,
     #[serde(default)]
@@ -278,11 +281,16 @@ fn draw(options: &Options) -> Result<(), String> {
     if kept.owner != 0 {
         return Err(format!("the town is not Red's (owner {})", kept.owner));
     }
+    // The guild's book offer over the town screen (E24 M7 T5c2): the town sequence's replay of
+    // its situation draws it.
     if entry.opens.is_some() {
-        return Err(format!(
-            "`{}`: a box over the town screen is drawn with the sequences (T5c2)",
-            entry.id
-        ));
+        let town = entry.town;
+        return crate::town_frames::book_still(
+            (&options.install, &options.map, &options.packs),
+            (&entry.situation, town, entry.seed),
+            kept.pointer,
+            &options.out,
+        );
     }
     // The situation begun by the engine; its town at the entry's anchor.
     let situation = set_dir

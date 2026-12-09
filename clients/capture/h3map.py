@@ -3510,18 +3510,14 @@ def drawn_windows(base, only, record):
     pixels and their box when the still's capture is in out/<fort|guild>/<id>/window.xwd); and
     ours' digest against town/kept/drawn.txt as `<fort|guild>-<id>` (`same`, `CHANGED`, `new`);
     with `record` those written (beside the town stills'). A still whose box opens over the town
-    screen (`opens`: the guild's book) is drawn with the sequences (T5c2): left out, said. Returns
-    the count not exact or not the same and the count not drawn."""
+    screen (`opens`: the guild's book) is drawn since T5c2 by the town sequence of its situation
+    (design §7.34). Returns the count not exact or not the same and the count not drawn."""
     digests = town_drawn_digests()
     failed = broken = 0
     for kind, path, out_dir in (("fort", FORT_SET, OUT_FORT), ("guild", GUILD_SET, OUT_GUILD)):
         for e in tomllib.loads(path.read_text())["still"]:
             ident = f"{kind}-{e['id']}"
             if only is not None and ident != only:
-                continue
-            if "opens" in e:
-                print(f"{ident}: its box over the town screen is drawn with the sequences (T5c2)",
-                      flush=True)
                 continue
             kept = TOWN / "kept" / f"{ident}.toml"
             original = tomllib.loads(kept.read_text()).get("digest") if kept.exists() else None

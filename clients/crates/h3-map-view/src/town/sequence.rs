@@ -44,7 +44,7 @@ mod windows;
 
 pub use bars::{Ask, Heroes, Window};
 pub use hall::{Display, HallFacts, HallKit};
-pub use windows::{Book, FortFacts, Given, GuildFacts, WindowKit};
+pub use windows::{Book, FortFacts, Given, GuildFacts, KEYS as BOOK_KEYS, WindowKit};
 
 /// The load's first draw of the town: 150 ms after the click, the map faded out (§7.9, §7.13).
 pub const LOAD: u32 = 150;

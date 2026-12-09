@@ -67,6 +67,65 @@ pub struct Options {
     out: PathBuf,
     /// Play's facts and boxes in place of the kept ones (E24 M7 T3a2, `--engine`).
     engine: bool,
+    /// A still drawn by the sequence's replay in place of its frames (E24 M7 T5c2: the guild's
+    /// book offer over the town screen, [`book_still`]).
+    still: Option<Shot>,
+}
+
+/// A still the replay draws (E24 M7 T5c2): its sequence's inputs replaced by a click at `click`
+/// in `at` (the screen as the sequence's first frame step left it), the screen then drawn with the
+/// cursor at `pointer` into `png`.
+#[derive(Debug, PartialEq, Eq)]
+struct Shot {
+    at: u32,
+    click: [i32; 2],
+    pointer: [i32; 2],
+    png: PathBuf,
+}
+
+/// The millisecond a still's click comes in its sequence's replay: after the opening's first
+/// frame step (250: `town_open` stops the clock once it ran).
+const STILL_CLICK: u32 = sequence::SHOWN + 1;
+
+/// The guild's book offer's still of `situation`'s town at `town` with the new game's `seed`
+/// (E24 M7 T5c2, design §7.34): the town screen as a town still's opening leaves it is the town
+/// sequence's of the same situation, town and seed at its first frame step (its first live part:
+/// `town_open` stops there), the click its first input's (the guild's); the offer's box over it,
+/// the default cursor at the kept `pointer`, drawn into `out` from `install`, `map` and `packs`.
+///
+/// # Errors
+/// No such sequence, or its replay's.
+pub(crate) fn book_still(
+    (install, map, packs): (&Path, &Path, &Path),
+    (situation, town, seed): (&str, [u16; 2], u32),
+    pointer: [i32; 2],
+    out: &Path,
+) -> Result<(), String> {
+    let set = map.join("town");
+    let sequences: Sequences =
+        toml::from_str(&read(&set.join("sequences.toml"))?).map_err(|e| e.to_string())?;
+    let (entry, click) = sequences
+        .sequence
+        .iter()
+        .filter(|e| e.situation == situation && e.seed == seed)
+        .filter(|e| e.town.map(u16::from) == town)
+        .find_map(|e| e.inputs.first().and_then(|i| i.click).map(|c| (e, c)))
+        .ok_or_else(|| format!("no town sequence of `{situation}` with a click to replay"))?;
+    let options = Options {
+        id: entry.id.clone(),
+        install: install.to_path_buf(),
+        map: map.to_path_buf(),
+        packs: packs.to_path_buf(),
+        out: out.with_extension("frames"),
+        engine: false,
+        still: Some(Shot {
+            at: STILL_CLICK,
+            click,
+            pointer,
+            png: out.to_path_buf(),
+        }),
+    };
+    replay(&options).map(|_| ())
 }
 
 impl Options {
@@ -105,6 +164,7 @@ impl Options {
             packs: packs.unwrap_or_else(files::default_packs),
             out: out.ok_or("town-frames: --out is required")?,
             engine,
+            still: None,
         })
     }
 }
@@ -615,11 +675,22 @@ fn replay(options: &Options) -> Result<String, String> {
         .iter()
         .find(|e| e.id == options.id)
         .ok_or_else(|| format!("no sequence `{}`", options.id))?;
-    let inputs = entry
+    let mut inputs = entry
         .inputs
         .iter()
         .map(input)
         .collect::<Result<Vec<_>, _>>()?;
+    // A still's replay (E24 M7 T5c2): its click alone, to its millisecond.
+    let ms = match &options.still {
+        Some(shot) => {
+            inputs = vec![Timed {
+                at: shot.at,
+                input: Input::Click(shot.click),
+            }];
+            shot.at
+        }
+        None => entry.ms,
+    };
     let timelines = set.join("timelines");
     let stills = stills(&timelines, &entry.id)?;
     let timeline = read(&timelines.join(format!("{}.txt", entry.id)))?;
@@ -886,7 +957,7 @@ fn replay(options: &Options) -> Result<String, String> {
     // A hire over the screen (E24 M7 T5c2) and the one laid out for the click that asked it.
     let mut hire: Option<windows::Hire> = None;
     let mut pending_hire: Option<windows::Hire> = None;
-    for t in 1..=entry.ms {
+    for t in 1..=ms {
         let here: Vec<Timed> = inputs.iter().filter(|i| i.at == t).copied().collect();
         // A hire over the screen takes the millisecond's inputs, the screen the mouse's point and
         // its tick (its cards stepped as the deadline moves).
@@ -1198,7 +1269,12 @@ fn replay(options: &Options) -> Result<String, String> {
         if screen.closed.is_some() {
             break;
         }
-        if !(recorded_screens.contains(&t) || screen.changes().last() == Some(&t)) {
+        if options.still.is_none()
+            && !(recorded_screens.contains(&t) || screen.changes().last() == Some(&t))
+        {
+            continue;
+        }
+        if options.still.as_ref().is_some_and(|shot| t < shot.at) {
             continue;
         }
         let k = *shown
@@ -1218,8 +1294,16 @@ fn replay(options: &Options) -> Result<String, String> {
                 None => kit.compose(&screen, (k, &quick), (&bar_draws, &window), &mut last)?,
             },
         };
+        // A still's cursor at its kept pointer (the box's own: the mouse moved over it).
+        let at = options.still.as_ref().map(|shot| shot.pointer);
         if let Some((cursor, [cx, cy])) = kit.cursor(&screen) {
+            let [cx, cy] = at.unwrap_or([cx, cy]);
             cursor.draw(&mut pixels, cx, cy);
+        }
+        if let Some(shot) = &options.still {
+            fs::write(&shot.png, h3_render::png::encode(&pixels))
+                .map_err(|e| format!("{}: {e}", shot.png.display()))?;
+            return Ok(String::from("the still drawn"));
         }
         let path = ours_dir.join(format!("t{t:05}.png"));
         fs::write(&path, h3_render::png::encode(&pixels))

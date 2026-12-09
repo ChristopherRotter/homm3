@@ -6,7 +6,8 @@
 # town-frames`), timelines/<id>-live.toml the live part at the opening's first frame step. Since
 # M7 T2c1 `h3map.py drawn` replays each by ours (`h3-map-view town-frames`) against its timeline
 # (timelines/drawn.txt ours' frames): `drawn = false` one ours does not draw yet (since T2c2b a
-# selection, the switches and Space: T2c3's; since M7 T4c2 none: the hall's eight drawn).
+# selection, the switches and Space: T2c3's; since M7 T4c2 none: the hall's eight drawn; since
+# T5c2 none: the fort's, the guild's and the hires' twelve drawn).
 
 [[sequence]]
 id = "dungeon-opening"
@@ -645,7 +646,8 @@ inputs = [
 # every 100 ms (`seed`: the groups the game's generator draws), a row's hire by a left and a right
 # press (M6's recruit dialog over the window; a purchase closes a town's), the Portal's; the guild's
 # boxes, the Aurora's, the spell book's offer (Yes, No, too little gold); a dwelling's and a
-# horde's hire from the town screen. Ours draws none of them yet (`drawn = false`, T5c).
+# horde's hire from the town screen. Ours draws them since T5c2 (design §7.34); `generator` (ours
+# alone) the original's generator's state at the fort's window, searched from its recorded draws.
 
 [[sequence]]
 id = "fort-exit"
@@ -720,7 +722,6 @@ situation = "castle-mixed"
 town = [20, 20]
 seed = 1
 ms = 1400
-drawn = false
 why = "The Mage Guild (level 2) from its building: a spell, an empty scroll and the resource bar hovered (the bar silent); closed by Exit's click."
 inputs = [
     { at = 400, click = [753, 202] },
@@ -736,7 +737,6 @@ situation = "castle-mixed"
 town = [20, 20]
 seed = 1
 ms = 2000
-drawn = false
 why = "A spell's box by a left press (an OK box, closed by Enter) and by a right press held (a held box); Exit by Enter."
 inputs = [
     { at = 400, click = [753, 202] },
@@ -755,7 +755,6 @@ situation = "conflux-all"
 town = [20, 20]
 seed = 1
 ms = 1500
-drawn = false
 why = "A Conflux with the Aurora Borealis: every scroll the all-spells one; a press shows GENRLTXT 715 (closed by Enter); Exit by Enter."
 inputs = [
     { at = 400, click = [248, 176] },
@@ -772,7 +771,6 @@ situation = "castle-book"
 town = [20, 20]
 seed = 1
 ms = 1600
-drawn = false
 why = "The visitor (no spell book) at the guild: GENRLTXT 215 with the book's picture, Yes by Enter: the book bought (500 gold), the window opened; Exit by Enter (the heroes learn, the screen refreshed)."
 inputs = [
     { at = 400, click = [752, 172] },
@@ -788,7 +786,6 @@ situation = "castle-book"
 town = [20, 20]
 seed = 1
 ms = 1200
-drawn = false
 why = "The book's offer declined by Escape: no window, the town screen again."
 inputs = [
     { at = 400, click = [752, 172] },
@@ -802,7 +799,6 @@ situation = "castle-book-poor"
 town = [20, 20]
 seed = 1
 ms = 1200
-drawn = false
 why = "Red with 400 gold: GENRLTXT 214 with the book's picture in an OK box (Enter), no window."
 inputs = [
     { at = 400, click = [752, 172] },

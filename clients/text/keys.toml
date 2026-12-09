@@ -1622,6 +1622,17 @@ original = [{ at = "GENRLTXT:715", printf = ["name"] }]
 id = "map.town.guild-exit"
 original = [{ at = "GENRLTXT:594" }]
 
+# The spell book's offer at a left click on the Mage Guild (E24 M7 T5c2, `mage_guild_open`
+# 0x5CE560; design-m7 §7.31): GENRLTXT 215's question (Yes buys the book and opens the window)
+# and, below 500 gold, 214's OK box; both with the book's picture.
+[[key]]
+id = "map.town.guild-book"
+original = [{ at = "GENRLTXT:215" }]
+
+[[key]]
+id = "map.town.guild-book-poor"
+original = [{ at = "GENRLTXT:214" }]
+
 # A dwelling's name (`town_building_name` 0x4610E0: the hall's slots, the build dialog's title) and
 # its description (`town_building_description` 0x5D2A40 from 30: the build dialog's) by
 # `<faction>-<building>`: DWELLING.TXT's record 14 x faction + building - 30, its fields 0 and 1.
