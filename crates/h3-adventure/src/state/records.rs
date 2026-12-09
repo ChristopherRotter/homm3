@@ -119,7 +119,20 @@ impl AdventureState {
         record: &RewardRecord,
         sink: &mut S,
     ) -> AdventureOutcome {
-        let granted = details_of(heroes, hero)
+        let details = details_of(heroes, hero);
+        self.give_record_to((core, part), (hero, details), record, sink)
+    }
+
+    /// [`Self::give_record`] with the hero's details as given (E12 T15a: a Seer's Hut's reward
+    /// tested against the details its quest's take leaves, ADV-QST-005).
+    pub(super) fn give_record_to<S: Sink>(
+        &mut self,
+        (core, part): (&Ruleset, &AdventureRuleset),
+        (hero, details): (HeroId, Option<&HeroDetails>),
+        record: &RewardRecord,
+        sink: &mut S,
+    ) -> AdventureOutcome {
+        let granted = details
             .map(|details| grant(details, core, &record.hero))
             .unwrap_or_default();
         let mut outcome = AdventureOutcome::default();

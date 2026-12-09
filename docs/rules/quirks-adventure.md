@@ -952,15 +952,28 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Regression test: `crates/h3-pack`'s `ulands_wisdom_is_fixed_in_strict_fixed` (the harvested packs, every expansion); the override's shape `crates/h3-content`'s `a_gated_skills_override_applies_only_where_the_profile_fixes_the_quirk`, the gap-fill's `crates/h3-harvest`'s `harvests_data_quirk_fixes`
 - Decided by / date: the user 2026-12-06 (E12 decisions 33, 34); recorded by E12 T4b, the flag built by E12 T4c (2026-12-07)
 
+### ADV-QUIRK-77 — A creatures quest takes the hero's whole army
+- Class: **exploit-fix** (E12 decision 12, ADV-Q70; A-68), always fixed
+- Context / rules affected: adventure, ADV-QST-002 (the creatures mission's check), ADV-QST-003 (the take)
+- Original behavior: a creatures mission's check (0x570760) asks only that each listed type's count in the army reach the listed count, and its take (0x5707C0) clears every slot of that type while the count left covers it: a Seer's Hut or a Quest Guard asking for the hero's whole army takes it all, and the armyless hero moves on at the day's top land points and loses at once to any attack (GENRLTXT 309; batch MOB-1's row 2, E12 T10).
+- Intended/expected behavior: the check fails when its take would leave the hero without a creature, unless a Seer's reward is creatures (which then join the emptied army): VCMI's rule with `h3BugQuestTakesEntireArmy` off. A Quest Guard has no reward, so it always needs one creature beyond the mission. The computer's search and value read the same check (E12 T18).
+- Impact: state-corrupting (a hero on the map without a creature, which no other rule makes).
+- Community status: VCMI names it a bug (`h3BugQuestTakesEntireArmy`, off by default).
+- Sources: code reading (survey `docs/rules/surveys/E12-objects.md` §1.2, the checks' and takes' table: 0x570760, 0x5707C0); observation (`experiments/results/E12-batch-MOB-1c.md`, MOB-1-2); VCMI 1.7.5 `lib/mapObjects/CQuest.cpp` (`CQuest::checkQuest`); design note `E12-design.md` §20.
+- Flag: none (`exploit-fix`)
+- Defaults: fixed in every profile
+- Regression test: `crates/h3-adventure`'s `the_nine_checks_read_the_visiting_hero_its_army_and_its_player_s_resources` (`state/tests/quests.rs`: the check, E12 T14b) and `a_creatures_mission_takes_its_stacks_in_slot_order_and_a_quest_without_reward_gives_none` (`state/tests/quest_visits.rs`: the take, E12 T15a)
+- Decided by / date: the user 2026-12-06 (E12 decision 12, ADV-Q70); the check built by E12 T14b, recorded with the take by E12 T15a (2026-12-09)
+
 ### ADV-QUIRK-81 — A Seer's reward that cannot be given is lost with the price
 - Class: **fix-optional** (the user, 2026-12-09, E12 decision 48, ADV-Q73: against the recommendation of the original in every profile)
 - Context / rules affected: adventure, ADV-QST-005 (the Seer's reward; E12 T15), ADV-RWD-001 (a reward record's limits), ADV-QST-004 (the visit's order)
 - Original behavior: a Seer's Hut whose quest's check passes asks its question and, accepted, takes the price first (the quest's take, vtable +0xC: artifacts, creatures or resources), then gives its reward by `seer_reward_give` 0x573C80, whose limits are the reward records' (`grant_rewards`, D-37, D-38): a spell without a Spell Book, above Wisdom + 2 or known, a secondary skill with eight known and not among them, an artifact with 64 in the backpack give nothing. The quest is completed all the same: the price is paid and the reward lost (5 of the 6 shipped spell rewards need Advanced or Expert Wisdom).
-- Intended/expected behavior: a hut whose reward its record would give nothing of asks no question: the visit ends after its text as a failing check's, the quest kept (the take never paid). A reward of nothing, or one partly given (spell points held to 999, experience past the last level, creatures through the army dialog), is no such reward.
+- Intended/expected behavior: a hut whose reward its record would give nothing of, tested against the details its take would leave (E12 T15a: an artifacts mission's take may free the place), asks no question: the visit ends after its text as a failing check's, the quest kept (the take never paid). A reward of nothing, or one partly given (spell points held to 999, experience past the last level, creatures through the army dialog), is no such reward.
 - Impact: gameplay-altering (small): a player that accepts loses the price for nothing; the computer values such a reward 0 and its answer follows.
 - Community status: not documented as a bug; the original's hut gives no hint before the question.
 - Sources: code reading (`seer_hut_visit` 0x573670, its completion step: the take, then `seer_reward_give`; survey `docs/rules/surveys/E12-objects.md` §1.2, the visit's step 5 and the rewards' table; E31's reading of `seer_reward_give`, its branches re-checked at E12 T1); design note `E12-design.md` §22.
-- Flag: `quirk.adventure.seer_reward_lost` (`SEER_REWARD_LOST`, `QuirkFlag(85)`; registered by E12 T13b, E12 decision 49; read by the Seer's visit from E12 T15)
+- Flag: `quirk.adventure.seer_reward_lost` (`SEER_REWARD_LOST`, `QuirkFlag(85)`; registered by E12 T13b, E12 decision 49; read by the Seer's visit since E12 T15a, `state/quests.rs`' `visit_quest`)
 - Defaults: faithful = on (the price taken, the reward lost), strict-fixed = off (no question while the reward cannot be given)
-- Regression test: E12 T15's Seer's visit tests (`crates/h3-adventure`), both ways; until then the registry's `registry_lookup_and_bitset` (`crates/h3-content/src/quirks.rs`) holds its position
+- Regression test: `crates/h3-adventure`'s `a_reward_the_hero_cannot_be_given_is_lost_after_the_take_or_not_asked_by_the_flag` (`state/tests/quest_visits.rs`, both ways, E12 T15a); the registry's `registry_lookup_and_bitset` (`crates/h3-content/src/quirks.rs`) holds its position
 - Decided by / date: the user 2026-12-09 (E12 decision 48, ADV-Q73); the flag registered by E12 T13b (2026-12-09)

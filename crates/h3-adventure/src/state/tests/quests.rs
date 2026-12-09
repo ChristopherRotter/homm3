@@ -2,7 +2,7 @@
 //! Seer's Hut and a Quest Guard hold, checked when the game is built; the quests' block, one entry
 //! per quest object, as the build leaves it; both in the hash (adventure state hash v34). Since E12
 //! T14b the identifiers checked at the build (ADV-QST-009, §24) and the nine missions' check
-//! (ADV-QST-002, §19). The visits and the records come with E12 T15 and T16.
+//! (ADV-QST-002, §19). The visits: `quest_visits.rs` (E12 T15a); the records come with E12 T16.
 
 use std::boxed::Box;
 use std::format;
@@ -33,10 +33,21 @@ const BLUE: PlayerId = PlayerId::new(1);
 /// `t:cart` and its artifact `t:ballista`, and a hero type `t:sir`; since E12 T14b hero parameters
 /// (primary skills 0 to 99, Spell Power and Knowledge at least 1), the helm giving +5 Attack and
 /// −3 Knowledge, and the crown a combination of the ring and the charm (two fingers).
-fn rules() -> Rules {
+pub(super) fn rules() -> Rules {
+    rules_lost(false)
+}
+
+/// [`rules`] with `quirk.adventure.seer_reward_lost` (`ADV-QUIRK-81`'s original side) on when
+/// `lost` (E12 T15a).
+pub(super) fn rules_lost(lost: bool) -> Rules {
     rules_with(
         true,
         |core| {
+            if lost {
+                core.profiles[0]
+                    .quirks
+                    .push(("quirk.adventure.seer_reward_lost".to_string(), true));
+            }
             core.hero_params = Some(HeroParamsDef {
                 primary_min: [0, 0, 1, 1],
                 primary_max: 99,
@@ -117,11 +128,11 @@ fn rules() -> Rules {
     )
 }
 
-fn artifact(rules: &Rules, k: &str) -> ArtifactTypeId {
+pub(super) fn artifact(rules: &Rules, k: &str) -> ArtifactTypeId {
     rules.0.artifact_by_key(k).unwrap()
 }
 
-fn creature(rules: &Rules, k: &str) -> CreatureTypeId {
+pub(super) fn creature(rules: &Rules, k: &str) -> CreatureTypeId {
     rules.0.creature_by_key(k).unwrap()
 }
 
@@ -130,7 +141,7 @@ fn sir(rules: &Rules) -> HeroTypeId {
 }
 
 /// A quest of `mission` without a deadline or a reward.
-fn quest(mission: Mission) -> Holds {
+pub(super) fn quest(mission: Mission) -> Holds {
     Holds::Quest(Box::new(QuestSetup {
         mission,
         deadline: None,
@@ -139,7 +150,7 @@ fn quest(mission: Mission) -> Holds {
 }
 
 /// [`quest`] with this deadline and reward.
-fn rewarded(mission: Mission, deadline: Option<u32>, reward: RewardRecord) -> Holds {
+pub(super) fn rewarded(mission: Mission, deadline: Option<u32>, reward: RewardRecord) -> Holds {
     Holds::Quest(Box::new(QuestSetup {
         mission,
         deadline,

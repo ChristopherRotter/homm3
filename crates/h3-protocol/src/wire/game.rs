@@ -42,7 +42,8 @@ pub use command::{
     TownCommand, TownHeroChange, TownReject, UniversityAnswer,
 };
 pub use event::{
-    AdventureEvent, CastFailure, GameEvent, HeroChange, KnownPart, NothingWhy, ShipyardBlock,
+    AdventureEvent, CastFailure, GameEvent, HeroChange, KnownPart, NothingWhy, QuestText,
+    ShipyardBlock,
 };
 pub use lobby::{Computer, HostRules, MapGameInfo, MapOffer, SeatedPlayer};
 pub use manifest::{GameKeyTables, GameManifest, GameRecordHeader, MapIdentity};
@@ -1392,6 +1393,52 @@ pub enum OfferKind {
         /// The word of the guards' total count.
         count_word: u8,
     },
+    /// A quest's question (ADV-QST-004; E12 T15a, v133): its visiting hero meets its mission;
+    /// accepted, the quest is completed, its take paid and a Seer's Hut's reward given. The quest's
+    /// texts are the client's (by the object's type and anchor), not sent here.
+    Quest {
+        /// A Seer's Hut's reward, a record of one part; none for a reward of nothing.
+        reward: Option<Reward>,
+        /// The price, by resource: a resources mission's amounts; none for another mission.
+        price: Vec<Amount>,
+    },
+}
+
+/// A reward record as a question shows it (`h3_adventure::RewardRecord`; E12 T15a, v133): the
+/// hero's half (`h3_heroes::HeroReward`), the resources and the creatures.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Reward {
+    /// The experience, before Learning.
+    pub experience: u32,
+    /// The primary skills added: attack, defense, power, knowledge (only a value above 0 adds).
+    pub primary: [i8; 4],
+    /// The secondary skills and their levels, in the record's order.
+    pub skills: Vec<SkillLevel>,
+    /// The spell points added: negative a loss.
+    pub mana: i32,
+    /// The morale added.
+    pub morale: i8,
+    /// The luck added.
+    pub luck: i8,
+    /// The artifact types' handles, in the record's order.
+    pub artifacts: Vec<u16>,
+    /// The spells' handles, in the record's order.
+    pub spells: Vec<u16>,
+    /// The resources, each amount not 0: negative a loss.
+    pub resources: Vec<ResourceChange>,
+    /// The creatures, stacks by slot.
+    pub creatures: Vec<ArmyStack>,
+}
+
+/// A signed amount of one resource (E12 T15a, v133): negative a loss.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ResourceChange {
+    /// The resource's handle.
+    pub resource: u16,
+    /// How much of it, not 0.
+    pub amount: i32,
 }
 
 /// The first stack of guards as a question names it (E24 M8 T3b, v126; `h3_game::GuardsSeen`):

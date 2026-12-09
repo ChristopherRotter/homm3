@@ -6,6 +6,7 @@
 //! rejected command changes nothing and emits nothing. An event carries the players who may see
 //! it, resolved when it is emitted (ADR-0016 point 6; E08 T8a).
 
+use alloc::boxed::Box;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 use core::fmt;
@@ -1287,7 +1288,8 @@ impl Offer {
             OfferKind::Reveal { price }
             | OfferKind::JoinForGold { price }
             | OfferKind::Gift { price }
-            | OfferKind::Boat { price } => price,
+            | OfferKind::Boat { price }
+            | OfferKind::Quest { price, .. } => price,
             OfferKind::Pass
             | OfferKind::Join
             | OfferKind::Pursue
@@ -1386,6 +1388,35 @@ pub enum OfferKind {
         /// The word of the guards' total count ([`crate::MonsterParams::count_word`]).
         count_word: u8,
     },
+    /// A quest's question (ADV-QST-004; E12 T15a, E12's increment 2 design note §21 step 4, ADR-0017
+    /// point 6): its visiting hero meets its mission (ADV-QST-002) and the visitor's owner is asked
+    /// whether to complete it. Accepted, the completion ([`AdventureEventKind::QuestCompleted`]),
+    /// the take (ADV-QST-003) and a Seer's Hut's reward (ADV-QST-005); declined, nothing (the
+    /// visited bit stays). A resources mission's amounts are its price (E12 decision 52, ADV-Q74:
+    /// the game opens it only when the treasury pays and pays them at its acceptance, the take's
+    /// resources).
+    Quest {
+        /// A Seer's Hut's reward, a record of one part; none for a reward of nothing.
+        reward: Option<Box<crate::setup::RewardRecord>>,
+        /// The price, a resources mission's amounts above 0 by resource in the core's order; none
+        /// for another mission.
+        price: Vec<(ResourceId, u32)>,
+    },
+}
+
+/// What a quest object told its visitor ([`AdventureEventKind::QuestShown`]; E12 T15a, E12's
+/// increment 2 design note §21, §25): the map's text or a default one is the client's to show.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum QuestText {
+    /// The object holds no quest, or its quest is completed, or (a Seer's Hut's) expired: the
+    /// hut's empty message (one of three, the client's draw).
+    Empty,
+    /// The quest's first text, at the player's first visit (its proposal).
+    Proposal,
+    /// The quest's progress text, at a later visit whose hero does not meet the mission.
+    Progress,
+    /// A Quest Guard's expired text (E12 T15b).
+    Expired,
 }
 
 /// Why a Shipyard's visit makes no boat offer (ADV-SHY-002, E08 T84b2; survey `E08-economy.md`
@@ -1663,6 +1694,32 @@ pub enum AdventureEventKind {
     /// show, found by the object's type and anchor (never its index, ADR-0016 point 6). Seen by the
     /// hero's owner alone; a bottle's leaving follows as [`Self::ObjectRemoved`].
     MessageRead {
+        /// The hero.
+        hero: HeroId,
+        /// The object's type.
+        object_type: ObjectTypeId,
+        /// Its anchor.
+        anchor: Pos,
+    },
+    /// A hero visited a quest object (ADV-QST-004; E12 T15a, E12's increment 2 design note §21,
+    /// §25): what it told, the map's text or a default one being the client's to show, found by
+    /// the object's type and anchor (ADR-0016 point 6). Seen by the hero's owner alone. The
+    /// quest's facts are its log's (E12 T17): an event holds no list.
+    QuestShown {
+        /// The hero.
+        hero: HeroId,
+        /// The object's type.
+        object_type: ObjectTypeId,
+        /// Its anchor.
+        anchor: Pos,
+        /// What it told.
+        shown: QuestText,
+    },
+    /// A hero completed a quest (ADV-QST-004; E12 T15a, E12's increment 2 design note §21 step 5,
+    /// §25): its owner accepted its question. The completion text is the client's; the take's
+    /// and the reward's events follow (the hero's changes, the creatures joined, the treasury's).
+    /// Seen by the hero's owner alone.
+    QuestCompleted {
         /// The hero.
         hero: HeroId,
         /// The object's type.

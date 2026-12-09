@@ -457,7 +457,8 @@ At completion, before the reward, from the visiting hero:
 - **creatures** (6): per listed type, slots 0 to 6 of that type cleared while the count left
   covers them, else the slot lowered by what is left (0x5707C0);
 - **resources** (7): the seven from the owner's treasury (the outcome's losses, ADR-0017 point 10;
-  the check holds them, so never below 0);
+  the check holds them, so never below 0); **since T15a (decision 52, ADV-Q74) the question's
+  price**, which the game checks before it opens and pays at its acceptance, before the take;
 - the other six missions take nothing.
 
 **A-68 (decision 12, `exploit-fix`):** VCMI's rule with `h3BugQuestTakesEntireArmy` off: a
@@ -486,7 +487,11 @@ search and value read the same check (§26, §27): the fix holds for every playe
      then the player's bit is set and the check runs: failing ends the visit.
   4. **Passing:** the question, an offer `OfferKind::Quest { reward }` (the Seer's reward, none for
      a guard) to the visitor's owner, answered as every offer (ADR-0017 point 6). A human's no
-     leaves everything but the bit; a computer's answer is §27's.
+     leaves everything but the bit; a computer's answer is §27's. **T15a (decision 52):**
+     `OfferKind::Quest { reward, price }`, a resources mission's amounts the price; such a visit
+     tells nothing and sets no bit, and the game, once it knows whether the treasury pays, asks
+     the adventure for steps 3's text and bit (`quest_priced`: unpaid, the question does not open
+     and no refusal is told, as a failing check's).
   5. **Accepted:** `QuestCompleted` to the visitor's owner (the completion text, §25), the take
      (§20), then the hut's reward (§22) or the guard's removal (`ObjectRemoved` to those who see
      its tiles, its tiles freed in the occupancy layer, the hero staying where it stood: the border
@@ -556,7 +561,9 @@ player directly (a player past the map's players refused, a type not the ruleset
 - **Events** (to the visitor's owner alone, `Viewers::NONE.with(owner)`): `QuestShown { hero,
   object_type, anchor, shown, quest }` (`shown`: `Empty`, `Proposal`, `Progress`, `Expired`;
   `quest`: the quest's facts, §29, told with its first text so that a client without the map's
-  file can compose the original's default text), `QuestCompleted { hero, object_type, anchor }`,
+  file can compose the original's default text; **T15a:** no `quest` field, `AdventureEventKind`
+  being `Copy`: the facts reach the client by the log, §29, in the observation after the visit
+  that set the bit), `QuestCompleted { hero, object_type, anchor }`,
   then the take's and the reward's own events (artifacts removed, `CreaturesJoined`, the
   treasury's) and the guard's `ObjectRemoved`.
 - **The texts are the client's** (ADR-0016 point 6; MCL-Q62 (a)): the map's proposal, progress and

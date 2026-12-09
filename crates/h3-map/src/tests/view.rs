@@ -1868,10 +1868,14 @@ fn check_told(
             // T105a1: a teleporter that leads nowhere likewise (ADV-TEL-004, ADV-TEL-005). E09
             // T80a: an Obelisk's visit, told to the visitor's team (TWN-OBL-001): the plans'
             // players each on a team of its own, the visitor alone (no view holds its count yet).
+            // E12 T15a: a quest's text and completion, told to the visitor's owner alone
+            // (ADV-QST-004).
             GameEvent::Adventure(AdventureEvent {
                 kind:
                     AdventureEventKind::EventFired { hero, .. }
                     | AdventureEventKind::MessageRead { hero, .. }
+                    | AdventureEventKind::QuestShown { hero, .. }
+                    | AdventureEventKind::QuestCompleted { hero, .. }
                     | AdventureEventKind::LeadsNowhere { hero, .. }
                     | AdventureEventKind::ObeliskVisited { hero, .. },
                 seen_by,

@@ -515,7 +515,11 @@ pub mod wire;
 /// handed-over colour's: no seat of anyone's (a join `HandedOver`), not listed open, the game
 /// starting when the humans' seats are held; `Refusal::BadComputers` for a player the map does not
 /// have, the creator's own, or one twice.
-pub const PROTOCOL_VERSION: u32 = 132;
+/// v133 (E12 T15a, the adventure lane, `cross-lane`): a quest's question and its two events,
+/// `OfferKind::Quest` (a Seer's Hut's reward record, `wire::game::Reward`, and a resources
+/// mission's price), `AdventureEvent::QuestShown` (`wire::game::QuestText`) and `QuestCompleted`,
+/// the hero's owner's alone; their texts are the client's.
+pub const PROTOCOL_VERSION: u32 = 133;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

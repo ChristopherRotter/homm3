@@ -73,6 +73,11 @@ The quests' missions, Seer's Huts / Quest Guards: level 22 / 29, primary skills 
 
 51. **T14 cut in two, data then rules** (recommended): **T14a** the kinds and base types (part v32), `Holds::Quest` and the setup's checks, the quests' block (adventure state hash v34), so that every version and every replay moves once; **T14b** the identifiers resolved at the build (§24) and the nine checks with A-68's test (§19), no version or replay moving. Not chosen: static then dynamic (the replays re-recorded twice); T14 whole. T14a's `cross-lane` paths (the computer's class match, the bots' records, `h3-server`'s pins) with the user's consent.
 
+## Decisions at T15 (2026-12-09, the user, ADV-Q74; T15's checkpoint and cut)
+
+52. **A resources mission's amounts are the quest question's price** (recommended; ADR-0017 points 6 and 10 amended by `shared/e12-t15a`): the game checks them before the question opens, as a gift's price, and pays them at its acceptance, before the adventure's take; an unpaid question does not open and tells no refusal: the game asks the adventure for the visit's text (`AdventureState::quest_priced`: the proposal at a first visit, else the progress text), as an unpaid join for gold's answer goes on. The adventure still never sees a treasury. Not chosen: the treasury's row handed to the visit read-only (`AdventureState::apply` and the visit chain taking it; ADR-0017 point 10 with an exception). Consequence: a priced completion's `ResourcePaid` comes before its `QuestCompleted` (the original: the text, then the take).
+53. **T15 cut in two, the Seer's Hut then the Quest Guard** (recommended): **T15a** the shared visit's order, the events, `OfferKind::Quest`, the takes, the hut's reward with `ADV-QUIRK-81`'s off side, the deadline, `ADV-QUIRK-77`, the protocol's mapping (`cross-lane`, decision 50); **T15b** the guard's visit (nothing without a quest, `Expired` with no bit), its removal and passage (ADV-QST-007). Not chosen: T15 whole.
+
 ## Exit criteria
 
 1. Every object class of the shipped maps and the generated maps is typed and played as the original's, or scenery, or refused at the import; `original_data`'s census shows no untyped class outside scenery.

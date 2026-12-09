@@ -17,7 +17,7 @@ use h3_adventure::{
     Choice as EngineChoice, ChoiceKind as EngineChoiceKind, GuardsView, HeroBonuses, HeroView,
     HireTarget as EngineHireTarget, Known as EngineKnown, KnownObject, MonsterView, ObjectTypeId,
     ObjectView, Offer as EngineOffer, OfferKind as EngineOfferKind, OwnHeroView,
-    RevealedTile as EngineRevealedTile, StaticTile, TileMask, TileView,
+    RevealedTile as EngineRevealedTile, RewardRecord, StaticTile, TileMask, TileView,
     UniversityPlace as EngineUniversityPlace, UniversityVisit as EngineVisit,
 };
 use h3_content::{CreatureTypeId, Formation as EngineFormation, HeroTypeId, ResourceId, SpellId};
@@ -35,7 +35,7 @@ use h3_game::{
     Viewer, WeekKind,
 };
 use h3_heroes::{
-    ArtifactInstance, HeroDetails as EngineDetails, OfferLevels as EngineLevels,
+    ArtifactInstance, HeroDetails as EngineDetails, HeroReward, OfferLevels as EngineLevels,
     PrimarySkill as EnginePrimary, VisitBonus as EngineVisitBonus,
 };
 use h3_kernel::handle::Handle;
@@ -51,10 +51,11 @@ use crate::wire::game::{
     HireTarget, HiredPart, Known, KnownObject as WireKnownObject, LevelUp, Loss, LossKind,
     LostView, Lot, MapGarrison, MapHero, MarketScreen, MarketSeen, MarketWindow, MeetingPart,
     Monster, Month, ObeliskCount, Object, ObjectRef, Offer, OfferKind, OfferLevels, OwnLook,
-    OwnMapHero, Pictures, Player, Pos, PrimarySkill, ResourceLot, RevealedArea, RevealedView,
-    SaleLots, Score, SkillLevel, SlotState, StackFacts, StartBonus, StockEntry, Summoned,
-    TavernHero, TavernHeroHead, TavernPart, ThievesGuild, Tile, Town, TownBuildings,
-    TownOwnerFacts, TradeLot, TypeLook, UniversitySeen, UniversityVisit, Victory, VisitBonus, Week,
+    OwnMapHero, Pictures, Player, Pos, PrimarySkill, ResourceChange, ResourceLot, RevealedArea,
+    RevealedView, Reward, SaleLots, Score, SkillLevel, SlotState, StackFacts, StartBonus,
+    StockEntry, Summoned, TavernHero, TavernHeroHead, TavernPart, ThievesGuild, Tile, Town,
+    TownBuildings, TownOwnerFacts, TradeLot, TypeLook, UniversitySeen, UniversityVisit, Victory,
+    VisitBonus, Week,
 };
 
 mod command;
@@ -860,7 +861,54 @@ fn offer(o: &EngineOffer, guards: Option<&EngineGuardsSeen>) -> Offer {
                 creature: creature.raw(),
                 count_word: *count_word,
             },
+            EngineOfferKind::Quest { reward: r, price } => OfferKind::Quest {
+                reward: r.as_deref().map(reward),
+                price: amounts(price),
+            },
         },
+    }
+}
+
+/// A reward record on the wire (E12 T15a, v133).
+fn reward(r: &RewardRecord) -> Reward {
+    let RewardRecord {
+        hero:
+            HeroReward {
+                experience,
+                primary,
+                skills,
+                mana,
+                morale,
+                luck,
+                artifacts,
+                spells,
+            },
+        resources,
+        creatures,
+    } = r;
+    Reward {
+        experience: *experience,
+        primary: *primary,
+        skills: skills
+            .iter()
+            .map(|&(skill, level)| SkillLevel {
+                skill: skill.raw(),
+                level,
+            })
+            .collect(),
+        mana: *mana,
+        morale: *morale,
+        luck: *luck,
+        artifacts: artifacts.iter().map(|a| a.raw()).collect(),
+        spells: spells.iter().map(|s| s.raw()).collect(),
+        resources: resources
+            .iter()
+            .map(|&(resource, amount)| ResourceChange {
+                resource: resource.raw(),
+                amount,
+            })
+            .collect(),
+        creatures: creatures.iter().copied().map(army_stack).collect(),
     }
 }
 

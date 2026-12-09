@@ -186,6 +186,10 @@ fn offered(asking: Asking<'_, '_>, offer: &Offer) -> Consent {
             let index = pos.and_then(|pos| state.adventure().tile_index(pos));
             super::shop::question(asked, offer, index)
         }
+        // stub: ADV-STUB-25
+        // E12 T15a: a quest's question is declined until E12 T18 ports the computer's answer
+        // (E12's increment 2 design note §27; no imported map types a Seer's Hut before T19).
+        OfferKind::Quest { .. } => false,
     };
     if yes {
         Consent::Accept

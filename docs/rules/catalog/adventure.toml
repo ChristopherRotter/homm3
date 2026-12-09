@@ -4959,6 +4959,117 @@ numeric  = "integer"
   note       = "Regression tests: crates/h3-adventure/src/state/tests/quests.rs (the_nine_checks_read_the_visiting_hero_its_army_and_its_player_s_resources, a_defeat_mission_is_met_by_the_players_its_record_holds_once_its_target_was_found)."
 
 [[rule]]
+id       = "ADV-QST-003"
+title    = "A completed quest's take"
+context  = "adventure"
+status   = "implemented"
+summary  = "At a quest's completion, before the reward, the visiting hero gives its mission (E12 T15a; E12's increment 2 design note section 20; ADR-0017 point 10): an artifacts mission per listed type the first backpack place holding it (the rest shifted up), else the first body position holding it, through the hero model's removals (`HeroChange::RemoveArtifact`, no new effect; the check passed only with each type worn or carried, D-95); a creatures mission per listed type its stacks in slot order emptied while the count left covers them, else lowered by what is left (the check left a creature, A-68, unless the reward is creatures; the original's side, the whole army taken, is `ADV-QUIRK-77`); a resources mission's amounts are the question's price, which the game paid at the acceptance from the visitor's owner's treasury (E12 decision 52, ADV-Q74: the context never sees a treasury); the other six missions take nothing. A Seer's Hut's reward (ADV-QST-005) is then tested against the details the take leaves."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E12-objects.md section 1.2, the table of vtable slot +0xC): 0x56F9A0 with hero_take_artifact 0x4E2DD0 (the backpack first, then the body), 0x5707C0 (per type, slots 0 to 6 of that type cleared by army_clear_slot while the count left covers them, else lowered), 0x5718C0 (the owner's seven lowered by the amounts); the take runs before seer_reward_give 0x573C80"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "lib/mapObjects/CQuest.cpp (CGSeerHut::onHeroVisit, CQuest::completeQuest, CGSeerHut::finishQuest)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/mapObjects/CQuest.cpp"
+  retrieved  = "2026-12-06"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E12 decisions 12, 52 (ADV-Q70, ADV-Q74); E12's increment 2 design note section 20; ADR-0017 point 10"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-adventure/src/state/tests/quest_visits.rs (a_completed_quest_takes_its_artifacts_gives_its_reward_and_is_held_no_more, a_creatures_mission_takes_its_stacks_in_slot_order_and_a_quest_without_reward_gives_none); crates/h3-game/src/tests/quests.rs (a_quest_s_resources_are_its_question_s_price_paid_at_its_acceptance)."
+
+[[rule]]
+id       = "ADV-QST-004"
+title    = "A Seer's Hut's visit and its question"
+context  = "adventure"
+status   = "implemented"
+summary  = "A Seer's Hut's visit (E12 T15a; E12's increment 2 design note sections 21 and 25), at every step onto its entrance and every `Revisit`, each step told to the visitor's owner alone (`QuestShown`: the empty message, the proposal or the progress text, the map's or a default text the client's): (1) a hut without a quest, or with a completed or expired one (ADV-QST-006), sets the player's visited bit and tells the empty message; (2) otherwise the proposal when the player's bit is clear, else the progress text when the check fails (ADV-QST-002), then the bit is set and a failing check ends the visit; (3) a passing check asks the question, an offer of the visitor's owner (`OfferKind::Quest { reward, price }`; ADR-0017 point 6): accepted, the completion (`QuestCompleted`), the take (ADV-QST-003), the reward (ADV-QST-005), then the quest held no more, for everyone (a later visit tells the empty message); declined, nothing changes but the bit. So a first visit that already meets the mission tells the proposal and then asks. A resources mission's amounts are the question's price (E12 decision 52, ADV-Q74): the visit tells nothing and sets no bit, the game opens the question only when the treasury pays and asks the adventure for the text once it knows (`quest_priced`: the proposal at the first visit, else the progress text when unpaid, as a failing check's, with no refusal event). The question stands while the quest is held (another player may complete it first). With `ADV-QUIRK-81` fixed a reward the hero could not be given fails the check (ADV-QST-005). The visits are per player, not per team (the original's colours); any player may complete the quest. The computer declines the question until E12 T18 (`ADV-STUB-25`). The Quest Guard's visit is E12 T15b's (ADV-QST-007)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E12-objects.md section 1.2, the visit): seer_hut_visit 0x573670 (no quest: the colour's bit and one of three empty messages by crt_rand 0x57396B; the deadline inlined as quest_deadline_passed 0x56CCB0; the proposal vtable +0x14 when the colour's bit is clear, else the progress text +0x10 when the check fails; the bit set, then the check; the yes/no box with the reward's picture; completion: the take +0xC, seer_reward_give 0x573C80, the quest pointer cleared)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "lib/mapObjects/CQuest.cpp (CGSeerHut::onHeroVisit, CQuest::completeQuest, CGSeerHut::finishQuest)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/mapObjects/CQuest.cpp"
+  retrieved  = "2026-12-06"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Seer's Hut: the quest, its texts and its completion by any player"
+  url        = "https://heroes.thelazy.net/index.php/Seer%27s_Hut"
+  retrieved  = "2026-12-06"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E12 decisions 45 to 52 (ADV-Q73, ADV-Q74); E12's increment 2 design note sections 21 and 25; ADR-0017 points 6 and 10"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-adventure/src/state/tests/quest_visits.rs (a_seer_s_hut_proposes_then_tells_its_progress_and_asks_once_the_mission_is_met, a_resources_mission_is_the_question_s_price_whose_text_waits_for_the_treasury, a_hero_without_details_fails_the_check_and_a_completion_without_a_quest_gives_nothing); crates/h3-game/src/tests/quests.rs."
+
+[[rule]]
+id       = "ADV-QST-005"
+title    = "A Seer's Hut's reward"
+context  = "adventure"
+status   = "implemented"
+summary  = "A completed Seer's Hut gives its reward, a reward record of one part, after the take (E12 T15a; E12's increment 2 design note section 22): as any record (ADV-RWD-001: its hero half by `h3_heroes::grant` against the details the take leaves, HER-CHG-003; morale and luck until the end of the next battle, HER-ADV-008; a resource as a gain; creatures by `add_stack`, without room the army dialog, GAM-DEC-004). A reward of nothing gives nothing. A reward the hero cannot be given (a spell it cannot learn, a secondary skill it cannot learn or raise, an artifact it cannot receive) is lost with the take done, the original's side of `ADV-QUIRK-81` (`fix-optional`, E12 decision 48; the flag `quirk.adventure.seer_reward_lost`, on in `faithful`); off (`strict-fixed`), such a hut asks no question: its visit ends after its text as a failing check's, the quest kept. A reward partly given (spell points held to 999, experience past the last level, creatures through the army dialog) is no such reward."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E12-objects.md section 1.2, the reward): seer_reward_give 0x573C80 after the take; the limits of grant_rewards 0x49FA90 part by part (survey E08-rewards.md section 7.4: D-37, D-38)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "lib/mapObjects/CQuest.cpp (CGSeerHut::onHeroVisit, CQuest::completeQuest, CGSeerHut::finishQuest)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/mapObjects/CQuest.cpp"
+  retrieved  = "2026-12-06"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E12 decision 48 (ADV-Q73); E12's increment 2 design note section 22; the quirks ledger ADV-QUIRK-81"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-adventure/src/state/tests/quest_visits.rs (a_reward_the_hero_cannot_be_given_is_lost_after_the_take_or_not_asked_by_the_flag, a_completed_quest_takes_its_artifacts_gives_its_reward_and_is_held_no_more)."
+
+[[rule]]
+id       = "ADV-QST-006"
+title    = "A quest's deadline"
+context  = "adventure"
+status   = "implemented"
+summary  = "A quest's deadline is the last day on which it may be completed, counted from the game's first day (the map's absolute day, (month × 4 + week − 5) × 7 + day, from 1; E12 T15a; E12's increment 2 design note section 21): a quest whose deadline is below the game's day has expired; none has no deadline (every shipped map's). The adventure reads the game's day from its command application's input with the day of the week (`Weekday::day`; ADR-0017 point 6). An expired Seer's Hut acts as one without a quest (the player's bit, the empty message; ADV-QST-004), its quest kept (still held, still in the log). Nothing happens at a turn's start: no event, no removal, no log change. The Quest Guard's expired visit is E12 T15b's."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E12-objects.md section 1.2, the deadline): quest_deadline_passed 0x56CCB0 (its one caller the pathfinder's guard case; both visits inline it), expired when the stored day is below the absolute day; nothing at a turn's start"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "lib/mapObjects/CQuest.cpp (CGSeerHut::onHeroVisit, CQuest::completeQuest, CGSeerHut::finishQuest)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/mapObjects/CQuest.cpp"
+  retrieved  = "2026-12-06"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E12's increment 2 design note section 21; ADR-0017 point 6 (the day's number, E12 T15a)"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-adventure/src/state/tests/quest_visits.rs (a_seer_s_hut_without_a_quest_or_past_its_deadline_tells_its_empty_message)."
+
+[[rule]]
 id       = "ADV-QST-009"
 title    = "A quest's identifiers resolved and checked at the build"
 context  = "adventure"

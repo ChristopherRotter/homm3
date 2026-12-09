@@ -658,6 +658,9 @@ pub(crate) enum Effect<'k> {
     /// Its mark for the visitor's team at a first visit, told to the team either way (an Obelisk,
     /// TWN-OBL-001; E09 T80a, the town epic's design note §146).
     Obelisk,
+    /// Its quest's text, check and question (a Seer's Hut, ADV-QST-004; E12 T15a, E12's increment
+    /// 2 design note §21).
+    Quest,
 }
 
 impl ObjectKind {
@@ -769,14 +772,15 @@ impl ObjectKind {
             Self::Sanctuary => Some(Effect::Sanctuary),
             // E09 T80a (the town epic's design note §146): typed since T77b.
             Self::Obelisk => Some(Effect::Obelisk),
-            // E12 T14a (E12's increment 2 design note §18): the quests' kinds are typed; their
-            // visits come with T15 (§21), so a step onto one's entrance is refused until then.
+            // E12 T14a (E12's increment 2 design note §18): the quests' kinds are typed; the Seer's
+            // Hut's visit came with T15a (§21), the Quest Guard's comes with T15b, so a step
+            // toward one is refused until then.
+            Self::SeerHut => Some(Effect::Quest),
             Self::Ground { .. }
             | Self::Event
             | Self::SeaGround
             | Self::Hole
             | Self::RandomDwelling
-            | Self::SeerHut
             | Self::QuestGuard => None,
         }
     }
