@@ -12,14 +12,18 @@ use h3_adventure::{
     SearchJumps, SearchMode, SearchStart,
 };
 use h3_content::SpellId;
-use h3_heroes::SchoolRaise;
+use h3_heroes::{ArtifactInstance, SchoolRaise};
 
+use super::super::artifacts;
+use super::super::conditions::{self, MUST};
 use super::super::fight::{self, Fighter};
 use super::super::memory::{Plans, points};
 use super::super::objects::{self, Asking, At, Class};
+use super::super::towns::GRAIL;
 use super::super::walk;
 use super::danger::Danger;
 use super::{Candidate, Planner, entrance};
+use crate::conditions::Goal;
 use crate::{GameRuleset, GameState};
 
 /// The eight steps clockwise from up (`step_directions` 0x678150: (dx, dy) and two bytes each).
@@ -469,10 +473,9 @@ impl Planner<'_> {
     /// with the planner's fixed cost (the third argument 1, a hire's prospects); its value
     /// for an unexplored tile while the player owns a town 100, or 100 000 under the turn's flag,
     /// else the object value (`ai_object_value` 0x528040, `objects::value`, which may change the
-    /// cost); kept above 0, or at 0 while the hero's tile is in danger. The Grail step
-    /// (0x42F35A..0x42F54E, the player's puzzle target +0x39) is not ported: the engine has no
-    /// Grail on the map nor obelisks (`AI-STUB-15`).
-    // rule: CPU-PLN-003
+    /// cost); kept above 0, or at 0 while the hero's tile is in danger. Then, with no enemy hero
+    /// threatening the hero's town, the Grail step ([`Self::grail`], CPU-PLN-009).
+    // rule: CPU-PLN-003, CPU-PLN-009
     pub(in crate::computer) fn candidates(
         &self,
         search: &ComputerSearch,
@@ -547,8 +550,54 @@ impl Planner<'_> {
                 });
             }
         }
-        // stub: AI-STUB-15
+        // 0x42F35D: the Grail step is skipped while one enemy hero threatens the hero's town.
+        if threats == 0 {
+            list.extend(self.grail(search, &claims));
+        }
         (danger, list)
+    }
+
+    /// The candidates' Grail step (`ai_hero_candidates` 0x42EDD0 at 0x42F35A..0x42F54E; CPU-PLN-009):
+    /// the player's Grail target (the start's record +0x39, CPU-STA-009) when the search reached
+    /// it as a place (node +4 bit 0), no other hero stands on it (0x42F469: a hero's tile, class 34
+    /// with its entrance, of another hero), it lies inside the hero's patrol (`AI-STUB-5`: every
+    /// tile) and no colleague claims it at less cost than its node's (+0x18); worth 5 000 000 under
+    /// the special goal to build the Grail (goal 4, `game` +0x1F89C), else the Grail's value to the
+    /// player (`ai_artifact_value_to_player` 0x433AA0 of the artifact 2); its cost the node's, at
+    /// least the hero's day's maximum now (`hero_max_movement` 0x4E4D90) plus its points left;
+    /// kept above 0 (never below 10: CPU-ART-011's least).
+    // rule: CPU-PLN-009
+    fn grail(&self, search: &ComputerSearch, claims: &[u16]) -> Option<Candidate> {
+        let (state, rules) = (self.state, self.rules);
+        let hero = self.on_map();
+        let target = self.record.grail.target?;
+        let node = search.node(target)?;
+        let adventure = state.adventure();
+        let other = adventure
+            .heroes()
+            .iter()
+            .any(|h| h.pos == target && h.id != hero.id);
+        if other || node.cost > claims[self.index(target)] {
+            return None;
+        }
+        let value = if matches!(conditions::goal(state), Some(Goal::Grail { .. })) {
+            MUST
+        } else {
+            let weights = (self.record, self.valued.weights);
+            let heroes = artifacts::players_heroes(state, rules, weights, (hero.owner, &[]));
+            artifacts::value_to_player(&heroes, ArtifactInstance::from(GRAIL))
+        };
+        let most = adventure
+            .day_maximum_of(rules.core(), rules.adventure(), state.heroes(), hero.id)
+            .unwrap_or(0);
+        let day = i32::from_ne_bytes(most.to_ne_bytes()).wrapping_add(self.points());
+        (value > 0).then_some(Candidate {
+            pos: Some(target),
+            value,
+            cost: i32::from(node.cost).max(day),
+            near: false,
+            must_go: false,
+        })
     }
 
     /// The asks of a search on a pathfinder of its own (the claims', the value field's): no

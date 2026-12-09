@@ -1556,3 +1556,40 @@ At E31 T3c (2026-12-02), done (the build choice keys on the ids):
   The town part v11 (also increment 7's eight roles), the goldens' town hash 0x6aa94436113460aa.
   Your `computer/` tests' `BuildingDef` literals got `original_id: None`. AI-STUB-26 can lift
   when T3c keys the demand on it (your survey's correction, the Grail's building 26).
+
+- 2026-12-09 (the town lane, E09 T82a and T82b, `town/e09-t82`, `cross-lane` with the user's
+  consent, E09 decision 307; **changed in your crate, for your review; the note you asked for when
+  T82 merges**): T80 to T82 are in (the Grail's place, the puzzle, the dig), so `AI-STUB-15`'s
+  Grail target can be ported on them. `h3_game::legal_commands` lists a hero's `Dig` (TWN-DIG-001)
+  after the revisits for each hero with all its day's points on a diggable tile. `h3-sim`'s action
+  encoding **v30**: its eight entries `DIG_BASE` (217) + the hero slot, appended after the Castle
+  Gate's (`ENTRY_COUNT` 225, no entry moved), tile 0 alone as a revisit's (`Action::dig`,
+  `dig_entry`). `adventure::rollout::choose` draws the listed digs (T82a left them out), and a dig
+  ends its hero's day, so every random game changed course: 27 adventure workloads re-baselined
+  (random play -4 to -13 %), seeds moved in `h3-sim`'s tests (the town map's siege 29, the
+  flyers' five games, the attack's 2 000 draws), `h3-cli`'s rewards fork game and
+  `fork-rewards-36` on seed 3, `h3-protocol`'s XL bounds game on seed 39; both bot reports
+  regenerate unchanged. The replay format is v39 (`REPLAY_FORMAT_VERSION`, the hiring test's pin).
+
+- 2026-12-08 (the town lane, E09 T81b1 and T81b2, `town/e09-t81`, `cross-lane` with the user's
+  consent, E09 decisions 305 and 306; **changed in your crate, for your review; one item for
+  `AI-STUB-15`**): (1) `h3_game::GameObservation::obelisks` (`ObeliskCount { visited, numbered }`,
+  TWN-VEW-007: the observer's team's marks of the map's numbered Obelisks) in every observation;
+  (2) `AdventureEnv::puzzle(player)` (`h3-sim`'s `adventure/env.rs`) builds `h3_game::puzzle` on
+  request and keeps nothing (about 24 400 Ir: ask again when the count moves). The projection
+  never holds the view's place on the map (decision 284); `h3_game::puzzle_origin` is the
+  server's alone and the env must not read it. (3) For `AI-STUB-15`: the puzzle's arithmetic is
+  `h3_towns`' (`PuzzleParams::uncovered`, `ranks`, `origin`, `shown`; `Puzzle::pieces`) and the
+  player's projection `h3_game::puzzle`; the line you asked for comes when T82 (the dig) merges.
+
+- 2026-12-08 (the town lane, E09 T80, `town/e09-t80`, `cross-lane` with the user's consent, E09
+  decision 303; **for your Grail target, AI-STUB-15; nothing to build**): the Obelisks and the
+  Grail's place are in the engine. The static map numbers the Obelisks (TWN-OBL-001:
+  `StaticMap::obelisks`, `obelisk_count`, `obelisk_number`); a player's team's marks are
+  `AdventureState::obelisks_visited` and `has_obelisk`; a visit tells the team
+  `ObeliskVisited { hero, object_type, anchor, first }`, and a hero on an Obelisk now lists a
+  `Revisit` (a repeat). The Grail's place is drawn at the new game after every other setup draw
+  (TWN-GRL-001: `StaticMap::grail`, the tile; `AdventureState::grail_buried`, until T82's dig):
+  the engine's alone, never in a view or the observation (decision 284), so a port of the
+  computer's `puzzle_map_compute` that reads the true place reads it there. The adventure state
+  hash v33 (your replays: hash lines only). The dig follows at T82, with the note you asked for.

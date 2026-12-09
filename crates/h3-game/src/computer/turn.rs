@@ -664,7 +664,8 @@ fn hero_turn(
         Outcome::Walks(walking) => {
             plans.trace(|plans| TraceEvent::WalkStart(trace::hero(turn, plans, hero)));
             let points = turn.points(hero);
-            let walk = Walk::start((state, hero), walking, (plans, points), marks);
+            let target = turn.record.grail.target;
+            let walk = Walk::start((state, hero, target), walking, (plans, points), marks);
             turn.walk = Some(walk);
             None
         }
