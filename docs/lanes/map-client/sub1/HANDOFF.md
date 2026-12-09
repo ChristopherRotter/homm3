@@ -21,8 +21,12 @@ lane HANDOFF's (three sessions).
   held reads the `Host` seam's G read `MCL-STUB-106`, the artifact cursor; `MCL-STUB-105`
   lifted). **T4** (the meeting and a garrison's exchange) cut by the user 2026-12-09 into T4a (a
   map garrison's exchange on T1c's army dialog) and T4b (the meeting): **T4a done** 2026-12-09
-  (fifteen recordings exact; hosted in play as the army dialog; design §6.15). **Next: T4b** (the
-  meeting's screen), cut with the user at its start.
+  (fifteen recordings exact; hosted in play as the army dialog; design §6.15). **T4b** cut by the
+  user 2026-12-09 in four: **T4b1 done** 2026-12-09 (the screen as it opens and its status line;
+  twenty-six recordings exact; design §6.16), T4b2 its boxes and every move, T4b3 an ally's
+  hero's facts in the engine's view (**`cross-lane`, the user's consent given at the cut**), T4b4
+  the meeting in play. **Next: T4b2**, cut with the user at its start (likely the boxes, then the
+  moves).
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
@@ -32,9 +36,16 @@ lane HANDOFF's (three sessions).
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** **#1559** (T4a, `map-client/e24-m6-t4a`): watch it until it merges.
+- **Open pull requests:** **T4b1's** (`map-client/e24-m6-t4b1`): watch it until it merges.
 
 ## Recent sessions
+
+- **2026-12-09, M6 T4b1** (the PC's originals staged first, the PC gone soon after; the setup's
+  clients baseline green, finished seconds before the first compiled edit; Wine set up; the disk
+  check's ballast re-balanced before each recording). T4b cut with the user (T4b1 to T4b4; the
+  ally's facts `cross-lane`, consented). Read `swap_screen_create` whole (its items by one reader
+  sub-agent), the open, the refreshes and the hover; built `h3_map_view::meeting`, `h3-map-view
+  meeting`, `h3map.py meeting`; twenty-six recordings exact at the first round. PR (T4b1's).
 
 - **2026-12-09, M6 T4a** (the PC's originals staged first, the PC gone soon after; the setup's
   clients baseline stopped after the tree was edited under it, CI's green runs on `master` taken;
@@ -52,12 +63,3 @@ lane HANDOFF's (three sessions).
   the give-back, the artifact cursor (`Dialog::artifact`, play's `--drawn-cursor`) and
   `h3-map-view hero --pointer`; twelve held recordings exact with the cursor;
   `hero-artifacts.window.txt` run (every frame exact). sub2's inbox told. PR #1552.
-
-- **2026-12-08, M6 T3c2b1** (the PC's originals staged first, the PC gone soon after; the
-  setup's clients baseline green; Wine and `x11-utils` set up). T3c2b cut with the user (T3c2b1,
-  T3c2b2; the once-per-player memory the client's, per session). Read the combinations' question
-  after a drop, the right press's yes, `hero_give_artifact` and the close's give-back; built the
-  questions in `hero::Open` (`Answer::Commands`, `Open::pending`, `with_combinations`), `rclick`
-  in `h3-map-view hero` and the harness; twelve recordings exact; three stale `test_h3map.py`
-  hero tests fixed. `judgement-day.window.txt` run again: the pinned 0xf52eed3082ca9bf6, every
-  view's frames exact. PR #1550.

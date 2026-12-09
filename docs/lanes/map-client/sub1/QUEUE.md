@@ -24,19 +24,59 @@ first (the army dialog's base), the meeting's screen after.
 **Done** 2026-12-09 (the log's "M6 T4a"; design §6.15: fifteen recordings exact, the exchange
 hosted in play as the army dialog, `MCL-STUB-7` narrowed).
 
-#### E24 M6 T4b — the meeting
+#### E24 M6 T4b — the meeting (cut by the user at its start, 2026-12-09: T4b1 to T4b4)
 
-- **Scope:** the meeting's exchange screen (`meeting_exchange_screen` 0x4AADF0,
-  `swap_manager_create` 0x5AE500, `swap_manager_proc` 0x5AFDF0, `swap_manager_close` 0x5AED20;
-  survey `E08-army.md` §2.3, §3.2, §5.2): both heroes' heads, skills, spell points, morale and
-  luck, armies (moves, split, `swap_army_move` 0x5B0DA0's refusals), worn artifacts and backpacks
-  (`swap_worn_click` 0x5AF590, `swap_backpack_click` 0x5AF990) with the held artifact and its
-  cursor (T3c2's) and the close's give-back to the visitor, the portraits' hero screens, the boxes
-  of a right press (T3b2b's); an ally's hero's gifts alone (GAM-TEM-003); read, recorded and
-  compared; in play in place of its notice.
-- **Acceptance:** the meeting in play in place of its notice; its recordings exact.
-- **Depends on:** T4a (done). **Status:** next; cut with the user at its start (likely as T3: the
-  screen as it opens with its status line, its boxes and moves, then in play).
+The meeting's exchange screen (`meeting_exchange_screen` 0x4AADF0, `swap_manager_create`
+0x5AE500, `swap_manager_proc` 0x5AFDF0, `swap_manager_close` 0x5AED20; survey `E08-army.md` §2.3,
+§3.2, §5.2): read, recorded and compared, in play in place of its notice. The user's cut: the
+screen as it opens with its status line, then its boxes and moves, then an ally's hero's facts
+(the user's `cross-lane` consent given at the cut), then the meeting in play.
+
+##### E24 M6 T4b1 — the screen as it opens, and its status line
+
+**Done** 2026-12-09 (the log's "M6 T4b1"; design §6.16: twenty-six recordings exact,
+`h3_map_view::meeting`, `h3-map-view meeting`, `h3map.py meeting`).
+
+##### E24 M6 T4b2 — its boxes and every move
+
+- **Scope:** on T4b1's screen: the boxes of a press (a primary skill's, the specialty's, the
+  experience's and the spell points', morale's and luck's, a secondary skill's, an artifact's
+  and a combination's question in SoD, a stack's creature dialog held by the right button, the
+  buttons' texts), the portraits' hero screens (`hero_screen_show` from 0x5B00DB, the screen
+  refreshed after), the Quest Log (unplaced: `MCL-STUB-103`'s); the armies' moves
+  (`swap_army_click` 0x5AF2B0, `swap_army_move` 0x5B0DA0's refusals, the split dialog with both
+  flags 1, the creature dialog's Dismiss while that army keeps another stack) with their status
+  texts; the artifacts' (`swap_worn_click` 0x5AF590, `swap_backpack_click` 0x5AF990: the book and
+  the Catapult never traded, GENRLTXT 22; a drop's swap or insertion; the held artifact and its
+  cursor, T3c2's; the lit positions, `swap_worn_refresh`'s frame 144 over the layers) and the
+  backpacks' arrows; OK's close with the held artifact given back to the visitor
+  (`swap_manager_close`); read, recorded and compared (`h3-map-view meeting` playing the engine's
+  commands in-process, as `hero`).
+- **Acceptance:** each box and move as recorded; the heroes' armies and artifacts after the
+  inputs the original's.
+- **Depends on:** T4b1 (done). **Status:** next; likely cut again at its start (the boxes, then
+  the moves).
+
+##### E24 M6 T4b3 — an ally's hero's facts in the engine's view
+
+- **Scope:** `HeroInfo::facts` for the visitor's owner while its meeting with an ally's hero is
+  open (GAM-TEM-003, as `details` and `army` since E10 T3b1; the user's `cross-lane` consent given
+  at T4b's cut, 2026-12-09): the engine's projection (`h3-game`'s `observe`, the adventure lane's)
+  and the wire (`h3-protocol`, the server lane's) in a `cross-lane` pull request, noted in both
+  lanes' inboxes; `h3_map_view::meeting::of` takes an ally's hero (the right arrow
+  `trarrowr.pcx`, its gifts alone); recorded with an allied situation (a third colour of another
+  team, TRAPS).
+- **Acceptance:** the meeting with an ally's hero drawn as recorded; the engine's bench gate
+  before its pull request (TRAPS).
+- **Depends on:** T4b1 (done). **Status:** waiting (before T4b4).
+
+##### E24 M6 T4b4 — the meeting in play
+
+- **Scope:** play hosts the meeting's screen in place of its notice (`Notice::Meeting` asked as a
+  window, as T4a's exchange), its moves the session's, OK the decision's `Close`; a played game
+  file (`clients/map/games/meeting.window.txt`); `MCL-STUB-7` narrowed.
+- **Acceptance:** the meeting in play in place of its notice; its window game read back exact.
+- **Depends on:** T4b2, T4b3. **Status:** waiting.
 
 ### E24 M6 T5 — the spell book and the casts on the map
 

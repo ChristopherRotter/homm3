@@ -180,6 +180,15 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       (`ok`, `CHANGED`, `new`); `--record` writes ours' digests (drawn.txt); `--drawn` compares
       ours alone with them, without Wine (`drawn` runs it too). <dir> defaults to
       clients/out/hero.
+  h3map.py meeting [--only <id>] [--out <dir>] [--record] [--drawn]
+      the meeting's exchange screen as it opens (E24 M6 T4b1; clients/map/meeting/set.toml; the
+      runbook's "The meeting"): each recording's situation staged, Red's hero `hero` (default 0)
+      selected and stepped by the arrow key `step` onto another of Red's heroes, the clock frozen
+      at the screen, the mouse moved over it (`inputs`); the screen dumped and compared, inside
+      its box (the whole screen), with ours from the engine's view (`h3-map-view meeting`): the
+      box the same and the differing pixels the entry's `differing` (`ok`, `CHANGED`, `new`);
+      `--record` writes ours' digests (drawn.txt); `--drawn` compares ours alone with them,
+      without Wine (`drawn` runs it too). <dir> defaults to clients/out/meeting.
 Needs `clients/capture/setup.sh` and `cargo build --release -p h3-map-client` (from clients/).
 """
 
@@ -2453,7 +2462,8 @@ def run_drawn(rest):
     failed += seq_failed
     broken += seq_broken
     # The creature dialog's recordings (E24 M6 T1b1 part two), the split dialog's (T1b2) and the
-    # army dialog's (T1c1), since T2a the recruit dialog's: ours against drawn.txt.
+    # army dialog's (T1c1), since T2a the recruit dialog's, since T3b1 the hero screen's and
+    # since T4b1 the meeting's: ours against drawn.txt.
     if only is None:
         cr_failed, cr_broken = drawn_creature(base / "creature", record)
         failed += cr_failed
@@ -2470,6 +2480,9 @@ def run_drawn(rest):
         he_failed, he_broken = drawn_hero(base / "hero", record)
         failed += he_failed
         broken += he_broken
+        me_failed, me_broken = drawn_meeting(base / "meeting", record)
+        failed += me_failed
+        broken += me_broken
     # The town screen's stills (E24 M7 T2a, T2b): ours' whole screen against the original's.
     if only is None or only in towns:
         t_failed, t_broken = drawn_town(base / "town", only, record)
@@ -5843,6 +5856,238 @@ def run_hero(rest):
     return 1 if failed else 0
 
 
+# The meeting's exchange screen as it opens (E24 M6 T4b1; design §6.16; the runbook's "The
+# meeting"): clients/map/meeting/set.toml's recordings, each a situation of that folder whose
+# Red's hero `hero` (default 0, the hero list's order) steps by the arrow key `step` onto another
+# of Red's heroes (`visit_hero` 0x4A2800: the exchange screen, its vtable 0x642428, the whole
+# screen). The pointer waits off the step at CREATURE_PARK (over the screen's OK) as the screen
+# opens; then `inputs` (`hover:<x>,<y>`, a point on the screen) in order, the frozen clock stepped
+# after each; `pointer` "keep" leaves it at the last point (its cursor's square masked), else
+# parked again (CREATURE_PARK).
+MEETING = CLIENTS / "map/meeting"
+OUT_MEETING = CLIENTS / "out/meeting"
+MEETING_BOX = [0, 0, 800, 600]
+MEETING_VTABLE = 0x642428
+MEETING_KEY_NAMES = {"id", "situation", "hero", "step", "inputs", "pointer", "differing", "why"}
+
+
+def meeting_entries(only=None):
+    """The recordings of clients/map/meeting/set.toml (or the one `only`), checked."""
+    entries = tomllib.loads((MEETING / "set.toml").read_text())["screen"]
+    for e in entries:
+        extra = set(e) - MEETING_KEY_NAMES
+        if extra or e.get("step") not in ARMY_STEPS:
+            raise ValueError(f"{e['id']}: unknown keys {sorted(extra)} or `step` not one of "
+                             f"{sorted(ARMY_STEPS)}")
+        for step in e.get("inputs", []):
+            verb, _, spot = step.partition(":")
+            if verb != "hover" or len(spot.split(",")) != 2:
+                raise ValueError(f"{e['id']}: `{step}` is no input")
+        if e.get("pointer", "park") not in ("park", "keep"):
+            raise ValueError(f"{e['id']}: `pointer` is park or keep")
+    if only:
+        entries = [e for e in entries if e["id"] == only]
+        if not entries:
+            sys.exit(f"no meeting `{only}` in clients/map/meeting/set.toml")
+    return entries
+
+
+def meeting_points(entry):
+    """`entry`'s inputs' points on the screen, in order."""
+    return [tuple(int(v) for v in s.partition(":")[2].split(",")) for s in entry.get("inputs", [])]
+
+
+def meeting_pointer(entry):
+    """The pointer kept after `entry`'s inputs (`pointer = "keep"`: the last point), else None."""
+    points = meeting_points(entry)
+    if entry.get("pointer", "park") == "keep" and points:
+        return points[-1]
+    return None
+
+
+def meeting_mask(entry):
+    """Where the cursor shows after `entry`'s inputs, its square masked: the kept point, else the
+    park (CREATURE_PARK lies over the screen, which covers the whole display)."""
+    return meeting_pointer(entry) or CREATURE_PARK
+
+
+def meeting_capture(entry, out):
+    """One recording (E24 M6 T4b1): the situation staged, Red's hero `hero` selected, the pointer
+    at CREATURE_PARK, the arrow key `step` pressed (the meeting's screen waited for: its vtable),
+    the clock frozen; each input given (the mouse moved to its point) and the frozen clock stepped
+    after it, then the pointer parked again unless it is kept; the screen dumped (`meeting.xwd`).
+    Returns the screen and its box."""
+    path = MEETING / f"{entry['situation']}.toml"
+    game, mem, _, _ = stage(path, out)
+    try:
+        player = mem.player(mem.current_player())
+        index = player["heroes"][entry.get("hero", 0)]
+        h3adv.select(game, mem, mem.hero(index)["name"])
+        game.move(*CREATURE_PARK)
+        time.sleep(0.3)
+        game.key(ARMY_STEPS[entry["step"]], 0.5)
+        h3adv.wait_for(lambda: (mem.dialog() or {}).get("vtable") == MEETING_VTABLE,
+                       lambda: f"{entry['id']}: the meeting's screen ({mem.dialog()})",
+                       limit=15.0)
+        time.sleep(0.5)
+        game.clock("freeze")
+        creature_settle(game)
+        box = list(mem.dialog()["box"])
+        if box != MEETING_BOX:
+            raise RuntimeError(f"{entry['id']}: the screen's box {box}, not {MEETING_BOX}")
+        for x, y in meeting_points(entry):
+            game.move(x, y)
+            creature_settle(game)
+        if meeting_pointer(entry) is None and entry.get("inputs"):
+            game.move(*CREATURE_PARK)
+            creature_settle(game)
+        cap = game.settled()
+        game.dump(out / "meeting.xwd")
+        if not np.array_equal(h3drive.xwd565((out / "meeting.xwd").read_bytes()), cap):
+            raise RuntimeError("the screen changed at the frozen clock")
+    finally:
+        game.stop()
+    return cap, box
+
+
+def meeting_ours(entry, png):
+    """Ours of `entry` (`h3-map-view meeting`, from the engine's view) into `png`: its boxes and
+    the facts it printed; its inputs given as points on the screen, the park's move after them
+    when the pointer is parked."""
+    args = [str(MEETING / f"{entry['situation']}.toml"), "--hero", str(entry.get("hero", 0)),
+            "--step", entry["step"], "--out", str(png)]
+    for x, y in meeting_points(entry):
+        args += ["--input", f"hover:{x},{y}"]
+    if meeting_pointer(entry) is None and entry.get("inputs"):
+        args += ["--input", f"hover:{CREATURE_PARK[0]},{CREATURE_PARK[1]}"]
+    done = run(MAP_VIEW, "meeting", *args)
+    lines = done.splitlines()
+    boxes = [[int(v) for v in line.split()[1:]] for line in lines if line.startswith("box ")]
+    return boxes, [line for line in lines if not line.startswith("box ")]
+
+
+def meeting_drawn_digests():
+    """drawn.txt's digests by id."""
+    path = MEETING / "drawn.txt"
+    if not path.exists():
+        return {}
+    return dict(line.split()[:2] for line in path.read_text().splitlines()
+                if line and not line.startswith("#"))
+
+
+def write_meeting_digests(digests):
+    lines = ["# Ours of each meeting's screen recorded (h3map.py meeting --record): the digest of",
+             "# the pixels inside its box (h3map.creature_digest), `<id> <sha256, 16 digits>`."]
+    lines += [f"{i} {d}" for i, d in sorted(digests.items())]
+    (MEETING / "drawn.txt").write_text("\n".join(lines) + "\n")
+
+
+def meeting_digest_of(entry, out):
+    """Ours of `entry` drawn into `out` and its digest inside its box (the cursor's square masked
+    where the pointer shows, `meeting_mask`)."""
+    boxes, _ = meeting_ours(entry, out / "ours.png")
+    screen = split_masked(h3cap.png565(out / "ours.png"), meeting_mask(entry))
+    return creature_digest(screen, boxes)
+
+
+def drawn_meeting(base, record):
+    """`drawn` over the meeting's recordings (E24 M6 T4b1): each drawn by ours, its digest against
+    the one kept (`same`, `CHANGED`, or not recorded); with `record` the digests written again.
+    Returns the count not the same and the count not drawn."""
+    digests = meeting_drawn_digests()
+    failed = broken = 0
+    for e in meeting_entries():
+        kept = digests.get(e["id"])
+        if kept is None:
+            print(f"meeting {e['id']}: not recorded (`meeting --only {e['id']} --record`)",
+                  flush=True)
+            failed += 1
+            broken += 1
+            continue
+        out = base / e["id"]
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            digest = meeting_digest_of(e, out)
+        except (RuntimeError, OSError) as err:
+            print(f"meeting {e['id']}: the viewer failed ({last_lines(err)})", flush=True)
+            failed += 1
+            broken += 1
+            continue
+        verdict = "same" if digest == kept else "CHANGED"
+        failed += verdict != "same"
+        print(f"meeting {e['id']}: {verdict}", flush=True)
+        digests[e["id"]] = digest
+    if record and not broken:
+        write_meeting_digests(digests)
+    return failed, broken
+
+
+def run_meeting(rest):
+    """`meeting` (E24 M6 T4b1): every recording of clients/map/meeting/set.toml (or one) shown in
+    the original and drawn by ours; the box the same, the differing pixels inside it against the
+    entry's `differing`; with `--record` ours' digests written (drawn.txt). With `--drawn` ours
+    alone against drawn.txt (no Wine)."""
+    only = rest[rest.index("--only") + 1] if "--only" in rest else None
+    base = Path(rest[rest.index("--out") + 1]) if "--out" in rest else OUT_MEETING
+    drawn_only, record = "--drawn" in rest, "--record" in rest
+    digests = meeting_drawn_digests()
+    failed = 0
+    for e in meeting_entries(only):
+        out = base / e["id"]
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            if drawn_only:
+                kept = digests.get(e["id"])
+                if kept is None:
+                    print(f"{e['id']}: not recorded (`meeting --only {e['id']} --record`)",
+                          flush=True)
+                    failed += 1
+                    continue
+                verdict = "same" if meeting_digest_of(e, out) == kept else "CHANGED"
+                failed += verdict != "same"
+                print(f"{e['id']}: {verdict}", flush=True)
+                continue
+            for attempt in (1, 2):
+                try:
+                    cap, box = meeting_capture(e, out)
+                    break
+                except (TimeoutError, RuntimeError, OSError, struct.error) as err:
+                    if attempt == 2:
+                        raise
+                    print(f"{e['id']}: not shown ({err}); shown again", file=sys.stderr,
+                          flush=True)
+            ours_boxes, facts = meeting_ours(e, out / "ours.png")
+        except Exception as err:  # noqa: BLE001 (any failure fails this recording alone)
+            failed += 1
+            print(f"{e['id']}: FAILED ({type(err).__name__}: {err})", flush=True)
+            continue
+        pointer = meeting_mask(e)
+        ours = split_masked(h3cap.png565(out / "ours.png"), pointer)
+        cap = split_masked(cap, pointer)
+        np.save(out / "cap.npy", cap)
+        x, y, w, h = box
+        inside = np.zeros(cap.shape, dtype=bool)
+        inside[y:y + h, x:x + w] = True
+        differ = (cap != ours) & inside
+        n = int(differ.sum())
+        same_box = ours_boxes == [box]
+        recorded = e.get("differing")
+        verdict = "new" if recorded is None else "ok" if n == recorded and same_box else "CHANGED"
+        failed += verdict != "ok"
+        where = ""
+        if n:
+            ys, xs = np.nonzero(differ)
+            where = f" in ({xs.min()}, {ys.min()}) to ({xs.max()}, {ys.max()})"
+        (out / "facts.txt").write_text("\n".join(facts) + "\n")
+        print(f"{e['id']}: {n} differing{where}, box {box}"
+              f"{'' if same_box else f' (ours {ours_boxes})'}: {verdict}", flush=True)
+        if record and same_box:
+            digests[e["id"]] = creature_digest(ours, [box])
+    if record:
+        write_meeting_digests(digests)
+    return 1 if failed else 0
+
+
 def main(args):
     if args[:1] == ["still"] and len(args) >= 2:
         out = args[args.index("--out") + 1] if "--out" in args else None
@@ -5875,6 +6120,8 @@ def main(args):
         return run_recruit(args[1:])
     if args[:1] == ["hero"]:
         return run_hero(args[1:])
+    if args[:1] == ["meeting"]:
+        return run_meeting(args[1:])
     print(__doc__, file=sys.stderr)
     return 2
 

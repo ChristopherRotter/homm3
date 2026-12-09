@@ -3580,6 +3580,21 @@ id = "map.hero.box.large"
 args = { artifact = "text" }
 original = [{ at = "GENRLTXT:154", printf = ["artifact"] }]
 
+# The meeting's exchange screen (E24 M6 T4b1; docs/epics/E24-design-m6.md §6.16,
+# `swap_manager_open` 0x5AE750): each hero's name, level and class ("%s, Level %d %s", GENRLTXT
+# 139); its status line over an army slot (`swap_screen_hover` 0x5B08B0): HeroScrn.txt's record 1
+# "View %s Info" with the creature's plural. Its other texts are the hero screen's keys and the
+# status window's thousands.
+[[key]]
+id = "map.meeting.title"
+args = { hero = "text", level = "number", class = "text" }
+original = [{ at = "GENRLTXT:139", printf = ["hero", "level", "class"] }]
+
+[[key]]
+id = "map.meeting.hint.army"
+args = { creature = "text" }
+original = [{ at = "HEROSCRN:1", printf = ["creature"] }]
+
 # Morale's and luck's descriptions (E17 M6 T2a2b2; design §12.4): the right button over the stats
 # dialog's morale and luck (`creature_dialog_proc` 0x5F4B86, 0x5F4937; `stack_morale_description`
 # 0x44B960, `stack_luck_description` 0x44C1C0). ARRAYTXT's records as `arraytxt_load` copies them to
