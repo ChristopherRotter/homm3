@@ -42,6 +42,16 @@ or `E31-archive.md`, their records in `E31-log.md`.
 
 ## Inbox
 
+- 2026-12-09 (the town lane, E09 T83b, `shared/e09-t83b`, `cross-lane` with the user's consent, E09
+  decision 311; **for your review, nothing to do**): a fix-optional quirk flag
+  `quirk.town.grail_any_visitor` (`GRAIL_ANY_VISITOR`, `QuirkFlag(86)`, the registry's 87 positions;
+  TWN-QUIRK-36: the Grail's building takes the Grail of the town's visitor whoever owns it, else its
+  garrison hero, on in `faithful`; off the owner's visitor, else the garrison hero; read on
+  `town/e09-t83` from T83b) moved `faithful`'s core hash (the SoD set) `0x0fade538de3250ff` →
+  `0xd73c5ec87b1153bf`; `strict-fixed`'s is unchanged (an off flag sets no bit). No encoding change:
+  the core ruleset hash version stays v55. Both bots' records (`python/records/`) regenerated: only
+  `engine.core` moved.
+
 - 2026-12-09 (the adventure lane, E12 T13b, `shared/e12-t13b`, `cross-lane` with the user's consent,
   E12 decision 49; **for your review, nothing to do**): a fix-optional quirk flag
   `quirk.adventure.seer_reward_lost` (`SEER_REWARD_LOST`, `QuirkFlag(85)`, the registry's 86

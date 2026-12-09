@@ -8,6 +8,16 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-09 (the town lane, E09 T83b, `shared/e09-t83b`, `cross-lane` with the user's consent, E09
+  decision 311; **changed in your crate, for your review; nothing to do**): a fix-optional quirk
+  flag `quirk.town.grail_any_visitor` (`GRAIL_ANY_VISITOR`, `QuirkFlag(86)`, the registry's 87
+  positions; TWN-QUIRK-36: the Grail's building takes the Grail of the town's visitor whoever owns
+  it, else its garrison hero, on in `faithful`; off the owner's visitor, else the garrison hero;
+  read on `town/e09-t83` from T83b) moved `faithful`'s core hash (the SoD set) `0x0fade538de3250ff`
+  → `0xd73c5ec87b1153bf`; `strict-fixed`'s is unchanged (an off flag sets no bit). No encoding
+  change: the core ruleset hash version stays v55. Your `tests/record.rs` pin moved with it. Nothing
+  on the wire.
+
 - 2026-12-09 (the map-client lane, E24 M8 T3e1, `map-client/e24-m8-t3e1`, `cross-lane` with the
   user's consent; **changed in your crates, for your review; nothing to build**): protocol
   **v130**, `ServerMessage::GameDetails { n, details }` (`wire::game::DetailsTold`: a hero with its
