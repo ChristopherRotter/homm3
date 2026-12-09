@@ -17,7 +17,7 @@ use h3_game::{
 };
 
 use super::game::RULES;
-use super::game_fold::{golden, one};
+use super::game_fold::{golden, met_told, one};
 use crate::RECORD_FORMAT_VERSION;
 use crate::codec;
 use crate::map;
@@ -246,6 +246,8 @@ struct Seen {
     decisions: usize,
     /// The `GameFacts` (E24 M8 T3c) and the heroes they told.
     facts: (usize, usize),
+    /// The open meetings' ally's heroes' facts they told (E24 M6 T4b3a).
+    met: usize,
     /// The `GameArmies` (E24 M8 T3d) and the heroes they told.
     armies: (usize, usize),
     /// The `GameDetails` (E24 M8 T3e1) and the heroes they told.
@@ -265,7 +267,8 @@ struct Seen {
 /// its explored tiles grew since `grid`, the grid it was last told (then kept), its
 /// `GameDecision` when its decision is not `decision`, the one it was last told (then kept; E24
 /// M8 T3a), its `GameFacts` when its own heroes' facts are not `facts`, as it was last told them
-/// (then kept; E24 M8 T3c), its `GameArmies` when its own heroes' armies are not `armies`, as
+/// (then kept; E24 M8 T3c), or its open meeting's ally's hero's are not (the second of `facts`;
+/// E24 M6 T4b3a), its `GameArmies` when its own heroes' armies are not `armies`, as
 /// `observe` gave them when it was last told (then kept; E24 M8 T3d), its `GameDetails` when its
 /// own heroes' details are not `details`, as `observe` gave them when it was last told (then
 /// kept; E24 M8 T3e1), a battle's snapshot when one opens for it, its clock when whether the game waits for another player's
@@ -289,7 +292,7 @@ fn check(
         &mut BitGrid,
         &mut GameClock,
         &mut Option<Decision>,
-        &mut Vec<(u16, HeroFacts)>,
+        &mut (Vec<(u16, HeroFacts)>, Option<(u16, HeroFacts)>),
         &mut Vec<(u16, Vec<ArmyStack>)>,
         &mut Vec<(u16, HeroDetails)>,
     ),
@@ -360,7 +363,14 @@ fn check(
     }
     *last = decision;
     let now = map::game::facts(state, rules, Viewer::Player(player));
-    let changed = facts_changed(facts, &now);
+    let mut changed = facts_changed(&facts.0, &now);
+    // E24 M6 T4b3a: the open meeting's ally's hero's, after the own heroes', when they changed.
+    let met = map::game::met_facts(state, rules, Viewer::Player(player));
+    if met != facts.1 {
+        changed.extend(met_told(met.as_ref()));
+        seen.met += usize::from(met.is_some());
+    }
+    facts.1 = met;
     if let Some(ServerMessage::GameFacts { facts: told, .. }) = rest.first() {
         assert_eq!(*told, changed);
         assert!(!changed.is_empty(), "facts only when they changed");
@@ -370,7 +380,7 @@ fn check(
     } else {
         assert_eq!(changed, [], "the facts changed untold");
     }
-    *facts = now;
+    facts.0 = now;
     let now = own_armies(state, rules, player);
     let changed: Vec<ArmyTold> = (now.iter())
         .filter(|(hero, army)| !armies.contains(&(*hero, army.clone())))
@@ -497,10 +507,15 @@ fn the_golden_replays_run_through_the_session() {
             .iter()
             .map(|&p| map::game::decision(&shadow, rules, Viewer::Player(p)))
             .collect();
-        // Each player's own heroes' facts as its snapshot told them (E24 M8 T3c).
-        let mut facts: Vec<Vec<(u16, HeroFacts)>> = ids
+        // Each player's own heroes' facts as its snapshot told them (E24 M8 T3c), with its open
+        // meeting's ally's hero's (E24 M6 T4b3a).
+        let mut facts: Vec<(Vec<(u16, HeroFacts)>, Option<(u16, HeroFacts)>)> = ids
             .iter()
-            .map(|&p| map::game::facts(&shadow, rules, Viewer::Player(p)))
+            .map(|&p| {
+                let viewer = Viewer::Player(p);
+                let own = map::game::facts(&shadow, rules, viewer);
+                (own, map::game::met_facts(&shadow, rules, viewer))
+            })
             .collect();
         // Each player's own heroes' armies as its snapshot told them (E24 M8 T3d).
         let mut armies: Vec<Vec<(u16, Vec<ArmyStack>)>> = (ids.iter())
@@ -652,6 +667,8 @@ fn the_golden_replays_run_through_the_session() {
         seen.facts.0 > 200 && seen.facts.1 > seen.facts.0,
         "{seen:?}"
     );
+    // E24 M6 T4b3a: `teams-conquest-s1`'s meeting with an ally's hero, its opening and the gift.
+    assert!(seen.met >= 2, "{seen:?}");
     // E24 M8 T3d: a battle's survivors, a join's creatures, every change of an own army (141 and
     // 145 when measured).
     assert!(
@@ -669,6 +686,105 @@ fn the_golden_replays_run_through_the_session() {
     // system's 505 in one battle).
     assert!(seen.spent.0 > 10 && seen.spent.1 > 100, "{seen:?}");
     assert!(seen.spent.2 > 100, "{seen:?}");
+}
+
+/// A meeting with an ally's hero over the session (E24 M6 T4b3a, GAM-TEM-003, v133;
+/// `teams-conquest-s1`'s first three commands): the visitor's owner is told the hero's facts as
+/// its owner has them (`map::game::met_facts`) after the opening and after a gift, after its own
+/// heroes', and nothing of them at the close, which its fold ends; a snapshot inside the meeting
+/// holds them apart from its own heroes' facts, so that the next command tells no end of them. Its
+/// fold of every frame is `observe`'s after each command.
+#[test]
+fn a_meeting_s_ally_hero_s_facts_are_told_to_the_visitor_s_owner_until_its_close() {
+    let (rules, setup, replay) = one("teams-conquest-s1");
+    let (red, players) = (PlayerId::new(0), 3);
+    let options = options(replay.checkpoint_every);
+    let mut out = Vec::new();
+    let mut session = GameSession::start(
+        &rules,
+        &setup,
+        replay.seed,
+        manifest(&rules, MAP),
+        options,
+        &mut out,
+    )
+    .unwrap();
+    // Red's messages folded into its view, which is `observe`'s; its `GameFacts`' entries.
+    let red_told = |view: &mut Option<GameObservation>, out: &[GameOutbound], state: &GameState| {
+        let messages = told(out, players).swap_remove(red.index());
+        for message in &messages {
+            super::game_mutation::client(view, message);
+        }
+        assert_eq!(
+            view.as_ref(),
+            Some(&observe(state, &rules, Viewer::Player(red)))
+        );
+        (messages.iter())
+            .filter_map(|m| match m {
+                ServerMessage::GameFacts { facts, .. } => Some(facts.clone()),
+                _ => None,
+            })
+            .flatten()
+            .collect::<Vec<FactsTold>>()
+    };
+    let mut view = None;
+    red_told(&mut view, &out, session.state());
+    let play = |session: &mut GameSession<'_>, at: usize, out: &mut Vec<GameOutbound>| {
+        let (actor, engine) = &replay.commands[at];
+        assert_eq!(*actor, Actor::Player(red));
+        out.clear();
+        let seq = u32::try_from(at).unwrap();
+        session.play(red, seq, command(engine), out).unwrap();
+    };
+    // The meeting opens: its ally's hero's facts told after the opening, the last entry.
+    play(&mut session, 0, &mut out);
+    let met = map::game::met_facts(session.state(), &rules, Viewer::Player(red)).unwrap();
+    assert_eq!(
+        session
+            .state()
+            .meeting_ally_of(red)
+            .map(h3_contracts::HeroId::raw),
+        Some(met.0)
+    );
+    let facts = red_told(&mut view, &out, session.state());
+    assert_eq!(facts.last(), met_told(Some(&met)).last());
+    let entries: Vec<GameEntry> = session.drain_entries().collect();
+    // The gift: the hero's facts told again, with its new stack.
+    play(&mut session, 1, &mut out);
+    let gift = map::game::met_facts(session.state(), &rules, Viewer::Player(red)).unwrap();
+    assert_ne!(gift, met);
+    let facts = red_told(&mut view, &out, session.state());
+    let of_met: Vec<&FactsTold> = facts.iter().filter(|t| t.hero == met.0).collect();
+    assert_eq!(of_met, met_told(Some(&gift)).iter().collect::<Vec<_>>());
+    // The close: nothing told of them; the fold ends them.
+    play(&mut session, 2, &mut out);
+    let facts = red_told(&mut view, &out, session.state());
+    assert!(facts.iter().all(|t| t.hero != met.0), "{facts:?}");
+    let info = |view: &Option<GameObservation>| {
+        let view = view.as_ref().unwrap();
+        view.heroes.iter().find(|h| h.id == met.0).unwrap().clone()
+    };
+    assert_eq!(info(&view).facts, None);
+    // A restore inside the meeting: red's snapshot holds them; the gift tells them again and no
+    // end of them.
+    out.clear();
+    let mut restored = GameSession::restore(
+        &rules,
+        &setup,
+        replay.seed,
+        manifest(&rules, MAP),
+        options,
+        &entries,
+        &mut out,
+    )
+    .unwrap();
+    let mut view = None;
+    red_told(&mut view, &out, restored.state());
+    assert_eq!(info(&view).facts, Some(met.1.clone()));
+    play(&mut restored, 1, &mut out);
+    let facts = red_told(&mut view, &out, restored.state());
+    let of_met: Vec<&FactsTold> = facts.iter().filter(|t| t.hero == met.0).collect();
+    assert_eq!(of_met, met_told(Some(&gift)).iter().collect::<Vec<_>>());
 }
 
 /// A game on a fixture map: its rules and setup.

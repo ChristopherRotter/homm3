@@ -1603,7 +1603,10 @@ pub struct HeroInfo {
     pub army: Option<Vec<ArmyStack>>,
     /// Its facts, for its owner only (v108, GAM-HER-004: `h3_game::HeroFacts`): what the creature
     /// dialog on the map shows; kept current by `ServerMessage::GameFacts` (v127, E24 M8 T3c;
-    /// [`GameObservation::facts_told`]).
+    /// [`GameObservation::facts_told`]). Since v133 also for the visitor's owner while its meeting
+    /// with this hero, an ally's, is open, as its owner has them (GAM-TEM-003, E24 M6 T4b3a:
+    /// `h3_game::hero_facts_of`), told by a `GameFacts` after its opening and ended by its close
+    /// (as its details).
     pub facts: Option<HeroFacts>,
 }
 
@@ -1717,7 +1720,8 @@ pub struct StackFacts {
 }
 
 /// An own hero's facts as the session tells them after a command (v127, E24 M8 T3c;
-/// `ServerMessage::GameFacts`): a hero of the player's whose facts are not what it was last told.
+/// `ServerMessage::GameFacts`): a hero of the player's whose facts are not what it was last told;
+/// since v133 also its open meeting's ally's hero's (E24 M6 T4b3a, GAM-TEM-003), never none.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FactsTold {
