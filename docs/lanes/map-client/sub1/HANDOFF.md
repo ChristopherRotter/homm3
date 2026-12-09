@@ -32,7 +32,7 @@ lane HANDOFF's (three sessions).
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T4a's (`map-client/e24-m6-t4a`): watch it until it merges.
+- **Open pull requests:** **#1559** (T4a, `map-client/e24-m6-t4a`): watch it until it merges.
 
 ## Recent sessions
 
@@ -43,7 +43,7 @@ lane HANDOFF's (three sessions).
   army dialog (`army::Garrison`, `Whose::MapGarrison`, a situation's `removable`), the harness's
   exchange, play's hosting; fifteen recordings exact at the first round;
   `garrison-exchange.window.txt` run (48 of 48 frames exact). The queue's done tasks moved to
-  `QUEUE-ARCHIVE.md`. PR (T4a).
+  `QUEUE-ARCHIVE.md`. PR #1559.
 
 - **2026-12-08, M6 T3c2b2** (the PC's originals staged first, the PC gone soon after; the
   setup's clients baseline CI's (light gates); Wine, xdotool, `x11-utils` set up; the VM restarted
