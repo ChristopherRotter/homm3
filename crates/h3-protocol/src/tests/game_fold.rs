@@ -1334,6 +1334,18 @@ fn the_fold_leaves_the_view_for_messages_and_what_no_event_carries() {
                 anchor: a,
                 text: Some("A sign's".into()),
             }),
+            // E12 T15a (v134).
+            adventure(AdventureEvent::QuestShown {
+                hero: 4,
+                object_type: ty,
+                anchor: a,
+                shown: QuestText::Progress,
+            }),
+            adventure(AdventureEvent::QuestCompleted {
+                hero: 4,
+                object_type: ty,
+                anchor: a,
+            }),
             adventure(AdventureEvent::ObjectEmpty {
                 object_type: ty,
                 anchor: a,

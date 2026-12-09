@@ -40,6 +40,7 @@ mod moments;
 mod monsters;
 mod moves;
 mod observe;
+mod quests;
 mod records;
 mod rests;
 mod revisits;
@@ -798,6 +799,11 @@ pub(crate) fn adventure_pack(chances: Vec<u8>, slots: u8) -> AdventurePack {
                     keep: (7, 10),
                 },
             ),
+            // E12 T15a: a Seer's Hut, entered and not from above (`quests.rs`).
+            ObjectTypeDef {
+                from_above: false,
+                ..entered("t:seer", ObjectKindDef::SeerHut)
+            },
         ],
         params: Some(AdventureParamsDef {
             native_cost: cost,

@@ -685,6 +685,8 @@ impl GameObservation {
             // SRV-STUB-4); what it teaches the visitor's allies has since v91 (`ObjectKnown`).
             AdventureEvent::EventFired { .. }
             | AdventureEvent::MessageRead { .. }
+            | AdventureEvent::QuestShown { .. }
+            | AdventureEvent::QuestCompleted { .. }
             | AdventureEvent::ObjectEmpty { .. }
             | AdventureEvent::ShipyardBlocked { .. }
             | AdventureEvent::NoneToRecruit { .. }

@@ -3,6 +3,7 @@
 //! with every variant and for every viewer of games played at random on the fixture maps; its
 //! parts round-trip.
 
+use std::boxed::Box;
 use std::sync::{Arc, LazyLock};
 use std::vec;
 use std::vec::Vec;
@@ -765,6 +766,32 @@ fn amounts_back(a: &[Amount]) -> Vec<(h3_content::ResourceId, u32)> {
         .collect()
 }
 
+// E12 T15a (v134): a Seer's Hut's reward record.
+fn reward_back(r: &Reward) -> h3_adventure::RewardRecord {
+    h3_adventure::RewardRecord {
+        hero: h3_heroes::HeroReward {
+            experience: r.experience,
+            primary: r.primary,
+            skills: r
+                .skills
+                .iter()
+                .map(|s| (Handle::from_raw(s.skill), s.level))
+                .collect(),
+            mana: r.mana,
+            morale: r.morale,
+            luck: r.luck,
+            artifacts: r.artifacts.iter().copied().map(Handle::from_raw).collect(),
+            spells: r.spells.iter().copied().map(Handle::from_raw).collect(),
+        },
+        resources: r
+            .resources
+            .iter()
+            .map(|c| (Handle::from_raw(c.resource), c.amount))
+            .collect(),
+        creatures: army_back(&r.creatures),
+    }
+}
+
 fn primary_back(p: PrimarySkill) -> EnginePrimary {
     match p {
         PrimarySkill::Attack => EnginePrimary::Attack,
@@ -817,6 +844,10 @@ fn decision_back(d: &Decision) -> DecisionView {
                     } => EngineOfferKind::Guarded {
                         creature: Handle::from_raw(*creature),
                         count_word: *count_word,
+                    },
+                    OfferKind::Quest { reward, price } => EngineOfferKind::Quest {
+                        reward: reward.as_ref().map(|r| Box::new(reward_back(r))),
+                        price: amounts_back(price),
                     },
                 },
             },
@@ -1563,6 +1594,32 @@ fn every_decision() -> Vec<DecisionView> {
         EngineOfferKind::Guarded {
             creature: Handle::from_raw(9),
             count_word: 3,
+        },
+        // E12 T15a (v134): a quest's question, without a reward and with one of every part.
+        EngineOfferKind::Quest {
+            reward: None,
+            price: Vec::new(),
+        },
+        EngineOfferKind::Quest {
+            reward: Some(Box::new(h3_adventure::RewardRecord {
+                hero: h3_heroes::HeroReward {
+                    experience: 500,
+                    primary: [1, 0, -1, 2],
+                    skills: vec![(Handle::from_raw(3), 2)],
+                    mana: -5,
+                    morale: 1,
+                    luck: -1,
+                    artifacts: vec![Handle::from_raw(7)],
+                    spells: vec![Handle::from_raw(12)],
+                },
+                resources: vec![(Handle::from_raw(6), 1000), (Handle::from_raw(0), -2)],
+                creatures: vec![EngineStack {
+                    slot: 1,
+                    creature: Handle::from_raw(9),
+                    count: 4,
+                }],
+            })),
+            price: price(),
         },
     ];
     let mut out: Vec<DecisionView> = offers

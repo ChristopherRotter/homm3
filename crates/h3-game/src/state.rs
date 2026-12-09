@@ -1245,8 +1245,11 @@ impl GameState {
     /// wandering monster's offer to join for its price counts as declined, without an event, and
     /// the monster's answer goes on ([`AdventureState::decline_offer`]; ADV-MON-008, E08 T20b1);
     /// any other's refusal is told to the player alone (ADV-VIS-001: the original's message).
+    /// Since E12 T15a a quest's question with a price (a resources mission's, E12 decision 52):
+    /// the adventure tells its visit's text once the game knows whether the treasury pays
+    /// ([`AdventureState::quest_priced`]); unpaid, it does not open and no refusal is told.
     /// Returns the monster's answer, for the caller to apply.
-    // rule: GAM-DEC-001, ADV-VIS-001, ADV-VIS-004, ADV-MON-008
+    // rule: GAM-DEC-001, ADV-VIS-001, ADV-VIS-004, ADV-MON-008, ADV-QST-004
     pub(crate) fn open<S: Sink>(
         &mut self,
         rules: &GameRuleset,
@@ -1255,7 +1258,18 @@ impl GameState {
         sink: &mut S,
     ) -> Option<AdventureOutcome> {
         let (hero, object_type, anchor) = (offer.hero, offer.object_type, offer.anchor);
-        if self.treasuries.can_pay(player, offer.price()) {
+        let paid = self.treasuries.can_pay(player, offer.price());
+        if matches!(&offer.kind, OfferKind::Quest { price, .. } if !price.is_empty()) {
+            // rule: ADV-QST-004
+            // E12 T15a (decision 52): a priced quest's text once the treasury's answer is known;
+            // unpaid, the question does not open and no refusal is told.
+            let sink = &mut AdventureSink(sink);
+            self.adventure.quest_priced(player, &offer, paid, sink);
+            if !paid {
+                return None;
+            }
+        }
+        if paid {
             self.push_decision(Decision::Offer {
                 owner: player,
                 offer,
@@ -2303,6 +2317,7 @@ impl CanonicalHash for GameState {
                         OfferKind::Boat { price } => (10, Some(price)),
                         OfferKind::Hire { .. } => (11, None),
                         OfferKind::Guarded { .. } => (12, None),
+                        OfferKind::Quest { price, .. } => (13, Some(price)),
                     };
                     h.write_u8(tag);
                     if let Some(price) = price {
@@ -2323,6 +2338,13 @@ impl CanonicalHash for GameState {
                         } => {
                             creature.hash_into(h);
                             h.write_u8(*count_word);
+                        }
+                        // E12 T15a: a quest's question's reward, whether there is one, then it.
+                        OfferKind::Quest { reward, .. } => {
+                            h.write_bool(reward.is_some());
+                            if let Some(reward) = reward {
+                                reward.hash_into(h);
+                            }
                         }
                         _ => {}
                     }

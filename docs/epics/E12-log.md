@@ -719,3 +719,60 @@ objects and heroes the build now refuses): `a_defeat_mission_names_a_hero_or_a_m
 bounds, the guard's extra creature, the worn helm and its clamp, 127 against 99, the lookups),
 `a_defeat_mission_is_met_by_the_players_its_record_holds_once_its_target_was_found`. Catalog:
 ADV-QST-002 and ADV-QST-009 added, ADV-QST-001 amended (the check's place).
+
+### T15a, the Seer's Hut's visit (2026-12-09, `adventure/e12-t15a`; `shared/e12-t15a`)
+
+The user: continue E12, small tasks or one bigger one. At T15's checkpoint (ADV-Q74): a resources
+mission's amounts the question's price (decision 52: the context never sees a treasury) and T15 cut
+in two (decision 53: T15a the hut and the shared visit, T15b the guard). Baseline: CI green on
+`master` cd9a30f (the VM restarted during the setup's baseline: CI's run replaces it). Staged at the
+start: the four LODs, both executables, the DLLs, both `.snd`, the videos, `maps.tar`,
+`extracted.tar`, 39 MP3s. `shared/e12-t15a`: ADR-0017 points 6 and 10 amended (docs only).
+
+**Built:** (1) The visit (ADV-QST-004, -006; design note §21): `ObjectKind::SeerHut` → `Effect::Quest`
+(the guard's stays unbuilt, T15b); `state/quests.rs`' `visit_quest`: no quest, completed or expired →
+the player's bit and `QuestShown { Empty }`; else the proposal when the bit is clear, the progress
+text when the check fails, the bit, then the question `OfferKind::Quest { reward, price }` when it
+passes. The check is `QuestSetup::met` with an empty resources row and a resources mission counted
+met (its amounts are the price, `QuestSetup::price`). (2) The priced question (decision 52):
+such a visit tells nothing and sets no bit; `h3_game`'s `open` asks `AdventureState::quest_priced
+(player, offer, paid)` for the text and the bit (the proposal at a first visit, else the progress
+text when unpaid) and opens the question only when paid; unpaid, no `OfferRefused`. (3) The
+acceptance (ADV-QST-003, -005; §20, §22): `complete_quest`: `QuestCompleted`, the artifacts taken
+as `RemoveArtifact` changes computed on a copy of the details (`take_artifacts`: the backpack's
+first, then the body's, the indices after the earlier removals), the creatures from the hero's army
+(`take_creatures`: by slot order, emptied while the count covers, else lowered), the reward by
+`give_record_to` against the details the take leaves (`give_record` split), the take's changes
+first in the outcome's hero gains, then `held` cleared; `offer_stands` needs `held`. (4)
+`ADV-QUIRK-81`'s fixed side (`SEER_REWARD_LOST` off): `reward_lost` (a spell, a secondary skill or an
+artifact reward whose `grant` gives no change on the details after the take) fails the check. (5)
+The deadline (ADV-QST-006): `Weekday` carries the game's day number (`Weekday::day`; `new(d)` the
+first week's day d, `CalendarParams::weekday(day)` both), so no call site changed. (6) `h3-game`:
+the decision's hash tag 13 (the price, then the reward's presence and record; no version: no older
+state holds one); the computer declines the question until T18 (`ADV-STUB-25`, `computer/answer.rs`).
+(7) `h3-protocol` (`cross-lane`, decision 50; protocol v134: v133 was taken by #1592 meanwhile): `OfferKind::Quest` with a wire
+`Reward`, `AdventureEvent::QuestShown` (a wire `QuestText`) and `QuestCompleted`, folded as
+`MessageRead`; every new branch in its tests. *Agent's calls:* `QuestShown` carries no quest facts
+(`AdventureEventKind` is `Copy`; the facts are the log's, T17: in the observation after the visit
+that set the bit; design note §25 amended); the day's number rides in `Weekday` rather than a new
+input (no call site moves; ADR-0017 point 6 names it); a priced completion's `ResourcePaid` comes
+before `QuestCompleted` (decision 52's consequence).
+
+**Tests:** `state/tests/quest_visits.rs` (six: the order and the texts, the empty and the deadline,
+the artifacts' take and the reward after it, the creatures' take, the price's text by the treasury's
+answer, `ADV-QUIRK-81` both ways and the take's room, the edges without details or quest);
+`h3-game`'s `tests/quests.rs` (the price paid before the completion; unpaid, no question and no
+refusal, the progress text at the revisit; the test pack gains `t:seer`); T14a's ruleset test
+updated (the hut's effect); `h3-map`'s view property and `observe`'s projection test name the two
+events. Catalog ADV-QST-003 to -006 added; the ledger's `ADV-QUIRK-77` row (A-68) and
+`ADV-QUIRK-81`'s test and reading; `ADV-STUB-25` registered. No replay, bot report or state hash
+moved (no map types a hut before T19).
+
+**Verify** (scoped, with the original data): fmt, clippy, the checks, test, determinism, doc-drift,
+original-data pass; check-lane `--cross-lane` ok (`h3-protocol`, the computer's answer arm); coverage
+at `master`'s 51 (`h3-game`'s regions only `h3-protocol`'s tests execute) once three gaps of mine got
+tests (the take without reward, the computer's decline, the open question's hash) and `quest_mut`
+lost its unreachable `?`s; bench-check: `legal-towns-36` +2.08 %, `master` cd9a30f measured +1.94 %
+in the same sandbox (earlier merges), the branch +0.13 % on it with the same shape (inlining among
+`h3_game::town`'s functions): re-baselined, the reason in its description. Two take addresses
+first cited wrong (the survey's 0x56F860 and 0x571800; `check-exe-map` caught them).

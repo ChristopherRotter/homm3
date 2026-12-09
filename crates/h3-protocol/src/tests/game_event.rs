@@ -8,7 +8,9 @@ use std::string::String;
 use std::vec;
 use std::vec::Vec;
 
-use h3_adventure::{AdventureEvent, AdventureEventKind as K, KnownPart, ShipyardBlock, Viewers};
+use h3_adventure::{
+    AdventureEvent, AdventureEventKind as K, KnownPart, QuestText, ShipyardBlock, Viewers,
+};
 use h3_battle::BattleSide;
 use h3_content::Formation as EngineFormation;
 use h3_contracts::{ArmyStack as EngineStack, BattleResult, FortLevel, HeroId, PlayerId, TownId};
@@ -242,6 +244,32 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
             anchor,
             text: _,
         } => K::MessageRead {
+            hero: id(hero),
+            object_type: ty(object_type),
+            anchor: pos_back(anchor),
+        },
+        // E12 T15a (v134).
+        A::QuestShown {
+            hero,
+            object_type,
+            anchor,
+            shown,
+        } => K::QuestShown {
+            hero: id(hero),
+            object_type: ty(object_type),
+            anchor: pos_back(anchor),
+            shown: match shown {
+                w::QuestText::Empty => QuestText::Empty,
+                w::QuestText::Proposal => QuestText::Proposal,
+                w::QuestText::Progress => QuestText::Progress,
+                w::QuestText::Expired => QuestText::Expired,
+            },
+        },
+        A::QuestCompleted {
+            hero,
+            object_type,
+            anchor,
+        } => K::QuestCompleted {
             hero: id(hero),
             object_type: ty(object_type),
             anchor: pos_back(anchor),
@@ -2101,6 +2129,36 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             facing: 5,
         },
         K::MessageRead {
+            hero,
+            object_type: ty,
+            anchor: at,
+        },
+        // E12 T15a (v134): a quest's visit, every text, and its completion.
+        K::QuestShown {
+            hero,
+            object_type: ty,
+            anchor: at,
+            shown: QuestText::Empty,
+        },
+        K::QuestShown {
+            hero,
+            object_type: ty,
+            anchor: at,
+            shown: QuestText::Proposal,
+        },
+        K::QuestShown {
+            hero,
+            object_type: ty,
+            anchor: at,
+            shown: QuestText::Progress,
+        },
+        K::QuestShown {
+            hero,
+            object_type: ty,
+            anchor: at,
+            shown: QuestText::Expired,
+        },
+        K::QuestCompleted {
             hero,
             object_type: ty,
             anchor: at,

@@ -38,8 +38,10 @@ fn the_seer_s_hut_is_entered_and_not_from_above_the_guard_a_neighbour_s_from_abo
             .object_type(part.object_type_by_key("t:quest").unwrap())
             .unwrap();
         assert_eq!(ty.kind, kind);
-        // Their visits come with E12 T15: a step onto one's entrance is refused until then.
-        assert_eq!(ty.kind.effect(), None);
+        // The Seer's Hut is visited since E12 T15a; the Quest Guard's visit comes with T15b, a
+        // step toward one refused until then.
+        let effect = matches!(kind, ObjectKind::SeerHut).then_some(Effect::Quest);
+        assert_eq!(ty.kind.effect(), effect);
         assert!(!ty.kind.ownable() && !ty.kind.weekly());
         assert_eq!(ty.kind.timed_mark(), None);
         assert_eq!(ty.kind.battle_terrain(), None);

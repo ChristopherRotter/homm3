@@ -926,6 +926,46 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 },
             }),
         },
+        // E12 T15a (v134): a quest's question with a Seer's Hut's reward and a price.
+        ServerMessage::GameDecision {
+            n: 11,
+            decision: Some(game::Decision::Offer {
+                offer: game::Offer {
+                    hero: 3,
+                    object_type: 83,
+                    anchor: game::Pos {
+                        x: 4,
+                        y: 8,
+                        level: 0,
+                    },
+                    kind: game::OfferKind::Quest {
+                        reward: Some(game::Reward {
+                            experience: 1000,
+                            primary: [0, 2, 0, -1],
+                            skills: vec![game::SkillLevel { skill: 4, level: 1 }],
+                            mana: -3,
+                            morale: 1,
+                            luck: -2,
+                            artifacts: vec![9],
+                            spells: vec![15],
+                            resources: vec![game::ResourceChange {
+                                resource: 6,
+                                amount: -500,
+                            }],
+                            creatures: vec![game::ArmyStack {
+                                slot: 0,
+                                creature: 12,
+                                count: 5,
+                            }],
+                        }),
+                        price: vec![game::Amount {
+                            resource: 1,
+                            amount: 10,
+                        }],
+                    },
+                },
+            }),
+        },
         ServerMessage::GameEvents {
             n: 12,
             events: vec![
@@ -950,6 +990,30 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                             level: 0,
                         },
                         text: Some("Turn back".into()),
+                    },
+                },
+                // E12 T15a (v134).
+                game::GameEvent::Adventure {
+                    event: game::AdventureEvent::QuestShown {
+                        hero: 3,
+                        object_type: 83,
+                        anchor: game::Pos {
+                            x: 4,
+                            y: 8,
+                            level: 0,
+                        },
+                        shown: game::QuestText::Proposal,
+                    },
+                },
+                game::GameEvent::Adventure {
+                    event: game::AdventureEvent::QuestCompleted {
+                        hero: 3,
+                        object_type: 83,
+                        anchor: game::Pos {
+                            x: 4,
+                            y: 8,
+                            level: 0,
+                        },
                     },
                 },
                 game::GameEvent::Adventure {

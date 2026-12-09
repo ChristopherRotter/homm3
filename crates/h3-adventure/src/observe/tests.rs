@@ -394,6 +394,8 @@ fn a_step_on_the_fringe_is_seen_under_the_quirk() {
                     | AdventureEventKind::Boarded { .. }
                     | AdventureEventKind::Landed { .. }
                     | AdventureEventKind::MessageRead { .. }
+                    | AdventureEventKind::QuestShown { .. }
+                    | AdventureEventKind::QuestCompleted { .. }
                     | AdventureEventKind::BoatRemoved { .. }
                     | AdventureEventKind::ObjectFlagged { .. }
                     | AdventureEventKind::ObjectFreed { .. }

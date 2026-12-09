@@ -291,7 +291,10 @@ impl CalendarParams {
     pub fn weekday(self, day: u32) -> Weekday {
         let since = day.saturating_sub(1) % u32::from(self.week_days.get());
         // Below `week_days`, a `u8`.
-        Weekday(u8::try_from(since).unwrap_or(u8::MAX).saturating_add(1))
+        Weekday {
+            weekday: u8::try_from(since).unwrap_or(u8::MAX).saturating_add(1),
+            day,
+        }
     }
 }
 
@@ -299,31 +302,50 @@ impl CalendarParams {
 /// 1): the game's calendar's ([`CalendarParams::weekday`]), an input of
 /// [`crate::AdventureState::apply`] beside the visitor's stream, not a copy in the adventure's
 /// state (one fact, one place). The Idol of Fortune's and the Temple's amounts are by it
-/// (ADV-BON-002).
+/// (ADV-BON-002). Since E12 T15a it also carries the game's day's number, from 1 ([`Self::day`]),
+/// which a quest's deadline reads (ADV-QST-006; ADR-0017 point 6, E12 decision 52).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct Weekday(u8);
+pub struct Weekday {
+    /// The day of the week, from 1.
+    weekday: u8,
+    /// The game's day, from 1.
+    day: u32,
+}
 
 impl Weekday {
-    /// The week's first day.
-    pub const FIRST: Self = Self(1);
+    /// The week's first day, the game's first.
+    pub const FIRST: Self = Self { weekday: 1, day: 1 };
 
-    /// The day `day` of the week, from 1; `None` for 0.
+    /// The day `day` of the week, from 1, in the game's first week (so the game's day `day`);
+    /// `None` for 0.
     pub const fn new(day: u8) -> Option<Self> {
-        if day >= 1 { Some(Self(day)) } else { None }
+        if day >= 1 {
+            Some(Self {
+                weekday: day,
+                day: day as u32,
+            })
+        } else {
+            None
+        }
     }
 
-    /// The day, from 1.
+    /// The day of the week, from 1.
     pub const fn get(self) -> u8 {
-        self.0
+        self.weekday
+    }
+
+    /// The game's day, from 1 (E12 T15a: a quest's deadline, ADV-QST-006).
+    pub const fn day(self) -> u32 {
+        self.day
     }
     /// The day's place in a kind's week of amounts, from 0 ([`ObjectKind::Bonus`]'s `days`): a
     /// part with a bonus kind has at most [`BONUS_DAYS`] days a week (its check), so a later day
     /// takes the last place.
     pub(crate) const fn index(self) -> usize {
-        if self.0 as usize > BONUS_DAYS {
+        if self.weekday as usize > BONUS_DAYS {
             BONUS_DAYS - 1
         } else {
-            self.0 as usize - 1
+            self.weekday as usize - 1
         }
     }
 }
