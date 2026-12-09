@@ -149,8 +149,11 @@ fn slips(rules: &GameRuleset) -> bool {
 /// without AI-QUIRK-1 a Lighthouse's share of the goal to flag every mine (survey §5.5 #6); v20
 /// (T5b): the victory town's hold at a visit (its points 0, the exchange, the garrison's merge and,
 /// with AI-QUIRK-1, its emptying: survey §5.5 #26), and a flight's stretch ending up off the
-/// visitable tile of an object not visited from above, where the engine now stands the hero (F4).
-pub const POLICY_VERSION: u32 = 20;
+/// visitable tile of an object not visited from above, where the engine now stands the hero (F4);
+/// v21 (T5f2): without AI-QUIRK-1 an army exchange's value nets the stacks its shed moved out
+/// (survey §5.5 #87), so a colleague whose exchange ends where it began is not met again;
+/// `faithful` as before.
+pub const POLICY_VERSION: u32 = 21;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream
