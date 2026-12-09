@@ -5116,6 +5116,7 @@ is `h3_game`'s `town::grail::carrier`: the visitor, else the garrison hero, that
 an ally's visitor counts by `TWN-QUIRK-36`, the original's in every profile until T83b's flag
 (`TWN-STUB-27`). The ban is `town_setup`'s input `grail_banned` (`town::grail_banned` of the
 setup's victory), the record's `grail` buildings forbidden from the start.
+**As built at T83b** (decision 312): the owner's bonuses are `h3_towns::owner_bonuses` (each kind's largest among a town's buildings ever built, the first in the record's order; the part's derived set `owners` tested first) and `h3_game`'s `town::grail::owner_bonuses` (the largest over the player's towns in `TownId` order, the first such town's building as the label), passed as `h3_heroes::BattleBonuses`' `town_morale` and `town_luck` by `GameState::battle_hero` (the hero on the map's or the garrison hero's owner), the facts (`FactsInputs` holds them) and the computer's `own_morale_and_luck`. `TWN-QUIRK-36`'s flag `quirk.town.grail_any_visitor` is `QuirkFlag(86)` (#1574), read by `town::grail::any_visitor` (`TWN-STUB-27` lifted).
 
 ### 151. The Grail elsewhere (HER-ART-004 amended; `TWN-QUIRK-30`, `-34`)
 

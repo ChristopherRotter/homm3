@@ -4,6 +4,12 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
 
 ## Working in the adventure lane's crates
 
+- **A queued task may be under way on its branch already** (E09 T83b): a sub-task pushed to
+  `town/<task>` without a pull request is in that branch's HANDOFF only, while `master`'s still
+  says the task is next (T83a was redone by a second session until the push was refused). Before
+  planning, `git ls-remote origin 'refs/heads/town/*'`; if the task's branch exists, read its
+  HANDOFF and queue (its commits win).
+
 - **Never build `xtask` of another worktree into the main clone's target dir** (E09 T26a1): the
   binary keeps its worktree's root, so a later `cargo xtask` in the clone runs every step
   (verify, bench-check, check-docs) on the other tree without a word. Run a worktree's `xtask`

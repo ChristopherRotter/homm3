@@ -9627,3 +9627,58 @@ computer was connected at the start: 57 files of `original-data/` staged (the sk
   `h3-files` and `h3-cli` tested apart.
 - Versions: the protocol v130 (the next at the merge). Ids: decisions next 312, quirks next
   `TWN-QUIRK-37` (`-34` unused), stubs `TWN-STUB-28`, questions `TWN-Q51`.
+
+### T83b — the Grail buildings' morale and luck; the flag; the branch's pull request (2026-12-09)
+
+One session, the user present; branch `town/e09-t83` continued, `cross-lane` (decision 309's
+consent: `h3-heroes`, `h3-adventure`'s bonuses, `h3-game`'s battle, facts and computer, `h3-protocol`;
+the goldens). Starting point: CI's green run on `master` a80976a and the setup's `test` step on it
+(stopped in coverage by a VM restart). 57 files of `original-data/` staged from the user's PC.
+
+- **A false start.** The session read `master`'s HANDOFF (T83 next) and built a second T83a before
+  its push was refused: T83a was on `town/e09-t83` since the morning, unmerged. Nothing of the
+  duplicate was kept; its one finding (where `battle_end` takes the Grail) was T83a's too. The
+  trap is in `TRAPS.md` (check the remote for the task's branch before planning).
+- **The cut** (decision 312, `AskUserQuestion`): T83b whole; sub-agents for the re-hash and the
+  re-recording (the user: "use subagents where it makes sense").
+- **The flag** (`shared/e09-t83b`, #1574, CI green): `quirk.town.grail_any_visitor`
+  (`GRAIL_ANY_VISITOR`, `QuirkFlag(86)`: E12 T13b took 85), on in `faithful`; `faithful`'s core
+  hash `0x0fade538de3250ff` → `0xd73c5ec87b1153bf` (`strict-fixed`'s unchanged); 165 goldens' header,
+  both bots' records' `engine.core`, `h3-server`'s pin; the harvester's profiles and
+  `packs/base/core.toml` (`--check` with the original data); ADR-0013 point 14.6 (decision 310)
+  and ADR-0028 point 2 (decision 311) amended; the battle, AI, server and adventure lanes' inboxes.
+  Merged into the branch (stacked); the branch reads it in `town::grail::any_visitor` (the carrier
+  and the listing, once a listing; `TWN-STUB-27` lifted); `grail_building.rs`' ally's Grail with the
+  flag on (taken) and off (passed over, `NoGrail`, nothing listed).
+- **The morale and luck** (TWN-GRB-002): `h3_towns::owner_bonuses` (each kind's largest among a
+  town's buildings ever built, the first in the record's order; the part's derived set `owners`);
+  `h3_heroes::TownBonus` and `BattleBonuses`' `town_morale`, `town_luck` (effects with
+  `EffectSource::Building`, after the visits'); `h3_game`'s `town::grail::owner_bonuses` (the
+  largest over the player's towns in `TownId` order, the first such town's building the label;
+  none without a player); `GameState::battle_hero` takes the rules and its hero's owner's;
+  `facts::own_facts`, `facts_from` and `FactsInputs` (which holds them: `of`, `is_of` take the
+  rules; `h3-protocol`'s session and fold test); the computer's `own_sides` (CPU-ART-003;
+  AI-STUB-17 narrowed to the Necromancy share's cap, its marker moved to `room`); GAM-HER-005
+  and CPU-ART-003 amended. Tests: `owner.rs`, the hero model's bonuses test, `owner_bonus.rs`.
+- **`master` merged** (a80976a: E24 M8 T3e1 took protocol v130): the branch's `NoGrail` is
+  **protocol v131**; the inboxes' notes kept side by side.
+- **The goldens moved** (a sub-agent, skill `homm3-rerecord-replays`): `e09-towns-36` gives red's
+  "Haven" the Grail building from the start, so red's heroes fight at +2 morale. `towns-s173-d21`,
+  `towns-s3435-d21` and `towns-visitor-s1` re-recorded from their commands (only checkpoints inside
+  red's battles moved); `towns-s1702-d21`'s commands broke at 96 (a good-morale turn in hero 6's
+  day-7 siege of the Tower, commands 70 to 367): that battle re-played with uniform random legal
+  commands of seed 32 (the first whose battle ends as before and whose later commands apply; the
+  battle AI's for both sides made hero 6 win and lost blue the game on day 19), 408 commands for
+  587, day 22, the day-16 and day-20 battles as before. Both bots' reports regenerate identical.
+- **Checks**: the scoped verify with the original data on the morale commit: every step but
+  `check-lane` (`cross-lane`), coverage (one region of the new code, the no-player branch, then
+  tested; the others `master`'s: `h3-game`'s `facts.rs` 239 to 296, covered by `h3-protocol`'s
+  tests, and `setup.rs` 953) and determinism (the goldens above, then re-recorded); bench-check
+  green, no workload re-baselined (`manage-army-12` +1.69 %, `legal-towns-36` +1.52 % with T83a's
+  listing, `siege-towns-36` +0.71 %, the rest within ±1.2 %); original-data. After the
+  re-recording: `h3-cli`'s replay tests, `h3-sim`, `h3-protocol`, `h3-server`, `h3-files`,
+  `h3-ffi`. The flag's branch: fmt, clippy, `h3-content`, `h3-harvest`, `h3-pack`, `h3-server`
+  record, every replay, `check-lane --cross-lane`.
+- Versions: protocol v131 (the next at the merge), the quirk registry's 87 positions. Ids:
+  decisions next 313, quirks next `TWN-QUIRK-37`, stubs `TWN-STUB-28` (27 lifted), questions
+  `TWN-Q51`.

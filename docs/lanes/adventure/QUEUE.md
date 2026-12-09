@@ -14,6 +14,18 @@ A-68's creature test; ADV-QST-001, -002, -009; tests by setup (no class typed). 
 
 ## Inbox
 
+- 2026-12-09 (the town lane, E09 T83b, `town/e09-t83`, `cross-lane` with the user's consent, E09
+  decisions 309, 312; **changed in your crates, for your review; nothing to do**): TWN-GRB-002, the
+  Colossus' and the Spirit Guardian's +2 for every hero of their owner: `h3_heroes::BattleBonuses`
+  gained `town_morale` and `town_luck` (`TownBonus`, effects with `EffectSource::Building` after the
+  visits'; `HeroBonuses::battle` gives none: use `..BattleBonuses::NONE` in a literal);
+  `GameState::battle_hero` takes the rules and adds its owner's (`town::grail::owner_bonuses`);
+  `h3_game::FactsInputs::of` and `is_of` take the rules and hold what the player's towns give.
+  `e09-towns-36` gives red's "Haven" the Grail building, so four of your goldens on it were
+  re-recorded (`towns-s173-d21`, `-s3435-d21`, `towns-visitor-s1` from their commands;
+  `towns-s1702-d21`'s day-7 siege re-played with random legal commands of seed 32, 408 commands for
+  587).
+
 - 2026-12-09 (the town lane, E09 T83b, `shared/e09-t83b`, `cross-lane` with the user's consent, E09
   decisions 310, 311; **for your review, nothing to do**): a fix-optional quirk flag
   `quirk.town.grail_any_visitor` (`GRAIL_ANY_VISITOR`, `QuirkFlag(86)`, the registry's 87 positions;
