@@ -1760,6 +1760,18 @@ pub struct ArmyTold {
     pub army: Vec<ArmyStack>,
 }
 
+/// An own hero's details as the session tells them after a command (v130, E24 M8 T3e1;
+/// `ServerMessage::GameDetails`; `SRV-STUB-7`, `-8` lifted, `-6` an own hero's part): a hero of
+/// the player's whose details changed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DetailsTold {
+    /// The hero.
+    pub hero: u16,
+    /// Its details now.
+    pub details: HeroDetails,
+}
+
 /// A part of the meeting's ally's hero as the visitor's owner sees it while the meeting is open
 /// (`h3_game::MeetingPart`; GAM-TEM-003, protocol v89): told after its `MeetingOpened`, in this
 /// order, so that they fold into the hero's [`HeroInfo`] details and army whole; the meeting's

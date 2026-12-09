@@ -2292,6 +2292,20 @@ pub enum ServerMessage {
         /// The heroes whose armies changed, by hero.
         armies: Vec<game::ArmyTold>,
     },
+    /// The player's own heroes' details that changed (E24 M8 T3e1, v130; `SRV-STUB-7`, `-8`
+    /// lifted, `-6` for an own hero): each hero of its own whose details are not what they were
+    /// when the player was last told (by this message or a snapshot), a hero new to it with its
+    /// details, by hero in order, each whole: what no event carries (the spell points a new day
+    /// restores, where an added artifact lands, the levels a level-up's answer last offered
+    /// Wisdom and a magic school at). Right after its `GameArmies` (or where that would be), before
+    /// a battle's opening `Snapshot` and the turns. The viewer puts each into its hero's
+    /// `HeroInfo::details` ([`game::GameObservation::details_told`]).
+    GameDetails {
+        /// The viewer's message number.
+        n: u32,
+        /// The heroes whose details changed, by hero.
+        details: Vec<game::DetailsTold>,
+    },
     /// The player may act in the whole game (E16 M5 T5a, v39): its legal commands but its moves
     /// (`h3_game::legal_commands`: in its turn, an open decision's answers, its battle side's
     /// commands while that side is to act, also outside its turn). Sent when the game starts and

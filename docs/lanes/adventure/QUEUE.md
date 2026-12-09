@@ -14,6 +14,16 @@ A-68's creature test; ADV-QST-001, -002, -009; tests by setup (no class typed). 
 
 ## Inbox
 
+- 2026-12-09 (the map-client lane, E24 M8 T3e1, `map-client/e24-m8-t3e1`, `cross-lane` with the
+  user's consent; **changed in your crate, for your review; nothing to build**):
+  `h3_game::FactsInputs::details` (each own hero's details with the hero, in the state's order:
+  T3c's inputs already held them). The server's session tells each player its heroes' details
+  after a command when they changed (protocol v130, `GameDetails`, design-m8 §8.15), so a day's
+  regain needs no `SetSpellPoints` for an own hero, `AddArtifact` no place and `LevelGained` no
+  offered levels for a client's fold (`SRV-STUB-7`, `-8` lifted; SRV-Q27 (2)'s items for them are
+  done this way). `SRV-STUB-6` stays for a tavern's heroes (a pool's hero back below its
+  maximum), `SRV-STUB-10` for a flagged object's production and boat tile.
+
 - 2026-12-09 (the map-client lane, E24 M8 T3d, `map-client/e24-m8-t3d`, `cross-lane` with the
   user's consent; **changed in your crate, for your review; nothing to build**):
   `h3_game::FactsInputs::armies` (each own hero's army with the hero, in the state's order: T3c's

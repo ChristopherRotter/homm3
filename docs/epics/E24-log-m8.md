@@ -644,3 +644,44 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   and every sequence the same); the scoped verify (map-client, with the original data; `check-lane`
   by design), `check-lane --cross-lane` and `cargo check --workspace --all-targets`; no bench
   workload runs the whole game's session; the pull requests' CI.
+
+### M8 T3e1 — an own hero's details over the wire (2026-12-09)
+
+- **The cut** (the user at T3e's start, 2026-12-09; design §8.15): offered T3e1 (the details:
+  `SRV-STUB-6`'s own heroes, `-7`, `-8`) with `-10` deferred until a view needs it, or T3e1 then
+  T3e2, or all four in one: **T3e1 now, `-10` deferred**; the shape (offered: the session frame as
+  T3c's and T3d's, or the adventure lane's events carrying them): **the session frame**; the tavern
+  pool's spell points (offered: left under a narrowed `-6`, or told too): **left**. One
+  `cross-lane` pull request and its `shared/` line in `06-security.md`. The original data staged at
+  the session's start before the user's PC left (the PC's repo a day behind GitHub: T3d merged);
+  the clients' baseline was CI's (`verify-once.sh clients`: only the light gates). The sandbox's VM
+  restarted once during the setup (re-run).
+- **Built** (design §8.15; protocol v130): `h3_game::FactsInputs::details`;
+  `ServerMessage::GameDetails`, `wire::game::DetailsTold`, `map::game::details_changed`, the
+  session's frame from T3c's kept inputs right after the `GameArmies`' place;
+  `GameObservation::details_told`; the hot seat's `Seat::fold`, `Told::Ended` and the host's
+  projection after a battle retired (`Told` keeps `Frame` alone); the record player's
+  `engine::played` folds it. `SRV-STUB-7`, `-8` lifted, `-6` narrowed to a tavern's heroes
+  (`docs/stubs.toml`, the fold's comments, the fold test's parts).
+- **Agent decisions** (change freely): the names (`GameDetails`, `DetailsTold`, `details_told`,
+  `details_changed`); every change of an own hero's details told whole (as T3d's armies); the frame
+  right after the armies'; details told to a hero the view holds without them set (a hero not held
+  ignored); the tavern part compared whole (no golden replay meets `-6`'s case, so the gate allows
+  no stub on it; the fold's `DayStarted` names the stub); the hot seat's view check leaving out the
+  fold's open stubs (`SRV-STUB-4`, `-10`, `-11`); a record's pickup's skills left the tables', as
+  worn (the `GameDetails` after it not read there).
+- **Tests:** `h3-protocol`: `game_fold.rs` (the spell points, artifacts and offered levels parts
+  exact over the golden replays, their stubs gone; the harness tells the details as the session
+  does; `the_fold_takes_an_own_hero_s_details_whole`), `game_session.rs` (every `GameDetails` where
+  an own hero's details changed and nowhere else, in its place: 769 frames, 1 225 heroes),
+  `game_bounds.rs` and `game_mutation.rs` (the frame bounded and folded), `wire.rs` (its round
+  trip); `h3-server`: `tests/record.rs`. The map client: the hot seat's guards' rest test (each of
+  its six kinds' views after the battle, its rest and its level-ups the engine's but for the open
+  stubs; the axe taken told in a `GameDetails`); `views_are_the_engine_s` without `Told::Ended`
+  (the guards' question test's mine had shown `-10`'s production).
+- **Checks:** `h3-protocol`, `h3-server` and `h3-game` tested, clippy on them; the clients'
+  `check.sh` (`verify-once.sh clients`: every gate, coverage 100 %); Judgement Day's pinned game
+  with the installation (its hash unchanged); `h3map.py drawn` (56 situations and 156 sequences
+  the same); the scoped verify (map-client, with the original data; `check-lane` by design),
+  `check-lane --cross-lane` and `cargo check --workspace --all-targets`; no bench workload runs the
+  whole game's session; the pull requests' CI.

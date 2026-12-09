@@ -15,10 +15,10 @@
 //!   each that may act its turn), a `GameClock` the seat's clock. Each seat's messages are
 //!   numbered from 1 without a gap; a gap is an error. A battle's own `Snapshot` is numbered but
 //!   not folded: the battle is its battle seat's (below), the view's `battle` stays none and its
-//!   events change nothing but the battle's end (`GameObservation::fold`); at the end of a human's
-//!   own battle its view is the engine's projection again ([`Told::Ended`]: the fold keeps a
-//!   battle's spoils and its level-ups' offered levels as they were, `SRV-STUB-7`, `-8`; its
-//!   survivors come with the `GameArmies` since E24 M8 T3d).
+//!   events change nothing but the battle's end (`GameObservation::fold`); after a human's own
+//!   battle its view is its frames' alone (its survivors from the `GameArmies` since E24 M8 T3d,
+//!   its spoils and level-ups from the `GameDetails` since T3e1; before, the engine's projection
+//!   replaced it there).
 //! - **The turn:** the human who may act ([`HotSeat::turn`]: the one whose level-up holds the
 //!   game, a battle's defender that won outside its turn, else the one whose turn runs; in its
 //!   battle its legal commands are the battle's), read from the seats' own views since E24 M8 T1b
@@ -123,9 +123,8 @@ pub struct Seat {
     pub human: bool,
     /// A human's name in the hot seat (its colour's), if the shell gave one.
     pub name: Option<String>,
-    /// Its view, every frame it was told folded in; none before its first snapshot. At the end
-    /// of a battle of its the engine's projection again (E24 M5 T6a; since E24 M8 T3d for a
-    /// battle's spoils and level-ups, `SRV-STUB-7`, `-8`).
+    /// Its view, every frame it was told folded in; none before its first snapshot (since E24 M8
+    /// T3e1 after its battles too: their survivors, spoils and level-ups told).
     pub view: Option<GameObservation>,
     /// The commands it may give now, as its last `GameTurn` listed them; none when it may not act.
     pub legal: Option<Vec<GameCommand>>,
@@ -214,6 +213,13 @@ impl Seat {
             ServerMessage::GameArmies { armies, .. } => {
                 let unready = unready(self.colour);
                 self.view.as_mut().ok_or(unready)?.armies_told(&armies);
+            }
+            // E24 M8 T3e1 (v130): its own heroes' details that changed, which no event carries
+            // whole (a new day's spell points, an added artifact's place, a level-up's offered
+            // levels).
+            ServerMessage::GameDetails { details, .. } => {
+                let unready = unready(self.colour);
+                self.view.as_mut().ok_or(unready)?.details_told(&details);
             }
             ServerMessage::GameTurn { legal, .. } => self.legal = Some(legal),
             ServerMessage::GameClock { clock, .. } => self.clock = Some(clock),
@@ -306,6 +312,7 @@ fn number(message: &ServerMessage) -> Option<u32> {
         | ServerMessage::GameDecision { n, .. }
         | ServerMessage::GameFacts { n, .. }
         | ServerMessage::GameArmies { n, .. }
+        | ServerMessage::GameDetails { n, .. }
         | ServerMessage::GameTurn { n, .. }
         | ServerMessage::GameAccepted { n, .. }
         | ServerMessage::GameRejected { n, .. }
@@ -980,34 +987,15 @@ impl<'r> HotSeat<'r> {
     }
 
     /// What the host told folded into the players' seats, in order; a human's battle's kept from
-    /// its start (E24 M5 T6a, [`HotSeat::keep`]); a human's view after the battle held ended the
-    /// engine's projection again ([`Told::Ended`]: E24 M5 T6a, *provisional*; both, a battle of
-    /// two, E24 M5 T6c), since the fold keeps a battle's spoils and its level-ups' offered levels
-    /// as they were (`SRV-STUB-7`, `-8`; its survivors since E24 M8 T3d from the `GameArmies`): the
-    /// view left at the turn's end then starts the next turn right; its map's pictures the seat's
-    /// as told (the projection has none: E24 M8 T2b3a).
+    /// its start (E24 M5 T6a, [`HotSeat::keep`]), closed at its end. A human's view after its
+    /// battle is its frames' alone since E24 M8 T3e1 (its survivors from the `GameArmies`, its
+    /// spoils and level-ups from the `GameDetails`), as a client of a server's: from E24 M5 T6a to
+    /// M8 T3d the engine's projection replaced it there (`Told::Ended`).
     ///
     /// # Errors
     /// A frame is not a player of the game's; it does not fold.
     fn deliver(&mut self, told: Vec<Told>) -> Result<(), String> {
-        let mut ended = Vec::new();
-        for told in told {
-            let (to, message) = match told {
-                Told::Frame(to, message) => (to, message),
-                Told::Ended(player, mut view) => {
-                    if let Some(at) = ended.iter().position(|&p| p == player) {
-                        ended.swap_remove(at);
-                        // The pictures as the seat was told them (E24 M8 T2b3a): the engine's
-                        // projection has none, the frames of the same call brought its tiles.
-                        let seat = &mut self.seats[player.index()];
-                        if let Some(told) = seat.view.take() {
-                            view.adventure.pictures = told.adventure.pictures;
-                        }
-                        seat.view = Some(view);
-                    }
-                    continue;
-                }
-            };
+        for Told::Frame(to, message) in told {
             let seat = self.seats.get(to.index());
             let seat = seat.ok_or_else(|| format!("a frame for player {}, no seat", to.index()))?;
             if seat.human {
@@ -1016,7 +1004,6 @@ impl<'r> HotSeat<'r> {
                     && let Some(fight) = self.fight.as_mut().filter(|f| f.holds(to))
                 {
                     fight.open = false;
-                    ended.push(to);
                 }
             }
             self.told[to.index()].push(message.clone());
@@ -1292,10 +1279,27 @@ pub(crate) mod tests {
             assert_eq!(hot.since(seat.player, None).unwrap().0, record);
             let observed = observe(hot.state(), rules, Viewer::Player(seat.player));
             // The map's pictures are the session's alone (E24 M8 T2b3a; [`told_as_the_file`]
-            // checks them); since E24 M8 T3c an own hero's facts are told (`GameFacts`).
+            // checks them); since E24 M8 T3c an own hero's facts are told (`GameFacts`). Since E24
+            // M8 T3e1 a view after its battle is its frames' too, so the parts the fold leaves as
+            // they were are left out, as the protocol's fold test leaves them: what a new owner's
+            // team sees of a flagged object (`SRV-STUB-10`), what a visit tells the visitor's
+            // owner (`SRV-STUB-4`), a Cartographer's type (`SRV-STUB-11`).
             let unpictured = |view: &GameObservation| {
                 let mut view = view.clone();
                 view.adventure.pictures = Pictures::default();
+                for object in &mut view.adventure.objects {
+                    (object.production, object.boat_tile) = (None, None);
+                }
+                for hero in &mut view.adventure.heroes {
+                    if let Some(own) = &mut hero.own {
+                        own.marks.clear();
+                    }
+                }
+                for hero in &mut view.adventure.garrison_heroes {
+                    hero.own.marks.clear();
+                }
+                view.adventure.known.clear();
+                view.adventure.bought.clear();
                 view
             };
             assert_eq!(
@@ -1861,8 +1865,8 @@ pub(crate) mod tests {
         assert_eq!(hot.decision(red), None);
         views_are_the_engine_s(&hot, &rules);
         assert_eq!(hot.returned(), Some(red));
-        // E24 M8 T2b3a: the view after the battle (the engine's projection) keeps the pictures
-        // it was told.
+        // E24 M8 T2b3a: the view after the battle keeps the pictures it was told (since E24 M8
+        // T3e1 its frames' alone).
         told_as_the_file(&hot, &file.0);
         assert_eq!((hot.fighting(), hot.battle().is_some()), (None, false));
         assert!(hot.serve(&mut seat).is_err());
@@ -2799,6 +2803,22 @@ pub(crate) mod tests {
             fight(&mut seat, |s| hot.serve(s).unwrap(), strike);
             assert_eq!(hot.returned(), Some(red), "{name}");
             level_ups(&mut hot, red);
+            // E24 M8 T3e1: the view after the battle, its rest and its level-ups is the seat's
+            // frames' alone, the engine's but for the fold's open stubs; the artifact taken told
+            // with its hero's details (`GameDetails`, `SRV-STUB-7` lifted).
+            views_are_the_engine_s(&hot, &rules);
+            if name == "artifact" {
+                let told = hot.told[red.index()].iter().rev().find_map(|m| match m {
+                    ServerMessage::GameDetails { details, .. } => {
+                        details.iter().find(|d| d.hero == ours)
+                    }
+                    _ => None,
+                });
+                let has = |d: &h3_protocol::wire::game::HeroDetails| {
+                    (d.worn.iter().flatten().chain(&d.backpack)).any(|a| a.artifact == 7)
+                };
+                assert!(told.is_some_and(|t| has(&t.details)), "{told:?}");
+            }
             let visit = laid_out(&hot, red, &bytes);
             let spoils = visits::spoils(&visit, class);
             assert!(spoils.as_ref().is_some_and(rest), "{name}: {spoils:?}");

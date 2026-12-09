@@ -1006,6 +1006,37 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 ],
             }],
         },
+        // E24 M8 T3e1 (v130): an own hero's details that changed.
+        ServerMessage::GameDetails {
+            n: 15,
+            details: vec![game::DetailsTold {
+                hero: 5,
+                details: game::HeroDetails {
+                    hero_type: 2,
+                    level: 7,
+                    experience: u32::MAX,
+                    offered: game::OfferLevels {
+                        wisdom: 6,
+                        school: 7,
+                    },
+                    primary: [3, 2, 1, u8::MAX],
+                    skills: vec![game::SkillLevel { skill: 7, level: 3 }],
+                    worn: vec![
+                        None,
+                        Some(game::Artifact {
+                            artifact: 1,
+                            spell: Some(15),
+                        }),
+                    ],
+                    backpack: vec![game::Artifact {
+                        artifact: 4,
+                        spell: None,
+                    }],
+                    spells: vec![15, 16],
+                    mana: u16::MAX,
+                },
+            }],
+        },
         // E16 M5 T16 (v58): a player's clock.
         ServerMessage::GameClock {
             n: 7,

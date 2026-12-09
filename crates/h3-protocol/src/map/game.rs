@@ -44,10 +44,10 @@ use crate::wire::WireU64;
 use crate::wire::game::{
     Adventure, AdventureReveal, AltarItem, AltarStack, AltarWindow, Amount, ArmyStack, ArmyTold,
     Artifact, ArtifactSale, Boat, Bonuses, Choice, ChoiceKind, Conditions, Decision, Defeat,
-    DefeatReason, EndReason, Formation, GameObservation, GameResult, GameReveal, Garrison,
-    GarrisonHero, GarrisonStack, Goal, GoalKind, Guards, GuardsSeen, GuildHero, GuildPart,
-    GuildPlayer, GuildRanking, GuildRow, Handicap, HeroDetails, HeroFacts, HeroInfo, HeroLook,
-    HeroLooks, HillFortRow, HillFortState, HillFortWindow, Hire, HireCreature, HireSeen,
+    DefeatReason, DetailsTold, EndReason, Formation, GameObservation, GameResult, GameReveal,
+    Garrison, GarrisonHero, GarrisonStack, Goal, GoalKind, Guards, GuardsSeen, GuildHero,
+    GuildPart, GuildPlayer, GuildRanking, GuildRow, Handicap, HeroDetails, HeroFacts, HeroInfo,
+    HeroLook, HeroLooks, HillFortRow, HillFortState, HillFortWindow, Hire, HireCreature, HireSeen,
     HireTarget, HiredPart, Known, KnownObject as WireKnownObject, LevelUp, Loss, LossKind,
     LostView, Lot, MapGarrison, MapHero, MarketScreen, MarketSeen, MarketWindow, MeetingPart,
     Monster, Month, ObeliskCount, Object, ObjectRef, Offer, OfferKind, OfferLevels, OwnLook,
@@ -112,6 +112,33 @@ pub fn armies_changed(last: &h3_game::FactsInputs, now: &h3_game::FactsInputs) -
         .map(|(hero, stacks)| ArmyTold {
             hero: hero.raw(),
             army: army(stacks),
+        })
+        .collect();
+    // A hero's id is unique (ADR-0003 §9).
+    let _ = h3_kernel::order::sort_by_unique_key(&mut told, |t| t.hero);
+    told
+}
+
+/// What a player is told of its own heroes' details (E24 M8 T3e1; `SRV-STUB-7`, `-8` lifted,
+/// `-6` an own hero's part): from `last`, what its heroes' facts were made of when it was last
+/// told, to `now`, what they are made of now (`h3_game::FactsInputs::details`), each own hero of
+/// `now` whose details are not its details in `last` (a hero new to it with its details), on the
+/// wire, by hero; none for a hero whose details the store lacks (as `observe` gives none).
+pub fn details_changed(
+    last: &h3_game::FactsInputs,
+    now: &h3_game::FactsInputs,
+) -> Vec<DetailsTold> {
+    let was = |hero| {
+        last.details()
+            .find(|&(h, _)| h == hero)
+            .and_then(|(_, details)| details)
+    };
+    let mut told: Vec<DetailsTold> = (now.details())
+        .filter_map(|(hero, details)| details.map(|details| (hero, details)))
+        .filter(|&(hero, details)| was(hero) != Some(details))
+        .map(|(hero, details)| DetailsTold {
+            hero: hero.raw(),
+            details: hero_details(details),
         })
         .collect();
     // A hero's id is unique (ADR-0003 §9).

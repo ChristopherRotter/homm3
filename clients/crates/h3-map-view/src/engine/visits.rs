@@ -52,8 +52,9 @@
 //!   record does not tell (a part the hero does not get) is MCL-Q54's.
 //! - **An artifact picked up** (R2-6): the primary skills of the artifact the record's
 //!   `AddArtifact` adds (the tables' `artifact_skills`, as Part A's), on its window, taken as worn
-//!   (*provisional*: where it lands the record does not tell, SRV-STUB-7). Since E24 M6 T3a
-//!   (MCL-Q65) a record's alone: play's status takes the engine's facts after the pickup.
+//!   (*provisional*: a record before protocol v130 does not tell where it lands; since E24 M8
+//!   T3e1 its `GameDetails` after the visit do, folded into the view but not read here). Since E24
+//!   M6 T3a (MCL-Q65) a record's alone: play's status takes the engine's facts after the pickup.
 //! - **A dwelling of class 20** (R2-5): its hire tells nothing (not built: ADVEVENT 36 and its
 //!   names).
 //! - **A flag in its owner's colour** (the reviewers' R3-1, R3-4): the record's `ObjectFlagged`
@@ -1391,7 +1392,8 @@ impl Kept {
 /// `object_at` is given the visit), told
 /// ([`told`]) with its hero named by `name` (by its type), in the record's order, one a visit; a
 /// record's artifact's pickup with the artifact's primary skills (`art`'s `artifact_skills`, taken
-/// as worn: SRV-STUB-7; live, since E24 M6 T3a, none: play's status takes the engine's facts,
+/// as worn, *provisional*: a record's `GameDetails` since E24 M8 T3e1 tell where it landed, not read
+/// here; live, since E24 M6 T3a, none: play's status takes the engine's facts,
 /// `crate::finds::Gain::shown`); a visit on no object, or that tells nothing, left out. Since E24
 /// M5 T4b (live, design §5.27: `open` given, none for a record) a visit whose walk `open` names
 /// asks the question of the decision the host held open there ([`live`]): with no answer yet every

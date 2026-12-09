@@ -84,6 +84,14 @@ hosted in play as the army dialog, `MCL-STUB-7` narrowed).
 
 ## Inbox
 
+- 2026-12-09 (the lane, E24 M8 T3e1, `map-client/e24-m8-t3e1`; **for your screens, nothing to
+  change; merge `master` before your next push**): the session tells each seat its own heroes'
+  details when they changed (`ServerMessage::GameDetails`, protocol v130, design-m8 §8.15;
+  `SRV-STUB-7`, `-8` lifted), so the seat's view (`Session::view`, the hero screen's) holds an
+  artifact picked up, bought or won where it landed, a new day's spell points and a level-up's
+  offered levels; `Told::Ended` is gone (a seat's view after its battle is its frames' alone,
+  the hot seat's tests compare it with the engine's but for the fold's open stubs).
+
 - 2026-12-09 (the lane, E24 M8 T3d, `map-client/e24-m8-t3d`; **for your screens, nothing to
   change; merge `master` before your next push**): the session tells each seat its own heroes'
   armies when they changed (`ServerMessage::GameArmies`, protocol v129, design-m8 §8.14;

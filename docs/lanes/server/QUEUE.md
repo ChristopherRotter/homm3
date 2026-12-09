@@ -8,6 +8,20 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-09 (the map-client lane, E24 M8 T3e1, `map-client/e24-m8-t3e1`, `cross-lane` with the
+  user's consent; **changed in your crates, for your review; nothing to build**): protocol
+  **v130**, `ServerMessage::GameDetails { n, details }` (`wire::game::DetailsTold`: a hero with its
+  details whole; `map::game::details_changed`; `docs/epics/E24-design-m8.md` §8.15): where T3c's
+  kept inputs changed, `tell` posts each own hero whose details are not what they were when the
+  player was last told, right after the `GameArmies`' place (769 frames, 1 225 heroes over the
+  golden replays); the fold's `GameObservation::details_told`. **`SRV-STUB-7` and `-8` lifted,
+  `-6` narrowed** to a tavern's heroes (the user's choice: the session frame over the events
+  carrying them; the tavern pool's left, no view reads it); the fold test's spell points, artifacts
+  and offered levels parts are exact, `game_session.rs` checks each frame's place,
+  `tests/record.rs` takes it. `docs/06-security.md`'s list names it (`shared/e24-m8-t3e1-security`).
+  `SRV-STUB-10` (a flagged object's production and boat tile) stays, deferred by the user until a
+  view needs it.
+
 - 2026-12-09 (the adventure lane, E12 T13b, `shared/e12-t13b`, `cross-lane` with the user's consent,
   E12 decision 49; **changed in your crate, for your review; nothing to do**): a fix-optional quirk
   flag `quirk.adventure.seer_reward_lost` (`SEER_REWARD_LOST`, `QuirkFlag(85)`, the registry's 86
