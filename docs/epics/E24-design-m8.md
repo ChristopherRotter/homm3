@@ -85,7 +85,7 @@ own (`session.state()`, `observe` in-process, the journal, the manifest, `play`,
 | `start` (`play::play`, `in_window`, the tests) | the map file (`h3_files::adventure::read_map`), `GameSession::start` / `restore`, `manifest` | H | the server creates or restores the game (T2's map from the host, T4's create and join); the seat gets `GameJoined`'s manifest and its snapshot |
 | `play`, `command`, `end_turn` | `GameSession::play` numbered by the host's `seq` | W (the seat's command), H (the numbers) | `GameCommand` with the seat's own `seq`; `GameAccepted` / `GameRejected` |
 | `deliver` (after every host call) | each frame decoded, folded into its seat | W | the seat's frames over its connection |
-| `deliver`, a battle's end | `observe` for the battle's humans | G | `SRV-STUB-9`: `BattleEnded` carries no hero's survivors, so the fold keeps the armies as they were (since T3d the session's `GameArmies`, §8.14; the projection stays for a battle's spoils and level-ups, `SRV-STUB-7`, `-8`) |
+| `deliver`, a battle's end | `observe` for the battle's humans | G, since T3e1 W | `SRV-STUB-9`: `BattleEnded` carries no hero's survivors, so the fold keeps the armies as they were (since T3d the session's `GameArmies`, §8.14; since T3e1 a battle's spoils and level-ups the session's `GameDetails`, `SRV-STUB-7`, `-8` lifted, §8.15: the projection retired, `Told::Ended` gone) |
 | `keep` (a battle held for its humans) | `state.battle(p)`, `owners()`, at `BattleStarted` | W, S | the seat's own battle by its battle's frames (its `Snapshot`, its `GameTurn`'s battle commands); a battle's other human is S (one seat over both sides, E24 M5 T6c) |
 | `turn` (play, script, headless) | `waiting_for`, `is_acting`, `state.battle(p)` | W | the seat may act while it holds a `GameTurn`; its own level-up by its `GameTurn`'s answers and `GameClock::level_up`; whose turn runs by the view's `turn_group` |
 | `held` (`in_turn`) | `waiting_for` | W | as `turn` |
@@ -140,7 +140,7 @@ the sub-lanes' screens unchanged).
 
 **T3's list** (the wire's gaps; T3's cut and T3a: §8.11): `SRV-STUB-5` (the decision views,
 lifted by T3a), `MCL-STUB-100` (a hero's facts, lifted by T3c, §8.13), `SRV-STUB-9` (what a battle leaves, lifted by T3d, §8.14; with `SRV-STUB-6` to `-8` and `-10`, the fold's other
-gaps, where a view needs them), MCL-Q98 (Auto Combat over the wire), and T2's pictures; since
+gaps, where a view needs them: `-7`, `-8` lifted and `-6` narrowed by T3e1, §8.15, `-10` deferred), MCL-Q98 (Auto Combat over the wire), and T2's pictures; since
 T2b3c (§8.5) the objects' own texts and a guarded artifact's guards (`MCL-STUB-28`, MCL-Q62 (a),
 MCL-Q84 (a)).
 
@@ -625,3 +625,55 @@ client; E09 T82a took v128):
   after it are the folded view's, the survivors among them. A plain cut's return (a battle with no
   find) stays the host's (`reach::Hosted::armies`), a defended battle's fight none (its hero is
   not the selected one; the next turn's panels show it).
+
+### 8.15 An own hero's details over the wire (M8 T3e1, 2026-12-09)
+
+**The cut and the shape** (the user at T3e's start, 2026-12-09; the agent's findings: play reads a
+hero's spell points, which a new day restores untold, `SRV-STUB-6`, and its artifacts, an added
+one placed by no event, `-7`; no view reads a level-up's offered levels, `-8`, but they kept the
+hot seat's `Told::Ended`; no view reads a flagged object's production or boat tile, `-10`, the
+mine's mouse-over taking the tables' number): **T3e1 now, `-10` deferred** until a view needs it
+(offered: T3e1 then T3e2 for `-10`; all four in one), **the session frame** as T3c's and T3d's
+(offered: the adventure lane's events carrying them, a day's `SetSpellPoints`, `AddArtifact` told
+with its place, `LevelGained` with its offered levels), **the tavern pool's spell points left**
+under `SRV-STUB-6`, narrowed (offered: told too). One `cross-lane` pull request and its
+`shared/` line in `06-security.md`; no event of the adventure, town or battle lanes changes, the
+engine's `apply` untouched.
+
+**Built** (protocol v130, `cross-lane`: `h3-game`, `h3-protocol`, `h3-server`'s test; the map
+client):
+
+- **The engine** (the adventure lane's `h3-game`): `FactsInputs::details`, each own hero's details
+  with the hero in the state's order (T3c's inputs hold them already, `Arc`s of the store's).
+- **The wire** (`h3-protocol`): `ServerMessage::GameDetails { n, details }` with
+  `wire::game::DetailsTold { hero, details }` (`HeroDetails` whole); `map::game::details_changed(last,
+  now)`: each own hero of `now` whose details are not its details in `last` (a hero new to the
+  player with its details). The session tells it where T3c's inputs changed, right after the
+  `GameArmies`' place, from the inputs it kept with the facts: no second copy and no compare where
+  nothing changed. The fold takes it whole (`GameObservation::details_told`: each into its hero's
+  `HeroInfo::details`, set where the view held the hero without them; a hero the view does not
+  hold ignored); a spectator gets it with the player's frames, a record holds it (format 5
+  unchanged). `SRV-STUB-7` and `-8` lifted, `-6` narrowed to a tavern's heroes (the fold test's
+  spell points, artifacts and offered levels parts exact over the golden replays).
+- **Every change told whole** (agent's call, *provisional*, as T3d's armies): a change the events
+  already fold (experience, a skill, a spell learned, an artifact moved by its place) is told again
+  whole; the fold's result is the same.
+- **The tavern pool** (measured): the fold test's tavern part meets no difference over the golden
+  replays, the spell points among them: a fill sets a pool's hero at its maximum and the regain
+  skips it (`Away::full`); only a hero back in the pool below it (E09 T38b) regains untold. Its
+  part compares the tavern heroes whole, the stub named by the fold's `DayStarted`.
+- **Measured** (the golden replays, 50 755 viewer-commands): 769 `GameDetails` told 1 225 heroes
+  (against T3d's 141 `GameArmies`: a day's regain and every experience gain change them), each
+  frame within the bounds' 64 KiB; the compare runs only where T3c's inputs changed.
+- **The hot seat:** `Seat::fold` folds it; **`Told::Ended` retired**: a seat's view after its
+  battle is its frames' alone, as a server's client's (the survivors from the `GameArmies`, the
+  spoils and level-ups from the `GameDetails`); the host no longer projects a view after a battle.
+  The hero screen (`Session::view`) and the panels built from the seat's view now read an
+  artifact picked up, bought or won where it landed and a new day's spell points, which the seat's
+  fold had left as they were outside a battle's end. The tests that compare a seat's view with the
+  engine's (`views_are_the_engine_s`) leave out the fold's open stubs (`SRV-STUB-4`, `-10`, `-11`),
+  as the protocol's fold test does: a guarded mine's flag after its battle showed `-10`'s
+  production, which the projection had replaced before. Judgement Day's pinned game unchanged.
+- **The record player:** `engine::played` folds it; a record's pickup's primary skills stay the
+  tables', taken as worn (*provisional*, the test tooling's: the `GameDetails` after it tell where
+  it landed, not read there).

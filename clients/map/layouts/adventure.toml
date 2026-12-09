@@ -1237,6 +1237,35 @@ loose = "hsbtns6.def"
 tight = "hsbtns7.def"
 tactics = "hsbtns8.def"
 
+# The meeting's exchange screen (E24 M6 T4b1, design-m6 §6.16: `swap_screen_create` 0x5AAA80, read
+# whole): the whole screen, the visitor on the left; trade2.pcx (before SoD trade.pcx) in the viewer's
+# colours, the ally's arrow trarrowr.pcx, the executable's fonts and pictures at its places
+# (h3_map_view::meeting builds the items).
+[meeting]
+picture = "trade2.pcx"
+picture_before = "trade.pcx"
+arrow = "trarrowr.pcx"
+font = "smalfont.fnt"
+count_font = "tiny.fnt"
+font_palette = "game.pal"
+skills = "pskil32.def"
+primary_frames = [0, 1, 2, 3]
+experience_frame = 4
+mana_frame = 5
+specialty = "un32.def"
+morale = "imrl30.def"
+luck = "ilck30.def"
+slots = "cprsmall.def"
+creature_frame = 2
+secondary = "secsk32.def"
+artifacts = "artifact.def"
+quests = "hsbtns4.def"
+split = "tsbtns.def"
+left = "hsbtns3.def"
+right = "hsbtns5.def"
+status = "TStatBar.pcx"
+ok = "iOkay.def"
+
 # A hero's quick view at the level 2 of an own hero (E24 M6 T3b2b2, design-m6 §6.9:
 # `hero_displayed_army` 0x52EAD0, read whole): the hero screen's kingdom list's right press shows it
 # held at (420, 370) (0x4DE32E). heroqvbk.pcx in the hero's owner's colours, the status window's

@@ -1,0 +1,28 @@
+# Ours of each meeting's screen recorded (h3map.py meeting --record): the digest of
+# the pixels inside its box (h3map.creature_digest), `<id> <sha256, 16 digits>`.
+full c4946d1347aa1629
+hover-army 953feaf897a0a26b
+hover-army-empty 738b4f0bfacc6b51
+hover-backpack 222a8101db7ac522
+hover-backpack-empty 010751e195561be6
+hover-experience f729ff45a2d126ae
+hover-experience-number 87be8196ca7fae05
+hover-lock 4bdf3e989e9a5102
+hover-luck e3b3a4980da1bc61
+hover-mana 969adc992533a973
+hover-morale afc0aacbcdbed3c2
+hover-park 8411cc088ac691bd
+hover-portrait bb650cea896cfac5
+hover-primary e0b31b2fcc461220
+hover-primary-icon 93284b73755a98ae
+hover-quests a9dd33d31d42a691
+hover-skill dd56729adee14738
+hover-skill-open 2dcbb163ba4f5640
+hover-skill-stale 00cdfdc2a7b1e909
+hover-specialty 8c5df45976640209
+hover-spells e51d55ee898b8f6d
+hover-split 990aa69e765068e7
+hover-worn 7eed87335f0c71ee
+hover-worn-empty 53a7f48bf6eafeb9
+locks fab652773266110e
+pair 8411cc088ac691bd

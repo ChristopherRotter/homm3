@@ -181,6 +181,7 @@ fn client(view: &mut Option<GameObservation>, message: &ServerMessage) {
         }
         (ServerMessage::GameFacts { facts, .. }, Some(view)) => view.facts_told(facts),
         (ServerMessage::GameArmies { armies, .. }, Some(view)) => view.armies_told(armies),
+        (ServerMessage::GameDetails { details, .. }, Some(view)) => view.details_told(details),
         _ => {}
     }
 }

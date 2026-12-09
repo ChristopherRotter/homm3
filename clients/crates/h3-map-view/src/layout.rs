@@ -82,6 +82,9 @@ pub struct AdventureLayout {
     /// 2, held at (420, 370) by the hero screen's kingdom list): the status window's hero's parts
     /// at its own places ([`crate::status::hero_quick_view`]).
     pub hero_quick_view: Dialog,
+    /// The meeting's exchange screen's assets and fonts (E24 M6 T4b1, design §6.16:
+    /// `swap_screen_create` 0x5AAA80).
+    pub meeting: crate::meeting::MeetingLayout,
 }
 
 /// What the panels' logic needs of the dialog's items (E24 M3 T2a, design §4.1).

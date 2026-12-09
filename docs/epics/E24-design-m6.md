@@ -1126,3 +1126,78 @@ dialog, T4b the meeting (its screen; cut again at its start). Read: `garrison_ex
   slot, the Archers swapped with the Dwarf, the OK; two commands, 48 of 48 frames read back exact
   (before and after merging `master` at E24 M8 T3c), every change the headless loop's (49 or 50,
   run to run), the status window's army after the close the exchange's.
+
+## 6.16 The meeting's exchange screen as it opens, and its status line (M6 T4b1, read 2026-12-09)
+
+T4b cut by the user at its start (2026-12-09) in four: T4b1 the screen as it opens with its status
+line, T4b2 its boxes and every move, T4b3 an ally's hero's facts in the engine's view (the user's
+`cross-lane` consent given at the cut), T4b4 the meeting in play. Read whole at T4b1: the window
+`swap_screen_create` 0x5AAA80 (14.5 KB, 178 unrolled constructor calls; its items tabled by one
+reader sub-agent), the manager's open `swap_manager_open` 0x5AE750, `swap_selection_reset`
+0x5AE5B0, `swap_screen_refresh` 0x5B0EF0 with `swap_worn_refresh` 0x5AEF00,
+`swap_backpack_refresh` 0x5AF150, `hero_skill_at` 0x4E23A0, the top of `swap_manager_proc`
+0x5AFDF0 (its mouse move) and `swap_screen_hover` 0x5B08B0 with `artifact_hint_text` 0x4DB350
+(`docs/exe/map.toml`). The presses' boxes and the moves (`swap_army_click`, `swap_worn_click`,
+`swap_backpack_click`, the procedure's buttons `sub_5B10D0`) are T4b2's.
+
+- **The window** at (0, 0), **800 × 600, no shadow** (flags 1), vtable 0x642428, the manager's
+  +0x38; its items vector reserved to 125, every item added at the end in the vector's order (the
+  draw order). The background `trade2.pcx` (map kind 2) or `trade.pcx`, in the viewing player's
+  colours (0x200/0xD to the items of id 0). The chat's text 301 (325, 250, 148 × 306) and edit 300
+  (over the status line, `TStatBar.pcx`, added after OK) are built in every game: empty, the edit
+  draws what the line's picture draws (not built: the original's network play's). A network
+  trade (the manager's +0x5C) adds two arrows and the button 302 `trrecb.def` (not built);
+  otherwise `trarrowr.pcx` at (366, 250), 67 × 271, id 0, **where the visited hero's owner is not
+  the viewing player** (an ally's: T4b3's to record).
+- **The items** (each side the visitor's left, the visited's right; places the executable's
+  literals): the primary skills' pictures 115 to 118 (`pskil32.def` frames 0 to 3 at (384, 17 +
+  36 k)) shared in the middle; per side the specialty 105 (`un32.def`, (67, 45)), the
+  experience's and the spell points' pictures 111 and 113 (`pskil32.def` frames 4 and 5, (103,
+  45), (139, 45)), morale 107 (`imrl30.def`, (176, 45), 30 × 20) and luck 109 (`ilck30.def`,
+  (212, 45)), the primary skills' numbers 3 to 6 (330, 27 + 36 k), 46 × 20), the name line 87
+  ((44, 17), 200 × 20, right-aligned; the visited's left-aligned), the experience 81 and the spell
+  points 83 ((103, 63), (139, 63), 32 × 20), Quest Log 85 (`hsbtns4.def`, (10, 44)), Split 103
+  (`tsbtns.def`, (10, 132)), the backpack's arrows 99 and 101 (`hsbtns3.def`, `hsbtns5.def`,
+  (46, 515), (299, 515)); the visited's ids one or five further (8 to 11 for the numbers) and
+  its places 490 right (the specialty 491, the numbers 94 right and 1 up, the name 511, the
+  buttons 730, the arrows 431); the portraits 1 and 2 ((257, 13), (485, 13), 58 × 64); the armies
+  13 to 19 and 20 to 26 (`cprsmall.def`, (69 + 36 s, 131), 32 × 32) with their counts 65 to 78
+  ((70 + 36 s, 153), 29 × 20, `tiny.fnt` right), the visited's 418 right; the layers 150 to 187
+  and the worn positions 27 to 64 at the hero screen's places (§6.6) moved by (−270, 158), the
+  visited's 432 right (the fifth misc position, ids 45, 64, 168, 187, only in SoD); the
+  backpacks 89 to 98 ((68 + 46 k, 515), the visited's 432 right); the secondary skills 200 to 215
+  (`secsk32.def`, (30 + 36 k, 87), the visited's 454 right); the status line 122
+  (`TStatBar.pcx`) and 123 at (4, 578), 724 × 18; OK 30720 (`iOkay.def`, (732, 567), Enter).
+  Texts in `smalfont.fnt` colour 1, centred but the names.
+- **The open** (0x5AE750, `swap_selection_reset`, the refreshes): Split disabled; each side's
+  portrait (the hero table's large one), "%s, Level %d %s" (GENRLTXT 139: name, level, class),
+  the experience by `%d`, **from 10 000 on "%dk"** (thousands, truncated; no situation reaches it:
+  a level drawn at the start, TRAPS), the spell points by `%d` (the points alone), the specialty's
+  frame, the secondary skills in the hero's order (`hero_skill_at`; frame 3 × the skill + the
+  level + 2; the places past them hidden), morale and luck frame 3 plus `hero_morale` and
+  `hero_luck` (0, 0, 1) held to −3..3, the primary skills' totals shown as the hero screen's
+  (§6.6), each army slot's picture (the creature + 2) and count, an empty slot's both hidden,
+  each worn position as `hero_screen_worn` (a slot's locks in its highest-numbered empty
+  positions, frame 145; the layers hidden), the backpack's first five, both arrows enabled only
+  past five (else disabled and without the flag 2).
+- **The status line** (`swap_manager_proc` 0x5B068B: a mouse move whose item is not the window
+  manager's +0x3C, the hero screen's rule, §6.7; a hidden or disabled item takes it): the text
+  formatted into the executable's `message_buffer` by the item, then the buffer into item 123,
+  items 122 and 123 drawn. A portrait GENRLTXT 16; a primary skill's number or picture HEROSCRN 1
+  with its name; an army slot HEROSCRN 1 with the creature's **plural** (+0x18; the hero screen's
+  10 "Select" with the singular), an empty one the empty text; a worn position or backpack place
+  `artifact_hint_text` (11 "Empty" also at a lock, 14 the Spell Book, 15 with the name); Quest
+  Log 0; Split 20 with "creatures"; the specialty 27; the experience's and the spell points'
+  **pictures** 9 and 22 (their numbers, the names and the counts nothing); morale 3 to 5 and luck
+  6 to 8 by the sign; a secondary skill 21 with its level and name; **a skill place past the
+  hero's skills formats nothing**: the line takes the buffer as the last formatter left it,
+  the last hover's text, or at the opening `swap_screen_refresh`'s last `%d` (the visited hero's
+  last stack's count; the open sends no hover, the pointer's first move does); any other item the
+  empty text. While the chat's edit is active the hover writes nothing (no chat here).
+- **Ours** (*provisional*, the agent's): `h3_map_view::meeting` (`Meeting`: the two heroes as
+  their hero screens show them, `hero::of`, and the ally flag; `of` from `Decision::Meeting`;
+  `layout` with the layout's `[meeting]`; `hint`; `Open` with the buffer, `moved`); the keys
+  `map.meeting.title` (GENRLTXT 139) and `map.meeting.hint.army` (HEROSCRN 1), the rest the hero
+  screen's and `map.status.thousands`; `h3-map-view meeting` (a situation's visitor stepped by the
+  engine, `--input hover:<x>,<y>`) and `h3map.py meeting` (`clients/map/meeting/`). The chat, the
+  network trade and an ally's hero (T4b3) not built.

@@ -1,0 +1,240 @@
+# The meeting's exchange screen as it opens (E24 M6 T4b1; design §6.16; the runbook's "The
+# meeting"): each a situation of this folder, Red's hero `hero` (default 0, the hero list's order:
+# the types') selected and stepped by the arrow key `step` onto another of Red's heroes beside it
+# (`visit_hero` 0x4A2800, no Scholar: the exchange screen, the visitor on the left), the pointer
+# waiting over the screen's OK (CREATURE_PARK) as it opens, the clock frozen; then `inputs`, the
+# mouse moved in order (`hover:<x>,<y>`, a point on the screen), the frozen clock stepped after
+# each; `pointer` "keep" keeps it at the last point, else it is parked again (over OK: the line
+# empty); the cursor's 48-pixel square masked where it shows. Compared inside the screen's box
+# (the whole screen) with ours from the engine's view (`h3-map-view meeting`). `differing` the
+# pixels inside the box ours draws otherwise. drawn.txt holds ours' digests (`--record`). New
+# entries carry no `differing` until recorded.
+
+[[screen]]
+id = "pair"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+why = "Two Red heroes as the meeting opens: the Knight's head, three stacks, three skills, three artifacts worn and two carried on the left; the Ranger's on the right, its Catapult alone worn; Split disabled, both arrows disabled."
+
+[[screen]]
+id = "full"
+situation = "meeting-full"
+hero = 1
+step = "right"
+differing = 0
+why = "Lorelei (the list's second) steps onto the Wizard: every position but the book's filled, seven stacks, eight skills, the backpack's first five of seven (its arrows enabled); the Wizard's Attack and Defense 0, Power and Knowledge 1 shown, its book worn."
+
+[[screen]]
+id = "locks"
+situation = "meeting-locks"
+step = "right"
+differing = 0
+why = "The Angelic Alliance's locks on the left (frame 145 in its slots' highest-numbered empty positions), the Cloak of the Undead King's on the right."
+
+[[screen]]
+id = "hover-portrait"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["hover:513,45"]
+pointer = "keep"
+why = "The visited hero's portrait: GENRLTXT 16 with its name and class."
+
+[[screen]]
+id = "hover-primary"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["hover:446,72"]
+pointer = "keep"
+why = "The visited hero's Defense number: HEROSCRN 1 with the skill's name."
+
+[[screen]]
+id = "hover-primary-icon"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["hover:400,105"]
+pointer = "keep"
+why = "Power's picture in the middle: the same text."
+
+[[screen]]
+id = "hover-army"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["hover:85,147"]
+pointer = "keep"
+why = "The visitor's first stack: HEROSCRN 1 with the creature's plural."
+
+[[screen]]
+id = "hover-army-empty"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["hover:85,147", "hover:265,147"]
+pointer = "keep"
+why = "An empty slot after a stack: the empty line (the hover writes the empty text)."
+
+[[screen]]
+id = "hover-worn"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["hover:196,202"]
+pointer = "keep"
+why = "The visitor's helm: HEROSCRN 15 with the artifact's name."
+
+[[screen]]
+id = "hover-worn-empty"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["hover:255,414"]
+pointer = "keep"
+why = "The visitor's empty shoulders: HEROSCRN 11, a hidden item taking the hover."
+
+[[screen]]
+id = "hover-backpack"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["hover:90,537"]
+pointer = "keep"
+why = "The visitor's first carried artifact."
+
+[[screen]]
+id = "hover-backpack-empty"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["hover:522,537"]
+pointer = "keep"
+why = "The visited hero's empty first backpack place: HEROSCRN 11."
+
+[[screen]]
+id = "hover-skill"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["hover:46,103"]
+pointer = "keep"
+why = "The visitor's first skill: HEROSCRN 21 with the level's and the skill's names."
+
+[[screen]]
+id = "hover-skill-open"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["hover:298,103"]
+pointer = "keep"
+why = "First over a skill place past the visitor's three: the line takes the message buffer as the open left it (the refresh's last number, the visited hero's last count)."
+
+[[screen]]
+id = "hover-skill-stale"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["hover:285,45", "hover:298,103"]
+pointer = "keep"
+why = "The portrait, then a skill place past the visitor's three: the line keeps the portrait's text (the buffer)."
+
+[[screen]]
+id = "hover-specialty"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["hover:574,61"]
+pointer = "keep"
+why = "The visited hero's specialty: HEROSCRN 27."
+
+[[screen]]
+id = "hover-experience"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["hover:119,50"]
+pointer = "keep"
+why = "The visitor's experience's picture: HEROSCRN 9."
+
+[[screen]]
+id = "hover-experience-number"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["hover:119,50", "hover:119,70"]
+pointer = "keep"
+why = "Its number, over the picture's lower part: the empty line."
+
+[[screen]]
+id = "hover-mana"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["hover:645,50"]
+pointer = "keep"
+why = "The visited hero's spell points' picture: HEROSCRN 22."
+
+[[screen]]
+id = "hover-morale"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["hover:191,55"]
+pointer = "keep"
+why = "The visitor's good morale (Leadership): HEROSCRN 3."
+
+[[screen]]
+id = "hover-luck"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["hover:717,55"]
+pointer = "keep"
+why = "The visited hero's neutral luck: HEROSCRN 7."
+
+[[screen]]
+id = "hover-split"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["hover:34,147"]
+pointer = "keep"
+why = "The visitor's Split, disabled, takes the hover: HEROSCRN 20 with GENRLTXT 44."
+
+[[screen]]
+id = "hover-quests"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["hover:766,62"]
+pointer = "keep"
+why = "The visited hero's Quest Log: HEROSCRN 0."
+
+[[screen]]
+id = "hover-spells"
+situation = "meeting-full"
+hero = 1
+step = "right"
+differing = 0
+inputs = ["hover:729,483"]
+pointer = "keep"
+why = "The Wizard's spell book: HEROSCRN 14."
+
+[[screen]]
+id = "hover-lock"
+situation = "meeting-locks"
+step = "right"
+differing = 0
+inputs = ["hover:196,202"]
+pointer = "keep"
+why = "A position the Angelic Alliance locks: HEROSCRN 11 (the hero holds none there)."
+
+[[screen]]
+id = "hover-park"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["hover:513,45"]
+why = "The portrait's text, then the pointer parked over OK: the empty line."
