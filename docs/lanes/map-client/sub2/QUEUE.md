@@ -25,10 +25,17 @@ again at its start. Branches `map-client/e24-m7-t5<part>`.
   **T5c2** the sequences, taken whole by the user: **done** (design §7.34; the log's "M7 T5c2":
   the twelve sequences and the guild's two book stills exact, `town::sequence`'s windows, the
   hire hosted in the replay, the fort's `generator`; MCL-Q308 asked). Then **T5d**:
-- **T5d** in play: both windows on the town screen in play; the rows', the Portal's and a
-  dwelling's hire through M6's `recruit_play` (a town's dialog closed after a purchase), the book
-  through `BuySpellBook` (its learning from the engine's events), the map told at the close; play
-  games read back exact; `MCL-STUB-7`'s notice narrowed.
+- **T5d** in play, cut by the user at its start: **T5d1** both windows on the town screen in play
+  and the book bought, **done** (design §7.35; the log's "M7 T5d1": the fort's and the guild's
+  facts from the view, `BuySpellBook` through the session, the question's buttons, a hire's click
+  its notice; `town-windows` and `town-book` played exact). Then **T5d2**:
+- **T5d2** the hires in play: a dwelling's, a horde's, a fort's row's and the Portal's hire
+  through M6's recruit dialog (`recruit_play`'s, hosted over the town screen and over the fort:
+  `Window::Hire`, its cards on the shared deadline, the parent's Exit disabled), a town's dialog
+  closed after a purchase (MCL-Q308: the client's `Close`), the facts after it (the bars, the
+  fort's row count at its next step, both resource bars), the map told at the close (the armies);
+  play games of each hire read back exact; the hire's notice gone (`MCL-STUB-7` narrowed to T6's
+  buildings).
 
 ### E24 M7 T6 to T8 (outline; each written in full and cut with the user at its start)
 

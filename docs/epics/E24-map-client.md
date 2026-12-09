@@ -343,7 +343,8 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   drawn, cut by the user at its start: T5c1 the stills, **done** 2026-12-09: the log's "M7
   T5c1", design §7.33, 41 of 43 exact, the book's two with T5c2; T5c2 the sequences, taken
   whole, **done** 2026-12-09: the log's "M7 T5c2", design §7.34, the twelve and the book's two
-  stills exact; T5d in play); T6 the town-only
+  stills exact; T5d in play, cut by the user at its start: T5d1 both windows and the book bought,
+  **done** 2026-12-09: the log's "M7 T5d1", design §7.35; T5d2 the hires); T6 the town-only
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted; T7 a whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
@@ -631,6 +632,11 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   (the dissolve's eighths over the screen at its start), a flashed outline's name
   (`<outline>@<entry>.pcx`); the town's hover at the hall's end only where the mouse moved; the
   replay's facts after a build play's with the panel's picture and list kept.
+- The fort's window and the guild in play (M7 T5d1, *provisional*; design §7.35): no spell book's
+  offer in an ally's town (the engine sells an ally's visitor nothing, TD-11; the original offers
+  it), the guild's spells the engine's draw, the fort's rows' groups from the viewer's own
+  generator seeded by the time, the question's Yes and No by their buttons (the model takes their
+  keys), a refused purchase told with the guild opened all the same.
 
 **M8's** (queued for its closure, T9):
 

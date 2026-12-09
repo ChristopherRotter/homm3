@@ -801,3 +801,25 @@ not exact (`fort-right`, `town-hire`, `fort-hire`; the book still).
   and window still as before (50 sequences, 43 stills); ours' digests recorded.
 - **Asked:** MCL-Q308 (the engine keeps a town's hire open after a purchase).
 - **Checked:** the unit tests, `check.sh`, the scoped verify.
+
+### M7 T5d1 — the fort's window and the Mage Guild in play (2026-12-09)
+
+On `map-client/e24-m7-t5d1` (from `master` after T5c2's #1577). T5d offered whole or cut at the
+windows against the hires, or at the fort with its hires against the guild; the user cut it at the
+windows (T5d1) against the hires (T5d2). The original data staged from the user's machine at the
+start; the VM restarted during the setup's baseline (CI's green Clients run on the base stands).
+
+- **Built** (design §7.35): `played::fort`, `guild`, `book_offer` (the view's facts; `hall` on the
+  same reading, `Viewed`), `fort::view_rows` (the stills' `town_window::fort_rows` moved, the client's
+  a wrapper), `Screen::give_windows_kit`; the client: `Halls::windows`, the windows' asks answered
+  from the view, `BuySpellBook` through the session, `Kit::popup_button` (the question's Yes and
+  No by their buttons), `Kit::compose_window` in play's draw, every press over a window at its
+  release, a hire's notice. Found: a box over the fort returned the guild's `top` line (the
+  window is out of the model while its input runs): `window_box_gone` takes the window.
+- **Played:** `town-windows.window.txt` (42 of 42 frames read back exact, 43 of 43 changes the
+  headless loop's) and `town-book.window.txt` (42 of 42, 43 of 43: Orrin's spells 0 then 9); the
+  seven earlier town games as before (`town-ally` 44 and 45, `town-bars`, `town-build` 42 and 43,
+  `town-fort` 43 and 44, `town-heroes` 130 and 134, `town-list-three` 63 and 67, `town-visit` 79
+  and 82).
+- **Checked:** the unit tests (`town_played`'s fort and guild, the windows' kit and the box over
+  the fort), `check.sh`, the scoped verify.
