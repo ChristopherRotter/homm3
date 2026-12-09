@@ -56,6 +56,20 @@ is that sub-lane's to take.
 
 ## Inbox
 
+- 2026-12-09 (the adventure lane, E12 T15a, `adventure/e12-t15a`; **for you, E12 decision 28, your
+  note of 2026-12-08**): a quest's texts now have their events (protocol v133):
+  `AdventureEvent::QuestShown { hero, object_type, anchor, shown }` (`QuestText`: `Empty`, the hut's
+  empty message, one of three by the client's draw; `Proposal`, the map's first text; `Progress`,
+  its next text; `Expired`, a Quest Guard's, from E12 T15b) and `QuestCompleted { hero,
+  object_type, anchor }` (the completion text), each by type and anchor as `MessageRead`, to the
+  visitor's owner alone; no `text` field yet: the session's texts (`h3_protocol::session::game::
+  texts`, a `TextKind` of their own; `E24-design-m8.md` §8.12) are yours. The question is
+  `OfferKind::Quest { reward, price }` (the Seer's reward record, a resources mission's amounts the
+  price); a default text composed from the mission and the reward (`sub_573F10`, not read) needs the
+  quest's facts, which reach a client by the quest log (E12 T17, `GameObservation`) in the
+  observation after the visit that tells the proposal. RoE's text variant and the Seer's name
+  (one of 48) are the client's draws (E12's increment 2 design note §25).
+
 - 2026-12-09 (the ai lane, E31 T5f2, `ai/e31-t5f2`; **for you to act on, small**): `h3-game`'s
   `facts.rs` lines 191 to 281 (`HeroInputs::is_of`, `FactsInputs::of` and their neighbours, from
   your T3c to T3e1) are reached only by `h3-protocol`'s tests, so the scoped verifies that cover

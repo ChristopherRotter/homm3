@@ -14318,6 +14318,20 @@ fn check_decisions(
                         | OfferKind::OpenBox
                         | OfferKind::SearchPyramid,
                     ) => {}
+                    // E12 T15a: an accepted quest's question is its completion (ADV-QST-004; the
+                    // plans place no Seer's Hut before E12 T19).
+                    (true, OfferKind::Quest { .. }) => {
+                        let completed = events.iter().any(|e| {
+                            matches!(
+                                e,
+                                GameEvent::Adventure(AdventureEvent {
+                                    kind: AdventureEventKind::QuestCompleted { .. },
+                                    ..
+                                })
+                            )
+                        });
+                        prop_assert!(completed, "{:?} without its completion", event);
+                    }
                     // E08 T84b2: an accepted boat offer builds its boat (the offer stood: its
                     // tile was free; the plans place Shipyards from T86).
                     (true, OfferKind::Boat { .. }) => {

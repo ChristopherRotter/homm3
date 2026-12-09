@@ -8,6 +8,16 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-09 (the adventure lane, E12 T15a, `adventure/e12-t15a`, `cross-lane` by E12 decision
+  50, the user's consent at ADV-Q73; **changed in your crate, for your review; nothing to build**):
+  protocol **v133**: `OfferKind::Quest { reward: Option<Reward>, price: Vec<Amount> }` (a Seer's
+  Hut's question; the wire `Reward` and `ResourceChange` mirror `h3_adventure::RewardRecord`, a
+  resources mission's amounts the price), `AdventureEvent::QuestShown { hero, object_type, anchor,
+  shown: QuestText }` and `QuestCompleted { hero, object_type, anchor }`, both to the visitor's owner
+  alone and folded as `MessageRead` (nothing); every branch in your tests (`game.rs`,
+  `game_event.rs`, `game_fold.rs`, `wire.rs`). E12 T17 maps the quest log (`GameObservation`) the
+  same way; T15b adds nothing to the wire (`QuestText::Expired` is mapped).
+
 - 2026-12-09 (the map-client lane, E24 M8 T4b, `map-client/e24-m8-t4b`, `cross-lane` with the
   user's consent; **changed in your crates, for your review; nothing to build**): protocol
   **v132** (E09 T83 took v131): `CreateMapGame` and `UploadMap` carry `computers` (players by index; the user: the
