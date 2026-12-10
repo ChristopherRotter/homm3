@@ -36,8 +36,8 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T6a4's (`map-client/e24-m7-t6a4`, the map client only, not
-  cross-lane; the HANDOFF's newest entry names it); watch it until it merges. #1602 (T6a3) merged.
+- **Open pull requests:** T6a4's **#1606** (`map-client/e24-m7-t6a4`, the map client only, not
+  cross-lane); watch it until it merges. #1602 (T6a3) merged.
 - **The hall's sequences** (since T4c2): `town-frames hall-<id>` asks the engine for the hall's
   facts and the build (the runbook's "The town screen's sequences"); seconds each, no Wine.
 - **The town-only windows' sequences** (since T6a2): `town-frames --only <id>` of `smith-*`,
@@ -86,7 +86,7 @@ lane HANDOFF's (three sessions).
   each given slot transformed in place, then the stacks gathered and placed, a split for one
   creature's two stacks); no question needed. `town-frames --engine` of the Transformer's three
   sequences exact; the two new play games and the thirteen earlier ones read back exact;
-  `check.sh`, the scoped verify; PR opened.
+  `check.sh`, the scoped verify; PR #1606 opened.
 
 - **2026-12-10, M7 T6a3** (offered cut at the Blacksmith with the boxes against the Transformer;
   the user took it whole). #1595 found merged; the originals staged from the user's machine at the
