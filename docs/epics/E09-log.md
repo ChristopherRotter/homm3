@@ -10037,3 +10037,60 @@ in `h3-game`'s `facts.rs` (`FactsInputs::armies`, `details`, `facts_from`: the m
 sub-lane's E24 M6 T4b3a and M8 T3d/T3e1, read by `h3-protocol`) and `setup.rs` 953: other lanes'
 code the scope's tests do not reach, untouched by this branch (CI's full run on e0c2b49 passed
 coverage). `bench-check` and `ffi-smoke` not run (no engine code changed).
+
+### T86 — increment 9's survey and design; the checkpoint `TWN-Q52` (2026-12-10)
+
+One session, the user present; branch `town/e09-t86` (docs only). Starting point: `master` at
+6d110dd (E24 M6 T4b3b's #1601; T85's #1599 and #1597 merged). 76 files of the original data staged
+from the user's computer at the start (the four LODs one call each; the executables, the DLLs and
+`MP3DEC.ASI`, both `.snd`, `H3ab_ahd.vid`, `battle-videos.vid`, `maps.tar`, `extracted.tar`; the 40
+non-campaign MP3s; the four installations' map tars and sums, the three `sod-install` texts, the
+Ghidra trial's notes and the x86 Ghidra archive). No baseline verify (docs only; CI's run on
+6d110dd stands in). VCMI 1.7.5 cloned at its tag (commit 6901839ae976).
+
+**At its start** (the user, `AskUserQuestion`): the agent proposed a seam (T86a the survey, T86b the
+design with the checkpoint); the user: **no cut, sub-agents used efficiently** (decision 320).
+
+**The work.** A shared brief (the reading rules, the style, the placeholder ids, four outputs each:
+a survey section, a Part K section, the map lines, a reply of at most 250 words) and seven narrow
+jobs, two at a time: J1 the town's name (§1, §162), J2 the RoE Conflux start (§2, §163), J3 the
+computer's build day (§3, §164), J4 the computer's market (§4, §165), J5 the Castle Gate's jump and
+the town exchange (§5, §6, §166, §167), J6 the client's town facts (§7, §168), J7 E18's town tree
+(§8, §169; our code only). The session numbered the ids, wrote the survey's §0 and §9 to §12 and
+Part K's §161 and §170 to §176, merged the map lines, and asked the checkpoint before writing the
+drafts' final text, so each section carries its decision.
+
+**Findings in short** (the survey's §0): the names drawn at the new game from `townname.txt`
+(`setup_towns` 0x4CAA70), uniform over a faction's unused names, the same for every player; the
+original never reads a main town's type for a faction (0x58863E), so E14 T7e's import change is
+narrowed, with TD-49 (the random-town flag's Conflux bit, 0x4C3FBC); the computer's build day
+(`town_build_effects` 0x5BEDE0) and the capture's clear by teams; AI-Q47's lot confirmed whole and
+a new slip T-47 (one gold short at 75 and 150); the merchants' price trunc(cost / rate); the gate's
+purchases never failing between own towns, the 100 points and no arrival (T-50), the ally paying
+(T-49, exploit-fix); the town exchange's conditions; the town screen's facts computed at its load,
+the switch teaching without a visit, a town hire closing after any purchase (E09-growth §8
+corrected); E18's tree laid with SoD's bytes equal.
+
+**The checkpoint `TWN-Q52`** (three rounds; between the first and the second the session sent the
+explanation of the trades inside a hire and the slips-or-fairness table): decisions 321 to 331 (the
+epic). The user's two own answers: every rule for a computer player is a slip under AI-QUIRK-1's
+one flag or a matter of fairness with its own flag as for the battle AI (323); the every-second-day
+build is the weaker player's policy, nothing the engine should know about (324). The agent's draft
+of §164 (a build count by difficulty and team, a part parameter, the town state hash v6) was
+replaced by the capture's clear as a fairness quirk (`TWN-QUIRK-42`); J4's and J5's per-rule flags
+by `TWN-QUIRK-38` under AI-QUIRK-1's flag and `TWN-QUIRK-40`'s own.
+
+**Written:** the survey `docs/rules/surveys/E09-last-rules.md` (§0 to §12); the design note's Part K
+(§161 to §176); the drafts `docs/lanes/town/adr-drafts/0028-`, `0017-`, `0015-increment-9.md`
+(accepted, moved by T87's `shared/` pull request); `docs/exe/map.toml`'s new entries and refs (the
+jobs' map lines, `scripts/exe.py check` clean); the epic's decisions 320 to 331 and task outline;
+`TWN-Q52` in `QUESTIONS-ANSWERED.md`; the decided MCL questions marked in `OPEN-QUESTIONS.md`; the
+queue (T86 out, T87 to T92 in; the ai lane's second-day and hire-trade notes archived); notes in the
+ai, rmg, map-client and adventure lanes' inboxes.
+
+**Checks:** `cargo xtask check-docs`, `check-lane`, `check-exe-map`; `scripts/exe.py check`. No
+code, no version moved.
+
+**The queue:** T86 out; T87 next. Ids: decisions 332; questions `TWN-Q53`; quirks `TWN-QUIRK-43`
+(`-37` to `-42` assigned, entered when built); stubs `TWN-STUB-31` (`-28` to `-30` assigned to the
+tree); candidates T-54; disputes TD-50; batch `TWN-10` (TWN-9 numbered, not run).

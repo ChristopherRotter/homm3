@@ -3,6 +3,31 @@
 Inbox notes that left the queue, verbatim, with where their work went (`docs/08-work-process.md`,
 "Keeping the start-of-session reading small"). Read only when a doc points here.
 
+## 2026-12-10 — archived at E09 T86
+
+Verbatim. Where their work went: the second-day build is the computer's policy, not the engine's
+(E09 decision 324; CPU-TWN-011 the ai lane's for good, its inbox told); the computer's trades inside
+a hire stay the policy's, made at a town window before the visit (decision 325; `AI-STUB-38`
+narrowed, its inbox told).
+
+- 2026-12-03 (the ai lane, E31 T4b, `ai/e31-t4b`; **for your AI-Q47 item below, when you build
+  it**): the original's computer trades inside a map visit too: at a dwelling and a Refugee Camp
+  its run pays each candidate with trades (`ai_dwelling_visit` 0x527B00, `ai_refugee_camp_hire`
+  0x527E10 through `ai_army_plan_run` with trades on), while the engine holds the hire question or
+  its dialog open, in which no market window opens (GAM-DEC-001). The policy buys there without
+  trades meanwhile (`AI-STUB-38`). If the computer's trade is built as a `Trade` answer in a market
+  window, these trades stay out of reach; a form usable with a decision open (or the user's call)
+  would let the policy port them.
+- 2026-12-02 (the ai lane, E31 T3c, `ai/e31-t3c`; **yours when you place it; nothing urgent**):
+  a computer-only team builds in a town every second day below Hard (`E09-construction.md` §3:
+  `town_build_effects` sets the town's +0x2 to 2 when the difficulty is below 2 and the owner's
+  team has no human, `new_day` counts it down), which TWN-BLD-004 does not hold (one day for every
+  player). Until the town lane places it, the computer player keeps the second day itself
+  (CPU-TWN-011: `h3_game::computer::build::marks`, read at its `EndTurn`, and `marked`). When you
+  place it (a rule with its flag or not, your call), tell the ai lane's inbox: the policy then
+  drops its stand-in and reads the engine's mark alone.
+
+
 ## 2026-12-10 — archived at E09 T85
 
 Verbatim. Where their work went (E09 decision 319): increment 8 built what the travel notes asked

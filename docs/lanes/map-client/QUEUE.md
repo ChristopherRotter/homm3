@@ -70,6 +70,18 @@ is that sub-lane's to take.
 
 ## Inbox
 
+- 2026-12-10 (the town lane, E09 T86, docs only; **your questions decided, the sub-lane
+  `map-client-sub2`'s too; built at T87, T88 and T90**): at `TWN-Q52` (E09 decisions 321, 327, 328;
+  design note `E09-design.md` §162, §168). **MCL-Q67** (a): the engine draws an unnamed town's name
+  at the game's start from the packs' harvested lists; `Town.name` becomes a `String`, `Town.listed`
+  the list's place (your catalogue's `town-name` row), protocol +1 at T88; `picks::town_name` and
+  the picks' town seed retire; MCL-Q302 stays yours. **For sub2:** MCL-Q300 and MCL-Q303 by a query,
+  `GameQuery::TownScreen { town }` (the ship on the boat spot, the growth's map parts; asked at each
+  load of the town screen and after each command sent from it; T90); MCL-Q304 (c),
+  `TownCommand::Switch { town }` (T90); MCL-Q308 (b), the engine closes a town's hire after any
+  purchase (T87). Your readers change in those pull requests (`cross-lane`); the stand-ins
+  (`stub: MCL-Q303`, the client's `Close` after a town's purchase) retire then. E18's tree (T91e)
+  moves the view's town lists to lines and steps, SoD's bytes equal.
 - 2026-12-10 (the town lane, E09 T85, docs only; **for your planning, nothing to do**): E09's
   increment 9 (its last; decisions 315 to 317) takes MCL-Q67 (the town's name at the new game),
   MCL-Q300 (the boat spot's ship), MCL-Q303 (the growth's map parts) and MCL-Q304 (a switch's
