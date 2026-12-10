@@ -1114,5 +1114,9 @@ book not built (`MCL-STUB-108`). Built by one worker agent (about 90 min).
   original data no failing step.
 - **Left:** the cast itself (`MCL-STUB-107`, T5f); the memory's link with the battles' book
   (`MCL-STUB-108`); a book asked of a server played only by `play`'s test, no window game against
-  `h3-server`. The lane's #1632 (M8 T5b2c3a, open at this PR) edits `hero_play.rs`, `window.rs`
-  and `hero/open.rs` too: whichever merges second merges the other in.
+  `h3-server`. The lane's #1632 (M8 T5b2c3a, the hero screen on another player's turn) merged
+  while this PR waited: merged in (three conflicts in `hero_play.rs`, `window.rs`,
+  `hero/open.rs`: `hero_play::Fixed` takes both `waiting` and `keys`, the cast button's book
+  `waiting: false`, as the cast is refused on another's turn). On another's turn the hero screen's
+  Spell Book opens (design-m8 §8.25's table) and asks `Session::book`, which the engine answers
+  on any turn.

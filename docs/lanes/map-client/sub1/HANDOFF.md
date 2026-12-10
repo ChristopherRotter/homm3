@@ -44,9 +44,9 @@ lane HANDOFF's (three sessions).
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a, T4 at T4b4).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T5c2's (`map-client/e24-m6-t5c2`; #1624 merged): watch it until it
-  merges. The lane's #1632 (M8 T5b2c3a) edits `hero_play.rs`, `window.rs` and `hero/open.rs` too:
-  whichever of the two merges second merges the other in (three conflicts, tried before opening).
+- **Open pull requests:** T5c2's #1633 (`map-client/e24-m6-t5c2`; #1624 merged): watch it until
+  it merges. The lane's #1632 (M8 T5b2c3a, the hero screen on another's turn) merged first and is
+  merged in (three conflicts: `hero_play::Fixed` takes both `waiting` and `keys`).
 
 ## Recent sessions
 
