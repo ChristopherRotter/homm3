@@ -253,5 +253,8 @@ pub use town::{FactionChoice, FactionSet, MainTown, PlayerStart};
 /// progression's encoding (the disposed heroes' by type, each hero's own by id). v48 (E24 M6 T3b3,
 /// the map-client sub-lane's, `cross-lane`; GAM-HER-001 amended, MCL-Q204): every hero record
 /// wears the Catapult at its position from the build or its tavern draw on; the encoding is
-/// unchanged, the store of heroes' content is not.
-pub const GAME_STATE_HASH_VERSION: u32 = 48;
+/// unchanged, the store of heroes' content is not. v49 (E09 T88, the town lane's, `cross-lane`;
+/// TWN-NAM-001): the store of towns' encoding v6, each town's name as the map's text or its place
+/// in a record's list, an unnamed town's drawn at the build (the setup stream's last draws, after
+/// the Grail's place; E09 design §162).
+pub const GAME_STATE_HASH_VERSION: u32 = 49;

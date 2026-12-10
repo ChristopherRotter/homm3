@@ -209,6 +209,7 @@ impl Inputs {
                 special: table(&sod, "H3bitmap.lod", "BldgSpec.txt")?,
                 dwellings: table(&sod, "H3bitmap.lod", "Dwelling.txt")?,
                 costs: table(&sod, "H3bitmap.lod", "Building.txt")?,
+                names: table(&sod, "H3bitmap.lod", "TownName.txt")?,
             },
             hero_tables: heroes::Tables {
                 classes: table(&sod, "H3bitmap.lod", "HCTRAITS.TXT")?,

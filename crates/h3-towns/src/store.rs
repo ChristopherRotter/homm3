@@ -13,6 +13,7 @@ use crate::build::built_with;
 use crate::building::BuildingId;
 use crate::capture::{capitol_limit, standing_capitol};
 use crate::growth::first_creatures;
+use crate::name::{NameDraw, TownName};
 use crate::pond::PondDraw;
 use crate::record::{CREATURE_INDEXES, Summoned, Town, TownEvent, TownStatic};
 use crate::ruleset::TownRuleset;
@@ -272,6 +273,34 @@ impl Towns {
         }
     }
 
+    /// Names every unnamed town at the game's build (TWN-NAM-001; E09 design §162): in `TownId`
+    /// order, each town whose name is [`TownName::None`] draws its place in a record's list from
+    /// `rng` ([`crate::TownName`]'s draw: its faction's list, another's once it is used up, every
+    /// list again once all are), the setup stream's last draws, after the Grail's place. A town the
+    /// map names keeps it and draws nothing; a part without lists draws nothing. The static parts
+    /// are rebuilt, before any fork.
+    // rule: TWN-NAM-001
+    pub fn draw_names(&mut self, part: &TownRuleset, rng: &mut Rng) {
+        let Some(store) = self.0.as_mut() else {
+            return;
+        };
+        let store = Arc::make_mut(store);
+        let mut lists = NameDraw::new(part);
+        let statics: Vec<TownStatic> = store
+            .towns
+            .iter()
+            .zip(store.statics.iter())
+            .map(|(town, town_static)| {
+                let mut named = town_static.clone();
+                if named.name == TownName::None {
+                    named.name = lists.draw(town.faction(), rng);
+                }
+                named
+            })
+            .collect();
+        store.statics = statics.into();
+    }
+
     /// Clears `town`'s Mana Vortex flag (E09 design §86, §93: a hero's spell points doubled there
     /// this week); whether it was set. A town the store lacks or whose flag is clear changes
     /// nothing; otherwise copies only the one town.
@@ -310,14 +339,14 @@ impl Towns {
 }
 
 impl CanonicalHash for Towns {
-    /// Encoding v5 (E09 T68b; v4 E09 T47a2; v3 E09 T25a; v2 E09 T17a; v1 E09 T6a, the first):
+    /// Encoding v6 (E09 T88; v5 E09 T68b; v4 E09 T47a2; v3 E09 T25a; v2 E09 T17a; v1 E09 T6a, the first):
     /// version; the number of towns; each town in `TownId` order: its faction's handle, the bits
     /// of its ever-built and forbidden sets, its day's mark (v2), its fourteen available counts and
     /// its Portal (0 empty, else 1, the creature's handle and the count; v3), its guild's thirty
     /// slots by level then slot (each 0 empty, else 1 and the spell's handle) and its Mana Vortex's
     /// flag (v4), its Mystic Pond's week (0 none, else 1, the resource's handle and the amount;
-    /// v5); then each town's static part in `TownId` order: its name (0 for none, else 1 and the
-    /// text), its events (length, then each: `hash_event`), its Aurora set's sixteen bytes (its
+    /// v5); then each town's static part in `TownId` order: its name (0 for none, 1 and the map's
+    /// text, 2 and the list's faction handle and index; v6), its events (length, then each: `hash_event`), its Aurora set's sixteen bytes (its
     /// bits, little-endian; v4).
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u32(TOWN_STATE_HASH_VERSION);
@@ -358,10 +387,15 @@ impl CanonicalHash for Towns {
         }
         for part in statics {
             match &part.name {
-                None => h.write_u8(0),
-                Some(name) => {
+                TownName::None => h.write_u8(0),
+                TownName::Map(name) => {
                     h.write_u8(1);
                     name.as_str().hash_into(h);
+                }
+                TownName::Listed { record, index } => {
+                    h.write_u8(2);
+                    record.hash_into(h);
+                    h.write_u8(*index);
                 }
             }
             h.write_len(part.events.len());
@@ -449,7 +483,7 @@ mod tests {
             (
                 Town::new(FactionId::from_raw(0), set(&[0, 1, 4]), set(&[9])),
                 TownStatic {
-                    name: Some("Tirlan".into()),
+                    name: TownName::Map("Tirlan".into()),
                     events: vec![event()],
                     aurora: SpellSet::of(&[SpellId::from_raw(3), SpellId::from_raw(69)]),
                 },
@@ -523,13 +557,25 @@ mod tests {
     #[test]
     fn the_hash_covers_every_town_and_static_part() {
         let base = hash_of(&Towns::new(towns()).unwrap());
+        // A listed name by its record's faction and its index (v6).
+        let listed = |record: u16, index: u8| {
+            let mut parts = towns();
+            parts[1].1.name = TownName::Listed {
+                record: FactionId::from_raw(record),
+                index,
+            };
+            hash_of(&Towns::new(parts).unwrap())
+        };
+        assert_ne!(listed(0, 0), listed(0, 1));
+        assert_ne!(listed(0, 0), listed(1, 0));
+        assert_ne!(listed(0, 0), base);
         // Pinned: a change of the encoding bumps `TOWN_STATE_HASH_VERSION` and this value.
-        assert_eq!(base, 0x7F59_2D51_2210_C18F);
+        assert_eq!(base, 0xE957_7CBE_C7F8_6234);
         assert_eq!(
             hash_of(&Towns::default()),
             hash_of(&Towns::new(Vec::new()).unwrap())
         );
-        let changed: [fn(&mut Parts); 27] = [
+        let changed: [fn(&mut Parts); 29] = [
             // The Mystic Pond's week (v5).
             |t| t[0].0 = t[0].0.with_pond(Some(pond(0, 1))),
             // The guild's slots, the Vortex's flag and the Aurora set (v4).
@@ -548,9 +594,22 @@ mod tests {
             |t| t[1].0 = t[1].0.with_portal(Some(imp(4, 1))),
             |t| t[1].0 = Town::new(FactionId::from_raw(8), set(&[0, 1]), BuildingSet::EMPTY),
             |t| t[1].0 = Town::new(FactionId::from_raw(8), set(&[0]), set(&[2])),
-            |t| t[1].1.name = Some("Tirlan".into()),
-            |t| t[0].1.name = Some("Tirlan2".into()),
-            |t| t[0].1.name = None,
+            |t| t[1].1.name = TownName::Map("Tirlan".into()),
+            |t| t[0].1.name = TownName::Map("Tirlan2".into()),
+            |t| t[0].1.name = TownName::None,
+            // The listed name (v6): its place, the record's faction and the index.
+            |t| {
+                t[0].1.name = TownName::Listed {
+                    record: FactionId::from_raw(0),
+                    index: 0,
+                }
+            },
+            |t| {
+                t[1].1.name = TownName::Listed {
+                    record: FactionId::from_raw(0),
+                    index: 0,
+                }
+            },
             |t| t[0].1.events.clear(),
             |t| t[0].1.events[0].players.truncate(1),
             |t| t[0].1.events[0].human = false,
@@ -686,7 +745,7 @@ mod tests {
     /// Village Hall.
     fn keep_towns() -> Towns {
         let named = TownStatic {
-            name: Some("Tirlan".into()),
+            name: TownName::Map("Tirlan".into()),
             ..TownStatic::default()
         };
         Towns::new(vec![

@@ -60,7 +60,7 @@ use crate::garrison::Picture;
 use crate::live::{KingdomTown, Stack, TownName, TownStatus};
 use crate::objects;
 use crate::picks::town_name;
-use crate::status::{hero_key, town_key};
+use crate::status::{hero_key, listed_town, town_key};
 use crate::tables::ViewArt;
 
 /// The first level's dwelling (the original's id); the others follow, then their upgrades.
@@ -97,7 +97,8 @@ pub struct Sources<'a> {
     pub creatures: &'a Creatures,
     /// The catalogue (the heroes' and the unnamed towns' names).
     pub texts: &'a Catalogue,
-    /// The client's picks' seed of the unnamed towns' names (`crate::picks::town_name`).
+    /// The client's picks' seed of the names of towns the engine left unnamed
+    /// (`crate::picks::town_name`; since E09 T88 only with a part without lists of names).
     pub picks: Option<u64>,
     /// The town screen's tables (since E24 M7 T3a2: each faction's display pieces and its halls'
     /// companions, standing once the screen is open).
@@ -488,12 +489,16 @@ fn listed_of(town: &Town, sources: &Sources<'_>) -> Listed {
     }
 }
 
-/// A town's name: the map's own, else the client's draw of its faction's names.
+/// A town's name (E09 T88, MCL-Q67 (a)): a listed one from the catalogue by its record, else the
+/// engine's text; the client's draw of its faction's names only for a town the engine left
+/// without either (a part without lists of names).
 fn name(town: &Town, sources: &Sources<'_>) -> String {
-    town.name.clone().unwrap_or_else(|| {
-        let record = town_name(town.faction, town.town, sources.picks);
-        sources.texts.text(&town_key(record), &Args::new())
-    })
+    let record = match &town.listed {
+        Some(listed) => listed_town(listed),
+        None if town.name.is_empty() => town_name(town.faction, town.town, sources.picks),
+        None => return town.name.clone(),
+    };
+    sources.texts.text(&town_key(record), &Args::new())
 }
 
 /// A town's entrance: its file's object at its anchor's visitable cell.

@@ -62,6 +62,10 @@ view = [592, 544]
 origin = [8, 8]
 grail = [9, 8]
 
+[towns.castle_gate]
+sources = ["s"]
+computer_points = 100
+
 [towns.pond]
 sources = ["s"]
 resources = ["Gems", "Mercury"]
@@ -288,11 +292,20 @@ fn town_tables() -> Tables {
             }
         }
     }
+    // `TownName.txt` (E09 T88): sixteen rows a faction, one text in two records (T-43, the
+    // original's "Strongglen" of Rampart and Stronghold).
+    let mut town_names: Vec<String> = FACTIONS
+        .iter()
+        .flat_map(|name| (0..16).map(move |i| format!("{name}ton {i}")))
+        .collect();
+    town_names[10] = "Strongglen".into();
+    town_names[16 + 13] = "Strongglen".into();
     Tables {
         neutral: names(neutral),
         special: names(special),
         dwellings: names(dwellings),
         costs: costs(),
+        names: names(town_names),
     }
 }
 
@@ -432,8 +445,24 @@ fn harvests_the_town_files_that_compile() {
          university_price = { gold = 2000 }\ntransformer_into = \"unit_101\"\n\
          transformer_dragons_into = \"unit_113\"\n\
          pond_resources = [\"gems\", \"mercury\"]\npond_amount = [1, 4]\n\
-         puzzle = { pieces = 48, tile = 32, view = [592, 544], grail = [9, 8] }\n\n"
+         puzzle = { pieces = 48, tile = 32, view = [592, 544], grail = [9, 8] }\n\
+         castle_gate_computer_points = 100\n\n"
     ));
+    // Each record's names (E09 T88): its sixteen rows of `TownName.txt`, four a line, after its
+    // creatures (and Gamma's `roe`); one text in two records kept.
+    assert!(base.contains(
+        "]\nnames = [\n  \"Alphaton 0\", \"Alphaton 1\", \"Alphaton 2\", \"Alphaton 3\",\n"
+    ));
+    assert!(base.contains("\"Alphaton 9\", \"Strongglen\", \"Alphaton 11\",\n"));
+    assert!(base.contains("\"Betaton 12\", \"Strongglen\", \"Betaton 14\", \"Betaton 15\",\n]\n"));
+    assert!(ab.contains("roe = false\nnames = [\n  \"Gammaton 0\", "));
+    assert_eq!(
+        (
+            base.matches("\nnames = [").count(),
+            ab.matches("\nnames = [").count()
+        ),
+        (2, 1)
+    );
     // The Transformer's dragons (E09 T56), each in its own pack's file, after the Visions.
     assert!(base.contains(
         "\n[town_visions]\ncreatures = [\"unit_100\"]\n\n[town_transformer]\ndragons = [\"unit_100\"]\n"
@@ -650,6 +679,19 @@ fn inconsistent_tables_are_errors() {
         i.town_tables.horde_buildings.pop();
     });
     assert!(e.contains("not four"), "{e}");
+    // `TownName.txt` (E09 T88): sixteen rows a faction, none empty, none twice in a record.
+    let e = error(|i| drop(i.town_names.names.records.pop()));
+    assert!(
+        e.contains("TownName.txt has 47 rows, not 16 for each of 3 factions"),
+        "{e}"
+    );
+    let e = error(|i| i.town_names.names.records[19][0] = " ".into());
+    assert!(
+        e.contains("towns: Beta: TownName.txt: no name in row 20"),
+        "{e}"
+    );
+    let e = error(|i| i.town_names.names.records[20][0] = "Betaton 5".into());
+    assert!(e.contains("towns: Beta: TownName.txt: a name twice"), "{e}");
     let e = error(|i| i.town_tables.factions[0].buildings.push(entry(20, &[])));
     assert!(e.contains("Alpha: its list holds building 20"), "{e}");
     let e = error(|i| i.town_tables.factions[0].buildings.push(entry(10, &[])));

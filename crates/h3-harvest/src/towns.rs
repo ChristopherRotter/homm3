@@ -42,7 +42,9 @@
 //! from `puzzle_piece_order` 0x681F64 and each piece's rectangle from `puzzle_piece_positions`
 //! 0x6818A4 (less the view's origin on the screen) with the size of its picture
 //! `puz%s%02d.pcx` (`puzzle_faction_codes` 0x681880's code); the puzzle's parameters from the
-//! gap-fill (the pieces the executable's table's).
+//! gap-fill (the pieces the executable's table's). Since E09 T88 (design §162, §166): each
+//! record's `names`, `TownName.txt`'s [`TOWN_NAMES`] rows of its faction (names, Q13); the
+//! Castle Gate's computer points from the gap-fill.
 //!
 //! The files are compiled with `h3-pack-towns` on the harvested core files in every allowed
 //! combination before they are returned.
@@ -70,7 +72,13 @@ pub struct Tables {
     /// `Building.txt`: the costs, seven columns in `RESTYPES.TXT`'s order, its rows as
     /// [`cost_row`] picks them (E09 T16b).
     pub costs: TextTable,
+    /// `TownName.txt`: [`TOWN_NAMES`] rows a faction in `TownType.txt`'s order, the names an
+    /// unnamed town draws (E09 T88; survey `E09-last-rules.md` §1.1).
+    pub names: TextTable,
 }
+
+/// `TownName.txt`'s rows a faction (`town_names_load` 0x5B9600: row = faction × 16 + i).
+pub const TOWN_NAMES: usize = 16;
 
 /// The Village Hall: in no faction's list, every town's from the start (§16.1, §5.3).
 pub const VILLAGE_HALL: u8 = 10;
@@ -268,6 +276,13 @@ pub fn harvest_towns(
             factions.len()
         ));
     }
+    let names = inputs.town_names.names.records.len();
+    if names != factions.len() * TOWN_NAMES {
+        return Err(format!(
+            "towns: TownName.txt has {names} rows, not {TOWN_NAMES} for each of {} factions",
+            factions.len()
+        ));
+    }
     if data.horde_buildings.len() != HORDE_RECORDS {
         return Err("towns: the hordes' buildings are not four".into());
     }
@@ -422,6 +437,11 @@ pub fn harvest_towns(
     base.push_str(&trade_params(&ctx, &targets)?);
     base.push_str(&pond_params(&ctx)?);
     base.push_str(&puzzle_params(&ctx));
+    let _ = writeln!(
+        base,
+        "castle_gate_computer_points = {}",
+        ctx.spec.castle_gate.computer_points
+    );
     for (pack, text) in visions(&ctx)? {
         texts.entry(pack).or_default().push_str(&text);
     }
@@ -667,6 +687,24 @@ fn puzzle_params(ctx: &Ctx<'_>) -> String {
         "puzzle = {{ pieces = {PUZZLE_PIECES}, tile = {}, view = [{}, {}], grail = [{}, {}] }}\n",
         p.tile, p.view[0], p.view[1], p.grail[0], p.grail[1]
     )
+}
+
+/// A record's names (E09 T88, design §162; survey `E09-last-rules.md` §1.1): `TownName.txt`'s
+/// rows f × 16 to f × 16 + 15, each one's first column trimmed, in the file's order
+/// (`town_names_load` 0x5B9600 fills `town_names` 0x6A6048 alike); none empty, none twice in the
+/// record (one text in two records is the original's, T-43: Rampart's and Stronghold's
+/// "Strongglen").
+fn names(ctx: &Ctx<'_>, f: usize) -> Result<String, String> {
+    let names = (0..TOWN_NAMES)
+        .map(|i| cell(&ctx.tables.names, f * TOWN_NAMES + i, "TownName.txt"))
+        .collect::<Result<Vec<_>, String>>()?;
+    let distinct: BTreeSet<&str> = names.iter().copied().collect();
+    if distinct.len() != names.len() {
+        return Err("TownName.txt: a name twice in its rows".into());
+    }
+    let quoted: Vec<String> = names.iter().map(|n| quote(n)).collect();
+    let rows: Vec<String> = quoted.chunks(4).map(|row| row.join(", ")).collect();
+    Ok(format!("names = [\n  {},\n]\n", rows.join(",\n  ")))
 }
 
 /// A record's puzzle (E09 T77a, design §142): `[town.puzzle]` with the executable's order and
@@ -1122,6 +1160,7 @@ fn record(ctx: &Ctx<'_>, f: usize, t: &FactionTowns, pack: &str) -> Result<Strin
     if pack == "ab" {
         out.push_str("roe = false\n");
     }
+    out.push_str(&names(ctx, f).map_err(err)?);
     out.push_str(&tavern(ctx, f, pack)?);
     out.push_str(&guild(ctx, f, pack)?);
     out.push_str(&puzzle(ctx, t).map_err(err)?);

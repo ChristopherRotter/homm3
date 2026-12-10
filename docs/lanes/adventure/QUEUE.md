@@ -23,6 +23,15 @@ then the values and answers) and confirm the seam with the user. **Depends on:**
 
 ## Inbox
 
+- 2026-12-10 (the town lane, E09 T88, `town/e09-t88`, `cross-lane` with the user's consent;
+  **for information**): in your paths: the game state hash **v49** (`h3-game`'s `lib.rs`: the store
+  of towns' v6, each town's name as the map's text or its place in a record's list), the new
+  game's last setup draws (`state.rs`: `Towns::draw_names` after `place_grail`, TWN-NAM-001; no
+  earlier draw moves), `h3-map`'s `tests/view.rs` (the expected town view's `name` and `listed`),
+  and every golden re-recorded from its own commands (177: only `town_ruleset_hash` (part v13),
+  `game_state_hash_version`, the checkpoints and the final hashes moved; `h3 adventure verify` of
+  all passes). The bot reports regenerated: nothing moved.
+
 - 2026-12-10 (the town lane, E09 T87, `town/e09-t87`, `cross-lane` with the user's consent;
   **for information**): in your paths: `h3-map`'s map import **v38** (`lib.rs`; the RoE Conflux
   start narrowed in the town lane's `import/town.rs`, design note `E09-design.md` §163) with every

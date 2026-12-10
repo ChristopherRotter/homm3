@@ -38,7 +38,8 @@
 //! [`upgrade_price`]; E09 T70). Increment 8: the puzzle map's arithmetic, the count, the ranks
 //! and their pieces, the view's origin and its shown tiles ([`PuzzleParams::uncovered`],
 //! [`PuzzleParams::ranks`], [`Puzzle::pieces`], [`PuzzleParams::origin`],
-//! [`PuzzleParams::shown`]; E09 T81a).
+//! [`PuzzleParams::shown`]; E09 T81a). Increment 9: the town's name, drawn at the game's build
+//! ([`TownName`], [`Towns::draw_names`]; E09 T88).
 //!
 //! Logic crate: pure, deterministic, `no_std` + `alloc` (ADR-0003, ADR-0005). The lint header
 //! below is required and checked by `cargo xtask check-arch`.
@@ -74,6 +75,7 @@ mod guild;
 mod income;
 mod lighthouse;
 mod market;
+mod name;
 mod necromancy;
 mod owner;
 mod pond;
@@ -111,6 +113,7 @@ pub use h3_heroes::PrimarySkill;
 pub use income::{daily_income, hall_level, treasury_gold};
 pub use lighthouse::has_lighthouse;
 pub use market::{TownMarket, check_market, marketplaces};
+pub use name::TownName;
 pub use necromancy::necromancy_points;
 pub use owner::{OwnerBonuses, owner_bonuses};
 pub use pond::{PondDraw, draw_pond, has_pond};
@@ -122,9 +125,10 @@ pub use recruit::{
 pub use ruleset::{
     BUILDING_SLOTS, Building, BuildingDef, BuildingRoles, CreatureLevel, CreatureLevelDef,
     DefenderBonus, Dwelling, GarrisonRow, GarrisonWeekParams, Horde, MAX_CREATURE_LEVELS,
-    MAX_MERCHANTS_STOCK, MAX_NECROMANCY_BASIS_POINTS, MAX_OWNER_BONUS, MAX_PUZZLE_PIECES, Puzzle,
-    PuzzleParams, PuzzlePiece, Reveal, TownCompileError, TownDef, TownOverride, TownPack,
-    TownParams, TownParamsDef, TownPatch, TownRecord, TownRuleset, VisitPrimary, WeekParams,
+    MAX_MERCHANTS_STOCK, MAX_NECROMANCY_BASIS_POINTS, MAX_OWNER_BONUS, MAX_PUZZLE_PIECES,
+    MAX_TOWN_NAMES, Puzzle, PuzzleParams, PuzzlePiece, Reveal, TownCompileError, TownDef,
+    TownOverride, TownPack, TownParams, TownParamsDef, TownPatch, TownRecord, TownRuleset,
+    VisitPrimary, WeekParams,
 };
 pub use service::{
     BoatSale, ServiceOffers, TransformerSale, UniversitySale, WarMachineSale, castle_gate_built,
@@ -157,7 +161,9 @@ pub use week::{
 /// slots and Mana Vortex flag after its Portal, each static part's Aurora set after its events
 /// ([`Town::guild`], [`Town::vortex`], [`TownStatic::aurora`]; E09 design §86). v5 (E09 T68b):
 /// each town's Mystic Pond's week after its Mana Vortex flag ([`Town::pond`]; E09 design §126).
-pub const TOWN_STATE_HASH_VERSION: u32 = 5;
+/// v6 (E09 T88): each static part's name as a [`TownName`]: 0 none, 1 and the map's text, 2 and
+/// the list's faction and index (TWN-NAM-001; E09 design §162).
+pub const TOWN_STATE_HASH_VERSION: u32 = 6;
 
 /// Version of the town ruleset part's canonical hash encoding (ADR-0028 points 5 and 9; owned by
 /// the town lane). v1 (E09 T5a1; the constant since T4b): the first encoding, the parameters and
@@ -179,5 +185,7 @@ pub const TOWN_STATE_HASH_VERSION: u32 = 5;
 /// `visit_primary`, `visit_experience`, `stables`, `lighthouse`, `treasury`, `pond`, `cover` and
 /// `necromancy` (TWN-HBL-001, design §122) and each building's original id (AI-Q46, E09
 /// decision 257). v12 (E09 T77a): the puzzle's parameters, each record's puzzle and the roles
-/// `castle_gate`, `owner_morale` and `owner_luck` (TWN-HBL-002, design §142).
-pub const TOWN_RULESET_HASH_VERSION: u32 = 12;
+/// `castle_gate`, `owner_morale` and `owner_luck` (TWN-HBL-002, design §142). v13 (E09 T88): the
+/// Castle Gate's computer points in the parameters (TWN-CGT-002, design §166) and each record's
+/// names (TWN-NAM-001, design §162).
+pub const TOWN_RULESET_HASH_VERSION: u32 = 13;

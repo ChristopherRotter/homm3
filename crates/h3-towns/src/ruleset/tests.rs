@@ -247,6 +247,7 @@ fn params() -> TownParamsDef {
             view: [64, 48],
             grail: [1, 1],
         },
+        castle_gate_computer_points: 100,
     }
 }
 
@@ -428,6 +429,8 @@ fn town(faction: &str, creatures: &[(&str, Option<&str>)], moat: Moat) -> TownDe
             order: vec![1, 0],
             pieces: vec![piece(0, 0, 32, 48), piece(32, 0, 32, 64)],
         },
+        // Two names (E09 T88).
+        names: vec!["Northwatch".into(), "Southwatch".into()],
     }
 }
 
@@ -776,11 +779,11 @@ fn the_hash_is_pinned_and_follows_the_content() {
     let (_, again) = compiled();
     assert_eq!(part.content_hash(), again.content_hash());
     assert_eq!(part.content_hash(), hash_of(&part));
-    // The twelfth encoding (v12): pinned, so a change of what it covers bumps the version.
-    assert_eq!(part.content_hash(), 0x33f4_1b14_10b2_97e4);
+    // The thirteenth encoding (v13): pinned, so a change of what it covers bumps the version.
+    assert_eq!(part.content_hash(), 0xeff7_43b5_1831_c527);
     assert_eq!(
         TownRuleset::empty(&core).content_hash(),
-        0x33ad_d7b0_76fc_020b
+        0xa043_8252_e261_0bf8
     );
     let mut changed = packs();
     changed[0].towns[0].buildings[2].name = "Hall".into();
@@ -988,6 +991,19 @@ fn the_hash_is_pinned_and_follows_the_content() {
         |p| keep_building(p, "silo").roles.castle_gate = false,
         |p| keep_building(p, "silo").roles.owner_morale = Some(3),
         |p| keep_building(p, "market").roles.owner_luck = None,
+    ];
+    for change in changes {
+        let mut changed = packs();
+        change(&mut changed);
+        let other = TownRuleset::compile(&core, &changed).unwrap();
+        assert_ne!(other.content_hash(), part.content_hash());
+    }
+    // The thirteenth (v13, E09 T88): the Castle Gate's computer points, the records' names.
+    let changes: [fn(&mut Vec<TownPack>); 4] = [
+        |p| p[0].params.as_mut().unwrap().castle_gate_computer_points = 99,
+        |p| keep(p).names.reverse(),
+        |p| drop(keep(p).names.pop()),
+        |p| keep(p).names[0] = "Eastwatch".into(),
     ];
     for change in changes {
         let mut changed = packs();
@@ -2213,4 +2229,44 @@ fn every_error_has_a_message() {
     for (error, message) in cases {
         assert_eq!(error.to_string(), message);
     }
+}
+
+// covers: TWN-NAM-001
+#[test]
+fn the_names_compile_as_given_and_are_checked() {
+    let (core, part) = compiled();
+    let record = |part: &TownRuleset, k: &str| {
+        part.town(core.faction_by_key(k).unwrap())
+            .unwrap()
+            .names
+            .clone()
+    };
+    // The list as given, in its order; an override (the Keep's by `u`) leaves it alone; the same
+    // text in two records stays allowed (T-43: every record of `town` gives both).
+    assert_eq!(record(&part, "t:keep"), ["Northwatch", "Southwatch"]);
+    assert_eq!(record(&part, "u:marsh"), ["Northwatch", "Southwatch"]);
+    assert_eq!(part.params().unwrap().castle_gate_computer_points, 100);
+    // No list, and the most a list holds.
+    let numbered = |n: usize| (0..n).map(|i| std::format!("Town {i}")).collect::<Vec<_>>();
+    let mut changed = packs();
+    keep(&mut changed).names.clear();
+    let none = TownRuleset::compile(&core, &changed).unwrap();
+    assert!(record(&none, "t:keep").is_empty());
+    keep(&mut changed).names = numbered(MAX_TOWN_NAMES);
+    let most = TownRuleset::compile(&core, &changed).unwrap();
+    assert_eq!(record(&most, "t:keep").len(), 256);
+    // Refused: an empty name, a name twice within one record, more than 256.
+    let names = |change: fn(&mut Vec<String>)| refused(|p| change(&mut keep(p).names));
+    assert_eq!(
+        names(|n| n.insert(1, String::new())),
+        town_error("t:keep", "a name is empty")
+    );
+    assert_eq!(
+        names(|n| n.push("Northwatch".into())),
+        town_error("t:keep", "a name twice")
+    );
+    assert_eq!(
+        names(|n| *n = (0..=MAX_TOWN_NAMES).map(|i| std::format!("T{i}")).collect()),
+        town_error("t:keep", "its names are more than 256")
+    );
 }

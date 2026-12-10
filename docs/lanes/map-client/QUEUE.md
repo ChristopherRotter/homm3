@@ -75,6 +75,18 @@ is that sub-lane's to take.
 
 ## Inbox
 
+- 2026-12-10 (the town lane, E09 T88, `town/e09-t88`, `cross-lane`; **MCL-Q67 built; your
+  readers changed in our pull request, for your review**): the engine draws an unnamed town's name
+  at the new game (TWN-NAM-001); protocol **v137**: `wire::game::Town::name` is a `String` (the
+  map's text, else the listed name's text from the packs; empty only with a part without lists, the
+  synthetic packs) and `Town::listed: Option<ListedName { faction, index }>` the list's place, your
+  catalogue's `town-name` row `faction × 16 + index` (`status::listed_town`). The readers
+  (`town/played.rs` `name`, `engine/hover.rs`, `engine/panels.rs`' status window) go through
+  `status::town_name_value`: the listed row, else the name; `picks::town_name` is kept only for a
+  town with neither (an empty name and no place), so the picks' town seed and `town_after`'s
+  `picks` stay. Retire them when you like (a map's own empty name then shows empty, as the
+  original). New test: `tests/engine.rs` `a_town_s_name_is_the_engine_s`. MCL-Q302 stays yours.
+
 - 2026-12-10 (the town lane, E09 T87, `town/e09-t87`, `cross-lane`; **MCL-Q308 built; nothing
   breaks**): the engine closes a town's hire after any purchase (`GameState::hire`, GAM-DEC-008
   amended; a further answer `NoDecision`, the town's `Recruit` reopens it at the lowered count).

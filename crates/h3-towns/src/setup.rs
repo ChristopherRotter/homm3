@@ -17,6 +17,7 @@ use h3_kernel::Rng;
 use crate::building::{BuildingId, BuildingSet, MAX_BUILDINGS};
 use crate::growth::first_creatures;
 use crate::guild::SpellSet;
+use crate::name::TownName;
 use crate::record::{Town, TownEvent, TownStatic};
 use crate::ruleset::{
     BUILDING_SLOTS, Building, Dwelling, MAX_CREATURE_LEVELS, TownParams, TownRecord, TownRuleset,
@@ -503,7 +504,10 @@ pub fn town_setup(
     // rule: TWN-GRO-005
     let town = first_creatures(town, record, core, built);
     let town_static = TownStatic {
-        name: setup.name.clone(),
+        // rule: TWN-NAM-001
+        // E09 T88: the map's name kept; an unnamed town's drawn last at the game's build
+        // (`crate::Towns::draw_names`).
+        name: setup.name.clone().map_or(TownName::None, TownName::Map),
         events: setup
             .events
             .iter()

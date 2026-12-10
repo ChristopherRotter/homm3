@@ -51,9 +51,12 @@ pub struct TownView {
     pub owner: Option<PlayerId>,
     /// Its faction (its picture and hint).
     pub faction: FactionId,
-    /// Its name as the map gives it (the hint); none for a town the map leaves unnamed, whose
-    /// name is the client's (`h3_towns::TownStatic::name`).
-    pub name: Option<String>,
+    /// Its name (the hint; TWN-NAM-001, E09 T88): the map's text, else the listed name's text
+    /// from the part (`h3_towns::TownName::text`); empty only with a part that has no list.
+    pub name: String,
+    /// The listed name's place, its record's faction and its index in the list, for a client
+    /// that names it from its own catalogue (`h3_towns::TownName::listed`); none for a map's name.
+    pub listed: Option<(FactionId, u8)>,
     /// Its fort level (the popup's, a finer fact than the picture's fort).
     pub fort: FortLevel,
     /// Whether it has a Capitol (its picture).
@@ -261,12 +264,15 @@ impl<'a> Seer<'a> {
         // rule: TWN-VEW-002
         // E09 T28b2: the upper bar, its garrison hero's army with one (`town_garrison_army`).
         let army = adventure.upper_bar(town);
+        let town_name = towns.town_static(town).map(|s| &s.name);
         Some(TownView {
             town,
             anchor: object.anchor,
             owner,
             faction: record.faction(),
-            name: towns.town_static(town).and_then(|s| s.name.clone()),
+            // rule: TWN-NAM-001
+            name: town_name.map_or_else(String::new, |n| n.text(part).into()),
+            listed: town_name.and_then(h3_towns::TownName::listed),
             fort: h3_towns::fort_level(record, part),
             capitol: towns.capitol(town, part),
             // rule: TWN-VEW-004

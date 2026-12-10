@@ -379,6 +379,7 @@ const PARTS: &[Part] = &[
                     t.anchor,
                     t.faction,
                     t.name.clone(),
+                    t.listed,
                     t.fort,
                     t.capitol,
                     t.built_today,
@@ -2463,10 +2464,11 @@ fn shown(creature: u16, count: Option<u32>) -> GarrisonStack {
 #[test]
 fn the_fold_replaces_a_towns_view_by_its_told_one() {
     let mut v = view();
-    let (anchor, faction, name) = (
+    let (anchor, faction, name, listed) = (
         v.towns[0].anchor,
         v.towns[0].faction,
         v.towns[0].name.clone(),
+        v.towns[0].listed,
     );
     let stack_seen = |town, stack, slot| GameEvent::TownStackSeen {
         player: 1,
@@ -2503,6 +2505,7 @@ fn the_fold_replaces_a_towns_view_by_its_told_one() {
             owner: Some(1),
             faction,
             name,
+            listed,
             fort: 2,
             capitol: true,
             built_today: true,
@@ -3186,7 +3189,7 @@ fn a_reveal_puts_what_the_viewer_newly_sees_in_its_place() {
     };
     let town = |id: u16| Town {
         town: id,
-        name: Some(String::from("Newly")),
+        name: String::from("Newly"),
         ..v.towns[0].clone()
     };
     let seen_already = v.adventure.objects[1].clone();
@@ -3260,11 +3263,11 @@ fn a_reveal_puts_what_the_viewer_newly_sees_in_its_place() {
         before.adventure.objects.len() + 1
     );
     assert!(v.adventure.boats.contains(&boat));
-    let towns: Vec<(u16, Option<&str>)> = (v.towns.iter())
-        .map(|t| (t.town, t.name.as_deref()))
+    let towns: Vec<(u16, &str)> = (v.towns.iter())
+        .map(|t| (t.town, t.name.as_str()))
         .collect();
-    let name = |t: usize| before.towns[t].name.as_deref();
-    let newly = Some("Newly");
+    let name = |t: usize| before.towns[t].name.as_str();
+    let newly = "Newly";
     assert_eq!(
         towns,
         [

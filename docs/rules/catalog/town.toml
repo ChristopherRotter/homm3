@@ -3380,3 +3380,37 @@ quirks   = ["TWN-QUIRK-28"]
   ref        = "docs/epics/E09-design.md section 147; E09 decisions 277 (TD-45 the original's), 278 (TWN-QUIRK-28 fixed), 284 (masked, the place never disclosed), 287 call 8 and 291 (view-local), 304 (T81's cut; the half-shown column at its shown half's centre)"
   confidence = "high"
   note       = "Regression tests: crates/h3-towns/src/puzzle/tests.rs (the shift against a model of the C runtime, the shown tiles: tabs, gaps, the half column), crates/h3-pack-towns/src/tests.rs the_original_puzzles (every faction's pieces cover the 19 x 17 tiles), crates/h3-game/src/town/tests/puzzle.rs (the terrain in sight, off the map, the game's seed, no map without Obelisks or a place; T81b2 the view's place), crates/h3-protocol/src/tests/game_pictures.rs a_puzzle_shows_the_maps_terrain_and_decoration_where_it_is_in_sight (the duel's map with two Obelisks: the shown tiles' terrain pictures and the decoration by place, the other objects in sight left out, none for a player without marks or a session without pictures)."
+
+[[rule]]
+id       = "TWN-NAM-001"
+title    = "The town's name"
+context  = "town"
+status   = "implemented"
+summary  = "A town the map names keeps the map's text, an empty one too, and draws nothing. A town the map leaves unnamed gets a name at the game's build, the setup stream's last draws (after the Grail's place, TWN-GRL-001), in TownId order: from its faction's town record's list of names (the pack's `names`, harvested from TownName.txt's sixteen rows of the faction, names under Q13), k uniform below the count of the list's names not given yet (no draw when one is left), the k-th of them in the list's order; once its record's list is used up (or it has none), a record drawn uniform among those with names left (no draw for one), then its name the same way; once every list is used up, every list starts again (TWN-QUIRK-37). A part without any list (the synthetic packs) leaves the town unnamed. The town keeps the one name for the game: the state holds the map's text or the place (the record's faction and the index; h3_towns::TownName in TownStatic::name, the town state hash v6), the part the text; every viewer sees it (TownView::name, its text; TownView::listed, its place, for a client that names it from its own catalogue; protocol v137 wire::game::Town::name and listed); no rule reads it and nothing changes it. The same text in two lists (Rampart's and Stronghold's \"Strongglen\", T-43: faithful, harmless data) may name two towns. Not the original's order: the original walks the towns by entrance tile (level, row, column) and interleaves each name with its town's setup draws; the engine draws them last by TownId (agent's call, decision 331), which decides only which town past a faction's sixteenth gets another faction's name. The compiler refuses an empty name, a name twice within one record and a list of more than 256 (MAX_TOWN_NAMES; the index is a byte). E09 T88 (design note section 162, decision 321): h3_towns' name.rs (TownName, the draw), Towns::draw_names, the town part v13 (TownRecord::names); h3-pack-towns' `names`; h3-harvest's TownName.txt; h3_game's new game and town view."
+numeric  = "integer"
+quirks   = ["TWN-QUIRK-37"]
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T86; survey E09-last-rules.md section 1.1): setup_towns 0x4CAA70 read whole (the nine samplers refilled at its start, 0x4CAA96 to 0x4CAACF; the walk by level, row and column over the towns' entrance tiles, 0x4CABAD to 0x4CADF5; the map's flagged name copied, else sampler_draw 0x50C740 on the faction's sampler, then random_between(0, 8) for another faction until one gives a name, 0x4CACE5 to 0x4CACFE); town_names_load 0x5B9600 (townname.txt, row = faction x 16 + i); sampler_draw (crt_rand mod the count left, none for one, the k-th unused index); town_read 0x5BCD60 at the name (the save keeps the text)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "VCMI 1.7.5 lib/gameState/CGameState.cpp initTownNames (lines 766-808): a named town skipped; the faction's names drawn uniform without repeats, another faction's with names left once used up; none left: a placeholder text (survey E09-last-rules.md section 1.3)"
+  url        = "https://github.com/vcmi/vcmi/tree/1.7.5"
+  retrieved  = "2026-12-10"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Map Editor - Objects, Town properties: Name, by default a random name is chosen"
+  url        = "https://heroes.thelazy.net/index.php/Map_Editor_-_Objects"
+  retrieved  = "2026-12-10"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md section 162; E09 decisions 321 (the names in the pack: ADR-0028 points 2 and 5, ADR-0017 point 4 as amended by T87's shared/ #1608) and 331 (the setup stream, last; TownId order)"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-towns/src/name/tests.rs (a named town keeps its name and draws nothing; an unnamed one takes a name of its own list; sixteen of a faction take sixteen names, the seventeenth another list's; one name left draws nothing; a used-up list draws a record among those with names left; every list used up starts every list again; a part without lists names nothing), crates/h3-towns/src/ruleset/tests.rs the_names_compile_as_given_and_are_checked, crates/h3-pack-towns/src/tests.rs the_names_parse and the_original_names, crates/h3-harvest/src/towns/tests.rs, crates/h3-game/src/town/tests/name.rs the_new_game_names_the_unnamed_towns_last (the other setup draws unchanged, every viewer the same name), crates/h3-protocol/src/tests/game.rs (the round trip)."

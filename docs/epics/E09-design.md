@@ -5473,9 +5473,9 @@ part has no list at all (the synthetic packs).
 **The ADR call: ADR-0028 point 2 and Q13** (the user's; licence and IP, so asked). Q13 (2026-09-30,
 ADR-0009's second amendment) commits "gameplay data and names (… English names used as display
 names)" and keeps out "flavor text (ability descriptions, biographies)". `TownName.txt` holds 144
-proper names of one word each, 1 to 13 letters, with no sentence among them. The agent reads them
-as names of the same kind as the heroes' names (`core.toml`) and the buildings' names
-(`towns.toml`), which are committed already. ADR-0028's "the original's lists are text" came before
+proper names of one or two words (21 of two, 4 to 13 characters: counted at T88), with no
+sentence among them. The agent reads them as names of the same kind as the heroes' names
+(`core.toml`) and the buildings' names (`towns.toml`), which are committed already. ADR-0028's "the original's lists are text" came before
 any reading of the list and treated it as presentation. **Decision 321** (the user at `TWN-Q52`):
 (a). The options:
 

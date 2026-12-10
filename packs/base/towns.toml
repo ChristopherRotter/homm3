@@ -43,6 +43,7 @@ transformer_dragons_into = "bone_dragon"
 pond_resources = ["mercury", "sulfur", "crystal", "gems"]
 pond_amount = [1, 4]
 puzzle = { pieces = 48, tile = 32, view = [592, 544], grail = [9, 8] }
+castle_gate_computer_points = 100
 
 [town_transformer]
 dragons = ["green_dragon", "gold_dragon", "red_dragon", "black_dragon", "hydra", "chaos_hydra"]
@@ -59,6 +60,12 @@ creatures = [
   ["monk", "zealot"],
   ["cavalier", "champion"],
   ["angel", "archangel"],
+]
+names = [
+  "Castellatus", "Cornerstone", "Kanan", "Highcastle",
+  "Whitemoon", "Transom", "Middleheim", "Brettonia",
+  "Alexandretta", "Whitestone", "Claxton", "Armitage",
+  "Whistledale", "Gateway", "Dunwall", "Kildare",
 ]
 
   [town.tavern]
@@ -501,6 +508,12 @@ creatures = [
   ["dendroid_guard", "dendroid_soldier"],
   ["unicorn", "war_unicorn"],
   ["green_dragon", "gold_dragon"],
+]
+names = [
+  "Wise Oak", "Forest", "Fortune Keep", "Still Water",
+  "Elfwind", "Serenity", "Ceiliedgh", "Gladeroot",
+  "Forest Glen", "Rainhaven", "Strongglen", "Marishen",
+  "Bath'iere", "Green Falls", "Emerald Moor", "Wild Willow",
 ]
 
   [town.tavern]
@@ -971,6 +984,12 @@ creatures = [
   ["naga", "naga_queen"],
   ["giant", "titan"],
 ]
+names = [
+  "Machina", "Stronggale", "Corona", "Silverwing",
+  "Facture", "Cloudfire", "Cloudspire", "Equinox",
+  "Athenaeum", "Valtara", "Tirith", "Fallen Star",
+  "Mystos", "Ayer", "Silverspire", "Manufactury",
+]
 
   [town.tavern]
   knight = 6
@@ -1430,6 +1449,12 @@ creatures = [
   ["pit_fiend", "pit_lord"],
   ["efreeti", "efreet_sultan"],
   ["devil", "arch_devil"],
+]
+names = [
+  "Abaddon", "Acheron", "Ashden", "Brimstone",
+  "Candent", "Cinderspire", "Daemon Gate", "Enkindle",
+  "Gehenna", "Firebrand", "Ashcombe", "Hellwind",
+  "Stygius", "Styx", "Tartaros", "Blackburn",
 ]
 
   [town.tavern]
@@ -1899,6 +1924,12 @@ creatures = [
   ["black_knight", "dread_knight"],
   ["bone_dragon", "ghost_dragon"],
 ]
+names = [
+  "Haunt's Wind", "Cessacioun", "Agony", "Sanctum",
+  "Terminus", "Blackquarter", "Death's Gate", "Grave Raven",
+  "Dark Cloud", "Coldsoul", "Coldreign", "Dark Eternal",
+  "Ghostwind", "Blight", "Shadow Keep", "Worm Warren",
+]
 
   [town.tavern]
   knight = 5
@@ -2354,6 +2385,12 @@ creatures = [
   ["minotaur", "minotaur_king"],
   ["manticore", "scorpicore"],
   ["red_dragon", "black_dragon"],
+]
+names = [
+  "Veks", "Sorrow Crown", "Chillwater", "Deepshadow",
+  "Darkhold", "Blindroot", "Shadowden", "Scar",
+  "Malev", "Castigare", "Dragonnade", "Shade",
+  "Evernight", "Darkburrow", "Lost Hold", "Coldshadow",
 ]
 
   [town.tavern]
@@ -2815,6 +2852,12 @@ creatures = [
   ["cyclops", "cyclops_king"],
   ["behemoth", "ancient_behemoth"],
 ]
+names = [
+  "Kragg", "Drago Breach", "Hartgrim", "Sandflash",
+  "Morganheim", "Cragmoor", "Dragonspire", "Battlement",
+  "Bocc", "Slau", "Tormina", "Dolere",
+  "Rockwarren", "Strongglen", "Kruber", "Rovener",
+]
 
   [town.tavern]
   knight = 6
@@ -3232,6 +3275,12 @@ creatures = [
   ["gorgon", "mighty_gorgon"],
   ["wyvern", "wyvern_monarch"],
   ["hydra", "chaos_hydra"],
+]
+names = [
+  "Marshank", "Deadfall", "Coolmire", "Backwater",
+  "Marshchoke", "Lostmoor", "Silt", "Deadwood",
+  "Edgewater", "Stillbog", "Drakenmoor", "Hermit Cove",
+  "Mosswood", "Marshwall", "Mossden", "Mudshire",
 ]
 
   [town.tavern]

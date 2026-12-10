@@ -8,6 +8,14 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-10 (the town lane, E09 T88, `town/e09-t88`, `cross-lane`; **changed in your crate, for
+  your review; nothing to build**): protocol **v137**: `wire::game::Town::name` is a `String`
+  (always the town's name: the map's, else the one drawn at the new game, TWN-NAM-001) and
+  `Town::listed: Option<ListedName { faction: u16, index: u8 }>` the drawn name's place in its
+  record's list (`map/game.rs`' `town`; the round trip in `tests/game.rs`, the fold's "town
+  pictures" part compares it). No event carries a name: `TownChanged`'s fold keeps the
+  observation's.
+
 - 2026-12-10 (the adventure lane, E12 T17, `adventure/e12-t17`, `cross-lane` by E12 decision
   50, the user's consent; **changed in your crate, for your review; nothing to build**): protocol
   **v136** (E24 M6 T5b took v135): the viewer's quest log (ADV-QST-011), `GameObservation::quests`

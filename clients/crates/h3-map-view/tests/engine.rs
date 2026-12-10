@@ -29,8 +29,8 @@ use h3_protocol::codec;
 use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::wire::game::{
     Amount, GameObservation, GameRecordHeader, GarrisonStack, Guards, GuardsSeen, HeroLook,
-    HeroLooks, Known, KnownObject, MapIdentity, Object, ObjectRef, OwnLook, SkillLevel, TypeLook,
-    VisitBonus,
+    HeroLooks, Known, KnownObject, ListedName, MapIdentity, Object, ObjectRef, OwnLook, SkillLevel,
+    TypeLook, VisitBonus,
 };
 use h3_protocol::wire::{ServerMessage, WireU64};
 use toml::Value;
@@ -805,7 +805,9 @@ fn a_town_s_window_selected_or_nothing_selected() {
     let red = o.adventure.viewer;
     o.adventure.heroes.retain(|h| h.owner != red);
     let town = &mut o.towns[0];
-    town.name = None;
+    // E09 T88: a town the engine left without a name (no list of names).
+    town.name = String::new();
+    town.listed = None;
     town.fort = 2;
     let facts = town.owner_facts.as_mut().unwrap();
     facts.garrison_hero = true;
@@ -7753,14 +7755,46 @@ fn a_record_s_revisit_is_a_visit_past_the_walks() {
 }
 
 #[test]
+fn a_town_s_name_is_the_engine_s() {
+    // E09 T88 (MCL-Q67 (a)): a listed name by its `TownName.txt` record (its record's faction ×
+    // 16 and its index), a map's by its text, in the mouse-over's towns.
+    let g = panels_game(None);
+    let mut o = g.observation.clone();
+    assert!(!o.towns.is_empty());
+    for town in &mut o.towns {
+        town.name = "Haven".into();
+        town.listed = None;
+    }
+    o.towns[0].name = "Kanan".into();
+    o.towns[0].listed = Some(ListedName {
+        faction: 1,
+        index: 2,
+    });
+    let start = start(&g, &o).unwrap();
+    let hover = table(&start.table["hover"])["towns"].as_array().unwrap();
+    let names: Vec<Value> = hover
+        .iter()
+        .map(|t| t.as_array().unwrap()[0].clone())
+        .collect();
+    assert_eq!(names[0], Value::Integer(18));
+    assert!(
+        names[1..]
+            .iter()
+            .all(|n| *n == Value::String("Haven".into()))
+    );
+}
+
+#[test]
 fn an_unnamed_town_named_by_the_client_s_picks_in_play() {
     // E24 M5 T4b (design §5.27): live with the client's picks' seed, an unnamed town's name its
     // draw (`picks::town_name`) in the mouse-over's towns and the status window; a record's its
-    // faction's first.
+    // faction's first. Since E09 T88 only for a town the engine left without a name (a part
+    // without lists of names): an empty name and no listed place.
     let g = panels_game(None);
     let mut o = g.observation.clone();
     for town in &mut o.towns {
-        town.name = None;
+        town.name = String::new();
+        town.listed = None;
     }
     let record = text(&g.header, &[snapshot(&o)]);
     let start_of = |loaded: &engine::Loaded| {

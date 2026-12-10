@@ -38,7 +38,7 @@ use super::{Creatures, int, row};
 use crate::art::MapArt;
 use crate::finds::HeroShown;
 use crate::live::TOWN_CLASS;
-use crate::picks::town_name;
+use crate::status::town_name_value;
 
 /// A random town's class: its template's entrance is a town's.
 const RANDOM_TOWN: u32 = 77;
@@ -65,9 +65,9 @@ const FORTS: [u32; 3] = [7, 8, 9];
 /// `table` for `observation` (its art `art`; the players' teams the view's, E24 M8 T2b3b2) under
 /// `rules`. A chosen hero is
 /// named by its place among the view's map heroes, the order of the table's `heroes`; every one
-/// has its type (`super::start` refused the record otherwise). An unnamed town's name by the
-/// client's picks' seed `picks` (E24 M5 T4b, `crate::picks::town_name`; none: its faction's
-/// first).
+/// has its type (`super::start` refused the record otherwise). A town's name is the engine's (E09
+/// T88, MCL-Q67 (a): `crate::status::town_name_value`), the client's picks' seed `picks` only for
+/// a town without one (E24 M5 T4b, `crate::picks::town_name`; none: its faction's first).
 pub(super) fn insert(
     table: &mut Table,
     observation: &GameObservation,
@@ -311,11 +311,8 @@ fn hero_status(hero: &MapHero, info: &HeroInfo, looks: &HeroLooks, creatures: &C
 fn town_status(town: &Town, picks: Option<u64>, creatures: &Creatures) -> Table {
     let mut t = Table::new();
     t.insert("kind".into(), Value::Integer(TOWN));
-    let name = town.name.as_ref().map_or_else(
-        || Value::Integer(i64::from(town_name(town.faction, town.town, picks))),
-        |own| Value::String(own.clone()),
-    );
-    t.insert("name".into(), name);
+    // E09 T88 (MCL-Q67 (a)): the engine's name, a listed one by its record.
+    t.insert("name".into(), town_name_value(town, picks));
     let facts = town.owner_facts.as_ref();
     let hall = facts
         .and_then(|f| usize::from(f.hall).checked_sub(1))

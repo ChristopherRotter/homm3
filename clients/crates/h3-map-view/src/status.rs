@@ -41,6 +41,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use h3_protocol::wire::game::{ListedName, Town};
 use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::{Dialog, Shown, State};
 use serde::Deserialize;
@@ -49,7 +50,7 @@ use crate::layout::AdventureLayout;
 use crate::lists::ListArt;
 use crate::live::{
     Date, DateStatus, FoundStatus, HeroStatus, KingdomStatus, Live, Selected, Stack, Status,
-    TownName, TownStatus, TurnStatus,
+    TOWN_NAMES, TownName, TownStatus, TurnStatus,
 };
 
 /// The status window's control ids (ours, design §4.8; the original numbers its items from 2000
@@ -153,6 +154,34 @@ pub fn hero_key(hero: u8) -> String {
 #[must_use]
 pub fn town_key(name: u16) -> String {
     format!("town-name.{name}")
+}
+
+/// The `TownName.txt` record of a listed town name (E09 T88, MCL-Q67 answered (a): the engine
+/// draws the name at the new game, `wire::game::Town::listed`): its record's faction × 16 and its
+/// index, the original's rows for the original's records.
+#[must_use]
+pub fn listed_town(listed: &ListedName) -> u16 {
+    listed
+        .faction
+        .saturating_mul(TOWN_NAMES)
+        .saturating_add(u16::from(listed.index))
+}
+
+/// A town's name in a table (E09 T88): a listed name by its `TownName.txt` record ([`listed_town`]),
+/// else the engine's text; the client's pick (`crate::picks::town_name` by `picks`, *provisional*)
+/// only for a town the engine left without either, which a part without lists of names gives (the
+/// synthetic packs).
+#[must_use]
+pub fn town_name_value(town: &Town, picks: Option<u64>) -> toml::Value {
+    match &town.listed {
+        Some(listed) => toml::Value::Integer(i64::from(listed_town(listed))),
+        None if town.name.is_empty() => toml::Value::Integer(i64::from(crate::picks::town_name(
+            town.faction,
+            town.town,
+            picks,
+        ))),
+        None => toml::Value::String(town.name.clone()),
+    }
 }
 
 /// The window's art and rules (the tables' `[map.status]`).

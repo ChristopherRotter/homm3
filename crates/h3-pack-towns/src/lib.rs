@@ -15,7 +15,8 @@
 //! a building's `war_machine`, the trades' parameters and `[town_transformer]` since E09 T56;
 //! increment 7's roles, a building's `original_id` and the Mystic Pond's parameters since E09 T66;
 //! the roles `castle_gate`, `owner_morale` and `owner_luck`, the records' puzzles and the puzzle's
-//! parameters since E09 T77a)
+//! parameters since E09 T77a; the records' names and the Castle Gate's computer points since E09
+//! T88)
 //!
 //! ```toml
 //! [town_params]                    # exactly one enabled pack gives them when any pack has a
@@ -75,6 +76,8 @@
 //!                                  # a tile's side and the view's shown width and height (each
 //!                                  # >= 1; its tiles those it shows part of: 19 x 17), the
 //!                                  # Grail's tile in it from its origin, one of its tiles
+//! castle_gate_computer_points = 100 # TWN-CGT-002 (E09 T88): what the original computer's
+//!                                  # Castle Gate jump takes of its visitor's movement points
 //!
 //! [town_visions]                   # optional, in any pack (E09 T8c2): creatures that give
 //! creatures = ["rogue"]            # their hero Visions at its expert level for the towns
@@ -96,6 +99,9 @@
 //!                                  # one of its upgrades
 //! roe = false                      # optional (true): its creatures may be a week's on a
 //!                                  # Restoration of Erathia map (TWN-GRO-002; Conflux's false)
+//! names = ["Castellatus", "Cornerstone"] # optional (E09 T88): TWN-NAM-001, the names an
+//!                                  # unnamed town of the faction draws at the build, in order
+//!                                  # (Q13: names); none empty, none twice, at most 256
 //!   [town.tavern]                  # TWN-TAV-001 (E09 T36): core hero class = its weight in a
 //!   knight = 6                     # tavern's draw for a player of the faction (0 to 255, a
 //!   cleric = 6                     # class not given 0); each class once, the record's sum
@@ -311,6 +317,7 @@ struct ParamsDto {
     pond_resources: Vec<String>,
     pond_amount: [u8; 2],
     puzzle: PuzzleParamsDto,
+    castle_gate_computer_points: u32,
 }
 
 #[derive(Deserialize, Clone, Copy)]
@@ -415,6 +422,8 @@ struct TownDto {
     #[serde(default)]
     guild: BTreeMap<String, u16>,
     puzzle: PuzzleDto,
+    #[serde(default)]
+    names: Vec<String>,
     #[serde(default)]
     building: Vec<BuildingDto>,
 }
@@ -714,6 +723,7 @@ fn town(pack: &str, t: TownDto) -> Result<TownDef, TownPackError> {
                 })
                 .collect(),
         },
+        names: t.names,
     })
 }
 
@@ -776,6 +786,7 @@ pub fn parse_towns(manifest: &PackManifest, text: &str) -> Result<TownPack, Town
                     view: p.puzzle.view,
                     grail: p.puzzle.grail,
                 },
+                castle_gate_computer_points: p.castle_gate_computer_points,
             })
         })
         .transpose()?;

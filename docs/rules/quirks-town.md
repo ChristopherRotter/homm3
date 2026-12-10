@@ -461,6 +461,19 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Regression test: `crates/h3-game/src/town/tests/grail_building.rs`, `the_visitor_hides_the_garrison_heroes_grail_and_an_allys_gives_its_own` (both ways of `town::grail::carrier`; through the game the ally's Grail taken with the flag on and passed over with it off; E09 T83a, T83b)
 - Decided by / date: the user, 2026-12-09 (decision 311, E09 T83a); entered by E09 T83a, 2026-12-09
 
+### TWN-QUIRK-37 — The town names' draw never ends once every list is used up
+- Class: fix, no flag (a hang; quirk candidate T-42, survey `docs/rules/surveys/E09-last-rules.md` §1.5; the user, 2026-12-10, `TWN-Q52`, decision 321's design note §162)
+- Context / rules affected: town, the town's name at the game's build (TWN-NAM-001; E09 T88)
+- Original behavior: `setup_towns` 0x4CAA70 draws an unnamed town's name from its faction's sampler, and once its sixteen are used, `random_between(0, 8)` for a faction and its sampler again until one gives a name (0x4CACE5 to 0x4CACFE): with all 144 names used it loops for ever. The original's 48 towns a map never reach it.
+- Intended/expected behavior: once every list is used up, every list starts again (the town's own record's first), so a map past 144 unnamed towns (the engine's store holds 65 536) names every town, some names twice.
+- Impact: none on the shipped maps (at most 48 towns); a crafted map past 144 unnamed towns only.
+- Community status: VCMI 1.7.5's `initTownNames` names such a town with a placeholder text; the wiki is silent.
+- Sources: code reading (E09 T86, survey `docs/rules/surveys/E09-last-rules.md` §1.1); no batch row.
+- Flag: none (fixed in every profile)
+- Defaults: faithful = fixed, strict-fixed = fixed
+- Regression test: `crates/h3-towns/src/name/tests.rs`, `every_list_used_up_starts_every_list_again`
+- Decided by / date: the user, 2026-12-10 (`TWN-Q52`; design note §162, decision 321); entered by E09 T88, 2026-12-10
+
 ### TWN-QUIRK-41 — The siege merge's stack values wrap
 - Class: fix, no flag (state-corrupting: an integer overflow, which AGENTS.md always fixes; quirk candidate T-52, survey `docs/rules/surveys/E09-last-rules.md` §7.5; the agent's call accepted at the checkpoint, the user, 2026-12-10, `TWN-Q52`, the epic's decision 331; as `TWN-QUIRK-8`'s and `-26`'s wraps)
 - Context / rules affected: town, the siege's garrison merge (TWN-SIE-002; `AdventureState::merge_garrison` and its read `merged_visitor`, E09 T87)

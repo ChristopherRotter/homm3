@@ -5,7 +5,6 @@
 //! name, its events, since increment 5 its Aurora set). The store ([`crate::Towns`]) holds both
 //! by `h3_contracts::TownId`.
 
-use alloc::string::String;
 use alloc::vec::Vec;
 
 use h3_content::{CreatureTypeId, FactionId, ResourceId};
@@ -13,6 +12,7 @@ use h3_contracts::PlayerId;
 
 use crate::building::BuildingSet;
 use crate::guild::{GuildSlots, SpellSet};
+use crate::name::TownName;
 use crate::pond::PondDraw;
 use crate::ruleset::{MAX_CREATURE_LEVELS, TownRecord};
 
@@ -217,13 +217,13 @@ impl Town {
 }
 
 /// What the map gives a town that no rule changes (E09 increment 1's design note §4): its name and
-/// its events, kept for the increments that read them, and since increment 5 its Aurora set,
-/// fixed at the build. Shared by every fork.
+/// its events, kept for the increments that read them, since increment 5 its Aurora set and since
+/// E09 T88 an unnamed town's name, both fixed at the build. Shared by every fork.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct TownStatic {
-    /// Its name, if the map gives one (an unnamed town's name is the client's: the original's
-    /// lists are text; ADR-0028 point 2).
-    pub name: Option<String>,
+    /// Its name (TWN-NAM-001; ADR-0028 point 2): the map's, else its place in a record's list,
+    /// drawn at the game's build ([`crate::Towns::draw_names`]).
+    pub name: TownName,
     /// Its events in the map's order, which increment 2 applies (none in increment 1).
     pub events: Vec<TownEvent>,
     /// Its Aurora set (TWN-GLD-004's set, E09 design §86): what a building of role `aurora` ever
@@ -321,6 +321,7 @@ mod tests {
                 order: vec![],
                 pieces: vec![],
             },
+            names: vec![],
         }
     }
 

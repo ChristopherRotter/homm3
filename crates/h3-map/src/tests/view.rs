@@ -2026,6 +2026,7 @@ fn check_told(
                     owner,
                     faction: seen.faction,
                     name: seen.name.clone(),
+                    listed: seen.listed,
                     fort,
                     capitol,
                     built_today,
@@ -3448,7 +3449,11 @@ fn check_town_views(
             anchor: object.anchor,
             owner,
             faction: record.faction(),
-            name: towns.town_static(town).and_then(|s| s.name.clone()),
+            // E09 T88 (TWN-NAM-001): the text by the part, the place by the state.
+            name: towns
+                .town_static(town)
+                .map_or_else(String::new, |s| s.name.text(part).into()),
+            listed: towns.town_static(town).and_then(|s| s.name.listed()),
             fort: h3_towns::fort_level(record, part),
             capitol: towns.capitol(town, part),
             built_today: record.built_today(),

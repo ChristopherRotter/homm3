@@ -534,7 +534,11 @@ pub mod wire;
 /// (ADV-QST-011), `GameObservation::quests` (`wire::game::QuestLogEntry`), told after a command by
 /// `ServerMessage::GameQuests` whenever it is not what the player was last told (another player's
 /// completion removes a quest from it with no event); its own, never another player's.
-pub const PROTOCOL_VERSION: u32 = 136;
+/// v137 (E09 T88, the town lane, `cross-lane`; TWN-NAM-001, MCL-Q67 (a)): a town's name drawn at
+/// the new game, `wire::game::Town::name` always its text (the map's, else the listed one, empty
+/// only with a part without lists of names) and `Town::listed` the listed name's place
+/// (`wire::game::ListedName`: its record's faction and its index).
+pub const PROTOCOL_VERSION: u32 = 137;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same
