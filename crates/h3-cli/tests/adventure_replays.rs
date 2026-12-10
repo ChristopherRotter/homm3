@@ -1194,6 +1194,24 @@
 //!   nobody (ADV-OBJ-011's flyer half: since E12 decision 43, batch MOB-1's row 7, no flight
 //!   over her).
 //!
+//! **Quests** (E12 T19; E12's increment 2 design note `E12-design.md` §31), on
+//! `fixtures/maps/e12-quests-36.h3m` (written by `h3_map::writer`; `fixtures/maps/README.md`):
+//! SoD, 36 × 36 of grass, a wall of rock down column 20 but for its Quest Guard on (20, 20), Red
+//! and Blue human without towns; Red's Orrin (8, 10) and Valeska (16, 20), Blue's Adela (30, 30);
+//! eleven Seer's Huts holding every mission and reward kind, the Centaur's Axe and a Gnoll.
+//! Recorded with `h3 adventure run --map fixtures/maps/e12-quests-36.h3m --seed 1 --script
+//! <commands>`; `quests_map.rs`' test plays the first and the last:
+//!
+//! - `quests-hut-s1`: Orrin's first visit of the hut asking for the Centaur's Axe tells its
+//!   proposal; with the axe picked up the next visit asks at once, declined; a revisit asks
+//!   again, accepted: the completion, the axe taken, 1 000 experience and a level-up
+//!   (ADV-QST-002 to -005).
+//! - `quests-monster-s1`: Orrin sees the proposal of the hut asking for the Gnoll's defeat,
+//!   beats the Gnoll in battle (the record, ADV-QST-008), and back at the hut is asked and
+//!   completes it: 2 000 gold.
+//! - `quests-guard-s1`: Valeska, of Red's, is asked at the Quest Guard on the only road, accepts,
+//!   and walks on through its gap (ADV-QST-007).
+//!
 //! **The shipped maps' end** (E10 T6b; increment 1's exit criterion 4, design note `E10-design.md`
 //! §17): `fixtures/replays/adventure/original/` holds the golden replays of the three shipped maps
 //! that start Red without a town, recorded with `--difficulty 0` (Easy, as batch GAM-1) from a

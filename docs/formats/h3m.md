@@ -85,7 +85,7 @@ byte, SoD's human bool, a computer bool, u16 first day, u16 interval, 16 unused 
 | 34 hero, 62 prison, 70 random hero | from AB a u32 identifier; owner, hero type; name (bool + string); experience (SoD: bool + u32; before: u32, 0 = default); portrait (bool + byte); skills (bool + u32 count + pairs); army (bool + army); formation; artifacts (as the customised hero); patrol byte; from AB biography (bool + string) and sex; AB one spell byte, SoD spells (bool + 9 bytes) and primary skills (bool + 4 bytes); 16 unused |
 | 54 monster, 71–75 and 162–164 random monsters | from AB a u32 identifier; u16 count (0 random); disposition; treasure (bool; string, 7 × i32, artifact id); never-flees and no-growth bools; 2 unused |
 | 59 bottle, 91 sign | string, 4 unused |
-| 83 seer hut | RoE: an artifact id (none = no quest); from AB a quest (below); with a quest a reward (code 0–10: nothing, u32 experience, u32 mana, i8 morale, i8 luck, resource byte + u32, primary skill + byte, skill + level, artifact id, spell byte, creature id + u16), without one 1 unused byte; then 2 unused |
+| 83 seer hut | RoE: an artifact id (none = no quest); from AB a quest (below); with a quest a reward (code 0–10: nothing, u32 experience, u32 mana, i8 morale, i8 luck, resource byte + u32, primary skill + byte, skill + level, artifact id, spell byte, creature id + u16), and without one the same (the original reads its kind and body with or without a quest; the reader drops it, map import v39); then 2 unused |
 | 215 quest guard | a quest: mission code 0 none (nothing follows), 1 level u32, 2 primary skills 4 bytes, 3 hero identifier u32, 4 monster identifier u32, 5 u8-counted artifact ids, 6 u8-counted stacks, 7 resources 7 × u32, 8 hero type, 9 player; then i32 deadline and three strings (first visit, next visit, completed) |
 | 113 witch hut | from AB the possible skills (4 bytes) |
 | 81 scholar | i8 bonus kind, bonus byte, 6 unused |
@@ -172,7 +172,11 @@ content and draws nothing; it rejects what the current increment cannot represen
   pile's fixed amount (0 is none: drawn when the game is built; gold counts in hundreds, the type
   multiplies), which the setup bounds at 0x7FFFF; its message's text is presentation. Every other
   class is a blocker (since v37, E12 T9, ADV-OBJ-012: only a class the adventure part names
-  scenery or one of E12's listed classes; any other is refused, `Class`). Since v12 (E08 T61a, increment 7; increment 7's design note §7 in `docs/epics/E08-log.md`
+  scenery or one of E12's listed classes; any other is refused, `Class`). Since v39 (E12 T19,
+  ADV-QST-012) 83 by subclass 0–2 → `base:seer_hut` and 215 at subclass 0 → `base:quest_guard`,
+  each holding its quest (`import/quest.rs`: the forms no shipped map holds refused, `Quest`; a
+  defeat mission's identifier a placed hero's, a prisoner's or a wandering monster's; the
+  missions' artifacts banned, ADV-QST-010). Since v12 (E08 T61a, increment 7; increment 7's design note §7 in `docs/epics/E08-log.md`
   until T61a, then `E08-log.md`) 31 more classes, each to one type: 101 → `base:treasure_chest`,
   5 → `base:artifact` (its subclass the artifact), 65–69 → `base:random_artifact`,
   `_treasure_artifact`, `_minor_artifact`, `_major_artifact`, `_relic_artifact`, 93 →

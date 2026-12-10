@@ -189,7 +189,7 @@ impl Quests<'_> {
     /// # Errors
     ///
     /// [`ImportError::Quest`] for a form the module refuses.
-    // rule: ADV-QST-012
+    // rule: ADV-QST-012, ADV-QST-013
     pub(super) fn seer_hut(
         &self,
         index: usize,

@@ -153,8 +153,7 @@ fn the_seer_s_hut_and_the_quest_guard_import_typed_with_their_quests() {
             reward: None,
         })
     );
-    // rule: ADV-QST-006
-    // The deadline: the map's day kept from 0 (0 has expired at the start), none below it.
+    // The deadline (ADV-QST-006): the map's day kept from 0 (0 has expired at the start), none below it.
     for (day, deadline) in [(-1, None), (-7, None), (0, Some(0)), (30, Some(30))] {
         let mut q = quest(model::Mission::Level(3));
         q.deadline = day;
@@ -210,8 +209,7 @@ fn every_mission_imports_as_the_setup_holds_it() {
             artifact(72)
         ]))
     );
-    // rule: ADV-QUIRK-80
-    // The creatures pair by pair as the reader reads them: the count beside its creature.
+    // The creatures pair by pair (`ADV-QUIRK-80`) as the reader reads them: the count beside its creature.
     assert_eq!(
         mission(model::Mission::Army(vec![
             stack(13, 5),
@@ -521,8 +519,7 @@ fn the_quests_artifacts_are_banned_from_the_random_draws() {
 // covers: ADV-QST-012
 #[test]
 fn a_forty_ninth_hut_loads() {
-    // rule: ADV-QUIRK-79
-    // The original's 49th hut divides by zero drawing a name of 48; the engine keeps none.
+    // `ADV-QUIRK-79`: the original's 49th hut divides by zero drawing a name of 48; the engine keeps none.
     let mut m = map();
     m.header.size = 16;
     m.terrain.size = 16;
@@ -540,8 +537,8 @@ fn a_forty_ninth_hut_loads() {
     GameState::new(&SOD, &setup, 1).unwrap();
 }
 
-/// The game's `Objects.txt` line of the Seer's Hut's first look: the anchor's west neighbour and
-/// the anchor blocked, the anchor entered.
+/// The game's `Objects.txt` line of the Seer's Hut's first look: its anchor's west neighbour
+/// blocked and entered.
 const SEER: &str = "AVXseer0.def 101111111111111111111111111111111111111111111111 \
                     010000000000000000000000000000000000000000000000 111111111 011111111 \
                     83 0 0 0";

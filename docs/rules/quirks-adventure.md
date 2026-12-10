@@ -978,6 +978,32 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Regression test: `crates/h3-game`'s `a_battle_between_heroes_records_each_beaten_type_for_the_other_side_s_owner` (`src/tests/quest_records.rs`: the same records with both sides computers)
 - Decided by / date: the user 2026-12-06 (E12 decision 14, ADV-Q70); built by E12 T16 (2026-12-10)
 
+### ADV-QUIRK-79 — The 49th Seer's Hut divides by zero at the load
+- Class: **exploit-fix** (E12's increment 2 design note §25, §31; E31 §5.5 #54), always fixed
+- Context / rules affected: adventure, ADV-QST-012 (the import of the Seer's Huts)
+- Original behavior: `seer_hut_load` 0x574610 draws each hut's Seer's name at `seer_name_draw` 0x574A1D, the r-th of the 48 names (`seer_names_pointer` 0x69FAB8) no hut loaded before holds, r = `crt_rand()` % (the names less the huts loaded), unsigned: a map's 49th hut divides by zero and the game stops.
+- Intended/expected behavior: the engine keeps no Seer's name (the names are the client's, E12's increment 2 design note §25), so a map of any number of huts imports and builds.
+- Impact: a crash on a map no shipped map is (the most huts on one shipped map are far below 48); the editor does not stop a 49th.
+- Community status: not documented.
+- Sources: code reading (`seer_name_draw` 0x574A1D, E31 T1a4b; survey `docs/rules/surveys/E31-computer-player.md` §4.2); design note `E12-design.md` §25.
+- Flag: none (`exploit-fix`)
+- Defaults: fixed in every profile
+- Regression test: `crates/h3-map`'s `a_forty_ninth_hut_loads` (`src/tests/quests.rs`, E12 T19)
+- Decided by / date: E12's increment 2 design note (T12, 2026-12-09); built by E12 T19 (2026-12-10)
+
+### ADV-QUIRK-80 — A creatures quest's counts are read without a length test
+- Class: **exploit-fix** (E12's increment 2 design note §28, §31; E31 §5.5 #60), always fixed
+- Context / rules affected: adventure, ADV-QST-012 (the import), ADV-QST-002 (the creatures mission)
+- Original behavior: a creatures mission's map load (0x5704C0) keeps the creatures and their counts in two lists and indexes the counts without testing their length, so a mission whose lists differ in length reads past the counts.
+- Intended/expected behavior: the reader takes each creature with its count, pair by pair (`h3_map`'s `Stack`), and the setup holds the pairs (`Mission::Creatures`), so the lists cannot differ.
+- Impact: memory read past a list on a malformed map; none of the shipped maps.
+- Community status: not documented.
+- Sources: code reading (E31 T1a4b, survey `docs/rules/surveys/E31-computer-player.md` §5.5 #60); design note `E12-design.md` §28.
+- Flag: none (`exploit-fix`)
+- Defaults: fixed in every profile
+- Regression test: `crates/h3-map`'s `every_mission_imports_as_the_setup_holds_it` (`src/tests/quests.rs`, E12 T19: a creatures mission's pairs)
+- Decided by / date: E12's increment 2 design note (T12, 2026-12-09); built by E12 T19 (2026-12-10)
+
 ### ADV-QUIRK-81 — A Seer's reward that cannot be given is lost with the price
 - Class: **fix-optional** (the user, 2026-12-09, E12 decision 48, ADV-Q73: against the recommendation of the original in every profile)
 - Context / rules affected: adventure, ADV-QST-005 (the Seer's reward; E12 T15), ADV-RWD-001 (a reward record's limits), ADV-QST-004 (the visit's order)

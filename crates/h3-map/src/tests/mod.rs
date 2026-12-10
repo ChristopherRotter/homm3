@@ -34,6 +34,7 @@ mod pictures;
 mod play;
 mod prisons;
 mod quests;
+mod quests_map;
 mod rewards;
 mod rewards_map;
 mod sanctuaries_map;
