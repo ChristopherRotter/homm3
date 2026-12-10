@@ -1737,13 +1737,13 @@ numeric  = "integer"
   [[rule.source]]
   kind       = "design"
   ref        = "E24 M6 T0 (the hero's facts from the engine, the user's consent) and T5b (the user, 2026-12-10: a query at the book's opening, since the costs follow the ground under the hero, which the session's facts cache does not hold); docs/epics/E24-log-m6.md, M6 T5b"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-game/src/tests/casts.rs (the book on ordinary ground and on Magic Plains, another's hero, a garrison hero; since T5c1 a damage spell's damage by power and mastery); crates/h3-battle/src/tests/magic.rs (`caster_damage`: Sorcery and the best Orb alone); crates/h3-protocol/src/tests/game_query.rs (the answer the engine's over the golden replays; the damage by its handle)."
 
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (docs/exe/map.toml; E24 M6 T5c1): spell_book_text 0x59BAA0 with a hero and not for the status line (0x59BCB3): a spell with flag 0x200 (+0xC) appends GENRLTXT 344 formatted with hero_spell_damage_bonus 0x4E5760 (the spell, power x factor + effect[mastery], no stack), the power the hero's +0x478 read as a signed byte held to 99 and to 1 (0x59BCCA to 0x59BCE2), the factor +0x30, the effect +0x34 at hero_spell_mastery with the dialog's ground"
   confidence = "high"
-  confidence = "high"
-  note       = "Regression tests: crates/h3-game/src/tests/casts.rs (the book on ordinary ground and on Magic Plains, another's hero, a garrison hero); crates/h3-protocol/src/tests/game_query.rs (the answer the engine's over the golden replays)."
 
 [[rule]]
 id       = "GAM-TEM-001"
