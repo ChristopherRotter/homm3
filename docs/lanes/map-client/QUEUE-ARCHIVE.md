@@ -2176,3 +2176,10 @@ Cut in three by the user at its start (2026-12-09), each its own pull request; t
     `play::online_viewed`); the input a waiting view takes, read from the original's network turn
     first (`network_map_redraw` 0x405E30 and around: scrolling, right-click, the hero's and town
     screens, the chat), its oddities as questions, then built.
+
+#### T5b2a — a seat joined in another's turn opens its view at once (**done** 2026-12-10; design-m8 §8.23, the log's "M8 T5b2a"; the entry as it stood in `QUEUE.md`, verbatim)
+
+    - **T5b2a — a seat joined in another's turn opens its view at once** (next): T5a waits
+      headless until its turn (`play::online_viewed`); the view set up from the seat's record at
+      once, the others' turns grafted as T5b1 grafts them (the computer's screen, the crest), its
+      first own turn starting in place. Run by hand under Xvfb against a local server.

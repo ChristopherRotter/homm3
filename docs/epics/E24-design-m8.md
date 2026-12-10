@@ -1059,3 +1059,42 @@ machines' case); the view keeps following the others' walks (T5b1) between the v
 scrolls; a screen opened meanwhile holds the grafts until it closes (as the original's kept
 messages, *inferred*); Save on another's turn is T8's (the server's journal, §8.2's table);
 MCL-Q101 and MCL-Q102 answered first.
+
+### 8.23 A seat joined in another player's turn (M8 T5b2a, 2026-12-10)
+
+**The task** (T5b2's first part, §8.22's cut): T5a's window waited headless until the seat's turn
+(`play::online_viewed`), so every seat but the first player's saw nothing of the game until its
+own turn came.
+
+**Built** (the map client only; the agent's shape, *provisional*):
+
+- **When the view opens** (`play::view_due`, `view_opens`): once the game runs (a player acting in
+  the seat's observation). In another player's turn it opens at once; in its own only once its
+  `GameTurn` came, as T5a waited. It never opens before the game started: a creator's seat holds
+  a snapshot from before the others joined, with nobody acting. Opened in another's turn,
+  `Viewed::waits` is set and the seat's message count kept (`told`) from the start.
+- **The window** (`Session::waits`, default false): such a view waits from 0 (a report line), so
+  the host is asked at each pass from the first, as after an End Turn that waits (T5a, T5b1). Its
+  record starts in the other player's turn (`Played::waits`, E24 M4 T6's R1-1): the view's start
+  plays that turn at once (`NextTurn::first`, the computer's screen with its crest), and T5b1's
+  grafts grow it. The viewer's first turn then comes in place (`Ended::Again`).
+- **Found by the run by hand: a command over the wire waits for its `GameTurn`.** `Remote::play`
+  returned after the command's events, and the server sends the seat's `GameTurn` after them.
+  Until it came the seat had no legal list, so a window's next pass took its turn for passed
+  ("the turn's time ran out": the view left after a walk by keys), and a command at once was
+  refused as not the human's in turn. Now `Seats::play` folds frames until the `GameTurn`
+  (`owes_turn`: outside a battle, the seat still acting by its view, at most `TURN_FRAMES`, 16).
+  This has been T5a's since the window played over the wire.
+
+**Run by hand** (under Xvfb, xdotool; not kept): a local `h3-server` (the runner's
+`[[host_rules]]`), the map written from `seq-seat-sight.toml` and gzipped, Red's `connect --upload
+… --window --measure 90` and Blue's `--game 1 … --window --measure 90`, both by keys. Blue's view
+opened at once in Red's turn (`0 ms: another player's turn runs: the view waits`): the computer's
+screen with Red's crest and the hourglass. Red's three steps east, by its arrow keys, came into
+Blue's sight and were grafted as they came, the view following Red's hero. Red's End Turn then
+gave Blue's first turn in place, Blue's step and End Turn the wait again, and Red's day 2 came in
+Red's view. Both records checked against the server's. Before the fix, Red's window left after
+its first step.
+
+**Not yet:** a re-join in another's turn in the window (T5c's: the re-join's snapshot starts the
+record there); the waiting view's input (T5b2c).

@@ -904,3 +904,21 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
 - **Questions:** MCL-Q101 (Next Hero puts the other player's next hero into the viewer's
   selection), MCL-Q102 (the chat over the server). The screens' own gates (the hero screen, the
   town screen's controls) left to T5b2c's start. `scripts/exe.py check` agrees.
+
+### M8 T5b2a — a seat joined in another player's turn (2026-12-10)
+
+- **The cut**: T5b2's first part (design §8.22's cut, taken by the user).
+- **Built** (the map client only; design §8.23): `play::view_due` and `view_opens` (a server's
+  seat's view opens once the game runs, at once in another player's turn, in its own once its
+  `GameTurn` came, never before the game started); `Viewed::waits` and `told` set from the start;
+  `window::Session::waits` (the window waits from 0, a report line). Found by the run by hand:
+  `Seats::play` waits for its seat's `GameTurn` after a command's events (`owes_turn`,
+  `TURN_FRAMES`); before, a window's walk over the wire could end its view ("the turn's time ran
+  out").
+- **Tests:** play's loopback test `a_seat_joined_in_another_s_turn_opens_its_view_at_once`: Blue's
+  view due in Red's turn, `view_opens`' four cases, Blue's record starting in Red's open turn
+  (`Played::waits`, one turn), its first turn coming as `Again`, its walk leaving its turn known
+  (`legal` told), its End Turn waiting. The client workspace's `check.sh` green.
+- **Run by hand** (design §8.23): two windows against a local server, Red and Blue by keys. Blue's
+  view opened in Red's turn, and Red's walk into its sight played live. Blue's first turn came in
+  place, Red's day 2 after Blue's End Turn. Both records the server's.
