@@ -130,8 +130,12 @@ Part K (`E09-design.md` §161 to §176) were drafted; detail in Part K, the surv
   part v14 (with `castle_gate_computer_points`), `TownName` (town state hash v6, game state hash
   v49), the draw last on the setup stream, the view, protocol v137, the map client's readers; every
   golden re-recorded; `E09-log.md`.
-- **T89** the original computer's town rules: the `shared/` flags, the slips after their blind
-  re-reads, the exchange, the capture's clear; the policy switched.
+- **T89a** done (2026-12-10; the user cut T89 in two at its start): the `shared/` flags
+  (`QuirkFlag(88)`, `(89)`, #1622), the capture's clear by teams (`TWN-QUIRK-42`, TWN-BLD-004
+  amended), the town exchange (`TWN-QUIRK-40`, TWN-ROW-006, GAM-MAN-001/-002 amended); no version
+  moved; `E09-log.md`.
+- **T89b** the original computer's town slips (`TWN-QUIRK-38`): the market's lot and the
+  merchants' price, T-47, the gate's 100 points, each after its blind re-read; the policy switched.
 - **T90** the town screen's query and `TownCommand::Switch`.
 - **T91a–f** E18's town tree (CT-1 `shared/` first).
 - **T92** the audit that closes increment 9 and E09.

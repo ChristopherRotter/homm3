@@ -375,7 +375,8 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   session by the user), T6b1 the code read **done** 2026-12-10: the log's "M7 T6b1", design §7.41,
   MCL-Q309, Q310, T6b2 recorded **done** 2026-12-10: the log's "M7 T6b2", design §7.42, eleven
   stills, T6b3 drawn **done** 2026-12-10 (taken whole): the log's "M7 T6b3", design §7.43, the
-  eleven exact; T6c the town events' boxes; T6d M6's dialogs merged, the
+  eleven exact, T6b4 in play **done** 2026-12-10 (taken whole): the log's "M7 T6b4", design §7.44,
+  the Den's window hosted over the map, MCL-STUB-7 narrowed: T6b done; T6c the town events' boxes; T6d M6's dialogs merged, the
   market, the Tavern, the Shipyard and the University kept as notices until M6 merges them); T7 a
   whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
@@ -648,6 +649,11 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   Skeleton Transformer's work sent at Cancel (the original converts at Convert) as the engine's
   commands in the agent's order (each given slot transformed in place, then the stacks gathered
   and placed, a `Split` exchanging two stacks of one creature).
+- The Thieves' Guild (M7 T6b3 and T6b4, *provisional*; design §7.43, §7.44): the layout's
+  `[thieves]` format, the window's facts' shape and the client's ids for the fill's id −1 items
+  (`town::thieves`); in play the Den's window asked at its box's close and hosted over the map
+  (`thieves_play`) with no fade and no button sample, a fact the view lacks closing it (told in the
+  report); the Tavern's way left to M6's tavern dialog (`Hosted::open` takes the session's guild).
 
 **M8's** (queued for its closure, T9):
 

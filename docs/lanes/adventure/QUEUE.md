@@ -26,6 +26,15 @@ import). **Status:** ready; a large task: cut it with the user at its start. T20
   `spell_book_text` 0x59BAA0). `tests/casts.rs`' cast ruleset's gust is a damage spell now (no
   other test reads its battle row); its new test.
 
+- 2026-12-10 (the town lane, E09 T89a, `town/e09-t89a`, `cross-lane` with the user's consent;
+  **changed in your files, for your review; nothing to do**): `h3-game`'s `state/manage.rs`
+  (`manage_checked`'s `Manage::Artifact`: `NotTogether` also passed outside a decision when
+  `town::exchange::admits` holds) and `legal.rs` (`legal_management`: the town partner's places
+  among the artifact targets then): TWN-ROW-006, the original computer's artifact exchange in its
+  own town (`TWN-QUIRK-40`, `QuirkFlag(88)`); GAM-MAN-001 and -002 amended in `game.toml`. No
+  state, hash, wire or encoding change; a cold path (the predicate only for a hero whose town
+  partner is a hero).
+
 - 2026-12-10 (the town lane, E09 T89a, `shared/e09-t89a`, `cross-lane` with the user's consent;
   **changed in your goldens, for your review; nothing to do**): two fix-optional quirk flags,
   `quirk.town.computer_town_exchange` (`COMPUTER_TOWN_EXCHANGE`, `QuirkFlag(88)`, TWN-QUIRK-40: the

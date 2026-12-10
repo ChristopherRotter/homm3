@@ -41,10 +41,10 @@ again at its start). Branches `map-client/e24-m7-t6<part>`.
   presses, and from a Tavern at levels 1 to 4; level 0, a map Tavern's, waits for M6's);
   **T6b3** drawn, **done** (taken whole by the user; design §7.43; the log's "M7 T6b3": `town::thieves`,
   the flags by the original's sort, MCL-Q309 and -Q310 (a), the held hero screen and creature
-  dialog, `h3-map-view thieves`; the eleven stills exact); **T6b4** in play (the Den's visit through the engine's
-  events, the own column's right presses through M6's hero screen held and the creature dialog,
-  the session's query for M6's Tavern, a play game; `MCL-STUB-7` narrowed). **T6b1 and T6b2 taken
-  for one session by the user** (2026-12-10).
+  dialog, `h3-map-view thieves`; the eleven stills exact); **T6b4** in play, **done** (taken whole
+  by the user; design §7.44; the log's "M7 T6b4": the Den's box and the window hosted over the map,
+  `thieves_play`, the right presses held, `town-thieves.window.txt`; the Tavern's way told in
+  `sub1/QUEUE.md`'s inbox; `MCL-STUB-7` narrowed): **T6b done**.
 - **T6c** the town events' boxes at their owner's turn start (`TownEventFired`: the event's
   message, its buildings' and its creatures' boxes).
 - **T6d** M6's dialogs hosted from the town screen, those merged: the hero screen from the
@@ -60,6 +60,14 @@ again at its start). Branches `map-client/e24-m7-t6<part>`.
 - **T8** M7's closure: the reviewers, the review list, the kit `m7a`, a hand test.
 
 ## Inbox
+
+- 2026-12-10 (the town lane, E09 T87, `town/e09-t87`, `cross-lane`; taken from the lane's inbox;
+  **MCL-Q308 built; nothing breaks**): the engine closes a town's hire after any purchase
+  (`GameState::hire`, GAM-DEC-008 amended; a further answer `NoDecision`, the town's `Recruit`
+  reopens it at the lowered count). Your `Close` after a town's purchase
+  (`town_frames::windows::answered`, `recruit_play::Recruit::play`) is sent only while the hire
+  stays open, so it is never sent now: drop that branch when you next touch them, and move
+  MCL-Q308 to your answered questions.
 
 - 2026-12-10 (the town lane, E09 T87, `town/e09-t87`, `cross-lane`; taken from the lane's inbox;
   **MCL-Q308 built; nothing breaks**): the engine closes a town's hire after any purchase

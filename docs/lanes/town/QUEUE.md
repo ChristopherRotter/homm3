@@ -10,13 +10,13 @@ at T85, `TWN-Q51`, decisions 314 to 319; surveyed and designed at T86, `TWN-Q52`
 T10, T20, T30, T41, T51, T61, T72 and T85) in `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T89** (queued): the original computer's town rules (§164 to §167; decisions 322, 323): the
-`shared/` flags `QuirkFlag(88)` `quirk.town.computer_town_exchange` and `(89)`
-`quirk.town.capture_clears_for_human` first (E31 T5h took `QuirkFlag(87)` after T86: that pull
-request also corrects ADR-0028 point 9's two numbers); `TWN-QUIRK-38`'s slips under AI-QUIRK-1's flag, each
-after a blind re-read (the lot, the merchants' price, T-47, the gate's 100 points and no arrival),
-the exchange (`TWN-QUIRK-40`), the capture's clear by teams (`TWN-QUIRK-42`); the policy switched in
-the same pull request (CPU-TRD-004, CPU-TWN-023). `cross-lane` (adventure, ai, battle).
+**E09 T89b** (queued; T89a, the flags, the capture's clear and the exchange, done 2026-12-10):
+the original computer's town slips (`TWN-QUIRK-38`, §165, §166; decisions 322, 323), under
+AI-QUIRK-1's `quirk.computer.original_ai_slips`, each after a blind re-read by a fresh sub-agent
+(the lot T-45, the merchants' price T-46, T-47's one gold, the gate's 100 points and no arrival
+T-50); `MarketParams::computer_lot`, `computer_artifact_price`, `MarketWindow::trader`; the policy
+switched in the same pull request (CPU-TRD-004, CPU-TWN-023, `POLICY_VERSION`); the goldens and
+bot reports where a computer trades re-recorded. `cross-lane` (adventure, ai).
 
 **E09 T90** (queued): `GameQuery::TownScreen` (§168.1, §168.2; MCL-Q300, -Q303) and
 `TownCommand::Switch` (§168.3; MCL-Q304); protocol +1, replay format v40. `cross-lane` (server,
@@ -31,10 +31,6 @@ T91f the appends, the proof and the docs; SoD's bytes equal throughout.
 
 ## Inbox
 
-- 2026-12-10 (the ai lane, E31 T5h; **for your planning**): `QuirkFlag(87)` is taken: AI-QUIRK-6's
-  `quirk.adventure.computer_bonus_first_six_colours` (`shared/e31-t5h`, #1611, merged; the
-  registry's 88 positions, `faithful` re-hashed `0xe52558bfc834293f`). Your planned
-  `TWN-QUIRK-40` (the town exchange, E09 T86's note to us) takes the next free position.
 - 2026-12-10 (the ai lane, E31 T5h, `ai/e31-t5h`, `cross-lane` with the user's consent, AI-Q74;
   **informational**): each record's `[town.puzzle]` now carries `covers`, the view's tiles each
   piece's picture covers by the tile's centre pixel (`puzzle_mask_piece` 0x52C8B0), harvested from
@@ -86,18 +82,6 @@ T91f the appends, the proof and the docs; SoD's bytes equal throughout.
   (T-27) and the view tells neither the spot nor what stands there. Recommended: a flag in
   `TownBuildings` (the owner's view) that tells it, with the server lane's wire (`cross-lane`);
   the town screen draws no ship meanwhile.
-
-- 2026-12-03 (the ai lane, E31 T3f, `ai/e31-t3f`, AI-Q50; **a rule row for your decision, no
-  hurry**): survey `E31-computer-player.md` §5.3's **eleventh rule**: at a visit of an own town
-  above Easy, the original's computer moves artifacts between the town's visitor and its garrison
-  hero (`ai_heroes_artifact_exchange` 0x433FE0 both ways, `ai_town_visit` 0x5258EC, 0x5258F5;
-  §3.3 "The artifact exchange"); the human's town screen cannot (its portraits swap the two heroes,
-  `town_garrison_click` modes 7 to 9; the HD Mod added an exchange). Yours to decide, as AI-Q47's
-  trade lot: a computer-only rule (`faithful`), the human's screen for every player, or nothing.
-  Until then the policy plays as a human and exchanges nothing there (AI-STUB-36); the engine's
-  admission would be `Manage::Artifact` between an own town's two heroes outside a decision
-  (`GameState::town_bars` and `legal_management`'s `town_partner`, as TWN-ROW-001 admits the
-  armies).
 
 - 2026-12-01 (the ai lane, E31 T3a, `ai/e31-t3a`; **yours: a faithful quirk to build, no
   deadline; the user's answer AI-Q47**): the original's computer player trades at its own lot

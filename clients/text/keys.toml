@@ -2720,6 +2720,13 @@ id = "map.find.bank-artifact"
 args = { artifact = "text" }
 original = [{ at = "ADVEVENT:45", printf = ["artifact"] }]
 
+# A Den of Thieves' visit (`visit_object`'s case 97, ADVEVENT 142; E24 M7 T6b4, design-m7 §7.44):
+# its box before the Thieves' Guild's window.
+
+[[key]]
+id = "map.find.den"
+original = [{ at = "ADVEVENT:142" }]
+
 [[key]]
 id = "map.ask.bank"
 args = { bank = "text" }

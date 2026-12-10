@@ -18,10 +18,14 @@ class CommandFiles(unittest.TestCase):
         self.assertEqual(h3play.parse("key Return"), ("key", ["Return"]))
         # E24 M7 T5d2: the right button's click (a fort's row's hire).
         self.assertEqual(h3play.parse("rclick 100 60"), ("rclick", ["100", "60"]))
+        # E24 M7 T6b4: the right button held, then released (what a right press holds open).
+        self.assertEqual(h3play.parse("rdown 284 376"), ("rdown", ["284", "376"]))
+        self.assertEqual(h3play.parse("rup"), ("rup", []))
         self.assertEqual(h3play.parse("quit"), ("quit", []))
         self.assertIsNone(h3play.parse("   # a comment"))
         self.assertIsNone(h3play.parse(""))
-        for bad in ("click 800 10", "click 1", "rclick 0 600", "wait -1", "press 3 4", "key"):
+        for bad in ("click 800 10", "click 1", "rclick 0 600", "rdown 1", "rup 3 4", "wait -1",
+                    "press 3 4", "key"):
             with self.assertRaises(ValueError):
                 h3play.parse(bad)
 

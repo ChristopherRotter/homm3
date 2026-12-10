@@ -6905,6 +6905,123 @@ fn a_live_visit_s_notice_of_a_decision_the_view_does_not_ask() {
 }
 
 #[test]
+fn a_den_of_thieves_tells_its_guild() {
+    // E24 M7 T6b4 (design-m7 §7.44): a Den of Thieves' visit tells the guild its events fold
+    // (`ThievesGuildSeen`, then its parts up to the next other event), live or a record's; laid
+    // on its own tile (the hero enters it), no answer kept. A visit without one tells none.
+    use h3_map_view::engine::visits::{self, Kept, Laid, Told};
+    use h3_protocol::wire::game::{
+        GameEvent, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow, ThievesGuild,
+    };
+    let place = |row, of, place| GameEvent::GuildPartSeen {
+        player: 0,
+        part: GuildPart::Place { row, of, place },
+    };
+    let shown = GuildPlayer {
+        hero: Some(GuildHero {
+            hero_type: 7,
+            skills: Some([1, 2, 3, 4]),
+        }),
+        creature: Some(12),
+    };
+    let events = vec![
+        GameEvent::DayStarted { day: 2 },
+        GameEvent::ThievesGuildSeen {
+            player: 0,
+            level: 5,
+        },
+        place(GuildRow::Towns, 0, 1),
+        place(GuildRow::Towns, 1, 0),
+        place(GuildRow::Heroes, 0, 0),
+        place(GuildRow::Heroes, 1, 0),
+        GameEvent::GuildPartSeen {
+            player: 0,
+            part: GuildPart::Player { of: 0, shown },
+        },
+        GameEvent::GuildPartSeen {
+            player: 0,
+            part: GuildPart::Player {
+                of: 1,
+                shown: GuildPlayer {
+                    hero: None,
+                    creature: None,
+                },
+            },
+        },
+        GameEvent::DayStarted { day: 3 },
+        place(GuildRow::Gold, 0, 0),
+    ];
+    let guild = ThievesGuild {
+        level: 5,
+        rows: vec![
+            GuildRanking {
+                row: GuildRow::Towns,
+                places: vec![1, 0],
+            },
+            GuildRanking {
+                row: GuildRow::Heroes,
+                places: vec![0, 0],
+            },
+        ],
+        of: vec![0, 1],
+        players: vec![
+            shown,
+            GuildPlayer {
+                hero: None,
+                creature: None,
+            },
+        ],
+    };
+    assert_eq!(visits::thieves(&events), Some(guild.clone()));
+    assert_eq!(visits::thieves(&events[..1]), None);
+    let at = h3_map::model::Pos { x: 5, y: 4, z: 0 };
+    let visit = |events: Vec<GameEvent>| engine::Visit {
+        at,
+        walk: 0,
+        hero: 0,
+        hero_type: None,
+        held: engine::Held::default(),
+        levels: Vec::new(),
+        events,
+        answers: Vec::new(),
+        revealed: Vec::new(),
+        battle: None,
+        flag: None,
+    };
+    assert_eq!(
+        visits::told(&visit(events.clone()), [97, 0], "Rion"),
+        Some(Told::Thieves(guild.clone()))
+    );
+    let text = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/assets/base.toml"),
+    )
+    .unwrap();
+    let tables = tables::load(&[tables::parse(&text).unwrap()], "base").unwrap();
+    for open in [None, Some(&[][..])] {
+        let laid = visits::lay(
+            &[visit(events.clone())],
+            open,
+            |v| Some(placed(v, 2, [97, 0], false)),
+            &tables.map.finds,
+            |_| String::new(),
+        );
+        let [
+            Laid {
+                told: Told::Thieves(told),
+                blocks: false,
+                kept,
+                ..
+            },
+        ] = &laid[..]
+        else {
+            panic!("the Den's guild");
+        };
+        assert_eq!(told, &guild);
+        assert_eq!(*kept, Kept::default());
+    }
+}
+
+#[test]
 fn a_live_visit_s_guards_question() {
     // E24 M5 T6e1 (design §5.37): the guards' questions asked in play, no notice: a mine's, a
     // creature bank's (its kind the subclass), Dragon Utopia's, a search kind's, a dwelling's

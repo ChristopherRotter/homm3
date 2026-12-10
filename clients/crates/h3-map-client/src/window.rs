@@ -84,6 +84,7 @@ use crate::meeting_play;
 use crate::paint::{self, Assets, Painter, Setup, Widened};
 use crate::play::End;
 use crate::recruit_play;
+use crate::thieves_play;
 use crate::town_play;
 use crate::town_screen::Kit;
 
@@ -1629,6 +1630,9 @@ pub(crate) fn window(
             towns: town_tables.is_some(),
             // The hero screen hosted (E24 M6 T3c1b, `crate::hero_play`; `MCL-STUB-7` narrowed).
             heroes: army_sources.is_some(),
+            // A Den of Thieves' window hosted (E24 M7 T6b4, `crate::thieves_play`; `MCL-STUB-7`
+            // narrowed).
+            thieves: town_tables.is_some() && army_sources.is_some(),
             ..Hosted::default()
         });
     }
@@ -2829,6 +2833,119 @@ pub(crate) fn window(
                     lines.push(format!("{t} ms: the hero screen did not open: {why}"));
                     hosted(&mut start).closed.push(t);
                     replay.close_hero(t, None);
+                }
+            }
+            continue;
+        }
+        // A Den of Thieves' window asked (E24 M7 T6b4, design-m7 §7.44; `MCL-STUB-7` narrowed): at
+        // its box's close, the guild the visit told hosted over the map, still under it
+        // (`crate::thieves_play`, `crate::dialogs::host`), its facts the engine's view's; then told
+        // closed: the map's whole update (`visit_object`'s `adventure_full_update(1, 0)`) and the
+        // visit's end.
+        if let Some(s) = session.as_deref_mut()
+            && let Some(asked) = replay.thieves_asked().cloned()
+            && asked.at <= clock.ms(win.ticks_ns())
+            && let (Some((_, town_layout)), Some((battle_tables, manifest))) =
+                (&town_tables, &army_sources)
+        {
+            let t = asked.at;
+            let fixed = thieves_play::Fixed {
+                layout: &layout,
+                town: town_layout,
+                archives: &archives,
+                tables: battle_tables,
+                art: &tables.map,
+                catalogue: &tables.texts,
+                manifest,
+                sod: sod_map(&*s),
+                player: s.colour(),
+                bugs: options.bugs,
+            };
+            match thieves_play::Hosted::open(&*s, fixed, &asked.guild) {
+                Ok(mut dialog) => {
+                    let map = dialogs::Map {
+                        painter: &mut painter,
+                        replay: &mut replay,
+                        clock: &clock,
+                        frame: look.frame,
+                        hardware: look.hardware().then_some(&mut hw),
+                        bugs: options.bugs,
+                    };
+                    // The map's cues and the focus as under the host's dialogs.
+                    let mut serve = |replay: &mut Replay,
+                                     ms: u32,
+                                     first: Vec<sound::Cue>,
+                                     focus: &[bool]|
+                     -> Result<(), String> {
+                        dialogs::follow_focus(focus, &mut focused, |on| {
+                            if let Some((library, player)) = &mut *audio {
+                                player.focus(library, on, &mut lines);
+                            }
+                        });
+                        let Some((library, player)) = &mut *audio else {
+                            return Ok(());
+                        };
+                        for cue in first {
+                            player.cue(library, ms, &cue, &mut lines);
+                        }
+                        for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
+                            player.cue(library, t, &cue, &mut lines);
+                            if options.cues.is_some() {
+                                cue_lines.push(format!("{ms} {}", sound::line(t, &cue)));
+                            }
+                        }
+                        player.service(library, &mut lines);
+                        Ok(())
+                    };
+                    let stop = stop_ns.map(|s| started.saturating_add(s));
+                    let run = dialogs::host(&mut *win, &mut dialog, map, mouse, stop, &mut serve)?;
+                    lines.extend(dialog.report().into_iter().map(|l| format!("{t} ms: {l}")));
+                    drop(dialog);
+                    lines.push(format!(
+                        "{t} ms: the Thieves' Guild hosted, {} frames shown, {}",
+                        run.frames,
+                        if run.closed.is_some() {
+                            "closed"
+                        } else {
+                            "not closed"
+                        }
+                    ));
+                    mouse = run.pointer.or(mouse);
+                    if run.quit {
+                        end = End::Quit;
+                        break 'run;
+                    }
+                    let closing = Closing {
+                        at: clock.ms(win.ticks_ns()),
+                        point: mouse.unwrap_or(OFF),
+                        told: None,
+                        select: None,
+                        after: None,
+                    };
+                    let host = hosted(&mut start);
+                    host.closed.push(t);
+                    host.closes.push((t, closing.clone()));
+                    replay.close_thieves(t, Some(closing));
+                    mouse_again = true;
+                    maker.recycle(next.take());
+                    texture.held = None;
+                    hw = None;
+                    after_battle = true;
+                }
+                // Not opened: told, the visit's end at once (its close's).
+                Err(why) => {
+                    lines.push(format!("{t} ms: the Thieves' Guild did not open: {why}"));
+                    let closing = Closing {
+                        at: clock.ms(win.ticks_ns()),
+                        point: mouse.unwrap_or(OFF),
+                        told: None,
+                        select: None,
+                        after: None,
+                    };
+                    let host = hosted(&mut start);
+                    host.closed.push(t);
+                    host.closes.push((t, closing.clone()));
+                    replay.close_thieves(t, Some(closing));
                 }
             }
             continue;
