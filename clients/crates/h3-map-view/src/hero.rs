@@ -60,7 +60,8 @@ use alloc::vec::Vec;
 use h3_content::ArtifactSlotId;
 use h3_kernel::Handle;
 use h3_protocol::wire::game::{
-    ArtifactPlace, Formation, GameObservation, HeroDetails, HeroInfo, Loss, MapHero,
+    ArmyStack, ArtifactPlace, Formation, GameObservation, HeroDetails, HeroInfo, Loss, MapHero,
+    OwnMapHero,
 };
 use h3_ui::message::MessageBox;
 use h3_ui::stats::{HeroList, describe};
@@ -851,12 +852,80 @@ pub fn of(
     hero: u16,
     (layout, portraits, visiting): (&HeroLayout, Portraits<'_>, bool),
 ) -> Option<Screen> {
-    let texts = sources.catalogue;
-    let named = |key: String| texts.known(&key, &Args::new()).unwrap_or_default();
     let heroes = kingdom(view);
     let place = heroes.iter().position(|(h, _)| h.id == hero)?;
     let (map_hero, info) = heroes[place];
     let own = map_hero.own.as_ref()?;
+    let whose = Whose {
+        hero: (map_hero, info),
+        army: &own.army,
+        own: Some(own),
+        kingdom: &heroes,
+        place,
+    };
+    screen(sources, view, whose, (layout, portraits, visiting))
+}
+
+/// What the screen shows of hero `hero` of an ally met at the viewer's open meeting in `view`
+/// (E24 M6 T4b3b, design §6.19: the exchange screen's other hero, GAM-TEM-003; its details, army
+/// and facts the view gives the visitor's owner while the meeting is open, `HeroInfo::details`,
+/// `army` and `facts`), as [`of`] shows an own hero's but for what the viewer has not of it: no
+/// kingdom's list nor quick views (its owner's), the formation loose and the tactics flag off
+/// (the exchange screen shows neither), Dismiss off. None for a hero of the viewer's or not on the
+/// map, or one whose details, facts or army the view lacks (no meeting with it open), or as [`of`].
+#[must_use]
+pub fn met(
+    sources: &Sources<'_>,
+    view: &GameObservation,
+    hero: u16,
+    (layout, portraits): (&HeroLayout, Portraits<'_>),
+) -> Option<Screen> {
+    let map_hero = view
+        .adventure
+        .heroes
+        .iter()
+        .find(|h| h.id == hero && h.owner != view.adventure.viewer);
+    let info = view.heroes.iter().find(|x| x.id == hero);
+    let army = info.and_then(|info| info.army.as_deref());
+    let ((map_hero, info), army) = map_hero.zip(info).zip(army)?;
+    let whose = Whose {
+        hero: (map_hero, info),
+        army,
+        own: None,
+        kingdom: &[],
+        place: 0,
+    };
+    screen(sources, view, whose, (layout, portraits, false))
+}
+
+/// Whose hero a screen shows ([`of`], [`met`]): the hero on the map and its info, its army, its
+/// own view (the viewer's hero's: its formation and tactics flag; none for an ally's), the
+/// viewer's kingdom's heroes listed and the hero's place among them (none and 0 for an ally's).
+struct Whose<'v> {
+    hero: (&'v MapHero, &'v HeroInfo),
+    army: &'v [ArmyStack],
+    own: Option<&'v OwnMapHero>,
+    kingdom: &'v [(&'v MapHero, &'v HeroInfo)],
+    place: usize,
+}
+
+/// The screen of `whose` hero in `view` ([`of`], [`met`]).
+fn screen(
+    sources: &Sources<'_>,
+    view: &GameObservation,
+    whose: Whose<'_>,
+    (layout, portraits, visiting): (&HeroLayout, Portraits<'_>, bool),
+) -> Option<Screen> {
+    let texts = sources.catalogue;
+    let named = |key: String| texts.known(&key, &Args::new()).unwrap_or_default();
+    let Whose {
+        hero: (map_hero, info),
+        army: stacks,
+        own,
+        kingdom: heroes,
+        place,
+    } = whose;
+    let hero = map_hero.id;
     let details = info.details.as_ref()?;
     let facts = info.facts.as_ref()?;
     let core = sources.rules.core();
@@ -902,7 +971,7 @@ pub fn of(
     let mut army = [None; SLOTS];
     let mut names: [Option<String>; SLOTS] = Default::default();
     let mut plurals: [Option<String>; SLOTS] = Default::default();
-    for s in &own.army {
+    for s in stacks {
         let key = sources
             .manifest
             .keys
@@ -982,10 +1051,10 @@ pub fn of(
             .map(|a| a.spell)
             .collect(),
         more: details.backpack.len() > PLACES,
-        tight: own.formation == Formation::Tight,
+        tight: own.is_some_and(|own| own.formation == Formation::Tight),
         knows_tactics,
-        tactics: own.tactics,
-        dismiss: !(critical || visiting || alone),
+        tactics: own.is_some_and(|own| own.tactics),
+        dismiss: own.is_some() && !(critical || visiting || alone),
         biography,
         // Last: the shown hero's own portrait is refused first.
         quick: heroes

@@ -866,3 +866,48 @@ was open (E10 T3b1), not its facts, so `h3_map_view::meeting::of` had no ally's 
   the game's end), `game_session.rs` (the golden replays' check counts them: the opening and the
   gift; `a_meeting_s_ally_hero_s_facts_are_told_to_the_visitor_s_owner_until_its_close`: the
   opening, the gift, the close and a restore inside the meeting, the fold `observe`'s throughout).
+
+### M6 T4b3b — the meeting with an ally's hero drawn, recorded and compared (2026-12-10)
+
+On `map-client/e24-m6-t4b3b`, `cross-lane` (the adventure lane's `h3-adventure` and `h3-game`; the
+user's consent at MCL-Q212). Offered a cut in two (the opening and its line, then the moves); the
+user took it whole. Before it `hero::of` read only the viewer's own heroes, so the meeting had no
+ally's side to draw.
+
+- **Read** (design-m6 §6.19): the original's owner tests with a computer ally (the viewing player,
+  in a hot seat its team): `swap_army_click` 0x5AF2B0 (the ally's stack never selected; the split
+  mode and Shift onto it cleared without a dialog, 0x5AF4C4 to 0x5AF551), `swap_army_move`
+  0x5B0DA0 (a merge onto a stack of the moved creature before the owner test; else onto the
+  ally's an empty slot alone), `swap_worn_click` 0x5AF590 (the right press without an owner
+  test, SoD's combination questions included; a pick-up and a swap on the ally's nothing; a drop
+  into its empty position equipped, then `combination_prompt_after_equip`), `swap_backpack_click`
+  0x5AF990 (the ally's box and pick-up nothing, a gift into its backpack). The background keeps
+  `trade2.pcx`'s colours with an ally (the arrow takes the colour message first, MCL-Q215); the
+  creature dialog takes its hero's owner's colours (`docs/exe/map.toml` corrected).
+- **The user's calls:** MCL-Q212, the engine takes a `Move` onto an ally's hero's stack of the
+  moved creature as a gift (`h3_adventure`'s `check_bar_owners`, `Held::Ally` alone, a map
+  garrison's and an ally's town's bars unchanged; `h3_game`'s `check_gift`; GAM-TEM-003 and
+  ADV-GAR-003 amended); MCL-Q213, no combination question for an ally's hero (the plain box at a
+  right press, nothing after a gift). Open: MCL-Q214 (a hot seat's team-mate, the original's
+  takes; ours gifts alone), MCL-Q215 (the background, copied). The split onto an ally (the
+  engine's agent's call takes it, the original refuses it) told to the adventure lane's inbox.
+- **Ours:** `h3_map_view::hero::met` (an ally's hero from the view's details, army and facts; one
+  body with `hero::of`: no list, no quick views, no Dismiss); `meeting::of` with it, the owner
+  tests' gifts alone, MCL-Q213 in `pressed`, `right_asked` and `drop_worn`, the background left
+  uncoloured with an ally; `creature`'s `own_army` and `alliance_worn` for the ally's stack;
+  `h3-map-client`'s `army::listed` and the meeting's after-close reads for the ally;
+  `h3map.py`'s `meeting_visited` (the hero beside the visitor, Red's or an ally's).
+- **Recorded:** `clients/map/meeting/meeting-ally.toml` (Blue on Red's team, Tan another team's
+  far off), twenty-six recordings (`ally*`), every one exact (0 pixels; both heroes' records and
+  the cursor the original's after the inputs); the set's 110 earlier drawn the same (136
+  entries). MCL-Q213's two cases (a right press on the ally's Sea Captain's Hat with the necklace
+  worn; the arrows given beside its bow and bowstring) run once in the original, its questions
+  seen, not kept (the harness refuses a box ours draws otherwise).
+- **Bench:** `bench-check` manage-army-12 +1.68 %, fork-meeting-xl-144 +1.36 %,
+  random-play-garrisons-36 +0.15 %, each the same count with `master`'s two files (master's drift,
+  not this change).
+- **Tests:** `h3-adventure` `state/tests/teams.rs` (the merge, the swap refused, the last stack,
+  the listing), `h3-game` `tests/allies.rs`
+  (`a_move_onto_an_ally_s_stack_of_its_creature_merges_another_is_refused`), `h3-map-view`
+  `tests/meeting.rs` (`an_ally_s_hero_shows_from_the_engine_s_view_and_takes_gifts_alone`).
+- **Built** by one worker agent from the runner's readings and the user's calls.

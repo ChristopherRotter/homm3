@@ -7,7 +7,7 @@ use alloc::vec::Vec;
 use h3_adventure::search::marks::{
     BOAT, DOOR, FLY, FROM_PLACE, PLACE, REACHED, STOP, VISIT_HERE, WATER_WALK,
 };
-use h3_adventure::{AdventureCommand, ObjectSetup, Pos, SearchMode, TileMask};
+use h3_adventure::{AdventureCommand, ObjectSetup, Pos, RoadId, SearchMode, TileMask};
 use h3_content::{ResourceId, TerrainId};
 use h3_contracts::{HeroId, PlayerId};
 use h3_kernel::{Rng, StreamId};
@@ -747,7 +747,13 @@ fn the_record_lists_the_turn_s_events_and_changes_no_command_or_memory() {
 fn a_replan_to_another_tile_walks_the_new_path_from_its_first_node() {
     let rules = fixture::rules();
     let pile = object(&rules, "t:pile", p(4, 0));
-    let mut state = fixture::game(&rules, vec![pile], |s| s.heroes[1].pos = p(11, 11));
+    // A trail on (1, 0) and (1, 1): a step of 70 between them.
+    let mut state = fixture::game(&rules, vec![pile], |s| {
+        s.heroes[1].pos = p(11, 11);
+        for at in [1, 13] {
+            s.map.tiles[at].road = Some(RoadId::from_raw(0));
+        }
+    });
     fixture::play(&mut state, &rules, fixture::walk(&[p(1, 0)]));
     let record = start::record(&state, &rules, RED);
     let mut turn = Turn {
@@ -777,7 +783,7 @@ fn a_replan_to_another_tile_walks_the_new_path_from_its_first_node() {
     assert_eq!((anew.next, anew.before, anew.first), (0, 0, true));
     assert_eq!(plans.get(HERO).map(|plan| plan.destination), Some(p(4, 0)));
     assert_eq!(turn.spent, []);
-    // Below 100 points: no replan, the old path on.
+    // Below 100 points: no replan, the old path on (its step of 70 paid).
     let points = state.adventure().hero(HERO).unwrap().movement;
     let mut tired = Turn {
         spent: vec![(HERO, points - 99)],
@@ -939,6 +945,103 @@ fn a_flight_casts_fly_first_unless_the_hero_flies_then_moves_over_the_whole_stre
     let mut onto_stop = self::turn();
     let flight = call((&winged, &rules), (&mut onto_stop, &mut plans), at_stop);
     assert_eq!(flight, moving(&[p(1, 1)]));
+}
+
+// covers: CPU-WLK-003, CPU-WLK-011
+#[test]
+fn a_flight_is_priced_as_the_engine_moves_it_not_as_the_search_priced_it() {
+    // E31 T5f3 (Island King, faithful, Expert, day 25): a winged hero on (0, 1) flies over the
+    // blocker on (1, 2), a diagonal the search priced 100, to (2, 2).
+    let rules = jump_rules(64);
+    let rows = [".....", ".....", ".....", ".....", "....."];
+    let winged = lifted_game(&rules, &rows, &[], |s| {
+        wears(&rules, "t:wings")(s);
+        s.map.objects.push(blocker(p(1, 2)));
+    });
+    let own = winged.adventure().hero(HERO).unwrap().movement;
+    let mut plans = Plans::default();
+    let flight = || {
+        walk(vec![
+            node(p(1, 2), REACHED | FLY | FROM_PLACE, 100),
+            node(p(2, 2), REACHED | FLY | PLACE, 200),
+        ])
+    };
+    let with = |points: u32| Turn {
+        spent: vec![(HERO, own - points)],
+        ..turn()
+    };
+    // From 200 the search's 200 is paid, but the engine's diagonal is 141 there and its 59 left
+    // drop to 0 over the blocker: the walk ends with the points 0, nothing moved.
+    let mut short = with(200);
+    let over = call((&winged, &rules), (&mut short, &mut plans), flight());
+    assert_eq!(
+        (over, short.spent),
+        (Resumed::Over(HERO), vec![(HERO, ZEROED)])
+    );
+    // From 241 the engine pays it: the flight whole.
+    let mut paid = with(241);
+    let moved = call((&winged, &rules), (&mut paid, &mut plans), flight());
+    assert_eq!(moved, moving(&[p(1, 2), p(2, 2)]));
+    assert!(matches!(kept(&paid).phase, Phase::Moved { last: true, .. }));
+    // A path the engine refuses for another reason goes to it as it is (none expected).
+    let mut astray = turn();
+    let far = walk(vec![node(p(4, 4), STEP, 100)]);
+    let refused = call((&winged, &rules), (&mut astray, &mut plans), far);
+    assert_eq!(refused, moving(&[p(4, 4)]));
+}
+
+// covers: CPU-WLK-003
+#[test]
+fn the_walk_s_last_step_is_tested_at_each_node_of_a_flight_on_the_live_points() {
+    // A winged hero on (0, 1) over the blockers on (1, 1) and (2, 1) to (3, 1), from 300 points:
+    // the engine takes 100 a step, Fly's test (the place's 300) passes.
+    let rules = jump_rules(64);
+    let rows = [".....", ".....", ".....", ".....", "....."];
+    let winged = lifted_game(&rules, &rows, &[], |s| {
+        wears(&rules, "t:wings")(s);
+        s.map.objects.push(blocker(p(2, 1)));
+    });
+    let own = winged.adventure().hero(HERO).unwrap().movement;
+    let mut plans = Plans::default();
+    let flight = |costs: [u16; 4]| {
+        let marks = [FROM_PLACE, 0, PLACE, PLACE | FROM_PLACE];
+        let path = (1..=4).zip(costs).zip(marks);
+        walk(
+            path.map(|((x, cost), marks)| node(p(x, 1), REACHED | FLY | marks, cost))
+                .collect(),
+        )
+    };
+    let with = || Turn {
+        spent: vec![(HERO, own - 300)],
+        ..turn()
+    };
+    // At the first blocker the next node's 1 000 (a cost to reach the test there) is more than
+    // the 300 left before it (0x4302B9): the flight whole, the walk's last, though at its end
+    // the next node's 100 more is paid from the 100 left.
+    let mut crossed = with();
+    let moved = call(
+        (&winged, &rules),
+        (&mut crossed, &mut plans),
+        flight([100, 1000, 300, 1100]),
+    );
+    assert_eq!(moved, moving(&[p(1, 1), p(2, 1), p(3, 1)]));
+    assert!(matches!(
+        kept(&crossed).phase,
+        Phase::Moved {
+            end: 2,
+            last: true,
+            ..
+        }
+    ));
+    // The costs as the engine takes them: at no node the next one more than the points left.
+    let mut on = with();
+    let moved = call(
+        (&winged, &rules),
+        (&mut on, &mut plans),
+        flight([100, 200, 300, 300]),
+    );
+    assert_eq!(moved, moving(&[p(1, 1), p(2, 1), p(3, 1)]));
+    assert!(matches!(kept(&on).phase, Phase::Moved { last: false, .. }));
 }
 
 // covers: CPU-WLK-004, CPU-WLK-011

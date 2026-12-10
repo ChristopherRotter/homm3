@@ -40,7 +40,7 @@ Licensed **GPL-2.0-or-later** ([LICENSE](LICENSE), [ADR-0009](docs/adr/0009-lice
 ## Status
 
 The project is developed incrementally, in parallel work lanes ([docs/BACKLOG.md](docs/BACKLOG.md)
-has every epic in order, each lane's state is in `docs/lanes/<lane>/HANDOFF.md`). As of 2026-12-08.
+has every epic in order, each lane's state is in `docs/lanes/<lane>/HANDOFF.md`). As of 2026-12-10.
 
 Progress is the share of an epic's refined increments (**I**) or milestones (**M**) that are closed;
 epics whose later increments are still sketches grow as those get refined, so their bar can step back.
@@ -63,7 +63,7 @@ epics whose later increments are still sketches grow as those get refined, so th
 | [E14](docs/epics/E14-original-map-generator.md) | The original's random map generator: the same map per seed | rmg | `██████████` done (I1–I7) | 2026-12-03 (the same `.h3m` as the original on the oracle's 32 cases, a game on a generated map, `h3 rmg generate`; the shell's Begin and the server's offer in those lanes' inboxes; E30 next) |
 | [E16](docs/epics/E16-server.md) | Server: protocol, lobbies, accounts, ranked ladders, whole games, spectators | server | `██████████` done (M0–M7) | 2026-12-04 |
 | [E24](docs/epics/E24-map-client.md) | Adventure map client | map-client | `██████░░░░` 5/8 M | M1–M5 closed (stills, map moving, adventure screen, the engine's games shown with their battles, hot seat on the adventure map); M6 (the hero's screens) and M7 (the town screen) refined, run on two sub-lanes; M8 (live play against the server) refined |
-| [E09](docs/epics/E09-towns.md) | Towns and economy | town | `████████░░` 7/9 I | I1–I7 closed (towns on the map, construction, growth and recruitment, the Tavern, the mage guild, the town's trades, the buildings for heroes and the creature upgrade); I8 (travel and the Grail) refined; I9 (the computer's town rules, the loose ends) follows |
+| [E09](docs/epics/E09-towns.md) | Towns and economy | town | `█████████░` 8/9 I | I1–I8 closed (towns on the map, construction, growth and recruitment, the Tavern, the mage guild, the town's trades, the buildings for heroes and the creature upgrade, travel and the Grail); I9 (the computer's town rules, the client's town facts, the town names, E18's town tree) refined |
 | [E10](docs/epics/E10-game-orchestration.md) | Game orchestration: teams, the game's end, special victory and loss conditions, the score, the starting bonus and handicap | adventure | `██████████` done (I1–I3) | 2026-12-05 |
 | [E27](docs/epics/E27-game-shell.md) | Game shell: menus, scenario setup, load/save, options, start clips, the screens around play | client | `██████████` done (M0–M5) | 2026-12-04 |
 | [E25](docs/epics/E25-battle-ai-v2.md) | Battle AI v2: beat the faithful system actor | ai | `▓▓▓▓▓▓▓▓▓▓` 10 I done, open-ended | I10 closed (the ceiling: +0.085 possible against the fair actor, #2 holds +0.026); paused for E31; I11 (expert iteration) when it resumes |

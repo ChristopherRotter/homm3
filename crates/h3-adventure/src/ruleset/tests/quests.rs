@@ -1,7 +1,7 @@
 //! The quests' kinds in the ruleset part (E12 T14a; E12's increment 2 design note §18): the Seer's
 //! Hut, entered and not visited from above, and the Quest Guard, visited from a neighbour and
-//! from above, each a kind without a parameter whose visit is not built yet (E12 T15); in the
-//! hash (part v32, tags 55 and 56).
+//! from above, each a kind without a parameter whose visit is built (`Effect::Quest`: the hut's
+//! since E12 T15a, the guard's since T15b); in the hash (part v32, tags 55 and 56).
 
 use super::*;
 
@@ -38,10 +38,8 @@ fn the_seer_s_hut_is_entered_and_not_from_above_the_guard_a_neighbour_s_from_abo
             .object_type(part.object_type_by_key("t:quest").unwrap())
             .unwrap();
         assert_eq!(ty.kind, kind);
-        // The Seer's Hut is visited since E12 T15a; the Quest Guard's visit comes with T15b, a
-        // step toward one refused until then.
-        let effect = matches!(kind, ObjectKind::SeerHut).then_some(Effect::Quest);
-        assert_eq!(ty.kind.effect(), effect);
+        // Both are visited: the Seer's Hut since E12 T15a, the Quest Guard since T15b.
+        assert_eq!(ty.kind.effect(), Some(Effect::Quest));
         assert!(!ty.kind.ownable() && !ty.kind.weekly());
         assert_eq!(ty.kind.timed_mark(), None);
         assert_eq!(ty.kind.battle_terrain(), None);

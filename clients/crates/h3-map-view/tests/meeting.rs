@@ -408,6 +408,11 @@ fn before_sod_and_with_an_ally_s_hero() {
         (arrow.id, arrow.picture.as_str(), arrow.at, arrow.size),
         (BACKGROUND, "trarrowr.pcx", [366, 250], Some([67, 271]))
     );
+    // The colours stop at the arrow (the newer item of id 0), which has none: the background in
+    // its own (T4b3b).
+    assert_eq!(laid.shown.players.get(&BACKGROUND), None);
+    shown.ally = false;
+    let laid = meeting::layout(&layout, &shown, (2, true), &catalogue());
     assert_eq!(laid.shown.players.get(&BACKGROUND), Some(&2));
 }
 
@@ -1748,5 +1753,125 @@ fn every_artifact_move_is_the_original_s() {
             answer,
             Answer::Open(Opening::Told(_, Style::Popup))
         ));
+    });
+}
+
+/// Red's Knight beside Blue's Ranger, Blue on Red's team (the map's teams), Tan's hero their enemy
+/// far off (E24 M6 T4b3b): the Ranger with Pikemen and Centaurs, the Admiral's Hat's parts worn
+/// whole (the Sea Captain's Hat, the Necklace of Ocean Guidance), the Diplomat's Ring and two of
+/// the Bow of the Sharpshooter's parts worn, two artifacts carried.
+const ALLY: &str = r#"
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 0, experience = 400, map_army = [[0, 10], [2, 6], [4, 3]], worn = [[3, 7]], backpack = [62, 37, 46] },
+    { at = [11, 10], owner = 1, class = 2, experience = 200, map_army = [[0, 4], [14, 5]], worn = [[0, 123], [2, 71], [6, 67], [9, 60], [10, 61]], backpack = [20, 8] },
+    { at = [30, 30], owner = 2, class = 9 },
+]
+teams = [0, 0, 1, 2, 3, 4, 5, 6]
+teams_in_map = true
+view = [0, 0, 0]
+"#;
+
+#[test]
+fn an_ally_s_hero_shows_from_the_engine_s_view_and_takes_gifts_alone() {
+    let (view, manifest) = met(ALLY, (10, 10), [1, 0]);
+    let shown = meeting_of(&view, &manifest).unwrap();
+    assert!(shown.ally);
+    let (knight, ranger) = (&shown.heroes[0], &shown.heroes[1]);
+    // The ally's hero as the view gives it while the meeting is open (GAM-TEM-003): its army,
+    // artifacts and facts; no kingdom's list nor quick views (its owner's), no Dismiss, the
+    // formation loose, the tactics flag off.
+    assert_eq!((knight.owner, ranger.owner), (0, 1));
+    assert_eq!(ranger.army[..3], [Some((0, 4)), Some((14, 5)), None]);
+    assert_eq!(
+        [0, 2, 6, 9, 10].map(|p| ranger.artifacts[p]),
+        [123, 71, 67, 60, 61].map(Some)
+    );
+    assert_eq!(ranger.backpack, vec![20, 8]);
+    assert!(ranger.list.is_empty() && ranger.quick.is_empty() && ranger.heroes.is_empty());
+    assert_eq!(
+        (ranger.place, ranger.dismiss, ranger.tight, ranger.tactics),
+        (0, false, false, false)
+    );
+    assert_eq!(ranger.asks[0], Some(Ask::Assemble(136)));
+    assert_eq!(knight.list.len(), 1);
+    let texts = catalogue();
+    let sources = Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &texts,
+    };
+    let (large, small) = portraits();
+    let portraits = Portraits {
+        large: &large,
+        small: &small,
+    };
+    let (hero_layout, layout) = layouts();
+    let shows = (&hero_layout, portraits);
+    // `hero::of` shows the viewer's heroes alone, `hero::met` an ally's alone.
+    let ally = (ranger.hero, knight.hero);
+    assert_eq!(
+        hero::of(&sources, &view, ally.0, (&hero_layout, portraits, false)),
+        None
+    );
+    assert_eq!(hero::met(&sources, &view, ally.1, shows), None);
+    assert_eq!(
+        hero::met(&sources, &view, ally.0, shows).as_ref(),
+        Some(ranger)
+    );
+    // Its stack's creature dialog from its army and facts.
+    let stats = creature::of(&sources, &view, At::from((ally.0, 0)), false, (false, None));
+    assert_eq!(stats.map(|s| s.count), Some(4));
+    // A step away from it: no meeting, the ally's details its owner's.
+    let (apart, _) = met(ALLY, (10, 10), [-1, 0]);
+    assert_eq!(meeting_of(&apart, &manifest), None);
+    assert_eq!(hero::met(&sources, &apart, ally.0, shows), None);
+    // MCL-Q213: a part of the set it wears whole shows its plain box, no question (the viewer's
+    // hero's asks); the left button nothing.
+    let plain = hero::artifact_box(&texts, 123, None);
+    assert_eq!(told_of(&shown, WORN + 19, true), plain);
+    assert_eq!(meeting::pressed(&shown, WORN + 19, false, &texts), None);
+    let mut own = shown.clone();
+    own.ally = false;
+    assert!(told_of(&own, WORN + 19, true).asks);
+    let laid = |m: &Meeting| meeting::layout(&layout, m, (0, true), &texts);
+    let (ranger, knight) = ally;
+    with_kit(&manifest, |kit| {
+        let mut open = Open::new(laid(&shown), shown.clone(), Memory::new(Bugs::Fixed));
+        let answer = open.press(spot(&open, WORN + 19), (true, false), &texts);
+        assert_eq!(
+            answer,
+            Answer::Open(Opening::Told(plain.clone(), Style::Popup))
+        );
+        opened(&mut open, kit, &view, answer);
+        assert_eq!(open.right_release(), Answer::Changed);
+        // Its stack's creature dialog held (no owner test).
+        let answer = open.press(spot(&open, ARMY + 7), (true, false), &texts);
+        assert_eq!(answer, Answer::Open(Opening::Creature(1, 0)));
+        opened(&mut open, kit, &view, answer);
+        assert!(matches!(open.child(), Some(Child::Held(_))));
+        assert_eq!(open.right_release(), Answer::Changed);
+        // A gift that completes its set: the move alone, nothing asked nor remembered.
+        assert_eq!(press(&mut open, BACKPACK, false), Answer::Refresh);
+        let mut giving = shown.clone();
+        giving.heroes[1].lit[11] = true;
+        giving.heroes[1].dropped[11] = Some(Dropped::Completes(137));
+        open.update(laid(&giving), giving.clone());
+        assert_eq!(
+            press(&mut open, WORN + 19 + 11, false),
+            artifact_move(
+                (knight, ArtifactPlace::Backpack { index: 0 }),
+                (
+                    ranger,
+                    ArtifactPlace::Worn {
+                        position: shown.heroes[1].positions[11]
+                    }
+                )
+            )
+        );
+        assert!(open.combinations().is_empty());
+        assert_eq!(open.held(), None);
     });
 }

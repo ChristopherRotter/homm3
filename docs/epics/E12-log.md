@@ -776,3 +776,41 @@ lost its unreachable `?`s; bench-check: `legal-towns-36` +2.08 %, `master` cd9a3
 in the same sandbox (earlier merges), the branch +0.13 % on it with the same shape (inlining among
 `h3_game::town`'s functions): re-baselined, the reason in its description. Two take addresses
 first cited wrong (the survey's 0x56F860 and 0x571800; `check-exe-map` caught them).
+
+### T15b, the Quest Guard's visit (2026-12-10, `adventure/e12-t15b`)
+
+The user: continue E12, small tasks or one bigger one; T15b whole (already the second half of
+decision 53's cut). Baseline: CI green on `master` e0c2b49 (#1590 and #1596 merged; the setup's
+local baseline stopped once CI was known). Staged at the start: the four LODs, both executables,
+the DLLs, both `.snd`, the videos, `maps.tar`, `extracted.tar`, 40 MP3s. Built in a worktree while
+the baseline ran, then moved over.
+
+**Built:** (1) `ObjectKind::QuestGuard` → `Effect::Quest`, the hut's effect: the visit tells them
+apart by the object's kind (`quests.rs`' `is_guard`), so no `Effect` match elsewhere changed and the
+computer's search reads the guard's entrance as `Class::Other` until T18 (§26). (2) `visit_quest`
+(ADV-QST-004, -006; §21 step 1, 2): a guard without a quest does nothing (no event, no bit); an
+expired one tells `QuestText::Expired` and returns, no bit, no removal; otherwise the hut's order
+(proposal, progress, bit, check, question; a resources mission's price as T15a's). (3)
+`complete_quest` (ADV-QST-007; §21 step 5): after `QuestCompleted` and the take, a guard leaves the
+map by `take_object` (`ObjectRemoved` to those who see its tile, its tiles freed), then `held` is
+cleared; the hero stays where it stood. (4) The passage needed no code: the guard's type is a
+neighbour's and from above (T14a), so the walking reach and `MoveHero` end a route at its visit and
+refuse a path past it (`PastVisit`), as the border guard's. *Agent's calls:* `Effect::Quest` shared
+rather than an effect of the guard's own (the design note allowed either; T18 may split it when the
+search needs the class); the removal before `held` is cleared, as §21 orders it.
+
+**Tests:** `state/tests/quest_guards.rs` (three: a corridor between rock, the reach ending at the
+guard and nothing beyond it, a path past refused, blue's visit (proposal, no question), red's
+(question), the completion's two events and removal, the tile open to red's reach and blue's walk;
+from above with an artifacts mission, the take in the outcome before the removal's event; without
+a quest nothing, the deadline's day 3 asking and days 4 and 5 `Expired` with no bit, held, not
+removed); `h3-game`'s `tests/quests.rs` (a guard's price paid, then `QuestCompleted`, then
+`ObjectRemoved`, the hero beside it, its tile walked onto; the test pack gains `t:quest_guard`);
+T14a's ruleset test (the guard's effect). Catalog ADV-QST-007 added; ADV-QST-001, -004, -006 gain
+the guard's halves; `ADV-STUB-25`'s reason names the guard. No replay, bot report, state hash or
+version moved (no map types class 215 before T19).
+
+**Verify** (scoped, with the original data): fmt, clippy, the checks, test, determinism, doc-drift,
+original-data pass; coverage at `master`'s 51 (`h3-game`'s `facts.rs` and `setup.rs`, only
+`h3-protocol`'s tests execute them; none of T15b's); bench-check passes, every workload within
+−0.91 % and +1.68 % (the reach workloads +0.02 % to +0.16 %, `legal-towns-36` +0.00 %).

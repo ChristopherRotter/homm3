@@ -9901,3 +9901,139 @@ four in `setup.rs` 953; no logic crate differs from `master`): test 464 s, deter
 bench-check 961 s (every workload inside its gate, `legal-travel-36` among them), original-data
 69 s (the census among it). `cargo check --workspace --all-targets` clean. The workers' runs are
 in their parts above.
+
+### T85 — the audit; increment 8 closed; increment 9 refined (2026-12-10)
+
+One session, the user present; branch `town/e09-t85` (one test, `cross-lane`, and docs), the
+README's row in `shared/e09-t85`. Starting point: `master` at e0c2b49 (E12 T15a's #1596 after T84's
+#1594; CI's runs on it all successful). 71 files of the original data staged from the user's
+computer at the start (the four LODs one call each; the executables, the DLLs, both `.snd`,
+`H3ab_ahd.vid`, `battle-videos.vid`; both tars and the four installations' map tars with their sums;
+the 40 non-campaign MP3s; the three `sod-install` texts and the three saves). The setup's full
+baseline was cut short by a VM restart; CI's green run on e0c2b49 stands in. **At its start** (the
+user): T85 whole (decision 314). The rules' tests were listed by a script over the `covers:`
+markers; no sub-agent.
+
+**The audit of increment 8's exit criteria** (design note §159), on `master`'s code:
+
+1. **The parts and the import.** `h3-towns`' `the_travel_and_grail_parts_compile_as_given` and
+   `the_travel_and_grail_parts_are_checked`, `h3-pack-adventure`'s
+   `the_base_pack_types_the_obelisk_with_its_cap` and `the_base_pack_binds_the_adventure_spells`,
+   `h3-adventure`'s `the_obelisk_is_entered_with_its_cap_and_visited`, `h3-map`'s
+   `the_import_reads_the_grail_into_the_setup_and_types_the_obelisk` (TWN-HBL-002; the town part
+   v12, the adventure part v29 then, v32 now; the import v34 then, v37 now; the core's `grail`
+   flag); the census run here: all 160 maps read, import and validate. **Holds.**
+2. **Town Portal.** `h3-adventure`'s `portal.rs` (`the_portal_is_refused_without_points_a_team_
+   town_or_on_land_in_order`, `below_advanced_the_nearest_town_of_the_team_ignoring_the_level`,
+   `below_advanced_a_hero_on_the_nearest_town_refuses_the_cast`, `from_advanced_a_chosen_town_
+   of_the_team_without_a_hero_on_it`, `the_arrival_makes_the_hero_the_visitor_and_spends_its_
+   points`), `h3-game`'s `travel.rs` (the nearest town below Advanced, a chosen ally's town past
+   its garrison hero, 200 points at Expert, goal 10 at the arrival), `h3-sim`'s two cast tests,
+   the travel map's `town_portal_goes_to_the_nearest_town_below_advanced_and_to_a_chosen_one_at_
+   expert`; TWN-TPT-001 to -003; `ADV-STUB-20` lifted (T78b). **Holds.**
+3. **The Castle Gate.** `h3-adventure`'s `the_gate_moves_the_hero_onto_the_entrance_free_and_
+   nothing_else`; `h3-game`'s `gate.rs` (the visitor to another own town free with its learning
+   and visit, each refusal in order, an ally's gate, `twn_quirk_29_an_ally_s_visitor_at_an_own_
+   town_goes_only_with_the_flag`, the listing); `h3-sim`'s `a_gate_action_names_its_hero_by_the_
+   slot_and_the_destination_by_its_entrance`; the travel map's `the_castle_gate_sends_pyre_s_
+   visitor_to_ember_and_back`; TWN-CGT-001. **Holds.**
+4. **The Obelisks.** `h3-adventure`'s `the_new_game_numbers_the_obelisks_by_their_entrances_up_
+   to_the_cap`, `a_first_visit_marks_the_obelisk_for_the_visitor_s_team_and_a_repeat_changes_
+   nothing`, `twn_quirk_32_an_obelisk_past_the_cap_is_never_marked`; the travel map's
+   `an_obelisk_marks_its_visitor_s_team_at_the_first_visit`; TWN-OBL-001. **Holds.**
+5. **The Grail's place.** `h3-adventure`'s `town/grail/tests.rs` (radius 0 without a test or a
+   draw, no Grail without an object or an obelisk, the box and the margins, the drawn place round
+   the centre, the other level, `twn_quirk_31_no_candidate_on_one_level_is_no_grail`, the
+   diggable test, the hash), `h3-game`'s `the_new_game_places_the_grail_after_every_other_setup_
+   draw`; T84's census (every map's place against the census's own draw; TWN-GRL-001 `verified`);
+   never in a view: no view or observation struct carries the static map's tile, the puzzle's
+   tests below. **Holds.**
+6. **The puzzle.** `h3-towns`' `the_count_is_the_original_s_x87_arithmetic`, `the_walk_gives_the_
+   recorded_ranks`, `a_rank_uncovers_the_piece_the_order_gives_it`, `the_view_lies_round_the_
+   grail_shifted_by_its_tile_s_draws`, `a_tile_shows_where_its_shown_part_s_centre_lies_under_no_
+   covered_piece`; `h3-game`'s `puzzle.rs` (the team's pieces and terrain, nothing off the map and
+   no seed of the game (`TWN-QUIRK-28`), no map without obelisks or a place, the first record's
+   puzzle without a faction, the view's place the server's); `h3-protocol`'s `game_pictures.rs`;
+   TWN-PUZ-001, -002; decision 284. **Holds.**
+7. **The dig.** `h3-adventure`'s `town/dig/tests.rs` (the refusals in order and free, an event's
+   tile (`TWN-QUIRK-35`), the map's and a dug Hole, the points 0 with the day's maximum kept, one
+   dig a day, the find once and `found`'s projection); `h3-game`'s `a_human_s_dig_on_the_grail_
+   gives_it_and_makes_its_player_the_finder`, `a_computer_s_find_leaves_the_finder_and_a_dig_
+   elsewhere_finds_nothing`; `h3-sim`'s `a_dig_is_its_hero_slots_entry_with_tile_0_alone`; the
+   travel map's `the_delver_digs_up_the_grail_and_keep_builds_the_colossus_with_it`; TWN-DIG-001;
+   `TWN-QUIRK-33` fixed by construction; `ADV-STUB-23` lifted (T82a). **Holds.**
+8. **The Grail's building.** `h3-game`'s `grail_building.rs` (the visitor's Grail free on any day,
+   refused without the town's heroes' Grail or where a Grail victory names another town, the
+   garrison hero's when no visitor stands there, the visitor hiding the garrison hero's and an
+   ally's giving its own), `owner_bonus.rs` (every hero of the owner +2 once, two such towns once,
+   an ally's nothing), `h3-heroes`' `the_battle_bonuses_are_the_own_sides_temporary_and_visits_
+   morale_and_luck`; TWN-GRB-001, -002; `TWN-STUB-2` lifted (T83a). **Holds.**
+9. **The Grail never taken; sold and sacrificed.** `h3-game`'s `a_side_that_did_not_win_loses_its_
+   heroes_grail_first`, `a_victory_over_a_hero_gives_experience_and_its_artifacts`, `h3-heroes`'
+   `a_defeated_hero_yields_its_worn_artifacts_then_its_backpack_from_the_end_but_the_grail`, the
+   travel map's `the_bearer_s_grail_leaves_the_game_at_its_retreat` (TWN-GRB-003, HER-ART-004);
+   the criterion's "the loser's record keeps it and a re-hire returns it" was survey §8.4's
+   inference, which row TWN-8-6 disproved: the Grail leaves the game with the side that did not
+   win (decision 310; T-40 does not arise). The Merchants: `twn_quirk_30_the_merchants_buy_the_
+   grail_for_one_unit_of_any_resource`. **The gap:** the Altar's half was tested nowhere with the
+   Grail (ADV-ALT-002's test sacrifices another special artifact; `ADV-QUIRK-49` names the Grail
+   and batch E14's E14-9 saw it at 0): now `twn_quirk_30_the_altar_takes_the_grail_for_no_
+   experience_beside_another_artifact` (`h3-adventure`'s `state/tests/altar.rs`, `cross-lane`,
+   decision 318; the test rules gain the core's Grail): offered at 0, alone refused
+   (`AltarError::Nothing`), beside the ring taken with it for the ring's 10. **Holds.**
+10. **The Thieves' Guild's row 5.** `obelisks_row_counts_the_team_s_marks`, `a_defeated_player_
+    leaves_the_thieves_guild_s_rows`; TWN-TAV-008; `TWN-STUB-17` lifted (T80a). **Holds.**
+11. **The views, the protocol, the env, the replays.** TWN-VEW-007's
+    `every_observation_tells_its_team_s_count_of_the_obelisks`; the puzzle by `GameQuery::Puzzle`
+    (`game_pictures.rs`); the Holes as added objects told by `Dug`; the Grail's offer in the hall's
+    listing (`grail_building.rs`); the fold gate `the_fold_against_observe_over_the_golden_
+    replays` over the 174 goldens (the five `travel-*` among them); `every_command_maps_to_the_
+    wire_and_back_and_round_trips`, `every_rejection_maps_back_and_round_trips` and
+    `every_event_maps_back_for_its_viewers_and_round_trips` with the cast, `CastleGate`, `Dig` and
+    their refusals (protocol v116 to v131 over the increment); the env's Town Portal (the sixth
+    cast code, action encoding v28), Castle Gate (v29) and dig (v30) entries; the replay words
+    `town gate` (format v37) and `dig` (v39). **Holds.**
+12. **Rules, quirks, stubs, gates, batch TWN-8.** TWN-TPT-001 to -003, TWN-CGT-001, TWN-OBL-001,
+    TWN-GRL-001 and TWN-PUZ-001 `verified`; **TWN-DIG-001, TWN-GRB-002 and TWN-GRB-003 now
+    `verified`** (rows TWN-8-5, -8 and -6 matched them; decision 319); TWN-HBL-002, TWN-PUZ-002,
+    TWN-GRB-001, TWN-VEW-007 and HER-ART-004's amendment `implemented` (no row read the part, the
+    view or a build by the hall); `TWN-QUIRK-28` to `-33`, `-35` and `-36` in `quirks-town.md`
+    (`-34` unused), two flags (`quirk.town.castle_gate_any_visitor` at 83,
+    `quirk.town.grail_any_visitor` at 86: decision 311 added the second); `TWN-STUB-25` and `-26`
+    registered, `-27` registered and lifted, the four lifted (`ADV-STUB-20`, `-23`, `TWN-STUB-2`,
+    `-17`); batch TWN-8 run and scored (T75, survey §13.1). The gates on `master`'s code: CI's runs
+    on e0c2b49 (the full verify: coverage, determinism with the goldens, the properties, the
+    benchmarks with `legal-travel-36`) successful; the census (`h3-map`'s `original_data`) run
+    here: every pinned count as before, increment 8's travel and Grail block checked, 160 of 160
+    imported and valid (108 s with its build). **Holds.**
+
+**Increment 8 closed** (2026-12-10): its section (the refinement's note, decisions 270 to 313 and
+the task list with T85's line) moved verbatim to `E09-archive.md` (checked by script: every line of
+the old epic in the new epic or the archive, but the five edited ones); its design note's Part J
+stays in `E09-design.md` (decision 40), its exit criteria in §159. The archive's header names
+increments 7 and 8 (T72 had left increment 7 out). The README's row (8 of 9) in `shared/e09-t85`.
+
+**Increment 9 refined** (`TWN-Q51`; decisions 314 to 319), on the session's own first look at
+the inbox (30 notes): 15 archived to `QUEUE-ARCHIVE.md` (acted on by increment 8 or for review
+only: E12 T13b, T4c, F5; E24 M8 T3b, M7 T4d2, T4d1, M6 T3a; the coverage tests; E31 T4d1c and
+T2k; E10 T13b, T10b2, T8b, T1b; CLT-Q40), 13 kept for increment 9 (E31 T1b, T3a, T3c, T3f, T4b,
+T4c; E18 T6; E14 T7e; E10 T5; E24 M5 T4c, M7 T1a1, M7 T3a; E12 T2), the server lane's and the
+client lane's standing notes kept. Their ground: the human's lot for every player
+(`MarketParams::resource_lot`) and the policy's trades at it; one build a day for every player
+(TWN-BLD-004) with CPU-TWN-011's stand-in; no artifact move between a town's two heroes
+(`AI-STUB-36`); the computer's Castle Gate jump and Merchants' price unplaced; no ship flag, no
+growth parts in a view, `Open` both learning and visiting; `Town.name` none for an unnamed town;
+`h3_adventure::town::merge` crate-private (`AI-STUB-40`); TWN-SET-001's RoE Conflux start an
+agent's call; GAM-1-4 not on TWN-VEW-004; E18's town counts (CT-66 to CT-85, CT-1). E31 T2k's
+correction entered in `E09-construction.md` §5 (building 26's cost asked by the computer's demand;
+the ai lane's `AI-QUIRK-1` reads it).
+
+**Checks:** `h3-adventure`'s altar tests (9 pass, the new one among them); the scoped verify with
+the original data on the branch: fmt, clippy, check-arch, -rules, -stubs, -docs, -exe-map,
+clients-lock, test, determinism, doc-drift and original-data pass (a second VM restart cut the
+first run after coverage; the last three re-run alone with `--only`); `check-lane` passes as
+`cross-lane` (`--cross-lane`: lane `adventure` 1, `town` 8, common 1). Coverage reports 51 misses
+in `h3-game`'s `facts.rs` (`FactsInputs::armies`, `details`, `facts_from`: the map-client
+sub-lane's E24 M6 T4b3a and M8 T3d/T3e1, read by `h3-protocol`) and `setup.rs` 953: other lanes'
+code the scope's tests do not reach, untouched by this branch (CI's full run on e0c2b49 passed
+coverage). `bench-check` and `ffi-smoke` not run (no engine code changed).

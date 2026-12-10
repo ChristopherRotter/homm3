@@ -182,7 +182,8 @@ pub struct Sources<'a> {
     pub catalogue: &'a Catalogue,
 }
 
-/// Own hero `hero`'s army in `view`: on the map, or in a town's garrison.
+/// Own hero `hero`'s army in `view`: on the map, or in a town's garrison; since E24 M6 T4b3b an
+/// ally's hero's the view gives (`HeroInfo::army`: GAM-TEM-004, the meeting's other hero's).
 pub(crate) fn own_army(view: &GameObservation, hero: u16) -> Option<&[ArmyStack]> {
     let adventure = &view.adventure;
     let on_map = adventure
@@ -197,7 +198,16 @@ pub(crate) fn own_army(view: &GameObservation, hero: u16) -> Option<&[ArmyStack]
             .find(|g| g.id == hero)
             .map(|g| &g.own)
     };
-    on_map.or_else(held).map(|own| &own.army[..])
+    let allied = || {
+        view.heroes
+            .iter()
+            .find(|h| h.id == hero)
+            .and_then(|h| h.army.as_deref())
+    };
+    on_map
+        .or_else(held)
+        .map(|own| &own.army[..])
+        .or_else(allied)
 }
 
 /// Whose stack the dialog shows (E24 M6 T1c2): an own hero's army's, or the group of the
@@ -320,14 +330,27 @@ pub(crate) fn plural(catalogue: &Catalogue, number: u16) -> String {
         })
 }
 
-/// Whether a hero of the viewer's in `view` (those with facts) wears the Angelic Alliance: the
-/// flag `creature_dialog` 0x4C6C50 passes with a hero (the owner's, `player_hero_wears_artifact`
-/// 0x4BACB0, as the engine's facts take it); with neither a hero nor a town it passes none (the
-/// army dialog's group, 0x4C6E1D).
-fn alliance_worn(view: &GameObservation) -> bool {
+/// Whether a hero of `hero`'s owner in `view` (those with facts; none: the viewer's) wears the
+/// Angelic Alliance: the flag `creature_dialog` 0x4C6C50 passes with a hero (the owner's,
+/// `player_hero_wears_artifact` 0x4BACB0, as the engine's facts take it); with neither a hero nor
+/// a town it passes none (the army dialog's group, 0x4C6E1D). Since E24 M6 T4b3b the view gives
+/// an ally's met hero's facts too (GAM-TEM-003): an own stack's flag is the viewer's heroes'
+/// alone, an ally's stack's its hero's (*provisional*: the ally's other heroes' details are not
+/// the viewer's).
+fn alliance_worn(view: &GameObservation, hero: Option<u16>) -> bool {
+    let adventure = &view.adventure;
+    // A hero not on the map (a town's garrison hero with facts) is the viewer's.
+    let owner = |id: u16| {
+        adventure
+            .heroes
+            .iter()
+            .find(|h| h.id == id)
+            .map_or(adventure.viewer, |h| h.owner)
+    };
+    let whose = hero.map_or(adventure.viewer, owner);
     view.heroes
         .iter()
-        .filter(|h| h.facts.is_some())
+        .filter(|h| h.facts.is_some() && owner(h.id) == whose)
         .filter_map(|h| h.details.as_ref())
         .any(|d| {
             d.worn
@@ -429,7 +452,11 @@ pub fn of(
                 .find(|h| h.id == hero)
                 .and_then(|h| h.facts.as_ref())?;
             let now = facts.stacks.iter().find(|s| s.slot == slot)?;
-            (*now, &facts.morale_luck[..], alliance_worn(view))
+            (
+                *now,
+                &facts.morale_luck[..],
+                alliance_worn(view, Some(hero)),
+            )
         }
         Whose::Group | Whose::MapGarrison(_) => {
             (group_facts(sources, army, stack, (&[], 0))?, &[][..], false)
@@ -437,7 +464,7 @@ pub fn of(
         // A town's own garrison (E24 M7 T3b): no hero passed, but the town and its owner's
         // Alliance (0x4C6DF5): the town's morale and the Alliance's factions joined.
         Whose::Garrison(town) => {
-            let worn = alliance_worn(view);
+            let worn = alliance_worn(view, None);
             let join: Vec<FactionId> = alliance_factions(sources.rules)
                 .into_iter()
                 .filter(|_| worn)

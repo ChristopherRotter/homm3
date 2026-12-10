@@ -2511,6 +2511,12 @@ given to ours (`--shown`, kept in `drawn.txt` after the digest). An entry with `
 ends with the screen closed (OK's click or `key:enter`): no pixels, both heroes after it compared
 alone, its digest those lines'.
 
+Since T4b3b (design §6.19) the visited hero is the hero of any colour on the tile beside the
+visitor that way (`meeting_visited`: Red's other, or an ally's, `meeting-ally`: Blue on Red's
+team, Tan's hero of another team far off), its records read as Red's; ours shows an ally's hero
+from Red's view while the meeting is open and reads its artifacts after OK's close in its owner's
+view. The ally's combinations' questions (MCL-Q213, a deliberate deviation) are not recorded.
+
 ## The shell's screens
 
 E27 M1 T2 (*provisional*; the catalogue: `docs/epics/E27-design.md` §2 to §5, each section's "For

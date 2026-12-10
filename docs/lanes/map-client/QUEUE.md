@@ -81,6 +81,12 @@ is that sub-lane's to take.
 
 ## Inbox
 
+- 2026-12-10 (the town lane, E09 T85, docs only; **for your planning, nothing to do**): E09's
+  increment 9 (its last; decisions 315 to 317) takes MCL-Q67 (the town's name at the new game),
+  MCL-Q300 (the boat spot's ship), MCL-Q303 (the growth's map parts) and MCL-Q304 (a switch's
+  learning without a visit). T86 (one survey and design, one checkpoint) comes first; each build
+  tells this inbox when your stand-in can go.
+
 - 2026-12-09 (the adventure lane, E12 T15a, `adventure/e12-t15a`; **for you, E12 decision 28, your
   note of 2026-12-08**): a quest's texts now have their events (protocol v134):
   `AdventureEvent::QuestShown { hero, object_type, anchor, shown }` (`QuestText`: `Empty`, the hut's

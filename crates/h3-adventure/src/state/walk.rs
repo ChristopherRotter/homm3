@@ -380,7 +380,7 @@ impl AdventureState {
         turn: (Weekday, &mut Rng),
         sink: &mut S,
     ) -> Result<AdventureOutcome, AdventureCommandError> {
-        let plan = self.plan_move(rules, (player, id), path, true)?;
+        let plan = self.plan_move(rules, (player, id), path, (true, None))?;
         if plan.walked <= 1 {
             return Ok(self.run_plan(rules, (player, id), path, plan, turn, sink));
         }
@@ -401,6 +401,31 @@ impl AdventureState {
             walk: Some(Arc::new(walk)),
             ..AdventureOutcome::default()
         })
+    }
+
+    /// The points `player`'s hero `id` would have left after each step of `path` that `MoveHero`
+    /// takes, had it `points` left now (E31 T5f3, `cross-lane`, the ai lane's): the move's plan
+    /// ([`Self::plan_move`]: the same checks, nothing written), each step priced at the points it
+    /// leaves and the drop after it as `MoveHero` prices them (ADV-MOV-003 to ADV-MOV-006,
+    /// ADV-SEA-004); `MoveHero`'s errors, so [`AdventureCommandError::TooFewPoints`] names the
+    /// first step those points do not pay. A step toward a neighbour's visit (paid, not taken)
+    /// and the steps after an event that fires or the compromise's cut are not listed. The
+    /// original's computer prices each step of its walk so as it takes it (`hero_move_step`
+    /// 0x4805E0 at 0x480864), where its search priced the path ahead.
+    ///
+    /// # Errors
+    ///
+    /// `MoveHero`'s for that path with those points.
+    // rule: ADV-MOV-006
+    pub fn move_points(
+        &self,
+        rules: Rules<'_>,
+        (player, id): (PlayerId, HeroId),
+        path: &[Pos],
+        points: u32,
+    ) -> Result<Vec<u32>, AdventureCommandError> {
+        let plan = self.plan_move(rules, (player, id), path, (true, Some(points)))?;
+        Ok(plan.steps.iter().map(|&(left, _)| left).collect())
     }
 
     /// Takes step `step` (from 0) of `player`'s walk in progress (F5, GAM-SYS-004): the hero on

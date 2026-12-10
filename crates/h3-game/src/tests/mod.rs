@@ -804,6 +804,8 @@ pub(crate) fn adventure_pack(chances: Vec<u8>, slots: u8) -> AdventurePack {
                 from_above: false,
                 ..entered("t:seer", ObjectKindDef::SeerHut)
             },
+            // E12 T15b: a Quest Guard, visited from a neighbour and from above (`quests.rs`).
+            reward("t:quest_guard", ObjectKindDef::QuestGuard),
         ],
         params: Some(AdventureParamsDef {
             native_cost: cost,

@@ -4,6 +4,32 @@
 # modal creature dialog's picture's group and frame at the capture after it where
 # one shows.
 alliance-yes 32e9f0c0a638caed
+ally efdb5280b186c7d6
+ally-close-held 87967ccc3624d2d2
+ally-give 97259434aa32a2ea
+ally-give-bag a30fb59059394b05
+ally-give-worn b255bc2ac70d80bc
+ally-give-worn-refused 3f1b3f2b1a814d6c
+ally-hover-army 0b0e7fb1fc103192
+ally-hover-arrow a60a99b26156d53f
+ally-hover-bag 8711de7b103e3677
+ally-hover-worn dd86611a8ca78afc
+ally-lone 02223215b25ccdb5
+ally-lone-merge 375b962dbef89f07
+ally-merge 4584fed29dcf047c
+ally-pick-bag efdb5280b186c7d6
+ally-pick-worn efdb5280b186c7d6
+ally-portrait efdb5280b186c7d6
+ally-rpress-army 9a85fed923cb05a0
+ally-rpress-bag 8711de7b103e3677
+ally-rpress-morale 70109f21e0e5535f
+ally-rpress-split 90a0b3ef2613b951
+ally-rpress-worn 892ab8f5e5d3a9e6
+ally-select efdb5280b186c7d6
+ally-shift efdb5280b186c7d6
+ally-shift-same efdb5280b186c7d6
+ally-split-mode efdb5280b186c7d6
+ally-swap efdb5280b186c7d6
 arrow-held f93b02f07c4bf303
 arrow-left a08b11388a9ae250
 arrow-right 721640f34c815e62
