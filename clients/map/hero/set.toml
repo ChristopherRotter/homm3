@@ -1175,3 +1175,74 @@ inputs = ["rclick:466,44", "click:295,421", "click:466,44", "click:466,44", "rcl
 pointer = "keep"
 differing = 0
 why = "The Admiral's Hat built by the right press (no memory), picked up and put back (remembered), disassembled, then the hat put back: no question."
+
+# The spell book over the hero screen (E24 M6 T5c1; design §6.21): the worn Spell Book's click
+# (567, 325) opens it (kind 2), modal over the screen (its box (90, 2), 620 x 595, after the
+# screen's); the book's places from the screen's corner as `map/book/set.toml`'s from the book's
+# plus (26, -5): the combat bookmark (263, 422), the close (521, 423), the adventure page's
+# Dimension Door (182, 308) and Fly (268, 308), the combat page's Magic Arrow (268, 116), the fire
+# tab (590, 221).
+
+[[screen]]
+id = "book-open"
+situation = "hero-book"
+inputs = ["click:567,325"]
+differing = 0
+why = "A new hero's book from its screen: the adventure bookmark, all schools, page 0."
+
+[[screen]]
+id = "book-hint"
+situation = "hero-book"
+inputs = ["click:567,325", "hover:268,308"]
+pointer = "keep"
+differing = 0
+why = "The book's hint over Fly."
+
+[[screen]]
+id = "book-combat"
+situation = "hero-book"
+inputs = ["click:567,325", "click:263,422"]
+differing = 0
+why = "The combat bookmark over the hero screen."
+
+[[screen]]
+id = "book-text"
+situation = "hero-book"
+inputs = ["click:567,325", "click:182,308"]
+differing = 0
+why = "Every press of the hero screen's book its text: Dimension Door's, above the spell points, with its picture."
+
+[[screen]]
+id = "book-text-damage"
+situation = "hero-book"
+inputs = ["click:567,325", "click:263,422", "click:268,116"]
+differing = 0
+why = "Magic Arrow's whole text with its damage line."
+
+[[screen]]
+id = "book-rpress-place"
+situation = "hero-book"
+inputs = ["click:567,325", "rpress:268,308"]
+differing = 0
+why = "The right button on Fly in the hero screen's book: its text and picture held."
+
+[[screen]]
+id = "book-rpress-tab"
+situation = "hero-book"
+inputs = ["click:567,325", "rpress:590,221"]
+differing = 0
+why = "The right button on the fire tab: its help held."
+
+[[screen]]
+id = "book-memory"
+situation = "hero-book"
+inputs = ["click:567,325", "click:263,422", "click:521,423", "click:567,325"]
+differing = 0
+why = "Closed on the combat bookmark and opened again from the screen: the combat bookmark kept."
+
+[[screen]]
+id = "book-keys"
+situation = "hero-book"
+inputs = ["click:567,325", "key:c", "key:right"]
+differing = 0
+why = "The book's keys over the hero screen: C the combat bookmark, Right its second page."

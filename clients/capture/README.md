@@ -2566,6 +2566,39 @@ team, Tan's hero of another team far off), its records read as Red's; ours shows
 from Red's view while the meeting is open and reads its artifacts after OK's close in its owner's
 view. The ally's combinations' questions (MCL-Q213, a deliberate deviation) are not recorded.
 
+
+**The spell book on the map** (E24 M6 T5c1, `map-client-sub1`; `docs/epics/E24-design-m6.md`
+§6.21): from `clients/`, after `cargo build --release -p h3-map-client`,
+
+```
+python3 capture/h3map.py book [--only <id>] [--out <dir>] [--record] [--drawn]   # map/book/set.toml
+```
+
+A recording (`map/book/set.toml`: its id, a situation of that folder; `hero`, Red's hero by its
+place in the hero list; `inputs`; `pointer`; `differing`) is staged as a still, the hero selected,
+the pointer put at (790, 595) and C pressed: the cast button's book (kind 1), its vtable 0x641DCC
+on top (`Mem.spell_book`), waited for, the clock frozen, the frozen clock stepped 20 × 10 ms. Its
+inputs are the hero screen's verbs at points from the book's corner (90, 2) (`hover:`, `click:`,
+`rpress:` held to the capture and last alone, `rclick:`) and its keys (`key:enter`, `escape`, `a`,
+`c`, `left`, `right`, `up`, `down`; with the book closed `key:c` opens it again, waited for), the
+frozen clock stepped after each; the last press's box waited for (3 s). The boxes are kept as a
+stack (the book's (90, 2), 620 × 595, then a box over it) while the book shows: the topmost
+dialog or one under it (H3API's lastDlg, +0xC) has the book's vtable; none once it closed. After
+the inputs the pointer is parked at (790, 595) again (off the book: its hover over nothing empties
+the status line), kept (`pointer = "keep"`: the cursor's square masked) or held by a right press
+(no cursor). The book's places (its +0x7C, under a box too) are read and compared with ours'
+`places` line, and a click that closed the book on a spell names it as `cast <spell>`: the
+window manager's +0x38, or the spell whose target dialog is on top (Dimension Door's and Scuttle
+Boat's set +0x38 to −1 as they open: `BOOK_TARGETS`). Ours: `h3-map-view
+book` (the situation's map begun by the engine in-process, the book of Red's hero from the
+engine's `book_spells`; alone on black, the original's profile; its lines kept in `facts.txt`),
+given the same points and the park's move; the pixels inside the boxes compared (the book's
+shadow, outside its box, is not). A recording takes about 50 seconds. The hero screen's book
+(kind 2) is recorded by `h3map.py hero`: the worn Spell Book's `click:567,325` among the inputs,
+the book's box after the screen's, its places compared after the hero's lines; its keys are the
+hero set's verbs too (avoid `key:enter` and `key:escape` there: the set reads them as the screen's
+close).
+
 ## The shell's screens
 
 E27 M1 T2 (*provisional*; the catalogue: `docs/epics/E27-design.md` §2 to §5, each section's "For

@@ -12,6 +12,14 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 
 ## Inbox
 
+- 2026-12-10 (`map-client-sub1`, E24 M6 T5c1, `map-client/e24-m6-t5c1`, `cross-lane`, the
+  user's choice of the engine's damage at the task's start; **added in your crate, for your
+  review; nothing to build**): `h3_battle::caster_damage(ruleset, hero, spell, value)`, a value
+  after the caster's hero's Sorcery and best Orb among the spell's schools with no target stack
+  (`untargeted_bonus` over the new private `SpellBonuses::rates_of`, BAT-MAG-004; the original's
+  0x4E5760 given no stack), for the map's spell book (GAM-SPL-002). No battle path changed;
+  `tests/magic.rs`' new test.
+
 - 2026-12-10 (the town lane, E09 T89a, `shared/e09-t89a`, `cross-lane` with the user's consent;
   **changed in your crate and pack, for your review; nothing to do**): two fix-optional quirk flags,
   `quirk.town.computer_town_exchange` (`COMPUTER_TOWN_EXCHANGE`, `QuirkFlag(88)`, TWN-QUIRK-40: the

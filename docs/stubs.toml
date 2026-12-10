@@ -324,7 +324,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-104"
 # where  = "clients/crates/h3-map-view/src/hero/open.rs::Open::worn_press"
-# reason = "The hero screen's Spell Book (worn position 17: `spell_book_dialog` 0x59BDF0 from 0x4DDE76) opens nothing at the left press (E24 M6 T3c2a, design section 6.12): the spell book on the map is M6 T5's (the battle's book moved into `h3-ui` with its adventure spells). Lifted by M6 T5"
+# reason = "The hero screen's Spell Book (worn position 17: `spell_book_dialog` 0x59BDF0 from 0x4DDE76) opens nothing at the left press in play (E24 M6 T3c2a, design section 6.12): since E24 M6 T5c1 (design-m6 section 6.21) the viewer's `h3-map-view hero` opens the book over the screen (`Open::with_spell_book`, the engine's facts in-process), play's screens not yet (no `GameQuery::Book` asked through the `Host` seam). Lifted by M6 T5c2"
 # epic   = "E24"
 
 # MCL-STUB-106, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-106` is in the code.

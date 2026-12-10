@@ -482,3 +482,124 @@ fn the_open_book_takes_presses_keys_and_the_mouse() {
             if picture == "Spelback.pcx" && p.player == 2
     ));
 }
+
+#[test]
+fn each_opener_takes_its_bookmark_and_the_hero_screen_s_the_one_remembered() {
+    let hero = many();
+    let catalogue = catalogue();
+    let mut memory = Memory::default();
+    // A new hero: the cast button's and the hero screen's the adventure bookmark, all schools,
+    // page 0, remembered (0x59C7A4).
+    let mut book = Book::opened(&mut memory, 7, Opener::HeroScreen);
+    assert_eq!((book.kind, book.tab, book.page), (Kind::Adventure, ALL, 0));
+    let mut fresh = Memory::default();
+    assert_eq!(Book::opened(&mut fresh, 7, Opener::Cast), book);
+    // The fire tab's second page of the combat bookmark: the hero screen's shows it again, the
+    // cast button's its own bookmark at all schools, page 0, which the hero screen's then shows.
+    let page = book.page(&hero, &catalogue);
+    book.click(&mut memory, COMBAT, (&hero, &page));
+    book.click(&mut memory, TAB_AREAS + 1, (&hero, &page));
+    book.click(&mut memory, NEXT, (&hero, &page));
+    assert_eq!(Book::opened(&mut memory, 7, Opener::HeroScreen), book);
+    assert_eq!(Book::open(&mut memory, 7), book);
+    let cast = Book::opened(&mut memory, 7, Opener::Cast);
+    assert_eq!((cast.kind, cast.tab, cast.page), (Kind::Adventure, ALL, 0));
+    assert_eq!(Book::opened(&mut memory, 7, Opener::HeroScreen), cast);
+    // The adventure bookmark's fire tab remembered: the cast button's shows it again.
+    let mut cast = cast;
+    cast.click(&mut memory, TAB_AREAS + 1, (&hero, &page));
+    assert_eq!(Book::opened(&mut memory, 7, Opener::Cast), cast);
+    // Another hero: the hero screen's starts again.
+    let other = Book::opened(&mut memory, 8, Opener::HeroScreen);
+    assert_eq!((other.kind, other.tab), (Kind::Adventure, ALL));
+    assert_eq!(Opener::default(), Opener::Battle);
+}
+
+#[test]
+fn a_place_s_press_casts_on_the_opener_s_own_bookmark_alone() {
+    let mut dear = spell(1, "Dear", 3, 4);
+    dear.cost = 21;
+    dear.kind = Kind::Adventure;
+    let mut cheap = spell(0, "Cheap", 1, 4);
+    cheap.kind = Kind::Adventure;
+    let hero = hero(vec![cheap, dear, spell(2, "Zap", 1, 2)]);
+    let catalogue = catalogue();
+    let mut memory = Memory::default();
+    let mut book = Book::opened(&mut memory, 7, Opener::Cast);
+    let page = book.page(&hero, &catalogue);
+    let cast = Opener::Cast;
+    assert_eq!(
+        book.click_by(&mut memory, ICONS, (&hero, &page), cast),
+        Outcome::Chosen(0)
+    );
+    assert_eq!(
+        book.click_by(&mut memory, ICONS + 1, (&hero, &page), cast),
+        Outcome::Refused { cost: 21, mana: 20 }
+    );
+    // The hero screen's: every place its description.
+    let screen = Opener::HeroScreen;
+    assert_eq!(
+        book.click_by(&mut memory, ICONS + 1, (&hero, &page), screen),
+        Outcome::Described(1)
+    );
+    // The cast button's on the combat bookmark: a combat spell's description.
+    book.click_by(&mut memory, COMBAT, (&hero, &page), cast);
+    let page = book.page(&hero, &catalogue);
+    assert_eq!(
+        book.click_by(&mut memory, ICONS, (&hero, &page), cast),
+        Outcome::Described(2)
+    );
+    assert_eq!(
+        book.click_by(&mut memory, ICONS + 1, (&hero, &page), cast),
+        Outcome::Nothing
+    );
+}
+
+const HELPS: &str = r#"{
+    "book": {
+        "help": { "fire": "About fire", "close": "About the close", "points": "About points" },
+        "damage": "\nDoes {{damage}}."
+    }
+}"#;
+
+#[test]
+fn the_right_button_shows_a_place_s_spell_or_an_item_s_help() {
+    let layout = layout();
+    let catalogue = Catalogue {
+        packs: vec![
+            Pack::from_json("en", HELPS).unwrap(),
+            Pack::from_json("en", PACK).unwrap(),
+        ],
+    };
+    let mut memory = Memory::default();
+    let open = Open::opened(&mut memory, many(), &catalogue, Opener::HeroScreen);
+    assert_eq!(
+        (open.opener, open.book.kind),
+        (Opener::HeroScreen, Kind::Adventure)
+    );
+    let mut open = Open::opened(&mut memory, many(), &catalogue, Opener::Cast);
+    open.key(&mut memory, Key::Combat, &catalogue);
+    let help = |open: &Open, point| open.help((&layout, &catalogue), point);
+    // Place 0's icon, the fire tab, the close, the spell points; the picture and outside nothing.
+    assert_eq!(help(&open, [246, 123]), Help::Spell(0));
+    assert_eq!(help(&open, [654, 228]), Help::Text("About fire".into()));
+    assert_eq!(
+        help(&open, [585, 430]),
+        Help::Text("About the close".into())
+    );
+    assert_eq!(help(&open, [525, 430]), Help::Text("About points".into()));
+    assert_eq!(help(&open, [300, 30]), Help::Nothing);
+    assert_eq!(help(&open, [20, 300]), Help::Nothing);
+    // An empty place: nothing.
+    open.key(&mut memory, Key::Next, &catalogue);
+    assert_eq!(open.page.places[4], None);
+    assert_eq!(help(&open, [418, 219]), Help::Nothing);
+    // A spell's whole text: its description, a damage spell's damage after it.
+    let spell = open.spell(10).unwrap().clone();
+    assert_eq!(open.spell(99), None);
+    assert_eq!(whole_text(&spell, None, &catalogue), spell.description);
+    assert_eq!(
+        whole_text(&spell, Some(45), &catalogue),
+        format!("{}\nDoes 45.", spell.description)
+    );
+}

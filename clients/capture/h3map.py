@@ -200,6 +200,15 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       box the same and the differing pixels the entry's `differing` (`ok`, `CHANGED`, `new`);
       `--record` writes ours' digests (drawn.txt); `--drawn` compares ours alone with them,
       without Wine (`drawn` runs it too). <dir> defaults to clients/out/meeting.
+  h3map.py book [--only <id>] [--out <dir>] [--record] [--drawn]
+      the map's spell book opened by the cast button (E24 M6 T5c1; clients/map/book/set.toml; the
+      runbook's "The spell book on the map"): each recording's situation staged, Red's hero `hero`
+      (default 0) selected and C pressed (the book, kind 1), the clock frozen, the inputs given
+      (`inputs`, points from the book's corner); the screen dumped and compared, inside the book's
+      box and a box over it, with ours from the engine's facts (`h3-map-view book`): the boxes and
+      the book's places the same, the differing pixels the entry's `differing` (`ok`, `CHANGED`,
+      `new`); `--record` writes ours' digests (drawn.txt); `--drawn` compares ours alone with
+      them, without Wine (`drawn` runs it too). <dir> defaults to clients/out/book.
 Needs `clients/capture/setup.sh` and `cargo build --release -p h3-map-client` (from clients/).
 """
 
@@ -2499,6 +2508,9 @@ def run_drawn(rest):
         me_failed, me_broken = drawn_meeting(base / "meeting", record)
         failed += me_failed
         broken += me_broken
+        bk_failed, bk_broken = drawn_book(base / "book", record)
+        failed += bk_failed
+        broken += bk_broken
     # The town screen's stills (E24 M7 T2a, T2b): ours' whole screen against the original's.
     if only is None or only in towns:
         t_failed, t_broken = drawn_town(base / "town", only, record)
@@ -5838,7 +5850,8 @@ HERO_PRESSES = ("click", "sclick", "rpress", "rclick")
 # The keys a `key:<name>` input presses (E24 M6 T3c1: Exit's Enter and Escape, the buttons'
 # hotkeys).
 HERO_KEYS = {"enter": "Return", "escape": "Escape", "l": "l", "t": "t", "b": "b", "d": "d",
-             "q": "q"}
+             "q": "q", "a": "a", "c": "c", "left": "Left", "right": "Right", "up": "Up",
+             "down": "Down"}
 # How long a press's box is waited for (none: the press shows nothing).
 HERO_BOX_WAIT = 3.0
 # The cursor's type while an artifact is held on it (`mouse_set_cursor` with 4: `artifact.def`),
@@ -5849,7 +5862,7 @@ HELD_CURSOR_TYPE = 4
 # compared (the after-state alone).
 HERO_CLOSES = ("key:enter", "key:escape")
 # The after-state lines compared (T3c1: the army and flags; T3c2a: the artifacts, the cursor).
-HERO_AFTER = ("army", "formation", "tactics", "artifacts", "bag", "cursor")
+HERO_AFTER = ("army", "formation", "tactics", "artifacts", "bag", "cursor", "places")
 
 
 def hero_point(step):
@@ -6022,6 +6035,10 @@ def hero_capture(entry, out):
             "bag " + " ".join(str(a) for a in hero["backpack"]),
             f"cursor {cursor}",
         ]
+        # Since E24 M6 T5c1 the spell book's places while it shows over the screen.
+        places = book_places(mem)
+        if places:
+            after.append(places)
         cap = game.settled()
         game.dump(out / "hero.xwd")
         if not np.array_equal(h3drive.xwd565((out / "hero.xwd").read_bytes()), cap):
@@ -6627,6 +6644,356 @@ def run_meeting(rest):
     return 1 if failed else 0
 
 
+# The spell book on the map opened by the cast button (E24 M6 T5c1, `map-client-sub1`;
+# docs/epics/E24-design-m6.md §6.21; the runbook's "The spell book on the map"):
+# clients/map/book/set.toml's recordings, each a situation of that folder whose Red's hero `hero`
+# (default 0, the hero list's order) is selected, the pointer parked at BOOK_PARK and C pressed
+# (the cast button's hotkey: `adventure_cast_open` 0x41C2F0, the book of kind 1), the book waited
+# for (its vtable 0x641DCC, `Mem.spell_book`), the clock frozen. Then `inputs` in order as the hero
+# screen's (`hover:`, `click:`, `rpress:` last alone, `rclick:` at a point from the book's corner
+# (90, 2); `key:<name>`), the frozen clock stepped after each; `pointer` "keep" leaves it at the
+# last point (its cursor's square masked), else it is parked again.
+BOOK = CLIENTS / "map/book"
+OUT_BOOK = CLIENTS / "out/book"
+# The book's box (`spell_book_dialog` 0x59BDF0: (90, 2), 620 x 595).
+BOOK_BOX = [90, 2, 620, 595]
+# The pointer parked off the book: no item under it.
+BOOK_PARK = (790, 595)
+BOOK_KEY_NAMES = {"id", "situation", "hero", "inputs", "pointer", "differing", "why"}
+BOOK_VERBS = ("hover", "click", "rpress", "rclick", "key")
+# The book's keys (`spell_book_proc` 0x59D1B4): Enter and Escape close, A and C the bookmarks, the
+# arrows the pages and tabs; with the book closed C opens it again (the map's hotkey).
+BOOK_KEYS = {"enter": "Return", "escape": "Escape", "a": "a", "c": "c", "left": "Left",
+             "right": "Right", "up": "Up", "down": "Down"}
+# The spells whose cast opens a target dialog at once (E08 T139a: Dimension Door's
+# `door_target_create` 0x4916F0, Scuttle Boat's `scuttle_target_create` 0x491AF0), by its vtable:
+# it sets the book's answer (+0x38) to -1 as it opens (observed, `cast-door`).
+BOOK_TARGETS = {h3mem.DOOR_TARGET_VTABLE: 8, h3mem.SCUTTLE_TARGET_VTABLE: 1}
+
+
+def book_point(step):
+    """An input's point on the screen (`<verb>:<x>,<y>`, from the book's corner)."""
+    _, _, spot = step.partition(":")
+    x, y = (int(v) for v in spot.split(","))
+    return BOOK_BOX[0] + x, BOOK_BOX[1] + y
+
+
+def book_held(entry):
+    """Whether `entry`'s last input is a right press, held to the capture: its box hides the
+    cursor."""
+    inputs = entry.get("inputs", [])
+    return bool(inputs) and inputs[-1].startswith("rpress:")
+
+
+def book_pointer(entry):
+    """The pointer kept after `entry`'s inputs (`pointer = "keep"`: the last point on the screen),
+    its cursor's square masked; else None."""
+    points = [s for s in entry.get("inputs", []) if not s.startswith("key:")]
+    if entry.get("pointer", "park") == "keep" and points:
+        return book_point(points[-1])
+    return None
+
+
+def book_parks(entry):
+    """Whether the pointer is parked again after `entry`'s inputs: after any but a right press held
+    to the capture, unless it is kept."""
+    return bool(entry.get("inputs")) and entry.get("pointer", "park") == "park" and \
+        not book_held(entry)
+
+
+def book_entries(only=None):
+    """The recordings of clients/map/book/set.toml (or the one `only`), checked."""
+    entries = tomllib.loads((BOOK / "set.toml").read_text())["book"]
+    for e in entries:
+        extra = set(e) - BOOK_KEY_NAMES
+        if extra:
+            raise ValueError(f"{e['id']}: unknown keys {sorted(extra)}")
+        steps = e.get("inputs", [])
+        for k, step in enumerate(steps):
+            verb, _, spot = step.partition(":")
+            if verb not in BOOK_VERBS or (spot not in BOOK_KEYS if verb == "key"
+                                          else len(spot.split(",")) != 2):
+                raise ValueError(f"{e['id']}: `{step}` is no input")
+            if verb == "rpress" and k + 1 != len(steps):
+                raise ValueError(f"{e['id']}: `{step}`: a right press comes last")
+        if e.get("pointer", "park") not in ("park", "keep"):
+            raise ValueError(f"{e['id']}: `pointer` is park or keep")
+    if only:
+        entries = [e for e in entries if e["id"] == only]
+        if not entries:
+            sys.exit(f"no spell book `{only}` in clients/map/book/set.toml")
+    return entries
+
+
+def book_dialog(mem):
+    """The open spell book's dialog: the topmost or one under it (a box over the book, the book
+    over the hero screen; H3API's lastDlg, the dialog's +0xC, `Mem.dialog_under`), None once it
+    closed."""
+    shown = mem.dialog()
+    at = shown["at"] if shown else 0
+    for _ in range(4):
+        if not at:
+            return None
+        if mem.u32(at) == h3mem.SPELL_BOOK_VTABLE:
+            return at
+        at = mem.u32(at + 0xC)
+    return None
+
+
+def book_top(mem):
+    """The topmost dialog's box while the book shows (the book's, or a box's over it), None once
+    the book closed (the map's own dialog on top, or what a cast opened)."""
+    if book_dialog(mem) is None:
+        return None
+    return list(mem.dialog()["box"])
+
+
+def book_places(mem):
+    """The open book's places' spells as ours prints them (`places <spell or -> ...`: the dialog's
+    +0x7C, E08 T139a; under a box over it too), None once it closed."""
+    at = book_dialog(mem)
+    if at is None:
+        return None
+    spells = struct.unpack(f"<{h3mem.BOOK_PLACES}i",
+                           mem.read(at + h3mem.BOOK_PLACE_SPELLS, 4 * h3mem.BOOK_PLACES))
+    return "places " + " ".join("-" if s < 0 else str(s) for s in spells)
+
+
+def book_capture(entry, out):
+    """One recording (E24 M6 T5c1): the situation staged, Red's hero `hero` selected, the pointer
+    at BOOK_PARK and C pressed: the book waited for, the clock frozen; each input given (the mouse
+    moved to its point) and the frozen clock stepped after it, a press's or a key's box waited for
+    after the last (none: it shows nothing), C's reopening waited for; the boxes kept as a stack
+    (the book's, then a box over it; none while the book is closed); then the pointer parked
+    again unless it is kept or held; the screen dumped (`book.xwd`). Returns the screen, its boxes
+    and the after lines (each spell a click closed the book on, `cast <spell>`; the book's places
+    while it shows)."""
+    path = BOOK / f"{entry['situation']}.toml"
+    game, mem, _, _ = stage(path, out)
+    held = []
+    try:
+        player = mem.player(mem.current_player())
+        index = player["heroes"][entry.get("hero", 0)]
+        h3adv.select(game, mem, mem.hero(index)["name"])
+        game.move(*BOOK_PARK)
+        time.sleep(0.3)
+        game.key("c", 0.5)
+        h3adv.wait_for(mem.spell_book, lambda: f"{entry['id']}: the spell book ({mem.dialog()})",
+                       limit=15.0)
+        time.sleep(0.5)
+        game.clock("freeze")
+        creature_settle(game)
+        box = book_top(mem)
+        if box != BOOK_BOX:
+            raise RuntimeError(f"{entry['id']}: the book's box {box}, not {BOOK_BOX}")
+        boxes, casts = [box], []
+        steps = entry.get("inputs", [])
+        for k, step in enumerate(steps):
+            verb, _, arg = step.partition(":")
+            before = book_top(mem)
+            if verb == "key":
+                game.key(BOOK_KEYS[arg], 0.5)
+                if before is None and arg == "c":
+                    # The map's C: the book opened again.
+                    h3adv.wait_for(mem.spell_book,
+                                   lambda: f"{entry['id']}: the book again ({mem.dialog()})",
+                                   limit=10.0)
+            else:
+                x, y = book_point(step)
+                game.move(x, y)
+                creature_settle(game)
+            if verb == "click":
+                game.click(x, y, 0.5)
+            elif verb == "rpress":
+                h3drive.run("xdotool", "mousedown", "3")
+                held.append(3)
+            elif verb == "rclick":
+                h3drive.run("xdotool", "click", "3")
+                time.sleep(0.5)
+            if verb == "hover":
+                continue
+            if k + 1 == len(steps):
+                # The last press's or key's box waited for (none: it shows nothing).
+                ends = time.monotonic() + HERO_BOX_WAIT
+                while time.monotonic() < ends and book_top(mem) == before:
+                    time.sleep(0.1)
+            creature_settle(game)
+            top = book_top(mem)
+            if verb == "click" and before is not None and top is None:
+                # The book closed by the click: a spell it answered (the window manager's +0x38,
+                # which a cast's target dialog sets to -1 as it opens: then the spell whose target
+                # dialog is on top) or its close (0x7801).
+                answer = BOOK_TARGETS.get((mem.dialog() or {}).get("vtable"),
+                                          mem.modal_answer())
+                if 0 <= answer < 70:
+                    casts.append(f"cast {answer}")
+            if top is None:
+                boxes = []
+            elif top in boxes:
+                del boxes[boxes.index(top) + 1:]
+            else:
+                boxes.append(top)
+        if book_parks(entry):
+            game.move(*BOOK_PARK)
+            creature_settle(game)
+        places = book_places(mem)
+        after = casts + ([places] if places else [])
+        cap = game.settled()
+        game.dump(out / "book.xwd")
+        if not np.array_equal(h3drive.xwd565((out / "book.xwd").read_bytes()), cap):
+            raise RuntimeError("the screen changed at the frozen clock")
+    finally:
+        for button in held:
+            h3drive.run("xdotool", "mouseup", str(button))
+        game.stop()
+    return cap, boxes, after
+
+
+def book_ours(entry, png):
+    """Ours of `entry` (`h3-map-view book`, the engine's facts) into `png`: its boxes and the
+    lines it printed; its inputs given as points on the screen, the park's move after them when
+    the pointer is parked (over a box it is the box's)."""
+    args = [str(BOOK / f"{entry['situation']}.toml"), "--hero", str(entry.get("hero", 0)),
+            "--out", str(png)]
+    for step in entry.get("inputs", []):
+        if step.startswith("key:"):
+            args += ["--input", step]
+            continue
+        x, y = book_point(step)
+        args += ["--input", f"{step.partition(':')[0]}:{x},{y}"]
+    if book_parks(entry):
+        args += ["--input", f"hover:{BOOK_PARK[0]},{BOOK_PARK[1]}"]
+    lines = run(MAP_VIEW, "book", *args).splitlines()
+    boxes = [[int(v) for v in line.split()[1:]] for line in lines if line.startswith("box ")]
+    return boxes, [line for line in lines if not line.startswith("box ")]
+
+
+def book_drawn_digests():
+    """drawn.txt's digests by id."""
+    path = BOOK / "drawn.txt"
+    if not path.exists():
+        return {}
+    return dict(line.split()[:2] for line in path.read_text().splitlines()
+                if line and not line.startswith("#"))
+
+
+def write_book_digests(digests):
+    lines = ["# Ours of each spell book recorded (h3map.py book --record): the digest of the",
+             "# pixels inside its boxes (h3map.creature_digest; the cursor's square masked where",
+             "# the pointer is kept), `<id> <sha256, 16 digits>`."]
+    lines += [f"{i} {d}" for i, d in sorted(digests.items())]
+    (BOOK / "drawn.txt").write_text("\n".join(lines) + "\n")
+
+
+def book_digest_of(entry, out):
+    """Ours of `entry` drawn into `out` and its digest inside its boxes."""
+    boxes, _ = book_ours(entry, out / "ours.png")
+    screen = split_masked(h3cap.png565(out / "ours.png"), book_pointer(entry))
+    return creature_digest(screen, boxes)
+
+
+def drawn_book(base, record):
+    """`drawn` over the spell book's recordings (E24 M6 T5c1): each drawn by ours, its digest
+    against the one kept (`same`, `CHANGED`, or not recorded); with `record` the digests written
+    again. Returns the count not the same and the count not drawn."""
+    digests = book_drawn_digests()
+    failed = broken = 0
+    for e in book_entries():
+        kept = digests.get(e["id"])
+        if kept is None:
+            print(f"book {e['id']}: not recorded (`book --only {e['id']} --record`)", flush=True)
+            failed += 1
+            broken += 1
+            continue
+        out = base / e["id"]
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            digest = book_digest_of(e, out)
+        except (RuntimeError, OSError) as err:
+            print(f"book {e['id']}: the viewer failed ({last_lines(err)})", flush=True)
+            failed += 1
+            broken += 1
+            continue
+        verdict = "same" if digest == kept else "CHANGED"
+        failed += verdict != "same"
+        print(f"book {e['id']}: {verdict}", flush=True)
+        digests[e["id"]] = digest
+    if record and not broken:
+        write_book_digests(digests)
+    return failed, broken
+
+
+def run_book(rest):
+    """`book` (E24 M6 T5c1): every recording of clients/map/book/set.toml (or one) shown in the
+    original and drawn by ours; the boxes the same, the differing pixels inside them against the
+    entry's `differing`, the book's places the same; with `--record` ours' digests written
+    (drawn.txt). With `--drawn` ours alone against drawn.txt (no Wine)."""
+    only = rest[rest.index("--only") + 1] if "--only" in rest else None
+    base = Path(rest[rest.index("--out") + 1]) if "--out" in rest else OUT_BOOK
+    drawn_only, record = "--drawn" in rest, "--record" in rest
+    digests = book_drawn_digests()
+    failed = 0
+    for e in book_entries(only):
+        out = base / e["id"]
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            if drawn_only:
+                kept = digests.get(e["id"])
+                if kept is None:
+                    print(f"{e['id']}: not recorded (`book --only {e['id']} --record`)",
+                          flush=True)
+                    failed += 1
+                    continue
+                verdict = "same" if book_digest_of(e, out) == kept else "CHANGED"
+                failed += verdict != "same"
+                print(f"{e['id']}: {verdict}", flush=True)
+                continue
+            for attempt in (1, 2):
+                try:
+                    cap, boxes, after = book_capture(e, out)
+                    break
+                except (TimeoutError, RuntimeError, OSError, struct.error) as err:
+                    if attempt == 2:
+                        raise
+                    print(f"{e['id']}: not shown ({err}); shown again", file=sys.stderr,
+                          flush=True)
+            ours_boxes, facts = book_ours(e, out / "ours.png")
+        except Exception as err:  # noqa: BLE001 (any failure fails this recording alone)
+            failed += 1
+            print(f"{e['id']}: FAILED ({type(err).__name__}: {err})", flush=True)
+            continue
+        (out / "facts.txt").write_text("\n".join(facts) + "\n")
+        pointer = book_pointer(e)
+        ours = split_masked(h3cap.png565(out / "ours.png"), pointer)
+        cap = split_masked(cap, pointer)
+        np.save(out / "cap.npy", cap)
+        inside = np.zeros(cap.shape, dtype=bool)
+        for x, y, w, h in boxes:
+            inside[y:y + h, x:x + w] = True
+        differ = (cap != ours) & inside
+        n = int(differ.sum())
+        same_box = ours_boxes == boxes
+        ours_after = [f for f in facts if f.startswith(("places ", "cast "))]
+        same_after = ours_after == after
+        recorded = e.get("differing")
+        verdict = ("new" if recorded is None and same_after else
+                   "ok" if n == recorded and same_box and same_after else "CHANGED")
+        failed += verdict != "ok"
+        where = ""
+        if n:
+            ys, xs = np.nonzero(differ)
+            where = f" in ({xs.min()}, {ys.min()}) to ({xs.max()}, {ys.max()})"
+        print(f"{e['id']}: {n} differing{where}, boxes {boxes}"
+              f"{'' if same_box else f' (ours {ours_boxes})'}"
+              f"{'' if same_after else f', after {after} (ours {ours_after})'}: {verdict}",
+              flush=True)
+        if record and same_box:
+            digests[e["id"]] = creature_digest(ours, boxes)
+    if record:
+        write_book_digests(digests)
+    return 1 if failed else 0
+
+
 def main(args):
     if args[:1] == ["still"] and len(args) >= 2:
         out = args[args.index("--out") + 1] if "--out" in args else None
@@ -6663,6 +7030,8 @@ def main(args):
         return run_hero(args[1:])
     if args[:1] == ["meeting"]:
         return run_meeting(args[1:])
+    if args[:1] == ["book"]:
+        return run_book(args[1:])
     print(__doc__, file=sys.stderr)
     return 2
 

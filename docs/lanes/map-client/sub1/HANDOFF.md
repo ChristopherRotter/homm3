@@ -25,10 +25,13 @@ lane HANDOFF's (three sessions).
   E12): **T5a done** #1610 (`h3_ui::book`, `cross-lane` into the client lane's `h3-view`, the
   battle unchanged); **T5b done** (the user's choice: a query asked as the book opens,
   `GameQuery::Book`, **protocol v135**, `h3_game::GameState::book_spells`, GAM-SPL-002;
-  `cross-lane` into the adventure and server lanes', their inboxes told). **Next: T5c** (the book
-  on the map drawn, recorded and compared; its facts through the `Host` seam's query): read
-  `spell_book_proc` 0x59D040's adventure branches and the cast button's opening first, offer the
-  user its cut at its start.
+  `cross-lane` into the adventure and server lanes', their inboxes told). **T5c** cut in two by
+  the user (2026-12-10, design §6.21): **T5c1 done** (#1624: the book drawn from the cast button
+  and the hero screen with its boxes, 32 recordings exact; the damage the engine's, the user's
+  choice: `BookSpell::damage`, **protocol v138**, `cross-lane` into `h3-battle`, `h3-game`,
+  `h3-protocol`, their inboxes told). **Next: T5c2** (the book in play through the `Host` seam's
+  `GameQuery::Book`: the cast button and C, the hero screen's Spell Book, `MCL-STUB-104` lifted;
+  the map key table's `Context::Book` waits for it): offer the user its cut at its start.
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
@@ -38,10 +41,20 @@ lane HANDOFF's (three sessions).
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a, T4 at T4b4).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** the T5b one (`map-client/e24-m6-t5b`, `cross-lane`): watch it until it
-  merges.
+- **Open pull requests:** T5c1's #1624 (`map-client/e24-m6-t5c1`, `cross-lane`): watch it until
+  it merges.
 
 ## Recent sessions
+
+- **2026-12-10, M6 T5c1** (two sessions at once; the PC's originals staged first each time, the
+  shell videos too). The first cut T5c with the user, read (design §6.21), built the engine's
+  damage (v137 then) and gave the book to one worker agent (32 recordings exact, the design's and
+  runbook's docs). The second, started meanwhile, asked the cut again before it found the branch
+  on GitHub (the first cut kept: the user told), merged `master` (E09 T88 had taken v137: the
+  bump now v138) and wrote the log and these docs; the worker merged that, and the first opened
+  #1624. A slip at the second's start: `git status`, `log` and `fetch` ran in the user's repo
+  folder (no lock left; `FETCH_HEAD` written): read the branch list on GitHub before cutting,
+  never in that folder.
 
 - **2026-12-10, M6 T5a and T5b** (the PC's originals staged first, the PC then offline; the
   setup's clients baseline run in full, green). T5 cut with the user into six, the information
@@ -54,12 +67,3 @@ lane HANDOFF's (three sessions).
   Taken whole by the user (offered: the artifacts' moves in play cut off). Built by one worker
   agent: the meeting hosted in play, the held read of the hero dropped on, the switch for a
   session without it; `meeting.window.txt` 47 of 47 frames exact; no new question. T4 done.
-
-- **2026-12-10, M6 T4b3b** (the PC's originals staged first, the shell videos and saves too; the
-  VM restarted at the start, files kept; Wine's setup clean this time; the setup's clients
-  baseline CI's). Offered a cut in two; the user took it whole. The original's owner tests read
-  (§6.19); the user's calls: the engine takes the merge onto an ally's stack (MCL-Q212,
-  `cross-lane`: `check_bar_owners`, `check_gift`; bench the same as `master`'s code), no
-  combination question for an ally (MCL-Q213). Built and recorded by one worker agent: twenty-six
-  recordings exact, the set's 110 earlier the same; MCL-Q214, Q215 open; the split onto an ally
-  told to the adventure lane. PR #1601.

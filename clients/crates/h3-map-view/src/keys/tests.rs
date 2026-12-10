@@ -99,7 +99,7 @@ fn the_defaults_are_the_originals_keys_and_the_windows() {
     }
     // Every command bound, in the table's order: the map's twice (the key and the keypad's).
     let chords = keys.chords();
-    assert_eq!(chords.len(), 60);
+    assert_eq!(chords.len(), 68);
     let mut commands: Vec<Command> = chords.iter().map(|&(c, _)| c).collect();
     commands.dedup();
     assert_eq!(commands, Command::all());
@@ -111,7 +111,10 @@ fn the_defaults_are_the_originals_keys_and_the_windows() {
     assert_eq!(chords[44].1.to_string(), "Return");
     assert_eq!(chords[46].1.to_string(), "1");
     assert_eq!(chords[47].1.to_string(), "2");
-    assert_eq!(chords[56].1.to_string(), "Escape");
+    // E24 M6 T5c1: the book's Escape and Return, A, C and the arrows.
+    assert_eq!(chords[48].1.to_string(), "Escape");
+    assert_eq!(chords[55].1.to_string(), "Down");
+    assert_eq!(chords[64].1.to_string(), "Escape");
 }
 
 #[test]
@@ -159,9 +162,42 @@ fn a_message_box_takes_its_keys_and_the_windows_own() {
 }
 
 #[test]
+fn the_spell_book_takes_its_keys_in_its_own_context() {
+    // E24 M6 T5c1: the battle's book's keys, none of the map's; the window's that work everywhere.
+    let keys = Keys::original();
+    for (key, book) in [
+        ("Escape", book::Key::Close),
+        ("Return", book::Key::Close),
+        ("A", book::Key::Adventure),
+        ("C", book::Key::Combat),
+        ("Left", book::Key::Previous),
+        ("Right", book::Key::Next),
+        ("Up", book::Key::TabUp),
+        ("Down", book::Key::TabDown),
+    ] {
+        assert_eq!(
+            keys.command(Context::Book, false, key),
+            Some(Command::Book(book)),
+            "{key}"
+        );
+        assert_eq!(Command::Book(book).action(), None);
+        assert_eq!(Command::Book(book).release(), None);
+    }
+    assert_eq!(
+        keys.command(Context::Map, false, "C"),
+        Some(Command::Panel(Hotkey::Cast))
+    );
+    assert_eq!(keys.command(Context::Book, false, "E"), None);
+    assert_eq!(
+        keys.command(Context::Book, false, "F2"),
+        Some(Command::Window(Window::Music))
+    );
+}
+
+#[test]
 fn every_command_has_a_name_and_the_maps_its_action() {
     let all = Command::all();
-    assert_eq!(all.len(), 44);
+    assert_eq!(all.len(), 51);
     for &command in &all {
         assert_eq!(Command::from_name(&command.name()), Some(command));
     }
@@ -190,7 +226,19 @@ fn every_command_has_a_name_and_the_maps_its_action() {
         ["box-ok", "box-cancel", "offer-left", "offer-right"]
     );
     assert_eq!(
-        names[32..],
+        names[32..39],
+        [
+            "book-close",
+            "book-adventure",
+            "book-combat",
+            "book-previous",
+            "book-next",
+            "book-tab-up",
+            "book-tab-down",
+        ]
+    );
+    assert_eq!(
+        names[39..],
         [
             "music",
             "effects",
@@ -271,7 +319,7 @@ fn a_users_file_overrides_command_by_command() {
         Some(Command::Window(Window::Frame))
     );
     let chords = keys.chords();
-    assert_eq!(chords.len(), 59);
+    assert_eq!(chords.len(), 67);
     assert!(
         chords
             .iter()

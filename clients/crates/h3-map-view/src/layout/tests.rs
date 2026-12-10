@@ -328,12 +328,32 @@ font = "smalfont.fnt"
 font_palette = "game.pal"
 colour = 1
 align = 5
+
+[book]
+schools = ["air", "fire", "water", "earth"]
+ribbons = ["SPLEVA.def", "SPLEVF.def", "SPLEVW.def", "SPLEVE.def"]
+cursor = "crdeflt.def"
+hot = [[0, 0], [0, 0]]
+
+[book.dialog]
+place = [90, 2]
+shadow = [620, 595]
+
+[[book.dialog.items]]
+kind = "def"
+id = 213
+def = "spells.def"
+at = [117, 89]
+size = [78, 65]
+repeat = { count = [2, 3], step = [86, 96] }
 "#;
 
 #[test]
 fn loads_a_layout_and_places_its_tiles() {
     let layout = AdventureLayout::parse(LAYOUT).unwrap();
     assert_eq!(layout.frame, [800, 600]);
+    // The spell book's (E24 M6 T5c1): its loops' entries made into their items.
+    assert!(layout.book.dialog.item(218).is_some());
     // The creature dialog's (E24 M6 T1b1): the map's Dismiss and Upgrade, no B DEFs given.
     let stats = &layout.stats;
     assert_eq!(
@@ -470,6 +490,12 @@ fn refuses_a_layout_that_breaks_its_rules() {
             "the view's columns or rows run backwards",
         ),
         ("tile = 32", "tile = 0", "a tile of 0 pixels"),
+        (
+            "schools = [\"air\", \"fire\", \"water\", \"earth\"]",
+            "schools = [\"air\"]",
+            "book.schools: [\"air\"], not the four distinct schools the book draws (air, fire, \
+             water, earth by its index)",
+        ),
         (
             "\"cradvntr.def\"",
             "\"cradvntr.pcx\"",

@@ -1494,3 +1494,110 @@ plays it (`crate::meeting`'s host), through the session. No engine change.
   `master` at E24 M8 T5b1: run to run).
 - **Left:** a meeting with an ally's hero not played (its screen recorded, §6.19; the reads take
   it: `hot_seat`'s test).
+
+## 6.21 The spell book on the map, drawn with its boxes (M6 T5c1, read 2026-12-10)
+
+T5c cut in two by the user at its start (2026-12-10; three offered): **T5c1** the book on the map
+drawn as it opens from both buttons, its turns, hover lines and keys, its boxes and its right
+button's boxes, all recorded and compared; **T5c2** the book in play through the `Host` seam's
+`GameQuery::Book` (the cast button and C, the hero screen's Spell Book; `MCL-STUB-104` lifted).
+The damage line of a damage spell's text: **the engine's** (the user's choice over the client's or
+a stub): `GameAnswer::Book`'s `BookSpell::damage`, protocol v138 (`cross-lane`: `h3-battle`'s
+`caster_damage`, `h3-game`'s `BookSpell`, `h3-protocol`; GAM-SPL-002). Read: `spell_book_proc`
+0x59D040's presses and right button, `spell_book_dialog` 0x59BDF0's opening by kind (0x59C7A4 to
+0x59C8A0), `spell_book_text` 0x59BAA0's damage (0x59BCB3 to 0x59BD3E), the hero screen's Spell
+Book (`hero_screen_proc` 0x4DDE59 to 0x4DDE9D); the cast button's opening was read at M4 T2d3
+(§5.8 of `E24-design.md`), the book's dialog, page, keys and moves at E17 M5 T3a (`E17-design.md`
+§7.17, `h3_ui::book` since T5a).
+
+- **Two kinds on the map.** The cast button (`adventure_cast_open` 0x41C2F0, command 8 or C's key
+  up) opens the book with the selected hero, no other hero, **kind 1** and the hero's ground
+  (`hero_tile_spell_field`), modal, its answer cast (T5d, T5e). The hero screen's Spell Book (worn
+  position 17's left press, `hero_screen_proc` 0x4DDE76) opens it with the screen's hero, no other
+  hero, **kind 2** and that hero's ground, modal over the hero screen, its answer ignored: the
+  book from the hero screen never casts. The battle's is kind 0 (E17).
+- **The opening by kind** (0x59C7A4; the memory 0x684B40 to 0x684B48: the page, the remembered
+  bookmark 0 combat or 1 adventure, the hero, which a new hero resets to −1, and the tab
+  0x6A34F4): kinds 0 and 1 take their own bookmark (combat, adventure); when it is the remembered
+  one, with the remembered tab and page, else all schools (tab 15, `SpelTab.def` frame 4) at page
+  0, and remember it. Kind 2 takes the remembered bookmark with its tab and page; a new hero's (−1)
+  the adventure bookmark, all schools, page 0, remembered as adventure. A bookmark's press or key
+  remembers it (0x59D5D4: combat 0; adventure 1). So the hero screen's book shows the combat
+  bookmark again after the battle's or a turn to it, the cast button's never.
+- **The page and the rest** read no kind (`spell_book_page` 0x59C9A0 reads only the bookmark +0x74
+  and the ground +0x6C and other hero +0x68 for the masteries and costs): the dialog, the shadow,
+  the ribbons, the greyed spells above the mana, the corners, the tabs, the status line's hints
+  and the keys are the battle's (§7.17 of `E17-design.md`), with the map's ground and no other hero.
+- **A left press on a place** (0x59D3E3): with the kind's own bookmark (kind 1 and the adventure
+  bookmark; kind 0 and the combat one) the cost test: `hero_spell_cost` with no other hero and the
+  ground at most the hero's mana returns the spell (the book closes; T5d), else **GENRLTXT 207**
+  formatted with the cost and the mana (`%d` twice) in an OK box (type 1) without a picture. Any
+  other press (the cast button's book on the combat bookmark; **every** press of the hero screen's
+  book) shows the spell's **whole text** (`spell_book_text` without the hint flag) in an **OK box**
+  (type 1) **with the spell's picture** (component 9, `spellscr.def`, the frame the spell).
+- **The right button** (flag 0x200 of the message's +0xC, its type 0xC or 0xE; 0x59D076): over a
+  place the same text and picture in a **held box** (type 4, no buttons, gone at the release);
+  over the corners (234, 235), the bookmarks (232, 231), the tabs (226 to 230), the points (233)
+  and the close (0x7801) their `spell_book_hints` 0x6A52D0 record's **second** text (`Help.txt`
+  records 450 to 460's long text) in a held box without a picture; nothing elsewhere. Both kinds.
+- **The spell's whole text** (`spell_book_text`, the hero given): its description at the hero's
+  mastery on the ground (SPTRAITS' column by mastery, the record's +0x78 + 4m); for a spell with
+  the damage flag 0x200 (15 to 26, 57, 77) GENRLTXT 344 formatted with the damage appended:
+  `hero_spell_damage_bonus` 0x4E5760 (no stack) of `power × factor (+0x30) + effect[mastery]
+  (+0x34)`, the power the hero's +0x478 as a signed byte held to 99 and to at least 1: the engine's
+  `BookSpell::damage` (GAM-SPL-002, v138).
+- **Ours** (*provisional*, the agent's):
+  - **`h3_ui::book`** (common; the battle's behaviour unchanged: `Book::open`, `Book::click`,
+    `Open::new` are kind 0's): `Opener` (`Battle`, `Cast`, `HeroScreen`: kinds 0 to 2) and its
+    `own` bookmark; `Book::opened` (the opening by kind and the memory, the existing `Memory`
+    whose `last` `None` is the new hero's −1), `Book::click_by` (a place on the opener's own
+    bookmark cast or refused, any other described), `Open::opened` and its `opener`,
+    `Open::help` (`Help::Spell` over a place, `Help::Text` of the eleven other items' second
+    texts by id: `book.help.*`, `Help.txt` 450 to 460's column 1), `Open::spell`, `whole_text`
+    (the description, then `book.damage`, GENRLTXT 344 with the damage). The catalogue's keys
+    `book.help.*` and `book.damage`.
+  - **`h3_map_view::book`**: `facts` (the engine's `BookSpell`s as the layout's schools order
+    them: each spell's level, schools and kind the rules', its name and description at the
+    mastery the catalogue's by the spell's handle as its original number, the map's
+    convention; the school masteries the hero's magic skills `<school>_magic`, as
+    `hero_best_school` reads them; the points the view's); `Book` (the open book, its layout, the
+    damages, a box over it: `Over::Told` modal, `Over::Held`), its inputs (`moved`, `press` by
+    either button, `release`, `right_release`, `key` by the scan code `key_of`, the battle's
+    0x59D1B4, `key_up`), `Answer` (`Closed`, `Cast(spell)`, `Open(Told, Style)` for the host to
+    lay out, `give`), `draws`, `boxes`. The boxes are the hero screen's `Told`: GENRLTXT 207 a
+    plain one; a spell's text with the picture (type 9, the spell), centred; the help plain.
+  - **The map's key table**: `Command::Book(book::Key)` in its own `Context::Book`, the battle's
+    names and keys (`book-close` …); used by play from T5c2 (the window's map context never
+    gives it).
+  - **The hero screen** (`hero::Open`): `with_spell_book(memory)` makes the Spell Book's press
+    `Answer::Open(Opening::Book)`, answered by `open_book(facts, …)` (kind 2); while it shows
+    every input is the book's (a press's box comes back as `Opening::Told`, given with `give`),
+    its draws and box after the screen's; `book_memory()` for the host to keep. Without it (play)
+    the press shows nothing (`MCL-STUB-104` narrowed to play).
+  - **The viewer**: `h3-map-view book` (the cast button's book of the situation's hero, the
+    engine's `book_spells` in-process through the wire's `BookSpell`; `key:c` with the book
+    closed opens it again; `cast <spell>` at a cast) and `h3-map-view hero`'s Spell Book
+    (`--input click:` on it; the book's keys `key:a`, `c`, `left`, `right`, `up`, `down`); both
+    print the book's `book`, `places`, `mana` and `book-status` lines. The layout's `[book]` the
+    battle's copied into `clients/map/layouts/adventure.toml` (`AdventureLayout::book`).
+  - **The harness**: `h3map.py book` (`map/book/set.toml`, C pressed on the map); the hero set's
+    entries `book-*`; the book shown while its vtable is the topmost dialog's or the one under it
+    (+0xC); its places (+0x7C) and a cast (its answer +0x38, or the target dialog on top)
+    compared.
+- **Recorded:** thirty-two recordings, **every one exact** (0 pixels inside the boxes, the boxes,
+  the book's places and a cast the original's). From the cast button (`clients/map/book/set.toml`,
+  23, the situations `book-caster`, 20 points, and `book-poor`, 10): the opening (adventure, all
+  schools, page 0), a place's and a tab's hint, the fire tab (its emblem), the combat bookmark
+  (Magic Arrow under fire's ribbon: `hero_best_school` by the magic skills), its second page, the
+  keys (C, the arrows, Down and Up round the tabs, A), Dimension Door paid (the book closed on 8,
+  its target dialog on top: the answer +0x38 set to −1 as it opens, so the harness names the cast
+  by the target dialog's vtable), GENRLTXT 207 over 10 points, Magic Arrow's whole text with its
+  damage line (Sorcery's) and Bless's without, the right button on a place, a damage spell, both
+  corners, a bookmark, a tab, the points and the close, the memory (closed on the combat bookmark:
+  C's reopening adventure at all schools, page 0; closed on the adventure fire tab: kept) and the
+  close. From the hero screen (`clients/map/hero/set.toml`'s `book-*`, 9, `hero-book`): the
+  opening over the screen (its box after the screen's), a hint, the combat bookmark, every press a
+  text (Dimension Door's over the points' limit, Magic Arrow's damage), the right button on a place
+  and a tab, the memory (the combat bookmark kept after the close area and the Spell Book again)
+  and the keys. No oddity of the original met (no question). The book's shadow, outside its box,
+  is not compared (ours alone on black).

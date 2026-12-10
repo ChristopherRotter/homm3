@@ -29,11 +29,17 @@ added to the engine's view (the adventure and server lanes'). Each window replac
   - **T5b** the book's facts in the engine's view: **done** 2026-12-10 (the user's choice: a
     query asked as the book opens, `GameQuery::Book`, protocol v135;
     `h3_game::GameState::book_spells`, GAM-SPL-002; the log's "M6 T5b").
-  - **T5c** the book on the map drawn, recorded and compared (**next**; its facts asked with
-    `GameQuery::Book` through the `Host` seam): opened from the cast button
-    (`adventure_cast_open` 0x41C2F0) and the hero screen's Spell Book (`MCL-STUB-104` lifted);
-    the adventure bookmark first; its boxes (a spell above the points, a combat spell on the map,
-    the right button's descriptions); its keys in the map's table.
+  - **T5c** the book on the map, cut in two by the user at its start (2026-12-10; three
+    offered; design §6.21):
+    - **T5c1** (**done** 2026-12-10, the log's "M6 T5c1") the book drawn as it opens from the
+      cast button (kind 1) and the hero screen's Spell Book (kind 2), with the remembered
+      bookmark, tab and page by kind; its turns, hover lines and keys (the map's table); its
+      boxes (GENRLTXT 207's; a spell's whole text with its picture in an OK box) and the right
+      button's held boxes (a place's text and picture; the others' `Help.txt`), recorded and
+      compared; a damage spell's damage the engine's (the user's choice: `BookSpell::damage`,
+      protocol v138, `cross-lane` into `h3-battle`, `h3-game`, `h3-protocol`; GAM-SPL-002).
+    - **T5c2** (**next**) the book in play through the `Host` seam's `GameQuery::Book`: the cast button and
+      C, the hero screen's Spell Book (`MCL-STUB-104` lifted).
   - **T5d** the casts without a target recorded: Fly, Water Walk, Summon Boat with its chance
     (M4 T2d3's timeline grown), Town Portal below Advanced (the nearest town, `hero_relocate`'s
     drawing); their boxes and the ground's and an anti-magic garrison's refusals (GENRLTXT 748,
@@ -46,7 +52,7 @@ added to the engine's view (the adventure and server lanes'). Each window replac
     targets), the information spells' notice under a stub, a window game.
 - **Acceptance:** the book and every adventure spell the engine casts played through it; their
   recordings exact.
-- **Depends on:** T3 (done). **Status:** in progress (T5a, T5b done; next T5c).
+- **Depends on:** T3 (done). **Status:** in progress (T5a, T5b, T5c1 done; next T5c2).
 
 ### E24 M6 T6 — the other visit windows
 

@@ -1,0 +1,13 @@
+# The spell book over the hero screen (E24 M6 T5c1; docs/epics/E24-design-m6.md §6.21):
+# `book/book-caster`'s Wizard, its Spell Book opened from its screen, with eight Mages (both games'
+# army). A book (worn in its position) of six adventure spells and sixteen combat spells of every
+# school, Fire Magic at Advanced and Air Magic at Basic, Sorcery at Advanced, Power 1 and Knowledge
+# 2 (20 spell points), the experience below level 2. Blue's hero far off.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 5, map_army = [[34, 8]], map_primary = [1, 1, 1, 2], experience = 900, spells = [0, 2, 3, 6, 8, 9, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 27, 28, 30, 41, 53], map_secondary = [[14, 2], [15, 1], [25, 2]] },
+    { at = [30, 30], owner = 1, class = 9 },
+]
+bonus = "gold"
+view = [0, 0, 0]

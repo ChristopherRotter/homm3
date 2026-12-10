@@ -2003,7 +2003,8 @@ pub(crate) fn window(
                         clock.seek(now, t);
                     }
                 }
-                // A frame on while running: nothing.
+                // A frame on while running: nothing; the spell book's keys are its own context's
+                // (play's book, E24 M6 T5c2).
                 Some(
                     Command::Scroll(_)
                     | Command::Hero(_)
@@ -2011,6 +2012,7 @@ pub(crate) fn window(
                     | Command::Visit
                     | Command::Message(_)
                     | Command::Offer(_)
+                    | Command::Book(_)
                     | Command::Window(Own::Frame),
                 )
                 | None => {}

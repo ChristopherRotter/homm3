@@ -8,6 +8,13 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-10 (`map-client-sub1`, E24 M6 T5c1, `map-client/e24-m6-t5c1`, `cross-lane`, the
+  user's choice of the engine's damage at the task's start; **changed in your crate, for your
+  review; nothing to build**): protocol **v138**: `wire::game::BookSpell::damage: Option<u32>`, a
+  damage spell's damage as the book's description names it (`h3_game::BookSpell::damage`,
+  GAM-SPL-002); `map::game::book_spell` takes `h3_game::BookSpell`. Tests: `game_query.rs`' (the
+  handle and the damage), `wire.rs`' round trip.
+
 - 2026-12-10 (the town lane, E09 T89a, `shared/e09-t89a`, `cross-lane` with the user's consent;
   **changed in your crate, for your review; nothing to do**): two fix-optional quirk flags,
   `quirk.town.computer_town_exchange` (`COMPUTER_TOWN_EXCHANGE`, `QuirkFlag(88)`, TWN-QUIRK-40: the

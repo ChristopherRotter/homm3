@@ -10,8 +10,8 @@ use alloc::vec::Vec;
 
 use h3_adventure::{AdventureSpell, Cast, Pos};
 use h3_content::SpellId;
-use h3_content_battle::Battlefield;
-use h3_contracts::{HeroId, PlayerId};
+use h3_content_battle::{Battlefield, MAX_MASTERY, SpellEffect};
+use h3_contracts::{BattleHero, HeroId, PlayerId};
 use h3_heroes::{HeroChange, HeroDetails, MapSpell, SchoolRaise, can_cast_on_map, map_spells};
 
 use super::GameState;
@@ -215,7 +215,8 @@ impl GameState {
     /// (HER-SPL-002: learned, a worn scroll's, an artifact's grant), combat and adventure spells
     /// alike, in spell order, each at its mastery on that ground (HER-SPL-003: a special ground's
     /// `expert_schools` at Expert) and its map cost there (HER-SPL-008), as a cast takes them
-    /// ([`h3_heroes::map_spells`]). The original's book reads the hero's
+    /// ([`h3_heroes::map_spells`]); since E24 M6 T5c1 a damage spell with the damage its
+    /// description names ([`BookSpell::damage`]). The original's book reads the hero's
     /// `hero_spell_mastery` 0x4E5080 and `hero_spell_cost` 0x4E5240 with the field under it
     /// (`adventure_cast_open` 0x41C2F0 passes it to `spell_book_dialog` 0x59BDF0). None for a hero
     /// not the player's there; at any time, as the book opens outside a turn too.
@@ -226,7 +227,7 @@ impl GameState {
         rules: &GameRuleset,
         player: PlayerId,
         hero: HeroId,
-    ) -> Option<Vec<MapSpell>> {
+    ) -> Option<Vec<BookSpell>> {
         let adventure = &self.adventure;
         let held = adventure.town_heroes().iter().map(|(_, on)| on);
         let on = (adventure.heroes().iter().chain(held))
@@ -236,9 +237,13 @@ impl GameState {
             .filter_map(SpellId::from_index)
             .collect();
         let raise = raise_of(self.ground_of(rules, on.pos));
+        let caster = self.battle_hero(rules, hero);
         // Every hero on the map or in a garrison is in the store (GAM-HER-001).
-        (self.heroes.get(usize::from(hero.raw())))
-            .map(|details| map_spells(details, core, &every, raise))
+        self.heroes.get(usize::from(hero.raw())).map(|details| {
+            let book = map_spells(details, core, &every, raise).into_iter();
+            book.map(|s| BookSpell::of(rules, caster.as_ref(), s))
+                .collect()
+        })
     }
 
     /// The targets at which `player`'s hero `hero` may cast `spell` now, Scuttle Boat or
@@ -390,4 +395,49 @@ fn raise_of(ground: Option<&Battlefield>) -> SchoolRaise {
     ground.map_or(SchoolRaise::None, |field| {
         SchoolRaise::Schools(field.expert_schools.iter().copied().collect())
     })
+}
+
+/// A spell in the book of a player's hero on the adventure map ([`GameState::book_spells`],
+/// GAM-SPL-002).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BookSpell {
+    /// The spell.
+    pub spell: SpellId,
+    /// The hero's mastery of it on the ground under the hero, 0 (none) to 3 (Expert):
+    /// [`MapSpell::mastery`].
+    pub mastery: u8,
+    /// Its spell points there: [`MapSpell::cost`].
+    pub cost: u16,
+    /// For a spell with a damage effect, the damage its description in the book names (E24 M6
+    /// T5c1, the user's choice of the engine's over the client's: the original's
+    /// `spell_book_text` 0x59BAA0 appends GENRLTXT 344 with it for the hero): the hero's power
+    /// held to 1-99 as the book reads it (+0x478 as a signed byte: at most 99, at least 1) × the
+    /// spell's power factor + its effect at the mastery (BAT-MAG-004's value), after the hero's
+    /// bonuses without a target (`h3_battle::caster_damage`: Sorcery and the best Orb among the
+    /// spell's schools, 0x4E5760 given no stack). `None` for any other spell; saturates.
+    pub damage: Option<u32>,
+}
+
+impl BookSpell {
+    /// `spell` of the book of the hero whose battle record is `caster` (none for a hero whose
+    /// details do not derive: no damage then, which no hero of a valid game meets).
+    // rule: GAM-SPL-002
+    fn of(rules: &GameRuleset, caster: Option<&BattleHero>, spell: MapSpell) -> Self {
+        let battle = rules.battle();
+        let damage = (caster.zip(battle.spell(spell.spell)))
+            .filter(|(_, row)| row.magic.effects.contains(&SpellEffect::Damage))
+            .and_then(|(hero, row)| {
+                let power = u64::from(hero.power.clamp(1, 99));
+                let effect = row.effect[usize::from(spell.mastery.min(MAX_MASTERY))];
+                let value = power * u64::from(row.power) + u64::from(effect);
+                h3_battle::caster_damage(battle, hero, spell.spell, value)
+            })
+            .map(|damage| u32::try_from(damage).unwrap_or(u32::MAX));
+        Self {
+            spell: spell.spell,
+            mastery: spell.mastery,
+            cost: spell.cost,
+            damage,
+        }
+    }
 }

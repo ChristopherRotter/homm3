@@ -1276,11 +1276,14 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                         spell: 6,
                         mastery: 3,
                         cost: 4,
+                        damage: None,
                     },
+                    // E24 M6 T5c1 (v138): a damage spell's damage.
                     game::BookSpell {
                         spell: 15,
                         mastery: 0,
                         cost: 10,
+                        damage: Some(30),
                     },
                 ]),
             },

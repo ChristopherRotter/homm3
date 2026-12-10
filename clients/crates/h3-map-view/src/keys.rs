@@ -12,12 +12,14 @@
 //! and E, design §4.13); since T6b3 Space (the selected hero chosen again and its tile visited,
 //! design §4.15); since E24 M4 T1a a message box's OK and Cancel (Enter and Escape, in the box's
 //! own [`Context`], the battle's way: Escape is the window's quit with no box open); since E24 M4
-//! T2c a level-up's offers (the keys 1 and 2, in the box's context too).
+//! T2c a level-up's offers (the keys 1 and 2, in the box's context too); since E24 M6 T5c1 the
+//! spell book's (the battle's names and keys, `spell_book_proc` 0x59D1B4, in the book's context).
 
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use h3_ui::book;
 use h3_ui::keys::{self, Chord, Window};
 use h3_ui::message::Key;
 
@@ -33,6 +35,8 @@ pub enum Context {
     Map,
     /// A message box: its buttons' keys, and the window's own that work everywhere.
     Message,
+    /// The spell book (E24 M6 T5c1): its keys, and the window's own that work everywhere.
+    Book,
 }
 
 impl Context {
@@ -52,6 +56,31 @@ const fn message_key(key: Key) -> (&'static str, &'static str) {
     match key {
         Key::Ok => ("box-ok", "Return"),
         Key::Cancel => ("box-cancel", "Escape"),
+    }
+}
+
+/// The spell book's keys (E24 M6 T5c1), in the table's order.
+const BOOK: [book::Key; 7] = [
+    book::Key::Close,
+    book::Key::Adventure,
+    book::Key::Combat,
+    book::Key::Previous,
+    book::Key::Next,
+    book::Key::TabUp,
+    book::Key::TabDown,
+];
+
+/// A book key's name and the original's keys (`spell_book_proc` 0x59D1B4, the battle's table's
+/// names): Escape and Enter close, A and C the bookmarks, the arrows the pages and tabs.
+const fn book_key(key: book::Key) -> (&'static str, &'static [&'static str]) {
+    match key {
+        book::Key::Close => ("book-close", &["Escape", "Return"]),
+        book::Key::Adventure => ("book-adventure", &["A"]),
+        book::Key::Combat => ("book-combat", &["C"]),
+        book::Key::Previous => ("book-previous", &["Left"]),
+        book::Key::Next => ("book-next", &["Right"]),
+        book::Key::TabUp => ("book-tab-up", &["Up"]),
+        book::Key::TabDown => ("book-tab-down", &["Down"]),
     }
 }
 
@@ -84,6 +113,8 @@ pub enum Command {
     /// A level-up's left or right offer chosen (E24 M4 T2c, design §5.5: the original's 1 and 2,
     /// `level_up_dialog_proc` 0x4F9780), 0 or 1.
     Offer(usize),
+    /// The spell book's (E24 M6 T5c1, design-m6 §6.21): the book's own, none of the map's.
+    Book(book::Key),
     /// The window's own (the music and the effects since E24 M2 T5, the cursor's kind since T4b).
     Window(Window),
     /// A record's playback (E24 M4 T4c, *provisional*: the window's `--record`).
@@ -143,7 +174,7 @@ impl Command {
             Self::Visit => Some(Action::Visit),
             Self::Message(key) => Some(Action::BoxKey(key)),
             Self::Offer(n) => Some(Action::Offer(n)),
-            Self::Window(_) | Self::Playback(_) => None,
+            Self::Book(_) | Self::Window(_) | Self::Playback(_) => None,
         }
     }
 
@@ -156,7 +187,7 @@ impl Command {
             Self::Panel(key) => Some(Action::KeyUp(key)),
             Self::Message(key) => Some(Action::BoxKeyUp(key)),
             Self::Scroll(_) | Self::Hero(_) | Self::Visit | Self::Offer(_) => Some(Action::Up),
-            Self::Window(_) | Self::Playback(_) => None,
+            Self::Book(_) | Self::Window(_) | Self::Playback(_) => None,
         }
     }
 }
@@ -175,6 +206,7 @@ impl keys::Command for Command {
         all.push(Self::Visit);
         all.extend(MESSAGE.map(Self::Message));
         all.extend([0, 1].map(Self::Offer));
+        all.extend(BOOK.map(Self::Book));
         all.extend(Window::ALL.map(Self::Window));
         all.extend(Playback::ALL.map(Self::Playback));
         all
@@ -189,6 +221,7 @@ impl keys::Command for Command {
             Self::Visit => "visit".into(),
             Self::Message(key) => message_key(key).0.into(),
             Self::Offer(n) => offer_key(n).0.into(),
+            Self::Book(key) => book_key(key).0.into(),
             Self::Window(w) => w.name().into(),
             Self::Playback(p) => p.name_key().0.into(),
         }
@@ -223,6 +256,10 @@ impl keys::Command for Command {
             let chord = Chord::new(false, offer_key(n).1);
             defaults.push((Self::Offer(n), Vec::from([chord])));
         }
+        for key in BOOK {
+            let chords = book_key(key).1.iter().map(|k| Chord::new(false, k));
+            defaults.push((Self::Book(key), chords.collect()));
+        }
         for w in Window::ALL {
             defaults.push((Self::Window(w), Vec::from([w.chord()])));
         }
@@ -234,7 +271,7 @@ impl keys::Command for Command {
     }
 
     /// The window's own that work whatever is open everywhere; the box's and a level-up's offers'
-    /// in the box's context;
+    /// in the box's context; the spell book's in its own;
     /// with nothing over the map the rest (quit, a frame on and restart among them: Escape is the
     /// box's Cancel while one is open).
     fn context(self) -> Option<Context> {
@@ -242,6 +279,7 @@ impl keys::Command for Command {
             Self::Window(w) if w.everywhere() => None,
             Self::Playback(_) => None,
             Self::Message(_) | Self::Offer(_) => Some(Context::Message),
+            Self::Book(_) => Some(Context::Book),
             Self::Scroll(_) | Self::Hero(_) | Self::Panel(_) | Self::Visit | Self::Window(_) => {
                 Some(Context::Map)
             }

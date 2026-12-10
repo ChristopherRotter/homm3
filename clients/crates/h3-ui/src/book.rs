@@ -9,10 +9,14 @@
 //! user's decision at E24 M6 T0: the one book both viewers show; the battle's behaviour
 //! unchanged): its draws are each viewer's ([`Open::dialog_draws`], [`Open::cursor`]).
 //!
+//! Since E24 M6 T5c1 (`docs/epics/E24-design-m6.md` §6.21) the map's openings too: the opening by
+//! its opener's kind ([`Opener`], [`Book::opened`]: the battle's kind 0, the cast button's 1, the
+//! hero screen's 2), a place's press by the kind ([`Book::click_by`]), the right button's help
+//! ([`Open::help`]) and a spell's whole text ([`whole_text`]); the boxes they show are each
+//! viewer's. The battle's [`Book::open`], [`Book::click`] and [`Open::new`] are kind 0's.
+//!
 //! *Not modelled* (later tasks): the page turns' animation (the videos `PgTrnLft` and
-//! `PgTrnRgh`, played only with the option "Animate SpellBook", 0x698788), the message boxes (a
-//! spell above the hero's mana, an adventure spell's description, the right button's help), the
-//! adventure map's book (E24 M6 T5c).
+//! `PgTrnRgh`, played only with the option "Animate SpellBook", 0x698788).
 
 use alloc::format;
 use alloc::string::{String, ToString};
@@ -58,6 +62,22 @@ pub const STATUS: u16 = 249;
 pub const CLOSE: u16 = 0x7801;
 /// The places a page holds.
 pub const PLACES: usize = 12;
+/// The keys of the right button's help over the items other than the places (`Help.txt`'s
+/// records 450 to 460's second text, `spell_book_hints` 0x6A52D0, picked by id as the hints are:
+/// 0x59D076; E24 M6 T5c1).
+const HELP: [(u16, &str); 11] = [
+    (PREVIOUS, "book.help.previous"),
+    (NEXT, "book.help.next"),
+    (ADVENTURE, "book.help.adventure"),
+    (COMBAT, "book.help.combat"),
+    (TAB_AREAS, "book.help.air"),
+    (TAB_AREAS + 1, "book.help.fire"),
+    (TAB_AREAS + 2, "book.help.water"),
+    (TAB_AREAS + 3, "book.help.earth"),
+    (LAST_TAB, "book.help.all"),
+    (MANA, "book.help.points"),
+    (CLOSE, "book.help.close"),
+];
 /// The tab of all schools: every school bit.
 pub const ALL: u8 = 0xF;
 
@@ -112,6 +132,45 @@ impl BookLayout {
         self.dialog = self.dialog.expanded();
         Ok(self)
     }
+}
+
+/// Who opens the book: `spell_book_dialog` 0x59BDF0's kind (E24 M6 T5c1, design-m6 §6.21), which
+/// sets the opening's bookmark (0x59C7A4) and what a place's press does (0x59D3E3).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Opener {
+    /// The battle's (kind 0): the combat bookmark; a combat spell cast.
+    #[default]
+    Battle,
+    /// The map's cast button or C (kind 1, `adventure_cast_open` 0x41C2F0): the adventure
+    /// bookmark; an adventure spell cast.
+    Cast,
+    /// The hero screen's Spell Book (kind 2, `hero_screen_proc` 0x4DDE76): the bookmark last
+    /// taken; nothing cast.
+    HeroScreen,
+}
+
+impl Opener {
+    /// The bookmark the kind takes as the book opens and whose spells a press casts; none for the
+    /// hero screen's, which takes the one remembered and casts nothing.
+    #[must_use]
+    pub const fn own(self) -> Option<Kind> {
+        match self {
+            Self::Battle => Some(Kind::Combat),
+            Self::Cast => Some(Kind::Adventure),
+            Self::HeroScreen => None,
+        }
+    }
+}
+
+/// What the right button shows over the open book (0x59D076, E24 M6 T5c1): held while it is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Help {
+    /// Nothing (no item, or one without help: the picture, a place's text, the emblem).
+    Nothing,
+    /// A place's spell, by handle: its whole text ([`whole_text`]) and its picture.
+    Spell(u16),
+    /// Another item's help text (`Help.txt`'s second text), no picture.
+    Text(String),
 }
 
 /// The spells a page lists: the bookmark (+0x74).
@@ -283,6 +342,16 @@ impl Book {
     /// tab and page if the book closed on combat spells last, else on page 0 of all schools; in the
     /// client's profile no item hovered yet ([`Memory`]'s `hovered`, CLT-Q26).
     pub fn open(memory: &mut Memory, hero: u16) -> Self {
+        Self::opened(memory, hero, Opener::Battle)
+    }
+
+    /// Opens the book of `hero` by `opener` (0x59C7A4; E24 M6 T5c1, design-m6 §6.21): a hero
+    /// other than the last forgets the page, bookmark and tab; the battle's and the cast button's
+    /// take their own bookmark ([`Opener::own`]), at the last tab and page when it is the one
+    /// remembered, else on page 0 of all schools, remembered; the hero screen's the one
+    /// remembered with its tab and page, a new hero's the adventure bookmark on page 0 of all
+    /// schools, remembered. In the client's profile no item hovered yet (CLT-Q26).
+    pub fn opened(memory: &mut Memory, hero: u16, opener: Opener) -> Self {
         if memory.hero != Some(hero) {
             *memory = Memory {
                 hero: Some(hero),
@@ -294,19 +363,20 @@ impl Book {
         if memory.bugs == Bugs::Fixed {
             memory.hovered = None;
         }
-        if memory.last == Some(Kind::Combat) {
+        let kind = opener.own().or(memory.last).unwrap_or(Kind::Adventure);
+        if memory.last == Some(kind) {
             Self {
                 tab: memory.tab,
-                kind: Kind::Combat,
+                kind,
                 page: memory.page,
             }
         } else {
-            memory.last = Some(Kind::Combat);
+            memory.last = Some(kind);
             memory.tab = ALL;
             memory.page = 0;
             Self {
                 tab: ALL,
-                kind: Kind::Combat,
+                kind,
                 page: 0,
             }
         }
@@ -448,13 +518,26 @@ impl Book {
         shown
     }
 
-    /// A left press on item `id` (0x59D3E3; the caller found the item that takes it): a place
-    /// gives its spell, or the refusal when it costs more than the hero's spell points (an
-    /// adventure spell its description); a tab, a bookmark or a corner turns the book; the close
-    /// area closes it.
+    /// A left press on item `id` in battle ([`Self::click_by`] by the battle's kind 0): a combat
+    /// spell given or refused, an adventure spell its description.
     pub fn click(&mut self, memory: &mut Memory, id: u16, (hero, page): (&Hero, &Page)) -> Outcome {
+        self.click_by(memory, id, (hero, page), Opener::Battle)
+    }
+
+    /// A left press on item `id` of the book `opener` opened (0x59D3E3; the caller found the item
+    /// that takes it): a place on the opener's own bookmark ([`Opener::own`]) gives its spell, or
+    /// the refusal when it costs more than the hero's spell points; any other place (the other
+    /// bookmark's; every one of the hero screen's book) its description; a tab, a bookmark or a
+    /// corner turns the book; the close area closes it.
+    pub fn click_by(
+        &mut self,
+        memory: &mut Memory,
+        id: u16,
+        (hero, page): (&Hero, &Page),
+        opener: Opener,
+    ) -> Outcome {
         match id {
-            ICONS..=LAST_ICON if self.kind == Kind::Adventure => place_of(page, id - ICONS)
+            ICONS..=LAST_ICON if opener.own() != Some(self.kind) => place_of(page, id - ICONS)
                 .map_or(Outcome::Nothing, |p| Outcome::Described(p.handle)),
             ICONS..=LAST_ICON => match place_of(page, id - ICONS) {
                 Some(p) => {
@@ -551,12 +634,19 @@ pub struct Open {
     /// The default cursor's frame the book set (`crdeflt.def`, `SetCursor(frame, 0)` at 0x59D712):
     /// 1 over an item, 0 elsewhere; none until the mouse enters another item than the last.
     pub cursor: Option<u32>,
+    /// Who opened it (E24 M6 T5c1): what a place's press does.
+    pub opener: Opener,
 }
 
 impl Open {
-    /// The book of `hero` opened ([`Book::open`]), its page made.
+    /// The book of `hero` opened in battle ([`Book::open`]), its page made.
     pub fn new(memory: &mut Memory, hero: Hero, catalogue: &Catalogue) -> Self {
-        let book = Book::open(memory, hero.id);
+        Self::opened(memory, hero, catalogue, Opener::Battle)
+    }
+
+    /// The book of `hero` opened by `opener` ([`Book::opened`], E24 M6 T5c1), its page made.
+    pub fn opened(memory: &mut Memory, hero: Hero, catalogue: &Catalogue, opener: Opener) -> Self {
+        let book = Book::opened(memory, hero.id, opener);
         let page = book.page(&hero, catalogue);
         Self {
             book,
@@ -564,6 +654,7 @@ impl Open {
             page,
             status: String::new(),
             cursor: None,
+            opener,
         }
     }
 
@@ -615,8 +706,8 @@ impl Open {
             .map(crate::ui::Item::id)
     }
 
-    /// A left press at `point` ([`Book::click`] on the item that takes it); a turned book's page is
-    /// made again.
+    /// A left press at `point` ([`Book::click_by`] on the item that takes it, by the book's
+    /// opener); a turned book's page is made again.
     pub fn press(
         &mut self,
         memory: &mut Memory,
@@ -626,8 +717,36 @@ impl Open {
         let Some(id) = self.item(layout, point) else {
             return Outcome::Nothing;
         };
-        let outcome = self.book.click(memory, id, (&self.hero, &self.page));
+        let outcome = self
+            .book
+            .click_by(memory, id, (&self.hero, &self.page), self.opener);
         self.turned(outcome, catalogue)
+    }
+
+    /// The right button pressed at `point` (0x59D076, E24 M6 T5c1: either opener's): over a
+    /// place its spell (its whole text and picture held), over a corner, a bookmark, a tab, the
+    /// spell points or the close their help text held ([`HELP`]: `Help.txt`'s second text),
+    /// nothing elsewhere.
+    #[must_use]
+    pub fn help(&self, (layout, catalogue): (&BookLayout, &Catalogue), point: [i32; 2]) -> Help {
+        match self.item(layout, point) {
+            Some(id @ ICONS..=LAST_ICON) => {
+                place_of(&self.page, id - ICONS).map_or(Help::Nothing, |p| Help::Spell(p.handle))
+            }
+            Some(id) => HELP
+                .iter()
+                .find(|&&(item, _)| item == id)
+                .map_or(Help::Nothing, |&(_, key)| {
+                    Help::Text(catalogue.text(key, &Args::new()))
+                }),
+            None => Help::Nothing,
+        }
+    }
+
+    /// The spell of handle `handle` in the hero's book, if it is there.
+    #[must_use]
+    pub fn spell(&self, handle: u16) -> Option<&Spell> {
+        self.hero.spells.iter().find(|s| s.handle == handle)
     }
 
     /// A key down ([`Book::key`]); a turned book's page is made again.
@@ -672,6 +791,19 @@ impl Open {
         };
         true
     }
+}
+
+/// A spell's whole text in a box (`spell_book_text` 0x59BAA0 without the hint flag; E24 M6 T5c1,
+/// design-m6 §6.21): its description at the hero's mastery, for a damage spell (0x59BCB3 to
+/// 0x59BD3E: `damage`, the engine's) GENRLTXT 344 with the damage after it (`book.damage`).
+#[must_use]
+pub fn whole_text(spell: &Spell, damage: Option<u32>, catalogue: &Catalogue) -> String {
+    let mut text = spell.description.clone();
+    if let Some(damage) = damage {
+        let args = Args::new().number("damage", i64::from(damage));
+        text.push_str(&catalogue.text("book.damage", &args));
+    }
+    text
 }
 
 /// The school of `bits` the hero knows best (`hero_best_school` 0x4E51C0): air, fire, earth and

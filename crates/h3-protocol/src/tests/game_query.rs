@@ -489,14 +489,17 @@ fn a_hero_s_book_is_the_engines_for_the_asking_player() {
 
 #[test]
 fn a_book_s_spell_goes_by_its_handle() {
-    // E24 M6 T5b (v135): the spell's handle, the mastery and the cost as the engine's.
-    let engine = h3_heroes::MapSpell {
+    // E24 M6 T5b (v135): the spell's handle, the mastery and the cost as the engine's; since
+    // v138 (E24 M6 T5c1) its damage too.
+    let engine = h3_game::BookSpell {
         spell: h3_content::SpellId::from_raw(17),
         mastery: 2,
         cost: 9,
+        damage: Some(120),
     };
     let wire = book_spell(&engine);
-    assert_eq!((wire.spell, wire.mastery, wire.cost), (17, 2, 9));
+    let shown = (wire.spell, wire.mastery, wire.cost, wire.damage);
+    assert_eq!(shown, (17, 2, 9, Some(120)));
 }
 
 #[test]

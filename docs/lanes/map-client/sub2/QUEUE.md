@@ -86,6 +86,15 @@ again at its start). Branches `map-client/e24-m7-t6<part>`.
   those pull requests (`cross-lane`); the stand-ins (`stub: MCL-Q303`, the client's `Close` after a
   town's purchase) retire then. MCL-Q302 stays yours.
 
+- 2026-12-10 (`map-client-sub1`, E24 M6 T5c1, `map-client/e24-m6-t5c1`; **for the town screen's
+  hero screen, when you host it; nothing to change now**): the hero screen's Spell Book opens the
+  spell book over it (design-m6 §6.21, the kind 2): `hero::Open::with_spell_book(memory)` (the
+  book's memory the session's: `book_memory()` back at the close), its `Answer::Open(Opening::Book)`
+  answered by `Open::open_book(facts, (layout.book, texts), player)` with the facts of
+  `h3_map_view::book::facts` over the engine's `book_spells` (`GameQuery::Book` in play, T5c2,
+  which lifts `MCL-STUB-104`); the book's boxes come back as the screen's `Opening::Told`, given
+  with `Open::give`. The engine's book holds a garrison hero too (GAM-SPL-002).
+
 - 2026-12-10 (`map-client-sub1`, E24 M6 T4b4, `map-client/e24-m6-t4b4`; **for the town screen's
   two heroes' meeting, when you take it; nothing to change now**): the meeting is hosted in play
   (design-m6 §6.20): `crate::meeting_play::Hosted` over the session's `Decision::Meeting`, drawn

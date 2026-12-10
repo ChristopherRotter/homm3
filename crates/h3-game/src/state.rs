@@ -64,6 +64,7 @@ mod walk;
 pub use battle::OpenBattle;
 #[cfg(test)]
 pub(crate) use battle::{raised_count, seen_by};
+pub use cast::BookSpell;
 pub use day::MonthKind;
 
 /// A player of a running game.

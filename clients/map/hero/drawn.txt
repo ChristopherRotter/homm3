@@ -26,6 +26,15 @@ artifacts 93ba93cc4d3b2101
 backpack 4d29951823523bfa
 backpack-held 24bf6c6f17068a84
 backpack-to-worn 7b645c9b6ad37192
+book-combat 052effc178fefaa5
+book-hint 7f1c950ec8778633
+book-keys a155bef6a7892a52
+book-memory 052effc178fefaa5
+book-open 3d4ab52e78dfb69f
+book-rpress-place dee58165461b46b6
+book-rpress-tab 0a6854959c371895
+book-text bd1d8ae5efc61a86
+book-text-damage d769c30335bae434
 box-army-empty-held 1171808fdd643d2f
 box-army-held 1bfaedac4d09b3ae
 box-army-third-held 34fa1484309f59f1
