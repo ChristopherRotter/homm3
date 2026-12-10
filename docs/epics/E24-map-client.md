@@ -260,7 +260,10 @@ ally's stack, `cross-lane`, MCL-Q212 to Q215)), T4b4 the meeting in play, **done
   opens, `GameQuery::Book`, protocol v135; GAM-SPL-002); T5c the book on the map, cut in two by
   the user at its start (2026-12-10): T5c1 drawn with its boxes and the right button's, recorded
   and compared, **done** 2026-12-10 (thirty-two recordings exact; a damage spell's damage the
-  engine's, `BookSpell::damage`, protocol v138, `cross-lane`; design §6.21), T5c2 in play through the `Host` seam; T5d the
+  engine's, `BookSpell::damage`, protocol v138, `cross-lane`; design §6.21), T5c2 in play through the `Host` seam,
+  **done** 2026-12-10 (taken whole; the cast button and C and the hero screen's Spell Book, one
+  memory per session, a cast closed and reported, `MCL-STUB-107`, `-108`; design §6.22,
+  `book.window.txt`): **T5c done**; T5d the
   casts without a target; T5e the casts with a target and Town Portal's town list; T5f the book
   and the casts in play); T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
@@ -376,7 +379,10 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   MCL-Q309, Q310, T6b2 recorded **done** 2026-12-10: the log's "M7 T6b2", design §7.42, eleven
   stills, T6b3 drawn **done** 2026-12-10 (taken whole): the log's "M7 T6b3", design §7.43, the
   eleven exact, T6b4 in play **done** 2026-12-10 (taken whole): the log's "M7 T6b4", design §7.44,
-  the Den's window hosted over the map, MCL-STUB-7 narrowed: T6b done; T6c the town events' boxes; T6d M6's dialogs merged, the
+  the Den's window hosted over the map, MCL-STUB-7 narrowed: T6b done; T6c the town events' boxes, written in full at its start
+  (T6c1 read, T6c2 recorded, T6c3 drawn, T6c4 in play; T6c1 and T6c2 taken for one session by the
+  user), T6c1 the code read **done** 2026-12-10: the log's "M7 T6c1", design §7.45, T6c2 recorded
+  **done** 2026-12-10: the log's "M7 T6c2", design §7.46, four sequences; T6d M6's dialogs merged, the
   market, the Tavern, the Shipyard and the University kept as notices until M6 merges them); T7 a
   whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in

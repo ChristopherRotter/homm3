@@ -1066,3 +1066,57 @@ wrote the docs and opened the pull request.
   situations, the sequences and the dialogs' sets with the 32 new: 0 not the same); the battle's
   `h3drive.py drawn` (`h3-ui` changed: 270 sequences and situations, none not the same). A trap:
   the hero set reads Enter and Escape as the screen's close (`TRAPS.md`).
+
+### M6 T5c2 — the spell book in play (2026-12-10)
+
+On `map-client/e24-m6-t5c2`, `master` at b6f3b34, merged with 465df7a (E24 M8 T5b2c2's docs, E09
+T89b1, the inbox's `FactsInputs` test: no client file). No engine, protocol or other lane's file
+changed. **Taken whole by the user at the cut** (three questions; offered: two parts, the cast
+button's book first): both openers in play, `MCL-STUB-104` lifted; a place's press that answers a
+cast closes the book, play's report naming the spell, nothing cast (`MCL-STUB-107`, lifted by
+T5f); one memory per play session shared by the map's two openers, its link with the battles'
+book not built (`MCL-STUB-108`). Built by one worker agent (about 90 min).
+
+- **Read again** (design §6.22): `adventure_cast_open` 0x41C2F0 ends at once with no hero selected
+  (0x41C31D: nothing drawn, no book) and tests no spell book (a hero without one opens the book
+  with the spells the engine gives).
+- **Built** (design §6.22, "Ours"; *provisional*, the agent's): `Hosted::books` (play's window
+  sets it with the hero screen's sources); `Loop::cast_open` in play with it does the opening's
+  steps as a recording's (lift, centre, view drawn, cursor), then `Loop::book_asked`
+  (`BookAsked`: the millisecond and the hero's place in the kingdom's list) and
+  `Loop::close_book` (the hero screen's `Closing`); without it the notice as before.
+  `Session::book(hero)` (`GameQuery::Book` asked without waiting, as the hall's offer),
+  `Session::book_memory` and `keep_book` (play's `Kept::book`, one per play session).
+  `crate::book_play::Hosted` (the cast button's book over the map through `dialogs::host`: its
+  facts polled at the host's passes, "no book" closes it, its pictures decoded after every answer
+  that can draw one, its keys by the window's table, `Context::Book` or under an OK box
+  `Context::Message`, `h3_map_view::book::scan_of` back to the original's scan code; its boxes
+  the hero screen's; the book's cursor by the new `Dialog::cursor_frame`); a cast's answer closes
+  it with `closed on spell <n>, not cast`. `hero_play::HeroScreen` (so the army dialog's and the
+  meeting's portraits' screens too) opens `with_spell_book(the session's memory)`, asks
+  `Session::book` at the Spell Book's press (polled by `HeroScreen::tick`; a press or key before
+  the answer drops it), gives the memory back at every close; `hero_play::Fixed` carries the
+  window's key table.
+- **Played:** `clients/map/games/book.window.txt` on `book-poor`'s map (10 points, so that
+  Dimension Door shows GENRLTXT 207's box; `book-caster`'s 20 pay every adventure spell): the cast
+  button's book, its tabs, bookmarks and page, a refusal's box, a cast closed and reported, the
+  memory reopened by C and by the hero screen's Spell Book, a spell's text box: **61 of 61 frames
+  read back exact, 61 of 61 changes the headless loop's** (73 of 73 made afresh the same).
+- **Tests:** `timeline::tests::notices::the_cast_button_asks_the_hosted_spell_book_and_its_close_ends_it`,
+  `scan_of`'s in `tests/book.rs`, `play::tests::the_spell_book_is_the_engine_s_and_its_memory_the_session_s`,
+  `play::tests::play_s_spell_books_close_on_a_cast_and_share_their_memory` (the cast's close and
+  report, the hero screen's book, the memory both ways: the fire tab kept for the hero screen;
+  the combat bookmark left there reopens the cast button's on adventure, all schools, page 0), the
+  server test's `book` polled.
+- **Checks:** `check.sh` green (coverage 100 % of `h3-map-view`'s lines and regions);
+  `h3map.py drawn` every situation, sequence and set the same (twenty scripted sequences drawn
+  again with `--only` after `h3-cli` and `h3-server` were built); the scoped verify with the
+  original data no failing step.
+- **Left:** the cast itself (`MCL-STUB-107`, T5f); the memory's link with the battles' book
+  (`MCL-STUB-108`); a book asked of a server played only by `play`'s test, no window game against
+  `h3-server`. The lane's #1632 (M8 T5b2c3a, the hero screen on another player's turn) merged
+  while this PR waited: merged in (three conflicts in `hero_play.rs`, `window.rs`,
+  `hero/open.rs`: `hero_play::Fixed` takes both `waiting` and `keys`, the cast button's book
+  `waiting: false`, as the cast is refused on another's turn). On another's turn the hero screen's
+  Spell Book opens (design-m8 §8.25's table) and asks `Session::book`, which the engine answers
+  on any turn.

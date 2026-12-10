@@ -1601,3 +1601,57 @@ Book (`hero_screen_proc` 0x4DDE59 to 0x4DDE9D); the cast button's opening was re
   and a tab, the memory (the combat bookmark kept after the close area and the Spell Book again)
   and the keys. No oddity of the original met (no question). The book's shadow, outside its box,
   is not compared (ours alone on black).
+
+## 6.22 The spell book in play (M6 T5c2, 2026-12-10)
+
+Taken whole by the user at the cut (2026-12-10): both openers in play, the cast button (and its
+hotkey C) on the map and the hero screen's Spell Book, `MCL-STUB-104` lifted; a place's press that
+answers a cast closes the book as the original's does, play's report naming the spell, **nothing
+cast** (`MCL-STUB-107`, lifted by M6 T5f); **one memory** per play session shared by the map's two
+openers, its link with the battles' book not built (`MCL-STUB-108`: the original's 0x684B40 is one
+with the battles', so the hero screen's book after a battle shows the combat bookmark; play's
+battle book in `h3-view` keeps its own). Read again: `adventure_cast_open` 0x41C2F0 (§5.8): with
+no hero selected (the player record's +4 at −1, 0x41C31D) the command ends at once, nothing
+drawn, no book; it tests no spell book (a hero without one opens the book with the spells it
+has). No engine or protocol change: `GameQuery::Book` (v135, v138) answers both.
+
+- **Ours** (*provisional*, the agent's):
+  - **Asked as a hosted window:** `Hosted::books` (play's window sets it with the hero screen's
+    sources); the cast button's command (`Loop::cast_open`) in play with it: no hero selected,
+    nothing (the original's end; the button is disabled then but for `Buttons::left`); else the
+    opening's steps as a recording's (the hero lifted and centred, the view drawn and shown, the
+    adventure cursor), then `Loop::book_asked` (`BookAsked`: its millisecond and the hero's place
+    in the kingdom's list) unless the host closed the one asked at that millisecond; the map
+    under it runs the tick alone (`under_dialog`) until `Loop::close_book`, whose `Closing` is
+    the hero screen's (the map's whole redraw at the close, the arrow at the mouse; the
+    original's dialog manager restores the same pixels). Without the flag the spell book's
+    notice, as before.
+  - **The session:** `Session::book(hero)` (`GameQuery::Book` through the hot seat's or a
+    server's `ask`, without waiting as the hall's offer: none while the answer has not come);
+    `Session::book_memory` and `keep_book` (play's `Kept::book`: one per play session, every view
+    and player, as the original's one global).
+  - **`crate::book_play::Hosted`:** the cast button's book (`Opener::Cast`) over the map through
+    `dialogs::host`: its facts asked as it opens (a server's polled at the host's passes,
+    `Dialog::waits`; "no book" closes it, told), its pictures decoded at the opening and after
+    every answer that can draw a new one (a turn's ribbons, a box); the window's mouse; its keys
+    by the window's table (`Context::Book`, and while an OK box shows over it the box's
+    `Context::Message`; `h3_map_view::book::scan_of` back to the original's scan code); its boxes
+    the hero screen's (`crate::hero::told_box`); the cursor the book's (`crdeflt.def` frame 1 over
+    an item, 0 elsewhere: `Dialog::cursor_frame`), the default arrow under an OK box, none under
+    a held box. `Answer::Cast` closes it with the report's `closed on spell <n>, not cast`.
+  - **The hero screen** (`hero_play::HeroScreen`, so the army dialog's and the meeting's
+    portraits' screens too): opened `with_spell_book(session's memory)`; the Spell Book's
+    `Opening::Book` asks `Session::book` (polled by `HeroScreen::tick`, a press or a key before
+    the answer drops it), then `open_book` (kind 2); the book's keys by the same table; the memory
+    given back at every close (Exit, Dismiss, an error).
+- **Played:** `clients/map/games/book.window.txt` on `book-poor`'s map with `--drawn-cursor`: C
+  opens the cast button's book over the map (adventure, all schools, page 0), Fly's hint, the
+  fire tab and all schools again, Dimension Door over the 10 points (GENRLTXT 207's box, Enter),
+  C the combat bookmark, Right its second page, A the adventure one, Summon Boat paid (the book
+  closed on spell 0, nothing cast); C again (adventure, all schools, page 0), the fire tab,
+  Escape; the hero list's slot's screen, its Spell Book (the book on the adventure fire tab the
+  cast button's left: the one memory), the combat bookmark, Magic Arrow's text with its picture
+  and its damage line (an OK box, Enter), the book's close, Exit. 61 of 61 frames read back
+  exact, 61 of 61 changes the headless loop's (73 of 73 made afresh the same).
+- **Left:** the cast itself (`MCL-STUB-107`, T5f); the memory's link with the battles' book
+  (`MCL-STUB-108`); a book asked of a server played only by `play`'s test (`Session::book` polled).

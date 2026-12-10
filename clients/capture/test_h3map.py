@@ -817,6 +817,24 @@ class EngineBinaries(unittest.TestCase):
         self.assertEqual(ours.call_count, 2)
         self.assertEqual((failed, broken), (2, 2))
 
+    def test_drawn_passes_by_a_sequence_not_drawn_yet(self):
+        # E24 M7 T6c2: `drawn = false` (recorded before the viewer draws it) neither drawn nor
+        # failed, the others as before.
+        with contextlib.ExitStack() as stack:
+            for patch in self.sequences():
+                stack.enter_context(patch)
+            seq = self.tmp / "seq.toml"
+            seq.write_text(seq.read_text().replace('id = "one"\n', 'id = "one"\ndrawn = false\n'))
+            stack.enter_context(mock.patch.object(h3map, "check_engine"))
+            stack.enter_context(mock.patch.object(h3map, "scripted", return_value=[]))
+            ours = stack.enter_context(mock.patch.object(
+                h3map, "ours_frames", side_effect=FileNotFoundError("h3")))
+            said = stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+            failed, broken = h3map.drawn_sequences([], self.tmp / "out", False)
+        self.assertEqual(ours.call_count, 1)
+        self.assertEqual((failed, broken), (1, 1))
+        self.assertIn("sequences/one: not drawn yet", said.getvalue())
+
 
 class KeptTexts(unittest.TestCase):
     """R6-11: what `h3lod.label` keeps between labels is what `h3-map-view`'s `tests/texts.rs`

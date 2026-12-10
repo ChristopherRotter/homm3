@@ -31,8 +31,8 @@ use crate::clock::ChatLine;
 use crate::finds::HeroShown;
 use crate::live::{Buttons, Stack};
 use crate::reach::{
-    AnswerAsked, BattleAsked, Closing, Fought, HeroAsked, LevelAsked, Reach, RevisitAsked, Stand,
-    ThievesAsked, TownAsked, WalkAsked,
+    AnswerAsked, BattleAsked, BookAsked, Closing, Fought, HeroAsked, LevelAsked, Reach,
+    RevisitAsked, Stand, ThievesAsked, TownAsked, WalkAsked,
 };
 use crate::sound::Cue;
 use crate::timeline::{
@@ -342,6 +342,23 @@ impl Replay {
     pub fn close_hero(&mut self, t: u32, closing: Option<Closing>) {
         let at = closing.as_ref().map(|c| c.at);
         self.each(|l| l.close_hero(t, closing.clone()));
+        if let Some(at) = at {
+            self.again_from(at.max(1));
+        }
+    }
+
+    /// The spell book asked of the host as far as the loop ran (E24 M6 T5c2,
+    /// [`Loop::book_asked`]).
+    #[must_use]
+    pub fn book_asked(&self) -> Option<BookAsked> {
+        self.l.book_asked()
+    }
+
+    /// The spell book asked at `t` closed by the host (E24 M6 T5c2, [`Loop::close_book`]), the
+    /// loop run again from the latest change kept before the close as after a dialog's.
+    pub fn close_book(&mut self, t: u32, closing: Option<Closing>) {
+        let at = closing.as_ref().map(|c| c.at);
+        self.each(|l| l.close_book(t, closing.clone()));
         if let Some(at) = at {
             self.again_from(at.max(1));
         }

@@ -100,6 +100,17 @@ pub fn key_of(scan: u8) -> Option<book::Key> {
     SCANS.iter().find(|&&(s, _)| s == scan).map(|&(_, k)| k)
 }
 
+/// The original's scan code of the book's key `key` (E24 M6 T5c2: play's keys come by the table's
+/// commands, `crate::keys::Command::Book`): the first of [`SCANS`] that gives it, Escape for the
+/// close.
+#[must_use]
+pub fn scan_of(key: book::Key) -> u8 {
+    SCANS
+        .iter()
+        .find(|&&(_, k)| k == key)
+        .map_or(ESCAPE, |&(s, _)| s)
+}
+
 /// The book's facts of a hero: the hero as `h3_ui::book` shows it and each damage spell's damage
 /// (the engine's, by handle).
 #[derive(Debug, Clone, PartialEq, Eq)]

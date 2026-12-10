@@ -27,7 +27,7 @@ use h3_map::writer::{
     GARRISON_OBJECT, GivenTile, Guards, Hero, HeroArtifacts, Map, MapObject, Message, Monster,
     ObjectTemplate, OwnedBody, OwnedObject, PANDORA_OBJECT, Patch, Pile, Player, RewardBody,
     RewardObject, RiverKind, Road, RoadKind, SHRINE_OBJECTS, Teams, Terrain, TimedEvent, Town,
-    TownBuildings, Underground, VERTICAL_GARRISON_OBJECT, WITCH_HUT_OBJECT,
+    TownBuildings, TownEvent, Underground, VERTICAL_GARRISON_OBJECT, WITCH_HUT_OBJECT,
 };
 
 use serde::Deserialize;
@@ -751,6 +751,64 @@ pub struct TownSpec {
     /// with them the town's buildings are chosen ones as with `bits`.
     #[serde(default)]
     pub forbidden: Vec<u8>,
+    /// Its events (E24 M7 T6c2, design-m7 §7.45: the town events' boxes at their owner's turn
+    /// start), in the town's order; with them the town is written as the writer's town of any
+    /// kind, as a named one.
+    #[serde(default)]
+    pub events: Vec<TownEventSpec>,
+}
+
+/// A town's event (E24 M7 T6c2): a timed event of the map's kind ([`EventSpec`]: its text, the
+/// resources, the colours and the day; once, for humans) and what it adds to the town when it
+/// fires: buildings by the map's bits (`docs/formats/h3m.md`, "Town buildings", 0 to 47) and
+/// creatures by dwelling level.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TownEventSpec {
+    /// The text its box shows (empty: none).
+    #[serde(default)]
+    pub message: String,
+    /// The resources it gives (negative: takes), in the original's order (wood … gold).
+    #[serde(default)]
+    pub resources: [i32; 7],
+    /// The colours it fires for (0 Red … 7 Pink).
+    pub players: Vec<u8>,
+    /// The game's day it fires on (1 the first).
+    pub day: u16,
+    /// The map's building bits it builds.
+    #[serde(default)]
+    pub bits: Vec<u8>,
+    /// The creatures it adds by dwelling level, levels 1 to 7.
+    #[serde(default)]
+    pub creatures: [u16; 7],
+}
+
+impl TownEventSpec {
+    /// The writer's town event.
+    ///
+    /// # Errors
+    /// As [`EventSpec::writer`]'s, or a building bit past 47.
+    fn writer(&self) -> Result<TownEvent, String> {
+        let event = EventSpec {
+            message: self.message.clone(),
+            resources: self.resources,
+            players: self.players.clone(),
+            day: self.day,
+        }
+        .writer()?;
+        let mut buildings = [0u8; 6];
+        for &bit in &self.bits {
+            let byte = buildings
+                .get_mut(usize::from(bit / 8))
+                .ok_or_else(|| format!("a town event's building bit {bit} past 47"))?;
+            *byte |= 1 << (bit % 8);
+        }
+        Ok(TownEvent {
+            event,
+            buildings,
+            creatures: self.creatures,
+        })
+    }
 }
 
 impl TownSpec {
@@ -1280,13 +1338,22 @@ impl Situation {
                 tight_formation: false,
                 buildings: t.writer_buildings(),
             };
-            // A town named by the map (E24 M4 T3b1) is the writer's town of any kind.
-            heroes.push(match &t.name {
-                Some(name) => MapObject::AnyTown(AnyTown {
-                    name: Some(name.clone()),
+            // A town named by the map (E24 M4 T3b1) or with events (E24 M7 T6c2) is the
+            // writer's town of any kind.
+            let events = t
+                .events
+                .iter()
+                .map(TownEventSpec::writer)
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|e| format!("town at {:?}: {e}", t.at))?;
+            heroes.push(if t.name.is_some() || !events.is_empty() {
+                MapObject::AnyTown(AnyTown {
+                    name: t.name.clone(),
+                    events,
                     ..AnyTown::from(&town)
-                }),
-                None => MapObject::Town(town),
+                })
+            } else {
+                MapObject::Town(town)
             });
         }
         heroes.extend(bodied);

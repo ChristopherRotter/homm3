@@ -1,0 +1,16 @@
+# `seq-seat` with a town event of Blue's on the first day (E24 M7 T6c2, design-m7 §7.45;
+# clients/map/sequences.toml `seat-town-event`): after the map's timed event's box at Blue's start,
+# the town event's message box (a loss past what Blue holds, a loss within it, a gain), its
+# buildings' box (six, an upgraded dwelling among them) and its creatures' box (a count of one, an
+# upgraded creature; level 3's lost, no dwelling).
+size = 36
+terrain = "grass"
+heroes = [{ at = [4, 4], class = 2 }, { at = [30, 30], owner = 1 }]
+towns = [
+    { at = [8, 3], faction = 0, owner = 0, buildings = "fort" },
+    { at = [26, 31], faction = 1, owner = 1, buildings = "fort", bits = [3], events = [
+        { message = "A town event.", resources = [-30, -5, 0, 0, 0, 0, 1000], players = [1], day = 1, bits = [6, 7, 8, 22, 25, 32], creatures = [5, 1, 3, 2, 0, 0, 0] },
+    ] },
+]
+view = [14, 0, 0]
+events = [{ message = "A hot seat's timed event.", resources = [0, 0, 0, 0, 0, 0, 500], players = [1], day = 1 }]

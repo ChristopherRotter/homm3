@@ -155,8 +155,8 @@ use crate::notice::Notice;
 use crate::panels;
 use crate::picks::Picks;
 use crate::reach::{
-    AnswerAsked, AnswerKey, BattleAsked, Closing, Fought, HeroAsked, Hosted, LevelAsked, Pick,
-    Reach, RevisitAsked, Stand, ThievesAsked, TownAfter, TownAsked, TownOpened, WalkAsked,
+    AnswerAsked, AnswerKey, BattleAsked, BookAsked, Closing, Fought, HeroAsked, Hosted, LevelAsked,
+    Pick, Reach, RevisitAsked, Stand, ThievesAsked, TownAfter, TownAsked, TownOpened, WalkAsked,
 };
 use crate::scene::ViewAt;
 use crate::sequence::{DEFAULT_COMPUTER_SPEED, DEFAULT_HERO_SPEED, DEFAULT_SCROLL_SPEED};
@@ -2244,6 +2244,9 @@ pub struct Loop {
     /// The hero screen asked of the host (E24 M6 T3c1b: [`Hosted::heroes`]); none since
     /// [`Loop::close_hero`].
     hero_asked: Option<HeroAsked>,
+    /// The spell book asked of the host (E24 M6 T5c2: [`Hosted::books`]); none since
+    /// [`Loop::close_book`].
+    book_asked: Option<BookAsked>,
     /// The Thieves' Guild's window asked of the host (E24 M7 T6b4: [`Hosted::thieves`]); none
     /// since [`Loop::close_thieves`].
     thieves_asked: Option<ThievesAsked>,
@@ -3030,6 +3033,7 @@ impl Loop {
             dialog_asked: None,
             town_asked: None,
             hero_asked: None,
+            book_asked: None,
             thieves_asked: None,
             entered: None,
             boxed: None,
@@ -3322,6 +3326,23 @@ impl Loop {
         }
     }
 
+    /// The spell book asked of the host (E24 M6 T5c2, design-m6 §6.22): in play with
+    /// [`Hosted::books`], by the cast button or its hotkey C with a hero selected; the map under it
+    /// runs the tick alone until [`Loop::close_book`].
+    #[must_use]
+    pub fn book_asked(&self) -> Option<BookAsked> {
+        self.book_asked
+    }
+
+    /// The spell book asked at `t` closed by the host (E24 M6 T5c2): as the hero screen's
+    /// ([`Loop::close_hero`]).
+    pub fn close_book(&mut self, t: u32, closing: Option<Closing>) {
+        self.hosted_closed(t, closing);
+        if self.book_asked.is_some_and(|a| a.at == t) {
+            self.book_asked = None;
+        }
+    }
+
     /// The Thieves' Guild's window asked of the host (E24 M7 T6b4, design-m7 §7.44): in play with
     /// [`Hosted::thieves`], at a Den of Thieves' box's close; the map under it runs the tick alone
     /// until [`Loop::close_thieves`].
@@ -3359,6 +3380,7 @@ impl Loop {
             // entry asks it inside its walk's end, whose idle step at that millisecond runs).
             || self.town_asked.is_some_and(|a| a.at < t)
             || self.hero_asked.is_some_and(|a| a.at < t)
+            || self.book_asked.is_some_and(|a| a.at < t)
             || self.thieves_asked.as_ref().is_some_and(|a| a.at < t)
             || self.window_open
             || self.host.as_ref().is_some_and(|h| {
@@ -7630,9 +7652,20 @@ impl Loop {
     /// MCL-Q22), the view drawn and shown with the objects' step when due (`view_show_step`), the
     /// adventure cursor; then the spell book, modal ([`Loop::book_act`]; its screens are M5's).
     /// Not built past the casts a recording gives ([`Start::casts`]); live (the window) nothing,
-    /// in play since E24 M5 T4c the spell book's notice ([`Loop::screen`]).
+    /// in play since E24 M5 T4c the spell book's notice ([`Loop::screen`]). Since E24 M6 T5c2
+    /// (design-m6 §6.22) in play with a host that takes it ([`Hosted::books`]) the book asked of
+    /// it ([`Loop::book_asked`]) after the opening's steps, unless the host closed the one asked
+    /// at `t` already; with no hero selected nothing (0x41C31D: the command's end).
     fn cast_open(&mut self, t: u32) -> Result<(), Unplayable> {
-        if self.live || self.next_cast >= self.casts.len() {
+        let hosted = self.live && self.host.as_ref().is_some_and(|h| h.books);
+        if hosted {
+            let Some(place) = self.selected_hero() else {
+                return Ok(());
+            };
+            if !self.host.as_ref().is_some_and(|h| h.closed.contains(&t)) {
+                self.book_asked.get_or_insert(BookAsked { at: t, place });
+            }
+        } else if self.live || self.next_cast >= self.casts.len() {
             return self.screen(Unplayable::Command(panels::id::CAST), Notice::Book);
         }
         if !self.lifted {
@@ -7641,7 +7674,8 @@ impl Loop {
         self.draw(t);
         self.step_objects(t);
         self.set_cursor(CURSOR_TYPE, self.rules.arrow);
-        self.book = true;
+        // A recording's book until its cast's click ([`Loop::book_act`]); a hosted one the host's.
+        self.book = !hosted;
         Ok(())
     }
 

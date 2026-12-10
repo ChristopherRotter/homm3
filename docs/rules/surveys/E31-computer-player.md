@@ -1412,7 +1412,8 @@ empty slots), and `adventure_battle`'s test of both sides' human flags (0x4AD500
 the attacker's alone (0x4AE281). The engine starts the battle inside the move, so the policy gives
 the split as the hero's merges and splits and the formation before the move whose stretch ends in
 the battle (CPU-ANS-012, the walk's armed phase), reading the defending side from the state as the
-move would meet it (a siege's visitor without the garrison's merge: AI-STUB-40). The retreat
+move would meet it (a siege's visitor after the garrison's merge, TWN-SIE-002: the engine's
+`merged_visitor` since E31 T6a, AI-STUB-40 lifted). The retreat
 test's facts (0x41E570, 0x41E626 to 0x41E81E) go to the battle's setup for a computer side's hero
 (CPU-ANS-011, GAM-BAT-015), computed from the state at the battle (the record is the memory's).
 
@@ -2009,7 +2010,8 @@ artifacts between the town's visitor and its garrison hero (`ai_heroes_artifact_
 both ways at 0x5258EC, 0x5258F5); the human's town screen has no such exchange (its two portraits
 swap the heroes and their armies, the RoE manual's page 54 (https://heroes.shoutwiki.com/wiki/Restoration_of_Erathia_Manual_Page_54);
 `town_garrison_click` modes 7 to 9; the HD Mod added one). The user (AI-Q50): an asymmetry row, the town lane's (its inbox, 2026-12-03); until it
-decides the policy plays as a human and does not exchange (AI-STUB-36).
+decides the policy plays as a human and does not exchange (AI-STUB-36). Decided (E09 T89a):
+TWN-ROW-006 under `TWN-QUIRK-40`'s flag (`faithful` on); ported at E31 T6a (CPU-TWN-026).
 
 **A twelfth rule** (E31 T4b): at a meeting with an ally's hero (E10's teams; GAM-TEM-003)
 `ai_meeting` 0x525DC0 exchanges as with its own hero, both ways: the visitor of the larger primary

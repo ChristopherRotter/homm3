@@ -65,18 +65,20 @@ use h3_map_view::timeline::{
 };
 use h3_map_view::town::{played, visit};
 use h3_protocol::wire::game::{
-    Answer as WireAnswer, ArenaChoice, ArmyStack, ChestChoice, ChoiceKind, Consent, Decision,
-    GameCommand, GameEvent, GameObservation, HeroFacts, HireTarget, Moves, Pos as WirePos,
-    SchoolChoice, SkillOffer, TownCommand, TownOffer,
+    Answer as WireAnswer, ArenaChoice, ArmyStack, BookSpell, ChestChoice, ChoiceKind, Consent,
+    Decision, GameCommand, GameEvent, GameObservation, HeroFacts, HireTarget, Moves,
+    Pos as WirePos, SchoolChoice, SkillOffer, TownCommand, TownOffer,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, CursorImage, Event, Key, ReadBack, Window};
+use h3_ui::book::Memory as BookMemory;
 use h3_ui::clock::Clock;
 use h3_ui::keys::Window as Own;
 
 use crate::army_play;
 use crate::audio::{Library, Player};
 use crate::battles::{self, Battles};
+use crate::book_play;
 use crate::dialogs::{self, Closed, Dialog, Graphics, Settings};
 use crate::files;
 use crate::hero_play;
@@ -463,6 +465,26 @@ pub(crate) trait Session {
     fn offer(&mut self, _town: u16) -> Result<Option<Option<TownOffer>>, String> {
         Ok(Some(None))
     }
+    /// The spells in the book of the viewer's hero `hero` now (`GameQuery::Book`, E24 M6 T5c2,
+    /// design-m6 §6.22: the cast button's book and the hero screen's Spell Book), each at its
+    /// mastery and cost on the hero's ground; none for a hero not its own, or without a host
+    /// (each source but play's). Asked without waiting, as [`Session::moves`]: none outside while
+    /// its answer has not come.
+    ///
+    /// # Errors
+    /// The session's.
+    fn book(&mut self, _hero: u16) -> Result<Option<Option<Vec<BookSpell>>>, String> {
+        Ok(Some(None))
+    }
+    /// The spell book's memory as the last book on the map left it (E24 M6 T5c2, design-m6
+    /// §6.22: the original's one 0x684B40, shared by the cast button's book and the hero
+    /// screens'); none before the first book, or without a host (each source but play's).
+    fn book_memory(&self) -> Option<BookMemory> {
+        None
+    }
+    /// The spell book's memory now `memory`, kept for the next book on the map (E24 M6 T5c2);
+    /// nothing kept without a host.
+    fn keep_book(&mut self, _memory: BookMemory) {}
     /// The events the viewer was told of its last command, in order (E24 M7 T3a2: the town
     /// screen's visit's boxes, an `Open`'s or a hero's entry's walk's); none (each source but
     /// play's).
@@ -1637,6 +1659,9 @@ pub(crate) fn window(
             towns: town_tables.is_some(),
             // The hero screen hosted (E24 M6 T3c1b, `crate::hero_play`; `MCL-STUB-7` narrowed).
             heroes: army_sources.is_some(),
+            // The cast button's spell book hosted (E24 M6 T5c2, `crate::book_play`; `MCL-STUB-7`
+            // narrowed).
+            books: army_sources.is_some(),
             // A Den of Thieves' window hosted (E24 M7 T6b4, `crate::thieves_play`; `MCL-STUB-7`
             // narrowed).
             thieves: town_tables.is_some() && army_sources.is_some(),
@@ -2745,6 +2770,7 @@ pub(crate) fn window(
                 player: s.colour(),
                 bugs: options.bugs,
                 waiting: asked.waiting,
+                keys: &keys,
             };
             let opened = hero
                 .ok_or_else(|| format!("no hero of the viewer's at row {}", asked.place))
@@ -2845,6 +2871,118 @@ pub(crate) fn window(
                     lines.push(format!("{t} ms: the hero screen did not open: {why}"));
                     hosted(&mut start).closed.push(t);
                     replay.close_hero(t, None);
+                }
+            }
+            continue;
+        }
+        // The cast button's spell book asked (E24 M6 T5c2, design-m6 §6.22; `MCL-STUB-7`
+        // narrowed): the cast button or C with a hero selected, the hero lifted and the view shown
+        // by the timeline. The book hosted over the map, still under it (`crate::book_play`,
+        // `crate::dialogs::host`), its facts the engine's (`Session::book`), its memory the
+        // session's; then told closed: the map's whole update, as after the hero screen.
+        if let Some(s) = session.as_deref_mut()
+            && let Some(asked) = replay.book_asked()
+            && asked.at <= clock.ms(win.ticks_ns())
+            && let Some((battle_tables, manifest)) = &army_sources
+        {
+            let t = asked.at;
+            let hero = s
+                .view()
+                .as_ref()
+                .and_then(|view| h3_map_view::hero::listed(view, asked.place));
+            let fixed = hero_play::Fixed {
+                layout: &layout,
+                archives: &archives,
+                tables: battle_tables,
+                art: &tables.map,
+                catalogue: &tables.texts,
+                manifest,
+                visitors: &[],
+                sod: sod_map(&*s),
+                no_dismiss: false,
+                player: s.colour(),
+                bugs: options.bugs,
+                waiting: false,
+                keys: &keys,
+            };
+            let opened = hero
+                .ok_or_else(|| format!("no hero of the viewer's at row {}", asked.place))
+                .and_then(|hero| book_play::Hosted::open(&mut *s, fixed, hero));
+            match opened {
+                Ok(mut dialog) => {
+                    let map = dialogs::Map {
+                        painter: &mut painter,
+                        replay: &mut replay,
+                        clock: &clock,
+                        frame: look.frame,
+                        hardware: look.hardware().then_some(&mut hw),
+                        bugs: options.bugs,
+                    };
+                    // The map's cues and the focus as under the host's dialogs.
+                    let mut serve = |replay: &mut Replay,
+                                     ms: u32,
+                                     first: Vec<sound::Cue>,
+                                     focus: &[bool]|
+                     -> Result<(), String> {
+                        dialogs::follow_focus(focus, &mut focused, |on| {
+                            if let Some((library, player)) = &mut *audio {
+                                player.focus(library, on, &mut lines);
+                            }
+                        });
+                        let Some((library, player)) = &mut *audio else {
+                            return Ok(());
+                        };
+                        for cue in first {
+                            player.cue(library, ms, &cue, &mut lines);
+                        }
+                        for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
+                            player.cue(library, t, &cue, &mut lines);
+                            if options.cues.is_some() {
+                                cue_lines.push(format!("{ms} {}", sound::line(t, &cue)));
+                            }
+                        }
+                        player.service(library, &mut lines);
+                        Ok(())
+                    };
+                    let stop = stop_ns.map(|s| started.saturating_add(s));
+                    let run = dialogs::host(&mut *win, &mut dialog, map, mouse, stop, &mut serve)?;
+                    lines.extend(dialog.report().into_iter().map(|l| format!("{t} ms: {l}")));
+                    drop(dialog);
+                    lines.push(format!(
+                        "{t} ms: the spell book hosted, {} frames shown, {}",
+                        run.frames,
+                        if run.closed.is_some() {
+                            "closed"
+                        } else {
+                            "not closed"
+                        }
+                    ));
+                    mouse = run.pointer.or(mouse);
+                    if run.quit {
+                        end = End::Quit;
+                        break 'run;
+                    }
+                    let closing = Closing {
+                        at: clock.ms(win.ticks_ns()),
+                        point: mouse.unwrap_or(OFF),
+                        told: None,
+                        select: None,
+                        after: None,
+                    };
+                    let host = hosted(&mut start);
+                    host.closed.push(t);
+                    host.closes.push((t, closing.clone()));
+                    replay.close_book(t, Some(closing));
+                    mouse_again = true;
+                    maker.recycle(next.take());
+                    texture.held = None;
+                    hw = None;
+                    after_battle = true;
+                }
+                Err(why) => {
+                    lines.push(format!("{t} ms: the spell book did not open: {why}"));
+                    hosted(&mut start).closed.push(t);
+                    replay.close_book(t, None);
                 }
             }
             continue;
@@ -3141,6 +3279,7 @@ pub(crate) fn window(
                             player,
                             bugs: options.bugs,
                             waiting: false,
+                            keys: &keys,
                         };
                         let fixed = army_play::Fixed {
                             layout: &layout,
@@ -3185,6 +3324,7 @@ pub(crate) fn window(
                             player,
                             bugs: options.bugs,
                             waiting: false,
+                            keys: &keys,
                         };
                         meeting_play::Hosted::open(&mut *s, fixed)
                             .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
