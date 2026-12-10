@@ -779,7 +779,7 @@ fn planned(turn: Turn, plans: &[(HeroId, Plan)]) -> Memory {
 fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let empty = Memory::new();
     assert_eq!(empty, Memory::default());
-    assert_eq!(empty.encode(), [17, 0, 0, 0, 0, 0, 0, 0, 0]);
+    assert_eq!(empty.encode(), [18, 0, 0, 0, 0, 0, 0, 0, 0]);
     let turn = Turn {
         day: 0x0102_0304,
         pass: Pass::Second,
@@ -801,7 +801,7 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let full = planned(turn.clone(), &sample_plans());
     let bytes = full.encode();
     let frame: [u8; 26] = [
-        17, 0, 0, 0, 1, 4, 3, 2, 1, 3, 1, 1, 6, 5, 1, 8, 7, 1, 2, 0, 0, 0, 1, 0, 3, 2,
+        18, 0, 0, 0, 1, 4, 3, 2, 1, 3, 1, 1, 6, 5, 1, 8, 7, 1, 2, 0, 0, 0, 1, 0, 3, 2,
     ];
     // ... the artifacts' mean, the Grail target (its tag, column, row and level) and the Obelisk
     // count it was computed at (CPU-STA-009), the heroes' values ...
@@ -896,7 +896,7 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let mut other = bytes;
     other[0] = 1;
     assert_eq!(Memory::decode(&other), Err(MemoryError::Version(1)));
-    assert_eq!(MEMORY_ENCODING_VERSION, 17);
+    assert_eq!(MEMORY_ENCODING_VERSION, 18);
     // A fold of the start: its searches and its place.
     let folding = holding(Turn {
         pass: Pass::Start,
@@ -970,7 +970,9 @@ proptest! {
                 (HeroId::new(hero), Plan { destination, beyond, must_go })
             })
             .collect();
+        let grail = turn.as_ref().map(|turn| (turn.record.grail.target, turn.record.grail.visited));
         let memory = turn.map_or_else(Memory::new, |turn| planned(turn, &plans));
+        prop_assert_eq!(memory.grail(), grail);
         prop_assert_eq!(Memory::decode(&memory.encode()), Ok(memory.clone()));
         let mut prefixed = MEMORY_ENCODING_VERSION.to_le_bytes().to_vec();
         prefixed.extend_from_slice(&bytes);

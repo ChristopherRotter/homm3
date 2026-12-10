@@ -20,8 +20,8 @@
 //! the target cleared by a dig the engine refused. A computer's dig is `{"event": "dig", "hero":
 //! type, "at": [x, y, level], "found": whether it took the Grail}`; the Grail's building is the
 //! town command's `command` event (`TownCommand::Build`) and its original id 26 in the end's
-//! `built`. The policy keeps its record private (`crates/h3-game/src/computer/`), so the Grail is
-//! read from the memory's canonical encoding ([`grail_of`]) after each `choose`: the start's is
+//! `built`. The policy keeps its record private (`crates/h3-game/src/computer/`); the Grail is
+//! read through [`Memory::grail`] ([`grail_of`]) after each `choose`: the start's is
 //! the record after the turn's first call (its first command), the same as the start computed
 //! unless that call's walk had a dig refused.
 
@@ -106,7 +106,7 @@ pub fn run(options: &TraceOptions) -> Result<String, String> {
             let command = if computer {
                 let i = usize::from(index);
                 let command = choose(&state, &rules, player, &mut memories[i], &mut streams[i]);
-                let grail = grail_of(&memories[i])?;
+                let grail = grail_of(&memories[i]);
                 let events = memories[i].take_record();
                 // A refresh opens the call it happens in (the walk's visit or dug phase resumed).
                 if !events
@@ -171,80 +171,12 @@ struct Grail {
     visited: u8,
 }
 
-/// The memory encoding [`grail_of`] reads: a new version may move the record's Grail.
-const GRAIL_ENCODING: u32 = 17;
-
-/// The Grail of the record `memory` holds (none before its first turn), read from its canonical
-/// encoding ([`Memory::encode`], version [`GRAIL_ENCODING`]): past the turn's day, pass, flag,
-/// hero sent out, visit and heroes done, the record's Eye value, reserve, means, demand, rate's
-/// row, mean weight and artifacts' mean, the Grail target (a tag, then the column and row u16 and
-/// the level u8) and the Obelisk count (u8).
-fn grail_of(memory: &Memory) -> Result<Option<Grail>, String> {
-    let bytes = memory.encode();
-    let mut cursor = Cursor(&bytes);
-    let version = cursor.word()?;
-    if version != GRAIL_ENCODING {
-        return Err(format!(
-            "the memory's encoding is v{version}; `h3 ai trace` reads its Grail at \
-             v{GRAIL_ENCODING} (trace.rs, `grail_of`)"
-        ));
-    }
-    if cursor.byte()? == 0 {
-        return Ok(None);
-    }
-    cursor.skip(4 + 1 + 1)?;
-    if cursor.byte()? != 0 {
-        cursor.skip(2)?;
-    }
-    if cursor.byte()? != 0 {
-        cursor.skip(3)?;
-    }
-    let asleep = cursor.word()?;
-    cursor.skip(asleep.saturating_mul(2).saturating_add(4))?;
-    let resources = cursor.word()?;
-    cursor.skip(resources.saturating_mul(12).saturating_add(1 + 4 + 4))?;
-    let target = if cursor.byte()? == 0 {
-        None
-    } else {
-        let (x, y) = (cursor.half()?, cursor.half()?);
-        Some(Pos::new(x, y, cursor.byte()?))
-    };
-    let visited = cursor.byte()?;
-    Ok(Some(Grail { target, visited }))
-}
-
-/// The bytes of an encoding still to read, little-endian.
-struct Cursor<'a>(&'a [u8]);
-
-impl Cursor<'_> {
-    /// The next `n` bytes.
-    fn take(&mut self, n: u32) -> Result<&[u8], String> {
-        let n = usize::try_from(n).unwrap_or(usize::MAX);
-        if n > self.0.len() {
-            return Err(String::from("the memory's encoding ends early"));
-        }
-        let (taken, rest) = self.0.split_at(n);
-        self.0 = rest;
-        Ok(taken)
-    }
-
-    fn skip(&mut self, n: u32) -> Result<(), String> {
-        self.take(n).map(|_| ())
-    }
-
-    fn byte(&mut self) -> Result<u8, String> {
-        Ok(self.take(1)?[0])
-    }
-
-    fn half(&mut self) -> Result<u16, String> {
-        let b = self.take(2)?;
-        Ok(u16::from_le_bytes([b[0], b[1]]))
-    }
-
-    fn word(&mut self) -> Result<u32, String> {
-        let b = self.take(4)?;
-        Ok(u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
-    }
+/// The Grail of the record `memory` holds (none before its first turn): the policy's read for
+/// tools, [`Memory::grail`].
+fn grail_of(memory: &Memory) -> Option<Grail> {
+    memory
+        .grail()
+        .map(|(target, visited)| Grail { target, visited })
 }
 
 /// The turn after a call of its player that did not start it: the record's Grail `now` compared
@@ -968,42 +900,11 @@ pub fn f64_bits(x: SignedX87) -> u64 {
 mod tests {
     use super::*;
 
-    /// E31 T5h: the record's Grail read from a memory's canonical encoding (v17, written by hand:
-    /// a turn with one hero done and a record whose Grail target is (12, 34) at one Obelisk), and
-    /// none from a memory before its first turn. A new encoding version fails here first.
+    /// E31 T5h: the record's Grail read through the policy's accessor ([`Memory::grail`], whose
+    /// own test is `h3-game`'s memory round trip): none from a memory before its first turn.
     #[test]
-    fn the_record_s_grail_is_read_from_the_memory_s_encoding() {
-        assert_eq!(grail_of(&Memory::new()), Ok(None));
-        let mut bytes = Vec::new();
-        bytes.extend_from_slice(&GRAIL_ENCODING.to_le_bytes());
-        bytes.push(1);
-        bytes.extend_from_slice(&3_u32.to_le_bytes());
-        bytes.extend_from_slice(&[1, 1, 0, 0]);
-        bytes.extend_from_slice(&1_u32.to_le_bytes());
-        bytes.extend_from_slice(&5_u16.to_le_bytes());
-        bytes.extend_from_slice(&0_i32.to_le_bytes());
-        bytes.extend_from_slice(&7_u32.to_le_bytes());
-        bytes.extend_from_slice(&[0; 7 * 3 * 4]);
-        bytes.push(1);
-        bytes.extend_from_slice(&[0; 8]);
-        bytes.push(1);
-        bytes.extend_from_slice(&12_u16.to_le_bytes());
-        bytes.extend_from_slice(&34_u16.to_le_bytes());
-        bytes.extend_from_slice(&[0, 1]);
-        // The record's heroes, threats and towns (empty); the frame: no selection, an empty
-        // overlay, no walk, errand or fold, no marks of either day; no kept plan.
-        bytes.extend_from_slice(&[0; 3 * 4]);
-        bytes.extend_from_slice(&[0; 1 + 4 + 3]);
-        bytes.extend_from_slice(&[0; 3 * 4]);
-        let memory = Memory::decode(&bytes).expect("a v17 memory");
-        assert_eq!(memory.encode(), bytes);
-        assert_eq!(
-            grail_of(&memory),
-            Ok(Some(Grail {
-                target: Some(Pos::new(12, 34, 0)),
-                visited: 1
-            }))
-        );
+    fn the_record_s_grail_is_read_through_the_memory() {
+        assert_eq!(grail_of(&Memory::new()), None);
     }
 
     /// E31 T5h: a call's Grail against the last printed: an Obelisk's refresh (the count
