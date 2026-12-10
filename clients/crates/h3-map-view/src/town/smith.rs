@@ -110,32 +110,36 @@ pub struct Machine {
 /// battle's asset tables `tables`; none for a building that sells none.
 #[must_use]
 pub fn machine(rules: &GameRuleset, tables: &Tables, faction: u16, building: u8) -> Option<Machine> {
-    let record = rules
-        .towns()
-        .town(h3_content::FactionId::from_raw(faction))?;
-    let artifact = record
-        .buildings
-        .iter()
-        .find(|b| b.original_id == Some(building))?
-        .war_machine?;
     let core = rules.core();
-    let handle = core.artifact(artifact)?.war_machine?;
-    let info = core.creature(handle)?;
-    let entry = core
-        .creature_key(handle)
-        .and_then(|key| tables.creatures.get(key.as_str()))?;
     let gold = ResourceId::from_raw(GOLD);
-    let price = info
-        .cost
-        .iter()
-        .find(|(resource, _)| *resource == gold)
-        .map_or(0, |&(_, n)| i32::try_from(n).unwrap_or(i32::MAX));
-    Some(Machine {
-        creature: entry.original,
-        def: entry.def.clone(),
-        artifact: u32::from(artifact.raw()),
-        price,
-    })
+    rules
+        .towns()
+        .town(h3_content::FactionId::from_raw(faction))
+        .and_then(|record| record.buildings.iter().find(|b| b.original_id == Some(building)))
+        .and_then(|b| b.war_machine)
+        .and_then(|artifact| {
+            core.artifact(artifact)
+                .and_then(|a| a.war_machine)
+                .map(|handle| (artifact, handle))
+        })
+        .and_then(|(artifact, handle)| {
+            let entry = core
+                .creature_key(handle)
+                .and_then(|key| tables.creatures.get(key.as_str()));
+            core.creature(handle).zip(entry).map(|(info, entry)| {
+                let price = info
+                    .cost
+                    .iter()
+                    .find(|(resource, _)| *resource == gold)
+                    .map_or(0, |&(_, n)| i32::try_from(n).unwrap_or(i32::MAX));
+                Machine {
+                    creature: entry.original,
+                    def: entry.def.clone(),
+                    artifact: u32::from(artifact.raw()),
+                    price,
+                }
+            })
+        })
 }
 
 /// What the dialog reads: the viewing player (the colours), the machine, Buy enabled.

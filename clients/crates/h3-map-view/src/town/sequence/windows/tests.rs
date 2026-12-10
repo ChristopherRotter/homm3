@@ -7,6 +7,7 @@ use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
 use h3_ui::ui::{Dialog, Item};
 
+use crate::garrison::Bar;
 use crate::town::dwelling::TownCreatures;
 use crate::town::fort::Creature;
 use crate::town::hover::{ClickMap, Facts, Side};
@@ -57,6 +58,9 @@ impl Fixture {
             guild: &self.layout.guild,
             icons: "hallcstl.def",
             kingdom: &self.layout.kingdom_bar,
+            smith: &self.layout.smith,
+            transformer: &self.layout.transformer,
+            creature_frame: self.layout.creature_frame,
         }
     }
 }
@@ -629,11 +633,11 @@ fn the_facts_lend_themselves() {
     assert_eq!(fort.facts().rows.len(), 3);
     let guild = guild_facts(false);
     assert_eq!(guild.facts().spell(0, 1), Some(54));
-    assert_eq!(view_ask(9, &[]), Some(Ask::Fort));
-    assert_eq!(view_ask(4, &[]), Some(Ask::Guild));
-    assert_eq!(view_ask(43, &[]), Some(Ask::Hire(43)));
-    assert_eq!(view_ask(19, &[(19, 2)]), Some(Ask::Hire(19)));
-    assert_eq!(view_ask(10, &[]), None);
+    assert_eq!(view_ask(9, (0, false, Bar::Lower), &[]), Some(Ask::Fort));
+    assert_eq!(view_ask(4, (0, false, Bar::Lower), &[]), Some(Ask::Guild));
+    assert_eq!(view_ask(43, (0, false, Bar::Lower), &[]), Some(Ask::Hire(43)));
+    assert_eq!(view_ask(19, (0, false, Bar::Lower), &[(19, 2)]), Some(Ask::Hire(19)));
+    assert_eq!(view_ask(10, (0, false, Bar::Lower), &[]), None);
 }
 
 #[test]

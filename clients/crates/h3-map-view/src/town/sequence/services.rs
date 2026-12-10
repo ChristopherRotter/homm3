@@ -304,10 +304,10 @@ impl<'a> Screen<'a> {
         self.changed(t);
     }
 
-    /// The Transformer's end at `t` by Cancel (`clicked`: by a click): every holding stack back,
-    /// the town the topmost, the screen's selections cleared, the facts after it taken when the
-    /// given army changed, the view drawn again (`town_screen_refresh`), after a click the town's
-    /// hover at the mouse where it moved.
+    /// The Transformer's end at `t` by Cancel's click (its buttons take no key): every holding
+    /// stack back, the town the topmost, the screen's selections cleared, the facts after it taken
+    /// when the given army changed, the view drawn again (`town_screen_refresh`), the town's hover
+    /// at the mouse where it moved.
     ///
     /// # Errors
     /// The given army changed without the facts after it.
@@ -315,7 +315,6 @@ impl<'a> Screen<'a> {
         &mut self,
         t: u32,
         mut open: Box<TransformerOpen<'a>>,
-        clicked: bool,
     ) -> Result<(), Unmodelled> {
         let given = open.transformer.cancel();
         self.opened = None;
@@ -326,10 +325,11 @@ impl<'a> Screen<'a> {
             self.take_after(t, "the Transformer's work")?;
         }
         self.draw_view();
-        if clicked {
-            self.hover_moved(t);
-        }
+        self.hover_moved(t);
         self.changed(t);
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests;

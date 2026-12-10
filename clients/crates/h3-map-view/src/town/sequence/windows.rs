@@ -757,7 +757,7 @@ impl<'a> Screen<'a> {
         match opened {
             Opened::Smith(open) => self.smith_end(t, &open, (button == smith::id::BUY, clicked)),
             Opened::Fort(_) | Opened::Guild(_) => self.window_end(t, clicked),
-            Opened::Transformer(open) => return self.transformer_end(t, open, clicked),
+            Opened::Transformer(open) => return self.transformer_end(t, open),
         }
         Ok(())
     }
