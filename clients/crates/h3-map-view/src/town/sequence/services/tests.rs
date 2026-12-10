@@ -95,11 +95,7 @@ impl Fixture {
 
 /// The town of `faction` with `PIECES` standing, its visitor's army `visitor` (a hero with it),
 /// its garrison's `garrison`.
-fn town<'a>(
-    f: &'a Fixture,
-    faction: u8,
-    (visitor, garrison): (Army<'a>, Army<'a>),
-) -> Town<'a> {
+fn town<'a>(f: &'a Fixture, faction: u8, (visitor, garrison): (Army<'a>, Army<'a>)) -> Town<'a> {
     let pieces: Vec<PieceArt> = (0..)
         .zip(PIECES)
         .map(|(n, building)| PieceArt {
