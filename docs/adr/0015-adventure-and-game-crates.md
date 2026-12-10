@@ -119,6 +119,16 @@ input that must not build a state no sequence of commands could build (`docs/06-
        disposed heroes give their colour masks.
      - No version is read for a rule: the moat and Conflux follow the packs (E09 decision 14;
        ADR-0023 point 2).
+     - **From E09 increment 9** (E09 decisions 326, 330; design note `E09-design.md` §163, §169):
+       the players' rule above keeps E09 decision 14's trigger (TD-49 recorded: the original adds
+       Conflux's bit for the map's random-town flag in every format, which no shipped or generated
+       map sets apart from a full set) and gains: **an RoE-format map's player none of whose eight
+       is allowed and whose main town is a Conflux town has Conflux alone** (the original random
+       map generator's map from that colour's Conflux choice, RMG-QUIRK-32; decision 326), where
+       E14 T7e's addition gave Conflux to any such player; map import **v38** (T87). **The town
+       tables by edition** (decision 330, the tree): the import's and the writer's dwelling, horde
+       and building tables per edition (`TownFormat`), RoE, AB and SoD each 7 lines of 2 steps; an
+       edition with more reads its own table; no import version moves for the tree.
    - *The import's class rule, from E12's increment 1* (ADV-OBJ-012; E12 decisions 23 to 25;
      increment 1's design note `E12-design.md` §7 to §10). Every object of a map imports as
      exactly one of: a **typed** object (the import's table; a subclass its class does not define
@@ -191,6 +201,9 @@ input that must not build a state no sequence of commands could build (`docs/06-
   `cross-lane`, T77b, the next at merge); the census (design note `E09-design.md` §156) checks the
   Grail objects and their radii and the Obelisks per map in the original-data step (T84), so every
   shipped map still imports.
+- E09's increment 9: the map import's version bumps once (v38: the RoE Conflux start narrowed; the
+  adventure lane's, `cross-lane`, T87); no golden moves (no shipped RoE map holds a Conflux town,
+  every generated one has no bit set); the tree's tables by edition move no version (T91c).
 
 ## Amendment — R01, the content split (2026-10-13; proposed, for the user to confirm)
 
@@ -237,6 +250,10 @@ Point 3 carried out (BACKLOG R01; detail in `docs/epics/R01-content-split.md`):
   owner tests; T-29 `fix-optional`.
 - E09's increment 8 (decision 287 call 5, settled at `TWN-Q45`): the Grail object kept as a map
   object (today's untyped footprint) beside the setup's place.
+- E09's increment 9 (`TWN-Q52`, decision 326): T7e's addition kept as built (any RoE colour with a
+  Conflux main town gains Conflux) or dropped (the mask alone, the generated map's colour then
+  refused by the setup); the map's random-town flag as the trigger in every format (TD-49; differs
+  on crafted maps only).
 
 ## Revision history
 
@@ -273,3 +290,7 @@ Point 3 carried out (BACKLOG R01; detail in `docs/epics/R01-content-split.md`):
   (classes 83 and 215 typed, their bodies the object's contents, the missions' identifiers, the
   banned artifacts, the refused forms and an unknown identifier kept). Drafted in E12 T12 (design
   note `E12-design.md` §24, §28), accepted at ADV-Q73.
+- 2026-12-10 (E09 T87 `shared/`; E09 decisions 326, 330, 331; `TWN-Q52`): point 4 amended for
+  E09 increment 9: an RoE colour with no bit and a Conflux main town has Conflux alone (map import
+  v38), TD-49 recorded, the town tables by edition; the Consequences and Alternatives. Drafted in
+  E09 T86 (design note `E09-design.md` §163, §169), accepted at `TWN-Q52`.

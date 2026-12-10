@@ -460,6 +460,15 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    kept as the player's faction; a part without the start's parameters gives no bonus and cuts
    nothing. The views: `PlayerView::handicap` and `bonus`. Batch GAM-3 (T16) saw every reading as
    read; the audit (T17) found each exit criterion held, and E10 closed with it.
+   **E09's increment 9** (E09 decisions 327, 328; design note `E09-design.md` §168.1 to §168.3):
+   **`TownCommand::Switch { town }`** (the town lane's command; the actor's own town, checked as
+   `Open`: the town screen's list holds the player's own towns; it teaches the town's visitor and
+   garrison hero the guild's spells, no buildings' visit, nothing else; MCL-Q304). **`GameQuery::TownScreen { town }`**, answered
+   for the town's owner (an ally's visit as the window allows): the ship on the boat spot (the
+   Shipyard standing and a boat or a hero on its spot) and the growth's map parts by index (the
+   Statue of Legion's share, the heroes' Legion pieces, the owner's dwellings; MCL-Q300, -Q303).
+   Nothing is told by events; a client asks at each load of its town screen and after each command
+   sent from it.
 2. **Actors and viewers.** `Actor::Player(PlayerId)` for every player command, also a bot's;
    `Actor::System` for the trusted layer that hosts the game only (the server's session layer,
    the env), never for a player, with its own closed set of commands (end a player's turn,
@@ -974,6 +983,10 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    (a random hero by its drawn type), then the main towns' generated heroes in player order (the
    original's `placed_heroes_setup` and `main_town_heroes`). The heroes' ids stay the setup's;
    the prisoners are in no list.
+   **E09's increment 9** (TWN-NAM-001; E09 decision 321; design note `E09-design.md` §162): the
+   towns' names are the setup stream's **last draws**, after the Grail's place: each unnamed town
+   in `TownId` order (a faction's names not given yet, uniform; past its list, another faction with
+   names left, uniform); no earlier draw of the build moves.
 5. **Seeds are server-only** (E08 decision 9). The master seed and the stream positions are
    authoritative state: in the state hash (which never reaches a client either), never in an
    observation or event, never seeded from client data; the observation-hygiene and
@@ -1270,6 +1283,10 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    guard's whenever the check holds (`h3_game::computer`, E31's port). A hut's creatures without
    room open the army dialog (GAM-DEC-004). A quest's deadline reads the game's day: the
    adventure's command application takes the day's number with the day of the week (E12 T15a).
+   **E09's increment 9** (GAM-DEC-008 amended; MCL-Q308; E09 decision 328; design note
+   `E09-design.md` §168.4): **a town's hire closes after any purchase** (`HireSource::Town`), as
+   the original's recruit dialog of a town's dwelling and VCMI's town window; a map dwelling's hire
+   as before (it closes after a purchase when its stock held one creature).
 7. **Simultaneous play is designed for, not built.** Built now: turn groups, streams per player,
    pending decisions. **Not decided** (deferred to the increment that builds it): the target
    that commands of the players of one group commute (any interleaving, the same state hash; a
@@ -1449,6 +1466,10 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    **E10's increment 3** (design note `E10-design.md` §49): a seat's bonus and handicap are among
    the env's setup choices, none by default; the encodings unchanged. As built, `h3-sim` needed no
    change: `AdventureEnv::new` and every reset build from its `GameSetup`, which carries them.
+   **E09's increment 9** (design note `E09-design.md` §170): no entry and no encoding move: a seat
+   whose setup says `human = false` meets the original computer's rules (ADR-0028 point 6) through
+   the existing entries; `Switch` is listed, not encoded; a town's hire lists no further answer
+   after its purchase.
 9. **Versions owned by the adventure lane** (T2 adds the rows): the game state hash (`h3-game`),
    the adventure state and ruleset-part hashes (`h3-adventure`), the import version (`h3-map`),
    the adventure replay format (`h3-sim`'s `replay.rs`), and until increment 6 the action
@@ -1622,6 +1643,10 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    the word `take-over`); protocol **v124** (T9b: `TakeOver`, `Human`, `PlayerTakenOver`, the
    server lane's number); the game and adventure state hashes and the action encoding unchanged
    by increment 1.
+   **E09's increment 9** (design note `E09-design.md` §170, §171): the game state hash **v49**
+   (T88: the town's name); the protocol +1 at T88, T90 and the tree's T91e (the server lane's, each
+   the next at merge); the adventure replay format **v40** (T90: `town switch <town>`); the action
+   encoding unchanged (v30).
 10. **Gains and costs cross by outcome.** A context's `apply` returns an outcome: the resources
     its command gains for the actor and the offers it opens, each with its price. The context
     never sees a treasury. The game adds the gains after the context applied (gains cannot fail,
@@ -2244,6 +2269,10 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
   stay and every state hash moves once (v33); the cast block's sixth code shifts the later entries
   of the action encoding; the morale input read per battle hero (T83's bench). The env, the
   server and the map client lanes are told at each task's start (§157).
+- E09's increment 9: one command (`TownCommand::Switch`) and one query (`GameQuery::TownScreen`)
+  through the entry point, the replay format once (v40, every golden's `format` line); the names
+  drawn last on the setup stream, so every golden's state hash moves once (v49) and no setup draw
+  does; a town's hire answers fewer after a purchase (one golden re-recorded, E09 T87).
 
 ## Alternatives considered
 
@@ -2370,6 +2399,10 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
   faction rather than by role (call 3); the Grail by its id, not a core flag (call 4); the Grail's
   draws among the setup's others, moving every golden (call 6); the puzzle drawn on a stream as
   the original's one generator, each look moving it (T-34, decision 278).
+- E09's increment 9 (`TWN-Q52`): the names' place only, the text the client's (decision 321's
+  (b)); the ship and the growth's parts as view fields told by events (decision 327's (b)); the
+  switch's learning left to the town's `Open` and the client closing a town's hire (decision 328's
+  (a) for each, as built before).
 
 ## Revision history
 
@@ -2638,3 +2671,8 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
   mission's amounts as the quest question's price (the context never sees a treasury: the user's
   choice against the treasury's row read in), its unpaid question's text, and the day's number in
   the adventure's command application for a quest's deadline.
+- 2026-12-10 (E09 T87 `shared/`; E09 decisions 321, 327, 328, 331; `TWN-Q52`): points 1, 4, 6,
+  8 and 9 amended for E09 increment 9: `TownCommand::Switch` and `GameQuery::TownScreen`, the
+  names the setup stream's last draws, a town's hire closed after any purchase, no env entry, the
+  versions; the Consequences and Alternatives. Drafted in E09 T86 (design note `E09-design.md` Part
+  K §161 to §176), accepted at `TWN-Q52`.

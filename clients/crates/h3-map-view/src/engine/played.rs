@@ -41,10 +41,11 @@
 //!   without a step in sight (MCL-Q45). Since E24 M4 T6 (the reviewer's R1-1, R1-3, R1-5): a turn
 //!   under way at the record's start or at its end is read too ([`Played::waits`],
 //!   [`OtherTurn::open`]); each command's steps a move of their own ([`OtherEnd`]), with what the
-//!   command then takes, removes or flags; a hero the record's start does not show is left out
-//!   (MCL-Q53 (c): its look told since protocol v104, `HeroSighted`, which a hot seat's view set
-//!   up again folds into its start, E24 M5 T11b; a whole record's start does not), its commands'
-//!   results as a stepless command's ([`Played::between`]).
+//!   command then takes, removes or flags. Since E24 M8 T5b3 (design-m8 §8.21, MCL-Q53 (a)) a
+//!   hero the record's start does not show walks too, with its look as it came into sight
+//!   ([`OtherWalk::came`]: `HeroSighted`, protocol v104, or the viewer's reveal); one whose type
+//!   the record does not tell is still left out (MCL-Q53 (c)), its commands' results as a
+//!   stepless command's ([`Played::between`]).
 //! - **The viewer's commands** ([`Command`], E24 M4 T4c): each one echoed, in order, for a record
 //!   played without a recording (`crate::director`).
 
@@ -181,6 +182,11 @@ pub struct OtherTurn {
 pub struct OtherWalk {
     /// The record's hero id.
     pub hero: u16,
+    /// Its look where the record's start does not show it (E24 M8 T5b3, design-m8 §8.21, MCL-Q53
+    /// (a)): as it came into sight (another player's `HeroSighted`, the viewer's reveal), on the
+    /// tile it came into sight on; the timeline's map hero of its type, else this one added as
+    /// the walk begins. None for a hero the start shows.
+    pub came: Option<SeenHero>,
     /// Its steps.
     pub steps: Vec<OtherStep>,
     /// Each of its moves' ends (E24 M4 T6, the reviewer's R1-3: one command's steps a move, the
@@ -207,6 +213,9 @@ pub struct OtherEnd {
     pub flagged: Vec<(Pos, u8)>,
     /// The heroes off the map after it (`HeroRemoved`: a hero lost in sight), by their record ids.
     pub lost: Vec<u16>,
+    /// The heroes the record's start does not show off the map after it (E24 M8 T5b3: one come
+    /// into sight since, [`OtherWalk::came`]), by their record indexes (their types).
+    pub gone: Vec<u8>,
     /// The empty boats the viewer is told of after it (E24 M4 T6, the reviewer's R3-3: a boat
     /// built, `BoatBuilt`; between tables, [`Played::between`], also the viewer's own boats told
     /// with no walk of its after them, a `GameReveal`'s).
@@ -220,6 +229,7 @@ impl OtherEnd {
             && self.removed.is_empty()
             && self.flagged.is_empty()
             && self.lost.is_empty()
+            && self.gone.is_empty()
             && self.boats.is_empty()
     }
 }
@@ -547,8 +557,10 @@ pub fn played(
         .collect();
     let known: Vec<u16> = shown.iter().map(|&(id, _)| id).collect();
     // The heroes the view shows: the start's, then those a reveal brought into sight (E24 M5
-    // T12a).
+    // T12a), since E24 M8 T5b3 those another player's turn brought too (`HeroSighted`), each of
+    // these with its look as it came ([`OtherWalk::came`]).
     let mut sighted_ids = known.clone();
+    let mut looks: Vec<(u16, SeenHero)> = Vec::new();
     let slots = slots(&observation, viewer);
     // Whether the last command accepted is an answer that has begun no battle yet (E24 M4 T5b1).
     let mut answering = false;
@@ -770,8 +782,19 @@ pub fn played(
                         }
                     }
                     if let (Some(o), GameEvent::Adventure { event }) = (&mut other, event) {
+                        // A hero another player's turn brings into sight (E24 M8 T5b3, MCL-Q53
+                        // (a)): its look as the fold took it.
+                        if let AdventureEvent::HeroSighted { hero, .. } = event {
+                            let heroes = observation.adventure.heroes.iter();
+                            let came: Vec<MapHero> =
+                                heroes.filter(|h| h.id == *hero).cloned().collect();
+                            let ids = sighted_ids.len();
+                            let seen = seen_heroes(&came, &observation, &mut sighted_ids, rules);
+                            looks.extend(sighted_ids[ids..].iter().copied().zip(seen));
+                        }
                         let seen = Seen {
                             known: &known,
+                            looks: &looks,
                             observation: &observation,
                             rules,
                         };
@@ -929,7 +952,10 @@ pub fn played(
                 let art = told.as_ref().map_or(file_art, |t| &t.art);
                 // The heroes it brings into sight (E24 M5 T12a, MCL-Q94 (a)).
                 let revealed = &reveal.adventure.heroes;
+                let ids = sighted_ids.len();
                 sighted.heroes = seen_heroes(revealed, &observation, &mut sighted_ids, rules);
+                let came = sighted_ids[ids..].iter().copied();
+                looks.extend(came.zip(sighted.heroes.iter().copied()));
                 if let Some((tiles, shown)) = answered.and_then(|v| v.revealed.last_mut()) {
                     tiles.extend(explored_since(&observation, art, &before));
                     shown.add(core::mem::take(&mut sighted));
@@ -1126,10 +1152,12 @@ fn command_of(command: &GameCommand) -> Command {
     }
 }
 
-/// What [`other_event`] reads: the heroes the record's start shows (by their ids), the
-/// observation folded so far (the players' colours) and the rules (the objects' kinds).
+/// What [`other_event`] reads: the heroes the record's start shows (by their ids), the looks of
+/// those come into sight since (E24 M8 T5b3, by their ids), the observation folded so far (the
+/// players' colours) and the rules (the objects' kinds).
 struct Seen<'a> {
     known: &'a [u16],
+    looks: &'a [(u16, SeenHero)],
     observation: &'a GameObservation,
     rules: &'a GameRuleset,
 }
@@ -1138,17 +1166,28 @@ struct Seen<'a> {
 /// (a new walk when another hero steps; since E24 M4 T6, R1-3, a command's first step a new move
 /// of the walk), a boarding or a landing its last step's; an object removed or flagged and a hero
 /// removed the move's end's (E24 M4 T6, R1-5); one in a command without a step, or of a hero the
-/// start does not show (MCL-Q53: left out), `pending`'s (E24 M4 T4c2, MCL-Q46: without a walk).
+/// start does not show and whose look the record does not tell (MCL-Q53 (c): left out),
+/// `pending`'s (E24 M4 T4c2, MCL-Q46: without a walk). Since E24 M8 T5b3 a hero come into sight
+/// since the start walks with its look ([`OtherWalk::came`]) and is lost by its type
+/// ([`OtherEnd::gone`]).
 fn other_event(
     other: &mut OtherOpen,
     event: &AdventureEvent,
     seen: &Seen<'_>,
     pending: &mut OtherEnd,
 ) {
+    // The look of a hero the start does not show, as it came into sight (none of the start's).
+    let came = |hero: &u16| {
+        seen.looks
+            .iter()
+            .find(|(id, _)| id == hero)
+            .map(|&(_, l)| l)
+    };
     match event {
         AdventureEvent::HeroStepped { hero, from, to, .. } => {
-            // stub: MCL-Q53 (c) (a hero the start does not show; its look told since v104)
-            if !seen.known.contains(hero) {
+            let came = came(hero);
+            // stub: MCL-Q53 (c) (a hero the start does not show, its type not told)
+            if came.is_none() && !seen.known.contains(hero) {
                 return;
             }
             let first = !core::mem::replace(&mut other.stepped, true);
@@ -1171,6 +1210,7 @@ fn other_event(
                 }
                 None => other.walks.push(OtherWalk {
                     hero: *hero,
+                    came,
                     steps: vec![step],
                     ends: vec![OtherEnd {
                         after: 1,
@@ -1228,7 +1268,11 @@ fn other_event(
             }
         }
         AdventureEvent::HeroRemoved { hero, .. } => {
-            move_end(other).unwrap_or(pending).lost.push(*hero);
+            let end = move_end(other).unwrap_or(pending);
+            match came(hero) {
+                Some(look) => end.gone.push(look.id),
+                None => end.lost.push(*hero),
+            }
         }
         // A boat built in sight (E24 M4 T6, the reviewer's R3-3).
         AdventureEvent::BoatBuilt { tile: at, .. } => {
@@ -1292,6 +1336,7 @@ fn extend(into: &mut OtherEnd, from: OtherEnd) {
     into.removed.extend(from.removed);
     into.flagged.extend(from.flagged);
     into.lost.extend(from.lost);
+    into.gone.extend(from.gone);
     into.boats.extend(from.boats);
 }
 

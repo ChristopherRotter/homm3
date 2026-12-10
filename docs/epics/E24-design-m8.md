@@ -960,3 +960,44 @@ point, the rest queued until the viewer's start); the server's clock, a re-join 
 the runner (T5c). Each graft reads the whole record again (`live_turns`, an engine replay of the
 seat's record): not measured; a cache of the last snapshot read perhaps later. The others' turns
 play the computers' music (`computer_start`'s tracks), *provisional* until T5b2's reading.
+
+### 8.21 The heroes sighted while the view waits (M8 T5b3, 2026-12-10)
+
+**The task** (the user's addition at T5b1's end; kept whole by the user at its start, 2026-12-10;
+offered: a cut into the record and the timeline, then the window's graft, or the window's graft
+alone): another player's hero out of the viewer's sight at the view's start had its walks left out
+(`engine::played`, MCL-Q53 (c); `MCL-STUB-34`), and a turn of only such walks closed unseen. In a
+server's game most of the others' heroes come out of the fog.
+
+**Built** (the map client only; the agent's shape, *provisional*):
+
+- **The record** (`engine::played`): a hero another player's turn brings into sight
+  (`HeroSighted`, protocol v104, folded first) gets its look as the view's reveal gives one
+  (`seen_heroes`, E24 M5 T12a: its type's class, its owner's colour, its boat under that flag,
+  facing right, on the tile it came into sight on, the mouse-over's type and name), kept with the
+  looks of the heroes the viewer's own reveals brought (by their record ids). A step of a hero the
+  start does not show is kept when it has a look: its walk carries the look (`OtherWalk::came`),
+  every later walk of it too; its loss goes by its type (`OtherEnd::gone`: a move's end's or,
+  without a step, the next table's). Only a hero whose type the record does not tell is still left
+  out (MCL-Q53 (c): `HeroSighted`'s `hero_type` none, the server's store holding no details).
+  This holds for every record: a whole record's viewer and a hot seat's computers' turns show
+  them too (a hot seat's view set up again folds them into its start already, E24 M5 T11b).
+- **The walks** (`turn::record_walks`): such a walk's `Steps::came` the look, its `hero` none of
+  the map's (`usize::MAX`), its facing the look's until it steps; the walking heroes' facings kept
+  by their record ids (two such heroes in one turn apart); `End::gone` and `NextTurn::gone` the
+  losses by type.
+- **The timeline** (`Loop::came`): as such a walk begins, its map hero is the one of its type
+  standing on the map (an earlier walk's, a reveal's), else the look added as a reveal's hero
+  (`Loop::see`, now giving the index of the hero standing there): drawn from the next draw, the
+  mouse-over's hint and cursor over it; the record's step into sight is then taken unseen onto
+  that tile. Being resolved as the walk begins, a graft needs nothing of its own: the window's
+  grown turns (T5b1) carry such walks as any other, and a restart from 0 adds the hero at the same
+  place. `computer_playable` takes such a walk as on the map; `changed` takes `gone` by the types
+  standing.
+- **The window** (`window::grafted`): nothing changed but the stub's lift; a turn of only such
+  walks now keeps its table (no vanished turn).
+
+**Not yet:** another player's teleport (`HeroTeleported`: no walk of any hero's yet, E24 M4 T4c's
+gap; a hero sighted by one shows only at its next step, on the tile it came into sight on, then
+walks on); the host's facings of the heroes added while the view runs
+(`window::facings` by the start's ids: a hot seat's leave, which a server's game does not take).
