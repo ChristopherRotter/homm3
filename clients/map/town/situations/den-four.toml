@@ -1,0 +1,26 @@
+# E24 M7 T6b2 (design §7.41, §7.42): the Thieves' Guild from a Den of Thieves (AvXDenT.def, its
+# entrance its anchor (13, 10), the tile left of it blocked), Red's one hero on (14, 10) stepping
+# left onto it. Four players, Tan absent between them (the original's sort runs over every colour
+# slot, an absent one valued -1): Red (a town, the hero with two artifacts in its backpack), Blue
+# (a town, a hero), Green (two towns, two heroes), Orange (a town, a hero); every army in the map
+# (no draw), so the rows hold runs of 1 to 4 flags. The start's bonus gold.
+size = 36
+terrain = "grass"
+explored = "start"
+view = [0, 0, 0]
+heroes = [
+    { at = [14, 10], class = 0, map_army = [[13, 1], [0, 20]], map_primary = [3, 2, 1, 1], backpack = [7, 8] },
+    { at = [5, 25], owner = 1, class = 2, map_army = [[26, 2]], map_primary = [1, 1, 2, 2] },
+    { at = [20, 25], owner = 3, class = 4, map_army = [[34, 5]], map_primary = [2, 0, 2, 3] },
+    { at = [24, 28], owner = 3, class = 4, map_army = [[28, 30]], map_primary = [1, 1, 1, 1] },
+    { at = [5, 5], owner = 4, class = 6, map_army = [[56, 40]], map_primary = [2, 2, 1, 1] },
+]
+towns = [
+    { at = [30, 4], faction = 0, owner = 0, buildings = "fort" },
+    { at = [10, 30], faction = 1, owner = 1, buildings = "fort" },
+    { at = [30, 14], faction = 2, owner = 3, buildings = "fort" },
+    { at = [30, 22], faction = 2, owner = 3, buildings = "village" },
+    { at = [20, 33], faction = 4, owner = 4, buildings = "fort" },
+]
+objects = [{ def = "AvXDenT.def", at = [13, 10] }]
+bonus = "gold"

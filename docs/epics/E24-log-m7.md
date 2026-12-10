@@ -983,3 +983,22 @@ offline as announced); the VM restarted during the setup's baseline (CI's green 
   names, the tavern's guild, the columns' heroes, creature slots and armies), eight summaries
   completed or corrected (`thieves_guild_new`, `_hint` and `_proc` now read).
 - **Checked:** `scripts/exe.py check`, `cited` (0 not covered). No code.
+
+### M7 T6b2 — the Thieves' Guild recorded (2026-12-10)
+
+On `map-client/e24-m7-t6b`, after T6b1 in the same session (taken together by the user). The
+capture harness set up here (the release build, a ballast watcher for the game's disk check).
+
+- **Harness** (design §7.42; the runbook's "The Thieves' Guild's stills"): `h3map.py thieves`
+  (`check_thieves_entry`, `thieves_capture`, `thieves_guild_parts`, `thieves_items`,
+  `thieves_open_tavern`, `run_thieves`), the window's own screen kind `thieves`
+  (`h3adv.THIEVES_VTABLE`; E09's reads follow it), `TOWN_OPENS`' `tavern`; `test_h3map`'s
+  `ThievesStills` (five tests).
+- **Situations:** `den-four`, `den-eight`, `thieves-tavern-1` to `-4`.
+- **Recorded:** eleven stills (`map/town/thieves.toml`), each twice, `kept/thieves-<id>.toml`.
+- **Found:** the window's kingdom resource bar (the fill's end: §7.41 completed, the map's
+  `thieves_guild_fill`); the flags' order is the exchange sort's over the eight colour slots (the
+  read lists it reversed); a seeded new game draws differently about one run in ten (`den-eight`'s
+  second run, `tavern-4`'s first; the majority of three kept; a TRAPS line).
+- **Checked:** `test_h3map` and `test_h3adv` (139 tests), the kept parts' labels (1 449 items,
+  none a text), the scoped verify.

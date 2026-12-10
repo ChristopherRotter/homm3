@@ -1,0 +1,30 @@
+# E24 M7 T6b2 (design §7.41, §7.42): the Thieves' Guild from a Den of Thieves with all eight
+# colours, each one hero of the same army and skills and a town of its own: every row's runs of
+# equal values long (up to eight flags in one place, the offsets' second line), all eight columns
+# and seven strips shown. Red's one hero on (14, 10) steps left onto the Den (its entrance (13, 10)).
+size = 36
+terrain = "grass"
+explored = "start"
+view = [0, 0, 0]
+heroes = [
+    { at = [14, 10], class = 0, map_army = [[0, 10]], map_primary = [1, 1, 1, 1] },
+    { at = [4, 20], owner = 1, class = 0, map_army = [[0, 10]], map_primary = [1, 1, 1, 1] },
+    { at = [8, 20], owner = 2, class = 0, map_army = [[0, 10]], map_primary = [1, 1, 1, 1] },
+    { at = [12, 20], owner = 3, class = 0, map_army = [[0, 10]], map_primary = [1, 1, 1, 1] },
+    { at = [16, 20], owner = 4, class = 0, map_army = [[0, 10]], map_primary = [1, 1, 1, 1] },
+    { at = [20, 20], owner = 5, class = 0, map_army = [[0, 10]], map_primary = [1, 1, 1, 1] },
+    { at = [24, 20], owner = 6, class = 0, map_army = [[0, 10]], map_primary = [1, 1, 1, 1] },
+    { at = [28, 20], owner = 7, class = 0, map_army = [[0, 10]], map_primary = [1, 1, 1, 1] },
+]
+towns = [
+    { at = [8, 4], faction = 0, owner = 0, buildings = "fort" },
+    { at = [16, 4], faction = 0, owner = 1, buildings = "fort" },
+    { at = [24, 4], faction = 0, owner = 2, buildings = "fort" },
+    { at = [32, 4], faction = 0, owner = 3, buildings = "fort" },
+    { at = [8, 29], faction = 0, owner = 4, buildings = "fort" },
+    { at = [16, 29], faction = 0, owner = 5, buildings = "fort" },
+    { at = [24, 29], faction = 0, owner = 6, buildings = "fort" },
+    { at = [32, 29], faction = 0, owner = 7, buildings = "fort" },
+]
+objects = [{ def = "AvXDenT.def", at = [13, 10] }]
+bonus = "gold"

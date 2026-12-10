@@ -360,6 +360,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   battle's winning hero (and its level) when it is not the current player's (provisional: the
   hero comes from the battle, not the dialog). Every recorded level-up's portrait (`hpl<hero>`)
   names its hero: a test checks them all, a cheap check after a recording.
+- **A seeded new game sometimes draws differently** (M7 T6b2): the seed is written just before
+  Begin and the menu may draw in between, so about one run in ten (2 of 26 Thieves' Guild stills)
+  gets other computer tactics, starting bonuses and gold. A still that shows them (the guild's
+  tactics and rows) comes back `CHANGED` now and then: record it again; the two runs of three that
+  agree are the still.
 - **Write a sequence's start fully** (M5 T6c): without `explored = "start"` and `resources` the
   original's map is all explored and its gold bonus random run to run (20 600 to 21 300, `seed`
   or not; its digits are compared in the resource bar), while the engine's start explores only

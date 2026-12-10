@@ -36,10 +36,9 @@ again at its start). Branches `map-client/e24-m7-t6<part>`.
   once M6 hosts the Tavern's dialog, from its button (the session's `GameQuery::ThievesGuild`; the
   Tavern's dialog is M6's, so its entry is told in `sub1/QUEUE.md`'s inbox at T6b4). In parts, M7's
   order: **T6b1** the code read, **done** (design §7.41; the log's "M7 T6b1": MCL-Q309, -Q310);
-  **T6b2** recorded (a Den's sequence on the map: the box, the window with ties and an absent
-  colour, the hover over each kind of item, the right presses on a value, the own hero and creature
-  and another player's, Exit; the levels 0 to 4 as stills of the window opened from a town's Tavern,
-  the window alone compared; the harness's kind for the window over the map and the town screen);
+  **T6b2** recorded, **done** (design §7.42; the log's "M7 T6b2": the window's states are stills,
+  `h3map.py thieves`: eleven from the Den, with ties, an absent colour, the hovers and the right
+  presses, and from a Tavern at levels 1 to 4; level 0, a map Tavern's, waits for M6's);
   **T6b3** drawn (the window's model from the guild's facts and the viewer's, the flags' order by the
   original's sort over the places, MCL-Q309 and -Q310 as built meanwhile; the Den's sequence and the
   stills exact from their kept facts); **T6b4** in play (the Den's visit through the engine's

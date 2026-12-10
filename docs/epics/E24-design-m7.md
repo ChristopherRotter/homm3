@@ -2347,6 +2347,10 @@ Monster"), GENRLTXT 185 (the skills' four names), ArrayTxt 169 to 172 (the tacti
   the best creature (none: no item): `twcrport.def` frame creature + 2 at (255 + 66 c, 478),
   58 × 64, id 850 + c; the whole army it was found in (14 dwords: a town's shown army or a hero's)
   copied to 0x6AA660 + 56 c and its slot (the first of the creature's) to 0x6AA634 + 4 c.
+- **The resource bar** (found by T6b2's recording, then read: the fill's end, 0x5DEE1B to
+  0x5DEE57): a kingdom bar (`resource_bar_create` with 1: `kresbar.pcx` at (7, 575), 738 wide,
+  the seven amounts 1001 to 1007, the date 1008) on the window, kept at its +0x80, drawn
+  (`resource_bar_redraw`), under the status bar, Exit beside it.
 - **The hover** (message 4, an item other than the manager's last: `thieves_guild_hint`): into item
   41, items 40 to 41 drawn and (8, 556, 736, 18) shown: a skill's value its skill's name
   (`primary_skill_names`; formatted with the name as the format, harmless), a best hero its name
@@ -2381,3 +2385,48 @@ Monster"), GENRLTXT 185 (the skills' four names), ArrayTxt 169 to 172 (the tacti
   absent colour, the hover over each kind of item, the right presses on a value, the own hero and
   creature and another's, Exit) and the levels 0 to 4 as stills of the window opened from a
   town's Tavern (the tavern dialog is M6's: the stills compare the window alone).
+
+### 7.42 The Thieves' Guild recorded (M7 T6b2, 2026-12-10)
+
+After T6b1 in the same session (T6b1 and T6b2 taken together). The window recorded as stills (the
+runbook's "The Thieves' Guild's stills"): its states are still pictures (no step on the clock, no
+fade seen), and the Tavern's way in passes M6's tavern dialog, which ours does not draw yet.
+
+- **Harness:** `h3map.py thieves` (`map/town/thieves.toml`): a still opens the window from the Den
+  of Thieves (`opens = "den"`: Red's one hero's arrow step onto it, ADVEVENT 142's box closed by
+  Enter) or from Red's town's Tavern (`opens = "tavern"`: the town opened as a town still, its
+  Tavern clicked where the hover names it, the tavern dialog's button 11); `hovers`, `press`,
+  `right`, `press_opens`, `pointer` as the fort's stills; the live part keeps the guild as
+  `h3adv.guild_state` reads it (`columns`; `rows` [row, place, colours]; `parts` [colour, hero
+  type, skills, tactic's record, creature]), the viewer, the players in the game, the window's
+  items with each picture's DEF or PCX name (`[id, state, frame, picture, label, x, y, w, h]`),
+  the press's box or dialog (`over`). The window's screen kind is `thieves` now
+  (`h3adv.THIEVES_VTABLE`; E09's reads named it `guild`, the kind the Mage Guild's window took at
+  T5b); `TOWN_OPENS` takes `tavern`. `test_h3map`'s `ThievesStills` (five tests).
+- **Situations** (`map/town/situations/`): `den-four` (Red, Blue, Green, Orange: Tan absent between
+  them; towns 1, 1, 2, 1; Green two heroes; Red's hero two artifacts in its backpack; every army in
+  the map), `den-eight` (all eight colours alike: a town and one hero of the same army and skills
+  each), `thieves-tavern-1` to `-4` (Red with one to four Rampart towns with a Tavern, Blue and
+  Green beside it). All with `bonus = "gold"`.
+- **Recorded:** eleven stills, each twice: `den-four` (with six hovers: a value, the own and
+  Blue's best hero, the own creature, Exit, a flag), `den-four-name` (the pointer on the own best
+  hero: its name in the status line), `den-four-skill`, `-hero`, `-creature` (the right presses:
+  the description held, the hero screen held over the window, the creature dialog held at
+  (119, 20)), `den-four-other` (another player's hero: nothing), `den-eight` (runs of eight on two
+  lines, eight columns, seven strips), `tavern-1` to `-4` (levels 1 to 4: 2, 4, 6, 8 rows; the
+  hero from 1, the skills from 2, the tactic from 3, the creature from 4).
+- **Settled:** §7.41 throughout, but the window's **resource bar** (a kingdom bar the fill builds
+  last, under the status bar: read then, §7.41). **The flags' order** is the exchange sort's over
+  all eight colour slots: a run's flags drawn in the sort's order, which `guild_state` lists
+  reversed (the dialog's items); `den-four`'s towns row (Blue, Red, Orange left to right, Tan
+  absent at slot 2) and obelisks row (Red, Blue, Green, Orange) follow from the places alone by
+  the sort, as T6b3 will rebuild them. The skill's hover names it by PRISKILL's record; the own
+  hero's name and the creature's plural name in the status line stay while a press is held.
+  **Not reproducible run to run:** about one new game in ten draws differently in spite of the
+  seed (the computers' tactics, every starting bonus, Red's gold): `den-eight`'s second run and
+  `tavern-4`'s first came back `CHANGED`; the two runs of three that agree are the still (the
+  lane's TRAPS).
+- **For T6b3:** the facts from the kept parts (the guild, the viewer, the players, the resource
+  bar's amounts and date from the window's items, the tactics' records: MCL-Q310's line as built
+  meanwhile is checked against the human's alone); the hero portraits by type (no situation paints
+  a hero: MCL-Q309 not exercised); the held hero screen and creature dialog M6's.

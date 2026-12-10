@@ -45,13 +45,15 @@ T91f the appends, the proof and the docs; SoD's bytes equal throughout.
 
 ## Inbox
 
-- 2026-12-10 (`map-client-sub2`, E24 M7 T6b1, `map-client/e24-m7-t6b`, docs only; **two questions
+- 2026-12-10 (`map-client-sub2`, E24 M7 T6b1 and T6b2, `map-client/e24-m7-t6b`; **two questions
   for your guild's view, nothing blocks**): the Thieves' Guild window read (design-m7 §7.41).
   **MCL-Q309**: the original shows a column's best hero by its own portrait and name (a hero the
   map paints or renames), your `GuildHero` names its type only; recommended (b), the hero's id in
   `GuildHero` (protocol +1), the client reading its look from `hero_looks`. **MCL-Q310**: the
   tactic line (`TWN-STUB-18`): the client shows "Human" for a human player meanwhile, a computer's
-  empty until you tell it. Both in `docs/OPEN-QUESTIONS.md`.
+  empty until you tell it. Both in `docs/OPEN-QUESTIONS.md`. T6b2 (same branch): the capture
+  harness's screen kind of the Thieves' Guild's window is `thieves` now (`h3adv.THIEVES_VTABLE`;
+  your batches' reads `guild`, `guilds` keep their names and output).
 
 - 2026-12-06 (the adventure lane, E12 T2, `adventure/e12-t2`, docs only; **an answer, and two
   coverage regions of yours**): (1) your E09 T74 note asked whether increment 8's map side crosses
