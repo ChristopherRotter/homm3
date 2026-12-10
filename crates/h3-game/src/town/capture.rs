@@ -6,12 +6,13 @@
 use alloc::vec::Vec;
 
 use h3_adventure::AdventureState;
+use h3_content::CAPTURE_CLEARS_FOR_HUMAN;
 use h3_contracts::{PlayerId, TownId};
 use h3_towns::{TownRuleset, Towns};
 
 use super::leave::{self, Leave};
 use super::view::Told;
-use super::{adventure_reveal, lighthouse, portal};
+use super::{adventure_reveal, lighthouse, portal, team};
 use crate::command::{AdventureSink, Sink};
 use crate::{GameRuleset, GameState};
 
@@ -22,9 +23,9 @@ use crate::{GameRuleset, GameState};
 /// battle; [`AdventureState::release_town_hero`]), then the adventure's capture
 /// ([`AdventureState::capture_town`]: the owner, the empty garrison, the reveal; `TownCaptured`
 /// then `TilesRevealed`), then, only after a capture, the day's mark's rule (since E09 T18b1,
-/// decision 43: [`Towns::captured`] clears it when the old owner, read before the capture, is
-/// not human or the town was neutral, and `player` is; otherwise it is kept, so a town built in
-/// today by a human is not built in again today by the human who took it), then the Capitol's
+/// decision 43; since E09 T89a by teams under `TWN-QUIRK-42`'s flag, [`clears_mark`]:
+/// [`Towns::captured`] clears it when a team with a human takes the town from a team without
+/// one; otherwise it is kept), then the Capitol's
 /// limit on the store of towns ([`Towns::apply_capitol_limit`]) with whether `player` owns another
 /// town (by the adventure's owners) with a standing Capitol ([`holds_capitol`]), then a standing
 /// Portal of Summoning that holds nothing drawn for `player` from its stream (TWN-GRO-007, E09
@@ -79,9 +80,8 @@ pub(crate) fn capture<S: Sink>(
         leave::leave(state, rules, &released, Leave::Gone);
     }
     // rule: TWN-BLD-004
-    let human = |p: PlayerId| state.human(p) == Some(true);
-    let mark = !old_owner.is_some_and(human) && human(player);
-    state.towns_mut().captured(town, mark);
+    let clear = clears_mark(state, rules, old_owner, player);
+    state.towns_mut().captured(town, clear);
     // rule: TWN-CAP-002
     let holds_another = holds_capitol(state.adventure(), state.towns(), part, player, town);
     state
@@ -92,6 +92,26 @@ pub(crate) fn capture<S: Sink>(
     // rule: TWN-LHT-001
     lighthouse::changed(state, rules);
     told.tell(state, rules, sink);
+}
+
+/// Whether a capture by `captor` from `old_owner` (read before it) clears the town's day's mark
+/// (TWN-BLD-004 amended; `TWN-QUIRK-42`, E09 T89a, design note §164): with
+/// `quirk.town.capture_clears_for_human` on (`faithful`), when the old owner's team holds no human
+/// and the captor's does ([`team::team_has_human`]; the original's `town_change_owner` 0x4C633B to
+/// 0x4C63B8), so a human team builds the same day where a computer-only team built in today, never
+/// the reverse; a neutral old owner keeps it (the original skips the test; no build marks a
+/// neutral town). Off (`strict-fixed`): every capture keeps the mark (the town was built in today,
+/// whoever owns it).
+// rule: TWN-BLD-004
+fn clears_mark(
+    state: &GameState,
+    rules: &GameRuleset,
+    old_owner: Option<PlayerId>,
+    captor: PlayerId,
+) -> bool {
+    rules.core().quirks().is_enabled(CAPTURE_CLEARS_FOR_HUMAN)
+        && old_owner.is_some_and(|old| !team::team_has_human(state, old))
+        && team::team_has_human(state, captor)
 }
 
 /// Whether `player` owns a town other than `town` (by the adventure's owners) with a standing

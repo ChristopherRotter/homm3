@@ -486,3 +486,29 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Defaults: faithful = fixed, strict-fixed = fixed
 - Regression test: `crates/h3-adventure/src/town/tests.rs`, `the_merged_visitor_is_the_sieges_merge_and_changes_nothing` (a stack worth 3 000 000 000 swapped in as the most valuable)
 - Decided by / date: the user, 2026-12-10 (`TWN-Q52`; decision 331, the agent's call of design note §168.5); entered by E09 T87, 2026-12-10
+
+### TWN-QUIRK-40 — The computer's artifact exchange in its own town
+- Class: fix-optional (fairness: a computer-only ability; the user, 2026-12-10, `TWN-Q52`, decisions 322 and 323: every rule for a computer player is a slip under AI-QUIRK-1's flag or a matter of fairness with its own flag, as battle's BAT-QUIRK-27; quirk candidate T-51, AI-Q50)
+- Context / rules affected: town, the management of a town's two heroes (TWN-ROW-006; GAM-MAN-001 and -002 amended; E09 T89a)
+- Original behavior: at each visit of its own town above Easy with movement points left, the original's computer moves artifacts between the town's visitor and its garrison hero (`ai_town_visit` 0x5253D0: an own town 0x52554E, the points 0x525543, the difficulty 0x5258D1 to 0x5258DF, a garrison hero 0x5258E4; `ai_heroes_artifact_exchange` 0x433FE0 the visitor to the garrison hero at 0x5258EC, then the other way at 0x5258F5), after the Artifact Merchants and before the war machines. The human's town screen moves no artifact between the two (`town_garrison_click` 0x5D4C10 modes 7 to 9 move or swap the heroes; the RoE manual, p. 54): a human takes a hero out and meets it on the map.
+- Intended/expected behavior: with the flag on (the original's) a player whose `PlayerSetup::human` is false may give `Manage::Artifact` between its own town's visitor (with points left) and the town's garrison hero outside a decision, above Easy, either way, HER-ART-005's move as a meeting's; with it off no player moves an artifact between a town's two heroes outside a meeting.
+- Impact: gameplay of the computer players above Easy (a computer town often holds a garrison hero, survey `E09-last-rules.md` §6.1); nothing for a human seat.
+- Community status: VCMI 1.7.5 lets every player exchange between a town's two heroes (`CGameHandler::isAllowedExchange`, its town window's exchange); the HD Mod adds an exchange to the human's town screen; the wiki is silent.
+- Sources: code reading (E31 T1a3c; E09 T86, survey `docs/rules/surveys/E09-last-rules.md` §6.1, two independent readings, decision 329: no batch TWN-9).
+- Flag: `quirk.town.computer_town_exchange` (`QuirkFlag(88)`), registered by E09 T89a's `shared/e09-t89a` (#1622) and read by `h3_game`'s `town::exchange::admits` since T89a
+- Defaults: faithful = on (the computer exchanges), strict-fixed = off (no exchange outside a meeting)
+- Regression test: `crates/h3-game/src/town/tests/exchange.rs`, `twn_quirk_40_a_computer_exchanges_artifacts_between_its_town_s_two_heroes` and `every_other_town_pair_is_not_together` (a human, Easy, the flag off, the visitor without points, a hero beside the town; the listing exactly the moves `apply` admits)
+- Decided by / date: the user, 2026-12-10 (`TWN-Q52`; decisions 322, 323); entered by E09 T89a, 2026-12-10
+
+### TWN-QUIRK-42 — A capture clears the day's build mark only for a human team
+- Class: fix-optional (fairness: the original's companion of a computer-only team's second build day; the user, 2026-12-10, `TWN-Q52`, decisions 323 and 331; quirk candidate T-53)
+- Context / rules affected: town, the day's build mark at a capture (TWN-BLD-004 amended; E09 T89a)
+- Original behavior: `town_change_owner` 0x4C633B to 0x4C63B8 clears the town's day's mark (+0x2) when the old owner's team holds no human (`team_has_human` 0x42B9E0, a defeated human counted) and the new owner's team holds one; any other capture keeps it, a neutral old owner too (the test is skipped). So a human team builds the same day in a town a computer-only team built in today, while a computer-only team that takes a town a human built in today waits.
+- Intended/expected behavior: with the flag on (the original's) the clear by teams as read; with it off every capture keeps the mark (the town was built in today, whoever owns it). Before E09 T89a the engine tested the two players, not their teams, and cleared for a neutral old owner (survey §3.2's divergence, fixed as read).
+- Impact: a capture on the day of a build only; with mixed teams (a computer allied with a human) the original's and the old per-player test differ; no build marks a neutral town.
+- Community status: VCMI 1.7.5 has no team term (one build a town a day for every player, the town's counter reset only at the new day; survey §3.3); the wiki is silent on the capture.
+- Sources: code reading (E09 T12a; re-read at E09 T86, survey `docs/rules/surveys/E09-last-rules.md` §3.1); no batch row (decision 329).
+- Flag: `quirk.town.capture_clears_for_human` (`QuirkFlag(89)`), registered by E09 T89a's `shared/e09-t89a` (#1622) and read by `h3_game`'s `town::capture::clears_mark` since T89a
+- Defaults: faithful = on (the clear by teams), strict-fixed = off (every capture keeps the mark)
+- Regression test: `crates/h3-game/src/town/tests/capture.rs`, `a_capture_clears_the_day_s_mark_by_teams_under_twn_quirk_42` (the mixed-team, computer-to-computer and neutral rows in both profiles)
+- Decided by / date: the user, 2026-12-10 (`TWN-Q52`; decisions 323, 331); entered by E09 T89a, 2026-12-10

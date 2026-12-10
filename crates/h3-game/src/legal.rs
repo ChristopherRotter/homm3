@@ -434,7 +434,9 @@ pub fn legal_cast_targets(
 /// (ADV-GAR-003; E08 T114a2): its stacks' moves onto its other slots and onto the hero's, its
 /// dismissals), both
 /// formations and both values of the flag, each artifact's moves onto every place of the hero
-/// and then, with a meeting open, of the other hero that takes it (`h3_heroes::check_move`: the
+/// and then, with a meeting open, of the other hero that takes it (since E09 T89a outside a
+/// decision also a town's other hero by the original computer's exchange, TWN-ROW-006,
+/// [`crate::town::exchange::admits`]) (`h3_heroes::check_move`: the
 /// sources and the targets in position order, then by backpack index, a target up to the
 /// backpack's length), then the assemblies and the disassemblies by position, then since E09
 /// T38b2 outside a decision the hero's dismissal when it passes (GAM-MAN-003: on the map, not a
@@ -442,7 +444,7 @@ pub fn legal_cast_targets(
 /// actor's turn is not running, it has another open decision or a meeting, an army dialog or an
 /// exchange that does not hold the hero, by `apply`'s own checks, or the hero is not its on the map. A split's
 /// counts are [`split_range`]'s.
-// rule: GAM-MAN-002, GAM-MAN-003
+// rule: GAM-MAN-002, GAM-MAN-003, TWN-ROW-006
 pub fn legal_management(
     state: &GameState,
     rules: &GameRuleset,
@@ -484,6 +486,16 @@ pub fn legal_management(
         Together::Alone => town_partner(state, player, hero),
         Together::Meeting(_) | Together::Dialog(_) | Together::Exchange { .. } => None,
     };
+    // E09 T89a (TWN-ROW-006, `TWN-QUIRK-40`): outside a decision, the original computer's own
+    // town's other hero takes artifacts too.
+    let partner = match bars {
+        Some(ArmyRef::Hero(id))
+            if crate::town::exchange::admits(state, rules, player, (hero, id)) =>
+        {
+            Some(id)
+        }
+        _ => None,
+    };
     let toward = other.map(ArmyRef::Hero).or(stationary).or(bars);
     let own_army = ArmyRef::Hero(hero);
     let adventure = state.adventure();
@@ -505,7 +517,7 @@ pub fn legal_management(
     // its empty positions and its backpack alone (GAM-TEM-003), and nothing is taken from it: its
     // own commands are none (`own_details` refuses it above).
     let ally = state.meeting_ally(player, together);
-    let receiver = other.and_then(|id| {
+    let receiver = other.or(partner).and_then(|id| {
         let details = match ally {
             Some(ally) if ally == id => state.hero(ally),
             _ => state.own_details(player, id).ok(),

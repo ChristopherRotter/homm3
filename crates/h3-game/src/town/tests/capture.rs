@@ -14,9 +14,10 @@ use super::{
     towns_setup,
 };
 use crate::{
-    Actor, GameCommand, GameCommandError, GameEvent, GameRuleset, GameSetup, GameState, NoopSink,
-    Viewer, apply, legal_moves, observe, project,
+    Actor, GameCommand, GameCommandError, GameEvent, GameRuleset, GameSetup, GameState, Handicap,
+    NoopSink, PlayerSetup, PlayerStart, Viewer, apply, legal_moves, observe, project,
 };
+use h3_content::Ruleset;
 
 const RED: PlayerId = PlayerId::new(0);
 const BLUE: PlayerId = PlayerId::new(1);
@@ -353,53 +354,95 @@ fn a_capture_of_a_town_the_store_lacks_changes_nothing() {
     );
 }
 
+/// [`towns_rules`] with `TWN-QUIRK-42`'s flag `quirk.town.capture_clears_for_human` on (the
+/// original's, `faithful`'s); the test pack's profile has it off (`strict-fixed`'s).
+fn clearing_rules() -> GameRuleset {
+    let mut core = super::towns_core_pack(false);
+    let profile = core
+        .profiles
+        .iter_mut()
+        .find(|p| p.key == crate::tests::key("t:faithful"))
+        .unwrap();
+    let quirk = ("quirk.town.capture_clears_for_human".into(), true);
+    profile.quirks.push(quirk);
+    let core = Ruleset::compile(&[core], "t:faithful").unwrap();
+    super::rules_of(core, &super::town_pack(false), false, 4)
+}
+
 // covers: TWN-BLD-004
 #[test]
-fn a_capture_keeps_the_day_s_mark_unless_a_human_takes_it_from_no_human() {
-    // E09 decision 43 (survey `E09-construction.md` §3, `town_change_owner` 0x4C63B8): red takes
-    // town 1, built in today, from blue or from no owner; the mark is cleared only when the old
-    // owner is not human (or none) and red is.
-    let rules = towns_rules();
+fn a_capture_clears_the_day_s_mark_by_teams_under_twn_quirk_42() {
+    // E09 decision 43, since E09 T89a by teams (design note §164; survey `E09-last-rules.md`
+    // §3.1, `town_change_owner` 0x4C633B to 0x4C63B8): red takes town 1, built in today, from
+    // blue or from no owner; green, human or not, is blue's ally, red's or neither's. With the
+    // flag on the mark is cleared only when blue's team holds no human and red's does (a neutral
+    // old owner keeps it); off, every capture keeps it.
     let fort = BuildingId::from_index(4).unwrap();
     let cases = [
-        // (town 1 neutral, blue human, red human) → the mark kept
-        (false, true, true, true),
-        (false, false, true, false),
-        (true, true, true, false),
-        (false, true, false, true),
-        (false, false, false, true),
+        // (town 1 neutral, red, blue, green human, green's team) → cleared with the flag on
+        // A human takes it from a computer alone.
+        (false, true, false, false, 2, true),
+        // From a human, or a computer from either: kept.
+        (false, true, true, false, 2, false),
+        (false, false, false, false, 2, false),
+        (false, false, true, false, 2, false),
+        // From no owner: kept (the original skips the test; no build marks a neutral town).
+        (true, true, false, false, 2, false),
+        // A computer allied with a human (blue with green) loses it to a human: kept.
+        (false, true, false, true, 1, false),
+        // A computer allied with a human (red with green) takes it from a computer alone: cleared.
+        (false, false, false, true, 0, true),
+        // A human on a team of its own makes no other team's.
+        (false, false, false, true, 2, false),
     ];
-    for (neutral, blue_human, red_human, kept) in cases {
-        let mut setup = towns_setup(&rules);
-        if neutral {
-            setup.map.objects[1].owner = None;
-            setup.towns[1] = super::town(TownFaction::Fixed(faction(&rules, "t:town")));
+    for flagged in [true, false] {
+        let rules = if flagged {
+            clearing_rules()
+        } else {
+            towns_rules()
+        };
+        for (neutral, red, blue, green, team, cleared) in cases {
+            let mut setup = towns_setup(&rules);
+            if neutral {
+                setup.map.objects[1].owner = None;
+                setup.towns[1] = super::town(TownFaction::Fixed(faction(&rules, "t:town")));
+            }
+            setup.players[0].human = red;
+            setup.players[1].human = blue;
+            setup.players.push(PlayerSetup {
+                colour: 2,
+                human: green,
+                team,
+                start: PlayerStart::default(),
+                bonus: None,
+                handicap: Handicap::default(),
+            });
+            let mut game = GameState::new(&rules, &setup, 7).unwrap();
+            // Town 1 built in today (its Fort already stands: the build only sets the mark).
+            game.towns_mut()
+                .build(T1, fort, rules.towns(), rules.core(), true)
+                .unwrap();
+            let mut events = Vec::new();
+            crate::town::capture(&mut game, &rules, (T1, RED), &mut events);
+            assert_eq!(game.adventure().owner(1), Some(RED));
+            let case = (flagged, neutral, red, blue, green, team);
+            let kept = !(flagged && cleared);
+            assert_eq!(
+                game.towns().get(T1).unwrap().built_today(),
+                kept,
+                "{case:?}"
+            );
+            // The mark is public: each viewer is told it as it stands (E09 T18b2a, TWN-VEW-004).
+            let marks: Vec<bool> = events
+                .iter()
+                .filter_map(|e| match *e {
+                    GameEvent::TownChanged { built_today, .. } => Some(built_today),
+                    _ => None,
+                })
+                .collect();
+            assert!(marks.len() >= 2, "{case:?}");
+            assert!(marks.iter().all(|&told| told == kept), "{case:?}");
         }
-        setup.players[0].human = red_human;
-        setup.players[1].human = blue_human;
-        let mut game = GameState::new(&rules, &setup, 7).unwrap();
-        // Town 1 built in today (its Fort already stands: the build only sets the mark).
-        game.towns_mut()
-            .build(T1, fort, rules.towns(), rules.core(), true)
-            .unwrap();
-        let mut events = Vec::new();
-        crate::town::capture(&mut game, &rules, (T1, RED), &mut events);
-        assert_eq!(game.adventure().owner(1), Some(RED));
-        let case = (neutral, blue_human, red_human);
-        assert_eq!(
-            game.towns().get(T1).unwrap().built_today(),
-            kept,
-            "{case:?}"
-        );
-        // The mark is public: each viewer is told it as it stands (E09 T18b2a, TWN-VEW-004).
-        let marks: Vec<bool> = events
-            .iter()
-            .filter_map(|e| match *e {
-                GameEvent::TownChanged { built_today, .. } => Some(built_today),
-                _ => None,
-            })
-            .collect();
-        assert_eq!(marks, [kept, kept], "{case:?}");
     }
 }
 
