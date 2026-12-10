@@ -1,7 +1,8 @@
 # The meeting's exchange screen as it opens (E24 M6 T4b1; design §6.16; the runbook's "The
 # meeting"): each a situation of this folder, Red's hero `hero` (default 0, the hero list's order:
 # the types') selected and stepped by the arrow key `step` onto another of Red's heroes beside it
-# (`visit_hero` 0x4A2800, no Scholar: the exchange screen, the visitor on the left), the pointer
+# (since T4b3b, design §6.19, or an ally's: the hero on that tile, `meeting_visited`) (`visit_hero`
+# 0x4A2800, no Scholar: the exchange screen, the visitor on the left), the pointer
 # waiting over the screen's OK (CREATURE_PARK) as it opens, the clock frozen; then `inputs`, the
 # mouse moved in order (`hover:<x>,<y>`, a point on the screen), the frozen clock stepped after
 # each; `pointer` "keep" keeps it at the last point, else it is parked again (over OK: the line
@@ -945,3 +946,221 @@ step = "right"
 inputs = ["click:196,202", "click:628,202", "key:enter"]
 closed = true
 why = "Enter closes it (OK's hotkey): the helm on the visited hero."
+
+# E24 M6 T4b3b (design §6.19): the meeting with an ally's hero (`meeting-ally`: Blue on Red's
+# team, the right arrow trarrowr.pcx); the original's owner tests (the hero's owner the viewing
+# player) leave it gifts alone. Its combinations' questions (a right press on a part of a set it
+# wears whole, a gift completing its set) are MCL-Q213's deviation: not recorded.
+
+[[screen]]
+id = "ally"
+situation = "meeting-ally"
+step = "right"
+differing = 0
+why = "Red's Knight meets Blue's Ranger, an ally's: the right arrow trarrowr.pcx over the middle (swap_screen_create's branch), which takes the colours' message first, so the background shows trade2.pcx's own colours (blue); both sides drawn from the engine's view (the ally's details, army and facts while the meeting is open)."
+
+[[screen]]
+id = "ally-hover-army"
+situation = "meeting-ally"
+step = "right"
+inputs = ["hover:503,147"]
+pointer = "keep"
+differing = 0
+why = "The ally's Pikemen hovered: HEROSCRN 1 with the plural, no owner test."
+
+[[screen]]
+id = "ally-hover-worn"
+situation = "meeting-ally"
+step = "right"
+inputs = ["hover:628,202"]
+pointer = "keep"
+differing = 0
+why = "The ally's Sea Captain's Hat hovered: artifact_hint_text, no owner test."
+
+[[screen]]
+id = "ally-hover-bag"
+situation = "meeting-ally"
+step = "right"
+inputs = ["hover:522,537"]
+pointer = "keep"
+differing = 0
+why = "The ally's first carried artifact hovered: artifact_hint_text, no owner test."
+
+[[screen]]
+id = "ally-hover-arrow"
+situation = "meeting-ally"
+step = "right"
+inputs = ["hover:503,147", "hover:400,380"]
+pointer = "keep"
+differing = 0
+why = "The arrow hovered after a stack: the background's id 0, the empty text."
+
+[[screen]]
+id = "ally-rpress-army"
+situation = "meeting-ally"
+step = "right"
+inputs = ["rpress:503,147"]
+differing = 0
+why = "The ally's Pikemen's right press: its creature dialog held (swap_army_click, no owner test), in the ally's colours (creature_dialog_create 0x5F3CE6: the hero's owner's), its numbers the ally's hero's facts (HeroInfo::facts, T4b3a)."
+
+[[screen]]
+id = "ally-rpress-worn"
+situation = "meeting-ally"
+step = "right"
+inputs = ["rpress:550,241"]
+differing = 0
+why = "The ally's Diplomat's Ring's right press: its box (swap_worn_click's right press, no owner test)."
+
+[[screen]]
+id = "ally-rpress-bag"
+situation = "meeting-ally"
+step = "right"
+inputs = ["rpress:522,537"]
+pointer = "keep"
+differing = 0
+why = "The ally's carried Skull Helmet's right press: nothing (swap_backpack_click's owner test, 0x5AFBCE)."
+
+[[screen]]
+id = "ally-rpress-split"
+situation = "meeting-ally"
+step = "right"
+inputs = ["rpress:764,147"]
+differing = 0
+why = "The ally's Split's right press: HEROSCRN 32 (disabled)."
+
+[[screen]]
+id = "ally-rpress-morale"
+situation = "meeting-ally"
+step = "right"
+inputs = ["rpress:681,55"]
+differing = 0
+why = "The ally's morale's right press: hero_morale_box with its facts' list."
+
+[[screen]]
+id = "ally-portrait"
+situation = "meeting-ally"
+step = "right"
+inputs = ["click:514,45"]
+differing = 0
+why = "The ally's portrait's left press: nothing (the hero screen only for the viewer's hero, 0x5B00BE)."
+
+[[screen]]
+id = "ally-select"
+situation = "meeting-ally"
+step = "right"
+inputs = ["click:503,147"]
+differing = 0
+why = "The ally's Pikemen's left press: nothing selected (swap_army_click 0x5AF39E to 0x5AF57F: the selection reset)."
+
+[[screen]]
+id = "ally-give"
+situation = "meeting-ally"
+step = "right"
+inputs = ["click:121,147", "click:575,147"]
+differing = 0
+why = "The visitor's Archers into the ally's empty third slot (swap_army_move: an empty target takes it, no owner test): the engine's Move, a gift."
+
+[[screen]]
+id = "ally-merge"
+situation = "meeting-ally"
+step = "right"
+inputs = ["click:85,147", "click:503,147"]
+differing = 0
+why = "The visitor's Pikemen merged onto the ally's Pikemen (swap_army_move merges before any owner test; MCL-Q212, the engine's gift)."
+
+[[screen]]
+id = "ally-swap"
+situation = "meeting-ally"
+step = "right"
+inputs = ["click:121,147", "click:539,147"]
+differing = 0
+why = "The visitor's Archers onto the ally's Centaurs: nothing (swap_army_move's owner test), the selection reset."
+
+[[screen]]
+id = "ally-lone"
+situation = "meeting-ally"
+step = "right"
+inputs = ["click:85,147", "click:575,147", "click:121,147", "click:611,147", "click:157,147", "click:647,147"]
+differing = 0
+why = "The Pikemen and the Archers given, then the visitor's lone Griffins into the ally's empty slot: nothing (a hero's last stack never into an empty slot)."
+
+[[screen]]
+id = "ally-lone-merge"
+situation = "meeting-ally"
+step = "right"
+inputs = ["click:121,147", "click:575,147", "click:157,147", "click:611,147", "click:85,147", "click:503,147"]
+differing = 0
+why = "The Archers and the Griffins given, then the visitor's lone Pikemen onto the ally's Pikemen: nothing (a lone stack never merged away)."
+
+[[screen]]
+id = "ally-split-mode"
+situation = "meeting-ally"
+step = "right"
+inputs = ["click:85,147", "click:34,147", "click:575,147"]
+differing = 0
+why = "The split mode onto the ally's empty slot: the mode off, no split dialog (the target hero not the viewer's, 0x5AF537), the selection reset."
+
+[[screen]]
+id = "ally-shift"
+situation = "meeting-ally"
+step = "right"
+inputs = ["click:85,147", "sclick:575,147"]
+differing = 0
+why = "Shift onto the ally's empty slot: no split dialog, nothing moved, the selection reset."
+
+[[screen]]
+id = "ally-shift-same"
+situation = "meeting-ally"
+step = "right"
+inputs = ["click:85,147", "sclick:503,147"]
+differing = 0
+why = "Shift onto the ally's Pikemen: the split's branch, no dialog and no merge, the selection reset."
+
+[[screen]]
+id = "ally-pick-worn"
+situation = "meeting-ally"
+step = "right"
+inputs = ["click:628,202"]
+differing = 0
+why = "The ally's worn Sea Captain's Hat's left press: nothing picked up (swap_worn_click's owner test)."
+
+[[screen]]
+id = "ally-pick-bag"
+situation = "meeting-ally"
+step = "right"
+inputs = ["click:522,537"]
+differing = 0
+why = "The ally's carried Skull Helmet's left press: nothing picked up (swap_backpack_click's owner test)."
+
+[[screen]]
+id = "ally-give-worn"
+situation = "meeting-ally"
+step = "right"
+inputs = ["click:136,537", "click:729,356"]
+differing = 0
+why = "The Quiet Eye of the Dragon picked up and given onto the ally's empty second ring (an empty position equipped with no owner test)."
+
+[[screen]]
+id = "ally-give-worn-refused"
+situation = "meeting-ally"
+step = "right"
+inputs = ["click:136,537", "click:550,241"]
+pointer = "keep"
+differing = 0
+why = "The Quiet Eye of the Dragon held onto the ally's Diplomat's Ring: nothing, still held (an occupied position swaps only on the viewer's hero, 0x5AF91A)."
+
+[[screen]]
+id = "ally-give-bag"
+situation = "meeting-ally"
+step = "right"
+inputs = ["click:136,537", "click:522,537"]
+differing = 0
+why = "The Quiet Eye of the Dragon given into the ally's backpack at its first place (hero_give_backpack_artifact, no owner test)."
+
+[[screen]]
+id = "ally-close-held"
+situation = "meeting-ally"
+step = "right"
+inputs = ["click:136,537", "click:764,582"]
+closed = true
+why = "OK with the Quiet Eye held: given back to the visitor (swap_manager_close)."
