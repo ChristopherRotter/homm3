@@ -1226,3 +1226,29 @@ turn, a battle of its own, the game's end or a drop closing an open screen or bo
 cancel, the others' walks waiting and played after the close (MCL-Q104 (b), the user). Not T5b2c3's: an ally's
 meeting over the wire (the server's; allies' screens are not on the wire yet), a level-up on
 another's turn (a defended battle, T6's), the chat lines (T5b2c4).
+
+### 8.26 The hero screen on another player's turn (M8 T5b2c3a, 2026-12-10)
+
+**The cut.** T5b2c3 cut in three by the user at its start (2026-12-10, the agent's offer taken;
+each its own pull request, the map client only): **T5b2c3a** the hero screen (this); **T5b2c3b**
+the town screen, gated as §8.25 reads; **T5b2c3c** a kept message closing an open screen or box
+(MCL-Q104 (b)), with a run by hand.
+
+**Built** (the map client only; *provisional* where marked):
+
+| What | On another player's turn in a server's view |
+|---|---|
+| The opening | the viewer's selected hero's own tile clicked (`tile_click_path`'s mode 2) and its hero list's slot again ask the screen as on the own turn (`Loop::hero_screen`); the ask says so (`HeroAsked::waiting`) |
+| The host | `hero_play::Fixed::waiting` from the ask; `hero::Screen::waiting` set on every screen it lays out (a kingdom row's hero's too) |
+| The items | the army's slots (68 to 74), Dismiss, Loose, Tight and Tactics disabled (the refresh's enable with 0: the state 0x20), Split as ever, Exit enabled; the backpack's arrows disabled too (MCL-Q103 (a)) |
+| The presses | an army slot's left press nothing (*provisional*: the buttons' handler skips 0x20, the slots' frames' own not read); no artifact picked up from a worn position or the backpack (`hero_screen_proc` 0x4DDEDA, 0x4DE162); a worn combination's right press its description alone, no question (MCL-Q103 (a)); a stack's right press its creature's popup; a kingdom row its hero's screen; the Quest Log, the Spell Book and the boxes as on the own turn |
+| The close | no `Closing::after` (nothing changed): the close's whole update (`Loop::town_after`) would rebuild the lists from it and ask the selection's status window, which another's turn never does; the lists, the walker and the turn's panel stay |
+
+**Not built here:** the creature dialog's Upgrade and Dismiss off (reached from the hero screen
+only by the slots' presses, which do nothing now; the town screen's garrison view, T5b2c3b); a
+kept message closing the screen (T5b2c3c). The screen is hosted modally, so the session is not
+read while it shows: the others' walks wait and play after its close, as MCL-Q104 (b) wants.
+
+**Tests:** `timeline/tests/waiting.rs`
+(`another_s_turn_asks_the_selected_hero_s_screen_by_its_tile_and_its_slot`), `tests/hero.rs`
+(`on_another_s_turn_the_screen_changes_nothing`).
