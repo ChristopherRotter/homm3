@@ -1,0 +1,467 @@
+//! The Thieves' Guild's window hosted in play (E24 M7 T6b4, `docs/epics/E24-design-m7.md` §7.44;
+//! `MCL-STUB-7` narrowed): a Den of Thieves' visit (`visit_object`'s case 97) shows ADVEVENT 142's
+//! box, then asks the host for the window (`h3_map_view::timeline::Loop::thieves_asked`), which
+//! play's window hosts over the map (`crate::dialogs::host`, the map still under it) as
+//! `thieves_guild_new` and `thieves_guild_fill` build it (T6b3's `h3_map_view::town::thieves`).
+//!
+//! - **The facts** ([`facts`]): the guild the visit's events told (`ThievesGuildSeen` and its
+//!   parts, `h3_map_view::engine::visits::thieves`: the level, the rows' places, the players in the
+//!   game and each one's best hero and best creature), the players' colours and human marks, the
+//!   hero types' looks (MCL-Q309 (a)) and the viewer's colour from the engine's view; the kingdom
+//!   bar's amounts and date the view's (`crate::town_play::kingdom_bar`). A Tavern's guild (the
+//!   session's `GameQuery::ThievesGuild` at the viewer's tavern count, asked as the hall's offer)
+//!   opens the same window ([`Hosted::open`]) once M6 hosts the tavern dialog (its button 11).
+//! - **Input** (the window's, in the frame's coordinates): the pointer's moves hover
+//!   (`thieves_guild_hint`: the status line's text), none while a right press holds what it opened
+//!   (T6b3's finding: the pointer moves with the button held and runs no hover) or the mouse holds
+//!   Exit; Exit by the left button (its own loop, `h3_ui::input`) or Enter (its key); a right press
+//!   (`thieves_guild_proc`) holds a skill's description in any column, the viewer's own best hero's
+//!   screen (M6's, without Dismiss: `hero_screen_show` with edx 1, held) or its own best creature's
+//!   dialog (the army the fill copied, held at (119, 20), no hero, no town, no buttons) until the
+//!   right button's release, another player's hero or creature nothing.
+//! - **The cursor** (`dialogs::host`'s arrow): none while a right press holds what it opened.
+//!
+//! *Provisional* (the agent's): the window opens and closes without a fade (none recorded); a
+//! press's own sample is not played (no map dialog plays one yet); the facts' errors (a player or
+//! a hero type the view does not hold) close the window, told in play's report.
+
+use h3_formats::lod::LodArchive;
+use h3_map_view::batch::{self, Batch};
+use h3_map_view::creature::{self, At, HERO_SCREEN, Sources, Whose};
+use h3_map_view::hero::{self, Portraits};
+use h3_map_view::layout::AdventureLayout;
+use h3_map_view::panels;
+use h3_map_view::scene::{Draw, Scene};
+use h3_map_view::tables::ViewArt;
+use h3_map_view::town::panel::TownLayout;
+use h3_map_view::town::thieves::{self, Column, Facts, Hero, Shows, Tactic, Thieves};
+use h3_protocol::wire::game::{ArmyStack, GameManifest, GameObservation, ThievesGuild};
+use h3_render::Bugs;
+use h3_render::screen::Screen;
+use h3_sdl::{Event, Key};
+use h3_ui::input::Input as Buttons;
+use h3_ui::message::{self, MessageBox, Style};
+use h3_ui::stats::Memory;
+use h3_ui::text::Catalogue;
+use h3_ui::ui::{Draw as UiDraw, Shown};
+use h3_view::tables::Tables;
+
+use crate::army_play::decode;
+use crate::dialogs::{Closed, Dialog, Input};
+use crate::window::Session;
+
+/// What the hosted window is laid out and drawn with: the map client's layout (the boxes', the
+/// hero screen's and the creature dialog's) and the town's (the window's, the kingdom bar's), the
+/// archives, the battle's asset tables (the creatures' DEFs and original numbers), the view's art
+/// (the heroes' portraits), the catalogue, the game's manifest, the map's kind (SoD's or before),
+/// the viewer's colour and the profile.
+#[derive(Clone, Copy)]
+pub(crate) struct Fixed<'a> {
+    pub layout: &'a AdventureLayout,
+    pub town: &'a TownLayout,
+    pub archives: &'a [LodArchive<'a>],
+    pub tables: &'a Tables,
+    pub art: &'a ViewArt,
+    pub catalogue: &'a Catalogue,
+    pub manifest: &'a GameManifest,
+    pub sod: bool,
+    pub player: u8,
+    pub bugs: Bugs,
+}
+
+/// The original number of the creature of `handle` in the game of `manifest` (the battle's asset
+/// tables' `original`).
+fn original(fixed: &Fixed<'_>, handle: u16) -> Option<u16> {
+    let key = fixed.manifest.keys.creatures.get(usize::from(handle))?;
+    fixed.tables.creatures.get(key).map(|e| e.original)
+}
+
+/// The window's facts of `guild` in `view` (the module's documentation): the columns, the players
+/// the guild shows in colour order (each its colour and human mark the view's), each its best hero
+/// by its type's look (`small` the small portraits, MCL-Q309 (a)) and skills, its tactic line
+/// (MCL-Q310 (a)) and its best creature's original number (`original`); each row's places by
+/// column; the level the guild's; the viewer the view's colour. Beside them each column's best
+/// hero's type (the own column's right press finds the hero by it).
+///
+/// # Errors
+/// A player of the guild's or the viewer not in the view, a hero type without a portrait, or a
+/// player without its parts.
+pub(crate) fn facts(
+    guild: &ThievesGuild,
+    view: &GameObservation,
+    (small, texts): (&[String], &Catalogue),
+    original: &dyn Fn(u16) -> Option<u16>,
+) -> Result<(Facts, Vec<Option<u16>>), String> {
+    let player = |id: u8| {
+        view.players
+            .get(usize::from(id))
+            .ok_or_else(|| format!("no player {id} in the view"))
+    };
+    let mut order = Vec::new();
+    for (k, &id) in guild.of.iter().enumerate() {
+        let p = player(id)?;
+        order.push((p.colour, k, p.human));
+    }
+    order.sort_unstable();
+    let mut columns = Vec::new();
+    let mut types = Vec::new();
+    for &(colour, k, human) in &order {
+        let shown = guild
+            .players
+            .get(k)
+            .ok_or_else(|| format!("no parts of colour {colour}"))?;
+        let hero = match shown.hero {
+            Some(h) => {
+                let (portrait, name) =
+                    thieves::hero_look(&view.hero_looks, h.hero_type, small, texts)
+                        .ok_or_else(|| format!("no portrait of hero type {}", h.hero_type))?;
+                Some(Hero {
+                    portrait,
+                    name,
+                    skills: h.skills,
+                })
+            }
+            None => None,
+        };
+        types.push(shown.hero.map(|h| h.hero_type));
+        columns.push(Column {
+            colour,
+            hero,
+            tactic: Tactic::of(human),
+            creature: shown.creature.and_then(original),
+        });
+    }
+    let rows = (guild.rows.iter())
+        .map(|r| {
+            (order.iter())
+                .map(|&(_, k, _)| r.places.get(k).copied().unwrap_or(u8::MAX))
+                .collect()
+        })
+        .collect();
+    let facts = Facts {
+        viewer: player(view.viewer)?.colour,
+        level: guild.level,
+        columns,
+        rows,
+    };
+    Ok((facts, types))
+}
+
+/// The own best creature `number`'s first stack in the original's order (`thieves_guild_fill`):
+/// over the viewer's towns' shown armies (a garrison hero's army, else the garrison), then its
+/// heroes' on the map; its army copied and its slot (`original` the creatures' numbers by handle).
+pub(crate) fn creature_at(
+    view: &GameObservation,
+    (number, original): (u16, &dyn Fn(u16) -> Option<u16>),
+) -> Option<At> {
+    let viewer = view.viewer;
+    let of = |army: &[ArmyStack]| {
+        army.iter()
+            .find(|s| original(s.creature) == Some(number))
+            .map(|s| s.slot)
+    };
+    let towns = view.towns.iter().filter(|t| t.owner == Some(viewer));
+    for town in towns {
+        if let Some(slot) = town.garrison.army.as_deref().and_then(of) {
+            return Some(At {
+                whose: Whose::CopiedGarrison(town.town),
+                slot,
+            });
+        }
+    }
+    (view.adventure.heroes.iter())
+        .filter(|h| h.owner == viewer)
+        .find_map(|h| {
+            let slot = of(&h.own.as_ref()?.army)?;
+            Some(At {
+                whose: Whose::CopiedHero(h.id),
+                slot,
+            })
+        })
+}
+
+/// The window open over the map: the session it reads the view of, what it is drawn with, its
+/// facts and each column's best hero's type, the window and the kingdom bar's texts, Exit's input, the assets it decoded, what a right
+/// press holds over it, the mouse as the inputs left it, whether its drawing changed, whether it
+/// closed, the lines it tells play's report.
+pub(crate) struct Hosted<'s, 'a> {
+    s: &'s dyn Session,
+    fixed: Fixed<'a>,
+    facts: Facts,
+    types: Vec<Option<u16>>,
+    window: Thieves,
+    bar: Shown,
+    buttons: Buttons,
+    batch: Batch,
+    held: Option<MessageBox>,
+    mouse: [i32; 2],
+    changed: bool,
+    closed: bool,
+    lines: Vec<String>,
+}
+
+impl<'s, 'a> Hosted<'s, 'a> {
+    /// The window of `guild` (a Den's, or a Tavern's) in the session's view, laid out with `fixed`
+    /// and its assets decoded (before its first frame).
+    ///
+    /// # Errors
+    /// No view, facts not in it ([`facts`]), or an asset that does not decode.
+    pub(crate) fn open(
+        s: &'s dyn Session,
+        fixed: Fixed<'a>,
+        guild: &ThievesGuild,
+    ) -> Result<Self, String> {
+        let view = s.view().ok_or("the session gives no view")?;
+        let small = &fixed.art.lists.portraits;
+        let (facts, types) = facts(guild, &view, (small, fixed.catalogue), &|handle| {
+            original(&fixed, handle)
+        })?;
+        let town = fixed.town;
+        let window = Thieves::open(
+            &town.thieves,
+            (&facts, town.creature_frame),
+            fixed.catalogue,
+        );
+        let (amounts, date) = crate::town_play::kingdom_bar(&view, s.rules());
+        let bar = panels::resource_bar_shown(
+            &town.kingdom_bar,
+            fixed.player,
+            (Some(&amounts), date),
+            fixed.catalogue,
+            fixed.bugs,
+        );
+        let mut batch = Batch::default();
+        let message = &fixed.layout.message;
+        for name in [&message.font, &message.caption_font] {
+            decode(&mut batch, fixed.archives, name)?;
+        }
+        let mut opened = Self {
+            s,
+            fixed,
+            facts,
+            types,
+            window,
+            bar,
+            buttons: Buttons::new(fixed.bugs),
+            batch,
+            held: None,
+            mouse: [0, 0],
+            changed: true,
+            closed: false,
+            lines: vec![format!(
+                "the Thieves' Guild opened at level {}: {} columns",
+                guild.level,
+                guild.of.len()
+            )],
+        };
+        let draws = opened.draws();
+        opened.decode(&draws)?;
+        Ok(opened)
+    }
+
+    /// What it draws: the window, the kingdom bar, what a right press holds.
+    fn draws(&self) -> Vec<UiDraw> {
+        let players = &self.fixed.town.player_palette;
+        let mut draws = self.window.dialog.draws(&self.window.shown, players);
+        draws.extend(self.fixed.town.kingdom_bar.draws(&self.bar, players));
+        if let Some(over) = &self.held {
+            draws.extend(over.dialog.draws(&over.shown, players));
+        }
+        draws
+    }
+
+    /// The assets of `draws` decoded.
+    fn decode(&mut self, draws: &[UiDraw]) -> Result<(), String> {
+        let scene = Scene {
+            draws: draws.iter().cloned().map(Draw::Dialog).collect(),
+            view: None,
+            cycles: Vec::new(),
+            flags: String::new(),
+            bugs: self.fixed.bugs,
+        };
+        for name in batch::names(&scene) {
+            decode(&mut self.batch, self.fixed.archives, &name)?;
+        }
+        Ok(())
+    }
+
+    /// What a right press `shows` holds over the window: a skill's description in a box held
+    /// (style 4), the viewer's own best hero's screen (no Dismiss) or its own best creature's
+    /// dialog (held at (119, 20), the army the fill copied), from the session's view.
+    fn over(&mut self, shows: Shows) -> Result<MessageBox, String> {
+        let fixed = self.fixed;
+        let layout = fixed.layout;
+        if let Shows::Skill(skill) = shows {
+            let font = |name: &str| {
+                self.batch
+                    .font(&name.to_ascii_uppercase())
+                    .ok_or_else(|| format!("{name}: not decoded"))
+            };
+            let message = &layout.message;
+            return Ok(message::layout(
+                message,
+                (font(&message.font)?, font(&message.caption_font)?),
+                &thieves::skill_text(skill, fixed.catalogue),
+                Style::Popup,
+                None,
+                (fixed.player, fixed.bugs),
+            ));
+        }
+        let view = self.s.view().ok_or("the session gives no view")?;
+        let sources = Sources {
+            manifest: fixed.manifest,
+            rules: self.s.rules(),
+            tables: fixed.tables,
+            catalogue: fixed.catalogue,
+        };
+        let c = match shows {
+            Shows::Hero(c) | Shows::Creature(c) => c,
+            Shows::Skill(_) => usize::MAX,
+        };
+        let column = self.facts.columns.get(c).ok_or("no such column")?;
+        if let Shows::Hero(_) = shows {
+            let ty = (self.types.get(c).copied().flatten()).ok_or("the column shows no hero")?;
+            let hero = (view.heroes.iter())
+                .find(|h| h.hero_type == ty && h.details.is_some())
+                .map(|h| h.id)
+                .ok_or_else(|| format!("no hero of type {ty} of the viewer's"))?;
+            let portraits = Portraits {
+                large: &fixed.art.status.portraits,
+                small: &fixed.art.lists.portraits,
+            };
+            let screen = hero::of(&sources, &view, hero, (&layout.hero, portraits, true))
+                .ok_or_else(|| format!("no hero screen of hero {hero}"))?;
+            self.lines
+                .push(format!("the hero screen of hero {hero} held"));
+            return Ok(hero::layout(
+                &layout.hero,
+                &screen,
+                (fixed.player, fixed.sod),
+                fixed.catalogue,
+            ));
+        }
+        let number = column.creature.ok_or("the column shows no creature")?;
+        let at = creature_at(&view, (number, &|handle| original(&fixed, handle)))
+            .ok_or_else(|| format!("the viewer's armies have no creature {number}"))?;
+        let (sizes, question) = crate::hero::parts(
+            &mut self.batch,
+            fixed.archives,
+            layout,
+            (fixed.catalogue, fixed.bugs),
+        )?;
+        let mut memory = Memory::new(fixed.bugs);
+        let open = creature::open(
+            &sources,
+            &view,
+            (at, false, (false, None)),
+            (&layout.stats, HERO_SCREEN, fixed.player, sizes),
+            question,
+            &mut memory,
+        )
+        .ok_or_else(|| format!("no creature dialog of {at:?}"))?;
+        self.lines
+            .push(format!("the creature dialog of creature {number} held"));
+        Ok(open.modal.open.message)
+    }
+
+    /// `input` (the module's documentation).
+    fn take(&mut self, input: &Input) -> Result<(), String> {
+        let bar = &self.fixed.town.kingdom_bar;
+        let texts = self.fixed.catalogue;
+        let shown = &mut self.window.shown;
+        let did = match *input {
+            Input::Event(Event::Pointer(Some((x, y))), _) => {
+                self.mouse = [x, y];
+                // A right press's pointer moves with the button held: no hover (T6b3).
+                if self.held.is_some() {
+                    return Ok(());
+                }
+                let did = self.buttons.moved(&self.window.dialog, shown, self.mouse);
+                if !self.buttons.holds_button() {
+                    self.changed |= self.window.hover((bar, self.mouse), &self.facts, texts);
+                }
+                did
+            }
+            Input::Event(Event::Click { down, at: (x, y) }, _) => {
+                self.mouse = [x, y];
+                if self.held.is_some() {
+                    return Ok(());
+                }
+                if down {
+                    self.buttons.press(&self.window.dialog, shown, self.mouse)
+                } else {
+                    self.buttons.release(shown)
+                }
+            }
+            Input::Event(Event::Key(Key::RightButton), _) => {
+                if self.held.is_some() || self.buttons.holds_button() {
+                    return Ok(());
+                }
+                if let Some(shows) = self.window.press((bar, self.mouse), &self.facts) {
+                    let over = self.over(shows)?;
+                    self.held = Some(over);
+                    let draws = self.draws();
+                    self.decode(&draws)?;
+                    self.changed = true;
+                }
+                return Ok(());
+            }
+            Input::Event(Event::KeyUp(Key::RightButton), _) => {
+                self.changed |= self.held.take().is_some();
+                self.buttons.right_release(shown)
+            }
+            Input::Event(Event::Key(Key::Return), _) if self.held.is_none() => {
+                self.buttons
+                    .key(shown, thieves::id::EXIT, Key::Return.name())
+            }
+            Input::Event(Event::KeyUp(Key::Return), _) => {
+                self.buttons.key_up(shown, Key::Return.name())
+            }
+            Input::Event(..) | Input::Typed(_) => return Ok(()),
+        };
+        self.changed |= did.changed;
+        if did.clicked == Some(thieves::id::EXIT) {
+            self.closed = true;
+            self.lines
+                .push("the Thieves' Guild closed by Exit".to_owned());
+        }
+        Ok(())
+    }
+}
+
+impl Dialog for Hosted<'_, '_> {
+    fn input(&mut self, input: &Input, _now: u64) {
+        if self.closed {
+            return;
+        }
+        if let Err(why) = self.take(input) {
+            self.lines.push(format!("the Thieves' Guild closed: {why}"));
+            self.closed = true;
+            self.changed = true;
+        }
+    }
+
+    fn changed(&self) -> bool {
+        self.changed
+    }
+
+    fn report(&mut self) -> Vec<String> {
+        self.lines.drain(..).collect()
+    }
+
+    fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
+        for draw in self.draws() {
+            h3_ui::paint::draw(screen, &draw, &self.batch, self.fixed.bugs)?;
+        }
+        self.changed = false;
+        Ok(())
+    }
+
+    fn hides_cursor(&self) -> bool {
+        self.held.is_some()
+    }
+
+    fn closed(&self) -> Option<Closed> {
+        self.closed.then_some(Closed::Return)
+    }
+}

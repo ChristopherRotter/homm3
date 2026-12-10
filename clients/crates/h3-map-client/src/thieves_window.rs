@@ -27,14 +27,14 @@ use std::process::ExitCode;
 use h3_formats::lod::LodArchive;
 use h3_map_view::batch::{self, Batch};
 use h3_map_view::compose::{FORMAT, compose};
-use h3_map_view::creature::{self, At, HERO_SCREEN, Sources, Whose};
+use h3_map_view::creature::{self, HERO_SCREEN, Sources};
 use h3_map_view::hero::{self, Portraits};
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::live::Date;
 use h3_map_view::panels;
 use h3_map_view::scene::{Draw, Scene};
 use h3_map_view::town::thieves::{self, Column, Facts, Hero, Shows, Tactic, Thieves};
-use h3_protocol::wire::game::{GameObservation, HeroLooks};
+use h3_protocol::wire::game::HeroLooks;
 use h3_render::Bugs;
 use h3_ui::cursor::Cursor;
 use h3_ui::message::{self, MessageBox, Style};
@@ -370,38 +370,6 @@ enum Over {
     Creature(MessageBox),
 }
 
-/// The own best creature `number`'s first stack in the original's order (`thieves_guild_fill`):
-/// over the viewer's towns' shown armies (a garrison hero's army, else the garrison), then its
-/// heroes' on the map; its army copied and its slot.
-fn creature_at(
-    view: &GameObservation,
-    (number, original): (u16, &dyn Fn(u16) -> Option<u16>),
-) -> Option<At> {
-    let of = |army: &[h3_protocol::wire::game::ArmyStack]| {
-        army.iter()
-            .find(|s| original(s.creature) == Some(number))
-            .map(|s| s.slot)
-    };
-    let towns = view.towns.iter().filter(|t| t.owner == Some(0));
-    for town in towns {
-        if let Some(slot) = town.garrison.army.as_deref().and_then(of) {
-            return Some(At {
-                whose: Whose::CopiedGarrison(town.town),
-                slot,
-            });
-        }
-    }
-    (view.adventure.heroes.iter())
-        .filter(|h| h.owner == 0)
-        .find_map(|h| {
-            let slot = of(&h.own.as_ref()?.army)?;
-            Some(At {
-                whose: Whose::CopiedHero(h.id),
-                slot,
-            })
-        })
-}
-
 /// The own best hero's screen (`hero_screen`: held, no Dismiss, `hero_screen_show` with edx 1)
 /// or else the own best creature's dialog (held at (119, 20), no buttons) a right press shows,
 /// of the kept part's type or creature in the still's situation begun by the engine.
@@ -461,7 +429,7 @@ fn held(
         let key = begun.manifest.keys.creatures.get(usize::from(handle))?;
         tables.creatures.get(key).map(|e| e.original)
     };
-    let at = creature_at(view, (number, &original))
+    let at = crate::thieves_play::creature_at(view, (number, &original))
         .ok_or_else(|| format!("Red's armies have no creature {number}"))?;
     let (sizes, question) =
         crate::hero::parts(batch, archives, adventure, (catalogue, Bugs::Original))?;

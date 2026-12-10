@@ -179,6 +179,7 @@ fn choice(id: &str) -> Found {
         walk: None,
         levels: Vec::new(),
         town: None,
+        thieves: None,
     }
 }
 

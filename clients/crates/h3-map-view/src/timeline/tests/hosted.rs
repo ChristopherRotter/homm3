@@ -661,6 +661,7 @@ fn a_replay_asks_the_host_its_answers_and_plays_them_again_from_before() {
         walk: Some(0),
         levels: Vec::new(),
         town: None,
+        thieves: None,
     }];
     let mut r = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
     let click = Action::Click(tile(21, 17));
@@ -793,6 +794,7 @@ fn play_s_status_takes_the_engine_s_facts_after_its_replies() {
         walk: Some(0),
         levels: Vec::new(),
         town: None,
+        thieves: None,
     }];
     let mut r = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
     let status = |r: &mut Replay, t| match &r.at(t).unwrap().drawn.kingdom.status {
@@ -904,6 +906,7 @@ fn a_window_s_question_asks_its_answer_at_once_with_no_box() {
         walk: Some(0),
         levels: Vec::new(),
         town: None,
+        thieves: None,
     }];
     let mut r = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
     let click = Action::Click(tile(21, 17));
@@ -987,6 +990,7 @@ fn a_visit_s_level_ups_and_no_box_open_at_its_walk_s_end() {
             ..hosted_level()
         }],
         town: None,
+        thieves: None,
     }];
     let mut l = Loop::start(rules(Bugs::Fixed), &start).unwrap();
     let click = Action::Click(tile(21, 17));
@@ -1042,6 +1046,7 @@ fn a_heros_entry_into_a_town_asks_the_hosted_town_screen_its_close_ends_the_visi
         walk: Some(0),
         levels: Vec::new(),
         town: Some(7),
+        thieves: None,
     }];
     let walk = |l: &mut Loop| {
         let click = Action::Click(tile(21, 17));
@@ -1093,6 +1098,128 @@ fn a_heros_entry_into_a_town_asks_the_hosted_town_screen_its_close_ends_the_visi
 }
 
 #[test]
+fn a_den_of_thieves_box_asks_the_hosted_guild_its_close_ends_the_visit() {
+    // E24 M7 T6b4 (design-m7 §7.44): a live walk ending on a Den of Thieves with a host that takes
+    // its window: ADVEVENT 142's box at the walk's end, the window asked at its close (the guild
+    // the visit told), the visit's end at the window's close; a run again from the close given at
+    // the start asks nothing and ends the visit there too; without the host's window the box's
+    // close ends the visit; the replay asks and closes it as the loop does.
+    use crate::reach::{Closing, ThievesAsked};
+    use h3_protocol::wire::game::ThievesGuild;
+    let mut start = walking_start(3, Vec::new());
+    start.live = true;
+    start.heroes = start.hero.into_iter().collect();
+    start.index = Some(0);
+    start.moves = Some(vec![east_walk()]);
+    let guild = Arc::new(ThievesGuild::at(5));
+    let host = Hosted {
+        reaches: [0, 1].map(|walks| (stand(walks), east_reach())).to_vec(),
+        thieves: true,
+        ..Hosted::default()
+    };
+    start.host = Some(host.clone());
+    start.kingdom.heroes = vec![KingdomHero {
+        points: 1560,
+        ..KingdomHero::default()
+    }];
+    start.kingdom.selected = Selected::Hero(0);
+    start.finds = vec![Found {
+        marked: None,
+        at: at(21, 17),
+        first: vec![(laid("DEN.", Style::Ok), Gain::default())],
+        again: None,
+        gain: Gain::default(),
+        found: None,
+        taken: None,
+        event: false,
+        lists: Lists::Kept,
+        blocks: None,
+        ask: None,
+        flag: None,
+        fight: None,
+        walk: Some(0),
+        levels: Vec::new(),
+        town: None,
+        thieves: Some(Arc::clone(&guild)),
+    }];
+    let walk = |l: &mut Loop| {
+        let click = Action::Click(tile(21, 17));
+        l.run(1, &[click]).unwrap();
+        l.run(2, &[click]).unwrap();
+        for t in 3..=900 {
+            l.run(t, &[]).unwrap();
+        }
+        assert!(l.boxed.is_some());
+        l.run(901, &[Action::BoxKey(Key::Ok), Action::BoxKeyUp(Key::Ok)])
+            .unwrap();
+    };
+    let mut l = Loop::start(rules(Bugs::Fixed), &start).unwrap();
+    walk(&mut l);
+    let asked = l.thieves_asked().cloned().unwrap();
+    assert_eq!(
+        asked,
+        ThievesAsked {
+            at: 901,
+            guild: Arc::clone(&guild)
+        }
+    );
+    assert!(l.boxed.is_none() && l.entered == Some((901, 0)) && l.under_dialog(902));
+    // Another millisecond's close leaves it; its own clears it.
+    l.close_thieves(900, None);
+    assert!(l.thieves_asked().is_some());
+    let closing = Closing {
+        at: 950,
+        point: [700, 300],
+        told: None,
+        select: None,
+        after: None,
+    };
+    l.close_thieves(901, Some(closing.clone()));
+    assert!(l.thieves_asked().is_none());
+    for t in 902..=950 {
+        l.run(t, &[]).unwrap();
+    }
+    assert!(l.entered.is_none() && l.boxed.is_none() && !l.under_dialog(951));
+    // Again with the close given at the start: nothing asked, the visit ended at the close.
+    let closed = Hosted {
+        closed: vec![901],
+        closes: vec![(901, closing.clone())],
+        ..host.clone()
+    };
+    start.host = Some(closed.clone());
+    let mut again = Loop::start(rules(Bugs::Fixed), &start).unwrap();
+    walk(&mut again);
+    assert!(again.thieves_asked().is_none());
+    assert_eq!(again.entered, Some((901, 0)));
+    for t in 902..=950 {
+        again.run(t, &[]).unwrap();
+    }
+    assert!(again.entered.is_none());
+    // Through the replay: asked as the loop asks it, closed by the host.
+    start.host = Some(host);
+    let mut replay = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
+    let click = Action::Click(tile(21, 17));
+    replay.give(1, click);
+    replay.give(2, click);
+    replay.give(901, Action::BoxKey(Key::Ok));
+    replay.give(901, Action::BoxKeyUp(Key::Ok));
+    assert!(replay.at(905).is_ok());
+    assert_eq!(replay.thieves_asked().map(|a| a.at), Some(901));
+    replay.close_thieves(901, None);
+    assert!(replay.thieves_asked().is_none());
+    replay.close_thieves(901, Some(closing));
+    assert!(replay.at(960).is_ok());
+    // Without the host's window: the box's close ends the visit, nothing asked.
+    start.host = Some(Hosted {
+        thieves: false,
+        ..closed
+    });
+    let mut l = Loop::start(rules(Bugs::Fixed), &start).unwrap();
+    walk(&mut l);
+    assert!(l.thieves_asked().is_none() && l.entered.is_none() && l.boxed.is_none());
+}
+
+#[test]
 fn an_entrys_close_tells_what_its_visits_rest_cannot_play() {
     // E24 M7 T3a2: the find's rest after the town screen's close refuses as after its last box
     // (a recording's level its facts lack, `Unplayable::LevelUp`).
@@ -1131,6 +1258,7 @@ fn an_entrys_close_tells_what_its_visits_rest_cannot_play() {
         walk: None,
         levels: Vec::new(),
         town: Some(7),
+        thieves: None,
     }]);
     l.entered = Some((3, 0));
     (l.experience, l.experienced) = (Some(0), l.index);
@@ -1190,6 +1318,7 @@ fn space_on_an_entrance_asks_the_host_its_revisit() {
         walk: Some(crate::engine::REVISIT),
         levels: Vec::new(),
         town: None,
+        thieves: None,
     };
     let mut told = before.clone();
     told.add_revisit(&asked, Some(&found));
