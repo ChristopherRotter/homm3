@@ -1081,4 +1081,5 @@ capture harness set up here (the release build, a ballast watcher for the game's
   `seat-town-many`'s first try failed in its staging while a build ran beside it (a TRAPS line);
   its first version's event built eight, not ten (MG2 supersedes MG1, the Brotherhood the
   Tavern): three buildings added for two boxes.
-- **Checked:** `h3-map-view`'s situation tests, `test_h3map`'s `drawn` tests, the scoped verify.
+- **Checked:** `clients/scripts/check.sh` (coverage 100 %; the recorded sequences' count now 160),
+  `test_h3map`'s `drawn` tests, `h3map.py drawn` (the four passed by), the scoped verify.
