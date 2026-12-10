@@ -10360,3 +10360,77 @@ branch; the bot reports regenerated (nothing moved).
 them. Inbox notes: the ai lane (`AI-STUB-36` liftable), the adventure lane (its files changed),
 the battle and server lanes (the hash); the town inbox's E31 T5h flag note and AI-Q50's row
 archived (`QUEUE-ARCHIVE.md`).
+
+### T89b1 — the gate's computer form; the market's three blind re-reads (2026-12-10)
+
+One session, the user present; `town/e09-t89b1`, `cross-lane` (adventure: `h3-map`'s plans' oracle
+`check_town_gate`; the ai lane's inbox). Starting point: `master` at b6f3b34 (E31 T5i's #1628;
+T89a's #1625 merged), CI's runs on it the baseline (the setup's full verify stopped, then lost to a
+VM restart). 57 files of the original data staged from the user's computer at the start (the
+skill's list). **The cut:** the agent offered T89b's two halves (§166 the gate, town paths only;
+§165 the market, `cross-lane` with the policy and the re-records); **the user: the gate built and
+the market's three blind re-reads now (T89b1), the market's build next (T89b2); `cross-lane`
+consent for adventure and ai.**
+
+**The blind re-reads** (Q30, decision 329): three fresh general-purpose sub-agents, one after
+another, each on a copy of `scripts/exe.py` and `docs/exe/map.toml` with every `summary` blanked
+and `refs` dropped (`/home/claude/blind`, the executable linked), told the addresses and a neutral
+question, not to read the repository's docs; each answer compared here with the survey
+(`E09-last-rules.md` §4.1, §5.1).
+- *The gate (T-50, T-49):* `ai_hero_walk`'s node of bit 8: `town_at_entrance`, `game_town`,
+  `town_has_building(22, 1)`, `town_buy` 22 at 0x430433 (the town's owner pays, a computer owner
+  trading first) and again for the node's tile at 0x43049E, both results dropped; the points
+  +0x4D less 100, held at 0 (0x4304A3 to 0x4304C2, the `js` at 0x4304B6), no spell points;
+  `hero_relocate` 0x41D930 with (hero, the node's tile, 0, 0, 1, 0) at 0x4304D6: `hero_hide` the
+  old town's visitor cleared, `hero_show` the new town's set, no `hero_visit_here`, no guild, no
+  victory test; the walk ends (0x430540 to 0x430573). **As §5.1.** Unsettled by it: the manager's
+  +0x20C guard inside `hero_relocate` (the replay's), not a rule.
+- *The lot and the gain (T-45, T-47):* f = v(t) / (v(s) × R) in f64 (R the f32 rate widened);
+  f ≥ 1: trunc(f + 0.999) (0x63B938); else 1 / trunc(1 / f); the count the own towns' Marketplace
+  bit, at most 10, 0 no trade (and no weights); g1 = trunc(0.99999 + shortage × f), g2 =
+  trunc(trunc(surplus / f) × f), the less given, trunc(g / f) gained, the balance of t held at
+  most 0. Lots: 4 crystal for a gem at 5 (the human 3), 14 wood for a mercury at 2 (13), 715 gold
+  for a wood at 6 (714), 174 and 224 gold for a gem at 6 and 8 (175, 225), 1 429 gold for a gem
+  at 6 and 75 for a gem at 2 as the human. A rare sold for gold at 2 or 5 Marketplaces (n = 75,
+  150): one gold short for **3 781 of g = 1 to 20 000** (3 gems 224, 100 gems 7 499), a surplus of
+  3 selling 2. **As §4.1.**
+- *The merchants' price (T-46):* G = trunc(f32(C) / A) at 53 bits, A the own Marketplaces' rate
+  (at most 10) or the Black Market's index 5; in resource r trunc(2G / v(r)) with the trades'
+  values; gold first, a held resource taking it when its weighted cost is at most the best (the
+  later on ties). The human's half up of f32(C / f32(w(r) × A)). Never more than the human, one
+  unit less in **61.0 %** of the grid; 4 999 at count 1 for 1 000 (5 × C − 1), the Black Market's
+  2 499, 19, 9 for 1 000. **As §4.1**, one refinement: a rare's price is 0 once G < 250 (wood's and
+  ore's once G < 125; the survey named only the latter), so a computer's merchants price 0 for a
+  rare from costs 50 to 150 by count; none in the base packs (the least stock-class cost 500),
+  and the engine's `NoPrice` (T-48) covers it by construction. Index 0 (+∞, a free artifact) is
+  unreachable: the merchants stand in a town with a Marketplace, and the engine floors the count
+  at 1 (TWN-MKT-001).
+
+**The gate** (§166, TWN-CGT-002 new, `TWN-QUIRK-38` entered with T-50, `TWN-QUIRK-39` entered):
+`h3_game::town::gate`'s `Form` (`Human`, `Computer`; read once a command by `Form::of`: the
+actor not human, its own visitor, `ORIGINAL_COMPUTER_SLIPS` on), the points
+(`TownParams::castle_gate_computer_points`, from T88's part v14) passed to
+`AdventureState::castle_gate` (now `(hero, target, points)`: after the arrival the points less,
+saturating, the day's maximum kept), and `travel::gate_arrival` only in the human's form. The
+refusals, their order and the listing unchanged; `MovementChanged` told once by the command's
+`told`. *Agent's call (change freely):* `Form` an enum of two (the design's), not a bool.
+Tests: `town/tests/gate.rs`' `twn_cgt_002_a_computer_s_jump_takes_100_points_at_least_0_and_makes_no_arrival`
+(the listing and a refusal unchanged, 100 less told once, no learning, no Wall, no mark; back and
+forth to 0, a jump at 0 still goes, nothing told) and
+`twn_cgt_002_the_human_s_form_for_a_human_seat_without_the_flag_and_an_ally_s_visitor`;
+`h3-adventure`'s `the_computer_s_form_takes_its_points_after_the_move_at_least_0`.
+
+**The plans' oracle** (`cross-lane`, the adventure lane's `h3-map` `src/tests/play.rs`): the scoped
+verify's `the_plans_travel_and_find_the_grail` failed on `check_town_gate`'s "free" assertion (a
+plan's computer seat jumping in `faithful`); the oracle now reads the computer's form
+independently (the actor not human, its own visitor, the flag: the part's points less, at least
+0, the maximum kept, the target's once-mark as it was), else free as before. The design note's
+§166 had named the town lane's paths only.
+
+**Docs:** TWN-CGT-002 in `town.toml`; `TWN-QUIRK-38` (the gate now, the market's slips by T89b2)
+and `-39` in `quirks-town.md`; the ai lane's inbox (`AI-STUB-22`'s gate liftable, AI-QUIRK-1's
+pointer to `TWN-QUIRK-38` owed, T89b2's switch announced). The adventure lane: nothing to act on
+(row 5 placed; the oracle's change is in this pull request).
+
+**Versions:** none moved (no state, part, wire, encoding or replay format change; the parameter
+came with T88's part v14). Ids: `TWN-QUIRK-38`, `-39` entered; the rest as T89a left them.

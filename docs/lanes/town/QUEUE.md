@@ -10,13 +10,16 @@ at T85, `TWN-Q51`, decisions 314 to 319; surveyed and designed at T86, `TWN-Q52`
 T10, T20, T30, T41, T51, T61, T72 and T85) in `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T89b** (queued; T89a, the flags, the capture's clear and the exchange, done 2026-12-10):
-the original computer's town slips (`TWN-QUIRK-38`, §165, §166; decisions 322, 323), under
-AI-QUIRK-1's `quirk.computer.original_ai_slips`, each after a blind re-read by a fresh sub-agent
-(the lot T-45, the merchants' price T-46, T-47's one gold, the gate's 100 points and no arrival
-T-50); `MarketParams::computer_lot`, `computer_artifact_price`, `MarketWindow::trader`; the policy
+**E09 T89b2** (queued; T89b1, the gate's computer form and the market's three blind re-reads,
+done 2026-12-10): the original computer's market slips (`TWN-QUIRK-38`, §165; decisions 322,
+323), under AI-QUIRK-1's `quirk.computer.original_ai_slips`, their blind re-reads done at T89b1
+(`E09-log.md` T89b1: the lot T-45, the gain T-47, the merchants' price T-46, all as the survey;
+a rare's price 0 once p < 250, wood's and ore's once p < 125, none in the base packs);
+`MarketParams::computer_lot`, `computer_artifact_price`, `MarketWindow::trader`; the policy
 switched in the same pull request (CPU-TRD-004, CPU-TWN-023, `POLICY_VERSION`); the goldens and
-bot reports where a computer trades re-recorded. `cross-lane` (adventure, ai).
+bot reports where a computer trades re-recorded; the bench (`legal-towns-36`,
+`computer-turns-towns-36`); `TWN-QUIRK-38`'s entry completed. `cross-lane` (adventure, ai: the
+user's consent given at T89b1).
 
 **E09 T90** (queued): `GameQuery::TownScreen` (§168.1, §168.2; MCL-Q300, -Q303) and
 `TownCommand::Switch` (§168.3; MCL-Q304); protocol +1, replay format v40. `cross-lane` (server,
