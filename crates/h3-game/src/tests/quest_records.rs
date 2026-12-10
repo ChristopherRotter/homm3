@@ -84,7 +84,7 @@ fn records(state: &GameState) -> [QuestRecord; 3] {
 fn outcome(result: BattleResult, heroes: [bool; 2]) -> BattleOutcome {
     let left = |side: BattleSide| Army {
         stacks: (result.winner() == Some(side))
-            .then(|| ArmyStack {
+            .then_some(ArmyStack {
                 slot: 0,
                 creature: IMP,
                 count: 1,
