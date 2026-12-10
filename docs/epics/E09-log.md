@@ -10094,3 +10094,95 @@ code, no version moved.
 **The queue:** T86 out; T87 next. Ids: decisions 332; questions `TWN-Q53`; quirks `TWN-QUIRK-43`
 (`-37` to `-42` assigned, entered when built); stubs `TWN-STUB-31` (`-28` to `-30` assigned to the
 tree); candidates T-54; disputes TD-50; batch `TWN-10` (TWN-9 numbered, not run).
+
+### T87 — the ADRs; the RoE start narrowed; a town's hire closed after its purchase; `merged_visitor`; GAM-1-4's sources (2026-12-10)
+
+One session, the user present; branches `shared/e09-t87-adrs` (#1608, merged) and `town/e09-t87`
+(`cross-lane`: adventure, ai; the user's consent at the start). Starting point: `master` at c08b95c
+(T86's #1607). 76 files of the original data staged from the user's computer at the start (T86's
+list). The setup's full verify was stopped in its `test` step to free the two CPUs: CI's green
+run on `master` 9b4f5a6 (code) stands in. The cut: the agent proposed the ADRs and T87a with the
+hire's close left for a T87b; **the user: T87 whole**.
+
+**`shared/` #1608** (docs only, `cross-lane`: the drafts are the town lane's paths): the three
+drafts of `docs/lanes/town/adr-drafts/` moved into ADR-0028 (points 2, 5, 6, 9, the header, the
+Consequences, the Alternatives, the history), ADR-0017 (points 1, 4, 6, 8, 9) and ADR-0015 (point
+4), each an "increment 9" paragraph after increment 8's, and deleted; the ADR index's three rows;
+`docs/06-security.md` gains the increment's town lines (the name public, the query's answer to the
+owner or an ally's visitor's player, `Switch` the owner's, the computer's rules keyed on the setup
+on the server, the hire's close, `merged_visitor` a server-side read), so T90 needs no `shared/`
+pull request of its own. One correction against the accepted draft: ADR-0017's `Switch` is checked
+as `Open` (the owner's own town: the town screen's list holds the player's own towns), as design
+§168.3 and `town::guild::open` hold; the draft's "or an ally's whose visitor is the actor's"
+dropped.
+
+**§163, the RoE Conflux start** (`h3_map::import::town::starts`): Conflux for an RoE colour's
+Conflux main town only when none of its eight bits is set (`allowed == 0 && conflux_main`); map
+import **v38** (`MAP_IMPORT_VERSION`, its doc line); every golden's `import_version` line (177
+files, sed; `h3 adventure verify` of all of them passed, no hash moved). Tests (`h3-map`'s
+`tests/towns.rs`): `an_roe_maps_conflux_main_town_without_a_bit_has_conflux_alone` (RoE 98/8 with
+0: `{Conflux}`, Fixed; with 0x01: `{Castle}`, Fixed; with 0xFF: nine, Random; 98/0 and 77/0 with
+0: empty, Random; SoD 98/8 with 0x01: `{Castle}`), `an_roe_maps_random_town_flag_adds_nothing_
+beside_its_bits` (TD-49). Docs: TWN-SET-001's summary and sources (the reading added to the
+`original-data` source, a new `observation` of the oracle's `m1-2p-roe-conflux`, VCMI's empty set
+and skipped type), `TWN-QUIRK-4`'s original behaviour gains T-44 and its regression test the
+existing `a_players_choice_is_among_its_factions_which_have_town_records`, the survey
+`E09-towns.md` §2.2 and TD-2's row, `h3m.md`'s player block and import rule.
+
+**§168.5, `merged_visitor`** (`h3-adventure/src/town.rs`): a private step `merged` (the visitor,
+its army before and after `town::merge` on copies, the garrison before and after) that
+`merge_garrison` writes and `AdventureState::merged_visitor` reads (none without a visitor, beside
+a garrison hero or for a town the map lacks); one early return each, which the no-visitor cases
+take (the coverage gate counted an `if let`'s implicit else and a second `?` as unexecuted
+regions). `TWN-QUIRK-41` entered (fixed, no flag; T-52: the original's 32-bit values wrap).
+Tests: a new module `h3-adventure/src/town/tests.rs` (on the rows' tests' map with four creatures
+valued 10, 100, 50 and 3 000 000 000): the read equals `merge_garrison` on a copy for a join, a
+swap, nothing gaining and a stack worth past 2³¹ (`TWN-QUIRK-41`'s regression), the state and its
+hash unchanged; none away from the entrance, for an unknown town, after `Enter`, and beside the
+garrison hero once a second hero stands on the entrance (by the Castle Gate's move). TWN-SIE-002's
+summary and quirk; `AI-STUB-40`'s reason (the read exists; the ai lane closes it: switching
+`computer/battle.rs::defending` changes its policy, so §168.5's inbox route kept).
+
+**§168.4, a town's hire closes after any purchase** (`h3-game`'s `state/hire.rs`): the dialog
+closes when its stock holds one creature or its source is `HireSource::Town`; the computer's
+`armies/run.rs` `put` drops its `Step::Close` (the variant kept for the errand's encoding);
+GAM-DEC-008 (summary and a `design` source), TWN-REC-001 and `E09-growth.md`'s two sentences
+amended. Tests: `town/tests/recruit.rs`' upgraded index closes after its first purchase, a further
+`Buy` refused `NoDecision` with the state unchanged, no answer listed, the `Recruit` listed and the
+reopened dialog selling the other creature from the lowered count. `h3-map`'s property plans
+(`check_hire`, the adventure lane's `tests/play.rs`) expected a two-creature town dialog open after
+a purchase: four plans failed in the first verify; the oracle's `single` became `closes` (one
+creature, or a town's source). `builds-rows-s1.toml` re-recorded from its new commands (`town
+recruit 1 31` again before the second purchase, `answer hire close` dropped): only the checkpoint
+after 4 commands moved, the final hash kept. The bot reports regenerated: nothing moved. The map
+client's `Close` after a town's purchase is sent only while the hire stays open, so it is never
+sent now (its inbox).
+
+**§168.6, GAM-1-4's sources** (`town.toml`): the `observation` on TWN-VEW-004 (now `verified`),
+TWN-GLD-005, TWN-BLD-001 and TWN-TPT-002 (the Expert list's one town).
+
+**Docs:** the epic's line; the queue (T87 out; the ai lane's E31 T4c note, the rmg lane's E14 T7e
+note and the adventure lane's E10 T5 note archived); MCL-Q308 marked built; notes in the rmg, ai,
+map-client and adventure lanes' inboxes; the HANDOFF.
+
+**Checks:** the scoped verify with the original data (`--scope town`): fmt, clippy, check-arch,
+check-rules, check-stubs, check-docs, check-exe-map, clients-lock, test, determinism, doc-drift and
+original-data pass; `check-lane` fails by design (`cross-lane`: adventure 183, ai 2, town 11,
+common 7); `coverage` reports 51 regions, all other lanes' code outside the town scope
+(`h3-game`'s `facts.rs` `armies` and `details`, E24 M8 T3d and T3e1, and `setup.rs` 953, covered
+by `h3-protocol`'s tests in CI's full verify), none of T87's (the first runs had flagged
+`merge_garrison`'s unreachable branch and its `if let`'s implicit else: restructured).
+**bench-check:** `legal-heroes-36` +2.38 % on its committed count and `legal-towns-36` -3.41 %;
+measured against `master` c08b95c in the same sandbox: +0.97 % (`master` itself +1.39 % over the
+committed count) and -3.41 %, the same shape (no new function, none of T87's code counted): the
+random agent buys once a town dialog, so the games changed course; both re-baselined (87 306 880
+and 39 002 842; the reason in each workload's description). On the way the master build into the
+clone's target dir shared its release fingerprints and the first `--update` measured `master`'s
+binary (a trap now in `TRAPS.md`; redone after `rm -rf target/release`). Apart: `h3 adventure
+verify` of all 177 goldens; the bot reports regenerated (nothing moved); `h3-protocol`'s
+`tests::game_fold` and `tests::game_session`, `h3-server`'s `tests::record`, `h3-files` and
+`h3-sim`; `cargo check --workspace --all-targets`; `check-lane --cross-lane`.
+
+**The queue:** T87 out; T88 next. Versions: map import v38; nothing else moved. Ids: decisions
+332; questions `TWN-Q53`; quirks `TWN-QUIRK-43` (`-41` entered; `-37` to `-40`, `-42` assigned);
+stubs `TWN-STUB-31`; candidates T-54; disputes TD-50; batch `TWN-10`.

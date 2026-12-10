@@ -350,7 +350,11 @@ impl AdventureState {
         part: &AdventureRuleset,
         town: TownId,
     ) -> Vec<ArmySlot> {
-        let Some(merged) = self.merged(core, part, town) else {
+        let merged = self.merged(core, part, town);
+        let Some((merged, hero)) = merged.and_then(|merged| {
+            let id = merged.hero;
+            Some(merged).zip(self.hero_mut(id))
+        }) else {
             return Vec::new();
         };
         let slots = part.params().army_slots();
@@ -361,6 +365,7 @@ impl AdventureState {
             slots,
             (&merged.was, &merged.army),
         );
+        hero.army = merged.army;
         let start = changed.len();
         changed_slots(
             &mut changed,
@@ -368,9 +373,6 @@ impl AdventureState {
             slots,
             (&merged.before, &merged.garrison),
         );
-        if let Some(hero) = self.hero_mut(merged.hero) {
-            hero.army = merged.army;
-        }
         if changed.len() > start {
             // A change in the garrison is written; an unchanged one keeps its block as it was.
             self.set_army_left(merged.index.unwrap_or_default(), merged.garrison);

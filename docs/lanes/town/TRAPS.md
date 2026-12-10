@@ -15,6 +15,18 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   (verify, bench-check, check-docs) on the other tree without a word. Run a worktree's `xtask`
   with its own target dir; if it happened, `cargo clean -p xtask` in the clone.
 
+- **Never build `master`'s `h3` into the main clone's target dir either** (E09 T87):
+  `CARGO_TARGET_DIR=<clone>/target cargo rustc --release -p h3-cli` run from `target/wt-master`
+  writes the same `deps/h3-*` file and fingerprint as the clone's build (its dep-info then names
+  the worktree's sources), so the clone's next `bench-check` finds `h3` fresh and measures
+  `master`'s binary (its `--update` recorded `master`'s counts). Build the master worktree into its
+  own target dir, or `rm -rf target/release` before measuring the branch.
+
+- **A failing verify step does not stop the run** (E09 T87): after a failed `coverage` the scoped
+  verify goes on to `determinism`, `bench-check` and `original-data` (about 25 minutes). Before
+  starting another run, stop the first (its `xtask verify` and its `verify-step` child), or both
+  build and measure in the clone at once.
+
 - **Never run `cargo xtask …` while a verify runs in the same clone** (E09 T71c), not even
   `check-lane` or `check-docs`: it rebuilds the tool, and the running verify then stops with
   "could not start verify-step …". Run such checks before or after, or from another clone; resume a
