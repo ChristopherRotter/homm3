@@ -587,11 +587,12 @@ fn a_defeat_mission_names_a_hero_or_a_monster_on_the_map_or_nothing() {
         ];
         started(&rules, &with_targets(&rules, quests))
     };
-    // A placed hero (red's 1, blue's 2), the wandering monster (object 0), or nothing: a quest
-    // nothing meets, kept.
+    // A placed hero (red's 1, blue's 2), since E12 T19 a prisoner (3: the original's reading,
+    // E12 decision 56), the wandering monster (object 0), or nothing: a quest nothing meets, kept.
     for mission in [
         Mission::DefeatHero(Some(HeroId::new(1))),
         Mission::DefeatHero(Some(HeroId::new(2))),
+        Mission::DefeatHero(Some(HeroId::new(3))),
         Mission::DefeatHero(None),
         Mission::DefeatMonster(Some(0)),
         Mission::DefeatMonster(None),
@@ -600,12 +601,10 @@ fn a_defeat_mission_names_a_hero_or_a_monster_on_the_map_or_nothing() {
         let quest = state.map().objects()[2].quest().map(|quest| &quest.mission);
         assert_eq!(quest, Some(&mission));
     }
-    // A hero of the store on no tile, a prisoner (ADR-0015 point 4: a placed hero; the original's
-    // reading of a prisoner's identifier is E12 T19's); the Prison, the quest object itself or no
-    // object for a monster.
+    // A hero of the store on no tile and none of the store; the Prison, the quest object itself
+    // or no object for a monster.
     for mission in [
         Mission::DefeatHero(Some(HeroId::new(0))),
-        Mission::DefeatHero(Some(HeroId::new(3))),
         Mission::DefeatHero(Some(HeroId::new(4))),
         Mission::DefeatMonster(Some(1)),
         Mission::DefeatMonster(Some(2)),

@@ -33,6 +33,13 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
 
 ## Inbox
 
+- 2026-12-10 (the adventure lane, E12 T19, `adventure/e12-t19`; **for information**): map import
+  **v39** types the shipped maps' 265 Seer's Huts and 114 Quest Guards (and the generated Seers), so
+  your computer values and answers them there (T18's CPU-OBJ-014, -015, CPU-ANS-005) and the
+  guards' price enters its search; the quests' artifacts are banned from the build's draws. The
+  bots' reports did not move (`report-v1`, `neutral-v1` regenerated); the sweep's maps may: the
+  next sweep measures them.
+
 - 2026-12-10 (the town lane, E09 T89a, `town/e09-t89a`, `cross-lane` with the user's consent;
   **`AI-STUB-36` liftable, yours when you choose**): TWN-ROW-006 (`TWN-QUIRK-40`,
   `quirk.town.computer_town_exchange`, `QuirkFlag(88)`, `faithful` on): a player whose
