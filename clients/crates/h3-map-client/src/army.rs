@@ -545,16 +545,25 @@ pub(crate) fn stepped(begun: &mut Begun, by: [i8; 2]) -> Result<(), String> {
 }
 
 /// Hero `hero`'s army in `begun`'s view as the report lists it (`<slot>:<number>:<count>`, the
-/// creature's original number by the battle's asset tables).
+/// creature's original number by the battle's asset tables): an own hero's, or since E24 M6
+/// T4b3b an ally's as the view gives it (`HeroInfo::army`, GAM-TEM-004).
 pub(crate) fn listed(begun: &Begun, tables: &h3_view::tables::Tables, hero: u16) -> String {
-    let army: &[ArmyStack] = begun
-        .view
+    let view = &begun.view;
+    let allied = || {
+        view.heroes
+            .iter()
+            .find(|h| h.id == hero)
+            .and_then(|h| h.army.as_deref())
+    };
+    let army: &[ArmyStack] = view
         .adventure
         .heroes
         .iter()
         .find(|h| h.id == hero)
         .and_then(|h| h.own.as_ref())
-        .map_or(&[], |own| &own.army[..]);
+        .map(|own| &own.army[..])
+        .or_else(allied)
+        .unwrap_or(&[]);
     army.iter()
         .map(|s| {
             let number = begun

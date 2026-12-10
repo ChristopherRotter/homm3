@@ -1,17 +1,19 @@
-//! The meeting's exchange screen on the adventure map (E24 M6 T4b1 to T4b2b,
-//! `docs/epics/E24-design-m6.md` §6.16 to §6.18): the window `swap_manager_open` 0x5AE750 builds
+//! The meeting's exchange screen on the adventure map (E24 M6 T4b1 to T4b3b,
+//! `docs/epics/E24-design-m6.md` §6.16 to §6.19): the window `swap_manager_open` 0x5AE750 builds
 //! (`swap_screen_create` 0x5AAA80: the whole screen, 800 × 600, no shadow) and fills (the open
 //! itself, `swap_selection_reset` 0x5AE5B0, `swap_screen_refresh` 0x5B0EF0 with
 //! `swap_worn_refresh` 0x5AEF00, and `swap_backpack_refresh` 0x5AF150) as a meeting of two of the
-//! viewer's heroes opens (GAM-DEC-003), the visitor on the left. [`of`] is what it shows of the two
-//! heroes in the engine's view ([`Meeting`]: each hero as its hero screen shows it,
-//! [`crate::hero::of`]), [`layout`] its items in the executable's order with what the open gives
-//! them, [`Open`] its status line ([`hint`]).
+//! viewer's heroes, or since T4b3b of the viewer's hero with an ally's, opens (GAM-DEC-003,
+//! GAM-TEM-003), the visitor on the left. [`of`] is what it shows of the two heroes in the
+//! engine's view ([`Meeting`]: each hero as its hero screen shows it, [`crate::hero::of`], an
+//! ally's [`crate::hero::met`]), [`layout`] its items in the executable's order with what the
+//! open gives them, [`Open`] its status line ([`hint`]).
 //!
 //! The original's rules:
 //! - **The window**: its background (`trade2.pcx`, before SoD `trade.pcx`) in the viewing
 //!   player's colours; with the visited hero not the viewer's (an ally's, GAM-TEM-003) the right
-//!   arrow `trarrowr.pcx` over the middle (`swap_screen_create`'s branch for a local game).
+//!   arrow `trarrowr.pcx` over the middle (`swap_screen_create`'s branch for a local game), which
+//!   takes the colours instead: the background then in its own (T4b3b, [`layout`]).
 //! - **Each side** (the visitor left, the visited right): the large portrait; "%s, Level %d %s"
 //!   with the name, the level and the class (GENRLTXT 139); the four primary skills' totals by
 //!   `%d` (99 above 99, else itself above 0, else 0 for Attack and Defense and 1 for Power and
@@ -50,12 +52,22 @@
 //!   the visitor, `swap_manager_close` 0x5AED20). Each left press ends with the window refreshed
 //!   and drawn whole, which draws the chat's edit 300 (the last item, the line's picture) over
 //!   the status line until a hover draws it again (observed).
+//! - **An ally's hero** (E24 M6 T4b3b, design §6.19): the owner tests above take the viewing
+//!   player's heroes alone (`Open`'s `own`), so the ally's hero takes gifts and gives nothing: its
+//!   stacks are not selected, a stack of the visitor's goes into its empty slot or merges onto its
+//!   own creature (MCL-Q212: `swap_army_move` merges before any owner test) but swaps with no
+//!   other, no split dialog opens onto it, its artifacts are not picked up nor swapped (one held
+//!   stays held), a held one goes onto its empty worn position or into its backpack, its
+//!   portrait opens nothing, its backpack's right press shows nothing; its stacks' creature
+//!   dialogs and its worn artifacts' boxes show as an own hero's. *Deviation* (MCL-Q213): its
+//!   combinations ask nothing (a right press its plain box, a gift completing its set no
+//!   question).
 //!
 //! *Not built:* the network game's trade (its arrows and button 302), the chat (the text 301 and
 //! the edit 300 over the status line: drawn as the line's picture), a campaign's refusal of the
 //! Grail (`swap_worn_click` 0x5AF7F0) and the Quest Log (`MCL-STUB-103`).
-//! *Provisional* (the agent's): the two heroes the viewer's (an ally's hero, its facts in the view
-//! since T4b3a: T4b3b).
+//! *Provisional* (the agent's): a hot seat's team-mate's hero gifts-only as a computer ally's
+//! (MCL-Q214).
 
 use alloc::boxed::Box;
 use alloc::collections::BTreeSet;
@@ -252,8 +264,9 @@ pub struct Meeting {
 }
 
 /// What the screen shows of the meeting the viewer of `view` is in (its decision's two heroes):
-/// each hero as its hero screen does ([`hero::of`] with `layout` and `portraits`). None without a
-/// meeting, or for a hero [`hero::of`] does not show.
+/// each hero as its hero screen does ([`hero::of`] with `layout` and `portraits`); since T4b3b a
+/// visited hero of an ally's as the view gives it while the meeting is open ([`hero::met`]:
+/// GAM-TEM-003). None without a meeting, or for a hero neither shows.
 #[must_use]
 pub fn of(
     sources: &Sources<'_>,
@@ -263,7 +276,10 @@ pub fn of(
     let Some(Decision::Meeting { heroes }) = view.decision else {
         return None;
     };
-    let screen = |hero: u16| hero::of(sources, view, hero, (layout, portraits, false));
+    let screen = |hero: u16| {
+        hero::of(sources, view, hero, (layout, portraits, false))
+            .or_else(|| hero::met(sources, view, hero, (layout, portraits)))
+    };
     let heroes = [screen(heroes[0])?, screen(heroes[1])?];
     let ally = heroes[1].owner != heroes[0].owner;
     Some(Meeting { heroes, ally })
@@ -291,8 +307,9 @@ fn experience(texts: &Catalogue, value: u32) -> String {
 type TextStyle<'a> = (&'a str, u32, u32);
 
 /// The screen laid out as the executable builds it (`swap_screen_create` 0x5AAA80) and the open
-/// fills it, its background in the colours of `player` (the viewing player's); `sod` the map's:
-/// before SoD the other background and no fifth misc position (ids 45, 64, 168, 187).
+/// fills it, its background in the colours of `player` (the viewing player's; with an ally's hero
+/// its own, the arrow taking them: T4b3b); `sod` the map's: before SoD the other background and
+/// no fifth misc position (ids 45, 64, 168, 187).
 #[must_use]
 pub fn layout(
     layout: &MeetingLayout,
@@ -557,7 +574,14 @@ fn shown(
     let i = |n: usize| u16::try_from(n).unwrap_or(u16::MAX);
     let number = |n: i64| texts.text(NUMBER, &Args::new().number("number", n));
     let mut shown = Shown::default();
-    shown.players.insert(BACKGROUND, player);
+    // The viewing player's colours (0x200/0xD to id 0, `swap_manager_open` 0x5AE7E9) go to the
+    // items newest first until one takes them (`dialog_send_to_items` 0x5FEDE0; a picture of the
+    // id takes them and answers 1, `dialog_picture_message` 0x4505B6): with an ally's hero the
+    // arrow (id 0 too, added after the background) takes them, and having no player colours
+    // shows none; the background keeps trade2.pcx's own (blue: observed, `ally`; T4b3b).
+    if !meeting.ally {
+        shown.players.insert(BACKGROUND, player);
+    }
     shown.pictures.insert(SELECTION, layout.selection.clone());
     for (side, screen) in meeting.heroes.iter().enumerate() {
         shown
@@ -807,8 +831,9 @@ pub enum Pressed {
 ///   specialty, the experience's and the spell points' pictures, morale, luck, a secondary
 ///   skill's place below the hero's count;
 /// - the right button alone: an army slot's or count's stack its creature dialog held
-///   ([`Pressed::Creature`]); a worn artifact its box ([`hero::pressed`]: in SoD a combination's
-///   question), the Spell Book's "This item can't be traded." (GENRLTXT 22) at the boxes' top
+///   ([`Pressed::Creature`], an ally's too: no owner test); a worn artifact its box
+///   ([`hero::pressed`]: in SoD a combination's question; an ally's hero's its plain box,
+///   MCL-Q213), the Spell Book's "This item can't be traded." (GENRLTXT 22) at the boxes' top
 ///   instead; a backpack artifact of a hero of the viewer's its box (`swap_backpack_click`'s
 ///   owner test, 0x5AFA65); Split its text (HEROSCRN 32, enabled or not).
 #[must_use]
@@ -839,12 +864,21 @@ pub fn pressed(meeting: &Meeting, id: u16, right: bool, texts: &Catalogue) -> Op
         return (right && stack.is_some()).then_some(Pressed::Creature(side, slot));
     }
     if let Some((side, p)) = sided(id, WORN, 19) {
-        let artifact = meeting.heroes[side].artifacts.get(p).copied().flatten()?;
+        let screen = &meeting.heroes[side];
+        let artifact = screen.artifacts.get(p).copied().flatten()?;
         if right && artifact == BOOK {
             return Some(Pressed::Told(Told {
                 top: Some(hero::BOX_TOP),
                 ..Told::plain(texts.text(BOX_UNTRADED, &Args::new()))
             }));
+        }
+        if !own(side) {
+            // MCL-Q213 (the user's, 2026-12-10; a deliberate deviation): an ally's hero's
+            // combination, or a part of a set it wears whole, asks nothing (the original's
+            // question, `swap_worn_click` 0x5AF590's right press with no owner test, its yes
+            // 0x5AF636, asks what the engine refuses on an ally's hero): its plain box.
+            let spell = screen.scrolls.get(p).copied().flatten();
+            return right.then(|| Pressed::Told(hero::artifact_box(texts, artifact, spell)));
         }
         return held(side, hero::WORN + index(p));
     }
@@ -925,7 +959,8 @@ pub enum Answer {
 /// The child of `opening` over `open` laid out from `view` with `kit`: a box (modal, or held for
 /// a right press's popup), the creature dialog held or modal at [`HERO_SCREEN`]
 /// (`creature_dialog`'s (119, 20) from 0x5AF2E3 and 0x5AF44E: Dismiss offered by the modal one's
-/// flag), the split dialog at its own place; none when it does not lay out.
+/// flag) in its hero's owner's colours, the split dialog at its own place; none when it does not
+/// lay out.
 #[must_use]
 pub fn child(
     open: &mut Open,
@@ -953,12 +988,16 @@ pub fn child(
             dismiss,
         } => (side, slot, false, dismiss),
     };
-    let hero = open.meeting.heroes.get(side)?.hero;
+    let screen = open.meeting.heroes.get(side)?;
+    // In its hero's owner's colours (`creature_dialog_create` 0x5F3CE6 to 0x5F3D0C: the hero's
+    // +0x22, the viewing player's without one): an ally's stack's in the ally's (observed,
+    // `ally-rpress-army`; T4b3b).
+    let (hero, colours) = (screen.hero, screen.owner);
     let dialog = creature::open(
         kit.sources,
         view,
         ((hero, slot).into(), !held, (dismiss, None)),
-        (kit.stats, HERO_SCREEN, kit.player, kit.sizes),
+        (kit.stats, HERO_SCREEN, colours, kit.sizes),
         kit.question.clone(),
         &mut open.memory,
     )?;
@@ -1147,8 +1186,13 @@ impl Open {
         self.asked.pending()
     }
 
-    /// Whether the hero on `side` is the viewer's: the owner tests of the selection, the moves and
-    /// the pick-ups (in a hot seat the owner's team, not built: T4b3b's ally).
+    /// Whether the hero on `side` is the viewer's: the owner tests of the selection, the split,
+    /// the moves onto a stack and the pick-ups and swaps (`swap_army_click` 0x5AF2B0,
+    /// `swap_army_move` 0x5B0DA0, `swap_worn_click` 0x5AF590, `swap_backpack_click` 0x5AF990:
+    /// the hero's owner the viewing player outside a hot seat and a network trade). An ally's hero
+    /// (T4b3b) takes gifts alone. *Provisional* (MCL-Q214): in a hot seat the original's test takes
+    /// the viewer's team, so a team-mate's stacks and artifacts could be taken; the engine refuses
+    /// every take from an ally (GAM-TEM-003), so ours treats every ally's hero as gifts-only.
     const fn own(&self, side: usize) -> bool {
         side == 0 || !self.meeting.ally
     }
@@ -1261,7 +1305,8 @@ impl Open {
     /// 0x5AF684): on a worn position with a question ([`Screen::asks`]) the engine's
     /// disassembly or assembly at its position of that side's hero; nothing for any other.
     fn right_asked(&self, id: u16) -> Asked {
-        let Some((side, p)) = sided(id, WORN, 19) else {
+        // MCL-Q213: an ally's hero asks nothing ([`pressed`]).
+        let Some((side, p)) = sided(id, WORN, 19).filter(|&(side, _)| self.own(side)) else {
             return Asked::Nothing;
         };
         let screen = &self.meeting.heroes[side];
@@ -1453,7 +1498,15 @@ impl Open {
             .and_then(|_| held.swapped(screen, p))
             .map(|swapped| (from_side, swapped));
         self.reset = true;
-        let dropped = screen.dropped.get(p).copied().flatten();
+        // MCL-Q213: a gift to an ally's hero that completes its set asks nothing and remembers
+        // nothing (the engine refuses assembly on an ally's hero; the original's
+        // `combination_prompt_after_equip` at 0x5AF88D asks with no owner test).
+        let dropped = screen
+            .dropped
+            .get(p)
+            .copied()
+            .flatten()
+            .filter(|_| self.own(side));
         if let Some(whole) = asked_after(dropped, &mut self.combinations) {
             self.asked = Asked::Dropped {
                 moved,
