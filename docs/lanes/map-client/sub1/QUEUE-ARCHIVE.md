@@ -274,3 +274,61 @@ every move and OK's close.
   own view (a hire's purchases, the creatures joined, a battle's survivors). A record's visit's
   battle carries the army its record told (`engine::Battled::army`, `visits::Told::Fight`'s and
   `Guarded`'s `army`).
+
+## Tasks (moved at M6 T4b4, 2026-12-10)
+
+### E24 M6 T4 — the meeting and a garrison's exchange (cut by the user at its start, 2026-12-09: T4a, T4b)
+
+The meeting of two heroes (GAM-DEC-003) and a map garrison's exchange (GAM-DEC-009, `ArmyRef`'s
+map garrison while its exchange is open), on T1's and T3's parts; read, recorded and compared,
+both in play in place of their notices. The user's choice at T4's start: the garrison's exchange
+first (the army dialog's base), the meeting's screen after.
+
+#### E24 M6 T4a — a map garrison's exchange
+
+**Done** 2026-12-09 (the log's "M6 T4a"; design §6.15: fifteen recordings exact, the exchange
+hosted in play as the army dialog, `MCL-STUB-7` narrowed).
+
+#### E24 M6 T4b — the meeting (cut by the user at its start, 2026-12-09: T4b1 to T4b4)
+
+The meeting's exchange screen (`meeting_exchange_screen` 0x4AADF0, `swap_manager_create`
+0x5AE500, `swap_manager_proc` 0x5AFDF0, `swap_manager_close` 0x5AED20; survey `E08-army.md` §2.3,
+§3.2, §5.2): read, recorded and compared, in play in place of its notice. The user's cut: the
+screen as it opens with its status line, then its boxes and moves, then an ally's hero's facts
+(the user's `cross-lane` consent given at the cut), then the meeting in play.
+
+##### E24 M6 T4b1 — the screen as it opens, and its status line
+
+**Done** 2026-12-09 (the log's "M6 T4b1"; design §6.16: twenty-six recordings exact,
+`h3_map_view::meeting`, `h3-map-view meeting`, `h3map.py meeting`).
+
+##### E24 M6 T4b2 — its boxes and every move (cut by the user at its start, 2026-12-09: T4b2a, T4b2b)
+
+**Done** 2026-12-09 (the log's "M6 T4b2a", its follow-up and "M6 T4b2b"; design §6.17, §6.18):
+T4b2a twenty-seven recordings exact (two more by its follow-up), T4b2b taken whole by the user
+(the hero screen's parts shared), fifty-five exact; MCL-Q207 to Q211.
+
+##### E24 M6 T4b3 — an ally's hero (cut by the user at its start, 2026-12-09: T4b3a, T4b3b)
+
+The meeting with an ally's hero (GAM-TEM-003, as `details` and `army` since E10 T3b1): the
+engine's view and the wire first, then the screen drawn, recorded and compared.
+
+###### E24 M6 T4b3a — its facts in the engine's view and on the wire
+
+**Done** 2026-12-09 (the log's "M6 T4b3a"; `cross-lane`, the user's consent given at T4b's cut):
+`h3_game::hero_facts_of`, `observe`'s `HeroInfo::facts` for the visitor's owner while the meeting
+is open, protocol v133 (`GameFacts` after the own heroes', the close's end in the fold); both
+lanes' inboxes told.
+
+###### E24 M6 T4b3b — the meeting with an ally's hero drawn, recorded and compared
+
+**Done** 2026-12-10 (the log's "M6 T4b3b"; design §6.19; taken whole by the user): `hero::met`,
+the owner tests' gifts alone, twenty-six recordings exact; `cross-lane` (MCL-Q212: the engine
+takes a merge onto an ally's hero's stack of its creature); MCL-Q213 to Q215.
+
+##### E24 M6 T4b4 — the meeting in play
+
+**Done** 2026-12-10 (the log's "M6 T4b4"; design §6.20; taken whole by the user): the meeting
+hosted in play in place of its notice (`crate::meeting_play`), the held reads of the hero dropped
+on (`Host::artifact_held`'s two heroes), `meeting::Open::with_artifact_moves`;
+`meeting.window.txt` 47 of 47 frames exact; `MCL-STUB-7` narrowed. **T4b done; T4 done.**

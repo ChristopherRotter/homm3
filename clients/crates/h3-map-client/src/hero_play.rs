@@ -131,7 +131,7 @@ fn shown(
     let visiting = fixed.no_dismiss || fixed.visitors.contains(&hero);
     let (view, read) = match held {
         Some(held) => {
-            let read = s.artifact_held(hero, held).ok_or_else(|| {
+            let read = s.artifact_held((hero, hero), held).ok_or_else(|| {
                 format!(
                     "the session reads no hero {hero} without its artifact at {:?}",
                     held.place
@@ -386,12 +386,14 @@ impl<'a> HeroScreen<'a> {
     fn give_back(&mut self, s: &mut dyn Session, now: u64) -> Result<(), String> {
         let mut combinations = self.open.combinations().clone();
         if let Some(held) = self.open.held().copied() {
-            let read = s.artifact_held(self.hero, &held).ok_or_else(|| {
-                format!(
-                    "the session reads no hero {} without its artifact at {:?}",
-                    self.hero, held.place
-                )
-            })?;
+            let read = s
+                .artifact_held((self.hero, self.hero), &held)
+                .ok_or_else(|| {
+                    format!(
+                        "the session reads no hero {} without its artifact at {:?}",
+                        self.hero, held.place
+                    )
+                })?;
             combinations.extend(hero::given_back(&self.open.screen, read.back));
             if let Some(command) = crate::held::give_back(self.hero, &held, read.back) {
                 let refused = s.manage(now, command.clone())?;

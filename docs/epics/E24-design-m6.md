@@ -1440,3 +1440,57 @@ to 0x5AE7E9) with `viewing_player` 0x4CEA20, `dialog_send_to_items` 0x5FEDE0 and
   its occupied one (still held), given into its backpack, OK's close with it held; two first
   differed (the background's colours and the creature dialog's, above). The set's 110 earlier
   recordings drawn the same.
+
+## 6.20 The meeting in play (M6 T4b4, 2026-12-10)
+
+Taken whole by the user at its start (2026-12-10; offered: the artifacts' moves in play cut off).
+Nothing new read: the screen is T4b1 to T4b3b's (§6.16 to §6.19), played as `h3-map-view meeting`
+plays it (`crate::meeting`'s host), through the session. No engine change.
+
+- **Ours** (*provisional*, the agent's):
+  - **Asked as a window:** `Notice::Meeting` joins the windows play hosts in place of their
+    notice (`paint::hosts_window`, `Question::window`: the timeline asks the OK's answer at once,
+    the map still under the window); the answer path hosts `HostedWindow::Meeting` (its visitor)
+    while the session's decision is the meeting, then answers the decision's `Close` as the
+    notice's OK did (`notice::closing`); the status window after it shows the visitor's army
+    from the session's view and its facts from the engine's.
+  - **The client:** `crate::meeting_play::Hosted` over `meeting::Open`, drawn with the hero
+    screen's `hero_play::Fixed` (`no_dismiss` set, for its portraits' screens): each command (a
+    stack's move, split or dismissal; an artifact's move; an assembly or disassembly) the
+    session's `manage`, the screen laid out again from the session's view after it
+    (`Open::update`), taken or refused; a box, the creature dialog (held or modal) and the
+    split dialog by `meeting::child`; a portrait's hero screen (`hero_play::HeroScreen`) over it,
+    the inputs its own until it closes, then `Open::refresh` (by the button that opened it) and
+    the mouse's move at the pointer (followed under the hero screen); OK and Enter close it.
+    Report lines as the army dialog's.
+  - **The held reads** (the `Host` seam's G read, `MCL-STUB-106`): `Host::artifact_held(player,
+    (off, onto), held)`, the hero screen's read made of two heroes: the one the artifact is off
+    and the one it is dropped on (`held::read` over `takes_onto`, `refusal_onto`, `back_to`):
+    the view as if it were off `off`, `onto`'s positions that take it, `onto`'s backpack's
+    refusal and where it goes given to `onto`. None for an `off` not the player's own (now by
+    the view's owner: a met ally's hero has facts, T4b3a) or an `onto` whose facts the view does
+    not show (another player's hero, but an ally's met at the open meeting). The hero screen reads
+    `(hero, hero)`, as before; `HotSeat::artifact_held` and `window::Session::artifact_held` take
+    the pair.
+  - **The switch:** `meeting::Open::with_artifact_moves` (the hero screen's): without it (a
+    session that reads none, a server's) the pick-ups and the backpacks' arrows take nothing; the
+    Catapult's and the Spell Book's box and a right press's combination question stay.
+    `h3-map-view meeting` keeps it on (its recordings unchanged). With an artifact held play lays
+    both heroes out from two reads, one per hero dropped on (the view the visitor's read's): each
+    side's lit positions (its own position on the hero it is off), its refusal and, in SoD, each
+    drop's question (`hero::dropped`).
+  - **The memory** (§6.13): the screen opens with the session's combinations; a portrait's hero
+    screen opens with the meeting's (given to the session first), the meeting takes the session's
+    back at its close. OK's close gives a held artifact to the visitor by the engine's move to
+    the place the visitor's read gives (`held::give_back_to`) and remembers the combination it
+    completes there (`hero::given_back`: the same `hero_give_artifact` as the hero screen's
+    close, §6.14; not recorded); then the session keeps the memory.
+- **Played:** `clients/map/games/meeting.window.txt` on `meeting-pair`'s map with
+  `--drawn-cursor`: the Knight's walk east onto the Ranger, the meeting hosted over the map, the
+  Pikemen moved into the Ranger's empty fourth slot, the helm picked up (on the cursor, both
+  heads lit) and dropped on the Ranger's head, the Knight's portrait's hero screen (Dismiss
+  disabled) and its Exit, the OK (the decision's `Close`), the map again; four commands, 47 of 47
+  frames read back exact, 47 of 47 changes the headless loop's (46 of 46 each after merging
+  `master` at E24 M8 T5b1: run to run).
+- **Left:** a meeting with an ally's hero not played (its screen recorded, §6.19; the reads take
+  it: `hot_seat`'s test).

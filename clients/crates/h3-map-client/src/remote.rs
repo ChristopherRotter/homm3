@@ -529,7 +529,7 @@ impl Host for Remote {
     }
 
     /// None: no query asks it over the wire (`MCL-STUB-106`).
-    fn artifact_held(&self, _player: PlayerId, _hero: u16, _held: &Held) -> Option<Read> {
+    fn artifact_held(&self, _player: PlayerId, _heroes: (u16, u16), _held: &Held) -> Option<Read> {
         None
     }
 
