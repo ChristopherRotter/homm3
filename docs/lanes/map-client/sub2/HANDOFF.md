@@ -41,8 +41,8 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T6b1 and T6b2's (`map-client/e24-m7-t6b`, the map client and the
-  harness, not cross-lane); watch it until it merges. T6a4's #1606 merged.
+- **Open pull requests:** T6b1 and T6b2's **#1613** (`map-client/e24-m7-t6b`, the map client's
+  docs and the harness, not cross-lane); watch it until it merges. T6a4's #1606 merged.
 - **The hall's sequences** (since T4c2): `town-frames hall-<id>` asks the engine for the hall's
   facts and the build (the runbook's "The town screen's sequences"); seconds each, no Wine.
 - **The town-only windows' sequences** (since T6a2): `town-frames --only <id>` of `smith-*`,
@@ -90,7 +90,7 @@ lane HANDOFF's (three sessions).
   restarted during the setup's baseline, CI's green Clients run on `master` stands). **T6b1 done**
   (design §7.41, MCL-Q309, -Q310, the town lane's inbox told). **T6b2 done** (§7.42: the window's
   states as stills, `h3map.py thieves`, eleven recorded twice; the resource bar found; a seeded new
-  game draws differently one run in ten, a TRAPS line). The scoped verify; the pull request.
+  game draws differently one run in ten, a TRAPS line). The scoped verify; PR #1613.
 
 - **2026-12-10, M7 T6a4** (offered cut at the Blacksmith against the Transformer; the user took
   it whole). #1602 found merged; the originals staged from the user's machine at the start (it
