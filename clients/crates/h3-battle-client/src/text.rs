@@ -538,8 +538,8 @@ mod tests {
         let tables = [
             "ADVEVENT", "ARRAYTXT", "ARTRAITS", "BLDGNEUT", "BLDGSPEC", "CASTINFO", "CREDITS",
             "CRTRAITS", "DWELLING", "EXE", "GENRLTXT", "HALLINFO", "HCTRAITS", "HELP", "HEROSCRN",
-            "HEROSPEC", "HOTRAITS", "JKTEXT", "LCDESC", "MINENAME", "PRISKILL", "SEERHUT", "SKILLLEV",
-            "SPTRAITS", "TCOMMAND", "TURNDUR", "VCDESC", "WALLS",
+            "HEROSPEC", "HOTRAITS", "JKTEXT", "LCDESC", "MINENAME", "PRISKILL", "SEERHUT",
+            "SKILLLEV", "SPTRAITS", "TCOMMAND", "TURNDUR", "VCDESC", "WALLS",
         ];
         assert_eq!(names, BTreeSet::from(tables));
     }
