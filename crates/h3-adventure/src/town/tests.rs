@@ -88,7 +88,11 @@ fn merged_by_the_siege(rules: &Rules, state: &AdventureState) -> Vec<ArmyStack> 
 #[test]
 fn the_merged_visitor_is_the_sieges_merge_and_changes_nothing() {
     let rules = rules();
-    let full = |creature| (0..7).map(|slot| stack(slot, creature, 1)).collect::<Vec<_>>();
+    let full = |creature| {
+        (0..7)
+            .map(|slot| stack(slot, creature, 1))
+            .collect::<Vec<_>>()
+    };
     let cases = [
         // A join: the strong stack into the first free slot.
         (
@@ -135,10 +139,18 @@ fn no_merged_visitor_without_a_visitor_or_beside_a_garrison_hero() {
     let garrison = vec![stack(0, STRONG, 2)];
     let army = vec![stack(0, WEAK, 1)];
     // The visitor off the entrance; a town the map does not have.
-    let away = state(&rules, garrison.clone(), army.clone(), Some(Pos::new(9, 4, 0)));
+    let away = state(
+        &rules,
+        garrison.clone(),
+        army.clone(),
+        Some(Pos::new(9, 4, 0)),
+    );
     assert_eq!(away.merged_visitor(&rules.0, &rules.1, TOWN), None);
     let mut state = state(&rules, garrison, army, None);
-    assert_eq!(state.merged_visitor(&rules.0, &rules.1, TownId::new(1)), None);
+    assert_eq!(
+        state.merged_visitor(&rules.0, &rules.1, TownId::new(1)),
+        None
+    );
     assert!(state.merged_visitor(&rules.0, &rules.1, TOWN).is_some());
     // The visitor into the garrison: no visitor.
     row(&rules, &mut state, RED, (TOWN, TownHeroMove::Enter)).unwrap();
