@@ -26,7 +26,7 @@ lane HANDOFF's (three sessions).
   battle unchanged); **T5b done** (the user's choice: a query asked as the book opens,
   `GameQuery::Book`, **protocol v135**, `h3_game::GameState::book_spells`, GAM-SPL-002;
   `cross-lane` into the adventure and server lanes', their inboxes told). **T5c** cut in two by
-  the user (2026-12-10, design §6.21): **T5c1 done** (#PR: the book drawn from the cast button
+  the user (2026-12-10, design §6.21): **T5c1 done** (#1624: the book drawn from the cast button
   and the hero screen with its boxes, 32 recordings exact; the damage the engine's, the user's
   choice: `BookSpell::damage`, **protocol v138**, `cross-lane` into `h3-battle`, `h3-game`,
   `h3-protocol`, their inboxes told). **Next: T5c2** (the book in play through the `Host` seam's
@@ -41,18 +41,20 @@ lane HANDOFF's (three sessions).
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a, T4 at T4b4).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T5c1's #PR (`map-client/e24-m6-t5c1`, `cross-lane`): watch it until
+- **Open pull requests:** T5c1's #1624 (`map-client/e24-m6-t5c1`, `cross-lane`): watch it until
   it merges.
 
 ## Recent sessions
 
-- **2026-12-10, M6 T5c1** (two sessions; the PC's originals staged first each time, the shell
-  videos too). The first cut T5c with the user, read (design §6.21), built the engine's damage
-  (v137 then) and the book, recorded 32 exact and stopped before the docs. The second asked the
-  cut again before it found that branch on GitHub (the first cut kept: the user told), merged
-  `master` (E09 T88 had taken v137: the bump now v138), checked and opened #PR. A slip at its
-  start: `git status`, `log` and `fetch` ran in the user's repo folder (no lock left;
-  `FETCH_HEAD` written): read the branch list on GitHub before cutting, never in that folder.
+- **2026-12-10, M6 T5c1** (two sessions at once; the PC's originals staged first each time, the
+  shell videos too). The first cut T5c with the user, read (design §6.21), built the engine's
+  damage (v137 then) and gave the book to one worker agent (32 recordings exact, the design's and
+  runbook's docs). The second, started meanwhile, asked the cut again before it found the branch
+  on GitHub (the first cut kept: the user told), merged `master` (E09 T88 had taken v137: the
+  bump now v138) and wrote the log and these docs; the worker merged that, and the first opened
+  #1624. A slip at the second's start: `git status`, `log` and `fetch` ran in the user's repo
+  folder (no lock left; `FETCH_HEAD` written): read the branch list on GitHub before cutting,
+  never in that folder.
 
 - **2026-12-10, M6 T5a and T5b** (the PC's originals staged first, the PC then offline; the
   setup's clients baseline run in full, green). T5 cut with the user into six, the information
