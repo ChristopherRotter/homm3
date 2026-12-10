@@ -1072,7 +1072,9 @@ capture harness set up here (the release build, a ballast watcher for the game's
   `seq-turn-town-visit`.
 - **Recorded:** `seat-town-event`, `seat-town-many`, `seat-town-start` (sound runs) and
   `turn-town-visit`, each twice: the same timelines and samples (kept as `timelines/<id>.txt`,
-  `<id>-sounds.txt`), the live parts kept (`<id>-live.toml`); `drawn = false` until T6c3.
+  `<id>-sounds.txt`), the live parts kept (`<id>-live.toml`, the second run's; `seat-town-many`'s
+  two differ in the start's bonus resources, the seeded draw's trap; `turn-town-visit` given
+  `seed = 1` after its first two runs drew different heroes); `drawn = false` until T6c3.
 - **Found:** an empty box for an event with neither text nor change; the loss shown as the change
   made (−30 asked, −26 held); the buildings' boxes eight a box, each naming its own; the visit's
   box between the build and the buildings' box; the live part's pictures last first.

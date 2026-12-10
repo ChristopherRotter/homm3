@@ -2575,9 +2575,10 @@ to recruit in %s").
   whose creatures are lost (no dwelling) has no picture; none added, no box.
 - **Order per fired event:** the message's box, the buildings' boxes (with the visits' boxes
   between the builds), the creatures' box; then the next event. The town's map picture (a first
-  fort level, a Capitol) is redrawn on the map's object when built (`object_template_redraw`),
-  the screen only at the start's redraw after every box (design §5.31): under a hot seat's cover
-  nothing of it shows before.
+  fort level, a Capitol) changes on the map's object when built (`object_template_redraw`); the
+  screen is redrawn whole at the start's redraw after every box (design §5.31), whether it shows
+  earlier outside a hot seat's cover is left to T6c3's frames (none of the four recorded builds a
+  fort level).
 - **The engine's events** (for T6c4): `TownEventFired { player, town, event, text }` after the
   event's `ResourceGained` and `ResourceLost` (the amounts actually given and taken: the
   original's pictures), then each `TownBuilt { event: Some(_) }` with its views and its heroes'
