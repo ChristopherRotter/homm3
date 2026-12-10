@@ -1135,7 +1135,12 @@ pub(crate) fn draw_frames(
             let player = snapshot.sides[index]
                 .colour
                 .unwrap_or_else(|| u8::try_from(index).unwrap_or(0));
-            list.extend(open.draws(&layout.book, &layout.player_palette, player));
+            list.extend(h3_view::book::draws(
+                open,
+                &layout.book,
+                &layout.player_palette,
+                player,
+            ));
         }
         // The combat options dialog the actions left open (E17 M6 T4a), with its shadow, under
         // its boxes.
@@ -1322,7 +1327,7 @@ pub(crate) fn draw_frames(
             });
         } else if let Some((open, mouse)) = book {
             // The cursor the book set, else the battle's where the actions left the mouse.
-            match open.cursor_draw(&layout.book, mouse) {
+            match h3_view::book::cursor_draw(open, &layout.book, mouse) {
                 Some(cursor) => list.push(cursor),
                 None => {
                     if let Some((_, p)) = &pointer {
