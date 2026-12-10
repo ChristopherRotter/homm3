@@ -3015,3 +3015,8 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   the bench's callgrind and the re-record on two CPUs, so they are not the budget's: the means
   30.3 ms (36), 91.9 (72), 134.8 (108), 244.7 (144), about twice T5g's, the worst 1 642.6 ms
   (Peaceful Ending - Allied, faithful, Impossible, day 26). T5i's sweep measures them alone.
+- **Re-recorded** (after the bench): the 177 adventure goldens from their own commands (only the
+  part hashes, the state hash version, the checkpoints and the final hashes moved; none rejected,
+  no game changed beyond them: the 26 with computer colours play scripted commands),
+  `h3-server`'s `army-dialog-s1` pins, both bot records (only the `engine` line's adventure part
+  hash). The server lane's `QUEUE.md` still quotes the old `army-dialog-s1` hashes (its file).
