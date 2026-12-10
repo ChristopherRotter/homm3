@@ -1061,7 +1061,10 @@ The scripts' paths and the battle's two commands found with a throwaway test (de
 
 **Replays and reports:** every golden's `import_version` 38 → 39 (177), all verify unchanged (the
 three shipped maps' too); `h3-protocol`'s and `h3-server`'s count pins 177 (`cross-lane`); the
-bots' reports regenerated: nothing moved.
+bots' reports regenerated: nothing moved. CI's Clients workflow then failed on the map-client
+lane's `h3-map-view` test `the_hover_s_facts_of_what_the_player_learnt`, which pinned a Seer's Hut
+out of the view: flipped (the user's consent, `cross-lane`; its inbox told); the clients' crates
+without SDL pass locally (SDL does not build in the sandbox).
 
 **Tests:** `tests/quests.rs` (nine: the types and subclasses, every mission and reward, the
 refusals, the identifiers with a prisoner and the shared ones, the bans, the 49th hut, the

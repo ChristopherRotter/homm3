@@ -86,7 +86,7 @@ The quests' missions, Seer's Huts / Quest Guards: level 22 / 29, primary skills 
 
 55. **T19 whole** (the user, against the recommendation): the import, the census, the writer's map and its goldens in one session. Not chosen: two parts, the import then the writer's map and its goldens (recommended); the writer's map first.
 56. **A prisoner named by a defeat-a-hero mission: as the original** (recommended; §24; the reading: `load_hero_body` 0x5021C0 stores every hero body's identifier, a prisoner's too, in its type's setup record, `placed_hero_setup` 0x4D8B30 copies it into the hero record for all 156 types, so `quest_hero_resolve` finds the prisoner's type): the import resolves it to the hero the build makes of the prisoner (`GameSetup::prisoner_hero`), the build accepts a prisoner as a target. Not chosen: a quest nothing meets, a recorded deviation. None shipped.
-57. **The three golden-count pins of the server lane bumped in T19's pull request** (recommended; `cross-lane`): `h3-protocol`'s `game_fold.rs` and `game_session.rs`, `h3-server`'s `record.rs`, 174 → 177; the server lane's inbox told. The bots' reports did not move.
+57. **The three golden-count pins of the server lane bumped in T19's pull request** (recommended; `cross-lane`): `h3-protocol`'s `game_fold.rs` and `game_session.rs`, `h3-server`'s `record.rs`, 174 → 177; the server lane's inbox told. The bots' reports did not move. After CI: the map-client lane's `h3-map-view` test that pinned a Seer's Hut out of the view flipped in the same pull request (the user's consent; its inbox told).
 
 ## Exit criteria
 

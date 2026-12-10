@@ -97,7 +97,10 @@ is that sub-lane's to take.
   **v39** types the Seer's Hut (class 83, subclasses 0 to 2) and the Quest Guard (215) on every
   map: their visits, questions, log and views (E12 T15 to T17's, protocol v134 to v136) now meet
   the shipped maps' 265 huts and 114 guards. `fixtures/maps/e12-quests-36.h3m` and its three
-  goldens show each (`quests-hut-s1`, `-monster-s1`, `-guard-s1`).
+  goldens show each (`quests-hut-s1`, `-monster-s1`, `-guard-s1`). **Changed in your crate, for
+  your review** (`cross-lane`, the user's consent): `h3-map-view`'s `tests/engine.rs`
+  (`the_hover_s_facts_of_what_the_player_learnt`) now asserts the Seer's Hut is in the view (it
+  pinned it absent); no other of your tests moved here (the SDL crates' tests ran on CI only).
 
 - 2026-12-10 (the town lane, E09 T86, docs only; **your questions decided, the sub-lane
   `map-client-sub2`'s too; built at T87, T88 and T90**): at `TWN-Q52` (E09 decisions 321, 327, 328;
