@@ -1380,4 +1380,15 @@ fn what_grows_an_open_turn() {
     assert!(grows(&known, &ended));
     known.walks[0].ends[0].after = 2;
     assert!(!grows(&known, &ended));
+    // A step taken unseen and a boat boarded among the known steps keep theirs, the new ones'
+    // own after them.
+    let (open, whole) = grown_from(2);
+    let (mut known, mut grown) = (open.turns[0].clone(), whole[0].clone());
+    grown.walks[0].unseen = vec![1, 3];
+    grown.walks[0].sea = vec![(0, Sea::Board(1)), (4, Sea::Board(2))];
+    known.walks[0].unseen = vec![1];
+    known.walks[0].sea = vec![(0, Sea::Board(1))];
+    assert!(grows(&known, &grown));
+    known.walks[0].unseen.clear();
+    assert!(!grows(&known, &grown));
 }

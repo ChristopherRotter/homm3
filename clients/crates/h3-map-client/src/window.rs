@@ -815,6 +815,7 @@ fn grafted(
     turns: &[NextTurn],
     (known, vanished): (usize, &mut usize),
 ) -> Result<Vec<NextTurn>, String> {
+    // stub: MCL-STUB-34 (a hero sighted while the view waits is not added: its walks left out)
     let known = known.saturating_sub(*vanished);
     let Some(open) = start.turns.last_mut().filter(|n| n.open) else {
         let added = turns.get(known..).unwrap_or_default().to_vec();
