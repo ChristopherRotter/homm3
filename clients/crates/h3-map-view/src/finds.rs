@@ -133,6 +133,10 @@ pub fn pickup(art: &FindArt, n: usize) -> Option<&str> {
         .map(String::as_str)
 }
 
+/// A Den of Thieves' box (`visit_object`'s case 97, ADVEVENT 142; E24 M7 T6b4, design-m7
+/// §7.44): before the Thieves' Guild's window.
+pub const DEN: &str = "map.find.den";
+
 /// The string catalogue's keys the finds and the turn's boxes show (`clients/text/keys.toml`);
 /// the names are the families `resource`, `artifact`, `artifact-event`, `spell`, `player-colour`,
 /// `skill-level`, `secondary-skill`, `primary-skill`, `creature`, `hero`, `sign`'s and (E24 M4
@@ -141,8 +145,8 @@ pub fn pickup(art: &FindArt, n: usize) -> Option<&str> {
 /// a creature bank's win (ADVEVENT 34, 45, the word for creatures; the hints' list words and a
 /// quest's count are `crate::hover::contents`' keys); since E24 M5 T9c2 the luck, morale and
 /// movement objects' ([`BONUSES`], the Fountain of Fortune's); since E24 M5 T9c3 the Magic
-/// Spring's, the Sirens' and the Stables'.
-pub const KEYS: [&str; 90] = [
+/// Spring's, the Sirens' and the Stables'; since E24 M7 T6b4 a Den of Thieves' ([`DEN`]).
+pub const KEYS: [&str; 91] = [
     "map.find.per-day",
     "map.find.level",
     "map.find.count",
@@ -229,6 +233,7 @@ pub const KEYS: [&str; 90] = [
     "map.find.pillar",
     "map.find.bank-won",
     "map.find.bank-artifact",
+    DEN,
     "word.creature",
     "map.turn.town-lost",
     "map.turn.days-left",

@@ -86,6 +86,7 @@ fn battled(id: &str) -> Found {
         walk: None,
         levels: Vec::new(),
         town: None,
+        thieves: None,
     };
     match id {
         "battle-won" => Found {
@@ -442,6 +443,7 @@ fn defended(id: &str) -> Found {
         walk: None,
         levels: Vec::new(),
         town: None,
+        thieves: None,
     }
 }
 

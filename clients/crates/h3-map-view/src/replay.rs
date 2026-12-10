@@ -32,7 +32,7 @@ use crate::finds::HeroShown;
 use crate::live::{Buttons, Stack};
 use crate::reach::{
     AnswerAsked, BattleAsked, Closing, Fought, HeroAsked, LevelAsked, Reach, RevisitAsked, Stand,
-    TownAsked, WalkAsked,
+    ThievesAsked, TownAsked, WalkAsked,
 };
 use crate::sound::Cue;
 use crate::timeline::{
@@ -342,6 +342,24 @@ impl Replay {
     pub fn close_hero(&mut self, t: u32, closing: Option<Closing>) {
         let at = closing.as_ref().map(|c| c.at);
         self.each(|l| l.close_hero(t, closing.clone()));
+        if let Some(at) = at {
+            self.again_from(at.max(1));
+        }
+    }
+
+    /// The Thieves' Guild's window asked of the host as far as the loop ran (E24 M7 T6b4,
+    /// [`Loop::thieves_asked`]).
+    #[must_use]
+    pub fn thieves_asked(&self) -> Option<&ThievesAsked> {
+        self.l.thieves_asked()
+    }
+
+    /// The Thieves' Guild's window asked at `t` closed by the host (E24 M7 T6b4,
+    /// [`Loop::close_thieves`]), the loop run again from the latest change kept before the close
+    /// as after a dialog's.
+    pub fn close_thieves(&mut self, t: u32, closing: Option<Closing>) {
+        let at = closing.as_ref().map(|c| c.at);
+        self.each(|l| l.close_thieves(t, closing.clone()));
         if let Some(at) = at {
             self.again_from(at.max(1));
         }

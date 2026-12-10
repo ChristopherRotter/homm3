@@ -138,6 +138,29 @@ pub(crate) struct Sources<'a> {
     pub bugs: Bugs,
 }
 
+/// The viewer's amounts (wood, mercury, ore, sulfur, crystal, gems, gold) and the date in `view`
+/// as the resource bars show them, its month and week by `rules`' calendar (E24 M7 T3a; since
+/// T6b4 the Thieves' Guild's kingdom bar's too, `crate::thieves_play`).
+pub(crate) fn kingdom_bar(view: &GameObservation, rules: &GameRuleset) -> ([i32; 7], Date) {
+    let calendar = rules.adventure().params().calendar();
+    let (week_days, month_weeks) = (
+        u32::from(calendar.week_days.get()),
+        u32::from(calendar.month_weeks.get()),
+    );
+    let since = view.day.saturating_sub(1);
+    let narrow = |n: u32| u16::try_from(n).unwrap_or(u16::MAX);
+    let date = Date {
+        month: narrow(since / (week_days * month_weeks) + 1),
+        week: narrow(since / week_days % month_weeks + 1),
+        day: calendar.weekday(view.day).get().into(),
+    };
+    let mut amounts = [0; 7];
+    for (amount, &have) in amounts.iter_mut().zip(&view.treasury) {
+        *amount = i32::try_from(have).unwrap_or(i32::MAX);
+    }
+    (amounts, date)
+}
+
 /// The facts of one opening, owned (the hosted screen lends them): each town of the screen
 /// player's list as the view shows it, their names and music, the panel's dialog (its items'
 /// areas), the resource bar's draws and the town opened. Since E24 M7 T4d2 (design-m7 §7.30) a
@@ -215,22 +238,7 @@ impl Facts {
             })
             .collect();
         let (panel, _) = panel::panel(&sources.town.1, &towns[place].panel.facts(), sources.texts);
-        let calendar = sources.rules.adventure().params().calendar();
-        let (week_days, month_weeks) = (
-            u32::from(calendar.week_days.get()),
-            u32::from(calendar.month_weeks.get()),
-        );
-        let since = view.day.saturating_sub(1);
-        let narrow = |n: u32| u16::try_from(n).unwrap_or(u16::MAX);
-        let date = Date {
-            month: narrow(since / (week_days * month_weeks) + 1),
-            week: narrow(since / week_days % month_weeks + 1),
-            day: calendar.weekday(view.day).get().into(),
-        };
-        let mut amounts = [0; 7];
-        for (amount, &have) in amounts.iter_mut().zip(&view.treasury) {
-            *amount = i32::try_from(have).unwrap_or(i32::MAX);
-        }
+        let (amounts, date) = kingdom_bar(view, sources.rules);
         let layout = sources.layout;
         let resources = panels::resource_bar_of(
             layout,
