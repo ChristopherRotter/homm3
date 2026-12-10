@@ -8,7 +8,9 @@
 //!
 //! Since E12 T14b the rules the visit, the computer's search and its value share: a quest's
 //! identifiers resolved and checked at the build ([`targets_found`], ADV-QST-009) and the nine
-//! missions' check on a visiting hero ([`QuestSetup::met`], ADV-QST-002).
+//! missions' check on a visiting hero ([`QuestSetup::met`], ADV-QST-002). The visits, the takes
+//! and the Seer's reward since E12 T15a (`visit_quest`, `complete_quest`, ADV-QST-003 to -006);
+//! the Quest Guard's visit, its removal and so its passage since T15b (ADV-QST-007).
 
 use alloc::boxed::Box;
 use alloc::sync::Arc;
@@ -182,13 +184,17 @@ impl AdventureState {
         (self.quest_mut(index).into_iter()).for_each(|state| state.visited |= bit(player));
     }
 
-    /// A Seer's Hut's visit by `player`'s hero `hero` (ADV-QST-004, ADV-QST-006; E12 T15a, E12's
-    /// increment 2 design note §21, the original's `seer_hut_visit` 0x573670), every visit, a
-    /// `Revisit` too, each step told to the visitor's owner alone
+    /// A quest object's visit by `player`'s hero `hero` (ADV-QST-004, ADV-QST-006; E12's
+    /// increment 2 design note §21): a Seer's Hut's (E12 T15a, the original's `seer_hut_visit`
+    /// 0x573670), every visit, a `Revisit` too, and a Quest Guard's from beside it or above
+    /// (E12 T15b, `quest_guard_visit` 0x572B60), each step told to the visitor's owner alone
     /// ([`AdventureEventKind::QuestShown`]):
     ///
     /// 1. **No quest** (none, or completed) or **expired** (`today`'s day number above its
-    ///    deadline: the quest kept, and in the log): the player's visited bit, the empty text.
+    ///    deadline: the quest kept, and in the log): a hut sets the player's visited bit and
+    ///    tells the empty text; a guard without a quest does nothing (a blocker for ever, none
+    ///    shipped), an expired one tells its expired text and returns, **no bit** (it blocks for
+    ///    ever: ADV-QST-007; VCMI opens it, not followed).
     /// 2. **The text:** the proposal when the bit is clear, else the progress text when the check
     ///    fails; then the bit is set and a failing check ends the visit. The check is the
     ///    mission's ([`QuestSetup::met`], ADV-QST-002) but for a resources mission's amounts,
@@ -198,10 +204,10 @@ impl AdventureState {
     /// 3. **Passing:** the question ([`OfferKind::Quest`]) with the reward and the price. A priced
     ///    question tells its text and sets the bit only once the game knows whether the treasury
     ///    pays ([`Self::quest_priced`]).
-    // rule: ADV-QST-004, ADV-QST-006
+    // rule: ADV-QST-004, ADV-QST-006, ADV-QST-007
     pub(super) fn visit_quest<S: Sink>(
         &mut self,
-        (core, _, heroes): Rules<'_>,
+        (core, part, heroes): Rules<'_>,
         (player, hero): (PlayerId, HeroId),
         (index, object_type): (usize, ObjectTypeId),
         today: Weekday,
@@ -219,15 +225,15 @@ impl AdventureState {
             seen_by: Viewers::NONE.with(player),
         };
         let state = self.quest(index).copied();
-        let live = map.objects[index]
-            .quest()
-            .zip(state)
-            .filter(|(quest, state)| {
-                state.held && quest.deadline.is_none_or(|last| today.day() <= last)
-            });
+        let held = (map.objects[index].quest().zip(state)).filter(|(_, state)| state.held);
+        let live = held.filter(|(quest, _)| quest.deadline.is_none_or(|last| today.day() <= last));
         let Some((quest, state)) = live else {
-            self.quest_visited(index, player);
-            sink.emit(tell(QuestText::Empty));
+            if !is_guard(part, object_type) {
+                self.quest_visited(index, player);
+                sink.emit(tell(QuestText::Empty));
+            } else if held.is_some() {
+                sink.emit(tell(QuestText::Expired));
+            }
             return AdventureOutcome::default();
         };
         let details = details_of(heroes, hero);
@@ -311,12 +317,15 @@ impl AdventureState {
     /// increment 2 design note §20 to §22, the original's completion; the game paid its price, a
     /// resources mission's amounts): the completion told to `player` alone
     /// ([`AdventureEventKind::QuestCompleted`]), the take from the hero (ADV-QST-003: the listed
-    /// artifacts as the hero model's removals, the listed creatures from the army), the reward
-    /// given as any record ([`Self::give_record`], ADV-QST-005) against the details the take
-    /// leaves, then the quest no longer held, for everyone. A reward the hero cannot be given is
-    /// lost with the take done (`ADV-QUIRK-81`'s original side; its fixed side asks no question,
+    /// artifacts as the hero model's removals, the listed creatures from the army), then a Seer's
+    /// Hut's reward given as any record ([`Self::give_record`], ADV-QST-005) against the details
+    /// the take leaves, or (E12 T15b) a Quest Guard off the map for everyone
+    /// ([`Self::take_object`]: `ObjectRemoved` to the players that see it, its tiles freed, the
+    /// hero staying beside it where it stood, as a border guard's `Pass`; ADV-QST-007), then the
+    /// quest no longer held, for everyone. A reward the hero cannot be given is lost with the
+    /// take done (`ADV-QUIRK-81`'s original side; its fixed side asks no question,
     /// [`Self::visit_quest`]). Nothing when the object holds no quest.
-    // rule: ADV-QST-003, ADV-QST-004, ADV-QST-005
+    // rule: ADV-QST-003, ADV-QST-004, ADV-QST-005, ADV-QST-007
     pub(super) fn complete_quest<S: Sink>(
         &mut self,
         (core, part, heroes): Rules<'_>,
@@ -354,6 +363,9 @@ impl AdventureState {
             Some(reward) => self.give_record_to((core, part), (hero, after.as_ref()), reward, sink),
             None => AdventureOutcome::default(),
         };
+        if is_guard(part, offer.object_type) {
+            self.take_object(core, (index, offer.object_type), sink);
+        }
         if !taken.is_empty() {
             let gains = outcome.hero.get_or_insert_with(|| HeroGains {
                 hero,
@@ -444,6 +456,12 @@ impl<'a> QuestVisitor<'a> {
             resources,
         }
     }
+}
+
+/// Whether `object_type` is a Quest Guard's (E12 T15b): its visit and its completion differ from
+/// a Seer's Hut's (ADV-QST-004, ADV-QST-007).
+fn is_guard(part: &AdventureRuleset, object_type: ObjectTypeId) -> bool {
+    (part.object_type(object_type)).is_some_and(|ty| matches!(ty.kind, ObjectKind::QuestGuard))
 }
 
 /// A quest's question to its visiting hero `hero` (ADV-QST-004): its reward and its price.

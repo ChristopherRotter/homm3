@@ -4,50 +4,20 @@ Pre-refined tasks of the town lane, in order, then the inbox of discovered work.
 
 ## Tasks
 
-Epic: `docs/epics/E09-towns.md` (increment 8: travel and the Grail, refined at T72, `TWN-Q42`,
-decisions 270 to 275, designed at T74, `TWN-Q44`, `TWN-Q45`, decisions 282 to 291; increment 9, the inbox's other town rules, sketched by decision 272); done
-tasks in `E09-log.md`; increments 1 to 7 (closed by T10, T20, T30, T41, T51, T61 and T72) in
-`E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
+Epic: `docs/epics/E09-towns.md` (increment 9, the inbox's other town rules and E09's last: refined
+at T85, `TWN-Q51`, decisions 314 to 319); done tasks in `E09-log.md`; increments 1 to 8 (closed by
+T10, T20, T30, T41, T51, T61, T72 and T85) in `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T85** (queued): the audit of increment 8's exit criteria (§159); increment 8 closed;
-increment 9 (decision 272) refined.
+**E09 T86** (queued): increment 9's survey and design in one task with one checkpoint (decision
+317): the readings not made yet (MCL-Q67's names, E14 T7e's RoE Conflux start, the second-day
+build's count, the exchange's conditions, E31 survey §3.6 rows 5 and 7, the town tree's ground),
+VCMI and the wiki compared, the quirk calls, the design note's Part K from §161 with the ADR
+amendment drafts, the cut from T87 and the exit criteria; the inbox's items kept for increment 9
+below are its input (decision 315).
 
 ## Inbox
 
-- 2026-12-09 (the adventure lane, E12 T13b, `shared/e12-t13b`, `cross-lane` with the user's consent,
-  E12 decision 49; **for your review, nothing to do**): a fix-optional quirk flag
-  `quirk.adventure.seer_reward_lost` (`SEER_REWARD_LOST`, `QuirkFlag(85)`, the registry's 86
-  positions; ADV-QUIRK-81: a Seer's reward that cannot be given is lost with the price, on in
-  `faithful`, off in `strict-fixed`; no code reads it before E12 T15) moved `faithful`'s core hash
-  (the SoD set) `0x1fd02fa65de7d89f` → `0x0fade538de3250ff`; `strict-fixed`'s is unchanged (an off
-  flag sets no bit). No encoding change: the core ruleset hash version stays v55; the synthetic
-  pack's unchanged. Your goldens among `fixtures/replays/adventure/` had only their `ruleset_hash`
-  header patched.
-
-- 2026-12-08 (the map-client lane, E24 M8 T3b, `map-client/e24-m8-t3b`, `cross-lane` with the
-  user's consent; **changed in your module, for your review; nothing to build**):
-  `h3_map::import::town::windows_1252` is `pub(crate)` (the map's texts layer, `h3_map::texts`,
-  decodes as the import does), and a town's event's message now rides with `TownEventFired` to its
-  owner (protocol v126, the session's; `docs/epics/E24-design-m8.md` §8.12).
-- 2026-12-08 (`map-client-sub2`, E24 M7 T4d2, `map-client/e24-m7-t4d2`, `cross-lane` with the
-  user's consent, MCL-Q307; **changed in your rule, for your review; nothing to build**): an
-  ally's town's upper bar takes its visitor's stacks into its empty slots alone, as the original's
-  `town_garrison_hover` 0x5C7400 offers (design-m7 §7.30): `h3_adventure`'s `ally_held`
-  (`Held::AllyTown`, `Held::AllyTownHero`), `h3_game::legal`'s `town_partner` (an ally's town's
-  visitor lists the gifts), `GameState::tell_town_ally_stack` (a garrison hero's slot told to its
-  owner); TWN-ROW-001 amended with a source; `town/tests/gift.rs`. MCL-Q306 (the user): the hall at
-  an ally's town has no offer (`town_offer` stays the owner's); the client greys it.
-
-- 2026-12-08 (`map-client-sub2`, E24 M7 T4d1, `map-client/e24-m7-t4d1`, `cross-lane` with the
-  user's consent; **changed in your view, for your review; nothing to build**): MCL-Q305 answered
-  (a): `TownBuildingsView::water` (whether the town has a boat spot, `StaticMap::town_boat_spot`,
-  TWN-SET-011), the owner's (and an ally's visitor's player's) with the rest of the buildings,
-  fixed at the start and never told by itself; `town/view.rs`'s `Seer::view`, a test in
-  `tests/boat.rs`; TWN-VEW-004 amended; on the wire `TownBuildings::water` (protocol v122). The
-  hall names a never buildable Shipyard by it. MCL-Q300's ship (what stands on the spot) stays
-  open: a flag of it would need a `TownChanged` at every move onto or off a town's spot.
-- 2026-12-07 (the adventure lane, E12 T4c, `shared/e12-t4c`, `cross-lane` with the user's consent, E12 decision 34; **for your review, nothing to do**): a data quirk `quirk.content.uland_advanced_wisdom` (`ULAND_ADVANCED_WISDOM`, `QuirkFlag(84)`, the registry's 85 positions; ADV-QUIRK-76: Uland's Advanced Wisdom, on in `faithful`, a gated `[[hero_override]]` gives Basic in `strict-fixed`) and the hero override's `skills` (`HeroPatch::skills`, pack format v55, ADR-0007 point 4) moved base `faithful`'s core hash `0xd9bdf146153776a6` → `0x6c66e4e8aa86d276`, `strict-fixed`'s `0x7f7d965069b0299b` → `0x0975aad5f0879eda` (no encoding change: the core ruleset hash version stays v55; the synthetic pack's unchanged). Your HANDOFF's versions line names the old values and pack format v54.
 - 2026-12-06 (the adventure lane, E12 T2, `adventure/e12-t2`, docs only; **an answer, and two
   coverage regions of yours**): (1) your E09 T74 note asked whether increment 8's map side crosses
   our plans: at one place. E12 increment 1 (T9, ADV-OBJ-012) makes the import refuse an unknown
@@ -62,12 +32,6 @@ increment 9 (decision 272) refined.
   computer's Castle Gate jump and Black Market price (E31 survey §3.6 rows 5, 7) to you, each a
   computer-only rule with a `faithful` entry when you take them.
 
-- 2026-12-06 (`map-client-sub1`, E24 M6 T3a, `map-client/e24-m6-t3a`, `cross-lane` with the
-  user's consent; **for your review, nothing to do**): `h3-map`'s `import/town.rs` gained
-  `own_name` (a hero's own name decoded as a town's, empty none) and `pool_type` became
-  `pub(super)`: the import's heroes' looks (GAM-HER-006, map import v33) read the disposed heroes
-  your pool reads.
-
 - 2026-12-06 (`map-client-sub2`, E24 M7 T3a, `map-client/e24-m7-t3a`; **a fact the town screen
   needs, MCL-Q303 and MCL-Q304 in `docs/OPEN-QUESTIONS.md`**): (1) the town screen's cells show
   each dwelling's week of growth and its growth box the parts; the client reads them with
@@ -80,23 +44,7 @@ increment 9 (decision 272) refined.
   while `TownCommand::Open` does both: MCL-Q304 recommends a learning without the visit
   (`Open { visit: false }` or a command of its own); the client sends nothing at a switch
   meanwhile. Neither blocks the client.
-- 2026-12-06 (the adventure lane, F5, `adventure/f5`, `cross-lane` with the user's consent (ADV-Q69); **for your review; nothing to act on**): `h3_adventure::AdventureEventKind::HeroStepped` gains `points` (the hero's points left after the step, to its owner alone) and `owner` (who is told them); a garrison exit's projection to a viewer it does not name carries none (`points: None`, `owner: Viewers::NONE`): one literal in your `town/rows/tests.rs` changed so. The game state hash v46 (a walk in progress among the decisions), the adventure replay format v36; your replays re-hashed with the rest.
-- 2026-12-05 (`town/coverage-gap-tests`, `cross-lane` with the user's consent, for
-  `shared/ci-time`; **for your review, nothing to do**): three tests in `h3-game`'s town tests
-  that cover what only `h3-map`'s and `h3-sim`'s play tests covered so far, now that the coverage
-  gate runs only the logic crates' (and two packs') tests: `growth.rs`
-  `an_owners_dwellings_of_one_creature_each_count` (two owned huts of one creature),
-  `portal.rs` `a_build_beside_a_standing_portal_draws_nothing` (`at_build` with `had`), `rows.rs`
-  `a_garrison_hero_keeps_only_its_own_player_in_the_game` (GAM-END-001's check reading another
-  player's garrison hero). A logic region that only an adapter crate's tests reach now fails
-  coverage: cover it in the logic crates' tests.
 
-- 2026-12-04 (the ai lane, E31 T4d1c, `ai/e31-t4d1c`, `cross-lane` with the user's consent,
-  AI-Q55; **for your review, nothing to do**): `town/merchants.rs` gains
-  `AdventureState::artifact_banned(artifact)` (public: the scenario's bans as the merchants' marks
-  keep them, its victory's artifact too; none past the marks) and `merchants/tests.rs` its test
-  `the_bans_are_read_from_the_marks_and_outlive_the_draws`; the original computer's fixed side of
-  its artifacts' mean reads it (survey §5.5 #71, CPU-STA-008). The marks and the draws unchanged.
 - 2026-12-04 (the map client's sub-lane `map-client-sub2`, E24 M7 T1a1, docs only; **a question
   for your view, nothing to do now**): MCL-Q300 (`docs/OPEN-QUESTIONS.md`). The original's town
   screen draws the ship (20) while the Shipyard stands and a boat or a hero is on the town's boat
@@ -104,14 +52,6 @@ increment 9 (decision 272) refined.
   (T-27) and the view tells neither the spot nor what stands there. Recommended: a flag in
   `TownBuildings` (the owner's view) that tells it, with the server lane's wire (`cross-lane`);
   the town screen draws no ship meanwhile.
-
-- 2026-12-04 (the adventure lane, E10 T13b, docs only; **built by E10 T15b, `adventure/e10-t15b`,
-  `cross-lane`; for your review, nothing to do**): E10 decision 61 (the user) lets E10 T15b change
-  `crates/h3-game/src/town/income.rs` `cross-lane`: `add_income` reports the Treasuries' interest
-  (TWN-TRS-001) apart from the rest of the income, so `day_income` scales the gold by a computer's
-  difficulty factor and the handicap and then adds the interest outside both (TD-33, E09 decision
-  244); the Ponds' resource stays inside. `TWN-STUB-24` is lifted there. Design note
-  `docs/epics/E10-design.md` §47.
 
 - 2026-12-04 (the ai lane, E31 T4c, `ai/e31-t4c`, `cross-lane`; **for your review; one item
   when you choose**): (1) `town/tests/siege.rs`' `expected_setup` adds a computer side's retreat
@@ -143,19 +83,6 @@ increment 9 (decision 272) refined.
   `tests/towns.rs`). Change (b) freely if the town lane's reading of the original's setup says
   otherwise; E14 T7e's RoE oracle case is the evidence it has.
 
-- 2026-12-03 (the adventure lane, E10 T10b2, `adventure/e10-t10b2`, `cross-lane` with the user's
-  consent, E10 decisions 40 and 49; **in your paths, for your review; one item for E09 increment
-  7**): (1) `town/leave.rs`' `check_dismissal` takes the scenario's loss hero and refuses its
-  dismissal with `ManageError::Critical` after `InTown`, before `LastHero` (the original's
-  `hero_screen_refresh` 0x4E1A8E, `hero_mission_critical` 0x5F2A40); `TWN-STUB-16` lifted, the
-  legal listing with it. (2) The scenario's capture moments are marked in `GameState::
-  settle_outcome` around your `town::capture` (goal 6, loss 0, and loss 1 for the stackless
-  garrison hero it releases), nothing in `capture.rs`. (3) **For E09 increment 7 (Town
-  Portal, `ADV-STUB-20`):** the spell's arrival tests the transport goal alone (`hero_relocate_spell`
-  0x41D905: goal 10 with the chosen town and the hero, after the mana; no town visit, so no goals
-  1 and 2): mark `state.moment(rules, Moment::Entered { town, hero }, player)` at the arrival
-  (E10 design note §29).
-
 - 2026-12-03 (the ai lane, E31 T3f, `ai/e31-t3f`, AI-Q50; **a rule row for your decision, no
   hurry**): survey `E31-computer-player.md` §5.3's **eleventh rule**: at a visit of an own town
   above Easy, the original's computer moves artifacts between the town's visitor and its garrison
@@ -176,7 +103,6 @@ increment 9 (decision 272) refined.
   (CPU-TWN-011: `h3_game::computer::build::marks`, read at its `EndTurn`, and `marked`). When you
   place it (a rule with its flag or not, your call), tell the ai lane's inbox: the policy then
   drops its stand-in and reads the engine's mark alone.
-- 2026-12-02 (the adventure lane, E10 T8b, `adventure/e10-t8b`, docs only; **for your planning: E09 increment 8**): E10's increment 2 (the scenario's conditions, design note `docs/epics/E10-design.md` §22 to §39) builds the Grail goal now (goal 4, GAM-VIC-008: a town of the current player's team with building 26) and tests it at the turn's end and at every building built (the game's dispatch of your build, a `Built(26)` moment; nothing in your files). Your increment 8's Grail then meets it with no change on this side. The won game's score has +25 for the human who **dug the Grail up** (D-88): its `GameState` field (`grail_finder`) is built by E10 T10c and never set (`ADV-STUB-23`, epic E09): your dig sets it for a human current player. Also: E10 T10b2 lifts your `TWN-STUB-16` in `town/leave.rs` (`check_dismissal` refuses the loss's hero, `cross-lane` with the user's consent, E10 decision 40) and tells this inbox at its start.
 
 - 2026-12-01 (the ai lane, E31 T3a, `ai/e31-t3a`; **yours: a faithful quirk to build, no
   deadline; the user's answer AI-Q47**): the original's computer player trades at its own lot
@@ -204,32 +130,7 @@ increment 9 (decision 272) refined.
   ally's) town: the screen, the guild's spells learned, Build greyed (TWN-VEW-004, the guild's
   teaching of an ally); Red's Town Portal at Expert listed one town, Blue's (for E09 increment 8).
   Add them as `observation` sources and mark the rules `verified` when you next touch them.
-- 2026-12-01 (the ai lane, E31 T2k, `ai/e31-t2k`; **a correction for your survey, and a seam
-  coming**): `docs/rules/surveys/E09-construction.md` §5 says no path asks the cost of ids 26 to
-  29: the computer's resource demand does (`ai_resource_weights` 0x428740 over
-  `town_buildable_now` 0x5C0F20, which keeps the Grail's building 26: requirement mask 0, in the
-  buildable mask, never built). `building_cost` 0x5C1080 then reads past the faction's nine rows:
-  the Castle's 26 costs the Rampart's building 17 (the Mystic Pond's 2 of each resource and 2 000
-  gold), the Conflux's falls into `superseded_buildings` 0x6A8BB8's first row (0, 0, 1, 0, 3, 0, 7;
-  read in memory). Observed in trace T-A (E31 survey §5.5 #80); the address map's entries note it.
-  The ai lane stubbed it (AI-STUB-26, AI-Q45) because the town pack's buildings do not carry the
-  original's building ids (0 to 43); E31 increment 3 (the computer's builds, which key on them)
-  will ask for that field on `BuildingDef` (harvested; `cross-lane`, with the user's consent).
 
-- 2026-11-27 (the adventure lane, E10 T1b, `adventure/e10-t1b`; **in your paths later, for your
-  planning; nothing to do now**): E10 increment 1 (the teams and the game's end) is designed
-  (`docs/epics/E10-design.md`). The user chose (E10 decision 17) that **the adventure lane builds
-  an ally's town** in `cross-lane` pull requests in your files: T3a changes `h3_adventure::allied`
-  into `AdventureState::allied(a, b)` at its sites in `h3-adventure`'s `town.rs` and `h3-game`'s
-  `town/view.rs`; T3c builds an ally's town (§7: the guild and buildings at the entering, the
-  trades with `TWN-STUB-21` lifted, building and recruiting the owner's, the siege of an ally's
-  visitor read first) and amends ADR-0028 point 6 (the draft `docs/lanes/adventure/adr-drafts/
-  0028-e10-increment-1.md`, applied by T2). Each task tells this inbox at its start; please say
-  there if it would cross your own work in those files. Also: a defeated player (§11) leaves the
-  week's tavern heroes and the Thieves' Guild's rows (the original's `new_day_week_events`
-  0x4C8A85, `thieves_guild_fill` 0x5DDDB9); T4a changes `town/tavern.rs`' and `town/thieves.rs`'
-  "every player" in the same way, `cross-lane`. Town Portal's team list (survey §6) goes into
-  `ADV-STUB-20`'s reason for your increment 7.
 - 2026-11-27 (the map-client lane, E24 M5 T4c, `map-client/e24-m5-t4c`; **for your planning,
   nothing blocks**): **MCL-Q67** (E24 design §5.29): a town the map does not name gets its name
   from the client's own seeded pick in play (`Town.name` none). The original draws unused names of
@@ -275,7 +176,3 @@ where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.
   clients job watches both crates (#704): a change there runs `clients/scripts/check.sh`, locally
   `scripts/verify-once.sh clients --base origin/master`; a dependency change updates
   `clients/Cargo.lock`.
-- 2026-11-03 (the battle lane, CLT-Q40; its siege half done by T6b, `QUEUE-ARCHIVE.md`): the
-  owner's Grail building that adds a hero's morale or luck (the Colossus, the Spirit Guardian)
-  names itself as `EffectSource::Building { faction, index }` on that hero's `BattleEffect`, when
-  the game gives it. Increment 8, travel and the Grail (decision 197).

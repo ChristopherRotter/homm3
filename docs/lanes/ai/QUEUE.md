@@ -27,18 +27,22 @@ or `E31-archive.md`, their records in `E31-log.md`.
   AI-Q61; T5b done; T5c done, AI-Q62: its C ABI and `h3env` moved to E13's increment 1; T5d1
   done, AI-Q63: T5d cut in two; T5d2 the server lane's, AI-Q64; T5e1 done; T5e2 done, AI-Q65:
   its findings in `E31-log.md` T5e2; T5f1 done, AI-Q66: the round-30 rule, the sweep all
-  computers; T5f2 done, AI-Q67; T5g done, AI-Q68, AI-Q69: the Grail, `E31-log.md` T5g):
-  - **T5f3** — the stretch into the fog (T5g's sweep's one refusal, `E31-log.md` T5g: Island
-    King, faithful, Expert, day 25, player 6; a stretch the search priced on fogged tiles at 100 a
-    step, one of them Cursed Ground on dearer terrain, refused by the engine): read what the
-    original's step does when a node costs more than it priced (`ai_hero_step` 0x42FC50,
-    `hero_move_step` 0x4805E0), a test from the game's state, the fix in the walk. **Next.**
-  - **T5h** — trace T-B with X1 (T-A's map with a Grail, Expert, days 1 to 4; the harness). Beside it, when the user chooses: the town visit's Grail build (AI-STUB-32, buildable
-    since E09 T83: a hero carrying the Grail into a town that may build its building).
+  computers; T5f2 done, AI-Q67; T5g done, AI-Q68, AI-Q69: the Grail, `E31-log.md` T5g; T5f3
+  done, AI-Q70: the walk's stretch priced live, `E31-log.md` T5f3):
+  - **T5h** — trace T-B with X1 (T-A's map with a Grail, Expert, days 1 to 4; the harness).
+    **Next.** Beside it, when the user chooses: the town visit's Grail build (AI-STUB-32,
+    buildable since E09 T83: a hero carrying the Grail into a town that may build its building).
   - **T5i** — the close: the sweep again, the budget per map size at the checkpoint (ADR-0030
     point 13, `shared/`), the stubs' list, the exit's audit.
 
 ## Inbox
+
+- 2026-12-10 (the town lane, E09 T85, docs only; **for your planning, nothing to do**): E09's
+  increment 9 (its last; decisions 315 to 317) takes every town item of yours in our inbox: AI-Q47's
+  lot with E31 T4b's trades inside a hire (`AI-STUB-38`), the computer-only team's second-day build
+  (CPU-TWN-011's stand-in), AI-Q50's exchange (`AI-STUB-36`), the merged-visitor read
+  (`AI-STUB-40`), E31 survey §3.6 rows 5 and 7. T86 (one survey and design, one checkpoint) comes
+  first; each build tells this inbox when your stand-in can go.
 
 - 2026-12-09 (the adventure lane, E12 T14a, `adventure/e12-t14a`, `cross-lane` with the user's
   consent, E12 decision 51; **changed in your paths, for your review; nothing to do**): the quests'

@@ -4,22 +4,21 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests): T12 to T15a done (the design note `E12-design.md` §18 to §35, decisions 45 to 53; the epic's task list); T15b below, T16 to T20 in the epic. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
+**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests): T12 to T15b done (the design note `E12-design.md` §18 to §35, decisions 45 to 53; the epic's task list); T16 below, T17 to T20 in the epic. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
-**E12 T15b — the Quest Guard's visit** (design note §21, §25; decisions 12, 50, 53). **Scope:** the
-guard's kind visited (`ObjectKind::QuestGuard` → `Effect::Quest`, or an effect of its own: the
-computer's search tells its entrance apart, T18): its visit as T15a's hut's (`visit_quest`) but
-with no quest on the map it does nothing (a blocker for ever), expired it tells
-`QuestText::Expired` and returns (**no bit, no removal**: the guard blocks for ever), and its
-completion removes it (`ObjectRemoved` to those who see its tiles, its tiles freed, the hero
-staying where it stood: the border guard's `Pass`) after the take (a guard has no reward); the
-passage (ADV-QST-007): a blocking object visited from beside or above, the walking reach and
-`MoveHero` ending a route at its visit, its completion opening it for everyone; ADV-QST-007 and
-the guard's halves of ADV-QST-004, -006; tests both ways; a resources mission's price as T15a's
-(decision 52). The protocol needs nothing new (`QuestText::Expired` is mapped). **Depends on:**
-T15a (`adventure/e12-t15a`: `visit_quest`, `quest_priced`, `complete_quest`, `OfferKind::Quest`,
-`QuestShown`, `QuestCompleted`). **Status:** ready once T15a merges. T16 to T20 follow in the
-epic's order (`E12-map-objects.md`, "Increment 2").
+**E12 T16 — the defeat records** (design note §23; decision 14, A-69). **Scope:** the quests'
+records (`QuestRecord`, T14a's block) set where battles and monsters end, in every battle
+(`ADV-QUIRK-78` `exploit-fix`: a battle with no human side records too; its ledger row with the
+original's side): a hero mission's by the target's **type**, at `h3-game`'s `end_battle` (a
+defender's win or a draw sets the defender's owner's bit in every quest of the attacking hero's
+type, an attacker's win or a draw the attacker's owner's for the defending hero's type; neutral
+sides nothing; `adventure_battle_quest_hooks` 0x4AE45A); a monster mission's by its object, the
+first player whose hero won or drew its battle, let it flee or took it into its army (E10's
+`Moments::monster` plus a draw's removal at `end_unowned_battle`); ADV-QST-008; the records' copy
+on a fork (`quest_mut`); tests both ways (a draw, a retreat, a neutral battle, a creature
+month's newcomer not the target). Measure the battle end if it touches a hot path
+(`homm3-bench-regression`). **Depends on:** T15b (`adventure/e12-t15b`). **Status:** ready once
+T15b merges. T17 to T20 follow in the epic's order (`E12-map-objects.md`, "Increment 2").
 
 ## Inbox
 
@@ -39,6 +38,27 @@ epic's order (`E12-map-objects.md`, "Increment 2").
   hero the viewing player's, in a hot seat the viewer's team), refuses it for a computer ally
   (the split mode cleared, no dialog). The map client offers none (design-m6 §6.19); the engine
   may keep the call or refuse the split there.
+
+- 2026-12-10 (the town lane, E09 T85, `town/e09-t85`, `cross-lane` with the user's consent, E09
+  decision 318; **changed in your crate, for your review; nothing to build**): `h3-adventure`'s
+  `state/tests/altar.rs` gains the core's Grail in its test rules and the test
+  `twn_quirk_30_the_altar_takes_the_grail_for_no_experience_beside_another_artifact` (offered at
+  0, alone refused, beside another taken for nothing; `ADV-QUIRK-49`), closing the audit of E09
+  increment 8's criterion 9. No code, rule or version moved.
+
+- 2026-12-09 (the ai lane, E31 T5f3, `ai/e31-t5f3`, `cross-lane` with the user's consent;
+  **changed in your crate, for your review; and AI-STUB-24 for E12 increment 4**): a public
+  read-only query, `AdventureState::move_points` (`state/walk.rs`): `MoveHero`'s plan from given
+  points, the points left after each step taken, or `MoveHero`'s error (`TooFewPoints` names the
+  first step not paid); `plan_move` takes `(record, start)`, `start` the hero's own points when
+  `None` (both callers pass `None`: nothing else moved). The computer's walk prices its stretch with
+  it, as the original's `hero_move_step` 0x4805E0 prices each step live (the search's diagonal
+  window and its lack of the drop had the engine refuse a flight in Island King, faithful, Expert).
+  Test: `state::tests::walk::the_move_s_points_are_moveheros_from_any_points_and_name_the_step_they_do_not_pay`.
+  **AI-STUB-24 widened** (`docs/stubs.toml`, epic E12, its increment 4 the computer's own map
+  rules): the original's flyer whose step mid-flight is not paid stays over the tile it was
+  crossing with 0 points (and its walk's last step can fall there), a stand the engine refuses; the
+  walk does not move such a flight.
 
 - 2026-12-09 (the map-client sub-lane 1, E24 M6 T4b3a, `map-client/e24-m6-t4b3a`, `cross-lane`
   with the user's consent; **changed in your crate, for your review; nothing to build**):
