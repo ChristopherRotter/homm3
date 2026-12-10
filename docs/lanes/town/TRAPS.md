@@ -396,6 +396,11 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   in a `Legal` step of sixteen; the listing's own oracle (`diggers`, `check_digs`) still probes
   every listed dig. Do the same for the next such command.
 
+- **The plans play computer seats in `faithful`** (E09 T89b1): a rule with a computer's form
+  (TWN-CGT-002's gate; T89b2's lot and price) reaches the oracles through a plan's seat whose
+  `PlayerSetup::human` is false with AI-QUIRK-1's flag on (`the_plans_travel_and_find_the_grail`
+  failed on `check_town_gate`'s "free"). Each oracle of such a command reads the form itself
+  (`GameState::human`, the visitor's owner, `ORIGINAL_COMPUTER_SLIPS`), `cross-lane`.
 - **The plans' players are each a team of their own** (E09 T84): a team-wide rule (an Obelisk's
   marks, an ally's town for Town Portal or the Castle Gate) is met only for the visitor's own
   player; a mutation marking only the visitor's player passes the plans. Its team part is

@@ -159,7 +159,7 @@ fn no_merged_visitor_without_a_visitor_or_beside_a_garrison_hero() {
     // Red's hero 2 onto the entrance beside the garrison hero: that battle is no siege.
     let other = HeroId::new(2);
     let mut events = Vec::new();
-    state.castle_gate((&rules.0, &rules.1, &[]), (other, TOWN), &mut events);
+    state.castle_gate((&rules.0, &rules.1, &[]), (other, TOWN, 0), &mut events);
     assert_eq!(state.town_visitor(TOWN), Some(other));
     assert_eq!(state.merged_visitor(&rules.0, &rules.1, TOWN), None);
 }
