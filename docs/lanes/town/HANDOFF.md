@@ -18,7 +18,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   the user's consent at its start; a couple of small tasks or one bigger one a session (the user,
   T86). Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`, `-18`, `-23` (a pack's
   type-6 specialty), `-25` (the taverns' rumours), `-26` (the puzzle's pictures).
-- **Open pull requests:** #1622 (`shared/e09-t89a`, the flags, `cross-lane`) first, then #PRNUM
+- **Open pull requests:** #1622 (`shared/e09-t89a`, the flags, `cross-lane`) first, then #1625
   (`town/e09-t89a`, stacked on it, `cross-lane`: adventure; after #1622's squash merge rebase it
   with `git rebase --onto origin/master <#1622's head>`); watch both until they merge.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
