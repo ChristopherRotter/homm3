@@ -15,9 +15,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   317); the builds `cross-lane` with the user's consent per task. Waiting elsewhere:
   `TWN-STUB-8` (the battle lane's inbox), `-13`, `-18`, `-23` (a pack's type-6 specialty), `-25`
   (the taverns' rumours), `-26` (the puzzle's pictures).
-- **Open pull requests:** `town/e09-t85`'s (T85, `cross-lane`: one test in `h3-adventure`'s
-  `state/tests/altar.rs`, decision 318; docs) and `shared/e09-t85`'s (#1597, the README's row 8/9).
-  Watch both until they merge.
+- **Open pull requests:** `town/e09-t85`'s (#1599, T85, `cross-lane`: one test in `h3-adventure`'s
+  `state/tests/altar.rs`, decision 318; docs; `master` merged in for the adventure inbox's
+  conflict); watch it until it merges. `shared/e09-t85`'s (#1597, the README's row 8/9) merged.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
