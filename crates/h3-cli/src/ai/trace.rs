@@ -419,9 +419,10 @@ fn start_line(out: &mut String, state: &GameState, rules: &GameRuleset, options:
         .filter_map(|index| {
             let player = PlayerId::new(u8::try_from(index).ok()?);
             Some(format!(
-                "{{\"player\":{index},\"colour\":{},\"human\":{},\"resources\":{}}}",
+                "{{\"player\":{index},\"colour\":{},\"human\":{},\"kind\":{},\"resources\":{}}}",
                 state.colour(player)?,
                 state.human(player)?,
+                adventure.kind(player)?,
                 list_json(state.treasury(player)?),
             ))
         })

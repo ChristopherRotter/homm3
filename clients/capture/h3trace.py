@@ -230,9 +230,30 @@ def sync(mem, engine_start):
     its; no level-up comes in the trace's days). Returns the notes: what was written, and what
     differs and was not (each a line)."""
     notes = []
+    # E31 T5h: Tan's kind (player +0x34, GAM-SET-005: new_game_heroes 0x4C0214's draw, 0 to 2)
+    # and the day's points it gives Tan's heroes (ADV-MOV-014: +75 above Hard, +50 more for kind
+    # 2, hero_max_land_movement 0x4E4990), both drawn or computed before the first turn: the
+    # engine's written, the points left and the day's maximum (+0x4D, +0x49) with it.
+    kind = next((p.get("kind") for p in engine_start["players"] if p["colour"] == TAN), None)
+    if kind is not None:
+        address = mem.game() + h3mem.PLAYERS + h3mem.PLAYER_SIZE * TAN + h3mem.PLAYER_KIND
+        ours = mem.i32(address)
+        if ours != kind:
+            mem.write_u32(address, kind)
+            notes.append(f"Tan: kind {ours} written {kind}")
     for theirs in engine_start["heroes"]:
         if theirs is None or theirs["owner"] != TAN:
             continue
+        if kind is not None:
+            record = mem.hero_record(theirs["hero"])
+            for offset, value, what in ((h3mem.HERO_POINTS, theirs["points"], "points"),
+                                        (h3mem.HERO_DAY_POINTS, theirs["max_points"],
+                                         "day's points")):
+                ours_value = mem.i32(record + offset)
+                if ours_value != value:
+                    mem.write_u32(record + offset, value)
+                    notes.append(f"hero {theirs['hero']}: {what} {ours_value} written {value} "
+                                 "(Tan's kind)")
         index = theirs["hero"]
         ours = mem.hero(index)
         record = mem.hero_record(index)
