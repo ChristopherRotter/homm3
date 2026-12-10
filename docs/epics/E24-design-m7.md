@@ -2588,3 +2588,39 @@ to recruit in %s").
 - **For the lane** (its inbox): MCL-Q86's floor read (the box shows the change made, none at 0);
   a map's timed event with neither text nor resources shows an empty box too (`paint::event_told`
   keeps none, *provisional*); both await T6c2's recording of a town event's box (the same code).
+
+### 7.46 The town events' boxes recorded (M7 T6c2, 2026-12-10)
+
+- **The harness** (additive): a situation's town takes `events` (`h3_map_view::situation::
+  TownEventSpec`: `message`, optional, `resources`, `players`, `day`, the map's building `bits`,
+  `creatures` by level; once, for humans), written as the writer's town of any kind; the runbook's
+  "A hot seat" says so. A sequence of `map/sequences.toml` takes `drawn = false` (the town
+  sequences' rule: `h3map.py drawn` passes it by) until the viewer draws what it shows (T6c3).
+- **Recorded** (`map/sequences.toml`, each twice, the same timeline; the timelines, the samples and
+  the live parts kept): `seat-town-event` (a timed event and a town event for Blue on day 1 in a
+  hot seat: the map's box, the message box, six buildings, three creatures), `seat-town-many`
+  (three events of Blue's in two towns: an empty one, one without text building eleven, one with
+  a text adding creatures), `seat-town-start` (Red's day-1 timed and town events at a hot seat's
+  start), `turn-town-visit` (a single game's day 2: the event builds the Stables under Red's
+  visiting hero).
+- **Seen** (as §7.45 read, each box style 1 with its OK, centred, closed at Enter's release with the
+  button's sample at its press, the next opening in the release's millisecond):
+  - after the map's box the town event's (`seat-town-event` 5 160), its pictures gold 1 000,
+    mercury −5, wood **−26** (−30 asked, 26 held: the change made); the buildings' box (576 × 448:
+    two rows) names Tavern, Marketplace, Blacksmith, the two dwellings and the upgraded one in id
+    order with ", " and " and "; the creatures' "2 Silver Pegasi" (plural), "1 Dwarf" (singular),
+    "5 Centaurs" in level order, level 3's lost (no picture), the text GENRLTXT 588 with the
+    first's count;
+  - **an empty box** (272, 236, 256 × 128: no text, no picture) for an event with neither text nor
+    change, whether it adds something or not (`seat-town-many` 4 660 and 5 160);
+  - the buildings' boxes **eight, then three** (MG2 supersedes MG1 and the Brotherhood the Tavern:
+    eleven of thirteen built), each naming its own (768 × 512, then 576 × 320); then the second
+    event's text alone (no picture) and its creatures' box ("4 Pikemen");
+  - on the first day after the cover's OK the boxes open at the start's redraw (`seat-town-start`
+    4 560: the map's box, the town event's, its buildings'), before the turn's clock;
+  - a single game's day 2 (`turn-town-visit` 160, the computer's turn out of sight): the event's
+    text alone, the visitor's Stables box (GENRLTXT 581) and then "… has built a Stables." with
+    the Stables' picture (`hallcstl.def` 21).
+- The live part lists a box's pictures last first (the dialog's items' order; the original's list
+  is in resource order, the buildings' by id, the creatures' by level): T6c3's drawing checks the
+  places by the frames.

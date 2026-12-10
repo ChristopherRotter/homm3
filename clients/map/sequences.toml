@@ -25,7 +25,8 @@
 # player's turn's `computer_speed` (Computer Walk Speed, 2 to 5; none the harness's settings' 3),
 # `blackout` (Blackout Computer, 0 or 1) and `seed` (the game's generator seeded before Begin and
 # at 0; capture/README.md, "A computer player's turn"). Since E24 M4 T2c the keys `1` and `2` (a
-# level-up's offers).
+# level-up's offers). Since E24 M7 T6c2 `drawn = false` for a sequence recorded before the viewer
+# draws what it shows (`h3map.py drawn` passes it by).
 
 [[sequence]]
 id = "idle-cycles"
@@ -2606,4 +2607,72 @@ inputs = [
     { at = 1100, keydown = "Right" }, { at = 1160, keyup = "Right" },
     { at = 1600, keydown = "e" }, { at = 1660, keyup = "e" },
     { at = 2100, keydown = "Return" }, { at = 2160, keyup = "Return" },
+]
+
+# The town events' boxes (E24 M7 T6c2, design-m7 §7.45): at their owner's turn start after the
+# map's timed events (a hot seat's after the cover's OK, as `seat-timed-event`'s), on the first day
+# after the start's newday.wav, at a single game's start; each box closed by Enter.
+
+[[sequence]]
+id = "seat-town-event"
+situation = "seq-seat-town-event"
+ms = 8400
+hot_seat = ["Red", "Blue"]
+sound = true
+seed = 1
+why = "a timed event and a town event for Blue on day 1: the map's box after the cover's OK, then the town event's message box (wood past what Blue holds, mercury, gold), its buildings' box and its creatures' box, each closed by Enter, then Blue's start"
+inputs = [
+    { at = 100, keydown = "e" }, { at = 160, keyup = "e" },
+    { at = 600, keydown = "Return" }, { at = 660, keyup = "Return" },
+    { at = 5100, keydown = "Return" }, { at = 5160, keyup = "Return" },
+    { at = 5700, keydown = "Return" }, { at = 5760, keyup = "Return" },
+    { at = 6300, keydown = "Return" }, { at = 6360, keyup = "Return" },
+    { at = 6900, keydown = "Return" }, { at = 6960, keyup = "Return" },
+]
+
+[[sequence]]
+id = "seat-town-many"
+situation = "seq-seat-town-many"
+ms = 9600
+hot_seat = ["Red", "Blue"]
+sound = true
+seed = 1
+why = "three town events for Blue on day 1 in two towns: the Rampart's empty box; the Castle's first event's empty message box and its buildings' boxes (eight, then three); its second event's message box and its creatures' box; each closed by Enter, then Blue's start"
+inputs = [
+    { at = 100, keydown = "e" }, { at = 160, keyup = "e" },
+    { at = 600, keydown = "Return" }, { at = 660, keyup = "Return" },
+    { at = 5100, keydown = "Return" }, { at = 5160, keyup = "Return" },
+    { at = 5700, keydown = "Return" }, { at = 5760, keyup = "Return" },
+    { at = 6300, keydown = "Return" }, { at = 6360, keyup = "Return" },
+    { at = 6900, keydown = "Return" }, { at = 6960, keyup = "Return" },
+    { at = 7500, keydown = "Return" }, { at = 7560, keyup = "Return" },
+    { at = 8100, keydown = "Return" }, { at = 8160, keyup = "Return" },
+]
+
+[[sequence]]
+id = "seat-town-start"
+situation = "seq-seat-town-start"
+ms = 7600
+hot_seat = ["Red", "Blue"]
+start = true
+sound = true
+seed = 1
+why = "a hot seat's first turn with Red's day-1 events: the cover's OK at 500, the wait, the first day's newday.wav, then the map's box, the town event's message box and its buildings' box, each closed by Enter"
+inputs = [
+    { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
+    { at = 5000, keydown = "Return" }, { at = 5060, keyup = "Return" },
+    { at = 5600, keydown = "Return" }, { at = 5660, keyup = "Return" },
+    { at = 6200, keydown = "Return" }, { at = 6260, keyup = "Return" },
+]
+
+[[sequence]]
+id = "turn-town-visit"
+situation = "seq-turn-town-visit"
+ms = 3200
+why = "End Turn's key: a computer's turn out of sight, Red's day 2 with its town's event: the event's message box, the visitor's Stables box and the buildings' box, each closed by Enter"
+inputs = [
+    { at = 100, keydown = "e" }, { at = 160, keyup = "e" },
+    { at = 700, keydown = "Return" }, { at = 760, keyup = "Return" },
+    { at = 1300, keydown = "Return" }, { at = 1360, keyup = "Return" },
+    { at = 1900, keydown = "Return" }, { at = 1960, keyup = "Return" },
 ]

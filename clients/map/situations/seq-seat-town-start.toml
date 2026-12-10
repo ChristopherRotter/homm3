@@ -1,0 +1,18 @@
+# A hot seat's start with Red's first day's events (E24 M7 T6c2, design-m7 §7.45;
+# clients/map/sequences.toml `seat-town-start`): `seq-seat-start`'s map with a timed event and a
+# town event of Red's on day 1, which the new game fires after the cover's OK and the first day's
+# newday.wav (`game_main`): the map's box, the town event's message box, its buildings' box.
+size = 36
+terrain = "grass"
+heroes = [{ at = [4, 4], class = 2 }, { at = [30, 30], owner = 1 }]
+towns = [
+    { at = [8, 3], faction = 0, owner = 0, buildings = "fort", bits = [3], events = [
+        { message = "A first day's town event.", resources = [0, 0, 0, 0, 0, 0, 500], players = [0], day = 1, bits = [6] },
+    ] },
+    { at = [26, 31], faction = 1, owner = 1, buildings = "fort" },
+]
+# The first human's own view, as the start centres it on its hero (the viewer compares the live
+# part's with it; the harness stages none).
+view = [-5, -4, 0]
+explored = "start"
+events = [{ message = "A first day's timed event.", resources = [0, 0, 0, 0, 0, 0, 100], players = [0], day = 1 }]

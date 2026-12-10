@@ -1041,3 +1041,18 @@ screens). The originals staged from the user's machine at the start.
 - **Played:** `town-thieves.window.txt` on `den-four`: 47 of 47 frames, 48 of 48 changes.
 - **Checked:** `h3-map-view`'s and `h3-map-client`'s tests, `test_h3play`, `h3map.py drawn`,
   `town-smith` and `town-build` again, `clients/scripts/check.sh`, the scoped verify.
+
+### M7 T6c1 — the town events' boxes read (2026-12-10)
+
+On `map-client/e24-m7-t6c1` (from `master` after T6b4's #1626). T6c written in full at its start
+(T6c1 read, T6c2 recorded, T6c3 drawn, T6c4 in play); T6c1 and T6c2 taken for one session by the
+user. The originals staged from the user's machine at the start.
+
+- **Read** (design §7.45): `apply_timed_event` 0x4CD710 whole again (the box: the change made, a
+  loss at most what was held, a box always), `town_events_apply` 0x5BFEB0's messages (one list of
+  pictures, a box at eight and at the end, the buildings' before the creatures'),
+  `town_event_buildings_message` 0x5C0220 and `town_event_creatures_message` 0x5C0400 whole
+  (GENRLTXT 587 and 588, the names joined by ", " and " and ", the first creature's count in the
+  format), `message_box_picture`'s types 22 to 30 (the hall's DEFs), the two callers of the
+  events (`player_turn_start`, `game_main`'s first day). The map's four entries updated.
+- **For the lane:** MCL-Q86's floor and the empty box (its inbox).

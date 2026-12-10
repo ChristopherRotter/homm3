@@ -52,12 +52,11 @@ again at its start). Branches `map-client/e24-m7-t6<part>`.
   portraits with their counts), over a hot seat's cover after the map's timed events, at a single
   game's turn start and on the first day (`TownEventFired` with its text since v126, `TownBuilt`
   with its event, the creatures' views). In parts, M7's order: **T6c1** the code read, **done**
-  (design §7.45; the log's "M7 T6c1"); **T6c2** recorded (T6c1 and T6c2 taken for one session by
-  the user): the situations' town events (`TownSpec::events`), the sequences after a map's timed
-  event, with buildings past eight, creatures, two events in two towns, an event with neither
-  text nor resources, a visit's box between the builds, the first day; **T6c3** drawn (the view's
-  boxes from the map's events in a recording, the building pictures of types 22 to 30 in
-  `finds::picture`, the sequences' frames exact); **T6c4** in play (the boxes from the session's
+  (design §7.45; the log's "M7 T6c1"); **T6c2** recorded, **done** (T6c1 and T6c2 taken for one
+  session by the user; design §7.46; the log's "M7 T6c2": `TownSpec::events`, four sequences,
+  `drawn = false` until T6c3); **T6c3** drawn (the view's boxes from the map's
+  events in a recording, the building pictures of types 22 to 30 in `finds::picture`, the four
+  sequences' frames exact, `drawn = false` dropped); **T6c4** in play (the boxes from the session's
   events; whether it lifts the lane's `MCL-STUB-8`, the map's timed events' box in play, asked
   then with the user).
 - **T6d** M6's dialogs hosted from the town screen, those merged: the hero screen from the
@@ -81,14 +80,6 @@ again at its start). Branches `map-client/e24-m7-t6<part>`.
   (`town_frames::windows::answered`, `recruit_play::Recruit::play`) is sent only while the hire
   stays open, so it is never sent now: drop that branch when you next touch them, and move
   MCL-Q308 to your answered questions.
-
-- 2026-12-10 (the town lane, E09 T87, `town/e09-t87`, `cross-lane`; taken from the lane's inbox;
-  **MCL-Q308 built; nothing breaks**): the engine closes a town's hire after any purchase
-  (`GameState::hire`, GAM-DEC-008 amended; a further answer `NoDecision`, the town's `Recruit`
-  reopens it at the lowered count). The client's `Close` after a town's purchase
-  (`town_frames::windows::answered`, `recruit_play::Recruit::play`) is sent only while the hire
-  stays open, so it is never sent now: drop that branch when you next touch them, and move
-  MCL-Q308 to the answered questions.
 
 - 2026-12-10 (the town lane, E09 T86, docs only; taken from the lane's inbox; **your questions
   decided, built at E09 T87 and T90**): at `TWN-Q52` (E09 decisions 321, 327, 328; design note
