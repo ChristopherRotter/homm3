@@ -44,7 +44,7 @@ lane HANDOFF's (three sessions).
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T4b3b's, the one open on `map-client/e24-m6-t4b3b` (`cross-lane`):
+- **Open pull requests:** #1601 (T4b3b, `map-client/e24-m6-t4b3b`, `cross-lane`):
   watch it until it merges.
 
 ## Recent sessions
@@ -56,7 +56,7 @@ lane HANDOFF's (three sessions).
   `cross-lane`: `check_bar_owners`, `check_gift`; bench the same as `master`'s code), no
   combination question for an ally (MCL-Q213). Built and recorded by one worker agent: twenty-six
   recordings exact, the set's 110 earlier the same; MCL-Q214, Q215 open; the split onto an ally
-  told to the adventure lane. Its PR: the one open on the branch.
+  told to the adventure lane. PR #1601.
 
 - **2026-12-09, M6 T4b3a** (the PC's originals staged first, the PC gone soon after; the setup's
   clients baseline CI's (light gates)). T4b3 cut with the user in two (T4b3a the engine's view and
