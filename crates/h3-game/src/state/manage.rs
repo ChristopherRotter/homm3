@@ -3,7 +3,8 @@
 //! hero at a time; a command between two armies needs them together, a meeting's two heroes
 //! (GAM-DEC-003), a hero and its army dialog's group (GAM-DEC-004) or, since E08 T114a2, a hero
 //! and the map garrison of its exchange (GAM-DEC-009), since E09 T28a a town's two bars outside a
-//! decision (TWN-ROW-001), and while one is open the commands name only what it holds. The game checks the actor, the turn and the decision, which
+//! decision (TWN-ROW-001), since E09 T89a the original computer's own town's two heroes' artifacts
+//! outside a decision (TWN-ROW-006), and while one is open the commands name only what it holds. The game checks the actor, the turn and the decision, which
 //! armies are together, then the context's rules (the adventure's for armies, ADR-0016 point 3;
 //! `h3-heroes`' for artifacts, ADR-0013 point 14) before anything changes, then tells the owner
 //! alone; since E10 T3b1 a meeting with an ally's hero allows gifts onto it alone (GAM-TEM-003),
@@ -211,6 +212,7 @@ impl GameState {
     }
 
     /// [`Self::manage`] after the turn's, the decision's and the armies' checks.
+    // rule: TWN-ROW-006
     fn manage_checked<S: Sink>(
         &mut self,
         rules: &GameRuleset,
@@ -251,10 +253,16 @@ impl GameState {
                     Some(other) => other,
                     None => self.own_details(player, to.0)?,
                 };
-                // Between two heroes only in a meeting (GAM-DEC-003): the moving hero's changes,
-                // then the receiving hero's (HER-ART-005).
+                // Between two heroes only in a meeting (GAM-DEC-003), since E09 T89a also outside
+                // a decision between the original computer's own town's two heroes (TWN-ROW-006,
+                // `TWN-QUIRK-40`): the moving hero's changes, then the receiving hero's
+                // (HER-ART-005).
                 let other = (to.0 != from.0).then_some(other);
-                if other.is_some() && !matches!(together, Together::Meeting(_)) {
+                if other.is_some()
+                    && !matches!(together, Together::Meeting(_))
+                    && !(together == Together::Alone
+                        && crate::town::exchange::admits(self, rules, player, (from.0, to.0)))
+                {
                     return Err(ManageError::NotTogether);
                 }
                 let moved = ArtifactMove {

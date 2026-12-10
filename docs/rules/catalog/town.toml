@@ -954,7 +954,7 @@ id       = "TWN-BLD-004"
 title    = "One build a town a day: the day's mark"
 context  = "town"
 status   = "implemented"
-summary  = "A town is built in at most once a day: its day's mark (`h3_towns::Town::built_today`, the original's +0x2) is set by a build of its owner's, cleared for every town at each day's start, kept by a capture unless the town passes from a team without a human to a team with one (then cleared), so that a town a human built in today cannot be built in again today by the human who took it, and neither set nor cleared by a town event's build, which leaves the day's build free. One a town a day for every player (E09 decision 43): the computer's once every two days on Easy and Normal comes with the computer player (E10, E13). Hashed (town state hash v2: after each town's forbidden set). E09 T17a (design section 26): the mark and the store's writes `h3_towns::Towns::build` (its `mark`), `Towns::start_day`, `Towns::captured` (the Capitol's limit, `Towns::apply_capitol_limit`, keeps it); E09 T17b: the refusal of a second build, `TownCommandError::BuiltToday`, the last of `h3_towns::check_build`'s, and the hall's empty offer while the mark is set (`h3_towns::buildable`); E09 T18b1: the game's calls, the command's mark (`town::command`), the day's start at the income's step (`GameState::advance_day`, GAM-CAL-002) and the capture's rule (`town::capture`: the old owner read before the adventure's capture; a team by the setup's teams since E10 T3a, `AdventureState::allied`); the mark's view comes with E09 T18b2."
+summary  = "A town is built in at most once a day: its day's mark (`h3_towns::Town::built_today`, the original's +0x2) is set by a build of its owner's, cleared for every town at each day's start, kept by a capture unless the town passes from a team without a human to a team with one (then cleared), so that a town a human built in today cannot be built in again today by the human who took it, and neither set nor cleared by a town event's build, which leaves the day's build free. One a town a day for every player (E09 decision 43): the original computer's once every two days on Easy and Normal is its policy's, not the engine's (E09 decision 324, CPU-TWN-011). Hashed (town state hash v2: after each town's forbidden set). E09 T17a (design section 26): the mark and the store's writes `h3_towns::Towns::build` (its `mark`), `Towns::start_day`, `Towns::captured` (the Capitol's limit, `Towns::apply_capitol_limit`, keeps it); E09 T17b: the refusal of a second build, `TownCommandError::BuiltToday`, the last of `h3_towns::check_build`'s, and the hall's empty offer while the mark is set (`h3_towns::buildable`); E09 T18b1: the game's calls, the command's mark (`town::command`), the day's start at the income's step (`GameState::advance_day`, GAM-CAL-002) and the capture's rule (`town::capture`: the old owner read before the adventure's capture; a team by the setup's teams since E10 T3a, `AdventureState::allied`); the mark's view comes with E09 T18b2. Since E09 T89a (design section 164, `TWN-QUIRK-42`) the capture's clear is the original's test by teams under `quirk.town.capture_clears_for_human` (`faithful`): cleared when the old owner's team holds no human and the captor's does (`town::capture::clears_mark`, `town::team::team_has_human`: a defeated human counts, the original's `team_has_human` 0x42B9E0), kept for a neutral old owner (the original skips the test; no build marks a neutral town) and for every other capture; with the flag off (`strict-fixed`) every capture keeps the mark. Before T89a the engine tested the two players rather than their teams and cleared for a neutral old owner (survey E09-last-rules.md section 3.2)."
 numeric  = "integer"
 
   [[rule.source]]
@@ -975,6 +975,11 @@ numeric  = "integer"
   url        = "https://heroes.shoutwiki.com/wiki/Difficulty"
   retrieved  = "2026-11-07"
   confidence = "medium"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T86; survey E09-last-rules.md section 3.1): town_change_owner 0x4C633B to 0x4C63B8 clears the town's +0x2 when the old owner (not 0xFF) is of a team without a human (team_has_human 0x42B9E0, 0x4C635C) and the new owner's team has one (its own loop over the colours' +0xE2, 0x4C637F to 0x4C63AE), at any difficulty; team_has_human reads the human flag of every colour of the team, a defeated one included (player_defeated 0x4F11A0 does not write +0xE2). The capture's test by teams is TWN-QUIRK-42 (E09 T89a, design section 164)."
+  confidence = "high"
 
 [[rule]]
 id       = "TWN-BLD-005"
@@ -1571,6 +1576,31 @@ numeric  = "integer"
   [[rule.source]]
   kind       = "design"
   ref        = "docs/epics/E09-design.md section 53: its day (the turn start after the heroes on the map, TownId order; the marks' drops), its income (daily_income with its owner's; the upper bar's weekly resources counted once with the heroes') and growth's inputs (E09 T28b1)"
+  confidence = "high"
+
+[[rule]]
+id       = "TWN-ROW-006"
+title    = "The original computer's artifact exchange in its own town"
+context  = "town"
+status   = "implemented"
+summary  = "Under `TWN-QUIRK-40` (`quirk.town.computer_town_exchange`, `faithful` on, `strict-fixed` off): in its turn with no decision open, a player may give `Manage::Artifact` between its own town's visitor and that town's garrison hero, either way, when all hold: (1) its `PlayerSetup::human` is false (`GameState::human`); (2) the flag is on; (3) the difficulty is above Easy (`AdventureState::difficulty` not 0); (4) the two are one town's visitor (`town_visitor`) and garrison hero (`garrisoned`), both the player's; (5) the visitor has movement points left. The move is HER-ART-005's, as a meeting's (the book and the Catapult never, the war machines between machine positions, the Grail between backpacks), each hero's changes told to the owner (`HeroChanged`). Refusals in order, unchanged and no new variant: the turn and the decision, each hero the player's own (`NotYourHero`), then `ManageError::NotTogether` when neither a meeting nor (1) to (5) admit the pair, then the hero model's (`ManageError::Artifact`); nothing changed on a refusal. The listing (GAM-MAN-002) adds the partner's places to the hero's artifact targets exactly when the pair is admitted. Agent's calls (E09 design section 167, change freely): HER-ART-005's set whole (the original's computer moves a subset: never backpack to backpack, never the Grail, never position 18 as read, which the policy keeps); any time of the turn while (1) to (5) hold (the engine has no visit's moment); the moment inside the visit and the order (the visitor first, then the garrison hero; after the Artifact Merchants, before the war machines) are the policy's. No state, no hash, no wire, no env entry. E09 T89a: `h3_game::town::exchange::admits`, read by `GameState::manage_checked` and `legal_management`."
+numeric  = "none"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T1a3c; E09 T86, survey E09-last-rules.md section 6.1): ai_town_visit 0x5253D0 reads the town's garrison hero (+0xC) at the visit's start; an own town (the visitor's owner +0x22 the town's +1, 0x52554E), the visitor's points +0x4D above 0 (0x525543), the difficulty byte +0x1F6D8 not 0 (0x5258D1 to 0x5258DF) and a garrison hero (0x5258E4); then ai_heroes_artifact_exchange 0x433FE0 visitor to garrison hero (0x5258EC), then garrison hero to visitor (0x5258F5), after the Artifact Merchants (0x5258CC), before the war machines (0x52590C). The human's town screen moves no artifact between the two heroes (town_garrison_click 0x5D4C10 modes 7 to 9 move or swap the heroes)."
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "VCMI 1.7.5 CGameHandler::isAllowedExchange (3477 to 3543): a town's visiting and garrison heroes exchange stacks and artifacts for every player, the client's hero exchange window between them (CCastleInterface.cpp 502 to 506, 583, 1703); differs from the original's human screen by design (survey E09-last-rules.md section 6.3)."
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/server/CGameHandler.cpp"
+  retrieved  = "2026-12-10"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md section 167; E09 decisions 322, 323 (the user at TWN-Q52: a matter of fairness, a quirk with its own flag, as BAT-QUIRK-27); AI-Q50."
   confidence = "high"
 
 [[rule]]

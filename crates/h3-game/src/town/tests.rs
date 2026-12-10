@@ -1093,6 +1093,7 @@ mod cover;
 mod custom;
 mod dig;
 mod events;
+mod exchange;
 mod garrison;
 mod gate;
 mod gift;
