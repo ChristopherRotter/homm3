@@ -132,8 +132,8 @@ fn a_hero_s_slot_without_choices_and_a_hero_lost_twice() {
     l.index = Some(0);
     assert_eq!((l.slot_of(0), l.slot_of(1)), (Some(0), None));
     // A hero a turn's start takes off the map once, whoever tells it again.
-    l.changed(&[], &[], &[0], &[]);
-    l.changed(&[], &[], &[0, 0], &[]);
+    l.changed(&[], &[], (&[0], &[]), &[]);
+    l.changed(&[], &[], (&[0, 0], &[]), &[]);
     assert_eq!(l.left, [0]);
 }
 

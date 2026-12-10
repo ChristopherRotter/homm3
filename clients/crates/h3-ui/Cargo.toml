@@ -1,6 +1,6 @@
 [package]
 name = "h3-ui"
-description = "What both viewers share (E24 M3 T1a, the user's decision at T0): the clock in the window, the mouse cursor and the decoded DEF it draws, the dialog items, the string catalogue, the table of the keys, the music thread's model, the message box and the creature dialog (pure, no_std + alloc)."
+description = "What both viewers share (E24 M3 T1a, the user's decision at T0): the clock in the window, the mouse cursor and the decoded DEF it draws, the dialog items, the string catalogue, the table of the keys, the music thread's model, the message box, the creature dialog and the spell book (pure, no_std + alloc)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

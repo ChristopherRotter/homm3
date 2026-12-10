@@ -99,6 +99,7 @@ fn next(turn: Turn) -> NextTurn {
         taken: Vec::new(),
         flags: Vec::new(),
         lost: Vec::new(),
+        gone: Vec::new(),
         boats: Vec::new(),
         list: None,
         first: false,

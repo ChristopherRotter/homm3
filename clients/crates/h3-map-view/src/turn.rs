@@ -354,6 +354,7 @@ pub fn walks(
         .collect();
     Ok(vec![Steps {
         hero,
+        came: None,
         slot,
         steps,
         unseen: Vec::new(),
@@ -375,7 +376,9 @@ pub fn record_heroes(shown: &[(u16, Pos)], map: &[LiveHero]) -> Vec<(u16, usize)
 }
 
 /// Another player's turn in a record as the timeline's walks (E24 M4 T4c, design §5.16,
-/// *provisional*): each walk's hero by `ids` ([`record_heroes`]), its place in the computer's
+/// *provisional*): each walk's hero by `ids` ([`record_heroes`]; since E24 M8 T5b3 one the
+/// record's start does not show by its look as it came into sight, [`Steps::came`], and its
+/// loss by its type, [`End::gone`]), its place in the computer's
 /// kingdom the order its heroes first walk in (the turn's table's), its steps: one with both tiles
 /// facing from the one to the other; one into sight (no tile it left: MCL-Q44) taken unseen onto
 /// its tile, facing as the timeline's hero did (E24 M4 T6, R1-8); one out of sight (no tile it
@@ -389,8 +392,8 @@ pub fn record_heroes(shown: &[(u16, Pos)], map: &[LiveHero]) -> Vec<(u16, usize)
 /// move's end where its last step's end is).
 ///
 /// # Errors
-/// A walk's hero the record's start does not show (not built), a step between tiles that are not
-/// neighbours.
+/// A walk's hero the record's start does not show without its look, a step between tiles that
+/// are not neighbours.
 pub fn record_walks(
     other: &OtherTurn,
     ids: &[(u16, usize)],
@@ -398,16 +401,24 @@ pub fn record_walks(
     object_at: &dyn Fn(Pos) -> Option<usize>,
 ) -> Result<Vec<Steps>, String> {
     let mut order: Vec<u16> = Vec::new();
-    let mut facings: Vec<(usize, Direction)> = Vec::new();
+    // Each walking hero's last facing, by its record id.
+    let mut facings: Vec<(u16, Direction)> = Vec::new();
     other
         .walks
         .iter()
         .map(|walk| {
-            let Some(&(_, hero)) = ids.iter().find(|(id, _)| *id == walk.hero) else {
-                return Err(format!(
-                    "a record's hero {} walks in sight: not shown at the start (not built)",
-                    walk.hero
-                ));
+            // A hero come into sight since the start (E24 M8 T5b3): its map hero the timeline's
+            // as the walk begins.
+            let known = ids.iter().find(|(id, _)| *id == walk.hero);
+            let hero = match (known, walk.came) {
+                (Some(&(_, hero)), _) => hero,
+                (None, Some(_)) => usize::MAX,
+                (None, None) => {
+                    return Err(format!(
+                        "a record's hero {} walks in sight: not shown at the start, no look told",
+                        walk.hero
+                    ));
+                }
             };
             let slot = order
                 .iter()
@@ -419,9 +430,10 @@ pub fn record_walks(
             let mut facing = facings
                 .iter()
                 .rev()
-                .find(|(h, _)| *h == hero)
+                .find(|(h, _)| *h == walk.hero)
                 .map(|&(_, f)| f)
                 .or_else(|| map.get(hero).map(|h| hero_of(h).facing))
+                .or_else(|| walk.came.map(|c| hero_of(&c.hero).facing))
                 .unwrap_or(Direction::ALL[0]);
             let mut steps = Vec::new();
             let mut unseen = Vec::new();
@@ -450,7 +462,7 @@ pub fn record_walks(
                 }
             }
             kept.push(steps.len());
-            facings.push((hero, facing));
+            facings.push((walk.hero, facing));
             let chosen = walk.steps.first().is_some_and(|s| s.from.is_some());
             let objects = |at: &[Pos]| at.iter().filter_map(|&at| object_at(at)).collect();
             let ends = walk
@@ -470,6 +482,7 @@ pub fn record_walks(
                         .filter_map(|&(at, colour)| object_at(at).map(|o| (o, colour)))
                         .collect(),
                     lost: map_heroes(&end.lost, ids),
+                    gone: end.gone.clone(),
                     boats: end.boats.clone(),
                     seen: match end.after.checked_sub(1) {
                         Some(last) => walk.steps.get(last).is_some_and(|s| s.to.is_some()),
@@ -479,6 +492,7 @@ pub fn record_walks(
                 .collect();
             Ok(Steps {
                 hero,
+                came: walk.came,
                 slot,
                 steps,
                 unseen,

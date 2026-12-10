@@ -933,3 +933,41 @@ in play cut off). No engine change.
   gift played), `paint`'s window flag (`hosts_window`), `tests/meeting.rs`'
   `without_the_artifacts_moves_nothing_is_picked_up`.
 - **Built** by one worker agent.
+
+### M6 T5a — the spell book in `h3-ui` (2026-12-10)
+
+On `map-client/e24-m6-t5a`, `master` at c08b95c; `cross-lane` into the client lane's `h3-view`
+and `h3-battle-client` (the consent of T0) and the common `h3-ui`. No map window yet; the battle's
+behaviour unchanged.
+
+- **T5's cut** (the user, at its start; the six offered, taken): T5a the book moved into `h3-ui`
+  (this task); T5b the book's facts in the engine's view (each spell in an own hero's book,
+  scrolls and tomes counted, with its mastery and cost on its ground; `cross-lane`, a protocol
+  version); T5c the book on the map drawn, recorded and compared (from the cast button,
+  `adventure_cast_open` 0x41C2F0, and the hero screen's Spell Book, `MCL-STUB-104`; its boxes);
+  T5d the casts without a target recorded (Fly, Water Walk, Summon Boat with its chance, Town
+  Portal below Advanced; the ground's and an anti-magic garrison's refusals); T5e the casts with
+  a target recorded (Scuttle Boat's and Dimension Door's target dialogs and cursors; Town
+  Portal's town list from Advanced, `town_gate_dialog_create` 0x5C1AB0, the dialog a later
+  Castle Gate shares); T5f the book and the casts in play through the session, a window game.
+  Each may be cut again at its start.
+- **The information spells** (the user, at the cut): Visions, Disguise, View Earth and View Air
+  are left to E12's increment 3, which binds them in the engine (`ADV-STUB-19`): the book lists
+  them, their click in play a notice under a stub (T5f), the world view built when E12 binds
+  them (the queue's T5 scope changed so).
+- **The move** (`h3_ui::book`): `h3_view::book` with its tests moved whole, its imports the
+  crate's own. The layout type `BookLayout` moved in from `h3_view::layout` (re-exported there,
+  so the battle's path stays) with `BookLayout::checked`: the schools' check (E17's R4-4) and the
+  dialog's expansion that `parse_battle` did, for the map's layout to call too. The draws, the
+  battle scene's until now, are each viewer's: `Open::dialog_draws` (the dialog's
+  `h3_ui::ui::Draw`s) and `Open::cursor` (the frame and its hot spot); `h3_view::book` is the
+  re-export with the battle's `draws` and `cursor_draw` as free functions over
+  `h3_view::scene::Draw`, the battle client's three calls (`battle.rs`, `sequences.rs`) following.
+- **Tests:** the book's own moved (`h3_ui::book::tests`, with `BookLayout::checked`'s schools and
+  expansion from `battle.toml`'s `[book]` and the cursor past the layout's hot spots);
+  `h3_view::book::tests` the battle scene's draws.
+- **Checked:** `clients/scripts/check.sh` (fmt, clippy, doc tests, deny, coverage 100 % of lines
+  and regions with its exclusions, ci paths: all gates passed); the battle's `h3drive.py drawn`
+  (270 sequences and situations, none not the same); the root's scoped verify with the originals
+  (its one failure `check-lane`, by design for a `cross-lane` branch: `check-lane --cross-lane`
+  ok). Nothing captured under Wine (no frame changed).

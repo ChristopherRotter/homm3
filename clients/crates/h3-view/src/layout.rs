@@ -7,6 +7,7 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 use serde::Deserialize;
 
+pub use h3_ui::book::BookLayout;
 use h3_ui::ui::{Dialog, Text};
 
 /// The battle screen's layout: the frame, the hex grid and where sprites stand.
@@ -84,24 +85,6 @@ pub struct BattleLayout {
     /// The combat options dialog (E17 M6 T4a; design §12.12; `crate::options` fills it), its
     /// loops' entries made into their items ([`Dialog::expanded`]).
     pub options: crate::options::OptionsLayout,
-}
-
-/// The hero's spell book (`spell_book_dialog` 0x59BDF0; E17 M5 T3a, design §7.17): its dialog and
-/// the mastery ribbons' DEFs.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct BookLayout {
-    /// The schools by the book's index (its school bit's: air 0, fire 1, water 2, earth 3), the
-    /// rulesets' school keys without their pack: the ribbons', emblems' and tabs' order.
-    pub schools: Vec<String>,
-    /// The mastery ribbons' DEFs by school: air, fire, water, earth (0x641D94).
-    pub ribbons: Vec<String>,
-    /// The cursor the book sets (`crdeflt.def`, the mouse manager's type 0, 0x67FF38).
-    pub cursor: String,
-    /// Its frames' hot spots (0x67FF50): the canvas's corner is the mouse less its frame's.
-    pub hot: Vec<[i32; 2]>,
-    /// The dialog, its loops' entries made into their items ([`Dialog::expanded`]).
-    pub dialog: Dialog,
 }
 
 /// The mouse over the battle (`battle_buttons`' mouse move 0x4753A4; design §9.9): where it finds
@@ -270,24 +253,8 @@ impl BattleLayout {
 /// not four distinct names (the four the book draws, its school bits 1 to 8: R4-4).
 pub fn parse_battle(text: &str) -> Result<BattleLayout, String> {
     let mut layout: BattleLayout = toml::from_str(text).map_err(|e| e.to_string())?;
-    let schools = &layout.book.schools;
-    let distinct = schools
-        .iter()
-        .enumerate()
-        .all(|(i, s)| !schools[..i].contains(s));
-    if schools.len() != 4 || !distinct {
-        return Err(alloc::format!(
-            "book.schools: {schools:?}, not the four distinct schools the book draws (air, fire, \
-             water, earth by its index)"
-        ));
-    }
-    let empty = Dialog {
-        place: [0, 0],
-        shadow: None,
-        items: Vec::new(),
-    };
-    layout.book.dialog = core::mem::replace(&mut layout.book.dialog, empty.clone()).expanded();
-    layout.options.dialog = core::mem::replace(&mut layout.options.dialog, empty).expanded();
+    layout.book = layout.book.checked()?;
+    layout.options.dialog = layout.options.dialog.expanded();
     Ok(layout)
 }
 
