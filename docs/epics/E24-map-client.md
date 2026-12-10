@@ -253,7 +253,12 @@ original's owner tests, gifts alone; twenty-six recordings exact; the engine tak
 ally's stack, `cross-lane`, MCL-Q212 to Q215)), T4b4 the meeting in play, **done** 2026-12-10
 (taken whole; hosted in place of its notice, the held reads of the hero dropped on;
 `meeting.window.txt`))); **T4 done**; T5
-  the spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's
+  the spell book and the casts on the map (cut at its start with the user, 2026-12-10, into six;
+  the information spells left to E12's increment 3, which binds them: T5a the book moved into
+  `h3-ui`, **done** 2026-12-10 (`h3_ui::book`, the battle's draws its own, the battle unchanged);
+  T5b the book's facts in the engine's view; T5c the book on the map drawn and recorded; T5d the
+  casts without a target; T5e the casts with a target and Town Portal's town list; T5f the book
+  and the casts in play); T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
   [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).
 - **Exit:** each window as recorded; a hot-seat game that opens each one through play, every
