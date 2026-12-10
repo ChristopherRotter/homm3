@@ -903,3 +903,25 @@ set up here; the VM restarted once before it (nothing lost).
   a visit's box at the opening takes the first click (the Hall of Valhalla's: the situations hold
   none).
 - **Checked:** `test_h3map`'s town and window classes. No Rust changed.
+
+### M7 T6a3 — the town-only windows drawn (2026-12-10)
+
+On `map-client/e24-m7-t6a3`, taken whole by the user (offered cut at the Blacksmith with the boxes
+against the Transformer). #1595 (T6a1, T6a2) found merged; the originals staged from the user's
+machine at the start; the ten sequences recorded again locally for their pixels (the VM restarted
+twice; nothing lost).
+
+- **Drawn** (design §7.39): `town::smith` and `town::transformer` (the layout's `[smith]` and
+  `[transformer]`), `describe::left`, the screen's `sequence::services` (the Blacksmith's and the
+  Transformer's models, `Ask::Smith`, `BuyMachine`, `Transformer`, `CreatureType`,
+  `Window::Type` and `Held`, `Given::Smith` and `Transformer`), the left click's boxes, windows over
+  the town screen (`windows::Shown::whole`), the replay's host (`Engine::smith`, `buy_machine`,
+  `transformer`; the resource bar at the purchase's box's close; the held creature type's dialog
+  through `Bars::child`), the keys (`map.town.smith-*`, `map.town.transformer-*`).
+- **Exact:** the ten T6a2 sequences, `drawn = false` gone; `drawn.txt` holds them; the other 50 town
+  sequences the same.
+- **Found:** only the Blacksmith's background takes the viewer's colours; no hover at a click's box's
+  close; a disabled Buy is not found by the hover; the Transformer's holding slots blank until drawn
+  again; its hover after every click; the mouse hidden under the held creature type's dialog.
+- **Checked:** `h3-map-view`'s tests (the new modules at 100 %), the thirteen town games played and
+  read back exact, `clients/scripts/check.sh`, the scoped verify.

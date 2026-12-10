@@ -2244,7 +2244,9 @@ records, JKTEXT's lines and Help.txt's two fields beside the windows' set), the 
 machine apart (`machine`, its item 6's frame, its deadline run as the fort's: its standing group
 holds one frame, so it never shows a step). A situation whose town a visitor enters at the opening
 holds no building whose visit shows a box then (the Hall of Valhalla's, the Stables'): the box
-takes the first click.
+takes the first click. Ours draws them since T6a3 (design §7.39): the Blacksmith's facts and purchase
+the engine's, the Transformer's targets the engine's and its facts after Cancel the kept live
+part's, its held creature type's dialog M6's (`drawn = false` none of them).
 
 Since E24 M7 T3a2 (`docs/epics/E24-design-m7.md` §7.21) a sequence's `visit` lists the boxes of
 the visit of the town's buildings ours shows at the opening (`kind` `vortex`, `stables`, `attack`,
