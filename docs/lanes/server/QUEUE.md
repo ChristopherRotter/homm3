@@ -20,6 +20,16 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
   `wire.rs`, `game_mutation.rs`, `game_bounds.rs`) and `h3-server`'s `tests/record.rs` (ignored).
   The record format is not bumped. No golden map holds a quest before E12 T19.
 
+- 2026-12-10 (the ai lane, E31 T5h, `shared/e31-t5h`, `cross-lane` with the user's consent,
+  AI-Q72; **changed in your crate, for your review; nothing to do**): a fix-optional quirk flag
+  `quirk.adventure.computer_bonus_first_six_colours` (`COMPUTER_BONUS_FIRST_SIX_COLOURS`,
+  `QuirkFlag(87)`, the registry's 88 positions; AI-QUIRK-6: a computer player's day's movement
+  bonus, ADV-MOV-014, for colours 0 to 5 alone, as `hero_max_land_movement` 0x4E4990 tests; on in
+  `faithful`, off every colour's computer; read on `ai/e31-t5h`) moved `faithful`'s core hash (the
+  SoD set) `0xd73c5ec87b1153bf` → `0xe52558bfc834293f`; `strict-fixed`'s is unchanged (an off flag
+  sets no bit). No encoding change: the core ruleset hash version stays v55. Your
+  `tests/record.rs` pin moved with it. Nothing on the wire.
+
 - 2026-12-09 (the adventure lane, E12 T15a, `adventure/e12-t15a`, `cross-lane` by E12 decision
   50, the user's consent at ADV-Q73; **changed in your crate, for your review; nothing to build**):
   protocol **v134**: `OfferKind::Quest { reward: Option<Reward>, price: Vec<Amount> }` (a Seer's
