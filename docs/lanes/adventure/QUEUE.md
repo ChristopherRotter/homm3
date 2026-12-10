@@ -17,6 +17,14 @@ import). **Status:** ready; a large task: cut it with the user at its start. T20
 
 ## Inbox
 
+- 2026-12-11 (`map-client-sub1`, E24 M6 T5d1, `map-client/e24-m6-t5d1`, `cross-lane`, MCL-Q216
+  answered by the user; **changed in your crate, for your review; nothing to build**): Summon
+  Boat with no boat to bring is **free** after its draw, as the original's GENRLTXT 336
+  (`summon_boat_cast` 0x41C8A0 returns at 0x41CD24 with no `hero_spend_mana`, from 0x41CC00 at
+  None and Basic and 0x41CC27 when `create_boat` answers −1). `h3_game::GameState::cast` spends
+  nothing after `CastFailure::NoBoat` (its `SpellCast` and `CastFailed` stay, no `HeroChanged`);
+  a failed draw (337) stays charged. ADV-SPL-003, survey `E08-spells.md` §5 and the docs of
+  `CastFailure` corrected; test `summon_boat_with_no_boat_to_bring_is_free_after_its_draw`.
 - 2026-12-10 (`map-client-sub1`, E24 M6 T5c1, `map-client/e24-m6-t5c1`, `cross-lane`, the
   user's choice of the engine's damage at the task's start; **changed in your crate, for your
   review; nothing to build**): `h3_game::GameState::book_spells` gives `h3_game::BookSpell` (the

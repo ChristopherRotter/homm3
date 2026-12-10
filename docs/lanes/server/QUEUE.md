@@ -8,6 +8,11 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-11 (`map-client-sub1`, E24 M6 T5d1, `map-client/e24-m6-t5d1`, `cross-lane`,
+  MCL-Q216; **for your information; nothing to build**): an accepted Summon Boat that fails with
+  `CastFailure::NoBoat` now spends no spell points: its `SpellCast` and `CastFailed` come with no
+  `HeroChanged` after them (no wire change, no version bump; the wire's `CastFailure` docs say
+  so).
 - 2026-12-10 (`map-client-sub1`, E24 M6 T5c1, `map-client/e24-m6-t5c1`, `cross-lane`, the
   user's choice of the engine's damage at the task's start; **changed in your crate, for your
   review; nothing to build**): protocol **v138**: `wire::game::BookSpell::damage: Option<u32>`, a
