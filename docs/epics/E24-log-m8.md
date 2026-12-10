@@ -853,4 +853,4 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   stayed, the date's window on it): `grows` checks the player, the window closes such a turn once
   a turn after it came (`vanished`). Then Blue's walk in sight plays live on the computer's screen
   (its crest, the hourglass), Red's day 2 in place after it; a hero out of sight at the start
-  walks unseen (T5b3).
+  walks unseen (T5b3). PR #1603.

@@ -39,8 +39,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `-26`, `-31` (Auto Combat over the wire only since T4b), `-32` (a re-join inside a battle, T8),
   `-33` (the window's battles over the wire, T6), `-34` (the heroes sighted while a view waits,
   T5b3). Next ids **MCL-Q101**, **MCL-STUB-35**.
-- **Open pull requests** (2026-12-10): T5b1's (`map-client/e24-m8-t5b1`, the map client only, not
-  cross-lane): watch it until it merges.
+- **Open pull requests** (2026-12-10): T5b1's #1603 (`map-client/e24-m8-t5b1`, the map client only,
+  not cross-lane): watch it until it merges.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -71,7 +71,7 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   `grows`, the grafts' marks; a step the last while the next are held), the window's graft while
   it waits (`Ended::Grew`, `grafted`, its vanished turns), a line per graft. Run by hand under
   Xvfb against a local server (the screen recorded): Blue's walk live, Red's day 2 in place. The
-  user's addition T5b3 (`MCL-STUB-34`). PR (see "Open pull requests").
+  user's addition T5b3 (`MCL-STUB-34`). PR #1603.
 
 - **2026-12-09, E24 M8 T5a** (T5 cut in three by the user; the queries asynchronous; the original
   data staged before the PC left, the user's repo level with GitHub). Play's view generic over the
