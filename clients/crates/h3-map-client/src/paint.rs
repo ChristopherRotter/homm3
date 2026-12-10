@@ -729,6 +729,17 @@ fn asked_on(
     (o != engine::visits::NO_OBJECT || matches!(ask, Ask::Notice(_))).then_some((o, ask))
 }
 
+/// Whether play hosts `ask`'s window in place of its notice (`Question::window`; `MCL-STUB-7`
+/// narrowed): the army dialog (E24 M6 T1c2, `crate::army_play`), since E24 M6 T2b the recruit
+/// dialog (`crate::recruit_play`), since E24 M6 T4a a garrison's exchange (the army dialog's),
+/// since E24 M6 T4b4 the meeting (`crate::meeting_play`).
+const fn hosts_window(ask: &Ask) -> bool {
+    matches!(
+        ask,
+        Ask::Notice(Notice::Army | Notice::Garrison | Notice::Recruit | Notice::Meeting)
+    )
+}
+
 /// Whether `decision` is a wandering monster's offer (to join, for gold or free, or to flee),
 /// which names its monster by its anchor (E24 M5 T8, F3, R3-1).
 fn monster_offer(decision: &Decision) -> bool {
@@ -3451,13 +3462,7 @@ impl<'a> Painter<'a> {
             None => None,
         };
         Ok(Question {
-            // The army dialog play hosts in place of its notice (E24 M6 T1c2, `crate::army_play`;
-            // `MCL-STUB-7` narrowed), since E24 M6 T2b the recruit dialog (`crate::recruit_play`),
-            // since E24 M6 T4a a garrison's exchange (the army dialog's, `crate::army_play`).
-            window: matches!(
-                ask,
-                Ask::Notice(Notice::Army | Notice::Garrison | Notice::Recruit)
-            ),
+            window: hosts_window(ask),
             hosted: None,
             asked,
             chooses: ask.chooses(),
@@ -4633,6 +4638,19 @@ mod tests {
                 asked_on(&meeting, pos(1), &tile_of, &|_| None),
                 Some((NO_OBJECT, Ask::Notice(Notice::Meeting)))
             );
+            // Play hosts its window in place of the notice (E24 M6 T4b4), as the army dialog's,
+            // the recruit dialog's and a garrison's exchange; a visit's notice and the hero
+            // screen's are boxes.
+            for (notice, hosted) in [
+                (Notice::Meeting, true),
+                (Notice::Army, true),
+                (Notice::Garrison, true),
+                (Notice::Recruit, true),
+                (Notice::Visit, false),
+                (Notice::Hero, false),
+            ] {
+                assert_eq!(hosts_window(&Ask::Notice(notice)), hosted, "{notice:?}");
+            }
             let nowhere = offer(
                 1,
                 OfferKind::Fight {

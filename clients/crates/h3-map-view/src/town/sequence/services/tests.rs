@@ -15,7 +15,7 @@ use crate::town::dwelling::TownCreatures;
 use crate::town::hover::{ClickMap, Facts, Side};
 use crate::town::panel::TownLayout;
 use crate::town::sequence::Picture;
-use crate::town::transformer::{GIVEN, HOLDING, slot_ids};
+use crate::town::transformer::{GIVEN, HOLDING, Step, slot_ids};
 use crate::town::{Buildings, Faction, PieceArt, Table, View};
 
 /// The view's buildings: the Blacksmith, the Silo, the building 22 and the Tavern, each a piece 100
@@ -497,6 +497,7 @@ fn cancel_ends_the_transformer_taking_the_facts_after_a_change() {
     // Unchanged: no facts needed.
     let mut s = transformer_opened(&f);
     let cancel = button(&f, transformer::id::CANCEL);
+    assert_eq!(s.ask(Input::Click(cancel)), None);
     play(&mut s, 400, Input::Click(cancel)).unwrap();
     assert!(s.window_open().is_none());
     assert!(at(&s, 400).contains(&"top town".to_string()));
@@ -525,6 +526,15 @@ fn cancel_ends_the_transformer_taking_the_facts_after_a_change() {
         Input::Click(button(&f, transformer::id::CONVERT)),
     )
     .unwrap();
+    // E24 M7 T6a4: Cancel's click asks the host for the work first (the dragon transformed in
+    // place), the facts after it the host's.
+    assert_eq!(
+        s.ask(Input::Click(cancel)),
+        Some(Ask::Transform {
+            bar: Bar::Lower,
+            steps: vec![Step::Transform(2)]
+        })
+    );
     s.give(town(&f, 4, (Some(&AFTER), None)));
     play(&mut s, 700, Input::Click(cancel)).unwrap();
     assert_eq!(s.taken(), 1);

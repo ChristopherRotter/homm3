@@ -250,7 +250,9 @@ view and on the wire, `cross-lane` with the user's consent at T4b's cut, **done*
 (protocol v133; the visitor's owner sees them as the ally has them, the close ends them), T4b3b the
 meeting with an ally's hero drawn, recorded and compared, **done** 2026-12-10 (taken whole; the
 original's owner tests, gifts alone; twenty-six recordings exact; the engine takes a merge onto an
-ally's stack, `cross-lane`, MCL-Q212 to Q215)), T4b4 the meeting in play)); T5
+ally's stack, `cross-lane`, MCL-Q212 to Q215)), T4b4 the meeting in play, **done** 2026-12-10
+(taken whole; hosted in place of its notice, the held reads of the hero dropped on;
+`meeting.window.txt`))); **T4 done**; T5
   the spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
   [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).
@@ -358,7 +360,8 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   its start, cut by the user by window: T6a the town-only windows and the description boxes,
   taken whole for one session, T6a1 the code read **done** 2026-12-09: the log's "M7 T6a1",
   design §7.37, T6a2 recorded **done** 2026-12-09: the log's "M7 T6a2", design §7.38, T6a3 drawn
-  **done** 2026-12-10: the log's "M7 T6a3", design §7.39, T6a4 in play; T6b the Thieves' Guild; T6c the town events' boxes; T6d M6's dialogs merged, the
+  **done** 2026-12-10: the log's "M7 T6a3", design §7.39, T6a4 in play **done** 2026-12-10: the
+  log's "M7 T6a4", design §7.40, MCL-STUB-7 narrowed: T6a done; T6b the Thieves' Guild; T6c the town events' boxes; T6d M6's dialogs merged, the
   market, the Tavern, the Shipyard and the University kept as notices until M6 merges them); T7 a
   whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
@@ -620,6 +623,11 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   refused `Recruit` or a dialog that does not lay out told in the report only (the window closed
   at once, no box); the right button taken over the fort's window and the guild alone (the town
   screen's held boxes still not in play); `h3play.py`'s `rclick`.
+- The town-only windows in play (M7 T6a4, *provisional*; design §7.40): the Blacksmith's Buy
+  tested on the view (as the book's offer), its facts after a purchase at its box's close; the
+  Skeleton Transformer's work sent at Cancel (the original converts at Convert) as the engine's
+  commands in the agent's order (each given slot transformed in place, then the stacks gathered
+  and placed, a `Split` exchanging two stacks of one creature).
 
 **M8's** (queued for its closure, T9):
 

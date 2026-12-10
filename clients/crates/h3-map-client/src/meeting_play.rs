@@ -1,0 +1,542 @@
+//! The meeting hosted in play (E24 M6 T4b4, `docs/epics/E24-design-m6.md` §6.20; `MCL-STUB-7`
+//! narrowed): the viewer's `Decision::Meeting` (its hero stepped onto another of its heroes, or
+//! onto an ally's: GAM-DEC-003, GAM-TEM-003) drawn from the engine's view over the map as a hosted
+//! dialog (`crate::dialogs::host`) in place of its notice: asked of the host at its opening
+//! (`h3_map_view::timeline::Question::window`), on T4b1 to T4b3b's model
+//! (`h3_map_view::meeting::Open`, design §6.16 to §6.19) as the recording tool's host plays it
+//! (`crate::meeting`), but through the session: each of its commands (a stack's move, split or
+//! dismissal; an artifact's move; a combination's assembly or disassembly) the session's
+//! management command (`Session::manage`) with the screen laid out again from the engine's view
+//! after it (`meeting::Open::update`; TRAPS, "A hosted window reads the engine's projection"),
+//! the windows it opens laid out over it (`h3_map_view::meeting::child`: a box, the creature
+//! dialog held or modal, the split dialog), a portrait's hero screen over it without Dismiss
+//! (`crate::hero_play::HeroScreen`, `hero_screen_show` with edx 1 from 0x5B00D6), at whose close
+//! the meeting is laid out again (`meeting::Open::refresh`) and the mouse moved at the pointer
+//! (observed, `portrait-exit`); OK (Enter) closes it, giving a held artifact to the visitor
+//! (`swap_manager_close` 0x5AED20), the window then answering the decision's `Close` as the
+//! notice's OK did.
+//!
+//! - **The artifacts' moves** (design §6.18): with a session that reads them
+//!   (`Session::artifact_moves`) the screen takes them (`meeting::Open::with_artifact_moves`),
+//!   both heroes laid out from the session's reads while one is held
+//!   (`Session::artifact_held` with the hero dropped on: the host's G read, `MCL-STUB-106`): the
+//!   hero without it, the positions lit on either hero, each backpack's refusal and, in SoD, what
+//!   a drop does there. The drop's question asked once per player and combination (the session's
+//!   memory, `Session::combinations`, `remember`; shared with the portraits' hero screens). The
+//!   close gives a held artifact to the visitor by the engine's move to the place the session
+//!   reads, the combination it completes there remembered (`hero::given_back`: the hero screen's
+//!   give-back, the same `hero_give_artifact`). The cursor is the held artifact's
+//!   ([`Hosted`]'s `Dialog::artifact`) while nothing shows over the screen.
+//! - **No freeze for loading content** (the epic's decision): the screen's fonts and pictures are
+//!   decoded as it opens, before its first frame; a window over it decodes its own as it opens.
+//! - **Input** (the window's, in the frame's coordinates): the pointer's moves, the left button's
+//!   press and release (Shift as the keys left it), the right button's (`Key::RightButton`),
+//!   Enter, Escape and Backspace as the original's scan codes, typed characters into the split
+//!   dialog's edit (the window's text input on while it shows).
+//! - **The cursor** (`dialogs::host`'s arrow): the default cursor's under a box or the creature
+//!   dialog's question, none under a held popup.
+//!
+//! *Provisional* (the agent's): an engine's refusal of a move is told in play's report and the
+//! screen laid out again from the view as it is; the session's error closes the screen (told).
+//! The screen opens and closes without a fade, as the army dialog (not recorded in play). The
+//! session's memory of the combinations goes to a portrait's hero screen and comes back at its
+//! close (one player's, design §6.13).
+
+use h3_map_view::batch::{self, Batch};
+use h3_map_view::creature::{self, Sources};
+use h3_map_view::hero::{self, Child, Held, Kit, Portraits};
+use h3_map_view::meeting::{self, Answer, Meeting, Open};
+use h3_map_view::scene::{Draw, Scene};
+use h3_protocol::wire::game::{GameCommand, GameObservation};
+use h3_render::screen::Screen;
+use h3_sdl::{Event, Key};
+use h3_ui::edit::{BACKSPACE, ESCAPE, RETURN, Scan};
+use h3_ui::message::{MessageBox, Style};
+use h3_ui::stats::Memory;
+
+use crate::army_play::decode;
+use crate::dialogs::{Closed, Dialog, Input};
+use crate::hero_play::{Fixed, HeroScreen};
+use crate::window::Session;
+
+/// The sources of `fixed` and the session's rules.
+fn sources<'b>(fixed: &'b Fixed<'_>, s: &'b dyn Session) -> Sources<'b> {
+    Sources {
+        manifest: fixed.manifest,
+        rules: s.rules(),
+        tables: fixed.tables,
+        catalogue: fixed.catalogue,
+    }
+}
+
+/// The session's view now.
+fn view(s: &dyn Session) -> Result<GameObservation, String> {
+    s.view().ok_or_else(|| "the session gives no view".into())
+}
+
+/// An artifact held on the meeting's cursor: both heroes (the visitor first), the hero it is off
+/// and the artifact.
+type Holding = ([u16; 2], u16, Held);
+
+/// The meeting in the session's view and its window laid out (in the viewer's colours, the map's
+/// kind); with an artifact `held` on the cursor both heroes from the session's reads
+/// (`Session::artifact_held` of the hero it is off, dropped on each: design §6.20): the view as if
+/// it were off its hero, the positions lit on each (its own position on the hero it is off), each
+/// backpack's refusal and, in SoD, what a drop does on each position.
+fn laid(
+    fixed: &Fixed<'_>,
+    s: &dyn Session,
+    held: Option<&Holding>,
+) -> Result<(Meeting, MessageBox), String> {
+    let sources = sources(fixed, s);
+    let portraits = Portraits {
+        large: &fixed.art.status.portraits,
+        small: &fixed.art.lists.portraits,
+    };
+    let of = |view: &GameObservation| {
+        meeting::of(&sources, view, (&fixed.layout.hero, portraits))
+            .ok_or_else(|| format!("no meeting in the view: {:?}", view.decision))
+    };
+    let shown = match held {
+        None => of(&view(s)?)?,
+        Some((heroes, off, h)) => {
+            let read = |onto: u16| {
+                s.artifact_held((*off, onto), h).ok_or_else(|| {
+                    format!(
+                        "the session reads no hero {off} without its artifact at {:?} dropped on \
+                         hero {onto}",
+                        h.place
+                    )
+                })
+            };
+            let reads = [read(heroes[0])?, read(heroes[1])?];
+            let mut shown = of(&reads[0].view)?;
+            for (screen, read) in shown.heroes.iter_mut().zip(&reads) {
+                // Its own position lit on the hero it is off (a drop there puts it back).
+                let own = Held {
+                    at: h.at.filter(|_| screen.hero == *off),
+                    ..*h
+                };
+                screen.lit = crate::held::lit(&read.takes, &own, &screen.positions);
+                screen.refusal = read.refusal;
+                if fixed.sod {
+                    screen.dropped = hero::dropped(&sources, &screen.artifacts, h.artifact);
+                }
+            }
+            shown
+        }
+    };
+    let window = meeting::layout(
+        &fixed.layout.meeting,
+        &shown,
+        (fixed.player, fixed.sod),
+        fixed.catalogue,
+    );
+    Ok((shown, window))
+}
+
+/// The meeting hosted over play's map: the session its moves go through, what it is drawn with
+/// (the hero screen's: a portrait's screen opens with them, its `no_dismiss` set), the screen, the
+/// assets it decoded, the creature dialog's question and the descriptions' pictures' sizes, Shift
+/// and the mouse as the inputs left them, whether a portrait's hero screen was opened by the right
+/// button, whether its drawing changed, how it closed, the portrait's hero screen while it shows
+/// and the lines it tells play's report.
+pub(crate) struct Hosted<'s, 'a> {
+    s: &'s mut dyn Session,
+    fixed: Fixed<'a>,
+    open: Open,
+    batch: Batch,
+    question: MessageBox,
+    sizes: [[i32; 2]; 2],
+    shift: bool,
+    mouse: [i32; 2],
+    right: bool,
+    changed: bool,
+    closed: Option<Closed>,
+    hero: Option<HeroScreen<'a>>,
+    lines: Vec<String>,
+}
+
+impl<'s, 'a> Hosted<'s, 'a> {
+    /// The viewer's meeting in the session's view `s`, laid out with `fixed` and its assets decoded
+    /// (before its first frame).
+    ///
+    /// # Errors
+    /// No view, no meeting in it, or an asset that does not decode.
+    pub(crate) fn open(s: &'s mut dyn Session, fixed: Fixed<'a>) -> Result<Self, String> {
+        let mut batch = Batch::default();
+        let layout = fixed.layout;
+        let described = [&layout.stats.morale_described, &layout.stats.luck_described];
+        for name in [&layout.message.font, &layout.message.caption_font]
+            .into_iter()
+            .chain(described)
+        {
+            decode(&mut batch, fixed.archives, name)?;
+        }
+        let sizes = described.map(|d| {
+            batch.sprite(&d.to_ascii_uppercase()).map_or([0, 0], |s| {
+                [s.def.width, s.def.height].map(|v| i32::try_from(v).unwrap_or(i32::MAX))
+            })
+        });
+        let question = {
+            let font = |n: &str| {
+                batch
+                    .font(&n.to_ascii_uppercase())
+                    .ok_or_else(|| format!("{n}: not decoded"))
+            };
+            let fonts = (
+                font(&layout.message.font)?,
+                font(&layout.message.caption_font)?,
+            );
+            creature::question(
+                &layout.message,
+                fonts,
+                fixed.catalogue,
+                (fixed.player, fixed.bugs),
+            )
+        };
+        let (shown, window) = laid(&fixed, &*s, None)?;
+        let line = format!(
+            "the meeting of hero {} with hero {} opened",
+            shown.heroes[0].hero, shown.heroes[1].hero
+        );
+        let mut open =
+            Open::new(window, shown, Memory::new(fixed.bugs)).with_combinations(s.combinations());
+        if s.artifact_moves() {
+            open = open.with_artifact_moves();
+        }
+        let mut hosted = Self {
+            s,
+            fixed,
+            open,
+            batch,
+            question,
+            sizes,
+            shift: false,
+            mouse: [0, 0],
+            right: false,
+            changed: true,
+            closed: None,
+            hero: None,
+            lines: vec![line],
+        };
+        hosted.decode_shown()?;
+        Ok(hosted)
+    }
+
+    /// The assets of what the screen shows decoded (a window over it as it opens).
+    fn decode_shown(&mut self) -> Result<(), String> {
+        let draws = self.open.draws(&self.fixed.layout.player_palette);
+        let scene = Scene {
+            draws: draws.into_iter().map(Draw::Dialog).collect(),
+            view: None,
+            cycles: Vec::new(),
+            flags: String::new(),
+            bugs: self.fixed.bugs,
+        };
+        for name in batch::names(&scene) {
+            decode(&mut self.batch, self.fixed.archives, &name)?;
+        }
+        Ok(())
+    }
+
+    /// The artifact held on the cursor now, with both heroes and the hero it is off.
+    fn holding(&self) -> Option<Holding> {
+        let heroes = self
+            .open
+            .meeting
+            .heroes
+            .each_ref()
+            .map(|screen| screen.hero);
+        self.open
+            .held()
+            .map(|(side, held)| (heroes, heroes[side], *held))
+    }
+
+    /// The screen laid out again from the session's view, with the artifact held now.
+    fn update(&mut self) -> Result<(), String> {
+        let held = self.holding();
+        let (shown, window) = laid(&self.fixed, &*self.s, held.as_ref())?;
+        self.open.update(window, shown);
+        self.decode_shown()?;
+        self.changed = true;
+        Ok(())
+    }
+
+    /// `answer` played through at the host's `now`: a window laid out over the screen and its
+    /// assets decoded, a portrait's hero screen opened, commands played by the session and the
+    /// screen laid out again, the held artifact's change laid out, OK's close.
+    fn play(&mut self, mut answer: Answer, now: u64) -> Result<(), String> {
+        loop {
+            answer = match answer {
+                Answer::Nothing => return Ok(()),
+                // A press's end may draw the selection's frames (`TradeSel.pcx`) for the first
+                // time.
+                Answer::Changed => {
+                    self.changed = true;
+                    return self.decode_shown();
+                }
+                Answer::Open(opening) => {
+                    let view = view(&*self.s)?;
+                    let fixed = self.fixed;
+                    let sources = sources(&fixed, &*self.s);
+                    let told = |told: &hero::Told, style: Style| {
+                        crate::hero::told_box(
+                            (
+                                fixed.archives,
+                                &fixed.layout.message,
+                                fixed.art,
+                                fixed.catalogue,
+                            ),
+                            (told, style),
+                            (fixed.player, fixed.bugs),
+                        )
+                    };
+                    let kit = Kit {
+                        sources: &sources,
+                        stats: &fixed.layout.stats,
+                        sizes: self.sizes,
+                        question: &self.question,
+                        split: &fixed.layout.split,
+                        quick: (&fixed.layout.hero_quick_view, &fixed.art.status),
+                        told: &told,
+                        player: fixed.player,
+                    };
+                    let named = format!("{opening:?}");
+                    let child = meeting::child(&mut self.open, &kit, &view, opening);
+                    self.lines.push(format!(
+                        "the meeting opened {named}{}",
+                        if child.is_some() {
+                            ""
+                        } else {
+                            ": not laid out"
+                        }
+                    ));
+                    let answer = self.open.give(child);
+                    self.decode_shown()?;
+                    answer
+                }
+                Answer::Hero(side) => {
+                    let hero = self.open.meeting.heroes[side].hero;
+                    // The player's memory for the screen's questions: the meeting's so far.
+                    self.s.remember(self.open.combinations().clone());
+                    let mut screen = HeroScreen::open(&*self.s, self.fixed, hero)?;
+                    self.lines.extend(screen.report());
+                    self.hero = Some(screen);
+                    self.changed = true;
+                    return Ok(());
+                }
+                Answer::Command(command) => return self.managed(vec![command], now),
+                Answer::Commands(commands) => return self.managed(commands, now),
+                // An artifact picked up or put back: both heroes without the one held now.
+                Answer::Refresh => {
+                    self.lines
+                        .push(format!("the meeting holds {:?}", self.open.held()));
+                    return self.update();
+                }
+                Answer::Close => {
+                    self.closed = Some(Closed::Return);
+                    self.changed = true;
+                    self.give_back(now)?;
+                    self.lines.push("the meeting closed".into());
+                    return Ok(());
+                }
+            };
+        }
+    }
+
+    /// `commands` played by the session in order at the host's `now`, then the screen laid out
+    /// again from the engine's view (whether the engine took them or not).
+    fn managed(&mut self, commands: Vec<GameCommand>, now: u64) -> Result<(), String> {
+        for command in commands {
+            let refused = self.s.manage(now, command.clone())?;
+            self.lines.push(match refused {
+                None => format!("the meeting's {command:?} taken"),
+                Some(why) => format!("the meeting's {command:?} refused: {why}"),
+            });
+        }
+        self.update()
+    }
+
+    /// OK's close (`swap_manager_close` 0x5AED20): the artifact held on the cursor given to the
+    /// visitor (`hero_give_artifact` 0x4E3070, no question, no build) by the engine's move to the
+    /// place the session reads, the combination it completes there remembered
+    /// (`hero::given_back`); the screen's combinations kept by the session for the player's next
+    /// screen.
+    fn give_back(&mut self, now: u64) -> Result<(), String> {
+        let mut combinations = self.open.combinations().clone();
+        if let Some(([visitor, _], off, held)) = self.holding() {
+            let read = self.s.artifact_held((off, visitor), &held).ok_or_else(|| {
+                format!(
+                    "the session reads no hero {off} without its artifact at {:?} given to hero \
+                     {visitor}",
+                    held.place
+                )
+            })?;
+            combinations.extend(hero::given_back(&self.open.meeting.heroes[0], read.back));
+            if let Some(command) = crate::held::give_back_to((off, visitor), &held, read.back) {
+                let refused = self.s.manage(now, command.clone())?;
+                self.lines.push(match refused {
+                    None => format!("the meeting gave {command:?}"),
+                    Some(why) => format!("the meeting's gift {command:?} refused: {why}"),
+                });
+            }
+        }
+        self.s.remember(combinations);
+        Ok(())
+    }
+
+    /// `input` given to a portrait's hero screen at the host's `now`; at its close the meeting
+    /// laid out again from the engine's view (`meeting::Open::refresh`: what the original keeps
+    /// kept, by the button that opened it), the player's memory the screen's, then the mouse's
+    /// move at the pointer's place (observed: `portrait-exit`).
+    fn take_hero(&mut self, input: &Input, now: u64) -> Result<(), String> {
+        let Some(screen) = &mut self.hero else {
+            return Ok(());
+        };
+        screen.input(&mut *self.s, input, now);
+        self.lines.extend(screen.report());
+        if screen.closed() {
+            self.hero = None;
+            self.open = self.open.clone().with_combinations(self.s.combinations());
+            let (shown, window) = laid(&self.fixed, &*self.s, None)?;
+            self.open.refresh(window, shown, self.right);
+            self.open.moved(self.mouse, self.fixed.catalogue);
+            self.decode_shown()?;
+            self.changed = true;
+        }
+        Ok(())
+    }
+
+    /// `input` given to the screen at the host's `now` (the module's documentation).
+    fn take(&mut self, input: &Input, now: u64) -> Result<(), String> {
+        if self.hero.is_some() {
+            // The pointer followed under the hero screen too: the meeting's move at its close is
+            // there.
+            if let Input::Event(Event::Pointer(Some((x, y))) | Event::Click { at: (x, y), .. }, _) =
+                *input
+            {
+                self.mouse = [x, y];
+            }
+            return self.take_hero(input, now);
+        }
+        let texts = self.fixed.catalogue;
+        let key = |code: u8, by: &str| (Scan::plain(code), by.to_owned());
+        let answer = match *input {
+            Input::Event(Event::Pointer(Some((x, y))), _) => {
+                self.mouse = [x, y];
+                self.changed |= self.open.moved(self.mouse, texts);
+                Answer::Nothing
+            }
+            Input::Event(Event::Click { down, at: (x, y) }, _) => {
+                self.mouse = [x, y];
+                self.changed |= self.open.moved(self.mouse, texts);
+                if down {
+                    self.right = false;
+                    self.open.press(self.mouse, (false, self.shift), texts)
+                } else {
+                    self.open.release()
+                }
+            }
+            Input::Event(Event::Key(Key::RightButton), _) => {
+                self.right = true;
+                self.open.press(self.mouse, (true, self.shift), texts)
+            }
+            Input::Event(Event::KeyUp(Key::RightButton), _) => self.open.right_release(),
+            // Shift as the keys leave it: a press sees it.
+            Input::Event(Event::Key(Key::LeftShift | Key::RightShift), _) => {
+                self.shift = true;
+                Answer::Nothing
+            }
+            Input::Event(Event::KeyUp(Key::LeftShift | Key::RightShift), _) => {
+                self.shift = false;
+                Answer::Nothing
+            }
+            Input::Event(Event::Key(k @ (Key::Return | Key::Escape | Key::BackSpace)), _) => {
+                let (scan, by) = match k {
+                    Key::Return => key(RETURN, "Return"),
+                    Key::Escape => key(ESCAPE, "Escape"),
+                    _ => key(BACKSPACE, "BackSpace"),
+                };
+                self.open.key(scan, &by)
+            }
+            Input::Event(Event::KeyUp(k @ (Key::Return | Key::Escape | Key::BackSpace)), _) => {
+                self.open.key_up(k.name())
+            }
+            Input::Typed(c) => self.open.typed(c),
+            Input::Event(..) => Answer::Nothing,
+        };
+        self.play(answer, now)
+    }
+}
+
+impl Dialog for Hosted<'_, '_> {
+    fn input(&mut self, input: &Input, now: u64) {
+        if self.closed.is_some() {
+            return;
+        }
+        if let Err(why) = self.take(input, now) {
+            if self.hero.is_none() {
+                self.s.remember(self.open.combinations().clone());
+            }
+            self.lines.push(format!("the meeting closed: {why}"));
+            self.closed = Some(Closed::Return);
+            self.changed = true;
+        }
+    }
+
+    fn changed(&self) -> bool {
+        self.changed || self.hero.as_ref().is_some_and(HeroScreen::changed)
+    }
+
+    fn report(&mut self) -> Vec<String> {
+        self.lines.drain(..).collect()
+    }
+
+    fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
+        for draw in self.open.draws(&self.fixed.layout.player_palette) {
+            h3_ui::paint::draw(screen, &draw, &self.batch, self.fixed.bugs)?;
+        }
+        if let Some(hero) = &mut self.hero {
+            hero.draw(screen)?;
+        }
+        self.changed = false;
+        Ok(())
+    }
+
+    fn types(&self) -> bool {
+        match &self.hero {
+            Some(hero) => hero.types(),
+            None => matches!(self.open.child(), Some(Child::Split(_))),
+        }
+    }
+
+    fn boxed(&self) -> bool {
+        match &self.hero {
+            Some(hero) => hero.boxed(),
+            None => match self.open.child() {
+                Some(Child::Told(_)) => true,
+                Some(Child::Creature(c)) => c.asked.is_some(),
+                _ => false,
+            },
+        }
+    }
+
+    fn hides_cursor(&self) -> bool {
+        match &self.hero {
+            Some(hero) => hero.hides_cursor(),
+            None => matches!(self.open.child(), Some(Child::Held(_))),
+        }
+    }
+
+    fn artifact(&self) -> Option<u32> {
+        match &self.hero {
+            Some(hero) => hero.artifact(),
+            None => self.open.cursor(),
+        }
+    }
+
+    fn closed(&self) -> Option<Closed> {
+        self.closed.clone()
+    }
+}

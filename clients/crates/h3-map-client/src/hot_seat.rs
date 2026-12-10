@@ -897,11 +897,12 @@ impl<H: Host> Seats<H> {
         hero.own.as_ref().map(|own| own.army.clone())
     }
 
-    /// What `player`'s own hero `hero`'s screen reads while the artifact `held` is on its cursor
-    /// ([`Host::artifact_held`], E24 M6 T3c2b2, `MCL-STUB-106`), none for a hero not its own.
+    /// What `player`'s own hero `.0`'s screen reads while the artifact `held` is on its cursor,
+    /// dropped on hero `.1` ([`Host::artifact_held`], E24 M6 T3c2b2, `MCL-STUB-106`; the
+    /// meeting's since E24 M6 T4b4), none for a hero not its own.
     #[must_use]
-    pub fn artifact_held(&self, player: PlayerId, hero: u16, held: &Held) -> Option<Read> {
-        self.host.artifact_held(player, hero, held)
+    pub fn artifact_held(&self, player: PlayerId, heroes: (u16, u16), held: &Held) -> Option<Read> {
+        self.host.artifact_held(player, heroes, held)
     }
 
     /// `player`'s hero screens' combinations now `combinations` ([`Seat::combinations`], E24 M6
@@ -1647,7 +1648,7 @@ pub(crate) mod tests {
             place: ArtifactPlace::Backpack { index: 0 },
             at: None,
         };
-        let read = hot.artifact_held(red, ours, &held).unwrap();
+        let read = hot.artifact_held(red, (ours, ours), &held).unwrap();
         let details = |view: &GameObservation| {
             let info = view.heroes.iter().find(|h| h.id == ours).unwrap();
             info.details.clone().unwrap()
@@ -1666,12 +1667,117 @@ pub(crate) mod tests {
         let view = observe(hot.state(), &rules, Viewer::Player(red));
         assert_eq!(details(&view).worn[usize::from(position)], Some(necklace));
         // Another player's hero, a place with nothing: no reads.
-        assert_eq!(hot.artifact_held(blue, ours, &held), None);
-        assert_eq!(hot.artifact_held(red, ours, &held), None);
+        assert_eq!(hot.artifact_held(blue, (ours, ours), &held), None);
+        assert_eq!(hot.artifact_held(red, (ours, ours), &held), None);
         // The seat keeps its player's combinations alone.
         hot.remember(red, BTreeSet::from([136]));
         assert_eq!(hot.seat(red).unwrap().combinations, BTreeSet::from([136]));
         assert!(hot.seat(blue).unwrap().combinations.is_empty());
+    }
+
+    #[test]
+    fn a_held_artifact_s_reads_dropped_on_another_hero_are_the_meeting_s() {
+        // E24 M6 T4b4 (design-m6 §6.20, MCL-STUB-106): an artifact held off the player's hero and
+        // dropped on another: that hero's positions, backpack and the place it goes when given;
+        // an ally's hero only while the player's meeting with it is open (its facts in the view,
+        // E24 M6 T4b3a), and never off another player's hero.
+        use h3_protocol::wire::game::{Answer, ArtifactPlace};
+        let rules = h3_battle_client::maps::rules().unwrap();
+        // Red's Knight carrying the Necklace of Ocean Guidance (71) and the Skull Helmet (20),
+        // Red's Cleric beside it, Blue's Ranger below the Knight on Red's team, Tan's hero of
+        // another team far off (TRAPS: a team alone wins at once).
+        let map = "size = 36\nterrain = \"grass\"\nheroes = [{ at = [10, 10], class = 0, \
+            backpack = [71, 20] }, { at = [11, 10], class = 1 }, { at = [10, 11], owner = 1, \
+            class = 2 }, { at = [32, 32], owner = 2, class = 9 }]\nteams = [0, 0, 1, 2, 3, 4, \
+            5, 6]\nteams_in_map = true\nview = [0, 0, 0]\n";
+        let file = MapFile::new("meeting-held", map);
+        let game = begin(&file.0, None, (4, UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let red = PlayerId::new(0);
+        let at = |hot: &HotSeat<'_>, x: u16, y: u16| {
+            let view = hot.seat(red).unwrap().view.as_ref().unwrap();
+            let h = view.adventure.heroes.iter();
+            h.clone()
+                .find(|h| (h.pos.x, h.pos.y) == (x, y))
+                .map(|h| (h.id, h.pos))
+                .unwrap()
+        };
+        let ((knight, _), (cleric, _), (ranger, below)) =
+            (at(&hot, 10, 10), at(&hot, 11, 10), at(&hot, 10, 11));
+        let carried = |artifact: u32, index: u16| Held {
+            artifact,
+            spell: None,
+            place: ArtifactPlace::Backpack { index },
+            at: None,
+        };
+        let held = carried(71, 0);
+        let neck = |read: &Read| {
+            let ArtifactPlace::Worn { position } = read.back else {
+                panic!("given to the backpack: {:?}", read.back);
+            };
+            assert!(read.takes.contains(&position));
+            assert_eq!(read.refusal, None);
+            position
+        };
+        // Dropped on the Cleric: its neck takes it, the view the Knight's without it.
+        let read = hot.artifact_held(red, (knight, cleric), &held).unwrap();
+        let worn = neck(&read);
+        let info = read.view.heroes.iter().find(|h| h.id == knight).unwrap();
+        assert_eq!(info.details.as_ref().unwrap().backpack.len(), 1);
+        // The ally's hero before the meeting: its facts are not Red's.
+        assert_eq!(hot.artifact_held(red, (knight, ranger), &held), None);
+        // The Knight steps onto it: the meeting, and the reads of the ally's hero dropped on.
+        let step = GameCommand::Adventure {
+            command: AdventureCommand::MoveHero {
+                hero: knight,
+                path: vec![below],
+            },
+        };
+        assert_eq!(hot.play(red, step).unwrap(), None);
+        let decision = hot
+            .seat(red)
+            .unwrap()
+            .view
+            .as_ref()
+            .unwrap()
+            .decision
+            .clone();
+        assert_eq!(
+            decision,
+            Some(Decision::Meeting {
+                heroes: [knight, ranger]
+            })
+        );
+        let read = hot.artifact_held(red, (knight, ranger), &held).unwrap();
+        assert_eq!(neck(&read), worn);
+        // Never off the ally's hero, its facts shown or not.
+        let its = Held {
+            place: ArtifactPlace::Worn { position: 16 },
+            ..held
+        };
+        assert_eq!(hot.artifact_held(red, (ranger, knight), &its), None);
+        // The gift plays: the necklace on the ally's neck.
+        let gift = crate::held::give_back_to((knight, ranger), &held, read.back).unwrap();
+        assert_eq!(hot.play(red, gift).unwrap(), None);
+        let view = observe(hot.state(), &rules, Viewer::Player(red));
+        let details = |id: u16| {
+            let info = view.heroes.iter().find(|h| h.id == id).unwrap();
+            info.details.clone().unwrap()
+        };
+        assert_eq!(details(knight).backpack.len(), 1);
+        assert_eq!(
+            details(ranger).worn[usize::from(worn)].map(|a| a.artifact),
+            Some(71)
+        );
+        // Closed: the ally's hero is not dropped on any more, the Knight's own still are.
+        let close = GameCommand::Answer {
+            answer: Answer::Close {},
+        };
+        assert_eq!(hot.play(red, close).unwrap(), None);
+        let helmet = carried(20, 0);
+        assert_eq!(hot.artifact_held(red, (knight, ranger), &helmet), None);
+        let read = hot.artifact_held(red, (knight, cleric), &helmet).unwrap();
+        assert!(matches!(read.back, ArtifactPlace::Worn { .. }));
     }
 
     #[test]

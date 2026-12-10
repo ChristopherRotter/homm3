@@ -557,7 +557,7 @@ fn the_hash_sees_the_quests_and_their_state() {
 
 /// [`setup_of`] with these quest objects after a wandering monster at (7, 1) (object 0) and a
 /// Prison at (10, 0) (object 1) holding hero 3.
-fn with_targets(rules: &Rules, quests: Vec<ObjectSetup>) -> AdventureSetup {
+pub(super) fn with_targets(rules: &Rules, quests: Vec<ObjectSetup>) -> AdventureSetup {
     let mut objects = vec![
         monster(rules),
         object(rules, 10, "t:prison", Holds::Nothing),

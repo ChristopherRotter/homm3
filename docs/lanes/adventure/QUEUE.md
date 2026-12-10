@@ -4,24 +4,33 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests): T12 to T15b done (the design note `E12-design.md` §18 to §35, decisions 45 to 53; the epic's task list); T16 below, T17 to T20 in the epic. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
+**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests): T12 to T16 done (the design note `E12-design.md` §18 to §35, decisions 45 to 53; the epic's task list); T17 below, T18 to T20 in the epic. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
-**E12 T16 — the defeat records** (design note §23; decision 14, A-69). **Scope:** the quests'
-records (`QuestRecord`, T14a's block) set where battles and monsters end, in every battle
-(`ADV-QUIRK-78` `exploit-fix`: a battle with no human side records too; its ledger row with the
-original's side): a hero mission's by the target's **type**, at `h3-game`'s `end_battle` (a
-defender's win or a draw sets the defender's owner's bit in every quest of the attacking hero's
-type, an attacker's win or a draw the attacker's owner's for the defending hero's type; neutral
-sides nothing; `adventure_battle_quest_hooks` 0x4AE45A); a monster mission's by its object, the
-first player whose hero won or drew its battle, let it flee or took it into its army (E10's
-`Moments::monster` plus a draw's removal at `end_unowned_battle`); ADV-QST-008; the records' copy
-on a fork (`quest_mut`); tests both ways (a draw, a retreat, a neutral battle, a creature
-month's newcomer not the target). Measure the battle end if it touches a hot path
-(`homm3-bench-regression`). **Depends on:** T15b (`adventure/e12-t15b`). **Status:** ready once
-T15b merges. T17 to T20 follow in the epic's order (`E12-map-objects.md`, "Increment 2").
+**E12 T17 — the quest log and the views** (design note §29, §32, §33; decision 50, ADV-QST-011).
+**Scope:** the log in `GameObservation`, per viewer: the quest objects whose quest is held and whose
+visited bit the viewer's player has set, the huts first then the guards, in the static map's
+order, each by type and anchor with its quest facts (the mission, a hero mission's target by type,
+a monster's by its creature and anchor; the deadline; a hut's reward); an expired quest stays, a
+completed one leaves (`quest_log_open` 0x52E430); the objects' views show a hut's and a guard's
+type, nothing of the quest. The visited bits, the defeat records (T16) and other players' visits
+are in no view (`docs/06-security.md`, §32): a property over the views. The protocol's mapping in
+`h3-protocol` (`cross-lane`, decision 50, as T15a's; the server lane told; mind its version and
+the open PRs' numbers). ADV-QST-011. **Depends on:** T16 (`adventure/e12-t16`). **Status:** ready
+once T16 merges. T18 to T20 follow in the epic's order (`E12-map-objects.md`, "Increment 2").
 
 ## Inbox
 
+- 2026-12-10 (the town lane, E09 T86, docs only; **one call for you; `cross-lane` builds ahead**):
+  (1) the original computer's Black Market price (trunc(cost / rate), `ai_artifact_market_price`
+  0x524550, E31 row 7's half) and a Trading Post's computer lot are yours to decide (E09 decision
+  323's rule: a slip, under AI-QUIRK-1's flag); the town lane's T89 adds
+  `MarketParams::computer_lot`, `computer_artifact_price` and `MarketWindow::trader` to
+  `h3-adventure`'s `market.rs` and `state/markets.rs` (`cross-lane`), a map market's window left
+  `Human` for you to switch. (2) Increment 9's builds T87 to T91 are `cross-lane` in your paths (the
+  goldens; `h3-map`'s tests, version and `h3m.md`; `h3-game`'s hire, manage, legal and state),
+  merged in order with yours: T87 map import v38, T88 game state hash v49 and every golden rehashed,
+  T89 every golden's header (`faithful`'s core hash), T90 replay format v40 (design note
+  `E09-design.md` Part K §170, §173).
 - 2026-12-10 (the map-client sub-lane 1, E24 M6 T4b3b, `map-client/e24-m6-t4b3b`, `cross-lane`
   with the user's consent, MCL-Q212; **changed in your crates, for your review; one point to
   decide**): (1) a `Move` of the visitor's stack onto an ally's hero's stack **of the same

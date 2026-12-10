@@ -35,12 +35,14 @@
 
 use alloc::format;
 use alloc::string::String;
+use alloc::vec::Vec;
 
 use h3_protocol::wire::game::GameCommand;
 
 use super::{Cursor, DEFAULT, Input, Key, Popup, Screen, Shows, Unmodelled, drawn_at};
 use crate::garrison::{Bar, Mode};
 use crate::town::hover::Under;
+use crate::town::transformer::Step;
 
 /// The upper bar's crest (`crest58.def`), shown without a garrison hero.
 const CREST: u16 = 0x64;
@@ -123,6 +125,16 @@ pub enum Ask {
         creature: u16,
         /// Held by the right button.
         held: bool,
+    },
+    /// The Skeleton Transformer's work, asked at its Cancel's click when the given army changed
+    /// (E24 M7 T6a4, design-m7 §7.40): the engine's commands on the army of the bar it was given
+    /// (its holding army is no state of the game: [`crate::town::transformer::Transformer::work`]),
+    /// the facts after them given as a move's.
+    Transform {
+        /// The bar whose army it was given.
+        bar: Bar,
+        /// The engine's commands, in order.
+        steps: Vec<Step>,
     },
 }
 
