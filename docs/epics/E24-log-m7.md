@@ -1023,3 +1023,21 @@ seeded draw; the kept part stands).
   draws).
 - **Checked:** `h3-map-view`'s tests (the new module at 100 %), `clients/scripts/check.sh`, the
   scoped verify.
+
+### M7 T6b4 — the Thieves' Guild in play (2026-12-10)
+
+On `map-client/e24-m7-t6b4` (from `master` after T6b3's #1618 and E09 T88's #1621), taken whole by
+the user (offered cut: the Den's window with a skill's description against the own column's held
+screens). The originals staged from the user's machine at the start.
+
+- **Built** (design §7.44): the Den's visit told by its events (`engine::visits::Told::Thieves`,
+  `visits::thieves`), ADVEVENT 142's box (`finds::DEN`, `map.find.den`), the window asked at its
+  close (`Loop::thieves_asked`, `close_thieves`, `Found::thieves`, `Hosted::thieves`; the replay's
+  too) and hosted over the map (`h3_map_client::thieves_play`: the facts from the guild and the
+  view, the hover, Exit, the right presses held: a skill's description, the own hero's screen, the
+  own creature's dialog; no hover while the right button is down); `town_play::kingdom_bar`
+  factored out; `thieves_window`'s `creature_at` moved to `thieves_play`; `h3play.py`'s `rdown`,
+  `rup`.
+- **Played:** `town-thieves.window.txt` on `den-four`: 47 of 47 frames, 48 of 48 changes.
+- **Checked:** `h3-map-view`'s and `h3-map-client`'s tests, `test_h3play`, `h3map.py drawn`,
+  `town-smith` and `town-build` again, `clients/scripts/check.sh`, the scoped verify.

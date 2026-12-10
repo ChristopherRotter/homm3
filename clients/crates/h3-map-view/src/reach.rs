@@ -60,7 +60,7 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use h3_map::model::Pos;
-use h3_protocol::wire::game::{Moves, Pos as WirePos};
+use h3_protocol::wire::game::{Moves, Pos as WirePos, ThievesGuild};
 use h3_ui::message::MessageBox;
 
 use crate::finds::HeroShown;
@@ -188,6 +188,10 @@ pub struct Hosted {
     /// the selected hero's slot and the selected hero clicked on the map ask it
     /// ([`crate::timeline::Loop::hero_asked`]); not taken, the hero screen's notice, as before.
     pub heroes: bool,
+    /// The host takes the Thieves' Guild's window (E24 M7 T6b4, design-m7 §7.44: play's window
+    /// hosts it): a Den of Thieves' visit asks it after its box
+    /// ([`crate::timeline::Loop::thieves_asked`]); not taken, the box alone, as before.
+    pub thieves: bool,
     /// The input on every turn not the viewer's (E24 M8 T5b2c1, design-m8 §8.22, §8.24): a
     /// server's view, whose other players' turns (a computer's too: the server plays them all)
     /// take the map's own input as the original's network game takes it on the machines that do
@@ -407,6 +411,17 @@ pub struct TownAsked {
     pub at: u32,
     /// What opened it.
     pub opened: TownOpened,
+}
+
+/// The Thieves' Guild's window asked of the host (E24 M7 T6b4, design-m7 §7.44,
+/// `crate::timeline::Loop::thieves_asked`): its millisecond (the Den's box's close) and the guild
+/// the visit told (`crate::engine::visits::thieves`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ThievesAsked {
+    /// The millisecond it was asked at.
+    pub at: u32,
+    /// The guild.
+    pub guild: Arc<ThievesGuild>,
 }
 
 /// A question's answer the loop lacks, asked of the host (E24 M5 T4b): the millisecond of the

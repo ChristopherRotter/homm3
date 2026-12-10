@@ -156,7 +156,7 @@ use crate::panels;
 use crate::picks::Picks;
 use crate::reach::{
     AnswerAsked, AnswerKey, BattleAsked, Closing, Fought, HeroAsked, Hosted, LevelAsked, Pick,
-    Reach, RevisitAsked, Stand, TownAfter, TownAsked, TownOpened, WalkAsked,
+    Reach, RevisitAsked, Stand, ThievesAsked, TownAfter, TownAsked, TownOpened, WalkAsked,
 };
 use crate::scene::ViewAt;
 use crate::sequence::{DEFAULT_COMPUTER_SPEED, DEFAULT_HERO_SPEED, DEFAULT_SCROLL_SPEED};
@@ -1292,6 +1292,10 @@ pub struct Found {
     /// asked of it at the walk's end ([`TownOpened::Entered`]) in place of [`Found::first`]'s
     /// notice, the visit's end after its close.
     pub town: Option<usize>,
+    /// A Den of Thieves' guild as its visit told it (E24 M7 T6b4, design-m7 §7.44): with a host
+    /// that takes its window ([`Hosted::thieves`]) the window asked of it at its box's close
+    /// ([`Loop::thieves_asked`]), the visit's end after the window's close.
+    pub thieves: Option<Arc<h3_protocol::wire::game::ThievesGuild>>,
 }
 
 impl Found {
@@ -2240,8 +2244,11 @@ pub struct Loop {
     /// The hero screen asked of the host (E24 M6 T3c1b: [`Hosted::heroes`]); none since
     /// [`Loop::close_hero`].
     hero_asked: Option<HeroAsked>,
-    /// A hero's entry's town screen (E24 M7 T3a2): its ask's millisecond and the find whose visit
-    /// ends at its close ([`Loop::dialog_gone`]).
+    /// The Thieves' Guild's window asked of the host (E24 M7 T6b4: [`Hosted::thieves`]); none
+    /// since [`Loop::close_thieves`].
+    thieves_asked: Option<ThievesAsked>,
+    /// A hero's entry's town screen (E24 M7 T3a2), since E24 M7 T6b4 a Den of Thieves' window: its
+    /// ask's millisecond and the find whose visit ends at its close ([`Loop::dialog_gone`]).
     entered: Option<(u32, usize)>,
     /// The message box open over the map (E24 M4 T1a), and the boxes waiting to open as it closes
     /// (E24 M4 T2a2: the days left's, then the week's).
@@ -3023,6 +3030,7 @@ impl Loop {
             dialog_asked: None,
             town_asked: None,
             hero_asked: None,
+            thieves_asked: None,
             entered: None,
             boxed: None,
             waiting: VecDeque::new(),
@@ -3314,6 +3322,23 @@ impl Loop {
         }
     }
 
+    /// The Thieves' Guild's window asked of the host (E24 M7 T6b4, design-m7 §7.44): in play with
+    /// [`Hosted::thieves`], at a Den of Thieves' box's close; the map under it runs the tick alone
+    /// until [`Loop::close_thieves`].
+    #[must_use]
+    pub const fn thieves_asked(&self) -> Option<&ThievesAsked> {
+        self.thieves_asked.as_ref()
+    }
+
+    /// The Thieves' Guild's window asked at `t` closed by the host (E24 M7 T6b4): as the town
+    /// screen's ([`Loop::close_town`]), the Den's visit ending at its close.
+    pub fn close_thieves(&mut self, t: u32, closing: Option<Closing>) {
+        self.hosted_closed(t, closing);
+        if self.thieves_asked.as_ref().is_some_and(|a| a.at == t) {
+            self.thieves_asked = None;
+        }
+    }
+
     /// A hosted dialog or screen asked at `t` listed as closed by the host, with its close.
     fn hosted_closed(&mut self, t: u32, closing: Option<Closing>) {
         if let Some(host) = &mut self.host {
@@ -3334,6 +3359,7 @@ impl Loop {
             // entry asks it inside its walk's end, whose idle step at that millisecond runs).
             || self.town_asked.is_some_and(|a| a.at < t)
             || self.hero_asked.is_some_and(|a| a.at < t)
+            || self.thieves_asked.as_ref().is_some_and(|a| a.at < t)
             || self.window_open
             || self.host.as_ref().is_some_and(|h| {
                 h.closes
@@ -5928,6 +5954,20 @@ impl Loop {
         if let Some((next, shows)) = found.first.get(k + 1) {
             self.gain(*shows);
             self.open_box(Arc::clone(next), Told::Found(i, k + 1));
+            return Ok(());
+        }
+        // A Den of Thieves' window after its box (E24 M7 T6b4, design-m7 §7.44; `visit_object`'s
+        // case 97): with a host that takes it asked (none where the host closed it already), its
+        // close the visit's end ([`Loop::dialog_gone`]).
+        if let (Some(guild), Some(host)) =
+            (&found.thieves, self.host.as_ref().filter(|h| h.thieves))
+        {
+            if !host.closed.contains(&t) {
+                let guild = Arc::clone(guild);
+                self.thieves_asked
+                    .get_or_insert(ThievesAsked { at: t, guild });
+            }
+            self.entered = Some((t, i));
             return Ok(());
         }
         self.found_done(t, i, found)

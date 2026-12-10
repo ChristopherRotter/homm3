@@ -2602,6 +2602,7 @@ impl<'a> Painter<'a> {
                                 walk: None,
                                 levels: Vec::new(),
                                 town: None,
+                                thieves: None,
                             });
                             continue;
                         }
@@ -2670,6 +2671,7 @@ impl<'a> Painter<'a> {
                         walk: None,
                         levels: Vec::new(),
                         town: None,
+                        thieves: None,
                     });
                 }
             }
@@ -2776,6 +2778,7 @@ impl<'a> Painter<'a> {
                     .map(|l| self.record_level(l, open.is_some()))
                     .collect::<Result<Vec<_>, String>>()?,
                 town: None,
+                thieves: None,
             };
             match told {
                 // A savage monster fought at once (E24 M4 T5b2, design §5.21): visited from
@@ -3046,6 +3049,17 @@ impl<'a> Painter<'a> {
                     found.first = vec![(self.told(&said)?, Gain::default())];
                     found.town = (notice == Notice::Town).then_some(o);
                 }
+                // A Den of Thieves' guild (E24 M7 T6b4, design-m7 §7.44; `visit_object`'s case
+                // 97): ADVEVENT 142's box (style 1, no picture), then the guild's window where the
+                // host takes it (`Found::thieves`), every visit alike.
+                Visited::Thieves(guild) => {
+                    let said = Told {
+                        text: texts.text(finds::DEN, &Args::new()),
+                        pictures: Vec::new(),
+                    };
+                    found.first = vec![(self.told(&said)?, Gain::default())];
+                    found.thieves = Some(Arc::new(guild));
+                }
             }
             // What the visit tells the mouse-over of its object (E24 M5 T10d, `MCL-STUB-23`
             // narrowed): its mark and kind at its boxes' close; none for a hero placed on no
@@ -3267,6 +3281,7 @@ impl<'a> Painter<'a> {
             walk: None,
             levels: Vec::new(),
             town: None,
+            thieves: None,
         }))
     }
 
@@ -3399,6 +3414,7 @@ impl<'a> Painter<'a> {
                 walk: None,
                 levels: Vec::new(),
                 town: None,
+                thieves: None,
             }));
         }
         Ok(Some(Found {
@@ -3419,6 +3435,7 @@ impl<'a> Painter<'a> {
             walk: None,
             levels: Vec::new(),
             town: None,
+            thieves: None,
         }))
     }
 

@@ -758,6 +758,9 @@ fn the_class_comes_from_the_kind() {
         ("t:factory", Class::WarMachineFactory),
         ("t:prison", Class::Prison),
         ("t:market_of_time", Class::Other),
+        // E12 T18b: the Seer's Hut its class (83), the Quest Guard's (215) past the switch.
+        ("t:seer", Class::SeerHut),
+        ("t:quest_guard", Class::Other),
     ];
     for (k, expected) in pairs {
         assert_eq!(class(k), expected, "{k}");
