@@ -694,6 +694,10 @@ where
         Ok(Ended::Again)
     }
 
+    fn waits(&self) -> bool {
+        self.waits
+    }
+
     fn tick(&mut self, now: u64) -> Result<bool, String> {
         let at = self.kept.clock(now);
         // A server's frames read at each pass (E24 M8 T5a): its clock and the others' moves.
@@ -1423,9 +1427,11 @@ pub(crate) fn online_in_window(
 
 /// The seat of a server's game `online` played in the host's window and on its sound with the
 /// window's `options` (E24 M8 T5a, design-m8 §8.19), the host's dialogs lent: its frames waited
-/// for headless until the seat's turn, then its view set up from its whole record and kept through
-/// the other players' turns (End Turn waits for the viewer's next, the others' turns then played
-/// as a computer's), until the game ends or the window closes; the view's report (headed by its
+/// for headless until the seat's first observation (E24 M8 T5b2a, design-m8 §8.23: before, until
+/// its turn), then its view set up from its whole record and kept through the other players' turns
+/// (a seat joined in another player's turn waits through it from the view's start, its record
+/// starting in it; End Turn waits for the viewer's next, the others' turns then played as a
+/// computer's), until the game ends or the window closes; the view's report (headed by its
 /// colour), whether its check held and how play ended.
 ///
 /// # Errors
@@ -1439,19 +1445,14 @@ pub(crate) fn online_viewed(
 ) -> Result<(Vec<String>, bool, End), String> {
     let player = online.host().player();
     let mut lines = Vec::new();
-    loop {
-        online.listen()?;
-        if online.result().is_some() {
-            let (line, end) = without_turn(online, Some(player));
-            lines.push(line);
-            return Ok((lines, true, end));
-        }
-        if online.turn() == Some(player) {
-            break;
-        }
-        online.host().wait(crate::remote::SILENCE)?;
+    if let Some((line, end)) = view_due(online, player)? {
+        lines.push(line);
+        return Ok((lines, true, end));
     }
     let colour = online.seat(player).map_or(player.raw(), |s| s.colour);
+    // Joined in another player's turn (E24 M8 T5b2a): the view waits through it from its start.
+    let waits = online.turn() != Some(player);
+    let told = online.seat(player).map_or(0, hot_seat::Seat::told);
     let mut kept = Kept {
         settings: dialogs.as_deref().map(Dialogs::settings),
         ..Kept::default()
@@ -1472,8 +1473,8 @@ pub(crate) fn online_viewed(
         seated: None,
         limit: None,
         kept: &mut kept,
-        waits: false,
-        told: 0,
+        waits,
+        told,
     };
     let host = Host::Lent {
         window: &mut *window,
@@ -1493,6 +1494,42 @@ pub(crate) fn online_viewed(
         return Ok((lines, ok, end));
     }
     Ok((lines, ok, end))
+}
+
+/// The frames of `online` waited for headless until its seat `player` can open its view (E24 M8
+/// T5b2a, design-m8 §8.23: [`view_opens`]); the game's end before that its result's line and how
+/// play ended.
+///
+/// # Errors
+/// The connection dropped or went silent; a frame does not fold.
+fn view_due(
+    online: &mut crate::remote::Online,
+    player: PlayerId,
+) -> Result<Option<(String, End)>, String> {
+    loop {
+        online.listen()?;
+        if online.result().is_some() {
+            return Ok(Some(without_turn(online, Some(player))));
+        }
+        let view = online.seat(player).and_then(|s| s.view.as_ref());
+        if view_opens(view, online.turn() == Some(player), player) {
+            return Ok(None);
+        }
+        online.host().wait(crate::remote::SILENCE)?;
+    }
+}
+
+/// Whether a server's seat `player` with its observation `view` opens its view (E24 M8 T5b2a,
+/// design-m8 §8.23): once the game runs (a player acting in it), in another player's turn at once
+/// (the view waits through it), in its own once its turn came (`in_turn`: its `GameTurn` told,
+/// as T5a waited for), never before the game started (a creator's seat before the others joined).
+fn view_opens(view: Option<&GameObservation>, in_turn: bool, player: PlayerId) -> bool {
+    let acting = view.and_then(|v| v.players.iter().position(|p| p.acting));
+    match acting {
+        Some(p) if p == player.index() => in_turn,
+        Some(_) => true,
+        None => false,
+    }
 }
 
 /// `turns` End Turns of the humans in turn through `hot`, headless (E24 M5 T3a): a line for the
@@ -2310,6 +2347,94 @@ pub(crate) mod tests {
         assert!(viewed.tick(2_100).unwrap() && !viewed.first_day());
         assert_eq!(viewed.view().map(|v| v.day), Some(2));
         assert!(viewed.record().is_ok());
+    }
+
+    #[test]
+    fn a_seat_joined_in_another_s_turn_opens_its_view_at_once() {
+        use crate::remote::tests::{rules as host_rules, seated_pair};
+        use crate::window::Session as _;
+        use h3_map_view::art::told::ToldArt;
+        let (mut red_seat, blue) = seated_pair("joined");
+        let mut online = blue.seated();
+        let rules = host_rules();
+        let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
+        // Blue's view due in Red's turn (E24 M8 T5b2a); Red's only once its turn is told, never
+        // before the game runs.
+        assert!(view_due(&mut online, blue).unwrap().is_none());
+        assert_ne!(online.turn(), Some(blue));
+        let view = online.seat(blue).unwrap().view.clone().unwrap();
+        assert!(view_opens(Some(&view), false, blue));
+        assert!(view_opens(Some(&view), true, red));
+        assert!(!view_opens(Some(&view), false, red));
+        let mut before = view.clone();
+        before.players.iter_mut().for_each(|p| p.acting = false);
+        assert!(!view_opens(Some(&before), false, blue) && !view_opens(None, true, red));
+        let map = PathBuf::from("game 1");
+        let mut kept = Kept::default();
+        let told = online.seat(blue).unwrap().told();
+        let mut viewed = Viewed {
+            shown: online.seat(blue).unwrap().turns(),
+            hot: &mut online,
+            game: None,
+            dialogs: None,
+            map: &map,
+            rules: &rules,
+            player: blue,
+            colour: 1,
+            from: None,
+            left: None,
+            ran_out: None,
+            read: false,
+            seated: None,
+            limit: None,
+            kept: &mut kept,
+            waits: true,
+            told,
+        };
+        // Its record starts in Red's turn, open: the view's start plays it at once.
+        let (record, live) = viewed.record().unwrap();
+        let loaded = engine::live(record, &rules, live).unwrap();
+        let told = ToldArt::of(&loaded.first().unwrap().adventure).unwrap();
+        let played = engine::played(&loaded, engine::Art::Told(&told), &rules, &[]).unwrap();
+        assert!(played.waits);
+        assert_eq!(played.turns.len(), 1);
+        assert!(viewed.waits() && viewed.first_day());
+        assert!(viewed.tick(0).unwrap());
+        assert_eq!(viewed.waited(100).unwrap(), Ended::Waits);
+        // Red's End Turn: Blue's first turn comes in its view, in place.
+        assert_eq!(red_seat.play(red, GameCommand::EndTurn {}), Ok(None));
+        let mut waited = Ended::Waits;
+        for _ in 0..500 {
+            waited = viewed.waited(1_000).unwrap();
+            if waited == Ended::Again {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert_eq!(waited, Ended::Again);
+        assert!(!viewed.waits() && viewed.tick(1_100).unwrap());
+        assert_eq!(viewed.view().map(|v| v.day), Some(1));
+        // Blue's walk: its seat's next turn known once the walk is played (its `GameTurn` after
+        // the events), so the view's turn runs on.
+        let hero = viewed.view().unwrap().hero_list[0];
+        let mut moves = None;
+        for _ in 0..500 {
+            moves = viewed.moves(hero).unwrap();
+            if moves.is_some() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        let moves = moves.flatten().unwrap();
+        let path = moves
+            .tiles()
+            .iter()
+            .find_map(|&(p, _)| moves.path(p).filter(|path| !path.is_empty()))
+            .unwrap();
+        assert_eq!(viewed.walk(1_200, hero, path).unwrap(), None);
+        assert!(viewed.hot.seat(blue).unwrap().legal.is_some());
+        assert!(viewed.tick(1_300).unwrap());
+        assert_eq!(viewed.end_turn(1_400).unwrap(), Ended::Waits);
     }
 
     #[test]
