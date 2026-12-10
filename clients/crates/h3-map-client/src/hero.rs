@@ -24,6 +24,11 @@
 //! played at the answer; while a drop's question shows the hero's artifacts are printed with its
 //! move applied to a copy (the original's hero wears the artifact then). Each run begins with no
 //! combination asked (a new game's player record).
+//! Since E24 M6 T5c1 (§6.21) a click on the worn Spell Book opens the spell book over the screen
+//! (`h3_map_view::hero::Open::with_spell_book`: the kind 2, its facts the engine's,
+//! `crate::book::facts`), the inputs after it the book's until it closes (its keys `key:a`, `c`,
+//! `left`, `right`, `up`, `down` too); while it shows the book's lines are printed after the
+//! screen's (`crate::book::lines`) and its boxes after the screen's.
 //! *Provisional* (the agent's): the hero is on the map, not a town's visitor (the situations put
 //! none in a town).
 
@@ -97,7 +102,8 @@ pub enum Input {
     Key(u8),
 }
 
-/// A key by its name: `enter`, `escape`, or the hotkeys' letters `l`, `t`, `b`, `d`, `q`.
+/// A key by its name: `enter`, `escape`, or the hotkeys' letters `l`, `t`, `b`, `d`, `q`; since
+/// E24 M6 T5c1 the spell book's `a`, `c` and the arrows `left`, `right`, `up`, `down`.
 fn scan(name: &str) -> Option<u8> {
     Some(match name {
         "enter" => edit::RETURN,
@@ -107,6 +113,12 @@ fn scan(name: &str) -> Option<u8> {
         "b" => 0x30,
         "d" => 0x20,
         "q" => 0x10,
+        "a" => 0x1E,
+        "c" => 0x2E,
+        "left" => 0x4B,
+        "right" => 0x4D,
+        "up" => 0x48,
+        "down" => 0x50,
         _ => return None,
     })
 }
@@ -302,6 +314,7 @@ pub(crate) struct Run<'a> {
     portraits: Portraits<'a>,
     hero: u16,
     no_dismiss: bool,
+    book: Option<&'a h3_ui::book::BookLayout>,
     pub(crate) lines: Vec<String>,
 }
 
@@ -322,8 +335,16 @@ impl<'a> Run<'a> {
             portraits,
             hero,
             no_dismiss,
+            book: None,
             lines: Vec::new(),
         }
+    }
+
+    /// The run whose screens' Spell Book opens the spell book laid out by `layout` (E24 M6 T5c1:
+    /// the viewer's `hero`).
+    pub(crate) const fn with_book(mut self, layout: &'a h3_ui::book::BookLayout) -> Self {
+        self.book = Some(layout);
+        self
     }
 
     /// Hero `hero`'s screen as it opens (`hero_screen_show` 0x4E1800), artifacts' moves and all
@@ -404,6 +425,14 @@ impl<'a> Run<'a> {
         loop {
             answer = match answer {
                 Answer::Nothing | Answer::Changed => return Ok(false),
+                Answer::Open(hero::Opening::Book) => {
+                    self.lines.push("opened book".into());
+                    let Some(layout) = self.book else {
+                        return Ok(false);
+                    };
+                    let facts = crate::book::facts(self.begun, self.sources, self.hero, layout);
+                    open.open_book(facts, (layout, texts), 0)
+                }
                 Answer::Open(opening) => {
                     self.lines.push(format!("opened {opening:?}"));
                     let child = hero::child(open, &self.kit, &self.begun.view, opening);
@@ -663,11 +692,14 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         (&sources, kit),
         (&layout.hero, portraits),
         (hero_id, false),
-    );
+    )
+    .with_book(&layout.book);
     let (screen, window) = run.screen(hero_id, None)?;
     let positions = screen.positions;
     let mut lines = facts(&screen);
-    let open = Open::new(window, screen, Memory::new(bugs)).with_artifact_moves();
+    let open = Open::new(window, screen, Memory::new(bugs))
+        .with_artifact_moves()
+        .with_spell_book(h3_ui::book::Memory::new(bugs));
     let shown = play(open, &mut run, &options.inputs)?;
     lines.append(&mut run.lines);
     // The first hero's, the recording's (a kingdom row's press shows another).
@@ -686,6 +718,9 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
             lines.push(format!("box {x} {y} {w} {h}"));
         }
         lines.push(format!("status {}", open.status()));
+        if let Some(book) = open.book() {
+            lines.extend(crate::book::lines(book));
+        }
         shown_at(open.child_mut(), options.shown);
         draws = open
             .draws(&layout.player_palette)
@@ -824,7 +859,7 @@ fn laid_out(
     Ok(laid)
 }
 
-fn write_png(out: &Path, png: &[u8]) -> Result<(), String> {
+pub(crate) fn write_png(out: &Path, png: &[u8]) -> Result<(), String> {
     if let Some(dir) = out.parent() {
         fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
@@ -843,7 +878,8 @@ mod tests {
     fn the_options_parse() {
         let o = Options::parse(&args(
             "s.toml --out o.png --hero 1 --input hover:100,20 --install i --map m --packs p \
-             --input hover:-3,4 --input click:5,6 --input rclick:9,10 --input rpress:7,8",
+             --input hover:-3,4 --input click:5,6 --input rclick:9,10 --input key:a --input key:c \
+             --input key:left --input key:right --input key:up --input key:down --input rpress:7,8",
         ))
         .unwrap();
         assert_eq!(
@@ -860,6 +896,12 @@ mod tests {
                     Input::Hover([-3, 4]),
                     Input::Click([5, 6], false),
                     Input::RightClick([9, 10]),
+                    Input::Key(0x1E),
+                    Input::Key(0x2E),
+                    Input::Key(0x4B),
+                    Input::Key(0x4D),
+                    Input::Key(0x48),
+                    Input::Key(0x50),
                     Input::RightPress([7, 8])
                 ]
             )

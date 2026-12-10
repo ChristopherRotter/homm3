@@ -5,8 +5,8 @@
 use std::process::ExitCode;
 
 use h3_map_client::{
-    army, connect, creature, gate, hall, hero, meeting, play, records, recruit, render, sequences,
-    situation, split, town, town_frames, town_window, window,
+    army, book, connect, creature, gate, hall, hero, meeting, play, records, recruit, render,
+    sequences, situation, split, town, town_frames, town_window, window,
 };
 
 const USAGE: &str = "\
@@ -136,10 +136,26 @@ commands:
           recruit, cancel, amount, card:<i>, left, right, background, or <x>,<y>),
           type:<characters>, key:<backspace|home|end|enter|escape|m>. Open: alone on a black
           screen, the original's profile, its box and what it holds printed; an answer printed.
-  hero <situation.toml> --out <png> [--hero <k>] [--install <dir>] [--map <dir>] [--packs <dir>]
+  hero <situation.toml> --out <png> [--hero <k>] [--input <input>]... [--shown <group>,<frame>]
+       [--pointer <x>,<y>] [--install <dir>] [--map <dir>] [--packs <dir>]
           draws the map's hero screen (E24 M6 T3b1) of Red's hero <k> (default 0) of the
           situation's map begun with the repository's packs, as it opens: alone on a black
-          screen, the original's profile, its box and the facts it shows printed.
+          screen, the original's profile, its box and the facts it shows printed; after the
+          inputs in their order: hover:<x>,<y>, click:<x>,<y>, sclick:<x>,<y> (Shift held),
+          rpress:<x>,<y> (the right button held: last alone), rclick:<x>,<y>, key:<enter|escape|
+          l|t|b|d|q> (since E24 M6 T5c1 a click on the worn Spell Book opens the spell book over
+          the screen, its keys key:<a|c|left|right|up|down> too), the boxes and windows over it
+          printed after its own.
+  book <situation.toml> --out <png> [--hero <k>] [--input <input>]... [--install <dir>]
+       [--map <dir>] [--packs <dir>]
+          draws the map's spell book (E24 M6 T5c1) of Red's hero <k> (default 0) of the
+          situation's map begun with the repository's packs, opened by the cast button (the
+          adventure bookmark; the hero's spells, masteries, costs and damages the engine's),
+          after the inputs in their order (the hero screen's: hover:, click:, rpress: last alone,
+          rclick: at <x>,<y> on the screen; key:<enter|escape|a|c|left|right|up|down>; with the
+          book closed key:c opens it again), the box a press shows over it: alone on a black
+          screen, the original's profile; each opening, close or cast, the book's bookmark, tab,
+          page, places, spell points, status line and boxes printed.
   meeting <situation.toml> --step <up|down|left|right> --out <png> [--hero <k>]
           [--input hover:<x>,<y>]... [--install <dir>] [--map <dir>] [--packs <dir>]
           draws the meeting's exchange screen (E24 M6 T4b1) as it opens: Red's hero <k> (default
@@ -299,6 +315,13 @@ fn main() -> ExitCode {
         },
         Some((command, rest)) if command == "hero" => match hero::Options::parse(rest) {
             Ok(options) => hero::run(&options),
+            Err(message) => {
+                eprintln!("{message}");
+                ExitCode::from(2)
+            }
+        },
+        Some((command, rest)) if command == "book" => match book::Options::parse(rest) {
+            Ok(options) => book::run(&options),
             Err(message) => {
                 eprintln!("{message}");
                 ExitCode::from(2)

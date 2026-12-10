@@ -85,6 +85,9 @@ pub struct AdventureLayout {
     /// The meeting's exchange screen's assets and fonts (E24 M6 T4b1, design §6.16:
     /// `swap_screen_create` 0x5AAA80).
     pub meeting: crate::meeting::MeetingLayout,
+    /// The spell book (E24 M6 T5c1, design-m6 §6.21: `spell_book_dialog` 0x59BDF0, the battle's
+    /// `[book]`), made ready by [`h3_ui::book::BookLayout::checked`].
+    pub book: h3_ui::book::BookLayout,
 }
 
 /// What the panels' logic needs of the dialog's items (E24 M3 T2a, design §4.1).
@@ -224,6 +227,7 @@ impl AdventureLayout {
         layout.status_other = layout.status_other.expanded();
         layout.status_found = layout.status_found.expanded();
         layout.hero_quick_view = layout.hero_quick_view.expanded();
+        layout.book = layout.book.checked()?;
         layout.check()?;
         Ok(layout)
     }

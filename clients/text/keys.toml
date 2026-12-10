@@ -3000,6 +3000,60 @@ original = [{ at = "HELP:459" }]
 id = "book.hint.close"
 original = [{ at = "HELP:460" }]
 
+# The right button's help over the same items (E24 M6 T5c1; `docs/epics/E24-design-m6.md` §6.21:
+# 0x59D076 shows the record's second text in a held box): `Help.txt`'s second column of records 450
+# to 460, the same order.
+[[key]]
+id = "book.help.previous"
+original = [{ at = "HELP:450:1" }]
+
+[[key]]
+id = "book.help.next"
+original = [{ at = "HELP:451:1" }]
+
+[[key]]
+id = "book.help.adventure"
+original = [{ at = "HELP:452:1" }]
+
+[[key]]
+id = "book.help.combat"
+original = [{ at = "HELP:453:1" }]
+
+[[key]]
+id = "book.help.air"
+original = [{ at = "HELP:454:1" }]
+
+[[key]]
+id = "book.help.fire"
+original = [{ at = "HELP:455:1" }]
+
+[[key]]
+id = "book.help.water"
+original = [{ at = "HELP:456:1" }]
+
+[[key]]
+id = "book.help.earth"
+original = [{ at = "HELP:457:1" }]
+
+[[key]]
+id = "book.help.all"
+original = [{ at = "HELP:458:1" }]
+
+[[key]]
+id = "book.help.points"
+original = [{ at = "HELP:459:1" }]
+
+[[key]]
+id = "book.help.close"
+original = [{ at = "HELP:460:1" }]
+
+# A damage spell's damage after its description in a box (E24 M6 T5c1, design-m6 §6.21:
+# `spell_book_text` 0x59BCB3 to 0x59BD3E appends GENRLTXT's record 344 with the damage).
+[[key]]
+id = "book.damage"
+args = { damage = "number" }
+original = [{ at = "GENRLTXT:344", printf = ["damage"] }]
+
 # The message boxes (E17 M5 T4a; design §7.19). Retreat's question (`battle_retreat_button`
 # 0x474FA1: GENRLTXT's record 29); Surrender's (0x4750A0: record 33 with the other side's hero's
 # name and the price) and its refusal when the side cannot pay (0x475119: record 30).

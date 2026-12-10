@@ -1,0 +1,26 @@
+# Ours of each spell book recorded (h3map.py book --record): the digest of the
+# pixels inside its boxes (h3map.creature_digest; the cursor's square masked where
+# the pointer is kept), `<id> <sha256, 16 digits>`.
+cast-door e3b0c44298fc1c14
+close e3b0c44298fc1c14
+combat b408e941c50c5d93
+combat-next 921a6022b0967e59
+combat-text edf69c922a37217e
+combat-text-plain f56d87a3303d10c5
+hint-place 60d662458d1eea2b
+hint-tab 541528e930d9c525
+keys b6872184f12e4a55
+keys-adventure 9155661da682378f
+memory-combat 9bb9c061f38de045
+memory-tab 745d2faed35657d0
+open 9bb9c061f38de045
+refused 0caaa2b03655480f
+rpress-close 9f8b4b6eb93ee291
+rpress-combat c205d3f7bce4199a
+rpress-damage 3dfd4f29c1ff2338
+rpress-next 5e8ae1cd5776e8e4
+rpress-place aa7f807f0d59f030
+rpress-points 652ee8ac32ab5c1f
+rpress-previous fe90b59735261268
+rpress-tab c5d0c6a7ec3f9c53
+tab-fire 745d2faed35657d0

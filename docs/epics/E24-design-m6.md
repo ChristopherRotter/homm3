@@ -1546,3 +1546,40 @@ Book (`hero_screen_proc` 0x4DDE59 to 0x4DDE9D); the cast button's opening was re
   `hero_spell_damage_bonus` 0x4E5760 (no stack) of `power × factor (+0x30) + effect[mastery]
   (+0x34)`, the power the hero's +0x478 as a signed byte held to 99 and to at least 1: the engine's
   `BookSpell::damage` (GAM-SPL-002, v137).
+- **Ours** (*provisional*, the agent's):
+  - **`h3_ui::book`** (common; the battle's behaviour unchanged: `Book::open`, `Book::click`,
+    `Open::new` are kind 0's): `Opener` (`Battle`, `Cast`, `HeroScreen`: kinds 0 to 2) and its
+    `own` bookmark; `Book::opened` (the opening by kind and the memory, the existing `Memory`
+    whose `last` `None` is the new hero's −1), `Book::click_by` (a place on the opener's own
+    bookmark cast or refused, any other described), `Open::opened` and its `opener`,
+    `Open::help` (`Help::Spell` over a place, `Help::Text` of the eleven other items' second
+    texts by id: `book.help.*`, `Help.txt` 450 to 460's column 1), `Open::spell`, `whole_text`
+    (the description, then `book.damage`, GENRLTXT 344 with the damage). The catalogue's keys
+    `book.help.*` and `book.damage`.
+  - **`h3_map_view::book`**: `facts` (the engine's `BookSpell`s as the layout's schools order
+    them: each spell's level, schools and kind the rules', its name and description at the
+    mastery the catalogue's by the spell's handle as its original number, the map's
+    convention; the school masteries the hero's magic skills `<school>_magic`, as
+    `hero_best_school` reads them; the points the view's); `Book` (the open book, its layout, the
+    damages, a box over it: `Over::Told` modal, `Over::Held`), its inputs (`moved`, `press` by
+    either button, `release`, `right_release`, `key` by the scan code `key_of`, the battle's
+    0x59D1B4, `key_up`), `Answer` (`Closed`, `Cast(spell)`, `Open(Told, Style)` for the host to
+    lay out, `give`), `draws`, `boxes`. The boxes are the hero screen's `Told`: GENRLTXT 207 a
+    plain one; a spell's text with the picture (type 9, the spell), centred; the help plain.
+  - **The map's key table**: `Command::Book(book::Key)` in its own `Context::Book`, the battle's
+    names and keys (`book-close` …); used by play from T5c2 (the window's map context never
+    gives it).
+  - **The hero screen** (`hero::Open`): `with_spell_book(memory)` makes the Spell Book's press
+    `Answer::Open(Opening::Book)`, answered by `open_book(facts, …)` (kind 2); while it shows
+    every input is the book's (a press's box comes back as `Opening::Told`, given with `give`),
+    its draws and box after the screen's; `book_memory()` for the host to keep. Without it (play)
+    the press shows nothing (`MCL-STUB-104` narrowed to play).
+  - **The viewer**: `h3-map-view book` (the cast button's book of the situation's hero, the
+    engine's `book_spells` in-process through the wire's `BookSpell`; `key:c` with the book
+    closed opens it again; `cast <spell>` at a cast) and `h3-map-view hero`'s Spell Book
+    (`--input click:` on it; the book's keys `key:a`, `c`, `left`, `right`, `up`, `down`); both
+    print the book's `book`, `places`, `mana` and `book-status` lines. The layout's `[book]` the
+    battle's copied into `clients/map/layouts/adventure.toml` (`AdventureLayout::book`).
+  - **The harness**: `h3map.py book` (`map/book/set.toml`, C pressed on the map); the hero set's
+    entries `book-*`; the book shown while its vtable is the topmost dialog's or the one under it
+    (+0xC); its places (+0x7C) and a cast's answer (+0x38) compared.

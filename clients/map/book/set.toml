@@ -1,0 +1,179 @@
+# The spell book on the map opened by the cast button (E24 M6 T5c1, `map-client-sub1`;
+# docs/epics/E24-design-m6.md §6.21; the runbook's "The spell book on the map"): `h3map.py book`'s
+# recordings. Each: `id`; `situation`, a file of this folder; `hero`, Red's hero by its place in
+# the hero list (default 0); `inputs` after C opened the book (`hover:`, `click:`, `rpress:` last
+# alone, `rclick:` at a point from the book's corner (90, 2); `key:<enter|escape|a|c|left|right|
+# up|down>`); `pointer` "keep" (the last point, its cursor's square masked) or "park" (the
+# default); `differing`, the pixels inside the boxes that differ from ours; `why`.
+#
+# The places from the book's corner (column c, row r of a page, its icon's centre): the left
+# page's (156 + 86c, 121 + 96r), the right's (372 + 86c, 121 + 96r); the tabs (564, 108) air,
+# (564, 166) earth, (564, 226) fire, (564, 289) water, (564, 350) all; the bookmarks (237, 427)
+# combat and (370, 425) adventure; the spell points (435, 427); the close (495, 428); the corners
+# (113, 96) previous and (501, 90) next. `book-caster`'s adventure page: Summon Boat, View Earth,
+# Visions, Town Portal, Dimension Door, Fly; its combat pages: Haste, Magic Arrow, Bless, Shield,
+# Lightning Bolt, Protection from Air, Ice Bolt, Death Ripple, Air Shield, Fireball, Frost Ring,
+# Chain Lightning; then Implosion, Inferno, Meteor Shower, Armageddon. `book-poor` the same with 10
+# spell points.
+
+[[book]]
+id = "open"
+situation = "book-caster"
+differing = 0
+why = "A new hero's book from the cast button: the adventure bookmark, all schools, page 0."
+
+[[book]]
+id = "hint-place"
+situation = "book-caster"
+inputs = ["hover:242,313"]
+pointer = "keep"
+differing = 0
+why = "A place's hint: Fly's description's first line and its level."
+
+[[book]]
+id = "hint-tab"
+situation = "book-caster"
+inputs = ["hover:564,226"]
+pointer = "keep"
+differing = 0
+why = "The fire tab's hint (Help.txt's record)."
+
+[[book]]
+id = "tab-fire"
+situation = "book-caster"
+inputs = ["click:564,226"]
+differing = 0
+why = "The fire tab: its emblem over places 0 and 1, the adventure spells of fire alone."
+
+[[book]]
+id = "combat"
+situation = "book-caster"
+inputs = ["click:237,427"]
+differing = 0
+why = "The combat bookmark: Magic Arrow under fire's ribbon (hero_best_school), the greyed above 20 points."
+
+[[book]]
+id = "combat-next"
+situation = "book-caster"
+inputs = ["click:237,427", "click:501,90"]
+differing = 0
+why = "The combat spells' second page: the previous corner, no next one."
+
+[[book]]
+id = "keys"
+situation = "book-caster"
+inputs = ["key:c", "key:right", "key:left", "key:down"]
+differing = 0
+why = "C the combat bookmark, the arrows a page there and back, Down the tab below all schools (air)."
+
+[[book]]
+id = "keys-adventure"
+situation = "book-caster"
+inputs = ["key:c", "key:up", "key:a"]
+differing = 0
+why = "Up from all schools the water tab, A the adventure bookmark again on it."
+
+[[book]]
+id = "cast-door"
+situation = "book-caster"
+inputs = ["click:156,313"]
+differing = 0
+why = "Dimension Door paid (20 points at Basic Air) on the cast button's own bookmark: the book closed on it (its target dialog the cast's, T5e)."
+
+[[book]]
+id = "refused"
+situation = "book-poor"
+inputs = ["click:156,313"]
+differing = 0
+why = "Dimension Door above 10 spell points on the cast button's own bookmark: GENRLTXT 207's OK box."
+
+[[book]]
+id = "combat-text"
+situation = "book-caster"
+inputs = ["click:237,427", "click:242,121"]
+differing = 0
+why = "A combat spell from the cast button: Magic Arrow's whole text, its damage line, its picture."
+
+[[book]]
+id = "combat-text-plain"
+situation = "book-caster"
+inputs = ["click:237,427", "click:156,217"]
+differing = 0
+why = "Bless's whole text: no damage line."
+
+[[book]]
+id = "rpress-place"
+situation = "book-caster"
+inputs = ["rpress:242,313"]
+differing = 0
+why = "The right button on Fly: its text and picture held."
+
+[[book]]
+id = "rpress-damage"
+situation = "book-caster"
+inputs = ["click:237,427", "rpress:156,313"]
+differing = 0
+why = "The right button on Lightning Bolt: its damage line held."
+
+[[book]]
+id = "rpress-next"
+situation = "book-caster"
+inputs = ["click:237,427", "rpress:501,90"]
+differing = 0
+why = "The right button on the next page's corner: its help held."
+
+[[book]]
+id = "rpress-previous"
+situation = "book-caster"
+inputs = ["click:237,427", "click:501,90", "rpress:113,96"]
+differing = 0
+why = "The right button on the previous page's corner: its help held."
+
+[[book]]
+id = "rpress-combat"
+situation = "book-caster"
+inputs = ["rpress:237,427"]
+differing = 0
+why = "The right button on the combat bookmark: its help held."
+
+[[book]]
+id = "rpress-tab"
+situation = "book-caster"
+inputs = ["rpress:564,108"]
+differing = 0
+why = "The right button on the air tab: its help held."
+
+[[book]]
+id = "rpress-points"
+situation = "book-caster"
+inputs = ["rpress:435,427"]
+differing = 0
+why = "The right button on the spell points: their help held."
+
+[[book]]
+id = "rpress-close"
+situation = "book-caster"
+inputs = ["rpress:495,428"]
+differing = 0
+why = "The right button on the close: its help held."
+
+[[book]]
+id = "memory-combat"
+situation = "book-caster"
+inputs = ["click:237,427", "key:escape", "key:c"]
+differing = 0
+why = "Closed on the combat bookmark and opened again by C: the adventure bookmark, all schools, page 0."
+
+[[book]]
+id = "memory-tab"
+situation = "book-caster"
+inputs = ["click:564,226", "key:escape", "key:c"]
+differing = 0
+why = "Closed on the adventure bookmark's fire tab and opened again by C: the fire tab kept."
+
+[[book]]
+id = "close"
+situation = "book-caster"
+inputs = ["click:495,428"]
+differing = 0
+why = "The close: the book gone."

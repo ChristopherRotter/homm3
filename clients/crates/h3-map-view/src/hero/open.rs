@@ -46,8 +46,13 @@
 //!   a combination dropped is remembered without a question. The memory (the player record's
 //!   bits +0xE8) is the host's, per session ([`Open::with_combinations`]).
 //!
-//! *Not built:* the Quest Log (unplaced at M6 T0: its click does nothing, `MCL-STUB-103`), the
-//! Spell Book's (T5, `MCL-STUB-104`).
+//! - **The Spell Book** (E24 M6 T5c1, design §6.21; [`Open::with_spell_book`]): its left press
+//!   opens the spell book over the screen (`spell_book_dialog` with the kind 2: the bookmark last
+//!   taken, `crate::book`), modal, its answer ignored; the book's boxes over it. The book's memory
+//!   (0x684B40) is the host's, per session ([`Open::book_memory`]).
+//!
+//! *Not built:* the Quest Log (unplaced at M6 T0: its click does nothing, `MCL-STUB-103`); the
+//! Spell Book's press in play (T5c2, `MCL-STUB-104`).
 
 use alloc::boxed::Box;
 use alloc::collections::BTreeSet;
@@ -58,6 +63,7 @@ use alloc::vec::Vec;
 use h3_protocol::wire::game::{
     ArmyCommand, ArtifactAt, ArtifactPlace, Formation, GameCommand, GameObservation, Manage,
 };
+use h3_ui::book::{Memory as BookMemory, Opener};
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
 use h3_ui::message::{self, Key, MessageBox, Outcome, Style};
 use h3_ui::split::Answer as SplitAnswer;
@@ -71,6 +77,7 @@ use super::{
     QUESTS, RIGHT, Refusal, SIZE, SLOTS, SPLIT, STATUS, Screen, TACTICS, TIGHT, Told, UNDER, WORN,
     assembly, hint_selected, pressed, quick_view,
 };
+use crate::book::{self, Book};
 use crate::creature::{self, At, HERO_SCREEN, Sources};
 use crate::split::{self, Shared};
 use crate::status::StatusArt;
@@ -106,6 +113,9 @@ pub enum Opening {
     Split(Shared),
     /// The listed hero at this place in its quick view, held at [`super::QUICK_AT`].
     Quick(usize),
+    /// The spell book of the screen's hero (its Spell Book's left press, E24 M6 T5c1): the host
+    /// asks the engine for its book's facts and opens it over the screen ([`Open::open_book`]).
+    Book,
 }
 
 /// What shows over the screen (an [`Opening`] laid out by the host): every input is its until it
@@ -423,6 +433,9 @@ pub struct Open {
     artifacts: bool,
     moved: bool,
     combinations: BTreeSet<u32>,
+    book: Option<Box<Book>>,
+    book_memory: BookMemory,
+    spell_book: bool,
 }
 
 impl Open {
@@ -446,6 +459,67 @@ impl Open {
             artifacts: false,
             moved: false,
             combinations: BTreeSet::new(),
+            book: None,
+            book_memory: BookMemory::default(),
+            spell_book: false,
+        }
+    }
+
+    /// The screen whose Spell Book's left press opens the spell book over it (E24 M6 T5c1: the
+    /// viewer's; play's since T5c2), the book remembering its bookmark, tab and page in `memory`
+    /// (the host's per session).
+    #[must_use]
+    pub const fn with_spell_book(mut self, memory: BookMemory) -> Self {
+        self.spell_book = true;
+        self.book_memory = memory;
+        self
+    }
+
+    /// The spell book's memory after the inputs, for the host to keep.
+    #[must_use]
+    pub const fn book_memory(&self) -> BookMemory {
+        self.book_memory
+    }
+
+    /// The spell book over the screen, if it shows.
+    #[must_use]
+    pub fn book(&self) -> Option<&Book> {
+        self.book.as_deref()
+    }
+
+    /// The spell book of `facts` (the engine's, asked at an [`Opening::Book`]) opened over the
+    /// screen by its Spell Book (the kind 2: [`Opener::HeroScreen`]) from `layout` in player
+    /// `player`'s colours; none (no facts) opens nothing.
+    pub fn open_book(
+        &mut self,
+        facts: Option<book::Facts>,
+        (layout, texts): (&h3_ui::book::BookLayout, &Catalogue),
+        player: u8,
+    ) -> Answer {
+        let Some(facts) = facts else {
+            return Answer::Nothing;
+        };
+        let opened = Book::open(
+            &mut self.book_memory,
+            facts,
+            (layout, texts),
+            (Opener::HeroScreen, player),
+        );
+        self.book = Some(Box::new(opened));
+        Answer::Changed
+    }
+
+    /// The book's `answer` as the screen's: its close (or a cast, which the hero screen's book
+    /// never gives) takes it away, its box is the host's to lay out.
+    fn book_answer(&mut self, answer: book::Answer) -> Answer {
+        match answer {
+            book::Answer::Nothing => Answer::Nothing,
+            book::Answer::Changed => Answer::Changed,
+            book::Answer::Closed | book::Answer::Cast(_) => {
+                self.book = None;
+                Answer::Changed
+            }
+            book::Answer::Open(told, style) => Answer::Open(Opening::Told(told, style)),
         }
     }
 
@@ -560,6 +634,9 @@ impl Open {
     /// takes that item's text (items 114 and 115 drawn again). Whether anything changed.
     pub fn moved(&mut self, point: [i32; 2], texts: &Catalogue) -> bool {
         self.point = point;
+        if let Some(book) = &mut self.book {
+            return book.moved(&mut self.book_memory, texts, point);
+        }
         if let Some(child) = &mut self.child {
             return child.moved(point, &mut self.memory);
         }
@@ -588,6 +665,10 @@ impl Open {
     ) -> Answer {
         self.last = None;
         self.point = point;
+        if let Some(book) = &mut self.book {
+            let answer = book.press(&mut self.book_memory, texts, (point, right));
+            return self.book_answer(answer);
+        }
         if let Some(child) = &mut self.child {
             if right {
                 return Answer::Nothing;
@@ -673,8 +754,9 @@ impl Open {
     }
 
     /// The left press on worn position `p` (the original's order; 0x4DDBCD): with an artifact
-    /// held, its drop ([`Self::drop_worn`]); else the Spell Book's (T5: nothing yet) and the
-    /// Catapult's box ([`pressed`]); any other artifact picked up onto the cursor, off the hero
+    /// held, its drop ([`Self::drop_worn`]); else the Spell Book's book (E24 M6 T5c1, with
+    /// [`Self::with_spell_book`]: [`Opening::Book`]; without it nothing) and the Catapult's box
+    /// ([`pressed`]); any other artifact picked up onto the cursor, off the hero
     /// (0x4DDEE7: `hero_remove_artifact`, the facts and the positions drawn again, the cursor the
     /// artifact's frame); an empty or a locked position nothing.
     fn worn_press(&mut self, p: usize, texts: &Catalogue) -> Answer {
@@ -684,8 +766,11 @@ impl Open {
         let Some(held) = Held::worn(&self.screen, p) else {
             return Answer::Nothing;
         };
+        if p == BOOK_AT && self.spell_book {
+            return Answer::Open(Opening::Book);
+        }
         if p == CATAPULT_AT || p == BOOK_AT || !self.artifacts {
-            // stub: MCL-STUB-104 (the Spell Book's press: the spell book on the map, T5)
+            // stub: MCL-STUB-104 (the Spell Book's press in play opens nothing until T5c2)
             return match pressed(
                 &self.screen,
                 WORN + u16::try_from(p).unwrap_or(0),
@@ -886,6 +971,10 @@ impl Open {
     /// The left button released: what shows over the screen takes it; else the button it held
     /// clicks ([`Self::clicked`]).
     pub fn release(&mut self, texts: &Catalogue) -> Answer {
+        if let Some(book) = &mut self.book {
+            let answer = book.release();
+            return self.book_answer(answer);
+        }
         if let Some(child) = &mut self.child {
             let done = child.release();
             return self.done(done, texts);
@@ -912,8 +1001,12 @@ impl Open {
         self.hover(id, texts);
     }
 
-    /// The right button released: the box or dialog it held closes.
+    /// The right button released: the box or dialog it held closes (the book's box over the book).
     pub fn right_release(&mut self) -> Answer {
+        if let Some(book) = &mut self.book {
+            let answer = book.right_release();
+            return self.book_answer(answer);
+        }
         if matches!(self.child, Some(Child::Held(_))) {
             self.child = None;
             return Answer::Changed;
@@ -925,6 +1018,10 @@ impl Open {
     /// split dialog's; Enter the OK's and Escape the Cancel's of a box or the creature dialog over
     /// the screen; else a button's hotkey goes down (L, T, B, D, Q; Enter and Escape Exit's).
     pub fn key(&mut self, scan: Scan, by: &str, texts: &Catalogue) -> Answer {
+        if let Some(book) = &mut self.book {
+            let answer = book.key(&mut self.book_memory, texts, (scan.code, by));
+            return self.book_answer(answer);
+        }
         if let Some(child) = &mut self.child {
             let done = child.key(scan, by);
             return self.done(done, texts);
@@ -946,6 +1043,10 @@ impl Open {
 
     /// A key up (`by`): the button its key held clicks.
     pub fn key_up(&mut self, by: &str, texts: &Catalogue) -> Answer {
+        if let Some(book) = &mut self.book {
+            let answer = book.key_up(by);
+            return self.book_answer(answer);
+        }
         if let Some(child) = &mut self.child {
             let done = child.key_up(by);
             return self.done(done, texts);
@@ -1019,8 +1120,17 @@ impl Open {
     }
 
     /// `child` laid out by the host for the [`Answer::Open`] it was asked: shown over the screen
-    /// until it closes; none (it did not lay out) ends the press at once, as one closed.
+    /// until it closes; none (it did not lay out) ends the press at once, as one closed. Over the
+    /// spell book, the book's box (an OK box or a held one) over the book.
     pub fn give(&mut self, child: Option<Child>, texts: &Catalogue) -> Answer {
+        if let Some(book) = &mut self.book {
+            let answer = match child {
+                Some(Child::Told(open)) => book.give(Some(open.message), Style::Ok),
+                Some(Child::Held(held)) => book.give(Some(held), Style::Popup),
+                _ => book::Answer::Nothing,
+            };
+            return self.book_answer(answer);
+        }
         match child {
             Some(child) => self.child = Some(child),
             None => self.close_child(texts),
@@ -1201,6 +1311,9 @@ impl Open {
         if let Some(child) = &self.child {
             draws.extend(child.draws(players));
         }
+        if let Some(book) = &self.book {
+            draws.extend(book.draws(players));
+        }
         draws
     }
 
@@ -1213,6 +1326,9 @@ impl Open {
         let mut boxes = vec![[x, y, w, h]];
         if let Some(child) = &self.child {
             boxes.extend(child.boxes());
+        }
+        if let Some(book) = &self.book {
+            boxes.extend(book.boxes());
         }
         boxes
     }
@@ -1470,6 +1586,8 @@ pub fn child(
         }
         Opening::Split(shared) => split::open(kit.sources, view, shared, (kit.split, kit.player))
             .map(|open| Child::Split(Box::new(open))),
+        // The book is the host's to open with the engine's facts (`Open::open_book`).
+        Opening::Book => None,
         Opening::Quick(k) => {
             let quick = open.screen.quick.get(k)?;
             let (dialog, art) = kit.quick;
