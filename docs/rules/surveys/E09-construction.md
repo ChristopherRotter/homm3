@@ -283,7 +283,11 @@ hero first, as the original) and the victory tests: the same steps.
   dwellings 30 to 43** (14 rows a faction from row 125; 0x6A9818). `building_cost` 0x5C1080 and
   `building_cost_copy` 0x5C10F0 pick by id: below 17 the neutral row, below 30 the faction's row
   9 × faction + id − 17, else the dwelling's row 14 × faction + id − 30. The ids 26 to 29 fall
-  past the faction's nine rows (into the next faction's); no path asks their cost.
+  past the faction's nine rows (into the next faction's); no path asks their cost. *Corrected by
+  E31 T2k (archived at E09 T85):* the computer's resource demand asks building 26's
+  (`ai_resource_weights` 0x428740 over `town_buildable_now` 0x5C0F20, which keeps it): the
+  Castle's 26 costs the Rampart's 17, the Conflux's falls into `superseded_buildings` 0x6A8BB8's
+  first row; the ai lane's computer reads it so (`AI-QUIRK-1`).
 - **The neutral costs** (wood, mercury, ore, sulfur, crystal, gems, gold): Mage Guild 1 (5, 0, 5, 0,
   0, 0, 2000), 2 (5, 4, 5, 4, 4, 4, 1000), 3 (5, 6, 5, 6, 6, 6, 1000), 4 (5, 8, 5, 8, 8, 8, 1000), 5
   (5, 10, 5, 10, 10, 10, 1000); Tavern (5, 0, 0, 0, 0, 0, 500); Shipyard (20, …, 2000); Fort (20,

@@ -393,7 +393,7 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Sources: code reading (E09 T73; survey `docs/rules/surveys/E09-travel-grail.md` §8.4, §12.2 T-36); batch TWN-8's row TWN-8-7 (`experiments/results/E09-batch-8c.md`, `-8c-run2.md`; survey §13.1: the Grail offered at 1 of every resource, sold for 1 gold, gone, no message, the stock without it).
 - Flag: none (kept in every profile)
 - Defaults: faithful = kept, strict-fixed = kept
-- Regression test: `crates/h3-game/src/town/tests/market.rs`, `twn_quirk_30_the_merchants_buy_the_grail_for_one_unit_of_any_resource` (the offer, the listing, the sale for 1 gold, never stocked; E09 T83a)
+- Regression test: `crates/h3-game/src/town/tests/market.rs`, `twn_quirk_30_the_merchants_buy_the_grail_for_one_unit_of_any_resource` (the offer, the listing, the sale for 1 gold, never stocked; E09 T83a); `crates/h3-adventure/src/state/tests/altar.rs`, `twn_quirk_30_the_altar_takes_the_grail_for_no_experience_beside_another_artifact` (offered at 0, alone refused, beside another taken for nothing, `ADV-QUIRK-49`; E09 T85)
 - Decided by / date: the user, 2026-12-04 (TWN-Q43; decision 280); confirmed by batch TWN-8 (E09 T75, TWN-8-7); entered by E09 T83a, 2026-12-09
 
 ### TWN-QUIRK-31 — No candidate for the Grail on a one-level map

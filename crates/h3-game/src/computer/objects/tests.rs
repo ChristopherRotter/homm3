@@ -193,6 +193,12 @@ pub(in crate::computer) fn rules_edited(
     edit(&mut pack);
     let core = Arc::new(Ruleset::compile(&[pack], profile).unwrap());
     let mut adventure = adventure_pack(vec![88, 25], 7);
+    // A trail of 70 (road 0), on no tile of the fixture's maps (E31 T5f3's walk test).
+    adventure.roads.push(h3_adventure::RoadDef {
+        key: key("t:trail"),
+        name: "Trail".into(),
+        cost: core::num::NonZeroU16::new(70).unwrap(),
+    });
     for k in MORE {
         adventure.object_types.push(entered(
             &alloc::format!("{k}_mine"),

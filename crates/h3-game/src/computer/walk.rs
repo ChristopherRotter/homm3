@@ -10,9 +10,11 @@
 //! The engine takes one command a call: the walk is the memory's (the turn's frame), each call
 //! going on from its [`Phase`] until a command or its end. A move is a `MoveHero` over a stretch,
 //! from a node to the first place, the first entrance the hero visits or the path's last: inside
-//! a stretch the original takes no decision (the Door is tested only at a node whose source is a
-//! place, the stretch's first; `ai_walk_cast`'s points test passes for the rest once it passed at
-//! the first; the last step cannot fall inside it). The casts, the Door and the boats' purchases
+//! a stretch the original takes no decision but its last-step test (the Door is tested only at a
+//! node whose source is a place, the stretch's first; `ai_walk_cast`'s points test passes for the
+//! rest once it passed at the first; the last step tested at each node on the live points, a
+//! flyer's crossing ending at the stretch's end, `AI-STUB-24`), and its steps are priced as the
+//! engine moves them (E31 T5f3). The casts, the Door and the boats' purchases
 //! are the engine's commands, issued only where its legal listings hold them; else the
 //! original's failure path is taken. The points the original writes itself are the turn's
 //! overlay (CPU-WLK-011); the walk's step outcome is read from the state before the move and the
@@ -29,7 +31,9 @@ use alloc::boxed::Box;
 use alloc::vec::Vec;
 
 use h3_adventure::search::marks::{BOAT, FLY, PLACE, STOP, VISIT_HERE, WATER_WALK};
-use h3_adventure::{AdventureCommand, AdventureSpell, HeroOnMap, Pos, SearchMode};
+use h3_adventure::{
+    AdventureCommand, AdventureCommandError, AdventureSpell, HeroOnMap, Pos, SearchMode,
+};
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_kernel::Rng;
 
@@ -485,12 +489,18 @@ impl Walk {
     /// makes every place's at 0x42FDA4..0x42FDE6). A place a flyer enters up off the visitable
     /// tile of an object not visited from above ends it as any other: the engine stands the hero
     /// there as the original does (`pathfinder_up_off_entrance` 0x4B2693, ADV-OBJ-004 as amended
-    /// at the adventure lane's F4; E31 T5b). Refused as the original's step it cannot pay
-    /// (`hero_move_step` 0x4805E0 at 0x480864: the points 0 and the walk's end) when the stretch
-    /// costs more than the points left, and so when a tile of it is one the player has not
-    /// explored, which the engine refuses (`AI-STUB-24`). Its last step is the walk's last when
-    /// it is the path's last or the node after it costs more than the points left before it
-    /// (0x4302B9..0x4302D4: two steps against the points). Its end ([`ending`]) read now.
+    /// at the adventure lane's F4; E31 T5b). Its steps priced as the original prices each as it
+    /// takes it, at the points it leaves, not as the search priced them (`hero_move_step`
+    /// 0x4805E0 at 0x480864; E31 T5f3: the engine's own price,
+    /// [`h3_adventure::AdventureState::move_points`]), from the original's points (the
+    /// overlay's, CPU-WLK-011); a step they do not pay, or the state's own points as the engine
+    /// takes the move, ends the walk with the points 0, the stretch not moved (0x480864: a
+    /// walker's stretch is its one step; a flyer's crosses tiles it cannot stand on, where the
+    /// original stays: `AI-STUB-24`); so does a tile of it the player has not explored, which
+    /// the engine refuses (`AI-STUB-24`). Its last step is the walk's last when it is the path's
+    /// last or, at any node of it, the node after costs more than the points left before it
+    /// (0x4302B9..0x4302D4: two steps against the live points; at a node a flyer crosses, the
+    /// stretch's end, `AI-STUB-24`). Its end ([`ending`]) read now.
     // rule: CPU-WLK-003
     fn stretch(&mut self, ctx: &mut Ctx<'_>, hero: &HeroOnMap, armed: bool) -> Next {
         let (state, rules) = (ctx.state, ctx.rules);
@@ -505,26 +515,44 @@ impl Walk {
             .iter()
             .position(stops)
             .map_or(self.path.len() - 1, |at| i + at);
-        let points = i32::from_ne_bytes(ctx.turn.points(hero).to_ne_bytes());
-        let before = i32::from(self.before);
+        let points = ctx.turn.points(hero);
         let stretch = &self.path[i..=end];
         let hidden = stretch
             .iter()
             .any(|node| !state.adventure().is_explored(ctx.player, node.pos));
+        let path: Vec<Pos> = stretch.iter().map(|node| node.pos).collect();
+        let reads = (rules.core(), rules.adventure(), state.heroes());
+        let priced = |at| {
+            state
+                .adventure()
+                .move_points(reads, (ctx.player, hero.id), &path, at)
+        };
+        let unpaid = |priced: &Result<Vec<u32>, AdventureCommandError>| {
+            matches!(priced, Err(AdventureCommandError::TooFewPoints { .. }))
+        };
+        let lefts = priced(points);
         // stub: AI-STUB-24
-        if hidden || i32::from(self.path[end].cost) - before > points {
+        if hidden || unpaid(&lefts) || (hero.movement != points && unpaid(&priced(hero.movement))) {
             ctx.zero(hero.id);
             return Next::End;
         }
-        let last_before = end
-            .checked_sub(1)
-            .filter(|&at| at >= i)
-            .map_or(before, |at| i32::from(self.path[at].cost));
-        let left = points - (last_before - before);
-        let last = self
-            .path
-            .get(end + 1)
-            .is_none_or(|after| i32::from(after.cost) - last_before > left);
+        // Another refusal is the engine's to give (none expected): the move as it is.
+        let lefts = lefts.unwrap_or_default();
+        let before = i64::from(self.before);
+        let live = |j: usize| {
+            j.checked_sub(i + 1)
+                .map_or(points, |at| lefts.get(at).copied().unwrap_or(0))
+        };
+        let stood = |j: usize| {
+            j.checked_sub(1)
+                .filter(|&at| at >= i)
+                .map_or(before, |at| i64::from(self.path[at].cost))
+        };
+        let last = (i..=end).any(|j| {
+            self.path
+                .get(j + 1)
+                .is_none_or(|after| i64::from(after.cost) - stood(j) > i64::from(live(j)))
+        });
         let node = self.path[end];
         let ending = ending((state, rules), hero, (node, flies, last), goal);
         // E31 T4c: the attacker's split first, when the move starts a battle with a human side.
@@ -535,7 +563,6 @@ impl Walk {
             self.phase = Phase::Armed;
             return Next::Errand(Box::new(errand));
         }
-        let path = stretch.iter().map(|node| node.pos).collect();
         self.phase = Phase::Moved {
             end,
             last,

@@ -1,6 +1,7 @@
 //! A quest's question as the game opens and settles it (E12 T15a; ADR-0017 points 6 and 10, E12
 //! decision 52): a resources mission's amounts are its price, checked before it opens (unpaid, the
-//! visit's text and no refusal) and paid at its acceptance, before the completion.
+//! visit's text and no refusal) and paid at its acceptance, before the completion. Since E12 T15b
+//! a Quest Guard's too, whose completion takes it off the map (ADV-QST-007).
 
 use alloc::boxed::Box;
 
@@ -15,12 +16,17 @@ use super::*;
 
 /// A Seer's Hut at [`AT`] whose mission asks for `amount` gold, with this reward.
 fn hut(rules: &GameRuleset, amount: u32, reward: Option<RewardRecord>) -> GameState {
+    quest_at(rules, "t:seer", amount, reward)
+}
+
+/// A quest object of type `k` at [`AT`] whose mission asks for `amount` gold, with this reward.
+fn quest_at(rules: &GameRuleset, k: &str, amount: u32, reward: Option<RewardRecord>) -> GameState {
     let holds = Holds::Quest(Box::new(QuestSetup {
         mission: Mission::Resources(vec![(GOLD, amount)]),
         deadline: None,
         reward,
     }));
-    game(rules, reward_at(rules, "t:seer", holds))
+    game(rules, reward_at(rules, k, holds))
 }
 
 /// What the hut told red.
@@ -112,4 +118,69 @@ fn a_quest_s_resources_are_its_question_s_price_paid_at_its_acceptance() {
     assert_eq!(events, [shown(&rules, QuestText::Progress)]);
     assert!(!state.has_decision(RED));
     assert_eq!(gold(&state), 2000);
+}
+
+// covers: ADV-QST-007, GAM-DEC-001
+#[test]
+fn a_quest_guard_s_price_is_paid_then_it_leaves_the_map_and_its_tile_is_open() {
+    let rules = rules();
+    let guard = rules
+        .adventure()
+        .object_type_by_key("t:quest_guard")
+        .unwrap();
+    // From beside it: the proposal, then the question with its price and no reward.
+    let mut state = quest_at(&rules, "t:quest_guard", 1500, None);
+    let before = state.adventure().hero(HERO).unwrap().pos;
+    let events = told(play(&mut state, &rules, RED, move_hero(0, &[AT])).unwrap());
+    let opened = GameEvent::OfferOpened {
+        player: RED,
+        hero: HERO,
+        object_type: guard,
+        anchor: AT,
+    };
+    let proposal = GameEvent::Adventure(AdventureEvent {
+        kind: AdventureEventKind::QuestShown {
+            hero: HERO,
+            object_type: guard,
+            anchor: AT,
+            shown: QuestText::Proposal,
+        },
+        seen_by: Viewers::NONE.with(RED),
+    });
+    assert_eq!(events, [proposal, opened]);
+    let kind = &state.decision(RED).unwrap().kind;
+    let price = OfferKind::Quest {
+        reward: None,
+        price: vec![(GOLD, 1500)],
+    };
+    assert_eq!(*kind, price);
+    // Accepted: the price paid, the completion, then the guard off the map; the hero stays.
+    let events = play(&mut state, &rules, RED, ACCEPT).unwrap();
+    let at = |wanted: fn(&GameEvent) -> bool| events.iter().position(wanted).unwrap();
+    let paid = at(|e| matches!(e, GameEvent::ResourcePaid { amount: 1500, .. }));
+    let done = at(|e| {
+        matches!(
+            e,
+            GameEvent::Adventure(AdventureEvent {
+                kind: AdventureEventKind::QuestCompleted { .. },
+                ..
+            })
+        )
+    });
+    let gone = at(|e| {
+        matches!(
+            e,
+            GameEvent::Adventure(AdventureEvent {
+                kind: AdventureEventKind::ObjectRemoved { .. },
+                ..
+            })
+        )
+    });
+    assert!(paid < done && done < gone, "{events:?}");
+    assert_eq!(gold(&state), 500);
+    assert!(state.adventure().is_removed(0));
+    assert_eq!(state.adventure().hero(HERO).unwrap().pos, before);
+    // Its tile is open: the hero steps onto it.
+    play(&mut state, &rules, RED, move_hero(0, &[AT])).unwrap();
+    assert_eq!(state.adventure().hero(HERO).unwrap().pos, AT);
 }

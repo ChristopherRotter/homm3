@@ -78,7 +78,7 @@ epic   = "E12"
 [[stub]]
 id     = "ADV-STUB-25"
 where  = "crates/h3-game/src/computer/answer.rs::offered"
-reason = "A quest's question (`OfferKind::Quest`, E12 T15a) is declined by the computer: its answer (the hut's reward's value less the quest's price above 0, the guard's whenever its check holds; ADR-0017 point 6) is ported by E12 T18 with the Seer's value (E12's increment 2 design note section 27, `AI-STUB-20`'s hut); no imported map types a Seer's Hut before T19"
+reason = "A quest's question (`OfferKind::Quest`, E12 T15a) is declined by the computer: its answer (the hut's reward's value less the quest's price above 0, the guard's whenever its check holds; ADR-0017 point 6) is ported by E12 T18 with the Seer's value (E12's increment 2 design note section 27, `AI-STUB-20`'s hut); no imported map types a Seer's Hut or a Quest Guard before T19 (the guard's visit built by E12 T15b)"
 epic   = "E12"
 
 # --- server (SRV-STUB-<n>) ---
@@ -459,7 +459,7 @@ epic   = "E12"
 [[stub]]
 id     = "AI-STUB-24"
 where  = "crates/h3-game/src/computer/walk.rs::Walk::stretch"
-reason = "The original's computer player (E31 T2j): its walk steps onto tiles its player has not explored (a flight longer than the hero's sight, the search's places in the fog: the computer's fog test, pathfinder_fog_test 0x4B25D4), where the engine refuses a move onto a tile the player has not explored (ADV-MOV-008, Unexplored; in the adventure lane's inbox, row 9). A stretch with such a tile is taken as a step the hero cannot pay (the points 0, the walk's end); and a flying hero's move ends on each place of its path, where the engine tests a guard at a move's end (ADV-MON-006), which the original's flyer meets only at its walk's last step or its destination (after_step_guard_check 0x480090 at 0x480122..0x4801F2): the walk goes on after such a fight. Lifted by the adventure lane's E12 increment 4 (E12 decision 27: the computer's own rule, a faithful entry)"
+reason = "The original's computer player (E31 T2j): its walk steps onto tiles its player has not explored (a flight longer than the hero's sight, the search's places in the fog: the computer's fog test, pathfinder_fog_test 0x4B25D4), where the engine refuses a move onto a tile the player has not explored (ADV-MOV-008, Unexplored; in the adventure lane's inbox, row 9). A stretch with such a tile is taken as a step the hero cannot pay (the points 0, the walk's end); a flight with a step the hero cannot pay (E31 T5f3: hero_move_step 0x4805E0 at 0x480864, the points 0 where the original's flyer stays over the tile it was crossing, or ai_hero_walk's last step at 0x4302D4 on such a tile) is not moved, or ends at its place; and a flying hero's move ends on each place of its path, where the engine tests a guard at a move's end (ADV-MON-006), which the original's flyer meets only at its walk's last step or its destination (after_step_guard_check 0x480090 at 0x480122..0x4801F2): the walk goes on after such a fight. Lifted by the adventure lane's E12 increment 4 (E12 decision 27: the computer's own rule, a faithful entry)"
 epic   = "E12"
 
 [[stub]]

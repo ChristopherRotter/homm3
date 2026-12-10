@@ -139,19 +139,27 @@ fn a_command_s_target_may_be_an_ally_s_hero_onto_its_empty_slots_alone() {
     manage(&mut state, split).unwrap();
     assert_eq!(army(&state, red), [stack(0, IMP, 3), stack(1, GOG, 2)]);
     assert_eq!(army(&state, blue), [stack(0, IMP, 12), stack(2, IMP, 2)]);
-    // Onto an occupied slot, of the same creature (a merge) or another (a swap), or a split onto
-    // one: `OnlyEmpty`. From blue's hero, or a dismissal there: not red's hero.
+    // Onto an occupied slot of another creature (a swap), or a split onto one: `OnlyEmpty`. Onto
+    // one of the same creature a move merges (E24 M6 T4b3b: the original's `swap_army_move`
+    // merges before its owner test), never red's last stack (ADV-ARM-002). From blue's hero, or a
+    // dismissal there: not red's hero.
     let mut state = build(&ally).unwrap();
-    for from in [0, 1] {
-        let command = ArmyCommand::Move {
-            from: at(red, from),
-            to: at(blue, 0),
-        };
-        assert_eq!(
-            manage(&mut state, command),
-            Err(ArmyCommandError::OnlyEmpty)
-        );
-    }
+    let swap = ArmyCommand::Move {
+        from: at(red, 1),
+        to: at(blue, 0),
+    };
+    assert_eq!(manage(&mut state, swap), Err(ArmyCommandError::OnlyEmpty));
+    let merge = ArmyCommand::Move {
+        from: at(red, 0),
+        to: at(blue, 0),
+    };
+    manage(&mut state, merge).unwrap();
+    assert_eq!(army(&state, red), [stack(1, GOG, 2)]);
+    assert_eq!(army(&state, blue), [stack(0, IMP, 17)]);
+    let mut state = build(&ally).unwrap();
+    manage(&mut state, give).unwrap();
+    assert_eq!(manage(&mut state, merge), Err(ArmyCommandError::LastStack));
+    let mut state = build(&ally).unwrap();
     let onto = ArmyCommand::Split {
         from: at(red, 0),
         to: at(blue, 0),
@@ -180,7 +188,8 @@ fn a_command_s_target_may_be_an_ally_s_hero_onto_its_empty_slots_alone() {
         state.split_range(&part, RED, (at(red, 0), at(blue, 0)), None),
         None
     );
-    // The listed commands onto blue's army are the moves into its two empty slots alone.
+    // The listed commands onto blue's army are the moves into its two empty slots and the merge
+    // onto its imps (E24 M6 T4b3b).
     let listed = state.army_commands(
         &part,
         RED,
@@ -196,7 +205,7 @@ fn a_command_s_target_may_be_an_ally_s_hero_onto_its_empty_slots_alone() {
             _ => None,
         })
         .collect();
-    assert_eq!(onto_blue, [(0, 1), (0, 2), (1, 1), (1, 2)]);
+    assert_eq!(onto_blue, [(0, 0), (0, 1), (0, 2), (1, 1), (1, 2)]);
     // Not allied: blue's hero is no target at all.
     let mut apart = build(&armies(setup())).unwrap();
     assert_eq!(

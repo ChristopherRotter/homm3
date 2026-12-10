@@ -137,7 +137,7 @@ task as increment 4's (its `CPU-` ids, tests, coverage at 100 %, gaps as `AI-STU
 | T5e2 | **The sweep's first full run** (every shipped map, the five difficulties, both profiles, to day 28; about three hours a profile on two CPUs), the findings listed; T5f… cut from them | — |
 | T5f1 | **The endless battle** (T5e2's finding 1: a Psychic Elemental's halved damage against regenerating Wights that Defend every turn, faithful, Island King Allied, Normal, day 25): a test from its setup; whether the original ends it (a round guard in its battle loop, the computer's retreat, the neutral side's choice in `h3-battle-ai`, compared with VCMI); the fix in its owner's code (the battle lane's by its inbox, or `cross-lane` with consent); and the sweep's own battle bound (a battle past it recorded as a problem, the game ended, the run going on) | the battle loop's guard, if any |
 | T5f2 | **The longest turn** (T5e2's 503, after T5f1 377: Merchant Princes Allied, faithful, Expert; the next 373): which day and player, what the commands repeat; a fix if it is a loop inside its bound | — |
-| T5f3 | **The stretch into the fog** (T5g's sweep's one refusal: Island King, faithful, Expert, day 25: a stretch the search priced on fogged tiles at 100 a step, one of them Cursed Ground on dearer terrain, refused by the engine): what the original's step does when a node costs more than priced, a test, the fix in the walk | `ai_hero_step` 0x42FC50's step test |
+| T5f3 | **The stretch into the fog** (done: not the fog but the search's prices; T5g's sweep's one refusal: Island King, faithful, Expert, day 25: a stretch the search priced on fogged tiles at 100 a step, one of them Cursed Ground on dearer terrain, refused by the engine): what the original's step does when a node costs more than priced, a test, the fix in the walk | `ai_hero_step` 0x42FC50's step test |
 | T5g | **The Grail** (AI-STUB-15; after E09's T80 to T82; whole, one pull request, AI-Q68): `player_puzzle_target` 0x4BAE50 over `puzzle_map_compute` 0x52C9B0 and `puzzle_target_pick` 0x52CF10 (not read yet), the player's target at the turn start and its refresh after an Obelisk visit and a dig, the candidates' Grail step (0x42F35A to 0x42F54E), the walk's dig (0x42FF14 to 0x42FFFC) | about 3 600 |
 | T5h | **Trace T-B** (T-A's map, a Grail, Expert, days 1 to 4) with **X1** (the C runtime's seed after `player_puzzle_target` returns on days 2 to 4) | the harness |
 | T5i | **The close**: the sweep again on the final code, the times by map size, the budget set at the checkpoint (ADR-0030 point 13 amended, `shared/`), the stubs' list current, the exit's audit | — |
@@ -218,6 +218,15 @@ narrowed); a new slip §5.5 #88 (the pick's skipped rows and one-short bounds; b
 built behind AI-QUIRK-1; a cell's class stands as a type or a scenery (AI-STUB-41);
 `POLICY_VERSION` 22, memory encoding v17; its sweep at Expert and Impossible one refusal, T5f3
 cut (record `E31-log.md` T5g).
+
+T5f3 (2026-12-09, AI-Q70): T5g's refusal was not the fog: a winged hero's flight the search
+priced by its own diagonal window and without the drop to 0 (ADV-MOV-005, -006), which the
+engine, as the original's `hero_move_step` 0x4805E0, prices live (Cursed Ground took the rest).
+The walk's stretch priced as the engine moves it, from the original's points, by a public query
+built `cross-lane` (`h3_adventure::AdventureState::move_points`); a step not paid ends the walk
+with the points 0, the last-step test at each node on the live points (CPU-WLK-003); the
+original's flyer left over a tile it crosses joins `AI-STUB-24`; `POLICY_VERSION` 23; its sweep
+at Expert and Impossible clean (record `E31-log.md` T5f3).
 
 ## Not in E31
 
