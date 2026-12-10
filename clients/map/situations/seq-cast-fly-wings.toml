@@ -1,0 +1,14 @@
+# Fly cast with Angel Wings worn (E24 M6 T5d1; clients/map/sequences.toml `cast-fly-wings`;
+# design-m6 §6.23): `seq-cast-fly`'s, the hero wearing Angel Wings (72) on its shoulders (slot 1):
+# `adventure_spell`'s case 6 does nothing at all, free (no box, no sound).
+size = 36
+terrain = "grass"
+copy = [{ map = "Deluge.h3m", from = [4, 16], to = [22, 32], at = [1, 0] }]
+tiles = [{ at = [10, 12], terrain = "water", picture = 21 }]
+heroes = [
+    { at = [9, 12], class = 6, spells = [6], mana = 30, worn = [[1, 72]] },
+    { at = [32, 32], owner = 1 },
+]
+towns = [{ at = [12, 26], faction = 0, owner = 0, buildings = "fort" }]
+view = [0, 4, 0]
+hidden = [[20, 20, 35, 35]]

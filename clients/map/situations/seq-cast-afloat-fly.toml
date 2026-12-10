@@ -1,0 +1,12 @@
+# A cast in a boat (E24 M6 T5d1; clients/map/sequences.toml `cast-fly-afloat`; design-m6 §6.23):
+# `seq-board`'s lake and boat, which the hero boards by a key's step before the cast; it knows
+# spell 6 alone (its book worn) with 30 spell points.
+size = 36
+terrain = "grass"
+copy = [{ map = "Deluge.h3m", from = [4, 16], to = [22, 32], at = [0, 0] }]
+tiles = [{ at = [9, 12], terrain = "water", picture = 21 }]
+heroes = [{ at = [8, 12], class = 6, spells = [6], mana = 30 }, { at = [32, 32], owner = 1 }]
+towns = [{ at = [12, 26], faction = 0, owner = 0, buildings = "fort" }]
+boats = [{ at = [9, 12], kind = 1, facing = 5 }]
+view = [0, 4, 0]
+hidden = [[20, 20, 35, 35]]
