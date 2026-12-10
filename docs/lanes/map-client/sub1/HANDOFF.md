@@ -30,30 +30,40 @@ lane HANDOFF's (three sessions).
   shared through `hero::Child`; fifty-five recordings exact, both heroes' records and the cursor
   compared; design §6.18; MCL-Q209 to Q211); **T4b3** (an ally's hero) cut by the user in two:
   **T4b3a done** 2026-12-09 (its facts in the engine's view and on the wire, `cross-lane` with
-  the consent given at T4b's cut: `h3_game::hero_facts_of`, protocol **v133**), T4b3b the
-  meeting with an ally's hero drawn, recorded and compared (MCL-Q211 bears on it: OK gives a held
-  artifact to the visitor whoever it came from); T4b4 the meeting in play. **Next: T4b3b** (cut it
-  with the user at its start if it is big).
+  the consent given at T4b's cut: `h3_game::hero_facts_of`, protocol **v133**), **T4b3b done**
+  2026-12-10 (taken whole by the user; `hero::met`, the owner tests' gifts alone; twenty-six
+  recordings exact; design §6.19; `cross-lane`: the engine takes a merge onto an ally's hero's
+  stack of its creature, MCL-Q212; MCL-Q213 to Q215); T4b4 the meeting in play. **Next: T4b4**
+  (cut it with the user at its start if it is big).
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
 - **Ids:** MCL-Q200 to Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q212**, **MCL-STUB-107**.
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q216**, **MCL-STUB-107**.
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6); the
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T4b3a's, the one open on `map-client/e24-m6-t4b3a` (`cross-lane`):
+- **Open pull requests:** T4b3b's, the one open on `map-client/e24-m6-t4b3b` (`cross-lane`):
   watch it until it merges.
 
 ## Recent sessions
+
+- **2026-12-10, M6 T4b3b** (the PC's originals staged first, the shell videos and saves too; the
+  VM restarted at the start, files kept; Wine's setup clean this time; the setup's clients
+  baseline CI's). Offered a cut in two; the user took it whole. The original's owner tests read
+  (§6.19); the user's calls: the engine takes the merge onto an ally's stack (MCL-Q212,
+  `cross-lane`: `check_bar_owners`, `check_gift`; bench the same as `master`'s code), no
+  combination question for an ally (MCL-Q213). Built and recorded by one worker agent: twenty-six
+  recordings exact, the set's 110 earlier the same; MCL-Q214, Q215 open; the split onto an ally
+  told to the adventure lane. Its PR: the one open on the branch.
 
 - **2026-12-09, M6 T4b3a** (the PC's originals staged first, the PC gone soon after; the setup's
   clients baseline CI's (light gates)). T4b3 cut with the user in two (T4b3a the engine's view and
   the wire, T4b3b the screen). `hero_facts_of`, `observe`'s met ally's facts, protocol v133 (the
   session's `Viewer::met`, told in `GameFacts`, ended by the fold at the close); the golden fold
   and session tests take them (`teams-conquest-s1`'s meeting); no bench workload counts the change.
-  Both lanes' inboxes told. Its PR: the one open on the branch.
+  Both lanes' inboxes told. PR #1592, merged.
 
 - **2026-12-09, M6 T4b2b** (the PC's originals staged first, the PC gone soon after; Wine's
   `libheif` 404 again, fixed by naming noble-updates' version, TRAPS; the setup's clients baseline
@@ -63,10 +73,3 @@ lane HANDOFF's (three sessions).
   questions, the arrows and OK's close (the held artifact to the visitor); `h3map.py meeting`
   compares both heroes' records and the cursor; fifty-five recordings exact, the set's old 55
   drawn the same; MCL-Q209 to Q211. `master` merged (M8 T4b's inbox note done). PR #1586, merged.
-
-- **2026-12-09, M6 T4b2a's follow-up** (a second session, started while #1576's was finishing:
-  it took T4b2a again in parallel, cut in three with the user, its PR #1579 closed as a duplicate
-  by the user's choice; Wine with `libheif` held at noble-updates' version, the security mirror's
-  newer one 404; the VM restarted once, files kept). Ported its one new finding onto #1576's
-  branch: the backpacks (and after a right press the rest) left as drawn after a portrait's hero
-  screen; `portrait-stale` and `-right` exact at the first round; MCL-Q207, Q208. PR #1581.

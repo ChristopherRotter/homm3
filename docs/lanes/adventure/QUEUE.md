@@ -23,6 +23,23 @@ epic's order (`E12-map-objects.md`, "Increment 2").
 
 ## Inbox
 
+- 2026-12-10 (the map-client sub-lane 1, E24 M6 T4b3b, `map-client/e24-m6-t4b3b`, `cross-lane`
+  with the user's consent, MCL-Q212; **changed in your crates, for your review; one point to
+  decide**): (1) a `Move` of the visitor's stack onto an ally's hero's stack **of the same
+  creature** is a gift now, a merge (the original's `swap_army_move` 0x5B0DA0 merges before its
+  owner test; the user chose the engine to follow it): `h3_adventure`'s `check_bar_owners` (only
+  `Held::Ally`, a map garrison's and an ally's town's bars unchanged, D-61) and `h3_game`'s
+  `check_gift`; the listing takes it through `plan_army`; ADV-ARM-002 still keeps the last stack.
+  GAM-TEM-003 and ADV-GAR-003 amended; tests in `state/tests/teams.rs` and `tests/allies.rs`
+  (`a_move_onto_an_ally_s_stack_of_its_creature_merges_another_is_refused`). `bench-check`:
+  manage-army-12 +1.68 %, fork-meeting-xl-144 +1.36 %, random-play-garrisons-36 +0.15 %, each
+  the same with `master`'s two files (master's drift, not this change). (2) **To decide:**
+  GAM-TEM-003's agent's call takes a split into an ally's empty slot as a gift; the original's
+  split dialog's target test, now read (`swap_army_click` 0x5AF4C4 to 0x5AF551: the target's
+  hero the viewing player's, in a hot seat the viewer's team), refuses it for a computer ally
+  (the split mode cleared, no dialog). The map client offers none (design-m6 §6.19); the engine
+  may keep the call or refuse the split there.
+
 - 2026-12-09 (the map-client sub-lane 1, E24 M6 T4b3a, `map-client/e24-m6-t4b3a`, `cross-lane`
   with the user's consent; **changed in your crate, for your review; nothing to build**):
   `h3_game::hero_facts_of(state, rules, hero)`, a hero's facts as its owner has them

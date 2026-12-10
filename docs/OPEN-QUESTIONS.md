@@ -977,7 +977,36 @@ would go to the visitor (the engine refuses a take from an ally's hero, GAM-TEM-
 show). Built as the original's for the player's own heroes (`h3-map-view meeting`, play's T4b4).
 Options: (a) as built, an ally's artifact (T4b3) given back to its own hero instead; (b) every
 held artifact given back to the hero it was taken from. **Recommended (a)**: the original's
-outcome for the player's heroes, no exploit through the engine. Blocks nothing.
+outcome for the player's heroes, no exploit through the engine. Blocks nothing. Since T4b3b
+(design-m6 §6.19) nothing is taken from an ally's hero, so a held artifact is always one of the
+player's own and (a) and (b) agree but for a hot seat's team-mate (MCL-Q214).
+
+#### MCL-Q214 — A hot seat's team-mate's hero at a meeting: the original lets its things be taken (E24 M6 T4b3b, a reading)
+
+The meeting's owner tests (`swap_army_click` 0x5AF31F, `swap_army_move` 0x5B0E4F,
+`swap_worn_click` 0x5AF711 and 0x5AF8AC, `swap_backpack_click` 0x5AF9E6) take in a hot seat
+(`game_type` 3) the viewing player's **team** in place of the viewing player: there a human
+team-mate's stacks are selected and moved, swapped or split onto, and its artifacts picked up and
+swapped, as one's own. The engine refuses every take from an ally's hero (GAM-TEM-003,
+`AllyHero`), so play treats every ally's hero as a computer ally's: gifts alone (design-m6 §6.19;
+recorded against a computer ally only). Options: (a) as built, gifts alone for every ally (the
+engine's rule, one for all games); (b) the engine lets a hot seat's team-mates take from each
+other's heroes at a meeting (`cross-lane`, a rule the engine would need to know the game's kind
+for); (c) (b) behind an option. **Recommended (a)**: a hot seat's team-mates share one screen and
+can each give, and the engine knows no game kind. Blocks nothing.
+
+#### MCL-Q215 — The meeting's background keeps `trade2.pcx`'s own colours with an ally (E24 M6 T4b3b, a recording)
+
+At a meeting with an ally's hero the original sends the viewing player's colours to the dialog
+(0x5AE7E9); `dialog_send_to_items` 0x5FEDE0 stops at the first item of id 0 that takes the
+message, and the arrow `trarrowr.pcx` (added after the background, design-m6 §6.16; its
+picture's subtype 13 answers 1 at 0x4505B6) is that item and has no player colours, so the
+background shows `trade2.pcx`'s own (blue) whoever views it (recorded: `ally`). Between two own
+heroes no arrow stands in the way and the background takes the viewer's colours. Not read:
+whether a cached `trade2.pcx` keeps the colours an earlier screen gave it. Options: (a) copy, as
+built (`meeting::of` leaves the background uncoloured with an ally, design-m6 §6.19); (b) fix:
+the viewer's colours always; (c) an option. **Recommended (a)**: harmless, and the recordings
+match. Blocks nothing.
 
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 

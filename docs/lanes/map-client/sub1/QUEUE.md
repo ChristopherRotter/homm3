@@ -57,15 +57,9 @@ lanes' inboxes told.
 
 ###### E24 M6 T4b3b — the meeting with an ally's hero drawn, recorded and compared
 
-- **Scope:** `h3_map_view::meeting::of` takes an ally's hero (its facts since T4b3a): the right
-  arrow `trarrowr.pcx` (design §6.16), the presses and moves as the original's owner tests allow
-  them (`swap_army_click`, `swap_worn_click`, `swap_backpack_click`: its gifts alone; a carried
-  artifact's box by the owner test, §6.17; MCL-Q211's held artifact at OK: (a) recommended, an
-  ally's artifact given back to its own hero); recorded with an allied situation (a third colour
-  of another team, TRAPS) and compared (`h3map.py meeting`). Cut it with the user at its start if
-  big (the opening and the line, then the moves).
-- **Acceptance:** the meeting with an ally's hero drawn as recorded, its moves as the original's.
-- **Depends on:** T4b3a (done). **Status:** next.
+**Done** 2026-12-10 (the log's "M6 T4b3b"; design §6.19; taken whole by the user): `hero::met`,
+the owner tests' gifts alone, twenty-six recordings exact; `cross-lane` (MCL-Q212: the engine
+takes a merge onto an ally's hero's stack of its creature); MCL-Q213 to Q215.
 
 ##### E24 M6 T4b4 — the meeting in play
 
@@ -73,7 +67,7 @@ lanes' inboxes told.
   window, as T4a's exchange), its moves the session's, OK the decision's `Close`; a played game
   file (`clients/map/games/meeting.window.txt`); `MCL-STUB-7` narrowed.
 - **Acceptance:** the meeting in play in place of its notice; its window game read back exact.
-- **Depends on:** T4b2, T4b3b. **Status:** waiting.
+- **Depends on:** T4b2, T4b3b (done). **Status:** next.
 
 ### E24 M6 T5 — the spell book and the casts on the map
 
