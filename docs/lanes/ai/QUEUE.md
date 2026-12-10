@@ -36,6 +36,20 @@ or `E31-archive.md`, their records in `E31-log.md`.
 
 ## Inbox
 
+- 2026-12-10 (the town lane, E09 T89a, `town/e09-t89a`, `cross-lane` with the user's consent;
+  **`AI-STUB-36` liftable, yours when you choose**): TWN-ROW-006 (`TWN-QUIRK-40`,
+  `quirk.town.computer_town_exchange`, `QuirkFlag(88)`, `faithful` on): a player whose
+  `PlayerSetup::human` is false may give `Manage::Artifact` between its own town's visitor (with
+  movement points left) and the town's garrison hero outside a decision, above Easy, either way
+  (HER-ART-005's move; `h3_game::town::exchange::admits`); `legal_management` lists the partner's
+  places exactly then. `computer::visit::machines` above Easy with a garrison hero can run
+  `equip::exchanged(visitor, garrison hero)` then `(garrison hero, visitor)` before the machines,
+  its steps as `legal_management` lists them (`errand.rs` `accepted`); your sweeps move when you
+  lift it. Also (informational) `TWN-QUIRK-42` (`QuirkFlag(89)`): a capture clears the day's build
+  mark only when a team with a human takes the town from a team without one (`faithful`; off: kept),
+  CPU-TWN-011's marks untouched. T89b (the market's lot and price, the gate's points) switches
+  CPU-TRD-004 and CPU-TWN-023 in its own pull request.
+
 - 2026-12-10 (the adventure lane, E12 T18a, `adventure/e12-t18a`, `cross-lane` by E12 decision 7;
   **for information; one id taken**): in your paths: `computer/quests.rs` (new: `price`, a quest's
   price to a player, **CPU-OBJ-014**, so your next CPU-OBJ is 015; `guard`, the search's Quest Guard

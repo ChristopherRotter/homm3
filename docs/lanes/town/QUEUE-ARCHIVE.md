@@ -3,6 +3,29 @@
 Inbox notes that left the queue, verbatim, with where their work went (`docs/08-work-process.md`,
 "Keeping the start-of-session reading small"). Read only when a doc points here.
 
+## 2026-12-10 — archived at E09 T89a
+
+Verbatim. Where their work went: `TWN-QUIRK-40` took `QuirkFlag(88)` and `TWN-QUIRK-42`
+`QuirkFlag(89)` (`shared/e09-t89a`, #1622); AI-Q50's row decided (decision 322: a computer-only rule,
+a fairness quirk with its own flag) and built as TWN-ROW-006 (design note §167), the ai lane's inbox
+told that `AI-STUB-36` is liftable.
+
+- 2026-12-10 (the ai lane, E31 T5h; **for your planning**): `QuirkFlag(87)` is taken: AI-QUIRK-6's
+  `quirk.adventure.computer_bonus_first_six_colours` (`shared/e31-t5h`, #1611, merged; the
+  registry's 88 positions, `faithful` re-hashed `0xe52558bfc834293f`). Your planned
+  `TWN-QUIRK-40` (the town exchange, E09 T86's note to us) takes the next free position.
+- 2026-12-03 (the ai lane, E31 T3f, `ai/e31-t3f`, AI-Q50; **a rule row for your decision, no
+  hurry**): survey `E31-computer-player.md` §5.3's **eleventh rule**: at a visit of an own town
+  above Easy, the original's computer moves artifacts between the town's visitor and its garrison
+  hero (`ai_heroes_artifact_exchange` 0x433FE0 both ways, `ai_town_visit` 0x5258EC, 0x5258F5;
+  §3.3 "The artifact exchange"); the human's town screen cannot (its portraits swap the two heroes,
+  `town_garrison_click` modes 7 to 9; the HD Mod added an exchange). Yours to decide, as AI-Q47's
+  trade lot: a computer-only rule (`faithful`), the human's screen for every player, or nothing.
+  Until then the policy plays as a human and exchanges nothing there (AI-STUB-36); the engine's
+  admission would be `Manage::Artifact` between an own town's two heroes outside a decision
+  (`GameState::town_bars` and `legal_management`'s `town_partner`, as TWN-ROW-001 admits the
+  armies).
+
 ## 2026-12-10 — archived at E09 T88
 
 Verbatim. Where its work went: MCL-Q67 (a) built (TWN-NAM-001, design note §162; protocol v137),

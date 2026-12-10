@@ -7,12 +7,11 @@ use h3_contracts::PlayerId;
 use crate::GameState;
 
 /// Whether `player`'s team (GAM-TEM-001, [`GameState::team`]) holds a human player
-/// ([`GameState::human`]), a defeated one included; false for a player that does not exist.
+/// ([`GameState::human`]), a defeated one included; false for a player that does not exist (no
+/// player's team is none).
 pub(crate) fn team_has_human(state: &GameState, player: PlayerId) -> bool {
-    let Some(team) = state.team(player) else {
-        return false;
-    };
+    let team = state.team(player);
     (0..state.players())
         .filter_map(|p| u8::try_from(p).ok().map(PlayerId::new))
-        .any(|p| state.team(p) == Some(team) && state.human(p) == Some(true))
+        .any(|p| state.team(p) == team && state.human(p) == Some(true))
 }
