@@ -771,6 +771,12 @@ numeric  = "integer"
   ref        = "The pieces' covered tiles harvested from the pictures puz%s%02d.pcx of H3bitmap.lod and H3ab_bmp.lod by h3-harvest (E31 T5h, AI-Q74: the towns pack's [town.puzzle] covers, TWN-HBL-002), checked against a throwaway of the original's arithmetic on the pictures (trace T-B's day 3: the Fortress' mask leaves 132 of its 323 tiles in sight; h3-pack-towns' original-packs test)"
   confidence = "high"
 
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "trace T-B (E31 T5h, docs/epics/E31-log.md T5h; the capture harness's h3trace.py --trace b with xdd.c section 12's hooks, Complete 4.0 Heroes3.exe under Wine, hot seat, Expert, the generator seeded 1 and 2, the destination noise forced to the engine's draws, the setup's draws written as the engine's (Tan's kind and its heroes' day's points among them); map experiments/specs/E31-trace-b.toml, a Grail at (3, 10), Obelisks (4, 5) and (30, 2)): days 1 to 7 against h3 ai trace, two original runs agreeing event for event, every row equal; the Grail target at each turn start and its refresh after the Obelisk visit and the dig equal (none, then (3, 10), then none after the dig)"
+  retrieved  = "2026-12-10"
+  confidence = "high"
+
 [[rule]]
 id       = "CPU-ARM-001"
 title    = "The army plan's alignments and the army's base morale"
@@ -1336,6 +1342,12 @@ numeric  = "integer"
   ref        = "Heroes3.exe code reading (survey section 3.3; E31 T1a3c, read again at T5h): ai_town_visit 0x5253D0 at 0x5253DD to 0x525447 (hero_has_artifact 2 at 0x5253E5, building 26 against +0x150 and +0x154 with building_bits at 0x5253EE to 0x52540C, town_building_allowed 0x5C12A0 at 0x525412, hero_take_artifact 2 at 0x52541F, town_build_effects 26 with the mark and the visit at 0x52542C, victory_grail_test 0x5F1EF0 at 0x52543C and scenario_condition_met 0 at 0x525447 when it holds); town_visit 0x4AAFD0's calls 0x4AB0CE and 0x4AB250 for a town of the hero's team"
   confidence = "high"
 
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "trace T-B (E31 T5h, docs/epics/E31-log.md T5h; the capture harness's h3trace.py --trace b with xdd.c section 12's hooks, Complete 4.0 Heroes3.exe under Wine, hot seat, Expert, the generator seeded 1 and 2, the destination noise forced to the engine's draws, the setup's draws written as the engine's (Tan's kind and its heroes' day's points among them); map experiments/specs/E31-trace-b.toml, a Grail at (3, 10), Obelisks (4, 5) and (30, 2)): days 1 to 7 against h3 ai trace, two original runs agreeing event for event, every row equal; the Grail's building (26) built at hero 5's visit of the Castle on day 6"
+  retrieved  = "2026-12-10"
+  confidence = "high"
+
 [[rule]]
 id       = "CPU-OBJ-001"
 title    = "The object at a tile and its class for the computer's object value"
@@ -1732,6 +1744,12 @@ numeric  = "integer"
   ref        = "Heroes3.exe code reading (E31 T1a1b, read whole at T5g): ai_hero_candidates 0x42EDD0 at 0x42F35A to 0x42F54E (the threatened town's flag 0x42EE8E, the reach 0x42F42D, the hero's tile 0x42F469, the claims 0x42F4DE, the goal 0x42F4E8, the cost 0x42F519 to 0x42F538)"
   confidence = "high"
 
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "trace T-B (E31 T5h, docs/epics/E31-log.md T5h; the capture harness's h3trace.py --trace b with xdd.c section 12's hooks, Complete 4.0 Heroes3.exe under Wine, hot seat, Expert, the generator seeded 1 and 2, the destination noise forced to the engine's draws, the setup's draws written as the engine's (Tan's kind and its heroes' day's points among them); map experiments/specs/E31-trace-b.toml, a Grail at (3, 10), Obelisks (4, 5) and (30, 2)): days 1 to 7 against h3 ai trace, two original runs agreeing event for event, every row equal; the Grail target a candidate of the searches as the original rates it, the hero standing on it lifted off its tile"
+  retrieved  = "2026-12-10"
+  confidence = "high"
+
 [[rule]]
 id       = "CPU-WLK-001"
 title    = "The walk: its frame and the sleep after it"
@@ -1952,6 +1970,12 @@ numeric  = "integer"
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (E31 T1a1c, read whole at T5g): ai_hero_walk 0x42FEE0 at 0x42FF14 to 0x42FFFC; hero_dig 0x40EC90 (0x40ED0F, 0x40ED79, 0x40EE8F, 0x40F153)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "trace T-B (E31 T5h, docs/epics/E31-log.md T5h; the capture harness's h3trace.py --trace b with xdd.c section 12's hooks, Complete 4.0 Heroes3.exe under Wine, hot seat, Expert, the generator seeded 1 and 2, the destination noise forced to the engine's draws, the setup's draws written as the engine's (Tan's kind and its heroes' day's points among them); map experiments/specs/E31-trace-b.toml, a Grail at (3, 10), Obelisks (4, 5) and (30, 2)): days 1 to 7 against h3 ai trace, two original runs agreeing event for event, every row equal; the dig on day 4 by hero 5 on (3, 10), the Grail taken, the target cleared"
+  retrieved  = "2026-12-10"
   confidence = "high"
 
 [[rule]]

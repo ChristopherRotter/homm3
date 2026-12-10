@@ -19,7 +19,7 @@ seat far away that only ends its turns.
 | Trace | Map | Difficulty | Days | Compares | With |
 |---|---|---|---|---|---|
 | T-A | one computer town (Castle) and two heroes, mines, piles, chests, a few visitable objects the engine has | Normal | 1–7 | the heroes' order, each destination and end tile, the visits and their answers, the resources | increment 2 (days 1–3), 4 (to day 7) |
-| T-B | T-A's with a Grail and an Expert computer | Expert | 1–4 | T-A's fields, and the generator's state after the turn start (experiment X1) | increment 5, after E09 increment 8's Grail and AI-STUB-15's port (AI-Q60) |
+| T-B | T-A's with a Grail and two Obelisks, an Expert computer | Expert | 1–7 | T-A's fields, the Grail (target, refreshes, dig, building), the generator's state after the turn start (experiment X1) | increment 5 (T5h: equal on days 1 to 7) |
 | T-C | two computer towns, a Tavern, a Marketplace, the gold short for the first builds | Hard | 1–7 | the builds, the trades, the hires, the recruits, the garrison, the guild's and the stock's buys | increment 3 |
 
 **What is compared:** after each computer turn, the heroes (tile, points, the destination fields
@@ -58,10 +58,11 @@ Two readings decide a classification and want the original's behaviour seen (Q30
   player's first turn (the human attacks it on day 1 and loses); the record's gold weight (+0x90)
   read at the level-up: expected the first game's last value, not 0 or a fresh one.
 
-X1 rides on T-B (increment 5, AI-Q60). **X2 was dropped** (AI-Q60): the port starts its records
-empty whatever it shows, so the reading stays its source and the quirk candidate stays not
-reproduced. Until X1 reports, the port does what ADR-0030 points 5 and 8 say (no reseed, a record
-from the first turn start).
+**X1 ran at E31 T5h** (trace T-B): every seed as read (the colour's while no piece is uncovered,
+the Grail tile's and its two draws after the Obelisk, none once the Grail is dug); the user
+(AI-Q71): recorded, not reproduced, so the port keeps ADR-0030 points 5 and 8 (no reseed).
+**X2 was dropped** (AI-Q60): the port starts its records empty whatever it shows, so the reading
+stays its source and the quirk candidate stays not reproduced.
 
 ## 3. What the port needs from the other lanes (the seam)
 

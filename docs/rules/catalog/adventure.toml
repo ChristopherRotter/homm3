@@ -516,6 +516,12 @@ numeric  = "integer"
   ref        = "AI-Q72 (the user, E31 T5h: built by the ai lane, cross-lane; the colour limit a fix-optional quirk flag, AI-QUIRK-6); the adventure lane's inbox of 2026-12-07 (E31 T5a)"
   confidence = "high"
 
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "trace T-B (E31 T5h, docs/epics/E31-log.md T5h; the capture harness's h3trace.py --trace b with xdd.c section 12's hooks, Complete 4.0 Heroes3.exe under Wine, hot seat, Expert, the generator seeded 1 and 2, the destination noise forced to the engine's draws, the setup's draws written as the engine's (Tan's kind and its heroes' day's points among them); map experiments/specs/E31-trace-b.toml, a Grail at (3, 10), Obelisks (4, 5) and (30, 2)): days 1 to 7 against h3 ai trace, two original runs agreeing event for event, every row equal; the computer's heroes' day's points on Expert with kind 2 (1 685 = 1 560 + 125 on land) and every walk's points after"
+  retrieved  = "2026-12-10"
+  confidence = "high"
+
 [[rule]]
 id       = "ADV-FOG-001"
 title    = "The scouting radius of a hero"
