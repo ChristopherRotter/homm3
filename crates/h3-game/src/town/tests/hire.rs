@@ -267,7 +267,7 @@ fn the_slot_is_refilled_from_the_hirers_stream_with_one_creature_of_the_first_st
     let details = game.hero(id).unwrap();
     assert_eq!(details.mana, max_mana(details, rules.core()));
     let (core, part) = (rules.core(), rules.adventure());
-    let points = h3_adventure::day_points(core, part, Some(details), &[one], 0);
+    let points = h3_adventure::day_points(core, part, Some(details), &[one], (0, 0));
     assert!(points > 0);
     assert_eq!(
         (away.movement, away.max_movement, away.stale, away.full),

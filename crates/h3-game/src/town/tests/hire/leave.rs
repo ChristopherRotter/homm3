@@ -122,8 +122,8 @@ fn a_beaten_hero_leaves_with_one_creature_full_spell_points_and_its_land_maximum
         assert_eq!((away.stale, away.full), (false, true));
         // T-16: in `t:leave` the land maximum over the cleared army (the table's most), else
         // over the one creature, which is slower.
-        let cleared = h3_adventure::day_points(core, part, Some(details), &[], 0);
-        let kept = h3_adventure::day_points(core, part, Some(details), &[one], 0);
+        let cleared = h3_adventure::day_points(core, part, Some(details), &[], (0, 0));
+        let kept = h3_adventure::day_points(core, part, Some(details), &[one], (0, 0));
         assert_eq!(cleared, *part.params().land_points_table().last().unwrap());
         assert!(kept < cleared, "{kept} {cleared}");
         let points = if profile == "t:leave" { cleared } else { kept };
@@ -230,7 +230,7 @@ fn a_retreated_hero_returns_into_a_slot_drawn_from_its_owners_stream() {
     let away = again.pool().away(red_type).unwrap().clone();
     let details = again.hero(red).unwrap();
     let (core, part) = (rules.core(), rules.adventure());
-    let points = h3_adventure::day_points(core, part, Some(details), &away.army, 0);
+    let points = h3_adventure::day_points(core, part, Some(details), &away.army, (0, 0));
     assert_eq!(
         (away.movement, away.max_movement, away.stale),
         (points, points, false)

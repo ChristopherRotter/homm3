@@ -259,7 +259,13 @@ fn a_freed_prisoner_stands_on_the_entrance_last_in_its_owners_list_with_a_full_d
     assert!(state.is_removed(0));
     // The hero: on the entrance, the build's army and formation, tactics on, no boat, a full
     // day's land points for its army.
-    let points = crate::day_points(&rules.0, &rules.1, Some(&heroes[3]), &prisoner_army(), 0);
+    let points = crate::day_points(
+        &rules.0,
+        &rules.1,
+        Some(&heroes[3]),
+        &prisoner_army(),
+        (0, 0),
+    );
     let freed = state.hero(PRISONER).unwrap();
     assert_eq!(
         freed,

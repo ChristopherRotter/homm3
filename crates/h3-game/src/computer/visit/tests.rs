@@ -464,6 +464,14 @@ fn in_a_row(commands: &[GameCommand], part: &[Step]) -> bool {
     commands.windows(part.len()).any(|window| window == part)
 }
 
+/// The ring 12's entry in the Artifact Merchants' stock as the build drew it (the setup stream's
+/// last draws, which red's kind, drawn before them, moves: GAM-SET-005, E31 T5h).
+fn ring_entry(state: &GameState) -> u8 {
+    let stock = state.adventure().merchants_stock();
+    let ring = |a: &Option<ArtifactTypeId>| a.is_some_and(|a| a.raw() == 12);
+    u8::try_from(stock.iter().position(ring).unwrap()).unwrap()
+}
+
 /// Red's hero's worn artifacts' raw ids.
 fn worn_raws(state: &GameState) -> Vec<u16> {
     let details = state.hero(HERO).unwrap();
@@ -489,11 +497,12 @@ fn a_towers_merchants_sell_the_best_entry_the_treasury_pays_at_the_humans_price(
         (&MERCHANTS_BUILT, &army, &[]),
         |_| {},
     );
+    let ring = ring_entry(&state);
     let commands = visit(&mut state, &rules, &mut even(), true);
-    let window = [Step::Market(T0), Step::Purchase(0, GOLD), Step::Leave];
+    let window = [Step::Market(T0), Step::Purchase(ring, GOLD), Step::Leave];
     assert!(in_a_row(&commands, &window), "{commands:?}");
     assert!(worn_raws(&state).contains(&12));
-    assert_eq!(state.adventure().merchants_stock()[0], None);
+    assert_eq!(state.adventure().merchants_stock()[usize::from(ring)], None);
     // Both rings worn with a morale of −1 each (artifacts 20 and 21: two of one artifact count
     // once): the ring bought goes to the backpack, then the arrangement sheds both (the stacks'
     // morale −1, then 0, then 1) and puts nothing on (the ring 12 is worth no more counted).
@@ -519,6 +528,7 @@ fn a_towers_merchants_sell_the_best_entry_the_treasury_pays_at_the_humans_price(
             });
         },
     );
+    let ring = ring_entry(&state);
     let commands = visit(&mut state, &harmful, &mut even(), true);
     let shed = |at: usize, to: usize| {
         Step::Artifact(
@@ -526,7 +536,12 @@ fn a_towers_merchants_sell_the_best_entry_the_treasury_pays_at_the_humans_price(
             (HERO, ArtifactPlace::Backpack(to)),
         )
     };
-    let arranged = [Step::Purchase(0, GOLD), Step::Leave, shed(2, 1), shed(3, 2)];
+    let arranged = [
+        Step::Purchase(ring, GOLD),
+        Step::Leave,
+        shed(2, 1),
+        shed(3, 2),
+    ];
     assert!(in_a_row(&commands, &arranged), "{commands:?}");
     assert!(
         worn_raws(&state)
@@ -574,11 +589,12 @@ fn a_tower_builds_its_merchants_when_the_stock_is_worth_their_weighed_cost() {
         (&built, &[(0, GOG, 300)], &[]),
         |_| {},
     );
+    let ring = ring_entry(&state);
     let commands = visit(&mut state, &rules, &mut even(), true);
     let bought = [
         Step::Build(T0, b(11)),
         Step::Market(T0),
-        Step::Purchase(0, GOLD),
+        Step::Purchase(ring, GOLD),
         Step::Leave,
     ];
     assert!(in_a_row(&commands, &bought), "{commands:?}");

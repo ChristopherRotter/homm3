@@ -301,6 +301,9 @@ impl GameState {
             return Err(GameCommandError::NotHuman(player));
         }
         state.human = false;
+        // E31 T5h: the adventure's seat too (a map event's computer flag, ADV-OBJ-007; the day's
+        // movement bonus from its next maximum, ADV-MOV-014, its kind kept).
+        self.adventure.set_human(player, false);
         sink.emit(GameEvent::PlayerHandedOver { player });
         Ok(())
     }
@@ -329,6 +332,8 @@ impl GameState {
             return Err(GameCommandError::Human(player));
         }
         state.human = true;
+        // E31 T5h: the adventure's seat too, as the hand-over's.
+        self.adventure.set_human(player, true);
         sink.emit(GameEvent::PlayerTakenOver { player });
         Ok(())
     }

@@ -129,7 +129,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   viewer is shown ends the comparison (a month's, a week's, a hire's, a Den of Thieves', since the
   rmg lane's seed of 2026-11-25 a town's guild once built, `unguilded`; since E08 T144b Summon
   Boat's and Scuttle Boat's chance, the viewer's own told otherwise ending it, another player's in
-  `outcome`'s `drawn`): a new view of a drawn fact needs its own exception there, or the property
+  `outcome`'s `drawn`; since E31 T5h a computer viewer's kind, its heroes' movement bonus,
+  `computer_points`): a new view of a drawn fact needs its own exception there, or the property
   fails on a random case.
 - The hygiene property and the teleporters (E08 T106b2, `view.rs`): an object `vary` adds needs
   its template in the map's table, which `lay_out` writes for the typed objects up to the last one

@@ -281,7 +281,8 @@ impl AdventureState {
     ) {
         let details = details_of(heroes, self.heroes[index].id);
         let lighthouses = self.lighthouse_points(part, player);
-        let points = sea_day_points(core, part, details, lighthouses);
+        let computer = self.computer_points(core, part, player);
+        let points = sea_day_points(core, part, details, (lighthouses, computer));
         self.change_surface(core, details, index, points);
         let hero = &mut self.heroes[index];
         hero.boat = Some(boat);
@@ -325,7 +326,8 @@ impl AdventureState {
         let details = details_of(heroes, self.heroes[index].id);
         let hero = &self.heroes[index];
         let week = self.visit_marks(hero.id).week_land_points(part);
-        let maximum = day_points(core, part, details, &hero.army, week);
+        let computer = self.computer_points(core, part, player);
+        let maximum = day_points(core, part, details, &hero.army, (week, computer));
         self.change_surface(core, details, index, maximum);
         let hero = &mut self.heroes[index];
         hero.boat = None;

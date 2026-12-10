@@ -38,7 +38,11 @@ impl AdventureState {
             return Viewers::NONE;
         };
         self.empty_prison(core, visit, sink);
-        let points = day_points(core, part, details_of(heroes, visit.prisoner), &army, 0);
+        // rule: ADV-MOV-014
+        // `visit_prison` 0x4A4056 gives the prisoner its owner before its points (0x4A4102).
+        let computer = self.computer_points(core, part, owner);
+        let details = details_of(heroes, visit.prisoner);
+        let points = day_points(core, part, details, &army, (0, computer));
         let hero = HeroOnMap {
             id: visit.prisoner,
             owner,

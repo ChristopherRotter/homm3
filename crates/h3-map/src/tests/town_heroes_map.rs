@@ -683,7 +683,7 @@ fn a_lighthouse_counts_for_every_sailor_from_its_next_boarding_or_turn() {
     let mut state = game(1);
     let (core, part) = (FAITHFUL.core(), FAITHFUL.adventure());
     let sea = |state: &GameState, hero: u16, towers: u32| {
-        h3_adventure::sea_day_points(core, part, state.hero(HeroId::new(hero)), towers)
+        h3_adventure::sea_day_points(core, part, state.hero(HeroId::new(hero)), (towers, 0))
     };
     // Red's sailor boards before the build: its sea maximum without a tower.
     step(&mut state, RED, to(SAILOR, BOATS[0]));

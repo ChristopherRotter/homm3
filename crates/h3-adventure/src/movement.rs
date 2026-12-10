@@ -55,20 +55,23 @@ pub fn land_table_points(
 /// specialist's growth under Q-0005, the worn Boots of Speed and Equestrian's Gloves), then since
 /// E08 T115a `week_points`, the week's land points of the hero's week marks
 /// ([`crate::VisitMarks::week_land_points`]: the Stables' 400), last and never grown. Without `details` the
-/// table's entry and the week's points. A computer player's bonus comes later (survey
-/// `E08-hero-movement.md` §6).
-// rule: ADV-MOV-001
+/// table's entry and the week's points. Since E31 T5h then `computer`, its owner's computer
+/// bonus ([`crate::AdventureState::computer_points`], ADV-MOV-014; 0 for a hero without an owner,
+/// a tavern's), after every other term (`hero_max_land_movement` 0x4E4B87), saturating.
+// rule: ADV-MOV-001, ADV-MOV-014
 pub fn day_points(
     core: &Ruleset,
     part: &AdventureRuleset,
     details: Option<&HeroDetails>,
     army: &[ArmyStack],
-    week_points: u32,
+    (week_points, computer): (u32, u32),
 ) -> u32 {
     let base = land_table_points(core, part, details, army);
-    details.map_or(base.saturating_add(week_points), |details| {
-        land_points(details, core, base, week_points)
-    })
+    details
+        .map_or(base.saturating_add(week_points), |details| {
+            land_points(details, core, base, week_points)
+        })
+        .saturating_add(computer)
 }
 
 /// A hero's day's movement points at sea (ADV-MOV-001, HER-ADV-009; E08 T72):
@@ -77,34 +80,39 @@ pub fn day_points(
 /// `E08-sea.md` §4.2); without `details` the table's first entry. Then `lighthouses`, the
 /// Lighthouses' input (ADR-0013 point 13.6, E08 T82; the hero's owner's,
 /// [`crate::AdventureState::lighthouse_points`], ADV-OWN-005, E08 T84b1), added last, saturating.
-// rule: ADV-MOV-001, ADV-OWN-005
+/// Since E31 T5h then `computer`, its owner's computer bonus (ADV-MOV-014; as [`day_points`]'),
+/// after them, saturating.
+// rule: ADV-MOV-001, ADV-OWN-005, ADV-MOV-014
 pub fn sea_day_points(
     core: &Ruleset,
     part: &AdventureRuleset,
     details: Option<&HeroDetails>,
-    lighthouses: u32,
+    (lighthouses, computer): (u32, u32),
 ) -> u32 {
     let table = part.params().sea_points();
-    details.map_or(table[0].saturating_add(lighthouses), |details| {
-        sea_points(details, core, table, lighthouses)
-    })
+    details
+        .map_or(table[0].saturating_add(lighthouses), |details| {
+            sea_points(details, core, table, lighthouses)
+        })
+        .saturating_add(computer)
 }
 
 /// A hero's day's maximum on its surface (ADV-MOV-002, E08 T72; ADR-0016 point 3): its
 /// [`sea_day_points`] with its owner's `lighthouses` in a boat, else its [`day_points`] for its
 /// army and, since E08 T115a, its week marks' points `week` ([`crate::VisitMarks::
-/// week_land_points`]).
+/// week_land_points`]); since E31 T5h either with its owner's computer bonus `computer`
+/// (ADV-MOV-014).
 pub(crate) fn day_maximum(
     core: &Ruleset,
     part: &AdventureRuleset,
     details: Option<&HeroDetails>,
     hero: &HeroOnMap,
-    (lighthouses, week): (u32, u32),
+    (lighthouses, week, computer): (u32, u32, u32),
 ) -> u32 {
     if hero.boat.is_some() {
-        sea_day_points(core, part, details, lighthouses)
+        sea_day_points(core, part, details, (lighthouses, computer))
     } else {
-        day_points(core, part, details, &hero.army, week)
+        day_points(core, part, details, &hero.army, (week, computer))
     }
 }
 

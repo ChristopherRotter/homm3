@@ -1,0 +1,83 @@
+//! A computer player's movement bonus (ADV-MOV-014; E31 T5h, AI-Q72): each player's kind, which
+//! the game's build draws (GAM-SET-005) and the static map keeps beside the teams, the seats'
+//! human flag as the game's hand-over and take-over leave it, and the bonus they give a player's
+//! heroes on every day's maximum (`hero_max_land_movement` 0x4E4990 at 0x4E4B55 to 0x4E4BA4, after
+//! every other term, land and sea alike).
+
+use alloc::sync::Arc;
+
+use h3_content::{COMPUTER_BONUS_FIRST_SIX_COLOURS, Ruleset};
+use h3_contracts::PlayerId;
+
+use super::AdventureState;
+use crate::ruleset::AdventureRuleset;
+use crate::setup::HUMAN_KIND;
+
+/// The colours the original gives the bonus under `AI-QUIRK-6` (0x4E4B5F to 0x4E4B63: an owner
+/// below 0 or from 6 skips it): red to purple.
+const FIRST_SIX_COLOURS: u8 = 6;
+
+impl AdventureState {
+    /// `player`'s kind (GAM-SET-005, E31 T5h; the original's player record +0x34), if it is a
+    /// player of the game: a computer's drawn by the game's build ([`Self::set_kind`]), 0 to
+    /// [`crate::COMPUTER_KINDS`] − 1; a human's [`HUMAN_KIND`]. A state built without the game
+    /// keeps its seats' start: [`HUMAN_KIND`] for a human seat, 0 for a computer's.
+    pub fn kind(&self, player: PlayerId) -> Option<u8> {
+        (player.raw() < self.players).then(|| self.map.kinds[player.index()])
+    }
+
+    /// Sets `player`'s kind (GAM-SET-005, E31 T5h): the game's build, right after its draw, before
+    /// any fork (a write copies the static map while another state shares it). A kind above
+    /// [`HUMAN_KIND`], or a player not in the game, changes nothing.
+    pub fn set_kind(&mut self, player: PlayerId, kind: u8) {
+        if player.raw() < self.players && kind <= HUMAN_KIND {
+            Arc::make_mut(&mut self.map).kinds[player.index()] = kind;
+        }
+    }
+
+    /// Sets whether `player`'s seat counts as human (GAM-END-008, -009; E31 T5h): the game's
+    /// hand-over clears it and its take-over sets it, so that what reads the seat takes the
+    /// colour as a computer's or a human's from then (a map event's computer flag, ADV-OBJ-007;
+    /// the day's movement bonus, ADV-MOV-014), as the original reads its record's flag at each
+    /// test. Its kind stays. A player not in the game changes nothing.
+    pub fn set_human(&mut self, player: PlayerId, human: bool) {
+        if player.raw() < self.players {
+            self.seats[player.index()].human = human;
+        }
+    }
+
+    /// The day's movement bonus of `owner`'s heroes (ADV-MOV-014, E31 T5h; survey
+    /// `E08-hero-movement.md` §1.1 point 7): none for a human owner, else the game's difficulty
+    /// row's [`crate::StartingResources::computer_movement`] for its kind (the base pack: +75 on
+    /// Expert and Impossible, +50 more for kind 2; none below Expert); with `AI-QUIRK-6`
+    /// (`faithful`) none for the colours from teal on. Every day's maximum adds it last, on land
+    /// and at sea, wherever the original reads `hero_max_land_movement` 0x4E4990 for an owned
+    /// hero: the turn start's and the game's start (its heroes on the map and in its towns), a
+    /// freed prisoner's, a boarding's and a landing's conversion, the reachable tiles' and the
+    /// computer's search. A player not in the game none.
+    // rule: ADV-MOV-014
+    pub fn computer_points(&self, core: &Ruleset, part: &AdventureRuleset, owner: PlayerId) -> u32 {
+        let Some(seat) = self.seats[..usize::from(self.players)].get(owner.index()) else {
+            return 0;
+        };
+        let limited = core.quirks().is_enabled(COMPUTER_BONUS_FIRST_SIX_COLOURS);
+        if seat.human || (limited && seat.colour >= FIRST_SIX_COLOURS) {
+            return 0;
+        }
+        (part.starting_resources().get(usize::from(self.difficulty))).map_or(0, |row| {
+            row.computer_movement(self.map.kinds[owner.index()])
+        })
+    }
+}
+
+/// Each seat's kind at the build (E31 T5h): a human's [`HUMAN_KIND`], a computer's 0 until the
+/// game's draw sets it ([`AdventureState::set_kind`]).
+pub(super) fn kinds_at_start(seats: &[crate::Seat]) -> [u8; crate::MAX_PLAYERS as usize] {
+    let mut kinds = [0; crate::MAX_PLAYERS as usize];
+    for (kind, seat) in kinds.iter_mut().zip(seats) {
+        if seat.human {
+            *kind = HUMAN_KIND;
+        }
+    }
+    kinds
+}

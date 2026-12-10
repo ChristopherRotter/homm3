@@ -126,6 +126,7 @@ fn starting_resources() -> Vec<StartingResourcesDef> {
         computer_gold: [1, 1],
         computer_quarter: Vec::new(),
         computer_sevenths: 0,
+        computer_movement: Vec::new(),
     }]
 }
 

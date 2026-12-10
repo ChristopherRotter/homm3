@@ -30,6 +30,7 @@ mod hill_fort;
 mod hiring;
 mod income;
 mod jumps;
+mod kinds;
 mod legal;
 mod level_ups;
 pub(crate) mod levels;
@@ -860,6 +861,7 @@ pub(crate) fn adventure_pack(chances: Vec<u8>, slots: u8) -> AdventurePack {
                 computer_gold: [1, 1],
                 computer_quarter: Vec::new(),
                 computer_sevenths: 0,
+                computer_movement: Vec::new(),
             })
             .to_vec(),
         ..AdventurePack::new(manifest())
