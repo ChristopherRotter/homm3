@@ -419,6 +419,13 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `usize::MAX`; the timeline finds or adds its map hero as the walk begins (`Loop::came`), its
   losses by type (`End::gone`, `NextTurn::gone`). New code reading a walk's `hero` before that
   goes through `came` first, and a map hero's index is never computed ahead from `see`'s order.
+- **On another player's turn the loop's selection is the walker's** (E24 M8 T5b2c1, design-m8
+  §8.24): every turn not the viewer's is the timeline's computer turn, whose walker is
+  `Loop::index` and `Loop::hero` (lifted); in a server's view (`Hosted::others`, `Draw::waiting`)
+  the viewer's own selection is `Kingdom::selected` alone. Code run on such a turn never puts the
+  walker back (`lifted`), asks its reach or builds the status window from the selection
+  (`choose`): it reads the viewer's hero through `Loop::own_hero_at`, and the four buttons go
+  through `WAITING_OFF` (the kingdom's `panels::disabled` knows none of them).
 - **A hot seat's record start holds only the heroes in sight** (M5 T6c): play counts a hot seat's
   humans from the situation's hero owners too, and the record player takes a hot seat's start,
   turns and computer walks from the recording when its live part hands the seat over

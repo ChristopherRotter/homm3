@@ -106,6 +106,7 @@ pub(super) fn hover_of(live: &str) -> Arc<Hover> {
         pressed: Vec::new(),
         turns: Vec::new(),
         computer: false,
+        waiting: false,
         level_ups: Vec::new(),
         casts: Vec::new(),
         seats: Vec::new(),
@@ -121,7 +122,7 @@ pub(super) fn hover_of(live: &str) -> Arc<Hover> {
 /// A computer turn sequence's start (as the binary's `for_sequence` makes it): the kingdom and
 /// the selected hero by the mouse-over's facts, the turns with their heroes standing and the
 /// computer's walks from the `hero` lines, the points and the computer's options.
-fn computing(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
+pub(super) fn computing(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
     let sequences = Sequences::parse(SEQUENCES).unwrap();
     let sequence = sequences.get(id).unwrap();
     let (_, situation, timeline, live) = COMPUTING.iter().find(|(t, ..)| *t == id).unwrap();

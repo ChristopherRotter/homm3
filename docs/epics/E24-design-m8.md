@@ -1098,3 +1098,48 @@ its first step.
 
 **Not yet:** a re-join in another's turn in the window (T5c's: the re-join's snapshot starts the
 record there); the waiting view's input (T5b2c).
+
+### 8.24 The waiting view's map input built (M8 T5b2c1, 2026-12-10)
+
+**The cut.** T5b2c (the waiting view's input) cut in four by the user at its start (2026-12-10,
+the agent's offer taken; each its own pull request): **T5b2c1** the map's own input (this);
+**T5b2c2** the screens' own gates read (docs); **T5b2c3** the hero and town screens opened on
+another's turn, gated as read, a screen open holding the grafts; **T5b2c4** the chat over the
+server (MCL-Q102 (a), `cross-lane`). MCL-Q101 answered (b): Next Hero the viewer's own next hero.
+
+**The switch.** `reach::Hosted::others`, set by the window for a server's session
+(`window::Session::online`, play's `Viewed` from its `Hosting::online`); a hot seat's computers
+take no input, as the original's on its one machine. Every turn not the viewer's is the
+timeline's computer turn (`Loop::ai`, its walker `Loop::index` and `Loop::hero`); on such a turn
+in a server's view `Draw::waiting` is set (`computer_start`) until the next human's start, and
+the viewer's own selection is the kingdom's (`Kingdom::selected`) alone, apart from the walker.
+
+**Built** (each *provisional* where the reading stops):
+
+| Input | On another player's turn in a server's view |
+|---|---|
+| The turn's start | no busy cursor (the adventure cursor; the mouse looked at again), no shield in the minimap's place (`Live::waiting`), the four buttons disabled (`Live::computer`), the viewer's selection cleared as before |
+| The mouse over the view | `view_mouse_tile` 0x40DEB0 (read whole at this task): every move, the action none; on a tile the viewer explored (and on its selected hero's level when it has one) the tile's hint, a town of the viewer's the town's cursor (action 3 with a town selected, else 5), anything else the arrow; no reach asked (`Hover::waiting_cursor`) |
+| The edge scroll, Ctrl with a direction key, the minimap | as on the viewer's own turn; the edge scroll between the walker's steps (`Loop::wait_idle`), none while the mouse holds a button or the minimap down; the minimap and the underground's button never put the walker back, the status window keeping the turn's panel |
+| A direction key alone, Space, the right button | nothing |
+| A click on the view | `tile_click_path`'s not-here branches: explored tiles only; with a hero of the viewer's selected on that level nothing (its own tile its screen: T5b2c3, `MCL-STUB-35`); else a hero of the viewer's selected, another town of the viewer's selected, the selected town its screen (T5b2c3) |
+| The lists' slots | the viewer's hero or town selected (`hero_select`, `town_select` with not-here: not lifted, the lists updated, the view on it when seen, a town's always), the selected one again its screen (T5b2c3) |
+| The buttons and their hotkeys | sleep, move hero, cast a spell and End Turn take neither the mouse nor their keys (`WAITING_OFF`; their hints none, as a disabled button's); the others as on the viewer's own turn (the kingdom overview's, the quest log's and the adventure options' notices, the system options' hosted dialog, the lists' arrows) |
+| Next Hero | the viewer's own next hero (MCL-Q101 (b), `Loop::wait_next_hero`) |
+| A box or a hosted dialog the viewer opened | holds the turn until it closes (the original keeps the network's messages aside while something else runs, *inferred*); its input its own |
+| Another's walk in sight | the cursor stays shown (a computer's own machine hides it at a seen step; `network_map_message` 0x482010 not read); each step seen centres the view on the walker, so the view follows between the viewer's scrolls |
+
+**Not built here:** the screens (T5b2c3), the chat (T5b2c4), Save on another's turn (T8's,
+§8.2's table), an ally's town clicked (the original's `town_select` takes a town of the shown
+player's team; the viewer's list holds its own), the right button's popups (none on the map yet,
+on any turn). **Kept as the turn's** (*provisional*, the review list): the status window keeps
+the turn's panel and the turn's music plays on when the viewer selects (`hero_select` builds the
+window and plays the terrain's music: not read on such a turn); a computer's turn shows no shield
+(the original's network game draws it at a computer's start until the next minimap draw).
+
+**Tests:** `timeline/tests/waiting.rs` (the hover fixture's map with a computer's open turn after
+End Turn, and `ai-walk`'s walk grafted): the cursor and hint over a town, a monster, off the map
+and on another level; the clicks on the view and the lists (the walker untouched); Next Hero;
+End Turn's key and button refused; the scrolls, the edge scroll and the holds; a notice's box and
+the system options' dialog holding the turn; the cursor kept and the view following through a
+walk scrolled away from. Without `Hosted::others` the input waits as before.

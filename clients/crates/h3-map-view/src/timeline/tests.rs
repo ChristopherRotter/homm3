@@ -3222,6 +3222,7 @@ mod replies;
 mod seats;
 mod turns;
 mod visits;
+mod waiting;
 
 #[test]
 fn what_play_is_told_later_is_grafted_on_the_start_and_each_loop() {

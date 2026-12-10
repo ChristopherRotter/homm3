@@ -454,7 +454,12 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   each handler's test of another player's turn; MCL-Q101, Q102; design §8.22; the log's "M8
   T5b2b"); **T5b2a done** 2026-12-10 (a server's seat opens its view once the game runs, in
   another player's turn at once, waiting through it; a command over the wire waits for its
-  `GameTurn`; design §8.23; the log's "M8 T5b2a"); **next T5b2c**.
+  `GameTurn`; design §8.23; the log's "M8 T5b2a"). T5b2c cut in four by the user (2026-12-10:
+  T5b2c1 the map's own input, T5b2c2 the screens' gates read, T5b2c3 the screens on another's
+  turn, T5b2c4 the chat over the server; MCL-Q101 (b), MCL-Q102 (a)): **T5b2c1 done** 2026-12-10
+  (a server's view takes the map's own input on another's turn, `Hosted::others`: the scrolls,
+  the clicks select for the viewer alone, four buttons disabled, Next Hero the viewer's own;
+  design §8.24; the log's "M8 T5b2c1"); **next T5b2c2**.
 
 ### The parallel plan (the user, 2026-12-04)
 
@@ -664,3 +669,9 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   hidden; the clock from the viewer's start after them; a hero sighted in another's turn standing
   on its sighting tile from the view's start; the timed events' boxes (none in play yet,
   `MCL-STUB-8`) to go after the replay once read.
+- Another player's turn in a server's view (M8 T5b2c1, *provisional*; design-m8 §8.24): no shield
+  for a computer's turn (the original's network game draws it at its start until the next minimap
+  draw); the cursor shown through the walker's seen steps (`network_map_message` not read); the
+  status window keeping the turn's panel and the turn's music playing on when the viewer selects a
+  hero or a town (`hero_select` builds the window and plays the terrain's music, not read on such
+  a turn); a box or a hosted dialog the viewer opens holding the turn until it closes.

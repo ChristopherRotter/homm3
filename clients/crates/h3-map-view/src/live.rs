@@ -77,6 +77,11 @@ pub struct Live {
     /// sleep, move hero, cast a spell and End Turn disabled (the layout's `[panels]` `computer`)
     /// and the shield (`aishield.pcx`, `ai_shield_draw` 0x4CA780) in the minimap's place.
     pub computer: bool,
+    /// Another player's turn taking the map's input (E24 M8 T5b2c1, design-m8 §8.24, a server's
+    /// view): as [`Live::computer`]'s four buttons disabled, but no shield (the minimap drawn,
+    /// scrolled and clicked as on the viewer's own turn; *provisional*: the original's network
+    /// game draws the shield at a computer's start alone, until the next minimap draw).
+    pub waiting: bool,
     /// The level-ups a recording reaches, in order (E24 M4 T2c, design §5.5, *provisional*: a
     /// comparison's `[[level_up]]` tables, the original's random draws; the engine's from Part
     /// B): what each level's dialog shows.
@@ -1523,6 +1528,7 @@ impl Live {
             level_ups: Vec::new(),
             casts: Vec::new(),
             computer: false,
+            waiting: false,
             seats: Vec::new(),
             covered: None,
             chat: Vec::new(),

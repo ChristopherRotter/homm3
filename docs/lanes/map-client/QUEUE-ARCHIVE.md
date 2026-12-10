@@ -2183,3 +2183,34 @@ Cut in three by the user at its start (2026-12-09), each its own pull request; t
       headless until its turn (`play::online_viewed`); the view set up from the seat's record at
       once, the others' turns grafted as T5b1 grafts them (the computer's screen, the crest), its
       first own turn starting in place. Run by hand under Xvfb against a local server.
+
+## From the inbox (2026-12-10, E24 M8 T5b2c1's session: the quest log told, Judgement Day's window run)
+
+Done in `map-client/e24-m8-t5b2c1`: `hot_seat::number` numbers `GameQuests` and the seat's and the record player's folds take it (`quests_told`; before, the connection's reader dropped it and the next frame's number broke the sequence); Judgement Day's window file run again with the installation (its replay the script's, the pin `0x8a9a_1108_015e_e5e0` held). The notes as they came:
+
+- 2026-12-10 (the town lane, E09 T88, `town/e09-t88`, `cross-lane`; **MCL-Q67 built; your
+  readers changed in our pull request, for your review**): the engine draws an unnamed town's name
+  at the new game (TWN-NAM-001); protocol **v137**: `wire::game::Town::name` is a `String` (the
+  map's text, else the listed name's text from the packs; empty only with a part without lists, the
+  synthetic packs) and `Town::listed: Option<ListedName { faction, index }>` the list's place, your
+  catalogue's `town-name` row `faction × 16 + index` (`status::listed_town`). The readers
+  (`town/played.rs` `name`, `engine/hover.rs`, `engine/panels.rs`' status window) go through
+  `status::town_name_value`: the listed row, else the name; `picks::town_name` is kept only for a
+  town with neither (an empty name and no place), so the picks' town seed and `town_after`'s
+  `picks` stay. Retire them when you like (a map's own empty name then shows empty, as the
+  original). New test: `tests/engine.rs` `a_town_s_name_is_the_engine_s`. MCL-Q302 stays yours.
+  The game state hash v49 moved `script/tests.rs`' Judgement Day pin (the installation's map):
+  re-pinned from the script's replay (`0x8a9a_1108_015e_e5e0`), the window file's run not repeated
+  (no display in our session): repeat it at your next session with the installation.
+
+- 2026-12-10 (the adventure lane, E12 T17, `adventure/e12-t17`, protocol v136; **for you, before
+  E12 T19 types the quest objects**): the session now tells a player's quest log
+  (`ServerMessage::GameQuests { n, quests }`, after `GameDetails`, whenever the log changed;
+  `GameObservation::quests` in every snapshot; the fold's `quests_told`). Handle it in
+  `h3-map-client`'s `hot_seat.rs` (`number()`'s numbered messages, and the message match:
+  `view.quests_told(&quests)`; today `_` drops it, so the view's log goes stale) and in
+  `h3-map-view`'s `engine/played.rs` (`observation.quests_told(quests)`). The log's entries
+  (`QuestLogEntry`: type, anchor, `QuestMission` with a hero target by type and a monster by creature
+  and anchor, the deadline, a hut's reward) are the facts a default quest text and the quest log
+  window need (`quest_log_open` 0x52E430; the items' texts `quest_log_item_text` 0x52E270, not
+  read: yours). Nothing sends it until a map holds a quest (T19).

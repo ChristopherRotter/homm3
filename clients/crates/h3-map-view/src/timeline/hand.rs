@@ -179,6 +179,7 @@ impl Loop {
             covered.started = true;
         }
         self.drawn.computer = false;
+        self.drawn.waiting = false;
         self.draw_minimap();
         self.drawn.cover = self.covered;
         if !self.replaying() {
