@@ -230,6 +230,61 @@ class FightTest(unittest.TestCase):
         self.assertTrue(h3trace.objects_now(state)[0]["removed"])
 
 
+def grail_raw(x, y, present):
+    """The Grail's 7 bytes at game +0x1F690 (column, row, level, a byte, present)."""
+    return struct.pack("<2h3B", x, y, 0, 0x7F, present).hex().upper()
+
+
+class GrailTest(unittest.TestCase):
+    """E31 T5h (trace T-B): the turn start's Grail target, its refreshes, the dig and X1."""
+
+    def lines(self):
+        lines = LOG.split("\n")
+        none, target = "000003FF", f"{(10 << 16) | 3:08X}"
+        lines[1:1] = [f"puzzle 4298FE 2 12345 1273687 1273687 {none} 0 2 0 {grail_raw(3, 10, 1)}"]
+        at = next(i for i, l in enumerate(lines) if l.startswith("walk-end"))
+        lines[at:at] = [
+            f"refresh 4A9930 2 1273687 77 1101990 {target} 1 2 0 {grail_raw(3, 10, 1)}",
+            f"dig 42FFF2 7 3 10 0 1 {hero_raw(7, (3, 10, 0), 1560)}",
+            f"refresh 40F153 0 5 5 1101990 {none} 0 2 0 {grail_raw(3, 10, 0)}",
+            f"refresh 40F153 2 5 5 1101990 {none} 1 2 0 {grail_raw(3, 10, 0)}",
+            f"dig-end 42FFF2 7 1 1 0 {hero_raw(7, (3, 10, 0), 0)}"]
+        return "\n".join(lines)
+
+    def test_the_target_its_refreshes_and_the_dig_are_read(self):
+        (turn,) = h3trace.parse(self.lines())
+        self.assertEqual(turn["start"]["grail"], {"target": None, "visited": 0})
+        grails = [e for e in turn["events"] if e["event"] == "grail"]
+        self.assertEqual([(e["after"], e["target"], e["visited"]) for e in grails],
+                         [("obelisk", [3, 10, 0], 1), ("dig", None, 1)])
+        (dig,) = [e for e in turn["events"] if e["event"] == "dig"]
+        self.assertEqual((dig["hero"], dig["at"], dig["found"]), (7, [3, 10, 0], True))
+        self.assertEqual([x["event"] for x in turn["x1"]], ["puzzle", "refresh", "refresh"])
+
+    def test_x1_expects_the_colour_s_reseed_or_the_grail_s(self):
+        (turn,) = h3trace.parse(self.lines())
+        start, obelisk, dug = turn["x1"]
+        self.assertEqual(h3trace.expected_seed(start, 3)[1], 2 * 424909 + 423869)
+        seed = 10 * 81901 + 3 * 67843 + 79451
+        self.assertEqual(h3trace.expected_seed(obelisk, 3)[1],
+                         h3trace.crt_rand(h3trace.crt_rand(seed)))
+        self.assertEqual(h3trace.expected_seed(dug, 3)[1], 5)  # no Grail present: no reseed
+        # Below the difficulty's share (Easy's 1.1): no reseed either.
+        self.assertEqual(h3trace.expected_seed(start, 0)[1], 12345)
+        self.assertEqual(h3trace.pieces(1, 2, 0), 18)
+
+    def test_the_grail_s_rows_compare_with_the_engine_s(self):
+        (ours,) = h3trace.parse(self.lines())
+        theirs = json.loads(json.dumps(ours))
+        theirs.pop("x1")
+        table = h3trace.compare_turn(1, ours, theirs, {}, 3)
+        rows = {r[0]: r[4] for r in table.rows}
+        self.assertEqual((rows["d1.start.grail"], rows["d1.grail1"], rows["d1.grail2"],
+                          rows["d1.dig1"], rows["d1.end.grail_building"]), ("equal",) * 5)
+        self.assertEqual((rows["d1.x1"], rows["d1.x1.r2"]), ("equal", "equal"))
+        self.assertEqual(rows["d1.x1.r1"], "different")  # 77 logged, not the Grail's reseed
+
+
 class CreatureTest(unittest.TestCase):
     def test_the_engine_s_creatures_map_to_the_original_s(self):
         creatures = h3trace.original_creatures()

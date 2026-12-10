@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
 """The computer player's trace (E31 T2k, *provisional*; docs/epics/E31-design.md §1, traces T-A
-and, since E31 T3g, T-C; clients/capture/README.md, "The computer's trace (E31 T2k)"): the
+and, since E31 T3g, T-C, since E31 T5h T-B with experiment X1; clients/capture/README.md, "The computer's trace (E31 T2k)"): the
 original's computer player Tan plays a trace map's first days under Wine while Red and Blue (hot
 seat) only end their turns;
 xdd.dll's H3AI hooks (xdd.c section 12) log Tan's turns, which the memory cannot be polled
 during; the log is parsed into the same structure `h3 ai trace` prints for the engine, and the two
 are compared.
 
-  h3trace.py run [--trace a|c] [--map <h3m>] [--engine <jsonl>] [--days <n>] [--out <dir>]
-                [--seed <n>] [--no-grail-cost] [--noise <jsonl>]
+  h3trace.py run [--trace a|b|c] [--map <h3m>] [--engine <jsonl>] [--days <n>] [--out <dir>]
+                [--seed <n>] [--no-grail-cost] [--no-ai-bonus] [--noise <jsonl>]
                             the original's run of trace `--trace` (TRACES: a, the default, T-A at
-                            Normal for 3 days into target/e31-t2k; c, T-C at Hard for 7 days into
-                            target/e31-t3g): the map (default experiments/out/E31-trace-<t>.h3m,
+                            Normal for 7 days into target/e31-t2k; c, T-C at Hard for 7 days into
+                            target/e31-t3g; b, T-B at Expert for 5 days into target/e31-t5h, the
+                            Grail's place checked in memory): the map (default experiments/out/E31-trace-<t>.h3m,
                             compiled from experiments/specs/E31-trace-<t>.toml when missing) in hot
                             seat at the trace's difficulty, the starting bonuses Gold; since E31
                             T3g, where the engine's start record has them, also Tan's treasury,
@@ -29,6 +30,9 @@ are compared.
                             (h3drive's `seed`): two runs of one seed log the same turns;
                             `--no-grail-cost` (a diagnostic) zeroes the Grail building's cost,
                             which only the original's demand counts (diff.md, day 1);
+                            `--no-ai-bonus` (a diagnostic, E31 T5h) leaves out the computer's
+                            movement bonus above Hard (+75, +50 for ai_type 2: 0x4E4B85's jle
+                            made jmp), which the engine does not have yet;
                             `--noise` an engine trace whose noise draws (its searches' `draws`,
                             every day in order) the original's noise returns instead of its own
                             (H3AINOISE, xdd.c section 12; <dir>/noise.txt), each logged forced,
@@ -49,7 +53,10 @@ are compared.
                             `--other` a second original run, whose agreement is checked first;
                             `--notes` each different row's class and reading, {row: [class,
                             reading]}, default notes.json beside diff.md; `--diagnostic` a
-                            second original run, e.g. `--no-grail-cost`'s, compared after it)
+                            second original run, e.g. `--no-grail-cost`'s, compared after it;
+                            since E31 T5h each turn start's Grail target, its refreshes, the
+                            digs, the Grail building and X1: the rand seed each
+                            player_puzzle_target call left against the reading's)
 
 The traces are original output (ADR-0009): they stay in target/, never in git.
 """
@@ -78,16 +85,31 @@ TRACES = {
           "map": ROOT / "experiments" / "out" / "E31-trace-c.h3m",
           "spec": ROOT / "experiments" / "specs" / "E31-trace-c.toml",
           "target": ROOT / "target" / "e31-t3g", "difficulty": "hard", "days": 7},
+    # E31 T5h: T-A's map at Expert with a Grail (its place checked in memory) and two Obelisks.
+    "b": {"name": "T-B", "task": "E31 T5h",
+          "map": ROOT / "experiments" / "out" / "E31-trace-b.h3m",
+          "spec": ROOT / "experiments" / "specs" / "E31-trace-b.toml",
+          "target": ROOT / "target" / "e31-t5h", "difficulty": "expert", "days": 5,
+          "grail": [3, 10, 0]},
 }
 HUMANS = ["Red", "Blue"]
 TAN = 2
-AI_HOOKS = 11  # xdd.c section 12's table (the quick battle's since E31 T4e2)
+# xdd.c section 12's table (the quick battle's since E31 T4e2; the Grail's target, its refreshes
+# and the dig since E31 T5h)
+AI_HOOKS = 15
 # superseded_buildings' first row, which building_cost 0x5C1080 reads as the Conflux's Grail
 # building's cost (past the last faction's rows of special_building_costs 0x6A82DC).
 SUPERSEDED_ROW = 0x6A8BB8
 # The hooked calls' sites (xdd.c section 12): ai_hero_turn's first pass (the second's 526194) and
 # ai_hero_destination's replan in the walk.
 FIRST_PASS, REPLAN = "525F9F", "430359"
+# E31 T5h: player_puzzle_target_refresh's calls (xdd.c section 12): a computer's Obelisk visit
+# (visit_obelisk_case) and hero_dig's, each colour not out.
+REFRESHES = {"4A9930": "obelisk", "40F153": "dig"}
+# E31 T5h's diagnostic (`--no-ai-bonus`): hero_max_land_movement 0x4E4990's test of the
+# difficulty for a computer owner's +75 (+50 more for ai_type 2, player +0x34), `jle` over both
+# made `jmp` (the engine's ADV-MOV-001 has no such bonus yet).
+AI_BONUS_JUMP, AI_BONUS_BYTES = 0x4E4B85, (b"\x7E\x21", b"\xEB\x21")
 
 
 # -- the engine's side ------------------------------------------------------------------------
@@ -357,7 +379,7 @@ def noise_values(engine):
 
 
 def run(map_path=None, engine=None, days=None, out=None, seed=1, no_grail_cost=False,
-        noise=None, trace="a"):
+        noise=None, trace="a", no_ai_bonus=False):
     settings = TRACES[trace]
     difficulty = settings["difficulty"]
     days = days or settings["days"]
@@ -394,7 +416,12 @@ def run(map_path=None, engine=None, days=None, out=None, seed=1, no_grail_cost=F
         if hooked != AI_HOOKS:
             raise RuntimeError(f"xdd.dll placed {hooked} of the {AI_HOOKS} computer hooks "
                                "(H3AI, xdd.c section 12): a stale xdd.dll? run setup.sh")
+        grail = mem.grail()
+        if "grail" in settings and (grail["tile"], grail["exists"]) != (settings["grail"], 1):
+            # E31 T5h (T-B): the map's Grail, radius 0, must lie where the engine's does.
+            raise RuntimeError(f"the Grail is {grail} in memory, not at {settings['grail']}")
         before = read_state(mem)
+        before["grail"] = grail
         before["buildings_now"] = [buildings_now(mem, t) for t in before["towns"]]
         before["superseded_row"] = list(struct.unpack("<7i", mem.read(SUPERSEDED_ROW, 28)))
         notes = sync(mem, engine_start)
@@ -407,6 +434,16 @@ def run(map_path=None, engine=None, days=None, out=None, seed=1, no_grail_cost=F
                 mem.write_bytes(grail_cost_address(town["faction"]), bytes(28))
                 notes.append(f"diagnostic: the Grail building's cost of faction "
                              f"{town['faction']} zeroed")
+        if no_ai_bonus:
+            # A diagnostic (E31 T5h, trace T-B at Expert): the computer's movement bonus left
+            # out, so that the comparison goes past it; Tan's turn start sets its heroes' points
+            # again (0x4C6FE0).
+            if mem.read(AI_BONUS_JUMP, 2) != AI_BONUS_BYTES[0]:
+                raise RuntimeError(f"0x{AI_BONUS_JUMP:X} holds {mem.read(AI_BONUS_JUMP, 2).hex()}, "
+                                   "not hero_max_land_movement's jle")
+            mem.write_bytes(AI_BONUS_JUMP, AI_BONUS_BYTES[1])
+            notes.append(f"diagnostic: the computer's movement bonus left out (0x{AI_BONUS_JUMP:X} "
+                         "jle made jmp)")
         states = [read_state(mem)]
         for day in range(days):
             h3adv.end_turn(game, mem)  # Red
@@ -502,11 +539,33 @@ def plan_bytes(raw):
             "must_go": bool(raw[0xE])}
 
 
+def target_of(packed):
+    """A player's +0x39 (the computer's Grail target, packed): [x, y, level], None for none
+    (column 0x3FF)."""
+    x, y, z = h3mem.unpack(packed)
+    return None if x < 0 else [x, y, z]
+
+
+def puzzle_fields(parts):
+    """A `puzzle` or `refresh` line's fields (xdd.c section 12, E31 T5h): the colour, the rand
+    seed before and after the call, set_random_seed's global, the target, the Obelisks the
+    colour visited and the map's, the player's +0x38, the Grail's place and present byte."""
+    colour, before, after, seed_set = (int(v) for v in parts[2:6])
+    visited, obelisks, bonus = (int(v) for v in parts[7:10])
+    x, y, level, _, present = struct.unpack("<2h3B", unhex(parts[10]))
+    return {"colour": colour, "site": parts[1], "seed_before": before, "seed_after": after,
+            "seed_set": seed_set, "target": target_of(int(parts[6], 16)), "visited": visited,
+            "obelisks": obelisks, "bonus": bonus, "grail": [x, y, level], "present": present}
+
+
 def parse(text):
     """The H3AI log (xdd.c section 12) into the turns' records, in `h3 ai trace`'s structure:
     per computer turn its day, the start's records, the events (each hero's turn, its searches
-    and walks, the town visits, the middle) and the end state."""
+    and walks, the town visits, the middle) and the end state; since E31 T5h the start's Grail
+    target, its refreshes (`grail` events) and the digs, and experiment X1's seeds (`x1`: the
+    turn start's call, then the turn's refreshes)."""
     turns, turn, walks, player, draws, battles = [], None, {}, None, [], {}
+    digs = {}
     for line in text.splitlines():
         parts = line.split()
         if not parts:
@@ -521,6 +580,29 @@ def parse(text):
             turns.append(turn)
         elif turn is None:
             continue
+        elif event in ("puzzle", "refresh"):
+            # E31 T5h: the Grail target after player_puzzle_target (the turn start) or its
+            # refresh; a refresh after a dig is logged for every colour not out: the turn's own.
+            fields = puzzle_fields(parts)
+            if fields["colour"] != turn["player"]:
+                continue
+            grail = {"target": fields["target"], "visited": fields["visited"]}
+            if event == "puzzle":
+                turn["start"]["grail"] = grail
+            else:
+                turn["events"].append({"event": "grail", "after": REFRESHES.get(site, site),
+                                       **grail})
+            turn.setdefault("x1", []).append({"event": event, **fields})
+        elif event in ("dig", "dig-end"):
+            # E31 T5h: ai_hero_walk's hero_dig: the hero, the tile, whether the Grail was
+            # taken (present before, not after).
+            index = int(parts[2])
+            if event == "dig":
+                digs[index] = [int(v) for v in parts[3:6]]
+                continue
+            turn["events"].append({"event": "dig", "hero": index, "at": digs.pop(index, None),
+                                   "found": parts[4] == "1" and parts[5] == "0",
+                                   "result": int(parts[3])})
         elif event == "start":
             record = h3mem.decode_ai_record(unhex(parts[3]))
             turn["start"].update({k: record[k] for k in ("eyes", "reserve", "means", "demand",
@@ -761,8 +843,9 @@ def draws_cells(a, b):
     return cell(a, ta - tb), cell(b, tb - ta), same
 
 
-def compare_turn(day, ours, theirs, notes):
-    """The table of one day's computer turn: the original's `ours`, the engine's `theirs`."""
+def compare_turn(day, ours, theirs, notes, difficulty=1):
+    """The table of one day's computer turn: the original's `ours`, the engine's `theirs` (at
+    the trace's `difficulty`, an index: X1's share)."""
     t = Table(notes)
     so, st = ours["start"], theirs["start"]
     for field in ("means", "demand", "reserve", "eyes", "artifacts"):
@@ -773,6 +856,8 @@ def compare_turn(day, ours, theirs, notes):
     xt = {h: b for h, b in st.get("experience", [])}
     t.add(f"d{day}.start.experience", "start: heroes' experience weights (f32 bits)",
           {h: xo[h] for h in sorted(xo)}, {h: xt[h] for h in sorted(xt)})
+    if "grail" in st or "x1" in ours:
+        compare_grail(t, day, ours, theirs, difficulty)
     go, gt = hero_turns(ours), hero_turns(theirs)
     t.add(f"d{day}.order", "the heroes' turns in order (hero/pass)",
           " ".join(f"{e['hero']['hero']}/{e['pass']}" for e, _ in go),
@@ -892,6 +977,103 @@ def compare_turn(day, ours, theirs, notes):
     return t
 
 
+# -- the Grail (E31 T5h, trace T-B) and experiment X1 ----------------------------------------------
+# puzzle_ai_thresholds 0x6822C8: the share of pieces puzzle_map_compute 0x52C9B0 needs, by
+# difficulty.
+PUZZLE_THRESHOLDS = (1.1, 0.5, 0.25, 0.0, 0.0)
+GRAIL_BUILDING = 26
+
+
+def f32(value):
+    return struct.unpack("<f", struct.pack("<f", value))[0]
+
+
+def crt_rand(seed):
+    """MSVC's rand() step (crt_rand 0x617E5C): the per-thread seed's next state."""
+    return (seed * 214013 + 2531011) & 0xFFFFFFFF
+
+
+def pieces(visited, obelisks, bonus):
+    """puzzle_pieces_revealed 0x4BAF00's count: trunc((48 - n)(r + 1)r/2 + v) in f32 with
+    r = v / n, 48 when v = n, plus the player's +0x38, at most 48; 0 on a map without
+    Obelisks."""
+    if obelisks <= 0:
+        return 0
+    if visited >= obelisks:
+        count = 48
+    else:
+        r = f32(visited / obelisks)
+        count = int(f32(f32(f32(f32((48 - obelisks) * f32(r + 1.0)) * r) / 2.0) + visited))
+    return min(48, count + bonus)
+
+
+def expected_seed(fields, difficulty):
+    """Experiment X1 (E31-design.md §2): the rand seed `player_puzzle_target` (or its refresh)
+    leaves, from the reading of puzzle_map_compute 0x52C9B0: (the case, the seed). Below the
+    difficulty's share, or without a Grail present (game +0x1F690 below 0, +0x1F696 clear), no
+    reseed: the seed before. No piece uncovered: the reseed at 0x4BB072, colour x 424909 +
+    423869, and no draw. Pieces uncovered: the pieces' draws from that reseed, then puzzle_origin
+    0x4CEA70's reseed at 0x4CEAEF (row x 81901 + column x 67843 + 79451 of the Grail's tile)
+    and its two random_between(-2, 2), one rand() each; nothing draws after them."""
+    c = pieces(fields["visited"], fields["obelisks"], fields["bonus"])
+    if PUZZLE_THRESHOLDS[difficulty] > c / 48:
+        return f"{c} pieces, below the share: no reseed", fields["seed_before"]
+    x, y, _ = fields["grail"]
+    if x < 0 or not fields["present"]:
+        return "no Grail present: no reseed", fields["seed_before"]
+    colour = fields["colour"]
+    if c == 0:
+        return (f"no piece: {colour} x 424909 + 423869",
+                (colour * 424909 + 423869) & 0xFFFFFFFF)
+    seed = (y * 81901 + x * 67843 + 79451) & 0xFFFFFFFF
+    return (f"{c} pieces: ({x}, {y}): {y} x 81901 + {x} x 67843 + 79451 = {seed}, two rand()",
+            crt_rand(crt_rand(seed)))
+
+
+def grail_text(g):
+    if g is None:
+        return None
+    return f"target {tile_text(g['target'])}, {g['visited']} visited"
+
+
+def dig_text(e):
+    return f"hero {e['hero']} at {tile_text(e['at'])}" + (", found" if e["found"] else "")
+
+
+def compare_grail(t, day, ours, theirs, difficulty):
+    """E31 T5h's rows (trace T-B): the turn start's Grail target and Obelisks visited (the
+    original's +0x39 against the engine's record), each refresh in order, each dig, the Grail
+    building (26) standing at the end; X1: the seed each player_puzzle_target call of the turn
+    left against the reading's (`expected_seed`), equal or different."""
+    t.add(f"d{day}.start.grail", "start: the Grail target (+0x39), the Obelisks visited",
+          grail_text(ours["start"].get("grail")), grail_text(theirs["start"].get("grail")))
+    go = [e for e in ours["events"] if e["event"] == "grail"]
+    gt = [e for e in theirs["events"] if e["event"] == "grail"]
+    for k in range(max(len(go), len(gt))):
+        a = go[k] if k < len(go) else None
+        b = gt[k] if k < len(gt) else None
+        t.add(f"d{day}.grail{k + 1}", "  the target's refresh (after what): target, visited",
+              a and f"after {a['after']}: {grail_text(a)}",
+              b and f"after {b['after']}: {grail_text(b)}")
+    do = [e for e in ours["events"] if e["event"] == "dig"]
+    dt = [e for e in theirs["events"] if e["event"] == "dig"]
+    for k in range(max(len(do), len(dt))):
+        a = do[k] if k < len(do) else None
+        b = dt[k] if k < len(dt) else None
+        t.add(f"d{day}.dig{k + 1}", "  the dig: hero, tile, found", a and dig_text(a),
+              b and dig_text(b))
+    built = lambda towns: [GRAIL_BUILDING in (x.get("built") or []) for x in towns]
+    t.add(f"d{day}.end.grail_building", "end: the Grail building (26) standing, by town",
+          built(ours["end"]["towns"]), built(theirs["end"]["towns"]))
+    for k, x in enumerate(ours.get("x1", [])):
+        case, seed = expected_seed(x, difficulty)
+        what = ("X1: the seed after the turn start's player_puzzle_target" if x["event"] == "puzzle"
+                else f"X1: the seed after the refresh at {x['site']}")
+        t.add(f"d{day}.x1" + ("" if k == 0 else f".r{k}"), what,
+              f"{x['seed_after']} (before {x['seed_before']}, set {x['seed_set']})",
+              f"{seed} ({case})", "equal" if seed == x["seed_after"] else "different")
+
+
 # The Catapult (artifact 3): every hero of the original wears one (position 16), the engine's
 # too since E24 M6 T3b3 (at its own position; a siege's catapult is the battle's): left out of
 # both sides' kits.
@@ -941,8 +1123,10 @@ def compare_towns(t, day, ours, theirs):
 
 
 def agreement(first, second):
-    """Whether two original runs logged the same turns; the first difference else."""
-    for a, b in zip(first["turns"], second["turns"]):
+    """Whether two original runs logged the same turns; the first difference else. X1's seeds
+    (`x1`) are left out: a seed before the first reseed is the run's own."""
+    strip = lambda turn: {k: v for k, v in turn.items() if k != "x1"}
+    for a, b in zip(map(strip, first["turns"]), map(strip, second["turns"])):
         if a != b:
             for x, y in zip(a["events"], b["events"]):
                 if x != y:
@@ -965,13 +1149,15 @@ def comparison(ours, theirs, notes, prefix=""):
     with `prefix`: [class, reading]), else it follows the last root before it: a noise-bound
     choice whose destinations differ, or a different row with a note."""
     text, summary, root = [], [], None
+    difficulty = h3mem.DIFFICULTIES.index(TRACES[ours.get("trace", "a")]["difficulty"])
     for theirs_turn in theirs:
         ours_turn = next((t for t in ours["turns"] if t["day"] == theirs_turn["day"]), None)
         if ours_turn is None:
             continue
         day = theirs_turn["day"]
         table = compare_turn(day, ours_turn, theirs_turn,
-                             {k[len(prefix):]: v for k, v in notes.items() if k.startswith(prefix)})
+                             {k[len(prefix):]: v for k, v in notes.items() if k.startswith(prefix)},
+                             difficulty)
         c = table.counts()
         summary.append((day, c))
         text += [f"### Day {day}", "",
@@ -1117,6 +1303,12 @@ def diff(original, engine, other=None, out=TARGET / "diff.md", notes_path=None,
         totals.append(more)
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     Path(out).write_text("\n".join(text) + "\n")
+    x1 = [(t["day"], x["event"], x["seed_after"], *expected_seed(x, h3mem.DIFFICULTIES.index(
+        settings["difficulty"]))) for t in ours["turns"] for x in t.get("x1", [])]
+    if x1:
+        print("X1: " + "; ".join(f"day {d} {e}: {seen} against {want} ({case}): "
+                                 + ("equal" if seen == want else "different")
+                                 for d, e, seen, case, want in x1))
     for summary in totals:
         print(f"{out}: " + "; ".join(
             f"day {d}: {c['equal']} equal, {c['equal (forced)']} equal (forced), "
@@ -1133,12 +1325,12 @@ def options(args, known):
 
 def main(args):
     if args and args[0] == "run":
-        flags = [a for a in args[1:] if a == "--no-grail-cost"]
+        flags = [a for a in args[1:] if a in ("--no-grail-cost", "--no-ai-bonus")]
         opts = options([a for a in args[1:] if a not in flags],
                        {"--map", "--engine", "--days", "--out", "--seed", "--noise", "--trace"})
         run(opts.get("--map"), opts.get("--engine"), int(opts.get("--days", 0)) or None,
-            opts.get("--out"), int(opts.get("--seed", 1)) or None, bool(flags),
-            opts.get("--noise"), opts.get("--trace", "a"))
+            opts.get("--out"), int(opts.get("--seed", 1)) or None, "--no-grail-cost" in flags,
+            opts.get("--noise"), opts.get("--trace", "a"), "--no-ai-bonus" in flags)
     elif len(args) >= 2 and args[0] == "parse":
         opts = options(args[2:], {"--out"})
         turns = parse(Path(args[1]).read_text())
