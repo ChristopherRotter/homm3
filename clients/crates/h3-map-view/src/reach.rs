@@ -401,6 +401,9 @@ pub struct HeroAsked {
     pub at: u32,
     /// The hero's place in the kingdom's hero list.
     pub place: usize,
+    /// Asked on another player's turn in a server's view (E24 M8 T5b2c3a, design-m8 §8.25): the
+    /// screen's changes disabled ([`crate::hero::Screen::waiting`]).
+    pub waiting: bool,
 }
 
 /// The town screen asked of the host (E24 M7 T3a, `crate::timeline::Loop::town_asked`): its

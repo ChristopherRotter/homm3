@@ -1143,3 +1143,112 @@ and on another level; the clicks on the view and the lists (the walker untouched
 End Turn's key and button refused; the scrolls, the edge scroll and the holds; a notice's box and
 the system options' dialog holding the turn; the cursor kept and the view following through a
 walk scrolled away from. Without `Hosted::others` the input waits as before.
+
+### 8.25 The screens' own gates read (M8 T5b2c2, 2026-12-10)
+
+**The task.** T5b2c's second part (§8.24's cut; kept whole by the user at its start, 2026-12-10;
+docs only): the hero and town screens' own tests of another player's turn (`player_is_human_both`'s
+callers there and in their dialogs), and what the original does with the network's messages while
+a screen runs, for T5b2c3. "Another player's turn" below is the test failing for the current
+player (§8.22); every address is in `docs/exe/map.toml`.
+
+**The network's messages while a screen runs** (read at this task; it corrects §8.22's list of
+the five kept messages):
+
+- **One listener at a time.** The network manager hands each message to its current listener
+  (its +0xF0, `network_listener` 0x5537A0): 12 bytes, a vtable, the hold (+4, a byte) and the
+  held message (+8); the base's vtable 0x640F14 (+0 the destructor, +4 `network_listener_hold`
+  0x557860, +8 `network_listener_held` 0x557900, +0xC the handler). In a network game the
+  adventure manager makes its own (`adventure_manager_start` 0x40772B, vtable 0x63A684, kept at
+  the manager's +0x38), the town screen its own (`town_screen_init` 0x5C661F, vtable 0x643750, 16
+  bytes, the manager's +0x1B0, the one before kept at +0x1B4) and the exchange screen its own
+  (`swap_manager_open` 0x5AEA90, vtable 0x642458). `network_listener_set` 0x553770 makes one
+  current and hands it the hold and the held message of the one before. The adventure manager's
+  and the town screen's handler is the same function, `network_message` 0x405E30.
+- **The hold.** `network_listener_hold (flag, out)` sets the hold to the flag; a message held is
+  answered when the flag is clear and only reported (out set) when it is set; with none held the
+  network's next message (0x553040) goes to the handler at once (out set). The adventure manager's
+  procedure calls it with 0 at each of its messages (0x408850, before the input gate): on the map
+  the network is read on and a held message answered first.
+- **Every dialog holds.** `dialog_construct` 0x41B040 sets the current listener's hold in a
+  network game (the hold before kept in the dialog's +0x5C) and its destructor 0x41B120 puts it
+  back: the hero screen, a message box, the creature, level-up, build, hire, tavern, Blacksmith,
+  Shipyard and market dialogs among them. `hero_move_loop` (0x4083F7, after the hero screen opened
+  from the map) and `visit_object` (0x4A92A5) clear the hold outright.
+- **A running dialog reads the network on.** `dialog_proc_base` 0x41B1C0, `message_box_proc`
+  0x4F0963, `recruit_dialog_proc` 0x550984, `town_screen_proc` (0x5D3293), `scenario_popup_proc`
+  and `popup_run_held` call the hold with 1 at each of their messages. The handler then answers
+  at once what it never keeps: the others' map messages (0x419 to 0x427: the walks, a boat, an
+  object removed; the map's model moves under the dialog), another player's turn begun (1016: the
+  current player set and the chat line; the status window's chooser skipped while held), a reveal
+  (1022), a chat line (1071: GENRLTXT 40, "%s is active.", with the viewing player's name) and
+  1004, 1009, 1018, 1021. While held it keeps **this machine's turn** (1000, a game received),
+  **a battle** (1005), the drop of the player in turn (1014, when `sub_4CEC20` of the message's
+  player is 0x69D810), a drop recovered (1017), **the game's end** (1019, 1020, 1078), **an ally's
+  meeting** (1064, the exchange screen) and 1076. **A kept message closes the dialog:**
+  `dialog_proc_base` calls its vtable +0x38 (`dialog_end_on_time_expired`: closed with its +0x58,
+  Cancel unless set), as when the turn's time runs out; the town screen exits (0x5D32C7: the
+  window manager's +0x38 0x7800, the executive's exit 0x4000/1). With the dialogs gone the hold is
+  clear, and the adventure manager's next message answers the kept one.
+- **Nothing drawn under it.** While the hold is set `adventure_view_draw` (0x40F42C: in a network
+  game, outside a turn records' replay and the puzzle map) leaves the view and `minimap_draw`
+  (0x412C8C: on another player's turn, outside View World) the minimap: the walks made under a
+  dialog are seen at their end once it closes.
+
+**The screens on another player's turn** (each control's own test):
+
+| Screen, control | On another player's turn |
+|---|---|
+| Hero screen, its opening (`hero_screen_show` 0x4E18BE) | the hero not stopped (a human current player's own hero is: `adventure_hero_stop`) |
+| Hero screen, its items (`hero_screen_refresh` 0x4E2107) | the army slots 68 to 74, Split 127, Dismiss 129, Loose 122, Tight 124 and Tactics 126 disabled; Exit enabled |
+| Hero screen, the artifacts (`hero_screen_proc` 0x4DDEDA, 0x4DE162) | none picked up from a worn position or the backpack; a worn combination's right button (SoD) still disassembles or assembles it, and the backpack's arrows 77 and 78 still rotate the backpack (no test: MCL-Q103); the Spell Book (17) opens |
+| Hero screen, the kingdom list, Quest Log 128, the stats' boxes | as on the own turn (no test) |
+| Creature dialog (`creature_dialog_run` 0x5F4806) | Upgrade 300 and Dismiss 0x7803 disabled |
+| Level-up dialog (`hero_level_up` 0x4DAA3F, `level_up_dialog` 0x4F896F) | asked of a human owner here on any turn (a defended battle won on another's turn: T6's); its deadline 15 s ahead; 0x4DAA3F's result is unused |
+| Exchange screen (`meeting_exchange_screen` 0x4AAE66, `swap_button_click` 0x5B12E1) | an ally's meeting of two humans' heroes opens on the other machine by message 1064, in the meeting player's turn; OK's closing message sent by the human in turn alone (not read further) |
+| Town screen, Marketplace 14 (`town_screen_proc` 0x5D387A) | nothing (a human current player here owning the town only) |
+| Town screen, the garrison (`town_garrison_click`) | select (mode 0), view (1: the creature dialog, gated as above) and a hero's screen (4) as on the own turn; merge (2), swap or move (3, 0x5D4E69), split (5, 0x5D4F43), the visitor in (7, `town_hero_in_click` 0x5D5174), the garrison hero out (8, `town_hero_out_click` 0x5D525F) and the heroes swapped (9) nothing (0x5D4DBA and the others) |
+| The hall (`town_grail_build` 0x5D3160, `build_dialog_create` 0x5D5AD9) | no Grail question, the hall's window; Build disabled (in a network game, `build_dialog_owner_test`) |
+| Mage Guild (`mage_guild_open` 0x5CE5E6) | no spell book offered, the guild's window; `town_heroes_learn_spells` after it untested (nothing new to learn without a bought book) |
+| Blacksmith (`blacksmith_dialog_create` 0x5D18DB, `town_blacksmith_buy` 0x5D1E04) | Buy disabled, no purchase |
+| Shipyard (`shipyard_dialog_create` 0x5D2433) | Build disabled |
+| Tavern (`tavern_dialog` 0x5D7F7F, 0x5D824A; `tavern_dialog_hint` 0x5D79D2) | no rumour; Recruit disabled; its hint the selected offer's name and class (no refusal texts) |
+| Hire (`recruit_dialog_show` 0x550294, `recruit_dialog_select` 0x550605) | Recruit and Max disabled at the opening, Recruit, Max and the bar at each selection (both in a network game) |
+| Castle Gate's list (`town_gate_dialog_proc` 0x5C28F3) | a row selected, OK never enabled |
+| Artifact Merchants 17, Freelancer's Guild 21, University 21 (Conflux), Skeleton Transformer 22 (Necropolis) | **no test of the turn** in their opening or set-up; the trades take `current_player_record` (the other player's on that turn); their buttons not read (MCL-Q103) |
+| The Thieves' Guild, the fort, the descriptions, the town list | as on the own turn |
+
+**For T5b2c3** (the agent's proposal, *provisional* until it starts): the hero screen and the town
+screen open on another's turn as the table says, each changing control disabled as the
+original's are (a server refuses a command off its player's turn anyway, ADR-0004); the open
+trades' windows with their changing controls disabled too (MCL-Q103 (a), the user); the viewer's
+turn, a battle of its own, the game's end or a drop closing an open screen or box with its
+cancel, the others' walks waiting and played after the close (MCL-Q104 (b), the user). Not T5b2c3's: an ally's
+meeting over the wire (the server's; allies' screens are not on the wire yet), a level-up on
+another's turn (a defended battle, T6's), the chat lines (T5b2c4).
+
+### 8.26 The hero screen on another player's turn (M8 T5b2c3a, 2026-12-10)
+
+**The cut.** T5b2c3 cut in three by the user at its start (2026-12-10, the agent's offer taken;
+each its own pull request, the map client only): **T5b2c3a** the hero screen (this); **T5b2c3b**
+the town screen, gated as §8.25 reads; **T5b2c3c** a kept message closing an open screen or box
+(MCL-Q104 (b)), with a run by hand.
+
+**Built** (the map client only; *provisional* where marked):
+
+| What | On another player's turn in a server's view |
+|---|---|
+| The opening | the viewer's selected hero's own tile clicked (`tile_click_path`'s mode 2) and its hero list's slot again ask the screen as on the own turn (`Loop::hero_screen`); the ask says so (`HeroAsked::waiting`) |
+| The host | `hero_play::Fixed::waiting` from the ask; `hero::Screen::waiting` set on every screen it lays out (a kingdom row's hero's too) |
+| The items | the army's slots (68 to 74), Dismiss, Loose, Tight and Tactics disabled (the refresh's enable with 0: the state 0x20), Split as ever, Exit enabled; the backpack's arrows disabled too (MCL-Q103 (a)) |
+| The presses | an army slot's left press nothing (*provisional*: the buttons' handler skips 0x20, the slots' frames' own not read); no artifact picked up from a worn position or the backpack (`hero_screen_proc` 0x4DDEDA, 0x4DE162); a worn combination's right press its description alone, no question (MCL-Q103 (a)); a stack's right press its creature's popup; a kingdom row its hero's screen; the Quest Log, the Spell Book and the boxes as on the own turn |
+| The close | no `Closing::after` (nothing changed): the close's whole update (`Loop::town_after`) would rebuild the lists from it and ask the selection's status window, which another's turn never does; the lists, the walker and the turn's panel stay |
+
+**Not built here:** the creature dialog's Upgrade and Dismiss off (reached from the hero screen
+only by the slots' presses, which do nothing now; the town screen's garrison view, T5b2c3b); a
+kept message closing the screen (T5b2c3c). The screen is hosted modally, so the session is not
+read while it shows: the others' walks wait and play after its close, as MCL-Q104 (b) wants.
+
+**Tests:** `timeline/tests/waiting.rs`
+(`another_s_turn_asks_the_selected_hero_s_screen_by_its_tile_and_its_slot`), `tests/hero.rs`
+(`on_another_s_turn_the_screen_changes_nothing`).

@@ -8073,7 +8073,10 @@ fn check_town_boat(
 /// actor's own town; the target another town of the actor's own that ever built one, no hero on
 /// its entrance; after it the visitor on the target's entrance, told as its `HeroTeleported`,
 /// none of its points spent, every other hero where it was and the treasury as it was (free; the
-/// visit's gains are `h3_game`'s tests').
+/// visit's gains are `h3_game`'s tests'). Since E09 T89b1 (TWN-CGT-002, `TWN-QUIRK-38`): a player
+/// that is not human jumping its own visitor with AI-QUIRK-1's flag on spends the town part's
+/// `castle_gate_computer_points`, at least 0, its day's maximum kept, and makes no visit (the
+/// target's once-mark as it was).
 fn check_town_gate(
     (state, after): (&GameState, &GameState),
     rules: &GameRuleset,
@@ -8119,8 +8122,22 @@ fn check_town_gate(
     let now = after.adventure();
     let moved = now.hero(hero.id).unwrap();
     prop_assert_eq!(moved.pos, to);
-    // Free: nothing spent (the target's Stables may add, TWN-STB-001).
-    prop_assert!(moved.movement >= hero.movement);
+    let computer = state.human(actor) == Some(false)
+        && hero.owner == actor
+        && (rules.core().quirks()).is_enabled(h3_content::ORIGINAL_COMPUTER_SLIPS);
+    if computer {
+        // The original computer's form: the part's points, no arrival (no visit, no mark).
+        let points = part.params().map_or(0, |p| p.castle_gate_computer_points);
+        prop_assert_eq!(moved.movement, hero.movement.saturating_sub(points));
+        prop_assert_eq!(moved.max_movement, hero.max_movement);
+        prop_assert_eq!(
+            now.holds_town_mark(target, hero.id),
+            was.holds_town_mark(target, hero.id)
+        );
+    } else {
+        // Free: nothing spent (the target's Stables may add, TWN-STB-001).
+        prop_assert!(moved.movement >= hero.movement);
+    }
     for on in was.heroes().iter().filter(|on| on.id != hero.id) {
         prop_assert_eq!(now.hero(on.id).map(|h| h.pos), Some(on.pos));
     }
