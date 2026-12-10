@@ -435,8 +435,10 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   grafted live, T5b2 a seat joined in another's turn and the waiting view's input): **T5b1 done**
   2026-12-10 (an open turn grown by the timeline as its walks come, nothing taken before its
   graft's millisecond; the window's graft while it waits; design §8.20; the log's "M8 T5b1"); the
-  user's addition **T5b3** (the heroes sighted while the view waits added to it, `MCL-STUB-34`)
-  next, then T5b2.
+  user's addition **T5b3 done** 2026-12-10 (kept whole by the user: a hero come into sight since
+  the start walks with its look, added to the map as its walk begins, in every record; MCL-Q53
+  (c) left for a hero whose type is not told; `MCL-STUB-34` lifted; design §8.21; the log's "M8
+  T5b3"); **next T5b2**.
 
 ### The parallel plan (the user, 2026-12-04)
 

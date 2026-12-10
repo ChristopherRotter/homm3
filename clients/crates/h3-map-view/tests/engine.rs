@@ -2960,6 +2960,145 @@ fn a_record_s_other_players_turns() {
 }
 
 #[test]
+fn a_record_s_heroes_come_into_sight_in_another_player_s_turn() {
+    // E24 M8 T5b3 (design-m8 §8.21, MCL-Q53 (a); `MCL-STUB-34` lifted): a hero another player's
+    // turn brings into sight (`HeroSighted`, protocol v104) walks with its look as it came, on
+    // the tile it came into sight on, its next command's steps a move of the same walk and its
+    // loss by its type; one lost in a command without a step lost by its type before the next
+    // table; one whose type the record does not tell still left out (MCL-Q53 (c)).
+    use h3_map_view::engine::{OtherEnd, OtherStep};
+    use h3_map_view::live::{Facing, LiveHero};
+    use h3_map_view::timeline::SeenHero;
+    use h3_protocol::wire::game::{AdventureEvent, GameCommand, GameEvent, Pos};
+    let g = game();
+    let info = g.observation.heroes[0].clone();
+    let pos = |x, y| Pos { x, y, level: 0 };
+    let event = |event| GameEvent::Adventure { event };
+    let step = |hero, from: Option<Pos>, to: Option<Pos>| {
+        event(AdventureEvent::HeroStepped {
+            hero,
+            from,
+            to,
+            points: None,
+        })
+    };
+    let sighted = |hero, hero_type: Option<u16>, at| {
+        event(AdventureEvent::HeroSighted {
+            hero,
+            hero_type,
+            owner: 1,
+            pos: at,
+            boat: None,
+        })
+    };
+    let removed = |hero, at| event(AdventureEvent::HeroRemoved { hero, pos: at });
+    let (walker, other) = (info.hero_type, info.hero_type + 1);
+    let record = text(
+        &g.header,
+        &[
+            snapshot(&g.observation),
+            accepted(GameCommand::EndTurn {}),
+            events(vec![
+                GameEvent::TurnEnded { player: 0 },
+                GameEvent::TurnStarted { player: 1 },
+            ]),
+            events(vec![
+                sighted(99, Some(walker), pos(12, 9)),
+                step(99, None, Some(pos(12, 9))),
+                step(99, Some(pos(12, 9)), Some(pos(12, 8))),
+                sighted(98, None, pos(14, 9)),
+                step(98, None, Some(pos(14, 9))),
+            ]),
+            events(vec![
+                step(99, Some(pos(12, 8)), Some(pos(12, 7))),
+                removed(99, pos(12, 7)),
+            ]),
+            events(vec![
+                sighted(97, Some(other), pos(14, 10)),
+                step(97, None, Some(pos(14, 10))),
+            ]),
+            events(vec![removed(97, pos(14, 10))]),
+            events(vec![
+                GameEvent::TurnEnded { player: 1 },
+                GameEvent::DayStarted { day: 2 },
+                GameEvent::TurnStarted { player: 0 },
+            ]),
+        ],
+    );
+    let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
+    let [turn] = &played.others[..] else {
+        panic!("one other turn: {:?}", played.others);
+    };
+    let tile = |x, y| h3_map::model::Pos { x, y, z: 0 };
+    let blue = g.observation.players[1].colour;
+    let look = |hero_type: u16, at| {
+        let record = rules()
+            .core()
+            .hero_type(h3_kernel::Handle::from_raw(hero_type))
+            .unwrap();
+        let id = u8::try_from(hero_type).unwrap();
+        SeenHero {
+            hero: LiveHero {
+                at,
+                class: u8::try_from(record.class.index()).unwrap(),
+                owner: blue,
+                facing: Facing::Right,
+                boat: None,
+            },
+            id,
+            own_name: g.art.hero_names.contains_key(&id),
+        }
+    };
+    let walked = |from: Option<(u8, u8)>, to: (u8, u8)| OtherStep {
+        from: from.map(|(x, y)| tile(x, y)),
+        to: Some(tile(to.0, to.1)),
+        sea: None,
+    };
+    // 99's walk: two moves, its loss by its type; 98 (no type told) left out; 97's walk.
+    let [first, second] = &turn.walks[..] else {
+        panic!("two walks: {:?}", turn.walks);
+    };
+    assert_eq!(
+        (first.hero, first.came),
+        (99, Some(look(walker, tile(12, 9))))
+    );
+    assert_eq!(
+        first.steps,
+        [
+            walked(None, (12, 9)),
+            walked(Some((12, 9)), (12, 8)),
+            walked(Some((12, 8)), (12, 7)),
+        ]
+    );
+    let gone = u8::try_from(walker).unwrap();
+    assert_eq!(
+        first.ends,
+        [
+            OtherEnd {
+                after: 2,
+                ..OtherEnd::default()
+            },
+            OtherEnd {
+                after: 3,
+                gone: vec![gone],
+                ..OtherEnd::default()
+            },
+        ]
+    );
+    assert_eq!(
+        (second.hero, second.came),
+        (97, Some(look(other, tile(14, 10))))
+    );
+    // 97 lost without a step: by its type as Red's day 2 starts.
+    let [(1, between)] = &played.between[..] else {
+        panic!("one table's changes: {:?}", played.between);
+    };
+    assert_eq!(between.gone, [u8::try_from(other).unwrap()]);
+    assert!(between.lost.is_empty());
+}
+
+#[test]
 fn a_record_s_battles_the_viewer_defends() {
     // E24 M5 T6c (design §5.34): a `BattleStarted` in another player's turn is a battle the
     // viewer defends, its attacker's colour, its tile and its defending hero; its end's winner,
