@@ -358,8 +358,8 @@ fn another_s_turn_selects_a_hero_or_town_it_cannot_place_without_moving_the_view
     // A third hero of the viewer's with no map hero (in a garrison) and a second town with no
     // place known: selected from their slots, the view stays.
     let mut start = waiting_start();
-    start.kingdom.heroes.push(start.kingdom.heroes[0].clone());
-    start.kingdom.towns.push(start.kingdom.towns[0].clone());
+    start.kingdom.heroes.push(start.kingdom.heroes[0]);
+    start.kingdom.towns.push(start.kingdom.towns[0]);
     let mut l = waiting(&start);
     let view = l.view;
     let [hero, town] = [
