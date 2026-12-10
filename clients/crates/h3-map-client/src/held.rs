@@ -24,16 +24,21 @@ use h3_protocol::wire::game::{ArtifactAt, ArtifactPlace, GameCommand, GameObserv
 /// What the hero screen reads of the engine while the artifact `held` is on its cursor (T3c2b2,
 /// design §6.14: the `Host` seam's G read, `MCL-STUB-106`): the viewer's view as if it were off
 /// the hero, the engine's worn positions that take it, the backpack's refusal and the place it
-/// goes back to at the screen's close.
+/// goes back to at the screen's close. Since E24 M6 T4b4 (design §6.20) the meeting's too, of the
+/// hero it is dropped on ([`read`]'s `onto`): that hero's positions, its backpack's refusal and
+/// where it goes when given to that hero (the visitor's at the meeting's close).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Read {
     /// The viewer's view as if the artifact were off the hero ([`view`]).
     pub view: GameObservation,
-    /// The engine's worn positions that take it ([`takes`]), ascending.
+    /// The engine's worn positions of the hero dropped on that take it ([`takes_onto`]),
+    /// ascending.
     pub takes: Vec<u16>,
-    /// Why the backpack refuses it ([`refusal`]), none when a drop there goes.
+    /// Why the backpack of the hero dropped on refuses it ([`refusal_onto`]), none when a drop
+    /// there goes.
     pub refusal: Option<Refusal>,
-    /// Where it goes back at the close ([`back`]).
+    /// Where it goes when given to the hero dropped on ([`back_to`]): its own hero's place at the
+    /// hero screen's close.
     pub back: ArtifactPlace,
 }
 
@@ -45,30 +50,38 @@ fn place(place: ArtifactPlace) -> Place {
     }
 }
 
-/// The hero screen's reads ([`Read`]) of `viewer`'s own hero `hero` with the artifact `held` off
-/// it; none for a hero not its own (its facts the owner's alone, GAM-HER-004) or one that holds
-/// nothing there.
+/// The reads ([`Read`]) of `viewer`'s own hero `off` with the artifact `held` off it, dropped on
+/// hero `onto` (the hero screen's: `off` itself; since E24 M6 T4b4, design §6.20, the meeting's:
+/// either hero of it); none for an `off` not its own (its facts the owner's alone, GAM-HER-004),
+/// one that holds nothing there, or an `onto` whose facts the viewer's view does not show (another
+/// player's hero, but an ally's met at the viewer's open meeting: GAM-TEM-003, E24 M6 T4b3a).
 #[must_use]
 pub fn read(
     state: &GameState,
     rules: &GameRuleset,
     viewer: PlayerId,
-    hero: u16,
+    (off, onto): (u16, u16),
     held: &Held,
 ) -> Option<Read> {
-    let view = view(state, rules, viewer, hero, held)?;
-    if !view
+    let view = view(state, rules, viewer, off, held)?;
+    let shown = |hero: u16| {
+        view.heroes
+            .iter()
+            .any(|h| h.id == hero && h.facts.is_some())
+    };
+    let own = view
+        .adventure
         .heroes
         .iter()
-        .any(|h| h.id == hero && h.facts.is_some())
-    {
+        .any(|h| h.id == off && h.owner == view.adventure.viewer);
+    if !own || !shown(off) || !shown(onto) {
         return None;
     }
     Some(Read {
+        takes: takes_onto(state, rules, (off, onto), held),
+        refusal: refusal_onto(state, rules, (off, onto), held),
+        back: back_to(state, rules, (off, onto), held)?,
         view,
-        takes: takes(state, rules, hero, held),
-        refusal: refusal(state, rules, hero, held),
-        back: back(state, rules, hero, held)?,
     })
 }
 

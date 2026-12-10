@@ -1,0 +1,77 @@
+# E24 M7 T6a4 (design-m7 §7.40): the Skeleton Transformer in play, on the town set's
+# `necropolis-transformer` situation's map (Red's Necropolis Deadmoor with the Transformer, Red's
+# hero on its entrance with 12 Pikemen, 6 Walking Dead, 9 Skeletons, a Green Dragon and 5 Pikemen):
+# write it with `h3-map-view situation map/town/situations/necropolis-transformer.toml --out
+# <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run clients/map/games/town-transformer.window.txt
+# --map <m>.gz`. Deadmoor opened from the town list, the Transformer with the visitor's army: the
+# recorded `transformer`'s work (the Pikemen held, the dragon swapped for them, the Skeletons
+# held), the dragon's type held by the right button, Convert (a Bone Dragon), Cancel (the work
+# through the session: the dragon transformed and moved to the first slot, the Pikemen to the
+# fourth); the Transformer again: the two Pikemen exchanged through the holding area, Cancel (a
+# split: 5 then 12); the town's Exit. Points at scale 1: the town list's first slot (771, 228), the
+# Transformer (292, 290), the given army's slots 0 (174, 208), 2 (340, 208), 3 (174, 306) and 4
+# (257, 306), the holding army's 0 (463, 208) and 1 (546, 208), Convert (401, 499), Cancel (524,
+# 499), the town's Exit (760, 555).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+# Deadmoor chosen, then its slot again: the town screen
+click 771 228
+wait 1
+click 771 228
+wait 1.5
+shot town-open
+# the Transformer: the visitor's army given
+click 292 290
+wait 1
+shot transformer-open
+# the Pikemen held, the dragon swapped for them, the Skeletons held
+click 174 208
+wait 0.5
+click 463 208
+wait 0.5
+click 174 306
+wait 0.5
+click 463 208
+wait 0.5
+click 340 208
+wait 0.5
+click 546 208
+wait 0.5
+# the dragon's type held by the right button
+rclick 463 208
+wait 1
+# Convert: the dragon a Bone Dragon
+click 401 499
+wait 0.5
+shot transformer-converted
+# Cancel: the work through the session
+click 524 499
+wait 1
+shot town-transformed
+# again: the two Pikemen exchanged through the holding area, Cancel
+click 292 290
+wait 1
+click 174 306
+wait 0.5
+click 463 208
+wait 0.5
+click 257 306
+wait 0.5
+click 174 306
+wait 0.5
+click 463 208
+wait 0.5
+click 257 306
+wait 0.5
+shot transformer-exchanged
+click 524 499
+wait 1
+shot town-exchanged
+# the town's Exit: the map
+click 760 555
+wait 1.5
+shot map-back
+quit

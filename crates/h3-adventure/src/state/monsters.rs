@@ -259,8 +259,9 @@ impl AdventureState {
     /// when it can receive it (ADV-MON-011, E08 T62a: [`Self::treasure_artifact`]), then its
     /// resources, the gains; else it stays with that count, which its next
     /// answer, battle and the word a viewer sees read ([`Self::monster_count`]), the word's change
-    /// told to the players that see it (E08 T20b3b1). Infallible: nothing when no monster is
-    /// visited at `tile`.
+    /// told to the players that see it (E08 T20b3b1). The quests' defeat records of its battle
+    /// are the game's, at the battle's end before this ([`Self::monster_defeated_at`],
+    /// ADV-QST-008, E12 T16). Infallible: nothing when no monster is visited at `tile`.
     // rule: ADV-MON-010, ADV-MON-011
     pub fn end_monster_battle<S: Sink>(
         &mut self,
@@ -327,10 +328,11 @@ impl AdventureState {
     /// monster's answer after a declined join (ADV-MON-007: a fight when its aggression equals
     /// the charisma or it never flees, else its offer to flee); a declined offer to flee lets the
     /// monster leave the map without its treasure (ADV-MON-008), told to the players that see it
-    /// there. A Cartographer's, a border guard's or a guarded pile's (ADV-PIK-004, E08 T21a: the
-    /// hero stays) decline changes nothing, nor that of an offer whose monster is no longer on the
-    /// map. Infallible.
-    // rule: ADV-MON-007, ADV-MON-008
+    /// there, and recorded for the hero's owner in the quests that ask for its defeat
+    /// (ADV-QST-008, E12 T16: [`Self::monster_defeated`]). A Cartographer's, a border guard's or
+    /// a guarded pile's (ADV-PIK-004, E08 T21a: the hero stays) decline changes nothing, nor that
+    /// of an offer whose monster is no longer on the map. Infallible.
+    // rule: ADV-MON-007, ADV-MON-008, ADV-QST-008
     pub fn decline_offer<S: Sink>(
         &mut self,
         (core, part, heroes): (&Ruleset, &AdventureRuleset, &[Arc<HeroDetails>]),
@@ -346,8 +348,12 @@ impl AdventureState {
                     self.carry_out((core, part), offer.hero, monster, found)
                 })
                 .unwrap_or_default(),
-            // rule: GAM-VIC-011
+            // rule: GAM-VIC-011, ADV-QST-008
             (OfferKind::Pursue, Some(index)) => {
+                let owner = self.hero(offer.hero).map(|hero| hero.owner);
+                owner
+                    .into_iter()
+                    .for_each(|by| self.monster_defeated(index, by));
                 self.take_object(core, (index, offer.object_type), sink);
                 AdventureOutcome {
                     moments: gone(index),
@@ -362,13 +368,14 @@ impl AdventureState {
     /// 0x4A7000 and `monster_join_for_gold` 0x4A7250, the price paid by the game): the whole
     /// group joins the hero's army as one stack ([`add_stack`]), told to the player; its
     /// treasure's artifact goes to the hero when it can receive it (ADV-MON-011, E08 T62a:
-    /// [`Self::treasure_artifact`]) and its resources are the player's gains; the monster leaves
-    /// the map, told to the
-    /// players that see it there. A group that finds no room ([`room`]) joins nothing and is
-    /// reported as [`AdventureOutcome::no_room`] (E08 T50), the rest as for a join: the game opens
-    /// the army dialog with it (GAM-DEC-004, E08 T51b), as the original's after its yes. Nothing
-    /// happens when the monster or the hero is gone.
-    // rule: ADV-MON-008, ADV-MON-011, ADV-ARM-007
+    /// [`Self::treasure_artifact`]) and its resources are the player's gains; it is recorded for
+    /// `player` in the quests that ask for its defeat (ADV-QST-008, E12 T16:
+    /// [`Self::monster_defeated`]); the monster leaves the map, told to the players that see it
+    /// there. A group that finds no room ([`room`]) joins nothing and is reported as
+    /// [`AdventureOutcome::no_room`] (E08 T50), the rest as for a join: the game opens the army
+    /// dialog with it (GAM-DEC-004, E08 T51b), as the original's after its yes. Nothing happens
+    /// when the monster or the hero is gone.
+    // rule: ADV-MON-008, ADV-MON-011, ADV-ARM-007, ADV-QST-008
     pub(super) fn join<S: Sink>(
         &mut self,
         (core, part, heroes): (&Ruleset, &AdventureRuleset, &[Arc<HeroDetails>]),
@@ -404,6 +411,8 @@ impl AdventureState {
             .map(|m| (m.treasure.clone(), m.artifact))
             .unwrap_or_default();
         let artifact = Self::treasure_artifact(core, heroes, offer.hero, artifact);
+        // rule: ADV-QST-008
+        self.monster_defeated(index, player);
         self.take_object(core, (index, offer.object_type), sink);
         // rule: GAM-VIC-011
         AdventureOutcome {

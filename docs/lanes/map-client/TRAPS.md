@@ -169,7 +169,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   visited once, the Vortex) during the staging, so the recorded opening shows none; place it on
   the entrance from the map's start (`at`, no `walk`). A `garrison_hero` is the harness's write:
   an engine's map holds none, so `town-frames --engine` cannot give `castle-heroes`' facts; nor
-  a garrison hero that walked in during the staging (`enter`, T3b1: `castle-pair`'s).
+  a garrison hero that walked in during the staging (`enter`, T3b1: `castle-pair`'s), nor a hero
+  without `map_army` (the game's random starting army: the Blacksmith's four sequences, T6a4).
 - **A dialog's colours, hover and boxes are what the screens show, not what its code sends**
   (E24 M7 T6a3, design-m7 §7.39): the Blacksmith's constructor sends 0x200/0xD to every item, but
   only its background takes the viewer's colours (the backdrop, the status bar and the buttons
@@ -398,6 +399,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   own by their count (`window::grafted`) keeps such vanished turns apart. A grafted turn must look
   alike when run again from 0: nothing a computer's turn decides may look at parts given later
   (the last step stands: `ai_on` takes held steps for none).
+- **A computer's walk may have no map hero until it begins** (E24 M8 T5b3, design-m8 §8.21): a
+  walk of a hero the record's start does not show carries its look (`Steps::came`) and `hero`
+  `usize::MAX`; the timeline finds or adds its map hero as the walk begins (`Loop::came`), its
+  losses by type (`End::gone`, `NextTurn::gone`). New code reading a walk's `hero` before that
+  goes through `came` first, and a map hero's index is never computed ahead from `see`'s order.
 - **A hot seat's record start holds only the heroes in sight** (M5 T6c): play counts a hot seat's
   humans from the situation's hero owners too, and the record player takes a hot seat's start,
   turns and computer walks from the recording when its live part hands the seat over
@@ -533,6 +539,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   rows, the status windows) and `TownAfter::dismissed`, the dismissed hero by its record's index
   (its `hero_type`, as the mouse-over names heroes), not its id. The dismissed hero is the shown
   one, which a kingdom row may have made another than the selected one: the selection stays then.
+- **A hosted window decodes what its own presses draw first** (M6 T4b4, the meeting): a hosted
+  dialog's draw fails on a picture not in its batch, and the failure ends play (`play: <name>`),
+  not the dialog: decode after every answer that can draw a new picture (the meeting's selection
+  frames, `TradeSel.pcx`, first come at a select's `Answer::Changed`). And while a window over it
+  (a portrait's hero screen) takes the inputs, the host must still follow the pointer, or its
+  move at that window's close is at a stale point (the meeting's status line).
 - **A combination's question after a drop comes before the original's redraw** (M6 T3c2b1,
   design-m6 §6.13): `combination_prompt_after_equip` runs after the equip and before the
   screen's redraws (the hero screen's and the meeting's, T4), so the box shows over the screen

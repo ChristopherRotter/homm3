@@ -5128,6 +5128,32 @@ numeric  = "integer"
   note       = "VCMI opens an expired guard at the next turn (passableFor); not followed (survey E12-objects.md section 1.4). Regression tests: crates/h3-adventure/src/state/tests/quest_guards.rs (a_quest_guard_blocks_its_corridor_until_its_completion_opens_it_for_everyone, a_quest_guard_is_visited_from_above_and_its_take_comes_before_its_removal); crates/h3-game/src/tests/quests.rs (a_quest_guard_s_price_is_paid_then_it_leaves_the_map_and_its_tile_is_open)."
 
 [[rule]]
+id       = "ADV-QST-008"
+title    = "A defeat mission's record"
+context  = "adventure"
+status   = "implemented"
+summary  = "A defeat mission's record (ADV-QST-001's `QuestRecord`) is kept at the battles' and the monsters' ends (E12 T16; E12's increment 2 design note section 23): **a hero mission**, by the target's hero type (the type of the placed hero it names, ADV-QST-009, a random hero's drawn type): at every battle's end (`h3_game`'s `end_battle`, before the losers leave the map), unless the attacker won (the defender's win or a draw) the defender's owner's bit is set in each quest for the attacking hero's type; then unless the defender won (the attacker's win or a draw) the attacker's owner's bit in each quest for the defending hero's type (`AdventureState::hero_defeated`); a retreat or a surrender is the other side's win, so a retreated, surrendered or dismissed target stays the target and every player that later beats its type may complete the quest; a neutral side (a monster, a neutral garrison) records nothing. **A monster mission**, by the target's object: with no defending hero, unless the defender won, the wandering monster at the battle's tile is beaten by the attacker's owner (`AdventureState::monster_defeated_at`; a guarded object's, a mine's or a town's battle finds none); a monster let go (a declined pursuit, ADV-MON-008) or joined, free or for gold, with or without room, is beaten by the deciding hero's owner; the quest records the first player only. Matched by the object, not the original's tile (the agent's call): a creature month's newcomer is another object, so a target gone before any record (none shipped) leaves the quest impossible for all. Only a quest still held records; the records are per player (the original's colours), never shown but as the quest log tells (E12 T17). Every battle records, one with no human side too (A-69 fixed, `ADV-QUIRK-78`, `exploit-fix`: the original's battle without a human returns before its hooks). The block the forks share is copied only when a record changes. A hand-over or a take-over changes no record (the bits are the colour's)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E12-objects.md section 1.2, the records): adventure_battle_quest_hooks 0x4AE45A (a winner other than the attacker: quests_hero_defeated 0x505D20 with the attacking hero's type and the defending owner; a winner other than the defender: the defending hero's type with the attacker's owner, or with no defending hero quests_monster_defeated 0x505D60 with the battle's tile, 0x4AE483, 0x4AE499); quest_hero_defeated 0x56E550 (a colour of 0 or more, the type equal: its bit); quest_monster_defeated 0x56ED40 (the first colour only, the tile equal); the other callers monster_flee_offer 0x4A6EDA, monster_join_free 0x4A70EE, monster_join_for_gold 0x4A7444 (either player kind); adventure_battle_without_human 0x4AD5EE returns before the hooks (A-69)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "lib/mapObjects/CQuest.cpp: every removal recorded, a battle without a human as any (survey E12-objects.md section 1.4, A-69)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/mapObjects/CQuest.cpp"
+  retrieved  = "2026-12-06"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E12 decision 14 (A-69 always fixed as HotA 1.8.1 and VCMI, ADV-Q70); E12's increment 2 design note section 23"
+  confidence = "high"
+  note       = "The records are built at h3-game's end_battle (the result, the owners and the heroes' types at hand) and at the monster's join and let-go in h3-adventure; the agent's calls of section 23. Regression tests: crates/h3-adventure/src/state/tests/quest_records.rs (a_hero_s_type_beaten_sets_the_player_s_bit_in_each_held_quest_for_that_type, a_monster_beaten_at_its_tile_is_recorded_for_the_first_player_alone_by_its_object, a_monster_joined_or_let_go_is_recorded_for_the_hero_s_owner); crates/h3-game/src/tests/quest_records.rs (a_battle_between_heroes_records_each_beaten_type_for_the_other_side_s_owner, a_neutral_side_records_nothing_and_a_hero_less_defender_its_tile_s_monster, a_monster_beaten_in_its_battle_lets_its_beater_complete_the_quest)."
+
+[[rule]]
 id       = "ADV-QST-009"
 title    = "A quest's identifiers resolved and checked at the build"
 context  = "adventure"

@@ -18,8 +18,7 @@ use h3_map_view::recruit::{self, After, Answer};
 use h3_map_view::town::sequence::{
     Book, FortFacts, GuildFacts, Input, Key, SmithFacts, TransformerFacts,
 };
-use h3_map_view::town::transformer::Sale;
-use h3_map_view::town::{guild, smith};
+use h3_map_view::town::{guild, played, smith};
 use h3_protocol::map::game::command_to_engine;
 use h3_protocol::wire::game::{
     Answer as WireAnswer, GameCommand, HireAnswer, HireSeen, TownCommand,
@@ -465,34 +464,13 @@ impl Engine {
     }
 
     /// The Skeleton Transformer's facts (E24 M7 T6a3): its targets the engine's town part's
-    /// (`TownParams`' Transformer's: TWN-TRF-001), numbered by the battle's asset tables `tables`.
+    /// (`TownParams`' Transformer's: TWN-TRF-001), numbered by the battle's asset tables `tables`
+    /// (since T6a4 play's, `played::transformer`).
     pub(super) fn transformer(
         &self,
         tables: &h3_view::tables::Tables,
     ) -> Result<TransformerFacts, String> {
-        let rules = &self.begun.rules;
-        let params = rules
-            .towns()
-            .params()
-            .ok_or("the rules have no town parameters")?;
-        let number = |handle: h3_content::CreatureTypeId| {
-            rules
-                .core()
-                .creature_key(handle)
-                .and_then(|key| tables.creatures.get(key.as_str()))
-                .map(|entry| entry.original)
-                .ok_or("a Transformer's creature not in the tables")
-        };
-        Ok(TransformerFacts {
-            viewer: 0,
-            sale: Sale {
-                into: number(params.transformer_into)?,
-                dragons_into: number(params.transformer_dragons_into)?,
-                dragons: (params.transformer_dragons.iter())
-                    .map(|&d| number(d))
-                    .collect::<Result<_, _>>()?,
-            },
-        })
+        played::transformer((&self.begun.rules, tables), 0)
     }
 
     /// The war machine of the building of original id `building` in the town at `anchor` bought

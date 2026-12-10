@@ -10,7 +10,9 @@
 //! (E24 M4 T1a; since E24 M6 T1a both viewers' one, `h3_view::message` its re-export);
 //! [`scrollbar`] a dialog's scroll bar (E27 M3 T1b1: the scenario list's); [`stats`] the creature
 //! dialog (E17 M6 T2a1 to T2b1, moved from `h3_view::stats` at E24 M6 T1a: the battle's and, with
-//! its Dismiss and Upgrade, the map's). What is one viewer's alone
+//! its Dismiss and Upgrade, the map's); [`book`] the hero's spell book (E17 M5 T3a, moved from
+//! `h3_view::book` at E24 M6 T5a: the battle's and, with its adventure spells, the map's). What is
+//! one viewer's alone
 //! (the battle's hexes and layouts, the map's tiles) stays in that viewer.
 //!
 //! Pure: no I/O, clock, threads or globals, `no_std` + `alloc`; time is an input. The header below
@@ -33,6 +35,7 @@
 
 extern crate alloc;
 
+pub mod book;
 pub mod clock;
 pub mod cursor;
 pub mod edit;

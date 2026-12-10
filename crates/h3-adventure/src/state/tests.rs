@@ -940,6 +940,7 @@ mod piles;
 mod portal;
 mod prisons;
 mod quest_guards;
+mod quest_records;
 mod quest_visits;
 mod quests;
 mod records;

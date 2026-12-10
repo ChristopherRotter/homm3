@@ -70,7 +70,7 @@ const STRONGHOLD: u8 = 6;
 /// The machine's standing group.
 const STANDING: u32 = 2;
 /// Gold's place in the core's resources (the original's order).
-const GOLD: u16 = 6;
+pub(crate) const GOLD: u16 = 6;
 
 /// Whether a left click on `building` of a town of `faction` is the Blacksmith's (`town_screen_proc`
 /// 0x5D3935 and 0x5D3BB0): the Blacksmith, a Stronghold's Ballista Yard.

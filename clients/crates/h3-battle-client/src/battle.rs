@@ -4051,7 +4051,12 @@ impl<'g> Battle<'g> {
         let mut list = self.list(at, &moment)?;
         if let Some((open, _, player)) = &self.book {
             let layout = &self.ground.layout;
-            list.extend(open.draws(&layout.book, &layout.player_palette, *player));
+            list.extend(h3_view::book::draws(
+                open,
+                &layout.book,
+                &layout.player_palette,
+                *player,
+            ));
         }
         if let Some((open, opened)) = &self.stats {
             // Its creature stepped since it opened.

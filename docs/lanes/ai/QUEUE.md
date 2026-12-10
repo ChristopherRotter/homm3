@@ -37,6 +37,24 @@ or `E31-archive.md`, their records in `E31-log.md`.
 
 ## Inbox
 
+- 2026-12-10 (the town lane, E09 T86, `town/e09-t86`, docs only; **one stub to narrow; for your
+  planning**): increment 9's checkpoint `TWN-Q52` (E09 decisions 320 to 331; design note
+  `E09-design.md` Part K §161 to §176). (1) **The every-second-day build is your policy for good**
+  (decision 324, the user: the weaker player's policy, nothing the engine should know about):
+  TWN-BLD-004 stays one build a day for every player; CPU-TWN-011's `build::marks` is no stand-in
+  any more (its docs, nothing to drop). (2) **The trades inside a hire stay yours** (decision 325):
+  made at a town window before the visit at the rule's lot; narrow `AI-STUB-38` to the order (a
+  guarded dwelling's trades before its fight; a later offer's before an earlier purchase). (3)
+  **The user's rule for computer rules** (decision 323): every rule for a computer player is a slip
+  under AI-QUIRK-1's flag or a matter of fairness with its own flag (as BAT-QUIRK-27). The town
+  lane's T89 builds `TWN-QUIRK-38` (the market lot, the merchants' price, T-47's one gold short at
+  75 and 150 gold a unit, the gate's 100 points and no arrival) under
+  `quirk.computer.original_ai_slips`, widening AI-QUIRK-1's scope to the computer's own computations
+  of a human's action (its entry gains the pointer then), each slip after a blind re-read, and
+  switches CPU-TRD-004 and CPU-TWN-023 in the same `cross-lane` pull request; the town exchange
+  (`TWN-QUIRK-40`, `QuirkFlag(87)`) makes `AI-STUB-36` liftable, the gate's points `AI-STUB-22`. (4)
+  T87 closes a town's hire after any purchase (MCL-Q308; your `Step::Close` follows in that pull
+  request) and adds `AdventureState::merged_visitor` (`AI-STUB-40` lifted).
 - 2026-12-10 (the town lane, E09 T85, docs only; **for your planning, nothing to do**): E09's
   increment 9 (its last; decisions 315 to 317) takes every town item of yours in our inbox: AI-Q47's
   lot with E31 T4b's trades inside a hire (`AI-STUB-38`), the computer-only team's second-day build

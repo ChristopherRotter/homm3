@@ -48,9 +48,11 @@ use super::growth::{self, FACTION_KEYS, Growth};
 use super::guild;
 use super::panel::{CELLS, LIST_SLOTS, Level};
 use super::quick::{self, QuickView};
-use super::sequence::{Book, FortFacts, GuildFacts, HallFacts};
+use super::sequence::{Book, FortFacts, GuildFacts, HallFacts, SmithFacts, TransformerFacts};
 use super::shown::TownShown;
+use super::smith;
 use super::still::PanelFacts;
+use super::transformer::Sale;
 use super::{Buildings, Faction, Table};
 use crate::art::MapArt;
 use crate::engine::Creatures;
@@ -328,6 +330,84 @@ pub fn book_offer(
             .is_some_and(|&have| have >= amount)
     });
     Some(if pays { Book::Offered } else { Book::Poor })
+}
+
+/// The Blacksmith's facts of the building of original id `building` (the Blacksmith, a
+/// Stronghold's Ballista Yard) in the town `id` of `observation` for its `visitor` (E24 M7 T6a4,
+/// design-m7 §7.40): the machine it sells by `rules` ([`smith::machine`], drawn by the battle's
+/// `tables`); Buy enabled (`town_blacksmith_buy`'s test as the engine's `BuyWarMachine`) when the
+/// visitor's details are the viewer's, it holds no such machine (worn or in its backpack:
+/// `HasWarMachine`) and the treasury pays the price (`CannotPay`); the viewer's colour `colour`;
+/// the standing group's frames the host's to decode (1 here).
+///
+/// # Errors
+/// The town is not in the view, or the building sells no war machine by the rules and the tables.
+pub fn smith(
+    observation: &GameObservation,
+    (id, visitor, building): (u16, Option<u16>, u8),
+    (rules, tables): (&GameRuleset, &Tables),
+    colour: u8,
+) -> Result<SmithFacts, String> {
+    let town = (observation.towns.iter())
+        .find(|t| t.town == id)
+        .ok_or_else(|| format!("town {id}: not in the view"))?;
+    let machine = smith::machine(rules, tables, town.faction, building)
+        .ok_or_else(|| format!("town {id}: the building {building} sells no war machine"))?;
+    let details = (observation.heroes.iter())
+        .find(|h| Some(h.id) == visitor)
+        .and_then(|h| h.details.as_ref());
+    let holds = |d: &HeroDetails| {
+        (d.worn.iter().flatten())
+            .chain(&d.backpack)
+            .any(|a| u32::from(a.artifact) == machine.artifact)
+    };
+    let gold = (observation.treasury.get(usize::from(smith::GOLD))).map_or(0, |&n| i64::from(n));
+    let buy = details.is_some_and(|d| !holds(d)) && gold >= i64::from(machine.price);
+    Ok(SmithFacts {
+        viewer: colour,
+        building,
+        machine,
+        frames: 1,
+        buy,
+    })
+}
+
+/// The Skeleton Transformer's facts (E24 M7 T6a4; T6a3's replay's): its targets the town part's
+/// parameters of `rules` (`TownParams`' Transformer's: TWN-TRF-001), numbered by the battle's
+/// asset tables `tables`; the viewer's colour `colour`.
+///
+/// # Errors
+/// The rules have no town parameters, or a target is not in the tables.
+pub fn transformer(
+    (rules, tables): (&GameRuleset, &Tables),
+    colour: u8,
+) -> Result<TransformerFacts, String> {
+    let number = |handle: h3_content::CreatureTypeId| {
+        (rules.core().creature_key(handle))
+            .and_then(|key| tables.creatures.get(key.as_str()))
+            .map(|entry| entry.original)
+            .ok_or_else(|| String::from("a Transformer's creature not in the tables"))
+    };
+    let params = (rules.towns().params()).ok_or("the rules have no town parameters");
+    params.map_err(String::from).and_then(|params| {
+        let dragons: Result<Vec<u16>, String> = params
+            .transformer_dragons
+            .iter()
+            .map(|&d| number(d))
+            .collect();
+        number(params.transformer_into).and_then(|into| {
+            number(params.transformer_dragons_into).and_then(|dragons_into| {
+                dragons.map(|dragons| TransformerFacts {
+                    viewer: colour,
+                    sale: Sale {
+                        into,
+                        dragons_into,
+                        dragons,
+                    },
+                })
+            })
+        })
+    })
 }
 
 /// Whether a hero of `details` wears a spell book by `rules`: a worn artifact of the `spell_book`

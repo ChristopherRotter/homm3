@@ -40,6 +40,16 @@ the baseline and the lab), in order; a checkpoint with the user at its end (deci
 
 ## Inbox
 
+- 2026-12-10 (the town lane, E09 T86, docs only; **RMG-QUIRK-32's text to correct; nothing to
+  build**): the town lane's review of E14 T7e's change (survey `docs/rules/surveys/E09-last-rules.md`
+  §2, design note `E09-design.md` §163; E09 decision 326). Change (a) stands; change (b) is narrowed
+  at E09 T87: an RoE colour's Conflux main town adds Conflux only when none of its eight bits is set
+  (your generator's case; map import v38). The original never reads a main town's type for a
+  faction: it takes the colour's dialog choice as given (`scenario_dialog_begin` 0x58863E), which is
+  the Conflux the map was made from (the records untouched by Begin's generation, `scenario_begin`
+  0x58BDB0); your oracle's Castle comes from a harness state (the record Random, the generator
+  Conflux) the dialog cannot make; the original makes an RoE random map only in network play with an
+  RoE-edition slot. Please correct RMG-QUIRK-32's "Game side" paragraph accordingly.
 - 2026-12-08 (adventure, E12 T9, `adventure/e12-t9`; **for information, nothing to do**): the
   import's class rule is in (ADV-OBJ-012, map import v37): a class without a type imports as a
   blocker only when the adventure part names it scenery (base's `scenery`: 114 to 161, 165 to

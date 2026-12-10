@@ -1156,6 +1156,34 @@ fn replay(options: &Options) -> Result<String, String> {
                         screen.give_window(Given::Transformer(facts));
                         continue;
                     }
+                    // The Transformer's work at its Cancel (E24 M7 T6a4): play's engine commands
+                    // ([`town_play::Bars::transform`]); the facts after them play's (`--engine`),
+                    // else the kept live part's.
+                    Ask::Transform { bar, steps } => {
+                        let view = engine.view();
+                        let facts = engine.facts(given, &battle_tables)?;
+                        let bars = town_play::Bars::of(&view, &facts, engine.place)
+                            .ok_or("the opened town not in Red's list")?;
+                        let commands = (bars.transform(bar, &steps))
+                            .ok_or("no army given to the Transformer")?;
+                        for command in commands {
+                            if let Some(why) = engine.apply(command)? {
+                                notes.push(format!(
+                                    "at {t} ms the engine refused the Transformer's work: {why}"
+                                ));
+                                break;
+                            }
+                        }
+                        if options.engine {
+                            let after = engine.facts(given, &battle_tables)?;
+                            let ours = played(&after, Some(engine.place), shown.len(), &mut notes)?;
+                            let music = kit.music(ours.faction).to_owned();
+                            let link = chain.push((ours, music));
+                            shown.push(&link.item.0);
+                            screen.give(town_of(&mut kit, &link.item, &towns)?);
+                        }
+                        continue;
+                    }
                     Ask::BuyMachine(building) => {
                         let before = engine.treasury();
                         if let Some(why) = engine.buy_machine(entry.town, building)? {

@@ -928,3 +928,31 @@ twice; nothing lost).
   told.
 - **Checked:** `h3-map-view`'s tests (the new modules at 100 %), the thirteen town games played and
   read back exact, `clients/scripts/check.sh`, the scoped verify, `check-lane --cross-lane`.
+
+### M7 T6a4 — the town-only windows in play (2026-12-10)
+
+On `map-client/e24-m7-t6a4` (from `master` after T6a3's #1602 and the lane's #1603), taken whole by
+the user (offered cut at the Blacksmith against the Transformer). The originals staged from the
+user's machine at the start (it went offline as announced); the VM restarted during the setup's
+baseline (CI's green Clients run on the base stands).
+
+- **Built** (design §7.40): `played::smith` (Buy's test on the view) and `played::transformer`
+  (the replay's `Engine::transformer` calls it); the Transformer's origins and conversions
+  (`Transformer::work`, `transformer::Step`; `place` returns the slot it went to), the model's
+  `Ask::Transform { bar, steps }` at Cancel's click when the given army changed; the client:
+  `town_play::Bars::transform` (the steps as the engine's `Transform`, army `Move` and `Split`),
+  `Hosted::smith`, `buy_machine` (the facts after it at the purchase's box's close,
+  `bar_after_box`), `transformer`, `transform`, the creature type's dialog laid out as the creature
+  dialog; the replay's host sends the work to its engine (the facts after it play's with
+  `--engine`). `MCL-STUB-7` narrowed.
+- **Settled:** the original's army is always reachable by the engine's commands (no question):
+  Cancel always finds room, no merge reaches a stack's most, an ally's visitor's army is the
+  engine's to transform.
+- **Exact:** `town-frames --engine` of `transformer` (26 screens), `transformer-all` (18) and
+  `transformer-garrison` (14); the Blacksmith's four not comparable so (the visitor's random army).
+- **Played:** `town-smith` (42 of 42 frames read back exact, 43 of 43 changes the headless
+  loop's: `BuyWarMachine` taken, 17 500 gold at the box's close, Buy disabled after) and
+  `town-transformer` (41 of 41, 43 of 43: `Transform` 3 and `Move` 3 to 0, then `Split` 4 to 3);
+  the thirteen earlier town games as before.
+- **Checked:** `h3-map-view`'s tests (the work's on an engine model of the steps, the screen's ask,
+  `town_played`'s), `clients/scripts/check.sh`, the scoped verify.

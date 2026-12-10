@@ -5,16 +5,43 @@ Pre-refined tasks of the town lane, in order, then the inbox of discovered work.
 ## Tasks
 
 Epic: `docs/epics/E09-towns.md` (increment 9, the inbox's other town rules and E09's last: refined
-at T85, `TWN-Q51`, decisions 314 to 319); done tasks in `E09-log.md`; increments 1 to 8 (closed by
+at T85, `TWN-Q51`, decisions 314 to 319; surveyed and designed at T86, `TWN-Q52`, decisions 320 to
+331, Part K of `E09-design.md`); done tasks in `E09-log.md`; increments 1 to 8 (closed by
 T10, T20, T30, T41, T51, T61, T72 and T85) in `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T86** (queued): increment 9's survey and design in one task with one checkpoint (decision
-317): the readings not made yet (MCL-Q67's names, E14 T7e's RoE Conflux start, the second-day
-build's count, the exchange's conditions, E31 survey §3.6 rows 5 and 7, the town tree's ground),
-VCMI and the wiki compared, the quirk calls, the design note's Part K from §161 with the ADR
-amendment drafts, the cut from T87 and the exit criteria; the inbox's items kept for increment 9
-below are its input (decision 315).
+**E09 T87** (queued; Part K §174, decision 331): first the `shared/` pull request moving the
+drafts `adr-drafts/0028-`, `0017-`, `0015-increment-9.md` into the ADRs (and deleting them); then
+the RoE Conflux start narrowed to the empty set (§163: `h3-map`'s `import/town.rs` `starts`, map
+import v38, TWN-SET-001 amended, TD-49 recorded; the rmg lane told), a town's hire closed after any
+purchase (§168.4: GAM-DEC-008 amended, the computer's `Step::Close`, one golden re-recorded;
+MCL-Q308), `AdventureState::merged_visitor` (§168.5: `AI-STUB-40` lifted, `TWN-QUIRK-41`), GAM-1-4's
+sources (§168.6: TWN-VEW-004 `verified`). `cross-lane` (adventure, ai) with the user's consent at
+its start.
+
+**E09 T88** (queued): the town's names (§162; decision 321): `h3-harvest`'s `townname.txt`, each
+record's `names`, the town part v13 (with §166's `castle_gate_computer_points`), `TownName` in the
+state (town state hash v6, game state hash v49), the draw last on the setup stream, the view and
+the wire (protocol +1), every golden rehashed; MCL-Q67 answered. `cross-lane` (battle, adventure,
+server, map-client).
+
+**E09 T89** (queued): the original computer's town rules (§164 to §167; decisions 322, 323): the
+`shared/` flags `QuirkFlag(87)` `quirk.town.computer_town_exchange` and `(88)`
+`quirk.town.capture_clears_for_human` first; `TWN-QUIRK-38`'s slips under AI-QUIRK-1's flag, each
+after a blind re-read (the lot, the merchants' price, T-47, the gate's 100 points and no arrival),
+the exchange (`TWN-QUIRK-40`), the capture's clear by teams (`TWN-QUIRK-42`); the policy switched in
+the same pull request (CPU-TRD-004, CPU-TWN-023). `cross-lane` (adventure, ai, battle).
+
+**E09 T90** (queued): `GameQuery::TownScreen` (§168.1, §168.2; MCL-Q300, -Q303) and
+`TownCommand::Switch` (§168.3; MCL-Q304); protocol +1, replay format v40. `cross-lane` (server,
+adventure, map-client).
+
+**E09 T91a to T91f** (queued): E18's town tree (§169; decisions 316, 330): T91a CT-1 `shared/`, T91b
+the part's tree, T91c the import's tables by edition, T91d the counts, T91e the view and the wire,
+T91f the appends, the proof and the docs; SoD's bytes equal throughout.
+
+**E09 T92** (queued): the audit of increment 9's exit criteria (§175); increment 9 and E09 closed
+(the README's row, `BACKLOG.md`, the archive).
 
 ## Inbox
 
@@ -63,14 +90,6 @@ below are its input (decision 315).
   split reads the visitor's army as it stands. A public pure read (say
   `AdventureState::merged_visitor(core, part, town) -> Option<Vec<ArmyStack>>`, the merge on
   copies) would let the ai lane close the stub.
-- 2026-12-03 (the ai lane, E31 T4b, `ai/e31-t4b`; **for your AI-Q47 item below, when you build
-  it**): the original's computer trades inside a map visit too: at a dwelling and a Refugee Camp
-  its run pays each candidate with trades (`ai_dwelling_visit` 0x527B00, `ai_refugee_camp_hire`
-  0x527E10 through `ai_army_plan_run` with trades on), while the engine holds the hire question or
-  its dialog open, in which no market window opens (GAM-DEC-001). The policy buys there without
-  trades meanwhile (`AI-STUB-38`). If the computer's trade is built as a `Trade` answer in a market
-  window, these trades stay out of reach; a form usable with a decision open (or the user's call)
-  would let the policy port them.
 - 2026-12-03 (the rmg lane, E14 T7e, `shared/e14-t7e`, `cross-lane` with the user's consent, E14
   decision 36; **in your paths, for your review**): RMG-QUIRK-32 (`quirk.rmg.format_content`, on in
   `faithful`): the original's generator writes a colour's Conflux choice into an RoE map as a
@@ -94,15 +113,6 @@ below are its input (decision 315).
   admission would be `Manage::Artifact` between an own town's two heroes outside a decision
   (`GameState::town_bars` and `legal_management`'s `town_partner`, as TWN-ROW-001 admits the
   armies).
-
-- 2026-12-02 (the ai lane, E31 T3c, `ai/e31-t3c`; **yours when you place it; nothing urgent**):
-  a computer-only team builds in a town every second day below Hard (`E09-construction.md` §3:
-  `town_build_effects` sets the town's +0x2 to 2 when the difficulty is below 2 and the owner's
-  team has no human, `new_day` counts it down), which TWN-BLD-004 does not hold (one day for every
-  player). Until the town lane places it, the computer player keeps the second day itself
-  (CPU-TWN-011: `h3_game::computer::build::marks`, read at its `EndTurn`, and `marked`). When you
-  place it (a rule with its flag or not, your call), tell the ai lane's inbox: the policy then
-  drops its stand-in and reads the engine's mark alone.
 
 - 2026-12-01 (the ai lane, E31 T3a, `ai/e31-t3a`; **yours: a faithful quirk to build, no
   deadline; the user's answer AI-Q47**): the original's computer player trades at its own lot

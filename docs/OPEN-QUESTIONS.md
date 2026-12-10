@@ -523,6 +523,8 @@ of the town's faction at the new game; every player sees the same, a save keeps 
 the engine draws the name at the game's start and `Town.name` is always some (the town lane's
 state, the server lane's wire); (b) the client's seeded pick (built). **Recommended (a)**; the
 town and server lanes' inboxes told. Blocks nothing.
+**Decided by the town lane** (E09 T86, `TWN-Q52`, E09 decision 321): (a), the names harvested into the
+packs and drawn at the game's start; built at E09 T88.
 
 #### MCL-Q68 — The map client's own texts beside the common catalogue (E24 M5 T4c)
 
@@ -1026,6 +1028,8 @@ spot (17, 22), shows the ship; `castle-all`, the same town without the boat, non
 choice): the view tells the boat spot (`TownBuildings::water`, v122), not what stands on it: a flag
 of the ship would need a `TownChanged` at every hero's or boat's move onto or off a town's spot
 (the move's hot path), so (a) for the ship stays a decision of its own.
+**Decided by the town lane** (E09 T86, `TWN-Q52`, decision 327): a query, `GameQuery::TownScreen`, with
+MCL-Q303's parts; built at E09 T90.
 
 #### MCL-Q301 — The Mana Vortex's first second with the fifth guild (E24 M7 T1a1, a reading)
 
@@ -1066,6 +1070,8 @@ growth of a town without a Statue, a Legion's piece or an owned dwelling exact, 
 short). **Built (c)** meanwhile (`town::played`, `stub: MCL-Q303`). **Recommended (a)**, the week's
 growth by index (what the original's cells show, `town_dwelling_growth`) plus the three parts for
 the growth box; a note in the town lane's inbox. Blocks nothing.
+**Decided by the town lane** (E09 T86, `TWN-Q52`, decision 327): (a) by a query, `GameQuery::TownScreen`
+(the week's growth by index and the three parts); built at E09 T90.
 
 #### MCL-Q304 — A switch learns but visits nothing (E24 M7 T3a, a reading)
 
@@ -1084,6 +1090,8 @@ book), which nothing in the town screen's own reach gives. Options: (a) a switch
 Stables' week bonus the original gives only at an opening); (c) the engine gets a learning
 without the visit (`TownCommand::Open { visit: false }` or a command of its own: the town lane's,
 `cross-lane`). **Built (a)** meanwhile. **Recommended (c)**, (a) until it exists. Blocks nothing.
+**Decided by the town lane** (E09 T86, `TWN-Q52`, decision 328): (c), `TownCommand::Switch { town }`;
+built at E09 T90.
 
 #### MCL-Q308 — The engine keeps a town's hire open after a purchase (E24 M7 T5c2, a fact)
 
@@ -1097,6 +1105,8 @@ Options: (a) the client closes it so (play's T5d too); (b) the engine closes a t
 a purchase as the original (the town lane's, `cross-lane`: the env's legal answers change).
 **Built (a)** meanwhile. **Recommended (b)**: the engine's decisions follow the original's dialogs
 (the single source's close is already the original's). Blocks nothing.
+**Decided by the town lane** (E09 T86, `TWN-Q52`, decision 328): (b), added to increment 9; built at
+E09 T87.
 
 ### RMG lane (`RMG-Q<n>`)
 

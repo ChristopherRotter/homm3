@@ -12,75 +12,41 @@ battle's spell book and creature dialog moved into `h3-ui` (the client lane's), 
 added to the engine's view (the adventure and server lanes'). Each window replaces its notice
 (`MCL-STUB-7`, narrowed in the task that builds it).
 
-### E24 M6 T4 — the meeting and a garrison's exchange (cut by the user at its start, 2026-12-09: T4a, T4b)
-
-The meeting of two heroes (GAM-DEC-003) and a map garrison's exchange (GAM-DEC-009, `ArmyRef`'s
-map garrison while its exchange is open), on T1's and T3's parts; read, recorded and compared,
-both in play in place of their notices. The user's choice at T4's start: the garrison's exchange
-first (the army dialog's base), the meeting's screen after.
-
-#### E24 M6 T4a — a map garrison's exchange
-
-**Done** 2026-12-09 (the log's "M6 T4a"; design §6.15: fifteen recordings exact, the exchange
-hosted in play as the army dialog, `MCL-STUB-7` narrowed).
-
-#### E24 M6 T4b — the meeting (cut by the user at its start, 2026-12-09: T4b1 to T4b4)
-
-The meeting's exchange screen (`meeting_exchange_screen` 0x4AADF0, `swap_manager_create`
-0x5AE500, `swap_manager_proc` 0x5AFDF0, `swap_manager_close` 0x5AED20; survey `E08-army.md` §2.3,
-§3.2, §5.2): read, recorded and compared, in play in place of its notice. The user's cut: the
-screen as it opens with its status line, then its boxes and moves, then an ally's hero's facts
-(the user's `cross-lane` consent given at the cut), then the meeting in play.
-
-##### E24 M6 T4b1 — the screen as it opens, and its status line
-
-**Done** 2026-12-09 (the log's "M6 T4b1"; design §6.16: twenty-six recordings exact,
-`h3_map_view::meeting`, `h3-map-view meeting`, `h3map.py meeting`).
-
-##### E24 M6 T4b2 — its boxes and every move (cut by the user at its start, 2026-12-09: T4b2a, T4b2b)
-
-**Done** 2026-12-09 (the log's "M6 T4b2a", its follow-up and "M6 T4b2b"; design §6.17, §6.18):
-T4b2a twenty-seven recordings exact (two more by its follow-up), T4b2b taken whole by the user
-(the hero screen's parts shared), fifty-five exact; MCL-Q207 to Q211.
-
-##### E24 M6 T4b3 — an ally's hero (cut by the user at its start, 2026-12-09: T4b3a, T4b3b)
-
-The meeting with an ally's hero (GAM-TEM-003, as `details` and `army` since E10 T3b1): the
-engine's view and the wire first, then the screen drawn, recorded and compared.
-
-###### E24 M6 T4b3a — its facts in the engine's view and on the wire
-
-**Done** 2026-12-09 (the log's "M6 T4b3a"; `cross-lane`, the user's consent given at T4b's cut):
-`h3_game::hero_facts_of`, `observe`'s `HeroInfo::facts` for the visitor's owner while the meeting
-is open, protocol v133 (`GameFacts` after the own heroes', the close's end in the fold); both
-lanes' inboxes told.
-
-###### E24 M6 T4b3b — the meeting with an ally's hero drawn, recorded and compared
-
-**Done** 2026-12-10 (the log's "M6 T4b3b"; design §6.19; taken whole by the user): `hero::met`,
-the owner tests' gifts alone, twenty-six recordings exact; `cross-lane` (MCL-Q212: the engine
-takes a merge onto an ally's hero's stack of its creature); MCL-Q213 to Q215.
-
-##### E24 M6 T4b4 — the meeting in play
-
-- **Scope:** play hosts the meeting's screen in place of its notice (`Notice::Meeting` asked as a
-  window, as T4a's exchange), its moves the session's, OK the decision's `Close`; a played game
-  file (`clients/map/games/meeting.window.txt`); `MCL-STUB-7` narrowed.
-- **Acceptance:** the meeting in play in place of its notice; its window game read back exact.
-- **Depends on:** T4b2, T4b3b (done). **Status:** next.
-
-### E24 M6 T5 — the spell book and the casts on the map
+### E24 M6 T5 — the spell book and the casts on the map (cut at its start 2026-12-10)
 
 - **Scope:** the spell book moved from `h3_view::book` into `h3-ui` (`cross-lane` with the client
   lane, consented at T0; the battle's use and captures unchanged) with its adventure spells and
   the map's boxes; the casts (`GameCommand::Cast`, GAM-SPL-001; the inbox's E08 T142a, T143a and
   T143b notes: Fly, Water Walk, Summon and Scuttle Boat, Dimension Door, their cursors under
-  `faithful`, `CastFailed`'s boxes, `DaySpellsChanged`) and the other adventure spells as the
-  engine casts them; read, recorded and compared. A spell that shows the world (View Air, View
-  Earth) draws the world view the unplaced adventure option shares (T0: that option unplaced).
+  `faithful`, `CastFailed`'s boxes, `DaySpellsChanged`; E09 T78's Town Portal) as the engine
+  casts them; read, recorded and compared. **The information spells** (Visions, Disguise, View
+  Earth, View Air: the user at the cut) are left to E12's increment 3, which binds them
+  (`ADV-STUB-19`): the book lists them, their click in play a notice under a stub (T5f); the
+  world view built when E12 binds them.
+- **The cut** (the user, 2026-12-10, the six offered; each may be cut again at its start):
+  - **T5a** the book moved into `h3-ui` (`h3_ui::book`, `BookLayout::checked`; the battle's
+    draws its own free functions): **done** 2026-12-10 (the log's "M6 T5a").
+  - **T5b** the book's facts in the engine's view: each spell in an own hero's book (scrolls and
+    tomes counted, as the original's book lists them) with its mastery and cost on its ground
+    (`h3_heroes::map_spells`); `cross-lane` (the T0 consent), a protocol version, the adventure
+    and server lanes' inboxes told. **Next.**
+  - **T5c** the book on the map drawn, recorded and compared: opened from the cast button
+    (`adventure_cast_open` 0x41C2F0) and the hero screen's Spell Book (`MCL-STUB-104` lifted);
+    the adventure bookmark first; its boxes (a spell above the points, a combat spell on the map,
+    the right button's descriptions); its keys in the map's table.
+  - **T5d** the casts without a target recorded: Fly, Water Walk, Summon Boat with its chance
+    (M4 T2d3's timeline grown), Town Portal below Advanced (the nearest town, `hero_relocate`'s
+    drawing); their boxes and the ground's and an anti-magic garrison's refusals (GENRLTXT 748,
+    685), from the engine's events (`SpellCast`, `CastFailed`, `DaySpellsChanged`, …).
+  - **T5e** the casts with a target recorded: Scuttle Boat's and Dimension Door's target
+    dialogs and cursors (`faithful`'s), Cancel's GENRLTXT 732, the door's 71 and 339; Town
+    Portal's town list from Advanced (`town_gate_dialog_create` 0x5C1AB0, `TPGate.pcx`: built so
+    that a later Castle Gate shares it).
+  - **T5f** the book and the casts in play through the session (`legal_cast_targets` for the
+    targets), the information spells' notice under a stub, a window game.
 - **Acceptance:** the book and every adventure spell the engine casts played through it; their
   recordings exact.
-- **Depends on:** T3. **Status:** waiting.
+- **Depends on:** T3 (done). **Status:** in progress (T5a done; next T5b).
 
 ### E24 M6 T6 — the other visit windows
 
