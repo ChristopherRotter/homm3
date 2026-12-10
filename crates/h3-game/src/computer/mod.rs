@@ -156,8 +156,11 @@ fn slips(rules: &GameRuleset) -> bool {
 /// `faithful` as before; v22 (T5g): the Grail target at the turn start and its refreshes
 /// (CPU-STA-009; without AI-QUIRK-1 the pick compares every tile in sight and reaches the map's
 /// last column and row, survey §5.5 #88), the candidates' Grail step (CPU-PLN-009), the walk's
-/// dig (CPU-WLK-012) and the Obelisk's value (CPU-OBJ-013).
-pub const POLICY_VERSION: u32 = 22;
+/// dig (CPU-WLK-012) and the Obelisk's value (CPU-OBJ-013); v23 (T5f3): the walk's stretch
+/// priced as the engine moves it, from the original's points, not as the search priced it (a step
+/// not paid ends the walk with the points 0, the original's last step tested at each node on the
+/// live points; CPU-WLK-003).
+pub const POLICY_VERSION: u32 = 23;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream
