@@ -653,9 +653,36 @@ impl<H: Host> Seats<H> {
         while self.opening[player.index()].is_some() && self.host.wait(remote::SILENCE)? {
             self.settle()?;
         }
+        // Its `GameTurn` after its events (E24 M8 T5b2a, found by its run by hand: `Remote::play`
+        // returns after the events): a seat still acting by its view waits for it, a few frames at
+        // most; else a view took its turn for passed meanwhile (the window's "the turn's time ran
+        // out") and a command at once was refused as not the human's in turn.
+        for _ in 0..TURN_FRAMES {
+            if !self.owes_turn(player) || !self.host.wait(remote::SILENCE)? {
+                break;
+            }
+            self.settle()?;
+        }
         Ok(played.err())
     }
+
+    /// Whether `player`'s seat still acts by its view outside a battle and has no `GameTurn` yet
+    /// (E24 M8 T5b2a): over the wire a command's events come before it.
+    fn owes_turn(&self, player: PlayerId) -> bool {
+        let acting = |s: &Seat| {
+            let me = s.view.as_ref().and_then(|v| v.players.get(player.index()));
+            s.legal.is_none() && me.is_some_and(|p| p.acting)
+        };
+        !self.host.whole()
+            && self.fight.is_none()
+            && self.opening[player.index()].is_none()
+            && self.seat(player).is_some_and(acting)
+    }
 }
+
+/// The most frames a command over the wire waits through for its seat's `GameTurn` (E24 M8
+/// T5b2a, *provisional*: the server sends it right after the command's events).
+const TURN_FRAMES: u32 = 16;
 
 impl HotSeat<'_> {
     /// `player`'s first open decision answered with the engine's default (the host's,

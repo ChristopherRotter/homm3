@@ -20,8 +20,12 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   (`h3-map-view connect --window`, design-m8 §8.19); T5b cut in two (2026-12-10): **T5b1 done**
   (the others' turns grafted live, design-m8 §8.20); the user's addition **T5b3 done** (kept whole:
   a hero come into sight since the start walks with its look in every record, design-m8 §8.21);
-  **next T5b2** (a seat joined in another's turn, the waiting view's input), then T5c (the
-  server's clock, a re-join, the runner).
+  T5b2 cut in three by the user (2026-12-10): **T5b2b done** (the original's waiting turn read,
+  design-m8 §8.22: input on every turn not played here, each handler's own test), **T5b2a done**
+  (a server's seat opens its view once the game runs, in another's turn at once; a command over
+  the wire waits for its `GameTurn`; design-m8 §8.23), **next T5b2c** (the waiting view's input
+  built; MCL-Q101, Q102 first; the screens' own gates read at its start), then T5c (the server's
+  clock, a re-join, the runner).
   Battles over the wire and Auto Combat (MCL-Q98) are T6's (`MCL-STUB-31`, `-33`). `SRV-STUB-10` deferred by the
   user until a view needs it; `[limits] host_map_file_bytes` 1 MiB since T2c3b. The pictures' and
   texts' conversion copies: `BACKLOG.md`'s refactoring target (T3b's `shared/`).
@@ -33,14 +37,16 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   MCL-QUIRK-200 to -299. This queue's inbox stays the one inbox: its M6 and M7 entries are the
   sub-lanes' to take.
 - **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q60, Q63, Q64, Q67 to Q74, Q76 to Q83,
-  Q85 to Q88, Q92, Q93, Q95, Q96, Q100 (none blocks); MCL-Q87 and Q88 asked of the engine lanes.
+  Q85 to Q88, Q92, Q93, Q95, Q96, Q100, Q101, Q102 (none blocks; Q101 and Q102 before T5b2c); MCL-Q87 and Q88 asked of the engine lanes.
   Answered lately: Q62 (a) and Q84 (a) (built by T3b; a quest's texts E12's), Q98 (T3's cut: the
   server plays Auto Combat one action at a time; T6), Q60 (a) (done by T3a).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`, `-31` (Auto Combat over the wire only since T4b), `-32` (a re-join inside a battle, T8),
-  `-33` (the window's battles over the wire, T6). Next ids **MCL-Q101**, **MCL-STUB-35**.
-- **Open pull requests** (2026-12-10): T5b3's #1609 (`map-client/e24-m8-t5b3`, the map client only, not
-  cross-lane): watch it until it merges.
+  `-33` (the window's battles over the wire, T6). Next ids **MCL-Q103**, **MCL-STUB-35**.
+- **Open pull requests** (2026-12-10): T5b2b's #1616 (`map-client/e24-m8-t5b2b`, docs only) and
+  T5b2a's (`map-client/e24-m8-t5b2a`, stacked on #1616; the map client only): watch both until
+  they merge; once #1616 is squash-merged, rebase T5b2a's with `git rebase --onto origin/master
+  <#1616's head>`.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -66,6 +72,13 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-10, E24 M8 T5b2b and T5b2a** (T5b2 cut in three by the user, a and b taken; the
+  original data staged before the PC left). T5b2b read the original's waiting turn: input on
+  every turn not played on this machine, each handler's own test, `network_message` 0x405E30;
+  MCL-Q101, Q102 (#1616, docs). T5b2a: a server's seat opens its view at once in another's turn
+  (`view_opens`); found by the run by hand, `Seats::play` waits for its `GameTurn`. Run by hand
+  with two windows under Xvfb against a local server.
+
 - **2026-12-10, E24 M8 T5b3** (kept whole by the user; the original data staged before the PC
   left). `engine::played` keeps a sighted hero's walks with its look (`OtherWalk::came`, losses by
   type), the timeline adds it as its walk begins (`Steps::came`, `Loop::came`); every record's
@@ -78,10 +91,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   it waits (`Ended::Grew`, `grafted`, its vanished turns), a line per graft. Run by hand under
   Xvfb against a local server (the screen recorded): Blue's walk live, Red's day 2 in place. The
   user's addition T5b3 (`MCL-STUB-34`). PR #1603.
-
-- **2026-12-09, E24 M8 T5a** (T5 cut in three by the user; the queries asynchronous; the original
-  data staged before the PC left, the user's repo level with GitHub). Play's view generic over the
-  host (`Hosting`), `Host::send`/`answers` and `Seats::ask` (in order; a command drops its
-  player's answers still to come), the window's reach and the hall's offer answered later, End
-  Turn waiting (`Ended::Waits`, `Session::waited`), `connect --window`. Run by hand under Xvfb
-  against a local server (Red's window to day 2, its record the server's). `MCL-STUB-33`. PR #1593.
