@@ -2168,3 +2168,11 @@ Cut in three by the user at its start (2026-12-09), each its own pull request; t
     mouse-over), its walks then grafted on as a known hero's (T5b1). In a server's game most of
     the others' heroes come out of the fog. The hot seat's view set up again folds them into its
     start already (`HotSeat::since`'s `sight`): the same facts, added to a running view.
+
+#### T5b2b — the original's waiting turn read (**done** 2026-12-10; T5b2 cut in three by the user at its start; design-m8 §8.22, the log's "M8 T5b2b"; T5b2's entry as it stood in `QUEUE.md`, verbatim)
+
+  - **T5b2 — a seat joined in another's turn, the waiting view's input** (next): a seat joined in
+    another's turn opens its view at once (T5a waits headless until its turn:
+    `play::online_viewed`); the input a waiting view takes, read from the original's network turn
+    first (`network_map_redraw` 0x405E30 and around: scrolling, right-click, the hero's and town
+    screens, the chat), its oddities as questions, then built.

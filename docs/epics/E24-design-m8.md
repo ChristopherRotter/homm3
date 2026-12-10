@@ -1001,3 +1001,61 @@ server's game most of the others' heroes come out of the fog.
 gap; a hero sighted by one shows only at its next step, on the tile it came into sight on, then
 walks on); the host's facings of the heroes added while the view runs
 (`window::facings` by the start's ids: a hot seat's leave, which a server's game does not take).
+
+### 8.22 The original's waiting turn read (M8 T5b2b, 2026-12-10)
+
+**The task.** T5b2 (a seat joined in another's turn, the waiting view's input) cut in three by the
+user at its start (2026-12-10; the agent's offer taken): **T5b2a** a seat joined in another
+player's turn opens its view at once; **T5b2b** the input a waiting view takes, read from the
+original's network game (this, docs only); **T5b2c** that input built from this reading and the
+answers. T5b2a and T5b2b in one session, each its own pull request.
+
+**How a network game waits** (`docs/exe/map.toml`, the entries this task names):
+
+- **The turn's handover:** `next_player_turn` hands a human's turn of a network game on by sending
+  the game itself (`network_game_send` 0x4CAFD0 at 0x4C7658; the save game by blocks, E27's
+  reading). The other machines learn the moves as network messages: the adventure manager's
+  virtual at vtable +0x18, `network_message` 0x405E30 (named `network_map_redraw` before this
+  reading): the map messages (types 0x419 to 0x427: the walks, a boat, an object removed) to
+  `network_map_message` 0x482010; a game received (1000: this machine's turn), a battle (1005), a
+  drop (1014), **another player's turn begun** (1016: the current player set, the status window's
+  chooser, so the other turn's panel; for a human GENRLTXT 352, "It's %s's turn.", with its name
+  in the screen chat), a meeting's exchange screen (1071); others not read. Five of them are kept
+  aside (this object's byte +4; *inferred*: while something else runs) and answered later.
+- **Input on every turn not played here** (`adventure_input_gate` 0x408860): the adventure
+  manager's procedure takes the input as on the viewer's own turn (the edge scroll, then the keys,
+  mouse moves, clicks, controls) on every turn but one the computer plays on this machine: outside
+  a network game a computer's turn runs at once with no input; in a network game the computers'
+  turns run on the last human's machine alone (`no_human_above` 0x4CEC50), **every other machine
+  taking input through a computer's turn as through another human's**.
+- **Another player's turn** is each handler's own test: `player_is_human_both` of the current
+  player (+0xE2 human, +0xE1 here: another machine's human has the first alone).
+
+**The input on another player's turn** (each handler's not-here flag, read at its sites):
+
+| Input | On another player's turn |
+|---|---|
+| The mouse over the view | the hint and the cursor only (`view_mouse_tile`, E24 M3 T6a1: as the view does now) |
+| Edge scroll; Ctrl with a direction key; a click on the minimap | the view scrolled, as on the own turn |
+| A direction key alone, Space, D (dig), Enter's walk | nothing |
+| Esc, P, V, S, Enter | the quit question, the puzzle map, View World, the save dialog; Enter the selected town's screen, else the selected hero's |
+| L, N | refused in any multiplayer game |
+| Left click on the map | explored tiles only: the viewer's selected hero's own tile its hero screen; with no hero selected (or on another level) a hero of the viewer's selected, the selected town its screen, another town of the shown player's team selected; elsewhere nothing (no path) |
+| Right click on the map | the popups, as on the own turn (an unexplored tile's, a hero's, a garrison's, a monster's, a town's, an object's) |
+| The hero and town lists, left | the viewer's hero or town selected (not lifted), the selected one again its screen |
+| The lists and the panel, right | the popups and the panel's help texts (`panel_right_click` 0x402E70) |
+| The controls | Sleep, Move Hero, Cast, End Turn disabled (`covered_view_redraw`); Kingdom Overview, Underground, Quest Log, Adventure Options, System Options, the lists' arrows, the status window as on the own turn |
+| Next Hero | the **other** player's next hero put into the viewer's selection (`next_hero_other_turn` 0x409E03): MCL-Q101 |
+| The chat | the status bar's typed text (`typed_text_command`, a virtual; its source not read): MCL-Q102 |
+
+The screens opened on another player's turn (the hero screen, a town's) test the turn at their own
+controls (`player_is_human_both`'s callers: `hero_screen_proc`, `hero_screen_refresh`, the town
+screen's garrison, heroes in and out, build, Blacksmith, Shipyard, Tavern and recruit dialogs,
+the swap button, `creature_dialog_run`, `level_up_dialog`): **T5b2c reads them first**.
+
+**T5b2c's shape** (the agent's proposal, *provisional* until it starts): every turn not the
+viewer's takes this input, a computer's too (the server plays every computer: the waiting
+machines' case); the view keeps following the others' walks (T5b1) between the viewer's own
+scrolls; a screen opened meanwhile holds the grafts until it closes (as the original's kept
+messages, *inferred*); Save on another's turn is T8's (the server's journal, §8.2's table);
+MCL-Q101 and MCL-Q102 answered first.
