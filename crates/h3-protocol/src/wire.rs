@@ -2325,7 +2325,7 @@ pub enum ServerMessage {
         /// The heroes whose details changed, by hero.
         details: Vec<game::DetailsTold>,
     },
-    /// The player's quest log as it is now (E12 T17, v135; ADV-QST-011;
+    /// The player's quest log as it is now (E12 T17, v136; ADV-QST-011;
     /// `h3_adventure::AdventureState::quest_log`), whole: the quests still held that its heroes
     /// visited, its own, never another player's. After every command (anyone's: another player's
     /// completion of a quest removes it from the log with no event told to this one) to each player

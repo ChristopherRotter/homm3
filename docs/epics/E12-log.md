@@ -872,7 +872,7 @@ creature and anchor, none for an identifier that named nothing): every quest obj
 whose visited bit the player set, the huts first then the guards (one pass, partitioned, so object
 order without a sort), no deadline test; `is_guard` shared with `quests.rs`. (2) `h3-game`:
 `GameObservation::quests` from the adventure and `GameState::heroes`. (3) `h3-protocol` (by one
-sub-agent, as T15a's; v135): `wire::game::QuestLogEntry`, `QuestMission` (struct variants),
+sub-agent, as T15a's; v136): `wire::game::QuestLogEntry`, `QuestMission` (struct variants),
 `QuestMonster`, `CreatureCount`, the hut's reward the v134 `Reward`; `map::game::quests` (the log
 from the adventure alone); `ServerMessage::GameQuests { n, quests }` after a command's
 `GameDetails`, before a battle's opening snapshot and the turns, to each player whose log is not
@@ -893,4 +893,4 @@ alone, blue's declined question logs it for blue, blue's completion empties both
 `h3-protocol`'s mapping of every mission (both defeat targets), the wire round-trips, the fold's
 `quests_told`, the session's `GameQuests` told once on a change and not again (`duel-s3560-d28` with
 a hut put on red's hero's tile). Catalog ADV-QST-011 added. No replay, bot report, state hash or
-engine version moved; protocol v134 → v135.
+engine version moved; protocol v134 → v136 (E24 M6 T5b took v135 meanwhile).

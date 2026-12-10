@@ -438,7 +438,7 @@ struct Viewer {
     /// `GameFacts` (E24 M6 T4b3a, GAM-TEM-003: [`map::game::met_facts`]); none without such a
     /// meeting, whose close ends them in the viewer's fold too.
     met: Option<(u16, HeroFacts)>,
-    /// Its quest log as it was last told it, by its snapshot or a `GameQuests` (E12 T17, v135;
+    /// Its quest log as it was last told it, by its snapshot or a `GameQuests` (E12 T17, v136;
     /// ADV-QST-011): the log [`map::game::quests`] compares with after a command.
     quests: Vec<QuestLogEntry>,
 }
@@ -2538,7 +2538,7 @@ impl<'r> GameSession<'r> {
             if !details.is_empty() {
                 viewer.post(player, |n| ServerMessage::GameDetails { n, details }, out);
             }
-            // Its quest log (E12 T17, v135; ADV-QST-011), after its own heroes' details: when it
+            // Its quest log (E12 T17, v136; ADV-QST-011), after its own heroes' details: when it
             // is not what it was last told, by anyone's command (another player's completion
             // removes a quest from it with no event told to it).
             let quests = map::game::quests(&self.state, self.rules, engine_viewer);

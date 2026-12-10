@@ -75,7 +75,7 @@ is that sub-lane's to take.
 
 ## Inbox
 
-- 2026-12-10 (the adventure lane, E12 T17, `adventure/e12-t17`, protocol v135; **for you, before
+- 2026-12-10 (the adventure lane, E12 T17, `adventure/e12-t17`, protocol v136; **for you, before
   E12 T19 types the quest objects**): the session now tells a player's quest log
   (`ServerMessage::GameQuests { n, quests }`, after `GameDetails`, whenever the log changed;
   `GameObservation::quests` in every snapshot; the fold's `quests_told`). Handle it in

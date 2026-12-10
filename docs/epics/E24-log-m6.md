@@ -971,3 +971,35 @@ behaviour unchanged.
   (270 sequences and situations, none not the same); the root's scoped verify with the originals
   (its one failure `check-lane`, by design for a `cross-lane` branch: `check-lane --cross-lane`
   ok). Nothing captured under Wine (no frame changed).
+
+### M6 T5b — a hero's spell book from the engine (2026-12-10)
+
+On `map-client/e24-m6-t5b`, `master` at 36c2852 (T5a merged); `cross-lane` into the adventure
+lane's `h3-game` and the server lane's `h3-protocol` (the consent of T0). No client change yet
+(T5c asks it).
+
+- **The shape** (the user, at its start; the agent's recommendation): **a query asked as the book
+  opens** (`GameQuery::Book`, as the Thieves' Guild and the puzzle map are asked) over a field of
+  `HeroFacts`: the costs follow the ground under the hero (Magic Plains, the school grounds), which
+  the session's facts cache (`h3_game::FactsInputs`, E24 M8 T3c) does not hold, so a fact would
+  have every command derive each own hero's ground to know when to resend.
+- **The engine** (GAM-SPL-002): `h3_game::GameState::book_spells(rules, player, hero)`: the
+  player's hero on the map or in a garrison of its towns (the town screen's hero screen opens the
+  book too); its available spells (HER-SPL-002), combat and adventure alike, in spell order, each
+  at its mastery on the ground under it (HER-SPL-003) and its map cost there (HER-SPL-008):
+  `h3_heroes::map_spells` over every spell of the core with the ground's raise, as a cast takes
+  them (GAM-SPL-001); none for a hero not the player's there. At any time, derived on asking.
+  The original's book reads the same (`adventure_cast_open` 0x41C2F0 gives `spell_book_dialog`
+  0x59BDF0 the hero's ground; the place's text shows `hero_spell_mastery` and `hero_spell_cost`
+  with the field).
+- **The wire** (**protocol v135**): `GameQuery::Book { hero }`, `GameAnswer::Book { hero, spells:
+  Option<Vec<BookSpell>> }`, `BookSpell { spell, mastery, cost }`; `map::game::book_spell`. The
+  security doc unchanged: the answer is the player's own hero's, what its view already implies.
+- **Tests:** `h3-game`'s `tests/casts.rs` (ordinary ground and Magic Plains with a combat spell
+  among them, another player's hero, a hero not in the game; a garrison hero through
+  `town::tests`' fixtures); `h3-protocol`'s `game_query.rs` (the answer the engine's for every
+  player and hero before each golden replay's first 30 commands; a spell by its handle),
+  `wire.rs` (the round trip), `game_mutation.rs` (every hero's book among the queries).
+- **Checked:** `h3-game` and `h3-protocol` tests (965 and 276, the golden fold and session tests
+  among them), clippy, fmt; the client workspace builds against v135; the root's scoped verify
+  (its `check-lane` failing by design: `check-lane --cross-lane` ok).

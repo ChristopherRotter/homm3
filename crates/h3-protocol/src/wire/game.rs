@@ -48,8 +48,8 @@ pub use event::{
 pub use lobby::{Computer, HostRules, MapGameInfo, MapOffer, SeatedPlayer};
 pub use manifest::{GameKeyTables, GameManifest, GameRecordHeader, MapIdentity};
 pub use query::{
-    DIRECTIONS, GameAnswer, GameQuery, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN,
-    Puzzle, PuzzleObject, PuzzlePictures, PuzzleTile, Route, TownOffer,
+    BookSpell, DIRECTIONS, GameAnswer, GameQuery, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE,
+    PUZZLE_TERRAIN, Puzzle, PuzzleObject, PuzzlePictures, PuzzleTile, Route, TownOffer,
 };
 
 /// A tile of the adventure map: its column, its row and its level (0 the surface, 1 the
@@ -681,7 +681,7 @@ pub struct GameObservation {
     /// marks, never another team's; a marking visit's `AdventureEvent::ObeliskVisited` adds one.
     /// Its puzzle is `GameQuery::Puzzle`'s.
     pub obelisks: ObeliskCount,
-    /// The viewer's quest log (ADV-QST-011; v135, E12 T17): the quests still held that its heroes
+    /// The viewer's quest log (ADV-QST-011; v136, E12 T17): the quests still held that its heroes
     /// visited, the Seer's Huts first then the Quest Guards in the map's order; an expired quest
     /// stays, a completed one leaves. Its own, never another player's; told after a command by
     /// `ServerMessage::GameQuests` when it changed (another player's completion removes a quest
@@ -1447,7 +1447,7 @@ pub struct ResourceChange {
     pub amount: i32,
 }
 
-/// A quest in the viewer's quest log (ADV-QST-011; v135, E12 T17; `h3_adventure::QuestLogEntry`):
+/// A quest in the viewer's quest log (ADV-QST-011; v136, E12 T17; `h3_adventure::QuestLogEntry`):
 /// its object by type and anchor, with the quest's facts as the player's first visit told them.
 /// The quest's texts are the client's (by the object's type and anchor), not sent here.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -1467,7 +1467,7 @@ pub struct QuestLogEntry {
     pub reward: Option<Reward>,
 }
 
-/// A quest's mission as the quest log tells it (ADV-QST-011; v135, E12 T17;
+/// A quest's mission as the quest log tells it (ADV-QST-011; v136, E12 T17;
 /// `h3_adventure::MissionView`): a defeat mission's target by what its player may know of it,
 /// never the game's hero id or object index.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -1520,7 +1520,7 @@ pub enum QuestMission {
     },
 }
 
-/// The wandering monster a quest's defeat mission names (v135, E12 T17): the static map's, a
+/// The wandering monster a quest's defeat mission names (v136, E12 T17): the static map's, a
 /// random monster's drawn creature, kept after it left the map.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1531,7 +1531,7 @@ pub struct QuestMonster {
     pub anchor: Pos,
 }
 
-/// A creature and a count of it, as a quest's creatures mission lists it (v135, E12 T17).
+/// A creature and a count of it, as a quest's creatures mission lists it (v136, E12 T17).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CreatureCount {

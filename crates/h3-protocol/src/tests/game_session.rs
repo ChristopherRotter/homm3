@@ -808,7 +808,7 @@ fn a_meeting_s_ally_hero_s_facts_are_told_to_the_visitor_s_owner_until_its_close
     assert_eq!(of_met, met_told(Some(&gift)).iter().collect::<Vec<_>>());
 }
 
-/// A quest log over the session (E12 T17, ADV-QST-011, v135): the duel's map with a Seer's Hut on
+/// A quest log over the session (E12 T17, ADV-QST-011, v136): the duel's map with a Seer's Hut on
 /// red's first hero's tile, its quest blue's (`Mission::Player`, which red's hero never meets).
 /// Red's hero revisits it: red is told its log with the hut in a `GameQuests` after its other
 /// messages of the command and before its turn; blue is told nothing of it (its log is

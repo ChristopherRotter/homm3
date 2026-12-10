@@ -1440,7 +1440,7 @@ fn inverse_game(
     }
 }
 
-/// A quest of the log back in the engine's (E12 T17, v135; ADV-QST-011).
+/// A quest of the log back in the engine's (E12 T17, v136; ADV-QST-011).
 fn quest_back(q: &QuestLogEntry) -> h3_adventure::QuestLogEntry {
     h3_adventure::QuestLogEntry {
         object_type: Handle::from_raw(q.object_type),
@@ -1451,7 +1451,7 @@ fn quest_back(q: &QuestLogEntry) -> h3_adventure::QuestLogEntry {
     }
 }
 
-/// A quest's mission back in the engine's (E12 T17, v135).
+/// A quest's mission back in the engine's (E12 T17, v136).
 fn mission_back(m: &QuestMission) -> MissionView {
     match m {
         QuestMission::Level { level } => MissionView::Level(*level),
@@ -1476,7 +1476,7 @@ fn mission_back(m: &QuestMission) -> MissionView {
     }
 }
 
-/// A quest log with every mission (E12 T17, v135; ADV-QST-011): both defeat missions with and
+/// A quest log with every mission (E12 T17, v136; ADV-QST-011): both defeat missions with and
 /// without their target, a Seer's Hut's reward and none, a deadline and none.
 pub(super) fn every_quest() -> Vec<h3_adventure::QuestLogEntry> {
     let p = h3_adventure::Pos::new;
@@ -2378,7 +2378,7 @@ pub(super) fn every_game_part(
             visited: 2,
             numbered: 5,
         },
-        // E12 T17 (v135): the viewer's quest log, every mission.
+        // E12 T17 (v136): the viewer's quest log, every mission.
         quests: every_quest(),
     }
 }

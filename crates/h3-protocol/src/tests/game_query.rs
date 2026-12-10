@@ -13,7 +13,7 @@ use std::vec;
 use std::vec::Vec;
 
 use h3_adventure::{AdventureCommand as EngineAdventure, Reach};
-use h3_contracts::PlayerId;
+use h3_contracts::{HeroId, PlayerId};
 use h3_game::{
     Actor, GameCommand as EngineCommand, GameRuleset, GameState, NoopSink, apply, legal_moves,
     legal_route,
@@ -25,7 +25,7 @@ use super::game_seats::{MAP, OPTIONS, end_turn, join, send, to, token};
 use super::game_session::duel;
 use super::wire::moves as tree;
 use crate::map;
-use crate::map::game::{answer, events, manifest, moves, pos, puzzle};
+use crate::map::game::{answer, book_spell, events, manifest, moves, pos, puzzle};
 use crate::session::ConnId;
 use crate::session::game::{GameOutbound, GameSession};
 use crate::wire::game::{
@@ -456,6 +456,47 @@ fn the_puzzle_is_the_engines_for_the_asking_player() {
         }
     });
     assert!(shown > 0 && none > 0, "{shown} {none}");
+}
+
+// covers: GAM-SPL-002
+#[test]
+fn a_hero_s_book_is_the_engines_for_the_asking_player() {
+    // E24 M6 T5b (v135): the book a seat asks for is `GameState::book_spells` for its player, on
+    // the wire by `book_spell`; none for another's hero or one not in the game; before each of the
+    // golden replays' first 30 commands, for every player and every hero.
+    let (mut shown, mut none) = (0, 0);
+    golden(|name, rules, setup, replay| {
+        let mut state = replay.new_game(rules, setup).unwrap();
+        for (actor, command) in replay.commands.iter().take(30) {
+            for player in (0..=u8::MAX).take(state.players() + 1).map(PlayerId::new) {
+                for hero in 0..=u16::try_from(setup.heroes.len()).unwrap() {
+                    let engine = state.book_spells(rules, player, HeroId::new(hero));
+                    shown += usize::from(engine.as_ref().is_some_and(|b| !b.is_empty()));
+                    none += usize::from(engine.is_none());
+                    let expected = GameAnswer::Book {
+                        hero,
+                        spells: engine.map(|b| b.iter().map(book_spell).collect()),
+                    };
+                    let asked = answer(&state, rules, player, GameQuery::Book { hero });
+                    assert_eq!(asked, expected, "{name}");
+                }
+            }
+            apply(&mut state, rules, *actor, command.clone(), &mut NoopSink).unwrap();
+        }
+    });
+    assert!(shown > 0 && none > 0, "{shown} {none}");
+}
+
+#[test]
+fn a_book_s_spell_goes_by_its_handle() {
+    // E24 M6 T5b (v135): the spell's handle, the mastery and the cost as the engine's.
+    let engine = h3_heroes::MapSpell {
+        spell: h3_content::SpellId::from_raw(17),
+        mastery: 2,
+        cost: 9,
+    };
+    let wire = book_spell(&engine);
+    assert_eq!((wire.spell, wire.mastery, wire.cost), (17, 2, 9));
 }
 
 #[test]

@@ -67,7 +67,7 @@ mod query;
 pub use command::{command, command_to_engine, reject};
 pub use event::{events, scored};
 pub use manifest::{host_rules, key_tables, manifest, map_offer, offer_clock};
-pub use query::{answer, moves, puzzle};
+pub use query::{answer, book_spell, moves, puzzle};
 
 /// What `viewer` may know of the game, on the wire (`h3_game::observe`).
 pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameObservation {
@@ -83,7 +83,7 @@ pub fn decision(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> Optio
         .map(decision_view)
 }
 
-/// `viewer`'s quest log, on the wire (ADV-QST-011; E12 T17, v135;
+/// `viewer`'s quest log, on the wire (ADV-QST-011; E12 T17, v136;
 /// `h3_adventure::AdventureState::quest_log`): what [`observe`] gives as its `quests`, from the
 /// adventure alone (no whole observation).
 pub fn quests(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> Vec<QuestLogEntry> {
@@ -299,12 +299,12 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
     }
 }
 
-/// A quest log on the wire (ADV-QST-011; E12 T17, v135).
+/// A quest log on the wire (ADV-QST-011; E12 T17, v136).
 fn quest_log(entries: &[EngineQuestEntry]) -> Vec<QuestLogEntry> {
     entries.iter().map(quest_entry).collect()
 }
 
-/// A quest of the log on the wire (ADV-QST-011; E12 T17, v135).
+/// A quest of the log on the wire (ADV-QST-011; E12 T17, v136).
 fn quest_entry(e: &EngineQuestEntry) -> QuestLogEntry {
     let EngineQuestEntry {
         object_type,
@@ -322,7 +322,7 @@ fn quest_entry(e: &EngineQuestEntry) -> QuestLogEntry {
     }
 }
 
-/// A quest's mission as the log tells it, on the wire (ADV-QST-011; E12 T17, v135).
+/// A quest's mission as the log tells it, on the wire (ADV-QST-011; E12 T17, v136).
 fn quest_mission(m: &MissionView) -> QuestMission {
     match m {
         MissionView::Level(level) => QuestMission::Level { level: *level },

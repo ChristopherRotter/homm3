@@ -1011,7 +1011,7 @@ impl GameObservation {
     }
 
     /// Takes the viewer's quest log as the session told it (`ServerMessage::GameQuests`, E12 T17,
-    /// v135; ADV-QST-011): after the events and the reveal of the command that changed it, it
+    /// v136; ADV-QST-011): after the events and the reveal of the command that changed it, it
     /// replaces the view's whole. No event's fold touches the log (`QuestShown` and
     /// `QuestCompleted` fold to nothing): another player's completion removes a quest from it with
     /// no event told to the viewer.

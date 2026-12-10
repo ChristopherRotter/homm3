@@ -256,7 +256,8 @@ ally's stack, `cross-lane`, MCL-Q212 to Q215)), T4b4 the meeting in play, **done
   the spell book and the casts on the map (cut at its start with the user, 2026-12-10, into six;
   the information spells left to E12's increment 3, which binds them: T5a the book moved into
   `h3-ui`, **done** 2026-12-10 (`h3_ui::book`, the battle's draws its own, the battle unchanged);
-  T5b the book's facts in the engine's view; T5c the book on the map drawn and recorded; T5d the
+  T5b the book's facts in the engine's view, **done** 2026-12-10 (a query asked as the book
+  opens, `GameQuery::Book`, protocol v135; GAM-SPL-002); T5c the book on the map drawn and recorded; T5d the
   casts without a target; T5e the casts with a target and Town Portal's town list; T5f the book
   and the casts in play); T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
@@ -366,7 +367,11 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   taken whole for one session, T6a1 the code read **done** 2026-12-09: the log's "M7 T6a1",
   design §7.37, T6a2 recorded **done** 2026-12-09: the log's "M7 T6a2", design §7.38, T6a3 drawn
   **done** 2026-12-10: the log's "M7 T6a3", design §7.39, T6a4 in play **done** 2026-12-10: the
-  log's "M7 T6a4", design §7.40, MCL-STUB-7 narrowed: T6a done; T6b the Thieves' Guild; T6c the town events' boxes; T6d M6's dialogs merged, the
+  log's "M7 T6a4", design §7.40, MCL-STUB-7 narrowed: T6a done; T6b the Thieves' Guild, written in
+  full at its start (T6b1 read, T6b2 recorded, T6b3 drawn, T6b4 in play; T6b1 and T6b2 taken for one
+  session by the user), T6b1 the code read **done** 2026-12-10: the log's "M7 T6b1", design §7.41,
+  MCL-Q309, Q310, T6b2 recorded **done** 2026-12-10: the log's "M7 T6b2", design §7.42, eleven
+  stills; T6c the town events' boxes; T6d M6's dialogs merged, the
   market, the Tavern, the Shipyard and the University kept as notices until M6 merges them); T7 a
   whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in

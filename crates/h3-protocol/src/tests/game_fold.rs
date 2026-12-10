@@ -145,7 +145,7 @@ const PARTS: &[Part] = &[
         stubs: &[],
         agree: |a, b| a.obelisks == b.obelisks,
     },
-    // E12 T17 (v135, ADV-QST-011): the viewer's quest log, which no event changes, told by the
+    // E12 T17 (v136, ADV-QST-011): the viewer's quest log, which no event changes, told by the
     // session's `GameQuests`.
     Part {
         name: "quests",
@@ -2253,7 +2253,7 @@ fn the_fold_takes_an_own_hero_s_details_whole() {
 
 #[test]
 fn the_fold_takes_the_quest_log_whole() {
-    // E12 T17 (v135, ADV-QST-011): the log the session told replaces the view's whole, an empty
+    // E12 T17 (v136, ADV-QST-011): the log the session told replaces the view's whole, an empty
     // one too (another player's completion, told by no event); a quest's events change nothing.
     let mut v = view();
     let log = crate::map::game::observation(&super::game::every_game_part(
