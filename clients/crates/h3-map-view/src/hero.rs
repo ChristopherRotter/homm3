@@ -884,11 +884,13 @@ pub fn met(
         .adventure
         .heroes
         .iter()
-        .find(|h| h.id == hero && h.owner != view.adventure.viewer)?;
-    let info = view.heroes.iter().find(|x| x.id == hero)?;
+        .find(|h| h.id == hero && h.owner != view.adventure.viewer);
+    let info = view.heroes.iter().find(|x| x.id == hero);
+    let army = info.and_then(|info| info.army.as_deref());
+    let ((map_hero, info), army) = map_hero.zip(info).zip(army)?;
     let whose = Whose {
         hero: (map_hero, info),
-        army: info.army.as_deref()?,
+        army,
         own: None,
         kingdom: &[],
         place: 0,
