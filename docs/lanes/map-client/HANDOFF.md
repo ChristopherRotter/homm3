@@ -39,7 +39,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`, `-31` (Auto Combat over the wire only since T4b), `-32` (a re-join inside a battle, T8),
   `-33` (the window's battles over the wire, T6). Next ids **MCL-Q101**, **MCL-STUB-35**.
-- **Open pull requests** (2026-12-10): T5b3's (`map-client/e24-m8-t5b3`, the map client only, not
+- **Open pull requests** (2026-12-10): T5b3's #1609 (`map-client/e24-m8-t5b3`, the map client only, not
   cross-lane): watch it until it merges.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
@@ -70,7 +70,7 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   left). `engine::played` keeps a sighted hero's walks with its look (`OtherWalk::came`, losses by
   type), the timeline adds it as its walk begins (`Steps::came`, `Loop::came`); every record's
   viewer, the window's graft with no change of its own. Run by hand under Xvfb against a local
-  server: Blue's hero out of Red's sight walks into it live (`colour 1: 1 walks`). PR #—.
+  server: Blue's hero out of Red's sight walks into it live (`colour 1: 1 walks`). PR #1609.
 
 - **2026-12-10, E24 M8 T5b1** (T5b cut in two by the user; the original data staged before the
   PC left; a VM restart mid-check, run again). The timeline's grown turn (`Loop::grow_turns`,

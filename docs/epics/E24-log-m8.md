@@ -885,3 +885,4 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   computer's screen with Blue's hero coming out of the fog at the edge of Red's sight, walking
   west to Red's hero and back, Red's day 2 in place; Blue's hero then stands at the last tile Red
   saw it on, under the fog's fringe (MCL-Q44 (b), as for any hero walking out of sight).
+  `h3map.py drawn`: 56 situations and the sequences, 0 different. PR #1609.
