@@ -1115,7 +1115,9 @@ order (colour order; every player plays: no colour has neither a hero nor a town
 1. **The starting row** (GAM-RES-002 amended, decision 54): the difficulty's human row for a
    player whose `human` is set, its computer row otherwise (the pack's, unused until now; E08
    decision 16's "every player the human row" ends). The original's draw of a computer's kind (P
-   +0x34) is E31's: not drawn.
+   +0x34) is E31's: not drawn. *Amended by E31 T5h (AI-Q72; GAM-SET-005):* drawn first, before
+   the row, for a computer (0 to 2 from the setup stream; a human's 3), so a game with a computer
+   seat moves the stream's later draws.
 2. **The bonus** when one is set (§42 to §44): Random drawn and kept as the player's drawn bonus
    (§46); the gold, the resource or the artifact given.
 3. **The handicap's start** (GAM-HCP-001): each of the seven amounts r ← trunc(fl(r × f)), f the

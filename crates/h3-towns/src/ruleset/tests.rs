@@ -428,6 +428,7 @@ fn town(faction: &str, creatures: &[(&str, Option<&str>)], moat: Moat) -> TownDe
         puzzle: Puzzle {
             order: vec![1, 0],
             pieces: vec![piece(0, 0, 32, 48), piece(32, 0, 32, 64)],
+            covers: vec![],
         },
         // Two names (E09 T88).
         names: vec!["Northwatch".into(), "Southwatch".into()],
@@ -779,11 +780,11 @@ fn the_hash_is_pinned_and_follows_the_content() {
     let (_, again) = compiled();
     assert_eq!(part.content_hash(), again.content_hash());
     assert_eq!(part.content_hash(), hash_of(&part));
-    // The thirteenth encoding (v13): pinned, so a change of what it covers bumps the version.
-    assert_eq!(part.content_hash(), 0xeff7_43b5_1831_c527);
+    // The fourteenth encoding (v14): pinned, so a change of what it covers bumps the version.
+    assert_eq!(part.content_hash(), 0x1aef_9e12_26cc_0f9d);
     assert_eq!(
         TownRuleset::empty(&core).content_hash(),
-        0xa043_8252_e261_0bf8
+        0x5a82_826b_a031_ee31
     );
     let mut changed = packs();
     changed[0].towns[0].buildings[2].name = "Hall".into();
@@ -980,6 +981,7 @@ fn the_hash_is_pinned_and_follows_the_content() {
                 t.puzzle = Puzzle {
                     order: vec![0],
                     pieces: vec![piece(0, 0, 32, 32)],
+                    covers: vec![],
                 };
             }
         },
@@ -998,7 +1000,27 @@ fn the_hash_is_pinned_and_follows_the_content() {
         let other = TownRuleset::compile(&core, &changed).unwrap();
         assert_ne!(other.content_hash(), part.content_hash());
     }
-    // The thirteenth (v13, E09 T88): the Castle Gate's computer points, the records' names.
+    // The thirteenth (v13, E31 T5h): the pieces' covered tiles. The rectangles' own given are
+    // the same part; one tile more or less is another.
+    let changes = [
+        vec![vec![0b01], vec![0b10, 0b10]],
+        vec![vec![0b01, 0b01], vec![0b10, 0b10]],
+        vec![vec![], vec![0b10, 0b10]],
+    ];
+    let hashes: Vec<_> = changes
+        .into_iter()
+        .map(|covers| {
+            let mut changed = packs();
+            keep(&mut changed).puzzle.covers = covers;
+            TownRuleset::compile(&core, &changed)
+                .unwrap()
+                .content_hash()
+        })
+        .collect();
+    assert_eq!(hashes[0], part.content_hash());
+    assert!(hashes[1..].iter().all(|&h| h != part.content_hash()));
+    assert_ne!(hashes[1], hashes[2]);
+    // The fourteenth (v14, E09 T88): the Castle Gate's computer points, the records' names.
     let changes: [fn(&mut Vec<TownPack>); 4] = [
         |p| p[0].params.as_mut().unwrap().castle_gate_computer_points = 99,
         |p| keep(p).names.reverse(),
@@ -1039,6 +1061,18 @@ fn the_travel_and_grail_parts_compile_as_given() {
     let record = part.town(core.faction_by_key("t:keep").unwrap()).unwrap();
     assert_eq!(record.puzzle.order, [1, 0]);
     assert_eq!(record.puzzle.pieces[1], piece(32, 0, 32, 64));
+    // The covered tiles (E31 T5h): none given, each rectangle's own, the tiles whose centre it
+    // holds, a mask a row of the view's two rows: piece 0's column 0 above 48, piece 1's column
+    // 1 in both rows.
+    assert_eq!(record.puzzle.covers, [vec![0b01, 0], vec![0b10, 0b10]]);
+    // Given, each piece's masks to the view's rows, the rows left out empty.
+    let mut given = packs();
+    keep(&mut given).puzzle.covers = vec![vec![0b11], vec![0, 0b01]];
+    let compiled = TownRuleset::compile(&core, &given).unwrap();
+    let record = compiled
+        .town(core.faction_by_key("t:keep").unwrap())
+        .unwrap();
+    assert_eq!(record.puzzle.covers, [vec![0b11, 0], vec![0, 0b01]]);
     let roles = |k: &str| {
         record
             .building(record.building_by_key(k).unwrap())
@@ -1075,6 +1109,10 @@ fn the_travel_and_grail_parts_are_checked() {
     let grail = E::InvalidParams("the puzzle's Grail is not on a tile of the view");
     assert_eq!(param(|z| z.grail = [2, 0]), grail);
     assert_eq!(param(|z| z.grail = [0, 2]), grail);
+    // At most 64 tiles a side (E31 T5h): a piece's covered tiles are a mask a row.
+    let tiles = E::InvalidParams("the puzzle's view is at most 64 tiles a side");
+    assert_eq!(param(|z| z.view = [64 * 32 + 1, 48]), tiles);
+    assert_eq!(param(|z| z.view = [64, 64 * 32 + 1]), tiles);
     // A record's order: a permutation of the pieces.
     let order = town_error(
         "t:keep",
@@ -1100,6 +1138,20 @@ fn the_travel_and_grail_parts_are_checked() {
         puzzle(|z| z.pieces[0] = piece(u16::MAX, 0, u16::MAX, 1)),
         inside
     );
+    // Its covered tiles (E31 T5h): none, or a piece's masks each at most the view's two rows
+    // with no tile past its two columns.
+    let covers = town_error(
+        "t:keep",
+        "its puzzle's covered tiles need a piece's masks inside the view",
+    );
+    assert_eq!(puzzle(|z| z.covers = vec![vec![1]]), covers);
+    assert_eq!(puzzle(|z| z.covers = vec![vec![1]; 3]), covers);
+    assert_eq!(puzzle(|z| z.covers = vec![vec![1], vec![1, 1, 1]]), covers);
+    assert_eq!(puzzle(|z| z.covers = vec![vec![1], vec![0b100]]), covers);
+    let mut wide = packs();
+    wide[0].params.as_mut().unwrap().puzzle.view = [64 * 32, 48];
+    keep(&mut wide).puzzle.covers = vec![vec![1 << 63], vec![u64::MAX]];
+    assert!(TownRuleset::compile(&compiled().0, &wide).is_ok());
     // The roles' values and counts.
     let silo =
         |change: fn(&mut BuildingRoles)| refused(|p| change(&mut keep_building(p, "silo").roles));

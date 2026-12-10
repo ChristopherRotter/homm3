@@ -3987,7 +3987,7 @@ retrieved = "2026-12-10"
 [[source]]
 id = "exe-puzzle"
 kind = "original-data"
-ref = "Heroes3.exe code reading (docs/rules/surveys/E09-travel-grail.md 5; E09 T77a, E09-design.md 142): puzzle_map_show 0x41A7F0 saves and dissolves the screen's rectangle from (8, 8), 592 x 544 (push 8, 8, 0x250, 0x220 at 0x41A8C7 to 0x41A8D3 and 0x41AA00 to 0x41AA11), the adventure view drawn there from the puzzle's origin (adventure_view_draw 0x40F3F0, tiles of 32: the Grail's mark at (column - x) x 32, 0x41A96E to 0x41A9A4), 19 columns (the last half shown) by 17 rows; puzzle_origin 0x4CEA70 puts the Grail at (9, 8) from the origin before its shift; the pieces drawn at puzzle_piece_positions 0x6818A4 (screen pixels) by puzzle_pieces_draw 0x52C6C0"
+ref = "Heroes3.exe code reading (docs/rules/surveys/E09-travel-grail.md 5; E09 T77a, E09-design.md 142): puzzle_map_show 0x41A7F0 saves and dissolves the screen's rectangle from (8, 8), 592 x 544 (push 8, 8, 0x250, 0x220 at 0x41A8C7 to 0x41A8D3 and 0x41AA00 to 0x41AA11), the adventure view drawn there from the puzzle's origin (adventure_view_draw 0x40F3F0, tiles of 32: the Grail's mark at (column - x) x 32, 0x41A96E to 0x41A9A4), 19 columns (the last half shown) by 17 rows; puzzle_origin 0x4CEA70 puts the Grail at (9, 8) from the origin before its shift; the pieces drawn at puzzle_piece_positions 0x6818A4 (screen pixels) by puzzle_pieces_draw 0x52C6C0; puzzle_map_compute 0x52C9B0 masks the 19 x 17 tiles with each covered piece's picture at its position less 8 (0x52CAB4 to 0x52CAD3), puzzle_mask_piece 0x52C8B0 clearing each tile whose centre pixel (32 x column + 16, 32 x row + 16, clipped to 608 x 544) lies in the picture and is not 0 (E31 T5h: the pieces' covered tiles)"
 url = "docs/rules/surveys/E09-travel-grail.md"
 retrieved = "2026-12-06"
 
@@ -4151,7 +4151,9 @@ amount = [1, 4]
 
 # The puzzle map's parameters (TWN-HBL-002, E09 T77a): a tile's side, the view's shown size and its
 # top-left on the screen (the pieces' positions count from the screen's corner), the Grail's tile
-# in the view; the pieces are the executable's table's.
+# in the view; the pieces are the executable's table's. Since E31 T5h the pieces' covered tiles are
+# the view's whole tiles (19 x 17 of this tile) whose centre lies on a drawn pixel of the piece's
+# picture at its position less the origin.
 [towns.puzzle]
 sources = ["exe-puzzle"]
 tile = 32

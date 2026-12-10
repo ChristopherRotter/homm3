@@ -168,8 +168,9 @@ impl AdventureState {
         let lighthouses = self.lighthouse_points(part, on.owner);
         let details = details_of(heroes, on.id);
         let marks = self.visit_marks(on.id).week_land_points(part);
-        let week = day_maximum(core, part, details, on, (lighthouses, marks));
-        let after = day_maximum(core, part, details, on, (lighthouses, 0));
+        let computer = self.computer_points(core, part, on.owner);
+        let week = day_maximum(core, part, details, on, (lighthouses, marks, computer));
+        let after = day_maximum(core, part, details, on, (lighthouses, 0, computer));
         let days = part.params().calendar().week_days.get();
         DayMaxima {
             week: week.max(1),

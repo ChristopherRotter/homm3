@@ -2430,3 +2430,49 @@ fade seen), and the Tavern's way in passes M6's tavern dialog, which ours does n
   bar's amounts and date from the window's items, the tactics' records: MCL-Q310's line as built
   meanwhile is checked against the human's alone); the hero portraits by type (no situation paints
   a hero: MCL-Q309 not exercised); the held hero screen and creature dialog M6's.
+
+### 7.43 The Thieves' Guild drawn (M7 T6b3, 2026-12-10)
+
+Taken whole by the user (offered cut at the right presses: the window and its hover against the
+three held overlays). All eleven of T6b2's stills drawn exact (`h3map.py drawn`'s
+`thieves-<id>`); every other still, sequence and situation the same.
+
+- **The window** (`town::thieves`, the layout's `[thieves]`): `thieves_guild_new`'s items from the
+  layout in its order (the strips' frames 0 to 6, the columns' pictures, headers, the nine rows'
+  and three parts' names, the status bar, Exit), the background in the viewer's colours; the
+  columns by the players in the game, n − 1 strips, the rest hidden (§7.41). The texts' keys
+  `map.town.thieves-*` (JKTEXT 16 to 35 by context, GENRLTXT 185 and 601, ArrayTxt 169 to 172);
+  the alignments read from the pushes (headers, names, tactic 1; the skills' names 0, the values
+  2). The fill's id −1 items (the flags, a column's skills' names and tactic) under the client's
+  own ids 3100 on (`thieves::is_none`), one item to the hover as the original's −1.
+- **The flags** (`thieves::flags`): the exchange sort read again (0x5DF160: from each slot, every
+  later slot whose value is greater exchanged in) over the eight colour slots valued by the places
+  (a lower place the greater, a colour out of the game the lowest), each run of equal places a
+  place across, the fill's offsets by the run's size (`runs`); drawn in the sort's order, the item
+  order checked against the kept one (the harness lists it reversed).
+- **A column's parts** by the level: the hero's small portrait by its type's look (MCL-Q309 (a),
+  `thieves::hero_look`: the map's look of the type over the type's own), its skills (most 99),
+  the tactic line (MCL-Q310 (a), `Tactic::of`: Human for a human, a computer's empty), the
+  creature (`twcrport.def` frame number + 2); each from its level, the tactic in every column.
+- **The hover** (`Thieves::hover`): the kingdom bar's areas first, then the window's shown items;
+  a skill's value its name, a best hero its name, a best creature its plural, Exit GENRLTXT 601,
+  anything else empty. **A right press's pointer moves with the button held: no hover**, whatever
+  the press opened (recorded: `den-four-other` keeps Blue's hero's name with the pointer moved to
+  the background; the original's move with a button held is not read: T6b4's to check in play).
+- **A right press** (`Thieves::press`): a skill's value in any column its description held
+  (`map.hero.box.primary`, a held box centred); the viewer's own best hero its screen held (M6's
+  `hero::of` and `layout`, Dismiss disabled as `hero_screen_show`'s edx 1); the own best creature
+  its dialog held at (119, 20) (`creature::open` with the new `Whose::CopiedHero` and
+  `CopiedGarrison`: the army found by the fill's rule, the towns' shown armies then the heroes',
+  no hero, no town, the numbers the creature's own as the group's); another's nothing.
+- **The stills' facts** (`h3-map-view thieves`, `thieves_window`): the kept part's guild (the
+  places by row and colour, the parts, the level by the rows shown), the resource bar's amounts
+  and date from its kept items; the hero screen and the creature dialog from the situation begun
+  by the engine, **the hero's experience the kept screen's** (the original's new game draws it:
+  70 against the engine's 66; the treasury's case at T5c1). The hero screen's list slots past the
+  kingdom's heroes are the original's shown with no picture and not enabled (state 4), M6's
+  hidden: neither draws; the comparison passes them.
+- **Not drawn here:** play (T6b4: the Den's visit through the engine's events, the facts from the
+  view, the presses through M6's hosted screen and dialog, the Tavern's way once M6 hosts it).
+  `tavern-4` came back `CHANGED` twice here (the seeded draw: the computers' tactics and Red's
+  gold); the kept part stands, ours draws it exact.

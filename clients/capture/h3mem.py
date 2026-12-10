@@ -608,6 +608,9 @@ WEEK_KIND, WEEK_CREATURE, MONTH_KIND, MONTH_CREATURE = 0x697750, 0x6983FC, 0x698
 # +0x1FC: 0 to 4 standing, 5 to 9 walking) and frame (i32 +0x200: stepped by pass 9 after it drew
 # it); a hero's movement points (i32 +0x4D of its record) and facing (u8 +0x47, HERO_FACING).
 VIEW_OFFSET, WALK_GROUP, WALK_FRAME, HERO_POINTS = 0xF4, 0x1FC, 0x200, 0x4D
+# E31 T5h: a hero's day's maximum (i32 +0x49, the points a new day gives) and a player's kind
+# (i32 +0x34, `ai_type`: new_game_heroes 0x4C0214 draws a computer's 0 to 2, a human's 3).
+HERO_DAY_POINTS, PLAYER_KIND = 0x49, 0x34
 # Battle manager: records per side +0x54BC, the stacks from +0x54CC (21 per side, 0x6EE8 apart,
 # 0x548 each), the idle step's counter +0x13FFC.
 SIDE_COUNTS, STACKS, SIDE_STRIDE, STACK_SIZE, STEP_COUNTER = 0x54BC, 0x54CC, 0x6EE8, 0x548, 0x13FFC

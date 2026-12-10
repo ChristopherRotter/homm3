@@ -39,9 +39,9 @@ again at its start). Branches `map-client/e24-m7-t6<part>`.
   **T6b2** recorded, **done** (design §7.42; the log's "M7 T6b2": the window's states are stills,
   `h3map.py thieves`: eleven from the Den, with ties, an absent colour, the hovers and the right
   presses, and from a Tavern at levels 1 to 4; level 0, a map Tavern's, waits for M6's);
-  **T6b3** drawn (the window's model from the guild's facts and the viewer's, the flags' order by the
-  original's sort over the places, MCL-Q309 and -Q310 as built meanwhile; the Den's sequence and the
-  stills exact from their kept facts); **T6b4** in play (the Den's visit through the engine's
+  **T6b3** drawn, **done** (taken whole by the user; design §7.43; the log's "M7 T6b3": `town::thieves`,
+  the flags by the original's sort, MCL-Q309 and -Q310 (a), the held hero screen and creature
+  dialog, `h3-map-view thieves`; the eleven stills exact); **T6b4** in play (the Den's visit through the engine's
   events, the own column's right presses through M6's hero screen held and the creature dialog,
   the session's query for M6's Tavern, a play game; `MCL-STUB-7` narrowed). **T6b1 and T6b2 taken
   for one session by the user** (2026-12-10).
@@ -60,6 +60,14 @@ again at its start). Branches `map-client/e24-m7-t6<part>`.
 - **T8** M7's closure: the reviewers, the review list, the kit `m7a`, a hand test.
 
 ## Inbox
+
+- 2026-12-10 (the town lane, E09 T87, `town/e09-t87`, `cross-lane`; taken from the lane's inbox;
+  **MCL-Q308 built; nothing breaks**): the engine closes a town's hire after any purchase
+  (`GameState::hire`, GAM-DEC-008 amended; a further answer `NoDecision`, the town's `Recruit`
+  reopens it at the lowered count). The client's `Close` after a town's purchase
+  (`town_frames::windows::answered`, `recruit_play::Recruit::play`) is sent only while the hire
+  stays open, so it is never sent now: drop that branch when you next touch them, and move
+  MCL-Q308 to the answered questions.
 
 - 2026-12-10 (the town lane, E09 T86, docs only; taken from the lane's inbox; **your questions
   decided, built at E09 T87 and T90**): at `TWN-Q52` (E09 decisions 321, 327, 328; design note

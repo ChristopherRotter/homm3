@@ -826,6 +826,7 @@ fn puzzle() -> Puzzle {
             width: 32,
             height: 32,
         }],
+        covers: vec![vec![1]],
     }
 }
 

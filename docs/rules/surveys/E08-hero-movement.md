@@ -120,7 +120,8 @@ made A-14 (§3.3) and the computer's terrain shares of `E08-progression.md` §10
    set (the Stables object's visit sets it: objects, later).
 7. **A computer player's bonus** (land and sea): for an owner 0 to 5 that is not human, on a
    difficulty above 2 (`game` +0x1F6D8: Expert, Impossible), +75, and +50 more when the player
-   record's `ai_type` (+0x34) is 2. Players 6 and 7 (teal, pink) never get it. E10's.
+   record's `ai_type` (+0x34) is 2. Players 6 and 7 (teal, pink) never get it. E10's; built by
+   E31 T5h (ADV-MOV-014, the kind's draw GAM-SET-005; the colour limit AI-QUIRK-6, fix-optional).
 
 At sea (argument 1, boats' increment): `sea_movement_by_navigation` (0x698AEC) at the
 Navigation level (+0xCE); a Navigation specialist with Navigation adds trunc(level × the
@@ -496,7 +497,7 @@ of Velocity (creature speed) do not reach the day's points (§1.1).
   other entries, D-24's table at 140 and 120): with the adventure spells. The pathfinder's
   computer mode 4 (casting them on the way) with E10.
 - **The computer players' bonus** (+75, +50; §1.1 point 7, players 0 to 5 only: a quirk candidate
-  for E10) and the cheat flag (+0x105 bit 24).
+  for E10; built by E31 T5h, ADV-MOV-014 and AI-QUIRK-6) and the cheat flag (+0x105 bit 24).
 
 ## 7. The census
 

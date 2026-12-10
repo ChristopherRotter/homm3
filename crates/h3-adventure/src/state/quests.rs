@@ -88,6 +88,15 @@ impl QuestState {
     }
 }
 
+impl QuestState {
+    /// Whether a hero of `player` visited the quest's object (ADV-QST-001): its bit in
+    /// [`Self::visited`], which the visit sets (E12 T15) and the computer's search reads (E12
+    /// T18a, `pathfinder_quest_guard_case` 0x56ABD3 at 0x56AC1C).
+    pub const fn visited_by(&self, player: PlayerId) -> bool {
+        self.visited & bit(player) != 0
+    }
+}
+
 impl CanonicalHash for QuestState {
     /// The held flag, the visited bits, then the record: 0 nothing; 1 and the players' bits; 2,
     /// then 0 for none or 1 and the player.
@@ -231,7 +240,7 @@ impl AdventureState {
         };
         let state = self.quest(index).copied();
         let held = (map.objects[index].quest().zip(state)).filter(|(_, state)| state.held);
-        let live = held.filter(|(quest, _)| quest.deadline.is_none_or(|last| today.day() <= last));
+        let live = held.filter(|(quest, _)| !quest.expired(today.day()));
         let Some((quest, state)) = live else {
             if !is_guard(part, object_type) {
                 self.quest_visited(index, player);
@@ -644,6 +653,14 @@ fn reward_lost(core: &Ruleset, details: &HeroDetails, quest: &QuestSetup) -> boo
 }
 
 impl QuestSetup {
+    /// Whether the quest has expired on the game's day `day` (counted from 1; ADV-QST-006): its
+    /// deadline below the day, none never (the original's `quest_deadline_passed` 0x56CCB0, which
+    /// the visit and the computer's search ask, E12 T15a, T18a).
+    // rule: ADV-QST-006
+    pub fn expired(&self, day: u32) -> bool {
+        self.deadline.is_some_and(|last| last < day)
+    }
+
     /// A resources mission's amounts, the price of its question (E12 T15a, E12 decision 52: the
     /// game checks and pays them, ADR-0017 point 10; the setup holds no amount of 0); none for
     /// another mission.

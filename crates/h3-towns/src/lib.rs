@@ -126,8 +126,8 @@ pub use ruleset::{
     BUILDING_SLOTS, Building, BuildingDef, BuildingRoles, CreatureLevel, CreatureLevelDef,
     DefenderBonus, Dwelling, GarrisonRow, GarrisonWeekParams, Horde, MAX_CREATURE_LEVELS,
     MAX_MERCHANTS_STOCK, MAX_NECROMANCY_BASIS_POINTS, MAX_OWNER_BONUS, MAX_PUZZLE_PIECES,
-    MAX_TOWN_NAMES, Puzzle, PuzzleParams, PuzzlePiece, Reveal, TownCompileError, TownDef,
-    TownOverride, TownPack, TownParams, TownParamsDef, TownPatch, TownRecord, TownRuleset,
+    MAX_PUZZLE_TILES, MAX_TOWN_NAMES, Puzzle, PuzzleParams, PuzzlePiece, Reveal, TownCompileError,
+    TownDef, TownOverride, TownPack, TownParams, TownParamsDef, TownPatch, TownRecord, TownRuleset,
     VisitPrimary, WeekParams,
 };
 pub use service::{
@@ -185,7 +185,8 @@ pub const TOWN_STATE_HASH_VERSION: u32 = 6;
 /// `visit_primary`, `visit_experience`, `stables`, `lighthouse`, `treasury`, `pond`, `cover` and
 /// `necromancy` (TWN-HBL-001, design §122) and each building's original id (AI-Q46, E09
 /// decision 257). v12 (E09 T77a): the puzzle's parameters, each record's puzzle and the roles
-/// `castle_gate`, `owner_morale` and `owner_luck` (TWN-HBL-002, design §142). v13 (E09 T88): the
-/// Castle Gate's computer points in the parameters (TWN-CGT-002, design §166) and each record's
-/// names (TWN-NAM-001, design §162).
-pub const TOWN_RULESET_HASH_VERSION: u32 = 13;
+/// `castle_gate`, `owner_morale` and `owner_luck` (TWN-HBL-002, design §142). v13 (E31 T5h,
+/// `cross-lane`, AI-Q74): each record's puzzle's covered tiles (TWN-HBL-002, CPU-STA-009). v14
+/// (E09 T88): the Castle Gate's computer points in the parameters (TWN-CGT-002, design §166) and
+/// each record's names (TWN-NAM-001, design §162).
+pub const TOWN_RULESET_HASH_VERSION: u32 = 14;

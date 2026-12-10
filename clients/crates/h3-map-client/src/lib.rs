@@ -56,6 +56,7 @@ pub mod situation;
 mod sounds;
 pub mod split;
 mod texts;
+pub mod thieves_window;
 pub mod town;
 pub mod town_frames;
 mod town_play;

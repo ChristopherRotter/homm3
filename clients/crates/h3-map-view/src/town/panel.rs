@@ -21,6 +21,7 @@ use super::fort::FortLayout;
 use super::guild::GuildLayout;
 use super::hall::HallLayout;
 use super::smith::SmithLayout;
+use super::thieves::ThievesLayout;
 use super::transformer::TransformerLayout;
 use crate::garrison::{self, Bar};
 
@@ -58,6 +59,8 @@ pub struct TownLayout {
     pub smith: SmithLayout,
     /// The Skeleton Transformer's dialog (E24 M7 T6a3, [`super::transformer`]).
     pub transformer: TransformerLayout,
+    /// The Thieves' Guild's window (E24 M7 T6b3, [`super::thieves`]).
+    pub thieves: ThievesLayout,
 }
 
 impl TownLayout {
@@ -71,6 +74,7 @@ impl TownLayout {
             panel: layout.panel.expanded(),
             quick_view: layout.quick_view.expanded(),
             kingdom_bar: layout.kingdom_bar.expanded(),
+            thieves: layout.thieves.expanded(),
             ..layout
         })
     }

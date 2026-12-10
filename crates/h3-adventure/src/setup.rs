@@ -489,15 +489,29 @@ pub struct AdventureSetup {
     pub town_factions: Vec<FactionId>,
 }
 
+/// The kinds a computer player is drawn among at the build (GAM-SET-005, E31 T5h): 0 to 2, the
+/// original's `random_between(0, 2)` into its player record's +0x34 (`new_game_heroes` 0x4C0214).
+/// Only the day's movement bonus reads a kind (ADV-MOV-014).
+pub const COMPUTER_KINDS: u8 = 3;
+
+/// A human player's kind (GAM-SET-005, E31 T5h): the original's 3 at a human's record (0x4C01D3),
+/// one past the computers' ([`COMPUTER_KINDS`]). A seat human at the build keeps it when the game
+/// hands it to the computer.
+pub const HUMAN_KIND: u8 = COMPUTER_KINDS;
+
 /// A player's seat as an event tests it (ADV-OBJ-007, E08 T62b2): the game's player's colour and
 /// whether it counts as human (GAM-BAT-010, E08 T54); since E10 T3a also its team (GAM-TEM-001).
+/// Since E31 T5h the day's movement bonus reads it too (ADV-MOV-014), beside the player's kind,
+/// which the game's build sets ([`crate::AdventureState::set_kind`]).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Seat {
     /// The colour in the original's order (0 red to 7 pink); an event fires for a colour below 8
     /// only.
     pub colour: u8,
     /// Whether the player counts as human: one that does not fires an event only with the event's
-    /// computer flag.
+    /// computer flag and gets a computer's movement bonus (ADV-MOV-014). Since E31 T5h the game's
+    /// hand-over and take-over change it in the state ([`crate::AdventureState::set_human`],
+    /// GAM-END-008, -009), as the original reads its player record's flag at each test.
     pub human: bool,
     /// Its team (GAM-TEM-001, E10 T3a; E10 design note §1, §2): the players of one team are
     /// allies ([`crate::AdventureState::allied`]) and share one explored layer (GAM-TEM-002). The

@@ -127,7 +127,7 @@ Part K (`E09-design.md` §161 to §176) were drafted; detail in Part K, the surv
   v38), a town's hire closed after its purchase, `merged_visitor` (`TWN-QUIRK-41`), GAM-1-4's
   sources; `E09-log.md`.
 - **T88** done (2026-12-10): the town's names (TWN-NAM-001, `TWN-QUIRK-37`): the harvest, the
-  part v13 (with `castle_gate_computer_points`), `TownName` (town state hash v6, game state hash
+  part v14 (with `castle_gate_computer_points`), `TownName` (town state hash v6, game state hash
   v49), the draw last on the setup stream, the view, protocol v137, the map client's readers; every
   golden re-recorded; `E09-log.md`.
 - **T89** the original computer's town rules: the `shared/` flags, the slips after their blind

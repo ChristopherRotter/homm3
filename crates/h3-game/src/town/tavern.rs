@@ -494,7 +494,8 @@ pub(crate) fn start_turn(state: &mut GameState, rules: &GameRuleset, player: Pla
             let details = details.map(|d| &**d);
             (
                 hero_type,
-                h3_adventure::day_points(core, part, details, &away.army, 0),
+                // ADV-MOV-014: a tavern hero is ownerless, no computer bonus.
+                h3_adventure::day_points(core, part, details, &away.army, (0, 0)),
             )
         })
     });

@@ -15,8 +15,8 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
   record's list (`map/game.rs`' `town`; the round trip in `tests/game.rs`, the fold's "town
   pictures" part compares it). No event carries a name: `TownChanged`'s fold keeps the
   observation's. The game state hash v49 moved every golden's hash lines: `h3-server`'s
-  `tests/record.rs` pins of `army-dialog-s1` re-pinned (checkpoint `0xbe2a76b5c876da84`, final
-  hash `0x59c4982ff9b5a69c`).
+  `tests/record.rs` pins of `army-dialog-s1` re-pinned (checkpoint `0xf9271f319fcaa0a3`, final
+  hash `0x693e013d84d62647`).
 
 - 2026-12-10 (the adventure lane, E12 T17, `adventure/e12-t17`, `cross-lane` by E12 decision
   50, the user's consent; **changed in your crate, for your review; nothing to build**): protocol

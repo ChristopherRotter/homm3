@@ -1,7 +1,8 @@
 # Ours at each town still's kept live part (h3map.py drawn --record): the
 # whole screen's digest (town_digest of its 5-6-5 pixels), `<id> <16 digits>`;
 # the hall's stills as `hall-<id>` (E24 M7 T4c1), the fort's and the guild's as
-# `fort-<id>` and `guild-<id>` (T5c1).
+# `fort-<id>` and `guild-<id>` (T5c1), the Thieves' Guild's as `thieves-<id>`
+# (T6b3).
 castle-all 1b7fda5906b5d70e
 castle-few 9a14679ddc84a476
 castle-heroes 2ad13b34003c4aed
@@ -101,6 +102,17 @@ rampart-all 43579989f3a02362
 rampart-few 61076c7a16f9b3b8
 stronghold-all 4fad1e3764992a60
 stronghold-few 21370ebce5362900
+thieves-den-eight ad1b8503481c5f0e
+thieves-den-four 23cd5f491a02592a
+thieves-den-four-creature 507666e896d8e9a9
+thieves-den-four-hero 6f358fe176896ff2
+thieves-den-four-name a6f148f9c7f68622
+thieves-den-four-other bff8df5ab4ce9515
+thieves-den-four-skill 7cf27b17ead8f43b
+thieves-tavern-1 e10a60042f69c174
+thieves-tavern-2 606b8439e4a137b4
+thieves-tavern-3 3209598104e8be68
+thieves-tavern-4 9a8f9261044a798b
 tower-all 6bdd2f0e96b5a717
 tower-citadel 2ad2f7c0e9b8e59f
 tower-few d85c351de3b0cfd5

@@ -1145,8 +1145,8 @@ renames or repaints shows its type's portrait and name, which `GameObservation::
 fix without knowing which hero it is. Options: (a) the client shows the type's look (the map's
 looks by type, `HeroLooks::types`, applied; a placed hero's own missed); (b) the engine tells the
 hero (its id in `GuildHero`, the client reading its look from `hero_looks.heroes`: what the
-original shows every viewer anyway) — the town lane's, protocol +1, `cross-lane`. **To build (a)**
-meanwhile (T6b3, T6b4). **Recommended (b)**. Blocks nothing; noted in the town lane's inbox.
+original shows every viewer anyway) — the town lane's, protocol +1, `cross-lane`. **(a) built**
+meanwhile (T6b3; play's at T6b4). **Recommended (b)**. Blocks nothing; noted in the town lane's inbox.
 
 #### MCL-Q310 — The Thieves' Guild's tactic line (E24 M7 T6b1, a fact)
 
@@ -1156,9 +1156,9 @@ From level 3 the original shows each column's tactic, ArrayTxt 169 to 172 by the
 computer play). Options: (a) the client shows "Human" for a player the view marks human
 (`Player::human`, public) and leaves a computer's line empty until the engine tells it; (b) every
 line empty until then; (c) the engine tells the tactic now (a human's and a stand-in for the
-computer's) — the town lane's, protocol +1, `cross-lane`. **To build (a)** meanwhile (T6b3, T6b4).
-**Recommended (a)** until `TWN-STUB-18` is lifted, then the engine's. Blocks nothing; noted in the
-town lane's inbox.
+computer's) — the town lane's, protocol +1, `cross-lane`. **(a) built** meanwhile (T6b3; play's at
+T6b4). **Recommended (a)** until `TWN-STUB-18` is lifted, then the engine's. Blocks nothing;
+noted in the town lane's inbox.
 
 ### RMG lane (`RMG-Q<n>`)
 

@@ -19,6 +19,7 @@ use super::super::conditions::{self, MUST};
 use super::super::fight::{self, Fighter};
 use super::super::memory::{Plans, points};
 use super::super::objects::{self, Asking, At, Class};
+use super::super::quests;
 use super::super::towns::GRAIL;
 use super::super::walk;
 use super::danger::Danger;
@@ -290,7 +291,8 @@ pub(in super::super) fn summons(
 /// the fight answers of the object value with the hero's kept destination (`ai_fight_answer`
 /// 0x52BD10, `objects::fight_answer`); the colleagues' claims and the value field's (modes 2 and
 /// 1, pathfinders of their own) no danger, and no fight answer asked; each the turn's boat marks
-/// with `ai_boat_purchase_cost` 0x431160's change of the key (`walk::purchase`, CPU-WLK-007).
+/// with `ai_boat_purchase_cost` 0x431160's change of the key (`walk::purchase`, CPU-WLK-007) and
+/// the Quest Guards as the hero meets them (`quests::guard`, asked from mode 4 only; E12 T18a).
 pub(super) struct Asks<'p, 'a> {
     pub(super) planner: &'p Planner<'a>,
     pub(super) asking: Asking<'p, 'a>,
@@ -312,6 +314,11 @@ impl SearchAsks for Asks<'_, '_> {
         let asked = self.asking.asked;
         let marks = self.planner.marks;
         marks.contains(&pos).then(|| walk::purchase(asked, pos))
+    }
+
+    // rule: CPU-PTH-005
+    fn quest_guard(&self, index: usize) -> Option<i32> {
+        quests::guard(self.asking.asked, index)
     }
 }
 

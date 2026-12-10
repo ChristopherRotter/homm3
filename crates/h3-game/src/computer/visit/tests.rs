@@ -375,6 +375,7 @@ fn a_visit_ends_at_once_for_a_hero_off_the_map_and_has_one_encoding_per_stage() 
     };
     let stages = [
         Stage::Start,
+        Stage::Owner,
         Stage::Merge,
         Stage::Reset,
         Stage::Dwelling,
@@ -409,7 +410,7 @@ fn a_visit_ends_at_once_for_a_hero_off_the_map_and_has_one_encoding_per_stage() 
     // A stage's tag past the last, a building past a record's most.
     let mut bytes = Vec::new();
     Visit::new(HERO, T1, (true, false)).encode(&mut bytes);
-    bytes[6] = 22;
+    bytes[6] = 23;
     assert_eq!(Visit::decode(&mut Reader(&bytes)), None);
     let mut machine = Vec::new();
     Visit {
@@ -463,6 +464,14 @@ fn in_a_row(commands: &[GameCommand], part: &[Step]) -> bool {
     commands.windows(part.len()).any(|window| window == part)
 }
 
+/// The ring 12's entry in the Artifact Merchants' stock as the build drew it (the setup stream's
+/// last draws, which red's kind, drawn before them, moves: GAM-SET-005, E31 T5h).
+fn ring_entry(state: &GameState) -> u8 {
+    let stock = state.adventure().merchants_stock();
+    let ring = |a: &Option<ArtifactTypeId>| a.is_some_and(|a| a.raw() == 12);
+    u8::try_from(stock.iter().position(ring).unwrap()).unwrap()
+}
+
 /// Red's hero's worn artifacts' raw ids.
 fn worn_raws(state: &GameState) -> Vec<u16> {
     let details = state.hero(HERO).unwrap();
@@ -488,11 +497,12 @@ fn a_towers_merchants_sell_the_best_entry_the_treasury_pays_at_the_humans_price(
         (&MERCHANTS_BUILT, &army, &[]),
         |_| {},
     );
+    let ring = ring_entry(&state);
     let commands = visit(&mut state, &rules, &mut even(), true);
-    let window = [Step::Market(T0), Step::Purchase(0, GOLD), Step::Leave];
+    let window = [Step::Market(T0), Step::Purchase(ring, GOLD), Step::Leave];
     assert!(in_a_row(&commands, &window), "{commands:?}");
     assert!(worn_raws(&state).contains(&12));
-    assert_eq!(state.adventure().merchants_stock()[0], None);
+    assert_eq!(state.adventure().merchants_stock()[usize::from(ring)], None);
     // Both rings worn with a morale of −1 each (artifacts 20 and 21: two of one artifact count
     // once): the ring bought goes to the backpack, then the arrangement sheds both (the stacks'
     // morale −1, then 0, then 1) and puts nothing on (the ring 12 is worth no more counted).
@@ -518,6 +528,7 @@ fn a_towers_merchants_sell_the_best_entry_the_treasury_pays_at_the_humans_price(
             });
         },
     );
+    let ring = ring_entry(&state);
     let commands = visit(&mut state, &harmful, &mut even(), true);
     let shed = |at: usize, to: usize| {
         Step::Artifact(
@@ -525,7 +536,12 @@ fn a_towers_merchants_sell_the_best_entry_the_treasury_pays_at_the_humans_price(
             (HERO, ArtifactPlace::Backpack(to)),
         )
     };
-    let arranged = [Step::Purchase(0, GOLD), Step::Leave, shed(2, 1), shed(3, 2)];
+    let arranged = [
+        Step::Purchase(ring, GOLD),
+        Step::Leave,
+        shed(2, 1),
+        shed(3, 2),
+    ];
     assert!(in_a_row(&commands, &arranged), "{commands:?}");
     assert!(
         worn_raws(&state)
@@ -573,11 +589,12 @@ fn a_tower_builds_its_merchants_when_the_stock_is_worth_their_weighed_cost() {
         (&built, &[(0, GOG, 300)], &[]),
         |_| {},
     );
+    let ring = ring_entry(&state);
     let commands = visit(&mut state, &rules, &mut even(), true);
     let bought = [
         Step::Build(T0, b(11)),
         Step::Market(T0),
-        Step::Purchase(0, GOLD),
+        Step::Purchase(ring, GOLD),
         Step::Leave,
     ];
     assert!(in_a_row(&commands, &bought), "{commands:?}");
@@ -802,4 +819,134 @@ fn what_the_merge_leaves_is_dismissed_with_ai_quirk_1_and_kept_without() {
                 .any(|c| matches!(c, GameCommand::Town(TownCommand::Recruit { .. })))
         );
     }
+}
+
+/// The fixture's rules with the core's artifact 2 (the original's Grail, carried in the backpack
+/// only) the Grail; the town record's building 9 (the original's 26) is its building.
+fn grail_rules() -> GameRuleset {
+    rules_and(|core, _| core.artifacts[2].grail = true)
+}
+
+/// The Grail's building of the fixture's town record.
+const GRAIL_BUILDING: usize = 9;
+
+/// The setup's hero `hero` given `count` Grails in its backpack (the fixture's four positions
+/// empty).
+fn grails(s: &mut GameSetup, hero: usize, count: usize) {
+    s.heroes[hero].details.artifacts = Some(crate::HeroArtifactsSetup {
+        worn: vec![None; 4],
+        backpack: vec![ArtifactInstance::from(towns::GRAIL); count],
+    });
+}
+
+/// How many Grails red's hero carries.
+fn grails_carried(state: &GameState) -> usize {
+    let details = state.hero(HERO).unwrap();
+    let grail = |i: &&ArtifactInstance| i.artifact == towns::GRAIL;
+    details.backpack.iter().filter(grail).count()
+}
+
+// covers: CPU-TWN-025, CPU-TWN-016
+#[test]
+fn the_visitors_grail_builds_its_building_first_free_on_any_day_with_points_or_not() {
+    // The Grail's building is the visit's first command, before the exchange; its day's mark
+    // keeps the gogs' dwelling (built without it, the first test's) for another day.
+    let rules = grail_rules();
+    let grail = b(GRAIL_BUILDING);
+    let army = [(1, IMP, 2)];
+    let parts = (&[0, 22, 30][..], &army[..], &[(0, GOG, 3)][..]);
+    let mut state = game(&rules, (9_000, 20, 1), parts, |s| grails(s, 0, 1));
+    let commands = visit(&mut state, &rules, &mut even(), true);
+    assert_eq!(
+        commands[..2],
+        [
+            Step::Build(T0, grail).command(),
+            Step::Move(g(0), h(1)).command()
+        ]
+    );
+    assert!(!builds(&commands, b(8)), "{commands:?}");
+    assert_eq!(grails_carried(&state), 0);
+    assert!(state.towns().get(T0).unwrap().built().contains(grail));
+    // Free: an empty treasury; on any day: the town built in today (the Blacksmith); without
+    // points too (no test before it but the Grail's).
+    let built_with = |(gold, mark, moves): (u32, bool, bool)| {
+        let parts = (&[0, 22, 30][..], &army[..], &[][..]);
+        let mut state = game(&rules, (gold, 0, 1), parts, |s| grails(s, 0, 1));
+        if mark {
+            run(&mut state, &rules, Step::Build(T0, smith(&rules)).command());
+        }
+        let commands = visit(&mut state, &rules, &mut even(), moves);
+        commands.first() == Some(&Step::Build(T0, grail).command())
+    };
+    assert!(built_with((0, false, true)));
+    assert!(built_with((9_000, true, true)));
+    assert!(built_with((0, false, false)));
+}
+
+// covers: CPU-TWN-025
+#[test]
+fn the_grail_builds_nothing_where_its_building_stands_or_is_forbidden_or_the_visitor_lacks_it() {
+    let rules = grail_rules();
+    let grail = b(GRAIL_BUILDING);
+    let army = [(1, IMP, 2)];
+    let parts = (&[0, 22, 30][..], &army[..], &[][..]);
+    // No Grail: nothing.
+    let mut state = game(&rules, (9_000, 20, 1), parts, |_| {});
+    assert!(!builds(
+        &visit(&mut state, &rules, &mut even(), true),
+        grail
+    ));
+    // Two Grails: the first visit builds it with one, the second keeps the other (it stands).
+    let mut state = game(&rules, (9_000, 20, 1), parts, |s| grails(s, 0, 2));
+    assert!(builds(&visit(&mut state, &rules, &mut even(), true), grail));
+    assert!(!builds(
+        &visit(&mut state, &rules, &mut even(), true),
+        grail
+    ));
+    assert_eq!(grails_carried(&state), 1);
+    // A Grail victory naming T1 forbids T0's from the start (`town_building_allowed`).
+    let banned = |s: &mut GameSetup| {
+        grails(s, 0, 1);
+        s.victory = crate::conditions::Victory::Special {
+            goal: crate::conditions::Goal::Grail { town: Some(T1) },
+            standard_also: true,
+            computers_too: false,
+        };
+    };
+    let mut state = game(&rules, (9_000, 20, 1), parts, banned);
+    assert!(state.towns().get(T0).unwrap().forbidden().contains(grail));
+    assert!(!builds(
+        &visit(&mut state, &rules, &mut even(), true),
+        grail
+    ));
+    assert_eq!(grails_carried(&state), 1);
+    // The garrison hero's Grail is not the visitor's: red's second hero carries it into the
+    // garrison, then red's hero steps onto the entrance without one.
+    let keeper = |s: &mut GameSetup| {
+        let mut other = s.heroes[0].clone();
+        other.pos = ENTRANCE;
+        s.heroes.push(other);
+        grails(s, 2, 1);
+        s.heroes[0].pos = Pos::new(0, 0, 0);
+    };
+    let mut state = game(&rules, (9_000, 20, 1), parts, keeper);
+    let enter = h3_towns::TownHeroChange::Enter;
+    run(
+        &mut state,
+        &rules,
+        town(TownCommand::Heroes {
+            town: T0,
+            change: enter,
+        }),
+    );
+    let step = h3_adventure::AdventureCommand::MoveHero {
+        hero: HERO,
+        path: vec![ENTRANCE],
+    };
+    run(&mut state, &rules, GameCommand::Adventure(step));
+    assert_eq!(state.adventure().town_visitor(T0), Some(HERO));
+    assert!(!builds(
+        &visit(&mut state, &rules, &mut even(), true),
+        grail
+    ));
 }

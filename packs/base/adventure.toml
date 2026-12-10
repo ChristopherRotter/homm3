@@ -236,6 +236,14 @@ handicaps = [85, 70]
 # (difficulty - 2) sevenths of its day's income (0x4B8E4F, read whole). The wiki (Difficulty
 # level) and VCMI 1.7.5 (gameConfig.json's weeklyBonusesAI) agree on the gold and the rare four but
 # add wood and ore's two shares where the reading compounds them (D-94: the reading's, decision 55).
+# E31 T5h (ADV-MOV-014; AI-Q72): a computer's day's movement bonus by its kind 0 to 3 (the player
+# record's +0x34: a computer's drawn 0 to 2 at the build, GAM-SET-005; a human's 3, kept when the
+# host hands the seat to the computer), on Expert and Impossible only. Code reading
+# (hero_max_land_movement 0x4E4990 at 0x4E4B78 to 0x4E4BA4, land and sea, after every other
+# term): an owner that is not human, on a difficulty above 2 (game +0x1F6D8), +75, and +50 more
+# when its kind is 2; its colour from 6 on gets nothing (AI-QUIRK-6). Survey
+# E08-hero-movement.md section 1.1 point 7. A community page (heroes3wog.net, "HoMM 3 AI behavior")
+# gives the Explorer type +50 a day, with no difficulty named; VCMI not compared.
 [[difficulty]]
 human = { wood = 30, ore = 30, mercury = 15, sulfur = 15, crystal = 15, gems = 15, gold = 30000 }
 computer = { wood = 5, ore = 5, mercury = 2, sulfur = 2, crystal = 2, gems = 2, gold = 5000 }
@@ -255,6 +263,7 @@ computer = { wood = 15, ore = 15, mercury = 7, sulfur = 7, crystal = 7, gems = 7
 computer_gold = [5, 4]
 computer_quarter = ["wood", "ore"]
 computer_sevenths = 1
+computer_movement = [75, 75, 125, 75]
 
 [[difficulty]]
 human = {}
@@ -262,6 +271,7 @@ computer = { wood = 15, ore = 15, mercury = 7, sulfur = 7, crystal = 7, gems = 7
 computer_gold = [3, 2]
 computer_quarter = ["wood", "ore"]
 computer_sevenths = 2
+computer_movement = [75, 75, 125, 75]
 
 # E10 T15a (GAM-BON-003; survey E10-bonus.md §1.2): the starting bonus Resource by the player's
 # faction (new_game_heroes 0x4C02C6, the switch 0x4C02E8 over the table 0x4C04F4): Castle,

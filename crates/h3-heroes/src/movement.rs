@@ -65,7 +65,7 @@ pub fn land_points(details: &HeroDetails, core: &Ruleset, base: u32, week_points
 /// 20` in integers). Then `lighthouse_points`, the adventure's input (its owner's Lighthouses'
 /// points, ADV-OWN-005; E08 T82, ADR-0013 point 13.6): added last, never grown by Navigation
 /// (the original adds the count × 500 last, 0x4E4A18), saturating. A computer player's bonus is
-/// the caller's.
+/// the caller's (`h3_adventure::sea_day_points`, ADV-MOV-014, since E31 T5h).
 pub fn sea_points(
     details: &HeroDetails,
     core: &Ruleset,

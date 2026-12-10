@@ -85,7 +85,9 @@ pub(crate) fn leave(state: &mut GameState, rules: &GameRuleset, hero: &HeroOnMap
             } else {
                 &one[..]
             };
-            let points = h3_adventure::day_points(core, rules.adventure(), details, cleared, 0);
+            // ADV-MOV-014: no computer bonus, the leaver ownerless (`hero_leave_game` 0x4DA2B5).
+            let points =
+                h3_adventure::day_points(core, rules.adventure(), details, cleared, (0, 0));
             let away = Away {
                 movement: points,
                 max_movement: points,

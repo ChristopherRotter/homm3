@@ -24,8 +24,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   experiments. The rest of those crates is the adventure lane's: a change there is `cross-lane`,
   merged in order with its pull requests.
 - **Versions:** the lane's own: the town state hash (`TOWN_STATE_HASH_VERSION`, **v6**: T88) and
-  the town ruleset part (`TOWN_RULESET_HASH_VERSION`, **v13**: T88; the goldens' town hash
-  0xca0b024e141ea669), both in `h3-towns`; the adventure lane's (game state hash **v49** (T88), map
+  the town ruleset part (`TOWN_RULESET_HASH_VERSION`, **v14**: T88, v13 E31 T5h's; the goldens'
+  town hash 0xed238c762afb4af9), both in `h3-towns`; the adventure lane's (game state hash **v49** (T88), map
   import **v38** (T87), adventure part **v32**, adventure state hash **v34**), the env's action encoding
   (**v30**, T82b), the protocol's (**v137**, T88) and the replay format (**v39**, T82a) are bumped
   `cross-lane`. Shared: core ruleset hash **v55** (T76), pack format **v55** (E12 T4c), the quirk

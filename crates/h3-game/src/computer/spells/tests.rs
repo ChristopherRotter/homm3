@@ -82,6 +82,7 @@ fn rules_in(profile: &str, kind: SpellAiKind, machine: bool) -> GameRuleset {
         computer_gold: [1, 1],
         computer_quarter: Vec::new(),
         computer_sevenths: 0,
+        computer_movement: Vec::new(),
     });
     let part = AdventureRuleset::compile(&core, &[adventure]).unwrap();
     let battle = battle_part_with(&core, 7, |pack| {

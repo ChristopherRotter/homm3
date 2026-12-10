@@ -1028,7 +1028,7 @@ fn the_expansions_add_the_border_gates() {
     assert_ne!(ab.core_hash(), sod.core_hash());
 }
 
-// covers: GAM-BON-002, GAM-BON-003, GAM-BON-004, GAM-HCP-001
+// covers: GAM-BON-002, GAM-BON-003, GAM-BON-004, GAM-HCP-001, ADV-MOV-014
 #[test]
 fn the_original_packs_hold_the_starts_numbers() {
     let (core, part) = compile(&ORIGINAL_PACKS, PROFILE).unwrap();
@@ -1090,6 +1090,15 @@ fn the_original_packs_hold_the_starts_numbers() {
         part.starting_resources()[4].computer_quarter(),
         [resource("base:wood"), resource("base:ore")]
     );
+    // E31 T5h (ADV-MOV-014; `hero_max_land_movement` 0x4E4B78): a computer's movement bonus by
+    // its kind 0 to 3 (and none past them), only above Hard: +75, +50 more for kind 2.
+    let movement: Vec<[u32; 5]> = part
+        .starting_resources()
+        .iter()
+        .map(|r| [0, 1, 2, 3, 4].map(|kind| r.computer_movement(kind)))
+        .collect();
+    let bonus = [75, 75, 125, 75, 0];
+    assert_eq!(movement, [[0; 5], [0; 5], [0; 5], bonus, bonus]);
 }
 
 // covers: GAM-RES-002
@@ -1878,6 +1887,7 @@ fn parses_every_field() {
             computer_gold: [1, 1],
             computer_quarter: Vec::new(),
             computer_sevenths: 0,
+            computer_movement: Vec::new(),
         }]
     );
     assert_eq!(parse("").unwrap(), AdventurePack::new(manifest("p")));

@@ -46,6 +46,11 @@ pub const MAX_NECROMANCY_BASIS_POINTS: u16 = 10_000;
 /// mask's two dwords (`puzzle_shown_mask` 0x6976E8; E09 design §142).
 pub const MAX_PUZZLE_PIECES: u8 = 64;
 
+/// The most tiles on each side of the puzzle's view ([`PuzzleParams::tiles`]; TWN-HBL-002): a
+/// piece's covered tiles are a 64-bit mask a row ([`Puzzle::covers`]; E31 T5h). The original's
+/// 19 × 17.
+pub const MAX_PUZZLE_TILES: u16 = 64;
+
 /// The most a building's [`BuildingRoles::owner_morale`] or [`BuildingRoles::owner_luck`] gives
 /// (TWN-HBL-002): the top of the morale and luck scales (E09 design §142, §151).
 pub const MAX_OWNER_BONUS: u8 = 3;
@@ -477,13 +482,23 @@ pub struct PuzzlePiece {
 }
 
 /// A record's puzzle (TWN-HBL-002; E09 design §142): the original's `puzzle_piece_order`
-/// 0x681F64 and `puzzle_piece_positions` 0x6818A4 with the pieces' pictures' sizes, harvested.
+/// 0x681F64 and `puzzle_piece_positions` 0x6818A4 with the pieces' pictures' sizes, harvested;
+/// since E31 T5h the view's tiles each piece's picture covers, harvested from the pictures.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Puzzle {
     /// The piece uncovered at each rank, from rank 0: a permutation of the parameters' pieces.
     pub order: Vec<u8>,
     /// Each piece's rectangle, by piece: the parameters' pieces.
     pub pieces: Vec<PuzzlePiece>,
+    /// The view's tiles each piece covers, by piece (E31 T5h; the original's `puzzle_mask_piece`
+    /// 0x52C8B0, which the computer's Grail target reads, CPU-STA-009): a mask a row of the view
+    /// from its top, bit c for column c, each tile whose centre (`tile` × column + `tile` / 2,
+    /// likewise the row, from the view's top-left over [`PuzzleParams::tiles`]' whole tiles)
+    /// lies on a drawn pixel (not 0) of the piece's picture at its rectangle. In a definition the
+    /// rows past a piece's last are left out, and none at all stands for each rectangle's own
+    /// tiles (an opaque picture's: [`PuzzleParams::covered`]); compiled, a piece's masks are the
+    /// view's rows.
+    pub covers: Vec<Vec<u64>>,
 }
 
 /// A dwelling's level and whether it is the upgraded one.
@@ -1368,8 +1383,9 @@ fn hash_option<T>(h: &mut StateHasher, value: Option<T>, write: impl FnOnce(&mut
 }
 
 impl CanonicalHash for TownRuleset {
-    /// Encoding v13 (E09 T88; v12, T77a's, without the Castle Gate's computer points and the
-    /// records' names; v11, T66's, without the puzzle's parameters, the records' puzzles
+    /// Encoding v14 (E09 T88; v13, E31 T5h's, without the Castle Gate's computer points and the
+    /// records' names; v12, E09 T77a's, without the pieces' covered tiles; v11, T66's,
+    /// without the puzzle's parameters, the records' puzzles
     /// and the roles `castle_gate`, `owner_morale` and `owner_luck`; v10, T56's, without the Mystic Pond's parameters, a building's
     /// original id and the roles `visit_primary`, `visit_experience`, `stables`, `lighthouse`,
     /// `treasury`, `pond`, `cover` and `necromancy`; v9, T46's, without the trades' parameters, the roles
@@ -1414,7 +1430,8 @@ impl CanonicalHash for TownRuleset {
     /// machine as an option of its handle), `roe`, the demoted Capitol's building, the tavern
     /// weights (length, each weight by class index), the guild weights (length, each weight by
     /// spell index) and the puzzle (the order's length and pieces, the rectangles' length and
-    /// each one's left, top, width and height), the names (length, each text). The
+    /// each one's left, top, width and height, the covered tiles' length and each piece's masks
+    /// as their length and values), the names (length, each text). The
     /// core's hash is not part of it: replays record both.
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u32(TOWN_RULESET_HASH_VERSION);
@@ -1534,6 +1551,11 @@ impl CanonicalHash for TownRuleset {
                 [r.x, r.y, r.width, r.height]
                     .iter()
                     .for_each(|&n| h.write_u16(n));
+            }
+            h.write_len(t.puzzle.covers.len());
+            for masks in &t.puzzle.covers {
+                h.write_len(masks.len());
+                masks.iter().for_each(|&m| h.write_u64(m));
             }
             h.write_len(t.names.len());
             t.names.iter().for_each(|n| n.as_str().hash_into(h));

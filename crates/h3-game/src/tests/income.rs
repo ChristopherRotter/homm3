@@ -66,6 +66,7 @@ fn row(gold: [u16; 2], quarter: &[&str], sevenths: u8) -> StartingResourcesDef {
         computer_gold: gold,
         computer_quarter: quarter.iter().map(|k| key(k)).collect(),
         computer_sevenths: sevenths,
+        computer_movement: Vec::new(),
     }
 }
 

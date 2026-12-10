@@ -459,7 +459,7 @@ fn a_garrison_hero_gets_its_day_s_points_at_its_owner_s_turn_and_drops_its_marks
     let ty = |k| rules.1.object_type_by_key(k).unwrap();
     let (well, stables) = (ty("t:well"), ty("t:stables"));
     let army = vec![stack(0, PEASANT, 1)];
-    let full = crate::movement::day_points(&rules.0, &rules.1, None, &army, 0);
+    let full = crate::movement::day_points(&rules.0, &rules.1, None, &army, (0, 0));
     let mut state = at_town(&rules, vec![], army);
     // The visitor holds a day's mark (the Well's) and a week's (the Stables'), and has spent
     // points; then it enters the garrison, its marks kept in the block by hero id.

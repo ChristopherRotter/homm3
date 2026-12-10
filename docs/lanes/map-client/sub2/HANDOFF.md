@@ -26,23 +26,24 @@ lane HANDOFF's (three sessions).
   written in full 2026-12-10 (the queue: T6b1 read, T6b2 recorded, T6b3 drawn, T6b4 in play; T6b1
   and T6b2 taken for one session): **T6b1 done** (design §7.41: the window's items, the flags'
   places and order, the hover, the right presses, the Den's visit; MCL-Q309, -Q310), **T6b2 done**
-  (§7.42: `h3map.py thieves`, eleven stills from the Den and the Tavern). **Next: T6b3** (drawn),
-  then T6b4 (in play), each cut with the user at its start.
+  (§7.42: `h3map.py thieves`, eleven stills from the Den and the Tavern), **T6b3 done** (taken
+  whole; §7.43: `town::thieves`, `h3-map-view thieves`, the eleven exact). **Next: T6b4** (in
+  play), cut with the user at its start.
 - **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub1` (M6,
   refined at its T0: the army's parts and the recruit dialog first). The dialogs the town screen
   shares with M6's windows are M6's (confirmed at both T0s): the town's own parts first, M6's
   hosted once merged (T6), a notice meanwhile.
 - **Ids:** MCL-Q300 to Q399, MCL-STUB-200 to -299, MCL-QUIRK-200 to -299, in this sub-lane's
   blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q311**, **MCL-STUB-204**;
-  protocol **v122** since T4d1. Open: MCL-Q308 (decided (b) by the town lane, built at E09 T87;
-  meanwhile the client's close), MCL-Q309 (the guild's best hero by its type), MCL-Q310 (the
-  tactic line; both the town lane's, its inbox told), MCL-STUB-201 (a visit's level-ups not over the town
-  screen), -202 (the creature dialog's upgrade over it).
+  protocol **v122** since T4d1. Open: MCL-Q308 (built at E09 T87: the inbox's entry, the client's
+  close to drop), MCL-Q309 (the guild's best hero by its type), MCL-Q310 (the tactic line; both
+  the town lane's, its inbox told; (a) built meanwhile at T6b3), MCL-STUB-201 (a visit's level-ups
+  not over the town screen), -202 (the creature dialog's upgrade over it).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T6b1 and T6b2's **#1613** (`map-client/e24-m7-t6b`, the map client's
-  docs and the harness, not cross-lane); watch it until it merges. T6a4's #1606 merged.
+- **Open pull requests:** T6b3's (`map-client/e24-m7-t6b3`, the map client only, not
+  cross-lane); watch it until it merges. T6b1 and T6b2's #1613 merged.
 - **The hall's sequences** (since T4c2): `town-frames hall-<id>` asks the engine for the hall's
   facts and the build (the runbook's "The town screen's sequences"); seconds each, no Wine.
 - **The town-only windows' sequences** (since T6a2): `town-frames --only <id>` of `smith-*`,
@@ -57,7 +58,9 @@ lane HANDOFF's (three sessions).
   (`castle-horde`), `town-portal` (`dungeon-portal`); since T6a4 `town-smith` (`castle-smith`) and
   `town-transformer` (`necropolis-transformer`); `h3play.py`'s `rclick` for the right button.
 - **The Thieves' Guild's stills** (since T6b2): `h3map.py thieves [--only <id>]`
-  (`map/town/thieves.toml`, about 20 s a still under Wine; the Den's and the Tavern's ways in).
+  (`map/town/thieves.toml`, about 20 s a still under Wine; the Den's and the Tavern's ways in);
+  ours since T6b3: `h3-map-view thieves kept/thieves-<id>.toml`, `drawn --only thieves-<id>`
+  (seconds a still, no Wine).
 - **The fort's and the guild's stills** (since T5b): `h3map.py fort` and `guild` (the runbook's
   "The fort's and the guild's stills"; about 30 s a still under Wine, the 43 about 25 minutes),
   `seed = 1` for every guild still (its spells the start's draw); their sequences in
@@ -85,6 +88,14 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-10, M7 T6b3** (offered cut at the right presses; the user took it whole; the
+  originals staged from the user's machine at the start). Drew the window from the guild's facts
+  (`town::thieves`: the flags by the original's exchange sort, the parts by the level, MCL-Q309
+  and -Q310 (a), the hover, the right presses; `Whose::CopiedHero`/`CopiedGarrison` for the held
+  creature dialog), `h3-map-view thieves` and `drawn`'s `thieves-<id>`: the eleven stills exact
+  (the hero's experience the kept screen's; no hover while a right press is held). `check.sh`,
+  `drawn`, the scoped verify; the PR.
+
 - **2026-12-10, M7 T6b1 and T6b2** (T6b written in full, offered cut T6b1 + T6b2 and taken; the
   originals staged from the user's machine at the start, it went offline as announced; the VM
   restarted during the setup's baseline, CI's green Clients run on `master` stands). **T6b1 done**
@@ -101,13 +112,3 @@ lane HANDOFF's (three sessions).
   creature's two stacks); no question needed. `town-frames --engine` of the Transformer's three
   sequences exact; the two new play games and the thirteen earlier ones read back exact;
   `check.sh`, the scoped verify; PR #1606 opened.
-
-- **2026-12-10, M7 T6a3** (offered cut at the Blacksmith with the boxes against the Transformer;
-  the user took it whole). #1595 found merged; the originals staged from the user's machine at the
-  start (it went offline as announced); the ten sequences recorded again locally for their pixels;
-  the VM restarted twice (nothing lost). Drew the left click's boxes, the Blacksmith's dialog and
-  the Skeleton Transformer's over the town screen (design §7.39), the replay's host answering them
-  from the engine; all ten exact, the other 50 town sequences the same. Tests (the new modules at
-  100 %), the thirteen town games, `check.sh`, the scoped verify; JKTEXT listed in the client
-  lane's catalogue test (`cross-lane`, the user's consent; its inbox told); PR #1602 opened,
-  `master` merged in after #1598, #1599 and #1601.
