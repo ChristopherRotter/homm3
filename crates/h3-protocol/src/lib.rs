@@ -525,7 +525,12 @@ pub mod wire;
 /// `OfferKind::Quest` (a Seer's Hut's reward record, `wire::game::Reward`, and a resources
 /// mission's price), `AdventureEvent::QuestShown` (`wire::game::QuestText`) and `QuestCompleted`,
 /// the hero's owner's alone; their texts are the client's.
-pub const PROTOCOL_VERSION: u32 = 134;
+/// v135 (E24 M6 T5b, the map client lane's sub-lane 1, `cross-lane`; GAM-SPL-002, the user's
+/// choice of a query over a hero fact): a hero's spell book, `GameQuery::Book` answered by
+/// `GameAnswer::Book` (`BookSpell`: each spell in the book of the player's hero on the map or in a
+/// garrison of its towns, combat and adventure alike, with its mastery and cost on the ground under
+/// the hero, `h3_game::GameState::book_spells`), at any time; none for another's hero.
+pub const PROTOCOL_VERSION: u32 = 135;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

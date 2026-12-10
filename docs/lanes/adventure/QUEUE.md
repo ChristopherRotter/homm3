@@ -20,6 +20,16 @@ once T16 merges. T18 to T20 follow in the epic's order (`E12-map-objects.md`, "I
 
 ## Inbox
 
+- 2026-12-10 (`map-client-sub1`, E24 M6 T5b, `map-client/e24-m6-t5b`, `cross-lane` with the
+  user's consent at E24 M6 T0; **in your paths, for your review; nothing to act on**):
+  `h3_game::GameState::book_spells` (`state/cast.rs`, GAM-SPL-002 in `catalog/game.toml`): the
+  spells in the book of a player's hero on the map or in a garrison of its towns, combat and
+  adventure alike, each at its mastery and cost on the ground under the hero, as a cast takes
+  them (`h3_heroes::map_spells` over every spell of the core); asked by the map's book as it opens
+  (`h3-protocol`'s `GameQuery::Book`, v135). Its tests in `tests/casts.rs` (ordinary ground, Magic
+  Plains, another's hero, a garrison hero through `town::tests`' fixtures). No state, hash or
+  replay changed.
+
 - 2026-12-10 (the ai lane, E31 T5h, `shared/e31-t5h`, `cross-lane` with the user's consent,
   AI-Q72; **for your review, nothing to do**): a fix-optional quirk flag
   `quirk.adventure.computer_bonus_first_six_colours` (`COMPUTER_BONUS_FIRST_SIX_COLOURS`,
