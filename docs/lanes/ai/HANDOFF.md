@@ -18,7 +18,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** `ai/e31-t5i` (T5i, increment 5's close, `cross-lane`: ADR-0030 point 13
+- **Open pull requests:** #1628 `ai/e31-t5i` (T5i, increment 5's close, `cross-lane`: ADR-0030 point 13
   and the README's row in it, AI-Q75); watch it until it merges. #1620 (T5h) merged 2026-12-10.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v29 (E09 T79b, `cross-lane`), C ABI
