@@ -2457,10 +2457,8 @@ impl AiTurn {
         if self.begun < k {
             self.walks = grown.walks.iter().skip(self.begun).cloned().collect();
         } else {
-            let last = k
-                .checked_sub(1)
-                .and_then(|i| Some((known.get(i)?, grown.walks.get(i)?)));
-            if let Some((old, new)) = last {
+            let new = k.checked_sub(1).and_then(|i| grown.walks.get(i));
+            if let (Some(old), Some(new)) = (known.last(), new) {
                 self.steps.extend(steps_from(new, old.steps.len()));
                 self.ends
                     .extend(new.ends.iter().skip(old.ends.len()).cloned());
