@@ -4,10 +4,12 @@
 //! another town of the actor's own that ever built one, free, as one command (the original's
 //! dialog row the command itself); the legal listing offers each destination for each visitor the
 //! actor may send ([`listed`]). `TWN-QUIRK-29` (T-35, decision 279): with its flag on (`faithful`)
-//! the visitor whoever owns it, the original's; off (`strict-fixed`) the actor's own alone.
+//! the visitor whoever owns it, the original's; off (`strict-fixed`) the actor's own alone. Since
+//! E09 T89b1 (TWN-CGT-002; design §166, decisions 322, 323) the original computer's jump in its
+//! own form (`TWN-QUIRK-38`, under AI-QUIRK-1's flag): 100 points and no arrival ([`Form`]).
 
 use h3_adventure::{AdventureState, HeroOnMap};
-use h3_content::CASTLE_GATE_ANY_VISITOR;
+use h3_content::{CASTLE_GATE_ANY_VISITOR, ORIGINAL_COMPUTER_SLIPS};
 use h3_contracts::{PlayerId, TownId};
 use h3_towns::{Town, TownCommand, TownCommandError, TownRuleset, Towns};
 
@@ -35,17 +37,21 @@ use crate::{GameRuleset, GameState};
 ///    ally's, not `town`, with the role ever built and no hero on its entrance), else
 ///    [`TownCommandError::Target`].
 ///
-/// Then, free (no movement points, no spell points, no minimum: a hero with none travels): the
-/// adventure's move onto the target's entrance ([`AdventureState::castle_gate`]: the arrival,
-/// `HeroTeleported`, the reveal round it for the hero's owner's team), so it is the target's
-/// visitor; then the target's learning for its visitor and garrison hero and its buildings' visit
-/// for the visitor alone ([`travel::gate_arrival`]). **No victory test** (TD-41). No field of the
-/// command is trusted but its two ids: the hero is the source's visitor (ADR-0004).
+/// Then, in the human's [`Form`], free (no movement points, no spell points, no minimum: a hero
+/// with none travels): the adventure's move onto the target's entrance
+/// ([`AdventureState::castle_gate`]: the arrival, `HeroTeleported`, the reveal round it for the
+/// hero's owner's team), so it is the target's visitor; then the target's learning for its
+/// visitor and garrison hero and its buildings' visit for the visitor alone
+/// ([`travel::gate_arrival`]). In the original computer's form (TWN-CGT-002) the same move, then
+/// the town part's `castle_gate_computer_points` off the visitor's points (at least 0, no
+/// minimum, no refusal) and no learning and no visit (the policy's next visit on the entrance
+/// makes them, as the original's next pick). **No victory test** (TD-41). No field of the command
+/// is trusted but its two ids: the hero is the source's visitor (ADR-0004).
 ///
 /// # Errors
 ///
 /// [`GameCommandError::Town`] with the refusal.
-// rule: TWN-CGT-001
+// rule: TWN-CGT-001, TWN-CGT-002
 pub(crate) fn gate<S: Sink>(
     state: &mut GameState,
     rules: &GameRuleset,
@@ -74,11 +80,47 @@ pub(crate) fn gate<S: Sink>(
     if !leads_to(adventure, (state.towns(), part), player, (town, target)) {
         return refused(TownCommandError::Target);
     }
+    let form = Form::of(state, rules, player, owner);
+    let points = match form {
+        Form::Human => 0,
+        Form::Computer => (rules.towns().params()).map_or(0, |p| p.castle_gate_computer_points),
+    };
     let (adventure, heroes) = state.adventure_with_heroes();
     let rules_of = (rules.core(), rules.adventure(), heroes);
-    adventure.castle_gate(rules_of, (hero, target), &mut AdventureSink(&mut *sink));
-    travel::gate_arrival(state, rules, (target, hero, owner), sink);
+    let sink_of = &mut AdventureSink(&mut *sink);
+    adventure.castle_gate(rules_of, (hero, target, points), sink_of);
+    if form == Form::Human {
+        travel::gate_arrival(state, rules, (target, hero, owner), sink);
+    }
     Ok(())
+}
+
+/// The form of a Castle Gate's jump (TWN-CGT-002; design §166): the original computer's walk
+/// jumps its own hero for 100 points with no arrival (`ai_hero_walk` 0x4304A3 to 0x4304D6), the
+/// human's gate is free and arrives (TWN-CGT-001). Read once a command.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Form {
+    /// The human's: free, the target's learning and its buildings' visit.
+    Human,
+    /// The original computer's (`TWN-QUIRK-38`): the part's points, no learning, no visit.
+    Computer,
+}
+
+impl Form {
+    /// The computer's form when all hold: the actor is not human ([`GameState::human`]); the
+    /// visitor is the actor's own (an ally's visitor sent under `TWN-QUIRK-29` keeps the human's
+    /// form: the original's walk moves its own hero); AI-QUIRK-1's
+    /// `quirk.computer.original_ai_slips` is on (`faithful`; `TWN-QUIRK-38` has no flag of its
+    /// own, decision 323). Else the human's.
+    // rule: TWN-CGT-002
+    fn of(state: &GameState, rules: &GameRuleset, player: PlayerId, owner: PlayerId) -> Self {
+        let slips = rules.core().quirks().is_enabled(ORIGINAL_COMPUTER_SLIPS);
+        if slips && owner == player && state.human(player) == Some(false) {
+            Self::Computer
+        } else {
+            Self::Human
+        }
+    }
 }
 
 /// Whether `player` may send a visitor of `owner`'s through a gate it may use (TWN-CGT-001,
