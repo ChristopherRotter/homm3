@@ -262,3 +262,46 @@ fn a_hero_s_own_morale_and_luck_sum_its_own_side_s_and_a_luck_cap_makes_its_luck
     assert_eq!((facts.stacks[0].morale, facts.stacks[0].luck), (1, 0));
     assert_eq!(facts.morale_luck, [cap(Affects::Own), morale_cap]);
 }
+
+/// What the own heroes' facts are made of (E24 M8 T3c to T3e1; the ai lane's E31 T5f2 note): on
+/// the management tests' game (`manage.rs`), red's two heroes in the state's order, each with its
+/// army and its details; the facts derived from them the state's own; a change in an army no
+/// longer theirs, the inputs keeping what they were taken with.
+// covers: GAM-HER-004
+#[test]
+fn the_facts_inputs_hold_the_own_heroes_parts_and_give_their_facts() {
+    use super::manage::{SECOND, army, game, imp, manage_rules, run, slot};
+    let rules = manage_rules();
+    let mut game = game(&rules);
+    let inputs = FactsInputs::of(&game, &rules, RED);
+    let army_of = |game: &GameState, hero| game.adventure().hero(hero).unwrap().army.clone();
+    let armies: Vec<(HeroId, Vec<ArmyStack>)> = (inputs.armies())
+        .map(|(hero, stacks)| (hero, stacks.to_vec()))
+        .collect();
+    assert_eq!(
+        armies,
+        [
+            (RED_HERO, army_of(&game, RED_HERO)),
+            (SECOND, army_of(&game, SECOND))
+        ]
+    );
+    let details: Vec<_> = inputs.details().collect();
+    assert_eq!(
+        details,
+        [(RED_HERO, game.hero(RED_HERO)), (SECOND, game.hero(SECOND))]
+    );
+    assert_eq!(facts_from(&rules, &inputs), own_facts(&game, &rules, RED));
+    // The second hero's stack moved: no longer what the facts are made of; the inputs keep its
+    // army as it was, and new ones are the state's again.
+    let moved = ArmyCommand::Move {
+        from: slot(SECOND, 0),
+        to: slot(SECOND, 6),
+    };
+    run(&mut game, &rules, Actor::Player(RED), army(moved)).unwrap();
+    assert!(!inputs.is_of(&game, &rules, RED));
+    let kept = inputs.armies().find(|(hero, _)| *hero == SECOND).unwrap();
+    assert_eq!(kept.1, [imp(0, 3)]);
+    let now = FactsInputs::of(&game, &rules, RED);
+    assert!(now.is_of(&game, &rules, RED));
+    assert_eq!(now.armies().nth(1), Some((SECOND, &[imp(6, 3)][..])));
+}
