@@ -11,8 +11,8 @@ use std::vec;
 use std::vec::Vec;
 
 use h3_content::{
-    ArtifactClass, ArtifactTypeId, CreatureTypeId, HeroClassDef, HeroEffectDef, HeroParamsDef,
-    HeroTypeDef, HeroTypeId, SecondarySkillDef, SkillId,
+    ArtifactClass, ArtifactDef, ArtifactTypeId, CreatureTypeId, HeroClassDef, HeroEffectDef,
+    HeroParamsDef, HeroTypeDef, HeroTypeId, SecondarySkillDef, SkillId,
 };
 use h3_contracts::ArmyStack;
 use h3_heroes::{ArtifactPlace, HeroDetails, Position};
@@ -43,7 +43,8 @@ const SHAMAN: HeroTypeId = HeroTypeId::from_raw(2);
 
 /// The draws' rules with Learning, a hero class and type for each of the three factions, hero
 /// parameters (a backpack of eight, levels at 0, 1 000 and 2 000), the amulet a special artifact
-/// the Altar takes (a Spell Scroll's case) beside the book it keeps, AI values (the pikeman 80, the
+/// the Altar takes (a Spell Scroll's case) beside the book it keeps, the Grail (the core's `grail`
+/// flag; special, the backpack's alone, as the base pack's), AI values (the pikeman 80, the
 /// gnoll 39, the peasant 160, the wolf `u32::MAX`), and an entered `t:altar` (the base pack's
 /// experience by class in hundredths, so Learning's shares are fractions: 10, 15, 30, 60, 0;
 /// three places; the base pack's 5 × ⌊AI value / 40⌋). The factions' screens are the draws'
@@ -59,6 +60,18 @@ fn rules() -> Rules {
                     .map(|level| vec![HeroEffectDef::ExperienceGain { bp: 500 * level }]),
             });
             core.artifacts[AMULET.index()].class = ArtifactClass::Special;
+            core.artifacts.push(ArtifactDef {
+                key: key("t:grail"),
+                name: "Grail".into(),
+                class: ArtifactClass::Special,
+                cost: vec![],
+                slot: None,
+                war_machine: None,
+                needs_skill: None,
+                effects: vec![],
+                parts: vec![],
+                grail: true,
+            });
             for (creature, ai) in [(PIKEMAN, 80), (GNOLL, 39), (PEASANT, 160), (WOLF, u32::MAX)] {
                 core.creatures[creature.index()].info.ai_value = ai;
             }
@@ -287,6 +300,40 @@ fn a_sacrifice_of_artifacts_names_its_places_and_takes_learning_per_artifact() {
     let elsewhere = AltarVisit { index: 1, ..altar };
     let refused = state.check_artifact_sacrifice(rules3, &elsewhere, set(&[worn(0)]));
     assert_eq!(refused, Err(AltarError::Visit));
+}
+
+// covers: ADV-ALT-002
+// quirk: TWN-QUIRK-30
+/// The Grail at the Altar (E09 T85, the audit of increment 8's criterion 9): no case of its own,
+/// so a special artifact's (`ADV-QUIRK-49`; batch E14's E14-9 saw it at 0): offered at 0, alone
+/// refused, beside another taken for nothing.
+#[test]
+fn twn_quirk_30_the_altar_takes_the_grail_for_no_experience_beside_another_artifact() {
+    let rules = rules();
+    let grail = rules.0.grail_artifact().unwrap();
+    let mut state = at_altar(&rules, vec![stack(0, PEASANT, 1)]);
+    let altar = window(&rules);
+    let heroes = store(details(WARDEN, Some(RING), &[grail]));
+    let rules3 = (&rules.0, &rules.1, &heroes[..]);
+    let offered = AltarArtifact {
+        place: pack(0),
+        artifact: grail,
+        experience: Some(0),
+    };
+    let offers = state.altar_offers(rules3, &altar).unwrap();
+    assert!(offers.artifacts.contains(&offered));
+    let check =
+        |places: &[ArtifactPlace]| state.check_artifact_sacrifice(rules3, &altar, set(places));
+    assert_eq!(check(&[pack(0)]), Err(AltarError::Nothing));
+    // Beside the ring's 10 (10.5 with Basic Learning, truncated): 10 in all, both gone.
+    let made = state.sacrifice(check(&[pack(0), worn(0)]).unwrap());
+    let removed = Sacrificed {
+        hero: HERO,
+        removed: vec![worn(0), pack(0)],
+        lowered: vec![],
+        experience: 10,
+    };
+    assert_eq!(made, removed);
 }
 
 // covers: ADV-ALT-003, HER-EXP-001
