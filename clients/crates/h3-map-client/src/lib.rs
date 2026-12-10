@@ -31,6 +31,7 @@ mod army_play;
 mod audio;
 mod battles;
 pub mod book;
+mod book_play;
 pub mod connect;
 pub mod creature;
 mod dialogs;

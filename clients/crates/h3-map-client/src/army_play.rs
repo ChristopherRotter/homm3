@@ -364,6 +364,22 @@ impl Dialog for Hosted<'_, '_> {
         }
     }
 
+    /// A portrait's hero screen's pass (E24 M6 T5c2: its spell book's facts asked again).
+    fn tick(&mut self, now: u64) {
+        if let Some(screen) = &mut self.hero {
+            screen.tick(&mut *self.s, now);
+            self.lines.extend(screen.report());
+        }
+    }
+
+    fn waits(&self) -> bool {
+        self.hero.as_ref().is_some_and(HeroScreen::waits)
+    }
+
+    fn cursor_frame(&self) -> Option<u32> {
+        self.hero.as_ref().and_then(HeroScreen::cursor_frame)
+    }
+
     fn changed(&self) -> bool {
         self.changed || self.hero.as_ref().is_some_and(HeroScreen::changed)
     }
