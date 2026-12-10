@@ -1655,3 +1655,45 @@ has). No engine or protocol change: `GameQuery::Book` (v135, v138) answers both.
   exact, 61 of 61 changes the headless loop's (73 of 73 made afresh the same).
 - **Left:** the cast itself (`MCL-STUB-107`, T5f); the memory's link with the battles' book
   (`MCL-STUB-108`); a book asked of a server played only by `play`'s test (`Session::book` polled).
+
+## 6.23 The casts without a target: what the book's close shows (M6 T5d1, read 2026-12-11)
+
+T5d cut in two by the user at its start (2026-12-11; three offered): **T5d1** every case that
+shows only the book's close and a box (this section), **T5d2** Town Portal below Advanced with
+`hero_relocate`'s drawing. Read again on M4 T2d3's reading (§5.8): `adventure_cast_open`
+0x41C2F0's tail, `adventure_spell` 0x41C490's cases 6 and 7, `summon_boat_cast` 0x41C8A0's
+exits. Every box here is `message_box` 0x4F6570 with `edx` 1 (an OK box) and no picture (each
+picture argument −1); the hero's name is written into the text by `c_sprintf` where the text
+has one (GENRLTXT 334, 337).
+
+- **The order after the book's close** (a place's press answers the spell; `adventure_cast_open`
+  0x41C3C4 on): `hero_special_ground` 0x4E4EC0 of the hero's tile: 21 (Cursed Ground) with the
+  spell's level (spell table +0x18) above 1: GENRLTXT 748's box; 33 (an anti-magic garrison,
+  the hero in or on it): GENRLTXT 685's; otherwise `adventure_spell` with the spell. Then, in
+  every case, `status_window_choose` 0x415DE0 (1, 1, 1). A refusal here is free and draws
+  nothing but the box. The book itself refused a spell above the hero's points before (§6.21).
+- **Fly** (case 6, 0x41C6B8): in a boat (hero +0x105 bit 18, 0x40000) GENRLTXT 193's box, free;
+  Fly on already (+0x112 not −1) or Angel Wings (72) worn (`hero_wears_artifact` 0x4D91F0):
+  nothing at all, free (no box, no sound); else the spell's sound (`play_sound_file`, spell
+  table +0x4), `hero_cast_fly` 0x4E59A0 (the level, the cost spent from +0x18 and the hero
+  list's slot redrawn for a human: its own redraw, not `hero_spend_mana`'s), `manager_clear_50`,
+  the sound waited for (`wait_for_sample`).
+- **Water Walk** (case 7, 0x41C796): in a boat the two tests are skipped (0x41C7D8: cast and
+  charged afloat); on land Water Walk on already (+0x116 not −1) or Boots of Levitation (90)
+  worn: nothing, free; else the spell's sound, `hero_cast_water_walk` 0x4E5DD0 (the level
+  alone), `manager_clear_50`, the cost spent by `hero_spend_mana` 0x4D92D0 (the slot shown
+  alone, MCL-Q14's), the sound waited for.
+- **Summon Boat** (`summon_boat_cast`, §5.8 for the boat's move and dissolves): the hero on
+  water (its tile's terrain 8) GENRLTXT 334 with its name, free; no free water among the eight
+  neighbours GENRLTXT 335, free; then the chance draw (`random_between(1, 100)` above the spell
+  table's +0x34 by mastery: 50, 50, 75, 100): failed, GENRLTXT 337 with the name (to a human)
+  and the cost spent (0x41CD71 to 0x41CDDF); passed with no boat found (`summon_boat_choice`
+  null) at None or Basic (0x41CC00), or `create_boat` −1 at Advanced and Expert (0x41CC27):
+  GENRLTXT 336's box (to a human) and `ret 4` at 0x41CD24, **nothing spent** (MCL-Q216: the
+  survey and the engine charged it; the user had the engine fixed in T5d1).
+- **The engine** (`h3_game::GameState::check_cast`, `cast`; `h3_adventure::CastError`,
+  `CastFailure`) refuses in the same order (the points, the ground, the anti-magic garrison,
+  the spell's own) and fails the same way, so each box has its engine answer, the map T5f plays
+  through: `MapCastError::Ground` 748, `AntiMagic` 685, `Adventure(InBoat)` 193 for Fly and 334
+  for Summon Boat, `Adventure(NoWater)` 335, `Adventure(AlreadyOn)` (the quirk `ADV-QUIRK-54`
+  on, faithful) nothing; `CastFailed` `Chance` 337, `NoBoat` 336; Water Walk afloat accepted.
