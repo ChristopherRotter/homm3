@@ -49,10 +49,10 @@
 //! - **The Spell Book** (E24 M6 T5c1, design §6.21; [`Open::with_spell_book`]): its left press
 //!   opens the spell book over the screen (`spell_book_dialog` with the kind 2: the bookmark last
 //!   taken, `crate::book`), modal, its answer ignored; the book's boxes over it. The book's memory
-//!   (0x684B40) is the host's, per session ([`Open::book_memory`]).
+//!   (0x684B40) is the host's, per session ([`Open::book_memory`]); in play since T5c2 (design
+//!   §6.22) shared with the cast button's book.
 //!
-//! *Not built:* the Quest Log (unplaced at M6 T0: its click does nothing, `MCL-STUB-103`); the
-//! Spell Book's press in play (T5c2, `MCL-STUB-104`).
+//! *Not built:* the Quest Log (unplaced at M6 T0: its click does nothing, `MCL-STUB-103`).
 
 use alloc::boxed::Box;
 use alloc::collections::BTreeSet;
@@ -785,7 +785,6 @@ impl Open {
             return Answer::Open(Opening::Book);
         }
         if p == CATAPULT_AT || p == BOOK_AT || !self.moves_artifacts() {
-            // stub: MCL-STUB-104 (the Spell Book's press in play opens nothing until T5c2)
             return match pressed(
                 &self.screen,
                 WORN + u16::try_from(p).unwrap_or(0),

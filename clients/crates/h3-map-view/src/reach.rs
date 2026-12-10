@@ -188,6 +188,10 @@ pub struct Hosted {
     /// the selected hero's slot and the selected hero clicked on the map ask it
     /// ([`crate::timeline::Loop::hero_asked`]); not taken, the hero screen's notice, as before.
     pub heroes: bool,
+    /// The host takes the spell book (E24 M6 T5c2, design-m6 §6.22: play's window hosts it): the
+    /// cast button and its hotkey C ask it for the selected hero
+    /// ([`crate::timeline::Loop::book_asked`]); not taken, the spell book's notice, as before.
+    pub books: bool,
     /// The host takes the Thieves' Guild's window (E24 M7 T6b4, design-m7 §7.44: play's window
     /// hosts it): a Den of Thieves' visit asks it after its box
     /// ([`crate::timeline::Loop::thieves_asked`]); not taken, the box alone, as before.
@@ -404,6 +408,17 @@ pub struct HeroAsked {
     /// Asked on another player's turn in a server's view (E24 M8 T5b2c3a, design-m8 §8.25): the
     /// screen's changes disabled ([`crate::hero::Screen::waiting`]).
     pub waiting: bool,
+}
+
+/// The spell book asked of the host by the cast button or its hotkey C (E24 M6 T5c2,
+/// `crate::timeline::Loop::book_asked`): its millisecond and the selected hero's place in the
+/// kingdom's hero list, as [`HeroAsked`]'s.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BookAsked {
+    /// The millisecond it was asked at.
+    pub at: u32,
+    /// The hero's place in the kingdom's hero list.
+    pub place: usize,
 }
 
 /// The town screen asked of the host (E24 M7 T3a, `crate::timeline::Loop::town_asked`): its

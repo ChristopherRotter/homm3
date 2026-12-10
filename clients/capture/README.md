@@ -2003,7 +2003,10 @@ y` and `rup` (the right button held there, then released, E24 M7 T6b4: what a ri
 open, shot in between; a `move` meanwhile moves with the button held), `move x y`, `key <name>` (held 0.3 s), `wait <s>`, `shot <name>`, `quit`
 (Escape: play's end, the records and the replay written); `#` a comment. The kept game
 `clients/map/games/judgement-day.window.txt` is `judgement-day.txt`'s, its replay the script's
-byte for byte (`h3 adventure verify` on it). To write one: `run … --keep` plays the file so far
+byte for byte (`h3 adventure verify` on it). The screens' games beside it (`*.window.txt`) each
+name in their header the situation whose map they play and how to write it; among them
+`book.window.txt` (E24 M6 T5c2: the spell book in play, the cast button's and the hero screen's,
+on `map/book/book-poor.toml`'s map with `--drawn-cursor`). To write one: `run … --keep` plays the file so far
 and leaves play running, `h3play.py do <line> --append <file>` plays and keeps the next line,
 `h3play.py shot <name>` looks; `h3play.py stop` ends both. Without `--keep` the run stops play
 and the display itself, after play's end or a line that fails (E24 M5 T8), and exits with play's

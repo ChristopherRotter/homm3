@@ -283,6 +283,13 @@ pub trait Dialog {
         None
     }
 
+    /// The default cursor's frame it set (E24 M6 T5c2: the spell book's, `crdeflt.def` frame 1
+    /// over an item and 0 elsewhere, `spell_book_proc`'s `SetCursor(frame, 0)` 0x59D712), shown
+    /// while no box shows over it; none (the default): the arrow.
+    fn cursor_frame(&self) -> Option<u32> {
+        None
+    }
+
     /// The music track it asks for since it was last asked (E24 M7 T3a: the town screen's
     /// faction's at each load), played as the map's `play_music` (`Cue::Music`). None by default.
     fn music(&mut self) -> Option<String> {
@@ -432,12 +439,22 @@ pub(crate) const fn arrow(at: [i32; 2], boxed: bool) -> Cursor {
 
 /// The arrow of [`arrow`], or the adventure cursor's busy frame for a dialog that is `busy`
 /// (E24 M7 T3a: the town screen's load), or the artifact `held` on the cursor (E24 M6 T3c2b2: the
-/// hero screen's, the mouse manager's type 4).
-const fn pointer(at: [i32; 2], boxed: bool, busy: bool, held: Option<u32>) -> Cursor {
-    if let Some(artifact) = held {
+/// hero screen's, the mouse manager's type 4), or the default cursor's frame `set` while no box
+/// shows (E24 M6 T5c2: the spell book's).
+fn pointer(at: [i32; 2], dialog: &dyn Dialog) -> Cursor {
+    let (boxed, busy) = (dialog.boxed(), dialog.busy());
+    if let Some(artifact) = dialog.artifact() {
         return Cursor {
             kind: ARTIFACT_CURSOR,
             frame: artifact,
+            at,
+            shown: true,
+        };
+    }
+    if let Some(frame) = dialog.cursor_frame().filter(|_| !boxed) {
+        return Cursor {
+            kind: DEFAULT_CURSOR,
+            frame,
             at,
             shown: true,
         };
@@ -570,7 +587,7 @@ pub(crate) fn host(
         if let Some(set) = hardware.as_deref_mut() {
             let want = Cursor {
                 shown: !dialog.hides_cursor(),
-                ..pointer([0, 0], dialog.boxed(), dialog.busy(), dialog.artifact())
+                ..pointer([0, 0], &*dialog)
             };
             crate::window::hardware(win, painter, set, Some(want))?;
         }
@@ -578,14 +595,7 @@ pub(crate) fn host(
         if again || shown != Some(change.t) || dialog.changed() {
             let cursor = mouse
                 .filter(|_| !hardware_on && !dialog.hides_cursor())
-                .map(|at| {
-                    pointer(
-                        drawn_at(at, bugs),
-                        dialog.boxed(),
-                        dialog.busy(),
-                        dialog.artifact(),
-                    )
-                });
+                .map(|at| pointer(drawn_at(at, bugs), &*dialog));
             compose(painter, &change, dialog, cursor, &mut xrgb)?;
             win.present_part(&xrgb, None)?;
             run.frames += 1;

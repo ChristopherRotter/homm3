@@ -1,0 +1,83 @@
+# E24 M6 T5c2 (design-m6 §6.22): the spell book in play, on the book set's `book-poor` situation
+# (Red's Wizard with a book of six adventure and sixteen combat spells, 10 spell points): write its
+# map with `h3-map-view situation map/book/book-poor.toml --out <m>.h3m`, gzip it (`gzip -c`), then
+# `h3play.py run clients/map/games/book.window.txt --map <m>.gz --drawn-cursor` (the book's cursor
+# drawn into the frames read back). C opens the cast button's book over the map (the adventure
+# bookmark, all schools, page 0); a place's hover (Fly's hint), the fire tab, all schools again;
+# Dimension Door's press over the 10 points: GENRLTXT 207's box, Enter its OK; C the combat
+# bookmark, Right its second page, A the adventure bookmark again; Summon Boat's press (8 points):
+# the book closed on it, nothing cast (MCL-STUB-107), the map again. C again: the book as the cast
+# left it; the fire tab, Escape. The hero list's slot: the hero screen; its Spell Book: the book
+# over it on the fire tab the cast button's left (the one memory); the combat bookmark, Magic
+# Arrow's press: its text with its picture in an OK box, Enter; the book's close, Enter (Exit).
+# Points at scale 1: the book's corner (90, 2), its points `map/book/set.toml`'s from it: Fly
+# (332, 315), the fire tab (654, 228), all schools (654, 352), Dimension Door (246, 315), Summon
+# Boat (246, 123), the combat bookmark (327, 429), the fire tab's combat Magic Arrow (246, 219),
+# the close (585, 430); the hero list's slot 0 (641, 228); the screen's Spell Book (631, 332).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+# C: the cast button's book over the map
+key c
+wait 1.5
+shot opened
+# Fly's hint
+move 332 315
+wait 0.5
+shot hover
+# the fire tab, then all schools
+click 654 228
+wait 0.5
+shot fire
+click 654 352
+wait 0.5
+# Dimension Door over the spell points: GENRLTXT 207's box, its OK by Enter
+click 246 315
+wait 0.5
+shot refused
+key Return
+wait 0.5
+# C the combat bookmark, Right its second page, A the adventure bookmark
+key c
+wait 0.5
+shot combat
+key Right
+wait 0.5
+shot page
+key a
+wait 0.5
+# Summon Boat paid: the book closed on it, nothing cast
+click 246 123
+wait 1.5
+shot cast
+# C again: the book as the cast left it; the fire tab, then Escape
+key c
+wait 1.5
+shot again
+click 654 228
+wait 0.5
+key Escape
+wait 1
+# the hero list's slot: the hero screen; its Spell Book: the book on the fire tab
+click 641 228
+wait 1.5
+click 631 332
+wait 1
+shot screen-book
+# the combat bookmark, Magic Arrow's text in an OK box, Enter
+click 327 429
+wait 0.5
+click 246 219
+wait 0.5
+shot text
+key Return
+wait 0.5
+# the book's close, then Exit (Enter)
+click 585 430
+wait 0.5
+key Return
+wait 1.5
+shot closed
+quit
