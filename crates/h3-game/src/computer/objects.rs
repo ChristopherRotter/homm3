@@ -15,16 +15,18 @@
 //! `fights`, the visits and pickups in `visits`; the vision circle of the Redwood Observatory
 //! and the Pillar of Fire is `super::vision`.
 //!
-//! Not here: the Hut of the Magi (37) and the Seer's Hut (83), which the engine does not have
-//! (`AI-STUB-20`: E12; the Obelisk, 57, since E31 T5g); a campaign's garrisons (`AI-STUB-21`,
-//! E20); the artifact's
+//! The Seer's Hut (83) since E12 T18b (`seer`, CPU-OBJ-015). Not here: the Hut of the Magi
+//! (37), which the engine does not have (`AI-STUB-20`: E12's increment 3; the Obelisk, 57, since
+//! E31 T5g); a campaign's garrisons (`AI-STUB-21`, E20); the artifact's
 //! pickup conditions 1 to 6, which no map reaches (`E08-rewards.md` §3.3: the loader and the new
 //! game leave the nibble 0); `ai_join_without_room` 0x52BC60, which goes with its
 //! `ai_army_plan_run` 0x42D690 to increment 3.
 
 mod fights;
+mod seer;
 mod visits;
 
+pub(super) use seer::accepts as seer_accepts;
 pub(super) use visits::war_machine;
 
 #[cfg(test)]
@@ -124,6 +126,8 @@ pub(super) enum Class {
     Resource = 79,
     Scholar = 81,
     SeaChest = 82,
+    /// The Seer's Hut (E12 T18b, `ai_seer_hut_value` 0x5735A0).
+    SeerHut = 83,
     Survivor = 86,
     Shipyard = 87,
     Shrine = 88,
@@ -227,10 +231,10 @@ impl Class {
             | ObjectKind::Market(_)
             | ObjectKind::Empty
             | ObjectKind::Sanctuary
-            // E12 T14a: typed, never visited before T15; their values and the guard's case
-            // in the search are E12 T18's (E12's increment 2 design note §26, §27).
-            | ObjectKind::SeerHut
+            // The Quest Guard's class (215) is past the switch's 4 to 113: worth 0 here, its
+            // passage the search's (E12 T18a, CPU-PTH-005).
             | ObjectKind::QuestGuard => Self::Other,
+            ObjectKind::SeerHut => Self::SeerHut,
             // stub: AI-STUB-20
         }
     }
@@ -438,6 +442,7 @@ fn value_of(asking: Asking<'_, '_>, at: Option<At<'_>>, pos: Pos, cost: &mut i32
             Class::RefugeeCamp => fights::refugee_camp(asked, index),
             Class::Resource => fights::resource(asked, index, pos),
             Class::Scroll => fights::scroll(asked, index, pos),
+            Class::SeerHut => seer::value(asked, index),
             Class::Town => fights::town(asked, index, (pos, *cost)),
             class => visits::value(asking, (index, ty, kind, class), pos, cost),
         },

@@ -4,20 +4,16 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests): T12 to T17 done (the design note `E12-design.md` §18 to §35, decisions 45 to 53; the epic's task list); T18 below, T19 and T20 in the epic. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
+**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests): T12 to T18 done (the design note `E12-design.md` §18 to §35, decisions 45 to 54; the epic's task list); T19 below, T20 in the epic. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
-**E12 T18b — the Seer's value and the hut's answer** (design note §27; decisions 7, 54; `cross-lane`
-in `h3_game::computer` and the ai lane's catalog, its inbox told). **Scope:** the Seer's value
-(`ai_seer_hut_value` 0x5735A0, `Class::of`'s class 83: unvisited by the player its reward's value
-(`seer_reward_value` 0x573A70, E31 §3.5's list) at least 20; visited, the reward's value less the
-quest's price (T18a's `computer::quests::price`, CPU-OBJ-014) when the hero passes the check before
-the deadline, else 0; the luck case valued as luck, *agent's call*, a recorded deviation in the ai
-lane's catalog row); the hut's answer (`seer_hut_ai_accept` 0x5738FF: the reward's value less the
-price above 0, never for a hut with no reward; the guard's is T18a's); `AI-STUB-20`'s Seer's Hut
-and `ADV-STUB-25` lifted; the object value is read in the planning's loops: measured on
-`computer-turns-towns-36`. **Depends on:** T18a (`adventure/e12-t18a`). **Status:** ready once
-T18a merges. T19 and T20 follow in the epic's order (`E12-map-objects.md`, "Increment 2"; T19's
-map import is v39 now: the town lane's E09 T87 took v38).
+**E12 T19 — the import** (design note §28; decisions 12, 47; the epic's task list has its full
+scope). **Scope:** classes 83 and 215 typed (map import **v39**: the town lane's E09 T87 took
+v38), the bodies, the bans, the refusals (decision 47), `ADV-QUIRK-79`, `-80`; ADV-QST-010,
+-012, -013; a prisoner's identifier in a hero mission (read whether the original resolves it); the
+census, the rmg census, `ADV-STUB-24` narrowed; the writer's quests, `e12-quests-36` and its
+goldens; the bots' reports (the computer now values and answers the Seer's Hut, T18b: a shipped
+map's huts move the computer's games, so the bot reports and the computer's goldens move with the
+import). **Status:** ready; a large task: cut it with the user at its start. T20 follows.
 
 ## Inbox
 
@@ -293,8 +289,13 @@ map import is v39 now: the town lane's E09 T87 took v38).
   `crates/h3-map/proptest-regressions/tests/play.txt` (45 s at `--profile fast-test`). **A third**
   (CI on #1619, the same property): `[#180] at crates/h3-map/src/tests/play.rs:13029` (a hero's
   timed marks joined on a new day), RoE, side 15, two levels; fails identically on `master` d4e200b:
-  `cc 642435f4d325af2a9bdb1bff915c30d083415243c719a749491cc095769a72b4`. Not bisected (`master`'s
-  own runs draw other seeds and pass); the random games' recent changes are the town lane's.
+  `cc 642435f4d325af2a9bdb1bff915c30d083415243c719a749491cc095769a72b4`. **A fourth** (E12 T18b's
+  scoped verify, the same property): `[HeroStepped …, ObjectFreed …] at
+  crates/h3-map/src/tests/play.rs:5012` (a step's events past its allowed shapes: three
+  `ObjectFreed` after `HeroId(5)`'s last step), AB, side 15; fails identically on `master`
+  b544cd8: `cc f04b866f46f339867537c54e85c77fb58f64c9765833b35693d17d13ea65acfd` (108 s at
+  `--profile fast-test`). Not bisected (`master`'s own runs draw other seeds and pass); the random
+  games' recent changes are the town lane's.
 
 - 2026-12-10 (the ai lane, E31 T5h, `ai/e31-t5h`, `cross-lane` with the user's consent, AI-Q72;
   **informational, nothing to do**): the 2026-12-07 note (the computer's kind and its movement
