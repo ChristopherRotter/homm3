@@ -3003,3 +3003,8 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   the starts of days 3 and 4, hero 5's dig on day 4, the Grail's building on day 6. Rule sources:
   CPU-STA-009, CPU-PLN-009, CPU-WLK-012, CPU-TWN-025 and ADV-MOV-014 gain the trace as an
   `observation`. The outputs stay in `target/e31-t5h/` (never git).
+- **Bench** (the ai and adventure lanes' 50 workloads against `master` 9dd5e56): every one inside
+  the gate, none re-baselined; the bonus is read once per search (reach-* −0.02 to +0.04 %
+  against `master`), `computer-turns-towns-36` +0.11 % against `master`; the fork-* workloads and
+  `manage-army-12` sit 1.2 to 1.7 % above their files on `master` itself (its drift, the adventure
+  lane's files).
