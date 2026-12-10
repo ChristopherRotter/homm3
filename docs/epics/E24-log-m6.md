@@ -966,3 +966,8 @@ behaviour unchanged.
 - **Tests:** the book's own moved (`h3_ui::book::tests`, with `BookLayout::checked`'s schools and
   expansion from `battle.toml`'s `[book]` and the cursor past the layout's hot spots);
   `h3_view::book::tests` the battle scene's draws.
+- **Checked:** `clients/scripts/check.sh` (fmt, clippy, doc tests, deny, coverage 100 % of lines
+  and regions with its exclusions, ci paths: all gates passed); the battle's `h3drive.py drawn`
+  (270 sequences and situations, none not the same); the root's scoped verify with the originals
+  (its one failure `check-lane`, by design for a `cross-lane` branch: `check-lane --cross-lane`
+  ok). Nothing captured under Wine (no frame changed).
