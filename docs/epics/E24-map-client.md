@@ -443,7 +443,13 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   user's addition **T5b3 done** 2026-12-10 (kept whole by the user: a hero come into sight since
   the start walks with its look, added to the map as its walk begins, in every record; MCL-Q53
   (c) left for a hero whose type is not told; `MCL-STUB-34` lifted; design §8.21; the log's "M8
-  T5b3"); **next T5b2**.
+  T5b3"). T5b2 cut in three by the user (2026-12-10: T5b2a a seat joined in another's turn opens
+  its view at once, T5b2b the original's waiting turn read, T5b2c the waiting view's input
+  built): **T5b2b done** 2026-12-10 (docs only: the input taken on every turn not played here,
+  each handler's test of another player's turn; MCL-Q101, Q102; design §8.22; the log's "M8
+  T5b2b"); **T5b2a done** 2026-12-10 (a server's seat opens its view once the game runs, in
+  another player's turn at once, waiting through it; a command over the wire waits for its
+  `GameTurn`; design §8.23; the log's "M8 T5b2a"); **next T5b2c**.
 
 ### The parallel plan (the user, 2026-12-04)
 

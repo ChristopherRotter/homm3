@@ -15,7 +15,8 @@
 //! (`--drop`: what it missed from the seat's record, the fresh snapshot folded).
 //!
 //! Since E24 M8 T5a the seat may be played by hand in a window (`--window`, with `play`'s window
-//! flags): the view opens at the seat's turn and stays through the other players' turns
+//! flags): the view opens at the seat's turn (since E24 M8 T5b2a in another player's turn at once,
+//! waiting through it) and stays through the other players' turns
 //! ([`crate::play::online_viewed`]); the record is checked at its end as the headless session's.
 //!
 //! *Provisional* (T4a to T5a, agent decisions): the flags, the plain player (a test's player), the
