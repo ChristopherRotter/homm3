@@ -843,6 +843,40 @@ play; (b) as now: the creator's choice alone. **Built (b)**. **Recommended (a)**
 network scenario screen, which shows the original's choices. Blocks nothing (Judgement Day's
 Purple: named by the runner).
 
+#### MCL-Q103 — The changes the original leaves open on another's turn (E24 M8 T5b2c2, a reading)
+
+On another player's turn the original's screens disable their changing controls (the hero
+screen's army, Split, Dismiss and formation; Buy, Build, Recruit; the garrison's moves; design-m8
+§8.25), but a few have no test of the turn: the Artifact Merchants (17), the Freelancer's Guild
+(21), the University (Conflux 21) and the Skeleton Transformer (Necropolis 22) open and set up as
+on the own turn, their trades taking `current_player_record` (the other player's on that turn;
+their buttons not read); the hero screen's right button on a worn combination (SoD) assembles or
+disassembles it, and the backpack's arrows rotate it (`hero_screen_proc`). In a network game these
+change the state off the turn. Options: (a) the windows open, their changing controls disabled as
+the gated dialogs' are, the assembly and the backpack's rotation refused; (b) those buildings
+show their description on another's turn, no window; (c) the original's: the command sent, the
+server refusing it (ADR-0004: a command off its player's turn is refused) and its box shown.
+**Recommended (a)**: the screen stays the original's, and no command the server must refuse is
+sent. Blocks T5b2c3's choice for these windows only.
+
+#### MCL-Q104 — A kept message closes the screen (E24 M8 T5b2c2, a reading)
+
+While a dialog or the town screen runs in the original's network game, the network is read on
+(design-m8 §8.25): the others' walks are applied under it (the view not drawn until it closes,
+then seen at their end), and **this machine's turn, a battle, the drop of the player in turn,
+the game's end and an ally's meeting** are kept aside and **close the open dialog or screen at
+once**, with its Cancel, as when the turn's time runs out; the kept message is answered then.
+T5b2c1 built "a box or a hosted dialog holds the turn until it closes" (design-m8 §8.24,
+*provisional*): every graft waits, the viewer's own turn too. Options: (a) the original's: the
+viewer's turn, a battle of its own, the game's end or a drop close the open screen or box with
+its cancel and are played; the walks under it grafted without their steps, the view drawn at
+their end when it closes; (b) the kept ones close the screen as in (a), the walks wait as now and
+play step by step after the close; (c) as now: everything waits until the viewer closes it.
+**Recommended (b)**: the closing on the viewer's turn is the original's and matters (a screen
+opened before must not hold the viewer's own turn and its clock, T5c's); the walks after the close
+differ only by their steps, which T5b1's graft already plays; (a)'s jump needs a graft without
+steps. Blocks T5b2c3's hold.
+
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted

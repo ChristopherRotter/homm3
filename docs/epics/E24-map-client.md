@@ -459,7 +459,10 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   turn, T5b2c4 the chat over the server; MCL-Q101 (b), MCL-Q102 (a)): **T5b2c1 done** 2026-12-10
   (a server's view takes the map's own input on another's turn, `Hosted::others`: the scrolls,
   the clicks select for the viewer alone, four buttons disabled, Next Hero the viewer's own;
-  design §8.24; the log's "M8 T5b2c1"); **next T5b2c2**.
+  design §8.24; the log's "M8 T5b2c1"); **T5b2c2 done** 2026-12-10 (kept whole by the user; docs
+  only: the screens' own tests of another's turn, the network listener's hold while a dialog
+  runs, a kept message closing it; MCL-Q103, Q104; design §8.25; the log's "M8 T5b2c2"); **next
+  T5b2c3**.
 
 ### The parallel plan (the user, 2026-12-04)
 
