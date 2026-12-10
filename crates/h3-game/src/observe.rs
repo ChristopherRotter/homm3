@@ -6,7 +6,7 @@
 //! details (T18b, GAM-HER-001), each context's observation for the viewer (since T19a its
 //! battle's, as its side sees it; since E09 T8c1 the towns it sees, TWN-VEW-001 to -003; since E08
 //! T114b the map garrisons it sees, ADV-GAR-006; since E10 T10a2b the scenario's conditions,
-//! GAM-VIC-001), and the projection of the game's events. The seed, the streams and the state hash never show
+//! GAM-VIC-001; since E12 T17 its quest log, ADV-QST-011), and the projection of the game's events. The seed, the streams and the state hash never show
 //! (ADR-0017 point 5).
 
 use alloc::sync::Arc;
@@ -15,7 +15,7 @@ use alloc::vec::Vec;
 use h3_adventure::{
     AdventureObservation, AdventureReveal, AltarOffers, BitGrid, Choice, GarrisonHeroView,
     HeroView, HillFortRow, HireSource, HireTarget, MarketOffers, MarketPlace, ObjectTypeId, Offer,
-    Pos, UniversityVisit, Viewers,
+    Pos, QuestLogEntry, UniversityVisit, Viewers,
 };
 use h3_content::{CreatureTypeId, HeroTypeId, ResourceId, SkillId};
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
@@ -123,6 +123,12 @@ pub struct GameObservation {
     /// 305): its team's marks, never another team's; its puzzle is [`crate::puzzle`]'s, on
     /// request.
     pub obelisks: ObeliskCount,
+    /// The viewer's quest log (ADV-QST-011; E12 T17, E12's increment 2 design note §29,
+    /// [`h3_adventure::AdventureState::quest_log`]): the quests still held that its heroes visited,
+    /// the Seer's Huts first then the Quest Guards in the map's order, each by type and anchor
+    /// with its facts; an expired quest stays, a completed one leaves. Its own, never another
+    /// player's; the visited bits and the defeat records never show (`docs/06-security.md`).
+    pub quests: Vec<QuestLogEntry>,
 }
 
 /// The first stack of guards as a question names it (E24 M8 T3b, MCL-Q84 (a)): its creature and
@@ -673,6 +679,8 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
         score: state.score(player),
         // rule: TWN-VEW-007
         obelisks: crate::town::puzzle::obelisk_count(state, player),
+        // rule: ADV-QST-011
+        quests: (state.adventure()).quest_log(rules.adventure(), state.heroes(), player),
     }
 }
 

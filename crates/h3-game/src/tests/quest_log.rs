@@ -1,0 +1,64 @@
+//! The quest log in the game's observation (E12 T17; ADV-QST-011, E12's increment 2 design note
+//! §29): a player's visited quests still held, its own and never another's; a quest another
+//! player completes leaves the log of every player that visited it. The log's order, facts and
+//! the property that no view tells another player's visits or the records: `h3_adventure`'s
+//! `state::tests::quest_log`.
+
+use alloc::boxed::Box;
+
+use h3_adventure::{Holds, Mission, MissionView, QuestLogEntry, QuestSetup};
+
+use super::decisions::{ACCEPT, BLUE, DECLINE, RED, move_hero, play, revisit};
+use super::rewards::{AT, game, reward_at};
+use super::*;
+
+/// What `viewer` sees of the game.
+fn seen(state: &GameState, rules: &GameRuleset, viewer: PlayerId) -> GameObservation {
+    observe(state, rules, Viewer::Player(viewer))
+}
+
+// covers: ADV-QST-011
+#[test]
+fn the_log_shows_the_viewer_s_visited_quests_until_anyone_completes_them() {
+    let rules = rules();
+    let seer = rules.adventure().object_type_by_key("t:seer").unwrap();
+    let holds = Holds::Quest(Box::new(QuestSetup {
+        mission: Mission::Player(BLUE),
+        deadline: Some(9),
+        reward: None,
+    }));
+    let mut state = game(&rules, reward_at(&rules, "t:seer", holds));
+    assert_eq!(seen(&state, &rules, RED).quests, []);
+    // Red's hero visits: blue's quest, so red is told the proposal and the hut is in red's log
+    // alone; blue's log stays empty (red's visit is in no view of blue's).
+    play(&mut state, &rules, RED, move_hero(0, &[AT])).unwrap();
+    let logged = QuestLogEntry {
+        object_type: seer,
+        anchor: AT,
+        mission: MissionView::Player(BLUE),
+        deadline: Some(9),
+        reward: None,
+    };
+    assert_eq!(seen(&state, &rules, RED).quests, [logged.clone()]);
+    assert_eq!(seen(&state, &rules, BLUE).quests, []);
+    // Red's hero steps off the hut, out of blue's way.
+    play(&mut state, &rules, RED, move_hero(0, &[Pos::new(0, 0, 0)])).unwrap();
+    play(&mut state, &rules, RED, GameCommand::EndTurn).unwrap();
+    // Blue's hero visits and is asked: declined, the quest is in blue's log too.
+    play(
+        &mut state,
+        &rules,
+        BLUE,
+        move_hero(1, &[Pos::new(1, 1, 0), AT]),
+    )
+    .unwrap();
+    play(&mut state, &rules, BLUE, DECLINE).unwrap();
+    assert_eq!(seen(&state, &rules, BLUE).quests, [logged.clone()]);
+    assert_eq!(seen(&state, &rules, RED).quests, [logged]);
+    // Blue completes it from where it stands: it leaves both logs, red's too though red was told
+    // nothing (the original's).
+    play(&mut state, &rules, BLUE, revisit(1)).unwrap();
+    play(&mut state, &rules, BLUE, ACCEPT).unwrap();
+    assert_eq!(seen(&state, &rules, BLUE).quests, []);
+    assert_eq!(seen(&state, &rules, RED).quests, []);
+}
