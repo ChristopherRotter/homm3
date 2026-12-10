@@ -10,15 +10,6 @@ at T85, `TWN-Q51`, decisions 314 to 319; surveyed and designed at T86, `TWN-Q52`
 T10, T20, T30, T41, T51, T61, T72 and T85) in `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T87** (queued; Part K §174, decision 331): first the `shared/` pull request moving the
-drafts `adr-drafts/0028-`, `0017-`, `0015-increment-9.md` into the ADRs (and deleting them); then
-the RoE Conflux start narrowed to the empty set (§163: `h3-map`'s `import/town.rs` `starts`, map
-import v38, TWN-SET-001 amended, TD-49 recorded; the rmg lane told), a town's hire closed after any
-purchase (§168.4: GAM-DEC-008 amended, the computer's `Step::Close`, one golden re-recorded;
-MCL-Q308), `AdventureState::merged_visitor` (§168.5: `AI-STUB-40` lifted, `TWN-QUIRK-41`), GAM-1-4's
-sources (§168.6: TWN-VEW-004 `verified`). `cross-lane` (adventure, ai) with the user's consent at
-its start.
-
 **E09 T88** (queued): the town's names (§162; decision 321): `h3-harvest`'s `townname.txt`, each
 record's `names`, the town part v13 (with §166's `castle_gate_computer_points`), `TownName` in the
 state (town state hash v6, game state hash v49), the draw last on the setup stream, the view and

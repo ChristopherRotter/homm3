@@ -1105,8 +1105,9 @@ Options: (a) the client closes it so (play's T5d too); (b) the engine closes a t
 a purchase as the original (the town lane's, `cross-lane`: the env's legal answers change).
 **Built (a)** meanwhile. **Recommended (b)**: the engine's decisions follow the original's dialogs
 (the single source's close is already the original's). Blocks nothing.
-**Decided by the town lane** (E09 T86, `TWN-Q52`, decision 328): (b), added to increment 9; built at
-E09 T87.
+**Decided by the town lane** (E09 T86, `TWN-Q52`, decision 328): (b), added to increment 9; **built
+by E09 T87** (`GameState::hire`, GAM-DEC-008): the client's `Close` after a town's purchase, sent only
+while the hire stays open, is never sent now (the map-client lane's inbox).
 
 ### RMG lane (`RMG-Q<n>`)
 

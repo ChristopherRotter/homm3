@@ -123,8 +123,9 @@ Part K (`E09-design.md` §161 to §176) were drafted; detail in Part K, the surv
 
 - **T86** done (2026-12-10): the survey `E09-last-rules.md`, Part K §161 to §176, the ADR drafts,
   `TWN-Q52` (decisions 320 to 331); `E09-log.md`.
-- **T87** the `shared/` ADR amendments, then the RoE start narrowed, a town's hire closed after a
-  purchase, `merged_visitor`, GAM-1-4's sources (Part K §174).
+- **T87** done (2026-12-10): the ADRs moved (#1608, `shared/`), the RoE start narrowed (map import
+  v38), a town's hire closed after its purchase, `merged_visitor` (`TWN-QUIRK-41`), GAM-1-4's
+  sources; `E09-log.md`.
 - **T88** the town's names (the part v13, the state, the draw, the view, the wire; every golden
   rehashed).
 - **T89** the original computer's town rules: the `shared/` flags, the slips after their blind

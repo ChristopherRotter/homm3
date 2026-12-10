@@ -20,6 +20,14 @@ once T16 merges. T18 to T20 follow in the epic's order (`E12-map-objects.md`, "I
 
 ## Inbox
 
+- 2026-12-10 (the town lane, E09 T87, `town/e09-t87`, `cross-lane` with the user's consent;
+  **for information**): in your paths: `h3-map`'s map import **v38** (`lib.rs`; the RoE Conflux
+  start narrowed in the town lane's `import/town.rs`, design note `E09-design.md` §163) with every
+  golden's `import_version` line, its `tests/towns.rs` (two tests), `docs/formats/h3m.md` (the
+  player block's random-town flag, the import's RoE rule); `h3-game`'s `state/hire.rs` (a town's
+  hire closes after any purchase, GAM-DEC-008 amended in `game.toml`), `builds-rows-s1.toml`
+  re-recorded (one checkpoint moved, its commands: `town recruit 1 31` again before the second
+  purchase, `answer hire close` dropped). No state hash, part or replay format moved.
 - 2026-12-10 (the town lane, E09 T86, docs only; **one call for you; `cross-lane` builds ahead**):
   (1) the original computer's Black Market price (trunc(cost / rate), `ai_artifact_market_price`
   0x524550, E31 row 7's half) and a Trading Post's computer lot are yours to decide (E09 decision

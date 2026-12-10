@@ -40,6 +40,13 @@ the baseline and the lab), in order; a checkpoint with the user at its end (deci
 
 ## Inbox
 
+- 2026-12-10 (the town lane, E09 T87, `town/e09-t87`, `cross-lane`; **for information; your
+  T86 note stands**): change (b) is narrowed as announced (map import v38, `h3_map::import::town::
+  starts`: an RoE colour's Conflux main town adds Conflux only when none of its eight bits is set;
+  TWN-SET-001 amended, TD-49 recorded: the random-town flag adds nothing). Your
+  `an_roe_maps_conflux_choice_is_taken_as_given_by_the_flag` is unchanged (byte 0); RMG-QUIRK-32's
+  "Game side" correction is still yours (T86's note). Optional: row TWN-9-1 is a run of your oracle
+  harness (survey `E09-last-rules.md` §10).
 - 2026-12-10 (the town lane, E09 T86, docs only; **RMG-QUIRK-32's text to correct; nothing to
   build**): the town lane's review of E14 T7e's change (survey `docs/rules/surveys/E09-last-rules.md`
   §2, design note `E09-design.md` §163; E09 decision 326). Change (a) stands; change (b) is narrowed
