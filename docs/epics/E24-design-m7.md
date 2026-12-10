@@ -2476,3 +2476,47 @@ three held overlays). All eleven of T6b2's stills drawn exact (`h3map.py drawn`'
   view, the presses through M6's hosted screen and dialog, the Tavern's way once M6 hosts it).
   `tavern-4` came back `CHANGED` twice here (the seeded draw: the computers' tactics and Red's
   gold); the kept part stands, ours draws it exact.
+
+### 7.44 The Thieves' Guild in play (M7 T6b4, 2026-12-10)
+
+Taken whole by the user (offered cut: the Den's visit and the window with a skill's description
+held against the own column's held hero screen and creature dialog).
+
+- **The Den's visit** (`engine::visits::Told::Thieves`, `visits::thieves`): a visit whose events
+  tell a `ThievesGuildSeen` folds the parts after it, up to the next other event, into the guild
+  (`ThievesGuild::see`), live or a record's; laid on the Den's tile (the hero enters it), no answer
+  kept. Play's find (`paint`): ADVEVENT 142 in an OK box (style 1, no picture: `finds::DEN`, the
+  key `map.find.den`), the guild kept on the find (`Found::thieves`), every visit alike.
+- **The window asked** (`Loop::thieves_asked`, `reach::ThievesAsked`, `Hosted::thieves`): at the
+  Den's box's close, with a host that takes it, the window asked with the guild; the visit's end at
+  its close (`Loop::dialog_gone`: the lists and the map drawn whole, `visit_object`'s
+  `adventure_full_update(1, 0)`, then the find's rest, as a hero's entry's town screen); a run again
+  from a close given at the start asks nothing and ends the visit there; the map runs the tick
+  alone under it (`under_dialog`). Without a host that takes it (the record player, a script's
+  game) the box's close ends the visit.
+- **Hosted** (`h3_map_client::thieves_play::Hosted`, over the map by `dialogs::host`; play's host
+  takes it where the town's tables and the army dialog's sources load). **The facts**
+  (`thieves_play::facts`): the guild's players by the view's (their colours, in colour order, the
+  rows' places by column), each best hero by its type's look (MCL-Q309 (a)), the tactic line by
+  the view's human mark (MCL-Q310 (a)), the best creature's original number (the manifest's keys,
+  the battle's tables), the viewer's colour; the kingdom bar's amounts and date the view's
+  (`town_play::kingdom_bar`, the town screen's own, factored out). **Input:** the hover
+  (`Thieves::hover`); none while the right button is down, whatever its press opened (T6b3's
+  finding, now played: the pointer moved with the button held keeps the last text), nor while the
+  mouse holds Exit; Exit by the left button's own loop (`h3_ui::input`) or Enter. **A right
+  press** held until its release (the cursor hidden meanwhile): a skill's value its description
+  (style 4, centred) in any column; the own best hero its screen (M6's `hero::of` and `layout`,
+  Dismiss disabled; the viewer's hero of the column's type); the own best creature its dialog at
+  (119, 20) (`thieves_play::creature_at`, the fill's rule over the viewer's own armies, moved
+  there from `thieves_window`); another player's column nothing.
+- **The Tavern's way:** `Hosted::open` takes any guild, so M6's tavern dialog's button 11 opens the
+  same window with the session's `GameQuery::ThievesGuild` once it is hosted (`map-client-sub1`'s
+  inbox told: a session method asked as the hall's offer). Not built here: nothing calls it yet.
+- **Played:** `map/games/town-thieves.window.txt` on `den-four` (the hero's walk onto the Den, the
+  box, the window at 99 with four columns, the hovers, the four right presses with a move while
+  Blue's hero is held, Exit): 47 of 47 frames read back exact, 48 of 48 changes the headless
+  loop's. `h3play.py`'s `rdown` and `rup` hold the right button for a shot. Judgement Day's game
+  visits no Den (its records tell no `ThievesGuildSeen`): its window file needs no new Enter.
+- *Provisional* (M7's review list): no fade at the window's opening or close (none recorded); no
+  button sample (no map dialog plays one); a fact the view does not hold (a player, a hero type's
+  portrait, the own hero or creature) closes the window or its press, told in play's report.

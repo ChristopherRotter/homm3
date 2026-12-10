@@ -12,9 +12,9 @@
 //!   session's `GameQuery::ThievesGuild` at the viewer's tavern count, asked as the hall's offer)
 //!   opens the same window ([`Hosted::open`]) once M6 hosts the tavern dialog (its button 11).
 //! - **Input** (the window's, in the frame's coordinates): the pointer's moves hover
-//!   (`thieves_guild_hint`: the status line's text), none while a right press holds what it opened
-//!   (T6b3's finding: the pointer moves with the button held and runs no hover) or the mouse holds
-//!   Exit; Exit by the left button (its own loop, `h3_ui::input`) or Enter (its key); a right press
+//!   (`thieves_guild_hint`: the status line's text), none while the right button is down, whatever
+//!   its press opened (T6b3's finding: the pointer moves with the button held and runs no hover),
+//!   or while the mouse holds Exit; Exit by the left button (its own loop, `h3_ui::input`) or Enter (its key); a right press
 //!   (`thieves_guild_proc`) holds a skill's description in any column, the viewer's own best hero's
 //!   screen (M6's, without Dismiss: `hero_screen_show` with edx 1, held) or its own best creature's
 //!   dialog (the army the fill copied, held at (119, 20), no hero, no town, no buttons) until the
@@ -181,9 +181,10 @@ pub(crate) fn creature_at(
 }
 
 /// The window open over the map: the session it reads the view of, what it is drawn with, its
-/// facts and each column's best hero's type, the window and the kingdom bar's texts, Exit's input, the assets it decoded, what a right
-/// press holds over it, the mouse as the inputs left it, whether its drawing changed, whether it
-/// closed, the lines it tells play's report.
+/// facts and each column's best hero's type, the window and the kingdom bar's texts, Exit's input,
+/// the assets it decoded, what a right press holds over it, whether the right button is down, the
+/// mouse as the inputs left it, whether its drawing changed, whether it closed, the lines it tells
+/// play's report.
 pub(crate) struct Hosted<'s, 'a> {
     s: &'s dyn Session,
     fixed: Fixed<'a>,
@@ -194,6 +195,7 @@ pub(crate) struct Hosted<'s, 'a> {
     buttons: Buttons,
     batch: Batch,
     held: Option<MessageBox>,
+    right: bool,
     mouse: [i32; 2],
     changed: bool,
     closed: bool,
@@ -245,6 +247,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
             buttons: Buttons::new(fixed.bugs),
             batch,
             held: None,
+            right: false,
             mouse: [0, 0],
             changed: true,
             closed: false,
@@ -372,8 +375,9 @@ impl<'s, 'a> Hosted<'s, 'a> {
         let did = match *input {
             Input::Event(Event::Pointer(Some((x, y))), _) => {
                 self.mouse = [x, y];
-                // A right press's pointer moves with the button held: no hover (T6b3).
-                if self.held.is_some() {
+                // A right press's pointer moves with the button held: no hover, whatever the press
+                // opened (T6b3: `den-four-other`).
+                if self.right {
                     return Ok(());
                 }
                 let did = self.buttons.moved(&self.window.dialog, shown, self.mouse);
@@ -394,7 +398,8 @@ impl<'s, 'a> Hosted<'s, 'a> {
                 }
             }
             Input::Event(Event::Key(Key::RightButton), _) => {
-                if self.held.is_some() || self.buttons.holds_button() {
+                let down = core::mem::replace(&mut self.right, true);
+                if down || self.held.is_some() || self.buttons.holds_button() {
                     return Ok(());
                 }
                 if let Some(shows) = self.window.press((bar, self.mouse), &self.facts) {
@@ -407,6 +412,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
                 return Ok(());
             }
             Input::Event(Event::KeyUp(Key::RightButton), _) => {
+                self.right = false;
                 self.changed |= self.held.take().is_some();
                 self.buttons.right_release(shown)
             }

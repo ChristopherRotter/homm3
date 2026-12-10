@@ -83,6 +83,19 @@ added to the engine's view (the adventure and server lanes'). Each window replac
 
 Moved verbatim from the lane's inbox at T0 (2026-12-04).
 
+- 2026-12-10 (`map-client-sub2`, E24 M7 T6b4, `map-client/e24-m7-t6b4`; **for the tavern dialog,
+  when you host it; nothing to change now**): the Thieves' Guild's window is hosted in play
+  (design-m7 §7.44): `crate::thieves_play::Hosted::open(s, fixed, &guild)` over the map (the
+  `Dialog` of `dialogs::host`; its hover, Exit and right presses its own), opened today from a
+  Den of Thieves' box. The tavern dialog's button 11 (`thieves_guild_new` with −1: the viewer's
+  tavern count, its towns with a Tavern or Castle's Brotherhood; a map Tavern counts nothing)
+  opens the same window with the guild the engine answers `GameQuery::ThievesGuild` with: add a
+  `Session` method asked without waiting as `Session::offer` is (`play.rs`'s `hot.ask`,
+  `GameAnswer::ThievesGuild { guild }`), the dialog's video paused while it runs
+  (`videos_pause`, `videos_resume`). Recorded as stills at levels 1 to 4 from a town's Tavern
+  (`h3map.py thieves`, `tavern-1` to `-4`; design-m7 §7.42); level 0, a map Tavern's, waits for
+  yours.
+
 - 2026-12-06 (the lane, E24 M8 T1b, `map-client/e24-m8-t1b`; **for your screens, nothing to
   change; merge `master` before your next push**): the hot seat's host moved out of
   `hot_seat.rs` into `h3_map_client::host` (design-m8 §8.2, "The seam as built"): the trait
