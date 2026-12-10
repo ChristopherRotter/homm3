@@ -296,9 +296,9 @@ fn fold(
 /// The visit of `town` by `hero` (`ai_town_visit` 0x5253D0; CPU-TWN-016; `super::visit::Visit`)
 /// as the turn's errand, its first command. The victory town's hold is decided at its start
 /// (`super::visit::holds`, CPU-TWN-024; E31 T5b): a hero that holds the town has its points set
-/// to 0 (the overlay's, CPU-WLK-011; 0x525359), as the visit's errand cannot; the Grail before it
-/// (`AI-STUB-32`) changes nothing the hold reads. The hero's points left are read after it:
-/// nothing else in the visit spends them.
+/// to 0 (the overlay's, CPU-WLK-011; 0x525359), as the visit's errand cannot; the Grail's building
+/// before it (CPU-TWN-025) changes nothing the hold reads. The hero's points left are read after
+/// it: nothing else in the visit spends them.
 // rule: CPU-TWN-016, CPU-TWN-024
 fn visit(
     state: &GameState,

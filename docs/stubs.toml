@@ -493,12 +493,6 @@ reason = "The original's computer player (E31 T3b): a reward's creatures (grant_
 epic   = "E31"
 
 [[stub]]
-id     = "AI-STUB-32"
-where  = "crates/h3-game/src/computer/visit.rs::Visit::next"
-reason = "The original's computer player (E31 T3e): a hero carrying the Grail into a town that may build its building and has not builds it at once at the visit (ai_town_visit 0x5253D0 at 0x5253DD to 0x525447: hero_take_artifact, town_build_effects with the mark and the visit, victory_grail_test and scenario_condition_met), as the human's hall asks; the engine builds no Grail building yet (E09 increment 8)"
-epic   = "E09"
-
-[[stub]]
 id     = "AI-STUB-34"
 where  = "crates/h3-game/src/computer/visit.rs::Visit::next"
 reason = "The original's computer player (E31 T3e): in an own town with points left, the upgrades of the hero's stacks whose upgraded dwelling stands (0x52555C to 0x5256A2) and the faction's building a hero visits once bought for its worth to the hero (the switch 0x5256E7: the Wall of Knowledge, the Order of Fire, the Academy, Valhalla, the Cage, the Magic University's own value without its gold test: survey §5.5 #31, a slip of AI-QUIRK-1 built with it, the 2 000 gold a skill costs tested too without the flag, E31 T4d2) are not ported until E09 increment 7 is closed (the town's upgrade command, TownCommand::Upgrade, is its T70; the visits' gains, TWN-ONC-001, since its T67a)"
