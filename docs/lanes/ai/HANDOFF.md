@@ -18,7 +18,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** **#PR** `ai/e31-t5f3` (T5f3, `cross-lane`); watch it until it
+- **Open pull requests:** **#1600** `ai/e31-t5f3` (T5f3, `cross-lane`); watch it until it
   merges. #1588 (T5g) merged 2026-12-09. Increment 4's (#1361 to #1457, #1403
   `shared/`) in `E31-log.md`.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
@@ -78,7 +78,7 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   flight the search priced by its diagonal window and without the drop, on Cursed Ground. AI-Q70
   (the user): a `cross-lane` query, `AdventureState::move_points`; the walk prices its stretch
   with it (CPU-WLK-003), `AI-STUB-24` widened, `POLICY_VERSION` 23. The sweep (Expert, Impossible,
-  both profiles, 640 games) clean; the benches inside their gates after `master` merged in. PR #PR
+  both profiles, 640 games) clean; the benches inside their gates after `master` merged in. PR #1600
   (`ai/e31-t5f3`, `cross-lane`).
 
 ### 2026-12-09 — E31 T5g: the Grail
