@@ -3144,6 +3144,32 @@ numeric  = "integer"
   note       = "Regression tests: crates/h3-towns/src/service/tests.rs, crates/h3-adventure/src/town/gate/tests.rs, crates/h3-game/src/town/tests/gate.rs; the plans' oracle in h3-map's play.rs (check_town_gate)."
 
 [[rule]]
+id       = "TWN-CGT-002"
+title    = "The original computer's Castle Gate jump"
+context  = "town"
+status   = "implemented"
+summary  = "`TownCommand::CastleGate { town, target }` keeps TWN-CGT-001's refusals and their order for every player, and its move onto the target's entrance (`HeroTeleported`, the reveal). When all hold: (1) the actor's `PlayerSetup::human` is false (`GameState::human`); (2) AI-QUIRK-1's `quirk.computer.original_ai_slips` is on (`faithful`; `TWN-QUIRK-38`, no flag of its own); (3) the visitor is the actor's own (an ally's visitor sent under `TWN-QUIRK-29` keeps the human's form, the original's walk moving its own hero), the jump takes the computer's form: after the move the visitor's movement points less the town part's `castle_gate_computer_points` (100 in the base packs), at least 0 (no minimum, no refusal), its day's maximum kept, told to its owner once by the command's `MovementChanged`; and **no arrival**: no learning of the target's guild, no visit of its buildings (the policy's next visit on the entrance makes them, as the original's next pick). Else the human's form, TWN-CGT-001's (free, the arrival). No victory test in either (TD-41). The original's purchases of a missing gate inside the walk are not part of the command: the policy plays them as `TownCommand::Build` per missing own gate first, and no player's treasury pays another's jump (`TWN-QUIRK-39`, exploit-fix). E09 T89b1 (design note section 166): h3_game's `town::gate::Form`, h3_adventure's `AdventureState::castle_gate` with the points it takes. No state, no wire, no version moved (the part's parameter came with v14 at T88)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T86, survey E09-last-rules.md section 5.1; confirmed by a blind re-read at E09 T89b1, E09-log.md): ai_hero_walk 0x42FEE0's node of flag bit 8 (0x4301A5 to 0x4301C0) runs 0x4303C3 to 0x4304DB: town_buy 0x5BF3C0 of building 22 at the hero's own town (0x430433) and at the node's (0x43049E) when town_has_building 0x4305A0 says never built, each result dropped; the hero's points +0x4D less 100, at least 0 (0x4304A3 to 0x4304C2), no spell points; hero_relocate 0x41D930 with (0, 0, 1, 0) at 0x4304D6 (hero_hide clears the old town's visitor, hero_show sets the new town's; no hero_visit_here, no guild, no victory test); the walk ends (0x430540 to 0x430573). The plan's side: pathfinder_castle_gate 0x56A850."
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "VCMI 1.7.5, as read by survey E09-last-rules.md section 5.4: CGameHandler::teleportHero free with the target's visit for every player; PathfinderOptions::useCastleGate false and set by no AI, so VCMI's computer never jumps; silent on the computer's form"
+  url        = "https://github.com/vcmi/vcmi/tree/1.7.5"
+  retrieved  = "2026-12-10"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md section 166; E09 decisions 322, 323 (the user at TWN-Q52: a slip under AI-QUIRK-1's flag), 329 (no batch row; two independent readings); ADR-0028 points 6 and 9"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-adventure/src/town/gate/tests.rs, crates/h3-game/src/town/tests/gate.rs."
+
+[[rule]]
 id       = "TWN-OBL-001"
 title    = "The Obelisks: their numbers and their marks"
 context  = "town"
