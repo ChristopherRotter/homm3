@@ -710,3 +710,74 @@ fn the_forts_and_the_guilds_facts_from_the_view() {
     let (_, book) = played::guild(&o, (0, [None, Some(red)]), rules(), 0).unwrap();
     assert_eq!(book, None);
 }
+
+#[test]
+fn the_blacksmiths_and_the_transformers_facts_from_the_view() {
+    // E24 M7 T6a4 (design-m7 §7.40): the Blacksmith's machine by the rules, Buy enabled for the
+    // viewer's visitor without the machine while the treasury pays its price.
+    let (_, mut o) = game();
+    let red = o.heroes.iter().find(|h| h.details.is_some()).unwrap().id;
+    let ballista = rules()
+        .core()
+        .artifact_by_key("base:ballista")
+        .unwrap()
+        .raw();
+    let clear = |o: &mut GameObservation| {
+        let details = (o.heroes.iter_mut())
+            .find(|h| h.id == red)
+            .and_then(|h| h.details.as_mut())
+            .unwrap();
+        details.worn.iter_mut().for_each(|w| *w = None);
+        details.backpack.clear();
+    };
+    clear(&mut o);
+    o.treasury[6] = 2500;
+    let smith = |o: &GameObservation, visitor| {
+        played::smith(o, (0, visitor, 16), (rules(), battle()), 3).unwrap()
+    };
+    let facts = smith(&o, Some(red));
+    assert_eq!((facts.viewer, facts.building, facts.frames), (3, 16, 1));
+    assert_eq!(
+        (facts.machine.artifact, facts.machine.price),
+        (u32::from(ballista), 2500)
+    );
+    assert!(facts.buy);
+    // Too little gold; no visitor; a visitor whose details are not the viewer's.
+    o.treasury[6] = 2499;
+    assert!(!smith(&o, Some(red)).buy);
+    o.treasury[6] = 2500;
+    assert!(!smith(&o, None).buy);
+    assert!(!smith(&o, Some(999)).buy);
+    // The machine worn, then in the backpack.
+    let item = h3_protocol::wire::game::Artifact {
+        artifact: ballista,
+        spell: None,
+    };
+    let at = o.heroes.iter().position(|h| h.id == red).unwrap();
+    o.heroes[at].details.as_mut().unwrap().worn[0] = Some(item.clone());
+    assert!(!smith(&o, Some(red)).buy);
+    clear(&mut o);
+    o.heroes[at].details.as_mut().unwrap().backpack.push(item);
+    assert!(!smith(&o, Some(red)).buy);
+    // What the Blacksmith refuses: a town not in the view, a building that sells no machine.
+    assert_eq!(
+        played::smith(&o, (9, None, 16), (rules(), battle()), 0).unwrap_err(),
+        "town 9: not in the view"
+    );
+    assert_eq!(
+        played::smith(&o, (0, None, 5), (rules(), battle()), 0).unwrap_err(),
+        "town 0: the building 5 sells no war machine"
+    );
+
+    // The Transformer's targets: the Skeleton, the dragons' the Bone Dragon, by the tables.
+    let facts = played::transformer((rules(), battle()), 2).unwrap();
+    assert_eq!(facts.viewer, 2);
+    assert_eq!((facts.sale.into, facts.sale.dragons_into), (56, 68));
+    assert!(facts.sale.dragons.contains(&26));
+    let mut bare = battle().clone();
+    bare.creatures.clear();
+    assert_eq!(
+        played::transformer((rules(), &bare), 0).unwrap_err(),
+        "a Transformer's creature not in the tables"
+    );
+}

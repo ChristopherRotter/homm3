@@ -197,12 +197,173 @@ fn move_all_convert_and_cancel_work_the_armies() {
 #[test]
 fn a_stack_with_no_room_stays_behind() {
     let mut army = [Some((1, 1)); SLOTS];
-    assert_eq!(place(&mut army, 0, (2, 3)), Some((2, 3)));
-    assert_eq!(place(&mut army, 0, (1, 3)), None);
+    assert_eq!(place(&mut army, 0, (2, 3)), None);
+    assert_eq!(place(&mut army, 0, (1, 3)), Some(0));
     assert_eq!(army[0], Some((1, 4)));
     // Its own index taken by another creature: the first empty slot.
     let mut army = [None; SLOTS];
     army[0] = Some((1, 1));
-    assert_eq!(place(&mut army, 0, (2, 3)), None);
+    assert_eq!(place(&mut army, 0, (2, 3)), Some(1));
     assert_eq!(army[1], Some((2, 3)));
+    // A side's stack with no room in the other stays, its given slots with it.
+    let mut t = opened();
+    t.armies[HOLDING] = [Some((99, 1)); SLOTS];
+    t.move_all();
+    assert_eq!(t.armies[GIVEN], given());
+    assert_eq!(t.origins[GIVEN][0], 1);
+}
+
+/// `army` after `steps` as the engine makes them (`Transform` by `sale`, the army's `Move` and
+/// `Split`).
+fn engine(mut army: [Stack; SLOTS], steps: &[Step], sale: &Sale) -> [Stack; SLOTS] {
+    for &step in steps {
+        match step {
+            Step::Transform(k) => {
+                let (c, _) = army[usize::from(k)].as_mut().unwrap();
+                assert_ne!(sale.target(*c), *c, "a stack its own target transformed");
+                *c = sale.target(*c);
+            }
+            Step::Move { from, to } => {
+                let (from, to) = (usize::from(from), usize::from(to));
+                assert_ne!(from, to);
+                let moved = army[from].unwrap();
+                match army[to] {
+                    Some((c, n)) if c == moved.0 => {
+                        army[to] = Some((c, n + moved.1));
+                        army[from] = None;
+                    }
+                    other => {
+                        army[to] = Some(moved);
+                        army[from] = other;
+                    }
+                }
+            }
+            Step::Split { from, to, count } => {
+                let (from, to) = (usize::from(from), usize::from(to));
+                let (a, n) = army[from].unwrap();
+                let m = army[to].map_or(0, |(c, m)| {
+                    assert_eq!(c, a, "a split onto another creature");
+                    m
+                });
+                assert!(count >= 1 && count < n + m, "a split's count out of range");
+                army[to] = Some((a, count));
+                army[from] = Some((a, n + m - count));
+            }
+        }
+    }
+    army
+}
+
+/// The engine's army after the dialog's work equals the dialog's Cancel.
+fn works(t: &Transformer) -> Vec<Step> {
+    let steps = t.work().expect("a work");
+    let mut ended = t.clone();
+    assert_eq!(engine(given(), &steps, &sale()), ended.cancel());
+    steps
+}
+
+#[test]
+fn no_work_leaves_the_given_army_as_it_was() {
+    let mut t = opened();
+    assert_eq!(t.work(), None);
+    // Moved there and back, or merged and split again the same: nothing.
+    t.press((GIVEN, 0));
+    t.press((HOLDING, 4));
+    t.press((HOLDING, 4));
+    t.press((GIVEN, 0));
+    assert_eq!(t.work(), None);
+    // The Skeletons held: Convert leaves them, Cancel brings them back to their slot.
+    t.press((GIVEN, 1));
+    t.press((HOLDING, 1));
+    t.convert();
+    assert_eq!(t.work(), None);
+}
+
+#[test]
+fn the_work_transforms_in_place_then_gathers_and_places() {
+    // The recorded `transformer`: the Pikemen held, the dragon swapped for them, the Skeletons
+    // moved, Convert, Cancel: the dragon a Bone Dragon at the Pikemen's slot.
+    let mut t = opened();
+    t.press((GIVEN, 0));
+    t.press((HOLDING, 0));
+    t.press((GIVEN, 2));
+    t.press((HOLDING, 0));
+    t.press((GIVEN, 1));
+    t.press((HOLDING, 1));
+    t.convert();
+    assert_eq!(
+        works(&t),
+        [Step::Transform(2), Step::Move { from: 2, to: 0 }]
+    );
+    // Move all, Convert twice (the dragon a Bone Dragon, then a Skeleton): each stack back at
+    // its own slot, the dragon's transformed twice.
+    let mut t = opened();
+    t.move_all();
+    t.convert();
+    t.convert();
+    assert_eq!(
+        works(&t),
+        [
+            Step::Transform(0),
+            Step::Transform(2),
+            Step::Transform(2),
+            Step::Transform(3)
+        ]
+    );
+    // The second Pikemen merged into the first: one move.
+    let mut t = opened();
+    t.press((GIVEN, 3));
+    t.press((GIVEN, 0));
+    assert_eq!(works(&t), [Step::Move { from: 3, to: 0 }]);
+    // Held at the dragon's index, converted: Cancel merges it into the Skeletons.
+    let mut t = opened();
+    t.press((GIVEN, 0));
+    t.press((HOLDING, 2));
+    t.convert();
+    assert_eq!(
+        works(&t),
+        [Step::Transform(0), Step::Move { from: 0, to: 1 }]
+    );
+}
+
+#[test]
+fn the_work_exchanges_two_stacks_of_one_creature_by_a_split() {
+    // The two Pikemen exchanged through the holding area: a split (a move would merge them).
+    let mut t = opened();
+    t.press((GIVEN, 0));
+    t.press((HOLDING, 6));
+    t.press((GIVEN, 3));
+    t.press((GIVEN, 0));
+    t.press((HOLDING, 6));
+    t.press((GIVEN, 3));
+    assert_eq!(t.armies[GIVEN][0], Some((0, 5)));
+    assert_eq!(
+        works(&t),
+        [Step::Split {
+            from: 3,
+            to: 0,
+            count: 5
+        }]
+    );
+    // The Pikemen made Skeletons, then exchanged with the Skeletons: a split after the
+    // transformation.
+    let mut t = opened();
+    t.press((GIVEN, 0));
+    t.press((HOLDING, 0));
+    t.convert();
+    t.press((GIVEN, 1));
+    t.press((GIVEN, 0));
+    t.press((HOLDING, 0));
+    t.press((GIVEN, 1));
+    assert_eq!(
+        works(&t),
+        [
+            Step::Transform(0),
+            Step::Split {
+                from: 1,
+                to: 0,
+                count: 9
+            }
+        ]
+    );
 }

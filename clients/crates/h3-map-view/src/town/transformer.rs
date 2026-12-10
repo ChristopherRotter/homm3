@@ -23,6 +23,11 @@
 //!   its own index when empty, else the first of the type or the first empty); Convert
 //!   ([`Transformer::convert`]) each holding stack its target, its count kept; Cancel
 //!   ([`Transformer::cancel`]) every holding stack back the same way, the given army after.
+//! - **The engine's work** (E24 M7 T6a4, design-m7 §7.40; [`Transformer::work`]): each stack keeps
+//!   the given slots its creatures came from and each given slot how often its creatures became
+//!   their target, so Cancel's given army is made of the engine's commands on the given army: the
+//!   given slots transformed in place, then the stacks gathered and moved to their slots after
+//!   Cancel (a split exchanging two stacks of one creature).
 //!
 //! The creature type's dialog (a right press, a left press on the selected slot) and the buttons'
 //! held boxes are the screen's (`super::sequence`). *Provisional* (M7's review list): the layout's
@@ -137,6 +142,32 @@ impl Sale {
     }
 }
 
+/// One of the engine's commands the dialog's work is made of (E24 M7 T6a4: [`Transformer::work`]),
+/// on the given army's slots.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Step {
+    /// The stack in the slot transformed: its creature its target (the engine's `Transform`).
+    Transform(u8),
+    /// The stack moved onto the slot: merged into the same creature, moved into an empty slot,
+    /// else swapped (the engine's army `Move`).
+    Move {
+        /// The stack's slot.
+        from: u8,
+        /// Where it goes.
+        to: u8,
+    },
+    /// Two stacks of one creature exchanged: `to` left with `count`, `from` with the other's (the
+    /// engine's army `Split`).
+    Split {
+        /// The stack's slot.
+        from: u8,
+        /// The other's.
+        to: u8,
+        /// `to`'s count after it.
+        count: u32,
+    },
+}
+
 /// What a press on a slot did.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Pressed {
@@ -159,6 +190,12 @@ pub struct Transformer {
     pub selected: Option<(usize, usize)>,
     /// The holding slots not drawn again since the opening (the constructor's blank portraits).
     fresh: [bool; SLOTS],
+    /// The given army at the opening (E24 M7 T6a4: the engine's army before the work).
+    opening: [Stack; SLOTS],
+    /// Each stack's given slots at the opening, a bit each (E24 M7 T6a4: [`Self::work`]).
+    origins: [[u8; SLOTS]; 2],
+    /// How often each given slot's creatures became their target (E24 M7 T6a4).
+    changes: [u8; SLOTS],
     sale: Sale,
     sides: [Vec<[i32; 2]>; 2],
     size: [i32; 2],
@@ -214,6 +251,12 @@ impl Transformer {
             armies: [given, [None; SLOTS]],
             selected: None,
             fresh: [true; SLOTS],
+            opening: given,
+            origins: [
+                core::array::from_fn(|k| if given[k].is_some() { 1 << k } else { 0 }),
+                [0; SLOTS],
+            ],
+            changes: [0; SLOTS],
             sale,
             sides: layout.sides.clone(),
             size: layout.portrait.size,
@@ -373,14 +416,19 @@ impl Transformer {
         };
         let source = self.armies[from_side][from];
         let target = self.armies[side][slot];
+        let moved = self.origins[from_side][from];
         match (source, target) {
             (Some((a, n)), Some((b, m))) if a == b => {
                 self.armies[side][slot] = Some((b, m + n));
                 self.armies[from_side][from] = None;
+                self.origins[side][slot] |= moved;
+                self.origins[from_side][from] = 0;
             }
             _ => {
                 self.armies[side][slot] = source;
                 self.armies[from_side][from] = target;
+                self.origins[from_side][from] = self.origins[side][slot];
+                self.origins[side][slot] = moved;
             }
         }
         // Both slots drawn again.
@@ -396,9 +444,7 @@ impl Transformer {
     /// Move all: each given stack into the holding army, every slot drawn again.
     pub fn move_all(&mut self) {
         for slot in 0..SLOTS {
-            if let Some(stack) = self.armies[GIVEN][slot] {
-                self.armies[GIVEN][slot] = place(&mut self.armies[HOLDING], slot, stack);
-            }
+            self.place(GIVEN, slot);
         }
         self.fresh = [false; SLOTS];
         self.refresh();
@@ -406,8 +452,20 @@ impl Transformer {
 
     /// Convert: each holding stack its target, its count kept.
     pub fn convert(&mut self) {
-        for stack in self.armies[HOLDING].iter_mut().flatten() {
-            stack.0 = self.sale.target(stack.0);
+        for (stack, &origins) in self.armies[HOLDING].iter_mut().zip(&self.origins[HOLDING]) {
+            let Some((creature, _)) = stack else {
+                continue;
+            };
+            let target = self.sale.target(*creature);
+            if target == *creature {
+                continue;
+            }
+            *creature = target;
+            for (k, changes) in self.changes.iter_mut().enumerate() {
+                if origins & (1 << k) != 0 {
+                    *changes += 1;
+                }
+            }
         }
         self.refresh();
     }
@@ -416,11 +474,110 @@ impl Transformer {
     #[must_use]
     pub fn cancel(&mut self) -> [Stack; SLOTS] {
         for slot in 0..SLOTS {
-            if let Some(stack) = self.armies[HOLDING][slot] {
-                self.armies[HOLDING][slot] = place(&mut self.armies[GIVEN], slot, stack);
-            }
+            self.place(HOLDING, slot);
         }
         self.armies[GIVEN]
+    }
+
+    /// The stack in `slot` of `side` placed into the other side ([`place`]), its given slots with
+    /// it; one with no room stays.
+    fn place(&mut self, side: usize, slot: usize) {
+        let Some(stack) = self.armies[side][slot] else {
+            return;
+        };
+        let other = 1 - side;
+        if let Some(to) = place(&mut self.armies[other], slot, stack) {
+            self.armies[side][slot] = None;
+            self.origins[other][to] |= core::mem::take(&mut self.origins[side][slot]);
+        }
+    }
+
+    /// The engine's work of the dialog ended by Cancel now (E24 M7 T6a4, design-m7 §7.40): the
+    /// holding army is no state of the game, so the given army's change is made of the engine's
+    /// commands on it: first each given slot's creatures transformed in place as often as they
+    /// became their target ([`Step::Transform`]: the engine's one-stack `Transform`), then the
+    /// stacks Cancel merged gathered ([`Step::Move`] onto the first of their given slots, one
+    /// creature), then each stack moved to its slot after Cancel in slot order ([`Step::Move`]: into
+    /// an empty slot or swapped with another creature's; [`Step::Split`] exchanging two stacks of
+    /// one creature, which a move would merge). None when the given army ends as it was opened (no
+    /// command; the screen takes no facts after it).
+    #[must_use]
+    pub fn work(&self) -> Option<Vec<Step>> {
+        let mut ended = self.clone();
+        let after = ended.cancel();
+        if after == self.opening {
+            return None;
+        }
+        let mut steps: Vec<Step> = (0..SLOTS)
+            .flat_map(|k| core::iter::repeat_n(Step::Transform(slot_u8(k)), self.changes[k].into()))
+            .collect();
+        // The engine's army after the transformations: each given slot's creatures of the
+        // creature of the stack they end in.
+        let mut army = self.opening;
+        for (stack, &origins) in after.iter().zip(&ended.origins[GIVEN]) {
+            let Some((creature, _)) = *stack else {
+                continue;
+            };
+            for (k, slot) in army.iter_mut().enumerate() {
+                if let Some((c, _)) = slot
+                    && origins & (1 << k) != 0
+                {
+                    *c = creature;
+                }
+            }
+        }
+        // Each stack after Cancel at one of its given slots (its own slot after Cancel where that
+        // is one, else the first), the others merged into it.
+        let mut at: [Option<usize>; SLOTS] = [None; SLOTS];
+        let mut held: [Option<usize>; SLOTS] = [None; SLOTS];
+        for (s, &origins) in ended.origins[GIVEN].iter().enumerate() {
+            let slots = (0..SLOTS).filter(|&k| origins & (1 << k) != 0);
+            let Some(first) = (origins & (1 << s) != 0)
+                .then_some(s)
+                .or_else(|| slots.clone().next())
+            else {
+                continue;
+            };
+            for k in slots.filter(|&k| k != first) {
+                steps.push(Step::Move {
+                    from: slot_u8(k),
+                    to: slot_u8(first),
+                });
+                if let (Some((_, n)), Some((_, m))) = (army[k].take(), army[first].as_mut()) {
+                    *m += n;
+                }
+            }
+            at[s] = Some(first);
+            held[first] = Some(s);
+        }
+        // Each stack to its slot: a move into an empty slot or a swap with another creature's; a
+        // split for one of the same creature (a move would merge them).
+        for s in 0..SLOTS {
+            let Some(from) = at[s].filter(|&from| from != s) else {
+                continue;
+            };
+            let ((creature, count), there) = (army[from].unwrap_or_default(), army[s]);
+            let (from_u8, to_u8) = (slot_u8(from), slot_u8(s));
+            steps.push(match there {
+                Some((c, _)) if c == creature => Step::Split {
+                    from: from_u8,
+                    to: to_u8,
+                    count,
+                },
+                _ => Step::Move {
+                    from: from_u8,
+                    to: to_u8,
+                },
+            });
+            army.swap(from, s);
+            if let Some(other) = held[s] {
+                at[other] = Some(from);
+            }
+            held[from] = held[s];
+            held[s] = Some(s);
+            at[s] = Some(s);
+        }
+        Some(steps)
     }
 
     /// The status text.
@@ -438,23 +595,25 @@ pub fn slot_ids(side: usize, slot: usize) -> [u16; 3] {
 }
 
 /// `stack` placed into `army` from the slot `from` of the other: at `from` when empty, else into
-/// the first stack of its creature, else the first empty slot; what stays behind (none when
-/// placed).
-fn place(army: &mut [Stack; SLOTS], from: usize, (creature, count): (u16, u32)) -> Stack {
+/// the first stack of its creature, else the first empty slot; the slot it went to (none: no
+/// room, it stays behind).
+fn place(army: &mut [Stack; SLOTS], from: usize, (creature, count): (u16, u32)) -> Option<usize> {
     let to = (army[from].is_none().then_some(from))
         .or_else(|| {
             army.iter()
                 .position(|s| s.is_some_and(|(c, _)| c == creature))
         })
-        .or_else(|| army.iter().position(Option::is_none));
-    let Some(to) = to else {
-        return Some((creature, count));
-    };
+        .or_else(|| army.iter().position(Option::is_none))?;
     army[to] = Some(match army[to] {
         Some((c, n)) => (c, n + count),
         None => (creature, count),
     });
-    None
+    Some(to)
+}
+
+/// A slot's index as the engine's commands name it.
+fn slot_u8(slot: usize) -> u8 {
+    u8::try_from(slot).unwrap_or(u8::MAX)
 }
 
 /// The name of `count` of `creature`: its singular for 1, else its plural.

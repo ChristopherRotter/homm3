@@ -24,9 +24,9 @@ again at its start). Branches `map-client/e24-m7-t6<part>`.
   code read, **done** (design §7.37; the log's "M7 T6a1"); **T6a2** recorded, **done** (design
   §7.38; the log's "M7 T6a2": ten town sequences); **T6a3** drawn, **done** (design §7.39; the log's
   "M7 T6a3": `town::smith`, `town::transformer`, the left click's boxes, the ten sequences exact);
-  **T6a4** in play (both windows' facts and commands through the session, the Transformer's
-  holding area mapped onto `Transform`, its creature type's dialog hosted, `town-frames --engine`
-  for its end; play games read back exact; `MCL-STUB-7` narrowed to the buildings below).
+  **T6a4** in play, **done** (taken whole by the user; design §7.40; the log's "M7 T6a4": both
+  windows through the session, the holding area as the engine's `Transform`, moves and splits,
+  `MCL-STUB-7` narrowed): **T6a done**.
 - **T6b** the Thieves' Guild's window (`GameQuery::ThievesGuild`, a Den of Thieves'
   `ThievesGuildSeen`): opened from the map's Den of Thieves; from the Tavern once M6 hosts the
   Tavern's dialog.
