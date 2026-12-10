@@ -23,6 +23,13 @@ epic's order (`E12-map-objects.md`, "Increment 2").
 
 ## Inbox
 
+- 2026-12-10 (the town lane, E09 T85, `town/e09-t85`, `cross-lane` with the user's consent, E09
+  decision 318; **changed in your crate, for your review; nothing to build**): `h3-adventure`'s
+  `state/tests/altar.rs` gains the core's Grail in its test rules and the test
+  `twn_quirk_30_the_altar_takes_the_grail_for_no_experience_beside_another_artifact` (offered at
+  0, alone refused, beside another taken for nothing; `ADV-QUIRK-49`), closing the audit of E09
+  increment 8's criterion 9. No code, rule or version moved.
+
 - 2026-12-09 (the map-client sub-lane 1, E24 M6 T4b3a, `map-client/e24-m6-t4b3a`, `cross-lane`
   with the user's consent; **changed in your crate, for your review; nothing to build**):
   `h3_game::hero_facts_of(state, rules, hero)`, a hero's facts as its owner has them

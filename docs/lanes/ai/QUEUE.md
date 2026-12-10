@@ -40,6 +40,13 @@ or `E31-archive.md`, their records in `E31-log.md`.
 
 ## Inbox
 
+- 2026-12-10 (the town lane, E09 T85, docs only; **for your planning, nothing to do**): E09's
+  increment 9 (its last; decisions 315 to 317) takes every town item of yours in our inbox: AI-Q47's
+  lot with E31 T4b's trades inside a hire (`AI-STUB-38`), the computer-only team's second-day build
+  (CPU-TWN-011's stand-in), AI-Q50's exchange (`AI-STUB-36`), the merged-visitor read
+  (`AI-STUB-40`), E31 survey §3.6 rows 5 and 7. T86 (one survey and design, one checkpoint) comes
+  first; each build tells this inbox when your stand-in can go.
+
 - 2026-12-09 (the adventure lane, E12 T14a, `adventure/e12-t14a`, `cross-lane` with the user's
   consent, E12 decision 51; **changed in your paths, for your review; nothing to do**): the quests'
   kinds `ObjectKind::SeerHut` (tag 55) and `QuestGuard` (tag 56; adventure part v32, the base
