@@ -6,7 +6,7 @@ use std::process::ExitCode;
 
 use h3_map_client::{
     army, connect, creature, gate, hall, hero, meeting, play, records, recruit, render, sequences,
-    situation, split, town, town_frames, town_window, window,
+    situation, split, thieves_window, town, town_frames, town_window, window,
 };
 
 const USAGE: &str = "\
@@ -177,6 +177,15 @@ commands:
           and the guild's spells (the original's draw) the kept part's; the window's items and
           what the press opened (the hire, a box) checked against the kept ones; the window, the
           kingdom's resource bar, the press's dialog and the map's arrow at the kept pointer.
+  thieves <kept.toml> --out <png> [--install <dir>] [--map <dir>] [--packs <dir>]
+          draws the Thieves' Guild's window (E24 M7 T6b3) at a still of the original's: the
+          still's entry in <map>/town/thieves.toml gives its situation, its opening, its hovers
+          and a point right-pressed; the guild's facts (the places, the players, the best heroes,
+          skills, tactics and creatures, the resource bar) the kept live part's
+          (clients/map/town/kept/thieves-<id>.toml), the own best hero's screen and best
+          creature's dialog from the situation begun by the engine; the window's items and what
+          the press opened checked against the kept ones; the window, the kingdom's resource bar,
+          the press's box or dialog held and the map's arrow at the kept pointer (none held).
   town-frames <id> --out <dir> [--install <dir>] [--map <dir>]
           replays a town sequence (<map>/town/sequences.toml, E24 M7 T2c1) without the original:
           its kept live part (<map>/town/timelines/<id>-live.toml) and situation give the town,
@@ -368,6 +377,15 @@ fn main() -> ExitCode {
             };
             match town_window::Options::parse(kind, rest) {
                 Ok(options) => town_window::run(&options),
+                Err(message) => {
+                    eprintln!("{message}");
+                    ExitCode::from(2)
+                }
+            }
+        }
+        Some((command, rest)) if command == "thieves" => {
+            match thieves_window::Options::parse(rest) {
+                Ok(options) => thieves_window::run(&options),
                 Err(message) => {
                     eprintln!("{message}");
                     ExitCode::from(2)

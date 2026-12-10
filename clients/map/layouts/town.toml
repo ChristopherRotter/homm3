@@ -1042,3 +1042,263 @@ font = "smalfont.fnt"
 font_palette = "game.pal"
 colour = 1
 align = 1
+
+# The Thieves' Guild's window (E24 M7 T6b3; docs/epics/E24-design-m7.md §7.41, §7.43:
+# `thieves_guild_new` 0x5C8190, `thieves_guild_fill` 0x5DDA10), 800 x 600 at (0, 0): its items in
+# the constructor's order (the strips' frames, the columns' pictures and texts, what shows by the
+# players and the level are h3_map_view::town::thieves's), then per column the fill's (the first
+# column's; each next one `step` across, its id plus the column; the fill's id -1 items under ids
+# of the client's own, 3100 on), the flags' DEF, size, first corner and steps (a place across, a
+# row down) and their places in a place by the run's size (the fill's tables 0x5DDA50 to
+# 0x5DDD52). The kingdom's resource bar is `[kingdom_bar]`.
+[thieves]
+place = [0, 0]
+step = 66
+columns = ["PRRed.pcx", "PRBlue.pcx", "PRTan.pcx", "PRGreen.pcx", "PROrange.pcx", "PRPurple.pcx", "PRTeal.pcx", "PRRose.pcx"]
+flag = "itgflags.def"
+flag_size = [15, 20]
+flag_at = [259, 40]
+flag_step = [66, 32]
+runs = [
+    [[18, 1]],
+    [[12, 1], [24, 1]],
+    [[6, 1], [18, 1], [30, 1]],
+    [[0, 1], [12, 1], [24, 1], [36, 1]],
+    [[0, 1], [12, 1], [24, 1], [36, 1], [18, 5]],
+    [[0, 1], [12, 1], [24, 1], [36, 1], [18, 5], [30, 5]],
+    [[0, 1], [12, 1], [24, 1], [36, 1], [6, 5], [18, 5], [30, 5]],
+    [[0, 1], [12, 1], [24, 1], [36, 1], [6, 5], [18, 5], [30, 5], [42, 5]],
+]
+
+[[thieves.items]]
+kind = "picture"
+id = 0
+picture = "TPRank.pcx"
+at = [0, 0]
+size = [800, 600]
+
+[[thieves.items]]
+kind = "def"
+id = 700
+def = "PRStrips.def"
+at = [317, 7]
+size = [66, 540]
+frame = 0
+repeat = { count = [7, 1], step = [66, 0] }
+
+[[thieves.items]]
+kind = "picture"
+id = 900
+picture = "PRRed.pcx"
+at = [253, 334]
+size = [62, 109]
+
+[[thieves.items]]
+kind = "picture"
+id = 901
+picture = "PRRed.pcx"
+at = [319, 334]
+size = [62, 109]
+
+[[thieves.items]]
+kind = "picture"
+id = 902
+picture = "PRRed.pcx"
+at = [385, 334]
+size = [62, 109]
+
+[[thieves.items]]
+kind = "picture"
+id = 903
+picture = "PRRed.pcx"
+at = [451, 334]
+size = [62, 109]
+
+[[thieves.items]]
+kind = "picture"
+id = 904
+picture = "PRRed.pcx"
+at = [517, 334]
+size = [62, 109]
+
+[[thieves.items]]
+kind = "picture"
+id = 905
+picture = "PRRed.pcx"
+at = [583, 334]
+size = [62, 109]
+
+[[thieves.items]]
+kind = "picture"
+id = 906
+picture = "PRRed.pcx"
+at = [649, 334]
+size = [62, 109]
+
+[[thieves.items]]
+kind = "picture"
+id = 907
+picture = "PRRed.pcx"
+at = [715, 334]
+size = [62, 109]
+
+[[thieves.items]]
+kind = "label"
+id = 800
+at = [253, 12]
+size = [62, 30]
+font = "bigfont.fnt"
+font_palette = "game.pal"
+colour = 7
+align = 1
+repeat = { count = [8, 1], step = [66, 0] }
+
+[[thieves.items]]
+kind = "label"
+id = 604
+at = [26, 42]
+size = [224, 30]
+font = "medfont.fnt"
+font_palette = "game.pal"
+colour = 7
+align = 1
+repeat = { count = [1, 8], step = [0, 32] }
+
+[[thieves.items]]
+kind = "label"
+id = 612
+at = [26, 299]
+size = [224, 30]
+font = "medfont.fnt"
+font_palette = "game.pal"
+colour = 7
+align = 1
+
+[[thieves.items]]
+kind = "label"
+id = 620
+at = [26, 392]
+size = [224, 30]
+font = "medfont.fnt"
+font_palette = "game.pal"
+colour = 7
+align = 1
+
+[[thieves.items]]
+kind = "label"
+id = 621
+at = [26, 450]
+size = [224, 30]
+font = "medfont.fnt"
+font_palette = "game.pal"
+colour = 7
+align = 1
+
+[[thieves.items]]
+kind = "label"
+id = 622
+at = [26, 500]
+size = [224, 30]
+font = "medfont.fnt"
+font_palette = "game.pal"
+colour = 7
+align = 1
+
+[[thieves.items]]
+kind = "picture"
+id = 40
+picture = "TStatBar.pcx"
+at = [9, 556]
+size = [734, 18]
+
+[[thieves.items]]
+kind = "label"
+id = 41
+at = [9, 556]
+size = [734, 18]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 1
+
+[[thieves.items]]
+kind = "button"
+id = 30720
+def = "TPMage1.def"
+at = [747, 556]
+size = [48, 40]
+
+[[thieves.column]]
+kind = "picture"
+id = 750
+picture = ""
+at = [260, 360]
+size = [48, 32]
+
+[[thieves.column]]
+kind = "label"
+id = 3100
+at = [258, 396]
+size = [53, 44]
+font = "tiny.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 0
+
+[[thieves.column]]
+kind = "label"
+id = 1
+at = [258, 396]
+size = [53, 20]
+font = "tiny.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 2
+
+[[thieves.column]]
+kind = "label"
+id = 10
+at = [258, 407]
+size = [53, 20]
+font = "tiny.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 2
+
+[[thieves.column]]
+kind = "label"
+id = 20
+at = [258, 418]
+size = [53, 20]
+font = "tiny.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 2
+
+[[thieves.column]]
+kind = "label"
+id = 30
+at = [258, 429]
+size = [53, 20]
+font = "tiny.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 2
+
+[[thieves.column]]
+kind = "label"
+id = 3110
+at = [251, 452]
+size = [66, 20]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 1
+
+[[thieves.column]]
+kind = "def"
+id = 850
+def = "twcrport.def"
+at = [255, 478]
+size = [58, 64]
+frame = 0

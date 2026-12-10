@@ -1723,6 +1723,67 @@ original = [
     { form = "cancel", at = "HELP:592:1" },
 ]
 
+# The Thieves' Guild's window (E24 M7 T6b3, `thieves_guild_new` 0x5C8190 and `thieves_guild_fill`
+# 0x5DDA10; docs/epics/E24-design-m7.md §7.41, §7.43): the columns' headers, the rows' and the
+# parts' names (JKTEXT's records 16 to 35, `dialog_static_texts_set` kind 14), a column's skills'
+# names (GENRLTXT 185), its tactic line (ArrayTxt 169 to 172 by the player's `ai_type`) and Exit's
+# hover (GENRLTXT 601, `thieves_guild_hint` 0x5C9710).
+[[key]]
+id = "map.town.thieves-column"
+contexts = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth"]
+original = [
+    { form = "first", at = "JKTEXT:16" },
+    { form = "second", at = "JKTEXT:17" },
+    { form = "third", at = "JKTEXT:18" },
+    { form = "fourth", at = "JKTEXT:19" },
+    { form = "fifth", at = "JKTEXT:20" },
+    { form = "sixth", at = "JKTEXT:21" },
+    { form = "seventh", at = "JKTEXT:22" },
+    { form = "eighth", at = "JKTEXT:23" },
+]
+
+[[key]]
+id = "map.town.thieves-row"
+contexts = ["towns", "heroes", "gold", "common", "rare", "obelisks", "artifacts", "army", "income"]
+original = [
+    { form = "towns", at = "JKTEXT:24" },
+    { form = "heroes", at = "JKTEXT:25" },
+    { form = "gold", at = "JKTEXT:26" },
+    { form = "common", at = "JKTEXT:27" },
+    { form = "rare", at = "JKTEXT:28" },
+    { form = "obelisks", at = "JKTEXT:29" },
+    { form = "artifacts", at = "JKTEXT:30" },
+    { form = "army", at = "JKTEXT:31" },
+    { form = "income", at = "JKTEXT:32" },
+]
+
+[[key]]
+id = "map.town.thieves-part"
+contexts = ["hero", "personality", "creature"]
+original = [
+    { form = "hero", at = "JKTEXT:33" },
+    { form = "personality", at = "JKTEXT:34" },
+    { form = "creature", at = "JKTEXT:35" },
+]
+
+[[key]]
+id = "map.town.thieves-skills"
+original = [{ at = "GENRLTXT:185" }]
+
+[[key]]
+id = "map.town.thieves-tactic"
+contexts = ["warrior", "builder", "explorer", "human"]
+original = [
+    { form = "warrior", at = "ARRAYTXT:169" },
+    { form = "builder", at = "ARRAYTXT:170" },
+    { form = "explorer", at = "ARRAYTXT:171" },
+    { form = "human", at = "ARRAYTXT:172" },
+]
+
+[[key]]
+id = "map.town.thieves-exit"
+original = [{ at = "GENRLTXT:601" }]
+
 # A dwelling's name (`town_building_name` 0x4610E0: the hall's slots, the build dialog's title) and
 # its description (`town_building_description` 0x5D2A40 from 30: the build dialog's) by
 # `<faction>-<building>`: DWELLING.TXT's record 14 x faction + building - 30, its fields 0 and 1.

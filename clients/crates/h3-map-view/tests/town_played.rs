@@ -540,6 +540,53 @@ fn a_towns_own_garrison_shows_in_the_creature_dialog() {
     assert!(creature::of(&sources, &unknown, at, true, (true, None)).is_none());
 }
 
+/// The army the Thieves' Guild copied (E24 M7 T6b3): a town's garrison's or a hero's stack with
+/// neither a hero nor a town passed, the numbers the creature's own as the group's.
+#[test]
+fn a_copied_army_shows_in_the_creature_dialog() {
+    let (_, view) = game();
+    let identity = MapIdentity {
+        content_hash: WireU64(0),
+        import_version: MAP_IMPORT_VERSION,
+    };
+    let manifest = manifest(rules(), identity);
+    let catalogue = texts();
+    let sources = creature::Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: battle(),
+        catalogue: &catalogue,
+    };
+    let town = (view.towns.iter())
+        .find(|t| t.garrison.army.as_ref().is_some_and(|a| !a.is_empty()))
+        .unwrap()
+        .town;
+    let at = At {
+        whose: Whose::CopiedGarrison(town),
+        slot: 0,
+    };
+    let garrison = At {
+        whose: Whose::Garrison(town),
+        slot: 0,
+    };
+    let stats = creature::of(&sources, &view, at, false, (false, None)).unwrap();
+    assert_eq!(stats.count, 50);
+    assert_eq!(at.slot(), garrison.slot());
+    let hero = view.hero_list[0];
+    let at = At {
+        whose: Whose::CopiedHero(hero),
+        slot: 0,
+    };
+    let own = At {
+        whose: Whose::Hero(hero),
+        slot: 0,
+    };
+    let copied = creature::of(&sources, &view, at, false, (false, None)).unwrap();
+    let held = creature::of(&sources, &view, own, false, (false, None)).unwrap();
+    assert_eq!((copied.count, copied.name), (held.count, held.name));
+    assert_eq!(at.slot(), own.slot());
+}
+
 /// Red's Castle; Blue's Rampart with a garrison, Red's hero on its entrance; Red and Blue one
 /// team (the map's teams).
 const ALLIED: &str = r#"

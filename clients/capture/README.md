@@ -2173,7 +2173,16 @@ x, y, width, height]` with each picture's DEF or PCX name, the hovers, the press
 its items `over`, the pointer). The digest against the entry's: `ok`, `CHANGED`, `new`; as
 recorded or new the live part is kept as `map/town/kept/thieves-<id>.toml`. A new still is
 recorded twice, the second run `ok` (the first run's digest written into the set by hand). Ours
-draws them from T6b3 on.
+draws each since T6b3 (design §7.43): `h3-map-view thieves map/town/kept/thieves-<id>.toml --out
+<png>` takes the guild's facts from the kept part (the places, the players, the parts, the level by
+the rows shown, the resource bar's amounts and date), plays the hovers and the right press (no
+hover after it: the harness moves the pointer with the button held), opens what the press shows
+(a skill's description held; the own best hero's screen and best creature's dialog from the
+situation begun by the engine, the hero's experience the kept screen's), checks the window's items
+in their order and the bar's and the press's by id against the kept ones and draws the screen (the
+map's arrow at the kept pointer, none while a press is held); `drawn` (`drawn_windows`) runs every
+still so as `thieves-<id>` (`drawn --only thieves-<id>` for one), against the kept digest
+(`exact`) and `town/kept/drawn.txt` (`same`); seconds a still, no Wine.
 
 **The town screen's sequences** (E24 M7 T1b2a, `map-client-sub2`; `docs/epics/E24-design-m7.md`
 §7.13): from `clients/`, after `cargo build --release -p h3-map-client`,
