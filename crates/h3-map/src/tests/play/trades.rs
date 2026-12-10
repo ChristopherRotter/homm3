@@ -11,7 +11,8 @@
 //! [`the_plans_trade_and_use_the_services`] counts what the games meet.
 
 use super::*;
-use h3_adventure::MarketScreen;
+use h3_adventure::{MarketScreen, Trader};
+use h3_content::ORIGINAL_COMPUTER_SLIPS;
 use h3_game::{
     ALTAR_SLOTS, AltarAnswer, AltarPlaces, HillFortAnswer, HillFortState, MarketAnswer,
     MarketPlace, MarketVisit,
@@ -571,7 +572,17 @@ pub(super) fn trade_moves(
                 let Some(lot) = offer.map(|o| o.lot) else {
                     return Default::default();
                 };
-                let amount = u64::from(lots) * u64::from(lot.take);
+                // E09 T89b2 (TWN-MKT-006): a computer seat's town window gains the original
+                // computer's gain (T-47's sales one short), read here from the seat, the flag
+                // and the place; the view's lots are already the window's trader's.
+                let slips = rules.core().quirks().is_enabled(ORIGINAL_COMPUTER_SLIPS);
+                let town = matches!(view.place, MarketSeen::Town(_));
+                let trader = if slips && town && before.human(player) == Some(false) {
+                    Trader::Computer
+                } else {
+                    Trader::Human
+                };
+                let amount = trader.gain(lot, lots);
                 let gain = gained(held(before, player, take), amount);
                 (vec![(give, lots * lot.give)], vec![(player, take, gain)])
             }

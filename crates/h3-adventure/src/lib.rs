@@ -74,7 +74,7 @@ pub use command::{
     Pick, PrisonVisit, QuestText, ServiceVisit, ShipyardBlock, Sink, UniversityPlace,
     UniversityVisit, Viewers,
 };
-pub use market::{Lot, MarketParams, MarketParamsError};
+pub use market::{Lot, MarketParams, MarketParamsError, Trader};
 pub use movement::{day_points, diagonal_cost, land_table_points, native_terrain, sea_day_points};
 pub use observe::{
     AdventureObservation, AdventureReveal, BoatView, GarrisonHeroView, GuardsView, HeroView, Known,

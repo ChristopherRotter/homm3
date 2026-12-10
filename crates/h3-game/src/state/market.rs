@@ -51,7 +51,9 @@ impl GameState {
     /// - a trade (ADV-MKT-003): the lot ([`h3_adventure::AdventureState::trade_lot`]), the lots
     ///   from 1 to what the treasury holds of the given divided by the lot's given, then the
     ///   given paid (`ResourcePaid`) and the wanted gained (`ResourceGained`, saturating,
-    ///   GAM-RES-001; the product in 64 bits);
+    ///   GAM-RES-001; the product in 64 bits; since E09 T89b2 the window's trader's gain,
+    ///   `h3_adventure::Trader::gain`: the original computer's sale for the cost resource one
+    ///   short at times, TWN-MKT-006, T-47);
     /// - a transfer (ADV-MKT-004): the screen
     ///   ([`h3_adventure::AdventureState::check_screen`]), the recipient another player of the
     ///   game not defeated (since E10 T4 a defeated one leaves the recipients, GAM-END-003:
@@ -92,10 +94,12 @@ impl GameState {
         let window = self.market_window(rules, player, visit);
         match answer {
             MarketAnswer::Trade { give, take, lots } => {
-                let lot = window
+                let (lot, trader) = window
                     .and_then(|w| {
-                        self.adventure
-                            .trade_lot(rules.adventure(), &w, (give, take))
+                        let lot = self
+                            .adventure
+                            .trade_lot(rules.adventure(), &w, (give, take));
+                        lot.map(|lot| (lot, w.trader))
                     })
                     .map_err(refused)?;
                 // A lot gives at least one (ADV-MKT-002), so the most is the held amount at most.
@@ -103,7 +107,7 @@ impl GameState {
                 if lots == 0 || lots > most {
                     return Err(refused(MarketError::Amount(lots)));
                 }
-                let gained = u64::from(lots) * u64::from(lot.take);
+                let gained = trader.gain(lot, lots);
                 self.pay_price(player, &[(give, lots * lot.give)], sink);
                 let gained = u32::try_from(gained).unwrap_or(u32::MAX);
                 self.gain(player, &[(take, gained)], sink);
@@ -207,8 +211,9 @@ impl GameState {
     /// would list in it (E09 T58a2, the town epic's design note §104, §115; ADR-0017 point 6: the
     /// listing's `TownCommand::Market` where the window opens and offers a legal answer,
     /// `crate::town::market::listed`): a trade whose lot the treasury pays, asked first and alone
-    /// ([`Self::pays_a_lot`] at the window's count: no list built, no lot's arithmetic; the
-    /// listing asks it of every owned town whose window opens, `bench-check`'s `legal-towns-36`);
+    /// ([`Self::pays_a_lot`] at the window's count and, since E09 T89b2, its trader's lots: no
+    /// list built, no lot's arithmetic; the listing asks it of every owned town whose window
+    /// opens, `bench-check`'s `legal-towns-36`);
     /// without one and with a hero, the window's sales, purchases and (E09 T58b) artifact sales as
     /// [`Self::market_answers`] gives them.
     pub(crate) fn offers_an_answer(
@@ -219,7 +224,7 @@ impl GameState {
     ) -> bool {
         let trade = window.shows(MarketScreen::Trade)
             && self.pays_a_lot(rules, player, |rates, give| {
-                rates.cheapest_lot(window.count, give)
+                rates.trader_cheapest_lot(window.trader, window.count, give)
             });
         trade
             || (window.visit.hero.is_some()
@@ -227,8 +232,9 @@ impl GameState {
     }
 
     /// Whether `player`'s treasury holds, of a resource of the core, at least the least of it
-    /// `least` gives a lot of a trade (E09 T58a2: [`MarketParams::cheapest_lot`] at a count, or
-    /// [`MarketParams::cheapest_at_every_count`]): [`Self::market_answers`] lists a trade of that
+    /// `least` gives a lot of a trade (E09 T58a2: [`MarketParams::trader_cheapest_lot`] at a
+    /// count, or [`MarketParams::trader_cheapest_at_every_count`], of the window's trader since
+    /// E09 T89b2): [`Self::market_answers`] lists a trade of that
     /// resource for another; none without the market parameters.
     pub(crate) fn pays_a_lot(
         &self,

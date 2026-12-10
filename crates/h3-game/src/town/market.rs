@@ -6,12 +6,15 @@
 //! the adventure's checks (`h3_adventure`'s `state/markets.rs`) the rest: E08's trades, transfer
 //! and creature sale at the trader's count (TWN-MKT-003), the Artifact Merchants' stock for the
 //! purchase (TWN-MKT-004, `AdventureState::merchants_stock`) and since E09 T58b the window's
-//! hero's artifacts for the sale (TWN-MKT-005).
+//! hero's artifacts for the sale (TWN-MKT-005). Since E09 T89b2 the window's trader
+//! ([`trader`]): a computer player's trades and merchants' purchases at the original computer's
+//! own lot, gain and price (TWN-MKT-006, `TWN-QUIRK-38`).
 
 use h3_adventure::{
     HeroOnMap, MarketError, MarketParams, MarketPlace, MarketScreen, MarketVisit, MarketWindow,
+    Trader,
 };
-use h3_content::VISITOR_ONLY_TRADES;
+use h3_content::{ORIGINAL_COMPUTER_SLIPS, VISITOR_ONLY_TRADES};
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_towns::{TownCommandError, TownMarket};
 
@@ -188,8 +191,10 @@ pub(crate) fn listed(
         return false;
     };
     // A trade's lot the treasury pays at every count: listed without the count (every town's
-    // window shows the trades).
-    if state.pays_a_lot(rules, player, MarketParams::cheapest_at_every_count) {
+    // window shows the trades). E09 T89b2: the trader's lots.
+    let trader = trader(state, rules, player);
+    let pays = |rates: &MarketParams, give| rates.trader_cheapest_at_every_count(trader, give);
+    if state.pays_a_lot(rules, player, pays) {
         return true;
     }
     let count = *counted.get_or_insert_with(|| count(state, rules, player));
@@ -200,6 +205,7 @@ pub(crate) fn listed(
         },
         screens: screens(offer),
         count,
+        trader,
     };
     state.offers_an_answer(rules, player, &window)
 }
@@ -212,11 +218,12 @@ fn screens(offer: TownMarket) -> &'static [MarketScreen] {
 /// The window of `player`'s open market `visit` at `town` (TWN-MKT-001 to -005; design §103,
 /// §104): the screens [`h3_towns::check_market`] allows with the visit's hero (the trades and the
 /// transfer, with a hero the merchants' purchase and sale and the guild's sale where their
-/// building stands; [`SCREENS`]' order) and the trader's count ([`count`]). The town cannot
+/// building stands; [`SCREENS`]' order), the trader's count ([`count`]) and since E09 T89b2 the
+/// trader ([`trader`], TWN-MKT-006). The town cannot
 /// change while the window is open (a decision refuses every other command), so
 /// [`MarketError::Visit`] for a town the store lost or a window it no longer opens is defensive
 /// only.
-// rule: TWN-MKT-001, TWN-MKT-002
+// rule: TWN-MKT-001, TWN-MKT-002, TWN-MKT-006
 pub(crate) fn window<'r>(
     state: &GameState,
     rules: &'r GameRuleset,
@@ -231,8 +238,26 @@ pub(crate) fn window<'r>(
             visit: *visit,
             screens: screens(offer),
             count: count(state, rules, player),
+            trader: trader(state, rules, player),
         })
         .ok_or(MarketError::Visit)
+}
+
+/// Who `player` trades as at a town's window (TWN-MKT-006; E09 T89b2, design §165): the original
+/// computer ([`Trader::Computer`]: its lot, its gain on a sale for the cost resource, its
+/// merchants' price; `TWN-QUIRK-38`) when `player`'s setup is not human ([`GameState::human`])
+/// and AI-QUIRK-1's `quirk.computer.original_ai_slips` is on (`faithful`; decision 323: no flag of
+/// its own); else the human ([`Trader::Human`], ADV-MKT-002). Read at every window and listing,
+/// never kept: the trades are the town's window's only (a map market's window is the human's,
+/// the adventure lane's call).
+// rule: TWN-MKT-006
+pub(crate) fn trader(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Trader {
+    let slips = rules.core().quirks().is_enabled(ORIGINAL_COMPUTER_SLIPS);
+    if slips && state.human(player) == Some(false) {
+        Trader::Computer
+    } else {
+        Trader::Human
+    }
 }
 
 /// The Marketplaces `player` trades as (TWN-MKT-001; design §103, D-70, TD-29): its own towns with

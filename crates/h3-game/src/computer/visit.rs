@@ -43,6 +43,7 @@ mod tests;
 use alloc::vec;
 use alloc::vec::Vec;
 
+use h3_adventure::Trader;
 use h3_content::{ArtifactTypeId, MAX_HERO_SKILLS, ResourceId, SkillId, SpellId};
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_heroes::{ArtifactInstance, computer_skill_value, computer_takes_new_skill};
@@ -471,10 +472,11 @@ impl Visit {
         let standing = merchants_of(ctx.rules, record).is_some_and(|b| record.built().contains(b));
         let entries = merchants_entries(state);
         let count = crate::town::market::count(state, ctx.rules, ctx.player);
+        let trader = crate::town::market::trader(state, ctx.rules, ctx.player);
         let next = if full || !standing {
             None
         } else {
-            chosen(Buyer::of(ctx), (&entries, count))
+            chosen(Buyer::of(ctx), (&entries, count, trader))
         };
         // stub: AI-STUB-37
         if let Some((entry, pay)) = next {
@@ -710,16 +712,17 @@ fn machines(state: &GameState) -> Stage {
     }
 }
 
-/// The price the computer pays for `artifact` at a market of `count` Marketplaces, as a human
-/// (`ai_artifact_market_price` 0x524550's choice on the human's prices, `MarketParams::
-/// artifact_price`, ADV-MKT-002; survey §5.3 row 7: the computer's own is one unit less at most,
-/// the town lane's to build; CPU-TWN-023): in gold (the market's cost resource) its price; then,
-/// for each other resource in order whose price the treasury `stock` holds, that one when its
-/// weighed worth is not above the cheapest so far (the later on ties). None without a price in
-/// gold (no market parameters, no cost).
+/// The price the computer pays for `artifact` at a market of `count` Marketplaces as `trader`
+/// (`ai_artifact_market_price` 0x524550's choice; CPU-TWN-023): the window's trader's prices
+/// (`MarketParams::trader_artifact_price`: since E09 T89b2 a town's merchants give a computer
+/// player the original computer's own, one unit less at most, TWN-MKT-006; a Black Market's
+/// window the human's, ADV-MKT-002): in gold (the market's cost resource) its price; then, for
+/// each other resource in order whose price the treasury `stock` holds, that one when its weighed
+/// worth is not above the cheapest so far (the later on ties). None without a price in gold (no
+/// market parameters, no cost).
 fn price(
     rules: &crate::GameRuleset,
-    (artifact, count): (ArtifactTypeId, u8),
+    (artifact, count, trader): (ArtifactTypeId, u8, Trader),
     (stock, weights): (&[i32], &[SignedX87]),
 ) -> Option<(i32, ResourceId)> {
     rules.adventure().params().market().and_then(|market| {
@@ -731,7 +734,7 @@ fn price(
             .map_or(0, |&(_, c)| c);
         let in_ = |resource: ResourceId| {
             market
-                .artifact_price(count, cost, resource)
+                .trader_artifact_price(trader, count, cost, resource)
                 .map(|p| i32::try_from(p).unwrap_or(i32::MAX))
         };
         let weight = |resource: ResourceId| {
@@ -784,9 +787,9 @@ impl<'b> Buyer<'b> {
     }
 }
 
-/// A stock's entries, each its index and its artifact (none: sold or empty), and the count of
-/// Marketplaces its prices are at.
-pub(super) type Stock<'s> = (&'s [(u8, Option<ArtifactTypeId>)], u8);
+/// A stock's entries, each its index and its artifact (none: sold or empty), the count of
+/// Marketplaces its prices are at and (E09 T89b2) the window's trader.
+pub(super) type Stock<'s> = (&'s [(u8, Option<ArtifactTypeId>)], u8, Trader);
 
 /// The Artifact Merchants' entries (`h3_adventure::AdventureState::merchants_stock`) by index.
 fn merchants_entries(state: &GameState) -> Vec<(u8, Option<ArtifactTypeId>)> {
@@ -800,7 +803,10 @@ fn merchants_entries(state: &GameState) -> Vec<(u8, Option<ArtifactTypeId>)> {
 /// stock's count (the trader's, the market's); the
 /// net its value to the player (`ai_artifact_value_to_player` 0x433AA0, [`artifacts::value_to_player`])
 /// less the price at its resource's weight, truncated; none for an entry sold or without a price.
-fn nets(buyer: Buyer<'_>, (entries, count): Stock<'_>) -> Vec<(u8, (i32, ResourceId), i32)> {
+fn nets(
+    buyer: Buyer<'_>,
+    (entries, count, trader): Stock<'_>,
+) -> Vec<(u8, (i32, ResourceId), i32)> {
     let Buyer {
         state,
         rules,
@@ -814,7 +820,7 @@ fn nets(buyer: Buyer<'_>, (entries, count): Stock<'_>) -> Vec<(u8, (i32, Resourc
         .iter()
         .filter_map(|&(entry, artifact)| {
             let artifact = artifact?;
-            let (amount, resource) = price(rules, (artifact, count), (&stock, &weights))?;
+            let (amount, resource) = price(rules, (artifact, count, trader), (&stock, &weights))?;
             let value = artifacts::value_to_player(&heroes, ArtifactInstance::from(artifact));
             let weight = weights
                 .get(resource.index())
@@ -833,7 +839,8 @@ fn nets(buyer: Buyer<'_>, (entries, count): Stock<'_>) -> Vec<(u8, (i32, Resourc
 fn worth(ctx: &Ctx<'_>, left: &[i32]) -> i32 {
     let entries = merchants_entries(ctx.state);
     let count = crate::town::market::count(ctx.state, ctx.rules, ctx.player);
-    nets(Buyer::of(ctx), (&entries, count))
+    let trader = crate::town::market::trader(ctx.state, ctx.rules, ctx.player);
+    nets(Buyer::of(ctx), (&entries, count, trader))
         .into_iter()
         .filter(|&(_, (amount, resource), _)| {
             amount <= left.get(resource.index()).copied().unwrap_or(0)
