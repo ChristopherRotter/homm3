@@ -2142,6 +2142,39 @@ book's offer over the town screen) is drawn by the town sequence of its situatio
 (`town_open` stops at the first frame step: that sequence replayed with its first click alone at
 251 ms, the default cursor at the kept pointer).
 
+**The Thieves' Guild's stills** (E24 M7 T6b2, `map-client-sub2`; `docs/epics/E24-design-m7.md`
+§7.41, §7.42): from `clients/`, after `cargo build --release -p h3-map-client`,
+
+```
+python3 capture/h3map.py thieves [--only <id>] [--out <dir>] [--keep]   # clients/map/town/thieves.toml
+```
+
+A still (`map/town/thieves.toml`: its id, a situation of `map/town/situations/`, `opens` and
+`seed`; a Den's `step`, a Tavern's `town`; `hovers`, `press`, `right`, `press_opens`, `pointer`;
+`check_thieves_entry` refuses the rest) is staged with its seed (**the computers' tactics are the
+new game's draws**, so every still has one) and the window opened: `opens = "den"` steps Red's one
+hero by its arrow onto the Den of Thieves (its entrance is its anchor) and closes ADVEVENT 142's
+box by Enter (the window at 99: every row and part); `opens = "tavern"` opens Red's town at `town`
+as a town still, clicks its Tavern where the hover names it (`h3adv.hovered_point`) and the tavern
+dialog's button 11 (the window at Red's Taverns' count; the tavern dialog is M6's, so the window
+alone is compared). The clock frozen once it shows (the window's own screen kind `thieves`,
+`h3adv.THIEVES_VTABLE`; the Mage Guild's window keeps `guild`), the guild is read as it shows
+(`h3adv.guild_state`: each row's places with their flags' colours **in the dialog's item order,
+the reverse of their drawing**, the columns' colours, each column's best hero type, skills, tactic
+label and best creature) with the players in the game (game +0x1F636), each point of `hovers`
+read (the status item 41; `thieves_label`: `h3lod.label`'s `hall = "services"`), `press` given
+(`right`: held until after the dump) and what it opened kept (`pressed`, checked against
+`press_opens`: `thieves` nothing, `message` a skill's description, `hero` the own best hero's
+screen held, `creature` the own best creature's dialog held). The pointer then at `pointer`, else
+the park (400, 590) over the window's resource bar (its hover empty), the screen dumped
+(`thieves.xwd`), checked unchanged, and the live part written (`thieves.toml`, numbers and labels
+only: the viewer, the players, the guild, the window's items `[id, state, frame, picture, label,
+x, y, width, height]` with each picture's DEF or PCX name, the hovers, the press's `over_kind` and
+its items `over`, the pointer). The digest against the entry's: `ok`, `CHANGED`, `new`; as
+recorded or new the live part is kept as `map/town/kept/thieves-<id>.toml`. A new still is
+recorded twice, the second run `ok` (the first run's digest written into the set by hand). Ours
+draws them from T6b3 on.
+
 **The town screen's sequences** (E24 M7 T1b2a, `map-client-sub2`; `docs/epics/E24-design-m7.md`
 §7.13): from `clients/`, after `cargo build --release -p h3-map-client`,
 

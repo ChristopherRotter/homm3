@@ -26,11 +26,11 @@ added to the engine's view (the adventure and server lanes'). Each window replac
 - **The cut** (the user, 2026-12-10, the six offered; each may be cut again at its start):
   - **T5a** the book moved into `h3-ui` (`h3_ui::book`, `BookLayout::checked`; the battle's
     draws its own free functions): **done** 2026-12-10 (the log's "M6 T5a").
-  - **T5b** the book's facts in the engine's view: each spell in an own hero's book (scrolls and
-    tomes counted, as the original's book lists them) with its mastery and cost on its ground
-    (`h3_heroes::map_spells`); `cross-lane` (the T0 consent), a protocol version, the adventure
-    and server lanes' inboxes told. **Next.**
-  - **T5c** the book on the map drawn, recorded and compared: opened from the cast button
+  - **T5b** the book's facts in the engine's view: **done** 2026-12-10 (the user's choice: a
+    query asked as the book opens, `GameQuery::Book`, protocol v135;
+    `h3_game::GameState::book_spells`, GAM-SPL-002; the log's "M6 T5b").
+  - **T5c** the book on the map drawn, recorded and compared (**next**; its facts asked with
+    `GameQuery::Book` through the `Host` seam): opened from the cast button
     (`adventure_cast_open` 0x41C2F0) and the hero screen's Spell Book (`MCL-STUB-104` lifted);
     the adventure bookmark first; its boxes (a spell above the points, a combat spell on the map,
     the right button's descriptions); its keys in the map's table.
@@ -46,7 +46,7 @@ added to the engine's view (the adventure and server lanes'). Each window replac
     targets), the information spells' notice under a stub, a window game.
 - **Acceptance:** the book and every adventure spell the engine casts played through it; their
   recordings exact.
-- **Depends on:** T3 (done). **Status:** in progress (T5a done; next T5b).
+- **Depends on:** T3 (done). **Status:** in progress (T5a, T5b done; next T5c).
 
 ### E24 M6 T6 — the other visit windows
 

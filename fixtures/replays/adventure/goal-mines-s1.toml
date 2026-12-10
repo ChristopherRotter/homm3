@@ -35,7 +35,7 @@ checkpoint_every = 5
 [map]
 path = "fixtures/maps/e10-goal-mines-36.h3m"
 hash = "0x15ce174865194ffb"
-import_version = 37
+import_version = 38
 
 [result]
 day = 1

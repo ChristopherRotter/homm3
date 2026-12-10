@@ -117,6 +117,8 @@ static COMMANDS: LazyLock<Vec<Vec<u8>>> = LazyLock::new(|| {
 /// the replay's map, and a battle's question of every kind.
 static QUERIES: LazyLock<Vec<Vec<u8>>> = LazyLock::new(|| {
     let heroes = (0..24).map(|hero| GameQuery::Moves { hero });
+    // E24 M6 T5b (v135): every hero's book.
+    let books = (0..24).map(|hero| GameQuery::Book { hero });
     let towns = (0..8).map(|town| GameQuery::TownOffer { town });
     let target = Target::Stack { stack: 3 };
     let battle = [
@@ -128,6 +130,7 @@ static QUERIES: LazyLock<Vec<Vec<u8>>> = LazyLock::new(|| {
     heroes
         .chain(towns)
         .chain(battle)
+        .chain(books)
         .map(|q| encode(&q))
         .collect()
 });
@@ -166,7 +169,8 @@ fn arb_value_mutation() -> impl Strategy<Value = Mutation> {
 
 /// What a client does with a message of its game: a snapshot replaces its view, the events and a
 /// reveal fold into it, a decision replaces its view's (E24 M8 T3a), facts its heroes' (E24 M8
-/// T3c); the rest leaves it.
+/// T3c), armies and details theirs (T3d, T3e1), a quest log its view's (E12 T17); the rest leaves
+/// it.
 pub(super) fn client(view: &mut Option<GameObservation>, message: &ServerMessage) {
     match (message, view.as_mut()) {
         (ServerMessage::GameSnapshot { observation, .. }, _) => *view = Some(observation.clone()),
@@ -182,6 +186,7 @@ pub(super) fn client(view: &mut Option<GameObservation>, message: &ServerMessage
         (ServerMessage::GameFacts { facts, .. }, Some(view)) => view.facts_told(facts),
         (ServerMessage::GameArmies { armies, .. }, Some(view)) => view.armies_told(armies),
         (ServerMessage::GameDetails { details, .. }, Some(view)) => view.details_told(details),
+        (ServerMessage::GameQuests { quests, .. }, Some(view)) => view.quests_told(quests),
         _ => {}
     }
 }

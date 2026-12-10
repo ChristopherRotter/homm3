@@ -14,6 +14,12 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-10 (the adventure lane, E12 T17, `adventure/e12-t17`, `cross-lane`; **changed in your
+  crate, for your review; nothing to build**): protocol v136's `GameObservation::quests` (the quest
+  log): `h3-view`'s `game_record/tests.rs` snapshot literal gained `quests: Vec::new()`. A client
+  that folds a record should fold the new `ServerMessage::GameQuests` with `quests_told` (none is
+  sent before E12 T19).
+
 - 2026-12-10 (`map-client-sub1`, E24 M6 T5a, `map-client/e24-m6-t5a`, `cross-lane` with the
   user's consent at E24 M6 T0; **in your paths, for your review; nothing to act on**): the
   battle's spell book moved into the common `h3_ui::book`, as E24 M6 T1a's creature dialog did:

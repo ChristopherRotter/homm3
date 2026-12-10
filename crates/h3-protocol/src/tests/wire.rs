@@ -265,6 +265,11 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             seq: 41,
             query: game::GameQuery::Puzzle,
         },
+        // E24 M6 T5b (v135).
+        ClientMessage::GameQuery {
+            seq: 42,
+            query: game::GameQuery::Book { hero: 3 },
+        },
     ];
     out.extend(
         commands()
@@ -1113,6 +1118,19 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 },
             }],
         },
+        // E12 T17 (v136): a player's quest log, every mission (`every_quest`), and an empty one.
+        ServerMessage::GameQuests {
+            n: 16,
+            quests: map::game::observation(&super::game::every_game_part(
+                None,
+                h3_game::MonthKind::Normal,
+            ))
+            .quests,
+        },
+        ServerMessage::GameQuests {
+            n: 17,
+            quests: vec![],
+        },
         // E16 M5 T16 (v58): a player's clock.
         ServerMessage::GameClock {
             n: 7,
@@ -1246,6 +1264,34 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             n: 7,
             seq: 21,
             answer: game::GameAnswer::Puzzle { puzzle: None },
+        },
+        // E24 M6 T5b (v135): a hero's book, and another's hero's none.
+        ServerMessage::GameAnswer {
+            n: 8,
+            seq: 42,
+            answer: game::GameAnswer::Book {
+                hero: 3,
+                spells: Some(vec![
+                    game::BookSpell {
+                        spell: 6,
+                        mastery: 3,
+                        cost: 4,
+                    },
+                    game::BookSpell {
+                        spell: 15,
+                        mastery: 0,
+                        cost: 10,
+                    },
+                ]),
+            },
+        },
+        ServerMessage::GameAnswer {
+            n: 9,
+            seq: 43,
+            answer: game::GameAnswer::Book {
+                hero: 4,
+                spells: None,
+            },
         },
         // E16 M5 T22a: a player's message as a spectator sees it.
         ServerMessage::GameWatched {

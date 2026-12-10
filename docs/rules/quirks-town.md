@@ -48,14 +48,14 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 ### TWN-QUIRK-4 — The start's draws' empty cases
 - Class: fix, no flag (the user, 2026-11-02, TWN-Q2, T-4: typed; the epic's decision 12)
 - Context / rules affected: town, TWN-SET-001 (the player's main town; E09 T7a1), TWN-SET-007 and TWN-SET-009 (the draw and the main town's hero; E09 T7b)
-- Original behavior: `main_town_heroes` (0x4CA040) looks for the town whose position equals the main town's; when none matches, the town pointer stays null and is used. A draw with no free hero at all (`hero_draw_of_faction` 0x4BB400) calls `random_between(1, 0)` and reads below the list. A faction outside 0 to 8 draws from Castle's classes.
+- Original behavior: `main_town_heroes` (0x4CA040) looks for the town whose position equals the main town's; when none matches, the town pointer stays null and is used. A draw with no free hero at all (`hero_draw_of_faction` 0x4BB400) calls `random_between(1, 0)` and reads below the list. A faction outside 0 to 8 draws from Castle's classes. A colour's Random over an empty set plays Castle without a draw (`random_allowed_faction` 0x5132D0; T-44, E09 T86, survey `E09-last-rules.md` §2, folded here by design note §163).
 - Intended/expected behavior: each case is typed. The import refuses a main town whose position is no town's entrance (`h3_map::ImportError::MainTown`, the colour; E09 T7a1); a draw with nothing free fails typed (E09 T7b); the faction is always one of the ruleset's with a town record (the setup refuses a player's set holding another, `h3_game::GameSetupError::Choice`; E09 T7a2).
 - Impact: none on the shipped maps (all 553 main towns match a town; 156 heroes); a malformed map or an exhausted pool fails typed instead of reading memory it should not.
 - Community status: VCMI 1.7.5 throws when no hero is left (survey §4.7).
 - Sources: code reading of `main_town_heroes` 0x4CA040 (read whole) and `hero_draw_of_faction` 0x4BB400 (E09 T1a2; survey `docs/rules/surveys/E09-towns.md` §4.4, §4.5, §6 T-4).
 - Flag: none (fixed in every profile)
 - Defaults: faithful = fixed, strict-fixed = fixed
-- Regression test: `crates/h3-map/src/tests/towns.rs`, `a_main_town_is_the_town_whose_entrance_the_header_names` (the import's case); `crates/h3-game/src/town/tests/pool.rs`, `the_draw_falls_back_to_every_free_type_then_fails` (the draw's, `GameSetupError::NoFreeHero`; E09 T7b1)
+- Regression test: `crates/h3-map/src/tests/towns.rs`, `a_main_town_is_the_town_whose_entrance_the_header_names` (the import's case); `crates/h3-game/src/town/tests/pool.rs`, `the_draw_falls_back_to_every_free_type_then_fails` (the draw's, `GameSetupError::NoFreeHero`; E09 T7b1); `crates/h3-game/src/town/tests.rs`, `a_players_choice_is_among_its_factions_which_have_town_records` (Random over `FactionSet::EMPTY` refused, `GameSetupError::Choice`; T-44, E09 T87)
 - Decided by / date: the user, 2026-11-02 (TWN-Q2; the epic's decision 12); entered by E09 T7a1, 2026-11-04
 
 ### TWN-QUIRK-5 — A custom set's horde leaves its dwelling standing
@@ -460,3 +460,16 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Defaults: faithful = on (the visitor whoever owns it), strict-fixed = off (the owner's visitor, else the garrison hero)
 - Regression test: `crates/h3-game/src/town/tests/grail_building.rs`, `the_visitor_hides_the_garrison_heroes_grail_and_an_allys_gives_its_own` (both ways of `town::grail::carrier`; through the game the ally's Grail taken with the flag on and passed over with it off; E09 T83a, T83b)
 - Decided by / date: the user, 2026-12-09 (decision 311, E09 T83a); entered by E09 T83a, 2026-12-09
+
+### TWN-QUIRK-41 — The siege merge's stack values wrap
+- Class: fix, no flag (state-corrupting: an integer overflow, which AGENTS.md always fixes; quirk candidate T-52, survey `docs/rules/surveys/E09-last-rules.md` §7.5; the agent's call accepted at the checkpoint, the user, 2026-12-10, `TWN-Q52`, the epic's decision 331; as `TWN-QUIRK-8`'s and `-26`'s wraps)
+- Context / rules affected: town, the siege's garrison merge (TWN-SIE-002; `AdventureState::merge_garrison` and its read `merged_visitor`, E09 T87)
+- Original behavior: `garrison_merge` 0x44B820 values a stack as its creature's AI value times its count in 32 signed bits (`imul` at 0x44B861 and 0x44B8A5): a stack worth 2³¹ or more (e.g. 27 238 Azure Dragons at 78 845) wraps negative and is merged as the least valuable, so it never joins the visitor and is lost with the town, or is swapped out as the weakest. The computer's own port (`computer::armies::Army::merge`, CPU-TWN-024) copies the wrap for its plans, the ai lane's.
+- Intended/expected behavior: the engine values a stack in 128 bits (`h3_adventure::town::merge`), so no value wraps; both profiles merge the same.
+- Impact: none on the shipped maps (no garrison near the bound); a crafted garrison or a very long game only.
+- Community status: VCMI 1.7.5's `CGTownInstance::mergeGarrisonOnSiege` merges by its own order (TD-7) in 64 bits; the wiki is silent.
+- Sources: code reading (E09 T1b1, E31 T5b; the `imul`s seen at E09 T86, survey `docs/rules/surveys/E09-last-rules.md` §7.5); no batch row (decision 329).
+- Flag: none (fixed in every profile)
+- Defaults: faithful = fixed, strict-fixed = fixed
+- Regression test: `crates/h3-adventure/src/town/tests.rs`, `the_merged_visitor_is_the_sieges_merge_and_changes_nothing` (a stack worth 3 000 000 000 swapped in as the most valuable)
+- Decided by / date: the user, 2026-12-10 (`TWN-Q52`; decision 331, the agent's call of design note §168.5); entered by E09 T87, 2026-12-10

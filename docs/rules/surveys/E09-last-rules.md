@@ -1342,9 +1342,9 @@ the grep. `fixture.rs` and the tests beyond the literal counts.
 | T-48 | §4.6 | a computer price of 0 would give the artifact free | exploit-fix, by construction | under `TWN-QUIRK-38` |
 | T-49 | §5.8 | at an ally's gateless Inferno the ally pays, and a short ally's town still sends the hero | exploit-fix, never built | `TWN-QUIRK-39` |
 | T-50 | §5.8 | the computer's gate jump costs 100 points and makes no learning or visit at the arrival | slip | `TWN-QUIRK-38` |
-| T-51 | §6.7 | the computer's two heroes exchange artifacts in its own town above Easy | fairness: fix-optional, its own flag | `TWN-QUIRK-40`, `QuirkFlag(87)` |
+| T-51 | §6.7 | the computer's two heroes exchange artifacts in its own town above Easy | fairness: fix-optional, its own flag | `TWN-QUIRK-40`, `QuirkFlag(88)` |
 | T-52 | §7.5 | the siege merge's stack values in 32 bits wrap | fixed, no flag | `TWN-QUIRK-41` |
-| T-53 | §3.2 | a capture by a team with a human clears the day's build mark of a town a team without one built in today (by teams; the engine's test per player) | fairness: fix-optional, its own flag | `TWN-QUIRK-42`, `QuirkFlag(88)` |
+| T-53 | §3.2 | a capture by a team with a human clears the day's build mark of a town a team without one built in today (by teams; the engine's test per player) | fairness: fix-optional, its own flag | `TWN-QUIRK-42`, `QuirkFlag(89)` |
 
 **Not a quirk, not the engine's** (decision 324): the computer's every-second-day build below Hard
 (§3): the weaker player's policy (CPU-TWN-011, the ai lane's); TWN-BLD-004 stays one build a day

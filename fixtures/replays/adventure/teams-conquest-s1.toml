@@ -67,7 +67,7 @@ checkpoint_every = 5
 [map]
 path = "fixtures/maps/e10-teams-36.h3m"
 hash = "0x5ce627d12029b488"
-import_version = 37
+import_version = 38
 
 [result]
 day = 8

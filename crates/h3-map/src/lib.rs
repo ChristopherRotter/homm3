@@ -131,7 +131,11 @@ pub use texts::{Texts, texts};
 /// v37 (E12 T9, E12's increment 1 design note §7 to §9; ADV-OBJ-012): the class rule: a class
 /// without a type is a blocker only when the adventure part names it scenery or it is one of
 /// E12's five listed classes (`ADV-STUB-24`); any other is refused (`ImportError::Class`).
-pub const MAP_IMPORT_VERSION: u32 = 37;
+/// v38 (E09 T87, the town epic's design note §163, decision 326, `cross-lane`): an RoE-format
+/// map's player whose main town is a Conflux town has Conflux alone only when none of its eight
+/// bits is set (E14 T7e's addition, RMG-QUIRK-32's generated maps, narrowed); a player with bits
+/// keeps them, all eight also Conflux (E09 decision 14).
+pub const MAP_IMPORT_VERSION: u32 = 38;
 
 /// Reads a map file as the game stores it (gzip-compressed) within `limits`.
 ///

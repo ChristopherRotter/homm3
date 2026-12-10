@@ -4,22 +4,42 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests): T12 to T16 done (the design note `E12-design.md` §18 to §35, decisions 45 to 53; the epic's task list); T17 below, T18 to T20 in the epic. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
+**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests): T12 to T17 done (the design note `E12-design.md` §18 to §35, decisions 45 to 53; the epic's task list); T18 below, T19 and T20 in the epic. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
-**E12 T17 — the quest log and the views** (design note §29, §32, §33; decision 50, ADV-QST-011).
-**Scope:** the log in `GameObservation`, per viewer: the quest objects whose quest is held and whose
-visited bit the viewer's player has set, the huts first then the guards, in the static map's
-order, each by type and anchor with its quest facts (the mission, a hero mission's target by type,
-a monster's by its creature and anchor; the deadline; a hut's reward); an expired quest stays, a
-completed one leaves (`quest_log_open` 0x52E430); the objects' views show a hut's and a guard's
-type, nothing of the quest. The visited bits, the defeat records (T16) and other players' visits
-are in no view (`docs/06-security.md`, §32): a property over the views. The protocol's mapping in
-`h3-protocol` (`cross-lane`, decision 50, as T15a's; the server lane told; mind its version and
-the open PRs' numbers). ADV-QST-011. **Depends on:** T16 (`adventure/e12-t16`). **Status:** ready
-once T16 merges. T18 to T20 follow in the epic's order (`E12-map-objects.md`, "Increment 2").
+**E12 T18 — the computer and the quests** (design note §26, §27; decision 7, `cross-lane` in
+`h3_game::computer` and the ai lane's catalog, its inbox told). **Scope:** `Search::pass_through`'s
+Quest Guard (`pathfinder_quest_guard_case` 0x56ABD3, the computer's modes from 4 only: no quest or
+past its deadline stops the path; a guard the searching hero's player has not visited lets it on
+with no check and no cost; a visited one when the quest's check passes, its price on the node's
+key); the quests' price (artifacts by `ai_artifact_value_to_player`, creatures
+`ai_quest_creatures_price` 0x570480, resources `ai_weighted_cost`, the rest 0); the Seer's value
+(`ai_seer_hut_value` 0x5735A0; the luck case valued as luck, *agent's call*, a recorded deviation);
+the visit's answers (a hut when its reward's value less the price is above 0, never without a
+reward; a guard always); `AI-STUB-20`'s Seer's Hut, `AI-STUB-23` and `ADV-STUB-25` lifted; measured
+on `computer-turns-towns-36` (`search.rs`, the trap). Large: cut it at its start (the search's case,
+then the values and answers) and confirm the seam with the user. **Depends on:** T17
+(`adventure/e12-t17`). **Status:** ready once T17 merges. T19 and T20 follow in the epic's order
+(`E12-map-objects.md`, "Increment 2").
 
 ## Inbox
 
+- 2026-12-10 (the town lane, E09 T87, `town/e09-t87`, `cross-lane` with the user's consent;
+  **for information**): in your paths: `h3-map`'s map import **v38** (`lib.rs`; the RoE Conflux
+  start narrowed in the town lane's `import/town.rs`, design note `E09-design.md` §163) with every
+  golden's `import_version` line, its `tests/towns.rs` (two tests), `docs/formats/h3m.md` (the
+  player block's random-town flag, the import's RoE rule); `h3-game`'s `state/hire.rs` (a town's
+  hire closes after any purchase, GAM-DEC-008 amended in `game.toml`), `builds-rows-s1.toml`
+  re-recorded (one checkpoint moved, its commands: `town recruit 1 31` again before the second
+  purchase, `answer hire close` dropped). No state hash, part or replay format moved.
+- 2026-12-10 (`map-client-sub1`, E24 M6 T5b, `map-client/e24-m6-t5b`, `cross-lane` with the
+  user's consent at E24 M6 T0; **in your paths, for your review; nothing to act on**):
+  `h3_game::GameState::book_spells` (`state/cast.rs`, GAM-SPL-002 in `catalog/game.toml`): the
+  spells in the book of a player's hero on the map or in a garrison of its towns, combat and
+  adventure alike, each at its mastery and cost on the ground under the hero, as a cast takes
+  them (`h3_heroes::map_spells` over every spell of the core); asked by the map's book as it opens
+  (`h3-protocol`'s `GameQuery::Book`, v135). Its tests in `tests/casts.rs` (ordinary ground, Magic
+  Plains, another's hero, a garrison hero through `town::tests`' fixtures). No state, hash or
+  replay changed.
 - 2026-12-10 (the ai lane, E31 T5h, `shared/e31-t5h`, `cross-lane` with the user's consent,
   AI-Q72; **for your review, nothing to do**): a fix-optional quirk flag
   `quirk.adventure.computer_bonus_first_six_colours` (`COMPUTER_BONUS_FIRST_SIX_COLOURS`,
@@ -29,7 +49,6 @@ once T16 merges. T18 to T20 follow in the epic's order (`E12-map-objects.md`, "I
   SoD set) `0xd73c5ec87b1153bf` → `0xe52558bfc834293f`; `strict-fixed`'s is unchanged (an off flag
   sets no bit). No encoding change: the core ruleset hash version stays v55. Your goldens among
   `fixtures/replays/adventure/` had only their `ruleset_hash` header patched.
-
 - 2026-12-10 (the town lane, E09 T86, docs only; **one call for you; `cross-lane` builds ahead**):
   (1) the original computer's Black Market price (trunc(cost / rate), `ai_artifact_market_price`
   0x524550, E31 row 7's half) and a Trading Post's computer lot are yours to decide (E09 decision

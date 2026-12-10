@@ -89,7 +89,7 @@ Part K (`E09-design.md` §161 to §176) were drafted; detail in Part K, the surv
      `quirk.computer.original_ai_slips`), or a matter of fairness, a quirk with its own flag "the
      same way it was done for the battle AI" (BAT-QUIRK-27). The lot, T-47's one gold, the
      merchants' price and the gate's points are slips (`TWN-QUIRK-38`); the town exchange is
-     fairness (`TWN-QUIRK-40`, `QuirkFlag(87)`).
+     fairness (`TWN-QUIRK-40`, `QuirkFlag(88)`).
 324. **The build every second day is the computer's policy, not the engine's** (the user: "simply the
      policy of the weaker player, nothing the engine should even know about (any player may build
      once a day per town, whether they do that is their concern)"): TWN-BLD-004 unchanged;
@@ -115,7 +115,7 @@ Part K (`E09-design.md` §161 to §176) were drafted; detail in Part K, the surv
      synthetic pack. Not chosen: the appends left to E35; the town part re-encoded.
 331. **The cut, the agent's calls and the ADR drafts accepted** (recommended): T87 to T92 (Part K
      §174), the exit criteria (§175), Part K §161's calls, the capture's same-day clear a fairness
-     quirk read by teams (`TWN-QUIRK-42`, `QuirkFlag(88)`), the drafts
+     quirk read by teams (`TWN-QUIRK-42`, `QuirkFlag(89)`), the drafts
      `docs/lanes/town/adr-drafts/0028-`, `0017-`, `0015-increment-9.md` (moved into the ADRs by T87's
      `shared/` pull request). Not chosen: a stop for the user's review of the drafts first.
 
@@ -123,8 +123,9 @@ Part K (`E09-design.md` §161 to §176) were drafted; detail in Part K, the surv
 
 - **T86** done (2026-12-10): the survey `E09-last-rules.md`, Part K §161 to §176, the ADR drafts,
   `TWN-Q52` (decisions 320 to 331); `E09-log.md`.
-- **T87** the `shared/` ADR amendments, then the RoE start narrowed, a town's hire closed after a
-  purchase, `merged_visitor`, GAM-1-4's sources (Part K §174).
+- **T87** done (2026-12-10): the ADRs moved (#1608, `shared/`), the RoE start narrowed (map import
+  v38), a town's hire closed after its purchase, `merged_visitor` (`TWN-QUIRK-41`), GAM-1-4's
+  sources; `E09-log.md`.
 - **T88** the town's names (the part v13, the state, the draw, the view, the wire; every golden
   rehashed).
 - **T89** the original computer's town rules: the `shared/` flags, the slips after their blind

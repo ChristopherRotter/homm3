@@ -53,7 +53,7 @@ checkpoint_every = 1
 [map]
 path = "fixtures/maps/e09-travel-36.h3m"
 hash = "0x6cc405f9742db966"
-import_version = 37
+import_version = 38
 
 [result]
 day = 3

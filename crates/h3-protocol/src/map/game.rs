@@ -15,10 +15,11 @@ use alloc::vec::Vec;
 use h3_adventure::{
     AdventureObservation, AdventureReveal as EngineAdventureReveal, BoatView,
     Choice as EngineChoice, ChoiceKind as EngineChoiceKind, GuardsView, HeroBonuses, HeroView,
-    HireTarget as EngineHireTarget, Known as EngineKnown, KnownObject, MonsterView, ObjectTypeId,
-    ObjectView, Offer as EngineOffer, OfferKind as EngineOfferKind, OwnHeroView,
-    RevealedTile as EngineRevealedTile, RewardRecord, StaticTile, TileMask, TileView,
-    UniversityPlace as EngineUniversityPlace, UniversityVisit as EngineVisit,
+    HireTarget as EngineHireTarget, Known as EngineKnown, KnownObject, MissionView, MonsterView,
+    ObjectTypeId, ObjectView, Offer as EngineOffer, OfferKind as EngineOfferKind, OwnHeroView,
+    QuestLogEntry as EngineQuestEntry, RevealedTile as EngineRevealedTile, RewardRecord,
+    StaticTile, TileMask, TileView, UniversityPlace as EngineUniversityPlace,
+    UniversityVisit as EngineVisit,
 };
 use h3_content::{CreatureTypeId, Formation as EngineFormation, HeroTypeId, ResourceId, SpellId};
 use h3_contracts::{ArmyStack as EngineStack, FortLevel, TownId};
@@ -43,19 +44,19 @@ use h3_kernel::handle::Handle;
 use crate::wire::WireU64;
 use crate::wire::game::{
     Adventure, AdventureReveal, AltarItem, AltarStack, AltarWindow, Amount, ArmyStack, ArmyTold,
-    Artifact, ArtifactSale, Boat, Bonuses, Choice, ChoiceKind, Conditions, Decision, Defeat,
-    DefeatReason, DetailsTold, EndReason, Formation, GameObservation, GameResult, GameReveal,
-    Garrison, GarrisonHero, GarrisonStack, Goal, GoalKind, Guards, GuardsSeen, GuildHero,
-    GuildPart, GuildPlayer, GuildRanking, GuildRow, Handicap, HeroDetails, HeroFacts, HeroInfo,
-    HeroLook, HeroLooks, HillFortRow, HillFortState, HillFortWindow, Hire, HireCreature, HireSeen,
-    HireTarget, HiredPart, Known, KnownObject as WireKnownObject, LevelUp, Loss, LossKind,
-    LostView, Lot, MapGarrison, MapHero, MarketScreen, MarketSeen, MarketWindow, MeetingPart,
-    Monster, Month, ObeliskCount, Object, ObjectRef, Offer, OfferKind, OfferLevels, OwnLook,
-    OwnMapHero, Pictures, Player, Pos, PrimarySkill, ResourceChange, ResourceLot, RevealedArea,
-    RevealedView, Reward, SaleLots, Score, SkillLevel, SlotState, StackFacts, StartBonus,
-    StockEntry, Summoned, TavernHero, TavernHeroHead, TavernPart, ThievesGuild, Tile, Town,
-    TownBuildings, TownOwnerFacts, TradeLot, TypeLook, UniversitySeen, UniversityVisit, Victory,
-    VisitBonus, Week,
+    Artifact, ArtifactSale, Boat, Bonuses, Choice, ChoiceKind, Conditions, CreatureCount, Decision,
+    Defeat, DefeatReason, DetailsTold, EndReason, Formation, GameObservation, GameResult,
+    GameReveal, Garrison, GarrisonHero, GarrisonStack, Goal, GoalKind, Guards, GuardsSeen,
+    GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow, Handicap, HeroDetails, HeroFacts,
+    HeroInfo, HeroLook, HeroLooks, HillFortRow, HillFortState, HillFortWindow, Hire, HireCreature,
+    HireSeen, HireTarget, HiredPart, Known, KnownObject as WireKnownObject, LevelUp, Loss,
+    LossKind, LostView, Lot, MapGarrison, MapHero, MarketScreen, MarketSeen, MarketWindow,
+    MeetingPart, Monster, Month, ObeliskCount, Object, ObjectRef, Offer, OfferKind, OfferLevels,
+    OwnLook, OwnMapHero, Pictures, Player, Pos, PrimarySkill, QuestLogEntry, QuestMission,
+    QuestMonster, ResourceChange, ResourceLot, RevealedArea, RevealedView, Reward, SaleLots, Score,
+    SkillLevel, SlotState, StackFacts, StartBonus, StockEntry, Summoned, TavernHero,
+    TavernHeroHead, TavernPart, ThievesGuild, Tile, Town, TownBuildings, TownOwnerFacts, TradeLot,
+    TypeLook, UniversitySeen, UniversityVisit, Victory, VisitBonus, Week,
 };
 
 mod command;
@@ -66,7 +67,7 @@ mod query;
 pub use command::{command, command_to_engine, reject};
 pub use event::{events, scored};
 pub use manifest::{host_rules, key_tables, manifest, map_offer, offer_clock};
-pub use query::{answer, moves, puzzle};
+pub use query::{answer, book_spell, moves, puzzle};
 
 /// What `viewer` may know of the game, on the wire (`h3_game::observe`).
 pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameObservation {
@@ -80,6 +81,14 @@ pub fn decision(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> Optio
     h3_game::decision(state, rules, player)
         .as_ref()
         .map(decision_view)
+}
+
+/// `viewer`'s quest log, on the wire (ADV-QST-011; E12 T17, v136;
+/// `h3_adventure::AdventureState::quest_log`): what [`observe`] gives as its `quests`, from the
+/// adventure alone (no whole observation).
+pub fn quests(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> Vec<QuestLogEntry> {
+    let Viewer::Player(player) = viewer;
+    quest_log(&(state.adventure()).quest_log(rules.adventure(), state.heroes(), player))
 }
 
 /// `viewer`'s own heroes' facts, on the wire, by hero (`h3_game::own_facts`; E24 M8 T3c): what
@@ -240,6 +249,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         conditions,
         score,
         obelisks,
+        quests,
     } = o;
     GameObservation {
         viewer: viewer.raw(),
@@ -285,6 +295,67 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         conditions: conditions_view(*conditions),
         score: score.map(score_wire),
         obelisks: obelisk_count(*obelisks),
+        quests: quest_log(quests),
+    }
+}
+
+/// A quest log on the wire (ADV-QST-011; E12 T17, v136).
+fn quest_log(entries: &[EngineQuestEntry]) -> Vec<QuestLogEntry> {
+    entries.iter().map(quest_entry).collect()
+}
+
+/// A quest of the log on the wire (ADV-QST-011; E12 T17, v136).
+fn quest_entry(e: &EngineQuestEntry) -> QuestLogEntry {
+    let EngineQuestEntry {
+        object_type,
+        anchor,
+        mission,
+        deadline,
+        reward: r,
+    } = e;
+    QuestLogEntry {
+        object_type: object_type.raw(),
+        anchor: pos(*anchor),
+        mission: quest_mission(mission),
+        deadline: *deadline,
+        reward: r.as_ref().map(reward),
+    }
+}
+
+/// A quest's mission as the log tells it, on the wire (ADV-QST-011; E12 T17, v136).
+fn quest_mission(m: &MissionView) -> QuestMission {
+    match m {
+        MissionView::Level(level) => QuestMission::Level { level: *level },
+        MissionView::Primary(primary) => QuestMission::Primary { primary: *primary },
+        MissionView::DefeatHero(hero_type) => QuestMission::DefeatHero {
+            hero_type: hero_type.map(HeroTypeId::raw),
+        },
+        MissionView::DefeatMonster(monster) => QuestMission::DefeatMonster {
+            monster: monster.map(|(creature, anchor)| QuestMonster {
+                creature: creature.raw(),
+                anchor: pos(anchor),
+            }),
+        },
+        MissionView::Artifacts(artifacts) => QuestMission::Artifacts {
+            artifacts: artifacts.iter().map(|a| a.raw()).collect(),
+        },
+        MissionView::Creatures(creatures) => QuestMission::Creatures {
+            creatures: (creatures.iter())
+                .map(|&(creature, count)| CreatureCount {
+                    creature: creature.raw(),
+                    count,
+                })
+                .collect(),
+        },
+        MissionView::Resources(resources) => QuestMission::Resources {
+            resources: amounts(resources),
+        },
+        MissionView::Hero(hero_type) => QuestMission::Hero {
+            hero_type: hero_type.raw(),
+        },
+        MissionView::Player(player) => QuestMission::Player {
+            player: player.raw(),
+        },
     }
 }
 

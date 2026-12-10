@@ -22,11 +22,13 @@ lane HANDOFF's (three sessions).
   entries, design §6.15 to §6.20). **T5** (the spell book and the casts on the map) **cut at its
   start with the user** 2026-12-10 into six (the queue's T5: T5a the move, T5b the book's facts,
   T5c the book drawn, T5d and T5e the casts recorded, T5f play; the information spells left to
-  E12): **T5a done** (`h3_ui::book`, `cross-lane` into the client lane's `h3-view`, the battle
-  unchanged). **Next: T5b**: offer the user at its start the facts' shape: a `GameQuery` the
-  book asks as it opens (as the Thieves' Guild's), or a field of `HeroFacts` (the costs follow
-  the ground under the hero, which `h3_game::FactsInputs` does not hold, so the session's cache
-  would need it).
+  E12): **T5a done** #1610 (`h3_ui::book`, `cross-lane` into the client lane's `h3-view`, the
+  battle unchanged); **T5b done** (the user's choice: a query asked as the book opens,
+  `GameQuery::Book`, **protocol v135**, `h3_game::GameState::book_spells`, GAM-SPL-002;
+  `cross-lane` into the adventure and server lanes', their inboxes told). **Next: T5c** (the book
+  on the map drawn, recorded and compared; its facts through the `Host` seam's query): read
+  `spell_book_proc` 0x59D040's adventure branches and the cast button's opening first, offer the
+  user its cut at its start.
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
@@ -36,16 +38,17 @@ lane HANDOFF's (three sessions).
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a, T4 at T4b4).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** the T5a one (`map-client/e24-m6-t5a`, `cross-lane`): watch it until it
+- **Open pull requests:** the T5b one (`map-client/e24-m6-t5b`, `cross-lane`): watch it until it
   merges.
 
 ## Recent sessions
 
-- **2026-12-10, M6 T5a** (the PC's originals staged first, the PC then offline; the setup's
-  clients baseline run in full, green). T5 cut with the user into six, the information spells
-  left to E12. The book moved into `h3-ui` by hand in a worktree while the baseline ran;
-  `check.sh` and the battle's `h3drive.py drawn` unchanged. A slip at the start: `git log`,
-  `status` and `branch` ran in the user's repo folder (no lock left; the pointer's rule stands).
+- **2026-12-10, M6 T5a and T5b** (the PC's originals staged first, the PC then offline; the
+  setup's clients baseline run in full, green). T5 cut with the user into six, the information
+  spells left to E12. T5a: the book moved into `h3-ui` by hand in a worktree while the baseline
+  ran; `check.sh` and the battle's `h3drive.py drawn` unchanged; #1610 merged. T5b: the user chose
+  a query over a hero fact; protocol v135. A slip at the start: `git log`, `status` and `branch`
+  ran in the user's repo folder (no lock left; the pointer's rule stands).
 
 - **2026-12-10, M6 T4b4** (the PC's originals staged first; the setup's clients baseline CI's).
   Taken whole by the user (offered: the artifacts' moves in play cut off). Built by one worker
