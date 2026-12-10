@@ -10,11 +10,25 @@
 //! --noise` hands to the original) and walks (each walk's ends, its points before and after with the turn's overlay, the
 //! treasury, experience and army before and after), the middle, the end state (the heroes, the
 //! treasury, the towns, the objects removed or owned). `h3trace.py diff` compares the two.
+//!
+//! **The Grail** (E31 T5h, trace T-B; CPU-STA-009, CPU-WLK-012, CPU-TWN-025): the start's records
+//! carry `"grail": {"target": [x, y, level] or null, "visited": n}`, the record's Grail target
+//! (+0x39) and the team's Obelisk count it was computed at; a `{"event": "grail", "after": ...,
+//! "target": ..., "visited": n}` marks each change of them in the turn: `"obelisk"` the refresh
+//! after a first Obelisk visit (`visit_obelisk_case` 0x4A9872 at 0x4A9930), `"dig"` the refresh
+//! after a dig (`hero_dig` 0x40EC90 at 0x40F153; printed even when the target stays), `"refusal"`
+//! the target cleared by a dig the engine refused. A computer's dig is `{"event": "dig", "hero":
+//! type, "at": [x, y, level], "found": whether it took the Grail}`; the Grail's building is the
+//! town command's `command` event (`TownCommand::Build`) and its original id 26 in the end's
+//! `built`. The policy keeps its record private (`crates/h3-game/src/computer/`), so the Grail is
+//! read from the memory's canonical encoding ([`grail_of`]) after each `choose`: the start's is
+//! the record after the turn's first call (its first command), the same as the start computed
+//! unless that call's walk had a dig refused.
 
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
-use h3_adventure::{HeroOnMap, Pos};
+use h3_adventure::{AdventureCommand, HeroOnMap, Pos};
 use h3_contracts::{HeroId, PlayerId};
 use h3_game::computer::{
     Memory, TraceEvent, TraceHero, TracePlan, TraceSearch, TraceStart, choose,
@@ -92,8 +106,17 @@ pub fn run(options: &TraceOptions) -> Result<String, String> {
             let command = if computer {
                 let i = usize::from(index);
                 let command = choose(&state, &rules, player, &mut memories[i], &mut streams[i]);
-                for event in memories[i].take_record() {
-                    turn = record(turn, &mut out, &state, &rules, (player, event));
+                let grail = grail_of(&memories[i])?;
+                let events = memories[i].take_record();
+                // A refresh opens the call it happens in (the walk's visit or dug phase resumed).
+                if !events
+                    .iter()
+                    .any(|event| matches!(event, TraceEvent::TurnStart(_)))
+                {
+                    turn = turn.map(|t| refreshed(t, grail));
+                }
+                for event in events {
+                    turn = record(turn, &mut out, &state, &rules, (player, event, grail));
                 }
                 if let Some(c) = command
                     .as_ref()
@@ -116,6 +139,14 @@ pub fn run(options: &TraceOptions) -> Result<String, String> {
             }
         }
         let (player, command) = found.ok_or(format!("day {}: no player acts", state.day()))?;
+        let dig = match &command {
+            GameCommand::Adventure(AdventureCommand::Dig { hero })
+                if state.human(player) == Some(false) =>
+            {
+                Some((*hero, state.adventure().grail_buried()))
+            }
+            _ => None,
+        };
         apply(
             &mut state,
             &rules,
@@ -124,8 +155,146 @@ pub fn run(options: &TraceOptions) -> Result<String, String> {
             &mut NoopSink,
         )
         .map_err(|e| format!("day {}: {command:?} refused: {e:?}", state.day()))?;
+        if let (Some((hero, buried)), Some(t)) = (dig, turn.as_mut()) {
+            t.events.push(dig_json(&state, hero, buried));
+            t.dug = true;
+        }
     }
     Ok(out)
+}
+
+/// A computer player's Grail target and its team's Obelisk count when it was computed, as its
+/// memory's record holds them (the policy's `Grail`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Grail {
+    target: Option<Pos>,
+    visited: u8,
+}
+
+/// The memory encoding [`grail_of`] reads: a new version may move the record's Grail.
+const GRAIL_ENCODING: u32 = 17;
+
+/// The Grail of the record `memory` holds (none before its first turn), read from its canonical
+/// encoding ([`Memory::encode`], version [`GRAIL_ENCODING`]): past the turn's day, pass, flag,
+/// hero sent out, visit and heroes done, the record's Eye value, reserve, means, demand, rate's
+/// row, mean weight and artifacts' mean, the Grail target (a tag, then the column and row u16 and
+/// the level u8) and the Obelisk count (u8).
+fn grail_of(memory: &Memory) -> Result<Option<Grail>, String> {
+    let bytes = memory.encode();
+    let mut cursor = Cursor(&bytes);
+    let version = cursor.word()?;
+    if version != GRAIL_ENCODING {
+        return Err(format!(
+            "the memory's encoding is v{version}; `h3 ai trace` reads its Grail at \
+             v{GRAIL_ENCODING} (trace.rs, `grail_of`)"
+        ));
+    }
+    if cursor.byte()? == 0 {
+        return Ok(None);
+    }
+    cursor.skip(4 + 1 + 1)?;
+    if cursor.byte()? != 0 {
+        cursor.skip(2)?;
+    }
+    if cursor.byte()? != 0 {
+        cursor.skip(3)?;
+    }
+    let asleep = cursor.word()?;
+    cursor.skip(asleep.saturating_mul(2).saturating_add(4))?;
+    let resources = cursor.word()?;
+    cursor.skip(resources.saturating_mul(12).saturating_add(1 + 4 + 4))?;
+    let target = if cursor.byte()? == 0 {
+        None
+    } else {
+        let (x, y) = (cursor.half()?, cursor.half()?);
+        Some(Pos::new(x, y, cursor.byte()?))
+    };
+    let visited = cursor.byte()?;
+    Ok(Some(Grail { target, visited }))
+}
+
+/// The bytes of an encoding still to read, little-endian.
+struct Cursor<'a>(&'a [u8]);
+
+impl Cursor<'_> {
+    /// The next `n` bytes.
+    fn take(&mut self, n: u32) -> Result<&[u8], String> {
+        let n = usize::try_from(n).unwrap_or(usize::MAX);
+        if n > self.0.len() {
+            return Err(String::from("the memory's encoding ends early"));
+        }
+        let (taken, rest) = self.0.split_at(n);
+        self.0 = rest;
+        Ok(taken)
+    }
+
+    fn skip(&mut self, n: u32) -> Result<(), String> {
+        self.take(n).map(|_| ())
+    }
+
+    fn byte(&mut self) -> Result<u8, String> {
+        Ok(self.take(1)?[0])
+    }
+
+    fn half(&mut self) -> Result<u16, String> {
+        let b = self.take(2)?;
+        Ok(u16::from_le_bytes([b[0], b[1]]))
+    }
+
+    fn word(&mut self) -> Result<u32, String> {
+        let b = self.take(4)?;
+        Ok(u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+    }
+}
+
+/// The turn after a call of its player that did not start it: the record's Grail `now` compared
+/// with the last one printed, a `grail` event for a change (after an Obelisk visit, after a dig,
+/// or the target cleared by a refused dig) and always for the call after a dig.
+fn refreshed(mut turn: Turn, now: Option<Grail>) -> Turn {
+    let dug = std::mem::take(&mut turn.dug);
+    let Some(now) = now else {
+        return turn;
+    };
+    let after = if dug {
+        Some("dig")
+    } else if turn.grail.map(|g| g.visited) != Some(now.visited) {
+        Some("obelisk")
+    } else if turn.grail != Some(now) {
+        Some("refusal")
+    } else {
+        None
+    };
+    if let Some(after) = after {
+        turn.events.push(format!(
+            "{{\"event\":\"grail\",\"after\":\"{after}\",{}}}",
+            grail_fields(now)
+        ));
+        turn.grail = Some(now);
+    }
+    turn
+}
+
+/// A Grail's fields: `"target":[x,y,level]` or null, `"visited":n`.
+fn grail_fields(grail: Grail) -> String {
+    format!(
+        "\"target\":{},\"visited\":{}",
+        grail.target.map_or_else(|| String::from("null"), pos_json),
+        grail.visited
+    )
+}
+
+/// A computer's dig: the hero (its type), its tile, whether it took the Grail (it lay buried before
+/// and no longer does).
+fn dig_json(state: &GameState, hero: HeroId, buried: bool) -> String {
+    let at = state
+        .adventure()
+        .hero(hero)
+        .map_or_else(|| String::from("null"), |h| pos_json(h.pos));
+    format!(
+        "{{\"event\":\"dig\",\"hero\":{},\"at\":{at},\"found\":{}}}",
+        hero_type(state, hero),
+        buried && !state.adventure().grail_buried()
+    )
 }
 
 /// A battle under way (E31 T4e2): its attacking hero, tile and defenders, the hero's army and
@@ -206,6 +375,10 @@ struct Turn {
     start: String,
     /// The walk under way: the treasury, experience and army at its start.
     walk: Option<(TraceHero, Vec<u32>, u32, String)>,
+    /// The record's Grail last printed (E31 T5h).
+    grail: Option<Grail>,
+    /// Whether the player dug since: its next call opens with the dig's refresh.
+    dug: bool,
 }
 
 /// Adds `event` of `player` to the turn's record, written out at the turn's end.
@@ -214,7 +387,7 @@ fn record(
     out: &mut String,
     state: &GameState,
     rules: &GameRuleset,
-    (player, event): (PlayerId, TraceEvent),
+    (player, event, grail): (PlayerId, TraceEvent, Option<Grail>),
 ) -> Option<Turn> {
     let treasury = || {
         state
@@ -225,8 +398,10 @@ fn record(
         TraceEvent::TurnStart(start) => Some(Turn {
             events: Vec::new(),
             day: start.day,
-            start: start_json(&start, state, player),
+            start: start_json(&start, state, player, grail),
             walk: None,
+            grail,
+            dug: false,
         }),
         TraceEvent::HeroTurn { hero, second } => turn.map(|mut t| {
             t.events.push(format!(
@@ -407,8 +582,13 @@ fn hero_json(state: &GameState, hero: &TraceHero) -> String {
     )
 }
 
-/// The turn start's records.
-fn start_json(start: &TraceStart, state: &GameState, player: PlayerId) -> String {
+/// The turn start's records, with the record's Grail `grail` (null before a record).
+fn start_json(
+    start: &TraceStart,
+    state: &GameState,
+    player: PlayerId,
+    grail: Option<Grail>,
+) -> String {
     let weights: Vec<String> = start
         .weights
         .iter()
@@ -421,7 +601,8 @@ fn start_json(start: &TraceStart, state: &GameState, player: PlayerId) -> String
         .collect();
     format!(
         "{{\"flag\":{},\"eyes\":{},\"reserve\":{},\"means\":{},\"demand\":{},\"markets\":{},\
-         \"weight_bits\":[{}],\"mean\":{},\"artifacts\":{},\"experience\":[{}],\"resources\":{}}}",
+         \"weight_bits\":[{}],\"mean\":{},\"artifacts\":{},\"experience\":[{}],\"resources\":{},\
+         \"grail\":{}}}",
         start.flag,
         start.eyes,
         list_json(&start.reserve),
@@ -433,6 +614,10 @@ fn start_json(start: &TraceStart, state: &GameState, player: PlayerId) -> String
         start.artifacts,
         experience.join(","),
         list_json(state.treasury(player).unwrap_or(&[])),
+        grail.map_or_else(
+            || String::from("null"),
+            |g| format!("{{{}}}", grail_fields(g))
+        ),
     )
 }
 
@@ -782,6 +967,91 @@ pub fn f64_bits(x: SignedX87) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// E31 T5h: the record's Grail read from a memory's canonical encoding (v17, written by hand:
+    /// a turn with one hero done and a record whose Grail target is (12, 34) at one Obelisk), and
+    /// none from a memory before its first turn. A new encoding version fails here first.
+    #[test]
+    fn the_record_s_grail_is_read_from_the_memory_s_encoding() {
+        assert_eq!(grail_of(&Memory::new()), Ok(None));
+        let mut bytes = Vec::new();
+        bytes.extend_from_slice(&GRAIL_ENCODING.to_le_bytes());
+        bytes.push(1);
+        bytes.extend_from_slice(&3_u32.to_le_bytes());
+        bytes.extend_from_slice(&[1, 1, 0, 0]);
+        bytes.extend_from_slice(&1_u32.to_le_bytes());
+        bytes.extend_from_slice(&5_u16.to_le_bytes());
+        bytes.extend_from_slice(&0_i32.to_le_bytes());
+        bytes.extend_from_slice(&7_u32.to_le_bytes());
+        bytes.extend_from_slice(&[0; 7 * 3 * 4]);
+        bytes.push(1);
+        bytes.extend_from_slice(&[0; 8]);
+        bytes.push(1);
+        bytes.extend_from_slice(&12_u16.to_le_bytes());
+        bytes.extend_from_slice(&34_u16.to_le_bytes());
+        bytes.extend_from_slice(&[0, 1]);
+        // The record's heroes, threats and towns (empty); the frame: no selection, an empty
+        // overlay, no walk, errand or fold, no marks of either day; no kept plan.
+        bytes.extend_from_slice(&[0; 3 * 4]);
+        bytes.extend_from_slice(&[0; 1 + 4 + 3]);
+        bytes.extend_from_slice(&[0; 3 * 4]);
+        let memory = Memory::decode(&bytes).expect("a v17 memory");
+        assert_eq!(memory.encode(), bytes);
+        assert_eq!(
+            grail_of(&memory),
+            Ok(Some(Grail {
+                target: Some(Pos::new(12, 34, 0)),
+                visited: 1
+            }))
+        );
+    }
+
+    /// E31 T5h: a call's Grail against the last printed: an Obelisk's refresh (the count
+    /// changed), the dig's (always), a refused dig's clearing, and nothing for no change.
+    #[test]
+    fn a_refresh_is_printed_with_what_it_follows() {
+        let none = Grail {
+            target: None,
+            visited: 0,
+        };
+        let at = Grail {
+            target: Some(Pos::new(3, 10, 0)),
+            visited: 1,
+        };
+        let turn = |grail: Grail, dug: bool| Turn {
+            events: Vec::new(),
+            day: 2,
+            start: String::new(),
+            walk: None,
+            grail: Some(grail),
+            dug,
+        };
+        let after = |t: Turn, now: Grail| {
+            let t = refreshed(t, Some(now));
+            (t.events, t.grail, t.dug)
+        };
+        assert_eq!(
+            after(turn(none, false), at),
+            (
+                vec![String::from(
+                    "{\"event\":\"grail\",\"after\":\"obelisk\",\"target\":[3,10,0],\"visited\":1}"
+                )],
+                Some(at),
+                false
+            )
+        );
+        let (events, _, dug) = after(turn(at, true), at);
+        assert_eq!((events.len(), dug), (1, false));
+        assert!(events[0].contains("\"after\":\"dig\""));
+        let cleared = Grail {
+            target: None,
+            visited: 1,
+        };
+        let (events, grail, _) = after(turn(at, false), cleared);
+        assert!(events[0].contains("\"after\":\"refusal\",\"target\":null"));
+        assert_eq!(grail, Some(cleared));
+        assert_eq!(after(turn(at, false), at), (Vec::new(), Some(at), false));
+    }
 
     #[test]
     fn a_weight_s_bits_are_its_double_s() {
