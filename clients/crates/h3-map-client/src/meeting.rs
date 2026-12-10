@@ -26,19 +26,24 @@
 //! same for `right`; while a drop's question shows with its move applied to a copy) and the
 //! cursor (`cursor artifact <n>` or `cursor default`), drawn at `--pointer <x>,<y>` while held;
 //! the modal creature dialog's creature at `--shown <group>,<frame>`. Once closed nothing is
-//! drawn: the lines alone.
+//! drawn: the lines alone. Since T4b3b (design §6.19) the visited hero may be an ally's (a
+//! situation's Red steps onto Blue's of its team): its army and artifacts as Red's view gives
+//! them while the meeting is open (`h3_map_view::hero::met`), after the close in its owner's.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use h3_contracts::PlayerId;
+use h3_game::Viewer;
 use h3_map_view::batch::Batch;
 use h3_map_view::compose::compose;
 use h3_map_view::creature::Sources;
 use h3_map_view::hero::{self, Kit, Portraits};
 use h3_map_view::meeting::{self, Answer, Open};
 use h3_map_view::scene::{Draw, Scene};
-use h3_protocol::wire::game::GameCommand;
+use h3_protocol::map::game::observe;
+use h3_protocol::wire::game::{GameCommand, GameObservation};
 use h3_render::Bugs;
 use h3_ui::edit::Scan;
 use h3_ui::message::{MessageBox, Style};
@@ -254,7 +259,11 @@ fn after(
     for (side, name) in ["left", "right"].into_iter().enumerate() {
         let id = open.meeting.heroes[side].hero;
         lines.push(format!("{name} army {}", listed(run.begun, tables, id)));
-        let artifacts = artifacts_after(&view, id, &positions[side], None);
+        // An ally's hero's details are its owner's alone once the meeting closed (GAM-TEM-003,
+        // T4b3b): read in its owner's view.
+        let owners = owner_view(run, &view, id);
+        let artifacts =
+            artifacts_after(owners.as_ref().unwrap_or(&view), id, &positions[side], None);
         lines.extend(artifacts.into_iter().take(2).map(|l| format!("{name} {l}")));
     }
     lines.push(open.cursor().filter(|_| !closed).map_or_else(
@@ -262,6 +271,25 @@ fn after(
         |n| format!("cursor artifact {n}"),
     ));
     Ok(lines)
+}
+
+/// The view of hero `hero`'s owner when `view` lacks its details (an ally's hero once the
+/// meeting closed: T4b3b), none when `view` has them.
+fn owner_view(run: &Run<'_>, view: &GameObservation, hero: u16) -> Option<GameObservation> {
+    if view
+        .heroes
+        .iter()
+        .any(|h| h.id == hero && h.details.is_some())
+    {
+        return None;
+    }
+    let owner = view.adventure.heroes.iter().find(|h| h.id == hero)?.owner;
+    let begun = &*run.begun;
+    Some(observe(
+        &begun.state,
+        &begun.rules,
+        Viewer::Player(PlayerId::new(owner)),
+    ))
 }
 
 /// The meeting's host: the hero screen's run (the boxes' kit, the engine's game), the hero screen

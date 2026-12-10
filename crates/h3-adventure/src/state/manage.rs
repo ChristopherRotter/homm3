@@ -241,8 +241,11 @@ impl AdventureState {
 
     /// The one owner rule's refusal of `command` on its armies `source` and `target` (ADV-GAR-003;
     /// E08 T114a2): a stack taken from a bar not the player's (`NotOwn`), or put onto a stack in
-    /// such a bar (`OnlyEmpty`; a slot past the army's left to the plan's `NoSlot`). Asked only
-    /// when a bar is not the player's (a map garrison's), out of line.
+    /// such a bar (`OnlyEmpty`; a slot past the army's left to the plan's `NoSlot`), but for a
+    /// merge onto an ally's hero's stack of the same creature (since E24 M6 T4b3b, GAM-TEM-003:
+    /// the original's `swap_army_move` 0x5B0DA0 merges before its owner test; a map garrison's
+    /// and an ally's town's bars take none, D-61). Asked only when a bar is not the player's (a
+    /// map garrison's), out of line.
     #[cold]
     #[inline(never)]
     fn check_bar_owners(
@@ -254,9 +257,23 @@ impl AdventureState {
         if !source.own() {
             return Err(ArmyCommandError::NotOwn);
         }
+        // A move onto an ally's hero's stack of the moved creature merges (E24 M6 T4b3b).
+        let merges = |from: u8, onto: &ArmyStack| {
+            matches!(target, Some(Held::Ally(_)))
+                && matches!(command, ArmyCommand::Move { .. })
+                && self
+                    .stacks(source, group)
+                    .iter()
+                    .any(|s| s.slot == from && s.creature == onto.creature)
+        };
         match (target, command.slots()) {
-            (Some(held), (_, Some(to)))
-                if !held.own() && self.stacks(held, group).iter().any(|s| s.slot == to.slot) =>
+            (Some(held), (from, Some(to)))
+                if !held.own()
+                    && self
+                        .stacks(held, group)
+                        .iter()
+                        .find(|s| s.slot == to.slot)
+                        .is_some_and(|onto| !merges(from.slot, onto)) =>
             {
                 Err(ArmyCommandError::OnlyEmpty)
             }

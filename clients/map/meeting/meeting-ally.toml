@@ -1,0 +1,27 @@
+# The meeting with an ally's hero (E24 M6 T4b3b; docs/epics/E24-design-m6.md §6.19): Red's Knight
+# steps right onto Blue's Ranger beside it, Blue on Red's team (the map's teams): the exchange
+# screen with the right arrow `trarrowr.pcx` (`swap_screen_create` 0x5AAA80, the visited hero not
+# the viewing player's). The Knight: ten Pikemen, six Archers and three Griffins, the Centaur's
+# Axe worn, the Angel Feather Arrows (62), the Quiet Eye of the Dragon (37) and the Clover of
+# Fortune (46) carried. The Ranger: four Pikemen (the merge's, MCL-Q212) and five Centaurs (the
+# refused swap's), its other slots empty; the Sea Captain's Hat (123) and the Necklace of Ocean
+# Guidance (71) worn, the Admiral's Hat's (136) parts whole (a right press's assembly question in
+# the original, MCL-Q213), the Diplomat's Ring (67) on its first ring, the Bow of Elven Cherrywood
+# (60) and the Bowstring of the Unicorn's Mane (61) on its first two misc positions (the arrows'
+# gift completes the Bow of the Sharpshooter, 137: the original's question, MCL-Q213), the Skull
+# Helmet (20) and the Blackshard (8) carried. Tan's hero of another team far off in the fog (a
+# team alone wins at once, TRAPS); Red's town out of the way; every hero's experience below 1 000
+# (level 1, TRAPS); every hero wears the Catapult (MCL-Q204).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 0, experience = 400, map_army = [[0, 10], [2, 6], [4, 3]], worn = [[3, 7]], backpack = [62, 37, 46] },
+    { at = [11, 10], owner = 1, class = 2, experience = 200, map_army = [[0, 4], [14, 5]], worn = [[0, 123], [2, 71], [6, 67], [9, 60], [10, 61]], backpack = [20, 8] },
+    { at = [32, 32], owner = 2, class = 9 },
+]
+towns = [{ at = [16, 22], faction = 0, owner = 0, buildings = "fort" }]
+teams = [0, 0, 1, 2, 3, 4, 5, 6]
+teams_in_map = true
+bonus = "gold"
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

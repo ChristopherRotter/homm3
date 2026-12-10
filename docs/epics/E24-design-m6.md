@@ -1367,3 +1367,76 @@ Read whole: `swap_army_click` 0x5AF2B0, `swap_army_move` 0x5B0DA0, `swap_worn_cl
   refusal, the hover while held, the arrows (one held), the frame lost at an arrow's click, the
   drop's question with its yes and no, the Angelic Alliance's disassembly, OK's and Enter's close
   with and without one held; eleven first differed in the status line alone (the cover, above).
+
+## 6.19 The meeting with an ally's hero (M6 T4b3b, read 2026-12-10)
+
+Taken whole by the user at its start (2026-12-10). Read: the owner tests of `swap_army_click`
+0x5AF2B0 (the first press 0x5AF39E to 0x5AF57F, the split's 0x5AF537), `swap_army_move` 0x5B0DA0,
+`swap_worn_click` 0x5AF590 (0x5AF88D, 0x5AF91A), `swap_backpack_click` 0x5AF990 (0x5AFBCE) and the
+portraits' (`swap_manager_proc` 0x5B00BE); the colours' message of `swap_manager_open` (0x5AE7C9
+to 0x5AE7E9) with `viewing_player` 0x4CEA20, `dialog_send_to_items` 0x5FEDE0 and
+`dialog_picture_message`'s subtype 13 (0x4505B6 to 0x4505DE); the creature dialog's colours
+(`creature_dialog_create` 0x5F3CE6 to 0x5F3D0C) (`docs/exe/map.toml`).
+
+- **The owner test** (every one above): the hero's owner the viewing player (outside a hot seat
+  `local_colour` 0x699554, Red in the harness's games; a network trade's +0x5D not followed). An
+  ally's hero takes gifts and gives nothing:
+  - **the army**: its stacks are not selected (a first press on one resets the selection); a
+    selected stack of the visitor's goes into its empty slot (a move) or **merges onto its own
+    creature** (`swap_army_move` merges before any owner test: the engine's gift, MCL-Q212; a
+    lone stack neither); onto its other creature nothing; the split mode or Shift onto its empty
+    slot or its own creature turns the mode off and opens **no split dialog** (0x5AF537), nothing
+    moves; each second press resets the selection;
+  - **the artifacts**: its worn and carried ones are not picked up (a plain return, the selection
+    kept); one held goes onto its empty worn position (`hero_can_replace_artifact`, no owner test)
+    or into its backpack at the place (`hero_give_backpack_artifact`, no owner test); onto its
+    occupied position nothing, **still held** (0x5AF91A);
+  - **its boxes**: a stack's right press its creature dialog held (no owner test), **in the
+    ally's colours** (`creature_dialog_create` passes a hero's owner's, the viewing player's
+    without a hero: recorded, `ally-rpress-army`; the map's summary said the viewing player's,
+    the same for an own hero); a worn artifact's its box (no owner test); a carried one's nothing
+    (0x5AFBCE); its portrait nothing by either button; its morale's, luck's, skills' and
+    primary skills' boxes as an own hero's, from its facts (T4b3a);
+  - OK's close gives a held artifact to the visitor: only an own one can be held (MCL-Q211 moot).
+- **The background's colours** (a harmless display quirk, built): the viewing player's colours go
+  to the items of id 0 newest first until one takes them; the arrow `trarrowr.pcx` (id 0, added
+  after the background, §6.16) takes them (its picture's subtype 13 answers 1) and has no player
+  colours, so the background shows `trade2.pcx`'s own (blue) at every meeting with an ally
+  (recorded: `ally`). Whether a cached `trade2.pcx` keeps colours an earlier screen gave it is not
+  read.
+- **Deviations**: MCL-Q212 (the user's): the merge onto the ally's same creature played as the
+  original's (the engine's `Move` a gift, `cross-lane`). **MCL-Q213** (the user's, deliberate): no
+  combination question on an ally's hero: a right press on its worn combination or on a part of a
+  set it wears whole shows the artifact's plain box (the original asks the disassembly or the
+  assembly, GENRLTXT 733 with the combination's picture: observed once, the Sea Captain's Hat with
+  the necklace worn), and a gift that completes its set asks nothing and remembers nothing (the
+  original asks, `combination_prompt_after_equip` from 0x5AF88D: observed once, the Angel Feather
+  Arrows onto the third misc position by the bow and the bowstring); the engine refuses the
+  assembly and disassembly on an ally's hero. Not recorded. **MCL-Q214** (not built, a note): in a
+  hot seat the original's test takes the viewer's team, so a team-mate's stacks and artifacts
+  could be taken; the engine refuses every take from an ally (GAM-TEM-003), so ours treats every
+  ally's hero as gifts-only.
+- **Ours** (*provisional*, the agent's): `h3_map_view::hero::met` (an ally's hero met at the open
+  meeting: its details, army and facts from `HeroInfo`; no list, quick views nor Dismiss, the
+  formation loose and the tactics flag off; the body shared with `hero::of` through `Whose`);
+  `meeting::of` takes it for the visited hero; `meeting::Open`'s owner tests (`own`, unchanged
+  since T4b2b) with MCL-Q213 in `pressed` (the plain `artifact_box`), `right_asked` and
+  `drop_worn` (an ally's `dropped` ignored); the background left uncoloured with an ally
+  (`layout`); `meeting::child`'s creature dialog in its hero's owner's colours;
+  `creature::own_army` an ally's army (`HeroInfo::army`), `alliance_worn` by the stack's hero's
+  owner (an ally's met hero's details alone: its owner's other heroes are not the viewer's).
+  `h3-map-client`: `army::listed` an ally's army, `meeting`'s after lines read in the ally's
+  owner's view once the screen closed (its details the owner's then). `h3map.py meeting`: the
+  visited hero the hero beside the visitor that way (`meeting_visited`); the situation
+  `meeting-ally` (Blue on Red's team, Tan's hero of another far off: TRAPS).
+- **Recorded:** twenty-six recordings (`clients/map/meeting/set.toml`'s `ally*`), **every one
+  exact** (0 pixels, both heroes' armies and artifacts and the cursor after the inputs the
+  original's): the opening, hovers over its stack, worn and carried artifact and the arrow, right
+  presses on its stack, ring, carried artifact (nothing), Split and morale, left presses on its
+  portrait and stack (nothing), a stack given into its empty slot, merged onto its Pikemen,
+  refused onto its Centaurs, the visitor's lone stack refused into an empty slot and onto its
+  own creature, the split mode and Shift onto its empty slot and Shift onto its own creature (no
+  dialog), its worn and carried pick-ups (nothing), a ring given onto its empty ring, refused on
+  its occupied one (still held), given into its backpack, OK's close with it held; two first
+  differed (the background's colours and the creature dialog's, above). The set's 110 earlier
+  recordings drawn the same.

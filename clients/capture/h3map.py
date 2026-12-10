@@ -183,7 +183,8 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
   h3map.py meeting [--only <id>] [--out <dir>] [--record] [--drawn]
       the meeting's exchange screen as it opens (E24 M6 T4b1; clients/map/meeting/set.toml; the
       runbook's "The meeting"): each recording's situation staged, Red's hero `hero` (default 0)
-      selected and stepped by the arrow key `step` onto another of Red's heroes, the clock frozen
+      selected and stepped by the arrow key `step` onto the hero beside it (Red's other, since
+      T4b3b an ally's), the clock frozen
       at the screen, the mouse moved over it (`inputs`); the screen dumped and compared, inside
       its box (the whole screen), with ours from the engine's view (`h3-map-view meeting`): the
       box the same and the differing pixels the entry's `differing` (`ok`, `CHANGED`, `new`);
@@ -5950,8 +5951,8 @@ def run_hero(rest):
 # The meeting's exchange screen as it opens (E24 M6 T4b1; design §6.16; the runbook's "The
 # meeting"): clients/map/meeting/set.toml's recordings, each a situation of that folder whose
 # Red's hero `hero` (default 0, the hero list's order) steps by the arrow key `step` onto another
-# of Red's heroes (`visit_hero` 0x4A2800: the exchange screen, its vtable 0x642428, the whole
-# screen). The pointer waits off the step at CREATURE_PARK (over the screen's OK) as the screen
+# of Red's heroes, since T4b3b (§6.19) or an ally's (`visit_hero` 0x4A2800: the exchange screen,
+# its vtable 0x642428, the whole screen). The pointer waits off the step at CREATURE_PARK (over the screen's OK) as the screen
 # opens; then `inputs` (`hover:<x>,<y>`, a point on the screen) in order, the frozen clock stepped
 # after each; `pointer` "keep" leaves it at the last point (its cursor's square masked), else
 # parked again (CREATURE_PARK).
@@ -6062,8 +6063,9 @@ def meeting_capture(entry, out):
     try:
         player = mem.player(mem.current_player())
         index = player["heroes"][entry.get("hero", 0)]
-        # Since T4b2b the visited hero: Red's other one (the situations hold two).
-        visited = next(i for i in player["heroes"] if i != index)
+        # Since T4b2b the visited hero; since T4b3b the hero beside the visitor that way, Red's
+        # other or an ally's (`meeting-ally`).
+        visited = meeting_visited(mem, index, entry["step"])
         h3adv.select(game, mem, mem.hero(index)["name"])
         game.move(*CREATURE_PARK)
         time.sleep(0.3)
@@ -6146,6 +6148,26 @@ def meeting_capture(entry, out):
             h3drive.run("xdotool", "mouseup", str(button))
         game.stop()
     return cap, boxes, creature, after
+
+
+# The arrow keys' steps on the map (T4b3b: the visited hero's tile).
+MEETING_STEP_BY = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
+
+
+def meeting_visited(mem, index, step):
+    """The hero the visitor `index` steps onto by `step` (T4b3b): the hero of any colour on the
+    tile beside it that way (Red's other hero, or an ally's)."""
+    x, y, level = mem.hero(index)["tile"]
+    dx, dy = MEETING_STEP_BY[step]
+    for colour in range(8):
+        try:
+            heroes = mem.player(colour)["heroes"]
+        except struct.error:  # a colour out of the game
+            continue
+        for other in heroes:
+            if other != index and mem.hero(other)["tile"] == [x + dx, y + dy, level]:
+                return other
+    raise RuntimeError(f"no hero beside hero {index} by `{step}`")
 
 
 def meeting_after(mem, heroes, shown):

@@ -248,7 +248,9 @@ frames over the window, the status line covered after a press, MCL-Q209 to Q211)
 T4b3 an ally's hero (cut at its start with the user, 2026-12-09: T4b3a its facts in the engine's
 view and on the wire, `cross-lane` with the user's consent at T4b's cut, **done** 2026-12-09
 (protocol v133; the visitor's owner sees them as the ally has them, the close ends them), T4b3b the
-meeting with an ally's hero drawn, recorded and compared), T4b4 the meeting in play)); T5
+meeting with an ally's hero drawn, recorded and compared, **done** 2026-12-10 (taken whole; the
+original's owner tests, gifts alone; twenty-six recordings exact; the engine takes a merge onto an
+ally's stack, `cross-lane`, MCL-Q212 to Q215)), T4b4 the meeting in play)); T5
   the spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
   [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).
