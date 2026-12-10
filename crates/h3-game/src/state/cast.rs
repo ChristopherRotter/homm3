@@ -237,14 +237,13 @@ impl GameState {
             .filter_map(SpellId::from_index)
             .collect();
         let raise = raise_of(self.ground_of(rules, on.pos));
-        // Every hero on the map or in a garrison is in the store (GAM-HER-001).
-        let details = self.heroes.get(usize::from(hero.raw()))?;
         let caster = self.battle_hero(rules, hero);
-        let book = map_spells(details, core, &every, raise).into_iter();
-        Some(
+        // Every hero on the map or in a garrison is in the store (GAM-HER-001).
+        self.heroes.get(usize::from(hero.raw())).map(|details| {
+            let book = map_spells(details, core, &every, raise).into_iter();
             book.map(|s| BookSpell::of(rules, caster.as_ref(), s))
-                .collect(),
-        )
+                .collect()
+        })
     }
 
     /// The targets at which `player`'s hero `hero` may cast `spell` now, Scuttle Boat or
