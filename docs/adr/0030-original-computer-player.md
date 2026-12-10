@@ -1,7 +1,8 @@
 # ADR-0030: The original's computer player: a policy module of the game
 
 - Status: Accepted (the user, 2026-11-25, AI-Q32, at E31 increment 2's start; drafted at E31 T1b,
-  the checkpoint AI-Q31: point 1 a module for now, points 5, 7 and 10 as proposed)
+  the checkpoint AI-Q31: point 1 a module for now, points 5, 7 and 10 as proposed); point 13's
+  budget amended at increment 5's checkpoint (the user, 2026-12-10, AI-Q76)
 - Date: 2026-11-24
 - Deciders: the user; drafted by the ai lane's agent (E31 T1b)
 
@@ -95,8 +96,15 @@ only on strictly lower layers, so a crate beside `h3-battle-ai` could not depend
     reading (the frame, the planning, the walk, the values by family, the simulated combat, the
     towns, the hires, the answers), each with its code reading's source (`original-data`, the survey's §) and its trace.
 13. **Cost and version**: a gated benchmark counts instructions per computer turn from increment
-    2 (`benches/ai/`); increment 5's checkpoint sets the budget (until then 50 ms per turn on the
-    sandbox). An optimisation never changes a choice. `h3_game::computer::POLICY_VERSION` is bumped with
+    2 (`benches/ai/`), each change's regression guard. **The budget** (amended at increment 5's
+    checkpoint, the user, 2026-12-10, AI-Q76; until then 50 ms a turn): the wall time of a computer
+    turn as `h3 ai sweep` measures it (release, two games at once on the sandbox's two CPUs,
+    nothing else running), by the map's size: each game's mean turn at most 50 ms on S (36),
+    160 ms on M (72), 200 ms on L (108) and 300 ms on XL (144), and no single turn over 1 s, on
+    every shipped map to day 28 at any difficulty in either profile. Increment 5's sweep held it
+    (the slowest games' means 37, 138, 179 and 256 ms, the worst turn 831 ms; E31 log T5i); the
+    sweep checks it again at each later increment's close, and an optimisation is due only where a
+    game is over. An optimisation never changes a choice. `h3_game::computer::POLICY_VERSION` is bumped with
     every change of a choice and joins the lane's engine identity.
 14. **The fair variant** (increment 6): this port, unchanged, on its player's world: a copy of the
     game with everything the player may not know replaced (the projection, `docs/06-security.md`;

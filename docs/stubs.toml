@@ -398,13 +398,13 @@ epic   = "E25"
 [[stub]]
 id     = "AI-STUB-5"
 where  = "crates/h3-game/src/computer/turn.rs::next_hero"
-reason = "The original's computer player (E31 T2a): the game state keeps no patrol (the map's +0x44 to +0x46: h3-map reads the field, no rule keeps it; survey section 5.4, section 3.6 row 6 in the adventure lane's inbox), so every computer hero is free: the order's free hero before a patrolling one (ai_next_hero 0x526A90), a patrolling hero of radius 0 losing its points and never moving (ai_hero_turn 0x5261F0) the search's patrol bound (0x5267B0: the cap 32 000, plan.rs::search_and_walk), the claims' and the candidates' tests of the patrol (hero_patrol_allows 0x4E56E0 in ai_hero_reach_claims 0x42F570 and ai_hero_candidates 0x42EDD0, plan/reach.rs: every tile allowed) are not ported. Lifted once the adventure lane keeps the patrol in the state"
-epic   = "E31"
+reason = "The original's computer player (E31 T2a): the game state keeps no patrol (the map's +0x44 to +0x46: h3-map reads the field, no rule keeps it; survey section 5.4, section 3.6 row 6 in the adventure lane's inbox), so every computer hero is free: the order's free hero before a patrolling one (ai_next_hero 0x526A90), a patrolling hero of radius 0 losing its points and never moving (ai_hero_turn 0x5261F0) the search's patrol bound (0x5267B0: the cap 32 000, plan.rs::search_and_walk), the claims' and the candidates' tests of the patrol (hero_patrol_allows 0x4E56E0 in ai_hero_reach_claims 0x42F570 and ai_hero_candidates 0x42EDD0, plan/reach.rs: every tile allowed) are not ported. Lifted once the adventure lane keeps the patrol in the state (E12 increment 4, E12 decision 27)"
+epic   = "E12"
 
 [[stub]]
 id     = "AI-STUB-6"
 where  = "crates/h3-game/src/computer/mod.rs::choose"
-reason = "The original's computer player (E31 T2a; narrowed at T4a, T4b and T4e1): an open decision of the computer's that its answers (CPU-ANS-001 to -010: the offers' yes or no, the chest, the Arena, the Schools, the visits' purchases and windows, the meeting's and the map garrison's exchanges; CPU-ANS-013: an own mine's Leave Guards; CPU-SKL-004: its level-up) do not take is answered by h3_game::default_answer (the system actor's default): a level-up before the computer's memory holds a turn (the original's reads its start-up record), a decision outside its turn but a level-up (no turn's record: an army dialog, a meeting), and the Seer's reward (survey section 3.4; no quests before E12). The shipped maps meet none of them (E31 T4e1's census: 1 600 games under faithful and strict-fixed, every default taken counted by kind); h3 ai sweep counts them by kind since E31 T5e1 (h3_game::computer::Census)"
+reason = "The original's computer player (E31 T2a; narrowed at T4a, T4b and T4e1): an open decision of the computer's that its answers (CPU-ANS-001 to -010: the offers' yes or no, the chest, the Arena, the Schools, the visits' purchases and windows, the meeting's and the map garrison's exchanges; CPU-ANS-013: an own mine's Leave Guards; CPU-SKL-004: its level-up) do not take is answered by h3_game::default_answer (the system actor's default): a level-up before the computer's memory holds a turn (the original's reads its start-up record), a decision outside its turn but a level-up (no turn's record: an army dialog, a meeting); the Seer's Hut's question (survey section 3.5) is the computer's own since E12 T15a (its answer at the hut since E12 T18b). The shipped maps meet none of them (E31 T4e1's census: 1 600 games under faithful and strict-fixed, every default taken counted by kind); h3 ai sweep counts them by kind since E31 T5e1 (h3_game::computer::Census)"
 epic   = "E31"
 
 [[stub]]
@@ -415,7 +415,7 @@ epic   = "E31"
 
 [[stub]]
 id     = "AI-STUB-10"
-where  = "crates/h3-game/src/computer/start.rs::record"
+where  = "crates/h3-game/src/computer/start.rs::recorded"
 reason = "The original's computer player (E31 T2d): the turn start's Eye value (the record's +0x04, ai_eyes_value 0x429910: the scouting value ai_vision_area_value 0x432220 of radius 10 around every Eye of the Magi's entrance, explored or not; 1 000 000 with the turn's flag and a sum above 0) is 0: the engine has no Eye of the Magi (E08 left the information objects out, its decision 394). The vision circle and its 75 class values (ai_vision_area_value, ai_class_scout_values 0x6925AC) are built since T2h (CPU-OBJ-012, h3_game::computer::vision), read by the object value for the Redwood Observatory and the Pillar of Fire. Since T2j the walk's reveal recomputes it (ai_eyes_value_refresh 0x429AB0 after a walk revealed its unexplored destination, 0x526A2B; walk.rs::Walk::reveal): 0 alike. Lifted when the adventure lane builds the Eyes: E12, by the adventure lane `cross-lane` in that increment's pull request (E12 decisions 1, 7; re-pointed from the closed E08 at E12's refinement, ADV-Q68)"
 epic   = "E12"
 
@@ -430,8 +430,8 @@ epic   = "E09"
 [[stub]]
 id     = "AI-STUB-19"
 where  = "crates/h3-game/src/computer/towns.rs::visit_of"
-reason = "The original's computer player (E31 T2g): the visit value's building a hero visits once (ai_town_building_value 0x52B1E0's switch 0x52B355 behind the hero's mark of the town, +0x121: the Tower's Wall of Knowledge its Knowledge gain +0x486, the Inferno's Order of Fire its Spell Power gain +0x47E, the Dungeon's Academy of Battle Scholars 1 000 experience, the Stronghold's Hall of Valhalla and the Fortress's Cage of Warlords a level's experience, each at its experience weight +0x109) waits for those buildings and their marks (E09 increment 7, decision 197)"
-epic   = "E09"
+reason = "The original's computer player (E31 T2g): the visit value's building a hero visits once (ai_town_building_value 0x52B1E0's switch 0x52B355 behind the hero's mark of the town, +0x121: the Tower's Wall of Knowledge its Knowledge gain +0x486, the Inferno's Order of Fire its Spell Power gain +0x47E, the Dungeon's Academy of Battle Scholars 1 000 experience, the Stronghold's Hall of Valhalla and the Fortress's Cage of Warlords a level's experience, each at its experience weight +0x109) is not ported: those buildings and their marks are the engine's since E09 T67a (TWN-ONC-001, decision 197; increment 7 closed 2026-12-04), the port the ai lane's"
+epic   = "E31"
 
 
 [[stub]]
@@ -448,8 +448,8 @@ epic   = "E20"
 [[stub]]
 id     = "AI-STUB-22"
 where  = "crates/h3-adventure/src/search.rs::Search::begin"
-reason = "The original's computer search (E31 T2i0): the Castle Gate (pathfinder_castle_gate 0x56A850: from mode 3 the start on a town's entrance, 0x56B94C, and pathfinder_pass_through's case 98, 0x56AF17, which still answers yes after it) and mode 4's Town Portal from the start (pathfinder_town_portal 0x56B050, at 0x56BA01; its nodes' mark 0x40), and since T2j the walk's branches for their nodes (ai_hero_walk 0x42FEE0: a Castle Gate node at 0x4303C3, building 22 bought in both towns and the hero moved for 100 points; a Town Portal first node at 0x4304DD, the hero moved, the mana and 300 points, 200 at Expert, spent; walk.rs::Walk::node: never met, the search marks neither); the engine has no town travel by spell or building until E09 increment 8. The plan prices the gate's node 0 points where the walk spends 100 (survey section 5.5 #58, a slip of AI-QUIRK-1 with nothing built at E31 T4d3, AI-Q57): its fixed side comes with this stub's lifting"
-epic   = "E09"
+reason = "The original's computer search (E31 T2i0): the Castle Gate (pathfinder_castle_gate 0x56A850: from mode 3 the start on a town's entrance, 0x56B94C, and pathfinder_pass_through's case 98, 0x56AF17, which still answers yes after it) and mode 4's Town Portal from the start (pathfinder_town_portal 0x56B050, at 0x56BA01; its nodes' mark 0x40), and since T2j the walk's branches for their nodes (ai_hero_walk 0x42FEE0: a Castle Gate node at 0x4303C3, building 22 bought in both towns and the hero moved for 100 points; a Town Portal first node at 0x4304DD, the hero moved, the mana and 300 points, 200 at Expert, spent; walk.rs::Walk::node: never met, the search marks neither); the engine's town travel by spell or building is built since E09 increment 8 (closed 2026-12-10: the Castle Gate, TWN-CGT-001; Town Portal, TWN-TPT-001 to -003), the port the ai lane's; the walk's 100 points at the gate are TWN-QUIRK-38's (E09 T89, decision 323). The plan prices the gate's node 0 points where the walk spends 100 (survey section 5.5 #58, a slip of AI-QUIRK-1 with nothing built at E31 T4d3, AI-Q57): its fixed side comes with this stub's lifting"
+epic   = "E31"
 
 [[stub]]
 id     = "AI-STUB-24"
@@ -490,19 +490,19 @@ epic   = "E31"
 [[stub]]
 id     = "AI-STUB-34"
 where  = "crates/h3-game/src/computer/visit.rs::Visit::next"
-reason = "The original's computer player (E31 T3e): in an own town with points left, the upgrades of the hero's stacks whose upgraded dwelling stands (0x52555C to 0x5256A2) and the faction's building a hero visits once bought for its worth to the hero (the switch 0x5256E7: the Wall of Knowledge, the Order of Fire, the Academy, Valhalla, the Cage, the Magic University's own value without its gold test: survey §5.5 #31, a slip of AI-QUIRK-1 built with it, the 2 000 gold a skill costs tested too without the flag, E31 T4d2) are not ported until E09 increment 7 is closed (the town's upgrade command, TownCommand::Upgrade, is its T70; the visits' gains, TWN-ONC-001, since its T67a)"
-epic   = "E09"
+reason = "The original's computer player (E31 T3e): in an own town with points left, the upgrades of the hero's stacks whose upgraded dwelling stands (0x52555C to 0x5256A2) and the faction's building a hero visits once bought for its worth to the hero (the switch 0x5256E7: the Wall of Knowledge, the Order of Fire, the Academy, Valhalla, the Cage, the Magic University's own value without its gold test: survey §5.5 #31, a slip of AI-QUIRK-1 built with it, the 2 000 gold a skill costs tested too without the flag, E31 T4d2) are not ported, though E09 increment 7 (closed 2026-12-04) built what they need (the town's upgrade command, TownCommand::Upgrade, its T70; the visits' gains, TWN-ONC-001, its T67a): the port the ai lane's"
+epic   = "E31"
 
 [[stub]]
 id     = "AI-STUB-36"
 where  = "crates/h3-game/src/computer/visit.rs::machines"
-reason = "The original's computer player (E31 T3f): in an own town with points left, above Easy with a garrison hero, the two heroes' artifact exchange both ways (ai_heroes_artifact_exchange 0x433FE0, the visitor to the garrison hero then back, at 0x5258EC and 0x5258F5) is not ported: the human's town screen moves no artifact between its two heroes (its portraits swap them, RoE manual p. 54; town_garrison_click modes 7 to 9), so the exchange is an asymmetry (survey section 5.3, an eleventh rule, AI-Q50), the town lane's to decide (its inbox); the exchange itself is ported with the meeting's (ai_meeting 0x525DC0, increment 4)"
+reason = "The original's computer player (E31 T3f): in an own town with points left, above Easy with a garrison hero, the two heroes' artifact exchange both ways (ai_heroes_artifact_exchange 0x433FE0, the visitor to the garrison hero then back, at 0x5258EC and 0x5258F5) is not ported: the human's town screen moves no artifact between its two heroes (its portraits swap them, RoE manual p. 54; town_garrison_click modes 7 to 9), so the exchange is an asymmetry (survey section 5.3, an eleventh rule, AI-Q50), decided by the town lane as fairness (E09 decision 323: TWN-QUIRK-40, QuirkFlag(88), its T89 to build); the exchange itself is ported with the meeting's (ai_meeting 0x525DC0, increment 4)"
 epic   = "E09"
 
 [[stub]]
 id     = "AI-STUB-37"
 where  = "crates/h3-game/src/computer/visit.rs::Visit::stock"
-reason = "The original's computer player (E31 T3f): a computer hero's gain of an artifact (hero_give_artifact 0x4E3070) builds at once in SoD a combination the part completes (0x4E30A6 to 0x4E323C: a question for the local human, built for a computer), and ai_artifact_received 0x433B40 arranges its artifacts after each of its 19 gains (the pickups, the rewards, the corpse, the wagon, the tomb); since T3f the policy arranges only after the Artifact Merchants' purchases and assembles nothing (HER-ART-006's Manage::Assemble): the other gains and the builds with the answers and the visits' gains of increment 4"
+reason = "The original's computer player (E31 T3f): a computer hero's gain of an artifact (hero_give_artifact 0x4E3070) builds at once in SoD a combination the part completes (0x4E30A6 to 0x4E323C: a question for the local human, built for a computer), and ai_artifact_received 0x433B40 arranges its artifacts after each of its 19 gains (the pickups, the rewards, the corpse, the wagon, the tomb); since T3f the policy arranges only after the Artifact Merchants' purchases (since T4b also the Black Market's, CPU-ANS-009) and assembles nothing (HER-ART-006's Manage::Assemble): the other gains and the builds, not ported by increment 4 (closed 2026-12-07)"
 epic   = "E31"
 
 [[stub]]
@@ -514,8 +514,8 @@ epic   = "E31"
 [[stub]]
 id     = "AI-STUB-39"
 where  = "crates/h3-game/src/computer/meeting.rs::Meeting::start"
-reason = "The original's computer player (E31 T4b): ai_meeting 0x525DC0 exchanges with an ally's hero as with its own (the visitor of the larger primary sum takes the other's army, then both heroes' artifacts offered both ways), the visitor deciding for both; the engine lets the visitor's owner give an ally's hero gifts alone (GAM-TEM-003: a stack into an empty slot, an artifact into an empty place), so the policy leaves an ally's hero at once: a rule asymmetry (survey section 5.3), the adventure lane's to decide (its inbox)"
-epic   = "E31"
+reason = "The original's computer player (E31 T4b): ai_meeting 0x525DC0 exchanges with an ally's hero as with its own (the visitor of the larger primary sum takes the other's army, then both heroes' artifacts offered both ways), the visitor deciding for both; the engine lets the visitor's owner give an ally's hero gifts alone (GAM-TEM-003: a stack into an empty slot, an artifact into an empty place), so the policy leaves an ally's hero at once: a rule asymmetry (survey section 5.3), to be copied as the original's by the adventure lane's E12 increment 4 (E12 decision 27: a computer-only rule, a faithful entry)"
+epic   = "E12"
 
 [[stub]]
 id     = "AI-STUB-40"

@@ -19,20 +19,17 @@ resumes (the epic file); its tasks are cut then.
 **E31** (`docs/epics/E31-original-computer-player.md`, AI-Q22; refined 2026-11-21): in progress
 (since T45, AI-Q23); **increment 1 closed 2026-11-24** (AI-Q31), **increment 2 closed
 2026-12-01** (T2k, AI-Q44, AI-Q45), **increment 3 closed 2026-12-03** (T3g, AI-Q51; AI-Q49 not
-reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59); their tasks in `QUEUE-ARCHIVE.md`
-or `E31-archive.md`, their records in `E31-log.md`.
+reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 closed 2026-12-10**
+(T5i, AI-Q76: 1 600 games to day 28 without a problem, the budget per map size); their tasks in
+`QUEUE-ARCHIVE.md` or `E31-archive.md`, their records in `E31-log.md`.
 
-- **E31 increment 5** (whole games to a day limit; refined 2026-12-07, AI-Q60, T5: the epic
-  file's "Increment 5", the record `E31-log.md` T5), one session each, in this order (T5a done,
-  AI-Q61; T5b done; T5c done, AI-Q62: its C ABI and `h3env` moved to E13's increment 1; T5d1
-  done, AI-Q63: T5d cut in two; T5d2 the server lane's, AI-Q64; T5e1 done; T5e2 done, AI-Q65:
-  its findings in `E31-log.md` T5e2; T5f1 done, AI-Q66: the round-30 rule, the sweep all
-  computers; T5f2 done, AI-Q67; T5g done, AI-Q68, AI-Q69: the Grail, `E31-log.md` T5g; T5f3
-  done, AI-Q70: the walk's stretch priced live, `E31-log.md` T5f3; T5h done, AI-Q71 to AI-Q74:
-  trace T-B equal on days 1 to 7, AI-STUB-32 lifted, the movement bonus and the puzzle's masks
-  `cross-lane`, `E31-log.md` T5h):
-  - **T5i** — the close: the sweep again, the budget per map size at the checkpoint (ADR-0030
-    point 13, `shared/`), the stubs' list, the exit's audit. **Next.**
+- **E31 increment 6** (the fair variant; the epic file's "Increments 6 and 7"): **next, its
+  refinement** with the user (its tasks cut by size). Its first tasks (AI-Q76): the four stubs whose
+  conditions other lanes' work now meets: AI-STUB-40 (the attacker's split reads
+  `AdventureState::merged_visitor`), AI-STUB-19 and -34 (the buildings a hero visits once, valued
+  at the visit and bought; the upgrades), AI-STUB-22 (the Castle Gate and Town Portal in the
+  computer's search). The budget per map size (ADR-0030 point 13, AI-Q76) is checked again by the
+  sweep at its close.
 
 ## Inbox
 
