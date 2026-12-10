@@ -3008,3 +3008,10 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   against `master`), `computer-turns-towns-36` +0.11 % against `master`; the fork-* workloads and
   `manage-army-12` sit 1.2 to 1.7 % above their files on `master` itself (its drift, the adventure
   lane's files).
+- **The sweep on the final code** (`h3 ai sweep original-data/install/Maps --days 28
+  --difficulties 3,4 --threads 2 --hang-s 900`, both profiles, as T5g's): 640 games to day 28,
+  **no problem** (no refusal, stall, turn past its bound or battle past its rounds), no default or
+  drop, no battle ended by the simulation; 83 328 computer turns (T5g's count). Its times ran beside
+  the bench's callgrind and the re-record on two CPUs, so they are not the budget's: the means
+  30.3 ms (36), 91.9 (72), 134.8 (108), 244.7 (144), about twice T5g's, the worst 1 642.6 ms
+  (Peaceful Ending - Allied, faithful, Impossible, day 26). T5i's sweep measures them alone.
