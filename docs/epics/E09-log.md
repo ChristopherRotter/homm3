@@ -10296,3 +10296,67 @@ the harvest writes them (no change after the merge); the goldens taken from `mas
 re-recorded again (177, only hash lines moved; town hash 0xed238c762afb4af9; all verify); the
 `h3-server` record pins and the Judgement Day pin (which `master`'s merges had moved unseen: it
 runs only with the installation) re-pinned; the bot reports unchanged.
+
+### T89a — the two fairness flags, the capture's clear by teams, the town exchange (2026-12-10)
+
+One session, the user present; `shared/e09-t89a` (#1622, `cross-lane`: adventure's goldens,
+battle's harvester and pack, server's pin) then `town/e09-t89a` stacked on it (`cross-lane`:
+adventure's `state/manage.rs`, `legal.rs`, `game.toml`, inbox notes to the adventure and ai lanes).
+Starting point: `master` at b544cd8 (T88's #1621), CI's run on it the baseline (the setup's full
+verify stopped to free the two CPUs). 57 files of the original data staged from the user's
+computer at the start (the skill's list). **The cut:** the agent proposed T89a (the `shared/`
+flags, §164, §167) now and T89b (the `TWN-QUIRK-38` slips with their blind re-reads, the policy's
+switch, the re-records) next; **the user: T89a now, T89b next, `cross-lane` agreed.**
+
+**The flags** (`shared/`, as #1574 and #1611): `quirk.town.computer_town_exchange`
+(`COMPUTER_TOWN_EXCHANGE`, `QuirkFlag(88)`) and `quirk.town.capture_clears_for_human`
+(`CAPTURE_CLEARS_FOR_HUMAN`, `QuirkFlag(89)`), the registry's 90 positions, both on in
+`faithful` (`packs/base/core.toml`, `h3-harvest`'s profile text), off in `strict-fixed`.
+`faithful`'s core hash (the SoD set) 0xe52558bfc834293f → **0x068bfd0b307f4466** (a throwaway
+test compiling the three packs with `h3_pack::compile`, deleted; `strict-fixed`'s
+0x7b729c1a534c272b unchanged); the core ruleset hash version stays v55. The 170 goldens' header,
+`h3-server`'s record pin and the bot reports' `core` line patched; every golden verified with
+`h3 adventure verify` (the three shipped maps with the original data).
+
+**The capture's clear** (§164, TWN-BLD-004 amended, `TWN-QUIRK-42` entered): `town::capture`'s
+`clears_mark` (the flag, the old owner's team without a human, the captor's with one; a neutral
+old owner keeps the mark), `town::team::team_has_human` (new `town/team.rs`, the town lane's: a
+team's players by `GameState::team`, each by `GameState::human`, a defeated one counted; none for
+a player that does not exist). Off: every capture keeps the mark. The old per-player test (and its
+clear for a neutral old owner) is gone. Tests: `town/tests/capture.rs`'
+`a_capture_clears_the_day_s_mark_by_teams_under_twn_quirk_42` (eight rows with a third player,
+green, on blue's team, red's or its own, human or not; both profiles; each viewer told the mark as
+it stands), replacing the per-player test.
+
+**The exchange** (§167, TWN-ROW-006 new, GAM-MAN-001 and -002 amended, `TWN-QUIRK-40` entered):
+`town::exchange::admits` (new `town/exchange.rs`, `#[cold]`: not human, the flag, the difficulty
+above Easy, the two heroes one town's garrison hero and visitor, both the player's, the visitor
+with points); `GameState::manage_checked`'s `Manage::Artifact` passes `NotTogether` outside a
+decision when it holds (the refusals' order unchanged: the turn and the decision, `NotYourHero`,
+`NotTogether`, then the hero model's); `legal_management` adds the partner's places to the
+artifact targets then (`town_partner`'s hero, `other.or(partner)`). *Agent's call (change
+freely):* no test of the town's owner in the predicate (a garrison hero stands only in its owner's
+town: `Heroes` is the owner's command and a capture takes the garrison hero out). Tests:
+`town/tests/exchange.rs` (admitted both ways for a computer at Normal: worn to worn, worn to the
+backpack, the backpack to worn, each hero's `HeroChanged` to red; refused `NotTogether` and listed
+nowhere for a human, at Easy, with the flag off, with the visitor walked down to no points (a
+search over single steps), and for a hero beside the town; over every cross move of the pair both
+ways, listed exactly when `apply` admits it).
+
+**Checks:** the scoped verify with the original data (`--scope town`): clippy, check-arch,
+check-stubs, check-docs, check-exe-map, clients-lock, test, determinism (every replay unchanged),
+bench-check, doc-drift and original-data pass; `check-lane` fails by design (`cross-lane`); the
+first run's fmt (the shared branch's `h3-content` import order), check-rules (`numeric = "none"`)
+and coverage (`town/team.rs`' dead branch) failures fixed and those steps re-run with `--only`: all pass but coverage's known regions.
+Coverage: only the 51 regions of other lanes' `h3-game` code (`facts.rs`, `setup.rs`) as T87 and
+T88. **Bench:** inside the gate; `legal-towns-36` −0.07 %, `legal-heroes-36` +0.14 %;
+`manage-army-12` +1.68 % against its baseline measured equal on `master` (415 106 705 Ir in
+`target/wt-master`, the branch 415 140 465: +0.008 %), the forks' +1.2 to +1.4 % `master`'s own.
+`cargo xtask check-lane --cross-lane` and `cargo check --workspace --all-targets` on the `shared/`
+branch; the bot reports regenerated (nothing moved).
+
+**Versions:** none moved by number (no state, part, wire, encoding or replay format change);
+`faithful`'s core hash value only. Ids: `TWN-QUIRK-40` and `-42` entered; the rest as T88 left
+them. Inbox notes: the ai lane (`AI-STUB-36` liftable), the adventure lane (its files changed),
+the battle and server lanes (the hash); the town inbox's E31 T5h flag note and AI-Q50's row
+archived (`QUEUE-ARCHIVE.md`).
