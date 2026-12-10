@@ -3961,25 +3961,28 @@ impl Loop {
         match action {
             Action::Scroll(direction) => {
                 self.scroll(t, direction, false);
+                Ok(())
             }
-            Action::Pointer(_) => self.moved(),
+            Action::Pointer(_) => {
+                self.moved();
+                Ok(())
+            }
             Action::Click(at) | Action::Press(at) => {
                 self.moved();
-                self.press(t, at)?;
-                if matches!(action, Action::Click(_)) {
-                    if self.held.is_some() || self.dragging.is_some() {
-                        self.holding(t, Action::Release(at), true)?;
-                    } else {
-                        self.release(t);
-                    }
-                }
+                let click = matches!(action, Action::Click(_));
+                self.press(t, at)
+                    .and_then(|()| self.wait_clicked(t, at, click))
             }
             Action::Release(_) => {
                 self.moved();
                 self.release(t);
+                Ok(())
             }
-            Action::Key(key) => self.key(t, key),
-            Action::KeyUp(key) => self.key_up(t, key)?,
+            Action::Key(key) => {
+                self.key(t, key);
+                Ok(())
+            }
+            Action::KeyUp(key) => self.key_up(t, key),
             // A direction key alone and Space step and visit with the current player's hero alone
             // (0x408C40's own test); a box's keys with none open and the record player's nothing.
             Action::Step(_)
@@ -3993,8 +3996,20 @@ impl Loop {
             | Action::Offer(_)
             | Action::BattleClosed
             | Action::Choose(_)
-            | Action::Walk(_) => {}
+            | Action::Walk(_) => Ok(()),
         }
+    }
+
+    /// A click's release after its press on another player's turn (`clicked`, the press's
+    /// action a click): to the button or the minimap the press holds, else as a release.
+    fn wait_clicked(&mut self, t: u32, at: [i32; 2], clicked: bool) -> Result<(), Unplayable> {
+        if !clicked {
+            return Ok(());
+        }
+        if self.held.is_some() || self.dragging.is_some() {
+            return self.holding(t, Action::Release(at), true);
+        }
+        self.release(t);
         Ok(())
     }
 

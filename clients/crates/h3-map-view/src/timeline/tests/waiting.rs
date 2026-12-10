@@ -180,10 +180,15 @@ fn another_s_turn_s_clicks_select_for_the_viewer_alone() {
     l.run(17, &[Action::KeyUp(Hotkey::NextHero)]).unwrap();
     assert_eq!(l.kingdom.selected, Selected::Hero(1));
     assert_eq!(l.index, walker);
-    // None able to move: nothing.
+    // Again from it: round to itself, the only one able to move.
+    l.run(18, &[Action::Key(Hotkey::NextHero)]).unwrap();
+    l.run(19, &[Action::KeyUp(Hotkey::NextHero)]).unwrap();
+    assert_eq!(l.kingdom.selected, Selected::Hero(1));
+    // None able to move (the button enabled all the same): nothing.
     let mut still = waiting_start();
     still.kingdom.heroes[1].movable = false;
     let mut l = waiting(&still);
+    l.buttons.next_hero = true;
     l.run(3, &[Action::Key(Hotkey::NextHero)]).unwrap();
     l.run(4, &[Action::KeyUp(Hotkey::NextHero)]).unwrap();
     assert_eq!(l.kingdom.selected, Selected::None);
@@ -346,4 +351,37 @@ fn another_s_walk_keeps_the_viewer_s_mouse_and_follows_between_its_scrolls() {
         (i32::from(walker.x) - 9, i32::from(walker.y) - 8)
     );
     assert_ne!(l.view, before);
+}
+
+#[test]
+fn another_s_turn_selects_a_hero_or_town_it_cannot_place_without_moving_the_view() {
+    // A third hero of the viewer's with no map hero (in a garrison) and a second town with no
+    // place known: selected from their slots, the view stays.
+    let mut start = waiting_start();
+    start.kingdom.heroes.push(start.kingdom.heroes[0].clone());
+    start.kingdom.towns.push(start.kingdom.towns[0].clone());
+    let mut l = waiting(&start);
+    let view = l.view;
+    let [hero, town] = [
+        item(&l, panels::id::PORTRAITS),
+        item(&l, panels::id::TOWN_PICTURES),
+    ];
+    l.run(3, &[Action::Click([hero[0], hero[1] + 64])]).unwrap();
+    assert_eq!((l.kingdom.selected, l.view), (Selected::Hero(2), view));
+    l.run(4, &[Action::Click([town[0], town[1] + 32])]).unwrap();
+    assert_eq!((l.kingdom.selected, l.view), (Selected::Town(1), view));
+}
+
+#[test]
+fn another_s_turn_in_a_recording_refuses_what_is_not_built() {
+    // Not live (a recording's loop with the host's flag): a button whose command is not built is
+    // refused as on the viewer's own turn, by its click and by its hotkey.
+    let mut start = waiting_start();
+    start.live = false;
+    let mut l = waiting(&start);
+    let kingdom = item(&l, panels::id::KINGDOM);
+    let refused = Err(Unplayable::Command(panels::id::KINGDOM));
+    assert_eq!(l.run(3, &[Action::Click(kingdom)]), refused);
+    l.run(4, &[Action::Key(Hotkey::Kingdom)]).unwrap();
+    assert_eq!(l.run(5, &[Action::KeyUp(Hotkey::Kingdom)]), refused);
 }

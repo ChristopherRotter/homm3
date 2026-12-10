@@ -943,5 +943,5 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   by the seat and the record player's reader (before, the connection's reader dropped it and the
   next frame's number broke the sequence; test `a_seat_takes_its_quest_log_whole`); Judgement Day's
   window file run again with the installation (E09 T88's game state hash v49).
-- **Tests:** `timeline/tests/waiting.rs`, five tests (design §8.24). The client workspace's
+- **Tests:** `timeline/tests/waiting.rs`, seven tests (design §8.24). The client workspace's
   `check.sh`.
