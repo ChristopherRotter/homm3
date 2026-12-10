@@ -421,70 +421,14 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   under Wine, then built against the server; may become a milestone of its own at its start); T8
   drops, leaving seats, the game's end; T9 M8's closure (the reviewers, the review list, the kit
   `m8a`, a hand test). Done tasks in full: [`E24-log-m8.md`](E24-log-m8.md); the design:
-  [`E24-design-m8.md`](E24-design-m8.md) (§8). **T0 done** 2026-12-05 (the log's "M8 T0").
-  T1 cut in two by the user (2026-12-05): **T1a done** 2026-12-05 (the inventory, design §8.2;
-  MCL-Q98); **T2a done** 2026-12-05 (the ADR draft `adr-drafts/0020-amendment-map-from-host.md`,
-  accepted by the user; its builds T2b, the pictures over the wire, and T2c, the host's map on the
-  server); the log's "M8 T1a and T2a". **T1b done** 2026-12-06 (kept whole by the user: the
-  seam in code, `h3_map_client::host`'s `Host` and `Local`, the seats' turn and battle read from
-  their frames; the log's "M8 T1b"). T2b cut by the user (2026-12-06): the ADR's `shared/` pull
-  request (#1474), **T2b1 done** 2026-12-06 (`h3_map::pictures`, the picture layer beside the
-  import, `cross-lane`; the log's "M8 T2b1"), **T2b2 done** 2026-12-06 (the pictures over the
-  wire, protocol v113, `cross-lane`; the log's "M8 T2b2"). T2b3 cut by the user (2026-12-06):
-  **T2b3a done** 2026-12-06 (the hot seat pictured, `ToldArt` from a view's pictures,
-  `cross-lane`; MCL-Q99 (a); the log's "M8 T2b3a"), T2b3b (the view built on them) cut by the
-  user (2026-12-06): **T2b3b1 done** 2026-12-06 (the wire's map order, protocol v115,
-  `cross-lane`; the log's "M8 T2b3b1"), **T2b3b2 done** 2026-12-07 (kept whole by the user: play's
-  view on its told objects, no map file in the live calls, design §8.4; the log's "M8 T2b3b2"),
-  **T2b3c done** 2026-12-07 (the user's cut: the names now, `MCL-STUB-27` lifted, the hero looks
-  holding them; the objects' texts to T3, MCL-Q62 (a) and Q84 (a), `MCL-STUB-28`; design §8.5;
-  the log's "M8 T2b3c"): **T2b done**. T2c cut in three by the user (2026-12-07): **T2c1 done**
-  2026-12-07 (the server accepts, stores and journals a host's map in-process, `cross-lane`;
-  `MCL-STUB-29`, `-30`; design §8.6; the log's "M8 T2c1"), T2c2 cut in two by the user
-  (2026-12-08): **T2c2a done** 2026-12-08 (the upload over the wire, protocol v118, `cross-lane`;
-  `MCL-STUB-29` lifted; design §8.7; the log's "M8 T2c2a"), **T2c2b done** 2026-12-08 (kept whole
-  by the user: the rules for hosts' maps in the lobby's `Games`, protocol v119, `cross-lane`;
-  design §8.8; the log's "M8 T2c2b"): **T2c2 done**. T2c3 cut in two by the user (2026-12-08):
-  **T2c3a done** 2026-12-08 (the shipped maps' table, the base game's 161 copies, and what keeps a
-  stored map: a custom map beside its archived replay, `cross-lane`; `MCL-STUB-30` lifted; design
-  §8.9; the log's "M8 T2c3a"), **T2c3b done** 2026-12-08 (kept whole by the user, the map's
-  bytes whole in one frame: a custom map's fetch after its game, protocol v121, `cross-lane`, and
-  `06-security.md`'s rules in a `shared/` pull request; design §8.10; the log's "M8 T2c3b"):
-  **T2c done**. T3 cut in five by the user (2026-12-08; design §8.11: T3a the decision views,
-  T3b the objects' texts and a guards' question's first stack, T3c a hero's facts, T3d what a
-  battle leaves, T3e the fold's other gaps; Auto Combat, MCL-Q98, T6's): **T3a done** 2026-12-08
-  (the session's `GameDecision`, the user's shape over the engine's part events, protocol v123,
-  `cross-lane`; `SRV-STUB-5` lifted; design §8.11; the log's "M8 T3a"). **T3b done** 2026-12-08
-  (kept whole by the user, the texts from a session layer beside the pictures: the map's texts
-  with their offers and events and a guarded artifact's first stack, protocol v126, `cross-lane`;
-  `MCL-STUB-28` lifted; design §8.12; the log's "M8 T3b"). **T3c done** 2026-12-08 (kept whole by
-  the user, the session frame: an own hero's facts told when they changed, derived again only when
-  what they are made of changed, protocol v127, `cross-lane`; `MCL-STUB-100` lifted; design §8.13;
-  the log's "M8 T3c"). **T3d done** 2026-12-09 (kept whole by the user, the session frame: an own
-  hero's army told when it changed, protocol v129, `cross-lane`; the hot seat and the record player
-  read it; `SRV-STUB-9` lifted; design §8.14; the log's "M8 T3d"). T3e cut by the user
-(2026-12-09): **T3e1 done** 2026-12-09 (the session frame: an own hero's details told when they
-changed, protocol v130, `cross-lane`; `SRV-STUB-7`, `-8` lifted, `-6` narrowed to a tavern's
-heroes; the hot seat's `Told::Ended` retired; design §8.15; the log's "M8 T3e1"); `SRV-STUB-10`
-deferred by the user until a view needs it: **T3 done**. T4 cut in three by the user (2026-12-09:
-T4a the seat over a connection, T4b Judgement Day by script over the wire, the creator naming the
-computer's colours, T4c a re-join and the seat's record): **T4a done** 2026-12-09 (the `Host` over
-a server's connection, the seats' side generic over its host, `h3-map-view connect` with a plain
-player; `MCL-STUB-31`; design §8.16; the log's "M8 T4a"). **T4b done** 2026-12-09 (kept whole by
-the user: the creator names the computer's colours, built as the original's scenario screen builds
-them, protocol v132, `cross-lane`; the operator's pinned seeds, ADR-0018 point 8 amended; the
-script over the wire, a battle numbered by the connection, `MCL-STUB-31` narrowed to Auto Combat;
-two clients play Judgement Day to day 8 on a local `h3-server`, the runner
-`clients/map/games/judgement-day.online.sh`; design §8.17; the log's "M8 T4b"). **T4c done**
-2026-12-09 (kept whole by the user: a seat's queries take no number, so that its record is
-`h3-server record`'s; the join fetches the seat's record, a drop re-takes the seat by its token,
-what it missed from the record; `connect --drop --record`, the seat's record checked against the
-server's byte for byte; `MCL-STUB-32`; design §8.18; the log's "M8 T4c"): **T4 done**. T5 cut in
-three by the user (2026-12-09: T5a the window on a connection, T5b the others' moves live, T5c the
-server's clock, a re-join and the record in the window; the queries asynchronous): **T5a done**
-2026-12-09 (play's view generic over the host, the queries sent without waiting, End Turn waiting
-through the others' turns, `h3-map-view connect --window`; `MCL-STUB-33`; design §8.19; the log's
-"M8 T5a"). Next T5b.
+  [`E24-design-m8.md`](E24-design-m8.md) (§8). **T0 to T5a done** 2026-12-05 to 2026-12-09 (their
+  lines moved verbatim to [`E24-archive.md`](E24-archive.md), "M8's done tasks"; each task's
+  record in the log's "M8 T…"). T5b cut in two by the user (2026-12-10: T5b1 the others' turns
+  grafted live, T5b2 a seat joined in another's turn and the waiting view's input): **T5b1 done**
+  2026-12-10 (an open turn grown by the timeline as its walks come, nothing taken before its
+  graft's millisecond; the window's graft while it waits; design §8.20; the log's "M8 T5b1"); the
+  user's addition **T5b3** (the heroes sighted while the view waits added to it, `MCL-STUB-34`)
+  next, then T5b2.
 
 ### The parallel plan (the user, 2026-12-04)
 

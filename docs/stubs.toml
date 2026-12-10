@@ -295,6 +295,13 @@ epic   = "E16"
 # reason = "The window's battles over the wire (E24 M8 T5a, design-m8 section 8.19; the user at T5's start: T6's, a stub meanwhile): a battle of the seat's in `h3-map-view connect --window` is hosted as the hot seat's (`Seats::battle`, `serve`), the battle client's queries answered by a round trip each, Auto Combat refused (MCL-STUB-31); not tried. Lifted by E24 M8 T6 (battles over the wire: a seat's, two humans')"
 # epic   = "E24"
 
+# MCL-STUB-34, a comment for the same reason; its marker `// stub: MCL-STUB-34` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-34"
+# where  = "clients/crates/h3-map-client/src/window.rs::grafted"
+# reason = "The others' turns grafted on a server's waiting view (E24 M8 T5b1, design-m8 section 8.20) show only the walks of heroes the view's start holds: a hero sighted later (`HeroSighted`, protocol v104) is not added to the running view, so its steps are left out (`engine::played`, MCL-Q53 (c)) and a turn of only such walks closes unseen. Lifted by E24 M8 T5b3 (the user's addition at T5b1's end: the heroes sighted while the view waits added to it)"
+# epic   = "E24"
+
 # --- map-client-sub1, E24 M6 (MCL-STUB-100 to -199; docs/08-work-process.md, "Sub-lanes") ---
 # The sub-lane's stubs below this line, counted from MCL-STUB-100.
 

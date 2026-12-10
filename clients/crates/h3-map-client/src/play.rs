@@ -382,6 +382,7 @@ fn played(
             limit,
             kept: &mut kept,
             waits: false,
+            told: 0,
         };
         let host = Host::Lent {
             window: &mut *window,
@@ -471,6 +472,9 @@ struct Viewed<'h, H> {
     kept: &'h mut Kept,
     /// Over a server (E24 M8 T5a): the viewer's End Turn played and its next turn not come yet.
     waits: bool,
+    /// The number of the seat's last message as the view's turns were last read from its record
+    /// while it waits (E24 M8 T5b1): a later one tells more of the others' turns.
+    told: u32,
 }
 
 /// What play's view asks of its game beyond the seats' side (E24 M8 T5a, *provisional*): whether
@@ -676,6 +680,7 @@ where
             // A server's game (E24 M8 T5a): the view waits through the other players' turns.
             if self.hot.online() && self.hot.result().is_none() {
                 self.waits = true;
+                self.told = self.told_now();
                 return Ok(Ended::Waits);
             }
             return Ok(Ended::Left);
@@ -702,6 +707,9 @@ where
 
     fn waited(&mut self, now: u64) -> Result<Ended, String> {
         self.elapse(self.kept.clock(now))?;
+        // More of the others' turns told since (E24 M8 T5b1): their walks grafted on as they come.
+        let told = self.told_now();
+        let grew = core::mem::replace(&mut self.told, told) != told;
         if self.hot.turn() == Some(self.player) && self.turns() > self.shown {
             self.waits = false;
             self.shown = self.turns();
@@ -711,7 +719,7 @@ where
             self.waits = false;
             return Ok(Ended::Left);
         }
-        Ok(Ended::Waits)
+        Ok(if grew { Ended::Grew } else { Ended::Waits })
     }
 
     fn leave(&mut self, facings: Vec<(u16, u8)>) {
@@ -992,6 +1000,11 @@ where
         let other = self.hot.held_over(self.player)?;
         let colour = self.hot.seat(other).map_or(other.raw(), |s| s.colour);
         Some(format!("colour {colour}'s level-up holds the game"))
+    }
+
+    /// The number of the last message the viewer's seat was told (E24 M8 T5b1).
+    fn told_now(&self) -> u32 {
+        self.hot.seat(self.player).map_or(0, hot_seat::Seat::told)
     }
 
     /// The viewer's seat's count of its turns' starts.
@@ -1460,6 +1473,7 @@ pub(crate) fn online_viewed(
         limit: None,
         kept: &mut kept,
         waits: false,
+        told: 0,
     };
     let host = Host::Lent {
         window: &mut *window,
@@ -1999,6 +2013,7 @@ pub(crate) mod tests {
             limit: None,
             kept: &mut kept,
             waits: false,
+            told: 0,
         };
         assert!(viewed.dialogs());
         assert_eq!(viewed.settings(), Some(Settings::default()));
@@ -2042,6 +2057,7 @@ pub(crate) mod tests {
             limit: None,
             kept: &mut kept,
             waits: false,
+            told: 0,
         };
         assert!(!bare.dialogs());
         assert!(bare.system_options(0).is_err() && bare.save(0).is_err());
@@ -2081,6 +2097,7 @@ pub(crate) mod tests {
             limit: Some(60_000),
             kept: &mut kept,
             waits: false,
+            told: 0,
         };
         assert!(viewed.tick(1_000).unwrap());
         assert!(viewed.battle(5_000).is_none());
@@ -2181,6 +2198,7 @@ pub(crate) mod tests {
             limit,
             kept,
             waits: false,
+            told: 0,
         }
     }
 
@@ -2212,6 +2230,7 @@ pub(crate) mod tests {
             limit: None,
             kept: &mut kept,
             waits: false,
+            told: 0,
         };
         // A server's: the wire names no map kind; no Save, no default answer without one open;
         // its first turn the game's first day.
@@ -2244,8 +2263,38 @@ pub(crate) mod tests {
         assert_eq!(viewed.end_turn(1_000).unwrap(), Ended::Waits);
         assert!(viewed.tick(1_100).unwrap());
         assert_eq!(viewed.waited(1_200).unwrap(), Ended::Waits);
-        // Blue's End Turn: Red's next turn comes, the view's next day in place.
+        // Blue's walk: Red's seat told of it, the view grafts it on (E24 M8 T5b1).
         assert!(blue_turn(&mut blue));
+        let blue_player = PlayerId::new(1);
+        let walk = (0..8).find_map(|hero| {
+            let Some(GameAnswer::Moves {
+                moves: Some(moves), ..
+            }) = blue.query(blue_player, GameQuery::Moves { hero })
+            else {
+                return None;
+            };
+            let path = moves
+                .tiles()
+                .iter()
+                .find_map(|&(p, _)| moves.path(p).filter(|path| !path.is_empty()))?;
+            Some(AdventureCommand::MoveHero { hero, path })
+        });
+        let command = GameCommand::Adventure {
+            command: walk.unwrap(),
+        };
+        let mut told = Vec::new();
+        assert_eq!(blue.play(blue_player, None, command, &mut told), Ok(Ok(())));
+        let mut grew = Ended::Waits;
+        for _ in 0..500 {
+            grew = viewed.waited(1_500).unwrap();
+            if grew != Ended::Waits {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert_eq!(grew, Ended::Grew);
+        assert_eq!(viewed.waited(1_600).unwrap(), Ended::Waits);
+        // Blue's End Turn: Red's next turn comes, the view's next day in place.
         let mut told = Vec::new();
         let ended = blue.play(PlayerId::new(1), None, GameCommand::EndTurn {}, &mut told);
         assert_eq!(ended, Ok(Ok(())));
