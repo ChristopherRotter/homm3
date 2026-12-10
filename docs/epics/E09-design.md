@@ -5378,8 +5378,8 @@ TWN-9 (329); the tree as planned (330); the cut, the agent's calls and the draft
    (`TWN-QUIRK-38`) reading AI-QUIRK-1's existing flag `quirk.computer.original_ai_slips`, its
    scope widened to such outcomes (the ai lane's entry gains the pointer). An ability or a
    handicap that differs by kind is fairness: a `fix-optional` quirk with its own flag, `faithful`
-   on, `strict-fixed` off (the town exchange `TWN-QUIRK-40`, `QuirkFlag(87)`; the capture's clear
-   `TWN-QUIRK-42`, `QuirkFlag(88)`). A choice the engine need not know of (the build day) is the
+   on, `strict-fixed` off (the town exchange `TWN-QUIRK-40`, `QuirkFlag(88)`; the capture's clear
+   `TWN-QUIRK-42`, `QuirkFlag(89)`). A choice the engine need not know of (the build day) is the
    policy's alone.
 3. **The increment's two flags registered once**, in T89's `shared/` pull request before the build
    that reads them (T83b's #1574 shape: `h3-content`'s registry, both profiles' `core.toml`, the
@@ -5687,7 +5687,7 @@ capture does not: a fairness asymmetry (decision 323's rule), so a quirk with it
 battle's BAT-QUIRK-27:
 
 - **`TWN-QUIRK-42`** (T-53): `fix-optional`, the flag `quirk.town.capture_clears_for_human`
-  (`QuirkFlag(88)`), `faithful` on (the original's test **by teams**, fixing today's per-player
+  (`QuirkFlag(89)`), `faithful` on (the original's test **by teams**, fixing today's per-player
   test as read: a computer allied with a human, its town built in today and taken by a human enemy,
   keeps the mark; a town of a team without a human taken by a computer allied with a human clears;
   a neutral old owner keeps, inert), `strict-fixed` off (a capture keeps the day's mark for every
@@ -5699,7 +5699,7 @@ battle's BAT-QUIRK-27:
   Tests: `town/tests/capture.rs`' table grows the mixed-team and computer-to-computer rows, each in
   both profiles.
 - Versions: none by number (no state, part, wire or encoding moves); `faithful`'s core hash value
-  with the flag (registered in T89's `shared/` pull request with `QuirkFlag(87)`). Size XS, built in
+  with the flag (registered in T89's `shared/` pull request with `QuirkFlag(88)`). Size XS, built in
   T89.
 
 ### 165. The computer's market (ADV-MKT-002, TWN-MKT-006; `TWN-QUIRK-38`; decisions 322, 323, 325)
@@ -5929,8 +5929,8 @@ the hero, its ally's and garrison answers fail the predicate). Both the adventur
 entrance or in its garrison only): `bench-check`'s `legal-*` workloads compared. No state, no hash.
 
 **`TWN-QUIRK-40`** (T-51, AI-Q50): `fix-optional`, the flag `quirk.town.computer_town_exchange`
-(`QuirkFlag(87)`), `faithful` on, `strict-fixed` off; registered in T89's `shared/` pull
-request with §164's `QuirkFlag(88)` (T83b's #1574 shape: the registry, both profiles' `core.toml`,
+(`QuirkFlag(88)`), `faithful` on, `strict-fixed` off; registered in T89's `shared/` pull
+request with §164's `QuirkFlag(89)` (T83b's #1574 shape: the registry, both profiles' `core.toml`,
 the harvester's, `faithful`'s core hash and its goldens' headers). Confirmed by two independent
 readings (E31 T1a3c's and T86's, decision 329: no batch TWN-9).
 
@@ -6373,11 +6373,11 @@ after T91b; T91f last. **Size:** two S, three M, one L.
   `TWN-QUIRK-37` (T-42, fix, no flag: the name lists start again), `-38` (T-45, T-46, T-47, T-50:
   the original computer's town slips, fix-optional, AI-QUIRK-1's flag
   `quirk.computer.original_ai_slips`), `-39` (T-49, exploit-fix, never built: the ally pays for the
-  gate), `-40` (T-51, fix-optional, `quirk.town.computer_town_exchange`, `QuirkFlag(87)`), `-41`
+  gate), `-40` (T-51, fix-optional, `quirk.town.computer_town_exchange`, `QuirkFlag(88)`), `-41`
   (T-52, fixed, no flag: the siege merge's 32-bit values), `-42` (T-53, fix-optional,
-  `quirk.town.capture_clears_for_human`, `QuirkFlag(88)`); T-43 a note in TWN-NAM-001, T-44 folded
-  into `TWN-QUIRK-4`, T-48 by construction under `-38`. The quirk registry grows from 87 positions
-  to 89 (T89's `shared/` pull request).
+  `quirk.town.capture_clears_for_human`, `QuirkFlag(89)`); T-43 a note in TWN-NAM-001, T-44 folded
+  into `TWN-QUIRK-4`, T-48 by construction under `-38`. The quirk registry grows from 88 positions
+  (E31 T5h took `QuirkFlag(87)`) to 90 (T89's `shared/` pull request).
 - **Versions:** town part **v13** (T88: the names, `castle_gate_computer_points`); town state hash
   **v6** and game state hash **v49** (T88: the name); map import **v38** (T87: the RoE start);
   protocol +3 (T88, T90, T91e); replay format **v40** (T90); `faithful`'s core hash value (T89, no
@@ -6430,7 +6430,7 @@ readings; rows TWN-9-1 to -7 (survey §10) stay listed as optional confirmations
 |---|---|---|---|
 | T87 | the `shared/` ADR amendments first (ADR-0028, -0017, -0015 from the drafts); the RoE Conflux start narrowed (§163, map import v38); a town's hire closed after any purchase (§168.4, MCL-Q308, the computer's `Step::Close`, one golden re-recorded); `AdventureState::merged_visitor` (§168.5, `AI-STUB-40`, `TWN-QUIRK-41`); GAM-1-4's sources (§168.6) | M | adventure (`h3-map` tests, version, `h3m.md`; `h3-game`'s hire; a golden), ai (`computer/`) |
 | T88 | the town's name (§162): the harvest, the part v13 (with §166's `castle_gate_computer_points`), the state, the draw, the view, the wire, every golden rehashed | M | battle (`h3-harvest`), adventure (`state.rs`, the goldens), server (`h3-protocol`), map-client (readers) |
-| T89 | the original computer's town rules: the `shared/` flags first (`QuirkFlag(87)`, `(88)`); the slips of `TWN-QUIRK-38` each after its blind re-read (the lot, the price, T-47, the gate's points, §165, §166); the exchange (§167); the capture's clear by teams (§164); the policy switched | M | adventure (`market.rs`, `state/markets.rs`, `state/market.rs`, `manage.rs`, `legal.rs`), ai (`computer/`), battle (profiles) |
+| T89 | the original computer's town rules: the `shared/` flags first (`QuirkFlag(88)`, `(89)`); the slips of `TWN-QUIRK-38` each after its blind re-read (the lot, the price, T-47, the gate's points, §165, §166); the exchange (§167); the capture's clear by teams (§164); the policy switched | M | adventure (`market.rs`, `state/markets.rs`, `state/market.rs`, `manage.rs`, `legal.rs`), ai (`computer/`), battle (profiles) |
 | T90 | the client's town facts: `GameQuery::TownScreen` (§168.1, §168.2) and `TownCommand::Switch` (§168.3); protocol +1, replay format v40 | M | server, adventure (goldens' format lines), map-client |
 | T91a–f | E18's town tree (§169): T91a CT-1 `shared/`, T91b the part's tree, T91c the import's tables by edition, T91d the counts, T91e the view and the wire, T91f the appends, the proof and the docs | 2 S, 3 M, 1 L | per §169's table |
 | T92 | the audit of §175's criteria; increment 9 and E09 closed (the README's row, `BACKLOG.md`, the archive) | S | `shared/` |

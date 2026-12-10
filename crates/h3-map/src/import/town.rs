@@ -59,9 +59,11 @@ const COLOURS: u8 = 8;
 
 /// Each playing colour's start (TWN-SET-001's import; design note §7): its factions the map's
 /// allowed towns the ruleset has as factions with a town record (an RoE-format map's player
-/// whose eight bits are all set also Conflux when the ruleset has it, E09 decision 14; since E14
-/// T7e also one whose main town is a Conflux town, which those bits cannot name: the original
-/// random map generator writes one from a colour's Conflux choice, RMG-QUIRK-32), its choice
+/// whose eight bits are all set also Conflux when the ruleset has it, E09 decision 14; one none
+/// of whose eight bits is set and whose main town is a Conflux town has Conflux alone, which those
+/// bits cannot name: the original random map generator writes one from a colour's Conflux choice,
+/// RMG-QUIRK-32, and the original takes the colour's dialog choice as given; E14 T7e, narrowed by
+/// E09 T87 to the empty set, decision 326: a colour with bits keeps them), its choice
 /// `Fixed` with exactly one, else `Random`; no pick; its main town the town whose entrance is the
 /// header's position (survey finding 3), generating a hero by the map's flag (an RoE map's
 /// always); its random-hero flag. `towns` are the towns' footprints in `TownId` order, `objects`
@@ -109,7 +111,7 @@ pub(super) fn starts(
             });
         let mut allowed = details.allowed_towns;
         if map.header.version == Version::RoE
-            && (allowed & ROE_FACTIONS == ROE_FACTIONS || conflux_main)
+            && (allowed & ROE_FACTIONS == ROE_FACTIONS || allowed == 0 && conflux_main)
         {
             allowed |= 1 << (FACTIONS.len() - 1);
         }

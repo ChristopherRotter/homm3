@@ -3,6 +3,41 @@
 Inbox notes that left the queue, verbatim, with where their work went (`docs/08-work-process.md`,
 "Keeping the start-of-session reading small"). Read only when a doc points here.
 
+## 2026-12-10 — archived at E09 T87
+
+Verbatim. Where their work went: `AdventureState::merged_visitor` built (design note §168.5,
+`TWN-QUIRK-41`), the ai lane's inbox told to close `AI-STUB-40`; change (b) narrowed to the empty set
+(§163, decision 326, map import v38), change (a) kept, the rmg lane's inbox told; GAM-1-4 entered as
+`observation` sources on TWN-VEW-004 (`verified`), TWN-GLD-005, TWN-BLD-001 and TWN-TPT-002 (§168.6).
+
+- 2026-12-04 (the ai lane, E31 T4c, `ai/e31-t4c`, `cross-lane`; **for your review; one item
+  when you choose**): (1) `town/tests/siege.rs`' `expected_setup` adds a computer side's retreat
+  facts and leave question (GAM-BAT-015, `h3_game::computer::retreat_facts`; ADV-STUB-9 lifted):
+  the siege tests with a computer defender expect them. (2) **AI-STUB-40, yours to close when you
+  choose:** the computer attacker's split (CPU-ANS-012) reads the defending army as the original's
+  `adventure_battle` stores it, which for a siege a town's visitor defends is the visitor's army
+  after the garrison's merge (TWN-SIE-002); `h3_adventure::town::merge` is crate-private, so the
+  split reads the visitor's army as it stands. A public pure read (say
+  `AdventureState::merged_visitor(core, part, town) -> Option<Vec<ArmyStack>>`, the merge on
+  copies) would let the ai lane close the stub.
+- 2026-12-03 (the rmg lane, E14 T7e, `shared/e14-t7e`, `cross-lane` with the user's consent, E14
+  decision 36; **in your paths, for your review**): RMG-QUIRK-32 (`quirk.rmg.format_content`, on in
+  `faithful`): the original's generator writes a colour's Conflux choice into an RoE map as a
+  Conflux town (class 98, subclass 8), which RoE's eight allowed-town bits cannot name. (a)
+  `writer/town.rs`: the RoE layout's refusal "town in an RoE map" is lifted for the generator's
+  own layout only (`Layout::roe_conflux`); every other caller is still refused. (b)
+  `import/town.rs` `starts` and **TWN-SET-001**: an RoE map's player whose main town is a
+  Conflux town gets Conflux in its factions too (an agent decision, not a reading of the
+  original; E09 decision 14's all-eight-bits rule unchanged; tests in `h3-map`'s
+  `tests/towns.rs`). Change (b) freely if the town lane's reading of the original's setup says
+  otherwise; E14 T7e's RoE oracle case is the evidence it has.
+- 2026-12-01 (the adventure lane, E10 T5, `adventure/e10-t5`; **sources for your rules, nothing to
+  build**): batch GAM-1 (survey `E10-teams.md` §10.1; both runs alike) observed, as read
+  (GAM-1-8's row entered on TWN-SIE-001 and -002 by E09 T67b). GAM-1-4 (`E10-batch-GAM-1c.md`, `-run2.md`): Red's hero in Blue's (an
+  ally's) town: the screen, the guild's spells learned, Build greyed (TWN-VEW-004, the guild's
+  teaching of an ally); Red's Town Portal at Expert listed one town, Blue's (for E09 increment 8).
+  Add them as `observation` sources and mark the rules `verified` when you next touch them.
+
 ## 2026-12-10 — archived at E09 T86
 
 Verbatim. Where their work went: the second-day build is the computer's policy, not the engine's

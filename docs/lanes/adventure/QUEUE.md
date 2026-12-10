@@ -23,6 +23,14 @@ then the values and answers) and confirm the seam with the user. **Depends on:**
 
 ## Inbox
 
+- 2026-12-10 (the town lane, E09 T87, `town/e09-t87`, `cross-lane` with the user's consent;
+  **for information**): in your paths: `h3-map`'s map import **v38** (`lib.rs`; the RoE Conflux
+  start narrowed in the town lane's `import/town.rs`, design note `E09-design.md` §163) with every
+  golden's `import_version` line, its `tests/towns.rs` (two tests), `docs/formats/h3m.md` (the
+  player block's random-town flag, the import's RoE rule); `h3-game`'s `state/hire.rs` (a town's
+  hire closes after any purchase, GAM-DEC-008 amended in `game.toml`), `builds-rows-s1.toml`
+  re-recorded (one checkpoint moved, its commands: `town recruit 1 31` again before the second
+  purchase, `answer hire close` dropped). No state hash, part or replay format moved.
 - 2026-12-10 (`map-client-sub1`, E24 M6 T5b, `map-client/e24-m6-t5b`, `cross-lane` with the
   user's consent at E24 M6 T0; **in your paths, for your review; nothing to act on**):
   `h3_game::GameState::book_spells` (`state/cast.rs`, GAM-SPL-002 in `catalog/game.toml`): the
@@ -32,7 +40,6 @@ then the values and answers) and confirm the seam with the user. **Depends on:**
   (`h3-protocol`'s `GameQuery::Book`, v135). Its tests in `tests/casts.rs` (ordinary ground, Magic
   Plains, another's hero, a garrison hero through `town::tests`' fixtures). No state, hash or
   replay changed.
-
 - 2026-12-10 (the ai lane, E31 T5h, `shared/e31-t5h`, `cross-lane` with the user's consent,
   AI-Q72; **for your review, nothing to do**): a fix-optional quirk flag
   `quirk.adventure.computer_bonus_first_six_colours` (`COMPUTER_BONUS_FIRST_SIX_COLOURS`,
@@ -42,7 +49,6 @@ then the values and answers) and confirm the seam with the user. **Depends on:**
   SoD set) `0xd73c5ec87b1153bf` → `0xe52558bfc834293f`; `strict-fixed`'s is unchanged (an off flag
   sets no bit). No encoding change: the core ruleset hash version stays v55. Your goldens among
   `fixtures/replays/adventure/` had only their `ruleset_hash` header patched.
-
 - 2026-12-10 (the town lane, E09 T86, docs only; **one call for you; `cross-lane` builds ahead**):
   (1) the original computer's Black Market price (trunc(cost / rate), `ai_artifact_market_price`
   0x524550, E31 row 7's half) and a Trading Post's computer lot are yours to decide (E09 decision

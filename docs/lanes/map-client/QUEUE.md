@@ -75,6 +75,12 @@ is that sub-lane's to take.
 
 ## Inbox
 
+- 2026-12-10 (the town lane, E09 T87, `town/e09-t87`, `cross-lane`; **MCL-Q308 built; nothing
+  breaks**): the engine closes a town's hire after any purchase (`GameState::hire`, GAM-DEC-008
+  amended; a further answer `NoDecision`, the town's `Recruit` reopens it at the lowered count).
+  Your `Close` after a town's purchase (`town_frames::windows::answered`, `recruit_play::Recruit::
+  play`) is sent only while the hire stays open, so it is never sent now: drop that branch when
+  you next touch them, and move MCL-Q308 to your answered questions.
 - 2026-12-10 (the adventure lane, E12 T17, `adventure/e12-t17`, protocol v136; **for you, before
   E12 T19 types the quest objects**): the session now tells a player's quest log
   (`ServerMessage::GameQuests { n, quests }`, after `GameDetails`, whenever the log changed;
@@ -86,7 +92,6 @@ is that sub-lane's to take.
   and anchor, the deadline, a hut's reward) are the facts a default quest text and the quest log
   window need (`quest_log_open` 0x52E430; the items' texts `quest_log_item_text` 0x52E270, not
   read: yours). Nothing sends it until a map holds a quest (T19).
-
 - 2026-12-10 (the town lane, E09 T86, docs only; **your questions decided, the sub-lane
   `map-client-sub2`'s too; built at T87, T88 and T90**): at `TWN-Q52` (E09 decisions 321, 327, 328;
   design note `E09-design.md` §162, §168). **MCL-Q67** (a): the engine draws an unnamed town's name

@@ -411,6 +411,11 @@ then its random heroes, and importing again; towns themselves stay blockers in a
   against the map; Random drawn uniformly over the allowed set from the game's seed. The wiki
   agrees: the allowed alignments restrict the town available, and the random pool rolls only from
   them ("Player Specs").
+- **E09 T86** (survey `E09-last-rules.md` §2; TD-49): the colour's set gains Conflux's bit from
+  the map's random-town flag in every format on an edition that plays AB maps (`map_player_read`
+  0x4C3FBC, 0x4C3FDA); the record's town is taken as given (0x58863E) and no rule reads a main
+  town's type, so an RoE colour of the original generator with a Conflux main town and no bit plays
+  its record's Conflux (TWN-SET-001 since map import v38, E09 T87).
 
 ### 2.3 A random town's faction (`load_town_body` 0x5019F0)
 
@@ -459,7 +464,7 @@ presentation only (the names are text, not harvested). Then the town's setup and
 | Id | What | Reading | VCMI | Wiki | Shipped maps |
 |---|---|---|---|---|---|
 | TD-1 | An owned random town aligned to another colour | the alignment's colour | the owner's | the alignment's | none (the one owned aligned town is aligned to its owner) |
-| TD-2 | Conflux for a random town on an RoE map | never: a neutral one draws from eight, a player's set has eight bits | a neutral one draws from nine; a player with the flag and all eight allowed draws from nine | none on RoE maps (HotA 1.6.0 added it) | 28 neutral random towns (12 maps); 105 players with the flag and all eight allowed |
+| TD-2 | Conflux for a random town on an RoE map | never: a neutral one draws from eight, a player's set has eight bits | a neutral one draws from nine; a player with the flag and all eight allowed draws from nine | none on RoE maps (HotA 1.6.0 added it) | 28 neutral random towns (12 maps); 105 players with the flag and all eight allowed (the flag's own reading: TD-49, `E09-last-rules.md` §2) |
 
 - **T-1 (quirk candidate):** an alignment byte from 8 to 254 indexes the playable flags past the
   eight colours (a signed byte: up to 127 forward, 128 to 254 backward into other fields) and may

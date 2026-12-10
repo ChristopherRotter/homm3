@@ -6,7 +6,7 @@
 //! the treasury and the town's counts as the plan goes (no commit); the engine takes the human's
 //! commands, so each of the plan's steps becomes a batch: the merges and the shed at the run's
 //! start are moves, and each purchase is the town's recruit (`TownCommand::Recruit`, the hire
-//! dialog's `Buy`, its `Close` when it sells several creatures) into the upper bar with the moves,
+//! dialog's `Buy`, which closes it since E09 T87) into the upper bar with the moves,
 //! splits and dismissals that put the plan's stack into its slot and its displaced stack where the
 //! plan sends it ([`Run::put`]). After each batch the game's armies are the plan's copies, slot
 //! for slot; the town's counts are lowered by the recruits themselves (the original's write-back).
@@ -281,7 +281,7 @@ impl Run {
     /// The purchase `best` (`ai_army_purchase_step` 0x42D420's end, `Plan::take`; CPU-ARM-006) as
     /// the human's commands, the plan's copies kept: the recruit at the offer's building (the
     /// creature bought into the upper bar, a stack of it first, else its first free slot;
-    /// TWN-REC-001), its `Buy` and, for a building selling several creatures, its `Close`; then:
+    /// TWN-REC-001) and its `Buy`, after which the engine closes the dialog (GAM-DEC-008); then:
     ///
     /// - no spare (the upper bar is the plan's army): a displaced stack is lost: dismissed first
     ///   when the bar is full (the purchase lands in its slot), else after the purchase, which is
@@ -329,11 +329,11 @@ impl Run {
             .iter()
             .zip(&costs)
             .all(|(&held, &cost)| i64::from(held) >= i64::from(cost) * i64::from(best.count));
-        let mut buy = vec![
+        // The engine closes a town's hire after its purchase (GAM-DEC-008, E09 T87): no `Close`.
+        let buy = vec![
             Step::Recruit(town, sold.building),
             Step::Buy(creature, amount),
         ];
-        buy.extend((selling.len() > 1).then_some(Step::Close));
         let (bar, spare) = self.bars(state);
         let steps = match (before, plan.spare) {
             (Some(before), Some(after)) if offered && pays => {

@@ -37,6 +37,18 @@ or `E31-archive.md`, their records in `E31-log.md`.
 
 ## Inbox
 
+- 2026-12-10 (the town lane, E09 T87, `town/e09-t87`, `cross-lane` with the user's consent; **one
+  stub to close; one line of yours changed**): (1) `AdventureState::merged_visitor(core, part,
+  town) -> Option<Vec<ArmyStack>>` is in (design note `E09-design.md` §168.5): the visitor's army
+  after TWN-SIE-002's merge, computed through the step `merge_garrison` writes; none without a
+  visitor, beside a garrison hero or for a town the map lacks. **AI-STUB-40 is yours to close**:
+  `computer/battle.rs::defending` reads it for a hero visiting a town (not
+  `computer::armies::Army::merge`, whose 32-bit values and roomier slots differ past the bounds;
+  `TWN-QUIRK-41` keeps the engine's 128-bit values in every profile), and `computer/battle/tests.rs`'
+  visited-town case expects the merged army; `docs/stubs.toml`'s reason says so. (2) A town's hire
+  now closes after any purchase (GAM-DEC-008, MCL-Q308): `computer/armies/run.rs`' `put` no longer
+  queues `Step::Close` after a town's `Buy` (the variant kept for the errand's encoding); the bot
+  reports did not move.
 - 2026-12-10 (the town lane, E09 T86, `town/e09-t86`, docs only; **one stub to narrow; for your
   planning**): increment 9's checkpoint `TWN-Q52` (E09 decisions 320 to 331; design note
   `E09-design.md` Part K §161 to §176). (1) **The every-second-day build is your policy for good**
@@ -52,7 +64,7 @@ or `E31-archive.md`, their records in `E31-log.md`.
   `quirk.computer.original_ai_slips`, widening AI-QUIRK-1's scope to the computer's own computations
   of a human's action (its entry gains the pointer then), each slip after a blind re-read, and
   switches CPU-TRD-004 and CPU-TWN-023 in the same `cross-lane` pull request; the town exchange
-  (`TWN-QUIRK-40`, `QuirkFlag(87)`) makes `AI-STUB-36` liftable, the gate's points `AI-STUB-22`. (4)
+  (`TWN-QUIRK-40`, `QuirkFlag(88)`) makes `AI-STUB-36` liftable, the gate's points `AI-STUB-22`. (4)
   T87 closes a town's hire after any purchase (MCL-Q308; your `Step::Close` follows in that pull
   request) and adds `AdventureState::merged_visitor` (`AI-STUB-40` lifted).
 - 2026-12-10 (the town lane, E09 T85, docs only; **for your planning, nothing to do**): E09's

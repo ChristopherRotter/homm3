@@ -295,7 +295,9 @@ the growth takes the first: no faction has two hordes on one level), `town_statu
   bought, `E08-dwellings.md` §5.2).
 - **The purchase** is the hire dialog's (`E08-dwellings.md` §5.2, §5.3; ADV-HIR-002): at most what
   the treasury pays and the count holds, into a stack of the creature or an empty slot of that
-  army, else refused; the dialog stays open for more while it offers two creatures. **The visitor
+  army, else refused; the dialog stays open for more while it offers two creatures (corrected by
+  batch TWN-3, below: the town's dialog closes after a Recruit; the engine's since E09 T87,
+  GAM-DEC-008, `E09-design.md` §168.4). **The visitor
   never receives** a town's recruits (the manual: recruits go to the town's garrison); moving them
   is the rows' work (§9). The env's four purchases (E08 T95b) fit: a town's index offers at most
   two creatures.
@@ -551,6 +553,7 @@ of both runs; no reading refuted; three points not predicted, none a rule.**
 **Not predicted** (none a rule the engine models): the Portal's count holds a stale value while
 its creature is −1 (no hire is possible then; the engine keeps 0); the town's hire dialog closes
 after a Recruit even with two creatures offered (§8 said it stays open: the dialog's, the engine
-has a command per purchase); run 2's Portal drew the Harpy Loft at all nine draws (each draw
+has a command per purchase; the engine's closes too since E09 T87, MCL-Q308, `E09-design.md`
+§168.4); run 2's Portal drew the Harpy Loft at all nine draws (each draw
 `random(0, 2)` as logged, the generator's; nothing read rests on it). **For T24:** the five
 drafts stand as accepted (decisions 74 to 83); the verdicts above are their batch rows.

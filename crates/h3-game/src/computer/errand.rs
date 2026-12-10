@@ -301,7 +301,8 @@ pub(super) enum Step {
     Recruit(TownId, BuildingId),
     /// Buys so many of a creature in the hire dialog (`HireAnswer::Buy`).
     Buy(CreatureTypeId, u32),
-    /// Closes the hire dialog (`HireAnswer::Close`): a dialog of several creatures stays open.
+    /// Closes the hire dialog (`HireAnswer::Close`): a map dwelling's of several creatures stays
+    /// open (a town's closes after its purchase since E09 T87, GAM-DEC-008).
     Close,
     /// Moves a stack (`ArmyCommand::Move`: into an empty slot, onto its creature's stack, else
     /// the two swap).

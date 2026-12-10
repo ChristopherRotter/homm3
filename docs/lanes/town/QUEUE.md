@@ -10,15 +10,6 @@ at T85, `TWN-Q51`, decisions 314 to 319; surveyed and designed at T86, `TWN-Q52`
 T10, T20, T30, T41, T51, T61, T72 and T85) in `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T87** (queued; Part K §174, decision 331): first the `shared/` pull request moving the
-drafts `adr-drafts/0028-`, `0017-`, `0015-increment-9.md` into the ADRs (and deleting them); then
-the RoE Conflux start narrowed to the empty set (§163: `h3-map`'s `import/town.rs` `starts`, map
-import v38, TWN-SET-001 amended, TD-49 recorded; the rmg lane told), a town's hire closed after any
-purchase (§168.4: GAM-DEC-008 amended, the computer's `Step::Close`, one golden re-recorded;
-MCL-Q308), `AdventureState::merged_visitor` (§168.5: `AI-STUB-40` lifted, `TWN-QUIRK-41`), GAM-1-4's
-sources (§168.6: TWN-VEW-004 `verified`). `cross-lane` (adventure, ai) with the user's consent at
-its start.
-
 **E09 T88** (queued): the town's names (§162; decision 321): `h3-harvest`'s `townname.txt`, each
 record's `names`, the town part v13 (with §166's `castle_gate_computer_points`), `TownName` in the
 state (town state hash v6, game state hash v49), the draw last on the setup stream, the view and
@@ -26,8 +17,9 @@ the wire (protocol +1), every golden rehashed; MCL-Q67 answered. `cross-lane` (b
 server, map-client).
 
 **E09 T89** (queued): the original computer's town rules (§164 to §167; decisions 322, 323): the
-`shared/` flags `QuirkFlag(87)` `quirk.town.computer_town_exchange` and `(88)`
-`quirk.town.capture_clears_for_human` first; `TWN-QUIRK-38`'s slips under AI-QUIRK-1's flag, each
+`shared/` flags `QuirkFlag(88)` `quirk.town.computer_town_exchange` and `(89)`
+`quirk.town.capture_clears_for_human` first (E31 T5h took `QuirkFlag(87)` after T86: that pull
+request also corrects ADR-0028 point 9's two numbers); `TWN-QUIRK-38`'s slips under AI-QUIRK-1's flag, each
 after a blind re-read (the lot, the merchants' price, T-47, the gate's 100 points and no arrival),
 the exchange (`TWN-QUIRK-40`), the capture's clear by teams (`TWN-QUIRK-42`); the policy switched in
 the same pull request (CPU-TRD-004, CPU-TWN-023). `cross-lane` (adventure, ai, battle).
@@ -90,28 +82,6 @@ T91f the appends, the proof and the docs; SoD's bytes equal throughout.
   `TownBuildings` (the owner's view) that tells it, with the server lane's wire (`cross-lane`);
   the town screen draws no ship meanwhile.
 
-- 2026-12-04 (the ai lane, E31 T4c, `ai/e31-t4c`, `cross-lane`; **for your review; one item
-  when you choose**): (1) `town/tests/siege.rs`' `expected_setup` adds a computer side's retreat
-  facts and leave question (GAM-BAT-015, `h3_game::computer::retreat_facts`; ADV-STUB-9 lifted):
-  the siege tests with a computer defender expect them. (2) **AI-STUB-40, yours to close when you
-  choose:** the computer attacker's split (CPU-ANS-012) reads the defending army as the original's
-  `adventure_battle` stores it, which for a siege a town's visitor defends is the visitor's army
-  after the garrison's merge (TWN-SIE-002); `h3_adventure::town::merge` is crate-private, so the
-  split reads the visitor's army as it stands. A public pure read (say
-  `AdventureState::merged_visitor(core, part, town) -> Option<Vec<ArmyStack>>`, the merge on
-  copies) would let the ai lane close the stub.
-- 2026-12-03 (the rmg lane, E14 T7e, `shared/e14-t7e`, `cross-lane` with the user's consent, E14
-  decision 36; **in your paths, for your review**): RMG-QUIRK-32 (`quirk.rmg.format_content`, on in
-  `faithful`): the original's generator writes a colour's Conflux choice into an RoE map as a
-  Conflux town (class 98, subclass 8), which RoE's eight allowed-town bits cannot name. (a)
-  `writer/town.rs`: the RoE layout's refusal "town in an RoE map" is lifted for the generator's
-  own layout only (`Layout::roe_conflux`); every other caller is still refused. (b)
-  `import/town.rs` `starts` and **TWN-SET-001**: an RoE map's player whose main town is a
-  Conflux town gets Conflux in its factions too (an agent decision, not a reading of the
-  original; E09 decision 14's all-eight-bits rule unchanged; tests in `h3-map`'s
-  `tests/towns.rs`). Change (b) freely if the town lane's reading of the original's setup says
-  otherwise; E14 T7e's RoE oracle case is the evidence it has.
-
 - 2026-12-03 (the ai lane, E31 T3f, `ai/e31-t3f`, AI-Q50; **a rule row for your decision, no
   hurry**): survey `E31-computer-player.md` §5.3's **eleventh rule**: at a visit of an own town
   above Easy, the original's computer moves artifacts between the town's visitor and its garrison
@@ -144,12 +114,6 @@ T91f the appends, the proof and the docs; SoD's bytes equal throughout.
   (b) **Profile-only compiles:** `h3-pack-towns`'s compile; `h3-towns/src/fixture.rs` (tests).
   `h3-files` now depends on `h3-towns` (E18 T4: it builds the town part on a core compiled once).
   The town part's `SwitchRegistry` (context `town`) comes with its first switch.
-- 2026-12-01 (the adventure lane, E10 T5, `adventure/e10-t5`; **sources for your rules, nothing to
-  build**): batch GAM-1 (survey `E10-teams.md` §10.1; both runs alike) observed, as read
-  (GAM-1-8's row entered on TWN-SIE-001 and -002 by E09 T67b). GAM-1-4 (`E10-batch-GAM-1c.md`, `-run2.md`): Red's hero in Blue's (an
-  ally's) town: the screen, the guild's spells learned, Build greyed (TWN-VEW-004, the guild's
-  teaching of an ally); Red's Town Portal at Expert listed one town, Blue's (for E09 increment 8).
-  Add them as `observation` sources and mark the rules `verified` when you next touch them.
 
 - 2026-11-27 (the map-client lane, E24 M5 T4c, `map-client/e24-m5-t4c`; **for your planning,
   nothing blocks**): **MCL-Q67** (E24 design §5.29): a town the map does not name gets its name
