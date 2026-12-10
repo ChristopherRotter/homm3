@@ -64,7 +64,7 @@ or `E31-archive.md`, their records in `E31-log.md`.
   `quirk.computer.original_ai_slips`, widening AI-QUIRK-1's scope to the computer's own computations
   of a human's action (its entry gains the pointer then), each slip after a blind re-read, and
   switches CPU-TRD-004 and CPU-TWN-023 in the same `cross-lane` pull request; the town exchange
-  (`TWN-QUIRK-40`, `QuirkFlag(87)`) makes `AI-STUB-36` liftable, the gate's points `AI-STUB-22`. (4)
+  (`TWN-QUIRK-40`, `QuirkFlag(88)`) makes `AI-STUB-36` liftable, the gate's points `AI-STUB-22`. (4)
   T87 closes a town's hire after any purchase (MCL-Q308; your `Step::Close` follows in that pull
   request) and adds `AdventureState::merged_visitor` (`AI-STUB-40` lifted).
 - 2026-12-10 (the town lane, E09 T85, docs only; **for your planning, nothing to do**): E09's

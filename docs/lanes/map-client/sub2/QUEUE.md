@@ -28,8 +28,23 @@ again at its start). Branches `map-client/e24-m7-t6<part>`.
   windows through the session, the holding area as the engine's `Transform`, moves and splits,
   `MCL-STUB-7` narrowed): **T6a done**.
 - **T6b** the Thieves' Guild's window (`GameQuery::ThievesGuild`, a Den of Thieves'
-  `ThievesGuildSeen`): opened from the map's Den of Thieves; from the Tavern once M6 hosts the
-  Tavern's dialog.
+  `ThievesGuildSeen`), **written in full 2026-12-10 at its start**: the window (800 × 600: the
+  places' flags per row, the players' columns with the best hero's portrait and skills, the
+  tactic line, the best creature), its hover's status line, its right presses (a skill's
+  description held; the own best hero's screen and the own best creature's dialog held), Exit;
+  opened from the map's Den of Thieves (ADVEVENT 142, then the window at the level of 99) and,
+  once M6 hosts the Tavern's dialog, from its button (the session's `GameQuery::ThievesGuild`; the
+  Tavern's dialog is M6's, so its entry is told in `sub1/QUEUE.md`'s inbox at T6b4). In parts, M7's
+  order: **T6b1** the code read, **done** (design §7.41; the log's "M7 T6b1": MCL-Q309, -Q310);
+  **T6b2** recorded, **done** (design §7.42; the log's "M7 T6b2": the window's states are stills,
+  `h3map.py thieves`: eleven from the Den, with ties, an absent colour, the hovers and the right
+  presses, and from a Tavern at levels 1 to 4; level 0, a map Tavern's, waits for M6's);
+  **T6b3** drawn (the window's model from the guild's facts and the viewer's, the flags' order by the
+  original's sort over the places, MCL-Q309 and -Q310 as built meanwhile; the Den's sequence and the
+  stills exact from their kept facts); **T6b4** in play (the Den's visit through the engine's
+  events, the own column's right presses through M6's hero screen held and the creature dialog,
+  the session's query for M6's Tavern, a play game; `MCL-STUB-7` narrowed). **T6b1 and T6b2 taken
+  for one session by the user** (2026-12-10).
 - **T6c** the town events' boxes at their owner's turn start (`TownEventFired`: the event's
   message, its buildings' and its creatures' boxes).
 - **T6d** M6's dialogs hosted from the town screen, those merged: the hero screen from the
@@ -45,6 +60,15 @@ again at its start). Branches `map-client/e24-m7-t6<part>`.
 - **T8** M7's closure: the reviewers, the review list, the kit `m7a`, a hand test.
 
 ## Inbox
+
+- 2026-12-10 (the town lane, E09 T86, docs only; taken from the lane's inbox; **your questions
+  decided, built at E09 T87 and T90**): at `TWN-Q52` (E09 decisions 321, 327, 328; design note
+  `E09-design.md` §162, §168). MCL-Q300 and MCL-Q303 by a query, `GameQuery::TownScreen { town }`
+  (the ship on the boat spot, the growth's map parts; asked at each load of the town screen and
+  after each command sent from it; T90); MCL-Q304 (c), `TownCommand::Switch { town }` (T90);
+  MCL-Q308 (b), the engine closes a town's hire after any purchase (T87). Your readers change in
+  those pull requests (`cross-lane`); the stand-ins (`stub: MCL-Q303`, the client's `Close` after a
+  town's purchase) retire then. MCL-Q302 stays yours.
 
 - 2026-12-10 (`map-client-sub1`, E24 M6 T4b4, `map-client/e24-m6-t4b4`; **for the town screen's
   two heroes' meeting, when you take it; nothing to change now**): the meeting is hosted in play

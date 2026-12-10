@@ -1,0 +1,115 @@
+# The Thieves' Guild's window as stills (E24 M7 T6b2; docs/epics/E24-design-m7.md §7.41, §7.42;
+# the runbook's "The Thieves' Guild's stills"): `h3map.py thieves [--only <id>]`. Each still
+# stages its situation (`situations/<situation>.toml`) with the new game's `seed` (the computers'
+# tactics are its draws) and opens the window from the Den of Thieves (`opens = "den"`, Red's one
+# hero's arrow `step` onto it; the window at 99) or from the Tavern of Red's town anchored at
+# `town` (`opens = "tavern"`, its tavern dialog's button; the window at Red's Taverns' count).
+# `hovers` read the status line at each point; `press` presses there (`right`: the right button,
+# held), `press_opens` what it opens (`thieves` nothing, `message` a skill's description held,
+# `hero` the own best hero's screen held, `creature` the own best creature's dialog held); the
+# pointer at `pointer`, else under the status bar. `digest` the screen's as last recorded.
+# Columns: Red's the first (253 + 66 c); its best hero at (260, 360), its Attack at (258, 396),
+# its best creature at (255, 478); Exit at (747, 556).
+
+[[still]]
+id = "den-four"
+digest = "23cd5f491a02592a"
+situation = "den-four"
+opens = "den"
+step = "left"
+seed = 1
+# Red's Attack, Red's best hero, Blue's, Red's best creature, Exit, the first row's first flag.
+hovers = [[300, 404], [284, 376], [350, 376], [284, 510], [771, 576], [277, 50]]
+
+[[still]]
+id = "den-four-name"
+digest = "a6f148f9c7f68622"
+situation = "den-four"
+opens = "den"
+step = "left"
+seed = 1
+pointer = [284, 376]
+
+[[still]]
+id = "den-four-skill"
+digest = "7cf27b17ead8f43b"
+situation = "den-four"
+opens = "den"
+step = "left"
+seed = 1
+press = [300, 404]
+right = true
+press_opens = "message"
+
+[[still]]
+id = "den-four-hero"
+digest = "6f358fe176896ff2"
+situation = "den-four"
+opens = "den"
+step = "left"
+seed = 1
+press = [284, 376]
+right = true
+press_opens = "hero"
+
+[[still]]
+id = "den-four-creature"
+digest = "507666e896d8e9a9"
+situation = "den-four"
+opens = "den"
+step = "left"
+seed = 1
+press = [284, 510]
+right = true
+press_opens = "creature"
+
+[[still]]
+id = "den-four-other"
+digest = "bff8df5ab4ce9515"
+situation = "den-four"
+opens = "den"
+step = "left"
+seed = 1
+press = [350, 376]
+right = true
+press_opens = "thieves"
+
+[[still]]
+id = "den-eight"
+digest = "ad1b8503481c5f0e"
+situation = "den-eight"
+opens = "den"
+step = "left"
+seed = 1
+
+[[still]]
+id = "tavern-1"
+digest = "e10a60042f69c174"
+situation = "thieves-tavern-1"
+opens = "tavern"
+town = [6, 6]
+seed = 1
+
+[[still]]
+id = "tavern-2"
+digest = "606b8439e4a137b4"
+situation = "thieves-tavern-2"
+opens = "tavern"
+town = [6, 6]
+seed = 1
+
+[[still]]
+id = "tavern-3"
+digest = "3209598104e8be68"
+situation = "thieves-tavern-3"
+opens = "tavern"
+town = [6, 6]
+seed = 1
+
+[[still]]
+id = "tavern-4"
+digest = "9a8f9261044a798b"
+situation = "thieves-tavern-4"
+opens = "tavern"
+town = [6, 6]
+seed = 1

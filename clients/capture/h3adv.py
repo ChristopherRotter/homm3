@@ -1498,7 +1498,7 @@ def settle(game, mem, index, answer=None, battle=None, level_up="left", actions=
                                    f"TOWN_SCREEN_KEY; the display: {game.out / 'town-screen.xwd'})")
             last, since, known = None, time.monotonic(), time.monotonic()
             continue
-        if kind == "guild":
+        if kind == "thieves":
             # E09 T34 (batch TWN-4: the Den of Thieves): the Thieves' Guild window read as it
             # shows (`guilds`: guild_state) and closed.
             events["screens"].append(kind)
@@ -2912,6 +2912,7 @@ SCREEN_ITEMS = {
     # E09 T34 (batch TWN-4): the tavern dialog and the Thieves' Guild window (below).
     "tavern": {"offer": 5, "guild": 11, "recruit": 12, "close": 30720},
     "guild": {"close": 30720},
+    "thieves": {"close": 30720},  # E24 M7 T6b2: the Thieves' Guild's own kind
     # E09 T75 (batch TWN-8a): the town list of Town Portal and the Castle Gate.
     "gate": {"row": h3mem.TOWN_GATE_FIRST_ROW, "ok": 30722, "cancel": 30721},
 }
@@ -2968,11 +2969,14 @@ SCREEN_KINDS[TAVERN_VTABLE] = "tavern"
 # 30 + c (text), the tactic a text item (id 65535) at (251 + 66 x c, 452), the best creature
 # 850 + c (twcrport.def, frame the creature + 2); close 30720. The rows: 0 towns, 1 heroes, 2
 # gold, 3 wood and ore, 4 the rare resources, 5 obelisks, 6 artifacts, 7 army strength, 8 income.
-GUILD_VTABLE, GUILD_COLUMNS = 0x643764, 0x60
+# E24 M7 T6b2 (docs/epics/E24-design-m7.md §7.42): the window's kind `thieves`, its own (it was
+# `guild`, the name the Mage Guild's window took at E24 M7 T5b, below the same constant's earlier
+# value); E09's reads (`guild`, `guilds`) keep their names.
+THIEVES_VTABLE, GUILD_COLUMNS = 0x643764, 0x60
 # The item kinds by vtable (observed): a DEF's frame (h3mem.PICTURE_VTABLE, H3DlgDef), a PCX
 # picture (H3DlgPcx), a text (h3mem.TEXT_VTABLE).
 DEF_ITEM, PICTURE_ITEM, TEXT_ITEM = h3mem.PICTURE_VTABLE, 0x63BA94, h3mem.TEXT_VTABLE
-SCREEN_KINDS[GUILD_VTABLE] = "guild"
+SCREEN_KINDS[THIEVES_VTABLE] = "thieves"
 GUILD_ROWS = ("towns", "heroes", "gold", "wood and ore", "rare resources", "obelisks",
               "artifacts", "army", "income")
 GUILD_X, GUILD_PLACE, GUILD_Y, GUILD_ROW = 253, 66, 41, 32
@@ -4029,7 +4033,8 @@ def item_text(mem, item):
 # screen kind it waits for (`nothing`: the town screen still shows OPENS_NOTHING seconds later).
 TOWN_OPENS = ("hire", "market", "message", "boat", "university", "nothing",
               "gate",  # E09 T75: the Castle Gate's list
-              "fort", "guild")  # E24 M7 T5b: the fort's and the Mage Guild's windows
+              "fort", "guild",  # E24 M7 T5b: the fort's and the Mage Guild's windows
+              "tavern")  # E24 M7 T6b2: the tavern dialog (the Thieves' Guild's way in)
 OPENS_NOTHING = 1.5
 BOAT_PAYMENT = 8.0  # E09 T54: the longest wait for a town's boat's price (run_actions)
 
@@ -4408,7 +4413,7 @@ def guild_state(mem):
     flags not shown), the columns' colours (+0x60, as many as the shown places' headers 800 to
     807) and per column its parts as shown: the best hero (its portrait's type), the four primary
     skills (text), the tactic (its text's record) and the best creature (twcrport's frame - 2)."""
-    if screen_kind(mem) != "guild":
+    if screen_kind(mem) != "thieves":
         return None
     shown = mem.dialog()
     x0, y0 = shown["box"][:2]
@@ -4557,7 +4562,8 @@ def town_step(game, mem, entrance, actions):
 # window, then the tavern dialog: nothing hired); since E09 T54 the trade window by its OK, the
 # boat dialog by its Cancel and the University's purchase box by its cancel, then its dialog.
 # E09 T75: the town list (the Castle Gate's) by its cancel, first (nobody travels).
-CLOSE_AFTER = (("gate", "cancel"), ("creature", "ok"), ("guild", "close"), ("tavern", "close"),
+CLOSE_AFTER = (("gate", "cancel"), ("creature", "ok"), ("guild", "close"), ("thieves", "close"),
+               ("tavern", "close"),
                ("build", "cancel"), ("hall", "close"),
                ("hire", "close"), ("market", "close"), ("boat", "cancel"),
                ("university_buy", "cancel"), ("university", "close"))

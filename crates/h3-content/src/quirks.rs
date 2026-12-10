@@ -175,6 +175,7 @@ pub const REGISTRY: QuirkRegistry = QuirkRegistry::new(&[
     "quirk.content.uland_advanced_wisdom",
     "quirk.adventure.seer_reward_lost",
     "quirk.town.grail_any_visitor",
+    "quirk.adventure.computer_bonus_first_six_colours",
 ]);
 
 /// Q-0003: creatures of a side without a hero never get lucky strikes (BAT-LCK-002).
@@ -720,6 +721,13 @@ pub const SEER_REWARD_LOST: QuirkFlag = QuirkFlag(85);
 /// `fix-optional`; registered by E09 T83b, read by `h3_game`'s Grail carrier (TWN-GRB-001).
 pub const GRAIL_ANY_VISITOR: QuirkFlag = QuirkFlag(86);
 
+/// AI-QUIRK-6 (E31 T5h; the user, AI-Q72): a computer player's day's movement bonus (ADV-MOV-014:
+/// +75 on Expert and Impossible, +50 more for its kind 2) goes to colours 0 to 5 alone
+/// (`hero_max_land_movement` 0x4E4990 at 0x4E4B5C: an owner below 0 or from 6 skips it), so a
+/// computer playing teal or pink never gets it. Off: every colour's computer gets it. Class
+/// `fix-optional`; registered by E31 T5h, read by `h3_adventure`'s day's points.
+pub const COMPUTER_BONUS_FIRST_SIX_COLOURS: QuirkFlag = QuirkFlag(87);
+
 /// The prefix of the flags of data quirks: a gated override names one of them (`fixes`), and
 /// rule code never reads them (ADR-0007, amendment E04b T8e).
 pub const DATA_QUIRK_PREFIX: &str = "quirk.content.";
@@ -762,7 +770,7 @@ mod tests {
 
     #[test]
     fn registry_lookup_and_bitset() {
-        assert_eq!(REGISTRY.len(), 87);
+        assert_eq!(REGISTRY.len(), 88);
         assert_eq!(
             [
                 "quirk.adventure.flight_reads_hidden",
@@ -807,6 +815,7 @@ mod tests {
                 "quirk.content.uland_advanced_wisdom",
                 "quirk.adventure.seer_reward_lost",
                 "quirk.town.grail_any_visitor",
+                "quirk.adventure.computer_bonus_first_six_colours",
             ]
             .map(|name| REGISTRY.lookup(name)),
             [
@@ -852,6 +861,7 @@ mod tests {
                 ULAND_ADVANCED_WISDOM,
                 SEER_REWARD_LOST,
                 GRAIL_ANY_VISITOR,
+                COMPUTER_BONUS_FIRST_SIX_COLOURS,
             ]
             .map(Some)
         );
@@ -1055,7 +1065,7 @@ mod tests {
         }
         // The positions stay taken, so the flags after them keep their indices
         // (`registry_lookup_and_bitset`), and the flags that exist are every other position.
-        assert_eq!(REGISTRY.len(), 87);
+        assert_eq!(REGISTRY.len(), 88);
         assert_eq!(
             [
                 REGISTRY.names[9],
@@ -1069,7 +1079,7 @@ mod tests {
             REGISTRY
                 .flags()
                 .map(QuirkFlag::index)
-                .eq((0..87).filter(|i| ![9, 10, 14, 30].contains(i)))
+                .eq((0..88).filter(|i| ![9, 10, 14, 30].contains(i)))
         );
         // A registry without retired flags has them all.
         assert!(TEST.flags().map(QuirkFlag::index).eq(0..2));

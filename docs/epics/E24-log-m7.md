@@ -956,3 +956,49 @@ baseline (CI's green Clients run on the base stands).
   the thirteen earlier town games as before.
 - **Checked:** `h3-map-view`'s tests (the work's on an engine model of the steps, the screen's ask,
   `town_played`'s), `clients/scripts/check.sh`, the scoped verify.
+
+### M7 T6b1 — the Thieves' Guild read (2026-12-10)
+
+On `map-client/e24-m7-t6b` (from `master` after T6a4's #1606 and E09 T86's #1607). T6b written in
+full at its start (the queue: T6b1 read, T6b2 recorded, T6b3 drawn, T6b4 in play); the user took
+T6b1 and T6b2 for one session. The originals staged from the user's machine at the start (it went
+offline as announced); the VM restarted during the setup's baseline (CI's green Clients run on
+`master` stands).
+
+- **Read** (design §7.41): `thieves_guild_new` whole (the static items: the strips, the columns'
+  pictures and headers, the rows' and parts' names, the status bar, Exit), `thieves_guild_fill`'s
+  drawing (the hidden columns, the flags' places by the runs of equal values and their offsets'
+  tables, the columns' pictures by colour, the best hero's own portrait, the skills, the tactic,
+  the best creature with its army copied), `thieves_guild_hint` and `thieves_guild_proc` whole,
+  `visit_object`'s case 97, the tavern dialog's button, `hero_screen_show`'s second argument. The
+  texts: JKTEXT's kind-14 records, GENRLTXT 185 and 601, ArrayTxt 169 to 172, ADVEVENT 142.
+  Found: every row's name shows at every level; a tie's flags are ordered by the original's exchange
+  sort (rebuilt from the engine's places); the presses are the right button's, not clicks (E09's
+  survey and the map said a click), the own best hero's screen **held** (`popup_run_held`, the
+  town's portraits the modal one), the own best creature's dialog held at (119, 20); the hover
+  names another player's hero and creature.
+- **Questions:** MCL-Q309 (the best hero's own portrait and name: the engine tells its type),
+  MCL-Q310 (the tactic line, `TWN-STUB-18`); the town lane's inbox told.
+- **Address map:** seven entries (`visit_den_of_thieves_case`, the columns' pictures, the tactics'
+  names, the tavern's guild, the columns' heroes, creature slots and armies), eight summaries
+  completed or corrected (`thieves_guild_new`, `_hint` and `_proc` now read).
+- **Checked:** `scripts/exe.py check`, `cited` (0 not covered). No code.
+
+### M7 T6b2 — the Thieves' Guild recorded (2026-12-10)
+
+On `map-client/e24-m7-t6b`, after T6b1 in the same session (taken together by the user). The
+capture harness set up here (the release build, a ballast watcher for the game's disk check).
+
+- **Harness** (design §7.42; the runbook's "The Thieves' Guild's stills"): `h3map.py thieves`
+  (`check_thieves_entry`, `thieves_capture`, `thieves_guild_parts`, `thieves_items`,
+  `thieves_open_tavern`, `run_thieves`), the window's own screen kind `thieves`
+  (`h3adv.THIEVES_VTABLE`; E09's reads follow it), `TOWN_OPENS`' `tavern`; `test_h3map`'s
+  `ThievesStills` (five tests).
+- **Situations:** `den-four`, `den-eight`, `thieves-tavern-1` to `-4`.
+- **Recorded:** eleven stills (`map/town/thieves.toml`), each twice, `kept/thieves-<id>.toml`.
+- **Found:** the window's kingdom resource bar (the fill's end: §7.41 completed, the map's
+  `thieves_guild_fill`); the flags' order is the exchange sort's over the eight colour slots (the
+  read lists it reversed); a seeded new game draws differently about one run in ten (`den-eight`'s
+  second run, `tavern-4`'s first; the majority of three kept; a TRAPS line).
+- **Checked:** `test_h3map` and `test_h3adv` (139 tests), the kept parts' labels (1 449 items,
+  none a text), the scoped verify.
