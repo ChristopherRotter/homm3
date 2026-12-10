@@ -10434,3 +10434,84 @@ pointer to `TWN-QUIRK-38` owed, T89b2's switch announced). The adventure lane: n
 
 **Versions:** none moved (no state, part, wire, encoding or replay format change; the parameter
 came with T88's part v14). Ids: `TWN-QUIRK-38`, `-39` entered; the rest as T89a left them.
+
+### T89b2 — the original computer's market at a town (2026-12-11)
+
+One session, the user present at its start; `town/e09-t89b2`, `cross-lane` (adventure:
+`h3-adventure`'s `market.rs`, `state/markets.rs` and their tests, `h3-game`'s `state/market.rs`,
+`h3-map`'s plans' oracle `play/trades.rs`, `adventure.toml`; ai: `h3-game/src/computer/`'s
+`trades.rs`, `visit.rs`, `shop.rs`, `mod.rs`, their tests, `computer.toml`; the consent given at
+T89b1). Starting point: `master` at 465df7a (T89b1's #1631 merged), CI's run on it the baseline
+(the setup's full verify stopped to free the CPUs). 57 files of the original data staged from the
+user's computer at the start (the skill's list). **The cut:** the agent offered T89b2a (the
+arithmetic alone, no behaviour moved) and T89b2b next (the switch, the policy, the re-records);
+**the user: T89b2 whole.**
+
+**The rule** (TWN-MKT-006 new, design note §165; `TWN-QUIRK-38`'s market half, T-45, T-46,
+T-47; T-48 fixed by construction): `h3_adventure::Trader` (`Human`, `Computer`) beside `Lot`;
+`MarketParams::computer_lot` (f = v(t) / (v(s) × R) at 53 bits, scaled by 2^32 as the human's
+lot; f ≥ 1: trunc(f + fl64(0.999)) given, else trunc(1 / f) taken), `computer_artifact_price`
+(trunc(f32(cost) / A) at 53 bits, trunc(2p / v(r)) in another resource, none at 0) and
+`Trader::gain` (a lot of one given for n > 1: trunc(lots / fl64(1 / n)), T-47); the derived lot,
+cheapest and worst tables per trader (`[_; 2]`, unhashed: the adventure part v32 unmoved) read by
+`trader_lot`, `trader_cheapest_lot`, `trader_cheapest_at_every_count`, `trader_artifact_price`
+and `trader_lots` (a count's row once: the view's trades); the human's names keep their
+signatures. `MarketWindow::trader` read by `trade_lot`, `market_offers` (the trades, the stock's
+prices) and `check_buy`; `AdventureState::market_window` gives every map market the human's.
+`h3_game::town::market::trader` (not human, then AI-QUIRK-1's flag) set by `window` and read by
+`listed`; `offers_an_answer` and `pays_a_lot` read the window's trader; `answer_market`'s Trade
+gains `trader.gain(lot, lots)`. The creature and artifact sales and the transfer stay the
+human's; no command, answer, event, view field or state is new.
+*Agent's calls (change freely):* the dispatch as `trader_*` reads on `MarketParams` beside the
+design's `computer_lot` and `computer_artifact_price`; T-47 as `Trader::gain` (the game's answer,
+the policy and the plans' oracle read one function); the price's 2p / v(r) with the trades'
+values as the design and the reading (not ⌊p / w(r)⌋ with the artifacts': equal in the base
+packs); `trader` tests the seat before the flag (the cheaper first).
+
+**Checks against the readings:** the base pack's 420 cells: 98 worse (0, 20, 0, 0, 16, 16, 8, 38,
+0, 0 by count), never better, the examples (4 crystal for a gem at five, 14 wood for a mercury at
+two, 174 and 87 gold at six, 715 gold for a wood at six; 1 429 and 75 as the human); T-47: 3 781
+of 1 to 20 000 at n = 75 and at 150 each (3 → 224, 6 → 449, 100 → 7 499), none at the other n;
+the price grid: never above, one less in 17 089 of 28 000 (61.0 %), 4 999 at one Marketplace for
+1 000, 2 499 / 19 / 9 at row 5, a rare's 0 (none) for a cost of 50 at one (the human's 1). A
+property: the computer's lot never better and its gain whole or one short (values 1 to 1 000,
+factors 0.01 to 1.00; with u16 values to 65 535 the human's binary32 quotient can round past the
+computer's, so the property's range is the readings').
+
+**The policy** (CPU-TRD-004, CPU-TWN-023 amended; `POLICY_VERSION` 25): `trades` takes the
+trader (`town::market::trader`), its lots, the surplus' lots `surplus_lots` (the computer's
+trunc(trunc(surplus / f) × f): a surplus of 3 at n = 75 sells 2) and the gain; `visit::price`
+and `Stock` carry the trader (the merchants' the town's, a Black Market's the window's: human).
+
+**The plans' oracle** (`h3-map` `play/trades.rs`'s `trade_moves`): a computer seat's trade at a
+town's window gains `Trader::Computer`'s gain (the seat, the flag, the place read there).
+
+**Tests:** `h3-adventure` `market/tests/computer.rs` (five and a property),
+`state/tests/markets.rs`' `a_computer_s_window_trades_and_buys_at_its_own_lot_and_price`;
+`h3-game` `town/tests/market/computer.rs` (the Trade's lot and T-47 in `t:slips` for a computer,
+the human's for a human seat and in `t:faithful` without the flag; the merchants at 9 999 for
+10 000; the listing of 833 gold listed for the human, not the computer, and the window's Trade
+refused), the policy's `the_computer_s_trades_are_at_its_own_lot_and_gain` and the price test's
+computer half.
+
+**Bench** (against `master` 465df7a's worktree, callgrind): `legal-towns-36` 38 950 674 →
+38 757 588 (−0.49 %), `legal-trades-36` 87 963 408 → 87 410 813 (−0.63 %; the first build +1.30 %:
+the view's trades by pair through `trader_lot`, then `trader_lots` once a count),
+`computer-turns-towns-36` 23 462 939 379 → 23 457 788 208 (−0.02 %, the same games: no player
+of the four trades at 2 or 5 to 8 Marketplaces or buys at the merchants there); no re-baseline.
+
+**No golden or report moved:** the 177 adventure replays verify unchanged (none has a computer
+seat trading at a count where the lots differ, selling at n = 75 or 150, or buying at the
+merchants) and both bots' reports regenerate equal; the design note's re-records were not
+needed.
+
+**Docs:** TWN-MKT-006 in `town.toml` (TWN-MKT-003 and -004 a sentence each), ADV-MKT-002 and
+-003 amended in `adventure.toml`, CPU-TRD-004 and CPU-TWN-023 in `computer.toml`,
+`TWN-QUIRK-38` completed (`quirks-town.md`); the inboxes: the ai lane's (the switch for review,
+AI-QUIRK-1's pointer still owed, CPU-OBJ-011's `market_price` could read
+`computer_artifact_price`), the adventure lane's (the amendments; the Black Market's computer
+price its call).
+
+**Versions:** the policy's `POLICY_VERSION` 24 → 25; nothing else (no state, part, wire, encoding
+or replay format change; the derived tables unhashed). Ids: TWN-MKT-006 new; the rest as T89b1
+left them.
