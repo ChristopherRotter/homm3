@@ -146,7 +146,8 @@ pub fn own_pack(catalogue: &Path) -> Result<Pack, String> {
 /// [`town::visit::KEYS`]; since E24 M6 T3b1 the hero screen's, [`hero::KEYS`]; since E24 M7 T4c1
 /// the hall's and the build dialog's, [`town::hall::KEYS`], [`town::build::KEYS`]; since T5c1 the
 /// fort's and the guild's windows', [`town::fort::KEYS`], [`town::guild::KEYS`]; since T5c2 the
-/// spell book's offer's, [`town::sequence::BOOK_KEYS`]), each one it must
+/// spell book's offer's, [`town::sequence::BOOK_KEYS`]; since T6a3 the Blacksmith's,
+/// [`town::smith::KEYS`], and the Transformer's, [`town::transformer::KEYS`]), each one it must
 /// hold, and its families' ([`FAMILIES`]) over as many
 /// ids as `ids` gives each.
 pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
@@ -193,6 +194,8 @@ pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
         .chain(town::fort::KEYS)
         .chain(town::guild::KEYS)
         .chain(town::sequence::BOOK_KEYS)
+        .chain(town::smith::KEYS)
+        .chain(town::transformer::KEYS)
         .chain(crate::town_play::REFUSALS)
         .chain(garrison::KEYS)
         .chain(army::KEYS)
@@ -412,6 +415,8 @@ mod tests {
                 .chain(town::fort::KEYS)
                 .chain(town::guild::KEYS)
                 .chain(town::sequence::BOOK_KEYS)
+                .chain(town::smith::KEYS)
+                .chain(town::transformer::KEYS)
                 .chain(crate::town_play::REFUSALS)
                 .chain(garrison::KEYS)
                 .chain(army::KEYS)

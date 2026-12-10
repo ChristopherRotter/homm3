@@ -279,6 +279,14 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
+    /// The turns a server's host grew at `g` (E24 M8 T5b1: another player's turn under way grown,
+    /// the turns after it, [`Loop::grow_turns`]), known to the loop from 0 on: it runs again from
+    /// the latest change kept before `g`, nothing of them taken before `g`.
+    pub fn grow_turns(&mut self, g: u32, turns: &[NextTurn]) {
+        self.each(|l| l.grow_turns(g, turns));
+        self.again_from(g.max(1));
+    }
+
     /// The End Turn asked at `t` refused by the engine (E24 M5 T8, F3, R3-1), the loop run again
     /// from before it: the view goes on as it was.
     pub fn refuse_turns(&mut self, t: u32) {

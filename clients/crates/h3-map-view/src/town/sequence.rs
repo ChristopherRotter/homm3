@@ -35,15 +35,17 @@ use super::describe::{self, Press};
 use super::growth::{self, Growth};
 use super::hover::{self, ClickMap, Facts, Under};
 use super::panel::{CELLS, LIST_SLOTS, id};
-use super::{Buildings, STEP_MS, View};
+use super::{Buildings, STEP_MS, View, smith};
 use crate::garrison::{self, Bar, Hints, Mode, Named, Place, Selection};
 
 mod bars;
 mod hall;
+mod services;
 mod windows;
 
 pub use bars::{Ask, Heroes, Window};
 pub use hall::{Display, HallFacts, HallKit};
+pub use services::{SmithFacts, TransformerFacts};
 pub use windows::{Book, FortFacts, Given, GuildFacts, KEYS as BOOK_KEYS, WindowKit};
 
 /// The load's first draw of the town: 150 ms after the click, the map faded out (§7.9, §7.13).
@@ -376,6 +378,9 @@ pub struct Screen<'a> {
     opened: Option<windows::Opened<'a>>,
     /// The book's offer shows (the popup is its box).
     offer: bool,
+    /// The box over the screen is a click's on the view or the Blacksmith's purchase's (E24 M7
+    /// T6a3): at its close no hover runs.
+    clicked_box: bool,
     /// The original's generator's state (`rand()`'s: the fort's rows' groups drawn).
     generator: u32,
     /// The numbers the timelines hold, in order: (ms, kind, value).
@@ -435,6 +440,7 @@ impl<'a> Screen<'a> {
             given: None,
             opened: None,
             offer: false,
+            clicked_box: false,
             generator: 0,
             lines: Vec::new(),
             changes: Vec::new(),
@@ -600,7 +606,8 @@ impl<'a> Screen<'a> {
                     match &self.opened {
                         None => self.step_due(t),
                         Some(windows::Opened::Fort(_)) => self.fort_due(t),
-                        Some(windows::Opened::Guild(_)) => {}
+                        Some(windows::Opened::Smith(_)) => self.smith_due(t),
+                        Some(windows::Opened::Guild(_) | windows::Opened::Transformer(_)) => {}
                     }
                 }
                 if let Err(why) = self.input(t, timed.input) {
@@ -625,6 +632,7 @@ impl<'a> Screen<'a> {
             } else if self.opened.is_some() {
                 if self.popup.is_none() {
                     self.fort_due(t);
+                    self.smith_due(t);
                 }
             } else if self.hall.is_none()
                 && self.popup.is_none()
@@ -876,7 +884,13 @@ impl<'a> Screen<'a> {
                             let building = self.opening.town.map.building(point);
                             match building.and_then(|b| self.windows_at(b)) {
                                 Some(opens) => self.open_view(t, opens)?,
-                                None => return Err(unmodelled("a left click there")),
+                                None => match building.and_then(|b| self.left_box(b)) {
+                                    Some(popup) => {
+                                        self.clicked_box = true;
+                                        self.show(t, popup);
+                                    }
+                                    None => return Err(unmodelled("a left click there")),
+                                },
                             }
                         }
                     },
@@ -1149,6 +1163,25 @@ impl<'a> Screen<'a> {
         }
     }
 
+    /// The box a left click on `building` of the view shows when it opens no window (E24 M7 T6a3,
+    /// design §7.37): the Blacksmith's without a visitor (GENRLTXT 274 with the Blacksmith's name,
+    /// centred), a building's description as an OK box ([`describe::left`]); none for any other.
+    fn left_box(&self, building: u8) -> Option<Popup> {
+        let o = &self.opening;
+        let facts = &o.town.facts;
+        if smith::sells(facts.faction, building) && facts.visitor.hero.is_none() {
+            let name = describe::name(facts.faction, smith::BLACKSMITH, o.texts);
+            let text = o
+                .texts
+                .text(smith::KEYS[0], &Args::new().text("name", &name));
+            return Some(Popup::centred(false, text));
+        }
+        describe::left(facts.faction, building).then(|| Popup {
+            held: false,
+            ..self.describe(building)
+        })
+    }
+
     /// What a right press on `building` of the view shows ([`describe::press`]): its description
     /// box, a dwelling's popup of a creature the town has, or nothing.
     fn building_popup(&self, building: u8) -> Option<Popup> {
@@ -1286,6 +1319,12 @@ impl<'a> Screen<'a> {
         if let Some(point) = self.ending.take() {
             self.end_click(t);
             self.hover(t, point);
+            return;
+        }
+        // A click's box (E24 M7 T6a3: a building's description, the Blacksmith's): no hover at its
+        // close (recorded: `smith-castle`'s status bar keeps the click's text where the mouse moved
+        // during the dialog).
+        if core::mem::take(&mut self.clicked_box) {
             return;
         }
         if !held {
@@ -1515,7 +1554,7 @@ fn numbers(values: impl Iterator<Item = u32>) -> String {
 }
 
 /// The kinds of a timeline's lines the model gives (the rest are the harness's alone).
-pub const KINDS: [&str; 11] = [
+pub const KINDS: [&str; 12] = [
     "due",
     "counters",
     "shown",
@@ -1527,6 +1566,7 @@ pub const KINDS: [&str; 11] = [
     "item 30720",
     "music",
     "creatures",
+    "machine",
 ];
 
 /// A recorded timeline's lines of the [`KINDS`]: (ms, kind, value), in order.

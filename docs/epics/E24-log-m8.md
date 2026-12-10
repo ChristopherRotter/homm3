@@ -824,3 +824,33 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   wire), End Turn waiting through Blue's and Purple's turns, Red's day 2 in place; Red's record
   the server's (messages 1 to 58). The hot seat's window game run again (`h3play.py run`): 128
   commands, day 8, the pinned hash, all 16 views' frames read back exact. PR #1593.
+
+### M8 T5b1 — the others' turns grafted live (2026-12-10)
+
+- **The cut** (design §8.20): T5b cut in two by the user at its start (T5b1 the others' turns
+  grafted live, T5b2 a seat joined in another's turn and the waiting view's input, each its own
+  pull request, the map client only); the user's addition at T5b1's end (asked: a hero out of
+  sight at the view's start has its walks left out, MCL-Q53 (c)): **T5b3**, the heroes sighted
+  while the view waits added to it, its own task next (`MCL-STUB-34`). The original data staged
+  at the session's start (the PC leaving); the user's local repo level with GitHub.
+- **Built** (the map client only): `timeline::grows`, `Loop::grow_turns` and
+  `Replay::grow_turns` (an open turn grown: its walks and close; the turns after it), the grafts
+  kept by turn (`Mark`) and checked by a computer's turn before each part (`AiTurn::grafts`,
+  `begun`, `taken`; `steps_from` shared with a walk's start), a step the last while the next ones
+  are held; the window's End Turn split in three (asked; waited at each pass; what came grafted:
+  `grafted`, its vanished turns, a report line per graft), `Ended::Grew`, play's `Viewed::told`
+  (the seat's last message's number at the last read).
+- **Tests:** the timeline's (`timeline/tests/computers.rs`, on `ai-walk`): a turn grown at 2000
+  walks on from there, nothing before, and ends as the whole turn does; known from 0 it shows
+  alike; a replay grown as it runs and again after a restart shows the same changes (found the
+  last step's look-ahead); grown under an earlier walk and from none; closed alone at its graft;
+  a turn not open appended; what grows a turn (another hero's walk, fewer walks, another player's
+  turn: none). Play's loopback test: Blue's walk makes Red's waiting view say `Grew`, then
+  `Waits`. The client workspace's `check.sh` green (coverage 100 % of the pure crates).
+- **Found by the run** (design §8.20, by hand under Xvfb against a local server, the screen
+  recorded at 25 fps): another's turn that closes with no walk the viewer saw leaves the record's
+  turn list, so the viewer's own day was taken for the open turn grown (the computer's screen
+  stayed, the date's window on it): `grows` checks the player, the window closes such a turn once
+  a turn after it came (`vanished`). Then Blue's walk in sight plays live on the computer's screen
+  (its crest, the hourglass), Red's day 2 in place after it; a hero out of sight at the start
+  walks unseen (T5b3). PR #1603.
