@@ -43,9 +43,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `-26`, `-31` (Auto Combat over the wire only since T4b), `-32` (a re-join inside a battle, T8),
   `-33` (the window's battles over the wire, T6), `-35` (the screens on another's turn, T5b2c3).
   Next ids **MCL-Q105**, **MCL-STUB-36**.
-- **Open pull requests** (2026-12-10): T5b2c2's (`map-client/e24-m8-t5b2c2`, docs only) and the
-  inbox's `FactsInputs` test (`map-client/e24-m8-facts-test`, `cross-lane` into `h3-game`, the
-  user's consent): watch them until they merge.
+- **Open pull requests** (2026-12-10): T5b2c2's #1629 (`map-client/e24-m8-t5b2c2`, docs only) and
+  the inbox's `FactsInputs` test #1630 (`map-client/e24-m8-facts-test`, `cross-lane` into
+  `h3-game`, the user's consent): watch them until they merge.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
