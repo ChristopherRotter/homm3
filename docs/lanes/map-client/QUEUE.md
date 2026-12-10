@@ -77,9 +77,10 @@ is that sub-lane's to take.
       - **T5b2c3 — the screens opened on another's turn** (next): the hero screen (the selected
         hero's own tile, its list slot again) and the town screen (the selected town on the map,
         its slot again) opened in a server's view on another's turn, their controls gated as
-        design-m8 §8.25's table says; the open trades as MCL-Q103 is answered; a screen or box
-        open closed by the viewer's turn, a battle or the game's end, or holding the grafts, as
-        MCL-Q104 is answered; `MCL-STUB-35` lifted.
+        design-m8 §8.25's table says; the open trades' windows with their changing controls
+        disabled (MCL-Q103 (a)); a screen or box open closed with its cancel by the viewer's turn,
+        a battle of its own, the game's end or a drop, the walks played after it (MCL-Q104 (b));
+        `MCL-STUB-35` lifted.
       - **T5b2c4 — the chat over the server** (MCL-Q102 (a); `cross-lane`: the server lane's
         protocol and relay): a protocol message and the server's relay, the status bar's typing
         (the original's `typed_text_command`, to read first), each player's line in the screen chat,

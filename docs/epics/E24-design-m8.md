@@ -1220,7 +1220,9 @@ the five kept messages):
 
 **For T5b2c3** (the agent's proposal, *provisional* until it starts): the hero screen and the town
 screen open on another's turn as the table says, each changing control disabled as the
-original's are (a server refuses a command off its player's turn anyway, ADR-0004); MCL-Q103's
-open trades and MCL-Q104's closing by a kept message as the user answers. Not T5b2c3's: an ally's
+original's are (a server refuses a command off its player's turn anyway, ADR-0004); the open
+trades' windows with their changing controls disabled too (MCL-Q103 (a), the user); the viewer's
+turn, a battle of its own, the game's end or a drop closing an open screen or box with its
+cancel, the others' walks waiting and played after the close (MCL-Q104 (b), the user). Not T5b2c3's: an ally's
 meeting over the wire (the server's; allies' screens are not on the wire yet), a level-up on
 another's turn (a defended battle, T6's), the chat lines (T5b2c4).

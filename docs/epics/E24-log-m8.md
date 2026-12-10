@@ -964,4 +964,6 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
 - **Questions:** MCL-Q103 (the trades and changes the original leaves open on another's turn: the
   Artifact Merchants, the Freelancer's Guild, the University, the Skeleton Transformer, a
   combination's assembly, the backpack's arrows), MCL-Q104 (a kept message closes the screen,
-  against T5b2c1's hold). `scripts/exe.py check` agrees; `cited` finds every address covered.
+  against T5b2c1's hold); both answered by the user the same day, the recommendations: (a) the
+  windows open, their changing controls disabled; (b) the kept ones close the screen, the walks
+  wait and play after. `scripts/exe.py check` agrees; `cited` finds every address covered.

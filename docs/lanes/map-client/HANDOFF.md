@@ -20,8 +20,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   (design-m8 §8.19 to §8.23; the queue's entries); T5b2c cut in four by the user (2026-12-10;
   MCL-Q101 (b), Q102 (a)): **T5b2c1 done** (the map's own input on another's turn in a server's
   view, `Hosted::others`; design-m8 §8.24), **T5b2c2 done** (the screens' own gates and the
-  network's hold while a dialog runs read, docs; design-m8 §8.25; MCL-Q103, Q104 asked), **next
-  T5b2c3** (the screens on another's turn, `MCL-STUB-35`; MCL-Q103 and Q104 answered first), then
+  network's hold while a dialog runs read, docs; design-m8 §8.25; MCL-Q103 (a), Q104 (b) answered), **next
+  T5b2c3** (the screens on another's turn, `MCL-STUB-35`), then
   T5b2c4 (the chat over the server, `cross-lane`), then T5c (the server's clock, a re-join, the
   runner).
   Battles over the wire and Auto Combat (MCL-Q98) are T6's (`MCL-STUB-31`, `-33`). `SRV-STUB-10` deferred by the
@@ -35,9 +35,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   MCL-QUIRK-200 to -299. This queue's inbox stays the one inbox: its M6 and M7 entries are the
   sub-lanes' to take.
 - **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q60, Q63, Q64, Q67 to Q74, Q76 to Q83,
-  Q85 to Q88, Q92, Q93, Q95, Q96, Q100, **Q103, Q104** (T5b2c3's choices); MCL-Q87 and Q88 asked
-  of the engine lanes.
-  Answered lately: Q101 (b) (built by T5b2c1), Q102 (a) (T5b2c4), Q98 (T3's cut: the server plays
+  Q85 to Q88, Q92, Q93, Q95, Q96, Q100 (none blocks); MCL-Q87 and Q88 asked of the engine lanes.
+  Answered lately: Q103 (a) and Q104 (b) (T5b2c3), Q101 (b) (built by T5b2c1), Q102 (a) (T5b2c4), Q98 (T3's cut: the server plays
   Auto Combat one action at a time; T6).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`, `-31` (Auto Combat over the wire only since T4b), `-32` (a re-join inside a battle, T8),
@@ -74,7 +73,7 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 - **2026-12-10, E24 M8 T5b2c2** (kept whole by the user; the original data staged before the PC
   left). Read the screens' own tests of another's turn (the hero screen, its dialogs, the town
   screen's) and the network listener: every dialog holds the network's kept messages, which
-  close it; the walks go on under it undrawn. MCL-Q103, Q104. The inbox's `FactsInputs` test
+  close it; the walks go on under it undrawn. MCL-Q103 (a), Q104 (b). The inbox's `FactsInputs` test
   (`cross-lane`, the user's consent).
 
 - **2026-12-10, E24 M8 T5b2c1** (T5b2c cut in four by the user, MCL-Q101 (b) and Q102 (a)
