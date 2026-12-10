@@ -73,9 +73,9 @@ use h3_ui::ui::{Dialog, Draw, Item};
 
 use super::{
     Ask, BACKPACK, BOOK_AT, BOX_DISMISS, BOX_FULL, BOX_LARGE, CATAPULT_AT, DISMISS, Dropped, EXIT,
-    FRAMES, LAST_FRAME, LEFT, LIST, LIST_FRAME, LOOSE, MANA, MANA_TEXT, PLACES, PORTRAIT, Pressed,
-    QUESTS, RIGHT, Refusal, SIZE, SLOTS, SPLIT, STATUS, Screen, TACTICS, TIGHT, Told, UNDER, WORN,
-    assembly, hint_selected, pressed, quick_view,
+    FRAMES, LAST_FRAME, LEFT, LIST, LIST_FRAME, LOOSE, MANA, MANA_TEXT, PLACES, PORTRAIT,
+    POSITIONS, Pressed, QUESTS, RIGHT, Refusal, SIZE, SLOTS, SPLIT, STATUS, Screen, TACTICS, TIGHT,
+    Told, UNDER, WORN, assembly, hint_selected, pressed, quick_view,
 };
 use crate::book::{self, Book};
 use crate::creature::{self, At, HERO_SCREEN, Sources};
@@ -689,7 +689,19 @@ impl Open {
             if self.held.is_some() && !shows {
                 return Answer::Nothing;
             }
-            return match pressed(&self.screen, id, true, texts) {
+            // On another player's turn a worn combination asks nothing (MCL-Q103 (a), the user:
+            // the original's asks, 0x4DDC13 testing no turn): its description alone.
+            let asking;
+            let screen = if self.screen.waiting {
+                asking = Screen {
+                    asks: [None; POSITIONS],
+                    ..self.screen.clone()
+                };
+                &asking
+            } else {
+                &self.screen
+            };
+            return match pressed(screen, id, true, texts) {
                 Some(Pressed::Told(told)) => {
                     let style = if told.asks {
                         Style::OkCancel
@@ -743,6 +755,9 @@ impl Open {
     /// worn position with a question ([`Screen::asks`]) the engine's disassembly or assembly at
     /// its position; nothing for any other.
     fn right_asked(&self, id: u16) -> Asked {
+        if self.screen.waiting {
+            return Asked::Nothing;
+        }
         let p = usize::from(id.wrapping_sub(WORN));
         let position = self.screen.positions.get(p).copied().unwrap_or(u16::MAX);
         let hero = self.screen.hero;
@@ -769,7 +784,7 @@ impl Open {
         if p == BOOK_AT && self.spell_book {
             return Answer::Open(Opening::Book);
         }
-        if p == CATAPULT_AT || p == BOOK_AT || !self.artifacts {
+        if p == CATAPULT_AT || p == BOOK_AT || !self.moves_artifacts() {
             return match pressed(
                 &self.screen,
                 WORN + u16::try_from(p).unwrap_or(0),
@@ -829,7 +844,7 @@ impl Open {
         if let Some(held) = self.held {
             return self.drop_backpack(held, k, texts);
         }
-        if !self.artifacts {
+        if !self.moves_artifacts() {
             return Answer::Nothing;
         }
         let Some(held) = Held::carried(&self.screen, k) else {
@@ -869,7 +884,7 @@ impl Open {
     /// one where that moves before it.
     fn rotate(&mut self, last_first: bool) -> Answer {
         let n = self.screen.carried;
-        if n <= PLACES || !self.artifacts {
+        if n <= PLACES || !self.moves_artifacts() {
             return Answer::Nothing;
         }
         let off = self.held.and_then(|held| held.carried_at());
@@ -907,8 +922,21 @@ impl Open {
         })
     }
 
-    /// The left press on army slot item `id` (0x4DD962), Shift held or not.
+    /// Whether the screen takes the artifacts' moves ([`Self::with_artifact_moves`]): none on
+    /// another player's turn (`hero_screen_proc` 0x4DDEDA, 0x4DE162: a human current player's
+    /// pick-ups alone; E24 M8 T5b2c3a).
+    const fn moves_artifacts(&self) -> bool {
+        self.artifacts && !self.screen.waiting
+    }
+
+    /// The left press on army slot item `id` (0x4DD962), Shift held or not: nothing on another
+    /// player's turn (E24 M8 T5b2c3a: the slots disabled by `hero_screen_refresh` 0x4E2107;
+    /// *provisional*: the state 0x20 the refresh sets is read by the buttons' handler, the
+    /// slots' frames' own not read).
     fn army_press(&mut self, id: u16, shift: bool, texts: &Catalogue) -> Answer {
+        if self.screen.waiting {
+            return Answer::Nothing;
+        }
         let slot = u8::try_from(id - FRAMES).unwrap_or(u8::MAX);
         let stack = |s: u8| self.screen.army.get(usize::from(s)).copied().flatten();
         let Some(selected) = self.selected else {

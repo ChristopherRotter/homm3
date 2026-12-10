@@ -2769,6 +2769,7 @@ pub(crate) fn window(
                 no_dismiss: false,
                 player: s.colour(),
                 bugs: options.bugs,
+                waiting: asked.waiting,
                 keys: &keys,
             };
             let opened = hero
@@ -2831,7 +2832,9 @@ pub(crate) fn window(
                     }
                     // What the screen's moves changed on the map, as a town screen's (the
                     // engine's views at the opening and now), with the dismissed hero by its
-                    // record's index.
+                    // record's index. None on another player's turn (E24 M8 T5b2c3a): its
+                    // changes disabled, the view's lists and status window the turn's.
+                    let before = before.filter(|_| !asked.waiting);
                     let after = before.as_ref().zip(s.view()).map(|(before, view)| {
                         let rules = s.rules();
                         let creatures = Creatures::new(rules);
@@ -2899,6 +2902,7 @@ pub(crate) fn window(
                 no_dismiss: false,
                 player: s.colour(),
                 bugs: options.bugs,
+                waiting: false,
                 keys: &keys,
             };
             let opened = hero
@@ -3274,6 +3278,7 @@ pub(crate) fn window(
                             no_dismiss: true,
                             player,
                             bugs: options.bugs,
+                            waiting: false,
                             keys: &keys,
                         };
                         let fixed = army_play::Fixed {
@@ -3318,6 +3323,7 @@ pub(crate) fn window(
                             no_dismiss: true,
                             player,
                             bugs: options.bugs,
+                            waiting: false,
                             keys: &keys,
                         };
                         meeting_play::Hosted::open(&mut *s, fixed)

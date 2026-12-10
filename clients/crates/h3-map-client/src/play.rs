@@ -2587,6 +2587,7 @@ pub(crate) mod tests {
             no_dismiss: false,
             player: 0,
             bugs: Bugs::Original,
+            waiting: false,
             keys: &keys,
         };
         // A point from the book's corner (`map/book/set.toml`'s) on the screen.

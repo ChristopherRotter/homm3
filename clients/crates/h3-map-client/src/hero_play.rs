@@ -93,8 +93,9 @@ fn scan_of(key: Key) -> Option<u8> {
 /// battle's asset tables, the view's art (the portraits, a find's picture, the quick view's), the
 /// catalogue, the game's manifest, the viewer's heroes on a town's entrance (their Dismiss off),
 /// the map's kind (SoD's or before), whether Dismiss is off for every hero (the army dialog's
-/// portrait), the viewer's colour and the profile; since E24 M6 T5c2 the window's table of keys
-/// (the spell book's, `crate::book_play::scan`).
+/// portrait), the viewer's colour, the profile and whether the screen shows on another player's
+/// turn (E24 M8 T5b2c3a, design-m8 §8.25: [`hero::Screen::waiting`]); since E24 M6 T5c2 the
+/// window's table of keys (the spell book's, `crate::book_play::scan`).
 #[derive(Clone, Copy)]
 pub(crate) struct Fixed<'a> {
     pub layout: &'a AdventureLayout,
@@ -108,6 +109,7 @@ pub(crate) struct Fixed<'a> {
     pub no_dismiss: bool,
     pub player: u8,
     pub bugs: Bugs,
+    pub waiting: bool,
     pub keys: &'a Keys,
 }
 
@@ -161,6 +163,7 @@ fn shown(
         (&fixed.layout.hero, portraits, visiting),
     )
     .ok_or_else(|| format!("no hero screen of hero {hero} in the view"))?;
+    screen.waiting = fixed.waiting;
     if let Some((takes, refusal, held)) = read {
         screen.lit = crate::held::lit(&takes, held, &screen.positions);
         screen.refusal = refusal;

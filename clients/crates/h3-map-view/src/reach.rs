@@ -405,6 +405,9 @@ pub struct HeroAsked {
     pub at: u32,
     /// The hero's place in the kingdom's hero list.
     pub place: usize,
+    /// Asked on another player's turn in a server's view (E24 M8 T5b2c3a, design-m8 §8.25): the
+    /// screen's changes disabled ([`crate::hero::Screen::waiting`]).
+    pub waiting: bool,
 }
 
 /// The spell book asked of the host by the cast button or its hotkey C (E24 M6 T5c2,

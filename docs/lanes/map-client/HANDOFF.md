@@ -20,8 +20,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   (design-m8 §8.19 to §8.23; the queue's entries); T5b2c cut in four by the user (2026-12-10;
   MCL-Q101 (b), Q102 (a)): **T5b2c1 done** (the map's own input on another's turn in a server's
   view, `Hosted::others`; design-m8 §8.24), **T5b2c2 done** (the screens' own gates and the
-  network's hold while a dialog runs read, docs; design-m8 §8.25; MCL-Q103 (a), Q104 (b) answered), **next
-  T5b2c3** (the screens on another's turn, `MCL-STUB-35`), then
+  network's hold while a dialog runs read, docs; design-m8 §8.25; MCL-Q103 (a), Q104 (b) answered), T5b2c3 cut in three by
+  the user (2026-12-10): **T5b2c3a done** (the hero screen on another's turn, its changes
+  disabled; design-m8 §8.26), **next T5b2c3b** (the town screen, `MCL-STUB-35`), then T5b2c3c (a
+  kept message closing a screen, MCL-Q104 (b)), then
   T5b2c4 (the chat over the server, `cross-lane`), then T5c (the server's clock, a re-join, the
   runner).
   Battles over the wire and Auto Combat (MCL-Q98) are T6's (`MCL-STUB-31`, `-33`). `SRV-STUB-10` deferred by the
@@ -40,11 +42,11 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   Auto Combat one action at a time; T6).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`, `-31` (Auto Combat over the wire only since T4b), `-32` (a re-join inside a battle, T8),
-  `-33` (the window's battles over the wire, T6), `-35` (the screens on another's turn, T5b2c3).
+  `-33` (the window's battles over the wire, T6), `-35` (the town screen on another's turn,
+  T5b2c3b).
   Next ids **MCL-Q105**, **MCL-STUB-36**.
-- **Open pull requests** (2026-12-10): T5b2c2's #1629 (`map-client/e24-m8-t5b2c2`, docs only) and
-  the inbox's `FactsInputs` test #1630 (`map-client/e24-m8-facts-test`, `cross-lane` into
-  `h3-game`, the user's consent): watch them until they merge.
+- **Open pull requests** (2026-12-10): T5b2c3a's #1632 (`map-client/e24-m8-t5b2c3a`, the map client
+  only): watch it until it merges. (T5b2c2's #1629 and the `FactsInputs` test #1630 merged.)
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -70,6 +72,12 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-10, E24 M8 T5b2c3a** (T5b2c3 cut in three by the user, a taken; the same sandbox as
+  T5b2c2's, its data staged). The hero screen asked on another's turn by the selected hero's tile
+  and its slot (`HeroAsked::waiting`), its army, Split, Dismiss, formation, Tactics and arrows off,
+  no pick-up, a combination's right press its description (MCL-Q103 (a)); its close passes no
+  `after` (a trap). Next T5b2c3b.
+
 - **2026-12-10, E24 M8 T5b2c2** (kept whole by the user; the original data staged before the PC
   left). Read the screens' own tests of another's turn (the hero screen, its dialogs, the town
   screen's) and the network listener: every dialog holds the network's kept messages, which
@@ -82,10 +90,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   the viewer alone, four buttons off, Next Hero the viewer's own, no busy cursor or shield, a box
   or dialog holding the turn. The inbox: `GameQuests` numbered and folded; Judgement Day's window
   file run again with the installation.
-
-- **2026-12-10, E24 M8 T5b2b and T5b2a** (T5b2 cut in three by the user, a and b taken; the
-  original data staged before the PC left). T5b2b read the original's waiting turn: input on
-  every turn not played on this machine, each handler's own test, `network_message` 0x405E30;
-  MCL-Q101, Q102 (#1616, docs). T5b2a: a server's seat opens its view at once in another's turn
-  (`view_opens`); found by the run by hand, `Seats::play` waits for its `GameTurn`. Run by hand
-  with two windows under Xvfb against a local server.

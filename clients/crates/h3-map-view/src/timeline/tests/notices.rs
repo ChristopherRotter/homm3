@@ -253,7 +253,11 @@ fn the_hero_screen_hosted_asked_by_its_slot_and_closed() {
     // The selected hero's slot: the hero screen asked, no notice; asked again before the close,
     // the first stays.
     l.run(1, &[Action::Press([641, 228])]).unwrap();
-    let asked = HeroAsked { at: 1, place: 0 };
+    let asked = HeroAsked {
+        at: 1,
+        place: 0,
+        waiting: false,
+    };
     assert_eq!(l.hero_asked(), Some(asked));
     assert!(l.boxed.is_none());
     assert!(!l.under_dialog(1) && l.under_dialog(2));
@@ -307,7 +311,14 @@ fn the_selected_hero_clicked_on_the_map_asks_the_hosted_hero_screen() {
     let r = rules(Bugs::Fixed);
     let mut l = Loop::start(r.clone(), &start).unwrap();
     l.run(1, &[Action::Click(on(4, 3))]).unwrap();
-    assert_eq!(l.hero_asked(), Some(HeroAsked { at: 1, place: 0 }));
+    assert_eq!(
+        l.hero_asked(),
+        Some(HeroAsked {
+            at: 1,
+            place: 0,
+            waiting: false,
+        })
+    );
     assert!(l.boxed.is_none());
     // No hero of the list selected (the loop's hero alone): its notice.
     start.kingdom.selected = Selected::None;

@@ -464,8 +464,10 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   the clicks select for the viewer alone, four buttons disabled, Next Hero the viewer's own;
   design §8.24; the log's "M8 T5b2c1"); **T5b2c2 done** 2026-12-10 (kept whole by the user; docs
   only: the screens' own tests of another's turn, the network listener's hold while a dialog
-  runs, a kept message closing it; MCL-Q103 (a), Q104 (b); design §8.25; the log's "M8 T5b2c2"); **next
-  T5b2c3**.
+  runs, a kept message closing it; MCL-Q103 (a), Q104 (b); design §8.25; the log's "M8 T5b2c2"). T5b2c3 cut in three by the user (2026-12-10: c3a the hero
+  screen, c3b the town screen, c3c a kept message closing a screen): **T5b2c3a done** 2026-12-10
+  (the hero screen asked on another's turn, its changes disabled; design §8.26; the log's "M8
+  T5b2c3a"); **next T5b2c3b**.
 
 ### The parallel plan (the user, 2026-12-04)
 
