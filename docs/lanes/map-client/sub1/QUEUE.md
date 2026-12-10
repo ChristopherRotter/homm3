@@ -67,7 +67,11 @@ takes a merge onto an ally's hero's stack of its creature); MCL-Q213 to Q215.
   window, as T4a's exchange), its moves the session's, OK the decision's `Close`; a played game
   file (`clients/map/games/meeting.window.txt`); `MCL-STUB-7` narrowed.
 - **Acceptance:** the meeting in play in place of its notice; its window game read back exact.
-- **Depends on:** T4b2, T4b3b (done). **Status:** next.
+- **Taken whole by the user** at its start (2026-12-10; offered: a cut of the artifacts' moves in
+  play, which need a `Host` seam read of an artifact held off one hero and dropped on either,
+  `MCL-STUB-106`, and `meeting::Open`'s switch for a session without it).
+- **Depends on:** T4b2, T4b3b (done). **Status:** in progress (2026-12-10,
+  `map-client/e24-m6-t4b4`).
 
 ### E24 M6 T5 — the spell book and the casts on the map
 

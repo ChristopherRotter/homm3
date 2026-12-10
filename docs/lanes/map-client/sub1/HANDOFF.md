@@ -49,6 +49,10 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-10, M6 T4b4** (in progress; the PC's originals staged first; the setup's clients
+  baseline CI's). Taken whole by the user (offered: the artifacts' moves in play cut off).
+  Branch `map-client/e24-m6-t4b4`; built by one worker agent.
+
 - **2026-12-10, M6 T4b3b** (the PC's originals staged first, the shell videos and saves too; the
   VM restarted at the start, files kept; Wine's setup clean this time; the setup's clients
   baseline CI's). Offered a cut in two; the user took it whole. The original's owner tests read
@@ -64,12 +68,3 @@ lane HANDOFF's (three sessions).
   session's `Viewer::met`, told in `GameFacts`, ended by the fold at the close); the golden fold
   and session tests take them (`teams-conquest-s1`'s meeting); no bench workload counts the change.
   Both lanes' inboxes told. PR #1592, merged.
-
-- **2026-12-09, M6 T4b2b** (the PC's originals staged first, the PC gone soon after; Wine's
-  `libheif` 404 again, fixed by naming noble-updates' version, TRAPS; the setup's clients baseline
-  green). Taken whole by the user ("mostly the hero screen's"); built by one worker agent: the
-  hero screen's input routing moved into `hero::Child` and shared, `meeting::Open`'s army
-  selection, moves, refusals, split mode and dialog, Dismiss, the artifacts' picks, drops, swaps,
-  questions, the arrows and OK's close (the held artifact to the visitor); `h3map.py meeting`
-  compares both heroes' records and the cursor; fifty-five recordings exact, the set's old 55
-  drawn the same; MCL-Q209 to Q211. `master` merged (M8 T4b's inbox note done). PR #1586, merged.
