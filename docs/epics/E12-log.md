@@ -854,3 +854,43 @@ bot report, state hash or version moved (no map types classes 83 and 215 before 
 test, determinism, doc-drift, original-data pass; coverage at `master`'s 51 (`h3-game`'s
 `facts.rs` 47 and `setup.rs` 4; none of T16's); bench-check passes, every workload within −0.91 %
 and +1.68 % (as T15b's: `master`'s drift; the battle workloads `random-play-*` −0.19 % to +0.15 %).
+
+### T17, the quest log and the views (2026-12-10, `adventure/e12-t17`, `cross-lane`)
+
+The user: continue E12, small tasks or one bigger one; asked for T17's seam (the engine then the
+wire, at `h3_game::GameObservation`'s field, which breaks `h3-protocol`'s exhaustive destructuring
+until mapped), took **T17 whole**, and chose how a client keeps the log between snapshots: **the
+session tells it** after a command whenever it changed (as `GameDecision`), not a stub. Baseline:
+CI green on `master` 9b4f5a6 (#1606; c08b95c, #1607, docs only); the setup's full baseline
+stopped. Staged at the start: the four LODs, both executables, the DLLs, both `.snd`, the videos,
+`maps.tar`, `extracted.tar`, 40 MP3s.
+
+**Built:** (1) `h3-adventure` (`state/quest_log.rs`): `AdventureState::quest_log(part, store,
+player)`, `QuestLogEntry` (type, anchor, `MissionView`, deadline, a hut's reward) and `MissionView`
+(the nine missions; a hero target by its type in the game's store, a monster's by the static map's
+creature and anchor, none for an identifier that named nothing): every quest object still held
+whose visited bit the player set, the huts first then the guards (one pass, partitioned, so object
+order without a sort), no deadline test; `is_guard` shared with `quests.rs`. (2) `h3-game`:
+`GameObservation::quests` from the adventure and `GameState::heroes`. (3) `h3-protocol` (by one
+sub-agent, as T15a's; v136): `wire::game::QuestLogEntry`, `QuestMission` (struct variants),
+`QuestMonster`, `CreatureCount`, the hut's reward the v134 `Reward`; `map::game::quests` (the log
+from the adventure alone); `ServerMessage::GameQuests { n, quests }` after a command's
+`GameDetails`, before a battle's opening snapshot and the turns, to each player whose log is not
+what it was last told (the session's `Viewer::quests`, set by every snapshot); the fold's
+`quests_told`; every consumer of the messages in its tests and `h3-server`'s `tests/record.rs`.
+The record format is not bumped (a new message kind, as `GameDecision` to `GameDetails`). (4)
+`clients/crates/h3-view`'s test literal of `GameObservation` (the client lane's, one line, its inbox
+told). *Agent's calls:* `MissionView` in place of `Mission` (no hero id or object index in a view,
+§29); the log not in `AdventureObservation` (§29: `GameObservation`'s); `GameQuests` computed from
+the adventure alone per viewer and command (empty and cheap on every map before T19).
+
+**Tests:** `h3-adventure`'s `state/tests/quest_log.rs` (three and a property: the order, the
+filters, an expired quest kept, a completed one and one without a quest left out, a player out of
+the game and past the bits; each mission's view; a hut's and a guard's object view unchanged by
+visits and records; the property that red's observation and log are the same whatever the other
+players' bits and every record); `h3-game`'s `tests/quest_log.rs` (one: red's visit logs it for red
+alone, blue's declined question logs it for blue, blue's completion empties both logs);
+`h3-protocol`'s mapping of every mission (both defeat targets), the wire round-trips, the fold's
+`quests_told`, the session's `GameQuests` told once on a change and not again (`duel-s3560-d28` with
+a hut put on red's hero's tile). Catalog ADV-QST-011 added. No replay, bot report, state hash or
+engine version moved; protocol v134 → v136 (E24 M6 T5b took v135 meanwhile).

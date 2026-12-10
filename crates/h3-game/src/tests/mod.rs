@@ -40,6 +40,7 @@ mod moments;
 mod monsters;
 mod moves;
 mod observe;
+mod quest_log;
 mod quest_records;
 mod quests;
 mod records;

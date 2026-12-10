@@ -530,7 +530,11 @@ pub mod wire;
 /// `GameAnswer::Book` (`BookSpell`: each spell in the book of the player's hero on the map or in a
 /// garrison of its towns, combat and adventure alike, with its mastery and cost on the ground under
 /// the hero, `h3_game::GameState::book_spells`), at any time; none for another's hero.
-pub const PROTOCOL_VERSION: u32 = 135;
+/// v136 (E12 T17, the adventure lane, `cross-lane`; E24 M6 T5b took v135): the viewer's quest log
+/// (ADV-QST-011), `GameObservation::quests` (`wire::game::QuestLogEntry`), told after a command by
+/// `ServerMessage::GameQuests` whenever it is not what the player was last told (another player's
+/// completion removes a quest from it with no event); its own, never another player's.
+pub const PROTOCOL_VERSION: u32 = 136;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same
