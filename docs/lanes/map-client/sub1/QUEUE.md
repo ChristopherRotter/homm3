@@ -12,18 +12,41 @@ battle's spell book and creature dialog moved into `h3-ui` (the client lane's), 
 added to the engine's view (the adventure and server lanes'). Each window replaces its notice
 (`MCL-STUB-7`, narrowed in the task that builds it).
 
-### E24 M6 T5 — the spell book and the casts on the map
+### E24 M6 T5 — the spell book and the casts on the map (cut at its start 2026-12-10)
 
 - **Scope:** the spell book moved from `h3_view::book` into `h3-ui` (`cross-lane` with the client
   lane, consented at T0; the battle's use and captures unchanged) with its adventure spells and
   the map's boxes; the casts (`GameCommand::Cast`, GAM-SPL-001; the inbox's E08 T142a, T143a and
   T143b notes: Fly, Water Walk, Summon and Scuttle Boat, Dimension Door, their cursors under
-  `faithful`, `CastFailed`'s boxes, `DaySpellsChanged`) and the other adventure spells as the
-  engine casts them; read, recorded and compared. A spell that shows the world (View Air, View
-  Earth) draws the world view the unplaced adventure option shares (T0: that option unplaced).
+  `faithful`, `CastFailed`'s boxes, `DaySpellsChanged`; E09 T78's Town Portal) as the engine
+  casts them; read, recorded and compared. **The information spells** (Visions, Disguise, View
+  Earth, View Air: the user at the cut) are left to E12's increment 3, which binds them
+  (`ADV-STUB-19`): the book lists them, their click in play a notice under a stub (T5f); the
+  world view built when E12 binds them.
+- **The cut** (the user, 2026-12-10, the six offered; each may be cut again at its start):
+  - **T5a** the book moved into `h3-ui` (`h3_ui::book`, `BookLayout::checked`; the battle's
+    draws its own free functions): **done** 2026-12-10 (the log's "M6 T5a").
+  - **T5b** the book's facts in the engine's view: each spell in an own hero's book (scrolls and
+    tomes counted, as the original's book lists them) with its mastery and cost on its ground
+    (`h3_heroes::map_spells`); `cross-lane` (the T0 consent), a protocol version, the adventure
+    and server lanes' inboxes told. **Next.**
+  - **T5c** the book on the map drawn, recorded and compared: opened from the cast button
+    (`adventure_cast_open` 0x41C2F0) and the hero screen's Spell Book (`MCL-STUB-104` lifted);
+    the adventure bookmark first; its boxes (a spell above the points, a combat spell on the map,
+    the right button's descriptions); its keys in the map's table.
+  - **T5d** the casts without a target recorded: Fly, Water Walk, Summon Boat with its chance
+    (M4 T2d3's timeline grown), Town Portal below Advanced (the nearest town, `hero_relocate`'s
+    drawing); their boxes and the ground's and an anti-magic garrison's refusals (GENRLTXT 748,
+    685), from the engine's events (`SpellCast`, `CastFailed`, `DaySpellsChanged`, …).
+  - **T5e** the casts with a target recorded: Scuttle Boat's and Dimension Door's target
+    dialogs and cursors (`faithful`'s), Cancel's GENRLTXT 732, the door's 71 and 339; Town
+    Portal's town list from Advanced (`town_gate_dialog_create` 0x5C1AB0, `TPGate.pcx`: built so
+    that a later Castle Gate shares it).
+  - **T5f** the book and the casts in play through the session (`legal_cast_targets` for the
+    targets), the information spells' notice under a stub, a window game.
 - **Acceptance:** the book and every adventure spell the engine casts played through it; their
   recordings exact.
-- **Depends on:** T3 (done). **Status:** next.
+- **Depends on:** T3 (done). **Status:** in progress (T5a done; next T5b).
 
 ### E24 M6 T6 — the other visit windows
 

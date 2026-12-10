@@ -20,6 +20,16 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
   that folds a record should fold the new `ServerMessage::GameQuests` with `quests_told` (none is
   sent before E12 T19).
 
+- 2026-12-10 (`map-client-sub1`, E24 M6 T5a, `map-client/e24-m6-t5a`, `cross-lane` with the
+  user's consent at E24 M6 T0; **in your paths, for your review; nothing to act on**): the
+  battle's spell book moved into the common `h3_ui::book`, as E24 M6 T1a's creature dialog did:
+  `h3_view::book` is its re-export plus the battle scene's draws as free functions,
+  `h3_view::book::draws(open, layout, players, player)` and `cursor_draw(open, layout, point)` in
+  place of `Open::draws` and `Open::cursor_draw` (`h3-battle-client`'s `battle.rs` and
+  `sequences.rs` follow); `BookLayout` lives in `h3_ui::book` (re-exported by `h3_view::layout`),
+  its check and expansion `BookLayout::checked`, which `parse_battle` calls. The battle's
+  behaviour and frames unchanged (`h3drive.py drawn`).
+
 - 2026-12-10 (`map-client-sub2`, E24 M7 T6a3, `map-client/e24-m7-t6a3`, `cross-lane`; **for your
   catalogue's test, nothing to act on**): the common catalogue (`clients/text/keys.toml`) names a
   new table, JKTEXT.TXT (`map.town.smith-cost`: the Blacksmith's cost label), so `h3-battle-client`'s

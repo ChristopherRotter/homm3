@@ -39,7 +39,10 @@ fn the_log_shows_the_viewer_s_visited_quests_until_anyone_completes_them() {
         deadline: Some(9),
         reward: None,
     };
-    assert_eq!(seen(&state, &rules, RED).quests, [logged.clone()]);
+    assert_eq!(
+        seen(&state, &rules, RED).quests,
+        core::slice::from_ref(&logged)
+    );
     assert_eq!(seen(&state, &rules, BLUE).quests, []);
     // Red's hero steps off the hut, out of blue's way.
     play(&mut state, &rules, RED, move_hero(0, &[Pos::new(0, 0, 0)])).unwrap();
@@ -53,7 +56,10 @@ fn the_log_shows_the_viewer_s_visited_quests_until_anyone_completes_them() {
     )
     .unwrap();
     play(&mut state, &rules, BLUE, DECLINE).unwrap();
-    assert_eq!(seen(&state, &rules, BLUE).quests, [logged.clone()]);
+    assert_eq!(
+        seen(&state, &rules, BLUE).quests,
+        core::slice::from_ref(&logged)
+    );
     assert_eq!(seen(&state, &rules, RED).quests, [logged]);
     // Blue completes it from where it stands: it leaves both logs, red's too though red was told
     // nothing (the original's).
