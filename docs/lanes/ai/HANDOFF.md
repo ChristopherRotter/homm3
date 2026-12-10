@@ -18,8 +18,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** `ai/e31-t6a` (T6a; its number in this session's entry once opened); watch
-  it until it merges. #1628 (T5i) merged 2026-12-10.
+- **Open pull requests:** #1634 `ai/e31-t6a` (T6a); watch it until it merges. #1628 (T5i) merged
+  2026-12-10.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v29 (E09 T79b, `cross-lane`), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 25 (E31 T6a: the siege's merged visitor, the town
@@ -58,7 +58,7 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   split reads `merged_visitor`, CPU-ANS-012) and the inbox's AI-STUB-36 (the visit's exchange
   with the garrison hero above Easy where TWN-ROW-006 admits it, CPU-TWN-026); `POLICY_VERSION`
   25, memory v19. `computer-turns-towns-36` +0.24 % (inside the gate); the faithful sweep above
-  Easy in `E31-log.md` T6a.
+  Easy in `E31-log.md` T6a. PR #1634.
 
 ### 2026-12-10 — E31 T5i: the close of increment 5
 

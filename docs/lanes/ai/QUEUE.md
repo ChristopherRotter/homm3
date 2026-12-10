@@ -25,7 +25,7 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
 
 - **E31 increment 6** (the fair variant; refined 2026-12-10, AI-Q77: the epic file's
   "Increment 6", the record `E31-log.md` T6a), one session each, in this order: T6a done (PR
-  `ai/e31-t6a`: AI-STUB-40, -36); **T6b next** (AI-STUB-19, -34: the buildings a hero visits once,
+  #1634: AI-STUB-40, -36); **T6b next** (AI-STUB-19, -34: the buildings a hero visits once,
   valued at the visit and bought, §5.5 #31 both ways; the upgrades of the hero's stacks); T6c
   (AI-STUB-22, the Castle Gate and Town Portal in the search, `cross-lane`, its bench); T6d the
   world's design and its checkpoint (who builds which part); T6e the world (cut at T6d); T6f
