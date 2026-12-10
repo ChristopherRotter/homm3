@@ -362,7 +362,7 @@ fn tree(asked: Asked<'_, '_>, index: usize, known: bool) -> i32 {
 }
 
 /// The skills' reads of the asked hero (`skills::reads`).
-fn reads(asked: Asked<'_, '_>) -> h3_heroes::ComputerReads {
+pub(super) fn reads(asked: Asked<'_, '_>) -> h3_heroes::ComputerReads {
     let gains = asked.values().spells;
     skills::reads(
         asked.state(),

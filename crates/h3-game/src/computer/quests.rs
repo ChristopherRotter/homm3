@@ -2,14 +2,14 @@
 //! `cross-lane`; survey `docs/rules/surveys/E31-computer-player.md` §3.4, §4.2): a quest's price
 //! to a player (the quest types' `+4`, CPU-OBJ-014) and the Quest Guard's case of the computer's
 //! search (`pathfinder_quest_guard_case` 0x56ABD3, CPU-PTH-005; `AI-STUB-23` lifted), which the
-//! hero's searches ask through [`super::plan`]'s asks. The Seer's Hut's value and the hut's answer
-//! are E12 T18b's (`AI-STUB-20`'s hut, `ADV-STUB-25`); the Quest Guard's answer is
-//! `super::answer`'s.
+//! hero's searches ask through [`super::plan`]'s asks; since E12 T18b a quest's check and price
+//! for the Seer's Hut's value and the hut's answer (`super::objects`' `seer`, CPU-OBJ-015). The
+//! Quest Guard's answer is `super::answer`'s.
 
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_adventure::{MapObject, Mission, QuestSetup, QuestVisitor};
+use h3_adventure::{MapObject, Mission, QuestSetup, QuestState, QuestVisitor};
 use h3_heroes::ArtifactInstance;
 
 use super::armies;
@@ -17,8 +17,8 @@ use super::artifacts;
 use super::towns::Asked;
 
 /// A quest's price to the asked hero's owner (the quest's `+4`; survey §3.4, CPU-OBJ-014), read by
-/// the computer's search at a Quest Guard (0x56AC49) and, from E12 T18b, by the Seer's Hut's
-/// value and answer:
+/// the computer's search at a Quest Guard (0x56AC49) and, since E12 T18b, by the Seer's Hut's
+/// value and answer (0x573648, 0x5738FC):
 ///
 /// - an artifacts mission's: the sum of its artifacts' values to the player
 ///   (`ai_quest_artifacts_price` 0x56F5A0: `ai_artifact_value_to_player` 0x433AA0, CPU-ART-011,
@@ -70,18 +70,37 @@ pub(super) fn price(asked: Asked<'_, '_>, quest: &QuestSetup) -> i32 {
 ///   amount none): none when it fails, the quest's price to the owner ([`price`]) when it passes.
 // rule: CPU-PTH-005
 pub(super) fn guard(asked: Asked<'_, '_>, index: usize) -> Option<i32> {
-    let state = asked.state();
-    let adventure = state.adventure();
-    let (quest, held) = (adventure.map().objects().get(index))
-        .and_then(MapObject::quest)
-        .zip(adventure.quest(index))
-        .filter(|(_, held)| held.held)?;
-    if quest.expired(state.day()) {
-        return None;
-    }
+    let (quest, held) = live(asked, index)?;
     if !held.visited_by(asked.player()) {
         return Some(0);
     }
+    passes(asked, quest, held)
+}
+
+/// The price to the asked hero's owner of the quest the static map's object `index` holds, when
+/// the hero may complete it now (the Seer's Hut's value and answer past their visited test,
+/// `ai_seer_hut_value` 0x5735E8 and `seer_hut_visit` 0x57388E; CPU-OBJ-015): none for no quest
+/// still held, for one past its deadline on the game's day, and when the quest's check fails for
+/// the hero; else its [`price`]. The same tests as [`guard`]'s visited branch.
+pub(super) fn checked(asked: Asked<'_, '_>, index: usize) -> Option<i32> {
+    live(asked, index).and_then(|(quest, held)| passes(asked, quest, held))
+}
+
+/// The quest the static map's object `index` holds and its state, while it is still held and not
+/// past its deadline on the game's day (`quest_deadline_passed` 0x56CCB0, ADV-QST-006).
+fn live<'a>(asked: Asked<'_, 'a>, index: usize) -> Option<(&'a QuestSetup, &'a QuestState)> {
+    let state = asked.state();
+    let adventure = state.adventure();
+    (adventure.map().objects().get(index))
+        .and_then(MapObject::quest)
+        .zip(adventure.quest(index))
+        .filter(|(quest, held)| held.held && !quest.expired(state.day()))
+}
+
+/// The quest's check on the asked hero (the quest's `+8`, ADV-QST-002: its details, its army and
+/// the player's resources as the asked reads hold them, a negative amount none), then its price
+/// ([`price`]); none when the check fails.
+fn passes(asked: Asked<'_, '_>, quest: &QuestSetup, held: &QuestState) -> Option<i32> {
     let resources: Vec<u32> = (asked.treasury().into_iter())
         .map(|amount| u32::try_from(amount).unwrap_or(0))
         .collect();

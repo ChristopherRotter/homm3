@@ -954,3 +954,64 @@ first run's three in `quests.rs`, two unreachable `?` and an `if let`'s else, cl
 chain and two more cases) and `test`: `h3-map`'s property `every_step_keeps_the_commands_invariants`
 failed with a seed that fails identically on `master` d4e200b (a hero's jump the oracle does not
 know; the lane's inbox, beside `views_move_as_the_events_say`'s seed).
+
+### T18b, the Seer's Hut's value and answer (2026-12-10, `adventure/e12-t18b`, `cross-lane`)
+
+The user: continue E12, a couple of small tasks or one bigger one, a seam confirmed if big; T18b
+taken whole (the second half of decision 54's cut, no further seam). Baseline: #1619 (T18a) merged;
+CI on `master` b544cd8 (#1621) running at the start, the setup's full baseline stopped. Staged at
+the start: the four LODs, both executables, the DLLs, both `.snd`, the videos, `maps.tar`,
+`extracted.tar`, 39 MP3s.
+
+**Read again** (`scripts/exe.py fn`): `ai_seer_hut_value` 0x5735A0 as the map says: the reward's
+value first, the visited bit (0x5735C1) then the at-least-20 by a signed compare (0x5735C8) whether
+or not a quest is still held; visited, the quest pointer, the deadline (the absolute day in 16 bits,
+`setl`, as `quest_deadline_passed`), the check (+8) and the price (+4) of the owner. Its copy in
+`seer_hut_visit`'s computer branch (0x573859 to 0x573903): the same, the bit just set, then
+completed when the difference is above 0 (`jle`, 0x573903). `seer_reward_value` 0x573A70 case by
+case: experience `fild`/`fstp f32`/`fmul f32 +0x109`; spell points `imul` by +0x486 then the
+magic division by 20 (toward 0); morale and luck the byte sign-extended; the resource case
+`fild b`/`fstp f64`/`fmul f64 weight[a]`; the primary table 0x573C70 (Attack and Defense
+`f32(b) × +0x109` kept on the x87 stack, times `f32(experience_to_next_level)`; Spell Power `b ×
++0x47E`, Knowledge `b × +0x486`, `b` the byte sign-extended); the skill `ai_seer_skill_value`
+0x524630 (its level `movsx` against the reward's; a new one: eight known, then
+`ai_takes_new_secondary_skill` with 1; then `ai_secondary_skill_value` with 1); the artifact
+`hero_backpack_count(1)` against 64 then `ai_artifact_value_to_player` with no scroll spell; the
+spell `ai_seer_spell_value`; the creatures `+0x40 × (b << 16 >> 16)`.
+
+**Built** (`h3-game`'s `computer`, `cross-lane` by decision 7): `objects/seer.rs` (new): `value`
+(CPU-OBJ-015), `reward` (the record's one part in the original's kind order: experience, spell
+points, morale, luck, the first resource, the first primary skill above 0, the first skill,
+artifact, spell, stack; none 0), `skill`, `accepts` (the hut's answer); `Class::SeerHut` (83) from
+`ObjectKind::SeerHut` and its dispatch in the object value (the Quest Guard stays `Other`: 215 is
+past the switch); `quests::checked` (the quest held, not expired, its check with the asked reads'
+treasury, then the price), with `guard` sharing its `live` and `passes`; `answer.rs`: a Seer's Hut's
+question by `seer_accepts` on the object the offer names (`ADV-STUB-25` lifted). *Agent's calls:*
+the luck reward valued as luck (§27, already planned; recorded in CPU-OBJ-015); the answer read from
+the hut's quest, not the offer's copy of the reward. **The design note's "never for a hut with no
+reward"** is the consequence, not a test: the original has none (r = 0 less a price that is never
+below 0 but by wrapping), so the engine completes a reward-less hut only for a wrapped price, as the
+original (no shipped quest).
+
+**Tests:** `objects/seer/tests.rs` (four: each kind's value with the fixture's weights and gains,
+the signed experience, the creatures' low 16 bits, the full backpack; the skill and the spell as the
+hero would learn them; the hut unseen at least 20 whatever its quest, seen 0 when failing, empty,
+expired or completed, the reward less a resources mission's price, another player's view after a
+completion; the answer: a level quest accepted, no reward, a failing check, an expired one and an
+absent quest declined, a resources mission's reward of twice its gold accepted and of as much not);
+`objects/tests.rs`' class table (the hut 83, the guard `Other`); `answer/tests.rs`' guard test
+(renamed; a hut the game does not hold declined). Catalog: CPU-OBJ-015 new (the ai lane's next
+CPU-OBJ id, its inbox told), CPU-OBJ-014's last sentence, ADV-QST-004's computer sentence.
+
+**Measured** (`computer-turns-towns-36`, `target/wt-master` at b544cd8): `master` 23 460 813 778
+Ir (+0.16 % on the file's), the branch 23 473 529 624 (+0.054 % on `master`, +0.21 % on the
+file's): the same shape, the search's loops and `Planner::candidates` identical to the instruction,
+a few of the computer's functions within 0.1 M either way, the 12.7 M in the allocator
+(`_int_malloc` +7.4 M, `malloc_consolidate` +2.4 M, `memcpy` +1.2 M); not re-baselined. No map types a Seer's Hut before T19. No replay, bot report, state hash or engine
+version moved.
+
+**Scoped verify** (adventure, with the original data): every step passes but `check-lane` (by
+design: `--cross-lane` passes), coverage at `master`'s 51 (`h3-game`'s `facts.rs`, `setup.rs`; the
+new `seer.rs` whole) and `test`: `h3-map`'s property `every_step_keeps_the_commands_invariants`
+failed with a fourth seed that fails identically on `master` b544cd8 (a step's events past its
+allowed shapes; the lane's inbox, beside the other three); `h3-pack-adventure` run alone passes.
