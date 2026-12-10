@@ -394,7 +394,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   §8.16): a server answers a command `GameAccepted` first and every viewer's `GameEvents` after,
   and between the two the seat's `legal` still lists the turn it ended: `Remote::play` returns
   after the events. A `GameAnswer` takes the seat's last number (as `Record`): never fold it. The
-  battle client's `h3_view::remote::Client` speaks a battle's lobby only (a whole game's
+  seat's `GameTurn` comes after the events: since E24 M8 T5b2a `Seats::play` folds frames until
+  it while the seat still acts by its view (`owes_turn`), so a caller that reads `turn()` right
+  after a command sees its turn (before, a window's next pass took it for passed). A server's
+  seat has a snapshot before its game starts (nobody acting): a view opens only once a player
+  acts (`play::view_opens`). The battle client's `h3_view::remote::Client` speaks a battle's lobby only (a whole game's
   `GameCreated` is out of place there): feed it nothing after the welcome. The lobby of
   `remote/tests.rs` is the test's own (the server's registry is not in `h3-protocol`): a change to
   the server's lobby needs it changed too.

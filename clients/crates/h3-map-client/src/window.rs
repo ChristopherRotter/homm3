@@ -279,6 +279,13 @@ pub(crate) trait Session {
     fn waited(&mut self, _now: u64) -> Result<Ended, String> {
         Ok(Ended::Left)
     }
+    /// Whether the view opens waiting through another player's turn (E24 M8 T5b2a, design-m8
+    /// §8.23: a server's seat joined in it, its record starting in it, which the view's start
+    /// plays at once): [`Session::waited`] asked from the first pass, as after an End Turn that
+    /// waits.
+    fn waits(&self) -> bool {
+        false
+    }
     /// The host's clock read at `now` (ms) when the session's deadline is due (its first reading
     /// too): whether the turn the view shows still runs (E24 M5 T8, F1, R1-1: not when its time
     /// ran out and the viewer's next turn runs).
@@ -1749,7 +1756,11 @@ pub(crate) fn window(
     // Over a server (E24 M8 T5a): a question to the host open this pass (the window wakes soon),
     // an End Turn played that waits for the viewer's next turn, and what it came to.
     let mut polls = false;
-    let mut waits = false;
+    // A seat joined in another player's turn (E24 M8 T5b2a) waits through it from 0.
+    let mut waits = session.as_deref().is_some_and(|s| s.waits());
+    if waits {
+        lines.push("0 ms: another player's turn runs: the view waits".into());
+    }
     let mut ended_turn: Option<Ended> = None;
     // Another player's turns grafted on that the record no longer lists (E24 M8 T5b1: closed with
     // no walk the viewer saw): the view's turns past the record's.
