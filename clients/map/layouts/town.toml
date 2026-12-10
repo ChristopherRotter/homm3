@@ -842,3 +842,203 @@ places = [
     [[84, 303], [164, 303], [244, 303], [84, 377], [164, 377], [244, 377]],
     [[44, 303], [124, 303], [204, 303], [284, 303], [84, 377], [164, 377], [244, 377]],
 ]
+
+# The Blacksmith's dialog (E24 M7 T6a3; docs/epics/E24-design-m7.md §7.37: `blacksmith_dialog_create`
+# 0x5D1360) at (235, 106), 329 x 388, casting a shadow (flags 0x12), every item in the viewing
+# player's colours (0x200/0xD): its background (0), the title (1), the cost's label (2), the price
+# (3, alignment 5), gold's picture (4: `resource.def` frame 6), the machine's backdrop (5), the
+# machine (6: its creature DEF, the caller's, group 2), the status bar (7) and its text (8), Buy
+# (0x7802, Enter) and Cancel (0x7801, Escape), in the constructor's order. Loader:
+# h3_map_view::town::smith (*provisional*, M7's review list).
+[smith]
+place = [235, 106]
+shadow = [329, 388]
+
+[[smith.items]]
+kind = "picture"
+id = 0
+picture = "TPSmith.pcx"
+at = [0, 0]
+size = [329, 388]
+
+[[smith.items]]
+kind = "label"
+id = 1
+at = [0, 15]
+size = [329, 30]
+font = "bigfont.fnt"
+font_palette = "game.pal"
+colour = 7
+align = 1
+
+[[smith.items]]
+kind = "label"
+id = 2
+at = [0, 210]
+size = [329, 30]
+font = "medfont.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 1
+
+[[smith.items]]
+kind = "label"
+id = 3
+at = [129, 284]
+size = [69, 17]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 5
+
+[[smith.items]]
+kind = "def"
+id = 4
+def = "resource.def"
+at = [147, 244]
+size = [32, 32]
+frame = 6
+
+[[smith.items]]
+kind = "picture"
+id = 5
+picture = "tpsmitbk.pcx"
+at = [64, 50]
+size = [200, 150]
+
+[[smith.items]]
+kind = "def"
+id = 6
+at = [64, 50]
+size = [200, 150]
+group = 2
+creature = true
+
+[[smith.items]]
+kind = "picture"
+id = 7
+picture = "StatBar.pcx"
+at = [8, 363]
+size = [312, 17]
+
+[[smith.items]]
+kind = "label"
+id = 8
+at = [8, 363]
+size = [312, 17]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 1
+
+[[smith.items]]
+kind = "button"
+id = 30722
+def = "iBUY30.def"
+at = [42, 312]
+size = [64, 30]
+
+[[smith.items]]
+kind = "button"
+id = 30721
+def = "iCancel.def"
+at = [224, 312]
+size = [64, 30]
+
+# The Skeleton Transformer's dialog (E24 M7 T6a3; docs/epics/E24-design-m7.md §7.37:
+# `transformer_dialog_create` 0x5654F0, `transformer_slot_row_create` 0x566760) at (100, 67),
+# 600 x 485, casting a shadow (flags 0x12): its background (100, in the viewing player's colours),
+# the labels (the client's ids 1 to 4: GENRLTXT 486 and 487 smalfont, 488 and 489 medfont, colour 7,
+# centred), then each side's seven slots (`sides`: the given army's, then the holding army's; each
+# its count (`count`), its portrait and its selection frame (`portrait`, `portraits` at the
+# creature + 2 and frame 1), ids 101 on, three a slot), Move all (143), Convert (144), Cancel (145)
+# and the status text (146). Loader: h3_map_view::town::transformer (*provisional*, M7's review
+# list).
+[transformer]
+place = [100, 67]
+shadow = [600, 485]
+portraits = "twcrport.def"
+sides = [
+    [[45, 109], [128, 109], [211, 109], [45, 207], [128, 207], [211, 207], [128, 305]],
+    [[334, 109], [417, 109], [500, 109], [334, 207], [417, 207], [500, 207], [417, 305]],
+]
+portrait = { at = [0, 0], size = [58, 64] }
+count = { at = [-5, 68], size = [66, 16], font = "smalfont.fnt", font_palette = "game.pal", colour = 1, align = 1 }
+
+[[transformer.items]]
+kind = "picture"
+id = 100
+picture = "SkTrnBk.pcx"
+at = [0, 0]
+size = [600, 485]
+
+[[transformer.items]]
+kind = "label"
+id = 1
+at = [25, 21]
+size = [257, 18]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 7
+align = 1
+
+[[transformer.items]]
+kind = "label"
+id = 2
+at = [320, 21]
+size = [257, 18]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 7
+align = 1
+
+[[transformer.items]]
+kind = "label"
+id = 3
+at = [25, 55]
+size = [257, 42]
+font = "medfont.fnt"
+font_palette = "game.pal"
+colour = 7
+align = 1
+
+[[transformer.items]]
+kind = "label"
+id = 4
+at = [320, 55]
+size = [257, 42]
+font = "medfont.fnt"
+font_palette = "game.pal"
+colour = 7
+align = 1
+
+[[transformer.items]]
+kind = "button"
+id = 143
+def = "AltArmy.def"
+at = [146, 416]
+size = [64, 32]
+
+[[transformer.items]]
+kind = "button"
+id = 144
+def = "AltSacr.def"
+at = [269, 416]
+size = [64, 32]
+
+[[transformer.items]]
+kind = "button"
+id = 145
+def = "iCancel.def"
+at = [392, 416]
+size = [64, 32]
+
+[[transformer.items]]
+kind = "label"
+id = 146
+at = [8, 459]
+size = [585, 19]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 1

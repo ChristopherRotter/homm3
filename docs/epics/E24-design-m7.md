@@ -2175,3 +2175,49 @@ sequences' frames hold every state the stills would), each twice, the second run
   dialog centred; the Transformer's items 101 to 142 the slots by side and slot (count, portrait,
   selection frame each: the given army's 0 to 6 then the holding army's), 143 to 145 the buttons,
   146 the status text.
+
+### 7.39 The town-only windows drawn (M7 T6a3, 2026-12-10)
+
+Taken whole by the user (offered cut at the Blacksmith with the boxes against the Transformer).
+Every one of T6a2's ten sequences is drawn exact (every screen ours writes the original's, every
+number of its timeline), no `drawn = false` of T6a left; the town's other 50 sequences unchanged.
+
+- **The left click's boxes** (`town::describe::left`, `Screen::left_box`): §7.37's buildings that
+  open nothing show the right press's description box as an OK box; the Blacksmith (or a
+  Stronghold's Ballista Yard) without a visitor GENRLTXT 274 with the Blacksmith's name, centred.
+  **No hover at a click's box's close** (recorded: `smith-castle`'s status bar keeps the click's
+  text though the mouse moved during the dialog; the describe boxes' hovered building stays −1).
+- **The Blacksmith** (`town::smith`, the layout's `[smith]`; the screen's `sequence::services`): a
+  click with a visitor asks its facts (`Ask::Smith`, `Given::Smith`: the engine's ruleset's machine,
+  `smith::machine`, its standing group's frames, Buy enabled by the engine's purchase tried on a
+  copy) and opens it at once over the town screen (`windows::Shown::whole` false: drawn after the
+  resource bar, under a box); its clock steps the machine as the fort's its rows (a `machine` line
+  per frame moved: none recorded, the groups hold one frame); the hover over the topmost **shown and
+  enabled** item (a disabled Buy is not found: `smith-castle-worn`'s status unchanged over it);
+  a right press the machine artifact's description held at (−1, 28) (M6's `hero::artifact_text`);
+  Cancel's click its end, the town's hover where the mouse moved, **nothing of the screen drawn
+  again**; Buy the host's purchase first (`Ask::BuyMachine`, the engine's `BuyWarMachine`), the
+  dialog's end, TCOMMAND 31's box centred; the town's resource bar drawn again at that box's close
+  (the replay's host). Enter and Escape press Buy and Cancel, acting at the release (not recorded).
+  **Only the background takes the viewer's colours** (recorded: the backdrop, the status bar and
+  the buttons keep their own, though 0x200/0xD goes to every item).
+- **The Skeleton Transformer** (`town::transformer`, `[transformer]`): a click asks its facts for the
+  bar it is given (`Ask::Transformer(Bar)`: the visitor's, else the upper bar's, the upper bar's
+  with an upper stack selected; `Given::Transformer`: the engine's targets, `transformer::Sale`);
+  the given army the screen's own facts'. No clock. The hover's text the hint under the mouse **after
+  each move and each click** (a moved stack's hint at once; Move all disabled by its click: the
+  empty text). A given empty slot hidden; **a holding slot not drawn again since the opening shows
+  its blank portrait** (frame 0) and an empty count, hidden once drawn again empty (Move all draws
+  every slot; Convert none of the empty ones: `transformer`'s untouched slots stay blank). A right
+  press on a stack (or a left press on the selected one) asks its creature type's dialog
+  (`Ask::CreatureType`), the host's (`Window::Held`, `Window::Type`; laid out by
+  `creature::open_type` centred at (251, 144), no Dismiss), **the mouse hidden under the held one**,
+  no tick; its close the Transformer again. Cancel: the stacks back, the dialog's end, the screen's
+  selections cleared, the facts after it taken when the given army changed (the replay's kept live
+  part), the view drawn once, the town's hover where the mouse moved.
+- **Provisional, not recorded:** the modal creature type's dialog on the selected stack, a right
+  press on a button (its Help.txt text held, centred), the Blacksmith's keys.
+- **Not drawn here:** play (T6a4: the Blacksmith's and the Transformer's facts through the session,
+  the holding area mapped onto `Transform`); the description boxes already show in play (the
+  model's; `MCL-STUB-7` narrowed), the two windows keep their notice. `town-frames --engine` refuses
+  the Transformer's end without the facts after it until T6a4.

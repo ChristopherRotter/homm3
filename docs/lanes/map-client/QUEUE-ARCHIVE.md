@@ -2149,3 +2149,11 @@ Cut in three by the user at its start (2026-12-09), each its own pull request; t
   `GameQuery::TownOffer` sent, each given once its answer came (the in-process host answers at
   once); End Turn keeps the view open and polls the connection until the viewer's next turn, the
   others' turns then played as a computer's; loopback tests.
+
+#### T5b1 — the others' turns grafted live (**done** 2026-12-10; T5b cut in two by the user at its start; design-m8 §8.20, the log's "M8 T5b1")
+
+- Each window pass polls the connection (since T5a it does, `tick`), the others' turns grafted on
+  as they come (each turn's start, the other-turn panel with the mover's crest; their walks in
+  sight at Enemy speed from their arrival) where T5a plays them only once the viewer's next turn
+  came (`Session::waited`'s `Again`); the viewer's next turn then starts in place without playing
+  the turns since again.
