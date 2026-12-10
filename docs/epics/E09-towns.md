@@ -134,8 +134,11 @@ Part K (`E09-design.md` §161 to §176) were drafted; detail in Part K, the surv
   (`QuirkFlag(88)`, `(89)`, #1622), the capture's clear by teams (`TWN-QUIRK-42`, TWN-BLD-004
   amended), the town exchange (`TWN-QUIRK-40`, TWN-ROW-006, GAM-MAN-001/-002 amended); no version
   moved; `E09-log.md`.
-- **T89b** the original computer's town slips (`TWN-QUIRK-38`): the market's lot and the
-  merchants' price, T-47, the gate's 100 points, each after its blind re-read; the policy switched.
+- **T89b1** done (2026-12-10; the user cut T89b in two at its start): the gate's computer form
+  (TWN-CGT-002, `TWN-QUIRK-38` entered with T-50, `TWN-QUIRK-39`), the market's three blind
+  re-reads (T-45, T-46, T-47: all agree with the survey); no version moved; `E09-log.md`.
+- **T89b2** the market's slips (`TWN-QUIRK-38`: the lot, the merchants' price, T-47), the policy
+  switched, the re-records.
 - **T90** the town screen's query and `TownCommand::Switch`.
 - **T91a–f** E18's town tree (CT-1 `shared/` first).
 - **T92** the audit that closes increment 9 and E09.
