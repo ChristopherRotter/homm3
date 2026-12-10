@@ -123,6 +123,7 @@ fn starting() -> Vec<StartingResourcesDef> {
             computer_gold: [1, 1],
             computer_quarter: Vec::new(),
             computer_sevenths: 0,
+            computer_movement: Vec::new(),
         },
         StartingResourcesDef {
             human: vec![(key("t:gold"), 2000)],
@@ -130,6 +131,7 @@ fn starting() -> Vec<StartingResourcesDef> {
             computer_gold: [1, 1],
             computer_quarter: Vec::new(),
             computer_sevenths: 0,
+            computer_movement: Vec::new(),
         },
     ]
 }
@@ -1188,6 +1190,7 @@ fn one_pack_provides_the_starting_resources() {
                 computer_gold: [1, 1],
                 computer_quarter: Vec::new(),
                 computer_sevenths: 0,
+                computer_movement: Vec::new(),
             }];
         })),
         AdventureCompileError::ReferenceOutsideDependencies {
@@ -1204,6 +1207,7 @@ fn one_pack_provides_the_starting_resources() {
                 computer_gold: [1, 1],
                 computer_quarter: Vec::new(),
                 computer_sevenths: 0,
+                computer_movement: Vec::new(),
             })
             .collect();
     });

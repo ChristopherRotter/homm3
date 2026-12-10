@@ -276,6 +276,7 @@ pub(crate) fn town_pack(elf: bool) -> TownPack {
                 width: 32,
                 height: 32,
             }],
+            covers: vec![],
         },
     };
     let mut towns = vec![town.clone()];

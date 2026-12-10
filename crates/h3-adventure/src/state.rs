@@ -133,6 +133,7 @@ mod boats;
 mod bonuses;
 mod calendar;
 mod channels;
+mod computer;
 mod door;
 mod draws;
 mod dwellings;
@@ -431,6 +432,11 @@ pub struct StaticMap {
     /// hash leaves it out and the state hash writes it (v31). The entries past the players hold
     /// `NO_TEAM | index`, allied with nobody but themselves.
     teams: [u8; MAX_PLAYERS as usize],
+    /// Each player's kind by player id (GAM-SET-005, ADV-MOV-014; E31 T5h): static and shared by
+    /// forks, as the teams. Set from the seats at the build (a human's [`crate::HUMAN_KIND`], a
+    /// computer's 0), then by the game's draw ([`AdventureState::set_kind`]): the content hash
+    /// leaves it out and the state hash writes it (v35). The entries past the players 0.
+    kinds: [u8; MAX_PLAYERS as usize],
     /// The Grail's place (TWN-GRL-001; E09 T80b, the town epic's design note §148): the tile it
     /// lies under, drawn by the new game after every other setup draw (`town`'s `grail.rs`,
     /// [`AdventureState::place_grail`]); none without a Grail. Never in a view (decision 284).
@@ -529,6 +535,7 @@ impl StaticMap {
             camp_levels: Vec::new(),
             channels: Channels::default(),
             teams: NO_TEAMS,
+            kinds: [0; MAX_PLAYERS as usize],
             grail: None,
             hash: 0,
         };
@@ -1576,8 +1583,10 @@ pub struct AdventureState {
     /// The game's difficulty, from 0 (easy; E08 T20a2a): a static input the monsters' answer
     /// reads (ADV-MON-007, E08 T20b).
     difficulty: u8,
-    /// Each player's seat by player id (E08 T62b2): a static input an event's step reads
-    /// (ADV-OBJ-007); the entries past the players unused. An array, so a fork copies it.
+    /// Each player's seat by player id (E08 T62b2): an input an event's step reads (ADV-OBJ-007),
+    /// since E31 T5h the day's movement bonus too (ADV-MOV-014), whose human flag the game's
+    /// hand-over and take-over change ([`Self::set_human`]); the entries past the players unused.
+    /// An array, so a fork copies it.
     seats: [Seat; MAX_PLAYERS as usize],
     /// The armies battles left on objects, by object index (E08 T20a2a): a monster's survivors
     /// (ADV-MON-010, E08 T20b), a guarded object's (E08 T21b). Since E08 T61b a persistent
@@ -1740,6 +1749,8 @@ impl AdventureState {
         let quests = quests::quests_at_start(&map);
         let unexplored = BitGrid::new(map.width(), map.height(), map.levels());
         map.teams = teams;
+        // E31 T5h (GAM-SET-005): each seat's kind until the game's draw.
+        map.kinds = computer::kinds_at_start(&setup.seats);
         let mut state = Self {
             map: Arc::new(map),
             players: setup.players,
@@ -1802,17 +1813,22 @@ impl AdventureState {
         heroes: &[Arc<HeroDetails>],
         towns: &[TownReveal],
     ) {
-        let lighthouses: Vec<u32> = (0..self.players)
-            .map(|p| self.lighthouse_points(part, PlayerId::new(p)))
+        let lighthouses: Vec<(u32, u32)> = (0..self.players)
+            .map(PlayerId::new)
+            .map(|p| {
+                let computer = self.computer_points(core, part, p);
+                (self.lighthouse_points(part, p), computer)
+            })
             .collect();
         for hero in &mut self.heroes {
             let details = details_of(heroes, hero.id);
-            let lights = lighthouses
+            let (lights, computer) = lighthouses
                 .get(usize::from(hero.owner.raw()))
                 .copied()
-                .unwrap_or(0);
+                .unwrap_or((0, 0));
             let week = marks_in(self.visited.as_deref(), hero.id).week_land_points(part);
-            hero.max_movement = day_maximum(core, part, details, hero, (lights, week));
+            let inputs = (lights, week, computer);
+            hero.max_movement = day_maximum(core, part, details, hero, inputs);
             hero.movement = hero.max_movement;
         }
         self.reveal_around_heroes(core, part, heroes);
@@ -1951,10 +1967,12 @@ impl AdventureState {
         player: PlayerId,
     ) {
         let lighthouses = self.lighthouse_points(part, player);
+        let computer = self.computer_points(core, part, player);
         for hero in self.heroes.iter_mut().filter(|h| h.owner == player) {
             let details = details_of(heroes, hero.id);
             let week = marks_in(self.visited.as_deref(), hero.id).week_land_points(part);
-            hero.max_movement = day_maximum(core, part, details, hero, (lighthouses, week));
+            let inputs = (lighthouses, week, computer);
+            hero.max_movement = day_maximum(core, part, details, hero, inputs);
             hero.movement = hero.max_movement;
         }
         self.start_town_heroes(core, part, heroes, player);
@@ -1977,7 +1995,14 @@ impl AdventureState {
         let lighthouses = self.lighthouse_points(part, hero.owner);
         let week = marks_in(self.visited.as_deref(), hero.id).week_land_points(part);
         let details = details_of(heroes, hero.id);
-        Some(day_maximum(core, part, details, hero, (lighthouses, week)))
+        let computer = self.computer_points(core, part, hero.owner);
+        Some(day_maximum(
+            core,
+            part,
+            details,
+            hero,
+            (lighthouses, week, computer),
+        ))
     }
 
     /// Whether a hero may stand on `pos` (ADV-MAP-001): a tile of the map whose terrain is
@@ -3955,9 +3980,10 @@ impl CanonicalHash for AdventureState {
     /// Cartographer types bought, as length and entries in type order (the type, then its byte of
     /// player bits); since v6 then the keys, a byte of player bits per colour (none bought and no
     /// key before the first purchase or key); since v9 the difficulty, (since v15) each player's
-    /// seat by player id (its colour, whether it counts as human), then the armies battles
-    /// left on objects as their number and, by object index, the index and the army's stacks as
-    /// length and entries (slot, creature, count); since v14 the visits' block (0 for none, else
+    /// seat by player id (its colour, whether it counts as human, since v35 its kind), then the
+    /// armies battles left on objects as their number and, by object index, the index and the
+    /// army's stacks as length and entries (slot, creature, count); since v14 the visits' block (0
+    /// for none, else
     /// 1 and [`Visits`]' encoding; there is one only once a visit wrote it); since v16 the boats
     /// (their number, 0 for a map without boats, then each: [`Boat`]'s fields in order); since
     /// v18 the owners and the weekly contents (`economy.rs`' `hash_economy`); since v19 the
@@ -4010,9 +4036,14 @@ impl CanonicalHash for AdventureState {
         }
         self.flags.as_deref().unwrap_or(&Flags::NONE).hash_into(h);
         h.write_u8(self.difficulty);
-        for seat in &self.seats[..usize::from(self.players)] {
+        for (seat, &kind) in self.seats[..usize::from(self.players)]
+            .iter()
+            .zip(&self.map.kinds)
+        {
             h.write_u8(seat.colour);
             h.write_bool(seat.human);
+            // v35 (E31 T5h): its kind.
+            h.write_u8(kind);
         }
         h.write_len(self.army_left.len());
         for (index, army) in self.army_left.iter() {

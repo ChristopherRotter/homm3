@@ -916,6 +916,7 @@ mod boat_spells;
 mod boats;
 mod bonuses;
 mod calendar;
+mod computer;
 mod day;
 mod door;
 mod draws;

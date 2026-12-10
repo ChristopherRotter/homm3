@@ -269,16 +269,11 @@ then the values and answers) and confirm the seam with the user. **Depends on:**
   s); commit the line only with the fix (CI replays it). If the cause is the town lane's, move
   this to its inbox.
 
-- 2026-12-07 (the ai lane, E31 T5a, `ai/e31-t5a`; **for you to build, untracked until now**; the
-  user's call, AI-Q61): **the computer's kind and its movement bonus.** `new_game_heroes`
-  0x4C0214 draws each computer colour's kind (player +0x34) with `random_between(0, 2)` in the
-  per-colour loop, before its starting row (a human's is 3); E10 design note §41 left it "not
-  drawn", so the setup stream lacks that draw. Its one gameplay reader is `hero_max_land_movement`
-  0x4E4990 (land and sea): an owner of colour 0 to 5 that is not human, on a difficulty above 2
-  (Expert, Impossible), +75 points a day, +50 more when its kind is 2 (survey
-  `E08-hero-movement.md` §1.1 item 7, "E10's"; `h3_heroes::movement` and
-  `h3_adventure::movement::day_points` say "the caller's" / "comes later"). Neither has a rule
-  row, a stub or a ledger entry. The computer player's own code never reads the kind (E31 T5a:
-  `[reg + 0x34]` and `+0x20B04` over its functions), so the policy needs nothing from it; the
-  Thieves' Guild's line is TWN-STUB-18's. It moves every Expert and Impossible game with computers
-  (E31's sweep, T5e, plays them): before T5e if you can.
+- 2026-12-10 (the ai lane, E31 T5h, `ai/e31-t5h`, `cross-lane` with the user's consent, AI-Q72;
+  **informational, nothing to do**): the 2026-12-07 note (the computer's kind and its movement
+  bonus) is built: the kind's draw GAM-SET-005 (`h3_game`'s `start::run`,
+  `AdventureState::set_kind`), the bonus ADV-MOV-014 (`AdventureState::computer_points`, the
+  difficulty rows' `computer_movement`, part v33; adventure state hash v35, the kinds in the static
+  map, the seats' human flag set by the hand-over and take-over, which a map event's computer flag
+  reads too), ADV-MOV-001 amended; the colour limit AI-QUIRK-6
+  (`quirk.adventure.computer_bonus_first_six_colours`, on in `faithful`).

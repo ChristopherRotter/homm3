@@ -493,12 +493,6 @@ reason = "The original's computer player (E31 T3b): a reward's creatures (grant_
 epic   = "E31"
 
 [[stub]]
-id     = "AI-STUB-32"
-where  = "crates/h3-game/src/computer/visit.rs::Visit::next"
-reason = "The original's computer player (E31 T3e): a hero carrying the Grail into a town that may build its building and has not builds it at once at the visit (ai_town_visit 0x5253D0 at 0x5253DD to 0x525447: hero_take_artifact, town_build_effects with the mark and the visit, victory_grail_test and scenario_condition_met), as the human's hall asks; the engine builds no Grail building yet (E09 increment 8)"
-epic   = "E09"
-
-[[stub]]
 id     = "AI-STUB-34"
 where  = "crates/h3-game/src/computer/visit.rs::Visit::next"
 reason = "The original's computer player (E31 T3e): in an own town with points left, the upgrades of the hero's stacks whose upgraded dwelling stands (0x52555C to 0x5256A2) and the faction's building a hero visits once bought for its worth to the hero (the switch 0x5256E7: the Wall of Knowledge, the Order of Fire, the Academy, Valhalla, the Cage, the Magic University's own value without its gold test: survey §5.5 #31, a slip of AI-QUIRK-1 built with it, the 2 000 gold a skill costs tested too without the flag, E31 T4d2) are not ported until E09 increment 7 is closed (the town's upgrade command, TownCommand::Upgrade, is its T70; the visits' gains, TWN-ONC-001, since its T67a)"
@@ -519,7 +513,7 @@ epic   = "E31"
 [[stub]]
 id     = "AI-STUB-38"
 where  = "crates/h3-game/src/computer/shop.rs::purchase"
-reason = "The original's computer player (E31 T4b): at a map dwelling and a Refugee Camp the original's run (ai_dwelling_visit 0x527B00, ai_refugee_camp_hire 0x527E10: ai_army_plan_run 0x42D690 with trades) merges the hero's stacks of one creature, pays each candidate's whole count with trades (ai_pay_with_trades 0x42A470, its own lot in no window, AI-Q47) and replaces the hero's weakest stack (lost) for a better creature in a full army; the engine takes only answers while the hire question and its dialog are open (GAM-DEC-001: no market window, no army move), so the policy runs the plan on the treasury and the army as they stand, and a purchase that would replace a stack, or that the hero's unmerged army has no room for (the engine's hire range), ends the run (also where a dwelling of several creatures gives its first level free before the plan would take it: the accepted question joins them first); lifted when the computer's trade (AI-Q47, the town lane's) and an army step are open inside the dialog, or the policy prepares them before the step that visits"
+reason = "The original's computer player (E31 T4b): at a map dwelling and a Refugee Camp the original's run (ai_dwelling_visit 0x527B00, ai_refugee_camp_hire 0x527E10: ai_army_plan_run 0x42D690 with trades) merges the hero's stacks of one creature, pays each candidate's whole count with trades (ai_pay_with_trades 0x42A470, its own lot in no window, AI-Q47) and replaces the hero's weakest stack (lost) for a better creature in a full army; the engine takes only answers while the hire question and its dialog are open (GAM-DEC-001: no market window, no army move), so the policy runs the plan on the treasury and the army as they stand, and a purchase that would replace a stack, or that the hero's unmerged army has no room for (the engine's hire range), ends the run (also where a dwelling of several creatures gives its first level free before the plan would take it: the accepted question joins them first); lifted when the policy prepares them before the step that visits (E09 decision 325: the computer's trades are made at a town window before the visit at the rule's lot, never inside the dialog; the order is what is left: a guarded dwelling's trades before its fight, a later offer's before an earlier purchase)"
 epic   = "E31"
 
 [[stub]]
@@ -538,4 +532,10 @@ epic   = "E31"
 id     = "AI-STUB-41"
 where  = "crates/h3-game/src/computer/grail.rs::Cells::object"
 reason = "The original's computer player (E31 T5g, AI-Q69): the Grail target's cells (puzzle_cell_build 0x52C770, compared by puzzle_target_pick 0x52CF10) key the object a tile records by its class (the template's +0x38); the engine keeps no class for a decoration (a blocker has its Scenery only) and none of the original's for a typed object, so a typed object's type and a decoration's scenery stand in: two decorations of one scenery and different classes match where the original's differ, two typed objects of one class and different types differ where the original's match. Lifted when the static map keeps each object's original class (the adventure lane's import, cross-lane)"
+epic   = "E31"
+
+[[stub]]
+id     = "AI-STUB-42"
+where  = "crates/h3-game/src/computer/plan.rs::Planner::at"
+reason = "The original's computer player (E31 T5h): the planning reads the map with its hero lifted off its tile (ai_hero_turn 0x5261F0's hero_select 0x417B20 at 0x52634C for a hero that is not the player's selected one, player +4; each walk step's mobilize_hero 0x4175E0), so a Grail target on its own tile is not near (CPU-PLN-006). The original shows the selected hero again at a stop (adventure_hero_stop 0x417680: visit_object 0x4A92B4, the battles, ai_town_visit 0x52596B, the first pass's end 0x525FC3) and does not lift it again before its next step when its own turn follows (0x526320: the selected hero is not selected again); the second pass's end clears the selected hero (0x5260F9). The port keeps no selected hero: it reads the hero lifted through every planning of its turn. Closed by keeping the selected hero and its lift in the memory's turn"
 epic   = "E31"

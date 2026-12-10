@@ -28,12 +28,11 @@ or `E31-archive.md`, their records in `E31-log.md`.
   done, AI-Q63: T5d cut in two; T5d2 the server lane's, AI-Q64; T5e1 done; T5e2 done, AI-Q65:
   its findings in `E31-log.md` T5e2; T5f1 done, AI-Q66: the round-30 rule, the sweep all
   computers; T5f2 done, AI-Q67; T5g done, AI-Q68, AI-Q69: the Grail, `E31-log.md` T5g; T5f3
-  done, AI-Q70: the walk's stretch priced live, `E31-log.md` T5f3):
-  - **T5h** — trace T-B with X1 (T-A's map with a Grail, Expert, days 1 to 4; the harness).
-    **Next.** Beside it, when the user chooses: the town visit's Grail build (AI-STUB-32,
-    buildable since E09 T83: a hero carrying the Grail into a town that may build its building).
+  done, AI-Q70: the walk's stretch priced live, `E31-log.md` T5f3; T5h done, AI-Q71 to AI-Q74:
+  trace T-B equal on days 1 to 7, AI-STUB-32 lifted, the movement bonus and the puzzle's masks
+  `cross-lane`, `E31-log.md` T5h):
   - **T5i** — the close: the sweep again, the budget per map size at the checkpoint (ADR-0030
-    point 13, `shared/`), the stubs' list, the exit's audit.
+    point 13, `shared/`), the stubs' list, the exit's audit. **Next.**
 
 ## Inbox
 
@@ -56,7 +55,8 @@ or `E31-archive.md`, their records in `E31-log.md`.
   TWN-BLD-004 stays one build a day for every player; CPU-TWN-011's `build::marks` is no stand-in
   any more (its docs, nothing to drop). (2) **The trades inside a hire stay yours** (decision 325):
   made at a town window before the visit at the rule's lot; narrow `AI-STUB-38` to the order (a
-  guarded dwelling's trades before its fight; a later offer's before an earlier purchase). (3)
+  guarded dwelling's trades before its fight; a later offer's before an earlier purchase; *done
+  at E31 T5h*). Note: `QuirkFlag(87)` is AI-QUIRK-6's since #1611 (E31 T5h): the town lane told. (3)
   **The user's rule for computer rules** (decision 323): every rule for a computer player is a slip
   under AI-QUIRK-1's flag or a matter of fairness with its own flag (as BAT-QUIRK-27). The town
   lane's T89 builds `TWN-QUIRK-38` (the market lot, the merchants' price, T-47's one gold short at

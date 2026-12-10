@@ -123,10 +123,12 @@ impl Search<'_> {
     #[cold]
     fn boarded(&self, tile: &StaticTile, left: u32) -> u32 {
         let (core, details, ..) = self.surface;
-        let lighthouses = self.state.lighthouse_points(self.part, self.side.player);
+        let player = self.side.player;
+        let lighthouses = self.state.lighthouse_points(self.part, player);
+        let computer = self.state.computer_points(core, self.part, player);
         self.converted(
             self.pricing.sail_left_after(tile, left),
-            sea_day_points(core, self.part, details, lighthouses),
+            sea_day_points(core, self.part, details, (lighthouses, computer)),
         )
     }
 
@@ -142,7 +144,10 @@ impl Search<'_> {
         let new = *land.get_or_init(|| {
             let (core, details, _, army, visited) = self.surface;
             let week = visited.week_land_points(self.part);
-            day_points(core, self.part, details, army, week)
+            let computer = self
+                .state
+                .computer_points(core, self.part, self.side.player);
+            day_points(core, self.part, details, army, (week, computer))
         });
         self.converted(left, new)
     }

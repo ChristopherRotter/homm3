@@ -320,6 +320,7 @@ mod tests {
             puzzle: crate::Puzzle {
                 order: vec![],
                 pieces: vec![],
+                covers: vec![],
             },
         }
     }

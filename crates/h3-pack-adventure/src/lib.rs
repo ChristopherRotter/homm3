@@ -283,6 +283,9 @@
 //! computer_sevenths = 1            # spread over the week (distinct); the sevenths of a day's
 //!                                  # income it gains on each resource but the start's gold (0 to
 //!                                  # 7); left out none
+//! computer_movement = [75, 75, 125, 75] # E31 T5h (ADV-MOV-014): a computer's day's movement
+//!                                  # bonus by its kind 0 to 3 (3 a human's at the build), at
+//!                                  # most four entries; a kind past the list, or left out, none
 //!
 //! [[bonus_resource]]               # E10 T15a (GAM-BON-003): the starting bonus Resource of a
 //! faction = "castle"               # core faction (once in the part): one draw within the bounds
@@ -521,6 +524,8 @@ struct DifficultyDto {
     computer_quarter: Vec<String>,
     #[serde(default)]
     computer_sevenths: u8,
+    #[serde(default)]
+    computer_movement: Vec<u16>,
 }
 
 /// A difficulty row's computer gold factor when the file leaves it out (E10 T15a): none.
@@ -1695,6 +1700,7 @@ pub fn parse_adventure(
                     .map(|k| reference(pack, k))
                     .collect::<Result<_, KeyError>>()?,
                 computer_sevenths: d.computer_sevenths,
+                computer_movement: d.computer_movement.clone(),
             })
         })
         .collect::<Result<_, KeyError>>()?;

@@ -3869,6 +3869,15 @@ proptest! {
         if leaks(&a) {
             return Ok(());
         }
+        // E31 T5h (GAM-SET-005, ADV-MOV-014): a computer viewer's kind is the build's draw from
+        // the setup stream, which the other game's seed and its unseen draws move, and its bonus
+        // shows in its heroes' day's maximum: the comparison holds where both give it the same.
+        let bonus = |game: &GameState| {
+            (game.adventure()).computer_points(rules.core(), rules.adventure(), viewer)
+        };
+        if bonus(&a) != bonus(&b) {
+            return Ok(());
+        }
         check_same(&a, &b, rules, viewer)?;
         // E09 T9b2b: what the viewer is shown of the towns, in both games.
         for game in [&a, &b] {

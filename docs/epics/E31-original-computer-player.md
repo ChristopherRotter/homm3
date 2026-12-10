@@ -228,6 +228,15 @@ with the points 0, the last-step test at each node on the live points (CPU-WLK-0
 original's flyer left over a tile it crosses joins `AI-STUB-24`; `POLICY_VERSION` 23; its sweep
 at Expert and Impossible clean (record `E31-log.md` T5f3).
 
+T5h (2026-12-10, AI-Q71 to AI-Q74): trace T-B (T-A's map at Expert with a Grail and two
+Obelisks) equal on every row of days 1 to 7, the Grail's whole course (the target, the dig, the
+building) among them; X1 confirmed, recorded and not reproduced (AI-Q71). Built on the way: the
+town visit's Grail build (CPU-TWN-025, AI-STUB-32 lifted), the planning with its hero lifted off
+its tile (`AI-STUB-42`), the computer's movement bonus and kind `cross-lane` (ADV-MOV-014,
+GAM-SET-005; AI-QUIRK-6 the colours 0 to 5, a fix-optional flag), the puzzle pieces' masks
+harvested `cross-lane` for the computer's grid (TWN-HBL-002, CPU-STA-009); `POLICY_VERSION` 24,
+memory v18 (record `E31-log.md` T5h).
+
 ## Not in E31
 
 The learned adventure agent (E13). The game's end and setup (E10). The computer players' rules

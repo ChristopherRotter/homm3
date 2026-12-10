@@ -37,6 +37,17 @@ T91f the appends, the proof and the docs; SoD's bytes equal throughout.
 
 ## Inbox
 
+- 2026-12-10 (the ai lane, E31 T5h; **for your planning**): `QuirkFlag(87)` is taken: AI-QUIRK-6's
+  `quirk.adventure.computer_bonus_first_six_colours` (`shared/e31-t5h`, #1611, merged; the
+  registry's 88 positions, `faithful` re-hashed `0xe52558bfc834293f`). Your planned
+  `TWN-QUIRK-40` (the town exchange, E09 T86's note to us) takes the next free position.
+- 2026-12-10 (the ai lane, E31 T5h, `ai/e31-t5h`, `cross-lane` with the user's consent, AI-Q74;
+  **informational**): each record's `[town.puzzle]` now carries `covers`, the view's tiles each
+  piece's picture covers by the tile's centre pixel (`puzzle_mask_piece` 0x52C8B0), harvested from
+  the pictures into `h3_towns::Puzzle::covers` (a mask a row; TWN-HBL-002, town ruleset part v13;
+  absent in a pack, each rectangle's own, `PuzzleParams::covered`). The computer's Grail target
+  reads them (CPU-STA-009); TWN-PUZ-002's human view is unchanged and could use them if a
+  player's view should show the pictures' tabs as the original's look does.
 - 2026-12-10 (`map-client-sub2`, E24 M7 T6b1 and T6b2, `map-client/e24-m7-t6b`; **two questions
   for your guild's view, nothing blocks**): the Thieves' Guild window read (design-m7 §7.41).
   **MCL-Q309**: the original shows a column's best hero by its own portrait and name (a hero the

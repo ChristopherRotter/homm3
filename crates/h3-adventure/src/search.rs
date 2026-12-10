@@ -1352,6 +1352,8 @@ impl AdventureState {
             SearchJumps::default()
         };
         let worn = hero_movement(core, details);
+        // rule: ADV-MOV-014
+        let computer = self.computer_points(core, part, hero.owner);
         let mut search = Search {
             state: self,
             part,
@@ -1368,13 +1370,13 @@ impl AdventureState {
                 part,
                 details,
                 &hero.army,
-                self.visit_marks(hero.id).week_land_points(part),
+                (self.visit_marks(hero.id).week_land_points(part), computer),
             ),
             sea: sea_day_points(
                 core,
                 part,
                 details,
-                self.lighthouse_points(part, hero.owner),
+                (self.lighthouse_points(part, hero.owner), computer),
             ),
             points: start.points as i32,
             bound: start.bound as i32,

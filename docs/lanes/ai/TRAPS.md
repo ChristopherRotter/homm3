@@ -275,6 +275,13 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   walk, an endless loop inside one `choose` that no turn bound sees (the sweep found it on
   `Dead and Buried.h3m`; `walk/tests.rs` hangs without it). Its tests on pure armies use the artifact values'
   rules (the cart a shooter worth 50); a creature past the core's is worth 0 and does not shoot.
+- The traces (E31 T5h): every setup draw of the engine must be written into the original by
+  `h3trace.py`'s `sync` before the first computer turn, or the trace parts from day 1 (T-B parted
+  on the computer's kind, player +0x34, and the day's points it gives; `--no-ai-bonus` is only a
+  diagnostic). The computer's Grail grid is not the human puzzle view: it is built from the
+  pieces' harvested `covers` (TWN-HBL-002, `puzzle_mask_piece` 0x52C8B0), the view's rectangles
+  give other near-ties. A computer hero's planning reads the map with the hero lifted off its
+  tile (`AI-STUB-42`): a field or value of its own tile reads what lies under it.
 
 **Environment**
 - An agent sees the projected observation only (AI-Q1 decision 10); `fork` and `state_hash` read the full state, for tools and training (the C ABI is for trusted local consumers, ADR-0011; never forward the hash to a client).

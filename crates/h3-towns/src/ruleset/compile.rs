@@ -19,8 +19,8 @@ use h3_contracts::{MAX_TOWN_BONUSES, Moat};
 use super::{
     BUILDING_SLOTS, Building, BuildingDef, BuildingRoles, CreatureLevel, GarrisonRow,
     MAX_CREATURE_LEVELS, MAX_MERCHANTS_STOCK, MAX_NECROMANCY_BASIS_POINTS, MAX_OWNER_BONUS,
-    MAX_PUZZLE_PIECES, Puzzle, PuzzleParams, TownCompileError, TownDef, TownPack, TownParams,
-    TownParamsDef, TownRecord,
+    MAX_PUZZLE_PIECES, MAX_PUZZLE_TILES, Puzzle, PuzzleParams, TownCompileError, TownDef, TownPack,
+    TownParams, TownParamsDef, TownRecord,
 };
 use crate::building::{BuildingId, BuildingSet, MAX_BUILDINGS};
 
@@ -448,7 +448,8 @@ fn compile_params(scope: &Scope<'_>, def: &TownParamsDef) -> Result<TownParams> 
 }
 
 /// The puzzle map's parameters (TWN-HBL-002; E09 design §142): 1 to [`MAX_PUZZLE_PIECES`] pieces,
-/// a tile and the view's sides at least 1, the Grail on one of the view's tiles.
+/// a tile and the view's sides at least 1, at most [`MAX_PUZZLE_TILES`] tiles a side (E31 T5h),
+/// the Grail on one of the view's tiles.
 // rule: TWN-HBL-002
 fn check_puzzle_params(p: &PuzzleParams) -> Result<()> {
     if !(1..=MAX_PUZZLE_PIECES).contains(&p.pieces) {
@@ -459,6 +460,11 @@ fn check_puzzle_params(p: &PuzzleParams) -> Result<()> {
     if p.tile == 0 || p.view.contains(&0) {
         return Err(TownCompileError::InvalidParams(
             "the puzzle's tile and view are at least 1",
+        ));
+    }
+    if p.tiles().iter().any(|&tiles| tiles > MAX_PUZZLE_TILES) {
+        return Err(TownCompileError::InvalidParams(
+            "the puzzle's view is at most 64 tiles a side",
         ));
     }
     if p.grail
@@ -475,9 +481,11 @@ fn check_puzzle_params(p: &PuzzleParams) -> Result<()> {
 
 /// A record's puzzle against the parameters (TWN-HBL-002; E09 design §142): the order a
 /// permutation of the pieces, a rectangle a piece, each at least 1 wide and high and inside the
-/// view's tiles.
+/// view's tiles; the covered tiles (E31 T5h) none, or a piece's masks each at most the view's
+/// rows with no tile past its columns. Compiled with each piece's masks the view's rows: given,
+/// the rows left out empty; none, each rectangle's own ([`PuzzleParams::covered`]).
 // rule: TWN-HBL-002
-fn check_puzzle(params: &PuzzleParams, faction: &str, puzzle: &Puzzle) -> Result<()> {
+fn compile_puzzle(params: &PuzzleParams, faction: &str, mut puzzle: Puzzle) -> Result<Puzzle> {
     let pieces = usize::from(params.pieces);
     let mut seen = alloc::vec![false; pieces];
     let permutation = puzzle.order.len() == pieces
@@ -506,7 +514,22 @@ fn check_puzzle(params: &PuzzleParams, faction: &str, puzzle: &Puzzle) -> Result
             "its puzzle needs a rectangle a piece inside the view",
         ));
     }
-    Ok(())
+    let [columns, rows] = params.tiles();
+    if puzzle.covers.is_empty() {
+        puzzle.covers = puzzle.pieces.iter().map(|p| params.covered(p)).collect();
+    }
+    // The bits past the columns (none with 64 columns).
+    let outside = u64::MAX.checked_shl(u32::from(columns)).unwrap_or(0);
+    let rows = usize::from(rows);
+    let fits = |masks: &Vec<u64>| masks.len() <= rows && masks.iter().all(|&m| m & outside == 0);
+    if puzzle.covers.len() != pieces || !puzzle.covers.iter().all(fits) {
+        return Err(invalid_town(
+            faction,
+            "its puzzle's covered tiles need a piece's masks inside the view",
+        ));
+    }
+    puzzle.covers.iter_mut().for_each(|m| m.resize(rows, 0));
+    Ok(puzzle)
 }
 
 /// The Mystic Pond's parameters (TWN-HBL-001; E09 design §122): its resources of the core, at
@@ -1138,7 +1161,7 @@ fn finish(params: &TownParams, entry: Entry) -> Result<TownRecord> {
     if entry.tavern.iter().all(|&w| w == 0) {
         return Err(invalid_town(&entry.key, "the tavern weights sum to 0"));
     }
-    check_puzzle(&params.puzzle, &entry.key, &entry.puzzle)?;
+    let puzzle = compile_puzzle(&params.puzzle, &entry.key, entry.puzzle)?;
     let capitol_demoted_to = entry
         .buildings
         .iter()
@@ -1162,6 +1185,6 @@ fn finish(params: &TownParams, entry: Entry) -> Result<TownRecord> {
         roe: entry.roe,
         tavern: entry.tavern,
         guild: entry.guild,
-        puzzle: entry.puzzle,
+        puzzle,
     })
 }

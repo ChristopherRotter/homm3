@@ -15,7 +15,7 @@
 //! a building's `war_machine`, the trades' parameters and `[town_transformer]` since E09 T56;
 //! increment 7's roles, a building's `original_id` and the Mystic Pond's parameters since E09 T66;
 //! the roles `castle_gate`, `owner_morale` and `owner_luck`, the records' puzzles and the puzzle's
-//! parameters since E09 T77a)
+//! parameters since E09 T77a; the puzzles' covered tiles since E31 T5h)
 //!
 //! ```toml
 //! [town_params]                    # exactly one enabled pack gives them when any pack has a
@@ -73,8 +73,9 @@
 //! puzzle = { pieces = 48, tile = 32, view = [592, 544], grail = [9, 8] }
 //!                                  # TWN-HBL-002 (E09 T77a): the puzzle map's pieces (1 to 64),
 //!                                  # a tile's side and the view's shown width and height (each
-//!                                  # >= 1; its tiles those it shows part of: 19 x 17), the
-//!                                  # Grail's tile in it from its origin, one of its tiles
+//!                                  # >= 1; its tiles those it shows part of: 19 x 17, at most
+//!                                  # 64 a side), the Grail's tile in it from its origin, one of
+//!                                  # its tiles
 //!
 //! [town_visions]                   # optional, in any pack (E09 T8c2): creatures that give
 //! creatures = ["rogue"]            # their hero Visions at its expert level for the towns
@@ -109,6 +110,12 @@
 //!   pieces = [[0, 0, 178, 179], [0, 22, 98, 169]] # by piece: left, top, width, height in the
 //!                                  # parameters' unit from the view's top-left, each >= 1 wide
 //!                                  # and high and inside the view's tiles
+//!   covers = [[0x1, 0x2, 0xC, 0x1C, 0x8], [0, 0x1, 0x3, 0x2, 0x4, 0x4]] # optional (E31 T5h): by
+//!                                  # piece, the view's tiles its picture covers (a tile's centre
+//!                                  # on a drawn pixel), a mask a row from the view's top, bit c
+//!                                  # for column c, the rows past its last left out, at most the
+//!                                  # view's rows, no tile past its columns; absent, the tiles
+//!                                  # whose centre each rectangle holds
 //!   [[town.building]]              # every building of the faction, roles or not; at most 64
 //!   key = "town_hall"              # [a-z0-9_]+, unique within the record
 //!   name = "Town Hall"             # the name only (Q13)
@@ -327,6 +334,8 @@ struct PuzzleParamsDto {
 struct PuzzleDto {
     order: Vec<u8>,
     pieces: Vec<[u16; 4]>,
+    #[serde(default)]
+    covers: Vec<Vec<u64>>,
 }
 
 #[derive(Deserialize, Clone, Copy)]
@@ -713,6 +722,7 @@ fn town(pack: &str, t: TownDto) -> Result<TownDef, TownPackError> {
                     height,
                 })
                 .collect(),
+            covers: t.puzzle.covers,
         },
     })
 }
