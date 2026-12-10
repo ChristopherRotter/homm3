@@ -2157,3 +2157,14 @@ Cut in three by the user at its start (2026-12-09), each its own pull request; t
   sight at Enemy speed from their arrival) where T5a plays them only once the viewer's next turn
   came (`Session::waited`'s `Again`); the viewer's next turn then starts in place without playing
   the turns since again.
+
+#### T5b3 — the heroes sighted while the view waits (**done** 2026-12-10, kept whole by the user at its start; design-m8 §8.21, the log's "M8 T5b3"; the entry as it stood in `QUEUE.md`, verbatim)
+
+  - **T5b3 — the heroes sighted while the view waits** (the user's addition at T5b1's end,
+    2026-12-10; next): another player's hero not in sight at the view's start has its walks left
+    out (`engine::played`'s `MCL-Q53 (c)`, a whole record's viewer; `MCL-STUB-34`): a hero the
+    record tells by `HeroSighted` (protocol v104) while the view waits added to it as it comes
+    (a new map hero: its look, name and owner from the record, the timeline's heroes, the
+    mouse-over), its walks then grafted on as a known hero's (T5b1). In a server's game most of
+    the others' heroes come out of the fog. The hot seat's view set up again folds them into its
+    start already (`HotSeat::since`'s `sight`): the same facts, added to a running view.

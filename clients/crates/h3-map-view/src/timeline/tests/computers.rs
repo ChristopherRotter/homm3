@@ -165,6 +165,7 @@ fn computing(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str)
             taken: Vec::new(),
             flags: Vec::new(),
             lost: Vec::new(),
+            gone: Vec::new(),
             boats: Vec::new(),
             list: None,
             first: false,
@@ -533,6 +534,7 @@ fn a_turns_heroes_and_walks_from_its_facts() {
         turn::walks(&turns, 0, (&heroes, &[]), &lines),
         Ok(vec![Steps {
             hero: 1,
+            came: None,
             slot: 0,
             steps: vec![east(6), east(7)],
             unseen: Vec::new(),
@@ -1047,6 +1049,64 @@ fn a_computers_step_into_sight_faces_as_its_hero_did() {
     assert_eq!(l.hero, Some(Hero { at, facing: before }));
 }
 
+/// `ai-walk`'s computer's walk made the walks of a hero come into sight since the start (E24 M8
+/// T5b3, [`Steps::came`]): the walk cut in two at `cut`, each of the new hero's (type 99), the
+/// first's step into sight onto its first tile; `gone` its type off the map at the second's end.
+fn came_into_sight(cut: usize, gone: bool) -> Start {
+    let (mut start, ..) = computing("ai-walk");
+    start.turns.truncate(1);
+    start.turns[0].open = true;
+    let walk = &mut start.turns[0].walks[0];
+    let came = SeenHero {
+        hero: LiveHero {
+            at: walk.steps[0].at,
+            class: 2,
+            owner: 1,
+            facing: Facing::Right,
+            boat: None,
+        },
+        id: 99,
+        own_name: false,
+    };
+    (walk.hero, walk.came, walk.unseen) = (usize::MAX, Some(came), vec![0]);
+    let mut second = walk.clone();
+    second.steps = walk.steps.split_off(cut);
+    second.unseen.clear();
+    if gone {
+        second.ends = vec![End {
+            after: second.steps.len(),
+            gone: vec![99],
+            ..End::default()
+        }];
+    }
+    start.turns[0].walks.push(second);
+    start
+}
+
+#[test]
+fn a_computers_hero_come_into_sight_walks_as_a_known_one() {
+    // E24 M8 T5b3 (design-m8 §8.21, MCL-Q53 (a)): a walk of a hero the start does not show adds
+    // it on its first step's tile as the walk begins (the mouse-over's facts too), then walks
+    // it; its next walk finds it standing (none added twice) and walks it on; the map's heroes
+    // stay where they stood.
+    let start = came_into_sight(2, false);
+    let last = start.turns[0].walks[1].steps.last().unwrap().at;
+    let l = run_from(&start, "ai-walk", 3000);
+    let new = start.heroes.len();
+    assert_eq!(l.heroes.len(), new + 1);
+    assert_eq!(l.hero.map(|h| h.at), Some(last));
+    assert_eq!(l.index, Some(new));
+    let facts = l.hover.as_ref().unwrap().facts();
+    assert_eq!(facts.heroes[new].0, 99);
+    for (i, hero) in start.heroes.iter().enumerate() {
+        assert_eq!(l.heroes[i].at, hero.at);
+    }
+    let start = came_into_sight(2, true);
+    let l = run_from(&start, "ai-walk", 3000);
+    // Lost at its last walk's end by its type: off the map from the next draw.
+    assert_eq!(l.left, [new]);
+}
+
 #[test]
 fn a_computers_turn_the_record_ends_in() {
     // E24 M4 T6 (the reviewer's R1-1): the turn under way at a record's end: its walk played, the
@@ -1150,6 +1210,7 @@ fn a_replay_s_cover_plays_the_turns_its_view_missed_then_the_viewer_s_start() {
         taken: Vec::new(),
         flags: Vec::new(),
         lost: Vec::new(),
+        gone: Vec::new(),
         boats: Vec::new(),
         list: None,
         first: true,
