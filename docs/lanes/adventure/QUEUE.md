@@ -4,22 +4,21 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests): T12 to T15a done (the design note `E12-design.md` §18 to §35, decisions 45 to 53; the epic's task list); T15b below, T16 to T20 in the epic. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
+**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests): T12 to T15b done (the design note `E12-design.md` §18 to §35, decisions 45 to 53; the epic's task list); T16 below, T17 to T20 in the epic. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
-**E12 T15b — the Quest Guard's visit** (design note §21, §25; decisions 12, 50, 53). **Scope:** the
-guard's kind visited (`ObjectKind::QuestGuard` → `Effect::Quest`, or an effect of its own: the
-computer's search tells its entrance apart, T18): its visit as T15a's hut's (`visit_quest`) but
-with no quest on the map it does nothing (a blocker for ever), expired it tells
-`QuestText::Expired` and returns (**no bit, no removal**: the guard blocks for ever), and its
-completion removes it (`ObjectRemoved` to those who see its tiles, its tiles freed, the hero
-staying where it stood: the border guard's `Pass`) after the take (a guard has no reward); the
-passage (ADV-QST-007): a blocking object visited from beside or above, the walking reach and
-`MoveHero` ending a route at its visit, its completion opening it for everyone; ADV-QST-007 and
-the guard's halves of ADV-QST-004, -006; tests both ways; a resources mission's price as T15a's
-(decision 52). The protocol needs nothing new (`QuestText::Expired` is mapped). **Depends on:**
-T15a (`adventure/e12-t15a`: `visit_quest`, `quest_priced`, `complete_quest`, `OfferKind::Quest`,
-`QuestShown`, `QuestCompleted`). **Status:** ready once T15a merges. T16 to T20 follow in the
-epic's order (`E12-map-objects.md`, "Increment 2").
+**E12 T16 — the defeat records** (design note §23; decision 14, A-69). **Scope:** the quests'
+records (`QuestRecord`, T14a's block) set where battles and monsters end, in every battle
+(`ADV-QUIRK-78` `exploit-fix`: a battle with no human side records too; its ledger row with the
+original's side): a hero mission's by the target's **type**, at `h3-game`'s `end_battle` (a
+defender's win or a draw sets the defender's owner's bit in every quest of the attacking hero's
+type, an attacker's win or a draw the attacker's owner's for the defending hero's type; neutral
+sides nothing; `adventure_battle_quest_hooks` 0x4AE45A); a monster mission's by its object, the
+first player whose hero won or drew its battle, let it flee or took it into its army (E10's
+`Moments::monster` plus a draw's removal at `end_unowned_battle`); ADV-QST-008; the records' copy
+on a fork (`quest_mut`); tests both ways (a draw, a retreat, a neutral battle, a creature
+month's newcomer not the target). Measure the battle end if it touches a hot path
+(`homm3-bench-regression`). **Depends on:** T15b (`adventure/e12-t15b`). **Status:** ready once
+T15b merges. T17 to T20 follow in the epic's order (`E12-map-objects.md`, "Increment 2").
 
 ## Inbox
 

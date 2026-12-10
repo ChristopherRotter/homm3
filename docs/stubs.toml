@@ -78,7 +78,7 @@ epic   = "E12"
 [[stub]]
 id     = "ADV-STUB-25"
 where  = "crates/h3-game/src/computer/answer.rs::offered"
-reason = "A quest's question (`OfferKind::Quest`, E12 T15a) is declined by the computer: its answer (the hut's reward's value less the quest's price above 0, the guard's whenever its check holds; ADR-0017 point 6) is ported by E12 T18 with the Seer's value (E12's increment 2 design note section 27, `AI-STUB-20`'s hut); no imported map types a Seer's Hut before T19"
+reason = "A quest's question (`OfferKind::Quest`, E12 T15a) is declined by the computer: its answer (the hut's reward's value less the quest's price above 0, the guard's whenever its check holds; ADR-0017 point 6) is ported by E12 T18 with the Seer's value (E12's increment 2 design note section 27, `AI-STUB-20`'s hut); no imported map types a Seer's Hut or a Quest Guard before T19 (the guard's visit built by E12 T15b)"
 epic   = "E12"
 
 # --- server (SRV-STUB-<n>) ---

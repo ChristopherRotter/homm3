@@ -467,12 +467,14 @@ pub enum ObjectKind {
     /// A Seer's Hut (ADV-QST-001; E12 T14a, E12's increment 2 design note §18; the original's
     /// class 83): entered, not visited from above, owned by nobody, no parameter. The object holds
     /// its quest and its reward ([`crate::Holds::Quest`]), the state what the quest stands at;
-    /// it never leaves the map. Its visit comes with E12 T15.
+    /// it never leaves the map. Its visit since E12 T15a ([`Effect::Quest`], ADV-QST-004).
     SeerHut,
     /// A Quest Guard (ADV-QST-001; E12 T14a, E12's increment 2 design note §18; the original's
     /// class 215): visited from a neighbouring tile and from above, owned by nobody, no
     /// parameter; it blocks as a border guard until its quest is completed. The object holds its
-    /// quest ([`crate::Holds::Quest`], never a reward). Its visit and removal come with E12 T15.
+    /// quest ([`crate::Holds::Quest`], never a reward). Its visit since E12 T15b
+    /// ([`Effect::Quest`], ADV-QST-004): its completion takes it off the map for everyone, its
+    /// passage (ADV-QST-007).
     QuestGuard,
 }
 
@@ -658,8 +660,10 @@ pub(crate) enum Effect<'k> {
     /// Its mark for the visitor's team at a first visit, told to the team either way (an Obelisk,
     /// TWN-OBL-001; E09 T80a, the town epic's design note §146).
     Obelisk,
-    /// Its quest's text, check and question (a Seer's Hut, ADV-QST-004; E12 T15a, E12's increment
-    /// 2 design note §21).
+    /// Its quest's text, check and question (ADV-QST-004; E12's increment 2 design note §21): a
+    /// Seer's Hut's since E12 T15a, a Quest Guard's since T15b (the visit tells them apart by
+    /// the object's kind; the computer's search, which reads its classes from the effects, sees
+    /// the guard's entrance as any other's until E12 T18, §26).
     Quest,
 }
 
@@ -678,9 +682,9 @@ impl ObjectKind {
     /// whose visit is its loss and the jump; T114a1: the garrisons; T115b: the fifteen bonus
     /// visitables; E09 T39a: the map's Tavern and the Den of Thieves; E08 T133a2: the markets;
     /// T134a: the Altars; T134b1: the Hill Forts; T134b2: the War Machine Factories; T141a: the
-    /// Prison and the Market of Time (entered, nothing happens).
-    /// Who reaches a kind's visit is the passage's: on water
-    /// only a boat (ADV-PIK-018, D-46).
+    /// Prison and the Market of Time (entered, nothing happens); E12 T8a: the Sanctuary; E12
+    /// T15a: the Seer's Hut; T15b: the Quest Guard. Who reaches a kind's visit is the
+    /// passage's: on water only a boat (ADV-PIK-018, D-46).
     pub(crate) fn effect(&self) -> Option<Effect<'_>> {
         match self {
             Self::Pickup(_) => Some(Effect::Pickup),
@@ -773,15 +777,13 @@ impl ObjectKind {
             // E09 T80a (the town epic's design note §146): typed since T77b.
             Self::Obelisk => Some(Effect::Obelisk),
             // E12 T14a (E12's increment 2 design note §18): the quests' kinds are typed; the Seer's
-            // Hut's visit came with T15a (§21), the Quest Guard's comes with T15b, so a step
-            // toward one is refused until then.
-            Self::SeerHut => Some(Effect::Quest),
+            // Hut's visit came with T15a (§21), the Quest Guard's with T15b.
+            Self::SeerHut | Self::QuestGuard => Some(Effect::Quest),
             Self::Ground { .. }
             | Self::Event
             | Self::SeaGround
             | Self::Hole
-            | Self::RandomDwelling
-            | Self::QuestGuard => None,
+            | Self::RandomDwelling => None,
         }
     }
 

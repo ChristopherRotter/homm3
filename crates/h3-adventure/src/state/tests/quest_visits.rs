@@ -2,7 +2,7 @@
 //! §22, §25): the original's order at every visit (no quest or expired, the text, the check, the
 //! question), a resources mission's amounts as the question's price whose text waits for the
 //! game's treasury (E12 decision 52), the completion's take and reward, and `ADV-QUIRK-81`'s two
-//! sides. The Quest Guard's visit comes with E12 T15b.
+//! sides. The Quest Guard's visit (E12 T15b): `quest_guards.rs`.
 
 use std::boxed::Box;
 use std::sync::Arc;
