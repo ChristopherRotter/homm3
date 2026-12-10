@@ -357,8 +357,8 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   windows, the Thieves' Guild, the town events' boxes and M6's dialogs hosted (written in full at
   its start, cut by the user by window: T6a the town-only windows and the description boxes,
   taken whole for one session, T6a1 the code read **done** 2026-12-09: the log's "M7 T6a1",
-  design §7.37, T6a2 recorded **done** 2026-12-09: the log's "M7 T6a2", design §7.38, T6a3 drawn,
-  T6a4 in play; T6b the Thieves' Guild; T6c the town events' boxes; T6d M6's dialogs merged, the
+  design §7.37, T6a2 recorded **done** 2026-12-09: the log's "M7 T6a2", design §7.38, T6a3 drawn
+  **done** 2026-12-10: the log's "M7 T6a3", design §7.39, T6a4 in play; T6b the Thieves' Guild; T6c the town events' boxes; T6d M6's dialogs merged, the
   market, the Tavern, the Shipyard and the University kept as notices until M6 merges them); T7 a
   whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
