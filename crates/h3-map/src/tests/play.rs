@@ -5808,7 +5808,8 @@ fn hire_answers(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Vec
 /// joins the amount to the army where ADV-ARM-007's room is (its first stack of the creature that
 /// takes them within a stack's most, else its first free slot; `CreaturesJoined` to the owner
 /// alone) and lowers the source's count by it, the dialog closing (`DecisionClosed`) exactly when
-/// its source sells one creature; `Close` closes it and does nothing else, and nothing follows it
+/// its source sells one creature or, since E09 T87, is a town's dwelling or horde (GAM-DEC-008,
+/// MCL-Q308); `Close` closes it and does nothing else, and nothing follows it
 /// (E08 T103d, decision 279: on a tile a monster guards, the dwelling's visit came after the
 /// guard's, ADV-MON-006, GAM-DEC-007; from E08 T96b1 to T103d the guard's visit followed the
 /// close).
@@ -5866,7 +5867,9 @@ fn check_hire(
         prop_assert_eq!(after.state_hash(), hash);
         prop_assert!(events.is_empty());
     }
-    let single = stock.len() == 1;
+    // The purchase closes the dialog when its source sells one creature, and since E09 T87 a
+    // town's dwelling's or horde's after any purchase (GAM-DEC-008, MCL-Q308).
+    let closes = stock.len() == 1 || matches!(source, HireSeen::Town { .. });
     let (slots, most) = {
         let params = rules.adventure().params();
         (params.army_slots(), params.max_stack_count())
@@ -5914,14 +5917,14 @@ fn check_hire(
                 hero,
                 change: HeroChange::AddArtifact(artifact.into()),
             });
-            expected.extend(single.then_some(GameEvent::DecisionClosed { player: actor }));
+            expected.extend(closes.then_some(GameEvent::DecisionClosed { player: actor }));
             prop_assert_eq!(&events[..], &expected[..], "{:?}", command);
             prop_assert_eq!(&hire_army(&after, target), &hire_army(state, target));
             let mut left = stock.clone();
             let place = left.iter().position(|&(sold, _)| sold == creature).unwrap();
             left[place].1 -= amount;
             prop_assert_eq!(hire_stock(rules, &after, (source, target)), left);
-            prop_assert_eq!(hire_view(&after, rules, actor).is_none(), single);
+            prop_assert_eq!(hire_view(&after, rules, actor).is_none(), closes);
             let mut treasury = state.treasury(actor).unwrap().to_vec();
             for &(resource, paid) in &price {
                 treasury[usize::from(resource.raw())] -= paid;
@@ -6012,14 +6015,14 @@ fn check_hire(
             );
         }
         let closed = expected.len() + told;
-        let close = single.then_some(GameEvent::DecisionClosed { player: actor });
+        let close = closes.then_some(GameEvent::DecisionClosed { player: actor });
         prop_assert_eq!(
-            events.get(closed..closed + usize::from(single)),
+            events.get(closed..closed + usize::from(closes)),
             Some(close.as_slice())
         );
         // E08 T103d: nothing follows a purchase that closes the dialog (`held`).
-        let rest = &events[closed + usize::from(single)..];
-        prop_assert!(single || rest.is_empty(), "{:?}", events);
+        let rest = &events[closed + usize::from(closes)..];
+        prop_assert!(closes || rest.is_empty(), "{:?}", events);
         prop_assert!(held(rest), "{:?} after {:?}", events, command);
         let mut left = stock.clone();
         let place = left.iter().position(|&(sold, _)| sold == creature).unwrap();
@@ -6032,7 +6035,7 @@ fn check_hire(
         }
         prop_assert_eq!(hire_stock(rules, &after, (source, target)), left);
         let open = hire_view(&after, rules, actor);
-        prop_assert_eq!(open.is_none(), single, "{:?}", command);
+        prop_assert_eq!(open.is_none(), closes, "{:?}", command);
         if let Some(open) = open {
             prop_assert_eq!((open.target, open.source), (target, source));
         }

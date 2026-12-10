@@ -354,18 +354,13 @@ impl AdventureState {
             return Vec::new();
         };
         let slots = part.params().army_slots();
-        let index = merged.index;
-        let Some(hero) = self.hero_mut(merged.hero) else {
-            return Vec::new();
-        };
         let mut changed = Vec::new();
         changed_slots(
             &mut changed,
             ArmyRef::Hero(merged.hero),
             slots,
-            (&hero.army, &merged.army),
+            (&merged.was, &merged.army),
         );
-        hero.army = merged.army;
         let start = changed.len();
         changed_slots(
             &mut changed,
@@ -373,9 +368,12 @@ impl AdventureState {
             slots,
             (&merged.before, &merged.garrison),
         );
+        if let Some(hero) = self.hero_mut(merged.hero) {
+            hero.army = merged.army;
+        }
         if changed.len() > start {
             // A change in the garrison is written; an unchanged one keeps its block as it was.
-            self.set_army_left(index.unwrap_or_default(), merged.garrison);
+            self.set_army_left(merged.index.unwrap_or_default(), merged.garrison);
         }
         changed
     }
@@ -410,13 +408,17 @@ impl AdventureState {
             .and_then(|index| self.town_garrison(index))
             .unwrap_or_default()
             .to_vec();
-        let hero = self.town_visitor(town)?;
-        let mut army = self.hero(hero)?.army.clone();
+        // One early return, which a town without a visitor takes (its hero is on the map).
+        let (hero, was) = self
+            .town_visitor(town)
+            .and_then(|id| Some(id).zip(self.hero(id).map(|hero| hero.army.clone())))?;
+        let mut army = was.clone();
         let mut garrison = before.clone();
         merge(core, rules, &mut army, &mut garrison);
         Some(Merged {
             hero,
             index,
+            was,
             army,
             garrison,
             before,
@@ -566,6 +568,8 @@ struct Merged {
     hero: HeroId,
     /// The town's object index.
     index: Option<usize>,
+    /// The visitor's army before the merge.
+    was: Vec<ArmyStack>,
     /// The visitor's army after the merge.
     army: Vec<ArmyStack>,
     /// The garrison after the merge.
