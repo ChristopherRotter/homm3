@@ -272,21 +272,25 @@ fn a_join_for_gold_is_taken_when_the_group_less_its_price_beats_the_fight() {
     );
 }
 
-// covers: ADV-QST-004
+// covers: ADV-QST-004, CPU-ANS-005
 #[test]
-fn a_quests_question_is_declined_until_its_answer_is_ported() {
-    // E12 T15a (`ADV-STUB-25`): the answer is E12 T18's.
+fn a_quest_guards_question_is_accepted_a_seers_declined_until_its_answer_is_ported() {
     let rules = rules();
     let state = shared(&rules, |_| {});
-    let mut case = Case::new(&state, &rules);
-    let kind = OfferKind::Quest {
-        reward: None,
-        price: Vec::new(),
+    let case = Case::new(&state, &rules);
+    let asked = |k: &str, price: Vec<(ResourceId, u32)>| {
+        let kind = OfferKind::Quest {
+            reward: None,
+            price,
+        };
+        elsewhere(&case, &rules, k, kind)
     };
-    assert_eq!(
-        consent(&mut case, &rules, "t:pile", kind),
-        Some(Consent::Decline)
-    );
+    // A Quest Guard's, priced or not: completed at once (E12 T18a).
+    assert_eq!(asked("t:quest_guard", Vec::new()), Some(Consent::Accept));
+    let priced = asked("t:quest_guard", vec![(GOLD, 900)]);
+    assert_eq!(priced, Some(Consent::Accept));
+    // A Seer's Hut's (E12 T15a, `ADV-STUB-25`): its answer is E12 T18b's.
+    assert_eq!(asked("t:seer", Vec::new()), Some(Consent::Decline));
 }
 
 // covers: CPU-ANS-003, CPU-ANS-005

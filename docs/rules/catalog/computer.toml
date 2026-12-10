@@ -1519,6 +1519,19 @@ numeric  = "integer"
   confidence = "high"
 
 [[rule]]
+id       = "CPU-OBJ-014"
+title    = "A quest's price"
+context  = "computer"
+status   = "implemented"
+summary  = "A quest's price to a computer player (the quest's +4; h3_game::computer::quests::price, E12 T18a): an artifacts mission's the sum of its artifacts' values to the player (CPU-ART-011, over the player's heroes on the map); a creatures mission's the sum of each creature's AI value times its count (the player unused); a resources mission's the weighted cost of its amounts at the player's weights (CPU-ARM-005); the other six missions' 0. Every sum and product in 32 bits, wrapping. Read by the search at a visited Quest Guard whose check passes (CPU-PTH-005) and, from E12 T18b, by the Seer's Hut's value and the hut's answer."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T1a3d1, T1a4b): ai_quest_artifacts_price 0x56F5A0, ai_quest_creatures_price 0x570480 (the counts indexed by the types' count without a length test, survey section 4.2 quirk candidate (g): the engine's missions hold pairs), ai_quest_resources_price 0x571560, message_ignored 0x4EC560 for the other types; survey section 3.4"
+  confidence = "high"
+
+[[rule]]
 id       = "CPU-PTH-001"
 title    = "The computer's search: its set-up, start, loop and open list"
 context  = "computer"
@@ -1575,12 +1588,17 @@ id       = "CPU-PTH-005"
 title    = "The computer's search: the passage past an entrance"
 context  = "computer"
 status   = "implemented"
-summary  = "pathfinder_pass_through 0x56AB40 for the computer's search, asked of a node on an entrance before it is expanded (no: the node is a leaf). An empty boat: from mode 4 it is boarded (the cost takes the day's rest, the sea's maximum, flying and water walking cleared, a boat node); a border gate, and from mode 4 a border guard, by the current player's key (not the searching hero's owner's: survey section 5.5 #78, a slip of AI-QUIRK-1; without it the searching hero's owner's keys, E31 T4d3); a garrison of the hero's team always, another from mode 4; another team's hero in modes 3 to 5 (since E12 decision 43 never one in refuge on a Sanctuary's entrance, ADV-OBJ-011: its stop a leaf in every mode, a recorded deviation from the reading, which goes past an enemy's there); a monster from mode 4; a town from mode 3 unless its entrance is guarded (its Castle Gate AI-STUB-22); the teleporters by CPU-PTH-006; any other object when it is entered (visited from its own tile), not when visited from the neighbouring tile."
+summary  = "pathfinder_pass_through 0x56AB40 for the computer's search, asked of a node on an entrance before it is expanded (no: the node is a leaf). An empty boat: from mode 4 it is boarded (the cost takes the day's rest, the sea's maximum, flying and water walking cleared, a boat node); a border gate, and from mode 4 a border guard, by the current player's key (not the searching hero's owner's: survey section 5.5 #78, a slip of AI-QUIRK-1; without it the searching hero's owner's keys, E31 T4d3); a garrison of the hero's team always, another from mode 4; another team's hero in modes 3 to 5 (since E12 decision 43 never one in refuge on a Sanctuary's entrance, ADV-OBJ-011: its stop a leaf in every mode, a recorded deviation from the reading, which goes past an enemy's there); a monster from mode 4; a Quest Guard from mode 4 by the computer's answer (since E12 T18a, h3_game::computer::quests::guard through the search's asks): none held or past its deadline (ADV-QST-006, the game's day) stops it; one the searching hero's owner has not visited is passed with no check and no cost (survey section 4.2 quirk candidate (d), ported as read: the computer's own rule, which may plan through a guard it cannot pass; the visit then stops the walk); else the quest's check on the hero (ADV-QST-002; the player's resources as the computer's reads hold them, a hire's prospects' its own) must pass, the quest's price to the owner (CPU-OBJ-014) then taken from the node's key in 32 bits; a town from mode 3 unless its entrance is guarded (its Castle Gate AI-STUB-22); the teleporters by CPU-PTH-006; any other object when it is entered (visited from its own tile), not when visited from the neighbouring tile."
 numeric  = "integer"
 
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (E31 T2i0; survey section 1.11): pathfinder_pass_through 0x56AB40 (its cases 8 at 0x56AD01, 9 at 0x56ABA1, 212 at 0x56ABB1, 33 at 0x56ACAE, 34 at 0x56AC5F, 54 at 0x56ACF2, 98 at 0x56AEDB, the default at 0x56AF27); object_classes_not_entered 0x63AA58"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T1a4b; re-read at E12 T18a): pathfinder_quest_guard_case 0x56ABD3 (the mode test, the guard's record, quest_deadline_passed 0x56CCB0, the colour's visited bit at 0x56AC1C, the check through the quest's +8, the price through its +4 at 0x56AC49 taken from the node's +0x10 at 0x56AC50, the node pathfinder_run's local copy at 0x56BB8A); survey section 4.2"
   confidence = "high"
 
 [[rule]]
@@ -2035,12 +2053,12 @@ id       = "CPU-ANS-005"
 title    = "The dialogs whose computer branch asks nothing"
 context  = "computer"
 status   = "implemented"
-summary  = "Where visit_object's branch for a player that is not human asks no question, the policy answers the human's dialog the engine opens as that branch acts: a Cartographer's reveal declined (the computer's branch returns at once); a map Shipyard's boat declined (the visit sets the owner only; the walk buys its boats from afar, survey section 3.6 row 3); a border guard whose key the player holds passed; a Warrior's Tomb searched unless the player's team knows it or the backpack holds 64 artifacts. A map Tavern, a Trading Post, a Freelancer's Guild and the Altar of Sacrifice: since E31 T4b the policy's own answers (CPU-ANS-009)."
+summary  = "Where visit_object's branch for a player that is not human asks no question, the policy answers the human's dialog the engine opens as that branch acts: a Cartographer's reveal declined (the computer's branch returns at once); a map Shipyard's boat declined (the visit sets the owner only; the walk buys its boats from afar, survey section 3.6 row 3); a border guard whose key the player holds passed; a Quest Guard's question, its check passed, accepted, priced or not (the computer's branch completes at once, weighing no price; since E12 T18a); a Warrior's Tomb searched unless the player's team knows it or the backpack holds 64 artifacts. A map Tavern, a Trading Post, a Freelancer's Guild and the Altar of Sacrifice: since E31 T4b the policy's own answers (CPU-ANS-009)."
 numeric  = "integer"
 
   [[rule.source]]
   kind       = "original-data"
-  ref        = "Heroes3.exe code reading (E31 T4a): visit_object 0x4A84F0's cases 13 (the Cartographer, 0x4A8A14: human flag clear returns at 0x4A8A19), 9 (the border guard, 0x4A8734: with the key a computer skips the question at 0x4A8757), 87 (visit_shipyard 0x49E2E0), 108 (visit_warriors_tomb 0x4A7C30), 2 (the Altar, 0x4A8541), 95, 99 and 213 (the map Tavern, the Trading Post, the Freelancer's Guild; E08 T127a1)"
+  ref        = "Heroes3.exe code reading (E31 T4a): visit_object 0x4A84F0's cases 13 (the Cartographer, 0x4A8A14: human flag clear returns at 0x4A8A19), 9 (the border guard, 0x4A8734: with the key a computer skips the question at 0x4A8757), 87 (visit_shipyard 0x49E2E0), 108 (visit_warriors_tomb 0x4A7C30), 2 (the Altar, 0x4A8541), 95, 99 and 213 (the map Tavern, the Trading Post, the Freelancer's Guild; E08 T127a1); quest_guard_visit 0x572B60 (E12 T1: the computer's completion at 0x572D2A, no price weighed; survey section 4.2)"
   confidence = "high"
 
 [[rule]]

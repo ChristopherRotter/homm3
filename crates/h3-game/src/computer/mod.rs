@@ -66,6 +66,7 @@ mod memory;
 mod objects;
 mod order;
 mod plan;
+mod quests;
 mod shares;
 mod shop;
 mod skills;

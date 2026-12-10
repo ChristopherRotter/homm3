@@ -11,8 +11,9 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_adventure::{
-    AdventurePack, AdventureRuleset, AdventureSpell, AdventureSpellDef, BoatSetup, MarketScreen,
-    ObjectKind, ObjectKindDef, ObjectTypeDef, OnceBonus, SpellParams, Visit,
+    AdventurePack, AdventureRuleset, AdventureSpell, AdventureSpellDef, BoatSetup, Holds,
+    MarketScreen, Mission, ObjectKind, ObjectKindDef, ObjectTypeDef, OnceBonus, QuestSetup,
+    SearchAsks, SpellParams, Visit,
 };
 use h3_content::{
     ArtifactDef, ContentPack, CreatureTypeId, HeroEffectDef, Ruleset, SecondarySkillDef,
@@ -25,7 +26,7 @@ use h3_kernel::arith::SignedX87;
 use h3_towns::TownRuleset;
 
 use super::field::Field;
-use super::reach::{claimed, class_number, jumps, number_of};
+use super::reach::{Asks, claimed, class_number, jumps, number_of};
 use super::*;
 use crate::computer::fight::{self, Opponent};
 use crate::computer::memory::Plan;
@@ -582,7 +583,7 @@ fn ground(rules: &GameRuleset, tile: Pos) -> h3_adventure::ObjectSetup {
         monster: None,
         guards: None,
         scenery: h3_adventure::Scenery::Other,
-        holds: h3_adventure::Holds::Nothing,
+        holds: Holds::Nothing,
         owner: None,
     }
 }
@@ -758,6 +759,41 @@ fn the_candidates_are_the_reached_entrances_of_value_but_the_hero_s_own_tile() {
     });
     assert_eq!(danger, -1);
     assert_eq!(at_tile(&list, p(0, 1)).map(|c| c.value), Some(0));
+}
+
+// covers: CPU-PTH-005
+#[test]
+fn the_hero_s_searches_ask_the_quest_guards_as_the_computer_meets_them() {
+    let rules = fixture::rules();
+    // A Quest Guard beside red's hero asking for level 50, then one asking for level 1.
+    let guarded = |level| {
+        let mut guard = object(&rules, "t:quest_guard", p(1, 0));
+        guard.holds = Holds::Quest(alloc::boxed::Box::new(QuestSetup {
+            mission: Mission::Level(level),
+            deadline: None,
+            reward: None,
+        }));
+        fixture::game(&rules, vec![guard], |_| {})
+    };
+    let asked = |state: &GameState| {
+        let case = Case::new(state, &rules);
+        Reads::of(&case).red((state, &rules), |planner| {
+            let asks = Asks {
+                planner,
+                asking: planner.asking(None),
+                danger: None,
+            };
+            asks.quest_guard(0)
+        })
+    };
+    // Not yet visited: passed for nothing; visited, by its check.
+    let mut high = guarded(50);
+    assert_eq!(asked(&high), Some(0));
+    fixture::play(&mut high, &rules, fixture::walk(&[p(1, 0)]));
+    assert_eq!(asked(&high), None);
+    let mut low = guarded(1);
+    fixture::play(&mut low, &rules, fixture::walk(&[p(1, 0)]));
+    assert_eq!(asked(&low), Some(0));
 }
 
 // covers: CPU-PLN-009

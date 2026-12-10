@@ -149,6 +149,9 @@ fn rules_with(faithful: bool, slips: bool) -> Rules {
             let sanctuary = ObjectKindDef::Sanctuary;
             part.object_types
                 .push(ty("t:sanctuary", Visit::Enter, false, sanctuary));
+            let guard = ObjectKindDef::QuestGuard;
+            part.object_types
+                .push(ty("t:quest_guard", Visit::Neighbour, true, guard));
         },
     )
 }
@@ -297,12 +300,14 @@ const fn placed(direction: u32) -> u32 {
 }
 
 /// The caller's numbers by tile: the danger and the fight answers, 0 elsewhere, and the boat
-/// marks with their purchase's change of the key.
+/// marks with their purchase's change of the key; the Quest Guards that pass by object, with
+/// their prices.
 #[derive(Default)]
 struct Asks {
     danger: Vec<(Pos, i32)>,
     answers: Vec<(Pos, i32)>,
     boats: Vec<(Pos, i32)>,
+    quests: Vec<(usize, i32)>,
 }
 
 /// The value of `pos` in `list`, 0 without one.
@@ -326,6 +331,13 @@ impl SearchAsks for Asks {
             .iter()
             .find(|(at, _)| *at == pos)
             .map(|&(_, change)| change)
+    }
+
+    fn quest_guard(&self, index: usize) -> Option<i32> {
+        self.quests
+            .iter()
+            .find(|&&(at, _)| at == index)
+            .map(|&(_, price)| price)
     }
 }
 
@@ -1053,6 +1065,45 @@ fn a_stop_passes_by_its_class_and_the_mode() {
         vec![],
         Plan
     ));
+}
+
+// covers: CPU-PTH-005
+#[test]
+fn from_mode_4_a_quest_guard_passes_by_the_caller_s_answer_its_price_taken_from_the_key() {
+    let rules = rules();
+    let owned = corridor('g');
+    let rows = rows(&owned);
+    let at = p(2, 1);
+    let guard = object(&rules, "t:quest_guard", at, None, Holds::Nothing);
+    let state = alone(&rules, &rows, p(0, 1), vec![guard]);
+    let index = (state.map().objects().iter())
+        .position(|object| object.anchor == at)
+        .unwrap();
+    let beyond = |mode, quests: Vec<(usize, i32)>| {
+        let asks = Asks {
+            quests,
+            ..Asks::default()
+        };
+        let found = search_with(&rules, &state, &[], &start(p(0, 1), mode), &asks);
+        assert!(found.node(at).is_some_and(|stop| stop.key == 0));
+        found.node(p(3, 1)).map(|node| node.key)
+    };
+    use SearchMode::{Local, Mouse, Plan, Replan};
+    // Below mode 4 the guard stops the path whatever the answer; from mode 4 the answer decides.
+    assert_eq!(beyond(Mouse, vec![(index, 0)]), None);
+    assert_eq!(beyond(Local, vec![(index, 0)]), None);
+    assert_eq!(beyond(Plan, vec![]), None);
+    assert_eq!(beyond(Plan, vec![(index + 1, 0)]), None);
+    assert_eq!(beyond(Plan, vec![(index, 0)]), Some(0));
+    // The price lowers the key past the guard, not the guard's own node, in 32 bits.
+    assert_eq!(beyond(Replan, vec![(index, 250)]), Some(-250));
+    assert_eq!(beyond(Plan, vec![(index, i32::MIN)]), Some(i32::MIN));
+    // A search that asks nothing passes no guard.
+    assert!(
+        search(&rules, &state, &start(p(0, 1), Plan))
+            .node(p(3, 1))
+            .is_none()
+    );
 }
 
 // covers: CPU-PTH-004

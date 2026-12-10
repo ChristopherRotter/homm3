@@ -6,20 +6,18 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 **E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests): T12 to T17 done (the design note `E12-design.md` §18 to §35, decisions 45 to 53; the epic's task list); T18 below, T19 and T20 in the epic. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
-**E12 T18 — the computer and the quests** (design note §26, §27; decision 7, `cross-lane` in
-`h3_game::computer` and the ai lane's catalog, its inbox told). **Scope:** `Search::pass_through`'s
-Quest Guard (`pathfinder_quest_guard_case` 0x56ABD3, the computer's modes from 4 only: no quest or
-past its deadline stops the path; a guard the searching hero's player has not visited lets it on
-with no check and no cost; a visited one when the quest's check passes, its price on the node's
-key); the quests' price (artifacts by `ai_artifact_value_to_player`, creatures
-`ai_quest_creatures_price` 0x570480, resources `ai_weighted_cost`, the rest 0); the Seer's value
-(`ai_seer_hut_value` 0x5735A0; the luck case valued as luck, *agent's call*, a recorded deviation);
-the visit's answers (a hut when its reward's value less the price is above 0, never without a
-reward; a guard always); `AI-STUB-20`'s Seer's Hut, `AI-STUB-23` and `ADV-STUB-25` lifted; measured
-on `computer-turns-towns-36` (`search.rs`, the trap). Large: cut it at its start (the search's case,
-then the values and answers) and confirm the seam with the user. **Depends on:** T17
-(`adventure/e12-t17`). **Status:** ready once T17 merges. T19 and T20 follow in the epic's order
-(`E12-map-objects.md`, "Increment 2").
+**E12 T18b — the Seer's value and the hut's answer** (design note §27; decisions 7, 54; `cross-lane`
+in `h3_game::computer` and the ai lane's catalog, its inbox told). **Scope:** the Seer's value
+(`ai_seer_hut_value` 0x5735A0, `Class::of`'s class 83: unvisited by the player its reward's value
+(`seer_reward_value` 0x573A70, E31 §3.5's list) at least 20; visited, the reward's value less the
+quest's price (T18a's `computer::quests::price`, CPU-OBJ-014) when the hero passes the check before
+the deadline, else 0; the luck case valued as luck, *agent's call*, a recorded deviation in the ai
+lane's catalog row); the hut's answer (`seer_hut_ai_accept` 0x5738FF: the reward's value less the
+price above 0, never for a hut with no reward; the guard's is T18a's); `AI-STUB-20`'s Seer's Hut
+and `ADV-STUB-25` lifted; the object value is read in the planning's loops: measured on
+`computer-turns-towns-36`. **Depends on:** T18a (`adventure/e12-t18a`). **Status:** ready once
+T18a merges. T19 and T20 follow in the epic's order (`E12-map-objects.md`, "Increment 2"; T19's
+map import is v39 now: the town lane's E09 T87 took v38).
 
 ## Inbox
 
@@ -267,7 +265,17 @@ then the values and answers) and confirm the seam with the user. **Depends on:**
   Reproduce: append `cc aac79f7c0d05e1a335a1e98ab62d4ef9446dc7cfe658d71fb523407d23beb5db` to
   `crates/h3-map/proptest-regressions/tests/view.txt` and run the test (`--profile fast-test`, 23
   s); commit the line only with the fix (CI replays it). If the cause is the town lane's, move
-  this to its inbox.
+  this to its inbox. **A second one** (E12 T18a's scoped verify, 2026-12-10): `h3-map`'s property
+  `every_step_keeps_the_commands_invariants` (`tests/play.rs`, the macro at line 15119), `HeroId(17)
+  jumped from Pos { x: 3, y: 8, level: 1 }, no teleporter`: an AB map of side 10, two levels; the
+  same seed fails identically on `master` d4e200b (T18a not in it). The same suspect (a jump the
+  oracle does not know: Town Portal, E09 T78, or the town lane's later relocations). Reproduce:
+  `cc 755f43bd8e4d90a587ed785044894c594feb109a70f66f4fedce9220a8ce6e25` in
+  `crates/h3-map/proptest-regressions/tests/play.txt` (45 s at `--profile fast-test`). **A third**
+  (CI on #1619, the same property): `[#180] at crates/h3-map/src/tests/play.rs:13029` (a hero's
+  timed marks joined on a new day), RoE, side 15, two levels; fails identically on `master` d4e200b:
+  `cc 642435f4d325af2a9bdb1bff915c30d083415243c719a749491cc095769a72b4`. Not bisected (`master`'s
+  own runs draw other seeds and pass); the random games' recent changes are the town lane's.
 
 - 2026-12-10 (the ai lane, E31 T5h, `ai/e31-t5h`, `cross-lane` with the user's consent, AI-Q72;
   **informational, nothing to do**): the 2026-12-07 note (the computer's kind and its movement

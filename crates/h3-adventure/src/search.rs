@@ -23,8 +23,9 @@
 //! boarding and landing with the day's rest). Since E12 T8b the Sanctuary (ADV-OBJ-011): another
 //! owner's hero on one only flown over in every mode (0x4B2842), its stop gone past in no mode
 //! since E12 decision 43 (the original's from mode 3: a recorded deviation), an empty one's
-//! entrance in mode [`SearchMode::Threat`] (0x4B263F). Not in the engine: the Castle Gate and
-//! Town Portal (E09, `AI-STUB-22`) and the Quest Guard (E12, `AI-STUB-23`).
+//! entrance in mode [`SearchMode::Threat`] (0x4B263F). Since E12 T18a the Quest Guard: from mode
+//! [`SearchMode::Plan`] by the caller's answer ([`SearchAsks::quest_guard`]). Not in the engine:
+//! the Castle Gate and Town Portal (E09, `AI-STUB-22`).
 
 use alloc::sync::Arc;
 use alloc::vec;
@@ -38,7 +39,7 @@ use h3_kernel::handle::Handle;
 use crate::movement::{
     DIRECTIONS, Pricing, day_movement, day_points, details_of, hero_movement, sea_day_points,
 };
-use crate::ruleset::{AdventureRuleset, Effect, MonolithWay, Passage, Visit};
+use crate::ruleset::{AdventureRuleset, Effect, MonolithWay, ObjectKind, Passage, Visit};
 use crate::setup::Pos;
 use crate::state::{AdventureState, HeroOnMap, StaticMap, StaticTile, StepVisit};
 
@@ -196,6 +197,17 @@ pub trait SearchAsks {
     /// 0x4B2B01; CPU-PTH-007): asked in every mode of a step from a place onto plain water where
     /// no boat is summoned; a mark makes a boat node there.
     fn boat_mark(&self, _pos: Pos) -> Option<i32> {
+        None
+    }
+
+    /// The Quest Guard of the static map's object `index` as the searching hero meets it
+    /// (`pathfinder_quest_guard_case` 0x56ABD3 past its mode test, CPU-PTH-005; E12 T18a), asked
+    /// in modes [`SearchMode::Plan`] and [`SearchMode::Replan`] only: none stops the path there
+    /// (no quest, its deadline passed, or the quest's check failing for a guard the hero's player
+    /// has visited); else the amount the node's key is lowered by, the quest's price to the hero's
+    /// owner (the quest's `+4`, at 0x56AC49), 0 for a guard that player has not visited (no
+    /// check, no cost). No guard passes by default.
+    fn quest_guard(&self, _index: usize) -> Option<i32> {
         None
     }
 }
@@ -463,6 +475,8 @@ enum Class {
     Other,
     /// 80: a Sanctuary's entrance, no hero on it (E12 T8b).
     Sanctuary,
+    /// 215: a Quest Guard, the static map's object of this index (E12 T18a).
+    QuestGuard(usize),
 }
 
 /// A teleporter's entrance as the search goes through it (CPU-PTH-006; the engine's channels,
@@ -811,7 +825,7 @@ impl<A: SearchAsks> Search<'_, A> {
             None if live.visitable => self
                 .state
                 .visit_at(self.part, self.start.player, pos)
-                .map(|visit| Self::entrance_of(self.state, &visit)),
+                .map(|visit| Self::entrance_of(self.state, self.part, &visit)),
             None => None,
         };
         Spot {
@@ -844,9 +858,14 @@ impl<A: SearchAsks> Search<'_, A> {
         self.spot(pos).tile
     }
 
-    /// The entrance of an object's visit: its class by its kind, visited from the neighbouring
-    /// tile by its type's visit.
-    fn entrance_of(state: &AdventureState, visit: &StepVisit<'_>) -> Entrance {
+    /// The entrance of an object's visit: its class by its kind (a quest's visit a Quest Guard's
+    /// by its type's kind, a Seer's Hut's any other), visited from the neighbouring tile by its
+    /// type's visit.
+    fn entrance_of(
+        state: &AdventureState,
+        part: &AdventureRuleset,
+        visit: &StepVisit<'_>,
+    ) -> Entrance {
         let class = match visit.effect {
             Effect::Town => Class::Town,
             Effect::Garrison => Class::Garrison(state.owner(visit.object)),
@@ -862,6 +881,12 @@ impl<A: SearchAsks> Search<'_, A> {
             Effect::SubterraneanGate => Class::Teleporter(Teleporter::Gate),
             Effect::Whirlpool(_) => Class::Teleporter(Teleporter::Whirlpool(visit.object)),
             Effect::Sanctuary => Class::Sanctuary,
+            Effect::Quest
+                if (part.object_type(visit.object_type))
+                    .is_some_and(|ty| matches!(ty.kind, ObjectKind::QuestGuard)) =>
+            {
+                Class::QuestGuard(visit.object)
+            }
             _ => Class::Other,
         };
         Entrance {
