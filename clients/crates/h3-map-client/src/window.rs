@@ -80,6 +80,7 @@ use crate::battles::{self, Battles};
 use crate::dialogs::{self, Closed, Dialog, Graphics, Settings};
 use crate::files;
 use crate::hero_play;
+use crate::meeting_play;
 use crate::paint::{self, Assets, Painter, Setup, Widened};
 use crate::play::End;
 use crate::recruit_play;
@@ -404,12 +405,13 @@ pub(crate) trait Session {
     fn artifact_moves(&self) -> bool {
         false
     }
-    /// What the viewer's hero `hero`'s screen reads of the engine while the artifact `held` is on
-    /// its cursor (E24 M6 T3c2b2: `Host::artifact_held`, `MCL-STUB-106`); none for a hero not its
-    /// own, or without a host (each source but play's).
+    /// What the viewer's hero `.0`'s screen reads of the engine while the artifact `held` is on
+    /// its cursor, dropped on hero `.1` (E24 M6 T3c2b2: `Host::artifact_held`, `MCL-STUB-106`; the
+    /// hero itself on the hero screen, since E24 M6 T4b4 either hero of a meeting); none for a hero
+    /// not its own, or without a host (each source but play's).
     fn artifact_held(
         &self,
-        _hero: u16,
+        _heroes: (u16, u16),
         _held: &h3_map_view::hero::Held,
     ) -> Option<crate::held::Read> {
         None
@@ -681,13 +683,16 @@ pub(crate) fn wire_answer(decision: &Decision, pick: Pick, notice: bool) -> Opti
     }
 }
 
-/// A window play hosts over the map in place of its notice (E24 M6 T1c2, T2b), with its hero.
+/// A window play hosts over the map in place of its notice (E24 M6 T1c2, T2b, T4b4), with its
+/// hero.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum HostedWindow {
     /// The army dialog (`crate::army_play`).
     Army(u16),
     /// The recruit dialog (`crate::recruit_play`).
     Recruit(u16),
+    /// The meeting (`crate::meeting_play`), with its visitor.
+    Meeting(u16),
 }
 
 impl HostedWindow {
@@ -696,6 +701,15 @@ impl HostedWindow {
         match self {
             Self::Army(_) => "army",
             Self::Recruit(_) => "recruit",
+            Self::Meeting(_) => "meeting",
+        }
+    }
+
+    /// Its hero: the army's, the recruit's, the meeting's visitor (the status window's after the
+    /// close).
+    const fn hero(self) -> u16 {
+        match self {
+            Self::Army(hero) | Self::Recruit(hero) | Self::Meeting(hero) => hero,
         }
     }
 }
@@ -2812,12 +2826,14 @@ pub(crate) fn window(
             let walk = start.finds.get(key.find).and_then(|f| f.walk);
             let nth = usize::from(key.nth);
             let decision = walk.and_then(|w| opened.iter().filter(|(o, _)| *o == w).nth(nth));
-            // The army dialog (E24 M6 T1c2, `crate::army_play`; `MCL-STUB-7` narrowed) and since
-            // E24 M6 T2b the recruit dialog (`crate::recruit_play`): asked at its opening in place
-            // of its notice (`Question::window`), hosted over the map, still under it, until it
-            // closes, each move or answer the session's; then told closed as a hosted dialog (the
-            // map drawn whole there) and the army dialog's `Close` answered as the notice's OK
-            // was (the recruit dialog's answers its own: the hire closed, nothing more).
+            // The army dialog (E24 M6 T1c2, `crate::army_play`; `MCL-STUB-7` narrowed), since
+            // E24 M6 T2b the recruit dialog (`crate::recruit_play`) and since E24 M6 T4b4 the
+            // meeting (`crate::meeting_play`): asked at its opening in place of its notice
+            // (`Question::window`), hosted over the map, still under it, until it closes, each
+            // move or answer the session's; then told closed as a hosted dialog (the map drawn
+            // whole there) and the army dialog's and the meeting's `Close` answered as the
+            // notice's OK was (the recruit dialog's answers its own: the hire closed, nothing
+            // more).
             let window = match decision {
                 Some((_, Decision::ArmyDialog { hero, .. }))
                     if matches!(s.decision(), Some(Decision::ArmyDialog { .. })) =>
@@ -2838,11 +2854,15 @@ pub(crate) fn window(
                         _ => None,
                     }
                 }
+                // The meeting (E24 M6 T4b4, design-m6 §6.20), with its visitor.
+                Some((_, Decision::Meeting { heroes }))
+                    if matches!(s.decision(), Some(Decision::Meeting { .. })) =>
+                {
+                    Some(HostedWindow::Meeting(heroes[0]))
+                }
                 _ => None,
             };
-            let army_hero = window.map(|w| match w {
-                HostedWindow::Army(hero) | HostedWindow::Recruit(hero) => hero,
-            });
+            let army_hero = window.map(HostedWindow::hero);
             let treasury_before = s.view().map(|v| v.treasury);
             let mut answered = false;
             if let Some(window) = window
@@ -2897,6 +2917,24 @@ pub(crate) fn window(
                             bugs: options.bugs,
                         };
                         recruit_play::Hosted::open(&mut *s, fixed, host_ms(win))
+                            .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                    }
+                    // The meeting, its portraits' hero screens without Dismiss (E24 M6 T4b4).
+                    HostedWindow::Meeting(_) => {
+                        let fixed = hero_play::Fixed {
+                            layout: &layout,
+                            archives: &archives,
+                            tables: battle_tables,
+                            art: &tables.map,
+                            catalogue: &tables.texts,
+                            manifest,
+                            visitors: &[],
+                            sod,
+                            no_dismiss: true,
+                            player,
+                            bugs: options.bugs,
+                        };
+                        meeting_play::Hosted::open(&mut *s, fixed)
                             .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
                     }
                 };
@@ -3071,8 +3109,9 @@ pub(crate) fn window(
                     (shown, levels)
                 }
             };
-            // The army dialog's moves (E24 M6 T1c2): its hero's army as the seat's view holds it
-            // after the close, every slot (the record's moves are no visit's events).
+            // The army dialog's moves (E24 M6 T1c2; since E24 M6 T4b4 the meeting's, its visitor's):
+            // its hero's army as the seat's view holds it after the close, every slot (the
+            // record's moves are no visit's events).
             if let Some(stacks) = army_hero.and_then(|hero| s.army(hero)) {
                 let creatures = Creatures::new(s.rules());
                 let army = by_slot(&stacks, &creatures);

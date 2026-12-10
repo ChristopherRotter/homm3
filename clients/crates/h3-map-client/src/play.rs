@@ -836,9 +836,9 @@ where
         true
     }
 
-    fn artifact_held(&self, hero: u16, held: &Held) -> Option<Read> {
+    fn artifact_held(&self, heroes: (u16, u16), held: &Held) -> Option<Read> {
         // The engine's own reads (E24 M6 T3c2b2, MCL-STUB-106): no query asks them over the wire.
-        self.hot.artifact_held(self.player, hero, held)
+        self.hot.artifact_held(self.player, heroes, held)
     }
 
     fn combinations(&self) -> BTreeSet<u32> {

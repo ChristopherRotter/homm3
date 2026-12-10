@@ -42,6 +42,7 @@ mod hero_play;
 pub mod host;
 pub mod hot_seat;
 pub mod meeting;
+mod meeting_play;
 mod paint;
 pub mod play;
 pub mod records;
