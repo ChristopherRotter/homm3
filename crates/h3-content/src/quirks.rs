@@ -176,6 +176,8 @@ pub const REGISTRY: QuirkRegistry = QuirkRegistry::new(&[
     "quirk.adventure.seer_reward_lost",
     "quirk.town.grail_any_visitor",
     "quirk.adventure.computer_bonus_first_six_colours",
+    "quirk.town.computer_town_exchange",
+    "quirk.town.capture_clears_for_human",
 ]);
 
 /// Q-0003: creatures of a side without a hero never get lucky strikes (BAT-LCK-002).
@@ -728,6 +730,23 @@ pub const GRAIL_ANY_VISITOR: QuirkFlag = QuirkFlag(86);
 /// `fix-optional`; registered by E31 T5h, read by `h3_adventure`'s day's points.
 pub const COMPUTER_BONUS_FIRST_SIX_COLOURS: QuirkFlag = QuirkFlag(87);
 
+/// TWN-QUIRK-40 (E09 decisions 322, 323, the user at `TWN-Q52`; design note `E09-design.md` §167;
+/// AI-Q50): in its own town above Easy, with movement points left, the original computer's visitor
+/// and the town's garrison hero give each other artifacts (`ai_heroes_artifact_exchange` 0x433FE0
+/// both ways, from `ai_town_visit` 0x5258EC), which the human's town screen cannot
+/// (`town_garrison_click` modes 7 to 9 swap the two heroes). Off: no player moves artifacts
+/// between a town's two heroes outside a meeting. Class `fix-optional` (fairness); registered by
+/// E09 T89a, read by `h3_game`'s town exchange (TWN-ROW-006).
+pub const COMPUTER_TOWN_EXCHANGE: QuirkFlag = QuirkFlag(88);
+
+/// TWN-QUIRK-42 (E09 decisions 323, 331, the user at `TWN-Q52`; design note `E09-design.md` §164):
+/// a capture clears the town's day's build mark when a team with a human takes it from a team
+/// without one (the original's companion of a computer-only team's second build day,
+/// `town_build_effects` 0x5BEDE0), so a human team builds the same day where a computer-only team
+/// built, never the reverse. Off: a capture keeps the day's mark for every captor. Class
+/// `fix-optional` (fairness); registered by E09 T89a, read by `h3_game`'s capture (TWN-BLD-004).
+pub const CAPTURE_CLEARS_FOR_HUMAN: QuirkFlag = QuirkFlag(89);
+
 /// The prefix of the flags of data quirks: a gated override names one of them (`fixes`), and
 /// rule code never reads them (ADR-0007, amendment E04b T8e).
 pub const DATA_QUIRK_PREFIX: &str = "quirk.content.";
@@ -770,7 +789,7 @@ mod tests {
 
     #[test]
     fn registry_lookup_and_bitset() {
-        assert_eq!(REGISTRY.len(), 88);
+        assert_eq!(REGISTRY.len(), 90);
         assert_eq!(
             [
                 "quirk.adventure.flight_reads_hidden",
@@ -816,6 +835,8 @@ mod tests {
                 "quirk.adventure.seer_reward_lost",
                 "quirk.town.grail_any_visitor",
                 "quirk.adventure.computer_bonus_first_six_colours",
+                "quirk.town.computer_town_exchange",
+                "quirk.town.capture_clears_for_human",
             ]
             .map(|name| REGISTRY.lookup(name)),
             [
@@ -862,6 +883,8 @@ mod tests {
                 SEER_REWARD_LOST,
                 GRAIL_ANY_VISITOR,
                 COMPUTER_BONUS_FIRST_SIX_COLOURS,
+                COMPUTER_TOWN_EXCHANGE,
+                CAPTURE_CLEARS_FOR_HUMAN,
             ]
             .map(Some)
         );
@@ -1065,7 +1088,7 @@ mod tests {
         }
         // The positions stay taken, so the flags after them keep their indices
         // (`registry_lookup_and_bitset`), and the flags that exist are every other position.
-        assert_eq!(REGISTRY.len(), 88);
+        assert_eq!(REGISTRY.len(), 90);
         assert_eq!(
             [
                 REGISTRY.names[9],
@@ -1079,7 +1102,7 @@ mod tests {
             REGISTRY
                 .flags()
                 .map(QuirkFlag::index)
-                .eq((0..88).filter(|i| ![9, 10, 14, 30].contains(i)))
+                .eq((0..90).filter(|i| ![9, 10, 14, 30].contains(i)))
         );
         // A registry without retired flags has them all.
         assert!(TEST.flags().map(QuirkFlag::index).eq(0..2));

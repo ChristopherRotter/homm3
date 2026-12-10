@@ -12,6 +12,16 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 
 ## Inbox
 
+- 2026-12-10 (the town lane, E09 T89a, `shared/e09-t89a`, `cross-lane` with the user's consent;
+  **changed in your crate and pack, for your review; nothing to do**): two fix-optional quirk flags,
+  `quirk.town.computer_town_exchange` (`COMPUTER_TOWN_EXCHANGE`, `QuirkFlag(88)`, TWN-QUIRK-40: the
+  original computer's artifact exchange in its own town) and
+  `quirk.town.capture_clears_for_human` (`CAPTURE_CLEARS_FOR_HUMAN`, `QuirkFlag(89)`, TWN-QUIRK-42:
+  a capture's clear of the day's build mark by teams); the registry's 90 positions; on in
+  `faithful`, off in `strict-fixed`; read on `town/e09-t89a`. `faithful`'s core hash (the SoD set)
+  `0xe52558bfc834293f` → `0x068bfd0b307f4466` (`strict-fixed`'s unchanged; the core ruleset hash
+  version stays v55). `h3-harvest`'s two profile strings and `packs/base/core.toml`'s profiles name them; your replays' header unchanged.
+
 - 2026-12-10 (the town lane, E09 T88, `town/e09-t88`, `cross-lane` with the user's consent;
   **for information**): `h3-harvest` reads `TownName.txt` (`towns::Tables::names`, the town
   records' `names`, sixteen rows a faction) and the gap-fill's `[towns.castle_gate]`
