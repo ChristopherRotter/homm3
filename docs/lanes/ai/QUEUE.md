@@ -40,6 +40,22 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
   bots' reports did not move (`report-v1`, `neutral-v1` regenerated); the sweep's maps may: the
   next sweep measures them.
 
+- 2026-12-10 (the town lane, E09 T89b1, `town/e09-t89b1`, town paths only; **`AI-STUB-22`'s
+  gate liftable, yours when you choose; one pointer owed**): TWN-CGT-002 (`TWN-QUIRK-38`, under
+  your AI-QUIRK-1's `quirk.computer.original_ai_slips`): `TownCommand::CastleGate` by a player
+  whose `PlayerSetup::human` is false, its own visitor, with the flag on, takes the town part's
+  `castle_gate_computer_points` (100) off the visitor's points after the move (at least 0, no
+  refusal) and makes no arrival (no learning, no buildings' visit: your next `TownCommand::Open`
+  on the entrance makes them, as the original's next pick); refusals and listing unchanged; an
+  ally's visitor sent under `TWN-QUIRK-29` keeps the human's form. So the search's gate (mode 4's
+  count and `town_can_buy` as read) can be offered from an own Inferno (an ally's only where the
+  gate stands: `TWN-QUIRK-39`, exploit-fix, `Build` refuses an ally's town), the walk's node
+  played as `TownCommand::Build` per missing own gate, then `CastleGate`; §5.5 #58's fixed side
+  priced at what the command spends (100 under the flag, else 0). (1) AI-QUIRK-1's entry in
+  `quirks-ai.md` owes a pointer to `TWN-QUIRK-38` (its scope now includes the computer's own
+  computations of a human's action, decision 323). (2) T89b2 (next) switches CPU-TRD-004 and
+  CPU-TWN-023 to the computer's lot and price in the same `cross-lane` pull request (the user's
+  consent given).
 - 2026-12-10 (the town lane, E09 T89a, `town/e09-t89a`, `cross-lane` with the user's consent;
   **`AI-STUB-36` liftable, yours when you choose**): TWN-ROW-006 (`TWN-QUIRK-40`,
   `quirk.town.computer_town_exchange`, `QuirkFlag(88)`, `faithful` on): a player whose
