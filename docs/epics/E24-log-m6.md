@@ -1003,3 +1003,55 @@ lane's `h3-game` and the server lane's `h3-protocol` (the consent of T0). No cli
 - **Checked:** `h3-game` and `h3-protocol` tests (965 and 276, the golden fold and session tests
   among them), clippy, fmt; the client workspace builds against v135; the root's scoped verify
   (its `check-lane` failing by design: `check-lane --cross-lane` ok).
+
+### M6 T5c1 — the spell book on the map drawn with its boxes (2026-12-10)
+
+On `map-client/e24-m6-t5c1`, `master` at d4e200b; `cross-lane` into the battle lane's
+`h3-battle`, the adventure lane's `h3-game` and the server lane's `h3-protocol` (the consent of
+T0) and the common `h3-ui`, `clients/text/` and `clients/capture/`. The battle's behaviour
+unchanged.
+
+- **T5c's cut** (the user, at its start; three offered, two taken): T5c1 the book on the map
+  drawn as it opens from the cast button and the hero screen's Spell Book, its turns, hints, keys,
+  boxes and the right button's boxes, recorded and compared (this task); T5c2 the book in play
+  through the `Host` seam's `GameQuery::Book` (`MCL-STUB-104` lifted). A damage spell's damage line
+  **the engine's** (the user's choice over the client's or a stub). The reading: design §6.21.
+- **The engine half** (GAM-SPL-002 amended): `h3_battle::caster_damage` over a private
+  `SpellBonuses::rates_of` (the hero's bonuses without a target: Sorcery, the best Orb among the
+  spell's schools), `h3_game::BookSpell::damage` (the power held to 1–99 × the factor + the effect
+  at the mastery, after them), on the wire `BookSpell::damage` (**protocol v137**); the battle,
+  adventure and server lanes' inboxes told.
+- **`h3_ui::book`** (the battle's three entry points kind 0's): `Opener` (kinds 0 to 2) and
+  `Book::opened` (the opening by kind and the memory: the cast button's its own bookmark, the
+  hero screen's the remembered one, a new hero's adventure at all schools, page 0),
+  `Book::click_by` (a place cast or refused on the opener's own bookmark, else described),
+  `Open::opened`, `Open::help` (`Help::Spell`, `Help::Text`: `Help.txt` 450 to 460's second texts
+  by id), `Open::spell`, `whole_text` (the description and GENRLTXT 344's damage line). The keys
+  `book.help.*` and `book.damage`.
+- **`h3_map_view::book`**: `facts` (the engine's `BookSpell`s as the layout orders the schools;
+  the school masteries the hero's magic skills), `Book` (the open book, the damages, a box over it
+  modal or held; its inputs; `Answer::{Closed, Cast, Open}`; `draws`, `boxes`), `key_of` (the
+  original's scan codes, 0x59D1B4), `KEYS`. The map's key table's `Command::Book` in its own
+  `Context::Book` (the battle's names; play's from T5c2). The layout's `[book]` (the battle's).
+  `hero::Open::with_spell_book`, `Opening::Book`, `open_book`, `book`, `book_memory`: the book
+  over the screen, every input its own until it closes; without it (play) nothing
+  (`MCL-STUB-104` narrowed to play).
+- **The viewer**: `h3-map-view book` (the cast button's book of a situation's hero, the engine's
+  `book_spells` in-process through the wire's `BookSpell`; C again once closed; `cast <spell>`),
+  `h3-map-view hero`'s Spell Book (`--input click:` on it; the book's keys `key:a`, `c`, `left`,
+  `right`, `up`, `down`); both print the book's lines.
+- **The harness**: `h3map.py book` (`clients/map/book/set.toml`; the runbook's "The spell book on
+  the map"): C on the map, the book shown while its vtable is the topmost dialog's or the one
+  under it (+0xC), its places (+0x7C) compared, a cast named by its answer or its target dialog
+  (Dimension Door's sets +0x38 to −1 as it opens); the hero set's keys and the book's places.
+- **Tests:** `h3_ui::book::tests` (each opener's bookmark and memory, a place's press by opener,
+  the right button's help, the whole text); `h3-map-view`'s `tests/book.rs` (the facts from an
+  engine's game, the keys, the cast button's book with every box, the hero screen's book over
+  it), the key table's and the layout's own; `h3-map-client`'s options.
+- **Recorded:** 32 recordings, every one exact (design §6.21's "Recorded": 23 from the cast
+  button, 9 from the hero screen). No question, no new stub; a trap (the hero set's Enter and
+  Escape read as the screen's close).
+- **Checked:** `clients/scripts/check.sh` (fmt, clippy, doc tests, deny, coverage 100 % of lines
+  and regions with its exclusions, ci paths: all gates passed); `h3map.py drawn` (the 56
+  situations, the sequences and the dialogs' sets with the 32 new: 0 not the same); the battle's
+  `h3drive.py drawn` (`h3-ui` changed: 270 sequences and situations, none not the same).

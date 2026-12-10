@@ -1582,4 +1582,22 @@ Book (`hero_screen_proc` 0x4DDE59 to 0x4DDE9D); the cast button's opening was re
     battle's copied into `clients/map/layouts/adventure.toml` (`AdventureLayout::book`).
   - **The harness**: `h3map.py book` (`map/book/set.toml`, C pressed on the map); the hero set's
     entries `book-*`; the book shown while its vtable is the topmost dialog's or the one under it
-    (+0xC); its places (+0x7C) and a cast's answer (+0x38) compared.
+    (+0xC); its places (+0x7C) and a cast (its answer +0x38, or the target dialog on top)
+    compared.
+- **Recorded:** thirty-two recordings, **every one exact** (0 pixels inside the boxes, the boxes,
+  the book's places and a cast the original's). From the cast button (`clients/map/book/set.toml`,
+  23, the situations `book-caster`, 20 points, and `book-poor`, 10): the opening (adventure, all
+  schools, page 0), a place's and a tab's hint, the fire tab (its emblem), the combat bookmark
+  (Magic Arrow under fire's ribbon: `hero_best_school` by the magic skills), its second page, the
+  keys (C, the arrows, Down and Up round the tabs, A), Dimension Door paid (the book closed on 8,
+  its target dialog on top: the answer +0x38 set to −1 as it opens, so the harness names the cast
+  by the target dialog's vtable), GENRLTXT 207 over 10 points, Magic Arrow's whole text with its
+  damage line (Sorcery's) and Bless's without, the right button on a place, a damage spell, both
+  corners, a bookmark, a tab, the points and the close, the memory (closed on the combat bookmark:
+  C's reopening adventure at all schools, page 0; closed on the adventure fire tab: kept) and the
+  close. From the hero screen (`clients/map/hero/set.toml`'s `book-*`, 9, `hero-book`): the
+  opening over the screen (its box after the screen's), a hint, the combat bookmark, every press a
+  text (Dimension Door's over the points' limit, Magic Arrow's damage), the right button on a place
+  and a tab, the memory (the combat bookmark kept after the close area and the Spell Book again)
+  and the keys. No oddity of the original met (no question). The book's shadow, outside its box,
+  is not compared (ours alone on black).

@@ -164,7 +164,9 @@ pub fn facts(
         let bits = spell
             .schools
             .iter()
-            .filter_map(|&s| index(core.spell_schools().get(s.index())?.key.as_str()))
+            .filter_map(|&s| {
+                (core.spell_schools().get(s.index())).and_then(|school| index(school.key.as_str()))
+            })
             .fold(0u8, |b, i| b | (1 << i));
         let mastery = entry.mastery.min(3);
         let n = entry.spell;

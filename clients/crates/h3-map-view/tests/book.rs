@@ -403,6 +403,7 @@ fn the_cast_button_s_book_casts_refuses_describes_and_holds_its_help() {
     book.give(Some(laid(&held, Style::Popup)), Style::Popup);
     assert!(matches!(book.over(), Some(Over::Held(_))));
     assert_eq!(book.boxes().len(), 2);
+    assert!(book.draws("PLAYERS.PAL").len() > book.open.dialog_draws(&layout.book, "P", 0).len());
     assert!(!book.moved(&mut memory, &texts, place(1)));
     assert_eq!(
         book.press(&mut memory, &texts, (place(1), false)),

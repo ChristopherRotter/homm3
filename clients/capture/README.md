@@ -2577,8 +2577,9 @@ dialog or one under it (H3API's lastDlg, +0xC) has the book's vtable; none once 
 the inputs the pointer is parked at (790, 595) again (off the book: its hover over nothing empties
 the status line), kept (`pointer = "keep"`: the cursor's square masked) or held by a right press
 (no cursor). The book's places (its +0x7C, under a box too) are read and compared with ours'
-`places` line, and a click that closed the book on a spell reads the answer at once (the window
-manager's +0x38, before a cast's target dialog writes there) as `cast <spell>`. Ours: `h3-map-view
+`places` line, and a click that closed the book on a spell names it as `cast <spell>`: the
+window manager's +0x38, or the spell whose target dialog is on top (Dimension Door's and Scuttle
+Boat's set +0x38 to −1 as they open: `BOOK_TARGETS`). Ours: `h3-map-view
 book` (the situation's map begun by the engine in-process, the book of Red's hero from the
 engine's `book_spells`; alone on black, the original's profile; its lines kept in `facts.txt`),
 given the same points and the park's move; the pixels inside the boxes compared (the book's
