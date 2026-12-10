@@ -71,6 +71,15 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
 
 ## Recent sessions
 
+### 2026-12-10 — E31 T5h: trace T-B with X1 (in progress)
+
+- **In progress** (branch `ai/e31-t5h`; `shared/e31-t5h` PR #1611 open, merges first). Done:
+  AI-STUB-32 (CPU-TWN-025), `Memory::grail`, the T-B map (`E31-trace-b.toml`), the harness's
+  Grail hooks and `--trace b` (X1 confirmed, AI-Q71: recorded only), the hero lifted in the
+  planning (AI-STUB-42), the movement bonus and the kind (AI-Q72: ADV-MOV-014, GAM-SET-005,
+  AI-QUIRK-6), the kind written by the harness's sync. Next: the puzzle masks (AI-Q74), T-B
+  re-run, the goldens and bot records re-recorded, the bench, the sweep, the docs, the lane PR.
+
 ### 2026-12-09 — E31 T5f3: the walk's stretch priced live
 
 - A cloud clone; the PC's engine set staged at the start; the setup's baseline stopped for
