@@ -15,11 +15,11 @@ use h3_contracts::TownId;
 use h3_game::Actor;
 use h3_map_view::creature::Sources;
 use h3_map_view::recruit::{self, After, Answer};
-use h3_map_view::town::transformer::Sale;
-use h3_map_view::town::{guild, smith};
 use h3_map_view::town::sequence::{
     Book, FortFacts, GuildFacts, Input, Key, SmithFacts, TransformerFacts,
 };
+use h3_map_view::town::transformer::Sale;
+use h3_map_view::town::{guild, smith};
 use h3_protocol::map::game::command_to_engine;
 use h3_protocol::wire::game::{
     Answer as WireAnswer, GameCommand, HireAnswer, HireSeen, TownCommand,
@@ -446,8 +446,8 @@ impl Engine {
             .ok_or_else(|| format!("no war machine sold by the building {building}"))?;
         let frames = kit.groups(&machine.def)?.get(&2).copied().unwrap_or(1);
         let mut copy = self.begun.state.clone();
-        let command = command_to_engine(self.machine(anchor, building)?)
-            .map_err(|e| format!("{e:?}"))?;
+        let command =
+            command_to_engine(self.machine(anchor, building)?).map_err(|e| format!("{e:?}"))?;
         let tried = h3_game::apply(
             &mut copy,
             &self.begun.rules,
@@ -471,7 +471,10 @@ impl Engine {
         tables: &h3_view::tables::Tables,
     ) -> Result<TransformerFacts, String> {
         let rules = &self.begun.rules;
-        let params = rules.towns().params().ok_or("the rules have no town parameters")?;
+        let params = rules
+            .towns()
+            .params()
+            .ok_or("the rules have no town parameters")?;
         let number = |handle: h3_content::CreatureTypeId| {
             rules
                 .core()
@@ -494,7 +497,11 @@ impl Engine {
 
     /// The war machine of the building of original id `building` in the town at `anchor` bought
     /// (Buy): the engine's refusal, if any.
-    pub(super) fn buy_machine(&mut self, anchor: [u8; 2], building: u8) -> Result<Option<String>, String> {
+    pub(super) fn buy_machine(
+        &mut self,
+        anchor: [u8; 2],
+        building: u8,
+    ) -> Result<Option<String>, String> {
         let command = self.machine(anchor, building)?;
         self.apply(command)
     }

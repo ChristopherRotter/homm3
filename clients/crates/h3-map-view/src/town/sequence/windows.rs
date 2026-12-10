@@ -38,9 +38,9 @@ use h3_ui::ui::Dialog;
 use super::{ADVENTURE, ARROW, drawn_at};
 use super::{Ask, Cursor, DEFAULT, Input, Key, Picture, Popup, Screen, Shows, Unmodelled, Window};
 use crate::finds::{ARTIFACT, SPELL};
+use crate::garrison::Bar;
 use crate::town::fort::{self, Fort, FortLayout, Row};
 use crate::town::guild::{self, Guild, GuildLayout, LEVELS};
-use crate::garrison::Bar;
 use crate::town::smith::{self, SmithLayout};
 use crate::town::transformer::{self, TransformerLayout};
 
@@ -387,8 +387,12 @@ impl<'a> Screen<'a> {
         let kit = self.opening.windows?;
         let visitor = facts.visitor.hero.is_some();
         let given = self.transformer_bar();
-        view_ask(building, (facts.faction, visitor, given), &facts.creatures.hordes)
-            .map(|ask| (kit, ask))
+        view_ask(
+            building,
+            (facts.faction, visitor, given),
+            &facts.creatures.hordes,
+        )
+        .map(|ask| (kit, ask))
     }
 
     /// A left click at `t` on `building` of the view (the click's hover and press run first): the

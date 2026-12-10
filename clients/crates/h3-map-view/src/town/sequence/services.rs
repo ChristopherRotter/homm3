@@ -149,7 +149,9 @@ pub(super) fn transformer_ask(open: &TransformerOpen<'_>, input: Input) -> Optio
         Input::Click(point) => (point, false),
         _ => return None,
     };
-    let slot = d.slot_at(point).filter(|&s| held || d.selected == Some(s))?;
+    let slot = d
+        .slot_at(point)
+        .filter(|&s| held || d.selected == Some(s))?;
     let (creature, _) = d.armies[slot.0][slot.1]?;
     Some(Ask::CreatureType { creature, held })
 }
@@ -203,7 +205,12 @@ impl<'a> Screen<'a> {
     /// by a click, else at its key's release): the town the topmost, nothing of the screen drawn
     /// again; after Buy TCOMMAND 31's box with the machine's singular name, centred (no hover at
     /// its close); after Cancel's click the town's hover at the mouse where it moved.
-    pub(super) fn smith_end(&mut self, t: u32, open: &SmithOpen<'_>, (bought, clicked): (bool, bool)) {
+    pub(super) fn smith_end(
+        &mut self,
+        t: u32,
+        open: &SmithOpen<'_>,
+        (bought, clicked): (bool, bool),
+    ) {
         self.opened = None;
         self.given = None;
         self.line("top", String::from("town"));

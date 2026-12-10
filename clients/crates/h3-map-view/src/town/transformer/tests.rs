@@ -129,7 +129,10 @@ fn the_hover_hints_each_slot_and_each_enabled_button() {
     t.armies[HOLDING][2] = Some((56, 1));
     t.hover(on(&t, (HOLDING, 2)), &texts);
     assert_eq!(t.status(), "The Skeletons is already a skeleton");
-    assert_eq!(Transformer::help(id::CANCEL, &texts).as_deref(), Some("help"));
+    assert_eq!(
+        Transformer::help(id::CANCEL, &texts).as_deref(),
+        Some("help")
+    );
     assert_eq!(Transformer::help(id::STATUS, &texts), None);
 }
 

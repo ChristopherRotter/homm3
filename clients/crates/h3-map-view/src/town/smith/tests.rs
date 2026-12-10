@@ -100,7 +100,10 @@ fn a_building_s_machine_is_the_engine_s_by_the_tables() {
     // The Stronghold's Blacksmith the Ammo Cart (1 000), its Ballista Yard the Ballista.
     let cart = machine(rules, tables, 6, 16).unwrap();
     assert_eq!(cart.price, 1000);
-    assert_eq!(machine(rules, tables, 6, 22).unwrap().creature, castle.creature);
+    assert_eq!(
+        machine(rules, tables, 6, 22).unwrap().creature,
+        castle.creature
+    );
     // A building that sells none, or none of that id.
     assert_eq!(machine(rules, tables, 0, 15), None);
     assert_eq!(machine(rules, tables, 0, 99), None);
@@ -121,8 +124,10 @@ fn the_dialog_opens_with_its_texts_and_its_machine_standing() {
     assert_eq!(smith.status(), "");
     assert!(smith.buys());
     let machine = smith.dialog.item(id::MACHINE).unwrap();
-    assert!(matches!(machine, Item::Def(d) if d.def.as_deref() == Some("smbal.def")
-        && d.group == 2 && d.frame == 0 && d.creature));
+    assert!(
+        matches!(machine, Item::Def(d) if d.def.as_deref() == Some("smbal.def")
+        && d.group == 2 && d.frame == 0 && d.creature)
+    );
     assert!(!opened(false).buys());
 }
 

@@ -635,8 +635,14 @@ fn the_facts_lend_themselves() {
     assert_eq!(guild.facts().spell(0, 1), Some(54));
     assert_eq!(view_ask(9, (0, false, Bar::Lower), &[]), Some(Ask::Fort));
     assert_eq!(view_ask(4, (0, false, Bar::Lower), &[]), Some(Ask::Guild));
-    assert_eq!(view_ask(43, (0, false, Bar::Lower), &[]), Some(Ask::Hire(43)));
-    assert_eq!(view_ask(19, (0, false, Bar::Lower), &[(19, 2)]), Some(Ask::Hire(19)));
+    assert_eq!(
+        view_ask(43, (0, false, Bar::Lower), &[]),
+        Some(Ask::Hire(43))
+    );
+    assert_eq!(
+        view_ask(19, (0, false, Bar::Lower), &[(19, 2)]),
+        Some(Ask::Hire(19))
+    );
     assert_eq!(view_ask(10, (0, false, Bar::Lower), &[]), None);
 }
 

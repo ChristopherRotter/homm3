@@ -24,9 +24,25 @@ const PIECES: [u8; 4] = [16, 15, 22, 5];
 /// A point on each piece's zone, in `PIECES`' order.
 const ON: [[i32; 2]; 4] = [[11, 21], [111, 21], [211, 21], [311, 21]];
 /// The visitor's army: Pikemen, Skeletons, a Green Dragon.
-const ARMY: [[i32; 2]; 7] = [[0, 12], [56, 9], [26, 1], [-1, 0], [-1, 0], [-1, 0], [-1, 0]];
+const ARMY: [[i32; 2]; 7] = [
+    [0, 12],
+    [56, 9],
+    [26, 1],
+    [-1, 0],
+    [-1, 0],
+    [-1, 0],
+    [-1, 0],
+];
 /// The same army after the dragon became a Bone Dragon.
-const AFTER: [[i32; 2]; 7] = [[0, 12], [56, 9], [68, 1], [-1, 0], [-1, 0], [-1, 0], [-1, 0]];
+const AFTER: [[i32; 2]; 7] = [
+    [0, 12],
+    [56, 9],
+    [68, 1],
+    [-1, 0],
+    [-1, 0],
+    [-1, 0],
+    [-1, 0],
+];
 
 struct Fixture {
     layout: TownLayout,
@@ -490,13 +506,26 @@ fn cancel_ends_the_transformer_taking_the_facts_after_a_change() {
     let dragon = slot(&f, (GIVEN, 2));
     play(&mut s, 400, Input::Click(dragon)).unwrap();
     play(&mut s, 500, Input::Click(slot(&f, (HOLDING, 2)))).unwrap();
-    play(&mut s, 600, Input::Click(button(&f, transformer::id::CONVERT))).unwrap();
+    play(
+        &mut s,
+        600,
+        Input::Click(button(&f, transformer::id::CONVERT)),
+    )
+    .unwrap();
     let refused = play(&mut s, 700, Input::Click(cancel)).unwrap_err();
-    assert_eq!(refused.what, "the Transformer's work without the facts after it");
+    assert_eq!(
+        refused.what,
+        "the Transformer's work without the facts after it"
+    );
     let mut s = transformer_opened(&f);
     play(&mut s, 400, Input::Click(dragon)).unwrap();
     play(&mut s, 500, Input::Click(slot(&f, (HOLDING, 2)))).unwrap();
-    play(&mut s, 600, Input::Click(button(&f, transformer::id::CONVERT))).unwrap();
+    play(
+        &mut s,
+        600,
+        Input::Click(button(&f, transformer::id::CONVERT)),
+    )
+    .unwrap();
     s.give(town(&f, 4, (Some(&AFTER), None)));
     play(&mut s, 700, Input::Click(cancel)).unwrap();
     assert_eq!(s.taken(), 1);

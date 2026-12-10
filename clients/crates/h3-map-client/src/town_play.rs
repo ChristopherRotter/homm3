@@ -64,7 +64,6 @@ use h3_map_view::art::MapArt;
 use h3_map_view::creature::{self as creature_dialog, At, Whose};
 use h3_map_view::engine::Creatures;
 use h3_map_view::garrison::Bar;
-use h3_map_view::town::transformer;
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::live::Date;
 use h3_map_view::notice::Notice;
@@ -80,6 +79,7 @@ use h3_map_view::town::sequence::{self, Input, Key, Opening, Picture, Screen, Ti
 use h3_map_view::town::sequence::{Ask, Heroes};
 use h3_map_view::town::sequence::{Given as Window, HallKit, Shows, WindowKit};
 use h3_map_view::town::shown::TownShown;
+use h3_map_view::town::transformer;
 use h3_map_view::town::visit::Visited;
 use h3_map_view::town::{Table, View};
 use h3_protocol::wire::game::{
@@ -893,7 +893,8 @@ fn creature_parts(
         font(&layout.message.font)?,
         font(&layout.message.caption_font)?,
     );
-    let question = creature_dialog::question(&layout.message, fonts, sources.catalogue, (player, bugs));
+    let question =
+        creature_dialog::question(&layout.message, fonts, sources.catalogue, (player, bugs));
     Ok((sizes, question))
 }
 

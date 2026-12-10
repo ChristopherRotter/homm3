@@ -1171,7 +1171,9 @@ impl<'a> Screen<'a> {
         let facts = &o.town.facts;
         if smith::sells(facts.faction, building) && facts.visitor.hero.is_none() {
             let name = describe::name(facts.faction, smith::BLACKSMITH, o.texts);
-            let text = o.texts.text(smith::KEYS[0], &Args::new().text("name", &name));
+            let text = o
+                .texts
+                .text(smith::KEYS[0], &Args::new().text("name", &name));
             return Some(Popup::centred(false, text));
         }
         describe::left(facts.faction, building).then(|| Popup {

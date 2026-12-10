@@ -109,13 +109,23 @@ pub struct Machine {
 /// record's `war_machine` artifact, its creature, its gold cost), numbered and drawn by the
 /// battle's asset tables `tables`; none for a building that sells none.
 #[must_use]
-pub fn machine(rules: &GameRuleset, tables: &Tables, faction: u16, building: u8) -> Option<Machine> {
+pub fn machine(
+    rules: &GameRuleset,
+    tables: &Tables,
+    faction: u16,
+    building: u8,
+) -> Option<Machine> {
     let core = rules.core();
     let gold = ResourceId::from_raw(GOLD);
     rules
         .towns()
         .town(h3_content::FactionId::from_raw(faction))
-        .and_then(|record| record.buildings.iter().find(|b| b.original_id == Some(building)))
+        .and_then(|record| {
+            record
+                .buildings
+                .iter()
+                .find(|b| b.original_id == Some(building))
+        })
         .and_then(|b| b.war_machine)
         .and_then(|artifact| {
             core.artifact(artifact)
@@ -196,7 +206,9 @@ impl Smith {
         }
         let title = texts.text(KEYS[1], &Args::new().text("name", &name));
         shown.texts.insert(id::TITLE, title);
-        shown.texts.insert(id::COST, texts.text(KEYS[2], &Args::new()));
+        shown
+            .texts
+            .insert(id::COST, texts.text(KEYS[2], &Args::new()));
         let price = alloc::format!("{}", facts.machine.price);
         shown.texts.insert(id::PRICE, price);
         shown.texts.insert(id::STATUS, String::new());

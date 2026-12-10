@@ -183,7 +183,12 @@ impl Transformer {
                 let [count, portrait, frame] = slot_ids(side, slot);
                 let at = [x + layout.portrait.at[0], y + layout.portrait.at[1]];
                 items.push(layout.count.label(count, [x, y]));
-                items.push(def_item(portrait, &layout.portraits, (at, layout.portrait.size), 0));
+                items.push(def_item(
+                    portrait,
+                    &layout.portraits,
+                    (at, layout.portrait.size),
+                    0,
+                ));
                 items.push(def_item(
                     frame,
                     &layout.portraits,
@@ -300,7 +305,9 @@ impl Transformer {
                 self.dialog
                     .item(button)
                     .and_then(Item::area)
-                    .is_some_and(|([ix, iy], [w, h])| x >= ix && x < ix + w && y >= iy && y < iy + h)
+                    .is_some_and(|([ix, iy], [w, h])| {
+                        x >= ix && x < ix + w && y >= iy && y < iy + h
+                    })
             })
     }
 
@@ -435,7 +442,10 @@ pub fn slot_ids(side: usize, slot: usize) -> [u16; 3] {
 /// placed).
 fn place(army: &mut [Stack; SLOTS], from: usize, (creature, count): (u16, u32)) -> Stack {
     let to = (army[from].is_none().then_some(from))
-        .or_else(|| army.iter().position(|s| s.is_some_and(|(c, _)| c == creature)))
+        .or_else(|| {
+            army.iter()
+                .position(|s| s.is_some_and(|(c, _)| c == creature))
+        })
         .or_else(|| army.iter().position(Option::is_none));
     let Some(to) = to else {
         return Some((creature, count));
@@ -449,8 +459,7 @@ fn place(army: &mut [Stack; SLOTS], from: usize, (creature, count): (u16, u32)) 
 
 /// The name of `count` of `creature`: its singular for 1, else its plural.
 fn named(creature: u16, count: u32, texts: &Catalogue) -> String {
-    let (singular, plural) =
-        super::hover::names(i32::from(creature), texts).unwrap_or_default();
+    let (singular, plural) = super::hover::names(i32::from(creature), texts).unwrap_or_default();
     if count == 1 { singular } else { plural }
 }
 
