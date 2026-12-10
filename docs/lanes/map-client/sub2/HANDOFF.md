@@ -104,7 +104,8 @@ lane HANDOFF's (three sessions).
   the VM restarted twice (nothing lost). Drew the left click's boxes, the Blacksmith's dialog and
   the Skeleton Transformer's over the town screen (design §7.39), the replay's host answering them
   from the engine; all ten exact, the other 50 town sequences the same. Tests (the new modules at
-  100 %), the thirteen town games, `check.sh`, the scoped verify; PR opened.
+  100 %), the thirteen town games, `check.sh`, the scoped verify; JKTEXT listed in the client
+  lane's catalogue test (`cross-lane`, the user's consent; its inbox told); PR opened.
 
 - **2026-12-09 (late), M7 T6a1 and T6a2** (T6 written in full and cut by the user by window; T6a
   taken whole for one session, stop at a seam if it grows; the Grail's building added to T6a; M6's

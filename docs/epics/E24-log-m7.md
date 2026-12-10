@@ -923,5 +923,8 @@ twice; nothing lost).
 - **Found:** only the Blacksmith's background takes the viewer's colours; no hover at a click's box's
   close; a disabled Buy is not found by the hover; the Transformer's holding slots blank until drawn
   again; its hover after every click; the mouse hidden under the held creature type's dialog.
+- **Cross-lane** (the user's consent): JKTEXT.TXT, a new table of the common catalogue (the
+  Blacksmith's cost label), listed in the client lane's `the_committed_catalogue_parses`; its inbox
+  told.
 - **Checked:** `h3-map-view`'s tests (the new modules at 100 %), the thirteen town games played and
-  read back exact, `clients/scripts/check.sh`, the scoped verify.
+  read back exact, `clients/scripts/check.sh`, the scoped verify, `check-lane --cross-lane`.
