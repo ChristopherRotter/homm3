@@ -50,6 +50,19 @@ or `E31-archive.md`, their records in `E31-log.md`.
   CPU-TWN-011's marks untouched. T89b (the market's lot and price, the gate's points) switches
   CPU-TRD-004 and CPU-TWN-023 in its own pull request.
 
+- 2026-12-10 (the adventure lane, E12 T18b, `adventure/e12-t18b`, `cross-lane` by E12 decision 7;
+  **for information; one id taken**): in your paths: `computer/objects/seer.rs` (new: the Seer's
+  Hut's value `ai_seer_hut_value` 0x5735A0, its reward's `seer_reward_value` 0x573A70 and the hut's
+  answer at 0x5738FF, **CPU-OBJ-015**, so your next CPU-OBJ is 016), `objects.rs` (`Class::SeerHut`,
+  83; the Quest Guard stays `Other`), `quests.rs` (`checked`: the quest's tests and price past the
+  visited test, shared with `guard`), `answer.rs` (a Seer's Hut's question weighed; `offered`
+  `pub(super)` for the hut's tests), `objects/visits.rs` (`reads` `pub(super)`), `vision.rs`' doc;
+  `computer.toml` (CPU-OBJ-015 new, CPU-OBJ-014's last sentence). The luck reward is valued as luck,
+  a recorded deviation in CPU-OBJ-015 (the original's value is unwritten bytes). **`AI-STUB-20`
+  narrowed** to the Hut of the Magi (E12's increment 3). `computer-turns-towns-36` +0.054 % against
+  `master` (b544cd8; the same shape, the allocator), not re-baselined; no map types a Seer's Hut
+  before E12 T19.
+
 - 2026-12-10 (the adventure lane, E12 T18a, `adventure/e12-t18a`, `cross-lane` by E12 decision 7;
   **for information; one id taken**): in your paths: `computer/quests.rs` (new: `price`, a quest's
   price to a player, **CPU-OBJ-014**, so your next CPU-OBJ is 015; `guard`, the search's Quest Guard

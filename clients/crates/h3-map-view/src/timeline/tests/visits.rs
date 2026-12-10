@@ -64,6 +64,7 @@ fn told(walk: usize, text: &str, gain: Gain) -> Found {
         walk: Some(walk),
         levels: Vec::new(),
         town: None,
+        thieves: None,
     }
 }
 

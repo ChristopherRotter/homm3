@@ -272,9 +272,9 @@ fn a_join_for_gold_is_taken_when_the_group_less_its_price_beats_the_fight() {
     );
 }
 
-// covers: ADV-QST-004, CPU-ANS-005
+// covers: ADV-QST-004, CPU-ANS-005, CPU-OBJ-015
 #[test]
-fn a_quest_guards_question_is_accepted_a_seers_declined_until_its_answer_is_ported() {
+fn a_quest_guards_question_is_accepted_a_seers_weighed_on_its_hut() {
     let rules = rules();
     let state = shared(&rules, |_| {});
     let case = Case::new(&state, &rules);
@@ -289,7 +289,8 @@ fn a_quest_guards_question_is_accepted_a_seers_declined_until_its_answer_is_port
     assert_eq!(asked("t:quest_guard", Vec::new()), Some(Consent::Accept));
     let priced = asked("t:quest_guard", vec![(GOLD, 900)]);
     assert_eq!(priced, Some(Consent::Accept));
-    // A Seer's Hut's (E12 T15a, `ADV-STUB-25`): its answer is E12 T18b's.
+    // A Seer's Hut's weighs its hut's reward and quest (E12 T18b, `objects/seer/tests.rs`): one
+    // the game does not hold, declined.
     assert_eq!(asked("t:seer", Vec::new()), Some(Consent::Decline));
 }
 

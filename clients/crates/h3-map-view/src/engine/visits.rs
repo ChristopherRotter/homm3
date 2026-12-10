@@ -81,6 +81,7 @@ use h3_map::model::{Pos, Rewards};
 use h3_protocol::wire::game::{
     AdventureEvent, Answer, ArenaChoice, ArmyRef, ArmySlot, ChestChoice, ChoiceKind, Consent,
     Decision, GameEvent, HeroChange, NothingWhy, OfferKind, PrimarySkill, SchoolChoice,
+    ThievesGuild,
 };
 use h3_protocol::wire::{Outcome, Side};
 
@@ -280,6 +281,10 @@ pub enum Told {
     /// hero's entry into a town, the town screen of M7): its notice, a box of its own whose OK
     /// closes it.
     Notice(Notice),
+    /// A Den of Thieves' visit (E24 M7 T6b4, design-m7 §7.44; `visit_object`'s case 97): the
+    /// Thieves' Guild its events tell ([`thieves`]): ADVEVENT 142's box, then the guild's window
+    /// over the map where the host takes it.
+    Thieves(ThievesGuild),
 }
 
 /// Which of a question's answers the record's takes: its OK or a choice's first picture, a
@@ -306,13 +311,34 @@ pub enum Answered {
 /// tells nothing else takes it alone ([`Told::Taken`]), so that the map does not keep it.
 ///
 /// Since E24 M5 T6e3 (design §5.37) a record's guards' question accepted and fought is play's
-/// ([`guards_asked`]), and an event's guards' battle a fight as a monster's.
+/// ([`guards_asked`]), and an event's guards' battle a fight as a monster's. Since E24 M7 T6b4
+/// (design-m7 §7.44) a Den of Thieves' guild ([`Told::Thieves`]).
 #[must_use]
 pub fn told(visit: &Visit, class: [u32; 2], hero: &str) -> Option<Told> {
     guards_asked(visit, class)
+        .or_else(|| thieves(&visit.events).map(Told::Thieves))
         .or_else(|| shown(visit, class, hero))
         .or_else(|| visit.flag.map(|flag| Told::Flagged { flag }))
         .or_else(|| (class[0] != EVENT && removes(&visit.events)).then_some(Told::Taken))
+}
+
+/// The Thieves' Guild a Den of Thieves' visit's `events` tell (E24 M7 T6b4, design-m7 §7.44):
+/// its `ThievesGuildSeen`'s level, then the parts after it folded in their order
+/// (`ThievesGuild::see`); none without one.
+#[must_use]
+pub fn thieves(events: &[GameEvent]) -> Option<ThievesGuild> {
+    let (at, level) = events.iter().enumerate().find_map(|(k, e)| match e {
+        GameEvent::ThievesGuildSeen { level, .. } => Some((k, *level)),
+        _ => None,
+    })?;
+    let mut guild = ThievesGuild::at(level);
+    for event in &events[at + 1..] {
+        match event {
+            GameEvent::GuildPartSeen { part, .. } => guild.see(*part),
+            _ => break,
+        }
+    }
+    Some(guild)
 }
 
 /// A record's guards' question whose OK began the visit's battle (E24 M5 T6e3, design §5.37,
@@ -1382,7 +1408,8 @@ impl Kept {
             | Told::Flagged { .. }
             | Told::Taken
             | Told::Levels { .. }
-            | Told::Notice(_) => none,
+            | Told::Notice(_)
+            | Told::Thieves(_) => none,
         }
     }
 }
@@ -1486,9 +1513,11 @@ fn laid(
         // (design §5.37) a record's monster's and event's as play's (an event's on its tile).
         Told::Fight { .. } if open.is_some() || matches!(class[0], MONSTER | EVENT) => beside,
         Told::Fight { .. } | Told::Taken => true,
-        Told::Guarded { .. } | Told::Flagged { .. } | Told::Levels { .. } | Told::Notice(_) => {
-            false
-        }
+        Told::Guarded { .. }
+        | Told::Flagged { .. }
+        | Told::Levels { .. }
+        | Told::Notice(_)
+        | Told::Thieves(_) => false,
         Told::Find { taken, .. } => *taken,
         Told::Ask {
             ask: Ask::Notice(Notice::Meeting),
