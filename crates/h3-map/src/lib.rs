@@ -135,7 +135,13 @@ pub use texts::{Texts, texts};
 /// map's player whose main town is a Conflux town has Conflux alone only when none of its eight
 /// bits is set (E14 T7e's addition, RMG-QUIRK-32's generated maps, narrowed); a player with bits
 /// keeps them, all eight also Conflux (E09 decision 14).
-pub const MAP_IMPORT_VERSION: u32 = 38;
+/// v39 (E12 T19, E12's increment 2 design note §28; ADV-QST-010, -012): the Seer's Hut (class 83)
+/// and the Quest Guard (215) typed (`seer_hut`, `quest_guard`, subclass 0 alone), each holding its
+/// quest (a hut its reward too), no longer blockers (E12's listed classes three); the forms no
+/// shipped map holds refused (`ImportError::Quest`, E12 decision 47); a defeat-a-hero mission's
+/// target a placed hero or a prisoner; the quests' artifacts banned from the random draws; the
+/// reader takes a hut's reward by its kind without a quest too (dropped).
+pub const MAP_IMPORT_VERSION: u32 = 39;
 
 /// Reads a map file as the game stores it (gzip-compressed) within `limits`.
 ///

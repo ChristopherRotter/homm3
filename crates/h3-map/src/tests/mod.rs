@@ -33,6 +33,7 @@ mod import;
 mod pictures;
 mod play;
 mod prisons;
+mod quests;
 mod rewards;
 mod rewards_map;
 mod sanctuaries_map;
@@ -271,6 +272,27 @@ fn unknown_quest_and_reward_kinds_are_rejected() {
             ..
         })
     ));
+}
+
+// covers: ADV-QST-012
+#[test]
+fn a_hut_without_a_quest_reads_its_reward_by_its_kind_and_drops_it() {
+    // E12 T19 (E12's increment 2 design note §28): the reward's body follows the empty quest
+    // whatever its kind (`seer_hut_load` 0x574610), so the next object reads right; the model
+    // keeps no quest and no reward. The encoder writes a reward of nothing (one byte).
+    for v in [Version::RoE, Version::Ab, Version::Sod] {
+        let m = with_object(v, 83, Body::SeerHut(None));
+        let bytes = encode(&m);
+        // The reward's kind (0) comes before two unused bytes and the map's event count.
+        let at = bytes.len() - 4 - 2 - 1;
+        assert_eq!(bytes[at], 0, "{v:?}");
+        // Experience 500: the kind and its u32 in place of the one byte.
+        let mut with_reward = bytes[..at].to_vec();
+        with_reward.extend_from_slice(&[1, 0xF4, 0x01, 0, 0]);
+        with_reward.extend_from_slice(&bytes[at + 1..]);
+        let read = parse(&with_reward, &limits()).unwrap();
+        assert_eq!(read, m, "{v:?}");
+    }
 }
 
 #[test]

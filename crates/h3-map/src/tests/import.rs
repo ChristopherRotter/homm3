@@ -94,7 +94,7 @@ pub(super) fn object(x: u8, y: u8, template: u32, body: Body) -> Object {
 /// a hero object anchored at (2, 0), so red's Orrin (type 0) stands on (1, 0), with
 /// stone golems in slot 2 and obsidian gargoyles in slot 5; its template is the editor's
 /// (visited one column left).
-fn map() -> RawMap {
+pub(super) fn map() -> RawMap {
     let mut m = sample(Version::Sod);
     m.header.size = 3;
     m.terrain.size = 3;
@@ -278,7 +278,7 @@ fn what_the_increment_cannot_represent_is_unsupported() {
 }
 
 /// [`map`] with its blocker (object 0) of this class and subclass and with this body.
-fn typed_map(class: u32, subclass: u32, body: Body) -> RawMap {
+pub(super) fn typed_map(class: u32, subclass: u32, body: Body) -> RawMap {
     let mut m = map();
     m.templates[0].class = class;
     m.templates[0].subclass = subclass;
@@ -2268,7 +2268,8 @@ fn the_class_rule_sorts_every_class() {
     for class in (114..=161).chain(165..=211).filter(|&c| c != 124) {
         assert_eq!(blocker(class), untyped, "class {class}");
     }
-    // 5. Listed: E12's five untyped classes until their increments (`ADV-STUB-24`).
+    // 5. Listed: E12's untyped classes until their increments (`ADV-STUB-24`; three since E12
+    // T19 typed the Seer's Hut and the Quest Guard).
     for class in import::LISTED_BLOCKERS {
         assert!(codes::object_type(class, 0).is_none() && !part.scenery(class));
         assert_eq!(blocker(class), untyped, "class {class}");
@@ -2312,5 +2313,5 @@ fn scenery_is_the_ruleset_s() {
         Err(ImportError::Class(0))
     );
     assert!(import(&typed_map(124, 0, Body::None), &bare).is_ok());
-    assert!(import(&typed_map(83, 0, Body::None), &bare).is_ok());
+    assert!(import(&typed_map(15, 0, Body::None), &bare).is_ok());
 }

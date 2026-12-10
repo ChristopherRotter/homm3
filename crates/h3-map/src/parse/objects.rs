@@ -383,16 +383,10 @@ fn seer_hut(c: &mut Cursor<'_>, v: Version) -> Result<Option<SeerTask>, ReadErro
     } else {
         quest(c, v)?
     };
-    let task = match quest {
-        Some(quest) => Some(SeerTask {
-            quest,
-            reward: reward(c, v)?,
-        }),
-        None => {
-            c.skip(1, "seer hut reward")?;
-            None
-        }
-    };
+    // E12 T19 (E12's increment 2 design note §28): the reward is read by its kind with or
+    // without a quest (`seer_hut_load` 0x574610); without one it is dropped, nothing given.
+    let reward = reward(c, v)?;
+    let task = quest.map(|quest| SeerTask { quest, reward });
     c.skip(2, "seer hut unused")?;
     Ok(task)
 }
