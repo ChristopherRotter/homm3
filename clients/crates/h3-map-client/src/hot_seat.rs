@@ -2066,7 +2066,10 @@ pub(crate) mod tests {
         seat.fold(quests(next, vec![entry.clone(), entry.clone()]))
             .unwrap();
         seat.fold(quests(next + 1, vec![entry.clone()])).unwrap();
-        assert_eq!(seat.view.as_ref().unwrap().quests, core::slice::from_ref(&entry));
+        assert_eq!(
+            seat.view.as_ref().unwrap().quests,
+            core::slice::from_ref(&entry)
+        );
         assert_eq!(seat.told(), next + 1);
         // The record player's reader takes it too, among a record's frames.
         let (mut since, live) = hot.since(PlayerId::new(0), None).unwrap();
