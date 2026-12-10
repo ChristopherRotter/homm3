@@ -17,10 +17,16 @@ lane HANDOFF's (three sessions).
   the moves in play, the held reads the `Host` seam's G read `MCL-STUB-106`); **T4 done**
   2026-12-09 to -10 (the meeting and a garrison's exchange, each piece cut with the user: T4a the
   exchange hosted as the army dialog; T4b1 #1569, T4b2a, T4b2b, T4b3a #1592 (protocol v133),
-  T4b3b #1601 (`cross-lane`, MCL-Q212 to Q215), T4b4 the meeting in play (taken whole by the
+  T4b3b #1601 (`cross-lane`, MCL-Q212 to Q215), T4b4 #1605 the meeting in play (taken whole by the
   user: `crate::meeting_play`, the held reads of the hero dropped on, design §6.20); the log's
-  entries, design §6.15 to §6.20). **Next: T5** (the spell book and the casts on the map; cut it
-  with the user at its start, it is big: `cross-lane` with the client lane, consented at T0).
+  entries, design §6.15 to §6.20). **T5** (the spell book and the casts on the map) **cut at its
+  start with the user** 2026-12-10 into six (the queue's T5: T5a the move, T5b the book's facts,
+  T5c the book drawn, T5d and T5e the casts recorded, T5f play; the information spells left to
+  E12): **T5a done** (`h3_ui::book`, `cross-lane` into the client lane's `h3-view`, the battle
+  unchanged). **Next: T5b**: offer the user at its start the facts' shape: a `GameQuery` the
+  book asks as it opens (as the Thieves' Guild's), or a field of `HeroFacts` (the costs follow
+  the ground under the hero, which `h3_game::FactsInputs` does not hold, so the session's cache
+  would need it).
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
@@ -30,9 +36,16 @@ lane HANDOFF's (three sessions).
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a, T4 at T4b4).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** the T4b4 one (`map-client/e24-m6-t4b4`): watch it until it merges.
+- **Open pull requests:** the T5a one (`map-client/e24-m6-t5a`, `cross-lane`): watch it until it
+  merges.
 
 ## Recent sessions
+
+- **2026-12-10, M6 T5a** (the PC's originals staged first, the PC then offline; the setup's
+  clients baseline run in full, green). T5 cut with the user into six, the information spells
+  left to E12. The book moved into `h3-ui` by hand in a worktree while the baseline ran;
+  `check.sh` and the battle's `h3drive.py drawn` unchanged. A slip at the start: `git log`,
+  `status` and `branch` ran in the user's repo folder (no lock left; the pointer's rule stands).
 
 - **2026-12-10, M6 T4b4** (the PC's originals staged first; the setup's clients baseline CI's).
   Taken whole by the user (offered: the artifacts' moves in play cut off). Built by one worker
