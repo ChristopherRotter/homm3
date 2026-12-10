@@ -424,13 +424,12 @@ impl AdventureState {
         let (count, trader) = (window.count, window.trader);
         let resources = || (0..core.resources().len()).filter_map(ResourceId::from_index);
         let cost = |of: &[(ResourceId, u32)]| rates.map_or(0, |r| cost_in(of, r.cost()));
-        let trades = resources()
+        // E09 T89b2: the count's row of the trader's table, once (`MarketParams::trader_lots`).
+        let trades = rates
             .filter(|_| window.shows(MarketScreen::Trade))
-            .flat_map(|give| resources().map(move |take| (give, take)))
-            .filter_map(|(give, take)| {
-                let lot = rates.and_then(|r| r.trader_lot(trader, count, give, take))?;
-                Some(TradeOffer { give, take, lot })
-            })
+            .into_iter()
+            .flat_map(|r| r.trader_lots(trader, count))
+            .map(|(give, take, lot)| TradeOffer { give, take, lot })
             .collect();
         let army = self
             .window_hero(window)

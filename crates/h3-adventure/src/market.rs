@@ -351,6 +351,29 @@ impl MarketParams {
         self.lots[trader.index()].get(at).copied().flatten()
     }
 
+    /// Every lot of a trade of `trader` at `count` Marketplaces with its given and its wanted,
+    /// the given then the wanted in the core's order, a resource for itself and a pair without a
+    /// lot left out (E09 T89b2: the view's and the listing's trades, ADV-MKT-008, read from the
+    /// count's row of the table the build computed); none outside the counts.
+    pub fn trader_lots(
+        &self,
+        trader: Trader,
+        count: u8,
+    ) -> impl Iterator<Item = (ResourceId, ResourceId, Lot)> + '_ {
+        let width = self.values.len();
+        let cells = width * width;
+        let row = usize::from(count).checked_sub(1);
+        let lots = &self.lots[trader.index()];
+        let table = row.and_then(|row| lots.get(row * cells..(row + 1) * cells));
+        let pairs = (0..width).flat_map(move |give| (0..width).map(move |take| (give, take)));
+        pairs
+            .zip(table.unwrap_or_default())
+            .filter_map(|((give, take), lot)| {
+                let pair = ResourceId::from_index(give).zip(ResourceId::from_index(take));
+                lot.zip(pair).map(|(lot, (give, take))| (give, take, lot))
+            })
+    }
+
     /// The lot of a creature of cost `cost` (in [`Self::cost`]'s resource) sold for `take` at `count` Marketplaces (screen 4,
     /// `market_creature_rate` 0x5ECE80): a = f32(f32(cost) × C), q = f32(v(take) / a); q ≥ 1
     /// gives round(q) creatures for one `take`, else one creature for round(1 / q) of `take`. None

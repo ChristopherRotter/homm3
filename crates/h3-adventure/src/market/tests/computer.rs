@@ -194,6 +194,30 @@ fn twn_mkt_006_the_computer_s_cheapest_lot_is_its_lots_own() {
     );
 }
 
+// covers: TWN-MKT-006, ADV-MKT-008
+#[test]
+fn every_lot_of_a_count_is_its_traders_table_in_the_cores_order() {
+    // E09 T89b2: the view's trades read from the count's row once, each pair as `trader_lot`.
+    let market = original();
+    for trader in [Trader::Human, Trader::Computer] {
+        for count in 1..=10u8 {
+            let listed: Vec<_> = market.trader_lots(trader, count).collect();
+            let pairs = (0..7).flat_map(|give| (0..7).map(move |take| (give, take)));
+            let expected: Vec<_> = pairs
+                .map(|(give, take)| (resource(give), resource(take)))
+                .filter_map(|(give, take)| {
+                    let lot = market.trader_lot(trader, count, give, take)?;
+                    Some((give, take, lot))
+                })
+                .collect();
+            assert_eq!(listed, expected);
+            assert_eq!(listed.len(), 42);
+        }
+        assert_eq!(market.trader_lots(trader, 0).count(), 0);
+        assert_eq!(market.trader_lots(trader, 11).count(), 0);
+    }
+}
+
 proptest! {
     // covers: TWN-MKT-006
     #[test]

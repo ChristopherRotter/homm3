@@ -252,8 +252,8 @@ pub(crate) fn window<'r>(
 /// the adventure lane's call).
 // rule: TWN-MKT-006
 pub(crate) fn trader(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Trader {
-    let slips = rules.core().quirks().is_enabled(ORIGINAL_COMPUTER_SLIPS);
-    if slips && state.human(player) == Some(false) {
+    let slips = || rules.core().quirks().is_enabled(ORIGINAL_COMPUTER_SLIPS);
+    if state.human(player) == Some(false) && slips() {
         Trader::Computer
     } else {
         Trader::Human
