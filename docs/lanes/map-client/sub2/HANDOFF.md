@@ -22,22 +22,26 @@ lane HANDOFF's (three sessions).
   kept until M6 merges them). **T6a done**: T6a1 read (design §7.37), T6a2 recorded (§7.38), T6a3
   drawn (§7.39), **T6a4 in play** (taken whole by the user; §7.40: the Blacksmith's facts from the
   view, `BuyWarMachine`; the Transformer's holding area as the engine's `Transform`, army moves and
-  splits at its Cancel, `Transformer::work`; `MCL-STUB-7` narrowed). **Next: T6b** (the Thieves'
-  Guild's window: written in full and cut with the user at its start, as every task).
+  splits at its Cancel, `Transformer::work`; `MCL-STUB-7` narrowed). **T6b** (the Thieves' Guild)
+  written in full 2026-12-10 (the queue: T6b1 read, T6b2 recorded, T6b3 drawn, T6b4 in play; T6b1
+  and T6b2 taken for one session): **T6b1 done** (design §7.41: the window's items, the flags'
+  places and order, the hover, the right presses, the Den's visit; MCL-Q309, -Q310). **Next: T6b2**
+  (recorded), then T6b3 and T6b4, each cut with the user at its start.
 - **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub1` (M6,
   refined at its T0: the army's parts and the recruit dialog first). The dialogs the town screen
   shares with M6's windows are M6's (confirmed at both T0s): the town's own parts first, M6's
   hosted once merged (T6), a notice meanwhile.
 - **Ids:** MCL-Q300 to Q399, MCL-STUB-200 to -299, MCL-QUIRK-200 to -299, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q309**, **MCL-STUB-204**;
-  protocol **v122** since T4d1. Open: MCL-Q308 (the engine keeps a town's hire open after a
-  purchase; built (a), the client's close), MCL-STUB-201 (a visit's level-ups not over the town
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q311**, **MCL-STUB-204**;
+  protocol **v122** since T4d1. Open: MCL-Q308 (decided (b) by the town lane, built at E09 T87;
+  meanwhile the client's close), MCL-Q309 (the guild's best hero by its type), MCL-Q310 (the
+  tactic line; both the town lane's, its inbox told), MCL-STUB-201 (a visit's level-ups not over the town
   screen), -202 (the creature dialog's upgrade over it).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T6a4's **#1606** (`map-client/e24-m7-t6a4`, the map client only, not
-  cross-lane); watch it until it merges. #1602 (T6a3) merged.
+- **Open pull requests:** none (T6a4's #1606 merged 2026-12-10). This session's branch
+  `map-client/e24-m7-t6b` (T6b1 and T6b2) gets its pull request at T6b2's end.
 - **The hall's sequences** (since T4c2): `town-frames hall-<id>` asks the engine for the hall's
   facts and the build (the runbook's "The town screen's sequences"); seconds each, no Wine.
 - **The town-only windows' sequences** (since T6a2): `town-frames --only <id>` of `smith-*`,
@@ -78,6 +82,12 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-10, M7 T6b1 and T6b2** (T6b written in full, offered cut T6b1 + T6b2 and taken; the
+  originals staged from the user's machine at the start, it went offline as announced; the VM
+  restarted during the setup's baseline, CI's green Clients run on `master` stands). **T6b1 done**
+  (design §7.41, MCL-Q309, -Q310, the town lane's inbox told). **In progress: T6b2** (the harness's
+  kind for the guild's window, the Den's situation and sequence, the levels' stills).
+
 - **2026-12-10, M7 T6a4** (offered cut at the Blacksmith against the Transformer; the user took
   it whole). #1602 found merged; the originals staged from the user's machine at the start (it
   went offline as announced); the VM restarted during the setup's baseline (CI's green Clients run
@@ -97,12 +107,3 @@ lane HANDOFF's (three sessions).
   100 %), the thirteen town games, `check.sh`, the scoped verify; JKTEXT listed in the client
   lane's catalogue test (`cross-lane`, the user's consent; its inbox told); PR #1602 opened,
   `master` merged in after #1598, #1599 and #1601.
-
-- **2026-12-09 (late), M7 T6a1 and T6a2** (T6 written in full and cut by the user by window; T6a
-  taken whole for one session, stop at a seam if it grows; the Grail's building added to T6a; M6's
-  four dialogs left as notices). #1589 (T5d2) found merged; the originals staged from the user's
-  machine at the start (it went offline mid-session as announced). Read the Blacksmith's and the
-  Transformer's dialogs and the description OK boxes (design §7.37; VCMI compared); set up the
-  capture harness (the VM restarted once before it), added the kinds `smith` and `transformer`,
-  six situations and ten sequences, each recorded twice (design §7.38). Stopped at the seam after
-  T6a2: T6a3 (drawing) and T6a4 (play) are each a session. Docs and harness only; PR #1595 opened.
