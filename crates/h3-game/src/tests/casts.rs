@@ -13,6 +13,7 @@ use h3_adventure::{
     CastFailure, DaySpells, Holds, ObjectSetup, Scenery, SpellParams, TileMask, Viewers,
 };
 use h3_content::SpellId;
+use h3_content_battle::{SpellEffect, SpellTarget, TargetSide};
 use h3_contracts::TownId;
 use h3_heroes::HeroChange;
 use h3_towns::{TownCommand, TownHeroChange};
@@ -117,6 +118,10 @@ fn cast_rules_under(profile: &str) -> GameRuleset {
     }
     let part = AdventureRuleset::compile(&core, &[pack]).unwrap();
     let battle = battle_part_with(&core, 7, |pack| {
+        // The gust a damage spell at one enemy stack (E24 M6 T5c1: the book's damage).
+        pack.spells[0].magic.target = SpellTarget::Stack;
+        pack.spells[0].magic.side = TargetSide::Enemy;
+        pack.spells[0].magic.effects = vec![SpellEffect::Damage];
         let plain = pack.battlefields[0].clone();
         pack.battlefields.push(BattlefieldDef {
             key: key("t:cursed"),
@@ -940,6 +945,33 @@ fn the_casts_are_listed_last_or_queried_by_their_targets() {
         target: None,
     };
     assert_eq!(casts, fliers.map(fly));
+}
+
+// covers: GAM-SPL-002
+#[test]
+fn the_book_names_a_damage_spell_s_damage_at_the_mastery_and_the_hero_s_power() {
+    // E24 M6 T5c1: a damage spell's damage is the hero's power held to 1-99 × the power factor
+    // (the gust's 10) + the effect at its mastery on the ground (10, 10, 20, 30), after the
+    // hero's Sorcery and Orbs (none here: `h3_battle::caster_damage`'s own test); another
+    // spell names none.
+    let rules = cast_rules();
+    let known = ["t:gust", "t:gate"];
+    let damage = |power: u8, objects: Vec<ObjectSetup>| {
+        let mut setup = setup();
+        setup.heroes[0].details.spells = Some(known.iter().map(|k| spell(&rules, k)).collect());
+        setup.heroes[0].details.primary = Some([0, 0, power, 1]);
+        setup.map.objects = objects;
+        let state = GameState::new(&rules, &setup, 7).unwrap();
+        let book = state.book_spells(&rules, RED, HERO).unwrap();
+        book.iter().map(|s| s.damage).collect::<Vec<_>>()
+    };
+    assert_eq!(damage(4, Vec::new()), [Some(50), None]);
+    // Power 0 counts as 1; 99, the most the book reads, as itself.
+    assert_eq!(damage(0, Vec::new())[0], Some(20));
+    assert_eq!(damage(99, Vec::new())[0], Some(1000));
+    // Magic Plains: air at Expert, its effect 30.
+    let plains = ground(&rules, "t:plains_ground", Pos::new(0, 0, 0));
+    assert_eq!(damage(4, vec![plains])[0], Some(70));
 }
 
 /// `state`'s book of red's hero 0 ([`GameState::book_spells`]): each spell with its mastery and

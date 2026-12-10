@@ -23,6 +23,15 @@ then the values and answers) and confirm the seam with the user. **Depends on:**
 
 ## Inbox
 
+- 2026-12-10 (`map-client-sub1`, E24 M6 T5c1, `map-client/e24-m6-t5c1`, `cross-lane`, the
+  user's choice of the engine's damage at the task's start; **changed in your crate, for your
+  review; nothing to build**): `h3_game::GameState::book_spells` gives `h3_game::BookSpell` (the
+  spell, its mastery and cost as before, and `damage`: for a spell with a damage effect the
+  hero's power held to 1-99 × the power factor + the effect at the mastery, after the hero's
+  Sorcery and Orbs with no target, `h3_battle::caster_damage`; GAM-SPL-002 amended, the original's
+  `spell_book_text` 0x59BAA0). `tests/casts.rs`' cast ruleset's gust is a damage spell now (no
+  other test reads its battle row); its new test.
+
 - 2026-12-10 (the town lane, E09 T87, `town/e09-t87`, `cross-lane` with the user's consent;
   **for information**): in your paths: `h3-map`'s map import **v38** (`lib.rs`; the RoE Conflux
   start narrowed in the town lane's `import/town.rs`, design note `E09-design.md` §163) with every

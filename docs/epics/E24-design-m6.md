@@ -1494,3 +1494,55 @@ plays it (`crate::meeting`'s host), through the session. No engine change.
   `master` at E24 M8 T5b1: run to run).
 - **Left:** a meeting with an ally's hero not played (its screen recorded, §6.19; the reads take
   it: `hot_seat`'s test).
+
+## 6.21 The spell book on the map, drawn with its boxes (M6 T5c1, read 2026-12-10)
+
+T5c cut in two by the user at its start (2026-12-10; three offered): **T5c1** the book on the map
+drawn as it opens from both buttons, its turns, hover lines and keys, its boxes and its right
+button's boxes, all recorded and compared; **T5c2** the book in play through the `Host` seam's
+`GameQuery::Book` (the cast button and C, the hero screen's Spell Book; `MCL-STUB-104` lifted).
+The damage line of a damage spell's text: **the engine's** (the user's choice over the client's or
+a stub): `GameAnswer::Book`'s `BookSpell::damage`, protocol v137 (`cross-lane`: `h3-battle`'s
+`caster_damage`, `h3-game`'s `BookSpell`, `h3-protocol`; GAM-SPL-002). Read: `spell_book_proc`
+0x59D040's presses and right button, `spell_book_dialog` 0x59BDF0's opening by kind (0x59C7A4 to
+0x59C8A0), `spell_book_text` 0x59BAA0's damage (0x59BCB3 to 0x59BD3E), the hero screen's Spell
+Book (`hero_screen_proc` 0x4DDE59 to 0x4DDE9D); the cast button's opening was read at M4 T2d3
+(§5.8 of `E24-design.md`), the book's dialog, page, keys and moves at E17 M5 T3a (`E17-design.md`
+§7.17, `h3_ui::book` since T5a).
+
+- **Two kinds on the map.** The cast button (`adventure_cast_open` 0x41C2F0, command 8 or C's key
+  up) opens the book with the selected hero, no other hero, **kind 1** and the hero's ground
+  (`hero_tile_spell_field`), modal, its answer cast (T5d, T5e). The hero screen's Spell Book (worn
+  position 17's left press, `hero_screen_proc` 0x4DDE76) opens it with the screen's hero, no other
+  hero, **kind 2** and that hero's ground, modal over the hero screen, its answer ignored: the
+  book from the hero screen never casts. The battle's is kind 0 (E17).
+- **The opening by kind** (0x59C7A4; the memory 0x684B40 to 0x684B48: the page, the remembered
+  bookmark 0 combat or 1 adventure, the hero, which a new hero resets to −1, and the tab
+  0x6A34F4): kinds 0 and 1 take their own bookmark (combat, adventure); when it is the remembered
+  one, with the remembered tab and page, else all schools (tab 15, `SpelTab.def` frame 4) at page
+  0, and remember it. Kind 2 takes the remembered bookmark with its tab and page; a new hero's (−1)
+  the adventure bookmark, all schools, page 0, remembered as adventure. A bookmark's press or key
+  remembers it (0x59D5D4: combat 0; adventure 1). So the hero screen's book shows the combat
+  bookmark again after the battle's or a turn to it, the cast button's never.
+- **The page and the rest** read no kind (`spell_book_page` 0x59C9A0 reads only the bookmark +0x74
+  and the ground +0x6C and other hero +0x68 for the masteries and costs): the dialog, the shadow,
+  the ribbons, the greyed spells above the mana, the corners, the tabs, the status line's hints
+  and the keys are the battle's (§7.17 of `E17-design.md`), with the map's ground and no other hero.
+- **A left press on a place** (0x59D3E3): with the kind's own bookmark (kind 1 and the adventure
+  bookmark; kind 0 and the combat one) the cost test: `hero_spell_cost` with no other hero and the
+  ground at most the hero's mana returns the spell (the book closes; T5d), else **GENRLTXT 207**
+  formatted with the cost and the mana (`%d` twice) in an OK box (type 1) without a picture. Any
+  other press (the cast button's book on the combat bookmark; **every** press of the hero screen's
+  book) shows the spell's **whole text** (`spell_book_text` without the hint flag) in an **OK box**
+  (type 1) **with the spell's picture** (component 9, `spellscr.def`, the frame the spell).
+- **The right button** (flag 0x200 of the message's +0xC, its type 0xC or 0xE; 0x59D076): over a
+  place the same text and picture in a **held box** (type 4, no buttons, gone at the release);
+  over the corners (234, 235), the bookmarks (232, 231), the tabs (226 to 230), the points (233)
+  and the close (0x7801) their `spell_book_hints` 0x6A52D0 record's **second** text (`Help.txt`
+  records 450 to 460's long text) in a held box without a picture; nothing elsewhere. Both kinds.
+- **The spell's whole text** (`spell_book_text`, the hero given): its description at the hero's
+  mastery on the ground (SPTRAITS' column by mastery, the record's +0x78 + 4m); for a spell with
+  the damage flag 0x200 (15 to 26, 57, 77) GENRLTXT 344 formatted with the damage appended:
+  `hero_spell_damage_bonus` 0x4E5760 (no stack) of `power × factor (+0x30) + effect[mastery]
+  (+0x34)`, the power the hero's +0x478 as a signed byte held to 99 and to at least 1: the engine's
+  `BookSpell::damage` (GAM-SPL-002, v137).

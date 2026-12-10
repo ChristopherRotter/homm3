@@ -534,7 +534,11 @@ pub mod wire;
 /// (ADV-QST-011), `GameObservation::quests` (`wire::game::QuestLogEntry`), told after a command by
 /// `ServerMessage::GameQuests` whenever it is not what the player was last told (another player's
 /// completion removes a quest from it with no event); its own, never another player's.
-pub const PROTOCOL_VERSION: u32 = 136;
+/// v137 (E24 M6 T5c1, the map client lane's sub-lane 1, `cross-lane`; GAM-SPL-002, the user's
+/// choice of the engine's damage over the client's): `BookSpell::damage`, a damage spell's damage
+/// as the book's description names it (`h3_game::BookSpell::damage`: the hero's power held to
+/// 1-99 × the power factor + the effect at the mastery, after its Sorcery and Orbs, no target).
+pub const PROTOCOL_VERSION: u32 = 137;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

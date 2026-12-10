@@ -607,6 +607,59 @@ fn the_casters_products_are_stored_as_singles_with_quirk_q0005() {
     assert_eq!(caster("t:faithful"), 9994);
 }
 
+// covers: BAT-MAG-004
+#[test]
+fn the_casters_damage_without_a_target_takes_sorcery_and_the_best_orb_alone() {
+    // E24 M6 T5c1 (the map's spell book, `crate::caster_damage`): × (1 + the best Orb among the
+    // spell's schools) × (1 + Sorcery), rounded down once; a single spell's bonus and a
+    // specialty need a stack, so they are left out, as the original's 0x4E5760 given none.
+    for profile in ["t:faithful", "t:single"] {
+        let r = ruleset_with(profile, |_| {});
+        let mut h = mage(&r, &[]);
+        let bolt = spell(&r, "bolt");
+        h.effects = vec![
+            BattleEffect::SpellDamage {
+                scope: SpellScope::School(SchoolId::from_raw(1)),
+                rate: Rate::bp(2000),
+            },
+            BattleEffect::SpellDamage {
+                scope: SpellScope::School(SchoolId::from_raw(0)),
+                rate: Rate::bp(5000),
+            },
+            BattleEffect::SpellDamage {
+                scope: SpellScope::All,
+                rate: Rate::bp(2500),
+            },
+            BattleEffect::SpellDamage {
+                scope: SpellScope::Spell(bolt),
+                rate: Rate::bp(5000),
+            },
+            BattleEffect::SpellSpecialty {
+                spell: bolt,
+                bp_per_level: 300,
+                level: 20,
+            },
+        ];
+        // 100 × 1.5 × 1.25 = 187.5: the air bolt and the air-and-fire smite take the air Orb.
+        assert_eq!(crate::caster_damage(&r, &h, bolt, 100), Some(187));
+        assert_eq!(
+            crate::caster_damage(&r, &h, spell(&r, "smite"), 100),
+            Some(187)
+        );
+        // The fire ward takes the fire Orb's 20 %: 100 × 1.2 × 1.25 = 150.
+        assert_eq!(
+            crate::caster_damage(&r, &h, spell(&r, "ward"), 100),
+            Some(150)
+        );
+        // No bonuses: the value as it is; a spell the ruleset lacks: none.
+        assert_eq!(crate::caster_damage(&r, &hero(&r), bolt, 100), Some(100));
+        assert_eq!(
+            crate::caster_damage(&r, &h, SpellId::from_raw(999), 100),
+            None
+        );
+    }
+}
+
 /// A battle of ten `fixed` each in `profile`; the attacker's hero has the bolt at power 255
 /// (2 560) and gains `all` for every spell and `school` for the bolt's school.
 fn bolt_caster(profile: &str, all: Rate, school: Rate) -> (BattleRuleset, BattleState) {

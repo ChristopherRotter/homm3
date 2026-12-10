@@ -208,6 +208,26 @@ impl SpellBonuses {
         Some(out)
     }
 
+    /// The bonuses of `hero`'s effects to every spell (Sorcery) and to whole schools (the Orbs):
+    /// [`Self::of`]'s `all` and `school` alone, the ones [`untargeted_bonus`] reads, which never
+    /// overflow (E24 M6 T5c1, [`caster_damage`]).
+    fn rates_of(hero: &BattleHero) -> Self {
+        let mut out = Self::default();
+        for effect in &hero.effects {
+            if let BattleEffect::SpellDamage { scope, rate } = *effect {
+                match scope {
+                    SpellScope::All => out.all = add_rates(out.all, rate),
+                    SpellScope::School(l) => {
+                        let i = l.index().min(MAX_SPELL_SCHOOLS - 1);
+                        out.school[i] = add_rates(out.school[i], rate);
+                    }
+                    SpellScope::Spell(_) => {}
+                }
+            }
+        }
+        out
+    }
+
     /// Whether a spell specialty is among them (BAT-MAG-020).
     pub(crate) fn has_specialty(&self) -> bool {
         self.spells.iter().any(|b| b.per_level_bp > 0)
@@ -1990,6 +2010,26 @@ pub(crate) fn untargeted_bonus(
             u64::try_from(p / (one * one)).unwrap_or(u64::MAX)
         })
     }
+}
+
+/// The value `value` of `spell` after the bonuses of its caster's hero `hero` without a target
+/// stack (BAT-MAG-004's caster stage as the original's 0x4E5760 runs it given no stack:
+/// [`untargeted_bonus`] of the hero's Sorcery and best Orb among the spell's schools; no single
+/// spell's or specialist's bonus, which need a stack), for a projection outside a battle: the
+/// adventure map's spell book names a damage spell's damage so (`h3_game`'s book, GAM-SPL-002;
+/// E24 M6 T5c1, the original's `spell_book_text` 0x59BAA0). `None` for a spell the ruleset does
+/// not know. Saturates.
+// rule: BAT-MAG-004
+#[must_use]
+pub fn caster_damage(
+    ruleset: &BattleRuleset,
+    hero: &BattleHero,
+    spell: SpellId,
+    value: u64,
+) -> Option<u64> {
+    let spell = ruleset.spell(spell)?;
+    let rates = SpellBonuses::rates_of(hero);
+    Some(untargeted_bonus(ruleset, spell, &rates, value))
 }
 
 /// A hero's specialty in a spell, for its casts or effects on one stack (BAT-MAG-020; the

@@ -74,7 +74,7 @@ pub use legal::{LegalCommands, MAX_LEGAL_COMMANDS, legal_commands};
 pub use magic::{
     CastTarget, CastTargets, Defences, MAX_CAST_TARGETS, MAX_OPENING_SPELLS, MAX_SPELL_BONUSES,
     Masteries, Opening, SpellBonus, SpellBonuses, SpellSet, cast_targets, castable_spells,
-    second_targets,
+    caster_damage, second_targets,
 };
 pub use morale::{Bearer, Expiry, MODIFIER_CAPACITY, Modifiers, Stat};
 pub use movement::{SeenReach, reach_seen_by};

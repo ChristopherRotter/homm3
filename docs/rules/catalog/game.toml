@@ -1726,7 +1726,7 @@ id       = "GAM-SPL-002"
 title    = "A hero's spell book on the adventure map: its spells with their mastery and cost on the hero's ground"
 context  = "game"
 status   = "implemented"
-summary  = "The book of a player's hero on the map or in a garrison of its towns (E24 M6 T5b, `h3_game::GameState::book_spells`; on the wire `GameQuery::Book`, answered by `GameAnswer::Book`, protocol v135, the user's choice of a query asked as the book opens over a hero fact kept per command): the hero's available spells (HER-SPL-002: learned, a worn scroll's, an artifact's grant), combat and adventure spells alike, in spell order, each with the hero's mastery of it on the ground under the hero (HER-SPL-003: a special ground's `expert_schools` at Expert) and its spell points there (HER-SPL-008), as a cast takes them (`h3_heroes::map_spells`, GAM-SPL-001). Asked at any time, in the player's turn or not; derived on asking, never kept. None for a hero not the asking player's there (another player's, an ally's, or one not in the game): the answer shows only what the player's own view of its hero already implies."
+summary  = "The book of a player's hero on the map or in a garrison of its towns (E24 M6 T5b, `h3_game::GameState::book_spells`; on the wire `GameQuery::Book`, answered by `GameAnswer::Book`, protocol v135, the user's choice of a query asked as the book opens over a hero fact kept per command): the hero's available spells (HER-SPL-002: learned, a worn scroll's, an artifact's grant), combat and adventure spells alike, in spell order, each with the hero's mastery of it on the ground under the hero (HER-SPL-003: a special ground's `expert_schools` at Expert) and its spell points there (HER-SPL-008), as a cast takes them (`h3_heroes::map_spells`, GAM-SPL-001). Asked at any time, in the player's turn or not; derived on asking, never kept. None for a hero not the asking player's there (another player's, an ally's, or one not in the game): the answer shows only what the player's own view of its hero already implies. Since E24 M6 T5c1 (protocol v137, `BookSpell::damage`; the user's choice of the engine's damage over the client's) a spell with a damage effect (the original's flag 0x200) names the damage its description in the book shows (the original appends GENRLTXT 344 with it for the hero): the hero's power held to 1-99 as the book reads it (+0x478, a signed byte) × the spell's power factor + its effect at the hero's mastery on that ground (BAT-MAG-004's value), after the hero's Sorcery and the best Orb among the spell's schools with no target stack (BAT-MAG-004's caster stage as 0x4E5760 runs it given none: `h3_battle::caster_damage`), rounded down; none for any other spell."
 numeric  = "integer"
 
   [[rule.source]]
@@ -1737,6 +1737,11 @@ numeric  = "integer"
   [[rule.source]]
   kind       = "design"
   ref        = "E24 M6 T0 (the hero's facts from the engine, the user's consent) and T5b (the user, 2026-12-10: a query at the book's opening, since the costs follow the ground under the hero, which the session's facts cache does not hold); docs/epics/E24-log-m6.md, M6 T5b"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (docs/exe/map.toml; E24 M6 T5c1): spell_book_text 0x59BAA0 with a hero and not for the status line (0x59BCB3): a spell with flag 0x200 (+0xC) appends GENRLTXT 344 formatted with hero_spell_damage_bonus 0x4E5760 (the spell, power x factor + effect[mastery], no stack), the power the hero's +0x478 read as a signed byte held to 99 and to 1 (0x59BCCA to 0x59BCE2), the factor +0x30, the effect +0x34 at hero_spell_mastery with the dialog's ground"
+  confidence = "high"
   confidence = "high"
   note       = "Regression tests: crates/h3-game/src/tests/casts.rs (the book on ordinary ground and on Magic Plains, another's hero, a garrison hero); crates/h3-protocol/src/tests/game_query.rs (the answer the engine's over the golden replays)."
 

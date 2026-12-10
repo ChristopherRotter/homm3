@@ -165,7 +165,7 @@ pub use setup::{
     GameSetupError, Handicap, HeroArmy, HeroArtifactsSetup, HeroDetailsSetup, PlayerSetup,
     TimedEventSetup,
 };
-pub use state::{GameState, MonthKind, OpenBattle};
+pub use state::{BookSpell, GameState, MonthKind, OpenBattle};
 pub use system::SystemCommand;
 pub use town::hire::{HiredPart, TavernError};
 pub use town::offer::TownOffer;

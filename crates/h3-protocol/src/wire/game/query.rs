@@ -127,8 +127,9 @@ pub enum GameAnswer {
 }
 
 /// A spell in a hero's book as the book shows it on the map (E24 M6 T5b, v135; GAM-SPL-002;
-/// `h3_heroes::MapSpell`): combat and adventure spells alike, each with the hero's mastery of it
-/// and its cost on the ground under the hero, as a cast takes them.
+/// `h3_game::BookSpell`): combat and adventure spells alike, each with the hero's mastery of it
+/// and its cost on the ground under the hero, as a cast takes them; since v137 (E24 M6 T5c1) a
+/// damage spell with the damage its description names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BookSpell {
@@ -139,6 +140,10 @@ pub struct BookSpell {
     pub mastery: u8,
     /// Its spell points there (HER-SPL-008).
     pub cost: u16,
+    /// For a damage spell, the damage the book's description names (v137): the hero's power
+    /// held to 1-99 × the spell's power factor + its effect at the mastery, after the hero's
+    /// Sorcery and Orbs, no target; `None` for any other spell.
+    pub damage: Option<u32>,
 }
 
 /// A player's puzzle map as the player sees it (E09 T81b1, v125; TWN-PUZ-001, -002, TWN-VEW-007;

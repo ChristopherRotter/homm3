@@ -8,6 +8,13 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-10 (`map-client-sub1`, E24 M6 T5c1, `map-client/e24-m6-t5c1`, `cross-lane`, the
+  user's choice of the engine's damage at the task's start; **changed in your crate, for your
+  review; nothing to build**): protocol **v137**: `wire::game::BookSpell::damage: Option<u32>`, a
+  damage spell's damage as the book's description names it (`h3_game::BookSpell::damage`,
+  GAM-SPL-002); `map::game::book_spell` takes `h3_game::BookSpell`. Tests: `game_query.rs`' (the
+  handle and the damage), `wire.rs`' round trip.
+
 - 2026-12-10 (the adventure lane, E12 T17, `adventure/e12-t17`, `cross-lane` by E12 decision
   50, the user's consent; **changed in your crate, for your review; nothing to build**): protocol
   **v136** (E24 M6 T5b took v135): the viewer's quest log (ADV-QST-011), `GameObservation::quests`
