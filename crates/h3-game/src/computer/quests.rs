@@ -9,7 +9,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_adventure::{Mission, QuestSetup, QuestVisitor};
+use h3_adventure::{MapObject, Mission, QuestSetup, QuestVisitor};
 use h3_heroes::ArtifactInstance;
 
 use super::armies;
@@ -49,9 +49,7 @@ pub(super) fn price(asked: Asked<'_, '_>, quest: &QuestSetup) -> i32 {
         Mission::Resources(amounts) => {
             let mut costs = vec![0_i32; rules.core().resources().len()];
             for &(resource, amount) in amounts {
-                if let Some(cost) = costs.get_mut(resource.index()) {
-                    *cost = word(amount);
-                }
+                (costs.get_mut(resource.index()).into_iter()).for_each(|cost| *cost = word(amount));
             }
             armies::weighted_cost(asked.hero.weights, &costs)
         }
@@ -74,8 +72,10 @@ pub(super) fn price(asked: Asked<'_, '_>, quest: &QuestSetup) -> i32 {
 pub(super) fn guard(asked: Asked<'_, '_>, index: usize) -> Option<i32> {
     let state = asked.state();
     let adventure = state.adventure();
-    let quest = adventure.map().objects().get(index)?.quest()?;
-    let held = adventure.quest(index).filter(|held| held.held)?;
+    let (quest, held) = (adventure.map().objects().get(index))
+        .and_then(MapObject::quest)
+        .zip(adventure.quest(index))
+        .filter(|(_, held)| held.held)?;
     if quest.expired(state.day()) {
         return None;
     }

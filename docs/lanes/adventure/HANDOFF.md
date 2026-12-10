@@ -22,7 +22,7 @@ Moved to `TRAPS.md`: forks without deep copies, RNG seeds server-only, template 
 
 ### 2026-12-10 — E12 T18a, the search's Quest Guard case
 
-Baseline: CI green on `master` d4e200b (#1615; the setup's baseline stopped once it was known). Staged at the start: the four LODs, both executables, the DLLs, both `.snd`, the videos, `maps.tar`, `extracted.tar`, 40 MP3s. The user: T18 cut, the search first (decision 54). Code in `h3-adventure` (`search.rs`, `search/through.rs`, `state/quests.rs`) and `h3-game`'s `computer` (`quests.rs` new, `plan/reach.rs`, `answer.rs`; `cross-lane`); measured on `computer-turns-towns-36` (+0.023 %). No version or replay moved. In progress: the scoped verify, then the pull request.
+Baseline: CI green on `master` d4e200b (#1615; the setup's baseline stopped once it was known). Staged at the start: the four LODs, both executables, the DLLs, both `.snd`, the videos, `maps.tar`, `extracted.tar`, 40 MP3s. The user: T18 cut, the search first (decision 54). Code in `h3-adventure` (`search.rs`, `search/through.rs`, `state/quests.rs`) and `h3-game`'s `computer` (`quests.rs` new, `plan/reach.rs`, `answer.rs`; `cross-lane`); measured on `computer-turns-towns-36` (+0.023 %). No version or replay moved. Scoped verify with original data: all pass but `check-lane` (by design), coverage at `master`'s 51 and `h3-map`'s `every_step_keeps_the_commands_invariants`, whose seed fails on `master` too (the inbox, beside the other latent one).
 
 ### 2026-12-10 — E12 T17, the quest log and the views
 

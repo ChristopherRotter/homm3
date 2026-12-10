@@ -265,7 +265,13 @@ map import is v39 now: the town lane's E09 T87 took v38).
   Reproduce: append `cc aac79f7c0d05e1a335a1e98ab62d4ef9446dc7cfe658d71fb523407d23beb5db` to
   `crates/h3-map/proptest-regressions/tests/view.txt` and run the test (`--profile fast-test`, 23
   s); commit the line only with the fix (CI replays it). If the cause is the town lane's, move
-  this to its inbox.
+  this to its inbox. **A second one** (E12 T18a's scoped verify, 2026-12-10): `h3-map`'s property
+  `every_step_keeps_the_commands_invariants` (`tests/play.rs`, the macro at line 15119), `HeroId(17)
+  jumped from Pos { x: 3, y: 8, level: 1 }, no teleporter`: an AB map of side 10, two levels; the
+  same seed fails identically on `master` d4e200b (T18a not in it). The same suspect (a jump the
+  oracle does not know: Town Portal, E09 T78, or the town lane's later relocations). Reproduce:
+  `cc 755f43bd8e4d90a587ed785044894c594feb109a70f66f4fedce9220a8ce6e25` in
+  `crates/h3-map/proptest-regressions/tests/play.txt` (45 s at `--profile fast-test`).
 
 - 2026-12-07 (the ai lane, E31 T5a, `ai/e31-t5a`; **for you to build, untracked until now**; the
   user's call, AI-Q61): **the computer's kind and its movement bonus.** `new_game_heroes`

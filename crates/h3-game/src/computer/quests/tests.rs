@@ -11,7 +11,7 @@ use h3_heroes::ArtifactInstance;
 
 use super::*;
 use crate::computer::objects::tests::{Case, RING, game, object, play, rules, walk};
-use crate::{GameRuleset, GameState};
+use crate::{Answer, Consent, GameCommand, GameRuleset, GameState};
 
 const RED: PlayerId = PlayerId::new(0);
 const IMP: CreatureTypeId = CreatureTypeId::from_raw(0);
@@ -121,6 +121,16 @@ fn a_quest_guard_passes_unvisited_for_nothing_visited_by_its_check_and_price() {
     let mut low = guarded(&rules, Some(quest(Mission::Level(1))));
     play(&mut low, &rules, walk(&[AT]));
     assert_eq!(passage(&low, &rules), Some(0));
+    // Completed, the guard holds no quest (and is gone); an index past the map's objects none.
+    play(
+        &mut low,
+        &rules,
+        GameCommand::Answer(Answer::Offer(Consent::Accept)),
+    );
+    assert!(!low.adventure().quest(0).unwrap().held);
+    assert_eq!(passage(&low, &rules), None);
+    let past = Case::new(&low, &rules).ask(|asking| guard(asking.asked, 1));
+    assert_eq!(past, None);
     // A resources mission: the player's gold checked, the weighted cost the price.
     let gold = guarded(&rules, None).treasury(RED).unwrap()[GOLD.index()];
     let resources = |amount: u32| {

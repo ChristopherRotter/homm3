@@ -947,3 +947,10 @@ the costliest creatures, or a resources mission past the weighted cost's 32 bits
 raises the key past the guard, so the search re-expands through the guard about 1 300 times on the
 test's corridor before it settles (the node's 16-bit cost wraps); the original's arithmetic, ported
 as read. No replay, bot report, state hash or engine version moved.
+
+**Scoped verify** (adventure, with the original data): every step passes but `check-lane` (by
+design: `--cross-lane` passes), coverage at `master`'s 51 (`h3-game`'s `facts.rs`, `setup.rs`; the
+first run's three in `quests.rs`, two unreachable `?` and an `if let`'s else, closed by a combinator
+chain and two more cases) and `test`: `h3-map`'s property `every_step_keeps_the_commands_invariants`
+failed with a seed that fails identically on `master` d4e200b (a hero's jump the oracle does not
+know; the lane's inbox, beside `views_move_as_the_events_say`'s seed).
