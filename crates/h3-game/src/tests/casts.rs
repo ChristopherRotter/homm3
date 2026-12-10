@@ -946,7 +946,10 @@ fn the_casts_are_listed_last_or_queried_by_their_targets() {
 /// cost.
 fn book_of(state: &GameState, rules: &GameRuleset) -> Vec<(SpellId, u8, u16)> {
     let spells = state.book_spells(rules, RED, HERO).unwrap();
-    spells.iter().map(|s| (s.spell, s.mastery, s.cost)).collect()
+    spells
+        .iter()
+        .map(|s| (s.spell, s.mastery, s.cost))
+        .collect()
 }
 
 // covers: GAM-SPL-002, HER-SPL-002, HER-SPL-003, HER-SPL-008
