@@ -1057,6 +1057,11 @@ fn the_field_spreads_an_explored_value_over_its_box_and_an_unexplored_on_its_til
         // Past the boxes and the bound: nothing.
         assert_eq!(at(p(7, 0)), 0);
         assert_eq!(at(p(9, 9)), 0);
+        // The hero's own tile (a Grail target's) with its hero lifted: nothing under it is
+        // visited from beside, m 0 (the hero's class, shown, would give m 141 and (1, 1) whole).
+        let own = planner.field(&[candidate(p(0, 0), 3000, 0)]);
+        assert_eq!(field_at(planner, &own, p(0, 0)), 3000);
+        assert_eq!(field_at(planner, &own, p(1, 1)), 3000 * 300 / (141 + 300));
     });
 }
 
@@ -1160,6 +1165,48 @@ fn the_score_reads_the_field_the_key_the_danger_and_a_guard_then_draws() {
             assert_eq!(s, if value > 0 { 1 } else { low }, "{value}");
         }
         assert_eq!(rng, draws);
+    });
+}
+
+// covers: CPU-PLN-005
+#[test]
+fn the_hero_s_own_tile_is_scored_as_entered_its_hero_lifted() {
+    let rules = fixture::rules();
+    // The weak monster on (1, 1) guards the hero's tile (0, 0).
+    let mut weak = object(&rules, "t:monster", p(1, 1));
+    weak.monster = Some(h3_adventure::MonsterSetup {
+        creature: Some(IMP),
+        count: 4,
+        disposition: 0,
+        never_flees: false,
+        no_growth: false,
+        treasure: vec![],
+        artifact: None,
+    });
+    let state = fixture::game(&rules, vec![weak], |_| {});
+    let case = Case::new(&state, &rules);
+    Reads::of(&case).red((&state, &rules), |planner| {
+        let search = planner.search(1000, planner.asking(None)).unwrap();
+        let own = place(&search, p(0, 0));
+        assert_eq!((own.cost, own.guard), (0, None));
+        // A candidate on it (a Grail target's): no class visited from beside under the lifted
+        // hero, so its cost stays and the guard its path did not meet adds its value (the hero
+        // shown, a class visited from beside: no guard, a score of 0).
+        let (monster, cost) = case.value(p(1, 1), 500);
+        assert!(monster > 0, "{monster}");
+        let mut c = candidate(p(0, 0), 60_000, 500);
+        let mut rng = stream();
+        let none = (planner.asking(None), None);
+        let field = Field(vec![0; 144]);
+        let s = planner.score(
+            &mut c,
+            &own,
+            (&search, &field, none),
+            &mut Vec::new(),
+            &mut rng,
+        );
+        let r = 75 + i32::try_from(stream().range_inclusive(1, 25)).unwrap();
+        assert_eq!((s, c.cost), ((monster * r / 100).max(1), cost));
     });
 }
 
@@ -1332,6 +1379,12 @@ fn the_choice_takes_a_must_go_a_value_over_none_near_over_far_then_the_cost_or_t
         let beside = candidate(p(1, 1), 10, 10_000);
         let (chosen, _, _, _) = choice_of(planner, &[beside], &[(p(1, 1), 100)], none);
         assert_eq!((chosen.pos, chosen.near), (Some(p(1, 1)), true));
+        // The hero's own tile (a Grail target's, CPU-PLN-009) is not: its source is the hero's
+        // tile, but the hero stands lifted off it and nothing lies under it (AI-STUB-42).
+        let own = candidate(p(0, 0), 10, 10_000);
+        assert_eq!(place(&search, p(0, 0)).from, p(0, 0));
+        let (chosen, _, _, _) = choice_of(planner, &[own], &[(p(0, 0), 100)], none);
+        assert_eq!((chosen.pos, chosen.near), (Some(p(0, 0)), false));
         let (chosen, _, _, _) = choice_of(
             planner,
             &[near(p(1, 0))],
