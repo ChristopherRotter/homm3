@@ -3028,8 +3028,9 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   once its tools were installed (`master`'s CI the baseline), so the sweep ran alone. The user
   (AI-Q75): T5i whole, one pull request (`cross-lane`: ADR-0030 and the README are shared), with
   sub-agents used efficiently (one, for the stubs' audit, read-only beside the sweep). No code
-  changed; `master`'s #1622 merged in after the sweep adds two town flags nothing reads yet, so
-  its games stand.
+  changed. Merged in after the sweep: `master`'s #1622 (two town flags nothing reads yet) and
+  #1623 (E12 T18b, the Seer's Hut's value and answer `cross-lane`, CPU-OBJ-015; no shipped map
+  types a Seer's Hut before E12 T19, `POLICY_VERSION` still 24), so the sweep's games stand.
 - **The sweep.** `h3 ai sweep original-data/install/Maps --days 28 --profiles
   base:faithful,base:strict-fixed --difficulties 0,1,2,3,4 --threads 2 --hang-s 300` in release,
   nothing else running but the sub-agent's greps for its first five minutes: 1 600 games in one

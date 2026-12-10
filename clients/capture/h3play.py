@@ -32,6 +32,9 @@ A command file's line (`#` starts a comment to the line's end; blank lines skipp
                    button pressed and released (SDL takes no synthetic click: `mousemove
                    --window`, then a plain `mousedown`/`mouseup`, TRAPS "Driving the window")
   rclick <x> <y>   the same with the right button (E24 M7 T5d2: a fort's row's hire)
+  rdown <x> <y>    the pointer moved there, then the right button pressed and held (E24 M7 T6b4:
+                   what a right press holds open, shot before `rup`)
+  rup              the right button released
   move <x> <y>     the pointer moved there only
   key <name>       the key (xdotool's name) held 0.3 s
   wait <s>         that many seconds (a walk's steps, a box's opening, a hand-over's fade)
@@ -98,8 +101,8 @@ def display_up():
 
 
 # Each verb and its arguments' count.
-VERBS = {"click": 2, "rclick": 2, "move": 2, "key": 1, "wait": 1, "await": 4, "shot": 1,
-         "quit": 0}
+VERBS = {"click": 2, "rclick": 2, "rdown": 2, "rup": 0, "move": 2, "key": 1, "wait": 1,
+         "await": 4, "shot": 1, "quit": 0}
 
 
 def parse(line):
@@ -111,7 +114,7 @@ def parse(line):
     verb, *args = text.split()
     if VERBS.get(verb) != len(args):
         raise ValueError(f"`{text}`: the verbs are {', '.join(VERBS)} with their arguments")
-    if verb in ("click", "rclick", "move"):
+    if verb in ("click", "rclick", "rdown", "move"):
         x, y = (int(a) for a in args)
         if not (0 <= x < 800 and 0 <= y < 600):
             raise ValueError(f"`{text}`: outside the window")
@@ -140,16 +143,22 @@ def command(line, out):
         return False
     verb, args = parsed
     text = " ".join([verb, *args])
-    if verb in ("click", "rclick", "move"):
+    if verb in ("click", "rclick", "rdown", "move"):
         x, y = (int(a) for a in args)
         xdo("mousemove", "--window", window(), str(x), str(y))
         time.sleep(0.2)
-        if verb != "move":
+        if verb == "rdown":
+            xdo("mousedown", "3")
+            time.sleep(0.2)
+        elif verb != "move":
             button = "1" if verb == "click" else "3"
             xdo("mousedown", button)
             time.sleep(0.1)
             xdo("mouseup", button)
             time.sleep(0.2)
+    elif verb == "rup":
+        xdo("mouseup", "3")
+        time.sleep(0.2)
     elif verb in ("key", "quit"):
         name = args[0] if verb == "key" else "Escape"
         w = window()
