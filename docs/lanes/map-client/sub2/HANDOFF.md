@@ -47,8 +47,8 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T6c1 and T6c2's (`map-client/e24-m7-t6c1`, the map client and the
-  harness, not cross-lane); watch it until it merges. T6b4's #1626 merged.
+- **Open pull requests:** T6c1 and T6c2's **#1636** (`map-client/e24-m7-t6c1`, the map client and
+  the harness, not cross-lane); watch it until it merges. T6b4's #1626 merged.
 - **The town events' sequences** (since T6c2): `h3map.py frames --only <id> --no-check` of
   `seat-town-event`, `-many`, `-start` and `turn-town-visit` (about eight minutes each under Wine,
   nothing compiling beside: the TRAPS), `drawn = false` until T6c3.
@@ -98,7 +98,7 @@ lane HANDOFF's (three sessions).
   (design §7.45: the boxes read; the map's four entries; MCL-Q86's floor and the empty box in the
   lane's inbox). **T6c2 done** (§7.46: `TownSpec::events`, `drawn = false` for map sequences,
   four sequences recorded twice: the empty box, eight then three buildings, the visit's box
-  between). The duplicate MCL-Q308 inbox entry dropped. Tests, the scoped verify; the PR.
+  between). The duplicate MCL-Q308 inbox entry dropped. `check.sh`, the scoped verify; #1636.
 
 - **2026-12-10, M7 T6b4** (offered cut at the own column's held screens; the user took it whole).
   #1618 found merged; the originals staged from the user's machine at the start (it went offline
