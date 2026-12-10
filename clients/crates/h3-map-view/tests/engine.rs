@@ -1332,9 +1332,10 @@ fn the_hover_s_facts_of_a_start() {
         .unwrap();
     let first = [1, 5, 10, 20, 50, 100, 250, 500, 1000][usize::from(word.count_word)];
     assert_eq!(words[monster], first);
+    // E09 T88: the unnamed town's name the engine drew, by its `TownName.txt` record.
     assert_eq!(
         hover["towns"],
-        toml::from_str::<toml::Table>(r#"t = [["Brightmoor", 0], [16, 1]]"#).unwrap()["t"]
+        toml::from_str::<toml::Table>(r#"t = [["Brightmoor", 0], [22, 1]]"#).unwrap()["t"]
     );
     assert_eq!(numbers(&hover["town_list"]), [0]);
     assert_eq!(rows("hero_ids"), [vec![16, 0]]);

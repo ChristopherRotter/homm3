@@ -380,10 +380,12 @@ fn judgement_day_s_game_plays_to_day_8_and_is_the_engine_s_replay() {
     // "A game by hand"). E24 M8 T3a: moved on `master` since #1532 (the same with T3a's change
     // undone), pinned from the script's replay; E24 M6 T3c2b1: the window file's run repeated,
     // the same hash; E24 M8 T4c: moved on `master` by E12 T14a's state hash v34 (#1575), the window
-    // file's run repeated.
+    // file's run repeated. E09 T88: moved by the game state hash v49 (the towns' names drawn at
+    // the build, the setup stream's last draws: the same game), pinned from the script's replay;
+    // the window file's run not repeated (no display in the session: the map-client lane's inbox).
     assert_eq!(
         verified(&hot, &game, &rules),
-        (128, 8, 0x278e_848b_4b4d_332a)
+        (128, 8, 0x4d36_4417_c3f6_a436)
     );
     let bytes = std::fs::read(&map).unwrap();
     for k in 0..2 {

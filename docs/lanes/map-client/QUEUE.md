@@ -86,6 +86,9 @@ is that sub-lane's to take.
   town with neither (an empty name and no place), so the picks' town seed and `town_after`'s
   `picks` stay. Retire them when you like (a map's own empty name then shows empty, as the
   original). New test: `tests/engine.rs` `a_town_s_name_is_the_engine_s`. MCL-Q302 stays yours.
+  The game state hash v49 moved `script/tests.rs`' Judgement Day pin (the installation's map):
+  re-pinned from the script's replay (`0x4d36_4417_c3f6_a436`), the window file's run not repeated
+  (no display in our session): repeat it at your next session with the installation.
 
 - 2026-12-10 (the town lane, E09 T87, `town/e09-t87`, `cross-lane`; **MCL-Q308 built; nothing
   breaks**): the engine closes a town's hire after any purchase (`GameState::hire`, GAM-DEC-008

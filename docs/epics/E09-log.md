@@ -10250,7 +10250,7 @@ names' compile and refusals), `store.rs` (v6's three encodings, the pinned hash)
 name twice); `h3-game`'s `town/tests/name.rs` (two unnamed towns two names of the list, the other
 setup draws unchanged against a part without lists, every viewer the same text and place, a map's
 "Haven" kept and the other town the same draw's); `h3-protocol`'s round trip (a listed town);
-`h3-map-view`'s `a_town_s_name_is_the_engine_s`.
+`h3-map-view`'s `a_town_s_name_is_the_engine_s` and `town_played.rs`' unnamed town.
 
 **Replays:** all 177 goldens re-recorded from their own commands (`h3 adventure run --script`
 with their headers' options): only `town_ruleset_hash` (0xca0b024e141ea669),
@@ -10260,6 +10260,30 @@ all passes. The bot reports regenerated: nothing moved.
 **Docs:** TWN-NAM-001 (a new family, `implemented`), `TWN-QUIRK-37`'s entry, MCL-Q67 marked built,
 the queue (T88 out; MCL-Q67's note archived), notes in the map-client, server, adventure, battle
 and hota lanes' inboxes, the HANDOFF.
+
+**Other lanes' pins moved by the state hash:** `h3-server`'s `tests/record.rs` (`army-dialog-s1`'s
+checkpoint and final hash); the map client's Judgement Day game (`script/tests.rs`, the
+installation's map: re-pinned from the script's replay, the window file's run not repeated, no
+display here: its inbox) and two expectations of the engine's drawn names
+(`the_hover_s_facts_of_a_start`, `a_games_towns_as_the_screen_shows_them`: the rows 22, 83 and 25
+where the client's undrawn pick gave its faction's first). The hygiene property
+(`a_viewer_learns_nothing_it_cannot_see`, `h3-map`'s, the adventure lane's) failed in the first
+verify: an unnamed town's name is a public draw of the seed, which the other game moves; its map
+now names every town (`named`, called by `guildless`; the town lane's TRAPS entry).
+
+**Checks:** the scoped verify with the original data (`--scope town`): fmt, clippy, check-arch,
+check-rules, check-stubs, check-docs, check-exe-map, clients-lock, determinism, bench-check (no
+workload outside its gate), doc-drift and original-data pass; `test` failed on the hygiene
+property, passed after the fix (`--only test`); `check-lane` fails by design (`cross-lane`:
+adventure 181, battle 6, map-client 5, server 5, town 28, common 7; `check-lane --cross-lane`
+ok); `coverage` reports the same 51 regions as T87 (`h3-game`'s `facts.rs` and `setup.rs` 953,
+other lanes' code outside the town scope), none of T88's. Apart: `cargo test` of `h3-protocol`,
+`h3-harvest`, `h3-server`, `h3-files`, `h3-sim` and `h3-cli`; `cargo check --workspace
+--all-targets`; `clients/scripts/check.sh` (fmt, clippy, tests, deny pass; its coverage found the
+town screen's fallback to the client's pick unexercised: `town_played.rs` gained the case, then
+`cargo llvm-cov -p h3-map-view` covers `town/played.rs`, `status.rs`, `engine/hover.rs` and
+`engine/panels.rs` whole); `h3 adventure verify` of all 177 goldens; the bot reports (nothing
+moved).
 
 **Versions:** town part v13, town state hash v6, game state hash v49, protocol v137. Ids:
 `TWN-QUIRK-37` entered; the rest as T87 left them.
