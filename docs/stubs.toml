@@ -289,13 +289,6 @@ epic   = "E16"
 # reason = "The window's battles over the wire (E24 M8 T5a, design-m8 section 8.19; the user at T5's start: T6's, a stub meanwhile): a battle of the seat's in `h3-map-view connect --window` is hosted as the hot seat's (`Seats::battle`, `serve`), the battle client's queries answered by a round trip each, Auto Combat refused (MCL-STUB-31); not tried. Lifted by E24 M8 T6 (battles over the wire: a seat's, two humans')"
 # epic   = "E24"
 
-# MCL-STUB-35, a comment for the same reason; its markers `// stub: MCL-STUB-35` are in the code.
-# [[stub]]
-# id     = "MCL-STUB-35"
-# where  = "clients/crates/h3-map-view/src/timeline.rs::Loop::wait_click"
-# reason = "The town screen on another player's turn (E24 M8 T5b2c1, design-m8 section 8.24; narrowed by T5b2c3a, which opens the hero screen then, section 8.26): in a server's view the clicks that open it on such a turn (the selected town on the map, the town list's selected slot again) do nothing; its controls' gates on such a turn are read in section 8.25. Lifted by E24 M8 T5b2c3b (the town screen opened on another's turn, gated as read)"
-# epic   = "E24"
-
 # --- map-client-sub1, E24 M6 (MCL-STUB-100 to -199; docs/08-work-process.md, "Sub-lanes") ---
 # The sub-lane's stubs below this line, counted from MCL-STUB-100.
 

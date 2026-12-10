@@ -426,10 +426,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   walker back (`lifted`), asks its reach or builds the status window from the selection
   (`choose`): it reads the viewer's hero through `Loop::own_hero_at`, and the four buttons go
   through `WAITING_OFF` (the kingdom's `panels::disabled` knows none of them). A screen hosted
-  on such a turn (E24 M8 T5b2c3a, design-m8 §8.26) closes with no `Closing::after`: the close's
-  whole update (`Loop::town_after`) rebuilds the lists from it and asks the selection's status
-  window; and its ask carries the turn (`HeroAsked::waiting`), since the window opens it later,
-  when the turn may have changed.
+  on such a turn (E24 M8 T5b2c3a, design-m8 §8.26; the town screen's T5b2c3b, §8.27) closes with
+  no `Closing::after` and no `select`: the close's whole update (`Loop::town_after`) rebuilds the
+  lists from it and asks the selection's status window; its ask carries the turn
+  (`HeroAsked::waiting`, `TownAsked::waiting`), since the window opens it later, when the turn may
+  have changed; and it sends no command (a server refuses one off its player's turn: the town
+  screen's `Open`, a hire's `Recruit`, whose dialog is then laid out from the view, `played::hire`).
 - **A hot seat's record start holds only the heroes in sight** (M5 T6c): play counts a hot seat's
   humans from the situation's hero owners too, and the record player takes a hot seat's start,
   turns and computer walks from the recording when its live part hands the seat over

@@ -467,7 +467,9 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   runs, a kept message closing it; MCL-Q103 (a), Q104 (b); design §8.25; the log's "M8 T5b2c2"). T5b2c3 cut in three by the user (2026-12-10: c3a the hero
   screen, c3b the town screen, c3c a kept message closing a screen): **T5b2c3a done** 2026-12-10
   (the hero screen asked on another's turn, its changes disabled; design §8.26; the log's "M8
-  T5b2c3a"); **next T5b2c3b**.
+  T5b2c3a"); **T5b2c3b done** 2026-12-11 (kept whole by the user; the town screen asked on
+  another's turn, its changes disabled, a hire read-only from the view; MCL-Q105; design §8.27;
+  the log's "M8 T5b2c3b"); **next T5b2c3c**.
 
 ### The parallel plan (the user, 2026-12-04)
 
