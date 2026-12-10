@@ -1108,6 +1108,31 @@ a purchase as the original (the town lane's, `cross-lane`: the env's legal answe
 **Decided by the town lane** (E09 T86, `TWN-Q52`, decision 328): (b), added to increment 9; built at
 E09 T87.
 
+#### MCL-Q309 — The Thieves' Guild's best hero told by its type alone (E24 M7 T6b1, a fact)
+
+The original shows a column's best hero by the hero's own small portrait (`thieves_guild_fill`:
+the hero table's name of the hero's portrait +0x34, a placed hero's or a prisoner's map portrait
+where the map gives one) and its hover names it (+0x23, the map's own name; design-m7 §7.41). The
+engine's guild (`GuildHero`, protocol v74) tells the hero's type and skills only, so a hero the map
+renames or repaints shows its type's portrait and name, which `GameObservation::hero_looks` cannot
+fix without knowing which hero it is. Options: (a) the client shows the type's look (the map's
+looks by type, `HeroLooks::types`, applied; a placed hero's own missed); (b) the engine tells the
+hero (its id in `GuildHero`, the client reading its look from `hero_looks.heroes`: what the
+original shows every viewer anyway) — the town lane's, protocol +1, `cross-lane`. **To build (a)**
+meanwhile (T6b3, T6b4). **Recommended (b)**. Blocks nothing; noted in the town lane's inbox.
+
+#### MCL-Q310 — The Thieves' Guild's tactic line (E24 M7 T6b1, a fact)
+
+From level 3 the original shows each column's tactic, ArrayTxt 169 to 172 by the player's ai_type
+(+0x34: Warrior, Builder or Explorer for a computer, drawn at the new game; Human for a human) at
+(251 + 66 c, 452) (design-m7 §7.41). The engine tells none (`TWN-STUB-18`, lifted with E13's
+computer play). Options: (a) the client shows "Human" for a player the view marks human
+(`Player::human`, public) and leaves a computer's line empty until the engine tells it; (b) every
+line empty until then; (c) the engine tells the tactic now (a human's and a stand-in for the
+computer's) — the town lane's, protocol +1, `cross-lane`. **To build (a)** meanwhile (T6b3, T6b4).
+**Recommended (a)** until `TWN-STUB-18` is lifted, then the engine's. Blocks nothing; noted in the
+town lane's inbox.
+
 ### RMG lane (`RMG-Q<n>`)
 
 (no open questions)

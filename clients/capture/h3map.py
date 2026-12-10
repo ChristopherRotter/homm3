@@ -118,6 +118,16 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       town's sets and day's mark, the resources, the hovers' texts as labels) kept as
       map/town/kept/hall-<id>.toml when as recorded or new; exit 1 if any changed, is new or
       failed. <dir> defaults to clients/out/hall.
+  h3map.py thieves [--only <id>] [--out <dir>] [--keep]
+      the Thieves' Guild's window as stills (E24 M7 T6b2; clients/map/town/thieves.toml; the
+      runbook's "The Thieves' Guild's stills"): each staged with its seed, the window opened from
+      the Den of Thieves (Red's one hero's step onto it, the Den's box closed) or a town's Tavern
+      (its tavern dialog's button), the clock frozen; the guild read as it shows, the `hovers`
+      read, a `press` (`right` held) and what it opened, the pointer at `pointer` (else the
+      park), the screen dumped and its digest against the entry's, the live part (the guild, the
+      players, the window's items, the press's box or dialog) kept as
+      map/town/kept/thieves-<id>.toml when as recorded or new; exit 1 if any changed, is new or
+      failed. <dir> defaults to clients/out/thieves.
   h3map.py creature [--only <id>] [--out <dir>] [--record] [--drawn]
       the map's creature dialog over the original's hero screen (E24 M6 T1b1;
       clients/map/creature/set.toml; the runbook's "The creature dialog"): each recording's
@@ -3397,6 +3407,244 @@ def run_window(rest, kind):
     return 1 if changed else 0
 
 
+
+# E24 M7 T6b2 (docs/epics/E24-design-m7.md §7.41, §7.42): the Thieves' Guild's window as stills,
+# opened from the map's Den of Thieves (`opens = "den"`: Red's one hero stepped onto it by an arrow
+# key, `step`, ADVEVENT 142's box closed by Enter: the window at 99) or from a town's Tavern
+# (`opens = "tavern"`: the town at `town` opened as a fort's still opens it, its Tavern clicked
+# where the hover names it and the tavern dialog's button 11: the window at Red's taverns' count).
+# `seed` the new game's (the computers' tactics are its draws). Its status item 41; its park over
+# the window's resource bar (the hover empty). Its texts labelled with the services' set
+# (JKTEXT's records, ArrayTxt's tactics and skills' descriptions, the names).
+THIEVES_SET, OUT_THIEVES = TOWN / "thieves.toml", CLIENTS / "out/thieves"
+THIEVES_STATUS, THIEVES_PARK, THIEVES_BUTTON = 41, (400, 590), 11
+# The players out of the game (game +0x1F636 by colour, a byte each: thieves_guild_fill hides
+# their columns; an absent colour is out).
+THIEVES_OUT_OF_GAME = 0x1F636
+THIEVES_OPENS = ("den", "tavern")
+# What a press over the window may open (`press_opens`): nothing (another player's column, a
+# left press), a skill's description held (`message`), the own best hero's screen held (`hero`),
+# the own best creature's dialog held (`creature`).
+THIEVES_PRESS_OPENS = ("thieves", "message", "hero", "creature")
+THIEVES_KEYS = {"id", "situation", "opens", "step", "town", "seed", "hovers", "press", "right",
+                "press_opens", "pointer", "digest"}
+
+
+def check_thieves_entry(entry):
+    """A Thieves' Guild still's mistakes refused (E24 M7 T6b2): an unknown key, `opens` neither
+    `den` nor `tavern`, a Den without its `step` (an arrow) or with a `town`, a Tavern without its
+    `town` or with a `step`, `right` or `press_opens` without `press`, a `press_opens` the window
+    cannot open, `pointer` with `right` (the held press holds the pointer), a point off the
+    screen."""
+    unknown = set(entry) - THIEVES_KEYS
+    if unknown:
+        raise ValueError(f"{entry.get('id')}: unknown keys {sorted(unknown)}")
+    opens = entry.get("opens")
+    if opens not in THIEVES_OPENS:
+        raise ValueError(f"{entry.get('id')}: `opens` is `den` or `tavern`")
+    if opens == "den" and (entry.get("step") not in ARMY_STEPS or "town" in entry):
+        raise ValueError(f"{entry['id']}: a Den takes a `step` ({', '.join(ARMY_STEPS)}), no "
+                         "`town`")
+    if opens == "tavern" and ("town" not in entry or "step" in entry):
+        raise ValueError(f"{entry['id']}: a Tavern takes its `town`, no `step`")
+    if ("right" in entry or "press_opens" in entry) and "press" not in entry:
+        raise ValueError(f"{entry['id']}: `right` and `press_opens` need a `press`")
+    if entry.get("press_opens", "thieves") not in THIEVES_PRESS_OPENS:
+        raise ValueError(f"{entry['id']}: `press_opens` is one of "
+                         f"{', '.join(THIEVES_PRESS_OPENS)}")
+    if entry.get("right") and "pointer" in entry:
+        raise ValueError(f"{entry['id']}: the held press holds the pointer")
+    points = [*entry.get("hovers", []), *([entry["press"]] if "press" in entry else []),
+              *([entry["pointer"]] if "pointer" in entry else [])]
+    if any(not (0 <= x < 800 and 0 <= y < 600) for x, y in points):
+        raise ValueError(f"{entry['id']}: a point off the screen")
+
+
+def thieves_label(text, own=()):
+    """A Thieves' Guild's text as a label (E24 M7 T6b2): `h3lod.label` with the services' set
+    (JKTEXT's records among the formats)."""
+    return h3lod.label(text, own=own, hall="services")
+
+
+def thieves_items(mem, items, own):
+    """A Thieves' Guild window's items as its stills keep them (numbers and labels only,
+    ADR-0009), in the dialog's order: [id, state, frame, picture, label, x, y, width, height]:
+    a DEF picture's or button's frame (else -1), a DEF's or PCX's name (else ""), a text's
+    `thieves_label`."""
+    return [[i["id"], i["state"], i["frame"] if i["vtable"] in HALL_DEF_VTABLES else -1,
+             h3adv.def_name(mem, i),
+             thieves_label(i["text"], own) if i["text"] else "", *i["box"]] for i in items]
+
+
+def thieves_guild_parts(guild):
+    """The guild as `h3adv.guild_state` read it, as a still keeps it (TOML arrays): `columns` the
+    columns' colours; `rows` [row, place, [colour, …]] by row and place, the colours in the
+    dialog's item order (the reverse of their drawing); `parts` per column [colour, hero type
+    (-1 none), [attack, defense, power, knowledge] (none: []), the tactic's record ("" none), the
+    creature (-1 none)]."""
+    rows = [[int(row), int(place), colours] for row, places in guild["rows"].items()
+            for place, colours in places.items()]
+    parts = [[p["colour"], -1 if p.get("hero") is None else p["hero"],
+              [int(k) for k in p.get("skills", [])], p.get("tactic", ""),
+              p.get("creature", -1)] for p in guild["parts"]]
+    return {"columns": json.dumps(guild["columns"]), "rows": json.dumps(sorted(rows)),
+            "parts": json.dumps(parts)}
+
+
+def thieves_open_tavern(game, mem):
+    """E24 M7 T6b2: on the town screen, the shown Tavern (5, or the Castle's Brotherhood 22 over
+    it) clicked where its hover names it (`h3adv.hovered_point`), the tavern dialog waited for,
+    then its Thieves' Guild button (11) clicked at its box's middle."""
+    shown = [i for i in mem.dialog_items() if i["id"] in h3adv.TAVERN_BUILDINGS
+             and i["state"] & 0x6 == 0x6]
+    if len(shown) != 1:
+        raise RuntimeError(f"the town screen shows {len(shown)} Taverns")
+    point = h3adv.hovered_point(game, mem, shown[0]["id"], shown[0]["box"])
+    h3adv.town_click(game, mem, point, "tavern", f"the Tavern {shown[0]['id']} (at {point})")
+    button = next((i for i in mem.dialog_items() if i["id"] == THIEVES_BUTTON), None)
+    if button is None:
+        raise RuntimeError("the tavern dialog has no Thieves' Guild button")
+    x, y, width, height = button["box"]
+    game.click(x + width // 2, y + height // 2, 0.5)
+    game.move(*h3adv.PARK)
+
+
+def thieves_capture(entry, out, keep=False):
+    """One Thieves' Guild still (E24 M7 T6b2): the situation staged, the window opened from the
+    Den or the Tavern (THIEVES_OPENS), the clock frozen once it shows; the guild as it shows
+    (`h3adv.guild_state`: each row's places with their flags' colours in the window's order, the
+    columns' colours, each column's parts) and the players in the game read; its `hovers` read (the
+    status item, THIEVES_STATUS); with `press` a left press there (`right`: a right press held)
+    and what it opened (`press_opens`, checked when given); the pointer at `pointer` (else the
+    park), the screen dumped (`thieves.xwd`) and checked unchanged, the live part written
+    (`thieves.toml`): the guild, the players, the window's items (and, over it, the box or dialog
+    the press opened); a held press released. Returns the screen and the live part's text."""
+    check_thieves_entry(entry)
+    path = TOWN_SITUATIONS / f"{entry['situation']}.toml"
+    game, mem, sit, _ = stage(path, out, seed=entry.get("seed"))
+    held = False
+    try:
+        own = ([t["name"] for t in sit.get("towns", []) if "name" in t]
+               + [h["name"] for h in sit.get("heroes", []) if "name" in h])
+        if entry["opens"] == "den":
+            player = mem.player(mem.current_player())
+            if len(player["heroes"]) != 1:
+                raise ValueError(f"{entry['id']}: Red has {len(player['heroes'])} heroes, not one")
+            game.move(*h3adv.PARK)
+            game.key(ARMY_STEPS[entry["step"]], 0.5)
+            h3adv.wait_for(lambda: h3adv.screen_kind(mem) == "message",
+                           lambda: f"{entry['id']}: the Den's box ({h3adv.screen_kind(mem)})",
+                           limit=15.0)
+            time.sleep(0.5)
+            game.key("Return", 0.5)
+        else:
+            x, y = entry["town"]
+            town = mem.town_at(x - 2, y, 0)
+            if town is None or town["owner"] != mem.current_player():
+                raise ValueError(f"{entry['id']}: no town of Red's anchored at {entry['town']}")
+            h3adv.select_town(game, mem, town["index"])
+            game.clock("step 100")
+            town_open(game, mem, town["index"])
+            thieves_open_tavern(game, mem)
+        h3adv.wait_for(lambda: h3adv.screen_kind(mem) == "thieves",
+                       lambda: f"{entry['id']}: the Thieves' Guild ({h3adv.screen_kind(mem)})",
+                       limit=15.0)
+        game.clock("freeze")
+        h3adv.quiet_screen(game)
+        window = mem.dialog()
+        guild = h3adv.guild_state(mem)
+        out_of_game = mem.read(mem.game() + THIEVES_OUT_OF_GAME, 8)
+        players = [c for c in range(8) if not out_of_game[c]]
+        hovers = []
+        for point in entry.get("hovers", []):
+            game.move(*point)
+            time.sleep(HALL_HOVER_WAIT)
+            found = next((i for i in mem.dialog_items() if i["id"] == THIEVES_STATUS), None)
+            hovers.append([*point, thieves_label((found and found["text"]) or "", own)])
+        pressed = None
+        if "press" in entry:
+            point = entry["press"]
+            if entry.get("right"):
+                give_town_input(game, "rpress", point)
+                held = True
+            else:
+                game.click(*point, 0.3)
+            end = time.monotonic() + WINDOW_PRESS_WAIT
+            while time.monotonic() < end and h3adv.screen_kind(mem) == "thieves":
+                time.sleep(0.1)
+            h3adv.quiet_screen(game)
+            pressed = h3adv.screen_kind(mem)
+            if "press_opens" in entry and pressed != entry["press_opens"]:
+                raise RuntimeError(f"{entry['id']}: the press opened {pressed}, "
+                                   f"{entry['press_opens']} expected")
+        if not held:
+            hall_pointer(game, mem, entry.get("pointer", THIEVES_PARK))
+        cap = game.settled()
+        game.dump(out / "thieves.xwd")
+        if not np.array_equal(h3drive.xwd565((out / "thieves.xwd").read_bytes()), cap):
+            raise RuntimeError("the Thieves' Guild's screen changed at the frozen clock")
+        over_kind = h3adv.screen_kind(mem)
+        over = [] if over_kind == "thieves" else thieves_items(mem, mem.dialog_items(), own)
+        items = thieves_items(mem, mem.dialog_items(window) if over else mem.dialog_items(), own)
+        live = {"digest": json.dumps(town_digest(cap)), "opens": json.dumps(entry["opens"]),
+                "viewer": mem.current_player(), "players": players,
+                **thieves_guild_parts(guild), "window": json.dumps(items),
+                "hovers": json.dumps(hovers),
+                **({"pressed": json.dumps(pressed)} if pressed is not None else {}),
+                "over_kind": json.dumps(over_kind if over else ""), "over": json.dumps(over),
+                "pointer": mem.cursor()[2:]}
+        text = ("# The original's Thieves' Guild at the still (h3map.py thieves).\n"
+                + "".join(f"{key} = {value}\n" for key, value in live.items()))
+        (out / "thieves.toml").write_text(text)
+    finally:
+        if held:
+            h3drive.run("xdotool", "mouseup", "3")
+        if not keep:
+            game.stop()
+    return cap, text
+
+
+def run_thieves(rest):
+    """`thieves` (E24 M7 T6b2): every still of clients/map/town/thieves.toml (or one), as `fort`
+    runs the fort's: a failure shown once more, each digest against the one recorded, the live
+    part kept as kept/thieves-<id>.toml when as recorded or new."""
+    only = rest[rest.index("--only") + 1] if "--only" in rest else None
+    base = Path(rest[rest.index("--out") + 1]) if "--out" in rest else OUT_THIEVES
+    entries = tomllib.loads(THIEVES_SET.read_text())["still"]
+    for e in entries:
+        check_thieves_entry(e)
+    if only:
+        entries = [e for e in entries if e["id"] == only]
+        if not entries:
+            sys.exit(f"no Thieves' Guild still `{only}` in clients/map/town/thieves.toml")
+    changed = 0
+    for e in entries:
+        out = base / e["id"]
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            for attempt in (1, 2):
+                try:
+                    cap, _ = thieves_capture(e, out, "--keep" in rest)
+                    break
+                except (TimeoutError, RuntimeError, OSError, struct.error) as err:
+                    if attempt == 2:
+                        raise
+                    print(f"{e['id']}: not shown ({err}); shown again", file=sys.stderr,
+                          flush=True)
+        except Exception as err:  # noqa: BLE001 (any failure fails this still alone)
+            changed += 1
+            print(f"{e['id']}: FAILED ({type(err).__name__}: {err})", flush=True)
+            continue
+        digest, recorded = town_digest(cap), e.get("digest")
+        verdict = "new" if recorded is None else ("ok" if digest == recorded else "CHANGED")
+        changed += verdict != "ok"
+        print(f"{e['id']}: {digest} (recorded {recorded}) {verdict}", flush=True)
+        if verdict == "CHANGED":
+            print(f"{e['id']}: not as recorded, `kept/` left as it was", flush=True)
+            continue
+        shutil.copy(out / "thieves.toml", TOWN / "kept" / f"thieves-{e['id']}.toml")
+    return 1 if changed else 0
+
 def town_drawn_digests():
     """Ours' digests of the town stills as last recorded (`town/kept/drawn.txt`): {id: digest}."""
     path = TOWN / "kept" / "drawn.txt"
@@ -6394,6 +6642,8 @@ def main(args):
         return run_hall(args[1:])
     if args[:1] in (["fort"], ["guild"]):
         return run_window(args[1:], args[0])
+    if args[:1] == ["thieves"]:
+        return run_thieves(args[1:])
     if args[:1] == ["creature"]:
         return run_creature(args[1:])
     if args[:1] == ["split"]:

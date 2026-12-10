@@ -259,6 +259,73 @@ class HallStills(unittest.TestCase):
         self.assertEqual(h3lod.label("Exit Hall"), "[GENRLTXT:601] [GENRLTXT:593]")
 
 
+class ThievesStills(unittest.TestCase):
+    """E24 M7 T6b2 (docs/epics/E24-design-m7.md §7.42): the Thieves' Guild's stills' entries and
+    labels, and its own screen kind, without the game."""
+
+    def test_every_thieves_still_passes_its_checks(self):
+        stills = tomllib.loads(h3map.THIEVES_SET.read_text())["still"]
+        self.assertEqual(len({e["id"] for e in stills}), len(stills))
+        for e in stills:
+            h3map.check_thieves_entry(e)
+            situation = h3map.TOWN_SITUATIONS / f"{e['situation']}.toml"
+            sit = tomllib.loads(situation.read_text())
+            h3map.check_situation(situation, sit)
+            # The computers' tactics are the new game's draws: every still has its seed.
+            self.assertIn("seed", e, e["id"])
+            red = [h for h in sit["heroes"] if h.get("owner", 0) == 0]
+            if e["opens"] == "den":
+                self.assertEqual(len(red), 1, e["id"])
+                dens = [o for o in sit["objects"] if o["def"].lower() == "avxdent.def"]
+                x, y = red[0]["at"]
+                dx, dy = {"left": (-1, 0), "right": (1, 0), "up": (0, -1),
+                          "down": (0, 1)}[e["step"]]
+                self.assertEqual([d["at"] for d in dens], [[x + dx, y + dy]], e["id"])
+            else:
+                towns = {tuple(t["at"]): t for t in sit["towns"]}
+                self.assertEqual(towns[tuple(e["town"])].get("owner"), 0, e["id"])
+
+    def test_a_thieves_still_s_mistakes_are_refused(self):
+        den = {"id": "t", "situation": "den-four", "opens": "den", "step": "left", "seed": 1}
+        tavern = {"id": "t", "situation": "thieves-tavern-1", "opens": "tavern", "town": [6, 6]}
+        for wrong in ({"opens": "map"}, {"step": "nowhere"}, {"town": [6, 6]}, {"hover": []},
+                      {"right": True}, {"press_opens": "hire"},
+                      {"press": [1, 1], "press_opens": "hire"},
+                      {"press": [300, 404], "right": True, "pointer": [1, 1]},
+                      {"hovers": [[800, 10]]}):
+            with self.assertRaises(ValueError, msg=wrong):
+                h3map.check_thieves_entry({**den, **wrong})
+        with self.assertRaises(ValueError):
+            h3map.check_thieves_entry({**tavern, "step": "left"})
+        with self.assertRaises(ValueError):
+            h3map.check_thieves_entry({k: v for k, v in tavern.items() if k != "town"})
+        h3map.check_thieves_entry({**den, "press": [300, 404], "right": True,
+                                   "press_opens": "message"})
+        h3map.check_thieves_entry(tavern)
+
+    def test_the_thieves_guild_labels_its_texts(self):
+        self.assertEqual(h3map.thieves_label("1st"), "[JKTEXT:16]")
+        self.assertEqual(h3map.thieves_label("Best Monster"), "[JKTEXT:35]")
+        self.assertEqual(h3map.thieves_label("Warrior"), "[ARRAYTXT:169]")
+        self.assertEqual(h3map.thieves_label("12"), "12")
+
+    def test_a_thieves_still_keeps_the_guild_as_toml_arrays(self):
+        guild = {"columns": [0, 1], "rows": {"0": {"1": [4, 0], "0": [3]}},
+                 "parts": [{"colour": 0, "hero": 0, "skills": ["3", "2", "1", "1"],
+                            "tactic": "GENRLTXT:500", "creature": 13}, {"colour": 1}]}
+        text = "".join(f"{key} = {value}\n"
+                       for key, value in h3map.thieves_guild_parts(guild).items())
+        self.assertEqual(tomllib.loads(text), {
+            "columns": [0, 1], "rows": [[0, 0, [3]], [0, 1, [4, 0]]],
+            "parts": [[0, 0, [3, 2, 1, 1], "GENRLTXT:500", 13], [1, -1, [], "", -1]]})
+
+    def test_the_thieves_guild_has_its_own_kind(self):
+        # The Mage Guild's window keeps `guild` (E24 M7 T5b), the Thieves' Guild's is `thieves`.
+        self.assertEqual(h3adv.SCREEN_KINDS[0x6437DC], "guild")
+        self.assertEqual(h3adv.SCREEN_KINDS[h3adv.THIEVES_VTABLE], "thieves")
+        self.assertEqual(h3adv.THIEVES_VTABLE, 0x643764)
+        self.assertIn(("thieves", "close"), h3adv.CLOSE_AFTER)
+
 class WindowStills(unittest.TestCase):
     """E24 M7 T5b (docs/epics/E24-design-m7.md §7.32): the fort's and the guild's stills' entries,
     their items and labels, without the game."""
