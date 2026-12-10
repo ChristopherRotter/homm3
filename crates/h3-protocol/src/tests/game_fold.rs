@@ -21,7 +21,8 @@ use h3_game::{BitGrid, FactsInputs, GameRuleset, GameSetup, GameState, Viewer, a
 use h3_sim::adventure::replay::Replay;
 
 use crate::map::game::{
-    armies_changed, decision, details_changed, events, facts, met_facts, observe, reveal, scored,
+    armies_changed, decision, details_changed, events, facts, met_facts, observe, quests, reveal,
+    scored,
 };
 use crate::wire::WireU64;
 use crate::wire::game::*;
@@ -143,6 +144,13 @@ const PARTS: &[Part] = &[
         name: "obelisks",
         stubs: &[],
         agree: |a, b| a.obelisks == b.obelisks,
+    },
+    // E12 T17 (v136, ADV-QST-011): the viewer's quest log, which no event changes, told by the
+    // session's `GameQuests`.
+    Part {
+        name: "quests",
+        stubs: &[],
+        agree: |a, b| a.quests == b.quests,
     },
     // E10 T10a2b (v95): the scenario's conditions, which no command changes.
     Part {
@@ -618,6 +626,12 @@ fn run() -> (BTreeMap<&'static str, Differences>, usize) {
                 // And their details that changed (E24 M8 T3e1), from the same kept inputs.
                 view.details_told(&details_changed(last_armies, &now));
                 *last_armies = now;
+                // Its quest log when it is not what it was last told (E12 T17): no event's fold
+                // touches it, so the view's is the one last told.
+                let now = quests(&state, rules, viewer);
+                if now != view.quests {
+                    view.quests_told(&now);
+                }
                 let observed = observe(&state, rules, viewer);
                 // The battle's snapshot when it opens (SRV-Q27 (1)).
                 if told
@@ -2235,6 +2249,37 @@ fn the_fold_takes_an_own_hero_s_details_whole() {
     let hero = v.heroes[bare].id;
     v.details_told(&[told(hero, 3)]);
     assert_eq!(v.heroes[bare].details, Some(told(hero, 3).details));
+}
+
+#[test]
+fn the_fold_takes_the_quest_log_whole() {
+    // E12 T17 (v136, ADV-QST-011): the log the session told replaces the view's whole, an empty
+    // one too (another player's completion, told by no event); a quest's events change nothing.
+    let mut v = view();
+    let log = crate::map::game::observation(&super::game::every_game_part(
+        None,
+        h3_game::MonthKind::Normal,
+    ))
+    .quests;
+    assert!(log.len() > 2);
+    v.quests_told(&log[1..]);
+    assert_eq!(v.quests, log[1..]);
+    v.quests_told(&log[..1]);
+    assert_eq!(v.quests, log[..1]);
+    let before = v.clone();
+    let QuestLogEntry {
+        object_type,
+        anchor,
+        ..
+    } = log[0].clone();
+    v.fold(&adventure(AdventureEvent::QuestCompleted {
+        hero: 4,
+        object_type,
+        anchor,
+    }));
+    assert_eq!(v, before);
+    v.quests_told(&[]);
+    assert_eq!(v.quests, []);
 }
 
 #[test]

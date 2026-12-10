@@ -199,6 +199,7 @@ fn number(message: &ServerMessage) -> u32 {
         | ServerMessage::GameFacts { n, .. }
         | ServerMessage::GameArmies { n, .. }
         | ServerMessage::GameDetails { n, .. }
+        | ServerMessage::GameQuests { n, .. }
         | ServerMessage::GameTurn { n, .. }
         | ServerMessage::GameAccepted { n, .. }
         | ServerMessage::GameRejected { n, .. }
@@ -275,7 +276,8 @@ type FactsKept = (Vec<(u16, HeroFacts)>, Option<(u16, HeroFacts)>);
 /// E24 M6 T4b3a), its `GameArmies` when its own heroes' armies are not `armies`, as
 /// `observe` gave them when it was last told (then kept; E24 M8 T3d), its `GameDetails` when its
 /// own heroes' details are not `details`, as `observe` gave them when it was last told (then
-/// kept; E24 M8 T3e1), a battle's snapshot when one opens for it, its clock when whether the game waits for another player's
+/// kept; E24 M8 T3e1), its `GameQuests` when its quest log is not `quests`, the one it was last
+/// told (then kept; E12 T17), a battle's snapshot when one opens for it, its clock when whether the game waits for another player's
 /// level-up changed (`waits`, as last told; E16 M5 T16), its turn if it may act. `battle` is
 /// whether its view holds a battle.
 #[allow(
@@ -291,7 +293,7 @@ fn check(
     state: &GameState,
     rules: &GameRuleset,
     player: PlayerId,
-    (battle_held, grid, waits, last, facts, armies, details): (
+    (battle_held, grid, waits, last, facts, armies, details, quests): (
         &mut bool,
         &mut BitGrid,
         &mut GameClock,
@@ -299,6 +301,7 @@ fn check(
         &mut FactsKept,
         &mut Vec<(u16, Vec<ArmyStack>)>,
         &mut Vec<(u16, HeroDetails)>,
+        &mut Vec<QuestLogEntry>,
     ),
     seen: &mut Seen,
 ) {
@@ -421,6 +424,15 @@ fn check(
         assert_eq!(changed, [], "the details changed untold");
     }
     *details = now;
+    let now = map::game::quests(state, rules, Viewer::Player(player));
+    if let Some(ServerMessage::GameQuests { quests: told, .. }) = rest.first() {
+        assert_eq!(*told, now);
+        assert_ne!(*quests, now, "a quest log only when it changed");
+        rest.remove(0);
+    } else {
+        assert_eq!(*quests, now, "the quest log changed untold");
+    }
+    *quests = now;
     if let Some(ServerMessage::Snapshot { observation, .. }) = rest.first() {
         assert_eq!(Some(observation), observed.as_ref());
         assert!(
@@ -529,6 +541,10 @@ fn the_golden_replays_run_through_the_session() {
         let mut details: Vec<Vec<(u16, HeroDetails)>> = (ids.iter())
             .map(|&p| own_details(&shadow, rules, p))
             .collect();
+        // Each player's quest log as its snapshot told it (E12 T17).
+        let mut quests: Vec<Vec<QuestLogEntry>> = (ids.iter())
+            .map(|&p| map::game::quests(&shadow, rules, Viewer::Player(p)))
+            .collect();
         assert!(session.system_legal().is_empty());
         assert_eq!(
             session.drain_entries().count(),
@@ -600,6 +616,7 @@ fn the_golden_replays_run_through_the_session() {
                         &mut facts[player.index()],
                         &mut armies[player.index()],
                         &mut details[player.index()],
+                        &mut quests[player.index()],
                     ),
                     &mut seen,
                 );
@@ -789,6 +806,132 @@ fn a_meeting_s_ally_hero_s_facts_are_told_to_the_visitor_s_owner_until_its_close
     let facts = red_told(&mut view, &out, restored.state());
     let of_met: Vec<&FactsTold> = facts.iter().filter(|t| t.hero == met.0).collect();
     assert_eq!(of_met, met_told(Some(&gift)).iter().collect::<Vec<_>>());
+}
+
+/// A quest log over the session (E12 T17, ADV-QST-011, v136): the duel's map with a Seer's Hut on
+/// red's first hero's tile, its quest blue's (`Mission::Player`, which red's hero never meets).
+/// Red's hero revisits it: red is told its log with the hut in a `GameQuests` after its other
+/// messages of the command and before its turn; blue is told nothing of it (its log is
+/// unchanged). Revisited again, nobody's log changes and nobody is told one. Each player's fold of
+/// every frame is `observe`'s after each command.
+#[test]
+fn a_players_quest_log_is_told_when_it_changes() {
+    use h3_adventure::{
+        AdventureCommand, Holds, Mission, ObjectSetup, QuestSetup, RewardRecord, Scenery, TileMask,
+    };
+    use h3_contracts::HeroId;
+    let (rules, mut setup, replay) = one("duel-s3560-d28");
+    let start = replay.new_game(&rules, &setup).unwrap();
+    let hero = |id| start.adventure().hero(HeroId::new(id)).unwrap();
+    let (red, blue, at) = (hero(0).owner, hero(1).owner, hero(0).pos);
+    let seer = rules
+        .adventure()
+        .object_type_by_key("base:seer_hut")
+        .unwrap();
+    let reward = RewardRecord {
+        hero: h3_heroes::HeroReward {
+            experience: 500,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    setup.map.objects.push(ObjectSetup {
+        anchor: at,
+        blocked: TileMask::default(),
+        visitable: TileMask::from_bits(1),
+        object_type: Some(seer),
+        amount: None,
+        drawn: TileMask::default(),
+        monster: None,
+        guards: None,
+        scenery: Scenery::Other,
+        holds: Holds::Quest(std::boxed::Box::new(QuestSetup {
+            mission: Mission::Player(blue),
+            deadline: Some(9),
+            reward: Some(reward),
+        })),
+        owner: None,
+    });
+    let mut out = Vec::new();
+    let session = GameSession::prepare(
+        &rules,
+        &setup,
+        replay.seed,
+        manifest(&rules, MAP),
+        options(0),
+        replay.endless,
+    )
+    .unwrap();
+    let mut session = session.launch(&mut out);
+    assert_eq!(session.state().turn_group()[0], red);
+    let players = session.state().players();
+    // Each player's messages folded into its view, which is `observe`'s; its `GameQuests`' logs.
+    let mut views: Vec<Option<GameObservation>> = vec![None; players];
+    let mut fold = |out: &[GameOutbound], state: &GameState| {
+        let mut logs = Vec::new();
+        for ((view, messages), player) in views.iter_mut().zip(told(out, players)).zip(0..) {
+            for message in &messages {
+                super::game_mutation::client(view, message);
+            }
+            let viewer = Viewer::Player(PlayerId::new(player));
+            assert_eq!(view.as_ref(), Some(&observe(state, &rules, viewer)));
+            let at = messages
+                .iter()
+                .position(|m| matches!(m, ServerMessage::GameQuests { .. }));
+            // After every other message of the command but a battle's snapshot, the clock and the
+            // turn.
+            if let Some(at) = at {
+                assert!(messages[at + 1..].iter().all(|m| matches!(
+                    m,
+                    ServerMessage::Snapshot { .. }
+                        | ServerMessage::GameSnapshot { .. }
+                        | ServerMessage::GameClock { .. }
+                        | ServerMessage::GameTurn { .. }
+                )));
+            }
+            logs.push(at.map(|at| match &messages[at] {
+                ServerMessage::GameQuests { quests, .. } => quests.clone(),
+                other => panic!("{other:?}"),
+            }));
+        }
+        logs
+    };
+    assert_eq!(fold(&out, session.state()), vec![None; players]);
+    let revisit = command(&h3_game::GameCommand::Adventure(
+        AdventureCommand::Revisit {
+            hero: HeroId::new(0),
+        },
+    ));
+    out.clear();
+    session.play(red, 0, revisit.clone(), &mut out).unwrap();
+    let logged = QuestLogEntry {
+        object_type: seer.raw(),
+        anchor: Pos {
+            x: at.x,
+            y: at.y,
+            level: at.level,
+        },
+        mission: QuestMission::Player { player: blue.raw() },
+        deadline: Some(9),
+        reward: Some(Reward {
+            experience: 500,
+            primary: [0; 4],
+            skills: vec![],
+            mana: 0,
+            morale: 0,
+            luck: 0,
+            artifacts: vec![],
+            spells: vec![],
+            resources: vec![],
+            creatures: vec![],
+        }),
+    };
+    let mut expected = vec![None; players];
+    expected[red.index()] = Some(vec![logged]);
+    assert_eq!(fold(&out, session.state()), expected);
+    out.clear();
+    session.play(red, 1, revisit, &mut out).unwrap();
+    assert_eq!(fold(&out, session.state()), vec![None; players]);
 }
 
 /// A game on a fixture map: its rules and setup.

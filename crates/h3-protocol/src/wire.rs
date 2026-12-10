@@ -2325,6 +2325,20 @@ pub enum ServerMessage {
         /// The heroes whose details changed, by hero.
         details: Vec<game::DetailsTold>,
     },
+    /// The player's quest log as it is now (E12 T17, v136; ADV-QST-011;
+    /// `h3_adventure::AdventureState::quest_log`), whole: the quests still held that its heroes
+    /// visited, its own, never another player's. After every command (anyone's: another player's
+    /// completion of a quest removes it from the log with no event told to this one) to each player
+    /// whose log is not what it was last told (by this message or a `GameSnapshot`'s
+    /// `GameObservation::quests`). Right after its `GameDetails` (or where that would be), before a
+    /// battle's opening `Snapshot` and the turns. The viewer replaces its view's log with it
+    /// ([`game::GameObservation::quests_told`]).
+    GameQuests {
+        /// The viewer's message number.
+        n: u32,
+        /// The quest log, whole.
+        quests: Vec<game::QuestLogEntry>,
+    },
     /// The player may act in the whole game (E16 M5 T5a, v39): its legal commands but its moves
     /// (`h3_game::legal_commands`: in its turn, an open decision's answers, its battle side's
     /// commands while that side is to act, also outside its turn). Sent when the game starts and

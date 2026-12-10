@@ -550,7 +550,7 @@ impl<'a> QuestVisitor<'a> {
 
 /// Whether `object_type` is a Quest Guard's (E12 T15b): its visit and its completion differ from
 /// a Seer's Hut's (ADV-QST-004, ADV-QST-007).
-fn is_guard(part: &AdventureRuleset, object_type: ObjectTypeId) -> bool {
+pub(super) fn is_guard(part: &AdventureRuleset, object_type: ObjectTypeId) -> bool {
     (part.object_type(object_type)).is_some_and(|ty| matches!(ty.kind, ObjectKind::QuestGuard))
 }
 
