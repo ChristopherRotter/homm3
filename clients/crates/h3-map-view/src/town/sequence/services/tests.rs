@@ -18,11 +18,11 @@ use crate::town::sequence::Picture;
 use crate::town::transformer::{GIVEN, HOLDING, Step, slot_ids};
 use crate::town::{Buildings, Faction, PieceArt, Table, View};
 
-/// The view's buildings: the Blacksmith, the Silo, the building 22 and the Tavern, each a piece 100
-/// apart from (10, 20) with a zone of 4 × 2.
-const PIECES: [u8; 4] = [16, 15, 22, 5];
+/// The view's buildings: the Blacksmith, the Silo, the building 22, the Tavern and the
+/// Marketplace, each a piece 100 apart from (10, 20) with a zone of 4 × 2.
+const PIECES: [u8; 5] = [16, 15, 22, 5, 14];
 /// A point on each piece's zone, in `PIECES`' order.
-const ON: [[i32; 2]; 4] = [[11, 21], [111, 21], [211, 21], [311, 21]];
+const ON: [[i32; 2]; 5] = [[11, 21], [111, 21], [211, 21], [311, 21], [411, 21]];
 /// The visitor's army: Pikemen, Skeletons, a Green Dragon.
 const ARMY: [[i32; 2]; 7] = [
     [0, 12],
@@ -538,4 +538,64 @@ fn cancel_ends_the_transformer_taking_the_facts_after_a_change() {
     s.give(town(&f, 4, (Some(&AFTER), None)));
     play(&mut s, 700, Input::Click(cancel)).unwrap();
     assert_eq!(s.taken(), 1);
+}
+
+#[test]
+fn on_another_players_turn_buy_is_disabled_and_the_marketplace_takes_nothing() {
+    // E24 M8 T5b2c3b (design-m8 §8.25): the Blacksmith's Buy disabled whatever its facts
+    // (0x5D1E04); the Marketplace's left click nothing (0x5D388A), not its window's notice.
+    let f = Fixture::new();
+    let mut s = screen(&f, town(&f, 0, (Some(&ARMY), None)), true);
+    s.wait();
+    s.give_window(Given::Smith(smith_facts(true, 1)));
+    play(&mut s, 300, Input::Click(ON[0])).unwrap();
+    let buy = centre(&s, smith::id::BUY);
+    assert!(
+        s.window_open()
+            .unwrap()
+            .shown
+            .state(smith::id::BUY)
+            .disabled
+    );
+    assert_eq!(s.ask(Input::Click(buy)), None);
+    play(&mut s, 500, Input::Click(buy)).unwrap();
+    assert!(s.window_open().is_some() && s.popup.is_none());
+    let mut market = screen(&f, town(&f, 0, (None, None)), true);
+    assert!(play(&mut market, 300, Input::Click(ON[4])).is_err());
+    let mut market = screen(&f, town(&f, 0, (None, None)), true);
+    market.wait();
+    assert_eq!(market.ask(Input::Click(ON[4])), None);
+    play(&mut market, 300, Input::Click(ON[4])).unwrap();
+    assert!(market.popup.is_none() && market.window_open().is_none());
+    // Another building not modelled still refused there (its notice the host's).
+    assert!(play(&mut market, 400, Input::Click(ON[3])).is_err());
+}
+
+#[test]
+fn on_another_players_turn_the_transformer_changes_nothing() {
+    // E24 M8 T5b2c3b, MCL-Q103 (a): Move all and Convert disabled, the slots' presses nothing, a
+    // stack's type dialog by the right button as ever; Cancel asks no work.
+    let f = Fixture::new();
+    let mut s = screen(&f, town(&f, 4, (Some(&ARMY), None)), true);
+    s.wait();
+    s.give_window(Given::Transformer(transformer_facts()));
+    play(&mut s, 300, Input::Click(ON[2])).unwrap();
+    let shown = s.window_open().unwrap().shown;
+    let disabled = |id| shown.state(id).disabled;
+    assert!(disabled(transformer::id::ALL) && disabled(transformer::id::CONVERT));
+    assert!(!disabled(transformer::id::CANCEL));
+    play(&mut s, 400, Input::Click(button(&f, transformer::id::ALL))).unwrap();
+    play(&mut s, 500, Input::Click(slot(&f, (GIVEN, 0)))).unwrap();
+    play(&mut s, 600, Input::Click(slot(&f, (HOLDING, 0)))).unwrap();
+    let [count, ..] = slot_ids(GIVEN, 0);
+    assert_eq!(text(&s, count), "12");
+    let on = slot(&f, (GIVEN, 1));
+    assert!(matches!(
+        s.ask(Input::RightPress(on)),
+        Some(Ask::CreatureType { held: true, .. })
+    ));
+    let cancel = button(&f, transformer::id::CANCEL);
+    assert_eq!(s.ask(Input::Click(cancel)), None);
+    play(&mut s, 700, Input::Click(cancel)).unwrap();
+    assert!(s.window_open().is_none());
 }

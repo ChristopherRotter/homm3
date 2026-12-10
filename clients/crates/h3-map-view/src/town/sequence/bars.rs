@@ -200,7 +200,9 @@ impl Screen<'_> {
         }
         match input {
             Input::Click(point) => self.ask_click(point),
-            Input::KeyUp(Key::Space) => self.both().then_some(Ask::Heroes(Heroes::Swap)),
+            Input::KeyUp(Key::Space) => {
+                (self.both() && !self.waiting).then_some(Ask::Heroes(Heroes::Swap))
+            }
             _ => None,
         }
     }
@@ -221,6 +223,8 @@ impl Screen<'_> {
         if let Some(target) = crate::garrison::slot_of(item) {
             let selected = self.selected?;
             return match self.bar_hover(target).1 {
+                // On another player's turn (E24 M8 T5b2c3b) modes 2, 3 and 5 nothing (0x5D4DBA).
+                Mode::Merge | Mode::Move | Mode::Split if self.waiting => None,
                 Mode::Merge | Mode::Move => Some(Ask::Move {
                     from: selected,
                     to: target,
@@ -238,6 +242,8 @@ impl Screen<'_> {
         }
         let bar = portrait_of(item)?;
         match self.portrait_hover(bar).1 {
+            // On another player's turn (E24 M8 T5b2c3b) modes 7 to 9 nothing (0x5D4FC5).
+            Mode::In | Mode::Out | Mode::Swap if self.waiting => None,
             Mode::Hero => Some(Ask::Hero(bar)),
             Mode::In => Some(Ask::Heroes(Heroes::Enter)),
             Mode::Out => Some(Ask::Heroes(Heroes::Leave)),
@@ -265,7 +271,7 @@ impl Screen<'_> {
     }
 
     /// Whether both heroes stand (Space's test, 0x5D4A7F).
-    fn both(&self) -> bool {
+    pub(super) fn both(&self) -> bool {
         let facts = &self.opening.town.facts;
         facts.garrison.hero.is_some() && facts.visitor.hero.is_some()
     }
@@ -394,6 +400,9 @@ impl Screen<'_> {
                 self.hover(t, point);
                 Ok(())
             }
+            // On another player's turn (E24 M8 T5b2c3b, 0x5D4DBA and its kin): nothing, the
+            // selection kept (no click's end).
+            Mode::Merge | Mode::Move | Mode::Split if self.waiting => Ok(()),
             Mode::Merge | Mode::Move => self.moved(t, point, false),
             Mode::View | Mode::Split => {
                 self.open_window(t, point);
@@ -420,6 +429,7 @@ impl Screen<'_> {
                 self.hover(t, point);
                 Ok(())
             }
+            Mode::In | Mode::Out | Mode::Swap if self.waiting => Ok(()),
             Mode::In | Mode::Out | Mode::Swap => self.moved(t, point, true),
             Mode::Hero => Err(Unmodelled {
                 at: t,

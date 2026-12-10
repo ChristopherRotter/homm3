@@ -171,10 +171,11 @@ impl<'a> Screen<'a> {
     /// The Blacksmith's dialog of `facts` opened at `t` with `kit` (shown at once): the deadline
     /// 100 ms on, the machine standing (frame 0).
     pub(super) fn open_smith(&mut self, t: u32, kit: WindowKit<'a>, facts: SmithFacts) {
+        // On another player's turn Buy disabled (E24 M8 T5b2c3b, 0x5D1E04).
         let read = smith::Facts {
             viewer: facts.viewer,
             machine: &facts.machine,
-            buy: facts.buy,
+            buy: facts.buy && !self.waiting,
         };
         let smith = Smith::open(kit.smith, &read, self.opening.texts);
         self.opened = Some(Opened::Smith(Box::new(SmithOpen {
@@ -266,12 +267,16 @@ impl<'a> Screen<'a> {
                 *slot = Some((creature, count));
             }
         }
-        let transformer = Transformer::open(
+        let mut transformer = Transformer::open(
             kit.transformer,
             (given, facts.sale),
             (facts.viewer, kit.creature_frame),
             self.opening.texts,
         );
+        // On another player's turn its changing controls disabled (E24 M8 T5b2c3b, MCL-Q103 (a)).
+        if self.waiting {
+            transformer.wait();
+        }
         self.opened = Some(Opened::Transformer(Box::new(TransformerOpen {
             kit,
             transformer,
@@ -318,7 +323,10 @@ impl<'a> Screen<'a> {
                 }
                 return;
             }
-            d.press(slot);
+            // On another player's turn the slots' presses nothing (E24 M8 T5b2c3b, MCL-Q103 (a)).
+            if !self.waiting {
+                d.press(slot);
+            }
         }
         d.hover(point, texts);
         self.changed(t);

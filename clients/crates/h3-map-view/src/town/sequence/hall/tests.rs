@@ -434,6 +434,27 @@ fn build_greyed_asks_nothing_and_a_build_needs_its_facts_and_its_piece() {
 }
 
 #[test]
+fn on_another_players_turn_build_is_greyed_even_paid() {
+    // E24 M8 T5b2c3b (`build_dialog_owner_test` 0x5D5AE2: the town's owner not the current
+    // player): the hall as ever, its building's Build greyed, its click nothing.
+    let f = Fixture::new();
+    let mut s = screen(
+        &f,
+        (town_of(0, &[12, 5], &[12]), Vec::new()),
+        Some(f.kit(0)),
+    );
+    s.wait();
+    s.give_hall(facts(0, &[5], true));
+    play(&mut s, 300, Input::Click(FIRST)).unwrap();
+    play(&mut s, 310, Input::Click(TAVERN)).unwrap();
+    let (_, build) = s.hall_open().unwrap();
+    assert!(build.unwrap().shown.state(build::id::BUILD).disabled);
+    assert_eq!(s.ask(Input::Click(BUILD)), None);
+    play(&mut s, 320, Input::Click(BUILD)).unwrap();
+    assert!(s.hall_open().is_some_and(|(_, build)| build.is_some()));
+}
+
+#[test]
 fn a_rampart_s_hall_dissolves_with_its_companion_in_33_ms_steps() {
     let f = Fixture::new();
     let hall = |pieces: &'static [u8], standing: &'static [u8]| {

@@ -769,6 +769,18 @@ impl Open {
         }
     }
 
+    /// The dialog on another player's turn (E24 M8 T5b2c3b; `creature_dialog_run` 0x5F4806: for
+    /// a current player not human at this machine its Upgrade 300 and Dismiss 0x7803, where
+    /// offered, disabled by their enable with 0): no change made from it.
+    pub fn wait(&mut self) {
+        let message = &mut self.modal.open.message;
+        for id in [h3_ui::stats::UPGRADE, DISMISS] {
+            if message.dialog.item(id).is_some() {
+                message.shown.states.entry(id).or_default().disabled = true;
+            }
+        }
+    }
+
     /// The left button pressed at `point`: a button of the question's, else the dialog's (its
     /// OK, Dismiss or Upgrade; a disabled one takes no press), goes down.
     pub fn press(&mut self, point: [i32; 2]) -> Answer {

@@ -200,6 +200,9 @@ pub struct Transformer {
     sides: [Vec<[i32; 2]>; 2],
     size: [i32; 2],
     creature_frame: u32,
+    /// On another player's turn (E24 M8 T5b2c3b, MCL-Q103 (a)): Move all and Convert disabled
+    /// ([`Self::wait`]).
+    waiting: bool,
 }
 
 impl Transformer {
@@ -261,9 +264,18 @@ impl Transformer {
             sides: layout.sides.clone(),
             size: layout.portrait.size,
             creature_frame,
+            waiting: false,
         };
         open.refresh();
         open
+    }
+
+    /// The dialog on another player's turn (E24 M8 T5b2c3b, MCL-Q103 (a), the user: the original
+    /// opens it with no test of the turn, its work taking the current player's): its changing
+    /// controls disabled, Move all and Convert here (the slots' presses the screen's to drop).
+    pub fn wait(&mut self) {
+        self.waiting = true;
+        self.refresh();
     }
 
     /// The slots and the buttons drawn again (`transformer_slot_refresh`, the buttons' states).
@@ -308,12 +320,16 @@ impl Transformer {
             ..State::default()
         };
         let all = self.armies[GIVEN].iter().any(Option::is_some);
-        self.shown.states.insert(id::ALL, disabled(all));
+        self.shown
+            .states
+            .insert(id::ALL, disabled(all && !self.waiting));
         let convert = self.armies[HOLDING]
             .iter()
             .flatten()
             .any(|&(creature, _)| self.sale.target(creature) != creature);
-        self.shown.states.insert(id::CONVERT, disabled(convert));
+        self.shown
+            .states
+            .insert(id::CONVERT, disabled(convert && !self.waiting));
     }
 
     /// The slot (side, slot) whose portrait's area holds `point`, whether its items show or not.

@@ -134,7 +134,7 @@ fn another_s_turn_s_clicks_select_for_the_viewer_alone() {
     l.run(4, &[Action::Click(on(5, 4))]).unwrap();
     assert_eq!(l.kingdom.selected, Selected::None);
     // The town clicked on the map: selected for the viewer, the view on its place; again its
-    // screen (T5b2c3's: nothing yet).
+    // screen (none hosted here: nothing).
     l.run(5, &[Action::Click(on(2, 2))]).unwrap();
     assert_eq!(l.kingdom.selected, Selected::Town(0));
     assert_eq!((l.view.x, l.view.y), (3 - 9, 2 - 8));
@@ -156,8 +156,8 @@ fn another_s_turn_s_clicks_select_for_the_viewer_alone() {
     l.run(10, &[Action::Click(on(2, 2))]).unwrap();
     assert_eq!(l.kingdom.selected, Selected::Hero(0));
     assert!(l.path.is_empty() && l.reach_asked().is_none());
-    // The lists' slots: the other hero, then the town; each again nothing (the hero screen none
-    // hosted here, the town's T5b2c3b's).
+    // The lists' slots: the other hero, then the town; each again its screen (none hosted here:
+    // nothing).
     let [hero, town] = [
         item(&l, panels::id::PORTRAITS),
         item(&l, panels::id::TOWN_PICTURES),
@@ -243,6 +243,63 @@ fn another_s_turn_asks_the_selected_hero_s_screen_by_its_tile_and_its_slot() {
     assert_eq!(l.hero_asked(), Some(asked(7)));
     l.close_hero(7, Some(closing(8)));
     // On the viewer's own turn the ask is not another's (`waiting` false: the notices' tests).
+}
+
+#[test]
+fn another_s_turn_asks_the_selected_town_s_screen_by_its_tile_and_its_slot() {
+    use crate::reach::{Closing, TownAsked, TownOpened};
+    // E24 M8 T5b2c3b (design-m8 §8.25): a host taking the town screen asks it on another's turn
+    // by the selected town's tile and its slot, told so; the walker and the waiting kept through
+    // its close.
+    let mut start = waiting_start();
+    start.host = Some(Hosted {
+        others: true,
+        dialogs: true,
+        towns: true,
+        ..Hosted::default()
+    });
+    let mut l = waiting(&start);
+    let walker = l.index;
+    // The town clicked: selected first, then its screen.
+    l.run(3, &[Action::Click(on(2, 2))]).unwrap();
+    assert_eq!(l.town_asked(), None);
+    home(&mut l);
+    l.run(4, &[Action::Click(on(2, 2))]).unwrap();
+    let asked = l.town_asked().unwrap();
+    assert!(matches!(asked.opened, TownOpened::Map(_)));
+    assert!(asked.at == 4 && asked.waiting);
+    assert!(l.boxed.is_none());
+    let closing = |at| Closing {
+        at,
+        point: on(2, 2),
+        told: None,
+        select: None,
+        after: None,
+    };
+    l.close_town(4, Some(closing(6)));
+    l.run(6, &[]).unwrap();
+    assert_eq!(l.town_asked(), None);
+    assert_eq!(l.index, walker);
+    assert!(l.drawn.waiting && l.ai.is_some());
+    assert_eq!(l.kingdom.selected, Selected::Town(0));
+    // The selected town's slot: its screen; the slot past the list nothing.
+    let town = item(&l, panels::id::TOWN_PICTURES);
+    l.run(7, &[Action::Click([town[0], town[1] + 32])]).unwrap();
+    assert_eq!(l.town_asked(), None);
+    l.run(8, &[Action::Click(town)]).unwrap();
+    let listed = TownAsked {
+        at: 8,
+        opened: TownOpened::Listed(0),
+        waiting: true,
+    };
+    assert_eq!(l.town_asked(), Some(listed));
+    // A town of the viewer's whose place is not known: nothing (neither chosen nor its screen).
+    let mut unknown = start.clone();
+    unknown.chosen.towns = vec![None];
+    let mut l = waiting(&unknown);
+    l.run(3, &[Action::Click(on(2, 2))]).unwrap();
+    assert_eq!(l.town_asked(), None);
+    assert_eq!(l.kingdom.selected, Selected::None);
 }
 
 #[test]
