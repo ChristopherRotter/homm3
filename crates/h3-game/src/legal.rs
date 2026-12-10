@@ -489,7 +489,9 @@ pub fn legal_management(
     // E09 T89a (TWN-ROW-006, `TWN-QUIRK-40`): outside a decision, the original computer's own
     // town's other hero takes artifacts too.
     let partner = match bars {
-        Some(ArmyRef::Hero(id)) if crate::town::exchange::admits(state, rules, player, (hero, id)) => {
+        Some(ArmyRef::Hero(id))
+            if crate::town::exchange::admits(state, rules, player, (hero, id)) =>
+        {
             Some(id)
         }
         _ => None,

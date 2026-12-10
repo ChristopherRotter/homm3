@@ -32,7 +32,10 @@ fn rules(on: bool) -> GameRuleset {
         [1, 0, 0],
         |core| {
             if on {
-                let profile = core.profiles.iter_mut().find(|p| p.key == key("t:faithful"));
+                let profile = core
+                    .profiles
+                    .iter_mut()
+                    .find(|p| p.key == key("t:faithful"));
                 let quirk = ("quirk.town.computer_town_exchange".into(), true);
                 profile.unwrap().quirks.push(quirk);
             }
