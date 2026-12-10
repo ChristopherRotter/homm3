@@ -44,6 +44,9 @@ const AFTER: [[i32; 2]; 7] = [
     [-1, 0],
 ];
 
+/// A bar's army, none.
+type Army<'a> = Option<&'a [[i32; 2]]>;
+
 struct Fixture {
     layout: TownLayout,
     texts: Catalogue,
@@ -95,7 +98,7 @@ impl Fixture {
 fn town<'a>(
     f: &'a Fixture,
     faction: u8,
-    (visitor, garrison): (Option<&'a [[i32; 2]]>, Option<&'a [[i32; 2]]>),
+    (visitor, garrison): (Army<'a>, Army<'a>),
 ) -> Town<'a> {
     let pieces: Vec<PieceArt> = (0..)
         .zip(PIECES)
