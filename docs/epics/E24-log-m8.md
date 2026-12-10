@@ -922,3 +922,26 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
 - **Run by hand** (design §8.23): two windows against a local server, Red and Blue by keys. Blue's
   view opened in Red's turn, and Red's walk into its sight played live. Blue's first turn came in
   place, Red's day 2 after Blue's End Turn. Both records the server's.
+
+### M8 T5b2c1 — the waiting view's map input (2026-12-10)
+
+- **The cut** (the user at T5b2c's start): four parts, the agent's offer taken; MCL-Q101 (b) (Next
+  Hero the viewer's own), MCL-Q102 (a) (the chat over the wire, its own part T5b2c4 after T5b2c3,
+  the agent's offer for its place taken). The original data staged before the PC left.
+- **Read** (design §8.24): `view_mouse_tile` 0x40DEB0 whole (the cursor on another's turn: a town
+  of a human here the town's, its action 3 or 5 by the screen player's selected town; a hero only
+  of the current player's here, never on another's turn; the level test of the screen player's
+  selected hero).
+- **Built** (the map client only; design §8.24's table): `Hosted::others` (set for a server's
+  session: `window::Session::online`); `Draw::waiting` and `Live::waiting` (no shield, no busy
+  cursor); `Loop::wait_act`, `wait_idle`, `over_map_waiting`, `wait_click`, `wait_hero_slot`,
+  `wait_town_slot`, `wait_next_hero`, `wait_choose_hero`, `wait_choose_town`; `WAITING_OFF` (the
+  four buttons, their clicks and keys); `Hover::waiting_cursor`, `Hover::town_door`; a box or a
+  hosted dialog holds the turn; the walker's seen steps keep the cursor. `MCL-STUB-35` (the screens
+  a click would open on such a turn, T5b2c3's).
+- **The inbox, two items:** `GameQuests` (protocol v136) numbered by `hot_seat::number` and folded
+  by the seat and the record player's reader (before, the connection's reader dropped it and the
+  next frame's number broke the sequence; test `a_seat_takes_its_quest_log_whole`); Judgement Day's
+  window file run again with the installation (E09 T88's game state hash v49).
+- **Tests:** `timeline/tests/waiting.rs`, five tests (design §8.24). The client workspace's
+  `check.sh`.
