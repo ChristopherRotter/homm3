@@ -2,8 +2,8 @@ commands = [
     "0 move 0 4,19,0 4,18,0 4,17,0 4,16,0 5,15,0 6,14,0 7,13,0 8,12,0",
     "0 town recruit 1 31",
     "0 answer hire buy 5 3",
+    "0 town recruit 1 31",
     "0 answer hire buy 4 4",
-    "0 answer hire close",
     "0 town heroes 1 enter",
     "0 town recruit 4 20",
     "0 answer hire buy 0 14",
@@ -83,7 +83,7 @@ checkpoint_every = 2
 [map]
 path = "fixtures/maps/e09-builds-36.h3m"
 hash = "0x36e954b6f38638d8"
-import_version = 37
+import_version = 38
 
 [result]
 day = 9

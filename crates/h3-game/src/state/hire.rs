@@ -2,7 +2,8 @@
 //! `E08-dwellings.md` §5, the original's `H3RecruitMgr`): an accepted hire question's dialog
 //! (`AdventureOutcome::hire`, ADV-HIR-002) as its owner's pending decision, told to it alone; a
 //! purchase checked by the map (the creature, the amount, the room), then against the treasury,
-//! then paid and made by the map, a single creature's dialog closing after it; the most its owner
+//! then paid and made by the map, a single creature's dialog and since E09 T87 a town's closing
+//! after it; the most its owner
 //! may buy of each creature, which bounds the legal set and [`crate::hire_range`]; its view. The
 //! treasury and the most are the game's (ADR-0004: the price is the state's answer, nothing from
 //! the payload); the dialog's creatures and counts are the adventure's, read at each step. Since
@@ -14,7 +15,7 @@
 
 use alloc::vec::Vec;
 
-use h3_adventure::{HireDialog, hire_price};
+use h3_adventure::{HireDialog, HireSource, hire_price};
 use h3_content::CreatureTypeId;
 use h3_contracts::PlayerId;
 use h3_heroes::HeroChange;
@@ -59,7 +60,11 @@ impl GameState {
     /// no army: the machine's artifact is given into its position (`HeroChange::AddArtifact`,
     /// `HeroChanged` to the owner; ADV-WMF-001, the original's `hero_give_artifact` 0x4E3070). A
     /// dialog whose source sells one creature then closes (`DecisionClosed`), as the original's;
-    /// one of several stays open (a factory's three), its counts read again at the next step.
+    /// since E09 T87 a town's dwelling's or horde's ([`HireSource::Town`]) closes after any
+    /// purchase too (the original's recruit dialog of a town's building, +0x48 98, and VCMI's
+    /// town window; the town epic's design note §168.4, MCL-Q308), reopened by the town's
+    /// `Recruit`; a map object's of several stays open (a factory's three), its counts read
+    /// again at the next step.
     ///
     /// # Errors
     ///
@@ -94,10 +99,11 @@ impl GameState {
                 self.change_hero(rules.core(), hero, Some(player), change, sink);
             }
         }
-        let single = self
-            .hire_stock(rules, dialog)
-            .is_some_and(|stock| stock.len() == 1);
-        if single {
+        let closes = matches!(dialog.source, HireSource::Town { .. })
+            || self
+                .hire_stock(rules, dialog)
+                .is_some_and(|stock| stock.len() == 1);
+        if closes {
             self.close(at);
             sink.emit(GameEvent::DecisionClosed { player });
         }

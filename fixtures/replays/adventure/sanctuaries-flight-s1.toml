@@ -41,7 +41,7 @@ checkpoint_every = 5
 [map]
 path = "fixtures/maps/e12-sanctuaries-36.h3m"
 hash = "0xe757505a045219ca"
-import_version = 37
+import_version = 38
 
 [result]
 day = 2

@@ -399,14 +399,31 @@ fn an_upgraded_index_sells_both_creatures_from_one_count() {
         .map(|c| (c.creature, c.count))
         .collect();
     assert_eq!(shown, [(imp2, u32::from(count)), (imp, u32::from(count))]);
-    // A purchase of either lowers the one count; the two-creature dialog stays open.
+    // A purchase of either lowers the one count; since E09 T87 the town's dialog then closes
+    // (GAM-DEC-008, design note §168.4), two creatures or one: a further answer is refused.
     let events = run(&rules, &mut game, RED, buy(imp, 2)).unwrap();
-    assert!(!events.contains(&GameEvent::DecisionClosed { player: RED }));
+    assert_eq!(
+        events.last(),
+        Some(&GameEvent::DecisionClosed { player: RED })
+    );
+    assert_eq!(seen(&game, &rules, RED), None);
+    let before = game.clone();
+    assert_eq!(
+        run(&rules, &mut game, RED, buy(imp2, 1)),
+        Err(GameCommandError::NoDecision)
+    );
+    assert_eq!(game, before);
+    let listed = legal_commands(&game, &rules, Actor::Player(RED));
+    assert!(!listed.iter().any(|c| matches!(c, GameCommand::Answer(_))));
+    assert!(listed.contains(&recruit(T0, B13)));
+    // Reopened, it sells the other creature from the lowered count.
+    run(&rules, &mut game, RED, recruit(T0, B13)).unwrap();
     let view = seen(&game, &rules, RED).unwrap();
     let left = u32::from(count) - 2;
     assert_eq!(view.creatures[0].count, left);
     assert_eq!(view.creatures[1].count, left);
     run(&rules, &mut game, RED, buy(imp2, 1)).unwrap();
+    assert_eq!(seen(&game, &rules, RED), None);
     assert_eq!(game.towns().get(T0).unwrap().available(7), count - 3);
     assert_eq!(gold(&game, RED), 5_000 - 100 - 60);
     let army: Vec<(CreatureTypeId, u32)> = garrison(&game, T0)
@@ -416,20 +433,6 @@ fn an_upgraded_index_sells_both_creatures_from_one_count() {
     assert_eq!(army, [(imp, 2), (imp2, 1)]);
     // The hash names the dialog's source: another town's index hashes apart.
     let mut other = game.clone();
-    run(
-        &rules,
-        &mut game,
-        RED,
-        GameCommand::Answer(Answer::Hire(HireAnswer::Close)),
-    )
-    .unwrap();
-    run(
-        &rules,
-        &mut other,
-        RED,
-        GameCommand::Answer(Answer::Hire(HireAnswer::Close)),
-    )
-    .unwrap();
     run(&rules, &mut game, RED, recruit(T0, B13)).unwrap();
     run(&rules, &mut other, RED, recruit(T2, DWELLING_1)).unwrap();
     assert_ne!(game.state_hash(), other.state_hash());

@@ -224,12 +224,15 @@ fn a_players_factions_are_its_allowed_towns_the_rules_have() {
 }
 
 // covers: TWN-SET-001
-/// E14 T7e (RMG-QUIRK-32): an RoE-format map's player whose main town is a Conflux town, which its
-/// eight bits cannot name (the original random map generator writes one from a colour's Conflux
-/// choice), has Conflux too: alone with no bit, beside its bits otherwise; a Castle or a random
-/// main town adds nothing, nor an AB or SoD map's Conflux (its ninth bit names it).
+/// E14 T7e (RMG-QUIRK-32), narrowed by E09 T87 (design note §163, decision 326): an RoE-format
+/// map's player none of whose eight bits is set and whose main town is a Conflux town, which those
+/// bits cannot name (the original random map generator writes one from a colour's Conflux choice),
+/// has Conflux alone; a player with bits keeps them (the original's mask: a Castle bit beside a
+/// Conflux main town is Castle), all eight also Conflux (decision 14); a Castle or a random main
+/// town adds nothing (no bit: an empty set, Random, which the setup refuses), nor an AB or SoD
+/// map's Conflux (its ninth bit names it).
 #[test]
-fn an_roe_maps_conflux_main_town_adds_conflux() {
+fn an_roe_maps_conflux_main_town_without_a_bit_has_conflux_alone() {
     let conflux = faction(&SOD, "ab:conflux");
     let castle = faction(&SOD, "base:castle");
     let start = |v, subclass: (u32, u32), allowed| {
@@ -250,11 +253,12 @@ fn an_roe_maps_conflux_main_town_adds_conflux() {
         start(Version::RoE, (98, 8), 0),
         (set(&[conflux]), Some(FactionChoice::Fixed(conflux)))
     );
-    assert_eq!(
-        start(Version::RoE, (98, 8), 0x01),
-        (set(&[castle, conflux]), Some(FactionChoice::Random))
-    );
+    let nine = start(Version::RoE, (98, 8), 0xFF);
+    assert_eq!(nine.1, Some(FactionChoice::Random));
+    assert_eq!(nine.0.iter().count(), 9);
+    assert!(nine.0.contains(conflux));
     for (v, town) in [
+        (Version::RoE, (98, 8)),
         (Version::RoE, (98, 0)),
         (Version::RoE, (77, 0)),
         (Version::Sod, (98, 8)),
@@ -264,6 +268,34 @@ fn an_roe_maps_conflux_main_town_adds_conflux() {
             (set(&[castle]), Some(FactionChoice::Fixed(castle)))
         );
     }
+    for town in [(98, 0), (77, 0)] {
+        assert_eq!(
+            start(Version::RoE, town, 0),
+            (FactionSet::EMPTY, Some(FactionChoice::Random))
+        );
+    }
+}
+
+// covers: TWN-SET-001
+/// TD-49 (E09 T87, design note §163): the map's random-town flag adds nothing beside a player's
+/// bits in an RoE-format map (decision 14's trigger, all eight bits, kept; the original adds
+/// Conflux's bit for the flag on an edition that plays AB, which no shipped or generated map sets
+/// apart from a full set).
+#[test]
+fn an_roe_maps_random_town_flag_adds_nothing_beside_its_bits() {
+    let castle = faction(&SOD, "base:castle");
+    let mut m = town_map(Version::RoE);
+    let d = details(&mut m);
+    d.allowed_towns = 0x01;
+    d.random_town = true;
+    let start = imported(&m).players[0].start;
+    assert_eq!(
+        (start.factions, start.choice),
+        (
+            FactionSet::EMPTY.with(castle),
+            Some(FactionChoice::Fixed(castle))
+        )
+    );
 }
 
 // covers: TWN-SET-001

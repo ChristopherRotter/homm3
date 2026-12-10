@@ -57,7 +57,7 @@ checkpoint_every = 1
 [map]
 path = "fixtures/maps/e09-heroes-36.h3m"
 hash = "0xd8f1b4fe2f95d1e4"
-import_version = 37
+import_version = 38
 
 [result]
 day = 2

@@ -538,7 +538,7 @@ epic   = "E31"
 [[stub]]
 id     = "AI-STUB-40"
 where  = "crates/h3-game/src/computer/battle.rs::defending"
-reason = "The original's computer player (E31 T4c): the attacker's split (CPU-ANS-012) reads the defending army as adventure_battle stores it, which for a siege a town's visitor defends is the visitor's army after the town's garrison merged into it (TWN-SIE-002, garrison_merge 0x44B820, in town_visit before the battle); the merge is h3_adventure's (crate-private), so the split reads the visitor's army as it stands. A public read of the merged army (the town lane's) would close it"
+reason = "The original's computer player (E31 T4c): the attacker's split (CPU-ANS-012) reads the defending army as adventure_battle stores it, which for a siege a town's visitor defends is the visitor's army after the town's garrison merged into it (TWN-SIE-002, garrison_merge 0x44B820, in town_visit before the battle); the merge is h3_adventure's (crate-private), so the split reads the visitor's army as it stands. The public read is `AdventureState::merged_visitor` since E09 T87 (the town lane's, design note E09-design.md section 168.5): reading it closes the stub (the ai lane's, its inbox)"
 epic   = "E31"
 
 [[stub]]

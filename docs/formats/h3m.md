@@ -36,7 +36,9 @@ bytes below.
 
 **Player.** Human, computer (bools). Nobody plays the colour: 6 (RoE), 12 (AB) or 13 (SoD) unused
 bytes follow. Otherwise: AI tactic (i8); SoD only, the town-choice byte; allowed towns (u8 in RoE,
-u16 from AB on); random town (bool); main town (bool; if set, from AB on a generate-hero bool and a
+u16 from AB on); random town (bool; on an edition that plays AB maps the game adds Conflux's bit
+for it in every format, `map_player_read` 0x4C3FBC, 0x4C3FDA; the shipped maps set it exactly with
+a full set, E09 TD-49); main town (bool; if set, from AB on a generate-hero bool and a
 town-type byte, then its position; RoE always generates the hero); random hero (bool); main hero
 type (`0xFF` none; else portrait byte and name); from AB on an unknown byte and the hero list
 (u32 count; hero type byte and name each).
@@ -446,7 +448,10 @@ first week its kind's, every owner checked.
 The order: the static layer, the players' main towns, the towns, the heroes, the banned sets, the
 events, the pool's inputs. Each playing colour's `PlayerSetup::start`: its factions (the map's
 allowed bits that the ruleset has as factions with a town record; an RoE-format player with all
-eight set also Conflux when the ruleset has it, E09 decision 14), `Fixed` when exactly one, else
+eight set also Conflux when the ruleset has it, E09 decision 14; since map import v38 one with no
+bit set and a Conflux main town Conflux alone, the original random map generator's maps,
+RMG-QUIRK-32: E14 T7e's addition narrowed by E09 T87, decision 326, a player with bits keeping
+them; the random-town flag adds nothing, TD-49), `Fixed` when exactly one, else
 `Random` (none allowed: `Random`, which `validate` refuses, T7a2); its main town (the town whose
 entrance is the header's position, else `ImportError::MainTown`, `TWN-QUIRK-4`) with whether it
 generates a hero; the random-hero flag. The towns (classes 77, 98 in object order; the index is

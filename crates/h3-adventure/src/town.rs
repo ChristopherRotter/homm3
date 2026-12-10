@@ -16,7 +16,8 @@
 //! towns' sea points the game sets, read with the map's Lighthouses (TWN-LHT-001, `sea`). Since E09
 //! T79a the Castle Gate's move of the visitor to another town's entrance (TWN-CGT-001, `gate`).
 //! Since E09 T80b the Grail's place, drawn at the new game, and its presence (TWN-GRL-001,
-//! `grail`). Since E09 T82 the dig, its Hole and the Grail's find (TWN-DIG-001, `dig`).
+//! `grail`). Since E09 T82 the dig, its Hole and the Grail's find (TWN-DIG-001, `dig`). Since E09
+//! T87 the siege's merged visitor army read ([`AdventureState::merged_visitor`], TWN-SIE-002).
 
 use alloc::vec::Vec;
 
@@ -32,6 +33,9 @@ mod rows;
 mod sea;
 mod transform;
 mod visit;
+
+#[cfg(test)]
+mod tests;
 
 pub use hire::TavernVisit;
 pub(crate) use merchants::Merchants;
@@ -337,7 +341,8 @@ impl AdventureState {
     /// garrison's ([`ArmyRef::Garrison`]), each in slot order, which the game tells each army's
     /// owner; none without a visitor or a change. The game calls it as it starts the siege the
     /// step gave ([`Self::siege_start`]'s [`Defender::Hero`]); what stays in the garrison does not
-    /// fight, and is lost if the town falls (its capture empties it, TWN-CAP-001).
+    /// fight, and is lost if the town falls (its capture empties it, TWN-CAP-001). Computed by
+    /// the step [`Self::merged_visitor`] reads (E09 T87), so the read and the siege cannot drift.
     // rule: TWN-SIE-002
     pub fn merge_garrison(
         &mut self,
@@ -345,36 +350,77 @@ impl AdventureState {
         part: &AdventureRuleset,
         town: TownId,
     ) -> Vec<ArmySlot> {
+        let Some(merged) = self.merged(core, part, town) else {
+            return Vec::new();
+        };
+        let slots = part.params().army_slots();
+        let index = merged.index;
+        let Some(hero) = self.hero_mut(merged.hero) else {
+            return Vec::new();
+        };
+        let mut changed = Vec::new();
+        changed_slots(
+            &mut changed,
+            ArmyRef::Hero(merged.hero),
+            slots,
+            (&hero.army, &merged.army),
+        );
+        hero.army = merged.army;
+        let start = changed.len();
+        changed_slots(
+            &mut changed,
+            ArmyRef::Garrison(town),
+            slots,
+            (&merged.before, &merged.garrison),
+        );
+        if changed.len() > start {
+            // A change in the garrison is written; an unchanged one keeps its block as it was.
+            self.set_army_left(index.unwrap_or_default(), merged.garrison);
+        }
+        changed
+    }
+
+    /// The army of `town`'s visitor after the garrison's merge a siege it defends makes
+    /// (TWN-SIE-002, [`Self::merge_garrison`]'s, computed on copies; E09 T87, the town epic's
+    /// design note §168.5, `AI-STUB-40`): none without a visitor on the map, beside a garrison
+    /// hero (that battle is no siege: no merge) or for a `TownId` the map does not have. A pure
+    /// read: the state does not change. The stacks' values are the engine's (128 bits), where the
+    /// original's 32-bit products wrap past the bounds (`TWN-QUIRK-41`, fixed in every profile).
+    // rule: TWN-SIE-002
+    #[must_use]
+    pub fn merged_visitor(
+        &self,
+        core: &Ruleset,
+        part: &AdventureRuleset,
+        town: TownId,
+    ) -> Option<Vec<ArmyStack>> {
+        if self.town_hero(town).is_some() {
+            return None;
+        }
+        self.merged(core, part, town).map(|merged| merged.army)
+    }
+
+    /// The merge's step on copies (TWN-SIE-002): `town`'s visitor, its army and the garrison
+    /// after [`merge`], the garrison before; none without a visitor.
+    fn merged(&self, core: &Ruleset, part: &AdventureRuleset, town: TownId) -> Option<Merged> {
         let params = part.params();
         let rules = (params.army_slots(), params.max_stack_count());
         let index = self.map().town_object(town);
-        let garrison = index.and_then(|index| self.town_garrison(index));
-        let mut garrison = garrison.unwrap_or_default().to_vec();
-        let visitor = self.town_visitor(town);
-        let Some((id, hero)) = visitor.and_then(|id| Some(id).zip(self.hero_mut(id))) else {
-            return Vec::new();
-        };
-        let before = (hero.army.clone(), garrison.clone());
-        merge(core, rules, &mut hero.army, &mut garrison);
-        let mut slots = Vec::new();
-        changed_slots(
-            &mut slots,
-            ArmyRef::Hero(id),
-            rules.0,
-            (&before.0, &hero.army),
-        );
-        let start = slots.len();
-        changed_slots(
-            &mut slots,
-            ArmyRef::Garrison(town),
-            rules.0,
-            (&before.1, &garrison),
-        );
-        if slots.len() > start {
-            // A change in the garrison is written; an unchanged one keeps its block as it was.
-            self.set_army_left(index.unwrap_or_default(), garrison);
-        }
-        slots
+        let before = index
+            .and_then(|index| self.town_garrison(index))
+            .unwrap_or_default()
+            .to_vec();
+        let hero = self.town_visitor(town)?;
+        let mut army = self.hero(hero)?.army.clone();
+        let mut garrison = before.clone();
+        merge(core, rules, &mut army, &mut garrison);
+        Some(Merged {
+            hero,
+            index,
+            army,
+            garrison,
+            before,
+        })
     }
 
     /// Writes `stacks`, by slot in slot order, as the garrison of `town` (TWN-GRO-006; E09 T26b,
@@ -514,6 +560,20 @@ fn changed_slots(
 /// swap of the same stacks, so it ends. `rules`: the army slots and a stack's most creatures. A
 /// creature the ruleset does not have is worth 0 (it gains nothing). VCMI's merge (the stack of
 /// most power first, one round per garrison stack) is refuted by the batch (survey §15).
+/// The merge's step on copies ([`AdventureState::merged_visitor`], `merge_garrison`).
+struct Merged {
+    /// The town's visitor.
+    hero: HeroId,
+    /// The town's object index.
+    index: Option<usize>,
+    /// The visitor's army after the merge.
+    army: Vec<ArmyStack>,
+    /// The garrison after the merge.
+    garrison: Vec<ArmyStack>,
+    /// The garrison before it.
+    before: Vec<ArmyStack>,
+}
+
 // rule: TWN-SIE-002
 pub(crate) fn merge(
     core: &Ruleset,
