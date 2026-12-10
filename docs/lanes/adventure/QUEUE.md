@@ -271,7 +271,11 @@ map import is v39 now: the town lane's E09 T87 took v38).
   same seed fails identically on `master` d4e200b (T18a not in it). The same suspect (a jump the
   oracle does not know: Town Portal, E09 T78, or the town lane's later relocations). Reproduce:
   `cc 755f43bd8e4d90a587ed785044894c594feb109a70f66f4fedce9220a8ce6e25` in
-  `crates/h3-map/proptest-regressions/tests/play.txt` (45 s at `--profile fast-test`).
+  `crates/h3-map/proptest-regressions/tests/play.txt` (45 s at `--profile fast-test`). **A third**
+  (CI on #1619, the same property): `[#180] at crates/h3-map/src/tests/play.rs:13029` (a hero's
+  timed marks joined on a new day), RoE, side 15, two levels; fails identically on `master` d4e200b:
+  `cc 642435f4d325af2a9bdb1bff915c30d083415243c719a749491cc095769a72b4`. Both seeds new since
+  `master`'s last green runs: suspect the town lane's E09 T87 (#1615, merged 2026-12-10).
 
 - 2026-12-07 (the ai lane, E31 T5a, `ai/e31-t5a`; **for you to build, untracked until now**; the
   user's call, AI-Q61): **the computer's kind and its movement bonus.** `new_game_heroes`
