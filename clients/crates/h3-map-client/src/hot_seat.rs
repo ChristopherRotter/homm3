@@ -235,6 +235,12 @@ impl Seat {
                 let unready = unready(self.colour);
                 self.view.as_mut().ok_or(unready)?.details_told(&details);
             }
+            // E12 T17 (v136): its quest log whole, which another player's completion changes with
+            // no event told to this one.
+            ServerMessage::GameQuests { quests, .. } => {
+                let unready = unready(self.colour);
+                self.view.as_mut().ok_or(unready)?.quests_told(&quests);
+            }
             ServerMessage::GameTurn { legal, .. } => self.legal = Some(legal),
             ServerMessage::GameClock { clock, .. } => self.clock = Some(clock),
             // A command's answers change no view; a battle's `Snapshot` is its battle seat's
@@ -327,6 +333,7 @@ pub(crate) fn number(message: &ServerMessage) -> Option<u32> {
         | ServerMessage::GameFacts { n, .. }
         | ServerMessage::GameArmies { n, .. }
         | ServerMessage::GameDetails { n, .. }
+        | ServerMessage::GameQuests { n, .. }
         | ServerMessage::GameTurn { n, .. }
         | ServerMessage::GameAccepted { n, .. }
         | ServerMessage::GameRejected { n, .. }
@@ -2016,6 +2023,54 @@ pub(crate) mod tests {
         let told = seat.told();
         assert_eq!(seat.fold(goodbye), Ok(()));
         assert_eq!(seat.told(), told);
+    }
+
+    #[test]
+    fn a_seat_takes_its_quest_log_whole() {
+        // The adventure lane's E12 T17 (protocol v136, ADV-QST-011): a seat's `GameQuests` is one
+        // of its numbered frames (before, `number` gave it none: the connection's reader dropped
+        // it and the next frame's number broke the sequence) and replaces its view's log whole.
+        use h3_protocol::wire::game::{QuestLogEntry, QuestMission};
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::new("quests", SIGHTED);
+        let game = begin(&file.0, None, (4, UNLIMITED), &rules).unwrap();
+        let hot = HotSeat::start(&game, &rules).unwrap();
+        let red = hot.seat(PlayerId::new(0)).unwrap();
+        let mut seat = Seat {
+            player: red.player,
+            colour: red.colour,
+            human: true,
+            name: None,
+            view: red.view.clone(),
+            legal: None,
+            clock: None,
+            n: red.n,
+            turns: red.turns,
+            combinations: BTreeSet::new(),
+        };
+        assert!(seat.view.as_ref().unwrap().quests.is_empty());
+        let entry = QuestLogEntry {
+            object_type: 83,
+            anchor: WirePos { x: 5, y: 2, level: 0 },
+            mission: QuestMission::Level { level: 4 },
+            deadline: Some(9),
+            reward: None,
+        };
+        let quests = |n, quests| ServerMessage::GameQuests { n, quests };
+        let next = seat.told() + 1;
+        assert_eq!(number(&quests(next, Vec::new())), Some(next));
+        seat.fold(quests(next, vec![entry.clone(), entry.clone()])).unwrap();
+        seat.fold(quests(next + 1, vec![entry.clone()])).unwrap();
+        assert_eq!(seat.view.as_ref().unwrap().quests, [entry.clone()]);
+        assert_eq!(seat.told(), next + 1);
+        // The record player's reader takes it too, among a record's frames.
+        let (mut since, live) = hot.since(PlayerId::new(0), None).unwrap();
+        let last = since.messages.iter().filter_map(number).max().unwrap();
+        since.messages.push(quests(last + 1, vec![entry]));
+        let bytes = std::fs::read(&file.0).unwrap();
+        let loaded = engine::live_on_file(since, &bytes, &rules, live).unwrap();
+        let art = h3_map_view::art::MapArt::from_raw(&loaded.file.as_ref().unwrap().raw).unwrap();
+        engine::played(&loaded, engine::Art::File(&art), &rules, &[]).unwrap();
     }
 
     /// Red's hero in the west, Blue's beyond its sight on the same row.
