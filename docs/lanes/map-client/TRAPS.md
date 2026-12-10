@@ -170,6 +170,14 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   the entrance from the map's start (`at`, no `walk`). A `garrison_hero` is the harness's write:
   an engine's map holds none, so `town-frames --engine` cannot give `castle-heroes`' facts; nor
   a garrison hero that walked in during the staging (`enter`, T3b1: `castle-pair`'s).
+- **A dialog's colours, hover and boxes are what the screens show, not what its code sends**
+  (E24 M7 T6a3, design-m7 §7.39): the Blacksmith's constructor sends 0x200/0xD to every item, but
+  only its background takes the viewer's colours (the backdrop, the status bar and the buttons
+  keep their own); its hover finds no disabled item (a disabled Buy leaves the status bar as it
+  was); a box after a click on the view runs no hover at its close (the click's text stays where
+  the mouse moved); the Transformer's holding slots show a blank portrait until drawn again empty
+  (then hidden), and the mouse is hidden under its held creature type's dialog. Compare the
+  original's pixels (`town-frames --only <id>` keeps `frames/t<ms>.npz`) before trusting a reading.
 - **A window over the town screen shares its frame deadline** (E24 M7 T3b1, design-m7 §7.22):
   the creature dialog's idle tick (100 ms) moves the town's `frame_deadline` (0x698998) while it
   is shown (set 100 ms on at its opening), so the town's `due` lines go on at the window's ticks
@@ -383,6 +391,13 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   its replay (`Start::tell`, `Replay::tell`) before a `replay.add_*`. A new live call whose
   result reaches the replay without the graft leaves the new objects' tiles without their
   mouse-over records and ambient sounds.
+- **Another player's turn's table comes and goes** (E24 M8 T5b1, design-m8 §8.20):
+  `engine::played` makes a turn's table for another player's turn only while the record ends in
+  it (open) or once it closed with a walk the viewer saw; one that closes unseen leaves the list
+  and every later turn's place moves down by one. A live view matching the record's turns to its
+  own by their count (`window::grafted`) keeps such vanished turns apart. A grafted turn must look
+  alike when run again from 0: nothing a computer's turn decides may look at parts given later
+  (the last step stands: `ai_on` takes held steps for none).
 - **A hot seat's record start holds only the heroes in sight** (M5 T6c): play counts a hot seat's
   humans from the situation's hero owners too, and the record player takes a hot seat's start,
   turns and computer walks from the recording when its live part hands the seat over

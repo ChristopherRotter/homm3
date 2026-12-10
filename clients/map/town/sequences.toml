@@ -843,7 +843,6 @@ situation = "castle-smith"
 town = [20, 20]
 seed = 1
 ms = 2000
-drawn = false
 why = "The Blacksmith (16) with a visitor wearing no machine: the dialog, its hovers (Buy, Cancel, the machine: none), the machine stepping every 100 ms, a right press held (the Ballista's description), Buy: the purchase's OK box (Enter), the resource bar redrawn."
 inputs = [
     { at = 400, click = [306, 316] },
@@ -863,7 +862,6 @@ situation = "castle-smith-worn"
 town = [20, 20]
 seed = 1
 ms = 1300
-drawn = false
 why = "The visitor wears a Ballista: Buy disabled (its hover, a click on it does nothing), Cancel."
 inputs = [
     { at = 400, click = [306, 316] },
@@ -878,7 +876,6 @@ situation = "stronghold-smith"
 town = [20, 20]
 seed = 1
 ms = 1900
-drawn = false
 why = "A Stronghold: the Ballista Yard (22) sells the Ballista (Cancel), its Blacksmith the Ammo Cart (Buy, the purchase's box)."
 inputs = [
     { at = 400, click = [648, 342] },
@@ -896,7 +893,6 @@ situation = "stronghold-smith-none"
 town = [20, 20]
 seed = 1
 ms = 900
-drawn = false
 why = "No visitor: the Ballista Yard's click shows GENRLTXT 274 naming the Blacksmith in an OK box (Enter)."
 inputs = [
     { at = 400, click = [648, 342] },
@@ -910,7 +906,6 @@ situation = "necropolis-transformer"
 town = [20, 20]
 seed = 1
 ms = 2100
-drawn = false
 why = "The Skeleton Transformer (22) with the visitor's army: the Pikemen moved into the holding area (the selection frame, the hint), the Green Dragon swapped for them, the Skeletons moved (already their target), Convert (the dragon a Bone Dragon), Cancel (the stacks back)."
 inputs = [
     { at = 400, click = [292, 290] },
@@ -932,7 +927,6 @@ situation = "necropolis-transformer"
 town = [20, 20]
 seed = 1
 ms = 1900
-drawn = false
 why = "A right press on the second Pikemen held (their type's creature dialog, centred), Move all, Convert (the dragon a Bone Dragon), Cancel."
 inputs = [
     { at = 400, click = [292, 290] },
@@ -950,7 +944,6 @@ situation = "necropolis-transformer-garrison"
 town = [20, 20]
 seed = 1
 ms = 1300
-drawn = false
 why = "No visitor: the town's garrison given; a swap inside the given side, Cancel."
 inputs = [
     { at = 400, click = [292, 290] },
@@ -965,7 +958,6 @@ situation = "castle-smith"
 town = [20, 20]
 seed = 1
 ms = 1300
-drawn = false
 why = "The left press on the Silo and the Grail's building: each its description in an OK box (Enter)."
 inputs = [
     { at = 400, click = [506, 259] },
@@ -982,7 +974,6 @@ situation = "stronghold-smith-none"
 town = [20, 20]
 seed = 1
 ms = 900
-drawn = false
 why = "The Hall of Valhalla (23): its description in an OK box."
 inputs = [
     { at = 400, click = [351, 75] },
@@ -996,7 +987,6 @@ situation = "necropolis-transformer"
 town = [20, 20]
 seed = 1
 ms = 900
-drawn = false
 why = "The Veil of Darkness (17): its description in an OK box."
 inputs = [
     { at = 400, click = [191, 109] },

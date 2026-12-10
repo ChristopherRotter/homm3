@@ -79,6 +79,7 @@ use h3_map_view::town::sequence::{self, Input, Key, Opening, Picture, Screen, Ti
 use h3_map_view::town::sequence::{Ask, Heroes};
 use h3_map_view::town::sequence::{Given as Window, HallKit, Shows, WindowKit};
 use h3_map_view::town::shown::TownShown;
+use h3_map_view::town::transformer;
 use h3_map_view::town::visit::Visited;
 use h3_map_view::town::{Table, View};
 use h3_protocol::wire::game::{
@@ -358,6 +359,9 @@ impl Halls {
             guild: &layout.guild,
             icons: layout.hall_icons.get(usize::from(faction))?,
             kingdom: &layout.kingdom_bar,
+            smith: &layout.smith,
+            transformer: &layout.transformer,
+            creature_frame: layout.creature_frame,
         })
     }
 }
@@ -549,7 +553,11 @@ impl Bars {
             | Ask::Fort
             | Ask::Guild
             | Ask::Hire(_)
-            | Ask::BuyBook => None,
+            | Ask::BuyBook
+            | Ask::Smith(_)
+            | Ask::BuyMachine(_)
+            | Ask::Transformer(_)
+            | Ask::CreatureType { .. } => None,
         }
     }
 
@@ -571,6 +579,38 @@ impl Bars {
     ) -> Result<Option<Child>, String> {
         let layout = kit.layout;
         match *ask {
+            // A creature type's dialog over the Transformer (E24 M7 T6a3): no stack, no Dismiss
+            // (its stack and question unused), centred.
+            Ask::CreatureType { creature, held } => {
+                let (sizes, question) = creature_parts(kit, sources, (player, bugs))?;
+                let handle = (sources.manifest.keys.creatures.iter())
+                    .position(|key| {
+                        sources
+                            .tables
+                            .creatures
+                            .get(key)
+                            .is_some_and(|e| e.original == creature)
+                    })
+                    .and_then(|k| u16::try_from(k).ok())
+                    .ok_or_else(|| format!("no creature numbered {creature}"))?;
+                let modal = creature_dialog::open_type(
+                    sources,
+                    (handle, !held),
+                    (&layout.stats, transformer::TYPE_AT, player, sizes),
+                    memory,
+                )
+                .ok_or_else(|| format!("no type dialog of the creature {creature}"))?;
+                let at = At {
+                    whose: Whose::Garrison(self.town),
+                    slot: 0,
+                };
+                let open = creature_dialog::Open::new(modal, question, at);
+                Ok(Some(if held {
+                    Child::Held(open)
+                } else {
+                    Child::Creature(open)
+                }))
+            }
             Ask::View {
                 at: (bar, slot),
                 dismiss,
@@ -578,33 +618,7 @@ impl Bars {
                 let Some(whose) = self.whose(bar) else {
                     return Ok(None);
                 };
-                let described = [&layout.stats.morale_described, &layout.stats.luck_described];
-                for name in described {
-                    kit.load(name)?;
-                }
-                let sizes = described.map(|d| {
-                    kit.batch
-                        .sprite(&d.to_ascii_uppercase())
-                        .map_or([0, 0], |s| {
-                            [s.def.width, s.def.height]
-                                .map(|v| i32::try_from(v).unwrap_or(i32::MAX))
-                        })
-                });
-                let font = |name: &str| {
-                    kit.batch
-                        .font(&name.to_ascii_uppercase())
-                        .ok_or_else(|| format!("{name}: not decoded"))
-                };
-                let fonts = (
-                    font(&layout.message.font)?,
-                    font(&layout.message.caption_font)?,
-                );
-                let question = creature_dialog::question(
-                    &layout.message,
-                    fonts,
-                    sources.catalogue,
-                    (player, bugs),
-                );
+                let (sizes, question) = creature_parts(kit, sources, (player, bugs))?;
                 // stub: MCL-STUB-202 (the creature dialog's Upgrade over the town screen)
                 let open = creature_dialog::open(
                     sources,
@@ -728,6 +742,8 @@ impl Over {
                 pressed => either(pressed, creature(open.release())),
             },
             (Child::Creature(open), Input::Press(point)) => creature(open.press(point)),
+            // A held creature type's dialog (E24 M7 T6a3: over the Transformer) at its release.
+            (Child::Held(_), Input::RightRelease(_)) => Done::Closed,
             (Child::Creature(open), Input::Release(_)) => creature(open.release()),
             (Child::Creature(open), Input::KeyDown(k)) => {
                 key(k).map_or(Done::Nothing, |(_, k, by)| creature(open.key(k, by)))
@@ -847,6 +863,39 @@ pub(crate) fn drive(
         Done::Closed => Driven::Closed,
         Done::Command(command) => Driven::Command(command),
     }
+}
+
+/// What a creature dialog over the town screen is laid out with (`kit`'s): the sizes of the morale's
+/// and the luck's described pictures, and its Dismiss's question in the colours of `player`.
+fn creature_parts(
+    kit: &mut Kit<'_>,
+    sources: &creature_dialog::Sources<'_>,
+    (player, bugs): (u8, Bugs),
+) -> Result<([[i32; 2]; 2], message::MessageBox), String> {
+    let layout = kit.layout;
+    let described = [&layout.stats.morale_described, &layout.stats.luck_described];
+    for name in described {
+        kit.load(name)?;
+    }
+    let sizes = described.map(|d| {
+        kit.batch
+            .sprite(&d.to_ascii_uppercase())
+            .map_or([0, 0], |s| {
+                [s.def.width, s.def.height].map(|v| i32::try_from(v).unwrap_or(i32::MAX))
+            })
+    });
+    let font = |name: &str| {
+        kit.batch
+            .font(&name.to_ascii_uppercase())
+            .ok_or_else(|| format!("{name}: not decoded"))
+    };
+    let fonts = (
+        font(&layout.message.font)?,
+        font(&layout.message.caption_font)?,
+    );
+    let question =
+        creature_dialog::question(&layout.message, fonts, sources.catalogue, (player, bugs));
+    Ok((sizes, question))
 }
 
 /// The text of the box a heroes' move the engine refused with `why` shows (E24 M7 T3b, design

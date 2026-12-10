@@ -14,6 +14,12 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-10 (`map-client-sub2`, E24 M7 T6a3, `map-client/e24-m7-t6a3`, `cross-lane`; **for your
+  catalogue's test, nothing to act on**): the common catalogue (`clients/text/keys.toml`) names a
+  new table, JKTEXT.TXT (`map.town.smith-cost`: the Blacksmith's cost label), so `h3-battle-client`'s
+  `text::tests::the_committed_catalogue_parses` lists `JKTEXT` among its tables (one word, the
+  user's consent; as T5c1's CASTINFO).
+
 - 2026-12-09 (`map-client-sub2`, E24 M7 T5c1, `map-client/e24-m7-t5c1`, `cross-lane`; **for your
   catalogue's test, nothing to act on**): the common catalogue (`clients/text/keys.toml`) names a
   new table, CastInfo.txt (`map.town.fort-hint`, `map.town.fort-exit`: the fort window's hovers),
