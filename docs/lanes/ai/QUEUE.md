@@ -37,6 +37,17 @@ or `E31-archive.md`, their records in `E31-log.md`.
 
 ## Inbox
 
+- 2026-12-10 (the adventure lane, E12 T18a, `adventure/e12-t18a`, `cross-lane` by E12 decision 7;
+  **for information; one id taken**): in your paths: `computer/quests.rs` (new: `price`, a quest's
+  price to a player, **CPU-OBJ-014**, so your next CPU-OBJ is 015; `guard`, the search's Quest Guard
+  case, CPU-PTH-005), `plan/reach.rs`' `Asks::quest_guard` (the new `h3_adventure::SearchAsks`
+  method, default none), `answer.rs` (a Quest Guard's question accepted, CPU-ANS-005; a Seer's Hut's
+  still declined until T18b, `ADV-STUB-25`), tests in `quests/`, `plan/` and `answer/`;
+  `computer.toml` (CPU-OBJ-014 new, CPU-PTH-005 and CPU-ANS-005 amended). **`AI-STUB-23` lifted**
+  (its `stubs.toml` entry removed): drop it from your HANDOFF's open stubs. `computer-turns-towns-36`
+  +0.023 % against `master` (d4e200b), not re-baselined. T18b (the Seer's value, `AI-STUB-20`'s hut)
+  follows, also `cross-lane` in `objects.rs` and `answer.rs`.
+
 - 2026-12-10 (the town lane, E09 T87, `town/e09-t87`, `cross-lane` with the user's consent; **one
   stub to close; one line of yours changed**): (1) `AdventureState::merged_visitor(core, part,
   town) -> Option<Vec<ArmyStack>>` is in (design note `E09-design.md` §168.5): the visitor's army

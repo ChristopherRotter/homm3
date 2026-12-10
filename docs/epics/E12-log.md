@@ -894,3 +894,56 @@ alone, blue's declined question logs it for blue, blue's completion empties both
 `quests_told`, the session's `GameQuests` told once on a change and not again (`duel-s3560-d28` with
 a hut put on red's hero's tile). Catalog ADV-QST-011 added. No replay, bot report, state hash or
 engine version moved; protocol v134 → v136 (E24 M6 T5b took v135 meanwhile).
+
+### T18a, the search's Quest Guard case and the quests' price (2026-12-10, `adventure/e12-t18a`, `cross-lane`)
+
+The user: continue E12, small tasks or one bigger one; offered T18's seam (the search first, or the
+values and answers first, or whole) and chose **the search first** (decision 54). Baseline: CI
+green on `master` d4e200b (#1615); the setup's full baseline stopped once it was known. Staged at
+the start: the four LODs, both executables, the DLLs, both `.snd`, the videos, `maps.tar`,
+`extracted.tar`, 40 MP3s.
+
+**Read again** (`scripts/exe.py fn 0x56AB40`): `pathfinder_quest_guard_case` 0x56ABD3 as the map
+says, and two details the code needed: the price is `sub`tracted from the node's `+0x10` (the key,
+0x56AC50: a higher price lowers the key, so the node scores worse), and the node is
+`pathfinder_run`'s local copy (`lea eax, [ebp-0x4c]` at 0x56BB8A), so only the nodes past the guard
+carry the lowered key, the guard's own cell keeps its own; `quest_deadline_passed` 0x56CCB0 tests
+the deadline below the day number (a negative deadline none), as `visit_quest` did.
+
+**Built:** (1) `h3-adventure`: `Class::QuestGuard(index)` (a quest's visit of a type whose kind is
+`QuestGuard`; a Seer's Hut stays `Other`), `SearchAsks::quest_guard(index) -> Option<i32>` (default
+none: no guard passes), and `pass_through`'s case 215: from mode 4 the ask, its price taken from the
+node's key in 32 bits (`AI-STUB-23` lifted); `QuestSetup::expired(day)` (ADV-QST-006, the visit's
+test now) and `QuestState::visited_by(player)`. (2) `h3_game::computer::quests` (new): `price`
+(CPU-OBJ-014: the artifacts' values to the player, CPU-ART-011; the creatures' AI value times count;
+the resources' weighted cost, CPU-ARM-005; the other six 0; wrapping) and `guard` (none for no quest
+held or expired on the game's day; 0 unvisited by the hero's owner; else `QuestSetup::met` on the
+hero with the asked reads' treasury, a negative amount 0, and then the price), asked by the reach's
+`Asks` (`plan/reach.rs`), so by the hero's own searches (modes 4 and 5) and a hire's prospects'.
+(3) `computer/answer.rs`: a Quest Guard's question accepted, priced or not (CPU-ANS-005, the
+computer's branch completes at once at 0x572D2A); a Seer's still declined (`ADV-STUB-25`, narrowed
+to the hut). *Agent's calls:* the guard's tests in the computer (the search has no date and no
+treasury) through one ask, the rule's adventure halves (`expired`, `visited_by`, `met`) public in
+`h3-adventure`; the guard's answer here (decision 54).
+
+**Tests:** `h3-adventure`'s `search/tests.rs` (one: below mode 4 and in mode 0 the guard stops
+whatever the answer; from mode 4 none stops, a price lowers the keys past the guard and not the
+guard's own, `i32::MIN` in 32 bits, `NoAsks` passes none); `h3-game`'s `computer/quests/tests.rs`
+(two: each mission's price with the fixture's AI values and weights, the creatures' product
+wrapping; no quest, expired, today's deadline, unvisited for nothing whatever the mission, visited by
+the check, a resources mission's gold checked and its weighted cost the price);
+`computer/plan/tests.rs` (one: the hero's `Asks` answers by the guard's quest and red's visit);
+`computer/answer/tests.rs` (the guard's question accepted, the hut's declined). Catalog:
+CPU-OBJ-014 new (the ai lane's next CPU-OBJ id, its inbox told), CPU-PTH-005 and CPU-ANS-005
+amended, ADV-QST-007's computer sentence.
+
+**Measured** (`computer-turns-towns-36`, `target/wt-master` at d4e200b): `master` 23 455 297 294
+Ir (+0.14 % on the file's), the branch 23 460 648 874 (+0.023 % on `master`, +0.16 % on the file's):
+the same shape, `Search<Asks>::run` and the search's other loops identical to the instruction, the
+rest in the allocator; not re-baselined. The map has no Quest Guard (none is typed before T19).
+
+**Observed, not changed:** a price that wraps below 0 (a creatures mission of tens of thousands of
+the costliest creatures, or a resources mission past the weighted cost's 32 bits; no shipped quest)
+raises the key past the guard, so the search re-expands through the guard about 1 300 times on the
+test's corridor before it settles (the node's 16-bit cost wraps); the original's arithmetic, ported
+as read. No replay, bot report, state hash or engine version moved.
