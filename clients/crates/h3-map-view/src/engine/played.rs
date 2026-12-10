@@ -994,6 +994,8 @@ pub fn played(
             // E24 M8 T3e1 (v130): its own heroes' details as the session told them (a new day's
             // spell points, an added artifact's place, a level-up's offered levels).
             ServerMessage::GameDetails { details, .. } => observation.details_told(details),
+            // E12 T17 (v136): its quest log as the session told it, whole.
+            ServerMessage::GameQuests { quests, .. } => observation.quests_told(quests),
             ServerMessage::GameTurn { .. } => close(
                 &mut open,
                 &observation,

@@ -192,6 +192,13 @@ pub struct Hosted {
     /// hosts it): a Den of Thieves' visit asks it after its box
     /// ([`crate::timeline::Loop::thieves_asked`]); not taken, the box alone, as before.
     pub thieves: bool,
+    /// The input on every turn not the viewer's (E24 M8 T5b2c1, design-m8 §8.22, §8.24): a
+    /// server's view, whose other players' turns (a computer's too: the server plays them all)
+    /// take the map's own input as the original's network game takes it on the machines that do
+    /// not play them (`adventure_input_gate` 0x408860; [`crate::timeline::Loop`]'s waiting
+    /// input). Not taken, the input waits through another's turn for the next human's start, as
+    /// a single machine's computer turn (before).
+    pub others: bool,
     /// The dialogs the host hosted and closed (E27 M5 T1b), by the millisecond each was asked at:
     /// none is asked again. Since E24 M7 T3a the town screens too.
     pub closed: Vec<u32>,

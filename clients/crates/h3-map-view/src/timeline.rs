@@ -1952,6 +1952,10 @@ pub struct Draw {
     /// A computer player's turn shown (E24 M4 T1b2, design §5.2: four buttons disabled, the
     /// minimap's place the shield; [`crate::live::Live::computer`]).
     pub computer: bool,
+    /// Another player's turn taking the map's input (E24 M8 T5b2c1, a server's view,
+    /// [`Hosted::others`]): the four buttons disabled as a computer's, no shield
+    /// ([`crate::live::Live::waiting`]).
+    pub waiting: bool,
     /// The map's heroes on their tiles and facings ([`Start::heroes`]; the selected one's as it
     /// stood when last chosen away from: [`Draw::hero`] gives it): E24 M4 T1b2, a computer's moves.
     pub heroes: Arc<Vec<Hero>>,
@@ -2787,6 +2791,23 @@ const KIND_FOUND: u8 = 6;
 /// A town's class (as the game loads it; E24 M5 T4c: a click on a town of the viewer's).
 const TOWN_CLASS: u32 = 98;
 
+/// The buttons disabled on a turn not the viewer's (`covered_view_redraw` 0x4CA5B0's items 6, 7,
+/// 8 and 12: sleep, move hero, cast a spell, End Turn; the layout's `[panels]` `computer` draws
+/// them): on another player's turn that takes the input (E24 M8 T5b2c1) neither their clicks nor
+/// their hotkeys press them.
+const WAITING_OFF: [u16; 4] = [
+    panels::id::SLEEP,
+    panels::id::MOVE_HERO,
+    panels::id::CAST,
+    panels::id::END_TURN,
+];
+
+/// Whether the panels' item `item` takes the mouse ([`hover::takes`]), on another player's turn
+/// that takes the input (`waiting`, E24 M8 T5b2c1) not one of [`WAITING_OFF`].
+fn takes(item: u16, kingdom: &Kingdom, buttons: Buttons, levels: usize, waiting: bool) -> bool {
+    hover::takes(item, kingdom, buttons, levels) && !(waiting && WAITING_OFF.contains(&item))
+}
+
 /// A creature `stack` joining `army`: the slot of its kind, else the first empty one; none with
 /// no room (*provisional*: `army_dialog_with` not built).
 fn joined(army: &mut [Option<Stack>; 7], stack: Stack) {
@@ -2924,6 +2945,7 @@ impl Loop {
                 pressed: Vec::new(),
                 message: None,
                 computer: false,
+                waiting: false,
                 heroes: Arc::new(start.heroes.clone()),
                 seen: Arc::new(Vec::new()),
                 gone: Arc::new(Vec::new()),
@@ -3678,6 +3700,15 @@ impl Loop {
             if self.wait_input(action) {
                 continue;
             }
+            // Another player's turn that takes the input (E24 M8 T5b2c1, design-m8 §8.24): each
+            // message handled at once, between its walks' steps as during them.
+            if self.ai.is_some() && self.boxed.is_none() && self.drawn.waiting {
+                self.wait_act(t, action)?;
+                if core::mem::take(&mut self.flush) {
+                    break;
+                }
+                continue;
+            }
             if self.ai.is_some() && self.boxed.is_none() {
                 // During a computer's turn the messages wait in the queue, which the next human's
                 // start empties (*provisional*); the mouse's point is read at once. A box open in
@@ -3736,9 +3767,16 @@ impl Loop {
         if self.defend_on(t) {
             return Ok(());
         }
+        // On another player's turn that takes the input (E24 M8 T5b2c1, *provisional*: the
+        // original keeps the network's messages aside while something else runs, design-m8
+        // §8.22) a box or a hosted dialog the viewer opened holds the turn: its own loop.
+        if self.drawn.waiting && (self.boxed.is_some() || self.under_dialog(t)) {
+            self.idle_message(t);
+            return Ok(());
+        }
         match self.ai_on(t)? {
             Some(true) => self.idle_message(t),
-            Some(false) => {}
+            Some(false) => self.wait_idle(t),
             None => match self.moving.take() {
                 Some(moving) => {
                     if let Some(queued) = self.carry_on(t, moving) {
@@ -3923,6 +3961,263 @@ impl Loop {
             Action::Walk(to) => self.walk_to(t, to)?,
         }
         Ok(())
+    }
+
+    /// One action's message on another player's turn that takes the input (E24 M8 T5b2c1,
+    /// design-m8 §8.22, §8.24: the original's network game on a machine that does not play the
+    /// turn, `adventure_input_gate` 0x408860, each handler's own test of the turn): the edge scroll
+    /// before it; Ctrl and a direction key, the minimap and the lists' arrows scroll as on the
+    /// viewer's own turn; the mouse's move the hint and the cursor alone
+    /// ([`Loop::over_map_waiting`]); a click on the view or a list's slot selects for the viewer
+    /// alone ([`Loop::wait_click`], [`Loop::wait_hero_slot`], [`Loop::wait_town_slot`]); the
+    /// buttons and their hotkeys as on the viewer's own turn but sleep, move hero, cast a spell
+    /// and End Turn ([`WAITING_OFF`]), Next Hero the viewer's own next hero (MCL-Q101 (b),
+    /// [`Loop::wait_next_hero`]); a direction key alone and Space nothing. The hero and town
+    /// screens a click would open are T5b2c3's (nothing yet).
+    fn wait_act(&mut self, t: u32, action: Action) -> Result<(), Unplayable> {
+        if self.held.is_some() || self.dragging.is_some() {
+            return self.holding(t, action, true);
+        }
+        if let Action::Pointer(at) | Action::Click(at) | Action::Press(at) | Action::Release(at) =
+            action
+        {
+            self.pointer = at;
+        }
+        self.edge(t);
+        match action {
+            Action::Scroll(direction) => {
+                self.scroll(t, direction, false);
+                Ok(())
+            }
+            Action::Pointer(_) => {
+                self.moved();
+                Ok(())
+            }
+            Action::Click(at) | Action::Press(at) => {
+                self.moved();
+                let click = matches!(action, Action::Click(_));
+                self.press(t, at)
+                    .and_then(|()| self.wait_clicked(t, at, click))
+            }
+            Action::Release(_) => {
+                self.moved();
+                self.release(t);
+                Ok(())
+            }
+            Action::Key(key) => {
+                self.key(t, key);
+                Ok(())
+            }
+            Action::KeyUp(key) => self.key_up(t, key),
+            // A direction key alone and Space step and visit with the current player's hero alone
+            // (0x408C40's own test); a box's keys with none open and the record player's nothing.
+            Action::Step(_)
+            | Action::Repeat(_)
+            | Action::Visit
+            | Action::Up
+            | Action::RightPress
+            | Action::RightRelease
+            | Action::BoxKey(_)
+            | Action::BoxKeyUp(_)
+            | Action::Offer(_)
+            | Action::BattleClosed
+            | Action::Choose(_)
+            | Action::Walk(_) => Ok(()),
+        }
+    }
+
+    /// A click's release after its press on another player's turn (`clicked`, the press's
+    /// action a click): to the button or the minimap the press holds, else as a release.
+    fn wait_clicked(&mut self, t: u32, at: [i32; 2], clicked: bool) -> Result<(), Unplayable> {
+        if !clicked {
+            return Ok(());
+        }
+        if self.held.is_some() || self.dragging.is_some() {
+            return self.holding(t, Action::Release(at), true);
+        }
+        self.release(t);
+        Ok(())
+    }
+
+    /// A pass of another player's turn that takes the input (E24 M8 T5b2c1) between its walks'
+    /// steps: the edge scroll, as before every message on the viewer's own turn (`edge_scroll`
+    /// 0x419820); none while the mouse holds a button or the minimap down (a box or a hosted
+    /// dialog holds the turn before: [`Loop::turn_of_loop`]; no spell book opens, cast a spell
+    /// being disabled).
+    fn wait_idle(&mut self, t: u32) {
+        if self.drawn.waiting
+            && self.ai_step.is_none()
+            && self.held.is_none()
+            && self.dragging.is_none()
+        {
+            self.edge(t);
+        }
+    }
+
+    /// The mouse over the view on another player's turn (`view_mouse_tile` 0x40DEB0, read whole;
+    /// E24 M8 T5b2c1, design-m8 §8.24): every move (its column and row kept, never compared), the
+    /// action none; on a tile the viewer explored, on its selected hero's level when one is
+    /// selected, the tile's hint ([`Hover::hint`], the walker as the current player's selection)
+    /// and the cursor of a town of the viewer's ([`Hover::waiting_cursor`]); else the arrow alone.
+    /// No reach is asked.
+    fn over_map_waiting(&mut self, hover: &Hover) {
+        let column = self.rules.column_at(self.pointer);
+        self.column = Some(column);
+        self.action = -1;
+        let tile = self.rules.tile_at(self.view, self.pointer);
+        let level = self.own_hero_at().map(|at| i32::from(at.z));
+        if !hover.explored(tile) || level.is_some_and(|z| z != tile[2]) {
+            self.cursor.frame = self.rules.arrow;
+            return;
+        }
+        let middle = column == self.rules.middle;
+        self.show_hint(hover.hint(tile, middle, self.selection()));
+        let town = matches!(self.kingdom.selected, Selected::Town(_));
+        let cursor = hover.waiting_cursor(tile, town);
+        self.cursor.frame = cursor.frame;
+        self.action = cursor.action;
+    }
+
+    /// Where the viewer's selected hero stands (the kingdom's selection's map hero), if it does.
+    fn own_hero_at(&self) -> Option<Pos> {
+        let i = self.selected_hero()?;
+        self.map_hero(i)
+            .and_then(|j| self.heroes.get(j))
+            .map(|h| h.at)
+    }
+
+    /// A click on the view on another player's turn (`tile_click_path` 0x40A5D0's branches by
+    /// its not-here flag, E24 M8 T5b2b; E24 M8 T5b2c1): a tile the viewer explored alone; the
+    /// viewer's selected hero's own tile its hero screen; with a hero selected on the tile's level
+    /// nothing else (no path but on the viewer's own turn); without one, or on another level, a
+    /// hero of the viewer's selected ([`Loop::wait_choose_hero`]), the selected town its town
+    /// screen, another town of the viewer's selected ([`Loop::wait_choose_town`]; *provisional*:
+    /// an ally's town, which `town_select` takes too, has no place in the viewer's list).
+    fn wait_click(&mut self, t: u32, at: [i32; 2]) {
+        let tile = self.rules.tile_at(self.view, at);
+        let Some(hover) = self.hover.clone().filter(|h| h.explored(tile)) else {
+            return;
+        };
+        let here = |p: Pos| [i32::from(p.x), i32::from(p.y), i32::from(p.z)] == tile;
+        let own = self.own_hero_at();
+        // stub: MCL-STUB-35 (the hero and town screens on another player's turn, T5b2c3)
+        if own.is_some_and(|at| here(at) || i32::from(at.z) == tile[2]) {
+            return;
+        }
+        let standing = |i: usize| {
+            self.map_hero(i)
+                .and_then(|j| self.heroes.get(j))
+                .is_some_and(|h| here(h.at))
+        };
+        if let Some(i) = (0..self.kingdom.heroes.len()).find(|&i| standing(i)) {
+            self.wait_choose_hero(t, i);
+            return;
+        }
+        let Some(door) = hover.town_door(tile, self.viewer) else {
+            return;
+        };
+        let at_door = |c: &Option<ChosenTown>| {
+            c.as_ref()
+                .is_some_and(|c| [i32::from(c.at.x), i32::from(c.at.y), i32::from(c.at.z)] == door)
+        };
+        // stub: MCL-STUB-35 (the selected town's screen on another player's turn, T5b2c3)
+        let other = self.chosen.towns.iter().position(at_door);
+        if let Some(i) = other.filter(|&i| self.kingdom.selected != Selected::Town(i)) {
+            self.wait_choose_town(t, i);
+        }
+    }
+
+    /// A hero list's slot clicked on another player's turn (`adventure_click` 0x409829 by its
+    /// not-here flag; E24 M8 T5b2c1): the slot past the list nothing, the selected hero's its
+    /// screen (T5b2c3's: nothing yet), another hero selected for the viewer
+    /// ([`Loop::wait_choose_hero`]).
+    fn wait_hero_slot(&mut self, t: u32, slot: usize) {
+        let i = self.kingdom.tops[0].saturating_add(slot);
+        if slot >= self.kingdom.heroes.len() || i >= self.kingdom.heroes.len() {
+            return;
+        }
+        // stub: MCL-STUB-35 (the hero screen on another player's turn, T5b2c3)
+        if self.kingdom.selected != Selected::Hero(i) {
+            self.wait_choose_hero(t, i);
+        }
+    }
+
+    /// A town list's slot clicked on another player's turn (`adventure_click` 0x40987D by its
+    /// not-here flag, the own turn's move hero and path step skipped; E24 M8 T5b2c1): the
+    /// selected town's its screen (T5b2c3's: nothing yet), another town selected for the viewer
+    /// ([`Loop::wait_choose_town`]).
+    fn wait_town_slot(&mut self, t: u32, slot: usize) {
+        let i = self.kingdom.tops[1].saturating_add(slot);
+        // stub: MCL-STUB-35 (the town screen on another player's turn, T5b2c3)
+        if i < self.kingdom.towns.len() && self.kingdom.selected != Selected::Town(i) {
+            self.wait_choose_town(t, i);
+        }
+    }
+
+    /// Next Hero on another player's turn (E24 M8 T5b2c1, MCL-Q101 (b), the user 2026-12-10): the
+    /// viewer's own next hero as on its own turn (`next_hero_find` 0x4BAA40's order: after the
+    /// selected, awake and able to move) selected for the viewer ([`Loop::wait_choose_hero`]);
+    /// none found nothing. The original's takes the current player's next hero into the viewer's
+    /// selection (0x409E03: another player's hero screen one Enter away).
+    fn wait_next_hero(&mut self, t: u32) {
+        let heroes = &self.kingdom.heroes;
+        let from = self.selected_hero().map_or(0, |i| i.saturating_add(1));
+        let next = (from..heroes.len())
+            .chain(0..from.min(heroes.len()))
+            .find(|&i| heroes.get(i).is_some_and(|h| h.movable && !h.asleep));
+        if let Some(i) = next {
+            self.wait_choose_hero(t, i);
+        }
+    }
+
+    /// The viewer's hero `i` selected on another player's turn (`hero_select` 0x417B20 with its
+    /// not-here flag b and c, E24 M8 T5b2b; E24 M8 T5b2c1): the screen player's selected hero
+    /// written and its town cleared, the hero not lifted (the current player's walker keeps
+    /// its own, [`Loop::index`]); the hero list updated to show it and the town list, the view's
+    /// corner its tile less the middle when the viewer sees it (never clamped), the minimap and
+    /// the view drawn and shown; the mouse's move posted. *Provisional*: the status window keeps
+    /// the turn's panel and the turn's music plays on (`hero_select` builds the window and
+    /// plays the terrain's music; neither read on such a turn).
+    fn wait_choose_hero(&mut self, t: u32, i: usize) {
+        self.kingdom.selected = Selected::Hero(i);
+        let top = &mut self.kingdom.tops[0];
+        *top = top_showing(*top, i, self.kingdom.heroes.len());
+        let [mx, my] = self.rules.middle;
+        let seen = self.own_hero_at().filter(|&at| self.sees(at));
+        if let Some(at) = seen {
+            self.view = ViewAt {
+                x: i32::from(at.x) - mx,
+                y: i32::from(at.y) - my,
+                z: at.z,
+            };
+        }
+        self.draw_lists();
+        self.draw_minimap();
+        self.draw(t);
+        self.look_again();
+    }
+
+    /// The viewer's town `i` selected on another player's turn (`town_select` 0x417830 with its
+    /// not-here flag, E24 M8 T5b2b; E24 M8 T5b2c1): the screen player's selected hero cleared and
+    /// its town written, the view centred on the town's place (never clamped), the lists
+    /// updated, the minimap and the view drawn and shown; the mouse's move posted
+    /// (*provisional* as [`Loop::wait_choose_hero`]: the status window and the music kept).
+    fn wait_choose_town(&mut self, t: u32, i: usize) {
+        self.kingdom.selected = Selected::Town(i);
+        let top = &mut self.kingdom.tops[1];
+        *top = top_showing(*top, i, self.kingdom.towns.len());
+        if let Some(Some(chosen)) = self.chosen.towns.get(i) {
+            let [mx, my] = self.rules.middle;
+            self.view = ViewAt {
+                x: i32::from(chosen.at.x) - mx,
+                y: i32::from(chosen.at.y) - my,
+                z: chosen.at.z,
+            };
+        }
+        self.draw_lists();
+        self.draw_minimap();
+        self.draw(t);
+        self.look_again();
     }
 
     /// The kingdom's hero `i` chosen (E24 M4 T4c, [`Action::Choose`]): as its list's slot's click;
@@ -4171,10 +4466,11 @@ impl Loop {
             return Ok(());
         }
         let (kingdom, buttons, levels) = (&self.kingdom, self.buttons, self.levels);
+        let waiting = self.drawn.waiting;
         let item = self
             .rules
             .panels
-            .at(at, |i| hover::takes(i, kingdom, buttons, levels));
+            .at(at, |i| takes(i, kingdom, buttons, levels, waiting));
         match item {
             Some(id) if is_button(id) => {
                 if id != panels::id::QUESTS || self.kingdom.quests {
@@ -4184,9 +4480,23 @@ impl Loop {
                 }
                 Ok(())
             }
+            // On another player's turn (E24 M8 T5b2c1) the view's and the lists' clicks select for
+            // the viewer alone.
+            Some(panels::id::VIEW | panels::id::TEXT) if waiting => {
+                self.wait_click(t, at);
+                Ok(())
+            }
             Some(panels::id::VIEW | panels::id::TEXT) => self.click(t, at),
             Some(panels::id::MINIMAP) => {
                 self.minimap_press(t, at);
+                Ok(())
+            }
+            Some(id) if waiting => {
+                match list_slot(id) {
+                    Some((false, slot)) => self.wait_hero_slot(t, slot),
+                    Some((true, slot)) => self.wait_town_slot(t, slot),
+                    None => {}
+                }
                 Ok(())
             }
             Some(id) => match list_slot(id) {
@@ -4213,6 +4523,7 @@ impl Loop {
             .iter()
             .any(|&(d, off)| d == id && off)
             && (id != panels::id::QUESTS || self.kingdom.quests)
+            && !(self.drawn.waiting && WAITING_OFF.contains(&id))
             && !(wake && !asleep)
             && !(sleep && asleep);
         if takes {
@@ -4283,6 +4594,11 @@ impl Loop {
         match id {
             panels::id::UNDERGROUND => {
                 self.underground(t);
+                Ok(())
+            }
+            // On another player's turn the viewer's own next hero (E24 M8 T5b2c1, MCL-Q101 (b)).
+            panels::id::NEXT_HERO if self.drawn.waiting => {
+                self.wait_next_hero(t);
                 Ok(())
             }
             panels::id::NEXT_HERO => self.next_hero(t),
@@ -4560,6 +4876,7 @@ impl Loop {
         self.kingdom = kingdom;
         self.flush = true;
         self.drawn.computer = false;
+        self.drawn.waiting = false;
         // The screen redrawn whole (its frame's picture in the colours shown: E24 M5 T5), the
         // date's window asked and built.
         self.framed = self.shown;
@@ -4749,10 +5066,17 @@ impl Loop {
             };
             sound.computer(t, &tracks[k]);
         }
-        self.set_cursor(DEFAULT_CURSOR, self.rules.busy);
+        // A server's view takes the input on this turn (E24 M8 T5b2c1, design-m8 §8.24): the
+        // adventure cursor stays (*provisional*: the network game's turn message 1016 was not read
+        // for it), no shield.
+        let waiting = self.host.as_ref().is_some_and(|h| h.others);
+        if !waiting {
+            self.set_cursor(DEFAULT_CURSOR, self.rules.busy);
+        }
         self.buttons.move_hero = false;
         self.kingdom.selected = Selected::None;
         self.drawn.computer = true;
+        self.drawn.waiting = waiting;
         self.draw_lists();
         self.asked = 0;
         let status = TurnStatus {
@@ -4780,6 +5104,10 @@ impl Loop {
             taken: 0,
             grafts: grafts.into(),
         });
+        // The mouse looked at again as the turn's own (E24 M8 T5b2c1).
+        if waiting {
+            self.look_again();
+        }
         self.ai_on(t)?;
         Ok(())
     }
@@ -4976,7 +5304,11 @@ impl Loop {
             self.sea_unseen(to.at, sea);
             return false;
         }
-        self.cursor.shown = false;
+        // Not on another player's turn that takes the input (E24 M8 T5b2c1, *provisional*:
+        // `network_map_message` 0x482010 not read): the mouse stays the viewer's.
+        if !self.drawn.waiting {
+            self.cursor.shown = false;
+        }
         let single = self.computer_pixels.is_empty();
         if !self.lifted {
             // A step after the hero's boarding in its walk (the Admiral's Hat's points; not
@@ -7489,10 +7821,17 @@ impl Loop {
         if self.levels < 2 {
             return;
         }
-        self.lifted = false;
+        // On another player's turn (E24 M8 T5b2c1, *provisional*): its walker is not the
+        // viewer's to put back, and the status window keeps the turn's panel.
+        let waiting = self.drawn.waiting;
+        if !waiting {
+            self.lifted = false;
+        }
         self.view.z = u8::from(self.view.z == 0);
         self.draw_lists();
-        self.choose(t, true);
+        if !waiting {
+            self.choose(t, true);
+        }
         self.draw_minimap();
         self.draw(t);
     }
@@ -7504,7 +7843,10 @@ impl Loop {
     /// shown 0x40A2D3) with the objects' step when due; then its own loop holds the mouse
     /// ([`Loop::drag`]).
     fn minimap_press(&mut self, t: u32, at: [i32; 2]) {
-        self.lifted = false;
+        // Another player's walker is not the viewer's to put back (E24 M8 T5b2c1).
+        if !self.drawn.waiting {
+            self.lifted = false;
+        }
         let Some([left, top, ..]) = self.rules.panels.area(panels::id::MINIMAP) else {
             return;
         };
@@ -7905,6 +8247,7 @@ impl Loop {
                 Arc::make_mut(hover).place(at);
             }
             match self.hover.clone() {
+                Some(hover) if self.drawn.waiting => self.over_map_waiting(&hover),
                 Some(hover) => self.over_map(&hover),
                 None if self.live => self.cursor.frame = self.rules.arrow,
                 None => {}
@@ -7963,10 +8306,10 @@ impl Loop {
     /// not the one looked at last: none sets the arrow; its hint shown at once.
     fn panel_hint(&mut self) {
         let (kingdom, buttons, levels) = (&self.kingdom, self.buttons, self.levels);
-        let item = self
-            .rules
-            .panels
-            .at(self.pointer, |i| hover::takes(i, kingdom, buttons, levels));
+        let waiting = self.drawn.waiting;
+        let item = self.rules.panels.at(self.pointer, |i| {
+            takes(i, kingdom, buttons, levels, waiting)
+        });
         if item == self.last_item {
             return;
         }
@@ -9287,6 +9630,7 @@ impl Loop {
             pressed: core::mem::take(&mut self.drawn.pressed),
             message: self.drawn.message.take(),
             computer: self.drawn.computer,
+            waiting: self.drawn.waiting,
             heroes: if *self.drawn.heroes == self.heroes {
                 Arc::clone(&self.drawn.heroes)
             } else {

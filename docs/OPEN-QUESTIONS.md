@@ -843,29 +843,6 @@ play; (b) as now: the creator's choice alone. **Built (b)**. **Recommended (a)**
 network scenario screen, which shows the original's choices. Blocks nothing (Judgement Day's
 Purple: named by the runner).
 
-#### MCL-Q101 — Next Hero on another player's turn selects that player's hero (E24 M8 T5b2b, a reading)
-
-In the original's network game the Next Hero control (and its key) stays enabled on another
-player's turn; it looks for the next hero of the *current* player (`next_hero_find` of the record
-whose turn it is) and puts it into the viewer's own selection (`hero_select`'s not-here flag
-writes the screen player's selected hero; 0x409E03, design-m8 §8.22). So the viewer's selection
-would hold another player's hero, the view centred on it when the viewer sees it, and Enter would
-open its screen. A reading, not observed (no network game recorded). Options: (a) as the
-original; (b) the viewer's own next hero, as the hero list's clicks select on such a turn; (c) Next
-Hero disabled on another's turn. **Recommended (b)** ((a) shows another player's hero screen: an
-exploit). Blocks T5b2c's Next Hero only.
-
-#### MCL-Q102 — The chat over the server (E24 M8 T5b2b, a reading)
-
-The original's network game has a chat (a line typed in the status bar, each player's line in the
-screen chat) and, as another human's turn begins, GENRLTXT 352 with that player's name in the
-screen chat (`network_message` 0x405E30, its type 1016; design-m8 §8.22). The protocol has no
-chat. Options: (a) a chat over the wire at T5b2c (a protocol message and the server's relay: the
-server lane's, `cross-lane`); (b) at T5b2c only the turn's line, from the server's turn change
-the view already gets, the chat itself a stub until a task of its own (with T7's entry, where the
-network scenario screen has its chat too); (c) neither for now. **Recommended (b)**. Blocks
-nothing.
-
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted

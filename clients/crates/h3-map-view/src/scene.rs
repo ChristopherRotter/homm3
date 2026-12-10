@@ -531,7 +531,8 @@ pub fn scene_in(
         .and_then(ui::Item::area);
     // A hot seat's cover shows the shield too until its start draws the minimap over it (E24 M5
     // T5, design §5.31: `ai_shield_draw` 0x4CA780).
-    let shield = live.computer || live.covered.is_some_and(|c| !c.started);
+    // Not on another player's turn that takes input (E24 M8 T5b2c1, [`Live::waiting`]).
+    let shield = (live.computer && !live.waiting) || live.covered.is_some_and(|c| !c.started);
     match (shield, area) {
         (true, Some(([x, y], size))) => draws.push(Draw::Dialog(ui::Draw::Picture {
             picture: layout.panels.shield.clone(),
