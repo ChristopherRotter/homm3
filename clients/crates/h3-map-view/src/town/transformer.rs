@@ -543,9 +543,8 @@ impl Transformer {
                     from: slot_u8(k),
                     to: slot_u8(first),
                 });
-                if let (Some((_, n)), Some((_, m))) = (army[k].take(), army[first].as_mut()) {
-                    *m += n;
-                }
+                let (_, n) = army[k].take().unwrap_or_default();
+                army[first] = army[first].map(|(c, m)| (c, m + n));
             }
             at[s] = Some(first);
             held[first] = Some(s);

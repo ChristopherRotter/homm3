@@ -315,6 +315,11 @@ fn the_work_transforms_in_place_then_gathers_and_places() {
     t.press((GIVEN, 3));
     t.press((GIVEN, 0));
     assert_eq!(works(&t), [Step::Move { from: 3, to: 0 }]);
+    // The first Pikemen moved into an empty slot: one move.
+    let mut t = opened();
+    t.press((GIVEN, 0));
+    t.press((GIVEN, 5));
+    assert_eq!(works(&t), [Step::Move { from: 0, to: 5 }]);
     // Held at the dragon's index, converted: Cancel merges it into the Skeletons.
     let mut t = opened();
     t.press((GIVEN, 0));

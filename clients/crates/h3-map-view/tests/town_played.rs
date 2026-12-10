@@ -754,7 +754,7 @@ fn the_blacksmiths_and_the_transformers_facts_from_the_view() {
         spell: None,
     };
     let at = o.heroes.iter().position(|h| h.id == red).unwrap();
-    o.heroes[at].details.as_mut().unwrap().worn[0] = Some(item.clone());
+    o.heroes[at].details.as_mut().unwrap().worn[0] = Some(item);
     assert!(!smith(&o, Some(red)).buy);
     clear(&mut o);
     o.heroes[at].details.as_mut().unwrap().backpack.push(item);
