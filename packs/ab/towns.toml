@@ -61,6 +61,12 @@ creatures = [
   ["firebird", "phoenix"],
 ]
 roe = false
+names = [
+  "Elementon", "Styriam", "Fenderen", "Lagumoor",
+  "Wazzar", "Lanting", "Vluchton", "Solium",
+  "Massein", "Magmetin", "Ventu", "Fleogan Mills",
+  "Electrising", "Ceald", "Igne", "Froisan",
+]
 
   [town.tavern]
   "base:knight" = 6

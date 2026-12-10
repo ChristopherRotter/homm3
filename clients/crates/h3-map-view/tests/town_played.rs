@@ -174,8 +174,9 @@ fn a_games_towns_as_the_screen_shows_them() {
     let creatures = Creatures::new(rules());
     let texts = texts();
     let sources = sources(&map, &creatures, &texts);
-    // The list: Red's towns in the view's order, the map's name or the client's draw, the
-    // entrance two tiles left of the anchor, the list's pictures (a fort's, the Dungeon's castle).
+    // The list: Red's towns in the view's order, the map's name or the engine's draw (E09 T88: by
+    // its `TownName.txt` record), the entrance two tiles left of the anchor, the list's pictures
+    // (a fort's, the Dungeon's castle).
     let list = played::list(&o, &sources);
     let named: Vec<(u16, &str, Option<[i32; 3]>, u32)> = list
         .iter()
@@ -185,10 +186,16 @@ fn a_games_towns_as_the_screen_shows_them() {
         named,
         [
             (0, "Brightmoor", Some([14, 8, 0]), 2),
-            (1, "town-name.80", Some([22, 20, 0]), 12),
-            (2, "town-name.16", Some([28, 10, 0]), 22)
+            (1, "town-name.83", Some([22, 20, 0]), 12),
+            (2, "town-name.25", Some([28, 10, 0]), 22)
         ]
     );
+    // A town the engine left without a name (a part without lists of names): the client's draw,
+    // here without a seed its faction's first.
+    let mut unnamed = o.clone();
+    unnamed.towns[1].name = String::new();
+    unnamed.towns[1].listed = None;
+    assert_eq!(played::list(&unnamed, &sources)[1].name, "town-name.80");
     // The Castle: the engine's buildings by their original ids (the Tavern, the Fort, the Village
     // Hall, two dwellings), the cells' creatures and the week's growths, the garrison by slot under
     // Red's crest, no visitor.

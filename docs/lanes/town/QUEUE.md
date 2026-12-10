@@ -10,12 +10,6 @@ at T85, `TWN-Q51`, decisions 314 to 319; surveyed and designed at T86, `TWN-Q52`
 T10, T20, T30, T41, T51, T61, T72 and T85) in `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T88** (queued): the town's names (§162; decision 321): `h3-harvest`'s `townname.txt`, each
-record's `names`, the town part v13 (with §166's `castle_gate_computer_points`), `TownName` in the
-state (town state hash v6, game state hash v49), the draw last on the setup stream, the view and
-the wire (protocol +1), every golden rehashed; MCL-Q67 answered. `cross-lane` (battle, adventure,
-server, map-client).
-
 **E09 T89** (queued): the original computer's town rules (§164 to §167; decisions 322, 323): the
 `shared/` flags `QuirkFlag(88)` `quirk.town.computer_town_exchange` and `(89)`
 `quirk.town.capture_clears_for_human` first (E31 T5h took `QuirkFlag(87)` after T86: that pull
@@ -125,12 +119,6 @@ T91f the appends, the proof and the docs; SoD's bytes equal throughout.
   (b) **Profile-only compiles:** `h3-pack-towns`'s compile; `h3-towns/src/fixture.rs` (tests).
   `h3-files` now depends on `h3-towns` (E18 T4: it builds the town part on a core compiled once).
   The town part's `SwitchRegistry` (context `town`) comes with its first switch.
-
-- 2026-11-27 (the map-client lane, E24 M5 T4c, `map-client/e24-m5-t4c`; **for your planning,
-  nothing blocks**): **MCL-Q67** (E24 design §5.29): a town the map does not name gets its name
-  from the client's own seeded pick in play (`Town.name` none). The original draws unused names of
-  the town's faction at the new game, the same for every player, kept by a save; recommended (a):
-  the engine draws it at the game's start, so `Town.name` is always some (the server lane told).
 
 - 2026-11-24 (the AI lane, E31 T1b, `ai/e31-t1b`, docs only; **for your decision and your
   planning, nothing to build now**): the original's computer player's rules in towns (survey

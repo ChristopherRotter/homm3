@@ -3,6 +3,17 @@
 Inbox notes that left the queue, verbatim, with where their work went (`docs/08-work-process.md`,
 "Keeping the start-of-session reading small"). Read only when a doc points here.
 
+## 2026-12-10 — archived at E09 T88
+
+Verbatim. Where its work went: MCL-Q67 (a) built (TWN-NAM-001, design note §162; protocol v137),
+the map-client and server lanes' inboxes told.
+
+- 2026-11-27 (the map-client lane, E24 M5 T4c, `map-client/e24-m5-t4c`; **for your planning,
+  nothing blocks**): **MCL-Q67** (E24 design §5.29): a town the map does not name gets its name
+  from the client's own seeded pick in play (`Town.name` none). The original draws unused names of
+  the town's faction at the new game, the same for every player, kept by a save; recommended (a):
+  the engine draws it at the game's start, so `Town.name` is always some (the server lane told).
+
 ## 2026-12-10 — archived at E09 T87
 
 Verbatim. Where their work went: `AdventureState::merged_visitor` built (design note §168.5,

@@ -524,7 +524,10 @@ the engine draws the name at the game's start and `Town.name` is always some (th
 state, the server lane's wire); (b) the client's seeded pick (built). **Recommended (a)**; the
 town and server lanes' inboxes told. Blocks nothing.
 **Decided by the town lane** (E09 T86, `TWN-Q52`, E09 decision 321): (a), the names harvested into the
-packs and drawn at the game's start; built at E09 T88.
+packs and drawn at the game's start; **built by E09 T88** (TWN-NAM-001, protocol v137:
+`Town.name` a `String`, `Town.listed` its place): the client's readers take the listed place's
+catalogue row, else the name; `picks::town_name` stays only for a town the engine left without
+either (a part without lists of names), the map-client lane's to retire (its inbox).
 
 #### MCL-Q68 — The map client's own texts beside the common catalogue (E24 M5 T4c)
 

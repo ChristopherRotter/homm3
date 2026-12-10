@@ -1552,6 +1552,7 @@ fn a_town_needs_its_siege() {
                 view: [32, 32],
                 grail: [0, 0],
             },
+            castle_gate_computer_points: 100,
         }),
         towns: vec![TownDef {
             faction: key("t:town"),
@@ -1582,6 +1583,7 @@ fn a_town_needs_its_siege() {
                 }],
                 covers: vec![],
             },
+            names: vec![],
         }],
         ..TownPack::new(manifest())
     };

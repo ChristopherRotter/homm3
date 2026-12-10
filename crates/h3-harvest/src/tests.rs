@@ -120,6 +120,7 @@ pub(crate) fn inputs() -> Inputs {
             special: single(&[]),
             dwellings: single(&[]),
             costs: single(&[]),
+            names: single(&[]),
         },
         hero_tables: hero_tables(),
         artifact_tables: artifact_tables(),

@@ -49,6 +49,7 @@ transformer_dragons_into = "wisp"  # the original's Bone Dragon
 pond_resources = ["shard", "coin"] # TWN-HBL-001 (E09 T66); the original's four rare resources
 pond_amount = [2, 3]               # the original's 1 to 4
 puzzle = { pieces = 48, tile = 32, view = [592, 544], grail = [9, 8] } # TWN-HBL-002 (E09 T77a)
+castle_gate_computer_points = 100  # TWN-CGT-002 (E09 T88): the original computer's jump
 
 [town_transformer]                 # TWN-TRD-001 (E09 T56): the original's dragons and hydras
 dragons = ["drake", "brute"]

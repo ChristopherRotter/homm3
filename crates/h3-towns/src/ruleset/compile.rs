@@ -19,8 +19,8 @@ use h3_contracts::{MAX_TOWN_BONUSES, Moat};
 use super::{
     BUILDING_SLOTS, Building, BuildingDef, BuildingRoles, CreatureLevel, GarrisonRow,
     MAX_CREATURE_LEVELS, MAX_MERCHANTS_STOCK, MAX_NECROMANCY_BASIS_POINTS, MAX_OWNER_BONUS,
-    MAX_PUZZLE_PIECES, MAX_PUZZLE_TILES, Puzzle, PuzzleParams, TownCompileError, TownDef, TownPack,
-    TownParams, TownParamsDef, TownRecord,
+    MAX_PUZZLE_PIECES, MAX_PUZZLE_TILES, MAX_TOWN_NAMES, Puzzle, PuzzleParams, TownCompileError,
+    TownDef, TownPack, TownParams, TownParamsDef, TownRecord,
 };
 use crate::building::{BuildingId, BuildingSet, MAX_BUILDINGS};
 
@@ -54,6 +54,8 @@ struct Entry {
     guild: Vec<u16>,
     /// The puzzle (checked against the parameters once they are known).
     puzzle: Puzzle,
+    /// The names an unnamed town draws (checked).
+    names: Vec<String>,
 }
 
 /// The pack being compiled: references resolve against the core within its dependency closure.
@@ -444,6 +446,7 @@ fn compile_params(scope: &Scope<'_>, def: &TownParamsDef) -> Result<TownParams> 
         pond_resources,
         pond_amount: def.pond_amount,
         puzzle: def.puzzle,
+        castle_gate_computer_points: def.castle_gate_computer_points,
     })
 }
 
@@ -722,6 +725,7 @@ fn compile_town(scope: &Scope<'_>, faction: FactionId, def: &TownDef) -> Result<
     let guild = scope.guild(&def.guild, name)?;
     let buildings = compile_buildings(scope, name, &def.buildings, &creatures)?;
     check_roles(name, &buildings)?;
+    check_names(name, &def.names)?;
     Ok(Entry {
         pack: String::from(scope.pack),
         key: String::from(name),
@@ -735,7 +739,26 @@ fn compile_town(scope: &Scope<'_>, faction: FactionId, def: &TownDef) -> Result<
         tavern,
         guild,
         puzzle: def.puzzle.clone(),
+        names: def.names.clone(),
     })
+}
+
+/// A record's names (TWN-NAM-001; E09 design §162): none empty, none twice within the record (the
+/// same text in two records stays allowed, T-43), at most [`MAX_TOWN_NAMES`] (a listed name's
+/// index is a byte).
+// rule: TWN-NAM-001
+fn check_names(faction: &str, names: &[String]) -> Result<()> {
+    if names.len() > MAX_TOWN_NAMES {
+        return Err(invalid_town(faction, "its names are more than 256"));
+    }
+    if names.iter().any(String::is_empty) {
+        return Err(invalid_town(faction, "a name is empty"));
+    }
+    let mut seen = BTreeSet::new();
+    if !names.iter().all(|n| seen.insert(n.as_str())) {
+        return Err(invalid_town(faction, "a name twice"));
+    }
+    Ok(())
 }
 
 /// A building's key: `[a-z0-9_]+`.
@@ -1186,5 +1209,6 @@ fn finish(params: &TownParams, entry: Entry) -> Result<TownRecord> {
         tavern: entry.tavern,
         guild: entry.guild,
         puzzle,
+        names: entry.names,
     })
 }

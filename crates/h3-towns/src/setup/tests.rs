@@ -470,7 +470,7 @@ fn the_whole_town_draws_its_garrison_then_its_buildings() {
         let built = town_setup(&setup, KEEP, (owned, false), &part, &core(), &mut rng).unwrap();
         assert_eq!((&built.town, &built.garrison), (&town, &garrison));
         assert_eq!(rng, reference);
-        assert_eq!(built.town_static.name.as_deref(), Some("Keepstead"));
+        assert_eq!(built.town_static.name, TownName::Map("Keepstead".into()));
         let events = &built.town_static.events;
         assert_eq!(events.len(), 2);
         assert_eq!(events[1], TownEvent::default());
@@ -502,7 +502,7 @@ fn the_whole_town_draws_its_garrison_then_its_buildings() {
     assert_eq!(built.garrison, [stack(4, 41, 9)]);
     assert_eq!(built.town.built(), set(&[VILLAGE_HALL, TAVERN]));
     assert_eq!(*built.town.available_all(), [0; crate::CREATURE_INDEXES]);
-    assert!(built.town_static.name.is_none());
+    assert_eq!(built.town_static.name, TownName::None);
     // covers: TWN-GRO-005
     // A custom set's upgraded dwelling, with the dwelling it supersedes: the upgrade's index
     // holds the base's growth, as the original's `town_build` in id order leaves it.

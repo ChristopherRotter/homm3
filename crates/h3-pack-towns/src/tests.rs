@@ -519,6 +519,42 @@ fn the_travel_and_grail_parts_parse() {
 }
 
 #[test]
+fn the_names_parse() {
+    // covers: TWN-NAM-001
+    // E09 T88: a record's list in its order, none by default; the Castle Gate's computer points.
+    let part = compiled();
+    assert!(vale(&part).names.is_empty());
+    assert_eq!(part.params().unwrap().castle_gate_computer_points, 100);
+    let named = |list: &str| {
+        let text = VALE.replacen(
+            "[[town]]\nfaction = \"vale\"\n",
+            &format!("[[town]]\nfaction = \"vale\"\nnames = [{list}]\n"),
+            1,
+        );
+        compile(
+            &[
+                (h3_pack::SYNTHETIC_CORE, text.as_str()),
+                (h3_pack::SYNTHETIC_EXT_CORE, VALE_OVERRIDE),
+            ],
+            PROFILE,
+        )
+    };
+    let part = named("\"Dale\", \"Wise Oak\"").unwrap();
+    assert_eq!(vale(&part).names, ["Dale", "Wise Oak"]);
+    // The compiler's refusals, typed: an empty name, a name twice in a record, more than 256.
+    let refused = |list: &str| match named(list).unwrap_err() {
+        TownPackError::Compile(TownCompileError::InvalidTown { reason, .. }) => reason,
+        other => panic!("{other}"),
+    };
+    assert_eq!(refused("\"Dale\", \"\""), "a name is empty");
+    assert_eq!(refused("\"Dale\", \"Dale\""), "a name twice");
+    let many: Vec<String> = (0..257).map(|i| format!("\"T{i}\"")).collect();
+    assert_eq!(refused(&many.join(", ")), "its names are more than 256");
+    // Not a list of texts: the parser's.
+    assert!(matches!(named("1"), Err(TownPackError::Syntax(_))));
+}
+
+#[test]
 fn the_pieces_covered_tiles_parse() {
     // covers: TWN-HBL-002
     // E31 T5h: none given, each rectangle's own tiles: piece 9 (74, 90, 74 × 90) the columns 2
@@ -972,6 +1008,7 @@ fn the_original_packs_compile_with_every_faction() {
     the_original_travel_and_grail_parts(&roe, &sod, &core);
     the_original_puzzles(&sod, &core);
     the_original_covers(&sod, &core);
+    the_original_names(&roe, &sod, &core);
     // The growth's parameters (E09 T25a, design §38).
     assert_eq!(
         params.week,
@@ -1601,6 +1638,23 @@ fn the_original_covers(sod: &TownRuleset, core: &Ruleset) {
 /// order table), and every faction's pieces covering the view whole, its half-shown last column
 /// tested at its shown half's centre (decision 304): every tile hidden with no piece uncovered,
 /// every one in sight with all of them.
+/// E09 T88's harvest in the shipped packs (design §162; survey `E09-last-rules.md` §1.1): each
+/// record's sixteen names of `TownName.txt` in its rows' order, 144 with AB's Conflux and 128 in
+/// an RoE game; "Strongglen" in Rampart's and Stronghold's lists (T-43); the Castle Gate's
+/// computer points 100.
+fn the_original_names(roe: &TownRuleset, sod: &TownRuleset, core: &Ruleset) {
+    // covers: TWN-NAM-001
+    let names = |part: &TownRuleset| part.towns().iter().map(|r| r.names.len()).sum::<usize>();
+    assert_eq!((names(roe), names(sod)), (128, 144));
+    assert!(sod.towns().iter().all(|r| r.names.len() == 16));
+    let list = |k: &str| &sod.town(core.faction_by_key(k).unwrap()).unwrap().names;
+    assert_eq!(list("base:castle")[..2], ["Castellatus", "Cornerstone"]);
+    assert_eq!(list("ab:conflux")[0], "Elementon");
+    assert_eq!(list("base:rampart")[10], "Strongglen");
+    assert_eq!(list("base:stronghold")[13], "Strongglen");
+    assert_eq!(sod.params().unwrap().castle_gate_computer_points, 100);
+}
+
 fn the_original_puzzles(sod: &TownRuleset, core: &Ruleset) {
     // covers: TWN-PUZ-001, TWN-PUZ-002
     let params = sod.params().unwrap().puzzle;

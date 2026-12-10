@@ -83,6 +83,20 @@ pub struct Towns {
     pub pond: TownPond,
     /// The puzzle's parameters (E09 T77a, design §142).
     pub puzzle: TownPuzzle,
+    /// The Castle Gate's computer points (E09 T88, design §166).
+    pub castle_gate: TownCastleGate,
+}
+
+/// What the original computer's Castle Gate jump takes of its hero's movement points (E09 T88,
+/// design §166; survey `E09-last-rules.md` §5.1: `ai_hero_walk` 0x4304A3 to 0x4304C2, the points
+/// less 100, at least 0), the `[town_params]`' `castle_gate_computer_points` (TWN-CGT-002).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TownCastleGate {
+    /// Source ids.
+    pub sources: Vec<String>,
+    /// The movement points the jump takes.
+    pub computer_points: u32,
 }
 
 /// The puzzle map's parameters the code reading gives (E09 T77a, design §142; survey
@@ -1262,6 +1276,7 @@ impl GapFill {
                         .chain(&t.trades.sources)
                         .chain(&t.pond.sources)
                         .chain(&t.puzzle.sources)
+                        .chain(&t.castle_gate.sources)
                         .chain(t.role.iter().flat_map(|r| &r.sources))
                 }));
         for r in refs {

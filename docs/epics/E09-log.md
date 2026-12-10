@@ -10195,3 +10195,104 @@ for `legal-towns-36` and `legal-heroes-36`; re-baselined at 50 590 099. `reach-t
 `master` (the reach loop only, the bench driver's queries +3.8 %), inside the gate, left. E31 T5h
 took `QuirkFlag(87)`: T89's flags are 88 and 89 (Part K, the epic, the survey, the queue; ADR-0028
 point 9 by T89's `shared/` pull request).
+
+### T88 — the town's names (2026-12-10)
+
+One session, the user present; branch `town/e09-t88` (`cross-lane`: battle, adventure, server,
+map-client; the user's consent at the start). Starting point: `master` at d4e200b (T87's #1615),
+CI's green run on it the baseline (the setup's full verify stopped to free the two CPUs). 57 files
+of the original data staged from the user's computer at the start (the sandbox skill's list: the
+four LODs, the executables, five DLLs, both `.snd`, the two videos, `maps.tar` and `extracted.tar`,
+the 40 non-campaign MP3s). The cut: the agent proposed T88a (the harvest, the pack, the part v13)
+and T88b (the state, the draw, the view, the wire, the readers); **the user: T88 whole**.
+
+**The part** (design note §162, §166; town part **v14**, E31 T5h having taken v13 meanwhile): `TownDef::names`, `TownRecord::names`
+(the list in its order), `MAX_TOWN_NAMES` 256; the compiler's refusals (`InvalidTown`: "a name is
+empty", "a name twice", "its names are more than 256"; the same text in two records allowed,
+T-43); overrides leave the list alone; `TownParamsDef`/`TownParams::castle_gate_computer_points`
+(u32; the original's 100, read by T89). The hash: the parameter after the puzzle's, each record's
+names (length, each text) after its puzzle. `h3-pack-towns`: the record's optional `names`, the
+parameter required in `[town_params]` (the format doc). **The harvest** (`h3-harvest`, the battle
+lane's): `towns::Tables::names` (`TownName.txt` of `H3bitmap.lod`), `TOWN_NAMES` 16 rows a
+faction in `TownType.txt`'s order, written after a record's creatures and `roe` four a line; the
+file's rows must be the factions' × 16, none empty, none twice in a record; the gap-fill's
+`[towns.castle_gate]` (`computer_points`, source `exe-castle-gate-computer`). `packs/base` and
+`packs/ab` regenerated from the staged data (128 + 16 names; `packs/synthetic` by hand: the
+parameter, no lists). The design note's count corrected: 21 of the 144 names are two words
+(4 to 13 characters).
+
+**The state** (`h3-towns`' new `name.rs`): `TownName` (`Map(String)`, `Listed { record, index }`,
+`None`) in `TownStatic::name`, its `text(part)` and `listed()`; the draw `NameDraw` (the lists'
+given flags at one build: the own record's unused names, k below their count, none drawn for one;
+a used-up or missing list: a record among those with names left, the same way; every list used:
+all start again, `TWN-QUIRK-37` entered, fix, no flag); `Towns::draw_names` rebuilds the static
+parts, in `TownId` order, a map's name kept (an empty one too). Town state hash **v6** (0 none, 1
+and the map's text, 2, the faction's handle and the index). `h3-game`: `GameState::new` draws the
+names after `place_grail`, the setup stream's last draws; game state hash **v49**. The view:
+`TownView::name: String` (the text by the part), `TownView::listed`.
+
+**The wire** (`h3-protocol`, the server lane's): protocol **v137**, `Town::name: String`,
+`Town::listed: Option<ListedName { faction, index }>`; the fold's "town pictures" part compares
+the place. **The map client's readers** (`clients/`, the map-client lane's): `status::listed_town`
+(the `TownName.txt` row, faction × 16 + index) and `status::town_name_value`, read by
+`engine/hover.rs`, `engine/panels.rs`' status window and `town/played.rs`' `name`: a listed name
+by its catalogue row, else the engine's text; the client's `picks::town_name` only for a town with
+neither (a part without lists), so the picks' plumbing and `town_after`'s parameter stay (the
+map-client lane retires them at will: its inbox).
+
+**Tests:** `h3-towns`' `name/tests.rs` (seven: a named town draws nothing; an unnamed one its own
+list's, the draws by the stream; sixteen of a faction then another list; one left draws nothing,
+a record without a list too; a used-up list draws a record; every list used starts again; no
+lists names nothing, the accessors), `ruleset/tests.rs` (v14's changes, the pinned hashes, the
+names' compile and refusals), `store.rs` (v6's three encodings, the pinned hash); `h3-pack-towns`'
+`the_names_parse`, `the_original_names` (128 and 144 names, "Strongglen" twice, 100 points);
+`h3-harvest`'s town tests (the lines, one text in two records, the row count, an empty row, a
+name twice); `h3-game`'s `town/tests/name.rs` (two unnamed towns two names of the list, the other
+setup draws unchanged against a part without lists, every viewer the same text and place, a map's
+"Haven" kept and the other town the same draw's); `h3-protocol`'s round trip (a listed town);
+`h3-map-view`'s `a_town_s_name_is_the_engine_s` and `town_played.rs`' unnamed town.
+
+**Replays:** all 177 goldens re-recorded from their own commands (`h3 adventure run --script`
+with their headers' options): only `town_ruleset_hash` (0xed238c762afb4af9 after `master`'s merge),
+`game_state_hash_version`, the checkpoints and the final hashes moved; `h3 adventure verify` of
+all passes. The bot reports regenerated: nothing moved.
+
+**Docs:** TWN-NAM-001 (a new family, `implemented`), `TWN-QUIRK-37`'s entry, MCL-Q67 marked built,
+the queue (T88 out; MCL-Q67's note archived), notes in the map-client, server, adventure, battle
+and hota lanes' inboxes, the HANDOFF.
+
+**Other lanes' pins moved by the state hash:** `h3-server`'s `tests/record.rs` (`army-dialog-s1`'s
+checkpoint and final hash); the map client's Judgement Day game (`script/tests.rs`, the
+installation's map: re-pinned from the script's replay, the window file's run not repeated, no
+display here: its inbox) and two expectations of the engine's drawn names
+(`the_hover_s_facts_of_a_start`, `a_games_towns_as_the_screen_shows_them`: the rows 22, 83 and 25
+where the client's undrawn pick gave its faction's first). The hygiene property
+(`a_viewer_learns_nothing_it_cannot_see`, `h3-map`'s, the adventure lane's) failed in the first
+verify: an unnamed town's name is a public draw of the seed, which the other game moves; its map
+now names every town (`named`, called by `guildless`; the town lane's TRAPS entry).
+
+**Checks:** the scoped verify with the original data (`--scope town`): fmt, clippy, check-arch,
+check-rules, check-stubs, check-docs, check-exe-map, clients-lock, determinism, bench-check (no
+workload outside its gate), doc-drift and original-data pass; `test` failed on the hygiene
+property, passed after the fix (`--only test`); `check-lane` fails by design (`cross-lane`:
+adventure 181, battle 6, map-client 5, server 5, town 28, common 7; `check-lane --cross-lane`
+ok); `coverage` reports the same 51 regions as T87 (`h3-game`'s `facts.rs` and `setup.rs` 953,
+other lanes' code outside the town scope), none of T88's. Apart: `cargo test` of `h3-protocol`,
+`h3-harvest`, `h3-server`, `h3-files`, `h3-sim` and `h3-cli`; `cargo check --workspace
+--all-targets`; `clients/scripts/check.sh` (fmt, clippy, tests, deny pass; its coverage found the
+town screen's fallback to the client's pick unexercised: `town_played.rs` gained the case, then
+`cargo llvm-cov -p h3-map-view` covers `town/played.rs`, `status.rs`, `engine/hover.rs` and
+`engine/panels.rs` whole); `h3 adventure verify` of all 177 goldens; the bot reports (nothing
+moved).
+
+**Versions:** town part v14, town state hash v6, game state hash v49, protocol v137. Ids:
+`TWN-QUIRK-37` entered; the rest as T87 left them.
+
+**After `master`'s merges** (23bb3ad: E24 M7 T6b3, E31 T5h, E12 T18a; the user reported the
+conflicts): E31 T5h had taken the town part's v13 (the puzzles' covered tiles), so T88's part is
+**v14** (the hash covers the names after the covers; the pinned values again); `h3-towns`',
+`h3-pack-towns`' and `h3-harvest`'s conflicts merged by hand (both features kept); the packs as
+the harvest writes them (no change after the merge); the goldens taken from `master` and
+re-recorded again (177, only hash lines moved; town hash 0xed238c762afb4af9; all verify); the
+`h3-server` record pins and the Judgement Day pin (which `master`'s merges had moved unseen: it
+runs only with the installation) re-pinned; the bot reports unchanged.

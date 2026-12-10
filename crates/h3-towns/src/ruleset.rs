@@ -55,6 +55,10 @@ pub const MAX_PUZZLE_TILES: u16 = 64;
 /// (TWN-HBL-002): the top of the morale and luck scales (E09 design §142, §151).
 pub const MAX_OWNER_BONUS: u8 = 3;
 
+/// The most names of a record's list ([`TownRecord::names`]; TWN-NAM-001): a town's listed name
+/// is its index in the list, a byte (`TownName::Listed`; E09 design §162).
+pub const MAX_TOWN_NAMES: usize = 256;
+
 /// One pack's town definitions (its `towns.toml`), with the manifest of its core pack.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TownPack {
@@ -187,6 +191,10 @@ pub struct TownParamsDef {
     pub pond_amount: [u8; 2],
     /// The puzzle map's pieces, view and Grail's place (TWN-HBL-002; E09 design §142).
     pub puzzle: PuzzleParams,
+    /// What the original computer's Castle Gate jump takes of its own visitor's movement points,
+    /// at least 0 after it (TWN-CGT-002, `TWN-QUIRK-38`; E09 design §166: the original's 100,
+    /// `ai_hero_walk` 0x4304A3 to 0x4304C2). Read only in the computer's form (E09 T89).
+    pub castle_gate_computer_points: u32,
 }
 
 /// The week's parameters (E09 design §38, §42): the chance of a creature's week and the bonus
@@ -258,6 +266,10 @@ pub struct TownDef {
     /// The faction's puzzle (TWN-HBL-002; E09 design §142): the parameters' pieces, each inside
     /// their view.
     pub puzzle: Puzzle,
+    /// The names an unnamed town of the faction draws at the game's build (TWN-NAM-001; E09
+    /// design §162: `TownName.txt`'s sixteen rows of the faction, harvested names, Q13), in the
+    /// list's order: none empty, none twice, at most [`MAX_TOWN_NAMES`]. Empty for none.
+    pub names: Vec<String>,
 }
 
 /// A level's creatures in a pack: the faction's creature of that level and its upgrade.
@@ -730,6 +742,9 @@ pub struct TownParams {
     pub pond_amount: [u8; 2],
     /// The puzzle map's pieces, view and Grail's place (TWN-HBL-002).
     pub puzzle: PuzzleParams,
+    /// What the original computer's Castle Gate jump takes of its visitor's movement points
+    /// (TWN-CGT-002, `TWN-QUIRK-38`).
+    pub castle_gate_computer_points: u32,
 }
 
 /// A faction's compiled town record.
@@ -760,6 +775,9 @@ pub struct TownRecord {
     pub guild: Vec<u16>,
     /// The faction's puzzle (TWN-HBL-002): a player of the faction sees it.
     pub puzzle: Puzzle,
+    /// The names an unnamed town draws at the game's build, in the list's order (TWN-NAM-001):
+    /// distinct, none empty, at most [`MAX_TOWN_NAMES`]; empty for none.
+    pub names: Vec<String>,
 }
 
 impl TownRecord {
@@ -1365,7 +1383,8 @@ fn hash_option<T>(h: &mut StateHasher, value: Option<T>, write: impl FnOnce(&mut
 }
 
 impl CanonicalHash for TownRuleset {
-    /// Encoding v13 (E31 T5h; v12, E09 T77a's, without the pieces' covered tiles; v11, T66's,
+    /// Encoding v14 (E09 T88; v13, E31 T5h's, without the Castle Gate's computer points and the
+    /// records' names; v12, E09 T77a's, without the pieces' covered tiles; v11, T66's,
     /// without the puzzle's parameters, the records' puzzles
     /// and the roles `castle_gate`, `owner_morale` and `owner_luck`; v10, T56's, without the Mystic Pond's parameters, a building's
     /// original id and the roles `visit_primary`, `visit_experience`, `stables`, `lighthouse`,
@@ -1391,7 +1410,7 @@ impl CanonicalHash for TownRuleset {
     /// handle), its price (length, each resource handle and amount), the Transformer's two
     /// targets' handles and its dragons (length, each handle), the Pond's resources (length, each
     /// handle) and its amount's least and most, the puzzle's pieces, tile, view's width and height
-    /// and the Grail's column and row); the records
+    /// and the Grail's column and row, the Castle Gate's computer points); the records
     /// in faction order as
     /// their number and each one's faction handle, moat (0 absent, 1 harmless, 2 damaging),
     /// natural obstacles, the silo (length, each resource handle and amount), the creatures
@@ -1412,7 +1431,7 @@ impl CanonicalHash for TownRuleset {
     /// weights (length, each weight by class index), the guild weights (length, each weight by
     /// spell index) and the puzzle (the order's length and pieces, the rectangles' length and
     /// each one's left, top, width and height, the covered tiles' length and each piece's masks
-    /// as their length and values). The
+    /// as their length and values), the names (length, each text). The
     /// core's hash is not part of it: replays record both.
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u32(TOWN_RULESET_HASH_VERSION);
@@ -1484,6 +1503,7 @@ impl CanonicalHash for TownRuleset {
             h.write_u16(z.tile);
             z.view.iter().for_each(|&n| h.write_u16(n));
             z.grail.iter().for_each(|&n| h.write_u8(n));
+            h.write_u32(p.castle_gate_computer_points);
         });
         h.write_len(self.towns.len());
         for t in &self.towns {
@@ -1537,6 +1557,8 @@ impl CanonicalHash for TownRuleset {
                 h.write_len(masks.len());
                 masks.iter().for_each(|&m| h.write_u64(m));
             }
+            h.write_len(t.names.len());
+            t.names.iter().for_each(|n| n.as_str().hash_into(h));
         }
     }
 }

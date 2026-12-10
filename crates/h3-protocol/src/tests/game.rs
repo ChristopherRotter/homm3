@@ -1144,6 +1144,7 @@ fn town_back(t: &Town) -> TownView {
         owner: t.owner.map(PlayerId::new),
         faction: Handle::from_raw(t.faction),
         name: t.name.clone(),
+        listed: t.listed.map(|l| (Handle::from_raw(l.faction), l.index)),
         fort: [
             FortLevel::None,
             FortLevel::Fort,
@@ -2172,7 +2173,9 @@ pub(super) fn every_game_part(
         anchor: p(9, 9, 0),
         owner: top.then_some(PlayerId::new(1)),
         faction: Handle::from_raw(4),
-        name: top.then(|| std::string::String::from("Arran")),
+        // E09 T88 (v137): a map's name, or a listed one with its place.
+        name: std::string::String::from(if top { "Arran" } else { "Castellatus" }),
+        listed: (!top).then_some((Handle::from_raw(4), 0)),
         fort,
         capitol: top,
         built_today: !top,
