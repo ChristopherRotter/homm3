@@ -48,7 +48,7 @@ pub use event::{
 pub use lobby::{Computer, HostRules, MapGameInfo, MapOffer, SeatedPlayer};
 pub use manifest::{GameKeyTables, GameManifest, GameRecordHeader, MapIdentity};
 pub use query::{
-    DIRECTIONS, GameAnswer, GameQuery, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN,
+    BookSpell, DIRECTIONS, GameAnswer, GameQuery, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN,
     Puzzle, PuzzleObject, PuzzlePictures, PuzzleTile, Route, TownOffer,
 };
 

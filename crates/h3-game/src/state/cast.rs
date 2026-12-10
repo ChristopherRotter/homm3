@@ -208,6 +208,39 @@ impl GameState {
         }
     }
 
+    /// The spells in the book of `player`'s hero `hero`, on the map or in a garrison of the
+    /// player's towns, each with its mastery and its cost on the ground under the hero, as the
+    /// original's book shows them on the adventure map (GAM-SPL-002; E24 M6 T5b, the user's
+    /// choice: asked as the book opens, `h3-protocol`'s `GameQuery::Book`): its available spells
+    /// (HER-SPL-002: learned, a worn scroll's, an artifact's grant), combat and adventure spells
+    /// alike, in spell order, each at its mastery on that ground (HER-SPL-003: a special ground's
+    /// `expert_schools` at Expert) and its map cost there (HER-SPL-008), as a cast takes them
+    /// ([`h3_heroes::map_spells`]). The original's book reads the hero's
+    /// `hero_spell_mastery` 0x4E5080 and `hero_spell_cost` 0x4E5240 with the field under it
+    /// (`adventure_cast_open` 0x41C2F0 passes it to `spell_book_dialog` 0x59BDF0). None for a hero
+    /// not the player's there; at any time, as the book opens outside a turn too.
+    // rule: GAM-SPL-002
+    #[must_use]
+    pub fn book_spells(
+        &self,
+        rules: &GameRuleset,
+        player: PlayerId,
+        hero: HeroId,
+    ) -> Option<Vec<MapSpell>> {
+        let adventure = &self.adventure;
+        let held = adventure.town_heroes().iter().map(|(_, on)| on);
+        let on = (adventure.heroes().iter().chain(held))
+            .find(|on| on.id == hero && on.owner == player)?;
+        let core = rules.core();
+        let every: Vec<SpellId> = (0..core.spells().len())
+            .filter_map(SpellId::from_index)
+            .collect();
+        let raise = raise_of(self.ground_of(rules, on.pos));
+        // Every hero on the map or in a garrison is in the store (GAM-HER-001).
+        (self.heroes.get(usize::from(hero.raw())))
+            .map(|details| map_spells(details, core, &every, raise))
+    }
+
     /// The targets at which `player`'s hero `hero` may cast `spell` now, Scuttle Boat or
     /// Dimension Door in the window's row order, since E09 T78 Town Portal's destinations from
     /// Advanced in town order (TWN-TPT-002): exactly those [`Self::check_cast`] accepts

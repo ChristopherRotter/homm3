@@ -13,12 +13,15 @@ use h3_adventure::{
     CastFailure, DaySpells, Holds, ObjectSetup, Scenery, SpellParams, TileMask, Viewers,
 };
 use h3_content::SpellId;
+use h3_contracts::TownId;
 use h3_heroes::HeroChange;
+use h3_towns::{TownCommand, TownHeroChange};
 
 use super::decisions::{move_hero, play};
 use super::rewards::answered;
 use super::*;
 use crate::MapCastError;
+use crate::town::tests::{rules_with_adventure, town_pack, towns_core_pack, towns_setup};
 
 const RED: PlayerId = PlayerId::new(0);
 const BLUE: PlayerId = PlayerId::new(1);
@@ -937,4 +940,58 @@ fn the_casts_are_listed_last_or_queried_by_their_targets() {
         target: None,
     };
     assert_eq!(casts, fliers.map(fly));
+}
+
+/// `state`'s book of red's hero 0 ([`GameState::book_spells`]): each spell with its mastery and
+/// cost.
+fn book_of(state: &GameState, rules: &GameRuleset) -> Vec<(SpellId, u8, u16)> {
+    let spells = state.book_spells(rules, RED, HERO).unwrap();
+    spells.iter().map(|s| (s.spell, s.mastery, s.cost)).collect()
+}
+
+// covers: GAM-SPL-002, HER-SPL-002, HER-SPL-003, HER-SPL-008
+#[test]
+fn the_book_gives_each_spell_at_its_mastery_and_cost_on_the_hero_s_ground() {
+    // E24 M6 T5b: the hero's available spells, combat and adventure alike, in spell order, each
+    // at its mastery on the ground under it and its map cost there, as a cast takes them; none
+    // for a hero not the asking player's.
+    let rules = cast_rules();
+    let known = ["t:door", "t:gate", "t:gust"];
+    let [gust, gate, door] = ["t:gust", "t:gate", "t:door"].map(|k| spell(&rules, k));
+    let plain = game(&rules, &known, 10, Vec::new());
+    assert_eq!(
+        book_of(&plain, &rules),
+        [(gust, 0, 5), (gate, 0, 5), (door, 0, 25)]
+    );
+    // E15-5's Magic Plains: air at Expert, each spell's last column.
+    let plains = ground(&rules, "t:plains_ground", Pos::new(0, 0, 0));
+    let raised = game(&rules, &known, 10, vec![plains]);
+    assert_eq!(
+        book_of(&raised, &rules),
+        [(gust, 3, 4), (gate, 3, 4), (door, 3, 20)]
+    );
+    // Another player's hero, and a hero not in the game: none.
+    assert_eq!(plain.book_spells(&rules, BLUE, HERO), None);
+    assert_eq!(plain.book_spells(&rules, RED, HeroId::new(9)), None);
+}
+
+// covers: GAM-SPL-002
+#[test]
+fn a_garrison_hero_s_book_is_its_owner_s_too() {
+    // E24 M6 T5b: a hero in a garrison of its owner's town (whose hero screen the town screen
+    // opens) has its book as on the map; none for another player.
+    let rules = rules_with_adventure(towns_core_pack(false), &town_pack(false), |_| ());
+    let gate = spell(&rules, "t:gate");
+    let mut setup = towns_setup(&rules);
+    setup.heroes[0].pos = Pos::new(1, 1, 0);
+    setup.heroes[0].details.spells = Some(vec![gate]);
+    let mut state = GameState::new(&rules, &setup, 3).unwrap();
+    let enter = TownCommand::Heroes {
+        town: TownId::new(0),
+        change: TownHeroChange::Enter,
+    };
+    play(&mut state, &rules, RED, GameCommand::Town(enter)).unwrap();
+    assert!(state.adventure().hero(HERO).is_none());
+    assert_eq!(book_of(&state, &rules), [(gate, 0, 5)]);
+    assert_eq!(state.book_spells(&rules, BLUE, HERO), None);
 }

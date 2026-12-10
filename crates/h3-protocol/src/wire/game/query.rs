@@ -59,6 +59,13 @@ pub enum GameQuery {
     /// the original's adventure options open it in the player's turn and the projection changes
     /// nothing.
     Puzzle,
+    /// The spells in the book of the player's hero `hero`, each at its mastery and cost on the
+    /// ground under the hero (`h3_game::GameState::book_spells`; GAM-SPL-002, v135): asked as the
+    /// book opens on the map (E24 M6 T5b), at any time.
+    Book {
+        /// The hero.
+        hero: u16,
+    },
 }
 
 /// The answer to a [`GameQuery`] (E16 M5 T11, v50), by the question's kind.
@@ -109,6 +116,29 @@ pub enum GameAnswer {
         /// town record (`h3_game::puzzle`).
         puzzle: Option<Puzzle>,
     },
+    /// A hero's spell book (v135).
+    Book {
+        /// The hero asked about.
+        hero: u16,
+        /// Its book's spells in spell order; none for a hero not the player's on the map or in a
+        /// garrison of its towns (`h3_game::GameState::book_spells`).
+        spells: Option<Vec<BookSpell>>,
+    },
+}
+
+/// A spell in a hero's book as the book shows it on the map (E24 M6 T5b, v135; GAM-SPL-002;
+/// `h3_heroes::MapSpell`): combat and adventure spells alike, each with the hero's mastery of it
+/// and its cost on the ground under the hero, as a cast takes them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BookSpell {
+    /// The spell, by handle.
+    pub spell: u16,
+    /// The hero's mastery of it there, 0 (none) to 3 (Expert; HER-SPL-003: a special ground's
+    /// schools at Expert).
+    pub mastery: u8,
+    /// Its spell points there (HER-SPL-008).
+    pub cost: u16,
 }
 
 /// A player's puzzle map as the player sees it (E09 T81b1, v125; TWN-PUZ-001, -002, TWN-VEW-007;

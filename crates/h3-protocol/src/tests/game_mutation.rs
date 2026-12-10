@@ -117,6 +117,8 @@ static COMMANDS: LazyLock<Vec<Vec<u8>>> = LazyLock::new(|| {
 /// the replay's map, and a battle's question of every kind.
 static QUERIES: LazyLock<Vec<Vec<u8>>> = LazyLock::new(|| {
     let heroes = (0..24).map(|hero| GameQuery::Moves { hero });
+    // E24 M6 T5b (v135): every hero's book.
+    let books = (0..24).map(|hero| GameQuery::Book { hero });
     let towns = (0..8).map(|town| GameQuery::TownOffer { town });
     let target = Target::Stack { stack: 3 };
     let battle = [
@@ -128,6 +130,7 @@ static QUERIES: LazyLock<Vec<Vec<u8>>> = LazyLock::new(|| {
     heroes
         .chain(towns)
         .chain(battle)
+        .chain(books)
         .map(|q| encode(&q))
         .collect()
 });

@@ -16,7 +16,7 @@ use super::{pos, thieves_guild};
 use crate::map::query as battle_query;
 use crate::wire::WireU64;
 use crate::wire::game::{
-    GameAnswer, GameQuery, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Pos, Puzzle,
+    BookSpell, GameAnswer, GameQuery, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Pos, Puzzle,
     PuzzlePictures, Route, TownOffer,
 };
 
@@ -24,7 +24,7 @@ use crate::wire::game::{
 /// hall (`h3_game::GameState::town_offer`), its battle's targets for the side it owns there (the
 /// battle's [`crate::map::query`]; none without a battle of its own), its Thieves' Guild
 /// (`h3_game::thieves_guild`, v74), its hero's route (`h3_game::legal_route`, v111), its puzzle
-/// map (`h3_game::puzzle`, v125).
+/// map (`h3_game::puzzle`, v125), its hero's book (`h3_game::GameState::book_spells`, v135).
 pub fn answer(
     state: &GameState,
     rules: &GameRuleset,
@@ -69,6 +69,24 @@ pub fn answer(
         GameQuery::Puzzle => GameAnswer::Puzzle {
             puzzle: h3_game::puzzle(state, rules, player).map(|view| puzzle(&view)),
         },
+        // rule: GAM-SPL-002
+        GameQuery::Book { hero } => GameAnswer::Book {
+            hero,
+            spells: state
+                .book_spells(rules, player, HeroId::new(hero))
+                .map(|spells| spells.iter().map(book_spell).collect()),
+        },
+    }
+}
+
+/// A spell of a hero's book on the wire ([`BookSpell`], v135; E24 M6 T5b): the engine's, by its
+/// handle.
+#[must_use]
+pub fn book_spell(spell: &h3_heroes::MapSpell) -> BookSpell {
+    BookSpell {
+        spell: spell.spell.raw(),
+        mastery: spell.mastery,
+        cost: spell.cost,
     }
 }
 
