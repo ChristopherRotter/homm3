@@ -524,7 +524,8 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
     let (shown, window) = laid(&host.run, &layout.meeting, (&layout.hero, portraits), None)?;
     let positions = [shown.heroes[0].positions, shown.heroes[1].positions];
     let mut lines = facts(&shown);
-    let mut open = Open::new(window, shown, Memory::new(bugs));
+    // The artifacts' moves on: this tool reads its own engine (`crate::held`; E24 M6 T4b4).
+    let mut open = Open::new(window, shown, Memory::new(bugs)).with_artifact_moves();
     for (k, &input) in options.inputs.iter().enumerate() {
         host.input(&mut open, input, k + 1 == options.inputs.len())?;
     }

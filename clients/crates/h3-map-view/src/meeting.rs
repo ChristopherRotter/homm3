@@ -63,6 +63,10 @@
 //!   combinations ask nothing (a right press its plain box, a gift completing its set no
 //!   question).
 //!
+//! - **The artifacts' moves** are the host's to switch on ([`Open::with_artifact_moves`]: its
+//!   reads of the engine without the held artifact; E24 M6 T4b4, `h3-map-view meeting` and play's
+//!   session); without them the pick-ups and the arrows take nothing.
+//!
 //! *Not built:* the network game's trade (its arrows and button 302), the chat (the text 301 and
 //! the edit 300 over the status line: drawn as the line's picture), a campaign's refusal of the
 //! Grail (`swap_worn_click` 0x5AF7F0) and the Quest Log (`MCL-STUB-103`).
@@ -1081,6 +1085,7 @@ pub struct Open {
     held: Option<(usize, Held)>,
     asked: Asked,
     combinations: BTreeSet<u32>,
+    artifacts: bool,
     end: End,
     reset: bool,
     covered: bool,
@@ -1105,6 +1110,7 @@ impl Open {
             held: None,
             asked: Asked::Nothing,
             combinations: BTreeSet::new(),
+            artifacts: false,
             end: End::Nothing,
             reset: false,
             covered: true,
@@ -1124,6 +1130,19 @@ impl Open {
     #[must_use]
     pub const fn combinations(&self) -> &BTreeSet<u32> {
         &self.combinations
+    }
+
+    /// The screen with the artifacts' moves (T4b2b: a worn or carried artifact picked up onto the
+    /// cursor, dropped on either hero, the backpacks' arrows): its host reads the engine for both
+    /// heroes without the held artifact ([`Answer::Refresh`]) and gives it to the visitor at the
+    /// close (`h3-map-view meeting`'s own engine; play's session where it reads them, E24 M6
+    /// T4b4). Without them (a session that reads none: a server's, `MCL-STUB-106`) those presses
+    /// and clicks take nothing but the Catapult's and the Spell Book's box (the hero screen's
+    /// `hero::Open::with_artifact_moves`); the combinations' questions of a right press stay.
+    #[must_use]
+    pub const fn with_artifact_moves(mut self) -> Self {
+        self.artifacts = true;
+        self
     }
 
     /// The item under the mouse at `point` (on the screen): the last whose area holds it, a
@@ -1444,9 +1463,9 @@ impl Open {
     /// The left press on worn position `p` of `side` (`swap_worn_click` 0x5AF590): with an
     /// artifact held its drop ([`Self::drop_worn`]); else an empty or locked position nothing;
     /// the Catapult's and the Spell Book's positions "This item can't be traded." (GENRLTXT 22) in
-    /// an OK box, centred (0x5AF7B6); a hero's not the viewer's nothing; else its artifact picked
-    /// up onto the cursor, off the hero (`hero_remove_artifact`), the selection reset after it
-    /// (0x5AF977).
+    /// an OK box, centred (0x5AF7B6); a hero's not the viewer's nothing (without the artifacts'
+    /// moves every hero's, [`Self::with_artifact_moves`]); else its artifact picked up onto the
+    /// cursor, off the hero (`hero_remove_artifact`), the selection reset after it (0x5AF977).
     fn worn_press(&mut self, side: usize, p: usize, texts: &Catalogue) -> Answer {
         if let Some(held) = self.held {
             return self.drop_worn(held, side, p, texts);
@@ -1458,7 +1477,7 @@ impl Open {
             let told = Told::plain(texts.text(BOX_UNTRADED, &Args::new()));
             return Answer::Open(Opening::Told(told, Style::Ok));
         }
-        if !self.own(side) {
+        if !self.own(side) || !self.artifacts {
             return Answer::Changed;
         }
         self.held = Some((side, held));
@@ -1524,8 +1543,9 @@ impl Open {
 
     /// The left press on backpack place `k` of `side` (`swap_backpack_click` 0x5AF990): with an
     /// artifact held its drop ([`Self::drop_backpack`]); else an empty place nothing, a hero's not
-    /// the viewer's nothing; else its artifact picked up, off the backpack (the later ones move
-    /// down: `hero_remove_backpack_artifact` 0x4E2D50). No selection reset.
+    /// the viewer's nothing (without the artifacts' moves every hero's); else its artifact picked
+    /// up, off the backpack (the later ones move down: `hero_remove_backpack_artifact` 0x4E2D50).
+    /// No selection reset.
     fn backpack_press(&mut self, side: usize, k: usize, texts: &Catalogue) -> Answer {
         if let Some(held) = self.held {
             return self.drop_backpack(held, side, k, texts);
@@ -1533,7 +1553,7 @@ impl Open {
         let Some(held) = Held::carried(&self.meeting.heroes[side], k) else {
             return Answer::Changed;
         };
-        if !self.own(side) {
+        if !self.own(side) || !self.artifacts {
             return Answer::Changed;
         }
         self.held = Some((side, held));
@@ -1596,10 +1616,10 @@ impl Open {
     /// `hero_backpack_last_first` 0x4DBDB0; 101 and 102 the first last, 0x4DBE10) as the engine's
     /// move of one artifact within it ([`rotation`]: with one held off it, its index moved
     /// along); the window redrawn whole without the frames and not refreshed (the buffer as it
-    /// was).
+    /// was). Nothing without the artifacts' moves ([`Self::with_artifact_moves`]).
     fn rotate(&mut self, side: usize, last_first: bool) -> Answer {
         let n = self.meeting.heroes[side].carried;
-        if n <= PLACES {
+        if n <= PLACES || !self.artifacts {
             return Answer::Nothing;
         }
         let off = self

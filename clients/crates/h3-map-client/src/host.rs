@@ -216,12 +216,15 @@ pub trait Host {
     /// runs. A seat of a server's reads its `GameClock`s.
     fn deadline(&self) -> Option<u64>;
 
-    /// What `player`'s own hero `hero`'s screen reads of the engine while the artifact `held` is
-    /// on its cursor (G: E24 M6 T3c2b2, design-m6 §6.14; [`crate::held::Read`]): the view as if it
-    /// were off the hero, the worn positions that take it, the backpack's refusal and where it
-    /// goes back at the close; none for a hero not its own or holding nothing there. No query
-    /// asks it over the wire (stub: `MCL-STUB-106`).
-    fn artifact_held(&self, player: PlayerId, hero: u16, held: &Held) -> Option<Read>;
+    /// What `player`'s own hero `off`'s screen reads of the engine while the artifact `held` is
+    /// on its cursor, dropped on hero `onto` (G: E24 M6 T3c2b2, design-m6 §6.14;
+    /// [`crate::held::Read`]): the view as if it were off the hero, the worn positions of `onto`
+    /// that take it, its backpack's refusal and where it goes when given to `onto` (the hero
+    /// screen's: `onto` the hero itself, the place at the close; since E24 M6 T4b4, design-m6
+    /// §6.20, the meeting's: either hero of it, the visitor's place at its close); none for an
+    /// `off` not its own or holding nothing there, or an `onto` whose facts its view does not show.
+    /// No query asks it over the wire (stub: `MCL-STUB-106`).
+    fn artifact_held(&self, player: PlayerId, heroes: (u16, u16), held: &Held) -> Option<Read>;
 
     /// The battle seat's own number of a seat's answer numbered `seq` (H; E24 M8 T4b): the
     /// in-process host plays a battle seat's command with the seat's own number ([`Host::play`]),
@@ -858,10 +861,10 @@ impl Host for Local<'_> {
         Ok(false)
     }
 
-    fn artifact_held(&self, player: PlayerId, hero: u16, held: &Held) -> Option<Read> {
+    fn artifact_held(&self, player: PlayerId, heroes: (u16, u16), held: &Held) -> Option<Read> {
         // stub: MCL-STUB-106 (the engine's own reads, in-process: no query asks them over the
         // wire)
-        crate::held::read(self.session.state(), self.rules, player, hero, held)
+        crate::held::read(self.session.state(), self.rules, player, heroes, held)
     }
 
     fn auto(
