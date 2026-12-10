@@ -58,7 +58,8 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T6a3's (`map-client/e24-m7-t6a3`); watch it until it merges. #1595 (T6a1,
+- **Open pull requests:** T6a3's **#1602** (`map-client/e24-m7-t6a3`, label `cross-lane`); watch it
+  until it merges. #1595 (T6a1,
   T6a2) merged.
 - **The hall's sequences** (since T4c2): `town-frames hall-<id>` asks the engine for the hall's
   facts and the build (the runbook's "The town screen's sequences"); seconds each, no Wine.
@@ -105,7 +106,8 @@ lane HANDOFF's (three sessions).
   the Skeleton Transformer's over the town screen (design §7.39), the replay's host answering them
   from the engine; all ten exact, the other 50 town sequences the same. Tests (the new modules at
   100 %), the thirteen town games, `check.sh`, the scoped verify; JKTEXT listed in the client
-  lane's catalogue test (`cross-lane`, the user's consent; its inbox told); PR opened.
+  lane's catalogue test (`cross-lane`, the user's consent; its inbox told); PR #1602 opened,
+  `master` merged in after #1598, #1599 and #1601.
 
 - **2026-12-09 (late), M7 T6a1 and T6a2** (T6 written in full and cut by the user by window; T6a
   taken whole for one session, stop at a seam if it grows; the Grail's building added to T6a; M6's
