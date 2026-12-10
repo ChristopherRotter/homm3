@@ -854,3 +854,34 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   a turn after it came (`vanished`). Then Blue's walk in sight plays live on the computer's screen
   (its crest, the hourglass), Red's day 2 in place after it; a hero out of sight at the start
   walks unseen (T5b3). PR #1603.
+
+### M8 T5b3 — the heroes sighted while the view waits (2026-12-10)
+
+- **The cut** (design §8.21): the user's addition at T5b1's end, kept whole by the user at its
+  start (offered: the record and the timeline first, then the window's graft; or the window's
+  graft alone). The original data staged at the session's start (the PC leaving); the user's
+  local repo behind GitHub by T5b1's merge, nothing unpushed.
+- **Built** (the map client only): `engine::played` folds another player's `HeroSighted` into a
+  look (`seen_heroes`, the viewer's reveals' too, kept by record id), keeps a step of a hero the
+  start does not show when it has one (`OtherWalk::came`), its loss by its type
+  (`OtherEnd::gone`); `turn::record_walks` carries the look (`Steps::came`, the walking heroes'
+  facings by record id) and `End::gone`, paint `NextTurn::gone`; the timeline's `Loop::came`
+  (the standing hero of its type, else the look added by `Loop::see`, which now gives the index
+  standing there), `computer_playable` and `changed` (`gone` by the types standing).
+  `MCL-STUB-34` lifted; MCL-Q53 (c) left only for a hero whose type the record does not tell.
+- **Tests:** the record's (`tests/engine.rs`): a hero sighted in Blue's turn walks with its look
+  over two commands and is lost by its type at its move's end, one lost without a step by its type
+  before Red's next table, one whose type is not told left out; the walks' (`turn/tests.rs`): two
+  such heroes' looks, facings and losses; the timeline's (`timeline/tests/computers.rs`, on
+  `ai-walk`): the walk adds its hero as it begins (the mouse-over's facts too), the next walk
+  finds it standing, the map's heroes stay, a loss by type leaves it. The client workspace's
+  `check.sh` green (coverage 100 % of the pure crates).
+- **Run by hand** (under Xvfb, xdotool; not kept): a local `h3-server` (the runner's
+  `[[host_rules]]`), the map written from `seq-seat-sight.toml` as it is (Blue's hero on 13,12,
+  out of Red's sight), Red's `connect --upload … --window --measure 60` with its End Turn by keys,
+  Blue's headless `--script` (to 8,12 and back, End Turn). Red's report: End Turn at 7928 ms,
+  Blue's open turn grafted at 7960 (no walk yet), `colour 1: 1 walks, open` at 8103, Red's day at
+  8232 (before T5b3: 0 walks, the turn closed unseen). The screen recorded at 25 fps: the
+  computer's screen with Blue's hero coming out of the fog at the edge of Red's sight, walking
+  west to Red's hero and back, Red's day 2 in place; Blue's hero then stands at the last tile Red
+  saw it on, under the fog's fringe (MCL-Q44 (b), as for any hero walking out of sight).

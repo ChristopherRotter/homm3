@@ -398,6 +398,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   own by their count (`window::grafted`) keeps such vanished turns apart. A grafted turn must look
   alike when run again from 0: nothing a computer's turn decides may look at parts given later
   (the last step stands: `ai_on` takes held steps for none).
+- **A computer's walk may have no map hero until it begins** (E24 M8 T5b3, design-m8 §8.21): a
+  walk of a hero the record's start does not show carries its look (`Steps::came`) and `hero`
+  `usize::MAX`; the timeline finds or adds its map hero as the walk begins (`Loop::came`), its
+  losses by type (`End::gone`, `NextTurn::gone`). New code reading a walk's `hero` before that
+  goes through `came` first, and a map hero's index is never computed ahead from `see`'s order.
 - **A hot seat's record start holds only the heroes in sight** (M5 T6c): play counts a hot seat's
   humans from the situation's hero owners too, and the record player takes a hot seat's start,
   turns and computer walks from the recording when its live part hands the seat over

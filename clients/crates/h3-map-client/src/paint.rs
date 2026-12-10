@@ -1921,6 +1921,8 @@ impl<'a> Painter<'a> {
                         .collect(),
                     None => Vec::new(),
                 };
+                // Those come into sight since the start by their types (E24 M8 T5b3).
+                let gone = between.iter().flat_map(|end| end.gone.clone()).collect();
                 // The boats told since the table before (E24 M4 T6, R3-3: a boat built).
                 let boats = between
                     .iter()
@@ -1946,6 +1948,7 @@ impl<'a> Painter<'a> {
                     taken,
                     flags,
                     lost,
+                    gone,
                     boats,
                     list,
                     first: i == 0 && record.is_some_and(|p| p.waits),
@@ -2188,6 +2191,7 @@ impl<'a> Painter<'a> {
             taken: Vec::new(),
             flags: Vec::new(),
             lost: Vec::new(),
+            gone: Vec::new(),
             boats: Vec::new(),
             list: None,
             first: true,
@@ -4407,6 +4411,7 @@ mod tests {
             taken: Vec::new(),
             flags: Vec::new(),
             lost: Vec::new(),
+            gone: Vec::new(),
             boats: Vec::new(),
             list: None,
             first: false,

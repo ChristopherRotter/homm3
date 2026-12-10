@@ -806,7 +806,9 @@ fn told_since(added: &[NextTurn], g: u32) -> Option<String> {
 /// ([`timeline::grows`]), its walks and close taken; one with no walk seen that the record no
 /// longer lists (its close keeps no table: no walk the viewer saw) closed once a turn after it
 /// came, counted among the vanished. What the replay takes ([`Replay::grow_turns`]): the open one
-/// grown first, then the turns after it; none when nothing is new.
+/// grown first, then the turns after it; none when nothing is new. Since E24 M8 T5b3 (design-m8
+/// §8.21) a hero come into sight while the view waits walks in them as a known one's
+/// (`timeline::Steps::came`: added to the map as its walk begins).
 ///
 /// # Errors
 /// The record's turn there is another than the open one with walks.
@@ -815,7 +817,6 @@ fn grafted(
     turns: &[NextTurn],
     (known, vanished): (usize, &mut usize),
 ) -> Result<Vec<NextTurn>, String> {
-    // stub: MCL-STUB-34 (a hero sighted while the view waits is not added: its walks left out)
     let known = known.saturating_sub(*vanished);
     let Some(open) = start.turns.last_mut().filter(|n| n.open) else {
         let added = turns.get(known..).unwrap_or_default().to_vec();
