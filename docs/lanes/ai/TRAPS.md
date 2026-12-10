@@ -260,6 +260,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   #86 and #87, colleagues meeting while their points last, up to 377 frame commands; strict-fixed
   164): a long turn is read with a throwaway dump of its frame commands (never committed), each
   with the mover's points and the armies an army move touches.
+  **Its times are the budget's measure** (ADR-0030 point 13, AI-Q76: each game's mean turn at most
+  50, 160, 200, 300 ms on S, M, L, XL, no turn over 1 s): run both profiles, five difficulties, to
+  day 28 with `--threads 2` and nothing else on the CPUs (the setup's baseline stopped, no bench,
+  no build; 83 minutes at E31 T5i); a game's mean is its result file's `turn_ms_total` over
+  `timed_turns` (the summary's map row averages ten games), its worst `turn_ms_worst`.
 - **The fights** (E31 T4c, `computer/battle.rs`, CPU-ANS-011, -012, GAM-BAT-015): `start_battle`
   computes a computer side's retreat facts through `computer::retreat_facts`, whose artifacts'
   worth builds the player's record from the state (`start::valued`: the weights' inputs and every

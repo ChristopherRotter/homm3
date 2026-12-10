@@ -4,6 +4,20 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Completed tasks (the "Tasks" text as it stood on 2026-10-24)
 
+**E31 increment 5, T5a to T5i** (moved 2026-12-10, done: `E31-log.md` T5a to T5i; increment 5 closed, AI-Q76):
+
+- **E31 increment 5** (whole games to a day limit; refined 2026-12-07, AI-Q60, T5: the epic
+  file's "Increment 5", the record `E31-log.md` T5), one session each, in this order (T5a done,
+  AI-Q61; T5b done; T5c done, AI-Q62: its C ABI and `h3env` moved to E13's increment 1; T5d1
+  done, AI-Q63: T5d cut in two; T5d2 the server lane's, AI-Q64; T5e1 done; T5e2 done, AI-Q65:
+  its findings in `E31-log.md` T5e2; T5f1 done, AI-Q66: the round-30 rule, the sweep all
+  computers; T5f2 done, AI-Q67; T5g done, AI-Q68, AI-Q69: the Grail, `E31-log.md` T5g; T5f3
+  done, AI-Q70: the walk's stretch priced live, `E31-log.md` T5f3; T5h done, AI-Q71 to AI-Q74:
+  trace T-B equal on days 1 to 7, AI-STUB-32 lifted, the movement bonus and the puzzle's masks
+  `cross-lane`, `E31-log.md` T5h):
+  - **T5i** — the close: the sweep again, the budget per map size at the checkpoint (ADR-0030
+    point 13, `shared/`), the stubs' list, the exit's audit. **Next.**
+
 **E31 increment 3, T3a to T3g** (moved 2026-12-03, done: `E31-log.md` T3a to T3g; increment 3 closed, AI-Q51):
 
 - **E31 increment 3, the towns** (refined 2026-12-01, AI-Q46; the epic file's "Increment 3",

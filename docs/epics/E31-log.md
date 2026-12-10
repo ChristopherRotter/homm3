@@ -3020,3 +3020,60 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   no game changed beyond them: the 26 with computer colours play scripted commands),
   `h3-server`'s `army-dialog-s1` pins, both bot records (only the `engine` line's adventure part
   hash). The server lane's `QUEUE.md` still quotes the old `army-dialog-s1` hashes (its file).
+
+## T5i — the close: the sweep, the budget per map size, the stubs' list, the exit (2026-12-10, increment 5)
+
+- **Start.** A cloud clone at `master` b544cd8 (T5h's #1620 merged, E09 T88 after it); the PC's
+  engine set staged at the start (`maps.tar` the PC's `fb1dd29c…`); the setup's baseline stopped
+  once its tools were installed (`master`'s CI the baseline), so the sweep ran alone. The user
+  (AI-Q75): T5i whole, one pull request (`cross-lane`: ADR-0030 and the README are shared), with
+  sub-agents used efficiently (one, for the stubs' audit, read-only beside the sweep). No code
+  changed; `master`'s #1622 merged in after the sweep adds two town flags nothing reads yet, so
+  its games stand.
+- **The sweep.** `h3 ai sweep original-data/install/Maps --days 28 --profiles
+  base:faithful,base:strict-fixed --difficulties 0,1,2,3,4 --threads 2 --hang-s 300` in release,
+  nothing else running but the sub-agent's greps for its first five minutes: 1 600 games in one
+  run of 83 minutes (4 968 s; the games 4 946 s faithful and 4 972 s strict-fixed, the longest
+  57 s). Every colour a computer (since T5f1), so the times are not T5e2's.
+- **Counts.** 1 600 games played to the end of day 28; no refusal, stall, turn past its bound,
+  battle past `--battle-rounds`, battle ended by the simulation, defaulted level-up or decision,
+  dropped errand. Faithful 104 160 computer turns, 4 457 469 commands (291 592 answers, 793 108
+  battle commands), the longest turn 395 frame commands (Hoard, Impossible: faithful's slips,
+  T5f2); strict-fixed 104 160 turns, 4 439 520 commands (290 077 answers, 780 771 battle
+  commands), the longest 239 (The Great Race, Hard).
+- **The times** (wall time per computer turn, two games at once on two CPUs):
+
+  | size | maps | faithful mean | strict-fixed mean | slowest game's mean | worst turn |
+  |---|---|---|---|---|---|
+  | S (36) | 32 | 12.4 ms | 12.4 ms | 36.7 ms (Good to Go, strict-fixed, Impossible) | 358 ms (the same game, day 19) |
+  | M (72) | 71 | 37.6 ms | 37.1 ms | 138.4 ms (Divided LoyaltiesA, faithful, Impossible) | 601 ms (the same map, strict-fixed, day 26) |
+  | L (108) | 38 | 56.1 ms | 58.3 ms | 179.4 ms (Noahs Ark, strict-fixed, Impossible) | 759 ms (Peaceful Ending - Allied, faithful, Impossible, day 26) |
+  | XL (144) | 19 | 98.2 ms | 97.0 ms | 256.1 ms (Myth and Legend, strict-fixed, Impossible) | 831 ms (Pandora's Box, strict-fixed, Expert, day 27) |
+
+  The cost grows with the difficulty, Impossible about 2.5 times Easy (XL 54 to 145 ms, S 7 to 18 ms). The
+  slowest maps by their mean over ten games: Myth and Legend 173 ms, Race for Ardintinny 147,
+  Pandora's Box 141 (XL); Peaceful Ending - Allied 94, Noahs Ark 93 (L); Hoard 78, Divided
+  LoyaltiesA 76 (M); Good to Go 23 (S). Over the interim 50 ms a game's mean: 96 maps; over a
+  flat 100 ms: 34 (17 XL, 13 L, 4 M).
+- **The stubs' list** (a sub-agent, read-only: each entry's `where`, its code marks, its lifting
+  condition on `master`): 24 open; AI-STUB-10's `where` `start.rs::recorded` (`record` is a test
+  helper); nine reasons made current (-5 and -39 E12's increment 4 by its decision 27, their epic
+  E12; -6 the Seer's Hut the computer's own since E12 T15a; -20 the hut typed since E12 T14a;
+  -36 decided by the town lane, TWN-QUIRK-40; -37 increment 4 closed without them; -19, -22 and
+  -34 met by E09's increments 7 and 8, their epic E31). Ready to port: AI-STUB-40 (`merged_visitor`
+  since E09 T87), -19, -34 and -22 (AI-Q76: increment 6's first tasks). Lifted ids left in
+  comments only (11, 12, 15, 23, 26, 32: "lifted" notes, no marks). Stale comments in other
+  lanes' paths, left to them: `h3-adventure/src/search.rs:28` (the gate), `h3-map-view`'s
+  `creature.rs:28` (the Grail structure).
+- **The checkpoint** (AI-Q76, the user): the budget per map size with every game held: each
+  game's mean turn at most 50 ms (S), 160 ms (M), 200 ms (L), 300 ms (XL), no turn over 1 s, on
+  every shipped map to day 28 at any difficulty in either profile, as the sweep measures it;
+  held by this sweep, no optimisation due; the gated workload `computer-turns-towns-36` the
+  regression guard of each change (unchanged here), the sweep checks the budget at each later
+  increment's close (ADR-0030 point 13 amended). Increment 5 closed; the four ready stubs first
+  in increment 6.
+- **Increment 5's exit** (no refusal, fallback outside the stubs, stall or turn past its bound
+  on any shipped map to day 28 at any difficulty in either profile; the budget held per map
+  size; the env's computer seats and the server's handed-over colours built; T-B's and X1's
+  results recorded): this sweep and its census; the budget above; T5c and T5d1 (the server's
+  configured colours the server lane's, AI-Q64); T5h. **Met.**
