@@ -898,6 +898,9 @@ fn replay(options: &Options) -> Result<String, String> {
         guild: &hall_layout.guild,
         icons: &icons,
         kingdom: &hall_layout.kingdom_bar,
+        smith: &hall_layout.smith,
+        transformer: &hall_layout.transformer,
+        creature_frame: hall_layout.creature_frame,
     };
     let water = water(&timelines, &entry.id)?;
     let mut screen = Screen::open(Opening {
@@ -919,6 +922,8 @@ fn replay(options: &Options) -> Result<String, String> {
     // The treasury as the screen shows it (the kept one, then each purchase's charge: E24 M7
     // T5c2).
     let mut treasury_now = treasury;
+    // The resource bar to draw again at the purchase's box's close (E24 M7 T6a3).
+    let mut bar_after_box = false;
     let mut shown: Vec<&TownShown> = core::iter::once(&chain.item.0)
         .chain(pairs.iter().map(|(k, _)| k))
         .collect();
@@ -1138,6 +1143,60 @@ fn replay(options: &Options) -> Result<String, String> {
                         pending_hire = Some(opened);
                         continue;
                     }
+                    // The Blacksmith (E24 M7 T6a3): its facts the engine's; Buy the engine's
+                    // purchase, the town's resource bar drawn again at the purchase's box's close.
+                    Ask::Smith(building) => {
+                        let facts =
+                            engine.smith(entry.town, building, (&battle_tables, &mut kit))?;
+                        screen.give_window(Given::Smith(facts));
+                        continue;
+                    }
+                    Ask::Transformer(_) => {
+                        let facts = engine.transformer(&battle_tables)?;
+                        screen.give_window(Given::Transformer(facts));
+                        continue;
+                    }
+                    // The Transformer's work at its Cancel (E24 M7 T6a4): play's engine commands
+                    // ([`town_play::Bars::transform`]); the facts after them play's (`--engine`),
+                    // else the kept live part's.
+                    Ask::Transform { bar, steps } => {
+                        let view = engine.view();
+                        let facts = engine.facts(given, &battle_tables)?;
+                        let bars = town_play::Bars::of(&view, &facts, engine.place)
+                            .ok_or("the opened town not in Red's list")?;
+                        let commands = (bars.transform(bar, &steps))
+                            .ok_or("no army given to the Transformer")?;
+                        for command in commands {
+                            if let Some(why) = engine.apply(command)? {
+                                notes.push(format!(
+                                    "at {t} ms the engine refused the Transformer's work: {why}"
+                                ));
+                                break;
+                            }
+                        }
+                        if options.engine {
+                            let after = engine.facts(given, &battle_tables)?;
+                            let ours = played(&after, Some(engine.place), shown.len(), &mut notes)?;
+                            let music = kit.music(ours.faction).to_owned();
+                            let link = chain.push((ours, music));
+                            shown.push(&link.item.0);
+                            screen.give(town_of(&mut kit, &link.item, &towns)?);
+                        }
+                        continue;
+                    }
+                    Ask::BuyMachine(building) => {
+                        let before = engine.treasury();
+                        if let Some(why) = engine.buy_machine(entry.town, building)? {
+                            notes.push(format!("at {t} ms the engine refused the machine: {why}"));
+                        }
+                        let paid = windows::paid(
+                            treasury_now.ok_or("no treasury kept")?,
+                            (before, engine.treasury()),
+                        );
+                        treasury_now = Some(paid);
+                        bar_after_box = true;
+                        continue;
+                    }
                     Ask::BuyBook => {
                         let before = engine.treasury();
                         if let Some(why) = engine.buy_book(entry.town)? {
@@ -1220,7 +1279,10 @@ fn replay(options: &Options) -> Result<String, String> {
                 let facts = engine.facts(given, &battle_tables)?;
                 let bars = town_play::Bars::of(&view, &facts, engine.place)
                     .ok_or("the opened town not in Red's list")?;
-                if matches!(ask, Ask::View { .. } | Ask::Split { .. }) {
+                if matches!(
+                    ask,
+                    Ask::View { .. } | Ask::Split { .. } | Ask::CreatureType { .. }
+                ) {
                     let sources = h3_map_view::creature::Sources {
                         manifest: &engine.begun.manifest,
                         rules: &engine.begun.rules,
@@ -1263,6 +1325,21 @@ fn replay(options: &Options) -> Result<String, String> {
                 screen.give(town_of(&mut kit, &link.item, &towns)?);
             }
             screen.play(&inputs, t).map_err(|e| e.to_string())?;
+            // The resource bar after the Blacksmith's purchase, at its box's close (0x5D394F).
+            if bar_after_box && screen.popup.is_none() && screen.window_open().is_none() {
+                bar_after_box = false;
+                let shown_bar = panels::resource_bar_of(
+                    &layout,
+                    0,
+                    treasury_now.as_ref(),
+                    date,
+                    &texts,
+                    Bugs::Original,
+                );
+                bar_draws = layout
+                    .resource_bar
+                    .draws(&shown_bar, &layout.player_palette);
+            }
             // The window the click opened, as its ask laid it out (none: closed at once).
             if screen.window() == Some(Window::Hire) && hire.is_none() {
                 match pending_hire.take() {

@@ -1,0 +1,52 @@
+# E24 M6 T4b4 (design-m6 §6.20): the meeting in play, on the meeting set's `meeting-pair`
+# situation (Red's Knight with twelve Pikemen, seven Archers and three Griffins, a helm worn; Red's
+# Ranger beside it to the east, its fourth slot empty, its head bare): write its map with
+# `h3-map-view situation map/meeting/meeting-pair.toml --out <m>.h3m`, gzip it (`gzip -c`), then
+# `h3play.py run clients/map/games/meeting.window.txt --map <m>.gz --drawn-cursor` (the cursor
+# drawn into the frames read back: the held artifact's too). The Knight walks east onto the
+# Ranger: the meeting hosted over the map in place of its notice. The Knight's Pikemen moved into
+# the Ranger's empty fourth slot; the Knight's helm picked up (on the cursor, both heads lit) and
+# dropped on the Ranger's head; the Knight's portrait opens its hero screen over the meeting
+# (Dismiss disabled), Exit closes it; the OK: the decision's Close, the map again with the
+# Knight's army as the meeting left it. Points at scale 1: the Ranger a tile east of the view's
+# middle (336, 280); the meeting the whole screen: the left army's slot i at (85 + 36 i, 147), the
+# right's at (503 + 36 i, 147), the heads (196, 202) and (628, 202), the left portrait (286, 45),
+# the OK (764, 582); the hero screen's Exit (700, 541).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+# the Ranger clicked: its path, then the walk; the meeting at its end
+click 336 280
+wait 1
+click 336 280
+wait 3
+shot meeting
+# the Knight's Pikemen selected, then moved into the Ranger's empty fourth slot
+click 85 147
+wait 1
+click 611 147
+wait 1
+shot moved
+# the Knight's helm picked up: on the cursor, both heads lit
+click 196 202
+wait 1
+shot held
+# dropped on the Ranger's head
+click 628 202
+wait 1
+shot dropped
+# the Knight's portrait: its hero screen over the meeting, Dismiss disabled
+click 286 45
+wait 1.5
+shot hero
+# Exit: the meeting again
+click 700 541
+wait 1
+shot back
+# the OK: the meeting closed, the map again
+click 764 582
+wait 2
+shot closed
+quit

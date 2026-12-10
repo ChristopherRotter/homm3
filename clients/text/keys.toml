@@ -1633,6 +1633,96 @@ original = [{ at = "GENRLTXT:215" }]
 id = "map.town.guild-book-poor"
 original = [{ at = "GENRLTXT:214" }]
 
+# The Blacksmith's dialog (E24 M7 T6a3, `blacksmith_dialog_create` 0x5D1360, `town_blacksmith_buy`
+# 0x5D1D30; design-m7 §7.37): the box without a visitor (GENRLTXT 274 with the Blacksmith's
+# name), the title (275 with the machine's singular name), the cost's label (JKTEXT's last line),
+# Buy's and Cancel's hovers (596, 597) and the purchase's box (TCOMMAND 31).
+[[key]]
+id = "map.town.smith-visitors"
+args = { name = "text" }
+original = [{ at = "GENRLTXT:274", printf = ["name"] }]
+
+[[key]]
+id = "map.town.smith-title"
+args = { name = "text" }
+original = [{ at = "GENRLTXT:275", printf = ["name"] }]
+
+[[key]]
+id = "map.town.smith-cost"
+original = [{ at = "JKTEXT:43" }]
+
+[[key]]
+id = "map.town.smith-buy"
+args = { name = "text" }
+original = [{ at = "GENRLTXT:596", printf = ["name"] }]
+
+[[key]]
+id = "map.town.smith-cancel"
+args = { name = "text" }
+original = [{ at = "GENRLTXT:597", printf = ["name"] }]
+
+[[key]]
+id = "map.town.smith-bought"
+args = { name = "text" }
+original = [{ at = "TCOMMAND:31", printf = ["name"] }]
+
+# The Skeleton Transformer's dialog (E24 M7 T6a3, `transformer_dialog_create` 0x5654F0; design-m7
+# §7.37): its labels (GENRLTXT 486 to 489), a slot's hints (482 the given side's, 490 to 492 the
+# holding side's) and its buttons' hints and right-click texts (Help.txt 590 to 592).
+[[key]]
+id = "map.town.transformer-holding"
+original = [{ at = "GENRLTXT:486" }]
+
+[[key]]
+id = "map.town.transformer-title"
+original = [{ at = "GENRLTXT:487" }]
+
+[[key]]
+id = "map.town.transformer-move"
+original = [{ at = "GENRLTXT:488" }]
+
+[[key]]
+id = "map.town.transformer-become"
+original = [{ at = "GENRLTXT:489" }]
+
+[[key]]
+id = "map.town.transformer-select"
+args = { name = "text" }
+original = [{ at = "GENRLTXT:482", printf = ["name"] }]
+
+[[key]]
+id = "map.town.transformer-will"
+args = { name = "text", target = "text" }
+original = [{ at = "GENRLTXT:490", printf = ["name", "target"] }]
+
+[[key]]
+id = "map.town.transformer-already"
+args = { name = "text" }
+original = [{ at = "GENRLTXT:491", printf = ["name"] }]
+
+[[key]]
+id = "map.town.transformer-already-many"
+args = { name = "text" }
+original = [{ at = "GENRLTXT:492", printf = ["name"] }]
+
+[[key]]
+id = "map.town.transformer-hint"
+contexts = ["all", "convert", "cancel"]
+original = [
+    { form = "all", at = "HELP:590:0" },
+    { form = "convert", at = "HELP:591:0" },
+    { form = "cancel", at = "HELP:592:0" },
+]
+
+[[key]]
+id = "map.town.transformer-help"
+contexts = ["all", "convert", "cancel"]
+original = [
+    { form = "all", at = "HELP:590:1" },
+    { form = "convert", at = "HELP:591:1" },
+    { form = "cancel", at = "HELP:592:1" },
+]
+
 # A dwelling's name (`town_building_name` 0x4610E0: the hall's slots, the build dialog's title) and
 # its description (`town_building_description` 0x5D2A40 from 30: the build dialog's) by
 # `<faction>-<building>`: DWELLING.TXT's record 14 x faction + building - 30, its fields 0 and 1.

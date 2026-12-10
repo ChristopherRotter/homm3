@@ -601,6 +601,9 @@ impl GameState {
             result,
             seen_by: owners_seeing(owners),
         });
+        // rule: ADV-QST-008
+        // E12 T16: the quests' defeat records, while the heroes and a beaten monster still stand.
+        self.record_defeats(rules, (owners, heroes, tile), result);
         // E09 T28b2: a garrison hero that won its town's siege stays in its garrison, its stacks
         // left even if none (`TWN-QUIRK-11`: survey `E09-towns.md` §9.3).
         let held =
@@ -705,6 +708,42 @@ impl GameState {
         // rule: GAM-VIC-009, GAM-LOS-002
         // E10 T10b2: after the heroes left the game (`adventure_battle`'s tests, 0x4AE6D5 on).
         self.battle_moments(rules, (owners, heroes), &left);
+    }
+
+    /// The quests' defeat records of a battle that ended with `result` between the sides of these
+    /// `owners` and `heroes` at `tile` (ADV-QST-008; E12 T16, E12's increment 2 design note §23;
+    /// the original's `adventure_battle_quest_hooks` 0x4AE45A), before the losers leave the map:
+    /// unless the attacker won (the defender's win or a draw), the attacking hero's type beaten
+    /// by the defender's owner; then unless the defender won (the attacker's win or a draw), the
+    /// defending hero's type beaten by the attacker's owner, or with no defending hero the
+    /// wandering monster at `tile` (`AdventureState::hero_defeated`,
+    /// `AdventureState::monster_defeated_at`). A retreat or a surrender is the other side's win.
+    /// A neutral side records nothing. Every battle records (A-69 fixed, `ADV-QUIRK-78`
+    /// `exploit-fix`: the original's battle without a human side, `ai_quick_battle`, returns
+    /// before the hooks).
+    // rule: ADV-QST-008
+    fn record_defeats(
+        &mut self,
+        rules: &GameRuleset,
+        (owners, heroes, tile): ([Option<PlayerId>; 2], [Option<HeroId>; 2], Pos),
+        result: BattleResult,
+    ) {
+        let winner = result.winner();
+        let [attacking, defending] =
+            heroes.map(|hero| (hero.and_then(|hero| self.hero(hero))).map(|d| d.hero_type));
+        let (adventure, store) = self.adventure_with_heroes();
+        if winner != Some(BattleSide::Attacker)
+            && let (Some(hero_type), Some(by)) = (attacking, owners[BattleSide::Defender.index()])
+        {
+            adventure.hero_defeated(store, hero_type, by);
+        }
+        let attacker = owners[BattleSide::Attacker.index()];
+        if let Some(by) = attacker.filter(|_| winner != Some(BattleSide::Defender)) {
+            match defending {
+                Some(hero_type) => adventure.hero_defeated(store, hero_type, by),
+                None => adventure.monster_defeated_at(rules.adventure(), tile, by),
+            }
+        }
     }
 
     /// The heroes' part of an ended battle's outcome (ADR-0017 point 11; E08 T19a2a), after the

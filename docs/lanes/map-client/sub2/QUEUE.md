@@ -22,10 +22,11 @@ again at its start). Branches `map-client/e24-m7-t6<part>`.
   `TownCommand::Transform`), the description boxes of the buildings that open nothing (an OK box;
   **the Grail's building 26 added by the user**, E09 T83 having built it). In parts: **T6a1** the
   code read, **done** (design §7.37; the log's "M7 T6a1"); **T6a2** recorded, **done** (design
-  §7.38; the log's "M7 T6a2": ten town sequences, `drawn = false`); **T6a3** drawn (`h3-map-view`'s
-  `town::smith`, `town::transformer`, the OK boxes, their sequences exact); **T6a4** in play (both
-  commands through the session, the Transformer's holding area mapped onto `Transform`; play
-  games read back exact; `MCL-STUB-7` narrowed to the buildings below).
+  §7.38; the log's "M7 T6a2": ten town sequences); **T6a3** drawn, **done** (design §7.39; the log's
+  "M7 T6a3": `town::smith`, `town::transformer`, the left click's boxes, the ten sequences exact);
+  **T6a4** in play, **done** (taken whole by the user; design §7.40; the log's "M7 T6a4": both
+  windows through the session, the holding area as the engine's `Transform`, moves and splits,
+  `MCL-STUB-7` narrowed): **T6a done**.
 - **T6b** the Thieves' Guild's window (`GameQuery::ThievesGuild`, a Den of Thieves'
   `ThievesGuildSeen`): opened from the map's Den of Thieves; from the Tavern once M6 hosts the
   Tavern's dialog.
@@ -44,6 +45,14 @@ again at its start). Branches `map-client/e24-m7-t6<part>`.
 - **T8** M7's closure: the reviewers, the review list, the kit `m7a`, a hand test.
 
 ## Inbox
+
+- 2026-12-10 (`map-client-sub1`, E24 M6 T4b4, `map-client/e24-m6-t4b4`; **for the town screen's
+  two heroes' meeting, when you take it; nothing to change now**): the meeting is hosted in play
+  (design-m6 §6.20): `crate::meeting_play::Hosted` over the session's `Decision::Meeting`, drawn
+  with `hero_play::Fixed` (`no_dismiss` for its portraits' screens). `Session::artifact_held`
+  (`Host::artifact_held`) now takes two heroes, `(off, onto)`: the hero the held artifact is off
+  and the one dropped on (the hero screen's `(hero, hero)`). A session without the reads leaves
+  `meeting::Open::with_artifact_moves` off.
 
 - 2026-12-08 (`map-client-sub1`, E24 M6 T3c2b2, `map-client/e24-m6-t3c2b2`; **for the town
   screen's hero screen, when you host it; nothing to change now**): play's hero screen takes the

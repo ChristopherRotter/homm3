@@ -15,8 +15,10 @@ use h3_contracts::TownId;
 use h3_game::Actor;
 use h3_map_view::creature::Sources;
 use h3_map_view::recruit::{self, After, Answer};
-use h3_map_view::town::guild;
-use h3_map_view::town::sequence::{Book, FortFacts, GuildFacts, Input, Key};
+use h3_map_view::town::sequence::{
+    Book, FortFacts, GuildFacts, Input, Key, SmithFacts, TransformerFacts,
+};
+use h3_map_view::town::{guild, played, smith};
 use h3_protocol::map::game::command_to_engine;
 use h3_protocol::wire::game::{
     Answer as WireAnswer, GameCommand, HireAnswer, HireSeen, TownCommand,
@@ -426,6 +428,76 @@ impl Engine {
             *have = i32::try_from(n).unwrap_or(i32::MAX);
         }
         out
+    }
+
+    /// The Blacksmith's facts of the building of original id `building` in the town at `anchor`
+    /// (E24 M7 T6a3): its machine by the engine's ruleset (`smith::machine`), the frames of its
+    /// standing group decoded by `kit`, Buy enabled when the engine's purchase tried on a copy is
+    /// taken (refused: too little gold, the machine worn).
+    pub(super) fn smith(
+        &self,
+        anchor: [u8; 2],
+        building: u8,
+        (tables, kit): (&h3_view::tables::Tables, &mut Kit<'_>),
+    ) -> Result<SmithFacts, String> {
+        let (_, _, town, _) = self.town_parts(anchor)?;
+        let machine = smith::machine(&self.begun.rules, tables, town.faction().raw(), building)
+            .ok_or_else(|| format!("no war machine sold by the building {building}"))?;
+        let frames = kit.groups(&machine.def)?.get(&2).copied().unwrap_or(1);
+        let mut copy = self.begun.state.clone();
+        let command =
+            command_to_engine(self.machine(anchor, building)?).map_err(|e| format!("{e:?}"))?;
+        let tried = h3_game::apply(
+            &mut copy,
+            &self.begun.rules,
+            Actor::Player(RED),
+            command,
+            &mut h3_game::NoopSink,
+        );
+        Ok(SmithFacts {
+            viewer: 0,
+            building,
+            machine,
+            frames,
+            buy: tried.is_ok(),
+        })
+    }
+
+    /// The Skeleton Transformer's facts (E24 M7 T6a3): its targets the engine's town part's
+    /// (`TownParams`' Transformer's: TWN-TRF-001), numbered by the battle's asset tables `tables`
+    /// (since T6a4 play's, `played::transformer`).
+    pub(super) fn transformer(
+        &self,
+        tables: &h3_view::tables::Tables,
+    ) -> Result<TransformerFacts, String> {
+        played::transformer((&self.begun.rules, tables), 0)
+    }
+
+    /// The war machine of the building of original id `building` in the town at `anchor` bought
+    /// (Buy): the engine's refusal, if any.
+    pub(super) fn buy_machine(
+        &mut self,
+        anchor: [u8; 2],
+        building: u8,
+    ) -> Result<Option<String>, String> {
+        let command = self.machine(anchor, building)?;
+        self.apply(command)
+    }
+
+    /// The engine's purchase of the war machine of the building of original id `building` in the
+    /// town at `anchor` (`TownCommand::BuyWarMachine` of its index in the record).
+    fn machine(&self, anchor: [u8; 2], building: u8) -> Result<GameCommand, String> {
+        let (raw, _, _, record) = self.town_parts(anchor)?;
+        let index = (record.buildings.iter())
+            .position(|b| b.original_id == Some(building))
+            .and_then(|at| u8::try_from(at).ok())
+            .ok_or_else(|| format!("no building {building} in the town's record"))?;
+        Ok(GameCommand::Town {
+            command: TownCommand::BuyWarMachine {
+                town: raw,
+                building: index,
+            },
+        })
     }
 
     /// The town at `anchor`'s spell book bought (the offer's Yes): the engine's refusal, if any.

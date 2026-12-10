@@ -95,6 +95,24 @@ pub fn press(faction: u8, building: u8, hordes: &[(u8, u8)]) -> Option<Press> {
     }
 }
 
+/// Whether a left click on `building` of a town of `faction` shows its description as an OK box
+/// (E24 M7 T6a3, design §7.37: `town_screen_proc`'s left cases of the buildings that open nothing):
+/// the Silo; 17 but the Tower's, the Dungeon's and the Conflux's (the Artifact Merchants, M6's
+/// market); 21 but the Stronghold's (the Freelancer's Guild) and the Conflux's (the University);
+/// 22 of the Rampart, the Tower and the Fortress; 23 of the Tower, the Inferno, the Dungeon and the
+/// Stronghold; the Grail's 26.
+#[must_use]
+pub const fn left(faction: u8, building: u8) -> bool {
+    match building {
+        SILO | 26 => true,
+        17 => !matches!(faction, 2 | 5 | 8),
+        21 => !matches!(faction, 6 | 8),
+        22 => matches!(faction, 1 | 2 | 7),
+        23 => matches!(faction, 2 | 3 | 5 | 6),
+        _ => false,
+    }
+}
+
 /// The faction's context word (the catalogue's `<faction>-…` forms), empty past the nine.
 pub(super) fn faction_word(faction: u8) -> &'static str {
     FACTIONS

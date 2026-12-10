@@ -903,3 +903,56 @@ set up here; the VM restarted once before it (nothing lost).
   a visit's box at the opening takes the first click (the Hall of Valhalla's: the situations hold
   none).
 - **Checked:** `test_h3map`'s town and window classes. No Rust changed.
+
+### M7 T6a3 — the town-only windows drawn (2026-12-10)
+
+On `map-client/e24-m7-t6a3`, taken whole by the user (offered cut at the Blacksmith with the boxes
+against the Transformer). #1595 (T6a1, T6a2) found merged; the originals staged from the user's
+machine at the start; the ten sequences recorded again locally for their pixels (the VM restarted
+twice; nothing lost).
+
+- **Drawn** (design §7.39): `town::smith` and `town::transformer` (the layout's `[smith]` and
+  `[transformer]`), `describe::left`, the screen's `sequence::services` (the Blacksmith's and the
+  Transformer's models, `Ask::Smith`, `BuyMachine`, `Transformer`, `CreatureType`,
+  `Window::Type` and `Held`, `Given::Smith` and `Transformer`), the left click's boxes, windows over
+  the town screen (`windows::Shown::whole`), the replay's host (`Engine::smith`, `buy_machine`,
+  `transformer`; the resource bar at the purchase's box's close; the held creature type's dialog
+  through `Bars::child`), the keys (`map.town.smith-*`, `map.town.transformer-*`).
+- **Exact:** the ten T6a2 sequences, `drawn = false` gone; `drawn.txt` holds them; the other 50 town
+  sequences the same.
+- **Found:** only the Blacksmith's background takes the viewer's colours; no hover at a click's box's
+  close; a disabled Buy is not found by the hover; the Transformer's holding slots blank until drawn
+  again; its hover after every click; the mouse hidden under the held creature type's dialog.
+- **Cross-lane** (the user's consent): JKTEXT.TXT, a new table of the common catalogue (the
+  Blacksmith's cost label), listed in the client lane's `the_committed_catalogue_parses`; its inbox
+  told.
+- **Checked:** `h3-map-view`'s tests (the new modules at 100 %), the thirteen town games played and
+  read back exact, `clients/scripts/check.sh`, the scoped verify, `check-lane --cross-lane`.
+
+### M7 T6a4 — the town-only windows in play (2026-12-10)
+
+On `map-client/e24-m7-t6a4` (from `master` after T6a3's #1602 and the lane's #1603), taken whole by
+the user (offered cut at the Blacksmith against the Transformer). The originals staged from the
+user's machine at the start (it went offline as announced); the VM restarted during the setup's
+baseline (CI's green Clients run on the base stands).
+
+- **Built** (design §7.40): `played::smith` (Buy's test on the view) and `played::transformer`
+  (the replay's `Engine::transformer` calls it); the Transformer's origins and conversions
+  (`Transformer::work`, `transformer::Step`; `place` returns the slot it went to), the model's
+  `Ask::Transform { bar, steps }` at Cancel's click when the given army changed; the client:
+  `town_play::Bars::transform` (the steps as the engine's `Transform`, army `Move` and `Split`),
+  `Hosted::smith`, `buy_machine` (the facts after it at the purchase's box's close,
+  `bar_after_box`), `transformer`, `transform`, the creature type's dialog laid out as the creature
+  dialog; the replay's host sends the work to its engine (the facts after it play's with
+  `--engine`). `MCL-STUB-7` narrowed.
+- **Settled:** the original's army is always reachable by the engine's commands (no question):
+  Cancel always finds room, no merge reaches a stack's most, an ally's visitor's army is the
+  engine's to transform.
+- **Exact:** `town-frames --engine` of `transformer` (26 screens), `transformer-all` (18) and
+  `transformer-garrison` (14); the Blacksmith's four not comparable so (the visitor's random army).
+- **Played:** `town-smith` (42 of 42 frames read back exact, 43 of 43 changes the headless
+  loop's: `BuyWarMachine` taken, 17 500 gold at the box's close, Buy disabled after) and
+  `town-transformer` (41 of 41, 43 of 43: `Transform` 3 and `Move` 3 to 0, then `Split` 4 to 3);
+  the thirteen earlier town games as before.
+- **Checked:** `h3-map-view`'s tests (the work's on an engine model of the steps, the screen's ask,
+  `town_played`'s), `clients/scripts/check.sh`, the scoped verify.

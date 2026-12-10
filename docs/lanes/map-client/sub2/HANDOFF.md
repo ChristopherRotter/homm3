@@ -11,63 +11,46 @@ lane HANDOFF's (three sessions).
 
 - **E24 M7** (the town screen: the epic's M7 section and "The parallel plan"): **refined**
   2026-12-04 at T0 with the user (the full town; the static facts from the engine's ruleset;
-  faithful first). **T1 to T4 done** (the epic's M7 task list and the log `E24-log-m7.md` hold
-  each part; design §7.1 to §7.30): the code readings and recordings (28 stills, 18 sequences,
-  the hall's 31 stills and eight sequences, all exact), the screen in play (the list, the map and
-  a hero's entry, the bars' and heroes' moves, the hall and its builds), the map told at every
-  close (the heroes, since T4d2 a build's town picture, the list's portraits and the resource
-  bar), since T4d2 an ally's town at its visit (outside the list, the bars' owner tests, the hall
-  greyed: MCL-Q306; the visitor's gift into its garrison: MCL-Q307 `cross-lane`). **T5** (the
-  fort's window and the Mage Guild) written in full 2026-12-08 at its start (T5a the code read,
-  T5b recorded, T5c drawn, T5d in play; the queue): **T5a done** (taken whole by the user; design
-  §7.31: the fort's window, its rows, clock, hover and presses, the dwellings' hire, the guild's
-  window and its boxes, the book's offer; VCMI compared). **T5b done** (taken whole by the user;
-  design §7.32: `h3map.py fort` and `guild`, 25 and 18 stills, twelve sequences, each twice; the
-  reading settled throughout, the fort's right press opening the hire among it). **T5c** cut by
-  the user at its start: **T5c1 done** (the stills; design §7.33: `town::fort`, `town::guild`,
-  `h3-map-view fort` and `guild`, 41 of 43 exact). **T5c2 done** (taken whole by the user; design
-  §7.34: the twelve sequences and the book's two stills exact; `town::sequence`'s windows, the
-  hire hosted in the replay, the fort's `generator`). **T5d** cut by the user at its start:
-  **T5d1 done** (design §7.35: both windows in play from the view, the book bought through
-  `BuySpellBook`, the question's buttons). **T5d2 done** (taken whole by the user; design §7.36:
-  every hire of the town screen through M6's recruit dialog, split from its session as
-  `recruit_play::Recruit`, MCL-Q308's close in play too; `MCL-STUB-7` narrowed to T6's
-  buildings): **T5 done** (its entry in `QUEUE-ARCHIVE.md`). **T6** written in full 2026-12-09
-  at its start and cut by the user by window (the queue: T6a the town-only windows and the
-  description boxes, the Grail's building's added; T6b the Thieves' Guild; T6c the town events'
-  boxes; T6d M6's merged dialogs, the market's, the Tavern's, the Shipyard's and the University's
-  notices kept until M6 merges them). **T6a** taken whole for one session, stopped at the seam
-  after T6a2: **T6a1 done** (design §7.37: the Blacksmith's and the Transformer's dialogs, the
-  description OK boxes read), **T6a2 done** (design §7.38: ten town sequences recorded, `drawn =
-  false`). **Next: T6a3** (drawn: `town::smith`, `town::transformer`, the OK boxes, the ten
-  sequences exact), then T6a4 (in play: `BuyWarMachine`, `Transform` with the holding area mapped
-  onto it).
+  faithful first). **T1 to T5 done** (the epic's M7 task list and the log `E24-log-m7.md` hold
+  each part; design §7.1 to §7.36): the code readings and recordings, the screen in play (the
+  list, the map, a hero's entry, the bars' and heroes' moves, the hall and its builds, an ally's
+  town at its visit: MCL-Q306, -Q307), the fort's window and the Mage Guild (the book bought), every
+  hire through M6's recruit dialog (MCL-Q308's close). **T6** written in full 2026-12-09 at its
+  start and cut by the user by window (the queue: T6a the town-only windows and the description
+  boxes, the Grail's building's added; T6b the Thieves' Guild; T6c the town events' boxes; T6d
+  M6's merged dialogs, the market's, the Tavern's, the Shipyard's and the University's notices
+  kept until M6 merges them). **T6a done**: T6a1 read (design §7.37), T6a2 recorded (§7.38), T6a3
+  drawn (§7.39), **T6a4 in play** (taken whole by the user; §7.40: the Blacksmith's facts from the
+  view, `BuyWarMachine`; the Transformer's holding area as the engine's `Transform`, army moves and
+  splits at its Cancel, `Transformer::work`; `MCL-STUB-7` narrowed). **Next: T6b** (the Thieves'
+  Guild's window: written in full and cut with the user at its start, as every task).
 - **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub1` (M6,
   refined at its T0: the army's parts and the recruit dialog first). The dialogs the town screen
   shares with M6's windows are M6's (confirmed at both T0s): the town's own parts first, M6's
   hosted once merged (T6), a notice meanwhile.
 - **Ids:** MCL-Q300 to Q399, MCL-STUB-200 to -299, MCL-QUIRK-200 to -299, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q309**, **MCL-STUB-204**
-  (MCL-Q305 answered at T4d1, MCL-Q306 and -Q307 at T4d2; protocol **v122** since T4d1; open:
-  MCL-Q308, the engine keeps a town's hire open after a purchase, built (a) the client's close in
-  the replay and in play)
-  (open: MCL-STUB-201, a visit's level-ups not over the town screen; -202, the creature dialog's
-  upgrade over it; -203 lifted by T3b2b).
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q309**, **MCL-STUB-204**;
+  protocol **v122** since T4d1. Open: MCL-Q308 (the engine keeps a town's hire open after a
+  purchase; built (a), the client's close), MCL-STUB-201 (a visit's level-ups not over the town
+  screen), -202 (the creature dialog's upgrade over it).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T6a1 and T6a2's **#1595** (`map-client/e24-m7-t6a`, docs and the harness);
-  watch it until it merges. T5d2's #1589 merged.
+- **Open pull requests:** T6a4's **#1606** (`map-client/e24-m7-t6a4`, the map client only, not
+  cross-lane); watch it until it merges. #1602 (T6a3) merged.
 - **The hall's sequences** (since T4c2): `town-frames hall-<id>` asks the engine for the hall's
   facts and the build (the runbook's "The town screen's sequences"); seconds each, no Wine.
 - **The town-only windows' sequences** (since T6a2): `town-frames --only <id>` of `smith-*`,
-  `transformer*` and `describe-*` (about two minutes each under Wine); ours: T6a3.
+  `transformer*` and `describe-*` (about two minutes each under Wine); ours since T6a3 by
+  `drawn_town_sequences` (seconds each, no Wine); the Transformer's with play's facts since T6a4
+  (`played_town_sequences`; the Blacksmith's visitor's random army is no engine's).
 - **The hall in play** (since T4d1): `map/games/town-build.window.txt` on `castle-hall`'s map
   (`h3play.py run`, the release build; the runbook's "A game by hand in play"), about a minute;
   since T4d2 `town-fort.window.txt` (the same map) and `town-ally.window.txt` (`ally-play`); since
   T5d1 `town-windows.window.txt` (`castle-mixed`) and `town-book.window.txt` (`castle-book`); since
   T5d2 the hires': `town-hire` and `town-fort-hire` (`castle-mixed`), `town-horde`
-  (`castle-horde`), `town-portal` (`dungeon-portal`); `h3play.py`'s `rclick` for the right button.
+  (`castle-horde`), `town-portal` (`dungeon-portal`); since T6a4 `town-smith` (`castle-smith`) and
+  `town-transformer` (`necropolis-transformer`); `h3play.py`'s `rclick` for the right button.
 - **The fort's and the guild's stills** (since T5b): `h3map.py fort` and `guild` (the runbook's
   "The fort's and the guild's stills"; about 30 s a still under Wine, the 43 about 25 minutes),
   `seed = 1` for every guild still (its spells the start's draw); their sequences in
@@ -95,6 +78,26 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-10, M7 T6a4** (offered cut at the Blacksmith against the Transformer; the user took
+  it whole). #1602 found merged; the originals staged from the user's machine at the start (it
+  went offline as announced); the VM restarted during the setup's baseline (CI's green Clients run
+  on the base stands). Hosted the Blacksmith (its facts from the view, `BuyWarMachine`, the bar at
+  the purchase's box's close) and the Transformer (its work at Cancel as the engine's commands:
+  each given slot transformed in place, then the stacks gathered and placed, a split for one
+  creature's two stacks); no question needed. `town-frames --engine` of the Transformer's three
+  sequences exact; the two new play games and the thirteen earlier ones read back exact;
+  `check.sh`, the scoped verify; PR #1606 opened.
+
+- **2026-12-10, M7 T6a3** (offered cut at the Blacksmith with the boxes against the Transformer;
+  the user took it whole). #1595 found merged; the originals staged from the user's machine at the
+  start (it went offline as announced); the ten sequences recorded again locally for their pixels;
+  the VM restarted twice (nothing lost). Drew the left click's boxes, the Blacksmith's dialog and
+  the Skeleton Transformer's over the town screen (design §7.39), the replay's host answering them
+  from the engine; all ten exact, the other 50 town sequences the same. Tests (the new modules at
+  100 %), the thirteen town games, `check.sh`, the scoped verify; JKTEXT listed in the client
+  lane's catalogue test (`cross-lane`, the user's consent; its inbox told); PR #1602 opened,
+  `master` merged in after #1598, #1599 and #1601.
+
 - **2026-12-09 (late), M7 T6a1 and T6a2** (T6 written in full and cut by the user by window; T6a
   taken whole for one session, stop at a seam if it grows; the Grail's building added to T6a; M6's
   four dialogs left as notices). #1589 (T5d2) found merged; the originals staged from the user's
@@ -103,24 +106,3 @@ lane HANDOFF's (three sessions).
   capture harness (the VM restarted once before it), added the kinds `smith` and `transformer`,
   six situations and ten sequences, each recorded twice (design §7.38). Stopped at the seam after
   T6a2: T6a3 (drawing) and T6a4 (play) are each a session. Docs and harness only; PR #1595 opened.
-
-- **2026-12-09 (night), M7 T5d2** (offered whole or cut at the town screen's hires against the
-  fort's; the user took it whole). #1583 (T5d1) found merged; the originals staged from the user's
-  machine at the start; the VM restarted during the setup (CI's fingerprint on the base stands).
-  Split M6's recruit dialog from its session (`recruit_play::Recruit`, the map's `Hosted` around
-  it), hosted it over the town screen and the fort (`Recruit` through the session, the shared
-  deadline, MCL-Q308's close, the facts after a purchase), the right button over the fort and the
-  guild, `h3play.py rclick`. Played the four hire games exact, `town-windows` without its notices
-  and the earlier town games. Judgement Day's pinned hash moved on `master` by E12 T14a (local
-  only: CI skips it): pinned again, as the lane's M8 T4c did (the merge took `master`'s).
-  `check.sh`, the scoped verify; PR #1589 opened, `master` merged again after E31 T5g, M8 T4c
-  and E12 T14b.
-
-- **2026-12-09 (evening), M7 T5d1** (T5d offered whole or cut; the user cut it at the windows
-  against the hires). #1577 (T5c2) found merged; the originals staged from the user's machine at
-  the start; the VM restarted during the setup's baseline (CI's green Clients run on the base
-  stands). Built the windows' facts from the view (`played::fort`, `guild`, `book_offer`;
-  `fort::view_rows` shared with the stills), their hosting in play's town screen, `BuySpellBook`
-  through the session, the question's buttons; a hire's click keeps its notice. Played
-  `town-windows` and `town-book` exact, the seven earlier town games too. Unit tests, `check.sh`,
-  the scoped verify; PR #1583 opened.

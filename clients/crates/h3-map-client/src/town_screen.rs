@@ -269,7 +269,7 @@ impl<'a> Kit<'a> {
         (shown, kingdom, over): (&TownShown, &[h3_ui::ui::Draw], &[h3_ui::ui::Draw]),
         last: &mut Option<Pixels>,
     ) -> Result<Option<Pixels>, String> {
-        let Some(window) = screen.window_open() else {
+        let Some(window) = screen.window_open().filter(|w| w.whole) else {
             return Ok(None);
         };
         let boxed = match &screen.popup {
@@ -376,12 +376,18 @@ impl<'a> Kit<'a> {
             Some(popup) => Some(self.popup(popup, shown, quick)?),
             None => None,
         };
+        // The model's window over the town screen (E24 M7 T6a3: the Blacksmith's), under its box.
+        let over = screen.window_open().filter(|w| !w.whole);
         let draws = screen
             .view()
             .iter()
             .cloned()
             .chain(dialog.draws(&state, &self.town.player_palette))
             .chain(bar.iter().cloned())
+            .chain(
+                over.iter()
+                    .flat_map(|w| w.dialog.draws(w.shown, &self.town.player_palette)),
+            )
             .chain(
                 boxed
                     .iter()
@@ -423,7 +429,8 @@ impl<'a> Kit<'a> {
     }
 
     /// The cursor `screen` shows and where (its x as the original draws it): none during a fade,
-    /// a switch or a held box (`popup_run_held` hides the mouse); a message box's own over an OK
+    /// a switch, a held box (`popup_run_held` hides the mouse) or a held creature type's dialog
+    /// (E24 M7 T6a3, over the Transformer); a message box's own over an OK
     /// box; else the busy or the arrow frame of `cradvntr.def`.
     #[must_use]
     pub fn cursor(&self, screen: &Screen<'_>) -> Option<(&Cursor, [i32; 2])> {
@@ -432,6 +439,7 @@ impl<'a> Kit<'a> {
             || screen.fading_out().is_some()
             || screen.switching()
             || screen.popup.as_ref().is_some_and(|p| p.held)
+            || screen.window() == Some(sequence::Window::Held)
         {
             return None;
         }

@@ -35,12 +35,14 @@
 
 use alloc::format;
 use alloc::string::String;
+use alloc::vec::Vec;
 
 use h3_protocol::wire::game::GameCommand;
 
 use super::{Cursor, DEFAULT, Input, Key, Popup, Screen, Shows, Unmodelled, drawn_at};
 use crate::garrison::{Bar, Mode};
 use crate::town::hover::Under;
+use crate::town::transformer::Step;
 
 /// The upper bar's crest (`crest58.def`), shown without a garrison hero.
 const CREST: u16 = 0x64;
@@ -107,6 +109,33 @@ pub enum Ask {
     /// The spell book bought: the book's offer's Yes (the engine's `BuySpellBook`, E24 M7 T5c2);
     /// the guild opens after it.
     BuyBook,
+    /// The Blacksmith's facts of the building (its original id: the Blacksmith, a Stronghold's
+    /// Ballista Yard) for the visitor ([`Screen::give_window`]): a left click on it (E24 M7 T6a3).
+    Smith(u8),
+    /// The building's war machine bought for the visitor: Buy in the Blacksmith's dialog (the
+    /// engine's `BuyWarMachine`, E24 M7 T6a3).
+    BuyMachine(u8),
+    /// The Skeleton Transformer's facts ([`Screen::give_window`]) for the army of the bar it is
+    /// given: a left click on it (E24 M7 T6a3).
+    Transformer(Bar),
+    /// A creature type's dialog of the creature (its original number) over the Transformer: held
+    /// by the right button, else modal (its OK); the host's ([`Window::Type`], E24 M7 T6a3).
+    CreatureType {
+        /// The creature.
+        creature: u16,
+        /// Held by the right button.
+        held: bool,
+    },
+    /// The Skeleton Transformer's work, asked at its Cancel's click when the given army changed
+    /// (E24 M7 T6a4, design-m7 §7.40): the engine's commands on the army of the bar it was given
+    /// (its holding army is no state of the game: [`crate::town::transformer::Transformer::work`]),
+    /// the facts after them given as a move's.
+    Transform {
+        /// The bar whose army it was given.
+        bar: Bar,
+        /// The engine's commands, in order.
+        steps: Vec<Step>,
+    },
 }
 
 /// A window over the screen, the host's (E24 M7 T3b): M6's dialogs a click opens.
@@ -118,6 +147,12 @@ pub enum Window {
     Split,
     /// The recruit dialog of a hire (E24 M7 T5c2): over the town screen or the fort's window.
     Hire,
+    /// A creature type's dialog over the Skeleton Transformer, modal (E24 M7 T6a3): no tick
+    /// (*provisional*: not recorded).
+    Type,
+    /// A creature type's dialog over the Skeleton Transformer held by the right button (E24 M7
+    /// T6a3): no tick, the mouse hidden.
+    Held,
 }
 
 /// The bar whose portrait (or the upper's crest) is item `id`, if one is (`town_screen_hover`'s
@@ -287,6 +322,13 @@ impl Screen<'_> {
         let Some(window) = self.window else {
             return Ok(());
         };
+        // Over the Transformer (E24 M7 T6a3): the Transformer again.
+        if matches!(window, Window::Type | Window::Held) {
+            self.window = None;
+            self.line("top", String::from("transformer"));
+            self.changed(t);
+            return Ok(());
+        }
         if window == Window::Hire {
             self.window = None;
             return self.hire_closed(t, took);
@@ -449,7 +491,7 @@ impl Screen<'_> {
             self.line("due", format!("{}", self.deadline));
         }
         let kind = match window {
-            Window::Creature => "creature",
+            Window::Creature | Window::Type | Window::Held => "creature",
             Window::Split | Window::Hire => "split",
         };
         self.line("top", String::from(kind));

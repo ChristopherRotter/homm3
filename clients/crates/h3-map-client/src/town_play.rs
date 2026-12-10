@@ -53,6 +53,17 @@
 //!   closes after a purchase (MCL-Q308: its `Close` sent). At its close after a purchase the
 //!   facts after it from the view (the bars, both resource bars; over the fort its rows' counts,
 //!   drawn at its next step), then the model's close.
+//! - **The Blacksmith and the Skeleton Transformer** (E24 M7 T6a4, design-m7 §7.40; `MCL-STUB-7`
+//!   narrowed): a left click on a Blacksmith (or a Stronghold's Ballista Yard) with a visitor gives
+//!   the screen its facts from the view and the ruleset (`played::smith`: the machine, Buy enabled
+//!   for the viewer's visitor without it while the treasury pays), its machine's standing group
+//!   decoded; Buy sends `TownCommand::BuyWarMachine` through the session, the facts after it the
+//!   view's once the purchase's box closed (the resource bar drawn again then). A click on a
+//!   Necropolis's Transformer gives its targets (`played::transformer`); a stack's creature type's
+//!   dialog is laid out from the view as the creature dialog ([`Bars::child`]); Cancel's click,
+//!   when the given army changed, sends the dialog's work through the session
+//!   ([`Bars::transform`]: each given stack transformed in place, then the army's moves and
+//!   splits to Cancel's slots), the facts after it the view's.
 //!
 //! An adapter: it decodes the archives' parts.
 
@@ -79,10 +90,11 @@ use h3_map_view::town::sequence::{self, Input, Key, Opening, Picture, Screen, Ti
 use h3_map_view::town::sequence::{Ask, Heroes};
 use h3_map_view::town::sequence::{Given as Window, HallKit, Shows, WindowKit};
 use h3_map_view::town::shown::TownShown;
+use h3_map_view::town::transformer::{self, Step};
 use h3_map_view::town::visit::Visited;
 use h3_map_view::town::{Table, View};
 use h3_protocol::wire::game::{
-    ArmyCommand, ArmyRef, ArmySlot, GameCommand, GameObservation, Manage, TownCommand,
+    ArmyCommand, ArmyRef, ArmySlot, GameCommand, GameObservation, Manage, TownArmy, TownCommand,
     TownHeroChange,
 };
 use h3_render::Bugs;
@@ -358,6 +370,9 @@ impl Halls {
             guild: &layout.guild,
             icons: layout.hall_icons.get(usize::from(faction))?,
             kingdom: &layout.kingdom_bar,
+            smith: &layout.smith,
+            transformer: &layout.transformer,
+            creature_frame: layout.creature_frame,
         })
     }
 }
@@ -549,8 +564,48 @@ impl Bars {
             | Ask::Fort
             | Ask::Guild
             | Ask::Hire(_)
-            | Ask::BuyBook => None,
+            | Ask::BuyBook
+            | Ask::Smith(_)
+            | Ask::BuyMachine(_)
+            | Ask::Transformer(_)
+            | Ask::CreatureType { .. }
+            | Ask::Transform { .. } => None,
         }
+    }
+
+    /// The engine's commands of the Skeleton Transformer's work `steps` on the army of `bar` (E24
+    /// M7 T6a4, design-m7 §7.40): a transformation the town's `Transform` of the visitor's or the
+    /// upper bar's army (`TownArmy`), a move or a split the army's (`ArmyCommand`); none without
+    /// the bar's army.
+    pub fn transform(self, bar: Bar, steps: &[Step]) -> Option<Vec<GameCommand>> {
+        let army = self.army(bar)?;
+        let which = match bar {
+            Bar::Upper => TownArmy::Garrison {},
+            Bar::Lower => TownArmy::Visitor {},
+        };
+        let at = |slot: u8| ArmySlot { army, slot };
+        let manage = |command: ArmyCommand| GameCommand::Manage {
+            manage: Manage::Army { command },
+        };
+        let command = |step: &Step| match *step {
+            Step::Transform(slot) => GameCommand::Town {
+                command: TownCommand::Transform {
+                    town: self.town,
+                    army: which,
+                    slot,
+                },
+            },
+            Step::Move { from, to } => manage(ArmyCommand::Move {
+                from: at(from),
+                to: at(to),
+            }),
+            Step::Split { from, to, count } => manage(ArmyCommand::Split {
+                from: at(from),
+                to: at(to),
+                count,
+            }),
+        };
+        Some(steps.iter().map(command).collect())
     }
 
     /// The window `ask` opens (the creature dialog of mode 1 at (119, 20), its Upgrade not built:
@@ -571,6 +626,38 @@ impl Bars {
     ) -> Result<Option<Child>, String> {
         let layout = kit.layout;
         match *ask {
+            // A creature type's dialog over the Transformer (E24 M7 T6a3): no stack, no Dismiss
+            // (its stack and question unused), centred.
+            Ask::CreatureType { creature, held } => {
+                let (sizes, question) = creature_parts(kit, sources, (player, bugs))?;
+                let handle = (sources.manifest.keys.creatures.iter())
+                    .position(|key| {
+                        sources
+                            .tables
+                            .creatures
+                            .get(key)
+                            .is_some_and(|e| e.original == creature)
+                    })
+                    .and_then(|k| u16::try_from(k).ok())
+                    .ok_or_else(|| format!("no creature numbered {creature}"))?;
+                let modal = creature_dialog::open_type(
+                    sources,
+                    (handle, !held),
+                    (&layout.stats, transformer::TYPE_AT, player, sizes),
+                    memory,
+                )
+                .ok_or_else(|| format!("no type dialog of the creature {creature}"))?;
+                let at = At {
+                    whose: Whose::Garrison(self.town),
+                    slot: 0,
+                };
+                let open = creature_dialog::Open::new(modal, question, at);
+                Ok(Some(if held {
+                    Child::Held(open)
+                } else {
+                    Child::Creature(open)
+                }))
+            }
             Ask::View {
                 at: (bar, slot),
                 dismiss,
@@ -578,33 +665,7 @@ impl Bars {
                 let Some(whose) = self.whose(bar) else {
                     return Ok(None);
                 };
-                let described = [&layout.stats.morale_described, &layout.stats.luck_described];
-                for name in described {
-                    kit.load(name)?;
-                }
-                let sizes = described.map(|d| {
-                    kit.batch
-                        .sprite(&d.to_ascii_uppercase())
-                        .map_or([0, 0], |s| {
-                            [s.def.width, s.def.height]
-                                .map(|v| i32::try_from(v).unwrap_or(i32::MAX))
-                        })
-                });
-                let font = |name: &str| {
-                    kit.batch
-                        .font(&name.to_ascii_uppercase())
-                        .ok_or_else(|| format!("{name}: not decoded"))
-                };
-                let fonts = (
-                    font(&layout.message.font)?,
-                    font(&layout.message.caption_font)?,
-                );
-                let question = creature_dialog::question(
-                    &layout.message,
-                    fonts,
-                    sources.catalogue,
-                    (player, bugs),
-                );
+                let (sizes, question) = creature_parts(kit, sources, (player, bugs))?;
                 // stub: MCL-STUB-202 (the creature dialog's Upgrade over the town screen)
                 let open = creature_dialog::open(
                     sources,
@@ -728,6 +789,8 @@ impl Over {
                 pressed => either(pressed, creature(open.release())),
             },
             (Child::Creature(open), Input::Press(point)) => creature(open.press(point)),
+            // A held creature type's dialog (E24 M7 T6a3: over the Transformer) at its release.
+            (Child::Held(_), Input::RightRelease(_)) => Done::Closed,
             (Child::Creature(open), Input::Release(_)) => creature(open.release()),
             (Child::Creature(open), Input::KeyDown(k)) => {
                 key(k).map_or(Done::Nothing, |(_, k, by)| creature(open.key(k, by)))
@@ -849,6 +912,39 @@ pub(crate) fn drive(
     }
 }
 
+/// What a creature dialog over the town screen is laid out with (`kit`'s): the sizes of the morale's
+/// and the luck's described pictures, and its Dismiss's question in the colours of `player`.
+fn creature_parts(
+    kit: &mut Kit<'_>,
+    sources: &creature_dialog::Sources<'_>,
+    (player, bugs): (u8, Bugs),
+) -> Result<([[i32; 2]; 2], message::MessageBox), String> {
+    let layout = kit.layout;
+    let described = [&layout.stats.morale_described, &layout.stats.luck_described];
+    for name in described {
+        kit.load(name)?;
+    }
+    let sizes = described.map(|d| {
+        kit.batch
+            .sprite(&d.to_ascii_uppercase())
+            .map_or([0, 0], |s| {
+                [s.def.width, s.def.height].map(|v| i32::try_from(v).unwrap_or(i32::MAX))
+            })
+    });
+    let font = |name: &str| {
+        kit.batch
+            .font(&name.to_ascii_uppercase())
+            .ok_or_else(|| format!("{name}: not decoded"))
+    };
+    let fonts = (
+        font(&layout.message.font)?,
+        font(&layout.message.caption_font)?,
+    );
+    let question =
+        creature_dialog::question(&layout.message, fonts, sources.catalogue, (player, bugs));
+    Ok((sizes, question))
+}
+
 /// The text of the box a heroes' move the engine refused with `why` shows (E24 M7 T3b, design
 /// §7.22: `town_hero_in_click`'s GENRLTXT 276, `town_hero_out_click`'s 19 with the owner's heroes
 /// on the map, here the viewer's list in `view`, and 20), by its error's name (play's session
@@ -895,6 +991,9 @@ pub(crate) struct Hosted<'f, 's> {
     /// The hall's click held while its offer is asked of a server (E24 M8 T5a: the queries
     /// asynchronous), played once the offer came.
     held: Option<Input>,
+    /// The facts after a war machine's purchase (E24 M7 T6a4), the screen's once its box closed
+    /// (the town's resource bar drawn again then, 0x5D394F).
+    bar_after_box: Option<&'f Facts>,
     kit: Kit<'f>,
     screen: Screen<'f>,
     /// The host's millisecond of the opening (the model's 0).
@@ -1014,6 +1113,7 @@ impl<'f, 's> Hosted<'f, 's> {
             hire: None,
             pending_hire: None,
             held: None,
+            bar_after_box: None,
             kit,
             screen,
             began: now,
@@ -1111,6 +1211,14 @@ impl<'f, 's> Hosted<'f, 's> {
             } else {
                 self.lines.push(why.to_string());
             }
+        }
+        // The facts after a war machine's purchase at its box's close (E24 M7 T6a4: the town's
+        // resource bar drawn again, 0x5D394F).
+        if self.screen.popup.is_none()
+            && self.screen.window_open().is_none()
+            && let Some(after) = self.bar_after_box.take()
+        {
+            self.facts = after;
         }
         // The window the click opened, as its ask laid it out (none: closed at once); a hire's
         // cards stepped when the screen's frames' deadline moved (E24 M7 T5d2).
@@ -1346,6 +1454,24 @@ impl<'f, 's> Hosted<'f, 's> {
                 self.hire_open(at, building, now);
                 return true;
             }
+            // The Blacksmith and the Skeleton Transformer (E24 M7 T6a4): their facts the view's
+            // and the ruleset's, the machine's purchase and the Transformer's work the session's.
+            Ask::Smith(building) => {
+                self.smith(at, building);
+                return true;
+            }
+            Ask::BuyMachine(building) => {
+                self.buy_machine(at, building, now);
+                return true;
+            }
+            Ask::Transformer(_) => {
+                self.transformer(at);
+                return true;
+            }
+            Ask::Transform { bar, steps } => {
+                self.transform(at, (bar, &steps), now);
+                return true;
+            }
             _ => {}
         }
         if let Ask::Hero(_) = ask {
@@ -1365,7 +1491,10 @@ impl<'f, 's> Hosted<'f, 's> {
                 .push(format!("at {at} ms: {ask:?}: the town is not in the list"));
             return false;
         };
-        if matches!(ask, Ask::View { .. } | Ask::Split { .. }) {
+        if matches!(
+            ask,
+            Ask::View { .. } | Ask::Split { .. } | Ask::CreatureType { .. }
+        ) {
             let fixed = &self.fixed;
             let sources = creature_dialog::Sources {
                 manifest: fixed.manifest,
@@ -1503,6 +1632,160 @@ impl<'f, 's> Hosted<'f, 's> {
             }
             Err(why) => self.lines.push(format!("at {at} ms: the guild: {why}")),
         }
+    }
+
+    /// The Blacksmith's facts of the building of original id `building` in the town shown given to
+    /// the screen (E24 M7 T6a4, design-m7 §7.40): the view's and the ruleset's
+    /// (`played::smith` for the visitor), its machine's standing group's frames decoded; a fact
+    /// that does not read told (the click then the notice's).
+    fn smith(&mut self, at: u32, building: u8) {
+        let Some(listed) = self.facts.list.get(self.shown()) else {
+            return;
+        };
+        let town = listed.town;
+        let facts = self
+            .s
+            .view()
+            .ok_or_else(|| "the session gives no view".to_owned())
+            .and_then(|view| {
+                let [_, visitor] = played::heroes(&view, listed);
+                let sources = (self.s.rules(), self.fixed.battle);
+                played::smith(&view, (town, visitor, building), sources, self.fixed.colour)
+            })
+            .and_then(|mut facts| {
+                let groups = self.kit.groups(&facts.machine.def)?;
+                facts.frames = groups.get(&2).copied().unwrap_or(1);
+                Ok(facts)
+            });
+        match facts {
+            Ok(facts) => {
+                self.lines.push(format!(
+                    "at {at} ms: the Blacksmith's {building} of town {town}: machine {}, Buy {}",
+                    facts.machine.creature, facts.buy
+                ));
+                self.screen.give_window(Window::Smith(facts));
+            }
+            Err(why) => self
+                .lines
+                .push(format!("at {at} ms: the Blacksmith: {why}")),
+        }
+    }
+
+    /// The war machine of the building of original id `building` bought in the town shown at the
+    /// model's `at` and the host's `now` (E24 M7 T6a4: the Blacksmith's Buy):
+    /// `TownCommand::BuyWarMachine` of its index in the faction's record through the session (the
+    /// engine gives the machine to the visitor and takes its price), the facts after it the view's,
+    /// kept until the purchase's box closes (the town's resource bar drawn again then, 0x5D394F); a
+    /// refusal told.
+    fn buy_machine(&mut self, at: u32, building: u8, now: u64) {
+        let place = self.shown();
+        let Some(town) = self.facts.list.get(place).map(|l| l.town) else {
+            return;
+        };
+        let faction = (self.s.view()).and_then(|view| {
+            view.towns
+                .iter()
+                .find(|t| t.town == town)
+                .map(|t| t.faction)
+        });
+        let Some(index) = faction.and_then(|f| played::build_index(self.s.rules(), f, building))
+        else {
+            self.lines.push(format!(
+                "at {at} ms: the building {building}: not in the town's record"
+            ));
+            return;
+        };
+        let command = GameCommand::Town {
+            command: TownCommand::BuyWarMachine {
+                town,
+                building: index,
+            },
+        };
+        match self.s.manage(now, command.clone()) {
+            Ok(None) => self.lines.push(format!("at {at} ms: {command:?} taken")),
+            Ok(Some(why)) => {
+                self.lines
+                    .push(format!("at {at} ms: {command:?} refused: {why}"));
+                return;
+            }
+            Err(why) => {
+                self.lines.push(format!(
+                    "at {at} ms: {command:?}: the session's error: {why}"
+                ));
+                return;
+            }
+        }
+        let after = self
+            .s
+            .view()
+            .ok_or_else(|| "the session gives no view".to_owned())
+            .and_then(|view| {
+                let sources = self.fixed.sources(self.s.rules());
+                Facts::of(
+                    &view,
+                    self.facts.reopened(place),
+                    &sources,
+                    self.fixed.colour,
+                )
+            });
+        match after {
+            Ok(facts) => self.bar_after_box = Some(&self.chain.push(facts).item),
+            Err(why) => self
+                .lines
+                .push(format!("at {at} ms: the facts after it: {why}")),
+        }
+    }
+
+    /// The Skeleton Transformer's facts given to the screen (E24 M7 T6a4): the ruleset's targets
+    /// (`played::transformer`); a fact that does not read told.
+    fn transformer(&mut self, at: u32) {
+        match played::transformer((self.s.rules(), self.fixed.battle), self.fixed.colour) {
+            Ok(facts) => {
+                self.lines.push(format!(
+                    "at {at} ms: the Transformer: targets {:?}",
+                    facts.sale
+                ));
+                self.screen.give_window(Window::Transformer(facts));
+            }
+            Err(why) => self
+                .lines
+                .push(format!("at {at} ms: the Transformer: {why}")),
+        }
+    }
+
+    /// The Skeleton Transformer's work at its Cancel at the model's `at` and the host's `now` (E24
+    /// M7 T6a4, design-m7 §7.40): the engine's commands of its `steps` on the army of `bar`
+    /// ([`Bars::transform`]) through the session in order, the first refusal told and the rest
+    /// dropped; then the facts after it given from the view as it is (the screen takes them at the
+    /// dialog's end).
+    fn transform(&mut self, at: u32, (bar, steps): (Bar, &[Step]), now: u64) {
+        let place = self.shown();
+        let commands = (self.s.view())
+            .and_then(|view| Bars::of(&view, self.facts, place))
+            .and_then(|bars| bars.transform(bar, steps));
+        let Some(commands) = commands else {
+            self.lines.push(format!(
+                "at {at} ms: the Transformer's work: no army of {bar:?}"
+            ));
+            return;
+        };
+        for command in commands {
+            match self.s.manage(now, command.clone()) {
+                Ok(None) => self.lines.push(format!("at {at} ms: {command:?} taken")),
+                Ok(Some(why)) => {
+                    self.lines
+                        .push(format!("at {at} ms: {command:?} refused: {why}"));
+                    break;
+                }
+                Err(why) => {
+                    self.lines.push(format!(
+                        "at {at} ms: {command:?}: the session's error: {why}"
+                    ));
+                    break;
+                }
+            }
+        }
+        self.give_after(at, place);
     }
 
     /// The spell book bought in the town shown at the model's `at` and the host's `now` (E24 M7

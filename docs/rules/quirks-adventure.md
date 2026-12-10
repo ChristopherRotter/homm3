@@ -965,6 +965,19 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Regression test: `crates/h3-adventure`'s `the_nine_checks_read_the_visiting_hero_its_army_and_its_player_s_resources` (`state/tests/quests.rs`: the check, E12 T14b) and `a_creatures_mission_takes_its_stacks_in_slot_order_and_a_quest_without_reward_gives_none` (`state/tests/quest_visits.rs`: the take, E12 T15a)
 - Decided by / date: the user 2026-12-06 (E12 decision 12, ADV-Q70); the check built by E12 T14b, recorded with the take by E12 T15a (2026-12-09)
 
+### ADV-QUIRK-78 — A battle with no human side records no quest defeat
+- Class: **exploit-fix** (the user, 2026-12-06, E12 decision 14, ADV-Q70; A-69: against the recommendation of `fix-optional`, faithful on), always fixed
+- Context / rules affected: adventure, ADV-QST-008 (the defeat records)
+- Original behavior: a battle between two computer sides, or a computer's battle with a neutral monster, goes to `ai_quick_battle` at `adventure_battle_without_human` 0x4AD5EE and returns before `adventure_battle_quest_hooks` 0x4AE45A: a hero or a monster beaten there is recorded in no "defeat a hero" or "defeat a monster" quest. A monster such a battle kills leaves its quests impossible for every player; a hero beaten only by computers is never recorded for them. The let-go and the joins record for either player kind (`monster_flee_offer` 0x4A6EDA, `monster_join_free` 0x4A70EE, `monster_join_for_gold` 0x4A7444).
+- Intended/expected behavior: every battle's end records its defeats as a human's does (HotA 1.8.1's fix, VCMI's rule): the engine has one battle end for every side (`h3_game`'s `end_battle`), which records before the losers leave the map.
+- Impact: a computer's own completions (its quests met only by its human opponents' battles) and the monster quests a computer's battle makes impossible for all.
+- Community status: HotA 1.8.1 fixed it ("AI vs AI battles did not trigger the check for completing 'defeat a hero' and 'defeat a monster' quests"); VCMI records every removal.
+- Sources: code reading (survey `docs/rules/surveys/E12-objects.md` §1.2, the records: 0x4AD5EE, 0x4AD69B, 0x4AE45A); design note `E12-design.md` §23.
+- Flag: none (`exploit-fix`)
+- Defaults: fixed in every profile
+- Regression test: `crates/h3-game`'s `a_battle_between_heroes_records_each_beaten_type_for_the_other_side_s_owner` (`src/tests/quest_records.rs`: the same records with both sides computers)
+- Decided by / date: the user 2026-12-06 (E12 decision 14, ADV-Q70); built by E12 T16 (2026-12-10)
+
 ### ADV-QUIRK-81 — A Seer's reward that cannot be given is lost with the price
 - Class: **fix-optional** (the user, 2026-12-09, E12 decision 48, ADV-Q73: against the recommendation of the original in every profile)
 - Context / rules affected: adventure, ADV-QST-005 (the Seer's reward; E12 T15), ADV-RWD-001 (a reward record's limits), ADV-QST-004 (the visit's order)

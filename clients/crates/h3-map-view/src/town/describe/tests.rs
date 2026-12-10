@@ -91,3 +91,19 @@ fn the_rampart_pond_and_fountain_tell_the_ponds_week() {
         "[Fountain] Fountain text. | Pond text. | 3 crystal this week."
     );
 }
+
+#[test]
+fn a_left_click_describes_the_buildings_that_open_nothing() {
+    // The Silo and the Grail's building of any town.
+    assert!(left(0, 15) && left(8, 26));
+    // 17 but the Tower's, the Dungeon's and the Conflux's.
+    assert!(left(1, 17) && !left(2, 17) && !left(5, 17) && !left(8, 17));
+    // 21 but the Stronghold's and the Conflux's.
+    assert!(left(0, 21) && !left(6, 21) && !left(8, 21));
+    // 22 of the Rampart, the Tower and the Fortress.
+    assert!(left(1, 22) && left(7, 22) && !left(0, 22) && !left(8, 22));
+    // 23 of the Tower, the Inferno, the Dungeon and the Stronghold.
+    assert!(left(3, 23) && left(6, 23) && !left(0, 23));
+    // Anything else (the Tavern, a dwelling) opens its own.
+    assert!(!left(0, 5) && !left(0, 30));
+}
