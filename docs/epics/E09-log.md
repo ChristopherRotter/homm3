@@ -10186,3 +10186,12 @@ verify` of all 177 goldens; the bot reports regenerated (nothing moved); `h3-pro
 **The queue:** T87 out; T88 next. Versions: map import v38; nothing else moved. Ids: decisions
 332; questions `TWN-Q53`; quirks `TWN-QUIRK-43` (`-41` entered; `-37` to `-40`, `-42` assigned);
 stubs `TWN-STUB-31`; candidates T-54; disputes TD-50; batch `TWN-10`.
+
+**After `master`'s merges** (9dd5e56: E12 T17, E24 M6 T5b, E31 T5h; the inbox conflicts merged,
+the goldens replayed clean): CI's bench failed on `legal-travel-36`, +2.52 %. Measured in the
+sandbox, the branch +2.30 % on `master` with the same shape (no new function, T87's code about 15 k
+Ir; the listing's functions both ways): the random games changed course with the hire's close, as
+for `legal-towns-36` and `legal-heroes-36`; re-baselined at 50 590 099. `reach-towns-36` +1.45 % on
+`master` (the reach loop only, the bench driver's queries +3.8 %), inside the gate, left. E31 T5h
+took `QuirkFlag(87)`: T89's flags are 88 and 89 (Part K, the epic, the survey, the queue; ADR-0028
+point 9 by T89's `shared/` pull request).
