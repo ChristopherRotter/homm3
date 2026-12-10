@@ -494,12 +494,6 @@ reason = "The original's computer player (E31 T3e): in an own town with points l
 epic   = "E31"
 
 [[stub]]
-id     = "AI-STUB-36"
-where  = "crates/h3-game/src/computer/visit.rs::machines"
-reason = "The original's computer player (E31 T3f): in an own town with points left, above Easy with a garrison hero, the two heroes' artifact exchange both ways (ai_heroes_artifact_exchange 0x433FE0, the visitor to the garrison hero then back, at 0x5258EC and 0x5258F5) is not ported: the human's town screen moves no artifact between its two heroes (its portraits swap them, RoE manual p. 54; town_garrison_click modes 7 to 9), so the exchange is an asymmetry (survey section 5.3, an eleventh rule, AI-Q50), decided by the town lane as fairness (E09 decision 323: TWN-QUIRK-40, QuirkFlag(88), its T89 to build); the exchange itself is ported with the meeting's (ai_meeting 0x525DC0, increment 4)"
-epic   = "E09"
-
-[[stub]]
 id     = "AI-STUB-37"
 where  = "crates/h3-game/src/computer/visit.rs::Visit::stock"
 reason = "The original's computer player (E31 T3f): a computer hero's gain of an artifact (hero_give_artifact 0x4E3070) builds at once in SoD a combination the part completes (0x4E30A6 to 0x4E323C: a question for the local human, built for a computer), and ai_artifact_received 0x433B40 arranges its artifacts after each of its 19 gains (the pickups, the rewards, the corpse, the wagon, the tomb); since T3f the policy arranges only after the Artifact Merchants' purchases (since T4b also the Black Market's, CPU-ANS-009) and assembles nothing (HER-ART-006's Manage::Assemble): the other gains and the builds, not ported by increment 4 (closed 2026-12-07)"
@@ -516,12 +510,6 @@ id     = "AI-STUB-39"
 where  = "crates/h3-game/src/computer/meeting.rs::Meeting::start"
 reason = "The original's computer player (E31 T4b): ai_meeting 0x525DC0 exchanges with an ally's hero as with its own (the visitor of the larger primary sum takes the other's army, then both heroes' artifacts offered both ways), the visitor deciding for both; the engine lets the visitor's owner give an ally's hero gifts alone (GAM-TEM-003: a stack into an empty slot, an artifact into an empty place), so the policy leaves an ally's hero at once: a rule asymmetry (survey section 5.3), to be copied as the original's by the adventure lane's E12 increment 4 (E12 decision 27: a computer-only rule, a faithful entry)"
 epic   = "E12"
-
-[[stub]]
-id     = "AI-STUB-40"
-where  = "crates/h3-game/src/computer/battle.rs::defending"
-reason = "The original's computer player (E31 T4c): the attacker's split (CPU-ANS-012) reads the defending army as adventure_battle stores it, which for a siege a town's visitor defends is the visitor's army after the town's garrison merged into it (TWN-SIE-002, garrison_merge 0x44B820, in town_visit before the battle); the merge is h3_adventure's (crate-private), so the split reads the visitor's army as it stands. The public read is `AdventureState::merged_visitor` since E09 T87 (the town lane's, design note E09-design.md section 168.5): reading it closes the stub (the ai lane's, its inbox)"
-epic   = "E31"
 
 [[stub]]
 id     = "AI-STUB-41"

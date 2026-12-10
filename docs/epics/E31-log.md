@@ -3078,3 +3078,49 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   size; the env's computer seats and the server's handed-over colours built; T-B's and X1's
   results recorded): this sweep and its census; the budget above; T5c and T5d1 (the server's
   configured colours the server lane's, AI-Q64); T5h. **Met.**
+
+## T6a — increment 6 refined; the siege's merged visitor and the town exchange (2026-12-10, increment 6)
+
+- **Start.** A cloud clone at `master` b6f3b34 (T5i's #1628 merged); the PC's engine set staged at
+  the start (`maps.tar` the PC's `fb1dd29c…`); the setup's baseline stopped once `master`'s CI ran
+  on the same code (its coverage and replays green, the rest running). **AI-Q77** (the user):
+  increment 6 cut T6a to T6g (the epic file's "Increment 6": the four ready stubs and the inbox's
+  AI-STUB-36 first, then the world's design with its checkpoint, the world, `choose_fair`, the
+  close); T6a this session, one pull request.
+- **AI-STUB-40 lifted** (CPU-ANS-012 amended): `computer::battle::defending` reads a siege's
+  visitor's army as `adventure_battle` stores it, after the garrison's merge (`garrison_merge`
+  0x44B820 in `town_visit`, TWN-SIE-002), through the engine's own read
+  `AdventureState::merged_visitor` (E09 T87, design note `E09-design.md` §168.5; not the policy's
+  `armies::Army::merge`, whose 32-bit values and slots differ past the bounds, `TWN-QUIRK-41`);
+  none beside a garrison hero (no siege), so the visitor's army as it stands there. Computed only
+  for a battle with a human side. Test: `battle/tests.rs`' visited town, the garrison's seven
+  joining the visitor's three of the creature.
+- **AI-STUB-36 lifted** (CPU-TWN-026, new): after the Artifact Merchants, above Easy
+  (`ai_town_visit` 0x5258D1) with a garrison hero (read at the visit's start, 0x52544C), the
+  visitor's artifacts offered to the garrison hero (0x5258EC), then back (0x5258F5), each
+  `ai_heroes_artifact_exchange` 0x433FE0 as at a meeting (`equip::exchanged`, CPU-ART-014: its hero
+  copy now takes a town's garrison hero too); then the war machines. The visit's stages `Given`
+  and `Returned` (tags 23, 24, the garrison hero u16; memory v19), the steps asked of
+  `legal_management` as every artifact move. Asked only where the engine admits the pair
+  (`town::exchange::admits`, TWN-ROW-006: a player not human, `TWN-QUIRK-40`'s flag, above Easy,
+  the visitor's points), so in `strict-fixed` (the flag off) the policy plays as a human, and no
+  errand is dropped. Test: `visit/tests.rs` (the +1 ring passes to the garrison hero's 500 gogs
+  from the visitor's 250 and does not come back; nothing at Easy, without points or with the flag
+  off; every prefix of the errand's encoding read back).
+- **Versions:** `POLICY_VERSION` 25, `MEMORY_ENCODING_VERSION` 19. No state, part, encoding or
+  replay version; the goldens are commands, the bot reports battle-only.
+- **Bench:** `computer-turns-towns-36` 23 479 011 198 Ir against the file's 23 423 363 811
+  (+0.24 %, inside the gate; `master`'s own drift since the baseline +0.08 %, E12 T18a and T18b);
+  not re-baselined.
+- **The sweep** (`h3 ai sweep original-data/install/Maps --days 28 --profiles base:faithful
+  --difficulties 1,4 --threads 2 --hang-s 300`, release; the exchange's flag is `faithful`'s and
+  needs a difficulty above Easy, and the split runs only against a human side, which the sweep's
+  all-computer games never meet): 320 games played to day 28; no refusal, stall, turn past its
+  bound, battle past its bound or ended by the simulation, defaulted level-up or decision, dropped
+  errand. Its times ran beside the scoped verify on the same two CPUs, so they are not the budget's
+  measure (T6g's sweep is).
+- **Verify** (`--scope ai`, without the original data: its `h3-sim` check runs in debug past 75
+  minutes, the release sweep above stands in): every step passes but coverage, whose 51 regions
+  are other lanes' (`h3-game`'s `facts.rs` 239 to 320 and `setup.rs` 953, which the ai scope's
+  tests do not reach; CI's full run covers them); the new code covered (the visit's stages through
+  the encoding test). The benches inside their gates.

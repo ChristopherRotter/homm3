@@ -20,9 +20,9 @@
 //!    (`AI-STUB-34`, E09 increment 7), the Artifact Merchants (`ai_artifact_merchants_visit`
 //!    0x5259E0, CPU-TWN-022, since T3f: their building, their purchases, CPU-TWN-023, and the
 //!    hero's artifacts arranged after them, `super::equip`, CPU-ART-013), above Easy with a garrison
-//!    hero the two heroes' artifact exchange (`AI-STUB-36`: the human's town screen trades no
-//!    artifact between them, AI-Q50) and, above Easy, the war machines (`ai_buy_war_machine`
-//!    0x525CA0, CPU-TWN-020);
+//!    hero the two heroes' artifact exchange (CPU-TWN-026 since E31 T6a: the engine's rule for a
+//!    player not human, TWN-ROW-006, AI-Q50; the human's town screen trades no artifact between
+//!    them) and, above Easy, the war machines (`ai_buy_war_machine` 0x525CA0, CPU-TWN-020);
 //! 5. the Magic University (`ai_university` 0x524ED0, CPU-TWN-021);
 //! 6. the town's buildings visited by the garrison hero, then the visitor (`town_visit_buildings`
 //!    0x5BD8E0 at 0x525977 and 0x5259B1): the human's opening of the town (`TownCommand::Open`).
@@ -171,6 +171,10 @@ enum Stage {
     Stock,
     /// The hero's artifacts arranged after them (CPU-ART-013).
     Received,
+    /// The visitor's artifacts offered to the town's garrison hero (TWN-ROW-006, CPU-TWN-026).
+    Given(HeroId),
+    /// The garrison hero's offered back to the visitor (TWN-ROW-006, CPU-TWN-026).
+    Returned(HeroId),
     /// The war machine of the smith at this place of [`SMITHS`].
     Smith(u8),
     /// A smith's building built: its machine next.
@@ -311,7 +315,15 @@ impl Visit {
             Stage::Received => {
                 let player = (ctx.player, &*ctx.record);
                 queue.extend(equip::received(state, ctx.rules, player, self.hero));
-                machines(state)
+                self.machines(ctx)
+            }
+            Stage::Given(garrison) => {
+                queue.extend(equip::exchanged(ctx, (self.hero, garrison)));
+                Stage::Returned(garrison)
+            }
+            Stage::Returned(garrison) => {
+                queue.extend(equip::exchanged(ctx, (garrison, self.hero)));
+                Stage::Smith(0)
             }
             Stage::Smith(at) => self.smith(ctx, record, at, queue),
             Stage::Machine(at, building) => {
@@ -406,7 +418,7 @@ impl Visit {
         let (state, rules, town) = (ctx.state, ctx.rules, self.town);
         let faction = record.faction();
         let Some(building) = merchants_of(rules, record) else {
-            return machines(state);
+            return self.machines(ctx);
         };
         if record.built().contains(building) {
             return Stage::Stock;
@@ -426,7 +438,7 @@ impl Visit {
             })
             .collect();
         if !can_buy(ctx, (town, record), building) || left.iter().any(|&l| l < 0) {
-            return machines(state);
+            return self.machines(ctx);
         }
         let weights = ctx.record.weights(rules);
         let weighed = cost.iter().zip(&weights).fold(0_i32, |sum, (&c, &weight)| {
@@ -436,7 +448,7 @@ impl Visit {
                 .ftol()
         });
         if worth(ctx, &left) < weighed {
-            return machines(state);
+            return self.machines(ctx);
         }
         paid(
             ctx,
@@ -484,7 +496,7 @@ impl Visit {
         }
         queue.extend(open.then_some(Step::Leave));
         if full {
-            machines(state)
+            self.machines(ctx)
         } else {
             Stage::Received
         }
@@ -616,6 +628,14 @@ impl Visit {
             Stage::Merge => out.push(20),
             Stage::Reset => out.push(21),
             Stage::Owner => out.push(22),
+            Stage::Given(garrison) => {
+                out.push(23);
+                out.extend_from_slice(&garrison.raw().to_le_bytes());
+            }
+            Stage::Returned(garrison) => {
+                out.push(24);
+                out.extend_from_slice(&garrison.raw().to_le_bytes());
+            }
         }
     }
 
@@ -675,6 +695,8 @@ impl Visit {
             [20] => Stage::Merge,
             [21] => Stage::Reset,
             [22] => Stage::Owner,
+            [23] => Stage::Given(reader.hero()?),
+            [24] => Stage::Returned(reader.hero()?),
             _ => return None,
         };
         Some(Self {
@@ -698,15 +720,27 @@ fn merchants_of(rules: &crate::GameRuleset, record: &Town) -> Option<BuildingId>
         .filter(|_| MERCHANT_TOWNS.contains(&faction.raw()))
 }
 
-/// The stage after the Artifact Merchants: above Easy the war machines, else the University. The
-/// two heroes' artifact exchange between them (`ai_heroes_artifact_exchange` 0x433FE0 both ways,
-/// above Easy with a garrison hero) is an asymmetry not ported (AI-Q50).
-fn machines(state: &GameState) -> Stage {
-    // stub: AI-STUB-36
-    if state.adventure().difficulty() > 0 {
-        Stage::Smith(0)
-    } else {
-        Stage::University
+impl Visit {
+    /// The stage after the Artifact Merchants (`ai_town_visit` 0x5258D1: the difficulty above
+    /// Easy): with a garrison hero (the town's, read at the visit's start, 0x52544C), the two
+    /// heroes' artifact exchange, the visitor's offered to the garrison hero (0x5258EC), then the
+    /// garrison hero's back (0x5258F5), each `ai_heroes_artifact_exchange` 0x433FE0 as at a
+    /// meeting ([`equip::exchanged`], CPU-ART-014), then the war machines; at Easy the University.
+    /// The exchange is the engine's rule for a player not human (TWN-ROW-006: `TWN-QUIRK-40`'s
+    /// flag, `faithful` on, AI-Q50): where the engine does not admit it (the flag off) the policy
+    /// plays as a human and moves no artifact between the two.
+    // rule: CPU-TWN-026
+    fn machines(&self, ctx: &Ctx<'_>) -> Stage {
+        let (state, rules) = (ctx.state, ctx.rules);
+        if state.adventure().difficulty() == 0 {
+            return Stage::University;
+        }
+        let garrison = state.adventure().town_hero(self.town).map(|on| on.id);
+        garrison
+            .filter(|&garrison| {
+                crate::town::exchange::admits(state, rules, ctx.player, (self.hero, garrison))
+            })
+            .map_or(Stage::Smith(0), Stage::Given)
     }
 }
 

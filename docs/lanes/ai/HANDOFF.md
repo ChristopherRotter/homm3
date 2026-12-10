@@ -18,15 +18,15 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** #1628 `ai/e31-t5i` (T5i, increment 5's close, `cross-lane`: ADR-0030 point 13
-  and the README's row in it, AI-Q75); watch it until it merges. #1620 (T5h) merged 2026-12-10.
+- **Open pull requests:** `ai/e31-t6a` (T6a; its number in this session's entry once opened); watch
+  it until it merges. #1628 (T5i) merged 2026-12-10.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v29 (E09 T79b, `cross-lane`), C ABI
-  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 24 (E31 T5h: the Grail's build at the visit) and memory
-  encoding v18 (`MEMORY_ENCODING_VERSION`, T5h: the visit's owner stage) (`docs/08-work-process.md`,
-  "Versions"). Next ids: AI-Q77, AI-QUIRK-7 (AI-QUIRK-1 reserved for the slips), AI-STUB-43 (-27
+  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 25 (E31 T6a: the siege's merged visitor, the town
+  exchange) and memory encoding v19 (`MEMORY_ENCODING_VERSION`, T6a: the exchange's stages) (`docs/08-work-process.md`,
+  "Versions"). Next ids: AI-Q78, AI-QUIRK-7 (AI-QUIRK-1 reserved for the slips), AI-STUB-43 (-27
   the battle lane's #1292);
-  CPU-SIM-014, CPU-STA-010, CPU-SPL-008, CPU-SKL-005, CPU-ART-015, CPU-ARM-010, CPU-TWN-026,
+  CPU-SIM-014, CPU-STA-010, CPU-SPL-008, CPU-SKL-005, CPU-ART-015, CPU-ARM-010, CPU-TWN-027,
   CPU-OBJ-016, CPU-PTH-008, CPU-PLN-010, CPU-WLK-013, CPU-TRN-007, CPU-TRD-006, CPU-ANS-014; the
   survey's §5.5 #89.
 - **E31 in progress** (the original's computer player; refined 2026-11-21, AI-Q22:
@@ -38,8 +38,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   the host and the env's seats (`h3_sim::computer::Host`), the server's handed-over colours, the
   sweep `h3 ai sweep` (1 600 games to day 28 without a problem), the Grail, trace T-B equal on
   days 1 to 7, the budget per map size (ADR-0030 point 13: each game's mean turn at most 50, 160,
-  200 and 300 ms on S, M, L and XL, no turn over 1 s). **Next: increment 6's refinement** (the
-  fair variant), its first tasks the four ready stubs (AI-STUB-40, -19, -34, -22; the queue).
+  200 and 300 ms on S, M, L and XL, no turn over 1 s). **Increment 6** (the fair variant)
+  refined 2026-12-10 (AI-Q77: T6a to T6g, the stubs first, then the world's design, the world,
+  `choose_fair`, the close); T6a done; **next T6b** (AI-STUB-19, -34; the queue).
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
@@ -48,6 +49,16 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and replays, what `--scope ai` skips), **The computer player (E31)** (its coverage, its workload, the memory), **Environment** (what an agent sees, the batch, the pool's `unsafe`, benchmarks, the census, the encounter sampler, bots' tables) and **Python** (the trainer's resumable state, uv, PyTorch's pinned build, the sandbox's network).
 
 ## Recent sessions
+
+### 2026-12-10 — E31 T6a: increment 6 refined; the siege's merged visitor, the town exchange
+
+- A cloud clone at `master` b6f3b34; the PC's engine set staged at the start; the setup's baseline
+  stopped (`master`'s CI the baseline). AI-Q77 (the user): increment 6 cut T6a to T6g, the stubs
+  first, then the world's design with its checkpoint; T6a this session. AI-STUB-40 lifted (the
+  split reads `merged_visitor`, CPU-ANS-012) and the inbox's AI-STUB-36 (the visit's exchange
+  with the garrison hero above Easy where TWN-ROW-006 admits it, CPU-TWN-026); `POLICY_VERSION`
+  25, memory v19. `computer-turns-towns-36` +0.24 % (inside the gate); the faithful sweep above
+  Easy in `E31-log.md` T6a.
 
 ### 2026-12-10 — E31 T5i: the close of increment 5
 
@@ -69,13 +80,3 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   hero lifted in the planning (`AI-STUB-42`), the puzzle's masks harvested `cross-lane` (AI-Q74:
   TWN-HBL-002, the grid CPU-STA-009): days 1 to 7 equal. Benches inside the gate; the goldens and
   bot records re-recorded; the sweep (Expert, Impossible, both profiles) in `E31-log.md` T5h.
-
-### 2026-12-09 — E31 T5f3: the walk's stretch priced live
-
-- A cloud clone; the PC's engine set staged at the start; the setup's baseline stopped for
-  `master`'s CI. The refusal reproduced and dumped (never committed): not the fog but a winged
-  flight the search priced by its diagonal window and without the drop, on Cursed Ground. AI-Q70
-  (the user): a `cross-lane` query, `AdventureState::move_points`; the walk prices its stretch
-  with it (CPU-WLK-003), `AI-STUB-24` widened, `POLICY_VERSION` 23. The sweep (Expert, Impossible,
-  both profiles, 640 games) clean; the benches inside their gates after `master` merged in. PR #1600
-  (`ai/e31-t5f3`, `cross-lane`).

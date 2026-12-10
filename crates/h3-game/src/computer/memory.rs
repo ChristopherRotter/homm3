@@ -58,8 +58,9 @@ use super::walk::Walk;
 /// moved phase's day maximum and boat before the move, its visited phase's points before the
 /// visit's gain; v16 (T5b): the visit's hold flag and its merge and emptying stages; v17 (T5g):
 /// the record's Grail target and Obelisk count after the artifacts' mean, the walk's dig phases;
-/// v18 (T5h): the visit's owner stage after the Grail's build (tag 22).
-pub const MEMORY_ENCODING_VERSION: u32 = 18;
+/// v18 (T5h): the visit's owner stage after the Grail's build (tag 22); v19 (T6a): the visit's
+/// two heroes' exchange stages (tags 23 and 24, each with the garrison hero, u16).
+pub const MEMORY_ENCODING_VERSION: u32 = 19;
 
 /// A computer player's memory (ADR-0030 point 5; CPU-TRN-005): empty at the player's first turn
 /// in a game (the original's records survive from an earlier game, a quirk candidate not

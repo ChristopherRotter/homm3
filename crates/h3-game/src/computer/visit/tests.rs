@@ -388,6 +388,8 @@ fn a_visit_ends_at_once_for_a_hero_off_the_map_and_has_one_encoding_per_stage() 
         Stage::Merchants,
         Stage::Stock,
         Stage::Received,
+        Stage::Given(HeroId::new(0x0302)),
+        Stage::Returned(HeroId::new(0x0302)),
         Stage::Smith(1),
         Stage::Machine(0, b(17)),
         Stage::University,
@@ -410,7 +412,7 @@ fn a_visit_ends_at_once_for_a_hero_off_the_map_and_has_one_encoding_per_stage() 
     // A stage's tag past the last, a building past a record's most.
     let mut bytes = Vec::new();
     Visit::new(HERO, T1, (true, false)).encode(&mut bytes);
-    bytes[6] = 23;
+    bytes[6] = 25;
     assert_eq!(Visit::decode(&mut Reader(&bytes)), None);
     let mut machine = Vec::new();
     Visit {
@@ -949,4 +951,107 @@ fn the_grail_builds_nothing_where_its_building_stands_or_is_forbidden_or_the_vis
         &visit(&mut state, &rules, &mut even(), true),
         grail
     ));
+}
+
+/// The fixture's rules with the ring 20 a morale of +1 to its own side and `TWN-QUIRK-40`'s flag
+/// (the town exchange, TWN-ROW-006) on in `t:faithful` when `on` (the test pack's profiles have
+/// it off).
+fn exchange_rules(on: bool) -> GameRuleset {
+    rules_and(|core, _| {
+        if on {
+            let faithful = core
+                .profiles
+                .iter_mut()
+                .find(|p| p.key == key("t:faithful"));
+            let flag = ("quirk.town.computer_town_exchange".into(), true);
+            faithful.unwrap().quirks.push(flag);
+        }
+        core.artifacts[20].effects = vec![h3_content::HeroEffect::Morale {
+            amount: 1,
+            affects: h3_content::Affects::Own,
+        }];
+    })
+}
+
+/// The game at `difficulty` with no resources: red's hero (500 gogs) entered T0's garrison and
+/// red's second hero (250 gogs, the ring 20 worn at its first ring position, 2) stepped from
+/// (0, 0) onto T0's entrance: the state and the second (the visitor).
+fn garrisoned(rules: &GameRuleset, difficulty: u8) -> (GameState, HeroId) {
+    let positions = h3_heroes::positions(rules.core()).len();
+    let mut state = game(
+        rules,
+        (0, 0, difficulty),
+        (&[0], &[(0, GOG, 500)], &[]),
+        |s| {
+            let mut second = s.heroes[0].clone();
+            second.pos = Pos::new(0, 0, 0);
+            second.hero_type = Some(h3_content::HeroTypeId::from_raw(2));
+            second.army = HeroArmy::Custom(stacks(&[(0, GOG, 250)]));
+            let mut worn = vec![None; positions];
+            worn[2] = Some(ArtifactTypeId::from_raw(20).into());
+            second.details.artifacts = Some(crate::HeroArtifactsSetup {
+                worn,
+                backpack: vec![],
+            });
+            s.heroes.push(second);
+        },
+    );
+    let enter = TownCommand::Heroes {
+        town: T0,
+        change: h3_towns::TownHeroChange::Enter,
+    };
+    run(&mut state, rules, town(enter));
+    let visitor = state.adventure().heroes().iter().find(|h| h.owner == RED);
+    let visitor = visitor.unwrap().id;
+    let step = h3_adventure::AdventureCommand::MoveHero {
+        hero: visitor,
+        path: vec![ENTRANCE],
+    };
+    run(&mut state, rules, GameCommand::Adventure(step));
+    assert_eq!(state.adventure().town_visitor(T0), Some(visitor));
+    assert_eq!(state.adventure().town_hero(T0).map(|h| h.id), Some(HERO));
+    (state, visitor)
+}
+
+/// The worn artifacts (raw ids by position) of `hero`.
+fn worn_by(state: &GameState, hero: HeroId) -> Vec<Option<u16>> {
+    let details = state.hero(hero).unwrap();
+    details
+        .worn
+        .iter()
+        .map(|i| i.map(|i| i.artifact.raw()))
+        .collect()
+}
+
+// covers: CPU-TWN-026, CPU-ART-014
+#[test]
+fn above_easy_the_visitor_and_the_garrison_hero_exchange_artifacts_where_the_engine_admits_it() {
+    // The +1 ring is worth more to the garrison hero's 500 gogs than to the visitor's 250: given
+    // to it (its first ring position), then not given back.
+    let rules = exchange_rules(true);
+    let (mut state, visitor) = garrisoned(&rules, 1);
+    let commands = drive(
+        &mut state,
+        &rules,
+        &mut even(),
+        Visit::new(visitor, T0, (true, false)),
+    );
+    let ring = ArtifactPlace::Worn(h3_heroes::Position(2));
+    let given = Step::Artifact((visitor, ring), (HERO, ring));
+    assert!(commands.contains(&given.command()), "{commands:?}");
+    assert_eq!(worn_by(&state, HERO)[2], Some(20));
+    assert_eq!(worn_by(&state, visitor)[2], None);
+    // At Easy, without points left or with the engine's flag off (`strict-fixed`): the policy
+    // plays as a human, no artifact moves between the two.
+    for (rules, difficulty, moves) in [
+        (exchange_rules(true), 0, true),
+        (exchange_rules(true), 1, false),
+        (exchange_rules(false), 1, true),
+    ] {
+        let (mut state, visitor) = garrisoned(&rules, difficulty);
+        let visit = Visit::new(visitor, T0, (moves, false));
+        let commands = drive(&mut state, &rules, &mut even(), visit);
+        assert!(!commands.contains(&given.command()), "{commands:?}");
+        assert_eq!(worn_by(&state, visitor)[2], Some(20));
+    }
 }
