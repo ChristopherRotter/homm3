@@ -899,6 +899,8 @@ fn replay(options: &Options) -> Result<String, String> {
         icons: &icons,
         kingdom: &hall_layout.kingdom_bar,
         smith: &hall_layout.smith,
+        transformer: &hall_layout.transformer,
+        creature_frame: hall_layout.creature_frame,
     };
     let water = water(&timelines, &entry.id)?;
     let mut screen = Screen::open(Opening {
@@ -1149,6 +1151,11 @@ fn replay(options: &Options) -> Result<String, String> {
                         screen.give_window(Given::Smith(facts));
                         continue;
                     }
+                    Ask::Transformer(_) => {
+                        let facts = engine.transformer(&battle_tables)?;
+                        screen.give_window(Given::Transformer(facts));
+                        continue;
+                    }
                     Ask::BuyMachine(building) => {
                         let before = engine.treasury();
                         if let Some(why) = engine.buy_machine(entry.town, building)? {
@@ -1244,7 +1251,10 @@ fn replay(options: &Options) -> Result<String, String> {
                 let facts = engine.facts(given, &battle_tables)?;
                 let bars = town_play::Bars::of(&view, &facts, engine.place)
                     .ok_or("the opened town not in Red's list")?;
-                if matches!(ask, Ask::View { .. } | Ask::Split { .. }) {
+                if matches!(
+                    ask,
+                    Ask::View { .. } | Ask::Split { .. } | Ask::CreatureType { .. }
+                ) {
                     let sources = h3_map_view::creature::Sources {
                         manifest: &engine.begun.manifest,
                         rules: &engine.begun.rules,

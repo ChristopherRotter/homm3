@@ -40,9 +40,11 @@ use super::{Ask, Cursor, DEFAULT, Input, Key, Picture, Popup, Screen, Shows, Unm
 use crate::finds::{ARTIFACT, SPELL};
 use crate::town::fort::{self, Fort, FortLayout, Row};
 use crate::town::guild::{self, Guild, GuildLayout, LEVELS};
+use crate::garrison::Bar;
 use crate::town::smith::{self, SmithLayout};
+use crate::town::transformer::{self, TransformerLayout};
 
-use super::services::{self, SmithFacts, SmithOpen};
+use super::services::{self, SmithFacts, SmithOpen, TransformerFacts, TransformerOpen};
 
 /// The Fort, the Citadel and the Castle: a left click on one opens the fort's window.
 const FORTS: RangeInclusive<u8> = 7..=9;
@@ -50,6 +52,10 @@ const FORTS: RangeInclusive<u8> = 7..=9;
 const GUILDS: RangeInclusive<u8> = 0..=4;
 /// The dwellings, the seven and their upgrades: a left click on one opens its hire.
 const DWELLINGS: RangeInclusive<u8> = 30..=43;
+/// The Necropolis.
+const NECROPOLIS: u8 = 4;
+/// A Necropolis's Skeleton Transformer.
+const TRANSFORMER: u8 = 22;
 /// The fort's frame clock's period (`fort_dialog_proc`, §7.31).
 pub const FORT_STEP_MS: u32 = 100;
 /// The string catalogue's keys of the book's offer (`clients/text/keys.toml`): GENRLTXT 215's
@@ -74,6 +80,10 @@ pub struct WindowKit<'a> {
     pub kingdom: &'a Dialog,
     /// The Blacksmith's dialog's layout (E24 M7 T6a3).
     pub smith: &'a SmithLayout,
+    /// The Skeleton Transformer's dialog's layout (E24 M7 T6a3).
+    pub transformer: &'a TransformerLayout,
+    /// What a creature's number adds to give its frame in `twcrport.def` (the town layout's).
+    pub creature_frame: u32,
 }
 
 /// The fort's facts of a town, owned: the host's ([`Ask::Fort`]: the engine's rows), each row's
@@ -153,6 +163,8 @@ pub enum Given {
     Guild(GuildFacts, Option<Book>),
     /// The Blacksmith's facts (E24 M7 T6a3).
     Smith(SmithFacts),
+    /// The Skeleton Transformer's facts (E24 M7 T6a3).
+    Transformer(TransformerFacts),
 }
 
 /// The fort's window open over the screen.
@@ -190,6 +202,8 @@ pub(super) enum Opened<'a> {
     Guild(Box<GuildOpen<'a>>),
     /// The Blacksmith's (E24 M7 T6a3).
     Smith(Box<SmithOpen<'a>>),
+    /// The Skeleton Transformer's (E24 M7 T6a3).
+    Transformer(Box<TransformerOpen<'a>>),
 }
 
 /// What a window over the screen shows, for its host to draw: the dialog and its items' state, the
@@ -213,6 +227,7 @@ fn held_of<'o>(opened: &'o mut Opened<'_>) -> (&'o mut h3_ui::ui::Shown, &'o mut
         Opened::Fort(open) => (&mut open.fort.shown, &mut open.held),
         Opened::Guild(open) => (&mut open.guild.shown, &mut open.held),
         Opened::Smith(open) => (&mut open.smith.shown, &mut open.held),
+        Opened::Transformer(open) => (&mut open.transformer.shown, &mut open.held),
     }
 }
 
@@ -222,18 +237,25 @@ fn key_button(opened: &Opened<'_>, escape: bool) -> Option<u16> {
     match opened {
         Opened::Smith(open) => services::smith_key(open, escape),
         Opened::Fort(_) | Opened::Guild(_) => Some(fort::id::EXIT),
+        Opened::Transformer(_) => None,
     }
 }
 
 /// The button under `point` over `opened` that ends it (the fort's and the guild's Exit, the
-/// Blacksmith's Buy and Cancel), none.
+/// Blacksmith's Buy and Cancel, the Transformer's Cancel), none.
 fn ending_at(opened: &Opened<'_>, point: [i32; 2]) -> Option<u16> {
-    let under = match opened {
+    match opened {
         Opened::Fort(open) => open.fort.under(open.kit.kingdom, point),
         Opened::Guild(open) => open.guild.under(open.kit.kingdom, point),
         Opened::Smith(open) => open.smith.under(point),
-    };
-    under.filter(|&item| matches!(item, fort::id::EXIT | smith::id::BUY | smith::id::CANCEL))
+        Opened::Transformer(open) => open.transformer.button_at(point),
+    }
+    .filter(|&item| {
+        matches!(
+            item,
+            fort::id::EXIT | smith::id::BUY | smith::id::CANCEL | transformer::id::CANCEL
+        )
+    })
 }
 
 /// The kind of `opened` as the timelines' `top` names it.
@@ -242,6 +264,7 @@ const fn top_of(opened: &Opened<'_>) -> &'static str {
         Opened::Fort(_) => "fort",
         Opened::Guild(_) => "guild",
         Opened::Smith(_) => "smith",
+        Opened::Transformer(_) => "transformer",
     }
 }
 
@@ -253,10 +276,17 @@ fn exit_disabled(shown: &mut h3_ui::ui::Shown, disabled: bool) {
 /// What a click on `building` of the view of a town of `faction` asks with the windows' art given
 /// (none: not modelled here): the fort's facts, the guild's, a dwelling's or a horde's hire (a horde
 /// of `hordes`: (horde, creature index)); since E24 M7 T6a3 the Blacksmith's with a `visitor` (none
-/// without: its box, [`super::Screen::left_box`]).
-pub(super) fn view_ask(building: u8, (faction, visitor): (u8, bool), hordes: &[(u8, u8)]) -> Option<Ask> {
+/// without: its box, [`super::Screen::left_box`]) and the Skeleton Transformer's for the army of
+/// the bar `given`.
+pub(super) fn view_ask(
+    building: u8,
+    (faction, visitor, given): (u8, bool, Bar),
+    hordes: &[(u8, u8)],
+) -> Option<Ask> {
     if smith::sells(faction, building) {
         visitor.then_some(Ask::Smith(building))
+    } else if building == TRANSFORMER && faction == NECROPOLIS {
+        Some(Ask::Transformer(given))
     } else if FORTS.contains(&building) {
         Some(Ask::Fort)
     } else if GUILDS.contains(&building) {
@@ -272,6 +302,9 @@ pub(super) fn view_ask(building: u8, (faction, visitor): (u8, bool), hordes: &[(
 pub(super) fn ask(opened: &Opened<'_>, input: Input) -> Option<Ask> {
     if let Opened::Smith(open) = opened {
         return services::smith_ask(open, input);
+    }
+    if let Opened::Transformer(open) = opened {
+        return services::transformer_ask(open, input);
     }
     let Opened::Fort(open) = opened else {
         return None;
@@ -339,6 +372,12 @@ impl<'a> Screen<'a> {
                 kingdom: open.kit.kingdom,
                 whole: false,
             },
+            Opened::Transformer(open) => Shown {
+                dialog: &open.transformer.dialog,
+                shown: &open.transformer.shown,
+                kingdom: open.kit.kingdom,
+                whole: false,
+            },
         })
     }
 
@@ -347,7 +386,9 @@ impl<'a> Screen<'a> {
         let facts = &self.opening.town.facts;
         let kit = self.opening.windows?;
         let visitor = facts.visitor.hero.is_some();
-        view_ask(building, (facts.faction, visitor), &facts.creatures.hordes).map(|ask| (kit, ask))
+        let given = self.transformer_bar();
+        view_ask(building, (facts.faction, visitor, given), &facts.creatures.hordes)
+            .map(|ask| (kit, ask))
     }
 
     /// A left click at `t` on `building` of the view (the click's hover and press run first): the
@@ -408,6 +449,10 @@ impl<'a> Screen<'a> {
             }
             (Ask::Smith(_), Some(Given::Smith(facts))) => {
                 self.open_smith(t, kit, facts);
+                Ok(())
+            }
+            (Ask::Transformer(_), Some(Given::Transformer(facts))) => {
+                self.open_transformer(t, kit, facts);
                 Ok(())
             }
             _ => Err(Unmodelled {
@@ -656,8 +701,7 @@ impl<'a> Screen<'a> {
             }
             Input::KeyUp(Key::Return | Key::Escape) => {
                 if let Some(button) = held_of(&mut opened).1.take() {
-                    self.window_button(t, opened, (button, false));
-                    return Ok(());
+                    return self.window_button(t, opened, (button, false));
                 }
                 None
             }
@@ -665,16 +709,18 @@ impl<'a> Screen<'a> {
                 self.window_hover(t, &mut opened, point);
                 let ending = ending_at(&opened, point);
                 if ending.is_none() {
-                    self.window_press(t, &opened, point, false);
+                    self.window_press(t, &mut opened, point, false);
                 }
                 ending
             }
             Input::RightPress(point) => {
                 // The mouse moves there first: its hover (recorded: `fort-right`'s status text).
                 self.window_hover(t, &mut opened, point);
-                self.window_press(t, &opened, point, true);
+                self.window_press(t, &mut opened, point, true);
                 None
             }
+            // A right press that showed nothing (the Transformer's empty slot).
+            Input::RightRelease(_) => None,
             _ => {
                 self.opened = Some(opened);
                 return Err(refused("that input over the window"));
@@ -689,19 +735,31 @@ impl<'a> Screen<'a> {
         }
         match ends {
             Some(button) => self.window_button(t, opened, (button, true)),
-            None => self.opened = Some(opened),
+            None => {
+                self.opened = Some(opened);
+                Ok(())
+            }
         }
-        Ok(())
     }
 
     /// The window's `button` acted at `t` (`clicked`: by a click, else at its key's release): the
     /// fort's and the guild's Exit their end; the Blacksmith's Cancel its end, Buy its end and the
-    /// purchase's box.
-    fn window_button(&mut self, t: u32, opened: Opened<'a>, (button, clicked): (u16, bool)) {
+    /// purchase's box; the Transformer's Cancel its end.
+    ///
+    /// # Errors
+    /// The Transformer's given army changed without the facts after it.
+    fn window_button(
+        &mut self,
+        t: u32,
+        opened: Opened<'a>,
+        (button, clicked): (u16, bool),
+    ) -> Result<(), Unmodelled> {
         match opened {
             Opened::Smith(open) => self.smith_end(t, &open, (button == smith::id::BUY, clicked)),
             Opened::Fort(_) | Opened::Guild(_) => self.window_end(t, clicked),
+            Opened::Transformer(open) => return self.transformer_end(t, open, clicked),
         }
+        Ok(())
     }
 
     /// The hover at `point` at `t` over `opened`: the screen changed when its status text did.
@@ -717,6 +775,7 @@ impl<'a> Screen<'a> {
                 open.guild.hover((open.kit.kingdom, point), &facts, texts)
             }
             Opened::Smith(open) => open.smith.hover(point, &open.facts.machine, texts),
+            Opened::Transformer(open) => open.transformer.hover(point, texts),
         };
         if changed {
             self.changed(t);
@@ -726,7 +785,7 @@ impl<'a> Screen<'a> {
     /// A press at `point` at `t` over `opened` (`right`: the right button's): a fort's row's hire
     /// (the host's, asked first: [`ask`]); a guild's slot its box (an OK box, held for the right
     /// button: the spell's description with its picture, the Aurora's text); nothing else.
-    fn window_press(&mut self, t: u32, opened: &Opened<'a>, point: [i32; 2], right: bool) {
+    fn window_press(&mut self, t: u32, opened: &mut Opened<'a>, point: [i32; 2], right: bool) {
         match opened {
             Opened::Fort(open) => {
                 if open
@@ -767,11 +826,12 @@ impl<'a> Screen<'a> {
                     self.window_box(t, popup);
                 }
             }
+            Opened::Transformer(open) => self.transformer_press(t, open, point, right),
         }
     }
 
     /// The guild's box shown at `t`: the message box the topmost, its cursor (none while held).
-    fn window_box(&mut self, t: u32, popup: Popup) {
+    pub(super) fn window_box(&mut self, t: u32, popup: Popup) {
         self.popup = Some(popup);
         self.line("top", String::from("message"));
         self.cursor = Cursor {

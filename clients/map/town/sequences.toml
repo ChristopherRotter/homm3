@@ -906,7 +906,6 @@ situation = "necropolis-transformer"
 town = [20, 20]
 seed = 1
 ms = 2100
-drawn = false
 why = "The Skeleton Transformer (22) with the visitor's army: the Pikemen moved into the holding area (the selection frame, the hint), the Green Dragon swapped for them, the Skeletons moved (already their target), Convert (the dragon a Bone Dragon), Cancel (the stacks back)."
 inputs = [
     { at = 400, click = [292, 290] },
@@ -928,7 +927,6 @@ situation = "necropolis-transformer"
 town = [20, 20]
 seed = 1
 ms = 1900
-drawn = false
 why = "A right press on the second Pikemen held (their type's creature dialog, centred), Move all, Convert (the dragon a Bone Dragon), Cancel."
 inputs = [
     { at = 400, click = [292, 290] },
@@ -946,7 +944,6 @@ situation = "necropolis-transformer-garrison"
 town = [20, 20]
 seed = 1
 ms = 1300
-drawn = false
 why = "No visitor: the town's garrison given; a swap inside the given side, Cancel."
 inputs = [
     { at = 400, click = [292, 290] },

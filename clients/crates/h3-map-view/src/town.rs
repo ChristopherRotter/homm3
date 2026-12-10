@@ -442,6 +442,7 @@ pub mod sequence;
 pub mod shown;
 pub mod smith;
 pub mod still;
+pub mod transformer;
 pub mod visit;
 
 #[cfg(test)]

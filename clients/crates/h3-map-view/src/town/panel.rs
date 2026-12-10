@@ -21,6 +21,7 @@ use super::fort::FortLayout;
 use super::guild::GuildLayout;
 use super::hall::HallLayout;
 use super::smith::SmithLayout;
+use super::transformer::TransformerLayout;
 use crate::garrison::{self, Bar};
 
 /// The town screen's layout (`clients/map/layouts/town.toml`).
@@ -55,6 +56,8 @@ pub struct TownLayout {
     pub guild: GuildLayout,
     /// The Blacksmith's dialog (E24 M7 T6a3, [`super::smith`]).
     pub smith: SmithLayout,
+    /// The Skeleton Transformer's dialog (E24 M7 T6a3, [`super::transformer`]).
+    pub transformer: TransformerLayout,
 }
 
 impl TownLayout {

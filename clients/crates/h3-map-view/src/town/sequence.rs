@@ -45,7 +45,7 @@ mod windows;
 
 pub use bars::{Ask, Heroes, Window};
 pub use hall::{Display, HallFacts, HallKit};
-pub use services::SmithFacts;
+pub use services::{SmithFacts, TransformerFacts};
 pub use windows::{Book, FortFacts, Given, GuildFacts, KEYS as BOOK_KEYS, WindowKit};
 
 /// The load's first draw of the town: 150 ms after the click, the map faded out (§7.9, §7.13).
@@ -607,7 +607,7 @@ impl<'a> Screen<'a> {
                         None => self.step_due(t),
                         Some(windows::Opened::Fort(_)) => self.fort_due(t),
                         Some(windows::Opened::Smith(_)) => self.smith_due(t),
-                        Some(windows::Opened::Guild(_)) => {}
+                        Some(windows::Opened::Guild(_) | windows::Opened::Transformer(_)) => {}
                     }
                 }
                 if let Err(why) = self.input(t, timed.input) {

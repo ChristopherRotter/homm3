@@ -17,6 +17,21 @@
 //!   the status bar keeps the click's text). The town's resource bar is drawn again after the box
 //!   (0x5D394F): the host's.
 //!
+//! And the Skeleton Transformer's dialog a left click on a Necropolis's Transformer (22) opens
+//! (`town_skeleton_transformer_open` 0x5D2F90, run modally, [`crate::town::transformer`]):
+//!
+//! - **The opening**, at once: the visitor's army, else the upper bar's (a stack selected in the
+//!   upper bar gives the upper bar's even with a visitor); the host's facts ([`TransformerFacts`]:
+//!   the engine's targets). No clock.
+//! - **The hover** after each move and each click (the hint of what is under the mouse); **a
+//!   slot's press** (a selection, a merge, a swap); **a right press** on a stack, or a left press
+//!   on the selected stack, the creature type's dialog (the host's, [`Ask::CreatureType`], centred
+//!   at (251, 144): held, or modal with its OK; *provisional*, only the held one recorded); a right
+//!   press on an enabled button its Help.txt text held, centred; **Move all** and **Convert**.
+//! - **Cancel** (a click): every holding stack back, the dialog's end, the screen's selections
+//!   cleared, the facts after it taken when the given army changed (`town_screen_refresh`: the view
+//!   drawn once), the town's hover at the mouse where it moved.
+//!
 //! *Provisional* (M7's review list): the facts' shape.
 
 use alloc::boxed::Box;
@@ -26,9 +41,11 @@ use alloc::string::String;
 use h3_ui::text::Args;
 
 use super::windows::{Opened, WindowKit};
-use super::{Ask, Input, Key, Popup, Screen, Shows};
+use super::{Ask, Input, Key, Popup, Screen, Shows, Unmodelled, Window};
+use crate::garrison::Bar;
 use crate::hero;
 use crate::town::smith::{self, Machine, Smith};
+use crate::town::transformer::{self, SLOTS, Sale, Stack, Transformer};
 
 /// The Blacksmith's frame clock's period (`blacksmith_dialog_proc`, §7.37).
 pub const SMITH_STEP_MS: u32 = 100;
@@ -102,6 +119,41 @@ pub(super) fn smith_press(
     })
 }
 
+/// The Skeleton Transformer's facts, owned: the host's ([`Ask::Transformer`]: the engine's).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TransformerFacts {
+    /// The viewing player (the colours).
+    pub viewer: u8,
+    /// The targets.
+    pub sale: Sale,
+}
+
+/// The Skeleton Transformer's dialog open over the screen.
+#[derive(Debug)]
+pub(super) struct TransformerOpen<'a> {
+    pub(super) kit: WindowKit<'a>,
+    /// The dialog.
+    pub(super) transformer: Transformer,
+    /// The given army at the opening (the facts after the end taken only when it changed).
+    given: [Stack; SLOTS],
+    /// The button its key holds: none (its buttons take no key).
+    pub(super) held: Option<u16>,
+}
+
+/// What `input` asks over the Transformer: a right press on a stack, or a left click on the
+/// selected stack, its creature type's dialog.
+pub(super) fn transformer_ask(open: &TransformerOpen<'_>, input: Input) -> Option<Ask> {
+    let d = &open.transformer;
+    let (point, held) = match input {
+        Input::RightPress(point) => (point, true),
+        Input::Click(point) => (point, false),
+        _ => return None,
+    };
+    let slot = d.slot_at(point).filter(|&s| held || d.selected == Some(s))?;
+    let (creature, _) = d.armies[slot.0][slot.1]?;
+    Some(Ask::CreatureType { creature, held })
+}
+
 impl<'a> Screen<'a> {
     /// The Blacksmith's dialog of `facts` opened at `t` with `kit` (shown at once): the deadline
     /// 100 ms on, the machine standing (frame 0).
@@ -167,5 +219,117 @@ impl<'a> Screen<'a> {
             self.hover_moved(t);
         }
         self.changed(t);
+    }
+
+    /// The bar whose army the Transformer is given (0x5D2F90): the visitor's, else the upper
+    /// bar's; a stack selected in the upper bar gives the upper bar's even with a visitor.
+    pub(super) fn transformer_bar(&self) -> Bar {
+        let facts = &self.opening.town.facts;
+        let upper = self.selected.is_some_and(|(bar, _)| bar == Bar::Upper);
+        if facts.visitor.hero.is_some() && !upper {
+            Bar::Lower
+        } else {
+            Bar::Upper
+        }
+    }
+
+    /// The Transformer's dialog of `facts` opened at `t` with `kit` (shown at once), given the army
+    /// of [`Self::transformer_bar`].
+    pub(super) fn open_transformer(&mut self, t: u32, kit: WindowKit<'a>, facts: TransformerFacts) {
+        let town = &self.opening.town.facts;
+        let side = match self.transformer_bar() {
+            Bar::Upper => town.garrison,
+            Bar::Lower => town.visitor,
+        };
+        let mut given = [None; SLOTS];
+        for (slot, &[creature, count]) in given.iter_mut().zip(side.army.unwrap_or_default()) {
+            if let (Ok(creature), Ok(count)) = (u16::try_from(creature), u32::try_from(count)) {
+                *slot = Some((creature, count));
+            }
+        }
+        let transformer = Transformer::open(
+            kit.transformer,
+            (given, facts.sale),
+            (facts.viewer, kit.creature_frame),
+            self.opening.texts,
+        );
+        self.opened = Some(Opened::Transformer(Box::new(TransformerOpen {
+            kit,
+            transformer,
+            given,
+            held: None,
+        })));
+        self.line("top", String::from("transformer"));
+        self.changed(t);
+    }
+
+    /// A press at `point` at `t` over the Transformer (`right`: the right button's; its Cancel's
+    /// click is its end): an enabled button's Help text held for the right button, Move all or
+    /// Convert for the left; a stack's creature type's dialog for the right button or on the
+    /// selected slot (asked first); else a slot's press; the hover again after a left press.
+    pub(super) fn transformer_press(
+        &mut self,
+        t: u32,
+        open: &mut TransformerOpen<'a>,
+        point: [i32; 2],
+        right: bool,
+    ) {
+        let texts = self.opening.texts;
+        let d = &mut open.transformer;
+        if let Some(button) = d.button_at(point) {
+            if right {
+                let text = Transformer::help(button, texts).unwrap_or_default();
+                self.window_box(t, Popup::centred(true, text));
+                return;
+            }
+            match button {
+                transformer::id::ALL => d.move_all(),
+                _ => d.convert(),
+            }
+        } else {
+            let Some(slot) = d.slot_at(point) else {
+                return;
+            };
+            if right || d.selected == Some(slot) {
+                if d.armies[slot.0][slot.1].is_some() {
+                    self.window = Some(if right { Window::Held } else { Window::Type });
+                    self.line("top", String::from("creature"));
+                    self.changed(t);
+                }
+                return;
+            }
+            d.press(slot);
+        }
+        d.hover(point, texts);
+        self.changed(t);
+    }
+
+    /// The Transformer's end at `t` by Cancel (`clicked`: by a click): every holding stack back,
+    /// the town the topmost, the screen's selections cleared, the facts after it taken when the
+    /// given army changed, the view drawn again (`town_screen_refresh`), after a click the town's
+    /// hover at the mouse where it moved.
+    ///
+    /// # Errors
+    /// The given army changed without the facts after it.
+    pub(super) fn transformer_end(
+        &mut self,
+        t: u32,
+        mut open: Box<TransformerOpen<'a>>,
+        clicked: bool,
+    ) -> Result<(), Unmodelled> {
+        let given = open.transformer.cancel();
+        self.opened = None;
+        self.given = None;
+        self.line("top", String::from("town"));
+        self.end_click(t);
+        if given != open.given {
+            self.take_after(t, "the Transformer's work")?;
+        }
+        self.draw_view();
+        if clicked {
+            self.hover_moved(t);
+        }
+        self.changed(t);
+        Ok(())
     }
 }
