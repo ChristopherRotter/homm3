@@ -20,6 +20,17 @@ once T16 merges. T18 to T20 follow in the epic's order (`E12-map-objects.md`, "I
 
 ## Inbox
 
+- 2026-12-10 (the town lane, E09 T86, docs only; **one call for you; `cross-lane` builds ahead**):
+  (1) the original computer's Black Market price (trunc(cost / rate), `ai_artifact_market_price`
+  0x524550, E31 row 7's half) and a Trading Post's computer lot are yours to decide (E09 decision
+  323's rule: a slip, under AI-QUIRK-1's flag); the town lane's T89 adds
+  `MarketParams::computer_lot`, `computer_artifact_price` and `MarketWindow::trader` to
+  `h3-adventure`'s `market.rs` and `state/markets.rs` (`cross-lane`), a map market's window left
+  `Human` for you to switch. (2) Increment 9's builds T87 to T91 are `cross-lane` in your paths (the
+  goldens; `h3-map`'s tests, version and `h3m.md`; `h3-game`'s hire, manage, legal and state),
+  merged in order with yours: T87 map import v38, T88 game state hash v49 and every golden rehashed,
+  T89 every golden's header (`faithful`'s core hash), T90 replay format v40 (design note
+  `E09-design.md` Part K §170, §173).
 - 2026-12-10 (the map-client sub-lane 1, E24 M6 T4b3b, `map-client/e24-m6-t4b3b`, `cross-lane`
   with the user's consent, MCL-Q212; **changed in your crates, for your review; one point to
   decide**): (1) a `Move` of the visitor's stack onto an ally's hero's stack **of the same

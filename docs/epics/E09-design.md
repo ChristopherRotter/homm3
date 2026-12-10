@@ -5327,3 +5327,1153 @@ inputs) and the dig (its find); the Grail's building last (it needs the find to 
   marks; measured with T81 (a view is built on request and on a mark's change, not per step).
 - **Open:** the computer's Grail play (E31); the tavern's rumours (`TWN-STUB-25`); RoE's tables
   (E11); network play.
+
+## Part K — increment 9: the inbox's other town rules
+
+Increment 9's note (decisions 315 to 317), written by T86 (2026-12-10) from the survey
+`docs/rules/surveys/E09-last-rules.md` (§ numbers are the survey's unless they name this note),
+the refinement's `TWN-Q51` (decisions 315 to 318) and the checkpoint `TWN-Q52`. Its ADR amendments
+are the drafts in `docs/lanes/town/adr-drafts/` (`0028-`, `0017-` and `0015-increment-9.md`),
+accepted at `TWN-Q52` (decision 331) and moved into the ADRs by T87's `shared/` pull request before
+anything is built, with the cut of §174 and the exit criteria of §175.
+Sections §162 to §169 were drafted with the survey's sections, one sub-agent each (§0 of the
+survey); this note's own sections are §161 and §170 to §176.
+
+### 161. Scope, sources and choices (T86)
+
+**Scope** (decisions 315, 316): the town's name drawn at the new game (MCL-Q67); an RoE map's
+Conflux start under review (E14 T7e, TWN-SET-001); the original computer's town rules: its build
+every second day below Hard (CPU-TWN-011's stand-in), its market lot (AI-Q47) and Artifact
+Merchants' price (E31 row 7), its trades inside a hire (E31 T4b, `AI-STUB-38`), its Castle Gate jump
+(E31 row 5), its artifact exchange in an own town (AI-Q50, `AI-STUB-36`), and the capture's clear
+that goes with the build day (§164); the client's town facts:
+the ship on the boat spot (MCL-Q300), the growth's map parts (MCL-Q303), a switch's learning
+(MCL-Q304), a town's hire closed after a purchase (MCL-Q308, proposed for decision 315's list),
+the siege's merged visitor read (`AI-STUB-40`); GAM-1-4's observation on TWN-VEW-004; E18's town
+tree last (CT-1, CT-66 to CT-85). **Not here:** the Black Market's computer price and a Trading
+Post's computer lot (the adventure lane's: its inbox, §165); the computer's daily resource bonus by
+difficulty (E10's, with the handicap); HotA's eighth level and WoG's second upgrade (E34's, E35's:
+the tree makes room, builds none of them); network play; RoE's tables (E11).
+
+**The user's choices.** At `TWN-Q51` (decisions 315 to 318): everything town-side, E18's tree the
+last round, T86 the survey and the design with one checkpoint, criterion 9's gap closed. At AI-Q47
+(the ai lane's, 2026-12-01): the computer's market lot copied in `faithful`. At AI-Q50
+(2026-12-03): the computer's town exchange an asymmetry row for the town lane to decide. At T86's
+start: T86 whole, by sub-agents (decision 320). At **`TWN-Q52`** (decisions 321 to 331): the names
+in the packs (321); the computer's merchants' price, gate points and town exchange copied, its
+trades inside a hire not (322, 325); **every rule for a computer player is a slip, under AI-QUIRK-1's
+one flag, or a matter of fairness, a quirk with its own flag as battle's BAT-QUIRK-27** (323); the
+every-second-day build the weaker player's policy, not the engine's (324); the RoE change narrowed
+(326); the town screen's query (327); `TownCommand::Switch` and the hire's close (328); no batch
+TWN-9 (329); the tree as planned (330); the cut, the agent's calls and the drafts (331).
+
+**The agent's calls** (accepted at `TWN-Q52`, decision 331; change freely but where it decided):
+1. **A computer rule is keyed on the player's setup**, `PlayerSetup::human` false
+   (`GameState::human`), never on a seat's controller: a hosted computer seat and an outside seat
+   set `human = false` alike get the original computer's rules (an RL seat so set is the original's
+   computer for the rules). The capture's clear reads the two owners' **teams**, as the original.
+2. **Slips and fairness** (decision 323): the original computer's own computations of a human's
+   action that come out differently (its market lot, the one gold of T-47, its merchants' price,
+   its gate's 100 points and missing arrival) are slips: one ledger entry of the town's
+   (`TWN-QUIRK-38`) reading AI-QUIRK-1's existing flag `quirk.computer.original_ai_slips`, its
+   scope widened to such outcomes (the ai lane's entry gains the pointer). An ability or a
+   handicap that differs by kind is fairness: a `fix-optional` quirk with its own flag, `faithful`
+   on, `strict-fixed` off (the town exchange `TWN-QUIRK-40`, `QuirkFlag(87)`; the capture's clear
+   `TWN-QUIRK-42`, `QuirkFlag(88)`). A choice the engine need not know of (the build day) is the
+   policy's alone.
+3. **The increment's two flags registered once**, in T89's `shared/` pull request before the build
+   that reads them (T83b's #1574 shape: `h3-content`'s registry, both profiles' `core.toml`, the
+   harvester's, `faithful`'s core hash and its goldens' headers).
+4. **Each version moves once for the increment where the cut allows:** the town part v13, the town
+   state hash v6 and the game state hash v49 in T88 (the names, with §166's parameter), so every
+   golden is rehashed once for them; the tree keeps every byte (§169); the protocol's three moves
+   (§170) are taken task by task, each the next at its merge.
+5. **The confirmations without an experiment** (decision 329): the slips after a blind re-read at
+   their build (AI-QUIRK-1's rule, Q30); the exchange on E31's and T86's two readings
+   (`docs/04-rules-and-sources.md`, "Confirm before flagging").
+6. **Ids** numbered at T86 (the drafts' placeholders): candidates T-42 to T-53, dispute TD-49 (kept
+   on decision 14's trigger), quirks `TWN-QUIRK-37` to `-42`, rules TWN-NAM-001, TWN-MKT-006,
+   TWN-CGT-002, TWN-ROW-006, TWN-VEW-008, batch rows TWN-9-1 to -7 (not run); each entered in the
+   catalog or the ledger by the task that builds it.
+
+### 162. The town's name (TWN-NAM-001; `TWN-QUIRK-37`; MCL-Q67; decision 321)
+
+**The rule** (TWN-NAM-001, `docs/rules/catalog/town.toml`, a new family; survey
+`E09-last-rules.md` §1): a town the map names keeps the map's text, an empty one too, with no
+draw. A town the map leaves unnamed gets a name at the game's build from its faction's record's
+list: k uniform below the count of the list's names not given yet (no draw when one is left), the
+k-th of them in the list's order. Once its record's list is used up: a record drawn uniform among
+those with names left (no draw for one), then its name the same way. Once every list is used up,
+every list starts again (`TWN-QUIRK-37`). The town keeps the one name for the game: every viewer
+sees it, the state keeps it, no rule reads it and nothing changes it. The same text in two lists
+(Rampart's and Stronghold's "Strongglen") may name two towns (T-43, a note in the rule, no entry).
+
+**Where and when** (the setup stream; ADR-0017 point 4 gains a line, as §148 point 6 did):
+the names are **the build's last draws on the setup stream, after the Grail's place**
+(`AdventureState::place_grail`). Each unnamed town is drawn in `TownId` order (*agent's call*: the
+guilds' order, TWN-GLD-002. The original's entrance-tile order, level then row then column, only
+decides which town past a faction's sixteenth gets another faction's name). So **no draw of
+today's build moves**. Every golden's setup stays: its garrisons, buildings, armies, levels,
+bonuses, stock and Grail as before. The stream (*agent's call*, accepted with the cut, decision 331):
+
+- (a) the setup stream, last. **Taken.**
+- (b) a stream of its own. This needs a new kernel `StreamId`, a `shared/` change, and gains
+  nothing over (a).
+- (c) inside `town::build_towns` before each town's garrison: the original's place, since it
+  interleaves each name with its town's setup draws. This moves every later setup draw on every
+  map with an unnamed town, so every golden with towns would be re-recorded.
+
+**The part** (`h3-towns`, `h3-pack-towns`; with option (a) of the ADR call below):
+
+- **The record's list.** `TownRecord::names: Vec<String>`, from the pack's
+  `[[town]] names = ["…", …]` (optional, empty by default).
+- **The harvest.** `h3-harvest` reads `TownName.txt` (`H3bitmap.lod`), rows faction × 16 to
+  faction × 16 + 15 in `TOWNTYPE.TXT`'s order. Those rows go into the base pack's eight records and
+  into AB's Conflux record (`packs/ab/towns.toml`).
+- **The compiler's refusals** (a typed pack error): an empty name; a name repeated within one
+  record; a list of more than 256 names (the state's index is a `u8`). The same text in two
+  records stays allowed.
+- **Overrides.** `[[town_override]]` leaves the list alone (*agent's call*). An extension's own
+  record gives its own list: E34's Cove from HotA's.
+- **The hash.** The part hash covers each record's list after its puzzle: **town part v13**.
+
+**The state** (`h3-towns`, the town's static part, ADR-0028 point 2's record):
+`TownStatic::name: Option<String>` becomes `name: TownName`. `TownName` is one of three values:
+`Map(String)`; `Listed { record: FactionId, index: u8 }`; `None`. `None` happens only when the
+part has no list at all (the synthetic packs).
+
+- **The place, not the text** (*agent's call*): a client can name a listed town from its own
+  catalogue in its installation's language. Today the map client does this through its `town-name`
+  family, row = the list's faction × 16 + index. The state holds three bytes and the part holds the
+  text. The original's save keeps the text, which is the same game.
+- **The draw.** `h3_towns::Towns::draw_names(&mut self, part: &TownRuleset, rng: &mut Rng)` is pure
+  and `no_std`. `GameState::new` calls it after `place_grail`. The store's static parts
+  (`Arc<[TownStatic]>`) are rebuilt with the names at the build, before any fork.
+- **The hashes.** **Town state hash v6**: the name is 0 for none, 1 and the map's text, or 2 and
+  the list's faction and index. **Game state hash v49.**
+
+**The view and the wire.**
+
+- **The view.** `TownView::name: String` is the map's text, else the listed text from the part.
+  It is empty only with a part that has no list. `TownView::listed: Option<(FactionId, u8)>` gives
+  the list's place.
+- **The wire.** `h3_protocol::wire::game::Town::name: String` and
+  `Town::listed: Option<ListedName { faction: u16, index: u8 }>`: **protocol v135**.
+  - *Agent's call*: the `String` type. The other way keeps `Option<String>` and fills it always.
+  - The client workspace builds against `h3-protocol` by path, so the map client's readers change in
+    the same pull request (`town/played.rs` `name`, `engine/hover.rs`, the status window).
+- **Unchanged:**
+  - No event: `TownChanged` still carries no name, and a fold keeps the observation's.
+  - No command and no refusal in play.
+  - The env: no encoding holds a name (action encoding v30, observation unchanged).
+  - The import (map import v37): it reads the map's name as today.
+  - The adventure part and state (v32, v34), the replay format (v39) and the core ruleset and pack
+    format (v55).
+
+**The ADR call: ADR-0028 point 2 and Q13** (the user's; licence and IP, so asked). Q13 (2026-09-30,
+ADR-0009's second amendment) commits "gameplay data and names (… English names used as display
+names)" and keeps out "flavor text (ability descriptions, biographies)". `TownName.txt` holds 144
+proper names of one word each, 1 to 13 letters, with no sentence among them. The agent reads them
+as names of the same kind as the heroes' names (`core.toml`) and the buildings' names
+(`towns.toml`), which are committed already. ADR-0028's "the original's lists are text" came before
+any reading of the list and treated it as presentation. **Decision 321** (the user at `TWN-Q52`):
+(a). The options:
+
+- **(a) names in the pack. Chosen.** This amends:
+  - ADR-0028 point 2: an unnamed town's name is drawn at the build from the town part's lists,
+    which are harvested names (Q13).
+  - ADR-0028 point 5: each record's names are in the part.
+  - ADR-0017 point 4: the setup stream's last draws.
+
+  The view and the wire always carry a name. No amendment of ADR-0009.
+- **(b) the place only, the text left to the client.** The part holds each record's count of names
+  (16, a harvested number); the engine draws the place; the wire carries the map's text or the
+  place. ADR-0028 changes only in who draws. A listed town has no text for a consumer without the
+  original's files (the server's logs, the CLI, a web client), so MCL-Q67's "always some" holds for
+  the name, not for its text.
+- **(c) as built** (MCL-Q67's (b)): the client's seeded pick. The clients of one game may name a
+  town differently, and a save keeps nothing.
+
+**MCL-Q302** stays the client's: it is a slip of the town screen's rendering, behind its own
+`--bugs original` if anywhere. The engine's text is verbatim, and no listed name holds `%`, so only
+a map's own name can reach the slip. Nothing here; the map-client lane answers it at M7's review.
+
+**Quirks:**
+
+- **`TWN-QUIRK-37`** (T-42): fix, no flag. When every list is used up, every list starts again
+  (the original loops for ever). The original never reaches this with its 48 towns; our store holds
+  65 536 towns, so a crafted map past 144 unnamed towns does. Since there is no flag, there is no
+  profile value.
+- **T-43:** faithful, written as the rule's note.
+
+**Tests:**
+
+- `h3-towns` (coverage gate):
+  - a named town keeps its name and draws nothing;
+  - an unnamed town takes a name from its own list;
+  - sixteen towns of one faction all get different names;
+  - the seventeenth takes a name from another list that still has names;
+  - with one name left, nothing is drawn (the stream is untouched);
+  - with every list used, the lists start again;
+  - a part with no lists gives `None`;
+  - the hash's three encodings.
+- `h3-pack-towns`: the list is parsed; an empty name, a repeated name and a list of more than 256
+  are refused.
+- `h3-harvest`: 144 rows, 16 per record (the base pack's eight and AB's Conflux); "Strongglen" in
+  two records is accepted.
+- `h3-game` on `e09-towns-36.h3m`:
+  - "Haven" is kept;
+  - each unnamed town has a different name of its faction's list;
+  - the earlier setup draws are unchanged (the garrisons, the Grail);
+  - every viewer gets the same name.
+- `h3-protocol`: a round trip.
+
+**Replays and goldens:**
+
+- What moves: the state hash lines of each adventure golden whose map has an unnamed town (most of
+  E09's and E10's town maps). This is a rehash (`homm3-rerecord-replays`).
+- What stays: the setups, the events and the outcomes.
+- The bot reports move only if they print state hashes.
+- `fixtures/replays/adventure/` belongs to the adventure lane.
+
+**Other lanes' paths** (`lanes.toml`; the build is `cross-lane` with the user's consent, decision
+317):
+
+- `crates/h3-harvest/` (the battle lane's, as at T5b2b2);
+- `crates/h3-game/src/state.rs` and `fixtures/replays/adventure/` (the adventure lane's);
+- `crates/h3-protocol/` (the server lane's);
+- the map client's three readers (`clients/crates/h3-map*`).
+
+The town lane's own paths: `h3-towns`, `h3-pack-towns`, `packs/*/towns.toml`, `h3-game/src/town*`
+and the catalog.
+
+**Inbox notes owed when it is built:**
+
+- **map-client:** MCL-Q67 is answered (a). `picks::town_name` and the picks' town seed retire; the
+  readers take `Town.name`, or `Town.listed` for the catalogue's row. MCL-Q302 stays theirs.
+- **server:** protocol v135 (`Town.name` becomes a `String`; `Town.listed`).
+- **hota:** E34's Cove record gives its `names` from HotA's list.
+
+No stub is lifted (none was registered for it).
+
+**Size: M.** It depends on:
+
+- the user's call (a), (b) or (c);
+- the ADR-0028 and ADR-0017 amendment drafts;
+- the `cross-lane` consent.
+
+Suggested as one task: first the harvest, the pack and the part (v13), then the state, the draw,
+the view, the wire and the rehash.
+
+### 163. The RoE map's Conflux start (TWN-SET-001 amended; RMG-QUIRK-32; TD-49; decision 326)
+
+**The reading** (survey `E09-last-rules.md` §2): the original never reads a main town's type for a
+faction; a colour's faction is its dialog record's town **as given** (`scenario_dialog_begin`
+0x58863E), a Random one drawn over the colour's set (the pre-draw or `random_allowed_faction`),
+**Castle without a draw over an empty set**. The generator's Conflux town in an RoE map comes only
+with that colour's record holding Conflux (its byte then 0), so the original's own flow plays
+Conflux there (a Conflux hero at the Conflux town); the oracle's Castle comes from a harness state
+(record Random, generator Conflux) the dialog never makes. The set's Conflux bit comes from the
+map's random-town flag in every format on an edition that plays AB (`map_player_read` 0x4C3FBC,
+0x4C3FDA), not from the eight bits (TD-49).
+
+**Change (a)** (the writer's `Layout::roe_conflux`, set by `quirk.rmg.format_content` alone in
+`generated.rs`): stands; nothing in the reading touches it.
+
+**Change (b)** (`h3_map::import::town::starts`): **narrowed to the empty set** (decision 326, the
+user at `TWN-Q52`). The options:
+
+- **(a) Narrow it to the empty set** *(chosen)*: an RoE colour's set gains Conflux for a
+  Conflux main town **only when none of its eight bits is set** (the only set the generator writes
+  with one, a colour having one start zone in every template); a colour with bits keeps them
+  (the original's mask; a Castle bit beside a Conflux main town: `{Castle}`, Fixed, where T7e gives
+  `{Castle, Conflux}`, Random). The import then equals the original's own flow in every case the
+  original makes, and its mask elsewhere. Map import v38.
+- (b) Keep it as built: the same on every generated map; a crafted RoE map's colour with bits and a
+  Conflux main town (no editor or generator writes one) gains Conflux, which the original never
+  offers there. No version.
+- (c) Drop it (the mask alone): the generated map's colour has an empty set, which `validate`
+  refuses (TWN-QUIRK-4); a faithful game on it needs a seat naming Conflux and `validate` admitting
+  a fixed faction outside the set: a seam change (E09 decision 6). Not recommended.
+
+The oracle's harness state stays the one difference (a seat that turns the colour Random draws over
+`{Conflux}`; the original's harness Castle): recorded in TWN-SET-001, no quirk (the original's
+dialog cannot reach it). With RMG-QUIRK-32's flag off (`strict-fixed`) no such map exists.
+
+**TD-49** (what gives an RoE player Conflux): *agent's call*, keep decision 14's trigger (all
+eight bits), the reading recorded: on every shipped map the flag is set exactly with a full set
+(446 colours) and the generator writes the flag 0 with no full set, so no map differs. Option for
+the user, not taken (decision 331): the flag as the trigger in every format (`details.random_town`, read and unused today),
+which differs only on crafted maps; not recommended (decision 14 is the user's and matches VCMI's
+outcome).
+
+**TWN-SET-001's amended text** (the RoE sentences; the rest unchanged): "An RoE-format map's player
+whose eight bits are all set also has Conflux when the ruleset has it (E09 decision 14: the enabled
+expansions decide, not the map's format; the original adds Conflux's bit for the map's random-town
+flag in every format when its edition plays AB maps, `map_player_read` 0x4C3FBC and 0x4C3FDA, and
+the shipped maps set that flag exactly on the colours allowing every faction, TD-49); one
+restricted to fewer stays restricted. A player none of whose eight bits is set and whose main town
+is a Conflux town (the original random map generator's map, from that colour's Conflux choice,
+RMG-QUIRK-32) has Conflux alone: the original never reads the main town's type and takes the
+colour's dialog choice as given (`scenario_dialog_begin` 0x58863E), which is the Conflux the map
+was made from; a seat turning that colour Random draws Conflux where the original's empty set gives
+Castle (a state its dialog cannot make; E14's oracle case `m1-2p-roe-conflux`)." Sources: the
+code-reading source's "eight bits in RoE, nine from AB on" gains "Conflux's bit added by the
+random-town flag on an edition that plays AB (E09 T86)"; a new `observation` source (E14 T7e's
+oracle case: byte 0, the game starts, the slot Random gives Castle and a Knight); the `vcmi` source
+gains the empty set ignored (nine; `defaultCastle` Castle) and the main town's type skipped. Status
+stays `implemented`.
+
+**Quirks:** none new. RMG-QUIRK-32 stays the rmg lane's (fix-optional, `quirk.rmg.format_content`);
+its "Game side" paragraph corrected (the note below). T-44 (an empty set plays Castle, no draw)
+folded into **`TWN-QUIRK-4`**'s original behaviour (class fix, no flag; faithful = strict-fixed =
+fixed: the setup refuses Random over an empty set, `GameSetupError::Choice`); its regression tests
+gain the existing case `crates/h3-game/src/town/tests.rs`
+`a_players_choice_is_among_its_factions_which_have_town_records` (Random over `FactionSet::EMPTY`
+refused), no new test.
+
+**State, contracts, events, views, the env:** none change; the set and choice stay
+`PlayerStart { factions, choice }` from the import (the seam, decision 6).
+
+**Versions:** with (a) **map import v37 → v38** (the doc line: an RoE colour's Conflux main town
+adds Conflux only to an empty set; names T7e's addition too); the town and game hashes, protocol,
+replay format and packs do not move. No golden moves (no shipped RoE map holds a Conflux town; every
+generated one has byte 0). With (b) none.
+
+**Tests** (`crates/h3-map/src/tests/towns.rs`): `an_roe_maps_conflux_main_town_adds_conflux`
+becomes `an_roe_maps_conflux_main_town_without_a_bit_has_conflux_alone`: RoE 98/8 with 0 →
+`{Conflux}`, Fixed; RoE 98/8 with 0x01 → `{Castle}`, Fixed; RoE 98/8 with 0xFF → nine, Random; RoE
+98/0 and 77/0 with 0 → empty, Random (the setup refuses it); SoD 98/8 with 0x01 → `{Castle}`. New
+`an_roe_maps_random_town_flag_adds_nothing_beside_its_bits` (the flag set with 0x01: `{Castle}`;
+TD-49's call pinned). `h3-pack-rmg`'s `an_roe_maps_conflux_choice_is_taken_as_given_by_the_flag`
+unchanged (byte 0). Rows TWN-9-1 and -2 (survey §2.8) would confirm the two readings at risk; optional (decision
+329: no batch), neither gates the build.
+
+**Paths:** `crates/h3-map/src/import/town.rs` (the town lane's); `crates/h3-map/src/tests/towns.rs`,
+`crates/h3-map/src/lib.rs` (the version) and `docs/formats/h3m.md` (the import paragraph's RoE rule;
+the player block's "random town (bool)" gains "the game adds Conflux's bit for it") are the
+adventure lane's: **`cross-lane`**. `docs/rules/catalog/town.toml`, `docs/rules/quirks-town.md`,
+survey `E09-towns.md` §2.2 and §3's TD-2 row (a pointer to TD-49) are the town lane's.
+
+**Notes owed when built:** the rmg lane's inbox: the review's result (change (b) narrowed or kept;
+change (a) stands); RMG-QUIRK-32's "Game side" to correct: the original's real start plays the
+record's Conflux (`scenario_dialog_begin` 0x58863E, the records untouched by Begin's generation,
+`scenario_begin` 0x58BDB0); the oracle's Castle is the harness state; the original makes an RoE
+random map only in network play with an RoE-edition slot (a single player's version SoD), so "a
+single player's choice reaches the generator" holds for `h3 rmg generate` only; TWN-9-1 is a run
+of their oracle harness. With (b) only the first two.
+
+**Size:** S (one condition, one test file, the version line, docs); depends on nothing; fits T87's
+first build.
+
+### 164. The computer's build day and the capture's clear (TWN-BLD-004; `TWN-QUIRK-42`; decision 324)
+
+**Not an engine rule** (decision 324, the user at `TWN-Q52`): a computer-only team's build every
+second day on Easy and Normal (survey §3: `town_build_effects` 0x5BEDE0's 2 for an owner's team
+without a human below difficulty 2) is the weaker player's own policy. Any player may build once a
+day in each of its towns (TWN-BLD-004, unchanged: `Town::built_today`, a bool, cleared at each day's
+start); whether a player uses each day is its concern. The engine never asks whether a builder is a
+computer; T86's draft of a count by difficulty and team (a `mark: u8`, a town part parameter
+`computer_build_days`, the town state hash v6) is dropped. The ai lane's CPU-TWN-011
+(`h3_game::computer::build::marks`) is the original computer's policy for good, no longer a stand-in
+(its inbox, T86).
+
+**What stays of the reading in the engine: the capture's clear** (survey §3.2). `town::capture`
+clears a town's mark when its old owner is not human and its new owner is (per player): the
+original's companion of the second day, tested by **teams** (a team with a human taking a town from
+a team without one clears; every other capture keeps the mark), at every difficulty. It lets a
+human team build the same day in a town a computer-only team built in today, which the reverse
+capture does not: a fairness asymmetry (decision 323's rule), so a quirk with its own flag, as
+battle's BAT-QUIRK-27:
+
+- **`TWN-QUIRK-42`** (T-53): `fix-optional`, the flag `quirk.town.capture_clears_for_human`
+  (`QuirkFlag(88)`), `faithful` on (the original's test **by teams**, fixing today's per-player
+  test as read: a computer allied with a human, its town built in today and taken by a human enemy,
+  keeps the mark; a town of a team without a human taken by a computer allied with a human clears;
+  a neutral old owner keeps, inert), `strict-fixed` off (a capture keeps the day's mark for every
+  captor: the town was built in today, whoever owns it).
+- Where: `h3-game/src/town/capture.rs` (the lane's): `clear` = the flag and the two teams' tests
+  (`team_has_human`, `pub(crate)` in a new `town/team.rs`, from `GameState::team` and
+  `GameState::human`; a defeated human counts, as read). `Towns::captured(town, clear)` unchanged.
+- Rule: TWN-BLD-004 amended (its capture sentence by teams under the flag, keeping without it).
+  Tests: `town/tests/capture.rs`' table grows the mixed-team and computer-to-computer rows, each in
+  both profiles.
+- Versions: none by number (no state, part, wire or encoding moves); `faithful`'s core hash value
+  with the flag (registered in T89's `shared/` pull request with `QuirkFlag(87)`). Size XS, built in
+  T89.
+
+### 165. The computer's market (ADV-MKT-002, TWN-MKT-006; `TWN-QUIRK-38`; decisions 322, 323, 325)
+
+**The rule** (TWN-MKT-006, `docs/rules/catalog/town.toml`, the family `TWN-MKT`; survey
+`E09-last-rules.md` §4): at a town's window, a player whose `PlayerSetup::human` is false (the
+state's `players[..].human`, already hashed) trades and buys at the original computer's own lot and
+price while `TWN-QUIRK-38`'s flag is on; a human, or every player with the flag off, at ADV-MKT-002's.
+At the trader's count c (TWN-MKT-001 unchanged: the original computer's count is the same set; the
+engine's floor of 1 kept, so a computer trading at an ally's merchants without a Marketplace
+trades at 1 where the original computer never trades):
+- **the lot** of s for t: f = v(t) / (v(s) × R_c), the binary32 factor widened, at 53 bits
+  (`X87`, `DOUBLE_BITS`); f ≥ 1: trunc(f + 0.999) of s for one t; else one s for trunc(1 / f) of t.
+  A `Lot` as the human's: `MarketAnswer::Trade { give, take, lots }` unchanged, whole lots (the
+  original's form for every lot of f ≥ 1, and for its sales for gold but T-47's);
+- **the price** of an artifact of cost C (the cost resource) at c: p = trunc(f32(C) / A_c) at 53
+  bits in the cost resource; in another resource r trunc(2p / v(r)) with the trades' values (the
+  original's `resource_values`, not the artifacts'); none when 0 (`NoPrice`: T-48 fixed by
+  construction, as `TWN-QUIRK-17`'s never-free).
+The transfer, the creature sale and the artifact sale stay the human's (the original computer does
+none, E31 §3.5). *Agent's call:* the town's window only (TWN-MKT-003, -004 amended): the original
+computer trades through its own Marketplaces' count and at no map market; a Trading Post's lot and
+the Black Market's price stay ADV-MKT-002's until the adventure lane decides (below).
+
+**Where it lives.** `h3_adventure::MarketParams` (ADV-MKT-002 amended, `market.rs`, `cross-lane`):
+`computer_lot(count, give, take) -> Option<Lot>` and `computer_artifact_price(count, cost, pay) ->
+Option<u32>` beside `resource_lot` and `artifact_price`, the lots and the cheapest per count and
+resource derived at the build as T58a2's (`computer_lots`, `computer_cheapest`, `computer_worst`),
+not hashed: the adventure part (v32) does not move. `h3_adventure::MarketWindow` (`state/markets.rs`,
+`cross-lane`) gains `trader: Trader` (`Human`, `Computer`), read by `trade_lot`, `market_offers`
+and `check_buy`; a map market's window is `Human` (`AdventureState::market_window`). The town's
+`town::market::window` (`h3-game/src/town/market.rs`, the lane's) sets `Computer` for a window
+whose player is not human with the flag on; `listed` takes the computer's
+`cheapest_at_every_count`, and `GameState::offers_an_answer` / `pays_a_lot` (`state/market.rs`,
+the adventure lane's, `cross-lane`) the window's trader's `cheapest_lot`. No command, answer,
+event or view field is new: the view's lots and prices are the window's (`MarketView`, to its
+owner alone); the refusals and their order unchanged (`SameResource`, `NoPrice`, `Amount`;
+`Screen`, `Entry`, `NoPrice`, `Visit`, `NoRoom`, then `CannotPay`). No state: the flag is the
+ruleset's.
+
+**`TWN-QUIRK-38`** (T-45, T-46, T-47, with §166's T-50; AI-Q47; **decision 323**: the original
+computer's slips in the town's rules): `fix-optional`, **no flag of its own**: it reads AI-QUIRK-1's
+`quirk.computer.original_ai_slips` (registered by the ai lane at E31 T4d1a; `faithful` on,
+`strict-fixed` off: ADV-MKT-002 for every player), the user's rule at `TWN-Q52` (every rule for a
+computer player is a slip, under that one flag, or a matter of fairness, a quirk with its own flag
+as battle's BAT-QUIRK-27). AI-QUIRK-1's scope grows from "changes only the computer's choices" to
+the computer's own computations of a human's action (its entry gains a pointer; the ai lane's
+inbox). No registry position, no profile value and no core hash moves. Each slip is built after a
+**blind re-read** of its deciding addresses (AI-QUIRK-1's rule, Q30; decision 329: no batch TWN-9):
+the lot (T-45), the merchants' price (T-46, decision 322), the gain one gold short at n = 75 and
+150 (T-47: the gain of a computer's sale for gold trunc(lots / fl64(1/n)) at 53 bits, not lots ×
+n), the gate's points (T-50, §166).
+
+**The merchants' price** (T-46; row 7's town half): **copied under the slips' flag** (decisions 322,
+323). Not chosen: a flag of its own; the human's price for every player.
+
+**The Black Market's half** (the adventure lane's: ADV-MKT-007 at a Black Market,
+`ai_black_market_visit` 0x5243F0, rate row 5): `computer_artifact_price` serves it unchanged and
+`check_buy` already reads one path for both stocks; setting `Trader::Computer` in the adventure's
+`market_window` for a Black Market (and the Trading Post's lot, which has no original computer
+path) is that lane's call, its inbox (E12 decision 27 had named row 7 the town lane's whole; the
+Black Market's line is the adventure lane's, its stock and window being theirs).
+
+**The trades inside a hire** (E31 T4b, `AI-STUB-38`; survey §4.1: the same lot and count, for each
+offer before its count, the Marketplaces bought first): **nothing in the rule** (decision 325). The
+policy pays before the step that visits, as the stub's own second way: the run simulated with
+trades, the Marketplaces bought (`Build`) and the trades made through a town window
+(`TownCommand::Market` opens from anywhere in the turn, as the human's town screen) at the rule's
+lot, then the visit buys. Every amount the original's; what differs is the order: a guarded
+dwelling's trades made before its fight, and a later offer's trades before an earlier purchase (an
+unpaid purchase refused and the run ended, row 81's fix already). GAM-DEC-001 stays whole, no
+version moves; the ai lane narrows `AI-STUB-38` to the order and the army step (its inbox). Not
+chosen: a hire answer of its own (`HireAnswer::Trade`: the protocol, the action encoding and the
+replay format moved across three lanes); a market trade taken with a hire open (GAM-DEC-001
+amended, a computer-only ability).
+
+**Versions:** none moved by number and no ruleset hash value (the slips' flag exists, on in
+`faithful` already). Unchanged: the town part v12, the town state hash v5, the game
+state hash v48, the adventure part v32 (derived tables unhashed), the adventure state hash v34,
+the map import v37, the protocol v134, the action encoding v30, the replay format v39, the core
+ruleset hash v55 / pack format v55. Option (a) of the hire: protocol 135, action encoding 31,
+replay format 40. The goldens and bots' reports where a computer trades at 2, 5, 6, 7 or 8
+Marketplaces or buys at the merchants move in `faithful` (re-recorded, `homm3-rerecord-replays`).
+
+**The env.** No entry: the trades are `MARKET_TRADE`'s, the purchases `MARKET_BUY`'s. A seat whose
+setup says not human (the hosted computers, `AdventureEnv::with_computers`; an outside seat only
+if its setup says so) sees and trades the computer's lot in `faithful`: the view and the listing
+read the window's trader. The server's seats are human: nothing changes there.
+
+**Tests.** `h3-adventure` (`market/tests.rs`, `cross-lane`): the computer's lots over the base
+pack's 420 cells (the 98 that differ, e.g. a gem for 4 crystal at 5, 174 gold at 6, 14 wood for a
+mercury at 2), never better than the human's (a property over counts, values and factors); the
+price never above the human's nor below it by more than one (the grid property), 5 × C − 1 gold
+at count 1, the Black Market's row 5 for cost 1 000 (2 499, 19, 9), a 0 price none. `h3-game`
+(`town/tests/market.rs`): a computer's Trade at 5 Marketplaces pays 4 crystal for a gem in
+`faithful`, 3 in `strict-fixed`, a human's 3 in both; its view's lots and prices; the listing for
+a treasury that pays the human's lot but not the computer's (none listed); its merchants' `Buy` at
+count 1 pays 5 × C − 1. The policy's tests switch with it (the ai lane's files). Bench:
+`legal-towns-36` and `computer-turns-towns-36` against `master` (the listing's derived reads).
+
+**Paths of other lanes** (`cross-lane`, the user's consent at the task's start): `h3-adventure`'s
+`market.rs` and `state/markets.rs`, `h3-game`'s `state/market.rs` (the adventure lane's; ADV-MKT-002
+in `adventure.toml`); `h3-game/src/computer/` (the ai lane's: CPU-TRD-004 `trades` and CPU-TWN-023
+`visit::price` switched in the same pull request, else the hosted computers' answers drift from
+the rule; `computer.toml`, `POLICY_VERSION`); the `shared/` registry and the profiles.
+
+**Notes owed when built.** The ai lane: CPU-TRD-004 at `computer_lot`, CPU-TWN-023 at
+`computer_artifact_price`; T-47 in its planning (g2 = trunc(trunc(surplus / f) × f) one short at
+n = 75 and 150); AI-QUIRK-1's entry the pointer to `TWN-QUIRK-38`. The hire's trades (`AI-STUB-38`,
+decision 325) are told at T86. The
+adventure lane: ADV-MKT-002 amended, `MarketWindow::trader`, the Black Market's price and the
+Trading Post's lot its call.
+
+**ADR.** ADR-0028 point 6 (the trades at the window's trader) and point 9 (`TWN-QUIRK-38` reading
+AI-QUIRK-1's flag, no version moved); ADV-MKT-002's `computer_*` and `MarketWindow`'s `trader` the
+adventure lane's (`cross-lane`).
+
+**Size** S to M (the rule, the reads and the policy's switch one `cross-lane` pull request; the
+re-records), in T89; each slip after its blind re-read.
+
+### 166. The Castle Gate's jump (TWN-CGT-002; `TWN-QUIRK-38`, `-39`; E31 row 5; decisions 322, 323)
+
+**The ground** (survey `E09-last-rules.md` §5): between the computer's own Infernos the jump's
+purchases never fail (the plan and the walk are one moment, the plan reads the payer's treasury
+and `town_can_buy`), so the jump is the human's two builds and the gate at the same price, test and
+day's build; what is left is (T-50) the 100 points and no learning or visit at the arrival, and
+(T-49) an ally's gateless Inferno, where the ally pays and a failed purchase still jumps.
+
+**Copied in `faithful`, its reachable part** (decisions 322, 323: a slip, under AI-QUIRK-1's flag):
+reachable on every map where a computer holds two Infernos (its search offers the gate from every
+own Inferno's entrance, modes 3 to 5), and the 100 points change its play (the hero's replans that
+day; a hero left below 100 is not picked again and visits only next day); everything else is
+already the human's commands, so no purchase enters the command; no state and no wire. Not chosen:
+not copied (the policy's human commands alone, T-50 a recorded deviation); copied whole (a computer
+form buying the missing gates inside the command at the town owner's cost: between own towns the
+same, its only extra T-49, an exploit).
+
+**TWN-CGT-002** (`docs/rules/catalog/town.toml`, family `TWN-CGT`; with (b)): `TownCommand::CastleGate
+{ town, target }` unchanged for every player (§145: its refusals and their order, `UnknownTown`,
+`NotOwner`, `NoGate`, `NoVisitor`, the flag's `NotOwner`, `Target`); when the actor's
+`PlayerSetup::human` is false (`GameState::human`), AI-QUIRK-1's flag is on and the visitor
+is the actor's own (the original's walk moves its own hero; an ally's visitor sent by
+`TWN-QUIRK-29` keeps the human's form): the visitor's movement less the town part's
+`castle_gate_computer_points` (100; at least 0, no minimum, no refusal) after the move, and **no
+arrival** (`town::travel::gate_arrival` skipped: no learning, no buildings' visit; the policy's next
+visit on the entrance makes them, CPU-TWN-016's `TownCommand::Open`, as the original's next pick).
+Events: `HeroTeleported` as today, `MovementChanged` to the owner once the command (the adventure's
+`OwnHeroes::tell`), no learning or visit events. No victory test (TD-41).
+
+**Where it lives** (the town lane's paths only): `h3-game/src/town/gate.rs` `gate` (the actor's
+kind and the flag read once: a `Form::{Human, Computer}`), `h3-adventure/src/town/gate.rs`
+`AdventureState::castle_gate` with the points it takes (0 for the human's form),
+`h3-towns` `TownParams` the new `castle_gate_computer_points` (the base, AB, SoD and synthetic
+`towns.toml`: 100; the town part's hash). No state.
+
+**The ally's half** (T-49; every option): **`TWN-QUIRK-39`**, `exploit-fix`, no flag, never
+built: the engine's `NoGate` at a gateless source stands and `TownCommand::Build` refuses an ally's
+town (`NotOwner`), so no player's treasury pays another's jump.
+
+**`TWN-QUIRK-38`** (T-50; decision 323): one of the original computer's town slips (§165's entry),
+read through AI-QUIRK-1's `quirk.computer.original_ai_slips` (`faithful` on, `strict-fixed` off:
+the human's gate for every player); no flag of its own, no registry position. Built after a blind
+re-read of 0x4304A3 to 0x4304D6 (decision 329).
+
+**Versions:** the town part `TOWN_RULESET_HASH_VERSION` v12 → v13 for the parameter, taken in T88
+with the names (one part move for the increment; T89 reads it); no core hash value (the slips' flag
+exists); none else (no state, protocol, action encoding or replay format change).
+
+**The env:** no entry; 209 + s plays the gate as today (a seat's kind decides the form).
+
+**Tests:** `h3-game` `town/tests/` beside T79a's gate tests: a computer seat's gate in `faithful`
+(the points 100 less, 60 to 0, no learning, the Stables not visited, `MovementChanged` told); a
+human seat unchanged; `strict-fixed` unchanged; an ally's visitor sent by a computer actor (the
+human's form); §145's refusals unchanged. Replays: the town lane's goldens unchanged (no computer
+seat jumps in them); the ai lane's sweeps move with its stub's lifting.
+
+**Other lanes.** The ai lane (its inbox, when built): `AI-STUB-22` liftable: the search's gate (its
+mode-4 count and `town_can_buy` as read) offered from an own Inferno, or an ally's only where the
+gate stands; the walk's node played as `TownCommand::Build` per missing own gate, then
+`TownCommand::CastleGate`; §5.5 #58's fixed side priced at what the command spends (100 under the
+flag, else 0). The adventure lane: nothing to build (E12 decision 27 left row 5 here); an
+informational note that row 5 is placed. No `cross-lane` path.
+
+**Size:** S, in T89 (the parameter in T88's part); the ai lane's lifting follows.
+
+### 167. The artifact exchange (TWN-ROW-006; `TWN-QUIRK-40`; AI-Q50, AI-STUB-36; decisions 322, 323)
+
+**The ground** (survey §6): in its own town, above Easy, with points left and a garrison hero, the
+original computer's visitor gives artifacts to the garrison hero, then the garrison hero to the
+visitor (`ai_heroes_artifact_exchange` 0x433FE0 both ways), after the Artifact Merchants and before
+the war machines, worn positions 0 to 16 and the backpack into worn positions; the human's screen
+moves none (`town_garrison_click` modes 7 to 9).
+
+**A computer-only rule in `faithful`** (decisions 322, 323: a matter of fairness, a quirk with its
+own flag as battle's BAT-QUIRK-27): reachable often (a computer town holds a garrison hero whenever
+a hero ended a turn there, §1.3 step 7; every visit above Easy then exchanges) and cheap: no state,
+no wire, no env entry, and the policy's exchange already ported (CPU-ART-014). Not chosen: every
+player (VCMI's: the human's rule changed against the original's screen, the manual's p. 54);
+nothing (`AI-STUB-36` closed as a recorded deviation).
+
+**TWN-ROW-006** (`docs/rules/catalog/town.toml`, family `TWN-ROW`; GAM-MAN-001 and -002 amended,
+`game.toml`): in its turn with no decision open, a player may give `Manage::Artifact` between its
+own town's visitor and that town's garrison hero, either way, when all hold: (1) its
+`PlayerSetup::human` is false (`GameState::human(player) == Some(false)`); (2) `TWN-QUIRK-40`'s
+flag is on; (3) the difficulty is above Easy (`AdventureState::difficulty() > 0`); (4) the visitor
+(`town_visitor`) and the garrison hero (`garrisoned`) of one town, both the actor's; (5) the visitor
+has movement points left (the original's +0x4D test). The move is HER-ART-005's, as a meeting's (the
+book and the Catapult never, the war machines between machine positions, the Grail between
+backpacks), each hero's changes told to the owner. *Agent's calls:* HER-ART-005's set whole (one
+rule for a move between two heroes; the original's computer makes a subset, never backpack to
+backpack, never the Grail, never position 18 as read, which the policy keeps); any time of the turn
+while (1) to (5) hold (the engine has no visit's moment; the original runs it at each visit and each
+pick there); the moment inside the visit and the order (the visitor first, then the garrison hero;
+after the merchants, before the machines) are the policy's.
+
+**Refusals, in order** (unchanged; no new variant): the turn and the decision (`check_managing`),
+each hero the actor's own (`own_details`), then `ManageError::NotTogether` when neither a meeting
+nor (1) to (5) admit the pair (one refusal for every unmet condition), then the hero model's
+(`ManageError::Artifact`). Changing nothing on a refusal.
+
+**Where it lives:** a town predicate `town::exchange::admits(state, rules, player, (from, to)) ->
+bool` (new `h3-game/src/town/exchange.rs`, the lane's); called by `GameState::manage_checked`'s
+`Manage::Artifact` beside the meeting's test (`state/manage.rs`) and by `legal_management`, which
+adds the partner's places to the artifact targets when it holds (`legal.rs`; `town_partner` gives
+the hero, its ally's and garrison answers fail the predicate). Both the adventure lane's:
+**`cross-lane`**, with the user's consent at the task's start. A cold path (a hero on a town's
+entrance or in its garrison only): `bench-check`'s `legal-*` workloads compared. No state, no hash.
+
+**`TWN-QUIRK-40`** (T-51, AI-Q50): `fix-optional`, the flag `quirk.town.computer_town_exchange`
+(`QuirkFlag(87)`), `faithful` on, `strict-fixed` off; registered in T89's `shared/` pull
+request with §164's `QuirkFlag(88)` (T83b's #1574 shape: the registry, both profiles' `core.toml`,
+the harvester's, `faithful`'s core hash and its goldens' headers). Confirmed by two independent
+readings (E31 T1a3c's and T86's, decision 329: no batch TWN-9).
+
+**Versions:** none (the protocol keeps `Manage::Artifact` and `NotTogether`; no state, part, action
+encoding or replay format change); `faithful`'s core hash value with the flag.
+
+**The env:** no entry (it lists no artifact move between heroes; a computer seat's moves are the
+policy's, `h3_game::computer`).
+
+**Tests:** `h3-game` `town/tests/exchange.rs`: admitted both ways for a computer seat at Normal with
+points (worn to worn, a swap, backpack to worn, a war machine), the changes told to the owner;
+`NotTogether` for a human seat, at Easy, with the flag off (`strict-fixed`), the visitor at 0
+points, an ally's town's pair, a hero not on the entrance; the listing lists the partner's places
+exactly when `apply` admits them (the legal ⇔ apply property, as the existing management tests).
+No golden (the ai lane's sweeps move when it lifts the stub).
+
+**Other lanes.** The adventure lane: `state/manage.rs`, `legal.rs`, `game.toml`'s GAM-MAN-001/-002
+(`cross-lane`, told in its inbox). The ai lane's inbox note owed when built: `AI-STUB-36` liftable:
+`computer::visit::machines` above Easy with a garrison hero runs `equip::exchanged(visitor, garrison
+hero)` then `(garrison hero, visitor)` before the machines, its steps as `legal_management` lists
+them (`errand.rs` `accepted`); its sweeps re-recorded.
+
+**Size:** S, in T89, after its `shared/` pull request; the `cross-lane` consent at its start.
+
+### 168. The client's town facts (TWN-VEW-008; MCL-Q300, -Q303, -Q304, -Q308; AI-STUB-40; `TWN-QUIRK-41`; decisions 327, 328)
+
+Five small builds and one catalog change, each apart (survey `E09-last-rules.md` §7). Two of them
+(the ship, the growth's parts) share one vehicle, a query; one (MCL-Q308) is **not in decision
+315's list: a proposed addition for the user**. Versions in all, if built together: protocol v135
+(one move), replay format v40; no state hash, ruleset hash, map import or action encoding moves.
+
+#### 168.1 The town screen's facts asked: the ship (MCL-Q300)
+
+**Decision 327** (the user at `TWN-Q52`): (a), one choice for §168.1 and §168.2. The options:
+
+- **(a) A query** *(chosen)*: the client asks at each load of its town screen (the opening, a
+  switch, the Castle Gate's arrival) and after each command it sends from it, the original's own
+  timing (`town_ship_update` at every `town_screen_load`, the growth box at every `RefreshScreen`);
+  nothing is told, kept or hashed, and no command path pays anything.
+- (b) Two fields of `TownBuildingsView` (`ship`, `growth`), told by a snapshot before and after each
+  command in `h3_game::command::told` (as `Visits`, gated by `S::RECORDS`: the move code untouched,
+  a `NoopSink` pays nothing): the taken spots and `town::growth::inputs` compared, each changed
+  town's view told to its buildings' viewers (`views_of`). The cost lands on every recorded
+  command (the inputs computed twice, `Seer` caching `Owner` per player) and on every recorded
+  event (`TownChanged` carries the view by value, about 46 bytes more: bench against master
+  first). `command.rs` is the adventure lane's: `cross-lane`. M to L.
+- (c) None (as built: no ship, the growth short).
+
+**(a)'s design.** `h3_game::town_screen(state, rules, player, town) -> Option<TownScreenView>`
+(new `h3-game/src/town/screen.rs`, the town lane's; re-exported from `lib.rs`, the adventure lane's,
+one line `cross-lane`): none unless `player` owns the town or is the player of an ally's hero that
+is its visitor (TWN-VEW-004's buildings rule, `Seer::view` with `command::ally_visitor`); in its
+turn or not (as `GameState::town_offer`); changes nothing.
+
+- `TownScreenView::ship`: a building of role `shipyard` standing and the spot taken
+  (`StaticMap::town_boat_spot` some, `AdventureState::free_town_boat_spot` none: an empty boat or any
+  hero there; TWN-SHY-001's predicate, the original's 20). The whole of the original's test, so the
+  client draws the ship when it is set and holds no rule. Never stored (T-27, decision 207); at
+  every load it equals the original's (the staleness between loads is invisible).
+- §168.2's fields.
+
+**The wire** (`h3-protocol`, the server lane's, `cross-lane`): `GameQuery::TownScreen { town }`
+answered `GameAnswer::TownScreen { town, screen: Option<TownScreen> }`, `wire::game::TownScreen {
+ship, growth, share_bp, legion, dwellings }` (the three arrays as vectors: E18's tree moves their
+lengths, decision 316, without a wire move); `map::game::query::answer`'s arm. **Protocol v135.**
+The server forwards queries to `answer` (no `h3-server` change expected; its lane to confirm).
+
+**The env:** no entry (the observation stays the view; the computer reads `growth_inputs` and
+`free_town_boat_spot` itself; an `AdventureEnv::town_screen` on request, as `puzzle`, only if the ai
+lane asks). **Security:** `docs/06-security.md`'s "Towns" lines (shared): the answer to an ally's
+visitor's player shows the owner's Statue share and dwellings by creature, as the original's box
+does at the visit.
+
+**Rules:** `TWN-VEW-008` (`town.toml`) "The town screen's facts asked: the ship and the growth's
+parts"; TWN-VEW-004's "never what stands on the spot (MCL-Q300's ship)" pointed at it.
+
+**Tests** (`h3-game/src/town/tests/screen.rs`): the ship false without a standing Shipyard (a boat
+on the spot), true with an empty boat on it, with a hero in a boat on it, with a hero standing there
+by Water Walk, false once the boat sails, false without a spot; none for another player, some for an
+ally's visitor's player while it visits, none after; the state's hash unchanged. `h3-protocol`: the
+messages round-trip, the answer equals the engine's. **Size (a): S to M** (with §168.2).
+
+#### 168.2 The growth's parts (MCL-Q303)
+
+`TownScreenView::growth`: each index's week (`h3_towns::growth` with the town's inputs: the cells,
+`town_dwelling_growth`); `TownScreenView::inputs`: the town's `h3_towns::GrowthInputs` (the share in
+basis points, the Legion by level, the owner's dwellings by index; `owned` always set for a viewer
+the query answers). A new `town::growth::inputs_of(state, rules, town)` builds the one owner's
+`Owner` (not every town's, as `inputs` does). The client's box needs nothing more: the Statue's line
+is (g + castle's) × share ÷ 10 000 over its own castle's part, the Legion's `legion[level − 1]`, the
+dwellings' `dwellings[index]`, the Grail's the rest; the cells the engine's numbers (MCL-Q303's
+recommendation, facts first).
+
+**When they change** (why a query): the share at any artifact move of any of the owner's heroes
+(an equip, an exchange, a pick-up, a reward, a purchase, an assembly or a split, a battle's spoils, a
+hero's loss or dismissal); the Legion at any change of the town's visitor or garrison hero or of
+their artifacts (the Artifact Merchants in the screen itself); the dwellings at any flag of the
+owner's. Under (a) the client's ask after each of its commands from the screen covers what changes
+while it stands; nothing else changes then (other players act outside its turn).
+
+**Tests** (with §168.1's): the answer's `inputs` equal `growth_inputs()[town]`; `growth[i]` equals
+`h3_towns::growth` with them, and the week's growth `grow_week` applies; a Statue worn by another of
+the owner's heroes anywhere raises the share; a Legion piece on the visitor raises its level; a
+flagged dwelling adds at its index and its upgrade's. No version beyond v135.
+
+**Inbox, map-client** (§168.1, §168.2): ask `GameQuery::TownScreen` at each load and after each
+command from the screen; draw the ship from `ship`; lift `stub: MCL-Q303` in `town/played.rs` and
+`town/fort.rs` with `inputs` and `growth`. **Server:** the query on the wire is theirs to review.
+
+#### 168.3 The switch's learning (MCL-Q304)
+
+**Decision 328:** (a). The options: (a) a command of its own, `TownCommand::Switch { town }` *(chosen;
+`Learn` the alternative name)*; (b) `Open { town, visit: bool }` (one command, but an existing
+command's wire and replay word change shape); (c) as built (nothing at a switch; TD-27's next
+trigger teaches).
+
+**(a)'s design** (`h3-towns/src/command.rs`; the game's `town::guild::switch`, the town lane's):
+checked as `Open` (`check_ready`: the turn, no decision; then `UnknownTown`, `NotOwner`: the list
+holds the player's own towns); no other refusal, a switch that changes nothing accepted and
+changing nothing. Applied: **with a visitor standing**, `guild::learn` (the visitor, then the
+garrison hero; each spell `HeroChanged` to the hero's owner); without one nothing (the bars' test,
+`town_screen_bars` 0x5C7007, as `town::rows::heroes` already applies it). Never the Vortex, the
+Stables or the building visited once (no `town_visit_buildings` at a switch).
+
+**Listed** (decision 175's rule): after the town's `Open`, where a visitor stands and `teaches` is
+not empty for the visitor or the garrison hero, from the reads `guild::offers` already makes
+(`legal-towns-36`'s gate). There `Open` is listed too and gives at least as much, so **the env gives
+it no entry** (*agent's call*; a listed command without an entry is passed over, as the Castle Gate
+before T79b): the action encoding stays v30.
+
+**The wire and the files:** `TownCommand::Switch` (protocol v135, `cross-lane`); the replay word
+`town switch <town>` (`h3-files/src/adventure/mod.rs`, the adventure lane's, `cross-lane`; **replay
+format v40**, every golden's `format` line); `h3-map`'s plans (`tests/play.rs`, the adventure lane's:
+`town_builds` probes it, `accepted_builds` keeps it only where it changed the state, a
+`check_town_switch` oracle: the spells grown by `teaches`, the Vortex's flag, the Stables' marks and
+the treasury unchanged). **Rules:** TWN-GLD-005 (one more trigger), TWN-GLD-006 (the opening and
+the switch); an ADR-0017 amendment draft (E09 increment 5's paragraph gains the command).
+
+**Tests** (`town/tests/open.rs`): the refusals change nothing; with a visitor both learn, the visitor
+first; without one a garrison hero who could learn learns nothing; the Vortex's flag kept, no Stables
+mark, no building visited once (against `Open` on a clone); the listing's place and its absence
+without a visitor or a pupil; `h3-files`' round trip of `town switch`. **Inbox, map-client:** send
+`Switch` at each switch (MCL-Q304 (a) to (c)). **Ai:** the command is listed, no entry; theirs to add
+one. **Size: S to M.**
+
+#### 168.4 The town's hire closes after a purchase (MCL-Q308; *proposed addition to decision 315*)
+
+**Decision 328:** (b), MCL-Q308 added to decision 315's list. The options: (a) the client closes
+it (as built: the map client's `Close`); (b) **the engine closes a town's hire after any purchase**
+*(chosen: the original's +0x48 98 and VCMI's
+town window; every purchase sequence stays reachable, the recruitment opening free)*.
+
+**(b)'s design:** `GameState::hire` (`h3-game/src/state/hire.rs`, the adventure lane's,
+`cross-lane`): after the purchase the dialog closes (`DecisionClosed`) when its stock holds one
+creature **or its source is a town's building** (`HireSource::Town`; the Portal's sells one:
+unchanged). TWN-REC-001 ("a one-creature dialog closes") and GAM-DEC-008 (`game.toml`, the
+adventure lane's) amended; `E09-growth.md` §8's "stays open" sentence corrected.
+
+- **The env:** after a town's purchase no decision is open; `legal_commands` lists no further hire
+  answer and the agent reopens with the town's `Recruit` entry. Its legal answers change, its
+  encoding does not (no version).
+- **The computer** (`computer/armies/run.rs`, the ai lane's): its `Step::Close` after a town's
+  `Buy` would be refused: dropped in the same pull request (`cross-lane`, the ai lane's consent).
+- **The replays:** `builds-rows-s1.toml` re-recorded (`town recruit 1 31` again before the second
+  purchase, `answer hire close` dropped; its checkpoints move); bot reports regenerated where the
+  computer's command counts show (skill `homm3-rerecord-replays`).
+- **Tests:** `town/tests/recruit.rs`' two-creature case closes after its first purchase, a further
+  answer refused, the reopened dialog sells the other creature from the lowered count; a map
+  dwelling of several creatures still stays open; the computer's town hire without `Close`.
+
+**Inbox, map-client:** drop the `Close` after a town's purchase (`town_frames::windows`,
+`recruit_play::Recruit`), or send it only while the decision is open (which can land first).
+**Versions:** none. **Size: S.**
+
+#### 168.5 The siege's merged visitor army, read (AI-STUB-40; T-52)
+
+`AdventureState::merged_visitor(&self, core: &Ruleset, part: &AdventureRuleset, town: TownId) ->
+Option<Vec<ArmyStack>>` (`h3-adventure/src/town.rs`, the town lane's): the visitor's army after
+TWN-SIE-002's merge (`town::merge` on copies of the visitor's army and the garrison, the part's army
+slots and a stack's most); none without a visitor on the map, and none beside a garrison hero (that
+battle is no siege: no merge). `merge_garrison` is refactored to compute through the same private
+step and write it, so the read and the siege cannot drift. *Agent's call:* the visitor's army alone
+(the split's need); the garrison's rest is not asked for (the victory hold has its own port).
+
+**Tests** (a test module of the town lane's under `h3-adventure/src/town/`): none without a visitor
+and beside a garrison hero; equal to the visitor's army after `merge_garrison` on a clone in the
+merge's cases (a swap, a join, nothing gaining); the state's hash unchanged.
+
+**T-52** (the siege merge's 32-bit values, survey §7.5): **`TWN-QUIRK-41`, suggested `fixed`,
+no flag** (both profiles keep the engine's i128 values; the original's wrap recorded), as
+TWN-QUIRK-8's and -26's wraps. Alternative: `fix-optional` with a flag (`faithful` the wrapped
+value), not recommended (unreachable on shipped maps; a flag on the siege's path for a crafted
+garrison). The user's call.
+
+**Inbox, ai:** AI-STUB-40 is yours to close: `computer/battle.rs::defending` reads `merged_visitor`
+for a hero visiting a town (the engine's merge, which the battle will hold; not
+`computer::armies::Army::merge`, whose 32-bit values and roomier slots differ past the bounds);
+`computer/battle/tests.rs`' visited-town case expects the merged army. **Versions:** none. **Size:
+S.**
+
+#### 168.6 GAM-1-4's sources (TWN-VEW-004)
+
+`docs/rules/catalog/town.toml` only. TWN-VEW-004 gains an `observation` source and **`status =
+"verified"`** (*agent's call*: its riskiest part, an ally's visitor's screen at the step, observed;
+the owner's part rests on the reading and the map client's recordings of the owner's screens, E24
+M7 T1b1):
+
+```
+kind = "observation"
+ref = "experiments/results/E10-batch-GAM-1c.md and -run2.md, GAM-1-4 (stamp ca748e9e, the capture
+  harness, Complete 4.0 Heroes3.exe under Wine without HD, hot seat, Easy, 2026-12-01; survey
+  E10-teams.md section 10.1): Red's hero stepping onto Blue's (an ally's) town opened its town
+  screen with Blue's buildings (0, 10, 23), the hall's Build greyed, the guild's level-1 spells
+  learned"
+retrieved = "2026-12-01"
+confidence = "high"
+```
+
+The same row, a second observation, on TWN-GLD-005 (an ally's visitor learns at the visit's end),
+TWN-BLD-001 (Build greyed for an ally's visitor, beside TWN-2-2) and TWN-TPT-002 (Red's Expert list
+held one town, the ally's; Red held none; beside TWN-8-3); all three stay `verified`. The adventure
+lane's 2026-12-01 note goes to `QUEUE-ARCHIVE.md`. No code, no version. **Size: XS** (with any build).
+
+**The cut** (for T87 onward): §168.6 with the first build; §168.5 alone (S, no other lane's path);
+§168.4 with the ai lane's one line (S, `cross-lane`); §168.1 with §168.2 and §168.3 in one
+`cross-lane` pull request (one protocol move, v135; the replay format v40 by §168.3). Depends on
+nothing in Part K; the map client's stubs lift after it.
+
+### 169. E18's town tree (CT-1, CT-66 to CT-85; ADR-0031 point 7; decisions 316, 330)
+
+A town's creatures are **lines and steps** (ADR-0031 point 7, O2): a line is a creature and its
+upgrades in order, its level the base creature's (core), several lines a level allowed; a step is
+a place in the line (0 the base). Every SoD rule is the two-step case; nothing of HotA or WoG is
+built (survey §8; E34's L2, L3, E35's L4 stay theirs). **No hash moves** (O3 applied to every
+encoding, below): the only version that moves is the protocol's, by choice.
+
+**The part (`h3-towns`, `ruleset.rs`).**
+- `CreatureLine { level: u8, steps: Vec<CreatureTypeId> }` replaces `CreatureLevel` (`steps[0]` the
+  base; each next one of the previous one's core `upgrades`; `level` the base's core level, derived,
+  not hashed); `TownRecord::creatures: Vec<CreatureLine>` (field kept), `TownDef::creatures:
+  Vec<CreatureLineDef { creatures: Vec<ContentKey> }>`.
+- `Dwelling { line: u8, step: u8 }`, `Horde { line: u8, step: u8 }`, `week_of: Option<u8>` a line;
+  **line from 1** (the record's place + 1: SoD's level numbers), **step from 0**.
+- The part's derived counts (not hashed: the records are), CT-66's "from the enabled records":
+  `lines()` the most lines of a record, `steps()` the most steps of a line, `levels()` the highest
+  line level, `indexes() = lines × steps` (SoD: 7, 2, 7, 14). Index of (line, step) =
+  `line − 1 + lines × step` (SoD's 0 to 13 unchanged); `index_of(line, step)`, `line_step(index)`;
+  `index_creature(part, record, index)` reads a per-record table by index derived at the part's
+  build (unhashed, as `UpgradeRoles`).
+- **Engine capacities** (ADR-0031 point 7; a pack past one a compile error,
+  `TownCompileError::Capacity`): `MAX_CREATURE_INDEXES = 32` (a `u32` index set; HotA's combined
+  part 8 lines × 3 steps = 24 fits, WoG's 8 × 2 = 16), `MAX_STEPS = 4` (the core's `MAX_UPGRADES`
+  3 + the base); `MAX_CREATURE_LEVELS`, `CREATURE_INDEXES` removed.
+- **The compile, in order** (CT-66, CT-69, CT-71, CT-81): a record has one line or more; each
+  line's base the faction's creature, each step an upgrade of the one before, at most `MAX_STEPS`;
+  the lines' levels non-decreasing (*agent's call:* "the level's first line" is then the lowest
+  place); a dwelling or horde names a line of the record and a step of the line; each (line, step)
+  once among dwellings and among hordes; the base dwellings of lines 1 and 2 present (the standard
+  start's); `week_of` a line; after the records, `indexes() ≤ MAX_CREATURE_INDEXES` and the garrison
+  week's weights one to `levels() − 1` (the check moves after the records).
+- **The pack** (`h3-pack-towns`): `creatures = [["pikeman", "halberdier"], …]` unchanged (a list
+  per line, one to `MAX_STEPS` creatures); `dwelling = [line, step]`, `horde = [line, step]`
+  (integers: SoD's packs change only `false` → `0`, `true` → `1`), `week_of = line`. The `base` and
+  `ab` files are `h3-harvest`'s (CT-19, the battle lane's, `cross-lane`): its writer
+  (`towns.rs:1176-1197`) writes integers and the packs are regenerated with the original data
+  (`verify --with-original-data`'s comparison); `synthetic` by hand.
+- **The part's hash keeps its bytes** (v12 stays): a line as base, `write_u8(upgrades)`, each
+  upgrade (≡ today's `hash_option` for 0 or 1 upgrade); a dwelling or horde as `write_u8(line)`,
+  `write_u8(step)` (≡ `write_u8(level)`, `write_bool(upgraded)`); `week_of` as today. The pinned test
+  stays green unchanged; no replay header moves. **Decision 330:** (a) keep v12, the doc noting
+  "read as lines and steps since E09 T91b" (**chosen**: ADR-0031 point 7, "a count that grows
+  keeps SoD's hashes"); (b) re-encode and bump v12 → v13 (177 replay headers re-hashed, the
+  `homm3-rerecord-replays` header-only path).
+
+**The rules over a line** (each reduces to today's for two steps; rule ids unchanged, their text
+worded by line and step):
+- **Growth** (TWN-GRO-001): none at (line, s) without its dwelling ever built, none where a higher
+  step's dwelling of the line is ever built (the highest ever-built step grows); the Legion by the
+  line's **level** (`GrowthInputs::legion` by level, sized by CT-1's capacity; a level past it 0);
+  the horde of (line, s); the owner's map dwellings of the step's creature, and the base's at s > 0.
+- **First creatures** (TWN-GRO-005): a base dwelling sets its count to the growth; a step-s
+  dwelling takes the line's lower steps' counts (summed, held at `MAX_AVAILABLE`) and zeroes them.
+- **Hire** (TWN-REC-001, -002): (line, s) standing and no higher step ever built (else
+  `NotStanding`); it sells step s, then s − 1 … 0, from the one count.
+- **Upgrade** (TWN-UPG-001): a stack of (line, s) becomes the line's highest ever-built step t > s.
+  `TownUpgrades` keeps the ever-built steps as a `u32` index set; the listing's nibble stays the line
+  + 1, so the compile caps `lines()` at 15 (`MAX_LINES`, an engine capacity; *agent's call*).
+- **Events** (TWN-EVT-004): the event's counts by line; each added at the line's highest ever-built
+  step, else lost.
+- **Week, month** (TWN-GRO-002 to -004, `TWN-QUIRK-10` off): `WeekKind::Of { creatures }` the line's
+  steps (a capacity array `[Option<CreatureTypeId>; MAX_STEPS]`), hashed as today to the last
+  present step, at least two (SoD: two options, unchanged bytes); the level rule's "either of the
+  level's" read as "any of the line's".
+- **Level-keyed inputs** (L2): the garrison week's drawn level (TWN-GRO-006), the map's random
+  garrison stack `{ level, upgraded }` (TWN-SET-004), the neutral garrison's rows: the level's
+  first line, its step 1 for "upgraded". **`TWN-STUB-28`** marks the resolution (E34 decides
+  Factory's two level-7 lines).
+- **Steps past 1** (L3): the chain above. **`TWN-STUB-29`** marks it (E34 decides the Sea Dog: a
+  branch needs its own supersede relation). The garrison week's 5 % turns a base into step 1.
+- The standard start (CT-85): lines 1 and 2; E35's `town.starting_dwellings` switch is E35's.
+
+**The state.** `Town::available: [u16; MAX_CREATURE_INDEXES]` (fixed: the week clones a town per
+growing index; a `Vec` would allocate each time). `Towns::new(towns, indexes)` keeps the part's
+`indexes()` (not hashed: the ruleset fixes it); the hash writes each town's first `indexes` counts
+(SoD 14). `TownEventSetup::creatures`: `Vec<u16>` by line (the import's slots); `TownEvent::creatures`:
+`Vec<u16>` of exactly the part's `lines()`, the setup padding with 0 or dropping (a count past the
+record's lines lost, as today), hashed whole without a length (SoD 7). **The town state hash keeps
+its bytes, v5 stays.** `GrowthInputs`:
+`legion: [u16; TOWN_GROWTH_LEVELS]`, `dwellings: [u16; MAX_CREATURE_INDEXES]`.
+
+**The game, the views, the wire.** `HireSource::Town { index: u8 }` and `HireSeen::Town` keep a flat
+index, now `line − 1 + lines × step` (docs only; **game state hash v48 stays**). `TownBuildingsView`
+(`Copy`) carries an `h3_towns::Counts { counts: [u16; 32], len: u8 }`; the wire's
+`TownBuildings::available` and `Week::Of::creatures` become `Vec`s (JSON of a SoD game byte-equal:
+`[a, …]` of 14 and of 2); `h3_game::CREATURE_INDEXES` leaves the re-exports. *Agent's call:*
+**protocol v134 → the next free** (the contract widens: lengths by the part); the record and journal
+formats keep theirs (SoD bytes unchanged).
+
+**The env.** No move: the hire is opened by the building head and bought by the dialog's place
+(`HIRE_SLOTS = 4` ≥ `MAX_STEPS`); the upgrade by army slot; no observation of town counts.
+**Action encoding v30 stays**, the observation and replay format (v39) too. The ai lane's
+`h3-sim/src/computer.rs` turn bound counts `indexes()` purchases (soft, `cross-lane`).
+
+**The import and the writer by edition** (CT-74, CT-76 to CT-78, CT-80, CT-82, CT-83). One
+`TownFormat` table in `import/town.rs`, chosen by `Version` (RoE, AB and SoD share it but the RoE
+Conflux rule): the faction codes (9; a code past them refused as now, allowed bits past them
+dropped), Conflux's code (`1 << CONFLUX`, CT-77), RoE's extra heroes (128..144) and 156 hero
+codes, 70 spell codes, 41 building slots in 6 bytes, the random stacks' 7 levels × 2, the event's 7
+slots (slot i → line i + 1). `SlotSet` becomes a 64-slot engine capacity; `BUILDING_SLOTS` the
+table's (a pack's `slot` is SoD's format slot: whether 0x20 renumbers them is E34's reading).
+**HotA later:** its sub-versioned 0x20 gets a row of its own (12 factions, 215 heroes, its slots,
+its event and random-stack layouts read by E34; Factory's second level-7 line by the HotA pack's
+line order and slot); WoG's 0x33 likewise (E35). No SoD map's setup changes: **map import v37
+stays**. The writer (CT-83) is SoD's port with its own format types: kept, noted.
+
+**CT-1 (`shared/`, first).** `h3-content`'s `TOWN_GROWTH_LEVELS` becomes an **engine capacity, 8**
+(room for WoG's 8th level; ADR-0031 point 7): the doc no longer names `h3-towns`' const, the
+message built from it ("1..=8"); `h3-pack`'s test (level 9); `h3-heroes`' `town_growth` follows by
+the const, its test's `[0; 7]` literals become `[0; 8]` (the adventure lane's file: the pull
+request labelled `cross-lane`). Values unchanged: **core ruleset hash v55, pack format v55
+stay**. *Decision 330:* (a) this, one pull request (**chosen**); (b) a new const beside the old,
+the old removed in T91d (the shared pull request then touches shared paths only).
+
+**CT-75, CT-84.** *Decision 330:* (a) `TownPatch` gains line and building appends (the
+appended lines after the record's, the buildings' keys new; `DuplicateTown` stays), proven by
+`synthetic-ext` patching an 8th line onto `vale` (**chosen**: the only test of an 8th line
+through data, §3 (c)'s path); (b) left to E35's first increment that patches a record (inbox note).
+A changed building's effects (HT-46) and CT-84's new roles are the extension epics' (ADR-0006
+tier 3).
+
+**Not built here** (inbox notes owed at the build): E34 (L2, L3, L6; `TWN-STUB-28`, `-29`; its
+format row and harvest writing the new shape), E35 (L4; its row; the 8th line by CT-75), the ai lane
+(CT-99's sampler from the part's lines, L8; CT-104 done by T91b and T91d), the map client
+(MCL-Q303's growth view, if built first, follows T91d's arrays).
+
+**Tests.** `h3-towns`: each compile refusal; each rule on `synthetic`'s 2-step record (unchanged
+results) and on new fixtures: an 8-line record, two lines of one level, a 3-step chain (growth,
+first creatures, hire stock, upgrade, events, week and month); the hashes pinned (unchanged
+values). `h3-pack-towns`: `[line, step]`, a 5-step line refused. The game: a growth, a hire and an
+upgrade on the 3-step fixture through `GameCommand`s; the wire's lists. **Goldens:** every golden
+replay passes untouched (`cargo xtask determinism`); none re-hashed, none re-recorded.
+
+**The bench** (`homm3-bench-regression`, after T91d's first build, against `master`):
+`day-start-builds-36`, `month-start-builds-36` (the week's and month's loops and clones),
+`legal-towns-36` (recruiting, `town_upgrades`), `fork-towns-36` (the town's size: +36 bytes),
+`day-start-towns-36`, `siege-towns-36`; the ai lane's lane-only `computer-turns-towns-36`. Inside
++2 %; else the capacity drops to 24 (`8 × 3`) before anything else.
+
+**The cut** (decision 316: after the rules and the client's facts; each `cross-lane` with the
+user's consent at its start, decision 317):
+
+| Task | Scope | Size | Paths beyond the town lane's |
+|---|---|---|---|
+| T91a | CT-1 | S | shared (`h3-content`, `h3-pack`); `h3-heroes` test (adventure) |
+| T91b | the part's tree: `CreatureLine`, `Dwelling`/`Horde { line, step }`, `week_of` a line, the compile, the pack format, the packs regenerated, the part's hash byte-equal (CT-66, -69 to -71, -81, -85; CT-19's SoD writer); an interim bound of 7 lines × 2 steps | M | `h3-harvest` (battle); `h3-game/src/computer/` (ai: renames); clients `town/dwelling.rs`, `town/growth.rs` (map-client) |
+| T91c | the import's `TownFormat` by edition, `SlotSet`'s capacity (CT-76 to -78, -80, -82; CT-83 noted) | S | none |
+| T91d | the counts by (line, step): the index from the part, capacity 32, the rules over a line, the store and its hash, `GrowthInputs`, events by line (CT-67, -68, -72 to -74, -79), the game's town modules, `WeekKind::Of`; the bench | L | `h3-game` `observe.rs`, `state.rs`, `lib.rs`, `h3-adventure/src/command.rs` (adventure: docs), `h3-map` examples and tests (adventure); `h3-game/src/computer/`, `h3-sim/src/computer.rs` (ai) |
+| T91e | the view's `Counts`, the wire's lists, `HireSeen`'s meaning, protocol +1 (CT-65, CT-109, CT-110) | M | `h3-protocol` (server); clients `town/fort.rs`, `town/played.rs`, `town_window.rs` (map-client) |
+| T91f | CT-75's appends if (a), the extension shapes' fixtures end to end, the catalog's wording (TWN-GRO-001 to -006, TWN-REC-001, -002, TWN-EVT-004, TWN-UPG-001, TWN-SET-003, -004), ADR-0028 point 2's amendment draft (the index by line and step), E18's rows marked done, the stubs and inbox notes | M | none (`docs/rules/surveys/E18-extensions.md` a shared doc: its marks in the session's `shared/` pull request) |
+
+T91d may keep the view and the wire on SoD's 14 entries for one task (`TWN-STUB-30`, lifted by
+T91e) if it runs past half a context.
+
+**Exit criteria for the tree.** (1) No `MAX_CREATURE_LEVELS`, `CREATURE_INDEXES`, dwelling or horde
+`level`/`upgraded`, or array sized by SoD's 7 or 14 left in the town paths, the views, the wire and
+their consumers; only the engine capacities (32 indexes, 15 lines, 4 steps, 8 growth levels) and the SoD
+format's port tables (import, writer, harvest, the computer's original ids). (2) Every hash
+byte-equal: town state v5, town part v12, game state v48; every golden replay passes untouched,
+the pinned hash tests unchanged. (3) Synthetic records prove an 8th line (through `TownPatch` if
+CT-75 (a)), two lines of one level and a 3-step chain: compile, growth, week, month, events, hire,
+upgrade, view and wire. (4) The bench inside +2 %. (5) The import's tables one per edition, no
+import version move. (6) CT-1 merged first. (7) E18's CT-1 and CT-66 to CT-85 marked done or handed
+on with an id; L2, L3 behind `TWN-STUB-28`, `-29`.
+
+**Versions:** protocol v134 → +1 (agent's call); none else (town part v12, town state v5, game
+state v48, adventure part v32 and state v34, map import v37, action encoding v30, replay format
+v39, core ruleset and pack format v55). **Depends on:** the increment's rules and the client's
+facts first (decision 316); T91a before T91b; T91b before T91d, T91d before T91e; T91c any time
+after T91b; T91f last. **Size:** two S, three M, one L.
+
+### 170. The env, the protocol and the replays
+
+- **The env:** no new entry and no encoding move in the increment (action encoding **v30**
+  throughout). The names, the RoE start, the computer's slips and exchange and the capture's clear
+  are read by the existing entries (`MARKET_TRADE`, `MARKET_BUY`, the gate's 209 + s, the hire's,
+  the build's); a seat set `human = false` meets the computer's rules (§161 call 1). The town
+  screen's query is no action; `TownCommand::Switch` is listed where it teaches but given no entry
+  (`TOWN_OPEN` covers the env's learning, §168.3); the hire's close after a purchase shortens a
+  town hire's legal answers (§168.4). The tree keeps the hire's places by building and the dialog's
+  place (§169): no index moves.
+- **The protocol** (the server lane's `h3-protocol`, `cross-lane` in each task): **+1 at T88**
+  (`Town.name` a `String`, `Town.listed`), **+1 at T90** (`GameQuery::TownScreen` and its answer,
+  `TownCommand::Switch`), **+1 at T91e** (the tree's view lists by line and step); each the next
+  number free at its merge (today v134). The client workspace builds against it by path: the map
+  client's readers change in the same pull request.
+- **The replay format:** **+1 at T90** (the word `town switch <town>`; every golden's `format`
+  line); nothing else moves it.
+- **The goldens** (`fixtures/replays/adventure/`, the adventure lane's; skill
+  `homm3-rerecord-replays`; only hash lines move unless named): T87 re-records one (a town hire's
+  close after its purchase) and moves no hash; T88 rehashes every golden (the town part v13, the
+  town state hash v6, the game state hash v49; no setup moves: the names are the setup stream's last
+  draws); T89 rehashes every golden's header for `faithful`'s core hash (its `shared/` pull request)
+  and re-records the computers' goldens and the bot reports where a computer trades at a count
+  whose lot differs, buys at the merchants, jumps by a gate or exchanges in a town; T90 moves every
+  `format` line; the tree moves none.
+- **New goldens:** none required by a rule (each is covered by unit and game tests); T92's audit
+  adds one only where a criterion needs a whole game's evidence.
+
+### 171. The increment's ids, versions, quirks and stubs
+
+- **Rules** (`docs/rules/catalog/town.toml` unless named): TWN-NAM-001 (new family; the name),
+  TWN-SET-001 amended (the RoE Conflux start), TWN-BLD-004 amended (the capture's clear by teams
+  under its flag), TWN-MKT-006 (the computer's market lot and merchants' price), TWN-CGT-002 (the
+  computer's gate), TWN-ROW-006 (the town exchange), TWN-VEW-008 (the town screen's facts),
+  TWN-VEW-004 `verified` (GAM-1-4), the switch's learning and the town hire's close as amendments
+  of their rules (§168.3, §168.4), the tree's wording (§169: TWN-GRO-001 to -006, TWN-REC-001, -002,
+  TWN-EVT-004, TWN-UPG-001, TWN-SET-003, -004); ADV-MKT-002 (`adventure.toml`), GAM-MAN-001, -002
+  and GAM-DEC-008 (`game.toml`) amended `cross-lane`.
+- **Quirks** (`docs/rules/quirks-town.md`, each entered by the task that builds it):
+  `TWN-QUIRK-37` (T-42, fix, no flag: the name lists start again), `-38` (T-45, T-46, T-47, T-50:
+  the original computer's town slips, fix-optional, AI-QUIRK-1's flag
+  `quirk.computer.original_ai_slips`), `-39` (T-49, exploit-fix, never built: the ally pays for the
+  gate), `-40` (T-51, fix-optional, `quirk.town.computer_town_exchange`, `QuirkFlag(87)`), `-41`
+  (T-52, fixed, no flag: the siege merge's 32-bit values), `-42` (T-53, fix-optional,
+  `quirk.town.capture_clears_for_human`, `QuirkFlag(88)`); T-43 a note in TWN-NAM-001, T-44 folded
+  into `TWN-QUIRK-4`, T-48 by construction under `-38`. The quirk registry grows from 87 positions
+  to 89 (T89's `shared/` pull request).
+- **Versions:** town part **v13** (T88: the names, `castle_gate_computer_points`); town state hash
+  **v6** and game state hash **v49** (T88: the name); map import **v38** (T87: the RoE start);
+  protocol +3 (T88, T90, T91e); replay format **v40** (T90); `faithful`'s core hash value (T89, no
+  version number). Unchanged: the adventure part v32 and state hash v34, the action encoding v30,
+  the core ruleset hash and the pack format v55.
+- **Stubs:** `TWN-STUB-28` (data keyed by level resolves to the level's first line, L2) and `-29`
+  (steps past the first upgrade treated as a chain, L3), opened by T91b; `-30` only if T91d keeps
+  the view on SoD's 14 entries for one task (lifted by T91e). Lifted elsewhere when built:
+  `AI-STUB-36` (T89), `AI-STUB-40` (T87), `AI-STUB-22` liftable by the ai lane after T89;
+  `AI-STUB-38` narrowed to the order (decision 325, the ai lane's).
+- **Next ids after T86:** decisions 332; questions `TWN-Q53`; quirks `TWN-QUIRK-43`; stubs
+  `TWN-STUB-31`; candidates T-54; disputes TD-50; batch `TWN-10` (TWN-9 numbered, not run).
+
+### 172. The gates and batch TWN-9
+
+Each build task runs the scoped verify with the original data (`--scope town`), `check-lane
+--cross-lane` for its `cross-lane` pull request, and the bench where it touches a hot path: T89's
+listing and admissions (`legal-towns-36`, `computer-turns-towns-36`), T91d's counts
+(`day-start-dwellings-xl-144`, `legal-towns-36`; inside +2 %, skill `homm3-bench-regression`).
+Coverage 100 % on the town paths it touches. **Batch TWN-9 is not run** (decision 329): each slip of
+`TWN-QUIRK-38` is built after a blind re-read of its deciding addresses by a fresh sub-agent
+(AI-QUIRK-1's rule, Q30), recorded in the task's log entry; the exchange rests on E31's and T86's
+readings; rows TWN-9-1 to -7 (survey §10) stay listed as optional confirmations.
+
+### 173. The order with the other lanes
+
+- **The adventure lane** (`h3-adventure`, `h3-game`'s common parts, `h3-map`'s tests and version,
+  the goldens): every task but T91c is `cross-lane` in its paths, merged in order with its pull
+  requests (the second rebases and re-records). Its inbox: the Black Market's computer price and
+  the Trading Post's computer lot are its call (§165); E12's increments touch neither.
+- **The ai lane:** told at T86 (the build day its policy's for good, CPU-TWN-011; the hire's trades
+  before the visit, `AI-STUB-38` narrowed; AI-QUIRK-1's scope widened by `TWN-QUIRK-38`); at T89 its
+  `computer/` files switch in the same pull request (CPU-TRD-004, CPU-TWN-023, `POLICY_VERSION`), and
+  `AI-STUB-36` and `-22` become liftable; at T87 its `Step::Close` follows the hire's close.
+- **The server lane:** three protocol moves (§170), each in the town lane's `cross-lane` pull request
+  with the wire's mapping (the global trap).
+- **The map-client lane and its sub-lanes:** MCL-Q67 (a) at T88, MCL-Q300 and -Q303 at T90 (the
+  query), MCL-Q304 at T90 (`Switch`), MCL-Q308 at T87; the readers change with the wire; their
+  stand-ins (`picks::town_name`, `stub: MCL-Q303`, the client's `Close`) retire after each.
+- **The rmg lane:** told at T86 (change (b) narrowed at T87, RMG-QUIRK-32's "Game side" to correct).
+- **The battle lane:** `h3-harvest` (T88's names; the profiles in T89's `shared/` pull request, as
+  T83b carried them).
+- **`shared/`:** the ADR amendments (T87's start, from `docs/lanes/town/adr-drafts/`), the flags
+  (T89), CT-1 (T91a); the README's row at T92.
+- **E34, E35:** nothing built of theirs; the tree's `TownPatch` appends and capacities wait for them.
+
+### 174. The building tasks (the cut; accepted at `TWN-Q52`, decision 331)
+
+| Task | Scope | Size | Other lanes' paths |
+|---|---|---|---|
+| T87 | the `shared/` ADR amendments first (ADR-0028, -0017, -0015 from the drafts); the RoE Conflux start narrowed (§163, map import v38); a town's hire closed after any purchase (§168.4, MCL-Q308, the computer's `Step::Close`, one golden re-recorded); `AdventureState::merged_visitor` (§168.5, `AI-STUB-40`, `TWN-QUIRK-41`); GAM-1-4's sources (§168.6) | M | adventure (`h3-map` tests, version, `h3m.md`; `h3-game`'s hire; a golden), ai (`computer/`) |
+| T88 | the town's name (§162): the harvest, the part v13 (with §166's `castle_gate_computer_points`), the state, the draw, the view, the wire, every golden rehashed | M | battle (`h3-harvest`), adventure (`state.rs`, the goldens), server (`h3-protocol`), map-client (readers) |
+| T89 | the original computer's town rules: the `shared/` flags first (`QuirkFlag(87)`, `(88)`); the slips of `TWN-QUIRK-38` each after its blind re-read (the lot, the price, T-47, the gate's points, §165, §166); the exchange (§167); the capture's clear by teams (§164); the policy switched | M | adventure (`market.rs`, `state/markets.rs`, `state/market.rs`, `manage.rs`, `legal.rs`), ai (`computer/`), battle (profiles) |
+| T90 | the client's town facts: `GameQuery::TownScreen` (§168.1, §168.2) and `TownCommand::Switch` (§168.3); protocol +1, replay format v40 | M | server, adventure (goldens' format lines), map-client |
+| T91a–f | E18's town tree (§169): T91a CT-1 `shared/`, T91b the part's tree, T91c the import's tables by edition, T91d the counts, T91e the view and the wire, T91f the appends, the proof and the docs | 2 S, 3 M, 1 L | per §169's table |
+| T92 | the audit of §175's criteria; increment 9 and E09 closed (the README's row, `BACKLOG.md`, the archive) | S | `shared/` |
+
+Each task's `cross-lane` consent is asked at its start (decision 317); a task past half a context
+stops at its seam (the user's directive at T86: a couple of small tasks or one bigger one a session).
+
+### 175. Increment 9's exit criteria (accepted at `TWN-Q52`, decision 331; E09's last)
+
+1. Every town has a name from the game's start (the map's, else drawn from its faction's list,
+   last on the setup stream), the same for every viewer and kept by the state; the wire always
+   carries it; MCL-Q67 answered and the client's pick retired.
+2. An RoE map's Conflux start as narrowed: Conflux added only to an empty set; TWN-SET-001 amended;
+   the rmg lane told.
+3. The build day is no engine rule: TWN-BLD-004 one build a day for every player; the capture's
+   clear by teams behind `TWN-QUIRK-42`'s flag (`faithful` the original's, `strict-fixed` keeps).
+4. The original computer's slips (`TWN-QUIRK-38`: the lot, the merchants' price, T-47, the gate's
+   100 points and no arrival) each behind AI-QUIRK-1's flag, each after its blind re-read; the
+   human's rules for every player in `strict-fixed`; the ai lane's policy at the rule's numbers.
+5. The town exchange for a computer above Easy behind `TWN-QUIRK-40`'s flag; `AI-STUB-36` liftable.
+6. The town screen's facts by a query (MCL-Q300, -Q303), `TownCommand::Switch` (MCL-Q304), a town's
+   hire closed after a purchase (MCL-Q308), `merged_visitor` (`AI-STUB-40` lifted), TWN-VEW-004
+   `verified`.
+7. E18's town tree (§169's seven criteria): no SoD count left in the town paths and their consumers
+   but the capacities and the port tables; every hash byte-equal for SoD; an 8th line, two lines of
+   one level and a 3-step chain proven on synthetic packs; CT-1 and CT-66 to CT-85 done or handed
+   on.
+8. Every new or amended rule with its sources and tests; the quirks entered (`TWN-QUIRK-37` to
+   `-42`); the stubs as §171 says; no silent gap.
+9. The gates: each task's scoped verify, CI green, the benches inside their gates, the goldens'
+   diffs hash, format or the named re-recordings only.
+10. The inbox: only the standing notes (the server's `TWN-STUB-13`, the client lane's API note);
+    every other lane told; E09 closed in the README and `BACKLOG.md`.
+
+### 176. Risks and open points
+
+- **Many `cross-lane` tasks in the adventure lane's crates:** merges in order, a second rehash when
+  both lanes move the game state hash; T88 and T89 each rehash every golden.
+- **The slips' blind re-reads may disagree** with the readings: a disagreement goes back to the
+  reading and, if it stands, to `OPEN-QUESTIONS.md` before the slip is built (`TWN-QUIRK-38` built
+  only for the confirmed slips).
+- **AI-QUIRK-1's widened scope** is the ai lane's ledger's; its entry gains the pointer when T89
+  builds.
+- **The tree's L (T91d)** may split at `TWN-STUB-30`'s seam.
+- Open: the Black Market's computer price and the Trading Post's computer lot (the adventure lane's
+  call); HotA's Cove names (E34's record gives its list).
