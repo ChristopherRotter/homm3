@@ -166,7 +166,8 @@ fn arb_value_mutation() -> impl Strategy<Value = Mutation> {
 
 /// What a client does with a message of its game: a snapshot replaces its view, the events and a
 /// reveal fold into it, a decision replaces its view's (E24 M8 T3a), facts its heroes' (E24 M8
-/// T3c); the rest leaves it.
+/// T3c), armies and details theirs (T3d, T3e1), a quest log its view's (E12 T17); the rest leaves
+/// it.
 pub(super) fn client(view: &mut Option<GameObservation>, message: &ServerMessage) {
     match (message, view.as_mut()) {
         (ServerMessage::GameSnapshot { observation, .. }, _) => *view = Some(observation.clone()),
@@ -182,6 +183,7 @@ pub(super) fn client(view: &mut Option<GameObservation>, message: &ServerMessage
         (ServerMessage::GameFacts { facts, .. }, Some(view)) => view.facts_told(facts),
         (ServerMessage::GameArmies { armies, .. }, Some(view)) => view.armies_told(armies),
         (ServerMessage::GameDetails { details, .. }, Some(view)) => view.details_told(details),
+        (ServerMessage::GameQuests { quests, .. }, Some(view)) => view.quests_told(quests),
         _ => {}
     }
 }

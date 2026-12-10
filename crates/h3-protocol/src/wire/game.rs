@@ -681,6 +681,12 @@ pub struct GameObservation {
     /// marks, never another team's; a marking visit's `AdventureEvent::ObeliskVisited` adds one.
     /// Its puzzle is `GameQuery::Puzzle`'s.
     pub obelisks: ObeliskCount,
+    /// The viewer's quest log (ADV-QST-011; v135, E12 T17): the quests still held that its heroes
+    /// visited, the Seer's Huts first then the Quest Guards in the map's order; an expired quest
+    /// stays, a completed one leaves. Its own, never another player's; told after a command by
+    /// `ServerMessage::GameQuests` when it changed (another player's completion removes a quest
+    /// from it with no event), so no event's fold touches it.
+    pub quests: Vec<QuestLogEntry>,
 }
 
 /// A player's count of the Obelisks (TWN-OBL-001, TWN-VEW-007; v125, E09 T81b1;
@@ -1439,6 +1445,100 @@ pub struct ResourceChange {
     pub resource: u16,
     /// How much of it, not 0.
     pub amount: i32,
+}
+
+/// A quest in the viewer's quest log (ADV-QST-011; v135, E12 T17; `h3_adventure::QuestLogEntry`):
+/// its object by type and anchor, with the quest's facts as the player's first visit told them.
+/// The quest's texts are the client's (by the object's type and anchor), not sent here.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct QuestLogEntry {
+    /// The Seer's Hut's or the Quest Guard's object type.
+    pub object_type: u16,
+    /// Its anchor.
+    pub anchor: Pos,
+    /// What the visiting hero must meet.
+    pub mission: QuestMission,
+    /// The last day on which the quest may be completed, counted from 1; none has no deadline. A
+    /// quest past it stays in the log.
+    pub deadline: Option<u32>,
+    /// A Seer's Hut's reward, a record of one part (ADV-QST-005); none for a reward of nothing and
+    /// for a Quest Guard.
+    pub reward: Option<Reward>,
+}
+
+/// A quest's mission as the quest log tells it (ADV-QST-011; v135, E12 T17;
+/// `h3_adventure::MissionView`): a defeat mission's target by what its player may know of it,
+/// never the game's hero id or object index.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum QuestMission {
+    /// 1: the hero's level at least this.
+    Level {
+        /// The level.
+        level: u32,
+    },
+    /// 2: the hero's primary skills as shown at least these.
+    Primary {
+        /// Attack, defense, power, knowledge.
+        primary: [u8; 4],
+    },
+    /// 3: a hero of this type defeated.
+    DefeatHero {
+        /// The hero type's handle; none when the map names no placed hero (a quest nothing
+        /// meets).
+        hero_type: Option<u16>,
+    },
+    /// 4: a wandering monster defeated.
+    DefeatMonster {
+        /// Its creature and anchor (the static map's); none when the map names none.
+        monster: Option<QuestMonster>,
+    },
+    /// 5: these artifacts held.
+    Artifacts {
+        /// The artifact types' handles.
+        artifacts: Vec<u16>,
+    },
+    /// 6: these creatures in the hero's army, each type's count at least the listed one.
+    Creatures {
+        /// The creatures and their counts.
+        creatures: Vec<CreatureCount>,
+    },
+    /// 7: the owner's resources at least these (the question's price).
+    Resources {
+        /// The amounts, by resource.
+        resources: Vec<Amount>,
+    },
+    /// 8: a hero of this type.
+    Hero {
+        /// The hero type's handle.
+        hero_type: u16,
+    },
+    /// 9: a hero of this player.
+    Player {
+        /// The player's id.
+        player: u8,
+    },
+}
+
+/// The wandering monster a quest's defeat mission names (v135, E12 T17): the static map's, a
+/// random monster's drawn creature, kept after it left the map.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct QuestMonster {
+    /// The creature's handle.
+    pub creature: u16,
+    /// The monster's anchor.
+    pub anchor: Pos,
+}
+
+/// A creature and a count of it, as a quest's creatures mission lists it (v135, E12 T17).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CreatureCount {
+    /// The creature's handle.
+    pub creature: u16,
+    /// How many, at least.
+    pub count: u32,
 }
 
 /// The first stack of guards as a question names it (E24 M8 T3b, v126; `h3_game::GuardsSeen`):

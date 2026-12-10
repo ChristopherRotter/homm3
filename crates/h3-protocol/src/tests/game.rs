@@ -10,7 +10,7 @@ use std::vec::Vec;
 
 use h3_adventure::{
     AdventureObservation, BoatView, ChoiceKind as EngineChoiceKind, GarrisonHeroView, GuardsView,
-    HeroView, Known as EngineKnown, KnownObject, MonsterView, ObjectView,
+    HeroView, Known as EngineKnown, KnownObject, MissionView, MonsterView, ObjectView,
     OfferKind as EngineOfferKind, OwnHeroView, StaticTile, TileMask, TileView,
 };
 use h3_battle::BattleSide;
@@ -1436,7 +1436,81 @@ fn inverse_game(
             visited: g.obelisks.visited,
             numbered: g.obelisks.numbered,
         },
+        quests: g.quests.iter().map(quest_back).collect(),
     }
+}
+
+/// A quest of the log back in the engine's (E12 T17, v135; ADV-QST-011).
+fn quest_back(q: &QuestLogEntry) -> h3_adventure::QuestLogEntry {
+    h3_adventure::QuestLogEntry {
+        object_type: Handle::from_raw(q.object_type),
+        anchor: pos_back(q.anchor),
+        mission: mission_back(&q.mission),
+        deadline: q.deadline,
+        reward: q.reward.as_ref().map(reward_back),
+    }
+}
+
+/// A quest's mission back in the engine's (E12 T17, v135).
+fn mission_back(m: &QuestMission) -> MissionView {
+    match m {
+        QuestMission::Level { level } => MissionView::Level(*level),
+        QuestMission::Primary { primary } => MissionView::Primary(*primary),
+        QuestMission::DefeatHero { hero_type } => {
+            MissionView::DefeatHero(hero_type.map(Handle::from_raw))
+        }
+        QuestMission::DefeatMonster { monster } => MissionView::DefeatMonster(
+            monster.map(|m| (Handle::from_raw(m.creature), pos_back(m.anchor))),
+        ),
+        QuestMission::Artifacts { artifacts } => {
+            MissionView::Artifacts(artifacts.iter().copied().map(Handle::from_raw).collect())
+        }
+        QuestMission::Creatures { creatures } => MissionView::Creatures(
+            (creatures.iter())
+                .map(|c| (Handle::from_raw(c.creature), c.count))
+                .collect(),
+        ),
+        QuestMission::Resources { resources } => MissionView::Resources(amounts_back(resources)),
+        QuestMission::Hero { hero_type } => MissionView::Hero(Handle::from_raw(*hero_type)),
+        QuestMission::Player { player } => MissionView::Player(PlayerId::new(*player)),
+    }
+}
+
+/// A quest log with every mission (E12 T17, v135; ADV-QST-011): both defeat missions with and
+/// without their target, a Seer's Hut's reward and none, a deadline and none.
+pub(super) fn every_quest() -> Vec<h3_adventure::QuestLogEntry> {
+    let p = h3_adventure::Pos::new;
+    let missions = [
+        MissionView::Level(12),
+        MissionView::Primary([5, 0, 3, u8::MAX]),
+        MissionView::DefeatHero(Some(Handle::from_raw(61))),
+        MissionView::DefeatHero(None),
+        MissionView::DefeatMonster(Some((Handle::from_raw(70), p(6, 2, 1)))),
+        MissionView::DefeatMonster(None),
+        MissionView::Artifacts(vec![Handle::from_raw(7), Handle::from_raw(128)]),
+        MissionView::Creatures(vec![(Handle::from_raw(13), 20), (Handle::from_raw(2), 1)]),
+        MissionView::Resources(price()),
+        MissionView::Hero(Handle::from_raw(8)),
+        MissionView::Player(PlayerId::new(5)),
+    ];
+    let reward = h3_adventure::RewardRecord {
+        hero: h3_heroes::HeroReward {
+            experience: 2000,
+            ..Default::default()
+        },
+        resources: vec![(Handle::from_raw(6), -500)],
+        creatures: stacks(1),
+    };
+    (missions.into_iter().zip(0u16..))
+        .map(|(mission, i)| h3_adventure::QuestLogEntry {
+            // Two object types' handles: a hut's, then a guard's.
+            object_type: Handle::from_raw(if i < 9 { 83 } else { 215 }),
+            anchor: p(i, 3, 0),
+            mission,
+            deadline: (i % 2 == 0).then_some(u32::from(i) + 28),
+            reward: (i % 3 == 0 && i < 9).then(|| reward.clone()),
+        })
+        .collect()
 }
 
 /// The wire's end reason back in the engine's (E10 T4, v92; the conditions' since v96).
@@ -2304,6 +2378,8 @@ pub(super) fn every_game_part(
             visited: 2,
             numbered: 5,
         },
+        // E12 T17 (v135): the viewer's quest log, every mission.
+        quests: every_quest(),
     }
 }
 

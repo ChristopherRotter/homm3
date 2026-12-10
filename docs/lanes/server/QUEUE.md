@@ -8,6 +8,18 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-10 (the adventure lane, E12 T17, `adventure/e12-t17`, `cross-lane` by E12 decision
+  50, the user's consent; **changed in your crate, for your review; nothing to build**): protocol
+  **v135**: the viewer's quest log (ADV-QST-011), `GameObservation::quests`
+  (`wire::game::QuestLogEntry`, `QuestMission`, `QuestMonster`, `CreatureCount`; a hut's reward the
+  v134 `Reward`), and `ServerMessage::GameQuests { n, quests }`, posted after a command's
+  `GameDetails` to each player whose log is not what it was last told (`Viewer::quests`, set by every
+  snapshot; `map::game::quests` from the adventure alone): another player's completion removes a
+  quest from a log with no event. The fold's `quests_told`; every branch in your tests
+  (`game.rs`, `game_fold.rs`, `game_session.rs`'s `a_players_quest_log_is_told_when_it_changes`,
+  `wire.rs`, `game_mutation.rs`, `game_bounds.rs`) and `h3-server`'s `tests/record.rs` (ignored).
+  The record format is not bumped. No golden map holds a quest before E12 T19.
+
 - 2026-12-09 (the adventure lane, E12 T15a, `adventure/e12-t15a`, `cross-lane` by E12 decision
   50, the user's consent at ADV-Q73; **changed in your crate, for your review; nothing to build**):
   protocol **v134**: `OfferKind::Quest { reward: Option<Reward>, price: Vec<Amount> }` (a Seer's

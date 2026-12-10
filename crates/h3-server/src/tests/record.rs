@@ -113,7 +113,9 @@ fn check(name: &str, replay: &Replay, game: u32, k: usize, text: &str) -> usize 
             | ServerMessage::GameDecision { .. }
             | ServerMessage::GameFacts { .. }
             | ServerMessage::GameArmies { .. }
-            | ServerMessage::GameDetails { .. } => {}
+            | ServerMessage::GameDetails { .. }
+            // E12 T17 (v135): the player's quest log when it changed.
+            | ServerMessage::GameQuests { .. } => {}
             // E16 M5 T16: an untimed game tells only that it waits for another's level-up.
             ServerMessage::GameClock { clock, .. } => assert_eq!(
                 (clock.turn, clock.battle, clock.level_up),

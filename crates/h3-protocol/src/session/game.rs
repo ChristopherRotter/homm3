@@ -211,7 +211,8 @@ use crate::codec;
 use crate::map;
 use crate::wire::game::{
     Decision, FactsTold, GameAnswer, GameClock, GameCommand, GameEvent, GameManifest,
-    GameObservation, GameQuery, GameRecordHeader, GameReject, HeroFacts, facts_changed,
+    GameObservation, GameQuery, GameRecordHeader, GameReject, HeroFacts, QuestLogEntry,
+    facts_changed,
 };
 use crate::wire::{ClientMessage, GoodbyeReason, Observation, Phase, Refusal, ServerMessage};
 pub use bounds::CommandBounds;
@@ -437,6 +438,9 @@ struct Viewer {
     /// `GameFacts` (E24 M6 T4b3a, GAM-TEM-003: [`map::game::met_facts`]); none without such a
     /// meeting, whose close ends them in the viewer's fold too.
     met: Option<(u16, HeroFacts)>,
+    /// Its quest log as it was last told it, by its snapshot or a `GameQuests` (E12 T17, v135;
+    /// ADV-QST-011): the log [`map::game::quests`] compares with after a command.
+    quests: Vec<QuestLogEntry>,
 }
 
 impl Viewer {
@@ -480,6 +484,7 @@ impl Viewer {
                 painter.texts.decision(&mut observation.decision);
             }
             self.decision.clone_from(&observation.decision);
+            self.quests.clone_from(&observation.quests);
             self.met = map::game::met_facts(state, rules, EngineViewer::Player(to));
             self.facts = (
                 FactsInputs::of(state, rules, to),
@@ -1070,6 +1075,7 @@ impl<'r> GameSession<'r> {
             decision: None,
             facts: (FactsInputs::default(), Vec::new()),
             met: None,
+            quests: Vec::new(),
         };
         let mut clock = clock::Timers::new(options.clock, state.players());
         clock.sync(&state, None);
@@ -1173,6 +1179,7 @@ impl<'r> GameSession<'r> {
         viewer.battle = own_battle(&self.state, player).map(BattleKey::of);
         viewer.explored = explored(&self.state, player);
         viewer.decision.clone_from(&observation.decision);
+        viewer.quests.clone_from(&observation.quests);
         viewer.met = map::game::met_facts(&self.state, self.rules, EngineViewer::Player(player));
         viewer.facts = (
             FactsInputs::of(&self.state, self.rules, player),
@@ -2440,8 +2447,9 @@ impl<'r> GameSession<'r> {
 
     /// Every viewer gets the command's events as it may see them, its battle's last view when the
     /// command ended it, what it newly sees when its explored tiles grew, its open decision when it
-    /// is not what it was last told (E24 M8 T3a) and a battle's snapshot when one opens for it;
-    /// then each player that may act its turn.
+    /// is not what it was last told (E24 M8 T3a), its own heroes' facts, armies and details that
+    /// changed (E24 M8 T3c to T3e1), its quest log when it is not what it was last told (E12 T17)
+    /// and a battle's snapshot when one opens for it; then each player that may act its turn.
     fn tell(&mut self, told: Told<'_>, out: &mut Vec<GameOutbound>) {
         let Told { events, ended, .. } = told;
         for (player, viewer) in players().zip(&mut self.viewers) {
@@ -2529,6 +2537,14 @@ impl<'r> GameSession<'r> {
             }
             if !details.is_empty() {
                 viewer.post(player, |n| ServerMessage::GameDetails { n, details }, out);
+            }
+            // Its quest log (E12 T17, v135; ADV-QST-011), after its own heroes' details: when it
+            // is not what it was last told, by anyone's command (another player's completion
+            // removes a quest from it with no event told to it).
+            let quests = map::game::quests(&self.state, self.rules, engine_viewer);
+            if quests != viewer.quests {
+                viewer.quests.clone_from(&quests);
+                viewer.post(player, |n| ServerMessage::GameQuests { n, quests }, out);
             }
             let open = own_battle(&self.state, player);
             let key = open.map(BattleKey::of);

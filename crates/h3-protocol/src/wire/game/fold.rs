@@ -18,7 +18,8 @@
 //! (`SRV-STUB-2`, a hero's movement points, by `MovementChanged`; `SRV-STUB-3`, a hero coming
 //! into sight, by `HeroSighted`, E24 M5 T11b) or the session tells it after a command (E24 M8 T3:
 //! the decision views, `SRV-STUB-5`, by `GameDecision`; an own hero's army, `-9`, by
-//! `GameArmies`; its details, `-7`, `-8` and `-6`'s own heroes' part, by `GameDetails`). A
+//! `GameArmies`; its details, `-7`, `-8` and `-6`'s own heroes' part, by `GameDetails`; its quest
+//! log, which no event changes, by `GameQuests`, E12 T17). A
 //! reveal's content comes after
 //! the events that a command told the viewer, when the command explored tiles for it
 //! ([`GameObservation::reveal`], E16 M5 T5c; `SRV-STUB-1` lifted): the tiles whose sight changed,
@@ -38,8 +39,8 @@ use super::{
     GameEvent, GameObservation, GameReveal, Garrison, GarrisonHero, GarrisonStack, Guards,
     HeroChange, HeroDetails, HeroInfo, HiredPart, Known, KnownObject, KnownPart, LevelUp, LostView,
     MapGarrison, MapHero, MeetingPart, Monster, Object, ObjectRef, OfferLevels, OwnMapHero,
-    Pictures, Pos, PrimarySkill, RevealedArea, RevealedView, SkillLevel, TavernHero, TavernPart,
-    Tile, TilePicture, Town, TownOwnerFacts,
+    Pictures, Pos, PrimarySkill, QuestLogEntry, RevealedArea, RevealedView, SkillLevel, TavernHero,
+    TavernPart, Tile, TilePicture, Town, TownOwnerFacts,
 };
 use crate::wire::WireU64;
 
@@ -1007,6 +1008,16 @@ impl GameObservation {
     /// choice's, a University's, a hire's, a market's, an Altar's, a Hill Fort's).
     pub fn decision_told(&mut self, decision: Option<&Decision>) {
         self.decision = decision.cloned();
+    }
+
+    /// Takes the viewer's quest log as the session told it (`ServerMessage::GameQuests`, E12 T17,
+    /// v135; ADV-QST-011): after the events and the reveal of the command that changed it, it
+    /// replaces the view's whole. No event's fold touches the log (`QuestShown` and
+    /// `QuestCompleted` fold to nothing): another player's completion removes a quest from it with
+    /// no event told to the viewer.
+    pub fn quests_told(&mut self, quests: &[QuestLogEntry]) {
+        self.quests.clear();
+        self.quests.extend_from_slice(quests);
     }
 
     /// Takes the viewer's own heroes' facts as the session told them (`ServerMessage::GameFacts`,

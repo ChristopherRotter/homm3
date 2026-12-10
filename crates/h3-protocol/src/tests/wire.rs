@@ -1113,6 +1113,19 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 },
             }],
         },
+        // E12 T17 (v135): a player's quest log, every mission (`every_quest`), and an empty one.
+        ServerMessage::GameQuests {
+            n: 16,
+            quests: map::game::observation(&super::game::every_game_part(
+                None,
+                h3_game::MonthKind::Normal,
+            ))
+            .quests,
+        },
+        ServerMessage::GameQuests {
+            n: 17,
+            quests: vec![],
+        },
         // E16 M5 T16 (v58): a player's clock.
         ServerMessage::GameClock {
             n: 7,

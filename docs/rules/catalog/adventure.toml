@@ -5155,6 +5155,25 @@ numeric  = "integer"
   note       = "Census (survey E12-objects.md section 1.3): 38 defeat-a-monster missions on the shipped maps, every identifier found, 24 naming a random monster; no defeat-a-hero mission. Open for E12 T19's import: a prisoner's identifier (h3_map's HeroBody is a hero's, a Prison's or a random hero's, its identifier the one quests refer to; the original seeks every hero record) is refused at the build as no placed hero; none shipped. Regression tests: crates/h3-adventure/src/state/tests/quests.rs (a_defeat_mission_names_a_hero_or_a_monster_on_the_map_or_nothing, a_quest_s_mission_is_one_the_original_reads_with_no_duplicate)."
 
 [[rule]]
+id       = "ADV-QST-011"
+title    = "The quest log and the quest objects' views"
+context  = "adventure"
+status   = "implemented"
+summary  = "A player's quest log (E12 T17; E12's increment 2 design note section 29; `AdventureState::quest_log`, `h3_game::GameObservation::quests`): every Seer's Hut and Quest Guard of the static map whose quest is still held (ADV-QST-001) and whose visited bit the player has set (its own heroes' visits, per player, not per team), the huts first, then the guards, each in object order, by its object's type and anchor with the quest's facts: the mission (`MissionView`: a defeat-a-hero mission's target by its hero type, never the game's hero id; a defeat-a-monster mission's by the static map's creature and anchor, never the object index, kept after the monster left the map; none for either when the identifier named nothing, ADV-QST-009), the deadline and a hut's reward (ADV-QST-005's record of one part). There is no deadline test: an expired quest stays. A completed quest leaves the log of every player that visited it, though only its completer is told (the original's). The facts are those its first visit's proposal told, so the log tells nothing new. The objects' views show a hut's and a guard's type (a guard while it stands) and nothing of the quest: no visited mark, no owner, no guards. Another player's visited bits and the defeat records (ADV-QST-008) are in no view (`docs/06-security.md`, the adventure map). The session tells the log after a command whenever it is not what the player was last told (protocol v135, `GameQuests`)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E12-objects.md section 1.2, 'The log'): quest_log_open 0x52E430 lists the Seer's Huts (game +0x1FBD4) then the Quest Guards (+0x1FBE4) whose record holds a quest, whose visited bit for the colour is set and whose type has its log text; no deadline test; a completed one is gone (the pointer cleared). The items' texts (quest_log_item_text 0x52E270) are the client's, not read"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E12 decisions 46, 50 (ADV-Q73); E12's increment 2 design note sections 29, 32; the user at T17 (2026-12-10): the session tells the log after a command when it changed"
+  confidence = "high"
+  note       = "A hero mission's target by type and a monster mission's by creature and anchor are the agent's calls of section 29: what the original's log text names, without the engine's ids. Regression tests: crates/h3-adventure/src/state/tests/quest_log.rs (the_log_holds_the_player_s_visited_quests_still_held_huts_first_in_the_map_s_order, the_log_tells_each_mission_a_defeat_s_target_by_its_type_or_its_creature_and_anchor, a_quest_object_s_view_shows_its_type_and_nothing_of_its_quest, the property no_view_tells_another_player_s_visits_or_the_records); crates/h3-game/src/tests/quest_log.rs (the_log_shows_the_viewer_s_visited_quests_until_anyone_completes_them); h3-protocol's mapping and the session's GameQuests"
+
+[[rule]]
 id       = "ADV-SPL-001"
 title    = "The spells cast on the adventure map, their mastery and cost"
 context  = "adventure"

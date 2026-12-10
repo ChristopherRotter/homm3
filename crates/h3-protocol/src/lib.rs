@@ -525,7 +525,11 @@ pub mod wire;
 /// `OfferKind::Quest` (a Seer's Hut's reward record, `wire::game::Reward`, and a resources
 /// mission's price), `AdventureEvent::QuestShown` (`wire::game::QuestText`) and `QuestCompleted`,
 /// the hero's owner's alone; their texts are the client's.
-pub const PROTOCOL_VERSION: u32 = 134;
+/// v135 (E12 T17, the adventure lane, `cross-lane`): the viewer's quest log (ADV-QST-011),
+/// `GameObservation::quests` (`wire::game::QuestLogEntry`), told after a command by
+/// `ServerMessage::GameQuests` whenever it is not what the player was last told (another player's
+/// completion removes a quest from it with no event); its own, never another player's.
+pub const PROTOCOL_VERSION: u32 = 135;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

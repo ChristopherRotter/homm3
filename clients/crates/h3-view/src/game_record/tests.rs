@@ -475,6 +475,7 @@ fn game_snapshot(n: u32, battle: Option<Observation>) -> ServerMessage {
             },
             score: None,
             obelisks: ObeliskCount::default(),
+            quests: Vec::new(),
         },
     }
 }
