@@ -2805,7 +2805,8 @@ half.
 
 **Trace T-B** (E31 T5h, `--trace b`; design §1 and §2's experiment X1): T-A's map with a Grail
 at (3, 10) and Obelisks at (4, 5) and (30, 2) (`experiments/specs/E31-trace-b.toml`) at Expert
-for five days, `target/e31-t5h/`. `run` checks the difficulty and the Grail's place in memory
+for seven days (five until the pieces' covered tiles, E31 T5h: the engine's Grail building then
+stands on day 6), `target/e31-t5h/`. `run` checks the difficulty and the Grail's place in memory
 (`h3mem.Mem.grail`, game +0x1F690: (3, 10, 0), present) and makes the same setup writes as T-A
 (Tan's heroes' primary skills and spell points, the chests' words). Four more hooks log the
 Grail: `puzzle 4298FE <colour> <seed before> <seed after> <seed set> <target> <visited>
@@ -2834,7 +2835,7 @@ at the new game: a seed-dependent row) is 2 (`hero_max_land_movement` 0x4E4990 a
 the engine does not yet (ADV-MOV-001), so T-B parts on day 1. `--no-ai-bonus` (a diagnostic,
 as `--no-grail-cost`) makes the test's `jle` at 0x4E4B85 a `jmp` before the first computer turn
 (Tan's turn start sets the points again), and `diff --diagnostic` compares that run after the
-first. A run takes about a minute and a half.
+first. A run takes about a minute (seven days, E31 T5h).
 
 ```
 python3 capture/h3trace.py run [--trace a|b|c] [--engine ../target/e31-t2k/engine/trace.jsonl] [--out ../target/e31-t2k/original/seed1a] [--seed 1] [--no-grail-cost] [--no-ai-bonus] [--noise ../target/e31-t2k/engine/trace.jsonl]
@@ -2842,7 +2843,7 @@ python3 capture/h3trace.py parse <ai.log> [--out trace.json]
 python3 capture/h3trace.py diff ../target/e31-t2k/original/seed1a/trace.json ../target/e31-t2k/engine/trace.jsonl --other ../target/e31-t2k/original/seed1b/trace.json [--diagnostic <trace.json>] [--notes notes.json]
 cargo run --release -p h3-cli -- ai trace --map experiments/out/E31-trace-a.h3m --days 7 --difficulty 1 --out target/e31-t2k/engine/trace.jsonl   # from the repository's root
 cargo run --release -p h3-cli -- ai trace --map experiments/out/E31-trace-c.h3m --days 7 --difficulty 2 --out target/e31-t3g/engine/trace.jsonl
-cargo build --release -p h3-cli && target/release/h3 ai trace --map experiments/out/E31-trace-b.h3m --days 5 --difficulty 3 --out target/e31-t5h/engine/trace.jsonl
+cargo build --release -p h3-cli && target/release/h3 ai trace --map experiments/out/E31-trace-b.h3m --days 7 --difficulty 3 --out target/e31-t5h/engine/trace.jsonl
 python3 capture/h3trace.py run --trace b --engine ../target/e31-t5h/engine/trace.jsonl --noise ../target/e31-t5h/engine/trace.jsonl --seed 1 --out ../target/e31-t5h/original/seed1   # and --seed 2 into seed2, --no-ai-bonus into seed1-nobonus
 python3 capture/h3trace.py diff ../target/e31-t5h/original/seed1/trace.json ../target/e31-t5h/engine/trace.jsonl --other ../target/e31-t5h/original/seed2/trace.json --diagnostic ../target/e31-t5h/original/seed1-nobonus/trace.json --out ../target/e31-t5h/diff.md
 ```

@@ -11,7 +11,7 @@ are compared.
                 [--seed <n>] [--no-grail-cost] [--no-ai-bonus] [--noise <jsonl>]
                             the original's run of trace `--trace` (TRACES: a, the default, T-A at
                             Normal for 7 days into target/e31-t2k; c, T-C at Hard for 7 days into
-                            target/e31-t3g; b, T-B at Expert for 5 days into target/e31-t5h, the
+                            target/e31-t3g; b, T-B at Expert for 7 days into target/e31-t5h, the
                             Grail's place checked in memory): the map (default experiments/out/E31-trace-<t>.h3m,
                             compiled from experiments/specs/E31-trace-<t>.toml when missing) in hot
                             seat at the trace's difficulty, the starting bonuses Gold; since E31
@@ -85,11 +85,12 @@ TRACES = {
           "map": ROOT / "experiments" / "out" / "E31-trace-c.h3m",
           "spec": ROOT / "experiments" / "specs" / "E31-trace-c.toml",
           "target": ROOT / "target" / "e31-t3g", "difficulty": "hard", "days": 7},
-    # E31 T5h: T-A's map at Expert with a Grail (its place checked in memory) and two Obelisks.
+    # E31 T5h: T-A's map at Expert with a Grail (its place checked in memory) and two Obelisks;
+    # seven days since the pieces' covered tiles (the engine's Grail building stands on day 6).
     "b": {"name": "T-B", "task": "E31 T5h",
           "map": ROOT / "experiments" / "out" / "E31-trace-b.h3m",
           "spec": ROOT / "experiments" / "specs" / "E31-trace-b.toml",
-          "target": ROOT / "target" / "e31-t5h", "difficulty": "expert", "days": 5,
+          "target": ROOT / "target" / "e31-t5h", "difficulty": "expert", "days": 7,
           "grail": [3, 10, 0]},
 }
 HUMANS = ["Red", "Blue"]
