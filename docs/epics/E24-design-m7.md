@@ -2221,3 +2221,61 @@ number of its timeline), no `drawn = false` of T6a left; the town's other 50 seq
   the holding area mapped onto `Transform`); the description boxes already show in play (the
   model's; `MCL-STUB-7` narrowed), the two windows keep their notice. `town-frames --engine` refuses
   the Transformer's end without the facts after it until T6a4.
+
+### 7.40 The town-only windows in play (M7 T6a4, 2026-12-10)
+
+Taken whole by the user (offered cut at the Blacksmith against the Transformer). Both windows are
+hosted on the town screen in play; the description boxes were already the model's (T6a3).
+
+- **The Blacksmith** (`h3_map_view::town::played::smith`): its facts from the view and the
+  ruleset: the machine the building sells (`smith::machine`, as the replay's), Buy enabled when
+  the visitor's details are the viewer's, it holds no such machine (worn or in its backpack: the
+  engine's `HasWarMachine`) and the treasury pays its price (`CannotPay`); the machine's standing
+  group decoded by the client. Buy sends `TownCommand::BuyWarMachine` (the building's index in the
+  faction's record, `played::build_index`) through the session; the facts after it the view's,
+  kept until the purchase's box closes, when the town's resource bar is drawn again (0x5D394F, as
+  the replay's host). *Provisional*: Buy's test duplicated from the engine's on the view, as the
+  book's offer (T5d1); an ally's visitor at an own town (never the engine's window hero, E10
+  decision 24) not separated.
+- **The Skeleton Transformer** (`played::transformer`: the targets the town part's parameters,
+  numbered by the battle's tables; the replay's `Engine::transformer` now calls it): its creature
+  type's dialog laid out from the view as the creature dialog (`town_play::Bars::child`).
+- **The holding area mapped onto `Transform`** (`h3_map_view::town::transformer::Transformer::work`):
+  the dialog keeps, per stack, the given slots its creatures came from (a bit each: a merge joins
+  them, a swap exchanges them, Move all and Cancel carry them with the stack) and, per given slot,
+  how often its creatures became their target (Convert counts each holding stack whose target
+  differs; a dragon converted twice is a Bone Dragon, then a Skeleton). At Cancel's click, when
+  the given army changed, the model asks the host for the work (`Ask::Transform { bar, steps }`,
+  before it plays the click): the engine's commands on the given army, in order:
+  1. each given slot transformed in place as often as its creatures were (`Step::Transform`: the
+     engine's one-stack `TownCommand::Transform`, `TownArmy::Visitor` or `Garrison` by the bar);
+  2. each stack after Cancel gathered at one of its given slots (its own slot after Cancel where
+     that is one, else the first) by `Step::Move` of the others onto it (one creature: a merge);
+  3. each stack moved to its slot after Cancel, in slot order: `Step::Move` (the army's
+     `ArmyCommand::Move`) into an empty slot or swapped with another creature's, `Step::Split`
+     (`ArmyCommand::Split`, the target left with the stack's count) exchanging two stacks of one
+     creature, which a move would merge.
+  The host (`town_play::Bars::transform`) sends them through the session in order (the first
+  refusal told, the rest dropped) and gives the facts after them from the view; the model takes
+  them at the dialog's end as before (`take_after`). No command when the given army ends as it
+  was opened (the model takes no facts then). **The original's army is always reachable** (no
+  question opened): the total stack count never grows, so Cancel always finds room; a stack's
+  most (`max_stack_count` 1 000 000) bounds no merge a town's armies make; an ally's visitor's own
+  army is the engine's to transform (`Access::Visit`). *Provisional* (M7's review list): the work
+  sent at Cancel (the original converts at Convert; the holding army is no state of the game, so
+  nothing else sees the difference) and the commands' order.
+- **The replay** (`town-frames`): its host sends the same commands to its engine game; with
+  `--engine` the facts after them are play's (else the kept live part's). `transformer`,
+  `transformer-all` and `transformer-garrison` with `--engine`: 26, 18 and 14 screens exact (the
+  engine's army after the work the original's). The Blacksmith's four sequences cannot be compared
+  so: their visitor carries the game's random starting army (no `map_army`), which no engine's map
+  holds (the lower bar differs from the opening on).
+- **Played:** `map/games/town-smith.window.txt` (`castle-smith`: the dialog, the machine's held
+  description, Buy, the purchase's box, 17 500 gold on the resource bar at its close, the dialog
+  again with Buy disabled, Cancel, the Silo's box; 42 of 42 frames read back exact, 43 of 43
+  changes the headless loop's) and `town-transformer.window.txt` (`necropolis-transformer`: the
+  recorded `transformer`'s work, the dragon's type held, Convert, Cancel through the session
+  (`Transform` of slot 3, `Move` 3 to 0); again the two Pikemen exchanged, Cancel (`Split` 4 to 3,
+  5); 41 of 41, 43 of 43). `MCL-STUB-7` narrowed: the town screen's notices left are M6's windows
+  (the market, the Tavern, the Shipyard, the University), the Thieves' Guild (T6b) and an Inferno's
+  Castle Gate.

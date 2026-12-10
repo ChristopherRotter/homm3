@@ -169,7 +169,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   visited once, the Vortex) during the staging, so the recorded opening shows none; place it on
   the entrance from the map's start (`at`, no `walk`). A `garrison_hero` is the harness's write:
   an engine's map holds none, so `town-frames --engine` cannot give `castle-heroes`' facts; nor
-  a garrison hero that walked in during the staging (`enter`, T3b1: `castle-pair`'s).
+  a garrison hero that walked in during the staging (`enter`, T3b1: `castle-pair`'s), nor a hero
+  without `map_army` (the game's random starting army: the Blacksmith's four sequences, T6a4).
 - **A dialog's colours, hover and boxes are what the screens show, not what its code sends**
   (E24 M7 T6a3, design-m7 §7.39): the Blacksmith's constructor sends 0x200/0xD to every item, but
   only its background takes the viewer's colours (the backdrop, the status bar and the buttons

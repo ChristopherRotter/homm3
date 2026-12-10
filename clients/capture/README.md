@@ -2246,7 +2246,11 @@ holds one frame, so it never shows a step). A situation whose town a visitor ent
 holds no building whose visit shows a box then (the Hall of Valhalla's, the Stables'): the box
 takes the first click. Ours draws them since T6a3 (design §7.39): the Blacksmith's facts and purchase
 the engine's, the Transformer's targets the engine's and its facts after Cancel the kept live
-part's, its held creature type's dialog M6's (`drawn = false` none of them).
+part's, its held creature type's dialog M6's (`drawn = false` none of them). Since T6a4 (design
+§7.40) the Transformer's Cancel asks the replay's host for its work (the engine's `Transform`, army
+moves and splits, sent to its engine game): with `--engine` the facts after it are play's
+(`played_town_sequences`: the three `transformer*` exact). The Blacksmith's four cannot be compared
+so: their visitor carries the game's random starting army.
 
 Since E24 M7 T3a2 (`docs/epics/E24-design-m7.md` §7.21) a sequence's `visit` lists the boxes of
 the visit of the town's buildings ours shows at the opening (`kind` `vortex`, `stables`, `attack`,
