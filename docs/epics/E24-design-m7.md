@@ -2520,3 +2520,71 @@ held against the own column's held hero screen and creature dialog).
 - *Provisional* (M7's review list): no fade at the window's opening or close (none recorded); no
   button sample (no map dialog plays one); a fact the view does not hold (a player, a hero type's
   portrait, the own hero or creature) closes the window or its press, told in play's report.
+
+### 7.45 The town events' boxes read (M7 T6c1, 2026-12-10)
+
+T6c written in full at its start (T6c1 read, T6c2 recorded, T6c3 drawn, T6c4 in play; the queue);
+T6c1 and T6c2 taken for one session by the user. Read whole: `apply_timed_event` 0x4CD710 again
+(its box), `town_events_apply` 0x5BFEB0's messages, `town_event_buildings_message` 0x5C0220,
+`town_event_creatures_message` 0x5C0400; `message_box_picture` 0x4F4EB0's case for the types 22
+to 30 (0x4F4F12); the callers of `map_timed_events` 0x4CD910 and `town_timed_events` 0x4CDA10.
+The texts: GENRLTXT 142 (" and "), 587 ("%s has built a %s."), 588 ("%d additional %s available
+to recruit in %s").
+
+- **When** (the rule's, E09 survey `E09-construction.md` §8.2): at a player's turn start right
+  after the map's timed events (`player_turn_start`, 0x4CC838 then 0x4CC83F: a human's over the
+  hot seat's cover, before the start's redraw, as the map's boxes, design §5.31), and on a new
+  game's first day in `game_main` after the first `newday.wav` (0x4EFE70, 0x4EFE7B: before
+  `turn_timer_start`, so outside the turn's clock). Each fired record of the map's one list in
+  order (the towns in the map's object order, each town's events in its file order) gives
+  **`apply_timed_event`'s box, then `town_events_apply`'s**; every box only to a human here (the
+  player record's two flags, `player_is_human_both` 0x4BAD80) who owns the town, so a computer's
+  events show nothing.
+- **The message's box** (`apply_timed_event`, the map's timed events' own): per resource 0 to 6
+  the amount added, the player's set to 0 when below; the picture's amount the change made (a
+  loss at most what was held, so none when the player held none: MCL-Q86's floor is there), a loss
+  written as its amount − 100 000 (the caption the amount with its sign, `finds::amount`), a
+  picture only for a change not 0, in resource order. Then for a human here the resource bar drawn
+  with the new amounts (`resource_bar_update(1, 1)`) and `message_box_pictures` (style 1, OK,
+  centred, no timeout) with the event's message (none: the empty text) and those pictures, eight
+  a box (never more than seven). **A box always:** `message_box_pictures` shows one with no
+  picture, and nothing tests the text, so an event with neither a message nor a change shows an
+  empty box (to be seen in T6c2's recording; the map's events' box keeps none for it,
+  *provisional*, `paint::event_told`).
+- **The buildings' box** (`town_events_apply` with 0x5C0220): each building the event builds, in
+  id order, first through `town_build_effects` with the visit (so the garrison hero's and then the
+  visitor's visit boxes of a building just built show there, before its box: the Stables'
+  GENRLTXT 581, the Mana Vortex's 580, the once-per-hero buildings' 582 to 586, `town::visit`'s;
+  the Academy's experience may level a hero up; the Grail's or an upgrade's victory test runs
+  too), then as the picture (22 + faction, building) into a list; at the eighth picture the box
+  for those eight, and after the loop for the rest. The box's text: GENRLTXT 587 with the town's
+  name (its record's +0xC8) and the buildings' names (`town_building_name`: the town's faction's)
+  joined by ", " with " and " (GENRLTXT 142) before the last, a name alone without either; the
+  pictures `HALL<faction>.def` (`town_hall_icon_defs` 0x67F578) frame the building, its caption
+  the name (`message_box_picture`'s types 22 to 30). An event that builds nothing (all standing,
+  none of the faction's, a Shipyard without its spot) shows no buildings' box.
+- **The creatures' box** (0x5C0400): per level 1 to 7 with a count whose dwelling stands (the
+  upgraded one first, as the rule adds them), the picture (21, the creature: the upgraded one where
+  its dwelling stood, else the plain one; the count in its high word) into the same list, emptied
+  by the buildings' boxes; the box at the end (eight never reached). Its text: GENRLTXT 588 with
+  the **first** creature's count, the names and the town's name; the names the first's name alone
+  (the creature's singular for a count of 1, else its plural), each later one ", " (" and " before
+  the last), its count and a space ("%d "), its name, so "5 additional Pikemen, 1 Archer and 3
+  Griffins available to recruit in …" reads count-name for each. The picture `twcrport.def` frame
+  creature + 2, its caption the count and the name (`count_name_format`, the type 21's). A level
+  whose creatures are lost (no dwelling) has no picture; none added, no box.
+- **Order per fired event:** the message's box, the buildings' boxes (with the visits' boxes
+  between the builds), the creatures' box; then the next event. The town's map picture (a first
+  fort level, a Capitol) is redrawn on the map's object when built (`object_template_redraw`),
+  the screen only at the start's redraw after every box (design §5.31): under a hot seat's cover
+  nothing of it shows before.
+- **The engine's events** (for T6c4): `TownEventFired { player, town, event, text }` after the
+  event's `ResourceGained` and `ResourceLost` (the amounts actually given and taken: the
+  original's pictures), then each `TownBuilt { event: Some(_) }` with its views and its heroes'
+  visits (TWN-STB-001, TWN-ONC-001, TWN-GLD-005: their own events, as a hero's entry's), then the
+  creatures' views (TWN-VEW-004): every box's facts are told, the creatures' counts as the event's
+  (not the dwellings' totals), which the view takes from the map's event or the changes of the
+  dwellings' counts (T6c4 decides with the recordings).
+- **For the lane** (its inbox): MCL-Q86's floor read (the box shows the change made, none at 0);
+  a map's timed event with neither text nor resources shows an empty box too (`paint::event_told`
+  keeps none, *provisional*); both await T6c2's recording of a town event's box (the same code).
