@@ -260,7 +260,10 @@ ally's stack, `cross-lane`, MCL-Q212 to Q215)), T4b4 the meeting in play, **done
   opens, `GameQuery::Book`, protocol v135; GAM-SPL-002); T5c the book on the map, cut in two by
   the user at its start (2026-12-10): T5c1 drawn with its boxes and the right button's, recorded
   and compared, **done** 2026-12-10 (thirty-two recordings exact; a damage spell's damage the
-  engine's, `BookSpell::damage`, protocol v138, `cross-lane`; design §6.21), T5c2 in play through the `Host` seam; T5d the
+  engine's, `BookSpell::damage`, protocol v138, `cross-lane`; design §6.21), T5c2 in play through the `Host` seam,
+  **done** 2026-12-10 (taken whole; the cast button and C and the hero screen's Spell Book, one
+  memory per session, a cast closed and reported, `MCL-STUB-107`, `-108`; design §6.22,
+  `book.window.txt`): **T5c done**; T5d the
   casts without a target; T5e the casts with a target and Town Portal's town list; T5f the book
   and the casts in play); T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
