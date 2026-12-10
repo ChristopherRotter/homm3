@@ -2933,7 +2933,8 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   drop; one battle ended by the simulation; 83 328 computer turns (T5g's count). Island King
   (faithful, Expert) plays to day 28. Its turn times are not comparable: the scoped verify ran on
   the same two CPUs beside it (mean 152 ms; T5i's sweep measures them).
-- **Verify** (`--scope ai`, the original data's step by hand in release): every step passes but
+- **Verify** (`--scope ai`; the original data's step replaced by the sweep, as at T5g: its
+  release run by hand was cut by the VM's restart after 45 minutes): every step passes but
   `check-lane` (`cross-lane` by design; `--cross-lane` passes), coverage (51 regions, all
   `master`'s own: `facts.rs`, `setup.rs` 953, as at T5f2 and T5g) and the bench:
   `legal-towns-36` (the adventure lane's) +2.08 %, of which `master` at the base +1.94 % (its own
