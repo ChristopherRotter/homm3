@@ -9,7 +9,9 @@
 //! the caller's), the exchanges (`super::meeting`) and the level-up's choice ([`level_up`],
 //! CPU-SKL-004).
 
-use h3_adventure::{Choice, ChoiceKind, HeroOnMap, ObjectTypeId, Offer, OfferKind, Pos};
+use h3_adventure::{
+    Choice, ChoiceKind, HeroOnMap, ObjectKind, ObjectTypeId, Offer, OfferKind, Pos,
+};
 use h3_contracts::{HeroId, PlayerId};
 use h3_heroes::{HeroDetails, PrimarySkill};
 
@@ -186,9 +188,19 @@ fn offered(asking: Asking<'_, '_>, offer: &Offer) -> Consent {
             let index = pos.and_then(|pos| state.adventure().tile_index(pos));
             super::shop::question(asked, offer, index)
         }
+        // rule: CPU-ANS-005
+        // A Quest Guard's question, its check passed: the computer's branch completes at once,
+        // weighing no price (`quest_guard_visit` 0x572B60 at 0x572D2A; E12 T18a).
+        OfferKind::Quest { .. }
+            if (rules.adventure().object_type(offer.object_type))
+                .is_some_and(|ty| matches!(ty.kind, ObjectKind::QuestGuard)) =>
+        {
+            true
+        }
         // stub: ADV-STUB-25
-        // E12 T15a: a quest's question is declined until E12 T18 ports the computer's answer
-        // (E12's increment 2 design note §27; no imported map types a Seer's Hut before T19).
+        // E12 T15a: a Seer's Hut's question is declined until E12 T18b ports the computer's
+        // answer (E12's increment 2 design note §27; no imported map types a Seer's Hut before
+        // T19).
         OfferKind::Quest { .. } => false,
     };
     if yes {

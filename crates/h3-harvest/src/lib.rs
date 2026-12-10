@@ -85,9 +85,9 @@ pub struct Inputs {
     pub artifact_tables: artifacts::Tables,
     /// The map generator's tables of both archives (E14 T2b).
     pub rmg: rmg::Tables,
-    /// The width and height of every puzzle piece's picture (`puz*.pcx`) by lower-case name, in
-    /// the game's search order, the first archive holding a name winning (E09 T77a).
-    pub puzzle_pictures: BTreeMap<String, [u16; 2]>,
+    /// Every puzzle piece's picture (`puz*.pcx`: its size, E09 T77a, and its pixels, E31 T5h) by
+    /// lower-case name, in the game's search order, the first archive holding a name winning.
+    pub puzzle_pictures: BTreeMap<String, towns::PuzzlePicture>,
 }
 
 impl Inputs {
@@ -150,7 +150,8 @@ impl Inputs {
                 .ok_or_else(|| format!("{archive}: no {name}"))?;
             TextTable::parse(&bytes).map_err(|e| format!("{archive}/{name}: {e}"))
         };
-        // The puzzle pieces' pictures' sizes (E09 T77a), as the masks below.
+        // The puzzle pieces' pictures (E09 T77a; their pixels since E31 T5h), as the masks
+        // below.
         let mut puzzle_pictures = BTreeMap::new();
         for (data, archive) in [(&sod, "H3bitmap.lod"), (&ab, "H3ab_bmp.lod")] {
             let lod = LodArchive::parse(data).map_err(|e| format!("{archive}: {e}"))?;
@@ -163,9 +164,9 @@ impl Inputs {
                     let bytes = lod
                         .read(entry)
                         .map_err(|e| format!("{archive}/{}: {e}", entry.name))?;
-                    let size = towns::picture_size(&bytes)
+                    let picture = towns::puzzle_picture(&bytes)
                         .map_err(|e| format!("{archive}/{}: {e}", entry.name))?;
-                    puzzle_pictures.insert(name, size);
+                    puzzle_pictures.insert(name, picture);
                 }
             }
         }
@@ -209,6 +210,7 @@ impl Inputs {
                 special: table(&sod, "H3bitmap.lod", "BldgSpec.txt")?,
                 dwellings: table(&sod, "H3bitmap.lod", "Dwelling.txt")?,
                 costs: table(&sod, "H3bitmap.lod", "Building.txt")?,
+                names: table(&sod, "H3bitmap.lod", "TownName.txt")?,
             },
             hero_tables: heroes::Tables {
                 classes: table(&sod, "H3bitmap.lod", "HCTRAITS.TXT")?,

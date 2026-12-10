@@ -129,6 +129,7 @@ impl AdventureState {
         heroes: &[Arc<HeroDetails>],
         player: PlayerId,
     ) {
+        let computer = self.computer_points(core, part, player);
         let points: Vec<(usize, u32)> = self
             .town_heroes()
             .iter()
@@ -137,7 +138,8 @@ impl AdventureState {
             .map(|(at, (_, hero))| {
                 let week = self.visit_marks(hero.id).week_land_points(part);
                 let details = details_of(heroes, hero.id);
-                (at, hero, day_points(core, part, details, &hero.army, week))
+                let points = day_points(core, part, details, &hero.army, (week, computer));
+                (at, hero, points)
             })
             .filter(|&(_, hero, points)| hero.movement != points || hero.max_movement != points)
             .map(|(at, _, points)| (at, points))

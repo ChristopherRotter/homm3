@@ -6,7 +6,8 @@
 //! (an ally's with E10's teams: `h3_adventure::allied` is the player alone). In the original's
 //! order:
 //!
-//! 1. the Grail carried to a town that may build its building (`AI-STUB-32`, E09 increment 8);
+//! 1. the Grail the visitor carries to a town that may build its building ([`grail`],
+//!    CPU-TWN-025, since E31 T5h: the human's `TownCommand::Build`, free and on any day);
 //! 2. in an own town the victory town's hold (`ai_victory_town_hold` 0x525200, [`hold`],
 //!    CPU-TWN-024, since E31 T5b: its points set to 0, the exchange with the upper bar and the
 //!    formation, the garrison's merge and its emptying), then with points left (+0x4D, the turn's
@@ -135,8 +136,11 @@ enum After {
 /// Where a [`Visit`] stands.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Stage {
-    /// Its start: the town's owner and the points.
+    /// Its start: the Grail carried (CPU-TWN-025).
     Start,
+    /// The Grail's building built or not: the town's owner and the points, a stage of its own as
+    /// the exchange reads the hero's morale after the build (a Colossus raises it, TWN-GRB-002).
+    Owner,
     /// The exchange with the upper bar (CPU-ARM-009): the hold's, or the recruits'.
     Exchange(Exchange),
     /// The formation after it (CPU-ARM-007).
@@ -212,7 +216,11 @@ impl Visit {
         let errands = own && self.moves;
         self.stage = match core::mem::replace(&mut self.stage, Stage::Over) {
             Stage::Start => {
-                // stub: AI-STUB-32
+                let built = grail(ctx, (self.hero, town), record);
+                queue.extend(built.map(|building| Step::Build(town, building)));
+                Stage::Owner
+            }
+            Stage::Owner => {
                 if self.held || errands {
                     Stage::Exchange(self.exchange(ctx))
                 } else {
@@ -545,7 +553,8 @@ impl Visit {
 
     /// The visit as the encoding writes it: the hero and the town (u16 each), the points flag and
     /// the hold's (u8 each, E31 T5b), then the stage (u8: the variants' order from 0, the hold's
-    /// merge and emptying 20 and 21 after the end's 19) and its fields: an exchange
+    /// merge and emptying 20 and 21 after the end's 19, the owner's test after the Grail 22, E31
+    /// T5h) and its fields: an exchange
     /// (`Exchange::encode`), a formation (`Formation::encode`), a run (`Run::encode`), a purchase
     /// (its building u8, its cost: its length u32 and each i32, what follows it u8: a smith's place,
     /// 0xFF the book, 0xFE the stock) with its payment (`Payment::encode`), a smith's place (u8) and
@@ -606,6 +615,7 @@ impl Visit {
             Stage::Over => out.push(19),
             Stage::Merge => out.push(20),
             Stage::Reset => out.push(21),
+            Stage::Owner => out.push(22),
         }
     }
 
@@ -664,6 +674,7 @@ impl Visit {
             [19] => Stage::Over,
             [20] => Stage::Merge,
             [21] => Stage::Reset,
+            [22] => Stage::Owner,
             _ => return None,
         };
         Some(Self {
@@ -891,6 +902,28 @@ fn pays(ctx: &Ctx<'_>, cost: &[i32]) -> bool {
 fn offered(ctx: &Ctx<'_>, town: TownId, building: BuildingId) -> bool {
     let offer = ctx.state.town_offer(ctx.rules, ctx.player, town);
     offer.is_some_and(|offer| offer.payable.contains(building))
+}
+
+/// The Grail's building the visitor's Grail builds as the visit begins (`ai_town_visit` 0x5253D0
+/// at 0x5253DD to 0x525447; CPU-TWN-025): when the hero carries the Grail (`hero_has_artifact`
+/// with the original's artifact 2, worn or in its backpack) and the town's Grail's building (the
+/// original's 26) does not stand, the building when the hall offers it (`town_building_allowed`
+/// 0x5C12A0: the faction lists it and it is not forbidden; the human's `TownCommand::Build`, free
+/// and on any day, TWN-GRB-001). No day's mark, owner, difficulty or other hero is read: only the
+/// visitor's Grail. The build takes the Grail and tests the Grail's victory as the original's
+/// `hero_take_artifact`, `town_build_effects` with the mark and the visit, `victory_grail_test`
+/// and `scenario_condition_met` do.
+// rule: CPU-TWN-025
+fn grail(ctx: &Ctx<'_>, (hero, town): (HeroId, TownId), record: &Town) -> Option<BuildingId> {
+    let state = ctx.state;
+    let carried = state
+        .hero(hero)
+        .is_some_and(|details| towns::carries(details, towns::GRAIL));
+    let part = ctx.rules.towns().town(record.faction());
+    part.and_then(|part| part.building_by_original_id(build::GRAIL))
+        .filter(|&building| {
+            carried && !record.built().contains(building) && offered(ctx, town, building)
+        })
 }
 
 /// `town_can_buy` 0x5C0D20: the town not marked (its day's mark or the policy's kept one) and

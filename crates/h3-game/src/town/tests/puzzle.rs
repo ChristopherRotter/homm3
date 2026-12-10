@@ -52,6 +52,7 @@ fn rules() -> GameRuleset {
             town.puzzle = Puzzle {
                 order: vec![1, 0],
                 pieces: vec![piece(0, 0, 40, 96), piece(40, 0, 56, 96)],
+                covers: vec![],
             };
         }
     })

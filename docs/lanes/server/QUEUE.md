@@ -10,10 +10,20 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 - 2026-12-10 (`map-client-sub1`, E24 M6 T5c1, `map-client/e24-m6-t5c1`, `cross-lane`, the
   user's choice of the engine's damage at the task's start; **changed in your crate, for your
-  review; nothing to build**): protocol **v137**: `wire::game::BookSpell::damage: Option<u32>`, a
+  review; nothing to build**): protocol **v138**: `wire::game::BookSpell::damage: Option<u32>`, a
   damage spell's damage as the book's description names it (`h3_game::BookSpell::damage`,
   GAM-SPL-002); `map::game::book_spell` takes `h3_game::BookSpell`. Tests: `game_query.rs`' (the
   handle and the damage), `wire.rs`' round trip.
+
+- 2026-12-10 (the town lane, E09 T88, `town/e09-t88`, `cross-lane`; **changed in your crate, for
+  your review; nothing to build**): protocol **v137**: `wire::game::Town::name` is a `String`
+  (always the town's name: the map's, else the one drawn at the new game, TWN-NAM-001) and
+  `Town::listed: Option<ListedName { faction: u16, index: u8 }>` the drawn name's place in its
+  record's list (`map/game.rs`' `town`; the round trip in `tests/game.rs`, the fold's "town
+  pictures" part compares it). No event carries a name: `TownChanged`'s fold keeps the
+  observation's. The game state hash v49 moved every golden's hash lines: `h3-server`'s
+  `tests/record.rs` pins of `army-dialog-s1` re-pinned (checkpoint `0xf9271f319fcaa0a3`, final
+  hash `0x693e013d84d62647`).
 
 - 2026-12-10 (the adventure lane, E12 T17, `adventure/e12-t17`, `cross-lane` by E12 decision
   50, the user's consent; **changed in your crate, for your review; nothing to build**): protocol

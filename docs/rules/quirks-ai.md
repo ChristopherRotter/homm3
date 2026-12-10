@@ -75,3 +75,16 @@ Known differences between the original's computer player (GOG Complete's `Heroes
 - Defaults: faithful = fixed, strict-fixed = fixed
 - Regression test: `crates/h3-game/src/computer/hire/tests.rs::the_tally_counts_the_candidates_their_guards_and_the_heroes_reached` (CPU-TWN-014): a candidate with a key below 0 and no guard counts whole; the tally reads no profile, so the same under each
 - Decided by / date: the ai lane at E31 T3d (2026-12-02), by the survey's class (§5.5: a corrupted state is an exploit-fix, AI-Q31)
+
+### AI-QUIRK-6 — A computer's movement bonus for colours 0 to 5 alone
+- Class: fix-optional (the user, AI-Q72)
+- Context / rules affected: adventure, a computer player's day's movement bonus (ADV-MOV-014; `h3_adventure::AdventureState::computer_points`); `hero_max_land_movement` 0x4E4990 at 0x4E4B55 to 0x4E4BA4
+- Original behavior: the bonus (+75 on Expert and Impossible, +50 more for the player's kind 2) is added only for an owner whose id is 0 to 5 (0x4E4B5C to 0x4E4B63: `jl` below 0, `jge` from 6, before the human and difficulty tests), so a computer playing teal (6) or pink (7) never gets it, on land or at sea.
+- Intended/expected behavior: every computer player gets it, whatever its colour.
+- Impact: gameplay-altering (a teal or pink computer's heroes walk 75 or 125 points a day less on Expert and Impossible)
+- Community status: unknown
+- Sources: code reading (E08 T34a, survey `E08-hero-movement.md` §1.1 point 7; re-read at E31 T5h)
+- Flag: `quirk.adventure.computer_bonus_first_six_colours` (registry position 87, `h3_content::COMPUTER_BONUS_FIRST_SIX_COLOURS`; registered at E31 T5h, `shared/e31-t5h`)
+- Defaults: faithful = on, strict-fixed = off
+- Regression test: `crates/h3-adventure/src/state/tests/computer.rs::ai_quirk_6_the_bonus_skips_teal_and_pink_or_not` (colours 5, 6 and 7 with the flag on and off)
+- Decided by / date: the user, 2026-12-10 (AI-Q72: built by the ai lane in E31 T5h, `cross-lane`; the colour limit a fix-optional flag)

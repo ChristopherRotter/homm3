@@ -58,7 +58,7 @@ fn start_def() -> StartParamsDef {
 }
 
 /// [`packs`] with the start's parameters, Castle's wood and `u:fen`'s gem, and the second row's
-/// computer factors (Expert's).
+/// computer factors (Expert's; since E31 T5h its movement bonus by kind, ADV-MOV-014).
 fn start_packs() -> Vec<AdventurePack> {
     let mut packs = packs();
     let t = pack(&mut packs, "t");
@@ -72,6 +72,7 @@ fn start_packs() -> Vec<AdventurePack> {
     row.computer_gold = [5, 4];
     row.computer_quarter = vec![key("t:wood")];
     row.computer_sevenths = 1;
+    row.computer_movement = vec![75, 75, 125, 75];
     pack(&mut packs, "u").bonus_resources = vec![BonusResourceDef {
         faction: key("u:fen"),
         resources: vec![key("u:gem")],
@@ -91,7 +92,7 @@ fn start_err(f: impl FnOnce(&mut Vec<AdventurePack>)) -> AdventureCompileError {
     start_compile(&packs).unwrap_err()
 }
 
-// covers: GAM-BON-002, GAM-BON-003, GAM-BON-004, GAM-HCP-001
+// covers: GAM-BON-002, GAM-BON-003, GAM-BON-004, GAM-HCP-001, ADV-MOV-014
 #[test]
 fn the_starts_numbers_compile_into_the_part() {
     let core = start_core();
@@ -126,13 +127,17 @@ fn the_starts_numbers_compile_into_the_part() {
     assert_eq!(rows[1].computer_gold(), [5, 4]);
     assert_eq!(rows[1].computer_quarter(), [resource("t:wood")]);
     assert_eq!(rows[1].computer_sevenths(), 1);
+    // E31 T5h (ADV-MOV-014): the movement bonus by kind, none past the list or without one.
+    let by_kind = |row: &StartingResources| [0, 1, 2, 3, 4].map(|kind| row.computer_movement(kind));
+    assert_eq!(by_kind(&rows[0]), [0; 5]);
+    assert_eq!(by_kind(&rows[1]), [75, 75, 125, 75, 0]);
     // Without them: none, and no entry.
     let plain = start_compile(&packs()).unwrap();
     assert!(plain.params().start().is_none());
     assert!(plain.bonus_resource(faction("t:castle")).is_none());
 }
 
-// covers: GAM-BON-002, GAM-BON-003, GAM-HCP-001
+// covers: GAM-BON-002, GAM-BON-003, GAM-HCP-001, ADV-MOV-014
 #[test]
 fn every_start_number_moves_the_parts_hash() {
     let hash = |f: fn(&mut Vec<AdventurePack>)| {
@@ -147,7 +152,7 @@ fn every_start_number_moves_the_parts_hash() {
     fn set(p: &mut [AdventurePack], def: Option<StartParamsDef>) {
         pack(p, "t").params.as_mut().unwrap().start = def;
     }
-    let edits: [fn(&mut Vec<AdventurePack>); 12] = [
+    let edits: [fn(&mut Vec<AdventurePack>); 14] = [
         |p| set(p, None),
         |p| {
             let def = start(p);
@@ -210,6 +215,13 @@ fn every_start_number_moves_the_parts_hash() {
         |p| pack(p, "t").starting_resources[1].computer_gold = [3, 2],
         |p| pack(p, "t").starting_resources[1].computer_quarter.clear(),
         |p| pack(p, "t").starting_resources[1].computer_sevenths = 2,
+        // E31 T5h (ADV-MOV-014): an entry's value, and the list's length.
+        |p| pack(p, "t").starting_resources[1].computer_movement[2] = 124,
+        |p| {
+            (pack(p, "t").starting_resources[1].computer_movement)
+                .pop()
+                .map_or((), drop)
+        },
     ];
     for (index, edit) in edits.into_iter().enumerate() {
         assert_ne!(hash(edit), base, "edit {index}");
@@ -348,7 +360,7 @@ fn a_bonus_resource_entry_is_checked() {
     );
 }
 
-// covers: GAM-RES-002
+// covers: GAM-RES-002, ADV-MOV-014
 #[test]
 fn a_rows_computer_factors_are_checked() {
     let row = |f: fn(&mut StartingResourcesDef)| {
@@ -371,10 +383,17 @@ fn a_rows_computer_factors_are_checked() {
         row(|r| r.computer_quarter.push(key("t:ore"))),
         AdventureCompileError::UnknownResource("t:ore".into())
     );
-    // A zero factor and the most sevenths compile.
+    // E31 T5h (ADV-MOV-014): an entry per kind up to the human's, no more.
+    assert_eq!(
+        row(|r| r.computer_movement.push(0)),
+        invalid("computer_movement has an entry past the human's kind")
+    );
+    // A zero factor, the most sevenths and the largest bonus compile.
     let mut packs = start_packs();
     let r = &mut pack(&mut packs, "t").starting_resources[1];
     r.computer_gold = [0, 1];
     r.computer_sevenths = MAX_SEVENTHS;
-    assert!(start_compile(&packs).is_ok());
+    r.computer_movement = vec![u16::MAX; 4];
+    let part = start_compile(&packs).unwrap();
+    assert_eq!(part.starting_resources()[1].computer_movement(3), 65_535);
 }

@@ -62,6 +62,10 @@ view = [592, 544]
 origin = [8, 8]
 grail = [9, 8]
 
+[towns.castle_gate]
+sources = ["s"]
+computer_points = 100
+
 [towns.pond]
 sources = ["s"]
 resources = ["Gems", "Mercury"]
@@ -288,11 +292,20 @@ fn town_tables() -> Tables {
             }
         }
     }
+    // `TownName.txt` (E09 T88): sixteen rows a faction, one text in two records (T-43, the
+    // original's "Strongglen" of Rampart and Stronghold).
+    let mut town_names: Vec<String> = FACTIONS
+        .iter()
+        .flat_map(|name| (0..16).map(move |i| format!("{name}ton {i}")))
+        .collect();
+    town_names[10] = "Strongglen".into();
+    town_names[16 + 13] = "Strongglen".into();
     Tables {
         neutral: names(neutral),
         special: names(special),
         dwellings: names(dwellings),
         costs: costs(),
+        names: names(town_names),
     }
 }
 
@@ -432,8 +445,24 @@ fn harvests_the_town_files_that_compile() {
          university_price = { gold = 2000 }\ntransformer_into = \"unit_101\"\n\
          transformer_dragons_into = \"unit_113\"\n\
          pond_resources = [\"gems\", \"mercury\"]\npond_amount = [1, 4]\n\
-         puzzle = { pieces = 48, tile = 32, view = [592, 544], grail = [9, 8] }\n\n"
+         puzzle = { pieces = 48, tile = 32, view = [592, 544], grail = [9, 8] }\n\
+         castle_gate_computer_points = 100\n\n"
     ));
+    // Each record's names (E09 T88): its sixteen rows of `TownName.txt`, four a line, after its
+    // creatures (and Gamma's `roe`); one text in two records kept.
+    assert!(base.contains(
+        "]\nnames = [\n  \"Alphaton 0\", \"Alphaton 1\", \"Alphaton 2\", \"Alphaton 3\",\n"
+    ));
+    assert!(base.contains("\"Alphaton 9\", \"Strongglen\", \"Alphaton 11\",\n"));
+    assert!(base.contains("\"Betaton 12\", \"Strongglen\", \"Betaton 14\", \"Betaton 15\",\n]\n"));
+    assert!(ab.contains("roe = false\nnames = [\n  \"Gammaton 0\", "));
+    assert_eq!(
+        (
+            base.matches("\nnames = [").count(),
+            ab.matches("\nnames = [").count()
+        ),
+        (2, 1)
+    );
     // The Transformer's dragons (E09 T56), each in its own pack's file, after the Visions.
     assert!(base.contains(
         "\n[town_visions]\ncreatures = [\"unit_100\"]\n\n[town_transformer]\ndragons = [\"unit_100\"]\n"
@@ -477,7 +506,18 @@ fn harvests_the_town_files_that_compile() {
     assert!(ab.contains(
         "  pieces = [\n    [0, 0, 74, 90], [74, 0, 74, 90], [148, 0, 74, 90], [222, 0, 74, 90],\n"
     ));
-    assert!(ab.contains("[444, 450, 74, 90], [518, 450, 74, 90],\n  ]\n\n  [[town.building]]"));
+    // Each piece's covered tiles (E31 T5h): the view's 19 x 17 tiles whose centre lies on a drawn
+    // pixel of its picture at its place (the pictures' top-left corners not drawn), a mask a row,
+    // the rows past its last left out: piece 0 at (0, 0) the columns 0 and 1 (centres 16 and 48)
+    // of the rows 0 to 2 but its corner's tile, piece 1 the columns 2 to 4, piece 47 at
+    // (518, 450) the columns 16 and 17 of the rows 14 to 16 (592 is past its right).
+    let covers = "  ]\n  covers = [\n    [0x2, 0x3, 0x3],\n    [0x18, 0x1C, 0x1C],\n";
+    assert_eq!(base.matches(covers).count(), 2);
+    assert!(ab.contains(covers));
+    assert!(ab.contains(
+        "    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x20000, 0x30000, 0x30000],\n  ]\n\n  \
+         [[town.building]]"
+    ));
     assert_eq!(base.matches("[town.puzzle]").count(), 2);
     // The guild weights (E09 T46): each record's column of the hero spells in `SPTRAITS.TXT`'s
     // order, a 0 left out (Zap's in Beta's, Bolt's, SoD's own, in every one), Gamma's by prefix.
@@ -650,6 +690,19 @@ fn inconsistent_tables_are_errors() {
         i.town_tables.horde_buildings.pop();
     });
     assert!(e.contains("not four"), "{e}");
+    // `TownName.txt` (E09 T88): sixteen rows a faction, none empty, none twice in a record.
+    let e = error(|i| drop(i.town_names.names.records.pop()));
+    assert!(
+        e.contains("TownName.txt has 47 rows, not 16 for each of 3 factions"),
+        "{e}"
+    );
+    let e = error(|i| i.town_names.names.records[19][0] = " ".into());
+    assert!(
+        e.contains("towns: Beta: TownName.txt: no name in row 20"),
+        "{e}"
+    );
+    let e = error(|i| i.town_names.names.records[20][0] = "Betaton 5".into());
+    assert!(e.contains("towns: Beta: TownName.txt: a name twice"), "{e}");
     let e = error(|i| i.town_tables.factions[0].buildings.push(entry(20, &[])));
     assert!(e.contains("Alpha: its list holds building 20"), "{e}");
     let e = error(|i| i.town_tables.factions[0].buildings.push(entry(10, &[])));
@@ -933,4 +986,16 @@ fn helpers() {
         picture_size(&[0; 11]),
         Err("a picture's header is short".into())
     );
+    // A puzzle piece's picture (E31 T5h): a palette's, with its pixels after the header.
+    let mut bytes = header(6, 2, 3)[..12].to_vec();
+    bytes.extend([0, 1, 2, 3, 4, 5]);
+    let picture = PuzzlePicture {
+        size: [2, 3],
+        pixels: vec![0, 1, 2, 3, 4, 5],
+    };
+    assert_eq!(puzzle_picture(&bytes), Ok(picture));
+    let refused = "a puzzle piece's picture of 2 x 3 has no palette or too few pixels";
+    assert_eq!(puzzle_picture(&bytes[..17]), Err(refused.into()));
+    assert_eq!(puzzle_picture(&header(18, 2, 3)), Err(refused.into()));
+    assert!(puzzle_picture(&header(7, 2, 3)).is_err());
 }

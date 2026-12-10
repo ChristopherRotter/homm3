@@ -120,14 +120,27 @@ pub(crate) fn inputs() -> Inputs {
             special: single(&[]),
             dwellings: single(&[]),
             costs: single(&[]),
+            names: single(&[]),
         },
         hero_tables: hero_tables(),
         artifact_tables: artifact_tables(),
         rmg: rmg::Tables::default(),
-        // The town fixture's puzzle pictures (E09 T77a): 48 of 74 x 90 for each of its three codes.
+        // The town fixture's puzzle pictures (E09 T77a): 48 of 74 x 90 for each of its three codes,
+        // each drawn but in its top-left corner of 20 x 20 (E31 T5h).
         puzzle_pictures: ["al", "be", "ga"]
             .iter()
-            .flat_map(|code| (0..48).map(move |p| (format!("puz{code}{p:02}.pcx"), [74, 90])))
+            .flat_map(|code| (0..48).map(move |p| (format!("puz{code}{p:02}.pcx"), picture())))
+            .collect(),
+    }
+}
+
+/// The town fixture's puzzle piece's picture (E09 T77a, E31 T5h): 74 x 90, every pixel drawn
+/// (1) but those in its top-left corner of 20 x 20 (0).
+fn picture() -> towns::PuzzlePicture {
+    towns::PuzzlePicture {
+        size: [74, 90],
+        pixels: (0..90)
+            .flat_map(|y| (0..74).map(move |x| u8::from(x >= 20 || y >= 20)))
             .collect(),
     }
 }

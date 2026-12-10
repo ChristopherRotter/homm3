@@ -41,7 +41,7 @@ use crate::art::MapArt;
 use crate::hover::{SEVERAL, SIZES, VISITS};
 use crate::live::TOWN_CLASS;
 use crate::objects;
-use crate::picks::town_name;
+use crate::status::town_name_value;
 
 /// A monster (class 54).
 const MONSTER: u32 = 54;
@@ -116,10 +116,8 @@ pub(super) fn table(
         .towns
         .iter()
         .map(|t| {
-            let name = t.name.as_ref().map_or_else(
-                || Value::Integer(i64::from(town_name(t.faction, t.town, picks))),
-                |own| Value::String(own.clone()),
-            );
+            // E09 T88 (MCL-Q67 (a)): the engine's name, a listed one by its record.
+            let name = town_name_value(t, picks);
             Value::Array(alloc::vec![name, Value::Integer(i64::from(t.faction))])
         })
         .collect();

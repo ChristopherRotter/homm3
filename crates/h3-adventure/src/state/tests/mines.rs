@@ -548,7 +548,10 @@ fn each_lighthouse_its_owner_holds_adds_its_points_to_the_sea_s_maximum() {
     let hero = s.hero(HERO).unwrap();
     assert_eq!((hero.movement, hero.max_movement), (2500, 2500));
     // Without details the table's first entry and the Lighthouses' points.
-    assert_eq!(crate::sea_day_points(&rules.0, &rules.1, None, 700), 2200);
+    assert_eq!(
+        crate::sea_day_points(&rules.0, &rules.1, None, (700, 0)),
+        2200
+    );
     // A map without ownable objects: none.
     let plain = started(&rules, &setup(&rows, vec![])).unwrap();
     assert_eq!(plain.lighthouse_points(&rules.1, RED), 0);

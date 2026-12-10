@@ -259,7 +259,7 @@ ally's stack, `cross-lane`, MCL-Q212 to Q215)), T4b4 the meeting in play, **done
   T5b the book's facts in the engine's view, **done** 2026-12-10 (a query asked as the book
   opens, `GameQuery::Book`, protocol v135; GAM-SPL-002); T5c the book on the map, cut in two by
   the user at its start (2026-12-10): T5c1 drawn with its boxes and the right button's, recorded
-  and compared, a damage spell's damage the engine's (`BookSpell::damage`, protocol v137,
+  and compared, a damage spell's damage the engine's (`BookSpell::damage`, protocol v138,
   `cross-lane`; design §6.21), T5c2 in play through the `Host` seam; T5d the
   casts without a target; T5e the casts with a target and Town Portal's town list; T5f the book
   and the casts in play); T6 the other visit windows; T7 a whole game; T8 M6's
@@ -374,7 +374,8 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   full at its start (T6b1 read, T6b2 recorded, T6b3 drawn, T6b4 in play; T6b1 and T6b2 taken for one
   session by the user), T6b1 the code read **done** 2026-12-10: the log's "M7 T6b1", design §7.41,
   MCL-Q309, Q310, T6b2 recorded **done** 2026-12-10: the log's "M7 T6b2", design §7.42, eleven
-  stills; T6c the town events' boxes; T6d M6's dialogs merged, the
+  stills, T6b3 drawn **done** 2026-12-10 (taken whole): the log's "M7 T6b3", design §7.43, the
+  eleven exact; T6c the town events' boxes; T6d M6's dialogs merged, the
   market, the Tavern, the Shipyard and the University kept as notices until M6 merges them); T7 a
   whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
@@ -446,7 +447,13 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   user's addition **T5b3 done** 2026-12-10 (kept whole by the user: a hero come into sight since
   the start walks with its look, added to the map as its walk begins, in every record; MCL-Q53
   (c) left for a hero whose type is not told; `MCL-STUB-34` lifted; design §8.21; the log's "M8
-  T5b3"); **next T5b2**.
+  T5b3"). T5b2 cut in three by the user (2026-12-10: T5b2a a seat joined in another's turn opens
+  its view at once, T5b2b the original's waiting turn read, T5b2c the waiting view's input
+  built): **T5b2b done** 2026-12-10 (docs only: the input taken on every turn not played here,
+  each handler's test of another player's turn; MCL-Q101, Q102; design §8.22; the log's "M8
+  T5b2b"); **T5b2a done** 2026-12-10 (a server's seat opens its view once the game runs, in
+  another player's turn at once, waiting through it; a command over the wire waits for its
+  `GameTurn`; design §8.23; the log's "M8 T5b2a"); **next T5b2c**.
 
 ### The parallel plan (the user, 2026-12-04)
 

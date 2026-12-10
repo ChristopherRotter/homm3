@@ -1002,3 +1002,24 @@ capture harness set up here (the release build, a ballast watcher for the game's
   second run, `tavern-4`'s first; the majority of three kept; a TRAPS line).
 - **Checked:** `test_h3map` and `test_h3adv` (139 tests), the kept parts' labels (1 449 items,
   none a text), the scoped verify.
+
+### M7 T6b3 — the Thieves' Guild drawn (2026-12-10)
+
+On `map-client/e24-m7-t6b3` (from `master` after T6b1 and T6b2's #1613), taken whole by the user
+(offered cut at the right presses). The originals staged from the user's machine at the start; the
+eleven stills recorded again here for their pixels (`tavern-4` came back `CHANGED` twice, the
+seeded draw; the kept part stands).
+
+- **Drawn** (design §7.43): `town::thieves` (the layout's `[thieves]`, `Thieves::open`, `hover`,
+  `press`, `flags` by the original's exchange sort, `hero_look` for MCL-Q309 (a), `Tactic::of` for
+  MCL-Q310 (a)), the keys `map.town.thieves-*`, `creature::Whose::CopiedHero` and
+  `CopiedGarrison` (the guild's copied army: no hero, no town); the client's `h3-map-view thieves`
+  (`thieves_window`: the kept part's facts, the held hero screen and creature dialog from the
+  situation begun by the engine, the items checked in order); `h3map.py drawn`'s `thieves-<id>`.
+- **Exact:** the eleven stills; `drawn.txt` holds them; everything else the same.
+- **Found:** a right press's pointer moves with the button held and runs no hover (`den-four-other`);
+  the hero's experience is the original's new game's draw (the kept screen's taken); the hero
+  screen's empty list slots are shown and not enabled in the original, hidden in M6's (neither
+  draws).
+- **Checked:** `h3-map-view`'s tests (the new module at 100 %), `clients/scripts/check.sh`, the
+  scoped verify.

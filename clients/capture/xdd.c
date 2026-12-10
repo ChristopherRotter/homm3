@@ -182,7 +182,7 @@
       imports DDRAW.dll, not xdd.dll: the harness's run copy names this DLL instead
       (hota-setup.sh), the installation's never changes.
   12. The computer player's trace (E31 T2k, *provisional*; the runbook, "The computer's trace
-      (E31 T2k)"): with H3AI set as well, 11 calls of the computer's turn go through ai_thunk_call,
+      (E31 T2k)"): with H3AI set as well, 15 calls of the computer's turn go through ai_thunk_call,
       each only where its bytes are the call the table names (as 10.'s): ai_player_turn's
       (0x408BD8), ai_turn_start's (0x525F01), ai_hero_turn's two (0x525F9F, the first pass;
       0x526194, the second), ai_turn_middle's (0x525FCA), ai_town_visit's (0x526262),
@@ -222,8 +222,21 @@
       attacking hero, edx the defending hero or 0, the defending army the first stack argument)
       logs "battle <site> <attacker index> <defender index or -1> <attacker> <army>" before it
       and "battle-end <site> <attacker index> <result> <attacker> <army>" after it (the result
-      1 the attacker won; the army seven creature ids, then seven counts, 56 bytes). The ack's
-      nineteenth field counts the hooks placed (11 with H3AI).
+      1 the attacker won; the army seven creature ids, then seven counts, 56 bytes). The Grail
+      (E31 T5h, trace T-B): ai_turn_start's player_puzzle_target 0x4BAE50 (0x4298FE, thiscall:
+      the player's record, the colour on the stack) logs after it "puzzle <site> <colour> <seed
+      before> <seed after> <seed set> <target> <visited> <obelisks> <bonus> <grail>" (X1: the
+      C runtime's rand seed, crt_thread_data 0x61D303's +0x14 through the TLS index at 0x6900C0,
+      before and after the call; set_random_seed's global 0x67FB94; the player's +0x39, the
+      packed target, hex; the Obelisks the colour visited and the map's; the player's +0x38,
+      puzzle_pieces_revealed's extra pieces; the Grail's 7 bytes at game +0x1F690, its place
+      and present byte); player_puzzle_target_refresh 0x4BAED0 (ecx the
+      colour) logs the same fields as "refresh <site> ..." after it at a computer's Obelisk visit
+      (0x4A9930) and after hero_dig (0x40F153, once for each colour not out); ai_hero_walk's
+      hero_dig 0x40EC90 (0x42FFF2, thiscall: the adventure manager, x, y, level on the stack)
+      logs "dig <site> <hero index> <x> <y> <level> <present> <hero>" before it (the hero the
+      walk's under way) and "dig-end <site> <hero index> <result> <present before> <present
+      after> <hero>" after it. The ack's nineteenth field counts the hooks placed (15 with H3AI).
   13. The music asked for (E24 M7 T1b2b, *provisional*; the runbook, "The town screen's
       sequences"): with H3MUSIC set as well (any value), play_music 0x59ACB0's first five bytes
       (push ebp; mov ebp, esp; sub esp, 8 begun) become a jump to music_thunk, which appends
@@ -1945,6 +1958,9 @@ enum ai_what {
     AI_WALK,   /* ai_hero_walk */
     AI_NOISE,  /* ai_candidate_score's random_between: the noise */
     AI_BATTLE, /* adventure_battle without a human side: ai_quick_battle (E31 T4e2) */
+    AI_PUZZLE, /* ai_turn_start's player_puzzle_target: the Grail target, X1 (E31 T5h) */
+    AI_REFRESH, /* player_puzzle_target_refresh: after an Obelisk visit, after a dig (E31 T5h) */
+    AI_DIG,    /* ai_hero_walk's hero_dig (E31 T5h) */
 };
 struct ai_hook {
     DWORD call;   /* the call instruction */
@@ -1963,6 +1979,10 @@ static const struct ai_hook ai_hooks[] = {
     {0x5269D0, 0x42FEE0u, AI_WALK},   /* ai_hero_search_and_walk: ai_hero_walk */
     {0x42FBE9, 0x50B230u, AI_NOISE},  /* ai_candidate_score: random_between(1, 25), the noise */
     {0x4AD5EE, 0x4270C0u, AI_BATTLE}, /* adventure_battle without a human: ai_quick_battle */
+    {0x4298FE, 0x4BAE50u, AI_PUZZLE}, /* ai_turn_start: player_puzzle_target (E31 T5h) */
+    {0x4A9930, 0x4BAED0u, AI_REFRESH}, /* visit_obelisk_case, a computer: the refresh */
+    {0x40F153, 0x4BAED0u, AI_REFRESH}, /* hero_dig, each colour not out: the refresh */
+    {0x42FFF2, 0x40EC90u, AI_DIG},    /* ai_hero_walk on its puzzle target: hero_dig */
 };
 #define AI_HOOKS (sizeof ai_hooks / sizeof *ai_hooks)
 #define AI_GAME 0x6994E8u      /* the game's pointer */
@@ -1970,6 +1990,14 @@ static const struct ai_hook ai_hooks[] = {
 #define AI_PLAYERS 0x20AD0u    /* game: the players, 0x168 bytes each */
 #define AI_HEROES 0x21620u     /* game: the heroes, 0x492 bytes each, 156 */
 #define AI_TOWNS 0x21614u      /* game: the towns' vector, 0x168 bytes each */
+/* E31 T5h: the Grail (game +0x1F690 column, +0x1F692 row, i16; +0x1F694 level; +0x1F696 present),
+   the Obelisks (+0x4E3E8 the map's count, i8; +0x4E3E9 a byte of colour bits each), the C
+   runtime's TLS index (crt_thread_data 0x61D303: its record's +0x14 the rand seed) and
+   set_random_seed's global (the last seed set). */
+#define AI_GRAIL 0x1F690u
+#define AI_OBELISKS 0x4E3E8u
+#define AI_CRT_TLS 0x6900C0u
+#define AI_SEED_SET 0x67FB94u
 
 static char ai_path[MAX_PATH];
 static FILE *ai_log;
@@ -1983,6 +2011,11 @@ static DWORD ai_open_args[AI_DEPTH][2];
 /* A noise draw's: whether it is forced, its candidate's packed tile. */
 static int ai_open_forced[AI_DEPTH];
 static DWORD ai_open_tile[AI_DEPTH];
+/* E31 T5h: the rand seed before the call (AI_PUZZLE, AI_REFRESH); a dig's walking hero and
+   whether the Grail lay buried before it. */
+static DWORD ai_open_seed[AI_DEPTH];
+static DWORD ai_open_hero[AI_DEPTH];
+static int ai_open_present[AI_DEPTH];
 static int ai_depth;
 /* The noise forced (H3AINOISE): the file, its values, how many, the next one's index. */
 #define AI_NOISE_MAX (1 << 16)
@@ -2026,6 +2059,43 @@ static void ai_hex(const BYTE *p, size_t n)
 static long ai_colour(DWORD record)
 {
     return (long)((record - AI_RECORDS) / 0x98);
+}
+
+/* E31 T5h: the C runtime's rand seed now (crt_thread_data's +0x14 on this thread, the game's
+   main one: the hooks run on it), 0 when the thread has no runtime record yet; the last error
+   kept, as crt_thread_data keeps it. */
+static DWORD ai_crt_seed(void)
+{
+    DWORD error = GetLastError();
+    BYTE *data = (BYTE *)TlsGetValue(*(DWORD *)AI_CRT_TLS);
+    SetLastError(error);
+    return data ? *(DWORD *)(data + 0x14) : 0;
+}
+
+/* E31 T5h: the Obelisks `colour` visited (its bit in each of the map's mark bytes). */
+static int ai_obelisks_visited(long colour)
+{
+    BYTE *game = ai_game();
+    signed char n = (signed char)game[AI_OBELISKS];
+    int k, v = 0;
+    for (k = 0; k < n && k < 48; k++)
+        v += (game[AI_OBELISKS + 1 + k] >> colour) & 1;
+    return v;
+}
+
+/* E31 T5h: "<colour> <seed before> <seed after> <seed set> <target> <visited> <obelisks>
+   <bonus> <grail>" after player_puzzle_target and its refresh: the rand seed before and after
+   the call, set_random_seed's global, the player's +0x39 (the packed target, hex), the Obelisks
+   the colour visited and the map's, the player's +0x38 (puzzle_pieces_revealed's extra pieces),
+   the Grail's place and present byte (game +0x1F690, 7 bytes). */
+static void ai_puzzle_fields(long colour, DWORD before)
+{
+    BYTE *player = ai_player(colour);
+    fprintf(ai_log, " %ld %lu %lu %lu %08lX %d %d %d", colour, (unsigned long)before,
+            (unsigned long)ai_crt_seed(), (unsigned long)*(DWORD *)AI_SEED_SET,
+            (unsigned long)*(DWORD *)(player + 0x39), ai_obelisks_visited(colour),
+            (int)(signed char)ai_game()[AI_OBELISKS], (int)player[0x38]);
+    ai_hex(ai_game() + AI_GRAIL, 7);
 }
 
 /* The turn's end: the player's heroes and towns, its record and the computer's. */
@@ -2100,7 +2170,20 @@ __attribute__((used)) DWORD __cdecl ai_pre(DWORD back, DWORD ecx, DWORD edx, DWO
         ai_open_ecx[ai_depth] = ecx;
         ai_open_edx[ai_depth] = edx;
         ai_open_args[ai_depth][0] = args[0];
-        ai_open_args[ai_depth++][1] = args[1];
+        ai_open_args[ai_depth][1] = args[1];
+        /* E31 T5h: X1's seed before the call; a dig's hero (the walk's under way) and Grail. */
+        ai_open_seed[ai_depth] = ai_crt_seed();
+        ai_open_hero[ai_depth] = 0;
+        ai_open_present[ai_depth] = ai_game()[AI_GRAIL + 6];
+        if (h->what == AI_DIG) {
+            int d;
+            for (d = ai_depth - 1; d >= 0; d--)
+                if (ai_hooks[ai_open_hook[d]].what == AI_WALK) {
+                    ai_open_hero[ai_depth] = ai_open_ecx[d];
+                    break;
+                }
+        }
+        ai_depth++;
     }
     if (!ai_log)
         ai_log = fopen(ai_path, "a");
@@ -2156,8 +2239,19 @@ __attribute__((used)) DWORD __cdecl ai_pre(DWORD back, DWORD ecx, DWORD edx, DWO
         if (args[0])
             ai_hex((const BYTE *)args[0], 56);
         break;
+    case AI_DIG: {
+        /* E31 T5h: hero_dig (thiscall, ecx the adventure manager; x, y, level on the stack):
+           the walking hero, the tile, the Grail's present byte before. */
+        DWORD hero = ai_depth > 0 ? ai_open_hero[ai_depth - 1] : 0;
+        fprintf(ai_log, "dig %lX %ld %ld %ld %ld %d", (unsigned long)h->call,
+                hero ? ai_hero_index(hero) : -1L, (long)args[0], (long)args[1], (long)args[2],
+                (int)ai_game()[AI_GRAIL + 6]);
+        if (hero)
+            ai_hex((const BYTE *)hero, 0x492);
+        break;
+    }
     default:
-        return h->target; /* AI_START, AI_SEARCH: after the call only */
+        return h->target; /* AI_START, AI_SEARCH, AI_PUZZLE, AI_REFRESH: after the call only */
     }
     fputc('\n', ai_log);
     return h->target;
@@ -2220,6 +2314,28 @@ __attribute__((used)) DWORD __cdecl ai_post(DWORD eax)
                 ai_hex((const BYTE *)args[0], 56);
             fputc('\n', ai_log);
             break;
+        case AI_PUZZLE:
+            /* E31 T5h, X1: thiscall, ecx the player's record, the colour on the stack. */
+            fprintf(ai_log, "puzzle %lX", (unsigned long)h->call);
+            ai_puzzle_fields((long)args[0], ai_open_seed[ai_depth]);
+            fputc('\n', ai_log);
+            break;
+        case AI_REFRESH:
+            /* E31 T5h: ecx the colour. */
+            fprintf(ai_log, "refresh %lX", (unsigned long)h->call);
+            ai_puzzle_fields((long)ecx, ai_open_seed[ai_depth]);
+            fputc('\n', ai_log);
+            break;
+        case AI_DIG: {
+            DWORD hero = ai_open_hero[ai_depth];
+            fprintf(ai_log, "dig-end %lX %ld %lu %d %d", (unsigned long)h->call,
+                    hero ? ai_hero_index(hero) : -1L, (unsigned long)eax,
+                    ai_open_present[ai_depth], (int)ai_game()[AI_GRAIL + 6]);
+            if (hero)
+                ai_hex((const BYTE *)hero, 0x492);
+            fputc('\n', ai_log);
+            break;
+        }
         case AI_NOISE:
             fprintf(ai_log, "noise %lX %ld %s %08lX\n", (unsigned long)h->call, (long)eax,
                     ai_open_forced[ai_depth] ? "forced" : "real",

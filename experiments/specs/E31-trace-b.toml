@@ -1,0 +1,301 @@
+# Trace T-B (E31 T5h; docs/epics/E31-design.md §1, decision 1, and §2's experiment X1): trace T-A's
+# map (`E31-trace-a.toml`: read its header for the harness, the drain, the guards, the heroes and
+# Red's and Blue's pockets, all kept) with a Grail and two Obelisks, at **Expert**. Played by the
+# capture harness, not by hand, as T-A: the original under Wine in hot seat with Red and Blue,
+# xdd.dll's H3AI hooks logging Tan's turns, `h3 ai trace` the engine's side (since T5h it prints the
+# record's Grail target at each turn start, its refreshes, the digs; the Grail's building is a town
+# command), `h3trace.py diff` the comparison (`clients/capture/README.md`, "The computer's trace
+# (E31 T2k)").
+#
+# **What it adds** (increment 5): the computer's Grail target (`player_puzzle_target` 0x4BAE50 at
+# the turn start, `player_puzzle_target_refresh` 0x4BAED0 after a first Obelisk visit and after a
+# dig, both over `puzzle_map_compute` 0x52C9B0; CPU-STA-009), the Obelisk's value (CPU-OBJ-013),
+# the candidates' Grail step (CPU-PLN-009), the dig (CPU-WLK-012) and the Grail's building at the
+# visit (CPU-TWN-025); and experiment X1 (the C runtime's seed after `player_puzzle_target`).
+# **Why Expert:** a computer computes a target only once the pieces uncovered reach its
+# difficulty's share (`puzzle_ai_thresholds` 0x6822C8): Expert from the first piece. **Why two
+# Obelisks:** the pieces uncovered by v of n are trunc((48 − n)(r + 1)r/2 + v), r = v/n, all 48
+# when v = n; one of two uncovers 18, so the target comes from the pick of where the puzzle's view
+# lies (`puzzle_target_pick` 0x52CF10), not from the Grail's mark in sight. The second Obelisk
+# stands in Red's pocket, out of Tan's reach: the count stays 1 of 2.
+#
+# **The places** (tuned on the engine's side, `h3 ai trace --difficulty 3`): the Grail (radius 0:
+# no setup draw) at (3, 10), on grass under no object, below the Stables; its tile shifts the
+# puzzle's view by (0, 0) (`puzzle_origin` 0x4CEA70's two `random_between(−2, 2)` seeded from the
+# tile), so the pick's place of the Grail in the view, (9, 8), is the Grail's own tile, and the
+# pick is unique there with what Tan has explored by day 2 (elsewhere on this grass map it mostly
+# gives none: too many placements look alike). The Obelisks at (4, 5), on Tyris's way from the
+# Stables to the mercury on day 2, and (30, 2) in Red's pocket.
+#
+# **What the engine's side does** (5 days; the design's 1 to 4 do not reach the building without
+# changing T-A's first day): day 1 is T-A's at Expert, no piece uncovered at days 1 and 2's turn
+# starts. Day 2: Tyris takes the Stables, visits the Obelisk (the refresh: target (3, 10)), takes
+# the mercury (2, 3) and ends on (3, 10); Sorsha's day is T-A's. Day 3: Tyris digs the Grail up
+# (the refresh: no target). Day 4: Tyris walks south. Day 5: Tyris enters the Castle and builds
+# its Grail building (the original's 26). From day 2 Tyris's errands part from T-A's, from day 3
+# Sorsha's.
+
+[map]
+name = "E31 trace T-B"
+description = "Engine-generated trace map (E31 T5h): trace T-A's map with a Grail and two Obelisks (one in reach of the computer), at Expert: one computer Castle (Tan) and two heroes, piles, mines, two chests, a Stables, a Rally Flag, a Temple and four weak guards; Red and Blue walled in with a Castle each, only ending their turns. Played by the capture harness, not by hand."
+size = 36
+terrain = "grass"
+difficulty = "expert"
+instructions = [
+    "This map is played by the capture harness (`clients/capture/h3trace.py run`), not by hand: the original's computer player Tan plays days 1 to 5 while Red and Blue only end their turns.",
+    "Played by hand anyway: hot seat, Red and Blue human, difficulty **Expert**, every starting bonus Gold; end each human turn at once.",
+]
+
+# --- Tan's Castle: the Village Hall alone, an empty garrison, no main town ---------------------
+
+[[map.town]]
+entrance = [8, 30]
+faction = "castle"
+owner = "tan"
+buildings = []
+garrison = []
+
+# --- the drain: Tan's resources to 0 at each of its turn starts --------------------------------
+
+[[map.timed_event]]
+name = "Drain"
+message = "Your treasury is emptied."
+day = 1
+interval = 1
+players = ["tan"]
+human = false
+computer = true
+resources = { wood = -999999, mercury = -999999, ore = -999999, sulfur = -999999, crystal = -999999, gems = -999999, gold = -999999 }
+
+# --- the piles (amounts as the map stores them: gold in hundreds) ------------------------------
+
+[[map.pile]]
+resource = "gold"
+row = 9
+from = 13
+to = 13
+amount = 10
+
+[[map.pile]]
+resource = "crystal"
+row = 14
+from = 6
+to = 6
+amount = 4
+
+[[map.pile]]
+resource = "gems"
+row = 17
+from = 24
+to = 24
+amount = 5
+
+[[map.pile]]
+resource = "mercury"
+row = 26
+from = 22
+to = 22
+amount = 3
+
+[[map.pile]]
+resource = "gold"
+row = 27
+from = 12
+to = 12
+amount = 5
+
+[[map.pile]]
+resource = "sulfur"
+row = 16
+from = 27
+to = 27
+amount = 4
+
+[[map.pile]]
+resource = "mercury"
+row = 3
+from = 2
+to = 2
+amount = 4
+
+[[map.pile]]
+resource = "gold"
+row = 2
+from = 22
+to = 22
+amount = 15
+
+# --- the mines (unowned, unguarded; entered at the tile west of `at`) --------------------------
+
+[[map.ownable]]
+picture = "AVMgold0"
+at = [17, 6]
+
+[[map.ownable]]
+picture = "AVMsulf0"
+at = [27, 23]
+
+[[map.ownable]]
+picture = "AVMalch0"
+at = [16, 31]
+
+[[map.ownable]]
+picture = "AVMcrys0"
+at = [27, 8]
+
+[[map.ownable]]
+picture = "AVMgems0"
+at = [4, 20]
+
+# --- the chests and the bonus visitables --------------------------------------------------------
+
+[[map.object]]
+picture = "AVTchst0"
+at = [14, 14]
+
+[[map.object]]
+picture = "AVTchst0"
+at = [25, 12]
+
+[[map.object]]
+picture = "AVXstbl0"
+at = [4, 9]
+
+[[map.object]]
+picture = "AVXrlly0"
+at = [17, 24]
+
+[[map.object]]
+picture = "AVStmpl0"
+at = [16, 18]
+
+# --- the Grail and the two Obelisks (E31 T5h) ----------------------------------------------------
+
+[[map.object]]
+picture = "AVZgrail"
+at = [3, 10]
+
+[[map.object]]
+picture = "AvXOblG"
+at = [4, 5]
+
+[[map.object]]
+picture = "AvXOblG"
+at = [30, 2]
+
+# --- Red's and Blue's pockets --------------------------------------------------------------------
+
+[[map.patch]]
+terrain = "rock"
+from = [28, 0]
+to = [35, 8]
+
+[[map.patch]]
+terrain = "grass"
+from = [29, 1]
+to = [34, 7]
+
+[[map.patch]]
+terrain = "rock"
+from = [28, 27]
+to = [35, 35]
+
+[[map.patch]]
+terrain = "grass"
+from = [29, 28]
+to = [34, 34]
+
+
+[[map.monster]]
+creature = "Peasant"
+count = 3
+at = [18, 30]
+
+[[map.monster]]
+creature = "Gremlin"
+count = 4
+at = [8, 3]
+
+[[map.monster]]
+creature = "Peasant"
+count = 4
+at = [30, 15]
+
+[[map.monster]]
+creature = "Peasant"
+count = 5
+at = [1, 1]
+
+[[map.pile]]
+resource = "gold"
+row = 0
+from = 0
+to = 0
+amount = 10
+
+[[map.town]]
+entrance = [31, 7]
+faction = "castle"
+owner = "red"
+buildings = []
+garrison = []
+
+[[map.town]]
+entrance = [31, 33]
+faction = "castle"
+owner = "blue"
+buildings = []
+garrison = []
+
+[[encounter]]
+id = "TB-Red"
+title = "Trace T-B: Tan's days 1 to 5 with the Grail (played by the harness)"
+questions = ["CPU-STA-009", "CPU-PLN-009", "CPU-WLK-012", "CPU-TWN-025"]
+procedure = [
+    "Each day: Red ends its turn, Blue ends its turn, Tan (the computer) plays. The harness reads Tan's turns from xdd.dll's log (H3AI) and the state at each of Red's turns.",
+]
+record = [
+    { field = "anything odd" },
+]
+predictions = """
+- The engine's trace (`h3 ai trace`) is the prediction: `h3trace.py diff` compares it with the
+  original's turn by turn (target/e31-t5h/diff.md).
+"""
+
+[encounter.hero]
+type = "Orrin"
+specialty = "skill Archery"
+at = [32, 2]
+primary = [0, 0, 1, 1]
+army = [["Peasant", 1]]
+
+[[encounter.also]]
+type = "Valeska"
+specialty = "creature Archer"
+owner = "blue"
+name = "TB-Blue"
+at = [32, 29]
+primary = [0, 0, 1, 1]
+army = [["Peasant", 1]]
+
+[[encounter.also]]
+type = "Tyris"
+specialty = "creature Cavalier"
+owner = "tan"
+name = "Tyris"
+at = [10, 12]
+experience = 20600
+primary = [2, 2, 1, 1]
+skills = [["Scouting", 3], ["Eagle Eye", 3], ["Mysticism", 3], ["First Aid", 3], ["Ballistics", 3], ["Artillery", 3], ["Resistance", 3], ["Archery", 3]]
+army = [["Pikeman", 20], ["Archer", 10]]
+
+[[encounter.also]]
+type = "Sorsha"
+specialty = "creature Swordsman"
+owner = "tan"
+name = "Sorsha"
+at = [20, 20]
+experience = 20600
+primary = [3, 2, 1, 1]
+skills = [["Scouting", 3], ["Eagle Eye", 3], ["Mysticism", 3], ["First Aid", 3], ["Ballistics", 3], ["Artillery", 3], ["Resistance", 3], ["Archery", 3]]
+army = [["Pikeman", 15], ["Griffin", 4]]

@@ -11,6 +11,7 @@
 
 extern crate std;
 
+use std::string::String;
 use std::vec;
 use std::vec::Vec;
 
@@ -727,6 +728,7 @@ fn keep() -> TownRecord {
         tavern: Vec::new(),
         guild: Vec::new(),
         puzzle: puzzle(),
+        names: Vec::new(),
     }
 }
 
@@ -757,6 +759,7 @@ fn marsh() -> TownRecord {
         tavern: Vec::new(),
         guild: Vec::new(),
         puzzle: puzzle(),
+        names: Vec::new(),
     }
 }
 
@@ -809,6 +812,7 @@ fn params() -> TownParams {
             view: [32, 32],
             grail: [0, 0],
         },
+        castle_gate_computer_points: 100,
     }
 }
 
@@ -822,6 +826,7 @@ fn puzzle() -> Puzzle {
             width: 32,
             height: 32,
         }],
+        covers: vec![vec![1]],
     }
 }
 
@@ -850,6 +855,15 @@ pub(crate) fn part_changed(
     params_change(&mut params);
     keep_change(&mut keep);
     TownRuleset::new(&core(), Some(params), vec![keep, marsh()])
+}
+
+/// The part with the Keep's and the Marsh's lists of names (E09 T88).
+pub(crate) fn part_named(keep_names: &[&str], marsh_names: &[&str]) -> TownRuleset {
+    let names = |list: &[&str]| list.iter().map(|&n| String::from(n)).collect();
+    let (mut keep, mut marsh) = (keep(), marsh());
+    keep.names = names(keep_names);
+    marsh.names = names(marsh_names);
+    TownRuleset::new(&core(), Some(params()), vec![keep, marsh])
 }
 
 /// The part without towns (no parameters, no record).

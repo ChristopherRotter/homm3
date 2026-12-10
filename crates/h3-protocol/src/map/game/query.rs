@@ -80,7 +80,7 @@ pub fn answer(
 }
 
 /// A spell of a hero's book on the wire ([`BookSpell`], v135; E24 M6 T5b): the engine's, by its
-/// handle; since v137 (E24 M6 T5c1) with a damage spell's damage.
+/// handle; since v138 (E24 M6 T5c1) with a damage spell's damage.
 #[must_use]
 pub fn book_spell(spell: &h3_game::BookSpell) -> BookSpell {
     BookSpell {

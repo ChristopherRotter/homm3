@@ -490,7 +490,7 @@ fn a_hero_s_book_is_the_engines_for_the_asking_player() {
 #[test]
 fn a_book_s_spell_goes_by_its_handle() {
     // E24 M6 T5b (v135): the spell's handle, the mastery and the cost as the engine's; since
-    // v137 (E24 M6 T5c1) its damage too.
+    // v138 (E24 M6 T5c1) its damage too.
     let engine = h3_game::BookSpell {
         spell: h3_content::SpellId::from_raw(17),
         mastery: 2,

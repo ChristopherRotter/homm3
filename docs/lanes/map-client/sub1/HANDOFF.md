@@ -28,7 +28,7 @@ lane HANDOFF's (three sessions).
   `cross-lane` into the adventure and server lanes', their inboxes told). **T5c** cut in two by
   the user (2026-12-10, design §6.21): **T5c1 in progress** (`map-client/e24-m6-t5c1`: the book
   drawn from the cast button and the hero screen with its boxes, recorded and compared; the
-  damage the engine's, the user's choice: `BookSpell::damage`, **protocol v137**, `cross-lane`
+  damage the engine's, the user's choice: `BookSpell::damage`, **protocol v138**, `cross-lane`
   into `h3-battle`, `h3-game`, `h3-protocol`, their inboxes told), then T5c2 (in play).
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
@@ -46,7 +46,7 @@ lane HANDOFF's (three sessions).
 - **2026-12-10, M6 T5c1** (in progress; the PC's originals staged first, the shell videos too;
   the setup's clients baseline CI's). T5c cut in two with the user; the damage the engine's (the
   user's call). Read (design §6.21). The engine's part committed first (`caster_damage`,
-  `h3_game::BookSpell`, v137); next the client's book drawn, its boxes, the recordings.
+  `h3_game::BookSpell`, v138); next the client's book drawn, its boxes, the recordings.
 
 - **2026-12-10, M6 T5a and T5b** (the PC's originals staged first, the PC then offline; the
   setup's clients baseline run in full, green). T5 cut with the user into six, the information

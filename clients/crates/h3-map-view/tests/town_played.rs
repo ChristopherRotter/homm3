@@ -174,8 +174,9 @@ fn a_games_towns_as_the_screen_shows_them() {
     let creatures = Creatures::new(rules());
     let texts = texts();
     let sources = sources(&map, &creatures, &texts);
-    // The list: Red's towns in the view's order, the map's name or the client's draw, the
-    // entrance two tiles left of the anchor, the list's pictures (a fort's, the Dungeon's castle).
+    // The list: Red's towns in the view's order, the map's name or the engine's draw (E09 T88: by
+    // its `TownName.txt` record), the entrance two tiles left of the anchor, the list's pictures
+    // (a fort's, the Dungeon's castle).
     let list = played::list(&o, &sources);
     let named: Vec<(u16, &str, Option<[i32; 3]>, u32)> = list
         .iter()
@@ -185,10 +186,16 @@ fn a_games_towns_as_the_screen_shows_them() {
         named,
         [
             (0, "Brightmoor", Some([14, 8, 0]), 2),
-            (1, "town-name.80", Some([22, 20, 0]), 12),
-            (2, "town-name.16", Some([28, 10, 0]), 22)
+            (1, "town-name.83", Some([22, 20, 0]), 12),
+            (2, "town-name.25", Some([28, 10, 0]), 22)
         ]
     );
+    // A town the engine left without a name (a part without lists of names): the client's draw,
+    // here without a seed its faction's first.
+    let mut unnamed = o.clone();
+    unnamed.towns[1].name = String::new();
+    unnamed.towns[1].listed = None;
+    assert_eq!(played::list(&unnamed, &sources)[1].name, "town-name.80");
     // The Castle: the engine's buildings by their original ids (the Tavern, the Fort, the Village
     // Hall, two dwellings), the cells' creatures and the week's growths, the garrison by slot under
     // Red's crest, no visitor.
@@ -538,6 +545,53 @@ fn a_towns_own_garrison_shows_in_the_creature_dialog() {
     let garrison = unknown.towns.iter_mut().find(|t| t.town == town).unwrap();
     garrison.garrison.army.as_mut().unwrap()[0].creature = u16::MAX;
     assert!(creature::of(&sources, &unknown, at, true, (true, None)).is_none());
+}
+
+/// The army the Thieves' Guild copied (E24 M7 T6b3): a town's garrison's or a hero's stack with
+/// neither a hero nor a town passed, the numbers the creature's own as the group's.
+#[test]
+fn a_copied_army_shows_in_the_creature_dialog() {
+    let (_, view) = game();
+    let identity = MapIdentity {
+        content_hash: WireU64(0),
+        import_version: MAP_IMPORT_VERSION,
+    };
+    let manifest = manifest(rules(), identity);
+    let catalogue = texts();
+    let sources = creature::Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: battle(),
+        catalogue: &catalogue,
+    };
+    let town = (view.towns.iter())
+        .find(|t| t.garrison.army.as_ref().is_some_and(|a| !a.is_empty()))
+        .unwrap()
+        .town;
+    let at = At {
+        whose: Whose::CopiedGarrison(town),
+        slot: 0,
+    };
+    let garrison = At {
+        whose: Whose::Garrison(town),
+        slot: 0,
+    };
+    let stats = creature::of(&sources, &view, at, false, (false, None)).unwrap();
+    assert_eq!(stats.count, 50);
+    assert_eq!(at.slot(), garrison.slot());
+    let hero = view.hero_list[0];
+    let at = At {
+        whose: Whose::CopiedHero(hero),
+        slot: 0,
+    };
+    let own = At {
+        whose: Whose::Hero(hero),
+        slot: 0,
+    };
+    let copied = creature::of(&sources, &view, at, false, (false, None)).unwrap();
+    let held = creature::of(&sources, &view, own, false, (false, None)).unwrap();
+    assert_eq!((copied.count, copied.name), (held.count, held.name));
+    assert_eq!(at.slot(), own.slot());
 }
 
 /// Red's Castle; Blue's Rampart with a garrison, Red's hero on its entrance; Red and Blue one

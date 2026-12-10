@@ -42,7 +42,7 @@ tasks in `sub1/QUEUE.md` and `sub2/QUEUE.md` (the epic's "The parallel plan"); t
 M8 (M5's follow-ups done 2026-12-05; MCL-Q97 (b), the user's addition, done 2026-12-05). **M8** refined with the user
 at T0 (2026-12-05): its scope, decisions, exit and task cut in the epic's M8 section. T1 cut in two by
 the user at its start (2026-12-05): T1a (the inventory, design §8.2) done with T2a (the ADR draft,
-accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b done 2026-12-07 (T2b1, T2b2, T2b3a, T2b3b1 2026-12-06, T2b3b2 and T2b3c 2026-12-07; its entry in `QUEUE-ARCHIVE.md`); T2c cut in three by the user at its start (2026-12-07): T2c1 done 2026-12-07 (its entry in `QUEUE-ARCHIVE.md`); T2c2 cut in two by the user at its start (2026-12-08): T2c2a done 2026-12-08, T2c2b (kept whole by the user) done 2026-12-08 (their entries in `QUEUE-ARCHIVE.md`); T2c3 cut in two by the user at its start (2026-12-08): T2c3a done 2026-12-08 (its entry in `QUEUE-ARCHIVE.md`), T2c3b (kept whole by the user) done 2026-12-08: **T2c done** (T2c's entry in `QUEUE-ARCHIVE.md`). T3 (the wire's gaps) cut in five by the user at its start (2026-12-08; design-m8 §8.11): T3a (the decision views, the session's `GameDecision`) done 2026-12-08; T3b (the map's texts and a guards' question's first stack, kept whole by the user) done 2026-12-08; T3c (a hero's facts, kept whole by the user, the session's `GameFacts`) done 2026-12-08; T3d (an own hero's army, kept whole by the user, the session's `GameArmies`) done 2026-12-09; T3e cut by the user at its start (2026-12-09): T3e1 (an own hero's details, the session's `GameDetails`; `Told::Ended` retired) done 2026-12-09, `SRV-STUB-10` deferred until a view needs it: **T3 done**; T4 (a headless client of a whole game) cut in three by the user at its start (2026-12-09; below): T4a done 2026-12-09, T4b and T4c (each kept whole by the user) done 2026-12-09: **T4 done** (its entry in `QUEUE-ARCHIVE.md`); T5 (the window's live play) cut in three by the user at its start (2026-12-09; below): T5a done 2026-12-09 (its entry in `QUEUE-ARCHIVE.md`), T5b cut in two by the user at its start (2026-12-10; below): T5b1 done 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`), the user's addition T5b3 (kept whole by the user at its start) done 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`), T5b2 next; Auto Combat (MCL-Q98) T6's. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
+accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b done 2026-12-07 (T2b1, T2b2, T2b3a, T2b3b1 2026-12-06, T2b3b2 and T2b3c 2026-12-07; its entry in `QUEUE-ARCHIVE.md`); T2c cut in three by the user at its start (2026-12-07): T2c1 done 2026-12-07 (its entry in `QUEUE-ARCHIVE.md`); T2c2 cut in two by the user at its start (2026-12-08): T2c2a done 2026-12-08, T2c2b (kept whole by the user) done 2026-12-08 (their entries in `QUEUE-ARCHIVE.md`); T2c3 cut in two by the user at its start (2026-12-08): T2c3a done 2026-12-08 (its entry in `QUEUE-ARCHIVE.md`), T2c3b (kept whole by the user) done 2026-12-08: **T2c done** (T2c's entry in `QUEUE-ARCHIVE.md`). T3 (the wire's gaps) cut in five by the user at its start (2026-12-08; design-m8 §8.11): T3a (the decision views, the session's `GameDecision`) done 2026-12-08; T3b (the map's texts and a guards' question's first stack, kept whole by the user) done 2026-12-08; T3c (a hero's facts, kept whole by the user, the session's `GameFacts`) done 2026-12-08; T3d (an own hero's army, kept whole by the user, the session's `GameArmies`) done 2026-12-09; T3e cut by the user at its start (2026-12-09): T3e1 (an own hero's details, the session's `GameDetails`; `Told::Ended` retired) done 2026-12-09, `SRV-STUB-10` deferred until a view needs it: **T3 done**; T4 (a headless client of a whole game) cut in three by the user at its start (2026-12-09; below): T4a done 2026-12-09, T4b and T4c (each kept whole by the user) done 2026-12-09: **T4 done** (its entry in `QUEUE-ARCHIVE.md`); T5 (the window's live play) cut in three by the user at its start (2026-12-09; below): T5a done 2026-12-09 (its entry in `QUEUE-ARCHIVE.md`), T5b cut in two by the user at its start (2026-12-10; below): T5b1 done 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`), the user's addition T5b3 (kept whole by the user at its start) done 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`), T5b2 cut in three by the user at its start (2026-12-10; below): T5b2b and T5b2a done 2026-12-10 (their entries in `QUEUE-ARCHIVE.md`), T5b2c next; Auto Combat (MCL-Q98) T6's. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
 is that sub-lane's to take.
 
 ### E24 M8 T5 — the window's live play (cut in three by the user at its start, 2026-12-09)
@@ -62,11 +62,16 @@ is that sub-lane's to take.
   - **T5b1 done** 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`; design-m8 §8.20).
   - **T5b3 done** 2026-12-10 (kept whole by the user at its start; its entry in
     `QUEUE-ARCHIVE.md`; design-m8 §8.21).
-  - **T5b2 — a seat joined in another's turn, the waiting view's input** (next): a seat joined in
-    another's turn opens its view at once (T5a waits headless until its turn:
-    `play::online_viewed`); the input a waiting view takes, read from the original's network turn
-    first (`network_map_redraw` 0x405E30 and around: scrolling, right-click, the hero's and town
-    screens, the chat), its oddities as questions, then built.
+  - **T5b2 — a seat joined in another's turn, the waiting view's input** (cut in three by the
+    user at its start, 2026-12-10, the agent's offer taken; each its own pull request, the map
+    client only):
+    - **T5b2b done** 2026-12-10 (the reading; its entry in `QUEUE-ARCHIVE.md`; design-m8 §8.22).
+    - **T5b2a done** 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`; design-m8 §8.23).
+    - **T5b2c — the waiting view's input built** (next): design-m8 §8.22's table on every turn not the
+      viewer's (a computer's too), the screens' own gates read first (the hero screen, the town
+      screen's controls: `player_is_human_both`'s callers), the view following the others' walks
+      between the viewer's own scrolls, a screen opened meanwhile holding the grafts; MCL-Q101
+      (Next Hero) and MCL-Q102 (the chat) answered first. Cut with the user at its start.
 - **T5c — the server's clock, a re-join, the record:** the turn's timer from the seat's
   `GameClock`s and the server's expiry; a drop and re-join in the window (`--drop`); the window
   (Red, by keys) against a headless Blue on a local server under Xvfb, a runner as
@@ -74,6 +79,21 @@ is that sub-lane's to take.
   record's check at the end work with `--window` since T5a.
 
 ## Inbox
+
+- 2026-12-10 (the town lane, E09 T88, `town/e09-t88`, `cross-lane`; **MCL-Q67 built; your
+  readers changed in our pull request, for your review**): the engine draws an unnamed town's name
+  at the new game (TWN-NAM-001); protocol **v137**: `wire::game::Town::name` is a `String` (the
+  map's text, else the listed name's text from the packs; empty only with a part without lists, the
+  synthetic packs) and `Town::listed: Option<ListedName { faction, index }>` the list's place, your
+  catalogue's `town-name` row `faction × 16 + index` (`status::listed_town`). The readers
+  (`town/played.rs` `name`, `engine/hover.rs`, `engine/panels.rs`' status window) go through
+  `status::town_name_value`: the listed row, else the name; `picks::town_name` is kept only for a
+  town with neither (an empty name and no place), so the picks' town seed and `town_after`'s
+  `picks` stay. Retire them when you like (a map's own empty name then shows empty, as the
+  original). New test: `tests/engine.rs` `a_town_s_name_is_the_engine_s`. MCL-Q302 stays yours.
+  The game state hash v49 moved `script/tests.rs`' Judgement Day pin (the installation's map):
+  re-pinned from the script's replay (`0x8a9a_1108_015e_e5e0`), the window file's run not repeated
+  (no display in our session): repeat it at your next session with the installation.
 
 - 2026-12-10 (the town lane, E09 T87, `town/e09-t87`, `cross-lane`; **MCL-Q308 built; nothing
   breaks**): the engine closes a town's hire after any purchase (`GameState::hire`, GAM-DEC-008

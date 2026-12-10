@@ -126,8 +126,10 @@ Part K (`E09-design.md` §161 to §176) were drafted; detail in Part K, the surv
 - **T87** done (2026-12-10): the ADRs moved (#1608, `shared/`), the RoE start narrowed (map import
   v38), a town's hire closed after its purchase, `merged_visitor` (`TWN-QUIRK-41`), GAM-1-4's
   sources; `E09-log.md`.
-- **T88** the town's names (the part v13, the state, the draw, the view, the wire; every golden
-  rehashed).
+- **T88** done (2026-12-10): the town's names (TWN-NAM-001, `TWN-QUIRK-37`): the harvest, the
+  part v14 (with `castle_gate_computer_points`), `TownName` (town state hash v6, game state hash
+  v49), the draw last on the setup stream, the view, protocol v137, the map client's readers; every
+  golden re-recorded; `E09-log.md`.
 - **T89** the original computer's town rules: the `shared/` flags, the slips after their blind
   re-reads, the exchange, the capture's clear; the policy switched.
 - **T90** the town screen's query and `TownCommand::Switch`.

@@ -129,6 +129,7 @@ fn a_rank_uncovers_the_piece_the_order_gives_it() {
     let puzzle = Puzzle {
         order: vec![2, 0, 1],
         pieces: vec![piece(0, 0, 1, 1); 3],
+        covers: vec![],
     };
     assert_eq!(puzzle.pieces(0b011), 0b101);
     assert_eq!(puzzle.pieces(0b100), 0b010);
@@ -184,6 +185,7 @@ fn a_tile_shows_where_its_shown_part_s_centre_lies_under_no_covered_piece() {
     let puzzle = |pieces| Puzzle {
         order: vec![0, 1, 2, 3],
         pieces,
+        covers: vec![],
     };
     let full = puzzle(vec![
         piece(0, 0, 50, 32),
@@ -217,4 +219,33 @@ fn a_tile_shows_where_its_shown_part_s_centre_lies_under_no_covered_piece() {
         params.shown(&short, 1),
         [true, true, false, true, true, false]
     );
+}
+
+// covers: TWN-HBL-002
+#[test]
+fn a_piece_s_own_covered_tiles_are_those_whose_whole_tile_s_centre_its_rectangle_holds() {
+    // A view of 80 × 64 in tiles of 32: 3 × 2 tiles, each tested at its whole tile's centre (16,
+    // 48, 80 across: the last column's 80 lies past the view's 80, unlike the shown half's 72).
+    let params = PuzzleParams {
+        pieces: 1,
+        tile: 32,
+        view: [80, 64],
+        grail: [0, 0],
+    };
+    assert_eq!(params.covered(&piece(0, 0, 80, 64)), [0b011, 0b011]);
+    assert_eq!(params.covered(&piece(0, 0, 81, 49)), [0b111, 0b111]);
+    assert_eq!(params.covered(&piece(16, 17, 33, 32)), [0, 0b011]);
+    assert_eq!(params.covered(&piece(17, 0, 31, 16)), [0, 0]);
+    // The original's: 19 × 17 masks; the Castle's piece 0 (178 × 179 from the view's corner)
+    // over the columns 0 to 5 (centres 16 to 176) of the rows 0 to 5.
+    let castle = ORIGINAL.covered(&piece(0, 0, 178, 179));
+    assert_eq!(castle.len(), 17);
+    assert_eq!(castle[..7], [0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0]);
+    // Past 64 columns the columns from the 65th are left out.
+    let wide = PuzzleParams {
+        tile: 1,
+        view: [100, 1],
+        ..params
+    };
+    assert_eq!(wide.covered(&piece(0, 0, 100, 1)), [u64::MAX]);
 }

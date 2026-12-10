@@ -37,7 +37,7 @@ added to the engine's view (the adventure and server lanes'). Each window replac
       boxes (GENRLTXT 207's; a spell's whole text with its picture in an OK box) and the right
       button's held boxes (a place's text and picture; the others' `Help.txt`), recorded and
       compared; a damage spell's damage the engine's (the user's choice: `BookSpell::damage`,
-      protocol v137, `cross-lane` into `h3-battle`, `h3-game`, `h3-protocol`; GAM-SPL-002).
+      protocol v138, `cross-lane` into `h3-battle`, `h3-game`, `h3-protocol`; GAM-SPL-002).
     - **T5c2** the book in play through the `Host` seam's `GameQuery::Book`: the cast button and
       C, the hero screen's Spell Book (`MCL-STUB-104` lifted).
   - **T5d** the casts without a target recorded: Fly, Water Walk, Summon Boat with its chance
