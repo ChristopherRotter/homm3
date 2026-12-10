@@ -967,3 +967,18 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   against T5b2c1's hold); both answered by the user the same day, the recommendations: (a) the
   windows open, their changing controls disabled; (b) the kept ones close the screen, the walks
   wait and play after. `scripts/exe.py check` agrees; `cited` finds every address covered.
+
+### M8 T5b2c3a — the hero screen on another player's turn (2026-12-10)
+
+- **The cut** (the user at T5b2c3's start): three parts, the agent's offer taken (design §8.26):
+  c3a the hero screen, c3b the town screen, c3c a kept message closing a screen (MCL-Q104 (b)).
+  The original data staged at the session's start.
+- **Built** (the map client only; design §8.26): `Loop::wait_click` and `wait_hero_slot` ask the
+  hero screen on another's turn (`HeroAsked::waiting`); `hero_play::Fixed::waiting` and
+  `hero::Screen::waiting` (the refresh's disabled items, `Open::moves_artifacts`, the army's
+  presses nothing, a worn combination's right press its description); the close on such a turn
+  passes no `after`. `MCL-STUB-35` narrowed to the town screen. Read for it: the buttons' enable
+  (`dialog_item_enable` 0x5FE940, the state 0x20) and `ItemAtPosition` 0x5FF3E0 (skips 8 and
+  0x1000, not 0x20).
+- **Tests:** one in `timeline/tests/waiting.rs`, one in `tests/hero.rs`; two `HeroAsked` literals
+  in `timeline/tests/notices.rs`. The client workspace's `check.sh`.

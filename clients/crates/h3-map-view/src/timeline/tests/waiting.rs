@@ -149,14 +149,15 @@ fn another_s_turn_s_clicks_select_for_the_viewer_alone() {
     assert_eq!(l.kingdom.selected, Selected::Hero(0));
     assert_eq!(l.index, walker);
     home(&mut l);
-    // With a hero selected on the level: its own tile its screen (nothing yet), any other
-    // nothing (no path on another's turn).
+    // With a hero selected on the level: its own tile its screen (none hosted here: nothing),
+    // any other nothing (no path on another's turn).
     l.run(8, &[Action::Click(on(4, 3))]).unwrap();
     l.run(9, &[Action::Click(on(7, 3))]).unwrap();
     l.run(10, &[Action::Click(on(2, 2))]).unwrap();
     assert_eq!(l.kingdom.selected, Selected::Hero(0));
     assert!(l.path.is_empty() && l.reach_asked().is_none());
-    // The lists' slots: the other hero, then the town; each again nothing (its screen, T5b2c3's).
+    // The lists' slots: the other hero, then the town; each again nothing (the hero screen none
+    // hosted here, the town's T5b2c3b's).
     let [hero, town] = [
         item(&l, panels::id::PORTRAITS),
         item(&l, panels::id::TOWN_PICTURES),
@@ -197,6 +198,51 @@ fn another_s_turn_s_clicks_select_for_the_viewer_alone() {
     l.heroes[1].at.z = 1;
     l.run(6, &[Action::Click(on(4, 3))]).unwrap();
     assert_eq!(l.kingdom.selected, Selected::Hero(0));
+}
+
+#[test]
+fn another_s_turn_asks_the_selected_hero_s_screen_by_its_tile_and_its_slot() {
+    use crate::reach::{Closing, HeroAsked};
+    // E24 M8 T5b2c3a (design-m8 §8.25): a host taking the hero screen asks it on another's turn
+    // as on the viewer's own, told so; the walker and the waiting kept through its close.
+    let mut start = waiting_start();
+    start.host = Some(Hosted {
+        others: true,
+        dialogs: true,
+        heroes: true,
+        ..Hosted::default()
+    });
+    let mut l = waiting(&start);
+    let walker = l.index;
+    l.run(3, &[Action::Click(on(4, 3))]).unwrap();
+    assert_eq!(l.hero_asked(), None);
+    home(&mut l);
+    l.run(4, &[Action::Click(on(4, 3))]).unwrap();
+    let asked = |at| HeroAsked {
+        at,
+        place: 0,
+        waiting: true,
+    };
+    assert_eq!(l.hero_asked(), Some(asked(4)));
+    assert!(l.boxed.is_none());
+    let closing = |at| Closing {
+        at,
+        point: on(4, 3),
+        told: None,
+        select: None,
+        after: None,
+    };
+    l.close_hero(4, Some(closing(6)));
+    l.run(6, &[]).unwrap();
+    assert_eq!(l.hero_asked(), None);
+    assert_eq!(l.index, walker);
+    assert!(l.drawn.waiting && l.ai.is_some());
+    // The selected hero's slot again: its screen asked again.
+    let hero = item(&l, panels::id::PORTRAITS);
+    l.run(7, &[Action::Click(hero)]).unwrap();
+    assert_eq!(l.hero_asked(), Some(asked(7)));
+    l.close_hero(7, Some(closing(8)));
+    // On the viewer's own turn the ask is not another's (`waiting` false: the notices' tests).
 }
 
 #[test]
