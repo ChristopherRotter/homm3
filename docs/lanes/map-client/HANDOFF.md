@@ -17,9 +17,11 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   §8.18: the seam, the host's map and its pictures, the wire's gaps up to protocol v132, a
   headless client of a whole game with its re-join and record). **T5** (the window's live play)
   cut in three by the user (2026-12-09; the queue; **the queries asynchronous**): **T5a done**
-  (the window on a connection: `h3-map-view connect --window`, design-m8 §8.19); **next T5b**
-  (the others' moves live), then T5c (the server's clock, a re-join, the runner). Battles over the
-  wire and Auto Combat (MCL-Q98) are T6's (`MCL-STUB-31`, `-33`). `SRV-STUB-10` deferred by the
+  (`h3-map-view connect --window`, design-m8 §8.19); T5b cut in two (2026-12-10): **T5b1 done**
+  (the others' turns grafted live, design-m8 §8.20); **next T5b3** (the user's addition: the
+  heroes sighted while the view waits added to it, `MCL-STUB-34`), then T5b2 (a seat joined in
+  another's turn, the waiting view's input), T5c (the server's clock, a re-join, the runner).
+  Battles over the wire and Auto Combat (MCL-Q98) are T6's (`MCL-STUB-31`, `-33`). `SRV-STUB-10` deferred by the
   user until a view needs it; `[limits] host_map_file_bytes` 1 MiB since T2c3b. The pictures' and
   texts' conversion copies: `BACKLOG.md`'s refactoring target (T3b's `shared/`).
 - **Sub-lanes** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
@@ -35,8 +37,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   server plays Auto Combat one action at a time; T6), Q60 (a) (done by T3a).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`, `-31` (Auto Combat over the wire only since T4b), `-32` (a re-join inside a battle, T8),
-  `-33` (the window's battles over the wire, T6). Next ids **MCL-Q101**, **MCL-STUB-34**.
-- **Open pull requests** (2026-12-09): T5a's #1593 (`map-client/e24-m8-t5a`, the map client only, not
+  `-33` (the window's battles over the wire, T6), `-34` (the heroes sighted while a view waits,
+  T5b3). Next ids **MCL-Q101**, **MCL-STUB-35**.
+- **Open pull requests** (2026-12-10): T5b1's (`map-client/e24-m8-t5b1`, the map client only, not
   cross-lane): watch it until it merges.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
@@ -63,6 +66,13 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-10, E24 M8 T5b1** (T5b cut in two by the user; the original data staged before the
+  PC left; a VM restart mid-check, run again). The timeline's grown turn (`Loop::grow_turns`,
+  `grows`, the grafts' marks; a step the last while the next are held), the window's graft while
+  it waits (`Ended::Grew`, `grafted`, its vanished turns), a line per graft. Run by hand under
+  Xvfb against a local server (the screen recorded): Blue's walk live, Red's day 2 in place. The
+  user's addition T5b3 (`MCL-STUB-34`). PR (see "Open pull requests").
+
 - **2026-12-09, E24 M8 T5a** (T5 cut in three by the user; the queries asynchronous; the original
   data staged before the PC left, the user's repo level with GitHub). Play's view generic over the
   host (`Hosting`), `Host::send`/`answers` and `Seats::ask` (in order; a command drops its
@@ -78,8 +88,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   end); loopback tests against an in-process re-run of the game; the runner drops Blue on day 5.
   Found: `judgement_day`'s pinned hash moved on `master` with E12 T14a's state hash v34 (#1575):
   re-pinned. `MCL-STUB-32`. PR #1587.
-
-- **2026-12-09, E24 M8 T4b** (kept whole by the user). The creator's computer colours (protocol
-  v132), the operator's pinned `seeds` (`shared/` #1582), the script over the wire, `connect
-  --computer --script`, the plain player's battles, the runner and its own Judgement Day script.
-  MCL-Q100. PR #1584.

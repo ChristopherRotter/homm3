@@ -901,3 +901,62 @@ perhaps later. Battles in the window over the wire stay T6's (`MCL-STUB-33`).
   the others' walks play only once the viewer's next turn came (T5b); a timed game's clock in the
   window, a drop and re-join there, the runner (T5c); commands still wait for their acceptance's
   events (a round trip each; not asked).
+
+### 8.20 The others' turns grafted live (M8 T5b1, 2026-12-10)
+
+**The cut** (the user at T5b's start, 2026-12-10): T5b in two, each its own pull request, the map
+client only: T5b1 the others' turns grafted on as they come (this), T5b2 a seat joined in
+another's turn and the input a waiting view takes (the original's network turn read first). Then
+the user's addition at T5b1's end: **T5b3**, the others' heroes that come out of the fog while
+the view waits added to it (`MCL-STUB-34`), next after T5b1.
+
+**Built** (the map client only; the agent's shape, *provisional*):
+
+- **The timeline's grown turn** (`h3_map_view::timeline`): `Loop::grow_turns(g, turns)` and
+  `Replay::grow_turns` (the loop run again from the latest change before `g`, as an action given
+  at `g`). When the last known turn is open (another player's under way), `turns`' first is it
+  grown (`timeline::grows`: the same player's, its known walks the same but the last, whose steps
+  and moves' ends are extended, the same hero walking on; new walks after it): its walks and
+  whether it is still open taken, the rest of its facts the known turn's (its start does not
+  move); the turns after it follow. Each graft is kept by the turn's place with how far its known
+  walks went (`Mark`: the walks begun, the last one's steps and moves' ends taken, ordered as a
+  computer's turn takes them), and a computer's turn takes nothing past a mark before its graft's
+  millisecond (`AiTurn::grafts`, checked before each move's end, step, walk and the turn's close).
+  A turn under way is grown in place (`AiTurn::grow`: the walks not begun the grown ones; the last
+  known one's new steps and ends after its known ones when it is under way or done, then the new
+  walks), one not begun yet takes the grafts at its start (`computer_start`). **A step is the last
+  while the next ones are held**: the hero stands at the last step known, as if no more came (its
+  sounds too), so that the grown turn shows alike when run again from 0 (a restart).
+- **The window** (`window::run`): End Turn over a server that waits grafts at once what the record
+  told with it (the next player's start: `Replay::add_turns` at the End Turn's millisecond, the
+  view on its computer's screen, the other-turn panel with the mover's crest); then at each pass
+  `Session::waited` (play's `Viewed`: the seat's last message's number against the one at the last
+  read, `Ended::Grew` when it moved) and, on `Grew` or the viewer's next turn (`Again`), the
+  record's turns read again (`paint::live_turns`) and grafted at the window's millisecond
+  (`grafted`, `Replay::grow_turns`): the walks play at Enemy speed from their arrival, the turn's
+  close and the viewer's next day after them, in place (nothing played again). The report has a
+  line per graft (`turns told since: colour 1: 1 walks, open`), the game's end while waiting its
+  own (`End Turn, the game ended`).
+- **A turn that leaves the record's list**: another player's turn that closes with no walk the
+  viewer saw has no table (`engine::played` makes one only for an open turn or a closed one with
+  walks), so the record's turns shift by one against the view's: the view closes its open turn
+  once a turn after it came and counts it among the vanished (`grafted`'s `vanished`, taken off
+  the known count from then on). Found by the run below (the viewer's own day taken for the open
+  turn grown: the computer's screen stayed).
+
+**Run by hand** (under Xvfb, xdotool; not kept: T5c makes the window's run a runner): a local
+`h3-server` (the runner's `[[host_rules]]`, seeds pinned), the map written from
+`seq-seat-sight.toml` with Blue's hero moved to 11,12 (in Red's sight at the start; gzipped, the
+server refuses a bare one as `MapUnreadable`), Red's `connect --upload … --window`, Blue's
+headless `--script` (a walk to 8,12 and back, End Turn). Red's report: End Turn at 11450 ms, Blue's
+open turn grafted at 11489, its walk (both moves, one walk) at 11613, the viewer's day at 11689;
+the screen recorded at 25 fps: the computer's screen with Blue's crest and the hourglass, the view
+following Blue's hero west and back, then Red's day 2 in place. With Blue's hero out of sight at
+the start (13,12) its walk is left out (MCL-Q53 (c): T5b3).
+
+**Not yet:** the heroes sighted while waiting (T5b3, `MCL-STUB-34`); a seat joined in another's
+turn, the waiting view's input (T5b2: today it takes what a computer's turn takes, the mouse's
+point, the rest queued until the viewer's start); the server's clock, a re-join in the window,
+the runner (T5c). Each graft reads the whole record again (`live_turns`, an engine replay of the
+seat's record): not measured; a cache of the last snapshot read perhaps later. The others' turns
+play the computers' music (`computer_start`'s tracks), *provisional* until T5b2's reading.
