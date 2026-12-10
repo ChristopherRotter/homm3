@@ -23,6 +23,11 @@ impl<A: SearchAsks> Search<'_, A> {
     ///   mode; any other from mode 4;
     /// - 34, another hero (`pathfinder_hero_case` 0x56AC5F): one of another team, from mode 3;
     /// - 54, a monster (`pathfinder_monster_case` 0x56ACF2): from mode 4;
+    /// - 215, a Quest Guard (`pathfinder_quest_guard_case` 0x56ABD3; E12 T18a): from mode 4, as
+    ///   the caller answers ([`SearchAsks::quest_guard`]: no quest, its deadline passed, or its
+    ///   check failing for a guard the hero's player has visited, no; else yes, the quest's price
+    ///   taken from the node's key, 0x56AC50, nothing for one not yet visited: E31 quirk candidate
+    ///   (d), ported as read);
     /// - 98, a town (`pathfinder_town_case` 0x56AEDB): from mode 3 unless a guard stops the node
     ///   (`pathfinder_entrance_guarded` 0x56A360), whatever its owner or the node's cost;
     /// - 43, 45, 111 and 103, the teleporters (0x56AE14, 0x56AE59, 0x56AE9F,
@@ -56,8 +61,6 @@ impl<A: SearchAsks> Search<'_, A> {
         {
             return false;
         }
-        // The Quest Guard's case 215 (`pathfinder_quest_guard_case` 0x56ABD3): E12.
-        // stub: AI-STUB-23
         match entrance.map_or(Class::Other, |entrance| entrance.class) {
             Class::Boat => {
                 if node.marks & BOAT != 0 || mode < SearchMode::Plan {
@@ -80,6 +83,16 @@ impl<A: SearchAsks> Search<'_, A> {
                 !refuge && !self.state.allied(owner, self.owner) && mode >= SearchMode::Threat
             }
             Class::Monster => mode >= SearchMode::Plan,
+            Class::QuestGuard(index) => {
+                let price = (mode >= SearchMode::Plan)
+                    .then(|| self.asks.quest_guard(index))
+                    .flatten();
+                // The price taken from the node's key, a 32-bit `sub` (0x56AC50).
+                if let Some(price) = price {
+                    node.key = node.key.wrapping_sub(price);
+                }
+                price.is_some()
+            }
             // Then the Castle Gate from the town (`pathfinder_castle_gate` 0x56A850, at
             // 0x56AF17), and yes.
             // stub: AI-STUB-22
