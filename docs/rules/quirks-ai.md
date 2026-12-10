@@ -13,7 +13,7 @@ Known differences between the original's computer player (GOG Complete's `Heroes
 
 ### AI-QUIRK-1 — The original computer's slips in its own values and choices (E31 T1b; survey §5.5)
 - Class: fix-optional (ADR-0030 point 10, AI-Q31: one flag for every slip, as BAT-QUIRK-25 for battle)
-- Context / rules affected: computer, its values and choices only (`CPU-` rules; `h3_game::computer`, and the search's in `h3_adventure::search`); never a rule's outcome
+- Context / rules affected: computer, its values and choices only (`CPU-` rules; `h3_game::computer`, and the search's in `h3_adventure::search`); never a rule's outcome. Since E09 decision 323 (the user, TWN-Q52) its flag also keeps the computer's own computations of a human's action the town lane builds: `TWN-QUIRK-38` (`docs/rules/quirks-town.md`; the Castle Gate's 100 points and no arrival, TWN-CGT-002, E09 T89b1; the market's lot and the merchants' price at T89b2)
 - Original behavior: where a value or choice of its own reads a wrong record, argument or test, or computes a slip (a 32-bit wrap, a wrong constant), the computer keeps it: the survey's 52 rows of class `slip` (§5.5; #86 found at E31 T4d3, #87 at T5f2, #88 at T5g), each as read in `faithful`.
 - Intended/expected behavior: each value or choice as the rule it values (`strict-fixed`): the "without the flag" side of each slip below.
 - Impact: gameplay-altering (the computer player's choices)
