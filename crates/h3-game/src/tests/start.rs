@@ -57,7 +57,7 @@ fn start_rules() -> GameRuleset {
 }
 
 /// The base test rules ([`rules`]: no towns, no faction choices) with the start's parameters.
-fn plain_start_rules() -> GameRuleset {
+pub(super) fn plain_start_rules() -> GameRuleset {
     let core = Arc::new(core(false));
     let mut pack = adventure_pack(vec![88, 25], 2);
     with_start(&mut pack);

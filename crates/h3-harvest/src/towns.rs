@@ -42,7 +42,11 @@
 //! from `puzzle_piece_order` 0x681F64 and each piece's rectangle from `puzzle_piece_positions`
 //! 0x6818A4 (less the view's origin on the screen) with the size of its picture
 //! `puz%s%02d.pcx` (`puzzle_faction_codes` 0x681880's code); the puzzle's parameters from the
-//! gap-fill (the pieces the executable's table's).
+//! gap-fill (the pieces the executable's table's). Since E31 T5h (AI-Q74): each piece's covered
+//! tiles (`covers`), the view's tiles whose centre lies on a drawn pixel of its picture at its
+//! place, as `puzzle_mask_piece` 0x52C8B0 tests them for the computer's Grail target. Since E09
+//! T88 (design §162, §166): each record's `names`, `TownName.txt`'s [`TOWN_NAMES`] rows of its
+//! faction (names, Q13); the Castle Gate's computer points from the gap-fill.
 //!
 //! The files are compiled with `h3-pack-towns` on the harvested core files in every allowed
 //! combination before they are returned.
@@ -55,7 +59,7 @@ use h3_formats::exe::towns::{
 };
 use h3_formats::text::TextTable;
 
-use crate::gapfill::{GapFill, TownSiege, Towns};
+use crate::gapfill::{GapFill, TownPuzzle, TownSiege, Towns};
 use crate::{Inputs, RESOURCE_COUNT, creature_rows, heroes, key_of, quote};
 
 /// The buildings' text tables of `H3bitmap.lod`: the names (survey §16.7) and the costs.
@@ -70,7 +74,13 @@ pub struct Tables {
     /// `Building.txt`: the costs, seven columns in `RESTYPES.TXT`'s order, its rows as
     /// [`cost_row`] picks them (E09 T16b).
     pub costs: TextTable,
+    /// `TownName.txt`: [`TOWN_NAMES`] rows a faction in `TownType.txt`'s order, the names an
+    /// unnamed town draws (E09 T88; survey `E09-last-rules.md` §1.1).
+    pub names: TextTable,
 }
+
+/// `TownName.txt`'s rows a faction (`town_names_load` 0x5B9600: row = faction × 16 + i).
+pub const TOWN_NAMES: usize = 16;
 
 /// The Village Hall: in no faction's list, every town's from the start (§16.1, §5.3).
 pub const VILLAGE_HALL: u8 = 10;
@@ -230,8 +240,8 @@ struct Ctx<'a> {
     guilds: Vec<heroes::SpellGuild>,
     /// The war machine artifacts' keys by their creature's id (E09 T56; the base pack's).
     machines: BTreeMap<u16, String>,
-    /// The puzzle pieces' pictures' width and height by lower-case name (E09 T77a).
-    pictures: &'a BTreeMap<String, [u16; 2]>,
+    /// The puzzle pieces' pictures by lower-case name (E09 T77a; their pixels since E31 T5h).
+    pictures: &'a BTreeMap<String, PuzzlePicture>,
     /// The secondary skills' keys in `SSTRAITS.TXT`'s order (E09 T56).
     skills: Vec<String>,
 }
@@ -265,6 +275,13 @@ pub fn harvest_towns(
         return Err(format!(
             "towns: the executable has {} factions' tables, TownType.txt {} rows",
             data.factions.len(),
+            factions.len()
+        ));
+    }
+    let names = inputs.town_names.names.records.len();
+    if names != factions.len() * TOWN_NAMES {
+        return Err(format!(
+            "towns: TownName.txt has {names} rows, not {TOWN_NAMES} for each of {} factions",
             factions.len()
         ));
     }
@@ -422,6 +439,11 @@ pub fn harvest_towns(
     base.push_str(&trade_params(&ctx, &targets)?);
     base.push_str(&pond_params(&ctx)?);
     base.push_str(&puzzle_params(&ctx));
+    let _ = writeln!(
+        base,
+        "castle_gate_computer_points = {}",
+        ctx.spec.castle_gate.computer_points
+    );
     for (pack, text) in visions(&ctx)? {
         texts.entry(pack).or_default().push_str(&text);
     }
@@ -659,6 +681,84 @@ pub fn picture_size(bytes: &[u8]) -> Result<[u16; 2], String> {
     }
 }
 
+/// A puzzle piece's picture (E09 T77a; its pixels since E31 T5h): its width and height and its
+/// pixels row by row from its top-left, each a palette index (0 not drawn).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PuzzlePicture {
+    /// Its width and height.
+    pub size: [u16; 2],
+    /// Its pixels, `width` a row.
+    pub pixels: Vec<u8>,
+}
+
+/// A puzzle piece's picture from its bytes in an archive (E31 T5h): the header
+/// ([`picture_size`]) of a picture with a palette (its pixels' size its width times its height)
+/// and its pixels after it, a byte each.
+///
+/// # Errors
+/// A header [`picture_size`] refuses, a picture without a palette or with too few pixels.
+pub fn puzzle_picture(bytes: &[u8]) -> Result<PuzzlePicture, String> {
+    let size = picture_size(bytes)?;
+    let count = usize::from(size[0]) * usize::from(size[1]);
+    let declared = bytes
+        .get(..4)
+        .and_then(|b| b.try_into().ok())
+        .map(u32::from_le_bytes);
+    match bytes.get(12..12 + count) {
+        Some(pixels) if declared == u32::try_from(count).ok() => Ok(PuzzlePicture {
+            size,
+            pixels: pixels.to_vec(),
+        }),
+        _ => Err(format!(
+            "a puzzle piece's picture of {} x {} has no palette or too few pixels",
+            size[0], size[1]
+        )),
+    }
+}
+
+/// A piece's covered tiles (E31 T5h; the original's `puzzle_mask_piece` 0x52C8B0, called by
+/// `puzzle_map_compute` 0x52C9B0 with the piece's place less the view's origin): over the
+/// view's whole tiles (19 × 17), each tile whose centre (`tile` × column + `tile` / 2, likewise
+/// the row: the original's (−16 − place) & 31 from the place, clipped to 608 × 544) lies inside
+/// the picture at `place` and on a pixel that is not 0. A mask a row from the view's top, bit c
+/// for column c, the rows past the last covered one left out; written as TOML's array, each mask
+/// in hexadecimal, 0 as itself.
+fn covers(spec: &TownPuzzle, place: [u16; 2], picture: &PuzzlePicture) -> String {
+    let tile = u32::from(spec.tile.max(1));
+    let [columns, rows] = spec.view.map(|side| u32::from(side).div_ceil(tile));
+    let [width, height] = picture.size.map(u32::from);
+    let [x, y] = place.map(u32::from);
+    let drawn = |column: u32, row: u32| {
+        let px = (column * tile + tile / 2).checked_sub(x);
+        let py = (row * tile + tile / 2).checked_sub(y);
+        px.zip(py)
+            .filter(|&(px, py)| px < width && py < height)
+            .and_then(|(px, py)| picture.pixels.get(usize::try_from(py * width + px).ok()?))
+            .is_some_and(|&pixel| pixel != 0)
+    };
+    let mut masks: Vec<u64> = (0..rows)
+        .map(|row| {
+            (0..columns.min(64))
+                .filter(|&column| drawn(column, row))
+                .fold(0, |mask, column| mask | 1 << column)
+        })
+        .collect();
+    while masks.last() == Some(&0) {
+        masks.pop();
+    }
+    let masks: Vec<String> = masks
+        .iter()
+        .map(|&m| {
+            if m == 0 {
+                "0".into()
+            } else {
+                format!("0x{m:X}")
+            }
+        })
+        .collect();
+    format!("[{}]", masks.join(", "))
+}
+
 /// The puzzle's `[town_params]` line (E09 T77a, design §142): the executable's pieces, the
 /// gap-fill's tile, view and Grail.
 fn puzzle_params(ctx: &Ctx<'_>) -> String {
@@ -669,8 +769,27 @@ fn puzzle_params(ctx: &Ctx<'_>) -> String {
     )
 }
 
+/// A record's names (E09 T88, design §162; survey `E09-last-rules.md` §1.1): `TownName.txt`'s
+/// rows f × 16 to f × 16 + 15, each one's first column trimmed, in the file's order
+/// (`town_names_load` 0x5B9600 fills `town_names` 0x6A6048 alike); none empty, none twice in the
+/// record (one text in two records is the original's, T-43: Rampart's and Stronghold's
+/// "Strongglen").
+fn names(ctx: &Ctx<'_>, f: usize) -> Result<String, String> {
+    let names = (0..TOWN_NAMES)
+        .map(|i| cell(&ctx.tables.names, f * TOWN_NAMES + i, "TownName.txt"))
+        .collect::<Result<Vec<_>, String>>()?;
+    let distinct: BTreeSet<&str> = names.iter().copied().collect();
+    if distinct.len() != names.len() {
+        return Err("TownName.txt: a name twice in its rows".into());
+    }
+    let quoted: Vec<String> = names.iter().map(|n| quote(n)).collect();
+    let rows: Vec<String> = quoted.chunks(4).map(|row| row.join(", ")).collect();
+    Ok(format!("names = [\n  {},\n]\n", rows.join(",\n  ")))
+}
+
 /// A record's puzzle (E09 T77a, design §142): `[town.puzzle]` with the executable's order and
-/// each piece's rectangle, its position less the gap-fill's view origin and its picture's size.
+/// each piece's rectangle, its position less the gap-fill's view origin and its picture's size;
+/// since E31 T5h each piece's covered tiles from its picture ([`covers`]).
 fn puzzle(ctx: &Ctx<'_>, t: &FactionTowns) -> Result<String, String> {
     let z = &t.puzzle;
     let origin = ctx.spec.puzzle.origin;
@@ -680,22 +799,28 @@ fn puzzle(ctx: &Ctx<'_>, t: &FactionTowns) -> Result<String, String> {
         .enumerate()
         .map(|(p, &[x, y])| {
             let name = format!("puz{}{p:02}.pcx", z.code.to_ascii_lowercase());
-            let [width, height] = *ctx
+            let picture = ctx
                 .pictures
                 .get(&name)
                 .ok_or_else(|| format!("no picture {name}"))?;
+            let [width, height] = picture.size;
             match (x.checked_sub(origin[0]), y.checked_sub(origin[1])) {
-                (Some(x), Some(y)) => Ok(format!("[{x}, {y}, {width}, {height}]")),
+                (Some(x), Some(y)) => Ok((
+                    format!("[{x}, {y}, {width}, {height}]"),
+                    covers(&ctx.spec.puzzle, [x, y], picture),
+                )),
                 _ => Err(format!("piece {p} lies above or left of the view")),
             }
         })
         .collect::<Result<Vec<_>, String>>()?;
     let order: Vec<String> = z.order.iter().map(u8::to_string).collect();
-    let rows: Vec<String> = pieces.chunks(4).map(|row| row.join(", ")).collect();
+    let (rectangles, covered): (Vec<String>, Vec<String>) = pieces.into_iter().unzip();
+    let rows: Vec<String> = rectangles.chunks(4).map(|row| row.join(", ")).collect();
     Ok(format!(
-        "\n  [town.puzzle]\n  order = [{}]\n  pieces = [\n    {},\n  ]\n",
+        "\n  [town.puzzle]\n  order = [{}]\n  pieces = [\n    {},\n  ]\n  covers = [\n    {},\n  ]\n",
         order.join(", "),
-        rows.join(",\n    ")
+        rows.join(",\n    "),
+        covered.join(",\n    ")
     ))
 }
 
@@ -1122,6 +1247,7 @@ fn record(ctx: &Ctx<'_>, f: usize, t: &FactionTowns, pack: &str) -> Result<Strin
     if pack == "ab" {
         out.push_str("roe = false\n");
     }
+    out.push_str(&names(ctx, f).map_err(err)?);
     out.push_str(&tavern(ctx, f, pack)?);
     out.push_str(&guild(ctx, f, pack)?);
     out.push_str(&puzzle(ctx, t).map_err(err)?);

@@ -2942,3 +2942,81 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   of the branch in the count. The adventure lane re-baselined it for the same drift (E12 T15a,
   #1596); after `master` merged in, the branch +0.00 % on it, `computer-turns-towns-36` +0.15 %
   (`master`'s drift): nothing re-baselined.
+
+## T5h — trace T-B with X1, the Grail's build, the computer's movement bonus (2026-12-10, increment 5)
+
+- **Start.** A cloud clone; the PC's engine set staged at the start (the PC left within the hour);
+  the Wine harness set up (`clients/capture/setup.sh`); the setup's baseline lost to a VM restart,
+  `master`'s CI (green at #1601) the baseline. The VM restarted four times in the session (files
+  kept). AI-Q73 (the user): T5h whole, with sub-agents, AI-STUB-32 inside it.
+- **AI-STUB-32 lifted** (CPU-TWN-025): `ai_town_visit` 0x5253D0 at 0x5253DD..0x525447 read again:
+  the visitor alone carrying the Grail (`hero_has_artifact` 2 at 0x5253E5), building 26 not built
+  (0x5253EE..0x52540C), `town_building_allowed` 0x5C12A0 (0x525412): the building at once, then
+  `victory_grail_test` 0x5F1EF0. The port: the visit's first stage queues the human's
+  `TownCommand::Build` when the hall offers it; the owner's test a stage of its own after it
+  (memory v18). The original also builds in an ally's town (no owner test); the engine's computer
+  visits only its own (the asymmetry in CPU-TWN-025's text). `POLICY_VERSION` 24.
+- **Trace T-B** (`experiments/specs/E31-trace-b.toml`): T-A's map at Expert with a Grail (3, 10)
+  (radius 0) and Obelisks (4, 5) and (30, 2) (Red's pocket: one visit uncovers 18 of 48 pieces).
+  `h3 ai trace` prints the record's Grail (the start's target and Obelisk count, each refresh, each
+  dig; read through `Memory::grail`, a read for tools) and each player's kind. The harness
+  (`xdd.c` section 12, 15 hooks): `player_puzzle_target` at 0x4298FE with X1's seeds (the C
+  runtime's per-thread seed through the TLS index 0x6900C0, `set_random_seed`'s 0x67FB94), its
+  refresh at 0x4A9930 and 0x40F153, `hero_dig` at 0x42FFF2; `h3trace.py run --trace b` (Expert
+  checked, the Grail's place read and checked, the engine's kind and the day's points it gives
+  written with the other setup draws), `diff` rows for the target, the refreshes, the dig, the
+  building and X1; `--no-ai-bonus` a diagnostic. Seven days since the build stands on day 6.
+- **X1** (design §2): on every day, both seeds and the diagnostic run the seed after the turn
+  start's `player_puzzle_target` is the reading's: colour × 424 909 + 423 869 = 1 273 687 for Tan
+  while no piece is uncovered (0x4BB072), after the Obelisk the Grail tile's 10 × 81 901 + 3 ×
+  67 843 + 79 451 = 1 101 990 and its two draws, 3 974 779 984 (0x4CEAEF), and no reseed once the
+  Grail is dug. AI-Q71 (the user): recorded, not reproduced (survey §5.5 #61).
+- **The differences, in order.** (1) Day 1: the original's computer heroes walk 75 points more at
+  Expert (`hero_max_land_movement` 0x4E4990), the adventure lane's inbox since T5a. AI-Q72 (the
+  user, two rounds): built here `cross-lane`, the colour limit a fix-optional quirk (below). (2)
+  With `--no-ai-bonus`, day 3: a hero standing on its Grail target dug though its search rated
+  another tile higher: the original's planning lifts the hero off its tile (`hero_select` 0x417B20
+  from `ai_hero_turn` 0x52634C), so the target is not near and its field reads what lies under it;
+  ported (CPU-PLN-006, CPU-PLN-009), `AI-STUB-42` (the selected hero shown again after a stop).
+  (3) With the bonus, day 3's turn start: no target in the engine, (3, 10) in the original. The
+  engine's grid was the human puzzle view's (TWN-PUZ-002: each covered piece a rectangle, 65
+  tiles in sight); the original's `puzzle_map_compute` 0x52C9B0 starts with every tile in sight
+  and `puzzle_mask_piece` 0x52C8B0 clears the tiles whose centre pixel lies on a covered piece's
+  drawn pixels (111 in sight): its pick found (3, 10) alone, the engine's three near-ties. AI-Q74
+  (the user): the masks harvested here `cross-lane`.
+- **The movement bonus** (AI-Q72): the kind drawn at the new game, `random_between(0, 2)` for a
+  computer colour before its starting row, a human's 3 (`new_game_heroes` 0x4C01C4..0x4C0223, no
+  map byte read; GAM-SET-005, `h3-game`'s `start.rs`), kept in the adventure state's static map
+  (`AdventureState::kind`); the bonus last on land and at sea wherever the original reads 0x4E4990
+  (`AdventureState::computer_points`, the difficulty row's `computer_movement` in the adventure
+  pack; ADV-MOV-014, ADV-MOV-001 amended); a colour handed to the computer later has kind 3 (the
+  seats' human flag follows the hand-over and take-over; GAM-END-008, -009 amended). AI-QUIRK-6
+  (`quirk.adventure.computer_bonus_first_six_colours`, `QuirkFlag(87)`, #1611 merged): Teal and
+  Pink without it in `faithful`. Adventure state hash v35, adventure part v33.
+- **The masks** (AI-Q74): `h3-harvest` reads each `puz*.pcx`'s pixels and writes, per faction and
+  piece, `covers`: the 19 × 17 view tiles whose centre pixel lands on a drawn pixel at the piece's
+  place (row bitmasks, in `[town.puzzle]` of `packs/base` and `packs/ab`; TWN-HBL-002); the pack's
+  field optional (else the rectangles); town ruleset part v13. `grail.rs`'s grid the original's
+  (CPU-STA-009). The human view (TWN-PUZ-002) unchanged; the town lane told.
+- **T-B at the end:** days 1 to 7 equal on every row (0 different; the two original runs agree
+  event for event). The Grail on both sides: the Obelisk on day 2 (target (3, 10)), the target at
+  the starts of days 3 and 4, hero 5's dig on day 4, the Grail's building on day 6. Rule sources:
+  CPU-STA-009, CPU-PLN-009, CPU-WLK-012, CPU-TWN-025 and ADV-MOV-014 gain the trace as an
+  `observation`. The outputs stay in `target/e31-t5h/` (never git).
+- **Bench** (the ai and adventure lanes' 50 workloads against `master` 9dd5e56): every one inside
+  the gate, none re-baselined; the bonus is read once per search (reach-* −0.02 to +0.04 %
+  against `master`), `computer-turns-towns-36` +0.11 % against `master`; the fork-* workloads and
+  `manage-army-12` sit 1.2 to 1.7 % above their files on `master` itself (its drift, the adventure
+  lane's files).
+- **The sweep on the final code** (`h3 ai sweep original-data/install/Maps --days 28
+  --difficulties 3,4 --threads 2 --hang-s 900`, both profiles, as T5g's): 640 games to day 28,
+  **no problem** (no refusal, stall, turn past its bound or battle past its rounds), no default or
+  drop, no battle ended by the simulation; 83 328 computer turns (T5g's count). Its times ran beside
+  the bench's callgrind and the re-record on two CPUs, so they are not the budget's: the means
+  30.3 ms (36), 91.9 (72), 134.8 (108), 244.7 (144), about twice T5g's, the worst 1 642.6 ms
+  (Peaceful Ending - Allied, faithful, Impossible, day 26). T5i's sweep measures them alone.
+- **Re-recorded** (after the bench): the 177 adventure goldens from their own commands (only the
+  part hashes, the state hash version, the checkpoints and the final hashes moved; none rejected,
+  no game changed beyond them: the 26 with computer colours play scripted commands),
+  `h3-server`'s `army-dialog-s1` pins, both bot records (only the `engine` line's adventure part
+  hash). The server lane's `QUEUE.md` still quotes the old `army-dialog-s1` hashes (its file).

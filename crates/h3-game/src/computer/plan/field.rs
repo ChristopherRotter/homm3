@@ -62,7 +62,7 @@ impl Planner<'_> {
     /// the box from 5 tiles before it to 6 after, the computer's fog, the boat marks
     /// (CPU-WLK-007); its tile no entrance when
     /// its class is visited from the neighbouring tile, as 0x42E263 clears the entrance bit: the
-    /// search's open start): the whole value at a cost up to m, value × 300 / (cost − m + 300)
+    /// search's open start; the class read with the hero lifted, [`Planner::at`]): the whole value at a cost up to m, value × 300 / (cost − m + 300)
     /// beyond (`i32`, the product wrapping). m is 0, or for a class visited from the neighbouring
     /// tile the highest cost of the places on the 3 × 3 tiles around it (on the map, a place not
     /// reached 0; compared as read, the cost against m as a signed word).
@@ -79,7 +79,7 @@ impl Planner<'_> {
                 field.add(self.index(pos), c.value);
                 continue;
             }
-            let open = from_neighbour(rules, objects::at(state, rules, pos).as_ref());
+            let open = from_neighbour(rules, self.at(pos).as_ref());
             let window = SearchWindow {
                 left: pos.x.saturating_sub(BOX.0),
                 top: pos.y.saturating_sub(BOX.0),
@@ -133,7 +133,8 @@ impl Planner<'_> {
 
     /// The score of the candidate `c` at its node `node` of the hero's search `search`
     /// (`ai_candidate_score` 0x42F980; survey §1.9; CPU-PLN-005), on the value field: for an
-    /// explored entrance of a class visited from the neighbouring tile its cost moved onto the
+    /// explored entrance (read with the hero lifted, [`Planner::at`]) of a class visited from the
+    /// neighbouring tile its cost moved onto the
     /// place it is visited from (its node's cost off, the source's place's on) and the score read
     /// at that place; else at its own. The score is the field there plus the node's key, plus its
     /// danger while the score is not below −500 000 000; a danger at or below −500 000 000 under
@@ -169,7 +170,7 @@ impl Planner<'_> {
     ) -> Unnoised {
         let (state, rules) = (self.state, self.rules);
         let pos = c.pos.unwrap_or(node.pos);
-        let at = objects::at(state, rules, pos);
+        let at = self.at(pos);
         let visited_beside = from_neighbour(rules, at.as_ref());
         let mut node = *node;
         if entrance(at.as_ref()) && visited_beside && self.explored(pos) {

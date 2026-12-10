@@ -1502,7 +1502,7 @@ drawn as it opens from both buttons, its turns, hover lines and keys, its boxes 
 button's boxes, all recorded and compared; **T5c2** the book in play through the `Host` seam's
 `GameQuery::Book` (the cast button and C, the hero screen's Spell Book; `MCL-STUB-104` lifted).
 The damage line of a damage spell's text: **the engine's** (the user's choice over the client's or
-a stub): `GameAnswer::Book`'s `BookSpell::damage`, protocol v137 (`cross-lane`: `h3-battle`'s
+a stub): `GameAnswer::Book`'s `BookSpell::damage`, protocol v138 (`cross-lane`: `h3-battle`'s
 `caster_damage`, `h3-game`'s `BookSpell`, `h3-protocol`; GAM-SPL-002). Read: `spell_book_proc`
 0x59D040's presses and right button, `spell_book_dialog` 0x59BDF0's opening by kind (0x59C7A4 to
 0x59C8A0), `spell_book_text` 0x59BAA0's damage (0x59BCB3 to 0x59BD3E), the hero screen's Spell
@@ -1545,7 +1545,7 @@ Book (`hero_screen_proc` 0x4DDE59 to 0x4DDE9D); the cast button's opening was re
   the damage flag 0x200 (15 to 26, 57, 77) GENRLTXT 344 formatted with the damage appended:
   `hero_spell_damage_bonus` 0x4E5760 (no stack) of `power × factor (+0x30) + effect[mastery]
   (+0x34)`, the power the hero's +0x478 as a signed byte held to 99 and to at least 1: the engine's
-  `BookSpell::damage` (GAM-SPL-002, v137).
+  `BookSpell::damage` (GAM-SPL-002, v138).
 - **Ours** (*provisional*, the agent's):
   - **`h3_ui::book`** (common; the battle's behaviour unchanged: `Book::open`, `Book::click`,
     `Open::new` are kind 0's): `Opener` (`Battle`, `Cast`, `HeroScreen`: kinds 0 to 2) and its

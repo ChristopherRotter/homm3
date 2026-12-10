@@ -30,6 +30,7 @@ mod hill_fort;
 mod hiring;
 mod income;
 mod jumps;
+mod kinds;
 mod legal;
 mod level_ups;
 pub(crate) mod levels;
@@ -862,6 +863,7 @@ pub(crate) fn adventure_pack(chances: Vec<u8>, slots: u8) -> AdventurePack {
                 computer_gold: [1, 1],
                 computer_quarter: Vec::new(),
                 computer_sevenths: 0,
+                computer_movement: Vec::new(),
             })
             .to_vec(),
         ..AdventurePack::new(manifest())
@@ -1550,6 +1552,7 @@ fn a_town_needs_its_siege() {
                 view: [32, 32],
                 grail: [0, 0],
             },
+            castle_gate_computer_points: 100,
         }),
         towns: vec![TownDef {
             faction: key("t:town"),
@@ -1578,7 +1581,9 @@ fn a_town_needs_its_siege() {
                     width: 32,
                     height: 32,
                 }],
+                covers: vec![],
             },
+            names: vec![],
         }],
         ..TownPack::new(manifest())
     };

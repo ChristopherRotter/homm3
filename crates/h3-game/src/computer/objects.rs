@@ -34,6 +34,7 @@ use h3_adventure::{
     Find, Gives, HeroOnMap, MarketScreen, MonolithWay, ObjectKind, ObjectTypeId, Pos, Turn,
 };
 use h3_content::{CreatureFlag, CreatureTypeId, ResourceId};
+use h3_contracts::HeroId;
 use h3_heroes::PrimarySkill;
 use h3_kernel::arith::{SINGLE_BITS, SignedX87};
 
@@ -343,6 +344,25 @@ pub(super) fn at<'a>(state: &'a GameState, rules: &'a GameRuleset, pos: Pos) -> 
         return Some(At::Hero(hero));
     }
     beneath(state, rules, pos)
+}
+
+/// What stands at `pos` with `lifted` off its tile (CPU-PLN-006): another hero on it, else
+/// [`beneath`] it. The hero whose turn the original plans stands lifted off its tile through its
+/// planning and walk (`ai_hero_turn` 0x5261F0's `hero_select` 0x417B20 with b clear at 0x52634C,
+/// `hero_hide` 0x4D76E0; each step's `mobilize_hero` 0x4175E0 lifts it again), so its own tile
+/// reads as the object under it.
+pub(super) fn lifted<'a>(
+    state: &'a GameState,
+    rules: &'a GameRuleset,
+    pos: Pos,
+    lifted: HeroId,
+) -> Option<At<'a>> {
+    let adventure = state.adventure();
+    let other = adventure
+        .heroes()
+        .iter()
+        .find(|h| h.pos == pos && h.id != lifted);
+    other.map_or_else(|| beneath(state, rules, pos), |hero| Some(At::Hero(hero)))
 }
 
 /// What stands at `pos` beneath a hero on it (the hero hidden, `hero_hide` 0x4D76E0): an empty

@@ -381,7 +381,7 @@ fn a_tavern_heros_points_are_set_at_its_owners_turn_start() {
         let t = slots(game, player)[slot].unwrap();
         let details = game.hero(game.pool().record(t).unwrap());
         let army = &game.pool().away(t).unwrap().army;
-        let p = h3_adventure::day_points(core, part, details, army, 0);
+        let p = h3_adventure::day_points(core, part, details, army, (0, 0));
         (p, p)
     };
     // Red's turn started in the build: its offers have their points; Blue's none yet.

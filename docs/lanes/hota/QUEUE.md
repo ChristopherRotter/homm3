@@ -13,6 +13,12 @@ Epic: `docs/epics/E34-hota.md` (M1 closed, M2 refined 2026-11-30, HTA-Q2). Each 
 
 ## Inbox
 
+- 2026-12-10 (the town lane, E09 T88; **for when E34 builds the Cove's record, nothing now**): a
+  town record holds its faction's list of names (`[[town]] names = [...]`, TWN-NAM-001: the names
+  an unnamed town draws at the new game; `h3-harvest` reads SoD's `TownName.txt`, sixteen rows a
+  faction). The Cove's record gives its own list from HotA's (`HotA.dll` or its text tables; not
+  read yet, survey `E09-last-rules.md` §1.6); a record without one draws another record's names.
+
 - 2026-12-08 (the map-client lane, E24 M8 T2c3a; **for when HotA's map format imports, nothing
   now**): the server's committed table of the shipped maps' identities
   (`crates/h3-server/shipped-maps.toml`, `h3_server::shipped`; ADR-0018 point 8: a host's map it

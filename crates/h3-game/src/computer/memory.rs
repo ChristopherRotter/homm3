@@ -57,8 +57,9 @@ use super::walk::Walk;
 /// bar; v14 (T4c): the walk's armed phase, after the attacker's split; v15 (T4e2): the walk's
 /// moved phase's day maximum and boat before the move, its visited phase's points before the
 /// visit's gain; v16 (T5b): the visit's hold flag and its merge and emptying stages; v17 (T5g):
-/// the record's Grail target and Obelisk count after the artifacts' mean, the walk's dig phases.
-pub const MEMORY_ENCODING_VERSION: u32 = 17;
+/// the record's Grail target and Obelisk count after the artifacts' mean, the walk's dig phases;
+/// v18 (T5h): the visit's owner stage after the Grail's build (tag 22).
+pub const MEMORY_ENCODING_VERSION: u32 = 18;
 
 /// A computer player's memory (ADR-0030 point 5; CPU-TRN-005): empty at the player's first turn
 /// in a game (the original's records survive from an earlier game, a quirk candidate not
@@ -382,6 +383,15 @@ impl Memory {
     /// player's turn reads the record the computer's last turn left, as the original's lives on).
     pub(super) fn last_record(&self) -> Option<&Record> {
         self.turn.as_ref().map(|turn| &turn.record)
+    }
+
+    /// The Grail target and the team's Obelisk count of the memory's last record (CPU-STA-009;
+    /// E31 T5h, for `h3 ai trace`'s trace T-B): none before its first turn. A read for tools; no
+    /// choice reads it here.
+    #[must_use]
+    pub fn grail(&self) -> Option<(Option<Pos>, u8)> {
+        self.last_record()
+            .map(|record| (record.grail.target, record.grail.visited))
     }
 
     /// The frame of the turn of `day` and the heroes' kept plans, the frame started by `start`

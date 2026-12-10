@@ -11,8 +11,9 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_adventure::{
-    AdventurePack, AdventureRuleset, AdventureSpell, AdventureSpellDef, BoatSetup, MarketScreen,
-    ObjectKind, ObjectKindDef, ObjectTypeDef, OnceBonus, SpellParams, Visit,
+    AdventurePack, AdventureRuleset, AdventureSpell, AdventureSpellDef, BoatSetup, Holds,
+    MarketScreen, Mission, ObjectKind, ObjectKindDef, ObjectTypeDef, OnceBonus, QuestSetup,
+    SearchAsks, SpellParams, Visit,
 };
 use h3_content::{
     ArtifactDef, ContentPack, CreatureTypeId, HeroEffectDef, Ruleset, SecondarySkillDef,
@@ -25,7 +26,7 @@ use h3_kernel::arith::SignedX87;
 use h3_towns::TownRuleset;
 
 use super::field::Field;
-use super::reach::{claimed, class_number, jumps, number_of};
+use super::reach::{Asks, claimed, class_number, jumps, number_of};
 use super::*;
 use crate::computer::fight::{self, Opponent};
 use crate::computer::memory::Plan;
@@ -582,7 +583,7 @@ fn ground(rules: &GameRuleset, tile: Pos) -> h3_adventure::ObjectSetup {
         monster: None,
         guards: None,
         scenery: h3_adventure::Scenery::Other,
-        holds: h3_adventure::Holds::Nothing,
+        holds: Holds::Nothing,
         owner: None,
     }
 }
@@ -758,6 +759,41 @@ fn the_candidates_are_the_reached_entrances_of_value_but_the_hero_s_own_tile() {
     });
     assert_eq!(danger, -1);
     assert_eq!(at_tile(&list, p(0, 1)).map(|c| c.value), Some(0));
+}
+
+// covers: CPU-PTH-005
+#[test]
+fn the_hero_s_searches_ask_the_quest_guards_as_the_computer_meets_them() {
+    let rules = fixture::rules();
+    // A Quest Guard beside red's hero asking for level 50, then one asking for level 1.
+    let guarded = |level| {
+        let mut guard = object(&rules, "t:quest_guard", p(1, 0));
+        guard.holds = Holds::Quest(alloc::boxed::Box::new(QuestSetup {
+            mission: Mission::Level(level),
+            deadline: None,
+            reward: None,
+        }));
+        fixture::game(&rules, vec![guard], |_| {})
+    };
+    let asked = |state: &GameState| {
+        let case = Case::new(state, &rules);
+        Reads::of(&case).red((state, &rules), |planner| {
+            let asks = Asks {
+                planner,
+                asking: planner.asking(None),
+                danger: None,
+            };
+            asks.quest_guard(0)
+        })
+    };
+    // Not yet visited: passed for nothing; visited, by its check.
+    let mut high = guarded(50);
+    assert_eq!(asked(&high), Some(0));
+    fixture::play(&mut high, &rules, fixture::walk(&[p(1, 0)]));
+    assert_eq!(asked(&high), None);
+    let mut low = guarded(1);
+    fixture::play(&mut low, &rules, fixture::walk(&[p(1, 0)]));
+    assert_eq!(asked(&low), Some(0));
 }
 
 // covers: CPU-PLN-009
@@ -1057,6 +1093,11 @@ fn the_field_spreads_an_explored_value_over_its_box_and_an_unexplored_on_its_til
         // Past the boxes and the bound: nothing.
         assert_eq!(at(p(7, 0)), 0);
         assert_eq!(at(p(9, 9)), 0);
+        // The hero's own tile (a Grail target's) with its hero lifted: nothing under it is
+        // visited from beside, m 0 (the hero's class, shown, would give m 141 and (1, 1) whole).
+        let own = planner.field(&[candidate(p(0, 0), 3000, 0)]);
+        assert_eq!(field_at(planner, &own, p(0, 0)), 3000);
+        assert_eq!(field_at(planner, &own, p(1, 1)), 3000 * 300 / (141 + 300));
     });
 }
 
@@ -1160,6 +1201,48 @@ fn the_score_reads_the_field_the_key_the_danger_and_a_guard_then_draws() {
             assert_eq!(s, if value > 0 { 1 } else { low }, "{value}");
         }
         assert_eq!(rng, draws);
+    });
+}
+
+// covers: CPU-PLN-005
+#[test]
+fn the_hero_s_own_tile_is_scored_as_entered_its_hero_lifted() {
+    let rules = fixture::rules();
+    // The weak monster on (1, 1) guards the hero's tile (0, 0).
+    let mut weak = object(&rules, "t:monster", p(1, 1));
+    weak.monster = Some(h3_adventure::MonsterSetup {
+        creature: Some(IMP),
+        count: 4,
+        disposition: 0,
+        never_flees: false,
+        no_growth: false,
+        treasure: vec![],
+        artifact: None,
+    });
+    let state = fixture::game(&rules, vec![weak], |_| {});
+    let case = Case::new(&state, &rules);
+    Reads::of(&case).red((&state, &rules), |planner| {
+        let search = planner.search(1000, planner.asking(None)).unwrap();
+        let own = place(&search, p(0, 0));
+        assert_eq!((own.cost, own.guard), (0, None));
+        // A candidate on it (a Grail target's): no class visited from beside under the lifted
+        // hero, so its cost stays and the guard its path did not meet adds its value (the hero
+        // shown, a class visited from beside: no guard, a score of 0).
+        let (monster, cost) = case.value(p(1, 1), 500);
+        assert!(monster > 0, "{monster}");
+        let mut c = candidate(p(0, 0), 60_000, 500);
+        let mut rng = stream();
+        let none = (planner.asking(None), None);
+        let field = Field(vec![0; 144]);
+        let s = planner.score(
+            &mut c,
+            &own,
+            (&search, &field, none),
+            &mut Vec::new(),
+            &mut rng,
+        );
+        let r = 75 + i32::try_from(stream().range_inclusive(1, 25)).unwrap();
+        assert_eq!((s, c.cost), ((monster * r / 100).max(1), cost));
     });
 }
 
@@ -1332,6 +1415,12 @@ fn the_choice_takes_a_must_go_a_value_over_none_near_over_far_then_the_cost_or_t
         let beside = candidate(p(1, 1), 10, 10_000);
         let (chosen, _, _, _) = choice_of(planner, &[beside], &[(p(1, 1), 100)], none);
         assert_eq!((chosen.pos, chosen.near), (Some(p(1, 1)), true));
+        // The hero's own tile (a Grail target's, CPU-PLN-009) is not: its source is the hero's
+        // tile, but the hero stands lifted off it and nothing lies under it (AI-STUB-42).
+        let own = candidate(p(0, 0), 10, 10_000);
+        assert_eq!(place(&search, p(0, 0)).from, p(0, 0));
+        let (chosen, _, _, _) = choice_of(planner, &[own], &[(p(0, 0), 100)], none);
+        assert_eq!((chosen.pos, chosen.near), (Some(p(0, 0)), false));
         let (chosen, _, _, _) = choice_of(
             planner,
             &[near(p(1, 0))],

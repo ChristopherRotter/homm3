@@ -8,7 +8,8 @@
 //! Since E10 T15a (increment 3's design note §45, part v28) also the start's other numbers: each
 //! row's computer factors (GAM-DIF-001, -002, read by the day's income from T15b), the starting
 //! bonus's and the handicaps' parameters (`[params.start]`, GAM-BON-001 to -004, GAM-HCP-001) and
-//! the bonus Resource by faction (`[[bonus_resource]]`, GAM-BON-003).
+//! the bonus Resource by faction (`[[bonus_resource]]`, GAM-BON-003). Since E31 T5h (part v33)
+//! each row's computer movement bonus by the player's kind (ADV-MOV-014).
 
 use alloc::collections::BTreeMap;
 use alloc::string::String;
@@ -44,6 +45,12 @@ pub struct StartingResourcesDef {
     /// (GAM-DIF-001, E10 T15a; the original's difficulty − 2 above Hard): 0 none, at most
     /// [`MAX_SEVENTHS`].
     pub computer_sevenths: u8,
+    /// A computer player's day's movement bonus at this difficulty by its kind (ADV-MOV-014, E31
+    /// T5h; the original's +75 above Hard, +50 more for kind 2, `hero_max_land_movement`
+    /// 0x4E4990 at 0x4E4B78): an entry per kind from 0, at most [`crate::HUMAN_KIND`] + 1 (a seat
+    /// human at the build and handed over later keeps the human's kind); a kind past the list,
+    /// and every kind of a row without it, none.
+    pub computer_movement: Vec<u16>,
 }
 
 /// The most sevenths a row's computer gains ([`StartingResourcesDef::computer_sevenths`]): seven
@@ -59,6 +66,7 @@ pub struct StartingResources {
     computer_gold: [u16; 2],
     computer_quarter: Vec<ResourceId>,
     computer_sevenths: u8,
+    computer_movement: Vec<u16>,
 }
 
 impl StartingResources {
@@ -91,12 +99,20 @@ impl StartingResources {
     pub const fn computer_sevenths(&self) -> u8 {
         self.computer_sevenths
     }
+
+    /// A computer player's day's movement bonus for its `kind` (ADV-MOV-014, E31 T5h): the row's
+    /// entry, none past it.
+    pub fn computer_movement(&self, kind: u8) -> u32 {
+        (self.computer_movement)
+            .get(usize::from(kind))
+            .map_or(0, |&points| u32::from(points))
+    }
 }
 
 impl CanonicalHash for StartingResources {
     /// The human's and the computer's amounts as length and entries; since v28 (E10 T15a) the
     /// computer's gold factor (numerator, denominator), its quarter's resources as length and
-    /// handles, its sevenths.
+    /// handles, its sevenths; since v33 (E31 T5h) its movement bonus by kind as length and entries.
     fn hash_into(&self, h: &mut StateHasher) {
         self.human.hash_into(h);
         self.computer.hash_into(h);
@@ -107,6 +123,10 @@ impl CanonicalHash for StartingResources {
             resource.hash_into(h);
         }
         h.write_u8(self.computer_sevenths);
+        h.write_len(self.computer_movement.len());
+        for &points in &self.computer_movement {
+            h.write_u16(points);
+        }
     }
 }
 
@@ -286,6 +306,12 @@ pub(super) fn compile_starting(
             if def.computer_sevenths > MAX_SEVENTHS {
                 return Err(invalid("computer_sevenths is above 7"));
             }
+            // rule: ADV-MOV-014
+            if def.computer_movement.len() > usize::from(crate::HUMAN_KIND) + 1 {
+                return Err(invalid(
+                    "computer_movement has an entry past the human's kind",
+                ));
+            }
             let mut quarter = Vec::with_capacity(def.computer_quarter.len());
             for key in &def.computer_quarter {
                 let resource = scope.resource(key)?;
@@ -300,6 +326,7 @@ pub(super) fn compile_starting(
                 computer_gold: def.computer_gold,
                 computer_quarter: quarter,
                 computer_sevenths: def.computer_sevenths,
+                computer_movement: def.computer_movement.clone(),
             })
         })
         .collect()

@@ -474,8 +474,9 @@ impl GameState {
     /// Summoning that the setup built, in `TownId` order (TWN-GRO-007, E09 T26b), then (E10
     /// T15a) each player's start in the setup's order: its seat's row, its starting bonus drawn
     /// and given, its handicap's cut (GAM-RES-002, GAM-BON-001 to -004, GAM-HCP-001; `start.rs`),
-    /// then the Artifact Merchants' stock (TWN-STK-001, E09 T57) and the Grail's place (TWN-GRL-001,
-    /// E09 T80b: the setup stream's last draws), the
+    /// then the Artifact Merchants' stock (TWN-STK-001, E09 T57), the Grail's place (TWN-GRL-001,
+    /// E09 T80b) and each unnamed town's name (TWN-NAM-001, E09 T88: the setup stream's last
+    /// draws, in `TownId` order), the
     /// adventure's start of the game
     /// after them (the towns' sea points first, TWN-LHT-001, E09 T68c; the heroes' day's points
     /// and reveals from their details, E08 T40; each owned town's reveal by its own radius,
@@ -572,6 +573,10 @@ impl GameState {
         // E09 T80b (the town epic's design note §148): the Grail's place, the setup stream's last
         // draws, so that no earlier one moves.
         adventure.place_grail(rules.adventure(), part.map.grail, &mut draws);
+        // rule: TWN-NAM-001
+        // E09 T88 (the town epic's design note §162): each unnamed town's name, the setup
+        // stream's last draws, after the Grail's place, in `TownId` order.
+        towns.draw_names(rules.towns(), &mut draws);
         let heroes: Arc<Vec<Arc<HeroDetails>>> =
             Arc::new(heroes.into_iter().map(Arc::new).collect());
         // ADR-0017 point 1 (E08 T40): the adventure's start of the game after the levels at

@@ -2306,7 +2306,8 @@ impl MapGarrison {
 
 /// A town as a viewer sees it (TWN-VEW-001 to -004): what the original shows another player on
 /// the map, in the hint and in the right-click popup, and its owner's team more; since protocol
-/// v39 (E09 T18b2a) its day's mark and its owner's buildings.
+/// v39 (E09 T18b2a) its day's mark and its owner's buildings; since v137 (E09 T88) its name always
+/// and a listed name's place.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Town {
@@ -2318,9 +2319,12 @@ pub struct Town {
     pub owner: Option<u8>,
     /// Its faction's handle.
     pub faction: u16,
-    /// Its name as the map gives it; none for a town the map leaves unnamed, whose name is the
-    /// client's.
-    pub name: Option<String>,
+    /// Its name (TWN-NAM-001): the map's text, else the listed name's text from the town part
+    /// (the pack's harvested names); empty only with a part that has no list (v137).
+    pub name: String,
+    /// The listed name's place, for a client that names it from its own catalogue; none for a
+    /// map's name (v137).
+    pub listed: Option<ListedName>,
     /// Its fort level: 0 none, 1 Fort, 2 Citadel, 3 Castle.
     pub fort: u8,
     /// It has a Capitol.
@@ -2406,6 +2410,18 @@ pub struct GarrisonStack {
     pub count_word: Option<u8>,
     /// Its count (at level 3).
     pub count: Option<u32>,
+}
+
+/// A listed town name's place (TWN-NAM-001; E09 T88, v137): the `index`-th name of the list of
+/// the town record of the faction `faction` (`h3_towns::TownName::Listed`); the original's
+/// `TownName.txt` row is the faction's index × 16 + `index` for the original's records.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ListedName {
+    /// The record's faction's handle.
+    pub faction: u16,
+    /// The name's index in the record's list.
+    pub index: u8,
 }
 
 /// The facts of a town the popup shows only at its top level (TWN-VEW-003).

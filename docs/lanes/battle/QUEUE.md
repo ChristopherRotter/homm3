@@ -20,6 +20,12 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
   0x4E5760 given no stack), for the map's spell book (GAM-SPL-002). No battle path changed;
   `tests/magic.rs`' new test.
 
+- 2026-12-10 (the town lane, E09 T88, `town/e09-t88`, `cross-lane` with the user's consent;
+  **for information**): `h3-harvest` reads `TownName.txt` (`towns::Tables::names`, the town
+  records' `names`, sixteen rows a faction) and the gap-fill's `[towns.castle_gate]`
+  (`castle_gate_computer_points`, source `exe-castle-gate-computer`); `packs/base` and `packs/ab`'s
+  `towns.toml` regenerated.
+
 - 2026-12-10 (the ai lane, E31 T5h, `shared/e31-t5h`, `cross-lane` with the user's consent,
   AI-Q72; **changed in your crate and pack, for your review; nothing to do**): a fix-optional quirk flag
   `quirk.adventure.computer_bonus_first_six_colours` (`COMPUTER_BONUS_FIRST_SIX_COLOURS`,

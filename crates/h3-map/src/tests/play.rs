@@ -17230,8 +17230,10 @@ fn the_plans_jump_through_teleporters() {
     let mut teleported = Teleported::default();
     // 512 cases since E09 T19b (256 before), whose plans' town events moved the draws: the first
     // 256 met no battle at a Whirlpool's exit; 768 since E08 T116b1, whose garrisons moved them
-    // again (512 met none).
-    for _ in 0..768 {
+    // again (512 met none); 1 280 since E31 T5h, whose computers' kinds (GAM-SET-005) and
+    // movement bonus (ADV-MOV-014) moved them again (the first battle at a Whirlpool's exit in
+    // the 1 033rd case).
+    for _ in 0..1280 {
         let (plan, strict, seed, steps) = strategy.new_tree(&mut runner).unwrap().current();
         let rules = if strict { &*STRICT } else { &*FAITHFUL };
         let m = lay_out(&plan);

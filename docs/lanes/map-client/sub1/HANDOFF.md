@@ -26,10 +26,12 @@ lane HANDOFF's (three sessions).
   battle unchanged); **T5b done** (the user's choice: a query asked as the book opens,
   `GameQuery::Book`, **protocol v135**, `h3_game::GameState::book_spells`, GAM-SPL-002;
   `cross-lane` into the adventure and server lanes', their inboxes told). **T5c** cut in two by
-  the user (2026-12-10, design §6.21): **T5c1 in progress** (`map-client/e24-m6-t5c1`: the book
-  drawn from the cast button and the hero screen with its boxes, recorded and compared; the
-  damage the engine's, the user's choice: `BookSpell::damage`, **protocol v137**, `cross-lane`
-  into `h3-battle`, `h3-game`, `h3-protocol`, their inboxes told), then T5c2 (in play).
+  the user (2026-12-10, design §6.21): **T5c1 done** (#PR: the book drawn from the cast button
+  and the hero screen with its boxes, 32 recordings exact; the damage the engine's, the user's
+  choice: `BookSpell::damage`, **protocol v138**, `cross-lane` into `h3-battle`, `h3-game`,
+  `h3-protocol`, their inboxes told). **Next: T5c2** (the book in play through the `Host` seam's
+  `GameQuery::Book`: the cast button and C, the hero screen's Spell Book, `MCL-STUB-104` lifted;
+  the map key table's `Context::Book` waits for it): offer the user its cut at its start.
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
@@ -39,14 +41,18 @@ lane HANDOFF's (three sessions).
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a, T4 at T4b4).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** none (T5b's #1614 merged).
+- **Open pull requests:** T5c1's #PR (`map-client/e24-m6-t5c1`, `cross-lane`): watch it until
+  it merges.
 
 ## Recent sessions
 
-- **2026-12-10, M6 T5c1** (in progress; the PC's originals staged first, the shell videos too;
-  the setup's clients baseline CI's). T5c cut in two with the user; the damage the engine's (the
-  user's call). Read (design §6.21). The engine's part committed first (`caster_damage`,
-  `h3_game::BookSpell`, v137); next the client's book drawn, its boxes, the recordings.
+- **2026-12-10, M6 T5c1** (two sessions; the PC's originals staged first each time, the shell
+  videos too). The first cut T5c with the user, read (design §6.21), built the engine's damage
+  (v137 then) and the book, recorded 32 exact and stopped before the docs. The second asked the
+  cut again before it found that branch on GitHub (the first cut kept: the user told), merged
+  `master` (E09 T88 had taken v137: the bump now v138), checked and opened #PR. A slip at its
+  start: `git status`, `log` and `fetch` ran in the user's repo folder (no lock left;
+  `FETCH_HEAD` written): read the branch list on GitHub before cutting, never in that folder.
 
 - **2026-12-10, M6 T5a and T5b** (the PC's originals staged first, the PC then offline; the
   setup's clients baseline run in full, green). T5 cut with the user into six, the information

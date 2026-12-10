@@ -226,6 +226,12 @@ pub enum Whose {
     /// `Decision::Exchange`'s army: the exchange's upper bar, `creature_dialog` with neither a
     /// hero nor a town, its numbers the creature's own as the group's).
     MapGarrison(u32),
+    /// The army the Thieves' Guild copied for its own best creature (E24 M7 T6b3,
+    /// `thieves_guild_proc` 0x5C9930: `creature_dialog` with neither a hero nor a town, its
+    /// numbers the creature's own as the group's): own hero `0`'s.
+    CopiedHero(u16),
+    /// The same of own town `0`'s garrison (a town's shown army without a garrison hero).
+    CopiedGarrison(u16),
 }
 
 /// A stack's place: whose army and its slot.
@@ -252,9 +258,9 @@ impl At {
     #[must_use]
     pub const fn slot(self) -> ArmySlot {
         let army = match self.whose {
-            Whose::Hero(hero) => ArmyRef::Hero { hero },
+            Whose::Hero(hero) | Whose::CopiedHero(hero) => ArmyRef::Hero { hero },
             Whose::Group => ArmyRef::Group {},
-            Whose::Garrison(town) => ArmyRef::Garrison { town },
+            Whose::Garrison(town) | Whose::CopiedGarrison(town) => ArmyRef::Garrison { town },
             Whose::MapGarrison(garrison) => ArmyRef::MapGarrison { garrison },
         };
         ArmySlot {
@@ -277,9 +283,9 @@ pub(crate) fn group(view: &GameObservation) -> Option<&[ArmyStack]> {
 /// ([`group`]), a town's garrison, or the map garrison of the open exchange.
 pub(crate) fn army_of(view: &GameObservation, whose: Whose) -> Option<&[ArmyStack]> {
     match whose {
-        Whose::Hero(hero) => own_army(view, hero),
+        Whose::Hero(hero) | Whose::CopiedHero(hero) => own_army(view, hero),
         Whose::Group => group(view),
-        Whose::Garrison(town) => view
+        Whose::Garrison(town) | Whose::CopiedGarrison(town) => view
             .towns
             .iter()
             .find(|t| t.town == town)
@@ -458,7 +464,7 @@ pub fn of(
                 alliance_worn(view, Some(hero)),
             )
         }
-        Whose::Group | Whose::MapGarrison(_) => {
+        Whose::Group | Whose::MapGarrison(_) | Whose::CopiedHero(_) | Whose::CopiedGarrison(_) => {
             (group_facts(sources, army, stack, (&[], 0))?, &[][..], false)
         }
         // A town's own garrison (E24 M7 T3b): no hero passed, but the town and its owner's

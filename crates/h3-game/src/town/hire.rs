@@ -453,8 +453,10 @@ pub(crate) fn replace(state: &mut GameState, rules: &GameRuleset, player: Player
     let details = Arc::make_mut(&mut store[usize::from(id.raw())]);
     details.mana = h3_heroes::max_mana(details, core);
     let army = leave::one_creature(ty);
-    let points =
-        made.then(|| h3_adventure::day_points(core, rules.adventure(), Some(details), &army, 0));
+    let points = made.then(|| {
+        // ADV-MOV-014: an away record is ownerless, no computer bonus.
+        h3_adventure::day_points(core, rules.adventure(), Some(details), &army, (0, 0))
+    });
     pool.set_army(hero_type, army, true);
     // rule: TWN-TAV-004
     let away = pool.away_mut(hero_type).zip(points);

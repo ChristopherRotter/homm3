@@ -276,7 +276,9 @@ pub(crate) fn town_pack(elf: bool) -> TownPack {
                 width: 32,
                 height: 32,
             }],
+            covers: vec![],
         },
+        names: vec![],
     };
     let mut towns = vec![town.clone()];
     if elf {
@@ -334,6 +336,7 @@ pub(crate) fn town_pack(elf: bool) -> TownPack {
                 view: [32, 32],
                 grail: [0, 0],
             },
+            castle_gate_computer_points: 100,
         }),
         towns,
         ..TownPack::new(manifest())
@@ -1106,6 +1109,7 @@ mod lookout;
 mod mana;
 mod market;
 mod merchants;
+mod name;
 mod necromancy;
 mod offer;
 mod open;

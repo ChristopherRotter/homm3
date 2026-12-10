@@ -195,6 +195,13 @@ impl<'a> Planner<'a> {
         self.hero.on_map.owner
     }
 
+    /// What stands at `pos` as the planning reads the map: the hero lifted off its tile
+    /// ([`objects::lifted`]), so that its own tile reads as the object under it.
+    // stub: AI-STUB-42
+    fn at(&self, pos: Pos) -> Option<At<'a>> {
+        objects::lifted(self.state, self.rules, pos, self.on_map().id)
+    }
+
     /// The hero's points left (+0x4D) as the original's `i32`.
     fn points(&self) -> i32 {
         i32::from_ne_bytes(self.on_map().movement.to_ne_bytes())
@@ -539,7 +546,8 @@ fn rate_of(s: i32, cost: i32) -> i32 {
 impl Planner<'_> {
     /// Each candidate in order, the first 32 768 (0x42E960..0x42EB8B; CPU-PLN-006): skipped (no
     /// score, no draw) when the destination is valued and it is not; near (N) when its node's
-    /// source is the hero's tile and it is an entrance, or both its node's cost and its cost are
+    /// source is the hero's tile and it is an entrance ([`Self::at`]: the hero lifted, so a Grail
+    /// target on its own tile, CPU-PLN-009, is none), or both its node's cost and its cost are
     /// within the day's 21 %, as [`Self::near`] keeps it; scored ([`Self::score`]); its rate the
     /// score per 100 points of its cost above 100, at least 1 when the score is positive, the
     /// score else; a negative rate not near. Then: without value and not above R, skipped; a
@@ -555,7 +563,6 @@ impl Planner<'_> {
         choice: &mut Choice,
         rng: &mut Rng,
     ) {
-        let (state, rules) = (self.state, self.rules);
         let hero = self.on_map().pos;
         let within = self.near_points();
         for candidate in candidates.iter().take(READ) {
@@ -565,7 +572,7 @@ impl Planner<'_> {
             }
             let pos = c.pos.unwrap_or(hero);
             let node = place(search, pos);
-            let beside = node.from == hero && entrance(objects::at(state, rules, pos).as_ref());
+            let beside = node.from == hero && entrance(self.at(pos).as_ref());
             let close = beside || (i32::from(node.cost) <= within && c.cost <= within);
             let reads = (search, field, asked);
             let unnoised: Unnoised = self.unnoised(&mut c, &node, reads, &mut choice.softened);

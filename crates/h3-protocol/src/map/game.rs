@@ -9,7 +9,6 @@
 //! path tree [`moves`] (M5 T11, `game/query.rs`).
 
 use alloc::collections::BTreeMap;
-use alloc::string::String;
 use alloc::vec::Vec;
 
 use h3_adventure::{
@@ -49,8 +48,8 @@ use crate::wire::game::{
     GameReveal, Garrison, GarrisonHero, GarrisonStack, Goal, GoalKind, Guards, GuardsSeen,
     GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow, Handicap, HeroDetails, HeroFacts,
     HeroInfo, HeroLook, HeroLooks, HillFortRow, HillFortState, HillFortWindow, Hire, HireCreature,
-    HireSeen, HireTarget, HiredPart, Known, KnownObject as WireKnownObject, LevelUp, Loss,
-    LossKind, LostView, Lot, MapGarrison, MapHero, MarketScreen, MarketSeen, MarketWindow,
+    HireSeen, HireTarget, HiredPart, Known, KnownObject as WireKnownObject, LevelUp, ListedName,
+    Loss, LossKind, LostView, Lot, MapGarrison, MapHero, MarketScreen, MarketSeen, MarketWindow,
     MeetingPart, Monster, Month, ObeliskCount, Object, ObjectRef, Offer, OfferKind, OfferLevels,
     OwnLook, OwnMapHero, Pictures, Player, Pos, PrimarySkill, QuestLogEntry, QuestMission,
     QuestMonster, ResourceChange, ResourceLot, RevealedArea, RevealedView, Reward, SaleLots, Score,
@@ -1248,6 +1247,7 @@ fn town(t: &TownView) -> Town {
         owner,
         faction,
         name,
+        listed,
         fort,
         capitol,
         built_today,
@@ -1260,7 +1260,11 @@ fn town(t: &TownView) -> Town {
         anchor: pos(*anchor),
         owner: owner.map(h3_contracts::PlayerId::raw),
         faction: faction.raw(),
-        name: name.as_deref().map(String::from),
+        name: name.clone(),
+        listed: listed.map(|(record, index)| ListedName {
+            faction: record.raw(),
+            index,
+        }),
         fort: fort_level(*fort),
         capitol: *capitol,
         built_today: *built_today,

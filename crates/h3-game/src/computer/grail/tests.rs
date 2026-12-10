@@ -220,8 +220,14 @@ fn object_type(k: &str, kind: ObjectKindDef) -> ObjectTypeDef {
 
 /// The town fixture's rules (AI-QUIRK-1 on in `t:faithful`) with an Obelisk and a Hole type and
 /// the cap of 48 Obelisks, and a puzzle of 5 × 5 tiles of 32 with the Grail at (2, 2) in it: piece
-/// 0 over its two left columns, piece 1 over the three others; rank 0 uncovers piece 1.
+/// 0 over its two left columns, piece 1 over the three others; rank 0 uncovers piece 1. The
+/// pieces' covered tiles their rectangles' own.
 pub(in crate::computer) fn rules() -> GameRuleset {
+    rules_covering(vec![])
+}
+
+/// [`rules`] with the pieces' covered tiles `covers` (E31 T5h; none: the rectangles' own).
+fn rules_covering(covers: Vec<Vec<u64>>) -> GameRuleset {
     let mut core = towns_core_pack(false);
     with_slips(&mut core);
     let mut towns = town_pack(false);
@@ -235,6 +241,7 @@ pub(in crate::computer) fn rules() -> GameRuleset {
         town.puzzle = Puzzle {
             order: vec![1, 0],
             pieces: vec![piece(0, 64), piece(64, 96)],
+            covers: covers.clone(),
         };
     }
     rules_with_adventure(core, &towns, |adventure| {
@@ -338,6 +345,44 @@ fn a_target_needs_the_difficulty_s_share_of_the_pieces_and_the_grail_buried() {
         visit(&rules, &mut other);
         assert_eq!(target(&other, &rules, RED), None, "{difficulty}");
     }
+}
+
+// covers: CPU-STA-009
+#[test]
+fn the_tiles_in_sight_are_all_but_those_the_covered_pieces_pictures_cover() {
+    // A view of 3 × 2: piece 0 covers the row 0's columns 0 and 1 (its row 1 left out), piece 1
+    // the column 1 of row 0 and the columns 1 and 2 of row 1, piece 2 no tile.
+    let covers = [vec![0b011], vec![0b010, 0b110], vec![]];
+    let sight = |uncovered| sight(&covers, uncovered, 3, 2);
+    assert_eq!(sight(0b111), [true; 6]);
+    assert_eq!(sight(0), [false, false, true, true, false, false]);
+    // A tile under an uncovered piece and a covered one stays hidden (row 0's column 1).
+    assert_eq!(sight(0b001), [true, false, true, true, false, false]);
+    // A covered piece covering no tile hides none; a tile in no piece is in sight.
+    assert_eq!(sight(0b011), [true; 6]);
+    assert_eq!(sight(0b010), [false, false, true, true, true, true]);
+}
+
+// covers: CPU-STA-009
+#[test]
+fn the_target_reads_the_covered_pieces_pictures_not_their_rectangles() {
+    // Piece 0 covered (one Obelisk of two marked: rank 0, piece 1): its picture over the whole
+    // view leaves nothing in sight, so no pick and no target, where its rectangle left the
+    // three right columns and the Grail's mark.
+    let whole = rules_covering(vec![vec![0x1F; 5], vec![0x1C; 5]]);
+    let mut normal = game(&whole, 1, |_| {});
+    visit(&whole, &mut normal);
+    assert_eq!(target(&normal, &whole, RED), None);
+    let own = rules();
+    let mut normal = game(&own, 1, |_| {});
+    visit(&own, &mut normal);
+    assert_eq!(target(&normal, &own, RED), Some(GRAIL));
+    // Its picture over the column 0 alone leaves the column 1 in sight too: the same pick and the
+    // Grail's mark.
+    let left = rules_covering(vec![vec![0x01; 5], vec![0x1E; 5]]);
+    let mut normal = game(&left, 1, |_| {});
+    visit(&left, &mut normal);
+    assert_eq!(target(&normal, &left, RED), Some(GRAIL));
 }
 
 // covers: CPU-STA-009

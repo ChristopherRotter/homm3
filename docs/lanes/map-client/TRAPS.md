@@ -364,7 +364,13 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   Begin and the menu may draw in between, so about one run in ten (2 of 26 Thieves' Guild stills)
   gets other computer tactics, starting bonuses and gold. A still that shows them (the guild's
   tactics and rows) comes back `CHANGED` now and then: record it again; the two runs of three that
-  agree are the still.
+  agree are the still. Not always one in ten: `tavern-4` came back `CHANGED` twice in a row at
+  T6b3 (the same other draw both times). Ours draws a still from its kept part, so a still kept
+  stands; only its pixels are then not local (`drawn`'s pixel count names no box).
+- **A right press's pointer moves with the button held** (M7 T6b3, design-m7 §7.43): the
+  harness's `right = true` releases the button after the dump, so the pointer's move to `pointer`
+  runs no hover in the original, whatever the press opened (`thieves-den-four-other` keeps Blue's
+  hero's name). A model of such a still hovers at the press, not at the pointer.
 - **Write a sequence's start fully** (M5 T6c): without `explored = "start"` and `resources` the
   original's map is all explored and its gold bonus random run to run (20 600 to 21 300, `seed`
   or not; its digits are compared in the resource bar), while the engine's start explores only
@@ -388,7 +394,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   §8.16): a server answers a command `GameAccepted` first and every viewer's `GameEvents` after,
   and between the two the seat's `legal` still lists the turn it ended: `Remote::play` returns
   after the events. A `GameAnswer` takes the seat's last number (as `Record`): never fold it. The
-  battle client's `h3_view::remote::Client` speaks a battle's lobby only (a whole game's
+  seat's `GameTurn` comes after the events: since E24 M8 T5b2a `Seats::play` folds frames until
+  it while the seat still acts by its view (`owes_turn`), so a caller that reads `turn()` right
+  after a command sees its turn (before, a window's next pass took it for passed). A server's
+  seat has a snapshot before its game starts (nobody acting): a view opens only once a player
+  acts (`play::view_opens`). The battle client's `h3_view::remote::Client` speaks a battle's lobby only (a whole game's
   `GameCreated` is out of place there): feed it nothing after the welcome. The lobby of
   `remote/tests.rs` is the test's own (the server's registry is not in `h3-protocol`): a change to
   the server's lobby needs it changed too.

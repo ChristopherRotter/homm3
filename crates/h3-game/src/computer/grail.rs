@@ -8,10 +8,12 @@
 //! place: the Grail's own tile when its mark is in sight, else the nearest covered tile that can be
 //! dug.
 //!
-//! The view is the engine's ([`crate::puzzle`], TWN-PUZ-002): its covered pieces mask a tile by
-//! its centre in the pieces' rectangles, where the original tests the centre's pixel of each
-//! covered piece's picture (`sub_52C8B0`), and its place on the map ([`crate::puzzle_origin`],
-//! the Grail's true place: the original's hidden read at 0x52CAF9, the same for a human's view).
+//! The view's pieces are the engine's ([`crate::puzzle`], TWN-PUZ-001), its tiles in sight the
+//! original's (E31 T5h, AI-Q74): every tile but those a covered piece's picture covers by the
+//! tile's centre pixel (`puzzle_mask_piece` 0x52C8B0; the harvested `covers` of the record's
+//! puzzle, TWN-HBL-002), not the human view's (TWN-PUZ-002); its place on the map
+//! ([`crate::puzzle_origin`], the Grail's true place: the original's hidden read at 0x52CAF9,
+//! the same for a human's view).
 //! A tile's cell is what the original's `sub_52C770` records of it: the object the tile records
 //! (0x505610's walks: the topmost visited from it, else the topmost ownable one blocking it, else
 //! the topmost one blocking it, else a Hole on it; topmost the last in the objects' order, as the
@@ -34,7 +36,7 @@ use h3_contracts::PlayerId;
 use h3_towns::PuzzleParams;
 
 use super::slips;
-use crate::{GameRuleset, GameState, PuzzleTile, puzzle, puzzle_origin};
+use crate::{GameRuleset, GameState, puzzle, puzzle_origin};
 
 /// The share of the puzzle's pieces a computer of each difficulty, Easy to Impossible, needs
 /// uncovered before it computes a target, in percent (`puzzle_ai_thresholds` 0x6822C8: the f64s
@@ -92,13 +94,16 @@ pub(super) fn target(state: &GameState, rules: &GameRuleset, player: PlayerId) -
     let place = params.grail.map(i32::from);
     let size = (map.width(), map.height(), map.levels());
     let part = rules.adventure();
-    puzzle(state, rules, player)
+    let view = puzzle(state, rules, player);
+    let record = view.as_ref().and_then(|v| rules.towns().town(v.faction));
+    view.zip(record)
         .zip(puzzle_origin(state, rules))
-        .and_then(|(view, origin)| {
+        .and_then(|((view, record), origin)| {
             let cells = Cells::new(adventure, part);
-            let columns = usize::from(view.columns.max(1));
-            let seen = view.tiles.iter().enumerate().map(|(at, tile)| {
-                matches!(tile, PuzzleTile::Terrain(_))
+            let [columns, rows] = params.tiles().map(usize::from);
+            let in_sight = sight(&record.puzzle.covers, view.pieces, columns, rows);
+            let seen = in_sight.into_iter().enumerate().map(|(at, in_sight)| {
+                in_sight
                     .then(|| origin.tile(at, columns))
                     .flatten()
                     .map(|(x, y)| Pos::new(x, y, origin.level))
@@ -115,6 +120,28 @@ pub(super) fn target(state: &GameState, rules: &GameRuleset, player: PlayerId) -
                 refine(&grid, picked, |pos| adventure.diggable(part, pos), place)
             })
         })
+}
+
+/// The view's tiles in sight for the computer, row by row (`puzzle_map_compute` 0x52C9B0 at
+/// 0x52CA4D to 0x52CAE9; CPU-STA-009): every tile of the view's `columns` × `rows` (the
+/// original's 19 × 17 mask of 1), then for each piece not uncovered (`uncovered`, bit p for piece
+/// p; the original's ranks not shown, through the order) the tiles its picture covers cleared
+/// (`puzzle_mask_piece` 0x52C8B0: the record's harvested `covers`, TWN-HBL-002, a mask a row).
+/// Unlike the human view (TWN-PUZ-002) a tile no covered piece's picture covers is in sight, in
+/// no piece or on a covered piece's undrawn pixel, and the last column is tested at its whole
+/// tile's centre.
+// rule: CPU-STA-009
+fn sight(covers: &[Vec<u64>], uncovered: u64, columns: usize, rows: usize) -> Vec<bool> {
+    let mut masks = vec![u64::MAX; rows];
+    for (p, piece) in covers.iter().enumerate() {
+        if uncovered >> p & 1 == 0 {
+            masks.iter_mut().zip(piece).for_each(|(row, &m)| *row &= !m);
+        }
+    }
+    masks
+        .iter()
+        .flat_map(|&row| (0..columns).map(move |c| row >> c & 1 == 1))
+        .collect()
 }
 
 /// The object a tile records, standing in for the original's class (`AI-STUB-41`).
