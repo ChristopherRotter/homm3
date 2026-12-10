@@ -222,15 +222,15 @@ fn a_replay_that_is_not_its_rerun_records_nothing() {
     let cases = [
         (
             "checkpoint",
-            "0x0100c2fd6c93db9e\"]",
-            "0x0100c2fd6c93db9c\"]",
-            "checkpoint 0 after command 4: the replay's 0x0100c2fd6c93db9c, the session's 0x0100c2fd6c93db9e",
+            "0xbe2a76b5c876da84\"]",
+            "0xbe2a76b5c876da86\"]",
+            "checkpoint 0 after command 4: the replay's 0xbe2a76b5c876da86, the session's 0xbe2a76b5c876da84",
         ),
         (
             "final-hash",
-            "final_hash = \"0xb26129576f9d446c\"",
-            "final_hash = \"0xb26129576f9d446e\"",
-            "state hash after 8 commands: expected 0xb26129576f9d446e, got 0xb26129576f9d446c",
+            "final_hash = \"0x59c4982ff9b5a69c\"",
+            "final_hash = \"0x59c4982ff9b5a69e\"",
+            "state hash after 8 commands: expected 0x59c4982ff9b5a69e, got 0x59c4982ff9b5a69c",
         ),
         ("day", "day = 2", "day = 3", "final day: expected 3, got 2"),
         (
@@ -253,7 +253,7 @@ fn a_replay_that_is_not_its_rerun_records_nothing() {
         ),
         (
             "checkpoints",
-            "checkpoints = [\"0x0100c2fd6c93db9e\"]",
+            "checkpoints = [\"0xbe2a76b5c876da84\"]",
             "checkpoints = []",
             "checkpoint count does not match the command count",
         ),
@@ -359,7 +359,7 @@ fn each_players_record_is_written_to_its_file() {
     assert_eq!(lines.len(), 1);
     assert!(
         lines[0].ends_with(&format!(
-            ": fixtures/maps/e08-army-12.h3m (8 commands, day 2, final hash 0xb26129576f9d446c): {}, {}",
+            ": fixtures/maps/e08-army-12.h3m (8 commands, day 2, final hash 0x59c4982ff9b5a69c): {}, {}",
             files[0].display(),
             files[1].display()
         )),

@@ -29,7 +29,7 @@ use super::play::{
     lay_out, masks, object_index, object_reach, options, plan, player_of, resolve, service_plan,
     slots, spell_steps, start_ending_on, start_on, steps, teleporter_at, tile, town_boat_offsets,
 };
-use crate::model::{Body, Buildings, Object, Pos, RawMap, Stack};
+use crate::model::{Body, Buildings, Object, Pos, RawMap, Stack, Text};
 
 /// The plans whose towns draw nothing a viewer may see, for the hygiene property (E09 T9b2b;
 /// decision 34; [`hygienic_town`]). It builds its other game with another seed, and the towns'
@@ -71,6 +71,20 @@ fn hygienic_town(town: &mut TownPlan) {
     }
 }
 
+/// Every town of the hygiene's map named (E09 T88; the town lane's `TRAPS.md`, "A public draw
+/// under the hygiene property"): an unnamed town's name is drawn at the game's build from the
+/// setup stream (TWN-NAM-001), which the other game's seed moves, and every viewer that sees the
+/// town sees its name. So each town the map leaves unnamed gets one of its own, by its object's
+/// index ([`guildless`] calls it).
+fn named(m: &mut RawMap) {
+    for (index, o) in m.objects.iter_mut().enumerate() {
+        if let Body::Town(town) = &mut o.body {
+            town.name
+                .get_or_insert_with(|| Text(format!("Town {index}").into_bytes()));
+        }
+    }
+}
+
 /// The Necropolis' faction code (a town's subclass, `TOWNTYPE.TXT`'s order).
 const NECROPOLIS: u32 = 4;
 
@@ -86,8 +100,9 @@ const GUILD_BITS: u8 = 0b1111_1000;
 /// forbidden and none built, a standard set as its custom equal (TWN-SET-003: an owned town's
 /// Tavern, bit 6, a neutral town's level-1 and level-2 dwellings, bits 22 and 25, each with the
 /// Fort, bit 3, where its flag is), and no town event builds one (TWN-EVT-003 builds a forbidden
-/// building).
+/// building). Since E09 T88 every town is [`named`] first.
 fn guildless(m: &mut RawMap) {
+    named(m);
     for o in &mut m.objects {
         let Body::Town(town) = &mut o.body else {
             continue;
