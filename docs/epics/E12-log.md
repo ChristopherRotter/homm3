@@ -814,3 +814,43 @@ version moved (no map types class 215 before T19).
 original-data pass; coverage at `master`'s 51 (`h3-game`'s `facts.rs` and `setup.rs`, only
 `h3-protocol`'s tests execute them; none of T15b's); bench-check passes, every workload within
 −0.91 % and +1.68 % (the reach workloads +0.02 % to +0.16 %, `legal-towns-36` +0.00 %).
+
+### T16, the defeat records (2026-12-10, `adventure/e12-t16`)
+
+The user: continue E12, small tasks or one bigger one; T16 taken whole (the seam offered, the hero
+records then the monster records, not needed). Baseline: CI on `master` cancelled by newer merges
+(525ab27, 6d110dd) while the setup's full baseline ran; stopped, the branch cut from 6d110dd.
+Staged at the start: the four LODs, both executables, the DLLs, both `.snd`, the videos,
+`maps.tar`, `extracted.tar`, 40 MP3s. Built in a worktree while the baseline ran, then moved over.
+
+**Built:** (1) `h3-adventure` (`quests.rs`): `AdventureState::hero_defeated(store, type, by)`
+(`quests_hero_defeated` 0x505D20: `by`'s bit in each held quest whose target's type, read in the
+game's store, is the type), `monster_defeated_at(part, tile, by)` (the monster object at the
+battle's tile, through `tile_object`, so an added one too) and `monster_defeated(index, by)` (the
+first player only, 0x56ED40), all through one `record` that copies the shared block only when a
+record changes. (2) The join (free or for gold, with or without room) and the let-go (a declined
+pursuit) call `monster_defeated` for the deciding player, the hero's owner (`monsters.rs`). (3)
+`h3-game`'s `end_battle` calls `record_defeats` right after `BattleEnded`, before the adventure's
+end moves the losers off the map and the monster off its tile: 0x4AE45A's order with
+`result.winner()` (unless the attacker won, the attacking hero's type for `owners[1]`; unless the
+defender won, the defending hero's type, or with none the tile's monster, for `owners[0]`), the
+types read from the store first. *Agent's calls:* only a quest still held records (the original's
+list after a completion was not read; a completed quest's record is read by nothing); the battle's
+record at the game (its owners, heroes and result at hand) and the join's and let-go's in the
+adventure (the player at hand there), as the original's callers sit; a monster matched by the
+object (§23). A-69 fixed (`ADV-QUIRK-78`, `exploit-fix`): the engine's one battle end serves every
+side, so no code beyond the row and its test.
+
+**Tests:** `h3-adventure`'s `state/tests/quest_records.rs` (three: by the type, two players' bits,
+a fork's copy and a no-change call's shared block, a quest no longer held, a map without quests;
+the monster's first player, a tile without one, a newcomer on a gone target's tile; the joins and
+the let-go); `h3-game`'s `tests/quest_records.rs` (three: the five results between two heroes,
+humans and computers alike; the monster battle won, drawn, lost, retreated; a hero-less defender's
+win and loss; an end-to-end fight against the monster, then the hut's question accepted and
+completed). Catalog ADV-QST-008 added; `ADV-QUIRK-78`'s row in `quirks-adventure.md`. No replay,
+bot report, state hash or version moved (no map types classes 83 and 215 before T19).
+
+**Verify** (scoped, with the original data): fmt, clippy (after one test's `then_some`), the checks,
+test, determinism, doc-drift, original-data pass; coverage at `master`'s 51 (`h3-game`'s
+`facts.rs` 47 and `setup.rs` 4; none of T16's); bench-check passes, every workload within −0.91 %
+and +1.68 % (as T15b's: `master`'s drift; the battle workloads `random-play-*` −0.19 % to +0.15 %).

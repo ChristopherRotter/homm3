@@ -10,13 +10,18 @@
 //! identifiers resolved and checked at the build ([`targets_found`], ADV-QST-009) and the nine
 //! missions' check on a visiting hero ([`QuestSetup::met`], ADV-QST-002). The visits, the takes
 //! and the Seer's reward since E12 T15a (`visit_quest`, `complete_quest`, ADV-QST-003 to -006);
-//! the Quest Guard's visit, its removal and so its passage since T15b (ADV-QST-007).
+//! the Quest Guard's visit, its removal and so its passage since T15b (ADV-QST-007). The defeat
+//! records since E12 T16 (ADV-QST-008): a hero's type beaten, at the game's battle ends
+//! ([`AdventureState::hero_defeated`]), a monster beaten there, let go or joined
+//! ([`AdventureState::monster_defeated`]).
 
 use alloc::boxed::Box;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use h3_content::{ArtifactTypeId, CreatureTypeId, ResourceId, Ruleset, SEER_REWARD_LOST};
+use h3_content::{
+    ArtifactTypeId, CreatureTypeId, HeroTypeId, ResourceId, Ruleset, SEER_REWARD_LOST,
+};
 use h3_contracts::{ArmyStack, HeroId, PlayerId};
 use h3_heroes::{ArtifactPlace, HeroChange, HeroDetails, apply_change, grant, primary_skills};
 use h3_kernel::{CanonicalHash, StateHasher};
@@ -28,7 +33,7 @@ use crate::command::{
 };
 use crate::movement::details_of;
 use crate::ruleset::{AdventureRuleset, ObjectKind, ObjectTypeId, Weekday};
-use crate::setup::{AdventureSetup, Holds, Mission, QuestSetup};
+use crate::setup::{AdventureSetup, Holds, Mission, Pos, QuestSetup};
 
 /// The rules a quest's visit reads: the core, the part and the game's store of heroes' details.
 type Rules<'a> = (&'a Ruleset, &'a AdventureRuleset, &'a [Arc<HeroDetails>]);
@@ -378,6 +383,91 @@ impl AdventureState {
         outcome
     }
 
+    /// A hero of type `hero_type` beaten by `by`'s side (ADV-QST-008; E12 T16, E12's increment 2
+    /// design note §23; the original's `quests_hero_defeated` 0x505D20, `quest_hero_defeated`
+    /// 0x56E550): `by`'s bit in the record of every quest still held whose mission is to defeat a
+    /// hero of that type, the target's type read in the game's store of heroes' details `heroes`
+    /// (a random hero's drawn type). By the type, not the hero: a retreated, surrendered or
+    /// dismissed target stays the target, and every player that beats its type later may complete
+    /// the quest. The game calls it at every battle's end (`h3_game`'s `end_battle`, a battle with
+    /// no human side too: `ADV-QUIRK-78`); a neutral side records nothing, so it names no player.
+    // rule: ADV-QST-008
+    pub fn hero_defeated(
+        &mut self,
+        heroes: &[Arc<HeroDetails>],
+        hero_type: HeroTypeId,
+        by: PlayerId,
+    ) {
+        let map = Arc::clone(&self.map);
+        self.record(|index, record| match (record, &map.objects[index].holds) {
+            (QuestRecord::Heroes(players), Holds::Quest(quest))
+                if matches!(quest.mission, Mission::DefeatHero(Some(target))
+                    if details_of(heroes, target).is_some_and(|d| d.hero_type == hero_type)) =>
+            {
+                Some(QuestRecord::Heroes(players | bit(by)))
+            }
+            _ => None,
+        });
+    }
+
+    /// The wandering monster at `tile` beaten by `by`'s hero in a battle there, won or drawn
+    /// (ADV-QST-008; E12 T16; the original's `adventure_battle_quest_hooks` 0x4AE45A with no
+    /// defending hero, `quests_monster_defeated` 0x505D60 with the battle's tile): the game calls
+    /// it at the battle's end, before the monster leaves the map ([`Self::monster_defeated`]).
+    /// Nothing when no monster stands at `tile` (a guarded object's, a mine's, a town's battle).
+    // rule: ADV-QST-008
+    pub fn monster_defeated_at(&mut self, part: &AdventureRuleset, tile: Pos, by: PlayerId) {
+        let found = (self.tile_object(part, tile))
+            .filter(|(_, _, ty)| matches!(ty.kind, ObjectKind::Monster { .. }));
+        if let Some((index, ..)) = found {
+            self.monster_defeated(index, by);
+        }
+    }
+
+    /// The wandering monster at object index `index` beaten by `by`'s hero: its battle won or
+    /// drawn ([`Self::monster_defeated_at`]), its flight let go or a join, free or for gold
+    /// (`monster_flee_offer` 0x4A6EDA, `monster_join_free` 0x4A70EE, `monster_join_for_gold`
+    /// 0x4A7444; either player kind). `by` in the record of every quest still held whose mission
+    /// is to defeat that object and whose record holds no player yet (`quest_monster_defeated`
+    /// 0x56ED40: the first player only). Matched by the object, not the original's tile (E12's
+    /// increment 2 design note §23, *agent's call*): a creature month's newcomer is another
+    /// object.
+    // rule: ADV-QST-008
+    pub(super) fn monster_defeated(&mut self, index: usize, by: PlayerId) {
+        let map = Arc::clone(&self.map);
+        let target = u32::try_from(index).ok();
+        self.record(|quest, record| match (record, &map.objects[quest].holds) {
+            (QuestRecord::Monster(None), Holds::Quest(setup))
+                if matches!(setup.mission, Mission::DefeatMonster(Some(object))
+                    if Some(object) == target) =>
+            {
+                Some(QuestRecord::Monster(Some(by)))
+            }
+            _ => None,
+        });
+    }
+
+    /// Sets each defeat record `recorded` changes (ADV-QST-008): it reads each quest still held,
+    /// by its object's index and its record, and gives the record after, or none to keep it. The
+    /// block is copied (a fork's shared one) only when a record changes; nothing on a map without
+    /// quests.
+    fn record(&mut self, recorded: impl Fn(usize, QuestRecord) -> Option<QuestRecord>) {
+        let map = Arc::clone(&self.map);
+        let after = |place: usize, state: &QuestState| {
+            (state.held)
+                .then(|| recorded(map.quests[place], state.record))
+                .flatten()
+                .filter(|&after| after != state.record)
+        };
+        let changes = (self.quests.as_deref().unwrap_or(&[]).iter().enumerate())
+            .any(|(place, state)| after(place, state).is_some());
+        if let Some(quests) = self.quests.as_mut().filter(|_| changes) {
+            for (place, state) in Arc::make_mut(quests).iter_mut().enumerate() {
+                state.record = after(place, state).unwrap_or(state.record);
+            }
+        }
+    }
+
     /// The quests' block in the state's hash (v34, E12 T14a): its number of entries (0 for none),
     /// then each one's ([`QuestState`]'s encoding).
     pub(super) fn hash_quests(&self, h: &mut StateHasher) {
@@ -467,7 +557,7 @@ fn is_guard(part: &AdventureRuleset, object_type: ObjectTypeId) -> bool {
 /// A quest's question to its visiting hero `hero` (ADV-QST-004): its reward and its price.
 fn asked(
     hero: HeroId,
-    (object_type, anchor): (ObjectTypeId, crate::setup::Pos),
+    (object_type, anchor): (ObjectTypeId, Pos),
     quest: &QuestSetup,
     price: Vec<(ResourceId, u32)>,
 ) -> AdventureOutcome {
