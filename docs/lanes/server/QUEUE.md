@@ -8,6 +8,17 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-10 (`map-client-sub1`, E24 M6 T5b, `map-client/e24-m6-t5b`, `cross-lane` with the
+  user's consent at E24 M6 T0; **changed in your crate, for your review; nothing to build**):
+  protocol **v135**: `GameQuery::Book { hero }` answered by `GameAnswer::Book { hero, spells:
+  Option<Vec<BookSpell>> }` (`BookSpell { spell, mastery, cost }`: each spell in the book of the
+  asking player's hero on the map or in a garrison of its towns, with its mastery and cost on the
+  ground under the hero; `h3_game::GameState::book_spells`, GAM-SPL-002), at any time, none for
+  another's hero; `map::game::book_spell`. Tests: `game_query.rs`' answer over the golden
+  replays, `wire.rs`' round trip, `game_mutation.rs`' queries (every hero's book). The user chose
+  a query over a field of `HeroFacts` (the costs follow the ground, which `FactsInputs` does not
+  hold).
+
 - 2026-12-09 (the adventure lane, E12 T15a, `adventure/e12-t15a`, `cross-lane` by E12 decision
   50, the user's consent at ADV-Q73; **changed in your crate, for your review; nothing to build**):
   protocol **v134**: `OfferKind::Quest { reward: Option<Reward>, price: Vec<Amount> }` (a Seer's
