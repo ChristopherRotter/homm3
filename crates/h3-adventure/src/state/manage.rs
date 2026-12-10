@@ -257,26 +257,27 @@ impl AdventureState {
         if !source.own() {
             return Err(ArmyCommandError::NotOwn);
         }
-        let (from, to) = command.slots();
-        let (Some(held), Some(to)) = (target, to) else {
-            return Ok(());
+        // A move onto an ally's hero's stack of the moved creature merges (E24 M6 T4b3b).
+        let merges = |from: u8, onto: &ArmyStack| {
+            matches!(target, Some(Held::Ally(_)))
+                && matches!(command, ArmyCommand::Move { .. })
+                && self
+                    .stacks(source, group)
+                    .iter()
+                    .any(|s| s.slot == from && s.creature == onto.creature)
         };
-        let Some(onto) = self.stacks(held, group).iter().find(|s| s.slot == to.slot) else {
-            return Ok(());
-        };
-        let creature = |slot: u8| {
-            self.stacks(source, group)
-                .iter()
-                .find(|s| s.slot == slot)
-                .map(|s| s.creature)
-        };
-        let merge = matches!(held, Held::Ally(_))
-            && matches!(command, ArmyCommand::Move { .. })
-            && creature(from.slot) == Some(onto.creature);
-        if held.own() || merge {
-            Ok(())
-        } else {
-            Err(ArmyCommandError::OnlyEmpty)
+        match (target, command.slots()) {
+            (Some(held), (from, Some(to)))
+                if !held.own()
+                    && self
+                        .stacks(held, group)
+                        .iter()
+                        .find(|s| s.slot == to.slot)
+                        .is_some_and(|onto| !merges(from.slot, onto)) =>
+            {
+                Err(ArmyCommandError::OnlyEmpty)
+            }
+            _ => Ok(()),
         }
     }
 
