@@ -15,6 +15,16 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
   GAM-SPL-002); `map::game::book_spell` takes `h3_game::BookSpell`. Tests: `game_query.rs`' (the
   handle and the damage), `wire.rs`' round trip.
 
+- 2026-12-10 (the town lane, E09 T89a, `shared/e09-t89a`, `cross-lane` with the user's consent;
+  **changed in your crate, for your review; nothing to do**): two fix-optional quirk flags,
+  `quirk.town.computer_town_exchange` (`COMPUTER_TOWN_EXCHANGE`, `QuirkFlag(88)`, TWN-QUIRK-40: the
+  original computer's artifact exchange in its own town) and
+  `quirk.town.capture_clears_for_human` (`CAPTURE_CLEARS_FOR_HUMAN`, `QuirkFlag(89)`, TWN-QUIRK-42:
+  a capture's clear of the day's build mark by teams); the registry's 90 positions; on in
+  `faithful`, off in `strict-fixed`; read on `town/e09-t89a`. `faithful`'s core hash (the SoD set)
+  `0xe52558bfc834293f` → `0x068bfd0b307f4466` (`strict-fixed`'s unchanged; the core ruleset hash
+  version stays v55). Your `tests/record.rs` pin moved with it. Nothing on the wire.
+
 - 2026-12-10 (the town lane, E09 T88, `town/e09-t88`, `cross-lane`; **changed in your crate, for
   your review; nothing to build**): protocol **v137**: `wire::game::Town::name` is a `String`
   (always the town's name: the map's, else the one drawn at the new game, TWN-NAM-001) and

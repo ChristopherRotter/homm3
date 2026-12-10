@@ -130,8 +130,8 @@ fn chosen(asking: Asking<'_, '_>, choice: &Choice) -> Answer {
 }
 
 /// The computer's consent to `offer` (CPU-ANS-001, -002, -003, -005; since E31 T4b a hire
-/// question's, CPU-ANS-006, -007).
-fn offered(asking: Asking<'_, '_>, offer: &Offer) -> Consent {
+/// question's, CPU-ANS-006, -007; since E12 T18b a Seer's Hut's, CPU-OBJ-015).
+pub(super) fn offered(asking: Asking<'_, '_>, offer: &Offer) -> Consent {
     let asked = asking.asked;
     let state = asked.state();
     let rules = asked.hero.rules;
@@ -197,11 +197,14 @@ fn offered(asking: Asking<'_, '_>, offer: &Offer) -> Consent {
         {
             true
         }
-        // stub: ADV-STUB-25
-        // E12 T15a: a Seer's Hut's question is declined until E12 T18b ports the computer's
-        // answer (E12's increment 2 design note §27; no imported map types a Seer's Hut before
-        // T19).
-        OfferKind::Quest { .. } => false,
+        // rule: CPU-OBJ-015
+        // A Seer's Hut's question, its check passed (`seer_hut_visit` 0x573670's computer branch,
+        // `seer_hut_ai_accept` 0x5738FF; E12 T18b): completed when the reward's value less the
+        // quest's price is above 0.
+        OfferKind::Quest { .. } => {
+            let index = pos.and_then(|pos| state.adventure().tile_index(pos));
+            index.is_some_and(|index| objects::seer_accepts(asked, index))
+        }
     };
     if yes {
         Consent::Accept

@@ -75,12 +75,6 @@ where  = "crates/h3-map/src/import/mod.rs::untyped"
 reason = "E12's five untyped classes (`LISTED_BLOCKERS`: the Cover of Darkness 15, the Eye of the Magi 27, the Hut of the Magi 37 of increment 3; the Seer's Hut 83, the Quest Guard 215 of increment 2) import as blockers without a type, neither visited nor refused by the class rule (ADV-OBJ-012, E12 T9): each leaves the list when its increment types it, and the stub closes with increment 3 (E12's increment 1 design note section 9, decision 30)"
 epic   = "E12"
 
-[[stub]]
-id     = "ADV-STUB-25"
-where  = "crates/h3-game/src/computer/answer.rs::offered"
-reason = "A Seer's Hut's question (`OfferKind::Quest`, E12 T15a) is declined by the computer: its answer (the reward's value less the quest's price above 0; ADR-0017 point 6) is ported by E12 T18b with the Seer's value (E12's increment 2 design note section 27, `AI-STUB-20`'s hut); no imported map types a Seer's Hut before T19. A Quest Guard's is accepted since E12 T18a (CPU-ANS-005)"
-epic   = "E12"
-
 # --- server (SRV-STUB-<n>) ---
 
 [[stub]]
@@ -436,7 +430,7 @@ epic   = "E09"
 [[stub]]
 id     = "AI-STUB-20"
 where  = "crates/h3-game/src/computer/objects.rs::Class::of"
-reason = "The original's computer player (E31 T2h): the object value's classes the engine does not have: the Hut of the Magi (37: the player record's Eye value, +0x04) and the Seer's Hut (83: ai_seer_hut_value 0x5735A0 with seer_reward_value 0x573A70, unvisited its reward's value at least 20, visited the reward less the quest's price if the hero can complete it before its deadline; ai_seer_spell_value 0x527AA0) their scouting values (200, 10) are in the vision circle's table, never met (the Obelisk, 57, ported at E31 T5g: CPU-OBJ-013); since T2j the walk's step after a visit of a Hut of the Magi (class 37 with its entrance) zeroes the record's Eye value (ai_hero_step 0x42FC50 at 0x42FE88..0x42FEA9; walk.rs::visit), none here. Lifted when the adventure lane builds them (E12 the information objects and the quests); E12's classes by the adventure lane `cross-lane` in that increment's pull request (E12 decision 7)"
+reason = "The original's computer player (E31 T2h): the object value's class the engine does not have: the Hut of the Magi (37: the player record's Eye value, +0x04), its scouting value (200) in the vision circle's table, never met (the Obelisk, 57, ported at E31 T5g: CPU-OBJ-013; the Seer's Hut, 83, at E12 T18b: CPU-OBJ-015); since T2j the walk's step after a visit of a Hut of the Magi (class 37 with its entrance) zeroes the record's Eye value (ai_hero_step 0x42FC50 at 0x42FE88..0x42FEA9; walk.rs::visit), none here. Lifted when the adventure lane builds it (E12's increment 3, the information objects), `cross-lane` in that increment's pull request (E12 decision 7)"
 epic   = "E12"
 
 [[stub]]
