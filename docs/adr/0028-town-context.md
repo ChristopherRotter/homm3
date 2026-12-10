@@ -16,7 +16,8 @@
   `TWN-Q35` to `TWN-Q37`, decisions 197 to 217); ADR-0013, ADR-0015, ADR-0016 and ADR-0017 with
   increment 7's (E09 T65, 2026-12-01; `TWN-Q39` to `TWN-Q41`, decisions 239 to 254); ADR-0013,
   ADR-0015, ADR-0016 and ADR-0017 with increment 8's (E09 T76, 2026-12-06; `TWN-Q43` to
-  `TWN-Q45`, decisions 276 to 291).
+  `TWN-Q45`, decisions 276 to 291); ADR-0015 and ADR-0017 with increment 9's (E09 T87,
+  2026-12-10; `TWN-Q52`, decisions 320 to 331).
 - Working detail: the survey `docs/rules/surveys/E09-towns.md` (§0's findings, §15 batch TWN-1),
   the design note `docs/epics/E09-design.md` (T2b); increment 2's the survey
   `docs/rules/surveys/E09-construction.md` (§13 batch TWN-2) and the design note's Part D (T13).
@@ -53,8 +54,8 @@ same record (the day's construction, the available creatures, the guild's spells
 2. **A town is split between two contexts, each fact held once** (decision 2):
    - **`h3-towns`** holds the town's own record: its **faction**, the buildings **built** and
      **forbidden**, its map **events** (kept from the import for the increments that apply them;
-     increment 1 applies none), the map's name if it gives one (an unnamed town's name is the
-     client's: the original's lists are text); later increments add the day's construction, the
+     increment 1 applies none), the town's name (the map's text, else a place in its
+     faction's list drawn at the build: increment 9, below); later increments add the day's construction, the
      available creatures, the guild's spells. Its rules are pure functions of a town, the part
      and plain inputs: the **hall level** and the **day's income** (the gold by the highest hall,
      the Grail's, the silo's resources), the **fort level**, the **siege's facts** (point 7), the
@@ -312,6 +313,24 @@ same record (the day's construction, the available creatures, the guild's spells
        per town); a neutral town gives nobody, an ally's nothing. A derived per-player value, an
        input of the hero model's morale and luck (ADR-0013 point 2), never an effect on the owner's
        heroes.
+     **Increment 9** (the inbox's other town rules, E09's last; E09 decisions 320 to 331; design
+     note `E09-design.md` Part K §161 to §176):
+     - **The town's name** (TWN-NAM-001; §162, decision 321): `TownName`, the map's text (kept, an
+       empty one too), else **a place in its faction's list of the town part** (the record and the
+       index), drawn once when the game is built (ADR-0017 point 4: the setup stream's last draws),
+       else none (a part without lists). The lists are harvested names (Q13, as the heroes' and the
+       buildings'); the text is the part's, the state holds the place. Every viewer sees the one
+       name; nothing changes it. When every list is used up, every list starts again
+       (`TWN-QUIRK-37`, fix, no flag).
+     - **The day's build** stays one a day for every player in each of its towns (TWN-BLD-004; §164):
+       the engine never asks whether a builder is a computer (decision 324: the original computer's
+       second day below Hard is its policy). A capture keeps the day's mark, but under
+       `quirk.town.capture_clears_for_human` (`TWN-QUIRK-42`, fix-optional, `faithful` on) a team
+       with a human taking a town from a team without one clears it, the original's test by teams.
+     - **The dwellings by line and step** (§169, decision 330; ADR-0031 point 7): a town's
+       creatures, growth, hordes, `week_of` and the hire's and the upgrade's indexes by a line and a
+       step, the counts indexed from the part (`line − 1 + lines × step`); for SoD's records the
+       bytes of the old level and `upgraded`, so the town state hash does not move for the tree.
    - **The adventure** holds the map object of kind `Town` (ADR-0016 points 1, 3 and 4, E09's amendment): its static
      part (footprint, entrance, the `TownId`), its **owner**, its **garrison** (the armies on
      objects, as a mine's guards) and its **visiting hero** (the hero on its entrance).
@@ -472,6 +491,14 @@ same record (the day's construction, the available creatures, the guild's spells
    `grail` building takes and a battle's winner never takes (ADR-0013 point 14); no lane hard-codes
    id 2. Each is tier-2 data of the reading, harvested or the harvest's gap-fill (`h3-harvest`,
    `cross-lane`).
+   **Increment 9** (design note `E09-design.md` §162, §166, §169): each record's **`names`** (a list
+   of harvested names; the compile refuses an empty name, a name repeated in one record, more than
+   256; `[[town_override]]` leaves them; an extension's record gives its own);
+   `TownParams::castle_gate_computer_points` (100 in the base packs; the computer's gate, point 6).
+   **The tree** (decision 330; ADR-0031 point 7): a record's creature lines, each a base and its
+   upgrades (steps), the bounds (the most lines and steps of an enabled record) from the part;
+   `TownPatch` gains line and building appends; the part's hash encodes a line as base, count of
+   upgrades, each upgrade, so SoD's bytes stay (v12 kept for the tree).
 6. **Seams.** `h3-towns` and `h3-adventure` never import each other; `h3-game` reads both. The
    only new contract type of increment 1 is `TownId`. The siege's facts cross to the battle as
    ADR-0023's `Siege` (point 7). From increment 5 a town's service reads a hero's details by
@@ -645,6 +672,28 @@ same record (the day's construction, the available creatures, the guild's spells
    `Goal::Grail { town }` at the new game and writes the `grail` buildings into every other town's
    forbidden set. No new contract type (`EffectSource::Building` is CLT-Q40's); the new refusals
    `NoGate`, `Target` and the build's `NoGrail` are `h3-towns`' types, which `h3-game` re-exports.
+   **Increment 9** (decisions 322 to 328, 331; design note `E09-design.md` §164 to §168): **the
+   original computer's rules** are keyed on its player's setup (`PlayerSetup::human` false,
+   `GameState::human`), never on a seat's controller (§161 call 1). Each is a slip under
+   AI-QUIRK-1's `quirk.computer.original_ai_slips` or a matter of fairness with a flag of its own
+   (decision 323):
+   - **slips** (`TWN-QUIRK-38`): at a town's market window whose player is a computer, its own lot
+     (`market_trade_factor`, f64, against it; its sales for gold at 75 and 150 one gold short) and
+     its Artifact Merchants' price trunc(cost / rate) (the window's trader, ADV-MKT-002's
+     `computer_*` beside the human's, `cross-lane`); its Castle Gate jump between its own towns
+     costs `castle_gate_computer_points` and makes no learning or visit at the arrival;
+   - **fairness** (`TWN-QUIRK-40`, `quirk.town.computer_town_exchange`): above Easy, its own town's
+     visitor (with points left) and garrison hero may move artifacts both ways by
+     `Manage::Artifact` outside a meeting; `TWN-QUIRK-42` (point 2);
+   - never built: the ally's treasury paying for a computer's gate (`TWN-QUIRK-39`, exploit-fix);
+     the computer's trades inside a hire (decision 325: its policy trades before the visit).
+   **The town screen's facts** are asked, not told: `GameQuery::TownScreen` answers the ship on the
+   boat spot and the growth's map parts for the town's owner (ADR-0017 point 1; decision 327).
+   **`TownCommand::Switch { town }`**: the town screen's switch teaches the town's heroes the
+   guild's spells without the buildings' visit (MCL-Q304; decision 328).
+   **`h3_adventure::AdventureState::merged_visitor`**: a pure public read of a siege's merged
+   defending army (the visitor's after TWN-SIE-002's merge, through the merge's own step;
+   `AI-STUB-40`).
 7. **The siege's facts and the editions by the packs** (decisions 14 and 20): `h3-towns` derives
    `Siege` (ADR-0023 point 2, E09's amendment) from the town and its faction's record; no game version exists.
    The faction's record holds the moat's kind (absent, harmless, damaging) and whether a siege
@@ -756,6 +805,15 @@ same record (the day's construction, the available creatures, the guild's spells
    TWN-8-4 confirmed T-35 (E09 T75); no new stream (the Grail's draws last on the setup stream, call
    6). Each number is the next at merge, in merge order with the adventure lane's open work: the
    second to merge rebases and bumps again.
+   **Increment 9** (design note `E09-design.md` §171) bumps the town ruleset part (v13: the names,
+   `castle_gate_computer_points`; T88) and the town state hash (v6: the name; T88); the tree moves
+   neither (§169). The quirk registry gains `QuirkFlag(87)` `quirk.town.computer_town_exchange` and
+   `QuirkFlag(88)` `quirk.town.capture_clears_for_human` (T89's `shared/` pull request; `faithful`
+   on, `strict-fixed` off); `TWN-QUIRK-38` reads AI-QUIRK-1's existing flag (its scope widened to
+   the computer's own computations of a human's action, the ai lane's ledger told). The adventure
+   lane's versions it moves (`cross-lane`): the map import (v38: the RoE start; T87), the game state
+   hash (v49: the name; T88), the adventure replay format (v40: `town switch`; T90); the protocol
+   +1 at T88, T90 and T91e (the server lane's, each the next at merge).
 
 ## Consequences
 
@@ -824,6 +882,10 @@ same record (the day's construction, the available creatures, the guild's spells
   v33; only a map with obelisks or a Grail object draws more (call 6). The masked view is built per
   viewer on request and at a change of its marks (measured with T81); the morale input is read per
   battle hero (measured at T83).
+- Increment 9: one `shared/` pull request moving its three accepted drafts (E09 T87; no batch,
+  decision 329), then T87 to T92, each `cross-lane` but T91c (§174). Every town is named by the
+  engine (the clients' picks retire); the computer's rules are two kinds with two kinds of flag; the
+  town paths carry no SoD count but the port tables.
 
 ## Alternatives considered
 
@@ -876,6 +938,10 @@ same record (the day's construction, the available creatures, the guild's spells
   setup's existing ones (every golden's setup moved); the puzzle's view by the map's coordinates;
   the Grail's building by a command of its own; the Colossus' and the Spirit Guardian's +2 an effect
   on the owner's heroes.
+- Increment 9 (`TWN-Q52`): the place only, the text the client's (decision 321's (b)); a flag per
+  computer rule; the build day as an engine rule with a part parameter (T86's draft, decision 324);
+  view fields told by events for the ship and the growth (decision 327's (b)); a second core
+  constant for CT-1 (decision 330).
 
 ## Revision history
 
@@ -953,3 +1019,11 @@ same record (the day's construction, the available creatures, the guild's spells
 - 2026-12-09 (E09 T83b `shared/`, `cross-lane`; E09 decision 311): point 2's `grail` build's hero
   as read (the visitor if one stands there, else the garrison hero, that hero alone tested) and
   `TWN-QUIRK-36`'s flag `quirk.town.grail_any_visitor` (`QuirkFlag(86)`, on in `faithful`).
+- 2026-12-10 (E09 T87 `shared/`; E09 decisions 320 to 331; `TWN-Q52`): points 2, 5, 6 and 9
+  amended for increment 9, the inbox's other town rules and E09's last (with ADR-0015 point 4 and
+  ADR-0017 points 1, 4, 6, 8 and 9): the town's name and its draw, the day's build the policy's for
+  a computer and the capture's clear by teams, the dwellings by line and step; the names, the
+  computer's gate points and the tree in the part; the original computer's rules as slips or
+  fairness, the town screen's query, `Switch`, `merged_visitor`; the versions and the two flags;
+  the header, the Consequences and Alternatives. Drafted in E09 T86 (design note `E09-design.md`
+  Part K §161 to §176, survey `E09-last-rules.md`), accepted at `TWN-Q52` (E09 decision 331).

@@ -454,6 +454,31 @@ T77 to T83 implement it, each with its view tests; the fold gate checks that eve
   event's tile does (ADV-SEA-003): the original's tile class refuses both (`TWN-QUIRK-35`, kept in
   every profile, E09 decision 308; `h3-game`'s events property exempts that one dig).
 
+### The inbox's other town rules (E09 increment 9)
+
+ADR-0028 points 2, 5, 6 and 9, ADR-0017 points 1, 4, 6, 8 and 9, ADR-0015 point 4 (E09 decisions
+320 to 331; the design note `epics/E09-design.md` §161 to §176; rules TWN-NAM-001, TWN-SET-001,
+TWN-BLD-004, TWN-MKT-006, TWN-CGT-002, TWN-ROW-006, TWN-VEW-008, GAM-DEC-008). The build tasks E09
+T87 to T91 implement it, each with its view tests.
+
+- **The town's name** is public: drawn on the server's setup stream at the new game, the one name
+  every viewer sees; no command changes it.
+- **The town screen's facts are asked** (`GameQuery::TownScreen { town }`): answered only to the
+  town's owner or to the player of an ally's hero standing as its visitor (TWN-VEW-004's buildings
+  rule), else none; that ally sees the owner's Statue of Legion share and dwellings by creature, as
+  the original's box shows them at the visit. A query changes nothing and draws nothing.
+- **`Switch { town }`** is the owner's, checked as `Open` (the turn, no decision, `UnknownTown`,
+  `NotOwner`); it teaches the town's visitor and garrison hero the guild's spells, each
+  `HeroChanged` to the hero's owner, and visits no building.
+- **The original computer's rules** (`TWN-QUIRK-38`'s slips, `TWN-QUIRK-40`'s exchange,
+  `TWN-QUIRK-42`'s clear) are keyed on the players' setup on the server (`PlayerSetup::human`),
+  never on a payload or a seat's controller, so no client claims a computer's lot, price or gate
+  points; an ally's treasury never pays for a computer's gate (`TWN-QUIRK-39`, exploit-fix).
+- **A town's hire closes after its purchase** (GAM-DEC-008): a further answer is refused, changing
+  nothing; the reopened dialog sells from the lowered count, at the part's price.
+- **`merged_visitor`** (`AdventureState`) is a pure read for the server's computer players: it
+  changes nothing and reaches no client.
+
 ### The teams and the game's end (E10 increment 1)
 
 ADR-0016 points 1, 4, 5 and 6, ADR-0017 points 1, 2, 3, 6 and 8, ADR-0028 point 6 (E10 decisions
