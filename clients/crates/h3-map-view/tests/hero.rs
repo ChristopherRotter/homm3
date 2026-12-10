@@ -667,6 +667,7 @@ fn a_screen() -> Screen {
         lit: [false; hero::POSITIONS],
         refusal: None,
         dropped: [None; hero::POSITIONS],
+        waiting: false,
     }
 }
 
@@ -2498,4 +2499,70 @@ fn a_combination_dropped_is_remembered_without_a_question() {
         Answer::Refresh
     );
     assert!(open.combinations().is_empty());
+}
+
+// E24 M8 T5b2c3a (design-m8 §8.25): the screen on another player's turn.
+#[test]
+fn on_another_s_turn_the_screen_changes_nothing() {
+    let texts = catalogue();
+    let mut screen = an_army();
+    screen.worn[16] = Some(3);
+    screen.artifacts[16] = Some(3);
+    screen.backpack = vec![7, 13, 25, 31, 37];
+    screen.backpack_scrolls = vec![None; 5];
+    screen.carried = 7;
+    screen.more = true;
+    screen.knows_tactics = true;
+    screen.dismiss = true;
+    screen.asks[0] = Some(Ask::Assemble(136));
+    screen.waiting = true;
+    let mut open = opened(screen.clone()).with_artifact_moves();
+    // The refresh's states (0x4E2107): the army's slots, Dismiss, Loose, Tight and Tactics
+    // disabled, Split as ever; the backpack's arrows too (MCL-Q103 (a)); Exit not.
+    let state = |open: &hero::Open, id| open.window.message.shown.state(id);
+    let slots = (0..hero::SLOTS).map(|s| FRAMES + u16::try_from(s).unwrap());
+    for id in slots.chain([DISMISS, LOOSE, TIGHT, TACTICS, SPLIT, LEFT, RIGHT]) {
+        assert!(state(&open, id).disabled, "item {id}");
+    }
+    assert!(state(&open, TIGHT).selected && !state(&open, hero::EXIT).disabled);
+    // The army's presses select nothing; a worn or carried artifact is not picked up.
+    let press = |open: &mut hero::Open, at, right| open.press(at, (right, false), &texts);
+    let slot = centre(&open.window.message, FRAMES);
+    assert_eq!(press(&mut open, slot, false), Answer::Nothing);
+    assert!(frames_shown(&open).is_empty());
+    let worn = at_worn(&open, 0);
+    assert_ne!(press(&mut open, worn, false), Answer::Refresh);
+    let carried = centre(&open.window.message, BACKPACK);
+    assert_eq!(press(&mut open, carried, false), Answer::Nothing);
+    assert!(open.held().is_none());
+    // The arrows and Dismiss take no click.
+    for id in [LEFT, RIGHT, DISMISS] {
+        let at = centre(&open.window.message, id);
+        open.press(at, (false, false), &texts);
+        assert_eq!(open.release(&texts), Answer::Nothing, "item {id}");
+    }
+    // A worn combination's right press: its description alone, no question; its close nothing.
+    assert!(matches!(
+        press(&mut open, worn, true),
+        Answer::Open(Opening::Told(_, Style::Popup))
+    ));
+    assert_eq!(open.pending(), None);
+    // A stack's right press still its creature's popup; a kingdom row still its hero's screen.
+    let mut open = opened(screen.clone()).with_artifact_moves();
+    assert!(matches!(
+        press(&mut open, slot, true),
+        Answer::Open(Opening::Creature { held: true, .. })
+    ));
+    let mut open = opened(screen.clone()).with_artifact_moves();
+    let row = centre(&open.window.message, LIST);
+    assert_eq!(press(&mut open, row, false), Answer::Hero(0));
+    // On the viewer's own turn the same screen's slot selects and its combination asks.
+    screen.waiting = false;
+    let mut open = opened(screen).with_artifact_moves();
+    assert_eq!(press(&mut open, slot, false), Answer::Changed);
+    assert_eq!(frames_shown(&open), [0]);
+    assert!(matches!(
+        press(&mut open, worn, true),
+        Answer::Open(Opening::Told(_, Style::OkCancel))
+    ));
 }
