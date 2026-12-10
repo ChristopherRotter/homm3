@@ -512,3 +512,29 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Defaults: faithful = on (the clear by teams), strict-fixed = off (every capture keeps the mark)
 - Regression test: `crates/h3-game/src/town/tests/capture.rs`, `a_capture_clears_the_day_s_mark_by_teams_under_twn_quirk_42` (the mixed-team, computer-to-computer and neutral rows in both profiles)
 - Decided by / date: the user, 2026-12-10 (`TWN-Q52`; decisions 323, 331); entered by E09 T89a, 2026-12-10
+
+### TWN-QUIRK-38 — The original computer's slips in the town's rules
+- Class: fix-optional (a slip: the original computer's own computation of a human's action; the user, 2026-12-10, `TWN-Q52`, decisions 322 and 323: every rule for a computer player is a slip under AI-QUIRK-1's flag or a matter of fairness with its own flag; quirk candidates T-45, T-46, T-47 and T-50, AI-Q47)
+- Context / rules affected: town, the Castle Gate (TWN-CGT-002, E09 T89b1); the market's lot and the merchants' price (ADV-MKT-002, TWN-MKT-006: T89b2, design note §165)
+- Original behavior: (T-50, built) the computer's walk jumps its own hero through the Castle Gate for 100 movement points, at least 0 after it (`ai_hero_walk` 0x4304A3 to 0x4304C2), then `hero_relocate` 0x41D930 with (0, 0, 1, 0) at 0x4304D6 makes the hero the target's visitor with no learning, no buildings' visit and no victory test, and the walk ends (0x430540); the hero's next pick on the entrance visits the town. The human's gate (`town_castle_gate` 0x5D8480) is free and the target's guild and buildings act at once. (T-45, T-46, T-47, to build in T89b2) the computer trades at its own lot (`market_trade_factor` 0x5ECD20), buys at the merchants at its own price (`ai_artifact_market_price` 0x524550) and its sales for gold at 75 and 150 per unit gain one gold short (`ai_market_trades` 0x42AC20).
+- Intended/expected behavior: with AI-QUIRK-1's flag on (the original's) a player whose `PlayerSetup::human` is false jumps its own visitor in the computer's form: the town part's `castle_gate_computer_points` (100) off its points, at least 0, no refusal, no learning and no visit; with it off, or for a human, or for an ally's visitor sent under `TWN-QUIRK-29`, the human's gate. The market's slips follow in T89b2.
+- Impact: the computer players' play where one holds two Infernos with the gate (the search offers the jump from every own Inferno's entrance; a hero left below 100 points visits only next day); nothing for a human seat. The engine's goldens hold no computer jump.
+- Community status: VCMI 1.7.5's gate (`teleportHero`) is free for every player and visits the target at once, and no VCMI AI uses it (`PathfinderOptions::useCastleGate` false, set by no AI; survey `E09-last-rules.md` §5.4); the wiki is silent on the computer's.
+- Sources: code reading (E31 T1a; E09 T86, survey `docs/rules/surveys/E09-last-rules.md` §4.1, §5.1; each slip's deciding addresses confirmed by a blind re-read at E09 T89b1, `E09-log.md` T89b1; decision 329: no batch TWN-9).
+- Flag: none of its own: AI-QUIRK-1's `quirk.computer.original_ai_slips` (`ORIGINAL_COMPUTER_SLIPS`), read by `h3_game`'s `town::gate::Form::of` since T89b1 (decision 323: no registry position, no profile value moved)
+- Defaults: faithful = on (the computer's form), strict-fixed = off (the human's gate for every player)
+- Regression test: `crates/h3-game/src/town/tests/gate.rs`, `twn_cgt_002_a_computer_s_jump_takes_100_points_at_least_0_and_makes_no_arrival` and `twn_cgt_002_the_human_s_form_for_a_human_seat_without_the_flag_and_an_ally_s_visitor`; `crates/h3-adventure/src/town/gate/tests.rs`, `the_computer_s_form_takes_its_points_after_the_move_at_least_0`
+- Decided by / date: the user, 2026-12-10 (`TWN-Q52`; decisions 322, 323); entered by E09 T89b1, 2026-12-10 (the gate; the market's slips added by T89b2)
+
+### TWN-QUIRK-39 — The computer's jump at an ally's gateless Inferno
+- Class: exploit-fix, no flag (another player's treasury and town changed by the computer's walk, and the gate's service without the gate; quirk candidate T-49; E09 design note §166, decision 322)
+- Context / rules affected: town, the Castle Gate (TWN-CGT-001, TWN-CGT-002; `TownCommand::Build`'s `NotOwner`)
+- Original behavior: the computer's plan offers a jump from a town of its hero's team (`pathfinder_castle_gate` 0x56A8A2: an ally's Inferno passes); the walk buys the gate at a town that never built it (`town_buy` 0x5BF3C0 at 0x430433 and 0x43049E, the result dropped), which charges the town's owner (0x5BF44C: an ally's treasury and day's build; a computer ally first trades for it, a human ally is not asked), and jumps whether or not the purchase succeeded.
+- Intended/expected behavior: no player's treasury pays another's jump and no jump leaves a town without a standing gate: `TownCommand::CastleGate` refuses a gateless source (`NoGate`) and `TownCommand::Build` refuses an ally's town (`NotOwner`), so the computer's walk is played as its own builds and the gate; nothing is built for it.
+- Impact: none on a game the engine plays (the case cannot be expressed); the original's computer allied with an Inferno's owner only.
+- Community status: VCMI 1.7.5 buys nothing at a jump and no VCMI AI uses the gate (survey `E09-last-rules.md` §5.4); the wiki is silent.
+- Sources: code reading (E09 T86, survey `docs/rules/surveys/E09-last-rules.md` §5.1, §5.8; the purchases' dropped results confirmed by the blind re-read at E09 T89b1); exploit-fix, no confirmation needed.
+- Flag: none (fixed in every profile)
+- Defaults: faithful = fixed, strict-fixed = fixed
+- Regression test: `crates/h3-game/src/town/tests/gate.rs`, `each_refusal_changes_nothing_in_its_order` (`NoGate` at a gateless source, an ally's town no destination)
+- Decided by / date: the user, 2026-12-10 (`TWN-Q52`; decision 322); entered by E09 T89b1, 2026-12-10
