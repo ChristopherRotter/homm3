@@ -2419,17 +2419,19 @@ def run_drawn(rest):
     town_sequences = [e["id"] for e in
                       tomllib.loads((TOWN / "sequences.toml").read_text())["sequence"]]
     halls = [f"hall-{e['id']}" for e in tomllib.loads(HALL_SET.read_text())["still"]]
-    windows = [f"{kind}-{e['id']}" for kind, path in (("fort", FORT_SET), ("guild", GUILD_SET))
+    windows = [f"{kind}-{e['id']}" for kind, path in (("fort", FORT_SET), ("guild", GUILD_SET),
+                                                       ("thieves", THIEVES_SET))
                for e in tomllib.loads(path.read_text())["still"]]
     if only:
         entries = [e for e in entries if e["id"] == only]
         sequences = [e["id"] for e in tomllib.loads(SEQUENCES.read_text())["sequence"]]
         if (not entries and only not in sequences and only not in towns
                 and only not in town_sequences and only not in halls and only not in windows):
-            sys.exit(f"no situation, sequence, town still, town sequence, hall, fort or guild "
-                     f"still `{only}` (set.toml, sequences.toml, town/set.toml, "
-                     "town/sequences.toml, town/hall.toml as hall-<id>, town/fort.toml and "
-                     "town/guild.toml as fort-<id> and guild-<id>)")
+            sys.exit(f"no situation, sequence, town still, town sequence, hall, fort, guild or "
+                     f"Thieves' Guild still `{only}` (set.toml, sequences.toml, town/set.toml, "
+                     "town/sequences.toml, town/hall.toml as hall-<id>, town/fort.toml, "
+                     "town/guild.toml and town/thieves.toml as fort-<id>, guild-<id> and "
+                     "thieves-<id>)")
     digests_path = SITUATIONS / "kept" / "drawn.txt"
     recorded = {}
     if digests_path.exists():
@@ -3757,18 +3759,22 @@ def drawn_hall(base, only, record):
 
 def drawn_windows(base, only, record):
     """`drawn` over the fort's and the guild's stills (E24 M7 T5c1; the runbook's "The fort's and
-    the guild's stills"): each drawn by ours from its kept live part (`h3-map-view fort
-    kept/fort-<id>.toml`, `guild kept/guild-<id>.toml`, which fail when the engine's town or the
-    items are not the original's), its whole screen's digest (`town_digest`) against the
+    the guild's stills") and since T6b3 the Thieves' Guild's ("The Thieves' Guild's stills"): each
+    drawn by ours from its kept live part (`h3-map-view fort kept/fort-<id>.toml`, `guild
+    kept/guild-<id>.toml`, `thieves kept/thieves-<id>.toml`, which fail when the engine's town or
+    the items are not the original's), its whole screen's digest (`town_digest`) against the
     original's (the live part's `digest`): `exact`, else `not the original's` (with the differing
-    pixels and their box when the still's capture is in out/<fort|guild>/<id>/window.xwd); and
-    ours' digest against town/kept/drawn.txt as `<fort|guild>-<id>` (`same`, `CHANGED`, `new`);
+    pixels and their box when the still's capture is in out/<fort|guild>/<id>/window.xwd or
+    out/thieves/<id>/thieves.xwd); and ours' digest against town/kept/drawn.txt as
+    `<fort|guild|thieves>-<id>` (`same`, `CHANGED`, `new`);
     with `record` those written (beside the town stills'). A still whose box opens over the town
     screen (`opens`: the guild's book) is drawn since T5c2 by the town sequence of its situation
     (design §7.34). Returns the count not exact or not the same and the count not drawn."""
     digests = town_drawn_digests()
     failed = broken = 0
-    for kind, path, out_dir in (("fort", FORT_SET, OUT_FORT), ("guild", GUILD_SET, OUT_GUILD)):
+    for kind, path, out_dir, screen in (("fort", FORT_SET, OUT_FORT, "window.xwd"),
+                                        ("guild", GUILD_SET, OUT_GUILD, "window.xwd"),
+                                        ("thieves", THIEVES_SET, OUT_THIEVES, "thieves.xwd")):
         for e in tomllib.loads(path.read_text())["still"]:
             ident = f"{kind}-{e['id']}"
             if only is not None and ident != only:
@@ -3793,7 +3799,7 @@ def drawn_windows(base, only, record):
             ours = h3cap.png565(out / "ours.png")
             digest = town_digest(ours)
             verdict = "exact" if digest == original else "not the original's"
-            cap_path = out_dir / e["id"] / "window.xwd"
+            cap_path = out_dir / e["id"] / screen
             if verdict != "exact" and cap_path.exists():
                 cap = h3drive.xwd565(cap_path.read_bytes())
                 verdict += (f": {int((cap != ours).sum())} pixels in "
@@ -3814,7 +3820,8 @@ def write_town_drawn(digests):
     lines = ["# Ours at each town still's kept live part (h3map.py drawn --record): the",
              "# whole screen's digest (town_digest of its 5-6-5 pixels), `<id> <16 digits>`;",
              "# the hall's stills as `hall-<id>` (E24 M7 T4c1), the fort's and the guild's as",
-             "# `fort-<id>` and `guild-<id>` (T5c1)."]
+             "# `fort-<id>` and `guild-<id>` (T5c1), the Thieves' Guild's as `thieves-<id>`",
+             "# (T6b3)."]
     lines += [f"{ident} {digests[ident]}" for ident in sorted(digests)]
     (TOWN / "kept" / "drawn.txt").write_text("\n".join(lines) + "\n")
 
