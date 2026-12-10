@@ -1144,7 +1144,8 @@ fn every_army_move_is_the_original_s() {
     let laid = |m: &Meeting| meeting::layout(&layout, m, (0, true), &texts);
     let [knight, ranger] = [shown.heroes[0].hero, shown.heroes[1].hero];
     with_kit(&manifest, |kit| {
-        let mut open = Open::new(laid(&shown), shown.clone(), Memory::new(Bugs::Fixed));
+        let mut open =
+            Open::new(laid(&shown), shown.clone(), Memory::new(Bugs::Fixed)).with_artifact_moves();
         assert_eq!(
             open.window
                 .message
@@ -1163,7 +1164,8 @@ fn every_army_move_is_the_original_s() {
         assert_eq!(open.key(Scan::plain(RETURN), "r"), Answer::Changed);
         assert_eq!(open.key(Scan::plain(RETURN), "r"), Answer::Nothing);
         assert_eq!(open.key_up("x"), Answer::Nothing);
-        open = Open::new(laid(&shown), shown.clone(), Memory::new(Bugs::Fixed));
+        open =
+            Open::new(laid(&shown), shown.clone(), Memory::new(Bugs::Fixed)).with_artifact_moves();
         // OK pressed, the mouse off it, released: no click.
         assert_eq!(
             open.press(spot(&open, OK), (false, false), &texts),
@@ -1416,6 +1418,38 @@ fn every_army_move_is_the_original_s() {
 }
 
 #[test]
+fn without_the_artifacts_moves_nothing_is_picked_up() {
+    // E24 M6 T4b4 (design §6.20): a host that reads no held artifact (a server's session,
+    // MCL-STUB-106) takes no pick-up and no arrow (`Open::with_artifact_moves` off); the
+    // Catapult's box stays.
+    let (_, shown) = the_meeting();
+    let (_, layout) = layouts();
+    let texts = catalogue();
+    let mut many = shown.clone();
+    many.heroes[1].carried = 6;
+    many.heroes[1].more = true;
+    let laid = meeting::layout(&layout, &many, (0, true), &texts);
+    let mut open = Open::new(laid.clone(), many.clone(), Memory::new(Bugs::Fixed));
+    // The visitor's helm, its first carried artifact, the visited hero's: nothing held.
+    for id in [WORN, BACKPACK, WORN + 19, BACKPACK + 5] {
+        assert_eq!(press(&mut open, id, false), Answer::Changed, "{id}");
+        assert_eq!((open.held(), open.cursor()), (None, None));
+    }
+    // The visited hero's arrows rotate nothing.
+    assert_eq!(click(&mut open, RIGHT + 1), Answer::Nothing);
+    assert_eq!(click(&mut open, LEFT + 1), Answer::Nothing);
+    // The Catapult's box as with them.
+    assert!(matches!(
+        press(&mut open, WORN + 16, false),
+        Answer::Open(Opening::Told(_, Style::Ok))
+    ));
+    // With them the helm is picked up.
+    let mut moves = Open::new(laid, many, Memory::new(Bugs::Fixed)).with_artifact_moves();
+    assert_eq!(press(&mut moves, WORN, false), Answer::Refresh);
+    assert_eq!(moves.cursor(), Some(19));
+}
+
+#[test]
 fn every_artifact_move_is_the_original_s() {
     let (view, manifest) = met(MAP, (10, 10), [1, 0]);
     let (_, shown) = the_meeting();
@@ -1454,7 +1488,8 @@ fn every_artifact_move_is_the_original_s() {
     };
     with_kit(&manifest, |kit| {
         let mut open = Open::new(laid(&shown), shown.clone(), Memory::new(Bugs::Fixed))
-            .with_combinations(BTreeSet::from([5]));
+            .with_combinations(BTreeSet::from([5]))
+            .with_artifact_moves();
         assert_eq!(open.combinations(), &BTreeSet::from([5]));
         assert_eq!(
             (open.held(), open.cursor(), open.pending()),
@@ -1679,7 +1714,8 @@ fn every_artifact_move_is_the_original_s() {
         // The visited hero's arrow with its second carried artifact held off it: one move within
         // its backpack, the held one's index moved along; nothing past five held.
         let mut arrows = shown.clone();
-        open = Open::new(laid(&arrows), arrows.clone(), Memory::new(Bugs::Fixed));
+        open = Open::new(laid(&arrows), arrows.clone(), Memory::new(Bugs::Fixed))
+            .with_artifact_moves();
         assert_eq!(press(&mut open, BACKPACK + 6, false), Answer::Refresh);
         arrows.heroes[1].carried = 6;
         open.update(laid(&arrows), arrows.clone());
@@ -1716,7 +1752,8 @@ fn every_artifact_move_is_the_original_s() {
             (WORN + 19, ranger, 0, Some(false)),
             (WORN + 19, ranger, 0, None),
         ] {
-            open = Open::new(laid(&asks), asks.clone(), Memory::new(Bugs::Fixed));
+            open = Open::new(laid(&asks), asks.clone(), Memory::new(Bugs::Fixed))
+                .with_artifact_moves();
             press(&mut open, ARMY, false);
             let answer = open.press(spot(&open, id), (true, false), &texts);
             assert!(matches!(
@@ -1839,7 +1876,8 @@ fn an_ally_s_hero_shows_from_the_engine_s_view_and_takes_gifts_alone() {
     let laid = |m: &Meeting| meeting::layout(&layout, m, (0, true), &texts);
     let (ranger, knight) = ally;
     with_kit(&manifest, |kit| {
-        let mut open = Open::new(laid(&shown), shown.clone(), Memory::new(Bugs::Fixed));
+        let mut open =
+            Open::new(laid(&shown), shown.clone(), Memory::new(Bugs::Fixed)).with_artifact_moves();
         let answer = open.press(spot(&open, WORN + 19), (true, false), &texts);
         assert_eq!(
             answer,

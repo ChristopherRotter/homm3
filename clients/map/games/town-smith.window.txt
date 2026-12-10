@@ -1,0 +1,55 @@
+# E24 M7 T6a4 (design-m7 §7.40): the Blacksmith in play, on the town set's `castle-smith`
+# situation's map (Red's Castle Ashford with a Blacksmith, a Resource Silo and the Grail's
+# building, Red's Knight on its entrance wearing no war machine, 20 000 gold): write it with
+# `h3-map-view situation map/town/situations/castle-smith.toml --out <m>.h3m`, gzip it (`gzip -c`),
+# then `h3play.py run clients/map/games/town-smith.window.txt --map <m>.gz`. Ashford opened from
+# the town list, the Blacksmith's dialog (the Ballista, Buy enabled), the machine's description
+# held by the right button, Buy (`TownCommand::BuyWarMachine` through the session: the Ballista
+# given, its 2 500 gold taken), the purchase's box, its OK (the resource bar's 17 500 gold), the
+# Blacksmith again (Buy disabled: the Ballista worn), Cancel, the Silo's description box, the
+# town's Exit: the map with the resource bar's 17 500 gold. Points at scale 1: the town list's
+# first slot (771, 228), the Blacksmith (306, 316), the dialog's machine (399, 231), Buy (309,
+# 433), Cancel (491, 433), the Silo (506, 259), the town's Exit (760, 555).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+# Ashford chosen, then its slot again: the town screen
+click 771 228
+wait 1
+click 771 228
+wait 1.5
+shot town-open
+# the Blacksmith: the Ballista for the visitor, Buy enabled
+click 306 316
+wait 1
+shot smith-open
+# the machine's description held by the right button
+rclick 399 231
+wait 1
+# Buy: the Ballista bought, the purchase's box
+click 309 433
+wait 1
+shot smith-bought
+# its OK: the resource bar's 17 500 gold
+key Return
+wait 1
+shot smith-paid
+# the Blacksmith again: Buy disabled (the Ballista worn); Cancel
+click 306 316
+wait 1
+shot smith-worn
+click 491 433
+wait 1
+# the Silo's description box, its OK
+click 506 259
+wait 1
+shot silo-box
+key Return
+wait 1
+# the town's Exit: the map
+click 760 555
+wait 1.5
+shot map-back
+quit

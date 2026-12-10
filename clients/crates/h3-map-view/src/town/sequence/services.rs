@@ -30,7 +30,9 @@
 //!   press on an enabled button its Help.txt text held, centred; **Move all** and **Convert**.
 //! - **Cancel** (a click): every holding stack back, the dialog's end, the screen's selections
 //!   cleared, the facts after it taken when the given army changed (`town_screen_refresh`: the view
-//!   drawn once), the town's hover at the mouse where it moved.
+//!   drawn once), the town's hover at the mouse where it moved. Since E24 M7 T6a4 the click asks
+//!   the host for the dialog's work first ([`Ask::Transform`]: the engine's commands on the given
+//!   army, the facts after them the host's).
 //!
 //! *Provisional* (M7's review list): the facts' shape.
 
@@ -136,12 +138,15 @@ pub(super) struct TransformerOpen<'a> {
     pub(super) transformer: Transformer,
     /// The given army at the opening (the facts after the end taken only when it changed).
     given: [Stack; SLOTS],
+    /// The bar whose army it was given (E24 M7 T6a4: the work's).
+    bar: Bar,
     /// The button its key holds: none (its buttons take no key).
     pub(super) held: Option<u16>,
 }
 
 /// What `input` asks over the Transformer: a right press on a stack, or a left click on the
-/// selected stack, its creature type's dialog.
+/// selected stack, its creature type's dialog; since E24 M7 T6a4 Cancel's click its work when
+/// the given army changed (the engine's commands, [`Transformer::work`]).
 pub(super) fn transformer_ask(open: &TransformerOpen<'_>, input: Input) -> Option<Ask> {
     let d = &open.transformer;
     let (point, held) = match input {
@@ -149,6 +154,12 @@ pub(super) fn transformer_ask(open: &TransformerOpen<'_>, input: Input) -> Optio
         Input::Click(point) => (point, false),
         _ => return None,
     };
+    if !held && d.button_at(point) == Some(transformer::id::CANCEL) {
+        return d.work().map(|steps| Ask::Transform {
+            bar: open.bar,
+            steps,
+        });
+    }
     let slot = d
         .slot_at(point)
         .filter(|&s| held || d.selected == Some(s))?;
@@ -244,7 +255,8 @@ impl<'a> Screen<'a> {
     /// of [`Self::transformer_bar`].
     pub(super) fn open_transformer(&mut self, t: u32, kit: WindowKit<'a>, facts: TransformerFacts) {
         let town = &self.opening.town.facts;
-        let side = match self.transformer_bar() {
+        let bar = self.transformer_bar();
+        let side = match bar {
             Bar::Upper => town.garrison,
             Bar::Lower => town.visitor,
         };
@@ -264,6 +276,7 @@ impl<'a> Screen<'a> {
             kit,
             transformer,
             given,
+            bar,
             held: None,
         })));
         self.line("top", String::from("transformer"));

@@ -185,6 +185,7 @@ fn a_record_s_other_turn_as_walks() {
     };
     let walk = |hero, steps: Vec<OtherStep>| OtherWalk {
         hero,
+        came: None,
         ends: vec![OtherEnd {
             after: steps.len(),
             taken: vec![at(9, 4)],
@@ -233,6 +234,7 @@ fn a_record_s_other_turn_as_walks() {
         vec![
             Steps {
                 hero: 1,
+                came: None,
                 slot: 0,
                 steps: vec![
                     to(6, 5, Direction::East),
@@ -247,6 +249,7 @@ fn a_record_s_other_turn_as_walks() {
             },
             Steps {
                 hero: 1,
+                came: None,
                 slot: 0,
                 steps: vec![to(9, 5, Direction::North)],
                 unseen: Vec::new(),
@@ -281,6 +284,64 @@ fn a_record_s_other_turn_as_walks() {
 }
 
 #[test]
+fn a_record_s_hero_come_into_sight_walks_by_its_look() {
+    // E24 M8 T5b3 (design-m8 §8.21): the walks of heroes the start does not show carry their
+    // looks (their map heroes the timeline's as they begin: none here), each facing as its look
+    // until it steps, by its own record id (two such heroes apart), and their losses by their
+    // types.
+    use crate::engine::{OtherEnd, OtherStep, OtherTurn, OtherWalk};
+    use crate::live::Facing;
+    use crate::timeline::SeenHero;
+    let at = |x, y| Pos { x, y, z: 0 };
+    let look = |x, id, facing| SeenHero {
+        hero: LiveHero {
+            at: at(x, 5),
+            class: 1,
+            owner: 1,
+            facing,
+            boat: None,
+        },
+        id,
+        own_name: false,
+    };
+    let (north, west) = (look(5, 40, Facing::ALL[0]), look(9, 41, Facing::ALL[6]));
+    let into = |x| OtherStep {
+        from: None,
+        to: Some(at(x, 5)),
+        sea: None,
+    };
+    let walk = |hero, came: SeenHero, x| OtherWalk {
+        hero,
+        came: Some(came),
+        steps: vec![into(x)],
+        ends: vec![OtherEnd {
+            after: 1,
+            gone: vec![came.id],
+            ..OtherEnd::default()
+        }],
+    };
+    let other = OtherTurn {
+        turn: 0,
+        player: 1,
+        open: false,
+        walks: vec![walk(30, north, 5), walk(31, west, 9)],
+    };
+    let walks = record_walks(&other, &[], &[], &|_| None).unwrap();
+    let facings: Vec<(usize, Option<SeenHero>, Direction, Vec<u8>)> = walks
+        .iter()
+        .map(|w| (w.hero, w.came, w.steps[0].facing, w.ends[0].gone.clone()))
+        .collect();
+    assert_eq!(
+        facings,
+        [
+            (usize::MAX, Some(north), Direction::ALL[0], vec![40]),
+            (usize::MAX, Some(west), Direction::ALL[6], vec![41]),
+        ]
+    );
+    assert_eq!((walks[0].slot, walks[1].slot), (0, 1));
+}
+
+#[test]
 fn a_record_s_moves_ends_by_the_steps_kept() {
     // E24 M4 T6 (the reviewer's R1-2, R1-3, R1-5): each move's end by the steps kept (one out of
     // sight left out), what it takes, removes and flags by the objects' indexes and the heroes
@@ -309,6 +370,7 @@ fn a_record_s_moves_ends_by_the_steps_kept() {
         open: false,
         walks: vec![OtherWalk {
             hero: 7,
+            came: None,
             steps: vec![
                 step(Some(at(5, 5)), Some(at(6, 5))),
                 step(Some(at(6, 5)), None),

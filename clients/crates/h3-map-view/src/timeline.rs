@@ -1665,6 +1665,9 @@ pub struct NextTurn {
     /// The map's heroes taken off the map as the turn starts, by their indexes (as
     /// [`NextTurn::flags`]).
     pub lost: Vec<usize>,
+    /// The heroes come into sight since the start taken off the map as the turn starts (E24 M8
+    /// T5b3, as [`End::gone`]), by their record indexes (their types).
+    pub gone: Vec<u8>,
     /// The empty boats put on the map as the turn starts (E24 M4 T6, the reviewer's R3-3,
     /// *provisional*: a record's boats told since the table before and before any walk of the
     /// viewer's, a boat built; as [`NextTurn::flags`], nothing shown).
@@ -1747,8 +1750,13 @@ pub struct HandOver {
 /// engine's moves.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Steps {
-    /// The map's hero.
+    /// The map's hero (none of them where [`Steps::came`] names one).
     pub hero: usize,
+    /// A hero come into sight since the start (E24 M8 T5b3, design-m8 §8.21: a record's walk of
+    /// a hero its start does not show, MCL-Q53 (a)): its look as it came; its map hero the one of
+    /// its type standing on the map as the walk begins, else this one added there as a reveal's
+    /// ([`Loop::came`]). None: [`Steps::hero`].
+    pub came: Option<SeenHero>,
     /// Its place in the computer's kingdom's hero list.
     pub slot: usize,
     /// Its steps' destinations and facings, in order.
@@ -1814,6 +1822,10 @@ pub struct End {
     /// The map's heroes off the map, drawn nowhere from then on (a hero lost in sight), by their
     /// indexes.
     pub lost: Vec<usize>,
+    /// The heroes come into sight since the start off the map (E24 M8 T5b3, as
+    /// [`End::lost`]), by their record indexes (their types): each the one standing as the end
+    /// comes ([`Loop::standing_hero`]).
+    pub gone: Vec<u8>,
     /// The empty boats put on the map (E24 M4 T6, the reviewer's R3-3: a boat the command built
     /// in sight, `BoatBuilt`).
     pub boats: Vec<LiveBoat>,
@@ -4468,6 +4480,7 @@ impl Loop {
             taken,
             flags,
             lost,
+            gone,
             boats,
             list,
             cover,
@@ -4479,7 +4492,7 @@ impl Loop {
             path,
         } = ended;
         self.place(&heroes);
-        self.changed(&taken, &flags, &lost, &boats);
+        self.changed(&taken, &flags, (&lost, &gone), &boats);
         // The choices by the day's list (E24 M4 T6, R1-4): each hero's as it was, a hired one's
         // none; the live part's viewer's only (E24 M5 T5: a hot seat's other human's list maps
         // its own heroes, not the viewer's choices).
@@ -4596,13 +4609,14 @@ impl Loop {
 
     /// What a turn's start changes at once ([`NextTurn::taken`], [`NextTurn::flags`],
     /// [`NextTurn::lost`]; E24 M4 T4c2, MCL-Q46 (c); E24 M4 T6, R1-5), also a computer's move's
-    /// end's ([`End`]): the objects taken off, the flags raised, the heroes off the map and (E24
-    /// M4 T6, R3-3) the boats told put on it; the next draw shows them.
+    /// end's ([`End`]): the objects taken off, the flags raised, the heroes off the map (since E24
+    /// M8 T5b3 those come into sight since the start by their types, `gone`) and (E24 M4 T6,
+    /// R3-3) the boats told put on it; the next draw shows them.
     fn changed(
         &mut self,
         taken: &[usize],
         flags: &[(usize, u8)],
-        lost: &[usize],
+        (lost, gone): (&[usize], &[u8]),
         boats: &[LiveBoat],
     ) {
         self.take_off(taken);
@@ -4610,7 +4624,11 @@ impl Loop {
         for &flag in flags {
             self.raise(Some(flag));
         }
-        for &index in lost {
+        let gone: Vec<usize> = gone
+            .iter()
+            .filter_map(|&id| self.standing_hero(id))
+            .collect();
+        for &index in lost.iter().chain(&gone) {
             if !self.left.contains(&index) {
                 self.left.push(index);
             }
@@ -4647,9 +4665,11 @@ impl Loop {
     }
 
     /// Whether the loop plays a computer's turn in sight from `next` (E24 M4 T1b2): the viewer's
-    /// explored tiles known (the mouse-over's facts) and each walk's hero on the map.
+    /// explored tiles known (the mouse-over's facts) and each walk's hero on the map (since E24
+    /// M8 T5b3 or come into sight as it begins, [`Steps::came`]).
     fn computer_playable(&self, next: &NextTurn) -> bool {
-        self.hover.is_some() && next.walks.iter().all(|w| w.hero < self.heroes.len())
+        let on_map = |w: &Steps| w.came.is_some() || w.hero < self.heroes.len();
+        self.hover.is_some() && next.walks.iter().all(on_map)
     }
 
     /// A computer player's turn's start (E24 M4 T1b2, design §5.1, §5.2): the map's heroes where
@@ -4683,12 +4703,13 @@ impl Loop {
             taken,
             flags,
             lost,
+            gone,
             boats,
             open,
             ..
         } = next;
         self.place(&heroes);
-        self.changed(&taken, &flags, &lost, &boats);
+        self.changed(&taken, &flags, (&lost, &gone), &boats);
         // The human's turn's end kept for its next start (E24 M5 T5: a hot seat's).
         self.ends.insert(self.player, ended.clone());
         self.player = turn.player;
@@ -4817,7 +4838,7 @@ impl Loop {
                 let end = ai.ends.pop_front().unwrap_or_default();
                 ai.taken += 1;
                 let seen = ai.judged.map(|_| end.seen);
-                self.changed(&end.removed, &end.flags, &end.lost, &end.boats);
+                self.changed(&end.removed, &end.flags, (&end.lost, &end.gone), &end.boats);
                 if !end.taken.is_empty() && self.ai_take(t, &end.taken, seen) {
                     return Ok(Some(false));
                 }
@@ -4843,7 +4864,11 @@ impl Loop {
                 ai.ends = walk.ends.into();
                 (ai.begun, ai.done, ai.taken) = (ai.begun + 1, 0, 0);
                 ai.judged = walk.seen;
-                self.ai_hero(t, walk.hero, again, walk.seen);
+                let hero = match &walk.came {
+                    Some(came) => self.came(came),
+                    None => walk.hero,
+                };
+                self.ai_hero(t, hero, again, walk.seen);
                 continue;
             }
             // A turn the record ends in (E24 M4 T6, R1-1): the map left in its screen.
@@ -9050,12 +9075,13 @@ impl Loop {
     /// A hero a reveal brings into sight added after the map's heroes (E24 M5 T12a, MCL-Q94 (a),
     /// *provisional*: the original draws it as the fog lifts; a record tells a walk's reveal at its
     /// first step, MCL-Q39): drawn from the next draw, the mouse-over's hint and cursor over it;
-    /// none where a hero of the view's stands already (a reveal told twice).
-    fn see(&mut self, seen: &SeenHero) {
+    /// none where a hero of the view's stands already (a reveal told twice). The map hero standing
+    /// there after it, by its index (E24 M8 T5b3).
+    fn see(&mut self, seen: &SeenHero) -> usize {
         let at = seen.hero.at;
-        let here = |(i, h): (usize, &Hero)| h.at == at && !self.left.contains(&i);
-        if self.heroes.iter().enumerate().any(here) {
-            return;
+        let here = |&(i, h): &(usize, &Hero)| h.at == at && !self.left.contains(&i);
+        if let Some((index, _)) = self.heroes.iter().enumerate().find(here) {
+            return index;
         }
         let facing = usize::from(seen.hero.facing.number()) % Direction::ALL.len();
         self.heroes.push(Hero {
@@ -9066,6 +9092,19 @@ impl Loop {
         Arc::make_mut(&mut self.drawn.seen).push(seen.hero);
         if let Some(hover) = &mut self.hover {
             Arc::make_mut(hover).see(&seen.hero, seen.id, seen.own_name);
+        }
+        self.heroes.len() - 1
+    }
+
+    /// The map hero of a computer's walk whose hero came into sight since the start (E24 M8 T5b3,
+    /// design-m8 §8.21, [`Steps::came`], *provisional*): the one of its type standing on the map
+    /// (an earlier walk's), else it added as a reveal's on the tile it came into sight on
+    /// ([`Loop::see`]; the record's step into sight is then taken unseen onto that tile), as the
+    /// walk begins.
+    fn came(&mut self, came: &SeenHero) -> usize {
+        match self.standing_hero(came.id) {
+            Some(index) => index,
+            None => self.see(came),
         }
     }
 
