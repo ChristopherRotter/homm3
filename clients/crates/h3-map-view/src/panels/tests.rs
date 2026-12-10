@@ -50,6 +50,7 @@ fn live(kingdom: Kingdom, path: Vec<Arrow>) -> Live {
         pressed: Vec::new(),
         turns: Vec::new(),
         computer: false,
+        waiting: false,
         level_ups: Vec::new(),
         casts: Vec::new(),
         seats: Vec::new(),

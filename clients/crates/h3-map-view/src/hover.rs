@@ -1340,6 +1340,40 @@ impl Hover {
         self.cursor_by(at, selected, reach.then_some(&self.facts.reach), None)
     }
 
+    /// The cursor over `at` on another player's turn (`view_mouse_tile` 0x40DEB0, read whole; E24
+    /// M8 T5b2c1, design-m8 §8.24), on a tile the viewer explored: a town of a human player here
+    /// (the viewer's own: a server's game seats one human a machine) the town's, its action 3
+    /// while `town_selected`, else 5; a hero only of a human player here who is the current
+    /// player (never on another's turn: 0x40E1AD) the hero's; anything else the arrow.
+    #[must_use]
+    pub fn waiting_cursor(&self, at: [i32; 3], town_selected: bool) -> Cursor {
+        match self.current(at, None).filter(|_| self.explored(at)) {
+            Some(tile)
+                if tile.class == crate::live::TOWN_CLASS && tile.owner == Some(self.viewer) =>
+            {
+                Cursor {
+                    frame: frame::TOWN,
+                    action: if town_selected { 3 } else { 5 },
+                }
+            }
+            _ => Cursor {
+                frame: frame::ARROW,
+                action: -1,
+            },
+        }
+    }
+
+    /// The entrance of the town of `owner`'s that `at` shows, on a tile the viewer explored (E24
+    /// M8 T5b2c1: a click on another player's turn selects it); none for any other tile.
+    #[must_use]
+    pub fn town_door(&self, at: [i32; 3], owner: u8) -> Option<[i32; 3]> {
+        let tile = self
+            .current(at, None)
+            .filter(|t| self.explored(at) && t.class == crate::live::TOWN_CLASS)
+            .filter(|t| t.owner == Some(owner))?;
+        Some(self.entrance(at, &tile).unwrap_or(at))
+    }
+
     /// [`Hover::cursor`] with the selected hero's reach `costs` (the points each path costs, by
     /// column and row on its level; none: no tile is reached): in play the host's where it
     /// stands (E24 M5 T4a, `crate::reach`), else the facts'. The tiles a monster guards are

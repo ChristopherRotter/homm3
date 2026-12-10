@@ -2051,7 +2051,11 @@ pub(crate) mod tests {
         assert!(seat.view.as_ref().unwrap().quests.is_empty());
         let entry = QuestLogEntry {
             object_type: 83,
-            anchor: WirePos { x: 5, y: 2, level: 0 },
+            anchor: WirePos {
+                x: 5,
+                y: 2,
+                level: 0,
+            },
             mission: QuestMission::Level { level: 4 },
             deadline: Some(9),
             reward: None,
@@ -2059,9 +2063,10 @@ pub(crate) mod tests {
         let quests = |n, quests| ServerMessage::GameQuests { n, quests };
         let next = seat.told() + 1;
         assert_eq!(number(&quests(next, Vec::new())), Some(next));
-        seat.fold(quests(next, vec![entry.clone(), entry.clone()])).unwrap();
+        seat.fold(quests(next, vec![entry.clone(), entry.clone()]))
+            .unwrap();
         seat.fold(quests(next + 1, vec![entry.clone()])).unwrap();
-        assert_eq!(seat.view.as_ref().unwrap().quests, [entry.clone()]);
+        assert_eq!(seat.view.as_ref().unwrap().quests, core::slice::from_ref(&entry));
         assert_eq!(seat.told(), next + 1);
         // The record player's reader takes it too, among a record's frames.
         let (mut since, live) = hot.since(PlayerId::new(0), None).unwrap();

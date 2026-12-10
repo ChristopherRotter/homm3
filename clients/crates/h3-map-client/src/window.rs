@@ -503,6 +503,13 @@ pub(crate) trait Session {
     fn dialogs(&self) -> bool {
         false
     }
+    /// Whether the game is a server's (E24 M8 T5b2c1, design-m8 §8.24): the view takes the map's
+    /// own input on every turn not the viewer's (`Hosted::others`), as the original's network
+    /// game on a machine that does not play it. None by default (a hot seat's computer turns
+    /// take none, as the original's on its one machine).
+    fn online(&self) -> bool {
+        false
+    }
     /// The host's system options opened over the map at the host's `now` (ms; E27 M5 T1b).
     ///
     /// # Errors
@@ -1629,6 +1636,8 @@ pub(crate) fn window(
             towns: town_tables.is_some(),
             // The hero screen hosted (E24 M6 T3c1b, `crate::hero_play`; `MCL-STUB-7` narrowed).
             heroes: army_sources.is_some(),
+            // A server's view takes the input on the others' turns (E24 M8 T5b2c1).
+            others: session.as_deref().is_some_and(|s| s.online()),
             ..Hosted::default()
         });
     }

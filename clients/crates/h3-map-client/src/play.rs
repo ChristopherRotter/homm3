@@ -931,6 +931,10 @@ where
         self.dialogs.is_some()
     }
 
+    fn online(&self) -> bool {
+        self.hot.online()
+    }
+
     fn system_options(&mut self, now: u64) -> Result<Box<dyn Dialog + '_>, String> {
         let colour = self.colour;
         self.dialogs
