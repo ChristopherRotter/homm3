@@ -1722,6 +1722,25 @@ numeric  = "integer"
   confidence = "high"
 
 [[rule]]
+id       = "GAM-SPL-002"
+title    = "A hero's spell book on the adventure map: its spells with their mastery and cost on the hero's ground"
+context  = "game"
+status   = "implemented"
+summary  = "The book of a player's hero on the map or in a garrison of its towns (E24 M6 T5b, `h3_game::GameState::book_spells`; on the wire `GameQuery::Book`, answered by `GameAnswer::Book`, protocol v135, the user's choice of a query asked as the book opens over a hero fact kept per command): the hero's available spells (HER-SPL-002: learned, a worn scroll's, an artifact's grant), combat and adventure spells alike, in spell order, each with the hero's mastery of it on the ground under the hero (HER-SPL-003: a special ground's `expert_schools` at Expert) and its spell points there (HER-SPL-008), as a cast takes them (`h3_heroes::map_spells`, GAM-SPL-001). Asked at any time, in the player's turn or not; derived on asking, never kept. None for a hero not the asking player's there (another player's, an ally's, or one not in the game): the answer shows only what the player's own view of its hero already implies."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (docs/exe/map.toml; E24 M4 T2d3, E17 M5 T3a): adventure_cast_open 0x41C2F0 opens spell_book_dialog 0x59BDF0 with the selected hero, no army, kind 1 and the hero's ground; the book's page (spell_book_page 0x59C9A0, its place text 0x59CE19) shows each spell of the hero's available spells with its mastery (hero_spell_mastery 0x4E5080 with the field, the ribbon) and its cost (hero_spell_cost 0x4E5240 with no army and the field)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E24 M6 T0 (the hero's facts from the engine, the user's consent) and T5b (the user, 2026-12-10: a query at the book's opening, since the costs follow the ground under the hero, which the session's facts cache does not hold); docs/epics/E24-log-m6.md, M6 T5b"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-game/src/tests/casts.rs (the book on ordinary ground and on Magic Plains, another's hero, a garrison hero); crates/h3-protocol/src/tests/game_query.rs (the answer the engine's over the golden replays)."
+
+[[rule]]
 id       = "GAM-TEM-001"
 title    = "The teams come from the map; no diplomacy"
 context  = "game"
