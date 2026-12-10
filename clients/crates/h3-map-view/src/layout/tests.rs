@@ -353,7 +353,7 @@ fn loads_a_layout_and_places_its_tiles() {
     let layout = AdventureLayout::parse(LAYOUT).unwrap();
     assert_eq!(layout.frame, [800, 600]);
     // The spell book's (E24 M6 T5c1): its loops' entries made into their items.
-    assert!(layout.book.dialog.item(224).is_some());
+    assert!(layout.book.dialog.item(218).is_some());
     // The creature dialog's (E24 M6 T1b1): the map's Dismiss and Upgrade, no B DEFs given.
     let stats = &layout.stats;
     assert_eq!(

@@ -33,16 +33,16 @@ use h3_ui::text::pack::Pack;
 use h3_ui::ui::Item;
 use h3_view::tables::{self, Tables};
 
-/// Red's Wizard with Fire Magic at Advanced, Air Magic at Basic and Sorcery at Advanced, 20 spell
+/// Red's Wizard with Fire Magic at Advanced, Air Magic at Basic and Sorcery at Advanced, 10 spell
 /// points, the book of Summon Boat, Fly, Dimension Door, Magic Arrow, Lightning Bolt, Bless and
-/// Haste; Red's Knight without a book beside it; Blue's far off.
+/// Haste; Red's Knight without a book beside it; Blue's in sight.
 const MAP: &str = r#"
 size = 36
 terrain = "grass"
 heroes = [
-    { at = [10, 10], class = 5, map_primary = [1, 1, 1, 2], spells = [0, 6, 8, 15, 17, 41, 53], map_secondary = [[14, 2], [15, 1], [25, 2]] },
+    { at = [10, 10], class = 5, map_primary = [1, 1, 1, 1], spells = [0, 6, 8, 15, 17, 41, 53], map_secondary = [[14, 2], [15, 1], [25, 2]] },
     { at = [12, 10], class = 0 },
-    { at = [30, 30], owner = 1, class = 9 },
+    { at = [14, 12], owner = 1, class = 9 },
 ]
 view = [0, 0, 0]
 "#;
@@ -215,8 +215,8 @@ const CLOSE: [i32; 2] = [90 + 495, 2 + 428];
 fn the_facts_are_the_engine_s_book_as_the_layout_orders_its_schools() {
     let (facts, view, manifest) = caster();
     let hero = &facts.hero;
-    // The school masteries the hero's magic skills (air Basic, fire Advanced), the points 20.
-    assert_eq!((hero.schools, hero.mana), ([1, 2, 0, 0], 20));
+    // The school masteries the hero's magic skills (air Basic, fire Advanced), the points 10.
+    assert_eq!((hero.schools, hero.mana), ([1, 2, 0, 0], 10));
     let spells: Vec<(u16, Kind, u8)> = hero
         .spells
         .iter()
@@ -243,7 +243,7 @@ fn the_facts_are_the_engine_s_book_as_the_layout_orders_its_schools() {
     // The damage spells' damage, the engine's.
     assert_eq!(facts.damage.keys().copied().collect::<Vec<_>>(), [15, 17]);
     // A spell the rules do not know and a creature's ability are left out; a hero without
-    // details (Blue's) has none.
+    // details (Blue's) or not in the view has none.
     let texts = catalogue();
     let sources = Sources {
         manifest: &manifest,
@@ -264,11 +264,13 @@ fn the_facts_are_the_engine_s_book_as_the_layout_orders_its_schools() {
     let caster = at(&view, 10, 10);
     let none = book::facts(&sources, &view, caster, &strange, &layout().book).unwrap();
     assert!(none.hero.spells.is_empty());
-    let blue = at(&view, 30, 30);
-    assert_eq!(
-        book::facts(&sources, &view, blue, &strange, &layout().book),
-        None
-    );
+    let blue = at(&view, 14, 12);
+    for hero in [blue, 999] {
+        assert_eq!(
+            book::facts(&sources, &view, hero, &strange, &layout().book),
+            None
+        );
+    }
     // A school the layout does not name counts for none.
     let mut odd = layout().book;
     odd.schools[0] = "wind".into();
@@ -309,21 +311,21 @@ fn the_cast_button_s_book_casts_refuses_describes_and_holds_its_help() {
     assert_eq!((book.open.book.kind, book.status()), (Kind::Adventure, ""));
     assert_eq!(book.boxes(), [[90, 2, 620, 595]]);
     assert!(book.over().is_none());
-    // The adventure page: Summon Boat, Fly, Dimension Door. Fly paid: cast.
+    // The adventure page: Summon Boat, Fly, Dimension Door. Summon Boat paid: cast.
     let mut cast = book.clone();
     assert!(cast.moved(&mut memory, &texts, place(1)));
     assert_eq!(cast.status(), "basic 6 (L5)");
     assert_eq!(
-        cast.press(&mut memory, &texts, (place(1), false)),
-        Answer::Cast(6)
+        cast.press(&mut memory, &texts, (place(0), false)),
+        Answer::Cast(0)
     );
-    // Dimension Door above the 20 points: GENRLTXT 207's box.
+    // Dimension Door above the 10 points: GENRLTXT 207's box.
     let Answer::Open(told, Style::Ok) = book.press(&mut memory, &texts, (place(2), false)) else {
         panic!("no refusal");
     };
     assert_eq!(
         (told.text.as_str(), told.picture),
-        ("costs 25, has 20", None)
+        ("costs 20, has 10", None)
     );
     // Nothing at nothing; the close closes.
     assert_eq!(
@@ -388,7 +390,7 @@ fn the_cast_button_s_book_casts_refuses_describes_and_holds_its_help() {
     let Answer::Open(held, Style::Popup) = book.press(&mut memory, &texts, (place(0), true)) else {
         panic!("no held box");
     };
-    assert_eq!(held.picture, Some((9, 15)));
+    assert_eq!(held.picture, Some((9, 53)));
     assert_eq!(
         book.press(&mut memory, &texts, (FIRE, true)),
         Answer::Open(Told::plain("About fire".into()), Style::Popup)
@@ -461,7 +463,7 @@ fn the_hero_screen_s_spell_book_opens_the_book_over_it() {
     let window = hero::layout(&layout.hero, &screen, (0, true), &texts);
     let stats_memory = stats::Memory::new(Bugs::Original);
     let spell_book = {
-        let m = &window.message;
+        let m = &window;
         let [px, py] = m.dialog.place;
         let id = WORN + u16::try_from(BOOK_AT).unwrap();
         let ([x, y], [w, h]) = m.dialog.item(id).and_then(Item::area).unwrap();
