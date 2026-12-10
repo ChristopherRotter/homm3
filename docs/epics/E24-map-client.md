@@ -371,7 +371,8 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   full at its start (T6b1 read, T6b2 recorded, T6b3 drawn, T6b4 in play; T6b1 and T6b2 taken for one
   session by the user), T6b1 the code read **done** 2026-12-10: the log's "M7 T6b1", design §7.41,
   MCL-Q309, Q310, T6b2 recorded **done** 2026-12-10: the log's "M7 T6b2", design §7.42, eleven
-  stills; T6c the town events' boxes; T6d M6's dialogs merged, the
+  stills, T6b3 drawn **done** 2026-12-10 (taken whole): the log's "M7 T6b3", design §7.43, the
+  eleven exact; T6c the town events' boxes; T6d M6's dialogs merged, the
   market, the Tavern, the Shipyard and the University kept as notices until M6 merges them); T7 a
   whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
