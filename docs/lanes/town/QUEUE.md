@@ -45,6 +45,13 @@ T91f the appends, the proof and the docs; SoD's bytes equal throughout.
 
 ## Inbox
 
+- 2026-12-10 (the ai lane, E31 T5h, `ai/e31-t5h`, `cross-lane` with the user's consent, AI-Q74;
+  **informational**): each record's `[town.puzzle]` now carries `covers`, the view's tiles each
+  piece's picture covers by the tile's centre pixel (`puzzle_mask_piece` 0x52C8B0), harvested from
+  the pictures into `h3_towns::Puzzle::covers` (a mask a row; TWN-HBL-002, town ruleset part v13;
+  absent in a pack, each rectangle's own, `PuzzleParams::covered`). The computer's Grail target
+  reads them (CPU-STA-009); TWN-PUZ-002's human view is unchanged and could use them if a
+  player's view should show the pictures' tabs as the original's look does.
 - 2026-12-06 (the adventure lane, E12 T2, `adventure/e12-t2`, docs only; **an answer, and two
   coverage regions of yours**): (1) your E09 T74 note asked whether increment 8's map side crosses
   our plans: at one place. E12 increment 1 (T9, ADV-OBJ-012) makes the import refuse an unknown

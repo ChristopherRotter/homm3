@@ -205,6 +205,36 @@ impl PuzzleParams {
         }
         seen.into_iter().map(|tile| tile == 1).collect()
     }
+
+    /// The view's tiles whose centre lies in `piece`'s rectangle, a mask a row of the view's
+    /// rows (TWN-HBL-002; E31 T5h): what an opaque picture of the rectangle covers under the
+    /// original's `puzzle_mask_piece` 0x52C8B0, each whole tile's centre `tile` × column +
+    /// `tile` / 2 (likewise the row), over [`PuzzleParams::tiles`] (the columns past the 64th
+    /// left out: at most [`crate::MAX_PUZZLE_TILES`] a side compile). A record's covered tiles
+    /// without the harvested ones ([`Puzzle::covers`]).
+    // rule: TWN-HBL-002
+    pub fn covered(&self, piece: &crate::PuzzlePiece) -> Vec<u64> {
+        let tile = u32::from(self.tile);
+        let [columns, rows] = self.tiles().map(u32::from);
+        // Whether tile `i`'s centre lies in `from..from + length` (below 2^32: `i` × `tile` is
+        // below the view's side plus a tile).
+        let inside = |i: u32, from: u16, length: u16| {
+            let from = u32::from(from);
+            (from..from + u32::from(length)).contains(&(i * tile + tile / 2))
+        };
+        let mask = (0..columns.min(64))
+            .filter(|&c| inside(c, piece.x, piece.width))
+            .fold(0_u64, |mask, c| mask | 1 << c);
+        (0..rows)
+            .map(|r| {
+                if inside(r, piece.y, piece.height) {
+                    mask
+                } else {
+                    0
+                }
+            })
+            .collect()
+    }
 }
 
 impl Puzzle {

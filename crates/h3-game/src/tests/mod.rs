@@ -1579,6 +1579,7 @@ fn a_town_needs_its_siege() {
                     width: 32,
                     height: 32,
                 }],
+                covers: vec![],
             },
         }],
         ..TownPack::new(manifest())

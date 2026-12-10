@@ -477,7 +477,18 @@ fn harvests_the_town_files_that_compile() {
     assert!(ab.contains(
         "  pieces = [\n    [0, 0, 74, 90], [74, 0, 74, 90], [148, 0, 74, 90], [222, 0, 74, 90],\n"
     ));
-    assert!(ab.contains("[444, 450, 74, 90], [518, 450, 74, 90],\n  ]\n\n  [[town.building]]"));
+    // Each piece's covered tiles (E31 T5h): the view's 19 x 17 tiles whose centre lies on a drawn
+    // pixel of its picture at its place (the pictures' top-left corners not drawn), a mask a row,
+    // the rows past its last left out: piece 0 at (0, 0) the columns 0 and 1 (centres 16 and 48)
+    // of the rows 0 to 2 but its corner's tile, piece 1 the columns 2 to 4, piece 47 at
+    // (518, 450) the columns 16 and 17 of the rows 14 to 16 (592 is past its right).
+    let covers = "  ]\n  covers = [\n    [0x2, 0x3, 0x3],\n    [0x18, 0x1C, 0x1C],\n";
+    assert_eq!(base.matches(covers).count(), 2);
+    assert!(ab.contains(covers));
+    assert!(ab.contains(
+        "    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x20000, 0x30000, 0x30000],\n  ]\n\n  \
+         [[town.building]]"
+    ));
     assert_eq!(base.matches("[town.puzzle]").count(), 2);
     // The guild weights (E09 T46): each record's column of the hero spells in `SPTRAITS.TXT`'s
     // order, a 0 left out (Zap's in Beta's, Bolt's, SoD's own, in every one), Gamma's by prefix.
@@ -933,4 +944,16 @@ fn helpers() {
         picture_size(&[0; 11]),
         Err("a picture's header is short".into())
     );
+    // A puzzle piece's picture (E31 T5h): a palette's, with its pixels after the header.
+    let mut bytes = header(6, 2, 3)[..12].to_vec();
+    bytes.extend([0, 1, 2, 3, 4, 5]);
+    let picture = PuzzlePicture {
+        size: [2, 3],
+        pixels: vec![0, 1, 2, 3, 4, 5],
+    };
+    assert_eq!(puzzle_picture(&bytes), Ok(picture));
+    let refused = "a puzzle piece's picture of 2 x 3 has no palette or too few pixels";
+    assert_eq!(puzzle_picture(&bytes[..17]), Err(refused.into()));
+    assert_eq!(puzzle_picture(&header(18, 2, 3)), Err(refused.into()));
+    assert!(puzzle_picture(&header(7, 2, 3)).is_err());
 }
