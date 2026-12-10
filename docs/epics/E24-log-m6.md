@@ -927,7 +927,7 @@ in play cut off). No engine change.
   `h3-map-view meeting`); `MCL-STUB-7` narrowed, `MCL-STUB-106`'s text the meeting's too.
 - **Played:** `clients/map/games/meeting.window.txt` on `meeting-pair`'s map (design §6.20,
   "Played"): four commands, 47 of 47 frames read back exact with the drawn cursor, 47 of 47
-  changes the headless loop's.
+  changes the headless loop's (46 of 46 after merging `master`, run to run).
 - **Tests:** `hot_seat`'s `a_held_artifact_s_reads_dropped_on_another_hero_are_the_meeting_s`
   (an own hero dropped on, an ally's only while the meeting is open, never off an ally's, the
   gift played), `paint`'s window flag (`hosts_window`), `tests/meeting.rs`'

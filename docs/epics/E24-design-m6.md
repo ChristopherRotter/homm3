@@ -1490,6 +1490,7 @@ plays it (`crate::meeting`'s host), through the session. No engine change.
   Pikemen moved into the Ranger's empty fourth slot, the helm picked up (on the cursor, both
   heads lit) and dropped on the Ranger's head, the Knight's portrait's hero screen (Dismiss
   disabled) and its Exit, the OK (the decision's `Close`), the map again; four commands, 47 of 47
-  frames read back exact, 47 of 47 changes the headless loop's.
+  frames read back exact, 47 of 47 changes the headless loop's (46 of 46 each after merging
+  `master` at E24 M8 T5b1: run to run).
 - **Left:** a meeting with an ally's hero not played (its screen recorded, §6.19; the reads take
   it: `hot_seat`'s test).
