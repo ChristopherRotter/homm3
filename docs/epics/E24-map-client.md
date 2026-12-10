@@ -250,7 +250,9 @@ view and on the wire, `cross-lane` with the user's consent at T4b's cut, **done*
 (protocol v133; the visitor's owner sees them as the ally has them, the close ends them), T4b3b the
 meeting with an ally's hero drawn, recorded and compared, **done** 2026-12-10 (taken whole; the
 original's owner tests, gifts alone; twenty-six recordings exact; the engine takes a merge onto an
-ally's stack, `cross-lane`, MCL-Q212 to Q215)), T4b4 the meeting in play)); T5
+ally's stack, `cross-lane`, MCL-Q212 to Q215)), T4b4 the meeting in play, **done** 2026-12-10
+(taken whole; hosted in place of its notice, the held reads of the hero dropped on;
+`meeting.window.txt`))); **T4 done**; T5
   the spell book and the casts on the map; T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
   [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).

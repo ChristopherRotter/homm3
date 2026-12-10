@@ -45,6 +45,14 @@ again at its start). Branches `map-client/e24-m7-t6<part>`.
 
 ## Inbox
 
+- 2026-12-10 (`map-client-sub1`, E24 M6 T4b4, `map-client/e24-m6-t4b4`; **for the town screen's
+  two heroes' meeting, when you take it; nothing to change now**): the meeting is hosted in play
+  (design-m6 §6.20): `crate::meeting_play::Hosted` over the session's `Decision::Meeting`, drawn
+  with `hero_play::Fixed` (`no_dismiss` for its portraits' screens). `Session::artifact_held`
+  (`Host::artifact_held`) now takes two heroes, `(off, onto)`: the hero the held artifact is off
+  and the one dropped on (the hero screen's `(hero, hero)`). A session without the reads leaves
+  `meeting::Open::with_artifact_moves` off.
+
 - 2026-12-08 (`map-client-sub1`, E24 M6 T3c2b2, `map-client/e24-m6-t3c2b2`; **for the town
   screen's hero screen, when you host it; nothing to change now**): play's hero screen takes the
   artifacts' moves (design-m6 §6.14): `crate::hero_play::HeroScreen` reads them through the

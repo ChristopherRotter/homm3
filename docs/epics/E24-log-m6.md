@@ -911,3 +911,25 @@ ally's side to draw.
   (`a_move_onto_an_ally_s_stack_of_its_creature_merges_another_is_refused`), `h3-map-view`
   `tests/meeting.rs` (`an_ally_s_hero_shows_from_the_engine_s_view_and_takes_gifts_alone`).
 - **Built** by one worker agent from the runner's readings and the user's calls.
+
+### M6 T4b4 — the meeting in play (2026-12-10)
+
+On `map-client/e24-m6-t4b4`. Taken whole by the user at its start (offered: the artifacts' moves
+in play cut off). No engine change.
+
+- **Built** (design §6.20): `Notice::Meeting` asked as a window (`paint::hosts_window`), the
+  answer path's `HostedWindow::Meeting`; `crate::meeting_play::Hosted` (the moves the session's,
+  the boxes and dialogs by `meeting::child`, the portraits' hero screens by
+  `hero_play::HeroScreen` without Dismiss, OK the close and the decision's `Close`); the held
+  read of the hero dropped on: `Host::artifact_held(player, (off, onto), held)` over
+  `held::read`'s two heroes (the owner test by the view's owner, the hero dropped on by its facts
+  in the view), `HotSeat` and `Session` likewise; `meeting::Open::with_artifact_moves` (on in
+  `h3-map-view meeting`); `MCL-STUB-7` narrowed, `MCL-STUB-106`'s text the meeting's too.
+- **Played:** `clients/map/games/meeting.window.txt` on `meeting-pair`'s map (design §6.20,
+  "Played"): four commands, 47 of 47 frames read back exact with the drawn cursor, 47 of 47
+  changes the headless loop's.
+- **Tests:** `hot_seat`'s `a_held_artifact_s_reads_dropped_on_another_hero_are_the_meeting_s`
+  (an own hero dropped on, an ally's only while the meeting is open, never off an ally's, the
+  gift played), `paint`'s window flag (`hosts_window`), `tests/meeting.rs`'
+  `without_the_artifacts_moves_nothing_is_picked_up`.
+- **Built** by one worker agent.

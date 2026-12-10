@@ -518,6 +518,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   rows, the status windows) and `TownAfter::dismissed`, the dismissed hero by its record's index
   (its `hero_type`, as the mouse-over names heroes), not its id. The dismissed hero is the shown
   one, which a kingdom row may have made another than the selected one: the selection stays then.
+- **A hosted window decodes what its own presses draw first** (M6 T4b4, the meeting): a hosted
+  dialog's draw fails on a picture not in its batch, and the failure ends play (`play: <name>`),
+  not the dialog: decode after every answer that can draw a new picture (the meeting's selection
+  frames, `TradeSel.pcx`, first come at a select's `Answer::Changed`). And while a window over it
+  (a portrait's hero screen) takes the inputs, the host must still follow the pointer, or its
+  move at that window's close is at a stale point (the meeting's status line).
 - **A combination's question after a drop comes before the original's redraw** (M6 T3c2b1,
   design-m6 §6.13): `combination_prompt_after_equip` runs after the equip and before the
   screen's redraws (the hero screen's and the meeting's, T4), so the box shows over the screen
