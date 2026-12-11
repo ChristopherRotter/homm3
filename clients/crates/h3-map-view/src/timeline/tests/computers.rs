@@ -172,6 +172,7 @@ pub(super) fn computing(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'
             first: false,
             open: false,
             cover: None,
+            before: None,
         })
         .collect();
     start.points = sequence.points(timeline).unwrap();
@@ -1220,6 +1221,7 @@ fn a_replay_s_cover_plays_the_turns_its_view_missed_then_the_viewer_s_start() {
             replay: true,
             ..Cover::default()
         }),
+        before: None,
     };
     start.turns.insert(0, replay);
     let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();

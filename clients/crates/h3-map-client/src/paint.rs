@@ -47,7 +47,8 @@ use h3_map_view::situation::Situation;
 use h3_map_view::sound::{Sound, TileSounds};
 use h3_map_view::tables::Tables;
 use h3_map_view::timeline::{
-    ARTIFACT_CURSOR, Action, AfterBattle, Answer, BATTLE_CURSOR, Boats, Boxes, Computer, Cover,
+    ARTIFACT_CURSOR, Action, AfterBattle, Answer, BATTLE_CURSOR, Boats, Before, Boxes, Computer,
+    Cover,
     Cursor, DEFAULT_CURSOR, Defend, Defender, Direction, Dissolve, Draw, Events, FADE_BLACK, Fight,
     Found, Grown, HandOver, Hero, LevelBox, Move, NextTurn, Owners, Pictures, Question, Rules,
     Start, Switch, TownBoxes, TurnClock, Walked,
@@ -379,7 +380,14 @@ pub fn for_sequence<'a>(
             };
             (turns, Some(seat), humans)
         }
-        None => (turns, None, Vec::new()),
+        None => {
+            // A single human's starts' boxes before their redraw (E24 M7 T6c3b).
+            let mut turns = turns;
+            painter
+                .single_starts(&mut turns, &raw)
+                .map_err(|e| format!("{}: {e}", live_path.display()))?;
+            (turns, None, Vec::new())
+        }
     };
     // A timed hot seat's clock (E24 M5 T5 part five, design §5.32): its limit the duration's
     // minutes, restarted at the sequence's 0 but at a game's start (`h3map.py`'s staging), the
@@ -1975,10 +1983,14 @@ impl<'a> Painter<'a> {
                     .iter()
                     .flat_map(|end| end.boats.iter().copied())
                     .collect();
+                // A human's turn read under its start's boxes (E24 M7 T6c3b): its window the
+                // start's, the one shown under them kept.
+                let started = turn::started(t);
+                let before = turn::before(t);
                 // The day's list by the record's (E24 M4 T6, R1-4); a computer's turn's none.
                 let list = record
                     .zip(ids.as_ref())
-                    .filter(|_| !matches!(t.status, Status::Turn(_)))
+                    .filter(|_| !matches!(started.status, Status::Turn(_)))
                     .and_then(|(p, ids)| p.lists.get(i).map(|l| (l, ids)))
                     .map(|(list, ids)| {
                         list.iter()
@@ -1987,7 +1999,7 @@ impl<'a> Painter<'a> {
                     });
                 let other = record.and_then(|p| p.others.iter().find(|o| o.turn == i));
                 Ok(NextTurn {
-                    turn: t.clone(),
+                    turn: started,
                     message: turn::message(texts, art, (t.kingdom.date, t.week, t.month), growth)
                         .map(|text| laid(&text, Style::Ok)),
                     heroes: turn::placed(&live.heroes, &live.boats, t)?,
@@ -2001,10 +2013,36 @@ impl<'a> Painter<'a> {
                     first: i == 0 && record.is_some_and(|p| p.waits),
                     open: other.is_some_and(|o| o.open),
                     cover: None,
+                    before,
                 })
             })
             .collect::<Result<Vec<_>, String>>()?;
         Ok((question, turns))
+    }
+
+    /// The boxes each of the viewer's turns of `turns` opens before its start's redraw in a game of
+    /// one human (E24 M7 T6c3b, design-m7 §7.48, *provisional*: `player_turn_start` 0x4CC7D0, its
+    /// timed events 0x4CC838 and town events 0x4CC83F before `adventure_full_update` 0x417420):
+    /// the map's timed events' and the town events' for its colour that day, from its resources
+    /// as the turn's facts read them ([`Before::events`]); none, nothing kept.
+    ///
+    /// # Errors
+    /// A box that does not lay out.
+    fn single_starts(&mut self, turns: &mut [NextTurn], raw: &RawMap) -> Result<(), String> {
+        let viewer = self.live.viewer;
+        for next in turns.iter_mut() {
+            if next.turn.player != viewer || matches!(next.turn.status, Status::Turn(_)) {
+                continue;
+            }
+            let date = next.turn.kingdom.date;
+            let mut events = self.timed_events(raw, viewer, date)?;
+            let held = next.turn.kingdom.resources;
+            events.extend(self.town_boxes(viewer, date, held, &events)?);
+            if !events.is_empty() {
+                next.before.get_or_insert_with(Before::default).events = events;
+            }
+        }
+        Ok(())
     }
 
     /// A hot seat's hand-overs (E24 M5 T5, design §5.31, *provisional*): the humans the
@@ -2252,6 +2290,7 @@ impl<'a> Painter<'a> {
                 opening: true,
                 ..cover
             }),
+            before: None,
         }
     }
 
@@ -3876,8 +3915,10 @@ impl<'a> Painter<'a> {
         self.live.pressed.clone_from(&draw.pressed);
         // A computer player's turn's buttons and shield (E24 M4 T1b2).
         self.live.computer = draw.computer;
-        // Another player's turn taking the input: no shield (E24 M8 T5b2c1).
+        // Another player's turn taking the input: no shield (E24 M8 T5b2c1); nor under the boxes
+        // before a human's start's redraw (E24 M7 T6c3b).
         self.live.waiting = draw.waiting;
+        self.live.started = draw.started;
         // The lists as last shown (E24 M3 T4b).
         if self.live.kingdom != *draw.kingdom {
             self.live.kingdom.clone_from(&draw.kingdom);
@@ -4549,6 +4590,7 @@ mod tests {
             list: None,
             first: false,
             open: false,
+            open: false,before: None,
             cover: None,
         }
     }

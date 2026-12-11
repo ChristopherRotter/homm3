@@ -69,6 +69,7 @@ fn live_part(text: &str) -> Live {
         turns: Vec::new(),
         computer: false,
         waiting: false,
+        started: false,
         level_ups: Vec::new(),
         casts: Vec::new(),
         seats: Vec::new(),

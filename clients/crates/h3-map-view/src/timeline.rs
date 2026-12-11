@@ -1690,6 +1690,29 @@ pub struct NextTurn {
     /// A hot seat's human's turn (E24 M5 T5, design §5.31): its start comes after its cover, its
     /// box and the wait ([`Start::seat`]); none: at once (a single human's, a computer's).
     pub cover: Option<Cover>,
+    /// An uncovered human's turn whose start opens boxes before its redraw (E24 M7 T6c3b,
+    /// design-m7 §7.48: [`Before`]); none: its start at once.
+    pub before: Option<Before>,
+}
+
+/// What an uncovered human's turn shows before its start's redraw (E24 M7 T6c3b, design-m7 §7.48,
+/// *provisional*: recorded, `turn-town-visit`): `player_turn_start` 0x4CC7D0's timed events
+/// (0x4CC838) and town events (0x4CC83F) open their boxes before its full redraw
+/// (`adventure_full_update` 0x417420), over the screen the turns before it left: the computer's
+/// four buttons drawn disabled, no selection, no hint, the minimap drawn over the shield at the
+/// human's start (0x413790, 0x4C786C), the last computer's window, the resource bar the day's.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Before {
+    /// The window the turns before it left shown (the last computer's kind 5, as the facts read
+    /// it under the boxes: [`crate::turn::before`]); none: the one shown stays.
+    pub status: Option<TurnStatus>,
+    /// The facing of the last computer's hero its turn left standing (its first map hero of the
+    /// window's colour, *provisional*): the walk's group its standing one, frame 0 (recorded,
+    /// `turn-town-visit`: the manager's group the computer's hero's); none: the walk as it was.
+    pub facing: Option<Facing>,
+    /// The boxes, each with the resources it gives (added, and the bar drawn with them, as it
+    /// opens).
+    pub events: Events,
 }
 
 /// What a hot seat's human's turn shows before its start (E24 M5 T5, design §5.31,
@@ -1956,6 +1979,10 @@ pub struct Draw {
     /// [`Hosted::others`]): the four buttons disabled as a computer's, no shield
     /// ([`crate::live::Live::waiting`]).
     pub waiting: bool,
+    /// An uncovered human's start shown before its redraw (E24 M7 T6c3b, [`Before`]): the
+    /// computer's buttons still drawn disabled, the minimap over the shield
+    /// ([`crate::live::Live::started`]).
+    pub started: bool,
     /// The map's heroes on their tiles and facings ([`Start::heroes`]; the selected one's as it
     /// stood when last chosen away from: [`Draw::hero`] gives it): E24 M4 T1b2, a computer's moves.
     pub heroes: Arc<Vec<Hero>>,
@@ -2379,6 +2406,9 @@ pub struct Loop {
     seat_shown: Option<usize>,
     covered: Option<Covered>,
     handing: Option<Handing>,
+    /// An uncovered human's turn whose start waits for its boxes' close (E24 M7 T6c3b:
+    /// [`Before`]).
+    starting: Option<Starting>,
     /// A computer's attack on a hot seat's human under way (E24 M5 T6c, design §5.34), and
     /// whether one came in the computer's turn under way.
     defending: Option<Box<defend::Defending>>,
@@ -2407,6 +2437,15 @@ struct TurnTimer {
     last: i64,
     next: u32,
     at: u32,
+}
+
+/// An uncovered human's turn whose start waits for the boxes before its redraw (E24 M7 T6c3b,
+/// [`Before`]): the turn, its selection and what the turn before it left.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Starting {
+    next: NextTurn,
+    choice: Choice,
+    ended: Ended,
 }
 
 /// A hot seat's hand-over under way (E24 M5 T5, design §5.31): the turn it starts and its
@@ -2864,6 +2903,11 @@ enum Told {
     /// T6c3, design-m7 §7.47: `game_main` 0x4EFE70, 0x4EFE7B after the first `newday.wav`): the
     /// resources it adds, added and the bar drawn with them as it opens; its close opens the next.
     Started([i32; 7]),
+    /// A timed or town event's box before an uncovered human's start's redraw (E24 M7 T6c3b,
+    /// design-m7 §7.48: [`Before`]): the resources it adds, added and the bar drawn with them as
+    /// it opens; its close opens the next, after the last the turn's start
+    /// ([`Loop::before_end`]).
+    Before([i32; 7]),
     /// A computer's attack's box over its cover (E24 M5 T6c, design §5.34): its OK starts the
     /// wait for the cover's sound, then the battle's switch ([`Loop::defend_ok`]).
     Defend,
@@ -2953,6 +2997,7 @@ impl Loop {
                 message: None,
                 computer: false,
                 waiting: false,
+                started: false,
                 heroes: Arc::new(start.heroes.clone()),
                 seen: Arc::new(Vec::new()),
                 gone: Arc::new(Vec::new()),
@@ -3105,6 +3150,7 @@ impl Loop {
             seat_shown: None,
             covered: None,
             handing: None,
+            starting: None,
             defending: None,
             attacked: false,
             ends: BTreeMap::new(),
@@ -4784,8 +4830,90 @@ impl Loop {
         }
         // A human's turn timed from its start (E24 M5 T5 part five: `turn_timer_start` 0x4C78F0).
         self.timer_start(t);
+        // Boxes before its redraw (E24 M7 T6c3b, design-m7 §7.48).
+        if next.before.as_ref().is_some_and(|b| !b.events.is_empty()) {
+            self.before_open(next, choice, ended);
+            return Ok(());
+        }
         self.day_start(t, next, choice, ended);
         Ok(())
+    }
+
+    /// An uncovered human's turn's boxes before its start's redraw (E24 M7 T6c3b, design-m7
+    /// §7.48, [`Before`]): the turn's kingdom with no selection and its player shown, the
+    /// computer's four buttons left drawn disabled but the minimap drawn over the shield, the hint
+    /// gone, the last computer's window ([`Before::status`]), the lists and the resource bar drawn
+    /// (the day's); then its first box ([`Told::Before`]), the others waiting, the start kept for
+    /// the last one's close ([`Loop::before_end`]).
+    fn before_open(&mut self, next: NextTurn, choice: Choice, ended: Ended) {
+        let before = next.before.clone().unwrap_or_default();
+        let status = (before.status.map(Status::Turn)).or_else(|| self.kingdom.status.take());
+        let mut kingdom = next.turn.kingdom.clone();
+        kingdom.selected = Selected::None;
+        kingdom.selection = None;
+        kingdom.status.clone_from(&status);
+        kingdom.realm = self.kingdom.realm.take();
+        // The lists as the computer's start drew them (`covered_view_redraw` 0x4CA5B0: the
+        // viewer's heroes' points before the new day's), no selection; the resource bar the
+        // day's (`resource_bar_update` at the first box, 0x4CD710).
+        let mut drawn = (*self.drawn.kingdom).clone();
+        drawn.selected = Selected::None;
+        drawn.selection = None;
+        drawn.status = status;
+        drawn.resources = kingdom.resources;
+        drawn.date = kingdom.date;
+        self.drawn.kingdom = Arc::new(drawn);
+        self.kingdom = kingdom;
+        self.player = next.turn.player;
+        self.shown = next.turn.player;
+        (self.hero, self.index, self.selected_id) = (None, None, None);
+        self.buttons.move_hero = false;
+        self.drawn.computer = true;
+        self.drawn.started = true;
+        self.drawn.hint = Hint::Empty;
+        if let Some(facing) = before.facing {
+            self.walk.group = self.group(u32::from(facing.number()));
+            self.walk.frame = 0;
+        }
+        self.draw_minimap();
+        // Facts read under the first box hold what it adds (`apply_timed_event` 0x4CD710 adds its
+        // resources before its box: *provisional*, `turn-town-visit`'s adds none).
+        let read_under = before.status.is_some();
+        let mut boxes = (before.events.into_iter().enumerate()).map(|(k, (message, resources))| {
+            let resources = if k == 0 && read_under {
+                [0; 7]
+            } else {
+                resources
+            };
+            (message, Told::Before(resources))
+        });
+        if let Some((message, told)) = boxes.next() {
+            self.open_box(message, told);
+        }
+        self.waiting.extend(boxes);
+        self.starting = Some(Starting {
+            next,
+            choice,
+            ended,
+        });
+    }
+
+    /// The last box before an uncovered human's start's redraw closed at `t` (E24 M7 T6c3b,
+    /// [`Before`]): the turn's resources the boxes', the adventure's cursor again, the start
+    /// ([`Loop::day_start`]).
+    fn before_end(&mut self, t: u32) {
+        let Some(Starting {
+            mut next,
+            choice,
+            ended,
+        }) = self.starting.take()
+        else {
+            return;
+        };
+        next.turn.kingdom.resources = self.kingdom.resources;
+        self.drawn.started = false;
+        self.set_cursor(CURSOR_TYPE, self.rules.arrow);
+        self.day_start(t, next, choice, ended);
     }
 
     /// The viewer's turn's end (E24 M4 T1a, design §5.1): the selected hero put back, its path
@@ -5790,7 +5918,7 @@ impl Loop {
     /// the input queue emptied as it opens; `question` End Turn's (its OK ends the turn), else the
     /// week's (the date's window stepping behind it).
     fn open_box(&mut self, message: Arc<MessageBox>, told: Told) {
-        if let Told::Started(resources) = told {
+        if let Told::Started(resources) | Told::Before(resources) = told {
             for (have, add) in self.kingdom.resources.iter_mut().zip(resources) {
                 *have = have.saturating_add(add);
             }
@@ -5959,6 +6087,13 @@ impl Loop {
                 // `seat-timed-event`'s objects stepped at 5 160, the box's close). The queue the
                 // wait kept is gone with the event's box (F4, R4-4): nothing given here fails.
                 return self.hand_events(t).map(|()| self.idle_message(t));
+            }
+            // The last box before an uncovered start's redraw (E24 M7 T6c3b), the start's
+            // redraws due since run in that millisecond as after a timed event's.
+            Told::Before(_) if self.waiting.is_empty() => {
+                self.before_end(t);
+                self.idle_message(t);
+                return Ok(());
             }
             _ => {}
         }
@@ -9697,6 +9832,7 @@ impl Loop {
             message: self.drawn.message.take(),
             computer: self.drawn.computer,
             waiting: self.drawn.waiting,
+            started: self.drawn.started,
             heroes: if *self.drawn.heroes == self.heroes {
                 Arc::clone(&self.drawn.heroes)
             } else {

@@ -82,6 +82,11 @@ pub struct Live {
     /// scrolled and clicked as on the viewer's own turn; *provisional*: the original's network
     /// game draws the shield at a computer's start alone, until the next minimap draw).
     pub waiting: bool,
+    /// An uncovered human's start shown before its redraw (E24 M7 T6c3b, design-m7 §7.48: the
+    /// boxes of `player_turn_start` 0x4CC7D0's events open before `adventure_full_update`): as
+    /// [`Live::computer`]'s four buttons still drawn disabled, but no shield (the human's start
+    /// drew the minimap over it, 0x413790 at 0x4C786C).
+    pub started: bool,
     /// The level-ups a recording reaches, in order (E24 M4 T2c, design §5.5, *provisional*: a
     /// comparison's `[[level_up]]` tables, the original's random draws; the engine's from Part
     /// B): what each level's dialog shows.
@@ -1535,6 +1540,7 @@ impl Live {
             casts: Vec::new(),
             computer: false,
             waiting: false,
+            started: false,
             seats: Vec::new(),
             covered: None,
             chat: Vec::new(),
