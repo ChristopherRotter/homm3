@@ -1179,4 +1179,7 @@ recordings and the clients' verify).
   recording takes); Town Portal (T5d2). Open pull requests touching the same files when this one
   opened: #1640 (sub2's T6c3a: a conflict in `h3-map-client`'s `texts.rs`), #1635 and #1637
   (inbox notes in the adventure and server lanes' `QUEUE.md`): whichever merges second takes
-  `master` in, both sides kept.
+  `master` in, both sides kept. #1640, #1635 and #1639 merged first: `master` merged in (the
+  two conflicts as expected, both sides kept); the adventure replays, `h3-protocol`'s and the
+  clients' tests, clippy and `check-lane --cross-lane` passed again, and `drawn` gave the fifteen
+  cast sequences and #1640's three hot-seat town sequences the same.

@@ -51,9 +51,9 @@ lane HANDOFF's (three sessions).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
 - **Open pull requests:** T5d1's #1641 (`map-client/e24-m6-t5d1`, `cross-lane`; #1633
-  merged 2026-12-10): watch it until it merges. It shares files with sub2's #1640 (a conflict in
-  `h3-map-client`'s `texts.rs`) and inbox notes with #1635 and #1637: whichever merges second
-  takes `master` in, both sides kept.
+  merged 2026-12-10): watch it until it merges. `master` merged in 2026-12-11 after #1640, #1635
+  and #1639 merged (two conflicts: `h3-map-client`'s `texts.rs` doc, the server lane's inbox;
+  both sides kept; the casts' and the town events' sequences drawn the same).
 
 ## Recent sessions
 
