@@ -263,8 +263,11 @@ ally's stack, `cross-lane`, MCL-Q212 to Q215)), T4b4 the meeting in play, **done
   engine's, `BookSpell::damage`, protocol v138, `cross-lane`; design §6.21), T5c2 in play through the `Host` seam,
   **done** 2026-12-10 (taken whole; the cast button and C and the hero screen's Spell Book, one
   memory per session, a cast closed and reported, `MCL-STUB-107`, `-108`; design §6.22,
-  `book.window.txt`): **T5c done**; T5d the
-  casts without a target; T5e the casts with a target and Town Portal's town list; T5f the book
+  `book.window.txt`): **T5c done**; T5d the casts without a target, cut in two by the user at
+  its start (2026-12-11): T5d1 every case that shows only the book's close and a box, recorded
+  and compared, **done** 2026-12-11 (twelve recordings exact; Summon Boat's 336 free after its
+  draw, the engine fixed, MCL-Q216, `cross-lane`; design §6.23), T5d2 Town Portal below
+  Advanced with `hero_relocate`'s drawing; T5e the casts with a target and Town Portal's town list; T5f the book
   and the casts in play); T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
   [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).

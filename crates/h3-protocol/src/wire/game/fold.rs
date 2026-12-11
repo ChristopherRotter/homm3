@@ -470,7 +470,7 @@ impl GameObservation {
             // A cast on the map (E08 T142a): its spell points come as the `HeroChanged` after it,
             // its day spells as the command's `DaySpellsChanged`.
             GameEvent::SpellCast { .. } => {}
-            // A charged failure (E08 T143a): the client's message; its points come as above.
+            // A failure (E08 T143a): the client's message; its points, if spent, come as above.
             GameEvent::CastFailed { .. } => {}
             // A Den of Thieves' Thieves' Guild (E09 T39b2): a snapshot, not in the observation (a
             // client makes it with `ThievesGuild::see`).

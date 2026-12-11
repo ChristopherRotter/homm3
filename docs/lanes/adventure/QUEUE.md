@@ -15,6 +15,15 @@ decisions 45 to 57 and tasks T12 to T20 to `E12-archive.md`; increment 3's desig
 
 ## Inbox
 
+- 2026-12-11 (`map-client-sub1`, E24 M6 T5d1, `map-client/e24-m6-t5d1`, `cross-lane`, MCL-Q216
+  answered by the user; **changed in your crate, for your review; nothing to build**): Summon
+  Boat with no boat to bring is **free** after its draw, as the original's GENRLTXT 336
+  (`summon_boat_cast` 0x41C8A0 returns at 0x41CD24 with no `hero_spend_mana`, from 0x41CC00 at
+  None and Basic and 0x41CC27 when `create_boat` answers −1). `h3_game::GameState::cast` spends
+  nothing after `CastFailure::NoBoat` (its `SpellCast` and `CastFailed` stay, no `HeroChanged`);
+  a failed draw (337) stays charged. ADV-SPL-003, survey `E08-spells.md` §5 and the docs of
+  `CastFailure` corrected; test `summon_boat_with_no_boat_to_bring_is_free_after_its_draw`.
+
 - 2026-12-11 (the town lane, E09 T89b2, `town/e09-t89b2`, `cross-lane` with the user's consent;
   **changed in your crates, for your review; one call is yours**): ADV-MKT-002 and -003 amended
   (`adventure.toml`): `h3_adventure::Trader` (`Human`, `Computer`) beside `Lot`;

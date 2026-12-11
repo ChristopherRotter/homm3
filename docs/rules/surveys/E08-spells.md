@@ -336,8 +336,10 @@ free of objects (+0x1E 0); none: GENRLTXT 335, free. `random_between(1, 100)` ab
 
 A boat found: taken off its tile and put on the neighbour on the hero's level, its facing kept.
 None: at Advanced or Expert `create_boat` (0x4BB250) there (the hero's owner, type 0; −1 when 64
-boats are in use: GENRLTXT 336, charged); at None or Basic GENRLTXT 336, **charged**. Then the
-sound, the dissolve and the cost. The summon writes no owner (E24's reading; boarding does, increment 8).
+boats are in use, 0x41CC27: GENRLTXT 336); at None or Basic (0x41CC00) GENRLTXT 336. Both jump to
+0x41CD24: the box to a human and `ret 4`, **free** (no `hero_spend_mana`; corrected at E24 M6
+T5d1, MCL-Q216: this survey had it charged, the engine fixed since). Then the sound, the dissolve
+and the cost. The summon writes no owner (E24's reading; boarding does, increment 8).
 
 ## 6. Scuttle Boat (spell 1)
 
