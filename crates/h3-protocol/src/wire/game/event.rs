@@ -352,7 +352,7 @@ pub enum GameEvent {
         mastery: u8,
         cost: u16,
     },
-    // E08 T143a (v83): an accepted cast's charged failure, after its `SpellCast`.
+    // E08 T143a (v83): an accepted cast's failure, after its `SpellCast` (charged but `NoBoat`).
     CastFailed {
         player: u8,
         hero: u16,
@@ -695,13 +695,14 @@ pub enum NothingWhy {
     Emptied,
 }
 
-/// Why an accepted cast on the map failed, its spell points spent (`h3_adventure::CastFailure`;
-/// E08 T143a, v83).
+/// Why an accepted cast on the map failed, its spell points spent but for `NoBoat`
+/// (`h3_adventure::CastFailure`; E08 T143a, v83; MCL-Q216).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum CastFailure {
     /// The chance draw came above the spell's chance.
     Chance,
-    /// Summon Boat found no boat to bring and made none.
+    /// Summon Boat found no boat to bring and made none: free, no `HeroChanged` follows
+    /// (MCL-Q216).
     NoBoat,
     /// The target held nothing the spell acts on, or could not take the hero (a Dimension Door's
     /// explored target of the wrong kind, never revealed; E08 T145's audit).

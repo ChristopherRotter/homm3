@@ -59,6 +59,7 @@ pub mod art;
 pub mod asks;
 pub mod batch;
 pub mod book;
+pub mod casts;
 pub mod check;
 pub mod clock;
 pub mod compose;
