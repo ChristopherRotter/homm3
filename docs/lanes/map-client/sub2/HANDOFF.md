@@ -31,7 +31,7 @@ lane HANDOFF's (three sessions).
   upgrade over it).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T6c3b's **#PRNUM** (`map-client/e24-m7-t6c3b`, the map client, its
+- **Open pull requests:** T6c3b's **#1646** (`map-client/e24-m7-t6c3b`, the map client, its
   view and the harness's data, not cross-lane); watch it until it merges. T6c3a's #1640 merged.
 - **The town events' sequences** (since T6c2): `h3map.py frames --only <id> --no-check` of
   `seat-town-event`, `-many`, `-start` and `turn-town-visit` (about eight minutes each under Wine,
@@ -85,7 +85,7 @@ lane HANDOFF's (three sessions).
   before the start's redraw (`NextTurn::before`, `Told::Before`, `Live::started`), the visit's
   Stables box laid out as `message_box`'s and its 400 points; `MCL-STUB-204` lifted; exact, no
   `drawn = false` left. `master` (#1641) merged in. Tests, `drawn`, `check.sh`, the scoped verify;
-  #PRNUM.
+  #1646.
 
 - **2026-12-11, M7 T6c3a** (T6c3 cut in two by its sequences, taken whole with a stop at the seam;
   stopped there; the originals staged from the user's machine at the start). #1636 found merged.
