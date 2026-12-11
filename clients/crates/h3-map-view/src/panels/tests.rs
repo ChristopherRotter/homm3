@@ -550,4 +550,11 @@ fn the_lists_a_box_over_the_cover_showed() {
         ..covered(true, None, true)
     });
     assert!(shown_lists(&layout, &lists(), &l).is_none());
+    // A hero whose portrait the tables lack: none.
+    l.covered = Some(crate::live::Covered {
+        shown: Some(rect),
+        ..covered(true, None, true)
+    });
+    l.kingdom.heroes[0].portrait = u8::MAX;
+    assert!(shown_lists(&layout, &lists(), &l).is_none());
 }

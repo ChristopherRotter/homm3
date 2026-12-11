@@ -366,9 +366,9 @@ pub fn picture(art: &FindArt, texts: &Catalogue, kind: u32, subtype: i32) -> Opt
         ),
         GOLD => shown(&art.gold, 6, amount(texts, subtype)),
         k if HALLS.contains(&k) => {
-            let faction = u8::try_from(k - HALLS.start()).ok()?;
+            let ((def, _), faction) =
+                (art.halls.iter().zip(HALLS).zip(0u8..)).find(|&((_, kind), _)| kind == k)?;
             let building = u8::try_from(subtype).ok()?;
-            let def = art.halls.get(usize::from(faction))?;
             shown(
                 def,
                 frame,

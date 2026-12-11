@@ -934,8 +934,7 @@ fn rect_of(draw: &Draw, batch: &Batch, all: [i32; 4]) -> Result<[i32; 4], Compos
             cut,
             area,
         } => radar(batch, def, *frame, *at, *cut, *area)?.0,
-        Draw::Within { rect, .. } => meet(*rect, all).unwrap_or([0, 0, 0, 0]),
-        Draw::Frame { .. } | Draw::Dialog(_) => all,
+        Draw::Frame { .. } | Draw::Dialog(_) | Draw::Within { .. } => all,
     })
 }
 

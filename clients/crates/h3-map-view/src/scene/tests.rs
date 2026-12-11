@@ -201,6 +201,16 @@ fn a_hot_seat_s_cover() {
     });
     let scene = still(&art, &live, at(0, 0), Bugs::Fixed);
     assert!(scene.draws.iter().any(|d| matches!(d, Draw::Minimap(_))));
+    assert!(!scene.draws.iter().any(|d| matches!(d, Draw::Within { .. })));
+    // The lists a box over it showed (E24 M7 T6c3): drawn within the box's rectangle.
+    live.covered = Some(crate::live::Covered {
+        started: true,
+        shown: Some([16, 44, 792, 564]),
+        ..cover
+    });
+    let scene = still(&art, &live, at(0, 0), Bugs::Fixed);
+    let within = |d: &Draw| matches!(d, Draw::Within { rect, .. } if *rect == [16, 44, 792, 564]);
+    assert!(scene.draws.iter().any(within));
     live.covered = None;
     let scene = still(&art, &live, at(0, 0), Bugs::Fixed);
     assert!(pieces(&scene, Pass::Shroud).is_empty());

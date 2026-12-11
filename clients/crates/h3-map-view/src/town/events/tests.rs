@@ -257,6 +257,7 @@ fn a_random_town_takes_its_drawn_faction_and_a_map_without_events_none() {
     };
     assert_eq!(town(&random, &|_| Some(1)), Some(1));
     assert_eq!(town(&random, &|_| None), None);
+    assert_eq!(town(&random, &|_| Some(9)), None);
     // A map that does not import, and one whose towns have no events.
     let mut broken = raw.clone();
     broken.objects[0].template = 99;

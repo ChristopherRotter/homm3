@@ -230,7 +230,10 @@ impl EventTowns {
         let mut out = Vec::new();
         let owned = (self.towns.iter_mut())
             .filter(|town| (start.owner)(town.object) == Some(start.colour))
-            .filter_map(|town| Some((part.town(town.engine.faction())?, town)));
+            .filter_map(|town| {
+                part.town(town.engine.faction())
+                    .map(|record| (record, town))
+            });
         for (record, town) in owned {
             let name = (start.name)(town.order);
             let due: Vec<&(h3_map::model::TimedEvent, TownEvent)> = (town.events.iter())
@@ -295,25 +298,19 @@ impl EventTown {
             TownFaction::Fixed(faction) => faction,
             TownFaction::Random { .. } => faction_id(rules, drawn(object)?)?,
         };
-        let built = h3_towns::town_setup(
-            town,
-            faction,
-            (body.owner != NEUTRAL, false),
-            rules.towns(),
-            rules.core(),
-            &mut Rng::from_seed(0),
-        )
-        .ok()?;
-        let events = (body.events.iter())
-            .map(|e| e.event.clone())
-            .zip(built.town_static.events)
-            .collect();
-        Some(Self {
+        let sides = (body.owner != NEUTRAL, false);
+        let (part, core) = (rules.towns(), rules.core());
+        let built = h3_towns::town_setup(town, faction, sides, part, core, &mut Rng::from_seed(0));
+        built.ok().map(|built| Self {
             object,
             order,
-            faction: faction_code(rules, faction)?,
+            // A faction the import gave or the original drew: one of the original's.
+            faction: faction_code(rules, faction).unwrap_or_default(),
             engine: built.town,
-            events,
+            events: (body.events.iter())
+                .map(|e| e.event.clone())
+                .zip(built.town_static.events)
+                .collect(),
         })
     }
 }
@@ -348,8 +345,7 @@ fn added(
             let index = [level + MAX_CREATURE_LEVELS, level]
                 .into_iter()
                 .find(|&index| after.available(index) > 0)?;
-            let creature = h3_towns::index_creature(record, index)?;
-            Some((creatures.number(creature.raw()), count))
+            h3_towns::index_creature(record, index).map(|c| (creatures.number(c.raw()), count))
         })
         .collect()
 }

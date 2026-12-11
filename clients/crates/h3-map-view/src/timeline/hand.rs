@@ -239,9 +239,7 @@ impl Loop {
                     drawn.heroes.clone_from(&self.kingdom.heroes);
                     drawn.towns.clone_from(&self.kingdom.towns);
                     drawn.tops = self.kingdom.tops;
-                    if drawn != *self.drawn.kingdom {
-                        self.drawn.kingdom = Arc::new(drawn);
-                    }
+                    self.drawn.kingdom = Arc::new(drawn);
                 }
             }
             self.drawn.cover = self.covered;
