@@ -104,6 +104,7 @@ pub(crate) fn command<S: Sink>(
         TownCommand::CastleGate { town, target } => {
             return gate::gate(state, rules, player, (town, target), sink);
         }
+        TownCommand::Switch { town } => return guild::switch(state, rules, player, town, sink),
     };
     let part = rules.towns();
     let record = state

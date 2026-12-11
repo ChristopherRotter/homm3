@@ -536,6 +536,7 @@ fn listed_at(rules: &GameRuleset, game: &GameState, town: TownId) -> Vec<TownCom
                 | TownCommand::Heroes { town, .. }
                 | TownCommand::Hire { town, .. }
                 | TownCommand::Open { town }
+                | TownCommand::Switch { town }
                 | TownCommand::BuySpellBook { town }
                 | TownCommand::Market { town }
                 | TownCommand::BuyWarMachine { town, .. }

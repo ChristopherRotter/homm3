@@ -533,7 +533,8 @@ fn a_standing_mana_vortex_with_the_week_s_flag_gives_the_factor_times_the_maximu
 /// Whether an opening of `town` gives one of `heroes` anything, by [`vortex`] and [`teaches`]
 /// asked hero by hero, checked against [`opening_gives`] (E09 T49a2); since E09 T49b also against
 /// [`guild_offers`] with the first hero the visitor and the second the garrison hero, its book
-/// against [`check_spell_book`] and the book hero's spell book.
+/// against [`check_spell_book`] and the book hero's spell book; since E09 T90b its switch against
+/// [`teaches`] with the visitor standing, and the first hero alone as the garrison hero.
 fn gives(
     (town, statics): (&Town, &TownStatic),
     part: &TownRuleset,
@@ -558,6 +559,11 @@ fn gives(
     let book = visitor
         .or(garrison)
         .and_then(|_| check_spell_book(town, part).ok());
+    // E09 T90b: a switch teaches with a visitor standing, either hero learning.
+    let switch = visitor.is_some()
+        && heroes
+            .iter()
+            .any(|hero| !teaches(town, statics, part, core, hero).is_empty());
     let offers = guild_offers(town, statics, part, core, (visitor, garrison));
     assert_eq!(
         offers,
@@ -566,17 +572,38 @@ fn gives(
             book,
             stables: false,
             once: false,
+            switch,
         },
         "{:?}",
         town.built()
     );
-    // Either hero alone as the garrison hero.
+    // Either hero alone as the garrison hero: no switch teaches without a visitor.
     let alone = guild_offers(town, statics, part, core, (None, visitor));
     assert_eq!(alone.book, visitor.and(book), "{:?}", town.built());
+    assert!(!alone.switch);
+    assert_eq!(
+        alone.opening,
+        visitor.is_some_and(|_| expected_alone(town, statics, part, core, visitor))
+    );
     expected
 }
 
-// covers: TWN-GLD-006, TWN-GLD-007
+/// Whether an opening gives `hero`, alone in the town, anything (E09 T90b: the listing's
+/// question without a visitor).
+fn expected_alone(
+    town: &Town,
+    statics: &TownStatic,
+    part: &TownRuleset,
+    core: &Ruleset,
+    hero: Option<&HeroDetails>,
+) -> bool {
+    hero.is_some_and(|hero| {
+        vortex(town, part, core, hero).is_some()
+            || !teaches(town, statics, part, core, hero).is_empty()
+    })
+}
+
+// covers: TWN-GLD-006, TWN-GLD-007, TWN-GLD-005
 #[test]
 fn an_opening_gives_exactly_where_the_vortex_or_the_guild_would() {
     let core = guild_core(&[]);
@@ -647,6 +674,7 @@ fn an_opening_gives_exactly_where_the_vortex_or_the_guild_would() {
         book: None,
         stables: false,
         once: false,
+        switch: false,
     };
     let offers = guild_offers(&keep, &statics, &parts[1], &core, (None, None));
     assert_eq!(offers, none);

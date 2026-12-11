@@ -7,7 +7,9 @@
 //! TWN-GLD-008) and the Mana Vortex once a week a town ([`vortex_to`], TWN-GLD-009; since E09 T67a
 //! one branch of the town's buildings' visit, `super::buildings`);
 //! since E09 T49a2 the town screen's opening ([`open`], TWN-GLD-006); since E09 T49b a spell
-//! book's purchase at the guild ([`buy_book`], TWN-GLD-007), both listed by [`offers`].
+//! book's purchase at the guild ([`buy_book`], TWN-GLD-007), both listed by [`offers`]; since
+//! E09 T90b the town screen's switch ([`switch`], TWN-GLD-005: the learning without the visit),
+//! listed by it too.
 
 use alloc::vec::Vec;
 
@@ -189,6 +191,48 @@ pub(crate) fn open<S: Sink>(
     Ok(())
 }
 
+/// Switches `player`'s town screen to `town` (TWN-GLD-005, TWN-GLD-006; E09 T90b, design
+/// §168.3, decision 328, MCL-Q304: the original's town list slot, Up or Down on the town screen,
+/// `town_screen_load` building the bars, `town_screen_bars` 0x5C6E10, whose learning at 0x5C7007
+/// runs only with a visitor there), the turn checked by the caller ([`GameState::check_ready`]:
+/// the player's turn, no decision open, no level-up held), checked as [`open`], each refusal
+/// changing nothing:
+///
+/// 1. the town in the store of towns, else [`TownCommandError::UnknownTown`];
+/// 2. its owner, the adventure's owner of its object, is `player`, else
+///    [`TownCommandError::NotOwner`] (the town screen's list holds the player's own towns).
+///
+/// Then, while a visitor stands at the town, the town's heroes [`learn`] its guild's spells, the
+/// visitor first (TWN-GLD-005), each `HeroChanged` to the hero's owner; without one nothing, as
+/// [`super::rows::heroes`] applies the bars' test. Never the visit of the opening
+/// ([`super::buildings::visit`]: no Mana Vortex, no Stables, no building visited once). No other
+/// refusal: a switch that changes nothing is accepted and changes nothing (no event, the state's
+/// hash unchanged). Nothing is drawn; no movement point is spent.
+///
+/// # Errors
+///
+/// [`GameCommandError::Town`] with [`TownCommandError::UnknownTown`] or
+/// [`TownCommandError::NotOwner`].
+// rule: TWN-GLD-005, TWN-GLD-006
+pub(crate) fn switch<S: Sink>(
+    state: &mut GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+    town: TownId,
+    sink: &mut S,
+) -> Result<(), GameCommandError> {
+    if state.towns().get(town).is_none() {
+        return Err(GameCommandError::Town(TownCommandError::UnknownTown));
+    }
+    if super::command::owner(state, town) != Some(player) {
+        return Err(GameCommandError::Town(TownCommandError::NotOwner));
+    }
+    if state.adventure().town_visitor(town).is_some() {
+        learn(state, rules, town, sink);
+    }
+    Ok(())
+}
+
 /// Buys a spell book at `player`'s `town`'s Mage Guild (TWN-GLD-007; E09 T49b, design §91,
 /// decision 176; survey `E09-guild.md` §6, §13: the original's `mage_guild_open` 0x5CE560 asking
 /// GENRLTXT 215 as the guild's window opens, `hero_give_artifact` 0x4E3070 and the price taken,
@@ -275,16 +319,19 @@ pub(crate) fn buy_book<S: Sink>(
 /// `visitor` is the hero on its entrance, the listing's (`AdventureState::town_entrance_hero`,
 /// found once a town for the hires, these and the moves), `garrison` its garrison hero. Neither
 /// for a town no hero stands in, the cheapest test first (the heroes, then the town's record;
-/// `bench-check`'s `legal-towns-36`, the town lane's `TRAPS.md`).
-// rule: TWN-GLD-006, TWN-GLD-007, TWN-STB-001, TWN-ONC-001
+/// `bench-check`'s `legal-towns-36`, the town lane's `TRAPS.md`). Since E09 T90b, between the two,
+/// whether a switch to the town ([`switch`]) would change something (TWN-GLD-005, design §168.3:
+/// a visitor stands and it or the garrison hero would learn a spell, the same question's
+/// [`h3_towns::GuildOffers::switch`]); such a switch's town has its opening listed too.
+// rule: TWN-GLD-006, TWN-GLD-007, TWN-STB-001, TWN-ONC-001, TWN-GLD-005
 pub(crate) fn offers(
     state: &GameState,
     rules: &GameRuleset,
     (town, player): (TownId, PlayerId),
     (visitor, garrison): (Option<HeroId>, Option<HeroId>),
-) -> (bool, bool) {
+) -> (bool, bool, bool) {
     if garrison.is_none() && visitor.is_none() {
-        return (false, false);
+        return (false, false, false);
     }
     let towns = state.towns();
     let core = rules.core();
@@ -298,6 +345,7 @@ pub(crate) fn offers(
         book: None,
         stables: false,
         once: false,
+        switch: false,
     };
     let offers = towns
         .get(town)
@@ -322,7 +370,7 @@ pub(crate) fn offers(
         };
         (offers.stables || offers.once) && garrison.into_iter().chain(visitor).any(takes)
     };
-    (opening, book)
+    (opening, offers.switch, book)
 }
 
 /// The Mana Vortex of `town` given to the first of `heroes`, in order, whose points it raises

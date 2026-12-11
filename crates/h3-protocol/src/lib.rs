@@ -547,7 +547,9 @@ pub mod wire;
 /// (`wire::game::TownScreen`: the ship drawn while the Shipyard stands and the town's spot is
 /// taken, each index's growth a week, the owner's Statue share, the town's heroes' Legion by level
 /// and the owner's dwellings by index; `h3_game::town_screen`), for the town's owner and an ally's
-/// visiting player alone, at any time; never kept or told.
+/// visiting player alone, at any time; never kept or told; and (E09 T90b, decision 328,
+/// MCL-Q304) `TownCommand::Switch` (TWN-GLD-005: a town screen's switch, the town's heroes
+/// learning its guild's spells where a visitor stands, no visit), no new refusal or event.
 pub const PROTOCOL_VERSION: u32 = 139;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when

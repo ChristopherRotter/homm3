@@ -219,6 +219,14 @@ pub enum TownCommand {
         /// The destination town.
         target: u16,
     },
+    /// Switches the town screen to a town of the actor's: with a visitor standing there, the
+    /// visitor, then the garrison hero, learn its guild's spells; no Mana Vortex, no Stables, no
+    /// building visited once (TWN-GLD-005; E09 T90b, v139). A switch that changes nothing is
+    /// accepted.
+    Switch {
+        /// The town.
+        town: u16,
+    },
 }
 
 /// The army of a town a transformation names (`h3_towns::TownArmy`; E09 T59b2, v90), since v101

@@ -250,6 +250,10 @@ pub(super) fn every_command() -> Vec<GameCommand> {
         town: TownId::new(3),
         target: TownId::new(1),
     }));
+    // E09 T90b (protocol v139): the town screen's switch.
+    commands.push(GameCommand::Town(TownCommand::Switch {
+        town: TownId::new(2),
+    }));
     // E08 T142a (v82): a cast without and with a target.
     commands.push(GameCommand::Cast {
         hero: HeroId::new(1),

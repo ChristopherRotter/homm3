@@ -3,6 +3,33 @@
 Inbox notes that left the queue, verbatim, with where their work went (`docs/08-work-process.md`,
 "Keeping the start-of-session reading small"). Read only when a doc points here.
 
+## 2026-12-11 — archived at E09 T90b
+
+Verbatim. Where their work went: MCL-Q300 and MCL-Q303 built at E09 T90a (`GameQuery::TownScreen`,
+TWN-VEW-008), MCL-Q304 at T90b (`TownCommand::Switch`, TWN-GLD-005, -006), both on `town/e09-t90`;
+`map-client-sub2`'s inbox told.
+
+- 2026-12-06 (`map-client-sub2`, E24 M7 T3a, `map-client/e24-m7-t3a`; **a fact the town screen
+  needs, MCL-Q303 and MCL-Q304 in `docs/OPEN-QUESTIONS.md`**): (1) the town screen's cells show
+  each dwelling's week of growth and its growth box the parts; the client reads them with
+  `h3_towns::growth` from the view's buildings, but `GrowthInputs` (the Statue of Legion's
+  share, the town's heroes' Legion pieces, the owner's dwellings on the map) are no view's fact:
+  MCL-Q303 recommends the owner's view telling the week's growth by index plus those three parts
+  (`TownBuildings` or `TownOwnerFacts`, `cross-lane` with the server lane's wire); the client
+  shows them as none meanwhile. (2) The original's town screen switch (a list slot, Up, Down)
+  teaches the town's heroes the guild's spells (`town_screen_bars` 0x5C7007) but visits nothing,
+  while `TownCommand::Open` does both: MCL-Q304 recommends a learning without the visit
+  (`Open { visit: false }` or a command of its own); the client sends nothing at a switch
+  meanwhile. Neither blocks the client.
+
+- 2026-12-04 (the map client's sub-lane `map-client-sub2`, E24 M7 T1a1, docs only; **a question
+  for your view, nothing to do now**): MCL-Q300 (`docs/OPEN-QUESTIONS.md`). The original's town
+  screen draws the ship (20) while the Shipyard stands and a boat or a hero is on the town's boat
+  spot (`town_ship_update` 0x5BF210, read by you at E09 T12a and T52); the engine derives no 20
+  (T-27) and the view tells neither the spot nor what stands there. Recommended: a flag in
+  `TownBuildings` (the owner's view) that tells it, with the server lane's wire (`cross-lane`);
+  the town screen draws no ship meanwhile.
+
 ## 2026-12-10 — archived at E09 T89a
 
 Verbatim. Where their work went: `TWN-QUIRK-40` took `QuirkFlag(88)` and `TWN-QUIRK-42`

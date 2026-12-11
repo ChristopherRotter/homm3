@@ -451,6 +451,10 @@ pub struct GuildOffers<'a> {
     /// Whether a building visited once stands (E09 T67a, TWN-ONC-001): an opening gives its gain
     /// to a hero there not marked for the town, which is the game's to ask.
     pub once: bool,
+    /// Whether a switch to the town teaches (E09 T90b, design §168.3, TWN-GLD-005): a visitor
+    /// stands and [`teaches`] is not empty for it or the garrison hero. A switch that teaches is
+    /// an opening that gives (`opening` holds too).
+    pub switch: bool,
 }
 
 /// The legal listing's two questions to `town`'s guild at once (E09 T49b, design §90, §91): whether
@@ -461,8 +465,9 @@ pub struct GuildOffers<'a> {
 /// are the game's to ask). The same answers as those, the town's derived roles and
 /// what supersedes its guild read once for both (`bench-check`'s `legal-towns-36`: the listing
 /// asks it of every owned town a hero stands in). The treasury, the hero's own book and the
-/// ruleset's book are the game's to test.
-// rule: TWN-GLD-006, TWN-GLD-007
+/// ruleset's book are the game's to test. Since E09 T90b also whether a switch to the town
+/// teaches (TWN-GLD-005, design §168.3: a visitor stands and one of the two learns a spell).
+// rule: TWN-GLD-006, TWN-GLD-007, TWN-GLD-005
 pub fn guild_offers<'a>(
     town: &Town,
     statics: &TownStatic,
@@ -476,12 +481,27 @@ pub fn guild_offers<'a>(
             book: None,
             stables: false,
             once: false,
+            switch: false,
         };
     };
-    let opening = read.gift(town, statics, part).is_some_and(|gift| {
-        garrison.is_some_and(|details| gift.gives(details, core))
-            || visitor.is_some_and(|details| gift.gives(details, core))
-    });
+    // E09 T90b: with a visitor the learning asked apart (a switch's), the Vortex after it; without
+    // one the opening's question alone, as before.
+    let gift = read.gift(town, statics, part);
+    let (opening, switch) = match (gift, visitor) {
+        (None, _) => (false, false),
+        (Some(gift), None) => (
+            garrison.is_some_and(|details| gift.gives(details, core)),
+            false,
+        ),
+        (Some(gift), Some(visitor)) => {
+            let switch = gift.teaches(visitor, core)
+                || garrison.is_some_and(|details| gift.teaches(details, core));
+            let opening = switch
+                || garrison.is_some_and(|details| gift.raises(details, core))
+                || gift.raises(visitor, core);
+            (opening, switch)
+        }
+    };
     let hero = visitor.is_some() || garrison.is_some();
     let book = (hero && read.guild_stands(town)).then(|| book_price(part));
     let (stables, once) = if hero {
@@ -494,6 +514,7 @@ pub fn guild_offers<'a>(
         book,
         stables,
         once,
+        switch,
     }
 }
 
@@ -607,16 +628,25 @@ impl Gift {
     /// does not know ([`h3_heroes::spell_learner`]).
     #[inline]
     fn gives(self, details: &HeroDetails, core: &Ruleset) -> bool {
-        let raised = self.factor.is_some_and(|factor| {
+        self.raises(details, core) || self.teaches(details, core)
+    }
+
+    /// Whether the Vortex raises `details`' hero's points.
+    #[inline]
+    fn raises(self, details: &HeroDetails, core: &Ruleset) -> bool {
+        self.factor.is_some_and(|factor| {
             details.mana < h3_heroes::max_mana(details, core).saturating_mul(u16::from(factor))
-        });
-        raised || {
-            let fresh = self.spells.difference(SpellSet::of(&details.spells));
-            !fresh.is_empty()
-                && fresh
-                    .iter()
-                    .any(h3_heroes::spell_learner(details, core, true))
-        }
+        })
+    }
+
+    /// Whether `details`' hero learns a spell (E09 T90b: a switch's question).
+    #[inline]
+    fn teaches(self, details: &HeroDetails, core: &Ruleset) -> bool {
+        let fresh = self.spells.difference(SpellSet::of(&details.spells));
+        !fresh.is_empty()
+            && fresh
+                .iter()
+                .any(h3_heroes::spell_learner(details, core, true))
     }
 }
 

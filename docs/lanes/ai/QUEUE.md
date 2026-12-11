@@ -35,6 +35,15 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
 
 ## Inbox
 
+- 2026-12-11 (the town lane, E09 T90b, `town/e09-t90`, `cross-lane` with the user's consent;
+  **yours to decide; nothing breaks**): `h3_game::legal_commands` lists `TownCommand::Switch {
+  town }` (TWN-GLD-005: the town screen's switch, the visitor and the garrison hero learning the
+  guild's spells, no visit) right after the town's `Open`, only where a visitor stands and a hero
+  there would learn; `Open` is then listed too and gives at least as much, so the env has **no
+  entry** for it (design §168.3, the action encoding stays v30) and `rollout::choose` leaves it
+  out of its draw (a drawn command without an entry ends the turn). An entry is yours to add if a
+  policy should ever prefer the learning without the visit.
+
 - 2026-12-11 (the town lane, E09 T89b2, `town/e09-t89b2`, `cross-lane` with the user's consent;
   **built in your files, for your review; one pointer owed**): TWN-MKT-006 (`TWN-QUIRK-38`,
   under your AI-QUIRK-1's flag): at a town's window a player not human trades at the original

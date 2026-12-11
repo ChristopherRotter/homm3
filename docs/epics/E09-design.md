@@ -6083,6 +6083,18 @@ without a visitor or a pupil; `h3-files`' round trip of `town switch`. **Inbox, 
 `Switch` at each switch (MCL-Q304 (a) to (c)). **Ai:** the command is listed, no entry; theirs to add
 one. **Size: S to M.**
 
+**As built at T90b** (`E09-log.md`): as designed, `guild::switch` beside `guild::open`; the listing's
+question is `h3_towns::GuildOffers::switch` (the gift's learning asked apart from its Vortex only
+where a visitor stands; without one the opening's question as before), so `guild::offers` answers
+the opening, the switch and the book at once and the switch comes right after the opening in the
+town's chain. **The env (*agent's call*):** a drawn listed command without an entry ends the
+random agent's turn (`rollout::choose`), so the switch is left out of its draw (decision 56's way,
+as the digs were from T82a to T82b) and no random game moves. The plans' oracle is
+`check_town_switch` (a visitor, every hero's details but the two learners' unchanged, the towns, the
+adventure and the treasury unchanged); `town_builds` probes the switch after the opening and the
+unlisted switches are held to the opening's rule (accepted only changing nothing, hashed alike).
+Protocol v139 (no second move), replay format v40.
+
 #### 168.4 The town's hire closes after a purchase (MCL-Q308; *proposed addition to decision 315*)
 
 **Decision 328:** (b), MCL-Q308 added to decision 315's list. The options: (a) the client closes

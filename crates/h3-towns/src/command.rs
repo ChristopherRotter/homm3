@@ -14,8 +14,9 @@
 //! for the hero the command names ([`crate::check_university`], TWN-UNI-001); since E09 T59b2 a
 //! stack of one of the town's armies is transformed at the Skeleton Transformer
 //! ([`crate::check_transformer`], TWN-TRF-001); since E09 T70 a stack of one of the town's armies
-//! is upgraded into the town's upgrade of its creature ([`crate::town_upgrades`], TWN-UPG-001). A
-//! refused command changes nothing.
+//! is upgraded into the town's upgrade of its creature ([`crate::town_upgrades`], TWN-UPG-001);
+//! since E09 T90b the town screen switches to another town, its heroes learning the guild's
+//! spells where a visitor stands (TWN-GLD-005). A refused command changes nothing.
 
 use core::fmt;
 
@@ -30,7 +31,7 @@ use crate::building::BuildingId;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 // rule: TWN-BLD-001, TWN-REC-001, TWN-ROW-002, TWN-ROW-003, TWN-ROW-004, TWN-TAV-003
 // rule: TWN-GLD-006, TWN-MKT-002, TWN-SMT-001, TWN-SHY-001, TWN-UNI-001, TWN-TRF-001
-// rule: TWN-UPG-001
+// rule: TWN-UPG-001, TWN-GLD-005
 pub enum TownCommand {
     /// Builds `building` in `town`, the player's, as its hall offers it ([`crate::buildable`]),
     /// for the part's price (TWN-BLD-001): no hero, no visit, no field trusted but the two ids.
@@ -186,6 +187,17 @@ pub enum TownCommand {
         town: TownId,
         /// The destination town.
         target: TownId,
+    },
+    /// Switches the town screen to `town`, the player's (TWN-GLD-005, TWN-GLD-006; E09 T90b,
+    /// design §168.3, decision 328, MCL-Q304: the original's town list slot, Up or Down on the
+    /// town screen, `town_screen_load` building the bars, `town_screen_bars` 0x5C6E10 teaching at
+    /// 0x5C7007): with a visitor standing, the visitor, then the garrison hero, learning the
+    /// guild's spells; without one nothing. Never the visit of [`Self::Open`] (no Mana Vortex, no
+    /// Stables, no building visited once). No movement points, no field trusted but the town's
+    /// id; a switch that changes nothing is accepted and changes nothing.
+    Switch {
+        /// The town.
+        town: TownId,
     },
 }
 
@@ -542,6 +554,22 @@ mod tests {
                 army: TownArmy::Garrison,
                 slot: 6,
                 target: CreatureTypeId::from_raw(12),
+            }
+        );
+        // covers: TWN-GLD-005
+        let switch = TownCommand::Switch {
+            town: TownId::new(2),
+        };
+        assert_ne!(
+            switch,
+            TownCommand::Open {
+                town: TownId::new(2)
+            }
+        );
+        assert_ne!(
+            switch,
+            TownCommand::Switch {
+                town: TownId::new(3)
             }
         );
     }

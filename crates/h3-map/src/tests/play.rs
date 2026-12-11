@@ -7247,8 +7247,8 @@ fn check_build_boat(
 /// Every town command to probe in `state` (E09 T18b2b): for each town of the store and one past it,
 /// in `TownId` order, a build of each building of its faction's record and one past it, in index
 /// order, then (E09 T27) a recruitment at each of them, in the same order, then (E09 T38a2) a hire
-/// of each tavern slot and one past them, then (E09 T49a2) its opening, then (E09 T49b) a spell
-/// book's purchase, then (E09 T58a2) its market window, then (E09 T59a) a war machine's purchase
+/// of each tavern slot and one past them, then (E09 T49a2) its opening, (E09 T90b) its switch,
+/// then (E09 T49b) a spell book's purchase, then (E09 T58a2) its market window, then (E09 T59a) a war machine's purchase
 /// at each building selling one, at the first building and at one past the record, and its boat,
 /// then (E09 T59b1) its University, (E09 T59b2) its transformations, (E09 T70) its upgrades, (E09
 /// T79a) its Castle Gate to each town and one past them, then (E09 T28a) the three hero moves.
@@ -7268,8 +7268,8 @@ fn town_builds<'a>(
         let recruits = ids().map(move |building| TownCommand::Recruit { town, building });
         // E09 T38a2: the hires of its Tavern (TWN-TAV-003).
         let hires = (0..=2).map(move |slot| TownCommand::Hire { town, slot });
-        // E09 T49a2: its opening (TWN-GLD-006).
-        let open = core::iter::once(TownCommand::Open { town });
+        // E09 T49a2: its opening (TWN-GLD-006); E09 T90b: then its switch (TWN-GLD-005).
+        let open = [TownCommand::Open { town }, TownCommand::Switch { town }].into_iter();
         // E09 T49b: a spell book's purchase at its Mage Guild (TWN-GLD-007).
         let book = core::iter::once(TownCommand::BuySpellBook { town });
         // E09 T58a2: its market window (TWN-MKT-002).
@@ -7390,7 +7390,8 @@ fn town_builds<'a>(
 /// The town commands `player` may give in `state` by `apply`'s checks alone (E09 T18b2b;
 /// TWN-BLD-001; since E09 T27 TWN-REC-001): of [`town_builds`], those a probe accepts, in that
 /// order, as `legal_commands` must list them; since E09 T49a2 an opening only where the probe
-/// changed the state (TWN-GLD-006: an opening that changes nothing is accepted but not listed);
+/// changed the state (TWN-GLD-006: an opening that changes nothing is accepted but not listed),
+/// since E09 T90b a switch so too (TWN-GLD-005);
 /// since E09 T58a2 a market window only where the window the probe opened lists an answer but its
 /// `Leave` (TWN-MKT-002, ADR-0017 point 6: [`trades::trade_answers`]' oracle of its listing);
 /// since E09 T59b1 a University only where the one the probe opened lists an answer but its
@@ -7401,7 +7402,11 @@ fn accepted_builds(state: &GameState, rules: &GameRuleset, player: PlayerId) -> 
         .filter(|command| {
             let mut probe = state.clone();
             let actor = Actor::Player(player);
-            let opening = matches!(command, GameCommand::Town(TownCommand::Open { .. }));
+            // E09 T90b: a switch as an opening, kept only where it changed the state.
+            let opening = matches!(
+                command,
+                GameCommand::Town(TownCommand::Open { .. } | TownCommand::Switch { .. })
+            );
             let window = matches!(command, GameCommand::Town(TownCommand::Market { .. }));
             let university = matches!(command, GameCommand::Town(TownCommand::University { .. }));
             // E10 T4: an opening's change is its heroes' (a Vortex's mana, a guild's spells) and
@@ -7877,6 +7882,53 @@ fn check_town_open(
         .map(|(t, on)| (*t, raised(on)))
         .collect();
     prop_assert_eq!(now.town_heroes(), &garrisons[..]);
+    prop_assert_eq!(after.treasury(actor), state.treasury(actor));
+    Ok(())
+}
+
+/// A listed switch to `actor`'s `town` (E09 T90b; TWN-GLD-005, design note §168.3), from `state`
+/// to `after`, by an independent reading: the town is the actor's, a visitor stands there and the
+/// switch changed the state (a listed switch changes something); its visitor's and its garrison
+/// hero's spells grown by [`h3_towns::teaches`]' in their order, every other field of their
+/// details unchanged (no Mana Vortex, no building visited once's gain); the town's record (the
+/// Vortex's flag), the heroes on the map and in the garrisons (no Stables' points), the
+/// adventure's marks and the treasury unchanged.
+fn check_town_switch(
+    (state, after): (&GameState, &GameState),
+    rules: &GameRuleset,
+    actor: PlayerId,
+    town: TownId,
+) -> Result<(), TestCaseError> {
+    let was = state.adventure();
+    let index = was.map().town_object(town).unwrap();
+    prop_assert_eq!(was.owner(index), Some(actor));
+    prop_assert!(
+        was.town_visitor(town).is_some(),
+        "a listed switch of {:?} without a visitor",
+        town
+    );
+    prop_assert!(
+        after != state,
+        "a listed switch of {:?} changed nothing",
+        town
+    );
+    let (core, part) = (rules.core(), rules.towns());
+    let record = state.towns().get(town).unwrap();
+    let statics = state.towns().town_static(town).unwrap();
+    let garrison = was.town_hero(town).map(|h| h.id);
+    let learners = [was.town_visitor(town), garrison];
+    prop_assert_eq!(after.heroes().len(), state.heroes().len());
+    let ids = (0..=u16::MAX).map(HeroId::new);
+    for ((then, now), id) in state.heroes().iter().zip(after.heroes()).zip(ids) {
+        let mut expected = h3_heroes::HeroDetails::clone(then);
+        if learners.contains(&Some(id)) {
+            let taught = h3_towns::teaches(record, statics, part, core, then);
+            expected.spells.extend(taught);
+        }
+        prop_assert_eq!(&**now, &expected, "{:?}", id);
+    }
+    prop_assert_eq!(after.towns(), state.towns());
+    prop_assert_eq!(after.adventure(), was);
     prop_assert_eq!(after.treasury(actor), state.treasury(actor));
     Ok(())
 }
@@ -8671,8 +8723,12 @@ fn check_town_builds(
                 )?;
                 continue;
             }
-            // E09 T49a2: an unlisted opening is accepted when it changes nothing (TWN-GLD-006).
-            let opening = matches!(command, GameCommand::Town(TownCommand::Open { .. }));
+            // E09 T49a2: an unlisted opening is accepted when it changes nothing (TWN-GLD-006);
+            // E09 T90b: a switch so too (TWN-GLD-005).
+            let opening = matches!(
+                command,
+                GameCommand::Town(TownCommand::Open { .. } | TownCommand::Switch { .. })
+            );
             prop_assert!(
                 result.is_err() || opening,
                 "unlisted {:?} accepted",
@@ -8687,7 +8743,11 @@ fn check_town_builds(
             // system's are [`check_guild_refusals`]'.
             let guild = matches!(
                 command,
-                GameCommand::Town(TownCommand::Open { .. } | TownCommand::BuySpellBook { .. })
+                GameCommand::Town(
+                    TownCommand::Open { .. }
+                        | TownCommand::BuySpellBook { .. }
+                        | TownCommand::Switch { .. }
+                )
             );
             if guild && town == hashed && !dated {
                 prop_assert_eq!(probe.state_hash(), hash, "{:?}", command);
@@ -8729,6 +8789,11 @@ fn check_town_builds(
             // E09 T49a2: a listed opening, by an independent reading of the town's heroes.
             GameCommand::Town(TownCommand::Open { .. }) => {
                 check_town_open((state, &probe), rules, actor, town)?;
+                continue;
+            }
+            // E09 T90b: a listed switch, by an independent reading of the town's heroes.
+            GameCommand::Town(TownCommand::Switch { .. }) => {
+                check_town_switch((state, &probe), rules, actor, town)?;
                 continue;
             }
             // E09 T49b: a listed spell book's purchase, by an independent reading of the town's

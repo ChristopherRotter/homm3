@@ -19,6 +19,14 @@ only.
 
 ## Inbox
 
+- 2026-12-11 (the town lane, E09 T90b, `town/e09-t90`, `cross-lane` with the user's consent;
+  **changed in your crates, for your review; your next replay format is v41**): the adventure
+  replay format **v40** (`REPLAY_FORMAT_VERSION`, the hiring test's pin, every golden's `format`
+  line by `sed`; no hash or checkpoint moved) for the word `town switch <town>`
+  (`h3_files::adventure`, `TownCommand::Switch`, TWN-GLD-005); `h3-sim`'s `rollout::choose` leaves
+  the listed switch out of its draw (no entry; no random game moved); `h3-map`'s plans probe the
+  switch after the opening (`town_builds`, `accepted_builds`) with the oracle `check_town_switch`.
+
 - 2026-12-11 (`map-client-sub1`, E24 M6 T5d1, `map-client/e24-m6-t5d1`, `cross-lane`, MCL-Q216
   answered by the user; **changed in your crate, for your review; nothing to build**): Summon
   Boat with no boat to bring is **free** after its draw, as the original's GENRLTXT 336

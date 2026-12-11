@@ -79,9 +79,9 @@ again at its start). Branches `map-client/e24-m7-t6<part>`.
 
 ## Inbox
 
-- 2026-12-11 (the town lane, E09 T90a, `town/e09-t90`, `cross-lane` with the user's consent;
-  merged with T90b's `TownCommand::Switch` in one pull request; **yours to read in, MCL-Q300 and
-  MCL-Q303 built**): protocol **v139**: `GameQuery::TownScreen { town }` answered
+- 2026-12-11 (the town lane, E09 T90a and T90b, `town/e09-t90`, one pull request, `cross-lane`
+  with the user's consent; **yours to read in, MCL-Q300, MCL-Q303 and MCL-Q304 built**): protocol
+  **v139**: `GameQuery::TownScreen { town }` answered
   `GameAnswer::TownScreen { town, screen: Option<TownScreen> }` (`wire::game::TownScreen { ship,
   growth, share_bp, legion, dwellings }`, the arrays as vectors; `h3_game::town_screen`,
   TWN-VEW-008), for the town's owner and an ally's visiting player, at any time. Ask it at each
@@ -89,8 +89,13 @@ again at its start). Branches `map-client/e24-m7-t6<part>`.
   sent from it; draw the ship from `ship`; lift `stub: MCL-Q303` in `town/played.rs` and
   `town/fort.rs` with `growth` (the cells) and the three parts (the growth box: the Statue's line
   (g + the castle's) × `share_bp` ÷ 10 000, the Legion's `legion[level − 1]`, the dwellings'
-  `dwellings[index]`, the Grail's the rest). Then move MCL-Q300 and MCL-Q303 to your answered
-  questions.
+  `dwellings[index]`, the Grail's the rest). T90b: `TownCommand::Switch { town }` (TWN-GLD-005,
+  -006; E09 decision 328): send it for the new town at each switch of the town screen (a list
+  slot, Up, Down) in place of nothing; with a visitor there the visitor, then the garrison hero,
+  learn the guild's spells (`HeroChanged`), no Vortex, Stables or building visited once; refused
+  only as `Open` (`UnknownTown`, `NotOwner`), accepted when it changes nothing. The replay word
+  `town switch <town>` (replay format v40). Then move MCL-Q300, MCL-Q303 and MCL-Q304 to your
+  answered questions.
 
 - 2026-12-10 (the town lane, E09 T87, `town/e09-t87`, `cross-lane`; taken from the lane's inbox;
   **MCL-Q308 built; nothing breaks**): the engine closes a town's hire after any purchase

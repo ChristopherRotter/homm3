@@ -60,7 +60,9 @@
 //! `system for <player> step` (the host's next step), `<player> answer stop`; v37 `town gate
 //! <town> <target>`, a town's visitor sent through its Castle Gate to the target town, E09 T79a;
 //! v38 `system for <player> take-over`, the host's take-over of a computer's colour, E12 T9b
-//! (GAM-END-009); v39 `dig <hero>`, a hero's dig on its tile, E09 T82 (TWN-DIG-001)):
+//! (GAM-END-009); v39 `dig <hero>`, a hero's dig on its tile, E09 T82 (TWN-DIG-001); v40 `town
+//! switch <town>`, a town screen's switch to the town, its heroes learning the guild's spells
+//! where a visitor stands, E09 T90b (TWN-GLD-005)):
 //!
 //! ```toml
 //! commands = [                        # the game commands in order, each after its actor:
@@ -90,6 +92,7 @@
 //!     "0 town hire 2 1",              #   `<player> town hire <town> <slot>` (format 17)
 //!     "0 town open 2",                #   `<player> town open <town>` (format 24)
 //!     "0 town book 2",                #   `<player> town book <town>` (format 25)
+//!     "0 town switch 2",              #   `<player> town switch <town>` (format 40)
 //!     "0 town machine 2 16",          #   `<player> town machine <town> <building>`, `<player>
 //!     "0 town boat 2",                #   town boat <town>` (format 29)
 //!     "0 town university 2 1",        #   `<player> town university <town> <hero>` (30)
@@ -103,7 +106,7 @@
 //! checkpoints = ["0x…"]               # state hash after every `checkpoint_every` commands
 //!
 //! [replay]
-//! format = 39
+//! format = 40
 //! engine = "0.1.0"
 //! seed = "1"                          # u64 as a decimal string
 //! difficulty = 1                      # the game's (GameSetup::difficulty), 1 the import's
@@ -558,6 +561,10 @@ pub fn format_command(actor: Actor, command: &GameCommand) -> String {
         // Format v37 (E09 T79a).
         GameCommand::Town(TownCommand::CastleGate { town, target }) => {
             format!("{player} town gate {} {}", town.raw(), target.raw())
+        }
+        // Format v40 (E09 T90b).
+        GameCommand::Town(TownCommand::Switch { town }) => {
+            format!("{player} town switch {}", town.raw())
         }
         // Format v26 (E08 T142a).
         GameCommand::Cast {
@@ -1107,11 +1114,11 @@ pub fn parse_command(text: &str) -> Result<(Actor, GameCommand)> {
         }
         // Format v24 (E09 T49a2): a town screen's opening; v25 (E09 T49b) a spell book's
         // purchase at its Mage Guild; v27 (E09 T58a1) a market window's opening; v29 (E09 T59a)
-        // a boat built at its Shipyard.
+        // a boat built at its Shipyard; v40 (E09 T90b) a town screen's switch.
         Some("town")
             if matches!(
                 words.clone().next(),
-                Some("open" | "book" | "market" | "boat")
+                Some("open" | "book" | "market" | "boat" | "switch")
             ) =>
         {
             let (Some(kind), Some(town)) = (words.next(), words.next()) else {
@@ -1122,6 +1129,7 @@ pub fn parse_command(text: &str) -> Result<(Actor, GameCommand)> {
                 "open" => TownCommand::Open { town },
                 "book" => TownCommand::BuySpellBook { town },
                 "market" => TownCommand::Market { town },
+                "switch" => TownCommand::Switch { town },
                 _ => TownCommand::BuildBoat { town },
             })
         }

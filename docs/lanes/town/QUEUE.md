@@ -10,13 +10,8 @@ at T85, `TWN-Q51`, decisions 314 to 319; surveyed and designed at T86, `TWN-Q52`
 T10, T20, T30, T41, T51, T61, T72 and T85) in `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T90b** (next; T90a, the town screen's query, done 2026-12-11 on `town/e09-t90`, pushed
-without a pull request: the user cut T90 in two, one branch and one pull request):
-`TownCommand::Switch` (§168.3; MCL-Q304) on the same branch, on protocol v139 (no second move),
-replay format v40 (every golden's `format` line); then the pull request with T90a (`cross-lane`:
-server, adventure; map-client's inbox gets the Switch's note).
-
-**E09 T91a to T91f** (queued): E18's town tree (§169; decisions 316, 330): T91a CT-1 `shared/`, T91b
+**E09 T91a to T91f** (next; T90a and T90b done 2026-12-11 on `town/e09-t90`, one pull request):
+E18's town tree (§169; decisions 316, 330): T91a CT-1 `shared/`, T91b
 the part's tree, T91c the import's tables by edition, T91d the counts, T91e the view and the wire,
 T91f the appends, the proof and the docs; SoD's bytes equal throughout.
 
@@ -55,27 +50,6 @@ T91f the appends, the proof and the docs; SoD's bytes equal throughout.
   your own task, settled at that increment's checkpoint); E12 decision 27 leaves the original
   computer's Castle Gate jump and Black Market price (E31 survey §3.6 rows 5, 7) to you, each a
   computer-only rule with a `faithful` entry when you take them.
-
-- 2026-12-06 (`map-client-sub2`, E24 M7 T3a, `map-client/e24-m7-t3a`; **a fact the town screen
-  needs, MCL-Q303 and MCL-Q304 in `docs/OPEN-QUESTIONS.md`**): (1) the town screen's cells show
-  each dwelling's week of growth and its growth box the parts; the client reads them with
-  `h3_towns::growth` from the view's buildings, but `GrowthInputs` (the Statue of Legion's
-  share, the town's heroes' Legion pieces, the owner's dwellings on the map) are no view's fact:
-  MCL-Q303 recommends the owner's view telling the week's growth by index plus those three parts
-  (`TownBuildings` or `TownOwnerFacts`, `cross-lane` with the server lane's wire); the client
-  shows them as none meanwhile. (2) The original's town screen switch (a list slot, Up, Down)
-  teaches the town's heroes the guild's spells (`town_screen_bars` 0x5C7007) but visits nothing,
-  while `TownCommand::Open` does both: MCL-Q304 recommends a learning without the visit
-  (`Open { visit: false }` or a command of its own); the client sends nothing at a switch
-  meanwhile. Neither blocks the client.
-
-- 2026-12-04 (the map client's sub-lane `map-client-sub2`, E24 M7 T1a1, docs only; **a question
-  for your view, nothing to do now**): MCL-Q300 (`docs/OPEN-QUESTIONS.md`). The original's town
-  screen draws the ship (20) while the Shipyard stands and a boat or a hero is on the town's boat
-  spot (`town_ship_update` 0x5BF210, read by you at E09 T12a and T52); the engine derives no 20
-  (T-27) and the view tells neither the spot nor what stands there. Recommended: a flag in
-  `TownBuildings` (the owner's view) that tells it, with the server lane's wire (`cross-lane`);
-  the town screen draws no ship meanwhile.
 
 - 2026-12-01 (the ai lane, E31 T3a, `ai/e31-t3a`; **yours: a faithful quirk to build, no
   deadline; the user's answer AI-Q47**): the original's computer player trades at its own lot

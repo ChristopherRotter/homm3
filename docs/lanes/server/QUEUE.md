@@ -16,7 +16,11 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
   327), `map::game::query`'s arm and `map::game::town_screen`; answered for the town's owner and an
   ally's visiting player alone (`docs/06-security.md`, "The inbox's other town rules"). The server
   forwards it as every query (no `h3-server` change). Tests: `game_query.rs` (the answer the
-  engine's over the golden replays, its parts), `wire.rs`' round trip.
+  engine's over the golden replays, its parts), `wire.rs`' round trip. T90b on the same version:
+  `TownCommand::Switch { town }` (TWN-GLD-005: the town screen's switch, its heroes learning where
+  a visitor stands; refusals `UnknownTown`, `NotOwner` as `Open`'s, no new event), both maps'
+  arms, `game_command.rs`' round trip; the journal's word `town switch <town>` (replay format
+  v40).
 
 - 2026-12-11 (`map-client-sub1`, E24 M6 T5d1, `map-client/e24-m6-t5d1`, `cross-lane`,
   MCL-Q216; **for your information; nothing to build**): an accepted Summon Boat that fails with

@@ -143,8 +143,9 @@ Part K (`E09-design.md` §161 to §176) were drafted; detail in Part K, the surv
 - **T90a** done (2026-12-11; the user cut T90 in two, one branch `town/e09-t90` and one pull
   request with T90b): the town screen's facts asked (TWN-VEW-008: `h3_game::town_screen`, the
   ship and the growth's parts; `GameQuery::TownScreen`, protocol v139); `E09-log.md`.
-- **T90b** next, on the same branch: `TownCommand::Switch` (§168.3; replay format v40), then the
-  pull request.
+- **T90b** done (2026-12-11, on `town/e09-t90`, one pull request with T90a): the town screen's
+  switch (TWN-GLD-005, -006: `TownCommand::Switch`, `guild::switch`, listed after the opening, no
+  env entry), the replay format v40, the wire on v139; `E09-log.md`.
 - **T91a–f** E18's town tree (CT-1 `shared/` first).
 - **T92** the audit that closes increment 9 and E09.
 
