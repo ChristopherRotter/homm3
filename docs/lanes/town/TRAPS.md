@@ -199,7 +199,9 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   paid, the window's hero only where the merchants or the guild stand: +3.6 %. The rest was the
   record's binary search per town (about 50 Ir): `TownRuleset::town` and the derived roles read
   the record at the faction's index first (`record_index`), +0.02 % with the market listed. A new
-  listed town command reads integers derived at the build and the record once.
+  listed town command reads integers derived at the build and the record once. The view's trades
+  likewise (E09 T89b2): 42 pair-by-pair `trader_lot` calls a view cost `legal-trades-36` +1.3 %;
+  the count's row read once (`MarketParams::trader_lots`) −0.6 % against `master`.
 
 - **A listed service asked of every owned town is dear** (E09 T59a, the war machines and the
   boat): `legal-towns-36` on `master`'s games measured +2.79 % at the first build, each test

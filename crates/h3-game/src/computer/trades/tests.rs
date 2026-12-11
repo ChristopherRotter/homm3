@@ -295,18 +295,55 @@ fn the_trades_cover_each_shortage_from_each_surplus_in_order() {
     );
     // Gold for wood: 3 short, 5 000 pays 2 lots.
     let mut b = [5_000, -3];
-    assert_eq!(trades(market, 1, &mut b), [(GOLD, TIMBER, 2)]);
+    assert_eq!(trades(market, HUMAN_AT_1, &mut b), [(GOLD, TIMBER, 2)]);
     assert_eq!(b, [0, -1]);
     // Wood for gold: 2 lots cover 30 gold short (its balance held at 0); the wood spent, the
     // search ends.
     let mut b = [-30, 2];
-    assert_eq!(trades(market, 1, &mut b), [(TIMBER, GOLD, 2)]);
+    assert_eq!(trades(market, HUMAN_AT_1, &mut b), [(TIMBER, GOLD, 2)]);
     assert_eq!(b, [0, 0]);
     // Too little for a lot, or no market: no trade.
     let mut b = [100, -1];
-    assert!(trades(market, 1, &mut b).is_empty());
+    assert!(trades(market, HUMAN_AT_1, &mut b).is_empty());
     assert_eq!(b, [100, -1]);
-    assert!(trades(None, 1, &mut [5_000, -3]).is_empty());
+    assert!(trades(None, HUMAN_AT_1, &mut [5_000, -3]).is_empty());
+}
+
+/// One Marketplace, the human's lots.
+const HUMAN_AT_1: (u8, Trader) = (1, Trader::Human);
+
+// covers: CPU-TRD-004
+#[test]
+fn the_computer_s_trades_are_at_its_own_lot_and_gain() {
+    // E09 T89b2 (TWN-MKT-006, `TWN-QUIRK-38`): at five Marketplaces (0.30) the computer gives
+    // 834 gold for a wood (the human's 833) and sells a wood for 75 gold, three surplus wood
+    // selling two (T-47: trunc(trunc(3 / f) × f) with f = fl64(1/75)), three lots gaining 224.
+    let rules = market_rules();
+    let market = rules.adventure().params().market();
+    let (human, computer) = ((5, Trader::Human), (5, Trader::Computer));
+    let mut b = [1_668, -2];
+    assert_eq!(trades(market, computer, &mut b), [(GOLD, TIMBER, 2)]);
+    assert_eq!(b, [0, 0]);
+    let mut b = [1_668, -2];
+    assert_eq!(trades(market, human, &mut b), [(GOLD, TIMBER, 2)]);
+    assert_eq!(b, [2, 0]);
+    let mut b = [-300, 3];
+    assert_eq!(trades(market, computer, &mut b), [(TIMBER, GOLD, 2)]);
+    assert_eq!(b, [-150, 1]);
+    let mut b = [-300, 3];
+    assert_eq!(trades(market, human, &mut b), [(TIMBER, GOLD, 3)]);
+    assert_eq!(b, [-75, 0]);
+    let mut b = [-225, 6];
+    assert_eq!(trades(market, computer, &mut b), [(TIMBER, GOLD, 3)]);
+    assert_eq!(b, [-1, 3]);
+    let mut b = [-225, 6];
+    assert_eq!(trades(market, human, &mut b), [(TIMBER, GOLD, 3)]);
+    assert_eq!(b, [0, 3]);
+    // A surplus of one sells one; no market, no trade.
+    let mut b = [-75, 1];
+    assert_eq!(trades(market, computer, &mut b), [(TIMBER, GOLD, 1)]);
+    assert_eq!(b, [0, 0]);
+    assert!(trades(None, computer, &mut [-75, 1]).is_empty());
 }
 
 // covers: CPU-TRD-005

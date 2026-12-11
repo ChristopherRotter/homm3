@@ -286,9 +286,38 @@ pub fn open(
 ) -> Option<Open> {
     let hire = hire(view)?;
     let recruit = of(sources, view, hire)?;
+    Some(open_of(sources, (hire, recruit), (layout, player), memory))
+}
+
+/// The dialog of a town's `hire` on another player's turn (E24 M8 T5b2c3b, design-m8 §8.25:
+/// `recruit_dialog_show` 0x54FEA0 and `recruit_dialog_select` 0x5503A0 disable Recruit, Max and
+/// the bar in a network game for a current player not human at this machine), no decision of
+/// the engine's open: read-only as another player's source ([`of`]), laid out as [`open`]. The
+/// hire is the host's, from the town's view (`crate::town::played::hire`).
+#[must_use]
+pub fn open_waiting(
+    sources: &Sources<'_>,
+    (view, hire): (&GameObservation, &Hire),
+    (layout, player): (&RecruitLayout, u8),
+    memory: Memory,
+) -> Option<Open> {
+    let recruit = Recruit {
+        read_only: true,
+        ..of(sources, view, hire)?
+    };
+    Some(open_of(sources, (hire, recruit), (layout, player), memory))
+}
+
+/// The dialog of `hire` showing `recruit`, laid out as [`open`] says.
+fn open_of(
+    sources: &Sources<'_>,
+    (hire, recruit): (&Hire, Recruit),
+    (layout, player): (&RecruitLayout, u8),
+    memory: Memory,
+) -> Open {
     let (labels, hints) = texts(sources);
     let window = ui::layout(layout, &recruit, &labels, (ui::PLACE, player));
-    Some(Open {
+    Open {
         dialog: ui::Open::new(
             window,
             &recruit,
@@ -299,7 +328,7 @@ pub fn open(
         child: None,
         asked: 0,
         memory,
-    })
+    }
 }
 
 /// The no-room box of `open`'s last purchase asked (GENRLTXT 426 by its creature's singular for an

@@ -835,3 +835,71 @@ fn the_blacksmiths_and_the_transformers_facts_from_the_view() {
         "a Transformer's creature not in the tables"
     );
 }
+
+#[test]
+fn a_hire_of_the_towns_buildings_from_the_view_on_another_players_turn() {
+    // E24 M8 T5b2c3b (design-m8 §8.27): the engine's source and stock of the town as the view
+    // shows it (its counts and Portal), each creature's price of one, the garrison its target.
+    use h3_protocol::wire::game::{Amount, HireSeen, HireTarget, Summoned};
+    let (_, mut o) = game();
+    let available = o.towns[0].buildings.as_ref().unwrap().available;
+    let gold = |amount| {
+        vec![Amount {
+            resource: 6,
+            amount,
+        }]
+    };
+    // The Castle's Guardhouse (30): its Pikemen, the view's count.
+    let hire = played::hire(&o, (0, &[30]), rules()).unwrap();
+    assert_eq!(hire.target, HireTarget::Garrison { town: 0 });
+    assert_eq!(hire.source, HireSeen::Town { town: 0, index: 0 });
+    assert_eq!(hire.creatures.len(), 1);
+    let pikemen = &hire.creatures[0];
+    assert_eq!(pikemen.creature, handle("base:pikeman"));
+    assert_eq!(pikemen.count, u32::from(available[0]));
+    assert_eq!(pikemen.cost, gold(60));
+    // An unknown id and a building not standing passed over: the next that sells.
+    let next = played::hire(&o, (0, &[99, 32, 30]), rules()).unwrap();
+    assert_eq!(next, hire);
+    // The upgraded Guardhouse (37) built: its Halberdiers, then the Pikemen, from its one count.
+    let castle = &mut o.towns[0];
+    let faction = castle.faction;
+    let shown = castle.buildings.as_mut().unwrap();
+    shown.built.0 |= bit(faction, 37);
+    shown.available[7] = 5;
+    let upgraded = played::hire(&o, (0, &[37]), rules()).unwrap();
+    assert_eq!(upgraded.source, HireSeen::Town { town: 0, index: 7 });
+    let sold: Vec<(u16, u32)> = (upgraded.creatures.iter())
+        .map(|c| (c.creature, c.count))
+        .collect();
+    assert_eq!(
+        sold,
+        [(handle("base:halberdier"), 5), (handle("base:pikeman"), 5)]
+    );
+    // The Dungeon's Portal of Summoning (22) with Troglodytes.
+    let dungeon = &mut o.towns[1];
+    let (faction, id) = (dungeon.faction, dungeon.town);
+    let shown = dungeon.buildings.as_mut().unwrap();
+    shown.built.0 |= bit(faction, 22);
+    shown.portal = Some(Summoned {
+        creature: handle("base:troglodyte"),
+        count: 3,
+    });
+    let portal = played::hire(&o, (id, &[22]), rules()).unwrap();
+    assert_eq!(portal.source, HireSeen::Portal { town: id });
+    assert_eq!(portal.creatures.len(), 1);
+    let troglodytes = &portal.creatures[0];
+    assert_eq!(
+        (troglodytes.creature, troglodytes.count),
+        (handle("base:troglodyte"), 3)
+    );
+    // What it refuses: a town not in the view, no building that sells.
+    assert_eq!(
+        played::hire(&o, (9, &[30]), rules()).unwrap_err(),
+        "town 9: not in the view"
+    );
+    assert_eq!(
+        played::hire(&o, (0, &[32]), rules()).unwrap_err(),
+        "town 0: none of the buildings [32] sells"
+    );
+}

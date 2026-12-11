@@ -68,6 +68,11 @@ fn rules_in(profile: &str, resources: Vec<u16>) -> GameRuleset {
         key: key("t:visitor"),
         quirks: vec![("quirk.town.visitor_only_trades".to_string(), true)],
     });
+    // E09 T89b2: AI-QUIRK-1's flag on (`TWN-QUIRK-38`'s, the computer's market).
+    core.profiles.push(ProfileDef {
+        key: key("t:slips"),
+        quirks: vec![("quirk.computer.original_ai_slips".to_string(), true)],
+    });
     let core = Ruleset::compile(&[core], profile).unwrap();
     let mut towns = town_pack(false);
     let building = |k: &str, slot, roles| BuildingDef {
@@ -730,6 +735,7 @@ fn the_merchants_buy_the_visitors_artifact_at_the_place_it_names_for_its_price()
 }
 
 mod ally;
+mod computer;
 
 // covers: TWN-MKT-005
 // quirk: TWN-QUIRK-30

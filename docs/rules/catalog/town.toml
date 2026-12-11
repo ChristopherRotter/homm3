@@ -2352,7 +2352,7 @@ id       = "TWN-MKT-003"
 title    = "Resources, the transfer and the creature sale at a town"
 context  = "town"
 status   = "verified"
-summary  = "A town's window answers E08's Trade (ADV-MKT-003), Transfer (ADV-MKT-004) and Sell (ADV-MKT-005) unchanged at the trader's count (TWN-MKT-001): a trade's lot the parameters' at that row (a count of 1 at least, so never the original's division by zero at 0), the transfer to any other player of the game, ally or enemy, 1 : 1, the count playing no part, the recipient's gain told to it alone; the sale of the window's hero's army (the visitor; with TWN-QUIRK-15's flag off the garrison hero) where the Freelancer's Guild stands, the creature factor at the count, the army keeping a creature. A screen the town's window does not offer is refused (Screen). E09 T58a1 (the town epic's design note section 105): the adventure's checks read the town's window (h3_adventure::MarketWindow), AdventureState::sell lowers a garrison hero's stack too."
+summary  = "A town's window answers E08's Trade (ADV-MKT-003), Transfer (ADV-MKT-004) and Sell (ADV-MKT-005) unchanged at the trader's count (TWN-MKT-001): a trade's lot the parameters' at that row (a count of 1 at least, so never the original's division by zero at 0), the transfer to any other player of the game, ally or enemy, 1 : 1, the count playing no part, the recipient's gain told to it alone; the sale of the window's hero's army (the visitor; with TWN-QUIRK-15's flag off the garrison hero) where the Freelancer's Guild stands, the creature factor at the count, the army keeping a creature. A screen the town's window does not offer is refused (Screen). E09 T58a1 (the town epic's design note section 105): the adventure's checks read the town's window (h3_adventure::MarketWindow), AdventureState::sell lowers a garrison hero's stack too. Since E09 T89b2 a trade's lot and gain are the window's trader's (TWN-MKT-006: the original computer's own for a player not human with AI-QUIRK-1's flag on); the sale stays the human's."
 numeric  = "integer"
 quirks   = ["TWN-QUIRK-15"]
 
@@ -2377,7 +2377,7 @@ id       = "TWN-MKT-004"
 title    = "The Artifact Merchants' purchase"
 context  = "town"
 status   = "verified"
-summary  = "A town's window with the merchants answers E08's Buy { entry, pay } (ADV-MKT-007) on the Artifact Merchants' stock (TWN-STK-001, -002) at the trader's count: the price MarketParams::artifact_price(count, cost, pay), the artifact's cost in the cost resource (a combination's its parts' sum, HER-ART-008), never 0 (the count at least 1, TWN-QUIRK-17); refused for an entry past the stock or empty (Entry: bought, or a draw that found none), no price (NoPrice), a hero without room (NoRoom, A-46 fixed as ADV-QUIRK-48), then the treasury (CannotPay); applied: paid (ResourcePaid), the artifact given to the window's hero (HeroChanged), the entry emptied for every town and player until the next month's draw. The view shows the stock with its prices (none for an empty entry), to the window's owner alone. E09 T58a1 (the town epic's design note section 106): AdventureState::check_buy and buy over the merchants' stock, AdventureState::empty_merchants_entry."
+summary  = "A town's window with the merchants answers E08's Buy { entry, pay } (ADV-MKT-007) on the Artifact Merchants' stock (TWN-STK-001, -002) at the trader's count: the price MarketParams::artifact_price(count, cost, pay), the artifact's cost in the cost resource (a combination's its parts' sum, HER-ART-008), never 0 (the count at least 1, TWN-QUIRK-17); refused for an entry past the stock or empty (Entry: bought, or a draw that found none), no price (NoPrice), a hero without room (NoRoom, A-46 fixed as ADV-QUIRK-48), then the treasury (CannotPay); applied: paid (ResourcePaid), the artifact given to the window's hero (HeroChanged), the entry emptied for every town and player until the next month's draw. The view shows the stock with its prices (none for an empty entry), to the window's owner alone. E09 T58a1 (the town epic's design note section 106): AdventureState::check_buy and buy over the merchants' stock, AdventureState::empty_merchants_entry. Since E09 T89b2 the price is the window's trader's (TWN-MKT-006: the original computer's own, never 0, for a player not human with AI-QUIRK-1's flag on)."
 numeric  = "integer"
 quirks   = ["TWN-QUIRK-15", "TWN-QUIRK-17"]
 
@@ -2421,6 +2421,40 @@ quirks   = ["TWN-QUIRK-15", "TWN-QUIRK-17", "TWN-QUIRK-18", "TWN-QUIRK-20"]
   kind       = "design"
   ref        = "docs/epics/E09-design.md section 107; E09 decisions 205, 207 and 226"
   confidence = "high"
+
+[[rule]]
+id       = "TWN-MKT-006"
+title    = "The original computer's market at a town"
+context  = "town"
+status   = "implemented"
+summary  = "At a town's market window (TownCommand::Market, TWN-MKT-002) a player whose PlayerSetup::human is false trades and buys as the original computer while AI-QUIRK-1's quirk.computer.original_ai_slips is on (faithful; TWN-QUIRK-38, no flag of its own); a human, or every player with the flag off (strict-fixed), as ADV-MKT-002. At the trader's count m (TWN-MKT-001 unchanged, at least 1) and the resources' binary32 factor R_m, each operation at 53 bits with no store to binary32: (1) the lot of s for t: f = v(t) / (v(s) x R_m); f >= 1 gives trunc(f + fl64(0.999)) of s for one t, else one s for trunc(1 / f) of t (T-45; never better than the human's: in the base pack worse in 98 of its 420 cells, 20 at two Marketplaces, 16 at five, 16 at six, 8 at seven, 38 at eight; a gem for 4 crystal at five, 174 gold for a gem at six); (2) the gain of k lots of one s for n of t: trunc(k / fl64(1 / n)), one short of k x n where fl64(1 / n) lies above 1 / n (T-47: n = 75 and 150 in the base pack, 3 781 of k = 1 to 20 000 each; three gems for 224 gold at two); whole lots otherwise; (3) the Artifact Merchants' price of an artifact of cost c: p = trunc(f32(c) / A_m) in the cost resource, trunc(2p / v(r)) of another resource r with the trades' values; none when 0 (T-48 fixed by construction; the human's half up of f32(f32(c) / f32(w(r) x A_m)); the computer's the same or one unit less, 5 x c - 1 gold at one Marketplace). The view's lots and prices, the listing (TownCommand::Market's, a trade's lot the treasury pays at every count or at its own, the window's answers) and the answers read the same trader; the refusals and their order unchanged; the creature sale, the artifact sale and the transfer stay the human's. A map market's window is the human's for every player (the Black Market's computer price and a Trading Post's lot are the adventure lane's call). No command, answer, event, view field, state or version is new. E09 T89b2 (the town epic's design note section 165): h3_adventure's Trader, MarketParams::computer_lot, computer_artifact_price, the trader_* reads and the derived tables per trader, MarketWindow::trader; h3_game's town::market::trader."
+numeric  = "float"
+quirks   = ["TWN-QUIRK-38", "TWN-QUIRK-17"]
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T1a2c, T3a; E09 T86, survey E09-last-rules.md section 4.1; confirmed by three blind re-reads at E09 T89b1, E09-log.md T89b1): market_trade_factor 0x5ECD20 (fild of both values to f64, the f32 rate widened, the quotient, f >= 1.0 then trunc(f + 0.999) with the f64 0.999 at 0x63B938, else trunc(1 / f) returned as fl64(1 / n)), ai_market_trades 0x42AC20 (the count of the own towns' Marketplace bits at most 10, 0 no trade; g1 = trunc(0.99999 + shortage x f), g2 = trunc(trunc(surplus / f) x f), the less; s less g at 0x42AD82, t plus trunc(g / f) at 0x42AD7A and 0x42AD96), ai_artifact_market_price 0x524550 (trunc(f32(cost) / A) at 0x524581; resource_value 0x5ECD10 at 0x5245CC: trunc(2p / v(r)))"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "VCMI 1.7.5 lib/mapObjects/IMarket.cpp IMarket::getOffer: one offer for every player, its AI trading through the same command; silent on the original computer's lot and price (survey E09-last-rules.md section 4.3)"
+  url        = "https://github.com/vcmi/vcmi/tree/1.7.5"
+  retrieved  = "2026-12-10"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Marketplace and Artifact merchants: the human's tables; nothing on the computer (survey E09-last-rules.md section 4.4)"
+  url        = "https://heroes.thelazy.net/index.php/Marketplace"
+  retrieved  = "2026-12-10"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md section 165; E09 decisions 322, 323 (the user at TWN-Q52: a slip under AI-QUIRK-1's flag), 325 (the trades inside a hire the policy's order), 329 (no batch row; two independent readings); AI-Q47 (a faithful quirk); ADR-0028 points 6 and 9"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-adventure/src/market/tests/computer.rs, crates/h3-adventure/src/state/tests/markets.rs, crates/h3-game/src/town/tests/market/computer.rs; the plans' oracle in h3-map's play/trades.rs (trade_moves); the policy's crates/h3-game/src/computer/trades/tests.rs and visit/tests.rs."
 
 [[rule]]
 id       = "TWN-STK-001"

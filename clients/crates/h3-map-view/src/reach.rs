@@ -429,6 +429,9 @@ pub struct TownAsked {
     pub at: u32,
     /// What opened it.
     pub opened: TownOpened,
+    /// Asked on another player's turn in a server's view (E24 M8 T5b2c3b, design-m8 §8.25): the
+    /// screen's changes disabled (`crate::town::sequence::Screen::wait`), no `Open` sent.
+    pub waiting: bool,
 }
 
 /// The Thieves' Guild's window asked of the host (E24 M7 T6b4, design-m7 §7.44,

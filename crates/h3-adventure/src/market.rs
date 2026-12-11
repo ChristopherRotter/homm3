@@ -9,11 +9,17 @@
 //! (the runtime's `_ftol` after an `fadd` of 0.5). A rate is a [`Lot`]: so many given for one
 //! wanted, or one given for so many. The original's rounding is the rule (D-71, E08 decision
 //! 365), not a quirk.
+//!
+//! Since E09 T89b2 (TWN-MKT-006, the town epic's design note §165) a second [`Trader`]: the
+//! original computer's own lot (`market_trade_factor` 0x5ECD20), its gain on a sale for the cost
+//! resource and its Artifact Merchants' price (`ai_artifact_market_price` 0x524550), at the
+//! FPU's 53 bits with no store to binary32 (`TWN-QUIRK-38`, under AI-QUIRK-1's flag: the game
+//! picks the trader).
 
 use alloc::vec::Vec;
 
 use h3_content::ResourceId;
-use h3_kernel::arith::{SINGLE_BITS, SINGLE_FRAC_BITS, X87};
+use h3_kernel::arith::{DOUBLE_BITS, SINGLE_BITS, SINGLE_FRAC_BITS, X87};
 use h3_kernel::{CanonicalHash, StateHasher};
 
 /// A rate as the original states it (ADV-MKT-002): `give` of the given for `take` of the wanted,
@@ -24,6 +30,61 @@ pub struct Lot {
     pub give: u32,
     /// How many of the wanted one lot gives.
     pub take: u32,
+}
+
+/// Who trades at a market's window (ADV-MKT-002, TWN-MKT-006; E09 T89b2, the town epic's design
+/// note §165): the lots, the gains and the Artifact Merchants' prices it gets. The game picks it
+/// (a map market's window is the human's; a town's window the computer's for a player whose setup
+/// is not human while AI-QUIRK-1's flag is on, `TWN-QUIRK-38`); the creature sale and the
+/// artifact sale are the human's for both.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Trader {
+    /// The human's screens (`market_resources_proc` 0x5ECFE0, `market_buy_artifact_proc`
+    /// 0x5ED9E0): [`MarketParams::resource_lot`], [`MarketParams::artifact_price`], whole lots.
+    Human,
+    /// The original computer's own arithmetic (`market_trade_factor` 0x5ECD20,
+    /// `ai_market_trades` 0x42AC20, `ai_artifact_market_price` 0x524550):
+    /// [`MarketParams::computer_lot`], [`MarketParams::computer_artifact_price`] and
+    /// [`Trader::gain`]'s sale for the cost resource; never better than the human's.
+    Computer,
+}
+
+impl Trader {
+    /// Both, in their tables' order.
+    const BOTH: [Self; 2] = [Self::Human, Self::Computer];
+
+    /// The trader's place in the derived tables.
+    const fn index(self) -> usize {
+        match self {
+            Self::Human => 0,
+            Self::Computer => 1,
+        }
+    }
+
+    /// What `lots` lots of `lot` gain of the wanted resource (ADV-MKT-003; TWN-MKT-006): the
+    /// human's `lots × take`; the computer's the same for a lot of more than one given, and for a
+    /// lot of one given for n wanted trunc(lots / fl64(1 / n)), both operations at 53 bits
+    /// (`ai_market_trades` 0x42AD7A, 0x42AD96: the gain over the factor fl64(1 / n) the lot was
+    /// read from), which is one short of lots × n where fl64(1 / n) lies above 1 / n and the
+    /// quotient falls under the integer (T-47, `TWN-QUIRK-38`: in the base pack n = 75 and 150,
+    /// 3 781 of the lots from 1 to 20 000 each; three gems for 224 gold at two Marketplaces).
+    // rule: ADV-MKT-003, TWN-MKT-006
+    pub fn gain(self, lot: Lot, lots: u32) -> u64 {
+        let whole = u64::from(lots) * u64::from(lot.take);
+        match self {
+            Self::Computer if lot.give == 1 && lot.take > 1 => {
+                // fl64(1 / n) · 2^SCALE (the same rounding: a power of two), and the gain's
+                // quotient as lots · 2^SCALE over it, the same value; a quotient of 2^64 or more
+                // saturates (no treasury holds it).
+                let unit = X87::int(1 << SCALE);
+                let factor = unit.over(X87::int(u64::from(lot.take)));
+                factor
+                    .and_then(|f| X87::int(u64::from(lots) << SCALE).over(f))
+                    .map_or(whole, X87::trunc)
+            }
+            _ => whole,
+        }
+    }
 }
 
 /// Why [`MarketParams::new`] refused its tables.
@@ -56,16 +117,16 @@ pub struct MarketParams {
     values: Vec<u16>,
     artifact_values: Vec<u16>,
     rows: Vec<Row>,
-    /// By count from 1, then by the given resource, then by the wanted one: each trade's lot
-    /// ([`Self::resource_lot`]; E09 T58a2, computed once at the build, not hashed: the listing
-    /// and the view read every pair's at every step inside a window).
-    lots: Vec<Option<Lot>>,
-    /// By count from 1, then by resource: the least of it one lot of a trade takes
-    /// ([`Self::cheapest_lot`]; E09 T58a2, derived, not hashed).
-    cheapest: Vec<Option<u32>>,
-    /// By resource: the most of [`Self::cheapest_lot`] over every count
-    /// ([`Self::cheapest_at_every_count`]; derived, not hashed).
-    worst: Vec<Option<u32>>,
+    /// By [`Trader`] (E09 T89b2), then by count from 1, then by the given resource, then by the
+    /// wanted one: each trade's lot ([`Self::trader_lot`]; E09 T58a2, computed once at the build,
+    /// not hashed: the listing and the view read every pair's at every step inside a window).
+    lots: [Vec<Option<Lot>>; 2],
+    /// By [`Trader`], then by count from 1, then by resource: the least of it one lot of a trade
+    /// takes ([`Self::trader_cheapest_lot`]; E09 T58a2, derived, not hashed).
+    cheapest: [Vec<Option<u32>>; 2],
+    /// By [`Trader`], then by resource: the most of [`Self::trader_cheapest_lot`] over every
+    /// count ([`Self::trader_cheapest_at_every_count`]; derived, not hashed).
+    worst: [Vec<Option<u32>>; 2],
 }
 
 /// One count's three factors, each the binary32 nearest its hundredths.
@@ -123,50 +184,58 @@ impl MarketParams {
             values,
             artifact_values,
             rows,
-            lots: Vec::new(),
-            cheapest: Vec::new(),
-            worst: Vec::new(),
+            lots: [Vec::new(), Vec::new()],
+            cheapest: [Vec::new(), Vec::new()],
+            worst: [Vec::new(), Vec::new()],
         };
         params.derive_lots();
         Ok(params)
     }
 
-    /// Fills the derived tables (E09 T58a2): each count's lot of each pair of two resources (the
-    /// arithmetic [`Self::resource_lot`] names), then for each count and resource the least of it a lot of a trade for another
-    /// resource takes, then for each resource the most of those over the counts (none where a
-    /// count has none).
+    /// Fills the derived tables (E09 T58a2; since E09 T89b2 for each [`Trader`]): each count's
+    /// lot of each pair of two resources (the arithmetic [`Self::resource_lot`] and
+    /// [`Self::computer_lot`] name), then for each count and resource the least of it a lot of a
+    /// trade for another resource takes, then for each resource the most of those over the counts
+    /// (none where a count has none).
     fn derive_lots(&mut self) {
-        let resources = || (0..self.values.len()).filter_map(ResourceId::from_index);
-        let mut lots = Vec::with_capacity(self.rows.len() * self.values.len() * self.values.len());
-        for row in &self.rows {
-            for (give, &given) in self.values.iter().enumerate() {
-                let a = stored(u32::from(given))
-                    .times(row.resources)
-                    .round(SINGLE_BITS);
-                for (take, &wanted) in self.values.iter().enumerate() {
-                    lots.push((give != take).then(|| lot(a, u32::from(wanted))).flatten());
+        let width = self.values.len();
+        let resources = || (0..width).filter_map(ResourceId::from_index);
+        for trader in Trader::BOTH {
+            let mut lots = Vec::with_capacity(self.rows.len() * width * width);
+            for row in &self.rows {
+                for (give, &given) in self.values.iter().enumerate() {
+                    let a = stored(u32::from(given))
+                        .times(row.resources)
+                        .round(SINGLE_BITS);
+                    for (take, &wanted) in self.values.iter().enumerate() {
+                        let wanted = u32::from(wanted);
+                        let of = || match trader {
+                            Trader::Human => lot(a, wanted),
+                            Trader::Computer => computer_lot(given, wanted, row.resources),
+                        };
+                        lots.push((give != take).then(of).flatten());
+                    }
                 }
             }
-        }
-        self.lots = lots;
-        let mut cheapest = Vec::with_capacity(self.rows.len() * self.values.len());
-        for count in 1..=self.counts() {
-            for give in resources() {
-                let least = resources()
-                    .filter_map(|take| self.resource_lot(count, give, take))
-                    .map(|lot| lot.give.max(1))
-                    .min();
-                cheapest.push(least);
+            self.lots[trader.index()] = lots;
+            let mut cheapest = Vec::with_capacity(self.rows.len() * width);
+            for count in 1..=self.counts() {
+                for give in resources() {
+                    let least = resources()
+                        .filter_map(|take| self.trader_lot(trader, count, give, take))
+                        .map(|lot| lot.give.max(1))
+                        .min();
+                    cheapest.push(least);
+                }
             }
+            self.worst[trader.index()] = (0..width)
+                .map(|give| {
+                    (cheapest.iter().skip(give).step_by(width))
+                        .try_fold(0, |most: u32, least| least.map(|least| most.max(least)))
+                })
+                .collect();
+            self.cheapest[trader.index()] = cheapest;
         }
-        let width = self.values.len();
-        self.worst = (0..width)
-            .map(|give| {
-                (cheapest.iter().skip(give).step_by(width))
-                    .try_fold(0, |most: u32, least| least.map(|least| most.max(least)))
-            })
-            .collect();
-        self.cheapest = cheapest;
     }
 
     /// The resource a creature's and an artifact's cost is read in for the market (E08 T133b,
@@ -186,20 +255,36 @@ impl MarketParams {
     /// (E09 T58a2: the legal listing's test of a town's window, `h3_game`'s, without a lot's
     /// arithmetic): the least [`Self::resource_lot`]'s `give` (at least 1) over every other
     /// resource the parameters value; none outside the counts, for a resource they do not value,
-    /// or with no other resource.
+    /// or with no other resource. The human's [`Self::trader_cheapest_lot`].
     pub fn cheapest_lot(&self, count: u8, give: ResourceId) -> Option<u32> {
+        self.trader_cheapest_lot(Trader::Human, count, give)
+    }
+
+    /// [`Self::cheapest_lot`] of `trader`'s lots (E09 T89b2: [`Self::computer_lot`]'s for the
+    /// computer).
+    pub fn trader_cheapest_lot(&self, trader: Trader, count: u8, give: ResourceId) -> Option<u32> {
         let row = usize::from(count).checked_sub(1)?;
-        (give.index() < self.values.len())
-            .then(|| self.cheapest.get(row * self.values.len() + give.index()))
+        let width = self.values.len();
+        (give.index() < width)
+            .then(|| self.cheapest[trader.index()].get(row * width + give.index()))
             .flatten()
             .copied()
             .flatten()
     }
 
     /// The most of [`Self::cheapest_lot`] of `give` over every count (E09 T58a2): a treasury
-    /// holding it pays a lot of `give` at any count; none where a count has none.
+    /// holding it pays a lot of `give` at any count; none where a count has none. The human's
+    /// [`Self::trader_cheapest_at_every_count`].
     pub fn cheapest_at_every_count(&self, give: ResourceId) -> Option<u32> {
-        self.worst.get(give.index()).copied().flatten()
+        self.trader_cheapest_at_every_count(Trader::Human, give)
+    }
+
+    /// [`Self::cheapest_at_every_count`] of `trader`'s lots (E09 T89b2).
+    pub fn trader_cheapest_at_every_count(&self, trader: Trader, give: ResourceId) -> Option<u32> {
+        self.worst[trader.index()]
+            .get(give.index())
+            .copied()
+            .flatten()
     }
 
     /// The value of `resource` in a trade and a creature sale, if the parameters value it.
@@ -231,6 +316,31 @@ impl MarketParams {
     /// or a lot past `u32`.
     // rule: ADV-MKT-002
     pub fn resource_lot(&self, count: u8, give: ResourceId, take: ResourceId) -> Option<Lot> {
+        self.trader_lot(Trader::Human, count, give, take)
+    }
+
+    /// The original computer's lot of a trade of `give` for `take` at `count` Marketplaces
+    /// (TWN-MKT-006, `TWN-QUIRK-38`; `market_trade_factor` 0x5ECD20, from `ai_market_trades`
+    /// 0x42AC20; survey `E09-last-rules.md` §4.1): f = v(take) / (v(give) × R) at 53 bits (both
+    /// values exact, R the resources' binary32 factor widened, no store to binary32); f ≥ 1 gives
+    /// trunc(f + fl64(0.999)) of `give` for one `take`, else one `give` for trunc(1 / f) of
+    /// `take`, whose gain [`Trader::gain`] gives. Never better than [`Self::resource_lot`]: in the
+    /// base pack 98 of its 420 cells are worse (a gem for 4 crystal at five, the human's 3; 174
+    /// gold for a gem at six, the human's 175). None as [`Self::resource_lot`].
+    // rule: TWN-MKT-006
+    pub fn computer_lot(&self, count: u8, give: ResourceId, take: ResourceId) -> Option<Lot> {
+        self.trader_lot(Trader::Computer, count, give, take)
+    }
+
+    /// `trader`'s lot ([`Self::resource_lot`], [`Self::computer_lot`]), read from the table the
+    /// build computed (`derive_lots`).
+    pub fn trader_lot(
+        &self,
+        trader: Trader,
+        count: u8,
+        give: ResourceId,
+        take: ResourceId,
+    ) -> Option<Lot> {
         // E09 T58a2: read from the table the build computed (`derive_lots`).
         let width = self.values.len();
         let row = usize::from(count).checked_sub(1)?;
@@ -238,7 +348,30 @@ impl MarketParams {
             return None;
         }
         let at = (row * width + give.index()) * width + take.index();
-        self.lots.get(at).copied().flatten()
+        self.lots[trader.index()].get(at).copied().flatten()
+    }
+
+    /// Every lot of a trade of `trader` at `count` Marketplaces with its given and its wanted,
+    /// the given then the wanted in the core's order, a resource for itself and a pair without a
+    /// lot left out (E09 T89b2: the view's and the listing's trades, ADV-MKT-008, read from the
+    /// count's row of the table the build computed); none outside the counts.
+    pub fn trader_lots(
+        &self,
+        trader: Trader,
+        count: u8,
+    ) -> impl Iterator<Item = (ResourceId, ResourceId, Lot)> + '_ {
+        let width = self.values.len();
+        let cells = width * width;
+        let row = usize::from(count).checked_sub(1);
+        let lots = &self.lots[trader.index()];
+        let table = row.and_then(|row| lots.get(row * cells..(row + 1) * cells));
+        let pairs = (0..width).flat_map(move |give| (0..width).map(move |take| (give, take)));
+        pairs
+            .zip(table.unwrap_or_default())
+            .filter_map(|((give, take), lot)| {
+                let pair = ResourceId::from_index(give).zip(ResourceId::from_index(take));
+                lot.zip(pair).map(|(lot, (give, take))| (give, take, lot))
+            })
     }
 
     /// The lot of a creature of cost `cost` (in [`Self::cost`]'s resource) sold for `take` at `count` Marketplaces (screen 4,
@@ -269,6 +402,47 @@ impl MarketParams {
         match u32::try_from(half_up(quotient)) {
             Ok(0) | Err(_) => None,
             Ok(price) => Some(price),
+        }
+    }
+
+    /// The original computer's price in `pay` of an artifact of cost `cost` (in [`Self::cost`]'s
+    /// resource) at `count` Marketplaces (TWN-MKT-006, `TWN-QUIRK-38`; `ai_artifact_market_price`
+    /// 0x524550, survey `E09-last-rules.md` §4.1): p = trunc(f32(cost) / A) at 53 bits (A the
+    /// artifacts' binary32 factor), p in the cost resource, trunc(2p / v(pay)) in another with
+    /// the trades' values (`resource_value` 0x5ECD10, not the purchase's table). The same as
+    /// [`Self::artifact_price`] or one unit less, never more (61.0 % of the costs 50 to 20 000 by
+    /// 50 at the ten counts in the seven resources; 5 × cost − 1 gold at one Marketplace). None
+    /// as [`Self::artifact_price`], and for a price of 0 (T-48: the original's computer would
+    /// take the artifact for nothing; fixed by construction).
+    // rule: TWN-MKT-006
+    pub fn computer_artifact_price(&self, count: u8, cost: u32, pay: ResourceId) -> Option<u32> {
+        let row = self.row(count)?;
+        let wanted = value(&self.values, pay)?;
+        // `row.artifacts` is above 0 (`new` refuses a factor of 0).
+        let p = stored(cost).over(row.artifacts).map_or(0, X87::trunc);
+        let price = if pay == self.cost {
+            p
+        } else {
+            // `wanted` is above 0 (`new` refuses a value of 0).
+            p.saturating_mul(2) / u64::from(wanted)
+        };
+        match u32::try_from(price) {
+            Ok(0) | Err(_) => None,
+            Ok(price) => Some(price),
+        }
+    }
+
+    /// `trader`'s price ([`Self::artifact_price`], [`Self::computer_artifact_price`]).
+    pub fn trader_artifact_price(
+        &self,
+        trader: Trader,
+        count: u8,
+        cost: u32,
+        pay: ResourceId,
+    ) -> Option<u32> {
+        match trader {
+            Trader::Human => self.artifact_price(count, cost, pay),
+            Trader::Computer => self.computer_artifact_price(count, cost, pay),
         }
     }
 
@@ -360,6 +534,34 @@ fn lot(a: X87, wanted: u32) -> Option<Lot> {
         (Ok(give), Ok(take)) => Some(Lot { give, take }),
         _ => None,
     }
+}
+
+/// The original computer's lot for a given of value `given` against one wanted of value `wanted`
+/// at the resources' factor `rate` (`market_trade_factor` 0x5ECD20): f = wanted / (given × rate),
+/// each operation at 53 bits and f held scaled by `2^SCALE` (the same rounding); f ≥ 1 gives
+/// trunc(f + fl64(0.999)) given for one, else one given for trunc(1 / f) at 53 bits. None when the
+/// lot passes `u32`.
+fn computer_lot(given: u16, wanted: u32, rate: X87) -> Option<Lot> {
+    let unit = X87::int(1 << SCALE);
+    // `given × rate` is above 0 (`new` refuses a value or a factor of 0), at least 0.01, so the
+    // scaled f is at least 2^-10 · 2^SCALE for any value, and the lots below stay in `u32` (at
+    // most 6 553 500 given or 42 948 222 wanted for `u16` values and factors).
+    let product = X87::int(u64::from(given)).times(rate);
+    let scaled = X87::int(u64::from(wanted) << SCALE)
+        .over(product)
+        .unwrap_or(X87::ZERO);
+    let (give, take) = if scaled >= unit {
+        // f itself, exact (a value of at least 1 with 53 bits times a power of two).
+        let almost = X87::ratio(999, 1000, DOUBLE_BITS).unwrap_or(X87::ZERO);
+        (scaled.times(UNSCALE).plus(almost).trunc(), 1)
+    } else {
+        (1, unit.over(scaled).map_or(u64::MAX, X87::trunc))
+    };
+    let take = u32::try_from(take).ok();
+    u32::try_from(give)
+        .ok()
+        .zip(take)
+        .map(|(give, take)| Lot { give, take })
 }
 
 #[cfg(test)]

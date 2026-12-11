@@ -982,3 +982,19 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   0x1000, not 0x20).
 - **Tests:** one in `timeline/tests/waiting.rs`, one in `tests/hero.rs`; two `HeroAsked` literals
   in `timeline/tests/notices.rs`. The client workspace's `check.sh`.
+
+### M8 T5b2c3b — the town screen on another player's turn (2026-12-11)
+
+- **The cut:** kept whole by the user at its start (the agent offered two parts: the screen and
+  its garrison, then the buildings' windows). The original data staged at the session's start.
+- **Read for it:** `town_garrison_click`'s six tests of the turn (0x5D4DBA, 0x5D4E69, 0x5D4F43,
+  0x5D4FC5, 0x5D4FF1, 0x5D5032) all jump to 0x5D5112: no click's end; `hall_dialog_fill`'s paid
+  set by `current_player` (0x46175D): MCL-Q105.
+- **Built** (the map client only; design §8.27): `Loop::wait_click` and `wait_town_slot` ask the
+  town screen (`TownAsked::waiting`); the window sends no `Open` then and closes with no `after`,
+  `select` or level-ups; `Screen::wait` (the garrison's moves, Space, the Marketplace, Build, the
+  book's offer, Buy, the Transformer's controls), `creature::Open::wait`, `played::hire` and
+  `recruit::open_waiting` (a hire read-only from the view), `Recruit::open_waiting` (its close its
+  own). `MCL-STUB-35` lifted.
+- **Tests:** eight new and one extended (design §8.27); a `TownAsked` literal in `timeline/tests/notices.rs`. The
+  client workspace's `check.sh`.

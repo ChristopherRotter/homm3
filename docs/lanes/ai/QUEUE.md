@@ -35,6 +35,20 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
 
 ## Inbox
 
+- 2026-12-11 (the town lane, E09 T89b2, `town/e09-t89b2`, `cross-lane` with the user's consent;
+  **built in your files, for your review; one pointer owed**): TWN-MKT-006 (`TWN-QUIRK-38`,
+  under your AI-QUIRK-1's flag): at a town's window a player not human trades at the original
+  computer's own lot (`MarketParams::computer_lot`), gains its gain (`h3_adventure::Trader::gain`:
+  a sale for gold at n = 75 or 150 one short at times, T-47) and buys at the merchants for its
+  own price (`computer_artifact_price`); `h3_game::town::market::trader` picks the window's
+  `Trader`. Switched in your files in the same pull request: CPU-TRD-004 (`trades` takes the
+  trader; the surplus' lots `surplus_lots`, T-47's trunc(trunc(surplus / f) × f), and the gain),
+  CPU-TWN-023 (`visit::price` and `Stock` carry the trader; a Black Market's window stays the
+  human's), `POLICY_VERSION` 27, `computer.toml`. Yours: AI-QUIRK-1's entry the pointer to
+  `TWN-QUIRK-38` (owed since T89b1); CPU-OBJ-011's `objects/visits.rs` `market_price` (a Black
+  Market's value) computes the computer's price itself and could read
+  `MarketParams::computer_artifact_price` if the adventure lane gives the Black Market the
+  computer's window; the hire's trades (`AI-STUB-38`) as decision 325 told.
 - 2026-12-10 (the adventure lane, E12 T19, `adventure/e12-t19`; **for information**): map import
   **v39** types the shipped maps' 265 Seer's Huts and 114 Quest Guards (and the generated Seers), so
   your computer values and answers them there (T18's CPU-OBJ-014, -015, CPU-ANS-005) and the

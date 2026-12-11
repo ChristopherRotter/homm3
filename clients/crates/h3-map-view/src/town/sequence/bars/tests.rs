@@ -372,6 +372,53 @@ fn space_asks_the_swap_with_both_heroes() {
 }
 
 #[test]
+fn on_another_players_turn_the_moves_ask_nothing_and_change_nothing() {
+    // E24 M8 T5b2c3b (design-m8 §8.25; `town_garrison_click` 0x5D4DBA and its kin): the selects
+    // and the creature dialog's view as ever; the stacks' moves, the split and the heroes' moves
+    // (Space's too) ask nothing and leave the selection as it was (no click's end).
+    let (p, b, t) = (panel(), bar(), texts());
+    let bars = (side("Valeska", &GARRISON), side("Ryland", &VISITOR));
+    let mut screen = heroes(bars, Vec::new(), (&p, &b, &t));
+    screen.wait();
+    play(&mut screen, 300, Input::Click(slot(Bar::Upper, 0)));
+    let griffins = (Bar::Upper, 0);
+    assert_eq!(screen.selected, Some(griffins));
+    for target in [slot(Bar::Upper, 1), slot(Bar::Lower, 0)] {
+        assert_eq!(screen.ask(Input::Click(target)), None);
+    }
+    play(&mut screen, 400, Input::Click(slot(Bar::Upper, 1)));
+    play(&mut screen, 410, Input::Click(slot(Bar::Lower, 0)));
+    assert_eq!((screen.taken(), screen.selected), (0, Some(griffins)));
+    assert_eq!(
+        screen.ask(Input::Click(slot(Bar::Upper, 0))),
+        Some(Ask::View {
+            at: griffins,
+            dismiss: true
+        })
+    );
+    // Split's mode on; its split nothing, the mode kept.
+    play(&mut screen, 500, Input::Click([768, 397]));
+    assert!(screen.split);
+    assert_eq!(screen.ask(Input::Click(slot(Bar::Upper, 1))), None);
+    play(&mut screen, 510, Input::Click(slot(Bar::Upper, 1)));
+    assert!(screen.split && screen.window().is_none());
+    // A portrait's select as ever; the heroes' swap nothing, by a click or by Space.
+    let mut screen = heroes(bars, Vec::new(), (&p, &b, &t));
+    screen.wait();
+    play(&mut screen, 290, Input::Pointer(LOWER));
+    assert_eq!(screen.ask(Input::Click(LOWER)), None);
+    play(&mut screen, 300, Input::Click(LOWER));
+    assert_eq!(screen.portrait, Some(Bar::Lower));
+    play(&mut screen, 320, Input::Pointer(UPPER));
+    assert_eq!(screen.ask(Input::Click(UPPER)), None);
+    play(&mut screen, 400, Input::Click(UPPER));
+    assert_eq!((screen.taken(), screen.portrait), (0, Some(Bar::Lower)));
+    assert_eq!(screen.ask(Input::KeyUp(Key::Space)), None);
+    play(&mut screen, 500, Input::KeyUp(Key::Space));
+    assert_eq!(screen.taken(), 0);
+}
+
+#[test]
 fn a_window_holds_the_screen_until_its_host_closes_it() {
     let (p, b, t) = (panel(), bar(), texts());
     let moved = [[-1, 0], [-1, 0], [-1, 0], [6, 2], [-1, 0], [-1, 0], [-1, 0]];
