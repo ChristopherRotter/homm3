@@ -440,6 +440,13 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   (`HeroAsked::waiting`, `TownAsked::waiting`), since the window opens it later, when the turn may
   have changed; and it sends no command (a server refuses one off its player's turn: the town
   screen's `Open`, a hire's `Recruit`, whose dialog is then laid out from the view, `played::hire`).
+- **A window hosted on another player's turn reads the session in its own pass** (E24 M8
+  T5b2c3c, design-m8 §8.28): `dialogs::host` never reads the session (the dialog holds it). A
+  window that can open on such a turn asks `Session::kept` in its `tick` and closes itself on a
+  kept message (the hero screen, the town screen, play's `Watched` for the host's dialogs); a
+  window added over the town screen must be dropped by `town_play::Hosted::cancel` and, the
+  model's own, by `Screen::cancel`, or the close's fade out shows it. `kept` changes nothing but
+  the frames read: the main loop's `waited` still tells the turn after the close.
 - **A hot seat's record start holds only the heroes in sight** (M5 T6c): play counts a hot seat's
   humans from the situation's hero owners too, and the record player takes a hot seat's start,
   turns and computer walks from the recording when its live part hands the seat over

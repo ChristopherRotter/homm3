@@ -210,6 +210,10 @@ pub struct Hosted {
     /// (E27 M5 T7: a run again from before the close keeps the map still from the ask to it):
     /// [`Closing`] ([`crate::timeline::Loop::close_dialog`]).
     pub closes: Vec<(u32, Closing)>,
+    /// The milliseconds at which a server's session kept a message on another player's turn while
+    /// a box the viewer opened showed (E24 M8 T5b2c3c, design-m8 §8.28; MCL-Q104 (b)): the box
+    /// open then closes there with its cancel ([`crate::timeline::Loop::keep`]).
+    pub kept: Vec<u32>,
 }
 
 /// A hosted dialog's close as the host tells it (E27 M5 T2b1, CLT-Q182 (b); since E27 M5 T7,

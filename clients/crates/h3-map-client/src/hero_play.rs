@@ -444,10 +444,23 @@ impl<'a> HeroScreen<'a> {
         Ok(())
     }
 
-    /// The host's pass at `now` through the session `s`: the spell book's facts asked again while
-    /// they have not come (a server's); the session's error closes the screen (told).
-    pub(crate) fn tick(&mut self, s: &mut dyn Session, _now: u64) {
-        if self.closed || !self.book_asked {
+    /// The host's pass at `now` through the session `s`: on another player's turn the session read
+    /// on, a message it kept closing the screen and whatever is over it with their cancel (E24 M8
+    /// T5b2c3c, design-m8 §8.28; MCL-Q104 (b): no command is open then, every change disabled);
+    /// the spell book's facts asked again while they have not come (a server's); the session's
+    /// error closes the screen (told).
+    pub(crate) fn tick(&mut self, s: &mut dyn Session, now: u64) {
+        if self.closed {
+            return;
+        }
+        if self.fixed.waiting {
+            match s.kept(now) {
+                Ok(None) => {}
+                Ok(Some(kept)) => return self.failed(s, kept.told()),
+                Err(why) => return self.failed(s, &why),
+            }
+        }
+        if !self.book_asked {
             return;
         }
         if let Err(why) = self.ask_book(s) {
@@ -460,7 +473,8 @@ impl<'a> HeroScreen<'a> {
         self.book_asked
     }
 
-    /// Closed by the session's error `why` (told): the memories kept by the session.
+    /// Closed by the session's error or the message it kept, `why` (told): the memories kept by
+    /// the session.
     fn failed(&mut self, s: &mut dyn Session, why: &str) {
         s.remember(self.open.combinations().clone());
         s.keep_book(self.open.book_memory());

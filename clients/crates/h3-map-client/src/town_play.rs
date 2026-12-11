@@ -1459,6 +1459,31 @@ impl<'f, 's> Hosted<'f, 's> {
         }
     }
 
+    /// Ended at the model's `t` with its cancel, `why` (told), for a message the session kept on
+    /// another player's turn or its error (E24 M8 T5b2c3c, design-m8 §8.28): the windows over it
+    /// gone (no command is open then: every change disabled, E24 M8 T5b2c3b), the model's end as
+    /// Exit's ([`Screen::cancel`]), the town without them composed again for the fade out.
+    fn cancel(&mut self, t: u32, why: &str) {
+        if let Err(e) = self.screen.play(&[], t) {
+            self.lines.push(e.to_string());
+        }
+        self.over = None;
+        self.pending = None;
+        self.hire = None;
+        self.pending_hire = None;
+        self.held = None;
+        self.press = None;
+        self.asked = None;
+        self.bar_after_box = None;
+        self.last = None;
+        self.screen.cancel();
+        self.lines.push(format!(
+            "at {} ms: {why}: the screen ends",
+            self.screen.now()
+        ));
+        self.read();
+    }
+
     /// The model's lines read since the last time: the music asked for kept, its close kept.
     fn read(&mut self) {
         for (_, kind, value) in &self.screen.lines()[self.read..] {
@@ -2096,6 +2121,44 @@ impl<'f, 's> Hosted<'f, 's> {
 
     /// The fade the host's frame takes at the model's `t`: the map's at the opening, the town's at
     /// the closing; none else.
+    /// The screen as it shows now, composed (the last composed kept for the closing's fade): the
+    /// hall over it (E24 M7 T4d1), the fort's window or the guild (T5d1), else the town screen,
+    /// with the window over it (the creature or split dialog, or a hire: E24 M7 T5d2).
+    ///
+    /// # Errors
+    /// A part does not load.
+    fn compose_shown(&mut self) -> Result<Pixels, String> {
+        let shown = &self.facts.towns[self.shown()];
+        let towns = &self.facts.towns;
+        let quick = |place: usize| towns.get(place).map(|t| t.quick.clone());
+        let mut kept = self.last.take();
+        let window = match (&self.over, self.hire.as_mut()) {
+            (Some(over), _) => over.draws(&self.kit.layout.player_palette),
+            (None, Some(hire)) => hire.draws(),
+            (None, None) => Vec::new(),
+        };
+        let kingdom = &self.facts.kingdom;
+        let pixels = match self.kit.compose_hall(&self.screen, kingdom, &mut kept)? {
+            Some(pixels) => pixels,
+            None => {
+                match self
+                    .kit
+                    .compose_window(&self.screen, (shown, kingdom, &window), &mut kept)?
+                {
+                    Some(pixels) => pixels,
+                    None => self.kit.compose(
+                        &self.screen,
+                        (shown, &quick),
+                        (&self.facts.bar, &window),
+                        &mut kept,
+                    )?,
+                }
+            }
+        };
+        self.last = kept;
+        Ok(pixels)
+    }
+
     fn fade(&self, t: u32) -> Option<u8> {
         if let Some(end) = self.end {
             return Some(match t.saturating_sub(end) {
@@ -2262,6 +2325,15 @@ impl Dialog for Hosted<'_, '_> {
     fn tick(&mut self, now: u64) {
         let t = self.ms(now);
         self.play(t, None, now);
+        // On another player's turn the session read on (E24 M8 T5b2c3c, design-m8 §8.28;
+        // MCL-Q104 (b)): a message it kept, or its error, ends the screen with its cancel.
+        if self.fixed.waiting && self.end.is_none() {
+            match self.s.kept(now) {
+                Ok(None) => {}
+                Ok(Some(kept)) => self.cancel(t, kept.told()),
+                Err(why) => self.cancel(t, &why),
+            }
+        }
         if self.end.is_some_and(|end| t >= end + CLOSE_END) {
             self.closed = true;
         }
@@ -2287,8 +2359,12 @@ impl Dialog for Hosted<'_, '_> {
                     h3_view::shell::start::faded(&from, screen, shift);
                 }
             }
-            // The town faded out.
+            // The town faded out; after a cancel (E24 M8 T5b2c3c) composed again first, without
+            // the windows over it.
             (Some(_), Some(shift)) => {
+                if self.last.is_none() {
+                    self.compose_shown()?;
+                }
                 if let Some(last) = &self.last {
                     *screen = last.clone();
                     if shift > 0 {
@@ -2296,39 +2372,7 @@ impl Dialog for Hosted<'_, '_> {
                     }
                 }
             }
-            (_, None) => {
-                let shown = &self.facts.towns[self.shown()];
-                let towns = &self.facts.towns;
-                let quick = |place: usize| towns.get(place).map(|t| t.quick.clone());
-                let mut kept = self.last.take();
-                // The window over it: the creature or split dialog, or a hire (E24 M7 T5d2).
-                let window = match (&self.over, self.hire.as_mut()) {
-                    (Some(over), _) => over.draws(&self.kit.layout.player_palette),
-                    (None, Some(hire)) => hire.draws(),
-                    (None, None) => Vec::new(),
-                };
-                // The hall over the screen (E24 M7 T4d1), the fort's window or the guild (T5d1),
-                // else the town screen.
-                let kingdom = &self.facts.kingdom;
-                let pixels = match self.kit.compose_hall(&self.screen, kingdom, &mut kept)? {
-                    Some(pixels) => pixels,
-                    None => match self.kit.compose_window(
-                        &self.screen,
-                        (shown, kingdom, &window),
-                        &mut kept,
-                    )? {
-                        Some(pixels) => pixels,
-                        None => self.kit.compose(
-                            &self.screen,
-                            (shown, &quick),
-                            (&self.facts.bar, &window),
-                            &mut kept,
-                        )?,
-                    },
-                };
-                self.last = kept;
-                *screen = pixels;
-            }
+            (_, None) => *screen = self.compose_shown()?,
         }
         self.drawn = Some((t, fade.unwrap_or(0)));
         Ok(())
