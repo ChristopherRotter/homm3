@@ -601,6 +601,15 @@ fn a_town_event_s_box_shows_the_lists_drawn_under_it() {
         first[3].max(second[3]),
     ];
     assert_eq!(s.drawn.cover.and_then(|c| c.shown), Some(joined));
+    // A box without a shadow shows nothing more.
+    let (mut start, ..) = seated("seat-hand-over");
+    let mut plain = (*laid("An event.", Style::Ok)).clone();
+    plain.dialog.shadow = None;
+    if let Some(cover) = &mut start.turns[0].cover {
+        cover.events = vec![(Arc::new(plain), [0; 7])];
+    }
+    let l = seat_run_to(&start, "seat-hand-over", 4660);
+    assert_eq!(l.state(4660).drawn.cover.and_then(|c| c.shown), None);
 }
 
 /// The game's first turn made of `start`'s live part, its timed events `events`, without the

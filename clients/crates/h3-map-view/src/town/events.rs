@@ -255,13 +255,11 @@ impl EventTowns {
                     if town.engine.built().contains(id) {
                         continue;
                     }
-                    if let Some(after) = h3_towns::built_with(&town.engine, part, id) {
-                        let (faction, forbidden) = (town.engine.faction(), town.engine.forbidden());
-                        town.engine = h3_towns::Town::new(faction, after, forbidden);
-                    }
-                    if let Some(original) = record.building(id).and_then(|b| b.original_id) {
-                        built.push((original, (start.visits)(town.object, original)));
-                    }
+                    let engine = &town.engine;
+                    let after = h3_towns::built_with(engine, part, id).unwrap_or(engine.built());
+                    town.engine = h3_towns::Town::new(engine.faction(), after, engine.forbidden());
+                    let original = record.building(id).and_then(|b| b.original_id);
+                    built.extend(original.map(|o| (o, (start.visits)(town.object, o))));
                 }
                 let hall = |b: u8| super::hall::name(town.faction, b, texts);
                 let boxes = buildings((&name, town.faction), &built, &hall, texts);
@@ -304,8 +302,7 @@ impl EventTown {
         built.ok().map(|built| Self {
             object,
             order,
-            // A faction the import gave or the original drew: one of the original's.
-            faction: faction_code(rules, faction).unwrap_or_default(),
+            faction: faction_code(rules, faction),
             engine: built.town,
             events: (body.events.iter())
                 .map(|e| e.event.clone())
@@ -356,12 +353,13 @@ fn faction_id(rules: &GameRuleset, code: u8) -> Option<FactionId> {
     rules.core().faction_by_key(key)
 }
 
-/// The original's town code of `faction` in `rules`.
-fn faction_code(rules: &GameRuleset, faction: FactionId) -> Option<u8> {
-    let at = FACTION_KEYS
-        .iter()
-        .position(|key| rules.core().faction_by_key(key) == Some(faction))?;
-    u8::try_from(at).ok()
+/// The original's town code of `faction` in `rules` (a faction the import gave or the original
+/// drew: one of the original's; 0 for another).
+fn faction_code(rules: &GameRuleset, faction: FactionId) -> u8 {
+    (0u8..)
+        .zip(FACTION_KEYS)
+        .find(|(_, key)| rules.core().faction_by_key(key) == Some(faction))
+        .map_or(0, |(code, _)| code)
 }
 
 /// `items` joined by ", ", " and " before the last (`town_event_buildings_message` 0x5C0220,
