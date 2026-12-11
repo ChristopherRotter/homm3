@@ -52,7 +52,7 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T6c3a's (`map-client/e24-m7-t6c3a`, the map client, its view and the
+- **Open pull requests:** T6c3a's **#1640** (`map-client/e24-m7-t6c3a`, the map client, its view and the
   harness's data, not cross-lane); watch it until it merges. T6c1 and T6c2's #1636 merged.
 - **The town events' sequences** (since T6c2): `h3map.py frames --only <id> --no-check` of
   `seat-town-event`, `-many`, `-start` and `turn-town-visit` (about eight minutes each under Wine,
@@ -106,7 +106,7 @@ lane HANDOFF's (three sessions).
   engine's build of the towns, `town::events`, `finds::picture`'s 22 to 30); found the lists a box
   over the cover shows (`Covered::shown`, `Draw::Within`) and the first day's boxes after the
   start (`Told::Started`); the hot seat's three exact, `drawn = false` dropped. `MCL-STUB-204`
-  for T6c3b. Tests, `drawn`, `check.sh`, the scoped verify; the PR.
+  for T6c3b. Tests, `drawn`, `check.sh`, the scoped verify; #1640.
 
 - **2026-12-10, M7 T6c1 and T6c2** (T6c written in full, offered cut T6c1 + T6c2 and taken; the
   originals staged from the user's machine at the start). #1626 found merged. **T6c1 done**
