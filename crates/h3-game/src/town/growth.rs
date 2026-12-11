@@ -137,12 +137,12 @@ fn owner_and_record<'r>(
     let player = adventure
         .map()
         .town_object(town)
-        .and_then(|index| adventure.owner(index))?;
+        .and_then(|index| adventure.owner(index));
     let record = state
         .towns()
         .get(town)
-        .and_then(|t| rules.towns().town(t.faction()))?;
-    Some((player, record))
+        .and_then(|t| rules.towns().town(t.faction()));
+    player.zip(record)
 }
 
 /// An owned town's growth inputs (TWN-GRO-001; design §41): its `owner`'s share (over its heroes
