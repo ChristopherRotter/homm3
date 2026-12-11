@@ -17,9 +17,11 @@
 //! Since E31 T4b the two heroes' exchange at a meeting (`ai_heroes_artifact_exchange` 0x433FE0
 //! from `ai_meeting` 0x525DC0, [`exchanged`], CPU-ART-014): both heroes copied, the giver's part
 //! of `ai_artifact_offer` 0x433E20 with them; the moves between the two heroes are the human's in
-//! the meeting's screen (HER-ART-005: a move onto an occupied position swaps). Not here: the town
-//! visit's exchange (`AI-STUB-36`: the human's town screen moves no artifact between its two
-//! heroes, an asymmetry, AI-Q50); the arrangement after the other gains (`AI-STUB-37`).
+//! the meeting's screen (HER-ART-005: a move onto an occupied position swaps). Since E31 T6a the
+//! town visit's exchange between the visitor and the garrison hero too (`super::visit`'s, both
+//! ways, CPU-TWN-026: the engine's rule for a player not human, TWN-ROW-006, AI-Q50): the garrison
+//! hero copied from the town's garrison. Not here: the arrangement after the other gains
+//! (`AI-STUB-37`).
 
 #[cfg(test)]
 mod tests;
@@ -433,14 +435,18 @@ pub(super) fn received(
 /// with what the receiver gave back); refused, put back at the giver's first position that places
 /// it (`hero_equip_artifact` with −1: an earlier empty one of its slot moves it there); then the
 /// giver's backpack from its last place down, each offered with no giver part and a bar of 0, out
-/// of the backpack when taken. None for a hero not on the map.
+/// of the backpack when taken. A hero is the map's or a town's garrison hero (the town visit's
+/// exchange, CPU-TWN-026); none for any other.
 // rule: CPU-ART-014
 pub(super) fn exchanged(ctx: &Ctx<'_>, (giver, receiver): (HeroId, HeroId)) -> Vec<Step> {
     let (state, rules, player) = (ctx.state, ctx.rules, ctx.player);
     let record: &Record = ctx.record;
     let core = rules.core();
     let copy = |id| {
-        let found = state.adventure().hero(id).zip(state.hero(id));
+        let adventure = state.adventure();
+        let on_map = adventure.hero(id);
+        let held = || adventure.garrisoned(id).map(|(_, on)| on);
+        let found = on_map.or_else(held).zip(state.hero(id));
         found.map(|(on_map, details)| Arranged {
             id,
             on_map,

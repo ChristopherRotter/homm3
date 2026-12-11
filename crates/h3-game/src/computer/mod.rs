@@ -161,11 +161,15 @@ fn slips(rules: &GameRuleset) -> bool {
 /// priced as the engine moves it, from the original's points, not as the search priced it (a step
 /// not paid ends the walk with the points 0, the original's last step tested at each node on the
 /// live points; CPU-WLK-003); v24 (T5h): the visitor's Grail builds the town's Grail building at
-/// the visit's start (CPU-TWN-025, AI-STUB-32 lifted); v25 (E09 T89b2, the town lane's,
-/// `cross-lane`): with AI-QUIRK-1 the trades plan at the original computer's own lot and gain and
-/// the merchants' purchases at its own price, as a town's window now gives them (CPU-TRD-004,
-/// CPU-TWN-023; TWN-MKT-006, `TWN-QUIRK-38`); without it as before.
-pub const POLICY_VERSION: u32 = 25;
+/// the visit's start (CPU-TWN-025, AI-STUB-32 lifted); v25 (T6a): the attacker's split reads a
+/// siege's visitor's army after the garrison's merge (CPU-ANS-012, TWN-SIE-002, AI-STUB-40
+/// lifted), and above Easy a visit of an own town with a garrison hero exchanges the two heroes'
+/// artifacts both ways where the engine admits it (CPU-TWN-026, TWN-ROW-006, AI-STUB-36 lifted);
+/// v26 (E09 T89b2, the town lane's, `cross-lane`): with AI-QUIRK-1 the trades plan at the
+/// original computer's own lot and gain and the merchants' purchases at its own price, as a
+/// town's window now gives them (CPU-TRD-004, CPU-TWN-023; TWN-MKT-006, `TWN-QUIRK-38`); without
+/// it as before.
+pub const POLICY_VERSION: u32 = 26;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream

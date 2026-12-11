@@ -67,11 +67,12 @@ use h3_game::{
 use h3_map_view::engine::{self, GameRecord, Leveled, Live};
 use h3_map_view::hero::Held;
 use h3_protocol::wire::game::{
-    AdventureCommand, Answer, ArmyStack, Decision, GameAnswer, GameCommand, GameEvent,
+    AdventureCommand, Answer, ArmyStack, BookSpell, Decision, GameAnswer, GameCommand, GameEvent,
     GameObservation, GameQuery, HeroFacts, Moves, Pos as WirePos, TownCommand, TownOffer,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, Window};
+use h3_ui::book::Memory as BookMemory;
 
 use crate::files;
 use crate::held::Read;
@@ -592,6 +593,10 @@ struct Kept {
     /// The host's settings as last read (E27 M5 T1b: at play's start and after each dialog);
     /// none without the host's dialogs.
     settings: Option<Settings>,
+    /// The spell book's memory as the last book on the map left it (E24 M6 T5c2, design-m6
+    /// §6.22: one per play session, every view's and player's, as the original's one global);
+    /// none before the first book.
+    book: Option<BookMemory>,
 }
 
 impl Kept {
@@ -883,6 +888,24 @@ where
             Some(GameAnswer::TownOffer { offer, .. }) => offer,
             _ => None,
         }))
+    }
+
+    fn book(&mut self, hero: u16) -> Result<Option<Option<Vec<BookSpell>>>, String> {
+        // E24 M6 T5c2: the hero's book, the engine's; asked without waiting as the hall's offer.
+        let asked = self.hot.ask(self.player, GameQuery::Book { hero })?;
+        Ok(asked.map(|answer| match answer {
+            Some(GameAnswer::Book { spells, .. }) => spells,
+            _ => None,
+        }))
+    }
+
+    fn book_memory(&self) -> Option<BookMemory> {
+        // stub: MCL-STUB-108 (the map's memory apart from the battles' book's)
+        self.kept.book
+    }
+
+    fn keep_book(&mut self, memory: BookMemory) {
+        self.kept.book = Some(memory);
     }
 
     fn last_events(&self) -> Vec<GameEvent> {
@@ -2300,6 +2323,17 @@ pub(crate) mod tests {
             std::thread::sleep(std::time::Duration::from_millis(10));
         }
         assert_eq!(offered, Some(None));
+        // The hero's spell book (E24 M6 T5c2) likewise.
+        assert_eq!(viewed.book(hero).unwrap(), None);
+        let mut book = None;
+        for _ in 0..500 {
+            book = viewed.book(hero).unwrap();
+            if book.is_some() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert!(matches!(book, Some(Some(_))), "{book:?}");
         // End Turn: Blue's turn runs, the view waits (its turn passed by design).
         assert_eq!(viewed.end_turn(1_000).unwrap(), Ended::Waits);
         assert!(viewed.tick(1_100).unwrap());
@@ -2439,6 +2473,198 @@ pub(crate) mod tests {
         assert!(viewed.hot.seat(blue).unwrap().legal.is_some());
         assert!(viewed.tick(1_300).unwrap());
         assert_eq!(viewed.end_turn(1_400).unwrap(), Ended::Waits);
+    }
+
+    /// `clients/map/book/book-caster.toml` (E24 M6 T5c1): Red's Wizard with a book of six
+    /// adventure and sixteen combat spells and 20 spell points, Blue's hero far off.
+    const BOOK_CASTER: &str = include_str!("../../../map/book/book-caster.toml");
+
+    /// Red's view of `hot`, its memory `kept`.
+    fn red_view<'h, 'r>(
+        hot: &'h mut HotSeat<'r>,
+        (map, rules): (&'h Path, &'h GameRuleset),
+        kept: &'h mut Kept,
+    ) -> Viewed<'h, Local<'r>> {
+        let red = PlayerId::new(0);
+        Viewed {
+            shown: hot.seat(red).unwrap().turns(),
+            hot,
+            game: None,
+            dialogs: None,
+            map,
+            rules,
+            player: red,
+            colour: 0,
+            from: None,
+            left: None,
+            ran_out: None,
+            read: false,
+            seated: None,
+            limit: None,
+            kept,
+            waits: false,
+            told: 0,
+        }
+    }
+
+    #[test]
+    fn the_spell_book_is_the_engine_s_and_its_memory_the_session_s() {
+        // E24 M6 T5c2 (design-m6 §6.22): the hot seat answers a hero's book at once, none for a
+        // hero not the viewer's; the book's memory kept by play across its views.
+        use crate::window::Session as _;
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::new("book-memory", BOOK_CASTER);
+        let game = begin(&file.0, None, (4, hot_seat::UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let hero = hot
+            .seat(PlayerId::new(0))
+            .unwrap()
+            .view
+            .as_ref()
+            .unwrap()
+            .hero_list[0];
+        let mut kept = Kept::default();
+        let mut viewed = red_view(&mut hot, (&file.0, &rules), &mut kept);
+        let Some(Some(spells)) = viewed.book(hero).unwrap() else {
+            panic!("no book of hero {hero}");
+        };
+        // Dimension Door (8) at 20 points on the grass at Basic Air.
+        assert!(spells.iter().any(|s| (s.spell, s.cost) == (8, 20)));
+        assert_eq!(viewed.book(u16::MAX).unwrap(), Some(None));
+        assert_eq!(viewed.book_memory(), None);
+        viewed.keep_book(BookMemory::new(Bugs::Fixed));
+        drop(viewed);
+        let viewed = red_view(&mut hot, (&file.0, &rules), &mut kept);
+        assert_eq!(viewed.book_memory(), Some(BookMemory::new(Bugs::Fixed)));
+    }
+
+    #[test]
+    fn play_s_spell_books_close_on_a_cast_and_share_their_memory() {
+        // E24 M6 T5c2 (design-m6 §6.22): the cast button's book over the map and the hero
+        // screen's over its screen, their facts the session's, one memory. On the installation's
+        // archives (skipped without them).
+        use crate::dialogs::{Closed, Dialog as _, Input};
+        use crate::hero_play::{Fixed, HeroScreen};
+        use crate::window::Session as _;
+        use h3_sdl::{Event, Key};
+        let install = files::default_install();
+        if !install.join("Data").exists() {
+            return;
+        }
+        let dir = files::default_map();
+        let layout = files::load_layout(&dir).unwrap();
+        let map_tables = files::load_tables(&dir).unwrap();
+        let tables =
+            h3_battle_client::assets::load(&dir.join("../assets"), h3_battle_client::assets::ALL)
+                .unwrap();
+        let lods = files::read_archives(&install).unwrap();
+        let archives = files::parse_archives(&lods).unwrap();
+        let catalogue = crate::texts::catalogue(&install, &dir, &archives).unwrap();
+        let keys = h3_map_view::keys::Keys::original();
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::new("book-hosted", BOOK_CASTER);
+        let game = begin(&file.0, None, (4, hot_seat::UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let hero = hot
+            .seat(PlayerId::new(0))
+            .unwrap()
+            .view
+            .as_ref()
+            .unwrap()
+            .hero_list[0];
+        let mut kept = Kept::default();
+        let mut viewed = red_view(&mut hot, (&file.0, &rules), &mut kept);
+        let manifest = viewed.record().unwrap().0.header.manifest;
+        let fixed = Fixed {
+            layout: &layout,
+            archives: &archives,
+            tables: &tables,
+            art: &map_tables.map,
+            catalogue: &catalogue,
+            manifest: &manifest,
+            visitors: &[],
+            sod: true,
+            no_dismiss: false,
+            player: 0,
+            bugs: Bugs::Original,
+            waiting: false,
+            keys: &keys,
+        };
+        // A point from the book's corner (`map/book/set.toml`'s) on the screen.
+        let [cx, cy] = layout.book.dialog.place;
+        let on = |[x, y]: [i32; 2]| (cx + x, cy + y);
+        let click = |p: [i32; 2]| {
+            [true, false].map(|down| Input::Event(Event::Click { down, at: on(p) }, None))
+        };
+        let key = |k: Key| {
+            [
+                Input::Event(Event::Key(k), None),
+                Input::Event(Event::KeyUp(k), None),
+            ]
+        };
+        let shown = |book: Option<&h3_map_view::book::Book>| book.map(crate::book::shown);
+        // The cast button's: a new hero's book on the adventure bookmark, all schools, page 0;
+        // the fire tab, then Escape: closed, the memory the session's.
+        let mut book = crate::book_play::Hosted::open(&mut viewed, fixed, hero).unwrap();
+        assert_eq!(shown(book.book()).as_deref(), Some("adventure 15 0"));
+        for input in click([564, 226]).into_iter().chain(key(Key::Escape)) {
+            book.input(&input, 0);
+        }
+        assert_eq!(book.closed(), Some(Closed::Return));
+        let lines = book.report();
+        assert_eq!(
+            lines.last().map(String::as_str),
+            Some("the spell book closed"),
+            "{lines:?}"
+        );
+        drop(book);
+        // The hero screen's Spell Book (from the screen's corner (64, 7): (567, 325)): its book
+        // on the adventure bookmark's fire tab, kept.
+        let mut screen = HeroScreen::open(&viewed, fixed, hero).unwrap();
+        let spell_book = (64 + 567, 7 + 325);
+        for down in [true, false] {
+            let input = Input::Event(
+                Event::Click {
+                    down,
+                    at: spell_book,
+                },
+                None,
+            );
+            screen.input(&mut viewed, &input, 0);
+        }
+        assert_eq!(shown(screen.book()).as_deref(), Some("adventure 2 0"));
+        // The combat bookmark (its fire tab's first page leaves the emblem's two places empty);
+        // Magic Arrow's press: the spell's text in an OK box (the hero screen's book never
+        // casts), Enter's OK closing it; the close, then the screen's Exit (Enter): the memory
+        // the combat bookmark's.
+        for input in click([237, 427]).into_iter().chain(click([156, 217])) {
+            screen.input(&mut viewed, &input, 0);
+        }
+        assert!(screen.boxed() && screen.cursor_frame().is_none());
+        for input in key(Key::Return) {
+            screen.input(&mut viewed, &input, 0);
+        }
+        assert!(!screen.boxed() && screen.cursor_frame() == Some(1));
+        for input in click([495, 428]).into_iter().chain(key(Key::Return)) {
+            screen.input(&mut viewed, &input, 0);
+        }
+        assert!(screen.closed() && screen.book().is_none());
+        drop(screen);
+        // The cast button's again: the combat bookmark remembered, its own taken at all schools,
+        // page 0; Dimension Door paid (20 of 20): closed on it, told, nothing cast.
+        let mut book = crate::book_play::Hosted::open(&mut viewed, fixed, hero).unwrap();
+        assert_eq!(shown(book.book()).as_deref(), Some("adventure 15 0"));
+        for input in click([156, 313]) {
+            book.input(&input, 0);
+        }
+        assert_eq!(book.closed(), Some(Closed::Return));
+        let lines = book.report();
+        assert!(
+            lines
+                .iter()
+                .any(|l| l == "the spell book closed on spell 8, not cast"),
+            "{lines:?}"
+        );
     }
 
     #[test]

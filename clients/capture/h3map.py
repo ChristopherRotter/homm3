@@ -1574,7 +1574,7 @@ def sequence_inputs(entry):
     # string per command as `h3 adventure run --script` reads them).
     unknown = set(entry) - {"id", "situation", "ms", "why", "inputs", "status", "rolls",
                             "seed", "sound", "script", "engine_seed", "battle", "hot_seat",
-                            "duration", "start", *OPTIONS}
+                            "duration", "start", "drawn", *OPTIONS}
     battle_plans(entry)
     hot_seat_of(entry)
     script = entry.get("script", [])
@@ -2578,6 +2578,11 @@ def drawn_sequences(rest, base, record):
     got, failed, broken = {}, 0, 0
     for e in entries:
         ident = e["id"]
+        # E24 M7 T6c2: a sequence recorded before the viewer draws what it shows (`drawn =
+        # false`, the town sequences' rule) is passed by, neither drawn nor failed.
+        if not e.get("drawn", True):
+            print(f"sequences/{ident}: not drawn yet", flush=True)
+            continue
         if engine_fault and e.get("script"):
             print(f"sequences/{ident}: not drawn (no engine binaries: above)", flush=True)
             failed += 1

@@ -1944,7 +1944,9 @@ each millisecond the colour shown changes the live part gets a `[[seat]]` table 
 `selection`, the status window its selection shows when its start's date window first gives way
 to it, none when the run ends before). A situation may give
 the map's timed events (`events`, each `message`, `resources`, `players` by colour and `day`;
-once, for humans). The hand-over's sequences are sound runs of `sequences.toml` since E24 M5 T5
+once, for humans) and since E24 M7 T6c2 a town's (a town's `events`, each as the map's, its
+`message` optional, with `bits`, the map's building bits it builds, and `creatures` by level: the
+town events' boxes at their owner's start, design-m7 §7.45). The hand-over's sequences are sound runs of `sequences.toml` since E24 M5 T5
 part three (their timelines and samples kept by hand as `timelines/<id>.txt` and
 `<id>-sounds.txt`; the viewer's `sequences` compares its samples with the second without the
 channels). A computer's attack on a human here (E24 M5 T6b, design §5.34: `seat-defend-*`, in
@@ -2003,7 +2005,10 @@ y` and `rup` (the right button held there, then released, E24 M7 T6b4: what a ri
 open, shot in between; a `move` meanwhile moves with the button held), `move x y`, `key <name>` (held 0.3 s), `wait <s>`, `shot <name>`, `quit`
 (Escape: play's end, the records and the replay written); `#` a comment. The kept game
 `clients/map/games/judgement-day.window.txt` is `judgement-day.txt`'s, its replay the script's
-byte for byte (`h3 adventure verify` on it). To write one: `run … --keep` plays the file so far
+byte for byte (`h3 adventure verify` on it). The screens' games beside it (`*.window.txt`) each
+name in their header the situation whose map they play and how to write it; among them
+`book.window.txt` (E24 M6 T5c2: the spell book in play, the cast button's and the hero screen's,
+on `map/book/book-poor.toml`'s map with `--drawn-cursor`). To write one: `run … --keep` plays the file so far
 and leaves play running, `h3play.py do <line> --append <file>` plays and keeps the next line,
 `h3play.py shot <name>` looks; `h3play.py stop` ends both. Without `--keep` the run stops play
 and the display itself, after play's end or a line that fails (E24 M5 T8), and exits with play's

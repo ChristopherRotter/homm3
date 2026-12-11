@@ -292,6 +292,9 @@ fn the_keys_are_the_original_s_scan_codes() {
         (0x50, Key::TabDown),
     ] {
         assert_eq!(book::key_of(scan), Some(key));
+        // Back from the table's command (E24 M6 T5c2): the close's first, Escape.
+        let back = if scan == RETURN { ESCAPE } else { scan };
+        assert_eq!(book::scan_of(key), back);
     }
     assert_eq!(book::key_of(0x26), None);
 }

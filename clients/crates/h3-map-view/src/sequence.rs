@@ -57,6 +57,9 @@ pub struct Sequence {
     /// Move Reminder's setting (E24 M4 T1a, design §5.1: 1, End Turn asks while a hero can still
     /// move; 0 or none, the harness's settings, it does not).
     pub move_reminder: Option<u32>,
+    /// Whether the viewer draws it yet (E24 M7 T6c2: none or true; false for one recorded before
+    /// the viewer draws what it shows, which the harness's `drawn` passes by).
+    pub drawn: Option<bool>,
     /// The rolls the harness forces (E24 M4 T1a: the week's and the month's draws by name, each
     /// draw's value): the viewer takes their outcome from the live part's `[[turn]]`, so it only
     /// accepts them.

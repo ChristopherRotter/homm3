@@ -497,6 +497,13 @@ pub struct Screen {
     /// (`combination_prompt_after_equip` 0x4DC100; T3c2b1, design §6.13): the host's
     /// ([`dropped`]); none when none is held.
     pub dropped: [Option<Dropped>; POSITIONS],
+    /// Shown on another player's turn in a server's view (E24 M8 T5b2c3a, design-m8 §8.25;
+    /// `hero_screen_refresh` 0x4E2107, `hero_screen_proc` 0x4DDEDA and 0x4DE162): the army's
+    /// slots, Split, Dismiss, Loose, Tight and Tactics disabled, no artifact picked up; the
+    /// backpack's arrows disabled too and a worn combination's right press only its description
+    /// (MCL-Q103 (a), the user: the original's take no test of the turn). The host's ([`of`]
+    /// gives none).
+    pub waiting: bool,
 }
 
 /// Why the backpack refuses the artifact held on the cursor (`backpack_refusal_text` 0x4E2ED0;
@@ -1068,6 +1075,7 @@ fn screen(
         lit: [false; POSITIONS],
         refusal: None,
         dropped: [None; POSITIONS],
+        waiting: false,
     })
 }
 
@@ -1413,6 +1421,15 @@ fn shown(
         shown.states.entry(arrow).or_default().disabled = !screen.more;
     }
     shown.states.entry(SPLIT).or_default().disabled = true;
+    if screen.waiting {
+        // Another player's turn (0x4E2107 to 0x4E2203: each by its enable, vtable +0x24 with 0,
+        // which sets the state 0x20; Exit enabled): the army's slots, Split, Dismiss, Loose, Tight
+        // and Tactics; the backpack's arrows too (MCL-Q103 (a)).
+        let off = (0..SLOTS).map(|s| FRAMES + i(s));
+        for id in off.chain([DISMISS, LOOSE, TIGHT, TACTICS, LEFT, RIGHT]) {
+            shown.states.entry(id).or_default().disabled = true;
+        }
+    }
     shown.texts.insert(STATUS, String::new());
     shown
 }

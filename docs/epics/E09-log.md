@@ -10478,7 +10478,7 @@ property: the computer's lot never better and its gain whole or one short (value
 factors 0.01 to 1.00; with u16 values to 65 535 the human's binary32 quotient can round past the
 computer's, so the property's range is the readings').
 
-**The policy** (CPU-TRD-004, CPU-TWN-023 amended; `POLICY_VERSION` 25): `trades` takes the
+**The policy** (CPU-TRD-004, CPU-TWN-023 amended; `POLICY_VERSION` 26): `trades` takes the
 trader (`town::market::trader`), its lots, the surplus' lots `surplus_lots` (the computer's
 trunc(trunc(surplus / f) × f): a surplus of 3 at n = 75 sells 2) and the gain; `visit::price`
 and `Stock` carry the trader (the merchants' the town's, a Black Market's the window's: human).
@@ -10512,6 +10512,6 @@ AI-QUIRK-1's pointer still owed, CPU-OBJ-011's `market_price` could read
 `computer_artifact_price`), the adventure lane's (the amendments; the Black Market's computer
 price its call).
 
-**Versions:** the policy's `POLICY_VERSION` 24 → 25; nothing else (no state, part, wire, encoding
+**Versions:** the policy's `POLICY_VERSION` 25 → 26 (v25 E31 T6a's, merged first); nothing else (no state, part, wire, encoding
 or replay format change; the derived tables unhashed). Ids: TWN-MKT-006 new; the rest as T89b1
 left them.

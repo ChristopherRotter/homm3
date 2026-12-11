@@ -29,22 +29,33 @@ lane HANDOFF's (three sessions).
   the user (2026-12-10, design §6.21): **T5c1 done** (#1624: the book drawn from the cast button
   and the hero screen with its boxes, 32 recordings exact; the damage the engine's, the user's
   choice: `BookSpell::damage`, **protocol v138**, `cross-lane` into `h3-battle`, `h3-game`,
-  `h3-protocol`, their inboxes told). **Next: T5c2** (the book in play through the `Host` seam's
-  `GameQuery::Book`: the cast button and C, the hero screen's Spell Book, `MCL-STUB-104` lifted;
-  the map key table's `Context::Book` waits for it): offer the user its cut at its start.
+  `h3-protocol`, their inboxes told); **T5c2 done** (taken whole by the user: the book in play
+  from the cast button and C and the hero screen's Spell Book through `Session::book`,
+  `MCL-STUB-104` lifted; a cast closed and reported, `MCL-STUB-107`; one memory per play session,
+  the battles' link `MCL-STUB-108`; design §6.22, `book.window.txt` 61 of 61 frames exact): **T5c
+  done**. **Next: T5d** (the casts without a target recorded: Fly, Water Walk, Summon Boat, Town
+  Portal below Advanced; the queue's T5d): offer the user its cut at its start.
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
 - **Ids:** MCL-Q200 to Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q216**, **MCL-STUB-107**.
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q216**, **MCL-STUB-109**.
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6); the
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a, T4 at T4b4).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T5c1's #1624 (`map-client/e24-m6-t5c1`, `cross-lane`): watch it until
-  it merges.
+- **Open pull requests:** T5c2's #1633 (`map-client/e24-m6-t5c2`; #1624 merged): watch it until
+  it merges. The lane's #1632 (M8 T5b2c3a, the hero screen on another's turn) merged first and is
+  merged in (three conflicts: `hero_play::Fixed` takes both `waiting` and `keys`).
 
 ## Recent sessions
+
+- **2026-12-10 late, M6 T5c2** (the PC's originals staged first, the shell videos too; the PC's
+  checkout was behind GitHub: #1624 merged there; the setup's clients baseline verified already on
+  T5c1's merge). Cut with the user: taken whole, a cast closed and reported, the memory the map's
+  alone. Built by one worker agent (code, tests, `book.window.txt`, design §6.22, all checks);
+  the session merged `master` and wrote the log and these docs. A slip at the start: `git log`,
+  `status` and `branch` ran in the user's repo folder again (no lock left).
 
 - **2026-12-10, M6 T5c1** (two sessions at once; the PC's originals staged first each time, the
   shell videos too). The first cut T5c with the user, read (design §6.21), built the engine's
@@ -62,8 +73,3 @@ lane HANDOFF's (three sessions).
   ran; `check.sh` and the battle's `h3drive.py drawn` unchanged; #1610 merged. T5b: the user chose
   a query over a hero fact; protocol v135. A slip at the start: `git log`, `status` and `branch`
   ran in the user's repo folder (no lock left; the pointer's rule stands).
-
-- **2026-12-10, M6 T4b4** (the PC's originals staged first; the setup's clients baseline CI's).
-  Taken whole by the user (offered: the artifacts' moves in play cut off). Built by one worker
-  agent: the meeting hosted in play, the held read of the hero dropped on, the switch for a
-  session without it; `meeting.window.txt` 47 of 47 frames exact; no new question. T4 done.

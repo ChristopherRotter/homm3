@@ -38,8 +38,10 @@ added to the engine's view (the adventure and server lanes'). Each window replac
       button's held boxes (a place's text and picture; the others' `Help.txt`), recorded and
       compared; a damage spell's damage the engine's (the user's choice: `BookSpell::damage`,
       protocol v138, `cross-lane` into `h3-battle`, `h3-game`, `h3-protocol`; GAM-SPL-002).
-    - **T5c2** (**next**) the book in play through the `Host` seam's `GameQuery::Book`: the cast button and
-      C, the hero screen's Spell Book (`MCL-STUB-104` lifted).
+    - **T5c2** (**done** 2026-12-10, taken whole by the user, the log's "M6 T5c2") the book in
+      play through the `Host` seam's `GameQuery::Book`: the cast button and C, the hero screen's
+      Spell Book (`MCL-STUB-104` lifted); a cast closed and reported (`MCL-STUB-107`), one memory
+      per session (the battles' link `MCL-STUB-108`). **T5c done.**
   - **T5d** the casts without a target recorded: Fly, Water Walk, Summon Boat with its chance
     (M4 T2d3's timeline grown), Town Portal below Advanced (the nearest town, `hero_relocate`'s
     drawing); their boxes and the ground's and an anti-magic garrison's refusals (GENRLTXT 748,
@@ -52,7 +54,7 @@ added to the engine's view (the adventure and server lanes'). Each window replac
     targets), the information spells' notice under a stub, a window game.
 - **Acceptance:** the book and every adventure spell the engine casts played through it; their
   recordings exact.
-- **Depends on:** T3 (done). **Status:** in progress (T5a, T5b, T5c1 done; next T5c2).
+- **Depends on:** T3 (done). **Status:** in progress (T5a, T5b, T5c done; next T5d: offer the user its cut at its start).
 
 ### E24 M6 T6 — the other visit windows
 

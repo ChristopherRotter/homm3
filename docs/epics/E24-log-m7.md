@@ -1041,3 +1041,45 @@ screens). The originals staged from the user's machine at the start.
 - **Played:** `town-thieves.window.txt` on `den-four`: 47 of 47 frames, 48 of 48 changes.
 - **Checked:** `h3-map-view`'s and `h3-map-client`'s tests, `test_h3play`, `h3map.py drawn`,
   `town-smith` and `town-build` again, `clients/scripts/check.sh`, the scoped verify.
+
+### M7 T6c1 — the town events' boxes read (2026-12-10)
+
+On `map-client/e24-m7-t6c1` (from `master` after T6b4's #1626). T6c written in full at its start
+(T6c1 read, T6c2 recorded, T6c3 drawn, T6c4 in play); T6c1 and T6c2 taken for one session by the
+user. The originals staged from the user's machine at the start.
+
+- **Read** (design §7.45): `apply_timed_event` 0x4CD710 whole again (the box: the change made, a
+  loss at most what was held, a box always), `town_events_apply` 0x5BFEB0's messages (one list of
+  pictures, a box at eight and at the end, the buildings' before the creatures'),
+  `town_event_buildings_message` 0x5C0220 and `town_event_creatures_message` 0x5C0400 whole
+  (GENRLTXT 587 and 588, the names joined by ", " and " and ", the first creature's count in the
+  format), `message_box_picture`'s types 22 to 30 (the hall's DEFs), the two callers of the
+  events (`player_turn_start`, `game_main`'s first day). The map's four entries updated.
+- **For the lane:** MCL-Q86's floor and the empty box (its inbox).
+
+### M7 T6c2 — the town events' boxes recorded (2026-12-10)
+
+On `map-client/e24-m7-t6c1`, after T6c1 in the same session (taken together by the user). The
+capture harness set up here (the release build, a ballast watcher for the game's disk check).
+
+- **Harness** (design §7.46): a situation's town `events` (`situation::TownEventSpec`, the
+  writer's `TownEvent`; a town with events written as the writer's town of any kind; the test
+  `a_towns_events`); a map sequence's `drawn = false` (`sequence::Sequence::drawn`, `h3map.py
+  drawn_sequences` passes it by, `frames` takes the key; `test_h3map`'s
+  `test_drawn_passes_by_a_sequence_not_drawn_yet`); the runbook's "A hot seat" and
+  `sequences.toml`'s header say so.
+- **Situations:** `seq-seat-town-event`, `seq-seat-town-many`, `seq-seat-town-start`,
+  `seq-turn-town-visit`.
+- **Recorded:** `seat-town-event`, `seat-town-many`, `seat-town-start` (sound runs) and
+  `turn-town-visit`, each twice: the same timelines and samples (kept as `timelines/<id>.txt`,
+  `<id>-sounds.txt`), the live parts kept (`<id>-live.toml`, the second run's; `seat-town-many`'s
+  two differ in the start's bonus resources, the seeded draw's trap; `turn-town-visit` given
+  `seed = 1` after its first two runs drew different heroes); `drawn = false` until T6c3.
+- **Found:** an empty box for an event with neither text nor change; the loss shown as the change
+  made (−30 asked, −26 held); the buildings' boxes eight a box, each naming its own; the visit's
+  box between the build and the buildings' box; the live part's pictures last first.
+  `seat-town-many`'s first try failed in its staging while a build ran beside it (a TRAPS line);
+  its first version's event built eight, not ten (MG2 supersedes MG1, the Brotherhood the
+  Tavern): three buildings added for two boxes.
+- **Checked:** `clients/scripts/check.sh` (coverage 100 %; the recorded sequences' count now 160),
+  `test_h3map`'s `drawn` tests, `h3map.py drawn` (the four passed by), the scoped verify.

@@ -53,7 +53,10 @@ fn reads_a_hot_seat() {
 #[test]
 fn reads_the_recorded_sequences() {
     let sequences = Sequences::parse(SEQUENCES).unwrap();
-    assert_eq!(sequences.sequence.len(), 156);
+    assert_eq!(sequences.sequence.len(), 160);
+    // A sequence recorded before the viewer draws it (E24 M7 T6c2): `drawn = false`, read.
+    assert_eq!(sequences.get("seat-town-event").unwrap().drawn, Some(false));
+    assert_eq!(sequences.get("seat-timed-event").unwrap().drawn, None);
     // A scripted game's engine commands (E24 M4 T4a2): read, the viewer plays its record; since
     // E24 M4 T4b1 its engine's seed, accepted.
     let walk = sequences.get("game-walk").unwrap();

@@ -438,17 +438,22 @@ fn the_side_attacked_at_a_human_town_is_its_upper_bar_or_its_visitor() {
     // No garrison: the town is taken, no battle.
     let state = on_day(&rules, 1, (0, 0), players(1));
     assert_eq!(defending(&state, &rules, RED, entrance(&state)), None);
-    // Blue's hero visiting it: the hero's army (its garrison not merged, AI-STUB-40).
+    // Blue's hero visiting it: the hero's army after the garrison's merge the siege makes first
+    // (TWN-SIE-002, `AdventureState::merged_visitor`): the garrison's seven join its three.
+    let imp = CreatureTypeId::from_raw(0);
     let state = on_day(&rules, 1, (0, 0), |s| {
         players(1)(s);
         garrison(s);
         s.heroes[1].pos = at;
+        s.heroes[1].army = crate::HeroArmy::Custom(fixture::army(&[(imp, 3)]));
     });
     let hero = state.adventure().hero(HeroId::new(1)).unwrap();
     assert_eq!(hero.pos, at);
+    let mut merged = [None; SLOTS];
+    merged[0] = Some((imp, 10));
     assert_eq!(
         defending(&state, &rules, RED, at),
-        Some((Army::of(&hero.army), Some(hero.id)))
+        Some((Army(merged), Some(hero.id)))
     );
 }
 

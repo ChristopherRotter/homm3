@@ -155,8 +155,8 @@ use crate::notice::Notice;
 use crate::panels;
 use crate::picks::Picks;
 use crate::reach::{
-    AnswerAsked, AnswerKey, BattleAsked, Closing, Fought, HeroAsked, Hosted, LevelAsked, Pick,
-    Reach, RevisitAsked, Stand, ThievesAsked, TownAfter, TownAsked, TownOpened, WalkAsked,
+    AnswerAsked, AnswerKey, BattleAsked, BookAsked, Closing, Fought, HeroAsked, Hosted, LevelAsked,
+    Pick, Reach, RevisitAsked, Stand, ThievesAsked, TownAfter, TownAsked, TownOpened, WalkAsked,
 };
 use crate::scene::ViewAt;
 use crate::sequence::{DEFAULT_COMPUTER_SPEED, DEFAULT_HERO_SPEED, DEFAULT_SCROLL_SPEED};
@@ -2244,6 +2244,9 @@ pub struct Loop {
     /// The hero screen asked of the host (E24 M6 T3c1b: [`Hosted::heroes`]); none since
     /// [`Loop::close_hero`].
     hero_asked: Option<HeroAsked>,
+    /// The spell book asked of the host (E24 M6 T5c2: [`Hosted::books`]); none since
+    /// [`Loop::close_book`].
+    book_asked: Option<BookAsked>,
     /// The Thieves' Guild's window asked of the host (E24 M7 T6b4: [`Hosted::thieves`]); none
     /// since [`Loop::close_thieves`].
     thieves_asked: Option<ThievesAsked>,
@@ -3030,6 +3033,7 @@ impl Loop {
             dialog_asked: None,
             town_asked: None,
             hero_asked: None,
+            book_asked: None,
             thieves_asked: None,
             entered: None,
             boxed: None,
@@ -3322,6 +3326,23 @@ impl Loop {
         }
     }
 
+    /// The spell book asked of the host (E24 M6 T5c2, design-m6 §6.22): in play with
+    /// [`Hosted::books`], by the cast button or its hotkey C with a hero selected; the map under it
+    /// runs the tick alone until [`Loop::close_book`].
+    #[must_use]
+    pub fn book_asked(&self) -> Option<BookAsked> {
+        self.book_asked
+    }
+
+    /// The spell book asked at `t` closed by the host (E24 M6 T5c2): as the hero screen's
+    /// ([`Loop::close_hero`]).
+    pub fn close_book(&mut self, t: u32, closing: Option<Closing>) {
+        self.hosted_closed(t, closing);
+        if self.book_asked.is_some_and(|a| a.at == t) {
+            self.book_asked = None;
+        }
+    }
+
     /// The Thieves' Guild's window asked of the host (E24 M7 T6b4, design-m7 §7.44): in play with
     /// [`Hosted::thieves`], at a Den of Thieves' box's close; the map under it runs the tick alone
     /// until [`Loop::close_thieves`].
@@ -3359,6 +3380,7 @@ impl Loop {
             // entry asks it inside its walk's end, whose idle step at that millisecond runs).
             || self.town_asked.is_some_and(|a| a.at < t)
             || self.hero_asked.is_some_and(|a| a.at < t)
+            || self.book_asked.is_some_and(|a| a.at < t)
             || self.thieves_asked.as_ref().is_some_and(|a| a.at < t)
             || self.window_open
             || self.host.as_ref().is_some_and(|h| {
@@ -4088,21 +4110,24 @@ impl Loop {
 
     /// A click on the view on another player's turn (`tile_click_path` 0x40A5D0's branches by
     /// its not-here flag, E24 M8 T5b2b; E24 M8 T5b2c1): a tile the viewer explored alone; the
-    /// viewer's selected hero's own tile its hero screen; with a hero selected on the tile's level
-    /// nothing else (no path but on the viewer's own turn); without one, or on another level, a
-    /// hero of the viewer's selected ([`Loop::wait_choose_hero`]), the selected town its town
-    /// screen, another town of the viewer's selected ([`Loop::wait_choose_town`]; *provisional*:
-    /// an ally's town, which `town_select` takes too, has no place in the viewer's list).
-    fn wait_click(&mut self, t: u32, at: [i32; 2]) {
+    /// viewer's selected hero's own tile its hero screen (E24 M8 T5b2c3a: [`Loop::hero_screen`],
+    /// its changes disabled); with a hero selected on the tile's level nothing else (no path but
+    /// on the viewer's own turn); without one, or on another level, a hero of the viewer's
+    /// selected ([`Loop::wait_choose_hero`]), the selected town its town screen, another town of
+    /// the viewer's selected ([`Loop::wait_choose_town`]; *provisional*: an ally's town, which
+    /// `town_select` takes too, has no place in the viewer's list).
+    fn wait_click(&mut self, t: u32, at: [i32; 2]) -> Result<(), Unplayable> {
         let tile = self.rules.tile_at(self.view, at);
         let Some(hover) = self.hover.clone().filter(|h| h.explored(tile)) else {
-            return;
+            return Ok(());
         };
         let here = |p: Pos| [i32::from(p.x), i32::from(p.y), i32::from(p.z)] == tile;
-        let own = self.own_hero_at();
-        // stub: MCL-STUB-35 (the hero and town screens on another player's turn, T5b2c3)
-        if own.is_some_and(|at| here(at) || i32::from(at.z) == tile[2]) {
-            return;
+        let own = self.selected_hero().zip(self.own_hero_at());
+        if let Some((place, _)) = own.filter(|&(_, at)| here(at)) {
+            return self.hero_screen(t, place, Unplayable::OverView(at));
+        }
+        if own.is_some_and(|(_, at)| i32::from(at.z) == tile[2]) {
+            return Ok(());
         }
         let standing = |i: usize| {
             self.map_hero(i)
@@ -4111,44 +4136,46 @@ impl Loop {
         };
         if let Some(i) = (0..self.kingdom.heroes.len()).find(|&i| standing(i)) {
             self.wait_choose_hero(t, i);
-            return;
+            return Ok(());
         }
         let Some(door) = hover.town_door(tile, self.viewer) else {
-            return;
+            return Ok(());
         };
         let at_door = |c: &Option<ChosenTown>| {
             c.as_ref()
                 .is_some_and(|c| [i32::from(c.at.x), i32::from(c.at.y), i32::from(c.at.z)] == door)
         };
-        // stub: MCL-STUB-35 (the selected town's screen on another player's turn, T5b2c3)
+        // stub: MCL-STUB-35 (the selected town's screen on another player's turn, T5b2c3b)
         let other = self.chosen.towns.iter().position(at_door);
         if let Some(i) = other.filter(|&i| self.kingdom.selected != Selected::Town(i)) {
             self.wait_choose_town(t, i);
         }
+        Ok(())
     }
 
     /// A hero list's slot clicked on another player's turn (`adventure_click` 0x409829 by its
     /// not-here flag; E24 M8 T5b2c1): the slot past the list nothing, the selected hero's its
-    /// screen (T5b2c3's: nothing yet), another hero selected for the viewer
-    /// ([`Loop::wait_choose_hero`]).
-    fn wait_hero_slot(&mut self, t: u32, slot: usize) {
+    /// screen (E24 M8 T5b2c3a: [`Loop::hero_screen`], its changes disabled), another hero
+    /// selected for the viewer ([`Loop::wait_choose_hero`]).
+    fn wait_hero_slot(&mut self, t: u32, slot: usize, at: [i32; 2]) -> Result<(), Unplayable> {
         let i = self.kingdom.tops[0].saturating_add(slot);
         if slot >= self.kingdom.heroes.len() || i >= self.kingdom.heroes.len() {
-            return;
+            return Ok(());
         }
-        // stub: MCL-STUB-35 (the hero screen on another player's turn, T5b2c3)
-        if self.kingdom.selected != Selected::Hero(i) {
-            self.wait_choose_hero(t, i);
+        if self.kingdom.selected == Selected::Hero(i) {
+            return self.hero_screen(t, i, Unplayable::Panel(at));
         }
+        self.wait_choose_hero(t, i);
+        Ok(())
     }
 
     /// A town list's slot clicked on another player's turn (`adventure_click` 0x40987D by its
     /// not-here flag, the own turn's move hero and path step skipped; E24 M8 T5b2c1): the
-    /// selected town's its screen (T5b2c3's: nothing yet), another town selected for the viewer
+    /// selected town's its screen (T5b2c3b's: nothing yet), another town selected for the viewer
     /// ([`Loop::wait_choose_town`]).
     fn wait_town_slot(&mut self, t: u32, slot: usize) {
         let i = self.kingdom.tops[1].saturating_add(slot);
-        // stub: MCL-STUB-35 (the town screen on another player's turn, T5b2c3)
+        // stub: MCL-STUB-35 (the town screen on another player's turn, T5b2c3b)
         if i < self.kingdom.towns.len() && self.kingdom.selected != Selected::Town(i) {
             self.wait_choose_town(t, i);
         }
@@ -4482,23 +4509,20 @@ impl Loop {
             }
             // On another player's turn (E24 M8 T5b2c1) the view's and the lists' clicks select for
             // the viewer alone.
-            Some(panels::id::VIEW | panels::id::TEXT) if waiting => {
-                self.wait_click(t, at);
-                Ok(())
-            }
+            Some(panels::id::VIEW | panels::id::TEXT) if waiting => self.wait_click(t, at),
             Some(panels::id::VIEW | panels::id::TEXT) => self.click(t, at),
             Some(panels::id::MINIMAP) => {
                 self.minimap_press(t, at);
                 Ok(())
             }
-            Some(id) if waiting => {
-                match list_slot(id) {
-                    Some((false, slot)) => self.wait_hero_slot(t, slot),
-                    Some((true, slot)) => self.wait_town_slot(t, slot),
-                    None => {}
+            Some(id) if waiting => match list_slot(id) {
+                Some((false, slot)) => self.wait_hero_slot(t, slot, at),
+                Some((true, slot)) => {
+                    self.wait_town_slot(t, slot);
+                    Ok(())
                 }
-                Ok(())
-            }
+                None => Ok(()),
+            },
             Some(id) => match list_slot(id) {
                 Some((false, slot)) => self.hero_slot(t, slot, at),
                 Some((true, slot)) => self.town_slot(t, slot, at),
@@ -7628,9 +7652,20 @@ impl Loop {
     /// MCL-Q22), the view drawn and shown with the objects' step when due (`view_show_step`), the
     /// adventure cursor; then the spell book, modal ([`Loop::book_act`]; its screens are M5's).
     /// Not built past the casts a recording gives ([`Start::casts`]); live (the window) nothing,
-    /// in play since E24 M5 T4c the spell book's notice ([`Loop::screen`]).
+    /// in play since E24 M5 T4c the spell book's notice ([`Loop::screen`]). Since E24 M6 T5c2
+    /// (design-m6 §6.22) in play with a host that takes it ([`Hosted::books`]) the book asked of
+    /// it ([`Loop::book_asked`]) after the opening's steps, unless the host closed the one asked
+    /// at `t` already; with no hero selected nothing (0x41C31D: the command's end).
     fn cast_open(&mut self, t: u32) -> Result<(), Unplayable> {
-        if self.live || self.next_cast >= self.casts.len() {
+        let hosted = self.live && self.host.as_ref().is_some_and(|h| h.books);
+        if hosted {
+            let Some(place) = self.selected_hero() else {
+                return Ok(());
+            };
+            if !self.host.as_ref().is_some_and(|h| h.closed.contains(&t)) {
+                self.book_asked.get_or_insert(BookAsked { at: t, place });
+            }
+        } else if self.live || self.next_cast >= self.casts.len() {
             return self.screen(Unplayable::Command(panels::id::CAST), Notice::Book);
         }
         if !self.lifted {
@@ -7639,7 +7674,8 @@ impl Loop {
         self.draw(t);
         self.step_objects(t);
         self.set_cursor(CURSOR_TYPE, self.rules.arrow);
-        self.book = true;
+        // A recording's book until its cast's click ([`Loop::book_act`]); a hosted one the host's.
+        self.book = !hosted;
         Ok(())
     }
 
@@ -8533,7 +8569,11 @@ impl Loop {
             return self.screen(why, Notice::Hero);
         };
         if !host.closed.contains(&t) {
-            self.hero_asked.get_or_insert(HeroAsked { at: t, place });
+            self.hero_asked.get_or_insert(HeroAsked {
+                at: t,
+                place,
+                waiting: self.drawn.waiting,
+            });
         }
         Ok(())
     }
