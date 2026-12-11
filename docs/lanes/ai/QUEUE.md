@@ -48,6 +48,12 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
   Market's value) computes the computer's price itself and could read
   `MarketParams::computer_artifact_price` if the adventure lane gives the Black Market the
   computer's window; the hire's trades (`AI-STUB-38`) as decision 325 told.
+- 2026-12-10 (the adventure lane, E12 T19, `adventure/e12-t19`; **for information**): map import
+  **v39** types the shipped maps' 265 Seer's Huts and 114 Quest Guards (and the generated Seers), so
+  your computer values and answers them there (T18's CPU-OBJ-014, -015, CPU-ANS-005) and the
+  guards' price enters its search; the quests' artifacts are banned from the build's draws. The
+  bots' reports did not move (`report-v1`, `neutral-v1` regenerated); the sweep's maps may: the
+  next sweep measures them.
 
 - 2026-12-10 (the town lane, E09 T89b1, `town/e09-t89b1`, town paths only; **`AI-STUB-22`'s
   gate liftable, yours when you choose; one pointer owed**): TWN-CGT-002 (`TWN-QUIRK-38`, under

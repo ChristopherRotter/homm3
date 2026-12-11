@@ -178,6 +178,7 @@ struct Peaks(
     E12Sanctuaries,
     E12Classes,
     TravelGrail,
+    E12Quests,
 );
 
 /// The census of the channels the game's build gives (E08 T104, [`built_channels`]; ADV-TEL-002,
@@ -420,6 +421,27 @@ struct E12Classes {
     listed: BTreeMap<u32, usize>,
 }
 
+/// The census of the quests the import gives (E12 T19, [`quests`]; ADV-QST-010, -012): the Seer's
+/// Huts and the Quest Guards by version (RoE, AB, SoD) and the maps holding each, the huts without
+/// a quest, the missions of each kind by its code (1 to 9) and the huts' rewards by theirs (0 to
+/// 10), the defeat-a-monster missions whose target was found and those naming a random monster,
+/// the deadlines set and the quest artifacts banned.
+#[derive(Default)]
+struct E12Quests {
+    huts: [usize; 3],
+    hut_maps: [usize; 3],
+    empty_huts: usize,
+    guards: [usize; 3],
+    guard_maps: [usize; 3],
+    hut_missions: [usize; 9],
+    guard_missions: [usize; 9],
+    rewards: [usize; 11],
+    monsters_found: usize,
+    random_monsters: usize,
+    deadlines: usize,
+    banned: usize,
+}
+
 /// The class rule's outcomes as the census counts them (E12 T9): an object out of the static
 /// layer by its class, one in it by its import.
 const OUTCOMES: [&str; 7] = [
@@ -432,14 +454,41 @@ const OUTCOMES: [&str; 7] = [
     "any other",
 ];
 /// E12's listed classes (`h3_map::import::LISTED_BLOCKERS`, `ADV-STUB-24`) with the survey's
-/// objects of each (`E12-objects.md` §0).
-const SURVEY_LISTED: [(u32, usize); 5] = [(15, 105), (27, 173), (37, 106), (83, 265), (215, 114)];
+/// objects of each (`E12-objects.md` §0; the Seer's Hut, 265, and the Quest Guard, 114, typed
+/// since E12 T19).
+const SURVEY_LISTED: [(u32, usize); 3] = [(15, 105), (27, 173), (37, 106)];
 /// The survey's classes and objects by outcome (§3.3: typed 119 and 97 622 with the Obelisk, the
-/// Sign and the Sanctuary since typed: 1 051, 328 and 127 more; the Grail out of the layer since
-/// E09 T77b).
+/// Sign, the Sanctuary and since E12 T19 the Seer's Hut and the Quest Guard since typed: 1 051,
+/// 328, 127, 265 and 114 more; the Grail out of the layer since E09 T77b).
 const SURVEY_CLASSES: ([usize; 7], [usize; 7]) = (
-    [122, 37, 5, 2, 1, 1, 0],
-    [99_128, 278_559, 763, 284, 118, 21, 0],
+    [124, 37, 3, 2, 1, 1, 0],
+    [99_507, 278_559, 384, 284, 118, 21, 0],
+);
+/// The survey's quests (`E12-objects.md` §0, §1.3; E12 T19): the Seer's Huts by version (RoE,
+/// AB, SoD) and their maps, the huts without a quest (RoE's three), the Quest Guards by version
+/// and their maps; the missions by code (1 level, 2 primary skills, 3 a hero, 4 a monster, 5
+/// artifacts, 6 creatures, 7 resources, 8 a hero type, 9 a player) of the huts and of the guards;
+/// the rewards by code (0 nothing, 1 experience, 2 spell points, 3 morale, 4 luck, 5 a resource, 6
+/// a primary skill, 7 a secondary skill, 8 an artifact, 9 a spell, 10 creatures); the
+/// defeat-a-monster missions whose target is found and those naming a random monster; the
+/// deadlines set.
+const SURVEY_QUESTS: E12QuestCounts = (
+    ([22, 115, 128], [9, 27, 30], 3),
+    ([0, 72, 42], [0, 14, 17]),
+    (
+        [22, 28, 0, 33, 125, 26, 28, 0, 0],
+        [29, 7, 0, 5, 15, 2, 48, 4, 4],
+    ),
+    [2, 45, 2, 2, 0, 48, 26, 2, 73, 6, 56],
+    (38, 24, 0),
+);
+/// [`E12Quests`]' counts as [`SURVEY_QUESTS`] gives them.
+type E12QuestCounts = (
+    ([usize; 3], [usize; 3], usize),
+    ([usize; 3], [usize; 3]),
+    ([usize; 9], [usize; 9]),
+    [usize; 11],
+    (usize, usize, usize),
 );
 
 /// What [`Increment15`] counts of the prisoners' bodies (survey §1.1, "Customisations").
@@ -816,6 +865,7 @@ fn main() -> ExitCode {
     failures += sanctuary_differences(&peaks.21);
     failures += class_differences(&peaks.22);
     failures += travel_grail_differences(&peaks.23);
+    failures += quest_differences(&peaks.24);
     // E09 T71a (survey `E09-hero-buildings.md` §1.7; TWN-SET-010, `TWN-QUIRK-25`): no shipped
     // map places a hero on another team's town's entrance, so the import refuses none for it.
     let t29 = format!(
@@ -1080,6 +1130,8 @@ fn check(
             first_end_turn(&game, rules, &mut peaks.5).map_err(|e| format!("verdict: {e}"))?;
             // E08 T144b: the prisoners in the store as their bodies say (ADV-PRI-001).
             built_prisoners(&map, &setup, &game, (rules, name), &mut peaks.17);
+            // E12 T19: the quests the import gives (increment 2's exit criterion 1).
+            quests(&map, &setup, rules, &mut peaks.24).map_err(|e| format!("quests: {e}"))?;
             // E09 T50: the spell sets as the map gives them, the guilds drawn and the start's
             // learning (increment 5's design §97, "The census").
             map_guilds(&map, &setup, (rules, name), &mut peaks.16)?;
@@ -2952,6 +3004,12 @@ fn built_prisoners(
             unlike(format!("Prison {index} holds no prisoner"));
             continue;
         };
+        // E12 T19: the hero a quest names a prisoner by (ADV-QST-009).
+        if setup.prisoner_hero(index) != hero {
+            unlike(format!(
+                "Prison {index}'s prisoner is not the setup's prisoner hero"
+            ));
+        }
         let Some(details) = game.hero(hero) else {
             unlike(format!("Prison {index}'s prisoner has no details"));
             continue;
@@ -3293,6 +3351,151 @@ fn class_differences(census: &E12Classes) -> usize {
         println!("    {what}: {objects} objects of {} classes", classes.len());
     }
     println!("    listed by class: {listed:?}");
+    differences
+}
+
+/// Counts the quests the import gives (E12 T19; ADV-QST-010, -012): each Seer's Hut and Quest
+/// Guard typed `base:seer_hut` or `base:quest_guard`, holding its quest or nothing, by version;
+/// each mission and reward by kind; a defeat-a-monster mission's target a wandering monster of the
+/// static map, random or not; each artifacts mission's artifact banned.
+fn quests(
+    raw: &RawMap,
+    setup: &GameSetup,
+    rules: &GameRuleset,
+    census: &mut E12Quests,
+) -> Result<(), String> {
+    use h3_adventure::Mission;
+    let part = rules.adventure();
+    let version = match raw.header.version {
+        Version::RoE => 0,
+        Version::Ab => 1,
+        Version::Sod => 2,
+    };
+    let (mut huts, mut guards) = (0, 0);
+    for ((_, class), object) in placed(raw).zip(&setup.map.objects) {
+        let key = match class {
+            83 => "base:seer_hut",
+            215 => "base:quest_guard",
+            _ => continue,
+        };
+        let ty = object.object_type.and_then(|id| part.object_type(id));
+        let a = object.anchor;
+        if !ty.is_some_and(|ty| ty.key.as_str() == key) {
+            return Err(format!("class {class} at {a:?} imports as {ty:?}"));
+        }
+        let quest = match &object.holds {
+            Holds::Quest(quest) => quest,
+            Holds::Nothing if class == 83 => {
+                census.empty_huts += 1;
+                huts += 1;
+                continue;
+            }
+            other => return Err(format!("class {class} at {a:?} holds {other:?}")),
+        };
+        let code = match &quest.mission {
+            Mission::Level(_) => 0,
+            Mission::Primary(_) => 1,
+            Mission::DefeatHero(_) => 2,
+            Mission::DefeatMonster(target) => {
+                let found = target
+                    .and_then(|index| usize::try_from(index).ok())
+                    .and_then(|index| setup.map.objects.get(index))
+                    .and_then(|o| o.monster.as_ref());
+                if let Some(monster) = found {
+                    census.monsters_found += 1;
+                    census.random_monsters += usize::from(monster.creature.is_none());
+                }
+                3
+            }
+            Mission::Artifacts(artifacts) => {
+                if let Some(free) = artifacts
+                    .iter()
+                    .find(|a| !setup.banned_artifacts.contains(a))
+                {
+                    return Err(format!("a quest's artifact {free:?} at {a:?} not banned"));
+                }
+                census.banned += artifacts.len();
+                4
+            }
+            Mission::Creatures(_) => 5,
+            Mission::Resources(_) => 6,
+            Mission::Hero(_) => 7,
+            Mission::Player(_) => 8,
+        };
+        census.deadlines += usize::from(quest.deadline.is_some());
+        if class == 83 {
+            huts += 1;
+            census.hut_missions[code] += 1;
+            let reward = quest.reward.as_ref().map_or(0, |record| {
+                let hero = &record.hero;
+                [
+                    hero.experience != 0,
+                    hero.mana != 0,
+                    hero.morale != 0,
+                    hero.luck != 0,
+                    !record.resources.is_empty(),
+                    hero.primary.iter().any(|&p| p > 0),
+                    !hero.skills.is_empty(),
+                    !hero.artifacts.is_empty(),
+                    !hero.spells.is_empty(),
+                    !record.creatures.is_empty(),
+                ]
+                .iter()
+                .position(|&given| given)
+                .map_or(0, |kind| kind + 1)
+            });
+            census.rewards[reward] += 1;
+        } else {
+            guards += 1;
+            census.guard_missions[code] += 1;
+        }
+    }
+    census.huts[version] += huts;
+    census.hut_maps[version] += usize::from(huts > 0);
+    census.guards[version] += guards;
+    census.guard_maps[version] += usize::from(guards > 0);
+    Ok(())
+}
+
+/// The quests against the survey's census (§0, §1.3; E12 T19): prints a difference and the census;
+/// returns how many differ.
+fn quest_differences(census: &E12Quests) -> usize {
+    let found: E12QuestCounts = (
+        (census.huts, census.hut_maps, census.empty_huts),
+        (census.guards, census.guard_maps),
+        (census.hut_missions, census.guard_missions),
+        census.rewards,
+        (
+            census.monsters_found,
+            census.random_monsters,
+            census.deadlines,
+        ),
+    );
+    let mut differences = 0;
+    if found != SURVEY_QUESTS {
+        println!(
+            "h3-map: the census's quests ({found:?}) are not the survey's ({SURVEY_QUESTS:?})"
+        );
+        differences += 1;
+    }
+    println!(
+        "h3-map: E12's quests (checked): Seer's Huts {:?} by version on {:?} maps ({} without a \
+         quest), Quest Guards {:?} on {:?} maps, each typed; the huts' missions by code {:?}, the \
+         guards' {:?}; the rewards by code {:?}; {} defeat-a-monster targets found ({} random \
+         monsters), {} deadlines; {} quest artifacts asked, each banned",
+        census.huts,
+        census.hut_maps,
+        census.empty_huts,
+        census.guards,
+        census.guard_maps,
+        census.hut_missions,
+        census.guard_missions,
+        census.rewards,
+        census.monsters_found,
+        census.random_monsters,
+        census.deadlines,
+        census.banned
+    );
     differences
 }
 

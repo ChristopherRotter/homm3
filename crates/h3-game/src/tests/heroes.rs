@@ -238,6 +238,8 @@ fn every_viewer_sees_the_maps_looks_each_hero_its_own_over_its_types() {
     let state = GameState::new(&rules, &setup, 3).unwrap();
     let looks = state.hero_looks();
     let prisoner = HeroId::new(2);
+    // The hero a quest names the prisoner by is the build's (E12 T19, ADV-QST-009).
+    assert_eq!(setup.prisoner_hero(0), prisoner);
     assert_eq!(
         **looks,
         HeroLooks {
