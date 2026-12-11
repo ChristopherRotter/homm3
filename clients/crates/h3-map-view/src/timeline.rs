@@ -3793,6 +3793,16 @@ impl Loop {
         if self.defend_on(t) {
             return Ok(());
         }
+        // A message the host's session kept there (E24 M8 T5b2c3c, design-m8 §8.28; MCL-Q104
+        // (b)): the box closed with its cancel, as a timed-out one (`dialog_end_on_time_expired`:
+        // its +0x58), the turn going on after it.
+        if self.drawn.waiting
+            && let Some(boxed) = &self.boxed
+            && self.host.as_ref().is_some_and(|h| h.kept.contains(&t))
+        {
+            let id = clock::timed_out(&boxed.open);
+            return self.close_box(t, id);
+        }
         // On another player's turn that takes the input (E24 M8 T5b2c1, *provisional*: the
         // original keeps the network's messages aside while something else runs, design-m8
         // §8.22) a box or a hosted dialog the viewer opened holds the turn: its own loop.

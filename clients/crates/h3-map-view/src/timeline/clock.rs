@@ -195,6 +195,15 @@ impl Loop {
         self.expired_at.get_or_insert(t);
     }
 
+    /// The host's session kept a message at `t` on another player's turn (E24 M8 T5b2c3c,
+    /// design-m8 §8.28; MCL-Q104 (b)): a box the viewer opened that shows then closes at `t` with
+    /// its cancel ([`Hosted::kept`](crate::reach::Hosted::kept)); nothing without a host.
+    pub fn keep(&mut self, t: u32) {
+        if let Some(host) = &mut self.host {
+            Arc::make_mut(host).kept.push(t);
+        }
+    }
+
     /// The screen chat's lines now, oldest first (play: carried over into the next human's view,
     /// MCL-Q70).
     #[must_use]

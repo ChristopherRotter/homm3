@@ -642,6 +642,26 @@ fn on_another_players_turn_no_book_is_offered() {
 }
 
 #[test]
+fn a_kept_message_ends_the_screen_with_what_is_over_it() {
+    // E24 M8 T5b2c3c (design-m8 §8.28): the guild open on another's turn and a box over it; the
+    // host's cancel ends the screen at the next millisecond as Exit's, the window and the box
+    // gone; a second cancel changes nothing.
+    let f = Fixture::new();
+    let mut s = screen(&f, true);
+    s.wait();
+    s.give_window(Given::Guild(guild_facts(false), None));
+    play(&mut s, 300, Input::Click(ON[1])).unwrap();
+    s.tell("told".to_string());
+    assert!(s.window_open().is_some() && s.popup.is_some());
+    s.cancel();
+    assert_eq!(s.closed, Some(301));
+    assert!(s.window_open().is_none() && s.popup.is_none() && !s.exit_pressed);
+    assert!(at(&s, 301).contains(&"top map".to_string()));
+    s.cancel();
+    assert_eq!((s.closed, s.now()), (Some(301), 301));
+}
+
+#[test]
 fn the_facts_lend_themselves() {
     let fort = fort_facts(14);
     assert_eq!(fort.facts().rows.len(), 3);
