@@ -4879,7 +4879,7 @@ impl Loop {
         // Facts read under the first box hold what it adds (`apply_timed_event` 0x4CD710 adds its
         // resources before its box: *provisional*, `turn-town-visit`'s adds none).
         let read_under = before.status.is_some();
-        let mut boxes = (before.events.into_iter().enumerate()).map(|(k, (message, resources))| {
+        let boxes = (before.events.into_iter().enumerate()).map(|(k, (message, resources))| {
             let resources = if k == 0 && read_under {
                 [0; 7]
             } else {
@@ -4887,10 +4887,9 @@ impl Loop {
             };
             (message, Told::Before(resources))
         });
-        if let Some((message, told)) = boxes.next() {
-            self.open_box(message, told);
-        }
         self.waiting.extend(boxes);
+        let first = self.waiting.pop_front();
+        (first.into_iter()).for_each(|(message, told)| self.open_box(message, told));
         self.starting = Some(Starting {
             next,
             choice,
@@ -4899,17 +4898,14 @@ impl Loop {
     }
 
     /// The last box before an uncovered human's start's redraw closed at `t` (E24 M7 T6c3b,
-    /// [`Before`]): the turn's resources the boxes', the adventure's cursor again, the start
-    /// ([`Loop::day_start`]).
-    fn before_end(&mut self, t: u32) {
-        let Some(Starting {
+    /// [`Before`]): the turn `starting` its resources the boxes', the adventure's cursor again,
+    /// the start ([`Loop::day_start`]).
+    fn before_end(&mut self, t: u32, starting: Starting) {
+        let Starting {
             mut next,
             choice,
             ended,
-        }) = self.starting.take()
-        else {
-            return;
-        };
+        } = starting;
         next.turn.kingdom.resources = self.kingdom.resources;
         self.drawn.started = false;
         self.set_cursor(CURSOR_TYPE, self.rules.arrow);
@@ -6091,7 +6087,8 @@ impl Loop {
             // The last box before an uncovered start's redraw (E24 M7 T6c3b), the start's
             // redraws due since run in that millisecond as after a timed event's.
             Told::Before(_) if self.waiting.is_empty() => {
-                self.before_end(t);
+                let starting = self.starting.take();
+                (starting.into_iter()).for_each(|starting| self.before_end(t, starting));
                 self.idle_message(t);
                 return Ok(());
             }

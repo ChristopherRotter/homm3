@@ -109,12 +109,13 @@ fn the_buildings_go_eight_a_box_each_naming_its_own() {
     let boxes = buildings(("Town", 0), &built, &name, &texts);
     assert_eq!(boxes.len(), 2);
     assert_eq!(
-        boxes[0].text,
+        boxes[0].told.text,
         "Town has built a B1, B2, B3, B4, B5, B6, B7 and B8."
     );
-    assert_eq!(boxes[0].pictures.len(), 8);
-    assert_eq!(boxes[1].text, "Town has built a B9, B10 and B11.");
-    assert_eq!(boxes[1].pictures, vec![(22, 9), (22, 10), (22, 11)]);
+    assert_eq!(boxes[0].told.pictures.len(), 8);
+    assert_eq!(boxes[1].told.text, "Town has built a B9, B10 and B11.");
+    assert_eq!(boxes[1].told.pictures, vec![(22, 9), (22, 10), (22, 11)]);
+    assert!(boxes.iter().all(|b| !b.visit && b.resources == [0; 7]));
 }
 
 #[test]
@@ -127,9 +128,9 @@ fn a_building_alone_and_its_visits_before_its_box() {
     };
     let boxes = buildings(("Town", 1), &[(21, vec![visit.clone()])], &name, &texts);
     assert_eq!(boxes.len(), 2);
-    assert_eq!(boxes[0], visit);
-    assert_eq!(boxes[1].text, "Town has built a Stables.");
-    assert_eq!(boxes[1].pictures, vec![(23, 21)]);
+    assert_eq!((&boxes[0].told, boxes[0].visit), (&visit, true));
+    assert_eq!(boxes[1].told.text, "Town has built a Stables.");
+    assert_eq!((boxes[1].told.pictures.clone(), boxes[1].visit), (vec![(23, 21)], false));
 }
 
 #[test]
@@ -169,7 +170,7 @@ fn a_town_s_events_fire_at_its_owner_s_start_and_build_once() {
     let numbers = Creatures::new(rules);
     let texts = named();
     let owner = owner(&raw);
-    let none = |_: usize, _: u8| Vec::new();
+    let none = |_: usize, _: &[Visited]| Vec::new();
     let name = |order: usize| format!("T{order}");
     let start = |colour, day| Start {
         colour,
@@ -182,19 +183,19 @@ fn a_town_s_events_fire_at_its_owner_s_start_and_build_once() {
     let told = towns.fire(rules, &numbers, &start(1, 1), &mut held, &texts);
     assert_eq!(held, [0, 5, 26, 10, 10, 10, 21_500]);
     assert_eq!(told.len(), 3);
-    assert_eq!(told[0].0.text, "A town event.");
-    assert_eq!(told[0].1, [-26, -5, 0, 0, 0, 0, 1000]);
-    let built: Vec<i32> = told[1].0.pictures.iter().map(|p| p.1).collect();
+    assert_eq!(told[0].told.text, "A town event.");
+    assert_eq!(told[0].resources, [-26, -5, 0, 0, 0, 0, 1000]);
+    let built: Vec<i32> = told[1].told.pictures.iter().map(|p| p.1).collect();
     assert_eq!(built, vec![5, 14, 16, 30, 31, 40]);
-    assert!(told[1].0.pictures.iter().all(|p| p.0 == BUILDING + 1));
-    assert_eq!(told[1].1, [0; 7]);
+    assert!(told[1].told.pictures.iter().all(|p| p.0 == BUILDING + 1));
+    assert_eq!(told[1].resources, [0; 7]);
     assert_eq!(
-        told[2].0.pictures,
+        told[2].told.pictures,
         vec![(21, 14 | 5 << 16), (21, 16 | 1 << 16), (21, 21 | 2 << 16)]
     );
     assert!(
         told[2]
-            .0
+            .told
             .text
             .starts_with("5 creature.14, 1 creature.16 & 2 creature.21 in T1")
     );
@@ -230,9 +231,9 @@ fn a_building_an_earlier_event_built_is_not_built_again() {
         visits: &|_, _| Vec::new(),
     };
     let told = towns.fire(rules, &Creatures::new(rules), &start, &mut [0; 7], &texts);
-    let boxes: Vec<usize> = told.iter().map(|(t, _)| t.pictures.len()).collect();
+    let boxes: Vec<usize> = told.iter().map(|b| b.told.pictures.len()).collect();
     assert_eq!(boxes, vec![0, 1, 0]);
-    assert!(told[0].0.text.is_empty() && told[2].0.text.is_empty());
+    assert!(told[0].told.text.is_empty() && told[2].told.text.is_empty());
 }
 
 #[test]
@@ -265,4 +266,36 @@ fn a_random_town_takes_its_drawn_faction_and_a_map_without_events_none() {
     let plain = map("{ at = [26, 31], faction = 0, owner = 1, buildings = \"fort\" }");
     assert!(EventTowns::of(&plain, rules, &|_| None).towns.is_empty());
     assert_eq!(faction_id(rules, 9), None);
+}
+
+#[test]
+fn a_building_s_visits_come_before_its_box_for_each_hero_there() {
+    // E24 M7 T6c3b (design-m7 §7.48; `turn-town-visit`'s town): the Stables built by Red's event
+    // (bit 20), each hero there taking its box before the buildings' box (two here: the closure's
+    // heroes, the garrison hero's first); the Stables' points the rules' (TWN-STB-001).
+    let raw = map(concat!(
+        "{ at = [8, 3], faction = 0, owner = 0, buildings = \"fort\", bits = [3], events = [",
+        "{ message = \"Built.\", players = [0], day = 2, bits = [20] }] }",
+    ));
+    let rules = rules();
+    let mut towns = EventTowns::of(&raw, rules, &|_| None);
+    let (owner, texts) = (owner(&raw), named());
+    let asked = core::cell::RefCell::new(Vec::new());
+    let visits = |object: usize, one: &[Visited]| {
+        asked.borrow_mut().push((object, one.to_vec()));
+        one.iter().chain(one).copied().collect()
+    };
+    let start = Start {
+        colour: 0,
+        day: 2,
+        owner: &owner,
+        name: &|_| String::from("T"),
+        visits: &visits,
+    };
+    let told = towns.fire(rules, &Creatures::new(rules), &start, &mut [0; 7], &texts);
+    let visit: Vec<bool> = told.iter().map(|b| b.visit).collect();
+    assert_eq!(visit, vec![false, true, true, false]);
+    assert_eq!(told[3].told.pictures, vec![(BUILDING, 21)]);
+    assert_eq!(asked.into_inner(), vec![(2, vec![Visited::Stables])]);
+    assert_eq!(visit::stables_points(rules), Some(400));
 }

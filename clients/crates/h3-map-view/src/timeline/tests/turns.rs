@@ -865,3 +865,112 @@ fn a_live_walk_before_end_turn_leaves_the_turn_to_play() {
     assert_ne!(after.drawn.kingdom.date, start.kingdom.date);
     assert_ne!(after.drawn.hero.map(|h| h.at), Some(hero.at));
 }
+
+/// `turn-town-visit`'s situation, timeline and kept live part (E24 M7 T6c2, drawn since T6c3b).
+const TOWN_VISIT: (&str, &str, &str, &str) = (
+    "turn-town-visit",
+    include_str!("../../../../../map/situations/seq-turn-town-visit.toml"),
+    include_str!("../../../../../map/timelines/turn-town-visit.txt"),
+    include_str!("../../../../../map/timelines/turn-town-visit-live.toml"),
+);
+
+/// `turn-town-visit`'s start (as the binary's `for_sequence` makes it, E24 M7 T6c3b): its turn
+/// read under its first box ([`turn::started`], [`turn::before`]) with the three boxes before its
+/// redraw (the event's text, the visitor's Stables', the buildings') and the Stables' points
+/// (400, the adapter's `gained`).
+fn town_visit() -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
+    let (mut start, actions, ms, timeline) = started(&TOWN_VISIT);
+    let table: toml::Table = TOWN_VISIT.3.parse().unwrap();
+    let read = Turn::read(&table["turn"][0]).unwrap();
+    let mut next = next(turn::started(&read));
+    next.turn.kingdom.heroes[0].points += 400;
+    let mut before = turn::before(&read).unwrap();
+    before.events = ["Built.", "The groom.", "A Stables."]
+        .iter()
+        .map(|text| (laid(text, Style::Ok), [0; 7]))
+        .collect();
+    next.before = Some(before);
+    start.turns = vec![next];
+    (start, actions, ms, timeline)
+}
+
+#[test]
+fn a_single_game_s_start_opens_its_boxes_before_its_redraw() {
+    // E24 M7 T6c3b (design-m7 §7.48; `turn-town-visit`): End Turn at 160, Blue's turn out of
+    // sight, Red's day 2's boxes over the screen the turns before left, its start at the last's
+    // close (1 960), as recorded but the screens.
+    let (start, actions, ms, timeline) = town_visit();
+    let states = play(rules(Bugs::Original), &start, &actions, ms).unwrap();
+    let got = lines(&states, &BTreeMap::new());
+    let want = without_screens(timeline);
+    for (n, (g, w)) in got.iter().zip(&want).enumerate() {
+        assert_eq!(g, w, "line {n}");
+    }
+    assert_eq!(got.len(), want.len());
+    // At 160: the computer's four buttons, no shield, no selection, no hint, Blue's window, the
+    // day's resource bar and date over the lists as they were (the hero's points before the day),
+    // the walk Blue's hero's standing group; the first box, the start kept for the last.
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    for t in 1..=160 {
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+    }
+    let s = l.state(160);
+    assert!(s.drawn.computer && s.drawn.started && !s.drawn.waiting);
+    let kingdom = &s.drawn.kingdom;
+    assert_eq!(kingdom.selected, Selected::None);
+    assert_eq!(kingdom.heroes[0].points, 1259);
+    assert_eq!((kingdom.resources[6], kingdom.date.day), (20_500, 2));
+    assert!(matches!(kingdom.status, Some(Status::Turn(TurnStatus { crest: 1, .. }))));
+    assert_eq!(s.drawn.hint, Hint::Empty);
+    assert_eq!((l.walk.group, l.walk.frame), (2, 0));
+    assert!(l.hero.is_none() && l.starting.is_some() && l.waiting.len() == 2);
+    assert!(matches!(l.boxed.as_ref().map(|b| &b.told), Some(Told::Before(_))));
+}
+
+#[test]
+fn the_boxes_before_a_start_not_read_under_them_add_their_resources() {
+    // E24 M7 T6c3b: a start whose facts were read after it (no window kept: the one shown stays)
+    // with two boxes: the first adds its resources as it opens (none were read under it), the
+    // second its own; the walk as it was; the start at the second's close with the boxes' sum.
+    let (mut start, mut actions, _, _) = turning("turn-day");
+    let mut before = Before::default();
+    before.events = vec![
+        (laid("Wood.", Style::Ok), [5, 0, 0, 0, 0, 0, 0]),
+        (laid("Gold.", Style::Ok), [0, 0, 0, 0, 0, 0, 100]),
+    ];
+    start.turns[0].before = Some(before);
+    for (t, action) in [(300, Action::BoxKey(Key::Ok)), (360, Action::BoxKeyUp(Key::Ok))] {
+        actions.entry(t).or_default().push(action);
+    }
+    for (t, action) in [(500, Action::BoxKey(Key::Ok)), (560, Action::BoxKeyUp(Key::Ok))] {
+        actions.entry(t).or_default().push(action);
+    }
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    let wood = start.turns[0].turn.kingdom.resources[0];
+    let group = l.walk.group;
+    let shown = l.kingdom.status.clone();
+    for t in 1..=160 {
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+    }
+    assert_eq!(l.kingdom.resources[0], wood + 5);
+    assert_eq!(l.drawn().kingdom.resources[0], wood + 5);
+    assert_eq!(l.kingdom.status, shown);
+    assert_eq!(l.walk.group, group);
+    for t in 161..=360 {
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+    }
+    assert!(l.starting.is_some());
+    assert_eq!(l.drawn().kingdom.resources[6], start.turns[0].turn.kingdom.resources[6] + 100);
+    for t in 361..=560 {
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+    }
+    let s = l.state(560);
+    assert!(l.starting.is_none() && s.drawn.message.is_none());
+    assert!(!s.drawn.computer && !s.drawn.started);
+    assert_eq!(s.drawn.kingdom.status, Some(Status::Date(DateStatus { frame: 0 })));
+    assert_eq!(l.kingdom.resources[0], wood + 5);
+}

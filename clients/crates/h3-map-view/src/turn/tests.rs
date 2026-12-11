@@ -450,3 +450,53 @@ fn a_computer_s_attack_names_its_defender() {
     assert_eq!(told(Attacked::Hero), "Red's Hero is under attack!");
     assert_eq!(told(Attacked::Garrison), "Red's garrison is under attack!");
 }
+
+/// A `[[turn]]` of Red's day 2 as the harness reads it, its kingdom's `selected`, heroes' rows and
+/// towns' rows and its `status` given.
+fn turn_read(selected: &str, (heroes, towns): (&str, &str), status: &str) -> Turn {
+    let text = alloc::format!(
+        "at = 160\nplayer = 0\nkingdom = {{ heroes = [{heroes}], towns = [{towns}], selected = \
+         {selected}, tops = [0, 0], quests = 0, resources = [0, 0, 0, 0, 0, 0, 0], date = [1, 1, \
+         2] }}\nstatus = {status}\nweek = [0, 0]\nmonth = [0, 0]\nheroes = [[6, 3, 0, 2, 1, 0, \
+         -1, -1], [32, 32, 0, 0, 2, 1, -1, -1]]\nboats = []"
+    );
+    Turn::read(&toml::Value::Table(text.parse().unwrap())).unwrap()
+}
+
+#[test]
+fn a_human_s_turn_read_under_its_boxes_starts_as_its_own() {
+    // E24 M7 T6c3b (design-m7 §7.48, `turn-town-visit`): Red's day 2 read under its start's first
+    // box, Blue's window still shown: a human's start, the window the start's, its first hero
+    // chosen; Blue's window drawn as its last step left it (the sand and the glass), Blue's hero's
+    // facing; no walks of a computer's.
+    let under = "{ kind = 5, crest = 1, sand = 0, glass = 0, value = 0 }";
+    let read = turn_read("[0, 0]", ("[0, 1, 16, 1500, 10]", "[0, 1, 0]"), under);
+    let status = before_start(&read).unwrap();
+    assert_eq!(status.crest, 1);
+    let first = started(&read);
+    assert_eq!(first.status, Status::Date(DateStatus { frame: 0 }));
+    assert_eq!(first.kingdom.selected, Selected::Hero(0));
+    let shown = before(&read).unwrap();
+    assert_eq!(shown.status.map(|s| s.value), Some(COMPUTER_VALUE));
+    assert_eq!(shown.facing, Some(crate::live::Facing::Right));
+    assert!(shown.events.is_empty());
+    assert_eq!(walks(&[read.clone()], 0, (&[], &[]), &[]), Ok(Vec::new()));
+    // Its first town without a hero; nothing without either; a selection the facts hold kept.
+    let towns = started(&turn_read("[0, 0]", ("", "[0, 1, 0]"), under));
+    assert_eq!(towns.kingdom.selected, Selected::Town(0));
+    let none = started(&turn_read("[0, 0]", ("", ""), under));
+    assert_eq!(none.kingdom.selected, Selected::None);
+    let held = started(&turn_read("[2, 0]", ("", "[0, 1, 0]"), under));
+    assert_eq!(held.kingdom.selected, Selected::Town(0));
+    // A computer's own window (its colour's), and a turn read after the start: as read.
+    let own = turn_read("[0, 0]", ("", ""), "{ kind = 5, crest = 0, sand = 0, glass = 0, value = 0 }");
+    assert!(before_start(&own).is_none() && before(&own).is_none());
+    assert_eq!(started(&own), own);
+    let after = turn_read("[1, 0]", ("[0, 1, 16, 1500, 10]", ""), "{ kind = 1, frame = 0 }");
+    assert!(before(&after).is_none());
+    assert_eq!(started(&after), after);
+    // No hero of the window's colour on the map: no facing.
+    let mut alone = read.clone();
+    alone.heroes = None;
+    assert_eq!(before(&alone).unwrap().facing, None);
+}
