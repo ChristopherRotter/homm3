@@ -22,7 +22,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   the user's consent at its start; a couple of small tasks or one bigger one a session (the user,
   T86). Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`, `-18`, `-23` (a pack's
   type-6 specialty), `-25` (the taverns' rumours), `-26` (the puzzle's pictures).
-- **Open pull requests:** none; `town/e09-t90` holds T90a unmerged (before T90b: merge `master`
+- **Open pull requests:** none; `town/e09-t90` holds T90a unmerged, `master` 0a067ce merged in (before T90b: merge `master`
   in, and if another lane took v139 meanwhile, renumber the protocol's).
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
