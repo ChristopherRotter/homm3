@@ -149,6 +149,7 @@ fn the_town_screen_hosted_asked_by_its_slot_and_closed_with_its_visitor_chosen()
     let asked = TownAsked {
         at: 4,
         opened: TownOpened::Listed(0),
+        waiting: false,
     };
     assert_eq!(l.town_asked(), Some(asked));
     assert!(l.boxed.is_none());

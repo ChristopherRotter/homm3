@@ -323,7 +323,12 @@ impl<'a> Screen<'a> {
     /// after a hire's purchase over the fort the fort's again): the next click opens with them, or
     /// the open fort shows its rows' counts again.
     pub fn give_window(&mut self, given: Given) {
-        self.given = Some(given);
+        // On another player's turn (E24 M8 T5b2c3b, `mage_guild_open` 0x5CE5E6: a human current
+        // player's alone) no book is offered.
+        self.given = Some(match given {
+            Given::Guild(facts, Some(_)) if self.waiting => Given::Guild(facts, None),
+            given => given,
+        });
     }
 
     /// The windows' art of the town a switch shows given (E24 M7 T5d1: play's, its faction's; none:

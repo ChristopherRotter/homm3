@@ -628,6 +628,20 @@ fn the_books_offer_no_and_the_poor_box_open_nothing() {
 }
 
 #[test]
+fn on_another_players_turn_no_book_is_offered() {
+    // E24 M8 T5b2c3b (`mage_guild_open` 0x5CE5E6: a human current player's offer alone): the
+    // guild opens at once, its facts kept.
+    let f = Fixture::new();
+    let mut s = screen(&f, true);
+    s.wait();
+    s.give_window(Given::Guild(guild_facts(false), Some(Book::Offered)));
+    play(&mut s, 300, Input::Click(ON[1])).unwrap();
+    assert!(s.popup.is_none());
+    assert!(s.window_open().is_some());
+    assert!(at(&s, 300).contains(&"top guild".to_string()));
+}
+
+#[test]
 fn the_facts_lend_themselves() {
     let fort = fort_facts(14);
     assert_eq!(fort.facts().rows.len(), 3);

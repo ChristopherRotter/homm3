@@ -843,6 +843,19 @@ play; (b) as now: the creator's choice alone. **Built (b)**. **Recommended (a)**
 network scenario screen, which shows the original's choices. Blocks nothing (Judgement Day's
 Purple: named by the runner).
 
+#### MCL-Q105 — The hall's marks on another player's turn are the current player's treasury's (E24 M8 T5b2c3b, a reading)
+
+On another player's turn the original's hall (`town_hall_run` 0x5D27B0, no test of the turn) marks
+each slot paid or not by the **current** player's treasury (`hall_dialog_fill` 0x461190,
+`current_player` at 0x46175D: the player whose turn it is, not the town's owner), so a viewer
+watching another human's turn sees that player's means against its own town's buildings; Build
+stays greyed (`build_dialog_owner_test` 0x5D5AE2). The client's view holds only the viewer's
+treasury (another's is no fact of its view, `docs/06-security.md`), and the engine's offer
+(`GameQuery::TownOffer`) answers by the asking player's own. Options: (a) as built: the viewer's
+own treasury (a harmless deviation: nothing can be built then); (b) the original's, the server
+answering with the current player's treasury (a leak of another player's means). **Built (a)**
+(design-m8 §8.27). **Recommended (a)**. Blocks nothing.
+
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted
