@@ -222,9 +222,11 @@ impl Screen<'_> {
         };
         if let Some(target) = crate::garrison::slot_of(item) {
             let selected = self.selected?;
-            return match self.bar_hover(target).1 {
-                // On another player's turn (E24 M8 T5b2c3b) modes 2, 3 and 5 nothing (0x5D4DBA).
-                Mode::Merge | Mode::Move | Mode::Split if self.waiting => None,
+            let mode = self.bar_hover(target).1;
+            if self.held(mode) {
+                return None;
+            }
+            return match mode {
                 Mode::Merge | Mode::Move => Some(Ask::Move {
                     from: selected,
                     to: target,
@@ -241,15 +243,30 @@ impl Screen<'_> {
             };
         }
         let bar = portrait_of(item)?;
-        match self.portrait_hover(bar).1 {
-            // On another player's turn (E24 M8 T5b2c3b) modes 7 to 9 nothing (0x5D4FC5).
-            Mode::In | Mode::Out | Mode::Swap if self.waiting => None,
+        let mode = self.portrait_hover(bar).1;
+        if self.held(mode) {
+            return None;
+        }
+        match mode {
             Mode::Hero => Some(Ask::Hero(bar)),
             Mode::In => Some(Ask::Heroes(Heroes::Enter)),
             Mode::Out => Some(Ask::Heroes(Heroes::Leave)),
             Mode::Swap => Some(Ask::Heroes(Heroes::Swap)),
             _ => None,
         }
+    }
+
+    /// Whether a click in `mode` would change the bars, which nothing does on another player's
+    /// turn (E24 M8 T5b2c3b): `town_garrison_click`'s modes 2, 3, 5, 7, 8 and 9 each test the turn
+    /// (0x5D4DBA, 0x5D4E69, 0x5D4F43, 0x5D4FC5, 0x5D4FF1, 0x5D5032) and return at once, no click's
+    /// end. Tested ahead of each `match` on the mode: a guard on an arm whose pattern a later arm
+    /// shares leaves a region the coverage gate never counts.
+    fn held(&self, mode: Mode) -> bool {
+        self.waiting
+            && matches!(
+                mode,
+                Mode::Merge | Mode::Move | Mode::Split | Mode::In | Mode::Out | Mode::Swap
+            )
     }
 
     /// Whether the creature dialog of a stack of `bar` offers its Dismiss (the town screen's flag
@@ -392,10 +409,9 @@ impl Screen<'_> {
         item: u16,
         point: [i32; 2],
     ) -> Result<(), Unmodelled> {
-        // On another player's turn (E24 M8 T5b2c3b, 0x5D4DBA and its kin): a move or a split
-        // nothing, the selection kept (no click's end). Tested ahead of the match: a guard on an
-        // arm whose pattern a later arm shares leaves a region the coverage gate never counts.
-        if self.waiting && matches!(self.mode, Mode::Merge | Mode::Move | Mode::Split) {
+        // On another player's turn (E24 M8 T5b2c3b) a move or a split nothing, the selection
+        // kept ([`Self::held`]).
+        if self.held(self.mode) {
             return Ok(());
         }
         match self.mode {
@@ -424,6 +440,10 @@ impl Screen<'_> {
         item: u16,
         point: [i32; 2],
     ) -> Result<(), Unmodelled> {
+        // On another player's turn (E24 M8 T5b2c3b) the heroes' moves nothing ([`Self::held`]).
+        if self.held(self.mode) {
+            return Ok(());
+        }
         match self.mode {
             Mode::Select => {
                 self.portrait = portrait_of(item);
@@ -432,7 +452,6 @@ impl Screen<'_> {
                 self.hover(t, point);
                 Ok(())
             }
-            Mode::In | Mode::Out | Mode::Swap if self.waiting => Ok(()),
             Mode::In | Mode::Out | Mode::Swap => self.moved(t, point, true),
             Mode::Hero => Err(Unmodelled {
                 at: t,

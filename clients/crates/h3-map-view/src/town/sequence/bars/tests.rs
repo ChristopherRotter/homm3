@@ -405,6 +405,8 @@ fn on_another_players_turn_the_moves_ask_nothing_and_change_nothing() {
     // A portrait's select as ever; the heroes' swap nothing, by a click or by Space.
     let mut screen = heroes(bars, Vec::new(), (&p, &b, &t));
     screen.wait();
+    play(&mut screen, 290, Input::Pointer(LOWER));
+    assert_eq!(screen.ask(Input::Click(LOWER)), None);
     play(&mut screen, 300, Input::Click(LOWER));
     assert_eq!(screen.portrait, Some(Bar::Lower));
     play(&mut screen, 320, Input::Pointer(UPPER));
