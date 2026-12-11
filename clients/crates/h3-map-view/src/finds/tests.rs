@@ -152,8 +152,18 @@ fn every_picture_type_by_its_subtype() {
     // The spell points, type 36.
     assert_eq!(shown(35, 10), of("pskill.def", 5, "10 Spell Points"));
     assert_eq!(shown(36, 500), of("resource.def", 6, "500"));
-    // A town's building, a type past 36: not built.
-    assert_eq!(picture(&art(), &texts(), 22, 0), None);
+    // A town's building (E24 M7 T6c3): its faction's hall's DEF, the frame the building, its name;
+    // a faction without a DEF and a subtype past a byte none; a type past 36 none.
+    assert_eq!(
+        picture(&art(), &texts(), 23, 5),
+        Some(Shown {
+            def: "hallramp.def".to_string(),
+            frame: 5,
+            caption: crate::town::hall::name(1, 5, &texts()),
+        })
+    );
+    assert_eq!(picture(&art(), &texts(), 30, 0), None);
+    assert_eq!(picture(&art(), &texts(), 22, 256), None);
     assert_eq!(picture(&art(), &texts(), 37, 0), None);
 }
 

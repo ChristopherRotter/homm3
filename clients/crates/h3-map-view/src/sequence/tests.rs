@@ -55,7 +55,8 @@ fn reads_the_recorded_sequences() {
     let sequences = Sequences::parse(SEQUENCES).unwrap();
     assert_eq!(sequences.sequence.len(), 160);
     // A sequence recorded before the viewer draws it (E24 M7 T6c2): `drawn = false`, read.
-    assert_eq!(sequences.get("seat-town-event").unwrap().drawn, Some(false));
+    assert_eq!(sequences.get("turn-town-visit").unwrap().drawn, Some(false));
+    assert_eq!(sequences.get("seat-town-event").unwrap().drawn, None);
     assert_eq!(sequences.get("seat-timed-event").unwrap().drawn, None);
     // A scripted game's engine commands (E24 M4 T4a2): read, the viewer plays its record; since
     // E24 M4 T4b1 its engine's seed, accepted.

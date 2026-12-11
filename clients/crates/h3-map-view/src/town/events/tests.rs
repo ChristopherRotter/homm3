@@ -1,3 +1,5 @@
+//! The town events' boxes' tests.
+#[cfg(test)]
 extern crate std;
 
 use super::*;
