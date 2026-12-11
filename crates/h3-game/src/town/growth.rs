@@ -13,8 +13,8 @@ use h3_adventure::{AdventureState, ObjectKind};
 use h3_content::{CreatureTypeId, Ruleset};
 use h3_contracts::{PlayerId, TownId};
 use h3_towns::{
-    CREATURE_INDEXES, GrowthInputs, MAX_CREATURE_LEVELS, MonthGrowth, Town, TownRuleset,
-    index_creature,
+    CREATURE_INDEXES, GrowthInputs, MAX_CREATURE_LEVELS, MonthGrowth, Town, TownRecord,
+    TownRuleset, index_creature,
 };
 
 use crate::{GameRuleset, GameState, MonthKind};
@@ -92,26 +92,18 @@ pub(crate) fn owned_dwellings<'a, 'r>(
 }
 
 /// Every town's growth inputs (TWN-GRO-001; design §41), by `TownId`: a neutral town's
-/// [`GrowthInputs::NEUTRAL`]; an owned town's its owner's share (over its heroes on the map and
-/// its garrison heroes), its visitor's Legion ([`h3_heroes::town_growth`]) plus since E09 T28b1
-/// its garrison hero's, each hero once, summed by level saturating (design §41, §53;
-/// TWN-ROW-005), and per index its owner's dwellings whose first creature is the index's, a base
-/// creature's at its upgrade's index too. Computed once a week, before the towns' week, and kept
-/// for the month of the same day (nothing between them changes an owner, a hero's artifacts, a
-/// visitor or a garrison hero).
+/// [`GrowthInputs::NEUTRAL`]; an owned town's its owner's ([`owned_inputs`]). Computed once a
+/// week, before the towns' week, and kept for the month of the same day (nothing between them
+/// changes an owner, a hero's artifacts, a visitor or a garrison hero).
 // rule: TWN-GRO-001, TWN-ROW-005
 pub(crate) fn inputs(state: &GameState, rules: &GameRuleset) -> Vec<GrowthInputs> {
-    let (core, part, adventure) = (rules.core(), rules.towns(), state.adventure());
     let mut owners: Vec<Option<Owner>> = Vec::new();
-    let towns = adventure.map().towns();
+    let count = state.adventure().map().towns().len();
     (0..=u16::MAX)
         .map(TownId::new)
-        .zip(towns)
-        .map(|(town, &index)| {
-            let (Some(player), Some(record)) = (
-                adventure.owner(index),
-                state.towns().get(town).and_then(|t| part.town(t.faction())),
-            ) else {
+        .take(count)
+        .map(|town| {
+            let Some((player, record)) = owner_and_record(state, rules, town) else {
                 return GrowthInputs::NEUTRAL;
             };
             if owners.len() <= player.index() {
@@ -119,36 +111,82 @@ pub(crate) fn inputs(state: &GameState, rules: &GameRuleset) -> Vec<GrowthInputs
             }
             let owner =
                 owners[player.index()].get_or_insert_with(|| Owner::of(state, rules, player));
-            let garrison = adventure.town_hero(town).map(|hero| hero.id);
-            let mut legion = [0_u16; MAX_CREATURE_LEVELS];
-            let heroes = [adventure.town_visitor(town), garrison];
-            let details = heroes
-                .into_iter()
-                .flatten()
-                .filter_map(|hero| state.heroes().get(usize::from(hero.raw())));
-            for pieces in details.map(|details| h3_heroes::town_growth(details, core)) {
-                for (sum, piece) in legion.iter_mut().zip(pieces) {
-                    *sum = sum.saturating_add(piece);
-                }
-            }
-            let dwellings = if owner.firsts.is_empty() {
-                [0; CREATURE_INDEXES]
-            } else {
-                core::array::from_fn(|at| {
-                    let base = at
-                        .checked_sub(MAX_CREATURE_LEVELS)
-                        .and_then(|base| index_creature(record, base));
-                    owner.dwellings(index_creature(record, at), base)
-                })
-            };
-            GrowthInputs {
-                owned: true,
-                share_bp: owner.share_bp,
-                legion,
-                dwellings,
-            }
+            owned_inputs(state, rules, town, record, owner)
         })
         .collect()
+}
+
+/// One town's growth inputs as they stand now (TWN-GRO-001; E09 T90a, design §168.2: the town
+/// screen's growth box, [`super::screen::town_screen`]): [`inputs`]' own for `town`, its one
+/// owner's share and dwellings built alone (not every town's owner's).
+// rule: TWN-GRO-001, TWN-ROW-005
+pub(crate) fn inputs_of(state: &GameState, rules: &GameRuleset, town: TownId) -> GrowthInputs {
+    owner_and_record(state, rules, town).map_or(GrowthInputs::NEUTRAL, |(player, record)| {
+        owned_inputs(state, rules, town, record, &Owner::of(state, rules, player))
+    })
+}
+
+/// The owner of `town` and its faction's record in the town part, if it has both (the
+/// adventure's owner of its object; a town of a faction the part lacks grows as a neutral one).
+fn owner_and_record<'r>(
+    state: &GameState,
+    rules: &'r GameRuleset,
+    town: TownId,
+) -> Option<(PlayerId, &'r TownRecord)> {
+    let adventure = state.adventure();
+    let player = adventure
+        .map()
+        .town_object(town)
+        .and_then(|index| adventure.owner(index))?;
+    let record = state
+        .towns()
+        .get(town)
+        .and_then(|t| rules.towns().town(t.faction()))?;
+    Some((player, record))
+}
+
+/// An owned town's growth inputs (TWN-GRO-001; design §41): its `owner`'s share (over its heroes
+/// on the map and its garrison heroes), its visitor's Legion ([`h3_heroes::town_growth`]) plus
+/// since E09 T28b1 its garrison hero's, each hero once, summed by level saturating (design §41,
+/// §53; TWN-ROW-005), and per index its owner's dwellings whose first creature is the index's, a
+/// base creature's at its upgrade's index too, by its faction's `record`.
+// rule: TWN-GRO-001, TWN-ROW-005
+fn owned_inputs(
+    state: &GameState,
+    rules: &GameRuleset,
+    town: TownId,
+    record: &TownRecord,
+    owner: &Owner,
+) -> GrowthInputs {
+    let (core, adventure) = (rules.core(), state.adventure());
+    let garrison = adventure.town_hero(town).map(|hero| hero.id);
+    let mut legion = [0_u16; MAX_CREATURE_LEVELS];
+    let heroes = [adventure.town_visitor(town), garrison];
+    let details = heroes
+        .into_iter()
+        .flatten()
+        .filter_map(|hero| state.heroes().get(usize::from(hero.raw())));
+    for pieces in details.map(|details| h3_heroes::town_growth(details, core)) {
+        for (sum, piece) in legion.iter_mut().zip(pieces) {
+            *sum = sum.saturating_add(piece);
+        }
+    }
+    let dwellings = if owner.firsts.is_empty() {
+        [0; CREATURE_INDEXES]
+    } else {
+        core::array::from_fn(|at| {
+            let base = at
+                .checked_sub(MAX_CREATURE_LEVELS)
+                .and_then(|base| index_creature(record, base));
+            owner.dwellings(index_creature(record, at), base)
+        })
+    };
+    GrowthInputs {
+        owned: true,
+        share_bp: owner.share_bp,
+        legion,
+        dwellings,
+    }
 }
 
 impl GameState {

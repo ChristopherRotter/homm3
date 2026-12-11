@@ -68,6 +68,7 @@ pub(crate) mod portal;
 pub(crate) mod puzzle;
 pub(crate) mod recruit;
 pub(crate) mod rows;
+pub(crate) mod screen;
 pub(crate) mod services;
 pub(crate) mod siege;
 pub(crate) mod smith;
