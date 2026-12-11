@@ -279,7 +279,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   clean --workspace` before a coverage run of your own (else a stale build's counts come in).
   A window over a screen whose model the unit tests drive (M6's dialogs over the town screen,
   T3b1) is driven by the client (`h3_map_client::town_play::Over`), the model only marking it
-  shown (`town::sequence::Window`): driven in the model it ran in both builds.
+  shown (`town::sequence::Window`): driven in the model it ran in both builds. A guard on a
+  `match` arm whose pattern a later arm shares (`Mode::Split if waiting`, then `View | Split`)
+  leaves a region on the scrutinee that no test counts (E24 M8 T5b2c3b): test such a case ahead
+  of the `match`. And an `if` without `else` counts its implicit else: a defensive test no click
+  reaches (a slot the panel never takes) fails the gate.
 - **A unit test that loads the packs needs `std` under its own `#[cfg(test)]`** (E24 M7 T4c1):
   `h3-map-view`'s purity test (`tests/purity.rs`) refuses an `extern crate std` whose line above
   is not `#[cfg(test)]`, even in a `src/**/tests.rs` only the tests compile; a unit test that reads

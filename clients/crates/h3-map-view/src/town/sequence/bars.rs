@@ -392,6 +392,12 @@ impl Screen<'_> {
         item: u16,
         point: [i32; 2],
     ) -> Result<(), Unmodelled> {
+        // On another player's turn (E24 M8 T5b2c3b, 0x5D4DBA and its kin): a move or a split
+        // nothing, the selection kept (no click's end). Tested ahead of the match: a guard on an
+        // arm whose pattern a later arm shares leaves a region the coverage gate never counts.
+        if self.waiting && matches!(self.mode, Mode::Merge | Mode::Move | Mode::Split) {
+            return Ok(());
+        }
         match self.mode {
             Mode::Select => {
                 self.selected = crate::garrison::slot_of(item);
@@ -400,9 +406,6 @@ impl Screen<'_> {
                 self.hover(t, point);
                 Ok(())
             }
-            // On another player's turn (E24 M8 T5b2c3b, 0x5D4DBA and its kin): nothing, the
-            // selection kept (no click's end).
-            Mode::Merge | Mode::Move | Mode::Split if self.waiting => Ok(()),
             Mode::Merge | Mode::Move => self.moved(t, point, false),
             Mode::View | Mode::Split => {
                 self.open_window(t, point);

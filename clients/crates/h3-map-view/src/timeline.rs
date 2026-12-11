@@ -4179,14 +4179,12 @@ impl Loop {
     }
 
     /// A town list's slot clicked on another player's turn (`adventure_click` 0x40987D by its
-    /// not-here flag, the own turn's move hero and path step skipped; E24 M8 T5b2c1): the slot
-    /// past the list nothing, the selected town's its screen (E24 M8 T5b2c3b: [`Loop::town_screen`],
-    /// its changes disabled), another town selected for the viewer ([`Loop::wait_choose_town`]).
+    /// not-here flag, the own turn's move hero and path step skipped; E24 M8 T5b2c1): the
+    /// selected town's its screen (E24 M8 T5b2c3b: [`Loop::town_screen`], its changes disabled),
+    /// another town selected for the viewer ([`Loop::wait_choose_town`]). The panel takes no slot
+    /// past the list (`hover::takes`), so `slot` names a town.
     fn wait_town_slot(&mut self, t: u32, slot: usize, at: [i32; 2]) -> Result<(), Unplayable> {
         let i = self.kingdom.tops[1].saturating_add(slot);
-        if i >= self.kingdom.towns.len() {
-            return Ok(());
-        }
         if self.kingdom.selected == Selected::Town(i) {
             return self.town_screen(t, TownOpened::Listed(i), Unplayable::Panel(at));
         }

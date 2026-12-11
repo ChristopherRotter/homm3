@@ -282,11 +282,15 @@ fn another_s_turn_asks_the_selected_town_s_screen_by_its_tile_and_its_slot() {
     assert_eq!(l.index, walker);
     assert!(l.drawn.waiting && l.ai.is_some());
     assert_eq!(l.kingdom.selected, Selected::Town(0));
-    // The selected town's slot: its screen; the slot past the list nothing.
-    let town = item(&l, panels::id::TOWN_PICTURES);
-    l.run(7, &[Action::Click([town[0], town[1] + 32])]).unwrap();
+    // The slot past the list nothing (the panel takes none); the selected town's slot its screen.
+    let past = u16::try_from(l.kingdom.towns.len()).unwrap();
+    assert!(past < 5);
+    let beyond = item(&l, panels::id::TOWN_PICTURES + past);
+    l.run(7, &[Action::Click(beyond)]).unwrap();
     assert_eq!(l.town_asked(), None);
-    l.run(8, &[Action::Click(town)]).unwrap();
+    assert_eq!(l.kingdom.selected, Selected::Town(0));
+    l.run(8, &[Action::Click(item(&l, panels::id::TOWN_PICTURES))])
+        .unwrap();
     let listed = TownAsked {
         at: 8,
         opened: TownOpened::Listed(0),
