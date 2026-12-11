@@ -994,12 +994,12 @@ id       = "CPU-TWN-004"
 title    = "A town's visit value for a hero"
 context  = "computer"
 status   = "implemented"
-summary  = "ai_town_building_value, for a hero at one of its own towns: with a Magic University ever built, its value (CPU-SKL-003) of the part's skills with the gold test; with a mage guild ever built, without a spell book 1 000 when the player has 500 gold, with one the gain (CPU-SPL-007) of each spell the guild shows at the levels from 1 up to 2 plus the hero's Wisdom that the hero has not learned. The building of its faction a hero visits once (behind the hero's mark of the town) waits for E09 increment 7 (AI-STUB-19)."
+summary  = "ai_town_building_value, for a hero at one of its own towns: with a Magic University ever built, its value (CPU-SKL-003) of the part's skills with the gold test; with a mage guild ever built, without a spell book 1 000 when the player has 500 gold, with one the gain (CPU-SPL-007) of each spell the guild shows at the levels from 1 up to 2 plus the hero's Wisdom that the hero has not learned. Then, unless the hero holds the town's mark of the buildings a hero visits once (TWN-ONC-001, the original's hero +0x121 bit of the town), the worth of such a building ever built (the switch 0x52B355, by the town's faction in the original, by the building's role in the port, the same buildings in the original packs): the Wall of Knowledge (the Tower's 23) the hero's Knowledge gain (+0x486, CPU-STA-007), the Order of Fire (the Inferno's 23) its Spell Power gain (+0x47E), both in points; the Academy of Battle Scholars (the Dungeon's 23) 1 000 times the hero's experience weight (+0x109, CPU-STA-006; an f32 product in the x87); the Hall of Valhalla (the Stronghold's 23) and the Cage of Warlords (the Fortress's 17) the experience to the hero's next level as an f32 times that weight; a product added to the value stored as an f32 and the sum truncated (0x52B3FD to 0x52B406, 0x52B44F to 0x52B458); a primary skill's amount not read (the original's 1). E31 T6b (AI-STUB-19 lifted)."
 numeric  = "integer"
 
   [[rule.source]]
   kind       = "original-data"
-  ref        = "Heroes3.exe code reading (survey section 2.4; E31 T1a2d, read whole again at T2g): ai_town_building_value 0x52B1E0 (the guild loop 0x52B283 to 0x52B312, the switch 0x52B355), conflux_university_skills 0x5D2D80"
+  ref        = "Heroes3.exe code reading (survey section 2.4; E31 T1a2d, read whole again at T2g; the switch's cases again at T6b): ai_town_building_value 0x52B1E0 (the guild loop 0x52B283 to 0x52B312, the mark's test 0x52B331 to 0x52B33F, the switch 0x52B355 and its cases 0x52B35C to 0x52B4B2), conflux_university_skills 0x5D2D80"
   confidence = "high"
 
 [[rule]]
@@ -1188,7 +1188,7 @@ id       = "CPU-TWN-016"
 title    = "The computer's town visit"
 context  = "computer"
 status   = "implemented"
-summary  = "A computer hero visits a town (ai_town_visit 0x5253D0) at each of its turns (each pick) while it stands on the entrance of a town of its owner's, and when a walk's move enters one (its own or one it captured; an ally's with E10's teams), before the step's bookkeeping. Where a human works in the town screen it runs, in the original's order: the Grail the visitor carries (CPU-TWN-025, since E31 T5h); in an own town the victory town's hold (CPU-TWN-024, since E31 T5b: it may set the points to 0), then with movement points left (the turn's overlay after the hold; nothing else in the visit spends them) the recruits (the exchange with the upper bar, CPU-ARM-009, the formation, CPU-TWN-017) and the guild (CPU-TWN-018); in any town the spell book (CPU-TWN-019); in an own town with points left the upgrades and the building a hero visits once (AI-STUB-34), the Artifact Merchants (CPU-TWN-022), above Easy with a garrison hero the two heroes' artifact exchange both ways (not ported: the human's town screen moves no artifact between its two heroes, an asymmetry, AI-Q50, AI-STUB-36) and above Easy the war machines (CPU-TWN-020); in any town the Magic University (CPU-TWN-021); last the town's buildings visited by the garrison hero, then the visitor (town_visit_buildings 0x5BD8E0 at 0x525977 and 0x5259B1), as the human's opening of the town (TownCommand::Open, TWN-GLD-006, which also teaches both). Each purchase is the human's command; the visit is an errand of the frame (CPU-TRN-006). The engine gives a step's visit of the town's buildings when the step enters the town (TWN-ONC-001), before the visit's purchases; the original at the visit's end."
+summary  = "A computer hero visits a town (ai_town_visit 0x5253D0) at each of its turns (each pick) while it stands on the entrance of a town of its owner's, and when a walk's move enters one (its own or one it captured; an ally's with E10's teams), before the step's bookkeeping. Where a human works in the town screen it runs, in the original's order: the Grail the visitor carries (CPU-TWN-025, since E31 T5h); in an own town the victory town's hold (CPU-TWN-024, since E31 T5b: it may set the points to 0), then with movement points left (the turn's overlay after the hold; nothing else in the visit spends them) the recruits (the exchange with the upper bar, CPU-ARM-009, the formation, CPU-TWN-017) and the guild (CPU-TWN-018); in any town the spell book (CPU-TWN-019); in an own town with points left the upgrades of the hero's stacks (CPU-TWN-027, since E31 T6b), the building a hero visits once or the Magic University bought for its worth (CPU-TWN-028, since T6b), the Artifact Merchants (CPU-TWN-022), above Easy with a garrison hero the two heroes' artifact exchange both ways (CPU-TWN-026, since T6a, where the engine admits it) and above Easy the war machines (CPU-TWN-020); in any town the Magic University (CPU-TWN-021); last the town's buildings visited by the garrison hero, then the visitor (town_visit_buildings 0x5BD8E0 at 0x525977 and 0x5259B1), as the human's opening of the town (TownCommand::Open, TWN-GLD-006, which also teaches both). Each purchase is the human's command; the visit is an errand of the frame (CPU-TRN-006). The engine gives a step's visit of the town's buildings when the step enters the town (TWN-ONC-001), before the visit's purchases; the original at the visit's end."
 numeric  = "integer"
 
   [[rule.source]]
@@ -1365,6 +1365,44 @@ numeric  = "integer"
   kind       = "design"
   ref        = "ADR-0030 point 3 (the human's commands, asked of the engine before they are given) and decision 2 (the computer's own rules built by the owning lanes: TWN-ROW-006, E09 T89a, E09 design note section 167); E31's epic, increment 6's T6a (AI-Q77)"
   retrieved  = "2026-12-10"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-TWN-027"
+title    = "The upgrades of a computer hero's stacks at its town visit"
+context  = "computer"
+status   = "implemented"
+summary  = "ai_town_visit 0x5253D0's step 4 (an own town, the visitor with points left), after the spell book and before the visiting building (CPU-TWN-028): for each level from the first to the seventh whose upgraded dwelling (the original's 37 to 43) the town ever built, each of the visitor's seven slots in order holding the town faction's base creature of that level is upgraded whole, its count kept, when the cost difference to the level's upgrade times the count, per resource in 32 bits and signed (not clamped at 0), is at most the current player's stock of every resource; never a part of a stack, the upper bar's or a garrison hero's (0x52555C to 0x5256A2). The port: the human's TownCommand::Upgrade of the visitor's stack (TWN-UPG-001; the levels and targets the town's, h3_towns::TownUpgrades), one at a time in the original's order from where the last stopped, given only when the engine's price (h3_towns::upgrade_price, 64 bits, each difference at least 0) is within the treasury too, so a count whose 32-bit price wraps below the stock is not upgraded. E31 T6b: computer::visit's stage Upgrades (AI-STUB-34 lifted with CPU-TWN-028)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey section 3.3, \"The upgrades\"; E31 T1a3c, E09 T62; read again at T6b): ai_town_visit 0x5253D0 at 0x52555C to 0x5256A2 (the levels' bits from building_bits+0x128 at 0x66CEC0, seven, against the town's +0x158, the hero's slots +0x91 and counts +0xAD, town_creatures 0x6747B4 and its upgrades +0x1C, the creature costs +0x20, the current player's resources +0x9C compared with jg, then paid and the slot's type written)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "ADR-0030 point 3 (the human's commands, asked of the engine before they are given) and decision 2 (the computer's own rules built by the owning lanes: TWN-UPG-001, E09 T70); E31's epic, increment 6's T6b (AI-Q77)"
+  retrieved  = "2026-12-11"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-TWN-028"
+title    = "The building a hero visits once bought at a computer hero's town visit"
+context  = "computer"
+status   = "implemented"
+summary  = "ai_town_visit 0x5253D0's step 4 (an own town, the visitor with points left), after the upgrades (CPU-TWN-027) and before the Artifact Merchants (CPU-TWN-022): unless the town built today (+0x2), its faction's building (the switch 0x5256E7: the Tower's, the Inferno's, the Dungeon's and the Stronghold's 23, the Fortress's 17, the Conflux's 21; Castle, Rampart and Necropolis none) is bought (town_buy 0x5BF3C0, paid with trades first as the visit's other purchases) when town_can_buy 0x5C0D20 allows it and its worth to the hero is above the cost's worth (ai_resources_value 0x526C70: each resource at its weight, truncated at each): the Wall of Knowledge and the Order of Fire the hero's Knowledge and Spell Power gains against it as an i32, the Academy 1 000 times the experience weight and the Hall of Valhalla and the Cage of Warlords a level's experience times it (as CPU-TWN-004) against it stored as an f32 (fcomp, strictly above); the Conflux's Magic University when its value to the hero (ai_university_value 0x525BF0, CPU-SKL-003) is above 0, the cost not weighed. As read the University's value is asked without its gold test (survey section 5.5 #31, a slip behind AI-QUIRK-1: a University bought though no skill's 2 000 gold is left); without the flag with the test on the treasury its cost leaves. The port finds the building by its role (a building a hero visits once, TWN-ONC-001, else the University), the same buildings in the original packs, and gives the human's TownCommand::Build after the visit's purchase tests (CPU-TWN-020's: paid, the town not marked, the hall offering it). E31 T6b: computer::visit's stage Bonus and the purchase's after Merchants (AI-STUB-34 lifted)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey sections 3.3, \"The visiting-bonus building\", and 5.5 #31; E31 T1a3c, T4d2; read again at T6b): ai_town_visit 0x5253D0 at 0x5256A8 to 0x5258C3 (the owner test 0x5256A8, the town's day mark 0x5256B6 to 0x5256D1, the switch 0x5256E7 with its table 0x5259C0, town_can_buy and building_cost for 23, 17 and 21, the Knowledge gain +0x486 and the Spell Power gain +0x47E against ai_resources_value with jle, the experience weight +0x109 times 1 000.0 or experience_to_next_level 0x4DA420 against the cost's worth as an f32 with fcomp and test ah 0x41, conflux_university_skills 0x5D2D80 and ai_university_value with its flag 0 at 0x5258B4, town_buy at 0x5258C3)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "ADR-0030 points 3 and 10 (the human's commands; the slips behind AI-QUIRK-1, each fixed side built with it); E31's epic, increment 6's T6b (AI-Q77); the fixed side of #31 as AI-STUB-34 recorded it at E31 T4d2 (the 2 000 gold a skill costs tested too without the flag)"
+  retrieved  = "2026-12-11"
   confidence = "high"
 
 [[rule]]

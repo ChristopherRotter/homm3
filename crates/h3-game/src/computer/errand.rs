@@ -30,7 +30,7 @@ use h3_adventure::{ArmyCommand, ArmyRef, ArmySlot};
 use h3_content::{CreatureTypeId, ResourceId};
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_heroes::{ArtifactPlace, Position};
-use h3_towns::{BuildingId, TownCommand};
+use h3_towns::{BuildingId, TownArmy, TownCommand};
 
 use super::armies::arrange::Formation;
 use super::armies::join::Join;
@@ -333,6 +333,8 @@ pub(super) enum Step {
     Artifact((HeroId, ArtifactPlace), (HeroId, ArtifactPlace)),
     /// Buys the open market's stock entry paying in a resource (`MarketAnswer::Buy`).
     Purchase(u8, ResourceId),
+    /// Upgrades the stack in a slot of a town's visitor into a creature (`TownCommand::Upgrade`).
+    Upgrade(TownId, u8, CreatureTypeId),
 }
 
 impl Step {
@@ -387,6 +389,12 @@ impl Step {
             Self::Purchase(entry, pay) => {
                 GameCommand::Answer(Answer::Market(MarketAnswer::Buy { entry, pay }))
             }
+            Self::Upgrade(town, slot, target) => GameCommand::Town(TownCommand::Upgrade {
+                town,
+                army: TownArmy::Visitor,
+                slot,
+                target,
+            }),
         }
     }
 
@@ -459,6 +467,7 @@ impl Step {
             Self::Open(_) => 18,
             Self::Artifact(..) => 19,
             Self::Purchase(..) => 20,
+            Self::Upgrade(..) => 21,
         };
         out.push(tag);
         match self {
@@ -511,6 +520,11 @@ impl Step {
             Self::Purchase(entry, pay) => {
                 out.push(entry);
                 out.extend_from_slice(&pay.raw().to_le_bytes());
+            }
+            Self::Upgrade(town, slot, target) => {
+                out.extend_from_slice(&town.raw().to_le_bytes());
+                out.push(slot);
+                out.extend_from_slice(&target.raw().to_le_bytes());
             }
             Self::Leave | Self::Close | Self::CloseDialog | Self::Graduate => {}
         }
@@ -568,6 +582,11 @@ impl Step {
             20 => {
                 let [entry] = reader.take()?;
                 Self::Purchase(entry, ResourceId::from_raw(id(reader)?))
+            }
+            21 => {
+                let town = TownId::new(id(reader)?);
+                let [slot] = reader.take()?;
+                Self::Upgrade(town, slot, CreatureTypeId::from_raw(id(reader)?))
             }
             _ => return None,
         };

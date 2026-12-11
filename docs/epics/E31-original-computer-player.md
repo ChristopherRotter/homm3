@@ -110,6 +110,10 @@ which part: the adventure and town lanes' inboxes, as point 14 says, or the ai l
   `merged_visitor` (CPU-ANS-012); the visit's stages `Given` and `Returned` before the machines,
   `equip::exchanged` with the garrison hero copied from its town (CPU-TWN-026); `POLICY_VERSION`
   25, memory v19 (`E31-log.md` T6a).
+- **T6b** (2026-12-11, whole, the user's choice): AI-STUB-19 and AI-STUB-34 lifted: the visit
+  value's building a hero visits once behind its mark (`towns::once_worth`, CPU-TWN-004), the
+  visit's upgrades (CPU-TWN-027) and its purchase of that building or the University for its worth
+  (CPU-TWN-028; §5.5 #31 both ways); `POLICY_VERSION` 26, memory v20 (`E31-log.md` T6b).
 
 ## Increment 7 (cut at T1b; confirmed at the checkpoint, AI-Q31)
 

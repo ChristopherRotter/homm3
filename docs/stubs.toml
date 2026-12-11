@@ -435,13 +435,6 @@ reason = "The original's computer player (E31 T2f): the hero's reads its owner's
 epic   = "E09"
 
 [[stub]]
-id     = "AI-STUB-19"
-where  = "crates/h3-game/src/computer/towns.rs::visit_of"
-reason = "The original's computer player (E31 T2g): the visit value's building a hero visits once (ai_town_building_value 0x52B1E0's switch 0x52B355 behind the hero's mark of the town, +0x121: the Tower's Wall of Knowledge its Knowledge gain +0x486, the Inferno's Order of Fire its Spell Power gain +0x47E, the Dungeon's Academy of Battle Scholars 1 000 experience, the Stronghold's Hall of Valhalla and the Fortress's Cage of Warlords a level's experience, each at its experience weight +0x109) is not ported: those buildings and their marks are the engine's since E09 T67a (TWN-ONC-001, decision 197; increment 7 closed 2026-12-04), the port the ai lane's"
-epic   = "E31"
-
-
-[[stub]]
 id     = "AI-STUB-20"
 where  = "crates/h3-game/src/computer/objects.rs::Class::of"
 reason = "The original's computer player (E31 T2h): the object value's class the engine does not have: the Hut of the Magi (37: the player record's Eye value, +0x04), its scouting value (200) in the vision circle's table, never met (the Obelisk, 57, ported at E31 T5g: CPU-OBJ-013; the Seer's Hut, 83, at E12 T18b: CPU-OBJ-015); since T2j the walk's step after a visit of a Hut of the Magi (class 37 with its entrance) zeroes the record's Eye value (ai_hero_step 0x42FC50 at 0x42FE88..0x42FEA9; walk.rs::visit), none here. Lifted when the adventure lane builds it (E12's increment 3, the information objects), `cross-lane` in that increment's pull request (E12 decision 7)"
@@ -492,12 +485,6 @@ epic   = "E31"
 id     = "AI-STUB-30"
 where  = "crates/h3-game/src/computer/armies/join.rs::Join::next"
 reason = "The original's computer player (E31 T3b): a reward's creatures (grant_rewards 0x49FA90, 0x4A09D4) are joined one stack at a time in slot order, each with no room going straight to ai_join_without_room 0x52BC60 before the next stack's room is tried; the engine joins every stack with room first and opens one army dialog with the rest (ADV-RWD-001, the human's path), which the policy then answers in slot order (CPU-ARM-008): where an earlier stack's join replaces the stack a later one would have merged into, the two differ. The adventure lane's (the reward's giving is shared by the human and the computer)"
-epic   = "E31"
-
-[[stub]]
-id     = "AI-STUB-34"
-where  = "crates/h3-game/src/computer/visit.rs::Visit::next"
-reason = "The original's computer player (E31 T3e): in an own town with points left, the upgrades of the hero's stacks whose upgraded dwelling stands (0x52555C to 0x5256A2) and the faction's building a hero visits once bought for its worth to the hero (the switch 0x5256E7: the Wall of Knowledge, the Order of Fire, the Academy, Valhalla, the Cage, the Magic University's own value without its gold test: survey §5.5 #31, a slip of AI-QUIRK-1 built with it, the 2 000 gold a skill costs tested too without the flag, E31 T4d2) are not ported, though E09 increment 7 (closed 2026-12-04) built what they need (the town's upgrade command, TownCommand::Upgrade, its T70; the visits' gains, TWN-ONC-001, its T67a): the port the ai lane's"
 epic   = "E31"
 
 [[stub]]
