@@ -70,6 +70,9 @@ pub const ADVENTURE: u32 = 1;
 /// are [`growth::KEYS`]).
 pub const KEYS: [&str; 2] = ["map.town.resource-help", "map.town.list-help"];
 
+/// The Marketplace's original id (E24 M8 T5b2c3b: a left click on it nothing on another's turn).
+const MARKETPLACE: u8 = 14;
+
 /// The resource bar's first amount (1001); 1008 the date, 1009 to 1015 the areas.
 const AMOUNTS: u16 = 1001;
 /// The resource bar's first area.
@@ -383,6 +386,8 @@ pub struct Screen<'a> {
     clicked_box: bool,
     /// The original's generator's state (`rand()`'s: the fort's rows' groups drawn).
     generator: u32,
+    /// On another player's turn in a server's view (E24 M8 T5b2c3b, [`Self::wait`]).
+    waiting: bool,
     /// The numbers the timelines hold, in order: (ms, kind, value).
     lines: Vec<(u32, String, String)>,
     /// The milliseconds at which what the screen shows changed.
@@ -442,6 +447,7 @@ impl<'a> Screen<'a> {
             offer: false,
             clicked_box: false,
             generator: 0,
+            waiting: false,
             lines: Vec::new(),
             changes: Vec::new(),
         };
@@ -453,6 +459,20 @@ impl<'a> Screen<'a> {
         screen.line("split", String::from("0"));
         screen.cursor_line(0);
         screen
+    }
+
+    /// The screen opened on another player's turn in a server's view (E24 M8 T5b2c3b, design-m8
+    /// §8.25: each control's own test of the turn, `player_is_human_both`): the garrison's merge,
+    /// move, split and the heroes' moves (Space's too) nothing (`town_garrison_click` 0x5D4DBA and
+    /// its kin: no click's end); the Marketplace nothing (0x5D388A); the hall's Build greyed
+    /// (`build_dialog_owner_test` 0x5D5AE2: [`HallFacts::own`]); the guild without the book's
+    /// offer (`mage_guild_open`); the Blacksmith's Buy disabled (0x5D1E04); the Skeleton
+    /// Transformer's changing controls disabled (MCL-Q103 (a)). The selects, the creature
+    /// dialog's view (its buttons the host's), the windows' openings, the switches and the
+    /// descriptions as on the own turn. A server refuses a command off its player's turn anyway
+    /// (ADR-0004).
+    pub fn wait(&mut self) {
+        self.waiting = true;
     }
 
     /// How many changes' facts ([`Opening::after`]) the panel shows taken: 0 the opening's town,
@@ -889,6 +909,9 @@ impl<'a> Screen<'a> {
                                         self.clicked_box = true;
                                         self.show(t, popup);
                                     }
+                                    // The Marketplace on another's turn (E24 M8 T5b2c3b,
+                                    // 0x5D388A: a human current player's alone): nothing.
+                                    None if self.waiting && building == Some(MARKETPLACE) => {}
                                     None => return Err(unmodelled("a left click there")),
                                 },
                             }
@@ -1106,8 +1129,7 @@ impl<'a> Screen<'a> {
     /// (the view kept), nothing selected, the split mode off; else nothing (§7.13: a second Space
     /// did nothing in the recording, its open point T3's).
     fn swap(&mut self, t: u32) -> Result<(), Unmodelled> {
-        let facts = &self.opening.town.facts;
-        if facts.garrison.hero.is_none() || facts.visitor.hero.is_none() {
+        if !self.both() || self.waiting {
             return Ok(());
         }
         self.take_after(t, "Space")?;

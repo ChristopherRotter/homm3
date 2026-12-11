@@ -1252,3 +1252,37 @@ read while it shows: the others' walks wait and play after its close, as MCL-Q10
 **Tests:** `timeline/tests/waiting.rs`
 (`another_s_turn_asks_the_selected_hero_s_screen_by_its_tile_and_its_slot`), `tests/hero.rs`
 (`on_another_s_turn_the_screen_changes_nothing`).
+
+### 8.27 The town screen on another player's turn (M8 T5b2c3b, 2026-12-11)
+
+**The task.** T5b2c3's second part (§8.26's cut; kept whole by the user at its start, 2026-12-11,
+the agent's offer of two parts, the screen with its garrison and then the buildings' windows,
+declined): the town screen opened on another player's turn in a server's view, gated as §8.25's
+table reads. Read for it: `town_garrison_click`'s tests of the turn all jump to 0x5D5112 (the
+hover's last item reset, +0x194 −1) and return, so modes 2, 3, 5, 7, 8 and 9 leave the selection
+and the split mode as they were (no click's end, 0x5D5016); `hall_dialog_fill` marks the slots
+paid by `current_player`'s treasury (0x46175D: MCL-Q105).
+
+**Built** (the map client only; *provisional* where marked):
+
+| What | On another player's turn in a server's view |
+|---|---|
+| The opening | the viewer's selected town's tile clicked (`TownOpened::Map` of its object) and its town list's slot again ask the screen (`Loop::town_screen`); the ask says so (`TownAsked::waiting`); another town's click or slot selects it (T5b2c1), the slot past the list nothing |
+| The host | no `TownCommand::Open` (a server refuses a command off its player's turn; *provisional*: the original's opening on such a turn not read for a visit), so no visit's boxes; `town_play::Fixed::waiting`, `Screen::wait` on the model |
+| The garrison | the selects (stacks, portraits), the creature dialog's view and Split's mode as on the own turn; a merge, move or swap of stacks, a split, the visitor in, the garrison hero out and the heroes swapped (Space too) nothing, the selection kept |
+| The creature dialog | its Upgrade (where offered: `MCL-STUB-202`) and Dismiss disabled (`creature::Open::wait`, `creature_dialog_run` 0x5F4806) |
+| The buildings | the Marketplace's left click nothing (not its window's notice); the hall with every building's Build greyed (`HallFacts::own`), its marks the engine's offer to the viewer (MCL-Q105, (a) built); the guild without the book's offer; the Blacksmith's Buy disabled; the Skeleton Transformer's Move all and Convert disabled, its slots' presses nothing, the right button's type dialog as ever (MCL-Q103 (a)); the fort, the descriptions, the town list's switches as on the own turn |
+| A hire (a dwelling, a horde, a fort's row, the Portal) | no `TownCommand::Recruit`: the hire laid out from the view by the engine's own functions (`played::hire`: `h3_towns::recruit_source`, `recruit_stock` of the view's counts and Portal, `h3_adventure::hire_price`; *provisional*: no query of a hire's view on the wire), M6's recruit dialog read-only (`recruit::open_waiting`: Recruit, Max and the bar disabled, as `recruit_dialog_show` and `_select` in a network game), its close its own (`recruit_play::Recruit::open_waiting`: nothing answered) |
+| The close | no `Closing::after`, no `select` (the visitor not chosen), no level-ups' defaults: the view's lists and status window the turn's (the trap of §8.26) |
+
+**Not built here:** the windows not built yet on any turn (the Tavern with its rumour and
+Recruit, the Shipyard's Build, the Castle Gate's OK, the market's and the trades' windows: M7's
+T6d, gated as §8.25's table says when they come; the lane's inbox); the garrison's hero screen
+(the town screen's mode 4, a notice on every turn, M6's); a kept message closing the screen
+(T5b2c3c). The screen is hosted modally, so the others' walks wait for its close (MCL-Q104 (b)).
+
+**Tests:** `timeline/tests/waiting.rs`
+(`another_s_turn_asks_the_selected_town_s_screen_by_its_tile_and_its_slot`), the town sequence's
+`bars`, `hall`, `windows` and `services` tests (`on_another_players_turn_…`), `tests/creature.rs`,
+`tests/recruit.rs` (`on_another_players_turn_its_own_towns_hire_is_read_only`),
+`tests/town_played.rs` (`a_hire_of_the_towns_buildings_from_the_view_on_another_players_turn`).

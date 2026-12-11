@@ -1042,6 +1042,10 @@ pub(crate) struct Fixed<'f> {
     pub colour: u8,
     /// The hall's art of each faction of the list (E24 M7 T4d1).
     pub halls: &'f Halls,
+    /// Opened on another player's turn in a server's view (E24 M8 T5b2c3b, design-m8 §8.27): the
+    /// screen's changes disabled (`Screen::wait`), a hire laid out from the view read-only, the
+    /// creature dialog's Upgrade and Dismiss disabled.
+    pub waiting: bool,
 }
 
 impl<'f> Fixed<'f> {
@@ -1102,9 +1106,18 @@ impl<'f, 's> Hosted<'f, 's> {
             .wrapping_mul(2_654_435_761)
             | 1;
         screen.seed(seed);
+        if fixed.waiting {
+            screen.wait();
+        }
         let mut lines = vec![format!(
-            "the town screen opened: {} (place {})",
-            facts.names[facts.place], facts.place
+            "the town screen opened: {} (place {}){}",
+            facts.names[facts.place],
+            facts.place,
+            if fixed.waiting {
+                ", on another's turn"
+            } else {
+                ""
+            }
         )];
         if !visited.is_empty() {
             lines.push(format!("the visit's boxes: {visited:?}"));
@@ -1344,6 +1357,10 @@ impl<'f, 's> Hosted<'f, 's> {
         let horde = (shown.creatures.hordes.iter())
             .find(|&&(h, _)| h == building)
             .map(|&(_, index)| 30 + index % 7);
+        if self.fixed.waiting {
+            self.hire_waiting(at, (town, building, horde), now);
+            return;
+        }
         let mut taken = false;
         for original in core::iter::once(building).chain(horde) {
             let index = faction.and_then(|f| played::build_index(self.s.rules(), f, original));
@@ -1404,6 +1421,41 @@ impl<'f, 's> Hosted<'f, 's> {
                     self.lines.push(format!("at {at} ms: its close: {why}"));
                 }
             }
+        }
+    }
+
+    /// The hire of the original id `building` (`horde`: its level's dwelling after it) in `town`
+    /// on another player's turn, at the model's `at` and the host's `now` (E24 M8 T5b2c3b,
+    /// design-m8 §8.27): no `Recruit` sent (a server refuses it off the player's turn), M6's
+    /// recruit dialog laid out read-only from the view's hire (`played::hire`); a hire that does
+    /// not read or lay out told (the window closed at once).
+    fn hire_waiting(&mut self, at: u32, (town, building, horde): (u16, u8, Option<u8>), now: u64) {
+        let buildings: Vec<u8> = core::iter::once(building).chain(horde).collect();
+        let hire = self
+            .s
+            .view()
+            .ok_or_else(|| "the session gives no view".to_owned())
+            .and_then(|view| played::hire(&view, (town, &buildings), self.s.rules()));
+        let fixed = recruit_play::Fixed {
+            layout: self.fixed.layout,
+            archives: self.kit.archives(),
+            tables: self.fixed.battle,
+            catalogue: self.fixed.texts,
+            manifest: self.fixed.manifest,
+            player: self.fixed.colour,
+            bugs: self.fixed.bugs,
+        };
+        let opened = hire.and_then(|hire| Recruit::open_waiting(&*self.s, fixed, &hire, now));
+        match opened {
+            Ok(hire) => {
+                self.lines.push(format!(
+                    "at {at} ms: the recruit dialog opened on another's turn"
+                ));
+                self.pending_hire = Some(hire);
+            }
+            Err(why) => self
+                .lines
+                .push(format!("at {at} ms: the recruit dialog: {why}")),
         }
     }
 
@@ -1512,7 +1564,14 @@ impl<'f, 's> Hosted<'f, 's> {
             };
             let given = (&sources, fixed.colour, fixed.bugs);
             match bars.child(&ask, &view, given, &mut self.kit, &mut self.memory) {
-                Ok(child) => {
+                Ok(mut child) => {
+                    // On another player's turn its Upgrade and Dismiss disabled (E24 M8 T5b2c3b,
+                    // `creature_dialog_run` 0x5F4806).
+                    if self.fixed.waiting
+                        && let Some(Child::Creature(open)) = child.as_mut()
+                    {
+                        open.wait();
+                    }
                     self.lines.push(format!(
                         "at {at} ms: {ask:?}{}",
                         if child.is_some() {

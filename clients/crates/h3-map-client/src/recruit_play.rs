@@ -45,7 +45,7 @@ use h3_map_view::layout::AdventureLayout;
 use h3_map_view::recruit::{self, After, Answer, Child, Kit, Open, Opening};
 use h3_map_view::scene::{Draw, Scene};
 use h3_protocol::wire::game::{
-    Answer as WireAnswer, GameCommand, GameManifest, GameObservation, HireAnswer, HireSeen,
+    Answer as WireAnswer, GameCommand, GameManifest, GameObservation, Hire, HireAnswer, HireSeen,
 };
 use h3_render::Bugs;
 use h3_render::screen::Screen;
@@ -94,6 +94,9 @@ pub(crate) struct Recruit<'a> {
     changed: bool,
     town: bool,
     bought: bool,
+    /// Opened on another player's turn (E24 M8 T5b2c3b, [`Recruit::open_waiting`]): no decision
+    /// of the engine's open, so its close sends nothing.
+    waiting: bool,
     closed: Option<Closed>,
     /// The lines for play's report.
     pub lines: Vec<String>,
@@ -140,6 +143,45 @@ impl<'a> Recruit<'a> {
     /// No view, no hire in it, or an asset that does not decode.
     pub(crate) fn open(s: &dyn Session, fixed: Fixed<'a>, now: u64) -> Result<Self, String> {
         let view = hire_view(s)?;
+        let sources = sources(&fixed, s);
+        let open = recruit::open(
+            &sources,
+            &view,
+            (&fixed.layout.recruit, fixed.player),
+            Memory::new(fixed.bugs),
+        )
+        .ok_or_else(|| format!("no hire in the view: {:?}", view.decision))?;
+        Self::laid(fixed, open, false, now)
+    }
+
+    /// The dialog of a town's `hire` on another player's turn (E24 M8 T5b2c3b, design-m8 §8.27:
+    /// the host's, `h3_map_view::town::played::hire`; no decision of the engine's open), laid out
+    /// read-only (`h3_map_view::recruit::open_waiting`) at the host's `now`; its close the
+    /// dialog's own, nothing sent.
+    ///
+    /// # Errors
+    /// The session gives no view, or the dialog does not lay out.
+    pub(crate) fn open_waiting(
+        s: &dyn Session,
+        fixed: Fixed<'a>,
+        hire: &Hire,
+        now: u64,
+    ) -> Result<Self, String> {
+        let view = hire_view(s)?;
+        let sources = sources(&fixed, s);
+        let open = recruit::open_waiting(
+            &sources,
+            (&view, hire),
+            (&fixed.layout.recruit, fixed.player),
+            Memory::new(fixed.bugs),
+        )
+        .ok_or_else(|| format!("the hire does not lay out: {hire:?}"))?;
+        Self::laid(fixed, open, true, now)
+    }
+
+    /// The dialog `open` with its assets decoded and its cards' steps at the host's `now`
+    /// (`waiting`: opened on another player's turn).
+    fn laid(fixed: Fixed<'a>, open: Open, waiting: bool, now: u64) -> Result<Self, String> {
         let mut batch = Batch::default();
         let layout = fixed.layout;
         let described = [&layout.stats.morale_described, &layout.stats.luck_described];
@@ -154,13 +196,6 @@ impl<'a> Recruit<'a> {
                 [s.def.width, s.def.height].map(|v| i32::try_from(v).unwrap_or(i32::MAX))
             })
         });
-        let open = recruit::open(
-            &sources(&fixed, s),
-            &view,
-            (&layout.recruit, fixed.player),
-            Memory::new(fixed.bugs),
-        )
-        .ok_or_else(|| format!("no hire in the view: {:?}", view.decision))?;
         let town = matches!(open.hire.source, HireSeen::Town { .. });
         let mut hosted = Self {
             fixed,
@@ -174,6 +209,7 @@ impl<'a> Recruit<'a> {
             changed: true,
             town,
             bought: false,
+            waiting,
             closed: None,
             lines: Vec::new(),
         };
@@ -286,6 +322,17 @@ impl<'a> Recruit<'a> {
                     let GameCommand::Answer { answer: wire } = command else {
                         return Err(format!("not an answer: {command:?}"));
                     };
+                    // On another player's turn (E24 M8 T5b2c3b) no hire of the engine's is
+                    // open: its close the dialog's own, nothing else answered (Recruit and Max
+                    // disabled).
+                    if self.waiting {
+                        self.lines.push(format!(
+                            "the recruit dialog's {wire:?} kept: another's turn"
+                        ));
+                        self.changed = true;
+                        self.closed = Some(Closed::Return);
+                        return Ok(());
+                    }
                     let refused = s.answer(now, wire)?;
                     self.lines.push(match &refused {
                         None => format!("the recruit dialog's {wire:?} taken"),

@@ -328,6 +328,44 @@ fn it_opens_on_the_engines_hire() {
     );
 }
 
+#[test]
+fn on_another_players_turn_its_own_towns_hire_is_read_only() {
+    // E24 M8 T5b2c3b (design-m8 §8.25): no decision open, the host's hire of the viewer's own
+    // town laid out read-only (Recruit, Max and the bar disabled, as `recruit_dialog_show` and
+    // `recruit_dialog_select` in a network game for a player not human at this machine).
+    let (view, manifest) = game();
+    let catalogue = catalogue();
+    let sources = Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &catalogue,
+    };
+    let layout = layout();
+    assert_eq!(recruit::hire(&view), None);
+    let mut hire = Hire {
+        target: HireTarget::Garrison { town: 0 },
+        source: nowhere(),
+        creatures: vec![sold("base:pikeman", 14, 60, 0)],
+    };
+    let waiting = |hire: &Hire| {
+        recruit::open_waiting(
+            &sources,
+            (&view, hire),
+            (&layout.recruit, 0),
+            Memory::new(Bugs::Original),
+        )
+    };
+    let open = waiting(&hire).unwrap();
+    assert_eq!(open.hire, hire);
+    let shown = &open.dialog.window.message.shown;
+    assert_eq!(shown.texts[&TITLE], "Hire many 0");
+    assert!([RECRUIT, MAX].iter().all(|id| shown.states[id].disabled));
+    // A creature the tables lack: none.
+    hire.creatures[0].creature = 9999;
+    assert!(waiting(&hire).is_none());
+}
+
 /// A font of blank glyphs (the boxes' layout reads widths alone).
 fn font() -> Font {
     Font {
