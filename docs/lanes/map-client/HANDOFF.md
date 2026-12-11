@@ -45,7 +45,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `-26`, `-31` (Auto Combat over the wire only since T4b), `-32` (a re-join inside a battle, T8),
   `-33` (the window's battles over the wire, T6).
   Next ids **MCL-Q106**, **MCL-STUB-36**.
-- **Open pull requests** (2026-12-11): T5b2c3b's (`map-client/e24-m8-t5b2c3b`, the map client
+- **Open pull requests** (2026-12-11): T5b2c3b's #1638 (`map-client/e24-m8-t5b2c3b`, the map client
   only): watch it until it merges. (T5b2c3a's #1632 merged.)
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
