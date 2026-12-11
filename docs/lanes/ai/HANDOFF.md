@@ -18,7 +18,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** #PRNUM `ai/e31-t6c1` (T6c1, `cross-lane`); watch it until it merges. #1639 (T6b) merged 2026-12-11.
+- **Open pull requests:** #1644 `ai/e31-t6c1` (T6c1, `cross-lane`); watch it until it merges. #1639 (T6b) merged 2026-12-11.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v29 (E09 T79b, `cross-lane`), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 27 (E09 T89b2, the town lane's `cross-lane`: the
@@ -59,7 +59,7 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   gate from mode 3) and CPU-PTH-009 (mode 4's portal) ported in `h3_adventure::search::gate`
   (`cross-lane`), by the caller's asks, none given yet (AI-STUB-22 narrowed to the computer's side).
   `computer-turns-towns-36` +0.19 % against `master`, `reach-xl-144` +0.007 %; every search of
-  four runs hashed equal (26 550). No version moved. PR #PRNUM.
+  four runs hashed equal (26 550). No version moved. PR #1644.
 
 ### 2026-12-11 — E31 T6b: the visit-once buildings valued and bought, the upgrades
 
