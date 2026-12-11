@@ -4,6 +4,15 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Completed tasks (the "Tasks" text as it stood on 2026-10-24)
 
+*(Moved 2026-12-10, E12 T19: done, `adventure/e12-t19`; the record `docs/epics/E12-log.md`; T20 queued.)* **E12 T19 — the import** (design note §28; decisions 12, 47; the epic's task list has its full
+scope). **Scope:** classes 83 and 215 typed (map import **v39**: the town lane's E09 T87 took
+v38), the bodies, the bans, the refusals (decision 47), `ADV-QUIRK-79`, `-80`; ADV-QST-010,
+-012, -013; a prisoner's identifier in a hero mission (read whether the original resolves it); the
+census, the rmg census, `ADV-STUB-24` narrowed; the writer's quests, `e12-quests-36` and its
+goldens; the bots' reports (the computer now values and answers the Seer's Hut, T18b: a shipped
+map's huts move the computer's games, so the bot reports and the computer's goldens move with the
+import). **Status:** ready; a large task: cut it with the user at its start. T20 follows.
+
 *(Moved 2026-12-09, E12 T14b: the queue's E12 preamble as it stood, shortened in the queue to its pointers.)* **E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) is refined: T3 to T11 in the epic file, T3 to T7 done (T5's checkpoint ADV-Q71, 2026-12-07: E12 decisions 36 to 40, the design note `E12-design.md`; T6 the drafts applied; T7 the Sign); T8 cut in three by the user (decision 41: class 80 typed last), T8a to T8c done (T8b: decision 42, batch MOB-1's row 7 for a flight over a hero on a Sanctuary; T8c: class 80 typed, map import v36); T9 done (the class rule, map import v37); T9b done (the host's take-over, replay format v38, protocol v124); T10 done (batch MOB-1 whole, every row the reading's; decision 43: no flight over another owner's hero on a Sanctuary); T11 done (the audit, decision 44): **increment 1 closed** (`E12-archive.md`). **Increment 2** (the quests): T12 done (its design note `E12-design.md` §18 to §35, the checkpoint ADV-Q73, decisions 45 to 50); T13 and T13b done (the drafts applied; the lost reward's flag); T14 cut in two (decision 51), T14a done (the data: the kinds, `Holds::Quest`, the quests' block), T14b done (the rules: the identifiers, the nine checks); T15 below, T16 to T20 in the epic. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
 *(Moved 2026-12-09, E12 T14b: done, `adventure/e12-t14b`; the record `docs/epics/E12-log.md`; T15 queued with the visits.)* **E12 T14b — the quests' rules** (design note §19, §24; decision 51). **Scope:** the identifiers

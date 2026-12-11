@@ -612,7 +612,7 @@ replans); a visited one lets it on when the quest's check (§19) passes for the 
   (AB and SoD). The reward's body is read by its kind **with or without a quest** (the parser
   today skips one byte after a hut without a quest: equal on the shipped maps, wrong for any other
   kind; fixed, the reward then dropped: no quest, nothing given).
-- **Classes 83 and 215 typed** (`base:seer_hut`, `base:quest_guard`, subclass 0 each; the
+- **Classes 83 and 215 typed** (`base:seer_hut`, `base:quest_guard`, subclass 0 each; *E12 T19:* the hut at subclasses 0 to 2, its three looks in `Objects.txt`; the
   census's 265 huts on 66 maps, 114 guards on 31), and they leave `ADV-STUB-24`'s listed
   blockers (15, 27 and 37 stay, increment 3's).
 - **Quest artifacts banned** from the random draws at the import (every version, 0x570071,

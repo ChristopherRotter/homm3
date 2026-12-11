@@ -8,6 +8,13 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-10 (the adventure lane, E12 T19, `adventure/e12-t19`, `cross-lane` with the user's
+  consent, E12 decision 57; **changed in your tests, for your review; nothing to do**): three new
+  golden adventure replays (`quests-hut-s1`, `quests-monster-s1`, `quests-guard-s1`, on
+  `fixtures/maps/e12-quests-36.h3m`): `h3-protocol`'s `tests/game_fold.rs` (`golden`) and
+  `tests/game_session.rs` (`restores`) and `h3-server`'s `tests/record.rs` count 177 (were 174);
+  both crates' tests pass. Map import v39 (every golden's `import_version`); no protocol change.
+
 - 2026-12-10 (`map-client-sub1`, E24 M6 T5c1, `map-client/e24-m6-t5c1`, `cross-lane`, the
   user's choice of the engine's damage at the task's start; **changed in your crate, for your
   review; nothing to build**): protocol **v138**: `wire::game::BookSpell::damage: Option<u32>`, a

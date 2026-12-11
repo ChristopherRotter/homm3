@@ -59,7 +59,7 @@ checkpoint_every = 10
 [map]
 path = "original-data/install/Maps/Adventures of Jared Haret.h3m"
 hash = "0xb135bdd96c505ee8"
-import_version = 38
+import_version = 39
 
 [result]
 day = 7

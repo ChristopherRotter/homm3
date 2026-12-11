@@ -1550,8 +1550,9 @@ fn the_hover_s_facts_of_what_the_player_learnt() {
     assert_eq!(ints(row_of("trees", gold))[1..], [0, 1, 0]);
     assert_eq!(ints(row_of("trees", plain))[1..], [0, -1, 0]);
     assert_eq!(ints(row_of("banks", bank))[1..], [1]);
-    // The Seer's Hut: the engine's views show none yet (no row; its hint its name).
-    assert!(!learnt_start.seen[seer]);
+    // The Seer's Hut: typed since map import v39 (E12 T19), so the view shows it (no row; its
+    // hint its name).
+    assert!(learnt_start.seen[seer]);
     let several = row_of("mines", ore);
     assert_eq!(
         several[2],

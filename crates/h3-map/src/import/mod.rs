@@ -9,6 +9,7 @@
 
 pub(crate) mod codes;
 mod conditions;
+mod quest;
 mod town;
 
 pub(crate) use town::windows_1252;
@@ -43,9 +44,9 @@ const TOWN: u32 = 98;
 const HERO_PLACEHOLDER: u32 = 214;
 /// E12's untyped classes kept as blockers until their increments type them (E12 T9, ADV-OBJ-012;
 /// E12's increment 1 design note §9, decision 30): the Cover of Darkness (15), the Eye of the Magi
-/// (27) and the Hut of the Magi (37), increment 3's; the Seer's Hut (83) and the Quest Guard
-/// (215), increment 2's. The list shrinks with each increment (`ADV-STUB-24`).
-pub(crate) const LISTED_BLOCKERS: [u32; 5] = [15, 27, 37, 83, 215];
+/// (27) and the Hut of the Magi (37), increment 3's. The list shrinks with each increment
+/// (`ADV-STUB-24`; the Seer's Hut, 83, and the Quest Guard, 215, typed by E12 T19).
+pub(crate) const LISTED_BLOCKERS: [u32; 3] = [15, 27, 37];
 
 /// Random stacks by level take the 14 codes below the format's "none" (VCMI 1.7.5
 /// `MapReaderH3M::readCreature32`).
@@ -194,6 +195,12 @@ pub enum ImportError {
     /// (ADV-OBJ-012, E12 T9: the class rule; E18's O4, CT-60 amended): none of the shipped maps
     /// has one.
     Class(usize),
+    /// The Seer's Hut or Quest Guard at this index holds a quest the original reads but no shipped
+    /// map holds (ADV-QST-012, E12 T19; E12 decision 47): a list with a duplicate, a value past the
+    /// original's signed reads, the Spell Scroll or a war machine asked, a content or a player
+    /// not the game's, a reward or a count that gives nothing, an identifier two heroes or two
+    /// monsters share (`quest`).
+    Quest(usize),
 }
 
 impl fmt::Display for ImportError {
@@ -270,6 +277,9 @@ impl fmt::Display for ImportError {
                     "object {object} is of a class the ruleset neither types nor knows as scenery"
                 )
             }
+            Self::Quest(object) => {
+                write!(f, "object {object} holds a quest the import refuses")
+            }
         }
     }
 }
@@ -298,7 +308,7 @@ impl From<Unsupported> for ImportError {
 /// (E10 T10a1) the victory and loss conditions.
 pub fn import(map: &RawMap, rules: &GameRuleset) -> Result<GameSetup, ImportError> {
     let (mut players, colours) = players(map);
-    let (static_map, unsupported) = static_layer(map, rules, &colours)?;
+    let (static_map, unsupported, missions) = static_layer(map, rules, &colours)?;
     if let Some(what) = unsupported {
         return Err(what.into());
     }
@@ -317,6 +327,7 @@ pub fn import(map: &RawMap, rules: &GameRuleset) -> Result<GameSetup, ImportErro
     let town_owners = town::owners(&colours, &town_objects)?;
     let mut heroes = Vec::new();
     let mut prisoners = Vec::new();
+    let mut named = quest::Heroes::default();
     for (index, object, template) in objects {
         match (template.class, &object.body) {
             (HERO | RANDOM_HERO, Body::Hero(body)) => {
@@ -344,6 +355,7 @@ pub fn import(map: &RawMap, rules: &GameRuleset) -> Result<GameSetup, ImportErro
                 if on_water(rules, &static_map, hero.pos) {
                     return Err(Unsupported::HeroOnWater(index).into());
                 }
+                named.placed(body.identifier, heroes.len());
                 heroes.push(hero);
             }
             // rule: ADV-PRI-001
@@ -356,6 +368,7 @@ pub fn import(map: &RawMap, rules: &GameRuleset) -> Result<GameSetup, ImportErro
                 if entrance.is_some_and(|pos| on_water(rules, &static_map, pos)) {
                     return Err(Unsupported::PrisonerOnWater(index).into());
                 }
+                named.prisoner(body.identifier, prisoners.len());
                 prisoners.push(prisoner(map.header.version, rules, index, (body, custom))?);
             }
             (PRISON, _) => return Err(ImportError::PrisonBody(index)),
@@ -365,7 +378,8 @@ pub fn import(map: &RawMap, rules: &GameRuleset) -> Result<GameSetup, ImportErro
     }
     let banned_skills = banned_skills(map, rules)?;
     let banned_spells = spell_set(rules, &map.banned_spells)?;
-    let banned_artifacts = banned_artifacts(map, rules)?;
+    let mut banned_artifacts = banned_artifacts(map, rules)?;
+    quest::ban_quest_artifacts(&static_map, &mut banned_artifacts);
     let events = timed_events(map, rules, &colours)?;
     let (allowed_heroes, hero_masks) = town::pool(map, rules)?;
     let custom_types = custom_types(map, rules)?;
@@ -377,7 +391,7 @@ pub fn import(map: &RawMap, rules: &GameRuleset) -> Result<GameSetup, ImportErro
     };
     let victory = conditions::victory(map, rules, &places)?;
     let loss = conditions::loss(map, &places)?;
-    Ok(GameSetup {
+    let mut setup = GameSetup {
         players,
         difficulty: DEFAULT_DIFFICULTY,
         map: static_map,
@@ -397,7 +411,11 @@ pub fn import(map: &RawMap, rules: &GameRuleset) -> Result<GameSetup, ImportErro
         roe: map.header.version == Version::RoE,
         victory,
         loss,
-    })
+    };
+    // rule: ADV-QST-009
+    // E12 T19: a defeat-a-hero mission's target, a placed hero or a prisoner (§24).
+    quest::resolve_heroes(&mut setup, &missions, &named)?;
+    Ok(setup)
 }
 
 /// The map's timed events in the map's order (GAM-CAL-004, E08 T83a; increment 9's design note
@@ -491,16 +509,18 @@ fn skill_set(rules: &GameRuleset, bits: &Bits) -> Result<Vec<SkillId>, ImportErr
 /// nor scenery nor listed ([`ImportError::Class`]), and the boats' tiles and types in the map's
 /// order.
 pub fn import_map(map: &RawMap, rules: &GameRuleset) -> Result<MapSetup, ImportError> {
-    static_layer(map, rules, &colours(map)).map(|(setup, _)| setup)
+    static_layer(map, rules, &colours(map)).map(|(setup, _, _)| setup)
 }
 
 /// [`import_map`] with what the first object's guards or reward creatures with a random stack, or
-/// reward creatures beyond an army's slots, make unsupported.
+/// reward creatures beyond an army's slots, make unsupported, and since E12 T19 its quests'
+/// defeat-a-hero missions, whose targets [`import`] names once the heroes and the prisoners are
+/// read (`quest::resolve_heroes`; [`import_map`] leaves them none).
 fn static_layer(
     map: &RawMap,
     rules: &GameRuleset,
     colours: &[Option<PlayerId>; 8],
-) -> Result<(MapSetup, Option<Unsupported>), ImportError> {
+) -> Result<(MapSetup, Option<Unsupported>, Vec<quest::HeroMission>), ImportError> {
     let side = u16::try_from(map.terrain.size);
     let levels = u8::try_from(map.terrain.levels);
     let (Ok(side), Ok(levels)) = (side, levels) else {
@@ -513,6 +533,13 @@ fn static_layer(
     let mut grail = None;
     let objects = objects(map)?;
     let towns = town_identifiers(&objects);
+    let monsters = quest::Monsters::of(&objects);
+    let quests = quest::Quests {
+        rules,
+        colours,
+        monsters: &monsters,
+    };
+    let mut missions = Vec::new();
     for (index, object, template) in objects {
         if !in_static_layer(template.class) {
             if template.class == codes::BOAT {
@@ -525,7 +552,7 @@ fn static_layer(
             continue;
         }
         let (setup, what) = typed(
-            rules,
+            (rules, &quests),
             map.header.version,
             (index, colours, &towns),
             (object, template),
@@ -548,6 +575,7 @@ fn static_layer(
         if refused && entrances(&setup).any(|pos| water_at(rules, (side, &tiles), pos)) {
             unsupported = unsupported.or(Some(Unsupported::OwnedOnWater(index)));
         }
+        missions.extend(quest::hero_mission(&object.body, placed.len(), index));
         placed.push(setup);
     }
     let setup = MapSetup {
@@ -559,7 +587,7 @@ fn static_layer(
         boats,
         grail,
     };
-    Ok((setup, unsupported))
+    Ok((setup, unsupported, missions))
 }
 
 /// The class rule's last outcomes for a class [`codes::object_type`] does not type (ADV-OBJ-012,
@@ -618,7 +646,7 @@ fn grail_of(index: usize, object: &Object) -> Result<GrailSetup, ImportError> {
 /// ([`untyped`]).
 // rule: ADV-OBJ-002
 fn typed(
-    rules: &GameRuleset,
+    (rules, quests): (&GameRuleset, &quest::Quests<'_>),
     version: Version,
     (index, colours, towns): (usize, &[Option<PlayerId>; 8], &BTreeMap<u32, TownId>),
     (object, template): (&Object, &Template),
@@ -721,6 +749,9 @@ fn typed(
             setup.owner = object_owner(colours, index, *owner)?;
             setup.holds = garrison(rules, version, index, army, *removable)?;
         }
+        // E12 T19 (E12's increment 2 design note §28): a Seer's Hut's and a Quest Guard's quest.
+        Body::SeerHut(task) => setup.holds = quests.seer_hut(index, task.as_ref())?,
+        Body::QuestGuard(quest) => setup.holds = quests.quest_guard(index, quest.as_ref())?,
         _ => {}
     }
     if let Some((owner, holds)) = dwelling {
