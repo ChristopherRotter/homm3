@@ -998,3 +998,22 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   own). `MCL-STUB-35` lifted.
 - **Tests:** eight new and one extended (design §8.27); a `TownAsked` literal in `timeline/tests/notices.rs`. The
   client workspace's `check.sh`.
+
+### M8 T5b2c3c — a kept message closes the screens and boxes (2026-12-11)
+
+- **The cut:** kept whole by the user at its start (the agent offered two parts: the hosted
+  screens, then the map's boxes with the run by hand). The original data staged at the session's
+  start; the VM restarted during the setup's baseline (CI's green run on `master` stood for it).
+- **Built** (the map client only; design §8.28): `window::KeptMessage` and `Session::kept`
+  (play's `Viewed`: the game's end, a battle of the viewer's, its next turn, the player in turn
+  handed over since the view last waited, `kept_of`; `Viewed::humans`); the hero screen's and
+  the town screen's passes read it on another's turn and close with their cancel
+  (`HeroScreen::tick` through `failed`; `town_play::Hosted::cancel`, `compose_shown` for the fade
+  of the town without its windows; the model's `Screen::cancel`); play's `Watched` and `Reader`
+  wrap the host's system options and Save's screen; the map's notice boxes close at a kept
+  message (`Hosted::kept`, `Replay::keep`, `Loop::keep`; the window asks while a box shows).
+- **Tests:** five (design §8.28). The client workspace's `check.sh`; `h3map.py drawn` (the town
+  screen's drawing moved into `compose_shown`).
+- **Run by hand** (design §8.28): two windows against a local server; the town screen with the
+  creature dialog over it, the hero screen with its book and the kingdom overview's notice, each
+  opened on Blue's turn, each closed at Red's next turn; both records the server's.

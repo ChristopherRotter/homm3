@@ -1286,3 +1286,51 @@ T6d, gated as §8.25's table says when they come; the lane's inbox); the garriso
 `bars`, `hall`, `windows` and `services` tests (`on_another_players_turn_…`), `tests/creature.rs`,
 `tests/recruit.rs` (`on_another_players_turn_its_own_towns_hire_is_read_only`),
 `tests/town_played.rs` (`a_hire_of_the_towns_buildings_from_the_view_on_another_players_turn`).
+
+### 8.28 A kept message closes the screens and boxes (M8 T5b2c3c, 2026-12-11)
+
+**The task.** T5b2c3's last part (§8.26's cut; kept whole by the user at its start, 2026-12-11,
+the agent's offer of two parts, the hosted screens and then the map's boxes with the run by
+hand, declined): MCL-Q104 (b) built. While a screen, a box or a hosted dialog runs on another
+player's turn in a server's view the session is read on, as the original's dialogs read the
+network on (§8.25); a message it keeps closes what is open with its cancel, and the main loop
+then plays it as before, the others' walks first, step by step.
+
+**The kept messages** (`window::KeptMessage`, *provisional* where marked), asked by
+`window::Session::kept` (play's `Viewed`: none on the viewer's own turn; its frames read, nothing
+else changed, so `waited` then tells the same):
+
+| Kept | Ours | The original's (§8.25) |
+|---|---|---|
+| `End` | the game's result told | 1019, 1020, 1078 |
+| `Battle` | a battle held whose humans count the viewer (`Seats::fighters`) | 1005 |
+| `Turn` | the viewer's next turn come (`waited`'s `Again`) | 1000 |
+| `Drop` | the player in turn human as the view last waited and no more (*provisional*: a server tells no absence, only the hand-over, `PlayerHandedOver`, its grace or a resignation ends in) | 1014 |
+
+Not kept: an ally's meeting (1064; allies' screens are not on the wire), 1017 and 1076 (no
+counterpart). The viewer's own connection lost is the session's error: the open screen closes
+told, and play ends at the main loop's next read, as before (a re-join in the window: T5c).
+
+**Built** (the map client only; *provisional* where marked):
+
+| What | On another player's turn in a server's view |
+|---|---|
+| The hero screen | its pass (`HeroScreen::tick`) asks the session; a kept message or its error closes it and whatever is over it (the spell book, a box, a child window: none changes anything then) at once, the book's memory and the combinations kept, told ("the hero screen closed: …") |
+| The town screen | its pass asks the session; a kept message or its error drops the windows over it (the creature or split dialog, a hire) and ends the model with `Screen::cancel` (the boxes, the hall, the fort's window, the guild, a switch, a show and a held button gone, the screen's end as Exit's: the original's town screen ends at a held message as at Exit's command 0x7800 and the turn's time, 0x5D32C7); the town composed again without them for the close's fade out, told |
+| The host's dialogs | the system options and Save's screen wrapped by play (`play::Watched`, its `Reader` of the seats): each pass after the dialog's own a kept message closes it with `Closed::Return` (its own close first when both come in a pass), told in the report |
+| The map's boxes | a notice box the viewer opened (the kingdom overview's, the quest log's, the adventure options'): while one shows, the window asks the session at each pass; a kept message closes it at the clock's millisecond (`Hosted::kept`, `Replay::keep`, `Loop::keep`) with its timed-out button (an OK box's OK: `dialog_end_on_time_expired`'s +0x58), kept for the headless check; the turn's walks then go on. Asked only while a box shows that no kept message closed yet: a battle's message stays kept until played |
+| Not here | the army, recruit and meeting dialogs and the cast button's book (a visit's or the viewer's own turn's alone) |
+
+**Run by hand** (two windows under Xvfb against a local `h3-server`, Judgement Day, Purple the
+server's computer; not kept): Red's town screen with the creature dialog over it, opened on
+Blue's turn: at Red's turn (after Blue's End Turn and Purple's) the dialog went, the bare town
+faded out, the map faded in, Red's day 2. Red's hero screen with its spell book: closed at Red's
+day 3. The kingdom overview's notice: closed at Red's day 4. Both seats' records the server's.
+
+**Tests:** play's `the_kept_messages_in_their_order` (every kept message and none),
+`a_message_kept_on_another_s_turn_closes_the_host_s_dialog` (loopback: Blue's system options
+closed at its turn, nothing kept on its own), `play_s_spell_books_close_on_a_cast_and_share_their_memory`
+(extended: the hero screen and its book closed at a kept turn); the model's
+`a_kept_message_ends_the_screen_with_what_is_over_it` and the timeline's
+`a_message_the_host_kept_closes_the_viewer_s_box_on_another_s_turn` (the loop, the replay, a loop
+without a host).
