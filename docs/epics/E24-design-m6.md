@@ -1736,3 +1736,38 @@ has one (GENRLTXT 334, 337).
   now keeps the latest pointer of the actions it drops (`Loop::run`; GetCursorPos at the next
   poll). Play unchanged (`MCL-STUB-107`, T5f). The engine (MCL-Q216): `GameState::cast` spends
   nothing after `CastFailure::NoBoat` (`SpellCast` still names the cost; no `HeroChanged`).
+
+## 6.24 Town Portal's refusals below Advanced (M6 T5d2a, read 2026-12-11)
+
+T5d2 cut in two by the user at its start (2026-12-11; two offered): **T5d2a** Town Portal's four
+refusals (this section), **T5d2b** the cast that lands, `hero_relocate` 0x41D930's drawing (read
+at its start: the hero list's selection, the sound, the view recentred, the hero hidden and its
+tile written, `reveal_disk`, the whole view (8, 8, 592 × 544) saved, `adventure_full_update` and
+`screen_dissolve` with −1 (33 ms steps), the sound waited for, the terrain's music, the minimap,
+`view_draw_here`, `adventure_mouse_again`; Dimension Door's at T5e and the teleporters' later
+share it). Read again: `hero_relocate_spell` 0x41D360's exits (read whole at E09 T73, survey
+`E09-travel-grail.md` §2).
+
+- **The order** (after the book's close and `adventure_cast_open`'s ground tests, §6.23: Town
+  Portal is level 4, so Cursed Ground's 748 and an anti-magic garrison's 685 come first): the
+  hero's movement points (+0x4D) below the local table [300, 300, 300, 200] by mastery
+  (`town_portal_points_test` 0x41D3CF): GENRLTXT 126; no town whose owner is on the hero owner's
+  team (the game's town list +0x21614, the team table +0x1F879; a neutral town never counts,
+  0x41D474): 125; in a boat (+0x105 bit 18, 0x41D4F8): 136; then from Advanced the town list
+  (T5e); below it the nearest town of the team by dx² + dy² from the hero's tile, the level
+  dropped, the first on a tie (`town_portal_nearest_town` 0x41D626), and its visitor (town +0x10)
+  not −1: 124 (0x41D7A1; no fallback to the next town, so a hero in a town of its team is always
+  refused). The mastery is `hero_spell_mastery` with the ground's (§6.23's `adventure_spell`):
+  Magic Plains or Earth's own ground lift it to Expert, so the recordings stand on grass.
+- **Each box:** `message_box` 0x4F6570 with `edx` 1 (an OK box), every picture −1, the record's
+  text as it stands (no `c_sprintf`: none of the four names the hero), shown only when the
+  hero's owner is human here (`player_id_is_human_here` 0x4CE970), then `ret 4`: **free**,
+  nothing drawn but the box; `adventure_cast_open`'s tail's `status_window_choose` (1, 1, 1)
+  after it, as every cast's (§6.23). 126 is also Dimension Door's with no movement points left
+  (`adventure_spell_cast` 0x41D090, T5e's).
+- **The engine** (`h3_adventure::AdventureState::check_portal`: `portal_ready`, then
+  `portal_destination`; TWN-TPT-001, -002) refuses in the same order after the game's points,
+  ground and garrison (GAM-SPL-001): `SpellReject::NoPoints` 126, `NoTown` 125, `InBoat` 136,
+  `Occupied` 124 (a hero on the nearest town's entrance: the original's visitor). From Advanced
+  `Occupied` and `NotDestination` answer a target the dialog does not list (T5e); play never sends
+  one (`legal_cast_targets`), so `casts::refused` maps `Occupied` to 124 at every mastery.
