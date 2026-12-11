@@ -1,0 +1,14 @@
+# A cast in an anti-magic garrison (E24 M6 T5d1; clients/map/sequences.toml `cast-garrison`;
+# design-m6 §6.23): grass all round, Red's anti-magic garrison (class 33, subclass 1,
+# `AVCgar20.def`) anchored on (10, 12), its entrance (9, 12) Red's hero's tile, which knows Fly
+# alone: `hero_special_ground` 0x4E4EC0 gives 33, GENRLTXT 685, free.
+size = 36
+terrain = "grass"
+objects = [{ def = "AVCgar20.def", class = 33, subclass = 1, at = [10, 12], owner = 0 }]
+heroes = [
+    { at = [9, 12], class = 17, spells = [6] },
+    { at = [32, 32], owner = 1 },
+]
+towns = [{ at = [12, 26], faction = 0, owner = 0, buildings = "fort" }]
+view = [0, 4, 0]
+hidden = [[20, 20, 35, 35]]

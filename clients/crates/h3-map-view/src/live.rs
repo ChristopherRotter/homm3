@@ -167,6 +167,10 @@ pub struct Cast {
     pub mana: i32,
     /// The boats moved or made since the book opened, in the harness's order.
     pub boats: Vec<Summoned>,
+    /// The GENRLTXT record of the box the cast showed from the book's close on (E24 M6 T5d1,
+    /// design-m6 §6.23: a refusal's or a failure's, `crate::casts::CastBox`); none: none (a table
+    /// recorded before T5d1 has no `told`).
+    pub told: Option<u16>,
 }
 
 /// A boat a cast moved or made (E24 M4 T2d3): the tile it left (none: made) and the boat where it
@@ -182,8 +186,8 @@ pub struct Summoned {
 impl Cast {
     /// A live part's `[[cast]]` table as the harness writes it: `at = <ms>`, `spell = <0 to 69>`,
     /// `spent = <ms, -1 none>`, `mana = <the hero's>` and `boats = [[from x, y, level, to x, y,
-    /// level, type, facing], ...]` (from −1, −1, −1 for one made; [`Summoned`]); none for anything
-    /// else.
+    /// level, type, facing], ...]` (from −1, −1, −1 for one made; [`Summoned`]); since E24 M6
+    /// T5d1 `told = <GENRLTXT record, -1 none>` (absent: none); none for anything else.
     #[must_use]
     pub fn read(value: &toml::Value) -> Option<Self> {
         let table = value.as_table()?;
@@ -191,6 +195,10 @@ impl Cast {
         let spent = match int("spent")? {
             -1 => None,
             ms => Some(u32::try_from(ms).ok()?),
+        };
+        let told = match table.get("told").map(toml::Value::as_integer) {
+            None | Some(Some(-1)) => None,
+            Some(record) => Some(u16::try_from(record?).ok()?),
         };
         let boats = table
             .get("boats")?
@@ -204,6 +212,7 @@ impl Cast {
             spent,
             mana: i32::try_from(int("mana")?).ok().filter(|&m| m >= 0)?,
             boats,
+            told,
         })
     }
 

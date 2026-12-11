@@ -120,8 +120,8 @@ impl AdventureState {
     ///
     /// # Errors
     ///
-    /// [`CastFailure::Chance`] for the draw (GENRLTXT 337), [`CastFailure::NoBoat`] when no boat
-    /// came (GENRLTXT 336): both charged.
+    /// [`CastFailure::Chance`] for the draw (GENRLTXT 337, charged), [`CastFailure::NoBoat`] when
+    /// no boat came after it (GENRLTXT 336, free: the game spends nothing, MCL-Q216).
     // rule: ADV-SPL-003
     pub(super) fn summon_boat<S: Sink>(
         &mut self,

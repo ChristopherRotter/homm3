@@ -1026,6 +1026,19 @@ built (`meeting::of` leaves the background uncoloured with an ally, design-m6 §
 the viewer's colours always; (c) an option. **Recommended (a)**: harmless, and the recordings
 match. Blocks nothing.
 
+#### MCL-Q217 — A cast's box leaves the book's cursor over the map (E24 M6 T5d1, recordings)
+
+The spell book's close leaves its last cursor (the default's frame 1, design §5.8); a cast that
+ends in the click's millisecond with no box sets the adventure cursor back (recorded: `cast-fly`,
+`cast-water`, `cast-fly-wings`: type 1, frame 0 at 300), but a refusal's or a failure's box
+(`message_box` 0x4F6570) saves that cursor and gives it back at its close, and nothing sets the
+adventure one after (`adventure_cast_open`'s tail, design-m6 §6.23): the default's frame 1 stays
+over the map until the mouse moves (recorded: the seven box casts, `cast-boat-failed` and the
+others, 560 to their ends; Summon Boat's dissolves keep it until their end too, §5.8). Built as
+the original's (`Loop::cast_closed`). Options: (a) as built; (b) the adventure cursor set at the
+box's close, the original's behind `--bugs original` (a drawing slip, as MCL-Q90 fixed the
+sound's). **Recommended (b)**, for T5f's play: the comparisons keep (a). Blocks nothing.
+
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
 The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.

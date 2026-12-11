@@ -8,7 +8,7 @@
 
 use alloc::vec::Vec;
 
-use h3_adventure::{AdventureSpell, Cast, Pos};
+use h3_adventure::{AdventureSpell, Cast, CastFailure, Pos};
 use h3_content::SpellId;
 use h3_content_battle::{Battlefield, MAX_MASTERY, SpellEffect};
 use h3_contracts::{BattleHero, HeroId, PlayerId};
@@ -317,8 +317,10 @@ impl GameState {
     /// since E08 T143b Dimension Door's arrival with its movement points), a charged failure is
     /// told as [`GameEvent::CastFailed`], and the hero's spell points are set
     /// to the points less the cost, at least 0, in every accepted case (`HeroChange::
-    /// SetSpellPoints`, its `HeroChanged`; the original's `hero_spend_mana`); since E09 T78 Town
-    /// Portal's arrival in the game after that, its town's learning and goal 10's test
+    /// SetSpellPoints`, its `HeroChanged`; the original's `hero_spend_mana`) but Summon Boat's
+    /// [`CastFailure::NoBoat`], free after its draw (MCL-Q216: the original's GENRLTXT 336 spends
+    /// nothing; its `SpellCast` still names the cost the spell would have spent); since E09 T78
+    /// Town Portal's arrival in the game after that, its town's learning and goal 10's test
     /// ([`town::travel::portal_arrival`], TWN-TPT-003). The changed day spells are told after the
     /// command (`DaySpellsChanged`).
     ///
@@ -360,6 +362,12 @@ impl GameState {
                 spell,
                 reason,
             });
+            // Summon Boat with no boat to bring is free after its draw (MCL-Q216, the user's:
+            // `summon_boat_cast` 0x41C8A0 shows GENRLTXT 336 and returns at 0x41CD24 with no
+            // `hero_spend_mana`, from 0x41CC00 at None and Basic, 0x41CC27 from Advanced).
+            if reason == CastFailure::NoBoat {
+                return Ok(());
+            }
         }
         let points = self
             .heroes

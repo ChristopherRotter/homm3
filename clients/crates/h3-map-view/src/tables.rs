@@ -157,6 +157,12 @@ pub struct CastArt {
     /// Summon Boat's sound (the spell table's +0x4: `SUMMBOAT`), played as its boat's box starts
     /// to dissolve.
     pub summon_boat: String,
+    /// Fly's sound (`FLYSPELL`; E24 M6 T5d1, design-m6 §6.23), played as it is cast; none: none.
+    #[serde(default)]
+    pub fly: String,
+    /// Water Walk's sound (`WATRWALK`; E24 M6 T5d1), played as it is cast; none: none.
+    #[serde(default)]
+    pub water_walk: String,
 }
 
 /// The hero's walk (E24 M2 T3a; design §3.5, `hero_walk_animation` 0x480380): the group a step
@@ -851,6 +857,12 @@ pub fn load(files: &[TableFile], top: &str) -> Result<Tables, TableError> {
         // Summon Boat's (E24 M4 T2d3), when the tables name it.
         if !map.cast.summon_boat.is_empty() {
             rules.effects.push(map.cast.summon_boat.clone());
+        }
+        // Fly's and Water Walk's (E24 M6 T5d1), when the tables name them.
+        for sound in [&map.cast.fly, &map.cast.water_walk] {
+            if !sound.is_empty() {
+                rules.effects.push(sound.clone());
+            }
         }
         // An object taken's (E24 M4 T4a, the inbox's of T2d3): the pickups' and a monster's
         // removal's, which the window decoded none of (`Loop::take` cues them).
