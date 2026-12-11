@@ -1,0 +1,14 @@
+# Town Portal below Advanced (E24 M6 T5d2a; clients/map/sequences.toml `cast-portal-tired`;
+# design-m6 §6.24): grass all round (no ground lifting the mastery), Red's hero an Elementalist
+# (class 17: Luna, Wisdom and Fire Magic, no Earth Magic: mastery None; 30 spell points, Town
+# Portal's 16 within them) knowing Town Portal alone (its book worn), a town of Red's out of sight.
+# With the sequence's movement points below 300: GENRLTXT 126, free.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [9, 12], class = 17, spells = [9] },
+    { at = [32, 32], owner = 1 },
+]
+towns = [{ at = [12, 26], faction = 0, owner = 0, buildings = "fort" }]
+view = [0, 4, 0]
+hidden = [[20, 20, 35, 35]]
