@@ -37,26 +37,35 @@ lane HANDOFF's (three sessions).
   (every case that shows only the book's close and a box: Fly, Water Walk, Summon Boat's chance
   and refusals, the ground's; twelve recordings exact; `h3_map_view::casts` maps the engine's
   refusals and failures to the same boxes for T5f; the engine fixed, `cross-lane`, MCL-Q216:
-  Summon Boat's 336 free after its draw). **Next: T5d2** (Town Portal below Advanced: the
-  nearest town, `hero_relocate`'s drawing read and built (Dimension Door's at T5e too), its
-  refusals GENRLTXT 124 to 126, 136; recorded and compared): offer the user its cut if it looks
-  big (the reading first).
+  Summon Boat's 336 free after its draw). **T5d2** cut in two by the user (2026-12-11,
+  design §6.24): **T5d2a done** (Town Portal's four refusals below Advanced, GENRLTXT 126, 125,
+  136, 124, each a free OK box; @N@ recordings exact; `casts::refused` maps the engine's
+  `NoPoints`, `NoTown`, `InBoat`, `Occupied` for spell 9). **Next: T5d2b** (the cast that
+  lands: `hero_relocate` 0x41D930's drawing read first, outlined in §6.24's head: the whole
+  view saved and dissolved in 33 ms steps, the view recentred, the minimap, the music; built,
+  recorded and compared): offer the user its cut if the reading shows it big. MCL-Q217
+  answered (b) by the user: built in T5f's play.
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
 - **Ids:** MCL-Q200 to Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q218**, **MCL-STUB-109** (MCL-Q217 open).
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q218**, **MCL-STUB-109**.
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6); the
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a, T4 at T4b4).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T5d1's #1641 (`map-client/e24-m6-t5d1`, `cross-lane`; #1633
-  merged 2026-12-10): watch it until it merges. `master` merged in 2026-12-11 after #1640, #1635
-  and #1639 merged (two conflicts: `h3-map-client`'s `texts.rs` doc, the server lane's inbox;
-  both sides kept; the casts' and the town events' sequences drawn the same).
+- **Open pull requests:** T5d2a's @PR@ (`map-client/e24-m6-t5d2a`): watch it until it
+  merges. T5d1's #1641 merged 2026-12-11.
 
 ## Recent sessions
 
+- **2026-12-11 evening, M6 T5d2a** (the PC's originals staged first, then offline; #1641 had
+  merged; the clients baseline verified on 0a067ce, Wine set up beside it). T5d2 cut in two
+  with the user (two offered: the refusals now, the landing's drawing next); MCL-Q217 answered
+  (b). The session read `hero_relocate_spell`'s exits and wrote §6.24 (and the outline of
+  `hero_relocate`'s drawing for T5d2b) in a worktree while the baseline ran; one worker agent
+  built, recorded and checked (@WORKER@). A slip at the start: `git status` and `log` ran in
+  the user's repo folder (no lock left).
 - **2026-12-11 night, M6 T5d1** (the PC's originals staged first, then offline; Wine set up
   beside the baseline): T5d cut in two with the user (two of three offered); the reading by the
   session (design §6.23) found the survey's and the engine's charge of Summon Boat's 336 wrong:
@@ -73,13 +82,3 @@ lane HANDOFF's (three sessions).
   alone. Built by one worker agent (code, tests, `book.window.txt`, design §6.22, all checks);
   the session merged `master` and wrote the log and these docs. A slip at the start: `git log`,
   `status` and `branch` ran in the user's repo folder again (no lock left).
-
-- **2026-12-10, M6 T5c1** (two sessions at once; the PC's originals staged first each time, the
-  shell videos too). The first cut T5c with the user, read (design §6.21), built the engine's
-  damage (v137 then) and gave the book to one worker agent (32 recordings exact, the design's and
-  runbook's docs). The second, started meanwhile, asked the cut again before it found the branch
-  on GitHub (the first cut kept: the user told), merged `master` (E09 T88 had taken v137: the
-  bump now v138) and wrote the log and these docs; the worker merged that, and the first opened
-  #1624. A slip at the second's start: `git status`, `log` and `fetch` ran in the user's repo
-  folder (no lock left; `FETCH_HEAD` written): read the branch list on GitHub before cutting,
-  never in that folder.
