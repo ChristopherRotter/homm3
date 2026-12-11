@@ -72,7 +72,7 @@ checkpoint_every = 10
 [map]
 path = "original-data/install/Maps/Pirates.h3m"
 hash = "0x9d4b4bba1b9e233f"
-import_version = 38
+import_version = 39
 
 [result]
 day = 7

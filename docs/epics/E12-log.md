@@ -1015,3 +1015,58 @@ design: `--cross-lane` passes), coverage at `master`'s 51 (`h3-game`'s `facts.rs
 new `seer.rs` whole) and `test`: `h3-map`'s property `every_step_keeps_the_commands_invariants`
 failed with a fourth seed that fails identically on `master` b544cd8 (a step's events past its
 allowed shapes; the lane's inbox, beside the other three); `h3-pack-adventure` run alone passes.
+
+### T19, the import (2026-12-10, `adventure/e12-t19`, `cross-lane`)
+
+**Cut** (decisions 55 to 57): whole at the user's choice (two parts recommended); the prisoner's
+identifier as the original's (decision 56, the reading below); the server lane's three golden-count
+pins bumped here (decision 57).
+
+**Reading** (the prisoner, none shipped): `load_hero_body` 0x5021C0 reads the identifier (AB on;
+RoE 0) and stores it in its type's setup record at +8 (0x502396) for a hero's, a random hero's and
+a prisoner's body alike; `placed_hero_setup` 0x4D8B30 copies the record's +8 into the hero record's
++0x1E (0x4D8B41) for each of the 156 types (`placed_heroes_setup` 0x4CAE10 runs it for every record,
+a prisoner's included), so `quest_hero_resolve` 0x56E6F0 finds the prisoner's type.
+
+**Built:** the reader takes a hut's reward by its kind with or without a quest (dropped without
+one; equal on the shipped maps). `codes::object_type`: 83 at subclasses 0 to 2 (`AVXseer0`,
+`AVXseey0`, `AVXseeb0`: the design note's "subclass 0" corrected; the first census run refused 62
+maps for it) and 215 at 0. `import/quest.rs`: `Quests::seer_hut`, `quest_guard` (the bodies as
+`Holds::Quest`: the missions, the deadline, the reward as a one-part record), `Monsters` (the
+static layer's wandering monsters by identifier), `Heroes` and `resolve_heroes` (after the build's
+inputs: a placed hero's `HeroId`, a prisoner's by `GameSetup::prisoner_hero`, new in `h3-game`, the
+build's own numbering through `generated_heroes`), `ban_quest_artifacts` (after the map's set, each
+once). `ImportError::Quest`. `LISTED_BLOCKERS` three; `h3-adventure`'s `targets_found` accepts a
+prisoner. Map import v39. *Agent's calls* beside decision 47's list, refused: a reward or a
+creature count that gives nothing (an amount of 0: the setup holds none, and the original's
+behaviour there is no rule the engine can hold), a reward's creature count above `i16::MAX` (the
+original's `army_add_stack`), a primary skill reward at or below 0 (the record adds only above 0),
+a secondary skill level outside 1 to 3, a creature ability as a spell reward, and an identifier two
+heroes or two monsters share (the original's searches pick one by an order the engine does not
+keep). A reward's Spell Scroll or war machine is given, as a Pandora's Box's.
+
+**The census** (`examples/original_data.rs`, `E12Quests`, checked): the survey's §1.3 exactly:
+22, 115, 128 Seer's Huts by version on 9, 27, 30 maps (3 without a quest), 0, 72, 42 Quest Guards
+on 0, 14, 17 maps; the missions and the rewards by code as §0; 38 defeat-a-monster targets found,
+24 random; no deadline; 159 quest artifacts asked, each banned; the class rule's census moved
+(typed 124 classes, 99 507 objects; listed 3, 384); every prisoner's hero is
+`GameSetup::prisoner_hero`'s; all 160 maps import and validate. The rmg lane's census (`--per 20`,
+each format and profile): every generated map imports and sets up.
+
+**The map and the goldens:** `fixtures/maps/e12-quests-36.h3m` (`quests_map.rs`: eleven huts with
+every mission and reward kind, the guard in the one gap of a wall of rock, the axe, a Gnoll), its
+three goldens recorded from scripts (`quests-hut-s1`: proposed, declined, completed with a level-up;
+`quests-monster-s1`: the proposal, the battle, the completion; `quests-guard-s1`: the guard passed).
+The scripts' paths and the battle's two commands found with a throwaway test (deleted).
+
+**Replays and reports:** every golden's `import_version` 38 → 39 (177), all verify unchanged (the
+three shipped maps' too); `h3-protocol`'s and `h3-server`'s count pins 177 (`cross-lane`); the
+bots' reports regenerated: nothing moved. CI's Clients workflow then failed on the map-client
+lane's `h3-map-view` test `the_hover_s_facts_of_what_the_player_learnt`, which pinned a Seer's Hut
+out of the view: flipped (the user's consent, `cross-lane`; its inbox told); the clients' crates
+without SDL pass locally (SDL does not build in the sandbox).
+
+**Tests:** `tests/quests.rs` (nine: the types and subclasses, every mission and reward, the
+refusals, the identifiers with a prisoner and the shared ones, the bans, the 49th hut, the
+generated Seer in RoE, AB and SoD), `tests/quests_map.rs` (two), `tests/mod.rs` (the reward without
+a quest), `tests/import.rs` (the listed classes).

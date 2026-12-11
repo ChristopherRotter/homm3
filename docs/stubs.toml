@@ -72,7 +72,7 @@ epic   = "E12"
 [[stub]]
 id     = "ADV-STUB-24"
 where  = "crates/h3-map/src/import/mod.rs::untyped"
-reason = "E12's five untyped classes (`LISTED_BLOCKERS`: the Cover of Darkness 15, the Eye of the Magi 27, the Hut of the Magi 37 of increment 3; the Seer's Hut 83, the Quest Guard 215 of increment 2) import as blockers without a type, neither visited nor refused by the class rule (ADV-OBJ-012, E12 T9): each leaves the list when its increment types it, and the stub closes with increment 3 (E12's increment 1 design note section 9, decision 30)"
+reason = "E12's untyped classes (`LISTED_BLOCKERS`: the Cover of Darkness 15, the Eye of the Magi 27, the Hut of the Magi 37 of increment 3; the Seer's Hut 83 and the Quest Guard 215 left it at E12 T19, map import v39) import as blockers without a type, neither visited nor refused by the class rule (ADV-OBJ-012, E12 T9): each leaves the list when its increment types it, and the stub closes with increment 3 (E12's increment 1 design note section 9, decision 30)"
 epic   = "E12"
 
 # --- server (SRV-STUB-<n>) ---
