@@ -5164,7 +5164,7 @@ id       = "ADV-QST-009"
 title    = "A quest's identifiers resolved and checked at the build"
 context  = "adventure"
 status   = "implemented"
-summary  = "The build checks what a quest names (E12 T14b; E12's increment 2 design note section 24, E12 decision 47; `SetupError::Holds` with the quest object's index): a defeat-a-hero mission's `HeroId` is one of the setup's placed heroes (ADR-0015 point 4, as E10's goal 5; the record keeps its type, a random hero's drawn one, through a defeat and a re-hire, and the defeats match that type, ADV-QST-008); a defeat-a-monster mission's object index is a wandering monster of the static map (a random monster's object, whose creature the build draws in place; the original keeps its tile); a be-a-player mission's player is one of the game's; a be-a-hero mission's type is the ruleset's (ADV-QST-001's static check). A defeat mission whose map identifier names nothing holds none and is kept: the quest stays held and in the logs, and its check is never met (ADV-QST-002), as the original's. The import resolves the map's identifiers to these (E12 T19)."
+summary  = "The build checks what a quest names (E12 T14b; E12's increment 2 design note section 24, E12 decision 47; `SetupError::Holds` with the quest object's index): a defeat-a-hero mission's `HeroId` is one of the setup's placed heroes or, since E12 T19 (the user's choice), its prisoners (ADR-0015 point 4, as E10's goal 5; the record keeps its type, a random hero's drawn one, through a defeat and a re-hire, and the defeats match that type, ADV-QST-008); a defeat-a-monster mission's object index is a wandering monster of the static map (a random monster's object, whose creature the build draws in place; the original keeps its tile); a be-a-player mission's player is one of the game's; a be-a-hero mission's type is the ruleset's (ADV-QST-001's static check). A defeat mission whose map identifier names nothing holds none and is kept: the quest stays held and in the logs, and its check is never met (ADV-QST-002), as the original's. The import resolves the map's identifiers to these (E12 T19, ADV-QST-012): a hero's to the placed hero's `HeroId` or a prisoner's (`GameSetup::prisoner_hero`: after the placed heroes and the heroes the main towns generate), a monster's to its object's index; an identifier two heroes or two monsters share is refused."
 numeric  = "integer"
 
   [[rule.source]]
@@ -5183,7 +5183,7 @@ numeric  = "integer"
   kind       = "design"
   ref        = "E12 decisions 47, 51 (ADV-Q73); E12's increment 2 design note section 24; E10's goals 5 and 7 (GAM-VIC-001: a hero by its HeroId, a monster by its object index)"
   confidence = "high"
-  note       = "Census (survey E12-objects.md section 1.3): 38 defeat-a-monster missions on the shipped maps, every identifier found, 24 naming a random monster; no defeat-a-hero mission. Open for E12 T19's import: a prisoner's identifier (h3_map's HeroBody is a hero's, a Prison's or a random hero's, its identifier the one quests refer to; the original seeks every hero record) is refused at the build as no placed hero; none shipped. Regression tests: crates/h3-adventure/src/state/tests/quests.rs (a_defeat_mission_names_a_hero_or_a_monster_on_the_map_or_nothing, a_quest_s_mission_is_one_the_original_reads_with_no_duplicate)."
+  note       = "Census (survey E12-objects.md section 1.3): 38 defeat-a-monster missions on the shipped maps, every identifier found, 24 naming a random monster; no defeat-a-hero mission. E12 T19 read a prisoner's identifier (none shipped): load_hero_body 0x5021C0 stores every hero body's identifier, a prisoner's too, in its type's setup record (+8, 0x502396) and placed_hero_setup 0x4D8B30 copies it into the hero record (+0x1E, 0x4D8B41) for all 156 types, so quest_hero_resolve finds the prisoner's type; the user chose the original's rule. Regression tests: crates/h3-map/src/tests/quests.rs (a_defeat_mission_s_identifier_names_a_monster_a_placed_hero_or_a_prisoner); crates/h3-adventure/src/state/tests/quests.rs (a_defeat_mission_names_a_hero_or_a_monster_on_the_map_or_nothing, a_quest_s_mission_is_one_the_original_reads_with_no_duplicate)."
 
 [[rule]]
 id       = "ADV-QST-011"
@@ -5204,6 +5204,70 @@ numeric  = "integer"
   confidence = "high"
   note       = "A hero mission's target by type and a monster mission's by creature and anchor are the agent's calls of section 29: what the original's log text names, without the engine's ids. Regression tests: crates/h3-adventure/src/state/tests/quest_log.rs (the_log_holds_the_player_s_visited_quests_still_held_huts_first_in_the_map_s_order, the_log_tells_each_mission_a_defeat_s_target_by_its_type_or_its_creature_and_anchor, a_quest_object_s_view_shows_its_type_and_nothing_of_its_quest, the property no_view_tells_another_player_s_visits_or_the_records); crates/h3-game/src/tests/quest_log.rs (the_log_shows_the_viewer_s_visited_quests_until_anyone_completes_them); h3-protocol's mapping and the session's GameQuests"
 
+
+[[rule]]
+id       = "ADV-QST-010"
+title    = "The quests' artifacts banned from the random draws"
+context  = "adventure"
+status   = "implemented"
+summary  = "Every artifact an artifacts mission asks for, a Seer's Hut's or a Quest Guard's, in every version (RoE's hut its one artifact), joins the scenario's banned artifacts at the import (E12 T19, map import v39; E12's increment 2 design note section 28), after the map's own set, each once in the static map's object order: no draw when the game is built gives it (GAM-SET-003: a random artifact's, a chest's, a find's, the merchants'). A reward's artifact does not join."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E12-objects.md section 1.2): quest_artifacts_map_load 0x56FEA0 marks each listed artifact in game +0x4E2B4 (artifacts_banned, 0x570071); seer_hut_load 0x574610 marks RoE's hut's artifact (0x5746DF); seer_reward_give's artifact is not marked"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E12's increment 2 design note section 28; E12 decision 46"
+  confidence = "high"
+  note       = "Census (examples/original_data.rs, E12 T19): 159 artifacts asked by the shipped maps' 140 artifacts missions, each banned. Regression tests: crates/h3-map/src/tests/quests.rs (the_quests_artifacts_are_banned_from_the_random_draws, the_generated_seer_s_hut_reads_back_typed_in_every_format); crates/h3-map/src/tests/quests_map.rs"
+
+[[rule]]
+id       = "ADV-QST-012"
+title    = "The import of the Seer's Huts and the Quest Guards"
+context  = "adventure"
+status   = "implemented"
+summary  = "Since map import v39 (E12 T19; E12's increment 2 design note section 28; E12 decision 47) the Seer's Hut (class 83, subclasses 0 to 2: its three looks in Objects.txt) and the Quest Guard (215, subclass 0) are typed (`base:seer_hut`, `base:quest_guard`; a subclass past them refused as undefined), each holding its quest (ADV-QST-001) or nothing without one (an RoE hut without an artifact, a mission code of 0; the reader takes a hut's reward by its kind with or without a quest and drops it without one). The forms: RoE's hut one artifact as an artifacts mission without a deadline; AB's and SoD's the mission's code and body, the deadline (the map's i32: below 0 none, else the last day counted from 1) and for a hut its reward as a reward record of one part (none for nothing). A defeat mission's identifier is resolved (ADV-QST-009); the others name the ruleset's content (a resources mission its amounts above 0 in the core's order) and a player of the map's by its colour. Refused (`ImportError::Quest`): a list with a duplicate; a value past the original's signed reads (a level or an amount above i32::MAX, a primary skill above 127, a reward's creature count above i16::MAX); the Spell Scroll (an artifact holding a spell) or a war machine in a mission; an artifact, creature, hero type, skill, spell (a creature ability included) or resource not the ruleset's; a colour that does not play; and, the agent's calls beside decision 47, a reward or a creature count that gives nothing (an amount of 0) and an identifier two heroes or two monsters share. None of the shipped maps holds a refused form."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E12-objects.md section 1.2; E31 T1a3d2, T1a4b): seer_hut_load 0x574610 (RoE's artifact byte, the later type byte and the quest's loader; the reward's kind read with or without a quest, by kind its widths), quest_guard_load 0x5734E0, quest_base_map_load 0x56CE50 (the deadline, the three texts), the missions' loaders (survey section 1.2's table); Objects.txt's three Seer's Hut lines (subclasses 0 to 2) and one Quest Guard line"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "lib/mapping/MapFormatH3M.cpp (readSeerHut, readQuest, readQuestGuard)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/mapping/MapFormatH3M.cpp"
+  retrieved  = "2026-12-06"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E12 decisions 46, 47 (ADV-Q73); E12's increment 2 design note sections 24, 28, 33 (the hazard: the classes typed last)"
+  confidence = "high"
+  note       = "Census (examples/original_data.rs, E12 T19, the survey's section 1.3 exactly): 22, 115, 128 Seer's Huts by version on 9, 27, 30 maps (RoE's 3 without a quest), 0, 72, 42 Quest Guards on 0, 14, 17 maps; the huts' missions by code 22, 28, 0, 33, 125, 26, 28, 0, 0 and the guards' 29, 7, 0, 5, 15, 2, 48, 4, 4; the rewards by code 2, 45, 2, 2, 0, 48, 26, 2, 73, 6, 56; 38 defeat-a-monster targets found (24 random monsters); no deadline; all 160 maps import and validate. The design note's 'subclass 0 each' corrected for the hut (three looks). Regression tests: crates/h3-map/src/tests/quests.rs, quests_map.rs; crates/h3-map/src/tests/mod.rs (a_hut_without_a_quest_reads_its_reward_by_its_kind_and_drops_it)"
+
+[[rule]]
+id       = "ADV-QST-013"
+title    = "The generated Seer's Hut"
+context  = "adventure"
+status   = "implemented"
+summary  = "The original generator's Seer's Hut (`h3-rmg`'s seer pile, RMG-TRS-010; written by `h3_map::generated::write` through the writer's quests and laid-out rewards) asks for its one placed treasure artifact, no deadline, and gives experience, gold or a creature stack: the same import types it as a shipped map's (E12 T19, ADV-QST-012), in every format (RoE's the one artifact), and bans its artifact (ADV-QST-010)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E14-generator.md section 3.3.3 item 4; rmg_seer_hut_place 0x54B632): the generator's Seer's quest and reward"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E12's increment 2 design note section 28; ADR-0029 (the generated map through the writer and the import)"
+  confidence = "high"
+  note       = "The rmg lane's census (crates/h3-pack-rmg/examples/census.rs, --per 20 in each format and profile, E12 T19): every generated map imports and sets up. Regression test: crates/h3-map/src/tests/quests.rs (the_generated_seer_s_hut_reads_back_typed_in_every_format)"
 [[rule]]
 id       = "ADV-SPL-001"
 title    = "The spells cast on the adventure map, their mastery and cost"

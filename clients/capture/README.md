@@ -1956,7 +1956,9 @@ to it, none when the run ends before). A situation may give
 the map's timed events (`events`, each `message`, `resources`, `players` by colour and `day`;
 once, for humans) and since E24 M7 T6c2 a town's (a town's `events`, each as the map's, its
 `message` optional, with `bits`, the map's building bits it builds, and `creatures` by level: the
-town events' boxes at their owner's start, design-m7 §7.45). The hand-over's sequences are sound runs of `sequences.toml` since E24 M5 T5
+town events' boxes at their owner's start, design-m7 §7.45; the viewer's since T6c3a from the
+engine's build of the map's towns with events, §7.47: `h3-map-view sequences` reads the packs
+for them). The hand-over's sequences are sound runs of `sequences.toml` since E24 M5 T5
 part three (their timelines and samples kept by hand as `timelines/<id>.txt` and
 `<id>-sounds.txt`; the viewer's `sequences` compares its samples with the second without the
 channels). A computer's attack on a human here (E24 M5 T6b, design §5.34: `seat-defend-*`, in

@@ -1023,7 +1023,7 @@ checkpoint_every = 25
 [map]
 path = "fixtures/maps/e08-banks-36.h3m"
 hash = "0xda3dd80d4aa94083"
-import_version = 38
+import_version = 39
 
 [result]
 day = 29

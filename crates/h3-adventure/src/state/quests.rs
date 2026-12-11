@@ -499,10 +499,10 @@ impl MapObject {
 
 /// Whether a quest's identifiers name what the game has (ADV-QST-009; E12 T14b, E12's increment 2
 /// design note §24, E12 decision 47; ADR-0015 point 4), checked when the game is built: a
-/// defeat-a-hero mission's hero one of the setup's placed heroes (its record, which a defeat and a
-/// re-hire keep, keeps the type the build placed or drew: the original resolves the map's
-/// identifier to that type, `quest_hero_resolve` 0x56E6F0; a prisoner's identifier is E12 T19's
-/// reading), a
+/// defeat-a-hero mission's hero one of the setup's placed heroes or, since E12 T19 (the user's
+/// choice), its prisoners (its record, which a defeat and a re-hire keep, keeps the type the build
+/// placed or drew: the original resolves the map's identifier to that type, a prisoner's too,
+/// `quest_hero_resolve` 0x56E6F0 seeking every hero record), a
 /// defeat-a-monster mission's object a wandering monster of the static map (a random monster's
 /// object, whose creature the build draws in place: `quest_monster_resolve` 0x56EF20 keeps its
 /// tile), a be-a-player mission's player one of the game's. A mission whose identifier names
@@ -512,7 +512,10 @@ impl MapObject {
 // rule: ADV-QST-009
 pub(super) fn targets_found(setup: &AdventureSetup, quest: &QuestSetup) -> bool {
     match quest.mission {
-        Mission::DefeatHero(Some(hero)) => setup.heroes.iter().any(|placed| placed.id == hero),
+        Mission::DefeatHero(Some(hero)) => {
+            setup.heroes.iter().any(|placed| placed.id == hero)
+                || setup.prisoners.iter().any(|prisoner| prisoner.id == hero)
+        }
         Mission::DefeatMonster(Some(index)) => usize::try_from(index)
             .ok()
             .and_then(|index| setup.map.objects.get(index))

@@ -24,15 +24,21 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
 `QUEUE-ARCHIVE.md` or `E31-archive.md`, their records in `E31-log.md`.
 
 - **E31 increment 6** (the fair variant; refined 2026-12-10, AI-Q77: the epic file's
-  "Increment 6", the record `E31-log.md` T6a), one session each, in this order: T6a done (PR
-  #1634: AI-STUB-40, -36); **T6b next** (AI-STUB-19, -34: the buildings a hero visits once,
-  valued at the visit and bought, §5.5 #31 both ways; the upgrades of the hero's stacks); T6c
-  (AI-STUB-22, the Castle Gate and Town Portal in the search, `cross-lane`, its bench); T6d the
+  "Increment 6", the record `E31-log.md` T6a, T6b), one session each, in this order: T6a done
+  (#1634: AI-STUB-40, -36); T6b done (#1639: AI-STUB-19, -34); **T6c next** (AI-STUB-22, the Castle
+  Gate and Town Portal in the search, `cross-lane`, its bench; the inbox's E09 T89b1 note); T6d the
   world's design and its checkpoint (who builds which part); T6e the world (cut at T6d); T6f
   `choose_fair` and its property; T6g the close (the sweep with the fair variant, the budget per
   map size, ADR-0030 point 13).
 
 ## Inbox
+
+- 2026-12-10 (the adventure lane, E12 T19, `adventure/e12-t19`; **for information**): map import
+  **v39** types the shipped maps' 265 Seer's Huts and 114 Quest Guards (and the generated Seers), so
+  your computer values and answers them there (T18's CPU-OBJ-014, -015, CPU-ANS-005) and the
+  guards' price enters its search; the quests' artifacts are banned from the build's draws. The
+  bots' reports did not move (`report-v1`, `neutral-v1` regenerated); the sweep's maps may: the
+  next sweep measures them.
 
 - 2026-12-10 (the town lane, E09 T89b1, `town/e09-t89b1`, town paths only; **`AI-STUB-22`'s
   gate liftable, yours when you choose; one pointer owed**): TWN-CGT-002 (`TWN-QUIRK-38`, under

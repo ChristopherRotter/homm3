@@ -87,6 +87,15 @@ pub enum Pass {
 /// One thing drawn.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Draw {
+    /// Dialog items drawn only within a rectangle (E24 M7 T6c3, design-m7 §7.47: the lists the
+    /// boxes over a hand-over's cover showed, [`crate::panels::shown_lists`]): each by its drawer,
+    /// only its pixels inside `rect` (left, top, right, bottom, the last two exclusive) kept.
+    Within {
+        /// The rectangle.
+        rect: [i32; 4],
+        /// The items' draws.
+        draws: Vec<ui::Draw>,
+    },
     /// The frame's picture, opaque at (0, 0), its palette's entries 224–255 the viewer's 32
     /// colours of the players' palette (adventure_full_update 0x417420, design §1.9).
     Frame {
@@ -480,6 +489,13 @@ pub fn scene_in(
             )
             .map(Draw::Dialog),
     );
+    // The lists the boxes over a hand-over's cover showed (E24 M7 T6c3).
+    if let Some((rect, dialog, shown)) = panels::shown_lists(layout, lists, live) {
+        draws.push(Draw::Within {
+            rect,
+            draws: dialog.draws(&shown, players),
+        });
+    }
     let passes: [TilePass<'_>; 8] = [
         View::terrain,
         View::river,

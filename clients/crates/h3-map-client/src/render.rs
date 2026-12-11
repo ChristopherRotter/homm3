@@ -1094,6 +1094,11 @@ fn print_list(scene: &scene::Scene) {
             }
             Draw::Gem { def, frame, x, y } => println!("gem {def} {frame} at {x},{y}"),
             Draw::Dialog(item) => println!("dialog {item:?}"),
+            Draw::Within { rect, draws } => {
+                for item in draws {
+                    println!("within {rect:?} dialog {item:?}");
+                }
+            }
             Draw::Minimap(tiles) => {
                 let look = &tiles.look;
                 println!(

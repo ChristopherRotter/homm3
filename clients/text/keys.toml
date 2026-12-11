@@ -1130,6 +1130,22 @@ original = [{ at = "GENRLTXT:582" }]
 id = "map.town.visit.scholars"
 original = [{ at = "GENRLTXT:584" }]
 
+# The town events' boxes at their owner's turn start (E24 M7 T6c3; docs/epics/E24-design-m7.md
+# §7.45, §7.47): the buildings' box (`town_event_buildings_message` 0x5C0220, GENRLTXT 587: the
+# town's name, the buildings' names joined by `map.hint.comma` and `map.hint.and`) and the
+# creatures' (`town_event_creatures_message` 0x5C0400, GENRLTXT 588: the first creature's count,
+# the creatures' names so joined, a later one's with its count by `map.find.count`, the town's
+# name).
+[[key]]
+id = "map.town.event.built"
+args = { town = "text", buildings = "text" }
+original = [{ at = "GENRLTXT:587", printf = ["town", "buildings"] }]
+
+[[key]]
+id = "map.town.event.creatures"
+args = { amount = "number", creatures = "text", town = "text" }
+original = [{ at = "GENRLTXT:588", printf = ["amount", "creatures", "town"] }]
+
 # The heroes' moves on the town screen refused (E24 M7 T3b; docs/epics/E24-design-m7.md §7.22):
 # `town_hero_in_click` 0x5D5150's GENRLTXT 276 (the garrison does not fit), `town_hero_out_click`
 # 0x5D5220's 19 with the owner's heroes on the map and 20 (an empty army), each an OK box.

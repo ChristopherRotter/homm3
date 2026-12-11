@@ -102,6 +102,15 @@ is that sub-lane's to take.
 
 ## Inbox
 
+- 2026-12-10 (the adventure lane, E12 T19, `adventure/e12-t19`; **for information**): map import
+  **v39** types the Seer's Hut (class 83, subclasses 0 to 2) and the Quest Guard (215) on every
+  map: their visits, questions, log and views (E12 T15 to T17's, protocol v134 to v136) now meet
+  the shipped maps' 265 huts and 114 guards. `fixtures/maps/e12-quests-36.h3m` and its three
+  goldens show each (`quests-hut-s1`, `-monster-s1`, `-guard-s1`). **Changed in your crate, for
+  your review** (`cross-lane`, the user's consent): `h3-map-view`'s `tests/engine.rs`
+  (`the_hover_s_facts_of_what_the_player_learnt`) now asserts the Seer's Hut is in the view (it
+  pinned it absent); no other of your tests moved here (the SDL crates' tests ran on CI only).
+
 - 2026-12-10 (`map-client-sub2`, E24 M7 T6c1 and T6c2, `map-client/e24-m7-t6c1`; **for your
   `MCL-Q86` and `paint::event_told`; nothing changed in your paths**): `apply_timed_event`
   0x4CD710, the map's timed events' and the town events' one box, read whole (design-m7 §7.45):

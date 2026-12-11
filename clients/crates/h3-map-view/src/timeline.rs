@@ -2867,6 +2867,10 @@ enum Told {
     /// A timed event's box at a covered turn's start (E24 M5 T5, MCL-Q71): its close opens the
     /// next, after the last the turn's start.
     Event,
+    /// A timed or town event's box on the game's first day, after the start's redraw (E24 M7
+    /// T6c3, design-m7 §7.47: `game_main` 0x4EFE70, 0x4EFE7B after the first `newday.wav`): the
+    /// resources it adds, added and the bar drawn with them as it opens; its close opens the next.
+    Started([i32; 7]),
     /// A computer's attack's box over its cover (E24 M5 T6c, design §5.34): its OK starts the
     /// wait for the cover's sound, then the battle's switch ([`Loop::defend_ok`]).
     Defend,
@@ -5798,6 +5802,12 @@ impl Loop {
     /// the input queue emptied as it opens; `question` End Turn's (its OK ends the turn), else the
     /// week's (the date's window stepping behind it).
     fn open_box(&mut self, message: Arc<MessageBox>, told: Told) {
+        if let Told::Started(resources) = told {
+            for (have, add) in self.kingdom.resources.iter_mut().zip(resources) {
+                *have = have.saturating_add(add);
+            }
+            Arc::make_mut(&mut self.drawn.kingdom).resources = self.kingdom.resources;
+        }
         let cursor = [self.cursor.kind, self.cursor.frame];
         self.set_cursor(DEFAULT_CURSOR, 0);
         let deadline = self.deadline(&told);

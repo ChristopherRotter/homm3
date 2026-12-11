@@ -1,0 +1,60 @@
+commands = [
+    "0 move 0 7,10,0 6,10,0 5,11,0 4,11,0",
+    "0 move 0 5,11,0 6,12,0 7,13,0",
+    "0 battle move 122",
+    "0 battle shoot 2 100",
+    "0 move 0 6,13,0 5,12,0 4,11,0",
+    "0 answer offer accept",
+    "0 end-turn",
+]
+checkpoints = []
+
+[replay]
+format = 39
+engine = "0.1.0"
+seed = "1"
+difficulty = 1
+packs = [
+    [
+    "base",
+    "harvest-1",
+],
+    [
+    "ab",
+    "harvest-1",
+],
+    [
+    "sod",
+    "harvest-1",
+],
+]
+profile = "base:faithful"
+ruleset_hash = "0x068bfd0b307f4466"
+adventure_ruleset_hash = "0x348bb4f3651f282d"
+town_ruleset_hash = "0xed238c762afb4af9"
+rng = "xoshiro256starstar+splitmix64"
+rng_version = 1
+hash = "fnv1a64-le"
+hash_version = 1
+game_state_hash_version = 49
+adventure_state_hash_version = 35
+checkpoint_every = 25
+
+[map]
+path = "fixtures/maps/e12-quests-36.h3m"
+hash = "0x1a12d28e01fc1ef8"
+import_version = 39
+
+[result]
+day = 1
+final_hash = "0xe2bae36a078f1933"
+
+[[players]]
+colour = 0
+human = true
+faction = 0
+
+[[players]]
+colour = 1
+human = true
+faction = 0

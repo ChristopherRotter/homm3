@@ -40,6 +40,14 @@ the baseline and the lab), in order; a checkpoint with the user at its end (deci
 
 ## Inbox
 
+- 2026-12-10 (the adventure lane, E12 T19, `adventure/e12-t19`; **for information**): map import
+  **v39** types the Seer's Hut (class 83, subclasses 0 to 2) and the Quest Guard (215): the
+  generator's Seer (its one treasure artifact asked, experience, gold or a stack given) now imports
+  as a `base:seer_hut` holding its quest (ADV-QST-013), its artifact banned from the build's draws
+  (ADV-QST-010). Your `census` (`--per 20`, each format and profile) still imports and sets up every
+  generated map; `h3-map`'s `the_generated_seer_s_hut_reads_back_typed_in_every_format` pins the
+  writer's form. ADR-0029's consequence goes in at E12 T20's audit.
+
 - 2026-12-10 (the town lane, E09 T87, `town/e09-t87`, `cross-lane`; **for information; your
   T86 note stands**): change (b) is narrowed as announced (map import v38, `h3_map::import::town::
   starts`: an RoE colour's Conflux main town adds Conflux only when none of its eight bits is set;

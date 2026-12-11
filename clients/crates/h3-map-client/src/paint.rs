@@ -52,6 +52,7 @@ use h3_map_view::timeline::{
     Found, Grown, HandOver, Hero, LevelBox, Move, NextTurn, Owners, Pictures, Question, Rules,
     Start, Switch, TownBoxes, TurnClock, Walked,
 };
+use h3_map_view::town::events::{self as town_events, EventTowns};
 use h3_map_view::{clock, engine, status, timeline, turn};
 use h3_protocol::wire::game::{Decision, GameEvent, OfferKind};
 use h3_render::Bugs;
@@ -256,8 +257,7 @@ pub fn record_paths(
 /// to compare).
 pub fn for_sequence<'a>(
     assets: &'a Assets<'a>,
-    map: &Path,
-    install: &Path,
+    (map, install, packs): (&Path, &Path, &Path),
     sequence: &Sequence,
     live: Option<&Path>,
     record: Option<Record<'_>>,
@@ -297,6 +297,11 @@ pub fn for_sequence<'a>(
         .filter(|_| !seated)
         .map(|p| (p.label.as_str(), &p.table));
     let mut painter = Painter::new(assets, &raw, Some(&live_path), after, view, &[])?;
+    // The town events' boxes at their owner's start (E24 M7 T6c3, design-m7 §7.47): the map's
+    // towns with events as the engine's rules build them.
+    if situation.towns.iter().any(|t| !t.events.is_empty()) {
+        painter.town_events = Some(Box::new(TownEvents::of(&raw, packs, &painter.live)?));
+    }
     // The recording's facts, or none with a record (E24 M4 T4a2): its timeline only compared.
     let facts = match played {
         Some(_) if !seated => "",
@@ -1510,6 +1515,36 @@ pub struct Painter<'a> {
     at_0: Live,
     middle: Option<Pos>,
     grew: bool,
+    /// The map's towns with events and the engine's rules they are built by (E24 M7 T6c3: a
+    /// sequence's whose situation gives town events); none: no town event shows.
+    town_events: Option<Box<TownEvents>>,
+}
+
+/// A sequence's towns with events (E24 M7 T6c3, design-m7 §7.47): the engine's rules of the
+/// repository's packs (Complete's, the recordings' original's), the creatures' original numbers
+/// and the towns as they build them.
+struct TownEvents {
+    rules: GameRuleset,
+    creatures: engine::Creatures,
+    towns: EventTowns,
+}
+
+impl TownEvents {
+    /// The towns of `raw` with events under the packs at `packs`, a random town's faction the one
+    /// `live` drew.
+    fn of(raw: &RawMap, packs: &Path, live: &Live) -> Result<Self, String> {
+        let rules = crate::creature::rules(packs)?;
+        let drawn = |k: usize| {
+            let drawn = live.objects.get(k)?.drawn.as_ref()?;
+            u8::try_from(drawn.subclass).ok()
+        };
+        let towns = EventTowns::of(raw, &rules, &drawn);
+        Ok(Self {
+            creatures: engine::Creatures::new(&rules),
+            rules,
+            towns,
+        })
+    }
 }
 
 impl<'a> Painter<'a> {
@@ -1652,6 +1687,7 @@ impl<'a> Painter<'a> {
             at_0,
             middle: None,
             grew: false,
+            town_events: None,
         };
         painter.add([
             assets.layout.cursor.def.to_ascii_uppercase(),
@@ -2063,7 +2099,9 @@ impl<'a> Painter<'a> {
             if next.list.is_none() && player != live.viewer {
                 next.list = Some(colour_heroes(live, &next.turn.kingdom, player));
             }
-            let events = self.timed_events(raw, player, next.turn.kingdom.date)?;
+            let mut events = self.timed_events(raw, player, next.turn.kingdom.date)?;
+            let held = next.turn.kingdom.resources;
+            events.extend(self.town_boxes(player, next.turn.kingdom.date, held, &events)?);
             shown = seat.or(shown);
             next.cover = Some(Cover {
                 seat,
@@ -2075,7 +2113,10 @@ impl<'a> Painter<'a> {
             });
         }
         if opening {
-            let events = self.timed_events(raw, self.live.viewer, self.live.kingdom.date)?;
+            let (viewer, date) = (self.live.viewer, self.live.kingdom.date);
+            let mut events = self.timed_events(raw, viewer, date)?;
+            let held = self.live.kingdom.resources;
+            events.extend(self.town_boxes(viewer, date, held, &events)?);
             let cover = Cover {
                 events,
                 ..Cover::default()
@@ -2387,6 +2428,74 @@ impl<'a> Painter<'a> {
                 ));
                 out.push((message, event.resources));
             }
+        }
+        Ok(out)
+    }
+
+    /// The town events' boxes `colour`'s human sees at its start on `date` after the map's timed
+    /// events `timed` (E24 M7 T6c3, design-m7 §7.45, §7.47: `town_timed_events` 0x4CDA10), its
+    /// resources `held` before them: each [`EventTowns::fire`]'s box framed in the colour's
+    /// colours, with the resources it adds as it opens; the towns' names the mouse-over's facts'
+    /// (the map's own where it gives one).
+    fn town_boxes(
+        &mut self,
+        colour: u8,
+        date: h3_map_view::live::Date,
+        mut held: [i32; 7],
+        timed: &Events,
+    ) -> Result<Events, String> {
+        let Some(mut of) = self.town_events.take() else {
+            return Ok(Vec::new());
+        };
+        for (_, resources) in timed {
+            for (have, add) in held.iter_mut().zip(resources) {
+                *have = have.saturating_add(*add);
+            }
+        }
+        let day = u32::from(date.month.saturating_sub(1)) * 28
+            + u32::from(date.week.saturating_sub(1)) * 7
+            + u32::from(date.day);
+        let mut facts = self.live.hover.clone();
+        if let Some(facts) = &mut facts {
+            facts.name_towns(&self.art.town_names);
+        }
+        let texts = &self.assets.tables.texts;
+        let live = &self.live;
+        let owner = |k: usize| live.objects.get(k).and_then(|o| o.owner);
+        let name = |order: usize| {
+            let named = facts.as_ref().and_then(|f| f.towns.get(order));
+            named.map_or_else(String::new, |(name, _)| match name {
+                h3_map_view::live::TownName::Record(r) => {
+                    texts.text(&status::town_key(*r), &Args::new())
+                }
+                h3_map_view::live::TownName::Own(own) => own.clone(),
+            })
+        };
+        // stub: MCL-STUB-204 (a building's visits' boxes: E24 M7 T6c3b)
+        let visits = |_: usize, _: u8| Vec::new();
+        let start = town_events::Start {
+            colour,
+            day,
+            owner: &owner,
+            name: &name,
+            visits: &visits,
+        };
+        let told = of
+            .towns
+            .fire(&of.rules, &of.creatures, &start, &mut held, texts);
+        self.town_events = Some(of);
+        let mut out = Vec::with_capacity(told.len());
+        for (told, resources) in told {
+            let pictures = self.pictures(&told)?;
+            let assets = self.assets;
+            let message = Arc::new(message::pictures(
+                &assets.layout.message,
+                self.fonts()?,
+                &told.text,
+                &pictures,
+                (colour, assets.bugs),
+            ));
+            out.push((message, resources));
         }
         Ok(out)
     }

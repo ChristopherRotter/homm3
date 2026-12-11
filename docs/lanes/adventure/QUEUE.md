@@ -4,16 +4,14 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests): T12 to T18 done (the design note `E12-design.md` §18 to §35, decisions 45 to 54; the epic's task list); T19 below, T20 in the epic. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
+**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests): T12 to T19 done (the design note `E12-design.md` §18 to §35, decisions 45 to 57; the epic's task list); T20 below. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
-**E12 T19 — the import** (design note §28; decisions 12, 47; the epic's task list has its full
-scope). **Scope:** classes 83 and 215 typed (map import **v39**: the town lane's E09 T87 took
-v38), the bodies, the bans, the refusals (decision 47), `ADV-QUIRK-79`, `-80`; ADV-QST-010,
--012, -013; a prisoner's identifier in a hero mission (read whether the original resolves it); the
-census, the rmg census, `ADV-STUB-24` narrowed; the writer's quests, `e12-quests-36` and its
-goldens; the bots' reports (the computer now values and answers the Seer's Hut, T18b: a shipped
-map's huts move the computer's games, so the bot reports and the computer's goldens move with the
-import). **Status:** ready; a large task: cut it with the user at its start. T20 follows.
+**E12 T20 — the audit, increment 2's close** (design note §34; the epic's task list). **Scope:**
+the exit criteria of §34 checked one by one against the code, the tests, the census and the
+goldens; ADR-0015, -0016, -0017 and `docs/06-security.md` as built (`shared/`), ADR-0029's line
+(the generated Seer typed, ADV-QST-013); the README's E12 row (`shared/`); increment 2's scope,
+decisions 45 to 57 and tasks T12 to T20 to `E12-archive.md`; increment 3's design note queued.
+**Status:** ready; docs mostly (a `shared/` pull request for the ADRs and the README).
 
 ## Inbox
 
@@ -320,7 +318,11 @@ import). **Status:** ready; a large task: cut it with the user at its start. T20
   crates/h3-map/src/tests/play.rs:5012` (a step's events past its allowed shapes: three
   `ObjectFreed` after `HeroId(5)`'s last step), AB, side 15; fails identically on `master`
   b544cd8: `cc f04b866f46f339867537c54e85c77fb58f64c9765833b35693d17d13ea65acfd` (108 s at
-  `--profile fast-test`). Not bisected (`master`'s own runs draw other seeds and pass); the random
+  `--profile fast-test`). **A fifth** (E12 T19's scoped verify, the same property): `HeroId(1)
+  jumped from Pos { x: 3, y: 5, level: 0 }, no teleporter`, AB, side 9, two levels, no quest
+  object; fails identically on `master` b6f3b34: `cc
+  5084e40cf5be73632de758648d4ce1542add0c2e753ad4e37c4168f908046fe4` (58 s at `--profile
+  fast-test`). Not bisected (`master`'s own runs draw other seeds and pass); the random
   games' recent changes are the town lane's.
 
 - 2026-12-10 (the ai lane, E31 T5h, `ai/e31-t5h`, `cross-lane` with the user's consent, AI-Q72;

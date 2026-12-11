@@ -3124,3 +3124,66 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   are other lanes' (`h3-game`'s `facts.rs` 239 to 320 and `setup.rs` 953, which the ai scope's
   tests do not reach; CI's full run covers them); the new code covered (the visit's stages through
   the encoding test). The benches inside their gates.
+
+## T6b — the buildings a hero visits once valued and bought, the upgrades (2026-12-11, increment 6)
+
+- **Start.** A cloud clone at `master` 6db9bff (T6a's #1634 merged); the PC's engine set staged at
+  the start; the setup's baseline stopped once `master`'s CI ran on the same code (188f826 green,
+  the head running). The user offered a cut of T6b into the value and purchase (T6b1) and the
+  upgrades (T6b2): **T6b whole**, one pull request.
+- **Read again** (`scripts/exe.py`, with the map): `ai_town_building_value` 0x52B1E0's mark test
+  (0x52B331 to 0x52B33F: the hero's +0x121 bit of the town's index) and the switch 0x52B355 (the
+  faction less 2, six cases): the Tower's and the Inferno's 23 add +0x486 and +0x47E in 32 bits;
+  the Dungeon's 23 `fld` +0x109, `fmul` the f32 constant 1 000.0 (0x63E4F0), the value `fild`ed and
+  stored to an f32, `fadd`, `crt_ftol`; the Stronghold's 23 and the Fortress's 17
+  `experience_to_next_level` 0x4DA420 stored to an f32, times +0x109, then the same sum. In
+  `ai_town_visit` 0x5253D0 the upgrades (0x52555C to 0x5256A2) walk the levels' bits outside, the
+  hero's seven slots inside, each difference times the count (`imul`, 32 bits) compared with the
+  current player's resource by `jg`, all seven before any is paid; the visiting building's switch
+  0x5256E7 (table 0x5259C0: factions 2 to 8, the Necropolis none) after the owner and the town's
+  day mark: `town_can_buy` and `building_cost` first, the Tower and the Inferno `jle` against
+  `ai_resources_value`, the Dungeon, the Stronghold and the Fortress `fcomp` against it stored as
+  an f32 (`test ah, 0x41`: strictly above), the Conflux's 21 `ai_university_value` with the flag 0
+  above 0 and no cost test; `town_buy` 0x5BF3C0 for all.
+- **AI-STUB-19 lifted** (CPU-TWN-004 amended): `towns::visit_of` adds, unless the hero holds the
+  town's mark (`AdventureState::holds_town_mark`, TWN-ONC-001), the worth of the record's building
+  a hero visits once ever built (`towns::once_worth`, `OnceWorth::added`). The port keys it on the
+  building's role (`BuildingRoles::visited_once`: Knowledge and Spell Power their gains, Attack
+  and Defense a level's experience, experience its amount at the weight), the original on the
+  faction: the same buildings in the original packs (the base pack's five, with the original's ids
+  23 and 17); a primary skill's amount is not read (the original's 1).
+- **AI-STUB-34 lifted** (CPU-TWN-027, CPU-TWN-028 new; CPU-TWN-016 amended): after the book, with
+  points left in an own town, the stage `Upgrades(position)` gives one `TownCommand::Upgrade` of
+  the visitor's stack at a time (`Step::Upgrade`), the positions the levels times seven plus the
+  slots, from where the last stopped; the original's test on the treasury, then the engine's price
+  (a 32-bit wrap below the stock is not upgraded). The stage `Bonus` finds the record's building a
+  hero visits once, else its University (by role), and buys it as the visit's other purchases
+  (`paid`, the purchase's new after `Merchants`) when `can_buy` allows it and
+  `OnceWorth::above` the cost's worth (`weighed`, now shared with the merchants), the University
+  when its value is above 0. **§5.5 #31 both ways:** as read the value without its gold test;
+  without AI-QUIRK-1 with it on the treasury the University's cost leaves (the reading AI-STUB-34
+  recorded at T4d2: the 2 000 gold a skill costs tested too).
+- **Versions:** `POLICY_VERSION` 26; `MEMORY_ENCODING_VERSION` 20 (the stages' tags 25 with the
+  position u8 and 26, the purchase's after 0xFD, the step's tag 21: the town u16, the slot u8, the
+  creature u16). No state, part, encoding or replay version.
+- **Tests:** `towns/tests.rs` (each role's worth at the weight 0.5 on level 1, nothing with the
+  mark; `OnceWorth`'s f32 store at 2^24 + 1), `visit/tests.rs` (the upgrades' order, the treasury
+  stopping the second, none without the upgraded dwelling or off the map, a visit's upgrade after
+  the book and none without points; the Knowledge building at 1 001 against 1 000 and not at
+  1 000, without points or in a town built today; Attack and Defense at the weight 1.0 not, the
+  next f32 above; the University as read at 3 499 gold, without the flag not until 3 500), the
+  encodings (every stage and step read back, every prefix refused).
+- **Bench:** `computer-turns-towns-36` 23 554 981 863 Ir against `master`'s 23 464 227 510 (+0.39 %;
+  the file's 23 423 363 811, +0.56 %; inside the gate, not re-baselined): the same shape, the games
+  changed (8 362 commands for 8 795, 519 answers for 625, the longest turn 133 for 136).
+- **The sweep** (`h3 ai sweep original-data/install/Maps --days 28 --difficulties 1,4 --threads 2
+  --hang-s 300`, release, both profiles; resumed once after a VM restart): 640 games played to day
+  28; no refusal, stall, turn past its bound, battle past its bound or ended by the simulation,
+  defaulted level-up or decision, dropped errand. Its times ran beside the scoped verify on the
+  same two CPUs (the worst turn 1 626 ms, Good to Go at Impossible, strict-fixed), so they are not
+  the budget's measure (T6g's sweep is).
+- **Verify** (`--scope ai`, without the original data, the release sweep above standing in for its
+  `h3-sim` check; determinism, ffi-smoke, bench-check and doc-drift run again with `--only` after a
+  VM restart): every step passes but coverage, whose 4 regions are another lane's (`h3-game`'s
+  `setup.rs` 953, which the ai scope's tests do not reach; CI's full run covers it); the new code
+  covered. The benches inside their gates.

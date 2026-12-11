@@ -192,6 +192,53 @@ pub fn dialog(
     })
 }
 
+/// The lists the boxes over a hand-over's cover showed (E24 M7 T6c3, design-m7 §7.47:
+/// `covered_view_new_week` 0x4CA9A4 to 0x4CA9D0 draws both lists after the wait but shows
+/// nothing, and a box's place and shadow show what lies under them as it opens and closes): the
+/// rectangle they showed, the adventure dialog's list items (each slot's portrait, its bars, each
+/// town's picture) and what they show of the kingdom's; none without such a box.
+#[must_use]
+pub fn shown_lists(
+    layout: &AdventureLayout,
+    lists: &ListArt,
+    live: &Live,
+) -> Option<([i32; 4], Dialog, Shown)> {
+    let rect = live.covered.filter(|c| !c.lists)?.shown?;
+    let kingdom = &live.kingdom;
+    let heroes = lists::hero_slots(lists, kingdom)?;
+    let towns = lists::town_slots(lists, kingdom);
+    let mut shown = Shown::default();
+    for ((slot, hero), town) in (0u16..).zip(&heroes).zip(towns) {
+        shown.frames.insert(id::MOVEMENT + slot, hero.movement);
+        shown.frames.insert(id::MANA + slot, hero.mana);
+        shown.frames.insert(id::TOWN_PICTURES + slot, town);
+        if let Some(portrait) = &hero.picture {
+            shown
+                .pictures
+                .insert(id::PORTRAITS + slot, portrait.clone());
+        }
+    }
+    let listed = |id: u16| {
+        [id::PORTRAITS, id::MOVEMENT, id::MANA, id::TOWN_PICTURES]
+            .iter()
+            .any(|&base| (base..base + SLOTS_ID).contains(&id))
+    };
+    let dialog = layout.dialog.clone().expanded();
+    let dialog = Dialog {
+        shadow: None,
+        items: dialog
+            .items
+            .into_iter()
+            .filter(|i| listed(i.id()))
+            .collect(),
+        ..dialog
+    };
+    Some((rect, dialog, shown))
+}
+
+/// The slots of a list as item ids ([`SLOTS`]).
+const SLOTS_ID: u16 = 5;
+
 /// The dialog's items disabled for `kingdom` with `buttons` on a map of `levels` levels (design
 /// §4.1; each with whether it is): the underground on one level, the quest log without a quest,
 /// sleep and cast a spell without a hero selected (unless `buttons` keeps them: [`Buttons::left`],

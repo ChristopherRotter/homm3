@@ -584,6 +584,14 @@ pub(crate) fn object_type(class: u32, subclass: u32) -> Option<Option<&'static s
         // passage and the computer's search are E12 T8a's and T8b's.
         // rule: ADV-OBJ-010, ADV-OBJ-011
         80 => by_subclass(&["base:sanctuary"]),
+        // E12 T19 (E12's increment 2 design note §28): the Seer's Hut at subclasses 0 to 2 (the
+        // three looks `Objects.txt` lists, `AVXseer0`, `AVXseey0`, `AVXseeb0`: one rule, the
+        // design note's "subclass 0" corrected) and the Quest Guard at subclass 0 alone (its one
+        // line), each holding the map's quest (`quest`). Typed last of the quests' work (§33's
+        // hazard): the visits, the records, the log and the computer are E12 T14 to T18's.
+        // rule: ADV-QST-012
+        83 => by_subclass(&["base:seer_hut"; 3]),
+        215 => by_subclass(&["base:quest_guard"]),
         // E08 T93b (increment 10's design note §4): the dwellings by subclass, the Refugee Camp
         // and the random dwellings (216 to 218, a faction set and a level range the import
         // reads from the object's body; since E09 T11 one tied to a town holds its town).

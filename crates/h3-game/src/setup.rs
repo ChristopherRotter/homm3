@@ -599,6 +599,25 @@ impl GameSetup {
         GameState::new(rules, self, 0).map(drop)
     }
 
+    /// How many heroes the build makes beside the placed ones: one per player whose main town
+    /// generates one (TWN-SET-009, E09 T7b2b).
+    fn generated_heroes(&self) -> usize {
+        self.players
+            .iter()
+            .filter(|player| player.start.main_town.is_some_and(|t| t.generates_hero))
+            .count()
+    }
+
+    /// The hero the build makes of the prisoner at `index` ([`Self::prisoners`]; GAM-SET-001,
+    /// E08 T141a): the prisoners' heroes come after the placed heroes and the heroes the main
+    /// towns generate, in the prisoners' order (`HeroId`s past `u16::MAX` held there, as the
+    /// build's, which refuses so many heroes). A quest's defeat-a-hero mission names a prisoner by
+    /// it (ADV-QST-009, E12 T19).
+    pub fn prisoner_hero(&self, index: usize) -> HeroId {
+        let place = self.heroes.len() + self.generated_heroes() + index;
+        HeroId::new(u16::try_from(place).unwrap_or(u16::MAX))
+    }
+
     /// `hero_type`'s map-wide entry, if the setup customises it ([`Self::custom_types`]; E09
     /// T37b): the first entry naming it.
     pub(crate) fn custom_type(&self, hero_type: HeroTypeId) -> Option<&HeroDetailsSetup> {
@@ -715,11 +734,7 @@ impl GameSetup {
         }
         // E09 T7b2b: one hero more per main town that generates one (TWN-SET-009); E09 T37b: at
         // most one record per customised type; E08 T141a: one per prisoner.
-        let generating = self
-            .players
-            .iter()
-            .filter(|player| player.start.main_town.is_some_and(|t| t.generates_hero))
-            .count();
+        let generating = self.generated_heroes();
         let count = self.heroes.len() + generating + self.prisoners.len() + self.custom_types.len();
         if count > usize::from(u16::MAX) + 1 {
             return Err(GameSetupError::Heroes(count));
