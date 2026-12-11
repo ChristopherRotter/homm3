@@ -1,10 +1,11 @@
 # ADR-0016 amendment draft: E12's increment 3, the information objects and the four spells
 
-Status: **draft, for ADV-Q75** (E12 T21, 2026-12-11). Applied to ADR-0016 by T22 (`shared/`) once
-the checkpoint accepts it, with the options chosen there; rewritten as built by the audit (T35).
+Status: **draft, accepted at ADV-Q75 (2026-12-11)** (E12 T21; E12 decisions 59 to 66: A1, A2, B3
+and B5 as recommended and written here; B6 not asked, the agent's call: the ground as the
+original's drawers show it, read by T34). Applied to ADR-0016 by T22 (`shared/`); rewritten as
+built by the audit (T35).
 Inputs: the design note `docs/epics/E12-design.md` §36 to §48 (the rules), §49 (the versions),
-§50 (the security lines), §53 (the checkpoint's options A1, A2, B3 to B6, each written here as
-recommended); E12 decisions 15 to 21.
+§50 (the security lines), §53 (the checkpoint's answers); E12 decisions 15 to 21, 59 to 66.
 
 ## Proposed text
 
@@ -75,7 +76,7 @@ day's start, the object's at its visit)". Appended:
 >   faction's) and, from level 2, its counts (0) for every other team's viewer, and for an ally
 >   only under `ADV-QUIRK-83` (`fix-optional`, on in `faithful`: batch MOB-1's row 4); the team's
 >   army by slot is withheld while disguised to it. The owner's views stay true (A-72:
->   `ADV-QUIRK-85`, harmless, not reproduced; a faithful client draws it). The facts are never
+>   `ADV-QUIRK-85`, harmless, not reproduced; a faithful client may draw it). The facts are never
 >   disguised.
 > - **Visions' top level** of a town or a map garrison: a hero of the viewer's whose reach holds
 >   the entrance at level 3, by a Visions creature or an Expert cast (TWN-VEW-003, ADV-GAR-006);
@@ -83,14 +84,15 @@ day's start, the object's at its visit)". Appended:
 > - **A wandering monster's count and answer** under Visions are not in any view: a query
 >   (ADR-0017 point 2).
 > - **View Earth and View Air** tell the caster's owner once, by an event (`WorldViewed`), the
->   unexplored entrances of their kinds by mastery (resource piles, mines, at Expert Earth every
->   unexplored tile's terrain; artifacts but Spell Scrolls, heroes, towns) with their owners;
->   nothing is kept and the state's hash does not move.
+>   unexplored entrances of their kinds by mastery (resource piles, mines, at Expert Earth the
+>   unexplored tiles' ground as the original draws it, each one's terrain at least; artifacts but
+>   Spell Scrolls, heroes, towns) with their owners; nothing is kept and the state's hash does
+>   not move.
 > `docs/06-security.md` lists it (E12 T22).
 
 ## Revision history line (proposed)
 
-> - 2026-12-xx (E12 T22 `shared/`; E12 decisions 7, 15 to 21 and the checkpoint's; ADV-Q75):
+> - 2026-12-xx (E12 T22 `shared/`; E12 decisions 7, 15 to 21, 59 to 66; ADV-Q75):
 >   points 3 to 6 for E12's increment 3, the information objects and the four spells (adventure
 >   part v34, adventure state hash v36). Drafted in E12 T21 (design note `E12-design.md` §36 to
 >   §53), accepted at ADV-Q75.

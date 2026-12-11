@@ -117,51 +117,7 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 ### Adventure lane (`ADV-Q<n>`)
 
-#### ADV-Q75 — E12 increment 3's checkpoint: the information objects and the four spells (E12 T21)
-
-**Context.** Increment 3's design note (`docs/epics/E12-design.md` Part F, §36 to §53; E12
-decisions 7, 15 to 21) designs the Eye of the Magi (27), the Hut of the Magi (37) and the Cover of
-Darkness (15), the computer's values of them, and Visions, Disguise, View Earth and View Air (the
-day levels, Visions' reach and its data, the monster query, the hero quick view, Disguise on it,
-the towns' and garrisons' top level, the world view). The drafts:
-`docs/lanes/adventure/adr-drafts/0015-`, `0016-`, `0017-e12-increment-3.md`. The cut (§51): T22
-the drafts applied (`shared/`), T23 the two quirk flags (`shared/`, `cross-lane`: `QuirkFlag(90)`,
-`(91)`), T24 the kinds and the Eye's and Hut's visits, T25 the Cover's visit, T26 the computer's
-values, T27 the import (classes typed last, map import v40), T28 the day levels and bindings, T29
-Visions' reach and one model, T30 the reach told, T31 the monster query, T32 the quick view, T33
-Disguise, T34 View Earth and View Air, T35 the audit. Versions (§49): adventure part v34 (T24)
-and v35 (T28), adventure state hash v36 (T28), town part v15 (T29), the core re-hashed at v55
-(T23), the protocol the server lane's next at T28, T31, T32, T34.
-
-**Options** (the recommendation first in each):
-- **(0) The note, the drafts and the cut as written** (recommended), or changes first.
-- **A1 The Cover's hide shared with the Necropolis' day** (two town-lane files,
-  `h3-adventure/src/town/cover.rs`, `h3-game/src/town/cover.rs`): (a) `cross-lane` in T25, a few
-  lines each, the town lane's inbox told; (b) an adventure-lane copy (about 40 lines), no town
-  file touched.
-- **A2 The Hut's event:** (a) one `TilesRevealed` per visit (the sum; no wire change; the client's
-  tour finds the Eyes in its view); (b) one per Eye naming it (a protocol change, `cross-lane`
-  server).
-- **B1 The env's casts** (`h3-sim`'s `CAST_SPELLS`): (a) the first six codes kept (no action
-  encoding change; the ai lane decides when its agents want the information spells); (b) all ten
-  (an action encoding version, the ai lane's task).
-- **B2 Visions' data moving from the town part to the adventure part** (decision 20): (a) one
-  `cross-lane` task (T29: the data, `visions.rs`, `town/view.rs` switched, the town part's fields
-  gone); (b) the town lane's own task after (two models meanwhile).
-- **B3 The hero, town and garrison popups under Visions** (decision 18 left them): (a) any own hero
-  in reach, the original's best level, pushed views as built for the Rogue; (b) a query naming a
-  hero (TWN-VEW-003 and ADV-GAR-006 rewritten, two heroes no longer combine).
-- **B4 The team's army by slot beside the quick view:** (a) folded into it, `HeroGlanced`
-  replacing `HeroStackSeen`; (b) both kept (two views of one army).
-- **B5 A-72** (the original shows the owner its own quick view disguised): (a) `ADV-QUIRK-85`,
-  harmless, not reproduced: the owner's views stay true, a faithful client draws it; (b) under
-  `ADV-QUIRK-83` (the owner's view gains the disguised stacks); (c) no row.
-- **B6 Expert View Earth's ground:** (a) each unexplored tile's terrain, both levels (the survey's
-  and the wiki's line); (b) the six sibling drawers of 0x5F82E0 read first, the event carrying
-  what they draw.
-
-**Recommendation.** (0) as written; A1 (a), A2 (a), B1 (a), B2 (a), B3 (a), B4 (a), B5 (a), B6
-(a). **Blocked:** T22 onward (increment 3's build).
+(no open questions; next ADV-Q76)
 
 ### Server lane (`SRV-Q<n>`)
 

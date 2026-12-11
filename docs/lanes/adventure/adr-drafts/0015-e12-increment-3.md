@@ -1,7 +1,8 @@
 # ADR-0015 amendment draft: E12's increment 3, the information objects' import
 
-Status: **draft, for ADV-Q75** (E12 T21, 2026-12-11). Applied to ADR-0015 by T22 (`shared/`) once
-the checkpoint accepts it; rewritten as built by the audit (T35).
+Status: **draft, accepted at ADV-Q75 (2026-12-11)** as written (E12 T21; E12 decisions 59 to 66:
+66, the import typed last, T27). Applied to ADR-0015 by T22 (`shared/`); rewritten as built by the
+audit (T35).
 Inputs: the design note `docs/epics/E12-design.md` §36 (the kinds and the import), §49 (the
 versions), §51 (the cut: the import typed last, T27); the survey `E12-objects.md` §2.3 (the census).
 
@@ -27,6 +28,6 @@ T87, the lane HANDOFF's "Versions"): "Map import v39."
 
 ## Revision history line (proposed)
 
-> - 2026-12-xx (E12 T22 `shared/`; E12 decisions 7, 15 to 21 and the checkpoint's; ADV-Q75):
+> - 2026-12-xx (E12 T22 `shared/`; E12 decisions 7, 15 to 21, 59 to 66; ADV-Q75):
 >   point 4 for E12's increment 3, the information objects (map import v40). Drafted in E12 T21
 >   (design note `E12-design.md` §36 to §53), accepted at ADV-Q75.

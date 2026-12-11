@@ -1,10 +1,11 @@
 # ADR-0017 amendment draft: E12's increment 3, the viewers' Visions, the quick view, the monster query and the Cover's outcome
 
-Status: **draft, for ADV-Q75** (E12 T21, 2026-12-11). Applied to ADR-0017 by T22 (`shared/`) once
-the checkpoint accepts it, with the options chosen there; rewritten as built by the audit (T35).
+Status: **draft, accepted at ADV-Q75 (2026-12-11)** (E12 T21; E12 decisions 59 to 66: B3 and B4
+as recommended and written here; B1 the ten casts, the user's answer against the recommendation,
+point 8 amended). Applied to ADR-0017 by T22 (`shared/`); rewritten as built by the audit (T35).
 Inputs: the design note `docs/epics/E12-design.md` §39 (the Cover's outcome), §42 to §48 (the
-spells), §51 (the cut), §53 (the options B1, B3, B4, written here as recommended); E12 decisions
-7, 17, 18, 20, 21.
+spells), §51 (the cut), §53 (the checkpoint's answers); E12 decisions 7, 17, 18, 20, 21, 59 to
+66.
 
 ## Proposed text
 
@@ -34,16 +35,22 @@ spells), §51 (the cut), §53 (the options B1, B3, B4, written here as recommend
 >   Visions reach holds `at`), answers the count, the answer by the visit's thresholds (fight,
 >   flee, join, join for gold with the price) without the Easy raise under `ADV-QUIRK-82`; `None`
 >   for every failure alike; nothing written, nothing drawn, at any time. On the wire
->   `GameQuery::Monster` and `GameAnswer::Monster`. The hero, town and garrison popups stay
->   pushed views (any own hero in reach, the original's best level).
+>   `GameQuery::Monster` and `GameAnswer::Monster`; the hero it names is the one the client has
+>   selected (the original's popup reads the screen player's selected hero alone). The hero, town
+>   and garrison popups stay pushed views (any own hero in reach, the original's best level;
+>   decision 61).
 > - **View Earth and View Air** are told by one adventure event to the caster's owner
 >   (`WorldViewed`), mapped to the wire as every event; no view keeps them.
 
 ### Point 8 (`AdventureEnv`), the cast entries
 
-> From E12's increment 3 the adventure part binds ten adventure spells; the env casts the first
-> six codes (`CAST_SPELLS` 6: the information spells are never in its mask, the ai lane's to
-> open with an action encoding version).
+> From E12's increment 3 (decision 63; design note `E12-design.md` §42) the adventure part binds
+> ten adventure spells and the env casts the ten: **`CAST_SPELLS` 6 → 10**, Visions, View Earth,
+> Disguise and View Air the cast's codes 6 to 9 (`CAST_BASE + 10s + c`, every later entry
+> shifting by 32), none with a target (tile 0 alone), each legal where `legal_commands` lists the
+> cast; the action encoding 30 → **31** (E12 T28, `cross-lane`, the AI lane's paths). What the
+> observation shows of an information cast's result (the day levels, the world view, the monster
+> query's answer) is the AI lane's call.
 
 ### Point 10 (gains and costs cross by outcome), appended
 
@@ -56,7 +63,8 @@ spells), §51 (the cut), §53 (the options B1, B3, B4, written here as recommend
 
 ## Revision history line (proposed)
 
-> - 2026-12-xx (E12 T22 `shared/`; E12 decisions 7, 15 to 21 and the checkpoint's; ADV-Q75):
+> - 2026-12-xx (E12 T22 `shared/`; E12 decisions 7, 15 to 21, 59 to 66; ADV-Q75):
 >   points 2, 8 and 10 for E12's increment 3: one model of Visions, the quick view, the monster
->   query, the world view's event, the env's six casts, the Cover's outcome. Drafted in E12 T21
+>   query, the world view's event, the env's ten casts (action encoding v31), the Cover's
+>   outcome. Drafted in E12 T21
 >   (design note `E12-design.md` §36 to §53), accepted at ADV-Q75.
