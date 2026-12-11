@@ -240,9 +240,11 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
      none, a Seer's reward as a one-part reward record or none). Its dynamic part is one block
      indexed by the quest objects' places, `quests` (copy on write as the other blocks): **held**
      (the quest not yet completed; cleared for everyone at completion), **visited** (one bit per
-     player, set at each of its heroes' visits before the check; per player, not per team), and a
-     defeat mission's **record** (a hero mission's players, one bit each; a monster mission's first
-     player). The adventure state hash v34.
+     player, set at each of its heroes' visits before the check; per player, not per team; none at
+     an expired guard's visit, a priced question's once the game knows whether the treasury pays,
+     `quest_priced`), and a defeat mission's **record** (a hero mission's players, one bit each; a
+     monster mission's first player; only a quest still held records, and the block is copied only
+     when a record changes). The adventure state hash v34 (E12 T14a).
 
    A fork is `Clone`: a few reference increments plus the plain arrays. The structures are
    hand-rolled in `h3-adventure` (no persistent-collections dependency) and move to the kernel
@@ -890,22 +892,28 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
        defeat a hero by the player's record, defeat a monster by the record, artifacts worn or in
        the backpack and never a part inside an assembled combination, creatures of the exact
        type, the owner's resources, the hero's type, the hero's owner); passing, the question (an
-       offer, ADR-0017 point 6); accepted: the take (artifacts from the backpack first, creatures
-       slot by slot, the owner's resources), then a hut's reward record or a guard's removal for
-       everyone, then the quest no longer held. **A creatures mission never leaves a hero
-       without a creature** (A-68 fixed, `ADV-QUIRK-77`): its check fails when the take would
-       empty the army, unless a hut's reward is creatures. The take comes first: a reward that
+       offer, ADR-0017 point 6). *As built (E12 T15a, decision 52):* a resources mission counts as
+       met here, its amounts the question's price, which the game checks before the question opens
+       and pays at its acceptance (ADR-0017 point 10; the context never sees a treasury): such a
+       visit tells its text and sets the bit only once the game knows whether the treasury pays
+       (`AdventureState::quest_priced`). Accepted: the take (artifacts from the backpack first,
+       then the worn ones; creatures slot by slot), then a hut's reward record or a guard's removal
+       for everyone (the hero staying beside it), then the quest no longer held. **A creatures
+       mission never leaves a hero without a creature** (A-68 fixed, `ADV-QUIRK-77`): its check
+       fails when the take would empty the army, unless a hut's reward is creatures. The take comes first: a reward that
        cannot be given is lost with the price, a `fix-optional` quirk (`ADV-QUIRK-81`,
        `quirk.adventure.seer_reward_lost`, E12 decision 48): off, a hut whose reward its record
        would give nothing of (a spell, a secondary skill, an artifact) asks no question.
      - **The defeat records** (ADV-QST-008): after every battle (A-69 fixed, `ADV-QUIRK-78`: a
        battle with no human side too), a side's win or a draw sets the owner's bit in each hero
        quest of the other side's hero's type; a monster mission records the first player whose
-       hero won or drew its battle, let it flee or took it into its army.
+       hero won or drew its battle, let it flee or took it into its army (matched by the object, not
+       the original's tile: a creature month's newcomer is another object; E12 T16).
      - **The computer's search** passes a Quest Guard in its modes from 4 only: none or expired
        stops it, one its player has not visited passes with no check and no cost (as read), a
        visited one passes when the check holds, its price added (ADV-QST-007; `AI-STUB-23`
-       lifted).
+       lifted, E12 T18a, measured). The computer's Seer's Hut value and answer are `h3-game`'s
+       (CPU-OBJ-015, E12 T18b; ADR-0017 point 6).
    - **Increment 10's kinds** (the import maps classes 17, 20, 78 and 216 to 218; every one
      entered, none visitable from above):
      - **Dwellings** (`dwelling`: one to four creatures in the original's order, its own
@@ -1508,7 +1516,14 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    viewer's **quest log** lists the held quests its player has visited, by type and anchor, with
    their facts (expired ones kept, completed ones gone). The visited bits, the defeat records and
    other players' quests are in no view. The texts (the map's, the defaults, the hut's empty
-   message, the Seer's name) are the client's.
+   message, the Seer's name) are the client's. *As built (E12 T15a, T17):* `QuestShown` names
+   the text shown (proposal, progress, empty, expired) and no fact; the facts reach the visitor's
+   owner in the question (`OfferKind::Quest`: the reward and the price) and in its quest log
+   (`AdventureState::quest_log`, `MissionView`: a hero target by its type, a monster by its
+   creature and anchor, never a hero id or an object index), the huts first, each in the map's
+   order; a quest object's own view shows its type and nothing of its quest. The game carries the
+   log in `GameObservation::quests` (ADR-0017 point 2); a property checks that no viewer's
+   observation or log tells another player's visited bits or the records.
 
 ## Consequences
 
@@ -1949,3 +1964,8 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
 - 2026-12-09 (E12 T13 `shared/`; E12 decisions 12 to 14, 46 to 48; ADV-Q73): points 1,
   4 and 6 for E12's increment 2, the quests. Drafted in E12 T12 (design note `E12-design.md` §18
   to §35), accepted at ADV-Q73.
+- 2026-12-11 (E12 T20 `shared/`; E12 decisions 52, 54): points 1, 4 and 6 as built for E12's
+  increment 2 (the audit): the visited bit at an expired guard and a priced question, only held
+  quests recording, a resources mission's amounts as the question's price (the game's), the take's
+  order, a monster target matched by its object, the computer's Seer's Hut in `h3-game`, the
+  texts without facts and the quest log's views.

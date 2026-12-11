@@ -618,6 +618,10 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    by nothing, built from the settled victory and loss alone, so no latch reaches it), each player
    its own score once the game is won (`GameObservation::score`; the session adds the viewer's
    own to `GameOver` on the wire, protocol v100).
+   **E12's increment 2** *as built (T17):* each viewer's quest log (`GameObservation::quests`,
+   `h3_adventure::QuestLogEntry`: the held quests its player visited, their facts; ADR-0016
+   point 6); the session sends it (`ServerMessage::GameQuests`, protocol v136, the server lane's)
+   after a command that changed the viewer's log.
    **F5** (MCL-Q87 (b), the user at F5's checkpoint, ADV-Q69; point 13): the system's closed
    set gains **`Step { player }`** (GAM-SYS-004): the next step of the player's walk in progress,
    its first open decision; the last step applies the walk's end and closes the decision. The
@@ -1283,6 +1287,10 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    guard's whenever the check holds (`h3_game::computer`, E31's port). A hut's creatures without
    room open the army dialog (GAM-DEC-004). A quest's deadline reads the game's day: the
    adventure's command application takes the day's number with the day of the week (E12 T15a).
+   *As built (T15a, T18a, T18b):* the open question is hashed with its price and its reward (the
+   decision's tag 13; no version moves: no older state holds one); the computer completes a
+   guard's at once (CPU-ANS-005) and a hut's when the reward's value less the price is above 0
+   (`computer::objects::seer`, CPU-OBJ-015), the price valued as CPU-OBJ-014.
    **E09's increment 9** (GAM-DEC-008 amended; MCL-Q308; E09 decision 328; design note
    `E09-design.md` §168.4): **a town's hire closes after any purchase** (`HireSource::Town`), as
    the original's recruit dialog of a town's dwelling and VCMI's town window; a map dwelling's hire
@@ -1643,6 +1651,13 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    the word `take-over`); protocol **v124** (T9b: `TakeOver`, `Human`, `PlayerTakenOver`, the
    server lane's number); the game and adventure state hashes and the action encoding unchanged
    by increment 1.
+   **E12's increment 2** *as built:* the adventure ruleset part **v32** and the adventure state
+   hash **v34** (T14a: the kinds `SeerHut` and `QuestGuard`, the quests' block), map import
+   **v39** (T19: classes 83 and 215 typed), protocol **v134** (T15a: `OfferKind::Quest`,
+   `QuestShown`, `QuestCompleted`) and **v136** (T17: the quest log, `GameQuests`), the server
+   lane's numbers; the core ruleset hash re-hashed for `quirk.adventure.seer_reward_lost` (T13b,
+   version v55 kept); the game state hash, the replay format and the action encoding unchanged
+   by increment 2.
    **E09's increment 9** (design note `E09-design.md` §170, §171): the game state hash **v49**
    (T88: the town's name); the protocol +1 at T88, T90 and the tree's T91e (the server lane's, each
    the next at merge); the adventure replay format **v40** (T90: `town switch <town>`); the action
@@ -2082,7 +2097,9 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
     **E12's increment 2** (design note `E12-design.md` §23): `end_battle` gives the adventure the
     battle's result, the sides' owners and the heroes' types, which set the hero quests' records (a
     side's win or a draw, every battle: A-69 fixed); a monster's removal by a hero (won or drawn,
-    let flee, joined) sets a monster quest's first player.
+    let flee, joined) sets a monster quest's first player. *As built (T16):* `end_battle` records
+    once the outcome is applied and before the losers leave the map (`record_defeats`, the
+    original's order at 0x4AE45A); the join's and the let-go's records are the adventure's own.
 12. **A hero's route past today's reach** (F4, MCL-Q88; the user at F4's checkpoint, 2026-12-05;
     ADV-MOV-012). `h3_adventure::AdventureState::route` answers a hero's path to a tile: the
     original's mouse search (`pathfinder_run` 0x56B440 in mode 0, run by the computer's port,
@@ -2676,3 +2693,6 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
   names the setup stream's last draws, a town's hire closed after any purchase, no env entry, the
   versions; the Consequences and Alternatives. Drafted in E09 T86 (design note `E09-design.md` Part
   K §161 to §176), accepted at `TWN-Q52`.
+- 2026-12-11 (E12 T20 `shared/`; E12 decisions 50, 52, 54): points 2, 6, 9 and 11 as built for
+  E12's increment 2 (the audit): the quest log in `GameObservation`, the question's hash and the
+  computer's answers, the versions, the defeat records' place in `end_battle`.

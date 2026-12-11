@@ -120,10 +120,12 @@ float and profile rules were written for the game, not for a port of the origina
   inboxes with this order; a generated game parses the bytes it wrote (one map, cheap).
 - A game on a generated map plays the Sanctuaries from E12's increment 1 (visited, and a hero on
   one met by no hero of another owner; ADR-0016 point 4), the Obelisks from E09's increment 8
-  (typed since its T77b, visited from its T80), and the Seer's Huts as blockers until E12's
-  increment 2 (a listed blocker of the import's class rule, ADR-0015 point 4). Every class the
-  generator writes is typed, scenery or listed: the rmg lane's census imports every map it
-  writes (checked once by E12 T9). Dragons' neutral main town is refused until the town lane
+  (typed since its T77b, visited from its T80), and the Seer's Huts from E12's increment 2
+  (ADV-QST-013, E12 T19: typed by the same import as a shipped map's, asking for its one placed
+  treasure artifact with no deadline, the artifact banned from the draws; a listed blocker of
+  the import's class rule before, ADR-0015 point 4). Every class the generator writes is typed,
+  scenery or listed: the rmg lane's census imports every map it writes (checked by E12 T9 and,
+  with the Seers typed, T19). Dragons' neutral main town is refused until the town lane
   answers (RMG-QUIRK-23).
 - The generator is benchmarked when it is whole (increment 7), the baseline for E30.
 
@@ -156,3 +158,5 @@ float and profile rules were written for the game, not for a port of the origina
 - 2026-12-07 (E12 T6 `shared/`; E12 decision 36; ADV-Q71): the consequence on E12's objects (the
   Sanctuaries played, the Seer's Huts listed blockers until increment 2, the Obelisks E09's).
   Drafted in E12 T5 (design note `E12-design.md` §2, §7, §10), accepted at ADV-Q71.
+- 2026-12-11 (E12 T20 `shared/`; E12 decision 55): the Seer's Huts of the generated maps typed
+  and played since E12 T19 (ADV-QST-013), as built.
