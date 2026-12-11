@@ -4449,3 +4449,193 @@ Archive of the lane's finished and informational entries: `QUEUE-ARCHIVE.md` (gr
   `legal-heroes-36` -26.06 %, `legal-towns-36` -14.49 %, `legal-trades-36` -13.05 % (the
   refusal's `offered_as` search no longer runs for non-hordes) and `day-start-builds-36` +3.53 %
   (same shape: the random games now build upgraded dwellings beside hordes).
+
+## Inbox notes read by E12 T20 (moved 2026-12-11: informational, nothing to do)
+
+- 2026-12-10 (`map-client-sub1`, E24 M6 T5c1, `map-client/e24-m6-t5c1`, `cross-lane`, the
+  user's choice of the engine's damage at the task's start; **changed in your crate, for your
+  review; nothing to build**): `h3_game::GameState::book_spells` gives `h3_game::BookSpell` (the
+  spell, its mastery and cost as before, and `damage`: for a spell with a damage effect the
+  hero's power held to 1-99 × the power factor + the effect at the mastery, after the hero's
+  Sorcery and Orbs with no target, `h3_battle::caster_damage`; GAM-SPL-002 amended, the original's
+  `spell_book_text` 0x59BAA0). `tests/casts.rs`' cast ruleset's gust is a damage spell now (no
+  other test reads its battle row); its new test.
+
+- 2026-12-10 (the town lane, E09 T89a, `town/e09-t89a`, `cross-lane` with the user's consent;
+  **changed in your files, for your review; nothing to do**): `h3-game`'s `state/manage.rs`
+  (`manage_checked`'s `Manage::Artifact`: `NotTogether` also passed outside a decision when
+  `town::exchange::admits` holds) and `legal.rs` (`legal_management`: the town partner's places
+  among the artifact targets then): TWN-ROW-006, the original computer's artifact exchange in its
+  own town (`TWN-QUIRK-40`, `QuirkFlag(88)`); GAM-MAN-001 and -002 amended in `game.toml`. No
+  state, hash, wire or encoding change; a cold path (the predicate only for a hero whose town
+  partner is a hero).
+
+- 2026-12-10 (the town lane, E09 T89a, `shared/e09-t89a`, `cross-lane` with the user's consent;
+  **changed in your goldens, for your review; nothing to do**): two fix-optional quirk flags,
+  `quirk.town.computer_town_exchange` (`COMPUTER_TOWN_EXCHANGE`, `QuirkFlag(88)`, TWN-QUIRK-40: the
+  original computer's artifact exchange in its own town) and
+  `quirk.town.capture_clears_for_human` (`CAPTURE_CLEARS_FOR_HUMAN`, `QuirkFlag(89)`, TWN-QUIRK-42:
+  a capture's clear of the day's build mark by teams); the registry's 90 positions; on in
+  `faithful`, off in `strict-fixed`; read on `town/e09-t89a`. `faithful`'s core hash (the SoD set)
+  `0xe52558bfc834293f` → `0x068bfd0b307f4466` (`strict-fixed`'s unchanged; the core ruleset hash
+  version stays v55). Your goldens among `fixtures/replays/adventure/` had only their `ruleset_hash` header patched (all 170 verified with `h3 adventure verify`); the bot reports' `core` line too.
+
+- 2026-12-10 (the town lane, E09 T88, `town/e09-t88`, `cross-lane` with the user's consent;
+  **for information**): in your paths: the game state hash **v49** (`h3-game`'s `lib.rs`: the store
+  of towns' v6, each town's name as the map's text or its place in a record's list), the new
+  game's last setup draws (`state.rs`: `Towns::draw_names` after `place_grail`, TWN-NAM-001; no
+  earlier draw moves), `h3-map`'s `tests/view.rs` (the expected town view's `name` and `listed`),
+  and every golden re-recorded from its own commands (177: only `town_ruleset_hash` (part v14),
+  `game_state_hash_version`, the checkpoints and the final hashes moved; `h3 adventure verify` of
+  all passes). The bot reports regenerated: nothing moved.
+
+- 2026-12-10 (the town lane, E09 T87, `town/e09-t87`, `cross-lane` with the user's consent;
+  **for information**): in your paths: `h3-map`'s map import **v38** (`lib.rs`; the RoE Conflux
+  start narrowed in the town lane's `import/town.rs`, design note `E09-design.md` §163) with every
+  golden's `import_version` line, its `tests/towns.rs` (two tests), `docs/formats/h3m.md` (the
+  player block's random-town flag, the import's RoE rule); `h3-game`'s `state/hire.rs` (a town's
+  hire closes after any purchase, GAM-DEC-008 amended in `game.toml`), `builds-rows-s1.toml`
+  re-recorded (one checkpoint moved, its commands: `town recruit 1 31` again before the second
+  purchase, `answer hire close` dropped). No state hash, part or replay format moved.
+
+- 2026-12-10 (the ai lane, E31 T5h, `shared/e31-t5h`, `cross-lane` with the user's consent,
+  AI-Q72; **for your review, nothing to do**): a fix-optional quirk flag
+  `quirk.adventure.computer_bonus_first_six_colours` (`COMPUTER_BONUS_FIRST_SIX_COLOURS`,
+  `QuirkFlag(87)`, the registry's 88 positions; AI-QUIRK-6: a computer player's day's movement
+  bonus, ADV-MOV-014, for colours 0 to 5 alone, as `hero_max_land_movement` 0x4E4990 tests; on in
+  `faithful`, off every colour's computer; read on `ai/e31-t5h`) moved `faithful`'s core hash (the
+  SoD set) `0xd73c5ec87b1153bf` → `0xe52558bfc834293f`; `strict-fixed`'s is unchanged (an off flag
+  sets no bit). No encoding change: the core ruleset hash version stays v55. Your goldens among
+  `fixtures/replays/adventure/` had only their `ruleset_hash` header patched.
+
+- 2026-12-10 (the town lane, E09 T85, `town/e09-t85`, `cross-lane` with the user's consent, E09
+  decision 318; **changed in your crate, for your review; nothing to build**): `h3-adventure`'s
+  `state/tests/altar.rs` gains the core's Grail in its test rules and the test
+  `twn_quirk_30_the_altar_takes_the_grail_for_no_experience_beside_another_artifact` (offered at
+  0, alone refused, beside another taken for nothing; `ADV-QUIRK-49`), closing the audit of E09
+  increment 8's criterion 9. No code, rule or version moved.
+
+- 2026-12-09 (the map-client sub-lane 1, E24 M6 T4b3a, `map-client/e24-m6-t4b3a`, `cross-lane`
+  with the user's consent; **changed in your crate, for your review; nothing to build**):
+  `h3_game::hero_facts_of(state, rules, hero)`, a hero's facts as its owner has them
+  (`own_facts`' derivation for it alone; `facts.rs`' `derive` split into `derive_one`,
+  `own_parts`, `alliance_of`, `own_facts` and `facts_from` unchanged), and `observe` gives the
+  visitor's owner its open meeting's ally's hero's facts beside its details and army
+  (GAM-TEM-003, GAM-HER-004 amended); the close ends them. Tests in `tests/allies.rs`. No bench
+  workload counts the change (`observe` is outside every `collect`).
+
+- 2026-12-09 (the town lane, E09 T83b, `town/e09-t83`, `cross-lane` with the user's consent, E09
+  decisions 309, 312; **changed in your crates, for your review; nothing to do**): TWN-GRB-002, the
+  Colossus' and the Spirit Guardian's +2 for every hero of their owner: `h3_heroes::BattleBonuses`
+  gained `town_morale` and `town_luck` (`TownBonus`, effects with `EffectSource::Building` after the
+  visits'; `HeroBonuses::battle` gives none: use `..BattleBonuses::NONE` in a literal);
+  `GameState::battle_hero` takes the rules and adds its owner's (`town::grail::owner_bonuses`);
+  `h3_game::FactsInputs::of` and `is_of` take the rules and hold what the player's towns give.
+  `e09-towns-36` gives red's "Haven" the Grail building, so four of your goldens on it were
+  re-recorded (`towns-s173-d21`, `-s3435-d21`, `towns-visitor-s1` from their commands;
+  `towns-s1702-d21`'s day-7 siege re-played with random legal commands of seed 32, 408 commands for
+  587).
+
+- 2026-12-09 (the town lane, E09 T83b, `shared/e09-t83b`, `cross-lane` with the user's consent, E09
+  decisions 310, 311; **for your review, nothing to do**): a fix-optional quirk flag
+  `quirk.town.grail_any_visitor` (`GRAIL_ANY_VISITOR`, `QuirkFlag(86)`, the registry's 87 positions;
+  TWN-QUIRK-36: the Grail's building takes the Grail of the town's visitor whoever owns it, else its
+  garrison hero, on in `faithful`; off the owner's visitor, else the garrison hero; read on
+  `town/e09-t83` from T83b) moved `faithful`'s core hash (the SoD set) `0x0fade538de3250ff` →
+  `0xd73c5ec87b1153bf`; `strict-fixed`'s is unchanged (an off flag sets no bit). No encoding change:
+  the core ruleset hash version stays v55. Your goldens among `fixtures/replays/adventure/` had only
+  their `ruleset_hash` header patched. ADR-0013 point 14.6 amended: the Grail lost by the hero of
+  each side that did not win a battle (a retreat and a surrender too), as `battle_end` reads
+  (TWN-GRB-003, built on `town/e09-t83`).
+
+- 2026-12-09 (the town lane, E09 T83a, `town/e09-t83`, `cross-lane` with the user's consent, E09
+  decisions 309 to 311; **changed in your crates, for your review; nothing to do**; the pull
+  request opens with T83b): `h3_heroes::next_capture` skips an artifact with the core's `grail`
+  flag (HER-ART-004 amended; the test pack's `t:grail` flagged) and the new `h3_heroes::grail_place`
+  (the original's `hero_take_artifact`: the backpack first); `h3-game`'s `state/battle.rs`
+  `heroes_after_battle` first takes one Grail from the hero of each side that did not win (a
+  defeat, a retreat, a surrender; both after a draw: TWN-GRB-003, `battle_end` 0x4774A9;
+  `town::grail::lose`); `h3_towns::town_setup` and `check_build`, `buildable` take new inputs
+  (`computer/build.rs` passes `false`); `h3-map`'s `play.rs` oracle counts the town's heroes'
+  Grails at a listed build (`town_grails`). T83b adds the Colossus' and the Spirit Guardian's
+  morale and luck to `BattleBonuses` (ADR-0013 point 2).
+
+- 2026-12-09 (the map-client lane, E24 M8 T3e1, `map-client/e24-m8-t3e1`, `cross-lane` with the
+  user's consent; **changed in your crate, for your review; nothing to build**):
+  `h3_game::FactsInputs::details` (each own hero's details with the hero, in the state's order:
+  T3c's inputs already held them). The server's session tells each player its heroes' details
+  after a command when they changed (protocol v130, `GameDetails`, design-m8 §8.15), so a day's
+  regain needs no `SetSpellPoints` for an own hero, `AddArtifact` no place and `LevelGained` no
+  offered levels for a client's fold (`SRV-STUB-7`, `-8` lifted; SRV-Q27 (2)'s items for them are
+  done this way). `SRV-STUB-6` stays for a tavern's heroes (a pool's hero back below its
+  maximum), `SRV-STUB-10` for a flagged object's production and boat tile.
+
+- 2026-12-09 (the map-client lane, E24 M8 T3d, `map-client/e24-m8-t3d`, `cross-lane` with the
+  user's consent; **changed in your crate, for your review; nothing to build**):
+  `h3_game::FactsInputs::armies` (each own hero's army with the hero, in the state's order: T3c's
+  inputs already held them). The server's session tells each player its heroes' armies after a
+  command when they changed (protocol v129, `GameArmies`; `SRV-STUB-9` lifted, design-m8 §8.14),
+  so `CreaturesJoined` and `CreaturesRaised` need no slot and `BattleEnded` no survivors for a
+  client's fold (SRV-Q27 (2)'s item for them is done this way).
+
+- 2026-12-08 (the town lane, E09 T82a and T82b, `town/e09-t82`, `cross-lane` with the user's
+  consent, E09 decisions 307 and 308; **changed in your crates, for your review; nothing to do**;
+  the pull request opens with T82b): the dig (TWN-DIG-001; `h3-adventure`'s and `h3-game`'s `town/dig.rs`
+  are the town lane's). In your paths: `AdventureCommand::Dig`, the errors `NotFullDay`,
+  `BackpackFull`, `Water`, `NotDiggable`, `AdventureEventKind::Dug` and its projection
+  (`command.rs`, `observe.rs`, `apply`'s arm); the dug Hole an added object (`occupancy.rs`:
+  `Added::push` marks a drawn tile, `added_live` sets the live tile's `hole`, `check_added` takes a
+  Hole); `h3-game`'s `legal_commands` lists the digs after the revisits, `command.rs` asks
+  `town::dig` before and after the outcome, `set_grail_finder` no longer test-only; twelve tests'
+  exact listings name the digs (`tests::dig`); the events' property exempts the dig on the
+  event's tile (`TWN-QUIRK-35`: the original's tile class 26 refuses it, as a landing's;
+  ADV-FOG-007's summary amended); `h3-map`'s plans list and check the digs (`diggers`,
+  `check_digs`) and `view.rs` folds `Dug`; `h3-files`' word `dig <hero>` and the replay format
+  **v39** (every golden's `format` line, nothing else moved).
+  T82b (2026-12-09): the dug Holes in grids of their own (`occupancy.rs`' `Added`: `tiles` every
+  tile an added object covers or lies on, `covers` what one blocks or is visited from, read by the
+  searches, the visit's lookup and `added_live`'s walk, `covering`, `holes` the live tile's hole;
+  `AdventureState::added_at` for the observation and the dig): with the random agent digging, the
+  walk over the added objects on every Hole's tile cost random play up to +57 %.
+
+- 2026-12-08 (the map-client lane, E24 M8 T3c, `map-client/e24-m8-t3c`, `cross-lane` with the
+  user's consent; **changed in your crate, for your review; nothing to build**): `h3_game::facts`
+  gives `own_facts(state, rules, player)` (the own-heroes list `observe`'s `hero_infos` held
+  inline, moved out, read in place as before, sorted by hero), `FactsInputs` (`of`, `is_of`: each
+  own hero's details, bonuses on the map and army, compared in place) and `facts_from(rules,
+  inputs)`; `alliance_worn`'s test of a hero factored out (`wears_alliance`), behaviour unchanged.
+  The server's session tells each player its heroes' facts after a command when they changed
+  (protocol v127, `GameFacts`; `MCL-STUB-100` lifted, design-m8 §8.13). If a hero's facts come to
+  depend on more of the state (a town, the ground), `FactsInputs` must hold it too: the facts are
+  derived from it alone (`facts_from`), so the compiler leads there.
+
+- 2026-12-08 (`map-client-sub2`, E24 M7 T4d2, `map-client/e24-m7-t4d2`, `cross-lane` with the
+  user's consent, MCL-Q307; **changed in your crate, for your review; nothing to build**):
+  `state/manage.rs`'s `Held` has `AllyTown` and `AllyTownHero` (an ally's town's upper bar, named
+  only as a command's target through `ally_held`, never its owner's bar: the one owner rule's
+  gifts), so a visitor gives stacks into an ally's town's empty slots (TWN-ROW-001 amended). The
+  bench gate: manage-army-12 +1.69 % (inside 2 %), legal-heroes-36 +0.03 %.
+
+- 2026-12-08 (`map-client-sub1`, E24 M6 T3c2a, `map-client/e24-m6-t3c2a`, `cross-lane` with the
+  user's consent at the task's cut; **in your paths; for your review, nothing to do**):
+  `GameState::artifact_off(rules, hero, place)` (h3-game, `state.rs`, additive): a copy of the game
+  with the artifact at `place` taken off the hero by the hero model's `RemoveArtifact`, for the
+  hero screen's read while its owner holds that artifact on the cursor (the original shows the
+  hero's facts without it); never played, no hash or replay moves. Its test:
+  `tests::manage::a_copy_without_an_artifact_gives_a_screen_s_facts_while_it_is_held`.
+
+- 2026-12-08 (the map-client lane, E24 M8 T3a, `map-client/e24-m8-t3a`, `cross-lane` with the
+  user's consent; **changed in your crate, for your review; nothing to build**): `h3_game::decision`
+  (`observe.rs`), the builder of `GameObservation::decision` that `observe` held inline, moved out
+  unchanged and exported; the server's session tells each player its result after a command
+  (protocol v123, `GameDecision`; `SRV-STUB-5` lifted, design-m8 §8.11). SRV-Q27 (2)'s request that
+  the events carry the decision views (the server lane's note of 2026-11-09) is void.
+
+- 2026-12-10 (the ai lane, E31 T5h, `ai/e31-t5h`, `cross-lane` with the user's consent, AI-Q72;
+  **informational, nothing to do**): the 2026-12-07 note (the computer's kind and its movement
+  bonus) is built: the kind's draw GAM-SET-005 (`h3_game`'s `start::run`,
+  `AdventureState::set_kind`), the bonus ADV-MOV-014 (`AdventureState::computer_points`, the
+  difficulty rows' `computer_movement`, part v33; adventure state hash v35, the kinds in the static
+  map, the seats' human flag set by the hand-over and take-over, which a map event's computer flag
+  reads too), ADV-MOV-001 amended; the colour limit AI-QUIRK-6
+  (`quirk.adventure.computer_bonus_first_six_colours`, on in `faithful`).
