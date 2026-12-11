@@ -12,9 +12,8 @@
 //! The teams and the scenario's conditions they read since E31 T5a (`super::conditions`,
 //! CPU-SIM-013): an ally's dwelling and town, the dwellings to flag, the capture's loss of its
 //! town, the Grail to build, the artifact to bring, the town to capture and the strongest hero's
-//! share. Not here: the buildings a hero visits once and its marks
-//! (the Wall of Knowledge, the Order of Fire, the Academy of Battle Scholars, the Hall of
-//! Valhalla, the Cage of Warlords: `AI-STUB-19`, E09 increment 7). The fight against a hero
+//! share. Since E31 T6b the visit value's building a hero visits once, behind its mark
+//! ([`OnceWorth`], also the visit's purchase of it, `super::visit`). The fight against a hero
 //! visiting another's town, whose result the original drops (0x52ACDA), is not run (it changes
 //! nothing and draws nothing). As a slip (survey §5.5 #16) it is unreachable in the port, nothing
 //! behind AI-QUIRK-1: a hero on a town's entrance is valued as that hero (`objects::at`, the
@@ -27,7 +26,7 @@ use alloc::vec::Vec;
 use h3_adventure::{ObjectKind, Pos};
 use h3_content::{ArtifactTypeId, CreatureTypeId, FactionId, SpellId};
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
-use h3_heroes::ArtifactInstance;
+use h3_heroes::{ArtifactInstance, PrimarySkill};
 use h3_kernel::arith::{SINGLE_BITS, SignedX87};
 use h3_towns::{BuildingRoles, CREATURE_INDEXES, Town, TownRecord, index_creature};
 
@@ -531,19 +530,21 @@ pub(super) fn own_army_value(asked: Asked<'_, '_>, town: TownId, cost: i32) -> i
 /// Magic University), its value (`skills::university_value` with the gold test) of the part's
 /// four skills; with a guild ever built, without a spell book 1 000 when the player has 500 gold,
 /// with one the gain (`spells::gain`) of each spell the guild shows at the levels up to 2 plus
-/// its Wisdom that the hero has not learned. The building a hero visits once of its faction
-/// waits for them (`AI-STUB-19`).
+/// its Wisdom that the hero has not learned; then, unless the hero holds the town's mark of the
+/// buildings a hero visits once (`AdventureState::holds_town_mark`, TWN-ONC-001: the original's
+/// hero +0x121 bit of the town), the worth of such a building ever built ([`once_worth`], the
+/// switch 0x52B355; E31 T6b, AI-STUB-19 lifted).
 // rule: CPU-TWN-004
 pub(super) fn visit_value(asked: Asked<'_, '_>, town: TownId) -> i32 {
     let state = asked.state();
     state
         .towns()
         .get(town)
-        .map_or(0, |record_town| visit_of(asked, record_town))
+        .map_or(0, |record_town| visit_of(asked, (town, record_town)))
 }
 
-/// [`visit_value`] of the town record `record_town`.
-fn visit_of(asked: Asked<'_, '_>, record_town: &Town) -> i32 {
+/// [`visit_value`] of the town `town`, its record `record_town`.
+fn visit_of(asked: Asked<'_, '_>, (town, record_town): (TownId, &Town)) -> i32 {
     let (state, rules) = (asked.state(), asked.hero.rules);
     let (core, part) = (rules.core(), rules.towns());
     let record = part.town(record_town.faction());
@@ -568,8 +569,85 @@ fn visit_of(asked: Asked<'_, '_>, record_town: &Town) -> i32 {
             }
         }
     }
-    // stub: AI-STUB-19
-    value
+    let marked = state.adventure().holds_town_mark(town, hero.on_map.id);
+    let once = record
+        .filter(|_| !marked)
+        .and_then(|r| {
+            record_town
+                .built()
+                .iter()
+                .filter_map(|id| r.building(id))
+                .find(|b| b.roles.visited_once())
+        })
+        .and_then(|b| once_worth(asked, &b.roles));
+    once.map_or(value, |worth| worth.added(value))
+}
+
+/// The worth to a hero of a building it visits once (`ai_town_building_value` 0x52B1E0's switch
+/// 0x52B355 and `ai_town_visit` 0x5253D0's 0x5256E7, both by the town's faction; CPU-TWN-004,
+/// CPU-TWN-028), here by the building's role, which names the same buildings in the original
+/// packs: a Knowledge point its Knowledge gain (the Tower's Wall of Knowledge, +0x486), a Spell
+/// Power point its Spell Power gain (the Inferno's Order of Fire, +0x47E), both in points; its
+/// experience at the hero's experience weight (the Dungeon's Academy of Battle Scholars, 1 000 ×
+/// +0x109, the f32 product in the x87); an Attack or a Defense point a level's experience at that
+/// weight (the Stronghold's Hall of Valhalla and the Fortress's Cage of Warlords: the experience
+/// to the next level as an f32 times +0x109). A primary skill's amount is not read (the
+/// original's buildings give 1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum OnceWorth {
+    /// In points, as the hero's spell gains.
+    Points(i32),
+    /// An x87 product, not yet truncated.
+    Real(SignedX87),
+}
+
+impl OnceWorth {
+    /// `value` with the worth added: points in 32 bits; a product to `value` stored as an f32,
+    /// the sum truncated (0x52B3FD to 0x52B406, 0x52B44F to 0x52B458).
+    pub(super) fn added(self, value: i32) -> i32 {
+        match self {
+            Self::Points(points) => value.wrapping_add(points),
+            Self::Real(real) => real.plus(single(value)).ftol(),
+        }
+    }
+
+    /// Whether the worth is above `weighed`, a cost's worth (`ai_resources_value` 0x526C70):
+    /// points against it as an `i32` (0x52574D), a product against it stored as an f32
+    /// (0x5257A2 to 0x5257B0, `fcomp` and `test ah, 0x41`).
+    pub(super) fn above(self, weighed: i32) -> bool {
+        match self {
+            Self::Points(points) => points > weighed,
+            Self::Real(real) => real > single(weighed),
+        }
+    }
+}
+
+/// [`OnceWorth`] of a building of roles `roles` to the asked hero, none for a building it does
+/// not visit once.
+// rule: CPU-TWN-004, CPU-TWN-028
+pub(super) fn once_worth(asked: Asked<'_, '_>, roles: &BuildingRoles) -> Option<OnceWorth> {
+    let values = asked.values();
+    let weight = SignedX87::from_f32_bits(values.experience);
+    let level = || {
+        let next =
+            h3_heroes::next_level_experience(asked.fighter().details, asked.hero.rules.core());
+        single(i32::from_ne_bytes(next.to_ne_bytes()))
+    };
+    let primary = roles.visit_primary.map(|visit| match visit.skill {
+        PrimarySkill::Knowledge => OnceWorth::Points(values.spells.knowledge),
+        PrimarySkill::Power => OnceWorth::Points(values.spells.power),
+        PrimarySkill::Attack | PrimarySkill::Defense => OnceWorth::Real(level().times(weight)),
+    });
+    let experience = roles.visit_experience.map(|amount| {
+        let amount = SignedX87::int(amount.into()).round(SINGLE_BITS);
+        OnceWorth::Real(weight.times(amount))
+    });
+    primary.or(experience)
+}
+
+/// `n` as `fild` then a store to an `f32` leaves it.
+fn single(n: i32) -> SignedX87 {
+    SignedX87::int(n.into()).round(SINGLE_BITS)
 }
 
 /// The spells of `town`'s guild the visit value counts for the asked hero (0x52B283 to

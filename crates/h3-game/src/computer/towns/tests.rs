@@ -16,11 +16,11 @@ use h3_adventure::{
     TileMask, Visit,
 };
 use h3_content::{ArtifactClass, ArtifactDef, ContentPack, HeroEffectDef, ResourceDef, ResourceId};
-use h3_heroes::HeroDetails;
+use h3_heroes::{HeroDetails, PrimarySkill};
 use h3_kernel::arith::{DOUBLE_BITS, X87};
 use h3_towns::{
-    BuildingDef, BuildingsSetup, GarrisonCreature, GarrisonStack, GuildSlots, SlotSet, TownCommand,
-    TownHeroChange, TownPack,
+    BuildingDef, BuildingRoles, BuildingsSetup, GarrisonCreature, GarrisonStack, GuildSlots,
+    SlotSet, TownCommand, TownHeroChange, TownPack,
 };
 
 use super::*;
@@ -582,6 +582,115 @@ fn a_visit_values_the_university_and_the_guilds_spells() {
         visit_value(a, TownId::new(9))
     });
     assert_eq!(lacked, 0);
+}
+
+/// The map slot of the building a hero visits once [`once_rules`] adds.
+const ONCE_SLOT: u8 = 40;
+
+/// The fixture's rules with a building of `roles` added to `t:town` at map slot [`ONCE_SLOT`].
+fn once_rules(roles: BuildingRoles) -> GameRuleset {
+    rules_edited(
+        (40, 4),
+        |_, towns| {
+            towns.towns[0].buildings.push(BuildingDef {
+                key: "once".into(),
+                name: "Once".into(),
+                slot: Some(ONCE_SLOT),
+                original_id: None,
+                supersedes: vec![],
+                forbidden_with: None,
+                auto_with: vec![],
+                requires: vec![],
+                cost: vec![],
+                roles,
+                war_machine: None,
+            });
+        },
+        |_| {},
+    )
+}
+
+// covers: CPU-TWN-004
+#[test]
+fn a_visit_values_the_building_a_hero_visits_once_by_its_role_until_its_mark() {
+    let weights = [tenths(3), SignedX87::ZERO];
+    let gains = spells::SpellGains {
+        power: 7,
+        knowledge: 9,
+        ..spells::SpellGains::default()
+    };
+    let primary = |skill| BuildingRoles {
+        visit_primary: Some(h3_towns::VisitPrimary { skill, amount: 1 }),
+        ..BuildingRoles::default()
+    };
+    let experience = BuildingRoles {
+        visit_experience: Some(1000),
+        ..BuildingRoles::default()
+    };
+    // At the experience weight 0.5: its 1 000 experience 500, a level's (1 000 on level 1) 500.
+    let cases = [
+        (primary(PrimarySkill::Knowledge), 9),
+        (primary(PrimarySkill::Power), 7),
+        (primary(PrimarySkill::Attack), 500),
+        (primary(PrimarySkill::Defense), 500),
+        (experience, 500),
+    ];
+    for (roles, added) in cases {
+        let rules = once_rules(roles);
+        let mut state = game(&rules, 2500, |s| {
+            s.towns[0].buildings = built(&[0, 1, 2, 22, 30, 31, ONCE_SLOT]);
+        });
+        let hero = red(&state);
+        let record = Record {
+            heroes: vec![(
+                hero.0.id,
+                super::super::start::HeroValues {
+                    experience: 0.5_f32.to_bits(),
+                    spells: gains,
+                },
+            )],
+            ..Record::default()
+        };
+        assert_eq!(
+            h3_heroes::next_level_experience(&hero.1, rules.core()),
+            1000
+        );
+        let value = |state: &GameState| {
+            ask(state, &rules, &hero, (&record, &weights), |a| {
+                visit_value(a, T0)
+            })
+        };
+        // Not built: the University's and the guild's alone.
+        let base = value(&game(&rules, 2500, |_| {}));
+        assert_eq!(value(&state), base + added);
+        // The hero's mark of the town: nothing.
+        assert!(state.adventure_with_heroes().0.mark_town(T0, hero.0.id));
+        assert_eq!(value(&state), base);
+    }
+}
+
+// covers: CPU-TWN-004, CPU-TWN-028
+#[test]
+fn a_once_worths_product_adds_to_the_value_and_compares_with_a_cost_each_stored_as_an_f32() {
+    // 2^24 + 1 is 2^24 as an f32.
+    let real = OnceWorth::Real(SignedX87::int(500));
+    assert_eq!(real.added(16_777_217), 16_777_716);
+    assert_eq!(OnceWorth::Points(500).added(16_777_217), 16_777_717);
+    let edge = OnceWorth::Real(SignedX87::int(16_777_216));
+    assert!(!edge.above(16_777_217));
+    assert!(!edge.above(16_777_216));
+    assert!(edge.above(16_777_215));
+    assert!(OnceWorth::Points(10).above(9));
+    assert!(!OnceWorth::Points(10).above(10));
+    // A building of no visit role is worth nothing to a hero.
+    let rules = rules();
+    let state = game(&rules, 0, |_| {});
+    let hero = red(&state);
+    let record = Record::default();
+    let none = ask(&state, &rules, &hero, (&record, &[]), |a| {
+        once_worth(a, &BuildingRoles::default())
+    });
+    assert_eq!(none, None);
 }
 
 // covers: CPU-TWN-005
