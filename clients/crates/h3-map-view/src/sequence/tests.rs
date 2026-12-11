@@ -53,7 +53,7 @@ fn reads_a_hot_seat() {
 #[test]
 fn reads_the_recorded_sequences() {
     let sequences = Sequences::parse(SEQUENCES).unwrap();
-    assert_eq!(sequences.sequence.len(), 172);
+    assert_eq!(sequences.sequence.len(), 176);
     // A sequence recorded before the viewer draws it (E24 M7 T6c2): `drawn = false`, read; since
     // E24 M7 T6c3b none is left.
     assert!(sequences.sequence.iter().all(|s| s.drawn.is_none()));

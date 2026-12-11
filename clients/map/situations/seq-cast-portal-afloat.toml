@@ -1,0 +1,17 @@
+# Town Portal in a boat (E24 M6 T5d2a; clients/map/sequences.toml `cast-portal-afloat`; design-m6
+# §6.24): `seq-cast-afloat-fly`'s lake and boat, which Red's hero (`seq-cast-portal`'s) boards by
+# the staging's walk (as `seq-sail`'s: a boarding takes the day's points, which the sequence's
+# `points` give back, the points' test coming first), a town of Red's out of sight: GENRLTXT 136,
+# free.
+size = 36
+terrain = "grass"
+copy = [{ map = "Deluge.h3m", from = [4, 16], to = [22, 32], at = [0, 0] }]
+tiles = [{ at = [9, 12], terrain = "water", picture = 21 }]
+heroes = [
+    { at = [8, 12], class = 17, spells = [9], walk = [[9, 12]] },
+    { at = [32, 32], owner = 1 },
+]
+towns = [{ at = [12, 26], faction = 0, owner = 0, buildings = "fort" }]
+boats = [{ at = [9, 12], kind = 1 }]
+view = [0, 4, 0]
+hidden = [[20, 20, 35, 35]]

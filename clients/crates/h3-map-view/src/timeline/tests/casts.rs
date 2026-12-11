@@ -12,8 +12,8 @@ use h3_ui::message::Style;
 use super::turns::{laid, started_by};
 
 /// The sequences' situations, timelines and kept live parts (since E24 M6 T5d1 the casts without
-/// a target's every case, design-m6 §6.23).
-const CASTING: [(&str, &str, &str, &str); 15] = [
+/// a target's every case, design-m6 §6.23; since T5d2a Town Portal's refusals, §6.24).
+const CASTING: [(&str, &str, &str, &str); 19] = [
     (
         "cast-boat",
         include_str!("../../../../../map/situations/seq-cast-boat.toml"),
@@ -105,6 +105,31 @@ const CASTING: [(&str, &str, &str, &str); 15] = [
         include_str!("../../../../../map/situations/seq-cast-afloat-boat.toml"),
         include_str!("../../../../../map/timelines/cast-boat-afloat.txt"),
         include_str!("../../../../../map/timelines/cast-boat-afloat-live.toml"),
+    ),
+    // E24 M6 T5d2a: Town Portal's refusals below Advanced.
+    (
+        "cast-portal-tired",
+        include_str!("../../../../../map/situations/seq-cast-portal.toml"),
+        include_str!("../../../../../map/timelines/cast-portal-tired.txt"),
+        include_str!("../../../../../map/timelines/cast-portal-tired-live.toml"),
+    ),
+    (
+        "cast-portal-no-town",
+        include_str!("../../../../../map/situations/seq-cast-portal-no-town.toml"),
+        include_str!("../../../../../map/timelines/cast-portal-no-town.txt"),
+        include_str!("../../../../../map/timelines/cast-portal-no-town-live.toml"),
+    ),
+    (
+        "cast-portal-afloat",
+        include_str!("../../../../../map/situations/seq-cast-portal-afloat.toml"),
+        include_str!("../../../../../map/timelines/cast-portal-afloat.txt"),
+        include_str!("../../../../../map/timelines/cast-portal-afloat-live.toml"),
+    ),
+    (
+        "cast-portal-occupied",
+        include_str!("../../../../../map/situations/seq-cast-portal-occupied.toml"),
+        include_str!("../../../../../map/timelines/cast-portal-occupied.txt"),
+        include_str!("../../../../../map/timelines/cast-portal-occupied-live.toml"),
     ),
 ];
 
@@ -641,6 +666,49 @@ fn a_refusals_or_a_failures_box_opens_at_the_click_and_closes_by_its_ok() {
             "{id}"
         );
     }
+}
+
+#[test]
+fn town_portals_refusals_show_their_box_free_over_the_points_memory_holds() {
+    // E24 M6 T5d2a (design-m6 §6.24): each box over the map from the click, closed by its OK with
+    // the caster's mana kept (30); the lists drawn at the book's opening show the points memory
+    // holds (the sequence's `points`, written after the live part was read: 299 and a boarded
+    // hero's 1500), which the book's close uncovers.
+    let cases = [
+        ("cast-portal-tired", 126, Some(299)),
+        ("cast-portal-no-town", 125, None),
+        ("cast-portal-afloat", 136, Some(1500)),
+        ("cast-portal-occupied", 124, None),
+    ];
+    for (id, record, points) in cases {
+        let l = run_to(id, 300);
+        assert_eq!(l.casts[0].told, Some(record), "{id}");
+        assert!(l.boxed.is_some() && l.drawn().message.is_some(), "{id}");
+        let i = l.selected_hero().unwrap();
+        assert_eq!(l.kingdom.heroes[i].mana, 30, "{id}");
+        if let Some(points) = points {
+            assert_eq!(l.kingdom.heroes[i].points, points, "{id}");
+            assert_eq!(l.drawn().kingdom.heroes[i].points, points, "{id}");
+        }
+        let l = run_to(id, 560);
+        assert!(l.boxed.is_none() && l.drawn().message.is_none(), "{id}");
+        assert_eq!(l.kingdom.heroes[i].mana, 30, "{id}");
+        assert_eq!(
+            [l.cursor.kind, l.cursor.frame],
+            [DEFAULT_CURSOR, l.rules.book],
+            "{id}"
+        );
+    }
+}
+
+#[test]
+fn the_points_written_show_only_from_the_books_opening() {
+    // Before the cast button's key up the lists show the live part's points (the full day's).
+    let l = run_to("cast-portal-tired", 159);
+    let i = l.selected_hero().unwrap();
+    assert_ne!(l.drawn().kingdom.heroes[i].points, 299);
+    let l = run_to("cast-portal-tired", 160);
+    assert_eq!(l.drawn().kingdom.heroes[i].points, 299);
 }
 
 /// A refusal's case: the sequence, the millisecond, the start's change and the error.
