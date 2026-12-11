@@ -1190,5 +1190,28 @@ class ArmyDialogs(unittest.TestCase):
             self.assertEqual(h3map.army_drawn_digests(), kept)
 
 
+
+class CastTables(unittest.TestCase):
+    """E24 M6 T5d1 (design-m6 §6.23): a cast's box by its record, the spell by the clicked
+    place."""
+
+    def test_a_casts_box_names_its_record(self):
+        with mock.patch.object(h3map, "labels", side_effect=lambda texts, own=(): [
+                {"text 336": "[GENRLTXT:336]", "a sign": "[the map's text]"}[t]
+                for t in texts]):
+            self.assertEqual(h3map.told_record({"texts": ["text 336"]}), 336)
+            self.assertEqual(h3map.told_record({"texts": ["a sign"]}), -2)
+        self.assertEqual(h3map.told_record({"texts": []}), -2)
+
+    def test_the_clicked_place_gives_the_spell(self):
+        spells = [6, 7] + [-1] * 10
+        self.assertEqual(h3map.clicked_spell([("click", [246, 123])], spells), 6)
+        self.assertEqual(h3map.clicked_spell([("pointer", [246, 123]),
+                                              ("click", [332, 150])], spells), 7)
+        self.assertEqual(h3map.clicked_spell([("click", [100, 100])], spells), -1)
+        self.assertEqual(h3map.clicked_spell([("click", [246, 123])], None), -1)
+        self.assertEqual(h3map.clicked_spell([], spells), -1)
+
+
 if __name__ == "__main__":
     unittest.main()

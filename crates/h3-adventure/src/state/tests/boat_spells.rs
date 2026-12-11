@@ -261,9 +261,10 @@ fn a_tie_goes_to_the_later_boat_by_steps_and_to_the_lower_by_distance() {
 // covers: ADV-SPL-003, ADV-SPL-010
 #[test]
 fn summon_boat_makes_a_boat_at_advanced_or_expert_up_to_the_most_in_use() {
-    // With only another player's boat on the map: at None and Basic no boat (GENRLTXT 336,
-    // charged); at Advanced a boat of type 0 of red's, facing 2, at the next index; with as many
-    // boats in use as `boats_most` none at Expert either. A map without boats gets its first.
+    // With only another player's boat on the map: at None and Basic no boat (GENRLTXT 336, free
+    // in the game, MCL-Q216); at Advanced a boat of type 0 of red's, facing 2, at the next index;
+    // with as many boats in use as `boats_most` none at Expert either. A map without boats gets
+    // its first.
     let rows = ["g~~~", "~~~~", "~~~b", "gggg"];
     let rules64 = rules(true, 64);
     let mut state = boat_world(&rules64, (&rows, 1), p(0, 0), p(3, 3));

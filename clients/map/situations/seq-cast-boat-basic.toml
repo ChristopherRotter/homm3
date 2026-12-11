@@ -1,0 +1,15 @@
+# Summon Boat at Basic with no boat on the map (E24 M6 T5d1; clients/map/sequences.toml
+# `cast-boat-failed` and `cast-boat-none`; design-m6 §6.23): `seq-cast-boat-new`'s, the hero at
+# Basic Water Magic (a chance of 50, no boat made below Advanced): a failed draw GENRLTXT 337 with
+# its name, charged; a passed one GENRLTXT 336, free (MCL-Q216). The sequence's seed gives the draw.
+size = 36
+terrain = "grass"
+copy = [{ map = "Deluge.h3m", from = [4, 16], to = [22, 32], at = [1, 0] }]
+tiles = [{ at = [10, 12], terrain = "water", picture = 21 }]
+heroes = [
+    { at = [9, 12], class = 6, spells = [0], secondary = [[16, 1]] },
+    { at = [32, 32], owner = 1 },
+]
+towns = [{ at = [12, 26], faction = 0, owner = 0, buildings = "fort" }]
+view = [0, 4, 0]
+hidden = [[20, 20, 35, 35]]
