@@ -48,11 +48,10 @@ use h3_map_view::situation::Situation;
 use h3_map_view::sound::{Sound, TileSounds};
 use h3_map_view::tables::Tables;
 use h3_map_view::timeline::{
-    ARTIFACT_CURSOR, Action, AfterBattle, Answer, BATTLE_CURSOR, Boats, Before, Boxes, Computer,
-    Cover,
-    Cursor, DEFAULT_CURSOR, Defend, Defender, Direction, Dissolve, Draw, Events, FADE_BLACK, Fight,
-    Found, Grown, HandOver, Hero, LevelBox, Move, NextTurn, Owners, Pictures, Question, Rules,
-    Start, Switch, TownBoxes, TurnClock, Walked,
+    ARTIFACT_CURSOR, Action, AfterBattle, Answer, BATTLE_CURSOR, Before, Boats, Boxes, Computer,
+    Cover, Cursor, DEFAULT_CURSOR, Defend, Defender, Direction, Dissolve, Draw, Events, FADE_BLACK,
+    Fight, Found, Grown, HandOver, Hero, LevelBox, Move, NextTurn, Owners, Pictures, Question,
+    Rules, Start, Switch, TownBoxes, TurnClock, Walked,
 };
 use h3_map_view::town::events::{self as town_events, EventTowns};
 use h3_map_view::town::visit;
@@ -4665,8 +4664,8 @@ mod tests {
             list: None,
             first: false,
             open: false,
-            open: false,before: None,
             cover: None,
+            before: None,
         }
     }
 

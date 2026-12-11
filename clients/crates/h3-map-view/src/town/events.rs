@@ -293,12 +293,14 @@ impl EventTowns {
                     let engine = &town.engine;
                     let after = h3_towns::built_with(engine, part, id).unwrap_or(engine.built());
                     town.engine = h3_towns::Town::new(engine.faction(), after, engine.forbidden());
-                    let original = (record.building(id)).and_then(|b| {
-                        (b.original_id).map(|o| (o, visit::of_building(&b.roles)))
-                    });
+                    let original = (record.building(id))
+                        .and_then(|b| (b.original_id).map(|o| (o, visit::of_building(&b.roles))));
                     built.extend(original.map(|(o, one)| {
                         let taken = (start.visits)(town.object, &one);
-                        (o, (taken.into_iter()).map(|v| visit::told(v, texts)).collect())
+                        (
+                            o,
+                            (taken.into_iter()).map(|v| visit::told(v, texts)).collect(),
+                        )
                     }));
                 }
                 let hall = |b: u8| super::hall::name(town.faction, b, texts);

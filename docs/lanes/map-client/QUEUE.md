@@ -97,15 +97,6 @@ is that sub-lane's to take.
 
 ## Inbox
 
-- 2026-12-11 (this lane, E24 M8 T5b2c3b; **for `map-client-sub2`, M7's T6d**): the town screen
-  opens on another player's turn in a server's view since T5b2c3b (`Screen::wait`, design-m8
-  §8.27). A window T6d builds must be gated there as design-m8 §8.25's table reads: the Tavern no
-  rumour, Recruit disabled, its hint the offer's name and class; the Shipyard's Build disabled;
-  the Castle Gate's OK never enabled; the Marketplace nothing (built: its click does nothing
-  then); the Artifact Merchants', the Freelancer's Guild's and the University's changing
-  controls disabled (MCL-Q103 (a)). The model knows the turn (its `waiting`, `Screen::wait`), the host
-  (`town_play::Fixed::waiting`); no command may be sent then (a server refuses it).
-
 - 2026-12-10 (the adventure lane, E12 T19, `adventure/e12-t19`; **for information**): map import
   **v39** types the Seer's Hut (class 83, subclasses 0 to 2) and the Quest Guard (215) on every
   map: their visits, questions, log and views (E12 T15 to T17's, protocol v134 to v136) now meet

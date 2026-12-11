@@ -130,7 +130,10 @@ fn a_building_alone_and_its_visits_before_its_box() {
     assert_eq!(boxes.len(), 2);
     assert_eq!((&boxes[0].told, boxes[0].visit), (&visit, true));
     assert_eq!(boxes[1].told.text, "Town has built a Stables.");
-    assert_eq!((boxes[1].told.pictures.clone(), boxes[1].visit), (vec![(23, 21)], false));
+    assert_eq!(
+        (boxes[1].told.pictures.clone(), boxes[1].visit),
+        (vec![(23, 21)], false)
+    );
 }
 
 #[test]

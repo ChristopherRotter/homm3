@@ -137,6 +137,9 @@ fn a_building_just_built_gives_its_roles_boxes_in_the_visit_s_order() {
         packs: vec![Pack::from_json("en", r#"{ "map.town.visit.power": "Power." }"#).unwrap()],
     };
     let power = told(Visited::Primary(2), &texts);
-    assert_eq!((power.text.as_str(), power.pictures), ("Power.", vec![(33, 1)]));
+    assert_eq!(
+        (power.text.as_str(), power.pictures),
+        ("Power.", vec![(33, 1)])
+    );
     assert!(told(Visited::Stables, &texts).pictures.is_empty());
 }

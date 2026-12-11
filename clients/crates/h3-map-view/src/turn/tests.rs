@@ -480,7 +480,10 @@ fn a_human_s_turn_read_under_its_boxes_starts_as_its_own() {
     assert_eq!(shown.status.map(|s| s.value), Some(COMPUTER_VALUE));
     assert_eq!(shown.facing, Some(crate::live::Facing::Right));
     assert!(shown.events.is_empty());
-    assert_eq!(walks(&[read.clone()], 0, (&[], &[]), &[]), Ok(Vec::new()));
+    assert_eq!(
+        walks(core::slice::from_ref(&read), 0, (&[], &[]), &[]),
+        Ok(Vec::new())
+    );
     // Its first town without a hero; nothing without either; a selection the facts hold kept.
     let towns = started(&turn_read("[0, 0]", ("", "[0, 1, 0]"), under));
     assert_eq!(towns.kingdom.selected, Selected::Town(0));
@@ -489,10 +492,18 @@ fn a_human_s_turn_read_under_its_boxes_starts_as_its_own() {
     let held = started(&turn_read("[2, 0]", ("", "[0, 1, 0]"), under));
     assert_eq!(held.kingdom.selected, Selected::Town(0));
     // A computer's own window (its colour's), and a turn read after the start: as read.
-    let own = turn_read("[0, 0]", ("", ""), "{ kind = 5, crest = 0, sand = 0, glass = 0, value = 0 }");
+    let own = turn_read(
+        "[0, 0]",
+        ("", ""),
+        "{ kind = 5, crest = 0, sand = 0, glass = 0, value = 0 }",
+    );
     assert!(before_start(&own).is_none() && before(&own).is_none());
     assert_eq!(started(&own), own);
-    let after = turn_read("[1, 0]", ("[0, 1, 16, 1500, 10]", ""), "{ kind = 1, frame = 0 }");
+    let after = turn_read(
+        "[1, 0]",
+        ("[0, 1, 16, 1500, 10]", ""),
+        "{ kind = 1, frame = 0 }",
+    );
     assert!(before(&after).is_none());
     assert_eq!(started(&after), after);
     // No hero of the window's colour on the map: no facing.

@@ -921,11 +921,17 @@ fn a_single_game_s_start_opens_its_boxes_before_its_redraw() {
     assert_eq!(kingdom.selected, Selected::None);
     assert_eq!(kingdom.heroes[0].points, 1259);
     assert_eq!((kingdom.resources[6], kingdom.date.day), (20_500, 2));
-    assert!(matches!(kingdom.status, Some(Status::Turn(TurnStatus { crest: 1, .. }))));
+    assert!(matches!(
+        kingdom.status,
+        Some(Status::Turn(TurnStatus { crest: 1, .. }))
+    ));
     assert_eq!(s.drawn.hint, Hint::Empty);
     assert_eq!((l.walk.group, l.walk.frame), (2, 0));
     assert!(l.hero.is_none() && l.starting.is_some() && l.waiting.len() == 2);
-    assert!(matches!(l.boxed.as_ref().map(|b| &b.told), Some(Told::Before(_))));
+    assert!(matches!(
+        l.boxed.as_ref().map(|b| &b.told),
+        Some(Told::Before(_))
+    ));
 }
 
 #[test]
@@ -934,16 +940,24 @@ fn the_boxes_before_a_start_not_read_under_them_add_their_resources() {
     // with two boxes: the first adds its resources as it opens (none were read under it), the
     // second its own; the walk as it was; the start at the second's close with the boxes' sum.
     let (mut start, mut actions, _, _) = turning("turn-day");
-    let mut before = Before::default();
-    before.events = vec![
-        (laid("Wood.", Style::Ok), [5, 0, 0, 0, 0, 0, 0]),
-        (laid("Gold.", Style::Ok), [0, 0, 0, 0, 0, 0, 100]),
-    ];
+    let before = Before {
+        events: vec![
+            (laid("Wood.", Style::Ok), [5, 0, 0, 0, 0, 0, 0]),
+            (laid("Gold.", Style::Ok), [0, 0, 0, 0, 0, 0, 100]),
+        ],
+        ..Before::default()
+    };
     start.turns[0].before = Some(before);
-    for (t, action) in [(300, Action::BoxKey(Key::Ok)), (360, Action::BoxKeyUp(Key::Ok))] {
+    for (t, action) in [
+        (300, Action::BoxKey(Key::Ok)),
+        (360, Action::BoxKeyUp(Key::Ok)),
+    ] {
         actions.entry(t).or_default().push(action);
     }
-    for (t, action) in [(500, Action::BoxKey(Key::Ok)), (560, Action::BoxKeyUp(Key::Ok))] {
+    for (t, action) in [
+        (500, Action::BoxKey(Key::Ok)),
+        (560, Action::BoxKeyUp(Key::Ok)),
+    ] {
         actions.entry(t).or_default().push(action);
     }
     let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
@@ -963,7 +977,10 @@ fn the_boxes_before_a_start_not_read_under_them_add_their_resources() {
             .unwrap();
     }
     assert!(l.starting.is_some());
-    assert_eq!(l.drawn().kingdom.resources[6], start.turns[0].turn.kingdom.resources[6] + 100);
+    assert_eq!(
+        l.drawn().kingdom.resources[6],
+        start.turns[0].turn.kingdom.resources[6] + 100
+    );
     for t in 361..=560 {
         l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
             .unwrap();
@@ -971,6 +988,9 @@ fn the_boxes_before_a_start_not_read_under_them_add_their_resources() {
     let s = l.state(560);
     assert!(l.starting.is_none() && s.drawn.message.is_none());
     assert!(!s.drawn.computer && !s.drawn.started);
-    assert_eq!(s.drawn.kingdom.status, Some(Status::Date(DateStatus { frame: 0 })));
+    assert_eq!(
+        s.drawn.kingdom.status,
+        Some(Status::Date(DateStatus { frame: 0 }))
+    );
     assert_eq!(l.kingdom.resources[0], wood + 5);
 }
