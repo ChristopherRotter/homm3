@@ -268,8 +268,8 @@ ally's stack, `cross-lane`, MCL-Q212 to Q215)), T4b4 the meeting in play, **done
   and compared, **done** 2026-12-11 (twelve recordings exact; Summon Boat's 336 free after its
   draw, the engine fixed, MCL-Q216, `cross-lane`; design §6.23), T5d2 Town Portal below
   Advanced, cut in two by the user at its start (2026-12-11): T5d2a its four refusals, recorded
-  and compared, **done** 2026-12-11 (@N@ recordings exact; design §6.24), T5d2b the cast that
-  lands with `hero_relocate`'s drawing; T5e the casts with a target and Town Portal's town list; T5f the book
+  and compared, **done** 2026-12-11 (four recordings exact; design §6.24), T5d2b the cast that
+  lands with `hero_relocate`'s drawing and a caster's own town (MCL-Q218 (a), `cross-lane`); T5e the casts with a target and Town Portal's town list; T5f the book
   and the casts in play); T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
   [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).

@@ -1183,3 +1183,47 @@ recordings and the clients' verify).
   two conflicts as expected, both sides kept); the adventure replays, `h3-protocol`'s and the
   clients' tests, clippy and `check-lane --cross-lane` passed again, and `drawn` gave the fifteen
   cast sequences and #1640's three hot-seat town sequences the same.
+
+### M6 T5d2a — Town Portal's refusals below Advanced, recorded (2026-12-11)
+
+On `map-client/e24-m6-t5d2a`, `master` at 0a067ce (unmoved while it was built). **T5d2 cut in
+two by the user at its start** (two offered): T5d2a Town Portal's four refusals, T5d2b the cast
+that lands with `hero_relocate` 0x41D930's drawing. The reading by the session (design §6.24,
+written in a worktree while the clients' baseline ran), the build, the recordings and the checks
+by one worker agent (about 1.5 h, 140 tool uses, most of it the Wine recordings, `drawn` and the
+clients' verify). MCL-Q217 answered (b) by the user at the cut (built in T5f's play).
+
+- **Read** (design §6.24): `hero_relocate_spell` 0x41D360's exits after the ground's tests: the
+  movement points below 300 (200 at Expert) GENRLTXT 126, no town of the team 125, in a boat 136,
+  then below Advanced the nearest town of the team (dx² + dy², the level dropped, the first on a
+  tie) with a visitor 124; each an OK box with no picture and the record's text alone, to a human
+  only, free. Also outlined for T5d2b: `hero_relocate`'s drawing (the whole view saved and
+  dissolved with 33 ms steps, the view recentred, the minimap, the music).
+- **Recorded** (each twice under Wine, the timelines and `[[cast]]` tables the same, every frame
+  exact; 29 lines, 9 screens each): `cast-portal-tired` (126), `cast-portal-no-town` (125; no box
+  of the days left at day 1), `cast-portal-afloat` (136; boarded by the staging's walk, the
+  points given back: a key's step boards with the day's points taken, so 126 would answer
+  first), `cast-portal-occupied` (124: the nearest town visited by Red's second hero, a free town
+  farther, no fallback). **Seen:** the cast button's key up redraws the lists with the points
+  the memory holds (the sequence's `points`, written after the live part was read).
+- **MCL-Q218** (found by a fifth recording, not kept; answered by the user the same day, (a)): a
+  caster standing in its own town is **not** refused: `adventure_cast_open`'s lift
+  (`mobilize_hero` 0, 0, 1; `hero_select`; `hero_hide` 0x4D76E0 sets the town's visitor to −1 at
+  0x4D77A5) leaves its own town, the nearest, free, and the cast lands on it (300 points and 16
+  spell points spent at 564, no move). The engine refuses it (`CastError::Occupied`,
+  TWN-TPT-002); the user had it made the original's in every profile, inside T5d2b with the
+  landing (`cross-lane`; from Advanced the town listed too, T5e).
+- **Built** (design §6.24 "Built", *provisional*): `h3_map_view::casts` `TOWN_PORTAL` and the
+  boxes `Tired` (126), `NoTown` (125), `OnLand` (136), `Occupied` (124), free, their keys
+  `map.cast.tired`, `.no-town`, `.on-land`, `.occupied`; `refused` maps Town Portal's
+  `NoPoints`, `NoTown`, `InBoat`, `Occupied` to them at every mastery (Dimension Door's
+  `NoPoints`, the same box, left to T5e); the timeline plays them through `cast_told` as T5d1's
+  boxes. One change outside the boxes: `Loop::cast_open` takes the points memory holds before the
+  lift's redraw (`Loop::spend`); a full `drawn` showed no other sequence moved. Play unchanged
+  (`MCL-STUB-107`, T5f).
+- **Checks:** clippy `-D warnings` on `h3-map-view` and `h3-map-client`, their tests (885 and
+  143); `check-lane` (map-client 26 files, common 2); `verify-once.sh clients` verified
+  (sandbox, code 1625a67b on ec40088); `h3map.py drawn` in full: the four new sequences exact,
+  every other situation and sequence the same; `verify --scope map-client --with-original-data`
+  with no failing step.
+- **Left:** the cast that lands (T5d2b) with MCL-Q218's engine fix; the door's 126 (T5e).

@@ -62,12 +62,16 @@ added to the engine's view (the adventure and server lanes'). Each window replac
       - **T5d2b** the cast that lands: the nearest town and `hero_relocate` 0x41D930's drawing
         read (the hero selected, the view recentred, the reveal, the whole view saved and
         dissolved, the minimap, the music; shared with Dimension Door at T5e and the teleporters
-        later), built, recorded and compared.
+        later), built, recorded and compared. With it the engine's fix (MCL-Q218 (a), the user's:
+        `cross-lane` into the adventure lane's `h3-adventure` `state/portal.rs` and the town
+        lane's TWN-TPT-002, their inboxes told): the caster is no obstacle to its own town (the
+        original lifts it before the test), so a caster in its own nearest town lands there
+        (300 points and the cost spent), recorded (`seq-cast-portal-in-town`, design §6.24).
   - **T5e** the casts with a target recorded: Scuttle Boat's and Dimension Door's target
     dialogs and cursors (`faithful`'s), Cancel's GENRLTXT 732, the door's 71 and 339 (and its 126
     with no movement points left: T5d2a's box, `refused` to map it); Town
     Portal's town list from Advanced (`town_gate_dialog_create` 0x5C1AB0, `TPGate.pcx`: built so
-    that a later Castle Gate shares it).
+    that a later Castle Gate shares it; the caster's own town listed, MCL-Q218).
   - **T5f** the book and the casts in play through the session (`legal_cast_targets` for the
     targets), the information spells' notice under a stub, a window game; the adventure cursor
     set back at a cast box's close, the original's book cursor behind `--bugs original`
