@@ -18,6 +18,12 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
   forwards it as every query (no `h3-server` change). Tests: `game_query.rs` (the answer the
   engine's over the golden replays, its parts), `wire.rs`' round trip.
 
+- 2026-12-11 (`map-client-sub1`, E24 M6 T5d1, `map-client/e24-m6-t5d1`, `cross-lane`,
+  MCL-Q216; **for your information; nothing to build**): an accepted Summon Boat that fails with
+  `CastFailure::NoBoat` now spends no spell points: its `SpellCast` and `CastFailed` come with no
+  `HeroChanged` after them (no wire change, no version bump; the wire's `CastFailure` docs say
+  so).
+
 - 2026-12-10 (the adventure lane, E12 T19, `adventure/e12-t19`, `cross-lane` with the user's
   consent, E12 decision 57; **changed in your tests, for your review; nothing to do**): three new
   golden adventure replays (`quests-hut-s1`, `quests-monster-s1`, `quests-guard-s1`, on

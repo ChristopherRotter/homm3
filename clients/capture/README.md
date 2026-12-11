@@ -1858,7 +1858,17 @@ each `[from x, y, level, to x, y, level, type, facing]` (from −1, −1, −1 f
 situation's hero may carry `spells` (0 to 69: the writer gives it the spell book worn in slot 17
 and these spells; its artifacts are then the book alone). T2d3's sequences (`cast-boat*`) waited
 in `map/to-record.toml` until the viewer played them: T2d3 moved them into `sequences.toml` (the
-file removed).
+file removed). Since E24 M6 T5d1 (design-m6 §6.23) the table has `told` too, the GENRLTXT record
+of the first message box shown from the book's close on (`told_record`: its text's label
+`[GENRLTXT:<n>]`; -1 none, -2 a text of another kind): a ground's refusal (748, 685), Fly's in a
+boat (193), Summon Boat's (334 to 337). A cast that opens a box in the click's millisecond leaves
+the window manager's answer at -1 (the box's), so the `spell` is then the clicked place's
+(`clicked_spell`: the book's spells as last read while it showed, `Mem.book_spells`); and the
+`mana` compared is the hero's as the book opened (Fly and Water Walk spend it in the click's
+millisecond: `spent` is then the click's). A table recorded before T5d1 has no `told` (none). The
+casts' sequences (`cast-*`) set the spell points by the hero's class (an Elementalist, 17, for
+Fly's 20 and Water Walk's 12: a hero's `mana` is a write that needs a selection of another hero),
+and Summon Boat's draw by the `seed` (the C library's: 7 fails at a chance of 50, 1 passes).
 
 **The scripted games** (E24 M4 T4a1, design §5.12): a sequence may carry `script`, the engine's
 commands of the same game (a list of strings, each a command as `h3 adventure run --script` reads

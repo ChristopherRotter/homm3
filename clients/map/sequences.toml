@@ -1837,6 +1837,167 @@ inputs = [
     { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
 ]
 
+# The casts without a target's other cases (E24 M6 T5d1; design-m6 §6.23): Fly and Water Walk cast
+# and their silent nothing, Summon Boat's boxes (its draw by the `seed`: 7 fails, 1 passes at a
+# chance of 50), the ground's refusals, the casts in a boat (boarded by a key's step first); every
+# box closed by Return.
+[[sequence]]
+id = "cast-fly"
+situation = "seq-cast-fly"
+ms = 1000
+hero_speed = 2
+seed = 7
+why = "Fly cast on land: its sound, the cost spent, the hero list's slot redrawn by Fly's own redraw"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+]
+
+[[sequence]]
+id = "cast-fly-wings"
+situation = "seq-cast-fly-wings"
+ms = 1000
+hero_speed = 2
+seed = 7
+why = "Fly with Angel Wings worn: nothing at all, free"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+]
+
+[[sequence]]
+id = "cast-water"
+situation = "seq-cast-water"
+ms = 1000
+hero_speed = 2
+seed = 7
+why = "Water Walk cast on land: its sound, the cost spent by hero_spend_mana (MCL-Q14)"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+]
+
+[[sequence]]
+id = "cast-water-boots"
+situation = "seq-cast-water-boots"
+ms = 1000
+hero_speed = 2
+seed = 7
+why = "Water Walk with Boots of Levitation worn: nothing at all, free"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+]
+
+[[sequence]]
+id = "cast-boat-failed"
+situation = "seq-cast-boat-basic"
+ms = 1200
+hero_speed = 2
+seed = 7
+why = "Summon Boat at Basic, its draw failed: GENRLTXT 337 with the hero's name, charged"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+    { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
+]
+
+[[sequence]]
+id = "cast-boat-none"
+situation = "seq-cast-boat-basic"
+ms = 1200
+hero_speed = 2
+seed = 1
+why = "Summon Boat at Basic, its draw passed with no boat to bring: GENRLTXT 336, free (MCL-Q216)"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+    { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
+]
+
+[[sequence]]
+id = "cast-boat-inland"
+situation = "seq-cast-inland"
+ms = 1200
+hero_speed = 2
+seed = 7
+why = "Summon Boat with no free water around the hero: GENRLTXT 335, free"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+    { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
+]
+
+[[sequence]]
+id = "cast-fly-cursed"
+situation = "seq-cast-cursed"
+ms = 1200
+hero_speed = 2
+seed = 7
+why = "Fly on Cursed Ground: GENRLTXT 748, free"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+    { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
+]
+
+[[sequence]]
+id = "cast-garrison"
+situation = "seq-cast-garrison"
+ms = 1200
+hero_speed = 2
+seed = 7
+why = "a cast in an anti-magic garrison: GENRLTXT 685, free"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+    { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
+]
+
+[[sequence]]
+id = "cast-fly-afloat"
+situation = "seq-cast-afloat-fly"
+ms = 1800
+hero_speed = 2
+points = 1500
+seed = 7
+why = "Fly in a boat: GENRLTXT 193, free"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
+    { at = 1000, keydown = "c" }, { at = 1060, keyup = "c" },
+    { at = 1200, click = [246, 123] }, { at = 1200, pointer = [700, 300] },
+    { at = 1400, keydown = "Return" }, { at = 1460, keyup = "Return" },
+]
+
+[[sequence]]
+id = "cast-water-afloat"
+situation = "seq-cast-afloat-water"
+ms = 1700
+hero_speed = 2
+points = 1500
+seed = 7
+why = "Water Walk in a boat: cast and charged afloat"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
+    { at = 1000, keydown = "c" }, { at = 1060, keyup = "c" },
+    { at = 1200, click = [246, 123] }, { at = 1200, pointer = [700, 300] },
+]
+
+[[sequence]]
+id = "cast-boat-afloat"
+situation = "seq-cast-afloat-boat"
+ms = 1800
+hero_speed = 2
+points = 1500
+seed = 7
+why = "Summon Boat in a boat: GENRLTXT 334 with the hero's name, free"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
+    { at = 1000, keydown = "c" }, { at = 1060, keyup = "c" },
+    { at = 1200, click = [246, 123] }, { at = 1200, pointer = [700, 300] },
+    { at = 1400, keydown = "Return" }, { at = 1460, keyup = "Return" },
+]
+
 # The scripted games (E24 M4 T4a1, design §5.12; played from their engine records since T4a2, §5.13):
 # sequences on situations the engine imports, with their explored tiles the new game's (`explored =
 # "start"`) and their heroes' armies in the map, so that the original's new game and the engine's

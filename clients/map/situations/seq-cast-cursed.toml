@@ -1,0 +1,14 @@
+# Fly on Cursed Ground (E24 M6 T5d1; clients/map/sequences.toml `cast-fly-cursed`; design-m6
+# §6.23): grass all round, a Cursed Ground (class 21, `AVXcrsd0.def`, 6 x 4 tiles) anchored on
+# (11, 13) under Red's hero on (9, 12), which knows Fly alone: `hero_special_ground` 0x4E4EC0
+# gives 21 and Fly's level 5 is above 1, GENRLTXT 748, free.
+size = 36
+terrain = "grass"
+objects = [{ def = "AVXcrsd0.def", class = 21, at = [11, 13] }]
+heroes = [
+    { at = [9, 12], class = 17, spells = [6] },
+    { at = [32, 32], owner = 1 },
+]
+towns = [{ at = [12, 26], faction = 0, owner = 0, buildings = "fort" }]
+view = [0, 4, 0]
+hidden = [[20, 20, 35, 35]]

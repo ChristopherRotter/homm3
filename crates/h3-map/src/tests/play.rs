@@ -6529,9 +6529,20 @@ fn check_casts(
         };
         prop_assert_eq!((player, caster, cast), (actor, hero, spell));
         let points = |game: &GameState| game.hero(hero).map(|d| d.mana);
+        // Summon Boat with no boat to bring is free after its draw (MCL-Q216).
+        let free = events.iter().any(|e| {
+            matches!(
+                e,
+                GameEvent::CastFailed {
+                    reason: h3_adventure::CastFailure::NoBoat,
+                    ..
+                }
+            )
+        });
+        let spent = if free { 0 } else { cost };
         prop_assert_eq!(
             points(&probe),
-            points(state).map(|mana| mana.saturating_sub(cost))
+            points(state).map(|mana| mana.saturating_sub(spent))
         );
         // E09 T84: a Town Portal below Advanced, by an independent reading (TWN-TPT-001 to -003).
         travel::check_portal(rules, (state, &probe), command, &events)?;
