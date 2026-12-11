@@ -1,0 +1,12 @@
+# Town Portal with no town of Red's team (E24 M6 T5d2a; clients/map/sequences.toml
+# `cast-portal-no-town`; design-m6 §6.24): `seq-cast-portal`'s hero, the only town Blue's (another
+# team's, in the fog): GENRLTXT 125, free.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [9, 12], class = 17, spells = [9] },
+    { at = [32, 32], owner = 1 },
+]
+towns = [{ at = [28, 26], faction = 0, owner = 1, buildings = "fort" }]
+view = [0, 4, 0]
+hidden = [[20, 20, 35, 35]]

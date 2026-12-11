@@ -1998,6 +1998,65 @@ inputs = [
     { at = 1400, keydown = "Return" }, { at = 1460, keyup = "Return" },
 ]
 
+# Town Portal's refusals below Advanced (E24 M6 T5d2a; design-m6 §6.24): the hero at mastery None
+# on grass, each box closed by Return. The movement points below 300 (126), no town of the team
+# (125), in a boat boarded by the staging's walk with the points given back (136), the nearest
+# town visited by another hero of Red's (124).
+
+[[sequence]]
+id = "cast-portal-tired"
+situation = "seq-cast-portal"
+ms = 1200
+hero_speed = 2
+points = 299
+seed = 7
+why = "Town Portal with 299 movement points: GENRLTXT 126, free"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+    { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
+]
+
+[[sequence]]
+id = "cast-portal-no-town"
+situation = "seq-cast-portal-no-town"
+ms = 1200
+hero_speed = 2
+seed = 7
+why = "Town Portal with no town of Red's team (Blue's alone): GENRLTXT 125, free"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+    { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
+]
+
+[[sequence]]
+id = "cast-portal-afloat"
+situation = "seq-cast-portal-afloat"
+ms = 1200
+hero_speed = 2
+points = 1500
+seed = 7
+why = "Town Portal in a boat: GENRLTXT 136, free"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+    { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
+]
+
+[[sequence]]
+id = "cast-portal-occupied"
+situation = "seq-cast-portal-occupied"
+ms = 1200
+hero_speed = 2
+seed = 7
+why = "Town Portal with the nearest town visited by Red's other hero: GENRLTXT 124, free, no fallback"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+    { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
+]
+
 # The scripted games (E24 M4 T4a1, design §5.12; played from their engine records since T4a2, §5.13):
 # sequences on situations the engine imports, with their explored tiles the new game's (`explored =
 # "start"`) and their heroes' armies in the map, so that the original's new game and the engine's

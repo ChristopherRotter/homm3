@@ -1771,3 +1771,36 @@ share it). Read again: `hero_relocate_spell` 0x41D360's exits (read whole at E09
   `Occupied` 124 (a hero on the nearest town's entrance: the original's visitor). From Advanced
   `Occupied` and `NotDestination` answer a target the dialog does not list (T5e); play never sends
   one (`legal_cast_targets`), so `casts::refused` maps `Occupied` to 124 at every mastery.
+- **Recorded** (each twice under Wine, the timelines and the `[[cast]]` tables the same, every
+  frame of both runs exact against the viewer): the hero Luna (an Elementalist, class 17: Wisdom
+  and Fire Magic, mastery None on grass; 30 spell points) knowing Town Portal alone, the book's
+  close at 300 and the box closed by Return (560): `cast-portal-tired` (the sequence's `points`
+  299, a town of Red's out of sight: 126), `cast-portal-no-town` (Blue's town alone, in the fog:
+  125; no box of the days left at day 1), `cast-portal-afloat` (boarded by the staging's walk,
+  `seq-sail`'s, the points given back as 1500: 136; a key's step boards with the day's points
+  taken, ADV-SEA-002, so the points' test would answer first), `cast-portal-occupied` (the nearest town, its entrance
+  at dx² + dy² 34, visited by Red's Ranger walked in by the staging, a free town of Red's at 197:
+  124, no fallback); 29 lines, 9 screens each. Each an OK box over the map in the click's
+  millisecond, no picture, the record's text alone, nothing spent (`spent` −1, mana 30), the
+  book's last cursor back at the close as §6.23's. **Seen:** the cast button's key up redraws the
+  lists with the points memory holds (`mobilize_hero`'s), shown at the book's close: the
+  sequence's `points`, written after the live part was read, show there (`cast-portal-tired`'s
+  bar at 299, `cast-portal-afloat`'s at 1500). **Seen, not kept** (the reading's last clause
+  wrong): the caster standing in its own town (walked in by the staging; `seq-cast-portal-in-town`,
+  one run) is not refused: no box, the cast lands on the same town (the hero still on its
+  entrance), 300 points and the cost 16 spent at 564 (264 ms after the click: eight 33-ms steps,
+  `screen_dissolve`'s, not read), the hero screen shown then (the Return pressed meanwhile); so the
+  town's visitor (+0x10) must have read −1 at 0x41D7B0 for the lifted caster's own town, the
+  nearest (`town_portal_nearest_town`'s best starts at 0x7FFFFFFF; why −1 not read). The engine's `Occupied` refuses that cast: a question for the user,
+  the cast that lands is T5d2b's.
+- **Built** (E24 M6 T5d2a, *provisional*, the agent's choices): `h3_map_view::casts` `TOWN_PORTAL`
+  (9) and `CastBox`'s four boxes `Tired` (126), `NoTown` (125), `OnLand` (136), `Occupied` (124),
+  free, none naming the hero, their keys `map.cast.tired`, `map.cast.no-town`, `map.cast.on-land`
+  and `map.cast.occupied` (GENRLTXT, no other key held these records); `refused` maps Town
+  Portal's `SpellReject::NoPoints`, `NoTown`, `InBoat` and `Occupied` to them at every mastery
+  (Dimension Door's `NoPoints` left to T5e). The timeline plays them through `cast_told` as §6.23's
+  boxes (nothing else refuses spell 9 with a `told`; without one still `Unplayable::Spell`, T5d2b's
+  landing), `Start::cast_boxes` and `paint::cast_boxes` unchanged. One change outside the boxes:
+  `Loop::cast_open` takes the hero's points memory holds (`Loop::spend`: the recording's `points`)
+  before the lift's lists redraw; a full `drawn` showed no other sequence moved. The harness's
+  `told` (`told_record`) read the four records unchanged.

@@ -7712,6 +7712,10 @@ impl Loop {
         } else if self.live || self.next_cast >= self.casts.len() {
             return self.screen(Unplayable::Command(panels::id::CAST), Notice::Book);
         }
+        // The hero's points memory holds (a recording's `points`, E24 M6 T5d2a: written after the
+        // live part was read), which the lists' redraw shows under the book (`cast-portal-tired`'s
+        // movement bar at the book's close).
+        self.spend(t);
         if !self.lifted {
             self.lift(t, true);
         }
