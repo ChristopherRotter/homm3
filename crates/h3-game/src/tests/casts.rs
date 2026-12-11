@@ -4,9 +4,10 @@
 //! adventure's effect, and the events. Batch E15's rows as sources: E15-4 (Cursed Ground and the
 //! anti-magic garrison refuse free), E15-5 (Magic Plains casts at Expert), E15-11 (a re-cast).
 //! Since E08 T143a Summon Boat and Scuttle Boat (ADV-SPL-003, ADV-SPL-004): their chance drawn
-//! from the caster's player's stream, a charged failure told as `CastFailed`, a refusal drawing
-//! nothing. Since E08 T143b Dimension Door (ADV-SPL-007 to ADV-SPL-009): the hero relocated for
-//! its movement and spell points, a wrong target refused free or, under `ADV-QUIRK-55`, charged.
+//! from the caster's player's stream, a failure told as `CastFailed` (charged, but no boat to
+//! bring: MCL-Q216), a refusal drawing nothing. Since E08 T143b Dimension Door (ADV-SPL-007 to
+//! ADV-SPL-009): the hero relocated for its movement and spell points, a wrong target refused free
+//! or, under `ADV-QUIRK-55`, charged.
 
 use h3_adventure::{
     AdventureEvent, AdventureEventKind, AdventureSpell, AdventureSpellDef, BoatSetup, CastError,
@@ -197,15 +198,26 @@ fn sea_game(rules: &GameRuleset, seed: u64) -> GameState {
 
 /// [`sea_game`] with `objects` on the map.
 fn sea_game_with(rules: &GameRuleset, seed: u64, objects: Vec<ObjectSetup>) -> GameState {
+    let boat = BoatSetup {
+        tile: Pos::new(3, 0, 0),
+        kind: 0,
+    };
+    sea_game_of(rules, seed, objects, vec![boat])
+}
+
+/// [`sea_game`]'s map with `objects` and `boats`.
+fn sea_game_of(
+    rules: &GameRuleset,
+    seed: u64,
+    objects: Vec<ObjectSetup>,
+    boats: Vec<BoatSetup>,
+) -> GameState {
     let mut setup = setup();
     setup.map.objects = objects;
     for (x, y) in [(1, 0), (1, 1), (0, 1), (3, 0)] {
         setup.map.tiles[y * 4 + x].terrain = TerrainId::from_raw(2);
     }
-    setup.map.boats = vec![BoatSetup {
-        tile: Pos::new(3, 0, 0),
-        kind: 0,
-    }];
+    setup.map.boats = boats;
     let spells = ["t:summon", "t:scuttle"].map(|k| spell(rules, k));
     setup.heroes[0].details.spells = Some(spells.to_vec());
     let mut state = GameState::new(rules, &setup, seed).unwrap();
@@ -318,6 +330,57 @@ fn summon_boat_draws_its_chance_from_the_caster_s_stream_and_a_failure_is_charge
             seen_by: blue,
         }))
     );
+}
+
+/// Summon Boat with no boat to bring (MCL-Q216): its draw first, from the caster's stream; a
+/// failed draw charged (GENRLTXT 337), a passed one with no boat at None free (GENRLTXT 336: the
+/// original's `summon_boat_cast` returns at 0x41CD24 with no `hero_spend_mana`), no `HeroChanged`
+/// after its `CastFailed`, the points kept.
+// covers: GAM-SPL-001, ADV-SPL-003
+#[test]
+fn summon_boat_with_no_boat_to_bring_is_free_after_its_draw() {
+    let rules = cast_rules();
+    let mut state = sea_game_of(&rules, 7, vec![], vec![]);
+    let spell = spell(&rules, "t:summon");
+    let (mut passed, mut failed) = (false, false);
+    while !(passed && failed) {
+        let mut probe = state.stream(RED);
+        let fails = probe.range_inclusive(1, 100) > 50;
+        let points = mana(&state);
+        let reason = if fails {
+            CastFailure::Chance
+        } else {
+            CastFailure::NoBoat
+        };
+        let mut expected = vec![
+            GameEvent::SpellCast {
+                player: RED,
+                hero: HERO,
+                spell,
+                mastery: 0,
+                cost: 8,
+            },
+            GameEvent::CastFailed {
+                player: RED,
+                hero: HERO,
+                spell,
+                reason,
+            },
+        ];
+        if fails {
+            expected.push(GameEvent::HeroChanged {
+                player: RED,
+                hero: HERO,
+                change: HeroChange::SetSpellPoints(points - 8),
+            });
+        }
+        let events = play(&mut state, &rules, RED, cast(&rules, "t:summon", None)).unwrap();
+        assert_eq!(events, expected);
+        assert_eq!(state.stream(RED), probe, "the draw made first");
+        assert_eq!(mana(&state), if fails { points - 8 } else { points });
+        assert!(state.adventure().boat(0).is_none(), "no boat made at None");
+        (passed, failed) = (passed || !fails, failed || fails);
+    }
 }
 
 /// Summon Boat at Expert (a chance of 100, no failure possible) still draws one value from the

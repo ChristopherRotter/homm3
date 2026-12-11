@@ -658,6 +658,15 @@ fn a_live_parts_casts_read() {
         spent = -1
         mana = 0
         boats = []
+        told = -1
+
+        [[cast]]
+        at = 1200
+        spell = 0
+        spent = -1
+        mana = 30
+        boats = []
+        told = 336
     "#
     .parse()
     .unwrap();
@@ -685,6 +694,7 @@ fn a_live_parts_casts_read() {
                         to: boat(8, 0),
                     },
                 ],
+                told: None,
             },
             Cast {
                 at: 900,
@@ -692,6 +702,16 @@ fn a_live_parts_casts_read() {
                 spent: None,
                 mana: 0,
                 boats: Vec::new(),
+                told: None,
+            },
+            // E24 M6 T5d1: the box's GENRLTXT record.
+            Cast {
+                at: 1200,
+                spell: 0,
+                spent: None,
+                mana: 30,
+                boats: Vec::new(),
+                told: Some(336),
             },
         ]
     );
@@ -714,6 +734,9 @@ fn a_live_parts_casts_read() {
         ("0, 1, 2]]", "0, 1, 2, 0]]"),
         ("boats = [[14, 8, 0, 9, 11, 0, 1, 2]]", "boats = 1"),
         ("boats = [[14, 8, 0, 9, 11, 0, 1, 2]]", ""),
+        ("mana = 3", "mana = 3\ntold = -2"),
+        ("mana = 3", "mana = 3\ntold = 70000"),
+        ("mana = 3", "mana = 3\ntold = \"336\""),
     ] {
         let text = good.replace(from, to);
         let bad: toml::Value = text.parse::<toml::Table>().unwrap().into();

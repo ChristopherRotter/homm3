@@ -1222,13 +1222,15 @@ pub enum GameEvent {
         spell: SpellId,
         /// The mastery it was cast at on the hero's ground (0 to 3).
         mastery: u8,
-        /// The spell points it cost (`h3_heroes::map_spell_cost`).
+        /// The spell points it costs (`h3_heroes::map_spell_cost`): spent, but by a
+        /// [`h3_adventure::CastFailure::NoBoat`] (MCL-Q216, free: no `HeroChanged` follows).
         cost: u16,
     },
-    /// An accepted cast on the adventure map failed, its spell points spent (GAM-SPL-001,
-    /// ADV-SPL-003, ADV-SPL-004; E08 T143a, increment 15's design note §14, §16): a charged
-    /// failure, told after its [`Self::SpellCast`] and before the points' `HeroChanged` (the
-    /// original's GENRLTXT 336 to 338). Seen by the caster's owner.
+    /// An accepted cast on the adventure map failed (GAM-SPL-001, ADV-SPL-003, ADV-SPL-004; E08
+    /// T143a, increment 15's design note §14, §16), told after its [`Self::SpellCast`]: a charged
+    /// failure, its spell points spent, before the points' `HeroChanged` (the original's GENRLTXT
+    /// 337, 338), but Summon Boat's `NoBoat`, free after its draw (GENRLTXT 336, MCL-Q216: no
+    /// `HeroChanged` follows). Seen by the caster's owner.
     CastFailed {
         /// The caster's owner.
         player: PlayerId,
