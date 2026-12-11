@@ -1,16 +1,20 @@
 //! A quest's question as the game opens and settles it (E12 T15a; ADR-0017 points 6 and 10, E12
 //! decision 52): a resources mission's amounts are its price, checked before it opens (unpaid, the
 //! visit's text and no refusal) and paid at its acceptance, before the completion. Since E12 T15b
-//! a Quest Guard's too, whose completion takes it off the map (ADV-QST-007).
+//! a Quest Guard's too, whose completion takes it off the map (ADV-QST-007). Since E12 T20 the
+//! property over random visits of both (E12's increment 2 design note §34, criterion 6).
 
 use alloc::boxed::Box;
 
 use h3_adventure::{
-    AdventureEvent, AdventureEventKind, Holds, Mission, OfferKind, QuestSetup, QuestText,
-    RewardRecord, Viewers,
+    AdventureCommand, AdventureEvent, AdventureEventKind, Holds, Mission, ObjectSetup, OfferKind,
+    QuestSetup, QuestText, RewardRecord, Viewers,
 };
+use proptest::prelude::*;
 
-use super::decisions::{ACCEPT, DECLINE, GOLD, RED, after_steps, move_hero, play, revisit};
+use super::decisions::{
+    ACCEPT, BLUE, CLOSE, DECLINE, GOLD, RED, after_steps, move_hero, play, revisit,
+};
 use super::rewards::{AT, HERO, game, gold, reward_at};
 use super::*;
 
@@ -183,4 +187,219 @@ fn a_quest_guard_s_price_is_paid_then_it_leaves_the_map_and_its_tile_is_open() {
     // Its tile is open: the hero steps onto it.
     play(&mut state, &rules, RED, move_hero(0, &[AT])).unwrap();
     assert_eq!(state.adventure().hero(HERO).unwrap().pos, AT);
+}
+
+/// The property's Quest Guard, below the Seer's Hut at [`AT`]: beside blue's hero at (2, 2).
+const GUARD: Pos = Pos::new(1, 2, 0);
+
+/// A mission each hero meets or not (the heroes' level, red's nine Imps, the treasuries' 2 000
+/// gold, a player): the property's strategy below.
+fn mission() -> impl Strategy<Value = Mission> {
+    prop_oneof![
+        Just(Mission::Level(1)),
+        prop_oneof![Just(500u32), Just(3000)]
+            .prop_map(|gold| Mission::Resources(vec![(GOLD, gold)])),
+        (1u32..=9).prop_map(|count| Mission::Creatures(vec![(IMP, count)])),
+        prop_oneof![Just(RED), Just(BLUE)].prop_map(Mission::Player),
+    ]
+}
+
+/// A Seer's reward of one part: none, 100 gold or three Imps (no experience: no level-up).
+fn reward() -> impl Strategy<Value = Option<RewardRecord>> {
+    prop_oneof![
+        Just(None),
+        Just(Some(RewardRecord {
+            resources: vec![(GOLD, 100)],
+            ..RewardRecord::default()
+        })),
+        Just(Some(RewardRecord {
+            creatures: vec![ArmyStack {
+                slot: 0,
+                creature: IMP,
+                count: 3,
+            }],
+            ..RewardRecord::default()
+        })),
+    ]
+}
+
+/// The game of [`setup`] with a Seer's Hut at [`AT`] (object 0) and a Quest Guard at [`GUARD`]
+/// (object 1) holding these quests.
+fn quests_game(rules: &GameRuleset, hut: QuestSetup, guard: QuestSetup) -> GameState {
+    let mut setup = setup();
+    setup.map.objects = vec![
+        reward_at(rules, "t:seer", Holds::Quest(Box::new(hut))),
+        ObjectSetup {
+            anchor: GUARD,
+            ..reward_at(rules, "t:quest_guard", Holds::Quest(Box::new(guard)))
+        },
+    ];
+    GameState::new(rules, &setup, 7).unwrap()
+}
+
+/// The tile one step from `from` in direction `d` (0 to 7), if on the 4 × 4 map.
+fn step(from: Pos, d: u8) -> Option<Pos> {
+    let (dx, dy) = [
+        (1, 0),
+        (1, 1),
+        (0, 1),
+        (-1, 1),
+        (-1, 0),
+        (-1, -1),
+        (0, -1),
+        (1, -1),
+    ][usize::from(d)];
+    let x = u16::try_from(i32::from(from.x) + dx)
+        .ok()
+        .filter(|&x| x < 4)?;
+    let y = u16::try_from(i32::from(from.y) + dy)
+        .ok()
+        .filter(|&y| y < 4)?;
+    Some(Pos::new(x, y, 0))
+}
+
+/// The quest objects' completions and removals among `events`: (anchor, hero, viewers).
+fn completions(events: &[GameEvent]) -> (Vec<(Pos, HeroId, Viewers)>, Vec<Pos>) {
+    let (mut done, mut gone) = (Vec::new(), Vec::new());
+    for event in events {
+        if let GameEvent::Adventure(AdventureEvent { kind, seen_by }) = event {
+            match kind {
+                AdventureEventKind::QuestCompleted { hero, anchor, .. } => {
+                    done.push((*anchor, *hero, *seen_by));
+                }
+                AdventureEventKind::ObjectRemoved { anchor, .. } => gone.push(*anchor),
+                _ => {}
+            }
+        }
+    }
+    (done, gone)
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(256))]
+
+    /// E12's increment 2 (design note §34, criterion 6; the audit, T20): random visits of a Seer's
+    /// Hut and a Quest Guard by two players' heroes over a few days, with random missions, a
+    /// random reward and deadlines, their questions accepted or declined. A quest is completed at
+    /// most once, by an accepted question of the player whose hero met it, told to that player
+    /// alone, its price paid once with it (ADV-QST-003, -004) and its held flag never back; the
+    /// guard leaves the map once, with its completion (ADV-QST-007). Every other command takes
+    /// nothing: a visit that completes nothing (no quest, the deadline passed, a failing check, a
+    /// question opened) and a declined question leave the quests' flags, the heroes, their armies
+    /// and the treasuries as they were, but the visitor's own visited bit (ADV-QST-004, -006). No
+    /// command empties an army (A-68, `ADV-QUIRK-77`). The driver never steps onto the other
+    /// hero (no battle); a rejected command changes nothing (`play`).
+    // covers: ADV-QST-003, ADV-QST-004, ADV-QST-006, ADV-QST-007
+    #[test]
+    fn random_visits_complete_each_quest_once_and_take_nothing_else(
+        missions in (mission(), mission()),
+        reward in reward(),
+        deadlines in (proptest::option::of(1u32..4), proptest::option::of(1u32..4)),
+        steps in proptest::collection::vec(0u8..14, 0..120),
+    ) {
+        let rules = rules();
+        let price = |mission: &Mission| match mission {
+            Mission::Resources(amounts) => amounts[0].1,
+            _ => 0,
+        };
+        let prices = [price(&missions.0), price(&missions.1)];
+        let reward_gold = reward
+            .as_ref()
+            .and_then(|r| r.resources.first())
+            .map_or(0, |&(_, gold)| gold);
+        let hut = QuestSetup { mission: missions.0, deadline: deadlines.0, reward };
+        let guard = QuestSetup { mission: missions.1, deadline: deadlines.1, reward: None };
+        let mut state = quests_game(&rules, hut, guard);
+        let anchors = [AT, GUARD];
+        let mut completed = [0u8; 2];
+        for kind in steps {
+            let Some(player) = [RED, BLUE].into_iter().find(|&p| state.is_acting(p)) else {
+                break;
+            };
+            let Some(hero) = state.adventure().heroes().iter().find(|h| h.owner == player) else {
+                break;
+            };
+            let (id, pos) = (hero.id, hero.pos);
+            let command = match kind {
+                0..=7 => match step(pos, kind) {
+                    // Never onto the other hero: no battle in this property.
+                    Some(to) if state.adventure().heroes().iter().all(|h| h.pos != to) => {
+                        let path = vec![to];
+                        GameCommand::Adventure(AdventureCommand::MoveHero { hero: id, path })
+                    }
+                    _ => continue,
+                },
+                8 => GameCommand::Adventure(AdventureCommand::Revisit { hero: id }),
+                9 | 10 => ACCEPT,
+                11 => DECLINE,
+                12 => CLOSE,
+                _ => GameCommand::EndTurn,
+            };
+            let before = state.clone();
+            let Ok(events) = play(&mut state, &rules, player, command.clone()) else {
+                continue;
+            };
+            let (done, gone) = completions(&events);
+            let paid: u32 = events
+                .iter()
+                .map(|e| match e {
+                    GameEvent::ResourcePaid { player: p, resource, amount } => {
+                        prop_assert_eq!((*p, *resource), (player, GOLD));
+                        Ok(*amount)
+                    }
+                    _ => Ok(0),
+                })
+                .sum::<Result<u32, TestCaseError>>()?;
+            let mut expected_paid = 0;
+            for (index, anchor) in anchors.into_iter().enumerate() {
+                let (was, now) = (
+                    before.adventure().quest(index).unwrap(),
+                    state.adventure().quest(index).unwrap(),
+                );
+                let here: Vec<_> = done.iter().filter(|(at, ..)| *at == anchor).collect();
+                prop_assert!(here.len() <= 1, "{:?}", events);
+                prop_assert_eq!(was.held && !now.held, !here.is_empty(), "{:?}", events);
+                prop_assert!(!now.held || was.held, "a quest held again");
+                // Only the actor's own bit may be set, and no bit is cleared.
+                prop_assert_eq!(now.visited & was.visited, was.visited);
+                prop_assert_eq!((now.visited ^ was.visited) & !(1u8 << player.raw()), 0);
+                if let Some((_, by, seen_by)) = here.first() {
+                    completed[index] += 1;
+                    prop_assert_eq!(&command, &ACCEPT);
+                    prop_assert_eq!(*seen_by, Viewers::NONE.with(player));
+                    prop_assert_eq!(state.adventure().hero(*by).map(|h| h.owner), Some(player));
+                    expected_paid += prices[index];
+                }
+                prop_assert!(completed[index] <= 1);
+            }
+            // The guard leaves the map with its completion alone, once.
+            prop_assert_eq!(gone.contains(&GUARD), done.iter().any(|(at, ..)| *at == GUARD));
+            prop_assert_eq!(state.adventure().is_removed(1), completed[1] == 1);
+            prop_assert_eq!(paid, expected_paid);
+            // A-68: no army emptied.
+            for on_map in state.adventure().heroes() {
+                prop_assert!(on_map.army.iter().any(|s| s.count > 0), "{:?}", on_map);
+            }
+            if command == GameCommand::EndTurn {
+                continue;
+            }
+            // The treasuries: only a completion's price and a hut's gold move the actor's.
+            let hut_done = done.iter().any(|(at, ..)| *at == AT);
+            for p in [RED, BLUE] {
+                let gold = |state: &GameState| i64::from(state.treasury(p).unwrap()[0]);
+                let gained = if p == player && hut_done { reward_gold } else { 0 };
+                let spent = if p == player { paid } else { 0 };
+                let expected = gold(&before) - i64::from(spent) + i64::from(gained);
+                prop_assert_eq!(gold(&state), expected);
+            }
+            if done.is_empty() && command != CLOSE {
+                // Nothing taken: the heroes and their armies as they were.
+                prop_assert_eq!(state.heroes(), before.heroes());
+                let heroes = |state: &GameState| -> Vec<_> {
+                    state.adventure().heroes().iter().map(|h| h.army.clone()).collect()
+                };
+                prop_assert_eq!(heroes(&state), heroes(&before));
+            }
+        }
+    }
 }

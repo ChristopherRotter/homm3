@@ -2249,6 +2249,26 @@ id = "map.cast.failed"
 args = { hero = "text" }
 original = [{ at = "GENRLTXT:337", printf = ["hero"] }]
 
+# Town Portal's refusals below Advanced (E24 M6 T5d2a, design-m6 §6.24; `hero_relocate_spell`
+# 0x41D360, each an OK box with no picture, none naming the hero): too few movement points for the
+# mastery (126), no town of the hero owner's team (125), in a boat (136), the nearest town of the
+# team visited by a hero (124).
+[[key]]
+id = "map.cast.tired"
+original = [{ at = "GENRLTXT:126" }]
+
+[[key]]
+id = "map.cast.no-town"
+original = [{ at = "GENRLTXT:125" }]
+
+[[key]]
+id = "map.cast.on-land"
+original = [{ at = "GENRLTXT:136" }]
+
+[[key]]
+id = "map.cast.occupied"
+original = [{ at = "GENRLTXT:124" }]
+
 [[key]]
 id = "map.turn.month"
 args = { name = "text" }

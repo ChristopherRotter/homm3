@@ -121,7 +121,8 @@
 //! profiles), the status window built again and the map's redraw due since the book opened. Since
 //! E24 M6 T5d1 (design-m6 §6.23) the casts without a target's other cases: the ground's refusals'
 //! and Fly's and Summon Boat's boxes (`crate::casts::CastBox`, a failed draw's cost spent at its
-//! close), Fly's and Water Walk's cast or nothing in the click's millisecond. *Not built:* the
+//! close), Fly's and Water Walk's cast or nothing in the click's millisecond; since T5d2a
+//! (design-m6 §6.24) Town Portal's four refusals below Advanced, boxes too. *Not built:* the
 //! book's own screens and inputs, the casts with a target, the wait for the spell's sound with
 //! sound on (the original's ends the cast after it), the cast in the window (live: the button does
 //! nothing; play's book since E24 M6 T5c2).
@@ -3812,6 +3813,16 @@ impl Loop {
         // A computer's attack on a hot seat's human (E24 M5 T6c): its boxes, its wait.
         if self.defend_on(t) {
             return Ok(());
+        }
+        // A message the host's session kept there (E24 M8 T5b2c3c, design-m8 §8.28; MCL-Q104
+        // (b)): the box closed with its cancel, as a timed-out one (`dialog_end_on_time_expired`:
+        // its +0x58), the turn going on after it.
+        if self.drawn.waiting
+            && let Some(boxed) = &self.boxed
+            && self.host.as_ref().is_some_and(|h| h.kept.contains(&t))
+        {
+            let id = clock::timed_out(&boxed.open);
+            return self.close_box(t, id);
         }
         // On another player's turn that takes the input (E24 M8 T5b2c1, *provisional*: the
         // original keeps the network's messages aside while something else runs, design-m8
@@ -7711,6 +7722,10 @@ impl Loop {
         } else if self.live || self.next_cast >= self.casts.len() {
             return self.screen(Unplayable::Command(panels::id::CAST), Notice::Book);
         }
+        // The hero's points memory holds (a recording's `points`, E24 M6 T5d2a: written after the
+        // live part was read), which the lists' redraw shows under the book (`cast-portal-tired`'s
+        // movement bar at the book's close).
+        self.spend(t);
         if !self.lifted {
             self.lift(t, true);
         }
@@ -7749,8 +7764,9 @@ impl Loop {
 
     /// The spell the book answered cast (`adventure_cast_open` 0x41C3C4 on; E24 M6 T5d1,
     /// design-m6 §6.23, *provisional*: the recording's facts, the engine's from T5f): a box
-    /// shown ([`Loop::cast_told`]: the ground's refusals, Fly's and Summon Boat's), else Summon
-    /// Boat's boat ([`Loop::summon`]), Fly's and Water Walk's level ([`Loop::cast_level`]).
+    /// shown ([`Loop::cast_told`]: the ground's refusals, Fly's and Summon Boat's, since T5d2a
+    /// Town Portal's, design-m6 §6.24), else Summon Boat's boat ([`Loop::summon`]), Fly's and
+    /// Water Walk's level ([`Loop::cast_level`]).
     fn cast(&mut self, t: u32, cast: Cast) -> Result<(), Unplayable> {
         if let Some(record) = cast.told {
             return self.cast_told(t, cast, record);

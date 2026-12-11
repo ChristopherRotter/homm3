@@ -98,7 +98,8 @@ which part: the adventure and town lanes' inboxes, as point 14 says, or the ai l
 |---|---|
 | T6a | AI-STUB-40 and AI-STUB-36: the attacker's split reads a siege's visitor after the garrison's merge (`AdventureState::merged_visitor`, TWN-SIE-002); the visit's two heroes' artifact exchange above Easy where the engine admits it (TWN-ROW-006, CPU-TWN-026) |
 | T6b | AI-STUB-19 and AI-STUB-34: the buildings a hero visits once valued at the visit (`towns.rs::visit_of`, the switch 0x52B355) and bought (0x5256E7; §5.5 #31's slip both ways); the upgrades of the hero's stacks (0x52555C to 0x5256A2, `TownCommand::Upgrade`) |
-| T6c | AI-STUB-22: the Castle Gate and Town Portal in the computer's search (`h3_adventure::search`, modes 3 and 4, `cross-lane`) and the walk's nodes (0x4303C3, 0x4304DD); §5.5 #58's fixed side; the search's bench and its hash check |
+| T6c1 | AI-STUB-22's search (AI-Q78: T6c cut by layer): the Castle Gate from mode 3 and mode 4's Town Portal in `h3_adventure::search` (`cross-lane`), the callers' asks defaulting to none; the search's tests, its bench and the hash of every search of the workload unchanged |
+| T6c2 | AI-STUB-22 lifted: the computer's answers (a town's gate, the purse, the portal), the walk's nodes (0x4303C3: the missing gates bought, `TownCommand::CastleGate`; 0x4304DD: the cast), §5.5 #58's fixed side, the policy's version, the bench and the sweep |
 | T6d | The world's design: each of §5.2's reads checked against the projection and given its replacement (the projection's fact, a plain guess, or nothing); what the player sees keeps its ids and indices; the world's seed from what the player may know; who builds which part; ADR-0030 point 14 amended if its shape moves; the checkpoint |
 | T6e | The world built (cut at T6d) |
 | T6f | `choose_fair`: the port on the world; the property (two games with one projection, one command); the hosts' choice of variant (the env, the server, the sweep) |
@@ -114,6 +115,11 @@ which part: the adventure and town lanes' inboxes, as point 14 says, or the ai l
   value's building a hero visits once behind its mark (`towns::once_worth`, CPU-TWN-004), the
   visit's upgrades (CPU-TWN-027) and its purchase of that building or the University for its worth
   (CPU-TWN-028; §5.5 #31 both ways); `POLICY_VERSION` 26, memory v20 (`E31-log.md` T6b).
+- **T6c1** (2026-12-11, AI-Q78: T6c cut by layer): the search's town travel, `cross-lane`:
+  `pathfinder_castle_gate` 0x56A850 from mode 3 (CPU-PTH-008) and `pathfinder_town_portal`
+  0x56B050 in mode 4 (CPU-PTH-009) ported in `h3_adventure::search::gate`, by the caller's new
+  asks (`SearchAsks::castle_gate`, `gate_purse`, `SearchJumps::portal`), which the computer does
+  not give yet; every search of the workload unchanged (`E31-log.md` T6c1).
 
 ## Increment 7 (cut at T1b; confirmed at the checkpoint, AI-Q31)
 

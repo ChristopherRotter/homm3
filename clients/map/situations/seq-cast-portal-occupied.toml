@@ -1,0 +1,20 @@
+# Town Portal with the nearest town occupied (E24 M6 T5d2a; clients/map/sequences.toml
+# `cast-portal-occupied`; design-m6 §6.24): `seq-cast-portal`'s hero, Red's nearest town (its
+# entrance (14, 15): dx² + dy² 34 from the hero) visited by Red's second hero (a Ranger, walked in
+# by the staging; the town's buildings chosen, a Fort alone: no Mage Guild), a farther town of
+# Red's free (its entrance (10, 26): 197): GENRLTXT 124, free, no fallback to the next town. The
+# caster chosen back after the walk.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [9, 12], class = 17, spells = [9] },
+    { at = [14, 18], class = 2, walk = [[14, 15]] },
+    { at = [32, 32], owner = 1 },
+]
+towns = [
+    { at = [16, 15], faction = 0, owner = 0, buildings = "fort", bits = [3] },
+    { at = [12, 26], faction = 0, owner = 0, buildings = "fort" },
+]
+select = { hero = [9, 12] }
+view = [0, 4, 0]
+hidden = [[20, 20, 35, 35]]

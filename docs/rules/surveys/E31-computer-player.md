@@ -1705,7 +1705,8 @@ each such step with 100 points or more left (§1.10). The jumps:
   (not only its owner's) and Inferno; in mode 4 the gate's cost covered by the owner's resources up
   to twice (else never), a missing gate needing `town_can_buy` and one of those (its value,
   `ai_resources_value`, off the key); to every other own Inferno town without a visitor, its key
-  lowered too when it lacks the gate (the count tested, not spent); priced 0 points (the walk takes
+  lowered too when it lacks the gate (the count tested, not spent; one lacking it that cannot be
+  bought, or with no count left, is passed: E31 T6c1's reading); priced 0 points (the walk takes
   100).
 - **Teleporters** (the start on a monolith or Subterranean Gate: the 0x200 copy, +0x1A plus 50):
   the exits are copies of the entrance's node at a price of 0, +0x1A plus 100 per exit beyond the

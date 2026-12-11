@@ -396,6 +396,47 @@ fn another_s_turn_keeps_four_buttons_disabled_and_scrolls_as_the_viewer_s_own() 
 }
 
 #[test]
+fn a_message_the_host_kept_closes_the_viewer_s_box_on_another_s_turn() {
+    // E24 M8 T5b2c3c (design-m8 §8.28; MCL-Q104 (b)): the kingdom overview's notice open on
+    // another's turn holds it; the host's session kept a message at 6: the box closes there with
+    // its cancel (an OK box's OK), the turn going on. One kept before the box opened closes
+    // nothing.
+    let mut noticed = waiting_start();
+    let host = noticed.host.as_mut().unwrap();
+    host.notices = vec![(Notice::Kingdom, laid(Notice::Kingdom.key(), Style::Ok))];
+    host.kept = vec![2, 6];
+    let mut l = waiting(&noticed);
+    l.run(3, &[Action::Click(item(&l, panels::id::KINGDOM))])
+        .unwrap();
+    l.run(4, &[]).unwrap();
+    l.run(5, &[]).unwrap();
+    assert!(l.boxed.is_some() && l.drawn.message.is_some());
+    l.run(6, &[]).unwrap();
+    assert!(l.boxed.is_none() && l.drawn.message.is_none() && l.ai.is_some());
+    // Through the replay, as play tells it once the box shows: run again from before it.
+    let mut noticed = noticed.clone();
+    noticed.host.as_mut().unwrap().kept.clear();
+    let mut r = crate::replay::Replay::new(rules(Bugs::Fixed), &noticed, BTreeMap::new()).unwrap();
+    r.give(1, Action::Key(Hotkey::EndTurn));
+    r.give(2, Action::KeyUp(Hotkey::EndTurn));
+    let l = waiting(&noticed);
+    r.give(3, Action::Click(item(&l, panels::id::KINGDOM)));
+    assert!(r.at(10).unwrap().drawn.message.is_some());
+    r.keep(10);
+    assert!(r.at(10).unwrap().drawn.message.is_none());
+    // Told after the start, as play tells it: known from then on.
+    let mut l = waiting(&waiting_start());
+    l.keep(4);
+    assert_eq!(l.host.as_ref().map(|h| h.kept.clone()), Some(vec![4]));
+    // Without a host nothing is kept.
+    let mut bare = waiting_start();
+    bare.host = None;
+    let mut l = Loop::start(rules(Bugs::Fixed), &bare).unwrap();
+    l.keep(4);
+    assert!(l.host.is_none());
+}
+
+#[test]
 fn a_dialog_over_another_s_turn_holds_it_and_its_next_turn_ends_the_waiting() {
     let start = waiting_start();
     let mut l = waiting(&start);
