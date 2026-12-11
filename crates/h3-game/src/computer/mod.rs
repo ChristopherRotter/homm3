@@ -165,11 +165,15 @@ fn slips(rules: &GameRuleset) -> bool {
 /// siege's visitor's army after the garrison's merge (CPU-ANS-012, TWN-SIE-002, AI-STUB-40
 /// lifted), and above Easy a visit of an own town with a garrison hero exchanges the two heroes'
 /// artifacts both ways where the engine admits it (CPU-TWN-026, TWN-ROW-006, AI-STUB-36 lifted);
-/// v26 (E09 T89b2, the town lane's, `cross-lane`): with AI-QUIRK-1 the trades plan at the
-/// original computer's own lot and gain and the merchants' purchases at its own price, as a
-/// town's window now gives them (CPU-TRD-004, CPU-TWN-023; TWN-MKT-006, `TWN-QUIRK-38`); without
-/// it as before.
-pub const POLICY_VERSION: u32 = 26;
+/// v26 (T6b): a town's visit value counts its building a hero visits once to a hero without its
+/// mark (CPU-TWN-004, AI-STUB-19 lifted), and a visit of an own town with points left upgrades
+/// the hero's stacks (CPU-TWN-027) and buys that building or the Magic University for its worth
+/// (CPU-TWN-028; without AI-QUIRK-1 the University with its gold test, survey §5.5 #31),
+/// AI-STUB-34 lifted; v27 (E09 T89b2, the town lane's, `cross-lane`): with AI-QUIRK-1 the trades
+/// plan at the original computer's own lot and gain and the merchants' purchases at its own
+/// price, as a town's window now gives them (CPU-TRD-004, CPU-TWN-023; TWN-MKT-006,
+/// `TWN-QUIRK-38`); without it as before.
+pub const POLICY_VERSION: u32 = 27;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream

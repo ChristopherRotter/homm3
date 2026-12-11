@@ -174,7 +174,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   (E31 T5b, `visit/hold.rs`, CPU-TWN-024) is decided in `turn::visit` before the errand starts:
   an errand's `Ctx` has no points overlay, so a routine that must set or read a hero's points
   decides it there. Its fixture `visit::tests::holding` (red a computer: the build drops a capture
-  goal of a human's team; a test checks `state.victory()` first).
+  goal of a human's team; a test checks `state.victory()` first). Since E31 T6b the visit buys the
+  record's building a hero visits once, else its University (by role): the fixture's `t:town` has
+  a free University (map slot 22), bought where it is missing and worth above 0 (`t:wits` is worth
+  0 to the fixture's hero, the core's third skill `t:dark` 104); the visit's dwelling built first
+  marks the town (a test of a later purchase runs on Easy, where a computer-only team builds none),
+  and an experience building's build opens a level-up the test's `drive` does not answer.
 - **The arrangement and the merchants** (E31 T3f, `computer/equip.rs`, the visit's `merchants` and
   `stock`, CPU-ART-012, -013, CPU-TWN-022, -023): the original puts artifacts on and off to value
   them; the port values a copy of the hero's details (`Valued::with` and a caster record per copy:

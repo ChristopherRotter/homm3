@@ -384,7 +384,10 @@ fn a_visit_ends_at_once_for_a_hero_off_the_map_and_has_one_encoding_per_stage() 
         Stage::Buy(purchase(After::Smith(1))),
         Stage::Buy(purchase(After::Book)),
         Stage::Buy(purchase(After::Stock)),
+        Stage::Buy(purchase(After::Merchants)),
         Stage::Book,
+        Stage::Upgrades(17),
+        Stage::Bonus,
         Stage::Merchants,
         Stage::Stock,
         Stage::Received,
@@ -412,7 +415,7 @@ fn a_visit_ends_at_once_for_a_hero_off_the_map_and_has_one_encoding_per_stage() 
     // A stage's tag past the last, a building past a record's most.
     let mut bytes = Vec::new();
     Visit::new(HERO, T1, (true, false)).encode(&mut bytes);
-    bytes[6] = 25;
+    bytes[6] = 27;
     assert_eq!(Visit::decode(&mut Reader(&bytes)), None);
     let mut machine = Vec::new();
     Visit {
@@ -1060,4 +1063,233 @@ fn above_easy_the_visitor_and_the_garrison_hero_exchange_artifacts_where_the_eng
         assert!(!commands.contains(&given.command()), "{commands:?}");
         assert_eq!(worn_by(&state, visitor)[2], Some(20));
     }
+}
+
+/// [`upgrade`]'s next upgrade of red's hero at T0 from position `at` on `state`.
+fn next_upgrade(state: &GameState, rules: &GameRuleset, at: u8) -> Option<(u8, Step)> {
+    let mut record = even();
+    let ctx = Ctx {
+        state,
+        rules,
+        player: RED,
+        record: &mut record,
+        kept: &[],
+    };
+    upgrade(&ctx, (HERO, T0), state.towns().get(T0).unwrap(), at)
+}
+
+// covers: CPU-TWN-027
+#[test]
+fn the_upgrades_take_the_levels_then_the_slots_each_stack_whole_while_the_treasury_covers_it() {
+    let rules = rules();
+    // The gogs have no upgrade, the elf is one; each imp is 10 gold short of an elf.
+    let army = [(0, GOG, 3), (2, IMP, 5), (4, IMP, 10), (6, ELF, 1)];
+    let at = |gold, slots: &[u8], army: Stacks<'_>| {
+        game(&rules, (gold, 0, 1), (slots, army, &[]), |_| {})
+    };
+    // The imps' upgraded dwelling (37) standing, 150 gold: slot 2's 5 (50), then slot 4's 10.
+    let mut state = at(150, &[0, 30, 37], &army);
+    assert_eq!(
+        next_upgrade(&state, &rules, 0),
+        Some((3, Step::Upgrade(T0, 2, ELF)))
+    );
+    run(&mut state, &rules, Step::Upgrade(T0, 2, ELF).command());
+    assert_eq!(
+        next_upgrade(&state, &rules, 3),
+        Some((5, Step::Upgrade(T0, 4, ELF)))
+    );
+    run(&mut state, &rules, Step::Upgrade(T0, 4, ELF).command());
+    assert_eq!(next_upgrade(&state, &rules, 5), None);
+    let hero = state.adventure().hero(HERO).unwrap();
+    let upgraded = [(0, GOG, 3), (2, ELF, 5), (4, ELF, 10), (6, ELF, 1)];
+    assert_eq!(hero.army, stacks(&upgraded));
+    // 149 gold: slot 2's, then not slot 4's 100 of the 99 left; past slot 2 none.
+    let mut state = at(149, &[0, 30, 37], &army);
+    assert_eq!(
+        next_upgrade(&state, &rules, 0),
+        Some((3, Step::Upgrade(T0, 2, ELF)))
+    );
+    run(&mut state, &rules, Step::Upgrade(T0, 2, ELF).command());
+    assert_eq!(next_upgrade(&state, &rules, 3), None);
+    // Without the upgraded dwelling none; a hero off the map none.
+    assert_eq!(next_upgrade(&at(150, &[0, 30], &army), &rules, 0), None);
+    let mut gone = at(150, &[0, 30, 37], &army);
+    let ctx_none = {
+        let mut record = even();
+        let ctx = Ctx {
+            state: &mut gone,
+            rules: &rules,
+            player: RED,
+            record: &mut record,
+            kept: &[],
+        };
+        let record_town = ctx.state.towns().get(T0).unwrap();
+        upgrade(&ctx, (HeroId::new(9), T0), record_town, 0)
+    };
+    assert_eq!(ctx_none, None);
+    // A visit with points upgrades after the book, without none.
+    let mut state = at(9_000, &[0, 22, 30, 37], &[(0, GOG, 3), (2, IMP, 5)]);
+    let commands = visit(&mut state, &rules, &mut even(), true);
+    let upgrades = |commands: &[GameCommand]| {
+        commands
+            .iter()
+            .filter(|c| matches!(c, GameCommand::Town(TownCommand::Upgrade { .. })))
+            .count()
+    };
+    assert_eq!(upgrades(&commands), 1, "{commands:?}");
+    let book = commands.iter().position(|c| *c == Step::Book(T0).command());
+    let first = commands
+        .iter()
+        .position(|c| matches!(c, GameCommand::Town(TownCommand::Upgrade { .. })));
+    assert!(book < first);
+    let hero = state.adventure().hero(HERO).unwrap();
+    assert!(
+        hero.army.iter().all(|s| s.creature != IMP),
+        "{:?}",
+        hero.army
+    );
+    let mut state = at(9_000, &[0, 22, 30, 37], &[(0, GOG, 3), (2, IMP, 5)]);
+    assert_eq!(upgrades(&visit(&mut state, &rules, &mut even(), false)), 0);
+}
+
+/// The map slot of the building a hero visits once [`once_rules`] adds.
+const ONCE_SLOT: u8 = 40;
+
+/// The fixture's rules with a building of `roles` for 1 000 gold added to `t:town` at map slot
+/// [`ONCE_SLOT`] (none for no role), the University costing `university` gold (none for 0) and
+/// offering the core's third skill (`t:dark`), `more` made to the core after.
+fn once_rules(
+    roles: BuildingRoles,
+    university: u32,
+    more: impl FnOnce(&mut ContentPack),
+) -> GameRuleset {
+    rules_and(|core, towns| {
+        // `t:dark`, the core's third skill (the original's Logistics by its id): worth 104 to the
+        // hero, the fixture's `t:wits` 0.
+        towns.params.as_mut().unwrap().university_skills = vec![key("t:dark")];
+        let record = &mut towns.towns[0];
+        if university > 0 {
+            record.buildings[16].cost = vec![(key("t:gold"), university)];
+        }
+        if roles != BuildingRoles::default() {
+            record.buildings.push(BuildingDef {
+                key: "once".into(),
+                name: "Once".into(),
+                slot: Some(ONCE_SLOT),
+                original_id: None,
+                supersedes: vec![],
+                forbidden_with: None,
+                auto_with: vec![],
+                requires: vec![],
+                cost: vec![(key("t:gold"), 1000)],
+                roles,
+                war_machine: None,
+            });
+        }
+        more(core);
+    })
+}
+
+/// The building of `rules`' `t:town` at map slot [`ONCE_SLOT`].
+fn once_of(rules: &GameRuleset) -> BuildingId {
+    let record = &rules.towns().towns()[0];
+    let at = record
+        .buildings
+        .iter()
+        .position(|b| b.slot == Some(ONCE_SLOT))
+        .unwrap();
+    b(at)
+}
+
+/// The even record with red's hero's experience weight `experience` (f32 bits) and Knowledge gain
+/// `knowledge`.
+fn valued(experience: u32, knowledge: i32) -> Record {
+    let values = crate::computer::start::HeroValues {
+        experience,
+        spells: spells::SpellGains {
+            knowledge,
+            ..spells::SpellGains::default()
+        },
+    };
+    Record {
+        heroes: vec![(HERO, values)],
+        ..even()
+    }
+}
+
+// covers: CPU-TWN-028
+#[test]
+fn a_visit_buys_the_building_a_hero_visits_once_for_its_worth_above_the_weighed_cost() {
+    let primary = |skill| BuildingRoles {
+        visit_primary: Some(h3_towns::VisitPrimary { skill, amount: 1 }),
+        ..BuildingRoles::default()
+    };
+    let rules = once_rules(primary(h3_heroes::PrimarySkill::Knowledge), 0, |_| {});
+    let once = once_of(&rules);
+    let bought = |knowledge, moves, mark: bool| {
+        let parts = (&[0, 22][..], &[(0, GOG, 1)][..], &[][..]);
+        let mut state = game(&rules, (9_000, 0, 0), parts, |_| {});
+        if mark {
+            run(&mut state, &rules, Step::Build(T0, smith(&rules)).command());
+        }
+        let commands = visit(&mut state, &rules, &mut valued(0, knowledge), moves);
+        builds(&commands, once)
+    };
+    // On Easy (no dwelling built first, which would mark the town): a Knowledge gain of 1 001
+    // above the 1 000 gold's 1 000; not of 1 000, without points, in a town built in today.
+    assert!(bought(1001, true, false));
+    assert!(!bought(1000, true, false));
+    assert!(!bought(1001, false, false));
+    assert!(!bought(1001, true, true));
+    // An Attack or a Defense point (a level's experience, 1 000 on level 1) at the experience
+    // weight: 1.0 makes 1 000, not above; the next f32 is.
+    let one = 1.0_f32.to_bits();
+    let (attack, defense) = (
+        primary(h3_heroes::PrimarySkill::Attack),
+        primary(h3_heroes::PrimarySkill::Defense),
+    );
+    for roles in [attack, defense] {
+        let rules = once_rules(roles, 0, |_| {});
+        let once = once_of(&rules);
+        let next = h3_heroes::next_level_experience(
+            game(&rules, (0, 0, 1), (&[], &[(0, GOG, 1)], &[]), |_| {})
+                .hero(HERO)
+                .unwrap(),
+            rules.core(),
+        );
+        assert_eq!(next, 1000);
+        for (weight, expected) in [(one, false), (one + 1, true)] {
+            let parts = (&[0, 22][..], &[(0, GOG, 1)][..], &[][..]);
+            let mut state = game(&rules, (9_000, 0, 0), parts, |_| {});
+            let commands = visit(&mut state, &rules, &mut valued(weight, 0), true);
+            assert_eq!(builds(&commands, once), expected);
+        }
+    }
+}
+
+// covers: CPU-TWN-028
+#[test]
+fn the_university_is_bought_without_its_gold_test_with_ai_quirk_1_and_with_it_without() {
+    // No building a hero visits once: the University (1 000 gold) for its value above 0, as read
+    // whatever gold it leaves; without the flag only when the gold left holds a skill's 2 000. On
+    // Easy (no dwelling built first, which would mark the town) in a town with its first guild
+    // level (no second for a weak caster).
+    let as_read = once_rules(BuildingRoles::default(), 1000, |_| {});
+    let fixed = once_rules(
+        BuildingRoles::default(),
+        1000,
+        crate::computer::tests::without_slips,
+    );
+    let university = b(16);
+    let bought = |rules: &GameRuleset, gold| {
+        let parts = (&[0][..], &[(0, GOG, 1)][..], &[][..]);
+        let mut state = game(rules, (gold, 0, 0), parts, |_| {});
+        let commands = visit(&mut state, rules, &mut even(), true);
+        builds(&commands, university)
+    };
+    // The book's 500 first: 3 499 gold leave 1 999 after the University's 1 000.
+    assert!(bought(&as_read, 3_499));
+    assert!(!bought(&fixed, 3_499));
+    assert!(bought(&fixed, 3_500));
+    assert!(bought(&as_read, 3_500));
 }

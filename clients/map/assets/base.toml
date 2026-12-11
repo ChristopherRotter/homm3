@@ -230,7 +230,9 @@ deadline = 15000
 # player's crest 10, the frame the colour; the luck's 11 to 13 and the morale's 14 to 16, frames 4,
 # 3, 2; the experience 17 frame 4, the primary skills 31 to 34 frame type - 31 and the spell points
 # 35 frame 5; a secondary skill 20, the frame the subtype; a creature 21, the frame the creature +
-# 2; type 36, frame 6), the names as the recordings' boxes give them; the Learning Stone's
+# 2; type 36, frame 6; since E24 M7 T6c3 a town's building 22 + the faction, the hall's DEF
+# town_hall_icon_defs 0x67F578 gives, the frame the building), the names as the recordings' boxes
+# give them; the Learning Stone's
 # experience (visit_learning_stone 0x4A6330: 1000 times the hero's Learning, *provisional*: no
 # hero's skills known). Part B: a pile's kind 6 asked for 5000 ms (status_resource_set 0x416060);
 # an object taken (visit_resource_pile 0x4A4BE0, artifact_pickup_remove 0x49E170): the rectangle
@@ -254,6 +256,10 @@ skills = "pskill.def"
 secondary = "secsk82.def"
 creatures = "twcrport.def"
 gold = "resource.def"
+halls = [
+    "hallcstl.def", "hallramp.def", "halltowr.def", "hallinfr.def", "hallnecr.def",
+    "halldung.def", "hallstrn.def", "hallfort.def", "hallelem.def",
+]
 experience = 1000
 found_ms = 5000
 dissolve = [192, 160, 224, 224]

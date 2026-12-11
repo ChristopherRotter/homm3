@@ -144,6 +144,12 @@ pub struct Covered {
     /// box and the wait, `covered_view_new_week` 0x4CA9A4 to 0x4CA9D0, recorded reaching the
     /// screen): the kingdom's slots, not empty.
     pub lists: bool,
+    /// What the boxes over a hand-over's cover after its wait showed of the lists drawn there
+    /// again (E24 M7 T6c3, design-m7 §7.47: `covered_view_new_week` 0x4CA9A4 to 0x4CA9D0 draws
+    /// both lists after the wait but shows nothing; a box's place and shadow, shown as it opens and
+    /// closes, show what lies under them): the rectangle (left, top, right, bottom, the last two
+    /// exclusive) holding every box's so far, each slot of the lists meeting it the kingdom's.
+    pub shown: Option<[i32; 4]>,
 }
 
 /// A spell cast on the map through the spell book (E24 M4 T2d3, design §5.8, *provisional*): a

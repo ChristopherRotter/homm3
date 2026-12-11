@@ -462,6 +462,7 @@ fn covered(quests: bool, resources: Option<[i32; 7]>, started: bool) -> crate::l
         resources,
         started,
         lists: false,
+        shown: None,
     }
 }
 
@@ -521,4 +522,39 @@ fn a_hot_seat_s_cover_blanks_the_resource_bar_but_its_date() {
     let shown = resource_bar(&layout, &l, &texts, Bugs::Original);
     assert_eq!(shown.texts.len(), 8);
     assert_eq!(shown.texts[&(id::AMOUNTS + 6)], "<7>");
+}
+
+#[test]
+fn the_lists_a_box_over_the_cover_showed() {
+    // E24 M7 T6c3 (design-m7 §7.47): the lists drawn after the cover's wait show only where a
+    // box's place and shadow showed them: the list items alone, as the kingdom's slots; none
+    // before a box, nor once the lists are drawn over the cover whole.
+    let layout = layout();
+    let mut l = live(one_hero(), vec![]);
+    l.covered = Some(covered(true, None, true));
+    assert!(shown_lists(&layout, &lists(), &l).is_none());
+    let rect = [16, 44, 792, 564];
+    l.covered = Some(crate::live::Covered {
+        shown: Some(rect),
+        ..covered(true, None, true)
+    });
+    let (at, dialog, shown) = shown_lists(&layout, &lists(), &l).unwrap();
+    assert_eq!(at, rect);
+    assert_eq!(dialog.items.len(), 4 * 5);
+    assert!(dialog.shadow.is_none());
+    assert!(shown.pictures.contains_key(&id::PORTRAITS));
+    assert!(!shown.pictures.contains_key(&(id::PORTRAITS + 1)));
+    l.covered = Some(crate::live::Covered {
+        lists: true,
+        shown: Some(rect),
+        ..covered(true, None, true)
+    });
+    assert!(shown_lists(&layout, &lists(), &l).is_none());
+    // A hero whose portrait the tables lack: none.
+    l.covered = Some(crate::live::Covered {
+        shown: Some(rect),
+        ..covered(true, None, true)
+    });
+    l.kingdom.heroes[0].portrait = u8::MAX;
+    assert!(shown_lists(&layout, &lists(), &l).is_none());
 }
