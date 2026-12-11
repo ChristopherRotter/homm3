@@ -2257,6 +2257,28 @@ pub(crate) fn window(
                 ended_turn = Some(ended);
             }
         }
+        // A message the session kept while a box the viewer opened shows on another player's turn
+        // (E24 M8 T5b2c3c, design-m8 §8.28; MCL-Q104 (b)): the box closed there with its cancel,
+        // kept for the headless check as the host's other facts; the message then played as the
+        // host tells it below (the others' walks first, step by step). Asked only while a box
+        // shows that no kept message closed yet: a battle's message stays kept until it is played.
+        let last_kept = start.host.as_ref().and_then(|h| h.kept.last().copied());
+        if waits
+            && ended_turn.is_none()
+            && shown.as_ref().is_some_and(|f| {
+                f.change.drawn.message.is_some() && last_kept.is_none_or(|k| k <= f.change.t)
+            })
+            && let Some(s) = session.as_deref_mut()
+            && let Some(kept) = s.kept(host_ms(win))?
+        {
+            let t = clock
+                .ms(win.ticks_ns())
+                .max(shown.as_ref().map_or(0, |f| f.change.t).saturating_add(1));
+            lines.push(format!("{t} ms: {}: the box closes", kept.told()));
+            hosted(&mut start).kept.push(t);
+            replay.keep(t);
+            renew = true;
+        }
         // Waiting through the others' turns (E24 M8 T5b1): the host asked at each pass, what it
         // told since grafted on; the viewer's next turn the last of it.
         if waits
@@ -2421,6 +2443,8 @@ pub(crate) fn window(
                 };
                 let stop = stop_ns.map(|s| started.saturating_add(s));
                 let run = dialogs::host(&mut *win, dialog.as_mut(), map, mouse, stop, &mut serve)?;
+                // Its close by a message the session kept (E24 M8 T5b2c3c) told.
+                lines.extend(dialog.report().into_iter().map(|l| format!("{t} ms: {l}")));
                 drop(dialog);
                 lines.push(format!(
                     "{t} ms: the host's {} hosted, {} frames shown, {}",

@@ -1047,29 +1047,50 @@ fn humans<H: GameHost>(hot: &Seats<H>, player: PlayerId) -> Vec<bool> {
 
 /// The message `player`'s view in `hot` keeps while it waits through another player's turn (E24
 /// M8 T5b2c3c, design-m8 §8.28; MCL-Q104 (b)), `shown` the turns it showed and `humans` the
-/// players human as it last waited: the game's end, a battle of the viewer's, the viewer's next
-/// turn (as [`window::Session::waited`] finds it), the player in turn handed over since, in that
-/// order; none.
+/// players human as it last waited ([`kept_of`]).
 fn kept_in<H: GameHost>(
     hot: &Seats<H>,
     player: PlayerId,
     shown: u32,
     humans: &[bool],
 ) -> Option<KeptMessage> {
-    if hot.result().is_some() {
+    let turn = hot.turn();
+    kept_of(
+        player,
+        (
+            hot.result().is_some(),
+            hot.fighters().contains(&Some(player)),
+        ),
+        (
+            turn,
+            hot.seat(player).map_or(0, hot_seat::Seat::turns) > shown,
+        ),
+        (humans, &self::humans(hot, player)),
+    )
+}
+
+/// The message the view of `player` keeps (E24 M8 T5b2c3c): the game `over`; a battle it
+/// `fights`; its next turn (the player in `turn` and its seat's turns' starts past those it
+/// showed, as [`window::Session::waited`] finds it); the player in turn human `before` and not
+/// `now` (handed over: the drop of the player in turn); in that order; none.
+fn kept_of(
+    player: PlayerId,
+    (over, fights): (bool, bool),
+    (turn, next): (Option<PlayerId>, bool),
+    (before, now): (&[bool], &[bool]),
+) -> Option<KeptMessage> {
+    if over {
         return Some(KeptMessage::End);
     }
-    if hot.fighters().contains(&Some(player)) {
+    if fights {
         return Some(KeptMessage::Battle);
     }
-    let turn = hot.turn();
-    if turn == Some(player) && hot.seat(player).map_or(0, hot_seat::Seat::turns) > shown {
+    if turn == Some(player) && next {
         return Some(KeptMessage::Turn);
     }
-    let now = self::humans(hot, player);
     let dropped = turn
         .map(PlayerId::index)
-        .is_some_and(|i| humans.get(i) == Some(&true) && now.get(i) == Some(&false));
+        .is_some_and(|i| before.get(i) == Some(&true) && now.get(i) == Some(&false));
     dropped.then_some(KeptMessage::Drop)
 }
 
@@ -2596,6 +2617,158 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn the_kept_messages_in_their_order() {
+        // E24 M8 T5b2c3c (design-m8 §8.28): the game's end, a battle of the viewer's, its next
+        // turn, the player in turn handed over since the view last waited; none else.
+        let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
+        let (both, red_out) = ([true, true], [false, true]);
+        let plain =
+            |turn, next, now: &[bool]| kept_of(blue, (false, false), (turn, next), (&both, now));
+        let all = (Some(blue), true);
+        assert_eq!(
+            kept_of(blue, (true, true), all, (&both, &red_out)),
+            Some(KeptMessage::End)
+        );
+        assert_eq!(
+            kept_of(blue, (false, true), all, (&both, &red_out)),
+            Some(KeptMessage::Battle)
+        );
+        assert_eq!(plain(Some(blue), true, &red_out), Some(KeptMessage::Turn));
+        assert_eq!(plain(Some(red), false, &red_out), Some(KeptMessage::Drop));
+        // Its turn shown already, Red human still, or a computer in turn from before: nothing.
+        assert_eq!(plain(Some(blue), false, &both), None);
+        assert_eq!(plain(Some(red), false, &both), None);
+        let computer = kept_of(
+            blue,
+            (false, false),
+            (Some(red), false),
+            (&red_out, &red_out),
+        );
+        assert_eq!(computer, None);
+        // A player in turn out of the view, or none in turn: nothing.
+        assert_eq!(plain(Some(PlayerId::new(5)), false, &red_out), None);
+        assert_eq!(plain(None, false, &red_out), None);
+        assert_eq!(KeptMessage::Drop.told(), "the player in turn handed over");
+        assert_eq!(KeptMessage::End.told(), "the game ended");
+        assert_eq!(KeptMessage::Battle.told(), "a battle of the viewer's");
+    }
+
+    /// A host's dialog that stays open (E24 M8 T5b2c3c).
+    struct Stays;
+
+    impl Dialog for Stays {
+        fn input(&mut self, _input: &Input, _now: u64) {}
+        fn changed(&self) -> bool {
+            false
+        }
+        fn draw(&mut self, _screen: &mut h3_render::screen::Screen) -> Result<(), String> {
+            Ok(())
+        }
+        fn closed(&self) -> Option<Closed> {
+            None
+        }
+    }
+
+    /// The host's dialogs, its system options staying open.
+    #[derive(Default)]
+    struct Staying(Settings);
+
+    impl Dialogs for Staying {
+        fn settings(&self) -> Settings {
+            self.0
+        }
+        fn system_options(
+            &mut self,
+            _colour: u8,
+            _now: u64,
+        ) -> Result<Box<dyn Dialog + '_>, String> {
+            Ok(Box::new(Stays))
+        }
+        fn save(
+            &mut self,
+            _game: &Game,
+            _colour: u8,
+            _now: u64,
+        ) -> Result<Box<dyn Dialog + '_>, String> {
+            Ok(Box::new(Stays))
+        }
+    }
+
+    #[test]
+    fn a_message_kept_on_another_s_turn_closes_the_host_s_dialog() {
+        // E24 M8 T5b2c3c (design-m8 §8.28; MCL-Q104 (b)): Blue's view waits through Red's turn
+        // with its system options open, the session read on at each pass; Red's End Turn: Blue's
+        // turn kept, the dialog closed with its cancel (Return) and told. Asking changed nothing:
+        // the view's next turn comes as before, and nothing is kept on its own turn.
+        use crate::remote::tests::{rules as host_rules, seated_pair};
+        use crate::window::Session as _;
+        let (mut red_seat, blue) = seated_pair("kept");
+        let mut online = blue.seated();
+        let rules = host_rules();
+        let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
+        assert!(view_due(&mut online, blue).unwrap().is_none());
+        let map = PathBuf::from("game 1");
+        let mut kept = Kept::default();
+        let mut host = Staying::default();
+        let told = online.seat(blue).unwrap().told();
+        let humans = humans(&online, blue);
+        assert_eq!(humans, vec![true, true]);
+        let mut viewed = Viewed {
+            shown: online.seat(blue).unwrap().turns(),
+            hot: &mut online,
+            game: None,
+            dialogs: Some(&mut host),
+            map: &map,
+            rules: &rules,
+            player: blue,
+            colour: 1,
+            from: None,
+            left: None,
+            ran_out: None,
+            read: false,
+            seated: None,
+            limit: None,
+            kept: &mut kept,
+            waits: true,
+            told,
+            humans,
+        };
+        assert_eq!(viewed.kept(0).unwrap(), None);
+        {
+            let mut dialog = viewed.system_options(10).unwrap();
+            dialog.input(&Input::Typed('a'), 10);
+            dialog.tick(10);
+            assert_eq!(dialog.closed(), None);
+            assert!(!dialog.waits() && !dialog.changed() && !dialog.types() && !dialog.boxed());
+            assert!(!dialog.hides_cursor() && !dialog.busy() && dialog.sounds().is_empty());
+            assert_eq!((dialog.artifact(), dialog.cursor_frame()), (None, None));
+            assert_eq!(dialog.music(), None);
+            assert!(dialog.report().is_empty());
+            assert_eq!(red_seat.play(red, GameCommand::EndTurn {}), Ok(None));
+            for _ in 0..500 {
+                dialog.tick(20);
+                if dialog.closed().is_some() {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            assert_eq!(dialog.closed(), Some(Closed::Return));
+            assert_eq!(
+                dialog.report(),
+                vec!["the host's dialog closed: the viewer's turn came".to_owned()]
+            );
+            dialog.tick(30);
+            assert!(dialog.report().is_empty());
+        }
+        assert_eq!(viewed.kept(40).unwrap(), Some(KeptMessage::Turn));
+        assert_eq!(viewed.waited(50).unwrap(), Ended::Again);
+        assert_eq!(viewed.kept(60).unwrap(), None);
+        let mut dialog = viewed.system_options(70).unwrap();
+        dialog.tick(70);
+        assert_eq!(dialog.closed(), None);
+    }
+
+    #[test]
     fn a_seat_joined_in_another_s_turn_opens_its_view_at_once() {
         use crate::remote::tests::{rules as host_rules, seated_pair};
         use crate::window::Session as _;
@@ -2875,6 +3048,42 @@ pub(crate) mod tests {
                 .any(|l| l == "the spell book closed on spell 8, not cast"),
             "{lines:?}"
         );
+        drop(book);
+        // On another player's turn (E24 M8 T5b2c3c, design-m8 §8.28): the screen with its book
+        // open; the view's next turn kept (here the hot seat's: Red's day 2 after both End Turns,
+        // the view waiting as a server's would): the next pass closes both with their cancel,
+        // told, the book's memory kept.
+        assert_eq!(viewed.end_turn(0).unwrap(), Ended::Left);
+        let blue_ended = viewed.hot.play(PlayerId::new(1), GameCommand::EndTurn {});
+        assert!(matches!(blue_ended, Ok(None)));
+        let waiting = Fixed {
+            waiting: true,
+            ..fixed
+        };
+        let mut screen = HeroScreen::open(&viewed, waiting, hero).unwrap();
+        for down in [true, false] {
+            let at = spell_book;
+            screen.input(
+                &mut viewed,
+                &Input::Event(Event::Click { down, at }, None),
+                0,
+            );
+        }
+        assert!(screen.book().is_some());
+        screen.tick(&mut viewed, 0);
+        assert!(!screen.closed());
+        viewed.waits = true;
+        screen.tick(&mut viewed, 0);
+        assert!(screen.closed());
+        let lines = screen.report();
+        assert_eq!(
+            lines.last().map(String::as_str),
+            Some("the hero screen closed: the viewer's turn came"),
+            "{lines:?}"
+        );
+        assert!(viewed.book_memory().is_some());
+        screen.tick(&mut viewed, 0);
+        assert!(screen.report().is_empty());
     }
 
     #[test]
