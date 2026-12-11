@@ -4,6 +4,17 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Completed tasks (the "Tasks" text as it stood on 2026-10-24)
 
+*(Moved 2026-12-11, E12 T21: done whole, `adventure/e12-t21`, docs only; the user's checkpoint ADV-Q75, E12 decisions 59 to 66; the record `docs/epics/E12-log.md`; T22 and T23 next.)* **E12 T21 — increment 3's design note and drafts** (the information objects and the four spells;
+as T5 and T12). **Scope:** the design note (`E12-design.md`, Part F, from §36) for the Eye of the
+Magi (27), the Hut of the Magi (37), the Cover of Darkness (15) and Visions, Disguise, View Earth
+and View Air (survey §2, rules `ADV-INF-001` to `-013` proposed; decisions 15 to 21; batch
+MOB-1's rows 3 to 5 and A-72 as played at T10, survey §6.2 "At T10"); decision 18's open point
+(the other three popups' shape); decision 20's town part `visions_*` (`cross-lane` or the town
+lane's, settled at the checkpoint); `ADV-STUB-19`, `AI-STUB-10`, `AI-STUB-20`'s Hut and
+`TWN-STUB-13` lifted, 15, 27 and 37 typed last (`ADV-STUB-24` closed); the ADR drafts
+(`adr-drafts/`), the cut into tasks and the user's checkpoint (ADV-Q75). **Status:** ready; docs
+only.
+
 *(Moved 2026-12-10, E12 T19: done, `adventure/e12-t19`; the record `docs/epics/E12-log.md`; T20 queued.)* **E12 T19 — the import** (design note §28; decisions 12, 47; the epic's task list has its full
 scope). **Scope:** classes 83 and 215 typed (map import **v39**: the town lane's E09 T87 took
 v38), the bodies, the bans, the refusals (decision 47), `ADV-QUIRK-79`, `-80`; ADV-QST-010,

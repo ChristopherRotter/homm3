@@ -4,18 +4,19 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests) closed by T20 (`E12-archive.md`; decisions 45 to 58). **Increment 3** (the information objects and the four spells): T21 below. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
+**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests) closed by T20 (`E12-archive.md`; decisions 45 to 58). **Increment 3** (the information objects and the four spells) refined by T21 (ADV-Q75, decisions 59 to 66; `E12-design.md` §36 to §53): T22 and T23 below, T24 to T35 in the epic's list. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
-**E12 T21 — increment 3's design note and drafts** (the information objects and the four spells;
-as T5 and T12). **Scope:** the design note (`E12-design.md`, Part F, from §36) for the Eye of the
-Magi (27), the Hut of the Magi (37), the Cover of Darkness (15) and Visions, Disguise, View Earth
-and View Air (survey §2, rules `ADV-INF-001` to `-013` proposed; decisions 15 to 21; batch
-MOB-1's rows 3 to 5 and A-72 as played at T10, survey §6.2 "At T10"); decision 18's open point
-(the other three popups' shape); decision 20's town part `visions_*` (`cross-lane` or the town
-lane's, settled at the checkpoint); `ADV-STUB-19`, `AI-STUB-10`, `AI-STUB-20`'s Hut and
-`TWN-STUB-13` lifted, 15, 27 and 37 typed last (`ADV-STUB-24` closed); the ADR drafts
-(`adr-drafts/`), the cut into tasks and the user's checkpoint (ADV-Q75). **Status:** ready; docs
-only.
+**E12 T22 — the drafts applied** (`shared/e12-t22`; decisions 59 to 66). **Scope:** the three
+accepted drafts (`adr-drafts/0015-`, `0016-`, `0017-e12-increment-3.md`) into ADR-0015 point 4,
+ADR-0016 points 3 to 6 and ADR-0017 points 2, 8 (the env's ten casts) and 10, each with its
+revision line, the drafts then deleted; `docs/03-domain.md`'s terms (the three objects, the four
+spells, quick view, world view); `docs/06-security.md`'s lines (design note §50). Docs only. **Depends on:** nothing. **Status:** ready.
+
+**E12 T23 — the two quirk flags** (`shared/e12-t23`, `cross-lane`, as T13b; design note §49).
+**Scope:** `QuirkFlag(90)` (`ADV-QUIRK-82`) and `(91)` (`ADV-QUIRK-83`), on in `faithful`, off in
+`strict-fixed`; the profiles; the core re-hash (v55 kept); every lane's goldens' `ruleset_hash`,
+the bots' records, the server's record pin (`homm3-rerecord-replays`); the two ledger rows (the
+rules with T31, T33). **Depends on:** nothing (§51's round 1). **Status:** after T22.
 
 ## Inbox
 
