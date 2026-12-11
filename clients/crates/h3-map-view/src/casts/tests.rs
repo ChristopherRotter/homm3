@@ -1,7 +1,7 @@
 use super::*;
+use alloc::string::ToString;
 use alloc::vec;
 use alloc::vec::Vec;
-use alloc::string::ToString;
 use h3_ui::text::pack::Pack;
 
 /// Dimension Door (the original's spell 8): its `NoPoints` is T5e's, not a box of the book's
