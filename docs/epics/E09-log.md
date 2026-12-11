@@ -10559,3 +10559,10 @@ replay format moved; no golden touched. **Docs:** TWN-VEW-008 (`town.toml`), the
 "As built at T90a"; the inboxes: `map-client-sub2`'s (read it in, MCL-Q300 and -Q303 built), the
 server lane's (v139 for review).
 
+**Checks:** the scoped verify with the original data: every step passes but `check-lane` (by
+design; `check-lane --cross-lane` passes) and coverage, whose first run found `owner_and_record`'s
+second `?` unreached (folded into one `zip`); left only `setup.rs:968` (a custom hero's catapult,
+untouched here, reached by tests outside the town scope: CI's full coverage green on `master`
+c4da3de). Bench inside its gates (no hot path touched). Outside the scope: `h3-protocol`'s 280
+tests and clippy of `h3-protocol` and `h3-server` pass; the clients match `GameAnswer` with
+fallbacks only (their build left to CI: the sandbox lacked SDL's build dependencies at the time).
