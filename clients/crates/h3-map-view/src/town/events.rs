@@ -30,6 +30,7 @@ use h3_towns::{MAX_CREATURE_LEVELS, TownEvent, TownFaction};
 use h3_ui::text::{Args, Catalogue};
 
 use super::growth::FACTION_KEYS;
+use super::visit::{self, Visited};
 use crate::engine::Creatures;
 use crate::finds::{CREATURE, Told};
 
@@ -85,6 +86,32 @@ pub fn message(text: &str, change: [i32; 7]) -> Told {
     }
 }
 
+/// One box a turn start's town events show (E24 M7 T6c3b): its text and pictures, the resources
+/// it adds as it opens, and whose box it is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EventBox {
+    /// Its text and pictures.
+    pub told: Told,
+    /// The resources it adds as it opens (a message box's change made; none for the others).
+    pub resources: [i32; 7],
+    /// A building's visit's box (`town_visit_buildings` 0x5BD8E0's `message_box` 0x4F6570, its
+    /// text at x 20 in the original's profile: [`visit::told`]); else the events' own
+    /// (`message_box_pictures` 0x4F7690, the text centred at x 25).
+    pub visit: bool,
+}
+
+impl EventBox {
+    /// The events' own box `told` adding `resources`.
+    #[must_use]
+    pub const fn own(told: Told, resources: [i32; 7]) -> Self {
+        Self {
+            told,
+            resources,
+            visit: false,
+        }
+    }
+}
+
 /// One box's buildings, `built` in id order with each one's visits' boxes before it: the boxes
 /// of the buildings of a town of `faction` named `town` (a building's name `name`: the hall's,
 /// `super::hall::name`), each box after the visits' boxes of its buildings.
@@ -94,23 +121,28 @@ pub fn buildings(
     built: &[(u8, Vec<Told>)],
     name: &dyn Fn(u8) -> String,
     texts: &Catalogue,
-) -> Vec<Told> {
+) -> Vec<EventBox> {
     let mut out = Vec::new();
     for chunk in built.chunks(PER_BOX) {
         for (_, visits) in chunk {
-            out.extend(visits.iter().cloned());
+            out.extend(visits.iter().map(|told| EventBox {
+                told: told.clone(),
+                resources: [0; 7],
+                visit: true,
+            }));
         }
         let names: Vec<String> = chunk.iter().map(|&(b, _)| name(b)).collect();
         let args = Args::new()
             .text("town", town)
             .text("buildings", &listed(&names, texts));
-        out.push(Told {
+        let told = Told {
             text: texts.text(KEYS[0], &args),
             pictures: chunk
                 .iter()
                 .map(|&(b, _)| (BUILDING + u32::from(faction), i32::from(b)))
                 .collect(),
-        });
+        };
+        out.push(EventBox::own(told, [0; 7]));
     }
     out
 }
@@ -170,8 +202,8 @@ pub struct EventTowns {
 
 /// Who sees a turn start's boxes and when: the colour, its date's day (from 1), its towns' owner
 /// by map object, the town's name by its place among the map's towns, a building's visits' boxes
-/// by the town's object and the building's original id (the garrison hero's, then the visitor's;
-/// `town_build_effects` with the visit).
+/// by the town's object and those one hero takes from it ([`visit::of_building`]: the garrison
+/// hero's, then the visitor's; `town_build_effects` with the visit).
 #[allow(missing_debug_implementations)] // its closures
 pub struct Start<'f> {
     /// The player's colour.
@@ -182,8 +214,10 @@ pub struct Start<'f> {
     pub owner: &'f dyn Fn(usize) -> Option<u8>,
     /// A town's name by its place among the map's towns.
     pub name: &'f dyn Fn(usize) -> String,
-    /// A building's visits' boxes by its town's object and its original id.
-    pub visits: &'f dyn Fn(usize, u8) -> Vec<Told>,
+    /// The boxes the town's heroes take from a building just built (E24 M7 T6c3b), by its town's
+    /// object and those one hero takes from it ([`visit::of_building`]): each hero's in turn, the
+    /// garrison hero's first.
+    pub visits: &'f dyn Fn(usize, &[Visited]) -> Vec<Visited>,
 }
 
 impl EventTowns {
@@ -216,8 +250,9 @@ impl EventTowns {
     /// The boxes `start`'s human sees after the map's timed events (`town_timed_events`
     /// 0x4CDA10, the module's documentation): for each town it owns in the map's order, each of
     /// its events due that day for the colour and humans, in order, its message box with the
-    /// change it made to `held` (which it changes), its buildings' boxes and its creatures' box,
-    /// each with the resources it adds as it opens; the towns' buildings built.
+    /// change it made to `held` (which it changes), its buildings' boxes (each after its visits'
+    /// boxes) and its creatures' box, each with the resources it adds as it opens; the towns'
+    /// buildings built.
     pub fn fire(
         &mut self,
         rules: &GameRuleset,
@@ -225,7 +260,7 @@ impl EventTowns {
         start: &Start<'_>,
         held: &mut [i32; 7],
         texts: &Catalogue,
-    ) -> Vec<(Told, [i32; 7])> {
+    ) -> Vec<EventBox> {
         let part = rules.towns();
         let mut out = Vec::new();
         let owned = (self.towns.iter_mut())
@@ -249,7 +284,7 @@ impl EventTowns {
                     *have = have.saturating_add(made);
                 }
                 let text = h3_ui::text::decode_1252(event.message.as_bytes());
-                out.push((message(&text, change), change));
+                out.push(EventBox::own(message(&text, change), change));
                 let mut built = Vec::new();
                 for id in set.iter() {
                     if town.engine.built().contains(id) {
@@ -258,19 +293,23 @@ impl EventTowns {
                     let engine = &town.engine;
                     let after = h3_towns::built_with(engine, part, id).unwrap_or(engine.built());
                     town.engine = h3_towns::Town::new(engine.faction(), after, engine.forbidden());
-                    let original = record.building(id).and_then(|b| b.original_id);
-                    built.extend(original.map(|o| (o, (start.visits)(town.object, o))));
+                    let original = record
+                        .building(id)
+                        .and_then(|b| Some((b.original_id?, visit::of_building(&b.roles))));
+                    built.extend(original.map(|(o, one)| {
+                        let taken = (start.visits)(town.object, &one);
+                        (o, (taken.into_iter()).map(|v| visit::told(v, texts)).collect())
+                    }));
                 }
                 let hall = |b: u8| super::hall::name(town.faction, b, texts);
-                let boxes = buildings((&name, town.faction), &built, &hall, texts);
-                out.extend(boxes.into_iter().map(|told| (told, [0; 7])));
+                out.extend(buildings((&name, town.faction), &built, &hall, texts));
                 let added = added((&town.engine, record), (rules, numbers), &engine.creatures);
                 let named = |creature: u16, count: u16| {
                     let args = Args::new().count(if count == 1 { 1 } else { 2 });
                     texts.text(&format!("creature.{creature}"), &args)
                 };
                 if let Some(told) = creatures(&name, &added, &named, texts) {
-                    out.push((told, [0; 7]));
+                    out.push(EventBox::own(told, [0; 7]));
                 }
             }
         }

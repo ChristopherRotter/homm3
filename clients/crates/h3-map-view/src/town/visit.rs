@@ -19,6 +19,10 @@ use alloc::vec::Vec;
 use h3_adventure::ObjectKind;
 use h3_game::GameRuleset;
 use h3_protocol::wire::game::{AdventureEvent, GameEvent, HeroChange};
+use h3_towns::BuildingRoles;
+use h3_ui::text::{Args, Catalogue};
+
+use crate::finds::Told;
 
 /// The string catalogue's keys of the visit's boxes (`clients/text/keys.toml`), in
 /// [`Visited::key`]'s order.
@@ -77,6 +81,42 @@ impl Visited {
     }
 }
 
+/// The boxes one hero takes from a building of `roles` just built (E24 M7 T6c3b, design-m7 §7.48:
+/// `town_build_effects` with the visit, `town_visit_buildings` 0x5BD8E0's branches for it; the
+/// Stables' recorded, `turn-town-visit`), in the function's order: the Mana Vortex's, the
+/// Stables', the building visited once's (*provisional*: the hero's marks and spell points are the
+/// caller's to weigh; the Academy's experience its record's, the hero's Learning not applied).
+#[must_use]
+pub fn of_building(roles: &BuildingRoles) -> Vec<Visited> {
+    let mut out = Vec::new();
+    if roles.mana_vortex {
+        out.push(Visited::Vortex);
+    }
+    if roles.stables {
+        out.push(Visited::Stables);
+    }
+    if let Some(primary) = roles.visit_primary {
+        out.push(Visited::Primary(
+            u8::try_from(primary.skill.index()).unwrap_or(0),
+        ));
+    }
+    if let Some(points) = roles.visit_experience {
+        out.push(Visited::Scholars(points));
+    }
+    out
+}
+
+/// `visited`'s box as a message's (E24 M7 T6c3b): its text ([`Visited::key`]) and its picture
+/// ([`Visited::picture`], `finds::picture`'s types 17 and 31 to 34), none for the Vortex's and the
+/// Stables'.
+#[must_use]
+pub fn told(visited: Visited, texts: &Catalogue) -> Told {
+    Told {
+        text: texts.text(visited.key(), &Args::new()),
+        pictures: visited.picture().into_iter().collect(),
+    }
+}
+
 /// The engine's object type of the Stables in `rules` (the first of its kind, as the town's
 /// Stables take it: `h3_adventure`'s `town_stables`), whose week mark the town's Stables give (the
 /// hero's +0x105 bit 1 in the original); none in rules without one.
@@ -87,6 +127,17 @@ pub fn stables(rules: &GameRuleset) -> Option<u16> {
         .iter()
         .position(|t| matches!(t.kind, ObjectKind::Stables { .. }))
         .and_then(|index| u16::try_from(index).ok())
+}
+
+/// The movement points the town's Stables give in `rules` (E24 M7 T6c3b: the first object type of
+/// the Stables' kind, as [`stables`]'s; TWN-STB-001); none in rules without one.
+#[must_use]
+pub fn stables_points(rules: &GameRuleset) -> Option<u32> {
+    let types = rules.adventure().object_types();
+    types.iter().find_map(|t| match t.kind {
+        ObjectKind::Stables { points, .. } => Some(points),
+        _ => None,
+    })
 }
 
 /// The boxes `events` tell of the visit of the heroes `heroes` (the garrison hero's id, then the
