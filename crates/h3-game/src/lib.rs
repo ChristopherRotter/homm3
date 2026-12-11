@@ -146,8 +146,9 @@ pub use h3_towns::{
 };
 /// What a Portal of Summoning holds and the number of a town's available creatures' indexes (E09
 /// T26b; `h3_towns`' types): a [`TownBuildingsView`]'s `portal` and `available`; since E09 T47b
-/// its `guild`'s slots; since E09 T68b its `pond`'s week.
-pub use h3_towns::{CREATURE_INDEXES, GuildSlots, PondDraw, Summoned};
+/// its `guild`'s slots; since E09 T68b its `pond`'s week; since E09 T90a a [`TownScreenView`]'s
+/// growth inputs.
+pub use h3_towns::{CREATURE_INDEXES, GrowthInputs, GuildSlots, PondDraw, Summoned};
 pub use legal::{
     default_answer, hire_range, legal_cast_targets, legal_commands, legal_management, legal_moves,
     legal_route, legal_town_management, split_range,
@@ -171,6 +172,7 @@ pub use town::hire::{HiredPart, TavernError};
 pub use town::offer::TownOffer;
 pub use town::pool::{HeroStatus, PlayerTavern};
 pub use town::puzzle::{ObeliskCount, PuzzleOrigin, PuzzleTile, PuzzleView, puzzle, puzzle_origin};
+pub use town::screen::{TownScreenView, town_screen};
 pub use town::tavern::{TAVERN_BACKPACK_SHOWN, TavernHero, TavernHeroView, TavernPart};
 pub use town::thieves::{
     DEN_LEVEL, GUILD_LEVELS, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow,

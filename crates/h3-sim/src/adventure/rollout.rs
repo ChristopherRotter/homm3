@@ -4,12 +4,14 @@
 //! listed builds skipped before it, E09 T18b2b, decision 56; a town's hire since E09 T38a2,
 //! encoding v12; the listed casts skipped from E08 T144a1 to encoding v21, T144a2, which draws
 //! them; a town's market window since E09 T58a2, encoding v22; a hero's dig since E09 T82b,
-//! encoding v30, the listed digs skipped from T82a to it).
+//! encoding v30, the listed digs skipped from T82a to it; a town screen's switch, listed since E09
+//! T90b without an entry, skipped).
 
 use h3_adventure::Reach;
 use h3_battle::LegalCommands;
-use h3_game::legal_commands;
+use h3_game::{GameCommand, legal_commands};
 use h3_kernel::{Rng, StreamId};
+use h3_towns::TownCommand;
 
 use super::action::{self, Action, HERO_SLOTS, Seat, tile_index};
 use super::env::AdventureEnv;
@@ -91,7 +93,10 @@ pub fn choose(env: &AdventureEnv, seat: impl Into<Seat>, rng: &mut Rng) -> Actio
         return crate::action::encode(battle, rules.battle(), command)
             .map_or_else(Action::end_turn, Action::Battle);
     }
-    let commands = legal_commands(state, rules, seat.actor());
+    let mut commands = legal_commands(state, rules, seat.actor());
+    // E09 T90b: a town screen's switch has no entry (design §168.3: its town's opening is listed
+    // and gives as much), so it is left out of the draw (decision 56's way).
+    commands.retain(|command| !matches!(command, GameCommand::Town(TownCommand::Switch { .. })));
     let moves: Vec<(usize, Reach)> = (0..HERO_SLOTS)
         .filter_map(|slot| action::moves(state, rules, seat, slot).map(|reach| (slot, reach)))
         .collect();

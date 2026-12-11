@@ -78,6 +78,24 @@ again at its start). Branches `map-client/e24-m7-t6<part>`.
 
 ## Inbox
 
+- 2026-12-11 (the town lane, E09 T90a and T90b, `town/e09-t90`, one pull request, `cross-lane`
+  with the user's consent; **yours to read in, MCL-Q300, MCL-Q303 and MCL-Q304 built**): protocol
+  **v139**: `GameQuery::TownScreen { town }` answered
+  `GameAnswer::TownScreen { town, screen: Option<TownScreen> }` (`wire::game::TownScreen { ship,
+  growth, share_bp, legion, dwellings }`, the arrays as vectors; `h3_game::town_screen`,
+  TWN-VEW-008), for the town's owner and an ally's visiting player, at any time. Ask it at each
+  load of the town screen (the opening, a switch, the Castle Gate's arrival) and after each command
+  sent from it; draw the ship from `ship`; lift `stub: MCL-Q303` in `town/played.rs` and
+  `town/fort.rs` with `growth` (the cells) and the three parts (the growth box: the Statue's line
+  (g + the castle's) × `share_bp` ÷ 10 000, the Legion's `legion[level − 1]`, the dwellings'
+  `dwellings[index]`, the Grail's the rest). T90b: `TownCommand::Switch { town }` (TWN-GLD-005,
+  -006; E09 decision 328): send it for the new town at each switch of the town screen (a list
+  slot, Up, Down) in place of nothing; with a visitor there the visitor, then the garrison hero,
+  learn the guild's spells (`HeroChanged`), no Vortex, Stables or building visited once; refused
+  only as `Open` (`UnknownTown`, `NotOwner`), accepted when it changes nothing. The replay word
+  `town switch <town>` (replay format v40). Then move MCL-Q300, MCL-Q303 and MCL-Q304 to your
+  answered questions.
+
 - 2026-12-11 (the lane, E24 M8 T5b2c3b; taken from the lane's inbox; **for `map-client-sub2`,
   M7's T6d**): the town screen opens on another player's turn in a server's view since T5b2c3b (`Screen::wait`, design-m8
   §8.27). A window T6d builds must be gated there as design-m8 §8.25's table reads: the Tavern no

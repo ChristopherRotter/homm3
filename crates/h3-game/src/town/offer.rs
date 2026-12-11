@@ -68,8 +68,10 @@ impl GameState {
 /// creature), in the record's order (TWN-REC-001, -002; design §49), then since E09 T38a2 a hire
 /// of each of the player's two tavern slots that passes, in slot order (TWN-TAV-003; design §64,
 /// §76: `hire::legal_hires`), then since E09 T49a2 its opening where it would change something
-/// (TWN-GLD-006; design §90), then since E09 T49b a spell book's purchase where it would be
-/// accepted (TWN-GLD-007; design §91; both `guild::offers`), then since E09 T58a2 its market
+/// (TWN-GLD-006; design §90), then since E09 T90b its switch where it would teach (TWN-GLD-005;
+/// design §168.3: a visitor stands and a hero there would learn), then since E09 T49b a spell
+/// book's purchase where it would be accepted (TWN-GLD-007; design §91; all three
+/// `guild::offers`), then since E09 T58a2 its market
 /// window where it opens and offers a legal answer (TWN-MKT-002; design §104, §115:
 /// `market::listed`, the player's count of Marketplaces once a listing), then since E09 T59a each
 /// war machine's purchase its town's hero would receive (TWN-SMT-001; design §110, §115, in the
@@ -86,7 +88,7 @@ impl GameState {
 /// at each ally's town its hero visits ([`visits`]).
 // rule: TWN-BLD-001, TWN-BLD-004, TWN-REC-001, TWN-REC-002, TWN-ROW-002, TWN-ROW-003, TWN-ROW-004
 // rule: TWN-TAV-003, TWN-GLD-006, TWN-GLD-007, TWN-MKT-002, TWN-SMT-001, TWN-SHY-001
-// rule: TWN-CGT-001, TWN-GRB-001
+// rule: TWN-CGT-001, TWN-GRB-001, TWN-GLD-005
 pub(crate) fn legal_builds<'a>(
     state: &'a GameState,
     rules: &'a GameRuleset,
@@ -144,8 +146,10 @@ pub(crate) fn legal_builds<'a>(
             // each carried as a town command (`bench-check`'s `legal-towns-36`: a game command
             // in the chain's state is copied with it).
             let heroes = (visitor, garrison.map(|on| on.id));
-            let (open, book) = super::guild::offers(state, rules, (town, player), heroes);
+            let (open, switch, book) = super::guild::offers(state, rules, (town, player), heroes);
             let open = open.then_some(TownCommand::Open { town });
+            // E09 T90b: then its switch where it would teach (TWN-GLD-005, design §168.3).
+            let switch = switch.then_some(TownCommand::Switch { town });
             let book = book.then_some(TownCommand::BuySpellBook { town });
             // E09 T58a2: its market window (TWN-MKT-002), its heroes as `market::open` reads
             // them.
@@ -161,6 +165,7 @@ pub(crate) fn legal_builds<'a>(
             let gate = super::gate::listed(state, rules, (town, player, record), on_entrance);
             let guild = open
                 .into_iter()
+                .chain(switch)
                 .chain(book)
                 .chain(market)
                 .chain(services)

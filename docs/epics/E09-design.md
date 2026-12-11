@@ -6040,6 +6040,13 @@ flagged dwelling adds at its index and its upgrade's. No version beyond v135.
 command from the screen; draw the ship from `ship`; lift `stub: MCL-Q303` in `town/played.rs` and
 `town/fort.rs` with `inputs` and `growth`. **Server:** the query on the wire is theirs to review.
 
+**As built at T90a** (`E09-log.md`): as designed, `h3_game::town_screen` and `TownScreenView {
+ship, growth, inputs }`; the viewer's test is `command::access` (the market's: the owner, or an
+ally's visitor's player, TWN-VEW-004's buildings rule); `inputs` and `inputs_of` share one town's
+`owned_inputs`; `h3_towns::GrowthInputs` re-exported from `h3-game` beside `CREATURE_INDEXES`.
+The hero standing on the spot is tested by the boarded boat (the setup puts no hero on the sea),
+the ship without a Shipyard by a towns' store swapped over a boat. Protocol v139.
+
 #### 168.3 The switch's learning (MCL-Q304)
 
 **Decision 328:** (a). The options: (a) a command of its own, `TownCommand::Switch { town }` *(chosen;
@@ -6075,6 +6082,18 @@ mark, no building visited once (against `Open` on a clone); the listing's place 
 without a visitor or a pupil; `h3-files`' round trip of `town switch`. **Inbox, map-client:** send
 `Switch` at each switch (MCL-Q304 (a) to (c)). **Ai:** the command is listed, no entry; theirs to add
 one. **Size: S to M.**
+
+**As built at T90b** (`E09-log.md`): as designed, `guild::switch` beside `guild::open`; the listing's
+question is `h3_towns::GuildOffers::switch` (the gift's learning asked apart from its Vortex only
+where a visitor stands; without one the opening's question as before), so `guild::offers` answers
+the opening, the switch and the book at once and the switch comes right after the opening in the
+town's chain. **The env (*agent's call*):** a drawn listed command without an entry ends the
+random agent's turn (`rollout::choose`), so the switch is left out of its draw (decision 56's way,
+as the digs were from T82a to T82b) and no random game moves. The plans' oracle is
+`check_town_switch` (a visitor, every hero's details but the two learners' unchanged, the towns, the
+adventure and the treasury unchanged); `town_builds` probes the switch after the opening and the
+unlisted switches are held to the opening's rule (accepted only changing nothing, hashed alike).
+Protocol v139 (no second move), replay format v40.
 
 #### 168.4 The town's hire closes after a purchase (MCL-Q308; *proposed addition to decision 315*)
 

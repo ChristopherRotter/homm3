@@ -49,7 +49,7 @@ pub use lobby::{Computer, HostRules, MapGameInfo, MapOffer, SeatedPlayer};
 pub use manifest::{GameKeyTables, GameManifest, GameRecordHeader, MapIdentity};
 pub use query::{
     BookSpell, DIRECTIONS, GameAnswer, GameQuery, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE,
-    PUZZLE_TERRAIN, Puzzle, PuzzleObject, PuzzlePictures, PuzzleTile, Route, TownOffer,
+    PUZZLE_TERRAIN, Puzzle, PuzzleObject, PuzzlePictures, PuzzleTile, Route, TownOffer, TownScreen,
 };
 
 /// A tile of the adventure map: its column, its row and its level (0 the surface, 1 the

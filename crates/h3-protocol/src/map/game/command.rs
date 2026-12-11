@@ -132,6 +132,8 @@ pub fn command(command: &EngineCommand) -> GameCommand {
                     town: town.raw(),
                     target: target.raw(),
                 },
+                // E09 T90b (v139).
+                EngineTown::Switch { town } => TownCommand::Switch { town: town.raw() },
             },
         },
         // E08 T142a (v82).
@@ -491,6 +493,10 @@ pub fn command_to_engine(command: GameCommand) -> Result<EngineCommand, GameReje
                 TownCommand::CastleGate { town, target } => EngineTown::CastleGate {
                     town: TownId::new(town),
                     target: TownId::new(target),
+                },
+                // E09 T90b (v139).
+                TownCommand::Switch { town } => EngineTown::Switch {
+                    town: TownId::new(town),
                 },
             })
         }

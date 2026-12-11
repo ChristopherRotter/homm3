@@ -10515,3 +10515,120 @@ price its call).
 **Versions:** the policy's `POLICY_VERSION` 25 → 27 (v25 and v26 E31 T6a's and T6b's, merged first); nothing else (no state, part, wire, encoding
 or replay format change; the derived tables unhashed). Ids: TWN-MKT-006 new; the rest as T89b1
 left them.
+
+### T90a — the town screen's facts asked (2026-12-11)
+
+One session, the user present at its start; `town/e09-t90`, `cross-lane` with the user's consent
+(server: `h3-protocol`'s query, answer, wire type and version; adventure: `h3-game`'s `lib.rs`,
+two re-export lines; the `shared/` line the agent offered for `docs/06-security.md` was not
+needed: T87's #1608 wrote it). Starting point: `master` at c4da3de (T89b2's #1637 merged); the
+setup's baseline found the code verified (`verify-once`). 57 files of the original data staged
+from the user's computer at the start (the skill's list). **The cut:** the agent offered T90a
+(§168.1, §168.2) now and T90b (§168.3) next, or T90 whole; **the user: in two, no pull request
+between, T90b on the same branch next session** (one protocol move, v139, and the replay format
+v40 with T90b).
+
+**Built** (design note §168.1, §168.2, decision 327 (a); TWN-VEW-008 new, TWN-VEW-004's last
+sentence pointed at it): `h3_game::town_screen(state, rules, player, town) -> Option<TownScreenView>`
+(`h3-game/src/town/screen.rs`): none for a town the store lacks and unless `command::access`
+passes (the owner, or the player of an ally's hero visiting it); `ship` = a standing building of
+role `shipyard` (`h3_towns::check_boat`) and the spot (`town_boat_spot`) taken
+(`free_town_boat_spot` none); `inputs` = `town::growth::inputs_of` (one owner's `Owner`), `growth`
+= `h3_towns::growth` at each index with them. `growth.rs`' per-town part moved into
+`owned_inputs` (with `owner_and_record`), read by `inputs` and `inputs_of`; `inputs`' results
+unchanged. `GrowthInputs` re-exported from `h3-game`. On the wire (`h3-protocol`, protocol
+**v139**): `GameQuery::TownScreen { town }`, `GameAnswer::TownScreen { town, screen }`,
+`wire::game::TownScreen { ship, growth, share_bp, legion, dwellings }` (vectors),
+`map::game::town_screen`; the session forwards it as every query.
+*Agent's calls (change freely):* `access` as the viewer test (one function with the market's);
+the setup refuses a hero on the sea, so the "hero standing on the spot" case is the boarded boat
+and the "no Shipyard, spot taken" case a towns' store swapped over a built boat.
+
+**Tests:** `h3-game` `town/tests/screen.rs` (the ship: free spot none, an empty boat, a boarded
+boat, none once it sails; none without the Shipyard over a boat, none without a spot; the owner's
+and an ally's visiting player's alone, none for an enemy's visitor, an ally without a visit or
+after the step off; the state's hash unchanged at every ask), `screen/growth.rs` (every town and
+player: the answer's inputs `growth_inputs()[town]`, the cells `h3_towns::growth` with them; T0
+28 = 15 + 7 + 5 + 1, T2 23, T1 15; day 8 adds each screen's growth); `h3-protocol`
+`game_query.rs` (the answer the engine's for every player and town before each of the golden
+replays' first 30 commands; the parts on the wire), `wire.rs` (the query and two answers
+round-trip).
+
+**No version but the protocol's:** no state hash, ruleset part, map import, action encoding or
+replay format moved; no golden touched. **Docs:** TWN-VEW-008 (`town.toml`), the design note's
+"As built at T90a"; the inboxes: `map-client-sub2`'s (read it in, MCL-Q300 and -Q303 built), the
+server lane's (v139 for review).
+
+**Checks:** the scoped verify with the original data: every step passes but `check-lane` (by
+design; `check-lane --cross-lane` passes) and coverage, whose first run found `owner_and_record`'s
+second `?` unreached (folded into one `zip`); left only `setup.rs:968` (a custom hero's catapult,
+untouched here, reached by tests outside the town scope: CI's full coverage green on `master`
+c4da3de). Bench inside its gates (no hot path touched). Outside the scope: `h3-protocol`'s 280
+tests and clippy of `h3-protocol` and `h3-server` pass; the clients match `GameAnswer` with
+fallbacks only (their build left to CI: the sandbox lacked SDL's build dependencies at the time).
+
+### T90b — the town screen's switch (2026-12-11)
+
+One session, the user present; `town/e09-t90` (T90a's branch, the one pull request of T90),
+`cross-lane` with the user's consent given for T90 (adventure: `h3-sim`'s replay format,
+`h3-files`' word, `h3-map`'s plans, the goldens' `format` line; server: `h3-protocol`'s command)
+and, asked once the scoped verify's `check-lane` named them, for ai (`h3-sim`'s `rollout.rs` and
+the hiring test's pin: the env's files are the ai lane's). Starting point: `master` b191f14 merged in first (no conflict; v139 and replay format v40
+still free), CI's run on `master` the baseline (the setup's full verify of the merged tree stopped).
+57 files of the original data staged from the user's computer at the start.
+
+**Built** (design note §168.3, decision 328 (a), MCL-Q304; TWN-GLD-005, -006 amended):
+`TownCommand::Switch { town }` (`h3-towns`, last of the enum); `h3_game`'s `town::guild::switch`,
+checked as `open` (`check_ready` by the caller, then `UnknownTown`, `NotOwner`), then while a
+visitor stands `guild::learn` (the visitor, then the garrison hero, each spell `HeroChanged` to its
+owner), without one nothing; never `buildings::visit`. **Listed** right after the town's opening
+(`offer::legal_builds`' chain `open`, `switch`, `book`, …) where a visitor stands and it or the
+garrison hero would learn: `guild::offers` answers `(opening, switch, book)` from one
+`h3_towns::guild_offers`, whose new `GuildOffers::switch` asks the gift's learning apart from its
+Vortex (`Gift::teaches`, `Gift::raises`; `gives` both) only where a visitor stands, the opening's
+question unchanged without one. **The env:** no entry (design §168.3, encoding v30);
+`rollout::choose` leaves the listed switch out of its draw (*agent's call*, decision 56's way: a
+drawn command without an entry ends the turn, so listing it would have moved random games), so no
+game, workload or bot report moved. **The word** `town switch <town>` (`h3_files::adventure`),
+**replay format v40** (`REPLAY_FORMAT_VERSION`, the hiring test's pin, the 180 goldens' `format`
+line by `sed`; no hash, checkpoint or header but it). **The wire** on v139 (no second move):
+`wire::game::TownCommand::Switch { town }`, both maps' arms, v139's doc line. **The plans**
+(`h3-map` `tests/play.rs`): `town_builds` probes the switch after the opening; `accepted_builds`
+keeps it only where it changed the state; an unlisted switch is held to the opening's rule
+(accepted only changing nothing, hashed alike); `check_town_switch` (the actor's town, a visitor,
+every hero's details as before but the two learners' spells grown by `h3_towns::teaches`, the
+towns, the adventure and the treasury unchanged). A throwaway count (not committed): the release
+plans met 166 listed switches, all passing the oracle.
+*Agent's calls (change freely):* the rollout's `retain` (an entry is the ai lane's to add, its
+inbox told); `GuildOffers::switch` beside the opening's flag rather than a second call.
+
+**Tests:** `h3-towns` `guild/tests.rs` (the switch against `teaches` with the visitor standing over
+the opening's grid; none without a visitor); `h3-game` `town/tests/open.rs` (the visitor, then the
+garrison hero, learn, no spell points, the Vortex's flag kept, then the opening still gives the
+Vortex and the two paths end equal; without a visitor nothing and not listed; the refusals, the
+hash unchanged; the listing right after the opening, gone once learned, back after a spell
+forgotten, none for a hero beside the town or blue's town), `visit.rs` (no Stables, no Wall, no
+mark at a switch against the opening on a clone), `market.rs`' match; `h3-files` the round trip and
+four malformed words; `h3-protocol` `game_command.rs`' round trip.
+
+**Measured** (callgrind, Ir; `master` b191f14 built in a worktree of the same sandbox):
+`legal-towns-36` master 38 837 037, the branch 39 074 204 (**+0.61 %**; +0.18 % on the committed
+count), the same games (the same shape: the counts of `may_have`, the markets and `buildable`
+equal), the chain's longer type and `guild_offers`' own cost.
+
+**No version but the replay format's** (and v139's doc line): no state hash, ruleset part, map
+import, action encoding or protocol number moved; no golden's hash, checkpoint or bot report moved.
+**Docs:** TWN-GLD-005 and -006 (the switch, its listing and its source: MCL-Q304's reading), the
+design note's "As built at T90b", the epic's line; the inboxes: `map-client-sub2`'s T90a note
+widened (send `Switch` at each switch; MCL-Q304 to move with -Q300, -Q303), the server's (the
+command on v139), the ai lane's (listed, no entry, the rollout's skip), the adventure lane's (replay
+format v40: its next is v41); the town inbox's MCL-Q300 and -Q303/-Q304 notes archived
+(`QUEUE-ARCHIVE.md`). ADR-0017, ADR-0028 and `docs/06-security.md` already held the command (T87's
+`shared/` #1608).
+
+**Checks:** the scoped verify with the original data: every step passes but `check-lane` (by
+design; `check-lane --cross-lane` passes: adventure, ai, map-client, server) and coverage's four
+regions at `master`'s `h3-game/src/setup.rs:968` (reached only by other crates' tests, as at T90a);
+bench-check inside every gate. Outside the scope: `cargo check` and clippy over the workspace,
+`h3-protocol`'s 280 and `h3-server`'s 206 tests, the server scope's coverage (green), the plans in
+release (316).

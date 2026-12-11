@@ -388,6 +388,14 @@ fn commands_round_trip_through_their_text() {
             }),
             "1 town gate 3 0",
         ),
+        // Format v40 (E09 T90b): a town screen's switch, by its town.
+        (
+            PlayerId::new(2),
+            GameCommand::Town(TownCommand::Switch {
+                town: TownId::new(5),
+            }),
+            "2 town switch 5",
+        ),
         // Format v26 (E08 T142a): a cast on the map, by its hero and spell, its target if any.
         (
             PlayerId::new(0),
@@ -663,6 +671,10 @@ fn commands_round_trip_through_their_text() {
         "0 town book x",
         "0 town book 70000",
         "0 town book 2 now",
+        "0 town switch",
+        "0 town switch x",
+        "0 town switch 70000",
+        "0 town switch 2 now",
         "0 town market",
         "0 town market x",
         "0 town market 2 now",

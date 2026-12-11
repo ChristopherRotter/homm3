@@ -3,9 +3,9 @@
 //! each hero (the garrison hero, then the visitor; the hired hero alone) the Stables' points under
 //! the part's Stables' week mark and the building visited once's gain under the town's mark, each
 //! once, told to the hero's owner; an ally's heroes take them too; the opening listed only while
-//! one would give. On [`super::learn`]'s game with the Stables (map slot 19) and a building visited
-//! once (slot 20) in `t:town`'s record and a Stables `t:stables` (400 points) in the adventure
-//! part.
+//! one would give; since E09 T90b none of them at a switch (TWN-GLD-005). On [`super::learn`]'s
+//! game with the Stables (map slot 19) and a building visited once (slot 20) in `t:town`'s record
+//! and a Stables `t:stables` (400 points) in the adventure part.
 
 use alloc::sync::Arc;
 use alloc::vec::Vec;
@@ -21,8 +21,8 @@ use h3_towns::{
 
 use super::command::{BLUE, RED, T0, T1, end_turn, run};
 use super::learn::{
-    BLUE_HERO, ENTRANCE, RED_HERO, T1_ENTRANCE, TAVERN_SLOT, allied_setup, building, game,
-    next_day, rules_with, setup, step, town_command,
+    BLUE_HERO, ENTRANCE, GUILD_SLOT, RED_HERO, T1_ENTRANCE, TAVERN_SLOT, VORTEX_SLOT, allied_setup,
+    building, game, next_day, rules_with, setup, step, town_command,
 };
 use crate::tests::key;
 use crate::{Actor, GameCommand, GameEvent, GameRuleset, GameState, Manage};
@@ -181,6 +181,47 @@ fn an_opening_gives_the_visitor_the_stables_and_the_wall_once_listed_until_then(
     let events = run(&rules, &mut game, RED, open(T0)).unwrap();
     assert_eq!(gains(&events), []);
     assert_eq!(moved(&events), [(RED_HERO, points + 400)]);
+}
+
+// covers: TWN-GLD-005, TWN-STB-001, TWN-ONC-001
+#[test]
+fn a_switch_teaches_but_visits_no_building() {
+    let rules = wall_rules();
+    let slots = [GUILD_SLOT, STABLES_SLOT, ONCE_SLOT, VORTEX_SLOT];
+    let mut game = game(&rules, &setup(&rules, &slots));
+    game.set_mana(RED_HERO, 0);
+    let (points, knowledge) = (
+        max_movement(&game, RED_HERO),
+        game.hero(RED_HERO).unwrap().primary[3],
+    );
+    let switch = town_command(TownCommand::Switch { town: T0 });
+    let mut opened = game.clone();
+    // The placed visitor learns the guild's spell and nothing else (E09 T90b, design §168.3): no
+    // Vortex, no Stables, no Wall, no mark.
+    let events = run(&rules, &mut game, RED, switch).unwrap();
+    assert_eq!(events.len(), 1, "{events:?}");
+    assert!(matches!(
+        events[0],
+        GameEvent::HeroChanged {
+            player: RED,
+            hero: RED_HERO,
+            change: HeroChange::LearnSpell(_),
+        }
+    ));
+    let hero = game.hero(RED_HERO).unwrap();
+    assert_eq!((hero.mana, hero.primary[3]), (0, knowledge));
+    assert_eq!(max_movement(&game, RED_HERO), points);
+    assert!(!game.adventure().holds_town_mark(T0, RED_HERO));
+    assert!(game.adventure().visit_marks(RED_HERO).timed().is_empty());
+    assert!(game.towns().get(T0).unwrap().vortex());
+    // The opening on the same state gives them all.
+    let events = run(&rules, &mut opened, RED, open(T0)).unwrap();
+    assert_eq!(gains(&events), [(RED, RED_HERO, KNOWLEDGE)]);
+    assert_eq!(moved(&events), [(RED_HERO, points + 400)]);
+    assert!(opened.hero(RED_HERO).unwrap().mana > 0);
+    assert!(!opened.towns().get(T0).unwrap().vortex());
+    // Still listed after the switch: the opening gives the rest.
+    assert!(listed(&rules, &game, T0));
 }
 
 // covers: TWN-ONC-001, TWN-VIS-001
