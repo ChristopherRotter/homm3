@@ -17,8 +17,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   the user's consent at its start; a couple of small tasks or one bigger one a session (the user,
   T86). Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`, `-18`, `-23` (a pack's
   type-6 specialty), `-25` (the taverns' rumours), `-26` (the puzzle's pictures).
-- **Open pull requests:** `town/e09-t89b2`'s (`cross-lane`: adventure, ai); watch it until it
-  merges.
+- **Open pull requests:** #1637 `town/e09-t89b2` (`cross-lane`: adventure, ai); watch it until
+  it merges.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
