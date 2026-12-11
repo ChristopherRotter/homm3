@@ -351,13 +351,6 @@ epic   = "E16"
 # reason = "The creature dialog a town screen's bar opens offers no upgrade (E24 M7 T3b1, design-m7 section 7.22): the original's shows its Upgrade button over the town screen when the town has the upgraded dwelling (`creature_dialog` with the town, `town_garrison_click` 0x5D4C10's mode 1), our host lays the dialog out with no upgrade offer (its Dismiss and OK only). Lifted by M7 T6 (the town-only windows: the upgrade's cost box and `TownCommand`'s upgrade through the session)"
 # epic   = "E24"
 
-# MCL-STUB-204, a comment for the same reason; its marker `// stub: MCL-STUB-204` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-204"
-# where  = "clients/crates/h3-map-client/src/paint.rs::Painter::town_boxes"
-# reason = "A recorded sequence's town event shows no visit's boxes of the buildings it builds (E24 M7 T6c3a, design-m7 section 7.47): the original's town_build_effects with the visit shows the garrison hero's and then the visitor's boxes of a building just built before the buildings' box its picture goes into (the Stables' GENRLTXT 581, recorded in `turn-town-visit`); the adapter gives none, and a single game's turn start shows no event's box at all (only a hot seat's cover and the game's first day do), so `turn-town-visit` stays drawn = false. Lifted by E24 M7 T6c3b"
-# epic   = "E24"
-
 # --- town (TWN-STUB-<n>) ---
 
 [[stub]]

@@ -9,6 +9,7 @@
 //! every tile explored but its `hidden` rectangles; a shipped map's (`map`) read from the
 //! installation copy's `Maps`.
 
+use std::cell::RefCell;
 use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -47,12 +48,13 @@ use h3_map_view::situation::Situation;
 use h3_map_view::sound::{Sound, TileSounds};
 use h3_map_view::tables::Tables;
 use h3_map_view::timeline::{
-    ARTIFACT_CURSOR, Action, AfterBattle, Answer, BATTLE_CURSOR, Boats, Boxes, Computer, Cover,
-    Cursor, DEFAULT_CURSOR, Defend, Defender, Direction, Dissolve, Draw, Events, FADE_BLACK, Fight,
-    Found, Grown, HandOver, Hero, LevelBox, Move, NextTurn, Owners, Pictures, Question, Rules,
-    Start, Switch, TownBoxes, TurnClock, Walked,
+    ARTIFACT_CURSOR, Action, AfterBattle, Answer, BATTLE_CURSOR, Before, Boats, Boxes, Computer,
+    Cover, Cursor, DEFAULT_CURSOR, Defend, Defender, Direction, Dissolve, Draw, Events, FADE_BLACK,
+    Fight, Found, Grown, HandOver, Hero, LevelBox, Move, NextTurn, Owners, Pictures, Question,
+    Rules, Start, Switch, TownBoxes, TurnClock, Walked,
 };
 use h3_map_view::town::events::{self as town_events, EventTowns};
+use h3_map_view::town::visit;
 use h3_map_view::{clock, engine, status, timeline, turn};
 use h3_protocol::wire::game::{Decision, GameEvent, OfferKind};
 use h3_render::Bugs;
@@ -379,7 +381,14 @@ pub fn for_sequence<'a>(
             };
             (turns, Some(seat), humans)
         }
-        None => (turns, None, Vec::new()),
+        None => {
+            // A single human's starts' boxes before their redraw (E24 M7 T6c3b).
+            let mut turns = turns;
+            painter
+                .single_starts(&mut turns, &raw)
+                .map_err(|e| format!("{}: {e}", live_path.display()))?;
+            (turns, None, Vec::new())
+        }
     };
     // A timed hot seat's clock (E24 M5 T5 part five, design §5.32): its limit the duration's
     // minutes, restarted at the sequence's 0 but at a game's start (`h3map.py`'s staging), the
@@ -1979,10 +1988,14 @@ impl<'a> Painter<'a> {
                     .iter()
                     .flat_map(|end| end.boats.iter().copied())
                     .collect();
+                // A human's turn read under its start's boxes (E24 M7 T6c3b): its window the
+                // start's, the one shown under them kept.
+                let started = turn::started(t);
+                let before = turn::before(t);
                 // The day's list by the record's (E24 M4 T6, R1-4); a computer's turn's none.
                 let list = record
                     .zip(ids.as_ref())
-                    .filter(|_| !matches!(t.status, Status::Turn(_)))
+                    .filter(|_| !matches!(started.status, Status::Turn(_)))
                     .and_then(|(p, ids)| p.lists.get(i).map(|l| (l, ids)))
                     .map(|(list, ids)| {
                         list.iter()
@@ -1991,7 +2004,7 @@ impl<'a> Painter<'a> {
                     });
                 let other = record.and_then(|p| p.others.iter().find(|o| o.turn == i));
                 Ok(NextTurn {
-                    turn: t.clone(),
+                    turn: started,
                     message: turn::message(texts, art, (t.kingdom.date, t.week, t.month), growth)
                         .map(|text| laid(&text, Style::Ok)),
                     heroes: turn::placed(&live.heroes, &live.boats, t)?,
@@ -2005,10 +2018,57 @@ impl<'a> Painter<'a> {
                     first: i == 0 && record.is_some_and(|p| p.waits),
                     open: other.is_some_and(|o| o.open),
                     cover: None,
+                    before,
                 })
             })
             .collect::<Result<Vec<_>, String>>()?;
         Ok((question, turns))
+    }
+
+    /// The boxes each of the viewer's turns of `turns` opens before its start's redraw in a game of
+    /// one human (E24 M7 T6c3b, design-m7 §7.48, *provisional*: `player_turn_start` 0x4CC7D0, its
+    /// timed events 0x4CC838 and town events 0x4CC83F before `adventure_full_update` 0x417420):
+    /// the map's timed events' and the town events' for its colour that day, from its resources
+    /// as the turn's facts read them ([`Before::events`]); none, nothing kept.
+    ///
+    /// # Errors
+    /// A box that does not lay out.
+    fn single_starts(&mut self, turns: &mut [NextTurn], raw: &RawMap) -> Result<(), String> {
+        let viewer = self.live.viewer;
+        for next in turns.iter_mut() {
+            if next.turn.player != viewer || matches!(next.turn.status, Status::Turn(_)) {
+                continue;
+            }
+            let date = next.turn.kingdom.date;
+            let mut events = self.timed_events(raw, viewer, date)?;
+            let held = next.turn.kingdom.resources;
+            let (boxes, stabled) = self.town_boxes(viewer, date, held, &events)?;
+            events.extend(boxes);
+            self.gained(next, &stabled);
+            if !events.is_empty() {
+                next.before.get_or_insert_with(Before::default).events = events;
+            }
+        }
+        Ok(())
+    }
+
+    /// The movement points the heroes of `next`'s start gained from its boxes (E24 M7 T6c3b, design-m7
+    /// §7.48: a town event's Stables), `gained` by the live part's heroes: each added to its row of
+    /// the turn's kingdom (by the turn's list, else the viewer's choices), which the facts read
+    /// before the visit (*provisional*: a hot seat's at its cover, a single game's under the first
+    /// box).
+    fn gained(&self, next: &mut NextTurn, gained: &[(usize, u32)]) {
+        for &(hero, points) in gained {
+            let slot = match &next.list {
+                Some(list) => list.iter().position(|&h| h == Some(hero)),
+                None => (self.live.chosen.heroes.iter())
+                    .position(|c| c.as_ref().is_some_and(|c| c.hero == hero)),
+            };
+            let row = slot.and_then(|k| next.turn.kingdom.heroes.get_mut(k));
+            if let Some(row) = row {
+                row.points = row.points.saturating_add_unsigned(points);
+            }
+        }
     }
 
     /// A hot seat's hand-overs (E24 M5 T5, design §5.31, *provisional*): the humans the
@@ -2101,7 +2161,10 @@ impl<'a> Painter<'a> {
             }
             let mut events = self.timed_events(raw, player, next.turn.kingdom.date)?;
             let held = next.turn.kingdom.resources;
-            events.extend(self.town_boxes(player, next.turn.kingdom.date, held, &events)?);
+            let date = next.turn.kingdom.date;
+            let (boxes, stabled) = self.town_boxes(player, date, held, &events)?;
+            events.extend(boxes);
+            self.gained(next, &stabled);
             shown = seat.or(shown);
             next.cover = Some(Cover {
                 seat,
@@ -2116,7 +2179,8 @@ impl<'a> Painter<'a> {
             let (viewer, date) = (self.live.viewer, self.live.kingdom.date);
             let mut events = self.timed_events(raw, viewer, date)?;
             let held = self.live.kingdom.resources;
-            events.extend(self.town_boxes(viewer, date, held, &events)?);
+            // The opening's kingdom is the live part's own (its points as the map gives them).
+            events.extend(self.town_boxes(viewer, date, held, &events)?.0);
             let cover = Cover {
                 events,
                 ..Cover::default()
@@ -2256,6 +2320,7 @@ impl<'a> Painter<'a> {
                 opening: true,
                 ..cover
             }),
+            before: None,
         }
     }
 
@@ -2436,16 +2501,20 @@ impl<'a> Painter<'a> {
     /// events `timed` (E24 M7 T6c3, design-m7 §7.45, §7.47: `town_timed_events` 0x4CDA10), its
     /// resources `held` before them: each [`EventTowns::fire`]'s box framed in the colour's
     /// colours, with the resources it adds as it opens; the towns' names the mouse-over's facts'
-    /// (the map's own where it gives one).
+    /// (the map's own where it gives one). Since E24 M7 T6c3b (design-m7 §7.48) a building's
+    /// visits' boxes before its box: the colour's hero on the town's entrance (its visitor, by the
+    /// live part's heroes; *provisional*: no garrison hero read, the hero's marks not), each box
+    /// one hero takes from it ([`visit::of_building`]); with the live part's heroes that took the
+    /// Stables (their indexes) and the points each gains.
     fn town_boxes(
         &mut self,
         colour: u8,
         date: h3_map_view::live::Date,
         mut held: [i32; 7],
         timed: &Events,
-    ) -> Result<Events, String> {
+    ) -> Result<(Events, Vec<(usize, u32)>), String> {
         let Some(mut of) = self.town_events.take() else {
-            return Ok(Vec::new());
+            return Ok((Vec::new(), Vec::new()));
         };
         for (_, resources) in timed {
             for (have, add) in held.iter_mut().zip(resources) {
@@ -2471,8 +2540,24 @@ impl<'a> Painter<'a> {
                 h3_map_view::live::TownName::Own(own) => own.clone(),
             })
         };
-        // stub: MCL-STUB-204 (a building's visits' boxes: E24 M7 T6c3b)
-        let visits = |_: usize, _: u8| Vec::new();
+        let (art, heroes) = (&self.art, &live.heroes);
+        let visitor = |o: usize| {
+            let (x, y) = objects::entrance(art, o)?;
+            let z = art.objects.get(o)?.anchor.z;
+            heroes.iter().position(|h| {
+                h.owner == colour && [i32::from(h.at.x), i32::from(h.at.y)] == [x, y] && h.at.z == z
+            })
+        };
+        let stabled = RefCell::new(Vec::new());
+        let visits = |o: usize, one: &[visit::Visited]| -> Vec<visit::Visited> {
+            let Some(hero) = visitor(o) else {
+                return Vec::new();
+            };
+            if one.contains(&visit::Visited::Stables) {
+                stabled.borrow_mut().push(hero);
+            }
+            one.to_vec()
+        };
         let start = town_events::Start {
             colour,
             day,
@@ -2483,21 +2568,28 @@ impl<'a> Painter<'a> {
         let told = of
             .towns
             .fire(&of.rules, &of.creatures, &start, &mut held, texts);
+        // The Stables' points each hero that took them gains (TWN-STB-001).
+        let points = visit::stables_points(&of.rules).unwrap_or(0);
+        let stabled: Vec<(usize, u32)> = (stabled.into_inner().into_iter())
+            .map(|hero| (hero, points))
+            .collect();
         self.town_events = Some(of);
         let mut out = Vec::with_capacity(told.len());
-        for (told, resources) in told {
-            let pictures = self.pictures(&told)?;
+        for shown in told {
+            let pictures = self.pictures(&shown.told)?;
             let assets = self.assets;
-            let message = Arc::new(message::pictures(
-                &assets.layout.message,
-                self.fonts()?,
-                &told.text,
-                &pictures,
-                (colour, assets.bugs),
-            ));
-            out.push((message, resources));
+            let (layout, fonts) = (&assets.layout.message, self.fonts()?);
+            let (text, framed) = (&shown.told.text, (colour, assets.bugs));
+            // A visit's box is `message_box`'s (E24 M7 T6c3b: its text at x 20 in the original's
+            // profile), the events' own `message_box_pictures`'.
+            let message = Arc::new(if shown.visit {
+                message::told(layout, fonts, text, Style::Ok, &pictures, framed)
+            } else {
+                message::pictures(layout, fonts, text, &pictures, framed)
+            });
+            out.push((message, shown.resources));
         }
-        Ok(out)
+        Ok((out, stabled))
     }
 
     /// The pictures of `told` (`finds::picture`: each DEF decoded for its size, its caption in
@@ -3897,8 +3989,10 @@ impl<'a> Painter<'a> {
         self.live.pressed.clone_from(&draw.pressed);
         // A computer player's turn's buttons and shield (E24 M4 T1b2).
         self.live.computer = draw.computer;
-        // Another player's turn taking the input: no shield (E24 M8 T5b2c1).
+        // Another player's turn taking the input: no shield (E24 M8 T5b2c1); nor under the boxes
+        // before a human's start's redraw (E24 M7 T6c3b).
         self.live.waiting = draw.waiting;
+        self.live.started = draw.started;
         // The lists as last shown (E24 M3 T4b).
         if self.live.kingdom != *draw.kingdom {
             self.live.kingdom.clone_from(&draw.kingdom);
@@ -4571,6 +4665,7 @@ mod tests {
             first: false,
             open: false,
             cover: None,
+            before: None,
         }
     }
 

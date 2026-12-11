@@ -1103,3 +1103,20 @@ there. The originals staged from the user's machine at the start.
   game's first day's events' boxes open after the start's redraw (`Told::Started`).
 - **Exact:** `seat-town-event`, `seat-town-many`, `seat-town-start` (frames, timelines, samples);
   `drawn = false` dropped for them. `turn-town-visit` keeps it: T6c3b (`MCL-STUB-204`).
+
+### M7 T6c3b — the town events' boxes in a single game drawn (2026-12-11)
+
+On `map-client/e24-m7-t6c3b` (from `master` after T6c3a's #1640; `master` with #1641 merged in).
+Taken whole by the user with a stop at its seam (T6c3b1 the start's boxes before its redraw,
+T6c3b2 the visit's boxes); not needed. The originals staged from the user's machine at the start.
+
+- **Re-recorded** `turn-town-visit` under Wine (the timeline as T6c2's; the start bonus another).
+- **Drawn** (design §7.48): a human's turn read under its start's boxes (`turn::before_start`,
+  `started`, `before`), `NextTurn::before`, the timeline's `before_open` / `Told::Before` /
+  `before_end`, `Draw::started` and `Live::started` (no shield), the adapter's `single_starts` and
+  `gained`; the visit's boxes (`visit::of_building`, `told`, `stables_points`; `EventBox`, laid out
+  as `message_box`'s); `MCL-STUB-204` lifted.
+- **Found:** the facts of such a turn are read before its redraw (Blue's window, no selection);
+  the lists keep the old day's points under the boxes while the bar shows the new day's; the walk's
+  group is the computer's hero's; a visit's box lays its text out as `message_box`'s.
+- **Exact:** `turn-town-visit` (15 frames, 54 lines); `drawn = false` dropped, none left.

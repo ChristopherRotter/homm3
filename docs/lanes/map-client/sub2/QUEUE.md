@@ -56,15 +56,14 @@ again at its start). Branches `map-client/e24-m7-t6<part>`.
   session by the user; design §7.46; the log's "M7 T6c2": `TownSpec::events`, four sequences,
   `drawn = false` until T6c3); **T6c3** drawn, cut at its start in two by its sequences
   (taken whole by the user with a stop at the seam if it grew; stopped there): **T6c3a** the hot
-  seat's three, **done** (design §7.47; the log's "M7 T6c3a": the boxes from the map's events, the
-  lists a box over the cover shows, the first day's boxes after the start; `seat-town-event`,
-  `-many`, `-start` exact, their `drawn = false` dropped); **T6c3b** `turn-town-visit` next (a
-  single game's start: the events' boxes before the start's redraw, uncovered, with the resource
-  bar; the visit's boxes of a building just built before the buildings' box its picture goes
-  into, `MCL-STUB-204`'s; re-recorded first, about 3 minutes under Wine: the original's frames stay
-  in the sandbox that recorded them; its frames exact, `drawn = false` dropped); **T6c4** in play (the boxes from the session's
-  events; whether it lifts the lane's `MCL-STUB-8`, the map's timed events' box in play, asked
-  then with the user).
+  seat's three, **done** (design §7.47; the log's "M7 T6c3a"); **T6c3b** `turn-town-visit`,
+  **done** (taken whole by the user with a stop at its seam, not needed; design §7.48; the log's
+  "M7 T6c3b": a single game's start's boxes before its redraw, the visit's boxes of a building
+  just built, `MCL-STUB-204` lifted, exact): **T6c3 done**; **T6c4** in play next (the boxes from
+  the session's events: `TownEventFired`, `TownBuilt` with its visits' events, the creatures'
+  views; a single game's start's `NextTurn::before` and a hot seat's cover's from play's turns;
+  whether it lifts the lane's `MCL-STUB-8`, the map's timed events' box in play, asked then with
+  the user).
 - **T6d** M6's dialogs hosted from the town screen, those merged: the hero screen from the
   portraits (`no_dismiss`), the hero quick view at (320, 370), the creature dialog's Upgrade
   (`MCL-STUB-202`), a visit's level-ups (`MCL-STUB-201`). **The market, the Tavern, the Shipyard
@@ -78,6 +77,18 @@ again at its start). Branches `map-client/e24-m7-t6<part>`.
 - **T8** M7's closure: the reviewers, the review list, the kit `m7a`, a hand test.
 
 ## Inbox
+
+- 2026-12-11 (the lane, E24 M8 T5b2c3b; taken from the lane's inbox; **for `map-client-sub2`,
+  M7's T6d**): the town screen opens on another player's turn in a server's view since T5b2c3b (`Screen::wait`, design-m8
+  §8.27). A window T6d builds must be gated there as design-m8 §8.25's table reads: the Tavern no
+  rumour, Recruit disabled, its hint the offer's name and class; the Shipyard's Build disabled;
+  the Castle Gate's OK never enabled; the Marketplace nothing (built: its click does nothing
+  then); the Artifact Merchants', the Freelancer's Guild's and the University's changing
+  controls disabled (MCL-Q103 (a)). The model knows the turn (its `waiting`, `Screen::wait`), the host
+  (`town_play::Fixed::waiting`); no command may be sent then (a server refuses it). Since T5b2c3c
+  (design-m8 §8.28) a message the session keeps on such a turn ends the screen with its cancel:
+  a window T6d adds over the screen must be dropped there too (`town_play::Hosted::cancel` for
+  the host's, the model's `Screen::cancel` for its own).
 
 - 2026-12-10 (the town lane, E09 T87, `town/e09-t87`, `cross-lane`; taken from the lane's inbox;
   **MCL-Q308 built; nothing breaks**): the engine closes a town's hire after any purchase

@@ -102,3 +102,44 @@ fn other_events_and_other_heroes_tell_no_box() {
     assert_eq!(boxes(&events, [Some(3), None], Some(STABLES)), Vec::new());
     assert_eq!(boxes(&events, [None, None], Some(STABLES)), Vec::new());
 }
+
+#[test]
+fn a_building_just_built_gives_its_roles_boxes_in_the_visit_s_order() {
+    // E24 M7 T6c3b (design-m7 §7.48): `town_visit_buildings`' branches for the building alone.
+    use h3_heroes::PrimarySkill;
+    use h3_towns::{BuildingRoles, VisitPrimary};
+    use h3_ui::text::Catalogue;
+    use h3_ui::text::pack::Pack;
+
+    use super::{of_building, told};
+
+    assert!(of_building(&BuildingRoles::default()).is_empty());
+    let all = BuildingRoles {
+        mana_vortex: true,
+        stables: true,
+        visit_primary: Some(VisitPrimary {
+            skill: PrimarySkill::Power,
+            amount: 1,
+        }),
+        visit_experience: Some(1000),
+        ..BuildingRoles::default()
+    };
+    assert_eq!(
+        of_building(&all),
+        vec![
+            Visited::Vortex,
+            Visited::Stables,
+            Visited::Primary(2),
+            Visited::Scholars(1000)
+        ]
+    );
+    let texts = Catalogue {
+        packs: vec![Pack::from_json("en", r#"{ "map.town.visit.power": "Power." }"#).unwrap()],
+    };
+    let power = told(Visited::Primary(2), &texts);
+    assert_eq!(
+        (power.text.as_str(), power.pictures),
+        ("Power.", vec![(33, 1)])
+    );
+    assert!(told(Visited::Stables, &texts).pictures.is_empty());
+}
