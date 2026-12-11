@@ -33,25 +33,32 @@ lane HANDOFF's (three sessions).
   written in full 2026-12-10 (the queue: T6c1 read, T6c2 recorded, T6c3 drawn, T6c4 in play; T6c1
   and T6c2 taken for one session): **T6c1 done** (design §7.45: the message box, the buildings'
   and creatures' boxes, a box always, MCL-Q86's floor told to the lane), **T6c2 done** (§7.46:
-  `TownSpec::events`, four sequences). **Next: T6c3** (drawn), cut with the user at its start.
+  `TownSpec::events`, four sequences). **T6c3** (drawn) cut at its start in two by its
+  sequences, taken whole by the user with a stop at the seam if it grew: **T6c3a done** (§7.47:
+  the boxes from the map's events, the lists a box over the cover shows, the first day's boxes
+  after the start; the hot seat's three exact). **Next: T6c3b** (`turn-town-visit`: a single
+  game's start's boxes and the visit's box, `MCL-STUB-204`; re-record it first).
 - **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub1` (M6,
   refined at its T0: the army's parts and the recruit dialog first). The dialogs the town screen
   shares with M6's windows are M6's (confirmed at both T0s): the town's own parts first, M6's
   hosted once merged (T6), a notice meanwhile.
 - **Ids:** MCL-Q300 to Q399, MCL-STUB-200 to -299, MCL-QUIRK-200 to -299, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q311**, **MCL-STUB-204**;
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q311**, **MCL-STUB-205**;
   protocol **v122** since T4d1. Open: MCL-Q308 (built at E09 T87: the inbox's entry, the client's
   close to drop; a small job for a session's spare time), MCL-Q309 (the guild's best hero by its type), MCL-Q310 (the tactic line; both
   the town lane's, its inbox told; (a) built meanwhile at T6b3), MCL-STUB-201 (a visit's level-ups
-  not over the town screen), -202 (the creature dialog's upgrade over it).
+  not over the town screen), -202 (the creature dialog's upgrade over it), -204 (a town event's
+  build shows no visit's boxes; a single game's start no event's box: T6c3b).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T6c1 and T6c2's **#1636** (`map-client/e24-m7-t6c1`, the map client and
-  the harness, not cross-lane); watch it until it merges. T6b4's #1626 merged.
+- **Open pull requests:** T6c3a's (`map-client/e24-m7-t6c3a`, the map client, its view and the
+  harness's data, not cross-lane); watch it until it merges. T6c1 and T6c2's #1636 merged.
 - **The town events' sequences** (since T6c2): `h3map.py frames --only <id> --no-check` of
   `seat-town-event`, `-many`, `-start` and `turn-town-visit` (about eight minutes each under Wine,
-  nothing compiling beside: the TRAPS), `drawn = false` until T6c3.
+  `turn-town-visit` three; nothing compiling beside: the TRAPS), then `frames --reuse --only <id>`
+  after each change of the viewer (seconds); since T6c3a the first three in `drawn`,
+  `turn-town-visit` `drawn = false` until T6c3b.
 - **The hall's sequences** (since T4c2): `town-frames hall-<id>` asks the engine for the hall's
   facts and the build (the runbook's "The town screen's sequences"); seconds each, no Wine.
 - **The town-only windows' sequences** (since T6a2): `town-frames --only <id>` of `smith-*`,
@@ -93,6 +100,14 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-11, M7 T6c3a** (T6c3 cut in two by its sequences, taken whole with a stop at the seam;
+  stopped there; the originals staged from the user's machine at the start). #1636 found merged.
+  The four sequences re-recorded for their frames; the boxes drawn from the map's events (the
+  engine's build of the towns, `town::events`, `finds::picture`'s 22 to 30); found the lists a box
+  over the cover shows (`Covered::shown`, `Draw::Within`) and the first day's boxes after the
+  start (`Told::Started`); the hot seat's three exact, `drawn = false` dropped. `MCL-STUB-204`
+  for T6c3b. Tests, `drawn`, `check.sh`, the scoped verify; the PR.
+
 - **2026-12-10, M7 T6c1 and T6c2** (T6c written in full, offered cut T6c1 + T6c2 and taken; the
   originals staged from the user's machine at the start). #1626 found merged. **T6c1 done**
   (design §7.45: the boxes read; the map's four entries; MCL-Q86's floor and the empty box in the
@@ -108,11 +123,3 @@ lane HANDOFF's (three sessions).
   `town-thieves.window.txt` 47 of 47 frames and 48 of 48 changes; no question needed. The lane's
   E09 T87 inbox entry taken here (MCL-Q308's close to drop). Tests, `drawn`, `check.sh`, the
   scoped verify; the PR opened.
-
-- **2026-12-10, M7 T6b3** (offered cut at the right presses; the user took it whole; the
-  originals staged from the user's machine at the start). Drew the window from the guild's facts
-  (`town::thieves`: the flags by the original's exchange sort, the parts by the level, MCL-Q309
-  and -Q310 (a), the hover, the right presses; `Whose::CopiedHero`/`CopiedGarrison` for the held
-  creature dialog), `h3-map-view thieves` and `drawn`'s `thieves-<id>`: the eleven stills exact
-  (the hero's experience the kept screen's; no hover while a right press is held). `check.sh`,
-  `drawn`, the scoped verify; the PR.

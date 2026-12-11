@@ -148,7 +148,8 @@ pub fn own_pack(catalogue: &Path) -> Result<Pack, String> {
 /// fort's and the guild's windows', [`town::fort::KEYS`], [`town::guild::KEYS`]; since T5c2 the
 /// spell book's offer's, [`town::sequence::BOOK_KEYS`]; since T6a3 the Blacksmith's,
 /// [`town::smith::KEYS`], and the Transformer's, [`town::transformer::KEYS`]; since T6b3 the
-/// Thieves' Guild's, [`town::thieves::KEYS`]; since E24 M6 T5c1 the spell book's,
+/// Thieves' Guild's, [`town::thieves::KEYS`]; since T6c3 the town events' boxes',
+/// [`town::events::KEYS`]; since E24 M6 T5c1 the spell book's,
 /// [`book::KEYS`]), each one it must
 /// hold, and its families' ([`FAMILIES`]) over as many
 /// ids as `ids` gives each.
@@ -191,6 +192,7 @@ pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
         .chain(town::describe::KEYS)
         .chain(town::dwelling::KEYS)
         .chain(town::visit::KEYS)
+        .chain(town::events::KEYS)
         .chain(town::hall::KEYS)
         .chain(town::build::KEYS)
         .chain(town::fort::KEYS)
@@ -414,6 +416,7 @@ mod tests {
                 .chain(town::describe::KEYS)
                 .chain(town::dwelling::KEYS)
                 .chain(town::visit::KEYS)
+                .chain(town::events::KEYS)
                 .chain(town::hall::KEYS)
                 .chain(town::build::KEYS)
                 .chain(town::fort::KEYS)

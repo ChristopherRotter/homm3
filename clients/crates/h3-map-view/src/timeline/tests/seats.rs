@@ -570,10 +570,42 @@ fn a_timed_turn_s_clock_stops_at_the_hand_over_and_starts_after_it() {
 }
 
 #[test]
-fn the_game_s_start_covered_keeps_its_selection() {
-    // A first turn made of the live part (the opening, as `start = true`): covered at 0 with the
-    // live part's kingdom and hero kept, its OK and the start without a wait (no sound).
+fn a_town_event_s_box_shows_the_lists_drawn_under_it() {
+    // E24 M7 T6c3 (design-m7 §7.47): the lists drawn again after the wait are the new player's;
+    // each box's place and shadow show them, the rectangle growing with each box's.
     let (mut start, ..) = seated("seat-hand-over");
+    let (narrow, wide) = (
+        laid("An event.", Style::Ok),
+        laid(&"A".repeat(400), Style::Ok),
+    );
+    let rect = |m: &Arc<MessageBox>| {
+        let ([x, y], [w, h]) = (m.dialog.place, m.dialog.shadow.unwrap());
+        [x, y, x + w + 8, y + h + 8]
+    };
+    let (first, second) = (rect(&narrow), rect(&wide));
+    if let Some(cover) = &mut start.turns[0].cover {
+        cover.events = vec![(narrow, [0; 7]), (wide, [0; 7])];
+    }
+    let blue = start.turns[0].turn.kingdom.heroes.clone();
+    let mut l = seat_run_to(&start, "seat-hand-over", 4660);
+    let s = l.state(4660);
+    assert_eq!(s.drawn.cover.and_then(|c| c.shown), Some(first));
+    assert_eq!(s.drawn.kingdom.heroes, blue);
+    l.run(4700, &[Action::BoxKey(Key::Ok)]).unwrap();
+    l.run(4760, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
+    let s = l.state(4760);
+    let joined = [
+        first[0].min(second[0]),
+        first[1].min(second[1]),
+        first[2].max(second[2]),
+        first[3].max(second[3]),
+    ];
+    assert_eq!(s.drawn.cover.and_then(|c| c.shown), Some(joined));
+}
+
+/// The game's first turn made of `start`'s live part, its timed events `events`, without the
+/// cover's sound.
+fn opening(mut start: Start, events: Events) -> Start {
     let mut kingdom = start.kingdom.clone();
     kingdom.status = Some(Status::Date(DateStatus { frame: 0 }));
     start.kingdom.status = kingdom.status.clone();
@@ -601,6 +633,7 @@ fn the_game_s_start_covered_keeps_its_selection() {
         open: false,
         cover: Some(Cover {
             opening: true,
+            events,
             ..Cover::default()
         }),
     };
@@ -611,6 +644,15 @@ fn the_game_s_start_covered_keeps_its_selection() {
     }
     // Move hero as play's start gives it (no path: blank; E24 M5 T9b).
     start.buttons = None;
+    start
+}
+
+#[test]
+fn the_game_s_start_covered_keeps_its_selection() {
+    // A first turn made of the live part (the opening, as `start = true`): covered at 0 with the
+    // live part's kingdom and hero kept, its OK and the start without a wait (no sound).
+    let (start, ..) = seated("seat-hand-over");
+    let start = opening(start, Vec::new());
     assert!(start.path.is_empty());
     let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
     let s = l.state(0);
@@ -629,6 +671,29 @@ fn the_game_s_start_covered_keeps_its_selection() {
     assert_eq!((s.cursor.kind, s.hero), (CURSOR_TYPE, start.hero));
     // The start's choice of the hero sets it from the path: none, blank.
     assert!(!s.buttons.move_hero);
+}
+
+#[test]
+fn the_game_s_first_day_s_events_after_its_start() {
+    // E24 M7 T6c3 (design-m7 §7.47, recorded: `seat-town-start`): the first day's events' boxes
+    // open after the start's redraw, uncovered, each adding its resources as it opens.
+    let (start, ..) = seated("seat-hand-over");
+    let [wood, .., gold] = start.kingdom.resources;
+    let events = vec![
+        (laid("A timed event.", Style::Ok), [0, 0, 0, 0, 0, 0, 100]),
+        (laid("A town event.", Style::Ok), [1, 0, 0, 0, 0, 0, 0]),
+    ];
+    let mut l = Loop::start(rules(Bugs::Original), &opening(start, events)).unwrap();
+    l.run(1, &[Action::BoxKey(Key::Ok)]).unwrap();
+    l.run(2, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
+    let s = l.state(2);
+    assert!(s.drawn.cover.is_none() && s.drawn.message.is_some());
+    assert_eq!(s.drawn.kingdom.resources[6], gold + 100);
+    l.run(3, &[Action::BoxKey(Key::Ok)]).unwrap();
+    l.run(4, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
+    let s = l.state(4);
+    assert!(s.drawn.message.is_some());
+    assert_eq!(s.drawn.kingdom.resources[0], wood + 1);
 }
 
 #[test]

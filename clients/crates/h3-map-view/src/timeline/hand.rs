@@ -28,6 +28,10 @@ use super::{
     VecDeque,
 };
 
+/// How far a box's shadow reaches right of it and below it (`vShow` 0x5FEAE0's strips,
+/// `h3_ui::ui::Dialog::shadow_draws`).
+const SHADOW: i32 = 8;
+
 impl Loop {
     /// Whether `next` starts covered: a hot seat's human's turn ([`super::Start::seat`],
     /// [`NextTurn::cover`]).
@@ -86,6 +90,7 @@ impl Loop {
             resources: None,
             started: false,
             lists: false,
+            shown: None,
         });
         self.seat_shown = cover.seat.or(self.seat_shown);
         self.drawn.hint = Hint::Empty;
@@ -211,12 +216,33 @@ impl Loop {
             self.idle_message(t);
             return Ok(());
         };
-        if let Some((message, resources)) = handing.events.pop_front() {
+        // The game's first day's events wait for the start's redraw (E24 M7 T6c3, design-m7
+        // §7.47: recorded, `seat-town-start`).
+        let opening = handing.next.cover.as_ref().is_some_and(|c| c.opening);
+        if !opening && let Some((message, resources)) = handing.events.pop_front() {
             for (have, add) in self.kingdom.resources.iter_mut().zip(resources) {
                 *have = have.saturating_add(add);
             }
             if let Some(covered) = &mut self.covered {
                 covered.resources = Some(self.kingdom.resources);
+                // What the box shows of the lists drawn again after the wait (E24 M7 T6c3,
+                // design-m7 §7.47): its place and its shadow.
+                if let Some([w, h]) = message.dialog.shadow {
+                    let [x, y] = message.dialog.place;
+                    let [r, b] = [x + w + SHADOW, y + h + SHADOW];
+                    covered.shown = Some(covered.shown.map_or([x, y, r, b], |[l, t, rr, bb]| {
+                        [l.min(x), t.min(y), rr.max(r), bb.max(b)]
+                    }));
+                    // The lists drawn after the wait are the new player's: the drawn kingdom's
+                    // lists and their tops its, the rest as the last draw left it.
+                    let mut drawn = (*self.drawn.kingdom).clone();
+                    drawn.heroes.clone_from(&self.kingdom.heroes);
+                    drawn.towns.clone_from(&self.kingdom.towns);
+                    drawn.tops = self.kingdom.tops;
+                    if drawn != *self.drawn.kingdom {
+                        self.drawn.kingdom = Arc::new(drawn);
+                    }
+                }
             }
             self.drawn.cover = self.covered;
             // The box empties the input queue as it opens (E24 M5 T8, F4, R4-4).
@@ -229,6 +255,7 @@ impl Loop {
             mut next,
             choice,
             queued,
+            events,
             ..
         } = handing;
         next.turn.kingdom.resources = self.kingdom.resources;
@@ -244,6 +271,17 @@ impl Loop {
         // recorded, three `newday.wav` in the start's millisecond; not read).
         self.choose(t, true);
         self.day_start(t, next, choice, ended);
+        // The game's first day's events after the start's redraw (E24 M7 T6c3, design-m7 §7.47:
+        // `game_main` 0x4EFE70, 0x4EFE7B after the first `newday.wav`, before the turn's clock).
+        let mut started = events
+            .into_iter()
+            .map(|(message, resources)| (message, Told::Started(resources)));
+        if self.boxed.is_none()
+            && let Some((message, told)) = started.next()
+        {
+            self.open_box(message, told);
+        }
+        self.waiting.extend(started);
         // The messages kept through the wait (E24 M5 T8, F4, R4-4): gone with a box the start
         // opened (the days left's, the week's: it empties the queue as it opens), else given as
         // the queue gives them after a walk ([`Loop::give_queued`]: one that walks puts the rest

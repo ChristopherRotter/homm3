@@ -80,6 +80,9 @@ pub struct FindArt {
     pub creatures: String,
     /// Type 36's (`resource.def`, frame 6).
     pub gold: String,
+    /// A town's buildings' (types 22 to 30, the town's faction's: `town_hall_icon_defs` 0x67F578,
+    /// the hall's DEFs; the frame the building; E24 M7 T6c3, design-m7 §7.47).
+    pub halls: Vec<String>,
     /// The Learning Stone's experience (`visit_learning_stone` 0x4A6330: 1 000 times the hero's
     /// Learning, `hero_learning`; *provisional*: the viewer knows no hero's skills, so 1 000).
     pub experience: i32,
@@ -256,6 +259,8 @@ const EXPERIENCE: u32 = 17;
 const SECONDARY: u32 = 20;
 /// A creature's portrait (type 21: `twcrport.def`; the town screen's growth box, E24 M7 T2c2a).
 pub const CREATURE: u32 = 21;
+/// A town's buildings' types, 22 + the faction (E24 M7 T6c3).
+const HALLS: core::ops::RangeInclusive<u32> = 22..=30;
 const PRIMARY: core::ops::RangeInclusive<u32> = 31..=34;
 const SPELL_POINTS: u32 = 35;
 const GOLD: u32 = 36;
@@ -284,8 +289,9 @@ pub struct Shown {
 }
 
 /// The picture of `kind` and `subtype` (`message_box_picture` 0x4F4EB0, read whole; design
-/// §5.3): its DEF from `art`, its frame and caption through `texts`; none for a town's building
-/// (22 to 30, not built) and a type past 36.
+/// §5.3): its DEF from `art`, its frame and caption through `texts`; since E24 M7 T6c3 a town's
+/// building (22 + the faction, the subtype the building: its hall's DEF, its name the caption,
+/// `crate::town::hall::name`; design-m7 §7.47); none for a type past 36.
 #[must_use]
 pub fn picture(art: &FindArt, texts: &Catalogue, kind: u32, subtype: i32) -> Option<Shown> {
     let shown = |def: &str, frame: u32, caption: String| {
@@ -359,6 +365,16 @@ pub fn picture(art: &FindArt, texts: &Catalogue, kind: u32, subtype: i32) -> Opt
             count_name(texts, subtype, &plain("map.find.spell-points")),
         ),
         GOLD => shown(&art.gold, 6, amount(texts, subtype)),
+        k if HALLS.contains(&k) => {
+            let faction = u8::try_from(k - HALLS.start()).ok()?;
+            let building = u8::try_from(subtype).ok()?;
+            let def = art.halls.get(usize::from(faction))?;
+            shown(
+                def,
+                frame,
+                crate::town::hall::name(faction, building, texts),
+            )
+        }
         _ => None,
     }
 }

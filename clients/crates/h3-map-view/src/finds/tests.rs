@@ -84,6 +84,7 @@ fn art() -> FindArt {
         secondary: "secsk82.def".to_string(),
         creatures: "twcrport.def".to_string(),
         gold: "resource.def".to_string(),
+        halls: vec!["hallcstl.def".to_string(), "hallramp.def".to_string()],
         experience: 1000,
         found_ms: 5000,
         dissolve: [192, 160, 224, 224],

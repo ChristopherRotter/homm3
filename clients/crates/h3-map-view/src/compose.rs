@@ -205,7 +205,12 @@ impl Composer {
         let still = scene
             .draws
             .iter()
-            .take_while(|d| matches!(d, Draw::Frame { .. } | Draw::Dialog(_)))
+            .take_while(|d| {
+                matches!(
+                    d,
+                    Draw::Frame { .. } | Draw::Dialog(_) | Draw::Within { .. }
+                )
+            })
             .count();
         let (still, moving) = scene.draws.split_at(still);
         let all = whole(&self.screen);
@@ -244,9 +249,12 @@ impl Composer {
                 let b = &*b;
                 let usable = last.as_ref().filter(|l| {
                     l.flags == scene.flags
-                        && !moving
-                            .iter()
-                            .any(|d| matches!(d, Draw::Frame { .. } | Draw::Dialog(_)))
+                        && !moving.iter().any(|d| {
+                            matches!(
+                                d,
+                                Draw::Frame { .. } | Draw::Dialog(_) | Draw::Within { .. }
+                            )
+                        })
                 });
                 if let Some(last) = usable {
                     let view = Changed {
@@ -364,18 +372,21 @@ fn changed_areas(
     if was == now {
         return Some(Vec::new());
     }
-    if moving
-        .iter()
-        .any(|d| matches!(d, Draw::Frame { .. } | Draw::Dialog(_)))
-    {
+    if moving.iter().any(|d| {
+        matches!(
+            d,
+            Draw::Frame { .. } | Draw::Dialog(_) | Draw::Within { .. }
+        )
+    }) {
         return None;
     }
     let mut areas: Vec<[i32; 4]> = Vec::new();
     let mut add = |draw: &Draw| -> Option<()> {
-        let Draw::Dialog(item) = draw else {
-            return None;
-        };
-        areas.extend(meet(h3_ui::paint::reach(item, batch)?, all));
+        match draw {
+            Draw::Dialog(item) => areas.extend(meet(h3_ui::paint::reach(item, batch)?, all)),
+            Draw::Within { rect, .. } => areas.extend(meet(*rect, all)),
+            _ => return None,
+        }
         Some(())
     };
     if was.len() == now.len() {
@@ -824,7 +835,7 @@ fn uses(draw: &Draw, defs: &[String], cycles: [&[Cycle]; 2]) -> bool {
                 .iter()
                 .any(|def| named(def) && rotated(def))
         }
-        Draw::Frame { .. } | Draw::Dialog(_) => true,
+        Draw::Frame { .. } | Draw::Dialog(_) | Draw::Within { .. } => true,
     }
 }
 
@@ -923,6 +934,7 @@ fn rect_of(draw: &Draw, batch: &Batch, all: [i32; 4]) -> Result<[i32; 4], Compos
             cut,
             area,
         } => radar(batch, def, *frame, *at, *cut, *area)?.0,
+        Draw::Within { rect, .. } => meet(*rect, all).unwrap_or([0, 0, 0, 0]),
         Draw::Frame { .. } | Draw::Dialog(_) => all,
     })
 }
@@ -1116,6 +1128,18 @@ impl<'s, 'k> Pen<'s, 'k> {
                 // The dialog's items by their own drawers (E24 M3 T2a, design §4.1).
                 h3_ui::paint::draw(screen, draw, batch, scene.bugs)
                     .map_err(ComposeError::Missing)?;
+            }
+            Draw::Within { rect, draws } => {
+                // Drawn on a copy, only the rectangle's pixels kept (E24 M7 T6c3).
+                let Some(clip) = meet(*rect, cut.unwrap_or_else(|| whole(screen))) else {
+                    return Ok(());
+                };
+                let mut copy = screen.clone();
+                for draw in draws {
+                    h3_ui::paint::draw(&mut copy, draw, batch, scene.bugs)
+                        .map_err(ComposeError::Missing)?;
+                }
+                screen.copy_rect(&copy, clip.map(i64::from));
             }
             Draw::Minimap(tiles) => self.minimap(screen, tiles, cut)?,
             Draw::Radar {

@@ -75,6 +75,7 @@ impl Loop {
             resources: None,
             started: false,
             lists: false,
+            shown: None,
         });
         self.drawn.hint = Hint::Empty;
         self.draw(t);

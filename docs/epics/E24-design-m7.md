@@ -2625,3 +2625,42 @@ to recruit in %s").
 - The live part lists a box's pictures last first (the dialog's items' order; the original's list
   is in resource order, the buildings' by id, the creatures' by level): T6c3's drawing checks the
   places by the frames.
+
+### 7.47 The town events' boxes drawn (M7 T6c3a, 2026-12-11)
+
+T6c3 cut at its start in two by its sequences (the user took it whole, with a stop at the seam
+if it grew; it did): **T6c3a** the hot seat's three (`seat-town-event`, `seat-town-many`,
+`seat-town-start`), **T6c3b** `turn-town-visit` (a single game's start and the visit's box,
+`MCL-STUB-204`). The four re-recorded under Wine for their frames (the timelines as recorded).
+
+- **The facts** (*provisional* where said): the engine's build of the map's towns with events
+  (`h3_map_view::town::events::EventTowns`: `h3_map::import`, `h3_towns::town_setup` with any
+  seed, the draws none of the events'; the static facts from the engine's ruleset, M7's
+  decision), fired at each human's start for the colour's towns in the map's order
+  (`EventTowns::fire`): the change made (`change_made`: the sum set to 0 when below), the
+  buildings by `h3_towns::event_buildings` as the start found the town, each built in id order
+  unless an earlier event of the start built it (`built_with`), the creatures by
+  `h3_towns::event_creatures` on the town as built, by the original's numbers. *Provisional*: the
+  boat spot not read (an event's Shipyard never built), the Grail's building never forbidden.
+- **The boxes** (`town::events::message`, `buildings`, `creatures`): as §7.45 read them; a
+  building's picture `finds::picture`'s types 22 to 30 (`[map.finds] halls`, the hall's DEFs;
+  `town::hall::name` the caption); the texts the catalogue's `map.town.event.built` (GENRLTXT
+  587) and `map.town.event.creatures` (588), the list's ", " and " and " the quests' keys.
+  Framed in the colour's colours after the map's timed events' boxes
+  (`h3_map_client::paint::Painter::town_boxes`), each with what it adds as it opens.
+- **The lists under the cover** (recorded, `seat-town-event` 6 360, `seat-town-many` 5 760 to
+  8 100): `covered_view_new_week` draws both lists again after the wait (0x4CA9A4 to 0x4CA9D0)
+  but shows nothing; a box's place and its shadow (8 to the right and below, `vShow`) show what
+  lies under them as it opens and closes, so a box reaching the lists shows the new player's
+  slots there, exactly within its rectangle (`seat-town-many`'s town list shown to x 791 of its
+  794). The buildings' boxes are the first wide enough (576 and 768 wide); the map's events' and
+  the creatures' boxes reach no list. Ours: `live::Covered::shown`, the rectangle holding every
+  event box's so far (each box's place and shadow, `timeline` `hand_events`), the drawn kingdom's
+  lists the new player's from the first box on; `panels::shown_lists` and the scene's
+  `Draw::Within` (the list items drawn on a copy, only the rectangle kept).
+- **The game's first day** (recorded, `seat-town-start` 4 560): the events' boxes open after the
+  start's redraw, uncovered (`game_main` 0x4EFE70, 0x4EFE7B after the first `newday.wav`: the
+  view, the lists with the hero selected, the minimap), each adding its resources as it opens
+  (`timeline`'s `Told::Started`); a later hand-over's over the cover as before (§5.31).
+- **Checked:** the three sequences' frames exact (22, 26 and 17), their timelines and samples as
+  recorded; `drawn = false` dropped for them, their digests in `timelines/drawn.txt`.

@@ -1414,3 +1414,55 @@ fn overlapping_areas_are_joined() {
         [[2, 0, 4, 2], [0, 0, 2, 2]]
     );
 }
+
+#[test]
+fn items_within_a_rectangle_keep_only_its_pixels() {
+    // E24 M7 T6c3 (design-m7 §7.47): the lists a box over a hand-over's cover showed, drawn only
+    // within the box's place and shadow; nothing outside the screen; a missing asset refused.
+    let picture = |name: &str| h3_ui::ui::Draw::Picture {
+        picture: name.to_string(),
+        x: 0,
+        y: 0,
+        player: None,
+        size: Some([1, 1]),
+    };
+    let within = |rect, name: &str| Draw::Within {
+        rect,
+        draws: vec![picture(name)],
+    };
+    let alone = compose(&scene(vec![frame_of_viewer(3)]), &batch(), [4, 2]).unwrap();
+    let inside = vec![frame_of_viewer(3), within([0, 0, 4, 2], "frame.pcx")];
+    let screen = compose(&scene(inside), &batch(), [4, 2]).unwrap();
+    assert_eq!(screen.pixel(0, 0), Some(1));
+    for rect in [[1, 0, 4, 2], [8, 8, 9, 9]] {
+        let outside = vec![frame_of_viewer(3), within(rect, "frame.pcx")];
+        let screen = compose(&scene(outside), &batch(), [4, 2]).unwrap();
+        assert_eq!(screen.pixels(), alone.pixels());
+    }
+    let missing = vec![frame_of_viewer(3), within([0, 0, 4, 2], "none.pcx")];
+    assert_eq!(
+        compose(&scene(missing), &batch(), [4, 2]),
+        Err(ComposeError::Missing("none.pcx".to_string()))
+    );
+    // A kept frame: the rectangle's change drawn again where it reaches, as a fresh one.
+    let b = panel_batch();
+    let with = |rect: [i32; 4]| {
+        let mut s = panel([0, 0], 0, 0, DARK, true, "1");
+        s.draws.insert(
+            1,
+            Draw::Within {
+                rect,
+                draws: vec![h3_ui::ui::Draw::Darken { rect: [8, 0, 6, 4] }],
+            },
+        );
+        s
+    };
+    let scenes = [
+        panel([0, 0], 0, 0, DARK, true, "1"),
+        with([10, 0, 12, 2]),
+        with([10, 0, 14, 4]),
+        with([10, 0, 14, 4]),
+        panel([0, 0], 0, 0, DARK, true, "1"),
+    ];
+    as_fresh(&scenes, &b, [14, 12]);
+}
