@@ -1133,3 +1133,46 @@ T21 (increment 3's design note and drafts, ADV-Q75) queued.
 **Verify** (scoped, with the original data): all pass but coverage, 4 regions of `master`
 (`h3-game`'s `setup.rs` 968, the Catapult wear: no catapult in the tests' pack; the inbox note);
 check-lane passes (no other lane's path); bench-check inside its gates (a test-only change).
+
+## Increment 3
+
+### T21, increment 3's design note and drafts (2026-12-11, `adventure/e12-t21`, docs only)
+
+Whole (the user: no cut, sub-agents to keep the runner's context lean: three wrote the note's
+objects half §36 to §41, its spells half §42 to §48 and the shared sections, the drafts and
+ADV-Q75 §49 to §53; a fourth applied the answers). Baseline: `master` 0a067cef8 (#1641). Read in
+slices: the survey §2 (the reading §2.2, the census §2.3, VCMI and the wiki §2.4, the engine §2.5,
+the cut §2.6) and §6.2 (batch MOB-1's rows 3 to 5 and A-72 as played at T10,
+`experiments/results/E12-batch-MOB-1a.md` to `-1e.md`); E31's survey §1.5 and §2.1 (the Eye
+value, the Hut's value); `Objects.txt` (15, 27, 37); the executable re-read where the survey had
+not (the Hut's case 0x4A923A to 0x4A940B, `visit_hide_area` 0x4A14B0, `view_world_run`
+0x5FBF90 and `view_world_symbol` 0x5F80E0 whole); the engine today (`fog::reveal`,
+`hide_covered`, `town::view::visions`, `garrisons.rs`, `TeamArmies` and `HeroStackSeen`,
+`DaySpells`, `h3-sim`'s `CAST_SPELLS`). **Written:** `E12-design.md` Part F, §36 to §53 (the three
+kinds and the import, the Eye's, the Hut's and the Cover's visits, the fog and the views, the
+computer's values; the day levels and the four casts, Visions' reach and its data, the monster
+query, the quick view, Disguise on it, the top level and its reach told, the world view; the
+versions, the security lines, the cut T22 to T35, the exit criteria, the risks); the drafts
+`adr-drafts/0015-`, `0016-`, `0017-e12-increment-3.md`; ADV-Q75. **Agent's calls in the note:**
+the radii pack data and the kinds named by their objects, no rmg census (§36); a computer's Eye
+visit told as a human's (§37); the Eyes found by a scan at the visit, no list kept (§38); the
+Cover's outcome field, not every town's reveal in each step (§39); the computer's Eye radius its
+own 10, its rows the ai lane's (no `ADV-INF-013`, §41); the four spells appended as codes 6 to 9
+(§42); the monster query at any time, its answer before the visit's room and treasury tests
+(§44); the garrisons' stack shape for the quick view, the fringe's viewers too (§45); Expert
+Disguise without a faction as Advanced, a tie the first in slot order (§46); the reach's flips
+only (§47); the world view's unexplored tiles only (§48).
+
+**The checkpoint** (ADV-Q75, two rounds of four; `QUESTIONS-ANSWERED.md`): decisions 59 to 66.
+The Cover's hide shared, `cross-lane` in T25 (59); one `TilesRevealed` per Hut visit, the client
+touring the Eyes of its view (60: the user's answer "if the client's faithfulness relies on the
+event-per-eye approach, take it"; it does not, every Eye being explored after the reveal); the
+hero, town and garrison popups by any own hero in reach, decision 18's query faithful (the
+original's selected hero) and kept (61); A-72 `ADV-QUIRK-85`, harmless, not reproduced (62); the
+env's ten casts, action encoding v31 at T28, `cross-lane` ai (63: the user, against the six);
+decision 20's way one `cross-lane` task, T29 (64); `HeroGlanced` for `HeroStackSeen` (65); the
+import last, the rest as written (66). B6 not asked: T34 reads 0x5F82E0's six drawers first and
+builds what they show (the agent's call by the user's faithfulness principle). The note, the
+drafts and the epic file amended with the answers; the drafts marked accepted. Queued: T22 (the
+drafts applied) and T23 (the quirk flags) in `QUEUE.md`, T24 to T35 in the epic's list; no inbox
+note now (§51: each lane is told by the task that changes its part).

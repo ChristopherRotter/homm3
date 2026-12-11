@@ -2664,3 +2664,49 @@ if it grew; it did): **T6c3a** the hot seat's three (`seat-town-event`, `seat-to
   (`timeline`'s `Told::Started`); a later hand-over's over the cover as before (§5.31).
 - **Checked:** the three sequences' frames exact (22, 26 and 17), their timelines and samples as
   recorded; `drawn = false` dropped for them, their digests in `timelines/drawn.txt`.
+
+### 7.48 The town events' boxes in a single game drawn (M7 T6c3b, 2026-12-11)
+
+T6c3b taken whole by the user with a stop at its seam (T6c3b1 a single game's start with boxes
+before its redraw, T6c3b2 the visit's boxes of a building just built); it did not grow past it.
+`turn-town-visit` re-recorded under Wine: the timeline as T6c2's; the live part's random start
+bonus another (wood and ore 30 where 20 and mercury 10 where 16), kept, the frames go with it.
+
+- **The facts read under the first box:** the harness reads the live part's `[[turn]]` in End
+  Turn's millisecond (160) while the first box waits, before the start's redraw: the turn is Red's
+  but its window Blue's (kind 5, crest 1, sand and glass 0, the value the human's, 0) and nothing
+  is selected; ours read it as a computer's turn (`turn::walks` failed). Now `turn::before_start`
+  (another colour's kind 5 on a turn), `turn::started` (its window the date's at frame 0; its first
+  hero, else its first town, selected where none is: *provisional*, as a hot seat's cover's,
+  `next_hero_find` not followed) and `turn::before` (the window as its last step drew it: the sand
+  and the glass shown, the value a computer's; the facing of the window's colour's first map hero).
+- **Seen at 160** (the frames): the screen the computer's start left (`covered_view_redraw`):
+  sleep, cast and End Turn drawn disabled (the human start's enabling, 0x4C787C, draws nothing
+  before the redraw), the lists as they were (the hero's points bar the old day's, 1 259), no
+  selection's frame, no hint; but the minimap drawn over the shield (0x413790 at the human's
+  start), the resource bar the new day's (gold 20 500, Day 2: `resource_bar_update` at the box);
+  the walk's group 2, frame 0 (the manager's: Blue's hero's standing group, facing 2, from its turn
+  out of sight); the box's arrow. Then the event's text (`message_box_pictures`), the visitor's
+  Stables box (GENRLTXT 581, `message_box`: its text at x 20 in the original's profile, so laid out
+  as `message::told`, not `message::pictures`) and the buildings' box; at the last's close (1 960)
+  the start's redraw: the view centred, the hero selected and lifted, its points 1 900 (the
+  Stables' 400), the adventure's cursor.
+- **Ours:** `NextTurn::before` (`timeline::Before`: the window, the facing, the boxes); the
+  adapter's `Painter::single_starts` gives the viewer's uncovered turns the map's timed events' and
+  the town events' boxes (a single game shows the map's timed events' boxes too from here on);
+  `Loop::before_open` (the four buttons kept disabled and no shield, `Draw::started` and
+  `Live::started`; the drawn lists without a selection, the bar and the date the day's; the walk's
+  standing group of the facing), `Told::Before` (each box adds its resources as it opens; the first
+  none when the facts were read under it, `apply_timed_event` adding them before its box:
+  *provisional*, `turn-town-visit`'s adds none), `Loop::before_end` at the last's close (the
+  adventure's cursor, `day_start`).
+- **The visit's boxes** (`MCL-STUB-204` lifted): `town::visit::of_building` (a building's roles:
+  the Vortex's, the Stables', the building visited once's box, `town_visit_buildings`' order);
+  `EventTowns::fire` asks `Start::visits` for the boxes the town's heroes take from a building just
+  built, before the box its picture goes into (`EventBox::visit`); the adapter gives the colour's
+  hero on the town's entrance (the live part's heroes; *provisional*: no garrison hero read in a
+  sequence, the heroes' marks and spell points not weighed, the Academy's experience its record's)
+  and adds the Stables' points (`visit::stables_points`, TWN-STB-001) to its row of the turn's
+  kingdom (`Painter::gained`), which the facts read before the visit.
+- **Checked:** `turn-town-visit` exact (15 frames, the timeline's 54 lines); `drawn = false`
+  dropped (none is left), its digests in `timelines/drawn.txt`.

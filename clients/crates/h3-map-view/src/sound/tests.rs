@@ -459,6 +459,7 @@ pub(crate) fn map_with(
         turns: Vec::new(),
         computer: false,
         waiting: false,
+        started: false,
         level_ups: Vec::new(),
         casts: Vec::new(),
         seats: Vec::new(),

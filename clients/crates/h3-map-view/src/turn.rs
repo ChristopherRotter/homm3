@@ -18,8 +18,10 @@ use serde::Deserialize;
 use h3_map::model::Pos;
 
 use crate::engine::OtherTurn;
-use crate::live::{Calendar, Date, LiveBoat, LiveHero, Selected, Status, Turn};
-use crate::timeline::{Direction, End, Hero, Steps};
+use crate::live::{
+    Calendar, Date, DateStatus, LiveBoat, LiveHero, Selected, Status, Turn, TurnStatus,
+};
+use crate::timeline::{Before, Direction, End, Hero, Steps};
 
 /// The turn's numbers and sounds (the tables' `[map.turn]`).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -299,6 +301,67 @@ pub fn placed(
         .collect()
 }
 
+/// The last computer's window a human's turn was read under (E24 M7 T6c3b, design-m7 §7.48): its
+/// start's boxes open before its redraw (`player_turn_start` 0x4CC7D0's events), so the facts read
+/// in that millisecond show another colour's turn window (kind 5) still; none for any other turn
+/// (a computer's own window names its colour).
+#[must_use]
+pub fn before_start(turn: &Turn) -> Option<TurnStatus> {
+    match turn.status {
+        Status::Turn(status) if status.crest != u32::from(turn.player) => Some(status),
+        _ => None,
+    }
+}
+
+/// The least value of a computer's turn window (`status_other_turn_create` 0x453250: 1 000 plus
+/// its heroes' maximum movement points; design §5.1).
+const COMPUTER_VALUE: i32 = 1_000;
+
+/// What a human's turn read under its start's boxes shows before them ([`before_start`]; E24 M7
+/// T6c3b): the last computer's window as its last step drew it (the sand and the glass shown: the
+/// value read is the human's, 0, which no step has applied yet; recorded, `turn-town-visit`) and
+/// the facing of that colour's first hero on the map then ([`Before::facing`]), the boxes the
+/// adapter's; none for any other turn.
+#[must_use]
+pub fn before(turn: &Turn) -> Option<Before> {
+    let status = before_start(turn)?;
+    let facing = (turn.heroes.iter().flatten())
+        .find(|h| u32::from(h.owner) == status.crest)
+        .map(|h| h.facing);
+    Some(Before {
+        status: Some(TurnStatus {
+            value: status.value.max(COMPUTER_VALUE),
+            ..status
+        }),
+        facing,
+        events: Vec::new(),
+    })
+}
+
+/// `turn` as its start draws it (E24 M7 T6c3b): one read under its start's boxes
+/// ([`before_start`]) is a human's, its window the date's at its first frame as the start's redraw
+/// builds it, its selection the start's own where the facts hold none (its first hero, else its
+/// first town: *provisional*, as a hot seat's cover's, `next_hero_find` not followed); any other
+/// as read.
+#[must_use]
+pub fn started(turn: &Turn) -> Turn {
+    let mut turn = turn.clone();
+    if before_start(&turn).is_some() {
+        turn.status = Status::Date(DateStatus { frame: 0 });
+        let kingdom = &mut turn.kingdom;
+        if kingdom.selected == Selected::None {
+            kingdom.selected = if !kingdom.heroes.is_empty() {
+                Selected::Hero(0)
+            } else if !kingdom.towns.is_empty() {
+                Selected::Town(0)
+            } else {
+                Selected::None
+            };
+        }
+    }
+    turn
+}
+
 /// A computer player's walks in the turn `turns[at]` (E24 M4 T1b2, *provisional*: M4's scripted
 /// walks; Part B the engine's moves): none unless its window is another player's (kind 5). Its one
 /// walking hero (its kingdom's selected one: the map's only hero of its colour; since E24 M5 T6c
@@ -317,7 +380,7 @@ pub fn walks(
 ) -> Result<Vec<Steps>, String> {
     let Some(turn) = turns
         .get(at)
-        .filter(|t| matches!(t.status, Status::Turn(_)))
+        .filter(|t| matches!(t.status, Status::Turn(_)) && before_start(t).is_none())
     else {
         return Ok(Vec::new());
     };

@@ -1,7 +1,8 @@
-# E12 design notes: increment 1 (the class rule, the Sign and the Sanctuary), increment 2 (the quests)
+# E12 design notes: increment 1 (the class rule, the Sign and the Sanctuary), increment 2 (the quests), increment 3 (the information objects and the four spells)
 
-Increment 1's note is §1 to §17 (Parts A to D); increment 2's is §18 to §35 (Part E). The code cites each as "increment N's design note
-§M" (E12's increments; E08's notes are in `E08-log.md`, E10's in `E10-design.md`).
+Increment 1's note is §1 to §17 (Parts A to D); increment 2's is §18 to §35 (Part E); increment 3's is from §36
+(Part F). The code cites each as "increment N's design note §M" (E12's increments; E08's notes are in
+`E08-log.md`, E10's in `E10-design.md`).
 
 Written by T5 (2026-12-07; E12 decisions 6, 10, 22 to 26, 29, 30). Inputs: the survey
 `docs/rules/surveys/E12-objects.md` ("survey §N" below: §3 the Sign, the Sanctuary and every
@@ -749,3 +750,692 @@ typed).
   siege, E10's moments): one call after the outcome is applied, before the heroes leave.
 - **The visited bits per player** follow the original's colours: an ally's visit is its own (the
   original's log); nothing shared by team.
+
+## Part F — increment 3: the information objects and the four spells
+
+Written by T21 (2026-12-11; E12 decisions 7, 15 to 21). Inputs: the survey §2 (the reading
+§2.2, the census §2.3, VCMI and the wiki §2.4, the engine §2.5, the cut §2.6) and §6.2 (batch
+MOB-1's rows 3 to 5 and A-72 as played at T10, `experiments/results/E12-batch-MOB-1a.md` to
+`-1e.md`); E31's survey §1.5 and §2.1 (the Eye value, the Hut's value); `Objects.txt` (15, 27, 37:
+one row each, subclass 0). The three objects are §36 to §41, the four spells §42 to §48, the
+shared sections §49 to §53. Rule ids `ADV-INF-*` (survey §2.6). The versions are `master`'s next
+(adventure part v33 is E31 T5h's): §49's table settles them.
+
+**The checkpoint's answers** (ADV-Q75, the user, 2026-12-11; E12 decisions 59 to 66): the Cover's
+hide shared with the Necropolis' day, `cross-lane` in T25 (59, §39); one `TilesRevealed` per Hut
+visit, the client touring the Eyes of its view (60, §38); the hero, town and garrison popups by
+any own hero in reach, the monster query's one hero the original's selected hero (61, §44);
+A-72 a harmless, not-reproduced row `ADV-QUIRK-85` (62, §46); the env casts all ten, the action
+encoding v31 at T28 (63, the user, against the recommendation; §42); the town part's Visions
+fields gone by one `cross-lane` task, T29 (64, §43); `HeroGlanced` replacing `HeroStackSeen`, the
+team's army by slot folded into the quick view (65, §45); the import last (T27), the note, the
+drafts and the cut otherwise as written (66). Not asked: Expert View Earth's ground, the
+agent's call by the user's faithfulness principle (60, 61): T34 reads the six drawers first (§48).
+
+### 36. The three kinds and the import (ADV-INF-012; adventure part v34, map import v40)
+
+- **The kinds** (adventure part v34; tags 57 to 59 after the Quest Guard's 56): each **entered,
+  not visitable from above** (15, 27 and 37 are on neither `object_classes_not_entered` 0x63AA58
+  nor `object_classes_from_above` 0x63AB00; the setup refuses another form, as the Sanctuary's and
+  the Seer's Hut's), no owner, no mark, no price, no draw, no limit of days:
+  - **`EyeOfTheMagi`** (tag 57, no parameter): its own kind and not `Message`, because rules read
+    it beyond its visit (the Hut's targets, §38; the computer's Eye value, §41; ADR-0016 point 4:
+    a rule with a rule id reads the kind); its effect the Sign's, `Effect::Message(false)` (§37).
+  - **`HutOfTheMagi { radius }`** (tag 58, the radius after it; the pack's 10, the reading's
+    argument at 0x4A933B): `Effect::RevealEyes(radius)` (§38).
+  - **`CoverOfDarkness { radius }`** (tag 59, the radius after it; the pack's 20, the argument at
+    0x4A1570): `Effect::Hide(radius)` (§39). Not the town part's `cover` role (TWN-HBL-001, the
+    Necropolis building's radius: its own data).
+  - The types `base:eye_of_the_magi`, `base:hut_of_the_magi`, `base:cover_of_darkness` in
+    `packs/base/adventure.toml` after the Quest Guard (the others keep their handles):
+    `eye_of_the_magi = {}`, `hut_of_the_magi = { radius = 10 }`, `cover_of_darkness = { radius =
+    20 }`. *Agent's call:* the radii are data (the observatory's `reveal_area`, ADR-0006 tier 1);
+    the kinds named by their objects, as E12's other one-object kinds (`Sanctuary`, `SeerHut`).
+- **The import** (`codes::object_type`): 15, 27 and 37 each `by_subclass` of its one type at
+  subclass 0 (`AVXcovr0`, `AVXeyem0`, `AVXhutm0`; every shipped one is subclass 0, survey §2.3, so
+  VCMI's link of a Hut to its subclass's Eyes changes nothing); a subclass past 0 refused
+  (`ImportError::Subclass`; none shipped, no quirk). No body (the parser reads none).
+- **`ADV-STUB-24` closes:** `LISTED_BLOCKERS` is empty and goes, with the class rule's outcome 5
+  in `tests/import.rs`; `untyped` keeps the scenery and refuses the rest (ADV-OBJ-012's summary
+  loses E12's listed classes). E12's exit criterion 1 holds (the line under the increments table).
+- **The census** (`h3-map`'s `original_data`): 173 Eyes on 46 maps, 106 Huts on 44, 105 Covers
+  on 50 typed (survey §2.3's table); none listed, nothing outside typed, scenery and the
+  out-of-layer classes. **The generated maps:** the generator writes none of the three (survey
+  §2.3; `h3_map::generated` has no body or class of them): *agent's call,* no rmg census run.
+- **The writer** writes the three (no body) for the test maps.
+- **Tests:** the kinds' parse, check (each other form refused) and hash (the radii); each class at
+  subclass 0 typed, at 1 refused; the census's counts; the writer's round trip.
+
+### 37. The Eye of the Magi's visit (ADV-INF-001; D-96, decision 15)
+
+- **The rule** (`visit_object` 0x4A84F0's case 20, 0x4A8E8C): **entered** (27 is not on
+  0x63AA58); D-96 went the reading's way (decision 15) and batch MOB-1's row 3 confirmed it at T10
+  (`E12-batch-MOB-1c.md`: the hero ordered from (4, 22) onto the Eye at (8, 22), its marks 5,22 to
+  8,22, ends on the Eye's tile, the box ADVEVENT 48); VCMI's `blockVisit` not followed, the wiki
+  silent. A human's visit shows ADVEVENT 48; a computer's goes to the no-visit case 0x4AA7CE. No
+  mark, no reveal, no tile word: the Eye is only the Hut's target (§38) and the computer's (§41).
+- **The engine:** every visit, a `Revisit` too: `MessageRead { hero, object_type, anchor }` to the
+  visitor's owner alone (the client shows ADVEVENT 48 by the type), nothing else (the Sign's, §1).
+  The hero ends its move on it and stays there as on any entered object's (ADV-OBJ-004).
+- *Agent's call:* a computer's visit is told as a human's (an event only, no state: no quirk), as
+  the Sign's and the Bottle's.
+- **Status** at its build: `verified` (the reading and MOB-1-3).
+- **Tests:** a step onto an Eye ends there with the one event to its owner (an ally and an enemy
+  see the steps only); nothing but the step changes the state; a `Revisit` tells it again; a
+  route through an Eye ends at it.
+
+### 38. The Hut of the Magi's visit (ADV-INF-002)
+
+- **The rule** (case 29, 0x4A923A, read whole to 0x4A940B; VCMI and the wiki agree, survey §2.4):
+  every visit, by either player kind: a human's message (ADVEVENT 61), the hero stopped
+  (`adventure_hero_stop`), then for each level, column and row a tile of class 27 with the
+  entrance bit: `reveal_disk(x, y, level, current player, 10, 0)` (0x4A933B: ADV-FOG-002's disk on
+  the Eye's level, for the visitor's team, game +0x1F879), for a human the view centred on it,
+  the minimap and a 2 000 ms wait; the view restored. **Every Eye of the map, both levels**, no
+  link by subclass; no tile word, hero bit or team mark, so every visit repeats it.
+- **The engine** (`AdventureState::visit`, `Effect::RevealEyes(radius)`; a new module
+  `state/information.rs`): for each Eye still on the map (**`AdventureState::magi_eyes`**, new,
+  public: the entrances of the objects of the kind `EyeOfTheMagi`, in the map's order; §41 reads
+  it too), `fog::reveal` of the radius around it into the visitor's team's layer
+  (`self.map.layer(player)`, as the observatory's); then **one** `TilesRevealed { object_type,
+  count }` (the Hut's type) to the visitor's owner alone, `count` the tiles its team had not
+  explored, 0 with no Eye or nothing new (the event still comes: the message's carrier, as an
+  observatory's later visit). An ally learns the tiles through the server's reveal, as an
+  observatory's. The move ends at the visit as at every entered object's.
+- *Agent's call:* the Eyes found by a scan of the map's objects at the visit, no list kept (no
+  state; a rare visit, 1 to 11 Eyes on a shipped Hut map); no rule places or removes an Eye.
+- **One event per visit, the sum** (decision 60): the event and the wire unchanged. The client's
+  tour (each Eye centred in the reading's loop order: level, column, row; the minimap; 2 000 ms)
+  finds the Eyes in its view after the reveal: each Eye's tile is in its own disk, so every Eye is
+  then explored for the visitor's team and its object in that viewer's observation (§40). The
+  client's faithfulness does not rest on an event per Eye, so none is added (the user: "if the
+  client's faithfulness relies on the event-per-eye approach, take it"); the map-client lane's
+  inbox is told the tour at T24 (sort the Eyes of its view). Not chosen: one event per Eye
+  naming it (a protocol change, the server lane's `cross-lane`).
+- **The census's corners:** `Titans Winter`'s two Huts reveal nothing (no Eye); 12 Eyes lie on a
+  level with no Hut (the Hut crosses levels).
+- **Tests:** a two-level map with Eyes on both levels, one disk partly explored: the team's layer
+  gains exactly the disks, `count` the new tiles; the visitor's ally reads the same layer, an
+  enemy's is unchanged; a second visit tells 0; a Hut with no Eye tells 0; a computer's visit
+  reveals alike.
+
+### 39. The Cover of Darkness's visit (ADV-INF-003; TWN-COV-001's code)
+
+- **The rule** (`visit_hide_area` 0x4A14B0, case 13 at 0x4A8CAC, read whole; VCMI's
+  `changeFogOfWar` and the wiki's "non-allied players" agree, VCMI sparing what a player's own
+  objects see, survey §2.4): every visit, by either player kind, no mark, no owner, no limit of
+  days: a human's ADVEVENT 31 (and the network message); `hide_disk(x, y, level, current player,
+  20)` at the visited tile (0x4A1570; `hide_disk` 0x49D3D0, E09 T62: every team but the
+  visitor's loses the disk on that level, `reveal_disk`'s disk); then `reveal_owned` 0x4C7C50
+  (0x4A157B: every player's heroes, towns, mines, Lighthouses, dwellings, garrisons and Shipyards
+  re-reveal around themselves for their teams); the view redrawn. It is the Necropolis building's
+  day (TWN-COV-001, `cover_of_darkness_hide` 0x4C7BA0) at a visit, one disk, kept for the
+  visitor's team instead of the town owner's. `covered_view_redraw` 0x4CA5B0 and
+  `covered_view_new_week` 0x4CA840 are the screen's cover between turns (E24), not this rule.
+- **The engine reuses TWN-COV-001's code** (E09 T69b: `AdventureState::hide_covered`,
+  `h3-adventure/src/town/cover.rs`; `h3_game::town::cover::covers`):
+  1. The adventure's visit (`Effect::Hide(radius)`): `MessageRead { hero, object_type, anchor }`
+     to the visitor's owner (ADVEVENT 31 by the type) and the outcome's new
+     **`AdventureOutcome::cover: Option<(Pos, u8)>`** (the visited tile, the radius): the
+     re-reveal needs every town's sight (`h3_towns::sight_radius`: 5, a Lookout Tower's 20),
+     which the game composes, as for a capture (`AdventureOutcome::capture`).
+  2. The game's `settle_outcome` (a held visit's too, `rests.rs`): the towns' reveals by `TownId`
+     (**`town::cover::reveals`**, split out of `covers`, which keeps its `None` when no Cover
+     stands), then **`AdventureState::hide_visited((core, part), heroes, (player, at, radius),
+     reveals, sink)`** (`state/information.rs`).
+  3. `hide_visited` and `hide_covered` share one body (**`AdventureState::hide_around`**, moved
+     out of `hide_covered` into `state/information.rs`: each disk hidden from every team but the
+     one it keeps (none for a neutral town), `reveal_all_owned` once, then `TilesHidden { count }`
+     to each team that lost tiles, in team order). The visitor's team is never told (it loses
+     nothing); every team's re-reveal adds what the day's adds (a radius grown in the day under
+     ADV-QUIRK-18), the visitor's too.
+- *Agent's call:* the outcome's field rather than every town's reveal in each step's arguments:
+  built only when a Cover is visited; the move's signature unchanged.
+- **The shared body `cross-lane`** (decision 59): it changes two town-lane files
+  (`h3-adventure/src/town/cover.rs`, `h3-game/src/town/cover.rs`, `lanes.toml`'s `town*`) in the
+  Cover's task's pull request (T25, §51), a few lines each, the town lane told in its inbox: one
+  hide for both rules. Not chosen: the adventure lane's own copy of the hide and of the reveals'
+  loop (about 40 lines duplicated).
+- **Tests:** three teams, the visitor's ally beside it: an enemy's disk lost but around its own
+  heroes and owned objects (a Lookout Tower's 20 through the game), the visitor's team untouched;
+  `TilesHidden` to each losing team alone, none to the visitor's; a second visit hides again; a
+  computer's visit hides alike; a guarded Cover hides after the guard's battle (the held visit);
+  the day's TWN-COV-001 tests unchanged.
+
+### 40. The fog and the views (ADR-0016 points 5 and 6)
+
+- **Point 5 (the fog):** the Hut's visit reveals for the visitor's team (radius 10 around every
+  Eye, every level), as an observatory's; **the Cover's visit hides inside a command**, not only
+  at the day's start (E09's "the fog may lose tiles" widened): the disk from every team but the
+  visitor's, then every player's owned things re-reveal as at the day's. The Eye writes nothing.
+  The amendment names both (the runner's draft).
+- **Point 6 (the views):** for the three objects no new view and no new event (the spells' are
+  §44 to §48): `MessageRead` (the Eye, the Cover),
+  `TilesRevealed` (the Hut: the visitor's owner alone), `TilesHidden` (each losing team; its doc's
+  "at a new day's Cover" widened to the object's visit). What a viewer no longer sees after a
+  visit leaves its view as after the day's (`AdventureReveal::lost`, `GameReveal::lost_garrisons`):
+  the server compares each viewer's grid, not its count, after every command (`h3-protocol`'s
+  `session/game.rs`: "the grid, not its count"), so a move that hides is served with no server or
+  protocol change. The docs that say only the day's Cover takes tiles away (`AdventureReveal::lost`,
+  `GameReveal::lost_garrisons`, `TilesHidden`) are amended.
+- **The other teams learn** a Cover's visit from their lost tiles (the disk's place, so the Cover
+  visited): the original's fog shows the same.
+- **The clients:** no wire change. The map-client lane's inbox: the three messages by type
+  (ADVEVENT 48, 61, 31) and the Hut's tour of the Eyes from its view (§38).
+- **Tests:** `h3_game::reveal` after a Cover's visit names the enemy viewer's lost hero, objects
+  and map garrisons; after a Hut's, the ally's new tiles with their objects.
+
+### 41. The computer's values (`AI-STUB-10` and `AI-STUB-20` lifted; decision 7, `cross-lane`)
+
+- **The Eye value** (the record's +0x04; `ai_turn_start` 0x4297C0 calls `ai_eyes_value` 0x429910,
+  E31 survey §1.5): over every Eye's entrance on the map (every level, explored or not: a hidden
+  read, E31's hidden-reads row 3) the scouting value of radius 10 (`ai_vision_area_value`
+  0x432220: CPU-OBJ-012, built, `computer::vision::value`), summed in 32 bits wrapping; with the
+  turn's flag (above Easy with a town owned) and a sum above 0, 1 000 000. `start::recorded`
+  writes `record.eyes` first, the original's order (`AI-STUB-10`'s first site); the Eyes are
+  `AdventureState::magi_eyes` (§38). *Agent's call:* the radius is the computer's own 10 (its
+  argument), not the Hut's data, as the computer's other constants.
+- **The refresh** (CPU-WLK-009, `walk.rs` `Walk::reveal`, `AI-STUB-10`'s second site;
+  `ai_eyes_value_refresh` 0x429AB0): after a walk revealed its unexplored destination with the
+  flag set, the sum recomputed with the flag clear, then the flag cleared.
+- **The Hut's object value** (`ai_object_value` 0x528040's class 37, E31 survey §2.1's table): the
+  record's Eye value. `Class::of` (`objects.rs`, `AI-STUB-20`'s site): `HutOfTheMagi` →
+  `Class::HutOfTheMagi` (37), `EyeOfTheMagi` → `Class::EyeOfTheMagi` (27), `CoverOfDarkness` →
+  `Class::CoverOfDarkness` (15); the Eye and the Cover worth 0 (not among the switch's 67
+  handlers, E31 survey §2.1). Their numbers matter beyond the values: the scouting table
+  (`vision::SCOUT`: 15 → 1, 37 → 200, 27 none) and the search's claims (CPU-PLN-002's
+  `number_of`: 15 and 27 below 37, claimed under AI-QUIRK-1's slip; 37 listed) read them through
+  the default arm (`plan/reach.rs` changes in its doc only).
+- **The walk's step** (CPU-WLK-003, `walk.rs` `visit`, `AI-STUB-20`'s second site; `ai_hero_step`
+  0x42FC50 at 0x42FE88..0x42FEA9): a Hut's visit zeroes the record's Eye value until the next turn
+  start.
+- **Rule ids** in the ai lane's catalog (`cross-lane`, as increment 2's §27): CPU-STA-001,
+  CPU-WLK-003 and CPU-WLK-009 amended; **CPU-OBJ-016** new (the Hut's value, the Eye's and the
+  Cover's 0). *Agent's call:* no `ADV-INF-013` row (the survey's id for these): the computer's
+  rules are the ai lane's rows, as increment 2's §31.
+- **Stubs:** `AI-STUB-10` lifted at both sites and closed; `AI-STUB-20` lifted and closed (the
+  Obelisk went at E31 T5g, the Seer's Hut at E12 T18b); the "not here" of `objects.rs`,
+  `vision.rs`, `start.rs` go; the ai lane's inbox told (decision 7). **Memory:** no encoding
+  change (the Eye value is already its i32).
+- **Measured:** a circle of 441 tiles per Eye (at most 11 on a shipped map) at each computer turn
+  start and at most one refresh a turn: off the reach and search loops; the lane's bench workload
+  compared once after the build (`homm3-bench-regression`), expected inside its gate.
+- **Tests:** the Eye value with two Eyes (one circle partly explored, an unexplored entrance
+  counted by its class), with and without the flag, 0 without an Eye; the refresh; the Hut's value
+  the record's; zeroed after a walk's Hut visit; the three classes' numbers in the scouting and
+  the claims; the bots' reports regenerated.
+
+### 42. The Visions and Disguise day levels and the four casts (ADV-INF-004; `ADV-STUB-19` lifted)
+
+- **The rule** (`adventure_spell` 0x41C490, read whole at E08 T137a; survey §2.2): Visions' cast
+  (0x41C551) sets the hero's +0x129 to the mastery on its ground (0 to 3), GENRLTXT 66 to a human,
+  then the cost; Disguise's sets +0x10E likewise. A later cast **overwrites** (a recast on lower
+  ground lowers; VCMI's `INDEPENDENT_MAX` keeps the higher, the reading kept, survey §2.4).
+  `new_day` 0x4C7FE0 sets both to −1 for every hero record; nothing else writes them
+  (`hero_boards_boat` 0x4A1010 clears +0x112 and +0x116 only: a boarding keeps them). A Visions
+  creature is not stored: `hero_visions_level` 0x4E5DE0 raises the level to 3 while the army holds
+  a Rogue (§43). The computer never reads either (survey §2.1); its map casts are E31's walk's.
+- **The state** (`state/spells.rs`, ADR-0016 point 3's E08 line): **`DaySpells`** gains
+  **`visions: Option<u8>`** and **`disguise: Option<u8>`** (none when off; `NONE` with both none),
+  hashed after `doors`, each as Fly's level (0, or 1 and the level): adventure state hash v36
+  (§49). The block keeps its shape (by hero id, absent while no hero has any, an entry never
+  empty): a hero keeps both into a town's garrison and off the map the same day, as the original's
+  record (a hero freed or rehired the same day keeps them); `clear_day_spells` clears them at the
+  new day, `board_day_spells` keeps them. `OwnHeroView::spells` shows them to the owner alone
+  (`DaySpellsChanged` after the command, as Fly's; the wire's own view gains the two levels: a
+  protocol version, the server lane's `cross-lane`); every other viewer sees only their effects
+  (§44 to §47).
+- **The binding** (ADV-SPL-001 amended): **`AdventureSpell`** gains **`Visions`**, **`ViewEarth`**,
+  **`Disguise`**, **`ViewAir`** (keys `visions`, `view_earth`, `disguise`, `view_air`; codes 6 to 9,
+  the original's order among themselves), four `[[spell]]` entries in `packs/base/adventure.toml`
+  (adventure part v35 with §43's data, §49).
+  None targets (`targets_at` false, `untargeted` true); none reads `[params.spells]` but Visions'
+  least radius (§43). *Agent's call:* appended, so the six codes (the hash's, the wire's, the env's
+  cast entries) keep their values; `ALL` holds the ten.
+- **The cast:** the adventure's `check_cast` accepts the four on land and afloat (the reading tests
+  neither the boat nor a level; `SPELL_RECAST_REFUSED` stays Fly's and Water Walk's: a recast
+  overwrites); the game's checks (GAM-SPL-001: the book, the cost, the ground, the anti-magic
+  garrison) unchanged. `apply_cast`: Visions → `spells.visions = Some(mastery)`, Disguise →
+  `spells.disguise = Some(mastery)`, then `set_day_spells`; View Earth and View Air: §48 (no
+  state). `GameEvent::SpellCast` as every cast (the client shows GENRLTXT 66 by the spell). The
+  `// stub: ADV-STUB-19` of `GameState::check_cast` narrows to View Earth and View Air (bound,
+  still refused `NotOnMap` until §48's task) and goes with them; the stub closes. The game's
+  listing of casts without a target (E08 decision 422) takes the four at their masteries with no
+  change (the two views once §48's task lifts their refusal).
+- **The env casts the ten** (decision 63, the user, against the recommendation): `h3-sim`'s
+  `CAST_SPELLS` (`crates/h3-sim/src/adventure/action.rs`, `= AdventureSpell::ALL.len()`) follows
+  the four bindings 6 → 10 in T28, `cross-lane` with the ai lane: **action encoding v31**
+  (`h3_sim::adventure::ACTION_ENCODING_VERSION` 30 → 31; 8 cast entries more per new code, so
+  every entry from `TOWN_MARKET` on moves by 32, as v28's Town Portal; the module doc's version
+  paragraph, the env's tests). Each entry legal where `legal_commands` lists the cast (View
+  Earth's and View Air's not until T34 lifts their refusal). The observation of a cast's result
+  (the day levels in the own view, `WorldViewed`, a query's answer) stays the ai lane's call (its
+  inbox at T28). Not chosen: the first six codes kept (`CAST_SPELLS` 6; no action encoding
+  change; recommended).
+- **Tests:** each cast sets its level at the mastery on the ground (Magic Plains' Expert, ADR-0013
+  point 17); a lower recast overwrites; the new day clears both; a boarding keeps them; a hero in a
+  garrison keeps them; the hash moves with each level; `DaySpellsChanged` to the owner alone; no
+  refusal afloat; the listing names the four; the env's action count, ten casts per hero slot,
+  each new code's entry legal where the cast is listed (decision 63).
+
+### 43. Visions' reach and its data (ADV-INF-005; decision 20)
+
+- **The rule** (`hero_visions_reach` 0x4E5E10, read whole at E09 T8c2): the level the day's
+  (+0x129), 3 when below 3 with a Rogue (0x8F) in the army; the radius spell 2's effect at the
+  level (the spell table's effect array: 1, 1, 2, 3) times the Power (+0x478 held to 1 to 99,
+  0x4E5E42 to 0x4E5E5A), at least 3 (0x4E5E6F); a tile held on the hero's level with dx² + dy²
+  **strictly below** r². No level, no reach. VCMI and the wiki agree (×1, ×2, ×3 Power, at least
+  3, strict, the Rogue as Expert; survey §2.4).
+- **The data (decision 20):** the effect is the core's (`SpellDef::effect` of the spell the part
+  binds to `AdventureSpell::Visions`, the base pack's `[1, 1, 2, 3]`), read, never copied (the
+  rule of `ruleset/spells.rs`); the least radius **`[params.spells] visions_min_radius = 3`**
+  (required when the part binds Visions); the creatures **`[adventure_visions] creatures =
+  ["rogue"]`** (`packs/ab/adventure.toml`; any pack, each creature named by one pack at most, as
+  the town part's `[town_visions]`), compiled into **`AdventureRuleset::visions_creatures`** in
+  handle order; the compile refuses creatures without a Visions binding
+  (**`AdventureCompileError::VisionsUnbound`**: no effect to read). Both hashed: adventure part
+  v35 with §42's four bindings, one task (§49, §51).
+- **The town part's leave:** `TownParams::visions_factor`, `visions_min_radius`,
+  `visions_creatures` and `TownPack::visions` go (`packs/base/towns.toml`'s two lines,
+  `packs/ab/towns.toml`'s `[town_visions]`): town part v15 and `h3-pack-towns`' reader. The
+  factor 3 was Expert's effect: the Rogue's reach is unchanged.
+- **The engine:** `state/information.rs` (§38's module): **`AdventureState::visions_level(part,
+  hero: &HeroOnMap) -> Option<u8>`** (the day's level, raised to 3 by a Visions creature) and
+  **`AdventureState::visions_reach((core, part), heroes, hero) -> Option<Reach>`**, **`pub struct
+  Reach { pos: Pos, level: u8, square: u64 }`** with **`Reach::holds(self, at: Pos) -> bool`** (same
+  level, strict); the Power `h3_heroes::power` of the store's details (HER-ADV-001, as
+  `town::view::visions` reads it). **`h3-game/src/visions.rs`** (new): **`seers(state, rules,
+  viewer) -> Vec<Reach>`** (the viewer's heroes on the map with a reach, in the heroes' order) and
+  **`best(seers, at) -> Option<u8>`** (the best level among those that hold `at`: the hero, town
+  and garrison popups' rule); `town::view::visions`, `in_visions` and `garrisons.rs`' use of them
+  are replaced (§47).
+- **Decision 20's way: one `cross-lane` task** (decision 64; T29, the adventure lane's pull
+  request, label `cross-lane`): the new data, `visions.rs`, `town/view.rs` switched and the town
+  part's three fields gone in one change, the town lane told in its inbox: one model of Visions at
+  every commit; the town files' change is a few lines each. Not chosen: the town lane's own task
+  after the adventure's (two models meanwhile).
+- **Tests:** the radius by level (1, 1, 2, 3 × Power) and the least 3; the strict edge (r² exactly
+  not held); another level never; a Rogue makes 3 over a Basic cast, and level 3 alone without a
+  cast; the Power held to 1 to 99; the compile's refusals (a creature named twice, creatures
+  without a binding, the binding without the radius); the part's hash; the towns' and garrisons'
+  Rogue tests unchanged in outcome.
+
+### 44. Visions' monster view (ADV-INF-006; A-70, decisions 17 and 18)
+
+- **The rule** (`monster_popup` 0x417150, read to 0x41733F; survey §2.2): only the screen player's
+  **selected hero** (`game_screen_player` +4), with a level (0 to 3) and in reach: the popup shows
+  the exact count and the answer by the visit's thresholds (`monster_visit_decision` 0x4A7740's: the
+  aggression against the power step, `monster_popup_power_step` 0x4A76C0, + Diplomacy + sympathy;
+  join free at most Diplomacy + sympathy + 1, for gold at most 2 × Diplomacy + sympathy + 1, flee
+  unless it never flees or equals the sum), the price the creature's gold cost × the count; **but
+  without the visit's Easy raise** of a human's Diplomacy (0x4A787E: +1, at most 3): A-70. Batch
+  MOB-1's row 5 (`E12-batch-MOB-1e.md`): Diplomacy counted, Easy's +1 not. VCMI asks the visit's own
+  function. Otherwise the ordinary popup (the creature and its word: ADV-FOG-006, built).
+- **The engine (decision 18): a query, not a view.** **`h3_game::monster_glance(state, rules,
+  actor, (hero, at)) -> Option<MonsterGlance>`** (`legal.rs`, beside `legal_route`): **`pub struct
+  MonsterGlance { count: u32, answer: GlanceAnswer }`**, **`pub enum GlanceAnswer { Fight, Flee,
+  Join, JoinForGold { price: u32 } }`**. Validated against the state and the trusted actor: a
+  player; `hero` its hero on the map; a wandering monster on `at` that the actor sees (its
+  observation's `MonsterView`: explored, or the fringe, E08 decision 40); `visions_reach(hero)`
+  holds `at` (§43). `None` for every failure alike (which test failed is not told). Changes
+  nothing. *Agent's call:* at any time, as the Book, the Puzzle and the Thieves' Guild (a look);
+  the route keeps the turn's conditions because it suggests a move.
+- **The answer** (`answer.rs`): the visit's `Temper::new` of the hero's army and details, the
+  monster's `Wanderer` (its count as it stands, `monster_count`) and the difficulty, with the Easy
+  raise left out under **`ADV-QUIRK-82`** (`fix-optional`, decision 17: on in `faithful`, the
+  original's; off, the visit's own temper, D-10's raise for every player); `first()`'s `Fight`,
+  `Pursue` (flee), `Join`, `JoinForGold` mapped, the price the core's gold cost × the count.
+  *Agent's call:* before the visit's room and treasury tests (the popup's answer, not the offer).
+- **The wire:** **`GameQuery::Monster { hero, at }`** → **`GameAnswer::Monster`** (server lane,
+  `cross-lane`, as F4's route).
+- **The other three popups: any own hero in reach** (decision 61; decision 18 left them to this
+  note): the original's best level (`hero_popup` 0x416590, `town_popup` 0x4167A0,
+  `garrison_popup` 0x416F80) and TWN-VEW-003's and ADV-GAR-006's shape as built: pushed views kept
+  by events (§45, §47), the query only for the monster, whose answer is one hero's (its army,
+  Diplomacy, power). Not chosen: each a query naming a hero (TWN-VEW-003 and ADV-GAR-006
+  rewritten; two heroes no longer combine). **The monster query is faithful** (the user: "if the
+  monster query isn't faithful, it will have to change as well"): `monster_popup` reads only the
+  screen player's selected hero (above; survey §2.2), and decision 18's query names the viewer's
+  own hero that its client has selected, so decision 18 stands.
+- **Status** at its build: `verified` (the reading and MOB-1-5).
+- **Tests:** a monster in reach at each level (0 to 3; a Rogue without a cast); the strict edge;
+  another level; not the actor's hero; a monster the actor does not see; a tile without a monster;
+  each answer at its threshold (the price); on Easy with the flag on (MOB-1-5's case: the popup's
+  fight or for-gold where the visit offers to join) and off (the visit's); the state's hash
+  unchanged; the wire's round trip.
+
+### 45. The hero quick view (ADV-INF-007; decision 21; GAM-TEM-004 amended)
+
+- **The rule** (`hero_popup` 0x416590, `hero_displayed_army` 0x52EAD0 read at its level and army
+  parts; survey §2.2, E10's 0x4166BB): another player's hero shows its quick view at **level 2**
+  when its owner is of the viewer's team, or the best Visions level among the viewer's own heroes
+  whose reach holds the hero's tile is 2 or more; else **level 1**. Level 1: the stacks packed
+  (0x682378's seven places), each with its count's size word (`creature_quantity_word` 0x44ADE0:
+  below 5, 10, 20, 50, 100, 250, 500, 1000, else the ninth); level 2 (0x52ECD0): each count as a
+  number, the four primary skills (+0x476), the spell points (+0x18), morale and luck. ADR-0016
+  point 6 already names level 1 ("its army's creatures with their words"); E08 T8b1 left it
+  unbuilt (ADV-FOG-006's design source, "until the original's view is surveyed").
+- **The engine** (**`h3-game/src/glance.rs`**, new): **`HeroInfo::quick: Option<HeroQuickView>`**
+  for each hero the viewer sees that is not its own (the owner's views are the hero screen's:
+  `OwnHeroView`, `HeroInfo::details` and `facts`): **`pub struct HeroQuickView { level: u8, stacks:
+  Vec<GarrisonStackView>, facts: Option<QuickFacts> }`** (level 1 or 2; the stacks packed, each its
+  word at 1, its count at 2), **`pub struct QuickFacts { primary: [u8; 4], mana: u16, morale: i8,
+  luck: i8 }`** at level 2 (the effective primary skills, `h3_heroes`; the spell points; the morale
+  and luck `hero_facts` sums, the hero screen's; the display's clamps the client's). The level by
+  `GameState::team` and `visions::best` (§43). *Agent's call:* the garrisons' stack shape
+  (`GarrisonStackView`, read only) for the three quick views, packed as the original's.
+- **The viewers:** every viewer whose observation holds the hero (explored; the fringe under
+  ADV-QUIRK-1, as its `HeroView`). *Agent's call:* the fringe's too, since the original draws the
+  hero there and `tile_click_path` reaches it at 0x40A7B6 (its tile test unread: a slice at the
+  build).
+- **Told:** **`GameEvent::HeroGlanced { player, hero, view: HeroQuickView }`**, to that viewer
+  alone, after the command's other events (E10's `HeroStackSeen`'s place). **`Glances::of(state,
+  rules)`** before a command and **`tell`** after (E10's `TeamArmies`' shape): each viewer's quick
+  view of each hero it sees, a changed one or a newly seen hero's told; nothing for a hero no
+  longer seen (its `HeroView` goes, the quick view with it). The changes: an army, a Disguise
+  (§46), level 2's facts, the viewer's level (a reach, §43) and its sight. Built only for a sink
+  that keeps events (`S::RECORDS`); level 2's facts only for the team's and Visions' viewers.
+- **GAM-TEM-004 amended:** the team sees level 2's facts too (primary skills, spell points,
+  morale, luck), never the details (experience, secondary skills, artifacts, spells).
+- **The team's army by slot folded into the quick view** (decision 65; `HeroInfo::army`,
+  GAM-TEM-004, kept until then by `HeroStackSeen`): `HeroQuickView::army: Option<Vec<ArmyStack>>`
+  by slot for the team while the hero is not disguised to it (§46), `HeroGlanced` replacing
+  `HeroStackSeen` and `Glances` replacing `TeamArmies` (one view of another player's hero, one
+  event). Not chosen: both kept (two views of one army).
+- **Measured:** `observe` builds a quick view per hero seen (the env reads its observation through
+  it): the lane's bench workload compared once after the build (`homm3-bench-regression`); the
+  before and after only for a recording sink, off the reach and search loops.
+- **Tests:** level 1 to an enemy without Visions (creatures packed past an empty slot, the words
+  at the thresholds 4 and 5, 999 and 1000); level 2 to an ally, and to an enemy whose hero holds
+  Visions 2 in reach (a Basic cast's level 1 gives level 1; a Rogue's 3 gives 2); none to the
+  owner; the facts; a step into reach tells `HeroGlanced` at level 2, out of reach at level 1; a
+  battle's losses told to each viewer; a newly sighted hero told after `HeroSighted`; a sink that
+  keeps nothing builds nothing; the wire's round trip.
+
+### 46. Disguise on the quick view (ADV-INF-008; D-97, A-71, A-72; decision 16)
+
+- **The rule** (`hero_displayed_army` 0x52EAD0's army part from 0x52EF5C; survey §2.2): the hero's
+  Disguise (+0x10E) off: the true types; 0 to 2: every non-empty slot shown as the army's most
+  valuable type (creature +0x40, the AI value: the core's `ai_value`); 3 (0x52EFDF): the most
+  valuable creature of the owner's chosen faction (game +0x1F6B0; ids from 144 down, 117 in an RoE
+  game with the elementals factionless; the first on a tie, so the highest id); **the count 0 from
+  2** (0x52F12A): at level 2 the number 0, at level 1 the word of 0 (below 5: the first word). The
+  primary skills, spell points, morale and luck are not disguised. **No viewer test:** batch
+  MOB-1's row 4 (`E12-batch-MOB-1d.md`) showed an ally's view disguised (Advanced: every stack the
+  best type, counts 0) and, its control, the owner's (A-72). VCMI and the wiki: enemies only.
+- **The engine:** `glance.rs`' **`shown_stacks((core, part), (army, disguise, faction), level) ->
+  Vec<GarrisonStackView>`**, applied when the hero is disguised to the viewer: to every other
+  team's viewer; to an ally only under **`ADV-QUIRK-83`** (`fix-optional`, decision 16: on in
+  `faithful`, the original's; off, enemies only, VCMI's and the wiki's); never to the owner. The
+  faction the hero pool's of the owner (TWN-SET-001's choice); the creatures the core ruleset's
+  (an RoE ruleset lists the RoE game's). Under the flag on, the team's army by slot is withheld
+  while the hero is disguised (`HeroQuickView::army` none, §45, decision 65). A cast and the new
+  day's clear change the views: told by §45's `Glances`.
+- **A-71 → `ADV-QUIRK-84`** (`preserve`, no flag, the survey's class): the best-type loop tests the
+  slot's index against −1 (0x52EF91, 0x52EF95), so an empty slot is weighed at creature −1's value
+  (a static 12), below every shipped creature (the Peasant's 15). The engine takes the best over
+  the non-empty stacks: the original's result while every creature's AI value exceeds 12; a test
+  pins the shipped packs' least.
+- **A-72** (the owner's own quick view disguised; survey §6.2: the survey's "the owner keeps its
+  true army" is the engine's choice). **A ledger row `ADV-QUIRK-85`** (decision 62; harmless, not
+  reproduced; no flag): the owner's views stay true (`OwnHeroView`, the hero screen's army, which
+  the original shows true too), and a faithful client may draw the owner's quick view disguised
+  from its own army and `DaySpells::disguise` (the map-client lane's inbox): the owner learns or
+  loses nothing either way. Not chosen: under `ADV-QUIRK-83` too (the owner's view gains the
+  disguised stacks); no row.
+- *Agent's call:* Expert Disguise for a player without a faction (not read, survey §2.2): the
+  army's best type, Advanced's rule; the build reads 0x52EFDF's branch and amends if it differs.
+- *Agent's call:* a tie between two stack types at 0 to 2: the first in slot order (a strict
+  comparison assumed); the build confirms at 0x52EF91.
+- **Status** at its build: `verified` (the reading and MOB-1-4).
+- **Tests:** each Disguise level (off, 0, 1, 2, 3) at quick view levels 1 and 2; an ally with the
+  flag on (disguised, the army by slot withheld) and off (true); an enemy always; the owner's views
+  true; Expert's faction best (the tie to the higher id) and an RoE ruleset; the count 0 shown as
+  the first word at level 1; the facts untouched; the new day's clear told; a lower recast; the
+  shipped packs' least AI value above 12.
+
+### 47. Visions' top level of towns and garrisons (ADV-INF-009; `TWN-STUB-13` lifted)
+
+- **The rule** (`town_popup` 0x4167A0 at 0x416E63, `garrison_popup` 0x416F80; E09 T1b2a, E08
+  T108a1): the best Visions level among the viewer's own heroes whose reach holds the entrance, at
+  3, gives the top level (TWN-VEW-003: the counts, the hall, the income; ADV-GAR-006: the counts).
+  Built for the Rogue only (factor 3, E09 T8c2); now also an **Expert cast** (level 3, radius 3 ×
+  Power); a Basic or Advanced cast reaches no town or garrison.
+- **The engine:** `town::view` and `garrisons.rs` read `visions::seers` and `best(...) == Some(3)`
+  (§43) for "a viewer one of whose heroes sees its entrance by Visions"; TWN-VEW-003 and ADV-GAR-006
+  amended (the cast, level 3).
+- **The reach told** (`TWN-STUB-13` lifted): **`visions::Moved::of(state, rules)`** before every
+  command for a sink that keeps events: each viewer's `seers` (one pass over the heroes on the map,
+  their day spells and armies; empty in a game where no hero holds Visions, the common case, and
+  then nothing more). After the command, the same; for each viewer whose list changed, each town
+  and map garrison it has a view of (explored), not of its team, whose `best == Some(3)` flipped
+  and which the command's own `Told` did not tell: its view after, told (`TownChanged`,
+  `GarrisonChanged`). The quick views' level 2 flips go by §45's `Glances`. The causes: the seer's
+  step, a cast, a Visions creature joining or leaving (a hire, a join, a merge, a battle's
+  losses), the Power changing (a level, an artifact), the seer's defeat, the new day's clear.
+- *Agent's call:* the flips only, not a before and after of every view: a town's view changes by its
+  level alone when its own state does not change, and a command that changes a town tells it
+  already (`Told`).
+- **The server:** its fold test's exemption of a Visions change (SRV-Q26, `TWN-STUB-13`'s reason)
+  goes (the server lane's, `cross-lane`, its inbox).
+- **Tests:** an Expert cast beside an enemy town tells its top-level view, a Basic cast nothing; a
+  step out of reach tells the lower view; the new day's clear tells it; a Rogue lost in another
+  player's battle; a map garrison alike; a town built and brought into reach by one command told
+  once; an ally's town never; the server's fold test without the exemption; a sink that keeps
+  nothing computes nothing.
+
+### 48. View Earth and View Air (ADV-INF-010, -011; decision 19)
+
+- **The rule** (`view_world_run` 0x5FBF90 read whole, args the spell and the mastery; survey §2.2):
+  six flags cleared; View Earth sets `view_world_resources` 0x6AAB79, from Advanced
+  `view_world_mines` 0x6AAB68, at Expert `view_world_terrain` 0x6AAB78; View Air
+  `view_world_artifacts` 0x6AAC08, from Advanced `view_world_heroes` 0x6AAC30, at Expert
+  `view_world_towns` 0x6AAC14. `view_world_symbol` 0x5F80E0 (read whole): an entrance tile of class
+  5 or 65 to 69 (an artifact; never 93's Spell Scroll), 34 or 70 (a hero), 53 (a mine; 220 loads as
+  53), 76 or 79 (a pile), 77 or 98 (a town) is drawn when the viewer explored it or its kind's flag
+  is set; `view_world_symbol_draw` 0x5F73B0: the frame and the owner (neutral the last block),
+  never which hero, faction or amount. At Expert Earth `view_world_cell_draw` 0x5F82E0 (0x5F84C3)
+  draws an unexplored cell's ground (its six sibling drawers not read). No function of the world
+  view calls `reveal_disk`: **nothing lasts**. The cost after the screen. VCMI's `ViewWorldEffect`
+  and the wiki agree (the kinds, the owners, unexplored only, no Spell Scrolls; survey §2.4).
+- **The engine (decision 19): a one-shot event, no state.** `apply_cast`'s View Earth and View Air
+  build **`AdventureState::world_view((core, part), team, (effect, mastery)) -> WorldView`**
+  (`state/information.rs`) and emit **`AdventureEventKind::WorldViewed { player, hero, view:
+  WorldView }`**, seen by the caster's owner alone: **`pub struct WorldView { sights:
+  Vec<WorldSight>, terrain: Vec<(Pos, TerrainId)> }`**, **`pub struct WorldSight { pos: Pos, kind:
+  SightKind, owner: Option<PlayerId> }`**, **`pub enum SightKind { Pile(ResourceId),
+  Mine(ResourceId), Artifact, Hero, Town }`**. By the mastery (0 and 1 alike): Earth the resource
+  piles (`Resource`), from 2 the mines (`Mine`, `AbandonedMine`, with their owners), at 3 the
+  ground of every tile; Air the artifacts (`Artifact`, not `Scroll`), from 2 the heroes on the map
+  (their owners), at 3 the towns (their owners, none for a neutral one); each on an entrance tile
+  (a hero's tile) that the caster's team has not explored, on both levels, in level, row and
+  column order (on one tile in `SightKind`'s order). The state's hash is unchanged; no mark, no
+  explored tile.
+- *Agent's call:* only what the team has not explored: what it explored is in its observation
+  already (the original draws both; the client merges). The fringe's tiles are unexplored, so
+  included.
+- *Agent's call at the checkpoint* (not asked at ADV-Q75; by the user's faithfulness principle,
+  decisions 60 and 61): Expert View Earth's ground is **what the original draws**: T34 reads the
+  six sibling drawers of 0x5F82E0 first (roads, rivers, the decorations?) and the event carries
+  what they draw, the terrain of each unexplored tile on both levels expected (the survey's line
+  and the wiki's "terrain"); `WorldView::terrain` widens and the security line (§50) with it if
+  the drawers show more.
+- **The wire and the clients:** the event in `wire::game` (server lane, `cross-lane`); the
+  map-client lane's inbox: the world view screen from the event over the observation, the minimap
+  once after with the mines, heroes and towns.
+- **Tests:** each spell at each mastery names exactly its kinds (Earth 0/1, 2, 3; Air 0/1, 2, 3); an
+  explored entrance left out; a Spell Scroll never; the owners (a neutral town none, a pile none);
+  an Abandoned Mine's resource; both levels; the order; the state's hash unchanged; the event to the
+  caster's owner alone (an ally and an enemy told nothing); a second cast tells it again; the wire's
+  round trip.
+
+### 49. Versions, rule ids, stubs, quirks, replays
+
+Each version is `master`'s next at the design (2026-12-11: core v55, adventure part v33 (E31 T5h),
+adventure state hash v35, map import v39, town part v14, protocol v138, action encoding v30); a
+lane that bumps one first moves the number, never the change (the build takes the next free).
+
+| What | Change | Task |
+|---|---|---|
+| core ruleset hash | the registry's 91st and 92nd positions (proposed keys): `quirk.adventure.visions_popup_no_easy_raise` (`QuirkFlag(90)`, `ADV-QUIRK-82`) and `quirk.adventure.disguise_to_allies` (`QuirkFlag(91)`, `ADV-QUIRK-83`), both on in `faithful`, off in `strict-fixed`: `faithful` re-hashed (an off flag sets no bit: `strict-fixed`'s hash stays), v55 kept (no encoding change, as T13b) | T23 |
+| adventure part | v34: the kinds `EyeOfTheMagi`, `HutOfTheMagi { radius }`, `CoverOfDarkness { radius }` (tags 57 to 59) and the base pack's three types | T24 |
+| adventure part | v35: the four bindings (codes 6 to 9), `[params.spells] visions_min_radius`, `[adventure_visions]` (`visions_creatures`) | T28 |
+| adventure state hash | v36: `DaySpells`' `visions` and `disguise` | T28 |
+| map import | v40: 15, 27 and 37 typed at subclass 0, `LISTED_BLOCKERS` gone | T27 |
+| town part | v15: `visions_factor`, `visions_min_radius`, `visions_creatures` and `[town_visions]` gone (decision 64, `cross-lane` town) | T29 |
+| protocol | the server lane's next at each: the own view's two levels (T28); `GameQuery::Monster`, `GameAnswer::Monster` (T31); `HeroQuickView`, `HeroGlanced` (T32; `HeroStackSeen` gone, decision 65); `WorldViewed` (T34) | T28, T31, T32, T34 |
+| action encoding | v31: `CAST_SPELLS` 6 → 10 (the four bindings; every entry from `TOWN_MARKET` on moves by 32), `cross-lane` ai (decision 63) | T28 |
+| game state hash, replay format | none: the game keeps no new state (the outcome's `cover` is not kept), the queries are no commands | — |
+| observation encoding | the ai lane's call (its inbox): v23 kept unless its encoder reads the quick view, the two levels or a cast's result (`WorldViewed`) | T28, T32, T34 |
+
+- **Rule ids** (`docs/rules/catalog/adventure.toml`): ADV-INF-001 to -012 as §36 to §48 (001 the
+  Eye, 002 the Hut, 003 the Cover, 004 the day levels and casts, 005 the reach, 006 the monster
+  view, 007 the quick view, 008 Disguise, 009 the top level, 010 View Earth, 011 View Air, 012 the
+  kinds and the import); the survey's -013 unused (the computer's rows, §41). Amended: ADV-OBJ-012
+  (T27), ADV-SPL-001 (T28), ADV-GAR-006 (T29), GAM-TEM-004 and ADV-FOG-006's design source (T32);
+  the town lane's TWN-COV-001 (T25) and TWN-VEW-003 (T29) and the ai lane's CPU-STA-001,
+  CPU-WLK-003, -009 and the new CPU-OBJ-016 (T26), each `cross-lane`.
+- **Stubs:** `ADV-STUB-24` closed (T27); `AI-STUB-10` and `AI-STUB-20` closed (T26); `ADV-STUB-19`
+  narrowed to View Earth and View Air (T28), closed (T34); `TWN-STUB-13` closed (T30). No new
+  stub (next `ADV-STUB-26`).
+- **Quirks** (`docs/rules/quirks-adventure.md`, next 82): `ADV-QUIRK-82` A-70 (§44, `fix-optional`,
+  decision 17: the flag by T23, the rule by T31); `ADV-QUIRK-83` D-97 (§46, `fix-optional`,
+  decision 16: the flag by T23, the rule by T33); `ADV-QUIRK-84` A-71 (§46, `preserve`, no flag,
+  T33); `ADV-QUIRK-85` A-72 (§46, harmless, not reproduced, no flag, T33; decision 62). D-96
+  is the original's rule (decision 15), no quirk. Next 86.
+- **Replays:** T23's re-hash patches every lane's goldens' `ruleset_hash`, the bots' records'
+  `engine.core` and the server's record pin; the part versions (T24, T28) and the import's (T27)
+  patch the goldens' headers; T28's state hash re-hashes every adventure golden
+  (`homm3-rerecord-replays`). A shipped map's replay moves at T27 only if a hero stepped onto
+  one of the three (none could: blockers); the bots' reports move at T27 (the classes typed, the
+  Eye value) and at T28 where they carry the hash. The event goldens move at T32 (`HeroGlanced`
+  for `HeroStackSeen`). New: the writer's map **`e12-magi-36`** (Eyes on both levels, a Hut, a
+  Cover, three teams) and its goldens at T27 (an Eye visited, a Hut's reveal, a Cover's hide with
+  an enemy's lost hero); at T34 the four spells cast on it (a level told, a disguised quick view,
+  a world view).
+
+### 50. Security lines (`docs/06-security.md`, the adventure map; applied by T22)
+
+- **The Eye's visit** tells its visitor's owner a message only (`MessageRead`, by type); every
+  other viewer sees the step.
+- **The Hut's visit** reveals a radius-10 disk around every Eye (both levels) to the visitor's
+  team, as an observatory's; the count of new tiles (`TilesRevealed`) to the visitor's owner
+  alone.
+- **The Cover's visit** removes a radius-20 disk around it from every other team's explored
+  tiles, then every player's owned things re-reveal for their teams; each team that lost tiles is
+  told its own (`TilesHidden`), and a viewer's lost hero, objects and garrisons leave its view
+  (the grids compared after every command). The other teams learn the Cover's place from their
+  lost tiles, as in the original.
+- **The day levels** of Visions and Disguise are the owner's alone (its own view); every other
+  viewer sees only their effects.
+- **The monster query** is validated against the trusted actor (its own hero on the map, a
+  wandering monster it sees, a tile in the hero's Visions reach): the count, the answer (which
+  bounds the monster's aggression and tells its flee flag) and the price to that player alone;
+  every failure the same `None`; nothing changes (A-70 as `ADV-QUIRK-82` says).
+- **The quick view** of another player's hero: level 1 (the creatures packed, each count's size
+  word) to every viewer that sees the hero; level 2 (each count, the primary skills, the spell
+  points, morale and luck) to its owner's team and to a viewer whose hero with Visions 2 or more
+  holds its tile; never the details (experience, secondary skills, artifacts, spells).
+- **Disguise** replaces the shown types and counts for every other team's viewer, and for allies
+  under `ADV-QUIRK-83`; the owner's views stay true; the facts are not disguised.
+- **Visions' top level** (an Expert cast, or a Visions creature) gives a town's and a map
+  garrison's top-level view within reach of its entrance; its gain and its loss are told.
+- **View Earth and View Air** tell the caster's owner alone, once, the unexplored entrances of
+  their kinds by mastery (piles, mines, the ground at Expert Earth; artifacts, heroes, towns) with
+  their owners, never which hero, faction or amount; nothing is kept (no explored tile).
+- **The import** refuses a subclass past 0 of the three classes by the host, before any player
+  (Untrusted files).
+
+### 51. The cut: shared and `cross-lane` work, the tasks, the inboxes
+
+**Hazard** (as §33): classes 15, 27 and 37 are typed at the import **last** among the objects
+(T27), once the visits and the computer's values are in, so no map holds an enterable Eye, Hut or
+Cover before its whole rule (the objects' half proposed the import first: reordered; decision
+66). The spells: the four bound at once (T28, the env's ten casts with them, decision 63), View
+Earth and View Air refused under `ADV-STUB-19` until T34.
+
+| Round | Task | Content |
+|---|---|---|
+| 1 | **T22** | `shared/e12-t22`: the three drafts applied (ADR-0015, -0016, -0017); the glossary (Eye of the Magi, Hut of the Magi, Cover of Darkness, Visions, Disguise, View Earth, View Air, quick view, world view); `docs/06-security.md`'s lines (§50) |
+| 1 | **T23** | `shared/e12-t23`, `cross-lane` (as T13b): `QuirkFlag(90)` and `(91)` (§49), on in `faithful`, off in `strict-fixed`; the profiles; the core re-hash; every lane's goldens' `ruleset_hash`, the bots' records, the server's record pin; `ADV-QUIRK-82`'s and `-83`'s ledger rows |
+| 2 | **T24** | The kinds (§36: part v34, the base pack's types, the setup's checks, the hash) and the Eye's and the Hut's visits (§37, §38): `state/information.rs`, `magi_eyes`, `Effect::RevealEyes`; ADV-INF-001, -002 |
+| 2 | **T25** | The Cover's visit (§39, §40): `Effect::Hide`, `AdventureOutcome::cover`, `hide_around`, `hide_visited`, `town::cover::reveals` (decision 59: `cross-lane` town); §40's doc amendments; the reveal tests; a property over random Cover visits (§52); ADV-INF-003, TWN-COV-001's note |
+| 2 | **T26** | The computer's values (§41; `cross-lane` ai, decision 7): the Eye value, its refresh, the Hut's value, the walk's zeroing, `Class::of`; `AI-STUB-10` and `-20` closed; the CPU rows; the bench once |
+| 3 | **T27** | The import (§36): 15, 27, 37 typed (map import v40), the subclass refusal, `LISTED_BLOCKERS` gone, `ADV-STUB-24` closed; ADV-INF-012, ADV-OBJ-012; the census (173, 106, 105); the writer, the map `e12-magi-36` and its goldens; the bots' reports |
+| 3 | **T28** | The day levels and the bindings (§42, §43's data): `DaySpells` (state hash v36); the four bound (part v35), `visions_min_radius`, `[adventure_visions]`, `VisionsUnbound`; Visions' and Disguise's casts; `ADV-STUB-19` narrowed; the own view's two levels (protocol, `cross-lane` server); `CAST_SPELLS` 6 → 10, action encoding v31 (decision 63, `cross-lane` ai: `h3-sim`'s `adventure/action.rs` and its tests); the goldens re-hashed; ADV-INF-004, ADV-SPL-001 |
+| 4 | **T29** | Visions' reach and one model of it (§43, §47's levels): `visions_level`, `visions_reach`, `Reach`, `h3-game/src/visions.rs`; `town::view` and `garrisons.rs` on `seers` and `best`; the town part's fields gone (v15; decision 64, `cross-lane` town); ADV-INF-005, -009's levels, TWN-VEW-003, ADV-GAR-006 |
+| 4 | **T30** | Visions' reach told (§47): `visions::Moved`, `TWN-STUB-13` closed, the server's fold test without its exemption (`cross-lane` server and town) |
+| 5 | **T31** | The monster query (§44): `monster_glance`, its answer under `ADV-QUIRK-82`, `GameQuery::Monster` (protocol, `cross-lane` server); ADV-INF-006 |
+| 5 | **T32** | The quick view (§45): `glance.rs`, `HeroInfo::quick`, `HeroGlanced`, `Glances` (decision 65: `HeroStackSeen` and `TeamArmies` replaced), GAM-TEM-004, ADV-FOG-006's source; protocol (`cross-lane` server); the fringe's tile test read; the bench once; the event goldens; ADV-INF-007 |
+| 6 | **T33** | Disguise on the quick view (§46): `shown_stacks`, `ADV-QUIRK-83`'s rule, `-84`, `-85` (decision 62); the reads at 0x52EFDF and 0x52EF91; a property over random armies, levels and viewers (§52); ADV-INF-008 |
+| 6 | **T34** | View Earth and View Air (§48): `world_view`, `WorldViewed` (protocol, `cross-lane` server), `ADV-STUB-19` closed; the spells' goldens on `e12-magi-36`; ADV-INF-010, -011 |
+| 7 | **T35** | The audit of §52; the ADRs and the security doc as built (`shared/`); the README's row (3/4); increment 3 to `E12-archive.md`; increment 4's design note queued |
+
+The order inside a round is free; across rounds: T24 before T25 to T27, T28 before T29 to T34,
+T29 before T30 to T32, T32 before T33, T23 before T31 and T33.
+
+**`cross-lane`:** T23 (every lane's goldens and the bots' records); T25 (`h3-adventure` and
+`h3-game`'s `town/cover.rs`, decision 59); T26 (`h3_game::computer`, `computer.toml`, decision
+7) and T27's bots' reports; T28 (`h3-protocol`; `h3-sim`'s `CAST_SPELLS` and the action encoding
+v31, decision 63); T29 (`town/view.rs`, the town part, `h3-pack-towns`, both `towns.toml`,
+`town.toml`'s TWN-VEW-003; decision 64); T30 (the server's fold test, `town/view.rs`'s stub);
+T31, T32, T34 in `h3-protocol` (a new event, query or observation field breaks the server's build
+until mapped, the global HANDOFF's trap; decision 50's way). **The inboxes:** the town lane (T25:
+the shared hide; T29: its Visions fields gone, `town::view` on `visions::best`; T30:
+`TWN-STUB-13`), the server lane (T28, T31, T32, T34: the mapping; T30: SRV-Q26's exemption gone),
+the ai lane (T26, decision 7; T28: the ten casts and the action encoding v31, the observation of
+a cast's result its call, decision 63; T32: the observation's quick view, its encoder's call),
+the map-client lane (T24, T25: ADVEVENT 48, 61, 31 by type and the Hut's tour, the Eyes of its
+view sorted by level, column and row, decision 60; T28: GENRLTXT 66; T31: the monster popup; T32:
+the quick view and A-72's owner view, decision 62; T34: the world view screen and the minimap).
+The rmg lane: nothing (the generator writes none of the three, §36).
+
+### 52. Increment 3's exit criteria
+
+1. The shipped maps' 173 Eyes, 106 Huts and 105 Covers import typed, a subclass past 0 refused,
+   `LISTED_BLOCKERS` gone and `ADV-STUB-24` closed (ADV-INF-012; E12's exit criterion 1).
+2. The three visits as §37 to §39 (ADV-INF-001 to -003): the Eye's message, the Hut's disks
+   around every Eye on both levels, the Cover's hide in one body with TWN-COV-001's day; the views
+   as §40.
+3. The computer's Eye value, its refresh, the Hut's value and the walk's zeroing (CPU-STA-001,
+   CPU-WLK-003, -009, CPU-OBJ-016); `AI-STUB-10` and `AI-STUB-20` closed; measured.
+4. The four spells cast with their day levels (ADV-INF-004), the env casting the ten (action
+   encoding v31, decision 63); Visions' reach from the adventure part's data, one model for every
+   popup (ADV-INF-005; the town part's fields gone); the monster query (ADV-INF-006, A-70 under
+   `ADV-QUIRK-82`); the quick view (ADV-INF-007, GAM-TEM-004); Disguise (ADV-INF-008,
+   `ADV-QUIRK-83` to `-85`); the top level and its reach told (ADV-INF-009, `TWN-STUB-13`
+   closed); View Earth and View Air (ADV-INF-010, -011; `ADV-STUB-19` closed).
+5. No view tells more than §50: tested per viewer (the owner, an ally, an enemy, a seer).
+6. The gates: rule ids with sources and tests, the quirk rows, the replays and bots' reports,
+   coverage, the bench inside its gate at T26 and T32, two properties (random Cover visits: the
+   visitor's team loses nothing, every other team's layer is its old one less the disk plus its
+   own re-reveals; random armies, Disguise and Visions levels and viewers: an enemy's quick view
+   never holds a disguised hero's true type or count, level 1 no count, the owner's views true),
+   ADR-0015, -0016, -0017 and the security doc as built, the README's row.
+
+### 53. Risks and the checkpoint's answers
+
+- **The checkpoint's answers** (ADV-Q75, the user, 2026-12-11; two rounds of four;
+  `QUESTIONS-ANSWERED.md`): **A1** the shared hide `cross-lane` in T25 (decision 59); **A2** one
+  `TilesRevealed` per visit, the client touring the Eyes of its view (60); **B3** any own hero in
+  reach for the hero, town and garrison popups, decision 18's query faithful (61); **B5**
+  `ADV-QUIRK-85`, harmless, not reproduced (62); **B1** the env casts the ten, action encoding v31
+  at T28 (63, against the recommendation of six); **B2** one `cross-lane` task, T29 (64); **B4**
+  `HeroGlanced` for `HeroStackSeen`, the army folded in (65); the import last, the rest as written
+  (66). **B6** not asked: the agent's call by the user's faithfulness principle, T34 reads the six
+  drawers first and builds what they show (§48).
+- **Slices left to the build:** the fringe's tile test at 0x40A7B6 (§45), Expert Disguise without a
+  faction at 0x52EFDF and the tie at 0x52EF91 (§46), 0x5F82E0's six siblings (§48, T34 first):
+  each amends its section if it differs.
+- **The env's ten casts** (decision 63): the action encoding moves at T28 for the ai lane's
+  agents (every entry from `TOWN_MARKET` on by 32); what the env observes of an information cast
+  is the ai lane's call, so a cast may for a while change nothing its agents see.
+- **Versions and other lanes:** the ai lane (E31) and the town lane (E09) bump the adventure part,
+  the state hash, the town part and the action encoding too; T25, T29 and T30 touch `town/` files
+  the town lane may be changing: merge `master` in before each, the numbers the next free.
+- **The quick view's cost** (§45): `observe` builds one per hero seen for every viewer; measured
+  at T32 against the gate before its goldens; the `Glances` and `Moved` passes only for a recording
+  sink.
+- **The Cover's re-reveal** reaches every player's owned things inside a command: a radius grown in
+  the day shows at once there (as the day's Cover, `ADV-QUIRK-18`'s note), not only at the next
+  step.

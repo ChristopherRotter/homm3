@@ -156,6 +156,7 @@ fn live_part(text: &str) -> Live {
         turns: Vec::new(),
         computer: false,
         waiting: false,
+        started: false,
         level_ups: Vec::new(),
         casts: Cast::read_all(&table["cast"]).unwrap(),
         seats: Vec::new(),

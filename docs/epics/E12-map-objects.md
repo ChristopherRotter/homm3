@@ -1,6 +1,6 @@
 # E12 — The map objects' long tail: quests, information objects and everything left on the map
 
-Status: **refined** (2026-12-05, the user, ADV-Q68); **T1 done** (2026-12-06: the survey `docs/rules/surveys/E12-objects.md`); **T2 done** (2026-12-06: the cut, ADV-Q70, decisions 10 to 30: four increments); **increment 1** (the class rule, the Sign and the Sanctuary) **closed** on 2026-12-08 (T11, the audit): its scope, decisions 31 to 44 and tasks T3 to T11 are in `E12-archive.md`, its design note in `E12-design.md` §1 to §17; **increment 2** (the quests) **closed** on 2026-12-11 (T20, the audit): its scope, decisions 45 to 58 and tasks T12 to T20 are in `E12-archive.md`, its design note in `E12-design.md` §18 to §35; **increment 3** (the information objects and the four spells) **next: T21**, its design note (`docs/lanes/adventure/QUEUE.md`). Builds on E08 (the adventure map, closed with increment 15; its decisions 127, 396 and 406 sent the quests, the information objects and the unplaced items here) and E10 (the game's end, done 2026-12-05). Lane: adventure.
+Status: **refined** (2026-12-05, the user, ADV-Q68); **T1 done** (2026-12-06: the survey `docs/rules/surveys/E12-objects.md`); **T2 done** (2026-12-06: the cut, ADV-Q70, decisions 10 to 30: four increments); **increment 1** (the class rule, the Sign and the Sanctuary) **closed** on 2026-12-08 (T11, the audit): its scope, decisions 31 to 44 and tasks T3 to T11 are in `E12-archive.md`, its design note in `E12-design.md` §1 to §17; **increment 2** (the quests) **closed** on 2026-12-11 (T20, the audit): its scope, decisions 45 to 58 and tasks T12 to T20 are in `E12-archive.md`, its design note in `E12-design.md` §18 to §35; **increment 3** (the information objects and the four spells) **refined** on 2026-12-11 by T21 (its design note `E12-design.md` §36 to §53, the user's checkpoint ADV-Q75, decisions 59 to 66), **next: T22**, the drafts applied (`docs/lanes/adventure/QUEUE.md`). Builds on E08 (the adventure map, closed with increment 15; its decisions 127, 396 and 406 sent the quests, the information objects and the unplaced items here) and E10 (the game's end, done 2026-12-05). Lane: adventure.
 
 ## Goal
 
@@ -60,6 +60,19 @@ The quests' missions, Seer's Huts / Quest Guards: level 22 / 29, primary skills 
 29. **The lifted reach: both levers** (recommended; survey §5.3): (a) the landing's day points once a query, in increment 1's passage task (`reach-sea-xl-144` re-set down, about −7 %); (b) the layered step's common case inline, a tuning task in increment 4 (`reach-lifted-xl-144`, `random-play-duel-36`, `random-play-sea-36`). Not chosen: (a) alone, (b) closed with its numbers.
 30. *Agent's calls (change freely):* the inbox placed as the survey's §4 sorts it, every note leaving the queue (`QUEUE-ARCHIVE.md`, "Inbox notes placed by E12 T2"): the performance notes of 2026-11-09, -11-03 and -12-02 closed with §5's numbers; the coverage regions (2026-12-05) in increment 1, the town lane's two modules (`town/capture.rs`, `town/hire.rs`) to its inbox; T-33 (2026-12-01), WOG-Q5 (2) (2026-12-01), TWN-4's two rules (2026-11-19) and decision 26's row an increment 1 ledger task; the client lane's E27 M4 T6 points (1) to (3) with increment 1's small fixes, (4) (the human flags after a load, a seam) at increment 1's checkpoint; E18's counts rows other than O4 one line in `TRAPS.md`; the two loader crashes of 2026-11-24 in ADV-QST-012; the harness check's growth with batch MOB-1; `h3_map::pictures`' predicate (2026-12-06) in ADV-OBJ-012. The class rule's listed blockers shrink with each increment (83, 215 until increment 2; 27, 37, 15 until increment 3; 57, 36 under decision 23's stub). Increment 1's task list below; the task numbers continue from T3; increments 2 to 4 are sketched and cut at their starts.
 
+## Decisions at T21 (2026-12-11, the user; ADV-Q75)
+
+59. **The Cover's hide shared with the Necropolis' day, `cross-lane` in T25** (recommended; A1, design note §39): one `hide_around` for both rules, `town::cover::reveals` split out, the two town-lane files changed a few lines each, the town lane told in its inbox. Not chosen: an adventure-lane copy of the hide and the reveals' loop (about 40 lines), no town file touched.
+60. **The Hut's event: one `TilesRevealed` per visit** (the user's own answer, "if the client's faithfulness relies on the event-per-eye approach, take it", settled on the recommended side; A2, §38): it does not, since after the reveal every Eye is explored for the visitor's team (each Eye's tile lies in its own disk), so the client finds the Eyes of its view and tours them in the reading's order (level, column, row; the view centred, the minimap, 2 000 ms) as the original does; no wire change, the map-client lane told the tour at T24. Not chosen: one event per Eye naming it (a protocol change, `cross-lane` server).
+61. **Visions' other three popups by any own hero in reach** (recommended; B3, §44): another team's hero, a town and a garrison at the best level among the viewer's own heroes whose reach holds them, pushed views as built for the Rogue (TWN-VEW-003, ADV-GAR-006). The user added that the monster query must change too if it is not faithful: it is (`monster_popup` 0x417150 reads only the screen player's selected hero, survey §2.2; decision 18's query names the viewer's own hero its client has selected), so decision 18 stands. Not chosen: each popup a query naming a hero (TWN-VEW-003 and ADV-GAR-006 rewritten, two heroes no longer combine).
+62. **A-72: a harmless, not-reproduced row `ADV-QUIRK-85`** (recommended; B5, §46): the engine's owner views stay true (`OwnHeroView`, the hero screen); a client may draw the owner's quick view disguised from its own army and `DaySpells::disguise` (the map-client lane's inbox). Not chosen: under `ADV-QUIRK-83` (the owner's view gaining the disguised stacks in `faithful`); no row.
+63. **The env casts all ten** (the user, against the recommendation; B1, §42): `h3-sim`'s `CAST_SPELLS` (`adventure/action.rs`, `AdventureSpell::ALL.len()`) 6 → 10 with Visions, View Earth, Disguise and View Air; the action encoding v31 (every entry from `TOWN_MARKET` on moves by 32) in T28 with the four bindings, `cross-lane` with the ai lane (its inbox at T28); the observation of a cast's result (the day levels, `WorldViewed`) stays the ai lane's call. Not chosen: the first six codes kept, no action encoding change (recommended).
+64. **Decision 20's way: one `cross-lane` task, T29** (recommended; B2, §43): the adventure part's Visions data, `h3-game/src/visions.rs`, `town::view` and `garrisons.rs` switched and the town part's `visions_*` fields gone (town part v15) in one pull request, the town lane told. Not chosen: the town lane's own task after the adventure's (two models meanwhile).
+65. **`HeroGlanced` replaces `HeroStackSeen`** (recommended; B4, §45): the team's army by slot folded into the quick view (`HeroQuickView::army`, withheld while the hero is disguised to the team), `Glances` replacing `TeamArmies`. Not chosen: both kept (two views of one army).
+66. **The import last (T27); the note, the drafts and the cut otherwise as written** (recommended; §51): T22 the drafts applied, T23 the quirk flags, T24 to T26 the objects and the computer, T27 the import, T28 to T34 the spells, T35 the audit. Not chosen: changes first.
+
+*Agent's call at the checkpoint (not asked):* Expert View Earth's ground (B6), by the user's faithfulness principle in 60 and 61: T34 reads the six sibling drawers of 0x5F82E0 first and builds what they show, the terrain of each unexplored tile expected (design note §48, §53).
+
 ## Exit criteria
 
 1. Every object class of the shipped maps and the generated maps is typed and played as the original's, or scenery, or refused at the import; `original_data`'s census shows no untyped class outside scenery.
@@ -78,24 +91,40 @@ Cut at T2 (2026-12-06, decisions 10 to 30): four, each as E08's and E10's (decis
 |---|---|---|---|---|---|
 | 1. The class rule, the Sign and the Sanctuary | survey §3 (ADV-OBJ-009 to -012); decisions 22 to 26, 29 (a), 36 to 40; the inbox's small fixes and ledger rows (decision 30) | T3 to T11 (T9b) | `AI-STUB-23`'s Sanctuary half | row 6; the batch's run (T10) | closed (T11, `E12-archive.md`) |
 | 2. The quests | survey §1 (ADV-QST-001 to -013, the two loader crashes in -012); decisions 12 to 14 | T12 to T20 (T13b) | `AI-STUB-20` (the Seer's Hut), `-23` (the Quest Guard) | rows 1, 2 (played at T10) | closed (T20, `E12-archive.md`) |
-| 3. The information objects and the four spells | survey §2 (ADV-INF-001 to -013); decisions 15 to 21 | about 7 | `ADV-STUB-19`, `AI-STUB-10`, `-20` (the Hut), `TWN-STUB-13` | rows 3 to 5 (played at T10), A-72 | sketched; next T21 (its design note) |
+| 3. The information objects and the four spells | survey §2 (ADV-INF-001 to -012); decisions 15 to 21, 59 to 66 | T21 to T35 | `ADV-STUB-19`, `AI-STUB-10`, `-20` (the Hut), `TWN-STUB-13` | rows 3 to 5 (played at T10), A-72 | refined (T21); next T22 |
 | 4. The computer's map rules and the close | decision 27's rows; decision 29 (b); the audit of E12's exit criteria | about 6 | `AI-STUB-5`, `-24`, `-25`, `-39` | — | sketched |
 
 Exit criterion 1 holds after increment 3 (the listed blockers are E12's own five; 57 and 36 were settled by E09 T77b, decision 40).
 
 ### Increment 3 — the information objects and the four spells
 
-**Scope** (the table's row 3; decisions 15 to 21): survey §2 (rules `ADV-INF-001` to `-013` proposed); batch MOB-1's rows 3 to 5 and A-72 as played at T10; `ADV-STUB-19`, `AI-STUB-10`, `AI-STUB-20`'s Hut of the Magi and `TWN-STUB-13` lifted; 15, 27 and 37 leave `ADV-STUB-24`'s list, which then closes. Refined by T21's design note.
+**Scope** (the table's row 3; decisions 15 to 21; refined at T21, decisions 59 to 66; design note `E12-design.md` Part F, §36 to §53): survey §2 (rules `ADV-INF-001` to `-013` proposed); batch MOB-1's rows 3 to 5 and A-72 as played at T10; `ADV-STUB-19`, `AI-STUB-10`, `AI-STUB-20`'s Hut of the Magi and `TWN-STUB-13` lifted; 15, 27 and 37 leave `ADV-STUB-24`'s list, which then closes. The drafts: `docs/lanes/adventure/adr-drafts/0015-`, `0016-`, `0017-e12-increment-3.md`.
 
 **Tasks** (*agent's calls, change freely*):
 
-- **T21** the design note and the drafts, as T5 and T12: the next (`QUEUE.md`).
+- **T21** the design note and the drafts: **done** 2026-12-11 (`adventure/e12-t21`, docs only; checkpoint ADV-Q75, decisions 59 to 66): Part F §36 to §53, the drafts `adr-drafts/0015-`, `0016-`, `0017-e12-increment-3.md`; record `E12-log.md`.
+- **T22** `shared/e12-t22`, docs only: the three drafts applied (ADR-0015, -0016, -0017), the glossary's terms, `docs/06-security.md`'s lines (§50).
+- **T23** `shared/e12-t23`, `cross-lane`: `QuirkFlag(90)` and `(91)` (`ADV-QUIRK-82`, `-83`), on in `faithful`; the core re-hash, every lane's goldens' `ruleset_hash`, the bots' records, the server's record pin; the two ledger rows.
+- **T24** the three kinds (§36, adventure part v34) and the Eye's and the Hut's visits (§37, §38: `magi_eyes`, one `TilesRevealed`, decision 60); ADV-INF-001, -002.
+- **T25** the Cover's visit (§39, §40): `AdventureOutcome::cover`, `hide_around` shared with TWN-COV-001 (`cross-lane` town, decision 59); ADV-INF-003.
+- **T26** the computer's values (§41; `cross-lane` ai, decision 7): the Eye value and its refresh, the Hut's value, the walk's zeroing; `AI-STUB-10`, `-20` closed; the bench once.
+- **T27** the import, last (§36, decision 66): 15, 27, 37 typed (map import v40), `ADV-STUB-24` closed; the census; the map `e12-magi-36` and its goldens; the bots' reports; ADV-INF-012.
+- **T28** the day levels and the four bindings (§42, §43's data: part v35, state hash v36); the env's ten casts, action encoding v31 (`cross-lane` ai, decision 63); the own view's two levels (`cross-lane` server); ADV-INF-004.
+- **T29** Visions' reach and one model of it (§43, §47's levels): `visions.rs`, `town::view` on `best`, the town part's fields gone (v15; `cross-lane` town, decision 64); ADV-INF-005.
+- **T30** Visions' reach told (§47): `visions::Moved`, `TWN-STUB-13` closed, the server's fold test without its exemption (`cross-lane` server, town).
+- **T31** the monster query (§44): `monster_glance` under `ADV-QUIRK-82`, `GameQuery::Monster` (`cross-lane` server); ADV-INF-006.
+- **T32** the quick view (§45): `HeroQuickView`, `HeroGlanced` replacing `HeroStackSeen` (decision 65), GAM-TEM-004 (`cross-lane` server); the bench once; ADV-INF-007.
+- **T33** Disguise on the quick view (§46): `shown_stacks`, `ADV-QUIRK-83` to `-85` (decision 62); ADV-INF-008.
+- **T34** View Earth and View Air (§48): the six drawers of 0x5F82E0 read first, `WorldViewed` (`cross-lane` server), `ADV-STUB-19` closed; ADV-INF-010, -011.
+- **T35** the audit (§52); the ADRs and the security doc as built (`shared/`); the README's row (3/4); increment 3 to `E12-archive.md`.
+
+Order (§51): T24 before T25 to T27, T28 before T29 to T34, T29 before T30 to T32, T32 before T33, T23 before T31 and T33.
 
 ## Tasks
 
 - **T1** the survey, whole (decisions 4, 5): **done** 2026-12-06 (`adventure/e12-t1`): `docs/rules/surveys/E12-objects.md` §0 to §7 (five families by five sub-agents, the synthesis and the proposed cut by the runner); D-95 to D-97, A-68 to A-71, batch MOB-1's rows 1 to 5, rule ids proposed `ADV-QST-001` to `-013`, `ADV-INF-001` to `-013`, `ADV-OBJ-009` to `-012`; ADV-Q70 for T2; no code. Record: `E12-log.md`.
 - **T2** the cut at the user's checkpoint: **done** 2026-12-06 (`adventure/e12-t2`, docs only): the twenty questions in five rounds (ADV-Q70), decisions 10 to 30, the four increments, increment 1's tasks T3 to T11 queued, every inbox note placed (`QUEUE-ARCHIVE.md`) and the notes for the town, ai and map-client lanes in their inboxes. Record: `E12-log.md`.
-- **T3 to T11**: increment 1, closed (`E12-archive.md`). **T12 to T20**: increment 2, closed (`E12-archive.md`). **T21** on: increment 3, above; in `QUEUE.md`.
+- **T3 to T11**: increment 1, closed (`E12-archive.md`). **T12 to T20**: increment 2, closed (`E12-archive.md`). **T21 to T35**: increment 3, above; T22 and T23 in `QUEUE.md`.
 
 ## Inputs
 

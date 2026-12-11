@@ -269,6 +269,7 @@ fn the_days_left_then_the_weeks_message_one_after_the_other() {
         first: false,
         open: false,
         cover: None,
+        before: None,
     };
     let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
     l.days = 3;
