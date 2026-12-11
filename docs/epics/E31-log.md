@@ -3237,4 +3237,14 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   throwaway harness folding each `ComputerSearch`'s cells, reached list and short flag, not
   committed): 14 382 searches of the workload (4 games, 28 days, seed 1) and 4 356, 4 644 and
   3 168 of 2 games of 14 days at seed 7 on difficulties 2 to 4, the games' counts equal.
-- **No version moved** (no state, encoding, replay or policy change; `POLICY_VERSION` 26).
+- **No version moved** (no state, encoding, replay or policy change; `POLICY_VERSION` 26, 27 after
+  merging `master` c4da3de: the town lane's E09 T89b2).
+- **Verify** (`--scope ai` after merging `master` c4da3de, without the original data: every search
+  hash-equal to `master`'s, so its `h3-sim` check is `master`'s): every step passes but
+  `check-lane` (by design; `--cross-lane` passes: adventure 6 files, ai 8, common 3), coverage's 4
+  regions of another lane's `h3-game` `setup.rs` 968, and bench-check's `manage-army-12` (+2.03 %
+  on its baseline): `master` c4da3de 415 164 519 Ir in the same sandbox (+1.68 %, its own drift),
+  the branch 416 570 519, the same counted code but `h3_game::legal::legal_management`'s artifact
+  places (+1.4 M, an inlining reshuffle in code the change does not touch): re-baselined, as the
+  precedents (`week-start-taverns-36`, `legal-towns-36`). `reach-towns-36` +1.56 % is `master`'s
+  (859 109 448 against the branch's 859 110 654).
