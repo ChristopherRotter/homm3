@@ -53,8 +53,9 @@ In `TRAPS.md`.
 ### 2026-12-11 — T90b: the town screen's switch
 
 Baseline: CI on `master` b191f14 (merged in first; the setup's full verify stopped). 57 files
-staged from the PC. The user: T90b on the same branch (T90's cut and `cross-lane` consent stand).
-`town/e09-t90`, its one pull request opened. Checks: the log's T90b entry.
+staged from the PC. The user: T90b on the same branch (T90's cut and consent stand), `cross-lane`
+for ai too (asked at the end: the rollout's skip, the hiring test's pin). `town/e09-t90`, its one
+pull request opened. Checks: the log's T90b entry.
 
 ### 2026-12-11 — T90a: the town screen's facts asked
 
