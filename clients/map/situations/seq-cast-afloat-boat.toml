@@ -1,6 +1,7 @@
 # A cast in a boat (E24 M6 T5d1; clients/map/sequences.toml `cast-boat-afloat`; design-m6 §6.23):
-# `seq-board`'s lake and boat, which the hero boards by a key's step before the cast; it knows
-# spell 0 alone (its book worn), an Elementalist (class 17: 30 spell points) for Fly and Water Walk.
+# `seq-board`'s lake and boat, which Red's hero, class 6 (10 spell points) knowing spell 0 alone
+# (its book worn), boards by a key's step before the cast; Summon Boat: GENRLTXT 334 with the hero's
+# name, free.
 size = 36
 terrain = "grass"
 copy = [{ map = "Deluge.h3m", from = [4, 16], to = [22, 32], at = [0, 0] }]

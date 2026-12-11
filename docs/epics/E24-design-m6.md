@@ -1697,3 +1697,42 @@ has one (GENRLTXT 334, 337).
   through: `MapCastError::Ground` 748, `AntiMagic` 685, `Adventure(InBoat)` 193 for Fly and 334
   for Summon Boat, `Adventure(NoWater)` 335, `Adventure(AlreadyOn)` (the quirk `ADV-QUIRK-54`
   on, faithful) nothing; `CastFailed` `Chance` 337, `NoBoat` 336; Water Walk afloat accepted.
+- **Recorded** (each twice under Wine, the timelines and the `[[cast]]` tables the same, every
+  frame of both runs exact against the viewer, each with its own live part: the two runs'
+  palette steps at 0 differ, design §5.8): `cast-fly` (Fly on land: the cost spent at the
+  click, 24 lines, 7 screens), `cast-fly-wings` (Angel Wings worn: nothing; 24, 7), `cast-water`
+  (24, 7), `cast-water-boots` (Boots of Levitation: nothing; 24, 7), `cast-boat-failed` (Basic,
+  seed 7: the draw failed, GENRLTXT 337, the cost spent at the box's OK, 560; 29, 9),
+  `cast-boat-none` (Basic, seed 1: passed with no boat, GENRLTXT 336, the mana 10 kept in memory:
+  MCL-Q216's fix is the original's; 29, 9), `cast-boat-inland` (335; 29, 9), `cast-fly-cursed`
+  (a Cursed Ground under the hero, 748; 29, 9), `cast-garrison` (the hero written on an anti-magic
+  garrison's entrance, 685; 29, 9), and three in a boat boarded by a key's step first:
+  `cast-fly-afloat` (193; 53, 20), `cast-water-afloat` (cast and charged; 50, 19),
+  `cast-boat-afloat` (334; 53, 20). The ground's refusals come before the spell's own, every box
+  at the click's millisecond with the default cursor's frame 0 at the click's point (the
+  pointer's park after the click in the same millisecond read at the next poll), closed by
+  Return; at the close the book's last cursor back and nothing after it (MCL-Q217), the redraw
+  due since the book opened (two object steps). Fly and Water Walk cast or do nothing in the
+  click's millisecond, the adventure cursor set back where the mouse manager last drew it, the
+  loop's step after it. **Seen:** Fly's own slot redraw (`hero_cast_fly`) leaves the mana bar as
+  `hero_spend_mana`'s does (MCL-Q14 again: `cast-fly`'s bar as at 0). Not recorded: the sound's
+  wait (`wait_for_sample`; the recordings are silent, the viewer's sound knows no lengths, as
+  §5.8 left it), Fly on already (a second cast: the silent case's path, as Angel Wings').
+- **Built** (E24 M6 T5d1, *provisional*, the agent's choices): the harness's `[[cast]]` table's
+  `told` (the first box's GENRLTXT record, `told_record`), its `spell` from the clicked place when
+  a box holds the window manager's answer (`clicked_spell`) and its `mana` as the book opened
+  (Fly's and Water Walk's spent in the click's millisecond); `live::Cast::told` (absent in
+  `cast-boat*`'s tables: none). The viewer: `h3_map_view::casts` (`CastBox`: the seven boxes,
+  their records, keys and texts, the hero's name in 334 and 337; `refused` and `failed`, the
+  engine's `CastReject` and `CastFailure` as play receives them mapped to the same boxes or to
+  nothing, for T5f; the keys `map.cast.*` and the battle book's `book.garrison`, `aim.cursed`),
+  `Start::cast_boxes` (each cast's box laid out by the adapter, `paint::cast_boxes`), the
+  timeline's `Loop::cast` (a box, `cast_told`; Summon Boat, `summon`; Fly and Water Walk,
+  `cast_level`: their sounds `flyspell.wav` and `watrwalk.wav` in `[map.cast]`), `Told::Cast` and
+  `cast_closed` (337's cost spent at the close, else refused), `spend_mana` (shared with Summon
+  Boat's `cast_end`); refusals `Unplayable::Cast` (no box laid out, a charge its record does not
+  take, a cost at another millisecond) and `Unplayable::Spell` (another record, a boat with a
+  box, another spell). Found on the way: a box that empties the queue in an action's millisecond
+  now keeps the latest pointer of the actions it drops (`Loop::run`; GetCursorPos at the next
+  poll). Play unchanged (`MCL-STUB-107`, T5f). The engine (MCL-Q216): `GameState::cast` spends
+  nothing after `CastFailure::NoBoat` (`SpellCast` still names the cost; no `HeroChanged`).

@@ -7,6 +7,7 @@ use super::*;
 
 use crate::live::{Cast, Explored, LiveBoat, Moment, Summoned, Walking};
 use crate::sound::Cue;
+use h3_ui::message::Style;
 
 use super::turns::{laid, started_by};
 

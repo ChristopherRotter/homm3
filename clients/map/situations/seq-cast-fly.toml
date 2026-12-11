@@ -1,7 +1,8 @@
 # Fly cast on land through the spell book (E24 M6 T5d1; clients/map/sequences.toml `cast-fly`;
-# design-m6 §6.23): `seq-cast-boat-new`'s lake and hero, which knows Fly alone (its book worn) (an Elementalist:
-# 30 spell points: the spell's sound, `hero_cast_fly` 0x4E59A0 (the cost spent, the hero list's
-# slot redrawn by its own redraw), the sound waited for.
+# design-m6 §6.23): `seq-cast-boat-new`'s lake, Red's hero an Elementalist (class 17: 30 spell
+# points from its Knowledge, Fly's 20 within them) knowing Fly alone (its book worn): the spell's
+# sound, `hero_cast_fly` 0x4E59A0 (the cost spent, the hero list's slot redrawn by its own
+# redraw: the mana bar as before, MCL-Q14), the sound waited for.
 size = 36
 terrain = "grass"
 copy = [{ map = "Deluge.h3m", from = [4, 16], to = [22, 32], at = [1, 0] }]

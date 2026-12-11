@@ -118,10 +118,13 @@
 //! taken off its tile, its box dissolved when it lay in the view; the boat put beside the hero
 //! with the spell's sound, its box dissolved in from the back buffer's picture
 //! ([`Dissolve::from`]); at the end the cost spent (the hero list's slot drawn, MCL-Q14 in both
-//! profiles), the status window built again and the map's redraw due since the book opened. *Not
-//! built:* the book's own screens and inputs, the other spells, Summon Boat's refusals and its
-//! chance, the wait for the spell's sound with sound on (the original's ends the cast after it),
-//! the cast in the window (live: the button does nothing).
+//! profiles), the status window built again and the map's redraw due since the book opened. Since
+//! E24 M6 T5d1 (design-m6 §6.23) the casts without a target's other cases: the ground's refusals'
+//! and Fly's and Summon Boat's boxes (`crate::casts::CastBox`, a failed draw's cost spent at its
+//! close), Fly's and Water Walk's cast or nothing in the click's millisecond. *Not built:* the
+//! book's own screens and inputs, the casts with a target, the wait for the spell's sound with
+//! sound on (the original's ends the cast after it), the cast in the window (live: the button does
+//! nothing; play's book since E24 M6 T5c2).
 
 use alloc::boxed::Box;
 use alloc::collections::{BTreeMap, VecDeque};
@@ -7778,11 +7781,10 @@ impl Loop {
     /// Levitation worn: no sound, no box); else the spell's sound (the tables'), the cost spent
     /// in the click's millisecond (the facts', else refused), the hero list's slot drawn: Fly's by
     /// its own redraw (`hero_cast_fly` 0x4E59A0), Water Walk's by `hero_spend_mana`, alike
-    /// (MCL-Q14: recorded, the mana bar as before).
-    /// Then the opening's `status_window_choose` with 1, 1, 1 and the adventure cursor where the
-    /// mouse manager last drew one; the loop's turn after it, the redraw due since the book
-    /// opened. No wait for the sound (the
-    /// viewer's sound knows no lengths, design §5.8).
+    /// (MCL-Q14: recorded, the mana bar as before). Then the opening's `status_window_choose`
+    /// with 1, 1, 1 and the adventure cursor where the mouse manager last drew one; the idle step
+    /// after it, the redraw due since the book opened. No wait for the sound (the viewer's sound
+    /// knows no lengths, design §5.8).
     fn cast_level(&mut self, t: u32, cast: &Cast) -> Result<(), Unplayable> {
         if !cast.boats.is_empty() {
             return Err(Unplayable::Spell(cast.spell));
