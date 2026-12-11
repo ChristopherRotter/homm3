@@ -1070,3 +1070,66 @@ without SDL pass locally (SDL does not build in the sandbox).
 refusals, the identifiers with a prisoner and the shared ones, the bans, the 49th hut, the
 generated Seer in RoE, AB and SoD), `tests/quests_map.rs` (two), `tests/mod.rs` (the reward without
 a quest), `tests/import.rs` (the listed classes).
+
+### T20, the audit of increment 2 (2026-12-11, `adventure/e12-t20`, `shared/e12-t20`)
+
+The user: small tasks or one bigger one; at the audit's gap, the property inside T20 (decision 58,
+recommended). Baseline: `master` c4da3de (#1637; CI running at the start, #1635's CI green); the
+setup's full baseline stopped (code of 0b6d6e3). Staged at the start: the four LODs, both
+executables, the DLLs, both `.snd`, the videos, `maps.tar`, `extracted.tar`, the editions' map
+tars, the `sod-install` texts, the saves, the 40 MP3s. **The six criteria of the design note's
+§34:**
+
+1. The import: `original_data` on the branch (`master` c4da3de's code beside a test): 22, 115, 128
+   Seer's Huts by version on 9, 27, 30 maps (3 without a quest), 0, 72, 42 Quest Guards on 0, 14,
+   17 maps, each typed; 38 defeat-a-monster targets found (24 random), no deadline, 159 quest
+   artifacts asked, each banned; the class rule: typed 99 507 objects of 124 classes, listed 384
+   of 3 (15: 105, 27: 173, 37: 106), any other 0; the 160 maps imported and valid. The generated
+   Seers: ADV-QST-013's test in each format and T19's rmg census. The refused forms:
+   `tests/quests.rs`' refusals (ADV-QST-012). Holds.
+2. The missions, takes, reward, deadline, visits and texts: ADV-QST-001 to -007 `implemented`, each
+   with its tests (`h3-adventure`'s `state/tests/quests.rs`, `quest_visits.rs`, `quest_guards.rs`;
+   `h3-game`'s `tests/quests.rs`; `h3-map`'s `quests_map.rs`), D-95 the original's, A-68 fixed
+   (`ADV-QUIRK-77`), `ADV-QUIRK-81` both ways; the goldens `quests-hut-s1`, `-guard-s1`. Holds.
+3. The defeat records (ADV-QST-008, `ADV-QUIRK-78`; `quest_records.rs` in both crates, the golden
+   `quests-monster-s1`) and the identifiers (ADV-QST-009, a prisoner by decision 56). Holds.
+4. The log and the views: ADV-QST-011, T17's property (no view tells another player's bits or
+   records), `h3-protocol`'s `GameQuests`. Holds.
+5. `AI-STUB-20` narrowed to the Hut of the Magi, `AI-STUB-23` lifted (`docs/stubs.toml`), the
+   search's guard case measured at T18a (+0.023 %). Holds.
+6. The gates: rule ids with sources and tests (ADV-QST-001 to -013, CPU-OBJ-014, -015, CPU-ANS-005),
+   the quirk rows 77 to 81 with their regression tests, the 177 goldens and the bots' reports as
+   T19 left them, CI's full verify green on #1635 (coverage included). **The property over random
+   visits was missing** (T17's views property was the only one; `h3-map`'s random-play plans place
+   no quest object): built (below). The ADRs and the security doc checked against the build and
+   amended where it went further (`shared/e12-t20`): ADR-0015 point 4 (the hut's three subclasses,
+   a prisoner as a target, the agent's two refusals, `ADV-QUIRK-79` and `-80`, map import v39),
+   ADR-0016 points 1, 4 and 6 (the bit at an expired guard and a priced question, only held quests
+   recording, a resources mission as the price, the take's order, a monster matched by its object,
+   `QuestShown` without facts and the log's views), ADR-0017 points 2, 6, 9 and 11 (the log in
+   `GameObservation`, the question's hash and the computer's answers, the versions, the records'
+   place in `end_battle`), ADR-0029's consequence (the generated Seers typed), `docs/06-security.md`
+   (the facts' channels, the price, the refusals); the README's row (2/4). Holds with the property.
+
+**The property** (`h3-game`'s `tests/quests.rs`,
+`random_visits_complete_each_quest_once_and_take_nothing_else`, 256 cases): a Seer's Hut at (1, 0)
+and a Quest Guard at (1, 2) on the tests' 4 × 4 map, red's and blue's heroes, random missions
+(level, gold paid or not, red's Imps, a player), a random reward (none, gold, Imps), random
+deadlines, up to 120 steps (one-tile moves that never step onto the other hero, `Revisit`, accept,
+decline, close, End Turn). After every accepted command: a quest completed at most once, by an
+accepted question, told to its player alone, its hero that player's, its held flag never back; the
+guard removed with its completion only; the price paid equal to the completed missions' amounts;
+only the actor's visited bit set, none cleared; no army emptied; the treasuries moved only by a
+completion's price and a hut's gold; with no completion (and not a close or an End Turn) the
+heroes' details and armies unchanged. A throwaway count over one run of 256 cases: 87 completed the hut's
+quest, 99 the guard's, blue 62 of the 186, with declines and failing checks between. No engine
+change.
+
+**The queue:** 19 informational inbox notes ("nothing to do", "for information") moved to
+`QUEUE-ARCHIVE.md` (27.7 KB → 13.9 KB, within its aim); the coverage note narrowed to the
+Catapult wear's 4 regions. Increment 2 moved to `E12-archive.md` (decisions 45 to 58, T12 to T20);
+T21 (increment 3's design note and drafts, ADV-Q75) queued.
+
+**Verify** (scoped, with the original data): all pass but coverage, 4 regions of `master`
+(`h3-game`'s `setup.rs` 968, the Catapult wear: no catapult in the tests' pack; the inbox note);
+check-lane passes (no other lane's path); bench-check inside its gates (a test-only change).
