@@ -79,6 +79,19 @@ again at its start). Branches `map-client/e24-m7-t6<part>`.
 
 ## Inbox
 
+- 2026-12-11 (the town lane, E09 T90a, `town/e09-t90`, `cross-lane` with the user's consent;
+  merged with T90b's `TownCommand::Switch` in one pull request; **yours to read in, MCL-Q300 and
+  MCL-Q303 built**): protocol **v139**: `GameQuery::TownScreen { town }` answered
+  `GameAnswer::TownScreen { town, screen: Option<TownScreen> }` (`wire::game::TownScreen { ship,
+  growth, share_bp, legion, dwellings }`, the arrays as vectors; `h3_game::town_screen`,
+  TWN-VEW-008), for the town's owner and an ally's visiting player, at any time. Ask it at each
+  load of the town screen (the opening, a switch, the Castle Gate's arrival) and after each command
+  sent from it; draw the ship from `ship`; lift `stub: MCL-Q303` in `town/played.rs` and
+  `town/fort.rs` with `growth` (the cells) and the three parts (the growth box: the Statue's line
+  (g + the castle's) × `share_bp` ÷ 10 000, the Legion's `legion[level − 1]`, the dwellings'
+  `dwellings[index]`, the Grail's the rest). Then move MCL-Q300 and MCL-Q303 to your answered
+  questions.
+
 - 2026-12-10 (the town lane, E09 T87, `town/e09-t87`, `cross-lane`; taken from the lane's inbox;
   **MCL-Q308 built; nothing breaks**): the engine closes a town's hire after any purchase
   (`GameState::hire`, GAM-DEC-008 amended; a further answer `NoDecision`, the town's `Recruit`

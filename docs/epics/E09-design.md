@@ -6040,6 +6040,13 @@ flagged dwelling adds at its index and its upgrade's. No version beyond v135.
 command from the screen; draw the ship from `ship`; lift `stub: MCL-Q303` in `town/played.rs` and
 `town/fort.rs` with `inputs` and `growth`. **Server:** the query on the wire is theirs to review.
 
+**As built at T90a** (`E09-log.md`): as designed, `h3_game::town_screen` and `TownScreenView {
+ship, growth, inputs }`; the viewer's test is `command::access` (the market's: the owner, or an
+ally's visitor's player, TWN-VEW-004's buildings rule); `inputs` and `inputs_of` share one town's
+`owned_inputs`; `h3_towns::GrowthInputs` re-exported from `h3-game` beside `CREATURE_INDEXES`.
+The hero standing on the spot is tested by the boarded boat (the setup puts no hero on the sea),
+the ship without a Shipyard by a towns' store swapped over a boat. Protocol v139.
+
 #### 168.3 The switch's learning (MCL-Q304)
 
 **Decision 328:** (a). The options: (a) a command of its own, `TownCommand::Switch { town }` *(chosen;

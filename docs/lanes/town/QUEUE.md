@@ -10,9 +10,11 @@ at T85, `TWN-Q51`, decisions 314 to 319; surveyed and designed at T86, `TWN-Q52`
 T10, T20, T30, T41, T51, T61, T72 and T85) in `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T90** (queued; T89b2, the computer's market, done 2026-12-11): `GameQuery::TownScreen` (§168.1, §168.2; MCL-Q300, -Q303) and
-`TownCommand::Switch` (§168.3; MCL-Q304); protocol +1, replay format v40. `cross-lane` (server,
-adventure, map-client).
+**E09 T90b** (next; T90a, the town screen's query, done 2026-12-11 on `town/e09-t90`, pushed
+without a pull request: the user cut T90 in two, one branch and one pull request):
+`TownCommand::Switch` (§168.3; MCL-Q304) on the same branch, on protocol v139 (no second move),
+replay format v40 (every golden's `format` line); then the pull request with T90a (`cross-lane`:
+server, adventure; map-client's inbox gets the Switch's note).
 
 **E09 T91a to T91f** (queued): E18's town tree (§169; decisions 316, 330): T91a CT-1 `shared/`, T91b
 the part's tree, T91c the import's tables by edition, T91d the counts, T91e the view and the wire,

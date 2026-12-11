@@ -8,6 +8,16 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-11 (the town lane, E09 T90a, `town/e09-t90`, `cross-lane` with the user's consent;
+  merged with T90b's `TownCommand::Switch`; **changed in your crate, for your review; nothing to
+  build**): protocol **v139**: `GameQuery::TownScreen { town }` answered
+  `GameAnswer::TownScreen` (`wire::game::TownScreen`: the ship, each index's growth, the owner's
+  Statue share, the Legion by level, the owner's dwellings by index; TWN-VEW-008, E09 decision
+  327), `map::game::query`'s arm and `map::game::town_screen`; answered for the town's owner and an
+  ally's visiting player alone (`docs/06-security.md`, "The inbox's other town rules"). The server
+  forwards it as every query (no `h3-server` change). Tests: `game_query.rs` (the answer the
+  engine's over the golden replays, its parts), `wire.rs`' round trip.
+
 - 2026-12-10 (the adventure lane, E12 T19, `adventure/e12-t19`, `cross-lane` with the user's
   consent, E12 decision 57; **changed in your tests, for your review; nothing to do**): three new
   golden adventure replays (`quests-hut-s1`, `quests-monster-s1`, `quests-guard-s1`, on

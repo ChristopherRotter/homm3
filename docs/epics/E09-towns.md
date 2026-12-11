@@ -140,7 +140,11 @@ Part K (`E09-design.md` §161 to §176) were drafted; detail in Part K, the surv
 - **T89b2** done (2026-12-11; the user chose it whole): the market's slips (TWN-MKT-006,
   `TWN-QUIRK-38`: the lot, T-47's gain, the merchants' price; `Trader`, `MarketWindow::trader`),
   the policy switched (`POLICY_VERSION` 27); no golden or report moved; `E09-log.md`.
-- **T90** the town screen's query and `TownCommand::Switch`.
+- **T90a** done (2026-12-11; the user cut T90 in two, one branch `town/e09-t90` and one pull
+  request with T90b): the town screen's facts asked (TWN-VEW-008: `h3_game::town_screen`, the
+  ship and the growth's parts; `GameQuery::TownScreen`, protocol v139); `E09-log.md`.
+- **T90b** next, on the same branch: `TownCommand::Switch` (§168.3; replay format v40), then the
+  pull request.
 - **T91a–f** E18's town tree (CT-1 `shared/` first).
 - **T92** the audit that closes increment 9 and E09.
 
