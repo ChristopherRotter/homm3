@@ -24,10 +24,9 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
 `QUEUE-ARCHIVE.md` or `E31-archive.md`, their records in `E31-log.md`.
 
 - **E31 increment 6** (the fair variant; refined 2026-12-10, AI-Q77: the epic file's
-  "Increment 6", the record `E31-log.md` T6a), one session each, in this order: T6a done (PR
-  #1634: AI-STUB-40, -36); **T6b next** (AI-STUB-19, -34: the buildings a hero visits once,
-  valued at the visit and bought, §5.5 #31 both ways; the upgrades of the hero's stacks); T6c
-  (AI-STUB-22, the Castle Gate and Town Portal in the search, `cross-lane`, its bench); T6d the
+  "Increment 6", the record `E31-log.md` T6a, T6b), one session each, in this order: T6a done
+  (#1634: AI-STUB-40, -36); T6b done (AI-STUB-19, -34); **T6c next** (AI-STUB-22, the Castle
+  Gate and Town Portal in the search, `cross-lane`, its bench; the inbox's E09 T89b1 note); T6d the
   world's design and its checkpoint (who builds which part); T6e the world (cut at T6d); T6f
   `choose_fair` and its property; T6g the close (the sweep with the fair variant, the budget per
   map size, ADR-0030 point 13).
