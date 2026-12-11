@@ -1120,3 +1120,63 @@ book not built (`MCL-STUB-108`). Built by one worker agent (about 90 min).
   `waiting: false`, as the cast is refused on another's turn). On another's turn the hero screen's
   Spell Book opens (design-m8 §8.25's table) and asks `Session::book`, which the engine answers
   on any turn.
+
+### M6 T5d1 — the casts that show only a box, recorded (2026-12-11)
+
+On `map-client/e24-m6-t5d1`, `master` at 6db9bff (unmoved while it was built). **T5d cut in two
+by the user at its start** (three pieces offered: Town Portal apart from the boxes): T5d1 every
+case that shows only the book's close and a box, T5d2 Town Portal below Advanced with
+`hero_relocate`'s drawing. **`cross-lane`** (the user's choice, MCL-Q216): the engine's charge
+of Summon Boat's "no boat" fixed inside the task. The reading by the session (design §6.23),
+the build, the recordings and the checks by one worker agent (about 3.5 h, most of it the Wine
+recordings and the clients' verify).
+
+- **Read** (design §6.23): `adventure_cast_open` 0x41C2F0's tail (Cursed Ground's GENRLTXT 748
+  for a spell above level 1, an anti-magic garrison's 685, both free, before the spell's own),
+  `adventure_spell` 0x41C490's Fly and Water Walk (in a boat 193 for Fly, Water Walk cast and
+  charged afloat; on already or Angel Wings / Boots of Levitation worn: nothing, free; else the
+  spell's sound, the effect, the cost, the sound waited for), `summon_boat_cast` 0x41C8A0's exits
+  (334 and 335 free; the draw first, 337 charged; a passed draw with no boat 336, **free**).
+- **MCL-Q216** (asked at once, answered by the user): the survey (`E08-spells.md` §5), ADV-SPL-003
+  and the engine charged 336; the code returns at 0x41CD24 with no `hero_spend_mana`, and
+  `cast-boat-none` kept the mana in memory. The engine fixed: `GameState::cast` spends nothing
+  after `CastFailure::NoBoat` (`SpellCast` and `CastFailed` still told, `SpellCast::cost` the
+  cost the spell would have spent, no `HeroChanged`); a failed draw stays charged. Docs:
+  `CastFailure`, `command.rs`, `h3-protocol`'s wire comments (no format change, no version),
+  ADV-SPL-001's and ADV-SPL-003's summaries, the survey. Test
+  `summon_boat_with_no_boat_to_bring_is_free_after_its_draw`; `h3-map`'s property that every
+  legal cast spends its cost exempts `NoBoat`. Two golden replays moved (`spells-s415-d28`,
+  `spells-s439-d28`: checkpoints and `final_hash` only, re-recorded from their own commands);
+  the bot reports unchanged. The adventure and server lanes' inboxes told.
+- **Recorded** (each twice under Wine, the two runs' timelines and `[[cast]]` tables the same,
+  every frame exact against the viewer): `cast-fly`, `cast-fly-wings`, `cast-water`,
+  `cast-water-boots` (24 lines, 7 screens each), `cast-boat-failed` (seed 7, 337),
+  `cast-boat-none` (seed 1, 336, the mana 10 kept), `cast-boat-inland` (335), `cast-fly-cursed`
+  (748), `cast-garrison` (the hero written on an anti-magic garrison's entrance, 685; 29, 9
+  each), `cast-fly-afloat` (193), `cast-boat-afloat` (334; 53, 20 each), `cast-water-afloat`
+  (cast and charged; 50, 19). **Seen:** Fly's own slot redraw leaves the mana bar as
+  `hero_spend_mana`'s does (MCL-Q14 again); after a box the book's last cursor stays over the
+  map (**MCL-Q217**, open: built as the original's; recommended a fix in play with the original's
+  behind `--bugs original`).
+- **Built** (design §6.23 "Built", *provisional*): the harness's `[[cast]]` table's `told` (the
+  first box's GENRLTXT record, −1 none; older tables read as none), its `spell` from the clicked
+  place when a box opens in the click's millisecond, its `mana` as the book opened;
+  `h3_map_view::casts` (`CastBox`: the seven boxes, their keys `map.cast.*` and texts, the hero's
+  name in 334 and 337; `refused` and `failed`, the engine's `CastReject` and `CastFailure` mapped
+  to the same boxes or to nothing, for T5f's play); `Start::cast_boxes` (the adapter's
+  `paint::cast_boxes`); the timeline's `Loop::cast` (a box, Summon Boat, or Fly and Water Walk:
+  their sounds in `[map.cast]`), `Told::Cast`, `cast_closed` (337's cost spent at the close),
+  `spend_mana`. One change outside the casts: a box that empties an action's millisecond now
+  keeps the latest pointer of the actions it drops (`Loop::run`); a full `drawn` showed no other
+  sequence moved. Play unchanged (`MCL-STUB-107`, T5f).
+- **Checks:** `check-lane --cross-lane` (adventure 11, map-client 68, server 2, common 7 files);
+  clippy `-D warnings` on `h3-game`, `h3-adventure`, `h3-protocol`, `h3-map`, `h3-map-view`,
+  `h3-map-client`; the tests of those six crates; `verify-once.sh clients` verified (sandbox,
+  code 81fcab92 on e0fa8a4); `h3map.py drawn` exact for the twelve, the three `cast-boat*` and the
+  book's 23, every other situation and sequence the same.
+- **Left:** the spell's sound's wait (`wait_for_sample`: the recordings are silent, the viewer's
+  sound knows no lengths, as §5.8 left it); Fly on already not recorded (the path Angel Wings'
+  recording takes); Town Portal (T5d2). Open pull requests touching the same files when this one
+  opened: #1640 (sub2's T6c3a: a conflict in `h3-map-client`'s `texts.rs`), #1635 and #1637
+  (inbox notes in the adventure and server lanes' `QUEUE.md`): whichever merges second takes
+  `master` in, both sides kept.

@@ -44,7 +44,8 @@ added to the engine's view (the adventure and server lanes'). Each window replac
       per session (the battles' link `MCL-STUB-108`). **T5c done.**
   - **T5d** the casts without a target recorded, cut in two by the user at its start
     (2026-12-11; three offered; design §6.23):
-    - **T5d1** every case that shows only the book's close and a box: Fly and Water Walk (their
+    - **T5d1** (**done** 2026-12-11: the log's "M6 T5d1", design §6.23) every case that shows
+      only the book's close and a box: Fly and Water Walk (their
       casts, the boat's GENRLTXT 193 and Water Walk's charged cast afloat, the silent nothing of
       a level on or Angel Wings and Boots of Levitation worn), Summon Boat's chance and refusals
       on M4 T2d3's timeline (GENRLTXT 334, 335, 336 free, 337 charged), the ground's refusals
@@ -63,7 +64,7 @@ added to the engine's view (the adventure and server lanes'). Each window replac
     targets), the information spells' notice under a stub, a window game.
 - **Acceptance:** the book and every adventure spell the engine casts played through it; their
   recordings exact.
-- **Depends on:** T3 (done). **Status:** in progress (T5a, T5b, T5c done; T5d cut in two, T5d1 in progress).
+- **Depends on:** T3 (done). **Status:** in progress (T5a, T5b, T5c done; T5d cut in two, T5d1 done; next T5d2).
 
 ### E24 M6 T6 — the other visit windows
 
