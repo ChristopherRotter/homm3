@@ -24,15 +24,18 @@
 //! owner's hero on one only flown over in every mode (0x4B2842), its stop gone past in no mode
 //! since E12 decision 43 (the original's from mode 3: a recorded deviation), an empty one's
 //! entrance in mode [`SearchMode::Threat`] (0x4B263F). Since E12 T18a the Quest Guard: from mode
-//! [`SearchMode::Plan`] by the caller's answer ([`SearchAsks::quest_guard`]). Not in the engine:
-//! the Castle Gate and Town Portal (E09, `AI-STUB-22`).
+//! [`SearchMode::Plan`] by the caller's answer ([`SearchAsks::quest_guard`]). Since E31 T6c1
+//! (AI-Q78) the town travel: the Castle Gate from mode [`SearchMode::Threat`] (CPU-PTH-008,
+//! [`SearchAsks::castle_gate`]) and mode [`SearchMode::Plan`]'s Town Portal (CPU-PTH-009,
+//! [`SearchJumps::portal`]), each as the caller answers; the computer answers neither yet
+//! (`AI-STUB-22`).
 
 use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_content::{ORIGINAL_COMPUTER_SLIPS, Ruleset};
-use h3_contracts::{HeroId, PlayerId};
+use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_heroes::{HeroDetails, Movement};
 use h3_kernel::handle::Handle;
 
@@ -49,6 +52,7 @@ use marks::{
 };
 
 mod expand;
+mod gate;
 mod guards;
 mod jumps;
 mod route;
@@ -125,6 +129,51 @@ pub struct SearchJumps {
     pub fly_level: Option<u8>,
     /// The water-walk level (`+0x18`), the caller's as [`Self::fly_level`] (0x56B722).
     pub water_walk_level: Option<u8>,
+    /// Town Portal (`pathfinder_town_portal` 0x56B050, CPU-PTH-009), when castable as the
+    /// original tests it: spell 9 available (hero `+0x439`) and its cost on the hero's tile plus 20
+    /// within the spell points (0x56B074..0x56B09F); none: not castable. Not one of the jumps the
+    /// no-magic mark reads (`+0x14` to `+0x17`).
+    pub portal: Option<SearchPortal>,
+}
+
+/// Mode [`SearchMode::Plan`]'s Town Portal as the caller gives it ([`SearchJumps::portal`]; the
+/// adventure never reads spells, ADR-0017 point 10).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SearchPortal {
+    /// The spell's mastery on the hero's tile (`hero_spell_mastery` 0x4E5080 of spell 9 on
+    /// `hero_tile_spell_field` 0x4E4FA0; 0 none to 3 Expert): from Advanced (2) every own town,
+    /// below it the nearest (0x56B0E1).
+    pub mastery: u8,
+    /// The jump's price, the movement points the walk spends: 300, 200 at Expert
+    /// (0x56B2BA..0x56B2D5; the adventure part's `portal_points` by mastery, TWN-TPT-001).
+    pub price: u32,
+}
+
+/// A town's Castle Gate as the computer's search reads it (`pathfinder_castle_gate` 0x56A850,
+/// CPU-PTH-008; [`SearchAsks::castle_gate`]): its ever-built bit 22 (town `+0x158` against
+/// `building_bits`), else whether `town_can_buy` 0x5C0D20 of building 22 says yes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GateTown {
+    /// The gate was built (it stands, or stood).
+    Built,
+    /// Never built, and buyable now.
+    Buyable,
+    /// Never built, and not buyable now.
+    Closed,
+}
+
+/// The searching hero's owner's purse for the gates the walk buys (`pathfinder_castle_gate`
+/// 0x56A850, mode [`SearchMode::Plan`] only; [`SearchAsks::gate_purse`]).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct GatePurse {
+    /// The times the owner's resources (player `+0x9C`) cover the gate's cost (`building_cost`
+    /// 0x5C1080 of building 22), as the original counts them (0x56A8ED..0x56A93C): from 2, for
+    /// each resource whose cost is above 0 in order the lesser of the count and the resource's
+    /// amount over that cost (a signed 32-bit division), stopping at 0.
+    pub covers: i32,
+    /// The cost's worth to the owner (`ai_resources_value` 0x526C70), taken off the key once per
+    /// gate the path buys.
+    pub value: i32,
 }
 
 /// The search's box (pathfinder `+0x28` to `+0x34`, which `pathfinder_relax` 0x4B1A70 tests at
@@ -209,6 +258,24 @@ pub trait SearchAsks {
     /// check, no cost). No guard passes by default.
     fn quest_guard(&self, _index: usize) -> Option<i32> {
         None
+    }
+
+    /// The Castle Gate of the town `town` (`pathfinder_castle_gate` 0x56A850, CPU-PTH-008; the
+    /// town context's, the adventure keeping no buildings): none for a town whose faction has no
+    /// gate (the original's test of the town's faction, `+4`, against 3; the engine's
+    /// `castle_gate` building role, TWN-CGT-001). Asked from mode [`SearchMode::Threat`] of a
+    /// town of the searching hero's team its passage starts from (the start's, or one on its
+    /// path that no guard stops) and of each other town of the hero's owner. None by default:
+    /// no town has a gate.
+    fn castle_gate(&self, _town: TownId) -> Option<GateTown> {
+        None
+    }
+
+    /// The searching hero's owner's purse for the gates its walk buys (`pathfinder_castle_gate`
+    /// 0x56A850 at 0x56A8E5): asked in mode [`SearchMode::Plan`] only, once a passage from a town
+    /// with a gate; in every other mode the search covers none. Nothing by default.
+    fn gate_purse(&self) -> GatePurse {
+        GatePurse::default()
     }
 }
 
@@ -454,8 +521,8 @@ enum Class {
     Hero { owner: PlayerId, refuge: bool },
     /// 8: an empty boat.
     Boat,
-    /// 98: a town.
-    Town,
+    /// 98: a town, the static map's object of this index.
+    Town(usize),
     /// 33: a garrison, of this owner if it has one (the engine does not tell AB's class 219, a
     /// vertical garrison, from 33: every garrison is 33's).
     Garrison(Option<PlayerId>),
@@ -867,7 +934,7 @@ impl<A: SearchAsks> Search<'_, A> {
         visit: &StepVisit<'_>,
     ) -> Entrance {
         let class = match visit.effect {
-            Effect::Town => Class::Town,
+            Effect::Town => Class::Town(visit.object),
             Effect::Garrison => Class::Garrison(state.owner(visit.object)),
             Effect::Monster => Class::Monster,
             Effect::Gate(key) => Class::Gate(key),
@@ -932,8 +999,12 @@ impl<A: SearchAsks> Search<'_, A> {
     /// one-way monolith's entrance, a two-way monolith or a Subterranean Gate (not a Whirlpool)
     /// goes through it at once (`pathfinder_visit_here_mark` 0x56B9CF..0x56B9E8): a copy of the
     /// start node with [`VISIT_HERE`] and its second cost 50 more, handed to
-    /// `pathfinder_pass_through` 0x56AB40, whose case is the teleporter's (CPU-PTH-006).
-    // rule: CPU-PTH-001, CPU-PTH-006
+    /// `pathfinder_pass_through` 0x56AB40, whose case is the teleporter's (CPU-PTH-006); a
+    /// start on a town's entrance (`town_at_entrance` 0x4BB870: the towns' gates by tile, at
+    /// 0x56B936) goes through its Castle Gate instead ([`Self::castle_gate`] of the start node,
+    /// 0x56B94C; CPU-PTH-008). Then, in mode [`SearchMode::Plan`] alone, the Town Portal from the
+    /// start node ([`Self::town_portal`], 0x56BA01; CPU-PTH-009).
+    // rule: CPU-PTH-001, CPU-PTH-006, CPU-PTH-008, CPU-PTH-009
     fn begin(&self, frame: &mut Frame) {
         let (start, own) = (self.start, &self.own);
         let lifted = own.flying.is_some() || own.water_walking.is_some();
@@ -960,26 +1031,30 @@ impl<A: SearchAsks> Search<'_, A> {
         };
         let source = node;
         self.relax(frame, &source, &mut node, (2, 0), (0, None, false));
-        // The start on a town's entrance from mode 3 (`pathfinder_castle_gate` 0x56A850, at
-        // 0x56B94C) and mode 4's Town Portal (`pathfinder_town_portal` 0x56B050, at 0x56BA01).
-        // stub: AI-STUB-22
         if start.mode < SearchMode::Threat {
             return;
         }
-        let class = self
-            .read(start.from)
-            .entrance
-            .map(|entrance| entrance.class);
-        if let Some(Class::Teleporter(
-            teleporter @ (Teleporter::OneWay(_) | Teleporter::TwoWay(_) | Teleporter::Gate),
-        )) = class
-        {
-            let mut copy = SearchNode {
-                marks: node.marks | VISIT_HERE,
-                cost2: node.cost2.wrapping_add(50),
-                ..node
-            };
-            self.teleport(frame, &mut copy, teleporter);
+        if let Some(town) = self.town_at(start.from) {
+            self.castle_gate(frame, town, &node);
+        } else {
+            let class = self
+                .read(start.from)
+                .entrance
+                .map(|entrance| entrance.class);
+            if let Some(Class::Teleporter(
+                teleporter @ (Teleporter::OneWay(_) | Teleporter::TwoWay(_) | Teleporter::Gate),
+            )) = class
+            {
+                let mut copy = SearchNode {
+                    marks: node.marks | VISIT_HERE,
+                    cost2: node.cost2.wrapping_add(50),
+                    ..node
+                };
+                self.teleport(frame, &mut copy, teleporter);
+            }
+        }
+        if start.mode == SearchMode::Plan {
+            self.town_portal(frame, &node);
         }
     }
 

@@ -3187,3 +3187,54 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   VM restart): every step passes but coverage, whose 4 regions are another lane's (`h3-game`'s
   `setup.rs` 953, which the ai scope's tests do not reach; CI's full run covers it); the new code
   covered. The benches inside their gates.
+
+## T6c1 — the search's Castle Gate and Town Portal (2026-12-11, increment 6)
+
+- **Start.** A cloud clone at `master` 5d15561 (T6b's #1639 merged); the PC's engine set staged at
+  the start; the setup's baseline lost to a VM restart (`master`'s CI, running on the same code,
+  stands in). **AI-Q78:** T6c cut by layer (offered: by layer, recommended; by feature, the gate
+  then the portal end to end; whole): T6c1 the search with the callers' asks by default none, T6c2
+  the computer's side.
+- **Read again whole** (`scripts/exe.py`, with the map): `pathfinder_castle_gate` 0x56A850, its two
+  callers (`pathfinder_run` at 0x56B936..0x56B951: `town_at_entrance` 0x4BB870 by the towns' gate
+  tiles, town `+5` to `+7`, then the call instead of the teleporter's copy; `pathfinder_town_case`
+  at 0x56AF05..0x56AF17), `pathfinder_town_portal` 0x56B050 and its call (0x56B9F0..0x56BA01, mode
+  4 only), `town_at_entrance` whole. Two facts the survey had not pinned: a destination that lacks
+  the gate and is refused by `town_can_buy`, or finds no cover left, gets no copy (0x56AA1C..0x56AA2E
+  jump past the relax); the source's lowering (`[ebp-0x10]`, the value negated) is added to each
+  copy's key at the relax, never to the node. The relax arguments: the gate's (node, copy, 0, 0,
+  the bound, the copy's key plus the source's lowering, the copy's guard, 0); the portal's (start,
+  copy, 0, the price, the bound, 0, the start's guard, 0); the portal's price `mastery == 3 ? 200 :
+  300` (0x56B2CB..0x56B2D5); the nearest town's visitor tested after the loop, so a nearest with a
+  visitor gives none. The survey's §4.2 bullet and the map's two summaries amended.
+- **Built** (`h3_adventure::search`, `cross-lane`; CPU-PTH-008, CPU-PTH-009 new): `search/gate.rs`
+  (`town_at`, `castle_gate`, `gate_bought`, `town_portal`, `portal_to`); `begin` takes the start's
+  town by its entrance before the teleporter test and, in mode 4, the portal from the start node;
+  `pass_through`'s town case passes the node through the gate after its yes; `Class::Town` carries
+  its object index. The caller's: `SearchAsks::castle_gate` (`GateTown`: Built, Buyable, Closed;
+  none for a town without a gate, the original's faction test), `SearchAsks::gate_purse`
+  (`GatePurse`: the covers, counted by the caller as the original's loop, and the cost's value),
+  `SearchJumps::portal` (`SearchPortal`: the mastery and the price). The adventure reads the
+  towns' owners, entrances and visitors itself (`AdventureState::town_visitor`), the towns of a
+  player in `TownId` order (the engine's convention for player `+0x40`). The computer gives none
+  yet (`reach.rs::jumps`' `portal: None`, the asks' defaults): **AI-STUB-22 narrowed** to the
+  computer's answers and the walk (T6c2).
+- **Tests** (`search/tests/gate.rs`, six): the start's gate to each own town with a gate and no
+  visitor (the copy's node whole), the source's team (an enemy's, an ally's, a neutral town), the
+  purse in mode 4 (a cover used by the source, tested by the destinations, the value off the keys;
+  none outside mode 4), a town on the path (the copy of its node, the mark cleared at the pop,
+  below mode 3 and behind a guard no gate), the portal from Advanced (each free own town, the
+  price, the boat, mode 5) and below it (the nearest on the level, the first on ties, none when it
+  has a visitor, the level below at |dz| × (width + height) / 2). The first fixture had the tile
+  past the gate under another town's entrance: entered from above, refused by its closed top (the
+  search right, the fixture changed). Coverage of `gate.rs` and `through.rs` 100 %, `search.rs`'s
+  default `gate_purse` asserted.
+- **The bench and the hash check** (`master` 5d15561 measured in the same sandbox):
+  `computer-turns-towns-36` 23 576 360 458 Ir against 23 530 858 571 (+0.19 %; the stored baseline
+  +0.65 %, `master` +0.46 % on it), the same shape: `Search::run` +16.7 M (about 1 160 Ir a
+  search: the town case's gate test in the loop), the rest equal; `reach-xl-144` 371 241 715
+  against 371 217 194 (+0.007 %). Not re-baselined. Every search hashed equal on both trees (a
+  throwaway harness folding each `ComputerSearch`'s cells, reached list and short flag, not
+  committed): 14 382 searches of the workload (4 games, 28 days, seed 1) and 4 356, 4 644 and
+  3 168 of 2 games of 14 days at seed 7 on difficulties 2 to 4, the games' counts equal.
+- **No version moved** (no state, encoding, replay or policy change; `POLICY_VERSION` 26).

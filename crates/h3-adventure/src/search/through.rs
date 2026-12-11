@@ -29,7 +29,8 @@ impl<A: SearchAsks> Search<'_, A> {
     ///   taken from the node's key, 0x56AC50, nothing for one not yet visited: E31 quirk candidate
     ///   (d), ported as read);
     /// - 98, a town (`pathfinder_town_case` 0x56AEDB): from mode 3 unless a guard stops the node
-    ///   (`pathfinder_entrance_guarded` 0x56A360), whatever its owner or the node's cost;
+    ///   (`pathfinder_entrance_guarded` 0x56A360), whatever its owner or the node's cost, after
+    ///   its Castle Gate's passage from the node (0x56AF17; [`Self::castle_gate`], CPU-PTH-008);
     /// - 43, 45, 111 and 103, the teleporters (0x56AE14, 0x56AE59, 0x56AE9F,
     ///   `pathfinder_gate_case` 0x56ADCB): no, from mode 3 after their exits are relaxed
     ///   (CPU-PTH-006);
@@ -93,10 +94,16 @@ impl<A: SearchAsks> Search<'_, A> {
                 }
                 price.is_some()
             }
-            // Then the Castle Gate from the town (`pathfinder_castle_gate` 0x56A850, at
-            // 0x56AF17), and yes.
-            // stub: AI-STUB-22
-            Class::Town => mode >= SearchMode::Threat && !self.entrance_guarded(node),
+            // rule: CPU-PTH-008
+            Class::Town(index) => {
+                let open = mode >= SearchMode::Threat && !self.entrance_guarded(node);
+                // Then the Castle Gate from the town (0x56AF17), and yes.
+                if open {
+                    (self.map.town_id(index).into_iter())
+                        .for_each(|town| self.castle_gate(frame, town, node));
+                }
+                open
+            }
             Class::Teleporter(teleporter) => {
                 if mode >= SearchMode::Threat {
                     self.teleport(frame, node, teleporter);

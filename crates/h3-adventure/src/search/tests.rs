@@ -22,6 +22,8 @@ use crate::testing::{
     lying, movement_rules_with, started, world,
 };
 
+mod gate;
+
 type Rules = (Ruleset, AdventureRuleset);
 
 const RED: PlayerId = PlayerId::new(0);

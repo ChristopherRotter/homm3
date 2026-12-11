@@ -315,8 +315,9 @@ impl<A: SearchAsks> Search<'_, A> {
             let step = (direction as u32, price);
             let place = (spot.cell != u32::MAX).then_some(spot.cell as usize);
             if source.marks & PLACE != 0
-                || !entrance
-                    .is_some_and(|entrance| entrance.not_entered || entrance.class == Class::Town)
+                || !entrance.is_some_and(|entrance| {
+                    entrance.not_entered || matches!(entrance.class, Class::Town(_))
+                })
             {
                 self.relax_in(frame, source, (&mut node, place), step, (key, guard, stop));
             }
