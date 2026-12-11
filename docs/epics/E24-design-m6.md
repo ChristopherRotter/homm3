@@ -1756,8 +1756,12 @@ share it). Read again: `hero_relocate_spell` 0x41D360's exits (read whole at E09
   0x41D474): 125; in a boat (+0x105 bit 18, 0x41D4F8): 136; then from Advanced the town list
   (T5e); below it the nearest town of the team by dx² + dy² from the hero's tile, the level
   dropped, the first on a tie (`town_portal_nearest_town` 0x41D626), and its visitor (town +0x10)
-  not −1: 124 (0x41D7A1; no fallback to the next town, so a hero in a town of its team is always
-  refused). The mastery is `hero_spell_mastery` with the ground's (§6.23's `adventure_spell`):
+  not −1: 124 (0x41D7A1; no fallback to the next town). **But the caster is no visitor then**
+  (found by the recordings, read after): `adventure_cast_open` lifted it (`mobilize_hero` with 0,
+  0, 1, `hero_select` with b clear, `hero_hide` 0x4D76E0, which sets its town's visitor to −1 at
+  0x4D77A5), so a caster in its own town (its nearest, at distance 0) is not refused: the cast
+  lands on that town (T5d2b). The engine refused it: made the original's in T5d2b (MCL-Q218 (a),
+  the user). The mastery is `hero_spell_mastery` with the ground's (§6.23's `adventure_spell`):
   Magic Plains or Earth's own ground lift it to Expert, so the recordings stand on grass.
 - **Each box:** `message_box` 0x4F6570 with `edx` 1 (an OK box), every picture −1, the record's
   text as it stands (no `c_sprintf`: none of the four names the hero), shown only when the
@@ -1791,8 +1795,9 @@ share it). Read again: `hero_relocate_spell` 0x41D360's exits (read whole at E09
   entrance), 300 points and the cost 16 spent at 564 (264 ms after the click: eight 33-ms steps,
   `screen_dissolve`'s, not read), the hero screen shown then (the Return pressed meanwhile); so the
   town's visitor (+0x10) must have read −1 at 0x41D7B0 for the lifted caster's own town, the
-  nearest (`town_portal_nearest_town`'s best starts at 0x7FFFFFFF; why −1 not read). The engine's `Occupied` refuses that cast: a question for the user,
-  the cast that lands is T5d2b's.
+  nearest (`town_portal_nearest_town`'s best starts at 0x7FFFFFFF): the lift's `hero_hide` cleared
+  it (read by the session, the order's bullet). The engine's `Occupied` refuses that cast
+  (MCL-Q218 (a): made the original's in T5d2b, with the landing).
 - **Built** (E24 M6 T5d2a, *provisional*, the agent's choices): `h3_map_view::casts` `TOWN_PORTAL`
   (9) and `CastBox`'s four boxes `Tired` (126), `NoTown` (125), `OnLand` (136), `Occupied` (124),
   free, none naming the hero, their keys `map.cast.tired`, `map.cast.no-town`, `map.cast.on-land`
