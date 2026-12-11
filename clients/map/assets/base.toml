@@ -328,13 +328,16 @@ luck = 9
 # tile from (dx - 1, dy - 1) to (dx + 3, dy + 2) tiles from the view's corner (both ends inclusive)
 # cut to view_clip 0x691250 (8, 8) to (615, 551), dissolved only when the boat's old tile lies in
 # the view's 19 x 17 tiles on its level; Summon Boat's sound (the spell table's +0x4, SUMMBOAT,
-# 1200 ms) as its boat's box starts to dissolve.
+# 1200 ms) as its boat's box starts to dissolve. Since E24 M6 T5d1 (design-m6 §6.23) Fly's and
+# Water Walk's sounds (FLYSPELL, WATRWALK), played as they are cast.
 [map.cast]
 dissolve_ms = 33
 boat_box = [-1, -1, 3, 2]
 clip = [8, 8, 615, 551]
 view = [19, 17]
 summon_boat = "summboat.wav"
+fly = "flyspell.wav"
+water_walk = "watrwalk.wav"
 
 [map.status]
 portraits = [

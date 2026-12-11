@@ -1559,6 +1559,20 @@ def cast_toml(mem, casting, t):
             f"told = {casting.get('told', -1)}\n")
 
 
+def clicked_spell(given, spells):
+    """The spell of the book's place a `click` among `given` (a millisecond's inputs) fell on
+    (E24 M6 T5d1: `h3drive.book_place`'s centres, 78 x 65 each), from `spells`, the open book's
+    twelve (`Mem.book_spells` while it showed); -1 for none."""
+    for kind, value in given:
+        if kind != "click" or not spells:
+            continue
+        for k, spell in enumerate(spells):
+            cx, cy = h3drive.book_place(k)
+            if abs(value[0] - cx) <= 39 and abs(value[1] - cy) <= 32:
+                return spell
+    return -1
+
+
 def told_record(box, own=()):
     """The GENRLTXT record of a box a cast shows (E24 M6 T5d1, design-m6 §6.23: the `[[cast]]`
     table's `told`), by its text's label (`h3lod.label`: `[GENRLTXT:<n>]`, the hero's name in
@@ -1974,7 +1988,7 @@ def sequence(entry, out, sparse=False):
         shown_level_up = None
         # The hero who won the last battle played (E24 M5 T6c: `level_up_of`), None for none.
         won = None
-        shown_book, casting, boats_before = False, None, []
+        shown_book, casting, boats_before, book_spells, mana_before = False, None, [], None, 0
         battle_shown = battle_span = False
         for i in range(entry["ms"]):
             t = game.clock("step 1", settle_reads=500)
@@ -2075,10 +2089,21 @@ def sequence(entry, out, sparse=False):
                 # The boats as the book opens (nothing moves them while it shows): a cast that
                 # moves or makes one without a first dissolve does so in the click's millisecond.
                 boats_before = mem.boats()
+                # E24 M6 T5d1: and the hero's mana, which a cast with no dissolve (Fly's, Water
+                # Walk's) spends in the click's millisecond.
+                selected = mem.selected()[0]
+                mana_before = mem.mana(selected) if selected >= 0 else 0
+            if book:
+                book_spells = mem.book_spells() or book_spells
             if shown_book and not book:
                 hero = mem.selected()[0]
-                casting = {"at": t - t0, "spell": mem.modal_answer(), "hero": hero,
-                           "mana": mem.mana(hero) if hero >= 0 else 0, "boats": boats_before}
+                # E24 M6 T5d1: a box the cast opens in the click's millisecond holds the window
+                # manager's answer (-1 while it shows), so the spell is then the clicked place's.
+                spell = mem.modal_answer()
+                if not 0 <= spell < 70:
+                    spell = clicked_spell(inputs.get(t - t0, []), book_spells)
+                casting = {"at": t - t0, "spell": spell, "hero": hero,
+                           "mana": mana_before, "boats": boats_before}
             # E24 M6 T5d1 (design-m6 §6.23): the first box the cast shows (a refusal's, a
             # failure's), in the book's close's millisecond or after it.
             if casting and opened is not None and "told" not in casting:

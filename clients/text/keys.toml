@@ -2205,6 +2205,34 @@ original = [{ at = "GENRLTXT:630", printf = ["minutes"] }]
 id = "map.clock.expired"
 original = [{ at = "GENRLTXT:202" }]
 
+# The casts without a target's boxes on the map (E24 M6 T5d1, design-m6 §6.23; each an OK box of
+# `message_box` 0x4F6570 with no picture): Fly in a boat (`adventure_spell` 0x41C6B8: record 193);
+# Summon Boat's (`summon_boat_cast` 0x41C8A0) in a boat, with the hero's name (334), no free water
+# around it (335), no boat to bring (336, free: MCL-Q216) and its failed draw, with the name
+# (337). The ground's refusals are the battle book's keys `aim.cursed` (748) and `book.garrison`
+# (685).
+[[key]]
+id = "map.cast.fly-boat"
+original = [{ at = "GENRLTXT:193" }]
+
+[[key]]
+id = "map.cast.afloat"
+args = { hero = "text" }
+original = [{ at = "GENRLTXT:334", printf = ["hero"] }]
+
+[[key]]
+id = "map.cast.no-water"
+original = [{ at = "GENRLTXT:335" }]
+
+[[key]]
+id = "map.cast.no-boat"
+original = [{ at = "GENRLTXT:336" }]
+
+[[key]]
+id = "map.cast.failed"
+args = { hero = "text" }
+original = [{ at = "GENRLTXT:337", printf = ["hero"] }]
+
 [[key]]
 id = "map.turn.month"
 args = { name = "text" }

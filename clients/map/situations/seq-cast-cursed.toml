@@ -6,7 +6,7 @@ size = 36
 terrain = "grass"
 objects = [{ def = "AVXcrsd0.def", class = 21, at = [11, 13] }]
 heroes = [
-    { at = [9, 12], class = 6, spells = [6], mana = 30 },
+    { at = [9, 12], class = 17, spells = [6] },
     { at = [32, 32], owner = 1 },
 ]
 towns = [{ at = [12, 26], faction = 0, owner = 0, buildings = "fort" }]
