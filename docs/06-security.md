@@ -596,19 +596,28 @@ E12 T7 to T10, audited by T11 (2026-12-08).
 ### The quests (E12 increment 2)
 
 ADR-0015 point 4, ADR-0016 points 1, 4, 6, ADR-0017 points 6, 10, 11 (E12 decisions 12 to 14, 46
-to 50; the design note `epics/E12-design.md` §18 to §32; rules ADV-QST-001 to -013). Designed in
-E12 T12, accepted at ADV-Q73; to be built by T14 to T19 and audited by T20.
+to 52; the design note `epics/E12-design.md` §18 to §32; rules ADV-QST-001 to -013). Designed in
+E12 T12, accepted at ADV-Q73; built by T13b to T19 and audited by T20 (as built below).
 
 - **A quest's facts:** its mission, deadline, a hut's reward and the shown text reach a player only
-  with its own hero's visit (`QuestShown`, the question) and in its own quest log after that;
-  another player's visits, the visited bits and the defeat records are in no view.
-- **The question, the take and the reward** are the visitor's owner's: the take's resources its
-  treasury's (never below 0: the check holds them), its artifacts and creatures the visiting
-  hero's; a guard's removal is told to those who see its tiles.
+  with its own hero's visit and in its own quest log after that: the visit's `QuestShown` names the
+  text shown and no fact, the question (`OfferKind::Quest`) its reward and price, the log
+  (`GameObservation::quests`, sent as `GameQuests` after a command that changed it) the facts of
+  the held quests its player visited, a hero target by its type and a monster by its creature
+  and anchor; a quest object's view shows its type alone. Another player's visits, the visited
+  bits and the defeat records are in no view (a property over the views, E12 T17).
+- **The question, the take and the reward** are the visitor's owner's: a resources mission's
+  amounts are the question's price, checked by the game before the question opens and paid from
+  the owner's treasury at its acceptance (E12 decision 52; unpaid, the visit's text and no
+  question), its artifacts and creatures the visiting hero's (never its last creature, A-68); a
+  quest is completed once, for everyone, and a guard's removal is told to those who see its
+  tiles (a property over random visits and answers, E12 T20).
 - **The import** (Untrusted files): the malformed forms (a list with a duplicate, a value past the
   original's signed reads, the Spell Scroll or a war machine in an artifacts mission, a content not
-  the ruleset's, a player past the map's players) are refused by the host before any player
-  (`ImportError::Quest`); an unknown identifier is kept as a quest nothing meets (E12 decision 47).
+  the ruleset's, a player past the map's players, an amount of 0, an identifier two heroes or two
+  monsters share) are refused by the host before any player (`ImportError::Quest`); an unknown
+  identifier is kept as a quest nothing meets (E12 decision 47); a map of any number of huts loads, and
+  a creatures mission's counts are read pair by pair (`ADV-QUIRK-79`, `-80`, `exploit-fix`).
 
 ## Denial of service and resource limits
 
