@@ -18,16 +18,16 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** #1639 `ai/e31-t6b` (T6b); watch it until it merges. #1634 (T6a) merged 2026-12-10.
+- **Open pull requests:** #1644 `ai/e31-t6c1` (T6c1, `cross-lane`); watch it until it merges. #1639 (T6b) merged 2026-12-11.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v29 (E09 T79b, `cross-lane`), C ABI
-  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 26 (E31 T6b: the visit-once building's value, the
-  visit's upgrades and its purchase of that building or the University) and memory encoding v20
+  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 27 (E09 T89b2, the town lane's `cross-lane`: the
+  computer's own market lot and price; 26 E31 T6b) and memory encoding v20
   (`MEMORY_ENCODING_VERSION`, T6b: the upgrades' and the building's stages, the upgrade step)
-  (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q78, AI-QUIRK-7 (AI-QUIRK-1 reserved for the slips), AI-STUB-43 (-27
+  (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q79, AI-QUIRK-7 (AI-QUIRK-1 reserved for the slips), AI-STUB-43 (-27
   the battle lane's #1292);
   CPU-SIM-014, CPU-STA-010, CPU-SPL-008, CPU-SKL-005, CPU-ART-015, CPU-ARM-010, CPU-TWN-029,
-  CPU-OBJ-016, CPU-PTH-008, CPU-PLN-010, CPU-WLK-013, CPU-TRN-007, CPU-TRD-006, CPU-ANS-014; the
+  CPU-OBJ-016, CPU-PTH-010, CPU-PLN-010, CPU-WLK-013, CPU-TRN-007, CPU-TRD-006, CPU-ANS-014; the
   survey's §5.5 #89.
 - **E31 in progress** (the original's computer player; refined 2026-11-21, AI-Q22:
   `docs/epics/E31-original-computer-player.md`, record `E31-log.md`, closed increments
@@ -40,7 +40,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   days 1 to 7, the budget per map size (ADR-0030 point 13: each game's mean turn at most 50, 160,
   200 and 300 ms on S, M, L and XL, no turn over 1 s). **Increment 6** (the fair variant)
   refined 2026-12-10 (AI-Q77: T6a to T6g, the stubs first, then the world's design, the world,
-  `choose_fair`, the close); T6a and T6b done; **next T6c** (AI-STUB-22; the queue).
+  `choose_fair`, the close); T6a, T6b and T6c1 done (T6c cut by layer, AI-Q78); **next T6c2**
+  (AI-STUB-22 lifted: the computer's answers to the search's town travel and the walk's nodes; the
+  queue).
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
@@ -49,6 +51,15 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and replays, what `--scope ai` skips), **The computer player (E31)** (its coverage, its workload, the memory), **Environment** (what an agent sees, the batch, the pool's `unsafe`, benchmarks, the census, the encounter sampler, bots' tables) and **Python** (the trainer's resumable state, uv, PyTorch's pinned build, the sandbox's network).
 
 ## Recent sessions
+
+### 2026-12-11 — E31 T6c1: the search's Castle Gate and Town Portal
+
+- A cloud clone at `master` 5d15561; the PC's engine set staged at the start; the setup's baseline
+  lost to a VM restart (`master`'s CI the baseline). AI-Q78: T6c cut by layer. CPU-PTH-008 (the
+  gate from mode 3) and CPU-PTH-009 (mode 4's portal) ported in `h3_adventure::search::gate`
+  (`cross-lane`), by the caller's asks, none given yet (AI-STUB-22 narrowed to the computer's side).
+  `computer-turns-towns-36` +0.19 % against `master`, `reach-xl-144` +0.007 %; every search of
+  four runs hashed equal (26 550). No version moved. PR #1644.
 
 ### 2026-12-11 — E31 T6b: the visit-once buildings valued and bought, the upgrades
 
@@ -69,13 +80,3 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   with the garrison hero above Easy where TWN-ROW-006 admits it, CPU-TWN-026); `POLICY_VERSION`
   25, memory v19. `computer-turns-towns-36` +0.24 % (inside the gate); the faithful sweep above
   Easy in `E31-log.md` T6a. PR #1634.
-
-### 2026-12-10 — E31 T5i: the close of increment 5
-
-- A cloud clone at `master` b544cd8; the PC's engine set staged at the start; the setup's baseline
-  stopped (`master`'s CI the baseline) so the sweep ran alone. T5i whole in one `cross-lane` PR
-  (AI-Q75). The sweep (both profiles, five difficulties, 160 maps, day 28; 83 minutes on two CPUs):
-  no problem of any kind; mean turns S 12, M 37, L 57, XL 98 ms, the slowest game's means 37, 138,
-  179, 256 ms, the worst turn 831 ms. A sub-agent audited the 24 open stubs read-only beside it
-  (ten entries made current; -19, -22, -34, -40 ready). AI-Q76: the budget per size, increment 5
-  closed, the ready stubs first in increment 6. No code changed (`E31-log.md` T5i).
