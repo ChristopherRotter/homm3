@@ -23,9 +23,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   network's hold while a dialog runs read, docs; design-m8 §8.25; MCL-Q103 (a), Q104 (b) answered), T5b2c3 cut in three by
   the user (2026-12-10): **T5b2c3a done** (the hero screen on another's turn, its changes
   disabled; design-m8 §8.26), **T5b2c3b done** (the town screen likewise, a hire read-only from
-  the view; design-m8 §8.27; MCL-Q105), **next T5b2c3c** (a kept message closing a screen,
-  MCL-Q104 (b)), then
-  T5b2c4 (the chat over the server, `cross-lane`), then T5c (the server's clock, a re-join, the
+  the view; design-m8 §8.27; MCL-Q105), **T5b2c3c done** (a kept message closes the screens and
+  the map's boxes with their cancel, MCL-Q104 (b); design-m8 §8.28): **T5b2c3 done**; **next
+  T5b2c4** (the chat over the server, `cross-lane`), then T5c (the server's clock, a re-join, the
   runner).
   Battles over the wire and Auto Combat (MCL-Q98) are T6's (`MCL-STUB-31`, `-33`). `SRV-STUB-10` deferred by the
   user until a view needs it; `[limits] host_map_file_bytes` 1 MiB since T2c3b. The pictures' and
@@ -45,8 +45,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `-26`, `-31` (Auto Combat over the wire only since T4b), `-32` (a re-join inside a battle, T8),
   `-33` (the window's battles over the wire, T6).
   Next ids **MCL-Q106**, **MCL-STUB-36**.
-- **Open pull requests** (2026-12-11): T5b2c3b's #1638 (`map-client/e24-m8-t5b2c3b`, the map client
-  only): watch it until it merges. (T5b2c3a's #1632 merged.)
+- **Open pull requests** (2026-12-11): T5b2c3c's (`map-client/e24-m8-t5b2c3c`, the map client
+  only): watch it until it merges. (T5b2c3b's #1638 merged.)
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -72,6 +72,12 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-11, E24 M8 T5b2c3c** (kept whole by the user; the original data staged before the PC
+  left; the VM restarted in the setup's baseline). On another's turn the hero screen, the town
+  screen, the host's dialogs and the map's notice boxes read the session on and close with their
+  cancel at a kept message (`KeptMessage`: the viewer's turn, a battle of its own, the game's
+  end, the player in turn handed over); run by hand with two windows. Next T5b2c4.
+
 - **2026-12-11, E24 M8 T5b2c3b** (kept whole by the user; the original data staged before the PC
   left). The town screen asked on another's turn by the selected town's tile and its slot
   (`TownAsked::waiting`), no `Open`; `Screen::wait` gates the garrison's moves, Space, the
@@ -83,9 +89,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   and its slot (`HeroAsked::waiting`), its army, Split, Dismiss, formation, Tactics and arrows off,
   no pick-up, a combination's right press its description (MCL-Q103 (a)); its close passes no
   `after` (a trap). Next T5b2c3b.
-
-- **2026-12-10, E24 M8 T5b2c2** (kept whole by the user; the original data staged before the PC
-  left). Read the screens' own tests of another's turn (the hero screen, its dialogs, the town
-  screen's) and the network listener: every dialog holds the network's kept messages, which
-  close it; the walks go on under it undrawn. MCL-Q103 (a), Q104 (b). The inbox's `FactsInputs` test
-  (`cross-lane`, the user's consent).

@@ -1354,6 +1354,33 @@ impl<'a> Screen<'a> {
         }
     }
 
+    /// The screen ended by the host at the next millisecond for a message the network kept on
+    /// another player's turn (E24 M8 T5b2c3c, design-m8 §8.28; MCL-Q104 (b)): every box and window
+    /// over it gone with its cancel (none of them changes anything on such a turn: E24 M8
+    /// T5b2c3b), a switch, a show or a held button dropped, then the screen's end as Exit's (the
+    /// original's town screen ends at a held message as at Exit's command and the turn's time,
+    /// 0x5D32C7). Nothing once it ended.
+    pub fn cancel(&mut self) {
+        if self.closed.is_some() {
+            return;
+        }
+        self.now += 1;
+        let t = self.now;
+        self.popup = None;
+        self.visit.clear();
+        self.window = None;
+        self.hall = None;
+        self.show = None;
+        self.opened = None;
+        self.offer = false;
+        self.switch = None;
+        self.pressed = None;
+        self.exit_pressed = false;
+        self.ending = None;
+        self.clicked_box = false;
+        self.close(t);
+    }
+
     /// The screen ended at `t` (`town_screen_done`: the map's on top). What the closing message's
     /// frame step did at `t` is not seen: the recording reads the town manager's numbers only
     /// while it holds its dialog, gone at that millisecond (`castle-return`'s step at 450).

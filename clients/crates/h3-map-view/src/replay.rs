@@ -251,6 +251,14 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
+    /// The host's session kept a message at `t` on another player's turn (E24 M8 T5b2c3c,
+    /// [`Loop::keep`]): known to the loop from 0 on, it runs again from the latest change kept
+    /// before `t`, a box the viewer opened closing there.
+    pub fn keep(&mut self, t: u32) {
+        self.each(|l| l.keep(t));
+        self.again_from(t.max(1));
+    }
+
     /// The screen chat's lines as far as the loop ran (E24 M5 T5 part five, [`Loop::chat`]).
     #[must_use]
     pub fn chat(&self) -> Vec<ChatLine> {

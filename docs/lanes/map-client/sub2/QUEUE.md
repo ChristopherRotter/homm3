@@ -85,7 +85,10 @@ again at its start). Branches `map-client/e24-m7-t6<part>`.
   the Castle Gate's OK never enabled; the Marketplace nothing (built: its click does nothing
   then); the Artifact Merchants', the Freelancer's Guild's and the University's changing
   controls disabled (MCL-Q103 (a)). The model knows the turn (its `waiting`, `Screen::wait`), the host
-  (`town_play::Fixed::waiting`); no command may be sent then (a server refuses it).
+  (`town_play::Fixed::waiting`); no command may be sent then (a server refuses it). Since T5b2c3c
+  (design-m8 §8.28) a message the session keeps on such a turn ends the screen with its cancel:
+  a window T6d adds over the screen must be dropped there too (`town_play::Hosted::cancel` for
+  the host's, the model's `Screen::cancel` for its own).
 
 - 2026-12-10 (the town lane, E09 T87, `town/e09-t87`, `cross-lane`; taken from the lane's inbox;
   **MCL-Q308 built; nothing breaks**): the engine closes a town's hire after any purchase

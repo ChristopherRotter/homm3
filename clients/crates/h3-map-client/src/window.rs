@@ -289,6 +289,18 @@ pub(crate) trait Session {
     fn waits(&self) -> bool {
         false
     }
+    /// The message a server's session kept since the view last waited, its frames read on at the
+    /// host's `now` (E24 M8 T5b2c3c, design-m8 §8.28; MCL-Q104 (b)): while a screen, a box or a
+    /// hosted dialog runs on another player's turn, the network read on as the original's
+    /// dialogs read it; one kept closes what is open. Asking changes nothing but the frames read:
+    /// [`Session::waited`] then tells the viewer's turn or the game's end as before. None on the
+    /// viewer's own turn, and none by default (a hot seat's humans share one machine).
+    ///
+    /// # Errors
+    /// The session's (the connection dropped, a frame that does not fold).
+    fn kept(&mut self, _now: u64) -> Result<Option<KeptMessage>, String> {
+        Ok(None)
+    }
     /// The host's clock read at `now` (ms) when the session's deadline is due (its first reading
     /// too): whether the turn the view shows still runs (E24 M5 T8, F1, R1-1: not when its time
     /// ran out and the viewer's next turn runs).
@@ -576,6 +588,36 @@ pub(crate) enum Ended {
     /// Another player's turn runs on a server and the host told more of it since the last ask
     /// (E24 M8 T5b1, [`Session::waited`]): the turns told since grafted on, the view waits on.
     Grew,
+}
+
+/// A message a server's session keeps while a screen, a box or a hosted dialog runs on another
+/// player's turn (E24 M8 T5b2c3c, design-m8 §8.25, §8.28; MCL-Q104 (b)): the original's held
+/// network messages that close the open dialog (`dialog_end_on_time_expired`, the town screen's
+/// exit 0x5D32C7). What is open closes with its cancel; the message is then played as the main
+/// loop reads it (the others' walks first, step by step).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum KeptMessage {
+    /// The viewer's next turn came (the original's 1000, this machine's turn).
+    Turn,
+    /// A battle the viewer fights (1005).
+    Battle,
+    /// The game ended (1019, 1020, 1078).
+    End,
+    /// The player in turn handed over to the computer (1014, the drop of the player in turn: a
+    /// server tells no absence, only the hand-over its grace or a resignation ends in).
+    Drop,
+}
+
+impl KeptMessage {
+    /// Its words in play's report.
+    pub(crate) const fn told(self) -> &'static str {
+        match self {
+            Self::Turn => "the viewer's turn came",
+            Self::Battle => "a battle of the viewer's",
+            Self::End => "the game ended",
+            Self::Drop => "the player in turn handed over",
+        }
+    }
 }
 
 /// Whether a battle winner's level-ups, each by whether the host asks it (`LevelBox::hosted`),
@@ -2215,6 +2257,28 @@ pub(crate) fn window(
                 ended_turn = Some(ended);
             }
         }
+        // A message the session kept while a box the viewer opened shows on another player's turn
+        // (E24 M8 T5b2c3c, design-m8 §8.28; MCL-Q104 (b)): the box closed there with its cancel,
+        // kept for the headless check as the host's other facts; the message then played as the
+        // host tells it below (the others' walks first, step by step). Asked only while a box
+        // shows that no kept message closed yet: a battle's message stays kept until it is played.
+        let last_kept = start.host.as_ref().and_then(|h| h.kept.last().copied());
+        if waits
+            && ended_turn.is_none()
+            && shown.as_ref().is_some_and(|f| {
+                f.change.drawn.message.is_some() && last_kept.is_none_or(|k| k <= f.change.t)
+            })
+            && let Some(s) = session.as_deref_mut()
+            && let Some(kept) = s.kept(host_ms(win))?
+        {
+            let t = clock
+                .ms(win.ticks_ns())
+                .max(shown.as_ref().map_or(0, |f| f.change.t).saturating_add(1));
+            lines.push(format!("{t} ms: {}: the box closes", kept.told()));
+            hosted(&mut start).kept.push(t);
+            replay.keep(t);
+            renew = true;
+        }
         // Waiting through the others' turns (E24 M8 T5b1): the host asked at each pass, what it
         // told since grafted on; the viewer's next turn the last of it.
         if waits
@@ -2379,6 +2443,8 @@ pub(crate) fn window(
                 };
                 let stop = stop_ns.map(|s| started.saturating_add(s));
                 let run = dialogs::host(&mut *win, dialog.as_mut(), map, mouse, stop, &mut serve)?;
+                // Its close by a message the session kept (E24 M8 T5b2c3c) told.
+                lines.extend(dialog.report().into_iter().map(|l| format!("{t} ms: {l}")));
                 drop(dialog);
                 lines.push(format!(
                     "{t} ms: the host's {} hosted, {} frames shown, {}",

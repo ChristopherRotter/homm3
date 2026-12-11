@@ -480,7 +480,10 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   (the hero screen asked on another's turn, its changes disabled; design §8.26; the log's "M8
   T5b2c3a"); **T5b2c3b done** 2026-12-11 (kept whole by the user; the town screen asked on
   another's turn, its changes disabled, a hire read-only from the view; MCL-Q105; design §8.27;
-  the log's "M8 T5b2c3b"); **next T5b2c3c**.
+  the log's "M8 T5b2c3b"); **T5b2c3c done** 2026-12-11 (kept whole by the user; a kept message
+  closes the screens, their windows and the map's boxes on another's turn with their cancel,
+  the session read on under them; design §8.28; the log's "M8 T5b2c3c"): **T5b2c3 done**; **next
+  T5b2c4**.
 
 ### The parallel plan (the user, 2026-12-04)
 

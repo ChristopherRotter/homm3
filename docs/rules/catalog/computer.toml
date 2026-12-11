@@ -1698,6 +1698,32 @@ numeric  = "integer"
   confidence = "high"
 
 [[rule]]
+id       = "CPU-PTH-008"
+title    = "The computer's search: the Castle Gate"
+context  = "computer"
+status   = "implemented"
+summary  = "From mode 3, a passage through a town (the start on a town's entrance, town_at_entrance 0x4BB870 by its gate tile, instead of the start's teleporter; a town on the path that no guard stops, after pathfinder_pass_through's yes) goes through its Castle Gate: nothing unless the town's owner is of the searching hero's team (an ally's town too, a neutral one never) and the caller gives the town a gate (SearchAsks::castle_gate: the original's faction test, town +4 against 3, the engine's castle_gate building role; Built, Buyable or Closed by the town's ever-built bit 22 and town_can_buy 22). In mode 4 alone the hero owner's purse (SearchAsks::gate_purse: the times its resources cover the gate's cost, at most 2, from 2 the lesser of the count and each costed resource over its cost, stopping at 0; the cost's value, ai_resources_value), in any other mode no cover. A source never built needs it buyable and a cover, which it uses up, its value then off every copy's key; else nothing. Then each other town of the hero's owner in TownId order (player +0x40) with a gate and no visitor: one never built needs it buyable and a cover left (tested, not used up), its value off its copy's key too, else it is passed; a copy of the node on its entrance marked 0x100 (bit 8) relaxed from the node in direction 0 at no price (the walk spends 100: survey section 5.5 #58, AI-QUIRK-1, whose fixed side the engine's command spends nothing), with the node's key less those values and the node's guard, no stop. The run's pop clears the mark (its cell keeps it for the walk). E31 T6c1 (AI-Q78): h3_adventure's search::gate, GateTown, GatePurse; the computer answers none until T6c2 (AI-STUB-22)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T1a4b, read whole again at E31 T6c1): pathfinder_castle_gate 0x56A850 (the team and faction tests 0x56A885 to 0x56A8BF, the covers 0x56A8E5 to 0x56A93C, the source's gate 0x56A947 to 0x56A995, the destinations 0x56A998 to 0x56AABF, the mark 0x56AA7E, the relax 0x56AAAA), pathfinder_run 0x56B440 (town_at_entrance at 0x56B936, the call 0x56B94C), pathfinder_town_case 0x56AEDB (the call 0x56AF17), town_at_entrance 0x4BB870"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-PTH-009"
+title    = "The computer's search: the Town Portal"
+context  = "computer"
+status   = "implemented"
+summary  = "In mode 4 alone, after the start's passage, the Town Portal from the start node: nothing without the caller's portal (SearchJumps::portal: spell 9 available, hero +0x439, and its cost on the hero's tile plus 20 within the spell points; its mastery there and its price, 300, 200 at Expert, the adventure part's portal_points) or from a boat node. From Advanced each town of the hero's owner without a visitor in TownId order; below it the owner's town on the start's level nearest the start (the squared distance of columns and rows, the first on ties), none when it has a visitor (no other taken instead). Per town a copy of the start node on its entrance marked 0x40 (bit 6), its second cost 50 x (|dx| + |dy| + |dz| x (width + height) / 2 + 4) more (16 bits), relaxed from the start in direction 0 at the price with the key 0 and the start's guard, no stop; its points the start's. Not one of the jumps the no-magic mark reads. The run's pop clears the mark (its cell keeps it for the walk). E31 T6c1 (AI-Q78): h3_adventure's SearchPortal; the computer gives none until T6c2 (AI-STUB-22)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T1a4b, read whole again at E31 T6c1): pathfinder_town_portal 0x56B050 (the spell's tests 0x56B074 to 0x56B0AC, the towns from Advanced 0x56B0E1 to 0x56B184, the nearest 0x56B18F to 0x56B261, the price 0x56B2BA to 0x56B2D5, the copies 0x56B2DF to 0x56B416, the mark 0x56B363), pathfinder_run 0x56B440 (the call 0x56BA01, mode 4 only)"
+  confidence = "high"
+
+[[rule]]
 id       = "CPU-PLN-001"
 title    = "The planning: the danger map"
 context  = "computer"

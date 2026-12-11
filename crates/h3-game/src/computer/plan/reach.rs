@@ -240,6 +240,8 @@ pub(super) fn jumps(state: &GameState, rules: &GameRuleset, hero: Fighter<'_>) -
         },
         fly_level: Some(level(worn.flying.is_some(), fly, own.fly)),
         water_walk_level: Some(level(worn.water_walking.is_some(), walk, own.water_walk)),
+        // stub: AI-STUB-22
+        portal: None,
     }
 }
 
