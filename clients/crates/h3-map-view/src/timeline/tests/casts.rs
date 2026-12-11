@@ -642,6 +642,9 @@ fn a_refusals_or_a_failures_box_opens_at_the_click_and_closes_by_its_ok() {
     }
 }
 
+/// A refusal's case: the sequence, the millisecond, the start's change and the error.
+type Refusal = (&'static str, u32, fn(&mut Start), Unplayable);
+
 /// `id` run to `at`, its start changed by `change`: the step at `at`.
 fn cast_refused(id: &str, at: u32, change: fn(&mut Start)) -> Result<(), Unplayable> {
     let (mut start, actions, _, _) = casting(id);
@@ -663,7 +666,7 @@ fn a_box_or_a_level_refused_without_its_facts() {
         }];
     };
     // No box laid out; a charge the record does not take (336 charged, 337 free).
-    let cases: [(&str, u32, fn(&mut Start), Unplayable); 9] = [
+    let cases: [Refusal; 9] = [
         (
             "cast-boat-none",
             300,
