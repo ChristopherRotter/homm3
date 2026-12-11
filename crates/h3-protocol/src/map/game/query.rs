@@ -17,14 +17,15 @@ use crate::map::query as battle_query;
 use crate::wire::WireU64;
 use crate::wire::game::{
     BookSpell, GameAnswer, GameQuery, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Pos,
-    Puzzle, PuzzlePictures, Route, TownOffer,
+    Puzzle, PuzzlePictures, Route, TownOffer, TownScreen,
 };
 
 /// The answer to `player`'s `query` now: its hero's moves (`h3_game::legal_moves`), its town's
 /// hall (`h3_game::GameState::town_offer`), its battle's targets for the side it owns there (the
 /// battle's [`crate::map::query`]; none without a battle of its own), its Thieves' Guild
 /// (`h3_game::thieves_guild`, v74), its hero's route (`h3_game::legal_route`, v111), its puzzle
-/// map (`h3_game::puzzle`, v125), its hero's book (`h3_game::GameState::book_spells`, v135).
+/// map (`h3_game::puzzle`, v125), its hero's book (`h3_game::GameState::book_spells`, v135), its
+/// town's screen (`h3_game::town_screen`, v139).
 pub fn answer(
     state: &GameState,
     rules: &GameRuleset,
@@ -76,6 +77,25 @@ pub fn answer(
                 .book_spells(rules, player, HeroId::new(hero))
                 .map(|spells| spells.iter().map(book_spell).collect()),
         },
+        // rule: TWN-VEW-008
+        GameQuery::TownScreen { town } => GameAnswer::TownScreen {
+            town,
+            screen: h3_game::town_screen(state, rules, player, TownId::new(town))
+                .map(|view| town_screen(&view)),
+        },
+    }
+}
+
+/// A town screen's facts on the wire ([`TownScreen`], v139; E09 T90a): the engine's, its arrays
+/// as vectors.
+#[must_use]
+pub fn town_screen(view: &h3_game::TownScreenView) -> TownScreen {
+    TownScreen {
+        ship: view.ship,
+        growth: view.growth.to_vec(),
+        share_bp: view.inputs.share_bp,
+        legion: view.inputs.legion.to_vec(),
+        dwellings: view.inputs.dwellings.to_vec(),
     }
 }
 

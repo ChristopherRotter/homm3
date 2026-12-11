@@ -270,6 +270,11 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             seq: 42,
             query: game::GameQuery::Book { hero: 3 },
         },
+        // E09 T90a (v139).
+        ClientMessage::GameQuery {
+            seq: 43,
+            query: game::GameQuery::TownScreen { town: 2 },
+        },
     ];
     out.extend(
         commands()
@@ -1294,6 +1299,29 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             answer: game::GameAnswer::Book {
                 hero: 4,
                 spells: None,
+            },
+        },
+        // E09 T90a (v139): a town screen with the ship and a growth box, and none.
+        ServerMessage::GameAnswer {
+            n: 9,
+            seq: 44,
+            answer: game::GameAnswer::TownScreen {
+                town: 2,
+                screen: Some(game::TownScreen {
+                    ship: true,
+                    growth: vec![28, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                    share_bp: 5_000,
+                    legion: vec![5, 0, 0, 0, 0, 0, 0],
+                    dwellings: vec![1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                }),
+            },
+        },
+        ServerMessage::GameAnswer {
+            n: 9,
+            seq: 45,
+            answer: game::GameAnswer::TownScreen {
+                town: 3,
+                screen: None,
             },
         },
         // E16 M5 T22a: a player's message as a spectator sees it.

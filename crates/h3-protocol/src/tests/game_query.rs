@@ -13,7 +13,7 @@ use std::vec;
 use std::vec::Vec;
 
 use h3_adventure::{AdventureCommand as EngineAdventure, Reach};
-use h3_contracts::{HeroId, PlayerId};
+use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_game::{
     Actor, GameCommand as EngineCommand, GameRuleset, GameState, NoopSink, apply, legal_moves,
     legal_route,
@@ -25,7 +25,7 @@ use super::game_seats::{MAP, OPTIONS, end_turn, join, send, to, token};
 use super::game_session::duel;
 use super::wire::moves as tree;
 use crate::map;
-use crate::map::game::{answer, book_spell, events, manifest, moves, pos, puzzle};
+use crate::map::game::{answer, book_spell, events, manifest, moves, pos, puzzle, town_screen};
 use crate::session::ConnId;
 use crate::session::game::{GameOutbound, GameSession};
 use crate::wire::game::{
@@ -333,7 +333,7 @@ fn a_towns_hall_is_its_owners_alone() {
     for player in [PlayerId::new(0), PlayerId::new(1)] {
         for town in (0..=u16::MAX).take(towns + 1) {
             let query = GameQuery::TownOffer { town };
-            let offer = state.town_offer(&rules, player, h3_contracts::TownId::new(town));
+            let offer = state.town_offer(&rules, player, TownId::new(town));
             let expected = offer.map(|o| TownOffer {
                 possible: WireU64(o.possible.bits()),
                 buildable: WireU64(o.buildable.bits()),
@@ -485,6 +485,60 @@ fn a_hero_s_book_is_the_engines_for_the_asking_player() {
         }
     });
     assert!(shown > 0 && none > 0, "{shown} {none}");
+}
+
+// covers: TWN-VEW-008
+#[test]
+fn a_town_s_screen_is_the_engines_for_the_asking_player() {
+    // E09 T90a (v139): the screen a seat asks for is `h3_game::town_screen` for its player, on the
+    // wire by `town_screen`; none for another's town or one not in the game; before each of the
+    // golden replays' first 30 commands, for every player and every town.
+    let (mut shown, mut none) = (0, 0);
+    golden(|name, rules, setup, replay| {
+        let mut state = replay.new_game(rules, setup).unwrap();
+        for (actor, command) in replay.commands.iter().take(30) {
+            for player in (0..=u8::MAX).take(state.players() + 1).map(PlayerId::new) {
+                for town in 0..=u16::try_from(setup.towns.len()).unwrap() {
+                    let engine = h3_game::town_screen(&state, rules, player, TownId::new(town));
+                    shown += usize::from(engine.is_some());
+                    none += usize::from(engine.is_none());
+                    let expected = GameAnswer::TownScreen {
+                        town,
+                        screen: engine.as_ref().map(town_screen),
+                    };
+                    let asked = answer(&state, rules, player, GameQuery::TownScreen { town });
+                    assert_eq!(asked, expected, "{name}");
+                }
+            }
+            apply(&mut state, rules, *actor, command.clone(), &mut NoopSink).unwrap();
+        }
+    });
+    assert!(shown > 0 && none > 0, "{shown} {none}");
+}
+
+#[test]
+fn a_town_screen_goes_by_its_parts() {
+    // E09 T90a (v139): the ship, the growth by index and the inputs' parts as the engine's.
+    let mut inputs = h3_game::GrowthInputs {
+        owned: true,
+        share_bp: 5_000,
+        ..h3_game::GrowthInputs::NEUTRAL
+    };
+    inputs.legion[0] = 5;
+    inputs.dwellings[7] = 2;
+    let mut growth = [0; h3_game::CREATURE_INDEXES];
+    growth[0] = 28;
+    let view = h3_game::TownScreenView {
+        ship: true,
+        growth,
+        inputs,
+    };
+    let wire = town_screen(&view);
+    assert!(wire.ship);
+    assert_eq!(wire.growth, growth.to_vec());
+    assert_eq!(wire.share_bp, 5_000);
+    assert_eq!(wire.legion, [5, 0, 0, 0, 0, 0, 0].to_vec());
+    assert_eq!(wire.dwellings, inputs.dwellings.to_vec());
 }
 
 #[test]

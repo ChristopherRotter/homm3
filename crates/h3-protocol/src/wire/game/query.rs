@@ -5,7 +5,8 @@
 //! battle's targets (the battle wire's [`Query`], for the side the player owns in its battle),
 //! since v74 (E09 T39b2) the Thieves' Guild (`h3_game::thieves_guild`), since v111 (F4,
 //! MCL-Q88) a hero's route to a tile past today's reach (`h3_game::legal_route`, [`Route`]) and
-//! since v125 (E09 T81b1) the player's puzzle map (`h3_game::puzzle`, [`Puzzle`]).
+//! since v125 (E09 T81b1) the player's puzzle map (`h3_game::puzzle`, [`Puzzle`]) and since v139
+//! (E09 T90a) a town screen's facts (`h3_game::town_screen`, [`TownScreen`]).
 //!
 //! A hero's moves travel as a path tree ([`Moves`]): each tile it can reach today with the points
 //! it would have left there, and the path to it as its node's chain of steps, the paths' common
@@ -66,6 +67,14 @@ pub enum GameQuery {
         /// The hero.
         hero: u16,
     },
+    /// What the screen of the player's town `town` shows beside its view (`h3_game::town_screen`;
+    /// TWN-VEW-008, v139): the ship and the growth box's parts, asked at each load of the screen
+    /// and after each command sent from it, in the player's turn or not; for an ally's town while
+    /// the player's hero visits it too.
+    TownScreen {
+        /// The town.
+        town: u16,
+    },
 }
 
 /// The answer to a [`GameQuery`] (E16 M5 T11, v50), by the question's kind.
@@ -123,6 +132,14 @@ pub enum GameAnswer {
         /// Its book's spells in spell order; none for a hero not the player's on the map or in a
         /// garrison of its towns (`h3_game::GameState::book_spells`).
         spells: Option<Vec<BookSpell>>,
+    },
+    /// A town screen's facts (v139).
+    TownScreen {
+        /// The town asked about.
+        town: u16,
+        /// Its screen's facts; none for a town the game does not have, and unless the player
+        /// owns it or plays the ally's hero visiting it (`h3_game::town_screen`).
+        screen: Option<TownScreen>,
     },
 }
 
@@ -424,6 +441,27 @@ impl Moves {
 fn unpack(step: u32) -> (usize, usize) {
     let parent = usize::try_from(step >> 3).unwrap_or(usize::MAX);
     (parent, usize::try_from(step & 7).unwrap_or(0))
+}
+
+/// What a town's screen shows beside the town's view (E09 T90a, v139; TWN-VEW-008,
+/// `h3_game::TownScreenView`; MCL-Q300, MCL-Q303): never kept or told, asked. The three arrays are
+/// vectors so that a town tree of another length (E18) moves no wire.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TownScreen {
+    /// Whether the screen draws the ship (the original's building 20): the town's Shipyard
+    /// standing and its spot taken, by an empty boat or a hero (TWN-SHY-001).
+    pub ship: bool,
+    /// Each creature index's growth a week as the town's cells show it (index `level - 1` the
+    /// level's creature, `level - 1 + 7` its upgrade; 0 without the index's dwelling).
+    pub growth: Vec<u16>,
+    /// The owner's Statue share a week more, in basis points of the base and the castle's
+    /// (TWN-GRO-001).
+    pub share_bp: u16,
+    /// What each level grows more by the town's heroes' Legion, from level 1.
+    pub legion: Vec<u16>,
+    /// What each creature index grows more by the owner's dwellings on the map.
+    pub dwellings: Vec<u16>,
 }
 
 /// A town's hall as its owner sees it (E16 M5 T11; `h3_game::TownOffer`), each set a bit per

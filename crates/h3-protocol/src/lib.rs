@@ -542,7 +542,13 @@ pub mod wire;
 /// choice of the engine's damage over the client's): `BookSpell::damage`, a damage spell's damage
 /// as the book's description names it (`h3_game::BookSpell::damage`: the hero's power held to
 /// 1-99 × the power factor + the effect at the mastery, after its Sorcery and Orbs, no target).
-pub const PROTOCOL_VERSION: u32 = 138;
+/// v139 (E09 T90a, the town lane, `cross-lane`; TWN-VEW-008, decision 327 (a), MCL-Q300, MCL-Q303):
+/// a town screen's facts, `GameQuery::TownScreen` answered by `GameAnswer::TownScreen`
+/// (`wire::game::TownScreen`: the ship drawn while the Shipyard stands and the town's spot is
+/// taken, each index's growth a week, the owner's Statue share, the town's heroes' Legion by level
+/// and the owner's dwellings by index; `h3_game::town_screen`), for the town's owner and an ally's
+/// visiting player alone, at any time; never kept or told.
+pub const PROTOCOL_VERSION: u32 = 139;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same
