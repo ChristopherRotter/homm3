@@ -209,6 +209,25 @@ fn the_names_a_scene_draws() {
             "grastl.def"
         ]
     );
+    // The lists a box over a hand-over's cover showed (E24 M7 T6c3): their items' assets.
+    let within = Scene {
+        draws: vec![Draw::Within {
+            rect: [0, 0, 8, 8],
+            draws: vec![h3_ui::ui::Draw::Button {
+                def: "itpa.def".to_string(),
+                frame: 2,
+                x: 0,
+                y: 0,
+                mirrored: false,
+                player: None,
+            }],
+        }],
+        ..scene
+    };
+    let got: Vec<String> = names(&within).into_iter().collect();
+    assert_eq!(got, ["ITPA.DEF"]);
+    let got: Vec<&str> = super::spelled(&within).into_iter().collect();
+    assert_eq!(got, ["itpa.def"]);
 }
 
 #[test]

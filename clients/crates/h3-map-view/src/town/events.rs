@@ -1,0 +1,383 @@
+//! The town events' boxes at their owner's turn start (E24 M7 T6c3; `docs/epics/E24-design-m7.md`
+//! §7.45 read, §7.46 recorded, §7.47 drawn): each fired event's message box
+//! (`apply_timed_event` 0x4CD710), its buildings' boxes and its creatures' box
+//! (`town_events_apply` 0x5BFEB0 with `town_event_buildings_message` 0x5C0220 and
+//! `town_event_creatures_message` 0x5C0400), each an OK box (style 1) centred.
+//!
+//! - [`change_made`]: what the event's resources change, each the player's amount set to 0 when
+//!   below, so a loss at most what was held (none when none was).
+//! - [`message`]: the event's text (none: the empty one) and a picture per change not 0 in
+//!   resource order, a loss's subtype its amount − 100 000; a box always, an empty one for an
+//!   event with neither text nor change.
+//! - [`buildings`]: the buildings built in id order, eight a box (the box at the eighth picture,
+//!   the rest after the loop), each naming its own: GENRLTXT 587 with the town's name and the
+//!   names joined by ", " and " and " before the last; the pictures the building's in the hall's
+//!   DEF of the town's faction (types 22 to 30). A building's visits' boxes (the garrison hero's,
+//!   then the visitor's) come before the box its picture goes into.
+//! - [`creatures`]: per level with a count whose dwelling stands, the creature's portrait
+//!   (type 21, the count in the subtype's high word): GENRLTXT 588 with the first's count, the
+//!   first's name alone (singular for 1) and each later one's count and name, and the town's name.
+
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use h3_content::FactionId;
+use h3_game::GameRuleset;
+use h3_kernel::Rng;
+use h3_map::model::{Body, RawMap};
+use h3_towns::{MAX_CREATURE_LEVELS, TownEvent, TownFaction};
+use h3_ui::text::{Args, Catalogue};
+
+use super::growth::FACTION_KEYS;
+use crate::engine::Creatures;
+use crate::finds::{CREATURE, Told};
+
+/// The string catalogue's keys of the boxes' texts (`clients/text/keys.toml`): the buildings'
+/// (GENRLTXT 587) and the creatures' (GENRLTXT 588).
+pub const KEYS: [&str; 2] = ["map.town.event.built", "map.town.event.creatures"];
+
+/// The list's ", " and " and " (the quests' list's own keys, `crate::hover::contents::KEYS`)
+/// and a later creature's count and name (`crate::finds::KEYS`'): held by those lists.
+const LISTED: [&str; 3] = ["map.hint.comma", "map.hint.and", "map.find.count"];
+
+/// The pictures a box of the buildings holds at most (`town_events_apply` 0x5BFEB0: the box shown
+/// at the eighth).
+pub const PER_BOX: usize = 8;
+
+/// The picture type of a Castle's building (`message_box_picture`'s 22; the faction's adds).
+pub const BUILDING: u32 = 22;
+
+/// A loss's picture subtype is its amount less this (`apply_timed_event` 0x4CD710, as a find's).
+const BELOW: i32 = 100_000;
+
+/// The change an event's `asked` resources make to `held` (`apply_timed_event` 0x4CD710): each
+/// amount added, the sum set to 0 when below, so a loss takes at most what was held.
+#[must_use]
+pub fn change_made(held: [i32; 7], asked: [i32; 7]) -> [i32; 7] {
+    let mut change = [0; 7];
+    for ((made, &have), &add) in change.iter_mut().zip(&held).zip(&asked) {
+        *made = have.saturating_add(add).max(0) - have.max(0);
+    }
+    change
+}
+
+/// The message box of an event with `text` (empty: none) that made `change`: a picture per
+/// resource whose change is not 0, in resource order (a loss's subtype its amount − 100 000);
+/// a box always.
+#[must_use]
+pub fn message(text: &str, change: [i32; 7]) -> Told {
+    let pictures = (0u32..)
+        .zip(change)
+        .filter(|&(_, amount)| amount != 0)
+        .map(|(kind, amount)| {
+            let subtype = if amount < 0 {
+                amount.saturating_sub(BELOW)
+            } else {
+                amount
+            };
+            (kind, subtype)
+        })
+        .collect();
+    Told {
+        text: String::from(text),
+        pictures,
+    }
+}
+
+/// One box's buildings, `built` in id order with each one's visits' boxes before it: the boxes
+/// of the buildings of a town of `faction` named `town` (a building's name `name`: the hall's,
+/// `super::hall::name`), each box after the visits' boxes of its buildings.
+#[must_use]
+pub fn buildings(
+    (town, faction): (&str, u8),
+    built: &[(u8, Vec<Told>)],
+    name: &dyn Fn(u8) -> String,
+    texts: &Catalogue,
+) -> Vec<Told> {
+    let mut out = Vec::new();
+    for chunk in built.chunks(PER_BOX) {
+        for (_, visits) in chunk {
+            out.extend(visits.iter().cloned());
+        }
+        let names: Vec<String> = chunk.iter().map(|&(b, _)| name(b)).collect();
+        let args = Args::new()
+            .text("town", town)
+            .text("buildings", &listed(&names, texts));
+        out.push(Told {
+            text: texts.text(KEYS[0], &args),
+            pictures: chunk
+                .iter()
+                .map(|&(b, _)| (BUILDING + u32::from(faction), i32::from(b)))
+                .collect(),
+        });
+    }
+    out
+}
+
+/// The creatures' box of a town named `town` given `added` (each creature's original number and
+/// count, by level; `name` a creature's name for a count, singular for 1): none when none.
+#[must_use]
+pub fn creatures(
+    town: &str,
+    added: &[(u16, u16)],
+    name: &dyn Fn(u16, u16) -> String,
+    texts: &Catalogue,
+) -> Option<Told> {
+    let &(first, count) = added.first()?;
+    let mut names = Vec::with_capacity(added.len());
+    names.push(name(first, count));
+    for &(creature, count) in added.iter().skip(1) {
+        let args = Args::new()
+            .number("amount", i64::from(count))
+            .text("name", &name(creature, count));
+        names.push(texts.text(LISTED[2], &args));
+    }
+    let args = Args::new()
+        .number("amount", i64::from(count))
+        .text("creatures", &listed(&names, texts))
+        .text("town", town);
+    Some(Told {
+        text: texts.text(KEYS[1], &args),
+        pictures: added
+            .iter()
+            .map(|&(creature, count)| (CREATURE, i32::from(creature) | i32::from(count) << 16))
+            .collect(),
+    })
+}
+
+/// A town of the map with events (the engine's build of it: the static facts from the engine's
+/// ruleset, E24 M7's decision): its map object, its place among the map's towns (`TownId`), its
+/// faction's original code, the engine's town (its ever-built set, which its events change) and
+/// its events (the map's, each with the engine's).
+#[derive(Debug, Clone)]
+struct EventTown {
+    object: usize,
+    order: usize,
+    faction: u8,
+    engine: h3_towns::Town,
+    events: Vec<(h3_map::model::TimedEvent, TownEvent)>,
+}
+
+/// The towns of a map whose towns have events, as the engine builds them (E24 M7 T6c3, design-m7
+/// §7.47, *provisional*: the town's boat spot not read, so an event's Shipyard is never built;
+/// the Grail's building never forbidden; a standard set's level-2 dwelling not drawn, the
+/// situations' towns' sets being chosen ones): what each fired event shows at its owner's start.
+#[derive(Debug, Clone, Default)]
+pub struct EventTowns {
+    towns: Vec<EventTown>,
+}
+
+/// Who sees a turn start's boxes and when: the colour, its date's day (from 1), its towns' owner
+/// by map object, the town's name by its place among the map's towns, a building's visits' boxes
+/// by the town's object and the building's original id (the garrison hero's, then the visitor's;
+/// `town_build_effects` with the visit).
+#[allow(missing_debug_implementations)] // its closures
+pub struct Start<'f> {
+    /// The player's colour.
+    pub colour: u8,
+    /// Its date's day, from 1.
+    pub day: u32,
+    /// A map object's owner's colour.
+    pub owner: &'f dyn Fn(usize) -> Option<u8>,
+    /// A town's name by its place among the map's towns.
+    pub name: &'f dyn Fn(usize) -> String,
+    /// A building's visits' boxes by its town's object and its original id.
+    pub visits: &'f dyn Fn(usize, u8) -> Vec<Told>,
+}
+
+impl EventTowns {
+    /// The towns of `raw` with events as the engine imports and builds them under `rules` (a
+    /// random town's faction its drawn one, `drawn` by its object's index; none: left out); none
+    /// when the map does not import.
+    pub fn of(raw: &RawMap, rules: &GameRuleset, drawn: &dyn Fn(usize) -> Option<u8>) -> Self {
+        let objects: Vec<(usize, &h3_map::model::TownBody)> = (raw.objects.iter().enumerate())
+            .filter_map(|(k, o)| match &o.body {
+                Body::Town(town) => Some((k, &**town)),
+                _ => None,
+            })
+            .collect();
+        if objects.iter().all(|(_, town)| town.events.is_empty()) {
+            return Self::default();
+        }
+        let towns = h3_map::import(raw, rules)
+            .ok()
+            .map(|setup| {
+                (objects.into_iter().zip(&setup.towns).enumerate())
+                    .filter_map(|(order, ((object, body), town))| {
+                        EventTown::of((object, order), (body, town), rules, drawn)
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        Self { towns }
+    }
+
+    /// The boxes `start`'s human sees after the map's timed events (`town_timed_events`
+    /// 0x4CDA10, the module's documentation): for each town it owns in the map's order, each of
+    /// its events due that day for the colour and humans, in order, its message box with the
+    /// change it made to `held` (which it changes), its buildings' boxes and its creatures' box,
+    /// each with the resources it adds as it opens; the towns' buildings built.
+    pub fn fire(
+        &mut self,
+        rules: &GameRuleset,
+        numbers: &Creatures,
+        start: &Start<'_>,
+        held: &mut [i32; 7],
+        texts: &Catalogue,
+    ) -> Vec<(Told, [i32; 7])> {
+        let part = rules.towns();
+        let mut out = Vec::new();
+        let owned = (self.towns.iter_mut())
+            .filter(|town| (start.owner)(town.object) == Some(start.colour))
+            .filter_map(|town| {
+                part.town(town.engine.faction())
+                    .map(|record| (record, town))
+            });
+        for (record, town) in owned {
+            let name = (start.name)(town.order);
+            let due: Vec<&(h3_map::model::TimedEvent, TownEvent)> = (town.events.iter())
+                .filter(|(event, _)| fires(event, start.colour, start.day))
+                .collect();
+            // Each event's buildings as the turn start found the town (the engine's `firing`).
+            let sets: Vec<_> = (due.iter())
+                .map(|(_, event)| h3_towns::event_buildings(&town.engine, part, event, false))
+                .collect();
+            for ((event, engine), set) in due.into_iter().zip(sets) {
+                let change = change_made(*held, event.resources);
+                for (have, made) in held.iter_mut().zip(change) {
+                    *have = have.saturating_add(made);
+                }
+                let text = h3_ui::text::decode_1252(event.message.as_bytes());
+                out.push((message(&text, change), change));
+                let mut built = Vec::new();
+                for id in set.iter() {
+                    if town.engine.built().contains(id) {
+                        continue;
+                    }
+                    let engine = &town.engine;
+                    let after = h3_towns::built_with(engine, part, id).unwrap_or(engine.built());
+                    town.engine = h3_towns::Town::new(engine.faction(), after, engine.forbidden());
+                    let original = record.building(id).and_then(|b| b.original_id);
+                    built.extend(original.map(|o| (o, (start.visits)(town.object, o))));
+                }
+                let hall = |b: u8| super::hall::name(town.faction, b, texts);
+                let boxes = buildings((&name, town.faction), &built, &hall, texts);
+                out.extend(boxes.into_iter().map(|told| (told, [0; 7])));
+                let added = added((&town.engine, record), (rules, numbers), &engine.creatures);
+                let named = |creature: u16, count: u16| {
+                    let args = Args::new().count(if count == 1 { 1 } else { 2 });
+                    texts.text(&format!("creature.{creature}"), &args)
+                };
+                if let Some(told) = creatures(&name, &added, &named, texts) {
+                    out.push((told, [0; 7]));
+                }
+            }
+        }
+        out
+    }
+}
+
+impl EventTown {
+    /// The map's town `object` (its place `order` among the towns) of `body`, imported as `town`,
+    /// built by the engine under `rules` (the draws, the garrison's and a standard set's level-2
+    /// dwelling's, none of the events' facts: any seed); none without events or a faction of
+    /// the original's.
+    fn of(
+        (object, order): (usize, usize),
+        (body, town): (&h3_map::model::TownBody, &h3_towns::TownSetup),
+        rules: &GameRuleset,
+        drawn: &dyn Fn(usize) -> Option<u8>,
+    ) -> Option<Self> {
+        if body.events.is_empty() {
+            return None;
+        }
+        let faction = match town.faction {
+            TownFaction::Fixed(faction) => faction,
+            TownFaction::Random { .. } => faction_id(rules, drawn(object)?)?,
+        };
+        let sides = (body.owner != NEUTRAL, false);
+        let (part, core) = (rules.towns(), rules.core());
+        let built = h3_towns::town_setup(town, faction, sides, part, core, &mut Rng::from_seed(0));
+        built.ok().map(|built| Self {
+            object,
+            order,
+            faction: faction_code(rules, faction),
+            engine: built.town,
+            events: (body.events.iter())
+                .map(|e| e.event.clone())
+                .zip(built.town_static.events)
+                .collect(),
+        })
+    }
+}
+
+/// A neutral town's owner byte in the map.
+const NEUTRAL: u8 = 0xFF;
+
+/// Whether the map's timed `event` fires for `colour`'s human on `day` (from 1; the map's first
+/// day from 0, the map's timed events' test, `crate::timeline`'s adapter's).
+fn fires(event: &h3_map::model::TimedEvent, colour: u8, day: u32) -> bool {
+    let first = u32::from(event.first_day) + 1;
+    let interval = u32::from(event.interval);
+    // An interval of 0 makes only the first day a multiple (`is_multiple_of(0)` is `== 0`).
+    let due = day >= first && (day - first).is_multiple_of(interval);
+    due && event.human && event.players >> (colour % 8) & 1 == 1
+}
+
+/// The creatures an event's `counts` (by level, from 1) add to `town` of `record` (its buildings
+/// as the event's built them): per level with a count whose dwelling stands, the upgraded creature
+/// where its upgraded dwelling stands (`h3_towns::event_creatures`'s choice), each with the
+/// level's count, by the original's numbers.
+fn added(
+    (town, record): (&h3_towns::Town, &h3_towns::TownRecord),
+    (rules, creatures): (&GameRuleset, &Creatures),
+    counts: &[u16; MAX_CREATURE_LEVELS],
+) -> Vec<(u16, u16)> {
+    let empty = h3_towns::Town::new(town.faction(), town.built(), town.forbidden());
+    let after = h3_towns::event_creatures(&empty, rules.towns(), counts);
+    (0..MAX_CREATURE_LEVELS)
+        .filter_map(|level| {
+            let count = counts.get(level).copied().filter(|&c| c > 0)?;
+            let index = [level + MAX_CREATURE_LEVELS, level]
+                .into_iter()
+                .find(|&index| after.available(index) > 0)?;
+            h3_towns::index_creature(record, index).map(|c| (creatures.number(c.raw()), count))
+        })
+        .collect()
+}
+
+/// The faction of the original's town `code` in `rules`.
+fn faction_id(rules: &GameRuleset, code: u8) -> Option<FactionId> {
+    let key = FACTION_KEYS.get(usize::from(code))?;
+    rules.core().faction_by_key(key)
+}
+
+/// The original's town code of `faction` in `rules` (a faction the import gave or the original
+/// drew: one of the original's; 0 for another).
+fn faction_code(rules: &GameRuleset, faction: FactionId) -> u8 {
+    (0u8..)
+        .zip(FACTION_KEYS)
+        .find(|(_, key)| rules.core().faction_by_key(key) == Some(faction))
+        .map_or(0, |(code, _)| code)
+}
+
+/// `items` joined by ", ", " and " before the last (`town_event_buildings_message` 0x5C0220,
+/// `town_event_creatures_message` 0x5C0400); one alone as it is.
+fn listed(items: &[String], texts: &Catalogue) -> String {
+    let (comma, and) = (
+        texts.text(LISTED[0], &Args::new()),
+        texts.text(LISTED[1], &Args::new()),
+    );
+    let mut out = String::new();
+    for (k, item) in items.iter().enumerate() {
+        if k > 0 {
+            out.push_str(if k + 1 == items.len() { &and } else { &comma });
+        }
+        out.push_str(item);
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests;

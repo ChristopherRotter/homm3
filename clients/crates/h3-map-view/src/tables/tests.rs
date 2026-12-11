@@ -132,6 +132,7 @@ skills = "pskill.def"
 secondary = "secsk82.def"
 creatures = "twcrport.def"
 gold = "resource.def"
+halls = ["hallcstl.def"]
 experience = 1000
 found_ms = 5000
 dissolve = [192, 160, 224, 224]

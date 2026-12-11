@@ -230,8 +230,7 @@ impl Context<'_> {
         });
         let setup = paint::for_sequence(
             self.assets,
-            &options.map,
-            &options.install,
+            (&options.map, &options.install, &options.packs),
             sequence,
             options.live.as_deref(),
             record,

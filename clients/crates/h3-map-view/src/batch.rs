@@ -199,6 +199,13 @@ pub fn names(scene: &Scene) -> BTreeSet<String> {
                         .map(str::to_ascii_uppercase),
                 );
             }
+            Draw::Within { draws, .. } => {
+                names.extend(
+                    (draws.iter())
+                        .flat_map(h3_ui::paint::names)
+                        .map(str::to_ascii_uppercase),
+                );
+            }
         }
     }
     names
@@ -242,6 +249,10 @@ fn each_spelled<'s>(scene: &'s Scene, mut visit: impl FnMut(&'s str)) {
                 }
             }
             Draw::Dialog(draw) => h3_ui::paint::names(draw).into_iter().for_each(&mut visit),
+            Draw::Within { draws, .. } => draws
+                .iter()
+                .flat_map(h3_ui::paint::names)
+                .for_each(&mut visit),
         }
     }
 }

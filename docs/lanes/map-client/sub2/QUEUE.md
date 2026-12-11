@@ -54,9 +54,15 @@ again at its start). Branches `map-client/e24-m7-t6<part>`.
   with its event, the creatures' views). In parts, M7's order: **T6c1** the code read, **done**
   (design §7.45; the log's "M7 T6c1"); **T6c2** recorded, **done** (T6c1 and T6c2 taken for one
   session by the user; design §7.46; the log's "M7 T6c2": `TownSpec::events`, four sequences,
-  `drawn = false` until T6c3); **T6c3** drawn (the view's boxes from the map's
-  events in a recording, the building pictures of types 22 to 30 in `finds::picture`, the four
-  sequences' frames exact, `drawn = false` dropped); **T6c4** in play (the boxes from the session's
+  `drawn = false` until T6c3); **T6c3** drawn, cut at its start in two by its sequences
+  (taken whole by the user with a stop at the seam if it grew; stopped there): **T6c3a** the hot
+  seat's three, **done** (design §7.47; the log's "M7 T6c3a": the boxes from the map's events, the
+  lists a box over the cover shows, the first day's boxes after the start; `seat-town-event`,
+  `-many`, `-start` exact, their `drawn = false` dropped); **T6c3b** `turn-town-visit` next (a
+  single game's start: the events' boxes before the start's redraw, uncovered, with the resource
+  bar; the visit's boxes of a building just built before the buildings' box its picture goes
+  into, `MCL-STUB-204`'s; re-recorded first, about 3 minutes under Wine: the original's frames stay
+  in the sandbox that recorded them; its frames exact, `drawn = false` dropped); **T6c4** in play (the boxes from the session's
   events; whether it lifts the lane's `MCL-STUB-8`, the map's timed events' box in play, asked
   then with the user).
 - **T6d** M6's dialogs hosted from the town screen, those merged: the hero screen from the

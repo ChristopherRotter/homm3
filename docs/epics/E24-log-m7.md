@@ -1083,3 +1083,23 @@ capture harness set up here (the release build, a ballast watcher for the game's
   Tavern): three buildings added for two boxes.
 - **Checked:** `clients/scripts/check.sh` (coverage 100 %; the recorded sequences' count now 160),
   `test_h3map`'s `drawn` tests, `h3map.py drawn` (the four passed by), the scoped verify.
+
+### M7 T6c3a — the town events' boxes drawn, the hot seat's (2026-12-11)
+
+On `map-client/e24-m7-t6c3a` (from `master` after T6c1 and T6c2's #1636). T6c3 cut at its start
+in two by its sequences, taken whole by the user with a stop at the seam if it grew; stopped
+there. The originals staged from the user's machine at the start.
+
+- **Re-recorded** under Wine for their frames: the four town events' sequences (the timelines as
+  recorded; the frame check at 0 failed on the release build's tables then, the frames kept and
+  compared by `--reuse`: a TRAPS line).
+- **Drawn** (design §7.47): `h3_map_view::town::events` (the boxes; `EventTowns`, the engine's
+  build of the towns with events and their firing), `finds::picture`'s types 22 to 30
+  (`[map.finds] halls`), the keys `map.town.event.built` and `map.town.event.creatures`, the
+  adapter's `Painter::town_boxes` after the map's timed events; `paint::for_sequence` takes the
+  packs.
+- **Found:** a box over a hand-over's cover shows the lists drawn there after the wait, within its
+  place and shadow (`Covered::shown`, `panels::shown_lists`, the scene's `Draw::Within`); the
+  game's first day's events' boxes open after the start's redraw (`Told::Started`).
+- **Exact:** `seat-town-event`, `seat-town-many`, `seat-town-start` (frames, timelines, samples);
+  `drawn = false` dropped for them. `turn-town-visit` keeps it: T6c3b (`MCL-STUB-204`).
