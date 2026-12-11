@@ -137,8 +137,9 @@ Part K (`E09-design.md` §161 to §176) were drafted; detail in Part K, the surv
 - **T89b1** done (2026-12-10; the user cut T89b in two at its start): the gate's computer form
   (TWN-CGT-002, `TWN-QUIRK-38` entered with T-50, `TWN-QUIRK-39`), the market's three blind
   re-reads (T-45, T-46, T-47: all agree with the survey); no version moved; `E09-log.md`.
-- **T89b2** the market's slips (`TWN-QUIRK-38`: the lot, the merchants' price, T-47), the policy
-  switched, the re-records.
+- **T89b2** done (2026-12-11; the user chose it whole): the market's slips (TWN-MKT-006,
+  `TWN-QUIRK-38`: the lot, T-47's gain, the merchants' price; `Trader`, `MarketWindow::trader`),
+  the policy switched (`POLICY_VERSION` 27); no golden or report moved; `E09-log.md`.
 - **T90** the town screen's query and `TownCommand::Switch`.
 - **T91a–f** E18's town tree (CT-1 `shared/` first).
 - **T92** the audit that closes increment 9 and E09.

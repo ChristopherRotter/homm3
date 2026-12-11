@@ -198,8 +198,10 @@ fn on(dialog: &Dialog, id: u16, point: [i32; 2]) -> bool {
 
 impl<'a> Screen<'a> {
     /// The hall's facts given by the host (its answer to [`Ask::Hall`]): the hall the next click
-    /// opens shows them.
-    pub fn give_hall(&mut self, facts: HallFacts) {
+    /// opens shows them; on another player's turn (E24 M8 T5b2c3b, [`Self::wait`]) with Build
+    /// greyed, the town not the current player's (`build_dialog_owner_test` 0x5D5AE2).
+    pub fn give_hall(&mut self, mut facts: HallFacts) {
+        facts.own &= !self.waiting;
         self.hall_facts = Some(facts);
     }
 

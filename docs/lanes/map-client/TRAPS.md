@@ -282,7 +282,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   clean --workspace` before a coverage run of your own (else a stale build's counts come in).
   A window over a screen whose model the unit tests drive (M6's dialogs over the town screen,
   T3b1) is driven by the client (`h3_map_client::town_play::Over`), the model only marking it
-  shown (`town::sequence::Window`): driven in the model it ran in both builds.
+  shown (`town::sequence::Window`): driven in the model it ran in both builds. A guard on a
+  `match` arm whose patterns later arms share (`Mode::In | Mode::Out | Mode::Swap if waiting`,
+  then `Mode::In => …`) can leave a one-character region at the guard's end, or one on the
+  scrutinee, that no test counts (E24 M8 T5b2c3b: four, found by CI's run): test such a case
+  ahead of the `match` (`town::sequence::Screen::held`). And an `if` without `else` counts its
+  implicit else: a defensive test no click reaches (a slot the panel never takes) fails the gate.
 - **A unit test that loads the packs needs `std` under its own `#[cfg(test)]`** (E24 M7 T4c1):
   `h3-map-view`'s purity test (`tests/purity.rs`) refuses an `extern crate std` whose line above
   is not `#[cfg(test)]`, even in a `src/**/tests.rs` only the tests compile; a unit test that reads
@@ -429,10 +434,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   walker back (`lifted`), asks its reach or builds the status window from the selection
   (`choose`): it reads the viewer's hero through `Loop::own_hero_at`, and the four buttons go
   through `WAITING_OFF` (the kingdom's `panels::disabled` knows none of them). A screen hosted
-  on such a turn (E24 M8 T5b2c3a, design-m8 §8.26) closes with no `Closing::after`: the close's
-  whole update (`Loop::town_after`) rebuilds the lists from it and asks the selection's status
-  window; and its ask carries the turn (`HeroAsked::waiting`), since the window opens it later,
-  when the turn may have changed.
+  on such a turn (E24 M8 T5b2c3a, design-m8 §8.26; the town screen's T5b2c3b, §8.27) closes with
+  no `Closing::after` and no `select`: the close's whole update (`Loop::town_after`) rebuilds the
+  lists from it and asks the selection's status window; its ask carries the turn
+  (`HeroAsked::waiting`, `TownAsked::waiting`), since the window opens it later, when the turn may
+  have changed; and it sends no command (a server refuses one off its player's turn: the town
+  screen's `Open`, a hire's `Recruit`, whose dialog is then laid out from the view, `played::hire`).
 - **A hot seat's record start holds only the heroes in sight** (M5 T6c): play counts a hot seat's
   humans from the situation's hero owners too, and the record player takes a hot seat's start,
   turns and computer walks from the recording when its live part hands the seat over

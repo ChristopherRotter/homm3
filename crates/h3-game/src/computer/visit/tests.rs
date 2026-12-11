@@ -624,7 +624,7 @@ fn a_tower_builds_its_merchants_when_the_stock_is_worth_their_weighed_cost() {
 
 // covers: CPU-TWN-023
 #[test]
-fn the_price_is_the_humans_in_the_resource_cheapest_at_its_weight() {
+fn the_price_is_the_traders_in_the_resource_cheapest_at_its_weight() {
     // The ring of 10 gold: 100 gold or 1 wood. Weighed alike, the wood when held, else the gold.
     let rules = tower_rules(10, |_| {});
     let state = game(
@@ -645,26 +645,32 @@ fn the_price_is_the_humans_in_the_resource_cheapest_at_its_weight() {
     let wood = ResourceId::from_raw(1);
     let alike = [SignedX87::ONE, SignedX87::ONE];
     assert_eq!(
-        price(ctx.rules, (ring, 1), (&[100, 1], &alike)),
+        price(ctx.rules, (ring, 1, Trader::Human), (&[100, 1], &alike)),
         Some((1, wood))
     );
     assert_eq!(
-        price(ctx.rules, (ring, 1), (&[100, 0], &alike)),
+        price(ctx.rules, (ring, 1, Trader::Human), (&[100, 0], &alike)),
         Some((100, GOLD))
     );
     let dear = [SignedX87::ONE, SignedX87::int(250)];
     assert_eq!(
-        price(ctx.rules, (ring, 1), (&[100, 1], &dear)),
+        price(ctx.rules, (ring, 1, Trader::Human), (&[100, 1], &dear)),
         Some((100, GOLD))
     );
     // No cost: no price.
     assert_eq!(
         price(
             ctx.rules,
-            (ArtifactTypeId::from_raw(7), 1),
+            (ArtifactTypeId::from_raw(7), 1, Trader::Human),
             (&[100, 1], &alike)
         ),
         None
+    );
+    // E09 T89b2 (TWN-MKT-006): the computer's own price, trunc(10 / f32(0.1)) = 99 gold, and
+    // 2 × 99 / 250 = 0 wood, none.
+    assert_eq!(
+        price(ctx.rules, (ring, 1, Trader::Computer), (&[100, 1], &alike)),
+        Some((99, GOLD))
     );
 }
 

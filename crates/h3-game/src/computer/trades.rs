@@ -8,12 +8,14 @@
 //!
 //! The original trades by writing its treasury at its own lot (`market_trade_factor` 0x5ECD20:
 //! ⌈f⌉-like of the given for one wanted, or one for ⌊1/f⌋; never better than the human's) in no
-//! window; the engine has no such command, and the policy plans as a human until the town lane
-//! builds it (the user's answer AI-Q47: a faithful quirk, the town lane's; ADR-0030's
-//! consequences; survey §5.3 row 10): the trades are the
-//! human's (`TownCommand::Market` at the player's first town with a Marketplace standing, the
-//! window's `MarketAnswer::Trade`s, `Leave`), at the engine's lot at the trader's count
-//! (TWN-MKT-001, the original's same count of Marketplaces), in the original's order. The balance
+//! window; the engine has no such command (the user's answer AI-Q47: a faithful quirk, the town
+//! lane's; ADR-0030's consequences; survey §5.3 row 10): the trades are the human's
+//! (`TownCommand::Market` at the player's first town with a Marketplace standing, the window's
+//! `MarketAnswer::Trade`s, `Leave`), at the window's trader's lot at the trader's count
+//! (TWN-MKT-001, the original's same count of Marketplaces), in the original's order. Since E09
+//! T89b2 (the town lane's, `cross-lane`; TWN-MKT-006, `TWN-QUIRK-38`) a town's window gives a
+//! computer player the original computer's own lot and gain while AI-QUIRK-1's flag is on
+//! (`crate::town::market::trader`), and the policy plans at the same: [`trades`]. The balance
 //! and the affordable count are the original's arithmetic (the market's f32 rate widened, f64,
 //! `crt_ftol` per step, through `SignedX87`; the 32-bit counts wrapping).
 //!
@@ -24,10 +26,10 @@ use alloc::collections::BTreeSet;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_adventure::MarketParams;
+use h3_adventure::{Lot, MarketParams, Trader};
 use h3_content::ResourceId;
 use h3_contracts::{PlayerId, TownId};
-use h3_kernel::arith::SignedX87;
+use h3_kernel::arith::{SignedX87, X87};
 use h3_towns::BuildingId;
 
 use super::errand::{Ctx, Step};
@@ -271,18 +273,22 @@ pub(super) fn marketplace_to_buy(who: Who<'_>, from: usize) -> Option<(usize, To
         .map(|(at, town, market)| (at, town, market.building))
 }
 
-/// The trades of a `balance` at `count` Marketplaces (`ai_market_trades` 0x42AC20's loops;
-/// CPU-TRD-004), as the policy plans them (the human's trades, AI-Q47): for each resource s with
-/// a surplus, for each t short while s's surplus lasts, the engine's lot of s for t at the count
-/// (`MarketParams::resource_lot`: G of s for T of t), the lots the shortage needs ⌈−balance[t] /
-/// T⌉ and those the surplus pays ⌊balance[s] / G⌋, the fewer; none is no trade; else s's balance
-/// less the lots × G and t's plus the lots × T, at most 0. The original's units given,
-/// trunc(0.99999 − balance[t] × f), are the shortage's lots rounded up exactly here: its 0.99999
-/// never bites on a fraction k / T with T below 100 000, and the integers are exact.
+/// The trades of a `balance` at `count` Marketplaces as `trader` (`ai_market_trades` 0x42AC20's
+/// loops; CPU-TRD-004), as the policy plans them (the human's trades through a town's window,
+/// AI-Q47): for each resource s with a surplus, for each t short while s's surplus lasts, the
+/// window's lot of s for t at the count (`MarketParams::trader_lot`: G of s for T of t; since E09
+/// T89b2 the original computer's own, `MarketParams::computer_lot`, for [`Trader::Computer`]),
+/// the lots the shortage needs ⌈−balance[t] / T⌉ and those the surplus pays (⌊balance[s] / G⌋;
+/// the computer's for a lot of one s, [`surplus_lots`]: trunc(trunc(surplus / f) × f), one short
+/// where T-47 bites), the fewer; none is no trade; else s's balance less the lots × G and t's
+/// plus the lots' gain (`Trader::gain`: lots × T, the computer's one short where T-47 bites), at
+/// most 0. The original's units given, trunc(0.99999 − balance[t] × f), are the shortage's lots
+/// rounded up exactly here: its 0.99999 never bites on a fraction k / T with T below 100 000, and
+/// the integers are exact.
 // rule: CPU-TRD-004
 pub(super) fn trades(
     market: Option<&MarketParams>,
-    count: u8,
+    (count, trader): (u8, Trader),
     balance: &mut [i32],
 ) -> Vec<(ResourceId, ResourceId, u32)> {
     let mut trades = Vec::new();
@@ -301,23 +307,51 @@ pub(super) fn trades(
             if balance[t] >= 0 {
                 continue;
             }
-            let (given, got) = market
-                .and_then(|m| m.resource_lot(count, give, take))
-                .map_or((u32::MAX, 1), |lot| (lot.give.max(1), lot.take.max(1)));
-            let needed = balance[t].unsigned_abs().div_ceil(got);
-            let paid = balance[s].unsigned_abs() / given;
+            let lot = market
+                .and_then(|m| m.trader_lot(trader, count, give, take))
+                .map_or(
+                    Lot {
+                        give: u32::MAX,
+                        take: 1,
+                    },
+                    |lot| Lot {
+                        give: lot.give.max(1),
+                        take: lot.take.max(1),
+                    },
+                );
+            let needed = balance[t].unsigned_abs().div_ceil(lot.take);
+            let paid = surplus_lots(trader, lot, balance[s].unsigned_abs());
             let lots = needed.min(paid);
             if lots == 0 {
                 continue;
             }
-            let less = i64::from(lots) * i64::from(given);
-            let more = i64::from(lots) * i64::from(got);
+            let less = i64::from(lots) * i64::from(lot.give);
+            let more = i64::try_from(trader.gain(lot, lots)).unwrap_or(i64::MAX);
             balance[s] = i32::try_from(i64::from(balance[s]) - less).unwrap_or(0);
             balance[t] = i32::try_from((i64::from(balance[t]) + more).min(0)).unwrap_or(0);
             trades.push((give, take, lots));
         }
     }
     trades
+}
+
+/// The lots of `lot` a `surplus` of the given pays (CPU-TRD-004; `ai_market_trades` 0x42AD47 to
+/// 0x42AD5E): ⌊surplus / G⌋; the original computer's for a lot of one given for n
+/// ([`Trader::Computer`], E09 T89b2) trunc(trunc(surplus / f) × f) with f = fl64(1 / n), each
+/// operation at 53 bits: the surplus less one where its gain falls one short (T-47: a surplus of
+/// 3 at n = 75 sells 2).
+fn surplus_lots(trader: Trader, lot: Lot, surplus: u32) -> u32 {
+    if trader == Trader::Human || lot.give > 1 || lot.take == 1 {
+        return surplus / lot.give;
+    }
+    // f · 2^32 (the same rounding as f: a power of two), then the gain times it, whose truncation
+    // over 2^32 is trunc(gain × f).
+    let unit = X87::int(1 << 32);
+    let factor = unit
+        .over(X87::int(u64::from(lot.take)))
+        .unwrap_or(X87::ZERO);
+    let scaled = X87::int(trader.gain(lot, surplus)).times(factor).trunc() >> 32;
+    u32::try_from(scaled).unwrap_or(surplus)
 }
 
 /// A purchase paid with trades in progress (`ai_pay_with_trades` 0x42A470; CPU-TRD-005): the
@@ -415,7 +449,8 @@ impl Payment {
         };
         let count = u8::try_from(markets.len().min(MOST_MARKETS)).unwrap_or(u8::MAX);
         let market = rules.adventure().params().market();
-        let trades = trades(market, count, &mut self.balance);
+        let trader = crate::town::market::trader(state, rules, player);
+        let trades = trades(market, (count, trader), &mut self.balance);
         let window = !trades.is_empty();
         queue.extend(window.then_some(Step::Market(town)));
         let each = trades.into_iter();

@@ -13,6 +13,8 @@ use proptest::prelude::{prop_assert, proptest};
 
 use super::*;
 
+mod computer;
+
 /// The core's resources in the original's order.
 const WOOD: ResourceId = ResourceId::from_raw(0);
 const MERCURY: ResourceId = ResourceId::from_raw(1);

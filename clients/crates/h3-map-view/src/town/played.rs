@@ -36,9 +36,12 @@ use alloc::vec::Vec;
 use h3_content::{ArtifactTypeId, FactionId, HeroEffect};
 use h3_game::GameRuleset;
 use h3_protocol::wire::game::{
-    ArmyStack, GameObservation, HeroDetails, MapHero, Town, TownBuildings, TownOffer,
+    Amount, ArmyStack, GameObservation, HeroDetails, Hire, HireCreature, HireSeen, HireTarget,
+    MapHero, Town, TownBuildings, TownOffer,
 };
-use h3_towns::{BuildingId, BuildingSet, GrowthInputs, TownRecord};
+use h3_towns::{
+    BuildingId, BuildingSet, CREATURE_INDEXES, GrowthInputs, RecruitSource, Summoned, TownRecord,
+};
 use h3_ui::text::{Args, Catalogue};
 use h3_view::tables::Tables;
 
@@ -331,6 +334,62 @@ pub fn book_offer(
             .is_some_and(|&have| have >= amount)
     });
     Some(if pays { Book::Offered } else { Book::Poor })
+}
+
+/// The hire of the first of the buildings of original ids `buildings` that sells in the viewer's
+/// town `id` of `observation` (a horde, then its level's dwelling: the engine refuses a horde
+/// the upgraded one replaced), for its screen on another player's turn (E24 M8 T5b2c3b,
+/// design-m8 §8.27), where no `TownCommand::Recruit` is sent (a server refuses a command off its
+/// player's turn) and so the engine opens none: the engine's own source and stock of the town
+/// (`h3_towns::recruit_source`, `recruit_stock`: an upgraded index's two creatures from its one
+/// count, the Portal's creature) of the view's counts and Portal, each creature's price of one
+/// by `rules` (`h3_adventure::hire_price`), the town's garrison its target, as the engine's
+/// `Recruit` would open it. *Provisional*: the wire has no query of a hire's view.
+///
+/// # Errors
+/// The town is not in the view or its buildings not shown, its faction no town's of the rules, or
+/// none of the buildings sells there.
+pub fn hire(
+    observation: &GameObservation,
+    (id, buildings): (u16, &[u8]),
+    rules: &GameRuleset,
+) -> Result<Hire, String> {
+    let viewed = Viewed::of(observation, id, rules)?;
+    let shown = viewed.shown;
+    let summoned = shown.portal.map(|p| Summoned {
+        creature: h3_content::CreatureTypeId::from_raw(p.creature),
+        count: p.count,
+    });
+    let town = (0..CREATURE_INDEXES).fold(viewed.engine.with_portal(summoned), |town, k| {
+        town.with_available(k, shown.available[k])
+    });
+    let part = rules.towns();
+    let source = (buildings.iter())
+        .filter_map(|&b| build_index(rules, viewed.town.faction, b))
+        .filter_map(|index| BuildingId::from_index(usize::from(index)))
+        .find_map(|building| h3_towns::recruit_source(&town, part, building).ok())
+        .ok_or_else(|| format!("town {id}: none of the buildings {buildings:?} sells"))?;
+    let creatures = h3_towns::recruit_stock(&town, part, source)
+        .into_iter()
+        .map(|(creature, count)| HireCreature {
+            creature: creature.raw(),
+            count: u32::from(count),
+            cost: (h3_adventure::hire_price(rules.core(), creature, 1).into_iter())
+                .map(|(resource, amount)| Amount {
+                    resource: resource.raw(),
+                    amount,
+                })
+                .collect(),
+        })
+        .collect();
+    Ok(Hire {
+        target: HireTarget::Garrison { town: id },
+        source: match source {
+            RecruitSource::Index(index) => HireSeen::Town { town: id, index },
+            RecruitSource::Portal => HireSeen::Portal { town: id },
+        },
+        creatures,
+    })
 }
 
 /// The Blacksmith's facts of the building of original id `building` (the Blacksmith, a

@@ -4137,7 +4137,8 @@ impl Loop {
     /// viewer's selected hero's own tile its hero screen (E24 M8 T5b2c3a: [`Loop::hero_screen`],
     /// its changes disabled); with a hero selected on the tile's level nothing else (no path but
     /// on the viewer's own turn); without one, or on another level, a hero of the viewer's
-    /// selected ([`Loop::wait_choose_hero`]), the selected town its town screen, another town of
+    /// selected ([`Loop::wait_choose_hero`]), the selected town its town screen (E24 M8 T5b2c3b:
+    /// [`Loop::town_screen`], its changes disabled), another town of
     /// the viewer's selected ([`Loop::wait_choose_town`]; *provisional*: an ally's town, which
     /// `town_select` takes too, has no place in the viewer's list).
     fn wait_click(&mut self, t: u32, at: [i32; 2]) -> Result<(), Unplayable> {
@@ -4169,12 +4170,20 @@ impl Loop {
             c.as_ref()
                 .is_some_and(|c| [i32::from(c.at.x), i32::from(c.at.y), i32::from(c.at.z)] == door)
         };
-        // stub: MCL-STUB-35 (the selected town's screen on another player's turn, T5b2c3b)
         let other = self.chosen.towns.iter().position(at_door);
         if let Some(i) = other.filter(|&i| self.kingdom.selected != Selected::Town(i)) {
             self.wait_choose_town(t, i);
+            return Ok(());
         }
-        Ok(())
+        // The selected town's own screen (E24 M8 T5b2c3b), its changes disabled.
+        match hover
+            .base(tile)
+            .and_then(|b| b.object)
+            .filter(|_| other.is_some())
+        {
+            Some(object) => self.town_screen(t, TownOpened::Map(object), Unplayable::OverView(at)),
+            None => Ok(()),
+        }
     }
 
     /// A hero list's slot clicked on another player's turn (`adventure_click` 0x409829 by its
@@ -4195,14 +4204,16 @@ impl Loop {
 
     /// A town list's slot clicked on another player's turn (`adventure_click` 0x40987D by its
     /// not-here flag, the own turn's move hero and path step skipped; E24 M8 T5b2c1): the
-    /// selected town's its screen (T5b2c3b's: nothing yet), another town selected for the viewer
-    /// ([`Loop::wait_choose_town`]).
-    fn wait_town_slot(&mut self, t: u32, slot: usize) {
+    /// selected town's its screen (E24 M8 T5b2c3b: [`Loop::town_screen`], its changes disabled),
+    /// another town selected for the viewer ([`Loop::wait_choose_town`]). The panel takes no slot
+    /// past the list (`hover::takes`), so `slot` names a town.
+    fn wait_town_slot(&mut self, t: u32, slot: usize, at: [i32; 2]) -> Result<(), Unplayable> {
         let i = self.kingdom.tops[1].saturating_add(slot);
-        // stub: MCL-STUB-35 (the town screen on another player's turn, T5b2c3b)
-        if i < self.kingdom.towns.len() && self.kingdom.selected != Selected::Town(i) {
-            self.wait_choose_town(t, i);
+        if self.kingdom.selected == Selected::Town(i) {
+            return self.town_screen(t, TownOpened::Listed(i), Unplayable::Panel(at));
         }
+        self.wait_choose_town(t, i);
+        Ok(())
     }
 
     /// Next Hero on another player's turn (E24 M8 T5b2c1, MCL-Q101 (b), the user 2026-12-10): the
@@ -4541,10 +4552,7 @@ impl Loop {
             }
             Some(id) if waiting => match list_slot(id) {
                 Some((false, slot)) => self.wait_hero_slot(t, slot, at),
-                Some((true, slot)) => {
-                    self.wait_town_slot(t, slot);
-                    Ok(())
-                }
+                Some((true, slot)) => self.wait_town_slot(t, slot, at),
                 None => Ok(()),
             },
             Some(id) => match list_slot(id) {
@@ -6325,7 +6333,11 @@ impl Loop {
         if let (Some(object), Some(host)) = (found.town, self.host.as_ref().filter(|h| h.towns)) {
             if !host.closed.contains(&t) {
                 let opened = TownOpened::Entered(object);
-                self.town_asked.get_or_insert(TownAsked { at: t, opened });
+                self.town_asked.get_or_insert(TownAsked {
+                    at: t,
+                    opened,
+                    waiting: false,
+                });
             }
             self.entered = Some((t, i));
             return true;
@@ -8673,7 +8685,11 @@ impl Loop {
             return self.screen(why, Notice::Town);
         };
         if !host.closed.contains(&t) {
-            self.town_asked.get_or_insert(TownAsked { at: t, opened });
+            self.town_asked.get_or_insert(TownAsked {
+                at: t,
+                opened,
+                waiting: self.drawn.waiting,
+            });
         }
         Ok(())
     }

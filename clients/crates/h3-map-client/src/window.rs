@@ -2512,9 +2512,13 @@ pub(crate) fn window(
                 .view()
                 .and_then(|view| town_play::opened_town(&view, asked.opened, &sources));
             // A hero's entry sends no `Open` (E24 M7 T3a2): its walk's visit ran the buildings and
-            // the learning; its walk's events are the visit's boxes', as an `Open`'s are.
+            // the learning; its walk's events are the visit's boxes', as an `Open`'s are. Nor does
+            // a screen on another player's turn (E24 M8 T5b2c3b: a server refuses a command off
+            // its player's turn; *provisional*, the original's opening there not read for a
+            // visit): no visit's boxes then.
             let opened = match (town, asked.opened) {
                 (Some(_), TownOpened::Entered(_)) => s.view().ok_or_else(|| "no view".to_owned()),
+                (Some(_), _) if asked.waiting => s.view().ok_or_else(|| "no view".to_owned()),
                 (Some(town), _) => {
                     let command = TownCommand::Open { town };
                     match s.town(host_ms(win), command)? {
@@ -2524,7 +2528,11 @@ pub(crate) fn window(
                 }
                 (None, _) => Err("no town of the viewer's opened".to_owned()),
             };
-            let events = s.last_events();
+            let events = if asked.waiting {
+                Vec::new()
+            } else {
+                s.last_events()
+            };
             let sources = town_play::Sources {
                 layout: &layout,
                 tables: &tables.map,
@@ -2537,8 +2545,9 @@ pub(crate) fn window(
                 bugs: options.bugs,
             };
             // The view at the opening, for what the screen's moves change on the map at its
-            // close (E24 M7 T3b2b, design-m7 §7.24).
-            let before = opened.as_ref().ok().cloned();
+            // close (E24 M7 T3b2b, design-m7 §7.24). None on another player's turn (E24 M8
+            // T5b2c3b): its changes disabled, the view's lists and status window the turn's.
+            let before = opened.as_ref().ok().cloned().filter(|_| !asked.waiting);
             let facts =
                 opened.and_then(|view| town_play::Facts::of(&view, asked.opened, &sources, colour));
             let outlines = s.settings().is_none_or(|g| g.town_outlines);
@@ -2571,6 +2580,7 @@ pub(crate) fn window(
                         bugs: options.bugs,
                         colour,
                         halls: &halls,
+                        waiting: asked.waiting,
                     };
                     let opened = town_play::Hosted::open(
                         &chain,
@@ -2684,11 +2694,13 @@ pub(crate) fn window(
                                         .collect::<Vec<_>>()
                                 ));
                             }
+                            // On another player's turn no hero chosen at the close (E24 M8
+                            // T5b2c3b: the selection's status window not asked then).
                             let closing = Closing {
                                 at: clock.ms(win.ticks_ns()),
                                 point: mouse.unwrap_or(OFF),
                                 told: None,
-                                select: visitor,
+                                select: visitor.filter(|_| !asked.waiting),
                                 after,
                             };
                             let host = hosted(&mut start);
@@ -2699,7 +2711,7 @@ pub(crate) fn window(
                             // `Open`) no view asks yet: the engine's default taken at the close (a
                             // hero's entry's come with its find, after the screen).
                             // stub: MCL-STUB-201 (level-ups not over the town screen)
-                            if !matches!(asked.opened, TownOpened::Entered(_)) {
+                            if !matches!(asked.opened, TownOpened::Entered(_)) && !asked.waiting {
                                 close_levels(s, t, &mut lines)?;
                             }
                             // The map faded in (`manager_run` 0x4B0C70's `window_manager_state`
