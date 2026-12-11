@@ -106,6 +106,15 @@ is that sub-lane's to take.
   controls disabled (MCL-Q103 (a)). The model knows the turn (its `waiting`, `Screen::wait`), the host
   (`town_play::Fixed::waiting`); no command may be sent then (a server refuses it).
 
+- 2026-12-10 (`map-client-sub2`, E24 M7 T6c1 and T6c2, `map-client/e24-m7-t6c1`; **for your
+  `MCL-Q86` and `paint::event_told`; nothing changed in your paths**): `apply_timed_event`
+  0x4CD710, the map's timed events' and the town events' one box, read whole (design-m7 §7.45):
+  the player's amount set to 0 when below (MCL-Q86's floor is there), the picture the change made
+  (a loss at most what was held, none when nothing was held), and a box **always**, an event with
+  neither text nor resources an empty one (no text, no picture, (272, 236, 256, 128)). Recorded by
+  T6c2 for a town event (`seat-town-event`: wood −30 shown −26; `seat-town-many`: the empty
+  boxes): MCL-Q86 (b) is the original's, and `event_told`'s *provisional* "none" is not.
+
 - 2026-12-10 (the town lane, E09 T86, docs only; **your questions decided, the sub-lane
   `map-client-sub2`'s too; built at T87, T88 and T90**): at `TWN-Q52` (E09 decisions 321, 327, 328;
   design note `E09-design.md` §162, §168). **MCL-Q67** (a): the engine draws an unnamed town's name

@@ -29,8 +29,11 @@ lane HANDOFF's (three sessions).
   (§7.42: `h3map.py thieves`, eleven stills from the Den and the Tavern), **T6b3 done** (taken
   whole; §7.43: `town::thieves`, `h3-map-view thieves`, the eleven exact), **T6b4 done** (taken
   whole; §7.44: the Den's box and the window hosted over the map, `thieves_play`, the right presses
-  held; the Tavern's way told in sub1's inbox): **T6b done**. **Next: T6c** (the town events'
-  boxes), written in full and cut with the user at its start.
+  held; the Tavern's way told in sub1's inbox): **T6b done**. **T6c** (the town events' boxes)
+  written in full 2026-12-10 (the queue: T6c1 read, T6c2 recorded, T6c3 drawn, T6c4 in play; T6c1
+  and T6c2 taken for one session): **T6c1 done** (design §7.45: the message box, the buildings'
+  and creatures' boxes, a box always, MCL-Q86's floor told to the lane), **T6c2 done** (§7.46:
+  `TownSpec::events`, four sequences). **Next: T6c3** (drawn), cut with the user at its start.
 - **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub1` (M6,
   refined at its T0: the army's parts and the recruit dialog first). The dialogs the town screen
   shares with M6's windows are M6's (confirmed at both T0s): the town's own parts first, M6's
@@ -44,8 +47,11 @@ lane HANDOFF's (three sessions).
   Done tasks in full: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T6b4's (`map-client/e24-m7-t6b4`, the map client and the harness, not
-  cross-lane); watch it until it merges. T6b3's #1618 merged.
+- **Open pull requests:** T6c1 and T6c2's **#1636** (`map-client/e24-m7-t6c1`, the map client and
+  the harness, not cross-lane); watch it until it merges. T6b4's #1626 merged.
+- **The town events' sequences** (since T6c2): `h3map.py frames --only <id> --no-check` of
+  `seat-town-event`, `-many`, `-start` and `turn-town-visit` (about eight minutes each under Wine,
+  nothing compiling beside: the TRAPS), `drawn = false` until T6c3.
 - **The hall's sequences** (since T4c2): `town-frames hall-<id>` asks the engine for the hall's
   facts and the build (the runbook's "The town screen's sequences"); seconds each, no Wine.
 - **The town-only windows' sequences** (since T6a2): `town-frames --only <id>` of `smith-*`,
@@ -65,13 +71,9 @@ lane HANDOFF's (three sessions).
   ours since T6b3: `h3-map-view thieves kept/thieves-<id>.toml`, `drawn --only thieves-<id>`
   (seconds a still, no Wine).
 - **The fort's and the guild's stills** (since T5b): `h3map.py fort` and `guild` (the runbook's
-  "The fort's and the guild's stills"; about 30 s a still under Wine, the 43 about 25 minutes),
-  `seed = 1` for every guild still (its spells the start's draw); their sequences in
-  `town-frames` with `seed`, `drawn = false` until T5c2. Ours since T5c1: `h3-map-view fort` and
-  `guild kept/<fort|guild>-<id>.toml` (the release build), `drawn --only fort-<id>`, seconds a
-  still, no Wine; ours' digests in `town/kept/drawn.txt`. Since T5c2 their sequences are drawn
-  (`drawn = false` none), the book's stills by the town sequence of their situation; a fort
-  sequence's `generator` the original's state found from its draws (the runbook).
+  "The fort's and the guild's stills"; about 30 s a still under Wine), `seed = 1` for every guild
+  still; ours: `h3-map-view fort` and `guild kept/<fort|guild>-<id>.toml`, `drawn --only
+  fort-<id>`, seconds a still; a fort sequence's `generator` the original's state (the runbook).
 - **The hall's stills** (since T4c1): `h3-map-view hall kept/hall-<id>.toml` (the debug build
   with `--install`, the release one by `drawn`), `h3map.py drawn --only hall-<id>`; ours'
   digests in `town/kept/drawn.txt` as `hall-<id>`. Seconds a still, no Wine.
@@ -91,6 +93,13 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-10, M7 T6c1 and T6c2** (T6c written in full, offered cut T6c1 + T6c2 and taken; the
+  originals staged from the user's machine at the start). #1626 found merged. **T6c1 done**
+  (design §7.45: the boxes read; the map's four entries; MCL-Q86's floor and the empty box in the
+  lane's inbox). **T6c2 done** (§7.46: `TownSpec::events`, `drawn = false` for map sequences,
+  four sequences recorded twice: the empty box, eight then three buildings, the visit's box
+  between). The duplicate MCL-Q308 inbox entry dropped. `check.sh`, the scoped verify; #1636.
+
 - **2026-12-10, M7 T6b4** (offered cut at the own column's held screens; the user took it whole).
   #1618 found merged; the originals staged from the user's machine at the start (it went offline
   as announced). The Den's visit told by its events, ADVEVENT 142's box, the window asked at its
@@ -107,10 +116,3 @@ lane HANDOFF's (three sessions).
   creature dialog), `h3-map-view thieves` and `drawn`'s `thieves-<id>`: the eleven stills exact
   (the hero's experience the kept screen's; no hover while a right press is held). `check.sh`,
   `drawn`, the scoped verify; the PR.
-
-- **2026-12-10, M7 T6b1 and T6b2** (T6b written in full, offered cut T6b1 + T6b2 and taken; the
-  originals staged from the user's machine at the start, it went offline as announced; the VM
-  restarted during the setup's baseline, CI's green Clients run on `master` stands). **T6b1 done**
-  (design §7.41, MCL-Q309, -Q310, the town lane's inbox told). **T6b2 done** (§7.42: the window's
-  states as stills, `h3map.py thieves`, eleven recorded twice; the resource bar found; a seeded new
-  game draws differently one run in ten, a TRAPS line). The scoped verify; PR #1613.

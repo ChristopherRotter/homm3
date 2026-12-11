@@ -4,7 +4,7 @@ Status: **in progress** since 2026-11-23 (T1a1a; refined 2026-11-21, AI-Q22); in
 2026-11-24 (AI-Q31), increments 2 to 7 cut; increment 2 closed 2026-12-01 (AI-Q32 to AI-Q45);
 increment 3 closed 2026-12-03 (AI-Q46 to AI-Q51); increment 4 closed 2026-12-07 (AI-Q52 to
 AI-Q59); increment 5 closed 2026-12-10 (AI-Q60 to AI-Q76; the budget in ADR-0030 point 13);
-increment 6 next, to refine; started after E25's increment 10 (AI-Q23) · Lane: **ai** · Follows E23 (the battle AI) and E26 (the fair system actor) for battle · Prerequisite of E13 (its target and ladder opponent) ·
+increment 6 refined 2026-12-10 (AI-Q77), in progress; started after E25's increment 10 (AI-Q23) · Lane: **ai** · Follows E23 (the battle AI) and E26 (the fair system actor) for battle · Prerequisite of E13 (its target and ladder opponent) ·
 Consumers: the env (a computer seat), the server (a computer player in a hosted game), the shell
 (a game's computer players), the adventure lane (ADV-STUB-8, ADV-STUB-9)
 
@@ -79,21 +79,43 @@ Their scope, task lists and the first look are in `E31-archive.md`; each task's 
 | 4 | 2026-12-07 | T4a to T4e2 | the answers and the fights: the offers' yes or no and the choices' picks, the visits' purchases, the exchanges and the level-up (ADV-STUB-8 narrowed), a computer side's retreat facts and leave question (ADV-STUB-9 lifted) and the attacker's split; AI-QUIRK-1 with every §5.5 slip to #86 built both ways or settled; no open decision left to the default on the shipped maps; trace T-A's days 1 to 7 equal with four fights (`POLICY_VERSION` 18, `Memory` v15; AI-Q59) |
 | 5 | 2026-12-10 | T5a to T5i | whole games to a day limit: the scenario's conditions and the teams in the values, the victory town's hold, the host and the env's computer seats (`h3_sim::computer::Host`), the server's handed-over colours, the sweep (`h3 ai sweep`) and its fixes (the round-30 end of a hidden battle `cross-lane`, faithful's longest turns, the walk's stretch priced live), the Grail, trace T-B's days 1 to 7 equal with X1 recorded, the computer's movement bonus and kind `cross-lane`; 1 600 games to day 28 without a problem; the budget per map size in ADR-0030 point 13 (`POLICY_VERSION` 24, `Memory` v18; AI-Q76) |
 
-## Increments 6 and 7 (cut at T1b; confirmed at the checkpoint, AI-Q31)
+## Increment 6 (refined 2026-12-10, AI-Q77)
 
-ADR-0030 (`docs/adr/0030-original-computer-player.md`, the draft until AI-Q32; cited as "the
-draft" below) and the design note (`E31-design.md`: the traces §1, the experiments §2, the seam §3, the memory §4).
-Each increment is refined (its tasks cut by size) at its start.
+**The fair variant** (cut at T1b, AI-Q31; AI-Q76). First the four stubs whose conditions other
+lanes' work now meets (AI-STUB-40, -19, -34, -22), with the inbox's AI-STUB-36 (TWN-ROW-006, E09
+T89a); then the player's world (ADR-0030 point 14, `docs/adr/0030-original-computer-player.md`: a
+copy of the game with everything the player may not know replaced, `docs/06-security.md`; survey
+§5.2's 28 hidden reads its checklist; the design note `E31-design.md` §3) and `choose_fair`, the
+hidden reads replaced one by one. **Exit:** on random states,
+two games with one projection give the same command; increment 5's games (the sweep) pass with the
+fair variant; the budget per map size held (ADR-0030 point 13).
 
-6. **The fair variant.** First (AI-Q76) the four stubs whose conditions other lanes' work now
-   meets: AI-STUB-40 (the split reads `merged_visitor`), -19 and -34 (the buildings a hero visits
-   once, valued and bought; the upgrades), -22 (the Castle Gate and Town Portal in the search). Then the player's world (`h3-game`'s lanes, their inboxes) and `choose_fair`
-   (the draft's point 14), the hidden reads of §5.2 replaced one by one. **Exit:** on random
-   states, two games with one projection give the same command; increment 5's games pass with
-   the fair variant.
-7. **The measurement and the closure** (after E10's increment 1): fair against faithful head to
-   head on 1v1 small maps (as E26), the turn's cost, the callers' defaults switched to the fair one
-   by their lanes; the closure.
+**The user (AI-Q77):** the stubs first, then the world's design and its checkpoint (who builds
+which part: the adventure and town lanes' inboxes, as point 14 says, or the ai lane
+`cross-lane`), then the world, `choose_fair` and the close; one task a session.
+
+| Task | Content |
+|---|---|
+| T6a | AI-STUB-40 and AI-STUB-36: the attacker's split reads a siege's visitor after the garrison's merge (`AdventureState::merged_visitor`, TWN-SIE-002); the visit's two heroes' artifact exchange above Easy where the engine admits it (TWN-ROW-006, CPU-TWN-026) |
+| T6b | AI-STUB-19 and AI-STUB-34: the buildings a hero visits once valued at the visit (`towns.rs::visit_of`, the switch 0x52B355) and bought (0x5256E7; §5.5 #31's slip both ways); the upgrades of the hero's stacks (0x52555C to 0x5256A2, `TownCommand::Upgrade`) |
+| T6c | AI-STUB-22: the Castle Gate and Town Portal in the computer's search (`h3_adventure::search`, modes 3 and 4, `cross-lane`) and the walk's nodes (0x4303C3, 0x4304DD); §5.5 #58's fixed side; the search's bench and its hash check |
+| T6d | The world's design: each of §5.2's reads checked against the projection and given its replacement (the projection's fact, a plain guess, or nothing); what the player sees keeps its ids and indices; the world's seed from what the player may know; who builds which part; ADR-0030 point 14 amended if its shape moves; the checkpoint |
+| T6e | The world built (cut at T6d) |
+| T6f | `choose_fair`: the port on the world; the property (two games with one projection, one command); the hosts' choice of variant (the env, the server, the sweep) |
+| T6g | The close: the sweep with the fair variant, the budget per size, the exit's audit, the checkpoint |
+
+### Tasks done
+
+- **T6a** (2026-12-10): AI-STUB-40 and AI-STUB-36 lifted: `computer::battle::defending` reads
+  `merged_visitor` (CPU-ANS-012); the visit's stages `Given` and `Returned` before the machines,
+  `equip::exchanged` with the garrison hero copied from its town (CPU-TWN-026); `POLICY_VERSION`
+  25, memory v19 (`E31-log.md` T6a).
+
+## Increment 7 (cut at T1b; confirmed at the checkpoint, AI-Q31)
+
+**The measurement and the closure** (after E10's increment 1): fair against faithful head to head
+on 1v1 small maps (as E26), the turn's cost, the callers' defaults switched to the fair one by
+their lanes; the closure. Refined (its tasks cut by size) at its start.
 
 ## Not in E31
 

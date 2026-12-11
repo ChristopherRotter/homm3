@@ -161,8 +161,11 @@ fn slips(rules: &GameRuleset) -> bool {
 /// priced as the engine moves it, from the original's points, not as the search priced it (a step
 /// not paid ends the walk with the points 0, the original's last step tested at each node on the
 /// live points; CPU-WLK-003); v24 (T5h): the visitor's Grail builds the town's Grail building at
-/// the visit's start (CPU-TWN-025, AI-STUB-32 lifted).
-pub const POLICY_VERSION: u32 = 24;
+/// the visit's start (CPU-TWN-025, AI-STUB-32 lifted); v25 (T6a): the attacker's split reads a
+/// siege's visitor's army after the garrison's merge (CPU-ANS-012, TWN-SIE-002, AI-STUB-40
+/// lifted), and above Easy a visit of an own town with a garrison hero exchanges the two heroes'
+/// artifacts both ways where the engine admits it (CPU-TWN-026, TWN-ROW-006, AI-STUB-36 lifted).
+pub const POLICY_VERSION: u32 = 25;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream

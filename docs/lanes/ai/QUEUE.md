@@ -23,13 +23,14 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
 (T5i, AI-Q76: 1 600 games to day 28 without a problem, the budget per map size); their tasks in
 `QUEUE-ARCHIVE.md` or `E31-archive.md`, their records in `E31-log.md`.
 
-- **E31 increment 6** (the fair variant; the epic file's "Increments 6 and 7"): **next, its
-  refinement** with the user (its tasks cut by size). Its first tasks (AI-Q76): the four stubs whose
-  conditions other lanes' work now meets: AI-STUB-40 (the attacker's split reads
-  `AdventureState::merged_visitor`), AI-STUB-19 and -34 (the buildings a hero visits once, valued
-  at the visit and bought; the upgrades), AI-STUB-22 (the Castle Gate and Town Portal in the
-  computer's search). The budget per map size (ADR-0030 point 13, AI-Q76) is checked again by the
-  sweep at its close.
+- **E31 increment 6** (the fair variant; refined 2026-12-10, AI-Q77: the epic file's
+  "Increment 6", the record `E31-log.md` T6a), one session each, in this order: T6a done (PR
+  #1634: AI-STUB-40, -36); **T6b next** (AI-STUB-19, -34: the buildings a hero visits once,
+  valued at the visit and bought, §5.5 #31 both ways; the upgrades of the hero's stacks); T6c
+  (AI-STUB-22, the Castle Gate and Town Portal in the search, `cross-lane`, its bench); T6d the
+  world's design and its checkpoint (who builds which part); T6e the world (cut at T6d); T6f
+  `choose_fair` and its property; T6g the close (the sweep with the fair variant, the budget per
+  map size, ADR-0030 point 13).
 
 ## Inbox
 
@@ -46,23 +47,9 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
   played as `TownCommand::Build` per missing own gate, then `CastleGate`; §5.5 #58's fixed side
   priced at what the command spends (100 under the flag, else 0). (1) AI-QUIRK-1's entry in
   `quirks-ai.md` owes a pointer to `TWN-QUIRK-38` (its scope now includes the computer's own
-  computations of a human's action, decision 323). (2) T89b2 (next) switches CPU-TRD-004 and
+  computations of a human's action, decision 323; *done at E31 T6a*). (2) T89b2 (next) switches CPU-TRD-004 and
   CPU-TWN-023 to the computer's lot and price in the same `cross-lane` pull request (the user's
   consent given).
-- 2026-12-10 (the town lane, E09 T89a, `town/e09-t89a`, `cross-lane` with the user's consent;
-  **`AI-STUB-36` liftable, yours when you choose**): TWN-ROW-006 (`TWN-QUIRK-40`,
-  `quirk.town.computer_town_exchange`, `QuirkFlag(88)`, `faithful` on): a player whose
-  `PlayerSetup::human` is false may give `Manage::Artifact` between its own town's visitor (with
-  movement points left) and the town's garrison hero outside a decision, above Easy, either way
-  (HER-ART-005's move; `h3_game::town::exchange::admits`); `legal_management` lists the partner's
-  places exactly then. `computer::visit::machines` above Easy with a garrison hero can run
-  `equip::exchanged(visitor, garrison hero)` then `(garrison hero, visitor)` before the machines,
-  its steps as `legal_management` lists them (`errand.rs` `accepted`); your sweeps move when you
-  lift it. Also (informational) `TWN-QUIRK-42` (`QuirkFlag(89)`): a capture clears the day's build
-  mark only when a team with a human takes the town from a team without one (`faithful`; off: kept),
-  CPU-TWN-011's marks untouched. T89b (the market's lot and price, the gate's points) switches
-  CPU-TRD-004 and CPU-TWN-023 in its own pull request.
-
 - 2026-12-10 (the adventure lane, E12 T18b, `adventure/e12-t18b`, `cross-lane` by E12 decision 7;
   **for information; one id taken**): in your paths: `computer/objects/seer.rs` (new: the Seer's
   Hut's value `ai_seer_hut_value` 0x5735A0, its reward's `seer_reward_value` 0x573A70 and the hut's
@@ -87,18 +74,6 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
   +0.023 % against `master` (d4e200b), not re-baselined. T18b (the Seer's value, `AI-STUB-20`'s hut)
   follows, also `cross-lane` in `objects.rs` and `answer.rs`.
 
-- 2026-12-10 (the town lane, E09 T87, `town/e09-t87`, `cross-lane` with the user's consent; **one
-  stub to close; one line of yours changed**): (1) `AdventureState::merged_visitor(core, part,
-  town) -> Option<Vec<ArmyStack>>` is in (design note `E09-design.md` §168.5): the visitor's army
-  after TWN-SIE-002's merge, computed through the step `merge_garrison` writes; none without a
-  visitor, beside a garrison hero or for a town the map lacks. **AI-STUB-40 is yours to close**:
-  `computer/battle.rs::defending` reads it for a hero visiting a town (not
-  `computer::armies::Army::merge`, whose 32-bit values and roomier slots differ past the bounds;
-  `TWN-QUIRK-41` keeps the engine's 128-bit values in every profile), and `computer/battle/tests.rs`'
-  visited-town case expects the merged army; `docs/stubs.toml`'s reason says so. (2) A town's hire
-  now closes after any purchase (GAM-DEC-008, MCL-Q308): `computer/armies/run.rs`' `put` no longer
-  queues `Step::Close` after a town's `Buy` (the variant kept for the errand's encoding); the bot
-  reports did not move.
 - 2026-12-10 (the town lane, E09 T86, `town/e09-t86`, docs only; **one stub to narrow; for your
   planning**): increment 9's checkpoint `TWN-Q52` (E09 decisions 320 to 331; design note
   `E09-design.md` Part K §161 to §176). (1) **The every-second-day build is your policy for good**

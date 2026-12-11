@@ -145,8 +145,10 @@ pub(super) fn before_attack(
 /// side's player, 0x4AD51C). A move of `player`'s meets there:
 ///
 /// - a hero of another team: its army; when it visits a town of another team than `player`'s,
-///   the town's owner's side (`town_visit` passes the town's owner, 0x4AB319). The garrison its
-///   siege merges into its army first (TWN-SIE-002) is not read (`AI-STUB-40`);
+///   the town's owner's side (`town_visit` passes the town's owner, 0x4AB319), and its army after
+///   the garrison's merge the siege makes first (`garrison_merge` 0x44B820, TWN-SIE-002: the
+///   engine's own, `AdventureState::merged_visitor`; none beside a garrison hero, whose battle is
+///   no siege);
 /// - a town of a player of another team without a visitor: its upper bar, its garrison hero's
 ///   army or else its garrison (`town_garrison_army` 0x5C1460), with that hero; none for an empty
 ///   one (no battle: the town is taken, or TWN-QUIRK-11's garrison hero);
@@ -167,8 +169,14 @@ fn defending(
             let side = town
                 .and_then(|town| owner(state, town))
                 .unwrap_or(hero.owner);
-            // stub: AI-STUB-40
-            human(side).then(|| (Army::of(&hero.army), Some(hero.id)))
+            human(side).then(|| {
+                // rule: TWN-SIE-002
+                let merged = town.and_then(|town| {
+                    adventure.merged_visitor(rules.core(), rules.adventure(), town)
+                });
+                let army = merged.map_or_else(|| Army::of(&hero.army), |army| Army::of(&army));
+                (army, Some(hero.id))
+            })
         }
         Some(objects::At::Object { index, class, .. }) => adventure
             .owner(index)

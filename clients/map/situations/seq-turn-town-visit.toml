@@ -1,0 +1,13 @@
+# A single game's turn start with a town event (E24 M7 T6c2, design-m7 §7.45;
+# clients/map/sequences.toml `turn-town-visit`): `seq-turn` with Red's hero walked into its town
+# (the visitor) and the town's event on day 2 building the Stables: at Red's next start the
+# event's message box, the visitor's Stables box (GENRLTXT 581, `town_build_effects`' visit), then
+# the buildings' box. Blue's hero (a computer player's) far off in the fog.
+size = 36
+terrain = "grass"
+heroes = [{ at = [4, 4], class = 2, walk = [[6, 3]] }, { at = [32, 32], owner = 1 }]
+towns = [{ at = [8, 3], faction = 0, owner = 0, buildings = "fort", bits = [3], events = [
+    { message = "The Stables are built.", players = [0], day = 2, bits = [20] },
+] }]
+view = [0, 0, 0]
+hidden = [[12, 12, 35, 35]]

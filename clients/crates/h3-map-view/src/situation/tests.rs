@@ -2,7 +2,7 @@ use super::*;
 use alloc::collections::BTreeMap;
 
 use h3_map::Limits;
-use h3_map::writer::{self, AnyObject, MapObject, ObjectTemplate, TownBuildings};
+use h3_map::writer::{self, AnyObject, MapObject, ObjectTemplate, TownBuildings, TownEvent};
 
 use crate::art::MapArt;
 
@@ -1316,6 +1316,78 @@ fn a_towns_more_built_bits() {
     assert_eq!(
         build("buildings = \"village\", bits = [12], forbidden = [12]"),
         Err("town at [20, 20]: the forbidden bit 12: past 47 or built".to_string())
+    );
+}
+
+#[test]
+fn a_towns_events() {
+    // E24 M7 T6c2 (design-m7 §7.45): a town's events written in its order, each a timed event
+    // of the map's kind with its buildings' bits and its creatures; a town with events is the
+    // writer's town of any kind, unnamed; a bit past 47 or a timed event's fault refused.
+    let castle = ObjectTemplate::from_objects_txt(&format!(
+        "avccast0.def {} {} 111111111 111111111 98 0 0 0",
+        "1".repeat(48),
+        "0".repeat(47) + "1"
+    ))
+    .unwrap();
+    let build = |events: &str| {
+        Situation::parse(&format!(
+            "size = 36\nterrain = \"grass\"\nview = [0, 0, 0]\nheroes = [{{ at = [1, 1] }}, \
+             {{ at = [9, 9], owner = 1 }}]\ntowns = [{{ at = [20, 20], faction = 0, owner = 1, \
+             buildings = \"fort\", events = [{events}] }}]\n"
+        ))
+        .unwrap()
+        .build(&BTreeMap::new(), core::slice::from_ref(&castle))
+        .map(|(map, _)| {
+            map.objects
+                .iter()
+                .find_map(|o| match o {
+                    MapObject::AnyTown(t) => Some((t.name.clone(), t.events.clone())),
+                    _ => None,
+                })
+                .unwrap()
+        })
+    };
+    let timed = |message: &str, resources, players, first_day| TimedEvent {
+        name: String::new(),
+        message: message.into(),
+        resources,
+        players,
+        human: true,
+        computer: false,
+        first_day,
+        interval: 0,
+    };
+    assert_eq!(
+        build(
+            "{ message = \"Built.\", resources = [-30, 0, 0, 0, 0, 0, 1000], players = [1], \
+             day = 2, bits = [6, 22, 47], creatures = [5, 1, 0, 0, 0, 0, 0] }, \
+             { players = [0, 1], day = 1 }"
+        ),
+        Ok((
+            None,
+            vec![
+                TownEvent {
+                    event: timed("Built.", [-30, 0, 0, 0, 0, 0, 1000], 0b10, 1),
+                    buildings: [0b0100_0000, 0, 0b0100_0000, 0, 0, 0b1000_0000],
+                    creatures: [5, 1, 0, 0, 0, 0, 0],
+                },
+                TownEvent {
+                    event: timed("", [0; 7], 0b11, 0),
+                    buildings: [0; 6],
+                    creatures: [0; 7],
+                },
+            ]
+        ))
+    );
+    assert_eq!(
+        build("{ players = [1], day = 1, bits = [48] }"),
+        Err("town at [20, 20]: a town event's building bit 48 past 47".to_string())
+    );
+    assert!(
+        build("{ players = [], day = 1 }")
+            .unwrap_err()
+            .starts_with("town at [20, 20]: a timed event for no colour")
     );
 }
 

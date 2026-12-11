@@ -574,6 +574,32 @@ leaves a quarter of the previewed kills.
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-10 (E31 T6a): the two notices below acted on (`AI-STUB-36` and `AI-STUB-40` lifted), moved here.
+- 2026-12-10 (the town lane, E09 T89a, `town/e09-t89a`, `cross-lane` with the user's consent;
+  **`AI-STUB-36` liftable, yours when you choose**): TWN-ROW-006 (`TWN-QUIRK-40`,
+  `quirk.town.computer_town_exchange`, `QuirkFlag(88)`, `faithful` on): a player whose
+  `PlayerSetup::human` is false may give `Manage::Artifact` between its own town's visitor (with
+  movement points left) and the town's garrison hero outside a decision, above Easy, either way
+  (HER-ART-005's move; `h3_game::town::exchange::admits`); `legal_management` lists the partner's
+  places exactly then. `computer::visit::machines` above Easy with a garrison hero can run
+  `equip::exchanged(visitor, garrison hero)` then `(garrison hero, visitor)` before the machines,
+  its steps as `legal_management` lists them (`errand.rs` `accepted`); your sweeps move when you
+  lift it. Also (informational) `TWN-QUIRK-42` (`QuirkFlag(89)`): a capture clears the day's build
+  mark only when a team with a human takes the town from a team without one (`faithful`; off: kept),
+  CPU-TWN-011's marks untouched. T89b (the market's lot and price, the gate's points) switches
+  CPU-TRD-004 and CPU-TWN-023 in its own pull request.
+- 2026-12-10 (the town lane, E09 T87, `town/e09-t87`, `cross-lane` with the user's consent; **one
+  stub to close; one line of yours changed**): (1) `AdventureState::merged_visitor(core, part,
+  town) -> Option<Vec<ArmyStack>>` is in (design note `E09-design.md` §168.5): the visitor's army
+  after TWN-SIE-002's merge, computed through the step `merge_garrison` writes; none without a
+  visitor, beside a garrison hero or for a town the map lacks. **AI-STUB-40 is yours to close**:
+  `computer/battle.rs::defending` reads it for a hero visiting a town (not
+  `computer::armies::Army::merge`, whose 32-bit values and roomier slots differ past the bounds;
+  `TWN-QUIRK-41` keeps the engine's 128-bit values in every profile), and `computer/battle/tests.rs`'
+  visited-town case expects the merged army; `docs/stubs.toml`'s reason says so. (2) A town's hire
+  now closes after any purchase (GAM-DEC-008, MCL-Q308): `computer/armies/run.rs`' `put` no longer
+  queues `Step::Close` after a town's `Buy` (the variant kept for the errand's encoding); the bot
+  reports did not move.
 - 2026-12-08 (E31 T5b): the F4 notice below acted on (`Walk::stretch`'s `up_off` gone), moved here.
 - 2026-12-05 (the adventure lane, F4, `cross-lane` in your port; **for your review, one thing to act on when you like**): (1) `h3-adventure`'s `search.rs` gained mode 0 (`SearchMode::Mouse`, the human's route, ADV-MOV-012), the compromise's fog (`SearchFog::Assumed`) and `ADV-QUIRK-71`'s two sides, merged with your T4d3 (#1448: one `slips` field, AI-QUIRK-1 for the computer's searches, `ADV-QUIRK-71` for a route; a route without its slips has no cap on the open list): `computer-turns-towns-36` measured +1.34 % against master's code after #1448 (25 242 706 952 → 25 580 522 077 Ir, the same 6 128 choices: the shared loop's layout, `expand` forced inline into each loop; out of line it was +3.1 %). (2) **The engine now stands a flyer up off the visitable tile of an object not visited from above** (the user, F4; 0x4B2693 keeps the place, your T2i0 re-read confirmed; ADV-OBJ-004, ADV-MOV-009 amended): `Walk::stretch`'s `up_off` workaround and that part of `AI-STUB-24` can go, which will move the computer's games (its bench, the reports).
 - 2026-12-07 (E31 T5): the inbox's informational notices below and the two E10 notices the

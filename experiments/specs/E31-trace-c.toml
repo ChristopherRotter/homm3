@@ -29,8 +29,8 @@
 # each of Tan's turns.
 #
 # **Kept idle** (not ported or not built yet): no garrison hero in Tan's towns at the start (the
-# visit's two-hero exchange, AI-STUB-36, moves only artifacts, of which no hero has any but a spell
-# book); the hero carries Rampart creatures, which neither town upgrades (a hero's
+# visit's two-hero exchange, CPU-TWN-026 since E31 T6a, moves only artifacts, of which no hero has
+# any but a spell book); the hero carries Rampart creatures, which neither town upgrades (a hero's
 # upgrade at a visit, AI-STUB-34); no building a hero visits once in either town's list (Tower's
 # Library, Wall of Knowledge: AI-STUB-34); no Grail (AI-STUB-32); no monster, chest or object with
 # a draw or experience; the hero level 1 with a custom experience (500: no level-up, no draw), its
