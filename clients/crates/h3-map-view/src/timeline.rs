@@ -118,10 +118,13 @@
 //! taken off its tile, its box dissolved when it lay in the view; the boat put beside the hero
 //! with the spell's sound, its box dissolved in from the back buffer's picture
 //! ([`Dissolve::from`]); at the end the cost spent (the hero list's slot drawn, MCL-Q14 in both
-//! profiles), the status window built again and the map's redraw due since the book opened. *Not
-//! built:* the book's own screens and inputs, the other spells, Summon Boat's refusals and its
-//! chance, the wait for the spell's sound with sound on (the original's ends the cast after it),
-//! the cast in the window (live: the button does nothing).
+//! profiles), the status window built again and the map's redraw due since the book opened. Since
+//! E24 M6 T5d1 (design-m6 §6.23) the casts without a target's other cases: the ground's refusals'
+//! and Fly's and Summon Boat's boxes (`crate::casts::CastBox`, a failed draw's cost spent at its
+//! close), Fly's and Water Walk's cast or nothing in the click's millisecond. *Not built:* the
+//! book's own screens and inputs, the casts with a target, the wait for the spell's sound with
+//! sound on (the original's ends the cast after it), the cast in the window (live: the button does
+//! nothing; play's book since E24 M6 T5c2).
 
 use alloc::boxed::Box;
 use alloc::collections::{BTreeMap, VecDeque};
@@ -139,6 +142,7 @@ use h3_ui::message::{self as boxes, Key, MessageBox, Open, Outcome};
 use h3_ui::ui::Item;
 
 use crate::asks::{Fade, Reveal};
+use crate::casts::{CastBox, FLY, SUMMON_BOAT, WATER_WALK};
 use crate::clock::{Chat, ChatLine, ClockArt, Warning};
 use crate::finds::{FindArt, Gain, HeroShown, Lists, pickup};
 use crate::hover::{self, Hint, Hover, PanelItems, Selection};
@@ -969,6 +973,11 @@ pub struct Start {
     /// *provisional*: a recording's `[[cast]]` tables; the engine's from Part B): the book's
     /// clicks cast them one after another; past the last the cast button's command is not built.
     pub casts: Vec<Cast>,
+    /// Each of [`Start::casts`]' box, in their order (E24 M6 T5d1, design-m6 §6.23,
+    /// *provisional*): its `told` record's text in an OK box with no picture, framed in the
+    /// viewer's colours, laid out by the adapter (`crate::casts::CastBox::text`); none for a cast
+    /// that shows none.
+    pub cast_boxes: Vec<Option<Arc<MessageBox>>>,
     /// The engine's walks of the viewer's heroes, in order (E24 M4 T4a2, design §5.13,
     /// *provisional*: a whole game's record's, `crate::engine::played`): each walk the selected
     /// hero starts takes the next one's facts, its steps checked against the move's tiles
@@ -2357,6 +2366,7 @@ pub struct Loop {
     /// The spells cast through the book ([`Start::casts`]) and the next one's place among them,
     /// and the book open (E24 M4 T2d3).
     casts: Arc<Vec<Cast>>,
+    cast_boxes: Arc<Vec<Option<Arc<MessageBox>>>>,
     next_cast: usize,
     book: bool,
     /// The engine's walks ([`Start::moves`]), the next one's place among them, the one under way
@@ -2824,9 +2834,6 @@ const DISSOLVE_STEPS: u32 = 8;
 /// A dissolve's step once it ended: its rectangle the new picture (E24 M4 T2d3).
 const DISSOLVE_DONE: u8 = 8;
 
-/// Summon Boat's spell (the spell table's 0; E24 M4 T2d3).
-const SUMMON_BOAT: u8 = 0;
-
 /// Kind 6, a resource found (the status window's kind a pile's visit asks).
 const KIND_FOUND: u8 = 6;
 
@@ -2915,6 +2922,10 @@ enum Told {
     /// manager's first message once `turn_timer_expired`): its OK or its own close 15 s on stops
     /// the timer and ends the turn, End Turn's question never asked.
     Expired,
+    /// A cast's box after the book's close (E24 M6 T5d1, design-m6 §6.23): a refusal's or a
+    /// failure's; its close spends a failed draw's cost, then the cast's end
+    /// ([`Loop::cast_closed`]).
+    Cast(Box<Cast>),
     /// Any other (a find told again): its close goes to the idle step.
     Plain,
     /// A hosted dialog's box after its close (E27 M5 T7, decision 116, B2: Save's GENRLTXT 351,
@@ -3120,6 +3131,7 @@ impl Loop {
             water: Arc::clone(&start.water),
             aboard: None,
             casts: Arc::new(start.casts.clone()),
+            cast_boxes: Arc::new(start.cast_boxes.clone()),
             next_cast: 0,
             book: false,
             moves: start.moves.clone().map(Arc::new),
@@ -3750,7 +3762,7 @@ impl Loop {
         // after it are not behind it (E24 M4 T4b1: `game-asks`' click and pointer at 1000 after
         // the Arena's box at 250).
         self.flush = false;
-        for &action in actions {
+        for (k, &action) in actions.iter().enumerate() {
             // During a battle's switch only its result's OK counts (*provisional*: the fades'
             // and the battle's own input the battle manager's); the mouse's point is read.
             if let Some(switching) = &self.switching {
@@ -3814,8 +3826,16 @@ impl Loop {
                 }
             }
             // A box opened or a turn started: the queue emptied, the rest of the millisecond's
-            // input with it (E24 M4 T1a, *provisional*: the window's pass's).
+            // input with it (E24 M4 T1a, *provisional*: the window's pass's); the mouse's point
+            // the latest given all the same, which the next poll reads (E24 M6 T5d1: a cast's
+            // box at the click, the pointer parked after it, `cast-boat-none`'s cursor at 330).
             if core::mem::take(&mut self.flush) {
+                let rest = actions.get(k + 1..).unwrap_or_default();
+                self.pointer = rest
+                    .iter()
+                    .rev()
+                    .find_map(|a| a.point())
+                    .unwrap_or(self.pointer);
                 break;
             }
         }
@@ -6078,6 +6098,7 @@ impl Loop {
                 self.timer = false;
                 return self.turn_change(t);
             }
+            Told::Cast(cast) => return self.cast_closed(t, &cast),
             Told::Event => {
                 // The start's redraws due since run in that millisecond (recorded:
                 // `seat-timed-event`'s objects stepped at 5 160, the box's close). The queue the
@@ -7855,7 +7876,117 @@ impl Loop {
         // The book's last cursor stays until the cast's end: the default one's frame over its
         // place, where the mouse manager last drew it.
         [self.cursor.kind, self.cursor.frame] = [DEFAULT_CURSOR, self.rules.book];
-        self.summon(t, cast)
+        self.cast(t, cast)
+    }
+
+    /// The spell the book answered cast (`adventure_cast_open` 0x41C3C4 on; E24 M6 T5d1,
+    /// design-m6 §6.23, *provisional*: the recording's facts, the engine's from T5f): a box
+    /// shown ([`Loop::cast_told`]: the ground's refusals, Fly's and Summon Boat's), else Summon
+    /// Boat's boat ([`Loop::summon`]), Fly's and Water Walk's level ([`Loop::cast_level`]).
+    fn cast(&mut self, t: u32, cast: Cast) -> Result<(), Unplayable> {
+        if let Some(record) = cast.told {
+            return self.cast_told(t, cast, record);
+        }
+        match cast.spell {
+            SUMMON_BOAT => self.summon(t, cast),
+            FLY | WATER_WALK => self.cast_level(t, &cast),
+            _ => Err(Unplayable::Spell(cast.spell)),
+        }
+    }
+
+    /// A cast's box (design-m6 §6.23): the record one of [`CastBox`]'s, laid out
+    /// ([`Start::cast_boxes`]), no boat moved; opened over the map in the click's millisecond
+    /// (`message_box` 0x4F6570 with no picture). Its cost spent only at its close, and only for a
+    /// failed draw ([`Loop::cast_closed`]); else refused ([`Unplayable::Cast`]).
+    fn cast_told(&mut self, t: u32, cast: Cast, record: u16) -> Result<(), Unplayable> {
+        let shown = CastBox::of_record(record).filter(|_| cast.boats.is_empty());
+        let Some(shown) = shown else {
+            return Err(Unplayable::Spell(cast.spell));
+        };
+        let message = self
+            .next_cast
+            .checked_sub(1)
+            .and_then(|i| self.cast_boxes.get(i))
+            .cloned()
+            .flatten()
+            .filter(|_| shown.charged() == cast.spent.is_some())
+            .ok_or(Unplayable::Cast(t))?;
+        self.open_box(message, Told::Cast(Box::new(cast)));
+        Ok(())
+    }
+
+    /// A cast's box closed (design-m6 §6.23): a failed draw's cost spent then (GENRLTXT 337,
+    /// `hero_spend_mana` 0x4D92D0 after the box: the facts' at the close's millisecond, else
+    /// refused), then the opening's `status_window_choose` with 1, 1, 1 and the idle step.
+    fn cast_closed(&mut self, t: u32, cast: &Cast) -> Result<(), Unplayable> {
+        if let Some(spent) = cast.spent {
+            if spent != t {
+                return Err(Unplayable::Cast(t));
+            }
+            self.spend_mana(cast.mana);
+        }
+        self.choose(t, true);
+        self.idle_message(t);
+        Ok(())
+    }
+
+    /// Fly or Water Walk cast (`adventure_spell` 0x41C490's cases 6 and 7; design-m6 §6.23):
+    /// with no cost spent nothing at all (their level on already, or Angel Wings or Boots of
+    /// Levitation worn: no sound, no box); else the spell's sound (the tables'), the cost spent
+    /// in the click's millisecond (the facts', else refused), the hero list's slot drawn: Fly's by
+    /// its own redraw (`hero_cast_fly` 0x4E59A0), Water Walk's by `hero_spend_mana`, alike
+    /// (MCL-Q14: recorded, the mana bar as before). Then the opening's `status_window_choose`
+    /// with 1, 1, 1 and the adventure cursor where the mouse manager last drew one; the idle step
+    /// after it, the redraw due since the book opened. No wait for the sound (the viewer's sound
+    /// knows no lengths, design §5.8).
+    fn cast_level(&mut self, t: u32, cast: &Cast) -> Result<(), Unplayable> {
+        if !cast.boats.is_empty() {
+            return Err(Unplayable::Spell(cast.spell));
+        }
+        if let Some(spent) = cast.spent {
+            if spent != t {
+                return Err(Unplayable::Cast(t));
+            }
+            if let Some(sound) = &mut self.sound {
+                let art = &self.rules.cast;
+                let fly = cast.spell == FLY;
+                sound.effect(t, if fly { &art.fly } else { &art.water_walk });
+            }
+            self.spend_mana(cast.mana);
+        }
+        self.choose(t, true);
+        // Where the mouse manager last drew it (recorded: `cast-fly`'s arrow at 300 where the
+        // poll left it, not at the click's point).
+        [self.cursor.kind, self.cursor.frame] = [CURSOR_TYPE, self.rules.arrow];
+        self.idle_message(t);
+        Ok(())
+    }
+
+    /// The selected hero's mana set to `mana` (a cast's cost spent) and its slot drawn
+    /// ([`Loop::draw_slot`], MCL-Q14), the status windows' hero's with it (the slot may show
+    /// another).
+    fn spend_mana(&mut self, mana: i32) {
+        if let Some(i) = self.selected_hero()
+            && let Some(hero) = self.kingdom.heroes.get_mut(i)
+        {
+            hero.mana = mana;
+        }
+        self.draw_slot();
+        let kingdom = &mut self.kingdom;
+        for status in [&mut kingdom.status, &mut kingdom.selection] {
+            if let Some(Status::Hero(hero)) = status {
+                hero.mana = Some(mana);
+            }
+        }
+        if let Some(Some(chosen)) = self
+            .selected_hero()
+            .and_then(|i| self.chosen.heroes.get_mut(i))
+        {
+            chosen.status.mana = Some(mana);
+        }
+        Arc::make_mut(&mut self.drawn.kingdom)
+            .status
+            .clone_from(&self.kingdom.status);
     }
 
     /// Summon Boat cast (`adventure_spell` 0x41C490's case 0, `summon_boat_cast` 0x41C8A0; design
@@ -7864,11 +7995,8 @@ impl Loop {
     /// (the tables', [`Loop::boat_box`]) saved, the view drawn without it (the status window it
     /// chooses shown at once, [`Loop::drawn_over`]) and dissolved into it in eight steps, the
     /// palettes cycling on; then its arrival ([`Loop::arrive`]). Only Summon Boat with one boat
-    /// moved or made is built.
+    /// moved or made is built ([`Loop::cast`] gives it Summon Boat's casts alone).
     fn summon(&mut self, t: u32, cast: Cast) -> Result<(), Unplayable> {
-        if cast.spell != SUMMON_BOAT {
-            return Err(Unplayable::Spell(cast.spell));
-        }
         let &[boat] = cast.boats.as_slice() else {
             return Err(Unplayable::Spell(cast.spell));
         };
@@ -7974,28 +8102,8 @@ impl Loop {
             return Err(Unplayable::Cast(t));
         }
         self.step_objects(t);
-        if let Some(i) = self.selected_hero()
-            && let Some(hero) = self.kingdom.heroes.get_mut(i)
-        {
-            hero.mana = cast.mana;
-        }
-        self.draw_slot();
         // The window built with the hero's mana now (MCL-Q14: the slot may show another).
-        let kingdom = &mut self.kingdom;
-        for status in [&mut kingdom.status, &mut kingdom.selection] {
-            if let Some(Status::Hero(hero)) = status {
-                hero.mana = Some(cast.mana);
-            }
-        }
-        if let Some(Some(chosen)) = self
-            .selected_hero()
-            .and_then(|i| self.chosen.heroes.get_mut(i))
-        {
-            chosen.status.mana = Some(cast.mana);
-        }
-        Arc::make_mut(&mut self.drawn.kingdom)
-            .status
-            .clone_from(&self.kingdom.status);
+        self.spend_mana(cast.mana);
         self.choose(t, true);
         self.set_cursor(CURSOR_TYPE, self.rules.arrow);
         self.resume(t, queued)
@@ -9721,6 +9829,8 @@ impl Loop {
     /// (and the portrait's last 8 columns): the hero's points shown, its mana as last shown (the
     /// slot's hero and portrait change only by an update, which shows the whole screen; seen at
     /// E24 M4 T2d3, MCL-Q14: the original's, [`Bugs::Original`]); the client's shows its mana too.
+    /// Fly's own redraw (`hero_cast_fly` 0x4E59A0) shows the same (E24 M6 T5d1: recorded,
+    /// `cast-fly`'s mana bar as at 0).
     fn draw_slot(&mut self) {
         let Some(i) = self.selected_hero() else {
             return;

@@ -7,11 +7,13 @@ use super::*;
 
 use crate::live::{Cast, Explored, LiveBoat, Moment, Summoned, Walking};
 use crate::sound::Cue;
+use h3_ui::message::Style;
 
-use super::turns::started_by;
+use super::turns::{laid, started_by};
 
-/// The sequences' situations, timelines and kept live parts.
-const CASTING: [(&str, &str, &str, &str); 3] = [
+/// The sequences' situations, timelines and kept live parts (since E24 M6 T5d1 the casts without
+/// a target's every case, design-m6 §6.23).
+const CASTING: [(&str, &str, &str, &str); 15] = [
     (
         "cast-boat",
         include_str!("../../../../../map/situations/seq-cast-boat.toml"),
@@ -29,6 +31,80 @@ const CASTING: [(&str, &str, &str, &str); 3] = [
         include_str!("../../../../../map/situations/seq-cast-boat-new.toml"),
         include_str!("../../../../../map/timelines/cast-boat-new.txt"),
         include_str!("../../../../../map/timelines/cast-boat-new-live.toml"),
+    ),
+    // E24 M6 T5d1: Fly and Water Walk, Summon Boat's boxes, the ground's refusals, the casts
+    // in a boat.
+    (
+        "cast-fly",
+        include_str!("../../../../../map/situations/seq-cast-fly.toml"),
+        include_str!("../../../../../map/timelines/cast-fly.txt"),
+        include_str!("../../../../../map/timelines/cast-fly-live.toml"),
+    ),
+    (
+        "cast-fly-wings",
+        include_str!("../../../../../map/situations/seq-cast-fly-wings.toml"),
+        include_str!("../../../../../map/timelines/cast-fly-wings.txt"),
+        include_str!("../../../../../map/timelines/cast-fly-wings-live.toml"),
+    ),
+    (
+        "cast-water",
+        include_str!("../../../../../map/situations/seq-cast-water.toml"),
+        include_str!("../../../../../map/timelines/cast-water.txt"),
+        include_str!("../../../../../map/timelines/cast-water-live.toml"),
+    ),
+    (
+        "cast-water-boots",
+        include_str!("../../../../../map/situations/seq-cast-water-boots.toml"),
+        include_str!("../../../../../map/timelines/cast-water-boots.txt"),
+        include_str!("../../../../../map/timelines/cast-water-boots-live.toml"),
+    ),
+    (
+        "cast-boat-failed",
+        include_str!("../../../../../map/situations/seq-cast-boat-basic.toml"),
+        include_str!("../../../../../map/timelines/cast-boat-failed.txt"),
+        include_str!("../../../../../map/timelines/cast-boat-failed-live.toml"),
+    ),
+    (
+        "cast-boat-none",
+        include_str!("../../../../../map/situations/seq-cast-boat-basic.toml"),
+        include_str!("../../../../../map/timelines/cast-boat-none.txt"),
+        include_str!("../../../../../map/timelines/cast-boat-none-live.toml"),
+    ),
+    (
+        "cast-boat-inland",
+        include_str!("../../../../../map/situations/seq-cast-inland.toml"),
+        include_str!("../../../../../map/timelines/cast-boat-inland.txt"),
+        include_str!("../../../../../map/timelines/cast-boat-inland-live.toml"),
+    ),
+    (
+        "cast-fly-cursed",
+        include_str!("../../../../../map/situations/seq-cast-cursed.toml"),
+        include_str!("../../../../../map/timelines/cast-fly-cursed.txt"),
+        include_str!("../../../../../map/timelines/cast-fly-cursed-live.toml"),
+    ),
+    (
+        "cast-garrison",
+        include_str!("../../../../../map/situations/seq-cast-garrison.toml"),
+        include_str!("../../../../../map/timelines/cast-garrison.txt"),
+        include_str!("../../../../../map/timelines/cast-garrison-live.toml"),
+    ),
+    (
+        "cast-fly-afloat",
+        include_str!("../../../../../map/situations/seq-cast-afloat-fly.toml"),
+        include_str!("../../../../../map/timelines/cast-fly-afloat.txt"),
+        include_str!("../../../../../map/timelines/cast-fly-afloat-live.toml"),
+    ),
+    (
+        "cast-water-afloat",
+        include_str!("../../../../../map/situations/seq-cast-afloat-water.toml"),
+        include_str!("../../../../../map/timelines/cast-water-afloat.txt"),
+        include_str!("../../../../../map/timelines/cast-water-afloat-live.toml"),
+    ),
+    (
+        "cast-boat-afloat",
+        include_str!("../../../../../map/situations/seq-cast-afloat-boat.toml"),
+        include_str!("../../../../../map/timelines/cast-boat-afloat.txt"),
+        include_str!("../../../../../map/timelines/cast-boat-afloat-live.toml"),
     ),
 ];
 
@@ -64,15 +140,28 @@ fn live_part(text: &str) -> Live {
     }
 }
 
-/// A cast sequence's start (its boats and casts the live part's), its actions, its end and its
-/// timeline.
+/// A cast sequence's start (its boats and casts the live part's; since E24 M6 T5d1 each told
+/// box laid out, and a cast in a boat's inlet the water the hero boards on, (9, 12) to (12, 12)),
+/// its actions, its end and its timeline.
 fn casting(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
     let sequences = Sequences::parse(SEQUENCES).unwrap();
     let entry = CASTING.iter().find(|(c, ..)| *c == id).unwrap();
     let (mut start, actions, ms, timeline) = started_by(sequences.get(id).unwrap(), entry);
     let live = live_part(entry.3);
     start.boats = Boats::of(&live);
+    start.cast_boxes = live
+        .casts
+        .iter()
+        .map(|c| c.told.map(|record| laid(&record.to_string(), Style::Ok)))
+        .collect();
     start.casts = live.casts;
+    if id.ends_with("-afloat") {
+        start.water = Arc::new(
+            (0..36 * 36)
+                .map(|i| i / 36 == 12 && (9..=12).contains(&(i % 36)))
+                .collect(),
+        );
+    }
     (start, actions, ms, timeline)
 }
 
@@ -463,5 +552,171 @@ fn summon_boats_dissolves_show_the_date_window_their_draws_stepped() {
         );
         assert_ne!(shown, s.drawn.kingdom.status, "{to}");
         assert_eq!(before.kingdom.status, s.drawn.kingdom.status, "{to}");
+    }
+}
+
+// E24 M6 T5d1 (design-m6 §6.23): the casts without a target's other cases.
+
+#[test]
+fn fly_and_water_walk_cast_in_the_clicks_millisecond() {
+    // The spell's sound and the cost spent at the click (Fly 20 and Water Walk 12 of an
+    // Elementalist's 30), the adventure cursor; Fly's own redraw of the slot and Water Walk's
+    // `hero_spend_mana` alike its rectangle alone (MCL-Q14: the mana bar as at 0).
+    let press = |t: u32| alloc::format!("{t} effect button.wav");
+    assert_eq!(
+        effects("cast-fly", 400),
+        [press(100), "300 effect flyspell.wav".to_string()]
+    );
+    assert_eq!(
+        effects("cast-water", 400),
+        [press(100), "300 effect watrwalk.wav".to_string()]
+    );
+    for (id, mana, original) in [("cast-fly", 10, 30), ("cast-water", 18, 30)] {
+        assert_eq!(run_to(id, 299).kingdom.heroes[0].mana, 30, "{id}");
+        for (bugs, slot) in [(Bugs::Original, original), (Bugs::Fixed, mana)] {
+            let l = run_with(id, 300, bugs, |_| {});
+            assert_eq!(l.kingdom.heroes[0].mana, mana, "{id} {bugs:?}");
+            assert_eq!(l.drawn().kingdom.heroes[0].mana, slot, "{id} {bugs:?}");
+            let Some(Status::Hero(window)) = &l.drawn().kingdom.status else {
+                panic!("{id}: no hero's window");
+            };
+            assert_eq!(window.mana, Some(mana), "{id} {bugs:?}");
+            assert_eq!(
+                [l.cursor.kind, l.cursor.frame],
+                [CURSOR_TYPE, l.rules.arrow]
+            );
+        }
+    }
+    // Afloat Water Walk is cast and charged too (the two tests skipped, 0x41C7D8).
+    let l = run_to("cast-water-afloat", 1200);
+    assert_eq!(l.kingdom.heroes[0].mana, 18);
+}
+
+#[test]
+fn fly_and_water_walk_with_their_artifacts_do_nothing() {
+    // Angel Wings or Boots of Levitation worn: no sound, no box, nothing spent; the adventure
+    // cursor back at the click.
+    let press = |t: u32| alloc::format!("{t} effect button.wav");
+    for id in ["cast-fly-wings", "cast-water-boots"] {
+        assert_eq!(effects(id, 400), [press(100)], "{id}");
+        let l = run_to(id, 300);
+        assert!(!l.state(300).book && l.boxed.is_none(), "{id}");
+        assert_eq!(l.kingdom.heroes[0].mana, 30, "{id}");
+        assert_eq!(l.drawn().kingdom.heroes[0].mana, 30, "{id}");
+        assert_eq!(
+            [l.cursor.kind, l.cursor.frame],
+            [CURSOR_TYPE, l.rules.arrow]
+        );
+    }
+}
+
+#[test]
+fn a_refusals_or_a_failures_box_opens_at_the_click_and_closes_by_its_ok() {
+    // Each box over the map from the click, the box's default cursor; at its OK's close the
+    // book's last cursor back (nothing sets the adventure one), the cost spent by a failed draw
+    // alone (337: 10 to 7's 3, MCL-Q14's slot as before), 336 free (MCL-Q216).
+    let cases = [
+        ("cast-boat-failed", 300, 560, 10, 3),
+        ("cast-boat-none", 300, 560, 10, 10),
+        ("cast-boat-inland", 300, 560, 10, 10),
+        ("cast-fly-cursed", 300, 560, 30, 30),
+        ("cast-garrison", 300, 560, 30, 30),
+        ("cast-fly-afloat", 1200, 1460, 30, 30),
+        ("cast-boat-afloat", 1200, 1460, 10, 10),
+    ];
+    for (id, at, close, before, after) in cases {
+        let l = run_to(id, at);
+        assert!(l.boxed.is_some() && l.drawn().message.is_some(), "{id}");
+        assert_eq!([l.cursor.kind, l.cursor.frame], [DEFAULT_CURSOR, 0], "{id}");
+        let l = run_to(id, close - 1);
+        assert!(l.boxed.is_some(), "{id}");
+        assert_eq!(l.kingdom.heroes[0].mana, before, "{id}");
+        let l = run_to(id, close);
+        assert!(l.boxed.is_none() && l.drawn().message.is_none(), "{id}");
+        assert_eq!(l.kingdom.heroes[0].mana, after, "{id}");
+        assert_eq!(l.drawn().kingdom.heroes[0].mana, before, "{id}");
+        assert_eq!(
+            [l.cursor.kind, l.cursor.frame],
+            [DEFAULT_CURSOR, l.rules.book],
+            "{id}"
+        );
+    }
+}
+
+/// A refusal's case: the sequence, the millisecond, the start's change and the error.
+type Refusal = (&'static str, u32, fn(&mut Start), Unplayable);
+
+/// `id` run to `at`, its start changed by `change`: the step at `at`.
+fn cast_refused(id: &str, at: u32, change: fn(&mut Start)) -> Result<(), Unplayable> {
+    let (mut start, actions, _, _) = casting(id);
+    change(&mut start);
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    for t in 1..at {
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+    }
+    l.run(at, actions.get(&at).map_or(&[][..], Vec::as_slice))
+}
+
+#[test]
+fn a_box_or_a_level_refused_without_its_facts() {
+    let made = |s: &mut Start| {
+        s.casts[0].boats = vec![Summoned {
+            from: None,
+            to: summoned(0),
+        }];
+    };
+    // No box laid out; a charge the record does not take (336 charged, 337 free).
+    let cases: [Refusal; 9] = [
+        (
+            "cast-boat-none",
+            300,
+            |s| s.cast_boxes.clear(),
+            Unplayable::Cast(300),
+        ),
+        (
+            "cast-boat-none",
+            300,
+            |s| s.casts[0].spent = Some(560),
+            Unplayable::Cast(300),
+        ),
+        (
+            "cast-boat-failed",
+            300,
+            |s| s.casts[0].spent = None,
+            Unplayable::Cast(300),
+        ),
+        // Another record, or a boat moved with a box.
+        (
+            "cast-boat-none",
+            300,
+            |s| s.casts[0].told = Some(338),
+            Unplayable::Spell(0),
+        ),
+        ("cast-boat-none", 300, made, Unplayable::Spell(0)),
+        // 337's cost spent at another millisecond than its close.
+        (
+            "cast-boat-failed",
+            560,
+            |s| s.casts[0].spent = Some(561),
+            Unplayable::Cast(560),
+        ),
+        // Fly's or Water Walk's cost at another millisecond than the click, or a boat moved.
+        (
+            "cast-fly",
+            300,
+            |s| s.casts[0].spent = Some(301),
+            Unplayable::Cast(300),
+        ),
+        ("cast-water", 300, made, Unplayable::Spell(7)),
+        (
+            "cast-fly-wings",
+            300,
+            |s| s.casts[0].spell = 9,
+            Unplayable::Spell(9),
+        ),
+    ];
+    for (id, at, change, error) in cases {
+        assert_eq!(cast_refused(id, at, change), Err(error), "{id} at {at}");
     }
 }

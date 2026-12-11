@@ -1,0 +1,15 @@
+# Water Walk cast on land through the spell book (E24 M6 T5d1; clients/map/sequences.toml
+# `cast-water`; design-m6 §6.23): `seq-cast-fly`'s, the hero knowing Water Walk alone: the spell's
+# sound, `hero_cast_water_walk` 0x4E5DD0, the cost spent by `hero_spend_mana` (the slot's
+# rectangle alone shown, MCL-Q14), the sound waited for.
+size = 36
+terrain = "grass"
+copy = [{ map = "Deluge.h3m", from = [4, 16], to = [22, 32], at = [1, 0] }]
+tiles = [{ at = [10, 12], terrain = "water", picture = 21 }]
+heroes = [
+    { at = [9, 12], class = 17, spells = [7] },
+    { at = [32, 32], owner = 1 },
+]
+towns = [{ at = [12, 26], faction = 0, owner = 0, buildings = "fort" }]
+view = [0, 4, 0]
+hidden = [[20, 20, 35, 35]]

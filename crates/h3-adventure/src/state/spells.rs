@@ -4,7 +4,8 @@
 //! game checks the rest first (GAM-SPL-001: the spell known, the part's binding, the cost, the
 //! ground) and spends the spell points; the adventure never reads or writes them (ADR-0017 point
 //! 10). Summon Boat and Scuttle Boat since E08 T143a (`boat_spells`, ADV-SPL-003, ADV-SPL-004:
-//! the chance drawn from the caster's player's stream, a failure charged, [`CastFailure`]);
+//! the chance drawn from the caster's player's stream, a failed draw charged, no boat to bring
+//! free, [`CastFailure`], MCL-Q216);
 //! Dimension Door since E08 T143b (`door`, ADV-SPL-007 to ADV-SPL-009: its movement points and
 //! its casts of the day, the relocation, a wrong target charged); Town Portal since E09 T78
 //! (`portal`, TWN-TPT-001 to -003: its points, the team's towns, the destination by mastery).
@@ -142,10 +143,11 @@ pub enum CastError {
 }
 
 /// Why an accepted cast on the map failed (increment 15's design note §10, §14; E08 T143a): a
-/// **charged failure**, its spell points spent as for an effect, told as the game's `CastFailed`
-/// after its `SpellCast`. Nothing else changed but the target's reveal under `ADV-QUIRK-52` off
-/// (Scuttle Boat's) or `ADV-QUIRK-51` off (the door's: that tile alone), and for the door its
-/// movement points and its cast of the day, spent as for an arrival.
+/// **charged failure**, its spell points spent as for an effect, but [`Self::NoBoat`] (free:
+/// MCL-Q216), told as the game's `CastFailed` after its `SpellCast`. Nothing else changed but
+/// the target's reveal under `ADV-QUIRK-52` off (Scuttle Boat's) or `ADV-QUIRK-51` off (the
+/// door's: that tile alone), and for the door its movement points and its cast of the day, spent
+/// as for an arrival.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CastFailure {
     /// The chance draw, one of 1 to 100 from the caster's player's stream, came above the
@@ -153,7 +155,9 @@ pub enum CastFailure {
     /// Summon Boat, 338 for Scuttle Boat): drawn at a chance of 100 too.
     Chance,
     /// Summon Boat found no boat to bring and made none (ADV-SPL-003; GENRLTXT 336): at None or
-    /// Basic, or with `[params.spells]`' `boats_most` boats in use.
+    /// Basic, or with `[params.spells]`' `boats_most` boats in use. After the chance draw and
+    /// free: the game spends no spell points (MCL-Q216; `summon_boat_cast` 0x41C8A0 returns at
+    /// 0x41CD24 with no `hero_spend_mana`).
     NoBoat,
     /// The target, once revealed, held nothing the spell acts on (ADV-SPL-004: Scuttle Boat's
     /// hidden target without an empty boat under `ADV-QUIRK-52` off, increment 15's design note

@@ -918,7 +918,7 @@ id       = "CPU-TRD-004"
 title    = "The trades"
 context  = "computer"
 status   = "implemented"
-summary  = "ai_market_trades on the balance after the affordable count: for each resource s with a surplus, for each t short while s's surplus lasts, so many of s for t; t's balance held at most 0. The original writes its treasury at its own factor (market_trade_factor: never better than the human's lot) in no window; until the town lane builds it as the user's faithful quirk (AI-Q47, survey section 5.3 row 10) the policy plans as a human: the engine's lot of s for t at the trader's count (TWN-MKT-001, the same Marketplaces), G of s for T of t, the lots the shortage needs (its balance over T, rounded up) and those the surplus pays (its balance over G, truncated), the fewer; none is no trade."
+summary  = "ai_market_trades on the balance after the affordable count: for each resource s with a surplus, for each t short while s's surplus lasts, so many of s for t; t's balance held at most 0. The original writes its treasury at its own factor (market_trade_factor: never better than the human's lot) in no window; the policy trades through the town's window (AI-Q47, survey section 5.3 row 10) at the window's trader's lot of s for t at the trader's count (TWN-MKT-001, the same Marketplaces; since E09 T89b2 the original computer's own, MarketParams::computer_lot, for a player not human while AI-QUIRK-1's flag is on, TWN-MKT-006, TWN-QUIRK-38; else the human's), G of s for T of t, the lots the shortage needs (its balance over T, rounded up) and those the surplus pays (its balance over G, truncated; the computer's for a lot of one s for n trunc(trunc(surplus / f) x f) with f = fl64(1 / n), one short where T-47 bites), the fewer; none is no trade; t gains the lots' gain (Trader::gain: lots x T, the computer's sale for gold one short where T-47 bites)."
 numeric  = "integer"
 
   [[rule.source]]
@@ -928,7 +928,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "design"
-  ref        = "ADR-0030's consequences: the policy plans as a human until the owning lane builds the rule (survey section 5.3 row 10; AI-Q47: a faithful quirk, the town lane's)"
+  ref        = "ADR-0030's consequences: the policy plans as a human until the owning lane builds the rule (survey section 5.3 row 10; AI-Q47: a faithful quirk, the town lane's); built by the town lane at E09 T89b2 (the town epic's design note section 165, TWN-MKT-006): the policy switched in the same pull request (POLICY_VERSION 27)"
   confidence = "high"
 
 [[rule]]
@@ -1303,7 +1303,7 @@ id       = "CPU-TWN-023"
 title    = "The computer's purchases from the Artifact Merchants' stock"
 context  = "computer"
 status   = "implemented"
-summary  = "ai_buy_stock_artifacts 0x524400 with the merchants' stock and the owner's Marketplaces (at most 10): with a full backpack (64), nothing and no arrangement; else of the stock's entries whose price the treasury holds, the one of greatest net above 0 (its value to the player, CPU-ART-011, less its price at its resource's weight, truncated), the first on ties, is bought, its entry emptied, and again until none is left (then the hero's artifacts arranged, CPU-ART-013) or the backpack is full (no arrangement). A price is the artifact's in gold, then, for each other resource in order whose price the player holds, that one when its weighed cost is not above the cheapest so far (the later on ties). The original's price is its own (ai_artifact_market_price 0x524550: the same or one unit less than the human's, survey section 5.3 row 7, the town lane's to decide): until that lane builds it the policy plans and buys as a human, at the human's prices (MarketParams::artifact_price, ADV-MKT-002, at the trader's count, TWN-MKT-001), in the market window of the town (TownCommand::Market, MarketAnswer::Buy, then Leave). A bought part that completes a combination is not assembled (AI-STUB-37)."
+summary  = "ai_buy_stock_artifacts 0x524400 with the merchants' stock and the owner's Marketplaces (at most 10): with a full backpack (64), nothing and no arrangement; else of the stock's entries whose price the treasury holds, the one of greatest net above 0 (its value to the player, CPU-ART-011, less its price at its resource's weight, truncated), the first on ties, is bought, its entry emptied, and again until none is left (then the hero's artifacts arranged, CPU-ART-013) or the backpack is full (no arrangement). A price is the artifact's in gold, then, for each other resource in order whose price the player holds, that one when its weighed cost is not above the cheapest so far (the later on ties). The original's price is its own (ai_artifact_market_price 0x524550: the same or one unit less than the human's, survey section 5.3 row 7): the policy plans and buys at the town window's trader's prices (MarketParams::trader_artifact_price at the trader's count, TWN-MKT-001; since E09 T89b2 the original computer's own, MarketParams::computer_artifact_price, for a player not human while AI-QUIRK-1's flag is on, TWN-MKT-006, TWN-QUIRK-38; else the human's, ADV-MKT-002), in the market window of the town (TownCommand::Market, MarketAnswer::Buy, then Leave). A bought part that completes a combination is not assembled (AI-STUB-37)."
 numeric  = "integer"
 
   [[rule.source]]
@@ -1313,7 +1313,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "design"
-  ref        = "ADR-0030's consequences: the policy plans as a human until the owning lane builds the rule (survey section 5.3 row 7)"
+  ref        = "ADR-0030's consequences: the policy plans as a human until the owning lane builds the rule (survey section 5.3 row 7); built by the town lane at E09 T89b2 (the town epic's design note section 165, TWN-MKT-006; POLICY_VERSION 27)"
   confidence = "high"
 
 [[rule]]

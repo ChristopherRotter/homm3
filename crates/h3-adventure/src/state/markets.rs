@@ -27,7 +27,7 @@ use super::pool::ArtifactPool;
 use super::{AdventureState, HeroOnMap, Resolved};
 use crate::army::{ArmyRef, ArmySlot};
 use crate::command::{MarketError, MarketPlace, MarketVisit};
-use crate::market::Lot;
+use crate::market::{Lot, Trader};
 use crate::movement::details_of;
 use crate::ruleset::{AdventureRuleset, Market, MarketScreen, ObjectKind};
 
@@ -278,6 +278,8 @@ pub(super) fn stock_draw(
 /// and its hero allow, the trader's count: `h3_game`'s `town/market.rs`), as the town's hire
 /// dialog's stock is. The stock is its place's: a Black Market's own with its sold entries, the
 /// Artifact Merchants' at a town (TWN-MKT-004). Resolved at each answer and view, never kept.
+/// Since E09 T89b2 (TWN-MKT-006; the town epic's design note §165) the [`Trader`] whose lots,
+/// gains and prices it gives: a map market's the human's, a town's the game's to pick.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MarketWindow<'p> {
     /// The visit: the window's hero and its place.
@@ -286,6 +288,10 @@ pub struct MarketWindow<'p> {
     pub screens: &'p [MarketScreen],
     /// The Marketplaces it trades as (the rates' row): a map market's kind's, a town's trader's.
     pub count: u8,
+    /// Who trades (E09 T89b2): the trades' lots and gains and the stock's prices are its
+    /// (`MarketParams::trader_lot`, `Trader::gain`, `MarketParams::trader_artifact_price`); the
+    /// sales are the human's for both.
+    pub trader: Trader,
 }
 
 impl MarketWindow<'_> {
@@ -308,7 +314,9 @@ impl MarketWindow<'_> {
 
 impl AdventureState {
     /// The window of `visit` to a market on the map (ADV-MKT-001; E08 T133a2, since E09 T58a1 a
-    /// window of its own): its kind's screens and count, its hero on the map. Refused with
+    /// window of its own): its kind's screens and count, its hero on the map, the human's
+    /// [`Trader`] for every player (E09 T89b2: the original computer's Black Market price and a
+    /// Trading Post's lot are the adventure lane's call, the town epic's design note §165). Refused with
     /// [`MarketError::Visit`] for a hero that is not on the map, an object that is not a market,
     /// and a town's place (the game resolves a town's window).
     pub fn market_window<'p>(
@@ -332,6 +340,7 @@ impl AdventureState {
             visit: *visit,
             screens: &market.screens,
             count: market.count,
+            trader: Trader::Human,
         })
     }
 
@@ -374,11 +383,12 @@ impl AdventureState {
     /// The lot of a trade of `give` for `take` in `window` (ADV-MKT-003; E08 T133b, increment
     /// 14's design note §13; survey `E08-trades.md` §5, the original's `market_resources_proc`
     /// 0x5ECFE0): the market parameters' at the window's count (`MarketParams::resource_lot`,
-    /// ADV-MKT-002; a town's the trader's, TWN-MKT-003). Refused, in this order: a window without
+    /// ADV-MKT-002; a town's the trader's, TWN-MKT-003), since E09 T89b2 its [`Trader`]'s
+    /// (`MarketParams::computer_lot` for the computer, TWN-MKT-006). Refused, in this order: a window without
     /// trades ([`MarketError::Screen`]), a resource for itself ([`MarketError::SameResource`]), a
     /// resource the parameters do not value ([`MarketError::NoPrice`]). The lots the treasury can
     /// give are the game's.
-    // rule: ADV-MKT-003, TWN-MKT-003
+    // rule: ADV-MKT-003, TWN-MKT-003, TWN-MKT-006
     pub fn trade_lot(
         &self,
         part: &AdventureRuleset,
@@ -391,7 +401,7 @@ impl AdventureState {
         }
         part.params()
             .market()
-            .and_then(|rates| rates.resource_lot(window.count, give, take))
+            .and_then(|rates| rates.trader_lot(window.trader, window.count, give, take))
             .ok_or(MarketError::NoPrice)
     }
 
@@ -402,24 +412,24 @@ impl AdventureState {
     /// of the stock with its price per resource (none once bought or emptied), each only for a
     /// screen the window shows (the sales none without a hero). Since E09 T58b (TWN-MKT-005) each
     /// place of the window's hero that sells, with its price per resource
-    /// ([`MarketOffers::artifacts`]; none without a hero).
-    // rule: ADV-MKT-008, ADV-MKT-002, TWN-MKT-005
+    /// ([`MarketOffers::artifacts`]; none without a hero). Since E09 T89b2 the trades' lots and
+    /// the stock's prices are the window's [`Trader`]'s (TWN-MKT-006).
+    // rule: ADV-MKT-008, ADV-MKT-002, TWN-MKT-005, TWN-MKT-006
     pub fn market_offers(
         &self,
         (core, part, heroes): Rules<'_>,
         window: &MarketWindow<'_>,
     ) -> MarketOffers {
         let rates = part.params().market();
-        let count = window.count;
+        let (count, trader) = (window.count, window.trader);
         let resources = || (0..core.resources().len()).filter_map(ResourceId::from_index);
         let cost = |of: &[(ResourceId, u32)]| rates.map_or(0, |r| cost_in(of, r.cost()));
-        let trades = resources()
+        // E09 T89b2: the count's row of the trader's table, once (`MarketParams::trader_lots`).
+        let trades = rates
             .filter(|_| window.shows(MarketScreen::Trade))
-            .flat_map(|give| resources().map(move |take| (give, take)))
-            .filter_map(|(give, take)| {
-                let lot = rates.and_then(|r| r.resource_lot(count, give, take))?;
-                Some(TradeOffer { give, take, lot })
-            })
+            .into_iter()
+            .flat_map(|r| r.trader_lots(trader, count))
+            .map(|(give, take, lot)| TradeOffer { give, take, lot })
             .collect();
         let army = self
             .window_hero(window)
@@ -454,7 +464,8 @@ impl AdventureState {
                 let prices = resources()
                     .filter(|_| artifact.is_some())
                     .filter_map(|pay| {
-                        let price = rates.and_then(|r| r.artifact_price(count, value, pay))?;
+                        let price = rates
+                            .and_then(|r| r.trader_artifact_price(trader, count, value, pay))?;
                         Some((pay, price))
                     })
                     .collect();
@@ -625,7 +636,9 @@ impl AdventureState {
     /// TWN-MKT-004), the artifact valued at its cost in the market parameters' cost resource
     /// (`MarketParams::cost`, the original's gold; E08 T133b, ADV-Q60 (a)). The price is the
     /// market parameters' at the window's count (`MarketParams::artifact_price`, ADV-MKT-002; a
-    /// town's the trader's, at least 1, so never free: `TWN-QUIRK-17`). Refused, in this order: a
+    /// town's the trader's, at least 1, so never free: `TWN-QUIRK-17`), since E09 T89b2 its
+    /// [`Trader`]'s (`MarketParams::computer_artifact_price` for the computer, never 0:
+    /// TWN-MKT-006, T-48). Refused, in this order: a
     /// window without the purchase ([`MarketError::Screen`]), an entry past the stock, bought or
     /// empty ([`MarketError::Entry`]), no price ([`MarketError::NoPrice`]: an artifact of no cost,
     /// a price that rounds to 0, a resource the market does not value), a window without a hero
@@ -635,7 +648,7 @@ impl AdventureState {
     /// The original pays and empties the entry whatever its `hero_give_artifact` did, so a hero
     /// without room lost the price and the artifact (A-46, `ADV-QUIRK-48`): fixed (E08 decision
     /// 366), refused before paying.
-    // rule: ADV-MKT-007, TWN-MKT-004
+    // rule: ADV-MKT-007, TWN-MKT-004, TWN-MKT-006
     pub fn check_buy(
         &self,
         (core, part, heroes): Rules<'_>,
@@ -657,7 +670,7 @@ impl AdventureState {
                     .artifacts()
                     .get(artifact.index())
                     .map_or(0, |ty| cost_in(&ty.cost, rates.cost()));
-                rates.artifact_price(window.count, cost, pay)
+                rates.trader_artifact_price(window.trader, window.count, cost, pay)
             })
             .ok_or(MarketError::NoPrice)?;
         let hero = window.visit.hero.ok_or(MarketError::Visit)?;

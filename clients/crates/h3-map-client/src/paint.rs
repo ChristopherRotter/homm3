@@ -470,8 +470,10 @@ pub fn for_sequence<'a>(
         town: Some(town),
         experience,
         level_ups,
-        // The spells cast on the map (E24 M4 T2d3): the recording's.
+        // The spells cast on the map (E24 M4 T2d3): the recording's; since E24 M6 T5d1 their
+        // boxes.
         casts: painter.live.casts.clone(),
+        cast_boxes: painter.cast_boxes()?,
         // The boats and the water (E24 M4 T2d2): the live part's, the map's.
         boats: Boats::of(&painter.live),
         water: water(&painter.art),
@@ -1161,6 +1163,7 @@ fn played_start<'a>(
         experience: None,
         level_ups: Vec::new(),
         casts: Vec::new(),
+        cast_boxes: Vec::new(),
         boats: Boats::of(&painter.live),
         water: water(&painter.art),
         moves: Some(played.moves.clone()),
@@ -1255,6 +1258,7 @@ pub fn for_situation<'a>(
         experience: None,
         level_ups: Vec::new(),
         casts: Vec::new(),
+        cast_boxes: Vec::new(),
         boats: Boats::of(&painter.live),
         water: water(&painter.art),
         moves: None,
@@ -2685,6 +2689,23 @@ impl<'a> Painter<'a> {
             &pictures,
             (self.live.viewer, assets.bugs),
         )))
+    }
+
+    /// The live part's casts' boxes (E24 M6 T5d1, design-m6 §6.23): each `told` record's text
+    /// (`casts::CastBox::text`, the selected hero's name in 334 and 337) in an OK box with no
+    /// picture, framed in the viewer's colours; none for a cast that told none or another record.
+    fn cast_boxes(&mut self) -> Result<Vec<Option<Arc<MessageBox>>>, String> {
+        let hero = self.hero_name();
+        let casts = self.live.casts.clone();
+        casts
+            .iter()
+            .map(|cast| {
+                cast.told
+                    .and_then(h3_map_view::casts::CastBox::of_record)
+                    .map(|shown| self.plain(&shown.text(&self.assets.tables.texts, &hero)))
+                    .transpose()
+            })
+            .collect()
     }
 
     /// The selected hero's name (E24 M4 T2a2 part B: an event's texts' `%s`): the status

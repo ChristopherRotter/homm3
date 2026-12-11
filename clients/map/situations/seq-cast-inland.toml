@@ -1,0 +1,12 @@
+# Summon Boat inland (E24 M6 T5d1; clients/map/sequences.toml `cast-boat-inland`; design-m6
+# §6.23): grass all round, Red's hero knowing Summon Boat alone: no free water among its eight
+# neighbours, GENRLTXT 335, free.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [9, 12], class = 6, spells = [0] },
+    { at = [32, 32], owner = 1 },
+]
+towns = [{ at = [12, 26], faction = 0, owner = 0, buildings = "fort" }]
+view = [0, 4, 0]
+hidden = [[20, 20, 35, 35]]

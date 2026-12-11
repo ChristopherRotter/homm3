@@ -28,7 +28,7 @@ use super::rewards::{
 use super::*;
 use crate::army::{ArmyRef, ArmySlot};
 use crate::command::{MarketError, MarketPlace, MarketVisit, ServiceVisit};
-use crate::market::Lot;
+use crate::market::{Lot, Trader};
 use crate::ruleset::{Market, MarketScreen, ObjectKindDef, ObjectTypeDef, Visit};
 use crate::setup::Holds;
 use crate::state::Resolved;
@@ -128,6 +128,7 @@ fn window<'r>(rules: &'r Rules, k: &str, index: usize) -> MarketWindow<'r> {
         visit: visit(rules, k, index),
         screens: &market.screens,
         count: market.count,
+        trader: Trader::Human,
     }
 }
 
@@ -575,6 +576,7 @@ fn a_towns_window_trades_at_its_count_and_sells_the_merchants_stock() {
             MarketScreen::Sell,
         ],
         count: 2,
+        trader: Trader::Human,
     };
     assert_eq!(
         state.trade_lot(&rules.1, &town, (WOOD, GOLD)),
@@ -617,6 +619,64 @@ fn a_towns_window_trades_at_its_count_and_sells_the_merchants_stock() {
     let before = state.merchants_stock().to_vec();
     state.empty_merchants_entry(5);
     assert_eq!(state.merchants_stock(), before);
+}
+
+// covers: TWN-MKT-006
+#[test]
+fn a_computer_s_window_trades_and_buys_at_its_own_lot_and_price() {
+    // E09 T89b2 (the town epic's design note §165): the window's trader picks the trades' lots
+    // and the stock's prices, in the view and in the checks; the sale stays the human's.
+    let rules = rules();
+    let (rules2, heroes) = ((&rules.0, &rules.1), store(hero()));
+    let rules3 = (&rules.0, &rules.1, &heroes[..]);
+    let rates = rules.1.params().market().unwrap();
+    let mut state = at_market(&rules, "t:trading_post", vec![stack(0, PEASANT, 4)]);
+    let classes = [ArtifactClass::Treasure, ArtifactClass::Treasure];
+    state.draw_merchants(&rules.0, &classes, &mut stream());
+    let screens = [MarketScreen::Trade, MarketScreen::Buy, MarketScreen::Sell];
+    let human = MarketWindow {
+        visit: MarketVisit {
+            hero: Some(HERO),
+            place: MarketPlace::Town(TownId::new(0)),
+        },
+        screens: &screens,
+        count: 1,
+        trader: Trader::Human,
+    };
+    let computer = MarketWindow {
+        trader: Trader::Computer,
+        ..human
+    };
+    for (give, take) in [(WOOD, GOLD), (GOLD, WOOD)] {
+        assert_eq!(
+            state.trade_lot(&rules.1, &computer, (give, take)),
+            Ok(rates.computer_lot(1, give, take).unwrap())
+        );
+    }
+    let (mine, theirs) = (
+        state.market_offers(rules3, &computer),
+        state.market_offers(rules3, &human),
+    );
+    assert!(
+        mine.trades
+            .iter()
+            .all(|t| { Some(t.lot) == rates.computer_lot(1, t.give, t.take) })
+    );
+    assert_eq!(mine.trades.len(), theirs.trades.len());
+    assert_eq!(mine.sales, theirs.sales);
+    // At one Marketplace every gold price is 5 × cost − 1, the human's 5 × cost.
+    let at = theirs.stock.iter().position(|e| !e.prices.is_empty());
+    let at = at.expect("a priced entry");
+    let entry = u8::try_from(at).unwrap();
+    let (gold, price) = theirs.stock[at].prices[0];
+    assert_eq!(mine.stock[at].prices.first(), Some(&(gold, price - 1)));
+    let bought = state.check_buy(rules3, &computer, (entry, GOLD)).unwrap();
+    assert_eq!(bought.price(), (GOLD, price - 1));
+    let sale = state.check_sale(rules2, &computer, (0, GOLD, 1)).unwrap();
+    assert_eq!(
+        sale,
+        state.check_sale(rules2, &human, (0, GOLD, 1)).unwrap()
+    );
 }
 
 /// The catapult's handle in [`sale_rules`]' core: the artifact its machine slot takes (not
@@ -678,6 +738,7 @@ fn a_towns_window_buys_its_heros_artifact_at_the_place_it_names() {
             MarketScreen::SellArtifact,
         ],
         count: 1,
+        trader: Trader::Human,
     };
     let sell = |place, take| state.check_artifact_sale(rules3, &town, (place, take));
     let worn = |at| ArtifactPlace::Worn(Position(at));
