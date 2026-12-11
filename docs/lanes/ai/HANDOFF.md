@@ -18,8 +18,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** `ai/e31-t6b` (T6b, PR to be opened at the session's end); watch it
-  until it merges. #1634 (T6a) merged 2026-12-10.
+- **Open pull requests:** #1639 `ai/e31-t6b` (T6b); watch it until it merges. #1634 (T6a) merged 2026-12-10.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v29 (E09 T79b, `cross-lane`), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 26 (E31 T6b: the visit-once building's value, the
@@ -58,8 +57,8 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   split). AI-STUB-19 lifted (`towns::once_worth`, CPU-TWN-004: by the building's role, behind the
   hero's mark), AI-STUB-34 lifted (the visit's `Upgrades` and `Bonus` stages, CPU-TWN-027, -028;
   §5.5 #31's fixed side the University's gold test on what its cost leaves). `POLICY_VERSION` 26,
-  memory v20. `computer-turns-towns-36` +0.39 % against `master` (the games). The sweep and the
-  verify in `E31-log.md` T6b.
+  memory v20. `computer-turns-towns-36` +0.39 % against `master` (the games). Sweep (both
+  profiles, Normal and Impossible, 640 games to day 28): no problem. PR #1639.
 
 ### 2026-12-10 — E31 T6a: increment 6 refined; the siege's merged visitor, the town exchange
 
