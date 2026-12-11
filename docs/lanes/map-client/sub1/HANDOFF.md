@@ -55,7 +55,7 @@ lane HANDOFF's (three sessions).
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a, T4 at T4b4).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T5d2a's @PR@ (`map-client/e24-m6-t5d2a`): watch it until it
+- **Open pull requests:** T5d2a's #1647 (`map-client/e24-m6-t5d2a`): watch it until it
   merges. T5d1's #1641 merged 2026-12-11.
 
 ## Recent sessions
