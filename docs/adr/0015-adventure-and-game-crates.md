@@ -146,22 +146,30 @@ input that must not build a state no sequence of commands could build (`docs/06-
      maps and the generated maps import (the `--with-original-data` census, checked). Map import
      v35 (the Sign typed), v36 (the Sanctuary typed), v37 (the rule).
    - *The quests, from E12's increment 2* (ADV-QST-009, -010, -012, -013; increment 2's design
-     note `E12-design.md` §24, §28). Classes 83 (the Seer's Hut) and 215 (the Quest Guard) are
-     typed at subclass 0 and leave the listed blockers (15, 27 and 37 stay, `ADV-STUB-24`). Their
+     note `E12-design.md` §24, §28). Classes 83 (the Seer's Hut, subclasses 0 to 2: its three
+     looks) and 215 (the Quest Guard, subclass 0) are typed and leave the listed blockers (15, 27
+     and 37 stay, `ADV-STUB-24`). Their
      bodies become the object's contents (`Holds::Quest`, ADR-0016 point 1): RoE's hut an
      artifact byte as an artifacts mission without deadline or texts, AB's and SoD's the type
      byte and its body; a Seer's reward read by its kind with or without a quest, and dropped
-     without one. A hero mission names a placed hero by its index among the setup's heroes, a
-     monster mission a wandering monster by its object index (as E10's conditions); the game
-     keeps the hero's type and the monster's object at the build (ADR-0017). Each artifact an
-     artifacts mission names joins the map's banned artifacts (the original bans them at the
-     load, every version); a reward's does not. **Refused** (`ImportError::Quest`, the host's,
-     before any player): a list with a duplicate, a value past the original's signed reads, the
-     Spell Scroll or a war machine in an artifacts mission, a content not the ruleset's, a player
-     past the map's players. An identifier that names no placed hero or wandering monster is
-     kept, as the original keeps it: a quest nothing meets (E12 decision 47). The
-     generated maps' Seers (`h3_map::generated`) are written and read back by the same import.
-     Map import v38.
+     without one. A hero mission names a placed hero by its index among the setup's heroes, or
+     since E12 T19 a prisoner (`GameSetup::prisoner_hero`, E12 decision 56: the original stores
+     every hero body's identifier, a prisoner's too), a monster mission a wandering monster by its
+     object index (as E10's conditions); the game keeps the hero's type and the monster's object
+     at the build (ADR-0017). Each artifact an artifacts mission names joins the map's banned
+     artifacts after the map's own set, each once (the original bans them at the load, every
+     version); a reward's does not. **Refused** (`ImportError::Quest`, the host's, before any
+     player): a list with a duplicate, a value past the original's signed reads, the Spell Scroll
+     or a war machine in an artifacts mission, a content not the ruleset's (a creature ability as
+     a spell included), a player past the map's players; and, the agent's calls at T19, an amount
+     that gives nothing (0) and an identifier two heroes or two monsters share (the original's
+     searches pick one by an order the engine does not keep). An identifier that names no placed
+     hero, prisoner or wandering monster is kept, as the original keeps it: a quest nothing meets
+     (E12 decision 47). The original's two loader faults are not reproduced: a map of any number
+     of huts loads (`ADV-QUIRK-79`: no Seer's name is drawn), and a creatures mission's counts are
+     read pair by pair (`ADV-QUIRK-80`). The generated maps' Seers (`h3_map::generated`) are
+     written and read back by the same import (ADV-QST-013; the rmg lane's census at T19). Map
+     import v39 (v38 went to E09 T87 meanwhile).
    - *Validate* (logic): `h3-game` builds the state from the setup, checks its own part
      (players, schedule) and hands each context its setup type (`h3_adventure::AdventureSetup`),
      which the context validates as `h3-battle` validates `BattleSetup`. A setup must satisfy
@@ -294,3 +302,7 @@ Point 3 carried out (BACKLOG R01; detail in `docs/epics/R01-content-split.md`):
   E09 increment 9: an RoE colour with no bit and a Conflux main town has Conflux alone (map import
   v38), TD-49 recorded, the town tables by edition; the Consequences and Alternatives. Drafted in
   E09 T86 (design note `E09-design.md` §163, §169), accepted at `TWN-Q52`.
+- 2026-12-11 (E12 T20 `shared/`; E12 decisions 47, 55, 56): point 4's quests as built by E12
+  T19 (the audit of increment 2): the hut's subclasses 0 to 2, a prisoner as a hero mission's
+  target, the agent's two refusals (an amount of 0, a shared identifier), `ADV-QUIRK-79` and
+  `-80` not reproduced, the generated Seers, map import v39.
