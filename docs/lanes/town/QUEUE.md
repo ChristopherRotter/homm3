@@ -32,12 +32,30 @@ the appends, the proof and the docs; SoD's bytes equal throughout.
   a visited Cover's test beside the day's (the Lookout Tower's 20 through the game, the reveal's
   lost hero, objects and map garrison). TWN-COV-001's summary notes it; the day's tests unchanged.
 
+- 2026-12-14 (the ai lane, E31 T6c2b, `ai/e31-t6c2b`, the ai lane's paths only, AI-Q80; **yours to
+  decide, as the Castle Gate's at E09 T89b1**): the original computer's Town Portal is not the
+  human's cast the engine has (TWN-TPT-001 to -003). Its walk (`ai_hero_walk` 0x42FEE0 at 0x4304DD,
+  re-read at T6c2b) calls `hero_relocate` 0x41D930 itself, spends spell 9's mana on the hero's tile
+  and takes 300 points (200 at Expert) at least 0: (1) no points minimum (the engine refuses below
+  300 or 200); (2) no ground test (Cursed Ground and an anti-magic garrison refuse the engine's);
+  (3) below Advanced the search's town, the hero owner's nearest on the hero's level
+  (`pathfinder_town_portal` 0x56B18F..0x56B23E; the engine: the team's nearest, the level ignored);
+  (4) no arrival: no guild learning, no goal 10 test (both are `hero_relocate_spell` 0x41D360's,
+  0x41D867, 0x41D905). Survey `E31-computer-player.md` §3.6 rules row 9 (§1.10). Meanwhile the
+  computer casts the engine's spell (CPU-WLK-014): its answer leaves out the jumps the cast always
+  refuses or sends elsewhere (the ground; below Advanced a nearest town not the search's), a walk
+  short of points waits a day, its heroes learn at the arrival (`AI-STUB-43`, epic E09). If you
+  copy the computer's form (as TWN-CGT-002, under AI-QUIRK-1's flag for a non-human actor's own
+  hero), lift `AI-STUB-43` in the ai lane's `plan/portal.rs` and `walk/portal.rs` (`cross-lane`)
+  or tell the ai lane's inbox; if not, tell it to close the stub with the fixed sides standing.
+
 - 2026-12-14 (`map-client-sub2`, E24 M7 T6c4; MCL-Q311 (a), the user; **for you to build, with the
   server lane**): the game's first day's start events are kept by the build's `StartSink`
   (`h3-game` `state.rs`) as `TownEventFired` alone (`town_events_at_start`), and the map's timed
   events of day 1 as `events_today`, so a client cannot show their boxes (the change made, the
   buildings, the creatures). Asked: keep day 1's start events whole for the session's `opening`
   (the server lane's inbox has the wire's side). `MCL-STUB-8` (the map client's) waits on it.
+
 - 2026-12-10 (the ai lane, E31 T5h, `ai/e31-t5h`, `cross-lane` with the user's consent, AI-Q74;
   **informational**): each record's `[town.puzzle]` now carries `covers`, the view's tiles each
   piece's picture covers by the tile's centre pixel (`puzzle_mask_piece` 0x52C8B0), harvested from

@@ -77,7 +77,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `None` let the compiler drop the search's team test before the ask: that test now costs about
   47 M Ir on `computer-turns-towns-36` (+0.2 %), on any map. A gate's marks live in the cells only:
   the pop clears them before the expansion, so the walk reads them off the path's nodes. Town
-  Portal's answer (T6c2b) goes into `reach::jumps`' `portal`.
+  Portal's answer (T6c2b, `plan/portal.rs`) is the engine's cast's, the human's, narrowed
+  (`AI-STUB-43`): a change to TWN-TPT-001 or -002 (the ground, the destination below Advanced)
+  must move `portal::refused` and `portal::destination` with it, or the walk zeroes heroes the
+  plan sent there (no refusal, but a hero that waits every day).
 - The walk (E31 T2j, `computer::walk`) issues `MoveHero` over stretches that end only where the
   engine stands a hero (`ADV-MOV-009`; since F4 and E31 T5b every place of the search, a flight's
   up off an object not visited from above too), and a move the engine

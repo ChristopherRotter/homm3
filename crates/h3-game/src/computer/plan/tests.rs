@@ -315,8 +315,10 @@ fn the_danger_map_marks_the_reach_of_the_enemies_the_hero_would_not_beat() {
 }
 
 /// A core with the jumps' spells (`t:summon`, `t:gate` as Fly, `t:walk` as Water Walk, `t:door`
-/// as Dimension Door, all of air), Air Magic (`t:air`, 1 to 3), Angel Wings and the Boots of
-/// Levitation (`t:wings`, `t:boots`, ring positions) and the Magic Plains (air at Expert).
+/// as Dimension Door, since E31 T6c2b `t:portal` as Town Portal, all of air), Air Magic (`t:air`,
+/// 1 to 3), Angel Wings and the Boots of Levitation (`t:wings`, `t:boots`, ring positions), the
+/// Magic Plains (air at Expert) and since T6c2b Cursed Ground (`t:cursed_ground`, spells to level
+/// 1).
 pub(in crate::computer) fn jump_rules(boats: u16) -> GameRuleset {
     jump_rules_with(boats, [50, 50, 75, 100])
 }
@@ -330,6 +332,7 @@ pub(in crate::computer) fn jump_rules_with(boats: u16, effect: [u16; 4]) -> Game
         ("t:summon", 1, [8, 7, 7, 7]),
         ("t:walk", 2, [12, 9, 9, 9]),
         ("t:door", 5, [25, 25, 25, 20]),
+        ("t:portal", 4, [3, 3, 3, 2]),
     ] {
         pack.spells.push(SpellDef {
             key: key(k),
@@ -372,6 +375,7 @@ pub(in crate::computer) fn jump_rules_with(boats: u16, effect: [u16; 4]) -> Game
         ("t:walk", AdventureSpell::WaterWalk),
         ("t:door", AdventureSpell::DimensionDoor),
         ("t:summon", AdventureSpell::SummonBoat),
+        ("t:portal", AdventureSpell::TownPortal),
     ]
     .map(|(k, effect)| AdventureSpellDef {
         spell: key(k),
@@ -399,20 +403,30 @@ pub(in crate::computer) fn jump_rules_with(boats: u16, effect: [u16; 4]) -> Game
             kind,
         });
     }
-    adventure.object_types.push(ObjectTypeDef {
-        key: key("t:plains_ground"),
-        name: "Ground".into(),
-        visit: Visit::Enter,
-        from_above: true,
-        kind_mark: false,
-        kind: ObjectKindDef::Ground {
-            battlefield: key("t:plains"),
-            no_native: false,
-        },
-    });
+    for (ground, field) in [
+        ("t:plains_ground", "t:plains"),
+        ("t:cursed_ground", "t:cursed"),
+    ] {
+        adventure.object_types.push(ObjectTypeDef {
+            key: key(ground),
+            name: "Ground".into(),
+            visit: Visit::Enter,
+            from_above: true,
+            kind_mark: false,
+            kind: ObjectKindDef::Ground {
+                battlefield: key(field),
+                no_native: false,
+            },
+        });
+    }
     let part = AdventureRuleset::compile(&core, &[adventure]).unwrap();
     let battle = battle_part_with(&core, 7, |pack| {
         let plain = pack.battlefields[0].clone();
+        pack.battlefields.push(h3_content_battle::BattlefieldDef {
+            key: key("t:cursed"),
+            max_spell_level: Some(1),
+            ..plain.clone()
+        });
         pack.battlefields.push(h3_content_battle::BattlefieldDef {
             key: key("t:plains"),
             expert_schools: vec![key("t:air")],
