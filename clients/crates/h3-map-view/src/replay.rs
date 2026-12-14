@@ -251,6 +251,14 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
+    /// The host told the time `left` (ms) at the start of the timer started at `at` (E24 M8 T5c1,
+    /// [`Loop::timer_left`]): known to the loop from 0 on, it runs again from the latest change
+    /// kept before `at`.
+    pub fn timer_left(&mut self, at: u32, left: u32) {
+        self.each(|l| l.timer_left(at, left));
+        self.again_from(at.max(1));
+    }
+
     /// The host's session kept a message at `t` on another player's turn (E24 M8 T5b2c3c,
     /// [`Loop::keep`]): known to the loop from 0 on, it runs again from the latest change kept
     /// before `t`, a box the viewer opened closing there.

@@ -2307,10 +2307,15 @@ impl<'r> GameSession<'r> {
         matches!(self.seats, Seats::Taken(_)) && self.state.human(player) == Some(false)
     }
 
-    /// Each player told its clock if it changed otherwise than by counting down.
+    /// Each player told its clock if it changed otherwise than by counting down; one told no
+    /// snapshot yet none (E24 M8 T5c1: a seat not joined before the start, whose record begins with
+    /// its snapshot, which tells its clock).
     fn tell_clocks(&mut self, out: &mut Vec<GameOutbound>) {
         let live = self.timed();
         for (player, viewer) in players().zip(&mut self.viewers) {
+            if viewer.n == 0 {
+                continue;
+            }
             let clock = self.clock.view(&self.state, player, live);
             viewer.tell_clock(player, (clock, self.clock.at), false, out);
         }

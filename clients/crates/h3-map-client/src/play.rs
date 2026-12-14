@@ -644,6 +644,10 @@ struct Kept {
     /// §6.22: one per play session, every view's and player's, as the original's one global);
     /// none before the first book.
     book: Option<BookMemory>,
+    /// The number of the message that last told the viewer's seat its clock and the session's
+    /// clock when play first read it (E24 M8 T5c1, design-m8 §8.31: a server's time left counts
+    /// down from its receipt).
+    clocked: (u32, u64),
 }
 
 impl Kept {
@@ -848,13 +852,31 @@ where
     }
 
     fn clock(&self) -> Option<(u32, Option<u32>)> {
+        // A server's view that opens waiting (E24 M8 T5c1) times its next turn from that turn's
+        // start, the host's time left told then ([`Self::turn_left`]).
         let left = self
             .hot
             .seat(self.player)
             .and_then(|s| s.clock)
             .and_then(|c| c.turn)
-            .map(|timer| timer.left_ms);
+            .map(|timer| timer.left_ms)
+            .filter(|_| !self.waits);
         self.limit.map(|limit| (limit, left))
+    }
+
+    fn turn_left(&mut self, now: u64) -> Option<u32> {
+        // A server runs the turn's clock on its own (E24 M8 T5c1, design-m8 §8.31): its time left
+        // as told, less what ran since play first read it; the hot seat's session is held until
+        // the view's timer starts, so the view's own is the session's.
+        if !self.hot.online() {
+            return None;
+        }
+        let limit = self.limit?;
+        let timer = self.hot.seat(self.player)?.clock?.turn?;
+        let since = self.kept.clock(now).saturating_sub(self.kept.clocked.1);
+        let since = u32::try_from(since).unwrap_or(u32::MAX);
+        let ran = if timer.running { since } else { 0 };
+        Some(timer.left_ms.saturating_sub(ran).min(limit))
     }
 
     fn warning_sample(&mut self, read: &mut dyn FnMut() -> Option<u32>) -> Option<u32> {
@@ -1405,6 +1427,14 @@ where
             .then(|| self.hot.leave(self.player, Vec::new()))
             .flatten();
         self.hot.elapse(at)?;
+        // The seat's clock told anew (E24 M8 T5c1): when play first read it.
+        let clocked = self
+            .hot
+            .seat(self.player)
+            .map_or(0, hot_seat::Seat::clocked);
+        if clocked != self.kept.clocked.0 {
+            self.kept.clocked = (clocked, at);
+        }
         if !self.shows() && self.hot.turn() == Some(self.player) {
             self.ran_out = self.ran_out.take().or(before);
         }
@@ -1832,8 +1862,17 @@ pub(crate) fn online_viewed(
     let waits = online.turn() != Some(player);
     let told = online.seat(player).map_or(0, hot_seat::Seat::told);
     let humans = humans(online, player);
+    // The game's turns as the lobby listed them (E24 M8 T5c1, design-m8 §8.31): the server's
+    // clock in the view, its warnings, its expiry's box. A level-up's own time and the waits for
+    // another's not shown yet.
+    // stub: MCL-STUB-37 (a level-up's time over the wire in the window: E24 M8 T6)
+    let limit = online.host().turn_ms();
+    // The seat's clock as read before the view (E24 M8 T5c1): its time left counted from now, the
+    // window's clock (the view's setup counts).
+    let clocked = online.seat(player).map_or(0, hot_seat::Seat::clocked);
     let mut kept = Kept {
         settings: dialogs.as_deref().map(Dialogs::settings),
+        clocked: (clocked, window.ticks_ns() / 1_000_000),
         ..Kept::default()
     };
     let mut viewed = Viewed {
@@ -1850,7 +1889,7 @@ pub(crate) fn online_viewed(
         ran_out: None,
         read: false,
         seated: None,
-        limit: None,
+        limit,
         kept: &mut kept,
         waits,
         told,
@@ -2520,6 +2559,9 @@ pub(crate) mod tests {
             humans: Vec::new(),
         };
         assert!(viewed.tick(1_000).unwrap());
+        // The hot seat's session held until the view's timer starts: no host's time left told
+        // (E24 M8 T5c1).
+        assert_eq!(viewed.turn_left(1_000), None);
         assert!(viewed.battle(5_000).is_none());
         let north = WirePos { y: at.y - 1, ..at };
         assert_eq!(viewed.walk(10_000, ours, vec![north]).unwrap(), None);
@@ -2621,6 +2663,61 @@ pub(crate) mod tests {
             told: 0,
             humans: Vec::new(),
         }
+    }
+
+    #[test]
+    fn a_server_s_timed_view_places_its_timer_by_the_host_s_time_left() {
+        // E24 M8 T5c1 (design-m8 §8.31): the game's minute as the lobby listed it, Red's turn's
+        // timer told at its start, counted down from when play first read it.
+        use crate::remote::tests::{rules as host_rules, timed_pair};
+        use crate::window::Session as _;
+        let (mut online, _blue) = timed_pair("timed-view", Some(60_000));
+        let rules = host_rules();
+        let red = PlayerId::new(0);
+        let map = PathBuf::from("game 1");
+        let clocked = online.seat(red).unwrap().clocked();
+        assert!(clocked > 0);
+        let mut kept = Kept {
+            clocked: (clocked, 1_000),
+            ..Kept::default()
+        };
+        let mut viewed = Viewed {
+            shown: online.seat(red).unwrap().turns(),
+            limit: online.host().turn_ms(),
+            hot: &mut online,
+            game: None,
+            dialogs: None,
+            map: &map,
+            rules: &rules,
+            player: red,
+            colour: 0,
+            from: None,
+            left: None,
+            ran_out: None,
+            read: false,
+            seated: None,
+            kept: &mut kept,
+            waits: false,
+            told: 0,
+            humans: Vec::new(),
+        };
+        assert_eq!(viewed.clock(), Some((60_000, Some(60_000))));
+        assert_eq!(viewed.turn_left(1_250), Some(59_750));
+        // A start before play read it: the time told.
+        assert_eq!(viewed.turn_left(500), Some(60_000));
+        // A view that opens waiting times its next turn from that turn's start.
+        viewed.waits = true;
+        assert_eq!(viewed.clock(), Some((60_000, None)));
+        viewed.waits = false;
+        // End Turn: the timer stopped, told anew and read at the next pass.
+        assert_eq!(viewed.end_turn(2_000).unwrap(), Ended::Waits);
+        assert!(viewed.tick(2_100).unwrap());
+        let seat = viewed.hot.seat(red).unwrap();
+        let (n, at) = viewed.kept.clocked;
+        assert_eq!(n, seat.clocked());
+        assert!(n > clocked && at >= 2_000, "{n} {at}");
+        assert_eq!(seat.clock.and_then(|c| c.turn), None);
+        assert_eq!(viewed.turn_left(3_000), None);
     }
 
     #[test]

@@ -191,6 +191,19 @@ fn a_line_from_outside_shows_at_its_millisecond_with_its_sound() {
 }
 
 #[test]
+fn a_line_from_outside_known_from_the_start_shows_as_one_heard() {
+    // E24 M8 T5c1: the window's headless check of its own run knows its lines from the start.
+    let (mut start, ..) = seated("chat-typing");
+    start.chat.heard = alloc::vec![(3, Said::Turn(1))];
+    let mut l = Loop::start(chat_rules(), &start).unwrap();
+    l.run(1, &[]).unwrap();
+    l.run(2, &[]).unwrap();
+    assert!(l.chat.shown().is_empty());
+    l.run(3, &[]).unwrap();
+    assert_eq!(l.chat.shown(), [Said::Turn(1)]);
+}
+
+#[test]
 fn the_replay_gives_a_line_from_outside_again_when_it_runs_again() {
     let (start, ..) = seated("chat-typing");
     let mut replay = crate::replay::Replay::new(chat_rules(), &start, BTreeMap::new()).unwrap();
