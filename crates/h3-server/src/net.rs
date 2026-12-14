@@ -1234,6 +1234,15 @@ fn unbound(message: &ClientMessage) -> Frame {
                 code: GameReject::NotSeated {},
             }));
         }
+        // A chat line (E24 M8 T5b2c4a) has no number: as a game answers a connection without a
+        // seat.
+        ClientMessage::Say { .. } => {
+            return text(codec::encode_text(&ServerMessage::GameRejected {
+                n: 0,
+                seq: 0,
+                code: GameReject::NotSeated {},
+            }));
+        }
         ClientMessage::Command { seq, .. }
         | ClientMessage::Query { seq, .. }
         | ClientMessage::FetchReplay { seq }

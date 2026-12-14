@@ -122,10 +122,14 @@
 //! E24 M6 T5d1 (design-m6 §6.23) the casts without a target's other cases: the ground's refusals'
 //! and Fly's and Summon Boat's boxes (`crate::casts::CastBox`, a failed draw's cost spent at its
 //! close), Fly's and Water Walk's cast or nothing in the click's millisecond; since T5d2a
-//! (design-m6 §6.24) Town Portal's four refusals below Advanced, boxes too. *Not built:* the
-//! book's own screens and inputs, the casts with a target, the wait for the spell's sound with
-//! sound on (the original's ends the cast after it), the cast in the window (live: the button does
-//! nothing; play's book since E24 M6 T5c2).
+//! (design-m6 §6.24) Town Portal's four refusals below Advanced, boxes too; since T5d2b1
+//! (design-m6 §6.25) its landing on the nearest town (`hero_relocate` 0x41D930: the hero on the
+//! entrance, still lifted, the view's corner moved and the tiles revealed in the click's
+//! millisecond, the view's rectangle dissolved in, the minimap and the cost at the dissolve's end).
+//! *Not built:* the book's own screens and inputs, the casts with a target (from Advanced Town
+//! Portal's town list), the wait for the spell's sound with sound on (the original's ends the cast
+//! after it), the cast in the window (live: the button does nothing; play's book since E24 M6
+//! T5c2).
 
 use alloc::boxed::Box;
 use alloc::collections::{BTreeMap, VecDeque};
@@ -143,7 +147,7 @@ use h3_ui::message::{self as boxes, Key, MessageBox, Open, Outcome};
 use h3_ui::ui::Item;
 
 use crate::asks::{Fade, Reveal};
-use crate::casts::{CastBox, FLY, SUMMON_BOAT, WATER_WALK};
+use crate::casts::{CastBox, FLY, SUMMON_BOAT, TOWN_PORTAL, WATER_WALK};
 use crate::clock::{Chat, ChatLine, ClockArt, Warning};
 use crate::finds::{FindArt, Gain, HeroShown, Lists, pickup};
 use crate::hover::{self, Hint, Hover, PanelItems, Selection};
@@ -2747,6 +2751,9 @@ enum Then {
     Summoned(Box<Cast>, Summoned),
     /// Its arrival: the cost spent, the cast's end.
     Cast(Box<Cast>),
+    /// Town Portal's landing dissolved in (E24 M6 T5d2b1, design-m6 §6.25): the minimap, the
+    /// mouse-over, the cost spent, the cast's end.
+    Relocated(Box<Cast>),
     /// A computer's pickup (E24 M4 T4c): its turn going on.
     Ai,
     /// A computer's hero's landing (E24 M4 T4c2): its turn going on.
@@ -7155,6 +7162,7 @@ impl Loop {
                 self.arrive(t, cast, boat, Some(back), queued);
             }
             Then::Cast(cast) => self.cast_end(t, &cast, queued)?,
+            Then::Relocated(cast) => self.relocated(t, &cast, queued)?,
         }
         Ok(())
     }
@@ -7904,7 +7912,8 @@ impl Loop {
     /// design-m6 §6.23, *provisional*: the recording's facts, the engine's from T5f): a box
     /// shown ([`Loop::cast_told`]: the ground's refusals, Fly's and Summon Boat's, since T5d2a
     /// Town Portal's, design-m6 §6.24), else Summon Boat's boat ([`Loop::summon`]), Fly's and
-    /// Water Walk's level ([`Loop::cast_level`]).
+    /// Water Walk's level ([`Loop::cast_level`]), since T5d2b1 Town Portal's landing below
+    /// Advanced ([`Loop::relocate`], design-m6 §6.25).
     fn cast(&mut self, t: u32, cast: Cast) -> Result<(), Unplayable> {
         if let Some(record) = cast.told {
             return self.cast_told(t, cast, record);
@@ -7912,6 +7921,7 @@ impl Loop {
         match cast.spell {
             SUMMON_BOAT => self.summon(t, cast),
             FLY | WATER_WALK => self.cast_level(t, &cast),
+            TOWN_PORTAL => self.relocate(t, cast),
             _ => Err(Unplayable::Spell(cast.spell)),
         }
     }
@@ -8128,6 +8138,97 @@ impl Loop {
         self.spend_mana(cast.mana);
         self.choose(t, true);
         self.set_cursor(CURSOR_TYPE, self.rules.arrow);
+        self.resume(t, queued)
+    }
+
+    /// Town Portal below Advanced landing on the nearest town of the team (`hero_relocate_spell`
+    /// 0x41D85E: `hero_relocate` 0x41D930 with the town's entrance and 0, 1, 0; E24 M6 T5d2b1,
+    /// design-m6 §6.25, *provisional*: the destination and the reveal the facts' `to` and
+    /// `revealed`, the engine's from T5f), in the click's millisecond: the hero put back and
+    /// lifted again, the view centred on its old tile and the whole screen shown
+    /// (`hero_select` with 0, 0, 1: [`Loop::lift`]; normally nothing new after the book); the
+    /// spell's sound (the tables'); `path_cancel` (move hero disabled, a shown path cleared, the
+    /// view drawn and shown); the view's corner the entrance less the middle, its level the
+    /// entrance's (never clamped), the hero's tile the entrance, still lifted, the tiles revealed
+    /// explored; then `adventure_full_update` with 0, 0 into the back buffer (the lists, the
+    /// status window built, the minimap, the view at the new corner) and only the view's
+    /// rectangle shown, dissolved in eight steps from the screen as it was (the tables'
+    /// `relocate` and step; the palettes cycling on, the mouse shown, as Summon Boat's). A level
+    /// changed shows the underground's button at once (`underground_button_level`; not recorded):
+    /// the screen around the rectangle the new level's, the rectangle blending from the old
+    /// view ([`Dissolve::from`]). The facts' reach no longer the hero's. Its end at the
+    /// dissolve's ([`Loop::relocated`]). No `to` (a table recorded before T5d2b1) or a boat moved:
+    /// refused ([`Unplayable::Spell`]); from Advanced (the town list, T5e) the cost comes later,
+    /// refused at the end.
+    fn relocate(&mut self, t: u32, cast: Cast) -> Result<(), Unplayable> {
+        let Some(to) = cast.to.filter(|_| cast.boats.is_empty()) else {
+            return Err(Unplayable::Spell(cast.spell));
+        };
+        self.lift(t, true);
+        self.draw(t);
+        if let Some(sound) = &mut self.sound {
+            sound.effect(t, &self.rules.cast.town_portal);
+        }
+        self.path.clear();
+        self.buttons.move_hero = false;
+        self.draw(t);
+        let mut before = Arc::new(self.drawn.clone());
+        let from = (to.z != self.view.z).then(|| {
+            let from = Arc::clone(&before);
+            Arc::make_mut(&mut before).view.z = to.z;
+            from
+        });
+        self.hero = self.hero.map(|h| Hero { at: to, ..h });
+        self.centre();
+        self.explore(&cast.revealed);
+        self.walked = true;
+        self.draw_lists();
+        self.choose(t, true);
+        self.draw_minimap();
+        self.draw(t);
+        let [x, y, w, h] = self.rules.cast.relocate.map(i64::from);
+        self.dissolve_over(
+            t,
+            Dissolving {
+                start: t,
+                before,
+                from,
+                rect: [x, y, x + w, y + h],
+                step_ms: self.rules.cast.dissolve_ms,
+                queued: Vec::new(),
+                gain: Gain::default(),
+                holds: false,
+                then: Then::Relocated(Box::new(cast)),
+            },
+        );
+        Ok(())
+    }
+
+    /// Town Portal's landing's end at its dissolve's (design-m6 §6.25; no wait for the spell's
+    /// sound, as §5.8 left it): the ambient sounds around the view's middle and the terrain's
+    /// music when it differs; the minimap at the new corner drawn and shown; the view's objects'
+    /// step when due; the mouse-over done again where the mouse is (`adventure_mouse_again`
+    /// 0x419570: the adventure cursor, the hint and the cursor of the tile under it). Then the
+    /// spell's tail (0x41D863 on): the movement points memory holds (the recording's: less 300
+    /// below Expert, [`Loop::spend`]), the cost spent (the facts', at their millisecond, else
+    /// refused; the hero list's slot drawn, [`Loop::spend_mana`]), `status_window_choose` with 1,
+    /// 1, 1; then the actions given meanwhile and the loop's turn.
+    fn relocated(&mut self, t: u32, cast: &Cast, queued: Vec<Action>) -> Result<(), Unplayable> {
+        if cast.spent != Some(t) {
+            return Err(Unplayable::Cast(t));
+        }
+        let middle = self.middle();
+        if let (Some(sound), Some(hero)) = (&mut self.sound, self.hero) {
+            sound.select(t, middle, hero.at, true);
+        }
+        self.draw_minimap();
+        self.step_objects(t);
+        self.set_cursor(CURSOR_TYPE, self.rules.arrow);
+        self.column = None;
+        self.moved();
+        self.spend(t);
+        self.spend_mana(cast.mana);
+        self.choose(t, true);
         self.resume(t, queued)
     }
 

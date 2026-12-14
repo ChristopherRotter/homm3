@@ -176,6 +176,13 @@ pub struct Cast {
     /// design-m6 §6.23: a refusal's or a failure's, `crate::casts::CastBox`); none: none (a table
     /// recorded before T5d1 has no `told`).
     pub told: Option<u16>,
+    /// The selected hero's tile at the cost's millisecond (at the end when it was never spent;
+    /// E24 M6 T5d2b1, design-m6 §6.25: Town Portal's landing, the town's entrance); none without
+    /// a hero selected (a table recorded before T5d2b1 has no `to`).
+    pub to: Option<Pos>,
+    /// The tiles the current player explored since the book opened (E24 M6 T5d2b1: the landing's
+    /// `reveal_disk` 0x49D160), by level, row and column; none in a table recorded before.
+    pub revealed: Vec<Pos>,
 }
 
 /// A boat a cast moved or made (E24 M4 T2d3): the tile it left (none: made) and the boat where it
@@ -192,7 +199,9 @@ impl Cast {
     /// A live part's `[[cast]]` table as the harness writes it: `at = <ms>`, `spell = <0 to 69>`,
     /// `spent = <ms, -1 none>`, `mana = <the hero's>` and `boats = [[from x, y, level, to x, y,
     /// level, type, facing], ...]` (from −1, −1, −1 for one made; [`Summoned`]); since E24 M6
-    /// T5d1 `told = <GENRLTXT record, -1 none>` (absent: none); none for anything else.
+    /// T5d1 `told = <GENRLTXT record, -1 none>` (absent: none); since E24 M6 T5d2b1 `to = [x, y,
+    /// level]` (−1, −1, −1 or absent: none) and `revealed = [[x, y, level], ...]` (absent:
+    /// none); none for anything else.
     #[must_use]
     pub fn read(value: &toml::Value) -> Option<Self> {
         let table = value.as_table()?;
@@ -211,6 +220,18 @@ impl Cast {
             .iter()
             .map(Summoned::read)
             .collect::<Option<_>>()?;
+        let to = match table.get("to").map(row) {
+            None | Some(Some([-1, -1, -1])) => None,
+            Some(tile) => Some(tile.and_then(tile_at)?),
+        };
+        let revealed = match table.get("revealed") {
+            None => Vec::new(),
+            Some(tiles) => tiles
+                .as_array()?
+                .iter()
+                .map(|tile| row(tile).and_then(tile_at))
+                .collect::<Option<_>>()?,
+        };
         Some(Self {
             at: u32::try_from(int("at")?).ok()?,
             spell: byte(int("spell")?).filter(|&s| s < 70)?,
@@ -218,6 +239,8 @@ impl Cast {
             mana: i32::try_from(int("mana")?).ok().filter(|&m| m >= 0)?,
             boats,
             told,
+            to,
+            revealed,
         })
     }
 
@@ -1146,6 +1169,14 @@ fn row<const N: usize>(value: &toml::Value) -> Option<[i64; N]> {
 /// A byte of a live part's row.
 fn byte(n: i64) -> Option<u8> {
     u8::try_from(n).ok()
+}
+
+/// A tile of a live part's row `[x, y, level]`.
+fn tile_at([x, y, z]: [i64; 3]) -> Option<Pos> {
+    match (byte(x), byte(y), byte(z)) {
+        (Some(x), Some(y), Some(z)) => Some(Pos { x, y, z }),
+        _ => None,
+    }
 }
 
 /// A boat's pictures (design §2.3: the waves, the flag, the boat by its type).

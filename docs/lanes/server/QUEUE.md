@@ -19,6 +19,28 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
   event's `TownBuilt` with its views and visits, the creatures' view), each player its own, once,
   after its `GameSnapshot` (the build's `StartSink` keeps only `TownEventFired` today: the town
   lane's `h3-game`). `MCL-STUB-8` (the map client's) waits on it.
+- 2026-12-14 (the map client lane, E24 M8 T5b2c4a, `map-client/e24-m8-t5b2c4a`, `cross-lane` with
+  the user's consent; **changed in your crates, for your review; nothing to build**): protocol
+  **v140**, the chat (MCL-Q102 (a); design `docs/epics/E24-design-m8.md` §8.29):
+  `ClientMessage::Say { to, text }` (a seat's line to everyone, or a whisper to one player),
+  sent on by `session::game::chat` (`GameSession::say`) as `ServerMessage::Said { from, whisper,
+  text }` to the connections holding the addressed other seats, unnumbered, unrecorded, never
+  journaled; `Refusal::BadLine` for a text that is no line (`wire::is_line`: 1 to
+  `wire::LINE_CHARS`, 126, characters, no control character) or a `to` that is not another player;
+  `GameRejected { NotSeated }` numbered 0 from a connection without a seat, the battle session's
+  and `net.rs`' `unbound` too. No bound of the chat's own (the connection's rate); spectators get
+  no line (*provisional*). Tests: `tests/game_chat.rs`, `wire.rs`, `session.rs`. The security doc's
+  "Hosted games" names it (the session's `shared/` pull request).
+
+- 2026-12-14 (the adventure lane, E12 T23, `shared/e12-t23`, `cross-lane`, E12 decisions 16, 17;
+  **in your paths; for your review, nothing to do**): two fix-optional quirk flags,
+  `quirk.adventure.visions_popup_no_easy_raise` (`VISIONS_POPUP_NO_EASY_RAISE`, `QuirkFlag(90)`,
+  ADV-QUIRK-82) and `quirk.adventure.disguise_to_allies` (`DISGUISE_TO_ALLIES`, `QuirkFlag(91)`,
+  ADV-QUIRK-83), the registry's 92 positions, on in `faithful`, off in `strict-fixed`, no code reads
+  them before E12 T31 and T33, moved `faithful`'s core hash (the SoD set) `0x068bfd0b307f4466` →
+  `0xd0974f1504391ae2`; `strict-fixed`'s, the synthetic pack's and every part hash unchanged; the
+  core ruleset hash version stays v55. In your crate: the record test's pin (`tests/record.rs`, the
+  header's `ruleset_hash`).
 
 - 2026-12-11 (the town lane, E09 T90a, `town/e09-t90`, `cross-lane` with the user's consent;
   merged with T90b's `TownCommand::Switch`; **changed in your crate, for your review; nothing to

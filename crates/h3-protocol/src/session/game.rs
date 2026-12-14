@@ -202,6 +202,7 @@ use super::{
 };
 
 mod bounds;
+mod chat;
 mod clock;
 mod pictures;
 mod texts;
@@ -1203,8 +1204,9 @@ impl<'r> GameSession<'r> {
     /// refused `NoSuchGame` and its `Command` rejected `NotSeated`; the hello, the ping and the
     /// account's requests are the connection's ([`crate::connection`]), the lobby's the host's;
     /// `FetchRecord` gives the seat's record (E16 M5 T9b), `GameQuery` the server's answer for
-    /// the seat's player (T11); a battle's other messages are none of a whole game's yet: they
-    /// are ignored here (its `Query` is the whole game's `GameQuery::Battle`).
+    /// the seat's player (T11), `Say` a chat line sent on to the other seats (E24 M8 T5b2c4a,
+    /// [`chat`]); a battle's other messages are none of a whole game's yet: they are ignored here
+    /// (its `Query` is the whole game's `GameQuery::Battle`).
     pub fn handle(&mut self, conn: ConnId, message: ClientMessage, out: &mut Vec<Outbound>) {
         match message {
             ClientMessage::GameJoin {
@@ -1221,6 +1223,7 @@ impl<'r> GameSession<'r> {
             ClientMessage::GameWatch { game } => self.watch(conn, game, out),
             ClientMessage::Resign { seq } => self.resign(conn, seq, out),
             ClientMessage::SetSpectators { seq, open } => self.set_spectators(conn, seq, open, out),
+            ClientMessage::Say { to, text } => self.say(conn, to, text, out),
             ClientMessage::Leave {} => {
                 self.disconnected(conn);
                 out.push(goodbye(conn, GoodbyeReason::Left));

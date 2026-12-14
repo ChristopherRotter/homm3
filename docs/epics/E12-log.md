@@ -1200,3 +1200,30 @@ Scenery amended. **`docs/06-security.md`:** the section "The information objects
 spells (E12 increment 3)" (§50), "to be built by T24 to T34". The drafts deleted (the lane's
 paths, hence `cross-lane` as T13); the design note's Part F names them as applied. **Verify:**
 docs only: `check-docs`, `doc-drift`.
+
+### T23, the two quirk flags (2026-12-14, `shared/e12-t23`, `cross-lane`)
+
+Stacked on T22's `shared/e12-t22` (#1650), in the same session; the user's consent: the cut's
+`cross-lane` (§51, as T13b). Baseline: CI green on `master` 1a3b0f1.
+
+**Built:** (1) the core's registry: `quirk.adventure.visions_popup_no_easy_raise`,
+`QuirkFlag(90)` (`VISIONS_POPUP_NO_EASY_RAISE`, `ADV-QUIRK-82`, A-70, decision 17) and
+`quirk.adventure.disguise_to_allies`, `QuirkFlag(91)` (`DISGUISE_TO_ALLIES`, `ADV-QUIRK-83`, D-97,
+decision 16); 92 positions; on in `faithful`, off in `strict-fixed` (`h3-harvest`'s profile text
+and `packs/base/core.toml`'s two profiles, their comments `ADV-QUIRK-81 to ADV-QUIRK-83`); no code
+reads them before T31 and T33. (2) The re-hash (no encoding change, v55 kept): `faithful` (the SoD
+set) `0x068bfd0b307f4466` → `0xd0974f1504391ae2`, read from a recorded header (`h3 adventure run
+--record`; `verify` names no value); `strict-fixed` (`0x7b729c1a534c272b`), the synthetic pack's,
+the adventure part's and the town part's unchanged. The 173 `faithful` adventure replays'
+`ruleset_hash` patched; `h3 adventure verify` passes all 180 (the three shipped maps' with the
+original data). Both bots' records regenerated (`h3 ai eval`, report-v1 and neutral-v1): only
+`engine.core` moved. `h3-server`'s record pin. (3) Tests: the registry's
+`registry_lookup_and_bitset` and the retired positions' test (92). (4) The ledger rows
+`ADV-QUIRK-82` and `-83` (`fix-optional`; their regression tests T31's and T33's).
+
+**Docs:** the battle, ai and server lanes told (their inboxes: their paths changed), the town
+lane (its HANDOFF quotes the old hash). Versions: the quirk registry 92 positions; no lane
+version. **Verify:** scoped, with original data: every step passes but `check-lane` (by design;
+`check-lane --cross-lane` passes) and coverage (`master`'s 4 regions, `setup.rs` line 968, the inbox
+note); `cargo check --workspace --all-targets`, and `h3-content`'s, `h3-harvest`'s and `h3-server`'s
+tests pass.
