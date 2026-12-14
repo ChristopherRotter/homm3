@@ -103,8 +103,8 @@ fn the_tables_sounds_are_the_originals() {
     // T2c) a level-up's dialog's, (E24 M4 T2d3) Summon Boat's and (E24 M4 T4a) an object taken's:
     // the seven pickups' and a monster's removal's; (E24 M5 T5) a hot seat's cover's, (part
     // five) a turn's warning's; (E24 M5 T9b) the visits' 22 and a guarded mine's; (E24 M6 T5d1)
-    // Fly's and Water Walk's.
-    assert_eq!(r.wavs().len(), 122);
+    // Fly's and Water Walk's; (E24 M8 T5b2c4b) a chat line's and a system line's.
+    assert_eq!(r.wavs().len(), 124);
     assert_eq!(
         r.effects,
         [
@@ -114,6 +114,8 @@ fn the_tables_sounds_are_the_originals() {
             "newmonth.wav",
             "NewWeek.wav",
             "timeover.wav",
+            "chat.wav",
+            "sysmsg.wav",
             "nwherolv.wav",
             "summboat.wav",
             "flyspell.wav",
@@ -289,8 +291,9 @@ fn the_tables_with_and_without_sound() {
     // Since E24 M3 T5b2 the day's status window's sound among them, since T6b1 the buttons', since
     // E24 M4 T1a the week's and the month's message's, since T2c a level-up's dialog's, since T2d3
     // Summon Boat's, since T4a the pickups' and a monster's removal's (`Loop::take`'s cues), since
-    // E24 M5 T5 part five a turn's warning's, since E24 M6 T5d1 Fly's and Water Walk's.
-    assert_eq!(sounds.len(), 120);
+    // E24 M5 T5 part five a turn's warning's, since E24 M6 T5d1 Fly's and Water Walk's, since E24
+    // M8 T5b2c4b the chat's two.
+    assert_eq!(sounds.len(), 122);
     assert!(
         (1..=7).all(|i| sounds.contains(&format!("PICKUP0{i}"))) && sounds.contains("KILLFADE")
     );
@@ -299,29 +302,37 @@ fn the_tables_with_and_without_sound() {
     // Without a level-up's sound (E24 M4 T2c) none of its own.
     let silent = text.replace("sound = \"nwherolv.wav\"", "sound = \"\"");
     let quiet = tables::load(&[tables::parse(&silent).unwrap()], "base").unwrap();
-    assert_eq!(quiet.sounds().len(), 119);
+    assert_eq!(quiet.sounds().len(), 121);
     // Nor without Summon Boat's (E24 M4 T2d3).
     let silent = text.replace("summon_boat = \"summboat.wav\"", "summon_boat = \"\"");
     let quiet = tables::load(&[tables::parse(&silent).unwrap()], "base").unwrap();
-    assert_eq!(quiet.sounds().len(), 119);
+    assert_eq!(quiet.sounds().len(), 121);
     // Nor without a monster's removal's (E24 M4 T4a).
     let silent = text.replace("killfade = \"killfade.wav\"", "killfade = \"\"");
     let quiet = tables::load(&[tables::parse(&silent).unwrap()], "base").unwrap();
-    assert_eq!(quiet.sounds().len(), 119);
+    assert_eq!(quiet.sounds().len(), 121);
     assert!(!quiet.sounds().contains("KILLFADE"));
     // Nor without a turn's warning's (E24 M5 T5 part five).
     let silent = text.replace("sound = \"timeover.wav\"", "sound = \"\"");
     let quiet = tables::load(&[tables::parse(&silent).unwrap()], "base").unwrap();
-    assert_eq!(quiet.sounds().len(), 119);
+    assert_eq!(quiet.sounds().len(), 121);
     assert!(!quiet.sounds().contains("TIMEOVER"));
     // Nor without Fly's and Water Walk's (E24 M6 T5d1).
     let silent = text
         .replace("fly = \"flyspell.wav\"", "fly = \"\"")
         .replace("water_walk = \"watrwalk.wav\"", "water_walk = \"\"");
     let quiet = tables::load(&[tables::parse(&silent).unwrap()], "base").unwrap();
-    assert_eq!(quiet.sounds().len(), 118);
+    assert_eq!(quiet.sounds().len(), 120);
     assert!(sounds.contains("FLYSPELL") && sounds.contains("WATRWALK"));
     assert!(!quiet.sounds().contains("FLYSPELL") && !quiet.sounds().contains("WATRWALK"));
+    // Nor without the chat's (E24 M8 T5b2c4b).
+    let silent = text
+        .replace("chat = \"chat.wav\"", "chat = \"\"")
+        .replace("system = \"sysmsg.wav\"", "system = \"\"");
+    let quiet = tables::load(&[tables::parse(&silent).unwrap()], "base").unwrap();
+    assert_eq!(quiet.sounds().len(), 120);
+    assert!(sounds.contains("CHAT") && sounds.contains("SYSMSG"));
+    assert!(!quiet.sounds().contains("CHAT") && !quiet.sounds().contains("SYSMSG"));
     // The terrains' nine and (E24 M4 T6, the reviewer's R6-2) a computer's turn's three.
     assert_eq!(t.tracks().len(), 12);
     assert!((0..3).all(|i| t.tracks().contains(&format!("AITheme{i}"))));
@@ -465,6 +476,7 @@ pub(crate) fn map_with(
         seats: Vec::new(),
         covered: None,
         chat: Vec::new(),
+        edit: None,
     };
     (art, live, shapes)
 }

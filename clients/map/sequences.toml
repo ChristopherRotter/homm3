@@ -2600,6 +2600,79 @@ sound = true
 seed = 1
 why = "a two-minute turn's first warnings: 1.5 minutes at a quarter of it (GENRLTXT 630), 59 seconds at a minute left"
 
+# The chat in a hot seat (E24 M8 T5b2c4b, design-m8 §8.30): Red's own lines, typed in the chat
+# edit over the status bar (Tab), shown in the screen chat and sent nowhere (no network game); the
+# names the hot seat's, the colours' own, as the window's (MCL-Q107 (c)).
+[[sequence]]
+id = "chat-typing"
+situation = "seq-seat"
+ms = 6600
+hot_seat = ["Red", "Blue"]
+sound = true
+seed = 1
+why = "Red's chat in a hot seat: Tab opens the edit over the status bar, the letters typed (h, e and o not the panels' hotkeys), BackSpace, Left, a letter put in, End, Enter sends the line (chat.wav, the line at the next view draw), a line cancelled by Escape, Enter on an empty line keeping the edit open, a whisper to Blue by F2, `ping` as a system line (sysmsg.wav)"
+inputs = [
+    { at = 500, keydown = "Tab" }, { at = 540, keyup = "Tab" },
+    { at = 700, keydown = "h" }, { at = 740, keyup = "h" },
+    { at = 800, keydown = "e" }, { at = 840, keyup = "e" },
+    { at = 900, keydown = "l" }, { at = 940, keyup = "l" },
+    { at = 1000, keydown = "l" }, { at = 1040, keyup = "l" },
+    { at = 1100, keydown = "o" }, { at = 1140, keyup = "o" },
+    { at = 1200, keydown = "BackSpace" }, { at = 1240, keyup = "BackSpace" },
+    { at = 1300, keydown = "Left" }, { at = 1340, keyup = "Left" },
+    { at = 1400, keydown = "x" }, { at = 1440, keyup = "x" },
+    { at = 1500, keydown = "End" }, { at = 1540, keyup = "End" },
+    { at = 1600, keydown = "Return" }, { at = 1640, keyup = "Return" },
+    { at = 2100, keydown = "Tab" }, { at = 2140, keyup = "Tab" },
+    { at = 2300, keydown = "h" }, { at = 2340, keyup = "h" },
+    { at = 2400, keydown = "i" }, { at = 2440, keyup = "i" },
+    { at = 2500, keydown = "space" }, { at = 2540, keyup = "space" },
+    { at = 2600, keydown = "t" }, { at = 2640, keyup = "t" },
+    { at = 2700, keydown = "h" }, { at = 2740, keyup = "h" },
+    { at = 2800, keydown = "e" }, { at = 2840, keyup = "e" },
+    { at = 2900, keydown = "r" }, { at = 2940, keyup = "r" },
+    { at = 3000, keydown = "e" }, { at = 3040, keyup = "e" },
+    { at = 3100, keydown = "Escape" }, { at = 3140, keyup = "Escape" },
+    { at = 3400, keydown = "Tab" }, { at = 3440, keyup = "Tab" },
+    { at = 3600, keydown = "Return" }, { at = 3640, keyup = "Return" },
+    { at = 3800, keydown = "p" }, { at = 3840, keyup = "p" },
+    { at = 3900, keydown = "s" }, { at = 3940, keyup = "s" },
+    { at = 4000, keydown = "s" }, { at = 4040, keyup = "s" },
+    { at = 4100, keydown = "t" }, { at = 4140, keyup = "t" },
+    { at = 4200, keydown = "F2" }, { at = 4240, keyup = "F2" },
+    { at = 4500, keydown = "Tab" }, { at = 4540, keyup = "Tab" },
+    { at = 4700, keydown = "p" }, { at = 4740, keyup = "p" },
+    { at = 4800, keydown = "i" }, { at = 4840, keyup = "i" },
+    { at = 4900, keydown = "n" }, { at = 4940, keyup = "n" },
+    { at = 5000, keydown = "g" }, { at = 5040, keyup = "g" },
+    { at = 5100, keydown = "Return" }, { at = 5140, keyup = "Return" },
+]
+
+[[sequence]]
+id = "chat-expiry"
+situation = "seq-seat"
+ms = 34000
+hot_seat = ["Red", "Blue"]
+sound = true
+seed = 1
+why = "Red's chat lines leaving: `one` 20 s after its first draw; a, b and c sent within one idle redraw, first drawn together: a leaves at 20 s, b (past 20 s then, not the newest) 10 s later, c at the next draw after b"
+inputs = [
+    { at = 500, keydown = "Tab" }, { at = 540, keyup = "Tab" },
+    { at = 600, keydown = "o" }, { at = 640, keyup = "o" },
+    { at = 660, keydown = "n" }, { at = 700, keyup = "n" },
+    { at = 720, keydown = "e" }, { at = 760, keyup = "e" },
+    { at = 780, keydown = "Return" }, { at = 820, keyup = "Return" },
+    { at = 3000, keydown = "Tab" }, { at = 3002, keyup = "Tab" },
+    { at = 3004, keydown = "a" }, { at = 3006, keyup = "a" },
+    { at = 3008, keydown = "Return" }, { at = 3010, keyup = "Return" },
+    { at = 3012, keydown = "Tab" }, { at = 3014, keyup = "Tab" },
+    { at = 3016, keydown = "b" }, { at = 3018, keyup = "b" },
+    { at = 3020, keydown = "Return" }, { at = 3022, keyup = "Return" },
+    { at = 3024, keydown = "Tab" }, { at = 3026, keyup = "Tab" },
+    { at = 3028, keydown = "c" }, { at = 3030, keyup = "c" },
+    { at = 3032, keydown = "Return" }, { at = 3034, keyup = "Return" },
+]
+
 # A human's attack on another human in a hot seat (E24 M5 T6b, design §5.34; played since T6c):
 # Red and Blue humans, no computer, Red's turn on day 1; no box and no cover, the map's fade out
 # and the battle at once (a switch, as a monster's from beside); the battle played by a plan of

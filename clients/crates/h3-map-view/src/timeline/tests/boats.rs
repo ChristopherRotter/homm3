@@ -75,6 +75,7 @@ fn live_part(text: &str) -> Live {
         seats: Vec::new(),
         covered: None,
         chat: Vec::new(),
+        edit: None,
     }
 }
 

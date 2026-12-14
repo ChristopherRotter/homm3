@@ -2221,6 +2221,59 @@ original = [{ at = "GENRLTXT:630", printf = ["minutes"] }]
 id = "map.clock.expired"
 original = [{ at = "GENRLTXT:202" }]
 
+# The screen chat's other lines (E24 M8 T5b2c4b, design-m8 §8.30): a player's (`chat_send`
+# 0x5547C0, `chat_received` 0x554A20), another human's turn (`network_message`'s 1016), the ping
+# (`chat_send`'s word and lines; its answer the server's round trip, MCL-Q106 (b)).
+[[key]]
+id = "map.chat.line"
+args = { name = "text", text = "text" }
+original = [{ at = "EXE:0x682AB4", printf = ["name", "text"] }]
+
+[[key]]
+id = "map.chat.to"
+args = { name = "text", word = "text", to = "text", text = "text" }
+original = [{ at = "EXE:0x682B44", printf = ["name", "word", "to", "text"] }]
+
+[[key]]
+id = "map.chat.whisper-to"
+original = [{ at = "GENRLTXT:475" }]
+
+[[key]]
+id = "map.chat.whispered"
+args = { word = "text", text = "text" }
+original = [{ at = "EXE:0x682B3C", printf = ["word", "text"] }]
+
+[[key]]
+id = "map.chat.whisper"
+original = [{ at = "GENRLTXT:474" }]
+
+[[key]]
+id = "map.chat.unknown"
+original = [{ at = "EXE:0x682B54" }]
+
+[[key]]
+id = "map.chat.turn"
+args = { name = "text" }
+original = [{ at = "GENRLTXT:352", printf = ["name"] }]
+
+[[key]]
+id = "map.chat.pinging"
+original = [{ at = "GENRLTXT:75" }]
+
+[[key]]
+id = "map.chat.pinging-one"
+args = { name = "text" }
+original = [{ at = "GENRLTXT:74", printf = ["name"] }]
+
+[[key]]
+id = "map.chat.ping"
+args = { ms = "number" }
+original = [{ at = "GENRLTXT:67", printf = ["ms"] }]
+
+[[key]]
+id = "map.chat.ping-word"
+original = [{ at = "GENRLTXT:73" }]
+
 # The casts without a target's boxes on the map (E24 M6 T5d1, design-m6 §6.23; each an OK box of
 # `message_box` 0x4F6570 with no picture): Fly in a boat (`adventure_spell` 0x41C6B8: record 193);
 # Summon Boat's (`summon_boat_cast` 0x41C8A0) in a boat, with the hero's name (334), no free water

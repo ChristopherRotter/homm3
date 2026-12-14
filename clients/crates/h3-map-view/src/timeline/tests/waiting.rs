@@ -18,7 +18,7 @@ use crate::reach::Hosted;
 /// B (7, 3), the second able to move), its town's place known, with a server's host taking the
 /// input on another's turn and, after the viewer's End Turn, a computer's turn under way with
 /// nothing told of it yet (`ai-walk`'s, its walks and changes taken away).
-fn waiting_start() -> Start {
+pub(super) fn waiting_start() -> Start {
     let (ai, ..) = computing("ai-walk");
     let mut next = ai.turns[0].clone();
     next.walks.clear();
@@ -58,7 +58,7 @@ fn waiting_start() -> Start {
 }
 
 /// `start`'s loop after the viewer's End Turn (1 and 2): the computer's turn waits.
-fn waiting(start: &Start) -> Loop {
+pub(super) fn waiting(start: &Start) -> Loop {
     let mut l = Loop::start(rules(Bugs::Fixed), start).unwrap();
     l.run(1, &[Action::Key(Hotkey::EndTurn)]).unwrap();
     l.run(2, &[Action::KeyUp(Hotkey::EndTurn)]).unwrap();

@@ -53,7 +53,7 @@ fn reads_a_hot_seat() {
 #[test]
 fn reads_the_recorded_sequences() {
     let sequences = Sequences::parse(SEQUENCES).unwrap();
-    assert_eq!(sequences.sequence.len(), 176);
+    assert_eq!(sequences.sequence.len(), 178);
     // A sequence recorded before the viewer draws it (E24 M7 T6c2): `drawn = false`, read; since
     // E24 M7 T6c3b none is left.
     assert!(sequences.sequence.iter().all(|s| s.drawn.is_none()));
@@ -166,6 +166,29 @@ fn the_keys_and_the_clicks() {
         ])
     );
     assert!(!s.walks());
+    // The chat's keys (E24 M8 T5b2c4b): Tab, BackSpace, Delete, F1 to F8, a letter or digit no
+    // other key takes typed; their releases messages that do nothing.
+    let s = one(
+        "inputs = [{ at = 1, keydown = \"Tab\" }, { at = 1, keyup = \"Tab\" }, \
+         { at = 2, keydown = \"b\" }, { at = 2, keydown = \"7\" }, \
+         { at = 3, keydown = \"BackSpace\" }, { at = 3, keydown = \"Delete\" }, \
+         { at = 4, keydown = \"F1\" }, { at = 4, keydown = \"F8\" }]",
+    );
+    assert_eq!(
+        s.actions().unwrap(),
+        BTreeMap::from([
+            (1, vec![Action::Tab, Action::Up]),
+            (2, vec![Action::Text('b'), Action::Text('7')]),
+            (
+                3,
+                vec![
+                    Action::Caret(Caret::BackSpace),
+                    Action::Caret(Caret::Delete)
+                ]
+            ),
+            (4, vec![Action::Whisper(0), Action::Whisper(7)]),
+        ])
+    );
 }
 
 #[test]
@@ -299,6 +322,18 @@ fn refuses_what_breaks_a_rule() {
         (
             "{ at = 5, press = [1, 1] }, { at = 6, release = [1, 1] }, { at = 7, release = [1, 1] }",
             "s: the input at 7: the button released, never pressed",
+        ),
+        (
+            "{ at = 5, keydown = \"F9\" }",
+            "s: the input at 5: `F9`: no key of the map's",
+        ),
+        (
+            "{ at = 5, keydown = \"Fx\" }",
+            "s: the input at 5: `Fx`: no key of the map's",
+        ),
+        (
+            "{ at = 5, keydown = \"bb\" }",
+            "s: the input at 5: `bb`: no key of the map's",
         ),
         (
             "{ at = 5, keydown = \"K\" }",

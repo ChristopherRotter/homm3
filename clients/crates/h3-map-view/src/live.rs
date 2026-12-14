@@ -102,8 +102,12 @@ pub struct Live {
     /// A hot seat's covered view drawn (E24 M5 T5, design §5.31); none: the view as it is.
     pub covered: Option<Covered>,
     /// The screen chat's lines over the view, oldest first (E24 M5 T5 part five, design §5.32:
-    /// a timeline's turn's warnings); none in a still.
-    pub chat: Vec<crate::clock::Warning>,
+    /// a timeline's turn's warnings; since E24 M8 T5b2c4b every line, `crate::clock::Said`); none
+    /// in a still.
+    pub chat: Vec<crate::clock::Said>,
+    /// The chat edit over the status bar while a line is typed (E24 M8 T5b2c4b, design-m8 §8.30);
+    /// none in a still.
+    pub edit: Option<h3_ui::edit::Edit>,
 }
 
 /// A hot seat's hand-over (E24 M5 T5, design §5.31, *provisional*): a comparison's `[[seat]]`
@@ -1553,6 +1557,7 @@ impl Live {
             seats: Vec::new(),
             covered: None,
             chat: Vec::new(),
+            edit: None,
         }
     }
 }

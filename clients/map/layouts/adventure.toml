@@ -1607,3 +1607,16 @@ font = "smalfont.fnt"
 font_palette = "game.pal"
 colour = 1
 align = 1
+
+# The chat edit over the status bar (E24 M8 T5b2c4b, design-m8 §8.30: chat_edit_create 0x5541A0 at
+# adventure_dialog_create 0x401FEA, item 38): the line typed in smalfont.fnt, colour 4, left, its
+# caret `_` (edit_draw 0x5BB400), over the status bar's picture (its own, AdRollvr.pcx); drawn only
+# while a line is typed.
+[chat_edit]
+id = 38
+at = [8, 556]
+size = [592, 18]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 4
+align = 0

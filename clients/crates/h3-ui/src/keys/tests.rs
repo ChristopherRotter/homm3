@@ -424,3 +424,79 @@ fn contexts_asked_together_share_no_chord() {
     assert!(Test::asked_together(Over::Dialog, Over::Dialog));
     assert!(!Test::asked_together(Over::Nothing, Over::Dialog));
 }
+
+/// A viewer with a context that shadows the everywhere commands (E24 M8 T5b2c4b: the map's chat
+/// edit, its F1 to F8 before the window's own F2 and F3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Chatting {
+    Whisper,
+    Scroll,
+    Music,
+}
+
+/// Where it takes its keys: the chat edit, or the map.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Line {
+    Chat,
+    Map,
+}
+
+impl Command for Chatting {
+    type Context = Line;
+    const TABLE: &'static str = "map";
+
+    fn all() -> Vec<Self> {
+        vec![Self::Whisper, Self::Scroll, Self::Music]
+    }
+
+    fn name(self) -> String {
+        match self {
+            Self::Whisper => "whisper".into(),
+            Self::Scroll => "scroll".into(),
+            Self::Music => "music".into(),
+        }
+    }
+
+    fn defaults() -> Vec<(Self, Vec<Chord>)> {
+        vec![
+            (Self::Whisper, chords(&["F2"])),
+            (Self::Scroll, chords(&["Up"])),
+            (Self::Music, chords(&["F2"])),
+        ]
+    }
+
+    fn context(self) -> Option<Line> {
+        match self {
+            Self::Whisper => Some(Line::Chat),
+            Self::Scroll => Some(Line::Map),
+            Self::Music => None,
+        }
+    }
+
+    fn shadows(context: Line) -> bool {
+        context == Line::Chat
+    }
+}
+
+#[test]
+fn a_shadowing_context_shares_a_chord_with_an_everywhere_command() {
+    // The chat's F2 before the music's: its context's command first, elsewhere the music's.
+    let keys = Keys::<Chatting>::with_file("[map]").unwrap();
+    assert_eq!(
+        keys.command(Line::Chat, false, "F2"),
+        Some(Chatting::Whisper)
+    );
+    assert_eq!(keys.command(Line::Map, false, "F2"), Some(Chatting::Music));
+    // A context that does not shadow still shares none with an everywhere command.
+    assert_eq!(
+        Keys::<Chatting>::with_file("[map]\nscroll = [\"F2\"]"),
+        Err("[map] F2 is bound to both `scroll` and `music`".to_string())
+    );
+    // The chat's and the map's never asked together; the default shadows nothing.
+    assert_eq!(
+        Keys::<Chatting>::with_file("[map]\nwhisper = [\"F3\"]\nscroll = [\"F3\"]")
+            .map(|k| k.command(Line::Map, false, "F3")),
+        Ok(Some(Chatting::Scroll))
+    );
+    assert!(!Test::shadows(Over::Dialog));
+}

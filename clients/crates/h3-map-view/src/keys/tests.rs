@@ -99,7 +99,7 @@ fn the_defaults_are_the_originals_keys_and_the_windows() {
     }
     // Every command bound, in the table's order: the map's twice (the key and the keypad's).
     let chords = keys.chords();
-    assert_eq!(chords.len(), 68);
+    assert_eq!(chords.len(), 85);
     let mut commands: Vec<Command> = chords.iter().map(|&(c, _)| c).collect();
     commands.dedup();
     assert_eq!(commands, Command::all());
@@ -114,7 +114,11 @@ fn the_defaults_are_the_originals_keys_and_the_windows() {
     // E24 M6 T5c1: the book's Escape and Return, A, C and the arrows.
     assert_eq!(chords[48].1.to_string(), "Escape");
     assert_eq!(chords[55].1.to_string(), "Down");
-    assert_eq!(chords[64].1.to_string(), "Escape");
+    // E24 M8 T5b2c4b: the chat edit's Tab, Return, Escape, F1 to F8 and its own keys.
+    assert_eq!(chords[56].1.to_string(), "Tab");
+    assert_eq!(chords[59].1.to_string(), "F1");
+    assert_eq!(chords[72].1.to_string(), "BackSpace");
+    assert_eq!(chords[81].1.to_string(), "Escape");
 }
 
 #[test]
@@ -197,7 +201,7 @@ fn the_spell_book_takes_its_keys_in_its_own_context() {
 #[test]
 fn every_command_has_a_name_and_the_maps_its_action() {
     let all = Command::all();
-    assert_eq!(all.len(), 51);
+    assert_eq!(all.len(), 68);
     for &command in &all {
         assert_eq!(Command::from_name(&command.name()), Some(command));
     }
@@ -238,7 +242,29 @@ fn every_command_has_a_name_and_the_maps_its_action() {
         ]
     );
     assert_eq!(
-        names[39..],
+        names[39..56],
+        [
+            "chat-open",
+            "chat-send",
+            "chat-cancel",
+            "chat-whisper-1",
+            "chat-whisper-2",
+            "chat-whisper-3",
+            "chat-whisper-4",
+            "chat-whisper-5",
+            "chat-whisper-6",
+            "chat-whisper-7",
+            "chat-whisper-8",
+            "chat-home",
+            "chat-end",
+            "chat-left",
+            "chat-right",
+            "chat-delete",
+            "chat-backspace",
+        ]
+    );
+    assert_eq!(
+        names[56..],
         [
             "music",
             "effects",
@@ -319,7 +345,7 @@ fn a_users_file_overrides_command_by_command() {
         Some(Command::Window(Window::Frame))
     );
     let chords = keys.chords();
-    assert_eq!(chords.len(), 67);
+    assert_eq!(chords.len(), 84);
     assert!(
         chords
             .iter()
@@ -394,4 +420,80 @@ fn a_shift_chord_is_refused() {
             "{chord}"
         );
     }
+}
+
+#[test]
+fn the_chat_edit_takes_its_keys_in_its_own_context_before_the_windows() {
+    // E24 M8 T5b2c4b (design-m8 §8.30): Tab opens it on the map; while a line is typed Enter,
+    // Escape, F1 to F8 and the edit's own keys are its, F2 and F3 not the window's then.
+    let keys = Keys::original();
+    assert_eq!(
+        keys.command(Context::Map, false, "Tab"),
+        Some(Command::Chat(ChatKey::Open))
+    );
+    assert_eq!(keys.command(Context::Chat, false, "Tab"), None);
+    for (key, chat, action) in [
+        ("Return", ChatKey::Send, Action::BoxKey(Key::Ok)),
+        ("Escape", ChatKey::Cancel, Action::BoxKey(Key::Cancel)),
+        ("F1", ChatKey::Whisper(0), Action::Whisper(0)),
+        ("F2", ChatKey::Whisper(1), Action::Whisper(1)),
+        ("F8", ChatKey::Whisper(7), Action::Whisper(7)),
+        (
+            "Home",
+            ChatKey::Caret(Caret::Home),
+            Action::Caret(Caret::Home),
+        ),
+        ("End", ChatKey::Caret(Caret::End), Action::Caret(Caret::End)),
+        (
+            "Left",
+            ChatKey::Caret(Caret::Left),
+            Action::Caret(Caret::Left),
+        ),
+        (
+            "Right",
+            ChatKey::Caret(Caret::Right),
+            Action::Caret(Caret::Right),
+        ),
+        (
+            "Delete",
+            ChatKey::Caret(Caret::Delete),
+            Action::Caret(Caret::Delete),
+        ),
+        (
+            "BackSpace",
+            ChatKey::Caret(Caret::BackSpace),
+            Action::Caret(Caret::BackSpace),
+        ),
+    ] {
+        assert_eq!(
+            keys.command(Context::Chat, false, key),
+            Some(Command::Chat(chat)),
+            "{key}"
+        );
+        assert_eq!(Command::Chat(chat).action(), Some(action));
+        assert_eq!(Command::Chat(chat).release(), Some(Action::Up));
+    }
+    assert_eq!(Command::Chat(ChatKey::Open).action(), Some(Action::Tab));
+    // Elsewhere F2 is the music's, Escape the quit's; the map's letters none while typing (the
+    // window's text input's), the window's own that work everywhere still (F11).
+    assert_eq!(
+        keys.command(Context::Map, false, "F2"),
+        Some(Command::Window(Window::Music))
+    );
+    assert_eq!(
+        keys.command(Context::Map, false, "Escape"),
+        Some(Command::Window(Window::Quit))
+    );
+    assert_eq!(keys.command(Context::Chat, false, "E"), None);
+    assert_eq!(
+        keys.command(Context::Chat, false, "F11"),
+        Some(Command::Window(Window::Fullscreen))
+    );
+    assert!(Command::shadows(Context::Chat));
+    assert!(!Command::shadows(Context::Map));
+    // A user's file over the defaults: the chat's F2 and the music's do not clash.
+    assert!(Keys::with_file("[map]").is_ok());
+    assert_eq!(Context::typing(true, true), Context::Message);
+    assert_eq!(Context::typing(false, true), Context::Chat);
+    assert_eq!(Context::typing(false, false), Context::Map);
 }
