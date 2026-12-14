@@ -469,7 +469,7 @@ fn the_whole_town_draws_its_garrison_then_its_buildings() {
         );
         // Each dwelling ever built gives its first creatures (TWN-GRO-005): both of a neutral
         // town, an owned one's level-1 with its Fort.
-        let town = first_creatures(town.clone(), record, &core(), town.built());
+        let town = first_creatures(town.clone(), &part, record, &core(), town.built());
         assert_eq!(town.available(0), 14);
         let built = town_setup(&setup, KEEP, (owned, false), &part, &core(), &mut rng).unwrap();
         assert_eq!((&built.town, &built.garrison), (&town, &garrison));
@@ -505,7 +505,7 @@ fn the_whole_town_draws_its_garrison_then_its_buildings() {
     let built = town_setup(&setup, KEEP, (false, false), &part, &core(), &mut draws(14)).unwrap();
     assert_eq!(built.garrison, [stack(4, 41, 9)]);
     assert_eq!(built.town.built(), set(&[VILLAGE_HALL, TAVERN]));
-    assert_eq!(*built.town.available_all(), [0; crate::CREATURE_INDEXES]);
+    assert_eq!(*built.town.counts(), [0; crate::MAX_CREATURE_INDEXES]);
     assert_eq!(built.town_static.name, TownName::None);
     // covers: TWN-GRO-005
     // A custom set's upgraded dwelling, with the dwelling it supersedes: the upgrade's index
@@ -518,7 +518,11 @@ fn the_whole_town_draws_its_garrison_then_its_buildings() {
             .contains(BuildingId::from_index(DWELLING_1).unwrap())
     );
     assert_eq!(
-        (town.available(0), town.available(7), town.available(1)),
+        (
+            town.available(0),
+            town.available(part.index_of(1, 1).unwrap()),
+            town.available(1)
+        ),
         (0, 14, 9)
     );
     assert_eq!(town.portal(), None);

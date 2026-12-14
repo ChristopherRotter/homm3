@@ -1,0 +1,18 @@
+# E24 M7 T6d2 (design §7.51): `castle-bars`' town (no garrison hero: the crest) with the Tavern,
+# the Brotherhood of the Sword and both states of the dwellings of levels 1 and 7, its garrison's
+# Pikemen and Angels upgradable (the creature dialog's Upgrade: gold alone, then gold and gems),
+# its Archers not (no upgraded dwelling); a hero of Red's on its entrance from the map's start
+# whose Angels cost more gems than held (the Upgrade disabled).
+size = 36
+terrain = "grass"
+explored = "start"
+view = [8, 12, 0]
+heroes = [{ at = [18, 20], map_army = [[12, 6], [0, 5]] }, { at = [5, 8] }, { at = [33, 5], owner = 1 }]
+towns = [{ at = [20, 20], faction = 0, owner = 0, buildings = "fort", name = "Ashford", bits = [6, 19, 22, 23, 39, 40], garrison = [
+    [0, 10], [12, 2], [2, 5]] }]
+# The start's bonus gold and the resources written (the bonus a new game's draw: the
+# stills' digests the same in every run), a second hero of Red's selected (the parser's: a
+# hero's selection draws the resource bar again).
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [5, 8] }

@@ -38,7 +38,7 @@ fn store(factions: &[FactionId], name: &TownName) -> Towns {
             (town_of(f, &[VILLAGE_HALL]), part)
         })
         .collect();
-    Towns::new(towns).unwrap()
+    Towns::new(towns, part().indexes()).unwrap()
 }
 
 /// Each town's name in `TownId` order.

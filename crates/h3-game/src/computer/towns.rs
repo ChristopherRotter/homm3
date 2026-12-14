@@ -28,7 +28,7 @@ use h3_content::{ArtifactTypeId, CreatureTypeId, FactionId, SpellId};
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 use h3_heroes::{ArtifactInstance, PrimarySkill};
 use h3_kernel::arith::{SINGLE_BITS, SignedX87};
-use h3_towns::{BuildingRoles, CREATURE_INDEXES, Town, TownRecord, index_creature};
+use h3_towns::{BuildingRoles, Town, TownRecord};
 
 use super::armies::{self, Offer, Plan};
 use super::artifacts::{self, Valued};
@@ -445,13 +445,13 @@ fn captured_income(asked: Asked<'_, '_>, (town, record_town): (TownId, &Town), c
         Vec::new()
     };
     let inputs = inputs.get(town.index()).copied().unwrap_or_default();
-    for index in 0..CREATURE_INDEXES {
+    for index in 0..part.indexes() {
         let mut count = i32::from(short(record_town.available(index).into()));
         if grows {
             let growth = h3_towns::growth(record_town, part, core, index, &inputs);
             count = count.wrapping_add(short(growth.into()).into());
         }
-        let creature = record.and_then(|r| index_creature(r, index));
+        let creature = record.and_then(|r| part.index_creature(r, index));
         if count > 0 {
             creature.into_iter().for_each(|creature: CreatureTypeId| {
                 let costs = armies::creature_costs(rules, creature);
@@ -469,17 +469,17 @@ fn captured_income(asked: Asked<'_, '_>, (town, record_town): (TownId, &Town), c
 }
 
 /// `town`'s recruits as an army plan's offers (`ai_army_plan_init_town` 0x42D1B0 and the value's
-/// 0x42CE30 list the same): each creature index 0 to 13 whose available count (+0x16) is above 0,
-/// the index's creature with its count (an `i16`), not free.
+/// 0x42CE30 list the same): each creature index 0 to 13 (the part's, E09 T91d1) whose available
+/// count (+0x16) is above 0, the index's creature with its count (an `i16`), not free.
 pub(super) fn recruits(state: &GameState, rules: &GameRuleset, town: TownId) -> Vec<Offer> {
     let part = rules.towns();
     state.towns().get(town).map_or(Vec::new(), |t| {
         let record = part.town(t.faction());
-        (0..CREATURE_INDEXES)
+        (0..part.indexes())
             .filter_map(|index| {
                 let count = short(t.available(index).into());
                 record
-                    .and_then(|r| index_creature(r, index))
+                    .and_then(|r| part.index_creature(r, index))
                     .filter(|_| count > 0)
                     .map(|creature| Offer {
                         creature,

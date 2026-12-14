@@ -11,7 +11,7 @@ use h3_kernel::{Rng, StreamId};
 use super::*;
 use crate::fixture::{
     DWELLING_1, DWELLING_2, GRAIL, MARSH, UPG_DWELLING_1, WILD, core, core_with, creature,
-    empty_part, part, part_with, town, town_of,
+    empty_part, index, part, part_with, town, town_of,
 };
 use crate::record::{Summoned, TownStatic};
 
@@ -44,6 +44,15 @@ fn counted(built: &[usize], counts: &[(usize, u16)]) -> Town {
             creature: creature(50),
             count: 3,
         }))
+}
+
+/// The fixture part's index of line 1's step 1 (E09 T91d1: `crate::fixture::index(1, 1)`, its
+/// four lines' `line − 1 + 4 × step`).
+const UP: usize = 4;
+
+#[test]
+fn the_upgrade_s_index_is_the_part_s() {
+    assert_eq!(index(1, 1), UP);
 }
 
 /// The counts at `indexes` of `town`.
@@ -144,13 +153,13 @@ fn a_week_s_creature_grows_its_bonus_before_the_halving() {
     let royal = WeekKind::Creature(creature(11));
     assert_eq!(at(&grow(&base, &royal, &OWNED), [0]), [14]);
     let upgraded = counted(&[DWELLING_1, UPG_DWELLING_1], &[]);
-    assert_eq!(at(&grow(&upgraded, &griffin, &OWNED), [0, 7]), [0, 14]);
-    assert_eq!(at(&grow(&upgraded, &royal, &OWNED), [0, 7]), [0, 19]);
+    assert_eq!(at(&grow(&upgraded, &griffin, &OWNED), [0, UP]), [0, 14]);
+    assert_eq!(at(&grow(&upgraded, &royal, &OWNED), [0, UP]), [0, 19]);
     // A building's week gives either form of its level its own bonus.
     assert_eq!(at(&grow(&base, &OF_LEVEL_1, &OWNED), [0, 1]), [28, 9]);
-    assert_eq!(at(&grow(&upgraded, &OF_LEVEL_1, &OWNED), [7]), [28]);
+    assert_eq!(at(&grow(&upgraded, &OF_LEVEL_1, &OWNED), [UP]), [28]);
     assert_eq!(
-        at(&grow(&upgraded, &OF_LEVEL_1, &GrowthInputs::NEUTRAL), [7]),
+        at(&grow(&upgraded, &OF_LEVEL_1, &GrowthInputs::NEUTRAL), [UP]),
         [14]
     );
 }
@@ -167,6 +176,11 @@ fn a_week_s_count_is_held_at_the_bound_and_a_town_without_a_record_grows_nothing
         week_growth(&wild, &part, &core, &WeekKind::Normal, &OWNED),
         wild
     );
+    // A built dwelling whose creature the core lacks grows nothing; the other indexes theirs.
+    let unknown = crate::fixture::part_with_keep(|k| k.creatures[0].steps[0] = creature(99));
+    let both = counted(&[DWELLING_1, DWELLING_2], &[(0, 4)]);
+    let grown = week_growth(&both, &unknown, &core, &WeekKind::Normal, &OWNED);
+    assert_eq!(at(&grown, [0, 1]), [4, 9]);
 }
 
 // covers: TWN-GRO-004
@@ -177,20 +191,20 @@ fn a_creature_s_month_doubles_its_creature_s_counts_after_the_week() {
     let (part, core) = (part(), core_with(&FAITHFUL));
     let k1 = counted(
         &[DWELLING_1, UPG_DWELLING_1, DWELLING_2],
-        &[(7, 47), (1, 5)],
+        &[(UP, 47), (1, 5)],
     );
     let k2 = counted(&[DWELLING_1, DWELLING_2], &[(0, 47), (1, 5)]);
     let griffin = MonthGrowth::Creature(creature(10));
     let normal = WeekKind::Normal;
     let after = |town: &Town| month(town, &part, &core, griffin, &normal, &OWNED);
-    assert_eq!(at(&after(&k1), [0, 7, 1]), [0, 47, 5]);
-    assert_eq!(at(&after(&k2), [0, 7, 1]), [94, 0, 5]);
+    assert_eq!(at(&after(&k1), [0, UP, 1]), [0, 47, 5]);
+    assert_eq!(at(&after(&k2), [0, UP, 1]), [94, 0, 5]);
     assert_eq!(after(&k2).portal(), k2.portal());
     // The upgrade's month doubles the upgraded dwelling's count alone; a neutral town's too.
     let royal = MonthGrowth::Creature(creature(11));
     let neutral = GrowthInputs::NEUTRAL;
     assert_eq!(
-        at(&month(&k1, &part, &core, royal, &normal, &neutral), [7]),
+        at(&month(&k1, &part, &core, royal, &normal, &neutral), [UP]),
         [94]
     );
     assert_eq!(
@@ -212,14 +226,14 @@ fn twn_quirk_10_off_a_creature_s_month_doubles_either_form_of_its_level() {
     let (part, core) = (part(), core());
     let k1 = counted(
         &[DWELLING_1, UPG_DWELLING_1, DWELLING_2],
-        &[(7, 47), (1, 5)],
+        &[(UP, 47), (1, 5)],
     );
     let k2 = counted(&[DWELLING_1, DWELLING_2], &[(0, 47), (1, 5)]);
     let normal = WeekKind::Normal;
     for creature in [creature(10), creature(11)] {
         let kind = MonthGrowth::Creature(creature);
         assert_eq!(
-            at(&month(&k1, &part, &core, kind, &normal, &OWNED), [7, 1]),
+            at(&month(&k1, &part, &core, kind, &normal, &OWNED), [UP, 1]),
             [94, 5]
         );
         assert_eq!(
@@ -341,6 +355,7 @@ fn store(towns: &[Town]) -> Towns {
             .iter()
             .map(|t| (t.clone(), TownStatic::default()))
             .collect(),
+        part().indexes(),
     )
     .unwrap()
 }

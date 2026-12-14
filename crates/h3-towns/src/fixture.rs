@@ -827,6 +827,12 @@ fn puzzle() -> Puzzle {
     }
 }
 
+/// The fixture part's creature index of `line` (from 1) and `step` (E09 T91d1: four lines of
+/// two steps, `line − 1 + 4 × step`).
+pub(crate) fn index(line: u8, step: u8) -> usize {
+    part().index_of(line, step).unwrap()
+}
+
 /// The part: the Keep's and the Marsh's records, the parameters.
 pub(crate) fn part() -> TownRuleset {
     part_with(|_| {})

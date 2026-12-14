@@ -231,6 +231,12 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   `_int_malloc` alone (E09 T8c2). Compare per function with `master` built in the same sandbox
   first (skill `homm3-bench-regression`); with every counted function the same, re-baseline the
   workload with the reason in its description.
+- **A list of towns past 1 KiB meets the heap's large-request path** (E09 T91d1): the week's
+  `rewrite` collected the changed towns into a `Vec<(TownId, Town)>`; once a town grew from 96 to
+  128 bytes (the 32 counts), eight of them crossed glibc's 1 024-byte large request and every week
+  ran `malloc_consolidate` (`month-start-builds-36` +3.8 % with the week's per-index clone).
+  Write each town as it is computed, and walk a town's growing indexes into one copy
+  (`TownGrowth::growing`, `Town::set_available`): −1.1 % against `master`.
 
 ## The property plans (`h3-map` `src/tests/play.rs`, `view.rs`; the adventure lane's files)
 

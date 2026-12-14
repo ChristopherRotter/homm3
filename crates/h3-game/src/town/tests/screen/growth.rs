@@ -23,11 +23,18 @@ fn the_screen_s_growth_is_its_town_s_inputs_and_the_cells_growth_with_them() {
             let owns = owners.contains(&(town, player));
             assert_eq!(screen.is_some(), owns, "{town:?} {player:?}");
             let Some(screen) = screen else { continue };
-            assert_eq!(screen.inputs, all[town.index()]);
+            // The view's interim sizes (`TWN-STUB-30`): the engine's first levels and indexes.
+            let engine = &all[town.index()];
+            assert_eq!(
+                (screen.inputs.owned, screen.inputs.share_bp),
+                (engine.owned, engine.share_bp)
+            );
+            assert_eq!(screen.inputs.legion[..], engine.legion[..7]);
+            assert_eq!(screen.inputs.dwellings[..], engine.dwellings[..14]);
             assert!(screen.inputs.owned);
             let record = game.towns().get(town).unwrap();
             for (at, &growth) in screen.growth.iter().enumerate() {
-                let expected = h3_towns::growth(record, part, core, at, &screen.inputs);
+                let expected = h3_towns::growth(record, part, core, at, engine);
                 assert_eq!(growth, expected, "{town:?} {at}");
             }
         }

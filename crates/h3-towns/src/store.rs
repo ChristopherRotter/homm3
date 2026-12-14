@@ -15,8 +15,8 @@ use crate::capture::{capitol_limit, standing_capitol};
 use crate::growth::first_creatures;
 use crate::name::{NameDraw, TownName};
 use crate::pond::PondDraw;
-use crate::record::{CREATURE_INDEXES, Summoned, Town, TownEvent, TownStatic};
-use crate::ruleset::TownRuleset;
+use crate::record::{Summoned, Town, TownEvent, TownStatic};
+use crate::ruleset::{MAX_CREATURE_INDEXES, TownRuleset};
 use crate::siege::fort_level;
 
 /// The most towns a store holds: one per [`TownId`].
@@ -61,12 +61,18 @@ struct Store {
     towns: Vec<Arc<Town>>,
     /// Each town's static part, by `TownId`.
     statics: Arc<[TownStatic]>,
+    /// The town part's creature indexes ([`crate::TownRuleset::indexes`], at most
+    /// [`MAX_CREATURE_INDEXES`]; E09 T91d1): the counts a town uses, the hash's. Not hashed: the
+    /// ruleset fixes it.
+    indexes: usize,
 }
 
 impl Towns {
     /// The store of `towns`, the town of `TownId` `i` at index `i` (the map's towns in object
-    /// order, ADR-0028 point 3), or `None` if they are more than [`MAX_TOWNS`].
-    pub fn new(towns: Vec<(Town, TownStatic)>) -> Option<Self> {
+    /// order, ADR-0028 point 3), each counting the town part's `indexes` creature indexes
+    /// ([`crate::TownRuleset::indexes`]; at most [`MAX_CREATURE_INDEXES`]), or `None` if they are
+    /// more than [`MAX_TOWNS`].
+    pub fn new(towns: Vec<(Town, TownStatic)>, indexes: usize) -> Option<Self> {
         (towns.len() <= MAX_TOWNS).then(|| {
             let (towns, statics): (Vec<_>, Vec<_>) = towns
                 .into_iter()
@@ -76,6 +82,7 @@ impl Towns {
                 Arc::new(Store {
                     towns,
                     statics: statics.into(),
+                    indexes: indexes.min(MAX_CREATURE_INDEXES),
                 })
             }))
         })
@@ -87,6 +94,12 @@ impl Towns {
             Some(store) => (&store.towns, &store.statics),
             None => (&[], &[]),
         }
+    }
+
+    /// The town part's creature indexes the store counts ([`Self::new`]'s `indexes`); 0 for a
+    /// store without towns.
+    pub fn indexes(&self) -> usize {
+        self.0.as_ref().map_or(0, |store| store.indexes)
     }
 
     /// The number of towns.
@@ -154,7 +167,7 @@ impl Towns {
         })?;
         self.update(town, |t| {
             let rebuilt = t.rebuilt(built, t.built_today() || mark);
-            first_creatures(rebuilt, record, core, new)
+            first_creatures(rebuilt, part, record, core, new)
         });
         Some(before)
     }
@@ -214,10 +227,10 @@ impl Towns {
 
     /// Sets the creatures available at `index` of `town` to `count`, at most
     /// [`crate::MAX_AVAILABLE`] (E09 design §40: a hire's, increment 3's recruitment); whether
-    /// the store holds the town and the index is one of [`crate::CREATURE_INDEXES`]. Copies only
-    /// the one town; otherwise nothing changes.
+    /// the store holds the town and the index is one of the town part's
+    /// ([`Self::new`]'s `indexes`). Copies only the one town; otherwise nothing changes.
     pub fn set_available(&mut self, town: TownId, index: usize, count: u16) -> bool {
-        let held = self.get(town).is_some() && index < CREATURE_INDEXES;
+        let held = self.get(town).is_some() && index < self.indexes();
         if held {
             self.update(town, |t| t.with_available(index, count));
         }
@@ -341,7 +354,8 @@ impl Towns {
 impl CanonicalHash for Towns {
     /// Encoding v6 (E09 T88; v5 E09 T68b; v4 E09 T47a2; v3 E09 T25a; v2 E09 T17a; v1 E09 T6a, the first):
     /// version; the number of towns; each town in `TownId` order: its faction's handle, the bits
-    /// of its ever-built and forbidden sets, its day's mark (v2), its fourteen available counts and
+    /// of its ever-built and forbidden sets, its day's mark (v2), its available counts (the town
+    /// part's indexes, SoD's fourteen; E09 T91d1: the first [`Self::indexes`] of its counts) and
     /// its Portal (0 empty, else 1, the creature's handle and the count; v3), its guild's thirty
     /// slots by level then slot (each 0 empty, else 1 and the spell's handle) and its Mana Vortex's
     /// flag (v4), its Mystic Pond's week (0 none, else 1, the resource's handle and the amount;
@@ -351,13 +365,15 @@ impl CanonicalHash for Towns {
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u32(TOWN_STATE_HASH_VERSION);
         let (towns, statics) = self.parts();
+        let indexes = self.indexes();
         h.write_len(towns.len());
         for town in towns {
             town.faction().hash_into(h);
             h.write_u64(town.built().bits());
             h.write_u64(town.forbidden().bits());
             h.write_bool(town.built_today());
-            town.available_all().iter().for_each(|&n| h.write_u16(n));
+            let counts = town.counts().iter().take(indexes);
+            counts.for_each(|&n| h.write_u16(n));
             match town.portal() {
                 None => h.write_u8(0),
                 Some(p) => {
@@ -477,6 +493,42 @@ mod tests {
     /// What a store is made of.
     type Parts = Vec<(Town, TownStatic)>;
 
+    /// SoD's part's creature indexes (seven lines of two steps): the pinned hash's fourteen counts
+    /// a town.
+    const SOD: usize = 14;
+
+    #[test]
+    fn a_store_counts_its_part_s_indexes_and_hashes_those_counts_alone() {
+        // E09 T91d1: the store keeps the part's indexes (at most the capacity; none without
+        // towns), writes and hashes each town's first that many counts.
+        assert_eq!(Towns::new(towns(), SOD).unwrap().indexes(), SOD);
+        assert_eq!(
+            Towns::new(towns(), MAX_CREATURE_INDEXES + 1)
+                .unwrap()
+                .indexes(),
+            MAX_CREATURE_INDEXES
+        );
+        assert_eq!(Towns::new(Vec::new(), SOD).unwrap().indexes(), 0);
+        let hash = |at: usize, count: u16, indexes: usize| {
+            let mut parts = towns();
+            parts[1].0 = parts[1].0.with_available(at, count);
+            hash_of(&Towns::new(parts, indexes).unwrap())
+        };
+        // A count from the indexes moves nothing; the last one does.
+        assert_eq!(hash(SOD, 5, SOD), hash(SOD, 0, SOD));
+        assert_eq!(hash(MAX_CREATURE_INDEXES - 1, 5, SOD), hash(0, 0, SOD));
+        assert_ne!(hash(SOD - 1, 5, SOD), hash(0, 0, SOD));
+        assert_ne!(hash(SOD, 5, SOD + 1), hash(SOD, 0, SOD + 1));
+        // Each count is written: a part of fewer indexes hashes fewer.
+        assert_ne!(hash(0, 0, SOD - 1), hash(0, 0, SOD));
+        // A write within the indexes, none from them.
+        let mut store = Towns::new(towns(), 2).unwrap();
+        assert!(store.set_available(TownId::new(1), 1, 3));
+        assert!(!store.set_available(TownId::new(1), 2, 3));
+        let town = store.get(TownId::new(1)).unwrap();
+        assert_eq!((town.available(1), town.available(2)), (3, 0));
+    }
+
     /// Two towns: a named one with an event, an unnamed one without.
     fn towns() -> Parts {
         vec![
@@ -497,7 +549,7 @@ mod tests {
 
     #[test]
     fn a_store_holds_its_towns_by_id() {
-        let store = Towns::new(towns()).unwrap();
+        let store = Towns::new(towns(), SOD).unwrap();
         assert_eq!((store.len(), store.is_empty()), (2, false));
         let second = TownId::new(1);
         assert_eq!(
@@ -511,12 +563,12 @@ mod tests {
 
     #[test]
     fn a_map_without_towns_has_the_empty_store() {
-        let store = Towns::new(Vec::new()).unwrap();
+        let store = Towns::new(Vec::new(), SOD).unwrap();
         assert_eq!(store, Towns::default());
         assert_eq!((store.len(), store.is_empty()), (0, true));
         assert!(store.get(TownId::new(0)).is_none() && store.town_static(TownId::new(0)).is_none());
         let too_many = vec![towns().remove(1); MAX_TOWNS + 1];
-        assert!(Towns::new(too_many).is_none());
+        assert!(Towns::new(too_many, SOD).is_none());
     }
 
     #[test]
@@ -530,7 +582,7 @@ mod tests {
         let parts = [built(pond_town), built(hall), stale]
             .map(|town| (town, TownStatic::default()))
             .to_vec();
-        let mut store = Towns::new(parts).unwrap();
+        let mut store = Towns::new(parts, SOD).unwrap();
         let (mut rng, mut expected) = (Rng::from_seed(9), Rng::from_seed(9));
         store.draw_ponds(&part, &mut rng);
         let first = crate::draw_pond(&built(pond_town), &part, &mut expected);
@@ -539,7 +591,7 @@ mod tests {
         let weeks = [0, 1, 2].map(|i| store.get(TownId::new(i)).and_then(Town::pond));
         assert_eq!(weeks, [first, None, None]);
         // A store without a Pond's week to change copies nothing.
-        let quiet = Towns::new(vec![(built(hall), TownStatic::default())]).unwrap();
+        let quiet = Towns::new(vec![(built(hall), TownStatic::default())], SOD).unwrap();
         let mut week = quiet.clone();
         week.draw_ponds(&part, &mut rng);
         assert!(matches!((&quiet.0, &week.0), (Some(a), Some(b)) if Arc::ptr_eq(a, b)));
@@ -548,7 +600,7 @@ mod tests {
 
     #[test]
     fn a_fork_shares_the_store() {
-        let store = Towns::new(towns()).unwrap();
+        let store = Towns::new(towns(), SOD).unwrap();
         let fork = store.clone();
         assert!(matches!((&store.0, &fork.0), (Some(a), Some(b)) if Arc::ptr_eq(a, b)));
         assert_eq!(fork, store);
@@ -556,7 +608,7 @@ mod tests {
 
     #[test]
     fn the_hash_covers_every_town_and_static_part() {
-        let base = hash_of(&Towns::new(towns()).unwrap());
+        let base = hash_of(&Towns::new(towns(), SOD).unwrap());
         // A listed name by its record's faction and its index (v6).
         let listed = |record: u16, index: u8| {
             let mut parts = towns();
@@ -564,7 +616,7 @@ mod tests {
                 record: FactionId::from_raw(record),
                 index,
             };
-            hash_of(&Towns::new(parts).unwrap())
+            hash_of(&Towns::new(parts, SOD).unwrap())
         };
         assert_ne!(listed(0, 0), listed(0, 1));
         assert_ne!(listed(0, 0), listed(1, 0));
@@ -573,7 +625,7 @@ mod tests {
         assert_eq!(base, 0xE957_7CBE_C7F8_6234);
         assert_eq!(
             hash_of(&Towns::default()),
-            hash_of(&Towns::new(Vec::new()).unwrap())
+            hash_of(&Towns::new(Vec::new(), SOD).unwrap())
         );
         let changed: [fn(&mut Parts); 29] = [
             // The Mystic Pond's week (v5).
@@ -623,16 +675,20 @@ mod tests {
         for (i, change) in changed.iter().enumerate() {
             let mut towns = towns();
             change(&mut towns);
-            assert_ne!(hash_of(&Towns::new(towns).unwrap()), base, "change {i}");
+            assert_ne!(
+                hash_of(&Towns::new(towns, SOD).unwrap()),
+                base,
+                "change {i}"
+            );
         }
         let mut one = towns();
         one.pop();
-        assert_ne!(hash_of(&Towns::new(one).unwrap()), base);
+        assert_ne!(hash_of(&Towns::new(one, SOD).unwrap()), base);
         // The Portal's creature and count each.
         let with = |portal| {
             let mut t = towns();
             t[1].0 = t[1].0.with_portal(portal);
-            hash_of(&Towns::new(t).unwrap())
+            hash_of(&Towns::new(t, SOD).unwrap())
         };
         let portals = [None, Some(imp(4, 1)), Some(imp(4, 2)), Some(imp(5, 1))].map(with);
         for (i, a) in portals.iter().enumerate() {
@@ -642,7 +698,7 @@ mod tests {
         let with = |week| {
             let mut t = towns();
             t[1].0 = t[1].0.with_pond(week);
-            hash_of(&Towns::new(t).unwrap())
+            hash_of(&Towns::new(t, SOD).unwrap())
         };
         let weeks = [None, Some(pond(0, 1)), Some(pond(0, 2)), Some(pond(1, 1))].map(with);
         for (i, a) in weeks.iter().enumerate() {
@@ -674,7 +730,7 @@ mod tests {
 
     #[test]
     fn a_town_keeps_its_guild_and_flag_and_the_static_part_its_aurora_set() {
-        let store = Towns::new(towns()).unwrap();
+        let store = Towns::new(towns(), SOD).unwrap();
         let first = TownId::new(0);
         // From the build: every slot empty, the flag set; the slots as the build writes them.
         let town = store.get(first).unwrap();
@@ -748,11 +804,14 @@ mod tests {
             name: TownName::Map("Tirlan".into()),
             ..TownStatic::default()
         };
-        Towns::new(vec![
-            (town(&HALLS), TownStatic::default()),
-            (Town::new(KEEP, set(&HALLS), set(&[FORT])), named),
-            (town(&[VILLAGE_HALL]), TownStatic::default()),
-        ])
+        Towns::new(
+            vec![
+                (town(&HALLS), TownStatic::default()),
+                (Town::new(KEEP, set(&HALLS), set(&[FORT])), named),
+                (town(&[VILLAGE_HALL]), TownStatic::default()),
+            ],
+            SOD,
+        )
         .unwrap()
     }
 
@@ -764,11 +823,14 @@ mod tests {
     #[test]
     fn a_capitol_is_a_standing_hall_4_building() {
         let part = part();
-        let store = Towns::new(vec![
-            (town(&HALLS), TownStatic::default()),
-            (town(&HALLS[..3]), TownStatic::default()),
-            (town_of(WILD, &HALLS), TownStatic::default()),
-        ])
+        let store = Towns::new(
+            vec![
+                (town(&HALLS), TownStatic::default()),
+                (town(&HALLS[..3]), TownStatic::default()),
+                (town_of(WILD, &HALLS), TownStatic::default()),
+            ],
+            SOD,
+        )
         .unwrap();
         let capitol = |i: u16| store.capitol(TownId::new(i), &part);
         assert_eq!(
@@ -899,12 +961,14 @@ mod tests {
     #[test]
     fn a_built_dwelling_gives_its_first_creatures_in_the_store() {
         let (part, core) = (part(), core());
-        let mut towns =
-            Towns::new(vec![(town(&[VILLAGE_HALL, FORT]), TownStatic::default())]).unwrap();
+        let built = vec![(town(&[VILLAGE_HALL, FORT]), TownStatic::default())];
+        let mut towns = Towns::new(built, part.indexes()).unwrap();
         let at = TownId::new(0);
+        // The part's indexes (E09 T91d1): line 1's base and its step 1, line 2's base.
+        let upgrade = part.index_of(1, 1).unwrap();
         let counts = |towns: &Towns| {
             let t = towns.get(at).unwrap();
-            (t.available(0), t.available(7), t.available(1))
+            (t.available(0), t.available(upgrade), t.available(1))
         };
         // A command's build and an event's give them alike; a building without a dwelling none.
         towns.build(at, id(DWELLING_1), &part, &core, true);
@@ -946,9 +1010,10 @@ mod tests {
         let record = town(&HALLS).with_available(0, 5);
         assert!(fork.write(first, record.clone()));
         assert_eq!(fork.get(first), Some(&record));
-        // An index past the fourteen, a town the store lacks, a store without towns: nothing.
+        // An index from the store's indexes, a town the store lacks, a store without towns:
+        // nothing.
         let before = fork.clone();
-        assert!(!fork.set_available(first, CREATURE_INDEXES, 1));
+        assert!(!fork.set_available(first, SOD, 1));
         assert!(!fork.set_available(TownId::new(3), 0, 1));
         assert!(!fork.set_portal(TownId::new(3), None));
         assert!(!fork.write(TownId::new(3), record.clone()));
@@ -979,7 +1044,7 @@ mod tests {
         assert!(Arc::ptr_eq(old, new));
         assert_eq!(fork.facts(TownId::new(3), &part), None);
         // A faction without a record; a store without towns.
-        let mut wild = Towns::new(vec![(town_of(WILD, &[]), TownStatic::default())]).unwrap();
+        let mut wild = Towns::new(vec![(town_of(WILD, &[]), TownStatic::default())], SOD).unwrap();
         assert_eq!(
             wild.build(TownId::new(0), id(0), &part, &core(), true),
             None
@@ -1054,7 +1119,8 @@ mod tests {
         // covers: TWN-BLD-005
         let part = part();
         let at = TownId::new(0);
-        let mut towns = Towns::new(vec![(town(&[VILLAGE_HALL]), TownStatic::default())]).unwrap();
+        let mut towns =
+            Towns::new(vec![(town(&[VILLAGE_HALL]), TownStatic::default())], SOD).unwrap();
         let read = |towns: &Towns| towns.get(at).cloned().unwrap();
         // A Town Hall: the day's gold.
         assert_eq!(daily_income(&read(&towns), &part), [(GOLD, 500)]);

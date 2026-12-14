@@ -14,13 +14,12 @@ use h3_content::CreatureTypeId;
 use crate::building::{BuildingId, BuildingSet};
 use crate::command::TownCommandError;
 use crate::derive::Roles;
-use crate::growth::index_creature;
-use crate::record::{CREATURE_INDEXES, Town};
-use crate::ruleset::{BuildingRoles, Dwelling, Horde, MAX_CREATURE_LEVELS, TownRuleset};
+use crate::record::Town;
+use crate::ruleset::{BuildingRoles, Dwelling, Horde, TownRuleset};
 
-/// What a town's building sells (TWN-REC-001, -002): the creatures of one of its fourteen indexes
-/// ([`crate::CREATURE_INDEXES`]: `level - 1` a level's, `level - 1 + 7` its upgrade's, and then the
-/// base creature too, from the one count), or its Portal of Summoning's.
+/// What a town's building sells (TWN-REC-001, -002): the creatures of one of its creature indexes
+/// (the part's [`TownRuleset::index_of`]: a line's base, or its step 1 and then the base creature
+/// too, from the one count), or its Portal of Summoning's.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RecruitSource {
     /// A dwelling's or a horde's index.
@@ -53,13 +52,6 @@ impl fmt::Display for RecruitError {
 
 impl core::error::Error for RecruitError {}
 
-/// The index of a level, from 1, and its upgrade flag; none past the levels.
-fn index_of(level: u8, upgraded: bool) -> Option<u8> {
-    let levels = u8::try_from(MAX_CREATURE_LEVELS).unwrap_or(u8::MAX);
-    let at = level.checked_sub(1).filter(|&at| at < levels)?;
-    Some(at + u8::from(upgraded) * levels)
-}
-
 /// What `building` of `town` sells (TWN-REC-001, -002; E09 design §49, survey `E09-growth.md` §8,
 /// the original's click paths into `recruit_dialog_init_town` 0x551560 and `town_portal_hire`
 /// 0x5D2950), with its faction's record in `part`: a standing building (ever built, no ever-built
@@ -91,7 +83,7 @@ pub fn recruit_source(
         .record()
         .and_then(|record| record.building(building))
         .ok_or(TownCommandError::UnknownBuilding)?;
-    source_of(&roles, town, building, &of.roles)
+    source_of((&roles, part), town, building, &of.roles)
 }
 
 /// The buildings of `town` whose recruitment opens a dialog, each [`recruit_source`] accepts,
@@ -102,20 +94,21 @@ pub fn recruiting(town: &Town, part: &TownRuleset) -> BuildingSet {
     let roles = Roles::of(town, part);
     roles
         .standing_roles()
-        .filter(|&(id, of)| source_of(&roles, town, id, of).is_ok())
+        .filter(|&(id, of)| source_of((&roles, part), town, id, of).is_ok())
         .fold(BuildingSet::EMPTY, |set, (id, _)| set.with(id))
 }
 
-/// [`recruit_source`]'s tests of `building` of `town`, read as `roles`, with its roles `of`.
+/// [`recruit_source`]'s tests of `building` of `town`, read as `roles` with `part`, with its
+/// roles `of`.
 fn source_of(
-    roles: &Roles<'_>,
+    (roles, part): (&Roles<'_>, &TownRuleset),
     town: &Town,
     building: BuildingId,
     of: &BuildingRoles,
 ) -> Result<RecruitSource, TownCommandError> {
     let level = match (of.dwelling, of.horde) {
         (Some(Dwelling { line, step }), _) | (None, Some(Horde { line, step })) => {
-            Some((line, step != 0))
+            Some((line, step))
         }
         (None, None) if of.portal => None,
         (None, None) => return Err(TownCommandError::NotRecruiting),
@@ -123,17 +116,20 @@ fn source_of(
     if !roles.standing().contains(building) {
         return Err(TownCommandError::NotStanding);
     }
-    let Some((level, upgraded)) = level else {
+    let Some((line, step)) = level else {
         return match town.portal() {
             Some(_) => Ok(RecruitSource::Portal),
             None => Err(TownCommandError::NothingSummoned),
         };
     };
-    let moved = !upgraded
+    let moved = step == 0
         && roles
             .built_roles()
-            .any(|(_, r)| r.dwelling.is_some_and(|d| d.line == level && d.step != 0));
-    match index_of(level, upgraded) {
+            .any(|(_, r)| r.dwelling.is_some_and(|d| d.line == line && d.step != 0));
+    // The compile's check: a dwelling's or horde's line and step are the part's (an index below
+    // `MAX_CREATURE_INDEXES`).
+    let index = part.index_of(line, step).and_then(|i| u8::try_from(i).ok());
+    match index {
         Some(index) if !moved => Ok(RecruitSource::Index(index)),
         _ => Err(TownCommandError::NotStanding),
     }
@@ -142,9 +138,10 @@ fn source_of(
 /// The creatures `source` of `town` sells, with their counts as they stand, in the dialog's order
 /// (TWN-REC-001, -002; E09 design §50, survey `E09-growth.md` §8, the original's
 /// `recruit_dialog_init_town` 0x551560: the upgrade selected first), with its faction's record in
-/// `part`: a base index its creature; an upgraded index its upgrade, then its base creature,
-/// **both with the index's one count**; the Portal its creature and count. Empty for a Portal
-/// that holds nothing, an index past the fourteen or a level the record lacks.
+/// `part`: a base index its creature; an upgraded index (step 1) its upgrade, then its line's base
+/// creature, **both with the index's one count**; the Portal its creature and count. Empty for a
+/// Portal that holds nothing, an index from the part's [`TownRuleset::indexes`] or a line the
+/// record lacks.
 // rule: TWN-REC-001, TWN-REC-002
 pub fn recruit_stock(
     town: &Town,
@@ -162,15 +159,15 @@ pub fn recruit_stock(
         RecruitSource::Index(index) => usize::from(index),
     };
     let record = part.town(town.faction());
-    let Some(record) = record.filter(|_| index < CREATURE_INDEXES) else {
+    let Some((record, (line, step))) = record.zip(part.line_step(index)) else {
         return Vec::new();
     };
     let count = town.available(index);
-    let base = index.checked_sub(MAX_CREATURE_LEVELS);
+    let base = step.checked_sub(1).and_then(|s| part.index_of(line, s));
     [Some(index), base]
         .into_iter()
         .flatten()
-        .map_while(|at| index_creature(record, at))
+        .map_while(|at| part.index_creature(record, at))
         .map(|creature| (creature, count))
         .collect()
 }

@@ -517,3 +517,33 @@ fn a_giver_takes_back_only_what_its_place_takes() {
     assert!(risen && with > 0);
     assert_eq!(giver.details.worn[2], None);
 }
+
+// covers: CPU-ART-014
+#[test]
+fn a_machine_offered_onto_the_receiver_s_own_is_not_taken_the_original_losing_it() {
+    // Both heroes wear a harmful cart in the machine's position: the giver loses by its cart (a
+    // bar below 0) and the receiver gains 0 by the same cart, so the original takes the offer, and
+    // its own cart, which the backpack does not carry, is lost (survey §5.5 #89). Fixed: the
+    // position is passed, both keep their carts, no move.
+    let cart = rules().core().artifact_by_key("t:cart_art").unwrap();
+    let machine = rules_edited(|pack| {
+        pack.artifacts[usize::from(cart.raw())].effects = vec![HeroEffect::Morale {
+            amount: -1,
+            affects: Affects::Own,
+        }];
+    });
+    let worn: &[(usize, u16)] = &[(1, cart.raw())];
+    let (mut state, other) = meeting(&machine, (250, worn, &[]), (250, worn, &[]));
+    assert_eq!(offered(&mut state, &machine, (HERO, other)), []);
+    let both = (vec![None, Some(cart.raw()), None, None], vec![]);
+    assert_eq!(
+        (held_by(&state, HERO), held_by(&state, other)),
+        (both.clone(), both)
+    );
+    // A receiver without a cart, of fewer gogs (losing less by it than the giver gains), takes it.
+    let (mut state, other) = meeting(&machine, (250, worn, &[]), (100, &[], &[]));
+    assert_eq!(
+        offered(&mut state, &machine, (HERO, other)),
+        [across(HERO, Worn(Position(1)), other, Worn(Position(1)))]
+    );
+}

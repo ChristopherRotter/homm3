@@ -2,7 +2,7 @@
 //! Eye of the Magi without a parameter, the Hut of the Magi and the Cover of Darkness with a
 //! radius of at least 1, each entered and not visited from above; in the hash (part v34, tags 57
 //! to 59). Since E12 T24b the Eye's visit is a message's effect (the Sign's) and the Hut's its
-//! own; the Cover's comes with E12 T25.
+//! own; since E12 T25 the Cover's (its message, then the game's hide).
 
 use super::*;
 
@@ -33,7 +33,10 @@ fn the_information_objects_are_entered_not_from_above_with_their_effects() {
             ObjectKind::HutOfTheMagi { radius: 10 },
             Some(Effect::RevealEyes(10)),
         ),
-        (ObjectKind::CoverOfDarkness { radius: 10 }, None),
+        (
+            ObjectKind::CoverOfDarkness { radius: 10 },
+            Some(Effect::Hide(10)),
+        ),
     ];
     for (def, (kind, effect)) in kinds(10).into_iter().zip(expected) {
         let part = compile(&info_packs(def.clone(), Visit::Enter, false)).unwrap();
