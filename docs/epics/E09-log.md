@@ -10742,8 +10742,9 @@ state v49; no golden moved.
 
 ### T91d1 — the counts' storage by line and step (2026-12-14)
 
-T91d cut by the user (T91d1 the storage, T91d2 the rules over a line); `town/e09-t91d`, stacked on
-`town/e09-t91c` (#1659), `cross-lane` with the user's consent: adventure (`h3-game`'s `state.rs`,
+T91d cut by the user (T91d1 the storage, T91d2 the rules over a line); `town/e09-t91d`, built
+stacked on `town/e09-t91c` (#1659) by one worker sub-agent, moved onto `master` as one commit after
+#1659's squash merge, `cross-lane` with the user's consent: adventure (`h3-game`'s `state.rs`,
 `lib.rs`; `h3-map`'s `tests/play.rs` and `examples/original_data.rs`) and ai
 (`h3-game/src/computer/`, `h3-sim/src/computer.rs`); server (`h3-protocol`) and the clients
 unchanged.

@@ -17,16 +17,14 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   **T91a and T91b built** (E18's tree, §169, "As built at T91a and T91b"): T91a CT-1
   (`TOWN_GROWTH_LEVELS` 8, `shared/` #1651), T91b the part's tree (`CreatureLine`,
   `Dwelling`/`Horde { line, step }`, `[line, step]` in the packs; the hash byte-equal; the interim
-  bound `TWN-STUB-31`). **T91c built** (the import's `TownFormat` by edition; `SlotSet` 64 slots).
-  **T91d cut by the user:** T91d1 the storage (the index from the part, capacity 32, the store and
-  its hash, `GrowthInputs`, CT-81, the bench; the interim bound kept; **in progress on
-  `town/e09-t91d`, stacked on T91c's branch**), then T91d2 the rules over a line (lifts
-  `TWN-STUB-31`), then T91e, T91f, T92 (the audit closing E09). Each build `cross-lane` with
+  bound `TWN-STUB-31`). **T91c and T91d1 built** (the import's `TownFormat` by edition, `SlotSet` 64 slots;
+  the counts' storage by line and step at capacity 32, the interim bound kept). **Next T91d2**, the
+  rules over a line (lifts `TWN-STUB-31`; the 8-line and 3-step fixtures), then T91e, T91f, T92 (the audit closing E09). Each build `cross-lane` with
   the user's consent at its start; a couple of small tasks or one bigger one a session (the user,
   T86). Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`, `-18`, `-23` (a pack's
   type-6 specialty), `-25` (the taverns' rumours), `-26` (the puzzle's pictures).
-- **Open pull requests:** T91c's (`town/e09-t91c`, not `cross-lane`; from `master` c1fed26).
-  Watch it to its merge.
+- **Open pull requests:** T91d1's (`town/e09-t91d`, `cross-lane`: adventure, ai, with the user's
+  consent; from `master` c59c11c after #1659's squash merge). Watch it to its merge.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
@@ -59,7 +57,9 @@ In `TRAPS.md`.
 
 Baseline: CI on `master` c1fed26 (#1654's merge; the setup's full run stopped). 57 files staged
 from the PC. The user: T91c and T91d1 (T91d cut at the storage), `cross-lane` consent for T91d1
-(adventure, ai). T91c: `town/e09-t91c`, its pull request. Checks: the log's T91c entry.
+(adventure, ai). T91c: #1659, merged (one QUEUE conflict with map-client-sub2's inbox note merged
+away). T91d1 by one worker sub-agent (the bench: the week's walk and a heap-size trap, now in
+`TRAPS.md`), moved onto `master` as one commit after #1659's merge. Checks: the log's entries.
 
 ### 2026-12-14 — T91a and T91b: CT-1 and the part's tree
 
