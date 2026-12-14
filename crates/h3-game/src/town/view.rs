@@ -92,8 +92,10 @@ pub struct TownBuildingsView {
     pub built: BuildingSet,
     /// The buildings the map forbids it (`h3_towns::Town::forbidden`).
     pub forbidden: BuildingSet,
-    /// Its available creatures at each of its fourteen indexes, the levels' dwellings then their
-    /// upgrades (`h3_towns::Town::available`, TWN-GRO-001 to -006).
+    /// Its available creatures at each of the view's interim fourteen creature indexes
+    /// (`TWN-STUB-30`, lifted by E09 T91e: the town's first fourteen counts, by the part's index
+    /// `line − 1 + lines × step`, SoD's levels' dwellings then their upgrades;
+    /// `h3_towns::Town::available`, TWN-GRO-001 to -006).
     pub available: [u16; CREATURE_INDEXES],
     /// What its Portal of Summoning holds (`h3_towns::Town::portal`, TWN-GRO-007).
     pub portal: Option<Summoned>,
@@ -291,6 +293,7 @@ impl<'a> Seer<'a> {
             .then(|| TownBuildingsView {
                 built: record.built(),
                 forbidden: record.forbidden(),
+                // stub: TWN-STUB-30 (the view's and the wire's fourteen counts)
                 available: core::array::from_fn(|index| record.available(index)),
                 portal: record.portal(),
                 // rule: TWN-GLD-003

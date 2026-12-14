@@ -6370,6 +6370,23 @@ the consumers, CT-81, the bench; the interim bound `TWN-STUB-31` kept, so no rul
 and T91d2 the rules over a line (growth, first creatures, hire, upgrade, events by line, week and
 month; the bound lifted; the 8-line and 3-step fixtures).
 
+**As built at T91d1:** as designed for the storage, with these differences. `index_creature` is
+`TownRuleset::index_creature(record, index)`, the record's line read by `line_step` (no per-record
+table: the bench did not ask); the free `h3_towns::index_creature(record, index)` stays as the
+view's reading (SoD's `level − 1`, `+ 7`, the clients'), and `MAX_CREATURE_LEVELS`,
+`CREATURE_INDEXES` stay as the view's and wire's sizes and the event's seven slots, all under
+**`TWN-STUB-30`** (lifted by T91e; the events by T91d2). No `TownCompileError::Capacity` yet: the
+interim bound has its own consts (`INTERIM_LINES`, `INTERIM_STEPS`, asserted within the capacity at
+compile time), so the check comes with T91d2. `Town::counts()` gives the 32 counts and
+`Town::available_all()` the first 14 (the view's; `h3-cli`'s trace compares the original's 14);
+`Towns::indexes()` (0 without towns) bounds `set_available`. `h3_game::GrowthInputs` is the town
+screen's own type (the engine's first 7 levels and 14 indexes, `TWN-STUB-30`), no longer the
+re-export (`h3-protocol`'s `TownScreen` unchanged); `GameState::growth_inputs` keeps the engine's.
+`UpgradeRoles::by_level` is sized by `INTERIM_LINES` (T91d2's index set replaces it). The computer
+reads a town's counts by the part's indexes; its own SoD table (the artifacts' seven dwelling bits)
+a local const; the build values read the record's line. `h3-sim`'s turn bound counts the store's
+indexes as a visit's purchases.
+
 ### 170. The env, the protocol and the replays
 
 - **The env:** no new entry and no encoding move in the increment (action encoding **v30**

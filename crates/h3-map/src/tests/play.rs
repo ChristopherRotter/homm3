@@ -5656,11 +5656,13 @@ fn hire_stock(
         } => (object_type, anchor),
         HireSeen::Town { town, index } => {
             let record = state.towns().get(town).unwrap();
-            let levels = &rules.towns().town(record.faction()).unwrap().creatures;
+            let lines = &rules.towns().town(record.faction()).unwrap().creatures;
             let index = usize::from(index);
             let count = u32::from(record.available(index));
-            let level = levels.get(index % h3_towns::MAX_CREATURE_LEVELS);
-            let creatures = match (level, index >= h3_towns::MAX_CREATURE_LEVELS) {
+            // The part's index (E09 T91d1): `line − 1 + lines × step`.
+            let at = rules.towns().line_step(index);
+            let level = at.and_then(|(line, _)| lines.get(usize::from(line) - 1));
+            let creatures = match (level, at.is_some_and(|(_, step)| step > 0)) {
                 (Some(level), true) => level.step(1).into_iter().chain([level.base()]).collect(),
                 (Some(level), false) => vec![level.base()],
                 (None, _) => Vec::new(),
@@ -7578,8 +7580,8 @@ fn check_cast_targets(
 
 /// What a town's recruitment at `building` opens by an independent reading of the town's record
 /// (TWN-REC-001, -002; E09 T27, the town epic's design note §49): a standing dwelling's or horde's
-/// index (`level - 1`, `+ 7` upgraded; none for a base index whose upgraded dwelling was ever
-/// built), a standing Portal's while it holds a creature.
+/// index (the part's, E09 T91d1: `line − 1 + lines × step`; none for a base index whose upgraded
+/// dwelling was ever built), a standing Portal's while it holds a creature.
 fn recruited(
     state: &GameState,
     rules: &GameRuleset,
@@ -7594,20 +7596,21 @@ fn recruited(
     if roles.portal {
         return record.portal().map(|_| HireSeen::Portal { town });
     }
-    let (level, upgraded) = match (roles.dwelling, roles.horde) {
-        (Some(d), _) => (d.line, d.step != 0),
-        (None, Some(h)) => (h.line, h.step != 0),
+    let (level, step) = match (roles.dwelling, roles.horde) {
+        (Some(d), _) => (d.line, d.step),
+        (None, Some(h)) => (h.line, h.step),
         (None, None) => return None,
     };
+    let upgraded = step != 0;
     let moved = record.built().iter().any(|b| {
         part.building(b)
             .and_then(|b| b.roles.dwelling)
             .is_some_and(|d| d.line == level && d.step != 0)
     });
-    let levels = u8::try_from(h3_towns::MAX_CREATURE_LEVELS).unwrap();
+    let index = rules.towns().index_of(level, step)?;
     (upgraded || !moved).then(|| HireSeen::Town {
         town,
-        index: level - 1 + u8::from(upgraded) * levels,
+        index: u8::try_from(index).unwrap(),
     })
 }
 
@@ -11129,21 +11132,21 @@ fn check_towns(
         });
         if plague && !fired && built.is_empty() {
             prop_assert!(
-                (0..h3_towns::CREATURE_INDEXES).all(|i| new.available(i) <= old.available(i)),
+                (0..h3_towns::MAX_CREATURE_INDEXES).all(|i| new.available(i) <= old.available(i)),
                 "{:?}: the Plague raised {:?} to {:?}",
                 town,
-                old.available_all(),
-                new.available_all()
+                old.counts(),
+                new.counts()
             );
         }
-        if old.available_all() != new.available_all() {
+        if old.counts() != new.counts() {
             prop_assert!(
                 week || !built.is_empty() || fired || bought,
                 "{:?}'s counts moved without a week, a build, an event or a purchase",
                 town
             );
             if !(week || !built.is_empty() || fired) {
-                let lowered: Vec<usize> = (0..h3_towns::CREATURE_INDEXES)
+                let lowered: Vec<usize> = (0..h3_towns::MAX_CREATURE_INDEXES)
                     .filter(|&i| old.available(i) != new.available(i))
                     .collect();
                 prop_assert!(
@@ -11184,7 +11187,7 @@ fn check_towns(
                 town
             );
         }
-        let counted = old.available_all() != new.available_all() || old.portal() != new.portal();
+        let counted = old.counts() != new.counts() || old.portal() != new.portal();
         if let Some(owner) = now.filter(|_| counted) {
             prop_assert!(
                 changed.iter().any(|&(p, _)| p == owner),
@@ -11229,7 +11232,7 @@ fn check_towns(
                 prop_assert!(told, "{:?}'s Pond's week moved untold to its owner", town);
             }
         }
-        let with_old_counts = (0..h3_towns::CREATURE_INDEXES)
+        let with_old_counts = (0..h3_towns::MAX_CREATURE_INDEXES)
             .fold(new.clone(), |t, index| {
                 t.with_available(index, old.available(index))
             })
@@ -11574,7 +11577,7 @@ fn check_invariants(rules: &GameRuleset, state: &GameState) -> Result<(), TestCa
     for place in 0..state.towns().len() {
         let town = state.towns().get(town_id(place)).unwrap();
         prop_assert!(
-            town.available_all()
+            town.counts()
                 .iter()
                 .all(|&count| count <= h3_towns::MAX_AVAILABLE)
                 && town
@@ -11582,7 +11585,7 @@ fn check_invariants(rules: &GameRuleset, state: &GameState) -> Result<(), TestCa
                     .is_none_or(|p| p.count <= h3_towns::MAX_AVAILABLE),
             "{:?}: {:?}, {:?}",
             town_id(place),
-            town.available_all(),
+            town.counts(),
             town.portal()
         );
     }
@@ -15427,10 +15430,10 @@ proptest! {
     ) {
         let rules = if strict { &*STRICT } else { &*FAITHFUL };
         let (mut state, _, _) = play(&plan, rules, seed, &steps);
-        let counts = |state: &GameState| -> Vec<([u16; h3_towns::CREATURE_INDEXES], Option<h3_towns::Summoned>)> {
+        let counts = |state: &GameState| -> Vec<([u16; h3_towns::MAX_CREATURE_INDEXES], Option<h3_towns::Summoned>)> {
             (0..state.towns().len())
                 .map(|place| state.towns().get(town_id(place)).unwrap())
-                .map(|town| (*town.available_all(), town.portal()))
+                .map(|town| (*town.counts(), town.portal()))
                 .collect()
         };
         let taverns = |state: &GameState| -> Vec<h3_game::PlayerTavern> {
@@ -17049,7 +17052,7 @@ impl Besieged {
                 GameEvent::WeekStarted { .. } => {
                     self.saturated += usize::from((0..map.towns().len()).any(|place| {
                         let town = after.towns().get(town_id(place)).unwrap();
-                        town.available_all().contains(&h3_towns::MAX_AVAILABLE)
+                        town.counts().contains(&h3_towns::MAX_AVAILABLE)
                     }));
                 }
                 GameEvent::BattleEnded { heroes, result, .. } => {

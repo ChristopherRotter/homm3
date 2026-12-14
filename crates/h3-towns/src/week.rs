@@ -10,8 +10,8 @@ use h3_content::{CREATURE_MONTH_EXACT, CreatureTypeId, NEUTRAL_PLAGUE_FULL_GROWT
 use h3_contracts::TownId;
 use h3_kernel::{CanonicalHash, Rng, StateHasher};
 
-use crate::growth::{GrowthInputs, TownGrowth, index_creature, level_of};
-use crate::record::{CREATURE_INDEXES, MAX_AVAILABLE, Town};
+use crate::growth::{GrowthInputs, TownGrowth};
+use crate::record::{MAX_AVAILABLE, Town};
 use crate::ruleset::{TownRecord, TownRuleset};
 use crate::store::Towns;
 
@@ -182,17 +182,21 @@ fn each_growing(
     inputs: &GrowthInputs,
     f: impl Fn(usize, u32, u32) -> u32,
 ) -> Town {
-    (0..CREATURE_INDEXES).fold(town.clone(), |next, index| {
+    // The growing indexes alone, in index order, written into one copy (E09 T91d1).
+    let mut next = town.clone();
+    let mut growing = growths.growing();
+    while growing != 0 {
+        let index = usize::try_from(growing.trailing_zeros()).unwrap_or(usize::MAX);
+        growing &= growing - 1;
         let g = growths.at(core, index, inputs);
         if g == 0 {
-            return next;
+            continue;
         }
         let count = f(index, u32::from(town.available(index)), u32::from(g));
-        next.with_available(
-            index,
-            u16::try_from(count.min(u32::from(MAX_AVAILABLE))).unwrap_or(MAX_AVAILABLE),
-        )
-    })
+        let count = u16::try_from(count.min(u32::from(MAX_AVAILABLE))).unwrap_or(MAX_AVAILABLE);
+        next.set_available(index, count);
+    }
+    next
 }
 
 /// `town` after a week's growth (TWN-GRO-003; E09 design §42, survey `E09-growth.md` §2, the
@@ -215,22 +219,29 @@ pub fn week_growth(
     };
     let (record, bonus) = (growths.record(), u32::from(kind.bonus(part)));
     each_growing(town, &growths, core, inputs, |index, count, g| {
-        let named = index_creature(record, index).is_some_and(|c| kind.names(c));
+        let named = part
+            .index_creature(record, index)
+            .is_some_and(|c| kind.names(c));
         let added = if named { g + bonus } else { g };
         count + if inputs.owned { added } else { added / 2 }
     })
 }
 
-/// Whether a creature's month of `creature` doubles the count at `index` of `record`: with
-/// `exact` only when the index's creature is the month's (the original's), else when the
-/// month's is either of the index's level's creatures (VCMI 1.7.5's level rule, `TWN-QUIRK-10`
-/// off).
-fn doubles(record: &TownRecord, index: usize, creature: CreatureTypeId, exact: bool) -> bool {
+/// Whether a creature's month of `creature` doubles the count at `index` of `record` (`part`'s
+/// index, [`TownRuleset::line_step`]): with `exact` only when the index's creature is the
+/// month's (the original's), else when the month's is either of the index's line's creatures
+/// (VCMI 1.7.5's level rule, `TWN-QUIRK-10` off).
+fn doubles(
+    (part, record): (&TownRuleset, &TownRecord),
+    index: usize,
+    creature: CreatureTypeId,
+    exact: bool,
+) -> bool {
     if exact {
-        return index_creature(record, index) == Some(creature);
+        return part.index_creature(record, index) == Some(creature);
     }
-    level_of(index)
-        .and_then(|(level, _)| record.creatures.get(usize::from(level) - 1))
+    part.line_step(index)
+        .and_then(|(line, _)| record.creatures.get(usize::from(line) - 1))
         .is_some_and(|l| l.step_of(creature).is_some())
 }
 
@@ -270,7 +281,7 @@ pub fn month(
         MonthGrowth::Creature(creature) => {
             let exact = quirks.is_enabled(CREATURE_MONTH_EXACT);
             each_growing(town, &growths, core, inputs, |index, count, _| {
-                if doubles(record, index, creature, exact) {
+                if doubles((part, record), index, creature, exact) {
                     count * 2
                 } else {
                     count

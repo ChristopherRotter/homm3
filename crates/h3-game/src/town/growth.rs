@@ -10,12 +10,9 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_adventure::{AdventureState, ObjectKind};
-use h3_content::{CreatureTypeId, Ruleset};
+use h3_content::{CreatureTypeId, Ruleset, TOWN_GROWTH_LEVELS};
 use h3_contracts::{PlayerId, TownId};
-use h3_towns::{
-    CREATURE_INDEXES, GrowthInputs, MAX_CREATURE_LEVELS, MonthGrowth, Town, TownRecord,
-    TownRuleset, index_creature,
-};
+use h3_towns::{GrowthInputs, MAX_CREATURE_INDEXES, MonthGrowth, Town, TownRecord, TownRuleset};
 
 use crate::{GameRuleset, GameState, MonthKind};
 
@@ -148,8 +145,9 @@ fn owner_and_record<'r>(
 /// An owned town's growth inputs (TWN-GRO-001; design §41): its `owner`'s share (over its heroes
 /// on the map and its garrison heroes), its visitor's Legion ([`h3_heroes::town_growth`]) plus
 /// since E09 T28b1 its garrison hero's, each hero once, summed by level saturating (design §41,
-/// §53; TWN-ROW-005), and per index its owner's dwellings whose first creature is the index's, a
-/// base creature's at its upgrade's index too, by its faction's `record`.
+/// §53; TWN-ROW-005), and per creature index of the part (E09 T91d1) its owner's dwellings whose
+/// first creature is the index's, a base creature's at its upgrade's index too, by its faction's
+/// `record`.
 // rule: TWN-GRO-001, TWN-ROW-005
 fn owned_inputs(
     state: &GameState,
@@ -160,7 +158,7 @@ fn owned_inputs(
 ) -> GrowthInputs {
     let (core, adventure) = (rules.core(), state.adventure());
     let garrison = adventure.town_hero(town).map(|hero| hero.id);
-    let mut legion = [0_u16; MAX_CREATURE_LEVELS];
+    let mut legion = [0_u16; TOWN_GROWTH_LEVELS as usize];
     let heroes = [adventure.town_visitor(town), garrison];
     let details = heroes
         .into_iter()
@@ -171,16 +169,23 @@ fn owned_inputs(
             *sum = sum.saturating_add(piece);
         }
     }
-    let dwellings = if owner.firsts.is_empty() {
-        [0; CREATURE_INDEXES]
-    } else {
-        core::array::from_fn(|at| {
-            let base = at
-                .checked_sub(MAX_CREATURE_LEVELS)
-                .and_then(|base| index_creature(record, base));
-            owner.dwellings(index_creature(record, at), base)
-        })
-    };
+    // By the part's index of each of the record's lines and steps (E09 T91d1): the step's creature,
+    // and the line's base creature at a step past 0.
+    let mut dwellings = [0; MAX_CREATURE_INDEXES];
+    if !owner.firsts.is_empty() {
+        let part = rules.towns();
+        for (line, creatures) in (1..=u8::MAX).zip(&record.creatures) {
+            let base = creatures.base();
+            for (step, &creature) in (0..=u8::MAX).zip(&creatures.steps) {
+                let base = (step > 0).then_some(base);
+                let at = part.index_of(line, step);
+                let count = at.and_then(|at| dwellings.get_mut(at));
+                count
+                    .into_iter()
+                    .for_each(|count| *count = owner.dwellings(Some(creature), base));
+            }
+        }
+    }
     GrowthInputs {
         owned: true,
         share_bp: owner.share_bp,
@@ -247,17 +252,15 @@ fn rewrite(
     step: impl Fn(&Town, &TownRuleset, &Ruleset, &GrowthInputs) -> Town,
 ) {
     let (core, part) = (rules.core(), rules.towns());
-    let changed: Vec<(TownId, Town)> = (0..=u16::MAX)
-        .map(TownId::new)
-        .zip(inputs)
-        .filter_map(|(town, inputs)| {
-            let before = state.towns().get(town);
-            before.map(|before| (town, before, step(before, part, core, inputs)))
-        })
-        .filter(|(_, before, after)| after != *before)
-        .map(|(town, _, after)| (town, after))
-        .collect();
-    for (town, after) in changed {
-        state.towns_mut().write(town, after);
+    // Each town's step reads its own record alone: written at once, no list of towns kept (E09
+    // T91d1: a list of eight 136-byte towns crossed the heap's large-request bound).
+    for (town, inputs) in (0..=u16::MAX).map(TownId::new).zip(inputs) {
+        let after = state.towns().get(town).and_then(|before| {
+            let after = step(before, part, core, inputs);
+            (after != *before).then_some(after)
+        });
+        if let Some(after) = after {
+            state.towns_mut().write(town, after);
+        }
     }
 }

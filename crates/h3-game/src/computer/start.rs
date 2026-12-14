@@ -24,7 +24,7 @@ use h3_battle::estimate::{CasterRecord, EstimateHero};
 use h3_content::{CreatureTypeId, ResourceId};
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_kernel::arith::{DOUBLE_BITS, SINGLE_BITS, SignedX87};
-use h3_towns::{BuildingId, CREATURE_INDEXES, Town, TownRuleset, index_creature};
+use h3_towns::{BuildingId, Town, TownRuleset};
 
 use super::artifacts;
 use super::build;
@@ -352,10 +352,10 @@ fn reserve(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Vec<i32>
     let mut reserve = vec![0_i32; core.resources().len()];
     for town in towns_of(state, player).filter_map(|town| state.towns().get(town)) {
         let record = part.town(town.faction());
-        let entries: Vec<Entry> = (0..CREATURE_INDEXES)
+        let entries: Vec<Entry> = (0..part.indexes())
             .filter_map(|index| {
                 let available = town.available(index);
-                let creature = record.and_then(|r| index_creature(r, index))?;
+                let creature = record.and_then(|r| part.index_creature(r, index))?;
                 let ai = core.creature(creature).map_or(0, |c| c.ai_value);
                 let (value, count) = if slips {
                     let count = short(available);
@@ -465,14 +465,14 @@ pub(super) fn weights(state: &GameState, rules: &GameRuleset, player: PlayerId) 
         if market.is_some_and(|market| !town.forbidden().contains(market)) {
             markets = markets.saturating_add(1);
         }
-        for index in 0..CREATURE_INDEXES {
+        for index in 0..part.indexes() {
             let mut count = short(town.available(index));
             if growing {
                 let inputs = inputs.get(id.index()).copied().unwrap_or_default();
                 let growth = h3_towns::growth(town, part, core, index, &inputs);
                 count = count.wrapping_add(short(growth));
             }
-            let creature = record.and_then(|r| index_creature(r, index));
+            let creature = record.and_then(|r| part.index_creature(r, index));
             let slot = creature.and_then(|c| counts.get_mut(c.index()));
             slot.filter(|_| count > 0)
                 .into_iter()
