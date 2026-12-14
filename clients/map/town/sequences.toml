@@ -1005,7 +1005,6 @@ situation = "castle-heroes"
 town = [20, 20]
 seed = 1
 ms = 2600
-drawn = false
 why = "The visitor's portrait selected and clicked again: its hero screen (Dismiss disabled), a stack moved there, closed by Escape (the town screen after it, the bars with the move); the garrison hero's likewise, closed by Enter."
 inputs = [
     { at = 400, click = [270, 515] },
@@ -1026,7 +1025,6 @@ id = "hero-right"
 situation = "castle-heroes"
 town = [20, 20]
 ms = 2500
-drawn = false
 why = "Held right presses: the visitor's portrait and the garrison hero's (the hero quick view at (320, 370)), a garrison hero's stack and a visitor's (the creature dialog held at (119, 20) with the town), an empty slot (nothing)."
 inputs = [
     { at = 400, rpress = [270, 515] },

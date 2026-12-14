@@ -27,8 +27,19 @@
 //!   *provisional*), the cursor the creature dialog sets ([`Screen::window_cursor`]:
 //!   `crdeflt.def`'s frame 1 over an item, 0 elsewhere, `h3_ui::stats::Modal::cursor`) kept after
 //!   it (recorded: `castle-dismiss`).
-//! - **The hero screen** (mode 4): not built (M6 T3): asked of the host, which shows its notice
-//!   in play; refused as [`Unmodelled`] in a sequence.
+//! - **The hero screen** (mode 4; E24 M7 T6d3, design-m7 §7.52): asked of the host, which lays
+//!   out M6's screen of the bar's hero at (64, 7) without Dismiss (`hero_screen_no_dismiss`) and
+//!   drives it (its notice in play until T6d4); the screen marks it shown ([`Window::Hero`]) with
+//!   the town's procedure held and its frames' deadline kept (no tick: recorded, `hero-screen`'s
+//!   step due at 750 not run), its close ([`Screen::window_closed`], the facts after the moves
+//!   made in it given) the click's end and the hover at the click's point as the creature
+//!   dialog's, the overdue step at once.
+//! - **The right presses** (`town_screen_bars_right` 0x5D4060, T6d3): a portrait's frame (123,
+//!   125) with its bar's hero holds the hero's quick view ([`Ask::Quick`], [`Window::Quick`]), a
+//!   slot holding a stack its creature dialog with the town ([`Ask::Held`], [`Window::Held`]),
+//!   both the host's to lay out, the mouse hidden, no tick; the rest of the bars (a portrait, an
+//!   empty slot, a frame without its hero, the crest) nothing. The release: the town again, its
+//!   overdue step at once, no hover (the press's ran), the selection kept.
 //!
 //! The owner tests are the hovers' (since E24 M7 T4d2, design-m7 §7.30: an ally's town's upper
 //! bar another player's, `Screen::bar_hover`, `garrison::Hints::heroes`).
@@ -88,6 +99,12 @@ pub enum Ask {
     },
     /// The hero screen of the bar's hero (mode 4).
     Hero(Bar),
+    /// The quick view of the bar's hero held by the right button (E24 M7 T6d3: its portrait's
+    /// frame pressed).
+    Quick(Bar),
+    /// The creature dialog of a bar's stack (its bar and slot) held by the right button, with the
+    /// town (E24 M7 T6d3).
+    Held((Bar, u8)),
     /// A window's command (the split dialog's OK, the creature dialog's dismissal).
     Command(GameCommand),
     /// The hall's facts of the town ([`Screen::give_hall`]): a left click on its hall's building
@@ -150,9 +167,28 @@ pub enum Window {
     /// A creature type's dialog over the Skeleton Transformer, modal (E24 M7 T6a3): no tick
     /// (*provisional*: not recorded).
     Type,
-    /// A creature type's dialog over the Skeleton Transformer held by the right button (E24 M7
-    /// T6a3): no tick, the mouse hidden.
+    /// A creature dialog held by the right button (no tick, the mouse hidden): a creature type's
+    /// over the Skeleton Transformer (E24 M7 T6a3), a bar's stack's with the town over the town
+    /// screen (T6d3).
     Held,
+    /// The hero screen of a bar's hero (mode 4, E24 M7 T6d3): modal, no tick (the town's frames'
+    /// deadline kept).
+    Hero,
+    /// The quick view of a bar's hero held by the right button (E24 M7 T6d3): no tick, the mouse
+    /// hidden.
+    Quick,
+}
+
+impl Window {
+    /// Its kind as a timeline's `top` names it (`h3adv.screen_kind`).
+    const fn top(self) -> &'static str {
+        match self {
+            Self::Creature | Self::Type | Self::Held => "creature",
+            Self::Split | Self::Hire => "split",
+            Self::Hero => "hero",
+            Self::Quick => "other",
+        }
+    }
 }
 
 /// The bar whose portrait (or the upper's crest) is item `id`, if one is (`town_screen_hover`'s
@@ -200,6 +236,10 @@ impl Screen<'_> {
         }
         match input {
             Input::Click(point) => self.ask_click(point),
+            Input::RightPress(point) => match self.under(point) {
+                Under::Item(item) => self.right_held(item),
+                Under::View | Under::Nothing => None,
+            },
             Input::KeyUp(Key::Space) => {
                 (self.both() && !self.waiting).then_some(Ask::Heroes(Heroes::Swap))
             }
@@ -254,6 +294,38 @@ impl Screen<'_> {
             Mode::Swap => Some(Ask::Heroes(Heroes::Swap)),
             _ => None,
         }
+    }
+
+    /// What a right press on the bars' item `item` holds over the screen
+    /// (`town_screen_bars_right` 0x5D4060, E24 M7 T6d3): a slot holding a stack its creature
+    /// dialog with the town, a portrait's frame (123, 125) with its bar's hero that hero's quick
+    /// view; none for the rest (a portrait, an empty slot, a frame without its hero, the crest,
+    /// another item).
+    fn right_held(&self, item: u16) -> Option<Ask> {
+        if let Some(target) = crate::garrison::slot_of(item) {
+            return self.stack(target).map(|_| Ask::Held(target));
+        }
+        let facts = &self.opening.town.facts;
+        [
+            (Bar::Upper, facts.garrison.hero),
+            (Bar::Lower, facts.visitor.hero),
+        ]
+        .into_iter()
+        .find(|(bar, hero)| bar.ids().portrait_frame == item && hero.is_some())
+        .map(|(bar, _)| Ask::Quick(bar))
+    }
+
+    /// A right press on the bars' item `item` at `t` (E24 M7 T6d3, [`Self::right_held`]): the
+    /// window it holds shown (the host's), the town's procedure held; else nothing.
+    pub(super) fn bar_right(&mut self, t: u32, item: u16) {
+        let window = match self.right_held(item) {
+            Some(Ask::Quick(_)) => Window::Quick,
+            Some(_) => Window::Held,
+            None => return,
+        };
+        self.window = Some(window);
+        self.line("top", String::from(window.top()));
+        self.changed(t);
     }
 
     /// Whether a click in `mode` would change the bars, which nothing does on another player's
@@ -332,12 +404,14 @@ impl Screen<'_> {
     }
 
     /// The window closed at `t` (the screen's millisecond now), its command taken (`took`: its
-    /// facts after given, [`Screen::give`]) or not: the town the topmost again (the cursor as the
-    /// window left it), the click's end, the hover again (`town_screen_proc` 0x5D420F with its
-    /// message: after the creature dialog at the click's point, after the split dialog at no item,
-    /// the status bar emptied: recorded, `castle-dismiss`, `castle-split-bars`; the message the
-    /// split dialog's last, *provisional*, not read), then the frame steps due (the town's
-    /// procedure runs again at once).
+    /// facts after given, [`Screen::give`]; the hero screen's: a move made in it) or not: the town
+    /// the topmost again (the cursor as the window left it), the click's end, the hover again
+    /// (`town_screen_proc` 0x5D420F with its message: after the creature dialog and the hero
+    /// screen at the click's point, after the split dialog at no item, the status bar emptied:
+    /// recorded, `castle-dismiss`, `hero-screen`, `castle-split-bars`; the message the split
+    /// dialog's last, *provisional*, not read), then the frame steps due (the town's procedure
+    /// runs again at once). A right press's held window (E24 M7 T6d3): the town again and its
+    /// steps due, no click's end and no hover.
     ///
     /// # Errors
     /// Its command taken without the facts after it.
@@ -346,7 +420,7 @@ impl Screen<'_> {
             return Ok(());
         };
         // Over the Transformer (E24 M7 T6a3): the Transformer again.
-        if matches!(window, Window::Type | Window::Held) {
+        if window == Window::Type || (window == Window::Held && self.opened.is_some()) {
             self.window = None;
             self.line("top", String::from("transformer"));
             self.changed(t);
@@ -361,9 +435,16 @@ impl Screen<'_> {
         }
         self.window = None;
         self.line("top", String::from("town"));
+        // A right press's (E24 M7 T6d3): the town drawn again, no hover (the press's ran), the
+        // selection kept.
+        if matches!(window, Window::Quick | Window::Held) {
+            self.changed(t);
+            self.step_due(t);
+            return Ok(());
+        }
         self.end_click(t);
         match (window, self.ending.take()) {
-            (Window::Creature, Some(point)) => self.hover(t, point),
+            (Window::Creature | Window::Hero, Some(point)) => self.hover(t, point),
             _ => {
                 self.mode = Mode::None;
                 self.hover_none(t);
@@ -433,7 +514,7 @@ impl Screen<'_> {
 
     /// A left click on a portrait in the hover's mode: its select (the portrait selected, a stack
     /// unselected, Split disabled), then the hover again; the heroes' moves ([`Self::moved`]);
-    /// the hero screen not modelled; nothing else.
+    /// the hero screen ([`Self::open_window`], E24 M7 T6d3); nothing else.
     pub(super) fn portrait_click(
         &mut self,
         t: u32,
@@ -453,10 +534,10 @@ impl Screen<'_> {
                 Ok(())
             }
             Mode::In | Mode::Out | Mode::Swap => self.moved(t, point, true),
-            Mode::Hero => Err(Unmodelled {
-                at: t,
-                what: String::from("the hero screen"),
-            }),
+            Mode::Hero => {
+                self.open_window(t, point);
+                Ok(())
+            }
             _ => Ok(()),
         }
     }
@@ -503,17 +584,19 @@ impl Screen<'_> {
         self.changed(t);
     }
 
-    /// The window a click at `point` in mode 1 or 5 opens at `t` (the host's to lay out: it asked
-    /// it first, [`Ask::View`], [`Ask::Split`]): shown, the town's procedure held; the split
-    /// dialog with the split mode off.
+    /// The window a click at `point` in mode 1, 4 or 5 opens at `t` (the host's to lay out: it
+    /// asked it first, [`Ask::View`], [`Ask::Hero`], [`Ask::Split`]): shown, the town's procedure
+    /// held; the split dialog with the split mode off.
     fn open_window(&mut self, t: u32, point: [i32; 2]) {
-        let window = if self.mode == Mode::Split {
-            // The split mode is on (the town's only way to mode 5: Shift is the army dialog's).
-            self.split = false;
-            self.line("split", String::from("0"));
-            Window::Split
-        } else {
-            Window::Creature
+        let window = match self.mode {
+            Mode::Split => {
+                // The split mode is on (the town's only way to mode 5: Shift is the army dialog's).
+                self.split = false;
+                self.line("split", String::from("0"));
+                Window::Split
+            }
+            Mode::Hero => Window::Hero,
+            _ => Window::Creature,
         };
         self.window = Some(window);
         self.ending = Some(point);
@@ -522,11 +605,7 @@ impl Screen<'_> {
             self.deadline = t + h3_ui::stats::STEP_MS;
             self.line("due", format!("{}", self.deadline));
         }
-        let kind = match window {
-            Window::Creature | Window::Type | Window::Held => "creature",
-            Window::Split | Window::Hire => "split",
-        };
-        self.line("top", String::from(kind));
+        self.line("top", String::from(window.top()));
         self.changed(t);
     }
 

@@ -54,12 +54,15 @@ use alloc::vec::Vec;
 use h3_assets::fnt::Font;
 use h3_content::{CreatureFlag, CreatureInfo, FactionId};
 use h3_game::GameRuleset;
-use h3_game::facts::{ANGELIC_ALLIANCE, alliance_factions, base_morale, stack_luck, stack_morale};
+use h3_game::facts::{
+    ANGELIC_ALLIANCE, SPIRIT_OF_OPPRESSION, alliance_factions, base_morale, stack_luck,
+    stack_morale,
+};
 use h3_kernel::Handle;
 use h3_protocol::wire::MoraleLuck;
 use h3_protocol::wire::game::{
     ArmyCommand, ArmyRef, ArmySlot, ArmyStack, Decision, GameCommand, GameManifest,
-    GameObservation, Manage, StackFacts,
+    GameObservation, HeroFacts, Manage, StackFacts,
 };
 use h3_render::Bugs;
 use h3_ui::message::{self, MessageBox, MessageLayout, Outcome, Style};
@@ -232,6 +235,10 @@ pub enum Whose {
     CopiedHero(u16),
     /// The same of own town `0`'s garrison (a town's shown army without a garrison hero).
     CopiedGarrison(u16),
+    /// Own hero `0`'s army on town `1`'s bars (E24 M7 T6d3, design-m7 §7.52: the town screen's
+    /// garrison hero's or visitor's, `creature_dialog` 0x4C6C50 with the hero and the town): the
+    /// hero's facts with the town's morale and luck.
+    InTown(u16, u16),
 }
 
 /// A stack's place: whose army and its slot.
@@ -258,7 +265,9 @@ impl At {
     #[must_use]
     pub const fn slot(self) -> ArmySlot {
         let army = match self.whose {
-            Whose::Hero(hero) | Whose::CopiedHero(hero) => ArmyRef::Hero { hero },
+            Whose::Hero(hero) | Whose::CopiedHero(hero) | Whose::InTown(hero, _) => {
+                ArmyRef::Hero { hero }
+            }
             Whose::Group => ArmyRef::Group {},
             Whose::Garrison(town) | Whose::CopiedGarrison(town) => ArmyRef::Garrison { town },
             Whose::MapGarrison(garrison) => ArmyRef::MapGarrison { garrison },
@@ -283,7 +292,9 @@ pub(crate) fn group(view: &GameObservation) -> Option<&[ArmyStack]> {
 /// ([`group`]), a town's garrison, or the map garrison of the open exchange.
 pub(crate) fn army_of(view: &GameObservation, whose: Whose) -> Option<&[ArmyStack]> {
     match whose {
-        Whose::Hero(hero) | Whose::CopiedHero(hero) => own_army(view, hero),
+        Whose::Hero(hero) | Whose::CopiedHero(hero) | Whose::InTown(hero, _) => {
+            own_army(view, hero)
+        }
         Whose::Group => group(view),
         Whose::Garrison(town) | Whose::CopiedGarrison(town) => view
             .towns
@@ -451,18 +462,27 @@ pub fn of(
     let army = army_of(view, whose)?;
     let stack = army.iter().find(|s| s.slot == slot)?;
     let (now, effects, worn) = match whose {
-        Whose::Hero(hero) => {
+        Whose::Hero(hero) | Whose::InTown(hero, _) => {
             let facts = view
                 .heroes
                 .iter()
                 .find(|h| h.id == hero)
                 .and_then(|h| h.facts.as_ref())?;
             let now = facts.stacks.iter().find(|s| s.slot == slot)?;
-            (
-                *now,
-                &facts.morale_luck[..],
-                alliance_worn(view, Some(hero)),
-            )
+            let worn = alliance_worn(view, Some(hero));
+            let now = match whose {
+                Whose::InTown(_, town) => {
+                    let spirit = wears(view, hero, SPIRIT_OF_OPPRESSION.raw());
+                    in_town(
+                        sources,
+                        view,
+                        (army, stack, facts),
+                        (*now, town, worn, spirit),
+                    )
+                }
+                _ => *now,
+            };
+            (now, &facts.morale_luck[..], worn)
         }
         Whose::Group | Whose::MapGarrison(_) | Whose::CopiedHero(_) | Whose::CopiedGarrison(_) => {
             (group_facts(sources, army, stack, (&[], 0))?, &[][..], false)
@@ -475,7 +495,7 @@ pub fn of(
                 .into_iter()
                 .filter(|_| worn)
                 .collect();
-            let morale = town_morale(sources.rules, view, town);
+            let (morale, _) = town_bonus(sources.rules, view, town);
             let facts = group_facts(sources, army, stack, (&join, morale))?;
             (facts, &[][..], worn)
         }
@@ -655,21 +675,66 @@ fn group_facts(
 /// §7.22: `stack_base_morale` 0x44AE60 with the town, the Tavern's +1 standing and the Castle's
 /// Brotherhood of the Sword's +2, read): the engine's defender's morale of its buildings
 /// (`h3_towns::siege`, TWN-SIE-003), not a copy; 0 for a town whose buildings the view does not
-/// show.
-fn town_morale(rules: &GameRuleset, view: &GameObservation, town: u16) -> i32 {
+/// show. Since E24 M7 T6d3 its luck too (`stack_base_luck` 0x44B2D0 with the town: the
+/// Fountain of Fortune's +2 once ever built), the siege's the same way: (morale, luck).
+fn town_bonus(rules: &GameRuleset, view: &GameObservation, town: u16) -> (i32, i32) {
     view.towns
         .iter()
         .find(|t| t.town == town)
         .and_then(|t| t.buildings.as_ref().map(|b| (t.faction, b)))
-        .map_or(0, |(faction, b)| {
+        .map_or((0, 0), |(faction, b)| {
             let set = crate::town::played::set_of;
             let town = h3_towns::Town::new(
                 FactionId::from_raw(faction),
                 set(b.built.0),
                 set(b.forbidden.0),
             );
-            h3_towns::siege(&town, rules.towns()).morale()
+            let siege = h3_towns::siege(&town, rules.towns());
+            (siege.morale(), siege.luck())
         })
+}
+
+/// The numbers `now` of a stack `stack` of a hero whose `facts` the view gives, of its army
+/// `army`, with town `town` of `view` (E24 M7 T6d3, design-m7 §7.52: `creature_dialog` 0x4C6C50
+/// with the hero and the town, `stack_base_morale` 0x44AE60 and `stack_base_luck` 0x44B2D0): its
+/// morale the engine's `stack_morale` of the hero's base as the engine's `hero_facts` sums it (the
+/// army's base, the Alliance's factions joined when `worn`, and the hero's own) with the town's
+/// morale ([`town_bonus`]) added, the Spirit of Oppression's cap when the hero wears it
+/// (`spirit`); its luck `stack_luck` of the hero's own with the town's luck added (*provisional*:
+/// the town's luck under the Hourglass of the Evil Hour, whose cap zeroes the hero's own, not
+/// read). The rest the hero's facts'.
+fn in_town(
+    sources: &Sources<'_>,
+    view: &GameObservation,
+    (army, stack, facts): (&[ArmyStack], &ArmyStack, &HeroFacts),
+    (now, town, worn, spirit): (StackFacts, u16, bool, bool),
+) -> StackFacts {
+    let rules = sources.rules;
+    let join: Vec<FactionId> = alliance_factions(rules)
+        .into_iter()
+        .filter(|_| worn)
+        .collect();
+    let (morale, luck) = town_bonus(rules, view, town);
+    let creatures = army.iter().map(|s| Handle::from_raw(s.creature));
+    let base = base_morale(rules, creatures, &join) + i32::from(facts.morale) + morale;
+    let handle = Handle::from_raw(stack.creature);
+    let morale = stack_morale(rules, handle, base, spirit);
+    let luck = stack_luck(rules, handle, i32::from(facts.luck) + luck);
+    StackFacts {
+        // Within `i8` after the clamp; the luck within ±3.
+        morale: i8::try_from(morale.clamp(-128, 127)).unwrap_or_default(),
+        luck: i8::try_from(luck).unwrap_or_default(),
+        ..now
+    }
+}
+
+/// Whether own hero `hero` of `view` wears `artifact` (its details' worn artifacts).
+fn wears(view: &GameObservation, hero: u16, artifact: u16) -> bool {
+    view.heroes
+        .iter()
+        .filter(|h| h.id == hero)
+        .filter_map(|h| h.details.as_ref())
+        .any(|d| d.worn.iter().flatten().any(|a| a.artifact == artifact))
 }
 
 /// The dismissal's question (GENRLTXT 13; `creature_dialog_proc` 0x5F4850) laid out as a yes/no

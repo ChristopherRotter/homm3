@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use h3_contracts::PlayerId;
-use h3_game::{GameState, Viewer};
+use h3_game::{GameSetup, GameState, Viewer};
 use h3_map::{Limits, MAP_IMPORT_VERSION};
 use h3_map_view::batch::{self, Batch};
 use h3_map_view::compose::compose;
@@ -222,6 +222,23 @@ pub(crate) fn begin(
     (install, packs): (&Path, &Path),
     hero: usize,
 ) -> Result<Begun, String> {
+    begin_with(path, (install, packs), hero, &|_, _| {})
+}
+
+/// What a replay writes into an engine game's setup before it is built ([`begin_with`]): the
+/// setup and the game's creature keys by handle.
+pub(crate) type KeptSetup<'a> = dyn Fn(&mut GameSetup, &[String]) + 'a;
+
+/// [`begin`] with `kept` applied to the map's setup before the game is built (E24 M7 T6d3,
+/// design-m7 §7.52: a town sequence's replay writes the facts the harness wrote into the
+/// original's game, its heroes' armies and experience), given the game's creature keys by handle
+/// (the manifest's).
+pub(crate) fn begin_with(
+    path: &Path,
+    (install, packs): (&Path, &Path),
+    hero: usize,
+    kept: &KeptSetup<'_>,
+) -> Result<Begun, String> {
     let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let situation = Situation::parse(&text).map_err(|e| format!("{}: {e}", path.display()))?;
     // Its objects by their DEF need the game's templates (E24 M6 T1c1: a mine, an event).
@@ -247,14 +264,15 @@ pub(crate) fn begin(
             setup.difficulty = u8::try_from(d).unwrap_or(setup.difficulty);
         }
     }
-    let state = GameState::new(&rules, &setup, SEED).map_err(|e| e.to_string())?;
-    let red = PlayerId::new(0);
-    let view = observe(&state, &rules, Viewer::Player(red));
     let identity = MapIdentity {
         content_hash: WireU64(engine::content_hash(&bytes)),
         import_version: MAP_IMPORT_VERSION,
     };
     let manifest = manifest(&rules, identity);
+    kept(&mut setup, &manifest.keys.creatures);
+    let state = GameState::new(&rules, &setup, SEED).map_err(|e| e.to_string())?;
+    let red = PlayerId::new(0);
+    let view = observe(&state, &rules, Viewer::Player(red));
     let hero = *view
         .hero_list
         .get(hero)

@@ -547,6 +547,62 @@ fn a_towns_own_garrison_shows_in_the_creature_dialog() {
     assert!(creature::of(&sources, &unknown, at, true, (true, None)).is_none());
 }
 
+/// A hero's stack on a town's bars in the creature dialog (E24 M7 T6d3, design-m7 §7.52:
+/// `creature_dialog` with the hero and the town): the hero's numbers with the town's morale (the
+/// Castle's Tavern, +1) and luck (none) added before the creature's own rules, its slot the hero's;
+/// a town not in the view adds nothing.
+#[test]
+fn a_heros_stack_in_a_town_shows_the_towns_morale() {
+    let (_, view) = game();
+    let identity = MapIdentity {
+        content_hash: WireU64(0),
+        import_version: MAP_IMPORT_VERSION,
+    };
+    let manifest = manifest(rules(), identity);
+    let catalogue = texts();
+    let sources = creature::Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: battle(),
+        catalogue: &catalogue,
+    };
+    let hero = (view.adventure.heroes.iter())
+        .find(|h| (h.pos.x, h.pos.y) == (8, 10))
+        .unwrap()
+        .id;
+    let castle = view.towns.iter().find(|t| t.faction == 0).unwrap().town;
+    let of = |whose: Whose, slot: u8| {
+        let at = At { whose, slot };
+        (
+            creature::of(&sources, &view, at, false, (false, None)).unwrap(),
+            at.slot(),
+        )
+    };
+    for slot in [0, 1] {
+        let (own, own_slot) = of(Whose::Hero(hero), slot);
+        let (shown, shown_slot) = of(Whose::InTown(hero, castle), slot);
+        assert_eq!(shown_slot, own_slot);
+        assert_eq!(shown.morale, own.morale + 1, "slot {slot}");
+        assert_eq!(shown.luck, own.luck);
+        assert_eq!(
+            (shown.count, shown.attack, shown.speed),
+            (own.count, own.attack, own.speed)
+        );
+        let (elsewhere, _) = of(Whose::InTown(hero, 999), slot);
+        assert_eq!(elsewhere.morale, own.morale);
+    }
+    // Its army: the hero's; a hero without facts none.
+    let mut factless = view.clone();
+    for info in &mut factless.heroes {
+        info.facts = None;
+    }
+    let at = At {
+        whose: Whose::InTown(hero, castle),
+        slot: 0,
+    };
+    assert!(creature::of(&sources, &factless, at, false, (false, None)).is_none());
+}
+
 /// The army the Thieves' Guild copied (E24 M7 T6b3): a town's garrison's or a hero's stack with
 /// neither a hero nor a town passed, the numbers the creature's own as the group's.
 #[test]

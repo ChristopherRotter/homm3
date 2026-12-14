@@ -1321,6 +1321,15 @@ fn the_screen_tells_the_biography_scrolls_questions_and_quick_views() {
         hero::of(&sources, &far, ranger, (&the_layout(), short, false)),
         None
     );
+    // E24 M7 T6d3 (design-m7 §7.52): an own hero's quick view by its id as the list's (the town
+    // screen's portraits'); none for another player's hero or one not on the map.
+    let blue = at(&view, 14, 12);
+    assert_eq!(
+        hero::quick(&sources, &view, ranger, &large).as_ref(),
+        Some(own)
+    );
+    assert_eq!(hero::quick(&sources, &view, blue, &large), None);
+    assert_eq!(hero::quick(&sources, &view, 999, &large), None);
 }
 
 #[test]

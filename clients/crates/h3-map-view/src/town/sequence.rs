@@ -1003,6 +1003,14 @@ impl<'a> Screen<'a> {
                     {
                         self.growth_box(item)
                     }
+                    // The bars' (E24 M7 T6d3): a held window of the host's, or nothing.
+                    Under::Item(item)
+                        if bars::portrait_of(item).is_some()
+                            || garrison::slot_of(item).is_some() =>
+                    {
+                        self.bar_right(t, item);
+                        None
+                    }
                     _ => return Err(unmodelled("a right press there")),
                 };
                 if let Some(popup) = popup {

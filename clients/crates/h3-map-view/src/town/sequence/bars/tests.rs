@@ -144,16 +144,12 @@ fn a_portraits_select_and_its_hovers() {
         (screen.portrait, screen.selected),
         (None, Some((Bar::Upper, 0)))
     );
-    // The portrait's select again; its click once more the hero screen, not modelled.
+    // The portrait's select again; its click once more the hero screen (E24 M7 T6d3).
     play(&mut screen, 480, Input::Click(UPPER));
     assert_eq!((screen.portrait, screen.selected), (Some(Bar::Upper), None));
-    let err = screen
-        .play(&[timed(500, Input::Click(UPPER))], 500)
-        .unwrap_err();
-    assert_eq!(
-        err.to_string(),
-        "at 500 ms: the hero screen is not modelled yet"
-    );
+    assert_eq!(screen.ask(Input::Click(UPPER)), Some(Ask::Hero(Bar::Upper)));
+    play(&mut screen, 500, Input::Click(UPPER));
+    assert_eq!(screen.window(), Some(Window::Hero));
     // A selected portrait whose hero is gone names nothing; a click there does nothing.
     let bars = (own(&GARRISON), side("Ryland", &VISITOR));
     let mut screen = heroes(bars, Vec::new(), (&p, &b, &t));
@@ -504,4 +500,108 @@ fn a_window_holds_the_screen_until_its_host_closes_it() {
     let mut shown = Shown::default();
     screen.over(&mut shown);
     assert!(!state(&shown, 0x74));
+}
+
+#[test]
+fn the_hero_screen_holds_the_screen_and_its_close_takes_its_moves() {
+    // E24 M7 T6d3 (design-m7 §7.52; recorded, `hero-screen`): the selected portrait clicked again,
+    // the hero screen over the screen, the town's procedure held with its deadline kept; its
+    // close the click's end, the facts after its move, the hover at the click's point, the
+    // overdue steps at once.
+    let (p, b, t) = (panel(), bar(), texts());
+    let moved = [[-1, 0], [0, 10], [4, 5], [-1, 0], [-1, 0], [-1, 0], [-1, 0]];
+    let facts = vec![after(side("Valeska", &GARRISON), side("Ryland", &moved))];
+    let bars = (side("Valeska", &GARRISON), side("Ryland", &VISITOR));
+    let mut screen = heroes(bars, facts, (&p, &b, &t));
+    play(&mut screen, 400, Input::Click(LOWER));
+    assert_eq!(screen.ask(Input::Click(LOWER)), Some(Ask::Hero(Bar::Lower)));
+    play(&mut screen, 600, Input::Click(LOWER));
+    assert_eq!(screen.window(), Some(Window::Hero));
+    assert!(at(&screen, 600).contains(&"top hero".to_string()));
+    assert_eq!(screen.deadline, 750);
+    let counters = screen.counters();
+    // Its inputs the host's, the screen keeping the mouse's point; no step, no tick.
+    assert_eq!(screen.ask(Input::KeyUp(Key::Escape)), None);
+    play(&mut screen, 900, Input::Click([108, 524]));
+    play(&mut screen, 1200, Input::KeyDown(Key::Escape));
+    play(&mut screen, 1210, Input::KeyUp(Key::Escape));
+    assert_eq!(screen.pointer, [108, 524]);
+    assert_eq!(
+        (screen.counters(), screen.deadline),
+        (counters.clone(), 750)
+    );
+    // Escape's release closes it, a move made in it: the facts after it, nothing selected, the
+    // hover at the portrait (its select), the steps due (two: 750 late, then 1 210's).
+    screen.window_closed(1210, true).unwrap();
+    assert_eq!(screen.window(), None);
+    assert_eq!(screen.taken(), 1);
+    assert!(at(&screen, 1210).contains(&"top town".to_string()));
+    assert_eq!((screen.portrait, screen.selected), (None, None));
+    assert_eq!(screen.status, "Select Ryland (visiting)");
+    assert_eq!(screen.deadline, 1360);
+    let steps = at(&screen, 1210);
+    assert_eq!(
+        steps.iter().filter(|l| l.starts_with("counters")).count(),
+        2
+    );
+    // The garrison hero's closed with no move: no facts taken.
+    play(&mut screen, 1500, Input::Click(UPPER));
+    play(&mut screen, 1700, Input::Click(UPPER));
+    assert_eq!(screen.window(), Some(Window::Hero));
+    screen.window_closed(2010, false).unwrap();
+    assert_eq!(screen.taken(), 1);
+    assert_eq!(screen.status, "Select Valeska (in garrison)");
+}
+
+#[test]
+fn the_right_presses_on_the_bars_hold_the_hosts_windows() {
+    // E24 M7 T6d3 (design-m7 §7.50, §7.52; recorded, `hero-right`): `town_screen_bars_right`.
+    let (p, b, t) = (panel(), bar(), texts());
+    let bars = (side("Valeska", &GARRISON), side("Ryland", &VISITOR));
+    let mut screen = heroes(bars, Vec::new(), (&p, &b, &t));
+    // A portrait's frame with its hero the quick view, a stack its held creature dialog; an empty
+    // slot, the view and another item nothing.
+    let right = |screen: &Screen<'_>, point| screen.ask(Input::RightPress(point));
+    assert_eq!(right(&screen, UPPER), Some(Ask::Quick(Bar::Upper)));
+    assert_eq!(right(&screen, LOWER), Some(Ask::Quick(Bar::Lower)));
+    let pikemen = (Bar::Lower, 0);
+    assert_eq!(
+        right(&screen, slot(Bar::Lower, 0)),
+        Some(Ask::Held(pikemen))
+    );
+    assert_eq!(right(&screen, slot(Bar::Lower, 1)), None);
+    assert_eq!(right(&screen, id_point()), None);
+    assert_eq!(right(&screen, [768, 397]), None);
+    // A selection kept through them.
+    play(&mut screen, 300, Input::Click(slot(Bar::Upper, 0)));
+    // The quick view: the town's procedure held, its release the host's; at its close the town
+    // again, its steps due at once, no hover (the press's ran) and the selection kept.
+    play(&mut screen, 400, Input::RightPress(LOWER));
+    assert_eq!(screen.window(), Some(Window::Quick));
+    assert!(at(&screen, 400).contains(&"top other".to_string()));
+    let status = screen.status.clone();
+    play(&mut screen, 700, Input::RightRelease(LOWER));
+    assert_eq!(screen.window(), Some(Window::Quick));
+    assert_eq!(screen.deadline, 450);
+    play(&mut screen, 701, Input::Pointer(slot(Bar::Upper, 1)));
+    screen.window_closed(701, false).unwrap();
+    assert_eq!(screen.window(), None);
+    assert!(at(&screen, 701).contains(&"top town".to_string()));
+    assert_eq!(screen.deadline, 851);
+    assert_eq!(screen.status, status);
+    assert_eq!(screen.selected, Some((Bar::Upper, 0)));
+    // A stack's: the creature dialog held.
+    play(&mut screen, 800, Input::RightPress(slot(Bar::Lower, 2)));
+    assert_eq!(screen.window(), Some(Window::Held));
+    assert!(at(&screen, 800).contains(&"top creature".to_string()));
+    screen.window_closed(900, false).unwrap();
+    assert_eq!(screen.window(), None);
+    // An empty slot's and a frame's without its hero: nothing.
+    play(&mut screen, 1000, Input::RightPress(slot(Bar::Lower, 1)));
+    assert_eq!(screen.window(), None);
+    play(&mut screen, 1100, Input::RightRelease(slot(Bar::Lower, 1)));
+    let mut screen = heroes((own(&GARRISON), NOBODY), Vec::new(), (&p, &b, &t));
+    assert_eq!(screen.ask(Input::RightPress(UPPER)), None);
+    play(&mut screen, 300, Input::RightPress(UPPER));
+    assert_eq!(screen.window(), None);
 }

@@ -818,6 +818,21 @@ fn shown_primary(primary: [u8; 4]) -> [u8; 4] {
     shown
 }
 
+/// The quick view of own hero `hero` on the map in `view` as the kingdom's list shows it (E24 M7
+/// T6d3, design-m7 §7.52: the town screen's portraits' right press, `hero_displayed_army` 0x52EAD0
+/// at level 2), its portrait by `large`; none for a hero not the viewer's on the map, or as the
+/// list's.
+#[must_use]
+pub fn quick(
+    sources: &Sources<'_>,
+    view: &GameObservation,
+    hero: u16,
+    large: &[String],
+) -> Option<Quick> {
+    let listed = kingdom(view).into_iter().find(|(h, _)| h.id == hero)?;
+    quick_of(sources, view, listed, large)
+}
+
 /// The id of the viewer's hero at `place` in the kingdom's list of `view` (E24 M6 T3c1b: the hero
 /// list's row a hosted hero screen is asked by, `crate::reach::HeroAsked`), none past the list.
 #[must_use]

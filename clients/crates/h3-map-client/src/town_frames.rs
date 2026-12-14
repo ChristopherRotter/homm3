@@ -23,7 +23,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use h3_contracts::{PlayerId, TownId};
-use h3_game::{Actor, BuildingSet, Viewer};
+use h3_game::{Actor, BuildingSet, GameSetup, Viewer};
 use h3_map::Limits;
 use h3_map_view::art::MapArt;
 use h3_map_view::layout::AdventureLayout;
@@ -52,6 +52,7 @@ use h3_ui::stats::Memory;
 use h3_ui::text::{Args, Catalogue};
 use serde::Deserialize;
 
+use crate::creature::KeptSetup;
 use crate::files;
 use crate::town::{load_table, load_town_layout};
 use crate::town_play;
@@ -399,15 +400,17 @@ struct Engine {
 }
 
 impl Engine {
-    /// The game of the situation `path` begun and Red's `Open` played.
+    /// The game of the situation `path` begun, the `kept` facts written into its setup first
+    /// (E24 M7 T6d3, [`heroes::kept_setup`]), and Red's `Open` played.
     fn begin(
         options: &Options,
-        path: &Path,
+        (path, kept): (&Path, &KeptSetup<'_>),
         place: usize,
         given: (&AdventureLayout, &ViewArt, &Catalogue),
         battle: &h3_view::tables::Tables,
     ) -> Result<Self, String> {
-        let begun = crate::creature::begin(path, (&options.install, &options.packs), 0)?;
+        let install = (options.install.as_path(), options.packs.as_path());
+        let begun = crate::creature::begin_with(path, install, 0, kept)?;
         let raw = h3_map::read(&begun.bytes, &Limits::default()).map_err(|e| e.to_string())?;
         let map = MapArt::from_raw(&raw).map_err(|e| e.to_string())?;
         let town = (load_table(&options.map)?, load_town_layout(&options.map)?);
@@ -765,7 +768,7 @@ fn replay(options: &Options) -> Result<String, String> {
         let place = kept.first().and_then(|k| k.place).unwrap_or(0);
         Some(Engine::begin(
             options,
-            &situation_path,
+            (&situation_path, &|_, _| {}),
             place,
             given,
             &battle_tables,
@@ -958,7 +961,25 @@ fn replay(options: &Options) -> Result<String, String> {
     // the screen and the one laid out for the click that asked it (E24 M7 T3b).
     let mut memory = Memory::new(Bugs::Original);
     let mut over: Option<town_play::Over> = None;
-    let mut pending: Option<Option<h3_map_view::army::Child>> = None;
+    let mut pending: Option<Option<town_play::Over>> = None;
+    // The facts the harness wrote into the original's game, kept, for the engine's game a
+    // window's ask begins (E24 M7 T6d3: the bars' heroes' armies, the experience of the heroes
+    // whose screens show).
+    let experience = heroes::kept_experience(&timeline);
+    let kept_facts = |setup: &mut GameSetup, keys: &[String]| {
+        heroes::kept_setup(setup, keys, (first, &battle_tables, &experience));
+    };
+    // The portrait's hero screen over the screen (E24 M7 T6d3) and the one laid out for the click
+    // that asked it.
+    let hero_fixed = heroes::Fixed {
+        layout: &layout,
+        art: &tables.map,
+        battle: &battle_tables,
+        texts: &texts,
+        archives: &archives,
+    };
+    let mut hero_screen: Option<heroes::Screen> = None;
+    let mut pending_hero: Option<heroes::Screen> = None;
     // A hire over the screen (E24 M7 T5c2) and the one laid out for the click that asked it.
     let mut hire: Option<windows::Hire> = None;
     let mut pending_hire: Option<windows::Hire> = None;
@@ -1038,6 +1059,32 @@ fn replay(options: &Options) -> Result<String, String> {
                 hire = None;
                 screen.window_closed(t, took).map_err(|e| e.to_string())?;
             }
+        } else if let Some(shown_hero) = hero_screen.as_mut() {
+            // The hero screen over the screen (E24 M7 T6d3) takes the millisecond's inputs, the
+            // screen the mouse's point; at its close the facts after the moves made in it.
+            screen.play(&here, t).map_err(|e| e.to_string())?;
+            let mut closed = false;
+            for timed in &here {
+                let engine = engine.as_mut().ok_or("a hero screen without the engine")?;
+                closed = shown_hero.step(engine, hero_fixed, timed.input)?;
+                screen.window_changed(t);
+                if closed {
+                    break;
+                }
+            }
+            if closed {
+                let took = shown_hero.moved();
+                hero_screen = None;
+                if took && let Some(engine) = engine.as_ref().filter(|_| options.engine) {
+                    let after = engine.facts(given, &battle_tables)?;
+                    let ours = played(&after, Some(engine.place), shown.len(), &mut notes)?;
+                    let music = kit.music(ours.faction).to_owned();
+                    let link = chain.push((ours, music));
+                    shown.push(&link.item.0);
+                    screen.give(town_of(&mut kit, &link.item, &towns)?);
+                }
+                screen.window_closed(t, took).map_err(|e| e.to_string())?;
+            }
         } else if over.is_some() {
             // A window over the screen takes the millisecond's inputs, the screen the mouse's point.
             // The screen keeps the mouse's point of each (its poll's cursor).
@@ -1092,11 +1139,11 @@ fn replay(options: &Options) -> Result<String, String> {
                 let Some(ask) = screen.ask(timed.input) else {
                     continue;
                 };
-                if engine.is_none() && !matches!(ask, Ask::Hero(_)) {
+                if engine.is_none() {
                     let place = kept.first().and_then(|k| k.place).unwrap_or(0);
                     engine = Some(Engine::begin(
                         options,
-                        &situation_path,
+                        (&situation_path, &kept_facts),
                         place,
                         given,
                         &battle_tables,
@@ -1277,18 +1324,38 @@ fn replay(options: &Options) -> Result<String, String> {
                 }
                 let view = engine.view();
                 let facts = engine.facts(given, &battle_tables)?;
-                let bars = town_play::Bars::of(&view, &facts, engine.place)
+                let mut bars = town_play::Bars::of(&view, &facts, engine.place)
                     .ok_or("the opened town not in Red's list")?;
+                // The bars' heroes the kept part's (E24 M7 T6d3): a situation's garrison hero is
+                // the harness's write, on the map in the engine's game; with `--engine` play's.
+                if !options.engine {
+                    let still = stills.get(screen.taken()).ok_or("no kept part shown")?;
+                    bars.heroes = heroes::bar_heroes(&view, still);
+                }
+                // The portrait's hero screen (E24 M7 T6d3), laid out from the engine's view.
+                if let Ask::Hero(bar) = ask {
+                    let hero = heroes::of_bar(bars.heroes, bar);
+                    pending_hero = Some(heroes::Screen::open(engine, hero_fixed, hero, &mut kit)?);
+                    continue;
+                }
+                let sources = h3_map_view::creature::Sources {
+                    manifest: &engine.begun.manifest,
+                    rules: &engine.begun.rules,
+                    tables: &battle_tables,
+                    catalogue: &texts,
+                };
+                // A bar's hero's held quick view (E24 M7 T6d3).
+                if let Ask::Quick(bar) = ask {
+                    let art = &tables.map.status;
+                    let laid = (&layout.hero_quick_view, art, art.portraits.as_slice());
+                    let quick = bars.quick(bar, &view, &sources, laid);
+                    pending = Some(quick.map(town_play::Over::Quick));
+                    continue;
+                }
                 if matches!(
                     ask,
-                    Ask::View { .. } | Ask::Split { .. } | Ask::CreatureType { .. }
+                    Ask::View { .. } | Ask::Split { .. } | Ask::CreatureType { .. } | Ask::Held(_)
                 ) {
-                    let sources = h3_map_view::creature::Sources {
-                        manifest: &engine.begun.manifest,
-                        rules: &engine.begun.rules,
-                        tables: &battle_tables,
-                        catalogue: &texts,
-                    };
                     let child = bars.child(
                         &ask,
                         &view,
@@ -1296,7 +1363,7 @@ fn replay(options: &Options) -> Result<String, String> {
                         &mut kit,
                         &mut memory,
                     )?;
-                    pending = Some(child);
+                    pending = Some(child.map(|c| town_play::Over::Child(Box::new(c))));
                     continue;
                 }
                 let Some(command) = bars.command(&ask) else {
@@ -1349,9 +1416,14 @@ fn replay(options: &Options) -> Result<String, String> {
                     }
                     None => screen.window_closed(t, false).map_err(|e| e.to_string())?,
                 }
+            } else if screen.window() == Some(Window::Hero) && hero_screen.is_none() {
+                match pending_hero.take() {
+                    Some(opened) => hero_screen = Some(opened),
+                    None => screen.window_closed(t, false).map_err(|e| e.to_string())?,
+                }
             } else if screen.window().is_some() && over.is_none() && hire.is_none() {
                 match pending.take().flatten() {
-                    Some(child) => over = Some(town_play::Over { child }),
+                    Some(window) => over = Some(window),
                     None => screen.window_closed(t, false).map_err(|e| e.to_string())?,
                 }
             }
@@ -1370,10 +1442,11 @@ fn replay(options: &Options) -> Result<String, String> {
         let k = *shown
             .get(screen.taken())
             .ok_or("the screen took more facts than were given")?;
-        let window = match (&over, &hire) {
-            (Some(o), _) => o.draws(&layout.player_palette),
-            (None, Some(h)) => h.draws(&layout.player_palette),
-            (None, None) => Vec::new(),
+        let window = match (&over, &hire, &hero_screen) {
+            (Some(o), ..) => o.draws(&layout.player_palette),
+            (None, Some(h), _) => h.draws(&layout.player_palette),
+            (None, None, Some(h)) => h.draws(&layout.player_palette),
+            (None, None, None) => Vec::new(),
         };
         // The hall over the screen (E24 M7 T4c2), the fort's window or the guild (T5c2), else the
         // town screen.
@@ -1421,6 +1494,7 @@ fn replay(options: &Options) -> Result<String, String> {
     ))
 }
 
+mod heroes;
 mod windows;
 
 #[cfg(test)]
