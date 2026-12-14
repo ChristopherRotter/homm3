@@ -82,15 +82,16 @@ impl<'a> TownUpgrades<'a> {
             let at = lines.trailing_zeros() / LINE_BITS;
             let nibble = (self.steps >> (at * LINE_BITS)) & LINE_MASK;
             lines &= !(LINE_MASK << (at * LINE_BITS));
-            let Some(line) = record.creatures.get(at as usize) else {
-                continue;
-            };
             let top = top(nibble);
-            if line
-                .steps
-                .get(..top)
-                .unwrap_or_default()
-                .contains(&creature)
+            // A line the record lacks (the compile keeps a dwelling's line the record's) is
+            // passed over.
+            let line = record.creatures.get(at as usize);
+            if let Some(line) = line
+                && line
+                    .steps
+                    .get(..top)
+                    .unwrap_or_default()
+                    .contains(&creature)
             {
                 // `at` below 16: a `u64`'s lines of four bits.
                 return line.steps.get(top).map(|&target| (at as u8, target));
@@ -111,12 +112,6 @@ impl<'a> TownUpgrades<'a> {
         (nibble != 0)
             .then(|| line.steps.get(top(nibble)).copied())
             .flatten()
-    }
-
-    /// The town's faction's record, where the town upgrades something.
-    #[must_use]
-    pub const fn record(&self) -> Option<&'a TownRecord> {
-        self.record
     }
 }
 
