@@ -65,6 +65,7 @@ fn live(kingdom: Kingdom) -> Live {
         seats: Vec::new(),
         covered: None,
         chat: Vec::new(),
+        edit: None,
     }
 }
 

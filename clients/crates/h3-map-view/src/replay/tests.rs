@@ -8,7 +8,7 @@ use h3_map::model::Pos;
 use super::*;
 use crate::scene::ViewAt;
 use crate::timeline::tests::{recorded, rules};
-use crate::timeline::{Boats, Computer, Direction, play};
+use crate::timeline::{Boats, ChatStart, Computer, Direction, play};
 
 /// The changes of what the screen shows in a headless play's states: each state whose draw or
 /// cursor differs from the one before (the first always).
@@ -100,6 +100,7 @@ fn idle() -> Replay {
         host: None,
         seat: None,
         clock: None,
+        chat: ChatStart::default(),
     };
     let actions = BTreeMap::from([
         (0, vec![Action::Scroll(Direction::East)]),
@@ -302,6 +303,7 @@ fn its_cues_are_handed_out_once() {
         host: None,
         seat: None,
         clock: None,
+        chat: ChatStart::default(),
     };
     let actions = BTreeMap::from([
         (1, vec![Action::Click(dest)]),

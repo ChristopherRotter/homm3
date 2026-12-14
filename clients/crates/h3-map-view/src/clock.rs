@@ -4,9 +4,11 @@
 //! into (`screen_chat` 0x69D7B0: its ring of entries, each line's life from its first view draw,
 //! `chat_expire` 0x553DF0) and the expiry's box (GENRLTXT 202). The timeline (`crate::timeline`)
 //! runs them; the adapter lays the box out and the scene draws the chat's text item (the
-//! adventure dialog's 37) with the texts given here. *Not built:* a player's chat line (the
-//! network's typing, §4.1: its 10 s more), the chat frozen by a battle (`chat_freeze` 0x554050),
-//! the wrapped lines' count of the text built (`chat_text_build` 0x553EE0: each warning one line).
+//! adventure dialog's 37) with the texts given here. Since E24 M8 T5b2c4b (design-m8 §8.30) the
+//! chat's other lines ([`Said`]): a player's (chat.wav; past its life the next of them 10 s more,
+//! `chat_expire`), another human's turn and a ping (system lines, sysmsg.wav). *Not built:* the
+//! chat frozen by a battle (`chat_freeze` 0x554050), the wrapped lines' count of the text built
+//! (`chat_text_build` 0x553EE0: each line taken as one; `MCL-STUB-36`).
 
 use alloc::collections::VecDeque;
 use alloc::format;
@@ -30,6 +32,13 @@ pub struct ClockArt {
     pub entries: usize,
     /// A warning's sound (`timeover.wav`, the chat's +0x3C: `chat_sounds_load` 0x5537B0).
     pub sound: String,
+    /// The time a player's line past its life gives the next ones when the oldest leaves, ms
+    /// (10 000: `chat_expire` 0x553EA4, a system line none; E24 M8 T5b2c4b).
+    pub more: u32,
+    /// A player's line's sound (`chat.wav`, the chat's +0x30: `chat_add_line` 0x55391D).
+    pub chat: String,
+    /// A system line's sound (`sysmsg.wav`, the chat's +0x38: `chat_message` 0x553AA0).
+    pub system: String,
     /// A box's deadline when opened with less than it left in the turn, ms (15 000:
     /// `message_box_build` 0x4F6990, `turn_timer_ends_within(15 000)`; the expiry's box so).
     pub deadline: u32,
@@ -43,6 +52,9 @@ impl Default for ClockArt {
             life: u32::MAX,
             entries: 0,
             sound: String::new(),
+            more: 0,
+            chat: String::new(),
+            system: String::new(),
             deadline: 0,
         }
     }
@@ -145,7 +157,6 @@ pub fn tenths(left: u32) -> u32 {
 /// nothing between ("%s%s"), the numbers as shown.
 #[must_use]
 pub fn text(texts: &Catalogue, warning: Warning) -> String {
-    let system = texts.text("map.clock.system", &Args::new());
     let said = match warning {
         Warning::Seconds(s) => texts.text("map.clock.seconds", &Args::new().count(i64::from(s))),
         Warning::Minute => texts.text("map.clock.minute", &Args::new()),
@@ -154,7 +165,13 @@ pub fn text(texts: &Catalogue, warning: Warning) -> String {
             &Args::new().text("minutes", &format!("{}.{}", t / 10, t % 10)),
         ),
     };
-    system + &said
+    system(texts, &said)
+}
+
+/// A system line (`chat_message` 0x553AA0, `chat_system_message` 0x553960): GENRLTXT 54 and the
+/// text joined with nothing between.
+fn system(texts: &Catalogue, said: &str) -> String {
+    texts.text("map.clock.system", &Args::new()) + said
 }
 
 /// The expiry's box's text (GENRLTXT 202, the adventure manager's 0x4087F3).
@@ -163,13 +180,123 @@ pub fn expired(texts: &Catalogue) -> String {
     texts.text("map.clock.expired", &Args::new())
 }
 
-/// A line of the screen chat: a warning (a system line, +0x84 set) and the millisecond of its
-/// first view draw (+0x80, 0 in memory until then: none), which may lie before the loop's 0 (play:
-/// a line carried over from the view before, MCL-Q70).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// What a line of the screen chat says (E24 M8 T5b2c4b, design-m8 §8.30): a turn timer's warning,
+/// another human's turn, a ping sent and its answer (system lines, +0x84 set), or a player's line.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Said {
+    /// A turn timer's warning (`chat_system_message`).
+    Warning(Warning),
+    /// Another human's turn begun (`network_message`'s 1016: GENRLTXT 352 with the colour's
+    /// player's name, `chat_message`).
+    Turn(u8),
+    /// The line `ping` sent (`chat_send` 0x5547C0: GENRLTXT 75 to everyone, 74 with the colour's
+    /// player's name by F1 to F8; `chat_message`).
+    Pinging(Option<u8>),
+    /// The server's round trip in ms (MCL-Q106 (b): GENRLTXT 67, a system line where the original
+    /// shows each machine's answer as a player's line, `network_system_message` 0x552DB0).
+    Ping(u32),
+    /// A player's line (`chat_add_line` 0x553840 by `chat_send` and `chat_received`).
+    Player(Line),
+}
+
+impl Said {
+    /// Whether it is a system line (+0x84: no 10 s more, `chat_expire` 0x553EA4).
+    #[must_use]
+    pub const fn system(&self) -> bool {
+        !matches!(self, Self::Player(_))
+    }
+}
+
+/// A player's line (E24 M8 T5b2c4b, design-m8 §8.30): "%s: %s" (0x682AB4) of its sender's name and
+/// the text; on its sender's screen a whisper's "%s: (%s:%s) %s" (0x682B44: GENRLTXT 475 and the
+/// addressee's name, `???` for a player not human); a whisper received its text after "(%s) "
+/// (0x682B3C: GENRLTXT 474), which the original sends inside the text (the wire's `whisper`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Line {
+    /// The sender's colour.
+    pub from: u8,
+    /// On the sender's screen, the colour it whispered to and whether that player is human.
+    pub to: Option<(u8, bool)>,
+    /// Received as a whisper.
+    pub whisper: bool,
+    /// The text.
+    pub text: String,
+}
+
+/// The string catalogue's keys a chat line shows besides the clock's (`clients/text/keys.toml`).
+pub const CHAT_KEYS: [&str; 11] = [
+    "map.chat.line",
+    "map.chat.to",
+    "map.chat.whisper-to",
+    "map.chat.whispered",
+    "map.chat.whisper",
+    "map.chat.unknown",
+    "map.chat.turn",
+    "map.chat.pinging",
+    "map.chat.pinging-one",
+    "map.chat.ping",
+    "map.chat.ping-word",
+];
+
+/// The line `said` as the screen chat shows it, each colour named by `name` (MCL-Q107 (c): the
+/// colour's own name, the network scenario screen's later).
+#[must_use]
+pub fn said_text(texts: &Catalogue, said: &Said, name: &dyn Fn(u8) -> String) -> String {
+    match said {
+        Said::Warning(w) => text(texts, *w),
+        Said::Turn(c) => system(
+            texts,
+            &texts.text("map.chat.turn", &Args::new().text("name", &name(*c))),
+        ),
+        Said::Pinging(None) => system(texts, &texts.text("map.chat.pinging", &Args::new())),
+        Said::Pinging(Some(c)) => system(
+            texts,
+            &texts.text("map.chat.pinging-one", &Args::new().text("name", &name(*c))),
+        ),
+        Said::Ping(ms) => system(
+            texts,
+            &texts.text("map.chat.ping", &Args::new().number("ms", i64::from(*ms))),
+        ),
+        Said::Player(line) => {
+            let from = name(line.from);
+            match line.to {
+                Some((to, human)) => {
+                    let to = if human {
+                        name(to)
+                    } else {
+                        texts.text("map.chat.unknown", &Args::new())
+                    };
+                    let word = texts.text("map.chat.whisper-to", &Args::new());
+                    let args = Args::new()
+                        .text("name", &from)
+                        .text("word", &word)
+                        .text("to", &to)
+                        .text("text", &line.text);
+                    texts.text("map.chat.to", &args)
+                }
+                None => {
+                    let said = if line.whisper {
+                        let word = texts.text("map.chat.whisper", &Args::new());
+                        let args = Args::new().text("word", &word).text("text", &line.text);
+                        texts.text("map.chat.whispered", &args)
+                    } else {
+                        line.text.clone()
+                    };
+                    let args = Args::new().text("name", &from).text("text", &said);
+                    texts.text("map.chat.line", &args)
+                }
+            }
+        }
+    }
+}
+
+/// A line of the screen chat: what it says (a system line or a player's, +0x84) and the
+/// millisecond of its first view draw (+0x80, 0 in memory until then: none), which may lie before
+/// the loop's 0 (play: a line carried over from the view before, MCL-Q70).
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChatLine {
-    /// The warning.
-    pub warning: Warning,
+    /// What it says.
+    pub said: Said,
     /// Its first draw.
     pub drawn: Option<i64>,
 }
@@ -185,29 +312,26 @@ impl Chat {
     #[must_use]
     pub fn of(lines: &[ChatLine]) -> Self {
         Self {
-            lines: lines.iter().copied().collect(),
+            lines: lines.iter().cloned().collect(),
         }
     }
 
     /// Its lines, oldest first.
     #[must_use]
     pub fn lines(&self) -> Vec<ChatLine> {
-        self.lines.iter().copied().collect()
+        self.lines.iter().cloned().collect()
     }
 
-    /// The warnings its lines show, oldest first.
+    /// What its lines say, oldest first.
     #[must_use]
-    pub fn shown(&self) -> Vec<Warning> {
-        self.lines.iter().map(|l| l.warning).collect()
+    pub fn shown(&self) -> Vec<Said> {
+        self.lines.iter().map(|l| l.said.clone()).collect()
     }
 
-    /// A warning's line added (`chat_add_line` 0x553840), not drawn yet; past the ring's
-    /// `entries` the oldest dropped.
-    pub fn add(&mut self, warning: Warning, entries: usize) {
-        self.lines.push_back(ChatLine {
-            warning,
-            drawn: None,
-        });
+    /// A line added (`chat_add_line` 0x553840), not drawn yet; past the ring's `entries` the
+    /// oldest dropped.
+    pub fn add(&mut self, said: Said, entries: usize) {
+        self.lines.push_back(ChatLine { said, drawn: None });
         while self.lines.len() > entries {
             self.lines.pop_front();
         }
@@ -215,8 +339,10 @@ impl Chat {
 
     /// A view's draw at `t` (`chat_draw` 0x553D00 from `view_draw_chat` 0x40F833): each line not
     /// drawn yet stamped now, then the oldest removed once first drawn more than `life` ms before
-    /// (one a draw). Whether a line changed.
-    pub fn draw(&mut self, t: i64, life: u32) -> bool {
+    /// (one a draw), and then each line but the newest first drawn more than `life` ms before
+    /// given `more` ms unless a system line (`chat_expire` 0x553DF0: so a player's lines drawn
+    /// together leave `more` apart). Whether a line changed.
+    pub fn draw(&mut self, t: i64, life: u32, more: u32) -> bool {
         let mut changed = false;
         for line in self.lines.iter_mut().filter(|l| l.drawn.is_none()) {
             line.drawn = Some(t);
@@ -230,6 +356,15 @@ impl Chat {
         {
             self.lines.pop_front();
             changed = true;
+            let newest = self.lines.len().saturating_sub(1);
+            for line in self.lines.iter_mut().take(newest) {
+                if let Some(d) = line.drawn.as_mut()
+                    && !line.said.system()
+                    && t.saturating_sub(*d) > i64::from(life)
+                {
+                    *d = d.saturating_add(i64::from(more));
+                }
+            }
         }
         changed
     }

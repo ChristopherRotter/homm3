@@ -9,7 +9,7 @@ use super::*;
 
 use h3_ui::message::Style;
 
-use crate::clock::Warning;
+use crate::clock::{Said, Warning};
 
 #[test]
 fn replays_the_recorded_clocks() {
@@ -65,7 +65,7 @@ fn the_chat_holds_the_last_warnings_and_the_lines_drawn() {
     assert_eq!(l.timer_at(), Some(0));
     let chat = l.chat();
     assert_eq!(chat.len(), 9);
-    assert_eq!(chat[0].warning, Warning::Seconds(9));
+    assert_eq!(chat[0].said, Said::Warning(Warning::Seconds(9)));
     assert_eq!(chat[8].drawn, Some(58_320));
     let s = l.state(58_320);
     assert_eq!(s.drawn.chat.len(), 9);
@@ -182,18 +182,16 @@ fn the_chat_carried_over_keeps_its_lines_drawn() {
     // Play's next view (MCL-Q70): a line drawn before its 0 kept with its time, one not drawn
     // yet stamped at its first draw.
     let (mut start, ..) = seated("seat-clock");
-    if let Some(clock) = &mut start.clock {
-        clock.chat = vec![
-            ChatLine {
-                warning: Warning::Minute,
-                drawn: Some(-5_000),
-            },
-            ChatLine {
-                warning: Warning::Seconds(9),
-                drawn: None,
-            },
-        ];
-    }
+    start.chat.lines = vec![
+        ChatLine {
+            said: Said::Warning(Warning::Minute),
+            drawn: Some(-5_000),
+        },
+        ChatLine {
+            said: Said::Warning(Warning::Seconds(9)),
+            drawn: None,
+        },
+    ];
     let l = Loop::start(rules(Bugs::Original), &start).unwrap();
     let drawn: Vec<Option<i64>> = l.chat().iter().map(|c| c.drawn).collect();
     assert_eq!(drawn, [Some(-5_000), Some(0)]);

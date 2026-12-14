@@ -114,9 +114,27 @@ pub(super) const CLOCKS: [(&str, &str, &str, &str, &str); 5] = [
     ),
 ];
 
+/// The recorded chats (E24 M8 T5b2c4b, design-m8 §8.30): as [`SEATS`].
+pub(super) const CHATS: [(&str, &str, &str, &str, &str); 2] = [
+    (
+        "chat-typing",
+        include_str!("../../../../../map/situations/seq-seat.toml"),
+        include_str!("../../../../../map/timelines/chat-typing.txt"),
+        include_str!("../../../../../map/timelines/chat-typing-live.toml"),
+        include_str!("../../../../../map/timelines/chat-typing-sounds.txt"),
+    ),
+    (
+        "chat-expiry",
+        include_str!("../../../../../map/situations/seq-seat.toml"),
+        include_str!("../../../../../map/timelines/chat-expiry.txt"),
+        include_str!("../../../../../map/timelines/chat-expiry-live.toml"),
+        include_str!("../../../../../map/timelines/chat-expiry-sounds.txt"),
+    ),
+];
+
 /// The samples' lengths on the harness's clock (the recordings'; since part five the warning's
-/// and the grass's step sound's).
-const LENGTHS: [(&str, u32); 7] = [
+/// and the grass's step sound's; since E24 M8 T5b2c4b the chat's).
+const LENGTHS: [(&str, u32); 9] = [
     ("NewWeek.wav", 5759),
     ("newweek.wav", 5759),
     ("newday.wav", 3739),
@@ -124,7 +142,12 @@ const LENGTHS: [(&str, u32); 7] = [
     ("button.wav", 151),
     ("timeover.wav", 921),
     ("horse02.wav", 479),
+    ("chat.wav", CHAT_SAMPLES[0]),
+    ("sysmsg.wav", CHAT_SAMPLES[1]),
 ];
+
+/// A player's line's and a system line's sounds' lengths (the harness's clock).
+pub(super) const CHAT_SAMPLES: [u32; 2] = [478, 1888];
 
 /// The warning's sound's length (the harness's clock).
 pub(super) const TIMEOVER: u32 = 921;
@@ -149,7 +172,14 @@ pub(super) fn seated(
     &'static str,
     &'static str,
 ) {
-    seated_by(SEATS.iter().chain(&CLOCKS).find(|s| s.0 == id).unwrap())
+    seated_by(
+        SEATS
+            .iter()
+            .chain(&CLOCKS)
+            .chain(&CHATS)
+            .find(|s| s.0 == id)
+            .unwrap(),
+    )
 }
 
 /// [`seated`]'s of a recording's entry (its id, situation, timeline, kept live part and samples).
@@ -330,6 +360,12 @@ pub(super) fn seated_by(
         timed: sequence.timed(),
         framed: None,
     });
+    // The chat (E24 M8 T5b2c4b): the binary's, its sounds' lengths and the humans.
+    start.chat = ChatStart {
+        lines: Vec::new(),
+        samples: CHAT_SAMPLES.map(Some),
+        humans: humans.clone(),
+    };
     // A timed turn's clock (E24 M5 T5 part five): the binary's, restarted at 0 but at a game's
     // start, the tick's next call at 59.
     start.clock = sequence
@@ -340,7 +376,6 @@ pub(super) fn seated_by(
             running: !sequence.start,
             tick: 59,
             left: None,
-            chat: Vec::new(),
             sample: Some(TIMEOVER),
             expired: humans
                 .iter()

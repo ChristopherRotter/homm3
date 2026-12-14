@@ -1,0 +1,117 @@
+0 view 14 0 0
+0 objects 0
+0 cycles 0 0
+0 cursor 1 0 700 300
+0 buttons 0 1
+0 points 1700
+180 objects 1
+200 cycles 1 1
+360 objects 2
+400 cycles 2 2
+500 screen 8,559,358,572
+540 objects 3
+600 cycles 3 3
+700 screen 8,559,22,572
+720 objects 4
+800 cycles 4 4
+800 screen 15,562,28,572
+900 objects 5
+900 screen 21,559,32,572
+1000 cycles 5 5
+1000 screen 25,559,36,572
+1080 objects 6
+1100 screen 29,562,43,572
+1200 cycles 6 6
+1200 screen 29,562,43,572
+1260 objects 7
+1300 screen 25,570,36,572
+1400 cycles 7 7
+1400 screen 25,559,38,572
+1440 objects 8
+1500 screen 31,570,42,572
+1600 cycles 8 8
+1600 chat 1 -1
+1600 screen 8,559,42,572
+1620 objects 9
+1620 chat 1 1620
+1620 screen 54,524,133,536
+1800 objects 10
+1800 cycles 9 9
+1980 objects 11
+2000 cycles 10 10
+2100 screen 8,570,15,572
+2160 objects 12
+2200 cycles 11 11
+2300 screen 8,559,22,572
+2340 objects 13
+2400 cycles 12 12
+2400 screen 15,559,26,572
+2500 screen 19,570,30,572
+2520 objects 14
+2600 cycles 13 13
+2600 screen 23,560,35,572
+2700 objects 15
+2700 screen 28,559,42,572
+2800 cycles 14 14
+2800 screen 35,562,48,572
+2880 objects 16
+2900 screen 41,562,53,572
+3000 cycles 15 15
+3000 screen 46,562,59,572
+3060 objects 17
+3100 screen 8,559,59,572
+3200 cycles 16 16
+3240 objects 18
+3400 cycles 17 17
+3400 screen 8,570,15,572
+3420 objects 19
+3600 objects 20
+3600 cycles 18 18
+3780 objects 21
+3800 cycles 19 19
+3800 screen 8,562,23,572
+3900 screen 16,562,29,572
+3960 objects 22
+4000 cycles 20 20
+4000 screen 22,562,35,572
+4100 screen 28,560,40,572
+4140 objects 23
+4200 cycles 21 21
+4200 chat 2 1620 -1
+4200 screen 8,560,40,572
+4320 objects 24
+4320 chat 2 1620 4320
+4320 screen 54,504,263,539
+4400 cycles 22 22
+4500 objects 25
+4500 screen 8,570,15,572
+4600 cycles 23 23
+4680 objects 26
+4700 screen 8,562,23,572
+4800 cycles 24 24
+4800 screen 16,559,27,572
+4860 objects 27
+4900 screen 20,562,34,572
+5000 cycles 25 25
+5000 screen 27,562,40,572
+5040 objects 28
+5100 chat 3 1620 4320 -1
+5100 screen 8,559,40,572
+5200 cycles 26 26
+5220 objects 29
+5220 chat 3 1620 4320 5220
+5220 screen 54,484,294,539
+5400 objects 30
+5400 cycles 27 27
+5580 objects 31
+5600 cycles 28 28
+5760 objects 32
+5800 cycles 29 29
+5940 objects 33
+6000 cycles 30 30
+6120 objects 34
+6200 cycles 31 31
+6300 objects 35
+6400 cycles 32 32
+6480 objects 36
+6600 cycles 33 33

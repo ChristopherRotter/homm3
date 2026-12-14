@@ -456,11 +456,16 @@ pub fn scene_in(
     let lists = &tables.map.lists;
     let mut shown = panels::dialog(layout, lists, live, art.levels, at.z)
         .ok_or_else(|| SceneError::Live("a hero's portrait is past the tables'".into()))?;
-    // The status bar's hint (E24 M3 T6a1, design §4.10): the live part's, none an empty text.
+    // The status bar's hint (E24 M3 T6a1, design §4.10): the live part's, none an empty text;
+    // under the chat edit its picture alone (E24 M8 T5b2c4b: the edit's own, `AdRollvr.pcx`).
     let hint = live.hint.clone().unwrap_or_default();
     shown.texts.insert(
         panels::id::STATUS_BAR,
-        hint.text(&art.hero_names, &tables.texts),
+        if live.edit.is_some() {
+            String::new()
+        } else {
+            hint.text(&art.hero_names, &tables.texts)
+        },
     );
     let bar = panels::resource_bar(layout, live, &tables.texts, bugs);
     // The status window's panel (E24 M3 T5b1, design §4.8): its items join the dialog's after the
@@ -489,6 +494,17 @@ pub fn scene_in(
             )
             .map(Draw::Dialog),
     );
+    // The chat edit over the status bar while a line is typed (E24 M8 T5b2c4b, design-m8 §8.30:
+    // item 38, `edit_draw` 0x5BB400: the text and its caret, the focus its own).
+    if let (Some(edit), Some(label)) = (&live.edit, &layout.chat_edit) {
+        draws.push(Draw::Dialog(ui::Draw::Edit {
+            item: label.clone(),
+            x: layout.dialog.place[0].saturating_add(label.at[0]),
+            y: layout.dialog.place[1].saturating_add(label.at[1]),
+            text: String::from(edit.text()),
+            caret: u32::try_from(edit.caret()).ok(),
+        }));
+    }
     // The lists the boxes over a hand-over's cover showed (E24 M7 T6c3).
     if let Some((rect, dialog, shown)) = panels::shown_lists(layout, lists, live) {
         draws.push(Draw::Within {
@@ -524,10 +540,11 @@ pub fn scene_in(
     if !live.chat.is_empty()
         && let Some(ui::Item::Label(label)) = layout.dialog.item(panels::id::TEXT)
     {
+        let name = |colour: u8| crate::finds::colour(&tables.texts, i32::from(colour));
         let lines: Vec<String> = live
             .chat
             .iter()
-            .map(|&w| clock::text(&tables.texts, w))
+            .map(|said| clock::said_text(&tables.texts, said, &name))
             .collect();
         draws.push(Draw::Dialog(ui::Draw::Label {
             item: label.clone(),

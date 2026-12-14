@@ -1416,3 +1416,70 @@ out of place answered to its sender alone, the longest line sent) and `wire.rs`'
 round trips and JSON form, `a_chat_line_is_1_to_126_characters_without_a_control_character`), the
 battle session's `NotSeated`; the map client's loopback
 `a_chat_line_goes_to_the_other_seat_and_a_whisper_to_its_player_alone`.
+
+### 8.30 The chat in the window (M8 T5b2c4b, 2026-12-14)
+
+**The task.** T5b2c4b, the chat in the window, kept whole by the user at its start (the agent's
+offer of two, the local chat and the wire apart, declined), with MCL-Q106 answered (b) (the ping
+the server's round trip) and MCL-Q107 (c) (the colours' names now, T7's scenario screen's names
+later).
+
+**Recorded** (a hot seat, Red and Blue named as their colours, `seq-seat`; `chat-typing`,
+`chat-expiry`, sound runs; the harness's keys widened to Tab, BackSpace, Delete, F1 to F8, the
+letters and digits):
+
+- **Tab** erases the status bar's hint and draws the edit at once: the caret `_` at the box's left
+  (8 to 15, rows 570 to 572); each key after it draws the edit at once (`chat_edit_show`), not at
+  a view draw. The letters h, e and o typed press no button (the edit has the keys first); Left
+  and End move the caret, BackSpace deletes, a letter goes in at the caret.
+- **Enter** puts the line in the chat at once (its count grows in that millisecond) with
+  `chat.wav` (478 ms on the harness's clock), first drawn at the next view draw (the idle redraw,
+  180 ms on a still map); the edit is drawn empty over the status bar (no hint until another).
+  Enter on an empty line changes nothing, the edit open. Escape empties it, nothing in the chat.
+- **F2** shows `Red: (whisper to:Blue) psst`, a player's line with `chat.wav`; nothing is sent
+  in a hot seat.
+- **`ping`** shows `<SYSTEM>:pinging everyone...`, a system line with `sysmsg.wav` (1 888 ms).
+- **Expiry:** `one` (first drawn at 900) left at 21 060, the first draw past its 20 s; `a`, `b`
+  and `c`, sent within 30 ms, were first drawn together at 3 060: `a` left at 23 220 and `b`,
+  past its 20 s then and not the newest, was given 10 s (its time 13 060); `b` left at 33 120
+  and `c` at the next draw, 33 300. `b` and `c` played no sound (`chat.wav` still playing).
+- **Enter on the map** with nothing open (the first recording's, dropped from the sequence) moved
+  the view: MCL-Q108.
+
+**Built** (*provisional* where marked):
+
+| Part | What |
+|---|---|
+| The lines (`clock::Said`) | a warning, another human's turn (GENRLTXT 352), the ping sent (75, or 74 with a colour), the ping's answer (67, MCL-Q106 (b): a system line), a player's (`clock::Line`: its sender, on the sender's screen the whisper's addressee and whether human, `???` else; a whisper received `(whisper) ` before the text); the texts by `clock::said_text` with each colour's name (MCL-Q107 (c)); `Chat::draw`'s 10 s (`ClockArt::more`) for a player's lines; the sounds `ClockArt::chat`, `::system` |
+| The edit (the timeline) | `Action::Tab`, `Text`, `Caret`, `Whisper`; `Loop::chat_act` before the map's keys on the viewer's turn and another's (a hotkey's letter, Space and the offers' digits typed, the direction keys the caret's or nothing, a key's release and the mouse the map's); the hints not set while it is open (`panel_hint` not even the item looked at, `show_hint`); the edit `h3_ui::edit::Edit` (room 127) in `Draw::edit` |
+| A line sent | `typed_text_command`'s: shown at once as the viewing player's (a hot seat's player in turn, else the viewer), the edit closed and emptied, the status bar empty; kept for the window (`Loop::typed`, every line of the view with its millisecond: the replay run again gives the same) |
+| Lines from outside | `Loop::hear` / `Replay::hear` at the window's millisecond, known from 0 on, added as the loop runs it (`heard_now` at each millisecond's start) |
+| On another's turn | the idle step's redraws in a server's view's waiting (`wait_idle`, *provisional*: §8.22's procedure on another's turn; the objects step, the chat draws and ages) |
+| The keys | the map table's `Context::Chat` (`Context::typing`) and `Command::Chat(ChatKey)`: Tab on the map, Enter, Escape, F1 to F8, Home, End, Left, Right, Delete, BackSpace while a line is typed; `h3_ui::keys::Command::shadows` (the foundation's, additive): the chat's F2 and F3 before the window's music and effects |
+| The drawing | the layout's `[chat_edit]` (item 38: (8, 556), 592 × 18, `smalfont.fnt`, colour 4, left); the status bar's text empty under it; the edit's `ui::Draw::Edit` (text and caret) |
+| The window | the text input while a line is typed (each character before the event after it); the lines typed past those sent given to `Session::say`; `Session::heard`'s lines to `Replay::hear`; the chat's lines, sounds' lengths and humans at each view (`Session::chat`, `chat_samples`, `humans`) whatever the clock |
+| Over a server (play) | `Hosting::say`, `ping`, `heard`; a whisper only to another player of the game (else shown only: the server's rule); the colour of a line's player by the view's players; another human's turn begun: the view's acting humans but the viewer, new since the chat last looked (*provisional*: a view opened in a turn tells none for it); `Remote::ping` (the connection's `Ping`, its nonce) and `pinged` (the `Pong`'s round trip, the adapter's clock) |
+| A hot seat | the lines shown only; `ping` its system line alone |
+
+**Not built:** `MCL-STUB-36` (a single game's cheat codes, the edit's line check against its box,
+the chat's wrapped lines' count); the chat frozen through a battle (`chat_freeze`).
+
+**Run by hand** (two windows under Xvfb against a local `h3-server`, Judgement Day, Purple the
+server's computer; xdotool; not kept): Red typed `hello` (the edit over its status bar, the
+caret after it), Enter: `Red: hello` in both chats, Blue's while it waited (before the idle
+redraws on another's turn, Blue's showed nothing until its own turn); F2's whisper:
+`Red: (whisper to:Blue) psst` at Red's, `Red: (whisper) psst` at Blue's; `ping`:
+`<SYSTEM>:pinging everyone...`, then `<SYSTEM>:ping=21ms`; Red's End Turn: `<SYSTEM>:It's Blue's
+turn.` at Red's; Blue's `hi` at both. Both records the server's.
+
+**Tests:** the timeline's `replays_the_recorded_chats` (both sequences' timelines and samples),
+`the_chat_edit_takes_every_key_while_it_is_open`, `enter_sends_the_line_shown_and_kept_for_the_window`,
+`a_line_from_outside_shows_at_its_millisecond_with_its_sound`,
+`the_replay_gives_a_line_from_outside_again_when_it_runs_again`,
+`the_chat_edit_types_on_another_player_s_turn`; the clock's
+`a_player_s_lines_drawn_together_leave_more_apart`,
+`a_chat_line_shows_its_sender_and_a_whisper_its_word`; the keys'
+`the_chat_edit_takes_its_keys_in_its_own_context_before_the_windows` and the foundation's
+`a_shadowing_context_shares_a_chord_with_an_everywhere_command`; the scene's
+`the_chat_edit_draws_over_the_status_bar_and_a_player_s_line_its_name`; the sequences' chat keys;
+the map client's loopback `the_chat_s_ping_comes_back_as_the_server_s_round_trip`.

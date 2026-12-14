@@ -2184,6 +2184,45 @@ Cut in three by the user at its start (2026-12-09), each its own pull request; t
       once, the others' turns grafted as T5b1 grafts them (the computer's screen, the crest), its
       first own turn starting in place. Run by hand under Xvfb against a local server.
 
+#### T5b — the others' moves live (**done** 2026-12-14 with T5b2c4b; design-m8 §8.20 to §8.30; the entry as it stood in `QUEUE.md`, verbatim, T5b2c4b marked done)
+
+- **T5b — the others' moves live** (cut in two by the user at its start, 2026-12-10; each its own
+  pull request, the map client only):
+  - **T5b1 done** 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`; design-m8 §8.20).
+  - **T5b3 done** 2026-12-10 (kept whole by the user at its start; its entry in
+    `QUEUE-ARCHIVE.md`; design-m8 §8.21).
+  - **T5b2 — a seat joined in another's turn, the waiting view's input** (cut in three by the
+    user at its start, 2026-12-10, the agent's offer taken; each its own pull request, the map
+    client only):
+    - **T5b2b done** 2026-12-10 (the reading; its entry in `QUEUE-ARCHIVE.md`; design-m8 §8.22).
+    - **T5b2a done** 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`; design-m8 §8.23).
+    - **T5b2c — the waiting view's input built** (cut in four by the user at its start,
+      2026-12-10, the agent's offer taken; each its own pull request; MCL-Q101 (b) and MCL-Q102 (a)
+      answered then):
+      - **T5b2c1 done** 2026-12-10 (the map's own input on another's turn in a server's view,
+        `Hosted::others`; design-m8 §8.24; the log's "M8 T5b2c1").
+      - **T5b2c2 done** 2026-12-10 (kept whole by the user; docs only: the screens' own tests,
+        the network listener's hold; MCL-Q103, Q104; design-m8 §8.25; the log's "M8 T5b2c2").
+      - **T5b2c3 — the screens opened on another's turn** (cut in three by the user at its start,
+        2026-12-10, the agent's offer taken; each its own pull request, the map client only):
+        - **T5b2c3a done** 2026-12-10 (the hero screen, its changes disabled; design-m8 §8.26;
+          the log's "M8 T5b2c3a").
+        - **T5b2c3b done** 2026-12-11 (kept whole by the user; the town screen, its changes
+          disabled, a hire read-only from the view; MCL-Q105; design-m8 §8.27; the log's "M8
+          T5b2c3b").
+        - **T5b2c3c done** 2026-12-11 (kept whole by the user; a kept message closes the screens,
+          their windows and the map's boxes with their cancel; MCL-Q104 (b); design-m8 §8.28; the
+          log's "M8 T5b2c3c").
+      - **T5b2c4 — the chat over the server** (MCL-Q102 (a); cut in two by the user at its start,
+        2026-12-14, the agent's offer of three declined; each its own pull request):
+        - **T5b2c4a done** 2026-12-14 (the reading and the wire, `cross-lane`: the server lane's
+          protocol and relay, protocol v140; MCL-Q106, Q107; design-m8 §8.29; the log's "M8
+          T5b2c4a").
+        - **T5b2c4b done** 2026-12-14 (kept whole by the user at its start, the agent's offer of
+          two declined; MCL-Q106 (b) and Q107 (c) answered then; the chat edit, the players' and
+          system lines, the wire's lines, whispers, ping and turn line in the window; MCL-Q108;
+          design-m8 §8.30; the log's "M8 T5b2c4b").
+
 ## From the inbox (2026-12-10, E24 M8 T5b2c1's session: the quest log told, Judgement Day's window run)
 
 Done in `map-client/e24-m8-t5b2c1`: `hot_seat::number` numbers `GameQuests` and the seat's and the record player's folds take it (`quests_told`; before, the connection's reader dropped it and the next frame's number broke the sequence); Judgement Day's window file run again with the installation (its replay the script's, the pin `0x8a9a_1108_015e_e5e0` held). The notes as they came:
