@@ -1026,6 +1026,27 @@ built (`meeting::of` leaves the background uncoloured with an ally, design-m6 §
 the viewer's colours always; (c) an option. **Recommended (a)**: harmless, and the recordings
 match. Blocks nothing.
 
+#### MCL-Q219 — Town Portal's traveller learns no guild spells at the landing (E24 M6 T5d2b1, a reading)
+
+`hero_relocate` 0x41D930 with Town Portal's (0, 1, 0) lands the caster lifted: its
+`hero_select` (hero, 0, 0, 1) hides the hero from its old tile, its tile is written to the
+entrance, and with a clear no `hero_show` puts it there (design-m6 §6.25, step 6), so the town's
+visitor (+0x10) stays −1 until the hero is put down (the next selection, a walk, a screen). The
+spell's tail then calls `town_heroes_learn_spells` 0x5BE030 with 0, which teaches the visitor and
+the garrison hero: by this reading the traveller learns nothing at the landing, only a garrison
+hero does. The engine teaches the traveller at the arrival (TWN-TPT-003 through TWN-GLD-005, the
+town lane's; E09 T73's reading had `hero_relocate` make the hero the visitor; E09's batch
+TWN-8-3 read the visitors after the next hero's selection and tested no guild). The traveller
+learns at its next real visit in both (the town screen). A timing difference with gameplay effect
+(a traveller that never opens the town before leaving keeps its spells in the engine), no exploit.
+To be settled by T5d2b1's evidence run (a destination whose Mage Guild holds a spell the traveller
+lacks, the book opened after the landing). Options: (a) the engine as the original in every
+profile: no learning for the traveller at Town Portal's arrival (`cross-lane` into the town
+lane's `h3-game` `town::travel::portal_arrival` and TWN-TPT-003, built in T5d2b2 with MCL-Q218's
+fix, the lane's inbox told); (b) a quirk with profiles (`faithful` as the original,
+`strict-fixed` as the engine today); (c) the engine's learning kept, a deliberate deviation in
+the ledger. **Recommended (a)** if the run confirms it, as MCL-Q218. Blocks T5d2b2's scope only.
+
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
 The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.

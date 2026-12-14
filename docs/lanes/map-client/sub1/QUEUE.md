@@ -59,14 +59,18 @@ added to the engine's view (the adventure and server lanes'). Each window replac
         each a free OK box after the book's close (GENRLTXT 126 the movement points, 125 no town
         of the team, 136 in a boat, 124 the nearest town occupied); recorded and compared, the
         engine's refusals mapped to the same boxes for T5f.
-      - **T5d2b** the cast that lands: the nearest town and `hero_relocate` 0x41D930's drawing
-        read (the hero selected, the view recentred, the reveal, the whole view saved and
-        dissolved, the minimap, the music; shared with Dimension Door at T5e and the teleporters
-        later), built, recorded and compared. With it the engine's fix (MCL-Q218 (a), the user's:
-        `cross-lane` into the adventure lane's `h3-adventure` `state/portal.rs` and the town
-        lane's TWN-TPT-002, their inboxes told): the caster is no obstacle to its own town (the
-        original lifts it before the test), so a caster in its own nearest town lands there
-        (300 points and the cost spent), recorded (`seq-cast-portal-in-town`, design §6.24).
+      - **T5d2b** the cast that lands, cut in two by the user at its start (2026-12-14; three
+        offered: the landing then the fix, the fix then the landing, whole):
+        - **T5d2b1** (in progress) the landing: the nearest town and `hero_relocate` 0x41D930's
+          drawing read (the hero selected, the view recentred, the reveal, the whole view saved
+          and dissolved, the minimap, the music; shared with Dimension Door at T5e and the
+          teleporters later), built, recorded onto another town (`cast-portal-lands`) and
+          compared; the map client only.
+        - **T5d2b2** the engine's fix (MCL-Q218 (a), the user's: `cross-lane` into the adventure
+          lane's `h3-adventure` `state/portal.rs` and the town lane's TWN-TPT-002, their inboxes
+          told): the caster is no obstacle to its own town (the original lifts it before the
+          test), so a caster in its own nearest town lands there (300 points and the cost
+          spent), recorded with T5d2b1's landing (`seq-cast-portal-in-town`, design §6.24).
   - **T5e** the casts with a target recorded: Scuttle Boat's and Dimension Door's target
     dialogs and cursors (`faithful`'s), Cancel's GENRLTXT 732, the door's 71 and 339 (and its 126
     with no movement points left: T5d2a's box, `refused` to map it); Town
@@ -78,7 +82,7 @@ added to the engine's view (the adventure and server lanes'). Each window replac
     (MCL-Q217 (b), the user, 2026-12-11).
 - **Acceptance:** the book and every adventure spell the engine casts played through it; their
   recordings exact.
-- **Depends on:** T3 (done). **Status:** in progress (T5a, T5b, T5c done; T5d cut in two, T5d1 done, T5d2 cut in two, T5d2a done; next T5d2b).
+- **Depends on:** T3 (done). **Status:** in progress (T5a, T5b, T5c done; T5d cut in two, T5d1 done, T5d2 cut in two, T5d2a done, T5d2b cut in two; T5d2b1 in progress).
 
 ### E24 M6 T6 — the other visit windows
 

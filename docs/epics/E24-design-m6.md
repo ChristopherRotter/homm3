@@ -1809,3 +1809,68 @@ share it). Read again: `hero_relocate_spell` 0x41D360's exits (read whole at E09
   `Loop::cast_open` takes the hero's points memory holds (`Loop::spend`: the recording's `points`)
   before the lift's lists redraw; a full `drawn` showed no other sequence moved. The harness's
   `told` (`told_record`) read the four records unchanged.
+
+## 6.25 Town Portal's landing: `hero_relocate`'s drawing (M6 T5d2b1, read 2026-12-14)
+
+T5d2b cut in two by the user at its start (2026-12-14; three offered: the landing then the fix,
+the fix then the landing, whole): **T5d2b1** the landing below Advanced (this section), **T5d2b2**
+the engine's fix (MCL-Q218 (a)) with `cast-portal-in-town` recorded on T5d2b1's landing.
+
+- **The call** (`hero_relocate_spell` 0x41D85E, after the visitor test): `hero_relocate` 0x41D930,
+  thiscall on the adventure manager, with the hero, the town's entrance packed, the spell's sound
+  (the spell table's +0x4), a = 0, b = 1, c = 0. Read whole for these arguments and a human
+  current player; the other paths only noted (a set: the hero hidden at 0x41DB81 and shown at
+  0x41DC83, class 34; b clear: the network's view test for a computer, 0x41DA61 to 0x41DAC6;
+  `view_shown` 0x6989C0 clear: +0x1EC 0 at 0x41DC70 and no drawing).
+- **In order** (`view_shown` 1 on a human's turn, saved at entry and restored at the end):
+  1. `map_message_send` (type 0x41B) and `hero_relocate_inner` 0x49CF50 (the turn record for
+     Replay Opponent Turn: no rule's state, nothing drawn); the destination's map item kept (its
+     terrain for step 9).
+  2. `hero_select` 0x417B20 with (the hero, 0, 0, 1), the manager's +0x20C read just before: the
+     hero put back on its tile (`adventure_hero_stop`; still the old tile) and lifted again (b
+     clear: `hero_hide`, so an old town's visitor −1), the view's corner its old tile less (9, 8),
+     the minimap drawn, the view drawn and the whole screen shown at once, the terrain's music and
+     the ambient sounds for the old tile.
+  3. The spell's sound (`play_sound_file`: its handle kept for step 8); `view_draw_here` with 0:
+     the view at the old corner into the back buffer (the hero lifted, at its old tile), not shown.
+  4. `path_cancel` (1, 1, 1): Move Hero disabled, the hero's destination (+0x35) −1, a shown path
+     cleared, the view then drawn and shown.
+  5. The view's corner the destination less (9, 8), its level the destination's (never clamped:
+     centred); `underground_button_level`: the button drawn and shown at once when the level
+     changes.
+  6. The hero's tile written (+0x0, +0x2, +0x4: the entrance); `reveal_disk` 0x49D160 around it
+     by `hero_scouting_radius` for the current player. **No `hero_show`** (a clear): the hero stays
+     lifted (+0x20C 1, drawn as the selected hero by the moving hero's pass while +0x1EC), so the
+     destination town's visitor (+0x10) stays −1 until the hero is put down
+     (`adventure_hero_stop`: the next selection, a walk, a screen; E09's batch TWN-8-3 read each
+     traveller its town's visitor after the next hero's selection).
+  7. `screen_save_rect` (8, 8, 592 × 544): the back buffer's view, step 3's (the old corner);
+     `adventure_full_update` with (0, 0): the whole screen drawn into the back buffer at the new
+     corner (AdvMap.pcx, the buttons, both lists, the status window built by
+     `status_window_choose` (1, 0, 0), the resource bar, the view, the minimap), not shown;
+     `screen_dissolve` (8, 8, 592, 544, −1): the view's rectangle dissolved in eight 33-ms steps
+     and shown, the rest of the screen left as it was shown (its changes wait for step 9's
+     minimap and the tail's slot and status window).
+  8. `wait_for_sample` on step 3's handle: none under the harness (T5d2a's in-town run spent the
+     cost 264 ms after the click: the eight steps alone).
+  9. `adventure_hero_stop` skipped (+0x20C was 1 at step 2: `adventure_cast_open`'s
+     `mobilize_hero` lifted the caster); `ambient_sounds_at` the view's middle with 1; when the
+     destination's terrain differs from +0x58, +0x58 set and `music_track_play`
+     (`terrain_music_tracks`); `manager_clear_50`; `minimap_redraw` (1, 1, 0, 0, 0): the minimap
+     at the new corner drawn and shown; `view_draw_here` with 0; `adventure_mouse_again`: the hint
+     and the cursor of the tile under the mouse.
+- **The spell's tail** (0x41D863 on): `town_heroes_learn_spells` 0x5BE030 with 0 on the town (its
+  visitor +0x10, then its garrison hero +0xC); the movement points less 300 (200 at Expert, at
+  least 0); `hero_spell_cost` (9, no army, the field) spent by `hero_spend_mana`;
+  `hero_list_slot` (−1, 1, 1): the selected hero's slot drawn and shown; goal 10's test
+  (`victory_town_visit_test` with the entrance). Then `adventure_cast_open`'s tail:
+  `status_window_choose` (1, 1, 1).
+- **The learning (MCL-Q219):** at the tail the traveller is lifted, not the town's visitor
+  (step 6), so `town_heroes_learn_spells` with 0 finds the visitor −1 and teaches a garrison hero
+  alone: by this reading the traveller learns nothing at the landing. The engine teaches it at
+  the arrival (TWN-TPT-003 through TWN-GLD-005: E09 T73's reading had the hero the town's visitor
+  at `hero_relocate`; the batch above tested no guild). T5d2b1's evidence run settles it (a
+  destination whose Mage Guild holds a spell the traveller lacks, the book opened after the
+  landing).
+- **Shared:** Dimension Door (`adventure_spell_cast` 0x41D090) calls it with the same (0, 1, 0)
+  (T5e); the monoliths, the Subterranean Gates and the whirlpools later.
