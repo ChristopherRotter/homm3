@@ -46,7 +46,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `-33` (the window's battles over the wire, T6), `-36` (the chat's cheat codes, line check and
   wrapped lines' count), `-37` (a level-up's time over the wire in the window, T6).
   Next ids **MCL-Q109**, **MCL-STUB-38**.
-- **Open pull requests** (2026-12-14): T5c1's (`map-client/e24-m8-t5c1`, `cross-lane`: the map
+- **Open pull requests** (2026-12-14): #1668, T5c1's (`map-client/e24-m8-t5c1`, `cross-lane`: the map
   client and `h3-protocol`'s session, the server lane told): watch it until it merges.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
