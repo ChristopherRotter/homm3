@@ -1017,3 +1017,22 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
 - **Run by hand** (design §8.28): two windows against a local server; the town screen with the
   creature dialog over it, the hero screen with its book and the kingdom overview's notice, each
   opened on Blue's turn, each closed at Red's next turn; both records the server's.
+
+### M8 T5b2c4a — the original's chat read, and its wire (2026-12-14)
+
+- **The cut:** T5b2c4 cut in two by the user at its start (the agent offered three: the reading,
+  the wire and the window apart): T5b2c4a the reading and the wire (this, one `cross-lane` pull
+  request), T5b2c4b the window. The original data staged from the user's PC at the session's
+  start.
+- **Read** (design §8.29; `docs/exe/map.toml`, 19 entries new or amended): the adventure chat
+  edit (Tab, Esc, Enter, F1 to F8; the map's keys off while it has the focus), `typed_text_command`'s
+  source, `chat_send` (the lines shown and sent, the whisper's and the ping's), `chat_received`,
+  `chat_message` (a system line), the network manager's ping and its answer; `network_message`'s
+  1004 (the chat line) and 1071 (a system line, not chat) corrected; `edit_character_allowed`'s
+  value is the key's scan code.
+- **Built** (protocol v140; `cross-lane`, the server lane's crates): `ClientMessage::Say`,
+  `ServerMessage::Said`, `Refusal::BadLine`, `wire::LINE_CHARS` and `is_line`;
+  `session::game::chat` (`GameSession::say`); the battle session's and `h3-server`'s unbound
+  connection's `NotSeated`; the map client's `Remote::say`, `Remote::heard` (`Heard`).
+- **Questions:** MCL-Q106 (the ping), MCL-Q107 (the names a line shows).
+- **Tests:** design §8.29. The server's scoped verify, the map client's.

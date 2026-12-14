@@ -484,8 +484,12 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   another's turn, its changes disabled, a hire read-only from the view; MCL-Q105; design §8.27;
   the log's "M8 T5b2c3b"); **T5b2c3c done** 2026-12-11 (kept whole by the user; a kept message
   closes the screens, their windows and the map's boxes on another's turn with their cancel,
-  the session read on under them; design §8.28; the log's "M8 T5b2c3c"): **T5b2c3 done**; **next
-  T5b2c4**.
+  the session read on under them; design §8.28; the log's "M8 T5b2c3c"): **T5b2c3 done**. T5b2c4
+  cut in two by the user (2026-12-14: T5b2c4a the reading and the wire, T5b2c4b the window):
+  **T5b2c4a done** 2026-12-14 (the original's chat edit, lines, whispers and ping read; the chat
+  over the server, protocol v140: `Say`, `Said`, `BadLine`, the session's relay, the headless
+  client's `say` and `heard`; MCL-Q106, Q107; design §8.29; the log's "M8 T5b2c4a"); **next
+  T5b2c4b**.
 
 ### The parallel plan (the user, 2026-12-04)
 

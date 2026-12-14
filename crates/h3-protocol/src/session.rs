@@ -688,6 +688,8 @@ impl<'r> Session<'r> {
             | ClientMessage::GameQuery { seq, .. }
             | ClientMessage::Resign { seq }
             | ClientMessage::FetchMap { seq } => out.push(game_unseated(conn, seq)),
+            // A whole game's chat (E24 M8 T5b2c4a): a battle has none, its line no number.
+            ClientMessage::Say { .. } => out.push(game_unseated(conn, 0)),
             // The connection's (`crate::connection`: the hello, the ping, the account's) and the
             // lobby's (`crate::lobby`), not the game's.
             ClientMessage::Hello { .. }
