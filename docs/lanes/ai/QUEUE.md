@@ -27,8 +27,11 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
   "Increment 6", the record `E31-log.md` T6a, T6b), one session each, in this order: T6a done
   (#1634: AI-STUB-40, -36); T6b done (#1639: AI-STUB-19, -34); T6c cut by layer (AI-Q78): T6c1
   done (the search's Castle Gate and Town Portal, `cross-lane`, the asks by default none);
-  **T6c2 next** (AI-STUB-22 lifted: the computer's answers, the walk's nodes, §5.5 #58's fixed
-  side, the policy's version, the bench and the sweep; the inbox's E09 T89b1 note); T6d the
+  T6c2 cut by feature (AI-Q79): T6c2a done (the Castle Gate: the answers, the threat fold's built
+  gates, the walk's purchases and jump, `POLICY_VERSION` 28); **T6c2b next** (AI-STUB-22 lifted:
+  Town Portal, the jumps' answer and the walk's first node, after a question at its start on the
+  engine's cast, the human's, against the original computer's walk: its 300 (200) points minimum,
+  its nearest town of the team on either level, its learning; survey §1.10, AI-STUB-22's text); T6d the
   world's design and its checkpoint (who builds which part); T6e the world (cut at T6d); T6f
   `choose_fair` and its property; T6g the close (the sweep with the fair variant, the budget per
   map size, ADR-0030 point 13).
@@ -42,6 +45,16 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
   objects`' `Class::of` names the three `Class::Other` (value 0) until E12 T26 gives the Eye's and
   the Hut's values (design note §41, `AI-STUB-10`, `-20`). Both bot reports' `engine.adventure`
   `0x348bb4f3651f282d` → `0x510d7f6f3f3e720c` (regenerated: nothing else moved).
+
+- 2026-12-14 (the ai lane, E31 T6c2a; **a gap to read and fix, small**): the visit's exchange
+  (CPU-TWN-026) and a meeting's (CPU-ART-014) offer (`equip::Arranger::offer`, CPU-ART-013)
+  moves the receiver's own artifact "to the end of the backpack first" with no backpack test, so a
+  war machine offered onto a machine position displaces the receiver's war machine to the backpack,
+  which the engine refuses (HER-ART-005; `CannotPlace(Backpack(0))`): the errand is dropped
+  (AI-STUB-28's census). Seen once in T6c2a's sweep (Caught in the Middle, `faithful`, Impossible,
+  day 24: 11 drops; `E31-log.md` T6c2a). Read `ai_artifact_offer` 0x433E20's displacement
+  (`hero_give_backpack_artifact` 0x4E2F90 refuses a war machine: what the original does then) and
+  port it; the shed has the test (`carried`).
 
 - 2026-12-14 (the adventure lane, E12 T23, `shared/e12-t23`, `cross-lane`, E12 decisions 16, 17;
   **in your paths; for your review, nothing to do**): two fix-optional quirk flags,
@@ -84,22 +97,6 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
   bots' reports did not move (`report-v1`, `neutral-v1` regenerated); the sweep's maps may: the
   next sweep measures them.
 
-- 2026-12-10 (the town lane, E09 T89b1, `town/e09-t89b1`, town paths only; **`AI-STUB-22`'s
-  gate liftable, yours when you choose; one pointer owed**): TWN-CGT-002 (`TWN-QUIRK-38`, under
-  your AI-QUIRK-1's `quirk.computer.original_ai_slips`): `TownCommand::CastleGate` by a player
-  whose `PlayerSetup::human` is false, its own visitor, with the flag on, takes the town part's
-  `castle_gate_computer_points` (100) off the visitor's points after the move (at least 0, no
-  refusal) and makes no arrival (no learning, no buildings' visit: your next `TownCommand::Open`
-  on the entrance makes them, as the original's next pick); refusals and listing unchanged; an
-  ally's visitor sent under `TWN-QUIRK-29` keeps the human's form. So the search's gate (mode 4's
-  count and `town_can_buy` as read) can be offered from an own Inferno (an ally's only where the
-  gate stands: `TWN-QUIRK-39`, exploit-fix, `Build` refuses an ally's town), the walk's node
-  played as `TownCommand::Build` per missing own gate, then `CastleGate`; §5.5 #58's fixed side
-  priced at what the command spends (100 under the flag, else 0). (1) AI-QUIRK-1's entry in
-  `quirks-ai.md` owes a pointer to `TWN-QUIRK-38` (its scope now includes the computer's own
-  computations of a human's action, decision 323; *done at E31 T6a*). (2) T89b2 (next) switches CPU-TRD-004 and
-  CPU-TWN-023 to the computer's lot and price in the same `cross-lane` pull request (the user's
-  consent given).
 - 2026-12-10 (the adventure lane, E12 T18b, `adventure/e12-t18b`, `cross-lane` by E12 decision 7;
   **for information; one id taken**): in your paths: `computer/objects/seer.rs` (new: the Seer's
   Hut's value `ai_seer_hut_value` 0x5735A0, its reward's `seer_reward_value` 0x573A70 and the hut's

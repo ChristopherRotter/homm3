@@ -1227,3 +1227,53 @@ clients' verify). MCL-Q217 answered (b) by the user at the cut (built in T5f's p
   every other situation and sequence the same; `verify --scope map-client --with-original-data`
   with no failing step.
 - **Left:** the cast that lands (T5d2b) with MCL-Q218's engine fix; the door's 126 (T5e).
+
+### M6 T5d2b1 — Town Portal's landing below Advanced, recorded (2026-12-14)
+
+On `map-client/e24-m6-t5d2b1`, `master` at 1a3b0f1 (367edcb merged in before the pull request).
+**T5d2b cut in two by the user at its start** (three offered: the landing then the fix, the fix
+then the landing, whole): T5d2b1 the landing (the map client only), T5d2b2 the engine's fix
+(MCL-Q218 (a)) and the in-town recording. The reading by the session (design §6.25, while the
+setup's baseline ran); the build, the recordings and the checks by one worker agent (about 2 h,
+210 tool uses, most of it `drawn` and the clients' verify). The VM restarted twice during the
+setup (nothing lost).
+
+- **Read** (design §6.25): `hero_relocate` 0x41D930 with Town Portal's (0, 1, 0) and a human:
+  `hero_select` (hero, 0, 0, 1) (put back and lifted again, the view centred on the old tile, the
+  screen shown), the spell's sound, the view drawn unseen, `path_cancel` (1, 1, 1), the corner the
+  entrance less (9, 8) and the underground button, the tile written and `reveal_disk`, no
+  `hero_show` (the hero stays lifted), `screen_save_rect` (8, 8, 592 × 544), `adventure_full_update`
+  (0, 0) unseen and `screen_dissolve` with −1 over the view alone, the sound waited for (none
+  under the harness), the music, `minimap_redraw` shown, `adventure_mouse_again`; then the spell's
+  tail (`town_heroes_learn_spells` 0, the points, the mana and the slot, goal 10's test) and
+  `status_window_choose` (1, 1, 1). `docs/exe/map.toml`'s `hero_relocate` updated.
+- **MCL-Q219** (found by the reading, asked at once, answered (a) by the user conditionally; the
+  evidence run confirmed it): the traveller lands lifted, so the town's visitor is −1 at
+  `town_heroes_learn_spells` and it learns nothing at the landing (only at its next visit); the
+  engine teaches it at the arrival (TWN-TPT-003). Recorded once, not kept
+  (`seq-cast-portal-guild`: the destination with a Mage Guild level 1): the book after the landing
+  listed Town Portal alone, after the town screen the guild's five too. Built in T5d2b2 with
+  MCL-Q218 (`cross-lane`).
+- **Recorded** (twice under Wine, the timelines and the `[[cast]]` tables the same, every frame
+  exact, no masks): `cast-portal-lands` (36 lines, 14 screens): in the click's millisecond the
+  view at the new corner's level, the hero on the entrance still lifted, the book's last cursor
+  kept; the view's rectangle alone changing from 333 to 531; at 564 (the eight steps after the
+  click) the minimap, the points 1760 to 1460, the mana 30 to 14 (the slot's mana bar unchanged,
+  MCL-Q14), the adventure cursor, two objects' steps. The reveal: 21 tiles (radius 5). Not
+  recorded: the landing on the other level (the harness puts nothing below; built from the reading).
+- **Built** (design §6.25 "Built", *provisional*): the harness's `[[cast]]` tables' `to` and
+  `revealed` (the explored tiles read when the book opens: the landing writes the tile and reveals
+  in the click's millisecond); `live::Cast::to`, `revealed`; `[map.cast]` `relocate`,
+  `town_portal` (`telptout.wav`); the timeline's `Loop::relocate` (a `Dissolving` over the view's
+  rectangle, `Then::Relocated`) and `Loop::relocated` at the dissolve's end (the cost's
+  millisecond, else `Unplayable::Cast`); no `to` or a boat moved: `Unplayable::Spell`. Play
+  unchanged (`MCL-STUB-107`, T5f).
+- **Checks:** clippy `-D warnings` on `h3-map-view` and `h3-map-client`, their tests (897 and
+  145) and the harness's Python tests; `h3map.py drawn` in full (the new sequence exact, every
+  other situation and sequence the same; 177 sequences); `verify-once.sh clients --base
+  origin/master` verified (coverage 100 %, code e1184c60 on c41d674); `check-lane` (map-client
+  17 files, common 5); `verify --scope map-client --with-original-data` with no failing step.
+  After `master`'s merge (367edcb, the chat: other files) the two crates' tests and `check-lane`
+  again; CI ran the full verify on the pull request.
+- **Left:** T5d2b2 (MCL-Q218 (a) and MCL-Q219 (a), `cross-lane`; `cast-portal-in-town` and
+  `cast-portal-guild` recorded and kept); the landing on the other level unrecorded.
