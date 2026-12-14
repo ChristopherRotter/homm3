@@ -1292,4 +1292,6 @@ object order and without a removed Eye; the Eye's step, route, event to the owne
 revisit, a computer's visit); `ruleset/tests/information.rs`'s kinds test with the effects.
 
 **Docs:** ADV-INF-001, -002 in the catalog; the map-client lane told the Hut's tour (its inbox,
-decision 60).
+decision 60). **Verify:** scoped, with original data: every step passes but `check-lane` (T24a's
+`cross-lane` path; `--cross-lane` passes) and coverage (`master`'s 4 regions); `bench-check`
+within its gate.
