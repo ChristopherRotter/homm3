@@ -935,7 +935,10 @@ agent's call by the user's faithfulness principle (60, 61): T34 reads the six dr
   turn's flag (above Easy with a town owned) and a sum above 0, 1 000 000. `start::recorded`
   writes `record.eyes` first, the original's order (`AI-STUB-10`'s first site); the Eyes are
   `AdventureState::magi_eyes` (§38). *Agent's call:* the radius is the computer's own 10 (its
-  argument), not the Hut's data, as the computer's other constants.
+  argument), not the Hut's data, as the computer's other constants. *As built (T26):* an Eye
+  whose entrance a hero stands on is left out: `ai_eyes_value` reads the tile's class as stored
+  (0x4299C8), a standing hero's 34 (`hero_hide` 0x4D76E0 restores the one under it); the
+  refresh's walking hero stands lifted (CPU-PLN-006), so its tile counts.
 - **The refresh** (CPU-WLK-009, `walk.rs` `Walk::reveal`, `AI-STUB-10`'s second site;
   `ai_eyes_value_refresh` 0x429AB0): after a walk revealed its unexplored destination with the
   flag set, the sum recomputed with the flag clear, then the flag cleared.

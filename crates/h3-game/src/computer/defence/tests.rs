@@ -88,7 +88,7 @@ fn a_threatened_town_buys_its_creatures_into_its_garrison_before_the_threat_fold
     assert_eq!(fold.defend_rest(&state, &rules), None);
     // The start's records on the same searches read the state the run made: the means are the
     // gold left plus twice the day's income (CPU-STA-003); the garrison bought holds T0.
-    let after = start::recorded(&state, &rules, RED, &fold.reaches);
+    let after = start::recorded(&state, &rules, RED, &fold.reaches, false);
     assert_eq!(after.means, [1250 + 2 * 500, 0]);
     assert_eq!((after.threats, after.towns), (vec![], vec![]));
     // Its garrison dismissed, T0 has nothing to buy and nothing to merge: its run gives no
@@ -167,7 +167,7 @@ fn the_turn_starts_with_its_defence_recruits_then_records_the_start() {
     // The next call ends the fold and records the start on the state the run made, then plays
     // the first pass.
     let searched = reaches(&state, &rules, RED);
-    let recorded = start::recorded(&state, &rules, RED, &searched);
+    let recorded = start::recorded(&state, &rules, RED, &searched, false);
     let _ = choose(&state, &rules, RED, &mut memory, &mut rng).unwrap();
     let turn = memory.today(1).unwrap();
     assert_eq!((turn.pass, turn.fold.clone()), (Pass::First, None));

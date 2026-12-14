@@ -1338,3 +1338,42 @@ regions, `setup.rs` 968); clippy's `type_complexity` on `hide_around`'s disks me
 its test step passed, stopped in coverage (`master`'s CI on 9933b18 red only from `h3-server`'s
 flaky `host_map_kept`, the server lane told).
 
+
+### T26, the computer's values (2026-12-15, `adventure/e12-t26`, `cross-lane` ai)
+
+Decision 7's `cross-lane` in the ai lane's `h3_game::computer`; design note §41. No version, no
+replay or bot table moves: no shipped map holds the three objects before T27's import, and the
+Eye value was already the record's i32 in the memory's encoding.
+
+**Built:** (1) The Eye value (CPU-STA-001): `vision::eyes(state, rules, player, flag, lifted)`,
+the scouting value of radius 10 (CPU-OBJ-012) summed in 32 bits wrapping over
+`AdventureState::magi_eyes`, with the flag and a sum above 0, 1 000 000. `start::recorded` takes
+the turn's flag (`turn.flag` from the fold; the tests' `record` and the defence tests pass it
+clear) and writes `record.eyes` first. *Reading (refines §41):* `ai_eyes_value` 0x429910, read
+whole, compares the tile's class as stored (0x4299C8) with 27, so an Eye whose entrance a hero
+stands on (the class 34 there; `hero_hide` 0x4D76E0 restores the one under it) is left out; at the
+turn start no hero is lifted, at the refresh the walking hero is (CPU-PLN-006: lifted through its
+planning and walk), so `lifted` names it. (2) The refresh (CPU-WLK-009, `Walk::reveal`): the value
+with the flag clear and the walk's hero lifted. (3) The Hut's visit (CPU-WLK-003, `walk::visit`):
+after the visit's bookkeeping and the Obelisk refresh, a class 37 under the hero
+(`objects::beneath`, as `tile_object_class` 0x4FCBD0 with `tile_entrance_test` 0x4FCC80 at
+0x42FE88..0x42FEA9) zeroes `record.eyes`. (4) `Class::CoverOfDarkness` (15), `EyeOfTheMagi`
+(27), `HutOfTheMagi` (37) in `Class::of`; `visits::hut` the record's Eye value (CPU-OBJ-016 new,
+0x528F38), the other two the switch's default 0; the scouting table (15 → 1, 37 → 200, 27 none)
+and the claims' `number_of` (15 and 27 below 37, claimed under AI-QUIRK-1's slip; 37 listed) read
+them by their default arms (`plan/reach.rs` in its doc only). `AI-STUB-10` and `AI-STUB-20`
+lifted and closed (their markers and registry entries gone).
+
+**Tests:** `objects/tests.rs` (the classes and their numbers; the Eye value with two Eyes, one
+circle partly explored, a Hut or a Cover in both circles counted by its class, 200 − 1 each; the
+flag's 1 000 000, 0 without an Eye flag or not; a standing hero hides its Eye unless lifted; the
+start's record with and without the flag; the Hut's value the record's, the Eye's and the Cover's
+0); `plan/tests.rs` (the three numbers and their claims both ways); `walk/tests.rs` (the refresh
+with an Eye: its circle's sum, not 1 000 000; a Hut's visit zeroes, another keeps).
+
+**Docs:** CPU-OBJ-016 new; CPU-STA-001, CPU-WLK-003, CPU-WLK-009, CPU-OBJ-012 amended (rows and
+refs); `docs/exe/map.toml`'s `ai_eyes_value` (the stored class, the flag's test); §41's "as
+built" line; the ai lane's inbox. **Measured** (`computer-turns-towns-36`, once, after the first
+build): `master` e55ab16 23 608 220 792 Ir, the branch 23 616 459 148 (+0.035 %; both +0.8 % on
+the file's baseline, `master`'s own drift since T5g, not this task's to re-baseline):
+`vision::eyes` 49 258 Ir in all, `walk::visit` +104 100, the rest inlining. **Verify:** below.

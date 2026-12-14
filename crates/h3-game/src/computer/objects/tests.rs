@@ -761,6 +761,10 @@ fn the_class_comes_from_the_kind() {
         // E12 T18b: the Seer's Hut its class (83), the Quest Guard's (215) past the switch.
         ("t:seer", Class::SeerHut),
         ("t:quest_guard", Class::Other),
+        // E12 T26: the information objects their classes.
+        ("t:magi_eye", Class::EyeOfTheMagi),
+        ("t:magi_hut", Class::HutOfTheMagi),
+        ("t:darkness", Class::CoverOfDarkness),
     ];
     for (k, expected) in pairs {
         assert_eq!(class(k), expected, "{k}");
@@ -832,6 +836,13 @@ fn the_class_comes_from_the_kind() {
     // The scouting's class numbers.
     assert_eq!(Class::Observatory.number(), 58);
     assert_eq!(Class::Other.number(), 0);
+    let numbers = [
+        Class::CoverOfDarkness,
+        Class::EyeOfTheMagi,
+        Class::HutOfTheMagi,
+    ]
+    .map(Class::number);
+    assert_eq!(numbers, [15, 27, 37]);
 }
 
 /// The shared game's objects: a key and a tile.
@@ -2288,6 +2299,70 @@ fn the_vision_circle_counts_the_unexplored_tiles_and_their_entrances() {
     assert!(circle > 0);
     assert_eq!(case.value(Pos::new(10, 11, 0), 0).0, circle);
     assert_eq!(super::super::vision::SCOUT.len(), 75);
+}
+
+// covers: CPU-STA-001, CPU-OBJ-012, CPU-OBJ-016
+#[test]
+fn the_eye_value_sums_the_eyes_circles_and_is_the_hut_s_value() {
+    use super::super::vision::{SCOUT, eyes, value};
+    let rules = rules();
+    // An Eye near red's hero (its circle partly explored), one far, and at (10, 6), in both
+    // circles and unexplored, a Hut (scouting 200) or a Cover (1).
+    let (near, far, third) = (Pos::new(2, 2, 0), Pos::new(10, 10, 0), Pos::new(10, 6, 0));
+    let map = |k: &str, blue: Pos| {
+        let objects = vec![
+            object(&rules, "t:magi_eye", near),
+            object(&rules, "t:magi_eye", far),
+            object(&rules, k, third),
+        ];
+        game(&rules, objects, |s| s.heroes[1].pos = blue)
+    };
+    let away = Pos::new(5, 9, 0);
+    let (hut, cover) = (map("t:magi_hut", away), map("t:darkness", away));
+    let circle = |state: &GameState, pos| value(state, &rules, RED, 10, pos);
+    let sum = circle(&hut, near) + circle(&hut, far);
+    assert!(circle(&hut, near) > 0 && circle(&hut, near) < circle(&hut, far));
+    assert_eq!(eyes(&hut, &rules, RED, false, None), sum);
+    // The third's entrance counts by its class in each circle: 200 for the Hut, 1 for the Cover.
+    assert_eq!(sum - eyes(&cover, &rules, RED, false, None), 2 * (200 - 1));
+    let scout = |class: Class| {
+        SCOUT
+            .iter()
+            .find(|&&(c, _)| c == class.number())
+            .map(|s| s.1)
+    };
+    let scouts = [
+        Class::CoverOfDarkness,
+        Class::EyeOfTheMagi,
+        Class::HutOfTheMagi,
+    ]
+    .map(scout);
+    assert_eq!(scouts, [Some(1), None, Some(200)]);
+    // With the turn's flag and a sum above 0: 1 000 000; without an Eye 0, flag or not.
+    assert_eq!(eyes(&hut, &rules, RED, true, None), 1_000_000);
+    // The turn start's record holds it, with the turn's flag.
+    let start = |flag| super::super::start::recorded(&hut, &rules, RED, &[], flag).eyes;
+    assert_eq!((start(false), start(true)), (sum, 1_000_000));
+    let bare = game(&rules, vec![object(&rules, "t:magi_hut", third)], |_| {});
+    assert_eq!(eyes(&bare, &rules, RED, true, None), 0);
+    // A hero on an Eye's entrance hides that Eye (the tile's class is the hero's), unless lifted.
+    let stood = map("t:magi_hut", far);
+    let blue = stood.adventure().heroes()[1].id;
+    let red = stood.adventure().heroes()[0].id;
+    assert_eq!(eyes(&stood, &rules, RED, false, None), circle(&stood, near));
+    assert_eq!(
+        eyes(&stood, &rules, RED, false, Some(red)),
+        circle(&stood, near)
+    );
+    assert_eq!(eyes(&stood, &rules, RED, false, Some(blue)), sum);
+    // The Hut's object value is the record's Eye value; the Eye's and the Cover's 0.
+    let mut case = Case::new(&hut, &rules);
+    case.record.eyes = 1234;
+    assert_eq!(case.value(third, 0).0, 1234);
+    assert_eq!(case.value(far, 0).0, 0);
+    let mut case = Case::new(&cover, &rules);
+    case.record.eyes = 1234;
+    assert_eq!(case.value(third, 0).0, 0);
 }
 
 // covers: CPU-OBJ-007, CPU-OBJ-008

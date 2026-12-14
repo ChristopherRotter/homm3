@@ -103,7 +103,8 @@ const SANCTUARY: u8 = 80;
 /// The original's class (map item +0x1E) of what stands at a tile, as far as the claims tell it
 /// apart (the agent's mapping, CPU-PLN-002; change freely): none 0 (no object: 0, a coast's 3, an
 /// event's 26, all below 37 and none listed); a hero 34, a boat 8; an object [`Class::number`]
-/// of its class, but where one class of the values stands for classes both sides of 37 or of
+/// of its class (since E12 T26 the Cover of Darkness 15 and the Eye of the Magi 27, below 37 and
+/// not listed, and the Hut of the Magi 37, listed), but where one class of the values stands for classes both sides of 37 or of
 /// the list ([`LISTED`]): a bank by its battle and search (the Shipwreck 85 on a deck at the
 /// coast, the Derelict Ship 24 on a deck, the Crypt 84 searched, the Dragon Utopia 25 by its
 /// artifacts, which no creature bank of class 16 gives, else 16), one level's experience by

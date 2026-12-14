@@ -48,10 +48,11 @@ use super::errand::Errand;
 use super::fight::Fighter;
 use super::grail;
 use super::memory::{Plan, Plans, Reader, Turn, ZEROED, write_count, write_maybe_pos, write_pos};
-use super::objects;
+use super::objects::{self, Class};
 use super::plan::{Candidate, Walking, entrance, spell_of};
 use super::start;
 use super::turn::{owner, planning};
+use super::vision;
 use crate::{Actor, GameCommand, GameRuleset, GameState, legal_commands};
 
 /// The replans' budget at least (0x430160: 350).
@@ -677,9 +678,9 @@ impl Walk {
 
     /// The reveal after the walk (`ai_hero_search_and_walk` 0x5267B0 at 0x5269D5..0x526A81;
     /// CPU-WLK-009): the destination's tile unexplored before the walk and explored now, with the
-    /// turn's flag set: the record's Eye value recomputed (`ai_eyes_value_refresh` 0x429AB0: 0,
-    /// `AI-STUB-10`), the flag cleared and every hero of the player on the map woken (+0x11C 0,
-    /// over the player's list of heroes).
+    /// turn's flag set: the record's Eye value recomputed with the flag clear and the walking hero
+    /// lifted (`ai_eyes_value_refresh` 0x429AB0, `vision::eyes`; E12 T26), the flag cleared and
+    /// every hero of the player on the map woken (+0x11C 0, over the player's list of heroes).
     // rule: CPU-WLK-009
     fn reveal(&self, ctx: &mut Ctx<'_>) {
         let adventure = ctx.state.adventure();
@@ -690,8 +691,7 @@ impl Walk {
         if !(explored && ctx.turn.flag) {
             return;
         }
-        // stub: AI-STUB-10
-        ctx.turn.record.eyes = 0;
+        ctx.turn.record.eyes = vision::eyes(ctx.state, ctx.rules, player, false, Some(self.hero));
         ctx.turn.flag = false;
         let mine = |id: &HeroId| adventure.hero(*id).is_some_and(|h| h.owner == player);
         ctx.turn.asleep.retain(|id| !mine(id));
@@ -920,8 +920,9 @@ fn visit_here(ctx: &mut Ctx<'_>, hero: HeroId, tile: Pos, before: u32) {
 /// The step's visit (`ai_hero_step` 0x42FC50 at 0x42FE61..0x42FEB7; CPU-WLK-003): `hero_visit_here`
 /// ([`visit_here`]) at `tile`, inside whose visit a first Obelisk visit refreshes the player's
 /// Grail target (`visit_obelisk_case` 0x4A9872 at 0x4A9930, CPU-STA-009: the team's count unlike
-/// the record's); a Hut of the Magi's (class 37) zeroing the record's Eye value is none, the
-/// engine has no Hut (`AI-STUB-20`); the hero's values per unit recomputed in the record
+/// the record's); after a Hut of the Magi's (the class under the hero 37 with its entrance,
+/// 0x42FE88..0x42FEA9: `objects::beneath`, the walking hero lifted) the record's Eye value 0
+/// until the next turn start (E12 T26); the hero's values per unit recomputed in the record
 /// (`ai_hero_effectiveness` 0x527760, `start::hero_values`).
 // rule: CPU-WLK-003, CPU-STA-009
 fn visit(ctx: &mut Ctx<'_>, hero: &HeroOnMap, tile: Pos, before: u32) {
@@ -929,8 +930,10 @@ fn visit(ctx: &mut Ctx<'_>, hero: &HeroOnMap, tile: Pos, before: u32) {
     if ctx.state.adventure().obelisks_visited(ctx.player) != ctx.turn.record.grail.visited {
         ctx.turn.record.grail = grail::grail(ctx.state, ctx.rules, ctx.player);
     }
-    // stub: AI-STUB-20
     let (state, rules) = (ctx.state, ctx.rules);
+    if objects::beneath(state, rules, tile).is_some_and(|at| at.class() == Class::HutOfTheMagi) {
+        ctx.turn.record.eyes = 0;
+    }
     let heroes = &mut ctx.turn.record.heroes;
     state.hero(hero.id).into_iter().for_each(|details| {
         let values = start::hero_values(
