@@ -672,7 +672,8 @@ fn a_week_s_first_view_keeps_its_cover_s_box_for_the_player() {
         assert_eq!(map.state(t).other, None, "{t} ms");
     }
     // Its OK: Red's walk in Blue's sight, uncovered (kind 5 with Red's crest, its sand and glass
-    // not stepped), then Blue's day with the week's box.
+    // not stepped), then the map's day-8 timed event's box over Red's window (E24 M7 T6c4, design-m7
+    // §7.49: before Blue's start's redraw), then Blue's day with the week's box.
     use h3_map_view::timeline::Action;
     use h3_ui::message::Key;
     map.run(2_001, &[Action::BoxKey(Key::Ok)]).unwrap();
@@ -682,12 +683,19 @@ fn a_week_s_first_view_keeps_its_cover_s_box_for_the_player() {
     while let Some(other) = map.state(t).other {
         assert_eq!(other, [0, 0, 0], "{t} ms");
         assert!(map.drawn().cover.is_none(), "{t} ms");
+        if map.drawn().message.is_some() {
+            break;
+        }
         walked += 1;
         t += 1;
         map.run(t, &[]).unwrap();
         assert!(t < 60_000, "the replay never ends");
     }
     assert!(walked > 100, "{walked} ms of Red's walk");
+    assert_eq!(map.state(t).player, 1, "the event's box at Blue's start");
+    map.run(t + 1, &[Action::BoxKey(Key::Ok)]).unwrap();
+    map.run(t + 2, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
+    t += 2;
     let s = map.state(t);
     assert_eq!((s.player, s.shown), (1, Some(1)));
     assert!(
