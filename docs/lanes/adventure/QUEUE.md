@@ -4,13 +4,21 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests) closed by T20 (`E12-archive.md`; decisions 45 to 58). **Increment 3** (the information objects and the four spells) refined by T21 (ADV-Q75, decisions 59 to 66; `E12-design.md` §36 to §53): T22 done (2026-12-14), T23 below, T24 to T35 in the epic's list. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
+**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests) closed by T20 (`E12-archive.md`; decisions 45 to 58). **Increment 3** (the information objects and the four spells) refined by T21 (ADV-Q75, decisions 59 to 66; `E12-design.md` §36 to §53): T22 and T23 done (2026-12-14), T24 and T25 below, T26 to T35 in the epic's list. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
-**E12 T23 — the two quirk flags** (`shared/e12-t23`, `cross-lane`, as T13b; design note §49).
-**Scope:** `QuirkFlag(90)` (`ADV-QUIRK-82`) and `(91)` (`ADV-QUIRK-83`), on in `faithful`, off in
-`strict-fixed`; the profiles; the core re-hash (v55 kept); every lane's goldens' `ruleset_hash`,
-the bots' records, the server's record pin (`homm3-rerecord-replays`); the two ledger rows (the
-rules with T31, T33). **Depends on:** nothing (§51's round 1). **Status:** ready.
+**E12 T24 — the three kinds, the Eye's and the Hut's visits** (`adventure/e12-t24`; design note §36
+to §38, §51's round 2; decision 60). **Scope:** the kinds `EyeOfTheMagi`, `HutOfTheMagi { radius }`
+and `CoverOfDarkness { radius }` (tags 57 to 59; adventure part v34: the base pack's three types,
+the setup's checks, the hash; the goldens' and the bots' part hash, `homm3-rerecord-replays`); the
+Eye's visit (`MessageRead`) and the Hut's (`state/information.rs`, `magi_eyes`,
+`Effect::RevealEyes`, one `TilesRevealed`); ADV-INF-001, -002. The import stays untyped until T27
+(§51's hazard). **Depends on:** nothing. **Status:** ready.
+
+**E12 T25 — the Cover's visit** (`adventure/e12-t25`, `cross-lane` town, decision 59; design note
+§39, §40). **Scope:** `Effect::Hide`, `AdventureOutcome::cover`, `hide_around`, `hide_visited`,
+`town::cover::reveals` (the town lane's `town/cover.rs`); §40's doc amendments; the reveal tests; a
+property over random Cover visits (§52); ADV-INF-003, TWN-COV-001's note; the town lane's inbox.
+**Depends on:** T24. **Status:** after T24.
 
 ## Inbox
 

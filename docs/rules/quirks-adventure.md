@@ -1016,3 +1016,29 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Defaults: faithful = on (the price taken, the reward lost), strict-fixed = off (no question while the reward cannot be given)
 - Regression test: `crates/h3-adventure`'s `a_reward_the_hero_cannot_be_given_is_lost_after_the_take_or_not_asked_by_the_flag` (`state/tests/quest_visits.rs`, both ways, E12 T15a); the registry's `registry_lookup_and_bitset` (`crates/h3-content/src/quirks.rs`) holds its position
 - Decided by / date: the user 2026-12-09 (E12 decision 48, ADV-Q73); the flag registered by E12 T13b (2026-12-09)
+
+### ADV-QUIRK-82 — Visions' answer for a monster leaves out Easy's Diplomacy raise
+- Class: **fix-optional** (the user, 2026-12-06, E12 decision 17, ADV-Q70: as recommended)
+- Context / rules affected: adventure, ADV-INF-006 (Visions' monster query; E12 T31), ADV-MON-007 (the visit's answer it mirrors)
+- Original behavior: Visions' popup for a wandering monster (`monster_popup` 0x417150, read to 0x41733F), for the screen player's selected hero with the monster in its reach, shows the exact count and the answer by the visit's thresholds (`monster_visit_decision` 0x4A7740: join free, join for gold, flee or fight) but without the visit's Easy raise of a human's Diplomacy (+1 at 0x4A787E, at most 3). On Easy the popup may say "fight" or "for gold" where the visit then offers to join (for less).
+- Intended/expected behavior: the popup's answer is the engine's visit's own (ADV-MON-007), Easy's raise of a human's Diplomacy included (D-10); VCMI's popup asks its visit's function (which lacks the raise, D-10).
+- Impact: information (small): on Easy alone, the popup understates a human's chance to have a monster join.
+- Community status: not documented; the popup's answer is described as the visit's.
+- Sources: code reading (survey `docs/rules/surveys/E12-objects.md` §2.2, A-70); batch MOB-1's row 5 (`experiments/results/E12-batch-MOB-1e.md`, E12 T10: Easy, Diplomacy Basic, a monster at the boundary: Diplomacy counted, Easy's +1 not); VCMI (`CGCreature`'s popup asks `takenAction`); design note `E12-design.md` §44.
+- Flag: `quirk.adventure.visions_popup_no_easy_raise` (`VISIONS_POPUP_NO_EASY_RAISE`, `QuirkFlag(90)`; registered by E12 T23; read by the monster query from E12 T31, `h3_game::monster_glance`)
+- Defaults: faithful = on (the popup's answer without Easy's raise), strict-fixed = off (the visit's own answer)
+- Regression test: E12 T31's (the query both ways on Easy); the registry's `registry_lookup_and_bitset` (`crates/h3-content/src/quirks.rs`) holds its position
+- Decided by / date: the user 2026-12-06 (E12 decision 17, ADV-Q70); confirmed by batch MOB-1 (E12 T10); the flag registered by E12 T23 (2026-12-14)
+
+### ADV-QUIRK-83 — Disguise also hides a hero's army from its owner's allies
+- Class: **fix-optional** (the user, 2026-12-06, E12 decision 16, ADV-Q70: the user's own answer, conditional on MOB-1-4, which confirmed the reading)
+- Context / rules affected: adventure, ADV-INF-008 (Disguise on the quick view; E12 T33), ADV-INF-007 (the quick view), GAM-TEM-004 (the team's army by slot)
+- Original behavior: the hero's displayed army (`hero_displayed_army` 0x52EAD0, from 0x52EF5C) replaces the types (the army's most valuable, at Expert the owner's faction's) and from level 2 the counts (0) whenever the hero is disguised, with no test of the viewer: the owner's allies see the disguise as its enemies do (and the owner itself, A-72, `ADV-QUIRK-85`).
+- Intended/expected behavior: Disguise misleads enemies only (VCMI; the wiki: "from enemy players"); an ally sees the hero's true army, as E10's team view shows it.
+- Impact: information: in team games an ally loses its view of a disguised partner's army for the day.
+- Community status: the wiki and VCMI describe enemies only; the ally's view is not documented.
+- Sources: code reading (survey `docs/rules/surveys/E12-objects.md` §2.2, D-97); batch MOB-1's row 4 (`experiments/results/E12-batch-MOB-1d.md`, E12 T10: hot seat, red and blue allied, red's Disguise at Advanced: blue saw every stack as the best type, counts 0); VCMI; the wiki; design note `E12-design.md` §46.
+- Flag: `quirk.adventure.disguise_to_allies` (`DISGUISE_TO_ALLIES`, `QuirkFlag(91)`; registered by E12 T23; read by the quick view from E12 T33, `glance.rs`' `shown_stacks`)
+- Defaults: faithful = on (allies see the disguise, the team's army by slot withheld while disguised), strict-fixed = off (enemies only)
+- Regression test: E12 T33's (an ally's quick view both ways); the registry's `registry_lookup_and_bitset` (`crates/h3-content/src/quirks.rs`) holds its position
+- Decided by / date: the user 2026-12-06 (E12 decision 16, ADV-Q70); confirmed by batch MOB-1 (E12 T10); the flag registered by E12 T23 (2026-12-14)

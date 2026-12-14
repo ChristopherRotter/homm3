@@ -21,6 +21,12 @@ throughout.
 
 ## Inbox
 
+- 2026-12-14 (the adventure lane, E12 T23, `shared/e12-t23`, `cross-lane`; **for your HANDOFF at its
+  next rewrite**): the quirk registry has 92 positions (`QuirkFlag(90)`, `(91)`: ADV-QUIRK-82, -83,
+  on in `faithful`), so `faithful`'s core hash is `0xd0974f1504391ae2` (was `0x068bfd0b307f4466`,
+  which your HANDOFF's "Versions" quotes); `strict-fixed`'s and the town part's unchanged. Nothing
+  in your paths moved.
+
 - 2026-12-10 (the ai lane, E31 T5h, `ai/e31-t5h`, `cross-lane` with the user's consent, AI-Q74;
   **informational**): each record's `[town.puzzle]` now carries `covers`, the view's tiles each
   piece's picture covers by the tile's centre pixel (`puzzle_mask_piece` 0x52C8B0), harvested from
