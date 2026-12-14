@@ -1265,3 +1265,33 @@ class 82 + 2 + 2 + 3).
 match arm, the reports). **Verify:** scoped, with original data: every step passes but `check-lane`
 (by design; `check-lane --cross-lane` passes) and coverage (`master`'s 4 regions, `setup.rs` line
 968); `bench-check` within its gate (no hot path touched); `cargo check --workspace --all-targets`.
+
+### T24b, the Eye's and the Hut's visits (2026-12-14, `adventure/e12-t24b`, stacked on T24a)
+
+The second half of T24 (decision 67), in the same session; written in a worktree while T24a's
+verify ran, then moved onto T24a's branch. No version, no replay moves: no map holds either kind
+before T27.
+
+**Built:** (1) The Eye of the Magi (ADV-INF-001, design note §37): its kind's effect the Sign's,
+`Effect::Message(false)`: every visit, a revisit too, `MessageRead` with the Eye's type to the
+visitor's owner alone, nothing else; entered, so a step onto it ends the move; a computer's hero
+told as a human's. Status `verified` (the reading and batch MOB-1's row 3). (2) The Hut of the
+Magi (ADV-INF-002, §38): `Effect::RevealEyes(radius)` and `state/information.rs`:
+`AdventureState::magi_eyes` (public: the static map's Eyes still on the map by their entrances, in
+object order, found by a scan at each call, no list kept) and `visit_hut_of_the_magi`: each Eye's
+disk (ADV-FOG-002) into the visitor's team's layer, then one `TilesRevealed` of the Hut's type to
+the visitor's owner alone with the tiles the team had not explored (0 with no Eye or nothing new,
+the event still told; decision 60). The step's own scouting comes before the visit, so the count
+leaves out what the step revealed.
+
+**Tests:** `state/tests/information.rs` (a two-level map of three players, red and blue one team:
+the layer gains exactly the disks against an oracle of the disk test, the step's scouting taken
+from a twin map without an Eye; the count; the ally's layer the same, the enemy's unchanged and
+told nothing; a revisit's 0; a Hut without an Eye; a computer's visit as a human's; `magi_eyes` in
+object order and without a removed Eye; the Eye's step, route, event to the owner alone, a
+revisit, a computer's visit); `ruleset/tests/information.rs`'s kinds test with the effects.
+
+**Docs:** ADV-INF-001, -002 in the catalog; the map-client lane told the Hut's tour (its inbox,
+decision 60). **Verify:** scoped, with original data: every step passes but `check-lane` (T24a's
+`cross-lane` path; `--cross-lane` passes) and coverage (`master`'s 4 regions); `bench-check`
+within its gate.

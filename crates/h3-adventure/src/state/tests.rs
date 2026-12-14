@@ -932,6 +932,7 @@ mod garrisons;
 mod hill_fort;
 mod hiring;
 mod holds;
+mod information;
 mod markets;
 mod mines;
 mod monsters;

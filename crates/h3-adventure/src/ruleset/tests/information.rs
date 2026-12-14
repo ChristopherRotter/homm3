@@ -1,7 +1,8 @@
 //! The information objects in the ruleset part (E12 T24a; E12's increment 3 design note §36): the
 //! Eye of the Magi without a parameter, the Hut of the Magi and the Cover of Darkness with a
-//! radius of at least 1, each entered and not visited from above, none visited before E12 T24b
-//! and T25; in the hash (part v34, tags 57 to 59).
+//! radius of at least 1, each entered and not visited from above; in the hash (part v34, tags 57
+//! to 59). Since E12 T24b the Eye's visit is a message's effect (the Sign's) and the Hut's its
+//! own; the Cover's comes with E12 T25.
 
 use super::*;
 
@@ -25,19 +26,22 @@ fn kinds(radius: u8) -> [ObjectKindDef; 3] {
 
 // covers: ADV-INF-012
 #[test]
-fn the_information_objects_are_entered_not_from_above_and_not_visited_yet() {
+fn the_information_objects_are_entered_not_from_above_with_their_effects() {
     let expected = [
-        ObjectKind::EyeOfTheMagi,
-        ObjectKind::HutOfTheMagi { radius: 10 },
-        ObjectKind::CoverOfDarkness { radius: 10 },
+        (ObjectKind::EyeOfTheMagi, Some(Effect::Message(false))),
+        (
+            ObjectKind::HutOfTheMagi { radius: 10 },
+            Some(Effect::RevealEyes(10)),
+        ),
+        (ObjectKind::CoverOfDarkness { radius: 10 }, None),
     ];
-    for (def, kind) in kinds(10).into_iter().zip(expected) {
+    for (def, (kind, effect)) in kinds(10).into_iter().zip(expected) {
         let part = compile(&info_packs(def.clone(), Visit::Enter, false)).unwrap();
         let ty = part
             .object_type(part.object_type_by_key("t:info").unwrap())
             .unwrap();
         assert_eq!(ty.kind, kind);
-        assert_eq!(ty.kind.effect(), None, "{kind:?}");
+        assert_eq!(ty.kind.effect(), effect, "{kind:?}");
         assert!(!ty.kind.ownable() && !ty.kind.weekly());
         assert_eq!(ty.kind.timed_mark(), None);
         assert_eq!(ty.kind.battle_terrain(), None);

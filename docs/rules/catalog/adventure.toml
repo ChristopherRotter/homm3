@@ -5269,6 +5269,70 @@ numeric  = "integer"
   confidence = "high"
   note       = "The rmg lane's census (crates/h3-pack-rmg/examples/census.rs, --per 20 in each format and profile, E12 T19): every generated map imports and sets up. Regression test: crates/h3-map/src/tests/quests.rs (the_generated_seer_s_hut_reads_back_typed_in_every_format)"
 [[rule]]
+id       = "ADV-INF-001"
+title    = "The Eye of the Magi's visit: entered, a message read at every visit"
+context  = "adventure"
+status   = "verified"
+summary  = "An Eye of the Magi (ADV-INF-012's kind `EyeOfTheMagi`) is entered (E12 T24b; E12's increment 3 design note section 37; D-96 went the reading's way, E12 decision 15): a step onto its entrance visits it and ends the move there, so no path goes on past it, at the step's price, as every entered object's (ADV-OBJ-004). Every visit, a revisit too, tells the visitor's owner alone `MessageRead` with the Eye's type and anchor (the client shows ADVEVENT 48 by the type), and nothing else: no mark, no reveal, no tile word, nothing taken. The kind's effect is the Sign's (`Effect::Message(false)`, ADV-OBJ-009); the kind is its own because the Hut of the Magi's visit (ADV-INF-002) and the computer's value (E12 T26) read it. A computer player's hero is told as a human's (an event only, no state; the original sends a computer to its no-visit case 0x4AA7CE: no quirk)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E12-objects.md section 2.2): visit_object 0x4A84F0's case 20 (class 27, 0x4A8E8C): ADVEVENT 48 to a human, a computer to the no-visit case 0x4AA7CE; class 27 not on object_classes_not_entered 0x63AA58 (entered)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "Batch MOB-1's row 3 (experiments/results/E12-batch-MOB-1c.md, E12 T10): the hero ordered from (4, 22) onto the Eye at (8, 22) ends on the Eye's tile after the box ADVEVENT 48"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "lib/mapObjects/MiscObjects.cpp (CGMagi): the Eye's blockVisit (visited from the neighbouring tile), not followed (D-96, E12 decision 15)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/mapObjects/MiscObjects.cpp"
+  retrieved  = "2026-12-06"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E12 decisions 15, 67; E12's increment 3 design note section 37"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-adventure/src/state/tests/information.rs (the step and the route, the event to the owner alone, a revisit, a computer's visit)."
+
+[[rule]]
+id       = "ADV-INF-002"
+title    = "The Hut of the Magi's visit: every Eye's disk revealed for the visitor's team"
+context  = "adventure"
+status   = "implemented"
+summary  = "A Hut of the Magi (ADV-INF-012's kind `HutOfTheMagi { radius }`, the base pack's radius 10) is entered; every visit, a revisit too, by either player kind (E12 T24b; E12's increment 3 design note section 38): for each Eye of the Magi still on the map, both levels (`AdventureState::magi_eyes`: the objects of the kind `EyeOfTheMagi` by their entrances, in object order; no link by subclass), the tiles within the radius of its entrance on its level (ADV-FOG-002's disk) become explored for the visitor's team (its layer, GAM-TEM-002); then one `TilesRevealed` of the Hut's type to the visitor's owner alone, its count the tiles the team had not explored: 0 with no Eye or nothing new, and the event still comes (E12 decision 60: one event per visit; the client tours the Eyes of its view in the reading's order, level, column, row, the view centred and a 2 000 ms wait each, each Eye's tile being in its own disk). An ally learns the tiles through the server's reveal, as an observatory's. No mark, no tile word, no team mark: every visit repeats it. The move ends at the visit as at every entered object's (the original's adventure_hero_stop)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E12-objects.md section 2.2): visit_object 0x4A84F0's case 29 (class 37, 0x4A923A, read whole to 0x4A940B): ADVEVENT 61 to a human, adventure_hero_stop, then over every level, column and row each tile of class 27 with the entrance bit: reveal_disk 0x49D160 radius 10 for the current player (0x4A933B, either player kind), a human's view centred there with the minimap and a 2 000 ms wait; no mark written"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "lib/mapObjects/MiscObjects.cpp (CGMagi::onHeroVisit: every Eye of the map, its tiles within radius 10 revealed for the visitor)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/mapObjects/MiscObjects.cpp"
+  retrieved  = "2026-12-06"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Hut of the Magi: shows the area around all Eyes of the Magi, every visit"
+  url        = "https://heroes.thelazy.net/index.php/Hut_of_the_Magi"
+  retrieved  = "2026-12-06"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E12 decisions 60, 67; E12's increment 3 design note section 38"
+  confidence = "high"
+  note       = "Census (survey E12-objects.md section 2.3): 106 Huts on 44 shipped maps, 173 Eyes on 46; Titans Winter's two Huts have no Eye; 12 Eyes lie on a level with no Hut. Regression tests: crates/h3-adventure/src/state/tests/information.rs (both levels, a disk partly explored, the count, the ally's layer and the enemy's, a revisit's 0, no Eye, a computer's visit, the scan)."
+
+[[rule]]
 id       = "ADV-INF-012"
 title    = "The information objects' kinds: the Eye of the Magi, the Hut of the Magi, the Cover of Darkness"
 context  = "adventure"

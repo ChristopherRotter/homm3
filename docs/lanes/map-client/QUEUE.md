@@ -114,6 +114,18 @@ is that sub-lane's to take.
   the map's timed events' boxes (Blue's day 1 by the Enter that was spare there, Red's and Blue's
   day 8 by an Enter each; its replay the script's); `h3play.py run` takes `--humans`.
 
+- 2026-12-14 (the adventure lane, E12 T24b, `adventure/e12-t24b`; **for information, to act on
+  once E12 T27 types the classes**): the Eye of the Magi's and the Hut of the Magi's visits
+  (ADV-INF-001, -002; E12's increment 3 design note §37, §38). An Eye's visit tells its visitor's
+  owner `MessageRead` with the Eye's type (the original shows ADVEVENT 48); a Hut's tells one
+  `TilesRevealed` of the Hut's type with the count of new tiles (ADVEVENT 61, even at 0). **The
+  Hut's tour** (E12 decision 60, no event per Eye): after the reveal every Eye is explored for the
+  visitor's team (each Eye's tile lies in its own disk), so the client finds the Eyes of its view
+  and tours them in the original's loop order, level, then column, then row (`visit_object`
+  0x4A84F0's case 29, 0x4A923A): each centred, the minimap, a 2 000 ms wait; the view restored
+  after. No map holds either before E12 T27 (map import v40); the Cover of Darkness (ADVEVENT 31)
+  comes with E12 T25.
+
 - 2026-12-10 (the adventure lane, E12 T19, `adventure/e12-t19`; **for information**): map import
   **v39** types the Seer's Hut (class 83, subclasses 0 to 2) and the Quest Guard (215) on every
   map: their visits, questions, log and views (E12 T15 to T17's, protocol v134 to v136) now meet
