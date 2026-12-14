@@ -85,7 +85,7 @@ Their scope, task lists and the first look are in `E31-archive.md`; each task's 
 lanes' work now meets (AI-STUB-40, -19, -34, -22), with the inbox's AI-STUB-36 (TWN-ROW-006, E09
 T89a); then the player's world (ADR-0030 point 14, `docs/adr/0030-original-computer-player.md`: a
 copy of the game with everything the player may not know replaced, `docs/06-security.md`; survey
-§5.2's hidden reads its checklist (29 since T6c2a); the design note `E31-design.md` §3) and `choose_fair`, the
+§5.2's hidden reads its checklist (30 since T6c2b); the design note `E31-design.md` §3) and `choose_fair`, the
 hidden reads replaced one by one. **Exit:** on random states,
 two games with one projection give the same command; increment 5's games (the sweep) pass with the
 fair variant; the budget per map size held (ADR-0030 point 13).
@@ -126,6 +126,12 @@ which part: the adventure and town lanes' inboxes, as point 14 says, or the ai l
   ally's never buyable; the purse; the threat fold's built gates), the walk's purchases and jump
   (CPU-WLK-013, TWN-CGT-002; §5.5 #58's fixed side the engine's free jump), `POLICY_VERSION` 28;
   AI-STUB-22 narrowed to Town Portal; #1656 (`E31-log.md` T6c2a).
+- **T6c2b** (2026-12-14, AI-Q80: the engine's cast now, the computer's form to the town lane's
+  inbox): Town Portal end to end on the human's cast (CPU-PLN-011: the answer, narrowed where
+  that cast always refuses or sends the jump elsewhere, AI-STUB-43; CPU-WLK-014: the walk's first
+  node, a walk short of points waiting a day); AI-STUB-22 lifted; survey §3.6 rules row 9, §5.2
+  row 30; with the inbox's war machine (AI-Q81: §5.5 #89 fixed, the original losing it);
+  `POLICY_VERSION` 29 (`E31-log.md` T6c2b).
 
 ## Increment 7 (cut at T1b; confirmed at the checkpoint, AI-Q31)
 

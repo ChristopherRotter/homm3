@@ -5,7 +5,8 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_adventure::search::marks::{
-    BOAT, CASTLE_GATE, DOOR, FLY, FROM_PLACE, PLACE, REACHED, STOP, VISIT_HERE, WATER_WALK,
+    BOAT, CASTLE_GATE, DOOR, FLY, FROM_PLACE, PLACE, REACHED, STOP, TOWN_PORTAL, VISIT_HERE,
+    WATER_WALK,
 };
 use h3_adventure::{AdventureCommand, ObjectSetup, Pos, RoadId, SearchMode, TileMask};
 use h3_content::{ResourceId, TerrainId};
@@ -2434,4 +2435,117 @@ fn a_gate_the_engine_refuses_ends_the_walk_with_no_points_the_hero_not_moved() {
     // A node off any town's entrance: no jump.
     let off = walk(vec![node(p(0, 0), STEP | CASTLE_GATE, 0)]);
     refused(gates((true, true), OWNER, 0, true), off);
+}
+
+/// The walk to `to` by Town Portal at the path's first node (`plan::portal::tests`' fixture).
+fn portal_walk(to: Pos) -> Walk {
+    walk(vec![node(to, STEP | TOWN_PORTAL, 300)])
+}
+
+/// Red's hero's cast of Town Portal on `rules`, to `target`.
+fn portal_cast(rules: &GameRuleset, target: Option<Pos>) -> Resumed {
+    use crate::computer::plan::portal::tests::portal;
+    Resumed::Command(GameCommand::Cast {
+        hero: HERO,
+        spell: portal(rules),
+        target,
+    })
+}
+
+// covers: CPU-WLK-014, CPU-WLK-001
+#[test]
+fn a_portal_node_casts_town_portal_its_target_from_advanced_and_ends_the_walk() {
+    use crate::computer::plan::portal::tests::{
+        BESIDE_T1, RED as OWNER, T0_ENTRANCE, portal_game, portal_rules,
+    };
+    let rules = portal_rules();
+    // Below Advanced without a target, to the nearest town (T0 from (0, 0)): 300 points and 3
+    // spell points. From Advanced beside T1, both towns red's, to T0, named: 300; at Expert 200.
+    for (mastery, from, target, taken) in [
+        (1, p(0, 0), None, 300),
+        (2, BESIDE_T1, Some(T0_ENTRANCE), 300),
+        (3, BESIDE_T1, Some(T0_ENTRANCE), 200),
+    ] {
+        let mut state = portal_game(&rules, mastery, |s| {
+            s.heroes[0].pos = from;
+            s.map.objects[1].owner = Some(OWNER);
+        });
+        let points = state.adventure().hero(HERO).unwrap().movement;
+        let (mut turn, mut plans) = (turn(), Plans::default());
+        let cast = call(
+            (&state, &rules),
+            (&mut turn, &mut plans),
+            portal_walk(T0_ENTRANCE),
+        );
+        assert_eq!(cast, portal_cast(&rules, target));
+        assert_eq!(kept(&turn).phase, Phase::Over);
+        let end = after((&mut state, &rules), (&mut turn, &mut plans), cast);
+        let hero = state.adventure().hero(HERO).unwrap();
+        assert_eq!((hero.pos, hero.movement), (T0_ENTRANCE, points - taken));
+        assert_eq!((end, turn.spent), (Resumed::Over(HERO), vec![]));
+    }
+    // A node marked so past the path's first is walked as any other (0x4301BE: the first
+    // alone).
+    let state = portal_game(&rules, 2, |_| {});
+    let (mut turn, mut plans) = (turn(), Plans::default());
+    let path = vec![
+        node(p(1, 0), STEP, 100),
+        node(p(2, 0), STEP | TOWN_PORTAL, 200),
+    ];
+    let mut on = walk(path);
+    on.next = 1;
+    on.before = 100;
+    on.first = false;
+    let moved = call((&state, &rules), (&mut turn, &mut plans), on);
+    assert!(matches!(moved, Resumed::Command(GameCommand::Adventure(_))));
+}
+
+// covers: CPU-WLK-014
+#[test]
+fn a_portal_the_engine_refuses_or_sends_elsewhere_ends_the_walk_with_no_points() {
+    use crate::computer::plan::portal::tests::{
+        BESIDE_T1, RED as OWNER, T0_ENTRANCE, T1_ENTRANCE, portal, portal_game, portal_rules,
+    };
+    let rules = portal_rules();
+    let refused = |state: &GameState, to: Pos| {
+        let at = state.adventure().hero(HERO).unwrap().pos;
+        let (mut turn, mut plans) = (turn(), Plans::default());
+        let end = call((state, &rules), (&mut turn, &mut plans), portal_walk(to));
+        let still = state.adventure().hero(HERO).unwrap().pos;
+        assert_eq!(
+            (end, turn.spent, still),
+            (Resumed::Over(HERO), vec![(HERO, ZEROED)], at)
+        );
+    };
+    // Below Advanced beside T1 with blue an ally: the engine would send the hero to T1, not T0.
+    let allied = portal_game(&rules, 1, |s| {
+        s.heroes[0].pos = BESIDE_T1;
+        s.players[1].team = 0;
+    });
+    refused(&allied, T0_ENTRANCE);
+    // Short of the spell points: the engine refuses the cast.
+    let mut drained = portal_game(&rules, 1, |_| {});
+    let none = h3_heroes::HeroChange::SetSpellPoints(0);
+    drained.change_hero(rules.core(), HERO, None, none, &mut crate::NoopSink);
+    refused(&drained, T0_ENTRANCE);
+    // Below 300 points left (the original jumps with them, at least 0; the hero jumps the next
+    // day): from Advanced, cast between the two towns until fewer than 300 are left.
+    let mut tired = portal_game(&rules, 2, |s| s.map.objects[1].owner = Some(OWNER));
+    let mut to = T0_ENTRANCE;
+    while tired.adventure().hero(HERO).unwrap().movement >= 300 {
+        let cast = GameCommand::Cast {
+            hero: HERO,
+            spell: portal(&rules),
+            target: Some(to),
+        };
+        fixture::play(&mut tired, &rules, cast);
+        to = if to == T0_ENTRANCE {
+            T1_ENTRANCE
+        } else {
+            T0_ENTRANCE
+        };
+    }
+    refused(&tired, to);
+    // A node off any town's entrance.
+    refused(&portal_game(&rules, 2, |_| {}), p(0, 1));
 }
