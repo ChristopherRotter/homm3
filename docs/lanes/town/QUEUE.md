@@ -118,3 +118,16 @@ where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.
   clients job watches both crates (#704): a change there runs `clients/scripts/check.sh`, locally
   `scripts/verify-once.sh clients --base origin/master`; a dependency change updates
   `clients/Cargo.lock`.
+
+- 2026-12-14 (`map-client-sub1`, E24 M6 T5d2b2, `map-client/e24-m6-t5d2b2`, `cross-lane`, MCL-Q218
+  (a) and MCL-Q219 (a) answered by the user; **changed in your crate and rules, for your review;
+  nothing to build**): Town Portal's arrival teaches **the garrison hero alone**, the traveller at
+  its next trigger (a `Revisit`, `TownCommand::Open`, a build), as the original (`hero_relocate`
+  with (0, 1, 0) lands it lifted, so `town_heroes_learn_spells` with 0 finds no visitor; design-m6
+  §6.25). `h3_game::town::travel::portal_arrival` calls the new `guild::learn_garrison` (`learn`
+  split over `learn_by`); the Castle Gate's arrival unchanged. And the caster is no obstacle to
+  its own town (the adventure lane's `state/portal.rs`): below Advanced it lands on the same
+  entrance, from Advanced its town is listed. TWN-TPT-002, TWN-TPT-003 and TWN-GLD-005 amended,
+  survey `E09-travel-grail.md` §2.1 and §2.4 given one-line corrections; tests in
+  `town/tests/travel.rs` and `h3-map`'s `travel_map.rs`. No replay or bot report moved
+  (`travel-portal-s1` verifies as it was).

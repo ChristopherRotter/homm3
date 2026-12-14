@@ -574,4 +574,13 @@ its step; the current state's queries belong in the env (the adventure lane, E08
   `$H3_LIBRARY` at the same ABI is recorded under the wrong code (a build identity read back
   from the library would close it); `test_the_layouts_match_h3_h` compares sizes, not offsets.
 
+- 2026-12-14 (`map-client-sub1`, E24 M6 T5d2b2, `map-client/e24-m6-t5d2b2`, `cross-lane`, MCL-Q218
+  (a) and MCL-Q219 (a) answered by the user; **for your Town Portal walk, E31 T6c2b; for your
+  review**): the engine's Town Portal now as the original in two points. A caster's own town (or
+  an ally's it stands in) is a legal destination: below Advanced a hero in a town of its team lands
+  on the same entrance (300 points and the mana spent, a pointless cast; `legal_commands` lists
+  it), from Advanced `legal_cast_targets` lists that town. And the traveller learns the guild's
+  spells at its next visit (a `Revisit`, the town's opening, a build), not at the landing (the
+  garrison hero alone learns there). No bot report moved.
+
 Archive of the lane's finished and informational entries: `QUEUE-ARCHIVE.md` (grep it for an id or a task a doc cites). Keep this file to what is open: a done task leaves it, a notice nobody has to act on goes to the archive at once (`docs/08-work-process.md`, "Keeping the start-of-session reading small").
