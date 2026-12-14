@@ -30,7 +30,7 @@ lane HANDOFF's (three sessions).
   upgrade over it).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T6c4's (`map-client/e24-m7-t6c4`, the map client, its view, the
+- **Open pull requests:** T6c4's **#1658** (`map-client/e24-m7-t6c4`, the map client, its view, the
   harness's `h3play.py` and data, inbox notes; not cross-lane); watch it until it merges. T6c3b's
   #1646 merged.
 - **The town events' sequences** (since T6c2): `h3map.py frames --only <id> --no-check` of
@@ -87,7 +87,9 @@ lane HANDOFF's (three sessions).
   (`town::events::of_fired`, `Painter::played_starts`), over a hot seat's cover too; the first
   day not told (MCL-Q311 (a): the server's and town lane's inboxes; `MCL-STUB-8` narrowed).
   `h3play.py run --humans`; `castle-events` and two play games exact; `judgement-day.window.txt`
-  closes day 8's timed event's box. Tests, check.sh, the scoped verify; the PR.
+  closes the timed events' boxes (Blue's day 1, day 8's); `Loop::ai_end` opens them after a
+  computer's turn in sight too. Tests, check.sh (coverage 100 %), `drawn` (0 not the same), the
+  scoped verify; `master` merged in twice; #1658.
 
 - **2026-12-11, M7 T6c3b** (taken whole with a stop at its seam, T6c3b1 the start's boxes /
   T6c3b2 the visit's; not needed; the originals staged from the user's machine at the start).
