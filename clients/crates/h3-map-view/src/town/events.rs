@@ -20,6 +20,7 @@
 
 use alloc::format;
 use alloc::string::String;
+use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_content::FactionId;
@@ -29,10 +30,13 @@ use h3_map::model::{Body, RawMap};
 use h3_towns::{MAX_CREATURE_LEVELS, TownEvent, TownFaction};
 use h3_ui::text::{Args, Catalogue};
 
+use super::fired::TownFired;
 use super::growth::FACTION_KEYS;
 use super::visit::{self, Visited};
 use crate::engine::Creatures;
 use crate::finds::{CREATURE, Told};
+use crate::live::TownName;
+use crate::status::town_key;
 
 /// The string catalogue's keys of the boxes' texts (`clients/text/keys.toml`): the buildings'
 /// (GENRLTXT 587) and the creatures' (GENRLTXT 588).
@@ -178,6 +182,37 @@ pub fn creatures(
     })
 }
 
+/// The boxes of the town event `fired` as play's record tells it (E24 M7 T6c4, design-m7 §7.49:
+/// [`super::fired`]), laid out as [`EventTowns::fire`] lays out a recording's: its message box
+/// with the change it made, its buildings' boxes (each after the boxes its heroes took from its
+/// buildings) and its creatures' box, the town's name the catalogue's for a listed record.
+#[must_use]
+pub fn of_fired(fired: &TownFired, texts: &Catalogue) -> Vec<EventBox> {
+    let name = match &fired.name {
+        TownName::Record(record) => texts.text(&town_key(*record), &Args::new()),
+        TownName::Own(own) => own.clone(),
+    };
+    let mut out = vec![EventBox::own(
+        message(&fired.text, fired.change),
+        fired.change,
+    )];
+    let built: Vec<(u8, Vec<Told>)> = (fired.built.iter())
+        .map(|(b, visits)| (*b, visits.iter().map(|v| visit::told(*v, texts)).collect()))
+        .collect();
+    let hall = |b: u8| super::hall::name(fired.faction, b, texts);
+    out.extend(buildings((&name, fired.faction), &built, &hall, texts));
+    let named = |creature: u16, count: u16| named(creature, count, texts);
+    let told = creatures(&name, &fired.added, &named, texts);
+    out.extend(told.map(|told| EventBox::own(told, [0; 7])));
+    out
+}
+
+/// A creature's name for `count` of them (the original's number `creature`): its singular for 1.
+fn named(creature: u16, count: u16, texts: &Catalogue) -> String {
+    let args = Args::new().count(if count == 1 { 1 } else { 2 });
+    texts.text(&format!("creature.{creature}"), &args)
+}
+
 /// A town of the map with events (the engine's build of it: the static facts from the engine's
 /// ruleset, E24 M7's decision): its map object, its place among the map's towns (`TownId`), its
 /// faction's original code, the engine's town (its ever-built set, which its events change) and
@@ -306,10 +341,7 @@ impl EventTowns {
                 let hall = |b: u8| super::hall::name(town.faction, b, texts);
                 out.extend(buildings((&name, town.faction), &built, &hall, texts));
                 let added = added((&town.engine, record), (rules, numbers), &engine.creatures);
-                let named = |creature: u16, count: u16| {
-                    let args = Args::new().count(if count == 1 { 1 } else { 2 });
-                    texts.text(&format!("creature.{creature}"), &args)
-                };
+                let named = |creature: u16, count: u16| named(creature, count, texts);
                 if let Some(told) = creatures(&name, &added, &named, texts) {
                     out.push(EventBox::own(told, [0; 7]));
                 }

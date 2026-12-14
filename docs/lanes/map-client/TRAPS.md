@@ -568,6 +568,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   window manager's answer at -1, so `frames` takes the mana as the book opened and the spell from
   the clicked place (`clicked_spell`). In the viewer a box that empties the queue still moves the
   mouse's point to the latest dropped action's (`Loop::run`): the next poll draws the cursor there.
+  A cast that relocates (Town Portal, E24 M6 T5d2b1, design-m6 §6.25) writes the hero's tile and
+  reveals in the click's millisecond, its dissolve under way when the state is read: `frames`
+  reads the explored tiles as the book opens and writes the table's `revealed` as the difference,
+  `to` the selected hero's tile. The traveller stays lifted (no visitor set, MCL-Q219): find it by
+  its record, not its town's visitor.
 - **One game at a time:** `h3mem.Mem()` takes the first game process it finds, so a `still --keep` game left running makes the next still read it (T5a); stop it first (`wineserver -k` with `h3drive.env()`). At a human player's turn start the selected hero is off its tile until the view moves: find heroes by their records (`Mem.hero_on`).
 - **A dialog over the hero screen on the frozen clock keeps its cursor where the clicks left it** (M6 T1b1 part two): the pointer moved after them is drawn only as the loop runs on, so `h3map.py creature` steps the frozen clock (20 × 10 ms) after each input; the dialog's creature steps with it (read item 201's group and frame at the capture, as `creature` does, never assume group 2's frame 0). An item's hint stays in the status line after its click (the Dismiss's under its question): ours hovers the point before its press. The hall and a building's dialog (E24 M7 T4b1) answer a
   move's hover at once but draw the cursor at the next mouse poll (a 33 ms grid of the clock, its x
@@ -705,6 +710,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   Camp went unnoticed until T9c2's run): run the window file after a find's box is built too, and
   after a window is hosted in place of a notice (M6 T2b's recruit dialog: its Enter pressed the
   disabled Recruit; a dwelling's decline answers the hire question No, Escape, since M6 T3c1b).
+  A window file's spare key (an Enter its comment names for a box that never shows, as the move
+  reminder's after a turn whose heroes cannot move) passes unnoticed until a box shows there:
+  shot after each Enter before you trust a comment (M7 T6c4: Blue's day-1 timed event's box took
+  the spare one; day 8's needed their own).
 - **A kit's game records carry their protocol** (M5 T10c): `h3-server record`'s jsonl from a
   hand-test kit names the protocol it was built with, and a newer client refuses it ("protocol
   98, this client reads 100"). For a diagnosis, a scratch copy with the header's version bumped and

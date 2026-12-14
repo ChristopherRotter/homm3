@@ -172,8 +172,11 @@ fn slips(rules: &GameRuleset) -> bool {
 /// AI-STUB-34 lifted; v27 (E09 T89b2, the town lane's, `cross-lane`): with AI-QUIRK-1 the trades
 /// plan at the original computer's own lot and gain and the merchants' purchases at its own
 /// price, as a town's window now gives them (CPU-TRD-004, CPU-TWN-023; TWN-MKT-006,
-/// `TWN-QUIRK-38`); without it as before.
-pub const POLICY_VERSION: u32 = 27;
+/// `TWN-QUIRK-38`); without it as before; v28 (T6c2a, AI-Q79): the searches go through the
+/// Castle Gate by the computer's answers (each town's gate and the purse, CPU-PLN-010; the threat
+/// fold's built gates) and the walk buys the missing gates and jumps (CPU-WLK-013, TWN-CGT-002;
+/// AI-STUB-22 narrowed to Town Portal).
+pub const POLICY_VERSION: u32 = 28;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream

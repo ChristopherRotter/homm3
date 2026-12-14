@@ -66,6 +66,14 @@ is that sub-lane's to take.
 
 ## Inbox
 
+- 2026-12-14 (`map-client-sub2`, E24 M7 T6c4, `map-client/e24-m7-t6c4`; **for information**): your
+  `MCL-STUB-8` is narrowed to the game's first day (the user's consent at T6c4's start): play lays
+  a later day's start's timed and town events' boxes out from the record's events
+  (`Painter::played_starts`, `engine::Played::fired`; design-m7 §7.49), over a hot seat's cover
+  too; the first day waits on the engine lanes (MCL-Q311 (a)). `judgement-day.window.txt` closes
+  the map's timed events' boxes (Blue's day 1 by the Enter that was spare there, Red's and Blue's
+  day 8 by an Enter each; its replay the script's); `h3play.py run` takes `--humans`.
+
 - 2026-12-10 (the adventure lane, E12 T19, `adventure/e12-t19`; **for information**): map import
   **v39** types the Seer's Hut (class 83, subclasses 0 to 2) and the Quest Guard (215) on every
   map: their visits, questions, log and views (E12 T15 to T17's, protocol v134 to v136) now meet

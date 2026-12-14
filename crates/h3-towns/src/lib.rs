@@ -123,8 +123,8 @@ pub use recruit::{
     RecruitError, RecruitSource, check_recruit, recruit, recruit_source, recruit_stock, recruiting,
 };
 pub use ruleset::{
-    BUILDING_SLOTS, Building, BuildingDef, BuildingRoles, CreatureLine, CreatureLineDef,
-    DefenderBonus, Dwelling, GarrisonRow, GarrisonWeekParams, Horde, MAX_CREATURE_LEVELS,
+    Building, BuildingDef, BuildingRoles, CreatureLine, CreatureLineDef, DefenderBonus, Dwelling,
+    GarrisonRow, GarrisonWeekParams, Horde, MAX_BUILDING_SLOTS, MAX_CREATURE_LEVELS,
     MAX_MERCHANTS_STOCK, MAX_NECROMANCY_BASIS_POINTS, MAX_OWNER_BONUS, MAX_PUZZLE_PIECES,
     MAX_PUZZLE_TILES, MAX_STEPS, MAX_TOWN_NAMES, Puzzle, PuzzleParams, PuzzlePiece, Reveal,
     TownCompileError, TownDef, TownOverride, TownPack, TownParams, TownParamsDef, TownPatch,

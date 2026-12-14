@@ -1,7 +1,7 @@
 //! A spell cast on the map (E24 M4 T2d3, design §5.8): the cast button's hotkey C opens the spell
 //! book over the map lifted and shown, a click on its place closes it and casts Summon Boat: the
 //! boat in sight dissolved off its tile, the boat beside the hero dissolved in, the cost spent
-//! (MCL-Q14).
+//! (MCL-Q14). Since E24 M6 T5d2b1 Town Portal's landing below Advanced (design-m6 §6.25).
 
 use super::*;
 
@@ -12,8 +12,9 @@ use h3_ui::message::Style;
 use super::turns::{laid, started_by};
 
 /// The sequences' situations, timelines and kept live parts (since E24 M6 T5d1 the casts without
-/// a target's every case, design-m6 §6.23; since T5d2a Town Portal's refusals, §6.24).
-const CASTING: [(&str, &str, &str, &str); 19] = [
+/// a target's every case, design-m6 §6.23; since T5d2a Town Portal's refusals, §6.24; since
+/// T5d2b1 its landing, §6.25).
+const CASTING: [(&str, &str, &str, &str); 20] = [
     (
         "cast-boat",
         include_str!("../../../../../map/situations/seq-cast-boat.toml"),
@@ -130,6 +131,13 @@ const CASTING: [(&str, &str, &str, &str); 19] = [
         include_str!("../../../../../map/situations/seq-cast-portal-occupied.toml"),
         include_str!("../../../../../map/timelines/cast-portal-occupied.txt"),
         include_str!("../../../../../map/timelines/cast-portal-occupied-live.toml"),
+    ),
+    // E24 M6 T5d2b1: Town Portal's landing below Advanced.
+    (
+        "cast-portal-lands",
+        include_str!("../../../../../map/situations/seq-cast-portal-lands.toml"),
+        include_str!("../../../../../map/timelines/cast-portal-lands.txt"),
+        include_str!("../../../../../map/timelines/cast-portal-lands-live.toml"),
     ),
 ];
 
@@ -783,6 +791,135 @@ fn a_box_or_a_level_refused_without_its_facts() {
             300,
             |s| s.casts[0].spell = 9,
             Unplayable::Spell(9),
+        ),
+    ];
+    for (id, at, change, error) in cases {
+        assert_eq!(cast_refused(id, at, change), Err(error), "{id} at {at}");
+    }
+}
+
+/// The landing's rectangle, the view's (8, 8, 592 × 544), as left, top, right, bottom.
+const VIEW_RECT: [i64; 4] = [8, 8, 600, 552];
+
+#[test]
+fn town_portal_lands_in_the_clicks_millisecond_and_dissolves_the_view_in() {
+    // E24 M6 T5d2b1 (design-m6 §6.25): at the click the hero on the town's entrance (28, 20),
+    // still lifted, the view's corner (19, 12), the tiles revealed explored; the screen as it was
+    // (the view at the old corner, the minimap, the lists) dissolved into the view at the new
+    // corner over the view's rectangle alone, in eight 33-ms steps, the book's last cursor kept.
+    let l = run_to("cast-portal-lands", 299);
+    let shown = l.drawn().clone();
+    assert_eq!(l.view, ViewAt { x: 0, y: 4, z: 0 });
+    let l = run_to("cast-portal-lands", 300);
+    let s = l.state(300);
+    assert_eq!(s.view, ViewAt { x: 19, y: 12, z: 0 });
+    assert_eq!(s.hero.map(|h| h.at), Some(tile(28, 20)));
+    assert!(l.lifted && l.walked && l.path.is_empty() && !l.buttons.move_hero);
+    assert_eq!(l.walked_tiles.len(), 21);
+    assert!(l.walked_tiles.contains(&tile(28, 25)));
+    let Some(dissolve) = &s.drawn.dissolve else {
+        panic!("no dissolve at the click");
+    };
+    assert_eq!((dissolve.rect, dissolve.step), (VIEW_RECT, 0));
+    assert!(dissolve.from.is_none());
+    assert_eq!(dissolve.before.view, ViewAt { x: 0, y: 4, z: 0 });
+    assert_eq!(dissolve.before.minimap, shown.minimap);
+    assert_eq!(s.drawn.minimap.view, s.view);
+    assert_eq!(
+        [s.cursor.kind, s.cursor.frame],
+        [DEFAULT_CURSOR, l.rules.book]
+    );
+    // The cost not spent yet: 30 spell points, the day's movement points.
+    let i = l.selected_hero().unwrap();
+    assert_eq!((l.kingdom.heroes[i].mana, s.points), (30, Some(1760)));
+    for (t, step) in [(332, 0), (333, 1), (366, 2), (563, 7)] {
+        let l = run_to("cast-portal-lands", t);
+        let step_at = l.drawn().dissolve.as_ref().map(|d| d.step);
+        assert_eq!(step_at, Some(step), "{t}");
+    }
+}
+
+#[test]
+fn town_portals_landing_ends_with_its_minimap_its_cost_and_the_window() {
+    // At the dissolve's end (564): the whole screen the new corner's, the minimap's at the new
+    // corner, the adventure cursor where the mouse is, the movement points less 300 (the
+    // recording's 1460) and the cost spent (16 of 30), the slot by the profile (MCL-Q14), the
+    // hero's window built again with it; the objects' step and the idle redraw due since the
+    // book opened.
+    for (bugs, slot) in [(Bugs::Original, 30), (Bugs::Fixed, 14)] {
+        let l = run_with("cast-portal-lands", 564, bugs, |_| {});
+        let s = l.state(564);
+        assert!(
+            s.drawn.dissolve.is_none() && l.dissolving.is_none(),
+            "{bugs:?}"
+        );
+        assert_eq!(s.drawn.minimap.view, ViewAt { x: 19, y: 12, z: 0 });
+        assert_eq!(s.drawn.minimap.hero, Some(tile(28, 20)));
+        assert_eq!(
+            [s.cursor.kind, s.cursor.frame],
+            [CURSOR_TYPE, l.rules.arrow]
+        );
+        assert_eq!((s.points, s.objects), (Some(1460), 2), "{bugs:?}");
+        let i = l.selected_hero().unwrap();
+        assert_eq!(l.kingdom.heroes[i].mana, 14, "{bugs:?}");
+        let drawn = &s.drawn.kingdom.heroes[i];
+        assert_eq!((drawn.points, drawn.mana), (1460, slot), "{bugs:?}");
+        let Some(Status::Hero(window)) = &s.drawn.kingdom.status else {
+            panic!("{bugs:?}: no hero's window");
+        };
+        assert_eq!(window.mana, Some(14), "{bugs:?}");
+    }
+}
+
+#[test]
+fn town_portals_sound_as_its_landing_starts() {
+    let press = |t: u32| alloc::format!("{t} effect button.wav");
+    assert_eq!(
+        effects("cast-portal-lands", 600),
+        [press(100), "300 effect telptout.wav".to_string()]
+    );
+}
+
+#[test]
+fn a_landing_on_the_other_level_shows_the_underground_button_at_once() {
+    // Not recorded (design-m6 §6.25: `underground_button_level`): the screen around the view's
+    // rectangle the new level's from the click, the rectangle blending from the old view.
+    let l = run_with("cast-portal-lands", 300, Bugs::Original, |start| {
+        start.casts[0].to = Some(Pos { x: 28, y: 20, z: 1 });
+    });
+    assert_eq!(l.view, ViewAt { x: 19, y: 12, z: 1 });
+    let Some(dissolve) = &l.drawn().dissolve else {
+        panic!("no dissolve at the click");
+    };
+    assert_eq!(dissolve.before.view, ViewAt { x: 0, y: 4, z: 1 });
+    let from = dissolve.from.as_ref().map(|f| f.view);
+    assert_eq!(from, Some(ViewAt { x: 0, y: 4, z: 0 }));
+}
+
+#[test]
+fn town_portal_refused_without_its_landings_facts() {
+    let made = |s: &mut Start| {
+        s.casts[0].boats = vec![Summoned {
+            from: None,
+            to: summoned(0),
+        }];
+    };
+    let cases: [Refusal; 3] = [
+        // No tile (a table recorded before T5d2b1), or a boat moved.
+        (
+            "cast-portal-lands",
+            300,
+            |s| s.casts[0].to = None,
+            Unplayable::Spell(9),
+        ),
+        ("cast-portal-lands", 300, made, Unplayable::Spell(9)),
+        // The cost at another millisecond than the dissolve's end (from Advanced, the town
+        // list's wait).
+        (
+            "cast-portal-lands",
+            564,
+            |s| s.casts[0].spent = Some(600),
+            Unplayable::Cast(564),
         ),
     ];
     for (id, at, change, error) in cases {

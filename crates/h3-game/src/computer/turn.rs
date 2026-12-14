@@ -759,6 +759,7 @@ pub(super) fn planning<T>(
             mode,
             marks,
             spent: &turn.spent,
+            kept: &turn.marks.kept,
             ..Planner::new((state, rules), &valued, (record, danger, turn.flag))
         };
         f(&planner)

@@ -139,7 +139,8 @@ pub struct ViewArt {
 /// A spell cast on the map (E24 M4 T2d3; design §5.8, *provisional*, `summon_boat_cast` 0x41C8A0):
 /// the time of each of a dissolve's eight steps, the box dissolved about a boat's tile, the clip it
 /// is cut to, the view's tiles the boat's old tile must lie in for its box to dissolve, and Summon
-/// Boat's sound.
+/// Boat's sound; since E24 M6 T5d2b1 (design-m6 §6.25) the rectangle a relocation dissolves and
+/// Town Portal's sound.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CastArt {
@@ -163,6 +164,14 @@ pub struct CastArt {
     /// Water Walk's sound (`WATRWALK`; E24 M6 T5d1), played as it is cast; none: none.
     #[serde(default)]
     pub water_walk: String,
+    /// The view's rectangle a relocation dissolves (`hero_relocate` 0x41D930's `screen_save_rect`
+    /// and `screen_dissolve` with −1; E24 M6 T5d2b1, design-m6 §6.25): left, top, width, height
+    /// (8, 8, 592, 544).
+    pub relocate: [i32; 4],
+    /// Town Portal's sound (the spell table's +0x4: `TELPTOUT`; E24 M6 T5d2b1), played as its
+    /// landing starts; none: none.
+    #[serde(default)]
+    pub town_portal: String,
 }
 
 /// The hero's walk (E24 M2 T3a; design §3.5, `hero_walk_animation` 0x480380): the group a step
@@ -864,8 +873,9 @@ pub fn load(files: &[TableFile], top: &str) -> Result<Tables, TableError> {
         if !map.cast.summon_boat.is_empty() {
             rules.effects.push(map.cast.summon_boat.clone());
         }
-        // Fly's and Water Walk's (E24 M6 T5d1), when the tables name them.
-        for sound in [&map.cast.fly, &map.cast.water_walk] {
+        // Fly's and Water Walk's (E24 M6 T5d1), since E24 M6 T5d2b1 Town Portal's, when the
+        // tables name them.
+        for sound in [&map.cast.fly, &map.cast.water_walk, &map.cast.town_portal] {
             if !sound.is_empty() {
                 rules.effects.push(sound.clone());
             }

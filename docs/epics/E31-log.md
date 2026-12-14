@@ -3248,3 +3248,74 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   places (+1.4 M, an inlining reshuffle in code the change does not touch): re-baselined, as the
   precedents (`week-start-taverns-36`, `legal-towns-36`). `reach-towns-36` +1.56 % is `master`'s
   (859 109 448 against the branch's 859 110 654).
+
+## T6c2a — the Castle Gate: the computer's answers and the walk's jump (2026-12-14, increment 6)
+
+- **Start.** A cloud clone at `master` 1a3b0f1 (T6c1's #1644 merged); the PC's engine set staged
+  at the start; the setup's baseline reduced to the light gates (the code verified on CI; `master`'s
+  CI green). **AI-Q79:** T6c2 cut by feature (offered: the gate now and the portal next,
+  recommended; by layer again; whole): T6c2a the Castle Gate end to end, T6c2b Town Portal after a
+  question on the engine's cast against the original computer's walk (its points minimum, its
+  nearest town across levels, its learning: TWN-TPT-001 to -003 are the human's).
+- **Read again** (`scripts/exe.py`): `ai_hero_walk` 0x42FEE0 from 0x430170 to its end (the gate's
+  test at every node, 0x4301B1, before the portal's at the first, 0x4301BA; the source's purchase
+  0x4303C3..0x430433 by `town_at_entrance` of the hero's tile, the target's 0x430438..0x43049E,
+  each `town_has_building` 22 with the flag then `town_buy` untested; the points less 100 at least
+  0, `hero_relocate` (0, 0, 1, 0), the end; the portal's 0x4304DD..0x430537 for T6c2b);
+  `pathfinder_castle_gate`'s covers loop 0x56A8C5..0x56A944 and its source test to 0x56A995;
+  `town_can_buy` 0x5C0D20's summary (E09 T12a: the day's mark, the buildable mask, the
+  requirements, no price).
+- **Built** (`h3_game::computer`, the lane's paths alone; CPU-PLN-010, CPU-WLK-013 new):
+  `plan/gates.rs`: `Gates::of` (the planning: built by the role's ever-built set, else buyable by
+  the policy's buy test as the visit reads `town_can_buy`, `build::marked` and
+  `build::buildable_now`, else closed; an ally's never buyable, TWN-QUIRK-39), `Gates::built` (the
+  threat fold: built or closed, mode 3 covering no purchase), `Gates::purse` (the covers loop as
+  read and `objects::resources_value` of `build::cost_of`), `Threat` (the mode-3 searches' asks:
+  `start::reaches` and `plan::danger_map`, no longer `NoAsks`); `reach.rs`' `Asks` reads one table
+  per search at its first ask (`OnceCell`), the `Planner`'s new `kept` (the turn's
+  `marks.kept`; the search loop's planner, the walk's replans and a hire's prospects).
+  `walk/gate.rs`: at a node marked `CASTLE_GATE` (before the Door) a missing gate's
+  `TownCommand::Build`, the source's first, one a call at the same node, then
+  `TownCommand::CastleGate` and the walk's end; a refused purchase or jump ends the walk with the
+  points 0, the hero not moved (the original jumps through a gate it failed to buy; the engine
+  refuses). §5.5 #58's fixed side is the engine's (TWN-CGT-002: 100 points under AI-QUIRK-1's
+  flag, else the human's free jump, as the plan prices it). `POLICY_VERSION` 28; memory v20 (no
+  field or phase added: the walk re-derives the missing gates at each call). AI-STUB-22 narrowed
+  to Town Portal (T6c2b). Survey §5.2 gains row 29 (the threat fold's gate answers read the enemy
+  team's towns' gates and visitors: T6d's checklist), §5.5 #58 built.
+- **Tests** (`plan/gates/tests.rs`, four; `walk/tests.rs`, three): the threat fold's built or
+  closed gates and none without a gate; the planning's buyable own gate, closed under the policy's
+  kept mark, after a build today and at an ally's or enemy's town; the purse's covers (0 to 2 by
+  the treasury, a free gate's 2) and value; the planner's search through the gate (both built: the
+  key unchanged; one bought: −100; none without a cover or under the kept mark; both missing: two
+  covers, −200; unwalled, the dearer key loses to the walk); the walk's jump (100 points with the
+  slips, none without), its two purchases one a call then the jump, and its refusals (an unpaid
+  purchase, another player's town, a node off any entrance: the points 0, the hero not moved).
+- **The bench** (`master` 1a3b0f1 measured in the same sandbox): `computer-turns-towns-36`
+  23 625 198 438 Ir against 23 536 975 621 (+0.37 %; the stored baseline +0.86 %, `master` +0.49 %
+  on it), the games equal (8 362 commands, 519 answers, the same counts: the map has no gated
+  town), so the cost is the code's: the threat searches' town test (`Search<Threat>::run` +47 M
+  over `Search<NoAsks>::run`, whose `None` let the compiler drop the team test before the ask),
+  `Gates::of`'s table (12 M) and its allocations; `reach-xl-144` 371 219 172 against 371 212 227
+  (+0.002 %). Not re-baselined.
+- **The gate in play** (a throwaway count of `TownCommand::CastleGate`, not committed): 47 shipped
+  maps, one game each at Impossible under `faithful` to day 28: two jumps, both on Caught in the
+  Middle; the other maps' games gave none (the gate is rarely built by day 28).
+- **The sweep** (`h3 ai sweep original-data/install/Maps --days 28 --difficulties 1,4 --threads 2
+  --hang-s 300`, release, both profiles): 640 games played to day 28; no refusal, stall, turn past
+  its bound, battle past its bound or ended by the simulation, defaulted level-up or decision;
+  **11 errands dropped**, all in one game (Caught in the Middle, `faithful`, Impossible; `master`'s
+  game on that map drops none: the gate changed it). The dropped step, read with a throwaway
+  diagnostic: at day 24 the town visit's exchange (CPU-TWN-026, stage `Given`) offers the
+  visitor's war machine to the garrison hero, whose own Ballista at that position goes "to the end
+  of the backpack first" (`Arranger::offer`, CPU-ART-013, -014), which the engine refuses
+  (`CannotPlace(Backpack(0))`: HER-ART-005, the war machines between machine positions): the
+  offer's displacement lacks the backpack test that the shed has (`carried`). A gap of T4b's and
+  T6a's port that the new games reach, AI-STUB-28's class (the errand ends, counted); into the
+  lane's inbox (read `ai_artifact_offer` 0x433E20's displacement of a war machine). Its times ran
+  beside the scoped verify on the same two CPUs (83 328 turns, mean 129 ms, the worst 1 844 ms),
+  not the budget's measure (T6g's sweep is).
+- **Verify** (`--scope ai`, without the original data, the release sweep standing in for its
+  `h3-sim` check): every step passes but coverage, whose 4 regions are another lane's (`h3-game`'s
+  `setup.rs` 968, as at T6b and T6c1; CI's full run covers it); every new region covered;
+  `check-lane` passes (the lane's paths alone, no `cross-lane`); bench-check passes.

@@ -1867,8 +1867,12 @@ boat (193), Summon Boat's (334 to 337). A cast that opens a box in the click's m
 the window manager's answer at -1 (the box's), so the `spell` is then the clicked place's
 (`clicked_spell`: the book's spells as last read while it showed, `Mem.book_spells`); and the
 `mana` compared is the hero's as the book opened (Fly and Water Walk spend it in the click's
-millisecond: `spent` is then the click's). A table recorded before T5d1 has no `told` (none). The
-casts' sequences (`cast-*`) set the spell points by the hero's class (an Elementalist, 17, for
+millisecond: `spent` is then the click's). A table recorded before T5d1 has no `told` (none).
+Since E24 M6 T5d2b1 (design-m6 §6.25) it has `to`, the selected hero's tile then (−1, −1, −1
+without one), and `revealed`, the tiles the current player explored since the book opened
+(`[x, y, level]` each by level, row and column, `Mem.explored_rows`): Town Portal's landing writes
+the tile and reveals in the click's millisecond, its dissolve under way as the state is read; a
+table recorded before T5d2b1 has neither (none). The casts' sequences (`cast-*`) set the spell points by the hero's class (an Elementalist, 17, for
 Fly's 20 and Water Walk's 12: a hero's `mana` is a write that needs a selection of another hero),
 and Summon Boat's draw by the `seed` (the C library's: 7 fails at a chance of 50, 1 passes).
 

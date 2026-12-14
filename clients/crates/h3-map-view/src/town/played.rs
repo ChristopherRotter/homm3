@@ -132,7 +132,7 @@ pub struct Listed {
 
 /// The original's faction code of the faction handle `faction` (the packs' keys by the original's
 /// codes, [`FACTION_KEYS`]).
-fn code(rules: &GameRuleset, faction: u16) -> Option<u8> {
+pub(crate) fn code(rules: &GameRuleset, faction: u16) -> Option<u8> {
     let at = FACTION_KEYS.iter().position(|key| {
         rules
             .core()
@@ -552,16 +552,26 @@ fn listed_of(town: &Town, sources: &Sources<'_>) -> Listed {
 /// engine's text; the client's draw of its faction's names only for a town the engine left
 /// without either (a part without lists of names).
 fn name(town: &Town, sources: &Sources<'_>) -> String {
-    let record = match &town.listed {
-        Some(listed) => listed_town(listed),
-        None if town.name.is_empty() => town_name(town.faction, town.town, sources.picks),
-        None => return town.name.clone(),
-    };
-    sources.texts.text(&town_key(record), &Args::new())
+    match town_name_of(town, sources.picks) {
+        TownName::Record(record) => sources.texts.text(&town_key(record), &Args::new()),
+        TownName::Own(own) => own,
+    }
+}
+
+/// A town's name as [`name`] reads it, before the catalogue (E24 M7 T6c4: a town event's boxes in
+/// play): its listed record, else the client's draw by the picks' seed `picks` for a town the
+/// engine left unnamed, else the engine's text.
+#[must_use]
+pub fn town_name_of(town: &Town, picks: Option<u64>) -> TownName {
+    match &town.listed {
+        Some(listed) => TownName::Record(listed_town(listed)),
+        None if town.name.is_empty() => TownName::Record(town_name(town.faction, town.town, picks)),
+        None => TownName::Own(town.name.clone()),
+    }
 }
 
 /// A town's entrance: its file's object at its anchor's visitable cell.
-fn entrance(map: &MapArt, town: &Town) -> Option<[i32; 3]> {
+pub(crate) fn entrance(map: &MapArt, town: &Town) -> Option<[i32; 3]> {
     let a = town.anchor;
     let index = (0..map.objects.len()).find(|&i| {
         let o = &map.objects[i];

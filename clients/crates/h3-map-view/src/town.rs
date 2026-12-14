@@ -431,6 +431,7 @@ pub mod build;
 pub mod describe;
 pub mod dwelling;
 pub mod events;
+pub mod fired;
 pub mod fort;
 pub mod growth;
 pub mod guild;

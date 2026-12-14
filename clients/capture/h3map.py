@@ -1547,7 +1547,10 @@ def cast_toml(mem, casting, t):
     the hero's `mana` then, and the `boats` the cast moved or made since the book opened, each
     `[from x, y, level, to x, y, level, type, facing]` by its record (from -1, -1, -1 for a record
     not in use before). Since E24 M6 T5d1 (design-m6 §6.23) `told`, the GENRLTXT record of the
-    first message box shown from the book's close on (`told_record`; -1 none)."""
+    first message box shown from the book's close on (`told_record`; -1 none). Since E24 M6
+    T5d2b1 (design-m6 §6.25: Town Portal's landing) `to`, the selected hero's tile then (-1, -1,
+    -1 without one), and `revealed`, the tiles the current player explored since the book opened
+    ([x, y, level] each, by level, row and column)."""
     before = {b["index"]: b for b in casting["boats"]}
     boats = []
     for b in mem.boats():
@@ -1557,10 +1560,28 @@ def cast_toml(mem, casting, t):
         start = was["tile"] if was is not None and was["used"] else [-1, -1, -1]
         boats.append([*start, *b["tile"], b["type"], b["facing"]])
     hero = casting["hero"]
+    to = mem.selected()[1][:3] or [-1, -1, -1]
     return (f"\n[[cast]]\nat = {casting['at']}\nspell = {casting['spell']}\n"
             f"spent = {-1 if t is None else t}\n"
             f"mana = {mem.mana(hero) if hero >= 0 else 0}\nboats = {json.dumps(boats)}\n"
-            f"told = {casting.get('told', -1)}\n")
+            f"told = {casting.get('told', -1)}\nto = {json.dumps(to)}\n"
+            f"revealed = {json.dumps(newly_explored(casting.get('explored'), explored_now(mem)))}\n")
+
+
+def explored_now(mem):
+    """The current player's explored bits of every tile (`Mem.explored_rows`: a row's string per
+    row of each level in turn) for a cast's `revealed` (E24 M6 T5d2b1)."""
+    return mem.explored_rows(mem.current_player())
+
+
+def newly_explored(before, after):
+    """The tiles explored in `after` and not in `before` (`explored_now`'s rows; none without
+    `before`), [x, y, level] each by level, row and column (E24 M6 T5d2b1)."""
+    if before is None:
+        return []
+    side = len(after[0]) if after else 0
+    return [[x, k % side, k // side] for k, (was, now) in enumerate(zip(before, after))
+            for x, (a, b) in enumerate(zip(was, now)) if a == "0" and b == "1"]
 
 
 def clicked_spell(given, spells):
@@ -1994,6 +2015,7 @@ def sequence(entry, out, sparse=False):
         # The hero who won the last battle played (E24 M5 T6c: `level_up_of`), None for none.
         won = None
         shown_book, casting, boats_before, book_spells, mana_before = False, None, [], None, 0
+        explored_before = None
         battle_shown = battle_span = False
         for i in range(entry["ms"]):
             t = game.clock("step 1", settle_reads=500)
@@ -2098,6 +2120,10 @@ def sequence(entry, out, sparse=False):
                 # Walk's) spends in the click's millisecond.
                 selected = mem.selected()[0]
                 mana_before = mem.mana(selected) if selected >= 0 else 0
+                # E24 M6 T5d2b1 (design-m6 §6.25): and the explored tiles, which Town Portal's
+                # landing reveals in the click's millisecond (its dissolve under way as the state
+                # is read), for its `revealed`.
+                explored_before = explored_now(mem)
             if book:
                 book_spells = mem.book_spells() or book_spells
             if shown_book and not book:
@@ -2108,7 +2134,8 @@ def sequence(entry, out, sparse=False):
                 if not 0 <= spell < 70:
                     spell = clicked_spell(inputs.get(t - t0, []), book_spells)
                 casting = {"at": t - t0, "spell": spell, "hero": hero,
-                           "mana": mana_before, "boats": boats_before}
+                           "mana": mana_before, "boats": boats_before,
+                           "explored": explored_before}
             # E24 M6 T5d1 (design-m6 §6.23): the first box the cast shows (a refusal's, a
             # failure's), in the book's close's millisecond or after it.
             if casting and opened is not None and "told" not in casting:
