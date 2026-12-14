@@ -209,23 +209,29 @@ fn without_a_standing_cover_the_new_day_hides_nothing() {
     assert_eq!((explored(&game, RED), explored(&game, BLUE)), before);
 }
 
-/// The test pack's `t:cover` given this radius (E12 T25).
+/// The test pack's `t:darkness` (a Cover of Darkness) given this radius (E12 T25).
 const VISIT_RADIUS: u8 = 6;
 /// The Cover of Darkness object's tile, which blue's hero visits.
 const VISITED: Pos = Pos::new(1, 8, 0);
 /// A neutral map garrison in the visited Cover's disk, past every sight of red's.
 const FAR_GARRISON: Pos = Pos::new(0, 12, 0);
 
-/// The town tests' rules on a 48 × 48 map with the test pack's `t:cover` of [`VISIT_RADIUS`].
+/// The town tests' rules on a 48 × 48 map with the test pack's `t:darkness` of [`VISIT_RADIUS`].
 fn visit_rules() -> GameRuleset {
-    rules_edited(towns_core(false), &town_pack(false), false, SIDE, |adventure| {
-        let cover = (adventure.object_types.iter_mut())
-            .find(|ty| ty.key == key("t:cover"))
-            .unwrap();
-        cover.kind = ObjectKindDef::CoverOfDarkness {
-            radius: VISIT_RADIUS,
-        };
-    })
+    rules_edited(
+        towns_core(false),
+        &town_pack(false),
+        false,
+        SIDE,
+        |adventure| {
+            let cover = (adventure.object_types.iter_mut())
+                .find(|ty| ty.key == key("t:darkness"))
+                .unwrap();
+            cover.kind = ObjectKindDef::CoverOfDarkness {
+                radius: VISIT_RADIUS,
+            };
+        },
+    )
 }
 
 // covers: ADV-INF-003, TWN-COV-001
@@ -237,7 +243,7 @@ fn a_visited_cover_hides_as_the_day_s_and_every_town_sees_again_by_its_sight() {
     // [`FAR_GARRISON`].
     let with = |red: SlotSet| {
         let mut setup = setup(&rules, red, SlotSet::EMPTY);
-        let cover_type = rules.adventure().object_type_by_key("t:cover");
+        let cover_type = rules.adventure().object_type_by_key("t:darkness");
         setup.map.objects.push(ObjectSetup {
             anchor: VISITED,
             object_type: cover_type,
@@ -257,33 +263,52 @@ fn a_visited_cover_hides_as_the_day_s_and_every_town_sees_again_by_its_sight() {
     let red_day_1 = game.adventure().explored(RED).unwrap().clone();
     assert!(explored(&game, RED).iter().all(|&e| e));
     end_turn(&rules, &mut game, RED);
-    // Blue's hero walks from (2, 2) onto the Cover.
+    // Blue's hero walks from (2, 2) onto the Cover, in two legs (no reach into tiles it has not
+    // explored); the second's last step, from beside (the Cover is not visited from above), is the
+    // visit.
     let hero = (game.adventure().heroes().iter())
         .find(|h| h.pos == Pos::new(2, 2, 0))
         .unwrap()
         .id;
-    let mut path: Vec<Pos> = (3..=7).map(|y| Pos::new(2, y, 0)).collect();
-    path.push(VISITED);
+    let walk = |game: &mut GameState, path: Vec<Pos>| {
+        let mut events = Vec::new();
+        let command = crate::GameCommand::Adventure(AdventureCommand::MoveHero { hero, path });
+        apply(
+            game,
+            &rules,
+            crate::Actor::Player(BLUE),
+            command,
+            &mut events,
+        )
+        .unwrap();
+        events
+    };
+    walk(&mut game, (3..=7).map(|y| Pos::new(2, y, 0)).collect());
     let blue_before = explored(&game, BLUE);
-    let mut events = Vec::new();
-    let command = AdventureCommand::MoveHero { hero, path };
-    let command = crate::GameCommand::Adventure(command);
-    apply(&mut game, &rules, crate::Actor::Player(BLUE), command, &mut events).unwrap();
+    let events = walk(&mut game, vec![Pos::new(2, 8, 0), VISITED]);
     assert_eq!(game.adventure().hero(hero).unwrap().pos, VISITED);
     // Red loses the disk but what its objects see again: its heroes by their radius, its town by
     // the lookout's 20 (not the Grail's whole map); blue, the visitor, loses nothing.
     let mut lost = 0_u32;
     for (pos, &now) in tiles().zip(&explored(&game, RED)) {
-        let expected = !in_disc(pos, VISITED, VISIT_RADIUS) || plain.adventure().is_explored(RED, pos);
+        let expected =
+            !in_disc(pos, VISITED, VISIT_RADIUS) || plain.adventure().is_explored(RED, pos);
         assert_eq!(now, expected, "{pos:?}");
         lost += u32::from(!expected);
     }
     assert!(lost > 0);
     let seen_again = Pos::new(7, 10, 0);
-    assert!(in_disc(seen_again, VISITED, VISIT_RADIUS) && !in_disc(seen_again, Pos::new(20, 20, 0), 5));
+    assert!(
+        in_disc(seen_again, VISITED, VISIT_RADIUS) && !in_disc(seen_again, Pos::new(20, 20, 0), 5)
+    );
     assert!(game.adventure().is_explored(RED, seen_again));
     let blue_now = explored(&game, BLUE);
-    assert!(blue_before.iter().zip(&blue_now).all(|(&was, &now)| !was || now));
+    assert!(
+        blue_before
+            .iter()
+            .zip(&blue_now)
+            .all(|(&was, &now)| !was || now)
+    );
     // Told to red alone, once, with the count.
     let told: Vec<_> = events.iter().filter(|e| hidden(e)).collect();
     assert_eq!(told.len(), 1, "{events:?}");
@@ -295,7 +320,7 @@ fn a_visited_cover_hides_as_the_day_s_and_every_town_sees_again_by_its_sight() {
     // What red saw on day 1 and no longer sees, as the server's reveal names it: blue's hero on
     // the Cover, the Cover and the map garrison (its object and its view); no town.
     let seen = reveal(&game, &rules, Viewer::Player(RED), &red_day_1);
-    let cover_type = rules.adventure().object_type_by_key("t:cover").unwrap();
+    let cover_type = rules.adventure().object_type_by_key("t:darkness").unwrap();
     let garrison_type = rules.adventure().object_type_by_key("t:garrison").unwrap();
     assert_eq!(seen.adventure.lost.heroes, [hero]);
     assert_eq!(

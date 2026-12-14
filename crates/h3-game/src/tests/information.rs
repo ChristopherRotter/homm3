@@ -1,9 +1,9 @@
 //! Tests of what the game applies of E12's information objects (E12 T25; E12's increment 3 design
 //! note §39, §40): a Cover of Darkness's hide held after its guard's battle (the held visit,
 //! ADV-MON-006) and told to the losing team alone, and what the server's reveal names to the
-//! visitor's ally after a Hut of the Magi's visit. On a 24 × 4 grass map (the test pack's `t:hut`
-//! and `t:cover`, both radius 2): red's hero on (0, 0), blue's on (2, 2), the visited object on
-//! [`AT`].
+//! visitor's ally after a Hut of the Magi's visit. On a 24 × 4 grass map (the test pack's
+//! `t:magi_hut` and `t:darkness`, both radius 2): red's hero on (0, 0), blue's on (2, 2), the
+//! visited object on [`AT`].
 
 use h3_adventure::{AdventureEvent, AdventureEventKind, Holds, ObjectSetup, Viewers};
 
@@ -15,7 +15,7 @@ use crate::{Viewer, reveal};
 /// The map's side along x.
 const WIDTH: u16 = 24;
 
-/// The test pack's radius of `t:hut` and `t:cover`.
+/// The test pack's radius of `t:magi_hut` and `t:darkness`.
 const RADIUS: u8 = 2;
 
 /// [`rules`] with maps up to [`WIDTH`] tiles a side.
@@ -72,7 +72,7 @@ fn end_turn(state: &mut GameState, rules: &GameRuleset, player: PlayerId) {
 }
 
 /// The position in `events` of the adventure event of kind `kind`'s shape, if any.
-fn position(events: &[GameEvent], kind: fn(&AdventureEventKind) -> bool) -> Option<usize> {
+fn position(events: &[GameEvent], kind: impl Fn(&AdventureEventKind) -> bool) -> Option<usize> {
     events
         .iter()
         .position(|e| matches!(e, GameEvent::Adventure(e) if kind(&e.kind)))
@@ -82,13 +82,15 @@ fn position(events: &[GameEvent], kind: fn(&AdventureEventKind) -> bool) -> Opti
 #[test]
 fn a_guarded_cover_hides_after_its_guard_s_battle_from_the_other_team_alone() {
     let rules = wide_rules();
-    let cover = reward_at(&rules, "t:cover", Holds::Nothing);
+    let cover = reward_at(&rules, "t:darkness", Holds::Nothing);
     let mut state = GameState::new(&rules, &wide(vec![cover, guard(&rules)]), 7).unwrap();
-    // Day 1: blue's hero walks from (2, 2) to (10, 2): its start explored the Cover's disk, its
-    // walk's end sees it no more.
+    // Day 1: blue's hero walks from (2, 2) to (10, 2), in two legs (no reach into tiles it has
+    // not explored): its start explored the Cover's disk, its walk's end sees it no more.
     end_turn(&mut state, &rules, RED);
-    let path: Vec<Pos> = (3..=10).map(|x| Pos::new(x, 2, 0)).collect();
-    play(&mut state, &rules, BLUE, move_hero(1, &path)).unwrap();
+    for leg in [3..=7, 8..=10] {
+        let path: Vec<Pos> = leg.map(|x| Pos::new(x, 2, 0)).collect();
+        play(&mut state, &rules, BLUE, move_hero(1, &path)).unwrap();
+    }
     end_turn(&mut state, &rules, BLUE);
     let blue = explored(&state, BLUE);
     let red = explored(&state, RED);
@@ -108,7 +110,11 @@ fn a_guarded_cover_hides_after_its_guard_s_battle_from_the_other_team_alone() {
         lost += u32::from(was && !now);
     }
     assert!(lost > 0);
-    assert!(tiles().zip(&red).all(|(pos, &was)| !was || state.adventure().is_explored(RED, pos)));
+    assert!(
+        tiles()
+            .zip(&red)
+            .all(|(pos, &was)| !was || state.adventure().is_explored(RED, pos))
+    );
     let hides: Vec<&GameEvent> = (events.iter())
         .filter(|e| matches!(e, GameEvent::Adventure(e) if matches!(e.kind, AdventureEventKind::TilesHidden { .. })))
         .collect();
@@ -119,14 +125,16 @@ fn a_guarded_cover_hides_after_its_guard_s_battle_from_the_other_team_alone() {
     assert_eq!(hides, [&told]);
     let read = AdventureEventKind::MessageRead {
         hero: HERO,
-        object_type: rules.adventure().object_type_by_key("t:cover").unwrap(),
+        object_type: rules.adventure().object_type_by_key("t:darkness").unwrap(),
         anchor: AT,
     };
     let ended = events
         .iter()
         .position(|e| matches!(e, GameEvent::BattleEnded { .. }));
     let message = position(&events, |k| *k == read);
-    let hidden = position(&events, |k| matches!(k, AdventureEventKind::TilesHidden { .. }));
+    let hidden = position(&events, |k| {
+        matches!(k, AdventureEventKind::TilesHidden { .. })
+    });
     assert!(ended < message && message < hidden, "{events:?}");
 }
 
@@ -141,9 +149,9 @@ fn the_server_s_reveal_names_a_hut_s_tiles_and_objects_to_the_visitor_s_ally() {
         ..reward_at(&rules, k, Holds::Nothing)
     };
     let objects = vec![
-        reward_at(&rules, "t:hut", Holds::Nothing),
-        at("t:eye", eye),
-        at("t:cover", cover),
+        reward_at(&rules, "t:magi_hut", Holds::Nothing),
+        at("t:magi_eye", eye),
+        at("t:darkness", cover),
     ];
     let mut setup = wide(objects);
     setup.players[1].team = 0;

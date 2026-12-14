@@ -28,8 +28,8 @@ mod handover;
 mod heroes;
 mod hill_fort;
 mod hiring;
-mod information;
 mod income;
+mod information;
 mod jumps;
 mod kinds;
 mod legal;
@@ -820,9 +820,9 @@ pub(crate) fn adventure_pack(chances: Vec<u8>, slots: u8) -> AdventurePack {
             reward("t:quest_guard", ObjectKindDef::QuestGuard),
             // E12 T25: an Eye of the Magi, a Hut of the Magi and a Cover of Darkness, each entered
             // and not from above, both radii 2 (`information.rs`).
-            information("t:eye", ObjectKindDef::EyeOfTheMagi),
-            information("t:hut", ObjectKindDef::HutOfTheMagi { radius: 2 }),
-            information("t:cover", ObjectKindDef::CoverOfDarkness { radius: 2 }),
+            information("t:magi_eye", ObjectKindDef::EyeOfTheMagi),
+            information("t:magi_hut", ObjectKindDef::HutOfTheMagi { radius: 2 }),
+            information("t:darkness", ObjectKindDef::CoverOfDarkness { radius: 2 }),
         ],
         params: Some(AdventureParamsDef {
             native_cost: cost,

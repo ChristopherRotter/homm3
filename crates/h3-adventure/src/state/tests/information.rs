@@ -359,7 +359,12 @@ fn a_cover_is_entered_and_read_at_every_visit_and_names_its_disk_for_the_game() 
 
 /// `player`'s hide of the disk of [`COVER_RADIUS`] around `at` ([`AdventureState::hide_visited`],
 /// no town): the events.
-fn hide(rules: &Rules, state: &mut AdventureState, player: PlayerId, at: Pos) -> Vec<AdventureEvent> {
+fn hide(
+    rules: &Rules,
+    state: &mut AdventureState,
+    player: PlayerId,
+    at: Pos,
+) -> Vec<AdventureEvent> {
     let mut events = Vec::new();
     let rules = (&rules.0, &rules.1);
     state.hide_visited(rules, &[], (player, at, COVER_RADIUS), &[], &mut events);
