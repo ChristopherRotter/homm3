@@ -1046,6 +1046,8 @@ lane's `h3-game` `town::travel::portal_arrival` and TWN-TPT-003, built in T5d2b2
 fix, the lane's inbox told); (b) a quirk with profiles (`faithful` as the original,
 `strict-fixed` as the engine today); (c) the engine's learning kept, a deliberate deviation in
 the ledger. **Recommended (a)** if the run confirms it, as MCL-Q218. Blocks T5d2b2's scope only.
+**Answered (a) by the user (2026-12-14), if T5d2b1's run confirms the reading**: then moved to
+the answered list, built in T5d2b2.
 
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 

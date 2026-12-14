@@ -70,7 +70,11 @@ added to the engine's view (the adventure and server lanes'). Each window replac
           lane's `h3-adventure` `state/portal.rs` and the town lane's TWN-TPT-002, their inboxes
           told): the caster is no obstacle to its own town (the original lifts it before the
           test), so a caster in its own nearest town lands there (300 points and the cost
-          spent), recorded with T5d2b1's landing (`seq-cast-portal-in-town`, design §6.24).
+          spent), recorded with T5d2b1's landing (`seq-cast-portal-in-town`, design §6.24). With it,
+          when T5d2b1's evidence run confirms the reading, MCL-Q219 (a) (the user's, 2026-12-14):
+          the traveller learns no guild spells at Town Portal's arrival, as the original
+          (`cross-lane` into the town lane's `h3-game` `town::travel::portal_arrival` and
+          TWN-TPT-003, its inbox told).
   - **T5e** the casts with a target recorded: Scuttle Boat's and Dimension Door's target
     dialogs and cursors (`faithful`'s), Cancel's GENRLTXT 732, the door's 71 and 339 (and its 126
     with no movement points left: T5d2a's box, `refused` to map it); Town
