@@ -379,7 +379,7 @@ sites by the main session: `pathfinder_run` 0x56B440, `pathfinder_reset` 0x4B153
 0x56AB40, `pathfinder_teleport_exits` 0x56A400, `pathfinder_gate_exit` 0x56A730,
 `pathfinder_entrance_guarded` 0x56A360, `pathfinder_target_weigh` 0x56AAD0 and
 `find_guarding_monster` 0x41A460 whole. Not read again: the Castle Gate 0x56A850 and Town Portal
-0x56B050 (§1.10's reading; the engine has neither: AI-STUB-22).
+0x56B050 (§1.10's reading; the engine has neither: AI-STUB-22; the gate built at E31 T6c2a, CPU-PLN-010 and CPU-WLK-013).
 
 **The runs.** Eight arguments: the hero, the start tile, a destination (none from the computer),
 the bound, a boat flag, the mode, the start points (also the day's points, +0x8) and a resume

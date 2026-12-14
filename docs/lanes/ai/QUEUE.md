@@ -38,6 +38,16 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
 
 ## Inbox
 
+- 2026-12-14 (the ai lane, E31 T6c2a; **a gap to read and fix, small**): the visit's exchange
+  (CPU-TWN-026) and a meeting's (CPU-ART-014) offer (`equip::Arranger::offer`, CPU-ART-013)
+  moves the receiver's own artifact "to the end of the backpack first" with no backpack test, so a
+  war machine offered onto a machine position displaces the receiver's war machine to the backpack,
+  which the engine refuses (HER-ART-005; `CannotPlace(Backpack(0))`): the errand is dropped
+  (AI-STUB-28's census). Seen once in T6c2a's sweep (Caught in the Middle, `faithful`, Impossible,
+  day 24: 11 drops; `E31-log.md` T6c2a). Read `ai_artifact_offer` 0x433E20's displacement
+  (`hero_give_backpack_artifact` 0x4E2F90 refuses a war machine: what the original does then) and
+  port it; the shed has the test (`carried`).
+
 - 2026-12-11 (the town lane, E09 T90b, `town/e09-t90`, `cross-lane` with the user's consent,
   ai included; **changed in your files, for your review; an entry yours to decide**): `h3_game::legal_commands` lists `TownCommand::Switch {
   town }` (TWN-GLD-005: the town screen's switch, the visitor and the garrison hero learning the

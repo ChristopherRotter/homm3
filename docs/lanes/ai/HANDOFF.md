@@ -60,7 +60,9 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   (CPU-PLN-010: one table a search, the threat fold's built gates) and the walk's purchases and
   jump (CPU-WLK-013, TWN-CGT-002); `POLICY_VERSION` 28; AI-STUB-22 narrowed to Town Portal.
   `computer-turns-towns-36` +0.37 % against `master` (the same games: the threat searches' team
-  test now live), `reach-xl-144` +0.002 %. In progress: the sweep, the verify, the pull request.
+  test now live), `reach-xl-144` +0.002 %. Sweep (640 games): no problem; 11 errands dropped in
+  one game, a gap of the exchange's offer with war machines (the lane's inbox). Scoped verify: all
+  pass but another lane's 4 coverage regions.
 
 ### 2026-12-11 — E31 T6c1: the search's Castle Gate and Town Portal
 

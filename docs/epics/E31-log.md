@@ -3298,3 +3298,24 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   over `Search<NoAsks>::run`, whose `None` let the compiler drop the team test before the ask),
   `Gates::of`'s table (12 M) and its allocations; `reach-xl-144` 371 219 172 against 371 212 227
   (+0.002 %). Not re-baselined.
+- **The gate in play** (a throwaway count of `TownCommand::CastleGate`, not committed): 47 shipped
+  maps, one game each at Impossible under `faithful` to day 28: two jumps, both on Caught in the
+  Middle; the other maps' games gave none (the gate is rarely built by day 28).
+- **The sweep** (`h3 ai sweep original-data/install/Maps --days 28 --difficulties 1,4 --threads 2
+  --hang-s 300`, release, both profiles): 640 games played to day 28; no refusal, stall, turn past
+  its bound, battle past its bound or ended by the simulation, defaulted level-up or decision;
+  **11 errands dropped**, all in one game (Caught in the Middle, `faithful`, Impossible; `master`'s
+  game on that map drops none: the gate changed it). The dropped step, read with a throwaway
+  diagnostic: at day 24 the town visit's exchange (CPU-TWN-026, stage `Given`) offers the
+  visitor's war machine to the garrison hero, whose own Ballista at that position goes "to the end
+  of the backpack first" (`Arranger::offer`, CPU-ART-013, -014), which the engine refuses
+  (`CannotPlace(Backpack(0))`: HER-ART-005, the war machines between machine positions): the
+  offer's displacement lacks the backpack test that the shed has (`carried`). A gap of T4b's and
+  T6a's port that the new games reach, AI-STUB-28's class (the errand ends, counted); into the
+  lane's inbox (read `ai_artifact_offer` 0x433E20's displacement of a war machine). Its times ran
+  beside the scoped verify on the same two CPUs (83 328 turns, mean 129 ms, the worst 1 844 ms),
+  not the budget's measure (T6g's sweep is).
+- **Verify** (`--scope ai`, without the original data, the release sweep standing in for its
+  `h3-sim` check): every step passes but coverage, whose 4 regions are another lane's (`h3-game`'s
+  `setup.rs` 968, as at T6b and T6c1; CI's full run covers it); every new region covered;
+  `check-lane` passes (the lane's paths alone, no `cross-lane`); bench-check passes.
