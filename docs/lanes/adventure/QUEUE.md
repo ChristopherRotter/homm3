@@ -166,7 +166,8 @@ property over random Cover visits (§52); ADV-INF-003, TWN-COV-001's note; the t
   same seed fails identically on `master` d4e200b (T18a not in it). The same suspect (a jump the
   oracle does not know: Town Portal, E09 T78, or the town lane's later relocations). Reproduce:
   `cc 755f43bd8e4d90a587ed785044894c594feb109a70f66f4fedce9220a8ce6e25` in
-  `crates/h3-map/proptest-regressions/tests/play.txt` (45 s at `--profile fast-test`). **A third**
+  `crates/h3-map/proptest-regressions/tests/play.txt` (45 s at `--profile fast-test`); **no
+  longer fails on `master` dff60b7** (2026-12-14: the plans' draws moved; dropped). **A third**
   (CI on #1619, the same property): `[#180] at crates/h3-map/src/tests/play.rs:13029` (a hero's
   timed marks joined on a new day), RoE, side 15, two levels; fails identically on `master` d4e200b:
   `cc 642435f4d325af2a9bdb1bff915c30d083415243c719a749491cc095769a72b4`. **A fourth** (E12 T18b's
@@ -178,5 +179,9 @@ property over random Cover visits (§52); ADV-INF-003, TWN-COV-001's note; the t
   jumped from Pos { x: 3, y: 5, level: 0 }, no teleporter`, AB, side 9, two levels, no quest
   object; fails identically on `master` b6f3b34: `cc
   5084e40cf5be73632de758648d4ce1542add0c2e753ad4e37c4168f908046fe4` (58 s at `--profile
-  fast-test`). Not bisected (`master`'s own runs draw other seeds and pass); the random
-  games' recent changes are the town lane's.
+  fast-test`); **fixed** 2026-12-14 (`adventure/play-castle-gate`, found by CI on #1660 with the
+  seed `fb3e44d5…`, RoE, side 15, two levels): the jump is a human's `TownCommand::CastleGate`
+  (E09's Castle Gate), whose arrival is a `HeroTeleported` with no teleporter; `check_jumps` now
+  accepts a jump between two own towns' entrances (the computer's walk takes the gate too since
+  E31 T6c2a); both seeds committed. The first, third and fourth remain (not bisected; the random
+  games' recent changes are the town lane's).
