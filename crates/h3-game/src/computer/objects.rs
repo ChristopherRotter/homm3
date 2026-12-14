@@ -233,7 +233,12 @@ impl Class {
             | ObjectKind::Sanctuary
             // The Quest Guard's class (215) is past the switch's 4 to 113: worth 0 here, its
             // passage the search's (E12 T18a, CPU-PTH-005).
-            | ObjectKind::QuestGuard => Self::Other,
+            | ObjectKind::QuestGuard
+            // E12 T24a: the information objects' kinds, worth 0 until E12 T26 (E12's increment 3
+            // design note §41: the Eye's and the Hut's values; no map holds one before T27).
+            | ObjectKind::EyeOfTheMagi
+            | ObjectKind::HutOfTheMagi { .. }
+            | ObjectKind::CoverOfDarkness { .. } => Self::Other,
             ObjectKind::SeerHut => Self::SeerHut,
             // stub: AI-STUB-20
         }

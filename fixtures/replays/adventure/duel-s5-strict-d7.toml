@@ -179,13 +179,13 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0xd4add789fc8a95b9",
-    "0x32b493fdea9eadf2",
-    "0xe38083c1399811f8",
-    "0x136ac762bb73b01f",
-    "0x4801c509f398492b",
-    "0xfaee99a818d982e8",
-    "0x0afc32ce32207b4c",
+    "0x43530d2326630a36",
+    "0x50ae82ec80ce62ed",
+    "0xb2abfa657aba613b",
+    "0x39afdbf049c9177c",
+    "0x7cfb41dea1ab56c0",
+    "0x267434e7aa7e2e8b",
+    "0x280444a093548f72",
 ]
 
 [replay]
@@ -210,7 +210,7 @@ packs = [
 ]
 profile = "base:strict-fixed"
 ruleset_hash = "0x7b729c1a534c272b"
-adventure_ruleset_hash = "0x348bb4f3651f282d"
+adventure_ruleset_hash = "0x510d7f6f3f3e720c"
 town_ruleset_hash = "0xed238c762afb4af9"
 rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
@@ -227,7 +227,7 @@ import_version = 39
 
 [result]
 day = 8
-final_hash = "0x2dcef2000740a6a8"
+final_hash = "0xfb1b87b7120f8c8e"
 
 [[players]]
 colour = 0
