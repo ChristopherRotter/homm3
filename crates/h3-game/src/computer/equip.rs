@@ -290,7 +290,9 @@ impl Arranger<'_> {
     /// above `bar` wins, the first on ties; the walk stops after the first empty position that
     /// takes it. Its artifact goes to the giver's position when that gain counted (one move: the
     /// engine's swap, HER-ART-005), the giver's value then updated, else to the end of the
-    /// backpack first. `pair` is the exchange's other hero's copy (the Alliance's flag reads it).
+    /// backpack first; a position whose own artifact would go there and the backpack does not
+    /// carry (a war machine: the original loses it, survey §5.5 #89, fixed) is passed. `pair` is
+    /// the exchange's other hero's copy (the Alliance's flag reads it).
     // rule: CPU-ART-013, CPU-ART-014
     fn offer(
         &self,
@@ -314,6 +316,15 @@ impl Arranger<'_> {
                 .zip(gives)
                 .zip(pair.as_deref_mut())
                 .map(|((own, (slot, w)), giver)| self.worn_back(giver, (own, slot, w), hero));
+            // Survey §5.5 #89 (fixed, AI-Q81): an own artifact the backpack does not carry (a war
+            // machine) and the giver does not take back is lost in the original
+            // (`hero_give_backpack_artifact` 0x4E2F90 refuses it, 0x433FBC untested), which no
+            // command makes: the position does not take the offer.
+            let returned = back.is_some_and(|(_, risen)| risen);
+            if own.is_some_and(|own| !carried(core, own.artifact)) && !returned {
+                hero.details.worn[at.0] = own;
+                continue;
+            }
             hero.details.worn[at.0] = Some(item);
             let with = self.value(hero, pair.as_deref());
             hero.details.worn[at.0] = own;

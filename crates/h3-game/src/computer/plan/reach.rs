@@ -189,8 +189,9 @@ pub(in super::super) fn raise_at(state: &GameState, rules: &GameRuleset, pos: Po
 /// would bring a boat ([`summons`]) and no boat's entrance is beside the hero. Fly by Angel Wings
 /// (its level 3) or so (its level its mastery there, castable or not); Water Walk by the Boots of
 /// Levitation or so, alike; each level lowered to the hero's own of the day's spell when that is
-/// set and lower.
-// rule: CPU-PLN-007
+/// set and lower. Town Portal so (`pathfinder_town_portal`'s own test, 0x56B074..0x56B09F, at
+/// spell 9's mastery there), its answer the computer's ([`super::portal::answer`], CPU-PLN-011).
+// rule: CPU-PLN-007, CPU-PLN-011
 pub(super) fn jumps(state: &GameState, rules: &GameRuleset, hero: Fighter<'_>) -> SearchJumps {
     let core = rules.core();
     let details = hero.details;
@@ -210,11 +211,12 @@ pub(super) fn jumps(state: &GameState, rules: &GameRuleset, hero: Fighter<'_>) -
                 .is_ok_and(|cost| i32::from(cost) + MANA_MARGIN <= mana)
         })
     };
-    let [summon, fly, walk, door] = [
+    let [summon, fly, walk, door, portal] = [
         AdventureSpell::SummonBoat,
         AdventureSpell::Fly,
         AdventureSpell::WaterWalk,
         AdventureSpell::DimensionDoor,
+        AdventureSpell::TownPortal,
     ]
     .map(|effect| spell_of(rules, effect));
     let worn = h3_heroes::movement(details, core);
@@ -245,8 +247,9 @@ pub(super) fn jumps(state: &GameState, rules: &GameRuleset, hero: Fighter<'_>) -
         },
         fly_level: Some(level(worn.flying.is_some(), fly, own.fly)),
         water_walk_level: Some(level(worn.water_walking.is_some(), walk, own.water_walk)),
-        // stub: AI-STUB-22
-        portal: None,
+        portal: portal.filter(|_| castable(portal)).and_then(|spell| {
+            super::portal::answer(state, rules, hero.on_map, (spell, mastery(portal)))
+        }),
     }
 }
 
