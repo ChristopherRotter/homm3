@@ -1120,7 +1120,7 @@ fn town_rules_in(slips: bool) -> GameRuleset {
     ));
     let mut towns = crate::town::tests::town_pack(false);
     let record = &mut towns.towns[0];
-    record.creatures[0].upgrade = Some(key("t:gog"));
+    record.creatures[0].creatures.push(key("t:gog"));
     for (at, slot) in [(4, 7), (5, 8), (6, 9), (7, 30), (8, 31)] {
         record.buildings[at].slot = Some(slot);
     }
@@ -1135,10 +1135,7 @@ fn town_rules_in(slips: bool) -> GameRuleset {
         requires: vec![],
         cost: vec![],
         roles: BuildingRoles {
-            dwelling: Some(Dwelling {
-                level: 1,
-                upgraded: true,
-            }),
+            dwelling: Some(Dwelling { line: 1, step: 1 }),
             ..BuildingRoles::default()
         },
         war_machine: None,

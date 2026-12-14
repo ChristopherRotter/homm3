@@ -95,9 +95,11 @@
 //!                                  # land mines; ADR-0023 point 2)
 //! siege_obstacles = false          # optional: natural obstacles in a walled siege (TWN-SIE-005)
 //! silo = { wood = 1, ore = 1 }     # optional: the Resource Silo's resources a day, each >= 1
-//! creatures = [["pikeman", "halberdier"], ["archer", "marksman"]] # one to seven levels from
-//!                                  # 1: the faction's creature of the level, then optionally
-//!                                  # one of its upgrades
+//! creatures = [["pikeman", "halberdier"], ["archer", "marksman"]] # the creature lines from
+//!                                  # line 1 (E09 T91b; one to seven until T91d), each one to
+//!                                  # four creatures: the faction's creature, then each step an
+//!                                  # upgrade of the one before (two until T91d); the lines'
+//!                                  # levels (their first creatures') non-decreasing
 //! roe = false                      # optional (true): its creatures may be a week's on a
 //!                                  # Restoration of Erathia map (TWN-GRO-002; Conflux's false)
 //! names = ["Castellatus", "Cornerstone"] # optional (E09 T88): TWN-NAM-001, the names an
@@ -162,10 +164,10 @@
 //! | `silo = true` | one building: pays the record's `silo` (TWN-INC-002) | standing |
 //! | `grail = true` | one building: pays `grail_gold` | ever built |
 //! | `shipyard = true` | at most one building: the one that needs water (TWN-SET-011, E09 decision 46) | the setup (from E09 T18a) |
-//! | `horde = [level, upgraded]` | a level of the record, upgraded only with the level's upgrade; each once: its index's creature's `horde_growth` more a week (TWN-GRO-001) | ever built |
+//! | `horde = [line, step]` | a line of the record (from 1) and a step of the line (from 0; SoD's upgraded horde step 1); each once: its creature's `horde_growth` more a week (TWN-GRO-001) | ever built |
 //! | `portal = true` | at most one building: the Portal of Summoning (TWN-GRO-007) | standing |
-//! | `week_of = level` | at most one building, a level of the record: every week is the level's (TWN-GRO-002; the Inferno's Deity of Fire) | standing |
-//! | `dwelling = [level, upgraded]` | a level of the record, upgraded only with the level's upgrade; each once, `[1, false]` and `[2, false]` present | the standard set's setup (TWN-SET-003) |
+//! | `week_of = line` | at most one building, a line of the record: every week is the line's (TWN-GRO-002; the Inferno's Deity of Fire) | standing |
+//! | `dwelling = [line, step]` | a line of the record (from 1) and a step of the line (from 0; SoD's upgraded dwelling step 1); each once, `[1, 0]` and `[2, 0]` present | the standard set's setup (TWN-SET-003) |
 //! | `morale = n` | the siege's defender, -3 to 3 (the Brotherhood of the Sword replaces the Tavern) | standing |
 //! | `luck = n` | the siege's defender, -3 to 3 (the Fountain of Fortune); at most 8 buildings of a record change morale or luck (a siege names each, E09 T6b) | ever built |
 //! | `escape_tunnel = true` | the siege's defender may retreat | ever built |
@@ -203,10 +205,10 @@ use std::fmt;
 use h3_content::{ArtifactClass, ContentKey, KeyError, PackManifest, Ruleset};
 use h3_pack::PackError;
 use h3_towns::{
-    BuildingDef, BuildingRoles, CreatureLevelDef, DefenderBonus, Dwelling, GarrisonRow,
-    GarrisonWeekParams, Horde, Moat, PrimarySkill, Puzzle, PuzzleParams, PuzzlePiece, Reveal,
-    TownCompileError, TownDef, TownOverride, TownPack, TownParamsDef, TownPatch, TownRuleset,
-    VisitPrimary, WeekParams,
+    BuildingDef, BuildingRoles, CreatureLineDef, DefenderBonus, Dwelling, GarrisonRow,
+    GarrisonWeekParams, Horde, MAX_STEPS, Moat, PrimarySkill, Puzzle, PuzzleParams, PuzzlePiece,
+    Reveal, TownCompileError, TownDef, TownOverride, TownPack, TownParamsDef, TownPatch,
+    TownRuleset, VisitPrimary, WeekParams,
 };
 use serde::Deserialize;
 
@@ -237,9 +239,9 @@ pub enum TownPackError {
     Syntax(String),
     /// A key or id is malformed.
     Key(KeyError),
-    /// A level of a town record's `creatures` does not hold one or two creatures; the payload is
-    /// the record's faction as written.
-    CreatureLevel(String),
+    /// A line of a town record's `creatures` does not hold one to [`MAX_STEPS`] creatures; the
+    /// payload is the record's faction as written.
+    CreatureLine(String),
     /// A core pack does not parse, or the core packs do not compile.
     Core(PackError),
     /// The town packs do not compile into the town part.
@@ -251,9 +253,9 @@ impl fmt::Display for TownPackError {
         match self {
             Self::Syntax(e) => write!(f, "syntax: {e}"),
             Self::Key(e) => write!(f, "{e}"),
-            Self::CreatureLevel(faction) => write!(
+            Self::CreatureLine(faction) => write!(
                 f,
-                "town `{faction}`: a creature level holds the creature and at most one upgrade"
+                "town `{faction}`: a creature line holds one to {MAX_STEPS} creatures"
             ),
             Self::Core(e) => write!(f, "core packs: {e}"),
             Self::Compile(e) => write!(f, "{e}"),
@@ -468,11 +470,11 @@ struct BuildingDto {
     grail: bool,
     #[serde(default)]
     shipyard: bool,
-    horde: Option<(u8, bool)>,
+    horde: Option<(u8, u8)>,
     #[serde(default)]
     portal: bool,
     week_of: Option<u8>,
-    dwelling: Option<(u8, bool)>,
+    dwelling: Option<(u8, u8)>,
     #[serde(default)]
     morale: i8,
     #[serde(default)]
@@ -641,12 +643,10 @@ fn building(pack: &str, b: BuildingDto) -> Result<BuildingDef, KeyError> {
             silo: b.silo,
             grail: b.grail,
             shipyard: b.shipyard,
-            horde: b.horde.map(|(level, upgraded)| Horde { level, upgraded }),
+            horde: b.horde.map(|(line, step)| Horde { line, step }),
             portal: b.portal,
             week_of: b.week_of,
-            dwelling: b
-                .dwelling
-                .map(|(level, upgraded)| Dwelling { level, upgraded }),
+            dwelling: b.dwelling.map(|(line, step)| Dwelling { line, step }),
             morale: b.morale,
             luck: b.luck,
             escape_tunnel: b.escape_tunnel,
@@ -692,16 +692,15 @@ fn town(pack: &str, t: TownDto) -> Result<TownDef, TownPackError> {
     let creatures = t
         .creatures
         .iter()
-        .map(|level| match level.as_slice() {
-            [base] => Ok(CreatureLevelDef {
-                base: reference(pack, base)?,
-                upgrade: None,
-            }),
-            [base, upgrade] => Ok(CreatureLevelDef {
-                base: reference(pack, base)?,
-                upgrade: Some(reference(pack, upgrade)?),
-            }),
-            _ => Err(TownPackError::CreatureLevel(t.faction.clone())),
+        .map(|line| {
+            if line.is_empty() || line.len() > MAX_STEPS {
+                return Err(TownPackError::CreatureLine(t.faction.clone()));
+            }
+            let creatures = line
+                .iter()
+                .map(|key| reference(pack, key))
+                .collect::<Result<_, _>>()?;
+            Ok(CreatureLineDef { creatures })
         })
         .collect::<Result<_, TownPackError>>()?;
     Ok(TownDef {
@@ -743,7 +742,7 @@ fn town(pack: &str, t: TownDto) -> Result<TownDef, TownPackError> {
 /// # Errors
 ///
 /// [`TownPackError::Syntax`] for text that does not fit the format, [`TownPackError::Key`] for
-/// a malformed key, [`TownPackError::CreatureLevel`] for a level of other than one or two
+/// a malformed key, [`TownPackError::CreatureLine`] for a line of other than one to four
 /// creatures.
 pub fn parse_towns(manifest: &PackManifest, text: &str) -> Result<TownPack, TownPackError> {
     let file: TownsFile = toml::from_str(text).map_err(|e| TownPackError::Syntax(e.to_string()))?;

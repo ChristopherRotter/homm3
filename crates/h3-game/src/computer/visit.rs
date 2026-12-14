@@ -1168,7 +1168,7 @@ fn dwelling(ctx: &Ctx<'_>, (hero, town): (HeroId, TownId), record: &Town) -> Opt
     let valued = DWELLINGS.enumerate().filter_map(|(level, original)| {
         let (part, building) =
             parts.and_then(|p| p.building_by_original_id(original).map(|b| (p, b)))?;
-        let creature = part.creatures.get(level).map(|c| c.base);
+        let creature = part.creatures.get(level).map(|c| c.base());
         let info = creature.and_then(|c| rules.core().creature(c).map(|i| (c, i.growth)));
         let cost = part.building(building).map_or(Vec::new(), |b| {
             cost_of((rules.core(), rules.towns()), record.faction(), b)

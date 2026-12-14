@@ -163,7 +163,7 @@ fn a_town_without_a_record_or_a_creature_the_core_lacks_grows_nothing() {
     assert_eq!(growth(&wild, &part, &core, 0, &inputs), 0);
     let keep = town(&[DWELLING_1]);
     assert_eq!(growth(&keep, &part, &core, 14, &inputs), 0);
-    let unknown = part_with_keep(|k| k.creatures[0].base = creature(99));
+    let unknown = part_with_keep(|k| k.creatures[0].steps[0] = creature(99));
     assert_eq!(growth(&keep, &unknown, &core, 0, &inputs), 0);
 }
 
@@ -198,7 +198,7 @@ fn a_built_dwelling_gives_its_first_creatures() {
     // A creature the core lacks gives none.
     let (core, unknown) = (
         core(),
-        part_with_keep(|k| k.creatures[0].base = creature(99)),
+        part_with_keep(|k| k.creatures[0].steps[0] = creature(99)),
     );
     let record = unknown.town(KEEP).unwrap();
     let none = first_creatures(

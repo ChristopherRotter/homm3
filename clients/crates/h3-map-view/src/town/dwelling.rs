@@ -166,7 +166,7 @@ impl TownCreatures {
                 let handle = record
                     .creatures
                     .get(level)
-                    .and_then(|at| if upgraded { at.upgrade } else { Some(at.base) });
+                    .and_then(|at| at.step(u8::from(upgraded)));
                 creatures.push(handle.and_then(creature));
             }
         }
@@ -175,7 +175,7 @@ impl TownCreatures {
             .iter()
             .filter_map(|b| {
                 let horde = b.roles.horde?;
-                let index = horde.level.saturating_sub(1) + if horde.upgraded { LEVELS } else { 0 };
+                let index = horde.line.saturating_sub(1) + if horde.step != 0 { LEVELS } else { 0 };
                 b.original_id.map(|id| (id, index))
             })
             .collect();

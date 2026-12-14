@@ -253,7 +253,7 @@ fn take_command(offered: &mut Offered<'_>, town: TownId) -> Option<TownCommand> 
         let target = offered
             .record
             .and_then(|record| record.creatures.get(at))
-            .and_then(|level| level.upgrade)
+            .and_then(|line| line.step(1))
             .unwrap_or(CreatureTypeId::from_raw(0));
         return Some(TownCommand::Upgrade {
             town,
