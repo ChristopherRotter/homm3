@@ -1178,7 +1178,9 @@ VM restarted once before it (the setup's baseline lost: CI's on `master` stands 
   level-up dialog are kept as another dialog's `over` lines; the hero screen's by
   `hero_over_items` (`test_h3map`'s `HeroScreenOverTheTown`): its first second run differed in its
   texts' frames (the town's DEF ids read a text's pointer) and in the hero's experience (the
-  start's draw: `seed = 1` added), then recorded twice again.
+  start's draw: `seed = 1` added), then recorded twice again; a label's newlines written as
+  spaces in the `over-item` lines (the level-up dialog's captions broke `dungeon-levels`' lines:
+  `KeptTexts`), its kept timeline joined and recorded again, `ok`.
 - **Found:** the town screen whole again at the hero screen's close, its status line the hover's
   at the click's point; the overdue frame step at each close; the Upgrade's question at
   (240, 108); the level-up dialog at the Academy box's release.
