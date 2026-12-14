@@ -476,6 +476,26 @@ pub enum ObjectKind {
     /// ([`Effect::Quest`], ADV-QST-004): its completion takes it off the map for everyone, its
     /// passage (ADV-QST-007).
     QuestGuard,
+    /// An Eye of the Magi (ADV-INF-012; E12 T24a, E12's increment 3 design note §36; the
+    /// original's class 27): entered, not visited from above, owned by nobody, no parameter. Its
+    /// own kind and not a message's, because rules read it beyond its visit: the Hut of the Magi's
+    /// targets (§38) and the computer's value (§41). Its visit comes with E12 T24b (ADV-INF-001).
+    EyeOfTheMagi,
+    /// A Hut of the Magi (ADV-INF-012; E12 T24a, §36; the original's class 37): entered, not
+    /// visited from above, owned by nobody. Its visit (E12 T24b, ADV-INF-002) reveals the tiles
+    /// within `radius` of every Eye of the Magi for the visitor's team.
+    HutOfTheMagi {
+        /// The radius around each Eye, at least 1 (the original's 10, the argument at 0x4A933B).
+        radius: u8,
+    },
+    /// A Cover of Darkness (ADV-INF-012; E12 T24a, §36; the original's class 15): entered, not
+    /// visited from above, owned by nobody. Its visit (E12 T25, ADV-INF-003) hides the tiles
+    /// within `radius` of it from every other team. Not the town part's Necropolis `cover`
+    /// (TWN-HBL-001): its own data.
+    CoverOfDarkness {
+        /// The radius, at least 1 (the original's 20, the argument at 0x4A1570).
+        radius: u8,
+    },
 }
 
 /// How long a hero holds a timed mark (E08 T115a; increment 12's design note §12.4): the
@@ -779,11 +799,17 @@ impl ObjectKind {
             // E12 T14a (E12's increment 2 design note §18): the quests' kinds are typed; the Seer's
             // Hut's visit came with T15a (§21), the Quest Guard's with T15b.
             Self::SeerHut | Self::QuestGuard => Some(Effect::Quest),
+            // E12 T24a (E12's increment 3 design note §36): the information objects' kinds are
+            // typed; the Eye's and the Hut's visits come with T24b (§37, §38), the Cover's with
+            // T25 (§39). No map holds one before the import types them (T27, §51's hazard).
             Self::Ground { .. }
             | Self::Event
             | Self::SeaGround
             | Self::Hole
-            | Self::RandomDwelling => None,
+            | Self::RandomDwelling
+            | Self::EyeOfTheMagi
+            | Self::HutOfTheMagi { .. }
+            | Self::CoverOfDarkness { .. } => None,
         }
     }
 
@@ -1204,6 +1230,20 @@ pub enum ObjectKindDef {
     SeerHut,
     /// [`ObjectKind::QuestGuard`] (E12 T14a): its type visited from a neighbour and from above.
     QuestGuard,
+    /// [`ObjectKind::EyeOfTheMagi`] (E12 T24a): its type entered and not visited from above.
+    EyeOfTheMagi,
+    /// [`ObjectKind::HutOfTheMagi`] (E12 T24a): its type entered and not visited from above; a
+    /// radius of at least 1.
+    HutOfTheMagi {
+        /// The radius around each Eye.
+        radius: u8,
+    },
+    /// [`ObjectKind::CoverOfDarkness`] (E12 T24a): its type entered and not visited from above;
+    /// a radius of at least 1.
+    CoverOfDarkness {
+        /// The radius.
+        radius: u8,
+    },
 }
 
 /// An object type as a pack defines it.
@@ -1470,6 +1510,21 @@ pub(super) fn compile_object_types(
         {
             return Err(invalid(
                 "a quest guard is not visited from a neighbour and from above",
+            ));
+        }
+        // An Eye of the Magi, a Hut of the Magi and a Cover of Darkness are entered and not
+        // visited from above (classes 27, 37 and 15 are on neither `object_classes_not_entered`
+        // 0x63AA58 nor `object_classes_from_above` 0x63AB00; E12's increment 3 design note §36).
+        // rule: ADV-INF-012
+        if matches!(
+            kind,
+            ObjectKind::EyeOfTheMagi
+                | ObjectKind::HutOfTheMagi { .. }
+                | ObjectKind::CoverOfDarkness { .. }
+        ) && (def.visit != Visit::Enter || def.from_above)
+        {
+            return Err(invalid(
+                "an information object is not entered or is visited from above",
             ));
         }
         tables.types.push(ObjectType {
@@ -1812,11 +1867,7 @@ fn compile_kind(
             }
         }
         ObjectKindDef::RevealArea { radius } => {
-            if *radius == 0 {
-                Err("radius is 0")
-            } else {
-                Ok(ObjectKind::RevealArea { radius: *radius })
-            }
+            radius_of(*radius).map(|radius| ObjectKind::RevealArea { radius })
         }
         ObjectKindDef::KeyTent { key } => check_key(*key).map(|key| ObjectKind::KeyTent { key }),
         ObjectKindDef::KeyGuard { key } => check_key(*key).map(|key| ObjectKind::KeyGuard { key }),
@@ -2106,6 +2157,14 @@ fn compile_kind(
         ObjectKindDef::Sanctuary => Ok(ObjectKind::Sanctuary),
         ObjectKindDef::SeerHut => Ok(ObjectKind::SeerHut),
         ObjectKindDef::QuestGuard => Ok(ObjectKind::QuestGuard),
+        // rule: ADV-INF-012
+        ObjectKindDef::EyeOfTheMagi => Ok(ObjectKind::EyeOfTheMagi),
+        ObjectKindDef::HutOfTheMagi { radius } => {
+            radius_of(*radius).map(|radius| ObjectKind::HutOfTheMagi { radius })
+        }
+        ObjectKindDef::CoverOfDarkness { radius } => {
+            radius_of(*radius).map(|radius| ObjectKind::CoverOfDarkness { radius })
+        }
         ObjectKindDef::WarMachineFactory(def) => {
             compile_factory(scope, def)?.map(ObjectKind::WarMachineFactory)
         }
@@ -2195,6 +2254,15 @@ fn check_amount([low, high]: [u32; 2], multiplier: NonZeroU32) -> Result<(), &'s
     }
 }
 
+/// A radius of at least 1 (an observatory's, a Hut of the Magi's, a Cover of Darkness's).
+fn radius_of(radius: u8) -> Result<u8, &'static str> {
+    if radius == 0 {
+        Err("radius is 0")
+    } else {
+        Ok(radius)
+    }
+}
+
 fn check_key(key: u8) -> Result<u8, &'static str> {
     if key < KEY_COLOURS {
         Ok(key)
@@ -2216,7 +2284,9 @@ impl CanonicalHash for ObjectType {
     /// bonus, 39 Fountain of Fortune, 40 Magic Well, 41 Magic Spring, 42 Stables, 43 Sirens; since
     /// part v21 44 creature bank; since part v22 45 Tavern, 46 Den of Thieves; since part v23 47
     /// market, 48 Altar of Sacrifice, 49 Hill Fort, 50 War Machine Factory; since part v25 51
-    /// Prison, 52 empty) and parameters (a pickup's own tag, 0 resource, 1 one of, 2
+    /// Prison, 52 empty; since part v29 53 Obelisk; since part v30 54 Sanctuary; since part v32
+    /// 55 Seer's Hut, 56 Quest Guard; since part v34 57 Eye of the Magi, 58 Hut of the Magi, 59
+    /// Cover of Darkness) and parameters (a pickup's own tag, 0 resource, 1 one of, 2
     /// paired, then its fields in order; a monster's levels as 0 for none, else 1, low, high; a
     /// ground's battlefield key, since part v10 whether it takes the native price away; an
     /// artifact's classes as 0 for none, else 1 and the classes; a Witch Hut's two skill lists; a
@@ -2230,7 +2300,8 @@ impl CanonicalHash for ObjectType {
     /// seven days' morale and luck, its points and drain; a Fountain of Fortune's mark and values
     /// as length and each; a Stables' points and creatures; a Sirens' mark and keep as numerator
     /// and denominator; a creature bank's as [`Bank`]'s hash says; a market's, an Altar's and a
-    /// factory's as their hashes say; a Hill Fort's seven percents; the others' fields in order).
+    /// factory's as their hashes say; a Hill Fort's seven percents; a Hut of the Magi's and a
+    /// Cover of Darkness's radius; the others' fields in order).
     fn hash_into(&self, h: &mut StateHasher) {
         self.key.as_str().hash_into(h);
         self.name.as_str().hash_into(h);
@@ -2518,6 +2589,15 @@ impl CanonicalHash for ObjectType {
             ObjectKind::Sanctuary => h.write_u8(54),
             ObjectKind::SeerHut => h.write_u8(55),
             ObjectKind::QuestGuard => h.write_u8(56),
+            ObjectKind::EyeOfTheMagi => h.write_u8(57),
+            ObjectKind::HutOfTheMagi { radius } => {
+                h.write_u8(58);
+                h.write_u8(*radius);
+            }
+            ObjectKind::CoverOfDarkness { radius } => {
+                h.write_u8(59);
+                h.write_u8(*radius);
+            }
         }
     }
 }

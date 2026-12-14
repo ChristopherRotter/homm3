@@ -398,7 +398,8 @@ fn the_base_pack_types_the_objects_of_increment_2() {
     // creature banks; E09 T39a: the map's Tavern and the Den of Thieves; E08 T132a2: increment
     // 14's five (the Trading Post, the Black Market, the Altar, the Hill Fort, the factory); E08
     // T141a: the Prison and the Market of Time; E09 T77b: the Obelisk; E12 T7: the Sign; E12 T8a:
-    // the Sanctuary; E12 T14a: the Seer's Hut and the Quest Guard.
+    // the Sanctuary; E12 T14a: the Seer's Hut and the Quest Guard; E12 T24a: the Eye of the
+    // Magi, the Hut of the Magi and the Cover of Darkness.
     assert_eq!(
         part.object_types().len(),
         7 + 1
@@ -424,6 +425,7 @@ fn the_base_pack_types_the_objects_of_increment_2() {
             + 1
             + 1
             + 2
+            + 3
     );
     // E09 T8a1: one type for the classes 77 and 98, ownable and entered, not from above; E09
     // T18a: the original's two boat offsets (town_buildings_setup 0x5C08C0).
@@ -3013,9 +3015,9 @@ fn the_base_pack_types_the_obelisk_with_its_cap() {
     };
     let (_, base) = compile(&ORIGINAL_PACKS[..1], PROFILE).unwrap();
     let (_, sod) = compile(&ORIGINAL_PACKS, PROFILE).unwrap();
-    // The Sign (E12 T7), the Sanctuary (E12 T8a), the Seer's Hut and the Quest Guard (E12 T14a)
-    // after it.
-    let at = base.object_types().len() - 5;
+    // The Sign (E12 T7), the Sanctuary (E12 T8a), the Seer's Hut and the Quest Guard (E12 T14a),
+    // the three information objects (E12 T24a) after it.
+    let at = base.object_types().len() - 8;
     let expected = vec![(at, "base:obelisk".to_owned(), Visit::Enter, false, false)];
     assert_eq!(obelisks(&base), expected);
     assert_eq!(obelisks(&sod), expected);
@@ -3075,9 +3077,10 @@ fn the_base_pack_types_the_sign_as_a_message_that_stays() {
     ];
     assert_eq!(messages(&base), expected);
     assert_eq!(messages(&sod), expected);
-    // The Sanctuary (E12 T8a), the Seer's Hut and the Quest Guard (E12 T14a) after it.
+    // The Sanctuary (E12 T8a), the Seer's Hut and the Quest Guard (E12 T14a), the three
+    // information objects (E12 T24a) after it.
     let types = base.object_types();
-    let sign = types.get(types.len() - 4).map(|t| t.key.as_str());
+    let sign = types.get(types.len() - 7).map(|t| t.key.as_str());
     assert_eq!(sign, Some("base:sign"));
 }
 
@@ -3086,7 +3089,7 @@ fn the_base_pack_types_the_sign_as_a_message_that_stays() {
 fn the_base_pack_types_the_sanctuary() {
     // E12 T8a (E12's increment 1 design note §2): base's Sanctuary, of its own kind, entered,
     // neither from above nor marked, after the Sign (the others keep their handles; the quests'
-    // two after it, E12 T14a); ab and sod add none. Its key alone parses; with another kind's it
+    // two after it, E12 T14a, then the information objects' three, E12 T24a); ab and sod add none. Its key alone parses; with another kind's it
     // is refused.
     let sanctuaries = |part: &AdventureRuleset| {
         part.object_types()
@@ -3106,7 +3109,7 @@ fn the_base_pack_types_the_sanctuary() {
     };
     let (_, base) = compile(&ORIGINAL_PACKS[..1], PROFILE).unwrap();
     let (_, sod) = compile(&ORIGINAL_PACKS, PROFILE).unwrap();
-    let at = base.object_types().len() - 3;
+    let at = base.object_types().len() - 6;
     let expected = vec![(at, "base:sanctuary".to_owned(), Visit::Enter, false, false)];
     assert_eq!(sanctuaries(&base), expected);
     assert_eq!(sanctuaries(&sod), expected);
@@ -3126,8 +3129,9 @@ fn the_base_pack_types_the_sanctuary() {
 fn the_base_pack_types_the_seer_s_hut_and_the_quest_guard() {
     // E12 T14a (E12's increment 2 design note §18): base's Seer's Hut, entered and not from
     // above, and Quest Guard, visited from a neighbour and from above, each of its own kind and
-    // neither marked, the last two of base's types (the others keep their handles); ab and sod add
-    // none. Each key alone parses; with a parameter it is refused.
+    // neither marked, after the Sanctuary (the others keep their handles; the information
+    // objects' three after them, E12 T24a); ab and sod add none. Each key alone parses; with a
+    // parameter it is refused.
     let quests = |part: &AdventureRuleset| {
         part.object_types()
             .iter()
@@ -3147,7 +3151,7 @@ fn the_base_pack_types_the_seer_s_hut_and_the_quest_guard() {
     };
     let (_, base) = compile(&ORIGINAL_PACKS[..1], PROFILE).unwrap();
     let (_, sod) = compile(&ORIGINAL_PACKS, PROFILE).unwrap();
-    let at = base.object_types().len() - 2;
+    let at = base.object_types().len() - 5;
     let expected = vec![
         (
             at,
@@ -3180,6 +3184,91 @@ fn the_base_pack_types_the_seer_s_hut_and_the_quest_guard() {
             parse(&format!("{text}\nlevel = 1")),
             Err(AdventurePackError::Syntax(_))
         ));
+    }
+}
+
+// covers: ADV-INF-012
+#[test]
+fn the_base_pack_types_the_information_objects() {
+    // E12 T24a (E12's increment 3 design note §36): base's Eye of the Magi, Hut of the Magi
+    // (radius 10) and Cover of Darkness (radius 20), each of its own kind, entered, neither from
+    // above nor marked, the last three of base's types (the others keep their handles); ab and sod
+    // add none. Each key parses with its parameters; with another it is refused.
+    let information = |part: &AdventureRuleset| {
+        part.object_types()
+            .iter()
+            .enumerate()
+            .filter(|(_, t)| {
+                matches!(
+                    t.kind,
+                    ObjectKind::EyeOfTheMagi
+                        | ObjectKind::HutOfTheMagi { .. }
+                        | ObjectKind::CoverOfDarkness { .. }
+                )
+            })
+            .map(|(at, t)| {
+                (
+                    at,
+                    t.key.as_str().to_owned(),
+                    t.kind.clone(),
+                    t.visit,
+                    t.from_above,
+                    t.kind_mark,
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    let (_, base) = compile(&ORIGINAL_PACKS[..1], PROFILE).unwrap();
+    let (_, sod) = compile(&ORIGINAL_PACKS, PROFILE).unwrap();
+    let at = base.object_types().len() - 3;
+    let expected: Vec<_> = [
+        ("base:eye_of_the_magi", ObjectKind::EyeOfTheMagi),
+        (
+            "base:hut_of_the_magi",
+            ObjectKind::HutOfTheMagi { radius: 10 },
+        ),
+        (
+            "base:cover_of_darkness",
+            ObjectKind::CoverOfDarkness { radius: 20 },
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    .map(|(i, (key, kind))| (at + i, key.to_owned(), kind, Visit::Enter, false, false))
+    .collect();
+    assert_eq!(information(&base), expected);
+    assert_eq!(information(&sod), expected);
+    for (key, kind) in [
+        ("eye_of_the_magi = {}", ObjectKindDef::EyeOfTheMagi),
+        (
+            "hut_of_the_magi = { radius = 3 }",
+            ObjectKindDef::HutOfTheMagi { radius: 3 },
+        ),
+        (
+            "cover_of_darkness = { radius = 4 }",
+            ObjectKindDef::CoverOfDarkness { radius: 4 },
+        ),
+    ] {
+        let text = format!(
+            "[[object_type]]\nid = \"i\"\nname = \"I\"\nvisit = \"enter\"\nfrom_above = false\n{key}"
+        );
+        assert_eq!(parse(&text).unwrap().object_types.remove(0).kind, kind);
+        assert!(matches!(
+            parse(&format!("{text}\nlevel = 1")),
+            Err(AdventurePackError::Syntax(_))
+        ));
+    }
+    for key in [
+        "hut_of_the_magi = {}",
+        "cover_of_darkness = { radius = 1, level = 1 }",
+    ] {
+        let text = format!(
+            "[[object_type]]\nid = \"i\"\nname = \"I\"\nvisit = \"enter\"\nfrom_above = false\n{key}"
+        );
+        assert!(
+            matches!(parse(&text), Err(AdventurePackError::Syntax(_))),
+            "{key}"
+        );
     }
 }
 

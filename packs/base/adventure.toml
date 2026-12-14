@@ -2441,6 +2441,36 @@ visit = "neighbour"
 from_above = true
 quest_guard = {}
 
+# ADV-INF-012 (E12 T24a; E12's increment 3 design note section 36, survey E12-objects.md section
+# 2): the Eye of the Magi (class 27), the Hut of the Magi (class 37) and the Cover of Darkness
+# (class 15), each entered and not visitable from above (on neither object_classes_not_entered
+# 0x63AA58 nor object_classes_from_above 0x63AB00), owned by nobody. The Hut reveals the tiles
+# within its radius of every Eye for the visitor's team (reveal_disk's argument 10 at 0x4A933B);
+# the Cover hides those within its radius from every other team (hide_disk's argument 20 at
+# 0x4A1570; not the Necropolis building's radius, the town part's). The Eye's and the Hut's visits
+# come with E12 T24b, the Cover's with T25, the import's classes with T27. After the Quest Guard,
+# so that the others keep their handles.
+[[object_type]]
+id = "eye_of_the_magi"
+name = "Eye of the Magi"
+visit = "enter"
+from_above = false
+eye_of_the_magi = {}
+
+[[object_type]]
+id = "hut_of_the_magi"
+name = "Hut of the Magi"
+visit = "enter"
+from_above = false
+hut_of_the_magi = { radius = 10 }
+
+[[object_type]]
+id = "cover_of_darkness"
+name = "Cover of Darkness"
+visit = "enter"
+from_above = false
+cover_of_darkness = { radius = 20 }
+
 # ADV-DWL-005 (E08 T93a, increment 10's design note section 2): what a random dwelling of level n
 # of the faction becomes. The original derives it (random_dwellings_resolve 0x502B60 steps 3 and
 # 4; survey E08-dwellings.md section 3.2): town_creatures 0x6747B4[faction x 14 + level], the
