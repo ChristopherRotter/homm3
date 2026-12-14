@@ -8,6 +8,19 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-14 (the map client lane, E24 M8 T5b2c4a, `map-client/e24-m8-t5b2c4a`, `cross-lane` with
+  the user's consent; **changed in your crates, for your review; nothing to build**): protocol
+  **v140**, the chat (MCL-Q102 (a); design `docs/epics/E24-design-m8.md` §8.29):
+  `ClientMessage::Say { to, text }` (a seat's line to everyone, or a whisper to one player),
+  sent on by `session::game::chat` (`GameSession::say`) as `ServerMessage::Said { from, whisper,
+  text }` to the connections holding the addressed other seats, unnumbered, unrecorded, never
+  journaled; `Refusal::BadLine` for a text that is no line (`wire::is_line`: 1 to
+  `wire::LINE_CHARS`, 126, characters, no control character) or a `to` that is not another player;
+  `GameRejected { NotSeated }` numbered 0 from a connection without a seat, the battle session's
+  and `net.rs`' `unbound` too. No bound of the chat's own (the connection's rate); spectators get
+  no line (*provisional*). Tests: `tests/game_chat.rs`, `wire.rs`, `session.rs`. The security doc's
+  "Hosted games" names it (the session's `shared/` pull request).
+
 - 2026-12-14 (the adventure lane, E12 T23, `shared/e12-t23`, `cross-lane`, E12 decisions 16, 17;
   **in your paths; for your review, nothing to do**): two fix-optional quirk flags,
   `quirk.adventure.visions_popup_no_easy_raise` (`VISIONS_POPUP_NO_EASY_RAISE`, `QuirkFlag(90)`,

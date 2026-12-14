@@ -32,6 +32,10 @@
 //!   answers keep the server's number (the seat's record is the server's) while the battle seat is
 //!   handed its own ([`Host::seat_number`]).
 //!
+//! - **The chat** (E24 M8 T5b2c4a, design-m8 §8.29, protocol v140): a line said ([`Remote::say`],
+//!   to everyone or whispered to one player), the other players' lines kept as they come
+//!   ([`Remote::heard`]); unnumbered, so neither told the seat nor in its record.
+//!
 //! *Provisional* (T4a, T4b, agent decisions): the names; one wait ([`SILENCE`]) for every answer;
 //! Auto Combat refused (`MCL-STUB-31`, MCL-Q98, T6); the other players' seats with a colour of
 //! their index until a view tells it; the client's picks from the game's number and the seat
@@ -49,7 +53,7 @@ use h3_game::GameRuleset;
 use h3_map_view::hero::Held;
 use h3_protocol::upload;
 use h3_protocol::wire::game::{GameAnswer, GameCommand, GameManifest, GameQuery, GameReject};
-use h3_protocol::wire::{ClientMessage, OptionValue, Query, ServerMessage, Target};
+use h3_protocol::wire::{ClientMessage, OptionValue, Query, ServerMessage, Target, is_line};
 use h3_view::remote::{Client, Content, Note};
 
 use crate::held::Read;
@@ -109,6 +113,17 @@ pub struct Dial<'a> {
     pub pins: &'a Path,
 }
 
+/// Another player's chat line (E24 M8 T5b2c4a, the server's `Said`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Heard {
+    /// The player who said it.
+    pub from: PlayerId,
+    /// Whether it was whispered to this seat alone.
+    pub whisper: bool,
+    /// The line.
+    pub text: String,
+}
+
 /// The game's host as a seat of a server's game sees it: its connection (E24 M8 T4a).
 #[derive(Debug)]
 pub struct Remote {
@@ -136,6 +151,8 @@ pub struct Remote {
     sent: RefCell<VecDeque<(u32, GameQuery)>>,
     /// Their answers come and not taken yet ([`Host::answers`]).
     answered: RefCell<Vec<(GameQuery, Option<GameAnswer>)>>,
+    /// The other players' chat lines come and not taken yet ([`Remote::heard`]), oldest first.
+    heard: RefCell<Vec<Heard>>,
 }
 
 impl Remote {
@@ -165,6 +182,7 @@ impl Remote {
             battle: RefCell::new(Vec::new()),
             sent: RefCell::new(VecDeque::new()),
             answered: RefCell::new(Vec::new()),
+            heard: RefCell::new(Vec::new()),
         })
     }
 
@@ -229,6 +247,31 @@ impl Remote {
                 message => self.pending.borrow_mut().push_back(message),
             }
         }
+    }
+
+    /// A chat line `text` said to every other player, or whispered to `to` (E24 M8 T5b2c4a): sent
+    /// at once, answered by nothing (the server's refusal of it ends a later call).
+    ///
+    /// # Errors
+    /// `text` is no line (`h3_protocol::wire::is_line`), `to` this seat's own player; the
+    /// connection dropped.
+    pub fn say(&self, to: Option<PlayerId>, text: &str) -> Result<(), String> {
+        if !is_line(text) {
+            return Err(format!("not a chat line: {text:?}"));
+        }
+        if to == Some(self.player) {
+            return Err("a whisper to the seat's own player".to_owned());
+        }
+        let to = to.map(PlayerId::raw);
+        let text = text.to_owned();
+        self.link()?.send(ClientMessage::Say { to, text });
+        Ok(())
+    }
+
+    /// The other players' chat lines come since the last call (E24 M8 T5b2c4a), oldest first:
+    /// those read by the calls before it (a line comes as the seat's frames do, read by its calls).
+    pub fn heard(&self) -> Vec<Heard> {
+        self.heard.take()
     }
 
     /// The game's id on the server.
@@ -347,6 +390,15 @@ impl Remote {
             }
             ServerMessage::Goodbye { reason } => return Err(format!("goodbye: {reason:?}")),
             ServerMessage::Refused { reason } => return Err(format!("refused: {reason:?}")),
+            ServerMessage::Said {
+                from,
+                whisper,
+                text,
+            } => self.heard.borrow_mut().push(Heard {
+                from: PlayerId::new(from),
+                whisper,
+                text,
+            }),
             // A pong; a query's answer come late.
             _ => {}
         }
