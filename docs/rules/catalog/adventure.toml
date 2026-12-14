@@ -5333,6 +5333,39 @@ numeric  = "integer"
   note       = "Census (survey E12-objects.md section 2.3): 106 Huts on 44 shipped maps, 173 Eyes on 46; Titans Winter's two Huts have no Eye; 12 Eyes lie on a level with no Hut. Regression tests: crates/h3-adventure/src/state/tests/information.rs (both levels, a disk partly explored, the count, the ally's layer and the enemy's, a revisit's 0, no Eye, a computer's visit, the scan)."
 
 [[rule]]
+id       = "ADV-INF-003"
+title    = "The Cover of Darkness's visit: its disk hidden from every other team"
+context  = "adventure"
+status   = "implemented"
+summary  = "A Cover of Darkness (ADV-INF-012's kind `CoverOfDarkness { radius }`, the base pack's radius 20) is entered; every visit, a revisit too, by either player kind, with no mark, no owner and no limit of days (E12 T25; E12's increment 3 design note sections 39 and 40): the visitor's owner alone is told `MessageRead` with the Cover's type and anchor (the client shows ADVEVENT 31 by the type), and the outcome names the visited tile and the radius (`AdventureOutcome::cover`); the game then hides, inside the move (`settle_outcome`, a held visit after the guard's battle too): the tiles of that level within the radius (ADV-FOG-002's disk) leave the explored tiles of every team but the visitor's (`AdventureState::hide_visited`); then every player's heroes and owned objects re-reveal around themselves for its team (ADV-OWN-002: a hero by its radius, a town by its sight, 5 or a Lookout Tower's 20, `h3_game::town::cover::reveals`); each team that lost tiles is told `TilesHidden` with the count, to its players alone, in team order; the visitor's team loses nothing and is never told. One body with the Necropolis building's day (TWN-COV-001, `AdventureState::hide_around`; E12 decision 59). What a viewer no longer sees goes from its view as after the day's (`AdventureReveal::lost`, `GameReveal::lost_garrisons`: the server compares each viewer's grid after every command). The move ends at the visit as at every entered object's."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E12-objects.md section 2.4; E12's increment 3 design note section 39): visit_object 0x4A84F0's case 13 (class 15, 0x4A8CAC) calls visit_hide_area 0x4A14B0 (read whole): ADVEVENT 31 to a human (and the network message), hide_disk 0x49D3D0 at the visited tile with radius 20 and the current player (0x4A1570; every team but the given player's loses the disk on that level), then reveal_owned 0x4C7C50 (0x4A157B: every player's heroes, towns, mines, Lighthouses, dwellings, garrisons and Shipyards re-reveal for their teams); either player kind, no mark written"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "server/CGameHandler.cpp changeFogOfWar as the Cover's visit calls it: the disk hidden from the players not allied to the visitor, sparing what each player's own objects see (survey E12-objects.md section 2.4)"
+  url        = "https://github.com/vcmi/vcmi/tree/1.7.5"
+  retrieved  = "2026-12-06"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Cover of Darkness: shrouds the surrounding area for non-allied players, every visit"
+  url        = "https://heroes.thelazy.net/index.php/Cover_of_Darkness"
+  retrieved  = "2026-12-06"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E12 decision 59; E12's increment 3 design note sections 39, 40 and 52"
+  confidence = "high"
+  note       = "Census (survey E12-objects.md section 2.3): 105 Covers on 50 shipped maps, typed by the import from E12 T27. Regression tests: crates/h3-adventure/src/state/tests/information.rs (the step and the route, the message to the owner alone, the outcome's disk, a revisit, a computer's visit; hide_visited with three teams, a second visit, the ally told once; the property over random visits); crates/h3-game/src/tests/information.rs (a guarded Cover hides after its guard's battle, told to the losing team alone); crates/h3-game/src/town/tests/cover.rs (every town sees again by its sight, the reveal's lost hero, objects and map garrison)."
+
+[[rule]]
 id       = "ADV-INF-012"
 title    = "The information objects' kinds: the Eye of the Magi, the Hut of the Magi, the Cover of Darkness"
 context  = "adventure"

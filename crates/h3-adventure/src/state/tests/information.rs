@@ -2,7 +2,13 @@
 //! increment 3 design note §37, §38): the Eye is entered and read as the Sign (its message to its
 //! visitor's owner alone, every visit, nothing else); the Hut reveals the tiles within its radius of
 //! every Eye on the map, both levels, for the visitor's team at every visit, told once with the
-//! number of tiles the team had not explored (the test pack's `t:eye` and `t:hut`, radius 2).
+//! number of tiles the team had not explored (the test pack's `t:eye` and `t:hut`, radius 2). The
+//! Cover of Darkness (E12 T25; ADV-INF-003; §39): entered and read as the Sign, its disk named in
+//! the outcome for the game, whose hide ([`AdventureState::hide_visited`]) takes the disk from
+//! every team but the visitor's and lets every player's owned things re-reveal (`t:cover`, radius
+//! [`COVER_RADIUS`]); a property over random hides (§52).
+
+use proptest::prelude::*;
 
 use super::revisits::{revisit, revisitable};
 use super::rewards::{BLUE, HERO, RED, Rules};
@@ -20,6 +26,9 @@ const TAN: PlayerId = PlayerId::new(2);
 /// The Hut's radius in the test pack.
 const RADIUS: u8 = 2;
 
+/// The Cover's radius in the test pack.
+const COVER_RADIUS: u8 = 3;
+
 /// The Hut's entrance, beside red's hero's start (1, 1, 0).
 const HUT: Pos = Pos::new(2, 1, 0);
 
@@ -27,8 +36,8 @@ const HUT: Pos = Pos::new(2, 1, 0);
 /// one beside blue's hero.
 const EYES: [Pos; 3] = [Pos::new(6, 1, 0), Pos::new(10, 4, 1), Pos::new(15, 5, 0)];
 
-/// The movement rules for three players with a `t:eye` and a `t:hut` of [`RADIUS`] as the base
-/// pack's: entered, not from above.
+/// The movement rules for three players with a `t:eye`, a `t:hut` of [`RADIUS`] and a `t:cover` of
+/// [`COVER_RADIUS`] as the base pack's: entered, not from above.
 fn magi_rules() -> Rules {
     movement_rules_with(
         true,
@@ -38,6 +47,12 @@ fn magi_rules() -> Rules {
             for (k, kind) in [
                 ("t:eye", ObjectKindDef::EyeOfTheMagi),
                 ("t:hut", ObjectKindDef::HutOfTheMagi { radius: RADIUS }),
+                (
+                    "t:cover",
+                    ObjectKindDef::CoverOfDarkness {
+                        radius: COVER_RADIUS,
+                    },
+                ),
             ] {
                 part.object_types.push(ObjectTypeDef {
                     key: key(k),
@@ -79,24 +94,31 @@ fn placed(rules: &Rules, k: &str, at: Pos) -> ObjectSetup {
 /// hero 2 at (18, 6, 0), red's ally, and tan's hero 3 at (18, 1, 1), their enemy; the Hut on
 /// [`HUT`], then the Eyes on `eyes`, in that order.
 fn magi_world(rules: &Rules, eyes: &[Pos], human: bool) -> AdventureState {
+    let mut objects = vec![placed(rules, "t:hut", HUT)];
+    objects.extend(eyes.iter().map(|&at| placed(rules, "t:eye", at)));
+    let mut setup = three_players(STARTS, [0, 0, 1], objects);
+    setup.seats[0].human = human;
+    started(rules, &setup).unwrap()
+}
+
+/// The three heroes' starts of [`magi_world`]: red's, blue's, tan's.
+const STARTS: [Pos; 3] = [Pos::new(1, 1, 0), Pos::new(18, 6, 0), Pos::new(18, 1, 1)];
+
+/// A two-level 20 × 8 grass map of three players, red's hero 1, blue's hero 2 and tan's hero 3 on
+/// `starts`, each player in its team of `teams`, with `objects`.
+fn three_players(starts: [Pos; 3], teams: [u8; 3], objects: Vec<ObjectSetup>) -> AdventureSetup {
     let rows = ["gggggggggggggggggggg"; 16];
-    let mut setup = world(
-        &rows,
-        2,
-        vec![
-            hero_at(1, 0, Pos::new(1, 1, 0), &[PEASANT]),
-            hero_at(2, 1, Pos::new(18, 6, 0), &[PEASANT]),
-            hero_at(3, 2, Pos::new(18, 1, 1), &[PEASANT]),
-        ],
-    );
+    let heroes = (starts.iter().zip(1..))
+        .map(|(&at, id)| hero_at(id, u8::try_from(id - 1).unwrap(), at, &[PEASANT]))
+        .collect();
+    let mut setup = world(&rows, 2, heroes);
     setup.players = 3;
     setup.seats = seats(3);
-    setup.seats[1].team = 0;
-    setup.seats[2].team = 1;
-    setup.seats[0].human = human;
-    setup.map.objects.push(placed(rules, "t:hut", HUT));
-    (setup.map.objects).extend(eyes.iter().map(|&at| placed(rules, "t:eye", at)));
-    started(rules, &setup).unwrap()
+    for (seat, team) in setup.seats.iter_mut().zip(teams) {
+        seat.team = team;
+    }
+    setup.map.objects.extend(objects);
+    setup
 }
 
 /// `player`'s explored tiles.
@@ -282,5 +304,208 @@ fn an_eye_is_entered_and_read_at_every_visit_by_its_visitor_s_owner_alone() {
         assert_eq!(events, [read(&rules, eye)]);
         assert_eq!(state.hero(HERO).unwrap().movement, points);
         assert!(!state.is_removed(1));
+    }
+}
+
+/// The Cover beside red's hero's start (1, 1, 0), entered from beside.
+const COVER: Pos = Pos::new(0, 1, 0);
+
+/// What red is told of a read of the Cover at [`COVER`]: its message, to red alone.
+fn cover_read(rules: &Rules) -> AdventureEvent {
+    AdventureEvent {
+        kind: AdventureEventKind::MessageRead {
+            hero: HERO,
+            object_type: type_of(rules, "t:cover"),
+            anchor: COVER,
+        },
+        seen_by: Viewers::NONE.with(RED),
+    }
+}
+
+// covers: ADV-INF-003
+#[test]
+fn a_cover_is_entered_and_read_at_every_visit_and_names_its_disk_for_the_game() {
+    let rules = magi_rules();
+    let expected = AdventureOutcome {
+        cover: Some((COVER, COVER_RADIUS)),
+        ..AdventureOutcome::visited(HERO)
+    };
+    for human in [true, false] {
+        let objects = vec![placed(&rules, "t:cover", COVER)];
+        let mut setup = three_players(STARTS, [0, 0, 1], objects);
+        setup.seats[0].human = human;
+        let mut state = started(&rules, &setup).unwrap();
+        // No path goes on past it: the step onto its entrance visits it and ends the move.
+        assert!(step(&rules, &mut state, &[], &[COVER, Pos::new(0, 2, 0)]).is_err());
+        let tan = explored(&state, TAN);
+        let (outcome, events) = step(&rules, &mut state, &[], &[COVER]).unwrap();
+        // A computer's visit as a human's: the message to red alone, the disk for the game.
+        assert_eq!(outcome, expected, "human {human}");
+        assert_eq!(told(&events), vec![cover_read(&rules)]);
+        assert_eq!(state.hero(HERO).unwrap().pos, COVER);
+        // The adventure hides nothing itself: the game's `hide_visited` does, with every town's
+        // sight.
+        assert_eq!(explored(&state, TAN), tan);
+        assert!(!state.is_removed(0));
+        // No mark, no owner: a revisit reads it and names the disk again; it stays.
+        assert_eq!(revisitable(&state, &rules, RED), [HERO]);
+        let (outcome, events) = revisit(&mut state, &rules, (RED, HERO), &mut stream()).unwrap();
+        assert_eq!(outcome, expected);
+        assert_eq!(events, [cover_read(&rules)]);
+        assert_eq!(state.owner(0), None);
+        assert!(!state.is_removed(0));
+    }
+}
+
+/// `player`'s hide of the disk of [`COVER_RADIUS`] around `at` ([`AdventureState::hide_visited`],
+/// no town): the events.
+fn hide(
+    rules: &Rules,
+    state: &mut AdventureState,
+    player: PlayerId,
+    at: Pos,
+) -> Vec<AdventureEvent> {
+    let mut events = Vec::new();
+    let rules = (&rules.0, &rules.1);
+    state.hide_visited(rules, &[], (player, at, COVER_RADIUS), &[], &mut events);
+    events
+}
+
+/// Whether `pos` is within the disk of `radius` around `center` on its level (ADV-FOG-002's).
+fn in_disc(pos: Pos, center: Pos, radius: u8) -> bool {
+    let r = u32::from(radius);
+    let (dx, dy) = (
+        u32::from(pos.x.abs_diff(center.x)),
+        u32::from(pos.y.abs_diff(center.y)),
+    );
+    pos.level == center.level && dx * dx + dy * dy <= r * r + r
+}
+
+/// What `seen_by` is told of `count` tiles lost.
+fn hidden(count: u32, seen_by: Viewers) -> AdventureEvent {
+    AdventureEvent {
+        kind: AdventureEventKind::TilesHidden { count },
+        seen_by,
+    }
+}
+
+// covers: ADV-INF-003, ADV-OWN-002
+#[test]
+fn a_visited_cover_hides_from_every_other_team_and_the_owned_things_reveal_again() {
+    let rules = magi_rules();
+    // Red and blue one team, tan the other; every tile explored for both teams after the start's
+    // reveals around the three heroes (`fresh`: what comes back after a hide).
+    let fresh = magi_world(&rules, &[], true);
+    let mut state = fresh.clone();
+    state.explore_all();
+    let all = state.clone();
+    // Red's visit at (4, 5, 0): tan loses the disk on that level but what its own hero
+    // (18, 1, 1) reveals again, nothing underground; red's team loses nothing and is told nothing.
+    let at = Pos::new(4, 5, 0);
+    let events = hide(&rules, &mut state, RED, at);
+    let mut lost = 0;
+    for pos in tiles() {
+        let kept = !in_disc(pos, at, COVER_RADIUS) || fresh.is_explored(TAN, pos);
+        assert_eq!(state.is_explored(TAN, pos), kept, "{pos:?}");
+        lost += u32::from(!kept);
+    }
+    assert!(lost > 0);
+    assert_eq!(explored(&state, RED), explored(&all, RED));
+    assert_eq!(events, [hidden(lost, Viewers::NONE.with(TAN))]);
+    // A second visit hides again: the disk is gone already, nothing more lost, nothing told.
+    let once = state.clone();
+    assert!(hide(&rules, &mut state, BLUE, at).is_empty());
+    assert_eq!(state, once);
+    // Tan's visit with blue's hero (18, 6, 0) on the disk's edge: red's team loses the disk but
+    // around both its heroes (blue's own tile among them), told once to both its players; tan
+    // loses nothing.
+    let at = Pos::new(15, 6, 0);
+    let tan = explored(&state, TAN);
+    for pos in tiles() {
+        assert!(state.is_explored(RED, pos));
+    }
+    let events = hide(&rules, &mut state, TAN, at);
+    let mut lost = 0;
+    for pos in tiles() {
+        let kept = !in_disc(pos, at, COVER_RADIUS) || fresh.is_explored(RED, pos);
+        assert_eq!(state.is_explored(RED, pos), kept, "{pos:?}");
+        lost += u32::from(!kept);
+    }
+    assert!(lost > 0);
+    assert!(in_disc(STARTS[1], at, COVER_RADIUS) && state.is_explored(RED, STARTS[1]));
+    assert_eq!(explored(&state, TAN), tan);
+    assert_eq!(events, [hidden(lost, Viewers::NONE.with(RED).with(BLUE))]);
+    // What red saw and no longer sees (the server's reveal): nothing but tiles on this empty map;
+    // blue's hero stays seen, its own.
+    let reveal = state.reveal(&rules.0, &rules.1, RED, all.explored(RED).unwrap());
+    assert!(reveal.lost.is_empty());
+}
+
+/// The team layouts of the property: three teams, red with blue, blue with tan.
+const LAYOUTS: [[u8; 3]; 3] = [[0, 1, 2], [0, 0, 1], [0, 1, 1]];
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(64))]
+
+    /// Random Cover visits (E12 T25; E12's increment 3 design note §52): whatever the heroes'
+    /// places, the teams, the tiles each team explored and the disk, the visitor's team loses
+    /// nothing, every other team's layer is its old one less the disk plus its own re-reveals
+    /// (the start's reveals of the same heroes), and only a team that lost tiles is told, with
+    /// their number, in team order.
+    // covers: ADV-INF-003, ADV-OWN-002
+    #[test]
+    fn a_cover_s_visitor_loses_nothing_and_every_other_team_its_disk_but_its_re_reveals(
+        places in proptest::sample::subsequence((0..320_u16).collect::<Vec<_>>(), 3),
+        layout in 0..LAYOUTS.len(),
+        visitor in 0..3_u8,
+        (x, y, level) in (0..20_u16, 0..8_u16, 0..2_u8),
+        radius in 1..=6_u8,
+        known in prop::collection::vec(prop::collection::vec(any::<bool>(), 320), 3),
+    ) {
+        let rules = magi_rules();
+        let tile = |index: u16| Pos::new(index % 20, index / 20 % 8, u8::from(index >= 160));
+        let starts = [tile(places[0]), tile(places[1]), tile(places[2])];
+        let teams = LAYOUTS[layout];
+        let fresh = started(&rules, &three_players(starts, teams, vec![])).unwrap();
+        let mut state = fresh.clone();
+        for (player, known) in (0..3).zip(&known) {
+            let (grid, _) = state.explored_mut(PlayerId::new(player));
+            for (pos, &on) in tiles().zip(known) {
+                if on {
+                    grid.set(pos, true);
+                }
+            }
+        }
+        let before = state.clone();
+        let (visitor, at) = (PlayerId::new(visitor), Pos::new(x, y, level));
+        let mut events = Vec::new();
+        let parts = (&rules.0, &rules.1);
+        state.hide_visited(parts, &[], (visitor, at, radius), &[], &mut events);
+        let visitors = teams[usize::from(visitor.raw())];
+        let mut expected_events = Vec::new();
+        for team in 0..3_u8 {
+            let Some(player) = (0..3).find(|&p| teams[usize::from(p)] == team) else {
+                continue;
+            };
+            let player = PlayerId::new(player);
+            let mut lost = 0_u32;
+            for pos in tiles() {
+                let was = before.is_explored(player, pos);
+                let kept = was && (team == visitors || !in_disc(pos, at, radius));
+                let expected = kept || fresh.is_explored(player, pos);
+                prop_assert_eq!(state.is_explored(player, pos), expected, "{:?} {:?}", player, pos);
+                lost += u32::from(was && !expected);
+            }
+            if team == visitors {
+                prop_assert_eq!(lost, 0);
+            }
+            if lost > 0 {
+                let seen_by = (0..3)
+                    .filter(|&p| teams[usize::from(p)] == team)
+                    .fold(Viewers::NONE, |seen, p| seen.with(PlayerId::new(p)));
+                expected_events.push(hidden(lost, seen_by));
+            }
+        }
+        prop_assert_eq!(events, expected_events);
     }
 }
