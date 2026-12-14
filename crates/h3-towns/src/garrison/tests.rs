@@ -364,7 +364,7 @@ fn a_town_without_its_rules_or_a_creature_grows_nothing() {
     }
     assert!(outcomes.contains(&true) && outcomes.contains(&false));
     // A level whose creature grows none (handle 5): nothing after the sums.
-    let part = sure_keep(|k| k.creatures[0].base = creature(5));
+    let part = sure_keep(|k| k.creatures[0].steps[0] = creature(5));
     let mut rng = draws(9);
     let (reference, _) = after(&rng, 3, false);
     assert_eq!(grow(&part, &town(&[DWELLING_1]), &mut rng), None);

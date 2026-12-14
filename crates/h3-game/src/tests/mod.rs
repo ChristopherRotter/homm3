@@ -85,7 +85,7 @@ use h3_content_battle::{
 };
 use h3_contracts::{ArmyStack, HeroId, PlayerId};
 use h3_towns::{
-    BuildingDef, BuildingRoles, CreatureLevelDef, Dwelling, GarrisonRow, Moat, TownDef, TownPack,
+    BuildingDef, BuildingRoles, CreatureLineDef, Dwelling, GarrisonRow, Moat, TownDef, TownPack,
     TownParamsDef, TownRuleset,
 };
 
@@ -1475,8 +1475,8 @@ fn a_town_needs_its_siege() {
     }));
     roles.extend((1..=2).map(|level| BuildingRoles {
         dwelling: Some(Dwelling {
-            level,
-            upgraded: false,
+            line: level,
+            step: 0,
         }),
         ..BuildingRoles::default()
     }));
@@ -1560,13 +1560,11 @@ fn a_town_needs_its_siege() {
             siege_obstacles: false,
             silo: vec![(key("t:gold"), 1)],
             creatures: vec![
-                CreatureLevelDef {
-                    base: key("t:imp"),
-                    upgrade: None,
+                CreatureLineDef {
+                    creatures: vec![key("t:imp")],
                 },
-                CreatureLevelDef {
-                    base: key("t:gog"),
-                    upgrade: None,
+                CreatureLineDef {
+                    creatures: vec![key("t:gog")],
                 },
             ],
             buildings,

@@ -393,7 +393,7 @@ names = [
   supersedes = ["magic_lantern"]
   requires = ["magic_lantern"]
   cost = { "base:gold" = 1000 }
-  horde = [1, false]
+  horde = [1, 0]
 
   [[town.building]]
   key = "upg_garden_of_life"
@@ -404,7 +404,7 @@ names = [
   auto_with = ["garden_of_life", "upg_magic_lantern"]
   requires = ["upg_magic_lantern"]
   cost = { "base:gold" = 1000 }
-  horde = [1, true]
+  horde = [1, 1]
 
   [[town.building]]
   key = "magic_university"
@@ -430,7 +430,7 @@ names = [
   original_id = 30
   requires = ["fort"]
   cost = { "base:wood" = 5, "base:ore" = 5, "base:gold" = 300 }
-  dwelling = [1, false]
+  dwelling = [1, 0]
 
   [[town.building]]
   key = "altar_of_air"
@@ -439,7 +439,7 @@ names = [
   original_id = 31
   requires = ["magic_lantern", "mage_guild_level_1"]
   cost = { "base:ore" = 5, "base:gold" = 1500 }
-  dwelling = [2, false]
+  dwelling = [2, 0]
 
   [[town.building]]
   key = "altar_of_water"
@@ -448,7 +448,7 @@ names = [
   original_id = 32
   requires = ["magic_lantern", "mage_guild_level_1"]
   cost = { "base:ore" = 5, "base:gold" = 1500 }
-  dwelling = [3, false]
+  dwelling = [3, 0]
 
   [[town.building]]
   key = "altar_of_fire"
@@ -457,7 +457,7 @@ names = [
   original_id = 33
   requires = ["altar_of_air"]
   cost = { "base:wood" = 5, "base:ore" = 5, "base:gold" = 2000 }
-  dwelling = [4, false]
+  dwelling = [4, 0]
 
   [[town.building]]
   key = "altar_of_earth"
@@ -466,7 +466,7 @@ names = [
   original_id = 34
   requires = ["altar_of_water"]
   cost = { "base:ore" = 10, "base:gold" = 2000 }
-  dwelling = [5, false]
+  dwelling = [5, 0]
 
   [[town.building]]
   key = "altar_of_thought"
@@ -475,7 +475,7 @@ names = [
   original_id = 35
   requires = ["altar_of_fire", "altar_of_earth"]
   cost = { "base:wood" = 5, "base:mercury" = 2, "base:ore" = 5, "base:sulfur" = 2, "base:crystal" = 2, "base:gems" = 2, "base:gold" = 3000 }
-  dwelling = [6, false]
+  dwelling = [6, 0]
 
   [[town.building]]
   key = "pyre"
@@ -484,7 +484,7 @@ names = [
   original_id = 36
   requires = ["altar_of_thought"]
   cost = { "base:wood" = 10, "base:mercury" = 10, "base:ore" = 10, "base:gold" = 10000 }
-  dwelling = [7, false]
+  dwelling = [7, 0]
 
   [[town.building]]
   key = "upg_magic_lantern"
@@ -494,7 +494,7 @@ names = [
   supersedes = ["magic_lantern"]
   requires = ["magic_lantern"]
   cost = { "base:gold" = 1000 }
-  dwelling = [1, true]
+  dwelling = [1, 1]
 
   [[town.building]]
   key = "upg_altar_of_air"
@@ -504,7 +504,7 @@ names = [
   supersedes = ["altar_of_air"]
   requires = ["altar_of_air"]
   cost = { "base:wood" = 2, "base:mercury" = 2, "base:gems" = 2, "base:gold" = 1500 }
-  dwelling = [2, true]
+  dwelling = [2, 1]
 
   [[town.building]]
   key = "upg_altar_of_water"
@@ -514,7 +514,7 @@ names = [
   supersedes = ["altar_of_water"]
   requires = ["altar_of_water"]
   cost = { "base:mercury" = 5, "base:ore" = 5, "base:gold" = 2000 }
-  dwelling = [3, true]
+  dwelling = [3, 1]
 
   [[town.building]]
   key = "upg_altar_of_fire"
@@ -524,7 +524,7 @@ names = [
   supersedes = ["altar_of_fire"]
   requires = ["altar_of_fire", "upg_altar_of_air"]
   cost = { "base:mercury" = 5, "base:ore" = 5, "base:gold" = 2000 }
-  dwelling = [4, true]
+  dwelling = [4, 1]
 
   [[town.building]]
   key = "upg_altar_of_earth"
@@ -534,7 +534,7 @@ names = [
   supersedes = ["altar_of_earth"]
   requires = ["altar_of_earth"]
   cost = { "base:sulfur" = 5, "base:gold" = 1000 }
-  dwelling = [5, true]
+  dwelling = [5, 1]
 
   [[town.building]]
   key = "upg_altar_of_thought"
@@ -544,7 +544,7 @@ names = [
   supersedes = ["altar_of_thought"]
   requires = ["altar_of_thought", "mage_guild_level_2"]
   cost = { "base:mercury" = 3, "base:sulfur" = 3, "base:crystal" = 3, "base:gems" = 3, "base:gold" = 3000 }
-  dwelling = [6, true]
+  dwelling = [6, 1]
 
   [[town.building]]
   key = "upg_pyre"
@@ -554,4 +554,4 @@ names = [
   supersedes = ["pyre"]
   requires = ["pyre"]
   cost = { "base:wood" = 10, "base:mercury" = 20, "base:ore" = 10, "base:gold" = 15000 }
-  dwelling = [7, true]
+  dwelling = [7, 1]

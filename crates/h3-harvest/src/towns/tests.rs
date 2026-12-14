@@ -599,7 +599,7 @@ fn harvests_the_town_files_that_compile() {
          requires = [\"town_hall\", \"blacksmith\"]\n  cost = { wood = 12, gold = 1012 }\n  hall = 3\n"
     ));
     assert!(!base.contains("guild_3"));
-    assert!(base.contains("key = \"upg_alpha_den_2\"\n  name = \"Upg. Alpha Den 2\"\n  slot = 30\n  original_id = 38\n  supersedes = [\"alpha_den_2\"]\n  cost = { gold = 3008 }\n  dwelling = [2, true]\n"));
+    assert!(base.contains("key = \"upg_alpha_den_2\"\n  name = \"Upg. Alpha Den 2\"\n  slot = 30\n  original_id = 38\n  supersedes = [\"alpha_den_2\"]\n  cost = { gold = 3008 }\n  dwelling = [2, 1]\n"));
     // Each faction's rows: Beta's special and Gamma's dwelling, Gamma's in ab with base's
     // resources by their prefix.
     assert!(base.contains(
@@ -632,10 +632,10 @@ fn harvests_the_town_files_that_compile() {
     ));
     assert!(!base.contains("upg_beta_horde"));
     // Each horde's role from the horde table (E09 T25a): its level, the upgrade's upgraded.
-    assert!(base.contains("cost = { ore = 1, gold = 2002 }\n  horde = [2, true]\n"));
-    assert_eq!(base.matches("  horde = [2, false]\n").count(), 2);
-    assert_eq!(base.matches("  horde = [2, true]\n").count(), 1);
-    assert_eq!(ab.matches("  horde = [2, true]\n").count(), 1);
+    assert!(base.contains("cost = { ore = 1, gold = 2002 }\n  horde = [2, 1]\n"));
+    assert_eq!(base.matches("  horde = [2, 0]\n").count(), 2);
+    assert_eq!(base.matches("  horde = [2, 1]\n").count(), 1);
+    assert_eq!(ab.matches("  horde = [2, 1]\n").count(), 1);
     // The gap-fill's Portal and week's building; `roe = false` on ab's records alone.
     assert!(
         base.contains(
@@ -853,11 +853,11 @@ fn gapfill_town_errors() {
         "{ faction = \"Omega\", roe_ab",
     );
     assert!(e.contains("unknown town `Omega`"), "{e}");
-    let e = bad("roles = { luck = 2 }", "roles = { dwelling = [1, false] }");
+    let e = bad("roles = { luck = 2 }", "roles = { dwelling = [1, 0] }");
     assert!(e.contains("`dwelling` is not a role it may give"), "{e}");
     let e = bad("roles = { luck = 2 }", "roles = { shipyard = true }");
     assert!(e.contains("`shipyard` is not a role it may give"), "{e}");
-    let e = bad("roles = { luck = 2 }", "roles = { horde = [1, false] }");
+    let e = bad("roles = { luck = 2 }", "roles = { horde = [1, 0] }");
     assert!(e.contains("`horde` is not a role it may give"), "{e}");
     let e = bad("roles = { luck = 2 }", "roles = { speed = 2 }");
     assert!(e.contains("`speed` is not a role it may give"), "{e}");

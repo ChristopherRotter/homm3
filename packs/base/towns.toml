@@ -372,7 +372,7 @@ names = [
   supersedes = ["griffin_tower"]
   requires = ["griffin_tower"]
   cost = { gold = 1000 }
-  horde = [3, false]
+  horde = [3, 0]
 
   [[town.building]]
   key = "upg_griffin_bastion"
@@ -383,7 +383,7 @@ names = [
   auto_with = ["griffin_bastion", "upg_griffin_tower"]
   requires = ["upg_griffin_tower"]
   cost = { gold = 1000 }
-  horde = [3, true]
+  horde = [3, 1]
 
   [[town.building]]
   key = "stables"
@@ -420,7 +420,7 @@ names = [
   original_id = 30
   requires = ["fort"]
   cost = { ore = 10, gold = 500 }
-  dwelling = [1, false]
+  dwelling = [1, 0]
 
   [[town.building]]
   key = "archers_tower"
@@ -429,7 +429,7 @@ names = [
   original_id = 31
   requires = ["guardhouse"]
   cost = { wood = 5, ore = 5, gold = 1000 }
-  dwelling = [2, false]
+  dwelling = [2, 0]
 
   [[town.building]]
   key = "griffin_tower"
@@ -438,7 +438,7 @@ names = [
   original_id = 32
   requires = ["barracks"]
   cost = { ore = 5, gold = 1000 }
-  dwelling = [3, false]
+  dwelling = [3, 0]
 
   [[town.building]]
   key = "barracks"
@@ -447,7 +447,7 @@ names = [
   original_id = 33
   requires = ["guardhouse", "blacksmith"]
   cost = { ore = 5, gold = 2000 }
-  dwelling = [4, false]
+  dwelling = [4, 0]
 
   [[town.building]]
   key = "monastery"
@@ -456,7 +456,7 @@ names = [
   original_id = 34
   requires = ["barracks", "mage_guild_level_1"]
   cost = { wood = 5, mercury = 2, ore = 5, sulfur = 2, crystal = 2, gems = 2, gold = 3000 }
-  dwelling = [5, false]
+  dwelling = [5, 0]
 
   [[town.building]]
   key = "training_grounds"
@@ -465,7 +465,7 @@ names = [
   original_id = 35
   requires = ["stables"]
   cost = { wood = 20, gold = 5000 }
-  dwelling = [6, false]
+  dwelling = [6, 0]
 
   [[town.building]]
   key = "portal_of_glory"
@@ -474,7 +474,7 @@ names = [
   original_id = 36
   requires = ["monastery"]
   cost = { mercury = 10, sulfur = 10, crystal = 10, gems = 10, gold = 20000 }
-  dwelling = [7, false]
+  dwelling = [7, 0]
 
   [[town.building]]
   key = "upg_guardhouse"
@@ -484,7 +484,7 @@ names = [
   supersedes = ["guardhouse"]
   requires = ["guardhouse"]
   cost = { ore = 5, gold = 1000 }
-  dwelling = [1, true]
+  dwelling = [1, 1]
 
   [[town.building]]
   key = "upg_archers_tower"
@@ -494,7 +494,7 @@ names = [
   supersedes = ["archers_tower"]
   requires = ["archers_tower"]
   cost = { wood = 5, ore = 5, gold = 1000 }
-  dwelling = [2, true]
+  dwelling = [2, 1]
 
   [[town.building]]
   key = "upg_griffin_tower"
@@ -504,7 +504,7 @@ names = [
   supersedes = ["griffin_tower"]
   requires = ["griffin_tower"]
   cost = { ore = 5, gold = 1000 }
-  dwelling = [3, true]
+  dwelling = [3, 1]
 
   [[town.building]]
   key = "upg_barracks"
@@ -514,7 +514,7 @@ names = [
   supersedes = ["barracks"]
   requires = ["barracks"]
   cost = { ore = 5, crystal = 5, gold = 2000 }
-  dwelling = [4, true]
+  dwelling = [4, 1]
 
   [[town.building]]
   key = "upg_monastery"
@@ -524,7 +524,7 @@ names = [
   supersedes = ["monastery"]
   requires = ["monastery"]
   cost = { wood = 2, mercury = 2, ore = 2, sulfur = 2, crystal = 2, gems = 2, gold = 1000 }
-  dwelling = [5, true]
+  dwelling = [5, 1]
 
   [[town.building]]
   key = "upg_training_grounds"
@@ -534,7 +534,7 @@ names = [
   supersedes = ["training_grounds"]
   requires = ["training_grounds"]
   cost = { wood = 10, gold = 3000 }
-  dwelling = [6, true]
+  dwelling = [6, 1]
 
   [[town.building]]
   key = "upg_portal_of_glory"
@@ -544,7 +544,7 @@ names = [
   supersedes = ["portal_of_glory"]
   requires = ["portal_of_glory"]
   cost = { mercury = 10, sulfur = 10, crystal = 10, gems = 10, gold = 20000 }
-  dwelling = [7, true]
+  dwelling = [7, 1]
 
 [[town]]
 faction = "rampart"
@@ -877,7 +877,7 @@ names = [
   supersedes = ["dwarf_cottage"]
   requires = ["dwarf_cottage"]
   cost = { gold = 1000 }
-  horde = [2, false]
+  horde = [2, 0]
 
   [[town.building]]
   key = "upg_miners_guild"
@@ -888,7 +888,7 @@ names = [
   auto_with = ["miners_guild", "upg_dwarf_cottage"]
   requires = ["upg_dwarf_cottage"]
   cost = { gold = 1000 }
-  horde = [2, true]
+  horde = [2, 1]
 
   [[town.building]]
   key = "fountain_of_fortune"
@@ -917,7 +917,7 @@ names = [
   supersedes = ["dendroid_arches"]
   requires = ["dendroid_arches"]
   cost = { gold = 2000 }
-  horde = [5, false]
+  horde = [5, 0]
 
   [[town.building]]
   key = "upg_dendroid_saplings"
@@ -928,7 +928,7 @@ names = [
   auto_with = ["dendroid_saplings", "upg_dendroid_arches"]
   requires = ["upg_dendroid_arches"]
   cost = { gold = 2000 }
-  horde = [5, true]
+  horde = [5, 1]
 
   [[town.building]]
   key = "spirit_guardian"
@@ -945,7 +945,7 @@ names = [
   original_id = 30
   requires = ["fort"]
   cost = { wood = 10, gold = 500 }
-  dwelling = [1, false]
+  dwelling = [1, 0]
 
   [[town.building]]
   key = "dwarf_cottage"
@@ -954,7 +954,7 @@ names = [
   original_id = 31
   requires = ["centaur_stables"]
   cost = { wood = 5, gold = 1000 }
-  dwelling = [2, false]
+  dwelling = [2, 0]
 
   [[town.building]]
   key = "homestead"
@@ -963,7 +963,7 @@ names = [
   original_id = 32
   requires = ["centaur_stables"]
   cost = { wood = 10, gold = 1500 }
-  dwelling = [3, false]
+  dwelling = [3, 0]
 
   [[town.building]]
   key = "enchanted_spring"
@@ -972,7 +972,7 @@ names = [
   original_id = 33
   requires = ["homestead"]
   cost = { crystal = 10, gold = 2000 }
-  dwelling = [4, false]
+  dwelling = [4, 0]
 
   [[town.building]]
   key = "dendroid_arches"
@@ -981,7 +981,7 @@ names = [
   original_id = 34
   requires = ["homestead"]
   cost = { gold = 2500 }
-  dwelling = [5, false]
+  dwelling = [5, 0]
 
   [[town.building]]
   key = "unicorn_glade"
@@ -990,7 +990,7 @@ names = [
   original_id = 35
   requires = ["enchanted_spring", "dendroid_arches"]
   cost = { wood = 5, ore = 5, gems = 10, gold = 4000 }
-  dwelling = [6, false]
+  dwelling = [6, 0]
 
   [[town.building]]
   key = "dragon_cliffs"
@@ -999,7 +999,7 @@ names = [
   original_id = 36
   requires = ["unicorn_glade", "mage_guild_level_2"]
   cost = { ore = 30, crystal = 20, gold = 10000 }
-  dwelling = [7, false]
+  dwelling = [7, 0]
 
   [[town.building]]
   key = "upg_centaur_stables"
@@ -1009,7 +1009,7 @@ names = [
   supersedes = ["centaur_stables"]
   requires = ["centaur_stables"]
   cost = { wood = 5, gold = 1000 }
-  dwelling = [1, true]
+  dwelling = [1, 1]
 
   [[town.building]]
   key = "upg_dwarf_cottage"
@@ -1019,7 +1019,7 @@ names = [
   supersedes = ["dwarf_cottage"]
   requires = ["dwarf_cottage"]
   cost = { wood = 5, gold = 1000 }
-  dwelling = [2, true]
+  dwelling = [2, 1]
 
   [[town.building]]
   key = "upg_homestead"
@@ -1029,7 +1029,7 @@ names = [
   supersedes = ["homestead"]
   requires = ["homestead"]
   cost = { wood = 10, gold = 1500 }
-  dwelling = [3, true]
+  dwelling = [3, 1]
 
   [[town.building]]
   key = "upg_enchanted_spring"
@@ -1039,7 +1039,7 @@ names = [
   supersedes = ["enchanted_spring"]
   requires = ["enchanted_spring"]
   cost = { crystal = 5, gold = 2000 }
-  dwelling = [4, true]
+  dwelling = [4, 1]
 
   [[town.building]]
   key = "upg_dendroid_arches"
@@ -1049,7 +1049,7 @@ names = [
   supersedes = ["dendroid_arches"]
   requires = ["dendroid_arches"]
   cost = { gold = 1500 }
-  dwelling = [5, true]
+  dwelling = [5, 1]
 
   [[town.building]]
   key = "upg_unicorn_glade"
@@ -1059,7 +1059,7 @@ names = [
   supersedes = ["unicorn_glade"]
   requires = ["unicorn_glade"]
   cost = { gems = 5, gold = 3000 }
-  dwelling = [6, true]
+  dwelling = [6, 1]
 
   [[town.building]]
   key = "upg_dragon_cliffs"
@@ -1069,7 +1069,7 @@ names = [
   supersedes = ["dragon_cliffs"]
   requires = ["dragon_cliffs", "mage_guild_level_3"]
   cost = { ore = 30, crystal = 20, gold = 20000 }
-  dwelling = [7, true]
+  dwelling = [7, 1]
 
 [[town]]
 faction = "tower"
@@ -1405,7 +1405,7 @@ names = [
   supersedes = ["parapet"]
   requires = ["parapet"]
   cost = { gold = 1000 }
-  horde = [2, false]
+  horde = [2, 0]
 
   [[town.building]]
   key = "upg_sculptors_wings"
@@ -1416,7 +1416,7 @@ names = [
   auto_with = ["sculptors_wings", "upg_parapet"]
   requires = ["upg_parapet"]
   cost = { gold = 1000 }
-  horde = [2, true]
+  horde = [2, 1]
 
   [[town.building]]
   key = "lookout_tower"
@@ -1461,7 +1461,7 @@ names = [
   original_id = 30
   requires = ["fort"]
   cost = { wood = 5, ore = 5, gold = 300 }
-  dwelling = [1, false]
+  dwelling = [1, 0]
 
   [[town.building]]
   key = "parapet"
@@ -1470,7 +1470,7 @@ names = [
   original_id = 31
   requires = ["workshop"]
   cost = { ore = 10, gold = 1000 }
-  dwelling = [2, false]
+  dwelling = [2, 0]
 
   [[town.building]]
   key = "golem_factory"
@@ -1479,7 +1479,7 @@ names = [
   original_id = 32
   requires = ["workshop"]
   cost = { wood = 5, ore = 5, gold = 2000 }
-  dwelling = [3, false]
+  dwelling = [3, 0]
 
   [[town.building]]
   key = "mage_tower"
@@ -1488,7 +1488,7 @@ names = [
   original_id = 33
   requires = ["parapet", "golem_factory", "mage_guild_level_1"]
   cost = { wood = 5, mercury = 5, ore = 5, sulfur = 5, crystal = 5, gems = 5, gold = 2500 }
-  dwelling = [4, false]
+  dwelling = [4, 0]
 
   [[town.building]]
   key = "altar_of_wishes"
@@ -1497,7 +1497,7 @@ names = [
   original_id = 34
   requires = ["mage_tower"]
   cost = { wood = 5, ore = 5, crystal = 6, gems = 6, gold = 3000 }
-  dwelling = [5, false]
+  dwelling = [5, 0]
 
   [[town.building]]
   key = "golden_pavilion"
@@ -1506,7 +1506,7 @@ names = [
   original_id = 35
   requires = ["mage_tower"]
   cost = { wood = 5, mercury = 2, ore = 5, sulfur = 2, crystal = 2, gems = 2, gold = 4000 }
-  dwelling = [6, false]
+  dwelling = [6, 0]
 
   [[town.building]]
   key = "cloud_temple"
@@ -1515,7 +1515,7 @@ names = [
   original_id = 36
   requires = ["altar_of_wishes", "golden_pavilion"]
   cost = { wood = 10, ore = 10, gems = 10, gold = 5000 }
-  dwelling = [7, false]
+  dwelling = [7, 0]
 
   [[town.building]]
   key = "upg_workshop"
@@ -1525,7 +1525,7 @@ names = [
   supersedes = ["workshop"]
   requires = ["workshop"]
   cost = { gold = 1000 }
-  dwelling = [1, true]
+  dwelling = [1, 1]
 
   [[town.building]]
   key = "upg_parapet"
@@ -1535,7 +1535,7 @@ names = [
   supersedes = ["parapet"]
   requires = ["parapet"]
   cost = { ore = 5, gold = 1500 }
-  dwelling = [2, true]
+  dwelling = [2, 1]
 
   [[town.building]]
   key = "upg_golem_factory"
@@ -1545,7 +1545,7 @@ names = [
   supersedes = ["golem_factory"]
   requires = ["golem_factory"]
   cost = { wood = 5, mercury = 5, ore = 5, gold = 2000 }
-  dwelling = [3, true]
+  dwelling = [3, 1]
 
   [[town.building]]
   key = "upg_mage_tower"
@@ -1555,7 +1555,7 @@ names = [
   supersedes = ["mage_tower"]
   requires = ["mage_tower", "library"]
   cost = { wood = 5, gold = 2000 }
-  dwelling = [4, true]
+  dwelling = [4, 1]
 
   [[town.building]]
   key = "upg_altar_of_wishes"
@@ -1565,7 +1565,7 @@ names = [
   supersedes = ["altar_of_wishes"]
   requires = ["altar_of_wishes"]
   cost = { wood = 5, gold = 2000 }
-  dwelling = [5, true]
+  dwelling = [5, 1]
 
   [[town.building]]
   key = "upg_golden_pavilion"
@@ -1575,7 +1575,7 @@ names = [
   supersedes = ["golden_pavilion"]
   requires = ["golden_pavilion"]
   cost = { mercury = 3, sulfur = 3, crystal = 3, gems = 3, gold = 3000 }
-  dwelling = [6, true]
+  dwelling = [6, 1]
 
   [[town.building]]
   key = "upg_cloud_temple"
@@ -1585,7 +1585,7 @@ names = [
   supersedes = ["cloud_temple"]
   requires = ["cloud_temple"]
   cost = { wood = 5, ore = 5, gems = 30, gold = 25000 }
-  dwelling = [7, true]
+  dwelling = [7, 1]
 
 [[town]]
 faction = "inferno"
@@ -1909,7 +1909,7 @@ names = [
   supersedes = ["imp_crucible"]
   requires = ["imp_crucible"]
   cost = { gold = 1000 }
-  horde = [1, false]
+  horde = [1, 0]
 
   [[town.building]]
   key = "upg_birthing_pools"
@@ -1920,7 +1920,7 @@ names = [
   auto_with = ["birthing_pools", "upg_imp_crucible"]
   requires = ["upg_imp_crucible"]
   cost = { gold = 1000 }
-  horde = [1, true]
+  horde = [1, 1]
 
   [[town.building]]
   key = "brimstone_stormclouds"
@@ -1957,7 +1957,7 @@ names = [
   supersedes = ["kennels"]
   requires = ["kennels"]
   cost = { gold = 1000 }
-  horde = [3, false]
+  horde = [3, 0]
 
   [[town.building]]
   key = "upg_cages"
@@ -1968,7 +1968,7 @@ names = [
   auto_with = ["cages", "upg_kennels"]
   requires = ["upg_kennels"]
   cost = { gold = 1000 }
-  horde = [3, true]
+  horde = [3, 1]
 
   [[town.building]]
   key = "deity_of_fire"
@@ -1985,7 +1985,7 @@ names = [
   original_id = 30
   requires = ["fort"]
   cost = { wood = 5, ore = 5, gold = 300 }
-  dwelling = [1, false]
+  dwelling = [1, 0]
 
   [[town.building]]
   key = "hall_of_sins"
@@ -1994,7 +1994,7 @@ names = [
   original_id = 31
   requires = ["imp_crucible"]
   cost = { ore = 5, gold = 1000 }
-  dwelling = [2, false]
+  dwelling = [2, 0]
 
   [[town.building]]
   key = "kennels"
@@ -2003,7 +2003,7 @@ names = [
   original_id = 32
   requires = ["imp_crucible"]
   cost = { wood = 10, gold = 1500 }
-  dwelling = [3, false]
+  dwelling = [3, 0]
 
   [[town.building]]
   key = "demon_gate"
@@ -2012,7 +2012,7 @@ names = [
   original_id = 33
   requires = ["hall_of_sins"]
   cost = { wood = 5, ore = 5, gold = 2000 }
-  dwelling = [4, false]
+  dwelling = [4, 0]
 
   [[town.building]]
   key = "hell_hole"
@@ -2021,7 +2021,7 @@ names = [
   original_id = 34
   requires = ["demon_gate"]
   cost = { gold = 3000 }
-  dwelling = [5, false]
+  dwelling = [5, 0]
 
   [[town.building]]
   key = "fire_lake"
@@ -2030,7 +2030,7 @@ names = [
   original_id = 35
   requires = ["demon_gate", "mage_guild_level_1"]
   cost = { mercury = 3, ore = 10, sulfur = 3, gems = 3, gold = 4000 }
-  dwelling = [6, false]
+  dwelling = [6, 0]
 
   [[town.building]]
   key = "forsaken_palace"
@@ -2039,7 +2039,7 @@ names = [
   original_id = 36
   requires = ["hell_hole", "fire_lake"]
   cost = { wood = 10, mercury = 20, ore = 10, gold = 15000 }
-  dwelling = [7, false]
+  dwelling = [7, 0]
 
   [[town.building]]
   key = "upg_imp_crucible"
@@ -2049,7 +2049,7 @@ names = [
   supersedes = ["imp_crucible"]
   requires = ["imp_crucible"]
   cost = { gold = 1000 }
-  dwelling = [1, true]
+  dwelling = [1, 1]
 
   [[town.building]]
   key = "upg_hall_of_sins"
@@ -2059,7 +2059,7 @@ names = [
   supersedes = ["hall_of_sins"]
   requires = ["hall_of_sins"]
   cost = { mercury = 5, gold = 1000 }
-  dwelling = [2, true]
+  dwelling = [2, 1]
 
   [[town.building]]
   key = "upg_kennels"
@@ -2069,7 +2069,7 @@ names = [
   supersedes = ["kennels"]
   requires = ["kennels"]
   cost = { sulfur = 5, gold = 1500 }
-  dwelling = [3, true]
+  dwelling = [3, 1]
 
   [[town.building]]
   key = "upg_demon_gate"
@@ -2079,7 +2079,7 @@ names = [
   supersedes = ["demon_gate"]
   requires = ["demon_gate"]
   cost = { wood = 5, ore = 5, gold = 2000 }
-  dwelling = [4, true]
+  dwelling = [4, 1]
 
   [[town.building]]
   key = "upg_hell_hole"
@@ -2089,7 +2089,7 @@ names = [
   supersedes = ["hell_hole"]
   requires = ["hell_hole", "mage_guild_level_2"]
   cost = { mercury = 5, sulfur = 5, gold = 3000 }
-  dwelling = [5, true]
+  dwelling = [5, 1]
 
   [[town.building]]
   key = "upg_fire_lake"
@@ -2099,7 +2099,7 @@ names = [
   supersedes = ["fire_lake"]
   requires = ["fire_lake"]
   cost = { mercury = 5, ore = 5, sulfur = 5, gems = 5, gold = 3000 }
-  dwelling = [6, true]
+  dwelling = [6, 1]
 
   [[town.building]]
   key = "upg_forsaken_palace"
@@ -2109,7 +2109,7 @@ names = [
   supersedes = ["forsaken_palace"]
   requires = ["forsaken_palace"]
   cost = { wood = 5, mercury = 20, ore = 5, gold = 20000 }
-  dwelling = [7, true]
+  dwelling = [7, 1]
 
 [[town]]
 faction = "necropolis"
@@ -2451,7 +2451,7 @@ names = [
   supersedes = ["cursed_temple"]
   requires = ["skeleton_transformer"]
   cost = { gold = 1000 }
-  horde = [1, false]
+  horde = [1, 0]
 
   [[town.building]]
   key = "upg_unearthed_graves"
@@ -2462,7 +2462,7 @@ names = [
   auto_with = ["unearthed_graves", "upg_cursed_temple"]
   requires = ["upg_cursed_temple", "skeleton_transformer"]
   cost = { gold = 1000 }
-  horde = [1, true]
+  horde = [1, 1]
 
   [[town.building]]
   key = "necromancy_amplifier"
@@ -2497,7 +2497,7 @@ names = [
   original_id = 30
   requires = ["fort"]
   cost = { wood = 5, ore = 5, gold = 400 }
-  dwelling = [1, false]
+  dwelling = [1, 0]
 
   [[town.building]]
   key = "graveyard"
@@ -2506,7 +2506,7 @@ names = [
   original_id = 31
   requires = ["cursed_temple"]
   cost = { ore = 5, gold = 1000 }
-  dwelling = [2, false]
+  dwelling = [2, 0]
 
   [[town.building]]
   key = "tomb_of_souls"
@@ -2515,7 +2515,7 @@ names = [
   original_id = 32
   requires = ["cursed_temple"]
   cost = { wood = 5, ore = 5, gold = 1500 }
-  dwelling = [3, false]
+  dwelling = [3, 0]
 
   [[town.building]]
   key = "estate"
@@ -2524,7 +2524,7 @@ names = [
   original_id = 33
   requires = ["graveyard"]
   cost = { wood = 5, ore = 5, gold = 2000 }
-  dwelling = [4, false]
+  dwelling = [4, 0]
 
   [[town.building]]
   key = "mausoleum"
@@ -2533,7 +2533,7 @@ names = [
   original_id = 34
   requires = ["graveyard", "mage_guild_level_1"]
   cost = { ore = 10, sulfur = 10, gold = 2000 }
-  dwelling = [5, false]
+  dwelling = [5, 0]
 
   [[town.building]]
   key = "hall_of_darkness"
@@ -2542,7 +2542,7 @@ names = [
   original_id = 35
   requires = ["estate", "mausoleum"]
   cost = { wood = 10, ore = 10, gold = 6000 }
-  dwelling = [6, false]
+  dwelling = [6, 0]
 
   [[town.building]]
   key = "dragon_vault"
@@ -2551,7 +2551,7 @@ names = [
   original_id = 36
   requires = ["hall_of_darkness"]
   cost = { wood = 5, mercury = 5, ore = 5, sulfur = 5, crystal = 5, gems = 5, gold = 10000 }
-  dwelling = [7, false]
+  dwelling = [7, 0]
 
   [[town.building]]
   key = "upg_cursed_temple"
@@ -2561,7 +2561,7 @@ names = [
   supersedes = ["cursed_temple"]
   requires = ["cursed_temple"]
   cost = { wood = 5, ore = 5, gold = 1000 }
-  dwelling = [1, true]
+  dwelling = [1, 1]
 
   [[town.building]]
   key = "upg_graveyard"
@@ -2571,7 +2571,7 @@ names = [
   supersedes = ["graveyard"]
   requires = ["graveyard"]
   cost = { wood = 5, ore = 5, gold = 1000 }
-  dwelling = [2, true]
+  dwelling = [2, 1]
 
   [[town.building]]
   key = "upg_tomb_of_souls"
@@ -2581,7 +2581,7 @@ names = [
   supersedes = ["tomb_of_souls"]
   requires = ["tomb_of_souls"]
   cost = { mercury = 5, gold = 1500 }
-  dwelling = [3, true]
+  dwelling = [3, 1]
 
   [[town.building]]
   key = "upg_estate"
@@ -2591,7 +2591,7 @@ names = [
   supersedes = ["estate"]
   requires = ["estate", "necromancy_amplifier"]
   cost = { wood = 5, crystal = 10, gems = 10, gold = 2000 }
-  dwelling = [4, true]
+  dwelling = [4, 1]
 
   [[town.building]]
   key = "upg_mausoleum"
@@ -2601,7 +2601,7 @@ names = [
   supersedes = ["mausoleum"]
   requires = ["mausoleum"]
   cost = { ore = 5, sulfur = 5, gold = 2000 }
-  dwelling = [5, true]
+  dwelling = [5, 1]
 
   [[town.building]]
   key = "upg_hall_of_darkness"
@@ -2611,7 +2611,7 @@ names = [
   supersedes = ["hall_of_darkness"]
   requires = ["hall_of_darkness"]
   cost = { wood = 5, mercury = 2, ore = 5, sulfur = 2, crystal = 2, gems = 2, gold = 3000 }
-  dwelling = [6, true]
+  dwelling = [6, 1]
 
   [[town.building]]
   key = "upg_dragon_vault"
@@ -2621,7 +2621,7 @@ names = [
   supersedes = ["dragon_vault"]
   requires = ["dragon_vault"]
   cost = { wood = 5, mercury = 20, ore = 5, gold = 15000 }
-  dwelling = [7, true]
+  dwelling = [7, 1]
 
 [[town]]
 faction = "dungeon"
@@ -2959,7 +2959,7 @@ names = [
   supersedes = ["warren"]
   requires = ["warren"]
   cost = { gold = 1000 }
-  horde = [1, false]
+  horde = [1, 0]
 
   [[town.building]]
   key = "upg_mushroom_rings"
@@ -2970,7 +2970,7 @@ names = [
   auto_with = ["mushroom_rings", "upg_warren"]
   requires = ["upg_warren"]
   cost = { gold = 1000 }
-  horde = [1, true]
+  horde = [1, 1]
 
   [[town.building]]
   key = "mana_vortex"
@@ -3012,7 +3012,7 @@ names = [
   original_id = 30
   requires = ["fort"]
   cost = { wood = 10, gold = 400 }
-  dwelling = [1, false]
+  dwelling = [1, 0]
 
   [[town.building]]
   key = "harpy_loft"
@@ -3021,7 +3021,7 @@ names = [
   original_id = 31
   requires = ["warren"]
   cost = { gold = 1000 }
-  dwelling = [2, false]
+  dwelling = [2, 0]
 
   [[town.building]]
   key = "pillar_of_eyes"
@@ -3030,7 +3030,7 @@ names = [
   original_id = 32
   requires = ["warren"]
   cost = { wood = 1, mercury = 1, ore = 1, sulfur = 1, crystal = 1, gems = 1, gold = 1000 }
-  dwelling = [3, false]
+  dwelling = [3, 0]
 
   [[town.building]]
   key = "chapel_of_stilled_voices"
@@ -3039,7 +3039,7 @@ names = [
   original_id = 33
   requires = ["pillar_of_eyes", "harpy_loft"]
   cost = { wood = 5, ore = 10, gold = 2000 }
-  dwelling = [4, false]
+  dwelling = [4, 0]
 
   [[town.building]]
   key = "labyrinth"
@@ -3048,7 +3048,7 @@ names = [
   original_id = 34
   requires = ["chapel_of_stilled_voices"]
   cost = { ore = 10, gems = 10, gold = 4000 }
-  dwelling = [5, false]
+  dwelling = [5, 0]
 
   [[town.building]]
   key = "manticore_lair"
@@ -3057,7 +3057,7 @@ names = [
   original_id = 35
   requires = ["chapel_of_stilled_voices"]
   cost = { wood = 5, mercury = 5, ore = 5, sulfur = 5, gold = 5000 }
-  dwelling = [6, false]
+  dwelling = [6, 0]
 
   [[town.building]]
   key = "dragon_cave"
@@ -3066,7 +3066,7 @@ names = [
   original_id = 36
   requires = ["labyrinth", "manticore_lair", "mage_guild_level_2"]
   cost = { wood = 15, ore = 15, sulfur = 20, gold = 15000 }
-  dwelling = [7, false]
+  dwelling = [7, 0]
 
   [[town.building]]
   key = "upg_warren"
@@ -3076,7 +3076,7 @@ names = [
   supersedes = ["warren"]
   requires = ["warren"]
   cost = { wood = 5, gold = 1000 }
-  dwelling = [1, true]
+  dwelling = [1, 1]
 
   [[town.building]]
   key = "upg_harpy_loft"
@@ -3086,7 +3086,7 @@ names = [
   supersedes = ["harpy_loft"]
   requires = ["harpy_loft"]
   cost = { sulfur = 2, crystal = 2, gold = 1000 }
-  dwelling = [2, true]
+  dwelling = [2, 1]
 
   [[town.building]]
   key = "upg_pillar_of_eyes"
@@ -3096,7 +3096,7 @@ names = [
   supersedes = ["pillar_of_eyes"]
   requires = ["pillar_of_eyes"]
   cost = { wood = 1, mercury = 1, ore = 1, sulfur = 1, crystal = 1, gems = 1, gold = 1000 }
-  dwelling = [3, true]
+  dwelling = [3, 1]
 
   [[town.building]]
   key = "upg_stilled_voices"
@@ -3106,7 +3106,7 @@ names = [
   supersedes = ["chapel_of_stilled_voices"]
   requires = ["chapel_of_stilled_voices"]
   cost = { wood = 5, gold = 1500 }
-  dwelling = [4, true]
+  dwelling = [4, 1]
 
   [[town.building]]
   key = "upg_labyrinth"
@@ -3116,7 +3116,7 @@ names = [
   supersedes = ["labyrinth"]
   requires = ["labyrinth"]
   cost = { ore = 5, gems = 5, gold = 3000 }
-  dwelling = [5, true]
+  dwelling = [5, 1]
 
   [[town.building]]
   key = "upg_manticore_lair"
@@ -3126,7 +3126,7 @@ names = [
   supersedes = ["manticore_lair"]
   requires = ["manticore_lair"]
   cost = { wood = 5, mercury = 5, ore = 5, sulfur = 5, gold = 3000 }
-  dwelling = [6, true]
+  dwelling = [6, 1]
 
   [[town.building]]
   key = "upg_dragon_cave"
@@ -3136,7 +3136,7 @@ names = [
   supersedes = ["dragon_cave"]
   requires = ["dragon_cave", "mage_guild_level_3"]
   cost = { wood = 15, ore = 15, sulfur = 20, gold = 15000 }
-  dwelling = [7, true]
+  dwelling = [7, 1]
 
 [[town]]
 faction = "stronghold"
@@ -3432,7 +3432,7 @@ names = [
   supersedes = ["goblin_barracks"]
   requires = ["goblin_barracks"]
   cost = { gold = 1000 }
-  horde = [1, false]
+  horde = [1, 0]
 
   [[town.building]]
   key = "upg_mess_hall"
@@ -3443,7 +3443,7 @@ names = [
   auto_with = ["mess_hall", "upg_goblin_barracks"]
   requires = ["upg_goblin_barracks"]
   cost = { gold = 1000 }
-  horde = [1, true]
+  horde = [1, 1]
 
   [[town.building]]
   key = "freelancers_guild"
@@ -3487,7 +3487,7 @@ names = [
   original_id = 30
   requires = ["fort"]
   cost = { wood = 5, ore = 5, gold = 200 }
-  dwelling = [1, false]
+  dwelling = [1, 0]
 
   [[town.building]]
   key = "wolf_pen"
@@ -3496,7 +3496,7 @@ names = [
   original_id = 31
   requires = ["goblin_barracks"]
   cost = { wood = 10, ore = 5, gold = 1000 }
-  dwelling = [2, false]
+  dwelling = [2, 0]
 
   [[town.building]]
   key = "orc_tower"
@@ -3505,7 +3505,7 @@ names = [
   original_id = 32
   requires = ["goblin_barracks"]
   cost = { wood = 5, ore = 5, gold = 1000 }
-  dwelling = [3, false]
+  dwelling = [3, 0]
 
   [[town.building]]
   key = "ogre_fort"
@@ -3514,7 +3514,7 @@ names = [
   original_id = 33
   requires = ["orc_tower"]
   cost = { wood = 20, gold = 2000 }
-  dwelling = [4, false]
+  dwelling = [4, 0]
 
   [[town.building]]
   key = "cliff_nest"
@@ -3523,7 +3523,7 @@ names = [
   original_id = 34
   requires = ["wolf_pen"]
   cost = { ore = 10, gold = 2500 }
-  dwelling = [5, false]
+  dwelling = [5, 0]
 
   [[town.building]]
   key = "cyclops_cave"
@@ -3532,7 +3532,7 @@ names = [
   original_id = 35
   requires = ["ogre_fort"]
   cost = { ore = 20, crystal = 20, gold = 3500 }
-  dwelling = [6, false]
+  dwelling = [6, 0]
 
   [[town.building]]
   key = "behemoth_lair"
@@ -3541,7 +3541,7 @@ names = [
   original_id = 36
   requires = ["cliff_nest"]
   cost = { wood = 10, ore = 10, crystal = 10, gold = 10000 }
-  dwelling = [7, false]
+  dwelling = [7, 0]
 
   [[town.building]]
   key = "upg_goblin_barracks"
@@ -3551,7 +3551,7 @@ names = [
   supersedes = ["goblin_barracks"]
   requires = ["goblin_barracks"]
   cost = { wood = 5, ore = 5, gold = 1000 }
-  dwelling = [1, true]
+  dwelling = [1, 1]
 
   [[town.building]]
   key = "upg_wolf_pen"
@@ -3561,7 +3561,7 @@ names = [
   supersedes = ["wolf_pen"]
   requires = ["wolf_pen", "upg_goblin_barracks"]
   cost = { wood = 5, ore = 5, gold = 1000 }
-  dwelling = [2, true]
+  dwelling = [2, 1]
 
   [[town.building]]
   key = "upg_orc_tower"
@@ -3571,7 +3571,7 @@ names = [
   supersedes = ["orc_tower"]
   requires = ["orc_tower", "blacksmith"]
   cost = { wood = 2, ore = 2, gold = 1000 }
-  dwelling = [3, true]
+  dwelling = [3, 1]
 
   [[town.building]]
   key = "upg_ogre_fort"
@@ -3581,7 +3581,7 @@ names = [
   supersedes = ["ogre_fort"]
   requires = ["ogre_fort", "mage_guild_level_1"]
   cost = { wood = 5, ore = 5, gems = 5, gold = 2000 }
-  dwelling = [4, true]
+  dwelling = [4, 1]
 
   [[town.building]]
   key = "upg_cliff_nest"
@@ -3591,7 +3591,7 @@ names = [
   supersedes = ["cliff_nest"]
   requires = ["cliff_nest"]
   cost = { wood = 5, ore = 5, gold = 2000 }
-  dwelling = [5, true]
+  dwelling = [5, 1]
 
   [[town.building]]
   key = "upg_cyclops_cave"
@@ -3601,7 +3601,7 @@ names = [
   supersedes = ["cyclops_cave"]
   requires = ["cyclops_cave"]
   cost = { wood = 5, ore = 5, gold = 3000 }
-  dwelling = [6, true]
+  dwelling = [6, 1]
 
   [[town.building]]
   key = "upg_behemoth_lair"
@@ -3611,7 +3611,7 @@ names = [
   supersedes = ["behemoth_lair"]
   requires = ["behemoth_lair"]
   cost = { wood = 10, ore = 10, crystal = 20, gold = 15000 }
-  dwelling = [7, true]
+  dwelling = [7, 1]
 
 [[town]]
 faction = "fortress"
@@ -3912,7 +3912,7 @@ names = [
   supersedes = ["gnoll_hut"]
   requires = ["gnoll_hut"]
   cost = { gold = 1000 }
-  horde = [1, false]
+  horde = [1, 0]
 
   [[town.building]]
   key = "upg_captains_quarters"
@@ -3923,7 +3923,7 @@ names = [
   auto_with = ["captains_quarters", "upg_gnoll_hut"]
   requires = ["upg_gnoll_hut"]
   cost = { gold = 1000 }
-  horde = [1, true]
+  horde = [1, 1]
 
   [[town.building]]
   key = "glyphs_of_fear"
@@ -3958,7 +3958,7 @@ names = [
   original_id = 30
   requires = ["fort"]
   cost = { wood = 10, gold = 400 }
-  dwelling = [1, false]
+  dwelling = [1, 0]
 
   [[town.building]]
   key = "lizard_den"
@@ -3967,7 +3967,7 @@ names = [
   original_id = 31
   requires = ["gnoll_hut"]
   cost = { wood = 5, gold = 1000 }
-  dwelling = [2, false]
+  dwelling = [2, 0]
 
   [[town.building]]
   key = "serpent_fly_hive"
@@ -3976,7 +3976,7 @@ names = [
   original_id = 32
   requires = ["gnoll_hut"]
   cost = { wood = 5, mercury = 2, sulfur = 2, gold = 1000 }
-  dwelling = [3, false]
+  dwelling = [3, 0]
 
   [[town.building]]
   key = "basilisk_pit"
@@ -3985,7 +3985,7 @@ names = [
   original_id = 33
   requires = ["serpent_fly_hive"]
   cost = { wood = 5, ore = 10, gold = 2000 }
-  dwelling = [4, false]
+  dwelling = [4, 0]
 
   [[town.building]]
   key = "gorgon_lair"
@@ -3994,7 +3994,7 @@ names = [
   original_id = 34
   requires = ["serpent_fly_hive", "lizard_den"]
   cost = { wood = 10, mercury = 5, ore = 10, sulfur = 5, gold = 2500 }
-  dwelling = [5, false]
+  dwelling = [5, 0]
 
   [[town.building]]
   key = "wyvern_nest"
@@ -4003,7 +4003,7 @@ names = [
   original_id = 35
   requires = ["lizard_den"]
   cost = { wood = 15, gold = 3500 }
-  dwelling = [6, false]
+  dwelling = [6, 0]
 
   [[town.building]]
   key = "hydra_pond"
@@ -4012,7 +4012,7 @@ names = [
   original_id = 36
   requires = ["wyvern_nest", "basilisk_pit"]
   cost = { wood = 10, ore = 10, sulfur = 10, gold = 10000 }
-  dwelling = [7, false]
+  dwelling = [7, 0]
 
   [[town.building]]
   key = "upg_gnoll_hut"
@@ -4022,7 +4022,7 @@ names = [
   supersedes = ["gnoll_hut"]
   requires = ["gnoll_hut", "tavern"]
   cost = { wood = 10, gold = 1000 }
-  dwelling = [1, true]
+  dwelling = [1, 1]
 
   [[town.building]]
   key = "upg_lizard_den"
@@ -4032,7 +4032,7 @@ names = [
   supersedes = ["lizard_den"]
   requires = ["lizard_den"]
   cost = { wood = 5, gold = 1000 }
-  dwelling = [2, true]
+  dwelling = [2, 1]
 
   [[town.building]]
   key = "upg_serpent_fly_hive"
@@ -4042,7 +4042,7 @@ names = [
   supersedes = ["serpent_fly_hive"]
   requires = ["serpent_fly_hive"]
   cost = { mercury = 2, sulfur = 2, gold = 1000 }
-  dwelling = [3, true]
+  dwelling = [3, 1]
 
   [[town.building]]
   key = "upg_basilisk_pit"
@@ -4052,7 +4052,7 @@ names = [
   supersedes = ["basilisk_pit"]
   requires = ["basilisk_pit"]
   cost = { wood = 5, ore = 5, gold = 2000 }
-  dwelling = [4, true]
+  dwelling = [4, 1]
 
   [[town.building]]
   key = "upg_gorgon_lair"
@@ -4062,7 +4062,7 @@ names = [
   supersedes = ["gorgon_lair"]
   requires = ["gorgon_lair", "resource_silo"]
   cost = { wood = 5, ore = 5, gold = 2000 }
-  dwelling = [5, true]
+  dwelling = [5, 1]
 
   [[town.building]]
   key = "upg_wyvern_nest"
@@ -4072,7 +4072,7 @@ names = [
   supersedes = ["wyvern_nest"]
   requires = ["wyvern_nest"]
   cost = { wood = 10, mercury = 10, gold = 3000 }
-  dwelling = [6, true]
+  dwelling = [6, 1]
 
   [[town.building]]
   key = "upg_hydra_pond"
@@ -4082,4 +4082,4 @@ names = [
   supersedes = ["hydra_pond"]
   requires = ["hydra_pond"]
   cost = { wood = 10, ore = 10, sulfur = 20, gold = 15000 }
-  dwelling = [7, true]
+  dwelling = [7, 1]

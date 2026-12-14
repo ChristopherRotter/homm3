@@ -32,10 +32,7 @@ fn a_level_without_an_upgrade_and_a_faction_without_upgraded_dwellings_upgrade_n
     // covers: TWN-UPG-001
     // Level 2's dwelling made level 3's upgraded one: level 3 has no upgrade in the record.
     let part = part_with_keep(|keep| {
-        keep.buildings[DWELLING_2].roles.dwelling = Some(Dwelling {
-            level: 3,
-            upgraded: true,
-        });
+        keep.buildings[DWELLING_2].roles.dwelling = Some(Dwelling { line: 3, step: 1 });
     });
     let upgrades = town_upgrades(&town(&[DWELLING_2]), &part);
     assert!(!upgrades.is_empty());
@@ -43,10 +40,7 @@ fn a_level_without_an_upgrade_and_a_faction_without_upgraded_dwellings_upgrade_n
     // A level past the creature levels is none's (the compile keeps a record's levels within
     // them): nothing to upgrade there.
     let past = part_with_keep(|keep| {
-        keep.buildings[DWELLING_2].roles.dwelling = Some(Dwelling {
-            level: 8,
-            upgraded: true,
-        });
+        keep.buildings[DWELLING_2].roles.dwelling = Some(Dwelling { line: 8, step: 1 });
     });
     assert!(town_upgrades(&town(&[DWELLING_2]), &past).is_empty());
     // The Marsh's record has no upgraded dwelling; a faction without a record has nothing.

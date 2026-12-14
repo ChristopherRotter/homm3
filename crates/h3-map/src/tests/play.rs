@@ -5661,8 +5661,8 @@ fn hire_stock(
             let count = u32::from(record.available(index));
             let level = levels.get(index % h3_towns::MAX_CREATURE_LEVELS);
             let creatures = match (level, index >= h3_towns::MAX_CREATURE_LEVELS) {
-                (Some(level), true) => level.upgrade.into_iter().chain([level.base]).collect(),
-                (Some(level), false) => vec![level.base],
+                (Some(level), true) => level.step(1).into_iter().chain([level.base()]).collect(),
+                (Some(level), false) => vec![level.base()],
                 (None, _) => Vec::new(),
             };
             return creatures.into_iter().map(|c| (c, count)).collect();
@@ -7333,8 +7333,8 @@ fn town_builds<'a>(
             army.iter()
                 .map(|s| {
                     let level =
-                        faction.and_then(|r| r.creatures.iter().find(|l| l.base == s.creature));
-                    (s.slot, level.and_then(|l| l.upgrade).unwrap_or(s.creature))
+                        faction.and_then(|r| r.creatures.iter().find(|l| l.base() == s.creature));
+                    (s.slot, level.and_then(|l| l.step(1)).unwrap_or(s.creature))
                 })
                 .chain([(most, CreatureTypeId::from_raw(0))])
                 .collect()
@@ -7570,14 +7570,14 @@ fn recruited(
         return record.portal().map(|_| HireSeen::Portal { town });
     }
     let (level, upgraded) = match (roles.dwelling, roles.horde) {
-        (Some(d), _) => (d.level, d.upgraded),
-        (None, Some(h)) => (h.level, h.upgraded),
+        (Some(d), _) => (d.line, d.step != 0),
+        (None, Some(h)) => (h.line, h.step != 0),
         (None, None) => return None,
     };
     let moved = record.built().iter().any(|b| {
         part.building(b)
             .and_then(|b| b.roles.dwelling)
-            .is_some_and(|d| d.level == level && d.upgraded)
+            .is_some_and(|d| d.line == level && d.step != 0)
     });
     let levels = u8::try_from(h3_towns::MAX_CREATURE_LEVELS).unwrap();
     (upgraded || !moved).then(|| HireSeen::Town {
@@ -8585,7 +8585,7 @@ fn check_town_upgrade(
     let level = faction
         .creatures
         .iter()
-        .position(|l| l.base == old.creature)
+        .position(|l| l.base() == old.creature)
         .and_then(|at| u8::try_from(at + 1).ok());
     prop_assert!(
         level.is_some(),
@@ -8594,14 +8594,14 @@ fn check_town_upgrade(
         town
     );
     prop_assert_eq!(
-        faction.creatures[usize::from(level.unwrap() - 1)].upgrade,
+        faction.creatures[usize::from(level.unwrap() - 1)].step(1),
         Some(target)
     );
     let dwelling = record.built().iter().any(|b| {
         faction.building(b).is_some_and(|b| {
             b.roles
                 .dwelling
-                .is_some_and(|d| d.upgraded && Some(d.level) == level)
+                .is_some_and(|d| d.step != 0 && Some(d.line) == level)
         })
     });
     prop_assert!(

@@ -85,12 +85,9 @@ fn rules_upgraded() -> GameRuleset {
         },
         |towns| {
             let record = &mut towns.towns[0];
-            record.creatures[0].upgrade = Some(key(IMP2));
+            record.creatures[0].creatures.push(key(IMP2));
             let upgraded = BuildingRoles {
-                dwelling: Some(Dwelling {
-                    level: 1,
-                    upgraded: true,
-                }),
+                dwelling: Some(Dwelling { line: 1, step: 1 }),
                 ..BuildingRoles::default()
             };
             let mut b13 = building("b13", None, upgraded);
