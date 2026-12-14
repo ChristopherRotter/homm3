@@ -2709,9 +2709,18 @@ pub(crate) mod tests {
         viewed.waits = true;
         assert_eq!(viewed.clock(), Some((60_000, None)));
         viewed.waits = false;
-        // End Turn: the timer stopped, told anew and read at the next pass.
+        // End Turn: the timer stopped, told anew (after the command's acceptance: read at a later
+        // pass, a few at most) and stamped at the pass that read it.
         assert_eq!(viewed.end_turn(2_000).unwrap(), Ended::Waits);
-        assert!(viewed.tick(2_100).unwrap());
+        let mut now = 2_000;
+        for _ in 0..500 {
+            now += 10;
+            assert!(viewed.tick(now).unwrap());
+            if viewed.kept.clocked.0 != clocked {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
         let seat = viewed.hot.seat(red).unwrap();
         let (n, at) = viewed.kept.clocked;
         assert_eq!(n, seat.clocked());
