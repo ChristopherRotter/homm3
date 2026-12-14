@@ -45,6 +45,7 @@ view and the wire, T91f the appends, the proof and the docs; SoD's bytes equal t
   events of day 1 as `events_today`, so a client cannot show their boxes (the change made, the
   buildings, the creatures). Asked: keep day 1's start events whole for the session's `opening`
   (the server lane's inbox has the wire's side). `MCL-STUB-8` (the map client's) waits on it.
+
 - 2026-12-10 (the ai lane, E31 T5h, `ai/e31-t5h`, `cross-lane` with the user's consent, AI-Q74;
   **informational**): each record's `[town.puzzle]` now carries `covers`, the view's tiles each
   piece's picture covers by the tile's centre pixel (`puzzle_mask_piece` 0x52C8B0), harvested from
