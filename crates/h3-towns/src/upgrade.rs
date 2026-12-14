@@ -67,10 +67,10 @@ impl<'a> TownUpgrades<'a> {
             let found = record
                 .creatures
                 .get(usize::try_from(at).unwrap_or(usize::MAX))
-                .filter(|level| level.base == creature);
+                .filter(|level| level.base() == creature);
             if let Some(level) = found {
                 let at = u8::try_from(at).unwrap_or(u8::MAX);
-                return level.upgrade.map(|target| (at, target));
+                return level.step(1).map(|target| (at, target));
             }
         }
         None

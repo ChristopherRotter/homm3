@@ -17,10 +17,10 @@ use h3_content::{
 use h3_contracts::{MAX_TOWN_BONUSES, Moat};
 
 use super::{
-    BUILDING_SLOTS, Building, BuildingDef, BuildingRoles, CreatureLevel, GarrisonRow,
+    BUILDING_SLOTS, Building, BuildingDef, BuildingRoles, CreatureLine, GarrisonRow,
     MAX_CREATURE_LEVELS, MAX_MERCHANTS_STOCK, MAX_NECROMANCY_BASIS_POINTS, MAX_OWNER_BONUS,
-    MAX_PUZZLE_PIECES, MAX_PUZZLE_TILES, MAX_TOWN_NAMES, Puzzle, PuzzleParams, TownCompileError,
-    TownDef, TownPack, TownParams, TownParamsDef, TownRecord,
+    MAX_PUZZLE_PIECES, MAX_PUZZLE_TILES, MAX_STEPS, MAX_TOWN_NAMES, Puzzle, PuzzleParams,
+    TownCompileError, TownDef, TownPack, TownParams, TownParamsDef, TownRecord,
 };
 use crate::building::{BuildingId, BuildingSet, MAX_BUILDINGS};
 
@@ -45,7 +45,7 @@ struct Entry {
     moat: Moat,
     siege_obstacles: bool,
     silo: Vec<(ResourceId, u32)>,
-    creatures: Vec<CreatureLevel>,
+    creatures: Vec<CreatureLine>,
     buildings: Vec<Building>,
     roe: bool,
     /// The tavern weights by the core's class index (checked once the overrides are applied).
@@ -656,7 +656,9 @@ fn guild_resources(scope: &Scope<'_>, def: &[Vec<ContentKey>; 3]) -> Result<[Vec
 
 /// The growth's parameters (E09 design §38): a week's creature chance `1 <= numerator <=
 /// denominator`; the garrison week's draw out of at least 1, both odds within it, one to six
-/// weights (the level past the last is at most 7), an upgrade chance at most 100.
+/// weights (the level past the last is at most 7: a level past a record's lines grows nothing,
+/// `garrison.rs`; E18's CT-81 bounds it by the capacity at E09 T91d), an upgrade chance at most
+/// 100.
 fn check_growth_params(def: &TownParamsDef) -> Result<()> {
     let [numerator, denominator] = def.week.creature_chance;
     if numerator == 0 || numerator > denominator {
@@ -683,42 +685,73 @@ fn check_growth_params(def: &TownParamsDef) -> Result<()> {
     Ok(())
 }
 
-fn compile_town(scope: &Scope<'_>, faction: FactionId, def: &TownDef) -> Result<Entry> {
+/// A record's creature lines (ADR-0031 point 7; E09 design §169, E18's CT-66, CT-69, CT-71), in
+/// order: one line or more; each line one to [`MAX_STEPS`] creatures, its base the faction's, its
+/// level the base's core level, each step an upgrade of the one before; the lines' levels
+/// non-decreasing. Until T91d indexes the counts by line and step (`TWN-STUB-31`): at most
+/// [`MAX_CREATURE_LEVELS`] lines of at most two steps, line `n` of level `n`.
+fn compile_lines(
+    scope: &Scope<'_>,
+    faction: FactionId,
+    def: &TownDef,
+) -> Result<Vec<CreatureLine>> {
     let name = def.faction.as_str();
-    if def.creatures.is_empty() || def.creatures.len() > MAX_CREATURE_LEVELS {
-        return Err(invalid_town(name, "needs one to seven creature levels"));
+    if def.creatures.is_empty() {
+        return Err(invalid_town(name, "needs a creature line"));
     }
-    let creatures = def
-        .creatures
-        .iter()
-        .zip(1_u8..)
-        .map(|(level_def, level)| {
-            let base = scope.creature(&level_def.base)?;
-            let fits = scope
-                .core
-                .creature(base)
-                .is_some_and(|c| c.faction == Some(faction) && c.level == level);
-            if !fits {
+    let mut lines: Vec<CreatureLine> = Vec::with_capacity(def.creatures.len());
+    for line_def in &def.creatures {
+        let [first, upgrades @ ..] = line_def.creatures.as_slice() else {
+            return Err(invalid_town(name, "a creature line is empty"));
+        };
+        if line_def.creatures.len() > MAX_STEPS {
+            return Err(invalid_town(
+                name,
+                "a creature line has more than four creatures",
+            ));
+        }
+        let base = scope.creature(first)?;
+        let level = scope
+            .core
+            .creature(base)
+            .filter(|c| c.faction == Some(faction))
+            .map(|c| c.level)
+            .ok_or_else(|| invalid_town(name, "a line's base is not the faction's creature"))?;
+        let mut steps = alloc::vec![base];
+        for key in upgrades {
+            let step = scope.creature(key)?;
+            let previous = steps[steps.len() - 1];
+            if !scope.core.upgrades(previous).contains(&step) {
                 return Err(invalid_town(
                     name,
-                    "a level's creature is not the faction's of that level",
+                    "a line's step is not an upgrade of the one before",
                 ));
             }
-            let upgrade = level_def
-                .upgrade
-                .as_ref()
-                .map(|key| {
-                    let upgrade = scope.creature(key)?;
-                    if scope.core.upgrades(base).contains(&upgrade) {
-                        Ok(upgrade)
-                    } else {
-                        Err(invalid_town(name, "a level's upgrade is not its base's"))
-                    }
-                })
-                .transpose()?;
-            Ok(CreatureLevel { base, upgrade })
-        })
-        .collect::<Result<Vec<_>>>()?;
+            steps.push(step);
+        }
+        if lines.last().is_some_and(|last| last.level > level) {
+            return Err(invalid_town(name, "the lines' levels decrease"));
+        }
+        lines.push(CreatureLine { level, steps });
+    }
+    // stub: TWN-STUB-31 (the counts' interim bound: seven lines of two steps, line n of level n)
+    let interim = lines.len() <= MAX_CREATURE_LEVELS
+        && lines
+            .iter()
+            .zip(1_u8..)
+            .all(|(line, n)| line.level == n && line.steps.len() <= 2);
+    if !interim {
+        return Err(invalid_town(
+            name,
+            "needs at most seven lines of two steps, line n of level n (until E09 T91d)",
+        ));
+    }
+    Ok(lines)
+}
+
+fn compile_town(scope: &Scope<'_>, faction: FactionId, def: &TownDef) -> Result<Entry> {
+    let name = def.faction.as_str();
+    let creatures = compile_lines(scope, faction, def)?;
     let silo = scope.silo(&def.silo, name)?;
     let mut tavern = alloc::vec![0; scope.core.hero_classes().len()];
     scope.tavern(&def.tavern, name, &mut tavern)?;
@@ -773,7 +806,7 @@ fn valid_key(key: &str) -> bool {
 fn check_building(
     faction: &str,
     def: &BuildingDef,
-    creatures: &[CreatureLevel],
+    creatures: &[CreatureLine],
     slots: &mut BTreeSet<u8>,
     original_ids: &mut BTreeSet<u8>,
 ) -> Result<()> {
@@ -797,22 +830,20 @@ fn check_building(
     if roles.fort.is_some_and(|level| !(1..=3).contains(&level)) {
         return bad("a fort level is 1 to 3");
     }
-    let level_of = |level: u8| {
-        usize::from(level)
+    let fits = |line: u8, step: u8| {
+        usize::from(line)
             .checked_sub(1)
             .and_then(|i| creatures.get(i))
+            .is_some_and(|l| l.step(step).is_some())
     };
-    let fits = |level: u8, upgraded: bool| {
-        level_of(level).is_some_and(|l| !upgraded || l.upgrade.is_some())
-    };
-    if !roles.dwelling.is_none_or(|d| fits(d.level, d.upgraded)) {
-        return bad("a dwelling's level, or its upgrade, is not the faction's");
+    if !roles.dwelling.is_none_or(|d| fits(d.line, d.step)) {
+        return bad("a dwelling's line, or its step, is not the faction's");
     }
-    if !roles.horde.is_none_or(|h| fits(h.level, h.upgraded)) {
-        return bad("a horde's level, or its upgrade, is not the faction's");
+    if !roles.horde.is_none_or(|h| fits(h.line, h.step)) {
+        return bad("a horde's line, or its step, is not the faction's");
     }
-    if !roles.week_of.is_none_or(|level| fits(level, false)) {
-        return bad("a week's level is not the faction's");
+    if !roles.week_of.is_none_or(|line| fits(line, 0)) {
+        return bad("a week's line is not the faction's");
     }
     if !(-3..=3).contains(&roles.morale) || !(-3..=3).contains(&roles.luck) {
         return bad("morale and luck are -3 to 3");
@@ -864,7 +895,7 @@ fn compile_buildings(
     scope: &Scope<'_>,
     faction: &str,
     defs: &[BuildingDef],
-    creatures: &[CreatureLevel],
+    creatures: &[CreatureLine],
 ) -> Result<Vec<Building>> {
     if defs.len() > MAX_BUILDINGS {
         return Err(invalid_town(faction, "has more than 64 buildings"));
@@ -1067,8 +1098,9 @@ fn forbidden_cycle(forbidden: &[Option<BuildingId>], start: BuildingId) -> bool 
 
 /// The record's roles across its buildings: one building of each hall and fort level, one Grail,
 /// one silo, at most one Shipyard, Portal of Summoning and week's building; at most
-/// `MAX_TOWN_BONUSES` with a morale or luck change; each dwelling once, the level-1 and level-2
-/// ones present; each index's horde once; at most one building of each guild level, one Library,
+/// `MAX_TOWN_BONUSES` with a morale or luck change; each (line, step) dwelling once, the base
+/// dwellings of lines 1 and 2 present (the standard start's, E18's CT-85); each (line, step)
+/// horde once; at most one building of each guild level, one Library,
 /// one Aurora Borealis and one Mana Vortex (TWN-GLD-001); at most one Marketplace, Artifact
 /// Merchants, Freelancer's Guild, University and Transformer (TWN-TRD-001); at most one building
 /// visited once, Stables, Lighthouse, Treasury, Mystic Pond and Cover of Darkness (TWN-HBL-001;
@@ -1113,20 +1145,23 @@ fn check_roles(faction: &str, buildings: &[Building]) -> Result<()> {
     }
     let mut dwellings = BTreeSet::new();
     for d in buildings.iter().filter_map(|b| b.roles.dwelling) {
-        if !dwellings.insert((d.level, d.upgraded)) {
+        if !dwellings.insert((d.line, d.step)) {
             return Err(invalid_town(faction, "has a dwelling twice"));
         }
     }
-    if !dwellings.contains(&(1, false)) || !dwellings.contains(&(2, false)) {
+    if !dwellings.contains(&(1, 0)) || !dwellings.contains(&(2, 0)) {
         return Err(invalid_town(
             faction,
-            "needs the level-1 and level-2 dwellings",
+            "needs the base dwellings of lines 1 and 2",
         ));
     }
     let mut hordes = BTreeSet::new();
     for h in buildings.iter().filter_map(|b| b.roles.horde) {
-        if !hordes.insert((h.level, h.upgraded)) {
-            return Err(invalid_town(faction, "has a horde of one index twice"));
+        if !hordes.insert((h.line, h.step)) {
+            return Err(invalid_town(
+                faction,
+                "has a horde of one line and step twice",
+            ));
         }
     }
     // rule: TWN-GLD-001

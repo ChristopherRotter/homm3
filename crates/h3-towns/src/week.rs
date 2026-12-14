@@ -107,13 +107,13 @@ pub fn building_week(town: &Town, part: &TownRuleset, core: &Ruleset) -> Option<
     if !town.built().contains(building) || !town.standing(record).contains(building) {
         return None;
     }
-    // The compile's check: a `week_of` level is one of the record's.
+    // The compile's check: a `week_of` line is one of the record's.
     usize::from(level)
         .checked_sub(1)
         .and_then(|index| record.creatures.get(index))
         .map(|creatures| WeekKind::Of {
-            creatures: [Some(creatures.base), creatures.upgrade],
-            bonus: core.creature(creatures.base).map_or(0, |c| c.growth),
+            creatures: [Some(creatures.base()), creatures.step(1)],
+            bonus: core.creature(creatures.base()).map_or(0, |c| c.growth),
         })
 }
 
@@ -231,7 +231,7 @@ fn doubles(record: &TownRecord, index: usize, creature: CreatureTypeId, exact: b
     }
     level_of(index)
         .and_then(|(level, _)| record.creatures.get(usize::from(level) - 1))
-        .is_some_and(|l| l.base == creature || l.upgrade == Some(creature))
+        .is_some_and(|l| l.step_of(creature).is_some())
 }
 
 /// `town` after a month's start of `month` (TWN-GRO-004; E09 design §43, survey `E09-growth.md`

@@ -95,7 +95,13 @@ fn creature(k: &str, faction: Option<&str>, level: u8, upgrades: &[&str]) -> Cre
 /// `u:seer`, the spell `u:mist`), `v` (no dependencies: the faction `v:dune` with `v:a` and `v:b`)
 /// and `w` (depends on `t`, nothing defined).
 fn core() -> Ruleset {
-    let t = ContentPack {
+    core_with(false)
+}
+
+/// [`core`], with `guard` also `t:guard` (`t:keep`'s, level 1) as `t:halberd`'s upgrade: a line's
+/// third step (E09 T91b; apart, as the pinned hash's core keeps its creatures).
+fn core_with(guard: bool) -> Ruleset {
+    let mut t = ContentPack {
         resources: vec![resource("t:wood"), resource("t:gold")],
         factions: vec![faction("t:keep"), faction("t:wild")],
         creatures: vec![
@@ -179,6 +185,11 @@ fn core() -> Ruleset {
         ..ContentPack::new(manifest("v", &[]))
     };
     let w = ContentPack::new(manifest("w", &["t"]));
+    if guard {
+        t.creatures[1] = creature("t:halberd", Some("t:keep"), 1, &["t:guard"]);
+        t.creatures
+            .push(creature("t:guard", Some("t:keep"), 1, &[]));
+    }
     Ruleset::compile(&[t, u, v, w], "t:faithful").unwrap()
 }
 
@@ -298,14 +309,20 @@ fn fort(level: u8) -> BuildingRoles {
 
 fn dwelling(level: u8, upgraded: bool) -> BuildingRoles {
     BuildingRoles {
-        dwelling: Some(Dwelling { level, upgraded }),
+        dwelling: Some(Dwelling {
+            line: level,
+            step: u8::from(upgraded),
+        }),
         ..BuildingRoles::default()
     }
 }
 
 fn horde(level: u8, upgraded: bool) -> BuildingRoles {
     BuildingRoles {
-        horde: Some(Horde { level, upgraded }),
+        horde: Some(Horde {
+            line: level,
+            step: u8::from(upgraded),
+        }),
         ..BuildingRoles::default()
     }
 }
@@ -415,9 +432,10 @@ fn town(faction: &str, creatures: &[(&str, Option<&str>)], moat: Moat) -> TownDe
         silo: vec![(key("t:wood"), 1)],
         creatures: creatures
             .iter()
-            .map(|(base, upgrade)| CreatureLevelDef {
-                base: key(base),
-                upgrade: upgrade.map(key),
+            .map(|(base, upgrade)| CreatureLineDef {
+                creatures: core::iter::once(key(base))
+                    .chain(upgrade.map(key))
+                    .collect(),
             })
             .collect(),
         buildings,
@@ -589,15 +607,29 @@ fn the_records_compile_in_faction_order_with_the_overrides_applied() {
     assert_eq!(
         keep.creatures,
         [
-            CreatureLevel {
-                base: creature("t:pike"),
-                upgrade: Some(creature("t:halberd")),
+            CreatureLine {
+                level: 1,
+                steps: vec![creature("t:pike"), creature("t:halberd")],
             },
-            CreatureLevel {
-                base: creature("t:archer"),
-                upgrade: None,
+            CreatureLine {
+                level: 2,
+                steps: vec![creature("t:archer")],
             },
         ]
+    );
+    // The part's tree (E09 T91b, E18's CT-66): the most lines, steps and the highest level.
+    assert_eq!((part.lines(), part.steps(), part.levels()), (2, 2, 2));
+    let line = &keep.creatures[0];
+    assert_eq!(
+        (line.base(), line.step(1), line.step(2)),
+        (creature("t:pike"), Some(creature("t:halberd")), None)
+    );
+    assert_eq!(
+        (
+            line.step_of(creature("t:halberd")),
+            line.step_of(creature("t:archer"))
+        ),
+        (Some(1), None)
     );
     let wild = part.town(by_key("t:wild")).unwrap();
     assert_eq!((wild.moat, wild.siege_obstacles), (Moat::Absent, false));
@@ -634,20 +666,8 @@ fn the_growth_roles_compile_as_given() {
             .unwrap()
             .roles
     };
-    assert_eq!(
-        roles("horde").horde,
-        Some(Horde {
-            level: 2,
-            upgraded: false
-        })
-    );
-    assert_eq!(
-        roles("horde_1_up").horde,
-        Some(Horde {
-            level: 1,
-            upgraded: true
-        })
-    );
+    assert_eq!(roles("horde").horde, Some(Horde { line: 2, step: 0 }));
+    assert_eq!(roles("horde_1_up").horde, Some(Horde { line: 1, step: 1 }));
     assert_eq!(roles("horde_up").horde, None);
     assert!(roles("lookout").portal && !roles("grail").portal);
     assert_eq!(
@@ -754,6 +774,7 @@ fn packs_without_towns_compile_to_the_empty_part() {
     assert_eq!(part, TownRuleset::empty(&core));
     assert!(part.towns().is_empty() && part.params().is_none());
     assert_eq!(part.core_hash(), core.content_hash());
+    assert_eq!((part.lines(), part.steps(), part.levels()), (0, 0, 0));
     // Visions creatures need the parameters, as records do.
     let mut visions = empty.clone();
     visions[1].visions.push(key("u:frog"));
@@ -824,10 +845,7 @@ fn the_hash_is_pinned_and_follows_the_content() {
     let changes: [fn(&mut Vec<TownPack>); 13] = [
         |p| keep_building(p, "horde").roles.horde = None,
         |p| {
-            keep_building(p, "horde_1_up").roles.horde = Some(Horde {
-                level: 1,
-                upgraded: false,
-            });
+            keep_building(p, "horde_1_up").roles.horde = Some(Horde { line: 1, step: 0 });
         },
         |p| keep_building(p, "lookout").roles.portal = false,
         |p| keep_building(p, "grail").roles.week_of = Some(2),
@@ -1773,11 +1791,11 @@ fn references_are_checked() {
         outside("u:gem", "t")
     );
     assert_eq!(
-        refused(|p| keep(p).creatures[1].base = key("t:nope")),
+        refused(|p| keep(p).creatures[1].creatures[0] = key("t:nope")),
         E::UnknownCreature("t:nope".into())
     );
     assert_eq!(
-        refused(|p| keep(p).creatures[0].upgrade = Some(key("t:nope"))),
+        refused(|p| keep(p).creatures[0].creatures[1] = key("t:nope")),
         E::UnknownCreature("t:nope".into())
     );
     assert_eq!(
@@ -1790,7 +1808,7 @@ fn references_are_checked() {
     );
     assert_eq!(
         refused(|p| p[0].towns.push(town("t:keep", &[], Moat::Absent))),
-        town_error("t:keep", "needs one to seven creature levels")
+        town_error("t:keep", "needs a creature line")
     );
     assert_eq!(
         refused(|p| {
@@ -1905,28 +1923,71 @@ fn the_parameters_are_checked() {
 #[test]
 fn a_record_is_checked() {
     let reason = |change: fn(&mut TownDef)| refused(|p| change(keep(p)));
-    let levels = town_error("t:keep", "needs one to seven creature levels");
-    assert_eq!(reason(|t| t.creatures.clear()), levels);
+    // The creature lines (E09 T91b, design §169): one or more, each one to four creatures, its
+    // base the faction's, each step an upgrade of the one before, the levels non-decreasing.
+    assert_eq!(
+        reason(|t| t.creatures.clear()),
+        town_error("t:keep", "needs a creature line")
+    );
+    assert_eq!(
+        reason(|t| t.creatures[1].creatures.clear()),
+        town_error("t:keep", "a creature line is empty")
+    );
+    assert_eq!(
+        reason(|t| t.creatures[0].creatures.extend(vec![key("t:halberd"); 3])),
+        town_error("t:keep", "a creature line has more than four creatures")
+    );
+    let not_the_faction = town_error("t:keep", "a line's base is not the faction's creature");
+    assert_eq!(
+        reason(|t| t.creatures[0].creatures[0] = key("t:imp")),
+        not_the_faction
+    );
+    assert_eq!(
+        reason(|t| t.creatures[0].creatures[0] = key("t:wisp")),
+        not_the_faction
+    );
+    assert_eq!(
+        reason(|t| t.creatures[1].creatures.push(key("t:pike"))),
+        town_error(
+            "t:keep",
+            "a line's step is not an upgrade of the one before"
+        )
+    );
+    assert_eq!(
+        reason(|t| t.creatures[0].creatures[1] = key("t:archer")),
+        town_error(
+            "t:keep",
+            "a line's step is not an upgrade of the one before"
+        )
+    );
+    assert_eq!(
+        reason(|t| t.creatures.swap(0, 1)),
+        town_error("t:keep", "the lines' levels decrease")
+    );
+    // The interim bound until T91d (`TWN-STUB-31`): seven lines of two steps, line n of level n.
+    let interim = town_error(
+        "t:keep",
+        "needs at most seven lines of two steps, line n of level n (until E09 T91d)",
+    );
+    // A third step, an upgrade of the second, on a core that has one.
+    let mut third = packs();
+    keep(&mut third).creatures[0].creatures.push(key("t:guard"));
+    assert_eq!(
+        TownRuleset::compile(&core_with(true), &third).unwrap_err(),
+        interim
+    );
+    assert!(TownRuleset::compile(&core_with(true), &packs()).is_ok());
+    assert_eq!(
+        reason(|t| {
+            t.creatures.remove(0);
+        }),
+        interim
+    );
     assert_eq!(
         reason(|t| t.creatures = vec![t.creatures[1].clone(); 8]),
-        levels
+        interim
     );
-    let not_the_level = town_error(
-        "t:keep",
-        "a level's creature is not the faction's of that level",
-    );
-    assert_eq!(
-        reason(|t| t.creatures[0].base = key("t:imp")),
-        not_the_level
-    );
-    assert_eq!(
-        reason(|t| t.creatures[0].base = key("t:archer")),
-        not_the_level
-    );
-    assert_eq!(
-        reason(|t| t.creatures[1].upgrade = Some(key("t:pike"))),
-        town_error("t:keep", "a level's upgrade is not its base's")
-    );
+
     let silo = town_error("t:keep", "the silo gives each resource once, at least 1");
     assert_eq!(reason(|t| t.silo[0].1 = 0), silo);
     assert_eq!(reason(|t| t.silo.push((key("t:wood"), 2))), silo);
@@ -2036,14 +2097,14 @@ fn the_roles_across_a_record_are_checked() {
         }),
         town_error("t:keep", "has more than one Shipyard")
     );
-    let dwellings = town_error("t:keep", "needs the level-1 and level-2 dwellings");
+    let dwellings = town_error("t:keep", "needs the base dwellings of lines 1 and 2");
     assert_eq!(reason(|t| t.buildings[11].roles.dwelling = None), dwellings);
     assert_eq!(reason(|t| t.buildings[10].roles.dwelling = None), dwellings);
     // Increment 3's (E09 T25a): each index's horde once (a level's base and upgrade apart), one
     // Portal of Summoning, one week's building.
     assert_eq!(
         reason(|t| t.buildings.push(building("horde_b", horde(2, false)))),
-        town_error("t:keep", "has a horde of one index twice")
+        town_error("t:keep", "has a horde of one line and step twice")
     );
     let one = town_error(
         "t:keep",
@@ -2105,28 +2166,27 @@ fn a_building_is_checked() {
         reason("lookout", |b| b.roles.fort = Some(4)),
         building_error("lookout", "a fort level is 1 to 3")
     );
-    let dwelling = "a dwelling's level, or its upgrade, is not the faction's";
+    let dwelling = "a dwelling's line, or its step, is not the faction's";
     for level in [0, 3] {
         let error = refused(|p| {
             keep_building(p, "horde").roles.dwelling = Some(Dwelling {
-                level,
-                upgraded: false,
+                line: level,
+                step: 0,
             });
         });
         assert_eq!(error, building_error("horde", dwelling));
     }
     assert_eq!(
-        reason("horde", |b| b.roles.dwelling = Some(Dwelling {
-            level: 2,
-            upgraded: true
-        })),
+        reason("horde", |b| b.roles.dwelling =
+            Some(Dwelling { line: 2, step: 1 })),
         building_error("horde", dwelling)
     );
-    // Increment 3's (E09 T25a): a horde's level and upgrade, a week's level.
-    let hordes = "a horde's level, or its upgrade, is not the faction's";
-    for (level, upgraded) in [(0, false), (3, false), (2, true)] {
+    // Increment 3's (E09 T25a): a horde's line and step, a week's line (E09 T91b: a step past the
+    // line's, step 2 of line 1 too).
+    let hordes = "a horde's line, or its step, is not the faction's";
+    for (line, step) in [(0, 0), (3, 0), (2, 1), (1, 2)] {
         let error = refused(|p| {
-            keep_building(p, "horde").roles.horde = Some(Horde { level, upgraded });
+            keep_building(p, "horde").roles.horde = Some(Horde { line, step });
         });
         assert_eq!(error, building_error("horde", hordes));
     }
@@ -2134,7 +2194,7 @@ fn a_building_is_checked() {
         let error = refused(|p| keep_building(p, "grail").roles.week_of = Some(level));
         assert_eq!(
             error,
-            building_error("grail", "a week's level is not the faction's")
+            building_error("grail", "a week's line is not the faction's")
         );
     }
     let mood = "morale and luck are -3 to 3";

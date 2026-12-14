@@ -6350,6 +6350,16 @@ v39, core ruleset and pack format v55). **Depends on:** the increment's rules an
 facts first (decision 316); T91a before T91b; T91b before T91d, T91d before T91e; T91c any time
 after T91b; T91f last. **Size:** two S, three M, one L.
 
+**As built at T91a and T91b** (`E09-log.md`): as designed, with these differences. T91a's message
+is a literal `1..=8` pinned to the const by a `const` assertion. T91b's compile adds the interim
+bound (`TWN-STUB-31`, lifted by T91d): at most seven lines of two steps, line n of level n, so the
+counts and rules keep SoD's fourteen indexes untouched until T91d; `MAX_STEPS = 4` is in place (the
+pack refuses a fifth creature). The tree counts built are `lines()`, `steps()` and `levels()`;
+`indexes()`, `index_of` and `line_step` come with T91d. **CT-81 moves to T91d (*agent's call*)**,
+bounded by an engine capacity (the Legion's `TOWN_GROWTH_LEVELS`, 8: weights one to seven) rather
+than `levels() − 1`: the synthetic pack's three weights over two lines would be refused and its
+hash moved, and a drawn level past a record's lines grows nothing (`garrison.rs`).
+
 ### 170. The env, the protocol and the replays
 
 - **The env:** no new entry and no encoding move in the increment (action encoding **v30**

@@ -146,7 +146,14 @@ Part K (`E09-design.md` §161 to §176) were drafted; detail in Part K, the surv
 - **T90b** done (2026-12-11, on `town/e09-t90`, one pull request with T90a): the town screen's
   switch (TWN-GLD-005, -006: `TownCommand::Switch`, `guild::switch`, listed after the opening, no
   env entry), the replay format v40, the wire on v139; `E09-log.md`.
-- **T91a–f** E18's town tree (CT-1 `shared/` first).
+- **T91a** done (2026-12-14; the user took T91a and T91b in one session): CT-1, `TOWN_GROWTH_LEVELS`
+  an engine capacity of 8 (`shared/` #1651, `cross-lane`); no version moved; `E09-log.md`.
+- **T91b** done (2026-12-14): the part's tree (`CreatureLine`, `Dwelling`/`Horde { line, step }`,
+  `week_of` a line, the compile, `[line, step]` in the packs, `h3-harvest`'s writer), the part's
+  hash byte-equal, the interim bound `TWN-STUB-31`; CT-81 left to T91d (*agent's call*); no version
+  moved; `E09-log.md`.
+- **T91c–f** E18's town tree: the import's tables (T91c), the counts by line and step (T91d), the
+  view and the wire (T91e), the appends and the proof (T91f).
 - **T92** the audit that closes increment 9 and E09.
 
 ## Risks
