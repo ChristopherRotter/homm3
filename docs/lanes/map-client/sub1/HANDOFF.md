@@ -40,26 +40,38 @@ lane HANDOFF's (three sessions).
   Summon Boat's 336 free after its draw). **T5d2** cut in two by the user (2026-12-11,
   design §6.24): **T5d2a done** (Town Portal's four refusals below Advanced, GENRLTXT 126, 125,
   136, 124, each a free OK box; four recordings exact; `casts::refused` maps the engine's
-  `NoPoints`, `NoTown`, `InBoat`, `Occupied` for spell 9). **Next: T5d2b** (the cast that
-  lands: `hero_relocate` 0x41D930's drawing read first, outlined in §6.24's head: the whole
-  view saved and dissolved in 33 ms steps, the view recentred, the minimap, the music; built,
-  recorded and compared; with it the engine's fix, MCL-Q218 (a): a caster in its own town
-  is cast to it as the original, `cross-lane`): offer the user its cut if the reading shows it
-  big. MCL-Q217 answered (b) by the user: built in T5f's play.
+  `NoPoints`, `NoTown`, `InBoat`, `Occupied` for spell 9). **T5d2b** cut in two by the user
+  (2026-12-14, design §6.25): **T5d2b1 done** (the landing: `hero_relocate` 0x41D930's drawing
+  read, built, `cast-portal-lands` exact; the harness's `[[cast]]` `to` and `revealed`;
+  MCL-Q219 found by the reading and confirmed by a run not kept: the traveller lands lifted and
+  learns no guild spells at the landing, answered (a)). **Next: T5d2b2** (`cross-lane`: the
+  engine's fixes MCL-Q218 (a), a caster in its own town cast to it, `h3-adventure`
+  `state/portal.rs` and TWN-TPT-002, and MCL-Q219 (a), no learning at the arrival, `h3-game`
+  `town::travel::portal_arrival` and TWN-TPT-003; `cast-portal-in-town` and `cast-portal-guild`
+  recorded and kept on T5d2b1's landing; both lanes' inboxes told; the queue's entry holds the
+  guild run's situation). MCL-Q217 answered (b) by the user: built in T5f's play.
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
 - **Ids:** MCL-Q200 to Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q219**, **MCL-STUB-109**.
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q220**, **MCL-STUB-109**.
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6); the
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a, T4 at T4b4).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T5d2a's #1647 (`map-client/e24-m6-t5d2a`): watch it until it
-  merges. T5d1's #1641 merged 2026-12-11.
+- **Open pull requests:** T5d2b1's #1657 (`map-client/e24-m6-t5d2b1`): watch it until it
+  merges. T5d2a's #1647 merged 2026-12-11.
 
 ## Recent sessions
 
+- **2026-12-14 evening, M6 T5d2b1** (the PC's originals staged first, then offline; #1647 had
+  merged; the clients baseline verified on 1a3b0f1, Wine set up beside it; the VM restarted twice
+  in the first 40 minutes, nothing lost). T5d2b cut in two with the user (three offered: the
+  landing first). The session read `hero_relocate` (design §6.25) and found the traveller lands
+  lifted, so the town's learning misses it: MCL-Q219 asked at once, answered (a) conditionally;
+  one worker agent built, recorded and checked (about 2 h, 210 tool uses) and its evidence run
+  confirmed it. A slip at the start: `git status`, `log` and `branch` ran in the user's repo
+  folder (no lock left).
 - **2026-12-11 evening, M6 T5d2a** (the PC's originals staged first, then offline; #1641 had
   merged; the clients baseline verified on 0a067ce, Wine set up beside it). T5d2 cut in two
   with the user (two offered: the refusals now, the landing's drawing next); MCL-Q217 answered
@@ -78,9 +90,3 @@ lane HANDOFF's (three sessions).
   report (nothing lost: everything pushed). A 1.6 GB ballast file (`/home/claude/t5d1-ballast`)
   keeps the original's disk check happy for further Wine recordings in this sandbox. A slip at
   the start: `git log` and `status` ran in the user's repo folder (no lock left).
-- **2026-12-10 late, M6 T5c2** (the PC's originals staged first, the shell videos too; the PC's
-  checkout was behind GitHub: #1624 merged there; the setup's clients baseline verified already on
-  T5c1's merge). Cut with the user: taken whole, a cast closed and reported, the memory the map's
-  alone. Built by one worker agent (code, tests, `book.window.txt`, design §6.22, all checks);
-  the session merged `master` and wrote the log and these docs. A slip at the start: `git log`,
-  `status` and `branch` ran in the user's repo folder again (no lock left).

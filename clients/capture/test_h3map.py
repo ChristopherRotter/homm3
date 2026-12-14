@@ -1212,6 +1212,14 @@ class CastTables(unittest.TestCase):
         self.assertEqual(h3map.clicked_spell([("click", [246, 123])], None), -1)
         self.assertEqual(h3map.clicked_spell([], spells), -1)
 
+    def test_a_relocations_reveal_is_the_tiles_newly_explored(self):
+        # E24 M6 T5d2b1: two levels of a side of 3, by level, row and column.
+        before = ["000", "010", "111", "000", "000", "000"]
+        after = ["010", "011", "111", "000", "000", "100"]
+        self.assertEqual(h3map.newly_explored(before, after),
+                         [[1, 0, 0], [2, 1, 0], [0, 2, 1]])
+        self.assertEqual(h3map.newly_explored(None, after), [])
+
 
 if __name__ == "__main__":
     unittest.main()
