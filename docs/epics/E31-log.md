@@ -3386,3 +3386,49 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   above, in release; `h3-map`'s and `h3-pack-adventure`'s passed); `check-lane` passes (the lane's
   paths and the inboxes alone); bench-check passes (`computer-turns-towns-36` +0.85 % on its
   baseline).
+
+## T6d — the player's world designed; the checkpoint (2026-12-15, increment 6)
+
+- **Start.** A cloud clone at `master` 4bf2c5b (T6c2b's #1666 merged); the PC's engine set staged
+  at the start; docs only, so no baseline run. **AI-Q82 (0):** T6d whole (the user: no cut, the
+  checks on sub-agents).
+- **The check.** Five narrow read-only sub-agents, one group of §5.2's rows each (the enemy
+  heroes; the fog; the objects' contents; the towns; the players and the Grail with a sweep of the
+  module's reads of others' things), each row given the port's read sites, the projection's rule
+  and field (`docs/06-security.md`, `h3_game::observe`, `h3_adventure`'s) and a replacement. Found:
+  - **Ten reads the table lacked** (survey §5.2 rows 31 to 40): an enemy hero's day of points
+    (`day_maximum_of`: its details, army speed, week marks, its towns' Lighthouses); the amounts and
+    draws of piles, campfires, scrolls and random artifacts; a Refugee Camp; an abandoned mine's
+    production; a Black Market's stock; another team's emptied marks; a Seer's Hut's defeat record;
+    an ally's town's buildings and guild (its visit value); a tavern hero's backpack past five, its
+    points and spells (`hire`); empty boats under the fog (`vision`).
+  - **Corrections:** row 10's 0x428410 is `ai_town_capture_sim` (rows 2, 17; the map garrison's
+    read is `objects::fights::garrison`); row 12's event is valued 0 (no read); row 17's visitor is
+    read as row 11 (0x52ACDA's fight dropped as a slip, CPU-TWN-005); row 22's stock is read before
+    the window even with the merchants standing; row 29's gate is never public to another team (a
+    building), its destinations the searching hero's owner's towns only. The "scouting estimate" of
+    a hero's army the first reading named does not exist: another team's hero shows its type and
+    tile only (ADV-FOG-006) until E12's quick view (ADV-Q75, decided, not built).
+  - **The fog:** every search of the port passes `SearchFog::Computer` and reads the true static map
+    under the fog (terrain, objects, guard flags, exits); ADV-MOV-008 is met only by the walk's cut.
+    AI-Q41 had set the fair one's fog to the human's (`SearchFog::Human`, built at T2i0): the one
+    switch of the port.
+  - **The ids:** `TownId`s are dense (the store and the static map's town list; `Gates::read`'s
+    `map_while`), so an unseen town needs a slot; the memory holds tiles, `HeroId`s and `TownId`s,
+    never an object index; the port reads none of the game's streams (its draws are the caller's).
+  - **Details kept:** `fighter`, `reaches` and the danger map skip a hero without details, so the
+    world keeps (guessed) details for every hero it keeps.
+- **The design** (`E31-design.md` §5): `GameState::world(rules, viewer, seed)` in three parts
+  (the adventure map's, the towns', the game's own) beside their `observe`; `choose_fair` the port on
+  it with the human's fog; the projection's ids kept, the objects numbered anew, the `TownId`s up to
+  the highest seen (placeholders without a place below it), the deep fog `StaticTile::HIDDEN`, the
+  streams from a seed drawn by the policy; the 40 rows' replacements (fact, plain guess, none); the
+  properties (invisible, one projection one world, idempotent; with the engine's refusals telling
+  nothing hidden, every fair command accepted); the cost measured at T6e4, a host's cache only if
+  T6g's sweep needs it.
+- **The checkpoint (AI-Q82 (1) to (4)):** the ai lane builds all three parts `cross-lane`, each lane
+  told and owning its part afterwards; plain guesses first, measured, better later; the towns up to
+  the highest seen id; T6e in four tasks (T6e1 the adventure map, T6e2 the objects' contents, T6e3
+  the towns, T6e4 the game's part, the assembly and the properties). ADR-0030 point 14 amended in
+  `shared/e31-t6d` (#1669).
+- **Verify:** docs only (`check-docs` passes; CI runs no verify for docs).

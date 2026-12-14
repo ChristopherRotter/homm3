@@ -30,10 +30,14 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
   T6c2 cut by feature (AI-Q79): T6c2a done (the Castle Gate: the answers, the threat fold's built
   gates, the walk's purchases and jump, `POLICY_VERSION` 28); T6c2b done (AI-Q80: Town Portal by
   the engine's cast, the answer narrowed, AI-STUB-22 lifted, AI-STUB-43 and the town lane's
-  inbox; AI-Q81: the inbox's war machine, §5.5 #89 fixed; `POLICY_VERSION` 29); **T6d next** (the
-  world's design and its checkpoint: who builds which part); T6e the world (cut at T6d); T6f
-  `choose_fair` and its property; T6g the close (the sweep with the fair variant, the budget per
-  map size, ADR-0030 point 13).
+  inbox; AI-Q81: the inbox's war machine, §5.5 #89 fixed; `POLICY_VERSION` 29); T6d done (AI-Q82:
+  the world's design, `E31-design.md` §5; built by the ai lane `cross-lane`, plain guesses first,
+  the towns up to the highest seen id; ADR-0030 point 14 amended, #1669); T6e cut in four (the
+  epic's table): **T6e1 next** (the world's adventure map: the fog, the objects numbered anew, the
+  towns' slots, the heroes; the adventure lane told), T6e2 the objects' contents, T6e3 the towns
+  (the town lane told), T6e4 the game's part, `GameState::world` and its properties; T6f
+  `choose_fair` (the human's fog, AI-Q41) and the hosts' choice; T6g the close (the sweep with the
+  fair variant, the budget per map size, ADR-0030 point 13).
 
 ## Inbox
 

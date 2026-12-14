@@ -305,6 +305,13 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   pieces' harvested `covers` (TWN-HBL-002, `puzzle_mask_piece` 0x52C8B0), the view's rectangles
   give other near-ties. A computer hero's planning reads the map with the hero lifted off its
   tile (`AI-STUB-42`): a field or value of its own tile reads what lies under it.
+- The fair variant's world (E31 T6d, `E31-design.md` §5, ADR-0030 point 14): the port runs on a
+  copy in which the objects are numbered anew and the towns stop at the highest `TownId` its
+  player sees. A command or a memory field never holds an object, boat or monster index (name an
+  object by its tile, type and anchor), and no value may count on the map's last town (the world's
+  store ends at the highest seen id, placeholders below it); a hero the world keeps always has
+  details. A new read of something the player may not know
+  is a new row of the survey's §5.2 with its replacement in the world.
 
 **Environment**
 - An agent sees the projected observation only (AI-Q1 decision 10); `fork` and `state_hash` read the full state, for tools and training (the C ABI is for trusted local consumers, ADR-0011; never forward the hash to a client).
