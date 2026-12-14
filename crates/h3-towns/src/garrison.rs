@@ -140,9 +140,9 @@ pub fn garrison_week(
     let index = level(&params.weights, sum) - 1;
     let creatures = record.creatures.get(index)?;
     let upgraded = creatures
-        .upgrade
+        .step(1)
         .filter(|&upgrade| garrison.iter().any(|s| s.creature == upgrade));
-    let creature = upgraded.unwrap_or(creatures.base);
+    let creature = upgraded.unwrap_or(creatures.base());
     let info = |c: CreatureTypeId| core.creature(c);
     let count = info(creature).map_or(0, |c| c.growth);
     if count == 0 {
@@ -179,11 +179,11 @@ pub fn garrison_week(
         });
     if upgraded.is_none()
         && draws.range_inclusive(1, 100) <= u32::from(params.upgrade)
-        && let Some(upgrade) = creatures.upgrade
+        && let Some(upgrade) = creatures.step(1)
     {
         stacks
             .iter_mut()
-            .filter(|s| s.creature == creatures.base)
+            .filter(|s| s.creature == creatures.base())
             .for_each(|s| s.creature = upgrade);
     }
     Some(GarrisonWeek { stacks, town })

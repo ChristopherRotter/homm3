@@ -581,8 +581,8 @@ fn the_legion_growth_parses_and_is_harvested() {
     }
     for (effect, message) in [
         (
-            "kind = \"town_growth\", level = 8, amount = 1",
-            "town_growth level must be 1..=7",
+            "kind = \"town_growth\", level = 9, amount = 1",
+            "town_growth level must be 1..=8",
         ),
         (
             "kind = \"town_growth\", level = 1, amount = 0",
@@ -597,6 +597,11 @@ fn the_legion_growth_parses_and_is_harvested() {
         let error = compile(&[bad.as_str(), SYNTHETIC_CORE], "synthetic:faithful").unwrap_err();
         assert!(error.to_string().contains(message), "{error}");
     }
+    // The capacity's last level (an extension's eighth, E09 T91a) compiles.
+    let eighth = format!(
+        "{manifest}[[secondary_skill]]\nid = \"s\"\nbasic = [{{ kind = \"town_growth\", level = 8, amount = 1 }}]\n"
+    );
+    compile(&[eighth.as_str(), SYNTHETIC_CORE], "synthetic:faithful").unwrap();
     let pieces = [
         ("base:legs_of_legion", 2, 5),
         ("base:loins_of_legion", 3, 4),

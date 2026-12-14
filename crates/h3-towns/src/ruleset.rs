@@ -27,8 +27,16 @@ use crate::building::{BuildingId, BuildingSet};
 
 mod compile;
 
-/// The levels of a faction's creatures a town record lists, from level 1: the original's seven.
+/// The creature lines a town record lists at most, from line 1, and the town's counts' lines (an
+/// index is `line − 1`, `+ MAX_CREATURE_LEVELS` for step 1): the original's seven. Since E09 T91b
+/// the interim bound of the part's tree (E09 design §169), with two steps a line and line `n` of
+/// level `n` (`TWN-STUB-31`); T91d indexes the counts by the part's lines and steps.
 pub const MAX_CREATURE_LEVELS: usize = 7;
+
+/// The most creatures of a creature line (ADR-0031 point 7, E09 design §169): its base and the
+/// core's most upgrades of a creature (`h3_content`'s `MAX_UPGRADES`, 3), each step an upgrade of
+/// the one before. An engine capacity; a pack's line past it is refused.
+pub const MAX_STEPS: usize = 4;
 
 /// The map editor's building slots (the h3m's 41 bits per set; E09 survey §5.3): a building's
 /// [`BuildingDef::slot`] is below this.
@@ -247,8 +255,10 @@ pub struct TownDef {
     pub siege_obstacles: bool,
     /// The core resources a standing Resource Silo pays a day (TWN-INC-002; 0x688EB4).
     pub silo: Vec<(ContentKey, u32)>,
-    /// The faction's creatures by level, from level 1: one to [`MAX_CREATURE_LEVELS`] levels.
-    pub creatures: Vec<CreatureLevelDef>,
+    /// The faction's creature lines, from line 1 (ADR-0031 point 7; E09 design §169): one to
+    /// [`MAX_CREATURE_LEVELS`] lines (`TWN-STUB-31`), their levels (their bases' core levels)
+    /// non-decreasing.
+    pub creatures: Vec<CreatureLineDef>,
     /// Every building of the faction, roles or not: a custom set may hold any (E09 survey §5.3),
     /// and the siege's turrets count them all.
     pub buildings: Vec<BuildingDef>,
@@ -272,13 +282,13 @@ pub struct TownDef {
     pub names: Vec<String>,
 }
 
-/// A level's creatures in a pack: the faction's creature of that level and its upgrade.
+/// A creature line in a pack (ADR-0031 point 7; E09 design §169): a faction's creature and its
+/// upgrades in order, one step each.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CreatureLevelDef {
-    /// A core creature of the faction at the level.
-    pub base: ContentKey,
-    /// One of `base`'s upgrades, if the level has one.
-    pub upgrade: Option<ContentKey>,
+pub struct CreatureLineDef {
+    /// The line's creatures, one to [`MAX_STEPS`]: the first (step 0, the base) a core creature of
+    /// the faction, each next one an upgrade (the core's) of the one before.
+    pub creatures: Vec<ContentKey>,
 }
 
 /// A building of a faction's town record in a pack.
@@ -342,10 +352,10 @@ pub struct BuildingRoles {
     pub horde: Option<Horde>,
     /// The Portal of Summoning (TWN-GRO-007): at most one building of a record, read standing.
     pub portal: bool,
-    /// Every week is its level's (TWN-GRO-002; the Inferno's Deity of Fire): at most one building
-    /// of a record, a level of it, read standing.
+    /// Every week is its line's (TWN-GRO-002; the Inferno's Deity of Fire): at most one building
+    /// of a record, a line of it (from 1), read standing.
     pub week_of: Option<u8>,
-    /// The creature dwelling of a level, if it is one.
+    /// The creature dwelling of a line's step, if it is one.
     pub dwelling: Option<Dwelling>,
     /// The defender's morale in a siege, -3 to 3 (the Tavern, the Brotherhood of the Sword).
     pub morale: i8,
@@ -501,23 +511,24 @@ pub struct Puzzle {
     pub covers: Vec<Vec<u64>>,
 }
 
-/// A dwelling's level and whether it is the upgraded one.
+/// A dwelling's creature line and step (ADR-0031 point 7; E09 design §169): the step's creature
+/// grows there (SoD's level and its upgraded flag: step 1 the upgraded dwelling).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Dwelling {
-    /// The creature level, from 1, within the record's levels.
-    pub level: u8,
-    /// The upgraded dwelling: the level's upgrade grows there.
-    pub upgraded: bool,
+    /// The creature line, from 1, within the record's lines.
+    pub line: u8,
+    /// The step, from 0 (the line's base), within the line's steps.
+    pub step: u8,
 }
 
-/// A horde's level and whether it is the upgraded one (E09 design §38): it grows at the level's
-/// index, the upgrade's when `upgraded`.
+/// A horde's creature line and step (E09 design §38, §169): it grows at the step's index (SoD's
+/// upgraded horde step 1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Horde {
-    /// The creature level, from 1, within the record's levels.
-    pub level: u8,
-    /// The upgraded horde: it grows at the level's upgrade's index (needs the level's upgrade).
-    pub upgraded: bool,
+    /// The creature line, from 1, within the record's lines.
+    pub line: u8,
+    /// The step, from 0 (the line's base), within the line's steps.
+    pub step: u8,
 }
 
 /// The defending hero's bonuses a building gives in a siege (ADR-0023 point 3).
@@ -758,8 +769,8 @@ pub struct TownRecord {
     pub siege_obstacles: bool,
     /// The silo's resources a day, in the core's resource order, each at least 1.
     pub silo: Vec<(ResourceId, u32)>,
-    /// The creatures by level: index 0 is level 1.
-    pub creatures: Vec<CreatureLevel>,
+    /// The creature lines: index 0 is line 1 (ADR-0031 point 7; E09 design §169).
+    pub creatures: Vec<CreatureLine>,
     /// The buildings, a [`BuildingId`] indexing the list.
     pub buildings: Vec<Building>,
     /// The record's hall-3 building a demoted Capitol becomes.
@@ -810,13 +821,35 @@ impl TownRecord {
     }
 }
 
-/// A level's compiled creatures.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct CreatureLevel {
-    /// The faction's creature of the level.
-    pub base: CreatureTypeId,
-    /// Its upgrade, if the level has one.
-    pub upgrade: Option<CreatureTypeId>,
+/// A compiled creature line (ADR-0031 point 7; E09 design §169): a faction's creature and its
+/// upgrades in order.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CreatureLine {
+    /// The line's level: its base's core level (derived, not hashed).
+    pub level: u8,
+    /// The creatures by step, one to [`MAX_STEPS`]: `steps[0]` the base, each next one an upgrade
+    /// of the one before.
+    pub steps: Vec<CreatureTypeId>,
+}
+
+impl CreatureLine {
+    /// The line's base: its step 0's creature.
+    pub fn base(&self) -> CreatureTypeId {
+        self.steps[0]
+    }
+
+    /// The creature of step `step`, if the line has it.
+    pub fn step(&self, step: u8) -> Option<CreatureTypeId> {
+        self.steps.get(usize::from(step)).copied()
+    }
+
+    /// The step's index of `creature` in the line, if it is one of the line's.
+    pub fn step_of(&self, creature: CreatureTypeId) -> Option<u8> {
+        self.steps
+            .iter()
+            .position(|&c| c == creature)
+            .and_then(|at| u8::try_from(at).ok())
+    }
 }
 
 /// A compiled building.
@@ -892,7 +925,33 @@ pub struct TownRuleset {
     /// Each record's upgraded dwellings by level, in faction order beside `towns` (E09 T70,
     /// [`crate::town_upgrades`]; derived, not hashed).
     upgrades: Vec<UpgradeRoles>,
+    /// The records' tree (E09 design §169, E18's CT-66): their most lines, a line's most steps and
+    /// the highest line level, from the records (derived, not hashed: the records are).
+    tree: Tree,
     hash: u64,
+}
+
+/// The part's tree counts ([`TownRuleset::lines`], [`TownRuleset::steps`],
+/// [`TownRuleset::levels`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+struct Tree {
+    lines: u8,
+    steps: u8,
+    levels: u8,
+}
+
+impl Tree {
+    /// The counts over `towns`' lines (0 each without a record).
+    fn of(towns: &[TownRecord]) -> Self {
+        let lines = towns.iter().map(|t| t.creatures.len()).max().unwrap_or(0);
+        let all = || towns.iter().flat_map(|t| &t.creatures);
+        let steps = all().map(|line| line.steps.len()).max().unwrap_or(0);
+        Self {
+            lines: u8::try_from(lines).unwrap_or(u8::MAX),
+            steps: u8::try_from(steps).unwrap_or(u8::MAX),
+            levels: all().map(|line| line.level).max().unwrap_or(0),
+        }
+    }
 }
 
 /// Each record's buildings of the role `role` picks, where it has some, in faction order (the
@@ -1129,8 +1188,8 @@ impl UpgradeRoles {
             .filter_map(|(b, id)| {
                 b.roles
                     .dwelling
-                    .filter(|d| d.upgraded)
-                    .map(|d| (d.level, id))
+                    .filter(|d| d.step != 0)
+                    .map(|d| (d.line, id))
             })
             .fold(Self::default(), |mut roles, (level, id)| {
                 let at = usize::from(level).checked_sub(1);
@@ -1164,7 +1223,7 @@ impl WeekDraw {
                 .iter()
                 .filter(|record| !roe || record.roe)
                 .flat_map(|record| &record.creatures)
-                .flat_map(|level| core::iter::once(level.base).chain(level.upgrade))
+                .flat_map(|line| line.steps.iter().copied())
                 .collect()
         };
         let buildings = towns
@@ -1221,11 +1280,30 @@ impl TownRuleset {
             markets: towns.iter().map(MarketRoles::of).collect(),
             services: towns.iter().map(ServiceRoles::of).collect(),
             upgrades: towns.iter().map(UpgradeRoles::of).collect(),
+            tree: Tree::of(&towns),
             towns,
             hash: 0,
         };
         part.hash = hash_of(&part);
         part
+    }
+
+    /// The most creature lines of a record (E09 design §169, E18's CT-66; SoD's 7): 0 without a
+    /// record.
+    pub const fn lines(&self) -> u8 {
+        self.tree.lines
+    }
+
+    /// The most steps of a record's creature line (E09 design §169; SoD's 2: a base and its
+    /// upgrade): 0 without a record.
+    pub const fn steps(&self) -> u8 {
+        self.tree.steps
+    }
+
+    /// The highest level of a record's creature line (E09 design §169; SoD's 7): 0 without a
+    /// record.
+    pub const fn levels(&self) -> u8 {
+        self.tree.levels
     }
 
     /// The content hash of the core ruleset this part was compiled on; a game bundles the part
@@ -1413,13 +1491,16 @@ impl CanonicalHash for TownRuleset {
     /// and the Grail's column and row, the Castle Gate's computer points); the records
     /// in faction order as
     /// their number and each one's faction handle, moat (0 absent, 1 harmless, 2 damaging),
-    /// natural obstacles, the silo (length, each resource handle and amount), the creatures
-    /// (length, each base handle and the upgrade as an option), the buildings (length, each key,
+    /// natural obstacles, the silo (length, each resource handle and amount), the creature lines
+    /// (length, each line's base handle, its upgrades' count as a byte and each upgrade's handle:
+    /// since E09 T91b, the bytes of the base and the upgrade as an option for SoD's lines of one
+    /// or two steps), the buildings (length, each key,
     /// name, slot as an option, the original id as an option, the superseded set's bits, the forbidden-with building as an
     /// option, the automatic set's bits (`auto_with`), the required set's bits (the closure), the
     /// cost (length, each resource handle and amount), then the roles: hall and fort as options,
-    /// tavern, silo, grail, shipyard, the horde as an option of its level and upgrade flag,
-    /// portal, `week_of` as an option, the dwelling as an option of its level and upgrade flag,
+    /// tavern, silo, grail, shipyard, the horde as an option of its line and step (each a byte,
+    /// the bytes of v12's level and upgrade flag), portal, `week_of` as an option (a line), the
+    /// dwelling as an option of its line and step,
     /// morale, luck, the escape tunnel, the defender's attack, defense, power and mana, the reveal
     /// as 0 none, 1 and the radius, 2 all, the guild level as an option, the library, the aurora,
     /// the Mana Vortex, the Marketplace, the Artifact Merchants, the Freelancer's Guild, the
@@ -1516,9 +1597,13 @@ impl CanonicalHash for TownRuleset {
                 h.write_u32(amount);
             }
             h.write_len(t.creatures.len());
-            for level in &t.creatures {
-                level.base.hash_into(h);
-                hash_option(h, level.upgrade, |h, u| u.hash_into(h));
+            // v12's bytes since E09 T91b (decision 330): a line of one or two steps is the base and
+            // the upgrade as an option was.
+            for line in &t.creatures {
+                line.base().hash_into(h);
+                let upgrades = line.steps.len() - 1;
+                h.write_u8(u8::try_from(upgrades).unwrap_or(u8::MAX));
+                line.steps[1..].iter().for_each(|c| c.hash_into(h));
             }
             h.write_len(t.buildings.len());
             for b in &t.buildings {
@@ -1572,14 +1657,14 @@ fn hash_roles(h: &mut StateHasher, r: &BuildingRoles) {
     h.write_bool(r.grail);
     h.write_bool(r.shipyard);
     hash_option(h, r.horde, |h, d| {
-        h.write_u8(d.level);
-        h.write_bool(d.upgraded);
+        h.write_u8(d.line);
+        h.write_u8(d.step);
     });
     h.write_bool(r.portal);
     hash_option(h, r.week_of, StateHasher::write_u8);
     hash_option(h, r.dwelling, |h, d| {
-        h.write_u8(d.level);
-        h.write_bool(d.upgraded);
+        h.write_u8(d.line);
+        h.write_u8(d.step);
     });
     h.write_i32(i32::from(r.morale));
     h.write_i32(i32::from(r.luck));

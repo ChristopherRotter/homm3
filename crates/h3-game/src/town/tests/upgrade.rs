@@ -46,7 +46,7 @@ fn rules_with_stacks(most: Option<u32>) -> GameRuleset {
     }
     let core = h3_content::Ruleset::compile(&[core], "t:faithful").unwrap();
     let mut towns = town_pack(true);
-    towns.towns[0].creatures[0].upgrade = Some(key("t:ent"));
+    towns.towns[0].creatures[0].creatures.push(key("t:ent"));
     towns.towns[0].buildings.push(BuildingDef {
         key: "upgraded_dwelling_1".into(),
         name: "Upgraded Dwelling".into(),
@@ -58,10 +58,7 @@ fn rules_with_stacks(most: Option<u32>) -> GameRuleset {
         requires: vec![],
         cost: vec![],
         roles: BuildingRoles {
-            dwelling: Some(Dwelling {
-                level: 1,
-                upgraded: true,
-            }),
+            dwelling: Some(Dwelling { line: 1, step: 1 }),
             ..BuildingRoles::default()
         },
         war_machine: None,

@@ -58,12 +58,8 @@ pub(crate) fn level_of(index: usize) -> Option<(u8, bool)> {
 /// its upgrade; none for a level the record lacks or a level without an upgrade.
 pub fn index_creature(record: &TownRecord, index: usize) -> Option<CreatureTypeId> {
     let (level, upgraded) = level_of(index)?;
-    let level = record.creatures.get(usize::from(level) - 1)?;
-    if upgraded {
-        level.upgrade
-    } else {
-        Some(level.base)
-    }
+    let line = record.creatures.get(usize::from(level) - 1)?;
+    line.step(u8::from(upgraded))
 }
 
 /// The bit of a creature index ([`CREATURE_INDEXES`]) of `level`, from 1, and its upgrade flag, in
@@ -80,7 +76,7 @@ fn ever_dwellings(roles: &Roles<'_>) -> u16 {
     roles
         .built_roles()
         .filter_map(|(_, r)| r.dwelling)
-        .fold(0, |set, d| set | index_bit(d.level, d.upgraded))
+        .fold(0, |set, d| set | index_bit(d.line, d.step != 0))
 }
 
 /// What a town's growth reads of the town, read once for its fourteen indexes (E09 T26a1: one pass
@@ -106,11 +102,11 @@ impl<'a> TownGrowth<'a> {
         let record = roles.record()?;
         let (mut dwellings, mut hordes, mut grail) = (0, 0, false);
         for (_, r) in roles.built_roles() {
-            if let Some(Dwelling { level, upgraded }) = r.dwelling {
-                dwellings |= index_bit(level, upgraded);
+            if let Some(Dwelling { line, step }) = r.dwelling {
+                dwellings |= index_bit(line, step != 0);
             }
-            if let Some(Horde { level, upgraded }) = r.horde {
-                hordes |= index_bit(level, upgraded);
+            if let Some(Horde { line, step }) = r.horde {
+                hordes |= index_bit(line, step != 0);
             }
             grail |= r.grail;
         }
@@ -207,8 +203,8 @@ pub(crate) fn first_creatures(
     let dwellings = |upgraded: bool| {
         indexed(record)
             .filter(move |(id, _)| new.contains(*id))
-            .filter_map(move |(_, b)| b.roles.dwelling.filter(|d| d.upgraded == upgraded))
-            .map(|d| usize::from(d.level) - 1)
+            .filter_map(move |(_, b)| b.roles.dwelling.filter(|d| (d.step != 0) == upgraded))
+            .map(|d| usize::from(d.line) - 1)
     };
     let base = dwellings(false).fold(town, |town, index| {
         let growth = index_creature(record, index)

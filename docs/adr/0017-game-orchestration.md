@@ -641,6 +641,36 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    command does. Every later reader of the flag (the next day's computer factors, a battle
    started later, the verdict) takes the colour as a human's. When a seat is taken over is the
    host's policy (the server's and the clients'); the original has no counterpart.
+   **E12's increment 3** (ADV-INF-005 to -009; design note `E12-design.md` §43 to §47):
+   - **One model of Visions** (E12 decision 20): the game derives a viewer's **seers**
+     (`h3_game::visions::seers`: its heroes on the map with a Visions reach,
+     `AdventureState::visions_reach`: the day's level raised to 3 by a Visions creature, the
+     radius the core spell's effect at the level times the Power, at least the adventure part's
+     `visions_min_radius`, a tile on the hero's level strictly inside it) and the **best level**
+     among those that hold a tile (`visions::best`). The town's and the map garrison's top level
+     read `best == Some(3)` (the Rogue's and an Expert cast's alike; the town part keeps no
+     Visions data); the hero's quick view reads level 2 or more. A change of reach (a step, a
+     cast, a Visions creature gained or lost, the Power, a defeat, the new day) is told by the
+     views whose level it flips (`TownChanged`, `GarrisonChanged`, `HeroGlanced`), for a sink
+     that keeps events (`TWN-STUB-13` closed).
+   - **The quick view** (`HeroInfo::quick`, `h3_game::glance`): each hero a viewer sees that is
+     not its own, at the viewer's level (1, or 2 for its team and its seers at 2 or more), its
+     stacks as shown (Disguise, ADR-0016 point 6) and level 2's facts; the team's army by slot is
+     folded into it, and **`HeroGlanced`** (after the command's other events, to that viewer
+     alone) replaces E10's `HeroStackSeen` (`Glances` before and after a command, `TeamArmies`'
+     shape).
+   - **The monster query** (E12 decision 18), beside point 12's route: **`h3_game::monster_glance
+     (state, rules, actor, (hero, at))`**, validated against the state and the trusted actor (a
+     player; its hero on the map; a wandering monster on `at` that the actor sees; the hero's
+     Visions reach holds `at`), answers the count, the answer by the visit's thresholds (fight,
+     flee, join, join for gold with the price) without the Easy raise under `ADV-QUIRK-82`;
+     `None` for every failure alike; nothing written, nothing drawn, at any time. On the wire
+     `GameQuery::Monster` and `GameAnswer::Monster`; the hero it names is the one the client has
+     selected (the original's popup reads the screen player's selected hero alone). The hero,
+     town and garrison popups stay pushed views (any own hero in reach, the original's best
+     level; E12 decision 61).
+   - **View Earth and View Air** are told by one adventure event to the caster's owner
+     (`WorldViewed`), mapped to the wire as every event; no view keeps them.
 3. **Turn groups.** A day is a schedule: an ordered list of turn groups, each a set of players
    who act together. A group's turn starts with each context's start-of-turn step for its
    players and ends when each of them has ended its turn or left the game. After the last group
@@ -1478,6 +1508,13 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    whose setup says `human = false` meets the original computer's rules (ADR-0028 point 6) through
    the existing entries; `Switch` is listed, not encoded; a town's hire lists no further answer
    after its purchase.
+   **E12's increment 3** (E12 decision 63; design note `E12-design.md` §42): the adventure part
+   binds ten adventure spells and the env casts the ten: **`CAST_SPELLS` 6 → 10**, Visions, View
+   Earth, Disguise and View Air the cast's codes 6 to 9 (`CAST_BASE + 10s + c`, every later entry
+   shifting by 32), none with a target (tile 0 alone), each legal where `legal_commands` lists
+   the cast; the action encoding 30 → **31** (E12 T28, `cross-lane`, the AI lane's paths). What
+   the observation shows of an information cast's result (the day levels, the world view, the
+   monster query's answer) is the AI lane's call.
 9. **Versions owned by the adventure lane** (T2 adds the rows): the game state hash (`h3-game`),
    the adventure state and ruleset-part hashes (`h3-adventure`), the import version (`h3-map`),
    the adventure replay format (`h3-sim`'s `replay.rs`), and until increment 6 the action
@@ -1936,6 +1973,12 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
     `h3_heroes::grant`. An unpaid quest's question does not open and tells no refusal: the game asks
     the adventure for the visit's text, which it tells as a failing check's (the proposal at a
     first visit, else the progress text), as an unpaid join for gold's answer goes on.
+    **E12's increment 3** (design note `E12-design.md` §39): an outcome may name a **Cover of
+    Darkness's hide** (`AdventureOutcome::cover`: the visited tile and the radius). The game's
+    `settle_outcome` (a held visit's too) composes every town's re-reveal (`town::cover::reveals`,
+    the towns' sight from the town part) and hands it to the adventure's `hide_visited`, which
+    hides the disk from every team but the visitor's, re-reveals every player's owned things and
+    tells `TilesHidden` to each team that lost tiles: the Necropolis' day's body (TWN-COV-001).
 11. **Battles through the game** (increment 3; ADR-0013 point 5). The game builds the
     `BattleSetup`: the armies from the adventure (a monster's stacks by its split), each hero's
     `BattleHero` and war machines from `h3-heroes`, the battlefield from the tile in the
@@ -2696,3 +2739,8 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
 - 2026-12-11 (E12 T20 `shared/`; E12 decisions 50, 52, 54): points 2, 6, 9 and 11 as built for
   E12's increment 2 (the audit): the quest log in `GameObservation`, the question's hash and the
   computer's answers, the versions, the defeat records' place in `end_battle`.
+- 2026-12-14 (E12 T22 `shared/`; E12 decisions 7, 15 to 21, 59 to 66; ADV-Q75): points 2, 8
+  and 10 for E12's increment 3: one model of Visions, the quick view, the monster query, the
+  world view's event, the env's ten casts (action encoding v31), the Cover's outcome. Drafted in
+  E12 T21 (design note `E12-design.md` §36 to §53), accepted at ADV-Q75; built by E12 T25 and
+  T28 to T34, rewritten as built by the audit (T35).

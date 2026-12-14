@@ -10632,3 +10632,77 @@ regions at `master`'s `h3-game/src/setup.rs:968` (reached only by other crates' 
 bench-check inside every gate. Outside the scope: `cargo check` and clippy over the workspace,
 `h3-protocol`'s 280 and `h3-server`'s 206 tests, the server scope's coverage (green), the plans in
 release (316).
+
+### T91a — CT-1: the Legion's levels an engine capacity (2026-12-14)
+
+One session with T91b, the user present; `shared/e09-t91a`, pull request #1651 (`cross-lane`:
+adventure's `h3-heroes` test, battle's `packs/README.md`, both with the user's consent at the
+start). **The user:** T91a and T91b this session (the agent's recommendation), the consents for
+adventure (T91a), battle, ai and map-client (T91b).
+
+Built as designed (§169, decision 330 (a)): `h3-content`'s `TOWN_GROWTH_LEVELS` an engine capacity
+of **8** (ADR-0031 point 7), its doc no longer naming `h3-towns`' const; the compile's message
+`1..=8`, pinned to the const by a `const` assertion beside it (the other messages are literals);
+`h3_heroes::town_growth` follows by the const (`[u16; 8]`; the game's sum zips it into its seven
+levels until T91d sizes them by the part). Tests: `h3-content` (level 9, and level 8 with amount
+0, refused), `h3-pack` (level 9 refused with `1..=8`, level 8 compiles), `h3-heroes` (the `[0; 7]`
+literals `[0; 8]`). Docs: `packs/README.md`'s range, E18's survey CT-1 marked done. **No version
+moved** (core ruleset hash v55, pack format v55). **Checks:** fmt, clippy, check-arch,
+check-rules, check-stubs, check-docs, doc-drift and `check-lane --cross-lane` (there is no
+`shared` scope); `h3-content`, `h3-pack`, `h3-heroes` tests; `cargo check --workspace
+--all-targets`.
+
+### T91b — the part's tree (2026-12-14)
+
+One session with T91a; `town/e09-t91b` (from `master` 1a3b0f1; #1651 to merge first), `cross-lane`
+with the user's consent: battle (`h3-harvest`'s writer), ai (`h3-game/src/computer/`: renames),
+map-client (`h3-map-view`'s `town/dwelling.rs`, `town/growth.rs`: renames) and, asked mid-task as
+the type change broke their build, adventure (`h3-game/src/tests/mod.rs`'s fixture, `h3-map`'s
+`tests/play.rs` and `examples/original_data.rs`: renames).
+
+**Built** (§169; E18's CT-66, CT-69 to CT-71, CT-85; CT-19's SoD writer): `h3_towns::CreatureLine
+{ level, steps }` (`steps[0]` the base, `level` the base's core level, derived; `base()`,
+`step(s)`, `step_of(creature)`) replaces `CreatureLevel`; `CreatureLineDef { creatures }` replaces
+`CreatureLevelDef`; `Dwelling` and `Horde { line, step }` (line from 1, step from 0); `week_of` a
+line; `MAX_STEPS = 4` (an engine capacity: the base and the core's `MAX_UPGRADES`). **The
+compile** (`compile_lines`, in order): a line or more; each line one to four creatures (`a creature
+line is empty`, `… more than four creatures`); its base the faction's creature; each step an
+upgrade (the core's) of the one before; the lines' levels non-decreasing; a dwelling, horde or
+`week_of` names a line and a step of it; each (line, step) once among dwellings and among hordes;
+the base dwellings of lines 1 and 2. **The interim bound** (`TWN-STUB-31`, lifted by T91d): at
+most seven lines of two steps, line n of level n, so every count, rule and view keeps indexing SoD's
+fourteen (`line − 1`, `+ 7` for step 1) unchanged. **The part's tree counts** (derived, not
+hashed): `TownRuleset::lines()`, `steps()`, `levels()` (SoD 7, 2, 7; the synthetic pack 2, 1, 2;
+none 0). **The pack:** `dwelling = [line, step]`, `horde = [line, step]` (integers), `week_of =
+line`, `creatures` a list per line of one to four (`TownPackError::CreatureLine`); `h3-harvest`
+writes integers; `base`, `ab` and `synthetic` changed only `false` → `0`, `true` → `1` (151
+lines). **The hash keeps its bytes** (decision 330 (a)): a line as its base, its upgrades' count as
+a byte, each upgrade (v12's option for one or two steps); a dwelling or horde as line and step
+bytes (v12's level and flag). The pinned value 0x1aef9e1226cc0f9d holds unchanged (checked first
+with the test core untouched: an added creature moves it, so the third step's test core is
+`core_with(true)`, apart). **Downstream** (no behaviour change): the growth, recruit, garrison,
+week, upgrade and setup read `base()`/`step(1)` and a step's `!= 0`; the week's creatures (the
+week's draw) are each line's steps in order (SoD's base then upgrade), the month's level rule "any
+of the line's" (`step_of`).
+
+*Agent's calls (change freely):* **CT-81 left to T91d** with an engine capacity rather than the
+records' highest level (design: weights one to `levels() − 1`): the synthetic pack's three weights
+over two lines would be refused and its part hash moved, and a drawn level past a record's lines
+grows nothing already (`garrison.rs`); under the interim bound the old 1-to-6 check is the same
+bound. `indexes()`, `index_of`, `line_step` with T91d (nothing reads them before); the interim
+bound a stub of its own (`TWN-STUB-31`), not `-28` to `-30` (assigned to L2, L3 and the view).
+
+**Tests:** `h3-towns` `ruleset/tests.rs` (each refusal above, the interim's three cases, a third
+step on `core_with(true)`, the tree counts, `step_of`), the dwelling/horde/week refusals by line
+and step (step 2 of line 1 too); `h3-pack-towns` (a line of none or five refused, four pass the
+adapter, the synthetic tree, the SoD records' two steps); `h3-harvest` (the written `[n, 0]`,
+`[n, 1]`). **No version moved**: town part v14, town state v6, game state v49, map import v39,
+protocol v139, replay format v40, action encoding v30; no golden, checkpoint or bot report moved.
+
+**Checks:** the scoped verify with the original data: every step passes but `check-lane` (by
+design; `check-lane --cross-lane` passes: adventure, ai, battle, map-client) and coverage's four
+regions at `master`'s `h3-game/src/setup.rs:968` (as at T90a, T90b); `determinism` (every golden
+untouched), `bench-check` inside every gate (nothing on a hot path changed but a field's name),
+`original-data` (the harvester's packs equal the committed `[n, 0]` and `[n, 1]` ones). Outside the
+scope: clippy over the workspace (`-D warnings`), `h3-harvest`'s tests, the clients' `h3-map-view`
+tests and clippy.

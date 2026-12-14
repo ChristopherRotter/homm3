@@ -496,7 +496,7 @@ fn horde_value(site: &Site<'_>, building: BuildingId, upgraded: bool, cost: &mut
         .building(building)
         .and_then(|b| b.roles.horde)
         .and_then(|horde| {
-            let index = usize::from(horde.level).saturating_sub(1);
+            let index = usize::from(horde.line).saturating_sub(1);
             let at = if upgraded { index + LEVELS } else { index };
             index_creature(site.record, index).zip(index_creature(site.record, at))
         })

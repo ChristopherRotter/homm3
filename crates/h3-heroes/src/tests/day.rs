@@ -339,26 +339,29 @@ fn a_heros_town_growth_counts_each_worn_type_once_with_a_combinations_parts() {
         (town_growth(&h, &r), owner_town_growth(&h, &r))
     };
     // Nothing worn: nothing; the backpack's Statue (every test hero carries one) gives no share.
-    assert_eq!(of(&[], &[]), ([0; 7], 0));
+    assert_eq!(of(&[], &[]), ([0; 8], 0));
     // A piece at its level; a second copy of the type counts once.
-    assert_eq!(of(&[], &["t:band"]), ([0, 5, 0, 0, 0, 0, 0], 0));
-    assert_eq!(of(&[], &["t:band", "t:band"]), ([0, 5, 0, 0, 0, 0, 0], 0));
+    assert_eq!(of(&[], &["t:band"]), ([0, 5, 0, 0, 0, 0, 0, 0], 0));
+    assert_eq!(
+        of(&[], &["t:band", "t:band"]),
+        ([0, 5, 0, 0, 0, 0, 0, 0], 0)
+    );
     // Two types at one level add; each of a type's levels.
     assert_eq!(
         of(&[], &["t:band", "t:eye", "t:eye"]),
-        ([0, 9, 0, 0, 0, 1, 0], 0)
+        ([0, 9, 0, 0, 0, 1, 0, 0], 0)
     );
     // The Statue's share alone.
-    assert_eq!(of(&[], &["t:helm"]), ([0; 7], 5_000));
+    assert_eq!(of(&[], &["t:helm"]), ([0; 8], 5_000));
     // A combination gives its own and its parts' (a part needing a skill only with it), its part
     // worn beside it once; the share the highest of its sources, saturating by level.
     assert_eq!(
         of(&[], &["t:circle", "t:band", "t:kit"]),
-        ([0, 5, 0, 0, 0, 0, u16::MAX], 5_000)
+        ([0, 5, 0, 0, 0, 0, u16::MAX, 0], 5_000)
     );
     assert_eq!(
         of(&[("t:luck", 1)], &["t:circle"]),
-        ([3, 5, 0, 0, 0, 0, u16::MAX], 5_000)
+        ([3, 5, 0, 0, 0, 0, u16::MAX, 0], 5_000)
     );
     // A specialty is a source too: the highest share wins.
     let r = compile(town_pack(vec![HeroEffectDef::OwnerTownGrowth {

@@ -759,7 +759,8 @@ MOB-1's rows 3 to 5 and A-72 as played at T10, `experiments/results/E12-batch-MO
 `-1e.md`); E31's survey §1.5 and §2.1 (the Eye value, the Hut's value); `Objects.txt` (15, 27, 37:
 one row each, subclass 0). The three objects are §36 to §41, the four spells §42 to §48, the
 shared sections §49 to §53. Rule ids `ADV-INF-*` (survey §2.6). The versions are `master`'s next
-(adventure part v33 is E31 T5h's): §49's table settles them.
+(adventure part v33 is E31 T5h's): §49's table settles them. Drafts (applied by T22, 2026-12-14,
+then deleted): `docs/lanes/adventure/adr-drafts/` `0015-`, `0016-`, `0017-e12-increment-3.md`.
 
 **The checkpoint's answers** (ADV-Q75, the user, 2026-12-11; E12 decisions 59 to 66): the Cover's
 hide shared with the Necropolis' day, `cross-lane` in T25 (59, §39); one `TilesRevealed` per Hut

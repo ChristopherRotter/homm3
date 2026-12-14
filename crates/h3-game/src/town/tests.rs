@@ -24,7 +24,7 @@ use h3_content_battle::{
 };
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_towns::{
-    BuildingDef, BuildingRoles, BuildingsSetup, CreatureLevelDef, Dwelling, GarrisonRow, Moat,
+    BuildingDef, BuildingRoles, BuildingsSetup, CreatureLineDef, Dwelling, GarrisonRow, Moat,
     Reveal, SlotSet, TownDef, TownFaction, TownPack, TownParamsDef, TownRuleset, TownSetup,
 };
 
@@ -198,8 +198,8 @@ pub(crate) fn town_pack(elf: bool) -> TownPack {
     }));
     roles.extend((1..=2).map(|level| BuildingRoles {
         dwelling: Some(Dwelling {
-            level,
-            upgraded: false,
+            line: level,
+            step: 0,
         }),
         ..BuildingRoles::default()
     }));
@@ -255,13 +255,11 @@ pub(crate) fn town_pack(elf: bool) -> TownPack {
         siege_obstacles: false,
         silo: vec![(key("t:gold"), 1)],
         creatures: vec![
-            CreatureLevelDef {
-                base: key("t:imp"),
-                upgrade: None,
+            CreatureLineDef {
+                creatures: vec![key("t:imp")],
             },
-            CreatureLevelDef {
-                base: key("t:gog"),
-                upgrade: None,
+            CreatureLineDef {
+                creatures: vec![key("t:gog")],
             },
         ],
         buildings,
@@ -285,9 +283,8 @@ pub(crate) fn town_pack(elf: bool) -> TownPack {
         towns.push(TownDef {
             faction: key("t:other"),
             creatures: ["t:elf", "t:ent"]
-                .map(|k| CreatureLevelDef {
-                    base: key(k),
-                    upgrade: None,
+                .map(|k| CreatureLineDef {
+                    creatures: vec![key(k)],
                 })
                 .to_vec(),
             ..town

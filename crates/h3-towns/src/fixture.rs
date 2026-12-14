@@ -28,7 +28,7 @@ use h3_heroes::{ArtifactInstance, HeroDetails, OfferLevels};
 use crate::building::{BuildingId, BuildingSet};
 use crate::record::Town;
 use crate::ruleset::{
-    Building, BuildingRoles, CreatureLevel, DefenderBonus, Dwelling, GarrisonRow,
+    Building, BuildingRoles, CreatureLine, DefenderBonus, Dwelling, GarrisonRow,
     GarrisonWeekParams, Horde, Puzzle, PuzzleParams, PuzzlePiece, Reveal, TownParams, TownRecord,
     TownRuleset, WeekParams,
 };
@@ -76,10 +76,10 @@ pub(crate) const DWELLING_1: usize = 17;
 /// The upgraded level-1 dwelling, superseding the dwelling.
 pub(crate) const UPG_DWELLING_1: usize = 18;
 pub(crate) const DWELLING_2: usize = 19;
-/// The level-1 horde, superseding the level-1 dwelling: `horde = [1, false]`.
+/// The level-1 horde, superseding the level-1 dwelling: `horde = [1, 0]`.
 pub(crate) const HORDE_1: usize = 20;
 /// The upgraded level-1 horde (no slot): forbidden with the horde, built once the horde and the
-/// upgraded dwelling are, superseding both (and the dwelling): `horde = [1, true]`.
+/// upgraded dwelling are, superseding both (and the dwelling): `horde = [1, 1]`.
 pub(crate) const UPG_HORDE_1: usize = 21;
 /// The fixture's own shrine (no slot; no original's building is one): forbidden with the upgraded
 /// horde and built once it is, so that both closures take two steps; automatic with the upgraded
@@ -651,30 +651,21 @@ fn keep() -> TownRecord {
             "dwelling_1",
             &[],
             roles(|r| {
-                r.dwelling = Some(Dwelling {
-                    level: 1,
-                    upgraded: false,
-                });
+                r.dwelling = Some(Dwelling { line: 1, step: 0 });
             }),
         ),
         building(
             "upg_dwelling_1",
             &[DWELLING_1],
             roles(|r| {
-                r.dwelling = Some(Dwelling {
-                    level: 1,
-                    upgraded: true,
-                });
+                r.dwelling = Some(Dwelling { line: 1, step: 1 });
             }),
         ),
         building(
             "dwelling_2",
             &[],
             roles(|r| {
-                r.dwelling = Some(Dwelling {
-                    level: 2,
-                    upgraded: false,
-                });
+                r.dwelling = Some(Dwelling { line: 2, step: 0 });
             }),
         ),
         building(
@@ -707,9 +698,12 @@ fn keep() -> TownRecord {
     for (index, cost) in KEEP_COSTS {
         buildings[index].cost = cost.to_vec();
     }
-    let level = |base: u16, upgrade: Option<u16>| CreatureLevel {
-        base: creature(base),
-        upgrade: upgrade.map(creature),
+    let level = |base: u16, upgrade: Option<u16>| CreatureLine {
+        level: u8::try_from(base / 10).unwrap(),
+        steps: core::iter::once(base)
+            .chain(upgrade)
+            .map(creature)
+            .collect(),
     };
     TownRecord {
         faction: KEEP,
@@ -733,8 +727,11 @@ fn keep() -> TownRecord {
 }
 
 /// The level-1 horde, upgraded or not.
-const fn horde(upgraded: bool) -> Horde {
-    Horde { level: 1, upgraded }
+fn horde(upgraded: bool) -> Horde {
+    Horde {
+        line: 1,
+        step: u8::from(upgraded),
+    }
 }
 
 /// The Marsh's record: its Village Hall (0), a silo (1) that pays 250 gold and a Citadel (2), no
@@ -745,9 +742,9 @@ fn marsh() -> TownRecord {
         moat: Moat::Harmless,
         siege_obstacles: false,
         silo: vec![(GOLD, 250)],
-        creatures: vec![CreatureLevel {
-            base: creature(50),
-            upgrade: None,
+        creatures: vec![CreatureLine {
+            level: 1,
+            steps: vec![creature(50)],
         }],
         buildings: vec![
             building("village_hall", &[], roles(|r| r.hall = Some(1))),

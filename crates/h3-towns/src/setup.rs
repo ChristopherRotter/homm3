@@ -336,10 +336,7 @@ pub fn town_buildings_setup(
             close_forbidden(record, start_forbidden.union(forbidden.buildings(record))),
         ),
         BuildingsSetup::Standard { fort } => {
-            let level = |level| Dwelling {
-                level,
-                upgraded: false,
-            };
+            let level = |line| Dwelling { line, step: 0 };
             let (tavern, dwellings) = if !owned {
                 (None, [Some(level(1)), Some(level(2))])
             } else if fort {
@@ -424,9 +421,9 @@ pub fn town_garrison(
                         .and_then(|index| record.creatures.get(index))
                         .map(|l| {
                             if upgraded {
-                                l.upgrade.unwrap_or(l.base)
+                                l.step(1).unwrap_or(l.base())
                             } else {
-                                l.base
+                                l.base()
                             }
                         }),
                 };
@@ -448,7 +445,7 @@ pub fn town_garrison(
                     let slot = u8::try_from(army.len()).unwrap_or(u8::MAX);
                     army.push(ArmyStack {
                         slot,
-                        creature: level.base,
+                        creature: level.base(),
                         count,
                     });
                 }

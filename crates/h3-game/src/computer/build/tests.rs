@@ -102,7 +102,7 @@ pub(in crate::computer) fn rules_with(
         let last = core.heroes.len() - 1;
         core.heroes[last].key = key("t:necro");
         let record = &mut towns.towns[0];
-        record.creatures[0].upgrade = Some(key("t:elf"));
+        record.creatures[0].creatures.push(key("t:elf"));
         let building = |k: &str, slot, roles| BuildingDef {
             key: k.into(),
             name: "Building".into(),
@@ -122,15 +122,15 @@ pub(in crate::computer) fn rules_with(
         };
         record.buildings.push(building("market", 14, marketplace));
         let upgraded = BuildingRoles {
-            dwelling: Some(Dwelling {
-                level: 1,
-                upgraded: true,
-            }),
+            dwelling: Some(Dwelling { line: 1, step: 1 }),
             ..BuildingRoles::default()
         };
         record.buildings.push(building("imps2", 37, upgraded));
         let horde = |upgraded| BuildingRoles {
-            horde: Some(Horde { level: 1, upgraded }),
+            horde: Some(Horde {
+                line: 1,
+                step: u8::from(upgraded),
+            }),
             ..BuildingRoles::default()
         };
         record.buildings.push(building("horde", 18, horde(false)));

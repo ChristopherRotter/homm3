@@ -4,19 +4,13 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests) closed by T20 (`E12-archive.md`; decisions 45 to 58). **Increment 3** (the information objects and the four spells) refined by T21 (ADV-Q75, decisions 59 to 66; `E12-design.md` §36 to §53): T22 and T23 below, T24 to T35 in the epic's list. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
-
-**E12 T22 — the drafts applied** (`shared/e12-t22`; decisions 59 to 66). **Scope:** the three
-accepted drafts (`adr-drafts/0015-`, `0016-`, `0017-e12-increment-3.md`) into ADR-0015 point 4,
-ADR-0016 points 3 to 6 and ADR-0017 points 2, 8 (the env's ten casts) and 10, each with its
-revision line, the drafts then deleted; `docs/03-domain.md`'s terms (the three objects, the four
-spells, quick view, world view); `docs/06-security.md`'s lines (design note §50). Docs only. **Depends on:** nothing. **Status:** ready.
+**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests) closed by T20 (`E12-archive.md`; decisions 45 to 58). **Increment 3** (the information objects and the four spells) refined by T21 (ADV-Q75, decisions 59 to 66; `E12-design.md` §36 to §53): T22 done (2026-12-14), T23 below, T24 to T35 in the epic's list. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
 **E12 T23 — the two quirk flags** (`shared/e12-t23`, `cross-lane`, as T13b; design note §49).
 **Scope:** `QuirkFlag(90)` (`ADV-QUIRK-82`) and `(91)` (`ADV-QUIRK-83`), on in `faithful`, off in
 `strict-fixed`; the profiles; the core re-hash (v55 kept); every lane's goldens' `ruleset_hash`,
 the bots' records, the server's record pin (`homm3-rerecord-replays`); the two ledger rows (the
-rules with T31, T33). **Depends on:** nothing (§51's round 1). **Status:** after T22.
+rules with T31, T33). **Depends on:** nothing (§51's round 1). **Status:** ready.
 
 ## Inbox
 
