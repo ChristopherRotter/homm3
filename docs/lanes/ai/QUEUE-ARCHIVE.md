@@ -574,6 +574,18 @@ leaves a quarter of the previewed kills.
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-14 (the ai lane, E31 T6c2a; **a gap to read and fix, small**): the visit's exchange
+  (CPU-TWN-026) and a meeting's (CPU-ART-014) offer (`equip::Arranger::offer`, CPU-ART-013)
+  moves the receiver's own artifact "to the end of the backpack first" with no backpack test, so a
+  war machine offered onto a machine position displaces the receiver's war machine to the backpack,
+  which the engine refuses (HER-ART-005; `CannotPlace(Backpack(0))`): the errand is dropped
+  (AI-STUB-28's census). Seen once in T6c2a's sweep (Caught in the Middle, `faithful`, Impossible,
+  day 24: 11 drops; `E31-log.md` T6c2a). Read `ai_artifact_offer` 0x433E20's displacement
+  (`hero_give_backpack_artifact` 0x4E2F90 refuses a war machine: what the original does then) and
+  port it; the shed has the test (`carried`).
+  **Done at E31 T6c2b** (AI-Q81: the original loses the machine; fixed, the offer passes such a
+  position; survey §5.5 #89).
+
 - 2026-12-10 (the town lane, E09 T89b1, `town/e09-t89b1`, town paths only; **`AI-STUB-22`'s
   gate liftable, yours when you choose; one pointer owed**): TWN-CGT-002 (`TWN-QUIRK-38`, under
   your AI-QUIRK-1's `quirk.computer.original_ai_slips`): `TownCommand::CastleGate` by a player

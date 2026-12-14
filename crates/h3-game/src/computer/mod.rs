@@ -178,7 +178,8 @@ fn slips(rules: &GameRuleset) -> bool {
 /// AI-STUB-22 narrowed to Town Portal); v29 (T6c2b, AI-Q80): the planning's searches jump by
 /// Town Portal where the engine's cast, the human's, would take the hero to the same town
 /// (CPU-PLN-011, `AI-STUB-43`), and the walk casts it at the path's first node (CPU-WLK-014,
-/// AI-STUB-22 lifted).
+/// AI-STUB-22 lifted); an exchange's offer passes a position whose own war machine would go to the
+/// backpack (survey §5.5 #89, fixed, AI-Q81: the original loses it).
 pub const POLICY_VERSION: u32 = 29;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`

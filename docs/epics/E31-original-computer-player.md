@@ -126,6 +126,12 @@ which part: the adventure and town lanes' inboxes, as point 14 says, or the ai l
   ally's never buyable; the purse; the threat fold's built gates), the walk's purchases and jump
   (CPU-WLK-013, TWN-CGT-002; §5.5 #58's fixed side the engine's free jump), `POLICY_VERSION` 28;
   AI-STUB-22 narrowed to Town Portal; #1656 (`E31-log.md` T6c2a).
+- **T6c2b** (2026-12-14, AI-Q80: the engine's cast now, the computer's form to the town lane's
+  inbox): Town Portal end to end on the human's cast (CPU-PLN-011: the answer, narrowed where
+  that cast always refuses or sends the jump elsewhere, AI-STUB-43; CPU-WLK-014: the walk's first
+  node, a walk short of points waiting a day); AI-STUB-22 lifted; survey §3.6 rules row 9, §5.2
+  row 30; with the inbox's war machine (AI-Q81: §5.5 #89 fixed, the original losing it);
+  `POLICY_VERSION` 29 (`E31-log.md` T6c2b).
 
 ## Increment 7 (cut at T1b; confirmed at the checkpoint, AI-Q31)
 
