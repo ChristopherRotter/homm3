@@ -125,7 +125,7 @@ which part: the adventure and town lanes' inboxes, as point 14 says, or the ai l
   answers (CPU-PLN-010: each town's gate built, buyable by the policy's buy test or closed, an
   ally's never buyable; the purse; the threat fold's built gates), the walk's purchases and jump
   (CPU-WLK-013, TWN-CGT-002; §5.5 #58's fixed side the engine's free jump), `POLICY_VERSION` 28;
-  AI-STUB-22 narrowed to Town Portal (`E31-log.md` T6c2a).
+  AI-STUB-22 narrowed to Town Portal; #1656 (`E31-log.md` T6c2a).
 
 ## Increment 7 (cut at T1b; confirmed at the checkpoint, AI-Q31)
 

@@ -18,7 +18,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** `ai/e31-t6c2a` (T6c2a; PR number in the newest session entry); watch it until it merges. #1644 (T6c1) merged 2026-12-11.
+- **Open pull requests:** #1656 `ai/e31-t6c2a` (T6c2a); watch it until it merges. #1644 (T6c1) merged 2026-12-11.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v29 (E09 T79b, `cross-lane`), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 28 (E31 T6c2a: the
@@ -62,7 +62,7 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   `computer-turns-towns-36` +0.37 % against `master` (the same games: the threat searches' team
   test now live), `reach-xl-144` +0.002 %. Sweep (640 games): no problem; 11 errands dropped in
   one game, a gap of the exchange's offer with war machines (the lane's inbox). Scoped verify: all
-  pass but another lane's 4 coverage regions.
+  pass but another lane's 4 coverage regions. PR #1656.
 
 ### 2026-12-11 — E31 T6c1: the search's Castle Gate and Town Portal
 
