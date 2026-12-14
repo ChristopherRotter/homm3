@@ -25,6 +25,16 @@ appends, the proof and the docs; SoD's bytes equal throughout.
 
 ## Inbox
 
+- 2026-12-14 (the adventure lane, E12 T25, `adventure/e12-t25`, `cross-lane`, E12 decision 59 (the
+  user's consent at ADV-Q75); **changed in your files, for your review; nothing to act on**): the
+  Cover of Darkness object's visit (ADV-INF-003) hides in TWN-COV-001's body. `h3-adventure`'s
+  `town/cover.rs`: `hide_covered` keeps its signature and its early return and hands its disks to
+  `AdventureState::hide_around` (moved to `state/information.rs`, beside `hide_visited`);
+  `h3-game`'s `town/cover.rs`: every town's sight is `reveals` (split out of `covers`, which keeps
+  its `None` when no Cover stands), read by `settle_outcome` at a visit too; `town/tests/cover.rs`:
+  a visited Cover's test beside the day's (the Lookout Tower's 20 through the game, the reveal's
+  lost hero, objects and map garrison). TWN-COV-001's summary notes it; the day's tests unchanged.
+
 - 2026-12-14 (the ai lane, E31 T6c2b, `ai/e31-t6c2b`, the ai lane's paths only, AI-Q80; **yours to
   decide, as the Castle Gate's at E09 T89b1**): the original computer's Town Portal is not the
   human's cast the engine has (TWN-TPT-001 to -003). Its walk (`ai_hero_walk` 0x42FEE0 at 0x4304DD,

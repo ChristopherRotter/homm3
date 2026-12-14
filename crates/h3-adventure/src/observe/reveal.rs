@@ -10,7 +10,8 @@
 //! boats and towns the viewer sees through its grid now and did not through `since`, each as the
 //! observation shows it (ADV-FOG-004 to ADV-FOG-008, ADV-OWN-003, TWN-VEW-001). What the viewer
 //! already saw through `since` is the events' to keep current, but since E09 T69b (TWN-COV-001, a
-//! Cover of Darkness's hide: the fog may lose tiles) what it saw through `since` and no longer sees
+//! Cover of Darkness's hide: the fog may lose tiles; since E12 T25 at a Cover object's visit too,
+//! inside a move, ADV-INF-003) what it saw through `since` and no longer sees
 //! is the answer's too ([`LostSight`]: the heroes, typed objects, empty boats and towns it loses,
 //! so a lost tile is shown as one never explored); what nothing of the grids decides
 //! (its own heroes, its purchases, keys and knowledge) is never in it. Each tile's planes are read
@@ -53,14 +54,17 @@ pub struct AdventureReveal {
     /// `TownId` order: what it sees of them is the game's (`h3_game::reveal`).
     pub towns: Vec<TownId>,
     /// What the viewer saw through `since` and does not see now (E09 T69b, TWN-COV-001): only a
-    /// Cover of Darkness's hide takes explored tiles away, so empty after every other command.
+    /// Cover of Darkness's hide takes explored tiles away (a Necropolis' at a new day; since E12
+    /// T25 a Cover object's visit, inside a move, ADV-INF-003), so empty after every other
+    /// command.
     pub lost: LostSight,
 }
 
 /// What a viewer saw through an earlier explored grid of its own and does not see now
 /// ([`AdventureReveal::lost`]; E09 T69b, TWN-COV-001, ADR-0016 point 5: a Cover of Darkness's
-/// hide): each part the counterpart of [`AdventureReveal`]'s, read through the two grids the other
-/// way round, so that a view folded with it shows a lost tile as one never explored.
+/// hide, the day's or, since E12 T25, an object's visit's, ADV-INF-003): each part the
+/// counterpart of [`AdventureReveal`]'s, read through the two grids the other way round, so that a
+/// view folded with it shows a lost tile as one never explored.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct LostSight {
     /// The heroes on a tile where the viewer saw heroes and does not now, by id: never its own.

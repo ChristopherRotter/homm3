@@ -4,13 +4,24 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests) closed by T20 (`E12-archive.md`; decisions 45 to 58). **Increment 3** (the information objects and the four spells) refined by T21 (ADV-Q75, decisions 59 to 66; `E12-design.md` §36 to §53): T22 to T24 done (2026-12-14; T24 cut in two, decision 67), T25 below, T26 to T35 in the epic's list. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
+**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests) closed by T20 (`E12-archive.md`; decisions 45 to 58). **Increment 3** (the information objects and the four spells) refined by T21 (ADV-Q75, decisions 59 to 66; `E12-design.md` §36 to §53): T22 to T25 done (2026-12-14; T24 cut in two, decision 67), T26 and T27 below, T28 to T35 in the epic's list. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
-**E12 T25 — the Cover's visit** (`adventure/e12-t25`, `cross-lane` town, decision 59; design note
-§39, §40). **Scope:** `Effect::Hide`, `AdventureOutcome::cover`, `hide_around`, `hide_visited`,
-`town::cover::reveals` (the town lane's `town/cover.rs`); §40's doc amendments; the reveal tests; a
-property over random Cover visits (§52); ADV-INF-003, TWN-COV-001's note; the town lane's inbox.
+**E12 T26 — the computer's values** (`adventure/e12-t26`, `cross-lane` ai, decision 7; design note
+§41). **Scope:** the Eye value (`ai_eyes_value` 0x429910 over `AdventureState::magi_eyes`,
+`start::recorded`'s `record.eyes`), its refresh (CPU-WLK-009), the Hut's object value and the three
+classes in `Class::of` (`objects.rs`: 37, 27, 15), the walk's zeroing after a Hut (CPU-WLK-003);
+CPU-STA-001, CPU-WLK-003, -009 amended, CPU-OBJ-016 new; `AI-STUB-10` and `-20` closed; the ai
+lane's inbox; the bench once (`homm3-bench-regression`); the bots' reports regenerated.
 **Depends on:** T24 (done). **Status:** ready.
+
+**E12 T27 — the import** (`adventure/e12-t27`, decision 66; design note §36, §51). **Scope:**
+classes 15, 27 and 37 at subclass 0 typed (map import v40), a subclass past 0 refused,
+`LISTED_BLOCKERS` gone, `ADV-STUB-24` closed; the census; the map `e12-magi-36` and its goldens; the
+bots' reports; ADV-INF-012. **Check first (T25's hazard):** from here the plans' random maps and the
+shipped maps' games meet the Cover, whose visit hides tiles from the other teams inside a move
+(`TilesHidden`, a smaller explored grid after a step): `h3-map`'s oracles that hold explored tiles
+only to grow in a move (`play.rs`' `check_isolation`, `view.rs`' property) must allow it, as after
+the day's Cover. **Depends on:** T25 (done), T26. **Status:** ready after T26.
 
 ## Inbox
 
