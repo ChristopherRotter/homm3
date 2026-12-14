@@ -101,6 +101,7 @@ fn live(objects: usize) -> Live {
         seats: Vec::new(),
         covered: None,
         chat: Vec::new(),
+        edit: None,
     }
 }
 

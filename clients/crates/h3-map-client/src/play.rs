@@ -80,7 +80,8 @@ use crate::host::Host as GameHost;
 use crate::hot_seat::{self, HotSeat, Left, Seats};
 use crate::paint::Seated;
 use crate::window::{self, Ended, Host, KeptMessage, Source};
-use h3_map_view::clock::{ChatLine, Warning};
+use h3_map_view::clock::{ChatLine, Line, Said};
+use h3_map_view::timeline::Typed;
 
 /// The game's result and why it ended, as [`End::Over`] carries them (E27 M5 T1a: the host's
 /// screens after play read them).
@@ -509,6 +510,30 @@ pub(crate) trait Hosting {
 
     /// The setup Restart begins again from; none: no Restart here.
     fn restart_of(&self, game: Option<&Game>) -> Option<GameSetup>;
+
+    /// A chat line said to every other player or whispered `to` one (E24 M8 T5b2c4b, design-m8
+    /// §8.30): over a server sent ([`crate::remote::Remote::say`]); a hot seat's lines are shown
+    /// only (the original's outside a network game).
+    ///
+    /// # Errors
+    /// The connection dropped.
+    fn say(&mut self, _to: Option<PlayerId>, _text: &str) -> Result<(), String> {
+        Ok(())
+    }
+
+    /// The chat's ping sent (MCL-Q106 (b): the server's round trip); a hot seat's sends nothing.
+    ///
+    /// # Errors
+    /// The connection dropped.
+    fn ping(&mut self) -> Result<(), String> {
+        Ok(())
+    }
+
+    /// The other players' chat lines come and the pings answered since the last call (E24 M8
+    /// T5b2c4b): none in a hot seat.
+    fn heard(&mut self) -> (Vec<crate::remote::Heard>, Vec<u32>) {
+        (Vec::new(), Vec::new())
+    }
 }
 
 impl Hosting for HotSeat<'_> {
@@ -536,6 +561,18 @@ impl Hosting for HotSeat<'_> {
 impl Hosting for crate::remote::Online {
     fn online(&self) -> bool {
         true
+    }
+
+    fn say(&mut self, to: Option<PlayerId>, text: &str) -> Result<(), String> {
+        self.host().say(to, text)
+    }
+
+    fn ping(&mut self) -> Result<(), String> {
+        self.host().ping()
+    }
+
+    fn heard(&mut self) -> (Vec<crate::remote::Heard>, Vec<u32>) {
+        (self.host().heard(), self.host().pinged())
     }
 
     /// The wire names no map kind (*provisional*, as a session without a file).
@@ -591,10 +628,15 @@ struct Kept {
     /// The host's time held so far.
     held: u64,
     /// The chat's lines, oldest first.
-    chat: Vec<(Warning, Option<u64>)>,
+    chat: Vec<(Said, Option<u64>)>,
     /// The warning's sound's length once read (E24 M5 T8, F4, R4-7:
     /// [`window::Session::warning_sample`]).
     warning: Option<Option<u32>>,
+    /// The chat's sounds' lengths once read (E24 M8 T5b2c4b, [`window::Session::chat_samples`]).
+    chat_samples: Option<[Option<u32>; 2]>,
+    /// The other human players acting as the chat last looked, by colour (E24 M8 T5b2c4b: another
+    /// human's turn's line as it begins, `network_message`'s 1016); none before it looked.
+    acting: Option<Vec<u8>>,
     /// The host's settings as last read (E27 M5 T1b: at play's start and after each dialog);
     /// none without the host's dialogs.
     settings: Option<Settings>,
@@ -823,8 +865,8 @@ where
         let base = i64::try_from(now).unwrap_or(i64::MAX);
         std::mem::take(&mut self.kept.chat)
             .into_iter()
-            .map(|(warning, drawn)| ChatLine {
-                warning,
+            .map(|(said, drawn)| ChatLine {
+                said,
                 drawn: drawn.map(|d| i64::try_from(d).unwrap_or(i64::MAX).saturating_sub(base)),
             })
             .collect()
@@ -836,9 +878,76 @@ where
             .into_iter()
             .map(|l| {
                 let drawn = l.drawn.map(|d| u64::try_from(base + d).unwrap_or(0));
-                (l.warning, drawn)
+                (l.said, drawn)
             })
             .collect();
+    }
+
+    fn chat_samples(&mut self, read: &mut dyn FnMut() -> [Option<u32>; 2]) -> [Option<u32>; 2] {
+        *self.kept.chat_samples.get_or_insert_with(read)
+    }
+
+    fn humans(&self) -> Vec<u8> {
+        let players = self.players();
+        players
+            .iter()
+            .filter(|p| p.human)
+            .map(|p| p.colour)
+            .collect::<Vec<u8>>()
+            .into_iter()
+            .chain(players.is_empty().then_some(self.colour))
+            .collect()
+    }
+
+    fn say(&mut self, typed: &Typed) -> Result<(), String> {
+        match typed {
+            Typed::Ping(_) => self.hot.ping(),
+            Typed::Line { to: None, text } => self.hot.say(None, text),
+            // A whisper to a colour of a player of the game but the viewer's own (the server's
+            // rule, `GameSession::say`: the original sends to a colour without a seat nothing).
+            Typed::Line {
+                to: Some(colour),
+                text,
+            } => match self.player_of(*colour) {
+                Some(to) if to != self.player => self.hot.say(Some(to), text),
+                _ => Ok(()),
+            },
+        }
+    }
+
+    fn heard(&mut self) -> Vec<Said> {
+        let (lines, pings) = self.hot.heard();
+        let mut said: Vec<Said> = lines
+            .into_iter()
+            .filter_map(|h| {
+                let from = self.colour_of(h.from)?;
+                Some(Said::Player(Line {
+                    from,
+                    to: None,
+                    whisper: h.whisper,
+                    text: h.text,
+                }))
+            })
+            .collect();
+        said.extend(pings.into_iter().map(Said::Ping));
+        // Another human's turn begun (`network_message`'s 1016: GENRLTXT 352), over a server.
+        if self.hot.online() {
+            let acting: Vec<u8> = self
+                .players()
+                .iter()
+                .filter(|p| p.human && p.acting && p.colour != self.colour)
+                .map(|p| p.colour)
+                .collect();
+            if let Some(before) = self.kept.acting.replace(acting.clone()) {
+                said.extend(
+                    acting
+                        .into_iter()
+                        .filter(|c| !before.contains(c))
+                        .map(Said::Turn),
+                );
+            }
+        }
+        said
     }
 
     fn started(&mut self, now: u64) {
@@ -1263,6 +1372,26 @@ where
     /// The viewer's seat's count of its turns' starts.
     fn turns(&self) -> u32 {
         self.hot.seat(self.player).map_or(0, hot_seat::Seat::turns)
+    }
+
+    /// The players as the viewer's view tells them (by their index), none without its view (E24
+    /// M8 T5b2c4b: the chat's names and whispers).
+    fn players(&self) -> &[h3_protocol::wire::game::Player] {
+        self.hot
+            .seat(self.player)
+            .and_then(|s| s.view.as_ref())
+            .map_or(&[][..], |v| v.players.as_slice())
+    }
+
+    /// The colour of the player `player` (its index's in the view).
+    fn colour_of(&self, player: PlayerId) -> Option<u8> {
+        self.players().get(player.index()).map(|p| p.colour)
+    }
+
+    /// The player of the colour `colour` in the view.
+    fn player_of(&self, colour: u8) -> Option<PlayerId> {
+        let at = self.players().iter().position(|p| p.colour == colour)?;
+        u8::try_from(at).ok().map(PlayerId::new)
     }
 
     /// The session's clock read at `at` (its ms); where the view stood kept when the reading

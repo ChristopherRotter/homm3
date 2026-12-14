@@ -859,6 +859,12 @@ pub fn load(files: &[TableFile], top: &str) -> Result<Tables, TableError> {
         if !map.clock.sound.is_empty() {
             rules.effects.push(map.clock.sound.clone());
         }
+        // The chat's lines' (E24 M8 T5b2c4b, design-m8 §8.30), when the tables name them.
+        for sound in [&map.clock.chat, &map.clock.system] {
+            if !sound.is_empty() {
+                rules.effects.push(sound.clone());
+            }
+        }
         // A level-up's dialog's (E24 M4 T2c), when the tables name it.
         if !map.level_up.sound.is_empty() {
             rules.effects.push(map.level_up.sound.clone());

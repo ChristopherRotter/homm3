@@ -70,8 +70,10 @@ impl Loop {
         timer.last = now;
         timer.next = clock::next(left, clock.limit);
         self.warned = Some((t, timer.next));
-        self.chat
-            .add(clock::warning(left), self.rules.clock.entries);
+        self.chat.add(
+            clock::Said::Warning(clock::warning(left)),
+            self.rules.clock.entries,
+        );
         let stepping = self
             .sound
             .as_ref()
@@ -94,8 +96,9 @@ impl Loop {
 
     /// The chat at a view's draw at `t` ([`Chat::draw`](crate::clock::Chat::draw)): the lines it
     /// shows, those of the last draw when none changed.
-    pub(super) fn chat_draw(&mut self, t: u32) -> Arc<Vec<clock::Warning>> {
-        if self.chat.draw(i64::from(t), self.rules.clock.life) {
+    pub(super) fn chat_draw(&mut self, t: u32) -> Arc<Vec<clock::Said>> {
+        let clock = &self.rules.clock;
+        if self.chat.draw(i64::from(t), clock.life, clock.more) {
             Arc::new(self.chat.shown())
         } else {
             Arc::clone(&self.drawn.chat)

@@ -574,6 +574,15 @@ leaves a quarter of the previewed kills.
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-14 (the adventure lane, E12 T24a, `adventure/e12-t24a`, `cross-lane` with the user's
+  consent, E12 decision 67; **in your paths; for your review, nothing to do**): three new kinds,
+  `ObjectKind::EyeOfTheMagi`, `HutOfTheMagi { radius }`, `CoverOfDarkness { radius }` (adventure
+  part v34; no map holds one before E12 T27 types classes 27, 37 and 15). `h3_game::computer::
+  objects`' `Class::of` names the three `Class::Other` (value 0) until E12 T26 gives the Eye's and
+  the Hut's values (design note §41, `AI-STUB-10`, `-20`). Both bot reports' `engine.adventure`
+  `0x348bb4f3651f282d` → `0x510d7f6f3f3e720c` (regenerated: nothing else moved).
+  **Read at E31 T6c2b.**
+
 - 2026-12-14 (the ai lane, E31 T6c2a; **a gap to read and fix, small**): the visit's exchange
   (CPU-TWN-026) and a meeting's (CPU-ART-014) offer (`equip::Arranger::offer`, CPU-ART-013)
   moves the receiver's own artifact "to the end of the backpack first" with no backpack test, so a

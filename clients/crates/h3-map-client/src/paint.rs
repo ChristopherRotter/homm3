@@ -48,10 +48,10 @@ use h3_map_view::situation::Situation;
 use h3_map_view::sound::{Sound, TileSounds};
 use h3_map_view::tables::Tables;
 use h3_map_view::timeline::{
-    ARTIFACT_CURSOR, Action, AfterBattle, Answer, BATTLE_CURSOR, Before, Boats, Boxes, Computer,
-    Cover, Cursor, DEFAULT_CURSOR, Defend, Defender, Direction, Dissolve, Draw, Events, FADE_BLACK,
-    Fight, Found, Grown, HandOver, Hero, LevelBox, Move, NextTurn, Owners, Pictures, Question,
-    Rules, Start, Switch, TownBoxes, TurnClock, Walked,
+    ARTIFACT_CURSOR, Action, AfterBattle, Answer, BATTLE_CURSOR, Before, Boats, Boxes, ChatStart,
+    Computer, Cover, Cursor, DEFAULT_CURSOR, Defend, Defender, Direction, Dissolve, Draw, Events,
+    FADE_BLACK, Fight, Found, Grown, HandOver, Hero, LevelBox, Move, NextTurn, Owners, Pictures,
+    Question, Rules, Start, Switch, TownBoxes, TurnClock, Walked,
 };
 use h3_map_view::town::events::{self as town_events, EventTowns};
 use h3_map_view::town::fired::Fired;
@@ -416,6 +416,25 @@ pub fn for_sequence<'a>(
         }
         None => None,
     };
+    // The chat (E24 M8 T5b2c4b, design-m8 §8.30): its sounds' lengths in a sound run, the humans
+    // (a hot seat's, else the viewer).
+    let chat = ChatStart {
+        lines: Vec::new(),
+        samples: if sequence.sound {
+            let clock = &assets.tables.map.clock;
+            [
+                Some(sample_length(install, &clock.chat)?),
+                Some(sample_length(install, &clock.system)?),
+            ]
+        } else {
+            [None; 2]
+        },
+        humans: if humans.is_empty() {
+            Vec::from([painter.live.viewer])
+        } else {
+            humans.clone()
+        },
+    };
     // The finds a walk tells and the turn without a town's boxes (E24 M4 T2a2); a record's from
     // its visits (E24 M4 T4b1).
     let hover = painter.hover()?;
@@ -486,6 +505,7 @@ pub fn for_sequence<'a>(
         host: None,
         seat,
         clock,
+        chat,
     };
     Ok(Setup {
         painter,
@@ -1179,6 +1199,7 @@ fn played_start<'a>(
         host: None,
         seat: None,
         clock: None,
+        chat: ChatStart::default(),
     };
     painter.grew = false;
     Ok((painter, start))
@@ -1274,6 +1295,7 @@ pub fn for_situation<'a>(
         host: None,
         seat: None,
         clock: None,
+        chat: ChatStart::default(),
     };
     Ok(Setup {
         painter,
@@ -2452,7 +2474,6 @@ impl<'a> Painter<'a> {
             running: false,
             tick: 0,
             left: None,
-            chat: Vec::new(),
             sample,
             expired,
             hosted: false,
@@ -4082,6 +4103,7 @@ impl<'a> Painter<'a> {
         self.live.covered = draw.cover;
         // The screen chat over the view (E24 M5 T5 part five, design §5.32).
         self.live.chat.clone_from(&draw.chat);
+        self.live.edit.clone_from(&draw.edit);
         // The random objects' pictures a reveal named (E24 M5 T9a), the objects' owners changed
         // (E24 M4 T2d1), the objects taken off the map (E24 M4 T2a2 part B), the terrains
         // revealed (T2b2), then the minimap's own owners (T2d1).

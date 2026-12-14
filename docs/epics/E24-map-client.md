@@ -395,8 +395,11 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   boxes: T6c3 done; T6c4 in play, cut by the agent by game and taken whole by the user, **done**
   2026-12-14: the log's "M7 T6c4", design §7.49, the boxes from the record's events, a single
   game's before its start's redraw and a hot seat's over its cover, MCL-STUB-8 narrowed to the
-  first day (MCL-Q311): T6c done; T6d M6's dialogs merged next, the
-  market, the Tavern, the Shipyard and the University kept as notices until M6 merges them); T7 a
+  first day (MCL-Q311): T6c done; T6d M6's dialogs merged, the market, the Tavern, the Shipyard
+  and the University kept as notices until M6 merges them, written in full at its start (T6d1
+  read, T6d2 recorded, T6d3 drawn, T6d4 in play; T6d1 and T6d2 taken for one session by the user),
+  T6d1 the code read **done** 2026-12-14: the log's "M7 T6d1", design §7.50, T6d2 recorded
+  **done** 2026-12-14: the log's "M7 T6d2", design §7.51, four sequences; T6d3 next); T7 a
   whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
@@ -491,8 +494,11 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   cut in two by the user (2026-12-14: T5b2c4a the reading and the wire, T5b2c4b the window):
   **T5b2c4a done** 2026-12-14 (the original's chat edit, lines, whispers and ping read; the chat
   over the server, protocol v140: `Say`, `Said`, `BadLine`, the session's relay, the headless
-  client's `say` and `heard`; MCL-Q106, Q107; design §8.29; the log's "M8 T5b2c4a"); **next
-  T5b2c4b**.
+  client's `say` and `heard`; MCL-Q106, Q107; design §8.29; the log's "M8 T5b2c4a"); **T5b2c4b
+  done** 2026-12-14 (kept whole by the user; the chat edit, the players' and system lines, the
+  wire's lines, whispers, ping and turn line in the window; `chat-typing`, `chat-expiry` exact;
+  MCL-Q106 (b), Q107 (c), MCL-Q108; design §8.30; the log's "M8 T5b2c4b"): **T5b2c4 done**, so
+  **T5b2** and **T5b done**; next T5c.
 
 ### The parallel plan (the user, 2026-12-04)
 

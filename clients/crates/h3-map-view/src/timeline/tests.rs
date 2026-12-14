@@ -265,6 +265,7 @@ fn start(situation: &str, speed: usize) -> Start {
         host: None,
         seat: None,
         clock: None,
+        chat: ChatStart::default(),
     }
 }
 
@@ -471,6 +472,7 @@ fn the_walks_frames_are_m2_t3bs() {
             "battle-retreat",
             "battle-mine-retreat",
             "seat-clock-walk",
+            "chat-typing",
             "seat-human-hero",
             "seat-human-town",
             "seat-walk-in-sight"
@@ -518,6 +520,7 @@ fn looped(bugs: Bugs, speed: usize) -> Loop {
         host: None,
         seat: None,
         clock: None,
+        chat: ChatStart::default(),
     };
     Loop::start(rules(bugs), &start).unwrap()
 }
@@ -739,6 +742,7 @@ fn what_it_cannot_play_yet() {
         host: None,
         seat: None,
         clock: None,
+        chat: ChatStart::default(),
     };
     assert_eq!(
         Loop::start(rules(Bugs::Fixed), &over),
@@ -897,6 +901,7 @@ pub(crate) fn walking_start(speed: usize, paths: Vec<Vec<Arrow>>) -> Start {
         host: None,
         seat: None,
         clock: None,
+        chat: ChatStart::default(),
     }
 }
 
@@ -1579,6 +1584,7 @@ fn live(pointer: [i32; 2], hero: bool, path: Vec<Arrow>) -> Start {
         host: None,
         seat: None,
         clock: None,
+        chat: ChatStart::default(),
     }
 }
 
@@ -2209,6 +2215,7 @@ fn hovering_start(live: bool) -> Start {
         host: None,
         seat: None,
         clock: None,
+        chat: ChatStart::default(),
     }
 }
 
@@ -3229,6 +3236,7 @@ mod asks;
 mod battles;
 mod boats;
 mod casts;
+mod chat;
 mod choices;
 mod clocks;
 mod computers;

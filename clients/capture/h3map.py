@@ -1372,13 +1372,17 @@ INPUTS = ("keydown", "keyup", "pointer", "click", "press", "release")
 # E24 M3 T6b1 the panels' buttons' hotkeys (`h3_map_view::timeline::Hotkey`'s letters); since
 # T6b3 Space (`space`: the selected hero chosen again, its tile visited); since E24 M4 T1a a
 # message box's Enter and Escape (`Return`, `Escape`: its OK's and Cancel's hotkeys); since E24
-# M4 T2c the digits 1 and 2 (the level-up dialog's left and right offers, design §5.5).
+# M4 T2c the digits 1 and 2 (the level-up dialog's left and right offers, design §5.5); since
+# E24 M8 T5b2c4b the chat edit's (design-m8 §8.30): Tab opens it, F1 to F8 whisper, BackSpace and
+# Delete edit, and the letters and digits typed (CHAT_LETTERS: lower case, as xdotool names them).
 # The adventure manager's state (E24 M4 T5a, design §5.19): 1 while it is the active manager,
 # 2 while manager_run 0x4B0C70 runs another (a battle) over it.
 MANAGER_STATE = 0x34
 DIRECTION_KEYS = ("Up", "Prior", "Right", "Next", "Down", "End", "Left", "Home")
 HOTKEYS = ("k", "u", "q", "z", "w", "m", "c", "a", "o", "h", "e")
 OTHER_KEYS = ("space", "Return", "Escape", "1", "2")
+CHAT_KEYS = ("Tab", "BackSpace", "Delete", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8")
+CHAT_LETTERS = tuple("abcdefghijklmnopqrstuvwxyz0123456789")
 
 
 def force_rolls(game, name, value):
@@ -1606,9 +1610,9 @@ def told_record(box, own=()):
 def known_key(name):
     """Whether `name` is a key a sequence may press: a direction key, `ctrl+` before it or not,
     a hotkey's letter, or one of OTHER_KEYS (Space, a message box's Return and Escape, the
-    level-up's offers 1 and 2)."""
+    level-up's offers 1 and 2); since E24 M8 T5b2c4b the chat's (CHAT_KEYS, CHAT_LETTERS)."""
     return (name.removeprefix("ctrl+") in DIRECTION_KEYS or name in HOTKEYS
-            or name in OTHER_KEYS)
+            or name in OTHER_KEYS or name in CHAT_KEYS or name in CHAT_LETTERS)
 
 
 def sequence_inputs(entry):
@@ -1661,7 +1665,7 @@ def sequence_inputs(entry):
         kind, value, t = kinds[0], i[kinds[0]], i["at"]
         if kind in ("keydown", "keyup") and not known_key(value):
             raise ValueError(f"{entry['id']}: the key `{value}` at {t}: not one of {DIRECTION_KEYS} "
-                             f"(with `ctrl+` or not), {HOTKEYS} or {OTHER_KEYS}")
+                             f"(with `ctrl+` or not), {HOTKEYS}, {OTHER_KEYS}, {CHAT_KEYS} or a letter or digit")
         if not last <= t <= entry["ms"]:
             raise ValueError(f"{entry['id']}: an input at {t}: out of order or outside 1 to "
                              f"{entry['ms']}")
@@ -1802,7 +1806,8 @@ def sequence(entry, out, sparse=False):
     # reviewer's R3-4: Control would turn the walks' keys into scrolls), released before the
     # staging's own clicks (E24 M3 T7b2, F5-1: the hotkeys and the button too). With no display
     # yet (its Xvfb starts with the game) nothing is held, and xdotool's failure is harmless.
-    subprocess.run(["xdotool", "keyup", "ctrl", *DIRECTION_KEYS, *OTHER_KEYS, *HOTKEYS],
+    subprocess.run(["xdotool", "keyup", "ctrl", *DIRECTION_KEYS, *OTHER_KEYS, *HOTKEYS,
+                    *CHAT_KEYS, *CHAT_LETTERS],
                    env=h3drive.env(), check=False, capture_output=True)
     subprocess.run(["xdotool", "mouseup", "1"], env=h3drive.env(), check=False,
                    capture_output=True)
@@ -4173,6 +4178,14 @@ def hall_over_items(items, own):
             for i in items if ids.count(i["id"]) == 1}
 
 
+def hero_over_items(items, own):
+    """The hero screen's items over the town screen as a town sequence keeps them (E24 M7 T6d2):
+    `town_items`' labels, a DEF frame only for a picture's or a button's (HALL_DEF_VTABLES): the
+    screen's ids share the town dialog's (TOWN_DEF_ITEMS), so its texts there have no frame."""
+    return {i["id"]: [i["state"], i["frame"] if i["vtable"] in HALL_DEF_VTABLES else -1,
+                      h3lod.label(i["text"], own=own) if i["text"] else ""] for i in items}
+
+
 def town_items(items, own):
     """A dialog's items as a town sequence keeps them (numbers and labels only, ADR-0009):
     {id: [state, frame, label]}, a DEF item's frame (TOWN_DEF_ITEMS), -1 another's; a text's
@@ -4221,7 +4234,11 @@ def town_state(mem, t0, own):
         over = (hall_over_items(items, own) if kind in ("hall", "build")
                 else window_over_items(items, own) if kind in ("fort", "guild")
                 else service_over_items(items, own) if kind in ("smith", "transformer")
+                else hero_over_items(items, own) if kind == "hero"
                 else town_items(items, own))
+        # E24 M7 T6d2: a label's newlines written as spaces (a timeline is a line per change:
+        # the level-up dialog's captions, "%s\n%s").
+        over = {k: [v[0], v[1], v[2].replace("\n", " ")] for k, v in over.items()}
         s["over"] = {"box": shown["box"], "items": over,
                      "pictures": [[p["def"], p["frame"],
                                    h3lod.label(p["text"], own=own) if p["text"] else ""]

@@ -4,21 +4,13 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests) closed by T20 (`E12-archive.md`; decisions 45 to 58). **Increment 3** (the information objects and the four spells) refined by T21 (ADV-Q75, decisions 59 to 66; `E12-design.md` §36 to §53): T22 and T23 done (2026-12-14), T24 and T25 below, T26 to T35 in the epic's list. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
-
-**E12 T24 — the three kinds, the Eye's and the Hut's visits** (`adventure/e12-t24`; design note §36
-to §38, §51's round 2; decision 60). **Scope:** the kinds `EyeOfTheMagi`, `HutOfTheMagi { radius }`
-and `CoverOfDarkness { radius }` (tags 57 to 59; adventure part v34: the base pack's three types,
-the setup's checks, the hash; the goldens' and the bots' part hash, `homm3-rerecord-replays`); the
-Eye's visit (`MessageRead`) and the Hut's (`state/information.rs`, `magi_eyes`,
-`Effect::RevealEyes`, one `TilesRevealed`); ADV-INF-001, -002. The import stays untyped until T27
-(§51's hazard). **Depends on:** nothing. **Status:** ready.
+**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests) closed by T20 (`E12-archive.md`; decisions 45 to 58). **Increment 3** (the information objects and the four spells) refined by T21 (ADV-Q75, decisions 59 to 66; `E12-design.md` §36 to §53): T22 to T24 done (2026-12-14; T24 cut in two, decision 67), T25 below, T26 to T35 in the epic's list. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
 **E12 T25 — the Cover's visit** (`adventure/e12-t25`, `cross-lane` town, decision 59; design note
 §39, §40). **Scope:** `Effect::Hide`, `AdventureOutcome::cover`, `hide_around`, `hide_visited`,
 `town::cover::reveals` (the town lane's `town/cover.rs`); §40's doc amendments; the reveal tests; a
 property over random Cover visits (§52); ADV-INF-003, TWN-COV-001's note; the town lane's inbox.
-**Depends on:** T24. **Status:** after T24.
+**Depends on:** T24 (done). **Status:** ready.
 
 ## Inbox
 
@@ -166,7 +158,8 @@ property over random Cover visits (§52); ADV-INF-003, TWN-COV-001's note; the t
   same seed fails identically on `master` d4e200b (T18a not in it). The same suspect (a jump the
   oracle does not know: Town Portal, E09 T78, or the town lane's later relocations). Reproduce:
   `cc 755f43bd8e4d90a587ed785044894c594feb109a70f66f4fedce9220a8ce6e25` in
-  `crates/h3-map/proptest-regressions/tests/play.txt` (45 s at `--profile fast-test`). **A third**
+  `crates/h3-map/proptest-regressions/tests/play.txt` (45 s at `--profile fast-test`); **no
+  longer fails on `master` dff60b7** (2026-12-14: the plans' draws moved; dropped). **A third**
   (CI on #1619, the same property): `[#180] at crates/h3-map/src/tests/play.rs:13029` (a hero's
   timed marks joined on a new day), RoE, side 15, two levels; fails identically on `master` d4e200b:
   `cc 642435f4d325af2a9bdb1bff915c30d083415243c719a749491cc095769a72b4`. **A fourth** (E12 T18b's
@@ -178,5 +171,9 @@ property over random Cover visits (§52); ADV-INF-003, TWN-COV-001's note; the t
   jumped from Pos { x: 3, y: 5, level: 0 }, no teleporter`, AB, side 9, two levels, no quest
   object; fails identically on `master` b6f3b34: `cc
   5084e40cf5be73632de758648d4ce1542add0c2e753ad4e37c4168f908046fe4` (58 s at `--profile
-  fast-test`). Not bisected (`master`'s own runs draw other seeds and pass); the random
-  games' recent changes are the town lane's.
+  fast-test`); **fixed** 2026-12-14 (`adventure/play-castle-gate`, found by CI on #1660 with the
+  seed `fb3e44d5…`, RoE, side 15, two levels): the jump is a human's `TownCommand::CastleGate`
+  (E09's Castle Gate), whose arrival is a `HeroTeleported` with no teleporter; `check_jumps` now
+  accepts a jump between two own towns' entrances (the computer's walk takes the gate too since
+  E31 T6c2a); both seeds committed. The first, third and fourth remain (not bisected; the random
+  games' recent changes are the town lane's).

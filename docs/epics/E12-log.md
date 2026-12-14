@@ -1227,3 +1227,71 @@ version. **Verify:** scoped, with original data: every step passes but `check-la
 `check-lane --cross-lane` passes) and coverage (`master`'s 4 regions, `setup.rs` line 968, the inbox
 note); `cargo check --workspace --all-targets`, and `h3-content`'s, `h3-harvest`'s and `h3-server`'s
 tests pass.
+
+### T24a, the information objects' kinds (2026-12-14, `adventure/e12-t24a`, `cross-lane`)
+
+T24 cut in two by the user at its start (E12 decision 67): the kinds now, so that every replay
+and report moves once; the Eye's and the Hut's visits in T24b. The user's consent to the
+`cross-lane` path (the ai lane's class match). Baseline: CI green on `master` 367edcb (#1655; the
+setup's local baseline stopped). Staged at the start: the four LODs, both executables, the DLLs,
+both `.snd`, the videos, `maps.tar`, `extracted.tar`, the 40 MP3s.
+
+**Built** (ADV-INF-012; design note §36): `ObjectKind::EyeOfTheMagi` (tag 57, no parameter),
+`HutOfTheMagi { radius }` (58) and `CoverOfDarkness { radius }` (59), each required entered and
+not from above (one refusal reason for the three), a radius of 0 refused (`radius_of`, shared with
+the observatory's `RevealArea`); no effect yet, so a step onto one is refused as an unbuilt
+visit's until T24b (the Eye, the Hut) and T25 (the Cover); no map holds one before T27. The pack
+adapter's keys `eye_of_the_magi = {}`, `hut_of_the_magi = { radius }`, `cover_of_darkness = {
+radius }`; `base:eye_of_the_magi`, `base:hut_of_the_magi` (10), `base:cover_of_darkness` (20) the
+last three of base's types (the others keep their handles). Adventure part v34; the content hash
+`0x348bb4f3651f282d` → `0x510d7f6f3f3e720c`. The computer's class match (`h3_game::computer::
+objects`, `cross-lane`) names the three `Class::Other` until T26.
+
+**Tests:** `ruleset/tests/information.rs` (the kinds, no effect, the three refused footprints, a
+radius of 0 refused and 255 kept, the hash by kind and radius), `h3-pack-adventure`'s base types
+(the three; the Obelisk's, the Sign's, the Sanctuary's and the quests' places moved three; the type
+count).
+
+**Replays and reports** (`homm3-rerecord-replays`): the 180 adventure replays re-recorded from
+their own commands (a scratch script, as T14a's): `adventure_ruleset_hash` in all, and where AB's
+and SoD's type ids moved after the new base types the checkpoints and final hashes of 48; nothing
+else; all verify (the three shipped maps' with the original data). Both bots' records: only
+`engine.adventure`. No other pin of a moved hash (the server's tests read the files).
+
+`h3-map`'s typed classes' test leaves the three out until T27 (its count of base types without a
+class 82 + 2 + 2 + 3).
+
+**Docs:** ADV-INF-012 in the catalog; decision 67 in the epic; the ai lane told (its inbox: the
+match arm, the reports). **Verify:** scoped, with original data: every step passes but `check-lane`
+(by design; `check-lane --cross-lane` passes) and coverage (`master`'s 4 regions, `setup.rs` line
+968); `bench-check` within its gate (no hot path touched); `cargo check --workspace --all-targets`.
+
+### T24b, the Eye's and the Hut's visits (2026-12-14, `adventure/e12-t24b`, stacked on T24a)
+
+The second half of T24 (decision 67), in the same session; written in a worktree while T24a's
+verify ran, then moved onto T24a's branch. No version, no replay moves: no map holds either kind
+before T27.
+
+**Built:** (1) The Eye of the Magi (ADV-INF-001, design note §37): its kind's effect the Sign's,
+`Effect::Message(false)`: every visit, a revisit too, `MessageRead` with the Eye's type to the
+visitor's owner alone, nothing else; entered, so a step onto it ends the move; a computer's hero
+told as a human's. Status `verified` (the reading and batch MOB-1's row 3). (2) The Hut of the
+Magi (ADV-INF-002, §38): `Effect::RevealEyes(radius)` and `state/information.rs`:
+`AdventureState::magi_eyes` (public: the static map's Eyes still on the map by their entrances, in
+object order, found by a scan at each call, no list kept) and `visit_hut_of_the_magi`: each Eye's
+disk (ADV-FOG-002) into the visitor's team's layer, then one `TilesRevealed` of the Hut's type to
+the visitor's owner alone with the tiles the team had not explored (0 with no Eye or nothing new,
+the event still told; decision 60). The step's own scouting comes before the visit, so the count
+leaves out what the step revealed.
+
+**Tests:** `state/tests/information.rs` (a two-level map of three players, red and blue one team:
+the layer gains exactly the disks against an oracle of the disk test, the step's scouting taken
+from a twin map without an Eye; the count; the ally's layer the same, the enemy's unchanged and
+told nothing; a revisit's 0; a Hut without an Eye; a computer's visit as a human's; `magi_eyes` in
+object order and without a removed Eye; the Eye's step, route, event to the owner alone, a
+revisit, a computer's visit); `ruleset/tests/information.rs`'s kinds test with the effects.
+
+**Docs:** ADV-INF-001, -002 in the catalog; the map-client lane told the Hut's tour (its inbox,
+decision 60). **Verify:** scoped, with original data: every step passes but `check-lane` (T24a's
+`cross-lane` path; `--cross-lane` passes) and coverage (`master`'s 4 regions); `bench-check`
+within its gate.

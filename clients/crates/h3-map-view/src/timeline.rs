@@ -143,12 +143,13 @@ use core::fmt;
 use h3_map::model::Pos;
 use h3_render::Bugs;
 use h3_render::screen::Screen;
+use h3_ui::edit::{Caret, Edit};
 use h3_ui::message::{self as boxes, Key, MessageBox, Open, Outcome};
 use h3_ui::ui::Item;
 
 use crate::asks::{Fade, Reveal};
 use crate::casts::{CastBox, FLY, SUMMON_BOAT, TOWN_PORTAL, WATER_WALK};
-use crate::clock::{Chat, ChatLine, ClockArt, Warning};
+use crate::clock::{Chat, ChatLine, ClockArt, Line, Said};
 use crate::finds::{FindArt, Gain, HeroShown, Lists, pickup};
 use crate::hover::{self, Hint, Hover, PanelItems, Selection};
 use crate::layout::{AdventureLayout, DIRECTIONS};
@@ -353,6 +354,18 @@ pub enum Action {
     /// the switch shows the battle whole, `crate::director`): the battle's switch back to the map
     /// goes on; elsewhere nothing.
     BattleClosed,
+    /// Tab (E24 M8 T5b2c4b, design-m8 §8.30: `chat_edit_key` 0x4021F0): the chat edit opened over
+    /// the status bar; while it is open nothing.
+    Tab,
+    /// A character typed (the window's text input; a sequence's letter or digit key with no other
+    /// meaning): the chat edit's while it is open (`edit_key` 0x5BAC50), else nothing.
+    Text(char),
+    /// One of an edit's own keys (Home, End, Left, Right, Delete, BackSpace): the chat edit's while
+    /// it is open, else nothing.
+    Caret(Caret),
+    /// F1 to F8 (the colours 0 to 7): the chat edit's line whispered to that colour while it is
+    /// open (`chat_edit_whisper` 0x554330), else nothing.
+    Whisper(u8),
 }
 
 impl Action {
@@ -674,6 +687,9 @@ pub struct Rules {
     pub battle_cursor: u32,
     /// The turn's clock's numbers and sound (E24 M5 T5 part five, design §5.32).
     pub clock: ClockArt,
+    /// The ping's word a typed line is compared with (E24 M8 T5b2c4b: GENRLTXT 73, `chat_send`
+    /// 0x5547C0, ASCII's case ignored).
+    pub ping: String,
 }
 
 impl Rules {
@@ -711,6 +727,9 @@ impl Rules {
             book: layout.cursor.book,
             battle_cursor: layout.cursor.battle_frame,
             clock: tables.map.clock.clone(),
+            ping: tables
+                .texts
+                .text("map.chat.ping-word", &h3_ui::text::Args::new()),
         }
     }
 
@@ -1000,6 +1019,9 @@ pub struct Start {
     /// A timed turn's clock (E24 M5 T5 part five, design §5.32): the warnings in the chat, the
     /// expiry's box. None: an unlimited turn's game.
     pub clock: Option<TurnClock>,
+    /// The screen chat at the loop's 0 (E24 M8 T5b2c4b, design-m8 §8.30; before it a timed
+    /// turn's): its lines, its sounds' lengths, the human players.
+    pub chat: ChatStart,
 }
 
 /// What play's view was told since its start was set up (E24 M8 T2b3b2, *provisional*): the
@@ -1097,8 +1119,6 @@ pub struct TurnClock {
     /// The time the host's session gives the view's first turn at its start, ms (play: its
     /// `GameClock`); none: the limit (the original's timer started afresh).
     pub left: Option<u32>,
-    /// The chat's lines at the loop's 0 (play: the view before's, carried over, MCL-Q70).
-    pub chat: Vec<ChatLine>,
     /// The warning's sound's length, ms (`timeover.wav`: a warning while the chat's last sample
     /// still plays sounds none); none: no sound.
     pub sample: Option<u32>,
@@ -1115,6 +1135,40 @@ pub struct TurnClock {
     /// [`Loop::expire`] at that millisecond).
     pub expiry: Option<u32>,
 }
+
+/// The screen chat at the loop's 0 (E24 M8 T5b2c4b, design-m8 §8.30, *provisional*).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ChatStart {
+    /// Its lines (play: the view before's, carried over, MCL-Q70).
+    pub lines: Vec<ChatLine>,
+    /// A player's line's sound's length and a system line's, ms (`chat.wav`, `sysmsg.wav`: a line
+    /// while the chat's last sample still plays sounds none, `chat_add_line` 0x55391D,
+    /// `chat_message` 0x553AA0); none: no sound.
+    pub samples: [Option<u32>; 2],
+    /// The colours of the players human (a whisper's addressee named, else `???`: `chat_send`
+    /// 0x5548CB, `player_is_human`).
+    pub humans: Vec<u8>,
+}
+
+/// A line the viewer typed and sent (E24 M8 T5b2c4b, design-m8 §8.30: `typed_text_command`
+/// 0x4022E0, `chat_send` 0x5547C0), shown in its own chat at once; the window sends it in a game
+/// over a server ([`Loop::take_typed`]), a hot seat only shows it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Typed {
+    /// A line to everyone, or whispered to a colour (F1 to F8).
+    Line {
+        /// The colour whispered to.
+        to: Option<u8>,
+        /// The line.
+        text: String,
+    },
+    /// The ping's word (GENRLTXT 73), to everyone or a colour.
+    Ping(Option<u8>),
+}
+
+/// The chat edit's room with its terminator (`chat_edit_create` 0x5541A0 at 0x401FD8: 127, so
+/// 126 characters; the server's `LINE_CHARS`).
+pub const CHAT_ROOM: usize = 127;
 
 /// One of the engine's walks (E24 M4 T4a2, design §5.13, *provisional*): a `MoveHero`'s tiles
 /// in order, without the hero's own, and per step the points memory holds after it (none: as
@@ -2046,7 +2100,10 @@ pub struct Draw {
     pub seat: Option<usize>,
     /// The screen chat's lines the view's draw showed over it, oldest first (E24 M5 T5 part five,
     /// design §5.32: the adventure dialog's text 37, `chat_item_draw` 0x403F20).
-    pub chat: Arc<Vec<Warning>>,
+    pub chat: Arc<Vec<Said>>,
+    /// The chat edit over the status bar while a line is typed (E24 M8 T5b2c4b, design-m8 §8.30:
+    /// item 38, drawn and shown at each key, `chat_edit_show` 0x554200).
+    pub edit: Option<Edit>,
 }
 
 /// What a battle's switch shows (E24 M4 T5b2, design §5.21, *provisional*: the host draws it,
@@ -2440,6 +2497,16 @@ pub struct Loop {
     chat: Chat,
     warned: Option<(u32, u32)>,
     chat_sample: Option<u32>,
+    /// The chat's sounds' lengths and the human players ([`Start::chat`]; E24 M8 T5b2c4b), the
+    /// chat edit while a line is typed (none: closed) and the lines typed not taken yet.
+    chat_samples: [Option<u32>; 2],
+    chat_humans: Vec<u8>,
+    edit: Option<Edit>,
+    typed: Vec<(u32, Typed)>,
+    /// The lines from outside the loop at their milliseconds ([`Loop::hear`]) and how many of them
+    /// it added.
+    heard: Vec<(u32, Said)>,
+    heard_next: usize,
     expired_at: Option<u32>,
     left_taken: bool,
 }
@@ -3034,13 +3101,14 @@ impl Loop {
                 seat: None,
                 chat: Arc::new(
                     start
-                        .clock
+                        .chat
+                        .lines
                         .iter()
-                        .flat_map(|c| &c.chat)
                         .filter(|l| l.drawn.is_some())
-                        .map(|l| l.warning)
+                        .map(|l| l.said.clone())
                         .collect(),
                 ),
+                edit: None,
             },
             hero: start.hero,
             lifted: false,
@@ -3178,9 +3246,15 @@ impl Loop {
             clock: start.clock.clone().map(Arc::new),
             turn_timer: None,
             tick_at: start.clock.as_ref().map_or(0, |c| c.tick),
-            chat: Chat::of(start.clock.as_ref().map_or(&[][..], |c| &c.chat)),
+            chat: Chat::of(&start.chat.lines),
             warned: None,
             chat_sample: None,
+            chat_samples: start.chat.samples,
+            chat_humans: start.chat.humans.clone(),
+            edit: None,
+            typed: Vec::new(),
+            heard: Vec::new(),
+            heard_next: 0,
             expired_at: start.clock.as_ref().and_then(|c| c.expiry),
             left_taken: false,
             rules,
@@ -3746,6 +3820,8 @@ impl Loop {
     pub fn run(&mut self, t: u32, actions: &[Action]) -> Result<(), Unplayable> {
         self.now = t;
         self.within.clear();
+        // The chat's lines from outside the loop due now (E24 M8 T5b2c4b).
+        self.heard_now(t);
         // The loop's turn and a walk's wait alike run the tick (0x4ED490: the poll, the palettes).
         self.tick(t);
         // A hosted dialog closed at `t` (E27 M5 T2b1): the screen drawn whole, the arrow.
@@ -4017,6 +4093,10 @@ impl Loop {
         if self.expires(t) {
             return Ok(());
         }
+        // The chat edit's keys before the map's (E24 M8 T5b2c4b, design-m8 §8.30).
+        if self.chat_act(t, action) {
+            return Ok(());
+        }
         if fresh
             && let Action::Pointer(at) | Action::Click(at) | Action::Press(at) | Action::Release(at) =
                 action
@@ -4066,7 +4146,11 @@ impl Loop {
             | Action::BoxKey(_)
             | Action::BoxKeyUp(_)
             | Action::Offer(_)
-            | Action::BattleClosed => {}
+            | Action::BattleClosed
+            | Action::Tab
+            | Action::Text(_)
+            | Action::Caret(_)
+            | Action::Whisper(_) => {}
             Action::Choose(i) => self.choose_slot(t, i)?,
             Action::Walk(to) => self.walk_to(t, to)?,
         }
@@ -4087,6 +4171,10 @@ impl Loop {
     fn wait_act(&mut self, t: u32, action: Action) -> Result<(), Unplayable> {
         if self.held.is_some() || self.dragging.is_some() {
             return self.holding(t, action, true);
+        }
+        // The chat edit's keys on another player's turn too (E24 M8 T5b2c4b).
+        if self.chat_act(t, action) {
+            return Ok(());
         }
         if let Action::Pointer(at) | Action::Click(at) | Action::Press(at) | Action::Release(at) =
             action
@@ -4132,7 +4220,11 @@ impl Loop {
             | Action::Offer(_)
             | Action::BattleClosed
             | Action::Choose(_)
-            | Action::Walk(_) => Ok(()),
+            | Action::Walk(_)
+            | Action::Tab
+            | Action::Text(_)
+            | Action::Caret(_)
+            | Action::Whisper(_) => Ok(()),
         }
     }
 
@@ -4153,7 +4245,10 @@ impl Loop {
     /// steps: the edge scroll, as before every message on the viewer's own turn (`edge_scroll`
     /// 0x419820); none while the mouse holds a button or the minimap down (a box or a hosted
     /// dialog holds the turn before: [`Loop::turn_of_loop`]; no spell book opens, cast a spell
-    /// being disabled).
+    /// being disabled). Since E24 M8 T5b2c4b (design-m8 §8.30, *provisional*) the idle step's
+    /// redraws too, as on the viewer's own turn (§8.22: the adventure manager's procedure runs on
+    /// another's turn): the objects stepped, the screen chat drawn and aged (a line another player
+    /// said shows at the next).
     fn wait_idle(&mut self, t: u32) {
         if self.drawn.waiting
             && self.ai_step.is_none()
@@ -4161,6 +4256,7 @@ impl Loop {
             && self.dragging.is_none()
         {
             self.edge(t);
+            self.idle_step(t);
         }
     }
 
@@ -8726,6 +8822,11 @@ impl Loop {
     /// The panel's hint (`adventure_panel_hint` 0x403010): the item under the mouse, when it is
     /// not the one looked at last: none sets the arrow; its hint shown at once.
     fn panel_hint(&mut self) {
+        // None while the chat edit has the focus (`adventure_panel_hint` 0x403027; E24 M8
+        // T5b2c4b): not even the item looked at last.
+        if self.edit.is_some() {
+            return;
+        }
         let (kingdom, buttons, levels) = (&self.kingdom, self.buttons, self.levels);
         let waiting = self.drawn.waiting;
         let item = self.rules.panels.at(self.pointer, |i| {
@@ -8743,8 +8844,12 @@ impl Loop {
         self.show_hint(hint);
     }
 
-    /// The status bar's text set, drawn and shown at once.
+    /// The status bar's text set, drawn and shown at once; none while the chat edit has the focus
+    /// (`map_hint` 0x40B177; E24 M8 T5b2c4b).
     fn show_hint(&mut self, hint: Hint) {
+        if self.edit.is_some() {
+            return;
+        }
         self.drawn.hint = hint;
         self.rehint = false;
     }
@@ -10088,6 +10193,7 @@ impl Loop {
             seat: self.seat_shown,
             // The chat over the view (E24 M5 T5 part five: `view_draw_chat` 0x40F833).
             chat: self.chat_draw(t),
+            edit: self.edit.clone(),
         };
         self.choose(t, false);
     }
@@ -10578,6 +10684,7 @@ pub fn changed(before: &Screen, after: &Screen, masked: &[[i32; 4]]) -> Option<[
     found
 }
 
+mod chat;
 mod clock;
 mod defend;
 mod hand;
