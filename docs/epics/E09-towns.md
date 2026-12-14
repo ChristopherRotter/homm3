@@ -155,9 +155,14 @@ Part K (`E09-design.md` §161 to §176) were drafted; detail in Part K, the surv
 - **T91c** done (2026-12-14; the user took T91c and T91d1 in one session): the import's
   `TownFormat` by edition (CT-76 to -78, -80, -82; CT-83 noted), `SlotSet` a 64-slot capacity
   (`MAX_BUILDING_SLOTS`); no version moved; `E09-log.md`.
-- **T91d–f** E18's town tree: the counts by line and step (T91d, cut by the user into T91d1 the
-  storage and the bench, T91d2 the rules over a line), the view and the wire (T91e), the appends
-  and the proof (T91f).
+- **T91d1** done (2026-12-14): the counts' storage by line and step: the index from the part
+  (`indexes()`, `index_of`, `line_step`), capacity 32 (`MAX_CREATURE_INDEXES`), the store and its
+  hash (the part's first `indexes()` counts), `GrowthInputs`, CT-81 by the capacity; the interim
+  bound `TWN-STUB-31` kept, the view and the wire on SoD's 14 (`TWN-STUB-30`); every SoD hash
+  byte-equal, no version moved; `E09-log.md`.
+- **T91d2–f** E18's town tree: the rules over a line (T91d2: growth, first creatures, hire,
+  upgrade, events by line, week and month; lifts `TWN-STUB-31`), the view and the wire (T91e), the
+  appends and the proof (T91f).
 - **T92** the audit that closes increment 9 and E09.
 
 ## Risks

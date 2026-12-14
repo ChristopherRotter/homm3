@@ -14,11 +14,17 @@ use crate::building::BuildingSet;
 use crate::guild::{GuildSlots, SpellSet};
 use crate::name::TownName;
 use crate::pond::PondDraw;
-use crate::ruleset::{MAX_CREATURE_LEVELS, TownRecord};
+use crate::ruleset::{MAX_CREATURE_INDEXES, MAX_CREATURE_LEVELS, TownRecord};
 
-/// A town's creature indexes (E09 design §40): index `level - 1` the level's creature, `level - 1 +
-/// 7` its upgrade (the original's +0x16).
+/// The view's and the wire's interim count of a town's creature indexes (`TWN-STUB-30`, lifted by
+/// E09 T91e): SoD's fourteen (index `level - 1` the level's creature, `level - 1 + 7` its upgrade,
+/// the original's +0x16), a town's first fourteen counts ([`Town::available_all`]). No rule
+/// counts by it: a town holds [`MAX_CREATURE_INDEXES`] counts, the part's
+/// [`crate::TownRuleset::indexes`] of them used (E09 T91d1).
+// stub: TWN-STUB-30 (the view's and the wire's fourteen counts)
 pub const CREATURE_INDEXES: usize = 2 * MAX_CREATURE_LEVELS;
+
+const _: () = assert!(CREATURE_INDEXES <= MAX_CREATURE_INDEXES);
 
 /// The most creatures of an index a town holds available, and the most a Portal of Summoning
 /// holds (E09 design §40, `TWN-QUIRK-8`): every count saturates here, where the original's 16-bit
@@ -50,7 +56,7 @@ pub struct Town {
     built: BuildingSet,
     forbidden: BuildingSet,
     built_today: bool,
-    available: [u16; CREATURE_INDEXES],
+    available: [u16; MAX_CREATURE_INDEXES],
     portal: Option<Summoned>,
     guild: GuildSlots,
     vortex: bool,
@@ -69,7 +75,7 @@ impl Town {
             built,
             forbidden,
             built_today: false,
-            available: [0; CREATURE_INDEXES],
+            available: [0; MAX_CREATURE_INDEXES],
             portal: None,
             guild: GuildSlots::EMPTY,
             vortex: true,
@@ -120,14 +126,20 @@ impl Town {
     }
 
     /// The town with `count` creatures available at `index`, at most [`MAX_AVAILABLE`] (an index
-    /// past [`CREATURE_INDEXES`]: the town unchanged), the rest kept (E09 design §40).
+    /// from [`MAX_CREATURE_INDEXES`]: the town unchanged), the rest kept (E09 design §40).
     #[must_use]
     pub fn with_available(&self, index: usize, count: u16) -> Self {
         let mut town = self.clone();
-        if let Some(slot) = town.available.get_mut(index) {
+        town.set_available(index, count);
+        town
+    }
+
+    /// Sets `count` creatures available at `index` in place, as [`Self::with_available`] (the
+    /// week's walk over a town's indexes writes one copy, E09 T91d1).
+    pub(crate) fn set_available(&mut self, index: usize, count: u16) {
+        if let Some(slot) = self.available.get_mut(index) {
             *slot = count.min(MAX_AVAILABLE);
         }
-        town
     }
 
     /// The town with its Portal of Summoning holding `portal` (its count at most
@@ -165,15 +177,29 @@ impl Town {
         self.built_today
     }
 
-    /// The creatures available at `index` (index `level - 1` the level's creature, `level - 1 + 7`
-    /// its upgrade, [`CREATURE_INDEXES`]); 0 past them. At most [`MAX_AVAILABLE`].
+    /// The creatures available at creature index `index` (the part's
+    /// [`crate::TownRuleset::index_of`]: `line − 1 + lines × step`); 0 from
+    /// [`MAX_CREATURE_INDEXES`]. At most [`MAX_AVAILABLE`].
     pub fn available(&self, index: usize) -> u16 {
         self.available.get(index).copied().unwrap_or(0)
     }
 
-    /// The creatures available by index.
-    pub const fn available_all(&self) -> &[u16; CREATURE_INDEXES] {
+    /// The creatures available by creature index, the engine's capacity (E09 T91d1): the part's
+    /// [`crate::TownRuleset::indexes`] first, the rest 0 (no rule sets them).
+    pub const fn counts(&self) -> &[u16; MAX_CREATURE_INDEXES] {
         &self.available
+    }
+
+    /// The view's and the wire's interim counts (`TWN-STUB-30`, lifted by E09 T91e): the first
+    /// [`CREATURE_INDEXES`] of [`Self::counts`] (SoD's fourteen: the part's every index while the
+    /// interim bound holds, `TWN-STUB-31`).
+    // stub: TWN-STUB-30 (the view's and the wire's fourteen counts)
+    pub fn available_all(&self) -> &[u16; CREATURE_INDEXES] {
+        let (first, _) = self
+            .available
+            .split_first_chunk()
+            .unwrap_or((&[0; CREATURE_INDEXES], &[]));
+        first
     }
 
     /// What its Portal of Summoning holds, if anything (TWN-GRO-007).
@@ -346,21 +372,29 @@ mod tests {
     #[test]
     fn twn_quirk_8_a_town_s_counts_saturate_at_the_bound() {
         let town = Town::new(FactionId::from_raw(2), set(&[0]), set(&[5]));
-        assert_eq!(*town.available_all(), [0; CREATURE_INDEXES]);
+        assert_eq!(*town.counts(), [0; MAX_CREATURE_INDEXES]);
         assert_eq!(
             (town.available(0), town.available(99), town.portal()),
             (0, 0, None)
         );
-        // Each index apart, saturating at the bound (T-10 fixed); past the indexes nothing.
+        // Each index apart, saturating at the bound (T-10 fixed); past the capacity nothing.
         let counted = town
             .with_available(0, 7)
             .with_available(13, u16::MAX)
-            .with_available(14, 5);
+            .with_available(MAX_CREATURE_INDEXES - 1, 5)
+            .with_available(MAX_CREATURE_INDEXES, 6);
         assert_eq!(
             (counted.available(0), counted.available(13)),
             (7, MAX_AVAILABLE)
         );
-        assert_eq!(counted.available_all()[1..13], [0; 12]);
+        assert_eq!(counted.available(MAX_CREATURE_INDEXES - 1), 5);
+        assert_eq!(counted.available(MAX_CREATURE_INDEXES), 0);
+        assert_eq!(counted.counts()[1..13], [0; 12]);
+        // The view's interim fourteen (`TWN-STUB-30`): the first counts.
+        assert_eq!(
+            counted.available_all()[..],
+            counted.counts()[..CREATURE_INDEXES]
+        );
         assert_eq!(
             counted.with_available(0, MAX_AVAILABLE).available(0),
             MAX_AVAILABLE

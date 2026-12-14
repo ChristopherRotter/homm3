@@ -5133,13 +5133,20 @@ struct Growth(BTreeMap<&'static str, usize>, BTreeMap<String, usize>);
 /// 2's first day (day 29) to its end.
 const GROWTH_DAYS: u32 = 29;
 
-/// The creature at a count index of `record` (index `level - 1` the level's base, `level - 1 + 7`
-/// its upgrade), the census's own reading of the store's layout.
-fn growth_creature(record: &h3_towns::TownRecord, index: usize) -> Option<CreatureTypeId> {
-    let levels = h3_towns::CREATURE_INDEXES / 2;
-    let level = record.creatures.get(index % levels)?;
-    level.step(u8::from(index >= levels))
+/// The creature at a count index of `record` in a part of `lines` lines (E09 T91d1: index
+/// `line − 1 + lines × step`; SoD's `level - 1` the level's base, `level - 1 + 7` its upgrade),
+/// the census's own reading of the store's layout.
+fn growth_creature(
+    record: &h3_towns::TownRecord,
+    lines: usize,
+    index: usize,
+) -> Option<CreatureTypeId> {
+    let line = record.creatures.get(index % lines)?;
+    line.step(u8::try_from(index / lines).ok()?)
 }
+
+/// The census's counts of a town, the store's capacity (E09 T91d1).
+const TOWN_COUNTS: usize = h3_towns::MAX_CREATURE_INDEXES;
 
 /// What a town's growth reads besides its record (TWN-GRO-001's inputs, design §41), the census's
 /// own gathering from the game: its owner, the owner's highest share, the Legion of its visitor
@@ -5147,8 +5154,8 @@ fn growth_creature(record: &h3_towns::TownRecord, index: usize) -> Option<Creatu
 struct GrowthIn {
     owned: bool,
     share_bp: u32,
-    legion: [u32; 7],
-    dwellings: [u32; h3_towns::CREATURE_INDEXES],
+    legion: [u32; h3_content::TOWN_GROWTH_LEVELS as usize],
+    dwellings: [u32; TOWN_COUNTS],
 }
 
 /// `town`'s [`GrowthIn`] in `game`.
@@ -5163,8 +5170,8 @@ fn growth_in(
     let mut inputs = GrowthIn {
         owned: false,
         share_bp: 0,
-        legion: [0; 7],
-        dwellings: [0; h3_towns::CREATURE_INDEXES],
+        legion: [0; h3_content::TOWN_GROWTH_LEVELS as usize],
+        dwellings: [0; TOWN_COUNTS],
     };
     let Some(owner) = adventure.owner(object) else {
         return Ok(inputs);
@@ -5190,7 +5197,7 @@ fn growth_in(
             *sum += u32::from(n);
         }
     }
-    let levels = h3_towns::CREATURE_INDEXES / 2;
+    let levels = usize::from(rules.towns().lines());
     for &dwelling in adventure.map().dwellings() {
         if adventure.owner(dwelling) != Some(owner) {
             continue;
@@ -5227,11 +5234,10 @@ fn growth_at(
     town: &h3_towns::Town,
     record: &h3_towns::TownRecord,
     core: &h3_content::Ruleset,
-    index: usize,
+    (index, lines): (usize, usize),
     inputs: &GrowthIn,
 ) -> u32 {
-    let levels = h3_towns::CREATURE_INDEXES / 2;
-    let (level, upgraded) = (index % levels, index >= levels);
+    let (level, upgraded) = (index % lines, index >= lines);
     let built: Vec<&h3_towns::Building> = (town.built().iter())
         .filter_map(|id| record.building(id))
         .collect();
@@ -5242,7 +5248,7 @@ fn growth_at(
                 .is_some_and(|d| usize::from(d.line) == level + 1 && (d.step != 0) == upgraded)
         })
     };
-    let Some(creature) = growth_creature(record, index) else {
+    let Some(creature) = growth_creature(record, lines, index) else {
         return 0;
     };
     if !dwelling(upgraded) || (!upgraded && dwelling(true)) {
@@ -5265,7 +5271,14 @@ fn growth_at(
     let mut sum = u64::from(g + castle);
     if inputs.owned {
         sum += u64::from(g + castle) * u64::from(inputs.share_bp) / 10_000;
-        sum += u64::from(inputs.legion[level]);
+        let legion = record.creatures[level].level;
+        sum += u64::from(
+            inputs
+                .legion
+                .get(usize::from(legion) - 1)
+                .copied()
+                .unwrap_or(0),
+        );
     }
     let horde = (town.built().iter()).find(|&id| {
         record
@@ -5294,12 +5307,11 @@ fn saturated(count: u16, n: u32) -> u16 {
 /// dwelling sets its index's count to its creature's growth, an upgraded one its index's to the
 /// base index's and the base's to 0.
 fn first_creatures(
-    counts: &mut [u16; h3_towns::CREATURE_INDEXES],
-    record: &h3_towns::TownRecord,
+    counts: &mut [u16; TOWN_COUNTS],
+    (record, levels): (&h3_towns::TownRecord, usize),
     core: &h3_content::Ruleset,
     built: h3_towns::BuildingSet,
 ) {
-    let levels = h3_towns::CREATURE_INDEXES / 2;
     for upgraded in [false, true] {
         for id in built.iter() {
             let Some(d) = record.building(id).and_then(|b| b.roles.dwelling) else {
@@ -5341,6 +5353,7 @@ fn played_growth(
     census: &mut Growth,
 ) -> Result<(), String> {
     let (part, core) = (rules.towns(), rules.core());
+    let lines = usize::from(part.lines());
     let towns = u16::try_from(game.towns().len()).map_err(|_| "too many towns")?;
     let ids: Vec<TownId> = (0..towns).map(TownId::new).collect();
     let record = |town: &h3_towns::Town| {
@@ -5367,21 +5380,20 @@ fn played_growth(
         let town = get(&game, id)?;
         let rec = record(&town)?;
         if !started.contains(&id) {
-            let mut expected = [0; h3_towns::CREATURE_INDEXES];
-            first_creatures(&mut expected, rec, core, town.built());
-            if &expected != town.available_all() {
+            let mut expected = [0; TOWN_COUNTS];
+            first_creatures(&mut expected, (rec, lines), core, town.built());
+            if &expected != town.counts() {
                 return Err(format!(
                     "town {}: the setup's counts {:?}, the first creatures' walk {expected:?}",
                     id.raw(),
-                    town.available_all()
+                    town.counts()
                 ));
             }
             add("towns whose setup's first creatures are checked", 1);
         }
         now.push(town);
     }
-    let mut predicted: Vec<[u16; h3_towns::CREATURE_INDEXES]> =
-        now.iter().map(|t| *t.available_all()).collect();
+    let mut predicted: Vec<[u16; TOWN_COUNTS]> = now.iter().map(|t| *t.counts()).collect();
     let mut sink = Vec::new();
     while game.day() <= GROWTH_DAYS {
         let day = game.day();
@@ -5427,11 +5439,11 @@ fn played_growth(
                         let rec = record(&now[i])?;
                         let inputs = growth_in(&game, rules, id, rec)?;
                         for (index, count) in predicted[i].iter_mut().enumerate() {
-                            let g = growth_at(&now[i], rec, core, index, &inputs);
+                            let g = growth_at(&now[i], rec, core, (index, lines), &inputs);
                             if g == 0 {
                                 continue;
                             }
-                            let creature = growth_creature(rec, index);
+                            let creature = growth_creature(rec, lines, index);
                             let more = match kind {
                                 h3_game::WeekKind::Creature(c) if creature == Some(c) => bonus,
                                 h3_game::WeekKind::Of { creatures, bonus }
@@ -5485,8 +5497,7 @@ fn played_growth(
                                         level + 1
                                     ));
                                 }
-                                let levels = h3_towns::CREATURE_INDEXES / 2;
-                                for index in [level, level + levels] {
+                                for index in [level, level + lines] {
                                     let lost = u32::from(predicted[i][index]).saturating_sub(n);
                                     predicted[i][index] = u16::try_from(lost).unwrap_or(0);
                                 }
@@ -5518,18 +5529,17 @@ fn played_growth(
                     for (i, &id) in ids.iter().enumerate() {
                         let rec = record(&now[i])?;
                         let inputs = growth_in(&game, rules, id, rec)?;
-                        let levels = h3_towns::CREATURE_INDEXES / 2;
                         for (index, held) in predicted[i].iter_mut().enumerate() {
-                            let g = growth_at(&now[i], rec, core, index, &inputs);
+                            let g = growth_at(&now[i], rec, core, (index, lines), &inputs);
                             if g == 0 {
                                 continue;
                             }
                             let count = u32::from(*held);
                             let next = match kind {
                                 h3_game::MonthKind::Creature(c) if !of => {
-                                    let level = &rec.creatures[index % levels];
+                                    let level = &rec.creatures[index % lines];
                                     let doubled = if exact {
-                                        growth_creature(rec, index) == Some(c)
+                                        growth_creature(rec, lines, index) == Some(c)
                                     } else {
                                         level.step_of(c).is_some()
                                     };
@@ -5554,12 +5564,11 @@ fn played_growth(
                     let (after, _) = fire(&now[i], part, fired, water)?;
                     let rec = record(&after)?;
                     let new = after.built().difference(now[i].built());
-                    first_creatures(&mut predicted[i], rec, core, new);
+                    first_creatures(&mut predicted[i], (rec, lines), core, new);
                     add(
                         "first creatures of the town events' builds",
                         usize::from(!new.is_empty()),
                     );
-                    let levels = h3_towns::CREATURE_INDEXES / 2;
                     let dwelling = |level: usize, upgraded: bool| {
                         (after.built().iter()).any(|id| {
                             (rec.building(id).and_then(|b| b.roles.dwelling)).is_some_and(|d| {
@@ -5572,7 +5581,7 @@ fn played_growth(
                             continue;
                         }
                         let index = if dwelling(level, true) {
-                            level + levels
+                            level + lines
                         } else if dwelling(level, false) {
                             level
                         } else {
@@ -5597,12 +5606,12 @@ fn played_growth(
                     id.raw()
                 ));
             }
-            if town.available_all() != &predicted[i] {
+            if town.counts() != &predicted[i] {
                 return Err(format!(
                     "day {}: town {}: the counts {:?}, the walk's {:?}",
                     game.day(),
                     id.raw(),
-                    town.available_all(),
+                    town.counts(),
                     predicted[i]
                 ));
             }

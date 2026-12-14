@@ -518,8 +518,9 @@ impl GameState {
             .map(|(town, _)| town::adventure_reveal(town, rules))
             .collect();
         // Step 4 builds `MAX_TOWNS` towns at most (`town::build_towns`), so the store is never
-        // refused here (the adventure refused a map with more, `SetupError::Towns`).
-        let mut towns = Towns::new(towns).unwrap_or_default();
+        // refused here (the adventure refused a map with more, `SetupError::Towns`). Each town
+        // counts the town part's creature indexes (E09 T91d1).
+        let mut towns = Towns::new(towns, rules.towns().indexes()).unwrap_or_default();
         // rule: GAM-HER-006
         // E24 M6 T3a: each hero's own look by id, the disposed heroes' by type, as the map gives.
         let looks = HeroLooks {

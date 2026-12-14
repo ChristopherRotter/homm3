@@ -410,6 +410,21 @@ class ServiceWindows(unittest.TestCase):
                          {102: [6, 60, ""], 144: [38, 0, ""], 146: [6, -1, "[GENRLTXT:490]"]})
 
 
+class HeroScreenOverTheTown(unittest.TestCase):
+    """E24 M7 T6d2 (docs/epics/E24-design-m7.md §7.51): the hero screen's items over the town
+    screen keep a frame only for a picture or a button (its ids share the town dialog's)."""
+
+    def test_a_text_sharing_a_town_def_id_has_no_frame(self):
+        items = [{"id": 116, "vtable": h3mem.PICTURE_VTABLE, "frame": 4, "text": None, "state": 6},
+                 {"id": 103, "vtable": h3mem.TEXT_VTABLE, "frame": 71321041, "text": "12",
+                  "state": 6},
+                 {"id": 30720, "vtable": 0x63BB54, "frame": 0, "text": None, "state": 6}]
+        self.assertEqual(h3map.hero_over_items(items, ()),
+                         {116: [6, 4, ""], 103: [6, -1, "12"], 30720: [6, 0, ""]})
+        # The town dialog's own reading takes the frame by the id.
+        self.assertEqual(h3map.town_items(items, ())[103], [6, 71321041, "12"])
+
+
 class TownSequences(unittest.TestCase):
     """E24 M7 T1b2a (docs/epics/E24-design-m7.md §7.13): a town sequence's checks, its timeline's
     lines and the screen's changed box, without the game."""

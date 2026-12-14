@@ -13,10 +13,12 @@ lane HANDOFF's (three sessions).
   2026-12-04 at T0 with the user (the full town; the static facts from the engine's ruleset;
   faithful first). **T1 to T5 done**. **T6** cut by the user by window (`QUEUE.md`): **T6a** (the
   town-only windows), **T6b** (the Thieves' Guild) and **T6c** (the town events' boxes: read,
-  recorded, drawn, and since T6c4 in play, §7.49) **done**. **Next: T6d** (M6's merged dialogs;
-  the lane's T6d note in this inbox), then T7, T8; the inbox's E09 T90 read-in (the town screen's
-  v139 facts and `TownCommand::Switch`, lifting `stub: MCL-Q303`) is a small job beside them. Each
-  done task: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
+  recorded, drawn, and since T6c4 in play, §7.49) **done**. **T6d** (M6's dialogs over the town
+  screen) cut by the user by phase: **T6d1** read (§7.50) and **T6d2** recorded (§7.51: four
+  sequences, `drawn = false`) **done**; **next: T6d3** drawn (the queue's entry), then T6d4 in play,
+  T7, T8; the inbox's E09 T90 read-in (the town screen's v139 facts and `TownCommand::Switch`,
+  lifting `stub: MCL-Q303`) is a small job beside them. Each done task: `docs/epics/E24-log-m7.md`;
+  the design: `E24-design-m7.md` (§7).
 - **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub1` (M6,
   refined at its T0: the army's parts and the recruit dialog first). The dialogs the town screen
   shares with M6's windows are M6's (confirmed at both T0s): the town's own parts first, M6's
@@ -30,9 +32,10 @@ lane HANDOFF's (three sessions).
   upgrade over it).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T6c4's **#1658** (`map-client/e24-m7-t6c4`, the map client, its view, the
-  harness's `h3play.py` and data, inbox notes; not cross-lane); watch it until it merges. T6c3b's
-  #1646 merged.
+- **Open pull requests:** T6d1 and T6d2's (`map-client/e24-m7-t6d`, docs, the harness and its
+  data; not cross-lane); watch it until it merges. T6c4's #1658 merged.
+- **M6's dialogs' sequences** (since T6d2): `town-frames --only <id>` of `hero-screen`,
+  `hero-right`, `castle-upgrade` (about four minutes each under Wine) and `dungeon-levels` (two).
 - **The town events' sequences** (since T6c2): `h3map.py frames --only <id> --no-check` of
   `seat-town-event`, `-many`, `-start` and `turn-town-visit` (about eight minutes each under Wine,
   `turn-town-visit` three; nothing compiling beside: the TRAPS), then `frames --reuse --only <id>`
@@ -80,6 +83,14 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-14 (evening), M7 T6d1 and T6d2** (T6d cut by the user by phase as T6b and T6c, T6d1 and T6d2
+  taken for one session; the originals staged from the user's machine at the start; the VM
+  restarted once, the setup's baseline lost). #1658 found merged. Read (§7.50: the hero screen's
+  close without a redraw, the right presses on the bars, the Upgrade's question, the Academy's
+  level-ups; one map site), recorded (§7.51: `castle-upgrade`, `dungeon-levels`; four sequences
+  twice, the same timelines; the harness's `hero_over_items`). Docs, the harness and its data;
+  the PR.
+
 - **2026-12-14, M7 T6c4** (cut by the agent by game, T6c4a a single game's start / T6c4b a hot
   seat's cover; taken whole by the user, who agreed it lifts the lane's `MCL-STUB-8`; the
   originals staged from the user's machine at the start). #1646 found merged. The boxes read from
@@ -99,11 +110,3 @@ lane HANDOFF's (three sessions).
   Stables box laid out as `message_box`'s and its 400 points; `MCL-STUB-204` lifted; exact, no
   `drawn = false` left. `master` (#1641) merged in. Tests, `drawn`, `check.sh`, the scoped verify;
   #1646.
-
-- **2026-12-11, M7 T6c3a** (T6c3 cut in two by its sequences, taken whole with a stop at the seam;
-  stopped there; the originals staged from the user's machine at the start). #1636 found merged.
-  The four sequences re-recorded for their frames; the boxes drawn from the map's events (the
-  engine's build of the towns, `town::events`, `finds::picture`'s 22 to 30); found the lists a box
-  over the cover shows (`Covered::shown`, `Draw::Within`) and the first day's boxes after the
-  start (`Told::Started`); the hot seat's three exact, `drawn = false` dropped. `MCL-STUB-204`
-  for T6c3b. Tests, `drawn`, `check.sh`, the scoped verify; #1640.
