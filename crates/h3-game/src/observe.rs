@@ -758,8 +758,9 @@ pub struct GameReveal {
     /// order, as [`GameObservation::garrisons`] holds them (ADV-GAR-006, E08 T114b).
     pub garrisons: Vec<MapGarrisonView>,
     /// The map garrisons a tile of which the viewer had explored and has none now, by type and
-    /// anchor, in object order (E09 T69b, TWN-COV-001: a Cover of Darkness's hide): its views of
-    /// them go, as [`AdventureReveal::lost`]'s parts.
+    /// anchor, in object order (E09 T69b, TWN-COV-001: a Cover of Darkness's hide, the day's or,
+    /// since E12 T25, a Cover object's visit's, ADV-INF-003): its views of them go, as
+    /// [`AdventureReveal::lost`]'s parts.
     pub lost_garrisons: Vec<(ObjectTypeId, Pos)>,
 }
 

@@ -66,6 +66,14 @@ is that sub-lane's to take.
 
 ## Inbox
 
+- 2026-12-14 (the adventure lane, E12 T25, `adventure/e12-t25`; **for information, nothing on the
+  wire**): the Cover of Darkness's visit is built (ADV-INF-003): every visit tells its visitor's
+  owner `MessageRead` with the Cover's type (the original's ADVEVENT 31), and the move then hides
+  the disk (the base pack's radius 20) from every other team, so `TilesHidden` comes inside a move
+  now, to each team that lost tiles (never the visitor's), and the lost sight arrives with the
+  server's reveal as after a Necropolis's new day (`GameReveal::lost`). No map holds a Cover before
+  E12 T27 (map import v40).
+
 - 2026-12-14 (`map-client-sub2`, E24 M7 T6c4, `map-client/e24-m7-t6c4`; **for information**): your
   `MCL-STUB-8` is narrowed to the game's first day (the user's consent at T6c4's start): play lays
   a later day's start's timed and town events' boxes out from the record's events

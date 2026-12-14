@@ -1295,3 +1295,39 @@ revisit, a computer's visit); `ruleset/tests/information.rs`'s kinds test with t
 decision 60). **Verify:** scoped, with original data: every step passes but `check-lane` (T24a's
 `cross-lane` path; `--cross-lane` passes) and coverage (`master`'s 4 regions); `bench-check`
 within its gate.
+
+### T25, the Cover's visit (2026-12-14, `adventure/e12-t25`, `cross-lane` town)
+
+Decision 59's shape, the user's consent for the town lane's files given at ADV-Q75. No version, no
+replay moves: no map holds a Cover before T27.
+
+**Built:** (1) The visit (ADV-INF-003, design note §39): the kind's effect `Effect::Hide(radius)`,
+in the Sign's arm of `AdventureState::visit`: `MessageRead` with the Cover's type to the visitor's
+owner alone (ADVEVENT 31 by the type), then the new `AdventureOutcome::cover: Option<(Pos, u8)>`
+(the visited tile, the radius); entered, so a step onto it ends the move; every visit, a revisit and
+a computer's alike. (2) The game's hide: `settle_outcome` (a held visit's after its guard's battle
+too, `Rest::Visit`) calls the new public `AdventureState::hide_visited((core, part), heroes,
+(player, at, radius), reveals, sink)` with every town's sight from `town::cover::reveals` (split out
+of `covers`, which keeps its `None`). (3) One body (decision 59): `hide_around`, moved out of
+`hide_covered` into `state/information.rs`: each disk hidden from every team but its keeper's,
+`reveal_all_owned` once, `TilesHidden` to each losing team in team order; `hide_covered` hands it
+its towns' disks (its early return kept), `hide_visited` one disk kept by the visitor's team.
+`explored_layers` went (no other caller). (4) §40's docs: `TilesHidden`, `AdventureReveal::lost`,
+`LostSight`, `GameReveal::lost_garrisons` name the visit beside the day's; ADR-0016 point 5 was
+T22's.
+
+**Tests:** `h3-adventure`'s `state/tests/information.rs` (the step, the route, the message to the
+owner alone, the outcome's disk, a revisit, a computer's visit; `hide_visited` on three players:
+the enemy's disk lost but its hero's re-reveal, nothing underground, the visitor's team untouched
+and untold, a second visit nothing, the ally pair told once; the property over random visits,
+§52: random heroes' places, team layouts, explored tiles, disk and visitor, 64 cases); `h3-game`'s `tests/information.rs` (a guarded
+Cover hides after the guard's battle, told to the losing team alone after the battle's end and the
+message; the Hut's reveal names the Eye's disk and its objects to the visitor's ally, §40) on a
+24 × 4 map, the test pack's three types (radius 2); `town/tests/cover.rs` (`cross-lane`: a visited
+Cover with the Lookout Tower's 20 through the game, red's lost hero, objects and map garrison in the
+reveal, blue untouched). `ruleset/tests/information.rs`' kinds test: the Cover's effect.
+
+**Docs:** ADV-INF-003 in the catalog (`implemented`), TWN-COV-001's note; the town lane's inbox
+(its files) and the map-client lane's (ADVEVENT 31, `TilesHidden` inside a move); T26 and T27
+queued, T27 with T25's hazard (the plans' oracles and a move that hides). **Verify:** pending.
+

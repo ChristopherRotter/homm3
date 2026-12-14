@@ -22,6 +22,16 @@ view and the wire, T91f the appends, the proof and the docs; SoD's bytes equal t
 
 ## Inbox
 
+- 2026-12-14 (the adventure lane, E12 T25, `adventure/e12-t25`, `cross-lane`, E12 decision 59 (the
+  user's consent at ADV-Q75); **changed in your files, for your review; nothing to act on**): the
+  Cover of Darkness object's visit (ADV-INF-003) hides in TWN-COV-001's body. `h3-adventure`'s
+  `town/cover.rs`: `hide_covered` keeps its signature and its early return and hands its disks to
+  `AdventureState::hide_around` (moved to `state/information.rs`, beside `hide_visited`);
+  `h3-game`'s `town/cover.rs`: every town's sight is `reveals` (split out of `covers`, which keeps
+  its `None` when no Cover stands), read by `settle_outcome` at a visit too; `town/tests/cover.rs`:
+  a visited Cover's test beside the day's (the Lookout Tower's 20 through the game, the reveal's
+  lost hero, objects and map garrison). TWN-COV-001's summary notes it; the day's tests unchanged.
+
 - 2026-12-14 (`map-client-sub2`, E24 M7 T6c4; MCL-Q311 (a), the user; **for you to build, with the
   server lane**): the game's first day's start events are kept by the build's `StartSink`
   (`h3-game` `state.rs`) as `TownEventFired` alone (`town_events_at_start`), and the map's timed

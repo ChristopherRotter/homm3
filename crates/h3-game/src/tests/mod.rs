@@ -28,6 +28,7 @@ mod handover;
 mod heroes;
 mod hill_fort;
 mod hiring;
+mod information;
 mod income;
 mod jumps;
 mod kinds;
@@ -478,6 +479,14 @@ fn entered(k: &str, kind: ObjectKindDef) -> ObjectTypeDef {
     }
 }
 
+/// An information object of kind `kind` (E12 T25): entered, not visited from above.
+fn information(k: &str, kind: ObjectKindDef) -> ObjectTypeDef {
+    ObjectTypeDef {
+        from_above: false,
+        ..entered(k, kind)
+    }
+}
+
 /// A once-per-hero gift (E08 T62a).
 fn gift(gives: Gives, prices: Vec<Vec<(ContentKey, u32)>>, leave: bool) -> ObjectKindDef {
     ObjectKindDef::Gift(GiftDef {
@@ -809,6 +818,11 @@ pub(crate) fn adventure_pack(chances: Vec<u8>, slots: u8) -> AdventurePack {
             },
             // E12 T15b: a Quest Guard, visited from a neighbour and from above (`quests.rs`).
             reward("t:quest_guard", ObjectKindDef::QuestGuard),
+            // E12 T25: an Eye of the Magi, a Hut of the Magi and a Cover of Darkness, each entered
+            // and not from above, both radii 2 (`information.rs`).
+            information("t:eye", ObjectKindDef::EyeOfTheMagi),
+            information("t:hut", ObjectKindDef::HutOfTheMagi { radius: 2 }),
+            information("t:cover", ObjectKindDef::CoverOfDarkness { radius: 2 }),
         ],
         params: Some(AdventureParamsDef {
             native_cost: cost,

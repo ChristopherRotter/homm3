@@ -777,9 +777,11 @@ impl GameState {
     /// Applies what the adventure left of a command of `player` or of its answer (ADR-0017
     /// point 10): first, since E10 T10b1b, the scenario's tests of a visit's or an event's end
     /// held as the visit's lowest rest (`Rest::Tests`, a game whose goal they may meet alone);
-    /// then the capture of the undefended town the step entered (TWN-CAP-001,
-    /// TWN-CAP-002, E09 T8a2: [`town::capture`]), at once, and since E10 T10b2 its scenario's
-    /// moments (the released garrison hero's loss, the capture's goal and loss); the entered
+    /// then since E12 T25 a Cover of Darkness's hide (ADV-INF-003: `AdventureOutcome::cover`,
+    /// [`h3_adventure::AdventureState::hide_visited`] with every town's sight,
+    /// `town::cover::reveals`), then the capture of the undefended town the step entered
+    /// (TWN-CAP-001, TWN-CAP-002, E09 T8a2: [`town::capture`]), at once, and since E10 T10b2 its
+    /// scenario's moments (the released garrison hero's loss, the capture's goal and loss); the entered
     /// town's buildings visited and its transport goal's test (E10 T10b2: `Moment::Entered`),
     /// a wandering monster's removal's (`Moment::MonsterGone`); after a visit that flagged a dwelling
     /// the player's empty Portals of Summoning drawn from its stream (TWN-GRO-007, E09 T26b:
@@ -832,6 +834,21 @@ impl GameState {
                 .or(moments.event.map(|hero| (hero, true)));
             if let Some((hero, event)) = tested.filter(|_| self.tests_visits()) {
                 self.hold(player, hero, Rest::Tests { event });
+            }
+            // rule: ADV-INF-003
+            // E12 T25 (E12's increment 3 design note §39): a Cover of Darkness's visit hides its
+            // disk from every team but the visitor's, then every player's re-reveal, a town by its
+            // sight (the Necropolis day's body, E12 decision 59).
+            if let Some((at, radius)) = outcome.cover {
+                let reveals = town::cover::reveals(&self.towns, rules);
+                let (core, part) = (rules.core(), rules.adventure());
+                self.adventure.hide_visited(
+                    (core, part),
+                    &self.heroes,
+                    (player, at, radius),
+                    &reveals,
+                    &mut AdventureSink(sink),
+                );
             }
             // rule: TWN-CAP-001, TWN-CAP-002
             if let Some(captured) = outcome.capture {

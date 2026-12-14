@@ -4,18 +4,19 @@
 //! standing Cover hides the tiles around it from every team but its owner's, then every player's
 //! heroes and owned objects re-reveal around themselves, and each team is told how many tiles it
 //! lost. The town context says which towns hide (`h3_towns::cover_radius`) and how far each town
-//! sees again (`h3_towns::sight_radius`); the game composes them.
+//! sees again (`h3_towns::sight_radius`); the game composes them. Since E12 T25 the hide's body is
+//! shared with the Cover of Darkness object's visit (`AdventureState::hide_around` in
+//! `state/information.rs`; ADV-INF-003, E12 decision 59).
 
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use h3_content::Ruleset;
-use h3_contracts::{PlayerId, TownId};
+use h3_contracts::TownId;
 use h3_heroes::HeroDetails;
 
 use super::TownReveal;
-use crate::command::{AdventureEvent, AdventureEventKind, Sink, Viewers};
-use crate::fog;
+use crate::command::Sink;
 use crate::ruleset::AdventureRuleset;
 use crate::state::AdventureState;
 
@@ -31,7 +32,10 @@ impl AdventureState {
     /// has explored fewer tiles than before is told how many it lost
     /// ([`AdventureEventKind::TilesHidden`], to its players alone), in team order. With no town in
     /// `covers` nothing changes. A `TownId` the map does not have hides nothing; the game names
-    /// the towns of its store, which are the map's.
+    /// the towns of its store, which are the map's. Since E12 T25 the body is the Cover of
+    /// Darkness object's visit's too ([`Self::hide_around`]; ADV-INF-003, E12 decision 59).
+    ///
+    /// [`AdventureEventKind::TilesHidden`]: crate::AdventureEventKind::TilesHidden
     // rule: TWN-COV-001, ADV-OWN-002
     pub fn hide_covered<S: Sink>(
         &mut self,
@@ -43,7 +47,7 @@ impl AdventureState {
         if covers.is_empty() {
             return;
         }
-        let owners: Vec<_> = covers
+        let disks: Vec<_> = covers
             .iter()
             .filter_map(|&(town, radius)| {
                 let index = self.map().town_object(town)?;
@@ -52,35 +56,6 @@ impl AdventureState {
                 Some((self.owner(index), at, radius))
             })
             .collect();
-        let teams: Vec<Option<usize>> = (0..self.players())
-            .map(|p| self.map().team(PlayerId::new(p)).map(usize::from))
-            .collect();
-        let owner_team =
-            |owner: Option<PlayerId>| owner.and_then(|o| teams.get(o.index()).copied().flatten());
-        let (layers, _) = self.explored_layers();
-        let before: Vec<_> = layers.to_vec();
-        for &(owner, at, radius) in &owners {
-            let keep = owner_team(owner);
-            for (team, grid) in layers.iter_mut().enumerate() {
-                if keep != Some(team) {
-                    fog::hide(grid, at, radius);
-                }
-            }
-        }
-        self.reveal_all_owned(core, part, heroes, towns);
-        let (layers, _) = self.explored_layers();
-        for (team, (was, now)) in before.iter().zip(layers.iter()).enumerate() {
-            let count = was.lost_in(now);
-            if count == 0 {
-                continue;
-            }
-            let seen_by = (teams.iter().zip(0..=u8::MAX))
-                .filter(|&(&t, _)| t == Some(team))
-                .fold(Viewers::NONE, |seen, (_, p)| seen.with(PlayerId::new(p)));
-            sink.emit(AdventureEvent {
-                kind: AdventureEventKind::TilesHidden { count },
-                seen_by,
-            });
-        }
+        self.hide_around((core, part), heroes, (&disks, towns), sink);
     }
 }

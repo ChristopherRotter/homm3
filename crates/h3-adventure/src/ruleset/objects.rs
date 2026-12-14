@@ -491,9 +491,9 @@ pub enum ObjectKind {
         radius: u8,
     },
     /// A Cover of Darkness (ADV-INF-012; E12 T24a, §36; the original's class 15): entered, not
-    /// visited from above, owned by nobody. Its visit (E12 T25, ADV-INF-003) hides the tiles
-    /// within `radius` of it from every other team. Not the town part's Necropolis `cover`
-    /// (TWN-HBL-001): its own data.
+    /// visited from above, owned by nobody. Its visit since E12 T25 (ADV-INF-003,
+    /// [`Effect::Hide`]) hides the tiles within `radius` of it from every other team. Not the town
+    /// part's Necropolis `cover` (TWN-HBL-001): its own data.
     CoverOfDarkness {
         /// The radius, at least 1 (the original's 20, the argument at 0x4A1570).
         radius: u8,
@@ -536,6 +536,10 @@ pub(crate) enum Effect<'k> {
     /// The tiles within this radius of every Eye of the Magi on the map revealed for the
     /// visitor's team (a Hut of the Magi, ADV-INF-002; E12 T24b).
     RevealEyes(u8),
+    /// A message read, then the tiles within this radius of the visited tile hidden from every
+    /// team but the visitor's, which the game applies with every player's re-reveal (a Cover of
+    /// Darkness, ADV-INF-003; E12 T25).
+    Hide(u8),
     /// This key for the visitor's owner (a Keymaster's tent, ADV-VIS-003).
     Tent(u8),
     /// For a holder of this key, an offer to pass (a border guard, ADV-VIS-004).
@@ -807,16 +811,16 @@ impl ObjectKind {
             Self::SeerHut | Self::QuestGuard => Some(Effect::Quest),
             // E12 T24a (E12's increment 3 design note §36): the information objects' kinds are
             // typed; the Eye's visit came with T24b, a message's (§37: the Sign's, read and kept),
-            // and the Hut's (§38); the Cover's comes with T25 (§39). No map holds one before the
-            // import types them (T27, §51's hazard).
+            // and the Hut's (§38); the Cover's with T25 (§39). No map holds one before the import
+            // types them (T27, §51's hazard).
             Self::EyeOfTheMagi => Some(Effect::Message(false)),
             Self::HutOfTheMagi { radius } => Some(Effect::RevealEyes(*radius)),
+            Self::CoverOfDarkness { radius } => Some(Effect::Hide(*radius)),
             Self::Ground { .. }
             | Self::Event
             | Self::SeaGround
             | Self::Hole
-            | Self::RandomDwelling
-            | Self::CoverOfDarkness { .. } => None,
+            | Self::RandomDwelling => None,
         }
     }
 
