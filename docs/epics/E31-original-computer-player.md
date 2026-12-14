@@ -85,7 +85,7 @@ Their scope, task lists and the first look are in `E31-archive.md`; each task's 
 lanes' work now meets (AI-STUB-40, -19, -34, -22), with the inbox's AI-STUB-36 (TWN-ROW-006, E09
 T89a); then the player's world (ADR-0030 point 14, `docs/adr/0030-original-computer-player.md`: a
 copy of the game with everything the player may not know replaced, `docs/06-security.md`; survey
-§5.2's 28 hidden reads its checklist; the design note `E31-design.md` §3) and `choose_fair`, the
+§5.2's hidden reads its checklist (29 since T6c2a); the design note `E31-design.md` §3) and `choose_fair`, the
 hidden reads replaced one by one. **Exit:** on random states,
 two games with one projection give the same command; increment 5's games (the sweep) pass with the
 fair variant; the budget per map size held (ADR-0030 point 13).
@@ -99,7 +99,8 @@ which part: the adventure and town lanes' inboxes, as point 14 says, or the ai l
 | T6a | AI-STUB-40 and AI-STUB-36: the attacker's split reads a siege's visitor after the garrison's merge (`AdventureState::merged_visitor`, TWN-SIE-002); the visit's two heroes' artifact exchange above Easy where the engine admits it (TWN-ROW-006, CPU-TWN-026) |
 | T6b | AI-STUB-19 and AI-STUB-34: the buildings a hero visits once valued at the visit (`towns.rs::visit_of`, the switch 0x52B355) and bought (0x5256E7; §5.5 #31's slip both ways); the upgrades of the hero's stacks (0x52555C to 0x5256A2, `TownCommand::Upgrade`) |
 | T6c1 | AI-STUB-22's search (AI-Q78: T6c cut by layer): the Castle Gate from mode 3 and mode 4's Town Portal in `h3_adventure::search` (`cross-lane`), the callers' asks defaulting to none; the search's tests, its bench and the hash of every search of the workload unchanged |
-| T6c2 | AI-STUB-22 lifted: the computer's answers (a town's gate, the purse, the portal), the walk's nodes (0x4303C3: the missing gates bought, `TownCommand::CastleGate`; 0x4304DD: the cast), §5.5 #58's fixed side, the policy's version, the bench and the sweep |
+| T6c2a | The Castle Gate end to end (AI-Q79: T6c2 cut by feature): the computer's answers (each town's gate, the purse; the threat fold's built gates), the walk's node (0x4303C3: the missing gates bought, `TownCommand::CastleGate`), §5.5 #58's fixed side, the policy's version, the bench and the sweep |
+| T6c2b | AI-STUB-22 lifted: Town Portal (the jumps' answer, the walk's first node 0x4304DD), after a question on the engine's cast against the original computer's walk (its points minimum, its nearest town across levels, its learning) |
 | T6d | The world's design: each of §5.2's reads checked against the projection and given its replacement (the projection's fact, a plain guess, or nothing); what the player sees keeps its ids and indices; the world's seed from what the player may know; who builds which part; ADR-0030 point 14 amended if its shape moves; the checkpoint |
 | T6e | The world built (cut at T6d) |
 | T6f | `choose_fair`: the port on the world; the property (two games with one projection, one command); the hosts' choice of variant (the env, the server, the sweep) |
@@ -120,6 +121,11 @@ which part: the adventure and town lanes' inboxes, as point 14 says, or the ai l
   0x56B050 in mode 4 (CPU-PTH-009) ported in `h3_adventure::search::gate`, by the caller's new
   asks (`SearchAsks::castle_gate`, `gate_purse`, `SearchJumps::portal`), which the computer does
   not give yet; every search of the workload unchanged (`E31-log.md` T6c1).
+- **T6c2a** (2026-12-14, AI-Q79: T6c2 cut by feature): the Castle Gate end to end: the searches'
+  answers (CPU-PLN-010: each town's gate built, buyable by the policy's buy test or closed, an
+  ally's never buyable; the purse; the threat fold's built gates), the walk's purchases and jump
+  (CPU-WLK-013, TWN-CGT-002; §5.5 #58's fixed side the engine's free jump), `POLICY_VERSION` 28;
+  AI-STUB-22 narrowed to Town Portal; #1656 (`E31-log.md` T6c2a).
 
 ## Increment 7 (cut at T1b; confirmed at the checkpoint, AI-Q31)
 

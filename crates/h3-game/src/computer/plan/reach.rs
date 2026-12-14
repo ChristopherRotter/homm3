@@ -7,11 +7,15 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
+use core::cell::OnceCell;
+
+use h3_adventure::search::{GatePurse, GateTown};
 use h3_adventure::{
     AdventureSpell, ComputerSearch, MarketScreen, ObjectKind, Passage, Pos, SearchAsks, SearchFog,
     SearchJumps, SearchMode, SearchStart,
 };
 use h3_content::SpellId;
+use h3_contracts::TownId;
 use h3_heroes::{ArtifactInstance, SchoolRaise};
 
 use super::super::artifacts;
@@ -23,6 +27,7 @@ use super::super::quests;
 use super::super::towns::GRAIL;
 use super::super::walk;
 use super::danger::Danger;
+use super::gates::Gates;
 use super::{Candidate, Planner, entrance};
 use crate::conditions::Goal;
 use crate::{GameRuleset, GameState};
@@ -294,12 +299,41 @@ pub(in super::super) fn summons(
 /// 0x52BD10, `objects::fight_answer`); the colleagues' claims and the value field's (modes 2 and
 /// 1, pathfinders of their own) no danger, and no fight answer asked; each the turn's boat marks
 /// with `ai_boat_purchase_cost` 0x431160's change of the key (`walk::purchase`, CPU-WLK-007) and
-/// the Quest Guards as the hero meets them (`quests::guard`, asked from mode 4 only; E12 T18a).
+/// the Quest Guards as the hero meets them (`quests::guard`, asked from mode 4 only; E12 T18a);
+/// the Castle Gate's answers ([`Gates::of`], read at the search's first ask; E31 T6c2a).
 pub(super) struct Asks<'p, 'a> {
     pub(super) planner: &'p Planner<'a>,
     pub(super) asking: Asking<'p, 'a>,
     /// The danger map the search reads: the turn's for the hero's own search, else none.
     pub(super) danger: Option<&'p Danger>,
+    /// The towns' gates and their cost, read once per search.
+    gates: OnceCell<Gates>,
+}
+
+impl<'p, 'a> Asks<'p, 'a> {
+    /// The asks of `planner`'s search with `asking`'s fight answers and the danger map `danger`.
+    pub(super) fn new(
+        planner: &'p Planner<'a>,
+        asking: Asking<'p, 'a>,
+        danger: Option<&'p Danger>,
+    ) -> Self {
+        Self {
+            planner,
+            asking,
+            danger,
+            gates: OnceCell::new(),
+        }
+    }
+
+    /// The towns' gates as the planner's player reads them now ([`Gates::of`] with the policy's
+    /// kept marks), read at the first ask.
+    fn gates(&self) -> &Gates {
+        self.gates.get_or_init(|| {
+            let planner = self.planner;
+            let (state, rules) = (planner.state, planner.rules);
+            Gates::of(state, rules, planner.player(), planner.kept)
+        })
+    }
 }
 
 impl SearchAsks for Asks<'_, '_> {
@@ -322,6 +356,16 @@ impl SearchAsks for Asks<'_, '_> {
     fn quest_guard(&self, index: usize) -> Option<i32> {
         quests::guard(self.asking.asked, index)
     }
+
+    // rule: CPU-PLN-010
+    fn castle_gate(&self, town: TownId) -> Option<GateTown> {
+        self.gates().town(town)
+    }
+
+    // rule: CPU-PLN-010
+    fn gate_purse(&self) -> GatePurse {
+        self.gates().purse(self.asking.asked)
+    }
 }
 
 impl Planner<'_> {
@@ -336,11 +380,7 @@ impl Planner<'_> {
     ) -> Option<ComputerSearch> {
         let (state, rules) = (self.state, self.rules);
         let start = self.start(budget);
-        let asks = Asks {
-            planner: self,
-            asking,
-            danger: Some(self.danger),
-        };
+        let asks = Asks::new(self, asking, Some(self.danger));
         let adventure = state.adventure();
         adventure.computer_search(
             rules.core(),
@@ -361,11 +401,7 @@ impl Planner<'_> {
     ) -> ComputerSearch {
         let (state, rules) = (self.state, self.rules);
         let start = self.start(budget);
-        let asks = Asks {
-            planner: self,
-            asking,
-            danger: Some(self.danger),
-        };
+        let asks = Asks::new(self, asking, Some(self.danger));
         let adventure = state.adventure();
         let hero = self.on_map();
         adventure.computer_search_as(
@@ -612,10 +648,6 @@ impl Planner<'_> {
     /// The asks of a search on a pathfinder of its own (the claims', the value field's): no
     /// danger, the boat marks.
     pub(super) fn marked(&self) -> Asks<'_, '_> {
-        Asks {
-            planner: self,
-            asking: self.asking(None),
-            danger: None,
-        }
+        Asks::new(self, self.asking(None), None)
     }
 }

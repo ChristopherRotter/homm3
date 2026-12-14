@@ -22,6 +22,7 @@
 
 mod boats;
 mod door;
+mod gate;
 mod path;
 
 #[cfg(test)]
@@ -30,7 +31,7 @@ mod tests;
 use alloc::boxed::Box;
 use alloc::vec::Vec;
 
-use h3_adventure::search::marks::{BOAT, FLY, PLACE, STOP, VISIT_HERE, WATER_WALK};
+use h3_adventure::search::marks::{BOAT, CASTLE_GATE, FLY, PLACE, STOP, VISIT_HERE, WATER_WALK};
 use h3_adventure::{
     AdventureCommand, AdventureCommandError, AdventureSpell, HeroOnMap, Pos, SearchMode,
 };
@@ -392,14 +393,17 @@ impl Walk {
         Next::Command(revisit)
     }
 
-    /// The node's Door and Fly (0x430180..0x430290): the Castle Gate's and the Town Portal's
-    /// nodes are never marked (`AI-STUB-22`); the Door ([`door`]); a node marked [`FLY`] its cast
-    /// ([`Self::cast`] of Fly, the effect already the hero's out of a boat with the Fly effect or
-    /// Angel Wings).
+    /// The node's jumps, Door and Fly (0x430180..0x430290): a node marked [`CASTLE_GATE`] its
+    /// gate ([`gate`], CPU-WLK-013); the Town Portal's first node is never marked
+    /// (`AI-STUB-22`); the Door ([`door`]); a node marked [`FLY`] its cast ([`Self::cast`] of Fly,
+    /// the effect already the hero's out of a boat with the Fly effect or Angel Wings).
     fn node(&mut self, ctx: &mut Ctx<'_>, hero: &HeroOnMap) -> Next {
         let Some(node) = self.path.get(self.next).copied() else {
             return Next::End;
         };
+        if node.marks & CASTLE_GATE != 0 {
+            return gate::gate(ctx, self, hero, node.pos);
+        }
         // stub: AI-STUB-22
         match door::door(ctx, self, hero) {
             Next::On => {}
