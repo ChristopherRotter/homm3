@@ -1036,3 +1036,24 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   connection's `NotSeated`; the map client's `Remote::say`, `Remote::heard` (`Heard`).
 - **Questions:** MCL-Q106 (the ping), MCL-Q107 (the names a line shows).
 - **Tests:** design §8.29. The server's scoped verify, the map client's.
+
+### M8 T5b2c4b — the chat in the window (2026-12-14)
+
+- **The cut:** kept whole by the user at its start (the agent offered two: the local chat, then
+  the wire); MCL-Q106 answered (b), MCL-Q107 (c). The original data staged from the user's PC at
+  the session's start.
+- **Recorded** (design §8.30): `chat-typing` (the edit's keys, a line, a cancel, an empty Enter, a
+  whisper, the ping) and `chat-expiry` (a line's 20 s, three drawn together leaving 10 s apart), a
+  hot seat's sound runs; the harness's keys widened (Tab, BackSpace, Delete, F1 to F8, the letters
+  and digits). Both exact (every frame, the timelines, the samples). A first recording's Enter on
+  the map moved the view: MCL-Q108.
+- **Built** (design §8.30's table): the chat's lines (`clock::Said`, `Line`, the 10 s more), the
+  chat edit in the timeline (`Action::Tab`, `Text`, `Caret`, `Whisper`; `Loop::chat_act`, the
+  hints off), the lines typed kept for the window (`Loop::typed`), the lines from outside
+  (`Loop::hear`, `Replay::hear`), the idle redraws on another's turn in a server's view, the key
+  table's chat context (`h3_ui::keys::Command::shadows`, additive), the layout's `[chat_edit]`,
+  the window's text input and the session's `say`, `heard`, `humans`, `chat_samples`, play's
+  `Hosting::say`, `ping`, `heard` and the turn's line, `Remote::ping`, `pinged`. `MCL-STUB-36`.
+- **Tests:** design §8.30. The client workspace's `check.sh`; `h3map.py drawn`.
+- **Run by hand** (design §8.30): two windows against a local server, the chat both ways, the
+  whisper, the ping and the turn's line.

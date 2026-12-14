@@ -4238,7 +4238,10 @@ impl Loop {
     /// steps: the edge scroll, as before every message on the viewer's own turn (`edge_scroll`
     /// 0x419820); none while the mouse holds a button or the minimap down (a box or a hosted
     /// dialog holds the turn before: [`Loop::turn_of_loop`]; no spell book opens, cast a spell
-    /// being disabled).
+    /// being disabled). Since E24 M8 T5b2c4b (design-m8 §8.30, *provisional*) the idle step's
+    /// redraws too, as on the viewer's own turn (§8.22: the adventure manager's procedure runs on
+    /// another's turn): the objects stepped, the screen chat drawn and aged (a line another player
+    /// said shows at the next).
     fn wait_idle(&mut self, t: u32) {
         if self.drawn.waiting
             && self.ai_step.is_none()
@@ -4246,6 +4249,7 @@ impl Loop {
             && self.dragging.is_none()
         {
             self.edge(t);
+            self.idle_step(t);
         }
     }
 

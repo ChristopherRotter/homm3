@@ -447,6 +447,13 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   window added over the town screen must be dropped by `town_play::Hosted::cancel` and, the
   model's own, by `Screen::cancel`, or the close's fade out shows it. `kept` changes nothing but
   the frames read: the main loop's `waited` still tells the turn after the close.
+- **What the loop gives the window is read from its whole list, never taken** (E24 M8 T5b2c4b,
+  design-m8 §8.30): the replay runs the loop again from a kept change (a `give` before its
+  furthest run, each `hear`, `keep`, `expire`), and its kept changes are clones made before the
+  window read anything: a list the window takes from the loop comes back at the next run again
+  and is sent twice. The chat's typed lines are the view's whole list (`Loop::typed`), the window
+  sending those past the count it sent (`said`, reset with the replay); a line from outside goes
+  in by `Replay::hear` (every kept loop told, run again from it), never into one loop alone.
 - **A hot seat's record start holds only the heroes in sight** (M5 T6c): play counts a hot seat's
   humans from the situation's hero owners too, and the record player takes a hot seat's start,
   turns and computer walks from the recording when its live part hands the seat over

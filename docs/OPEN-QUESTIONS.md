@@ -856,6 +856,16 @@ own treasury (a harmless deviation: nothing can be built then); (b) the original
 answering with the current player's treasury (a leak of another player's means). **Built (a)**
 (design-m8 §8.27). **Recommended (a)**. Blocks nothing.
 
+#### MCL-Q108 — Enter on the map with nothing open moves the view (E24 M8 T5b2c4b, a recording)
+
+The first recording of `chat-typing` pressed Enter on the adventure map with no box open and the
+chat edit closed: the view moved from (14, 0, 0) to (−5, −4, 0), the whole view drawn again (not
+read: `adventure_key_down` 0x408C40's Enter, scan code 0x1C; the selected hero at (4, 4) would put
+the view's middle on it). The viewer does nothing there (`Action::BoxKey` with no box open,
+*provisional* since E24 M4 T1a); the sequence was recorded again without that Enter. Options: (a)
+read and build it, a task of its own (a reading and a recording; the window's Enter then the map's
+too); (b) leave it as the viewer's own. **Recommended (a)**. Blocks nothing.
+
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted

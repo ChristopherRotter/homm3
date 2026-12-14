@@ -42,7 +42,7 @@ tasks in `sub1/QUEUE.md` and `sub2/QUEUE.md` (the epic's "The parallel plan"); t
 M8 (M5's follow-ups done 2026-12-05; MCL-Q97 (b), the user's addition, done 2026-12-05). **M8** refined with the user
 at T0 (2026-12-05): its scope, decisions, exit and task cut in the epic's M8 section. T1 cut in two by
 the user at its start (2026-12-05): T1a (the inventory, design §8.2) done with T2a (the ADR draft,
-accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b done 2026-12-07 (T2b1, T2b2, T2b3a, T2b3b1 2026-12-06, T2b3b2 and T2b3c 2026-12-07; its entry in `QUEUE-ARCHIVE.md`); T2c cut in three by the user at its start (2026-12-07): T2c1 done 2026-12-07 (its entry in `QUEUE-ARCHIVE.md`); T2c2 cut in two by the user at its start (2026-12-08): T2c2a done 2026-12-08, T2c2b (kept whole by the user) done 2026-12-08 (their entries in `QUEUE-ARCHIVE.md`); T2c3 cut in two by the user at its start (2026-12-08): T2c3a done 2026-12-08 (its entry in `QUEUE-ARCHIVE.md`), T2c3b (kept whole by the user) done 2026-12-08: **T2c done** (T2c's entry in `QUEUE-ARCHIVE.md`). T3 (the wire's gaps) cut in five by the user at its start (2026-12-08; design-m8 §8.11): T3a (the decision views, the session's `GameDecision`) done 2026-12-08; T3b (the map's texts and a guards' question's first stack, kept whole by the user) done 2026-12-08; T3c (a hero's facts, kept whole by the user, the session's `GameFacts`) done 2026-12-08; T3d (an own hero's army, kept whole by the user, the session's `GameArmies`) done 2026-12-09; T3e cut by the user at its start (2026-12-09): T3e1 (an own hero's details, the session's `GameDetails`; `Told::Ended` retired) done 2026-12-09, `SRV-STUB-10` deferred until a view needs it: **T3 done**; T4 (a headless client of a whole game) cut in three by the user at its start (2026-12-09; below): T4a done 2026-12-09, T4b and T4c (each kept whole by the user) done 2026-12-09: **T4 done** (its entry in `QUEUE-ARCHIVE.md`); T5 (the window's live play) cut in three by the user at its start (2026-12-09; below): T5a done 2026-12-09 (its entry in `QUEUE-ARCHIVE.md`), T5b cut in two by the user at its start (2026-12-10; below): T5b1 done 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`), the user's addition T5b3 (kept whole by the user at its start) done 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`), T5b2 cut in three by the user at its start (2026-12-10; below): T5b2b and T5b2a done 2026-12-10 (their entries in `QUEUE-ARCHIVE.md`), T5b2c cut in four by the user at its start (2026-12-10; below): T5b2c1 and T5b2c2 (kept whole by the user) done 2026-12-10, T5b2c3 cut in three by the user at its start (2026-12-10; below): T5b2c3a done 2026-12-10, T5b2c3b and T5b2c3c (each kept whole by the user) done 2026-12-11: T5b2c3 done; T5b2c4 cut in two by the user at its start (2026-12-14; below): T5b2c4a done 2026-12-14, T5b2c4b next; Auto Combat (MCL-Q98) T6's. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
+accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b done 2026-12-07 (T2b1, T2b2, T2b3a, T2b3b1 2026-12-06, T2b3b2 and T2b3c 2026-12-07; its entry in `QUEUE-ARCHIVE.md`); T2c cut in three by the user at its start (2026-12-07): T2c1 done 2026-12-07 (its entry in `QUEUE-ARCHIVE.md`); T2c2 cut in two by the user at its start (2026-12-08): T2c2a done 2026-12-08, T2c2b (kept whole by the user) done 2026-12-08 (their entries in `QUEUE-ARCHIVE.md`); T2c3 cut in two by the user at its start (2026-12-08): T2c3a done 2026-12-08 (its entry in `QUEUE-ARCHIVE.md`), T2c3b (kept whole by the user) done 2026-12-08: **T2c done** (T2c's entry in `QUEUE-ARCHIVE.md`). T3 (the wire's gaps) cut in five by the user at its start (2026-12-08; design-m8 §8.11): T3a (the decision views, the session's `GameDecision`) done 2026-12-08; T3b (the map's texts and a guards' question's first stack, kept whole by the user) done 2026-12-08; T3c (a hero's facts, kept whole by the user, the session's `GameFacts`) done 2026-12-08; T3d (an own hero's army, kept whole by the user, the session's `GameArmies`) done 2026-12-09; T3e cut by the user at its start (2026-12-09): T3e1 (an own hero's details, the session's `GameDetails`; `Told::Ended` retired) done 2026-12-09, `SRV-STUB-10` deferred until a view needs it: **T3 done**; T4 (a headless client of a whole game) cut in three by the user at its start (2026-12-09; below): T4a done 2026-12-09, T4b and T4c (each kept whole by the user) done 2026-12-09: **T4 done** (its entry in `QUEUE-ARCHIVE.md`); T5 (the window's live play) cut in three by the user at its start (2026-12-09; below): T5a done 2026-12-09 (its entry in `QUEUE-ARCHIVE.md`), T5b cut in two by the user at its start (2026-12-10; below): T5b1 done 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`), the user's addition T5b3 (kept whole by the user at its start) done 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`), T5b2 cut in three by the user at its start (2026-12-10; below): T5b2b and T5b2a done 2026-12-10 (their entries in `QUEUE-ARCHIVE.md`), T5b2c cut in four by the user at its start (2026-12-10; below): T5b2c1 and T5b2c2 (kept whole by the user) done 2026-12-10, T5b2c3 cut in three by the user at its start (2026-12-10; below): T5b2c3a done 2026-12-10, T5b2c3b and T5b2c3c (each kept whole by the user) done 2026-12-11: T5b2c3 done; T5b2c4 cut in two by the user at its start (2026-12-14): T5b2c4a done 2026-12-14, T5b2c4b (kept whole by the user) done 2026-12-14: T5b done (its entry in `QUEUE-ARCHIVE.md`); T5c next; Auto Combat (MCL-Q98) T6's. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
 is that sub-lane's to take.
 
 ### E24 M8 T5 — the window's live play (cut in three by the user at its start, 2026-12-09)
@@ -57,47 +57,7 @@ is that sub-lane's to take.
   only; **the queries asynchronous now** (offered: a blocking round trip), latency hiding perhaps
   later (a prefetch). Battles in the window over the wire stay T6's (a stub meanwhile).
 - **T5a done** 2026-12-09 (its entry in `QUEUE-ARCHIVE.md`; design-m8 §8.19).
-- **T5b — the others' moves live** (cut in two by the user at its start, 2026-12-10; each its own
-  pull request, the map client only):
-  - **T5b1 done** 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`; design-m8 §8.20).
-  - **T5b3 done** 2026-12-10 (kept whole by the user at its start; its entry in
-    `QUEUE-ARCHIVE.md`; design-m8 §8.21).
-  - **T5b2 — a seat joined in another's turn, the waiting view's input** (cut in three by the
-    user at its start, 2026-12-10, the agent's offer taken; each its own pull request, the map
-    client only):
-    - **T5b2b done** 2026-12-10 (the reading; its entry in `QUEUE-ARCHIVE.md`; design-m8 §8.22).
-    - **T5b2a done** 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`; design-m8 §8.23).
-    - **T5b2c — the waiting view's input built** (cut in four by the user at its start,
-      2026-12-10, the agent's offer taken; each its own pull request; MCL-Q101 (b) and MCL-Q102 (a)
-      answered then):
-      - **T5b2c1 done** 2026-12-10 (the map's own input on another's turn in a server's view,
-        `Hosted::others`; design-m8 §8.24; the log's "M8 T5b2c1").
-      - **T5b2c2 done** 2026-12-10 (kept whole by the user; docs only: the screens' own tests,
-        the network listener's hold; MCL-Q103, Q104; design-m8 §8.25; the log's "M8 T5b2c2").
-      - **T5b2c3 — the screens opened on another's turn** (cut in three by the user at its start,
-        2026-12-10, the agent's offer taken; each its own pull request, the map client only):
-        - **T5b2c3a done** 2026-12-10 (the hero screen, its changes disabled; design-m8 §8.26;
-          the log's "M8 T5b2c3a").
-        - **T5b2c3b done** 2026-12-11 (kept whole by the user; the town screen, its changes
-          disabled, a hire read-only from the view; MCL-Q105; design-m8 §8.27; the log's "M8
-          T5b2c3b").
-        - **T5b2c3c done** 2026-12-11 (kept whole by the user; a kept message closes the screens,
-          their windows and the map's boxes with their cancel; MCL-Q104 (b); design-m8 §8.28; the
-          log's "M8 T5b2c3c").
-      - **T5b2c4 — the chat over the server** (MCL-Q102 (a); cut in two by the user at its start,
-        2026-12-14, the agent's offer of three declined; each its own pull request):
-        - **T5b2c4a done** 2026-12-14 (the reading and the wire, `cross-lane`: the server lane's
-          protocol and relay, protocol v140; MCL-Q106, Q107; design-m8 §8.29; the log's "M8
-          T5b2c4a").
-        - **T5b2c4b — the chat in the window** (next; the map client only; MCL-Q106 and Q107
-          answered first): the chat edit over the status bar as design-m8 §8.29 reads it (Tab
-          opens it, Esc cancels, Enter to everyone, F1 to F8 a whisper to that colour, 126
-          characters, the map's keys and hints off while it has the focus); the screen chat's
-          player lines beside its system lines (`clock::Chat` widened: chat.wav and sysmsg.wav,
-          a player's lines leaving 10 s apart, `chat_expire`); the viewer's own lines shown at
-          once and sent (`Remote::say`), the others' (`Remote::heard`) as they are read, a
-          whisper's forms both ways; the turn's line (GENRLTXT 352, a system line) as another
-          human's turn begins; the hot seat's lines shown only.
+- **T5b done** 2026-12-14 (its entry in `QUEUE-ARCHIVE.md`; design-m8 §8.20 to §8.30).
 - **T5c — the server's clock, a re-join, the record:** the turn's timer from the seat's
   `GameClock`s and the server's expiry; a drop and re-join in the window (`--drop`); the window
   (Red, by keys) against a headless Blue on a local server under Xvfb, a runner as

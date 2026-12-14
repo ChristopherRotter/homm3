@@ -1038,6 +1038,43 @@ fn a_chat_line_goes_to_the_other_seat_and_a_whisper_to_its_player_alone() {
 }
 
 #[test]
+fn the_chat_s_ping_comes_back_as_the_server_s_round_trip() {
+    // E24 M8 T5b2c4b (MCL-Q106 (b)): the connection's own Ping, its Pong read by a later call;
+    // through play's hosting (`Hosting::ping`, `Hosting::heard`) as the window asks it.
+    let (mut online, mut blue) = seated_pair("ping");
+    assert_eq!(
+        crate::play::Hosting::heard(&mut online),
+        (Vec::new(), Vec::new())
+    );
+    crate::play::Hosting::ping(&mut online).unwrap();
+    let mut pinged = Vec::new();
+    for _ in 0..200 {
+        let (lines, pings) = crate::play::Hosting::heard(&mut online);
+        assert!(lines.is_empty());
+        pinged = pings;
+        if !pinged.is_empty() {
+            break;
+        }
+        online.host().wait(SILENCE).unwrap();
+        online.listen().unwrap();
+    }
+    assert_eq!(pinged.len(), 1);
+    assert!(pinged[0] < 30_000);
+    // A line through play's hosting reaches the other seat.
+    crate::play::Hosting::say(&mut online, None, "Well met.").unwrap();
+    assert_eq!(
+        hear(&mut blue),
+        [Heard {
+            from: PlayerId::new(0),
+            whisper: false,
+            text: "Well met.".to_owned()
+        }]
+    );
+    // A pong of another nonce is not the chat's.
+    assert!(blue.pinged().is_empty());
+}
+
+#[test]
 fn the_content_check_compiles_the_manifest_s_packs() {
     let rules = rules();
     let identity = MapIdentity {

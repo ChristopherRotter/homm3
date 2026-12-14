@@ -13,7 +13,8 @@
 //! *Not built:* the cheat codes a single game's line is tested for first (0x402450, E09 T73), the
 //! check that undoes a character once the text before it takes more than one line of the box
 //! (`edit_key` 0x5BB05D: a line of 126 characters may be wider than the box's 592 pixels; the
-//! text is drawn cut), `MCL-STUB-36`.
+//! text is drawn cut) and the chat's text built of its newest wrapped lines (`chat_text_build`
+//! 0x553EE0: each line counted as one), `MCL-STUB-36`.
 
 use h3_ui::edit::{Caret, Edit};
 use h3_ui::message::Key;
@@ -94,6 +95,8 @@ impl Loop {
     /// viewing player's (`chat_send`: the ping's word a system line instead, GENRLTXT 75 or 74),
     /// kept for the window ([`Typed`]), the edit closed (`chat_edit_close` 0x402280: the focus
     /// off, drawn empty over the status bar) and emptied.
+    // stub: MCL-STUB-36 (a single game's cheat codes, the edit's line check, the chat's wrapped
+    // lines' count)
     fn chat_send(&mut self, t: u32, to: Option<u8>) {
         let Some(text) = self
             .edit

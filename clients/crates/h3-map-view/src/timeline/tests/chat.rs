@@ -209,6 +209,12 @@ fn the_chat_edit_types_on_another_player_s_turn() {
     assert!(l.chatting());
     l.run(4, &[Action::BoxKey(Key::Ok)]).unwrap();
     assert_eq!(l.typed().len(), 1);
+    // The idle step's redraws on another's turn show it (and a line another player said).
+    l.hear(5, Said::Turn(1));
+    for t in 5..=400 {
+        l.run(t, &[]).unwrap();
+    }
+    assert_eq!(l.drawn.chat.len(), 2);
     // Closed, the chat's keys do nothing there either.
     l.run(5, &[Action::Text('b'), Action::Whisper(0)]).unwrap();
     assert_eq!(l.typed().len(), 1);
