@@ -18,7 +18,7 @@ use alloc::vec::Vec;
 
 use h3_battle::estimate::EstimateHero;
 use h3_contracts::{HeroId, PlayerId, TownId};
-use h3_towns::{CREATURE_INDEXES, RecruitSource, Town, TownRuleset, index_creature};
+use h3_towns::{RecruitSource, Town, TownRuleset};
 
 use super::armies::run::{Run, Site, Sold};
 use super::errand::{Ctx, Errand, Routine};
@@ -158,7 +158,8 @@ fn recruit(state: &GameState, rules: &GameRuleset, player: PlayerId, town: TownI
 }
 
 /// The offers of `town`'s defence recruit (0x4285E2 to 0x42862E; `ai_army_offer_init` 0x4286B0,
-/// CPU-TWN-006): for each of its fourteen creature indexes in order with a count above 0 (the
+/// CPU-TWN-006): for each of its creature indexes (the part's, SoD's fourteen; E09 T91d1) in order
+/// with a count above 0 (the
 /// count's 16 bits, signed), the index's creature (`town_creatures` 0x6747B4: an upgraded index
 /// its upgrade alone) with that count, not free, sold by the town's first standing building
 /// whose recruitment sells the index (`h3_towns::recruit_source`, the building the run's
@@ -166,11 +167,11 @@ fn recruit(state: &GameState, rules: &GameRuleset, player: PlayerId, town: TownI
 pub(super) fn offers(part: &TownRuleset, town: &Town) -> Vec<Sold> {
     let record = part.town(town.faction());
     let sellers = h3_towns::recruiting(town, part);
-    (0..CREATURE_INDEXES)
+    (0..part.indexes())
         .zip(0_u8..)
         .filter_map(|(index, raw)| {
             let count = short(town.available(index));
-            let creature = record.and_then(|r| index_creature(r, index));
+            let creature = record.and_then(|r| part.index_creature(r, index));
             let source = Ok(RecruitSource::Index(raw));
             let building = sellers
                 .iter()

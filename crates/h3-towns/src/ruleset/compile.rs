@@ -12,19 +12,25 @@ use alloc::vec::Vec;
 
 use h3_content::{
     ArtifactClass, ArtifactTypeId, ContentKey, CreatureTypeId, FactionId, HeroClassId, ResourceId,
-    Ruleset, SkillId, SpellCategory, SpellId,
+    Ruleset, SkillId, SpellCategory, SpellId, TOWN_GROWTH_LEVELS,
 };
 use h3_contracts::{MAX_TOWN_BONUSES, Moat};
 
 use super::{
-    Building, BuildingDef, BuildingRoles, CreatureLine, GarrisonRow, MAX_BUILDING_SLOTS,
-    MAX_CREATURE_LEVELS, MAX_MERCHANTS_STOCK, MAX_NECROMANCY_BASIS_POINTS, MAX_OWNER_BONUS,
+    Building, BuildingDef, BuildingRoles, CreatureLine, GarrisonRow, INTERIM_LINES, INTERIM_STEPS,
+    MAX_BUILDING_SLOTS, MAX_MERCHANTS_STOCK, MAX_NECROMANCY_BASIS_POINTS, MAX_OWNER_BONUS,
     MAX_PUZZLE_PIECES, MAX_PUZZLE_TILES, MAX_STEPS, MAX_TOWN_NAMES, Puzzle, PuzzleParams,
     TownCompileError, TownDef, TownPack, TownParams, TownParamsDef, TownRecord,
 };
 use crate::building::{BuildingId, BuildingSet, MAX_BUILDINGS};
 
 type Result<T> = core::result::Result<T, TownCompileError>;
+
+// The garrison week's weights' message names the Legion's capacity less one (E18's CT-81).
+const _: () = assert!(
+    TOWN_GROWTH_LEVELS == 8,
+    "update the garrison week's weights' message"
+);
 
 /// The highest weight a spell has in a record's guild draw (E09 design §83).
 const MAX_GUILD_WEIGHT: u16 = 10_000;
@@ -655,10 +661,10 @@ fn guild_resources(scope: &Scope<'_>, def: &[Vec<ContentKey>; 3]) -> Result<[Vec
 }
 
 /// The growth's parameters (E09 design §38): a week's creature chance `1 <= numerator <=
-/// denominator`; the garrison week's draw out of at least 1, both odds within it, one to six
-/// weights (the level past the last is at most 7: a level past a record's lines grows nothing,
-/// `garrison.rs`; E18's CT-81 bounds it by the capacity at E09 T91d), an upgrade chance at most
-/// 100.
+/// denominator`; the garrison week's draw out of at least 1, both odds within it, one to seven
+/// weights (E18's CT-81, E09 T91d1: the level past the last at most the Legion's capacity
+/// `TOWN_GROWTH_LEVELS`, 8; a level past a record's lines grows nothing, `garrison.rs`), an
+/// upgrade chance at most 100.
 fn check_growth_params(def: &TownParamsDef) -> Result<()> {
     let [numerator, denominator] = def.week.creature_chance;
     if numerator == 0 || numerator > denominator {
@@ -672,9 +678,9 @@ fn check_growth_params(def: &TownParamsDef) -> Result<()> {
             "the garrison week's odds need 0 <= odds <= out_of, out_of >= 1",
         ));
     }
-    if g.weights.is_empty() || g.weights.len() >= MAX_CREATURE_LEVELS {
+    if g.weights.is_empty() || g.weights.len() >= usize::from(TOWN_GROWTH_LEVELS) {
         return Err(TownCompileError::InvalidParams(
-            "the garrison week has one to six level weights",
+            "the garrison week has one to seven level weights",
         ));
     }
     if g.upgrade > 100 {
@@ -688,8 +694,8 @@ fn check_growth_params(def: &TownParamsDef) -> Result<()> {
 /// A record's creature lines (ADR-0031 point 7; E09 design §169, E18's CT-66, CT-69, CT-71), in
 /// order: one line or more; each line one to [`MAX_STEPS`] creatures, its base the faction's, its
 /// level the base's core level, each step an upgrade of the one before; the lines' levels
-/// non-decreasing. Until T91d indexes the counts by line and step (`TWN-STUB-31`): at most
-/// [`MAX_CREATURE_LEVELS`] lines of at most two steps, line `n` of level `n`.
+/// non-decreasing. Until T91d2 lifts the interim bound (`TWN-STUB-31`): at most
+/// [`INTERIM_LINES`] lines of at most [`INTERIM_STEPS`] steps, line `n` of level `n`.
 fn compile_lines(
     scope: &Scope<'_>,
     faction: FactionId,
@@ -735,15 +741,15 @@ fn compile_lines(
         lines.push(CreatureLine { level, steps });
     }
     // stub: TWN-STUB-31 (the counts' interim bound: seven lines of two steps, line n of level n)
-    let interim = lines.len() <= MAX_CREATURE_LEVELS
+    let interim = lines.len() <= INTERIM_LINES
         && lines
             .iter()
             .zip(1_u8..)
-            .all(|(line, n)| line.level == n && line.steps.len() <= 2);
+            .all(|(line, n)| line.level == n && line.steps.len() <= INTERIM_STEPS);
     if !interim {
         return Err(invalid_town(
             name,
-            "needs at most seven lines of two steps, line n of level n (until E09 T91d)",
+            "needs at most seven lines of two steps, line n of level n (until E09 T91d2)",
         ));
     }
     Ok(lines)

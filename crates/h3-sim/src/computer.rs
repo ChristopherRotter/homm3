@@ -235,37 +235,43 @@ const HIRED_POINTS: u64 = 4_000;
 /// The spell points a hired hero casts with at most in [`turn_bound`].
 const HIRED_MANA: u64 = 1_000;
 
-/// The most commands of one town visit in [`turn_bound`] (E31 T3e): the exchange's six merges,
-/// seven sheds and fourteen transfers of three moves at most; the formation's seven moves; two
-/// runs of six merges, seven sheds and fourteen purchases (a recruit's three commands, three moves
-/// and a payment's ten); the dwelling; the guild's payment and build; the book; two smiths'
-/// payments, builds and machines; the University's opening, four skills and leaving; the opening.
-const VISIT: u64 = 6 + 7 + 14 * 3 + 7 + 2 * (6 + 7 + 14 * 16) + 1 + 11 + 1 + 2 * 12 + 6 + 1;
+/// The most commands of one town visit in [`turn_bound`] (E31 T3e) with `offers` creature indexes
+/// a town (the town part's, SoD's fourteen; E09 T91d1): the exchange's six merges, seven sheds and
+/// fourteen transfers of three moves at most; the formation's seven moves; two runs of six merges,
+/// seven sheds and a purchase per index (a recruit's three commands, three moves and a payment's
+/// ten); the dwelling; the guild's payment and build; the book; two smiths' payments, builds and
+/// machines; the University's opening, four skills and leaving; the opening.
+const fn visit(offers: u64) -> u64 {
+    6 + 7 + 14 * 3 + 7 + 2 * (6 + 7 + offers * 16) + 1 + 11 + 1 + 2 * 12 + 6 + 1
+}
 
 /// The most commands of `player`'s turn in its frame, `EndTurn` included (E31 T2j: the heroes
 /// walk). Every command of a hero's walks takes from it at least one movement point (a move its
 /// steps, a visit and the visit here the overlay's 1) or one spell point (a cast, the Door), or
-/// takes the player's resources (a Shipyard, a boat: 1 000 gold each at least); a hero woken by
-/// a reveal (at most once a pass) plays again, each of its turns ending in at most a garrison
-/// step. So for each of its heroes at the turn's start, on the map or in a garrison (sent out, it
-/// walks too): twice its points or its day's maximum, the more (the points a visit gives during
-/// the turn: a Stables', a Rally Flag's, an Oasis'), plus its spell points, plus four (three
-/// garrison steps and its sending out); since E31 T3b thirteen management commands for each of
-/// those visits that opens an army dialog (the join without room: six merges and seven joins);
-/// plus a purchase for each 1 000 of the treasury's most plentiful resource (its gold at least)
-/// and a Shipyard for each of its towns; plus, for each of its towns and each enemy hero on the
-/// map, the start's and the middle's defence recruits (six merges and, for each of the fourteen
-/// offers, its recruit's five commands and a payment's ten: a Marketplace, the window, a trade
-/// for each resource, the leave); since E31 T3c for each of its towns the middle's build (one a
-/// town a day) and its payment (a Marketplace in each town, the window, a trade for each pair of
-/// resources, the leave); since E31 T3d the middle's hire (the Tavern's build and the hire, and
-/// the hired hero's walking as a hero's at [`HIRED_POINTS`] points and [`HIRED_MANA`] spell
-/// points, more than a tavern hero's day) and its gifts (the window, a transfer of each resource
-/// to each other player, the leave); since E31 T3e for each of its heroes and the hired one, a
-/// visit of a town at each pick and each walk's entry into one, at most twice its points (as
-/// counted above) and two, each [`VISIT`] commands at most; plus the end.
+/// takes the player's resources (a Shipyard, a boat: 1 000 gold each at least); a hero woken by a
+/// reveal (at most once a pass) plays again, each of its turns ending in at most a garrison step.
+/// So for each of its heroes at the turn's start, on the map or in a garrison (sent out, it walks
+/// too): twice its points or its day's maximum, the more (the points a visit gives during the turn:
+/// a Stables', a Rally Flag's, an Oasis'), plus its spell points, plus four (three garrison steps
+/// and its sending out); since E31 T3b thirteen management commands for each of those visits that
+/// opens an army dialog (the join without room: six merges and seven joins); plus a purchase for
+/// each 1 000 of the treasury's most plentiful resource (its gold at least) and a Shipyard for each
+/// of its towns; plus, for each of its towns and each enemy hero on the map, the start's and the
+/// middle's defence recruits (six merges and, for each of the creature indexes' offers, its
+/// recruit's five commands and a payment's ten: a Marketplace, the window, a trade for each
+/// resource, the leave); since E31 T3c for each of its towns the middle's build (one a town a day)
+/// and its payment (a Marketplace in each town, the window, a trade for each pair of resources, the
+/// leave); since E31 T3d the middle's hire (the Tavern's build and the hire, and the hired hero's
+/// walking as a hero's at [`HIRED_POINTS`] points and [`HIRED_MANA`] spell points, more than a
+/// tavern hero's day) and its gifts (the window, a transfer of each resource to each other player,
+/// the leave); since E31 T3e for each of its heroes and the hired one, a visit of a town at each
+/// pick and each walk's entry into one, at most twice its points (as counted above) and two, each
+/// [`visit`]'s commands at most; plus the end.
 pub fn turn_bound(state: &GameState, player: PlayerId) -> u32 {
     let adventure = state.adventure();
+    // The town part's creature indexes, as the towns' store counts them (E09 T91d1).
+    let offers = u64::try_from(state.towns().indexes()).unwrap_or(u64::MAX);
+    let visit = visit(offers);
     let mine = |owner: PlayerId| owner == player;
     let held = adventure
         .town_heroes()
@@ -281,7 +287,7 @@ pub fn turn_bound(state: &GameState, player: PlayerId) -> u32 {
         .map(|hero| {
             let mana = state.hero(hero.id).map_or(0, |details| details.mana);
             let points = 2 * u64::from(hero.movement.max(hero.max_movement));
-            points + 13 * points + u64::from(mana) + 4 + 2 * (points + 2) * VISIT
+            points + 13 * points + u64::from(mana) + 4 + 2 * (points + 2) * visit
         })
         .sum();
     let gold = state.treasury(player).map_or(0, |treasury| {
@@ -295,12 +301,12 @@ pub fn turn_bound(state: &GameState, player: PlayerId) -> u32 {
         .count();
     let enemies = adventure.heroes().iter().filter(|h| !mine(h.owner)).count();
     let towns = u64::try_from(towns).unwrap_or(u64::MAX);
-    let defence = towns * u64::try_from(enemies).unwrap_or(u64::MAX) * 2 * (6 + 14 * 15);
+    let defence = towns * u64::try_from(enemies).unwrap_or(u64::MAX) * 2 * (6 + offers * 15);
     let resources = state.treasury(player).map_or(0, <[u32]>::len);
     let resources = u64::try_from(resources).unwrap_or(u64::MAX);
     let builds = towns * (1 + towns + 2 + resources * resources);
     let hired = 2 * HIRED_POINTS;
-    let hire = 2 + hired + 13 * hired + HIRED_MANA + 4 + 2 * (hired + 2) * VISIT;
+    let hire = 2 + hired + 13 * hired + HIRED_MANA + 4 + 2 * (hired + 2) * visit;
     let players = u64::try_from(state.players()).unwrap_or(u64::MAX);
     let gifts = 2 + resources * players;
     let bound = walking + u64::from(gold) + towns + defence + builds + hire + gifts + 1;

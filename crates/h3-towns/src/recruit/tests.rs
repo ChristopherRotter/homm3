@@ -12,13 +12,18 @@ use std::vec::Vec;
 use super::*;
 use crate::fixture::{
     DWELLING_1, DWELLING_2, HORDE_1, MARSH, SHRINE, TAVERN, UPG_DWELLING_1, UPG_HORDE_1, WILD,
-    creature, empty_part, part, part_with_keep, town, town_of,
+    creature, empty_part, index, part, part_with_keep, town, town_of,
 };
 use crate::record::Summoned;
 
 /// The Keep's building at `index`.
 fn b(index: usize) -> BuildingId {
     BuildingId::from_index(index).unwrap()
+}
+
+/// The source of the part's index of `line` and `step` ([`index`]).
+fn source(line: u8, step: u8) -> RecruitSource {
+    RecruitSource::Index(u8::try_from(index(line, step)).unwrap())
 }
 
 /// `town` with `count` available at each of `indexes`.
@@ -42,20 +47,20 @@ fn a_standing_dwelling_or_horde_sells_its_index() {
     // covers: TWN-REC-001
     let cases = [
         (vec![DWELLING_1], DWELLING_1, 0),
-        (vec![DWELLING_1, DWELLING_2], DWELLING_2, 1),
-        (vec![DWELLING_1, UPG_DWELLING_1], UPG_DWELLING_1, 7),
+        (vec![DWELLING_1, DWELLING_2], DWELLING_2, 0),
+        (vec![DWELLING_1, UPG_DWELLING_1], UPG_DWELLING_1, 1),
         // The horde supersedes its dwelling and sells the dwelling's index.
         (vec![DWELLING_1, HORDE_1], HORDE_1, 0),
         (
             vec![DWELLING_1, HORDE_1, UPG_DWELLING_1, UPG_HORDE_1],
             UPG_HORDE_1,
-            7,
+            1,
         ),
     ];
-    for (built, building, index) in cases {
+    for (built, building, step) in cases {
         assert_eq!(
             recruit_source(&town(&built), &part(), b(building)),
-            Ok(RecruitSource::Index(index)),
+            Ok(source(if building == DWELLING_2 { 2 } else { 1 }, step)),
             "{built:?} {building}"
         );
     }
@@ -79,7 +84,7 @@ fn a_building_that_sells_nothing_is_refused() {
     }
     assert_eq!(
         recruit_source(&keep, &part(), b(UPG_DWELLING_1)),
-        Ok(RecruitSource::Index(7))
+        Ok(source(1, 1))
     );
     // A town without a record in the part has no building.
     assert_eq!(
@@ -171,10 +176,10 @@ fn the_portal_sells_only_what_it_holds() {
 #[test]
 fn an_upgraded_index_sells_both_creatures_from_one_count() {
     // covers: TWN-REC-001
-    let keep = with_counts(town(&[DWELLING_1, UPG_DWELLING_1]), &[0, 7], 5);
-    let keep = keep.with_available(7, 12);
+    let keep = with_counts(town(&[DWELLING_1, UPG_DWELLING_1]), &[0, index(1, 1)], 5);
+    let keep = keep.with_available(index(1, 1), 12);
     assert_eq!(
-        recruit_stock(&keep, &part(), RecruitSource::Index(7)),
+        recruit_stock(&keep, &part(), source(1, 1)),
         vec![(creature(11), 12), (creature(10), 12)]
     );
     assert_eq!(
@@ -185,20 +190,24 @@ fn an_upgraded_index_sells_both_creatures_from_one_count() {
         recruit_stock(&keep, &part(), RecruitSource::Index(1)),
         vec![(creature(20), 0)]
     );
-    // Level 3 has no upgrade; the Keep has four levels; past the fourteen indexes nothing.
-    for index in [9, 6, 13, 14, 20] {
-        assert_eq!(
-            recruit_stock(&keep, &part(), RecruitSource::Index(index)),
-            vec![],
-            "index {index}"
-        );
+    // Line 3 has no step 1; past the part's eight indexes nothing.
+    let past = u8::try_from(part().indexes()).unwrap();
+    for at in [
+        source(3, 1),
+        RecruitSource::Index(past),
+        RecruitSource::Index(20),
+    ] {
+        assert_eq!(recruit_stock(&keep, &part(), at), vec![], "{at:?}");
     }
-    // The Marsh's one level; the Wild has no record.
-    let marsh = town_of(MARSH, &[]).with_available(0, 3);
+    // The Marsh's one line, none at another line's index; the Wild has no record.
+    let marsh = town_of(MARSH, &[])
+        .with_available(0, 3)
+        .with_available(1, 3);
     assert_eq!(
         recruit_stock(&marsh, &part(), RecruitSource::Index(0)),
         vec![(creature(50), 3)]
     );
+    assert_eq!(recruit_stock(&marsh, &part(), source(2, 0)), vec![]);
     let wild = town_of(WILD, &[]).with_available(0, 3);
     assert_eq!(
         recruit_stock(&wild, &part(), RecruitSource::Index(0)),
@@ -224,8 +233,8 @@ fn the_portals_stock_is_its_creature() {
 #[test]
 fn a_purchase_is_of_a_creature_sold_within_its_count() {
     // covers: TWN-REC-001
-    let keep = town(&[DWELLING_1, UPG_DWELLING_1]).with_available(7, 4);
-    let at = RecruitSource::Index(7);
+    let keep = town(&[DWELLING_1, UPG_DWELLING_1]).with_available(index(1, 1), 4);
+    let at = source(1, 1);
     for raw in [10, 11] {
         for amount in 1..=4 {
             assert_eq!(
@@ -258,12 +267,13 @@ fn a_purchase_is_of_a_creature_sold_within_its_count() {
 #[test]
 fn a_purchase_lowers_the_one_count_and_never_below_zero() {
     // covers: TWN-REC-001
-    let keep = with_counts(town(&[DWELLING_1, UPG_DWELLING_1]), &[0, 7, 1], 10);
-    let bought = recruit(&keep, RecruitSource::Index(7), 3);
-    assert_eq!(bought, keep.with_available(7, 7));
+    let up = index(1, 1);
+    let keep = with_counts(town(&[DWELLING_1, UPG_DWELLING_1]), &[0, up, 1], 10);
+    let bought = recruit(&keep, source(1, 1), 3);
+    assert_eq!(bought, keep.with_available(up, 7));
     // Either creature of the index is bought from the one count; the rest of the town is kept.
     assert_eq!(
-        recruit_stock(&bought, &part(), RecruitSource::Index(7)),
+        recruit_stock(&bought, &part(), source(1, 1)),
         vec![(creature(11), 7), (creature(10), 7)]
     );
     assert_eq!(bought.available(0), 10);

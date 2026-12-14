@@ -74,8 +74,12 @@ fn the_synthetic_record_compiles_with_its_override() {
             (2, vec![core.creature_by_key("synthetic:brute").unwrap()]),
         ]
     );
-    // The part's tree (E09 T91b): two lines of one step, the highest level 2.
+    // The part's tree (E09 T91b): two lines of one step, the highest level 2; since T91d1 its
+    // two creature indexes, line n's at n − 1.
     assert_eq!((part.lines(), part.steps(), part.levels()), (2, 1, 2));
+    assert_eq!(part.indexes(), 2);
+    assert_eq!((part.index_of(2, 0), part.index_of(1, 1)), (Some(1), None));
+    assert_eq!((part.line_step(1), part.line_step(2)), (Some((2, 0)), None));
     assert_eq!(part.params().unwrap().capitol_demoted_to, "city_hall");
     assert_eq!(part.params().unwrap().neutral_garrison[1].count, [5, 7]);
     // E09 T8c2: the synthetic pack's Visions parameters and the expansion's creature.
@@ -925,6 +929,22 @@ fn the_original_packs_compile_with_every_faction() {
         ("base:fortress", 34),
         ("ab:conflux", 35),
     ];
+    // E09 T91d1: SoD's fourteen creature indexes, `level − 1`, `+ 7` for the upgrade.
+    for part in [&roe, &ab, &sod] {
+        assert_eq!((part.lines(), part.steps(), part.indexes()), (7, 2, 14));
+        assert_eq!(
+            (part.index_of(1, 1), part.index_of(7, 1)),
+            (Some(7), Some(13))
+        );
+        assert_eq!(
+            (part.line_step(6), part.line_step(13)),
+            (Some((7, 0)), Some((7, 1)))
+        );
+    }
+    let castle = sod.town(faction("base:castle")).unwrap();
+    let creature = |k: &str| core.creature_by_key(k);
+    assert_eq!(sod.index_creature(castle, 7), creature("base:halberdier"));
+    assert_eq!(sod.index_creature(castle, 13), creature("base:archangel"));
     for (key, listed) in factions {
         let record = sod.town(faction(key)).unwrap();
         assert_eq!(record.creatures.len(), 7, "{key}");
