@@ -479,11 +479,13 @@ pub enum ObjectKind {
     /// An Eye of the Magi (ADV-INF-012; E12 T24a, E12's increment 3 design note §36; the
     /// original's class 27): entered, not visited from above, owned by nobody, no parameter. Its
     /// own kind and not a message's, because rules read it beyond its visit: the Hut of the Magi's
-    /// targets (§38) and the computer's value (§41). Its visit comes with E12 T24b (ADV-INF-001).
+    /// targets (§38) and the computer's value (§41). Its visit since E12 T24b (ADV-INF-001): its
+    /// message read by the visitor's owner, as the Sign's ([`Effect::Message`]).
     EyeOfTheMagi,
     /// A Hut of the Magi (ADV-INF-012; E12 T24a, §36; the original's class 37): entered, not
-    /// visited from above, owned by nobody. Its visit (E12 T24b, ADV-INF-002) reveals the tiles
-    /// within `radius` of every Eye of the Magi for the visitor's team.
+    /// visited from above, owned by nobody. Its visit since E12 T24b (ADV-INF-002,
+    /// [`Effect::RevealEyes`]) reveals the tiles within `radius` of every Eye of the Magi for the
+    /// visitor's team.
     HutOfTheMagi {
         /// The radius around each Eye, at least 1 (the original's 10, the argument at 0x4A933B).
         radius: u8,
@@ -531,6 +533,9 @@ pub(crate) enum Effect<'k> {
     Chart(&'k [(ResourceId, u32)]),
     /// The tiles within this radius of the visited tile revealed (an observatory, ADV-VIS-002).
     Reveal(u8),
+    /// The tiles within this radius of every Eye of the Magi on the map revealed for the
+    /// visitor's team (a Hut of the Magi, ADV-INF-002; E12 T24b).
+    RevealEyes(u8),
     /// This key for the visitor's owner (a Keymaster's tent, ADV-VIS-003).
     Tent(u8),
     /// For a holder of this key, an offer to pass (a border guard, ADV-VIS-004).
@@ -703,7 +708,8 @@ impl ObjectKind {
     /// visitables; E09 T39a: the map's Tavern and the Den of Thieves; E08 T133a2: the markets;
     /// T134a: the Altars; T134b1: the Hill Forts; T134b2: the War Machine Factories; T141a: the
     /// Prison and the Market of Time (entered, nothing happens); E12 T8a: the Sanctuary; E12
-    /// T15a: the Seer's Hut; T15b: the Quest Guard. Who reaches a kind's visit is the
+    /// T15a: the Seer's Hut; T15b: the Quest Guard; T24b: the Eye of the Magi (a message) and the
+    /// Hut of the Magi. Who reaches a kind's visit is the
     /// passage's: on water only a boat (ADV-PIK-018, D-46).
     pub(crate) fn effect(&self) -> Option<Effect<'_>> {
         match self {
@@ -800,15 +806,16 @@ impl ObjectKind {
             // Hut's visit came with T15a (§21), the Quest Guard's with T15b.
             Self::SeerHut | Self::QuestGuard => Some(Effect::Quest),
             // E12 T24a (E12's increment 3 design note §36): the information objects' kinds are
-            // typed; the Eye's and the Hut's visits come with T24b (§37, §38), the Cover's with
-            // T25 (§39). No map holds one before the import types them (T27, §51's hazard).
+            // typed; the Eye's visit came with T24b, a message's (§37: the Sign's, read and kept),
+            // and the Hut's (§38); the Cover's comes with T25 (§39). No map holds one before the
+            // import types them (T27, §51's hazard).
+            Self::EyeOfTheMagi => Some(Effect::Message(false)),
+            Self::HutOfTheMagi { radius } => Some(Effect::RevealEyes(*radius)),
             Self::Ground { .. }
             | Self::Event
             | Self::SeaGround
             | Self::Hole
             | Self::RandomDwelling
-            | Self::EyeOfTheMagi
-            | Self::HutOfTheMagi { .. }
             | Self::CoverOfDarkness { .. } => None,
         }
     }

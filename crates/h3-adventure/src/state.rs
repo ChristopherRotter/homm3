@@ -145,6 +145,7 @@ mod freed;
 mod garrisons;
 mod hill_fort;
 mod holds;
+mod information;
 mod jumps;
 mod manage;
 mod markets;
@@ -2940,7 +2941,9 @@ impl AdventureState {
     /// [`AdventureOutcome::service`]). Since E12 T7 the Sign and since E12 T8a the Sanctuary
     /// (ADV-OBJ-009, ADV-OBJ-010): their message read by the visitor's owner, as the bottle's.
     /// Since E12 T15a a Seer's Hut (ADV-QST-004: its text, check and question,
-    /// [`Self::visit_quest`]), the deadline by `weekday`'s day number (ADV-QST-006).
+    /// [`Self::visit_quest`]), the deadline by `weekday`'s day number (ADV-QST-006). Since E12
+    /// T24b an Eye of the Magi (ADV-INF-001: its message, as the Sign's) and a Hut of the Magi
+    /// (ADV-INF-002: the tiles around every Eye, [`Self::visit_hut_of_the_magi`]).
     // rule: ADV-PIK-001, ADV-PIK-003, ADV-OBJ-005, ADV-VIS-001, ADV-VIS-002, ADV-VIS-003, ADV-VIS-004
     // rule: ADV-VIS-005, ADV-PIK-004, ADV-PIK-017, ADV-DWL-004, ADV-RFG-001, ADV-BON-002
     // rule: ADV-BNK-003, ADV-VIS-007, ADV-VIS-008
@@ -2983,6 +2986,10 @@ impl AdventureState {
                     },
                     seen_by: Viewers::NONE.with(player),
                 });
+            }
+            // E12 T24b: a Hut of the Magi's reveal around every Eye (`information.rs`).
+            Effect::RevealEyes(radius) => {
+                self.visit_hut_of_the_magi(rules.1, player, (visit.object_type, radius), sink);
             }
             Effect::Tent(key) => {
                 if !self.has_key(player, key) {
@@ -3139,7 +3146,10 @@ impl AdventureState {
             // E09 T80a: an Obelisk's marks (`obelisks.rs`).
             Effect::Obelisk => self.visit_obelisk((player, hero), visited, sink),
             // E12 T8a: a Sanctuary's visit tells its message as a Sign's (case 56, 0x4A9D68; E12's
-            // increment 1 design note §2), every visit, and nothing else.
+            // increment 1 design note §2), every visit, and nothing else; since E12 T24b an Eye of
+            // the Magi's too (case 20, 0x4A8E8C; E12's increment 3 design note §37): its kind's
+            // effect is the Sign's, its type tells the message apart.
+            // rule: ADV-INF-001
             Effect::Message(_) | Effect::Sanctuary => {
                 sink.emit(AdventureEvent {
                     kind: AdventureEventKind::MessageRead {
