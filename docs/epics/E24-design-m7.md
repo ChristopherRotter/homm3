@@ -2761,3 +2761,80 @@ timed events' box at a hot seat's start in play), which it narrows to the game's
   the map's timed events' boxes (Blue's day 1 over its cover, by the Enter that was spare there:
   Blue's first start is told, Red's fires inside the build; Red's and Blue's day 8 after the
   other's moves, an Enter each), its replay the script's (128 commands, the same final hash).
+
+### 7.50 M6's dialogs over the town screen read (M7 T6d1, 2026-12-14)
+
+T6d written in full at its start and cut by the user by phase as T6b and T6c (T6d1 read, T6d2
+recorded, T6d3 drawn, T6d4 in play), T6d1 and T6d2 taken for one session. The dialogs are M6's,
+read, recorded and drawn there (the hero screen §6.10 to §6.12, its quick view §6.9, the creature
+dialog §6.1 and §6.3, its Upgrade E09's survey `E09-hero-buildings.md` §8.3, the level-up dialog
+design §5.5); read here is what the town screen does around them. Read: `town_garrison_click`
+0x5D4C10's modes 1 and 4 with flag 0 (the town screen) again, `town_screen_proc`'s case for the
+bars' items (0x5D4060 to 0x5D41FB, named `town_screen_bars_right`), `creature_dialog` 0x4C6C50's
+end and `creature_dialog_proc`'s Upgrade (0x5F4D7F to 0x5F4DFB), `hero_screen_show`'s close
+(0x4E1964 to 0x4E1A12), `town_visit_buildings`' Academy (0x5BDC25 to 0x5BDC63) and its callers.
+
+- **The hero screen from a portrait** (mode 4: the selected portrait clicked again, `town_hero_hover`
+  0x5C7250's 4; the model's `Ask::Hero`): the hero by the selected portrait's bar (the upper the
+  town's garrison hero, the lower its visitor), `hero_screen_show` with `hero_screen_no_dismiss` 1
+  (Dismiss disabled: M6's `hero_play::Fixed::no_dismiss`) run modally (no held form), then the
+  click's end alone (0x5D4D80: nothing selected, the split mode off, both bars drawn again, Split
+  disabled). Unlike the army dialog's portrait (flag 1, 0x5D4EB7) **nothing redraws the town
+  screen whole** (no `adventure_full_update`, no `screen_show_rect`): what shows under the closed
+  hero screen until the town's next frame step (the window manager's restore of what the 672 × 586
+  window at (64, 7) covered, or the screen as the hero screen left it outside the bars) is for
+  T6d2 to see. Inside the screen, M6's: its kingdom list (another hero's screen in place), the
+  army's moves, splits and the artifacts' (the bars after the close show the changed army), the
+  spell book, Quest Log; Exit, Enter or Escape close it.
+- **The right presses on the bars** (`town_screen_bars_right`, the right button's flag of the press
+  0x200/12 or 14): the upper portrait's frame (123) with a garrison hero and the lower's (125) with
+  a visitor hold **the hero quick view at (320, 370)** (`hero_displayed_army` level 2, M6's
+  `hero::Quick`, `hero::quick_view`; the hero screen's own at (420, 370)); a slot of either bar
+  holding a stack holds **the creature dialog at (119, 20)** with the bar's army, slot, hero and
+  **the town** (no Dismiss, no Upgrade: the held one has no buttons; its morale and luck with the
+  town: `stack_base_morale` +1 with the Tavern standing and, in a Castle, +2 with the Brotherhood
+  of the Sword ever built; `stack_base_luck` +2 in a Rampart with the Fountain of Fortune ever
+  built, and the descriptions' lines for them; T3b's `town_morale` gives the garrison's without a
+  hero, so a visitor's or a garrison hero's stack is to be compared at T6d3). Every other item of
+  the case (the lower portrait 124, an empty slot, a frame without its hero) and the crest (100)
+  show nothing; no hover after a right press. No turn test (as the left view's, design-m8 §8.25).
+  Ours today: `Screen`'s right press there is unmodelled (`a right press there`).
+- **The Upgrade** (mode 1: the selected stack clicked again; `creature_dialog` with the town for
+  either bar, `town_screen_view_stack` 0x5D4D47; MCL-STUB-202): offered when the creature is of
+  the town's faction and its upgraded dwelling stands (E09 survey §8.2; the elementals not in RoE;
+  a creature specialist's own creature with the bar's hero, E09 T62), the button (300 at (75, 237)
+  of the dialog) disabled while any resource of `upgrade_cost` (the count × the difference per
+  resource, none below 0) exceeds the current player's. Its click asks **GENRLTXT 208** (no format)
+  by `message_box` style 2 (Yes 0x7805 and No), centred, with two pictures: gold (type 6) with the
+  cost's gold, then the **highest-numbered** rare resource (0 to 5) whose cost is above 0 with its
+  amount, none when there is none (so a cost of two rare resources shows one of them; none of the
+  base game's upgrades has two). No: the dialog again (0x5F4CFF). Yes: the dialog ends with 300 and
+  `creature_dialog` pays the cost from the current player and writes the upgrade into the slot,
+  the count kept (0x4C6EDF); then `resource_bar_redraw (1, 1)` and the click's end (the bars drawn
+  again: the upgraded creature's portrait). In play the engine's `TownCommand::Upgrade { town,
+  army, slot, target }` (TWN-UPG-001, protocol v101) with the target the legal listing names;
+  its listing names only an affordable upgrade, so the button's offer when short (shown, disabled)
+  needs the offer apart from the listing (the rules' upgrade of the creature and the town's built
+  dwellings in the view: T6d3's to settle). On another player's turn the button is disabled
+  (`creature_dialog_run` 0x5F4806; M6's `creature::Open::wait`).
+- **A visit's level-ups** (MCL-STUB-201): `town_visit_buildings` (the garrison hero's, then the
+  visitor's) gives the Academy of Battle Scholars' 1 000 points after its GENRLTXT 584 box by
+  `hero_gain_experience` with its levels at once (0x5BDC63): for a human owner here each level's
+  dialog (`level_up_dialog` 0x4F8880, at (205, 65), 385 × 470, its offer chosen then OK) over the
+  town screen right after the box, before the next box (the Hall of Valhalla's and the Cage's
+  follow the Academy's in the code, though no faction has both). The callers: the screen's
+  opening (`town_screen_init`, 0x5C65ED and 0x5C661A), a building built with heroes there
+  (`town_build_effects` 0x5BF1B1 to 0x5BF1F6: the Academy built with a visitor), a hero hired in
+  the Tavern (`town_tavern_click` 0x5D846C: M6's dialog, still a notice) and the Castle Gate's
+  arrival (`town_castle_gate` 0x5D8686, 0x5D86B3). A level-up is never on another player's turn
+  there (design-m8 §8.25's level-up row: a battle's).
+- **On another player's turn** (the lane's inbox, design-m8 §8.25 to §8.28): the hero screen opens
+  (mode 4 has no turn test) with its items gated as M8 built (`hero_play::Fixed::waiting`); the
+  quick view and the held creature dialog as on the own turn; the creature dialog's Upgrade and
+  Dismiss disabled; a window T6d4 adds over the town screen is dropped by a kept message
+  (`town_play::Hosted::cancel`, the model's `Screen::cancel`).
+- **For T6d2** (the recordings): the hero screen from each portrait and its close (Exit, Escape),
+  an army move inside it shown on the bars after; the right presses on both frames, on stacks of
+  both bars (a Tavern's and the Brotherhood's morale) and on the items that show nothing; the
+  Upgrade's question with gold alone and with a rare resource, its No and its Yes, a disabled
+  button; the Academy's level-ups at an opening, the garrison hero's and the visitor's.

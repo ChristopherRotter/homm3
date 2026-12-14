@@ -1146,3 +1146,21 @@ that it lifts the lane's `MCL-STUB-8`; the originals staged from the user's mach
   `town::events::tests::a_town_event_s_boxes_as_play_lays_them_out`, and on the installation
   `script::tests::a_single_game_s_start_opens_its_events_boxes_before_its_redraw` and
   `a_hot_seat_s_cover_takes_its_turn_s_events_boxes`.
+
+### M7 T6d1 — M6's dialogs over the town screen read (2026-12-14)
+
+On `map-client/e24-m7-t6d` (from `master` after T6c4's #1658). T6d written in full at its start
+(the queue) and cut by the user by phase (T6d1 read, T6d2 recorded, T6d3 drawn, T6d4 in play);
+T6d1 and T6d2 taken for one session. The originals staged from the user's machine at the start.
+
+- **Read** (design §7.50): `town_garrison_click`'s modes 1 and 4 with the town screen's flag again,
+  `town_screen_proc`'s case for the bars' items (`town_screen_bars_right` 0x5D4060: the right
+  presses), `creature_dialog`'s end and `creature_dialog_proc`'s Upgrade, `hero_screen_show`'s
+  close, `town_visit_buildings`' Academy and its four callers. Found: the town screen's hero
+  screen ends with the click's end alone (no whole redraw, unlike the army dialog's); the quick
+  view at (320, 370) only from the portraits' frames 123 and 125; a stack's right press holds the
+  creature dialog with the town (its morale and luck the town's buildings'); the Upgrade's
+  question shows gold and the highest-numbered rare resource only; the Academy's level-ups come
+  between its box and the next.
+- **Address map:** one site (`town_screen_bars_right`), `town_garrison_click` completed.
+- **Checked:** `scripts/exe.py check`. No code; no question opened.
