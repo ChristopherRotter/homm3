@@ -10739,3 +10739,89 @@ dropped: `a_towns_buildings_garrison_name_and_events_are_the_maps`). **No versio
 import v39, town part v14 (a slot's bound is a compile check, not hashed), town state v6, game
 state v49; no golden moved.
 
+
+### T91d1 — the counts' storage by line and step (2026-12-14)
+
+T91d cut by the user (T91d1 the storage, T91d2 the rules over a line); `town/e09-t91d`, built
+stacked on `town/e09-t91c` (#1659) by one worker sub-agent, moved onto `master` as one commit after
+#1659's squash merge, `cross-lane` with the user's consent: adventure (`h3-game`'s `state.rs`,
+`lib.rs`; `h3-map`'s `tests/play.rs` and `examples/original_data.rs`) and ai
+(`h3-game/src/computer/`, `h3-sim/src/computer.rs`); server (`h3-protocol`) and the clients
+unchanged.
+
+**Built** (design §169, "The part" and "The state"; E18's CT-66, CT-81): `h3_towns::
+MAX_CREATURE_INDEXES = 32` (ADR-0031 point 7, a `u32` index set); `TownRuleset::indexes()` (`lines
+× steps`: SoD 14, the synthetic pack 2, the test fixture 8, none 0), `index_of(line, step)` (`line
+− 1 + lines × step`; none for line 0, a line past the lines, a step from the steps),
+`line_step(index)` its inverse, `index_creature(record, index)` through them. Every rule's index
+from the part: the growth (`TownGrowth` keeps the part, its dwelling and horde sets `u32`s by the
+part's index), the first creatures, the event's creatures (level n read as line n), the hire's
+source and stock, the garrison week's two counts, the week's and month's walks (`doubles` by the
+index's line); the game's growth inputs (the owner's dwellings by the record's lines and steps),
+the computer's walks over a town's counts (`start`, `towns`, `defence`, `build`: the part's
+indexes; `artifacts`' seven dwelling bits a local SoD const, the build values reading the record's
+line), `h3-map`'s plan oracles (the hire's stock and source by the part, the counts compared
+whole) and the census's own reading (`line − 1 + lines × step`, `TOWN_COUNTS`), `h3-sim`'s turn
+bound (a visit's purchases and the defence's offers the store's indexes). **The store:** a town
+holds 32 counts (`Town::counts()`); `Towns::new(towns, indexes)` keeps the part's indexes (not
+hashed; `Towns::indexes()`, 0 without towns, capped at the capacity), `set_available` refuses
+from them, and the hash writes each town's first `indexes` counts (SoD 14: the bytes unchanged).
+**`GrowthInputs`:** `legion: [u16; TOWN_GROWTH_LEVELS]` (8; a line's by its level, a level past it
+0), `dwellings: [u16; MAX_CREATURE_INDEXES]`. **CT-81:** the garrison week's weights one to seven
+(`TOWN_GROWTH_LEVELS` less one; "the garrison week has one to seven level weights", pinned by a
+const assertion). **`TWN-STUB-30`** (lifted by T91e): the view and the wire keep SoD's 14 and 7
+(`CREATURE_INDEXES`, `MAX_CREATURE_LEVELS`; `Town::available_all()` the first 14;
+`h3_towns::index_creature(record, index)` SoD's stride, the clients'; `h3_game::GrowthInputs` the
+town screen's own type of the engine's first 7 levels and 14 indexes). **`TWN-STUB-31`** stays:
+its bound as `INTERIM_LINES` × `INTERIM_STEPS`, a const assertion within the capacity, so no rule's
+result moves for any pack.
+
+*Agent's calls (change freely):* `index_creature` a method of the part reading the record's line
+(no per-record table: the bench did not ask); `available_all()` kept at 14 for the view (`h3-cli`'s
+trace compares the original's 14) and `counts()` added rather than widening it; `h3_game::
+GrowthInputs` a view type of its own rather than the engine's re-export, so `h3-protocol`'s
+`TownScreen` (its `legion` of 7) and its test hold unchanged; no `TownCompileError::Capacity`
+until T91d2 lifts the bound (the const assertion stands for it); `UpgradeRoles::by_level` sized
+by `INTERIM_LINES` (T91d2's index set replaces it); the turn bound by the store's indexes (a map
+without towns counts none: no visit buys there).
+
+**Tests:** `h3-towns`: the index on the fixture's four lines of two steps (every pair, the round
+trip, the refusals), a seven-line part (SoD's 7 and 13), the compiled two-by-two part and the
+empty part; the part's `index_creature` (a line's missing step, the Marsh's other line) and the
+view's (`TWN-STUB-30`); the Legion by the line's level (level 3 on line 2, the capacity's last,
+one past it none); the store's indexes and hash (a count from the indexes moves nothing, the last
+one does, fewer indexes hash fewer counts, `set_available` within them); CT-81 (0 and 8 weights
+refused, 1 and 7 compiled); a growing index whose creature the core lacks; the fixture's tests by
+`index_of` (its upgrade index 4, not SoD's 7). `h3-pack-towns`: SoD's 14 in RoE, AB and SoD
+(`index_of(7, 1) = 13`, Castle's 7 and 13 the Halberdier and the Archangel), the synthetic 2.
+`h3-game`: the hire's index by the part; the screen's inputs the engine's first ones. **No
+version moved**: town part v14, town state v6, game state v49, map import v39, protocol v139,
+replay format v40, action encoding v30, `POLICY_VERSION` 28; no pinned hash, golden, checkpoint or
+bot report moved.
+
+**The bench** (against `master` dff60b7 built in `target/wt-master`): the first build measured
+`day-start-builds-36` +3.38 % and `month-start-builds-36` +3.84 %: the week's clone of the
+128-byte town (from 96) per growing index, the part's index per call, and `rewrite`'s list of the
+changed towns, eight 136-byte entries past glibc's 1 024-byte large request (`malloc_consolidate`
+every week, `_int_malloc` +1.4 %). Fixed by design: the week walks the indexes that may grow
+(`TownGrowth::growing`, a bit each) into one copy (`Town::set_available`), `grow_week` and
+`grow_month` write each town at once, the owner's dwellings by the record's lines.
+`day-start-towns-36` fell past the gate's −2 % against its baseline: re-baselined (3 407 282 to
+3 303 373 Ir, the reason in its description).
+
+| Workload | `master` | T91d1 | Δ |
+|---|---:|---:|---:|
+| `day-start-builds-36` | 3 167 280 | 3 125 276 | −1.33 % |
+| `month-start-builds-36` | 5 946 812 | 5 880 806 | −1.11 % |
+| `legal-towns-36` | 39 182 379 | 39 130 408 | −0.13 % |
+| `fork-towns-36` | 494 700 179 | 494 700 179 | 0.00 % |
+| `day-start-towns-36` | 3 403 860 | 3 303 373 | −2.95 % |
+| `siege-towns-36` | 3 155 527 | 3 155 909 | +0.01 % |
+| `computer-turns-towns-36` | 23 633 426 781 | 23 640 870 468 | +0.03 % |
+
+**Checks:** the scoped verify with the original data: every step passes but `check-lane` (by
+design; `check-lane --cross-lane` passes: adventure, ai) and coverage's four regions at
+`master`'s `h3-game/src/setup.rs:968` (as at T91b); `determinism` (every golden untouched),
+`bench-check` (after the re-baseline), `original-data`. Outside the scope: clippy over the
+workspace (`-D warnings`), `h3-sim`'s and `h3-protocol`'s town-screen tests, the clients'
+`h3-map-view` check and tests (the SDL crates do not build in the sandbox).

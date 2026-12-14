@@ -796,6 +796,64 @@ fn packs_without_towns_compile_to_the_empty_part() {
 }
 
 #[test]
+fn a_creature_index_is_its_line_and_step_by_the_part_s_lines() {
+    // E09 T91d1 (design §169, E18's CT-66): index `line − 1 + lines × step`, `lines × steps` of
+    // them; the fixture's four lines of two steps (the Keep's; the Marsh's one line).
+    let fixture = crate::fixture::part();
+    assert_eq!(
+        (fixture.lines(), fixture.steps(), fixture.indexes()),
+        (4, 2, 8)
+    );
+    for (line, step, index) in [(1, 0, 0), (4, 0, 3), (1, 1, 4), (3, 1, 6), (4, 1, 7)] {
+        assert_eq!(fixture.index_of(line, step), Some(index), "{line} {step}");
+        assert_eq!(fixture.line_step(index), Some((line, step)), "{index}");
+    }
+    for index in 0..fixture.indexes() {
+        let (line, step) = fixture.line_step(index).unwrap();
+        assert_eq!(fixture.index_of(line, step), Some(index));
+    }
+    // None for line 0, a line past the lines, a step from the steps, an index from the indexes.
+    let none = [(0, 0), (5, 0), (1, 2), (0, 1)].map(|(l, s)| fixture.index_of(l, s));
+    assert_eq!(none, [None; 4]);
+    assert_eq!(
+        (fixture.line_step(8), fixture.line_step(usize::MAX)),
+        (None, None)
+    );
+    // SoD's seven lines of two steps: its fourteen, `level − 1`, `+ 7` for the upgrade.
+    let sod = crate::fixture::part_with_keep(|keep| {
+        keep.creatures = (1..=7)
+            .map(|level| CreatureLine {
+                level,
+                steps: vec![
+                    crate::fixture::creature(10 * u16::from(level)),
+                    crate::fixture::creature(10 * u16::from(level) + 1),
+                ],
+            })
+            .collect();
+    });
+    assert_eq!((sod.lines(), sod.steps(), sod.indexes()), (7, 2, 14));
+    assert_eq!(
+        (sod.index_of(1, 1), sod.index_of(7, 1)),
+        (Some(7), Some(13))
+    );
+    assert_eq!(
+        (sod.line_step(6), sod.line_step(13), sod.line_step(14)),
+        (Some((7, 0)), Some((7, 1)), None)
+    );
+    // The compiled part's two lines of two steps; a part without records has none.
+    let part = TownRuleset::compile(&core(), &packs()).unwrap();
+    assert_eq!(
+        (part.indexes(), part.index_of(2, 1), part.line_step(3)),
+        (4, Some(3), Some((2, 1)))
+    );
+    let empty = TownRuleset::empty(&core());
+    assert_eq!(
+        (empty.indexes(), empty.index_of(1, 0), empty.line_step(0)),
+        (0, None, None)
+    );
+}
+
+#[test]
 fn the_hash_is_pinned_and_follows_the_content() {
     let (core, part) = compiled();
     let (_, again) = compiled();
@@ -1881,9 +1939,18 @@ fn the_parameters_are_checked() {
         }),
         odds
     );
-    let weights = E::InvalidParams("the garrison week has one to six level weights");
+    // E18's CT-81 (E09 T91d1): one to seven weights, the level past the last within the Legion's
+    // capacity (`TOWN_GROWTH_LEVELS`, 8).
+    let weights = E::InvalidParams("the garrison week has one to seven level weights");
     assert_eq!(param(|d| d.garrison_week.weights.clear()), weights);
-    assert_eq!(param(|d| d.garrison_week.weights.push(1)), weights);
+    assert_eq!(param(|d| d.garrison_week.weights = vec![1; 8]), weights);
+    for count in [1, 7] {
+        let mut seven = packs();
+        let params = seven[0].params.as_mut().unwrap();
+        params.garrison_week.weights = vec![1; count];
+        let part = TownRuleset::compile(&core(), &seven).unwrap();
+        assert_eq!(part.params().unwrap().garrison_week.weights.len(), count);
+    }
     assert_eq!(
         param(|d| d.garrison_week.upgrade = 101),
         E::InvalidParams("the garrison week's upgrade chance is above 100")
@@ -1967,7 +2034,7 @@ fn a_record_is_checked() {
     // The interim bound until T91d (`TWN-STUB-31`): seven lines of two steps, line n of level n.
     let interim = town_error(
         "t:keep",
-        "needs at most seven lines of two steps, line n of level n (until E09 T91d)",
+        "needs at most seven lines of two steps, line n of level n (until E09 T91d2)",
     );
     // A third step, an upgrade of the second, on a core that has one.
     let mut third = packs();

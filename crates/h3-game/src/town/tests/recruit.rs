@@ -380,7 +380,9 @@ fn an_upgraded_index_sells_both_creatures_from_one_count() {
     let mut game = game(&rules, 5_000);
     let towns = game.towns_mut();
     towns.build(T0, b(B13), rules.towns(), rules.core(), false);
-    let count = game.towns().get(T0).unwrap().available(7);
+    // Line 1's step 1, by the part's index (E09 T91d1).
+    let up = rules.towns().index_of(1, 1).unwrap();
+    let count = game.towns().get(T0).unwrap().available(up);
     assert!(count > 3, "{count}");
     // The base dwelling is superseded: only the upgrade sells.
     assert_eq!(
@@ -389,7 +391,8 @@ fn an_upgraded_index_sells_both_creatures_from_one_count() {
     );
     run(&rules, &mut game, RED, recruit(T0, B13)).unwrap();
     let view = seen(&game, &rules, RED).unwrap();
-    assert_eq!(view.source, HireSeen::Town { town: T0, index: 7 });
+    let index = u8::try_from(up).unwrap();
+    assert_eq!(view.source, HireSeen::Town { town: T0, index });
     let shown: Vec<(CreatureTypeId, u32)> = view
         .creatures
         .iter()
@@ -421,7 +424,7 @@ fn an_upgraded_index_sells_both_creatures_from_one_count() {
     assert_eq!(view.creatures[1].count, left);
     run(&rules, &mut game, RED, buy(imp2, 1)).unwrap();
     assert_eq!(seen(&game, &rules, RED), None);
-    assert_eq!(game.towns().get(T0).unwrap().available(7), count - 3);
+    assert_eq!(game.towns().get(T0).unwrap().available(up), count - 3);
     assert_eq!(gold(&game, RED), 5_000 - 100 - 60);
     let army: Vec<(CreatureTypeId, u32)> = garrison(&game, T0)
         .iter()

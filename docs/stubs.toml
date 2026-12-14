@@ -397,9 +397,15 @@ reason = "A puzzle's decoration counts as on a tile in sight by its masks' tiles
 epic   = "E09"
 
 [[stub]]
+id     = "TWN-STUB-30"
+where  = "crates/h3-towns/src/record.rs::CREATURE_INDEXES"
+reason = "The view's and the wire's interim sizes (E09 T91d1, design note E09-design.md section 169; the user's cut of T91d): a town holds h3_towns::MAX_CREATURE_INDEXES (32) counts and every rule indexes them by the part (TownRuleset::index_of, line - 1 + lines x step, the store hashing the part's indexes() of them), but the views and the wire still carry SoD's fourteen counts and seven levels: CREATURE_INDEXES (14) and MAX_CREATURE_LEVELS (7), Town::available_all (a town's first fourteen counts, h3-cli's trace too), h3_towns::index_creature (SoD's level - 1, + 7 for the upgrade: the clients' reading of a view's index), h3_game's TownBuildingsView::available and TownScreenView (its growth and its GrowthInputs, the engine's inputs' first seven levels and fourteen indexes), h3-protocol's TownBuildings::available and TownScreen and the clients reading them. Exact while the interim bound holds (TWN-STUB-31: seven lines of two steps at most, so a part's indexes are at most fourteen). Lifted by E09 T91e (the view's Counts of the part's length, the wire's lists, the protocol's version + 1)"
+epic   = "E09"
+
+[[stub]]
 id     = "TWN-STUB-31"
 where  = "crates/h3-towns/src/ruleset/compile.rs::compile_lines"
-reason = "The town part's tree's interim bound (E09 T91b, design note E09-design.md section 169): a record's creature lines are compiled as lines and steps (ADR-0031 point 7: CreatureLine, Dwelling and Horde { line, step }), but the town's counts, the growth, the hire, the upgrade, the events, the week and the views still index a town's creatures as SoD's fourteen (line - 1, + 7 for step 1), so the compile also refuses more than seven lines, a line of more than two steps and a line n whose level is not n. Lifted by E09 T91d (the counts by line and step from the part, the engine capacities of 32 indexes and 4 steps, the rules over a line)"
+reason = "The town part's tree's interim bound (E09 T91b, design note E09-design.md section 169): a record's creature lines are compiled as lines and steps (ADR-0031 point 7: CreatureLine, Dwelling and Horde { line, step }), and since E09 T91d1 a town's counts are indexed by the part's lines and steps (TownRuleset::index_of, the engine capacity of 32 indexes, the store's hash of the part's indexes), but the rules over a line (the growth, the first creatures, the hire, the upgrade, the events by level, the week and the month) still read two steps and line n of level n, so the compile also refuses more than seven lines (h3_towns' INTERIM_LINES), a line of more than two steps (INTERIM_STEPS) and a line n whose level is not n; the bound fits the capacity (a const assertion). Lifted by E09 T91d2 (the rules over a line, the 8-line and 3-step fixtures)"
 epic   = "E09"
 
 [[stub]]

@@ -12,8 +12,8 @@ use h3_kernel::StreamId;
 
 use super::*;
 use crate::fixture::{
-    DWELLING_1, FORT, MARSH, WILD, creature, empty_part, part, part_changed, part_with, town,
-    town_of,
+    DWELLING_1, FORT, MARSH, WILD, creature, empty_part, index, part, part_changed, part_with,
+    town, town_of,
 };
 use crate::ruleset::{GarrisonWeekParams, TownParams, TownRecord};
 
@@ -158,7 +158,7 @@ fn a_new_stack_takes_the_first_empty_slot_out_of_the_level_s_counts() {
     let part = sure(|_| {});
     let counted = town(&[DWELLING_1])
         .with_available(0, 20)
-        .with_available(7, 10)
+        .with_available(index(1, 1), 10)
         .with_available(1, 9);
     // Slots 0 and 2 taken, given out of order: the Pikemen-like level 1 (14) into slot 1.
     let garrison = [stack(2, 30, 5), stack(0, 20, 3)];
@@ -170,7 +170,8 @@ fn a_new_stack_takes_the_first_empty_slot_out_of_the_level_s_counts() {
         [stack(0, 20, 3), stack(1, 10, 14), stack(2, 30, 5)]
     );
     // Both of the level's counts lose the 14 (at least 0); level 2's is untouched.
-    let counts: Vec<u16> = [0, 7, 1].iter().map(|&i| grown.town.available(i)).collect();
+    let at = [0, index(1, 1), 1];
+    let counts: Vec<u16> = at.iter().map(|&i| grown.town.available(i)).collect();
     assert_eq!(counts, [6, 0, 9]);
     assert_eq!(grown.town.built(), counted.built());
     // The chance, the three sums, the base creature's upgrade draw.
@@ -183,14 +184,15 @@ fn a_garrison_holding_the_upgrade_grows_the_upgrade_with_no_upgrade_draw() {
     let part = sure(|g| g.upgrade = 100);
     let counted = town(&[DWELLING_1])
         .with_available(0, 30)
-        .with_available(7, 15);
+        .with_available(index(1, 1), 15);
     let garrison = [stack(0, 11, 2), stack(1, 10, 4)];
     let mut rng = draws(3);
     let (reference, _) = after(&rng, 3, false);
     let grown = week(&part, &counted, &garrison, &mut rng).unwrap();
     // The upgrade's 14 merge into its stack; the base stack stays the base's.
     assert_eq!(grown.stacks, [stack(0, 11, 16), stack(1, 10, 4)]);
-    assert_eq!([grown.town.available(0), grown.town.available(7)], [16, 1]);
+    let up = grown.town.available(index(1, 1));
+    assert_eq!([grown.town.available(0), up], [16, 1]);
     assert_eq!(rng, reference);
 }
 

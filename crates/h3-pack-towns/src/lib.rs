@@ -38,7 +38,7 @@
 //! garrison_week = { odds = [40, 80], out_of = 101, weights = [2, 3, 4, 5, 4, 3], weeks = 8,
 //!   upgrade = 5 }                  # TWN-GRO-006: a neutral town's stack a week with odds[0]
 //!                                  # (no standing fort level) or odds[1] in out_of (>= 1, each
-//!                                  # odds at most it); one to six level weights; the weeks
+//!                                  # odds at most it); one to seven level weights; the weeks
 //!                                  # counted; the upgrade's chance in 100
 //! most_heroes = 8                  # TWN-ROW-003 (E09 T28a): a garrison hero comes out only
 //!                                  # while its owner has fewer heroes on the map (>= 1)

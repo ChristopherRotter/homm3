@@ -497,7 +497,7 @@ pub fn town_setup(
     let town = town_buildings_setup(record, params, &setup.buildings, sides, draws);
     let built = town.built();
     // rule: TWN-GRO-005
-    let town = first_creatures(town, record, core, built);
+    let town = first_creatures(town, part, record, core, built);
     let town_static = TownStatic {
         // rule: TWN-NAM-001
         // E09 T88: the map's name kept; an unnamed town's drawn last at the game's build
