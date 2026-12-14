@@ -10,12 +10,15 @@ at T85, `TWN-Q51`, decisions 314 to 319; surveyed and designed at T86, `TWN-Q52`
 T10, T20, T30, T41, T51, T61, T72 and T85) in `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T91d2 to T91f** (next; T91a to T91d1 done 2026-12-14: #1651, #1653, #1659,
-`town/e09-t91d`'s pull request): E18's town tree (§169; decisions 316, 330; the "As built"
-paragraphs at T91a to T91d1): **T91d2** the rules over a line (growth, first creatures, hire,
-upgrade, events by line, `WeekKind::Of`, week and month; lifts `TWN-STUB-31`; the 8-line,
-two-lines-one-level and 3-step fixtures), T91e the view and the wire (lifts `TWN-STUB-30`), T91f
-the appends, the proof and the docs; SoD's bytes equal throughout.
+**E09 T91d2b to T91f** (next; T91a to T91d2a done 2026-12-14: #1651, #1653, #1659, #1665,
+`town/e09-t91d2`'s pull request): E18's town tree (§169; decisions 316, 330; the "As built"
+paragraphs at T91a to T91d2a): **T91d2b** the rules over the lines (lines past seven and several
+of one level: `MAX_LINES` 15 and `TownCompileError::Capacity`; the level-keyed inputs, the garrison
+week's level, the random garrison, the neutral rows, by the level's first line under
+`TWN-STUB-28`; the events by line, `TownEvent::creatures` a `Vec` of the part's lines; lifts
+`TWN-STUB-31`; the 8-line and two-lines-one-level fixtures; a growth, a hire and an upgrade on the
+3-step fixture through `GameCommand`s), T91e the view and the wire (lifts `TWN-STUB-30`), T91f the
+appends, the proof and the docs; SoD's bytes equal throughout.
 
 **E09 T92** (queued): the audit of increment 9's exit criteria (§175); increment 9 and E09 closed
 (the README's row, `BACKLOG.md`, the archive).

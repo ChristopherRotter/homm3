@@ -12,7 +12,7 @@ use h3_kernel::{CanonicalHash, Rng, StateHasher};
 
 use crate::growth::{GrowthInputs, TownGrowth};
 use crate::record::{MAX_AVAILABLE, Town};
-use crate::ruleset::{TownRecord, TownRuleset};
+use crate::ruleset::{MAX_STEPS, TownRecord, TownRuleset};
 use crate::store::Towns;
 
 /// The week's kind (E09 design §42; the original's +0x1F63C kind with its two creatures and
@@ -28,19 +28,33 @@ pub enum WeekKind {
     /// part's [`crate::WeekParams::creature_bonus`] more (the original's 5).
     Creature(CreatureTypeId),
     /// A building's week (the original's kind 2, the Deity of Fire's; a building of role
-    /// `week_of`): a dwelling of either of its level's creatures grows `bonus` more (the level's
-    /// base creature's core growth, the Imp's 15).
+    /// `week_of`): a dwelling of any of its line's creatures grows `bonus` more (the line's base
+    /// creature's core growth, the Imp's 15).
     Of {
-        /// The level's base creature and its upgrade.
-        creatures: [Option<CreatureTypeId>; 2],
-        /// What a dwelling of either grows more.
+        /// The line's creatures by step, the base first (E09 T91d2, design §169: a capacity of
+        /// [`MAX_STEPS`], none past the line's last step; SoD: the base and its upgrade).
+        creatures: [Option<CreatureTypeId>; MAX_STEPS],
+        /// What a dwelling of any of them grows more.
         bonus: u16,
     },
 }
 
 impl WeekKind {
+    /// A building's week of `creatures`, a line's steps from the base (past [`MAX_STEPS`] left
+    /// out), and `bonus`.
+    pub fn of(creatures: impl IntoIterator<Item = CreatureTypeId>, bonus: u16) -> Self {
+        let mut steps = [None; MAX_STEPS];
+        for (at, creature) in steps.iter_mut().zip(creatures) {
+            *at = Some(creature);
+        }
+        Self::Of {
+            creatures: steps,
+            bonus,
+        }
+    }
+
     /// Whether `creature` is one of the week's: a creature's week its creature, a building's
-    /// either of its level's.
+    /// any of its line's.
     pub fn names(&self, creature: CreatureTypeId) -> bool {
         match self {
             Self::Normal => false,
@@ -61,8 +75,9 @@ impl WeekKind {
 }
 
 impl CanonicalHash for WeekKind {
-    /// 0 a normal week; 1 a creature's with its id; 2 a building's with its two creatures (each
-    /// an option) and its bonus (E09 design §42).
+    /// 0 a normal week; 1 a creature's with its id; 2 a building's with its creatures (each an
+    /// option) to its last present step, at least two (E09 T91d2, design §169: SoD's two
+    /// options, its bytes unchanged), and its bonus (E09 design §42).
     fn hash_into(&self, h: &mut StateHasher) {
         match self {
             Self::Normal => h.write_u8(0),
@@ -72,7 +87,9 @@ impl CanonicalHash for WeekKind {
             }
             Self::Of { creatures, bonus } => {
                 h.write_u8(2);
-                for creature in creatures {
+                let present = creatures.iter().rposition(Option::is_some);
+                let hashed = present.map_or(0, |last| last + 1).max(2);
+                for creature in &creatures[..hashed] {
                     creature.hash_into(h);
                 }
                 h.write_u16(*bonus);
@@ -92,9 +109,10 @@ pub fn week_creatures(part: &TownRuleset, roe: bool) -> &[CreatureTypeId] {
 }
 
 /// The week a town's standing building of role `week_of` makes (TWN-GRO-002; E09 design §42,
-/// survey `E09-growth.md` §2 point 3: the Deity of Fire's, the original's kind 2): its level's
-/// base creature and upgrade, the bonus the base's growth in `core` (the Imp's 15). None without
-/// such a building standing or without the faction's record in `part`.
+/// survey `E09-growth.md` §2 point 3: the Deity of Fire's, the original's kind 2): its line's
+/// creatures by step (§169; SoD: the level's base creature and upgrade), the bonus the base's
+/// growth in `core` (the Imp's 15). None without such a building standing or without the
+/// faction's record in `part`.
 // rule: TWN-GRO-002
 pub fn building_week(town: &Town, part: &TownRuleset, core: &Ruleset) -> Option<WeekKind> {
     let faction = town.faction();
@@ -111,9 +129,9 @@ pub fn building_week(town: &Town, part: &TownRuleset, core: &Ruleset) -> Option<
     usize::from(level)
         .checked_sub(1)
         .and_then(|index| record.creatures.get(index))
-        .map(|creatures| WeekKind::Of {
-            creatures: [Some(creatures.base()), creatures.step(1)],
-            bonus: core.creature(creatures.base()).map_or(0, |c| c.growth),
+        .map(|line| {
+            let bonus = core.creature(line.base()).map_or(0, |c| c.growth);
+            WeekKind::of(line.steps.iter().copied(), bonus)
         })
 }
 
@@ -229,8 +247,8 @@ pub fn week_growth(
 
 /// Whether a creature's month of `creature` doubles the count at `index` of `record` (`part`'s
 /// index, [`TownRuleset::line_step`]): with `exact` only when the index's creature is the
-/// month's (the original's), else when the month's is either of the index's line's creatures
-/// (VCMI 1.7.5's level rule, `TWN-QUIRK-10` off).
+/// month's (the original's), else when the month's is any of the index's line's creatures
+/// (VCMI 1.7.5's level rule, `TWN-QUIRK-10` off; read by line since E09 T91d2).
 fn doubles(
     (part, record): (&TownRuleset, &TownRecord),
     index: usize,
@@ -252,10 +270,10 @@ fn doubles(
 /// week's bonus) is above 0:
 ///
 /// - a creature's month of c, unless `week` is a building's ([`WeekKind::Of`]: the month is then
-///   its level's base creature's, which spawns on the map and doubles no count): the count
+///   its line's base creature's, which spawns on the map and doubles no count): the count
 ///   doubles, held at [`MAX_AVAILABLE`] (`TWN-QUIRK-8`), when the index's creature is c; with
-///   `quirk.town.creature_month_exact` off when c is either of the level's creatures
-///   (`TWN-QUIRK-10`);
+///   `quirk.town.creature_month_exact` off when c is any of the index's line's creatures
+///   (`TWN-QUIRK-10`; SoD: either of the level's);
 /// - the Plague: the count less g (at least 0), then halved (truncated); with
 ///   `quirk.town.neutral_plague_full_growth` off a town without an owner loses g ÷ 2 (what its
 ///   week added), so every town keeps half of its count before the week (`TWN-QUIRK-9`).

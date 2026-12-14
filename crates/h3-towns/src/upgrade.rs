@@ -1,52 +1,69 @@
 //! The town's creature upgrade, the town's part (TWN-UPG-001; E09 T70, the town epic's design note
 //! §131, decisions 234, 245 (9a, 9b), 248; survey `E09-hero-buildings.md` §8, the original's
-//! `creature_dialog` 0x4C6C50 and `upgrade_cost` 0x54E750): a stack whose creature is the town
-//! faction's base creature of a level whose upgraded dwelling was ever built becomes that level's
-//! upgrade, whole, its count kept, for the cost difference times the count. The town context says
-//! which creatures a town upgrades and into what, and the price; the game checks the army, the
-//! stack and the treasury, pays and changes the stack (ADR-0028 point 6).
+//! `creature_dialog` 0x4C6C50 and `upgrade_cost` 0x54E750; by line and step since E09 T91d2,
+//! §169): a stack whose creature is a step of the town faction's creature line below the line's
+//! highest step whose dwelling was ever built becomes that step's creature, whole, its count
+//! kept, for the cost difference times the count (SoD: a level's base creature becomes its
+//! upgrade once the upgraded dwelling was ever built). The town context says which creatures a
+//! town upgrades and into what, and the price; the game checks the army, the stack and the
+//! treasury, pays and changes the stack (ADR-0028 point 6).
 
 use h3_content::{CreatureTypeId, ResourceId, Ruleset};
 
 use crate::building::BuildingSet;
 use crate::record::Town;
-use crate::ruleset::{TownRecord, TownRuleset, UpgradeRoles};
+use crate::ruleset::{MAX_STEPS, TownRecord, TownRuleset, UpgradeRoles};
 
-/// What a town upgrades (TWN-UPG-001; E09 T70, design §131; survey §8.2), read by
-/// [`Self::target`]: its faction's record and the levels whose upgraded dwelling it ever built.
+/// The bits of a line in [`TownUpgrades`]' steps (E09 T91d2): one a step, [`MAX_STEPS`].
+pub(crate) const LINE_BITS: u32 = 4;
+
+const _: () = assert!(MAX_STEPS as u32 <= LINE_BITS);
+
+/// The bits of a line's steps in a line's [`LINE_BITS`].
+const LINE_MASK: u64 = (1 << LINE_BITS) - 1;
+
+/// What a town upgrades (TWN-UPG-001; E09 T70, design §131; survey §8.2; T91d2, §169), read by
+/// [`Self::target`]: its faction's record and the steps past 0 whose dwelling it ever built.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TownUpgrades<'a> {
     /// The town's faction's record; none for a faction without one or a town that ever built no
-    /// upgraded dwelling.
+    /// dwelling past step 0.
     record: Option<&'a TownRecord>,
-    /// The levels whose upgraded dwelling the town ever built, a bit per level (bit 0 level 1).
-    levels: u8,
+    /// The steps past 0 whose dwelling the town ever built, [`LINE_BITS`] a line (line `at + 1`
+    /// at bits `4 at` to `4 at + 3`, a bit a step: a line's highest bit its highest built step).
+    steps: u64,
+}
+
+/// The highest step of the line steps `nibble` holds (not 0).
+const fn top(nibble: u64) -> usize {
+    (u64::BITS - 1 - nibble.leading_zeros()) as usize
 }
 
 impl<'a> TownUpgrades<'a> {
     /// A town that upgrades nothing.
     pub const NONE: Self = Self {
         record: None,
-        levels: 0,
+        steps: 0,
     };
 
-    /// Whether the town upgrades no creature: it ever built no upgraded dwelling (most towns of a
-    /// listing early in a game).
+    /// Whether the town upgrades no creature: it ever built no dwelling past step 0 (most towns
+    /// of a listing early in a game).
     #[must_use]
     pub const fn is_empty(&self) -> bool {
-        self.levels == 0
+        self.steps == 0
     }
 
     /// The creature a stack of `creature` becomes at the town (TWN-UPG-001; survey §8.2, the
-    /// original's test 0x4C6C89 to 0x4C6D58 with `creature_upgrade` 0x47B1A0): the upgrade of the
-    /// level whose base creature in the town's faction's record `creature` is, where the level's
-    /// upgraded dwelling was ever built (built today included: no day mark; the base dwelling and
-    /// the hordes not tested; a superseded one counts, as every ever-built building). None for
-    /// any other creature: another faction's, an upgraded one, a neutral, a level without its
-    /// upgraded dwelling or without an upgrade. The original's game version 0 (RoE) leaves out the
-    /// four elementals, which only a Conflux town, never on an RoE map, upgrades. A hero's
-    /// specialty of type 6 (Gelu's, Dracon's), which replaces the target in the town screen, is
-    /// not the town's (`TWN-STUB-23`).
+    /// original's test 0x4C6C89 to 0x4C6D58 with `creature_upgrade` 0x47B1A0; §169 by line and
+    /// step): the creature of the highest step whose dwelling was ever built of the line in the
+    /// town's faction's record of which `creature` is a lower step (built today included: no day
+    /// mark; the base dwelling and the hordes not tested; a superseded one counts, as every
+    /// ever-built building; SoD: a level's base creature its upgrade). None for any other
+    /// creature: another faction's, the line's highest built step's own or a higher one's, a
+    /// neutral, a line without a dwelling past step 0 ever built. The original's game version 0
+    /// (RoE) leaves out the four elementals, which only a Conflux town, never on an RoE map,
+    /// upgrades. A hero's specialty of type 6 (Gelu's, Dracon's), which replaces the target in
+    /// the town screen, is not the town's (`TWN-STUB-23`).
     // rule: TWN-UPG-001
     // stub: TWN-STUB-23
     #[must_use]
@@ -54,61 +71,82 @@ impl<'a> TownUpgrades<'a> {
         self.level_target(creature).map(|(_, target)| target)
     }
 
-    /// [`Self::target`] with the level's place in the record, from 0 (the legal listing keeps a
-    /// stack's level and reads its target from the record, [`Self::record`]). The levels the
-    /// town upgrades are walked alone (`bench-check`'s `legal-towns-36`).
+    /// [`Self::target`] with the line's place in the record, from 0 (the legal listing keeps a
+    /// stack's line and reads its target back by [`Self::line_target`]). The lines the town
+    /// upgrades in are walked alone, in the record's order (`bench-check`'s `legal-towns-36`).
     #[must_use]
     pub fn level_target(&self, creature: CreatureTypeId) -> Option<(u8, CreatureTypeId)> {
         let record = self.record?;
-        let mut levels = self.levels;
-        while levels != 0 {
-            let at = levels.trailing_zeros();
-            levels &= levels - 1;
-            let found = record
-                .creatures
-                .get(usize::try_from(at).unwrap_or(usize::MAX))
-                .filter(|level| level.base() == creature);
-            if let Some(level) = found {
-                let at = u8::try_from(at).unwrap_or(u8::MAX);
-                return level.step(1).map(|target| (at, target));
+        let mut lines = self.steps;
+        while lines != 0 {
+            let at = lines.trailing_zeros() / LINE_BITS;
+            let nibble = (self.steps >> (at * LINE_BITS)) & LINE_MASK;
+            lines &= !(LINE_MASK << (at * LINE_BITS));
+            let Some(line) = record.creatures.get(at as usize) else {
+                continue;
+            };
+            let top = top(nibble);
+            if line
+                .steps
+                .get(..top)
+                .unwrap_or_default()
+                .contains(&creature)
+            {
+                // `at` below 16: a `u64`'s lines of four bits.
+                return line.steps.get(top).map(|&target| (at as u8, target));
             }
         }
         None
     }
 
-    /// The town's faction's record, where the town upgrades something: a level's target is its
-    /// `creatures`' upgrade at the level's place.
+    /// The creature a lower step of the record's line at place `at` (from 0) becomes at the town
+    /// ([`Self::level_target`]'s target for that line): the line's highest step whose dwelling
+    /// was ever built; none for a line without one past step 0.
+    #[must_use]
+    pub fn line_target(&self, at: u8) -> Option<CreatureTypeId> {
+        let record = self.record?;
+        let shift = u32::from(at) * LINE_BITS;
+        let nibble = self.steps.checked_shr(shift).unwrap_or(0) & LINE_MASK;
+        let line = record.creatures.get(usize::from(at))?;
+        (nibble != 0)
+            .then(|| line.steps.get(top(nibble)).copied())
+            .flatten()
+    }
+
+    /// The town's faction's record, where the town upgrades something.
     #[must_use]
     pub const fn record(&self) -> Option<&'a TownRecord> {
         self.record
     }
 }
 
-/// What a town of `record` whose ever-built set is `built` upgrades, its record's upgraded
-/// dwellings `roles` ([`town_upgrades`], [`crate::service_offers`]).
+/// What a town of `record` whose ever-built set is `built` upgrades, its record's dwellings past
+/// step 0 `roles` ([`town_upgrades`], [`crate::service_offers`]): each of them ever built sets its
+/// line's step bit, the town's other buildings not walked.
 pub(crate) fn upgrades_of<'a>(
     record: &'a TownRecord,
     roles: &UpgradeRoles,
     built: BuildingSet,
 ) -> TownUpgrades<'a> {
-    if !built.intersects(roles.any) {
+    let mut ids = built.intersection(roles.any).bits();
+    if ids == 0 {
         return TownUpgrades::NONE;
     }
-    let levels = roles
-        .by_level
-        .iter()
-        .zip(0..u8::BITS)
-        .filter(|&(set, _)| built.intersects(*set))
-        .fold(0, |levels, (_, at)| levels | 1 << at);
+    let mut steps = 0;
+    while ids != 0 {
+        let id = ids.trailing_zeros() as usize;
+        ids &= ids - 1;
+        steps |= 1 << roles.bits[id];
+    }
     TownUpgrades {
         record: Some(record),
-        levels,
+        steps,
     }
 }
 
 /// What `town` upgrades, with its faction's record in `part` ([`TownUpgrades`]; TWN-UPG-001, E09
-/// T70): the part's derived upgraded dwellings by level read against the town's ever-built set,
-/// no building of the town walked (the legal listing asks every owned town with a stack,
+/// T70): the part's derived dwellings past step 0 read against the town's ever-built set, no
+/// building of the town walked (the legal listing asks every owned town with a stack,
 /// `bench-check`'s `legal-towns-36`).
 // rule: TWN-UPG-001
 pub fn town_upgrades<'a>(town: &Town, part: &'a TownRuleset) -> TownUpgrades<'a> {

@@ -89,6 +89,9 @@ pub(crate) const SHRINE: usize = 22;
 /// The Shipyard: `shipyard`, requiring nothing (as the original's, E09 survey
 /// `E09-construction.md` §6).
 pub(crate) const SHIPYARD: usize = 23;
+/// The level-1 dwelling of step 2 in [`part_three_steps`]'s Keep alone (E09 T91d2), after the
+/// Shipyard: superseding the dwelling and the upgraded one, `dwelling = [1, 2]`.
+pub(crate) const UPG2_DWELLING_1: usize = 24;
 
 /// The Keep's buildings' map slots by index (the Mystic Pond, the upgraded horde and the shrine
 /// have none): not their indices, so that a slot and a building's index are told apart.
@@ -185,11 +188,13 @@ pub(crate) const fn creature(raw: u16) -> CreatureTypeId {
 const CREATURES: u16 = 52;
 
 /// The core's weekly growth and horde growth of the creature of handle `raw` (E09 T25a): the
-/// Keep's level 1 14 (its horde 8, for the base and the upgrade), level 2 9, level 3 7, level 4 4
-/// (each upgrade as its base), the Marsh's 6; every other creature 0.
+/// Keep's level 1 14 (its horde 8, for the base and the upgrade; 16 for [`part_three_steps`]'s
+/// step 2, handle 12, E09 T91d2), level 2 9, level 3 7, level 4 4 (each upgrade as its base), the
+/// Marsh's 6; every other creature 0.
 pub(crate) const fn growths(raw: u16) -> (u16, u16) {
     match raw {
         10 | 11 => (14, 8),
+        12 => (16, 8),
         20 | 21 => (9, 0),
         30 => (7, 0),
         40 | 41 => (4, 0),
@@ -836,6 +841,29 @@ pub(crate) fn index(line: u8, step: u8) -> usize {
 /// The part: the Keep's and the Marsh's records, the parameters.
 pub(crate) fn part() -> TownRuleset {
     part_with(|_| {})
+}
+
+/// The part with the Keep's line 1 of three steps (E09 T91d2, design §169): its upgrade's
+/// upgrade, handle 12, and that step's dwelling [`UPG2_DWELLING_1`] (requiring the upgraded
+/// dwelling); the part's indexes `line − 1 + 4 × step`, twelve.
+pub(crate) fn part_three_steps() -> TownRuleset {
+    part_three_steps_with(|_| {})
+}
+
+/// [`part_three_steps`] with the Keep's record changed by `change` after.
+pub(crate) fn part_three_steps_with(change: impl FnOnce(&mut TownRecord)) -> TownRuleset {
+    part_with_keep(|keep| {
+        keep.creatures[0].steps.push(creature(12));
+        keep.buildings.push(Building {
+            requires: set(&[UPG_DWELLING_1, DWELLING_1, FORT]),
+            ..building(
+                "upg2_dwelling_1",
+                &[UPG_DWELLING_1, DWELLING_1],
+                roles(|r| r.dwelling = Some(Dwelling { line: 1, step: 2 })),
+            )
+        });
+        change(keep);
+    })
 }
 
 /// The part with its parameters changed by `change`.

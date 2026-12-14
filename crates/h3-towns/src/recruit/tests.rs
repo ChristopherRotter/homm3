@@ -11,8 +11,9 @@ use std::vec::Vec;
 
 use super::*;
 use crate::fixture::{
-    DWELLING_1, DWELLING_2, HORDE_1, MARSH, SHRINE, TAVERN, UPG_DWELLING_1, UPG_HORDE_1, WILD,
-    creature, empty_part, index, part, part_with_keep, town, town_of,
+    DWELLING_1, DWELLING_2, HORDE_1, MARSH, SHRINE, TAVERN, UPG_DWELLING_1, UPG_HORDE_1,
+    UPG2_DWELLING_1, WILD, creature, empty_part, index, part, part_three_steps, part_with_keep,
+    town, town_of,
 };
 use crate::record::Summoned;
 
@@ -310,4 +311,50 @@ fn every_refusal_has_a_message() {
         RecruitError::Amount(7).to_string(),
         "7 is not an amount the source holds"
     );
+}
+
+#[test]
+fn a_line_s_highest_built_step_sells_every_step_down_to_the_base_from_one_count() {
+    // covers: TWN-REC-001, TWN-REC-002
+    // E09 T91d2: line 1 of three steps (10, 11, 12), its step 2 at index 8.
+    let part = part_three_steps();
+    let top = RecruitSource::Index(8);
+    let keep = town(&[DWELLING_1, UPG_DWELLING_1, UPG2_DWELLING_1]).with_available(8, 6);
+    assert_eq!(
+        recruit_stock(&keep, &part, top),
+        vec![(creature(12), 6), (creature(11), 6), (creature(10), 6)]
+    );
+    assert_eq!(recruit_source(&keep, &part, b(UPG2_DWELLING_1)), Ok(top));
+    // The lower steps' dwellings are superseded: not standing.
+    for building in [DWELLING_1, UPG_DWELLING_1] {
+        assert_eq!(
+            recruit_source(&keep, &part, b(building)),
+            Err(TownCommandError::NotStanding)
+        );
+    }
+    // The upgraded horde stands beside step 2's dwelling, but its step-1 count was moved up: not
+    // standing either (in the two-step part it sells step 1).
+    let horde = town(&[
+        DWELLING_1,
+        UPG_DWELLING_1,
+        HORDE_1,
+        UPG_HORDE_1,
+        UPG2_DWELLING_1,
+    ]);
+    assert_eq!(
+        recruit_source(&horde, &part, b(UPG_HORDE_1)),
+        Err(TownCommandError::NotStanding)
+    );
+    assert_eq!(
+        recruit_source(&horde, &crate::fixture::part(), b(UPG_HORDE_1)),
+        Ok(source(1, 1))
+    );
+    // Step 1's dwelling standing alone sells step 1 and the base; the listing's buildings.
+    let step_1 = town(&[DWELLING_1, UPG_DWELLING_1]).with_available(4, 2);
+    assert_eq!(
+        recruit_stock(&step_1, &part, RecruitSource::Index(4)),
+        vec![(creature(11), 2), (creature(10), 2)]
+    );
+    assert!(recruiting(&keep, &part).contains(b(UPG2_DWELLING_1)));
+    assert!(!recruiting(&keep, &part).contains(b(UPG_DWELLING_1)));
 }

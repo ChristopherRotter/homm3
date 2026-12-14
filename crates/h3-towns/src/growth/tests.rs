@@ -4,7 +4,8 @@
 use super::*;
 use crate::fixture::{
     CASTLE, CITADEL, DWELLING_1, DWELLING_2, FORT, GRAIL, HORDE_1, KEEP, UPG_DWELLING_1,
-    UPG_HORDE_1, WILD, core, creature, part, part_with_keep, set, town, town_of,
+    UPG_HORDE_1, UPG2_DWELLING_1, WILD, core, creature, part, part_three_steps, part_with_keep,
+    set, town, town_of,
 };
 use crate::record::Summoned;
 
@@ -301,4 +302,88 @@ fn an_event_s_creatures_go_to_the_upgraded_dwelling_else_the_dwelling_else_nowhe
     // A faction without a record keeps its counts.
     let wild = town_of(WILD, &[DWELLING_1]).with_available(0, 5);
     assert_eq!(event_creatures(&wild, &part, &creatures), wild);
+}
+
+/// The three-step part's index of line 1's step 2 (E09 T91d2: four lines of three steps,
+/// `line − 1 + 4 × step`).
+const TOP: usize = 8;
+
+/// The growth at each index of `built`'s Keep town in the three-step part (E09 T91d2).
+fn three_growths(built: &[usize]) -> [u16; MAX_CREATURE_INDEXES] {
+    let (part, core, town) = (part_three_steps(), core(), town(built));
+    let inputs = GrowthInputs::NEUTRAL;
+    core::array::from_fn(|index| growth(&town, &part, &core, index, &inputs))
+}
+
+// covers: TWN-GRO-001
+#[test]
+fn a_line_grows_at_its_highest_ever_built_step() {
+    let part = part_three_steps();
+    assert_eq!(
+        (part.steps(), part.indexes(), part.index_of(1, 2)),
+        (3, 12, Some(TOP))
+    );
+    let only = |index: usize, g: u16| {
+        let mut expected = [0; MAX_CREATURE_INDEXES];
+        expected[index] = g;
+        expected
+    };
+    // The base dwelling: the base; the step-1 dwelling: the upgrade; the step-2 one: its own
+    // creature (handle 12, 16), the lower steps none, whether step 1 was built or skipped.
+    assert_eq!(three_growths(&[DWELLING_1]), only(0, 14));
+    assert_eq!(three_growths(&[DWELLING_1, UPG_DWELLING_1]), only(4, 14));
+    let top = only(TOP, 16);
+    assert_eq!(
+        three_growths(&[DWELLING_1, UPG_DWELLING_1, UPG2_DWELLING_1]),
+        top
+    );
+    assert_eq!(three_growths(&[DWELLING_1, UPG2_DWELLING_1]), top);
+    // The walks' growing set: the step-2 index alone, the other lines' as before.
+    let town = town(&[DWELLING_1, UPG_DWELLING_1, UPG2_DWELLING_1, DWELLING_2]);
+    let growths = TownGrowth::of(&town, &part).unwrap();
+    assert_eq!(growths.growing(), 1 << TOP | 1 << 1);
+}
+
+// covers: TWN-GRO-005
+#[test]
+fn a_higher_step_s_dwelling_takes_its_line_s_lower_steps_creatures() {
+    let (part, core) = (part_three_steps(), core());
+    let record = part.town(KEEP).unwrap();
+    let first = |town: Town, new: &[usize]| first_creatures(town, &part, record, &core, set(new));
+    let counts = |town: &Town| [0, 4, TOP].map(|index| town.available(index));
+    // The step-2 dwelling over the base and step 1: their counts summed at step 2, theirs 0.
+    let held = town(&[DWELLING_1, UPG_DWELLING_1])
+        .with_available(0, 3)
+        .with_available(4, 5);
+    assert_eq!(counts(&first(held, &[UPG2_DWELLING_1])), [0, 0, 8]);
+    // Built from nothing in one step: the base's growth first, then each higher step in id
+    // order, the step-1 dwelling taking the base's, the step-2 one step 1's.
+    let all = first(town(&[]), &[DWELLING_1, UPG_DWELLING_1, UPG2_DWELLING_1]);
+    assert_eq!(counts(&all), [0, 0, 14]);
+    // Held at the bound.
+    let full = town(&[])
+        .with_available(0, MAX_AVAILABLE)
+        .with_available(4, 2);
+    assert_eq!(
+        counts(&first(full, &[UPG2_DWELLING_1])),
+        [0, 0, MAX_AVAILABLE]
+    );
+}
+
+// covers: TWN-EVT-004
+#[test]
+fn an_event_s_creatures_go_to_the_line_s_highest_ever_built_step() {
+    let part = part_three_steps();
+    let creatures = [3, 0, 0, 0, 0, 0, 0];
+    let added = |built: &[usize]| {
+        let town = event_creatures(&town(built), &part, &creatures);
+        [0, 4, TOP].map(|index| town.available(index))
+    };
+    assert_eq!(added(&[DWELLING_1]), [3, 0, 0]);
+    assert_eq!(added(&[DWELLING_1, UPG_DWELLING_1]), [0, 3, 0]);
+    assert_eq!(added(&[DWELLING_1, UPG2_DWELLING_1]), [0, 0, 3]);
+    assert_eq!(
+        added(&[DWELLING_1, UPG_DWELLING_1, UPG2_DWELLING_1]),
+        [0, 0, 3]
+    );
 }

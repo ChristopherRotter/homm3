@@ -418,6 +418,7 @@ pub fn town_garrison(
                         .checked_sub(1)
                         .and_then(|index| record.creatures.get(index))
                         .map(|l| {
+                            // stub: TWN-STUB-29 (a line's steps past the first upgrade a chain)
                             if upgraded {
                                 l.step(1).unwrap_or(l.base())
                             } else {

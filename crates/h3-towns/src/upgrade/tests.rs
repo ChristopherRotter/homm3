@@ -37,8 +37,8 @@ fn a_level_without_an_upgrade_and_a_faction_without_upgraded_dwellings_upgrade_n
     let upgrades = town_upgrades(&town(&[DWELLING_2]), &part);
     assert!(!upgrades.is_empty());
     assert_eq!(upgrades.target(creature(30)), None);
-    // A level past the creature levels is none's (the compile keeps a record's levels within
-    // them): nothing to upgrade there.
+    // A line past the part's is none's (the compile keeps a record's lines within them):
+    // nothing to upgrade there.
     let past = part_with_keep(|keep| {
         keep.buildings[DWELLING_2].roles.dwelling = Some(Dwelling { line: 8, step: 1 });
     });
@@ -74,4 +74,43 @@ fn the_price_is_the_cost_difference_times_the_count_in_64_bits() {
     assert_eq!(price(20, 21, 0), []);
     assert_eq!(price(10, 999, 5), []);
     assert_eq!(price(999, 11, 2), [(GOLD, 150)]);
+}
+
+#[test]
+fn a_line_s_lower_steps_upgrade_into_its_highest_ever_built_step() {
+    // covers: TWN-UPG-001
+    // E09 T91d2: line 1 of three steps (10, 11, 12) in the three-step part.
+    let part = part_three_steps();
+    let step_1 = town_upgrades(&town(&[DWELLING_1, UPG_DWELLING_1]), &part);
+    assert_eq!(step_1.target(creature(10)), Some(creature(11)));
+    assert_eq!(step_1.target(creature(11)), None);
+    assert_eq!(
+        (step_1.line_target(0), step_1.line_target(1)),
+        (Some(creature(11)), None)
+    );
+    // The step-2 dwelling: both lower steps into step 2, whether step 1 was built or not; the
+    // line's place 0 for the listing.
+    for built in [
+        &[DWELLING_1, UPG2_DWELLING_1][..],
+        &[UPG_DWELLING_1, UPG2_DWELLING_1],
+    ] {
+        let upgrades = town_upgrades(&town(built), &part);
+        assert_eq!(upgrades.level_target(creature(10)), Some((0, creature(12))));
+        assert_eq!(upgrades.level_target(creature(11)), Some((0, creature(12))));
+        assert_eq!(upgrades.target(creature(12)), None);
+        assert_eq!(upgrades.line_target(0), Some(creature(12)));
+    }
+    // Another line's upgraded dwelling beside it: each line its own (line 2's upgrade, 21).
+    let both = part_three_steps_with(|keep| {
+        keep.buildings[DWELLING_2].roles.dwelling = Some(Dwelling { line: 2, step: 1 });
+    });
+    let upgrades = town_upgrades(&town(&[DWELLING_2, UPG2_DWELLING_1]), &both);
+    assert_eq!(upgrades.target(creature(20)), Some(creature(21)));
+    assert_eq!(upgrades.target(creature(10)), Some(creature(12)));
+    assert_eq!(upgrades.line_target(1), Some(creature(21)));
+    // A line past the record's, and a town of nothing, have no target.
+    assert_eq!(
+        (upgrades.line_target(7), TownUpgrades::NONE.line_target(0)),
+        (None, None)
+    );
 }

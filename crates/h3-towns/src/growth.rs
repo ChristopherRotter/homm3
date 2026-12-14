@@ -86,8 +86,9 @@ pub(crate) struct TownGrowth<'a> {
     part: &'a TownRuleset,
     /// The faction's record.
     record: &'a TownRecord,
-    /// The indexes whose dwelling is ever built.
-    dwellings: u32,
+    /// The indexes that may grow: their dwelling ever built and no higher step's of their line
+    /// ([`Self::growing`]).
+    growing: u32,
     /// The indexes with a horde ever built.
     hordes: u32,
     /// Whether a `grail` building is ever built.
@@ -114,7 +115,7 @@ impl<'a> TownGrowth<'a> {
         Some(Self {
             part,
             record,
-            dwellings,
+            growing: growing(part, dwellings),
             hordes,
             grail,
             fort: fort(&roles),
@@ -126,8 +127,8 @@ impl<'a> TownGrowth<'a> {
         let Some((line, step)) = self.part.line_step(index) else {
             return 0;
         };
-        let bit = |step| index_bit(self.part, line, step);
-        if self.dwellings & bit(step) == 0 || (step == 0 && self.dwellings & bit(1) != 0) {
+        // An index below the part's `indexes()`, at most `MAX_CREATURE_INDEXES` (a `u32` set).
+        if self.growing & 1 << index == 0 {
             return 0;
         }
         let line = self.record.creatures.get(usize::from(line) - 1);
@@ -151,7 +152,7 @@ impl<'a> TownGrowth<'a> {
             let legion = legion.copied().unwrap_or(0);
             sum += (g + castle) * u64::from(inputs.share_bp) / 10_000 + u64::from(legion);
         }
-        if self.hordes & bit(step) != 0 {
+        if self.hordes & 1 << index != 0 {
             sum += u64::from(info.horde_growth);
         }
         sum += u64::from(inputs.dwellings.get(index).copied().unwrap_or(0));
@@ -166,15 +167,25 @@ impl<'a> TownGrowth<'a> {
         self.record
     }
 
-    /// The indexes [`Self::at`] may grow, a bit each: those whose dwelling is ever built but a
-    /// base index whose line's step-1 dwelling is (rule 1 of [`growth`]); the walks over a town's
-    /// indexes visit these alone (E09 T91d1).
-    pub(crate) fn growing(&self) -> u32 {
-        let lines = u32::from(self.part.lines());
-        let bases = 1_u32.checked_shl(lines).map_or(u32::MAX, |bit| bit - 1);
-        let upgraded = self.dwellings.checked_shr(lines).unwrap_or(0) & bases;
-        self.dwellings & !upgraded
+    /// The indexes [`Self::at`] may grow, a bit each: those whose dwelling is ever built but an
+    /// index whose line has a higher step's dwelling ever built (rule 1 of [`growth`]); the walks
+    /// over a town's indexes visit these alone (E09 T91d1).
+    pub(crate) const fn growing(&self) -> u32 {
+        self.growing
     }
+}
+
+/// The indexes of `part` in `dwellings` (a bit each, the dwellings ever built) that no higher step
+/// of their line has in it (E09 T91d2: a line grows at its highest ever-built step alone). A step
+/// `k` above an index is `k × lines` bits above it ([`TownRuleset::index_of`]), so each step's
+/// shift down marks the indexes it supersedes.
+// stub: TWN-STUB-29 (a line's steps past the first upgrade a chain, each above the lower)
+fn growing(part: &TownRuleset, dwellings: u32) -> u32 {
+    let lines = u32::from(part.lines());
+    let superseded = (1..u32::from(part.steps()))
+        .map(|k| dwellings.checked_shr(k * lines).unwrap_or(0))
+        .fold(0, |set, above| set | above);
+    dwellings & !superseded
 }
 
 /// What the dwelling at `index` of `town` grows a week (TWN-GRO-001; E09 design §41, survey
@@ -183,8 +194,8 @@ impl<'a> TownGrowth<'a> {
 /// order and held at [`MAX_AVAILABLE`]:
 ///
 /// 1. none without the index's dwelling ever built (a building of role `dwelling` of its line and
-///    step, [`TownRuleset::line_step`]), and none at a base index whose line's step-1 dwelling is
-///    ever built (the upgrade's index grows then);
+///    step, [`TownRuleset::line_step`]), and none where a higher step's dwelling of its line is
+///    ever built (the line grows at its highest ever-built step; SoD: the upgrade's index);
 /// 2. g, the index's creature's core `growth`;
 /// 3. the castle's: + g with a standing fort level 3, + g ÷ 2 with level 2;
 /// 4. for an owned town: + (g + the castle's) × `share_bp` ÷ 10 000 (truncated: the Statue's
@@ -207,11 +218,13 @@ pub fn growth(
 }
 
 /// `town` with the first creatures of the dwellings among `new`, buildings just made ever built
-/// (TWN-GRO-005; E09 design §46, §40: the original's `town_build`, in id order), of `record` (its
-/// faction's in `part`, whose indexes count), the growths in `core`: each base dwelling first, in
-/// index order, sets its index's count to its creature's growth (the count before overwritten);
-/// then each upgraded one sets its index's count to its line's base index's and the base index's
-/// to 0. A horde adds nothing at once; a creature the core lacks gives 0.
+/// (TWN-GRO-005; E09 design §46, §40: the original's `town_build`, in id order; §169 by line and
+/// step), of `record` (its faction's in `part`, whose indexes count), the growths in `core`: each
+/// base dwelling first, in index order, sets its index's count to its creature's growth (the count
+/// before overwritten); then each dwelling of a higher step, in id order, sets its index's count
+/// to its line's lower steps' counts, summed (held at [`MAX_AVAILABLE`]), and theirs to 0 (SoD:
+/// the upgraded dwelling takes its base's). A horde adds nothing at once; a creature the core
+/// lacks gives 0.
 // rule: TWN-GRO-005
 pub(crate) fn first_creatures(
     town: Town,
@@ -220,34 +233,38 @@ pub(crate) fn first_creatures(
     core: &Ruleset,
     new: BuildingSet,
 ) -> Town {
-    // Each new dwelling's line's base index and its own (the compile's check: both the part's).
+    // Each new dwelling's line and step and its own index (the compile's check: the part's).
     let dwellings = |upgraded: bool| {
         indexed(record)
             .filter(move |(id, _)| new.contains(*id))
             .filter_map(move |(_, b)| b.roles.dwelling.filter(|d| (d.step != 0) == upgraded))
-            .filter_map(|d| part.index_of(d.line, 0).zip(part.index_of(d.line, d.step)))
+            .filter_map(|d| part.index_of(d.line, d.step).map(|index| (d, index)))
     };
-    let base = dwellings(false).fold(town, |town, (index, _)| {
+    let base = dwellings(false).fold(town, |town, (_, index)| {
         let growth = part
             .index_creature(record, index)
             .and_then(|c| core.creature(c))
             .map_or(0, |c| c.growth);
         town.with_available(index, growth)
     });
-    dwellings(true).fold(base, |town, (from, index)| {
-        town.with_available(index, town.available(from))
-            .with_available(from, 0)
+    dwellings(true).fold(base, |town, (d, index)| {
+        let lower = (0..d.step).filter_map(|step| part.index_of(d.line, step));
+        let (sum, town) = lower.fold((0_u16, town), |(sum, town), from| {
+            let count = town.available(from);
+            (sum.saturating_add(count), town.with_available(from, 0))
+        });
+        town.with_available(index, sum.min(MAX_AVAILABLE))
     })
 }
 
 /// `town` with a town event's `creatures` by level, from level 1 (TWN-EVT-004; E09 design §46,
 /// survey `E09-construction.md` §8.4, the original's `town_events_apply` 0x5BFEB0, after the
 /// event's buildings; the slot of level `n` read as line `n`, the interim bound's, `TWN-STUB-31`),
-/// with its faction's record in `part`: each level's count added at the line's step-1 index
-/// ([`TownRuleset::index_of`]) when that dwelling is ever built, else at the line's base index
-/// when its dwelling is, else lost; held at [`MAX_AVAILABLE`] (`TWN-QUIRK-8`: the original's
-/// 16-bit add wraps). The week's growth is not involved; a faction without a record in `part`
-/// keeps its counts.
+/// with its faction's record in `part`: each level's count added at the line's highest step whose
+/// dwelling is ever built ([`TownRuleset::index_of`]; SoD: the upgraded dwelling's index, else the
+/// base's), else lost; held at [`MAX_AVAILABLE`] (`TWN-QUIRK-8`: the original's 16-bit add
+/// wraps). The week's growth is not involved; a faction without a record in `part` keeps its
+/// counts.
 // rule: TWN-EVT-004
 pub fn event_creatures(
     town: &Town,
@@ -262,8 +279,8 @@ pub fn event_creatures(
         .zip(creatures)
         .fold(town.clone(), |next, (line, &count)| {
             let built = |index: &usize| ever & 1 << index != 0;
-            let mut at = [1, 0]
-                .into_iter()
+            let mut at = (0..part.steps())
+                .rev()
                 .filter_map(|step| part.index_of(line, step));
             let Some(index) = at.find(built) else {
                 return next;
