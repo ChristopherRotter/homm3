@@ -984,6 +984,59 @@ fn a_seat_s_queries_go_without_waiting_and_their_answers_come_in_order() {
     );
 }
 
+/// The lines `remote` heard, read on until one came (a few seconds at most).
+fn hear(remote: &mut Remote) -> Vec<Heard> {
+    let mut told = Vec::new();
+    for _ in 0..200 {
+        let heard = remote.heard();
+        if !heard.is_empty() {
+            return heard;
+        }
+        remote.wait(SILENCE).unwrap();
+        remote.settle(&mut told).unwrap();
+    }
+    Vec::new()
+}
+
+#[test]
+fn a_chat_line_goes_to_the_other_seat_and_a_whisper_to_its_player_alone() {
+    // E24 M8 T5b2c4a (protocol v140): Red's line comes to Blue, Blue's whisper to Red; neither
+    // hears its own, nor is a line told the seat as a frame.
+    let (mut online, mut blue) = seated_pair("chat");
+    let (red, other) = (PlayerId::new(0), PlayerId::new(1));
+    online.host().say(None, "Well met.").unwrap();
+    let line = |from, whisper, text: &str| Heard {
+        from,
+        whisper,
+        text: text.to_owned(),
+    };
+    assert_eq!(hear(&mut blue), [line(red, false, "Well met.")]);
+    blue.say(Some(red), "Ally?").unwrap();
+    let mut heard = Vec::new();
+    for _ in 0..200 {
+        heard = online.host().heard();
+        if !heard.is_empty() {
+            break;
+        }
+        online.host().wait(SILENCE).unwrap();
+        online.listen().unwrap();
+    }
+    assert_eq!(heard, [line(other, true, "Ally?")]);
+    // No line, a whisper to its own player: refused here, nothing sent.
+    let long = "x".repeat(127);
+    for text in ["", long.as_str(), "a\nb"] {
+        assert!(blue.say(None, text).is_err(), "{text:?}");
+    }
+    assert_eq!(
+        blue.say(Some(other), "me"),
+        Err("a whisper to the seat's own player".to_owned())
+    );
+    assert_eq!(
+        (blue.heard(), online.host().heard()),
+        (Vec::new(), Vec::new())
+    );
+}
+
 #[test]
 fn the_content_check_compiles_the_manifest_s_packs() {
     let rules = rules();

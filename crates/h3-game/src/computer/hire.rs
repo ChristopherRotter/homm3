@@ -352,6 +352,7 @@ fn prospects(hiring: &Hiring<'_>, offer: &Offered<'_>, town: TownId) -> i32 {
     let planner = Planner {
         mode: SearchMode::Replan,
         spent: &turn.spent,
+        kept: &turn.marks.kept,
         fixed_cost: true,
         ..Planner::new((state, rules), &valued, (&turn.record, &danger, false))
     };

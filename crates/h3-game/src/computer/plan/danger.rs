@@ -5,10 +5,11 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_adventure::{ComputerSearch, NoAsks, Pos, SearchFog, SearchJumps, SearchMode, SearchStart};
+use h3_adventure::{ComputerSearch, Pos, SearchFog, SearchJumps, SearchMode, SearchStart};
 use h3_contracts::PlayerId;
 
 use super::super::fight::{self, Fighter, Opponent};
+use super::gates::{Gates, Threat};
 use crate::{GameRuleset, GameState};
 
 /// The points beyond an enemy hero's day's maximum its search runs with (0x42DF1B: 300).
@@ -82,6 +83,7 @@ pub(in super::super) fn danger_map(
         .filter(|&player| !adventure.allied(player, owner))
         .flat_map(|player| adventure.hero_list(player))
         .filter_map(|enemy| adventure.hero(enemy).zip(state.hero(enemy)));
+    let gates = Gates::built(state, rules);
     for (on_map, details) in enemies {
         let enemy = on_map.id;
         let opponent = Opponent {
@@ -110,7 +112,7 @@ pub(in super::super) fn danger_map(
                     jumps: SearchJumps::default(),
                     open: false,
                 };
-                adventure.computer_search(core, part, state.heroes(), &start, &NoAsks)
+                adventure.computer_search(core, part, state.heroes(), &start, &Threat(&gates))
             });
         for node in reach.iter().flat_map(ComputerSearch::reached) {
             let at = (usize::from(node.pos.level) * usize::from(height) + usize::from(node.pos.y))

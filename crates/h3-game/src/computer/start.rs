@@ -19,7 +19,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_adventure::{NoAsks, SearchFog, SearchJumps, SearchMode, SearchStart};
+use h3_adventure::{SearchFog, SearchJumps, SearchMode, SearchStart};
 use h3_battle::estimate::{CasterRecord, EstimateHero};
 use h3_content::{CreatureTypeId, ResourceId};
 use h3_contracts::{HeroId, PlayerId, TownId};
@@ -31,6 +31,7 @@ use super::build;
 use super::fight::{self, Fighter};
 use super::grail::{self, Grail};
 use super::order::library_sort;
+use super::plan::{Gates, Threat};
 use super::spells::{self, SpellGains};
 use super::trace::Dropped;
 use super::turn::towns_of;
@@ -193,6 +194,7 @@ pub(super) fn reaches(state: &GameState, rules: &GameRuleset, player: PlayerId) 
         .iter()
         .filter(|hero| !adventure.allied(hero.owner, player))
         .filter(|hero| state.hero(hero.id).is_some());
+    let gates = Gates::built(state, rules);
     let mut reaches = Vec::new();
     for hero in enemies {
         let reach = adventure
@@ -212,7 +214,7 @@ pub(super) fn reaches(state: &GameState, rules: &GameRuleset, player: PlayerId) 
                     jumps: SearchJumps::default(),
                     open: false,
                 };
-                adventure.computer_search(core, part, state.heroes(), &start, &NoAsks)
+                adventure.computer_search(core, part, state.heroes(), &start, &Threat(&gates))
             });
         let reached: Vec<TownId> = own
             .iter()

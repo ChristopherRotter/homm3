@@ -1757,6 +1757,30 @@ pub enum ClientMessage {
         /// The client's sequence number.
         seq: u32,
     },
+    /// A seat's chat line (E24 M8 T5b2c4a, v140; `docs/epics/E24-design-m8.md` §8.29): to every
+    /// other player, or with `to` a whisper to that player alone (the original's F1 to F8). It
+    /// takes no number, changes nothing of the game, is not journaled and enters no record: the
+    /// server sends it on as `Said` to the connections that hold the other seats then (a
+    /// whisper's to `to`'s alone, to nobody when no connection holds it), never back to its
+    /// sender. `Refused { BadLine }` for a text that is no line ([`is_line`]) or a `to` that is
+    /// not another player of the game; `GameRejected { NotSeated }` numbered 0 from a connection
+    /// without a seat.
+    Say {
+        /// The player whispered to: its index among the map's players; none for everyone.
+        to: Option<u8>,
+        /// The line.
+        text: String,
+    },
+}
+
+/// The most characters of a chat line (E24 M8 T5b2c4a): the original's chat edit's room, 127
+/// with the terminator (`chat_edit_create` 0x5541A0).
+pub const LINE_CHARS: usize = 126;
+
+/// Whether `text` is a chat line (`Say`): 1 to [`LINE_CHARS`] characters, none of them a control
+/// character.
+pub fn is_line(text: &str) -> bool {
+    (1..=LINE_CHARS).contains(&text.chars().count()) && !text.chars().any(char::is_control)
 }
 
 /// Why a join, a game's creation or an account's request was refused; the connection stays open.
@@ -1843,6 +1867,9 @@ pub enum Refusal {
     /// `CreateMapGame`'s or `UploadMap`'s computers name a player the map does not have, the
     /// creator's own, or one twice (E24 M8 T4b, v131).
     BadComputers,
+    /// `Say`'s text is no chat line ([`is_line`]), or its `to` is not another player of the game
+    /// (E24 M8 T5b2c4a, v140).
+    BadLine,
 }
 
 /// Why the server closes the connection.
@@ -2456,6 +2483,18 @@ pub enum ServerMessage {
         player: u8,
         /// The player's message.
         message: Box<ServerMessage>,
+    },
+    /// Another player's chat line (E24 M8 T5b2c4a, v140; its `Say`): unnumbered and unrecorded,
+    /// as `GameAnswer`; sent only to the connections that held a seat when it came, never again
+    /// (a re-join does not bring it back).
+    Said {
+        /// The player who said it: its index among the map's players, its seat's (never anything
+        /// the sender wrote).
+        from: u8,
+        /// Whether it was whispered to this player alone.
+        whisper: bool,
+        /// The line.
+        text: String,
     },
 }
 

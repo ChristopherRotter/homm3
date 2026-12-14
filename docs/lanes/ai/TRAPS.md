@@ -70,11 +70,14 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   boat marks; `SearchJumps`: mode 4's castable jumps and levels, as `pathfinder_run` sets them).
 - The search's town travel (E31 T6c1, `search/gate.rs`, CPU-PTH-008, -009) asks
   `SearchAsks::castle_gate` at every passage through a town of the hero's team from mode 3 (the
-  threat fold's searches too) and once per other own town of each such passage: T6c2's answer must
-  come from a table the turn builds (the towns' gates and the purse), not from the town state per
-  ask. Its own test in the loop costs about 1 160 Ir a search of `computer-turns-towns-36` (+0.19 %
-  with every answer none). Its marks live in the cells only: the pop clears them before the
-  expansion, so the walk reads them off the path's nodes.
+  threat fold's searches too) and once per other own town of each such passage: the answers are
+  one table a search (T6c2a: `plan::Gates::of`, read at the first ask through the `Asks`'
+  `OnceCell`; the threat fold's `Gates::built` once a fold or danger map, its asks `plan::Threat`),
+  never the town state per ask. The threat searches' asks are no longer `NoAsks`, whose constant
+  `None` let the compiler drop the search's team test before the ask: that test now costs about
+  47 M Ir on `computer-turns-towns-36` (+0.2 %), on any map. A gate's marks live in the cells only:
+  the pop clears them before the expansion, so the walk reads them off the path's nodes. Town
+  Portal's answer (T6c2b) goes into `reach::jumps`' `portal`.
 - The walk (E31 T2j, `computer::walk`) issues `MoveHero` over stretches that end only where the
   engine stands a hero (`ADV-MOV-009`; since F4 and E31 T5b every place of the search, a flight's
   up off an object not visited from above too), and a move the engine

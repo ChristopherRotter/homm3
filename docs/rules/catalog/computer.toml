@@ -1702,7 +1702,7 @@ id       = "CPU-PTH-008"
 title    = "The computer's search: the Castle Gate"
 context  = "computer"
 status   = "implemented"
-summary  = "From mode 3, a passage through a town (the start on a town's entrance, town_at_entrance 0x4BB870 by its gate tile, instead of the start's teleporter; a town on the path that no guard stops, after pathfinder_pass_through's yes) goes through its Castle Gate: nothing unless the town's owner is of the searching hero's team (an ally's town too, a neutral one never) and the caller gives the town a gate (SearchAsks::castle_gate: the original's faction test, town +4 against 3, the engine's castle_gate building role; Built, Buyable or Closed by the town's ever-built bit 22 and town_can_buy 22). In mode 4 alone the hero owner's purse (SearchAsks::gate_purse: the times its resources cover the gate's cost, at most 2, from 2 the lesser of the count and each costed resource over its cost, stopping at 0; the cost's value, ai_resources_value), in any other mode no cover. A source never built needs it buyable and a cover, which it uses up, its value then off every copy's key; else nothing. Then each other town of the hero's owner in TownId order (player +0x40) with a gate and no visitor: one never built needs it buyable and a cover left (tested, not used up), its value off its copy's key too, else it is passed; a copy of the node on its entrance marked 0x100 (bit 8) relaxed from the node in direction 0 at no price (the walk spends 100: survey section 5.5 #58, AI-QUIRK-1, whose fixed side the engine's command spends nothing), with the node's key less those values and the node's guard, no stop. The run's pop clears the mark (its cell keeps it for the walk). E31 T6c1 (AI-Q78): h3_adventure's search::gate, GateTown, GatePurse; the computer answers none until T6c2 (AI-STUB-22)."
+summary  = "From mode 3, a passage through a town (the start on a town's entrance, town_at_entrance 0x4BB870 by its gate tile, instead of the start's teleporter; a town on the path that no guard stops, after pathfinder_pass_through's yes) goes through its Castle Gate: nothing unless the town's owner is of the searching hero's team (an ally's town too, a neutral one never) and the caller gives the town a gate (SearchAsks::castle_gate: the original's faction test, town +4 against 3, the engine's castle_gate building role; Built, Buyable or Closed by the town's ever-built bit 22 and town_can_buy 22). In mode 4 alone the hero owner's purse (SearchAsks::gate_purse: the times its resources cover the gate's cost, at most 2, from 2 the lesser of the count and each costed resource over its cost, stopping at 0; the cost's value, ai_resources_value), in any other mode no cover. A source never built needs it buyable and a cover, which it uses up, its value then off every copy's key; else nothing. Then each other town of the hero's owner in TownId order (player +0x40) with a gate and no visitor: one never built needs it buyable and a cover left (tested, not used up), its value off its copy's key too, else it is passed; a copy of the node on its entrance marked 0x100 (bit 8) relaxed from the node in direction 0 at no price (the walk spends 100: survey section 5.5 #58, AI-QUIRK-1, whose fixed side the engine's command spends nothing), with the node's key less those values and the node's guard, no stop. The run's pop clears the mark (its cell keeps it for the walk). E31 T6c1 (AI-Q78): h3_adventure's search::gate, GateTown, GatePurse; the computer's answers since E31 T6c2a (CPU-PLN-010), the walk's jump CPU-WLK-013."
 numeric  = "integer"
 
   [[rule.source]]
@@ -1862,6 +1862,24 @@ numeric  = "integer"
   kind       = "observation"
   ref        = "trace T-B (E31 T5h, docs/epics/E31-log.md T5h; the capture harness's h3trace.py --trace b with xdd.c section 12's hooks, Complete 4.0 Heroes3.exe under Wine, hot seat, Expert, the generator seeded 1 and 2, the destination noise forced to the engine's draws, the setup's draws written as the engine's (Tan's kind and its heroes' day's points among them); map experiments/specs/E31-trace-b.toml, a Grail at (3, 10), Obelisks (4, 5) and (30, 2)): days 1 to 7 against h3 ai trace, two original runs agreeing event for event, every row equal; the Grail target a candidate of the searches as the original rates it, the hero standing on it lifted off its tile"
   retrieved  = "2026-12-10"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-PLN-010"
+title    = "The Castle Gate as the computer's searches read it"
+context  = "computer"
+status   = "implemented"
+summary  = "What pathfinder_castle_gate 0x56A850 reads of the game itself (CPU-PTH-008's asks; h3_game::computer::plan::gates), read once per search at its first ask, never per ask. Each town's gate: none where its faction's record has no building of role castle_gate (the original's faction test against 3); Built where that building was ever built (town +0x158 against building_bits 22, h3_towns::castle_gate_built); else, for the planning's searches (modes 4 and 5: the hero's own, the walk's replans, a hire's prospects), Buyable where town_can_buy 0x5C0D20 of 22 says yes as the policy reads it (the town not marked: its day's mark or the second day CPU-TWN-011 keeps; the building in the hall's offer of the player's own town with its requirements built, build::buildable_now), else Closed; for the threat fold's searches (mode 3: CPU-STA-004's reach of each enemy hero and the danger map's, CPU-PLN-001) Closed without the buy test, since mode 3 covers no purchase (0x56A8E5) and a gate never built then passes nothing either way. An ally's gate never built is never Buyable: the engine's build refuses another player's town, so no player's treasury pays another's jump (TWN-QUIRK-39, exploit-fix; the original's town_can_buy reads no owner). The purse (mode 4): the times the player's treasury (+0x9C, the state's) covers the gate's cost (building_cost 0x5C1080 of 22, build::cost_of, the first gated town's: every gate's the same in the original), from 2, for each resource whose cost is above 0 in order the lesser of the count and the amount over the cost (a signed 32-bit division), stopping at 0 (0x56A8ED to 0x56A93C); and the cost's worth to the player (ai_resources_value 0x526C70, CPU-OBJ-002). E31 T6c2a (AI-Q79)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T1a4b, read again at E31 T6c1 and T6c2a): pathfinder_castle_gate 0x56A850 (building_cost 0x56A8CF, the covers 0x56A8E5 to 0x56A93C, the ever-built bit and town_can_buy 0x56A947 to 0x56A972, ai_resources_value 0x56A987); town_can_buy 0x5C0D20 (E09 T12a's reading: the day's mark +0x2, the buildable mask +0x160, the requirements); pathfinder_run 0x56B440 and ai_enemy_reach_fold 0x4280E0 (mode 3), ai_danger_map 0x42DE50 (mode 3)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E31 T6c2a (AI-Q79: T6c2 cut by feature, the Castle Gate first): the answers as one table per search (docs/lanes/ai/TRAPS.md, the search's town travel); the town lane's E09 T89b1 note (TWN-QUIRK-39: an ally's gate only where it stands)"
   confidence = "high"
 
 [[rule]]
@@ -2090,6 +2108,24 @@ numeric  = "integer"
   kind       = "observation"
   ref        = "trace T-B (E31 T5h, docs/epics/E31-log.md T5h; the capture harness's h3trace.py --trace b with xdd.c section 12's hooks, Complete 4.0 Heroes3.exe under Wine, hot seat, Expert, the generator seeded 1 and 2, the destination noise forced to the engine's draws, the setup's draws written as the engine's (Tan's kind and its heroes' day's points among them); map experiments/specs/E31-trace-b.toml, a Grail at (3, 10), Obelisks (4, 5) and (30, 2)): days 1 to 7 against h3 ai trace, two original runs agreeing event for event, every row equal; the dig on day 4 by hero 5 on (3, 10), the Grail taken, the target cleared"
   retrieved  = "2026-12-10"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-WLK-013"
+title    = "The walk's Castle Gate"
+context  = "computer"
+status   = "implemented"
+summary  = "ai_hero_walk 0x42FEE0 at a node marked 0x100 (bit 8, CPU-PTH-008; tested at every node before the Town Portal and the Door, 0x4301B1): the gate (building 22) bought in the town whose entrance the hero stands on (town_at_entrance 0x4BB870 of the hero's tile), then in the node's town, each where it was never built (town_has_building 0x4305A0 with the flag; town_buy 0x5BF3C0), as the engine's TownCommand::Build, one a call, the walk staying at the node (h3_game::computer::walk::gate); then the jump (hero_relocate 0x41D930 with the points less 100, at least 0) as the engine's TownCommand::CastleGate, which takes the original computer's form under AI-QUIRK-1's flag (TWN-CGT-002: 100 points, no arrival; the policy's next pick visits the town, CPU-TWN-016) and is free without it (survey section 5.5 #58's fixed side: the plan prices the jump 0 points), and the walk's end. The original tests no purchase and jumps even through a gate it failed to buy; the engine refuses such a jump (TWN-CGT-001: NoGate, Target), so a purchase or a jump the engine refuses ends the walk with the points 0 (CPU-WLK-011), the hero not moved, as a boat's failed purchase (CPU-WLK-006): the plan offers neither (CPU-PLN-010), unless the treasury changed since. E31 T6c2a (AI-Q79)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T1a1c, read whole again at T6c2a): ai_hero_walk 0x42FEE0 (the mark's test 0x4301B1, the source's purchase 0x4303C3 to 0x430433, the target's 0x430438 to 0x43049E, the points 0x4304A3 to 0x4304C2, hero_relocate 0x4304D6, the end 0x4304DB)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E31 T6c2a: the purchases and the jump as the engine's commands (the town lane's E09 T89b1 note: TownCommand::Build per missing own gate, then TownCommand::CastleGate, TWN-CGT-002); a refusal as the walk's other failed purchases (CPU-WLK-006)"
   confidence = "high"
 
 [[rule]]

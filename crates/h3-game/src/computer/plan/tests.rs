@@ -654,7 +654,7 @@ fn summon_boat_is_a_jump_with_a_boat_to_bring_or_room_for_one_at_advanced_but_no
 }
 
 /// What a planner reads besides the game: the record, the weights, the danger map, the flag.
-struct Reads {
+pub(super) struct Reads {
     record: Record,
     weights: Vec<SignedX87>,
     danger: Danger,
@@ -663,7 +663,7 @@ struct Reads {
 
 impl Reads {
     /// The object value fixture's case reads (its record and weights), no danger, no flag.
-    fn of(case: &Case<'_>) -> Self {
+    pub(super) fn of(case: &Case<'_>) -> Self {
         Self {
             record: case.record.clone(),
             weights: case.weights.clone(),
@@ -687,7 +687,7 @@ impl Reads {
     }
 
     /// [`Self::plan`] of red's hero 0 as it stands.
-    fn red<T>(
+    pub(super) fn red<T>(
         &self,
         (state, rules): (&GameState, &GameRuleset),
         f: impl FnOnce(&Planner<'_>) -> T,
@@ -778,11 +778,7 @@ fn the_hero_s_searches_ask_the_quest_guards_as_the_computer_meets_them() {
     let asked = |state: &GameState| {
         let case = Case::new(state, &rules);
         Reads::of(&case).red((state, &rules), |planner| {
-            let asks = Asks {
-                planner,
-                asking: planner.asking(None),
-                danger: None,
-            };
+            let asks = Asks::new(planner, planner.asking(None), None);
             asks.quest_guard(0)
         })
     };

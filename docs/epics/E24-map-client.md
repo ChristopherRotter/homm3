@@ -269,7 +269,7 @@ ally's stack, `cross-lane`, MCL-Q212 to Q215)), T4b4 the meeting in play, **done
   draw, the engine fixed, MCL-Q216, `cross-lane`; design §6.23), T5d2 Town Portal below
   Advanced, cut in two by the user at its start (2026-12-11): T5d2a its four refusals, recorded
   and compared, **done** 2026-12-11 (four recordings exact; design §6.24), T5d2b the cast that
-  lands with `hero_relocate`'s drawing and a caster's own town (MCL-Q218 (a), `cross-lane`); T5e the casts with a target and Town Portal's town list; T5f the book
+  lands, cut in two by the user at its start (2026-12-14): T5d2b1 the landing (`hero_relocate`'s drawing read, built, recorded onto another town), **done** 2026-12-14 (`cast-portal-lands` exact; MCL-Q219 found and confirmed: the traveller learns nothing at the landing; design §6.25), T5d2b2 a caster's own town and the landing's learning (MCL-Q218 (a), MCL-Q219 (a), `cross-lane`); T5e the casts with a target and Town Portal's town list; T5f the book
   and the casts in play); T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
   [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).
@@ -484,8 +484,12 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   another's turn, its changes disabled, a hire read-only from the view; MCL-Q105; design §8.27;
   the log's "M8 T5b2c3b"); **T5b2c3c done** 2026-12-11 (kept whole by the user; a kept message
   closes the screens, their windows and the map's boxes on another's turn with their cancel,
-  the session read on under them; design §8.28; the log's "M8 T5b2c3c"): **T5b2c3 done**; **next
-  T5b2c4**.
+  the session read on under them; design §8.28; the log's "M8 T5b2c3c"): **T5b2c3 done**. T5b2c4
+  cut in two by the user (2026-12-14: T5b2c4a the reading and the wire, T5b2c4b the window):
+  **T5b2c4a done** 2026-12-14 (the original's chat edit, lines, whispers and ping read; the chat
+  over the server, protocol v140: `Say`, `Said`, `BadLine`, the session's relay, the headless
+  client's `say` and `heard`; MCL-Q106, Q107; design §8.29; the log's "M8 T5b2c4a"); **next
+  T5b2c4b**.
 
 ### The parallel plan (the user, 2026-12-04)
 
