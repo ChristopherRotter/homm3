@@ -73,6 +73,7 @@ use crate::art::told::ToldArt;
 use crate::levels::{LevelUp, Offer};
 use crate::live::{Boat, Facing, LiveBoat, LiveHero, Stack};
 use crate::timeline::{Move, Sea, SeenHero, Sighted};
+use crate::town::{self, fired::Fired};
 use crate::turn::{MONTH_NAMES, WEEK_NAMES};
 
 /// The date's window (`Status`'s kind 1) at its first frame.
@@ -135,6 +136,10 @@ pub struct Played {
     /// art with those its reveals told after them, each one's index for good); none for a record
     /// drawn on its map's file.
     pub told: Option<ToldArt>,
+    /// What each of the viewer's turns' starts fired (E24 M7 T6c4, design-m7 §7.49: the map's
+    /// timed events and its towns' events, `crate::town::fired`), with its place among
+    /// [`Played::turns`]; the game's first day's not told (`MCL-STUB-8`).
+    pub fired: Vec<(usize, Vec<Fired>)>,
 }
 
 /// One of the viewer's commands in a record (E24 M4 T4c, *provisional*), as a record played
@@ -577,6 +582,8 @@ pub fn played(
     // The visit whose battle (or its rest) the last `GameEvents` ended (E24 M8 T3d): the
     // `GameArmies` after it tell its hero's army.
     let mut armied: Option<usize> = None;
+    // What each of the viewer's turns' starts fired (E24 M7 T6c4).
+    let mut fired = Vec::new();
     for (i, message) in loaded.record.messages.iter().enumerate().skip(1) {
         let art = told.as_ref().map_or(file_art, |t| &t.art);
         match message {
@@ -705,6 +712,8 @@ pub fn played(
                 // The viewer's turn's start (E24 M4 T4b2): its table once the batch is folded (the
                 // engine tells the heroes' new points after `TurnStarted`: `game-boats` at 1460).
                 let mut starts = false;
+                // Where its start's events begin, and the view before them (E24 M7 T6c4).
+                let mut started = None;
                 if let Some(o) = &mut other {
                     o.stepped = false;
                 }
@@ -754,7 +763,7 @@ pub fn played(
                 } else {
                     ended
                 };
-                for event in events {
+                for (k, event) in events.iter().enumerate() {
                     match event {
                         GameEvent::ArmyDialogOpened { .. } => army = owner.is_some(),
                         GameEvent::DecisionClosed { .. } => army = false,
@@ -887,7 +896,10 @@ pub fn played(
                         }
                         GameEvent::WeekStarted { week: n, kind } => week = (*n, *kind),
                         GameEvent::MonthStarted { month: n, kind } => month = (*n, *kind),
-                        GameEvent::TurnStarted { player } if *player == viewer => starts = true,
+                        GameEvent::TurnStarted { player } if *player == viewer => {
+                            starts = true;
+                            started = Some((k, observation.clone()));
+                        }
                         GameEvent::TurnStarted { player } => {
                             other = Some(OtherOpen::new(&observation, *player));
                         }
@@ -919,6 +931,13 @@ pub fn played(
                 }
                 if starts {
                     turns.push(turn(&observation, loaded, art, rules, week, month));
+                    // What its start fired (E24 M7 T6c4, design-m7 §7.49).
+                    let picks = loaded.live.as_ref().and_then(|l| l.picks);
+                    let numbers = (rules, &loaded.creatures);
+                    fired.extend(started.take().map(|(k, before)| {
+                        let of = town::fired::of(&events[k..], &before, art, numbers, picks);
+                        (turns.len() - 1, of)
+                    }));
                     lists.push(list(&observation, viewer));
                     extend(&mut due, core::mem::take(&mut untold));
                     due.boats.append(&mut told_boats);
@@ -1087,6 +1106,7 @@ pub fn played(
         defended,
         names: super::hero_names(&observation),
         told,
+        fired,
     })
 }
 

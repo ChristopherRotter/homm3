@@ -14,6 +14,13 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-14 (`map-client-sub2`, E24 M7 T6c4, `map-client/e24-m7-t6c4`; **for information**): the map
+  client's `MCL-STUB-8` is narrowed to the game's first day: from day 2 on play shows the map's
+  timed events' and the town events' boxes at a human's start (before a single game's start's
+  redraw, over a hot seat's cover; design-m7 §7.49), so a play-driven recipe past the first day on
+  a map with such events meets a box (Judgement Day's day 8: its timed event). Your references to
+  `MCL-STUB-8` (`h3-client`'s `replay_play`, the shell's recipes) are about day 1 and stay right.
+
 - 2026-12-10 (the adventure lane, E12 T17, `adventure/e12-t17`, `cross-lane`; **changed in your
   crate, for your review; nothing to build**): protocol v136's `GameObservation::quests` (the quest
   log): `h3-view`'s `game_record/tests.rs` snapshot literal gained `quests: Vec::new()`. A client

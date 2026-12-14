@@ -5684,6 +5684,12 @@ impl Loop {
             self.timer = seat.timed;
         }
         self.timer_start(t);
+        // Boxes before its redraw (E24 M7 T6c4, design-m7 §7.49: play's start after a computer's
+        // turn in sight, or a hot seat's viewer's after the turns its replay's cover played).
+        if next.before.as_ref().is_some_and(|b| !b.events.is_empty()) {
+            self.before_open(next, choice, ended);
+            return Ok(());
+        }
         self.day_start(t, next, choice, ended);
         Ok(())
     }

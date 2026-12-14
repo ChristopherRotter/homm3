@@ -6,7 +6,9 @@
 # T3a's time, by E12 T14a's state hash v34 and by E09 T88's v49; the window's run checked it again
 # at E24 M6 T3c2b1, M8 T4c and M8 T5b2c1); every view's frames read back exact.
 # Since E24 M5 T9c2 an Enter closes each box T9c1 made play show on its path (the two Idols of
-# Fortune, the Mercenary Camp): without them the inputs fell out of step from day 2. Since E24 M6
+# Fortune, the Mercenary Camp): without them the inputs fell out of step from day 2. Since E24 M7
+# T6c4 the map's timed events' boxes show (Blue's day 1 over its cover, closed by the Enter that
+# was spare there; Red's and Blue's day 8 after the other's moves, an Enter each). Since E24 M6
 # T3c1b each dwelling's decline answers the hire question No (Escape): since M6 T2b its Yes (the
 # Enter) opened the recruit dialog, whose Enter pressed the disabled Recruit.
 #
@@ -52,11 +54,13 @@ click 304 248
 wait 1.5
 click 304 248
 wait 3.2
-# 0 end-turn (E, the move reminder's OK)
+# 0 end-turn (E; no move reminder: Blue's cover's OK)
 key e
 wait 1.5
 key Return
 wait 4
+# the map's day-1 timed event's box over Blue's cover (E24 M7 T6c4: Blue's first start is told,
+# Red's fires inside the game's build, MCL-STUB-8)
 key Return
 wait 3
 # 1 to 1 28,34,0
@@ -420,6 +424,10 @@ key Return
 wait 4
 key Return
 wait 3
+# the map's timed event's box (E24 M7 T6c4: day 8's, before the start's redraw after Blue's walk)
+shot red-day-8-event-box
+key Return
+wait 2
 shot red-day-8-week-box
 # the week's box (week 2)
 key Return
@@ -493,6 +501,10 @@ wait 4
 # day 8, colour 1: no hero left; its cover's box (T8: the record player's Enter had closed it)
 key Return
 wait 3
+# the map's timed event's box (E24 M7 T6c4: day 8's, after Red's moves in Blue's sight)
+shot blue-day-8-event-box
+key Return
+wait 2
 # the week's box
 shot blue-day-8-week-box
 key Return

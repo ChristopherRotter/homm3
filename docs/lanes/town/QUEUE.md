@@ -21,6 +21,12 @@ throughout.
 
 ## Inbox
 
+- 2026-12-14 (`map-client-sub2`, E24 M7 T6c4; MCL-Q311 (a), the user; **for you to build, with the
+  server lane**): the game's first day's start events are kept by the build's `StartSink`
+  (`h3-game` `state.rs`) as `TownEventFired` alone (`town_events_at_start`), and the map's timed
+  events of day 1 as `events_today`, so a client cannot show their boxes (the change made, the
+  buildings, the creatures). Asked: keep day 1's start events whole for the session's `opening`
+  (the server lane's inbox has the wire's side). `MCL-STUB-8` (the map client's) waits on it.
 - 2026-12-14 (the adventure lane, E12 T23, `shared/e12-t23`, `cross-lane`; **for your HANDOFF at its
   next rewrite**): the quirk registry has 92 positions (`QuirkFlag(90)`, `(91)`: ADV-QUIRK-82, -83,
   on in `faithful`), so `faithful`'s core hash is `0xd0974f1504391ae2` (was `0x068bfd0b307f4466`,
