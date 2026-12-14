@@ -12,17 +12,19 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   player is a slip under AI-QUIRK-1's flag or fairness with its own flag; the every-second-day build
   is the policy's, not the engine's (324). **T87 to T89b2 built** (T89b1: the gate's computer
   form TWN-CGT-002, `-39`; T89b2: the computer's market TWN-MKT-006, `TWN-QUIRK-38` complete).
-  **T90 built** on `town/e09-t90` (the user cut it in two, one branch and one pull request): T90a
-  the town screen's facts asked (TWN-VEW-008, `GameQuery::TownScreen`, protocol v139), T90b the
-  town screen's switch (TWN-GLD-005, -006: `TownCommand::Switch`, listed after the opening, no env
-  entry; replay format v40). **Next T91a to f** (E18's tree, §169; T91a `shared/` CT-1 first),
-  then T92 (the audit closing E09). Each build `cross-lane` with
+  **T90 built** (#1649 merged): T90a the town screen's facts asked (TWN-VEW-008,
+  `GameQuery::TownScreen`, protocol v139), T90b its switch (TWN-GLD-005, -006; replay format v40).
+  **T91a and T91b built** (E18's tree, §169, "As built at T91a and T91b"): T91a CT-1
+  (`TOWN_GROWTH_LEVELS` 8, `shared/` #1651), T91b the part's tree (`CreatureLine`,
+  `Dwelling`/`Horde { line, step }`, `[line, step]` in the packs; the hash byte-equal; the interim
+  bound `TWN-STUB-31`). **Next T91c** (the import's tables) **or T91d** (the counts by line and step:
+  lifts `TWN-STUB-31`, CT-81 by the capacity), then T91e, T91f, T92 (the audit closing E09). Each build `cross-lane` with
   the user's consent at its start; a couple of small tasks or one bigger one a session (the user,
   T86). Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`, `-18`, `-23` (a pack's
   type-6 specialty), `-25` (the taverns' rumours), `-26` (the puzzle's pictures).
-- **Open pull requests:** `town/e09-t90`'s (T90a and T90b, `cross-lane`; `master` b191f14 merged
-  in): watch it to its merge; if another lane takes v139 or replay format v40 first, merge `master`
-  and renumber (the goldens' `format` line by `sed`).
+- **Open pull requests:** #1651 (`shared/e09-t91a`, `cross-lane`: adventure, battle) merges
+  first; then `town/e09-t91b`'s (`cross-lane`: battle, ai, adventure, map-client; branched from
+  `master` 1a3b0f1): once #1651 merges, merge `master` into it. Watch both to their merge.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
@@ -32,13 +34,13 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   the town ruleset part (`TOWN_RULESET_HASH_VERSION`, **v14**: T88, v13 E31 T5h's; the goldens'
   town hash 0xed238c762afb4af9), both in `h3-towns`; the adventure lane's (game state hash **v49** (T88), map
   import **v39** (E12 T19), adventure part **v33**, adventure state hash **v35**), the env's action encoding
-  (**v30**, T82b), the protocol's (**v138**, E24 M6 T5c1; **v139** on `town/e09-t90`, T90a and b) and the replay format (**v39**, T82a; **v40** on `town/e09-t90`, T90b) are bumped
+  (**v30**, T82b), the protocol's (**v139**, T90a) and the replay format (**v40**, T90b) are bumped
   `cross-lane`. Shared: core ruleset hash **v55** (T76), pack format **v55** (E12 T4c), the quirk
   registry's 90 positions (`TWN-QUIRK-29`'s flag at 83, `TWN-QUIRK-36`'s at 86, `TWN-QUIRK-40`'s at 88,
   `TWN-QUIRK-42`'s at 89; `faithful`'s core hash 0x068bfd0b307f4466).
 - **Ids** (next): questions `TWN-Q53`; decisions 332; quirks: next new `-43` (`-38`, `-39` entered at
-  T89b1, `-38`'s market half at T89b2; `-37` at T88, `-41` at T87, `-40` and `-42` at T89a; `-34` unused); stubs `TWN-STUB-31` (`-28` to `-30` assigned to
-  the tree); experiment batch `TWN-10` (TWN-9 numbered, not run); disputes `TD-50`; quirk candidates
+  T89b1, `-38`'s market half at T89b2; `-37` at T88, `-41` at T87, `-40` and `-42` at T89a; `-34` unused); stubs `TWN-STUB-32` (`-28` to `-30` assigned to
+  the tree, `-31` the interim bound T91d lifts); experiment batch `TWN-10` (TWN-9 numbered, not run); disputes `TD-50`; quirk candidates
   `T-54`.
   ADR-0028 is the lane's; no drafts open; every TWN-GLD rule `verified` but TWN-GLD-007.
 - **Working agreement:** a domain lane: a user checkpoint per increment and the cut confirmed at
@@ -49,6 +51,13 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 In `TRAPS.md`.
 
 ## Recent sessions
+
+### 2026-12-14 — T91a and T91b: CT-1 and the part's tree
+
+Baseline: `master` 1a3b0f1 (#1649's merge; the setup's `verify-once` found it verified). 57 files
+staged from the PC. The user: T91a and T91b this session; `cross-lane` consents (adventure, battle,
+ai, map-client; adventure for T91b asked mid-task). #1651 and `town/e09-t91b`. Checks: the log's
+T91a and T91b entries.
 
 ### 2026-12-11 — T90b: the town screen's switch
 
@@ -63,9 +72,3 @@ Baseline: `master` c4da3de (T89b2's merge; the setup's `verify-once` found it ve
 staged from the PC. The user: T90 cut in two on one branch, no pull request between; `cross-lane`
 consent (server, adventure; the offered `shared/` security line already stood). `town/e09-t90`
 pushed. Checks: the log's T90a entry.
-
-### 2026-12-11 — T89b2: the computer's market
-
-Baseline: CI on `master` 465df7a (T89b1's merge; the setup's full verify stopped). 57 files staged
-from the PC. The user: T89b2 whole (the agent offered the arithmetic alone first); `cross-lane`
-(adventure, ai: T89b1's consent). `town/e09-t89b2`. Checks: the log's T89b2 entry.
