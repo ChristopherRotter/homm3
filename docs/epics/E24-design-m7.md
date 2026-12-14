@@ -2838,3 +2838,47 @@ end and `creature_dialog_proc`'s Upgrade (0x5F4D7F to 0x5F4DFB), `hero_screen_sh
   both bars (a Tavern's and the Brotherhood's morale) and on the items that show nothing; the
   Upgrade's question with gold alone and with a rare resource, its No and its Yes, a disabled
   button; the Academy's level-ups at an opening, the garrison hero's and the visitor's.
+
+### 7.51 M6's dialogs over the town screen recorded (M7 T6d2, 2026-12-14)
+
+After T6d1 in the same session. Two situations (`castle-upgrade`: `castle-bars`' town with the
+Tavern, the Brotherhood of the Sword and the dwellings of levels 1 and 7 in both states, its
+Pikemen, Angels and Archers, a visitor whose Angels cost more gems than held; `dungeon-levels`:
+`dungeon-visit`'s town with a garrison hero and a visitor at level 1, 50 points each) and four
+sequences, `drawn = false` until T6d3, each recorded twice with the same timeline. The harness
+keeps the hero screen's items by `hero_over_items` (a frame only for a picture's or a button's: the
+screen's ids share the town dialog's DEF ids, whose reading took a text's pointer for a frame);
+`hero-screen` takes `seed = 1` (its hero's experience is the start's draw):
+
+- **`hero-screen`** (`castle-heroes`): the visitor's portrait selected, clicked again: the hero
+  screen at that millisecond (its top `hero`, the box (64, 7) 672 × 586), Dismiss (129) and Split
+  (127) disabled, Exit enabled; a stack moved inside (select, then an empty slot); Escape's
+  release closes it: **the town screen whole again in that millisecond** (no remnant of the hero
+  screen: the window manager restores what it covered), the bars drawn with the move, and **the
+  status line the hover's at the click's point** (the portrait's "Select %s (visiting)": the click's
+  end and `town_screen_hover` with the click's message, though the mouse moved inside the screen).
+  The town's frame steps stop while it shows (the step due at 750 not run) and the overdue step
+  runs at the close's millisecond (the next due 150 ms after it, 1 360), as after a held box. The
+  garrison hero's likewise, closed by Enter.
+- **`hero-right`** (`castle-heroes`): the right press on each portrait holds the hero quick view at
+  (320, 370), 194 × 186 (the frames 125 and 123 take the press at the portrait's centre), with the
+  hero's own morale and luck (`imrl22`, `ilck22`) and its army packed; on a stack of either bar the
+  creature dialog held at (119, 20) with no buttons, its creature at frame 0 (no steps while held),
+  its morale and luck with the town (the visitor's Pikemen +3 where the hero's own is +1); on an
+  empty slot nothing. Each release: the town again and the overdue step at once.
+- **`castle-upgrade`**: the Pikemen's dialog with Upgrade (300) enabled; its click: the question
+  (`message_box` style 2, top `message`) at (240, 108), 320 × 384, one picture (gold, 150); No
+  (Escape): the dialog again (the creature's steps go on); Upgrade and Yes (Enter): the town at the
+  release, the stack upgraded. The Angels' question two pictures (gold 4 000, gems 4); Yes. The
+  visitor's Angels: Upgrade disabled (state 0xE: 12 gems against 6 left), its click nothing, Enter
+  closes. The crest's right press nothing; the Archers' (no hero) held dialog with the town's morale
+  (+3: the Tavern's +1, the Brotherhood's +2).
+- **`dungeon-levels`** (`seed = 1`): at the fade in's end the garrison hero's Mana Vortex box
+  (240, 204, 320 × 192), then its Academy box (240, 140, 320 × 320; `pskill.def` 4, 1 000), then at
+  that box's release its level-up dialog at (205, 65), 385 × 470 (two offers; the left chosen by a
+  click, OK by Enter), then the visitor's Academy box and level-up dialog (the Vortex not again),
+  then the town screen.
+
+Ours draws none yet: T6d3 (the dialogs laid out over the town screen, the right presses in the
+model, the Upgrade's offer and question, the visit's level-ups between its boxes), then T6d4 in
+play.

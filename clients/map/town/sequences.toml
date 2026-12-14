@@ -1003,6 +1003,7 @@ inputs = [
 id = "hero-screen"
 situation = "castle-heroes"
 town = [20, 20]
+seed = 1
 ms = 2600
 drawn = false
 why = "The visitor's portrait selected and clicked again: its hero screen (Dismiss disabled), a stack moved there, closed by Escape (the town screen after it, the bars with the move); the garrison hero's likewise, closed by Enter."

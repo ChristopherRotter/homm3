@@ -1164,3 +1164,22 @@ T6d1 and T6d2 taken for one session. The originals staged from the user's machin
   between its box and the next.
 - **Address map:** one site (`town_screen_bars_right`), `town_garrison_click` completed.
 - **Checked:** `scripts/exe.py check`. No code; no question opened.
+
+### M7 T6d2 — M6's dialogs over the town screen recorded (2026-12-14)
+
+On `map-client/e24-m7-t6d`, after T6d1 in the same session (taken together by the user). The
+capture harness set up here (the release build, a ballast watcher for the game's disk check); the
+VM restarted once before it (the setup's baseline lost: CI's on `master` stands for it).
+
+- **Situations:** `castle-upgrade`, `dungeon-levels`.
+- **Recorded** (design §7.51): `hero-screen`, `hero-right`, `castle-upgrade`, `dungeon-levels`,
+  each twice, the same timelines (kept as `timelines/<id>.txt` with their live parts),
+  `drawn = false` until T6d3. The hero quick view, the creature dialog, the question and the
+  level-up dialog are kept as another dialog's `over` lines; the hero screen's by
+  `hero_over_items` (`test_h3map`'s `HeroScreenOverTheTown`): its first second run differed in its
+  texts' frames (the town's DEF ids read a text's pointer) and in the hero's experience (the
+  start's draw: `seed = 1` added), then recorded twice again.
+- **Found:** the town screen whole again at the hero screen's close, its status line the hover's
+  at the click's point; the overdue frame step at each close; the Upgrade's question at
+  (240, 108); the level-up dialog at the Academy box's release.
+- **Checked:** `test_h3map`'s town tests, the scoped verify.

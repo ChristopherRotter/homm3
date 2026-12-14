@@ -66,9 +66,20 @@ again at its start). Branches `map-client/e24-m7-t6<part>`.
   the user's consent, MCL-Q311 (a): the engine lanes asked): **T6c done**.
 - **T6d** M6's dialogs hosted from the town screen, those merged: the hero screen from the
   portraits (`no_dismiss`), the hero quick view at (320, 370), the creature dialog's Upgrade
-  (`MCL-STUB-202`), a visit's level-ups (`MCL-STUB-201`). **The market, the Tavern, the Shipyard
-  and the University keep their notice** (the user, 2026-12-09): hosted at T7 or a later T6e once
-  M6's T6 merges them.
+  (`MCL-STUB-202`), a visit's level-ups (`MCL-STUB-201`); the stacks' right presses (the creature
+  dialog held with the town) with them. **The market, the Tavern, the Shipyard and the University
+  keep their notice** (the user, 2026-12-09): hosted at T7 or a later T6e once M6's T6 merges
+  them. **Written in full 2026-12-14 at its start and cut by the user by phase** (T6d1 and T6d2
+  taken for one session): **T6d1** the code read, **done** (design §7.50; the log's "M7 T6d1");
+  **T6d2** recorded, **done** (design §7.51; the log's "M7 T6d2": `hero-screen`, `hero-right`,
+  `castle-upgrade`, `dungeon-levels`, `drawn = false`); **T6d3** drawn (next; may be cut again at
+  its start: the hero screen and the right presses, the Upgrade, the level-ups): the model's right
+  presses on the bars (unmodelled today), the hero screen's and the quick view's places over the
+  town screen and the restore at the close (the hover at the click's point, the overdue step),
+  the Upgrade's offer when short (the engine's listing names only an affordable one) and its
+  question, the level-up dialog between the visit's boxes; the four sequences exact, `drawn = false`
+  dropped; **T6d4** in play (lifts `MCL-STUB-201`, `-202`; the inbox's gating on another
+  player's turn and the cancel at a kept message).
 
 ### E24 M7 T7 and T8 (outline; each written in full and cut with the user at its start)
 
