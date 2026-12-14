@@ -65,15 +65,17 @@ fn the_synthetic_record_compiles_with_its_override() {
     let levels: Vec<_> = record
         .creatures
         .iter()
-        .map(|l| (l.base, l.upgrade))
+        .map(|l| (l.level, l.steps.clone()))
         .collect();
     assert_eq!(
         levels,
         [
-            (core.creature_by_key("synthetic:spearman").unwrap(), None),
-            (core.creature_by_key("synthetic:brute").unwrap(), None),
+            (1, vec![core.creature_by_key("synthetic:spearman").unwrap()]),
+            (2, vec![core.creature_by_key("synthetic:brute").unwrap()]),
         ]
     );
+    // The part's tree (E09 T91b): two lines of one step, the highest level 2.
+    assert_eq!((part.lines(), part.steps(), part.levels()), (2, 1, 2));
     assert_eq!(part.params().unwrap().capitol_demoted_to, "city_hall");
     assert_eq!(part.params().unwrap().neutral_garrison[1].count, [5, 7]);
     // E09 T8c2: the synthetic pack's Visions parameters and the expansion's creature.
@@ -195,10 +197,7 @@ fn the_roles_parse() {
     );
     assert_eq!(
         building(record, "dwelling_2").roles.dwelling,
-        Some(Dwelling {
-            level: 2,
-            upgraded: false,
-        })
+        Some(Dwelling { line: 2, step: 0 })
     );
     let horde_up = building(record, "horde_up");
     let horde = record.building_by_key("horde").unwrap();
@@ -218,10 +217,7 @@ fn the_roles_parse() {
     // upgrades), the Lookout the Portal of Summoning, the Grail every week level 1's, `roe`.
     assert_eq!(
         building(record, "horde").roles.horde,
-        Some(Horde {
-            level: 2,
-            upgraded: false,
-        })
+        Some(Horde { line: 2, step: 0 })
     );
     assert_eq!(horde_up.roles.horde, None);
     assert!(building(record, "lookout").roles.portal);
@@ -598,10 +594,13 @@ fn an_upgrade_and_a_parsed_pack_keep_what_they_say() {
     );
     let pack = parse_towns(&manifest, &text).unwrap();
     assert_eq!(pack.manifest, manifest);
-    let level = &pack.towns[0].creatures[0];
+    let line = &pack.towns[0].creatures[0];
     assert_eq!(
-        level.upgrade.as_ref().map(ContentKey::as_str),
-        Some("synthetic:brute")
+        line.creatures
+            .iter()
+            .map(ContentKey::as_str)
+            .collect::<Vec<_>>(),
+        ["synthetic:spearman", "synthetic:brute"]
     );
     assert_eq!(pack.towns[0].silo.len(), 2);
     assert!(pack.overrides.is_empty() && pack.params.is_some());
@@ -688,9 +687,7 @@ fn the_parser_is_strict() {
     assert!(syntax(
         &VALE.replace("defender = { attack = 2,", "defender = { speed = 2,")
     ));
-    assert!(syntax(
-        &VALE.replace("dwelling = [1, false]", "dwelling = [1]")
-    ));
+    assert!(syntax(&VALE.replace("dwelling = [1, 0]", "dwelling = [1]")));
     assert!(syntax(&VALE.replace(
         r#"auto_with = ["horde", "dwelling_2"]"#,
         r#"auto_with = "horde""#
@@ -706,7 +703,7 @@ fn the_parser_is_strict() {
     ));
     assert!(syntax(&VALE.replace("shipyard = true", "shipyard = 1")));
     // Increment 3's fields (E09 T25a).
-    assert!(syntax(&VALE.replace("horde = [2, false]", "horde = [2]")));
+    assert!(syntax(&VALE.replace("horde = [2, 0]", "horde = [2]")));
     assert!(syntax(&VALE.replace("portal = true", "portal = 1")));
     assert!(syntax(&VALE.replace("week_of = 1", "week_of = \"imp\"")));
     assert!(syntax(
@@ -812,13 +809,24 @@ fn the_parser_is_strict() {
     assert!(key(
         &VALE_OVERRIDE.replace("synthetic:shard", "synthetic:Shard")
     ));
-    for levels in ["[[]]", r#"[["spearman", "brute", "brute"]]"#] {
-        let text = VALE.replace(r#"[["spearman"], ["synthetic:brute"]]"#, levels);
+    // A line of none or of more than four creatures (E09 T91b: `MAX_STEPS`).
+    for lines in [
+        "[[]]",
+        r#"[["spearman", "brute", "brute", "brute", "brute"]]"#,
+    ] {
+        let text = VALE.replace(r#"[["spearman"], ["synthetic:brute"]]"#, lines);
         assert_eq!(
             parse(&text),
-            Err(TownPackError::CreatureLevel("vale".into()))
+            Err(TownPackError::CreatureLine("vale".into()))
         );
     }
+    // Four pass the adapter (the part refuses a third step until T91d, `TWN-STUB-31`).
+    let four = r#"[["spearman", "brute", "brute", "brute"]]"#;
+    let text = VALE.replace(r#"[["spearman"], ["synthetic:brute"]]"#, four);
+    assert_eq!(
+        parse(&text).unwrap().towns[0].creatures[0].creatures.len(),
+        4
+    );
 }
 
 #[test]
@@ -861,8 +869,8 @@ fn every_error_has_a_message() {
         ),
         (TownPackError::Key(key.clone()), key.to_string()),
         (
-            TownPackError::CreatureLevel("vale".into()),
-            "town `vale`: a creature level holds the creature and at most one upgrade".to_owned(),
+            TownPackError::CreatureLine("vale".into()),
+            "town `vale`: a creature line holds one to 4 creatures".to_owned(),
         ),
         (
             TownPackError::Core(PackError::Syntax("why".into())),
@@ -920,10 +928,7 @@ fn the_original_packs_compile_with_every_faction() {
     for (key, listed) in factions {
         let record = sod.town(faction(key)).unwrap();
         assert_eq!(record.creatures.len(), 7, "{key}");
-        assert!(
-            record.creatures.iter().all(|l| l.upgrade.is_some()),
-            "{key}"
-        );
+        assert!(record.creatures.iter().all(|l| l.steps.len() == 2), "{key}");
         assert_eq!(record.buildings.len(), listed + 1, "{key}");
         let hall = building(record, "village_hall");
         assert_eq!((hall.roles.hall, hall.slot), (Some(1), None), "{key}");
@@ -1210,13 +1215,20 @@ fn the_original_growth_roles(sod: &TownRuleset, core: &Ruleset) {
     ];
     for (faction, key, level, growth) in hordes {
         let record = sod.town(core.faction_by_key(faction).unwrap()).unwrap();
-        let creatures = record.creatures[usize::from(level) - 1];
+        let creatures = &record.creatures[usize::from(level) - 1];
         for (key, upgraded, creature) in [
-            (key.to_owned(), false, creatures.base),
-            (std::format!("upg_{key}"), true, creatures.upgrade.unwrap()),
+            (key.to_owned(), false, creatures.base()),
+            (std::format!("upg_{key}"), true, creatures.step(1).unwrap()),
         ] {
             let roles = building(record, &key).roles;
-            assert_eq!(roles.horde, Some(Horde { level, upgraded }), "{key}");
+            assert_eq!(
+                roles.horde,
+                Some(Horde {
+                    line: level,
+                    step: u8::from(upgraded)
+                }),
+                "{key}"
+            );
             assert_eq!(
                 core.creature(creature).unwrap().horde_growth,
                 growth,
@@ -1501,8 +1513,8 @@ fn the_original_hero_buildings(roe: &TownRuleset, sod: &TownRuleset, core: &Rule
         assert_eq!(record.building_by_original_id(10), village);
         for b in &record.buildings {
             if let Some(d) = b.roles.dwelling {
-                let first = if d.upgraded { 37 } else { 30 };
-                assert_eq!(b.original_id, Some(first + d.level - 1), "{}", b.key);
+                let first = if d.step != 0 { 37 } else { 30 };
+                assert_eq!(b.original_id, Some(first + d.line - 1), "{}", b.key);
             }
         }
     }

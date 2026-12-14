@@ -755,9 +755,16 @@ pub enum HeroEffect<C, K, S, F, L, R> {
     },
 }
 
-/// The creature levels of [`HeroEffect::TownGrowth`]: a town's dwelling levels (`h3-towns`'
-/// `MAX_CREATURE_LEVELS`).
-pub const TOWN_GROWTH_LEVELS: u8 = 7;
+/// The creature levels of [`HeroEffect::TownGrowth`]: an engine capacity (ADR-0031 point 7, E18's
+/// CT-1; E09 T91a), room for an eighth level an extension adds (WoG's); SoD's packs use levels 1 to
+/// 7. A town part's creature lines past it grow no Legion.
+pub const TOWN_GROWTH_LEVELS: u8 = 8;
+
+// The compile's message below names the capacity.
+const _: () = assert!(
+    TOWN_GROWTH_LEVELS == 8,
+    "update town_growth's level message"
+);
 
 /// The highest [`HeroEffect::DailyResource`] amount: a treasury's bound (GAM-RES-001, the
 /// adventure's `MAX_GAIN`), so one source never overflows a sum of a few.
@@ -1256,7 +1263,7 @@ impl<C, K, S, F, L, R> HeroEffect<C, K, S, F, L, R> {
                 Some("mana_regain and extra_mana_regain points must be 1..=999")
             }
             Self::TownGrowth { level, .. } if !(1..=TOWN_GROWTH_LEVELS).contains(level) => {
-                Some("town_growth level must be 1..=7")
+                Some("town_growth level must be 1..=8")
             }
             Self::TownGrowth { amount: 0, .. } => Some("town_growth amount must be at least 1"),
             Self::OwnerTownGrowth { bp } if !(1..=FULL_BP).contains(bp) => {
@@ -2068,11 +2075,11 @@ mod tests {
                 amount: 1,
             },
             E::TownGrowth {
-                level: 8,
+                level: 9,
                 amount: 1,
             },
             E::TownGrowth {
-                level: 7,
+                level: 8,
                 amount: 0,
             },
             E::OwnerTownGrowth { bp: 0 },

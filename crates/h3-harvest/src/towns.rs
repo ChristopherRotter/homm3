@@ -1130,7 +1130,8 @@ fn record(ctx: &Ctx<'_>, f: usize, t: &FactionTowns, pack: &str) -> Result<Strin
     if t.creatures.len() != TOWN_CREATURES || t.hordes.len() != HORDE_RECORDS {
         return Err(err(String::from("the creatures or hordes do not fit")));
     }
-    let mut horde_roles: BTreeMap<u8, (u8, bool)> = BTreeMap::new();
+    // A horde's role is its line (the level, from 1) and step (1 for the upgrade's; E09 T91b).
+    let mut horde_roles: BTreeMap<u8, (u8, u8)> = BTreeMap::new();
     for pair in [0, 2] {
         let (horde, upgrade) = (hordes[pair], hordes[pair + 1]);
         if !buildings.contains_key(&horde) {
@@ -1158,11 +1159,11 @@ fn record(ctx: &Ctx<'_>, f: usize, t: &FactionTowns, pack: &str) -> Result<Strin
                 "horde {horde}'s growth is not its creature's horde growth"
             )));
         }
-        horde_roles.insert(horde, (level + 1, false));
+        horde_roles.insert(horde, (level + 1, 0));
         if let Some(b) = buildings.get_mut(&upgrade) {
             b.forbidden_with = Some(horde);
             b.auto_with = vec![horde, UPGRADED_DWELLING + level];
-            horde_roles.insert(upgrade, (level + 1, true));
+            horde_roles.insert(upgrade, (level + 1, 1));
         }
     }
     // The creatures by level, the silo, the siege's fields.
@@ -1299,12 +1300,12 @@ fn record(ctx: &Ctx<'_>, f: usize, t: &FactionTowns, pack: &str) -> Result<Strin
         if id == SHIPYARD {
             roles.insert("shipyard".into(), toml::Value::Boolean(true));
         }
-        if let Some(&(level, upgraded)) = horde_roles.get(&id) {
+        if let Some(&(line, step)) = horde_roles.get(&id) {
             roles.insert(
                 "horde".into(),
                 toml::Value::Array(vec![
-                    toml::Value::Integer(i64::from(level)),
-                    toml::Value::Boolean(upgraded),
+                    toml::Value::Integer(i64::from(line)),
+                    toml::Value::Integer(i64::from(step)),
                 ]),
             );
         }
@@ -1316,11 +1317,12 @@ fn record(ctx: &Ctx<'_>, f: usize, t: &FactionTowns, pack: &str) -> Result<Strin
                 } else {
                     DWELLING
                 } + 1;
+            // The dwelling's line (its level) and step (1 the upgraded one's; E09 T91b).
             roles.insert(
                 "dwelling".into(),
                 toml::Value::Array(vec![
                     toml::Value::Integer(i64::from(level)),
-                    toml::Value::Boolean(upgraded),
+                    toml::Value::Integer(i64::from(upgraded)),
                 ]),
             );
         }

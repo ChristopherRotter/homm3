@@ -185,7 +185,7 @@ creatures = [["spearman"], ["synthetic:brute"]]
   original_id = 30
   requires = ["fort"]
   cost = { coin = 300 }
-  dwelling = [1, false]
+  dwelling = [1, 0]
 
   [[town.building]]
   key = "dwelling_2"
@@ -193,7 +193,7 @@ creatures = [["spearman"], ["synthetic:brute"]]
   original_id = 31
   requires = ["dwelling_1"]
   cost = { coin = 500, shard = 5 }
-  dwelling = [2, false]
+  dwelling = [2, 0]
 
   [[town.building]]
   key = "lookout"
@@ -215,7 +215,7 @@ creatures = [["spearman"], ["synthetic:brute"]]
   supersedes = ["dwelling_2"]
   requires = ["dwelling_2"]
   cost = { coin = 1000 }
-  horde = [2, false]
+  horde = [2, 0]
 
   [[town.building]]
   key = "horde_up"

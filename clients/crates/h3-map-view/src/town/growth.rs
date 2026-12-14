@@ -102,9 +102,9 @@ pub fn of(
         .get(usize::from(level))
         .map(|at| {
             if upgraded {
-                at.upgrade.unwrap_or(at.base)
+                at.step(1).unwrap_or(at.base())
             } else {
-                at.base
+                at.base()
             }
         })
         .and_then(|id| rules.core().creature(id))?;
@@ -124,7 +124,7 @@ pub fn of(
         .find(|b| {
             b.roles
                 .horde
-                .is_some_and(|h| h.level == level + 1 && h.upgraded == upgraded)
+                .is_some_and(|h| h.line == level + 1 && (h.step != 0) == upgraded)
         })
         .and_then(|b| b.original_id.map(|id| (id, i32::from(info.horde_growth))));
     let grail = record

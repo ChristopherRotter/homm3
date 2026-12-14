@@ -133,7 +133,7 @@ fn a_dwelling_of_no_level_sells_nothing() {
     for level in [0, 8] {
         let part = part_with_keep(|keep| {
             let dwelling = keep.buildings[DWELLING_2].roles.dwelling.as_mut().unwrap();
-            dwelling.level = level;
+            dwelling.line = level;
         });
         assert_eq!(
             recruit_source(&town(&[DWELLING_1, DWELLING_2]), &part, b(DWELLING_2)),

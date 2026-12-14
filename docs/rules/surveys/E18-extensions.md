@@ -63,7 +63,7 @@ observation carries handles as scalars (no one-hot by content); the wire's key t
 
 | Id | Where | What | Count | Severity | Fix |
 |---|---|---|---|---|---|
-| CT-1 | `h3-content/src/effect.rs:760`, `:1259` | `TOWN_GROWTH_LEVELS = 7`, a `town_growth` effect's level validated `1..=7` | levels → 8 | hard | the bound from the town part's level count (CT-66), one place |
+| CT-1 | `h3-content/src/effect.rs:760`, `:1259` | `TOWN_GROWTH_LEVELS = 7`, a `town_growth` effect's level validated `1..=7` | levels → 8 | hard | the bound from the town part's level count (CT-66), one place; **done** (E09 T91a, decision 330): an engine capacity of 8 (ADR-0031 point 7), the message `1..=8`; the town part's lines past it grow no Legion (`h3-pack`'s and `h3-content`'s tests: level 8 compiles, 9 refused) |
 | CT-2 | `h3-content/src/quirks.rs:14`, `:567` | `MAX_QUIRKS = 128`, the profile a `u128` (68 used) | flags + ~40 (W5) | soft | widen to a fixed bit array when the registry passes ~120 |
 | CT-3 | `h3-contracts/src/hero.rs:281` (read at `h3-battle/src/hero.rs:377`) | `EffectSource::Building { index: u8 }` | buildings | soft | fine below 256 per record |
 

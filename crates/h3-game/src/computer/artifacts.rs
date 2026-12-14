@@ -984,9 +984,9 @@ fn dwelling_creature(town: &Town, record: &TownRecord, level: u8) -> Option<Crea
     let level = level.wrapping_add(1);
     let (mut base, mut upgraded) = (false, false);
     for building in town.built().iter().filter_map(|id| record.building(id)) {
-        if let Some(d) = building.roles.dwelling.filter(|d| d.level == level) {
-            base |= !d.upgraded;
-            upgraded |= d.upgraded;
+        if let Some(d) = building.roles.dwelling.filter(|d| d.line == level) {
+            base |= d.step == 0;
+            upgraded |= d.step != 0;
         }
     }
     let index = usize::from(level - 1) + if upgraded { MAX_LEVELS } else { 0 };

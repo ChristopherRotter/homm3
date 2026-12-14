@@ -114,8 +114,8 @@ fn source_of(
     of: &BuildingRoles,
 ) -> Result<RecruitSource, TownCommandError> {
     let level = match (of.dwelling, of.horde) {
-        (Some(Dwelling { level, upgraded }), _) | (None, Some(Horde { level, upgraded })) => {
-            Some((level, upgraded))
+        (Some(Dwelling { line, step }), _) | (None, Some(Horde { line, step })) => {
+            Some((line, step != 0))
         }
         (None, None) if of.portal => None,
         (None, None) => return Err(TownCommandError::NotRecruiting),
@@ -132,7 +132,7 @@ fn source_of(
     let moved = !upgraded
         && roles
             .built_roles()
-            .any(|(_, r)| r.dwelling.is_some_and(|d| d.level == level && d.upgraded));
+            .any(|(_, r)| r.dwelling.is_some_and(|d| d.line == level && d.step != 0));
     match index_of(level, upgraded) {
         Some(index) if !moved => Ok(RecruitSource::Index(index)),
         _ => Err(TownCommandError::NotStanding),

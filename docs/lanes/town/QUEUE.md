@@ -10,15 +10,22 @@ at T85, `TWN-Q51`, decisions 314 to 319; surveyed and designed at T86, `TWN-Q52`
 T10, T20, T30, T41, T51, T61, T72 and T85) in `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T91a to T91f** (next; T90a and T90b done 2026-12-11 on `town/e09-t90`, one pull request):
-E18's town tree (§169; decisions 316, 330): T91a CT-1 `shared/`, T91b
-the part's tree, T91c the import's tables by edition, T91d the counts, T91e the view and the wire,
-T91f the appends, the proof and the docs; SoD's bytes equal throughout.
+**E09 T91c to T91f** (next; T91a and T91b done 2026-12-14: #1651 and `town/e09-t91b`'s pull
+request): E18's town tree (§169; decisions 316, 330; "As built at T91a and T91b"): T91c the
+import's tables by edition, T91d the counts by line and step (lifts `TWN-STUB-31`; CT-81 by the
+capacity), T91e the view and the wire, T91f the appends, the proof and the docs; SoD's bytes equal
+throughout.
 
 **E09 T92** (queued): the audit of increment 9's exit criteria (§175); increment 9 and E09 closed
 (the README's row, `BACKLOG.md`, the archive).
 
 ## Inbox
+
+- 2026-12-14 (the adventure lane, E12 T23, `shared/e12-t23`, `cross-lane`; **for your HANDOFF at its
+  next rewrite**): the quirk registry has 92 positions (`QuirkFlag(90)`, `(91)`: ADV-QUIRK-82, -83,
+  on in `faithful`), so `faithful`'s core hash is `0xd0974f1504391ae2` (was `0x068bfd0b307f4466`,
+  which your HANDOFF's "Versions" quotes); `strict-fixed`'s and the town part's unchanged. Nothing
+  in your paths moved.
 
 - 2026-12-10 (the ai lane, E31 T5h, `ai/e31-t5h`, `cross-lane` with the user's consent, AI-Q74;
   **informational**): each record's `[town.puzzle]` now carries `covers`, the view's tiles each

@@ -1334,3 +1334,85 @@ closed at its turn, nothing kept on its own), `play_s_spell_books_close_on_a_cas
 `a_kept_message_ends_the_screen_with_what_is_over_it` and the timeline's
 `a_message_the_host_kept_closes_the_viewer_s_box_on_another_s_turn` (the loop, the replay, a loop
 without a host).
+
+### 8.29 The original's chat read, and its wire (M8 T5b2c4a, 2026-12-14)
+
+**The task.** T5b2c4 (the chat over the server, MCL-Q102 (a)) cut in two by the user at its start
+(2026-12-14; the agent's offer of three, the reading, the wire and the window each apart,
+declined): **T5b2c4a** the chat read from the original and its wire built (this; `cross-lane`,
+the server lane's `h3-protocol` and `h3-server`); **T5b2c4b** the window (the status bar's
+typing, the screen chat's lines, the turn's line).
+
+**The chat edit** (the adventure dialog's item 38 at +0x58, `chat_edit_create` 0x5541A0, its
+vtable `adventure_chat_edit_vtable` 0x63A578 over the base `chat_edit_vtable` 0x640E30;
+`docs/exe/map.toml`):
+
+- Over the status bar at (8, 556), 592 × 18, smalfont.fnt on AdRollvr.pcx; its room 127 with the
+  terminator, so 126 characters (edit_key's own refusals besides).
+- **Tab** opens it (`chat_edit_key` 0x4021F0, `chat_edit_open` 0x4022B0): the focus on it; while
+  it has it the map's keys answer nothing (`adventure_key_down_chat_gate` 0x408C49) and the status
+  bar's hints are not set.
+- While open (`chat_edit_base_key` 0x554240, by the key's scan code): **Esc** cancels (the line
+  emptied, the edit closed, nothing sent); **Enter** sends the line to everyone; **F1 to F8** send
+  it as a whisper to the colour Red to Pink (0 to 7); any other key edits it. Enter or F1 to F8 on
+  an empty line send nothing and keep the edit open; after a line it closes (`chat_edit_close`).
+- **Every game:** the line goes to `typed_text_command` 0x4022E0 (the edit's +0x60): in a single
+  game the cheat codes first; then `chat_send` 0x5547C0 shows it in the screen chat in every game
+  (the hot seat's too) and sends it in a network game.
+
+**A line shown and sent** (`chat_send`, H3API's `SendMessageToPlayer`; received by
+`chat_received` 0x554A20 from `network_message`'s 1004; `{n}` a GENRLTXT index):
+
+| Typed | Shown on the sender's screen | Sent (a network game) | Shown on the receiver's |
+|---|---|---|---|
+| a line, Enter | `%s: %s`: its own name, the line | 1004: the line, to every machine | `%s: %s`: the sender's name, the line |
+| a line, F1 to F8 | `%s: (%s:%s) %s`: its own name, {475} (whisper to), the colour's player's name (`???` for a player not human), the line | 1004: `(%s) %s` of {474} (whisper) and the line, to that colour's seat alone (none without one) | `%s: %s`: the sender's name, `(whisper) ` and the line |
+| {73} (ping, case ignored), Enter | a system line, {75} | 1072 with the clock, to every machine | each machine answers 1073; back here a player's line `%s: %s` of its name and {67} with the round trip in milliseconds (`network_system_message` 0x552DB0) |
+| {73}, F1 to F8 | a system line, {74} with the colour's player's name | 1072 to that seat | its answer likewise |
+
+The message's head carries the sender's colour (+0) and slot (+4); the receiver names the colour's
+player (`colour_player_name`: the seat's name, the lobby's). The line is cut to 127 bytes with its
+terminator.
+
+**The screen chat's two kinds of line** (`chat_add_line` 0x553840; E24-design §5.32): a player's
+(chat.wav; past 20 s the oldest leaves and the rest 10 s apart, `chat_expire`) and a system line
+(`chat_message` 0x553AA0: {54} `<SYSTEM>:` and the text with no space between, sysmsg.wav; the
+turn's line {352} `It's %s's turn.` at another human's turn, 1016, is one; 1071 too, {40} with the
+viewer's own name, no chat line; the turn timer's warnings `chat_system_message`'s, timeover.wav).
+A line received is not kept aside while a dialog runs (1004 is not among `network_listener`'s held
+messages, §8.25): it enters the screen chat at once, drawn at the view's next draw.
+
+**The wire** (protocol v140; built; *provisional* where marked):
+
+- `ClientMessage::Say { to, text }`: a seat's line, `to` none for everyone or a player for a
+  whisper. It takes no number, changes nothing of the game, is not journaled and enters no record
+  (the original's lines live only in the screen chats).
+- The session (`session::game::chat`, `GameSession::say`): from a connection that holds a seat,
+  at any phase (*provisional*: before the start too, the scenario screen's chat of T7), the line
+  checked (`wire::is_line`: 1 to 126 characters, `LINE_CHARS`, the original's room; no control
+  character, *provisional*) and `to` another player of the game; else `Refused { BadLine }` to its
+  sender alone; from a connection without a seat `GameRejected { NotSeated }` numbered 0 (as a
+  battle's session and an unbound connection answer it too). The sender is the seat's player, never
+  anything the message says.
+- `ServerMessage::Said { from, whisper, text }`, unnumbered and unrecorded (as `GameAnswer`), to
+  the connections holding the addressed seats at that moment: every other seat's, or the
+  whispered player's alone (nobody when no connection holds it: a computer's colour, a seat away;
+  as the original sends nothing to a seat without an address); never back to the sender (it shows
+  its own line, as the original); not again at a re-join; none to the game's spectators
+  (*provisional*: the original has none).
+- The whisper's word is the receiver's (`whisper`, {474} in its own catalogue) where the original
+  sends it inside the text: the same line in one language (*provisional*).
+- No bound of the chat's own: the connection's messages a second (`[limits]`) bound it
+  (*provisional*).
+- Not on the wire: the names (the receiver names the player: MCL-Q107), the ping (MCL-Q106).
+
+**The headless client** (`remote::Remote`): `say` sends a line (refusing one that is no line, or
+a whisper to the seat's own player, before sending), `heard` gives the other players' lines read
+by the seat's calls since (`Heard`), kept apart from the frames told the seat.
+
+**Tests:** `h3-protocol`'s `tests/game_chat.rs` (a line to the other seat, a whisper to one, no
+entry, record or state change, nothing for a seat no connection holds nor at its re-take; a line
+out of place answered to its sender alone, the longest line sent) and `wire.rs`' (the messages'
+round trips and JSON form, `a_chat_line_is_1_to_126_characters_without_a_control_character`), the
+battle session's `NotSeated`; the map client's loopback
+`a_chat_line_goes_to_the_other_seat_and_a_whisper_to_its_player_alone`.

@@ -856,6 +856,30 @@ own treasury (a harmless deviation: nothing can be built then); (b) the original
 answering with the current player's treasury (a leak of another player's means). **Built (a)**
 (design-m8 §8.27). **Recommended (a)**. Blocks nothing.
 
+#### MCL-Q106 — The chat's ping over a server (E24 M8 T5b2c4a, a reading)
+
+The original's chat takes the line `ping` (GENRLTXT 73) as a command (`chat_send` 0x5547C0,
+design-m8 §8.29): a system line "pinging everyone..." (or one player's, by F1 to F8), a ping
+message to every other machine, which each answers at once; each answer shows the answering
+player's round trip, "Blue: ping=37ms" (`network_system_message` 0x552DB0). Over a server the
+machines never meet: a player's round trip is to the server, another's through it. Options: (a)
+the original's per player: the server relays a ping to the other seats, their clients answer, the
+server relays the answers (two messages more, protocol v141); (b) the server's round trip alone,
+from the connection's own `Ping`/`Pong` (no wire change), one line "ping=37ms" as a system line;
+(c) no command: `ping` sent as a line. **Recommended (b)**: the server is what a player waits on.
+Blocks T5b2c4b's ping only (the rest of the chat goes on).
+
+#### MCL-Q107 — The name a chat line shows (E24 M8 T5b2c4a, a reading)
+
+The original names a line's sender, and a whisper's addressee on the sender's screen, by the seat's
+name from the network lobby (`colour_player_name` of the player's +0xCC, `???` for a computer's;
+design-m8 §8.29). The wire tells no seat's name: `Said` names the player (its index), and a seat
+belongs to an account (its display name) or to nobody known (an anonymous token). Options: (a)
+the colour's name (PlColors: "Red: Well met."), now; (b) the server names each seat in the
+`GameJoined`s and `Said`s by its account's display name, else the colour's (a wire change); (c)
+(a) now, the names of T7's network scenario screen (Host, Join) when it is built. **Recommended
+(c)**. Blocks T5b2c4b's names only.
+
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted

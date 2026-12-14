@@ -170,6 +170,17 @@ input that must not build a state no sequence of commands could build (`docs/06-
      read pair by pair (`ADV-QUIRK-80`). The generated maps' Seers (`h3_map::generated`) are
      written and read back by the same import (ADV-QST-013; the rmg lane's census at T19). Map
      import v39 (v38 went to E09 T87 meanwhile).
+   - *The information objects, from E12's increment 3* (ADV-INF-012; increment 3's design note
+     `E12-design.md` §36). Classes 15 (the Cover of Darkness), 27 (the Eye of the Magi) and 37
+     (the Hut of the Magi) are typed at subclass 0 (the kinds `CoverOfDarkness`, `EyeOfTheMagi`,
+     `HutOfTheMagi`, ADR-0016 point 4), with no body; a subclass past 0 is refused
+     (`ImportError::Subclass`, the host's, before any player; none shipped, no quirk: every
+     shipped one is subclass 0, so VCMI's link of a Hut to its subclass's Eyes changes nothing).
+     They were the last listed blockers: the list goes (`ADV-STUB-24` closed), and a class
+     without a type is a `Blocker` only when it is scenery. The census: 173 Eyes on 46 maps, 106
+     Huts on 44, 105 Covers on 50, none listed; the generator writes none of the three. The
+     writer writes them for the test maps. Map import v40 (E12 T27, the import typed last: E12
+     decision 66).
    - *Validate* (logic): `h3-game` builds the state from the setup, checks its own part
      (players, schedule) and hands each context its setup type (`h3_adventure::AdventureSetup`),
      which the context validates as `h3-battle` validates `BattleSetup`. A setup must satisfy
@@ -306,3 +317,7 @@ Point 3 carried out (BACKLOG R01; detail in `docs/epics/R01-content-split.md`):
   T19 (the audit of increment 2): the hut's subclasses 0 to 2, a prisoner as a hero mission's
   target, the agent's two refusals (an amount of 0, a shared identifier), `ADV-QUIRK-79` and
   `-80` not reproduced, the generated Seers, map import v39.
+- 2026-12-14 (E12 T22 `shared/`; E12 decisions 7, 15 to 21, 59 to 66; ADV-Q75): point 4 for
+  E12's increment 3, the information objects (classes 15, 27 and 37 typed at subclass 0, the
+  listed blockers gone, map import v40). Drafted in E12 T21 (design note `E12-design.md` §36 to
+  §53), accepted at ADV-Q75; built by E12 T27, rewritten as built by the audit (T35).
