@@ -61,20 +61,20 @@ added to the engine's view (the adventure and server lanes'). Each window replac
         engine's refusals mapped to the same boxes for T5f.
       - **T5d2b** the cast that lands, cut in two by the user at its start (2026-12-14; three
         offered: the landing then the fix, the fix then the landing, whole):
-        - **T5d2b1** (in progress) the landing: the nearest town and `hero_relocate` 0x41D930's
-          drawing read (the hero selected, the view recentred, the reveal, the whole view saved
-          and dissolved, the minimap, the music; shared with Dimension Door at T5e and the
-          teleporters later), built, recorded onto another town (`cast-portal-lands`) and
-          compared; the map client only.
+        - **T5d2b1 done** 2026-12-14 (the landing read, design §6.25; built; `cast-portal-lands`
+          exact; MCL-Q219 confirmed by a run not kept; the log's "M6 T5d2b1").
         - **T5d2b2** the engine's fix (MCL-Q218 (a), the user's: `cross-lane` into the adventure
           lane's `h3-adventure` `state/portal.rs` and the town lane's TWN-TPT-002, their inboxes
           told): the caster is no obstacle to its own town (the original lifts it before the
           test), so a caster in its own nearest town lands there (300 points and the cost
           spent), recorded with T5d2b1's landing (`seq-cast-portal-in-town`, design §6.24). With it,
-          when T5d2b1's evidence run confirms the reading, MCL-Q219 (a) (the user's, 2026-12-14):
-          the traveller learns no guild spells at Town Portal's arrival, as the original
+          MCL-Q219 (a) (the user's, 2026-12-14; confirmed by T5d2b1's run): the traveller learns
+          no guild spells at Town Portal's arrival, only at its next visit, as the original
           (`cross-lane` into the town lane's `h3-game` `town::travel::portal_arrival` and
-          TWN-TPT-003, its inbox told).
+          TWN-TPT-003, its inbox told); recorded and kept as `cast-portal-guild` (T5d2b1's run:
+          `seq-cast-portal-lands` with the town's `bits = [3, 11]`, a Mage Guild level 1; after
+          the landing C, the book; Escape; Space, the town screen; Return; C, the book again:
+          Town Portal alone, then the guild's five). Both lanes' inboxes told with the fix.
   - **T5e** the casts with a target recorded: Scuttle Boat's and Dimension Door's target
     dialogs and cursors (`faithful`'s), Cancel's GENRLTXT 732, the door's 71 and 339 (and its 126
     with no movement points left: T5d2a's box, `refused` to map it); Town
@@ -86,7 +86,7 @@ added to the engine's view (the adventure and server lanes'). Each window replac
     (MCL-Q217 (b), the user, 2026-12-11).
 - **Acceptance:** the book and every adventure spell the engine casts played through it; their
   recordings exact.
-- **Depends on:** T3 (done). **Status:** in progress (T5a, T5b, T5c done; T5d cut in two, T5d1 done, T5d2 cut in two, T5d2a done, T5d2b cut in two; T5d2b1 in progress).
+- **Depends on:** T3 (done). **Status:** in progress (T5a, T5b, T5c done; T5d cut in two, T5d1 done, T5d2 cut in two, T5d2a done, T5d2b cut in two, T5d2b1 done; next T5d2b2).
 
 ### E24 M6 T6 — the other visit windows
 
