@@ -8,6 +8,16 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-14 (the adventure lane, E12 T23, `shared/e12-t23`, `cross-lane`, E12 decisions 16, 17;
+  **in your paths; for your review, nothing to do**): two fix-optional quirk flags,
+  `quirk.adventure.visions_popup_no_easy_raise` (`VISIONS_POPUP_NO_EASY_RAISE`, `QuirkFlag(90)`,
+  ADV-QUIRK-82) and `quirk.adventure.disguise_to_allies` (`DISGUISE_TO_ALLIES`, `QuirkFlag(91)`,
+  ADV-QUIRK-83), the registry's 92 positions, on in `faithful`, off in `strict-fixed`, no code reads
+  them before E12 T31 and T33, moved `faithful`'s core hash (the SoD set) `0x068bfd0b307f4466` →
+  `0xd0974f1504391ae2`; `strict-fixed`'s, the synthetic pack's and every part hash unchanged; the
+  core ruleset hash version stays v55. In your crate: the record test's pin (`tests/record.rs`, the
+  header's `ruleset_hash`).
+
 - 2026-12-11 (the town lane, E09 T90a, `town/e09-t90`, `cross-lane` with the user's consent;
   merged with T90b's `TownCommand::Switch`; **changed in your crate, for your review; nothing to
   build**): protocol **v139**: `GameQuery::TownScreen { town }` answered
