@@ -495,7 +495,12 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   done** 2026-12-14 (kept whole by the user; the chat edit, the players' and system lines, the
   wire's lines, whispers, ping and turn line in the window; `chat-typing`, `chat-expiry` exact;
   MCL-Q106 (b), Q107 (c), MCL-Q108; design §8.30; the log's "M8 T5b2c4b"): **T5b2c4 done**, so
-  **T5b2** and **T5b done**; next T5c.
+  **T5b2** and **T5b done**. T5c cut in three by the user (2026-12-14: T5c1 the server's clock in
+  the window, T5c2 a drop and re-join there, T5c3 the runner; a level-up's own time T6's,
+  `MCL-STUB-37`): **T5c1 done** 2026-12-14 (the game's clock from the lobby's list, the timer
+  placed by the server's time left, an expiry each turn, the heard lines kept for the window's
+  check; `cross-lane`: the session tells no clock before a seat's snapshot; design §8.31; the log's
+  "M8 T5c1"); next T5c2.
 
 ### The parallel plan (the user, 2026-12-04)
 

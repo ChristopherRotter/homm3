@@ -564,10 +564,16 @@ fn a_paused_game_and_one_not_started_count_nothing() {
     let joined = send(&mut s, conn(0), join(0, None));
     let first = joined.iter().find_map(|o| {
         let message = codec::decode_server(o.frame.as_bytes(), usize::MAX).unwrap();
-        matches!(message, ServerMessage::GameSnapshot { .. } | ServerMessage::GameClock { .. })
-            .then_some(message)
+        matches!(
+            message,
+            ServerMessage::GameSnapshot { .. } | ServerMessage::GameClock { .. }
+        )
+        .then_some(message)
     });
-    assert!(matches!(first, Some(ServerMessage::GameSnapshot { n: 1, .. })));
+    assert!(matches!(
+        first,
+        Some(ServerMessage::GameSnapshot { n: 1, .. })
+    ));
     s.elapse(100_000, &mut out);
     assert_eq!(s.deadline(), None, "not started");
     let begun = send(&mut s, conn(1), join(1, None));
