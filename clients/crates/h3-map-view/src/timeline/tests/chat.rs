@@ -78,21 +78,27 @@ fn the_chat_edit_takes_every_key_while_it_is_open() {
     assert_eq!(edited(&l).map(|e| e.1), Some(5));
     l.run(8, &[Action::Caret(Caret::BackSpace)]).unwrap();
     assert_eq!(edited(&l), Some(("e 12".into(), 4)));
-    // A key's release and the mouse go on to the map.
+    // A key's release and the mouse go on to the map, the status bar's hint not set (a panel's,
+    // a tile's).
+    let hint = l.drawn.hint.clone();
     l.run(
         9,
         &[Action::KeyUp(Hotkey::EndTurn), Action::Pointer([700, 300])],
     )
     .unwrap();
     assert_eq!(l.pointer, [700, 300]);
+    for (t, at) in [(10, [300, 200]), (11, [340, 240])] {
+        l.run(t, &[Action::Pointer(at)]).unwrap();
+    }
+    assert_eq!(l.drawn.hint, hint);
     // Escape cancels: the line emptied, nothing sent, the status bar's empty edit.
-    l.run(10, &[Action::BoxKey(Key::Cancel)]).unwrap();
+    l.run(12, &[Action::BoxKey(Key::Cancel)]).unwrap();
     assert!(!l.chatting() && l.drawn.edit.is_none());
     assert_eq!(l.drawn.hint, Hint::Empty);
     assert!(l.typed().is_empty());
     // Closed, its keys are nothing (the map's own go on).
     l.run(
-        11,
+        13,
         &[
             Action::Text('y'),
             Action::Caret(Caret::Home),
