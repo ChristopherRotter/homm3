@@ -1258,5 +1258,10 @@ and SoD's type ids moved after the new base types the checkpoints and final hash
 else; all verify (the three shipped maps' with the original data). Both bots' records: only
 `engine.adventure`. No other pin of a moved hash (the server's tests read the files).
 
+`h3-map`'s typed classes' test leaves the three out until T27 (its count of base types without a
+class 82 + 2 + 2 + 3).
+
 **Docs:** ADV-INF-012 in the catalog; decision 67 in the epic; the ai lane told (its inbox: the
-match arm, the reports).
+match arm, the reports). **Verify:** scoped, with original data: every step passes but `check-lane`
+(by design; `check-lane --cross-lane` passes) and coverage (`master`'s 4 regions, `setup.rs` line
+968); `bench-check` within its gate (no hot path touched); `cargo check --workspace --all-targets`.
