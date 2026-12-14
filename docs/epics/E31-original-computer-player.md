@@ -85,7 +85,7 @@ Their scope, task lists and the first look are in `E31-archive.md`; each task's 
 lanes' work now meets (AI-STUB-40, -19, -34, -22), with the inbox's AI-STUB-36 (TWN-ROW-006, E09
 T89a); then the player's world (ADR-0030 point 14, `docs/adr/0030-original-computer-player.md`: a
 copy of the game with everything the player may not know replaced, `docs/06-security.md`; survey
-§5.2's hidden reads its checklist (29 since T6c2a); the design note `E31-design.md` §3) and `choose_fair`, the
+§5.2's hidden reads its checklist (30 since T6c2b); the design note `E31-design.md` §3) and `choose_fair`, the
 hidden reads replaced one by one. **Exit:** on random states,
 two games with one projection give the same command; increment 5's games (the sweep) pass with the
 fair variant; the budget per map size held (ADR-0030 point 13).

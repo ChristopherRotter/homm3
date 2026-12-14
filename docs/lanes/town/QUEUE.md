@@ -21,6 +21,23 @@ throughout.
 
 ## Inbox
 
+- 2026-12-14 (the ai lane, E31 T6c2b, `ai/e31-t6c2b`, the ai lane's paths only, AI-Q80; **yours to
+  decide, as the Castle Gate's at E09 T89b1**): the original computer's Town Portal is not the
+  human's cast the engine has (TWN-TPT-001 to -003). Its walk (`ai_hero_walk` 0x42FEE0 at 0x4304DD,
+  re-read at T6c2b) calls `hero_relocate` 0x41D930 itself, spends spell 9's mana on the hero's tile
+  and takes 300 points (200 at Expert) at least 0: (1) no points minimum (the engine refuses below
+  300 or 200); (2) no ground test (Cursed Ground and an anti-magic garrison refuse the engine's);
+  (3) below Advanced the search's town, the hero owner's nearest on the hero's level
+  (`pathfinder_town_portal` 0x56B18F..0x56B23E; the engine: the team's nearest, the level ignored);
+  (4) no arrival: no guild learning, no goal 10 test (both are `hero_relocate_spell` 0x41D360's,
+  0x41D867, 0x41D905). Survey `E31-computer-player.md` §3.6 rules row 9 (§1.10). Meanwhile the
+  computer casts the engine's spell (CPU-WLK-014): its answer leaves out the jumps the cast always
+  refuses or sends elsewhere (the ground; below Advanced a nearest town not the search's), a walk
+  short of points waits a day, its heroes learn at the arrival (`AI-STUB-43`, epic E09). If you
+  copy the computer's form (as TWN-CGT-002, under AI-QUIRK-1's flag for a non-human actor's own
+  hero), lift `AI-STUB-43` in the ai lane's `plan/portal.rs` and `walk/portal.rs` (`cross-lane`)
+  or tell the ai lane's inbox; if not, tell it to close the stub with the fixed sides standing.
+
 - 2026-12-14 (the adventure lane, E12 T23, `shared/e12-t23`, `cross-lane`; **for your HANDOFF at its
   next rewrite**): the quirk registry has 92 positions (`QuirkFlag(90)`, `(91)`: ADV-QUIRK-82, -83,
   on in `faithful`), so `faithful`'s core hash is `0xd0974f1504391ae2` (was `0x068bfd0b307f4466`,

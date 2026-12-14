@@ -21,6 +21,7 @@
 mod danger;
 mod field;
 pub(super) mod gates;
+pub(in crate::computer) mod portal;
 mod reach;
 
 #[cfg(test)]

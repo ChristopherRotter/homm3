@@ -340,7 +340,8 @@ between steps; the node's flags carry the walk's marks (`pathfinder_node` +0x4).
   in the node's town when missing (`town_buy`, paid; the result is not tested, so the jump is made
   even when a purchase fails: whether the pathfinder ever offers such a jump is T1a3's), 100
   points are taken and the hero is moved; the walk ends. A Town Portal first node (0x40): the hero
-  is moved, the spell's mana spent, 300 points taken (200 at expert); the walk ends. A Dimension
+  is moved, the spell's mana spent, 300 points taken (200 at expert); the walk ends (E31 T6c2b's
+  re-read: `hero_relocate` alone, no test of the points or the ground, no learning; §3.6 row 9). A Dimension
   Door (at a node marked 0x800, `ai_walk_dimension_door`): with the spell, off Cursed Ground, at
   least its cost plus 20 spell points and a cast left today, to the farthest waypoint within 9
   columns and 8 rows whose saving over walking (its cost less the cost so far, plus 200) reaches a
@@ -379,7 +380,7 @@ sites by the main session: `pathfinder_run` 0x56B440, `pathfinder_reset` 0x4B153
 0x56AB40, `pathfinder_teleport_exits` 0x56A400, `pathfinder_gate_exit` 0x56A730,
 `pathfinder_entrance_guarded` 0x56A360, `pathfinder_target_weigh` 0x56AAD0 and
 `find_guarding_monster` 0x41A460 whole. Not read again: the Castle Gate 0x56A850 and Town Portal
-0x56B050 (§1.10's reading; the engine has neither: AI-STUB-22; the gate built at E31 T6c2a, CPU-PLN-010 and CPU-WLK-013).
+0x56B050 (§1.10's reading; both answered by the computer since E31 T6c2a and T6c2b: CPU-PLN-010, CPU-WLK-013, CPU-PLN-011, CPU-WLK-014).
 
 **The runs.** Eight arguments: the hero, the start tile, a destination (none from the computer),
 the bound, a boat flag, the mode, the start points (also the day's points, +0x8) and a resume
@@ -1448,13 +1449,14 @@ matters to the port and the fair variant. The rows go into the owning lanes' inb
 | 6 | The patrol (§1.2, §1.3): a placed computer hero with a patrol radius stays inside it, radius 0 never moves | a human's heroes have no patrol | adventure (the map's field kept), ai (the policy honours it) |
 | 7 | `ai_artifact_market_price` 0x524550 (0x524581, §3.5): an artifact at the Black Market or the Artifact Merchants costs trunc(cost / rate) gold, a resource's amount that floored over twice its value | the human's price is rounded half up (`market_buy_artifact_proc` 0x5ED9E0, 0x5EDCCF): the computer pays the same or one unit less (61 % of costs one less), never more | adventure (the Black Market), town (the Merchants) |
 | 8 | `ai_battle_army_split` 0x42DB20 (0x4AE2A0, §3.5): a computer defending hero with the better Tactics merges and splits its army after the battle's sides are set, before the stacks are placed (only in a battle with a human side) | a human defender's army enters as it stands (the attacker's split is a choice: a human splits in the hero screen before attacking) | battle, adventure (`adventure_battle`'s setup) |
+| 9 | The Town Portal's jump (§1.10, E31 T6c2b's re-read, AI-Q80): `hero_relocate` 0x41D930 with the mana and 300 points (200 at Expert) at least 0, no points, ground or anti-magic test; below Advanced the owner's nearest town on the hero's level (the search's); no guild learning, no transport-goal test | the cast (`hero_relocate_spell` 0x41D360) refuses below 300 (200) points, on Cursed Ground and an anti-magic garrison, goes below Advanced to the team's nearest town on either level, teaches the town's guild and tests goal 10 (TWN-TPT-001 to -003) | town (the ai lane's answer narrowed meanwhile, AI-STUB-43) |
 
 **Choices** (each a human's command; the port issues the command, the lane's tests decide):
 
 | The original (§) | The human's command | Lane |
 |---|---|---|
 | The heroes' order, the danger map (none on Easy without a human ally), the candidates, the destination and its draws, the walk's steps and visits (§1.2 to §1.10) | moves and visits | adventure |
-| Fly, Water Walk, Summon Boat on the way, Town Portal (300 points, 200 at Expert; the human's cast `hero_relocate_spell` 0x41D360 holds the same two, 0x41D39E, not read further), the dig (§1.10) | the casts, the dig | adventure |
+| Fly, Water Walk, Summon Boat on the way, the dig (§1.10; Town Portal, a choice here until E31 T6c2b, is rules row 9) | the casts, the dig | adventure |
 | The garrison at a turn's end, the swap (§1.3) | the town's visitor and garrison hero exchanged | town |
 | The build choice, the halls, the Marketplaces bought for trades (§3.1, §2.3) | `town_buy` (the town's build) | town |
 | The hires (§3.2) | the town's Tavern hire | town |
@@ -1973,6 +1975,7 @@ against the projection's rules (`docs/06-security.md`) at increment 6.
 | 27 | At a guarded visit's question, the true guards and contents (Pandora's, banks, Crypt, Pyramid, guarded piles) | `ai_fight_answer` 0x52BD10 (§3.4) | answer | the question; a visible guard's scouting estimate |
 | 28 | The enemy's exact counts and its hero's attack and defence factor, before the stacks are placed | `ai_battle_army_split` 0x42DB20 (§3.5) | battle | the scouting estimate; exact counts only once the battle shows them |
 | 29 | An enemy hero's passage through its team's Castle Gates in the threat fold and the danger map: each of its owner's and allies' towns' gate ever built, and its owner's towns' visitors (E31 T6c2a) | `pathfinder_castle_gate` 0x56A850 in mode 3 (§4.2; CPU-PLN-010) | start, middle, hero's turn | the gates and visitors of towns its views show (the town's facts, `docs/06-security.md`: to check at T6d) |
+| 30 | The Town Portal answer's narrowing below Advanced: the engine's destination, the nearest town of the hero's team, an ally's town included wherever it lies (E31 T6c2b, AI-Q80; not the original's read, the engine's cast's outcome) | `plan::portal::destination` (CPU-PLN-011, AI-STUB-43) | hero's turn | the towns of the team its views show (to check at T6d; gone if the town lane copies the computer's form) |
 
 ### 5.3 The asymmetries: where they went (T1b)
 
