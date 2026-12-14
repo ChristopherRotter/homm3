@@ -1134,10 +1134,13 @@ that it lifts the lane's `MCL-STUB-8`; the originals staged from the user's mach
   creatures' view), `engine::Played::fired`; `town::events::of_fired`, `town::played::
   town_name_of`; the adapter's `Painter::played_starts` (`for_live`, `live_turns`) and
   `event_boxes`, `play_seat`'s cover taking them; `MCL-STUB-8` narrowed to the first day.
+- **Found:** `Loop::ai_end` started a human's day without its boxes after a computer's turn in
+  sight or a replay's cover (Judgement Day's day 8): it opens them now
+  (`timeline::tests::turns::the_boxes_before_a_start_after_a_computer_s_turn_in_sight`).
 - **The harness:** `h3play.py run --humans`; the town set's `castle-events` situation and its two
   play games (`town-events.window.txt`, `town-events-seat.window.txt`), every frame read back exact
-  and as the headless loop's; `judgement-day.window.txt` closes the day-8 timed event's box at Red's
-  and Blue's starts.
+  and as the headless loop's; `judgement-day.window.txt` closes the map's timed events' boxes (Blue's
+  day 1, Red's and Blue's day 8), its replay the script's.
 - **Tests:** `tests/town_fired.rs` (a real engine's day-2 start on a situation's map: the timed
   event, the town event's change, six buildings with the visitor's Stables, two levels' creatures),
   `town::events::tests::a_town_event_s_boxes_as_play_lays_them_out`, and on the installation

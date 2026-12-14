@@ -698,6 +698,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   Camp went unnoticed until T9c2's run): run the window file after a find's box is built too, and
   after a window is hosted in place of a notice (M6 T2b's recruit dialog: its Enter pressed the
   disabled Recruit; a dwelling's decline answers the hire question No, Escape, since M6 T3c1b).
+  A window file's spare key (an Enter its comment names for a box that never shows, as the move
+  reminder's after a turn whose heroes cannot move) passes unnoticed until a box shows there:
+  shot after each Enter before you trust a comment (M7 T6c4: Blue's day-1 timed event's box took
+  the spare one; day 8's needed their own).
 - **A kit's game records carry their protocol** (M5 T10c): `h3-server record`'s jsonl from a
   hand-test kit names the protocol it was built with, and a newer client refuses it ("protocol
   98, this client reads 100"). For a diagnosis, a scratch copy with the header's version bumped and

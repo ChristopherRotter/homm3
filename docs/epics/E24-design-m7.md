@@ -2746,7 +2746,10 @@ timed events' box at a hot seat's start in play), which it narrows to the game's
   drawn lists the day before's until the redraw, as recorded). A hot seat's (T6c4b) go over its
   cover (`Painter::play_seat`: `Cover::events`, the map's timed events' boxes and the town
   events', §5.31); a view whose record holds another human's turn first (MCL-Q97 (b)) shows them
-  before its own start's redraw after the replay.
+  before its own start's redraw after the replay. The timeline opened a `Before` only after the
+  viewer's own End Turn (`Loop::turn_proceed`); after a computer's turn in sight, or the turns a
+  replay's cover played, `Loop::ai_end` started the day at once: now it opens them too (found by
+  Judgement Day's day 8 in play).
 - **The first day** (MCL-Q311, answered (a) by the user 2026-12-14): the game's start tells each
   town event's `TownEventFired` alone (`h3_protocol`'s session `opening`: its text, no change, no
   build, no view of its creatures) and no timed event (the snapshot's `events_today`, with no
@@ -2755,5 +2758,6 @@ timed events' box at a hot seat's start in play), which it narrows to the game's
 - **The harness:** `h3play.py run --humans <colours>` (additive: play's humans, `0` a single game);
   the town set's `castle-events` situation and its two play games, `town-events.window.txt` (a
   single game) and `town-events-seat.window.txt` (a hot seat); `judgement-day.window.txt` closes
-  the map's day-8 timed event's box at Red's and Blue's starts (its gold and resources: play now
-  shows it).
+  the map's timed events' boxes (Blue's day 1 over its cover, by the Enter that was spare there:
+  Blue's first start is told, Red's fires inside the build; Red's and Blue's day 8 after the
+  other's moves, an Enter each), its replay the script's (128 commands, the same final hash).
