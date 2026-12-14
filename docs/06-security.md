@@ -619,6 +619,42 @@ E12 T12, accepted at ADV-Q73; built by T13b to T19 and audited by T20 (as built 
   identifier is kept as a quest nothing meets (E12 decision 47); a map of any number of huts loads, and
   a creatures mission's counts are read pair by pair (`ADV-QUIRK-79`, `-80`, `exploit-fix`).
 
+### The information objects and the four spells (E12 increment 3)
+
+ADR-0015 point 4, ADR-0016 points 3 to 6, ADR-0017 points 2, 8, 10 (E12 decisions 15 to 21, 59 to
+66; the design note `epics/E12-design.md` §36 to §50; rules ADV-INF-001 to -012). Designed in E12
+T21, accepted at ADV-Q75; to be built by T24 to T34 and audited by T35.
+
+- **The Eye's visit** tells its visitor's owner a message only (`MessageRead`, by type); every
+  other viewer sees the step.
+- **The Hut's visit** reveals a radius-10 disk around every Eye (both levels) to the visitor's
+  team, as an observatory's; the count of new tiles (`TilesRevealed`) to the visitor's owner
+  alone.
+- **The Cover's visit** removes a radius-20 disk around it from every other team's explored
+  tiles, then every player's owned things re-reveal for their teams; each team that lost tiles is
+  told its own (`TilesHidden`), and a viewer's lost hero, objects and garrisons leave its view
+  (the grids compared after every command). The other teams learn the Cover's place from their
+  lost tiles, as in the original.
+- **The day levels** of Visions and Disguise are the owner's alone (its own view); every other
+  viewer sees only their effects.
+- **The monster query** is validated against the trusted actor (its own hero on the map, a
+  wandering monster it sees, a tile in the hero's Visions reach): the count, the answer (which
+  bounds the monster's aggression and tells its flee flag) and the price to that player alone;
+  every failure the same `None`; nothing changes (A-70 as `ADV-QUIRK-82` says).
+- **The quick view** of another player's hero: level 1 (the creatures packed, each count's size
+  word) to every viewer that sees the hero; level 2 (each count, the primary skills, the spell
+  points, morale and luck) to its owner's team and to a viewer whose hero with Visions 2 or more
+  holds its tile; never the details (experience, secondary skills, artifacts, spells).
+- **Disguise** replaces the shown types and counts for every other team's viewer, and for allies
+  under `ADV-QUIRK-83`; the owner's views stay true; the facts are not disguised.
+- **Visions' top level** (an Expert cast, or a Visions creature) gives a town's and a map
+  garrison's top-level view within reach of its entrance; its gain and its loss are told.
+- **View Earth and View Air** tell the caster's owner alone, once, the unexplored entrances of
+  their kinds by mastery (piles, mines, the ground at Expert Earth; artifacts, heroes, towns) with
+  their owners, never which hero, faction or amount; nothing is kept (no explored tile).
+- **The import** (Untrusted files) refuses a subclass past 0 of the three classes by the host,
+  before any player (`ImportError::Subclass`).
+
 ## Denial of service and resource limits
 
 - Bounded command size and count per turn; bounded work per command (path search limits, list lengths).

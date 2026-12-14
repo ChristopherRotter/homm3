@@ -449,6 +449,13 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    nothing else but a cast writes them. Batch E15
    read them so (E08 T139a, survey `E08-spells.md` §18: E15-11, boarding cleared Fly; E15-12, Water
    Walk cast aboard and kept after landing, A-49; E15-6, the day's doors counted).
+   **E12's increment 3** (ADV-INF-004; design note `E12-design.md` §42): `DaySpells` also holds
+   the **Visions** and **Disguise** levels (none, or 0 to 3 by the cast's mastery on its ground),
+   hashed after the doors (adventure state hash v36). A later cast overwrites (a lower one lowers:
+   the original's, not VCMI's maximum); a boarding keeps both; a hero keeps them into a town's
+   garrison and off the map the same day; the start of the day drops them with the block. A
+   Visions creature is not stored: the hero's Visions level is its day's, raised to 3 while its
+   army holds a creature of the adventure part's `visions_creatures` (the AB pack's Rogue).
    From increment 15 a hero on the map also holds **its place in its owner's list of heroes**
    (`listed`, from 0; E08 decision 413, GAM-HER-003): an owner's heroes on the map hold the places
    0 to n − 1 in the order they joined the map; a town's garrison heroes are in no list (their
@@ -474,8 +481,8 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    alone reads: data from the executable's decoration flag (`object_classes_decoration`
    0x63A854, checked by the original-data step), so that HotA's and WoG's packs add their own
    (E12 decision 24). A class without a type is a `Blocker` (its blocked and visitable tiles
-   block) only when it is scenery or one of E12's listed classes until their increments; any
-   other is refused at the import (ADR-0015 point 4, the class rule).
+   block) only when it is scenery (E12's listed classes all typed by its increment 3); any other
+   is refused at the import (ADR-0015 point 4, the class rule).
    - **Visits.** A blocked tile cannot be entered. An entered object's visitable tile is
      entered by a step, which visits it and ends the move. A step toward a neighbour-visited
      object's visitable tile visits it from the tile the hero stands on: the step's price is
@@ -914,6 +921,22 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
        visited one passes when the check holds, its price added (ADV-QST-007; `AI-STUB-23`
        lifted, E12 T18a, measured). The computer's Seer's Hut value and answer are `h3-game`'s
        (CPU-OBJ-015, E12 T18b; ADR-0017 point 6).
+   - **E12's increment 3** (ADV-INF-001 to -003, -012; design note `E12-design.md` §36 to §39):
+     three kinds, each entered, not visitable from above, no owner, no mark, no price, no limit of
+     days; adventure part v34.
+     - **`EyeOfTheMagi`** (class 27; tag 57, no parameter): every visit (a `Revisit` too) tells
+       the visitor's owner `MessageRead`, nothing else (D-96: entered, the reading and batch
+       MOB-1's row 3). Its own kind and not `Message`, because rules read it beyond its visit.
+     - **`HutOfTheMagi { radius }`** (class 37; tag 58; the pack's 10): every visit reveals the
+       radius around **every Eye of the map, both levels**, to the visitor's team (point 5): a
+       rule whose target is map-wide, the Eyes found by the kind at the visit (no list kept, no
+       link by subclass). One `TilesRevealed` (the tiles new to the team, 0 too) to the
+       visitor's owner.
+     - **`CoverOfDarkness { radius }`** (class 15; tag 59; the pack's 20): every visit tells the
+       visitor's owner `MessageRead` and hides the radius around it from every team but the
+       visitor's, then every player's owned things re-reveal (point 5); one body with the
+       Necropolis' day (TWN-COV-001, `hide_around`); the game composes the towns' reveals
+       (ADR-0017 point 10).
    - **Increment 10's kinds** (the import maps classes 17, 20, 78 and 216 to 218; every one
      entered, none visitable from above):
      - **Dwellings** (`dwelling`: one to four creatures in the original's order, its own
@@ -1271,8 +1294,8 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
      funds, human flag and colour), the hero's own facts its owner's; the freed objects in the
      order Shipyards, mines and Lighthouses, dwellings, garrisons (`free_owned`).
 5. **Fog of war.** Each player has an explored layer (a bitset grid). An explored tile stays
-   visible with its current content until a rule clears it (Cover of Darkness): no line-of-sight
-   memory (VCMI, survey `E08-adventure-core.md` §2). Reveals set disk-shaped areas;
+   visible with its current content until a rule clears it (a Cover of Darkness: the Necropolis
+   building's at the day's start, the object's at its visit): no line-of-sight memory (VCMI, survey `E08-adventure-core.md` §2). Reveals set disk-shaped areas;
    clearing is supported. A hero reveals with its radius (ADR-0013 point 13.4) when the game is
    built and around each step's tile; a radius grown in the day shows at the hero's next step
    (the original's, `ADV-QUIRK-18`, fix-optional): `strict-fixed` also reveals around every hero
@@ -1327,6 +1350,12 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    hero's scouting radius of the destination's entrance for its team, as a jump's (increment 11)
    and a door's (increment 15). A dug Hole is seen as an added object under the fog's rules
    (point 6).
+   **E12's increment 3** (design note `E12-design.md` §38 to §40, §43, §48): the Hut of the
+   Magi's visit reveals for the visitor's team, as an observatory's. **The fog may lose tiles
+   inside a command**, not only at the day's start: a Cover of Darkness's visit hides its disk
+   from every other team, then every player's owned things re-reveal as at the day's (a radius
+   grown in the day shows there at once). Visions' reach, View Earth and View Air reveal nothing:
+   no explored tile is set by a spell of information.
 6. **Information hiding.** `observe` and `project` take the viewer (ADR-0004 point 6). An
    event's visibility is resolved when it is emitted, with the state at hand: it carries the
    players who may see it (a move per step, since the fog changes during it), so `project`
@@ -1524,6 +1553,37 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    order; a quest object's own view shows its type and nothing of its quest. The game carries the
    log in `GameObservation::quests` (ADR-0017 point 2); a property checks that no viewer's
    observation or log tells another player's visited bits or the records.
+   **E12's increment 3** (ADV-INF-001 to -011; design note `E12-design.md` §40, §42 to §48; E12
+   decisions 16 to 21):
+   - **The objects:** the Eye's and the Cover's message and the Hut's count are the visitor's
+     owner's; `TilesHidden` is told to each team that lost tiles at a Cover's visit as at the
+     day's; what a viewer no longer sees leaves its view (`AdventureReveal::lost`).
+   - **The day levels** of Visions and Disguise are the owner's (its own hero's view); other
+     viewers see their effects only.
+   - **The quick view** of another player's hero (the original's popup; level 1 was named here
+     since E08 and is now built): **level 1** to every viewer that sees the hero (the fringe too,
+     `ADV-QUIRK-1`): the creatures packed, each with its count's size word; **level 2** to the
+     owner's team and to a viewer whose own hero's Visions reach holds the hero's tile at level 2
+     or more: each count, the primary skills, the spell points, morale and luck; the team's army
+     by slot within it (GAM-TEM-004 amended); never experience, secondary skills, artifacts or
+     spells. The owner's views are the hero screen's.
+   - **Disguise** replaces the quick view's types (the army's most valuable, at Expert the
+     owner's faction's) and, from level 2, its counts (0) for every other team's viewer, and for
+     an ally only under `ADV-QUIRK-83` (`fix-optional`, on in `faithful`: batch MOB-1's row 4);
+     the team's army by slot is withheld while disguised to it. The owner's views stay true
+     (A-72: `ADV-QUIRK-85`, harmless, not reproduced; a faithful client may draw it). The facts
+     are never disguised.
+   - **Visions' top level** of a town or a map garrison: a hero of the viewer's whose reach holds
+     the entrance at level 3, by a Visions creature or an Expert cast (TWN-VEW-003, ADV-GAR-006);
+     a change of reach is told by the views it flips.
+   - **A wandering monster's count and answer** under Visions are not in any view: a query
+     (ADR-0017 point 2).
+   - **View Earth and View Air** tell the caster's owner once, by an event (`WorldViewed`), the
+     unexplored entrances of their kinds by mastery (resource piles, mines, at Expert Earth the
+     unexplored tiles' ground as the original draws it, each one's terrain at least; artifacts
+     but Spell Scrolls, heroes, towns) with their owners; nothing is kept and the state's hash
+     does not move.
+   `docs/06-security.md` lists it (E12 T22).
 
 ## Consequences
 
@@ -1969,3 +2029,7 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
   quests recording, a resources mission's amounts as the question's price (the game's), the take's
   order, a monster target matched by its object, the computer's Seer's Hut in `h3-game`, the
   texts without facts and the quest log's views.
+- 2026-12-14 (E12 T22 `shared/`; E12 decisions 7, 15 to 21, 59 to 66; ADV-Q75): points 3 to 6
+  for E12's increment 3, the information objects and the four spells (adventure part v34,
+  adventure state hash v36). Drafted in E12 T21 (design note `E12-design.md` §36 to §53),
+  accepted at ADV-Q75; built by E12 T24 to T34, rewritten as built by the audit (T35).
