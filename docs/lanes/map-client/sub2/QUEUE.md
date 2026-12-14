@@ -59,11 +59,11 @@ again at its start). Branches `map-client/e24-m7-t6<part>`.
   seat's three, **done** (design §7.47; the log's "M7 T6c3a"); **T6c3b** `turn-town-visit`,
   **done** (taken whole by the user with a stop at its seam, not needed; design §7.48; the log's
   "M7 T6c3b": a single game's start's boxes before its redraw, the visit's boxes of a building
-  just built, `MCL-STUB-204` lifted, exact): **T6c3 done**; **T6c4** in play next (the boxes from
-  the session's events: `TownEventFired`, `TownBuilt` with its visits' events, the creatures'
-  views; a single game's start's `NextTurn::before` and a hot seat's cover's from play's turns;
-  whether it lifts the lane's `MCL-STUB-8`, the map's timed events' box in play, asked then with
-  the user).
+  just built, `MCL-STUB-204` lifted, exact): **T6c3 done**; **T6c4** in play, cut by the agent
+  at its start by game (T6c4a a single game's start, T6c4b a hot seat's cover) and taken whole by
+  the user, **done** (design §7.49; the log's "M7 T6c4": the boxes from the record's events,
+  `town::fired`, `Painter::played_starts`; the lane's `MCL-STUB-8` narrowed to the first day with
+  the user's consent, MCL-Q311 (a): the engine lanes asked): **T6c done**.
 - **T6d** M6's dialogs hosted from the town screen, those merged: the hero screen from the
   portraits (`no_dismiss`), the hero quick view at (320, 370), the creature dialog's Upgrade
   (`MCL-STUB-202`), a visit's level-ups (`MCL-STUB-201`). **The market, the Tavern, the Shipyard

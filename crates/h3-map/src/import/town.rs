@@ -19,37 +19,82 @@ use super::{
 use crate::model::{Army, Bits, Body, Buildings, RawMap, Template, TownBody, TownEvent, Version};
 use crate::model::{Object, Text};
 
-/// The factions by the format's town codes, `TOWNTYPE.TXT`'s order (a class 98 town's subclass,
-/// the bits of a player's allowed towns): Castle 0 to Fortress 7 (RoE) and Conflux 8 (AB).
-const FACTIONS: [&str; 9] = [
-    "base:castle",
-    "base:rampart",
-    "base:tower",
-    "base:inferno",
-    "base:necropolis",
-    "base:dungeon",
-    "base:stronghold",
-    "base:fortress",
-    "ab:conflux",
-];
+/// A map format's town tables (E09 T91c, design §169; the counts audit's CT-76 to CT-78, CT-80,
+/// CT-82, `docs/rules/surveys/E18-extensions.md` §2): the codes and counts the import reads a
+/// town, a colour's allowed towns, the hero pool and a town's sets by. RoE, AB and SoD share one
+/// but RoE's Conflux rule ([`ROE`]); HotA's sub-versioned 0x20 and WoG's 0x33 get rows of their
+/// own when E34 and E35 read their layouts. The reader's model keeps the format's own shapes (a
+/// set's six bytes, a town event's seven creature slots, slot `i` the line `i + 1`); the writer
+/// (`writer::town`, CT-83) is SoD's port with its own types.
+struct TownFormat {
+    /// The factions by the format's town codes, `TOWNTYPE.TXT`'s order (a class 98 town's
+    /// subclass, the bits of a colour's allowed towns): a code past them is refused, an allowed
+    /// bit past them dropped (CT-76).
+    factions: &'static [&'static str],
+    /// Conflux's town code (CT-77): the code a [`TownFormat::roe_conflux`] rule adds and a main
+    /// town's subclass is tested against.
+    conflux: u32,
+    /// RoE's Conflux rule (E09 decision 14, 326): the bits of the format's first factions, all
+    /// set, also allow Conflux, as does none set with a Conflux main town; `None` where the format
+    /// names Conflux itself.
+    roe_conflux: Option<u16>,
+    /// The hero type codes the allowed set names (`codes::HERO_TYPES`, CT-78).
+    hero_codes: usize,
+    /// The hero type codes the allowed set gives besides its bits when the ruleset has them
+    /// (RoE's 16 Conflux heroes, survey §4.2, `map_header_read` 0x4C48EF; never the 12 campaign
+    /// heroes after them).
+    extra_heroes: core::ops::Range<usize>,
+    /// The spells a town's sets name (survey `E09-guild.md` §3.4, CT-80): the hero spells, codes
+    /// from 0; the sets' bits past them are dropped.
+    spells: usize,
+    /// The building slots a town's and a town event's sets name (CT-82, E09 survey §5.3): bit `j`
+    /// of byte `i` slot `8i + j`; the bits past them are dropped (`TWN-QUIRK-7`).
+    building_slots: u8,
+    /// The codes of a random stack's level (design note §5.2): the base, then the upgraded.
+    random_steps: u16,
+}
 
-/// An RoE-format map's eight factions' bits (decision 14: all set also allow Conflux).
-const ROE_FACTIONS: u16 = 0xFF;
+/// The AB and SoD formats' town tables (and RoE's but its Conflux rule, [`ROE`]).
+const SOD: TownFormat = TownFormat {
+    factions: &[
+        "base:castle",
+        "base:rampart",
+        "base:tower",
+        "base:inferno",
+        "base:necropolis",
+        "base:dungeon",
+        "base:stronghold",
+        "base:fortress",
+        "ab:conflux",
+    ],
+    conflux: 8,
+    roe_conflux: None,
+    hero_codes: codes::HERO_TYPES.len(),
+    extra_heroes: 0..0,
+    spells: 70,
+    building_slots: 41,
+    random_steps: 2,
+};
 
-/// Conflux's town code, the one RoE's eight bits cannot name.
-const CONFLUX: u32 = 8;
+/// The RoE format's town tables: SoD's, with RoE's Conflux rule over its eight factions' bits and
+/// the 16 Conflux heroes (codes 128 to 143) besides its 128 hero bits.
+const ROE: TownFormat = TownFormat {
+    roe_conflux: Some(0xFF),
+    extra_heroes: 128..144,
+    ..SOD
+};
 
-/// The hero type codes an RoE-format map's allowed set gives besides its 128 bits when the
-/// ruleset has them: the 16 Conflux heroes (survey §4.2, `map_header_read` 0x4C48EF); never the 12
-/// campaign heroes after them.
-const CONFLUX_HEROES: core::ops::Range<usize> = 128..144;
+// The random stacks' codes are the levels' codes, each level's base and upgraded one (seven
+// levels in every format so far: `RANDOM_STACK_CODES`).
+const _: () = assert!(SOD.random_steps * 7 == super::RANDOM_STACK_CODES);
 
-/// The format's hero types (`codes::HERO_TYPES`), 0 to 155.
-const HERO_TYPE_CODES: usize = codes::HERO_TYPES.len();
-
-/// The spells a town's sets name (survey `E09-guild.md` §3.4): the hero spells, codes 0 to 69;
-/// the sets' bits 70 and 71 are dropped.
-const TOWN_SPELLS: usize = 70;
+/// The town tables of a map's format.
+const fn format(version: Version) -> &'static TownFormat {
+    match version {
+        Version::RoE => &ROE,
+        Version::Ab | Version::Sod => &SOD,
+    }
+}
 
 /// The format's town alignment byte for none (SoD's "same as owner or random"; `0xFF` before SoD).
 const NO_ALIGNMENT: u8 = 0xFF;
@@ -81,6 +126,7 @@ pub(super) fn starts(
     towns: &[ObjectSetup],
     objects: &[(usize, &Object, &Template)],
 ) -> Result<(), ImportError> {
+    let format = format(map.header.version);
     for player in players {
         let Some(details) = map
             .players
@@ -107,15 +153,17 @@ pub(super) fn starts(
         let conflux_main = main_town
             .and_then(|main| objects.get(main.town.index()))
             .is_some_and(|&(_, _, template)| {
-                template.class == super::TOWN && template.subclass == CONFLUX
+                template.class == super::TOWN && template.subclass == format.conflux
             });
         let mut allowed = details.allowed_towns;
-        if map.header.version == Version::RoE
-            && (allowed & ROE_FACTIONS == ROE_FACTIONS || allowed == 0 && conflux_main)
+        if format
+            .roe_conflux
+            .is_some_and(|bits| allowed & bits == bits || allowed == 0 && conflux_main)
         {
-            allowed |= 1 << (FACTIONS.len() - 1);
+            allowed |= 1 << format.conflux;
         }
-        let factions = FACTIONS
+        let factions = format
+            .factions
             .iter()
             .zip(0u8..)
             .filter(|&(_, bit)| allowed >> bit & 1 == 1)
@@ -166,8 +214,8 @@ pub(super) fn object(
 }
 
 /// The towns (classes 77 and 98) in the map's order, each as the map gives it (design note §5 and
-/// §7): a town's faction by its subclass ([`FACTIONS`]), a random town's by its SoD alignment;
-/// the buildings' slots as stored; the custom garrison, a random stack's code read as its level
+/// §7), by its format's tables ([`TownFormat`]): a town's faction by its subclass, a random
+/// town's by its SoD alignment; the buildings' slots as stored; the custom garrison, a random stack's code read as its level
 /// and upgrade, a stack of count 0 an empty slot; the name (Windows-1252); the events; since E09
 /// T47a2 the required and banned spells ([`town_spells`], TWN-SET-012). An object of these
 /// classes without a town's body (never the reader's) is a neutral town's defaults.
@@ -188,6 +236,7 @@ pub(super) fn towns(
         alignment: NO_ALIGNMENT,
         ..TownBody::default()
     };
+    let format = format(map.header.version);
     objects
         .iter()
         .map(|&(index, object, template)| {
@@ -198,7 +247,7 @@ pub(super) fn towns(
             let faction = if template.class == super::TOWN {
                 let key = usize::try_from(template.subclass)
                     .ok()
-                    .and_then(|subclass| FACTIONS.get(subclass))
+                    .and_then(|subclass| format.factions.get(subclass))
                     .ok_or(ImportError::Subclass(index))?;
                 TownFaction::Fixed(
                     rules
@@ -216,36 +265,37 @@ pub(super) fn towns(
                 buildings: match body.buildings {
                     Buildings::Standard { fort } => BuildingsSetup::Standard { fort },
                     Buildings::Custom { built, forbidden } => BuildingsSetup::Custom {
-                        built: slots(built),
-                        forbidden: slots(forbidden),
+                        built: slots(format, built),
+                        forbidden: slots(format, forbidden),
                     },
                 },
                 garrison: body
                     .garrison
                     .as_ref()
-                    .map(|army| garrison(map.header.version, rules, army))
+                    .map(|army| garrison((map.header.version, format), rules, army))
                     .transpose()?,
                 name: body.name.as_ref().map(windows_1252),
                 events: body
                     .events
                     .iter()
-                    .map(|event| town_event(rules, colours, event))
+                    .map(|event| town_event(format, rules, colours, event))
                     .collect::<Result<_, _>>()?,
-                required_spells: town_spells(rules, body.required_spells.as_ref()),
-                banned_spells: town_spells(rules, Some(&body.banned_spells)),
+                required_spells: town_spells(format, rules, body.required_spells.as_ref()),
+                banned_spells: town_spells(format, rules, Some(&body.banned_spells)),
             })
         })
         .collect()
 }
 
 /// A town's set of spells (TWN-SET-012; E09 design §84, survey `E09-guild.md` §3.4): the spell of
-/// each set bit's code from 0 to 69 (bit `i % 8` of byte `i / 8`), as the map-wide set's
-/// (GAM-SET-003), in spell order, each once; none for a set the map does not give (an RoE map's
-/// required spells). The bits past 69 are dropped, as the original's reader drops them; a spell
-/// the ruleset lacks is left out, as the pool's hero types are ([`pool`]): no guild can draw it.
+/// each set bit's code below the format's spells (SoD's 0 to 69; bit `i % 8` of byte `i / 8`), as
+/// the map-wide set's (GAM-SET-003), in spell order, each once; none for a set the map does not
+/// give (an RoE map's required spells). The bits past them are dropped, as the original's reader
+/// drops them; a spell the ruleset lacks is left out, as the pool's hero types are ([`pool`]): no
+/// guild can draw it.
 // rule: TWN-SET-012
-fn town_spells(rules: &GameRuleset, bits: Option<&Bits>) -> Vec<SpellId> {
-    let mut spells: Vec<SpellId> = (0..TOWN_SPELLS)
+fn town_spells(format: &TownFormat, rules: &GameRuleset, bits: Option<&Bits>) -> Vec<SpellId> {
+    let mut spells: Vec<SpellId> = (0..format.spells)
         .filter(|&code| bits.is_some_and(|bits| bits.get(code)))
         .filter_map(|code| codes::SPELLS.get(code))
         .filter_map(|key| rules.core().spell_by_key(key))
@@ -265,19 +315,22 @@ fn alignment(index: usize, byte: u8) -> Result<Option<u8>, ImportError> {
     }
 }
 
-/// A set of building slots as stored: bit `j` of byte `i` is slot `8i + j`.
-fn slots(bytes: [u8; 6]) -> SlotSet {
+/// A set of building slots as stored: bit `j` of byte `i` is slot `8i + j`, the bits from the
+/// format's slots up dropped (`TWN-QUIRK-7`: SoD's bits 41 to 47 build nothing).
+fn slots(format: &TownFormat, bytes: [u8; 6]) -> SlotSet {
     let mut bits = [0; 8];
     bits[..6].copy_from_slice(&bytes);
-    SlotSet::from_bits(u64::from_le_bytes(bits))
+    let below = (1 << format.building_slots) - 1;
+    SlotSet::from_bits(u64::from_le_bytes(bits) & below)
 }
 
 /// A town's custom garrison in slot order (design note §5.2): each stack with a count, a random
 /// stack's code (one of the 14 codes below the format's "none", from −2 down) the
-/// level `(−2 − code) / 2 + 1`, upgraded when the code is odd; a stack of count 0 is an empty slot
-/// (the original ignores its code).
+/// level `(−2 − code) / 2 + 1`, upgraded when the code is odd (the format's two codes a level,
+/// [`TownFormat::random_steps`]); a stack of count 0 is an empty slot (the original ignores its
+/// code).
 fn garrison(
-    version: Version,
+    (version, format): (Version, &TownFormat),
     rules: &GameRuleset,
     army: &Army,
 ) -> Result<Vec<GarrisonStack>, ImportError> {
@@ -292,10 +345,10 @@ fn garrison(
         .map(|(stack, slot)| {
             let creature = if random_stack(version, stack.creature) {
                 // From 0 for code −2 (`none` − 1) to 13 for code −15.
-                let step = none - 1 - stack.creature;
+                let code = none - 1 - stack.creature;
                 GarrisonCreature::Random {
-                    level: u8::try_from(step / 2 + 1).unwrap_or(u8::MAX),
-                    upgraded: step % 2 == 1,
+                    level: u8::try_from(code / format.random_steps + 1).unwrap_or(u8::MAX),
+                    upgraded: code % format.random_steps == 1,
                 }
             } else {
                 GarrisonCreature::Creature(creature(rules, stack.creature)?)
@@ -311,8 +364,9 @@ fn garrison(
 
 /// A town's event as the map gives it (the map's timed events' reading, GAM-CAL-004): the players
 /// of its colours that play, its flags, the file's first day + 1, its interval, its resources but
-/// the zeros, its buildings' slots and its creatures by level.
+/// the zeros, its buildings' slots ([`slots`]) and its creatures by level.
 fn town_event(
+    format: &TownFormat,
     rules: &GameRuleset,
     colours: &[Option<PlayerId>; 8],
     event: &TownEvent,
@@ -335,7 +389,7 @@ fn town_event(
             .filter(|&(_, amount)| amount != 0)
             .map(|(&key, amount)| Ok((resource(rules, key)?, amount)))
             .collect::<Result<_, ImportError>>()?,
-        buildings: slots(event.buildings),
+        buildings: slots(format, event.buildings),
         creatures: event.creatures,
     })
 }
@@ -426,8 +480,9 @@ pub(super) fn in_town(town: &ObjectSetup, pos: Pos) -> bool {
 /// prisoners' types are the setup's prisoners', E08 T141a).
 type Pool = (Vec<HeroTypeId>, Vec<(HeroTypeId, u8)>);
 
-/// The hero pool's inputs (design note §7; survey §4.2): the hero types the map allows (an
-/// RoE-format map's 128 bits and the 16 Conflux heroes besides; from AB on the 156 bits) and SoD's
+/// The hero pool's inputs (design note §7; survey §4.2): the hero types the map allows by its
+/// format's tables ([`TownFormat`]: an RoE-format map's 128 bits and the 16 Conflux heroes
+/// besides; from AB on the 156 bits) and SoD's
 /// disposed heroes' types with their colour masks, each in the map's order. A type the ruleset
 /// lacks (a hero of an expansion it does not enable) is left out: no draw can take it. Since E08
 /// T141a the prisoners (class 62) are the import's with their bodies, each type the setup's
@@ -437,10 +492,11 @@ type Pool = (Vec<HeroTypeId>, Vec<(HeroTypeId, u8)>);
 ///
 /// [`ImportError::UnknownCode`]: a disposed hero's type past the format's.
 pub(super) fn pool(map: &RawMap, rules: &GameRuleset) -> Result<Pool, ImportError> {
-    let roe = map.header.version == Version::RoE;
-    let allowed = (0..HERO_TYPE_CODES)
-        .filter(|&code| map.allowed_heroes.get(code) || roe && CONFLUX_HEROES.contains(&code))
-        .filter_map(|code| rules.core().hero_type_by_key(codes::HERO_TYPES[code]))
+    let format = format(map.header.version);
+    let allowed = (0..format.hero_codes)
+        .filter(|&code| map.allowed_heroes.get(code) || format.extra_heroes.contains(&code))
+        .filter_map(|code| codes::HERO_TYPES.get(code))
+        .filter_map(|key| rules.core().hero_type_by_key(key))
         .collect();
     let masks = map
         .disposed_heroes
@@ -460,4 +516,34 @@ pub(super) fn pool_type(rules: &GameRuleset, code: u8) -> Result<Option<HeroType
             code: u16::from(code),
         })?;
     Ok(rules.core().hero_type_by_key(key))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Version, format};
+
+    #[test]
+    fn the_editions_share_the_tables_but_roes_conflux_rule() {
+        // E09 T91c (design §169): a table an edition; RoE's names Conflux by its rule and its
+        // 16 heroes besides the bits, AB's and SoD's are one.
+        assert!(core::ptr::eq(format(Version::Ab), format(Version::Sod)));
+        let (roe, sod) = (format(Version::RoE), format(Version::Sod));
+        assert_eq!((roe.roe_conflux, sod.roe_conflux), (Some(0xFF), None));
+        assert_eq!(
+            (roe.extra_heroes.clone(), sod.extra_heroes.clone()),
+            (128..144, 0..0)
+        );
+        assert_eq!(sod.factions.get(8), Some(&"ab:conflux"));
+        assert_eq!(roe.conflux, sod.conflux);
+        assert_eq!(
+            (
+                roe.factions,
+                roe.hero_codes,
+                roe.spells,
+                roe.building_slots,
+                roe.random_steps
+            ),
+            (sod.factions, 156, 70, 41, 2)
+        );
+    }
 }

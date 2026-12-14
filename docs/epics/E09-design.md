@@ -6360,6 +6360,16 @@ bounded by an engine capacity (the Legion's `TOWN_GROWTH_LEVELS`, 8: weights one
 than `levels() − 1`: the synthetic pack's three weights over two lines would be refused and its
 hash moved, and a drawn level past a record's lines grows nothing (`garrison.rs`).
 
+**As built at T91c:** as designed, but the table holds only what the import interprets (the
+factions, Conflux's code and RoE's rule, the hero codes and RoE's extra heroes, the spells, the
+building slots, a random stack's codes a level); the six bytes of a set and the event's seven
+slots stay the reader's model's. `SlotSet`'s capacity is `h3_towns::MAX_BUILDING_SLOTS` (64);
+the bits past a format's slots are the import's to drop (`TWN-QUIRK-7`). **T91d cut by the user:**
+T91d1 the storage (the index from the part, capacity 32, the store and its hash, `GrowthInputs`,
+the consumers, CT-81, the bench; the interim bound `TWN-STUB-31` kept, so no rule's result moves)
+and T91d2 the rules over a line (growth, first creatures, hire, upgrade, events by line, week and
+month; the bound lifted; the 8-line and 3-step fixtures).
+
 ### 170. The env, the protocol and the replays
 
 - **The env:** no new entry and no encoding move in the increment (action encoding **v30**

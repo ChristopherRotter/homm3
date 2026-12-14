@@ -10706,3 +10706,36 @@ untouched), `bench-check` inside every gate (nothing on a hot path changed but a
 `original-data` (the harvester's packs equal the committed `[n, 0]` and `[n, 1]` ones). Outside the
 scope: clippy over the workspace (`-D warnings`), `h3-harvest`'s tests, the clients' `h3-map-view`
 tests and clippy.
+
+### T91c — the import's tables by edition (2026-12-14)
+
+The user took T91c and T91d1 in one session (T91d cut at the storage: T91d1 the index, the store
+and the bench, T91d2 the rules over a line). T91c alone in its pull request (`town/e09-t91c`,
+the town lane's paths only).
+
+**Built** (design §169, "The import and the writer by edition"; E18's CT-76 to CT-78, CT-80,
+CT-82): `h3_map::import::town::TownFormat`, one table a format chosen by `Version` (`format`):
+the factions by code (CT-76), Conflux's code (CT-77), RoE's Conflux rule over the first eight
+factions' bits (`roe_conflux`, decisions 14, 326), the hero codes and RoE's 16 extra Conflux
+heroes (CT-78), the town sets' 70 spell codes (CT-80), the 41 building slots (CT-82) and a random
+stack's two codes a level. `ROE` is `SOD` but the Conflux rule and the extra heroes; AB and SoD
+share `SOD`. `h3_towns::SlotSet` is an engine capacity of 64 slots (`MAX_BUILDING_SLOTS`, the
+`u64`; `BUILDING_SLOTS` removed): it no longer drops the bits past 41, the import does by the
+format's count (`slots`), so `TWN-QUIRK-7`'s fix sits in the import (the ledger's entry says so,
+the import's test named as its second regression test); a pack's `slot` is refused from 64 up
+(the reason "a slot is below 64 …"). The writer (CT-83) keeps SoD's types: its module doc says so.
+
+*Agent's calls (change freely):* the table holds what the import interprets, not the reader's
+shapes: a set's six bytes and the event's seven creature slots stay the model's (`model::TownEvent`,
+the parse's, per format), so no `event_slots` field (T91d2 reads the event's slots by line from the
+model's array); the random stacks' seven levels are a const assertion against the import's
+`RANDOM_STACK_CODES` (the adventure lane's), not a field.
+
+**Tests:** `import::town::tests::the_editions_share_the_tables_but_roes_conflux_rule` (the two
+rows); `h3-towns`: a slot set holds 0 to 63 (`a_slot_set_holds_the_slots_below_its_capacity`),
+a pack's slot 64 refused and 63 compiled, `TWN-QUIRK-7`'s test reads the drop as the record's
+(bits 41 to 43 name no building); every `h3-map` test unchanged (the import's bits 41 to 47 still
+dropped: `a_towns_buildings_garrison_name_and_events_are_the_maps`). **No version moved**: map
+import v39, town part v14 (a slot's bound is a compile check, not hashed), town state v6, game
+state v49; no golden moved.
+

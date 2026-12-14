@@ -994,3 +994,42 @@ fn the_boxes_before_a_start_not_read_under_them_add_their_resources() {
     );
     assert_eq!(l.kingdom.resources[0], wood + 5);
 }
+
+#[test]
+fn the_boxes_before_a_start_after_a_computer_s_turn_in_sight() {
+    // E24 M7 T6c4 (design-m7 §7.49): `ai-walk`'s Red's day after Blue's walk in sight, with a box
+    // before its start: at the computer's turn's end the box opens over its screen (no window
+    // kept), the start at its close.
+    let (mut start, mut actions, ms, _) = computers::computing("ai-walk");
+    let last = start.turns.len() - 1;
+    assert!(!matches!(start.turns[last].turn.status, Status::Turn(_)));
+    start.turns[last].before = Some(Before {
+        events: vec![(laid("Gold.", Style::Ok), [0, 0, 0, 0, 0, 0, 100])],
+        ..Before::default()
+    });
+    let gold = start.turns[last].turn.kingdom.resources[6];
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    let mut opened = None;
+    for t in 1..=ms {
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+        if opened.is_none() && matches!(l.boxed.as_ref().map(|b| &b.told), Some(Told::Before(_))) {
+            opened = Some(t);
+        }
+    }
+    let at = opened.expect("the box before the start");
+    assert!(l.starting.is_some() && l.drawn().computer);
+    assert_eq!(l.kingdom.resources[6], gold + 100);
+    for (t, action) in [
+        (ms + 10, Action::BoxKey(Key::Ok)),
+        (ms + 70, Action::BoxKeyUp(Key::Ok)),
+    ] {
+        actions.entry(t).or_default().push(action);
+    }
+    for t in ms + 1..=ms + 70 {
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+    }
+    assert!(at < ms && l.starting.is_none() && l.drawn().message.is_none());
+    assert_eq!(l.kingdom.resources[6], gold + 100);
+}

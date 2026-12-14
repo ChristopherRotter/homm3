@@ -1,0 +1,14 @@
+# E24 M7 T6c4 (design-m7 §7.49): the town events' boxes in play (`map/games/town-events.window.txt`
+# a single game's, `town-events-seat.window.txt` a hot seat's): Red's Castle with Red's hero on its
+# entrance (its visitor), Blue's hero far off; a timed event and the town's event of Red's on day 2:
+# a gain and two losses (the wood's past what Red holds), six buildings (the Stables and two
+# dwellings among them, one upgraded), creatures of three levels (level 3's lost: no dwelling).
+size = 36
+terrain = "grass"
+explored = "start"
+view = [0, 0, 0]
+heroes = [{ at = [6, 3], class = 2 }, { at = [32, 32], owner = 1 }]
+towns = [{ at = [8, 3], faction = 0, owner = 0, buildings = "fort", name = "Brightmoor", bits = [3], events = [
+    { message = "The town's event.", resources = [-30, 0, -5, 0, 0, 0, 1000], players = [0], day = 2, bits = [6, 7, 8, 20, 22, 32], creatures = [5, 0, 3, 2, 0, 0, 0] },
+] }]
+events = [{ message = "The map's timed event.", resources = [0, 0, 0, 0, 0, 0, 500], players = [0], day = 2 }]

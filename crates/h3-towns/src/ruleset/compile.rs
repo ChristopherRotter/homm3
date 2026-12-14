@@ -17,7 +17,7 @@ use h3_content::{
 use h3_contracts::{MAX_TOWN_BONUSES, Moat};
 
 use super::{
-    BUILDING_SLOTS, Building, BuildingDef, BuildingRoles, CreatureLine, GarrisonRow,
+    Building, BuildingDef, BuildingRoles, CreatureLine, GarrisonRow, MAX_BUILDING_SLOTS,
     MAX_CREATURE_LEVELS, MAX_MERCHANTS_STOCK, MAX_NECROMANCY_BASIS_POINTS, MAX_OWNER_BONUS,
     MAX_PUZZLE_PIECES, MAX_PUZZLE_TILES, MAX_STEPS, MAX_TOWN_NAMES, Puzzle, PuzzleParams,
     TownCompileError, TownDef, TownPack, TownParams, TownParamsDef, TownRecord,
@@ -817,9 +817,9 @@ fn check_building(
     }
     if def
         .slot
-        .is_some_and(|slot| slot >= BUILDING_SLOTS || !slots.insert(slot))
+        .is_some_and(|slot| slot >= MAX_BUILDING_SLOTS || !slots.insert(slot))
     {
-        return bad("a slot is below 41 and the faction's only one");
+        return bad("a slot is below 64 and the faction's only one");
     }
     if def.original_id.is_some_and(|id| !original_ids.insert(id)) {
         return bad("an original id is the faction's only one");

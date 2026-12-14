@@ -17,14 +17,16 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   **T91a and T91b built** (E18's tree, §169, "As built at T91a and T91b"): T91a CT-1
   (`TOWN_GROWTH_LEVELS` 8, `shared/` #1651), T91b the part's tree (`CreatureLine`,
   `Dwelling`/`Horde { line, step }`, `[line, step]` in the packs; the hash byte-equal; the interim
-  bound `TWN-STUB-31`). **Next T91c** (the import's tables) **or T91d** (the counts by line and step:
-  lifts `TWN-STUB-31`, CT-81 by the capacity), then T91e, T91f, T92 (the audit closing E09). Each build `cross-lane` with
+  bound `TWN-STUB-31`). **T91c built** (the import's `TownFormat` by edition; `SlotSet` 64 slots).
+  **T91d cut by the user:** T91d1 the storage (the index from the part, capacity 32, the store and
+  its hash, `GrowthInputs`, CT-81, the bench; the interim bound kept; **in progress on
+  `town/e09-t91d`, stacked on T91c's branch**), then T91d2 the rules over a line (lifts
+  `TWN-STUB-31`), then T91e, T91f, T92 (the audit closing E09). Each build `cross-lane` with
   the user's consent at its start; a couple of small tasks or one bigger one a session (the user,
   T86). Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`, `-18`, `-23` (a pack's
   type-6 specialty), `-25` (the taverns' rumours), `-26` (the puzzle's pictures).
-- **Open pull requests:** #1651 (`shared/e09-t91a`, `cross-lane`: adventure, battle) merges
-  first; then #1653 (`town/e09-t91b`, `cross-lane`: battle, ai, adventure, map-client; from
-  `master` 1a3b0f1): once #1651 merges, merge `master` into it. Watch both to their merge.
+- **Open pull requests:** T91c's (`town/e09-t91c`, not `cross-lane`; from `master` c1fed26).
+  Watch it to its merge.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
@@ -36,8 +38,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   import **v39** (E12 T19), adventure part **v33**, adventure state hash **v35**), the env's action encoding
   (**v30**, T82b), the protocol's (**v139**, T90a) and the replay format (**v40**, T90b) are bumped
   `cross-lane`. Shared: core ruleset hash **v55** (T76), pack format **v55** (E12 T4c), the quirk
-  registry's 90 positions (`TWN-QUIRK-29`'s flag at 83, `TWN-QUIRK-36`'s at 86, `TWN-QUIRK-40`'s at 88,
-  `TWN-QUIRK-42`'s at 89; `faithful`'s core hash 0x068bfd0b307f4466).
+  registry's 92 positions (`TWN-QUIRK-29`'s flag at 83, `TWN-QUIRK-36`'s at 86, `TWN-QUIRK-40`'s at 88,
+  `TWN-QUIRK-42`'s at 89; the adventure lane's 90, 91 since E12 T23; `faithful`'s core hash
+  0xd0974f1504391ae2).
 - **Ids** (next): questions `TWN-Q53`; decisions 332; quirks: next new `-43` (`-38`, `-39` entered at
   T89b1, `-38`'s market half at T89b2; `-37` at T88, `-41` at T87, `-40` and `-42` at T89a; `-34` unused); stubs `TWN-STUB-32` (`-28` to `-30` assigned to
   the tree, `-31` the interim bound T91d lifts); experiment batch `TWN-10` (TWN-9 numbered, not run); disputes `TD-50`; quirk candidates
@@ -52,6 +55,12 @@ In `TRAPS.md`.
 
 ## Recent sessions
 
+### 2026-12-14 (evening) — T91c and T91d1
+
+Baseline: CI on `master` c1fed26 (#1654's merge; the setup's full run stopped). 57 files staged
+from the PC. The user: T91c and T91d1 (T91d cut at the storage), `cross-lane` consent for T91d1
+(adventure, ai). T91c: `town/e09-t91c`, its pull request. Checks: the log's T91c entry.
+
 ### 2026-12-14 — T91a and T91b: CT-1 and the part's tree
 
 Baseline: `master` 1a3b0f1 (#1649's merge; the setup's `verify-once` found it verified). 57 files
@@ -65,10 +74,3 @@ Baseline: CI on `master` b191f14 (merged in first; the setup's full verify stopp
 staged from the PC. The user: T90b on the same branch (T90's cut and consent stand), `cross-lane`
 for ai too (asked at the end: the rollout's skip, the hiring test's pin). `town/e09-t90`, its one
 pull request opened. Checks: the log's T90b entry.
-
-### 2026-12-11 — T90a: the town screen's facts asked
-
-Baseline: `master` c4da3de (T89b2's merge; the setup's `verify-once` found it verified). 57 files
-staged from the PC. The user: T90 cut in two on one branch, no pull request between; `cross-lane`
-consent (server, adventure; the offered `shared/` security line already stood). `town/e09-t90`
-pushed. Checks: the log's T90a entry.
