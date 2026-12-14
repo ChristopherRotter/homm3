@@ -1874,3 +1874,45 @@ the engine's fix (MCL-Q218 (a)) with `cast-portal-in-town` recorded on T5d2b1's 
   landing).
 - **Shared:** Dimension Door (`adventure_spell_cast` 0x41D090) calls it with the same (0, 1, 0)
   (T5e); the monoliths, the Subterranean Gates and the whirlpools later.
+- **Recorded** (twice under Wine, the timelines and the `[[cast]]` tables the same, every frame of
+  both runs exact against the viewer): `cast-portal-lands` (`seq-cast-portal`'s Luna, Red's only
+  town (30, 20) with a Fort alone, its entrance (28, 20) at dx² + dy² 425, the rows from 23 down
+  unexplored from column 20; the book's close at 300, the pointer parked at (700, 300); 36 lines,
+  14 screens). In the click's millisecond the view's corner (19, 12), the hero on the entrance
+  (its facing kept), still lifted, the book's last cursor kept (the default one's frame 1), the
+  screen as at any cast's close (`cast-boat`'s box at 300: step 2's selection shows nothing new);
+  then the view's rectangle alone changing at 333 to 531 (seven steps; the palettes cycling on at
+  400; the minimap, the lists and the status window as before); at 564 (264 ms after the click,
+  as T5d2a's in-town run) the end at once: the minimap at the new corner, the points 1760 to 1460,
+  the cost spent (30 to 14, `spent` 564) in the status window and the slot's movement bar (its
+  mana bar as before, MCL-Q14), the adventure cursor, two objects' steps (the redraw due since the
+  book opened, as Summon Boat's), the status bar still empty (the item under the mouse the one
+  looked at last). The reveal: 21 tiles of rows 23 to 25 about the entrance (radius 5's disc).
+  Not recorded: `cast-portal-below` (the other level): the harness puts no hero or town below (the
+  lane's traps, "A situation's underground"), so its live part would lack the destination.
+- **The evidence for MCL-Q219** (one run, not kept: `seq-cast-portal-guild`, `seq-cast-portal-lands`
+  with the town's Mage Guild level 1, `bits = [3, 11]`; the book's screens kept by a scratch
+  driver answering `Mem.spell_book` false, `Mem.book_spells` and the hero's learned spells logged):
+  after the landing (C at 1500) the book's adventure bookmark listed Town Portal alone and the
+  combat bookmark nothing (the hero's spells [9]); after the book's close (Escape) Space opened
+  the town screen (Luna its visitor) and the hero's spells were [0, 9, 15, 27, 35, 41] (the guild's
+  five); after its close (Return) the book listed Summon Boat and Town Portal, then Magic Arrow,
+  Bless, Dispel and Shield. **Confirmed:** the traveller learns nothing at the landing, only at
+  its next visit; the engine teaches it at the arrival (T5d2b2's fix).
+- **Built** (E24 M6 T5d2b1, *provisional*, the agent's choices): the harness's `[[cast]]` table's
+  `to` (the selected hero's tile when it is written, −1s without one) and `revealed` (the tiles the
+  current player explored since the book opened, `newly_explored` over `Mem.explored_rows`: the
+  landing writes the tile and reveals in the click's millisecond, its dissolve under way as the
+  state is read); `live::Cast::to` and `revealed` (none in an earlier table); the tables'
+  `[map.cast]` `relocate` (8, 8, 592, 544) and `town_portal` (`telptout.wav`). The timeline's
+  `Loop::cast` gives Town Portal without a box to `Loop::relocate` (the click's millisecond:
+  `lift` centred and a draw, the sound, `path_cancel`'s clear and draw, that screen kept as the
+  dissolve's `before`, the hero's tile `to`, `centre`, `explore` of `revealed`, the facts' reach
+  dropped (`walked`), the lists, the window, the minimap and the view drawn, a `Dissolving` over
+  the view's rectangle at the cast's step, `Then::Relocated`; a level changed: `before` at the new
+  level for the button, `Dissolve::from` the old view, not recorded) and `Loop::relocated` at its
+  end (the cost's millisecond, else `Unplayable::Cast`: `Sound::select` at the new middle, the
+  minimap, the objects' step, the adventure cursor and `moved` with the column forgotten, the
+  points memory holds (`spend`: the recording's), `spend_mana`, `choose` with force, the actions
+  given meanwhile). No `to` or a boat moved: `Unplayable::Spell`. Play unchanged
+  (`MCL-STUB-107`, T5f).

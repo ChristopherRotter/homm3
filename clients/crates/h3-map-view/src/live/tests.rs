@@ -667,6 +667,18 @@ fn a_live_parts_casts_read() {
         mana = 30
         boats = []
         told = 336
+        to = [-1, -1, -1]
+        revealed = []
+
+        [[cast]]
+        at = 300
+        spell = 9
+        spent = 564
+        mana = 14
+        boats = []
+        told = -1
+        to = [28, 20, 0]
+        revealed = [[25, 23, 0], [26, 23, 1]]
     "#
     .parse()
     .unwrap();
@@ -695,6 +707,8 @@ fn a_live_parts_casts_read() {
                     },
                 ],
                 told: None,
+                to: None,
+                revealed: Vec::new(),
             },
             Cast {
                 at: 900,
@@ -703,6 +717,8 @@ fn a_live_parts_casts_read() {
                 mana: 0,
                 boats: Vec::new(),
                 told: None,
+                to: None,
+                revealed: Vec::new(),
             },
             // E24 M6 T5d1: the box's GENRLTXT record.
             Cast {
@@ -712,6 +728,19 @@ fn a_live_parts_casts_read() {
                 mana: 30,
                 boats: Vec::new(),
                 told: Some(336),
+                to: None,
+                revealed: Vec::new(),
+            },
+            // E24 M6 T5d2b1: Town Portal's landing, the hero's tile and the reveal.
+            Cast {
+                at: 300,
+                spell: 9,
+                spent: Some(564),
+                mana: 14,
+                boats: Vec::new(),
+                told: None,
+                to: Some(pos(28, 20)),
+                revealed: vec![pos(25, 23), Pos { x: 26, y: 23, z: 1 }],
             },
         ]
     );
@@ -737,6 +766,10 @@ fn a_live_parts_casts_read() {
         ("mana = 3", "mana = 3\ntold = -2"),
         ("mana = 3", "mana = 3\ntold = 70000"),
         ("mana = 3", "mana = 3\ntold = \"336\""),
+        ("mana = 3", "mana = 3\nto = [28, 20]"),
+        ("mana = 3", "mana = 3\nto = [28, -2, 0]"),
+        ("mana = 3", "mana = 3\nrevealed = 1"),
+        ("mana = 3", "mana = 3\nrevealed = [[25, 23, 256]]"),
     ] {
         let text = good.replace(from, to);
         let bad: toml::Value = text.parse::<toml::Table>().unwrap().into();

@@ -1,0 +1,14 @@
+# Town Portal's landing below Advanced (E24 M6 T5d2b1; clients/map/sequences.toml
+# `cast-portal-lands`; design-m6 §6.25): `seq-cast-portal`'s hero (Luna, mastery None on grass, 30
+# spell points, Town Portal alone), Red's only town far off (its entrance (28, 20): dx² + dy² 425
+# from the hero; a Fort alone, no Mage Guild), the rows below it unexplored: the cast lands there,
+# the view's corner (19, 12) dissolved in, the reveal around the entrance shown.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [9, 12], class = 17, spells = [9] },
+    { at = [32, 32], owner = 1 },
+]
+towns = [{ at = [30, 20], faction = 0, owner = 0, buildings = "fort", bits = [3] }]
+view = [0, 4, 0]
+hidden = [[20, 23, 35, 35]]
