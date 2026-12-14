@@ -20,15 +20,17 @@ use crate::guild::SpellSet;
 use crate::name::TownName;
 use crate::record::{Town, TownEvent, TownStatic};
 use crate::ruleset::{
-    BUILDING_SLOTS, Building, Dwelling, MAX_CREATURE_LEVELS, TownParams, TownRecord, TownRuleset,
+    Building, Dwelling, MAX_BUILDING_SLOTS, MAX_CREATURE_LEVELS, TownParams, TownRecord,
+    TownRuleset,
 };
 
 #[cfg(test)]
 mod tests;
 
-/// A set of the map editor's building slots, a bit per slot below [`BUILDING_SLOTS`] (the h3m's
-/// 41 bits of a town's built or forbidden buildings; E09 survey §5.3). A slot names a building
-/// only through a faction's record: the building whose [`Building::slot`] it is
+/// A set of the map editor's building slots, a bit per slot below [`MAX_BUILDING_SLOTS`] (an
+/// engine capacity since E09 T91c, design §169; a map format's own count of slots is its import's,
+/// SoD's h3m 41 bits of a town's built or forbidden buildings, E09 survey §5.3). A slot names a
+/// building only through a faction's record: the building whose [`Building::slot`] it is
 /// ([`SlotSet::buildings`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Hash)]
 pub struct SlotSet(u64);
@@ -37,13 +39,9 @@ impl SlotSet {
     /// No slot.
     pub const EMPTY: Self = Self(0);
 
-    /// Every bit set below [`BUILDING_SLOTS`].
-    const MASK: u64 = (1 << BUILDING_SLOTS) - 1;
-
-    /// The set of the slots whose bits `bits` sets, bit `i` for slot `i` (the h3m's order); the
-    /// bits from [`BUILDING_SLOTS`] up are dropped.
+    /// The set of the slots whose bits `bits` sets, bit `i` for slot `i` (the h3m's order).
     pub const fn from_bits(bits: u64) -> Self {
-        Self(bits & Self::MASK)
+        Self(bits)
     }
 
     /// The set's bits, bit `i` for slot `i`.
@@ -51,16 +49,16 @@ impl SlotSet {
         self.0
     }
 
-    /// Whether the set holds `slot` (never a slot from [`BUILDING_SLOTS`] up).
+    /// Whether the set holds `slot` (never a slot from [`MAX_BUILDING_SLOTS`] up).
     pub const fn contains(self, slot: u8) -> bool {
-        slot < BUILDING_SLOTS && self.0 & (1 << slot) != 0
+        slot < MAX_BUILDING_SLOTS && self.0 & (1 << slot) != 0
     }
 
-    /// The set with `slot` added; a slot from [`BUILDING_SLOTS`] up is no slot, the set is
+    /// The set with `slot` added; a slot from [`MAX_BUILDING_SLOTS`] up is no slot, the set is
     /// unchanged.
     #[must_use]
     pub const fn with(self, slot: u8) -> Self {
-        if slot < BUILDING_SLOTS {
+        if slot < MAX_BUILDING_SLOTS {
             Self(self.0 | (1 << slot))
         } else {
             self

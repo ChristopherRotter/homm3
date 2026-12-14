@@ -11,6 +11,10 @@
 //! too, as the reader reads them: AB on the identifier, the required spells and the main town's
 //! generate-hero and type bytes, SoD's alignment byte; RoE holds no Conflux, required spells or
 //! alignment and always generates a main town's hero, AB no alignment.
+//!
+//! The writer keeps SoD's format types (nine factions, an event's seven creature slots, 41
+//! building bits; E18's counts audit CT-83, E09 design §169): the import reads by edition through
+//! its `TownFormat` tables (E09 T91c), and a later edition's writer comes with its row.
 
 use super::{
     ARMY_SLOTS, Codes, FACTION_COUNT, Format, MAP_BUILDINGS, Map, MapObject, ObjectTemplate, Out,
