@@ -23,7 +23,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   T86). Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`, `-18`, `-23` (a pack's
   type-6 specialty), `-25` (the taverns' rumours), `-26` (the puzzle's pictures).
 - **Open pull requests:** #1651 (`shared/e09-t91a`, `cross-lane`: adventure, battle) merges
-  first; then `town/e09-t91b`'s (`cross-lane`: battle, ai, adventure, map-client; branched from
+  first; then #1653 (`town/e09-t91b`, `cross-lane`: battle, ai, adventure, map-client; from
   `master` 1a3b0f1): once #1651 merges, merge `master` into it. Watch both to their merge.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
