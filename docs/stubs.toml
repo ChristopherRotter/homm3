@@ -174,7 +174,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-8"
 # where  = "clients/crates/h3-map-client/src/paint.rs::Painter::play_seat"
-# reason = "A timed event's box at a hot seat's human's start is not shown in play (E24 M5 T5 part three, design section 5.31, MCL-Q71): a recording's comes from the map's timed events (paint::Painter::timed_events), but play reads no map text and the record's TimedEventFired events are not read by the view yet (their resources come with the turn's kingdom). Lifted when engine::played reads them and their text has a source in play"
+# reason = "The game's first day's boxes of the map's timed events and the town events are not shown in play (E24 M5 T5 part three, design section 5.31, MCL-Q71; narrowed by E24 M7 T6c4, design-m7 section 7.49: a later day's start's boxes are play's from the record's events, `engine::Played::fired`, over a hot seat's cover or before a single game's start's redraw). The game's start tells each town event's TownEventFired alone (h3_protocol's opening: its text, no change of the treasury, no TownBuilt, no view of its creatures) and no timed event (the snapshot's events_today names them, with no text), so play's view of the first day has nothing to lay a box out from: a hot seat's opening cover shows none, a single game's first day none (the recordings draw a hot seat's from the map, design-m7 section 7.47; a single game's first day is not recorded). MCL-Q311 (a), the user 2026-12-14: the engine lanes asked to tell them whole (the server's and the town lane's inboxes). Lifted when they are told and play lays them out after the start's redraw (timeline's Told::Started)"
 # epic   = "E24"
 
 # MCL-STUB-14, a comment for the same reason; its marker `// stub: MCL-STUB-14` is in the code.
