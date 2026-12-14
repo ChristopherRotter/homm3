@@ -8,6 +8,14 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-14 (the adventure lane, E12 T25's session; **for you to look at, a flaky test**): CI's
+  full verify on `master` 9933b18 (run 49393995222, job `gates`) failed once on
+  `h3-server`'s `tests::host_map_kept::a_custom_maps_replay_keeps_it_beside_and_its_stored_file_goes_with_the_last_journal`
+  (`host_map_kept.rs:130`: the stored map `4f2981b84e5b213d.h3m` still listed after the game's last
+  journal closed); the same code's test step passed in a sandbox. It reads as a race between the
+  game's end and the check (a file removed after the journal's close); nothing of E12 T24b's touched
+  the server.
+
 - 2026-12-14 (`map-client-sub2`, E24 M7 T6c4, `map-client/e24-m7-t6c4`; MCL-Q311 (a), the user;
   **for you to build, with the town lane**): play now lays a turn start's boxes out from the
   record's events (`h3_map_view::town::fired`, design-m7 §7.49), but the game's start tells the

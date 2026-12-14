@@ -21,6 +21,10 @@ use crate::ruleset::{AdventureRuleset, ObjectKind, ObjectTypeId};
 use crate::setup::Pos;
 use crate::town::TownReveal;
 
+/// A disk a Cover of Darkness hides ([`AdventureState::hide_around`]): the player whose team keeps
+/// it (none for a neutral town's), its centre, its radius.
+pub(crate) type Disk = (Option<PlayerId>, Pos, u8);
+
 impl AdventureState {
     /// The entrances of the Eyes of the Magi still on the map (ADV-INF-002; E12's increment 3
     /// design note §38): the static map's objects of the kind [`ObjectKind::EyeOfTheMagi`], in
@@ -110,7 +114,7 @@ impl AdventureState {
         &mut self,
         (core, part): (&Ruleset, &AdventureRuleset),
         heroes: &[Arc<HeroDetails>],
-        (disks, towns): (&[(Option<PlayerId>, Pos, u8)], &[TownReveal]),
+        (disks, towns): (&[Disk], &[TownReveal]),
         sink: &mut S,
     ) {
         let teams: Vec<Option<usize>> = (0..self.players())

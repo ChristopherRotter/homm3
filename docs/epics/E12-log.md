@@ -1329,5 +1329,12 @@ reveal, blue untouched). `ruleset/tests/information.rs`' kinds test: the Cover's
 
 **Docs:** ADV-INF-003 in the catalog (`implemented`), TWN-COV-001's note; the town lane's inbox
 (its files) and the map-client lane's (ADVEVENT 31, `TilesHidden` inside a move); T26 and T27
-queued, T27 with T25's hazard (the plans' oracles and a move that hides). **Verify:** pending.
+queued, T27 with T25's hazard (the plans' oracles and a move that hides). **Verify:** scoped, with
+original data: every step passes but `check-lane` (`--cross-lane` passes) and coverage (`master`'s 4
+regions, `setup.rs` 968); clippy's `type_complexity` on `hide_around`'s disks met by the alias
+`Disk`; `bench-check` within its gate (the workloads read, `random-play-banks-36`, `-bonuses-36`,
+`-duel-36`, within ±0.2 %);
+`cargo check --workspace --all-targets` clean (the outcome's new field). The setup's baseline:
+its test step passed, stopped in coverage (`master`'s CI on 9933b18 red only from `h3-server`'s
+flaky `host_map_kept`, the server lane told).
 
