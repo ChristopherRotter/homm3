@@ -20,6 +20,7 @@
 
 mod danger;
 mod field;
+pub(super) mod gates;
 mod reach;
 
 #[cfg(test)]
@@ -30,11 +31,12 @@ use alloc::vec::Vec;
 use h3_adventure::{
     ComputerSearch, HeroOnMap, ObjectKind, Pos, SearchJumps, SearchMode, SearchNode,
 };
-use h3_contracts::{HeroId, PlayerId};
+use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_kernel::Rng;
 
 pub(super) use danger::{Danger, danger_map};
 use field::{Unnoised, noised};
+pub(super) use gates::{Gates, Threat};
 pub(super) use reach::{class_number, raise_at, spell_of, summons};
 
 use super::artifacts::Valued;
@@ -158,11 +160,14 @@ pub(super) struct Planner<'a> {
     /// The candidates' cost 10 000 ([`FIXED_COST`]; `ai_hero_candidates` 0x42EDD0's third
     /// argument, set by a hire's prospects, CPU-TWN-014), else each node's second cost.
     pub(super) fixed_cost: bool,
+    /// The towns whose day's mark the policy keeps (CPU-TWN-011): the gates' buy test reads them
+    /// ([`Gates::of`]).
+    pub(super) kept: &'a [TownId],
 }
 
 impl<'a> Planner<'a> {
     /// The planner of `hero` (its values' reads `valued`) with the record, the danger map and the
-    /// turn's flag; the search loop's mode, no boat marks, no overlay.
+    /// turn's flag; the search loop's mode, no boat marks, no overlay, no kept marks.
     pub(super) fn new(
         (state, rules): (&'a GameState, &'a GameRuleset),
         valued: &'a Valued<'a>,
@@ -182,6 +187,7 @@ impl<'a> Planner<'a> {
             marks: &[],
             spent: &[],
             fixed_cost: false,
+            kept: &[],
         }
     }
 

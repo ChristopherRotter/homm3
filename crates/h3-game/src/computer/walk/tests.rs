@@ -5,7 +5,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_adventure::search::marks::{
-    BOAT, DOOR, FLY, FROM_PLACE, PLACE, REACHED, STOP, VISIT_HERE, WATER_WALK,
+    BOAT, CASTLE_GATE, DOOR, FLY, FROM_PLACE, PLACE, REACHED, STOP, VISIT_HERE, WATER_WALK,
 };
 use h3_adventure::{AdventureCommand, ObjectSetup, Pos, RoadId, SearchMode, TileMask};
 use h3_content::{ResourceId, TerrainId};
@@ -2327,4 +2327,111 @@ fn a_first_obelisk_visit_refreshes_the_grail_target() {
         visited: 1,
     };
     assert_eq!(visited(same, &mut plans), same);
+}
+
+/// The gate fixture (`plan::gates::tests`: red's T0 on (1, 1), its hero on T0's entrance, T1 on
+/// (3, 0) walled off) with T0's gate built or not and T1's, T1 owned by `owner`, red's `gold`, the
+/// gate costing 1 000 gold, the original computer's slips on when `slips`.
+fn gates(
+    (t0, t1): (bool, bool),
+    owner: PlayerId,
+    gold: u32,
+    slips: bool,
+) -> (GameRuleset, GameState) {
+    use crate::computer::plan::gates::tests::{gate_game_with, gate_rules, walled};
+    let rules = gate_rules(1000, slips);
+    let state = gate_game_with(&rules, (t0, t1), (owner, gold), walled);
+    (rules, state)
+}
+
+/// The walk to T1's entrance through T0's gate.
+fn jump() -> Walk {
+    use crate::computer::plan::gates::tests::T1_ENTRANCE;
+    walk(vec![node(T1_ENTRANCE, STEP | CASTLE_GATE, 0)])
+}
+
+/// The game's command `command` as the walk gives it.
+fn town(command: h3_towns::TownCommand) -> Resumed {
+    Resumed::Command(GameCommand::Town(command))
+}
+
+// covers: CPU-WLK-013
+#[test]
+fn a_gate_node_jumps_to_its_town_for_the_computer_s_100_points_and_ends_the_walk() {
+    use crate::computer::plan::gates::tests::{RED as OWNER, T0, T1, T1_ENTRANCE};
+    let gate = h3_towns::TownCommand::CastleGate {
+        town: T0,
+        target: T1,
+    };
+    for (slips, taken) in [(true, 100), (false, 0)] {
+        let (rules, mut state) = gates((true, true), OWNER, 0, slips);
+        let points = state.adventure().hero(HERO).unwrap().movement;
+        let (mut turn, mut plans) = (turn(), Plans::default());
+        let jumped = call((&state, &rules), (&mut turn, &mut plans), jump());
+        assert_eq!(jumped, town(gate));
+        assert_eq!(kept(&turn).phase, Phase::Over);
+        let end = after((&mut state, &rules), (&mut turn, &mut plans), jumped);
+        let hero = state.adventure().hero(HERO).unwrap();
+        // Under AI-QUIRK-1 the original computer's 100 points (TWN-CGT-002); without it the
+        // human's free jump, as the plan prices it (survey §5.5 #58's fixed side).
+        assert_eq!((hero.pos, hero.movement), (T1_ENTRANCE, points - taken));
+        assert_eq!((end, turn.spent), (Resumed::Over(HERO), vec![]));
+    }
+}
+
+// covers: CPU-WLK-013
+#[test]
+fn a_gate_node_buys_the_missing_gates_one_a_call_the_hero_s_town_s_first() {
+    use crate::computer::plan::gates::tests::{RED as OWNER, T0, T1, T1_ENTRANCE};
+    let (rules, mut state) = gates((false, false), OWNER, 2000, true);
+    let building = rules
+        .towns()
+        .town(state.towns().get(T0).unwrap().faction())
+        .and_then(|record| record.buildings.iter().position(|b| b.roles.castle_gate))
+        .and_then(h3_towns::BuildingId::from_index)
+        .unwrap();
+    let (mut turn, mut plans) = (turn(), Plans::default());
+    let first = call((&state, &rules), (&mut turn, &mut plans), jump());
+    assert_eq!(
+        first,
+        town(h3_towns::TownCommand::Build { town: T0, building })
+    );
+    assert_eq!(kept(&turn).phase, Phase::Node);
+    let second = after((&mut state, &rules), (&mut turn, &mut plans), first);
+    assert_eq!(
+        second,
+        town(h3_towns::TownCommand::Build { town: T1, building })
+    );
+    let jumped = after((&mut state, &rules), (&mut turn, &mut plans), second);
+    let gate = h3_towns::TownCommand::CastleGate {
+        town: T0,
+        target: T1,
+    };
+    assert_eq!(jumped, town(gate));
+    let end = after((&mut state, &rules), (&mut turn, &mut plans), jumped);
+    assert_eq!(end, Resumed::Over(HERO));
+    assert_eq!(state.adventure().hero(HERO).unwrap().pos, T1_ENTRANCE);
+    assert_eq!(state.treasury(OWNER).unwrap()[0], 0);
+}
+
+// covers: CPU-WLK-013
+#[test]
+fn a_gate_the_engine_refuses_ends_the_walk_with_no_points_the_hero_not_moved() {
+    use crate::computer::plan::gates::tests::{BLUE, RED as OWNER, T0_ENTRANCE};
+    let refused = |(rules, state): (GameRuleset, GameState), walk: Walk| {
+        let (mut turn, mut plans) = (turn(), Plans::default());
+        let end = call((&state, &rules), (&mut turn, &mut plans), walk);
+        let at = state.adventure().hero(HERO).unwrap().pos;
+        assert_eq!(
+            (end, turn.spent, at),
+            (Resumed::Over(HERO), vec![(HERO, ZEROED)], T0_ENTRANCE)
+        );
+    };
+    // T1's gate missing and its purchase not paid (the treasury changed since the plan).
+    refused(gates((true, false), OWNER, 999, true), jump());
+    // T1 another player's: the engine's jump goes to the actor's own towns only.
+    refused(gates((true, true), BLUE, 0, true), jump());
+    // A node off any town's entrance: no jump.
+    let off = walk(vec![node(p(0, 0), STEP | CASTLE_GATE, 0)]);
+    refused(gates((true, true), OWNER, 0, true), off);
 }
