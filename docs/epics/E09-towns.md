@@ -152,8 +152,12 @@ Part K (`E09-design.md` §161 to §176) were drafted; detail in Part K, the surv
   `week_of` a line, the compile, `[line, step]` in the packs, `h3-harvest`'s writer), the part's
   hash byte-equal, the interim bound `TWN-STUB-31`; CT-81 left to T91d (*agent's call*); no version
   moved; `E09-log.md`.
-- **T91c–f** E18's town tree: the import's tables (T91c), the counts by line and step (T91d), the
-  view and the wire (T91e), the appends and the proof (T91f).
+- **T91c** done (2026-12-14; the user took T91c and T91d1 in one session): the import's
+  `TownFormat` by edition (CT-76 to -78, -80, -82; CT-83 noted), `SlotSet` a 64-slot capacity
+  (`MAX_BUILDING_SLOTS`); no version moved; `E09-log.md`.
+- **T91d–f** E18's town tree: the counts by line and step (T91d, cut by the user into T91d1 the
+  storage and the bench, T91d2 the rules over a line), the view and the wire (T91e), the appends
+  and the proof (T91f).
 - **T92** the audit that closes increment 9 and E09.
 
 ## Risks

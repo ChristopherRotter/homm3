@@ -2144,11 +2144,16 @@ fn a_building_is_checked() {
         reason("horde_up", |b| b.key = "lookout".into()),
         building_error("lookout", "a key is the faction's only one")
     );
-    let slot = "a slot is below 41 and the faction's only one";
+    // A slot is below the engine's capacity, 64 (E09 T91c): a map format's own count is its
+    // import's, so slot 63 compiles.
+    let slot = "a slot is below 64 and the faction's only one";
     assert_eq!(
-        reason("fort", |b| b.slot = Some(41)),
+        reason("fort", |b| b.slot = Some(64)),
         building_error("fort", slot)
     );
+    let mut packs = packs();
+    keep_building(&mut packs, "fort").slot = Some(63);
+    assert!(TownRuleset::compile(&core(), &packs).is_ok());
     assert_eq!(
         reason("fort", |b| b.slot = Some(1)),
         building_error("fort", slot)

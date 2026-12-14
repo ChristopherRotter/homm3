@@ -720,11 +720,12 @@ mod tests {
         // covers: TWN-EVT-003
         // The original's loop reads 44 bits through a table of 41 a faction, so its bits 41 to
         // 43 name the next faction's buildings (past the table for the Conflux); the engine maps
-        // the 41 slots only.
+        // a slot through the town's own record only, and the import drops the bits past the
+        // format's 41 (E09 T91c, `h3_map`'s `TownFormat`; its test `a_towns_buildings_…`).
         let part = part();
         let record = part.town(KEEP).unwrap();
         let slots = SlotSet::from_bits(0b111 << 41 | 1 << 5);
-        assert_eq!(slots.bits(), 1 << 5);
+        assert!(SlotSet::from_bits(0b111 << 41).buildings(record).is_empty());
         let event = TownEvent {
             buildings: slots.buildings(record),
             ..TownEvent::default()

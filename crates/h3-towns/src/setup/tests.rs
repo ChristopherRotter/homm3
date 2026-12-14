@@ -49,13 +49,17 @@ fn stack(slot: u8, raw: u16, count: u32) -> ArmyStack {
 }
 
 #[test]
-fn a_slot_set_holds_the_slots_below_41() {
-    let set = SlotSet::EMPTY.with(0).with(40).with(41).with(255);
-    assert_eq!(set.bits(), 1 | 1 << 40);
-    assert!(set.contains(0) && set.contains(40) && !set.contains(1));
-    assert!(!set.contains(41) && !set.contains(255));
-    assert_eq!(SlotSet::from_bits(u64::MAX).bits(), (1 << 41) - 1);
-    assert_eq!(SlotSet::from_bits(1 << 41 | 1 << 3), SlotSet::EMPTY.with(3));
+fn a_slot_set_holds_the_slots_below_its_capacity() {
+    // E09 T91c: 64 slots, an engine capacity; a map format's count is its import's.
+    let set = SlotSet::EMPTY.with(0).with(40).with(63).with(64).with(255);
+    assert_eq!(set.bits(), 1 | 1 << 40 | 1 << 63);
+    assert!(set.contains(0) && set.contains(40) && set.contains(63) && !set.contains(1));
+    assert!(!set.contains(64) && !set.contains(255));
+    assert_eq!(SlotSet::from_bits(u64::MAX).bits(), u64::MAX);
+    assert_eq!(
+        SlotSet::from_bits(1 << 41 | 1 << 3),
+        SlotSet::EMPTY.with(41).with(3)
+    );
     assert_eq!(SlotSet::default(), SlotSet::EMPTY);
 }
 

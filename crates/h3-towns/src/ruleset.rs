@@ -38,9 +38,11 @@ pub const MAX_CREATURE_LEVELS: usize = 7;
 /// the one before. An engine capacity; a pack's line past it is refused.
 pub const MAX_STEPS: usize = 4;
 
-/// The map editor's building slots (the h3m's 41 bits per set; E09 survey §5.3): a building's
-/// [`BuildingDef::slot`] is below this.
-pub const BUILDING_SLOTS: u8 = 41;
+/// The most building slots (ADR-0031 point 7, E09 design §169, T91c: an engine capacity, a
+/// [`SlotSet`](crate::SlotSet)'s `u64`): a building's [`BuildingDef::slot`] is below this. A map
+/// format names its own count of slots, the import's table (`h3_map`'s `TownFormat`: SoD's 41
+/// bits a set, E09 survey §5.3); a pack's `slot` is SoD's format slot.
+pub const MAX_BUILDING_SLOTS: u8 = 64;
 
 /// The most entries of the Artifact Merchants' stock ([`TownParams::merchants_stock`];
 /// TWN-TRD-001): the adventure's `MAX_STOCK`, a bit each in the sold marks (E09 design §102).
@@ -298,7 +300,7 @@ pub struct BuildingDef {
     pub key: String,
     /// Display name (from the original's text files, the name only: Q13).
     pub name: String,
-    /// The map editor's building slot, below [`BUILDING_SLOTS`], if it has one.
+    /// The map editor's building slot, below [`MAX_BUILDING_SLOTS`], if it has one.
     pub slot: Option<u8>,
     /// Its id in the original's tables (0 to 43 for the base game's: the executable's building
     /// ids, which the computer player's port keys on; AI-Q46), the record's only one, if it has
