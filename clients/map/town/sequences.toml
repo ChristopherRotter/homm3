@@ -993,3 +993,108 @@ inputs = [
     { at = 600, keydown = "Return" },
     { at = 650, keyup = "Return" },
 ]
+
+# M6's dialogs over the town screen (E24 M7 T6d2; design §7.50, §7.51): the hero screen from a
+# portrait (mode 4) and its close, the right presses on the bars (the hero quick view at
+# (320, 370), the held creature dialog with the town), the creature dialog's Upgrade and its
+# question, a visit's level-ups. Ours draws none of them yet (`drawn = false` until T6d3).
+
+[[sequence]]
+id = "hero-screen"
+situation = "castle-heroes"
+town = [20, 20]
+seed = 1
+ms = 2600
+drawn = false
+why = "The visitor's portrait selected and clicked again: its hero screen (Dismiss disabled), a stack moved there, closed by Escape (the town screen after it, the bars with the move); the garrison hero's likewise, closed by Enter."
+inputs = [
+    { at = 400, click = [270, 515] },
+    { at = 600, click = [270, 515] },
+    { at = 900, click = [108, 524] },
+    { at = 1000, click = [174, 524] },
+    { at = 1200, keydown = "Escape" },
+    { at = 1210, keyup = "Escape" },
+    { at = 1500, click = [270, 419] },
+    { at = 1700, click = [270, 419] },
+    { at = 2000, keydown = "Return" },
+    { at = 2010, keyup = "Return" },
+    { at = 2300, pointer = [233, 470] },
+]
+
+[[sequence]]
+id = "hero-right"
+situation = "castle-heroes"
+town = [20, 20]
+ms = 2500
+drawn = false
+why = "Held right presses: the visitor's portrait and the garrison hero's (the hero quick view at (320, 370)), a garrison hero's stack and a visitor's (the creature dialog held at (119, 20) with the town), an empty slot (nothing)."
+inputs = [
+    { at = 400, rpress = [270, 515] },
+    { at = 700, rrelease = [270, 515] },
+    { at = 800, rpress = [270, 419] },
+    { at = 1100, rrelease = [270, 419] },
+    { at = 1200, rpress = [334, 419] },
+    { at = 1500, rrelease = [334, 419] },
+    { at = 1600, rpress = [334, 515] },
+    { at = 1900, rrelease = [334, 515] },
+    { at = 2000, rpress = [396, 515] },
+    { at = 2200, rrelease = [396, 515] },
+    { at = 2300, pointer = [233, 470] },
+]
+
+[[sequence]]
+id = "castle-upgrade"
+situation = "castle-upgrade"
+town = [20, 20]
+ms = 3200
+drawn = false
+why = "The garrison's Pikemen's dialog: Upgrade, its question (gold alone) answered No, then Yes; the Angels' (gold and gems) Yes; the visitor's Angels' Upgrade disabled (gems short), the dialog closed by Enter; held right presses on the crest (nothing) and on the Archers (the town's morale)."
+inputs = [
+    { at = 400, click = [334, 419] },
+    { at = 600, click = [334, 419] },
+    { at = 700, click = [217, 273] },
+    { at = 800, keydown = "Escape" },
+    { at = 810, keyup = "Escape" },
+    { at = 900, click = [217, 273] },
+    { at = 1000, keydown = "Return" },
+    { at = 1010, keyup = "Return" },
+    { at = 1200, click = [396, 419] },
+    { at = 1400, click = [396, 419] },
+    { at = 1500, click = [217, 273] },
+    { at = 1600, keydown = "Return" },
+    { at = 1610, keyup = "Return" },
+    { at = 1800, click = [334, 515] },
+    { at = 2000, click = [334, 515] },
+    { at = 2100, click = [217, 273] },
+    { at = 2200, keydown = "Return" },
+    { at = 2210, keyup = "Return" },
+    { at = 2400, rpress = [270, 419] },
+    { at = 2500, rrelease = [270, 419] },
+    { at = 2600, rpress = [458, 419] },
+    { at = 2900, rrelease = [458, 419] },
+    { at = 3000, pointer = [233, 470] },
+]
+
+[[sequence]]
+id = "dungeon-levels"
+situation = "dungeon-levels"
+town = [20, 20]
+seed = 1
+ms = 1900
+drawn = false
+why = "The opening's visit: the garrison hero's Mana Vortex and Academy boxes, its level-up dialog (the left offer, OK), the visitor's Academy box and level-up dialog, each over the town screen."
+inputs = [
+    { at = 500, keydown = "Return" },
+    { at = 510, keyup = "Return" },
+    { at = 700, keydown = "Return" },
+    { at = 710, keyup = "Return" },
+    { at = 900, click = [351, 413] },
+    { at = 1000, keydown = "Return" },
+    { at = 1010, keyup = "Return" },
+    { at = 1200, keydown = "Return" },
+    { at = 1210, keyup = "Return" },
+    { at = 1400, click = [351, 413] },
+    { at = 1500, keydown = "Return" },
+    { at = 1510, keyup = "Return" },
+    { at = 1700, pointer = [233, 470] },
+]
