@@ -39,7 +39,9 @@ pub(super) fn answer(
 ) -> Option<SearchPortal> {
     // A part that binds Town Portal has its parameters (ADV-SPL-001).
     let points = rules.adventure().params().spells();
-    let price = points.map_or(0, |params| params.portal_points[usize::from(mastery.min(3))]);
+    let price = points.map_or(0, |params| {
+        params.portal_points[usize::from(mastery.min(3))]
+    });
     // stub: AI-STUB-43
     (!refused(state, rules, hero, (spell, mastery))).then_some(SearchPortal { mastery, price })
 }
