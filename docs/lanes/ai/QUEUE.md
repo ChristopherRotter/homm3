@@ -35,6 +35,14 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
 
 ## Inbox
 
+- 2026-12-14 (the adventure lane, E12 T24a, `adventure/e12-t24a`, `cross-lane` with the user's
+  consent, E12 decision 67; **in your paths; for your review, nothing to do**): three new kinds,
+  `ObjectKind::EyeOfTheMagi`, `HutOfTheMagi { radius }`, `CoverOfDarkness { radius }` (adventure
+  part v34; no map holds one before E12 T27 types classes 27, 37 and 15). `h3_game::computer::
+  objects`' `Class::of` names the three `Class::Other` (value 0) until E12 T26 gives the Eye's and
+  the Hut's values (design note §41, `AI-STUB-10`, `-20`). Both bot reports' `engine.adventure`
+  `0x348bb4f3651f282d` → `0x510d7f6f3f3e720c` (regenerated: nothing else moved).
+
 - 2026-12-14 (the adventure lane, E12 T23, `shared/e12-t23`, `cross-lane`, E12 decisions 16, 17;
   **in your paths; for your review, nothing to do**): two fix-optional quirk flags,
   `quirk.adventure.visions_popup_no_easy_raise` (`VISIONS_POPUP_NO_EASY_RAISE`, `QuirkFlag(90)`,
