@@ -550,7 +550,13 @@ pub mod wire;
 /// visiting player alone, at any time; never kept or told; and (E09 T90b, decision 328,
 /// MCL-Q304) `TownCommand::Switch` (TWN-GLD-005: a town screen's switch, the town's heroes
 /// learning its guild's spells where a visitor stands, no visit), no new refusal or event.
-pub const PROTOCOL_VERSION: u32 = 139;
+/// v140 (E24 M8 T5b2c4a, the map client lane, `cross-lane`; MCL-Q102 (a)): the chat, a seat's
+/// `ClientMessage::Say` (to everyone, or a whisper to one player) sent on to the connections
+/// holding the other seats as `ServerMessage::Said` (its player the seat's, unnumbered and
+/// unrecorded, never journaled), `Refusal::BadLine` for a text that is no line
+/// (`wire::is_line`: 1 to 126 characters, no control character) or a `to` that is not another
+/// player of the game.
+pub const PROTOCOL_VERSION: u32 = 140;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

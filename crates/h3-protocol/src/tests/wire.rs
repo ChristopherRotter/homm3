@@ -150,6 +150,15 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             replay: "custom-game3-00000000000000ff".to_string(),
         },
         ClientMessage::FetchMap { seq: 17 },
+        // E24 M8 T5b2c4a (v140): a chat line to everyone, and one whispered.
+        ClientMessage::Say {
+            to: None,
+            text: "Well met.".to_string(),
+        },
+        ClientMessage::Say {
+            to: Some(2),
+            text: "Ally?".to_string(),
+        },
         ClientMessage::Login {
             seq: 18,
             login: "ann".to_string(),
@@ -728,6 +737,8 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             Refusal::NoMapFile,
             // E24 M8 T4b (v131).
             Refusal::BadComputers,
+            // E24 M8 T5b2c4a (v140).
+            Refusal::BadLine,
         ]
         .map(|reason| ServerMessage::Refused { reason }),
     );
@@ -1332,6 +1343,17 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
         },
         // E16 M5 T24 (SRV-Q38): the host's change told to the other players.
         ServerMessage::GameSpectators { n: 4, open: true },
+        // E24 M8 T5b2c4a (v140): another player's chat line, and a whisper.
+        ServerMessage::Said {
+            from: 0,
+            whisper: false,
+            text: "Well met.".to_string(),
+        },
+        ServerMessage::Said {
+            from: 3,
+            whisper: true,
+            text: "Ally?".to_string(),
+        },
     ]);
     out
 }
@@ -1438,6 +1460,23 @@ fn the_json_is_serdes_default_enum_form() {
         r#"{"Join":{"game":1,"seat":"Defender","token":null}}"#
     );
     assert_eq!(text(&ClientMessage::Leave {}), r#"{"Leave":{}}"#);
+    // E24 M8 T5b2c4a (v140): the chat.
+    assert_eq!(
+        text(&ClientMessage::Say {
+            to: None,
+            text: "hi".to_string()
+        }),
+        r#"{"Say":{"to":null,"text":"hi"}}"#
+    );
+    assert_eq!(
+        serde_json::to_string(&ServerMessage::Said {
+            from: 1,
+            whisper: true,
+            text: "hi".to_string()
+        })
+        .unwrap(),
+        r#"{"Said":{"from":1,"whisper":true,"text":"hi"}}"#
+    );
     assert_eq!(
         text(&ClientMessage::Query {
             seq: 3,
@@ -1856,4 +1895,23 @@ fn unknown_fields_are_refused() {
     assert!(serde_json::from_str::<ClientMessage>(extra).is_err());
     let unknown = r#"{"Shutdown":{}}"#;
     assert!(serde_json::from_str::<ClientMessage>(unknown).is_err());
+}
+
+/// A chat line (E24 M8 T5b2c4a): 1 to 126 characters, counted as characters (the original's
+/// room), none a control character.
+#[test]
+fn a_chat_line_is_1_to_126_characters_without_a_control_character() {
+    use crate::wire::{LINE_CHARS, is_line};
+    assert_eq!(LINE_CHARS, 126);
+    assert!(is_line("Well met."));
+    assert!(is_line(" "));
+    assert!(is_line("{gold}"));
+    assert!(is_line(&"x".repeat(126)));
+    assert!(is_line(&"é".repeat(126)));
+    assert!(!is_line(""));
+    assert!(!is_line(&"x".repeat(127)));
+    assert!(!is_line("two\nlines"));
+    assert!(!is_line("a\tb"));
+    assert!(!is_line("\u{7f}"));
+    assert!(!is_line("\u{85}"));
 }

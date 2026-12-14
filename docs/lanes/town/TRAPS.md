@@ -124,6 +124,9 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   --no-fail-fast -p h3-protocol -p h3-server` (CI's test run stops at the first failing binary).
   A rehash too (E09 T68b): `h3-server`'s `tests/record.rs` pins `army-dialog-s1`'s checkpoint and
   final hash in its broken-replay cases and its record line.
+- **`h3-towns`' ruleset test core feeds the pinned part hash** (E09 T91b): a creature added to
+  `ruleset/tests.rs`' `core()`, even appended, moves `the_hash_is_pinned_and_follows_the_content`'s
+  value with no encoding change; a test that needs more core builds its own (`core_with(true)`).
 - **A change of the town part's hash moves only the goldens' `town_ruleset_hash` line** (E09
   T77a): patch that header line in `fixtures/replays/adventure/` (174 files, one value) and run
   `target/release/h3 adventure verify --root . fixtures/replays/adventure/*.toml

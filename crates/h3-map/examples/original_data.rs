@@ -5138,11 +5138,7 @@ const GROWTH_DAYS: u32 = 29;
 fn growth_creature(record: &h3_towns::TownRecord, index: usize) -> Option<CreatureTypeId> {
     let levels = h3_towns::CREATURE_INDEXES / 2;
     let level = record.creatures.get(index % levels)?;
-    if index < levels {
-        Some(level.base)
-    } else {
-        level.upgrade
-    }
+    level.step(u8::from(index >= levels))
 }
 
 /// What a town's growth reads besides its record (TWN-GRO-001's inputs, design §41), the census's
@@ -5209,12 +5205,12 @@ fn growth_in(
             continue;
         };
         for (level, creatures) in record.creatures.iter().enumerate() {
-            if creatures.base == first {
+            if creatures.base() == first {
                 inputs.dwellings[level] += 1;
-                if creatures.upgrade.is_some() {
+                if creatures.step(1).is_some() {
                     inputs.dwellings[level + levels] += 1;
                 }
-            } else if creatures.upgrade == Some(first) {
+            } else if creatures.step(1) == Some(first) {
                 inputs.dwellings[level + levels] += 1;
             }
         }
@@ -5243,7 +5239,7 @@ fn growth_at(
         built.iter().any(|b| {
             b.roles
                 .dwelling
-                .is_some_and(|d| usize::from(d.level) == level + 1 && d.upgraded == upgraded)
+                .is_some_and(|d| usize::from(d.line) == level + 1 && (d.step != 0) == upgraded)
         })
     };
     let Some(creature) = growth_creature(record, index) else {
@@ -5275,7 +5271,7 @@ fn growth_at(
         record
             .building(id)
             .and_then(|b| b.roles.horde)
-            .is_some_and(|h| usize::from(h.level) == level + 1 && h.upgraded == upgraded)
+            .is_some_and(|h| usize::from(h.line) == level + 1 && (h.step != 0) == upgraded)
     });
     if horde.is_some() {
         sum += u64::from(info.horde_growth);
@@ -5309,15 +5305,15 @@ fn first_creatures(
             let Some(d) = record.building(id).and_then(|b| b.roles.dwelling) else {
                 continue;
             };
-            if d.upgraded != upgraded {
+            if (d.step != 0) != upgraded {
                 continue;
             }
-            let level = usize::from(d.level) - 1;
+            let level = usize::from(d.line) - 1;
             if upgraded {
                 counts[level + levels] = counts[level];
                 counts[level] = 0;
             } else if let Some(info) =
-                (record.creatures.get(level)).and_then(|c| core.creature(c.base))
+                (record.creatures.get(level)).and_then(|c| core.creature(c.base()))
             {
                 counts[level] = info.growth.min(h3_towns::MAX_AVAILABLE);
             }
@@ -5461,11 +5457,9 @@ fn played_growth(
                         let is = game.adventure().town_garrison(object).unwrap_or_default();
                         let rec = record(&now[i])?;
                         let total =
-                            |army: &[h3_contracts::ArmyStack], c: &h3_towns::CreatureLevel| {
+                            |army: &[h3_contracts::ArmyStack], c: &h3_towns::CreatureLine| {
                                 (army.iter())
-                                    .filter(|s| {
-                                        s.creature == c.base || Some(s.creature) == c.upgrade
-                                    })
+                                    .filter(|s| c.step_of(s.creature).is_some())
                                     .map(|s| s.count)
                                     .sum::<u32>()
                             };
@@ -5479,7 +5473,7 @@ fn played_growth(
                             [] => add("neutral garrison weeks without growth", 1),
                             [(level, n)] => {
                                 let c = &rec.creatures[level];
-                                let growths = [Some(c.base), c.upgrade].map(|c| {
+                                let growths = [Some(c.base()), c.step(1)].map(|c| {
                                     c.and_then(|c| core.creature(c))
                                         .map(|i| u32::from(i.growth))
                                 });
@@ -5537,7 +5531,7 @@ fn played_growth(
                                     let doubled = if exact {
                                         growth_creature(rec, index) == Some(c)
                                     } else {
-                                        level.base == c || level.upgrade == Some(c)
+                                        level.step_of(c).is_some()
                                     };
                                     if doubled { count * 2 } else { count }
                                 }
@@ -5569,7 +5563,7 @@ fn played_growth(
                     let dwelling = |level: usize, upgraded: bool| {
                         (after.built().iter()).any(|id| {
                             (rec.building(id).and_then(|b| b.roles.dwelling)).is_some_and(|d| {
-                                usize::from(d.level) == level + 1 && d.upgraded == upgraded
+                                usize::from(d.line) == level + 1 && (d.step != 0) == upgraded
                             })
                         })
                     };
@@ -7478,11 +7472,11 @@ fn built_hero_buildings(
         // The upgrade (survey §1.4; TWN-UPG-001): the census's reading of the record.
         let mut levels = [false; 7];
         for (at, building) in record.buildings.iter().enumerate() {
-            let Some(dwelling) = building.roles.dwelling.filter(|d| d.upgraded) else {
+            let Some(dwelling) = building.roles.dwelling.filter(|d| d.step != 0) else {
                 continue;
             };
             let id = (h3_towns::BuildingId::from_index(at)).ok_or("a building's index")?;
-            if let Some(level) = (levels.get_mut(usize::from(dwelling.level) - 1))
+            if let Some(level) = (levels.get_mut(usize::from(dwelling.line) - 1))
                 .filter(|_| town.built().contains(id))
             {
                 *level = true;
@@ -7499,8 +7493,8 @@ fn built_hero_buildings(
         let upgrades = h3_towns::town_upgrades(town, part);
         let target = |creature: CreatureTypeId| {
             (record.creatures.iter().zip(levels))
-                .find(|(level, built)| *built && level.base == creature)
-                .and_then(|(level, _)| level.upgrade)
+                .find(|(level, built)| *built && level.base() == creature)
+                .and_then(|(level, _)| level.step(1))
         };
         let armies = [
             (

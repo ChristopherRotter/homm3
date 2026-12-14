@@ -178,6 +178,8 @@ pub const REGISTRY: QuirkRegistry = QuirkRegistry::new(&[
     "quirk.adventure.computer_bonus_first_six_colours",
     "quirk.town.computer_town_exchange",
     "quirk.town.capture_clears_for_human",
+    "quirk.adventure.visions_popup_no_easy_raise",
+    "quirk.adventure.disguise_to_allies",
 ]);
 
 /// Q-0003: creatures of a side without a hero never get lucky strikes (BAT-LCK-002).
@@ -747,6 +749,21 @@ pub const COMPUTER_TOWN_EXCHANGE: QuirkFlag = QuirkFlag(88);
 /// `fix-optional` (fairness); registered by E09 T89a, read by `h3_game`'s capture (TWN-BLD-004).
 pub const CAPTURE_CLEARS_FOR_HUMAN: QuirkFlag = QuirkFlag(89);
 
+/// ADV-QUIRK-82 (E12 decision 17, A-70; design note `E12-design.md` §44): Visions' answer for a
+/// wandering monster (`monster_popup` 0x417150) reads the visit's thresholds without the visit's
+/// Easy raise of a human's Diplomacy (`monster_visit_decision` 0x4A7740, +1 at 0x4A787E, at most
+/// 3), so on Easy the popup may say "fight" or "for gold" where the visit offers to join (for
+/// less); batch MOB-1's row 5. Off: the popup's answer is the visit's own. Class `fix-optional`;
+/// registered by E12 T23, read by the monster query from E12 T31 (ADV-INF-006).
+pub const VISIONS_POPUP_NO_EASY_RAISE: QuirkFlag = QuirkFlag(90);
+
+/// ADV-QUIRK-83 (E12 decision 16, D-97; design note `E12-design.md` §46): Disguise changes a
+/// hero's quick view (`hero_displayed_army` 0x52EAD0, from 0x52EF5C) with no viewer test, so the
+/// owner's allies see the disguised types and counts too; batch MOB-1's row 4. Off: enemies only
+/// (VCMI's and the wiki's). The owner's own views stay true either way. Class `fix-optional`;
+/// registered by E12 T23, read by the quick view from E12 T33 (ADV-INF-008).
+pub const DISGUISE_TO_ALLIES: QuirkFlag = QuirkFlag(91);
+
 /// The prefix of the flags of data quirks: a gated override names one of them (`fixes`), and
 /// rule code never reads them (ADR-0007, amendment E04b T8e).
 pub const DATA_QUIRK_PREFIX: &str = "quirk.content.";
@@ -789,7 +806,7 @@ mod tests {
 
     #[test]
     fn registry_lookup_and_bitset() {
-        assert_eq!(REGISTRY.len(), 90);
+        assert_eq!(REGISTRY.len(), 92);
         assert_eq!(
             [
                 "quirk.adventure.flight_reads_hidden",
@@ -837,6 +854,8 @@ mod tests {
                 "quirk.adventure.computer_bonus_first_six_colours",
                 "quirk.town.computer_town_exchange",
                 "quirk.town.capture_clears_for_human",
+                "quirk.adventure.visions_popup_no_easy_raise",
+                "quirk.adventure.disguise_to_allies",
             ]
             .map(|name| REGISTRY.lookup(name)),
             [
@@ -885,6 +904,8 @@ mod tests {
                 COMPUTER_BONUS_FIRST_SIX_COLOURS,
                 COMPUTER_TOWN_EXCHANGE,
                 CAPTURE_CLEARS_FOR_HUMAN,
+                VISIONS_POPUP_NO_EASY_RAISE,
+                DISGUISE_TO_ALLIES,
             ]
             .map(Some)
         );
@@ -1088,7 +1109,7 @@ mod tests {
         }
         // The positions stay taken, so the flags after them keep their indices
         // (`registry_lookup_and_bitset`), and the flags that exist are every other position.
-        assert_eq!(REGISTRY.len(), 90);
+        assert_eq!(REGISTRY.len(), 92);
         assert_eq!(
             [
                 REGISTRY.names[9],
@@ -1102,7 +1123,7 @@ mod tests {
             REGISTRY
                 .flags()
                 .map(QuirkFlag::index)
-                .eq((0..90).filter(|i| ![9, 10, 14, 30].contains(i)))
+                .eq((0..92).filter(|i| ![9, 10, 14, 30].contains(i)))
         );
         // A registry without retired flags has them all.
         assert!(TEST.flags().map(QuirkFlag::index).eq(0..2));
