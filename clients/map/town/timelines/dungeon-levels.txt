@@ -153,10 +153,8 @@
 710 over-item 2004 6 -1 [PRISKILL:1] +1
 710 over-item 2005 6 -1 [GENRLTXT:205]
 710 over-item 2006 6 -1 [GENRLTXT:5]
-710 over-item 2007 6 -1 [SKILLLEV:1]
-[SSTRAITS:8]
-710 over-item 2008 6 -1 [SKILLLEV:0]
-[SSTRAITS:6]
+710 over-item 2007 6 -1 [SKILLLEV:1] [SSTRAITS:8]
+710 over-item 2008 6 -1 [SKILLLEV:0] [SSTRAITS:6]
 710 over-item 2009 6 -1
 710 over-item 2010 6 -1
 710 over-item 2011 6 -1
@@ -175,10 +173,8 @@
 900 over-item 2004 6 -1 [PRISKILL:1] +1
 900 over-item 2005 6 -1 [GENRLTXT:205]
 900 over-item 2006 6 -1 [GENRLTXT:5]
-900 over-item 2007 6 -1 [SKILLLEV:1]
-[SSTRAITS:8]
-900 over-item 2008 6 -1 [SKILLLEV:0]
-[SSTRAITS:6]
+900 over-item 2007 6 -1 [SKILLLEV:1] [SSTRAITS:8]
+900 over-item 2008 6 -1 [SKILLLEV:0] [SSTRAITS:6]
 900 over-item 2009 6 -1
 900 over-item 2010 6 -1
 900 over-item 2011 6 -1
@@ -199,10 +195,8 @@
 1000 over-item 2004 6 -1 [PRISKILL:1] +1
 1000 over-item 2005 6 -1 [GENRLTXT:205]
 1000 over-item 2006 6 -1 [GENRLTXT:5]
-1000 over-item 2007 6 -1 [SKILLLEV:1]
-[SSTRAITS:8]
-1000 over-item 2008 6 -1 [SKILLLEV:0]
-[SSTRAITS:6]
+1000 over-item 2007 6 -1 [SKILLLEV:1] [SSTRAITS:8]
+1000 over-item 2008 6 -1 [SKILLLEV:0] [SSTRAITS:6]
 1000 over-item 2009 6 -1
 1000 over-item 2010 6 -1
 1000 over-item 2011 6 -1
@@ -281,10 +275,8 @@
 1210 over-item 2004 6 -1 [PRISKILL:1] +1
 1210 over-item 2005 6 -1 [GENRLTXT:205]
 1210 over-item 2006 6 -1 [GENRLTXT:5]
-1210 over-item 2007 6 -1 [SKILLLEV:1]
-[SSTRAITS:8]
-1210 over-item 2008 6 -1 [SKILLLEV:0]
-[SSTRAITS:13]
+1210 over-item 2007 6 -1 [SKILLLEV:1] [SSTRAITS:8]
+1210 over-item 2008 6 -1 [SKILLLEV:0] [SSTRAITS:13]
 1210 over-item 2009 6 -1
 1210 over-item 2010 6 -1
 1210 over-item 2011 6 -1
@@ -303,10 +295,8 @@
 1400 over-item 2004 6 -1 [PRISKILL:1] +1
 1400 over-item 2005 6 -1 [GENRLTXT:205]
 1400 over-item 2006 6 -1 [GENRLTXT:5]
-1400 over-item 2007 6 -1 [SKILLLEV:1]
-[SSTRAITS:8]
-1400 over-item 2008 6 -1 [SKILLLEV:0]
-[SSTRAITS:13]
+1400 over-item 2007 6 -1 [SKILLLEV:1] [SSTRAITS:8]
+1400 over-item 2008 6 -1 [SKILLLEV:0] [SSTRAITS:13]
 1400 over-item 2009 6 -1
 1400 over-item 2010 6 -1
 1400 over-item 2011 6 -1
@@ -325,10 +315,8 @@
 1500 over-item 2004 6 -1 [PRISKILL:1] +1
 1500 over-item 2005 6 -1 [GENRLTXT:205]
 1500 over-item 2006 6 -1 [GENRLTXT:5]
-1500 over-item 2007 6 -1 [SKILLLEV:1]
-[SSTRAITS:8]
-1500 over-item 2008 6 -1 [SKILLLEV:0]
-[SSTRAITS:13]
+1500 over-item 2007 6 -1 [SKILLLEV:1] [SSTRAITS:8]
+1500 over-item 2008 6 -1 [SKILLLEV:0] [SSTRAITS:13]
 1500 over-item 2009 6 -1
 1500 over-item 2010 6 -1
 1500 over-item 2011 6 -1

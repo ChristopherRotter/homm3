@@ -4231,6 +4231,9 @@ def town_state(mem, t0, own):
                 else service_over_items(items, own) if kind in ("smith", "transformer")
                 else hero_over_items(items, own) if kind == "hero"
                 else town_items(items, own))
+        # E24 M7 T6d2: a label's newlines written as spaces (a timeline is a line per change:
+        # the level-up dialog's captions, "%s\n%s").
+        over = {k: [v[0], v[1], v[2].replace("\n", " ")] for k, v in over.items()}
         s["over"] = {"box": shown["box"], "items": over,
                      "pictures": [[p["def"], p["frame"],
                                    h3lod.label(p["text"], own=own) if p["text"] else ""]
