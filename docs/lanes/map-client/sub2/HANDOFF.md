@@ -80,6 +80,13 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-14 (evening), M7 T6d1 and T6d2** (T6d cut by the user by phase as T6b and T6c, T6d1 and T6d2
+  taken for one session; the originals staged from the user's machine at the start). #1658 found
+  merged. **In progress:** T6d1 done and pushed on `map-client/e24-m7-t6d` (design §7.50, the
+  log's "M7 T6d1"); T6d2's two situations (`castle-upgrade`, `dungeon-levels`) and four
+  sequences (`hero-screen`, `hero-right`, `castle-upgrade`, `dungeon-levels`, `drawn = false`)
+  written, the recordings next.
+
 - **2026-12-14, M7 T6c4** (cut by the agent by game, T6c4a a single game's start / T6c4b a hot
   seat's cover; taken whole by the user, who agreed it lifts the lane's `MCL-STUB-8`; the
   originals staged from the user's machine at the start). #1646 found merged. The boxes read from
@@ -99,11 +106,3 @@ lane HANDOFF's (three sessions).
   Stables box laid out as `message_box`'s and its 400 points; `MCL-STUB-204` lifted; exact, no
   `drawn = false` left. `master` (#1641) merged in. Tests, `drawn`, `check.sh`, the scoped verify;
   #1646.
-
-- **2026-12-11, M7 T6c3a** (T6c3 cut in two by its sequences, taken whole with a stop at the seam;
-  stopped there; the originals staged from the user's machine at the start). #1636 found merged.
-  The four sequences re-recorded for their frames; the boxes drawn from the map's events (the
-  engine's build of the towns, `town::events`, `finds::picture`'s 22 to 30); found the lists a box
-  over the cover shows (`Covered::shown`, `Draw::Within`) and the first day's boxes after the
-  start (`Told::Started`); the hot seat's three exact, `drawn = false` dropped. `MCL-STUB-204`
-  for T6c3b. Tests, `drawn`, `check.sh`, the scoped verify; #1640.
