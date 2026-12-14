@@ -1176,3 +1176,27 @@ builds what they show (the agent's call by the user's faithfulness principle). T
 drafts and the epic file amended with the answers; the drafts marked accepted. Queued: T22 (the
 drafts applied) and T23 (the quirk flags) in `QUEUE.md`, T24 to T35 in the epic's list; no inbox
 note now (§51: each lane is told by the task that changes its part).
+
+### T22, the drafts applied (2026-12-14, `shared/e12-t22`, `cross-lane`, docs only)
+
+Baseline: CI green on `master` 1a3b0f1 (#1649; the setup's verify-once: that code verified, the
+light gates only). The user's computer connected at the start: the four LODs, both executables,
+the five DLLs, both `.snd`, `H3ab_ahd.vid`, `battle-videos.vid`, `maps.tar`, `extracted.tar` and
+the 40 non-campaign MP3s staged (for T23 and after). The user: a couple of small tasks per
+session, a big one cut at a seam and confirmed first; T22 and T23 taken.
+
+**Applied as accepted** (decisions 59 to 66): ADR-0015 point 4's sub-point "The information
+objects, from E12's increment 3" (after the quests'; the draft's second item, the quests'
+version v38 → v39, was already written by T20: nothing to correct); ADR-0016 point 3's day
+levels (after the day spells' paragraph), point 4's class rule sentence and its entry "E12's
+increment 3" (after increment 2's), point 5's first sentence and its paragraph (at the point's
+end), point 6's block (after the quests'); ADR-0017 point 2's block (after E12's increment 1),
+point 8's paragraph (the point's end, after E09's increment 9: the point runs by epic), point
+10's paragraph (after the quests'); a history line each, naming the tasks that build it and the
+audit (T35) that rewrites it as built; the index's status (ADV-Q75) and Read-when cells. **The
+glossary:** Eye of the Magi, Hut of the Magi, Cover of Darkness (the object), Visions (its
+reach, the seers), Disguise, View Earth and View Air (the world view), quick view; Day spells and
+Scenery amended. **`docs/06-security.md`:** the section "The information objects and the four
+spells (E12 increment 3)" (§50), "to be built by T24 to T34". The drafts deleted (the lane's
+paths, hence `cross-lane` as T13); the design note's Part F names them as applied. **Verify:**
+docs only: `check-docs`, `doc-drift`.
