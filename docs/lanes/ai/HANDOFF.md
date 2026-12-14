@@ -18,7 +18,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** #1669 (`shared/e31-t6d`: ADR-0030 point 14, merges first) and the T6d one (`ai/e31-t6d`); watch them until they merge. #1666 (T6c2b) merged 2026-12-14.
+- **Open pull requests:** #1669 (`shared/e31-t6d`: ADR-0030 point 14, merges first) and #1670 (`ai/e31-t6d`, T6d); watch them until they merge. #1666 (T6c2b) merged 2026-12-14.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v29 (E09 T79b, `cross-lane`), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 29 (E31 T6c2b: Town
@@ -61,7 +61,7 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   (`E31-design.md` §5): `GameState::world` in three parts, `choose_fair` the port on it with the
   human's fog (AI-Q41), the projection's ids kept, objects numbered anew, `TownId`s up to the highest
   seen, three properties. The checkpoint: the ai lane builds it `cross-lane`, plain guesses, T6e in
-  four. ADR-0030 point 14 amended (#1669, shared). `check-docs` passes. PRs #1669 and the T6d one.
+  four. ADR-0030 point 14 amended (#1669, shared). `check-docs` passes. PRs #1669 and #1670.
 
 ### 2026-12-14 — E31 T6c2b: Town Portal by the engine's cast; the exchange's war machine
 
