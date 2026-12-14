@@ -1120,3 +1120,26 @@ T6c3b2 the visit's boxes); not needed. The originals staged from the user's mach
   the lists keep the old day's points under the boxes while the bar shows the new day's; the walk's
   group is the computer's hero's; a visit's box lays its text out as `message_box`'s.
 - **Exact:** `turn-town-visit` (15 frames, 54 lines); `drawn = false` dropped, none left.
+
+### M7 T6c4 — the town events' boxes in play (2026-12-14)
+
+On `map-client/e24-m7-t6c4` (from `master` after E09 T90's #1649). Cut by the agent at its start by
+game (T6c4a a single game's start, T6c4b a hot seat's cover), taken whole by the user, who agreed
+that it lifts the lane's `MCL-STUB-8`; the originals staged from the user's machine at the start.
+
+- **Read** (design §7.49): the record of a viewer's turn start tells every box's facts but the
+  first day's (MCL-Q311, answered (a): the server's and the town lane's inboxes asked).
+- **Built:** `h3_map_view::town::fired` (`Fired`, `TownFired`, `of`: the change per event, the
+  town's name and faction, the buildings with their heroes' visits, the creatures from the
+  creatures' view), `engine::Played::fired`; `town::events::of_fired`, `town::played::
+  town_name_of`; the adapter's `Painter::played_starts` (`for_live`, `live_turns`) and
+  `event_boxes`, `play_seat`'s cover taking them; `MCL-STUB-8` narrowed to the first day.
+- **The harness:** `h3play.py run --humans`; the town set's `castle-events` situation and its two
+  play games (`town-events.window.txt`, `town-events-seat.window.txt`), every frame read back exact
+  and as the headless loop's; `judgement-day.window.txt` closes the day-8 timed event's box at Red's
+  and Blue's starts.
+- **Tests:** `tests/town_fired.rs` (a real engine's day-2 start on a situation's map: the timed
+  event, the town event's change, six buildings with the visitor's Stables, two levels' creatures),
+  `town::events::tests::a_town_event_s_boxes_as_play_lays_them_out`, and on the installation
+  `script::tests::a_single_game_s_start_opens_its_events_boxes_before_its_redraw` and
+  `a_hot_seat_s_cover_takes_its_turn_s_events_boxes`.

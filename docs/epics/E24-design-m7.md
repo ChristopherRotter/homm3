@@ -2710,3 +2710,50 @@ bonus another (wood and ore 30 where 20 and mercury 10 where 16), kept, the fram
   kingdom (`Painter::gained`), which the facts read before the visit.
 - **Checked:** `turn-town-visit` exact (15 frames, the timeline's 54 lines); `drawn = false`
   dropped (none is left), its digests in `timelines/drawn.txt`.
+
+### 7.49 The town events' boxes in play (M7 T6c4, 2026-12-14)
+
+T6c4 cut by the agent at its start by game (T6c4a a single game's start, T6c4b a hot seat's cover)
+and taken whole by the user; the user agreed that it lifts the lane's `MCL-STUB-8` (the map's
+timed events' box at a hot seat's start in play), which it narrows to the game's first day
+(MCL-Q311 below).
+
+- **The facts** (play reads no map text or table, M5's rule): the record of a viewer's turn start
+  tells every box's facts from protocol v126 on (§7.45's "The engine's events"): each event's
+  `ResourceGained` and `ResourceLost` (the amounts given and taken, the change made, so MCL-Q86's
+  floor is the engine's), then `TimedEventFired` or `TownEventFired` with its text (the session's
+  `texts`), then a town event's `TownBuilt { event: Some(_) }` each with its `TownChanged` and its
+  heroes' visits' events (`HeroChanged`, `MovementChanged`; the Stables' `TimedMarkChanged` at the
+  command's end, after the creatures), then the creatures' `TownChanged` (TWN-VEW-004: the
+  dwellings' counts after them). `h3_map_view::town::fired::of` reads them from the viewer's
+  `TurnStarted` to its batch's end on the view before them: the change per event, the town's name
+  (`town::played::town_name_of`: its listed record, the client's draw, or the engine's text) and
+  faction, each building by its original id with the boxes its town's heroes took from it
+  (`visit::boxes` over the events after it to the next building or event, the marks kept for the
+  Stables alone, the heroes `town::played::heroes` of the view then), and the creatures as the
+  creatures' view's gain by level (the upgraded dwelling's, else the plain one's: the creature
+  the original names, `h3_towns::index_creature`; a building's own view is told after it, so the
+  one after the buildings' is the creatures'). `engine::played` keeps them by the turn table they
+  start (`Played::fired`).
+- **The boxes** (`Painter::played_starts`, *provisional* where said): laid out as a recording's,
+  a timed event's by `event_told` with the change made, a town event's by
+  `town::events::of_fired` (§7.47's `message`, `buildings`, `creatures`, its visits' boxes
+  `message_box`'s, §7.48), framed in the viewer's colours, each adding its change as it opens; the
+  record's turn holds the treasury after them, so the turn's resources less what they add. A
+  single game's (T6c4a) open before its start's redraw (`NextTurn::before`, §7.48's `Before` with
+  no window or facing read: the window the turns before left, *provisional*: play's computers'
+  turns out of sight draw none); no Stables' points added (the record's turn holds them, the
+  drawn lists the day before's until the redraw, as recorded). A hot seat's (T6c4b) go over its
+  cover (`Painter::play_seat`: `Cover::events`, the map's timed events' boxes and the town
+  events', §5.31); a view whose record holds another human's turn first (MCL-Q97 (b)) shows them
+  before its own start's redraw after the replay.
+- **The first day** (MCL-Q311, answered (a) by the user 2026-12-14): the game's start tells each
+  town event's `TownEventFired` alone (`h3_protocol`'s session `opening`: its text, no change, no
+  build, no view of its creatures) and no timed event (the snapshot's `events_today`, with no
+  text), so play shows none of the first day's boxes (`MCL-STUB-8`, narrowed: a hot seat's opening
+  cover, a single game's first day); the server's and the town lane's inboxes ask for them whole.
+- **The harness:** `h3play.py run --humans <colours>` (additive: play's humans, `0` a single game);
+  the town set's `castle-events` situation and its two play games, `town-events.window.txt` (a
+  single game) and `town-events-seat.window.txt` (a hot seat); `judgement-day.window.txt` closes
+  the map's day-8 timed event's box at Red's and Blue's starts (its gold and resources: play now
+  shows it).

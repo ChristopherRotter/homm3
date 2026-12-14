@@ -311,8 +311,9 @@ fn a_town_event_s_boxes_as_play_lays_them_out() {
         r#"{ "map.town.event.built": "{{town}} has built a {{buildings}}.", "#,
         r#""map.town.event.creatures": "{{amount}} {{creatures}} in {{town}}", "#,
         r#""map.hint.comma": ", ", "map.hint.and": " and ", "map.find.count": "{{amount}} {{name}}", "#,
-        r#""map.town.visit.stables": "Stables!", "creature.1": "Halberdier|Halberdiers", "#,
-        r#""creature.4": "Swordsman|Swordsmen", "town-name.3": "Listed" }"#,
+        r#""map.town.visit.stables": "Stables!", "#,
+        r#""creature.1_one": "Halberdier", "creature.1_other": "Halberdiers", "#,
+        r#""creature.4_one": "Swordsman", "creature.4_other": "Swordsmen", "town-name.3": "Listed" }"#,
     );
     let texts = Catalogue {
         packs: vec![Pack::from_json("en", json).unwrap()],

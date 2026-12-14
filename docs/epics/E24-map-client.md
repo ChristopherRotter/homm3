@@ -392,7 +392,10 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   seat's three **done** 2026-12-11: the log's "M7 T6c3a", design §7.47, the lists a box over the
   cover shows, the first day's boxes after the start, T6c3b `turn-town-visit` **done** 2026-12-11:
   the log's "M7 T6c3b", design §7.48, a single game's start's boxes before its redraw, the visit's
-  boxes: T6c3 done; T6c4 in play next; T6d M6's dialogs merged, the
+  boxes: T6c3 done; T6c4 in play, cut by the agent by game and taken whole by the user, **done**
+  2026-12-14: the log's "M7 T6c4", design §7.49, the boxes from the record's events, a single
+  game's before its start's redraw and a hot seat's over its cover, MCL-STUB-8 narrowed to the
+  first day (MCL-Q311): T6c done; T6d M6's dialogs merged next, the
   market, the Tavern, the Shipyard and the University kept as notices until M6 merges them); T7 a
   whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
