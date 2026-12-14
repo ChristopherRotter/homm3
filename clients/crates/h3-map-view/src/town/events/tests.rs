@@ -13,6 +13,7 @@ use std::path::Path;
 use std::sync::OnceLock;
 
 use crate::situation::Situation;
+use crate::town::visit::Visited;
 
 /// The repository's packs, Complete's content, the faithful profile.
 fn rules() -> &'static GameRuleset {
@@ -301,4 +302,46 @@ fn a_building_s_visits_come_before_its_box_for_each_hero_there() {
     assert_eq!(told[3].told.pictures, vec![(BUILDING, 21)]);
     assert_eq!(asked.into_inner(), vec![(2, vec![Visited::Stables])]);
     assert_eq!(visit::stables_points(rules), Some(400));
+}
+
+#[test]
+fn a_town_event_s_boxes_as_play_lays_them_out() {
+    // E24 M7 T6c4 (design-m7 §7.49): the record's facts laid out as a recording's.
+    let json = concat!(
+        r#"{ "map.town.event.built": "{{town}} has built a {{buildings}}.", "#,
+        r#""map.town.event.creatures": "{{amount}} {{creatures}} in {{town}}", "#,
+        r#""map.hint.comma": ", ", "map.hint.and": " and ", "map.find.count": "{{amount}} {{name}}", "#,
+        r#""map.town.visit.stables": "Stables!", "creature.1": "Halberdier|Halberdiers", "#,
+        r#""creature.4": "Swordsman|Swordsmen", "town-name.3": "Listed" }"#,
+    );
+    let texts = Catalogue {
+        packs: vec![Pack::from_json("en", json).unwrap()],
+    };
+    let fired = TownFired {
+        town: 0,
+        name: TownName::Record(3),
+        faction: 0,
+        text: String::from("Built."),
+        change: [0, 0, 0, 0, 0, 0, 1000],
+        built: vec![(21, vec![Visited::Stables]), (5, Vec::new())],
+        added: vec![(1, 4), (4, 1)],
+    };
+    let boxes = of_fired(&fired, &texts);
+    let shown: Vec<(&str, bool, [i32; 7])> = (boxes.iter())
+        .map(|b| (b.told.text.as_str(), b.visit, b.resources))
+        .collect();
+    assert_eq!(shown.len(), 4, "{shown:?}");
+    assert_eq!(shown[0], ("Built.", false, [0, 0, 0, 0, 0, 0, 1000]));
+    assert_eq!(shown[1], ("Stables!", true, [0; 7]));
+    assert!(shown[2].0.starts_with("Listed has built a "), "{shown:?}");
+    assert_eq!(boxes[2].told.pictures, vec![(22, 21), (22, 5)]);
+    assert_eq!(shown[3].0, "4 Halberdiers and 1 Swordsman in Listed");
+    // A town of its own name with nothing built and no creature: its message alone.
+    let alone = TownFired {
+        name: TownName::Own(String::from("Own")),
+        built: Vec::new(),
+        added: Vec::new(),
+        ..fired
+    };
+    assert_eq!(of_fired(&alone, &texts).len(), 1);
 }
