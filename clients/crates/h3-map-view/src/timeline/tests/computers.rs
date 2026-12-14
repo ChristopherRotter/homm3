@@ -113,6 +113,7 @@ pub(super) fn hover_of(live: &str) -> Arc<Hover> {
         seats: Vec::new(),
         covered: None,
         chat: Vec::new(),
+        edit: None,
     };
     let text = include_str!("../../../../../map/assets/base.toml");
     let tables = tables::load(&[tables::parse(text).unwrap()], "base").unwrap();
@@ -1187,7 +1188,6 @@ fn a_replay_s_cover_plays_the_turns_its_view_missed_then_the_viewer_s_start() {
         running: false,
         tick: 0,
         left: None,
-        chat: Vec::new(),
         sample: None,
         expired: Vec::new(),
         hosted: true,
@@ -1264,7 +1264,6 @@ fn a_timed_human_after_a_computer_s_turn_in_sight_is_timed_from_its_start() {
         running: true,
         tick: 0,
         left: None,
-        chat: Vec::new(),
         sample: None,
         expired: Vec::new(),
         hosted: true,

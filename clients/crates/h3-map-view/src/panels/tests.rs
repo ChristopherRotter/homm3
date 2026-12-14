@@ -57,6 +57,7 @@ fn live(kingdom: Kingdom, path: Vec<Arrow>) -> Live {
         seats: Vec::new(),
         covered: None,
         chat: Vec::new(),
+        edit: None,
     }
 }
 

@@ -144,7 +144,10 @@ fn the_screen_chat_over_the_view() {
             .collect()
     };
     assert!(labels(&scene).is_empty());
-    live.chat = vec![clock::Warning::Seconds(9), clock::Warning::Seconds(8)];
+    live.chat = vec![
+        clock::Said::Warning(clock::Warning::Seconds(9)),
+        clock::Said::Warning(clock::Warning::Seconds(8)),
+    ];
     let scene = still(&art, &live, at(0, 0), Bugs::Fixed);
     let drawn = labels(&scene);
     assert_eq!(drawn.len(), 1);
@@ -161,6 +164,49 @@ fn the_screen_chat_over_the_view() {
         .rposition(|d| matches!(d, Draw::Dialog(ui::Draw::Label { item, .. }) if item.id == 37))
         .unwrap();
     assert!(chat > gem);
+}
+
+#[test]
+fn the_chat_edit_draws_over_the_status_bar_and_a_player_s_line_its_name() {
+    // E24 M8 T5b2c4b (design-m8 §8.30): the line typed and its caret over the status bar's
+    // picture, the hint not drawn; a player's line in the chat with its colour's name.
+    let (art, mut live) = art_with(vec![]);
+    live.hint = Some(crate::hover::Hint::Panel(1));
+    let mut edit = h3_ui::edit::Edit::new("hi", crate::timeline::CHAT_ROOM);
+    edit.set_focus(true);
+    live.edit = Some(edit);
+    live.chat = vec![clock::Said::Player(clock::Line {
+        from: 0,
+        to: None,
+        whisper: false,
+        text: "hi".into(),
+    })];
+    let scene = still(&art, &live, at(0, 0), Bugs::Fixed);
+    let edits: Vec<_> = scene
+        .draws
+        .iter()
+        .filter_map(|d| match d {
+            Draw::Dialog(ui::Draw::Edit {
+                item,
+                x,
+                y,
+                text,
+                caret,
+            }) => Some((item.id, *x, *y, text.clone(), *caret)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(edits, [(38, 8, 556, "hi".into(), Some(2))]);
+    let bar = scene.draws.iter().find_map(|d| match d {
+        Draw::Dialog(ui::Draw::Text { item, text, .. }) if item.id == 200 => Some(text.clone()),
+        _ => None,
+    });
+    assert_eq!(bar.as_deref(), Some(""));
+    let chat = scene.draws.iter().any(|d| {
+        matches!(d, Draw::Dialog(ui::Draw::Label { item, text, .. })
+            if item.id == 37 && text.contains("map.chat.line"))
+    });
+    assert!(chat);
 }
 
 #[test]

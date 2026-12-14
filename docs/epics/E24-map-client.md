@@ -494,8 +494,11 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   cut in two by the user (2026-12-14: T5b2c4a the reading and the wire, T5b2c4b the window):
   **T5b2c4a done** 2026-12-14 (the original's chat edit, lines, whispers and ping read; the chat
   over the server, protocol v140: `Say`, `Said`, `BadLine`, the session's relay, the headless
-  client's `say` and `heard`; MCL-Q106, Q107; design §8.29; the log's "M8 T5b2c4a"); **next
-  T5b2c4b**.
+  client's `say` and `heard`; MCL-Q106, Q107; design §8.29; the log's "M8 T5b2c4a"); **T5b2c4b
+  done** 2026-12-14 (kept whole by the user; the chat edit, the players' and system lines, the
+  wire's lines, whispers, ping and turn line in the window; `chat-typing`, `chat-expiry` exact;
+  MCL-Q106 (b), Q107 (c), MCL-Q108; design §8.30; the log's "M8 T5b2c4b"): **T5b2c4 done**, so
+  **T5b2** and **T5b done**; next T5c.
 
 ### The parallel plan (the user, 2026-12-04)
 

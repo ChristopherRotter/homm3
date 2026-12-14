@@ -1737,7 +1737,9 @@ numbers, each forced for every draw before the sequence's 0: "Forced rolls"; the
 month's kinds and names) and a situation's `date = [month, week, day]` (written once staged:
 `Mem.write_date`; the week's last day, so that End Turn starts the next week); the keys `Return`
 and `Escape` among the inputs (a message box's OK and Cancel: `keydown` presses the button,
-`keyup` clicks it). The timeline's `<ms> date <month> <week> <day>` and `<ms> player <colour>`
+`keyup` clicks it). Since E24 M8 T5b2c4b (design-m8 §8.30) the chat edit's: `Tab` (opens it),
+`BackSpace`, `Delete`, `F1` to `F8` (a whisper) and the lower-case letters and digits, typed
+while it is open (the viewer's `Action::Text` for a key no other of the map's takes). The timeline's `<ms> date <month> <week> <day>` and `<ms> player <colour>`
 lines where the date or the current player changes (none at 0), and the `cursor` line's type 0
 while a box shows its default cursor. In each millisecond the date or the current player changed
 `frames` appends a `[[turn]]` table to the live part, after `[hover]` (`turn_toml`: `at`, the

@@ -17,6 +17,7 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use h3_map::model::Pos;
+use h3_ui::edit::Caret;
 use h3_ui::message::Key;
 use serde::Deserialize;
 
@@ -390,8 +391,8 @@ impl Sequence {
                     (None, None, Some(key)) => Action::BoxKey(key),
                     (None, None, None) => match offer_key(name) {
                         Some(n) => Action::Offer(n),
-                        None => (name == SPACE)
-                            .then_some(Action::Visit)
+                        None if name == SPACE => Action::Visit,
+                        None => chat_key(name)
                             .ok_or_else(|| failed(&format!("`{name}`: no key of the map's")))?,
                     },
                 }
@@ -654,6 +655,31 @@ fn offer_key(name: &str) -> Option<usize> {
 
 /// The keys 1 and 2.
 const OFFER_KEYS: [&str; 2] = ["1", "2"];
+
+/// The chat's keys by xdotool's names (E24 M8 T5b2c4b, design-m8 §8.30): Tab opens the edit,
+/// BackSpace and Delete are its own, F1 to F8 whisper, and a lower-case letter or a digit no other
+/// key of the map's takes is typed ([`Action::Text`]: what the window's text input gives).
+fn chat_key(name: &str) -> Option<Action> {
+    match name {
+        "Tab" => Some(Action::Tab),
+        "BackSpace" => Some(Action::Caret(Caret::BackSpace)),
+        "Delete" => Some(Action::Caret(Caret::Delete)),
+        _ => {
+            if let Some(n) = name.strip_prefix('F').and_then(|n| n.parse::<u8>().ok())
+                && (1..=8).contains(&n)
+            {
+                return Some(Action::Whisper(n - 1));
+            }
+            let mut chars = name.chars();
+            match (chars.next(), chars.next()) {
+                (Some(c), None) if c.is_ascii_lowercase() || c.is_ascii_digit() => {
+                    Some(Action::Text(c))
+                }
+                _ => None,
+            }
+        }
+    }
+}
 
 /// A key's name: with Ctrl or not, and its direction.
 fn key(name: &str) -> Option<(bool, Direction)> {

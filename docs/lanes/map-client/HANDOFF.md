@@ -20,9 +20,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   -14; the queue; **the queries asynchronous**): **T5a** to **T5b2c3 done** (design-m8 §8.19 to
   §8.28: the view on a connection, the others' turns live, a seat joined in another's turn, the
   waiting view's input, the screens on another's turn and their close at a kept message);
-  **T5b2c4a done** (the original's chat read, the chat over the server, protocol v140,
-  `cross-lane`; design-m8 §8.29); **next T5b2c4b** (the chat in the window; MCL-Q106, Q107
-  first), then T5c (the server's clock, a re-join, the runner).
+  **T5b2c4 done** (a: the original's chat read and the wire, protocol v140, `cross-lane`; b: the
+  chat in the window, its edit, lines, whispers, ping and turn line, `chat-typing` and
+  `chat-expiry` exact; design-m8 §8.29, §8.30): **T5b done**; **next T5c** (the server's clock,
+  a re-join, the runner).
   Battles over the wire and Auto Combat (MCL-Q98) are T6's (`MCL-STUB-31`, `-33`). `SRV-STUB-10` deferred by the
   user until a view needs it; `[limits] host_map_file_bytes` 1 MiB since T2c3b. The pictures' and
   texts' conversion copies: `BACKLOG.md`'s refactoring target (T3b's `shared/`).
@@ -34,17 +35,18 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   MCL-QUIRK-200 to -299. This queue's inbox stays the one inbox: its M6 and M7 entries are the
   sub-lanes' to take.
 - **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q60, Q63, Q64, Q67 to Q74, Q76 to Q83,
-  Q85 to Q88, Q92, Q93, Q95, Q96, Q100, Q105 (none blocks), Q106 and Q107 (T5b2c4b's ping and
-  names); MCL-Q87 and Q88 asked of the engine lanes.
-  Answered lately: Q103 (a) and Q104 (b) (T5b2c3), Q101 (b) (built by T5b2c1), Q102 (a) (T5b2c4), Q98 (T3's cut: the server plays
-  Auto Combat one action at a time; T6).
+  Q85 to Q88, Q92, Q93, Q95, Q96, Q100, Q105, Q108 (Enter on the map; none blocks); MCL-Q87
+  and Q88 asked of the engine lanes.
+  Answered lately: Q106 (b) and Q107 (c) (T5b2c4b), Q103 (a) and Q104 (b) (T5b2c3), Q102 (a)
+  (T5b2c4), Q98 (T3's cut: the server plays Auto Combat one action at a time; T6).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`, `-31` (Auto Combat over the wire only since T4b), `-32` (a re-join inside a battle, T8),
-  `-33` (the window's battles over the wire, T6).
-  Next ids **MCL-Q108**, **MCL-STUB-36**.
-- **Open pull requests** (2026-12-14): T5b2c4a's (`map-client/e24-m8-t5b2c4a`, `cross-lane`: the
-  server lane's crates) and its `shared/` one (the security doc's line): watch both until they
-  merge. (T5b2c3c's #1645 merged.)
+  `-33` (the window's battles over the wire, T6), `-36` (the chat's cheat codes, line check and
+  wrapped lines' count).
+  Next ids **MCL-Q109**, **MCL-STUB-37**.
+- **Open pull requests** (2026-12-14): T5b2c4b's (`map-client/e24-m8-t5b2c4b`, the map client
+  and the client foundation's additive `h3_ui::keys::Command::shadows`): watch it until it
+  merges. (T5b2c4a's #1655 merged.)
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -70,6 +72,13 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-14, E24 M8 T5b2c4b** (kept whole by the user; MCL-Q106 (b), Q107 (c); the original
+  data staged before the PC left). The chat in the window: the edit over the status bar, the
+  players' and system lines, the lines typed sent over a server and the others' shown as read,
+  whispers, the ping's round trip, the turn's line; `chat-typing` and `chat-expiry` recorded,
+  exact; idle redraws on another's turn in a server's view; run by hand with two windows.
+  MCL-Q108. Next T5c.
+
 - **2026-12-14, E24 M8 T5b2c4a** (T5b2c4 cut in two by the user; the original data staged before
   the PC left). The original's chat read (the chat edit's keys, `chat_send`'s lines, whispers and
   ping, the two kinds of screen chat line; 19 map entries) and the chat over the server, protocol
@@ -81,9 +90,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   screen, the host's dialogs and the map's notice boxes read the session on and close with their
   cancel at a kept message (`KeptMessage`: the viewer's turn, a battle of its own, the game's
   end, the player in turn handed over); run by hand with two windows. Next T5b2c4.
-
-- **2026-12-11, E24 M8 T5b2c3b** (kept whole by the user; the original data staged before the PC
-  left). The town screen asked on another's turn by the selected town's tile and its slot
-  (`TownAsked::waiting`), no `Open`; `Screen::wait` gates the garrison's moves, Space, the
-  Marketplace, Build, the book's offer, Buy and the Transformer; the creature dialog's Dismiss
-  off; a hire read-only from the view (`played::hire`). MCL-Q105 (the hall's marks). Next T5b2c3c.

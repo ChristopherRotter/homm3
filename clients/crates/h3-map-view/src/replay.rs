@@ -27,7 +27,7 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 use core::iter;
 
-use crate::clock::ChatLine;
+use crate::clock::{ChatLine, Said};
 use crate::finds::HeroShown;
 use crate::live::{Buttons, Stack};
 use crate::reach::{
@@ -37,7 +37,7 @@ use crate::reach::{
 use crate::sound::Cue;
 use crate::timeline::{
     Action, Answer, Cursor, Draw, Found, Grown, Hero, LevelBox, Loop, Move, NextTurn, Rules, Start,
-    Unplayable,
+    Typed, Unplayable,
 };
 
 /// What the screen shows from a millisecond on.
@@ -263,6 +263,25 @@ impl Replay {
     #[must_use]
     pub fn chat(&self) -> Vec<ChatLine> {
         self.l.chat()
+    }
+
+    /// A chat line from outside the loop at `t` (E24 M8 T5b2c4b, [`Loop::hear`]): known to the
+    /// loop from 0 on, it runs again from the latest change kept before `t`.
+    pub fn hear(&mut self, t: u32, said: &Said) {
+        self.each(|l| l.hear(t, said.clone()));
+        self.again_from(t.max(1));
+    }
+
+    /// The lines typed in the view as far as the loop ran (E24 M8 T5b2c4b, [`Loop::typed`]).
+    #[must_use]
+    pub fn typed(&self) -> &[(u32, Typed)] {
+        self.l.typed()
+    }
+
+    /// Whether the chat edit is open as far as the loop ran (E24 M8 T5b2c4b, [`Loop::chatting`]).
+    #[must_use]
+    pub fn chatting(&self) -> bool {
+        self.l.chatting()
     }
 
     /// The millisecond the turn's timer was started as far as the loop ran, while it runs (E24 M5

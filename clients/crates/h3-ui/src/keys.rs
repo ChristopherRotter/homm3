@@ -67,6 +67,16 @@ pub trait Command: Copy + Ord {
         a == b
     }
 
+    /// Whether a context's own commands come before those that work everywhere (E24 M8 T5b2c4b:
+    /// the map's chat edit, whose F1 to F8 whisper while a line is typed as the original's, the
+    /// window's own F2 and F3 waiting meanwhile): a chord bound in it and to a command of every
+    /// context gives the context's (the context's commands first in the table's order). By
+    /// default none does (*provisional*).
+    #[must_use]
+    fn shadows(_context: Self::Context) -> bool {
+        false
+    }
+
     /// The command a name gives.
     #[must_use]
     fn from_name(name: &str) -> Option<Self> {
@@ -386,11 +396,12 @@ impl<C: Command> Keys<C> {
 }
 
 /// Whether one key down can find both commands: neither has a context of its own, or their
-/// contexts are asked together ([`Command::asked_together`]: the same one by default).
+/// contexts are asked together ([`Command::asked_together`]: the same one by default); one of a
+/// context that shadows the everywhere commands ([`Command::shadows`]) never with one of those.
 fn together<C: Command>(a: C, b: C) -> bool {
     match (a.context(), b.context()) {
         (Some(x), Some(y)) => C::asked_together(x, y),
-        _ => true,
+        (x, y) => !x.or(y).is_some_and(C::shadows),
     }
 }
 

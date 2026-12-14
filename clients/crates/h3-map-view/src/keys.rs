@@ -13,13 +13,17 @@
 //! design §4.15); since E24 M4 T1a a message box's OK and Cancel (Enter and Escape, in the box's
 //! own [`Context`], the battle's way: Escape is the window's quit with no box open); since E24 M4
 //! T2c a level-up's offers (the keys 1 and 2, in the box's context too); since E24 M6 T5c1 the
-//! spell book's (the battle's names and keys, `spell_book_proc` 0x59D1B4, in the book's context).
+//! spell book's (the battle's names and keys, `spell_book_proc` 0x59D1B4, in the book's context);
+//! since E24 M8 T5b2c4b the chat edit's (design-m8 §8.30: Tab opens it on the map; in its own
+//! context, while a line is typed, Enter sends it, Escape cancels it, F1 to F8 whisper it and the
+//! edit's own keys move its caret and delete, before the window's own: F2 and F3 whisper then).
 
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
 use h3_ui::book;
+use h3_ui::edit::Caret;
 use h3_ui::keys::{self, Chord, Window};
 use h3_ui::message::Key;
 
@@ -37,6 +41,9 @@ pub enum Context {
     Message,
     /// The spell book (E24 M6 T5c1): its keys, and the window's own that work everywhere.
     Book,
+    /// The chat edit while a line is typed (E24 M8 T5b2c4b): its keys, then the window's own that
+    /// work everywhere; the letters, digits and Space the window's text input's.
+    Chat,
 }
 
 impl Context {
@@ -44,6 +51,73 @@ impl Context {
     #[must_use]
     pub const fn of(message: bool) -> Self {
         if message { Self::Message } else { Self::Map }
+    }
+
+    /// A message box's when one is open, else the chat edit's while a line is typed (E24 M8
+    /// T5b2c4b), else the map's.
+    #[must_use]
+    pub const fn typing(message: bool, chatting: bool) -> Self {
+        match (message, chatting) {
+            (true, _) => Self::Message,
+            (false, true) => Self::Chat,
+            (false, false) => Self::Map,
+        }
+    }
+}
+
+/// The chat edit's keys (E24 M8 T5b2c4b, design-m8 §8.30): the original's by scan code
+/// (`chat_edit_key` 0x4021F0, `chat_edit_base_key` 0x554240, `edit_key` 0x5BAC50).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum ChatKey {
+    /// Tab: the edit opened (on the map, nothing open over it).
+    Open,
+    /// Enter: the line sent to everyone.
+    Send,
+    /// Escape: the line cancelled.
+    Cancel,
+    /// F1 to F8: the line whispered to the colour 0 to 7.
+    Whisper(u8),
+    /// One of the edit's own keys.
+    Caret(Caret),
+}
+
+impl ChatKey {
+    /// Every one, in the table's order.
+    fn all() -> Vec<Self> {
+        let mut all = Vec::from([Self::Open, Self::Send, Self::Cancel]);
+        all.extend((0..8).map(Self::Whisper));
+        all.extend(Caret::ALL.map(Self::Caret));
+        all
+    }
+
+    /// Its name in a user's file and its default key.
+    fn name_key(self) -> (String, String) {
+        let (name, key) = match self {
+            Self::Open => ("chat-open", "Tab"),
+            Self::Send => ("chat-send", "Return"),
+            Self::Cancel => ("chat-cancel", "Escape"),
+            Self::Whisper(c) => {
+                return (format!("chat-whisper-{}", c + 1), format!("F{}", c + 1));
+            }
+            Self::Caret(Caret::Home) => ("chat-home", "Home"),
+            Self::Caret(Caret::End) => ("chat-end", "End"),
+            Self::Caret(Caret::Left) => ("chat-left", "Left"),
+            Self::Caret(Caret::Right) => ("chat-right", "Right"),
+            Self::Caret(Caret::Delete) => ("chat-delete", "Delete"),
+            Self::Caret(Caret::BackSpace) => ("chat-backspace", "BackSpace"),
+        };
+        (name.into(), key.into())
+    }
+
+    /// The timeline's action.
+    const fn action(self) -> Action {
+        match self {
+            Self::Open => Action::Tab,
+            Self::Send => Action::BoxKey(Key::Ok),
+            Self::Cancel => Action::BoxKey(Key::Cancel),
+            Self::Whisper(c) => Action::Whisper(c),
+            Self::Caret(caret) => Action::Caret(caret),
+        }
     }
 }
 
@@ -115,6 +189,8 @@ pub enum Command {
     Offer(usize),
     /// The spell book's (E24 M6 T5c1, design-m6 §6.21): the book's own, none of the map's.
     Book(book::Key),
+    /// The chat edit's (E24 M8 T5b2c4b): Tab's on the map, the others while a line is typed.
+    Chat(ChatKey),
     /// The window's own (the music and the effects since E24 M2 T5, the cursor's kind since T4b).
     Window(Window),
     /// A record's playback (E24 M4 T4c, *provisional*: the window's `--record`).
@@ -174,6 +250,7 @@ impl Command {
             Self::Visit => Some(Action::Visit),
             Self::Message(key) => Some(Action::BoxKey(key)),
             Self::Offer(n) => Some(Action::Offer(n)),
+            Self::Chat(key) => Some(key.action()),
             Self::Book(_) | Self::Window(_) | Self::Playback(_) => None,
         }
     }
@@ -186,7 +263,9 @@ impl Command {
         match self {
             Self::Panel(key) => Some(Action::KeyUp(key)),
             Self::Message(key) => Some(Action::BoxKeyUp(key)),
-            Self::Scroll(_) | Self::Hero(_) | Self::Visit | Self::Offer(_) => Some(Action::Up),
+            Self::Scroll(_) | Self::Hero(_) | Self::Visit | Self::Offer(_) | Self::Chat(_) => {
+                Some(Action::Up)
+            }
             Self::Book(_) | Self::Window(_) | Self::Playback(_) => None,
         }
     }
@@ -207,6 +286,7 @@ impl keys::Command for Command {
         all.extend(MESSAGE.map(Self::Message));
         all.extend([0, 1].map(Self::Offer));
         all.extend(BOOK.map(Self::Book));
+        all.extend(ChatKey::all().into_iter().map(Self::Chat));
         all.extend(Window::ALL.map(Self::Window));
         all.extend(Playback::ALL.map(Self::Playback));
         all
@@ -222,6 +302,7 @@ impl keys::Command for Command {
             Self::Message(key) => message_key(key).0.into(),
             Self::Offer(n) => offer_key(n).0.into(),
             Self::Book(key) => book_key(key).0.into(),
+            Self::Chat(key) => key.name_key().0,
             Self::Window(w) => w.name().into(),
             Self::Playback(p) => p.name_key().0.into(),
         }
@@ -260,6 +341,10 @@ impl keys::Command for Command {
             let chords = book_key(key).1.iter().map(|k| Chord::new(false, k));
             defaults.push((Self::Book(key), chords.collect()));
         }
+        for key in ChatKey::all() {
+            let chord = Chord::new(false, &key.name_key().1);
+            defaults.push((Self::Chat(key), Vec::from([chord])));
+        }
         for w in Window::ALL {
             defaults.push((Self::Window(w), Vec::from([w.chord()])));
         }
@@ -280,10 +365,18 @@ impl keys::Command for Command {
             Self::Playback(_) => None,
             Self::Message(_) | Self::Offer(_) => Some(Context::Message),
             Self::Book(_) => Some(Context::Book),
+            Self::Chat(ChatKey::Open) => Some(Context::Map),
+            Self::Chat(_) => Some(Context::Chat),
             Self::Scroll(_) | Self::Hero(_) | Self::Panel(_) | Self::Visit | Self::Window(_) => {
                 Some(Context::Map)
             }
         }
+    }
+
+    /// The chat edit's context comes before the window's own keys (E24 M8 T5b2c4b: F1 to F8
+    /// whisper while a line is typed).
+    fn shadows(context: Context) -> bool {
+        context == Context::Chat
     }
 }
 

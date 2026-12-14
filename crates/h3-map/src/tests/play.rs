@@ -6765,6 +6765,18 @@ pub(super) fn teleporter_at(
     .then_some((index, kind))
 }
 
+/// Whether `pos` is the entrance of a town of `owner` in `state`: a Castle Gate's ends
+/// ([`check_jumps`]).
+fn own_town_at(state: &GameState, rules: &GameRuleset, pos: TilePos, owner: PlayerId) -> bool {
+    visited_at(state, pos).is_some_and(|index| {
+        (state.adventure().object(index))
+            .and_then(|object| object.object_type)
+            .and_then(|ty| rules.adventure().object_type(ty))
+            .is_some_and(|ty| matches!(ty.kind, ObjectKind::Town { .. }))
+            && state.adventure().owner(index) == Some(owner)
+    })
+}
+
 /// The exits a jump from the teleporter `object` of kind `kind` on `entrance` may take, by an
 /// oracle of ADV-TEL-003 to -006 read on `state` with `player`'s hero `mover` on `entrance`
 /// (E08 T106b1; increment 11's design note §7): a gate's pair, whatever stands on it (none without
@@ -6878,8 +6890,21 @@ fn check_jumps(
             return Err(fail(format!("{hero:?} jumped from {from:?} to {to:?}")));
         };
         let was = before.adventure().hero(hero).unwrap();
-        let (object, kind) = teleporter_at(before, rules, from)
-            .ok_or_else(|| fail(format!("{hero:?} jumped from {from:?}, no teleporter")))?;
+        let Some((object, kind)) = teleporter_at(before, rules, from) else {
+            // E09's Castle Gate (`TownCommand::CastleGate`, a human's; since E31 T6c2a the
+            // computer's walk inside its turn too): a jump from an own town's entrance to
+            // another's, no teleporter; the gate's rules are the town lane's tests'
+            // (`h3-game`'s `town/tests/gate.rs`).
+            prop_assert!(
+                own_town_at(before, rules, from, was.owner)
+                    && own_town_at(before, rules, to, was.owner),
+                "{:?} jumped from {:?} to {:?}, no teleporter and no Castle Gate",
+                hero,
+                from,
+                to
+            );
+            continue;
+        };
         prop_assert!(
             !matches!(
                 kind,

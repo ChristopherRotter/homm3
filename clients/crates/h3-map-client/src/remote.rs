@@ -153,7 +153,20 @@ pub struct Remote {
     answered: RefCell<Vec<(GameQuery, Option<GameAnswer>)>>,
     /// The other players' chat lines come and not taken yet ([`Remote::heard`]), oldest first.
     heard: RefCell<Vec<Heard>>,
+    /// The chat's ping sent last and not answered yet (E24 M8 T5b2c4b, MCL-Q106 (b)): its nonce
+    /// and when it went; the round trips come and not taken yet ([`Remote::pinged`]), ms.
+    ping: Cell<Option<(u32, Sent)>>,
+    pings: Cell<u32>,
+    pinged: RefCell<Vec<u32>>,
 }
+
+/// The adapter's clock at a ping's send (MCL-Q106 (b): the round trip is the adapter's, never the
+/// game's).
+#[expect(
+    clippy::disallowed_types,
+    reason = "an adapter's measurement: a ping's round trip (clippy.toml forbids a clock in logic)"
+)]
+type Sent = std::time::Instant;
 
 impl Remote {
     /// Dials `dial`'s address, checks the welcome (pinning the server's key at a first contact),
@@ -183,6 +196,9 @@ impl Remote {
             sent: RefCell::new(VecDeque::new()),
             answered: RefCell::new(Vec::new()),
             heard: RefCell::new(Vec::new()),
+            ping: Cell::new(None),
+            pings: Cell::new(0),
+            pinged: RefCell::new(Vec::new()),
         })
     }
 
@@ -272,6 +288,25 @@ impl Remote {
     /// those read by the calls before it (a line comes as the seat's frames do, read by its calls).
     pub fn heard(&self) -> Vec<Heard> {
         self.heard.take()
+    }
+
+    /// The chat's ping sent (E24 M8 T5b2c4b, MCL-Q106 (b): the line `ping`): the connection's own
+    /// `Ping`, its `Pong` read by a later call ([`Remote::pinged`]); one sent before and not
+    /// answered is forgotten.
+    ///
+    /// # Errors
+    /// The connection dropped.
+    pub fn ping(&self) -> Result<(), String> {
+        let nonce = self.pings.get().wrapping_add(1);
+        self.pings.set(nonce);
+        self.link()?.send(ClientMessage::Ping { nonce });
+        self.ping.set(Some((nonce, Sent::now())));
+        Ok(())
+    }
+
+    /// The chat's pings answered since the last call, each its round trip in ms (rounded down).
+    pub fn pinged(&self) -> Vec<u32> {
+        self.pinged.take()
     }
 
     /// The game's id on the server.
@@ -399,7 +434,17 @@ impl Remote {
                 whisper,
                 text,
             }),
-            // A pong; a query's answer come late.
+            // The chat's ping answered (E24 M8 T5b2c4b); another pong.
+            ServerMessage::Pong { nonce } => {
+                if let Some((sent, at)) = self.ping.get()
+                    && sent == nonce
+                {
+                    self.ping.set(None);
+                    let ms = u32::try_from(at.elapsed().as_millis()).unwrap_or(u32::MAX);
+                    self.pinged.borrow_mut().push(ms);
+                }
+            }
+            // A query's answer come late.
             _ => {}
         }
         Ok(())
