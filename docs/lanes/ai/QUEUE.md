@@ -47,6 +47,14 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
 
 ## Inbox
 
+- 2026-12-15 (the town lane, E09 T91f; **for your CT-99 (L8), nothing now**): E18's town tree is
+  complete (T91a to T91f; the survey's CT-104 marked done by E09's builds in your paths). For the
+  encounter sampler from the part's lines: `TownRuleset::lines()`, `steps()`, `index_of`,
+  `line_step`, `index_creature`; a record's `creatures` (`CreatureLine { level, steps }`) and
+  `first_line(level)`. Since T91f an extension's `[[town_override]]` may append lines (the
+  synthetic expansion's `vale` has a third, level 8: a game on `synthetic` + `synthetic-ext` now
+  has three lines).
+
 - 2026-12-15 (the town lane, E09 T91e, `town/e09-t91e`, `cross-lane` with the user's consent;
   **in your paths; for your review, nothing to do**): `h3_towns::Town::available_all` is gone
   (`TWN-STUB-30` lifted): `h3-cli`'s `ai/trace.rs` lists a town's recruits as the part's

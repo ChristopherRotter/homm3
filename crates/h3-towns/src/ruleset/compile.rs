@@ -17,10 +17,11 @@ use h3_content::{
 use h3_contracts::{MAX_TOWN_BONUSES, Moat};
 
 use super::{
-    Building, BuildingDef, BuildingRoles, CreatureLine, GarrisonRow, MAX_BUILDING_SLOTS,
-    MAX_CREATURE_INDEXES, MAX_LINES, MAX_MERCHANTS_STOCK, MAX_NECROMANCY_BASIS_POINTS,
-    MAX_OWNER_BONUS, MAX_PUZZLE_PIECES, MAX_PUZZLE_TILES, MAX_STEPS, MAX_TOWN_NAMES, Puzzle,
-    PuzzleParams, TownCompileError, TownDef, TownPack, TownParams, TownParamsDef, TownRecord,
+    Building, BuildingDef, BuildingRoles, CreatureLine, CreatureLineDef, GarrisonRow,
+    MAX_BUILDING_SLOTS, MAX_CREATURE_INDEXES, MAX_LINES, MAX_MERCHANTS_STOCK,
+    MAX_NECROMANCY_BASIS_POINTS, MAX_OWNER_BONUS, MAX_PUZZLE_PIECES, MAX_PUZZLE_TILES, MAX_STEPS,
+    MAX_TOWN_NAMES, Puzzle, PuzzleParams, TownCompileError, TownDef, TownPack, TownParams,
+    TownParamsDef, TownPatch, TownRecord,
 };
 use crate::building::{BuildingId, BuildingSet, MAX_BUILDINGS};
 
@@ -43,15 +44,22 @@ const MAX_GUILD_SLOTS: u8 = 5;
 const MAX_VORTEX_FACTOR: u8 = 10;
 
 /// A record being compiled: the pack that defined it and its fields (the demoted Capitol's
-/// building is resolved once the parameters are known).
+/// building is resolved once the parameters are known), with its lines' and buildings'
+/// definitions, which an override's appends join and compile again (E18's CT-75, E09 T91f), in
+/// the closures of the packs that wrote them.
 struct Entry {
     pack: String,
+    /// The defining pack's closure and every appending pack's: the record's references resolve
+    /// within it when an append compiles it again.
+    closure: BTreeSet<String>,
     key: String,
     faction: FactionId,
     moat: Moat,
     siege_obstacles: bool,
     silo: Vec<(ResourceId, u32)>,
+    line_defs: Vec<CreatureLineDef>,
     creatures: Vec<CreatureLine>,
+    building_defs: Vec<BuildingDef>,
     buildings: Vec<Building>,
     roe: bool,
     /// The tavern weights by the core's class index (checked once the overrides are applied).
@@ -300,6 +308,7 @@ pub(super) fn compile(
             }
             entry.moat = o.patch.moat.unwrap_or(entry.moat);
             entry.siege_obstacles = o.patch.siege_obstacles.unwrap_or(entry.siege_obstacles);
+            append(&scope, entry, &o.patch)?;
         }
     }
     if params.is_none() && (!towns.is_empty() || !visions.is_empty() || !dragons.is_empty()) {
@@ -710,6 +719,39 @@ fn check_growth_params(def: &TownParamsDef) -> Result<()> {
     Ok(())
 }
 
+/// An override's appended lines and buildings (E18's CT-75, E09 T91f; ADR-0031 point 7): their
+/// references checked in the overriding pack's scope, then joined after the record's and the
+/// record's lines and buildings compiled again with them over the closures that wrote them (the
+/// record's ids kept, the appended after), the roles checked again over the whole record. Nothing
+/// appended: the record as it is.
+fn append(scope: &Scope<'_>, entry: &mut Entry, patch: &TownPatch) -> Result<()> {
+    if patch.creatures.is_empty() && patch.buildings.is_empty() {
+        return Ok(());
+    }
+    // The appended references in the overriding pack's closure; the record's own, and an
+    // earlier pack's appends, in theirs (two extensions appending to one record need not depend
+    // on each other).
+    for key in patch.creatures.iter().flat_map(|line| &line.creatures) {
+        scope.creature(key)?;
+    }
+    for def in &patch.buildings {
+        scope.amounts(&def.cost)?;
+        war_machine(scope, &entry.key, def)?;
+    }
+    entry.closure.extend(scope.closure.iter().cloned());
+    entry.line_defs.extend(patch.creatures.iter().cloned());
+    entry.building_defs.extend(patch.buildings.iter().cloned());
+    let whole = Scope {
+        core: scope.core,
+        pack: scope.pack,
+        closure: &entry.closure,
+    };
+    entry.creatures = compile_lines(&whole, entry.faction, &entry.key, &entry.line_defs)?;
+    entry.buildings =
+        compile_buildings(&whole, &entry.key, &entry.building_defs, &entry.creatures)?;
+    check_roles(&entry.key, &entry.buildings)
+}
+
 /// A record's creature lines (ADR-0031 point 7; E09 design §169, E18's CT-66, CT-69, CT-71), in
 /// order: one line or more; each line one to [`MAX_STEPS`] creatures, its base the faction's, its
 /// level the base's core level, each step an upgrade of the one before; the lines' levels
@@ -718,22 +760,22 @@ fn check_growth_params(def: &TownParamsDef) -> Result<()> {
 fn compile_lines(
     scope: &Scope<'_>,
     faction: FactionId,
-    def: &TownDef,
+    name: &str,
+    defs: &[CreatureLineDef],
 ) -> Result<Vec<CreatureLine>> {
-    let name = def.faction.as_str();
-    if def.creatures.is_empty() {
+    if defs.is_empty() {
         return Err(invalid_town(name, "needs a creature line"));
     }
-    if def.creatures.len() > MAX_LINES {
+    if defs.len() > MAX_LINES {
         return Err(TownCompileError::Capacity {
             faction: Some(String::from(name)),
             what: "creature lines",
-            count: def.creatures.len(),
+            count: defs.len(),
             capacity: MAX_LINES,
         });
     }
-    let mut lines: Vec<CreatureLine> = Vec::with_capacity(def.creatures.len());
-    for line_def in &def.creatures {
+    let mut lines: Vec<CreatureLine> = Vec::with_capacity(defs.len());
+    for line_def in defs {
         let [first, upgrades @ ..] = line_def.creatures.as_slice() else {
             return Err(invalid_town(name, "a creature line is empty"));
         };
@@ -772,7 +814,7 @@ fn compile_lines(
 
 fn compile_town(scope: &Scope<'_>, faction: FactionId, def: &TownDef) -> Result<Entry> {
     let name = def.faction.as_str();
-    let creatures = compile_lines(scope, faction, def)?;
+    let creatures = compile_lines(scope, faction, name, &def.creatures)?;
     let silo = scope.silo(&def.silo, name)?;
     let mut tavern = alloc::vec![0; scope.core.hero_classes().len()];
     scope.tavern(&def.tavern, name, &mut tavern)?;
@@ -782,12 +824,15 @@ fn compile_town(scope: &Scope<'_>, faction: FactionId, def: &TownDef) -> Result<
     check_names(name, &def.names)?;
     Ok(Entry {
         pack: String::from(scope.pack),
+        closure: scope.closure.clone(),
         key: String::from(name),
         faction,
         moat: def.moat,
         siege_obstacles: def.siege_obstacles,
         silo,
+        line_defs: def.creatures.clone(),
         creatures,
+        building_defs: def.buildings.clone(),
         buildings,
         roe: def.roe,
         tavern,

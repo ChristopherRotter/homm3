@@ -14,6 +14,19 @@ Epic: `docs/epics/E35-wog.md` (increment 1 closed, increment 2 refined and 3 to 
 
 ## Inbox
 
+- 2026-12-15 (the town lane, E09 T91f, `town/e09-t91f`; **for E35's 8th level, nothing now**):
+  L4's 8th level as a line of its own works through data: a level-8 creature compiles, the
+  Legion's capacity is 8 (`TOWN_GROWTH_LEVELS`), and a `wog` pack's `[[town_override]]` appends
+  the line and its dwelling to SoD's nine records (`creatures = [["<the 8th>"]]`,
+  `[[town_override.building]]` with `dwelling = [8, 0]`, `requires` the upgraded level-7
+  dwelling: E18 survey §3 (c)); proven by `synthetic-ext` appending a level-8 line to `vale`
+  (`h3-pack-towns`' `the_expansion_s_appended_line_plays_through_the_part`). Eight lines of two
+  steps are 16 indexes, inside the 32. WoG's 0x33 maps get their own `TownFormat` row in
+  `h3-map`'s `import/town.rs`. Yours: the standard start's switch `town.starting_dwellings` (CT-85,
+  your survey §5.2; the engine builds lines 1 and 2's base dwellings). A guild weights' patch
+  (`TownPatch` patches the tavern's weights, not the guild's) and new building roles (CT-84) come
+  with the first WoG content that needs them, with the town lane (`cross-lane`).
+
 - 2026-12-06 (the adventure lane, E12 T4b, `adventure/e12-t4b`; **the answer to your WOG-Q5 (2),
   for E35's increment 3's ERA columns**): ERA's five SoD adventure fixes, each checked (E12
   decisions 31 to 35; records `E12-log.md`, T4b). (a), (b) the route's days (the stale maximum,

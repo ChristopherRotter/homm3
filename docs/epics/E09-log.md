@@ -11015,3 +11015,61 @@ coverage 100 %; the clients' check: one region of `fort.rs` (a missing line's ea
 folded into the creature's. **Versions:** protocol v141; none else (town part v14, town state v6,
 game state v49, replay format v40, action encoding v30, map import v40); no golden, pinned hash
 or report moved.
+
+### T91f — the appends and the proof (2026-12-15)
+
+Taken whole by the user at its start (`AskUserQuestion`; offered also cut at the code: T91f1 the
+appends, T91f2 the docs; or the docs first), `cross-lane` with the user's consent: battle
+(`packs/synthetic-ext/core.toml` and `battle.toml`: the new creature and its battle row;
+`h3-pack-battle`'s test counting the expansion's creatures). `town/e09-t91f` from `master` 0dcbeaa
+(#1687's merge; the setup's `verify-once` found it verified). Built by the session itself.
+
+**Built** (design §169, CT-75 (a); "As built at T91f"):
+- *`h3-towns`:* `TownPatch::creatures` (lines appended after the record's) and `buildings`
+  (buildings appended after its buildings, keys new to the record). The compiler keeps each
+  record's line and building definitions and the closures of the packs that wrote it (`Entry`);
+  an override's `append` checks the appended references in the appending pack's closure, joins
+  them, compiles the record's lines and buildings again over the union of those closures (the
+  record's ids kept) and checks the roles again.
+- *`h3-pack-towns`:* `[[town_override]]`'s `creatures` and `[[town_override.building]]` (strict,
+  a line one to four creatures as a record's); the format doc.
+- *The proof:* `synthetic-ext:colossus` (level 8, the base pack's `vale`; a battle row) and the
+  expansion's override appending `[["colossus"]]` and `colossus_den` (`dwelling = [3, 0]`,
+  requiring `dwelling_2`) to `vale`: three lines (levels 1, 2, 8), three indexes.
+- *The docs:* the catalog's TWN-GRO-001 to -006, TWN-REC-001, -002, TWN-EVT-004, TWN-UPG-001,
+  TWN-SET-003, -004 worded by line and step (the SoD case in parentheses); ADR-0028's amendment
+  draft (`docs/lanes/town/adr-drafts/0028-amendment-lines-and-steps.md`: point 2's increment-3
+  rules and recruitment, increment 9's tree bullet, point 5's appends, as built; for the user);
+  E18's survey rows CT-66 to CT-85 and the tree's rows in other lanes' paths (CT-19, CT-65,
+  CT-104, CT-109, CT-110) marked done, kept or handed on, in `shared/e09-t91f-e18-rows`; the
+  hota (`TWN-STUB-28`, `-29`, the 0x20 row, the roles), wog (L4 through the appends, the 0x33 row,
+  `town.starting_dwellings`) and ai (CT-99's sampler's API) inboxes.
+
+*Agent's calls (change freely):* the record compiled again over the union of the writing packs'
+closures (the appending pack's alone would refuse an earlier, unrelated pack's appends: HotA's
+and WoG's both onto the base records); `TownPatch`'s two lists rather than options; the design's
+"8th line onto `vale`" read as a level-8 line (`vale` has two lines).
+
+**Tests:** `h3-towns` (`ruleset/tests.rs`): `an_override_appends_lines_and_buildings_after_the_record_s`
+(a third line, two of level 2, and its dwelling costing the overriding pack's resource; the
+record's lines and buildings unchanged, the den's id after them, its requirements closed; an empty
+append the same part and hash; a second pack outside the first's closure appending to the same
+record) and `an_override_s_appends_are_checked_as_the_record_s` (a decreasing level, another
+faction's base, sixteen lines in all, a key the record has, a dwelling of a line the record
+lacks, a requirement it lacks, a second dwelling of a line, and a pack's reference outside its
+closure, a creature and a resource). `h3-pack-towns`: the synthetic record's three lines and
+indexes; `the_expansion_s_appended_line_plays_through_the_part` (the den's id, the build once the
+level-2 dwelling stands, the growth with the Legion by level 8 and none by level 7, the week of
+the line, the hire, an event's creatures kept or lost, the view's `Counts`); the parser refuses an
+override's line of five creatures and an unknown field of an appended building.
+`h3-pack-battle`: the expansion's 17 creatures.
+
+**Checks:** scoped verify with original data: all pass but `check-lane` (by design; `--cross-lane`
+ok) and coverage (`master`'s 4 at `h3-game` `setup.rs:968`; one new miss of the first build, the
+appended war machine's refusal, covered); `cargo test` of `h3-pack`, `h3-pack-battle`,
+`h3-pack-adventure`, `h3-pack-rmg`, `h3-ffi` and `h3-towns` (the expansion's creature count in
+`h3-pack-battle` the one change); `cargo check --workspace --all-targets`. `bench-check` inside
+the gate (no hot path touched: the compile alone). **No version moved:** town part v14, town
+state v6, game state v49, protocol v141, replay format v40, action encoding v30, map import v40,
+core ruleset and pack format v55; no golden, pinned hash or report moved (no golden uses
+`synthetic-ext`).
