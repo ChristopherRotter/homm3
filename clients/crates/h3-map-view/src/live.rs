@@ -190,6 +190,19 @@ pub struct Cast {
     /// The boats in use as the book opened and no longer (E24 M6 T5e, design-m6 §6.27: Scuttle
     /// Boat's), their tiles; none in a table recorded before.
     pub scuttled: Vec<Pos>,
+    /// Town Portal's town list from Advanced as it opened (E24 M6 T5e part B, design-m6 §6.28:
+    /// `town_gate_dialog_create` 0x5C1AB0), its towns in its order; none: no list opened.
+    pub gate: Option<Vec<GateTown>>,
+}
+
+/// A town of Town Portal's list (E24 M6 T5e part B, design-m6 §6.28): its entrance (the landing's
+/// tile) and its name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GateTown {
+    /// Its entrance.
+    pub entrance: Pos,
+    /// Its name.
+    pub name: TownName,
 }
 
 /// A boat a cast moved or made (E24 M4 T2d3): the tile it left (none: made) and the boat where it
@@ -208,8 +221,9 @@ impl Cast {
     /// level, type, facing], ...]` (from −1, −1, −1 for one made; [`Summoned`]); since E24 M6
     /// T5d1 `told = <GENRLTXT record, -1 none>` (absent: none); since E24 M6 T5d2b1 `to = [x, y,
     /// level]` (−1, −1, −1 or absent: none) and `revealed = [[x, y, level], ...]` (absent:
-    /// none); since E24 M6 T5e `scuttled = [[x, y, level], ...]` (absent: none); none for anything
-    /// else.
+    /// none); since E24 M6 T5e `scuttled = [[x, y, level], ...]` (absent: none); since T5e part B
+    /// `gate = [[x, y, level, name], ...]` (the name `TownName.txt`'s record or the situation's
+    /// own text; absent: none); none for anything else.
     #[must_use]
     pub fn read(value: &toml::Value) -> Option<Self> {
         let table = value.as_table()?;
@@ -242,6 +256,16 @@ impl Cast {
         };
         let revealed = tiles("revealed")?;
         let scuttled = tiles("scuttled")?;
+        let gate = match table.get("gate") {
+            None => None,
+            Some(towns) => Some(
+                towns
+                    .as_array()?
+                    .iter()
+                    .map(GateTown::read)
+                    .collect::<Option<_>>()?,
+            ),
+        };
         Some(Self {
             at: u32::try_from(int("at")?).ok()?,
             spell: byte(int("spell")?).filter(|&s| s < 70)?,
@@ -252,6 +276,7 @@ impl Cast {
             to,
             revealed,
             scuttled,
+            gate,
         })
     }
 
@@ -259,6 +284,22 @@ impl Cast {
     #[must_use]
     pub fn read_all(value: &toml::Value) -> Option<Vec<Self>> {
         value.as_array()?.iter().map(Self::read).collect()
+    }
+}
+
+impl GateTown {
+    /// A row of a `[[cast]]` table's `gate`: `[x, y, level, name]`, the name `TownName.txt`'s
+    /// record or a string; none for anything else.
+    #[must_use]
+    pub fn read(value: &toml::Value) -> Option<Self> {
+        let [x, y, z, name] = <&[toml::Value; 4]>::try_from(value.as_array()?.as_slice()).ok()?;
+        let at = |v: &toml::Value| v.as_integer();
+        let entrance = tile_at([at(x)?, at(y)?, at(z)?])?;
+        let name = match name {
+            toml::Value::String(own) => TownName::Own(own.clone()),
+            record => TownName::Record(u16::try_from(record.as_integer()?).ok()?),
+        };
+        Some(Self { entrance, name })
     }
 }
 

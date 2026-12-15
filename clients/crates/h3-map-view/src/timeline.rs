@@ -145,6 +145,7 @@ use h3_render::Bugs;
 use h3_render::screen::Screen;
 use h3_ui::edit::{Caret, Edit};
 use h3_ui::message::{self as boxes, Key, MessageBox, Open, Outcome};
+use h3_ui::town_gate::{Answer as TownGateAnswer, Open as TownGate};
 use h3_ui::ui::Item;
 
 use crate::asks::{Fade, Reveal};
@@ -1004,6 +1005,11 @@ pub struct Start {
     /// viewer's colours, laid out by the adapter (`crate::casts::CastBox::text`); none for a cast
     /// that shows none.
     pub cast_boxes: Vec<Option<Arc<MessageBox>>>,
+    /// Each of [`Start::casts`]' Town Portal's town list from Advanced, in their order (E24 M6
+    /// T5e part B, design-m6 §6.28, *provisional*): the dialog open on its `gate`'s towns, their
+    /// names, Town Portal's title and line, laid out by the adapter (`h3_ui::town_gate`); none for
+    /// a cast that opens none.
+    pub cast_gates: Vec<Option<Arc<TownGate>>>,
     /// The engine's walks of the viewer's heroes, in order (E24 M4 T4a2, design §5.13,
     /// *provisional*: a whole game's record's, `crate::engine::played`): each walk the selected
     /// hero starts takes the next one's facts, its steps checked against the move's tiles
@@ -2113,6 +2119,9 @@ pub struct Draw {
     /// The chat edit over the status bar while a line is typed (E24 M8 T5b2c4b, design-m8 §8.30:
     /// item 38, drawn and shown at each key, `chat_edit_show` 0x554200).
     pub edit: Option<Edit>,
+    /// Town Portal's town list over the map (E24 M6 T5e part B, design-m6 §6.28: its rows, its
+    /// bar and its buttons as last drawn); none without one.
+    pub gate: Option<Arc<TownGate>>,
 }
 
 /// What a battle's switch shows (E24 M4 T5b2, design §5.21, *provisional*: the host draws it,
@@ -2442,6 +2451,10 @@ pub struct Loop {
     /// A cast's target dialog open over the map (E24 M6 T5e, design-m6 §6.27: Dimension Door's,
     /// Scuttle Boat's).
     targeting: Option<Targeting>,
+    /// [`Start::cast_gates`], and Town Portal's town list open over the map with its cast (E24 M6
+    /// T5e part B, design-m6 §6.28).
+    cast_gates: Arc<Vec<Option<Arc<TownGate>>>>,
+    gating: Option<Box<Cast>>,
     /// The engine's walks ([`Start::moves`]), the next one's place among them, the one under way
     /// and its step, the tiles the walks explored and the step off the record found in this
     /// millisecond (E24 M4 T4a2).
@@ -3152,6 +3165,7 @@ impl Loop {
                         .collect(),
                 ),
                 edit: None,
+                gate: None,
             },
             hero: start.hero,
             lifted: false,
@@ -3258,6 +3272,8 @@ impl Loop {
             next_cast: 0,
             book: false,
             targeting: None,
+            cast_gates: Arc::new(start.cast_gates.clone()),
+            gating: None,
             moves: start.moves.clone().map(Arc::new),
             host: start.host.clone().map(Arc::new),
             walk_asked: None,
@@ -4108,6 +4124,11 @@ impl Loop {
             self.target_step(t);
             return;
         }
+        // Town Portal's town list's (E24 M6 T5e part B, design-m6 §6.28): the map stands still
+        // (recorded: the objects' step due since the list opened runs at its close).
+        if self.gating.is_some() {
+            return;
+        }
         // The mouse holding a button down runs the button's loop: the tick only (0x45641C); so
         // does the minimap's (0x40A344, E24 M3 T6b2).
         if self.held.is_some() || self.dragging.is_some() {
@@ -4154,6 +4175,9 @@ impl Loop {
         }
         if let Some(targeting) = self.targeting.take() {
             return self.target_act(t, targeting, action, fresh);
+        }
+        if let Some(cast) = self.gating.take() {
+            return self.gate_act(t, cast, action, fresh);
         }
         if self.held.is_some() || self.dragging.is_some() {
             return self.holding(t, action, fresh);
@@ -8084,6 +8108,10 @@ impl Loop {
     /// Water Walk's level ([`Loop::cast_level`]), since T5d2b1 Town Portal's landing below
     /// Advanced ([`Loop::relocate`], design-m6 §6.25).
     fn cast(&mut self, t: u32, cast: Cast) -> Result<(), Unplayable> {
+        // Town Portal's town list from Advanced (E24 M6 T5e part B, design-m6 §6.28).
+        if cast.spell == TOWN_PORTAL && cast.gate.is_some() && cast.told.is_none() {
+            return self.gate_open(t, cast);
+        }
         // Dimension Door's and Scuttle Boat's target dialog (E24 M6 T5e, design-m6 §6.27) unless
         // a box comes before it: the ground's, the door's without points or casts left.
         let before = |b| {
@@ -8257,6 +8285,105 @@ impl Loop {
             self.draw_minimap();
         }
         self.cast_told(t, cast, CastBox::Cancelled.record())
+    }
+
+    /// Town Portal's town list from Advanced opened over the map in the click's millisecond (E24
+    /// M6 T5e part B, design-m6 §6.28: `hero_relocate_spell` 0x41D563, `town_gate_dialog_create`
+    /// 0x5C1AB0 and its run 0x5C2770, *provisional*: the towns the facts' `gate`, the engine's
+    /// from T5f): the dialog laid out by the adapter ([`Start::cast_gates`], else refused) drawn
+    /// and shown; the book's last cursor kept (recorded: none set), the input queue kept, the map
+    /// standing still under it.
+    fn gate_open(&mut self, _t: u32, cast: Cast) -> Result<(), Unplayable> {
+        let open = self
+            .next_cast
+            .checked_sub(1)
+            .and_then(|i| self.cast_gates.get(i))
+            .cloned()
+            .flatten()
+            .ok_or(Unplayable::Spell(cast.spell))?;
+        self.drawn.gate = Some(open);
+        self.gating = Some(Box::new(cast));
+        Ok(())
+    }
+
+    /// An action while Town Portal's town list shows (its modal loop, design-m6 §6.28): the
+    /// mouse's moves, presses and releases and the dialog's keys (Enter its OK, Escape its
+    /// Cancel) go to the dialog (`h3_ui::town_gate::Open`); a button pressed is drawn and shown
+    /// with its sound, a row's press selects its town and draws the rows again, the bar scrolls
+    /// them. The OK closes it with the town chosen ([`Loop::gate_chosen`]), the Cancel cancelled
+    /// ([`Loop::gate_cancelled`]); every other message is dropped. The cursor keeps its picture,
+    /// its point the mouse's at the next poll.
+    fn gate_act(
+        &mut self,
+        t: u32,
+        cast: Box<Cast>,
+        action: Action,
+        fresh: bool,
+    ) -> Result<(), Unplayable> {
+        if fresh && let Some(at) = action.point() {
+            self.pointer = at;
+        }
+        let Some(shown) = self.drawn.gate.clone() else {
+            return Err(Unplayable::Cast(t));
+        };
+        let mut open = (*shown).clone();
+        let before = pressed(&open.window);
+        let mut answers = Vec::new();
+        match action {
+            Action::Click(at) => {
+                answers.push(open.press(at));
+                answers.push(open.release());
+            }
+            Action::Press(at) => answers.push(open.press(at)),
+            Action::Release(_) | Action::RightRelease => answers.push(open.release()),
+            Action::Pointer(at) => answers.push(open.moved(at)),
+            Action::BoxKey(key) => answers.push(open.key(key, key_name(key))),
+            Action::BoxKeyUp(key) => answers.push(open.key_up(key_name(key))),
+            _ => {}
+        }
+        let now = pressed(&open.window);
+        if now.is_some() && now != before {
+            self.press_sound(t);
+        }
+        for answer in answers {
+            match answer {
+                TownGateAnswer::Nothing => {}
+                TownGateAnswer::Changed => self.drawn.gate = Some(Arc::new(open.clone())),
+                TownGateAnswer::Ok(i) => return self.gate_chosen(t, cast, i),
+                TownGateAnswer::Cancel => return self.gate_cancelled(t, &cast),
+            }
+        }
+        self.gating = Some(cast);
+        Ok(())
+    }
+
+    /// Town Portal's town list closed by its OK with the town `chosen` (its place in the list):
+    /// the dialog gone (the screen under it shown again), then the landing on its entrance as
+    /// below Advanced ([`Loop::relocate`], `hero_relocate_spell` 0x41D798 on); the facts' `to`
+    /// that town's entrance, else refused.
+    fn gate_chosen(&mut self, t: u32, cast: Box<Cast>, chosen: usize) -> Result<(), Unplayable> {
+        self.drawn.gate = None;
+        let entrance = cast
+            .gate
+            .as_ref()
+            .and_then(|towns| towns.get(chosen))
+            .map(|town| town.entrance);
+        if entrance.is_none() || entrance != cast.to {
+            return Err(Unplayable::Cast(t));
+        }
+        self.relocate(t, *cast)
+    }
+
+    /// Town Portal's town list cancelled (the window manager's answer −1, 0x41D798: nothing
+    /// shown, free): the dialog gone, the cast's end as a box's free one ([`Loop::cast_closed`]:
+    /// `status_window_choose` with 1, 1, 1, the idle step, recorded: the objects' step due since
+    /// the list opened); the book's cursor kept until a move. A cost spent in the facts refused.
+    fn gate_cancelled(&mut self, t: u32, cast: &Cast) -> Result<(), Unplayable> {
+        self.drawn.gate = None;
+        if cast.spent.is_some() {
+            return Err(Unplayable::Cast(t));
+        }
+        self.cast_closed(t, cast)
     }
 
     /// Scuttle Boat's boat sunk (`scuttle_boat_cast` 0x41CEEA on; design-m6 §6.27,
@@ -10492,6 +10619,7 @@ impl Loop {
             // The chat over the view (E24 M5 T5 part five: `view_draw_chat` 0x40F833).
             chat: self.chat_draw(t),
             edit: self.edit.clone(),
+            gate: self.drawn.gate.take(),
         };
         self.choose(t, false);
     }

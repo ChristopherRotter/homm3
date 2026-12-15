@@ -2344,6 +2344,12 @@ original = [{ at = "GENRLTXT:338", printf = ["hero"] }]
 id = "map.cast.cancelled"
 original = [{ at = "GENRLTXT:732" }]
 
+# Town Portal's town list from Advanced (E24 M6 T5e part B, design-m6 §6.28): the line under its
+# picture (`town_gate_dialog_create` 0x5C1B40, GENRLTXT 687); its title the spell's name.
+[[key]]
+id = "map.cast.portal-choose"
+original = [{ at = "GENRLTXT:687" }]
+
 [[key]]
 id = "map.turn.month"
 args = { name = "text" }

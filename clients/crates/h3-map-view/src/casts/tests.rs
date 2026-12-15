@@ -1,5 +1,5 @@
 use super::*;
-use alloc::string::ToString;
+use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 use h3_ui::text::pack::Pack;
@@ -225,4 +225,25 @@ fn the_target_casts_failures_show_338_and_71_charged() {
     assert_eq!(failed(SCUTTLE_BOAT, CastFailure::Target), None);
     assert!(CastBox::ScuttleFailed.charged() && CastBox::DoorFailed.charged());
     assert!(!CastBox::Cancelled.charged() && !CastBox::DoorsUsed.charged());
+}
+
+#[test]
+fn town_portals_list_names_the_engines_destinations_in_their_order() {
+    // E24 M6 T5e part B (design-m6 §6.28): the line under the list's picture is the last key.
+    assert_eq!(KEYS[ALL.len()], "map.cast.portal-choose");
+    let at = |x: u8, y: u8| Pos { x, y, z: 0 };
+    let towns = [
+        (at(14, 15), TownName::Record(2)),
+        (at(10, 26), TownName::Own(String::from("Here"))),
+        (at(28, 20), TownName::Record(11)),
+    ];
+    let listed = portal_list(&[at(28, 20), at(14, 15)], &towns).unwrap();
+    let names: Vec<_> = listed.iter().map(|t| (t.entrance, t.name.clone())).collect();
+    assert_eq!(
+        names,
+        [(at(28, 20), TownName::Record(11)), (at(14, 15), TownName::Record(2))]
+    );
+    assert_eq!(portal_list(&[], &towns), Some(Vec::new()));
+    // A destination that is no town of the view.
+    assert_eq!(portal_list(&[at(1, 1)], &towns), None);
 }

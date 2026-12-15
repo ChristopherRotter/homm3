@@ -690,6 +690,18 @@ fn a_live_parts_casts_read() {
         to = [9, 12, 0]
         revealed = []
         scuttled = [[18, 12, 0]]
+
+        [[cast]]
+        at = 300
+        spell = 9
+        spent = -1
+        mana = 30
+        boats = []
+        told = -1
+        to = [9, 12, 0]
+        revealed = []
+        scuttled = []
+        gate = [[14, 15, 0, 2], [28, 20, 0, "Here"]]
     "#
     .parse()
     .unwrap();
@@ -721,6 +733,7 @@ fn a_live_parts_casts_read() {
                 to: None,
                 revealed: Vec::new(),
                 scuttled: Vec::new(),
+                gate: None,
             },
             Cast {
                 at: 900,
@@ -732,6 +745,7 @@ fn a_live_parts_casts_read() {
                 to: None,
                 revealed: Vec::new(),
                 scuttled: Vec::new(),
+                gate: None,
             },
             // E24 M6 T5d1: the box's GENRLTXT record.
             Cast {
@@ -744,6 +758,7 @@ fn a_live_parts_casts_read() {
                 to: None,
                 revealed: Vec::new(),
                 scuttled: Vec::new(),
+                gate: None,
             },
             // E24 M6 T5d2b1: Town Portal's landing, the hero's tile and the reveal.
             Cast {
@@ -756,6 +771,7 @@ fn a_live_parts_casts_read() {
                 to: Some(pos(28, 20)),
                 revealed: vec![pos(25, 23), Pos { x: 26, y: 23, z: 1 }],
                 scuttled: Vec::new(),
+                gate: None,
             },
             // E24 M6 T5e: Scuttle Boat's boat.
             Cast {
@@ -768,6 +784,29 @@ fn a_live_parts_casts_read() {
                 to: Some(pos(9, 12)),
                 revealed: Vec::new(),
                 scuttled: vec![pos(18, 12)],
+                gate: None,
+            },
+            // E24 M6 T5e part B: Town Portal's town list, a record's name and a situation's own.
+            Cast {
+                at: 300,
+                spell: 9,
+                spent: None,
+                mana: 30,
+                boats: Vec::new(),
+                told: None,
+                to: Some(pos(9, 12)),
+                revealed: Vec::new(),
+                scuttled: Vec::new(),
+                gate: Some(vec![
+                    GateTown {
+                        entrance: pos(14, 15),
+                        name: TownName::Record(2),
+                    },
+                    GateTown {
+                        entrance: pos(28, 20),
+                        name: TownName::Own(String::from("Here")),
+                    },
+                ]),
             },
         ]
     );
@@ -798,6 +837,11 @@ fn a_live_parts_casts_read() {
         ("mana = 3", "mana = 3\nrevealed = 1"),
         ("mana = 3", "mana = 3\nrevealed = [[25, 23, 256]]"),
         ("mana = 3", "mana = 3\nscuttled = [[18, 13]]"),
+        ("mana = 3", "mana = 3\ngate = 1"),
+        ("mana = 3", "mana = 3\ngate = [[14, 15, 0]]"),
+        ("mana = 3", "mana = 3\ngate = [[14, 15, 0, -1]]"),
+        ("mana = 3", "mana = 3\ngate = [[14, -15, 0, 2]]"),
+        ("mana = 3", "mana = 3\ngate = [[14, 15, 0, 2.5]]"),
     ] {
         let text = good.replace(from, to);
         let bad: toml::Value = text.parse::<toml::Table>().unwrap().into();

@@ -1559,7 +1559,9 @@ def cast_toml(mem, casting, t):
     T5d2b1 (design-m6 §6.25: Town Portal's landing) `to`, the selected hero's tile then (-1, -1,
     -1 without one), and `revealed`, the tiles the current player explored since the book opened
     ([x, y, level] each, by level, row and column). Since E24 M6 T5e (design-m6 §6.27: Scuttle
-    Boat) `scuttled`, the boats in use as the book opened and no longer ([x, y, level] each)."""
+    Boat) `scuttled`, the boats in use as the book opened and no longer ([x, y, level] each); since
+    T5e part B (design-m6 §6.28) `gate`, Town Portal's town list from Advanced as it opened
+    (`gate_towns`; absent: none opened)."""
     before = {b["index"]: b for b in casting["boats"]}
     boats = []
     for b in mem.boats():
@@ -1578,7 +1580,26 @@ def cast_toml(mem, casting, t):
             f"mana = {mem.mana(hero) if hero >= 0 else 0}\nboats = {json.dumps(boats)}\n"
             f"told = {casting.get('told', -1)}\nto = {json.dumps(to)}\n"
             f"revealed = {json.dumps(newly_explored(casting.get('explored'), explored_now(mem)))}\n"
-            f"scuttled = {json.dumps(scuttled)}\n")
+            f"scuttled = {json.dumps(scuttled)}\n"
+            + (f"gate = {json.dumps(casting['gate'])}\n" if "gate" in casting else ""))
+
+
+def gate_towns(mem, towns):
+    """The towns of Town Portal's list (`Mem.town_gate`'s game town indices, in its order; E24 M6
+    T5e part B, design-m6 §6.28), each `[x, y, level, name]`: its entrance and its name as its
+    record in `TownName.txt` (the catalogue's `town-name` family), or as the situation's own text
+    (OWN_TOWN_NAMES, never the original's); a name the table lacks otherwise is the harness's
+    failure, as `status_toml`'s."""
+    names = ids_from("TownName.txt", 0)
+    listed = []
+    for index in towns:
+        name = mem.town_name(index)
+        if name not in OWN_TOWN_NAMES:
+            if name not in names:
+                raise RuntimeError("a listed town's name is not in TownName.txt")
+            name = names.index(name)
+        listed.append([*mem.town(index)["place"], name])
+    return listed
 
 
 def explored_now(mem):
@@ -2168,6 +2189,12 @@ def sequence(entry, out, sparse=False):
             # failure's), in the book's close's millisecond or after it.
             if casting and opened is not None and "told" not in casting:
                 casting["told"] = told_record(opened, own)
+            # E24 M6 T5e part B (design-m6 §6.28): Town Portal's town list from Advanced, the
+            # towns it lists as it opens (nothing changes them while it shows).
+            if casting and "gate" not in casting:
+                gate = mem.town_gate()
+                if gate is not None:
+                    casting["gate"] = gate_towns(mem, gate["towns"])
             if casting and casting["hero"] >= 0 and mem.mana(casting["hero"]) != casting["mana"]:
                 finds.append(cast_toml(mem, casting, t - t0))
                 casting = None
@@ -6786,8 +6813,11 @@ BOOK_KEYS = {"enter": "Return", "escape": "Escape", "a": "a", "c": "c", "left": 
              "right": "Right", "up": "Up", "down": "Down"}
 # The spells whose cast opens a target dialog at once (E08 T139a: Dimension Door's
 # `door_target_create` 0x4916F0, Scuttle Boat's `scuttle_target_create` 0x491AF0), by its vtable:
-# it sets the book's answer (+0x38) to -1 as it opens (observed, `cast-door`).
-BOOK_TARGETS = {h3mem.DOOR_TARGET_VTABLE: 8, h3mem.SCUTTLE_TARGET_VTABLE: 1}
+# it sets the book's answer (+0x38) to -1 as it opens (observed, `cast-door`). Since E24 M6 T5e
+# part B (design-m6 §6.28) Town Portal's town list from Advanced (`town_gate_dialog_create`
+# 0x5C1AB0), whose answer is written only at its OK or Cancel.
+BOOK_TARGETS = {h3mem.DOOR_TARGET_VTABLE: 8, h3mem.SCUTTLE_TARGET_VTABLE: 1,
+                h3mem.TOWN_GATE_VTABLE: 9}
 
 
 def book_point(step):

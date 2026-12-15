@@ -62,6 +62,7 @@ use h3_render::Bugs;
 use h3_render::screen::{Screen, Widening};
 use h3_ui::cursor::{Cursor as Sprite, Image};
 use h3_ui::message::{self, MessageBox, Picture, Style};
+use h3_ui::town_gate::{self, Open as TownGate};
 use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::Item;
 use h3_view::shell::start::faded;
@@ -498,6 +499,7 @@ pub fn for_sequence<'a>(
         // boxes.
         casts: painter.live.casts.clone(),
         cast_boxes: painter.cast_boxes()?,
+        cast_gates: painter.cast_gates()?,
         // The boats and the water (E24 M4 T2d2): the live part's, the map's.
         boats: Boats::of(&painter.live),
         water: water(&painter.art),
@@ -1194,6 +1196,7 @@ fn played_start<'a>(
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        cast_gates: Vec::new(),
         boats: Boats::of(&painter.live),
         water: water(&painter.art),
         moves: Some(played.moves.clone()),
@@ -1290,6 +1293,7 @@ pub fn for_situation<'a>(
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        cast_gates: Vec::new(),
         boats: Boats::of(&painter.live),
         water: water(&painter.art),
         moves: None,
@@ -2806,6 +2810,46 @@ impl<'a> Painter<'a> {
             .collect()
     }
 
+    /// The live part's casts' Town Portal's town lists from Advanced (E24 M6 T5e part B,
+    /// design-m6 §6.28): each `gate`'s towns by their names (`TownName.txt`'s records, a
+    /// situation's own), every one taking the hero, under the spell's name and GENRLTXT 687
+    /// (`map.cast.portal-choose`), the background in the viewer's colours, open as its run leaves
+    /// it (`h3_ui::town_gate::Open`); none for a cast that opens none.
+    fn cast_gates(&mut self) -> Result<Vec<Option<Arc<TownGate>>>, String> {
+        let assets = self.assets;
+        let texts = &assets.tables.texts;
+        let layout = &assets.layout.town_gate;
+        let casts = self.live.casts.clone();
+        Ok(casts
+            .iter()
+            .map(|cast| {
+                let towns = cast.gate.as_ref()?;
+                let gate = town_gate::Gate {
+                    caller: town_gate::Caller::TownPortal,
+                    title: texts.text(
+                        &format!("spell.{}", h3_map_view::casts::TOWN_PORTAL),
+                        &Args::new(),
+                    ),
+                    subtitle: texts.text("map.cast.portal-choose", &Args::new()),
+                    towns: towns
+                        .iter()
+                        .map(|town| town_gate::Town {
+                            name: match &town.name {
+                                h3_map_view::live::TownName::Record(r) => {
+                                    texts.text(&status::town_key(*r), &Args::new())
+                                }
+                                h3_map_view::live::TownName::Own(own) => own.clone(),
+                            },
+                            takes: true,
+                        })
+                        .collect(),
+                };
+                let window = town_gate::layout(layout, &gate, (town_gate::PLACE, self.live.viewer));
+                Some(Arc::new(TownGate::new(window, &gate, layout.bar.clone())))
+            })
+            .collect())
+    }
+
     /// The selected hero's name (E24 M4 T2a2 part B: an event's texts' `%s`): the status
     /// window's hero's, its own name the map's (since E24 M6 T3a in play and a record's the
     /// view's looks', [`Played::names`]), else its type's; empty without one.
@@ -4146,6 +4190,14 @@ impl<'a> Painter<'a> {
             scene
                 .draws
                 .extend(frames.into_iter().chain(offers).map(scene::Draw::Dialog));
+        }
+        // Town Portal's town list (E24 M6 T5e part B, design-m6 §6.28): its shadow, its items and
+        // its bar.
+        if let Some(gate) = &draw.gate {
+            let draws = gate.draws(&assets.layout.player_palette);
+            scene
+                .draws
+                .extend(draws.into_iter().map(scene::Draw::Dialog));
         }
         Ok(scene)
     }

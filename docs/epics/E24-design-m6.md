@@ -2067,3 +2067,51 @@ OK box) and every picture −1, the hero's name written in by `c_sprintf` where 
   window, no cursor, the idle redraw); `target_cancelled` (the facts' 732, else refused; the
   door's minimap first). Play unchanged (`MCL-STUB-107`, T5f: `legal_cast_targets` for the
   cursor, `casts::refused` and `failed` for the boxes).
+
+## 6.28 Town Portal's town list from Advanced (M6 T5e part B, read 2026-12-15)
+
+*In progress (2026-12-15): read; the four sequences recorded once under Wine; built
+(`h3_ui::town_gate`, the timeline's list); next: the frames checked, the second runs, the checks.*
+
+T5e's part B (part A, §6.27). Read whole: `town_gate_dialog_create` 0x5C1AB0 (its drawing, read to
+0x5C1D00 before), `town_gate_dialog_row` 0x5C25B0, `town_gate_dialog_run` 0x5C2770 and
+`town_gate_dialog_proc` 0x5C2840 again, the bar's callback 0x5C2980 (named
+`town_gate_dialog_scrolled`), `hero_relocate_spell` 0x41D360's list and cancel again; the text
+item's and the bar's messages (`text_item_message` 0x5BC440, `scrollbar_proc` 0x5964E0) where the
+dialog sends them; `town_castle_gate` 0x5D8480's create and texts. `town_gate_dialog_destroy`
+0x5C2370 and `_add` 0x5C2400 not read again (inferred).
+
+- **The cast** (mastery 2 or 3, after the refusals of §6.24): the list created with 1 (Town
+  Portal's), each game town in game order added when its owner is of the hero owner's team and
+  it has no visitor (+0x10 −1: the caster's own town listed, its visitor cleared by the book's
+  lift, MCL-Q218), run modal and destroyed; the window manager's +0x38 −1 returns at once
+  (0x41D79B: **no box, free**, nothing drawn, the book's cursor left), else the tail of §6.25 with
+  the chosen town (its visitor test passes always): `hero_relocate` (hero, entrance, sound, 0, 1,
+  0), the points less 300 (200 at Expert), the cost. Every town of the team visited leaves the
+  list empty (only Cancel works; not recorded). The engine agrees (`portal_targets`, the
+  adventure lane's T5d2b2): the same towns in town order, the caster's own listed.
+- **The dialog** (`town_gate_dialog_create`; the Castle Gate's the same with 0): at (247, 65)
+  (the screen's middle), 306 × 469 with a shadow (flags 0x12); `TPGate.pcx` whole (id 0) in the
+  viewing player's colours (0x200/0xD); the title (0, 15, 306, 30) in `bigfont.fnt` colour 7,
+  alignment 1 (id 1: Town Portal's the spell's name, the spell table's +0x4D8; the Castle Gate's
+  none, then its static texts of kind 0x18: JKTEXT 40 and 41); a line (14,
+  125, 262, 20) in `smalfont.fnt` colour 1 (id 2: GENRLTXT 687; the Castle Gate's JKTEXT 41); nine
+  rows (ids 4 to 12) at (14, 155 + 25 k), 262 × 20, `smalfont.fnt` colour 1, alignment 1, no
+  text; the selection's frame `TPGateS.pcx` (id 13; 262 × 24 at (14, 151): a two-pixel frame, its
+  inside transparent), hidden at once; the picture (id 3): Town Portal's `SpellScr.def` frame 9
+  at (111, 44), 83 × 61, the Castle Gate's `hallinfr.def` frame 22 at (78, 40), 150 × 70; the bar
+  (id 14) at (277, 120), 16 × 258, not blue (`OvButn2.def`'s 16-pixel frames over
+  `sliderV.pcx`), a page of nine, no keys; the OK (`iOkay.def`, Enter) at (15, 402) and the
+  Cancel (`iCancel.def`, Escape) at (228, 402), 64 × 30.
+- **The run:** the bar reset to the count less eight ticks (`scrollbar_reset`: one below one, so
+  up to nine towns never scroll; ten scroll by one), the frame hidden, the nine rows, the dialog
+  drawn, the OK disabled (frame 2), modal. **A row** (`town_gate_dialog_row`): past the list's
+  end hidden; else its town's name, and a town that takes the hero (Town Portal's every one; the
+  Castle Gate's with building 22, both without a visitor) colour 1, the selected one's row with
+  the frame moved over it (y 151 + 25 k) and shown; another colour 2 and its state's bit 2
+  cleared (no press). **The procedure:** a row's press (its text item's 0x200/0xC: shown, bit 2)
+  selects the scroll plus the row, enables the OK (a human's here), hides the frame and draws the
+  rows and the dialog again; the OK answers the town's game index, the Cancel −1; nothing else
+  (no hint, the right button ignored). **The bar's callback** sets the scroll and draws the rows
+  again (the frame shown only while the selected town's row shows).
+

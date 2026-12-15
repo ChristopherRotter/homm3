@@ -88,6 +88,9 @@ pub struct AdventureLayout {
     /// The spell book (E24 M6 T5c1, design-m6 §6.21: `spell_book_dialog` 0x59BDF0, the battle's
     /// `[book]`), made ready by [`h3_ui::book::BookLayout::checked`].
     pub book: h3_ui::book::BookLayout,
+    /// Town Portal's town list from Advanced (E24 M6 T5e part B, design-m6 §6.28:
+    /// `town_gate_dialog_create` 0x5C1AB0, shared with the town screen's Castle Gate).
+    pub town_gate: h3_ui::town_gate::GateLayout,
     /// The chat edit over the status bar (E24 M8 T5b2c4b, design-m8 §8.30: `chat_edit_create`
     /// 0x5541A0 at 0x401FEA, the adventure dialog's item 38): its box, font, colour and alignment;
     /// its picture the status bar's (`AdRollvr.pcx`). None: no edit drawn.
@@ -332,6 +335,21 @@ impl AdventureLayout {
                 .map(|d| (d.as_str(), ".DEF")),
         );
         out.push((panels.shield.as_str(), ".PCX"));
+        // Town Portal's town list (E24 M6 T5e part B).
+        let g = &self.town_gate;
+        out.extend([
+            (g.picture.as_str(), ".PCX"),
+            (g.selection.as_str(), ".PCX"),
+            (g.title_font.as_str(), ".FNT"),
+            (g.font.as_str(), ".FNT"),
+            (g.font_palette.as_str(), ".PAL"),
+            (g.spell.as_str(), ".DEF"),
+            (g.building.as_str(), ".DEF"),
+            (g.bar.def.as_str(), ".DEF"),
+            (g.bar.track.as_str(), ".PCX"),
+            (g.ok.as_str(), ".DEF"),
+            (g.cancel.as_str(), ".DEF"),
+        ]);
         // The message box's (E24 M4 T1a).
         let m = &self.message;
         out.extend([

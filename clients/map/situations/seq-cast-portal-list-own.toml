@@ -1,0 +1,17 @@
+# Town Portal's town list from Advanced cast in the caster's own town (E24 M6 T5e part B;
+# clients/map/sequences.toml `cast-portal-list-own`; design-m6 §6.28, MCL-Q218):
+# `seq-cast-portal-list`'s, Luna walked into Red's first town by the staging (its entrance (14,
+# 15)), so its visitor: the book's lift clears the visitor, so the town is listed.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [9, 12], class = 17, spells = [9], secondary = [[17, 2]], walk = [[14, 15]] },
+    { at = [32, 32], owner = 1 },
+]
+towns = [
+    { at = [16, 15], faction = 0, owner = 0, buildings = "fort", bits = [3] },
+    { at = [12, 26], faction = 0, owner = 0, buildings = "fort", bits = [3] },
+    { at = [30, 20], faction = 0, owner = 0, buildings = "fort", bits = [3] },
+]
+view = [0, 4, 0]
+hidden = [[20, 23, 35, 35]]

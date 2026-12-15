@@ -9,12 +9,18 @@
 //! (`scuttle_boat_cast` 0x41CDF0: 338 after its failed draw, charged), and either's dialog
 //! cancelled (732, free); and the engine's answers mapped to the same boxes, for play's casts (T5f,
 //! `MCL-STUB-107`): a refusal (`CastReject`) or an accepted cast's failure (`CastFailure`), as the
-//! session tells them.
+//! session tells them. Since T5e part B (design-m6 §6.28) Town Portal's town list from Advanced
+//! from the engine's destinations ([`portal_list`]; the dialog is `h3_ui::town_gate`).
 
 use alloc::string::String;
 
+use alloc::vec::Vec;
+
+use h3_map::model::Pos;
 use h3_protocol::wire::game::{CastFailure, CastReject, SpellReject};
 use h3_ui::text::{Args, Catalogue};
+
+use crate::live::{GateTown, TownName};
 
 /// Summon Boat (the original's spell 0).
 pub const SUMMON_BOAT: u8 = 0;
@@ -30,8 +36,9 @@ pub const DIMENSION_DOOR: u8 = 8;
 pub const TOWN_PORTAL: u8 = 9;
 
 /// The string catalogue's keys the boxes show (`clients/text/keys.toml`; 685 and 748 the battle
-/// book's, the same records).
-pub const KEYS: [&str; 15] = [
+/// book's, the same records), and since E24 M6 T5e part B Town Portal's town list's line
+/// (design-m6 §6.28).
+pub const KEYS: [&str; 16] = [
     "map.cast.fly-boat",
     "map.cast.afloat",
     "map.cast.no-water",
@@ -47,6 +54,7 @@ pub const KEYS: [&str; 15] = [
     "map.cast.door-failed",
     "map.cast.scuttle-failed",
     "map.cast.cancelled",
+    "map.cast.portal-choose",
 ];
 
 /// A box a cast shows after the book's close, by its GENRLTXT record.
@@ -229,6 +237,27 @@ pub const fn failed(spell: u8, failure: CastFailure) -> Option<CastBox> {
         (DIMENSION_DOOR, CastFailure::Target) => Some(CastBox::DoorFailed),
         (_, CastFailure::Target) => None,
     }
+}
+
+/// Town Portal's town list from Advanced as play shows it (E24 M6 T5e part B, design-m6 §6.28,
+/// for T5f's play): the engine's destinations `targets` (`legal_cast_targets`' `portal_targets`:
+/// the entrance of each town of the team no hero but the caster stands on, in town order, the
+/// caster's own town listed, MCL-Q218) as the dialog's towns, each named as the view's town of
+/// that entrance among `towns`; none when a destination is none of them. The engine's
+/// `Occupied` and `NotDestination` answer a town the list does not hold: play sends neither
+/// ([`refused`]'s 124 is the nearest town's below Advanced).
+#[must_use]
+pub fn portal_list(targets: &[Pos], towns: &[(Pos, TownName)]) -> Option<Vec<GateTown>> {
+    targets
+        .iter()
+        .map(|&entrance| {
+            let (_, name) = towns.iter().find(|(at, _)| *at == entrance)?;
+            Some(GateTown {
+                entrance,
+                name: name.clone(),
+            })
+        })
+        .collect()
 }
 
 #[cfg(test)]
