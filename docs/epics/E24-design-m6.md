@@ -2173,3 +2173,91 @@ dialog sends them; `town_castle_gate` 0x5D8480's create and texts. `town_gate_di
   `town_castle_gate`'s map entry). A town with no visitor has no Castle Gate travel (GENRLTXT 127,
   `town_castle_gate_click`).
 
+
+## 6.29 The casts without a target in play (M6 T5f1, 2026-12-15)
+
+T5f cut in two by the user at its start (2026-12-15; four offered: by target, three, the engine's
+change first, whole): **T5f1** the casts without a target in play (this section), **T5f2** those
+with a target (Dimension Door's and Scuttle Boat's dialogs on the engine's targets, Town Portal's
+list from Advanced, MCL-Q220 (a)'s engine change; `MCL-STUB-107` narrowed to them meanwhile).
+
+- **Read again** (`docs/exe/map.toml`'s entries hold it): `adventure_cast_open` 0x41C3B7: the
+  window manager's 0x7801 (the book closed by its close, Escape or Enter) jumps to the end, past
+  `status_window_choose`: nothing more than the book's own close. `adventure_spell` 0x41C490's
+  case 2, **Visions** (0x41C515 on): the spell's sound (`play_sound_file` with the spell table's
+  +0x114, `Visions.wav`), +0x129 the mastery, GENRLTXT 66 (`message_box` 0x4F6570 with `edx` 1,
+  every picture −1) to a human (`player_id_is_human_here`), **then** the cost
+  (`hero_spend_mana` 0x4D92D0 after the box), `wait_for_sample`. Case 4, **Disguise** (0x41C607
+  on): its sound (`Disguise.wav`), +0x10E the mastery, the cost by `hero_spend_mana`, the wait:
+  **no box** (the inbox note of E12 T28b, "Disguise's likewise", is refuted by the reading and by
+  `cast-disguise`: GENRLTXT 66 is Visions' alone). Cases 3 and 5 (View Earth, View Air): `view.wav`
+  and `view_world_run` 0x5FBF90, the engine's refusal until E12 T34 (`ADV-STUB-19`).
+- **Recorded** (each twice under Wine, the timelines and `[[cast]]` tables the same, every frame
+  of both runs exact against the viewer, no masks; on `seq-cast-fly`'s lake, the Elementalist's 30
+  spell points): `cast-visions` (`seq-cast-visions`; 29 lines, 9 screens): the book's close at
+  300, the box over the map in that millisecond, Return at 500 and 560, the cost (2: 30 to 28)
+  spent at the close (`spent` 560), the book's last cursor back after it (MCL-Q217's (a));
+  `cast-disguise` (`seq-cast-disguise`; 24, 7): as `cast-fly` (the cost 4 at the click, the
+  adventure cursor; the slot's rectangle to 776, the mana bar's digits); `cast-escape`
+  (`seq-cast-fly`; 24, 7): Escape's press at 300 closes the book: nothing cast (the table's
+  `spell = -1`, `spent = -1`), the screen under the book as it was, the objects' step due since
+  the book opened at 300 (the redraw (32, 8) to (743, 572) against the screen before the book:
+  the view and the cast button's release), **the adventure cursor** (type 1, frame 0, where the
+  mouse manager last drew it: no box saved the book's), as after Fly. The first run's viewer drew
+  the book's cursor there (38 pixels, its cursor alone); fixed, and the run compared again with
+  `frames --reuse` before the second.
+- **Built** (E24 M6 T5f1, *provisional*, the agent's choices):
+  - **The viewer:** `live::Cast` reads `spell = -1` as `casts::CLOSED`; `Cast::played` (the
+    engine's answer in play: `spent` says only that the cost was spent, the drawing spending it at
+    the millisecond it reaches, `Cast::spends_at`; a recording's names it), `Cast::points` (the
+    engine's movement points after a landing, taken at `Loop::relocated`'s end in place of
+    memory's), `Cast::closed`. `casts::CastBox::Visions` (66, charged at its close, the key
+    `map.cast.visions`), `[map.cast]` `visions` and `disguise` (`visions.wav`, `disguise.wav`).
+    The timeline: `Loop::book_act` closes the book on a box key's press too when the next cast at
+    that millisecond is `CLOSED` (`Loop::book_close`, shared with play), `Loop::book_closed` (the
+    adventure cursor, the idle step); Visions' sound at the click before its box
+    (`Loop::cast_told`; 66 is Visions' alone, refused for another spell), Disguise through
+    `Loop::cast_level` with its sound. `casts::played` turns the engine's answer into the loop's
+    cast as a recording's table gives it (`casts::Answered`: the refusal by `casts::refused`, a
+    taken cast's `SpellCast` of the hero, its `CastFailed` by `casts::failed`, Visions' 66, the
+    boats of `BoatSummoned` and `BoatCreated` (a made one facing right, as the engine's fold),
+    `HeroTeleported`'s `to`, the tiles the view after explored that the view before did not, the
+    view's spell points and movement points after; none where the original shows nothing the
+    answer names: the book's own refusals, a failure no box shows, no `SpellCast` of the hero).
+  - **The hosted book's close** (`Loop::add_cast`, `Replay::add_cast`): the host gives the cast
+    (its `at` the close's millisecond) and its box laid out, then closes the book;
+    `Loop::dialog_gone` keeps the book open through that millisecond's loop turn and then closes
+    it as a recording's click does (`book_closing`, `Loop::book_close` after `turn_of_loop`), so
+    every later millisecond is the recording's drawing (a test compares play's Fly with
+    `cast-fly`'s, `timeline::tests::played`). **Every** close of play's cast-button book gives a
+    cast: the engine's, else `Cast::closed` (Escape, Enter, the close, a spell not cast), so that
+    no close is the hosted dialogs' whole redraw any more; View Earth's and View Air's give none
+    and their notice is the close's box (`Closing::told`).
+  - **MCL-Q217 (b):** `Loop::cast_closed` sets the adventure cursor under `Bugs::Fixed` (play's
+    default); the comparisons (`h3-map-view sequences --frames`, `Bugs::Original` by default)
+    keep the original's book cursor, every recording exact.
+  - **Play** (`h3-map-client`): `Session::cast` (`GameCommand::Cast` with no target through
+    `HotSeat::play`, so the in-process hot seat and a server's connection alike; the events since
+    its `GameAccepted`, `last_events`; a refusal `window::Refusal`: the engine's `CastReject`, or
+    the host's words), `book_play::Hosted::chosen` (the spell and the book's mastery of it),
+    `crate::cast_play::closed` (the routing: Fly, Water Walk, Summon Boat, Visions, Disguise and
+    Town Portal below Advanced cast through the session; View Earth and View Air play's notice
+    `notice::Notice::World`, `map.stub.world`, nothing sent, `MCL-STUB-109`; Dimension Door,
+    Scuttle Boat and Town Portal from Advanced closed, not cast, `MCL-STUB-107`), the window's
+    close (the cast pushed into `start` and the replay, its box laid out with the caster's name,
+    `cast_play::hero_name`; a landing's reveal grows the painter, `paint::live_told`, grafted as
+    after a walk).
+- **Played:** `clients/map/games/book-casts.window.txt` on `map/book/book-casts.toml`'s map with
+  `--drawn-cursor` (Luna with 80 spell points, Water Magic at Expert, Scouting at Advanced, six
+  adventure spells; Brissa and Ciele knowing Summon Boat alone): Brissa's Summon Boat at None
+  with no boat on the map (GENRLTXT 336 at play's seed 0: the draw passed, no boat to bring),
+  Ciele's inland (335), Luna's book closed by Escape, Visions (66, the cost at its close), View
+  Earth (the notice), Fly, Summon Boat at Expert (a boat made beside her, dissolved in), Town
+  Portal below Advanced (the landing on Red's town, the reveal about its entrance). **178 of 178
+  frames read back exact, 178 of 178 changes the headless loop's, 218 of 218 made afresh the
+  same** (the first run, written line by line with `--keep`: 329 of 329).
+- **Left:** T5f2 (the casts with a target in play, `MCL-STUB-107`); the view of the world
+  (`MCL-STUB-109`, with E12 T34); a server's window game with a cast (`Session::cast` is the hot
+  seat's `play`, the server's connection behind the same seam; not played over the wire here);
+  Summon Boat's failed draw (337) and Disguise in play covered by the tests alone
+  (`tests/casts_played.rs`, `play::tests`), the window game's seed drawing 336.
