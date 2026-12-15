@@ -43,10 +43,11 @@ use h3_map_view::town::sequence::{
 };
 use h3_map_view::town::shown::TownShown;
 use h3_map_view::town::still::Still;
-use h3_map_view::town::visit;
 use h3_map_view::town::visit::Visited;
 use h3_protocol::map::game::{command_to_engine, events, observe};
-use h3_protocol::wire::game::{GameCommand, GameObservation, TownCommand};
+use h3_protocol::wire::game::{
+    Answer as WireAnswer, GameCommand, GameObservation, SkillOffer, TownCommand,
+};
 use h3_render::Bugs;
 use h3_ui::stats::{Memory, Steps};
 use h3_ui::text::{Args, Catalogue};
@@ -57,6 +58,7 @@ use crate::creature::KeptSetup;
 use crate::files;
 use crate::town::{load_table, load_town_layout};
 use crate::town_play;
+use crate::town_play::levels::{Done, Level, Shown};
 use crate::town_screen::Kit;
 
 /// The command's options.
@@ -411,7 +413,9 @@ struct Engine {
     map: MapArt,
     town: (h3_map_view::town::Table, panel::TownLayout),
     place: usize,
-    visited: Vec<Visited>,
+    /// The visit's boxes and, since E24 M7 T6d4 part b (design-m7 §7.55), its level-ups from the
+    /// opening's events (`town_play::levels::visiting`).
+    visiting: town_play::levels::Visiting,
 }
 
 impl Engine {
@@ -434,7 +438,7 @@ impl Engine {
             map,
             town,
             place,
-            visited: Vec::new(),
+            visiting: town_play::levels::Visiting::default(),
         };
         let sources = engine.sources(given, battle);
         let opened = TownOpened::Listed(place);
@@ -456,8 +460,42 @@ impl Engine {
         .map_err(|e| format!("the opening refused: {e:?}"))?;
         let facts = engine.facts(given, battle)?;
         let events = events(&told, Viewer::Player(RED));
-        engine.visited = visit::boxes(&events, facts.heroes, visit::stables(&engine.begun.rules));
+        let view = engine.view();
+        engine.visiting = town_play::levels::visiting(
+            &events,
+            facts.heroes,
+            (Some(&view), &engine.begun.rules),
+            given.2,
+        );
         Ok(engine)
+    }
+
+    /// Red's open level-up answered with `offer` (E24 M7 T6d4 part b, design-m7 §7.55: the
+    /// visit's level-up over the town screen with `--engine`): the hero's next level-ups the
+    /// answer's events tell (`town_play::levels::levels_of`).
+    fn answer_level(&mut self, offer: SkillOffer, hero: u16) -> Result<Vec<Level>, String> {
+        let command = command_to_engine(GameCommand::Answer {
+            answer: WireAnswer::LevelUp { offer },
+        })
+        .map_err(|e| format!("{e:?}"))?;
+        let mut told = Vec::new();
+        let begun = &mut self.begun;
+        h3_game::apply(
+            &mut begun.state,
+            &begun.rules,
+            Actor::Player(RED),
+            command,
+            &mut told,
+        )
+        .map_err(|e| format!("the level-up's answer refused: {e:?}"))?;
+        let events = events(&told, Viewer::Player(RED));
+        let view = self.view();
+        Ok(town_play::levels::levels_of(
+            &events,
+            hero,
+            (&view, &self.begun.rules),
+            true,
+        ))
     }
 
     /// Play's sources of the game.
@@ -958,14 +996,21 @@ fn replay(options: &Options) -> Result<String, String> {
     let mut shown: Vec<&TownShown> = core::iter::once(&chain.item.0)
         .chain(pairs.iter().map(|(k, _)| k))
         .collect();
-    // The visit's boxes and, without `--engine`, its level-ups (E24 M7 T6d3: each hero's by type
-    // and level, its primary skill and offers the kept timeline's dialogs', in order).
+    // The visit's boxes and its level-ups (E24 M7 T6d3: each hero's by type and level, its
+    // primary skill and offers the kept timeline's dialogs', in order); with `--engine` since E24
+    // M7 T6d4 part b (design-m7 §7.55) the engine game's (its decisions', play's way).
     let mut steps = Vec::new();
     let mut ups = VecDeque::new();
+    let mut engine_ups = VecDeque::new();
     match &engine {
         Some(engine) => {
-            notes.push(format!("play's boxes {:?}", engine.visited));
-            steps = town_play::boxes(&engine.visited, &texts);
+            let visiting = &engine.visiting;
+            notes.push(format!("play's boxes {:?}", visiting.boxes));
+            if !visiting.levels.is_empty() {
+                notes.push(format!("play's level-ups {}", visiting.levels.len()));
+            }
+            steps.clone_from(&visiting.steps);
+            engine_ups.clone_from(&visiting.levels);
         }
         None => {
             for visit in &entry.visit {
@@ -981,7 +1026,10 @@ fn replay(options: &Options) -> Result<String, String> {
     }
     screen.visit(steps);
     let mut kept_ups = levels::kept_levels(&timeline).into_iter();
-    let mut level_up: Option<levels::Shown> = None;
+    let mut level_up: Option<Shown> = None;
+    // With `--engine` the level-up over the screen (its hero and whether its OK answers the
+    // engine's decision).
+    let mut engine_up: Option<Level> = None;
 
     let recorded_screens: BTreeSet<u32> = sequence::screens(&timeline)
         .into_iter()
@@ -1132,14 +1180,34 @@ fn replay(options: &Options) -> Result<String, String> {
             }
         } else if let Some(open) = level_up.as_mut() {
             // A level-up's dialog over the screen (E24 M7 T6d3) takes the millisecond's inputs,
-            // the screen the mouse's point; at its OK the visit's next step.
+            // the screen the mouse's point; at its OK the visit's next step. With `--engine` (E24
+            // M7 T6d4 part b) its OK answers the engine game's decision with the offer chosen,
+            // and the hero's next level the answer tells shows at once, the window kept.
             screen.play(&here, t).map_err(|e| e.to_string())?;
             for timed in &here {
                 match open.step(timed.input) {
-                    levels::Done::Nothing => {}
-                    levels::Done::Changed => screen.window_changed(t),
-                    levels::Done::Closed => {
+                    Done::Nothing => {}
+                    Done::Changed => screen.window_changed(t),
+                    Done::Closed => {
+                        let offer = open.offer();
                         level_up = None;
+                        if let (Some(up), Some(engine)) = (engine_up.take(), engine.as_mut())
+                            && up.asks
+                        {
+                            let next = engine.answer_level(offer, up.hero)?;
+                            for level in next.into_iter().rev() {
+                                engine_ups.push_front(level);
+                            }
+                            if engine_ups.front().is_some_and(|l| l.hero == up.hero) {
+                                let view = engine.view();
+                                let next = engine_ups.pop_front().ok_or("no next level-up")?;
+                                let names = (&view, &engine.map.hero_names);
+                                level_up = Some(Shown::lay(&mut kit, names, &next, 0)?);
+                                engine_up = Some(next);
+                                screen.window_changed(t);
+                                break;
+                            }
+                        }
                         screen.window_closed(t, false).map_err(|e| e.to_string())?;
                         break;
                     }
@@ -1524,6 +1592,20 @@ fn replay(options: &Options) -> Result<String, String> {
                     }
                     None => screen.window_closed(t, false).map_err(|e| e.to_string())?,
                 }
+            } else if screen.window() == Some(Window::LevelUp)
+                && level_up.is_none()
+                && options.engine
+            {
+                // With `--engine` (E24 M7 T6d4 part b) the engine game's next level-up, its facts
+                // the engine's (its decision's, else a level it gave at once).
+                let engine = engine.as_ref().ok_or("a level-up without the engine")?;
+                let next = engine_ups
+                    .pop_front()
+                    .ok_or("a level-up without its entry")?;
+                let view = engine.view();
+                let names = (&view, &engine.map.hero_names);
+                level_up = Some(Shown::lay(&mut kit, names, &next, 0)?);
+                engine_up = Some(next);
             } else if screen.window() == Some(Window::LevelUp) && level_up.is_none() {
                 // The visit's next level-up (E24 M7 T6d3): its hero's, the kept dialog's draws.
                 let (hero, level) = ups.pop_front().ok_or("a level-up without its entry")?;
@@ -1541,7 +1623,7 @@ fn replay(options: &Options) -> Result<String, String> {
                     .ok_or("a level-up's hero past the portraits")?;
                 let given = (&layout, &texts);
                 let laid = (name.as_str(), class, portrait.as_str());
-                level_up = Some(levels::Shown::open(&mut kit, given, &up, laid)?);
+                level_up = Some(Shown::open(&mut kit, given, &up, laid, 0)?);
             } else if screen.window() == Some(Window::Hero) && hero_screen.is_none() {
                 match pending_hero.take() {
                     Some(opened) => hero_screen = Some(opened),

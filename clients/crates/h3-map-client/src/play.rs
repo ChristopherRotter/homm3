@@ -3774,6 +3774,180 @@ pub(crate) mod tests {
         assert!(town.closed().is_some());
     }
 
+    /// `clients/map/town/situations/dungeon-levels.toml` (E24 M7 T6d2): Red's Dungeon Fenhollow
+    /// with every building (the Mana Vortex, the Academy of Battle Scholars), Red's hero at level 1
+    /// (50 points) on its entrance (its garrison hero the recording harness's write alone).
+    const DUNGEON_LEVELS: &str = include_str!("../../../map/town/situations/dungeon-levels.toml");
+
+    #[test]
+    fn play_s_town_screen_hosts_the_visit_s_level_ups() {
+        // E24 M7 T6d4 part b (design-m7 §7.55): the opening's `Open` gives the visitor the
+        // Academy's 1 000 points, a level with two offers: its dialog over the town screen right
+        // after the Academy's box, its OK disabled until an offer is chosen, the right one chosen
+        // by a press on its picture, Enter: the engine's decision answered with it through the
+        // session, the town again. The level-ups the events tell of a hero, an answer's first
+        // level left out. On the installation's archives (skipped without them).
+        use crate::dialogs::{Dialog, Input};
+        use crate::town_play::levels::levels_of;
+        use crate::town_play::{Chain, Facts, Fixed, Halls, Hosted, Sources, opened_town};
+        use crate::town_screen::Kit;
+        use h3_map_view::reach::TownOpened;
+        use h3_protocol::wire::game::{Decision, PrimarySkill, TownCommand};
+        use h3_sdl::{Event, Key};
+        use window::Session as _;
+        let install = files::default_install();
+        if !install.join("Data").exists() {
+            return;
+        }
+        let dir = files::default_map();
+        let layout = files::load_layout(&dir).unwrap();
+        let map_tables = files::load_tables(&dir).unwrap();
+        let tables =
+            h3_battle_client::assets::load(&dir.join("../assets"), h3_battle_client::assets::ALL)
+                .unwrap();
+        let lods = files::read_archives(&install).unwrap();
+        let archives = files::parse_archives(&lods).unwrap();
+        let catalogue = crate::texts::catalogue(&install, &dir, &archives).unwrap();
+        let keys = h3_map_view::keys::Keys::original();
+        let town_tables = (
+            crate::town::load_table(&dir).unwrap(),
+            crate::town::load_town_layout(&dir).unwrap(),
+        );
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let situation = Situation::parse(DUNGEON_LEVELS).unwrap();
+        let templates = files::templates(&archives).unwrap();
+        let bytes = crate::situation::map_bytes(&situation, &install, &templates).unwrap();
+        let temp = std::env::temp_dir().join(format!("h3-map-client-play-{}", std::process::id()));
+        fs::create_dir_all(&temp).unwrap();
+        let file = MapFile(temp.join("town-levels.h3m"));
+        fs::write(&file.0, h3_map::writer::gzip(&bytes)).unwrap();
+        let (_, raw) = crate::paint::read_map(&file.0).unwrap();
+        let art = h3_map_view::art::MapArt::from_raw(&raw).unwrap();
+        let game = begin(&file.0, None, (4, hot_seat::UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let mut kept = Kept::default();
+        let mut viewed = red_view(&mut hot, (&file.0, &rules), &mut kept);
+        let manifest = viewed.record().unwrap().0.header.manifest;
+        let sources = Sources {
+            layout: &layout,
+            tables: &map_tables.map,
+            texts: &catalogue,
+            town: &town_tables,
+            battle: &tables,
+            map: &art,
+            rules: &rules,
+            picks: None,
+            bugs: Bugs::Original,
+        };
+        // Red's `Open` of its town: the visitor's level-up decision opened.
+        let opened = TownOpened::Listed(0);
+        let town = opened_town(&viewed.view().unwrap(), opened, &sources).unwrap();
+        let refused = viewed.town(0, TownCommand::Open { town }).unwrap();
+        assert_eq!(refused, None);
+        let events = viewed.last_events();
+        let view = viewed.view().unwrap();
+        let facts = Facts::of(&view, opened, &sources, 0).unwrap();
+        let visitor = facts.heroes[1].unwrap();
+        assert!(matches!(
+            viewed.decision(),
+            Some(Decision::LevelUp { level_up }) if level_up.hero == visitor && level_up.level == 2
+        ));
+        // The level-ups the events tell of the visitor: the decision's (none of another hero);
+        // an answer's first `LevelGained` left out (the level it gave), a later one kept.
+        let told = levels_of(&events, visitor, (&view, &rules), false);
+        assert_eq!(told.len(), 1);
+        assert!(told[0].asks && told[0].leveled.chosen.is_none());
+        assert!(levels_of(&events, visitor + 1, (&view, &rules), false).is_empty());
+        let gained = |level| GameEvent::LevelGained {
+            player: 0,
+            hero: visitor,
+            level,
+            primary: PrimarySkill::Attack,
+            skill: None,
+        };
+        let answered = levels_of(&[gained(2), gained(3)], visitor, (&view, &rules), true);
+        assert_eq!(answered.len(), 1);
+        assert!(!answered[0].asks && answered[0].leveled.up.level == 3);
+        let mut kit = Kit::new(
+            town_tables.clone(),
+            (&layout, &map_tables.map, &catalogue),
+            &archives,
+        )
+        .unwrap();
+        let halls = Halls::of(&facts, &rules, &mut kit).unwrap();
+        let chain = Chain::new(facts);
+        let fixed = Fixed {
+            layout: &layout,
+            tables: &map_tables.map,
+            texts: &catalogue,
+            town: &town_tables,
+            battle: &tables,
+            map: &art,
+            manifest: &manifest,
+            picks: None,
+            bugs: Bugs::Original,
+            colour: 0,
+            halls: &halls,
+            waiting: false,
+            keys: &keys,
+        };
+        let s: &mut dyn window::Session = &mut viewed;
+        let at = (0, [233, 470]);
+        let mut town =
+            Hosted::open(&chain, kit, (s, fixed), at, (true, Bugs::Original), &events).unwrap();
+        let mut pixels =
+            h3_render::screen::Screen::new(800, 600, h3_map_view::compose::FORMAT).unwrap();
+        let point = |at: (i32, i32)| Input::Event(Event::Pointer(Some(at)), None);
+        let key = |town: &mut dyn Dialog, now: u64, k: Key| {
+            town.input(&Input::Event(Event::Key(k), None), now);
+            town.input(&Input::Event(Event::KeyUp(k), None), now);
+        };
+        let click = |town: &mut dyn Dialog, now: u64, at: (i32, i32)| {
+            town.input(&point(at), now);
+            for down in [true, false] {
+                town.input(&Input::Event(Event::Click { down, at }, None), now);
+            }
+        };
+        let told = |lines: &[String], text: &str| lines.iter().any(|l| l.contains(text));
+        town.tick(400);
+        let lines = town.report();
+        assert!(told(&lines, "Scholars(1000)"), "{lines:?}");
+        assert!(told(&lines, &format!("[({visitor}, 2)]")), "{lines:?}");
+        // The boxes closed by Enter until the level-up's dialog shows (two at most: the
+        // Vortex's, the Academy's).
+        let shown = format!("hero {visitor}'s level-up to level 2 shown");
+        for now in [500, 600] {
+            if !told(&town.report(), &shown) {
+                key(&mut town, now, Key::Return);
+            }
+        }
+        let lines = town.report();
+        assert!(told(&lines, &shown), "{lines:?}");
+        town.draw(&mut pixels).unwrap();
+        // Enter does nothing before an offer is chosen (the OK disabled); the right offer's
+        // picture pressed, then Enter: answered with it, the town again.
+        key(&mut town, 700, Key::Return);
+        assert!(town.report().is_empty());
+        click(&mut town, 800, (449, 413));
+        assert!(town.changed());
+        town.draw(&mut pixels).unwrap();
+        key(&mut town, 900, Key::Return);
+        let lines = town.report();
+        assert!(
+            told(&lines, "level-up to level 2 taken: Second"),
+            "{lines:?}"
+        );
+        town.draw(&mut pixels).unwrap();
+        drop(town);
+        assert_eq!(viewed.decision(), None);
+        let after = viewed.view().unwrap();
+        let level = (after.heroes.iter())
+            .find(|h| h.id == visitor)
+            .and_then(|h| h.details.as_ref())
+            .map(|d| d.level);
+        assert_eq!(level, Some(2));
+    }
+
     #[test]
     fn the_in_process_host_answers_a_query_at_once() {
         let rules = h3_battle_client::maps::rules().unwrap();

@@ -63,7 +63,7 @@ use h3_map_view::timeline::{
     self, Action, Answer, CURSOR_TYPE, Cursor, Fight, Found, Hero, LevelBox, NextTurn, Rules,
     Start, Typed, Unplayable,
 };
-use h3_map_view::town::{played, visit};
+use h3_map_view::town::played;
 use h3_protocol::wire::game::{
     Answer as WireAnswer, ArenaChoice, ArmyStack, BookSpell, ChestChoice, ChoiceKind, Consent,
     Decision, GameCommand, GameEvent, GameObservation, HeroFacts, HireTarget, Moves,
@@ -2754,7 +2754,6 @@ pub(crate) fn window(
             });
             match hosting {
                 Ok((facts, kit, halls)) => {
-                    let visited = visit::boxes(&events, facts.heroes, visit::stables(s.rules()));
                     // E24 M7 T3b: the facts after each move kept beside the opening's, the map's
                     // art lent to them while the painter draws the map under the screen.
                     let chain = town_play::Chain::new(facts);
@@ -2780,7 +2779,7 @@ pub(crate) fn window(
                         (&mut *s, fixed),
                         (host_ms(win), mouse.unwrap_or(OFF)),
                         (outlines, options.bugs),
-                        &visited,
+                        &events,
                     );
                     match opened {
                         Ok(mut dialog) => {
@@ -2899,11 +2898,12 @@ pub(crate) fn window(
                             host.closed.push(t);
                             host.closes.push((t, closing.clone()));
                             replay.close_town(t, Some(closing.clone()));
-                            // An opening's level-ups (E24 M7 T3a2: the Academy's experience at an
-                            // `Open`) no view asks yet: the engine's default taken at the close (a
-                            // hero's entry's come with its find, after the screen).
-                            // stub: MCL-STUB-201 (level-ups not over the town screen)
-                            if !matches!(asked.opened, TownOpened::Entered(_)) && !asked.waiting {
+                            // The visit's level-ups shown over the screen (E24 M7 T6d4 part b,
+                            // design-m7 §7.55: an `Open`'s and a hero's entry's, answered there);
+                            // a level-up no dialog of the screen asked (a build's: its visit's
+                            // boxes not shown in play) the engine's default at the close.
+                            // stub: MCL-STUB-205 (a build's visit not shown in play)
+                            if !asked.waiting {
                                 close_levels(s, t, &mut lines)?;
                             }
                             // The map faded in (`manager_run` 0x4B0C70's `window_manager_state`
@@ -2931,6 +2931,10 @@ pub(crate) fn window(
                             lines.push(format!("{t} ms: the town screen did not open: {why}"));
                             hosted(&mut start).closed.push(t);
                             replay.close_town(t, None);
+                            // Its visit's level-ups no dialog asks (E24 M7 T6d4 part b).
+                            if !asked.waiting {
+                                close_levels(s, t, &mut lines)?;
+                            }
                         }
                     }
                 }
@@ -2938,6 +2942,9 @@ pub(crate) fn window(
                     lines.push(format!("{t} ms: the town screen did not open: {why}"));
                     hosted(&mut start).closed.push(t);
                     replay.close_town(t, None);
+                    if !asked.waiting {
+                        close_levels(s, t, &mut lines)?;
+                    }
                 }
             }
             continue;

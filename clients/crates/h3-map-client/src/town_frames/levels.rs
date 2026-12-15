@@ -1,20 +1,12 @@
 //! A visit's level-ups over the town screen in the replay (E24 M7 T6d3, design-m7 §7.53): the
-//! level-up's dialog M5's (`h3_map_view::levels`, `level_up_dialog` 0x4F8880 at (205, 65)) laid
+//! level-up's dialog M5's (`crate::town_play::levels::Shown`, since E24 M7 T6d4 play's too) laid
 //! out between the visit's boxes for the hero the sequence's `visit` names, its primary skill and
 //! offers the recording's (the original's draws at the sequence's seed: the kept timeline's
-//! dialogs, in order, [`kept_levels`]), driven by the sequence's inputs: a press on an offer's
-//! picture or frame chooses it, Enter or Escape its OK (once an offer is chosen), the OK's release
-//! closes it.
+//! dialogs, in order, [`kept_levels`]), driven by the sequence's inputs; with `--engine` (E24 M7
+//! T6d4 part b, §7.55) the engine game's.
 
-use h3_map_view::layout::AdventureLayout;
-use h3_map_view::levels::{self, LevelUp, Offer};
+use h3_map_view::levels::{self, Offer};
 use h3_map_view::situation::hero_type;
-use h3_map_view::town::sequence::{Input, Key};
-use h3_ui::message::{self, Outcome};
-use h3_ui::text::{Args, Catalogue};
-use h3_ui::ui::{Draw, Item};
-
-use crate::town_screen::Kit;
 
 /// The level-ups the kept `timeline` shows, in order: at each opening of the dialog (`top
 /// level_up`) its primary skill (item 2004's label `[PRISKILL:<skill>] +1`) and its offers (the
@@ -61,123 +53,6 @@ pub(super) fn kept_levels(timeline: &str) -> Vec<(u8, Vec<Offer>)> {
 /// order), none past the types.
 pub(super) fn class_of(ty: u8) -> Option<u8> {
     (0..18).find(|&class| (0..8).any(|nth| hero_type(class, nth) == Some(ty)))
-}
-
-/// A level-up's dialog over the screen: the box open and its offers' count.
-pub(super) struct Shown {
-    open: message::Open,
-    offers: usize,
-}
-
-/// What an input did to the dialog.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Done {
-    /// Nothing shown changed.
-    Nothing,
-    /// It changed: draw it again.
-    Changed,
-    /// Its OK clicked: it closed.
-    Closed,
-}
-
-impl Shown {
-    /// The dialog of `up` for the hero named `name` of the class `class` (the original's class
-    /// number) with the large portrait `portrait`, in Red's colours, its parts decoded by `kit`
-    /// with the adventure `layout` and the catalogue `texts` (play's map's, `paint`'s `lay_levels`).
-    ///
-    /// # Errors
-    /// A part does not decode.
-    pub(super) fn open(
-        kit: &mut Kit<'_>,
-        (layout, texts): (&AdventureLayout, &Catalogue),
-        up: &LevelUp,
-        (name, class, portrait): (&str, u8, &str),
-    ) -> Result<Self, String> {
-        let dialog = &layout.level_up;
-        let parts = dialog
-            .dialog
-            .items
-            .iter()
-            .chain(&dialog.two)
-            .chain(&dialog.one)
-            .filter_map(|item| match item {
-                Item::Picture(p) => Some(p.picture.clone()),
-                Item::Def(d) => d.def.clone(),
-                Item::Button(b) => Some(b.def.clone()),
-                Item::Label(l) => Some(l.font.clone()),
-                _ => None,
-            })
-            .chain([portrait.to_owned()]);
-        for part in parts {
-            kit.load(&part)?;
-        }
-        let class = texts
-            .known(&format!("hero-class.{class}"), &Args::new())
-            .unwrap_or_default();
-        let shown = up.texts(texts, name, &class);
-        Ok(Self {
-            open: message::Open::new(levels::dialog(dialog, up, shown, portrait, 0)),
-            offers: up.offers.len(),
-        })
-    }
-
-    /// `input` given to the dialog (`level_up_dialog`'s procedure 0x4F9780, M5's map loop's
-    /// `box_input`): a press on an offer's picture or frame its choice, elsewhere the box's own;
-    /// Enter and Escape its OK's keys.
-    pub(super) fn step(&mut self, input: Input) -> Done {
-        let key = |k: Key| match k {
-            Key::Return => Some("Return"),
-            Key::Escape => Some("Escape"),
-            _ => None,
-        };
-        let outcome = match input {
-            Input::Pointer(point) => self.open.moved(point),
-            // A click: its press, then its release (the OK's click; nothing after an offer's).
-            Input::Click(point) => {
-                let pressed = self.press(point);
-                match self.open.release() {
-                    Outcome::Nothing => pressed,
-                    released => released,
-                }
-            }
-            Input::Press(point) => self.press(point),
-            Input::Release(_) => self.open.release(),
-            Input::KeyDown(k) => {
-                key(k).map_or(Outcome::Nothing, |by| self.open.key(message::Key::Ok, by))
-            }
-            Input::KeyUp(k) => key(k).map_or(Outcome::Nothing, |by| self.open.key_up(by)),
-            Input::RightPress(_) | Input::RightRelease(_) => Outcome::Nothing,
-        };
-        match outcome {
-            Outcome::Nothing => Done::Nothing,
-            Outcome::Changed => Done::Changed,
-            Outcome::Closed(_) => Done::Closed,
-        }
-    }
-
-    /// A left press at `point`: an offer's choice, else the box's press.
-    fn press(&mut self, point: [i32; 2]) -> Outcome {
-        let message = &mut self.open.message;
-        match levels::offer_at(message, point) {
-            Some(n) => {
-                if levels::choose(message, n, self.offers) {
-                    Outcome::Changed
-                } else {
-                    Outcome::Nothing
-                }
-            }
-            None => self.open.press(point),
-        }
-    }
-
-    /// Its draws in the colours of `players` (`PLAYERS.PAL`), the chosen offer's frame in the
-    /// game palette `palette`'s entry 45.
-    pub(super) fn draws(&self, players: &str, palette: &str) -> Vec<Draw> {
-        let message = &self.open.message;
-        let mut draws = message.dialog.draws(&message.shown, players);
-        draws.extend(levels::frame_draws(message, palette));
-        draws
-    }
 }
 
 #[cfg(test)]

@@ -1,0 +1,75 @@
+# E24 M7 T6d4 part b (design-m7 §7.55): the visit's level-ups over the town screen in play, on
+# the town set's `levels-play` situation (Red's Dungeon Fenhollow with its visitor, Red's Dungeon
+# Deepmere with Red's hero below its entrance, each hero at level 1 with 50 points): write its map
+# with `h3-map-view situation map/town/situations/levels-play.toml --out <m>.h3m`, gzip it (`gzip
+# -c`), then `h3play.py run clients/map/games/town-levels.window.txt --map <m>.gz`.
+# Deepmere's hero walks north onto its entrance: the town screen hosted at the walk's end (no
+# `Open`), the visit's Mana Vortex box (GENRLTXT 580) and Academy box (584, 1 000 points) after
+# the fade in, Enter on each; then the level-up dialog over the town screen at (205, 65), its OK
+# disabled: Enter does nothing, the left offer chosen by a click, Enter: the engine's decision
+# answered with it, the town screen again; Escape, the map: no level-up there. Then Fenhollow
+# chosen in the town list and its slot again: `town open 0`, its visitor's boxes, Enter on each,
+# its level-up dialog, the right offer chosen, Enter, then Exit: the map. Points at scale 1: the
+# hero list's slot i at (641, 228 + 32 i), the selected hero at the view's middle (304, 280), the
+# entrance a tile north (304, 248), the town list's slot i at (771, 228 + 32 i), the level-up's
+# left offer (351, 413) and right offer (449, 413), Exit (760, 555).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+# Deepmere's hero chosen (the hero list's second slot): the view centred on it
+click 641 260
+wait 1.5
+# the entrance clicked: its path, then the walk
+click 304 248
+wait 1
+click 304 248
+wait 3
+shot entry-vortex
+key Return
+wait 1
+shot entry-academy
+key Return
+wait 1
+shot entry-level
+# Enter before an offer is chosen: nothing (the OK disabled)
+key Return
+wait 1
+shot entry-level-still
+# the left offer chosen
+click 351 413
+wait 1
+shot entry-level-left
+# Enter: answered, the town screen again
+key Return
+wait 1
+shot entry-town
+key Escape
+wait 1.5
+shot entry-back
+wait 2
+shot entry-back-later
+# Fenhollow chosen, then its slot again: the town screen, the visitor's boxes
+click 771 228
+wait 1
+click 771 228
+wait 1.5
+shot list-vortex
+key Return
+wait 1
+shot list-academy
+key Return
+wait 1
+shot list-level
+# the right offer chosen, Enter
+click 449 413
+wait 1
+shot list-level-right
+key Return
+wait 1
+shot list-town
+click 760 555
+wait 1.5
+shot list-back
+quit

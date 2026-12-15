@@ -78,10 +78,20 @@
 //!   Upgrade (on another player's turn its Dismiss too, *provisional*) stays drawn after its close
 //!   to the town's next frame step ([`remnant`]). On another player's turn the hero screen gated
 //!   as M8's, the creature dialog's Upgrade and Dismiss disabled; a kept message drops them all.
+//! - **The visit's level-ups** (E24 M7 T6d4 part b, design-m7 §7.55; the model's and the
+//!   replay's since T6d3): each hero's level-ups after its boxes, from the engine's events of the
+//!   visit (an `Open`'s, a hero's entry's walk's: [`levels::visiting`]), each M5's level-up
+//!   dialog at (205, 65) in the viewer's colours over the town screen ([`levels::Shown`]) while the
+//!   model holds its window (`sequence::Window::LevelUp`): its offer chosen by a press, its OK by
+//!   Enter, Escape or a click; the OK of a level with two offers answers the engine's decision
+//!   through the session (`Answer::LevelUp` with the offer chosen), the hero's next levels its
+//!   answer tells shown at once, then the visit's next step. Never on another player's turn (no
+//!   visit there).
 //!
 //! An adapter: it decodes the archives' parts.
 
 use std::cell::OnceCell;
+use std::collections::VecDeque;
 
 use h3_game::GameRuleset;
 use h3_map_view::army::{self, Child};
@@ -111,8 +121,8 @@ use h3_map_view::town::transformer::{self, Step};
 use h3_map_view::town::visit::Visited;
 use h3_map_view::town::{Table, View};
 use h3_protocol::wire::game::{
-    ArmyCommand, ArmyRef, ArmySlot, GameCommand, GameObservation, Manage, TownArmy, TownCommand,
-    TownHeroChange,
+    Answer as WireAnswer, ArmyCommand, ArmyRef, ArmySlot, GameCommand, GameEvent, GameObservation,
+    Manage, TownArmy, TownCommand, TownHeroChange,
 };
 use h3_render::Bugs;
 use h3_render::screen::Screen as Pixels;
@@ -130,6 +140,8 @@ use crate::hero_play::{self, HeroScreen};
 use crate::recruit_play::{self, Recruit};
 use crate::town_screen::Kit;
 use crate::window::Session;
+
+pub(crate) mod levels;
 
 /// The map's fade out at the opening (§7.13): ½ from here…
 const MAP_HALF: u32 = 50;
@@ -1262,6 +1274,10 @@ pub(crate) struct Hosted<'f, 's> {
     /// click that asked it.
     hire: Option<Recruit<'f>>,
     pending_hire: Option<Recruit<'f>>,
+    /// The visit's level-ups not shown yet, one for each of the model's level-up steps left (E24
+    /// M7 T6d4 part b, design-m7 §7.55), and the one over the screen.
+    levels: VecDeque<levels::Level>,
+    level_up: Option<(levels::Level, levels::Shown)>,
     /// The hall's click held while its offer is asked of a server (E24 M8 T5a: the queries
     /// asynchronous), played once the offer came.
     held: Option<Input>,
@@ -1338,7 +1354,9 @@ impl<'f> Fixed<'f> {
 impl<'f, 's> Hosted<'f, 's> {
     /// The screen of the facts' town opened at the host's `now` (ms), the mouse at `pointer`,
     /// drawn from `kit`, with Town Outlines `outlines` and the profile `bugs`; since E24 M7 T3a2
-    /// the visit's boxes `visited` after the load's fade in ([`Screen::visit`]).
+    /// the visit's boxes after the load's fade in ([`Screen::visit`]) from the events of the
+    /// visit's command `events` (an `Open`'s, a hero's entry's walk's), since E24 M7 T6d4 part b
+    /// each hero's level-ups after its boxes ([`levels::visiting`]).
     ///
     /// # Errors
     /// The town's view does not load.
@@ -1348,7 +1366,7 @@ impl<'f, 's> Hosted<'f, 's> {
         (s, fixed): (&'s mut dyn Session, Fixed<'f>),
         (now, pointer): (u64, [i32; 2]),
         (outlines, bugs): (bool, Bugs),
-        visited: &[Visited],
+        events: &[GameEvent],
     ) -> Result<Self, String> {
         let facts = &chain.item;
         let town = facts.town(&mut kit, facts.place)?;
@@ -1389,10 +1407,19 @@ impl<'f, 's> Hosted<'f, 's> {
                 ""
             }
         )];
-        if !visited.is_empty() {
-            lines.push(format!("the visit's boxes: {visited:?}"));
+        let view = s.view();
+        let visiting =
+            levels::visiting(events, facts.heroes, (view.as_ref(), s.rules()), kit.texts);
+        if !visiting.boxes.is_empty() {
+            lines.push(format!("the visit's boxes: {:?}", visiting.boxes));
         }
-        screen.visit(boxes(visited, kit.texts));
+        if !visiting.levels.is_empty() {
+            let ups: Vec<_> = (visiting.levels.iter())
+                .map(|l| (l.hero, l.leveled.up.level))
+                .collect();
+            lines.push(format!("the visit's level-ups (hero, level): {ups:?}"));
+        }
+        screen.visit(visiting.steps);
         Ok(Self {
             chain,
             facts,
@@ -1407,6 +1434,8 @@ impl<'f, 's> Hosted<'f, 's> {
             pending_hero: None,
             hire: None,
             pending_hire: None,
+            levels: visiting.levels,
+            level_up: None,
             held: None,
             bar_after_box: None,
             kit,
@@ -1450,6 +1479,18 @@ impl<'f, 's> Hosted<'f, 's> {
             }
         }
         let at = t.max(self.screen.now() + u32::from(input.is_some()));
+        // A visit's level-up over the screen takes the input (E24 M7 T6d4 part b), the screen the
+        // mouse's point.
+        if let Some(given) = input
+            && self.level_up.is_some()
+        {
+            if let Err(why) = self.screen.play(&[Timed { at, input: given }], at) {
+                self.lines.push(why.to_string());
+            }
+            self.level_input(at, given, now);
+            self.read();
+            return;
+        }
         // A window over the screen takes the input (E24 M7 T3b), the screen the mouse's point.
         if let Some(given) = input
             && self.over.is_some()
@@ -1537,6 +1578,12 @@ impl<'f, 's> Hosted<'f, 's> {
                     }
                 },
             },
+            // The visit's next level-up (E24 M7 T6d4 part b), none left: closed at once (told).
+            Some(sequence::Window::LevelUp) => {
+                if self.level_up.is_none() {
+                    self.level_open(at);
+                }
+            }
             // A portrait's hero screen (E24 M7 T6d4), as its ask laid it out.
             Some(sequence::Window::Hero) => {
                 if self.hero.is_none() {
@@ -1573,6 +1620,103 @@ impl<'f, 's> Hosted<'f, 's> {
         }
         self.creature_stepped(at);
         self.read();
+    }
+
+    /// The visit's next level-up's dialog laid out over the screen at the model's `at` (E24 M7
+    /// T6d4 part b, design-m7 §7.55: [`levels::Shown::lay`] from the session's view, in the
+    /// viewer's colours); none left or one that does not lay out: the model's window closed at
+    /// once (told).
+    fn level_open(&mut self, at: u32) {
+        let laid = match (self.levels.pop_front(), self.s.view()) {
+            (Some(level), Some(view)) => {
+                let names = (&view, &self.fixed.map.hero_names);
+                levels::Shown::lay(&mut self.kit, names, &level, self.fixed.colour)
+                    .map(|shown| (level, shown))
+            }
+            (None, _) => Err("no level-up left".to_owned()),
+            (Some(_), None) => Err("the session gives no view".to_owned()),
+        };
+        match laid {
+            Ok((level, shown)) => {
+                self.lines.push(format!(
+                    "at {at} ms: hero {}'s level-up to level {} shown{}",
+                    level.hero,
+                    level.leveled.up.level,
+                    if level.asks { "" } else { " (given at once)" }
+                ));
+                self.level_up = Some((level, shown));
+                self.screen.window_changed(at);
+            }
+            Err(why) => {
+                self.lines
+                    .push(format!("at {at} ms: the visit's level-up: {why}"));
+                if let Err(why) = self.screen.window_closed(at, false) {
+                    self.lines.push(why.to_string());
+                }
+            }
+        }
+    }
+
+    /// `input` at the model's `at` given to the visit's level-up over the screen (E24 M7 T6d4
+    /// part b): at its OK a level with two offers answers the engine's decision through the
+    /// session at the host's `now` with the offer chosen (a refusal told), the hero's next levels
+    /// its answer tells shown at once (the model's window kept); then the model's close (the
+    /// visit's next step, else the town).
+    fn level_input(&mut self, at: u32, input: Input, now: u64) {
+        let Some((_, shown)) = self.level_up.as_mut() else {
+            return;
+        };
+        match shown.step(input) {
+            levels::Done::Nothing => return,
+            levels::Done::Changed => {
+                self.screen.window_changed(at);
+                return;
+            }
+            levels::Done::Closed => {}
+        }
+        let Some((level, shown)) = self.level_up.take() else {
+            return;
+        };
+        if level.asks {
+            let offer = shown.offer();
+            let answer = WireAnswer::LevelUp { offer };
+            let next = match self.s.answer(now, answer) {
+                Ok(None) => {
+                    self.lines.push(format!(
+                        "at {at} ms: hero {}'s level-up to level {} taken: {offer:?}",
+                        level.hero, level.leveled.up.level
+                    ));
+                    let events = self.s.last_events();
+                    let rules = self.s.rules();
+                    self.s.view().map_or_else(Vec::new, |view| {
+                        levels::levels_of(&events, level.hero, (&view, rules), true)
+                    })
+                }
+                Ok(Some(why)) => {
+                    self.lines
+                        .push(format!("at {at} ms: the level-up's offer refused: {why}"));
+                    Vec::new()
+                }
+                Err(why) => {
+                    self.lines.push(format!(
+                        "at {at} ms: the level-up's offer: the session's error: {why}"
+                    ));
+                    Vec::new()
+                }
+            };
+            // The hero's next levels (the engine draws one after the one before is answered):
+            // shown at once, the model's window kept.
+            if !next.is_empty() {
+                for later in next.into_iter().rev() {
+                    self.levels.push_front(later);
+                }
+                self.level_open(at);
+                return;
+            }
+        }
+        if let Err(why) = self.screen.window_closed(at, false) {
+            self.lines.push(why.to_string());
+        }
     }
 
     /// The creature of the dialog over the screen stepped when the frames' deadline moved since it
@@ -1891,6 +2035,9 @@ impl<'f, 's> Hosted<'f, 's> {
         self.pending_hero = None;
         self.hire = None;
         self.pending_hire = None;
+        // The visit's level-ups (E24 M7 T6d4 part b: never on another's turn; a session's error).
+        self.levels.clear();
+        self.level_up = None;
         self.held = None;
         self.press = None;
         self.asked = None;
@@ -2587,10 +2734,15 @@ impl<'f, 's> Hosted<'f, 's> {
         if self.remains.as_ref().is_some_and(|(_, d)| *d != deadline) {
             self.remains = None;
         }
-        let window = match (&self.over, self.hire.as_mut()) {
-            (Some(over), _) => over.draws(&self.kit.layout.player_palette),
-            (None, Some(hire)) => hire.draws(),
-            (None, None) => (self.remains.as_ref())
+        let layout = self.kit.layout;
+        let window = match (&self.over, self.hire.as_mut(), &self.level_up) {
+            (Some(over), ..) => over.draws(&layout.player_palette),
+            (None, Some(hire), _) => hire.draws(),
+            // The visit's level-up (E24 M7 T6d4 part b).
+            (None, None, Some((_, shown))) => {
+                shown.draws(&layout.player_palette, &layout.message.font_palette)
+            }
+            (None, None, None) => (self.remains.as_ref())
                 .map(|(draws, _)| draws.clone())
                 .unwrap_or_default(),
         };
@@ -2639,7 +2791,7 @@ impl<'f, 's> Hosted<'f, 's> {
         }
         // A window over the screen takes the button's press and release as they come (E24 M7 T3b:
         // the split dialog's bar is dragged); its edits take no typing here (*provisional*).
-        let child = self.over.is_some();
+        let child = self.over.is_some() || self.level_up.is_some();
         match event {
             Event::Pointer(Some((x, y))) => Some(Input::Pointer([x, y])),
             Event::Click { down, at: (x, y) } if child => Some(if down {
@@ -2718,7 +2870,7 @@ impl<'f, 's> Hosted<'f, 's> {
             // 0x5D4060): a portrait's frame with its hero holds the hero's quick view, a slot with
             // a stack its creature dialog with the town; the rest of the town screen's held boxes
             // not taken in play (*provisional*). Its release closes what it holds.
-            Event::Key(SdlKey::RightButton) if self.over.is_none() => {
+            Event::Key(SdlKey::RightButton) if self.over.is_none() && self.level_up.is_none() => {
                 let input = Input::RightPress(self.mouse);
                 matches!(self.screen.ask(input), Some(Ask::Quick(_) | Ask::Held(_)))
                     .then_some(input)

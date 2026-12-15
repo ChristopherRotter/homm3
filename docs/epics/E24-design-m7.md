@@ -3119,3 +3119,95 @@ Play's host (`town_play::Hosted`) now does what the model and the replay host do
   the next step; on another player's turn the Archers' disabled Dismiss's remnant, the hero screen
   opened, and closed with the screen by a kept turn. The drawn town sequences: 65 exact before and
   after, the same digests.
+
+### 7.55 M6's dialogs over the town screen in play: the visit's level-ups (M7 T6d4, part b, 2026-12-15)
+
+Part b of T6d4 (§7.54's cut), by a worker agent after part a in the same session:
+`MCL-STUB-201` lifted (its markers and its block in `docs/stubs.toml` gone). Play's host
+(`town_play::Hosted`) shows a visit's level-ups over the town screen from the engine's decisions,
+as the model (`Visit::LevelUp`, `Window::LevelUp`) and the replay host have since T6d3 (§7.53);
+the model is unchanged.
+
+- **The visit's steps from the engine** (`town_play::levels`, new; `Hosted::open` now takes the
+  events of the visit's command, an `Open`'s or a hero's entry's walk's, in place of the boxes):
+  `visiting` gives each hero's boxes (`visit::boxes` for that hero alone: the garrison hero's, then
+  the visitor's, `town_visit_buildings`' order) and right after them a `Visit::LevelUp` for each
+  level the events tell of it (`levels_of`: a `LevelUpOpened`, the engine's open decision with two
+  offers, or a `LevelGained`, a level the engine gave at once with one offer or none), laid out by
+  `h3_map_view::engine::told_level` (new: one event as `played`'s fold lays it out, with the view
+  after the command). The report names the boxes and the level-ups (hero, level).
+- **The dialog** (`levels::Shown`, moved from the replay's `town_frames/levels.rs`, now in the
+  owner's colours; `Shown::lay` for play): M5's dialog at (205, 65), 385 × 470, its hero's name
+  (play's own by type, else the map's, else the type's), class (the rules') and large portrait
+  (the view's look, else the type's). Laid out when the model opens its window
+  (`Hosted::level_open`: none left or one that does not lay out closes the window at once,
+  told); every input its own while it shows (`Hosted::level_input`; the model given the input for
+  the mouse's point; the presses taken as they come, as a window's): a press on an offer's picture
+  or frame its choice, Enter, Escape or a click on OK its close once one is chosen (the OK
+  disabled before). The town composed under it (`compose_shown`). Its OK of a decision's level
+  answers it through the session (`Answer::LevelUp` with the offer chosen: `Shown::offer`); the
+  answer's events give the hero's next levels (`levels_of` with the answered level left out),
+  shown at once, else the model's close: the visit's next box or level-up, else the town.
+- **The callers in play:**
+  - *The opening* (`TownCommand::Open` from the town list or the map): hosted. Before part b its
+    level-up stayed open through the whole screen, so the engine refused the screen's town
+    commands and bars' moves (`DecisionOpen`, a reading of `check_ready` and `check_managing`)
+    until the close's default.
+  - *A hero's entry* (`TownOpened::Entered`): hosted. **Found** (a reading of the map's loop):
+    the find's `levels` are laid out (`paint::record_finds`) but never due on the map after the
+    screen's close (`Loop::gain` takes them only with the experience the find's gain holds, and a
+    town's notice holds none), so the stub's "on the map after its close" never showed: before
+    part b the entry's level-up decision stayed open after the screen (no `close_levels` for an
+    entry). Now answered over the screen; the map shows none after the close (the play game's
+    `entry-back`, `entry-back-later`). No change to the map's loop, so `judgement-day` not run.
+  - *An Academy built with a visitor* (`town_build_effects` 0x5BF1B1 to 0x5BF1F6): play's build
+    show runs no visit (none of its boxes, the model's build show has no visit steps), so its
+    level-ups are not shown: **`MCL-STUB-205`** (new): the engine's build visits the building (its
+    boxes and level-ups), the town screen shows none, and the open level-up refuses the screen's
+    later town commands and bars' moves (`check_ready`, `check_managing`: `DecisionOpen`) until
+    the close's `close_levels`.
+  - *The Castle Gate's arrival*: not hosted in play (an Inferno's Castle Gate keeps its notice,
+    `MCL-STUB-7`), so no arrival's visit.
+  - *The Tavern's hire*: M6's notice, out of scope.
+- **`close_levels` kept** (*the agent's call*): at every close of a screen opened on the own turn
+  (an `Open`'s and an entry's alike now) and where the screen did not open (both error arms, new):
+  the engine's default for a level-up nothing hosts (a build's, `MCL-STUB-205`; a screen that did
+  not open; a level the screen could not lay out). The play games run answered nothing there (no
+  "the engine's default" line). **On another player's turn** no level-up: no visit (no `Open`,
+  no events), and `close_levels` not called (as before).
+- **The replay host with `--engine`** (`town-frames dungeon-levels --engine`): the engine game's
+  level-ups laid out from its decisions too (`levels::visiting` from the opening's events, the
+  answer applied to its game, `Engine::answer_level`). Its game holds no garrison hero (the
+  harness's write), so its visit is the visitor's alone (Vortex, Academy, one level-up), the
+  recording's second Academy box and level-up are not there and the timeline is not the recorded
+  one from 1010 (the recorded Enter at 1210 then closes the town screen): as before part b, the
+  sequence is not comparable with `--engine`. Without it (`drawn`) unchanged, the recording's
+  offers.
+- *Provisional* (the agent's): the hero's next level after an answer shown at once with the
+  model's window kept (no `top town` between two dialogs; the pixels the same, the original's
+  `hero_gain_experience` loop not read for the redraw between); a level given at once shows its
+  offer's level as the view after the command holds it (`told_level` with that view, not folded
+  event by event). Neither met in a run (1 000 points from level 1 give one level, two offers);
+  `levels_of` is unit-tested with such events.
+- **The play game** (`clients/map/games/town-levels.window.txt` on a new play situation,
+  `map/town/situations/levels-play.toml`: two Dungeons with every building, a hero at level 1
+  with 50 points on Fenhollow's entrance and one below Deepmere's; `dungeon-levels`' garrison hero
+  is the harness's write): Deepmere's hero's entry (no `Open`): the Vortex box, the Academy box
+  (1 000), the level-up dialog with its OK disabled, Enter nothing, the left offer chosen, Enter:
+  taken, the town, Escape: the map with no level-up two seconds on; Fenhollow opened from the
+  town list: its visitor's boxes, the dialog, the right offer, Enter, Exit. 14 shots; play's own
+  checks: read back 88 of 88 frames exact, afresh 111 of 111, headless 90 of 90. Against the
+  recorded `dungeon-levels` (its exact replay's frames): the same order (Vortex, Academy, the
+  level-up right after, then the town), the boxes' places and the dialog at (205, 65) in Red's
+  colours, the OK disabled until a choice, the chosen offer's frame. Where play's facts differ:
+  the engine's level draws (faithful: the heroes' level seeds), not the original's new game's at
+  `seed = 1` (Valeska: Attack +1, Advanced Leadership or Basic Resistance where the recording's
+  Defense +1, Advanced Leadership or Basic Diplomacy; Orrin: Defense +1, Advanced Leadership or
+  Basic Water Magic where Basic Eagle Eye); one hero a town here (the recording's both in one).
+- **Tests:** `play::tests::play_s_town_screen_hosts_the_visit_s_level_ups` (installation-gated, on
+  `dungeon-levels`' map: the `Open`'s decision, `levels_of` with an answer's events, the dialog
+  after the boxes, Enter refused before a choice, the right offer and Enter: answered, the hero at
+  level 2, no decision left); `h3-map-view`'s `a_record_s_visits_and_level_ups` extended
+  (`told_level`). The play games `town-visit`, `town-events`, `town-dialogs` again: every frame
+  read back exact, afresh and as the headless loop's. The drawn town sequences: 65 exact before and
+  after, the same digests.

@@ -352,11 +352,11 @@ epic   = "E16"
 # --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---
 # The sub-lane's stubs below this line, counted from MCL-STUB-200.
 
-# MCL-STUB-201, a comment for the same reason; its markers `// stub: MCL-STUB-201` are in the code.
+# MCL-STUB-205, a comment for the same reason; its marker `// stub: MCL-STUB-205` is in the code.
 # [[stub]]
-# id     = "MCL-STUB-201"
-# where  = "clients/crates/h3-map-view/src/engine/visits.rs::laid_live"
-# reason = "A visit's level-ups at the town screen (E24 M7 T3a2, design-m7 section 7.21: the Academy of Battle Scholars' experience) are not shown over it: the original's level-up dialog opens over the town screen after GENRLTXT 584 (`town_visit_buildings` 0x5BDC63, `hero_gain_experience` with its levels at once). In play a hero's entry shows the town screen first and its level-ups on the map after its close (its find's levels); an opening's (`TownCommand::Open`) take the engine's default at the screen's close (`h3_map_client::window::close_levels`, also in window.rs). Lifted when the town screen hosts the level-up dialog"
+# id     = "MCL-STUB-205"
+# where  = "clients/crates/h3-map-client/src/window.rs::window"
+# reason = "A build's visit is not shown in play (E24 M7 T6d4 part b, design-m7 section 7.55): the engine's `TownCommand::Build` with heroes in the town has them visit the building just built (`town_build_effects` 0x5BF1B1 to 0x5BF1F6: the Mana Vortex's and the Stables' boxes, the building visited once's with the Academy of Battle Scholars' experience and its level-ups, the garrison hero's then the visitor's), which the original shows during the build's show (its step 2, before the dissolve), but play's town screen shows none of its boxes, and a level-up it opens refuses the town screen's later town commands and bars' moves (`DecisionOpen`) until the screen's close takes the engine's default (`close_levels`). Lifted when the model's build show runs the build's visit (its boxes and level-ups, the visit's own way: `Visit::Box`, `Visit::LevelUp`)"
 # epic   = "E24"
 
 # --- town (TWN-STUB-<n>) ---
