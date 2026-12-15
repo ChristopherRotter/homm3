@@ -870,7 +870,7 @@ const TOWN_EVENTS_TEMPLATES: [&str; 2] = [
 ];
 
 /// The installation's assets as play reads them, given to `f`; nothing without the installation.
-fn with_assets(f: impl FnOnce(&crate::paint::Assets<'_>)) {
+pub(crate) fn with_assets(f: impl FnOnce(&crate::paint::Assets<'_>)) {
     let install = crate::files::default_install();
     if !install.join("Data").exists() {
         return;
