@@ -18,7 +18,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** #PR (`ai/e31-t6e4b2`, T6e4b2, `cross-lane`: adventure, town); watch it until it merges. #1698 (T6e4b1) merged 2026-12-15.
+- **Open pull requests:** #1701 (`ai/e31-t6e4b2`, T6e4b2, `cross-lane`: adventure, town); watch it until it merges. #1698 (T6e4b1) merged 2026-12-15.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v31 (E12 T28a, `cross-lane`: the information spells' casts), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 29 (E31 T6c2b: Town
@@ -74,7 +74,7 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   fringe test 61 %: for T6g).
   No version moved. Checks: the adventure scope's verify with original data, all pass but
   `check-lane` (`--cross-lane` ok) and `master`'s 4 coverage regions; bench-check passes; `h3-sim`'s
-  tests, `h3-cli`'s computer test and the workspace's check pass. PR #PR. The adventure and town lanes told.
+  tests, `h3-cli`'s computer test and the workspace's check pass. PR #1701. The adventure and town lanes told.
 
 ### 2026-12-15 — E31 T6e4b1: another hero's points, the kinds, an open question
 

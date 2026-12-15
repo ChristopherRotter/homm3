@@ -181,7 +181,7 @@ own.
   viewer's puzzle lays the view (one placement: its first tile; several: the first whose view shows
   nothing known, else the first), buried but where the viewer is shown it as its own, the finder
   the viewer's alone; the world's static map counts the Obelisks it does not keep; the world's
-  cost measured (`h3 ai computer --worlds`) (`E31-log.md` T6e4b2).
+  cost measured (`h3 ai computer --worlds`); #1701 (`E31-log.md` T6e4b2).
 
 ## Increment 7 (cut at T1b; confirmed at the checkpoint, AI-Q31)
 
