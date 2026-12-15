@@ -13,8 +13,9 @@ use super::turns::{laid, started_by};
 
 /// The sequences' situations, timelines and kept live parts (since E24 M6 T5d1 the casts without
 /// a target's every case, design-m6 §6.23; since T5d2a Town Portal's refusals, §6.24; since
-/// T5d2b1 its landing, §6.25; since T5d2b2 its landing on the caster's own town, MCL-Q218).
-const CASTING: [(&str, &str, &str, &str); 21] = [
+/// T5d2b1 its landing, §6.25; since T5d2b2 its landing on the caster's own town, MCL-Q218; since
+/// T5e the casts with a target, §6.27: `super::targets`).
+const CASTING: [(&str, &str, &str, &str); 29] = [
     (
         "cast-boat",
         include_str!("../../../../../map/situations/seq-cast-boat.toml"),
@@ -145,6 +146,54 @@ const CASTING: [(&str, &str, &str, &str); 21] = [
         include_str!("../../../../../map/situations/seq-cast-portal-in-town.toml"),
         include_str!("../../../../../map/timelines/cast-portal-in-town.txt"),
         include_str!("../../../../../map/timelines/cast-portal-in-town-live.toml"),
+    ),    // E24 M6 T5e: Dimension Door's and Scuttle Boat's target dialogs.
+    (
+        "cast-door-lands",
+        include_str!("../../../../../map/situations/seq-cast-door.toml"),
+        include_str!("../../../../../map/timelines/cast-door-lands.txt"),
+        include_str!("../../../../../map/timelines/cast-door-lands-live.toml"),
+    ),
+    (
+        "cast-door-cancel",
+        include_str!("../../../../../map/situations/seq-cast-door.toml"),
+        include_str!("../../../../../map/timelines/cast-door-cancel.txt"),
+        include_str!("../../../../../map/timelines/cast-door-cancel-live.toml"),
+    ),
+    (
+        "cast-door-water",
+        include_str!("../../../../../map/situations/seq-cast-door.toml"),
+        include_str!("../../../../../map/timelines/cast-door-water.txt"),
+        include_str!("../../../../../map/timelines/cast-door-water-live.toml"),
+    ),
+    (
+        "cast-door-used",
+        include_str!("../../../../../map/situations/seq-cast-door-used.toml"),
+        include_str!("../../../../../map/timelines/cast-door-used.txt"),
+        include_str!("../../../../../map/timelines/cast-door-used-live.toml"),
+    ),
+    (
+        "cast-door-tired",
+        include_str!("../../../../../map/situations/seq-cast-door.toml"),
+        include_str!("../../../../../map/timelines/cast-door-tired.txt"),
+        include_str!("../../../../../map/timelines/cast-door-tired-live.toml"),
+    ),
+    (
+        "cast-scuttle",
+        include_str!("../../../../../map/situations/seq-cast-scuttle.toml"),
+        include_str!("../../../../../map/timelines/cast-scuttle.txt"),
+        include_str!("../../../../../map/timelines/cast-scuttle-live.toml"),
+    ),
+    (
+        "cast-scuttle-failed",
+        include_str!("../../../../../map/situations/seq-cast-scuttle.toml"),
+        include_str!("../../../../../map/timelines/cast-scuttle-failed.txt"),
+        include_str!("../../../../../map/timelines/cast-scuttle-failed-live.toml"),
+    ),
+    (
+        "cast-scuttle-cancel",
+        include_str!("../../../../../map/situations/seq-cast-scuttle.toml"),
+        include_str!("../../../../../map/timelines/cast-scuttle-cancel.txt"),
+        include_str!("../../../../../map/timelines/cast-scuttle-cancel-live.toml"),
     ),
 ];
 
@@ -184,7 +233,7 @@ fn live_part(text: &str) -> Live {
 /// A cast sequence's start (its boats and casts the live part's; since E24 M6 T5d1 each told
 /// box laid out, and a cast in a boat's inlet the water the hero boards on, (9, 12) to (12, 12)),
 /// its actions, its end and its timeline.
-fn casting(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
+pub(super) fn casting(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
     let sequences = Sequences::parse(SEQUENCES).unwrap();
     let entry = CASTING.iter().find(|(c, ..)| *c == id).unwrap();
     let (mut start, actions, ms, timeline) = started_by(sequences.get(id).unwrap(), entry);
@@ -196,6 +245,13 @@ fn casting(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
         .map(|c| c.told.map(|record| laid(&record.to_string(), Style::Ok)))
         .collect();
     start.casts = live.casts;
+    // E24 M6 T5e: a target dialog's cursor reads the mouse-over's tiles (the kept live part's
+    // facts on a grass map without objects: the heroes and the boats stand on it); after a
+    // landing the cursor the recording's where the reach is the engine's (as the binary's).
+    if id.starts_with("cast-door") || id.starts_with("cast-scuttle") {
+        start.hover = Some(computers::hover_of(entry.3));
+        start.reached = sequences.get(id).unwrap().reached(timeline).unwrap();
+    }
     if id.ends_with("-afloat") {
         start.water = Arc::new(
             (0..36 * 36)
@@ -221,7 +277,7 @@ fn replays_the_recorded_casts() {
 }
 
 /// The loop of a cast sequence run to `until` under `bugs`, its start changed by `change`.
-fn run_with(id: &str, until: u32, bugs: Bugs, change: impl FnOnce(&mut Start)) -> Loop {
+pub(super) fn run_with(id: &str, until: u32, bugs: Bugs, change: impl FnOnce(&mut Start)) -> Loop {
     let (mut start, actions, _, _) = casting(id);
     change(&mut start);
     let mut l = Loop::start(rules(bugs), &start).unwrap();
@@ -233,12 +289,12 @@ fn run_with(id: &str, until: u32, bugs: Bugs, change: impl FnOnce(&mut Start)) -
 }
 
 /// The same, as recorded.
-fn run_to(id: &str, until: u32) -> Loop {
+pub(super) fn run_to(id: &str, until: u32) -> Loop {
     run_with(id, until, Bugs::Original, |_| {})
 }
 
 /// The tile (x, y) of the surface.
-fn tile(x: u8, y: u8) -> Pos {
+pub(super) fn tile(x: u8, y: u8) -> Pos {
     Pos { x, y, z: 0 }
 }
 
@@ -376,7 +432,8 @@ fn only_summon_boat_with_one_boat_is_cast() {
         }
         l.run(300, &actions[&300])
     };
-    assert_eq!(refused(|c| c.spell = 1), Err(Unplayable::Spell(1)));
+    // Since E24 M6 T5e Scuttle Boat (1) opens its target dialog: Visions (2) is none of the map's.
+    assert_eq!(refused(|c| c.spell = 2), Err(Unplayable::Spell(2)));
     assert_eq!(refused(|c| c.boats.clear()), Err(Unplayable::Spell(0)));
     assert_eq!(
         refused(|c| c.boats.push(c.boats[0])),
@@ -474,7 +531,7 @@ fn the_cost_spent_shows_in_the_window_and_the_slot_by_the_profile() {
 }
 
 /// The effects a cast sequence gives to `until`, its start with the map's sound.
-fn effects(id: &str, until: u32) -> Vec<String> {
+pub(super) fn effects(id: &str, until: u32) -> Vec<String> {
     let mut l = run_with(id, until, Bugs::Original, |start| {
         let tiles = crate::sound::tests::tiles(36, |_, _| 1, |_, _| None);
         start.sound = Some(crate::sound::tests::sound(tiles));
@@ -728,10 +785,10 @@ fn the_points_written_show_only_from_the_books_opening() {
 }
 
 /// A refusal's case: the sequence, the millisecond, the start's change and the error.
-type Refusal = (&'static str, u32, fn(&mut Start), Unplayable);
+pub(super) type Refusal = (&'static str, u32, fn(&mut Start), Unplayable);
 
 /// `id` run to `at`, its start changed by `change`: the step at `at`.
-fn cast_refused(id: &str, at: u32, change: fn(&mut Start)) -> Result<(), Unplayable> {
+pub(super) fn cast_refused(id: &str, at: u32, change: fn(&mut Start)) -> Result<(), Unplayable> {
     let (mut start, actions, _, _) = casting(id);
     change(&mut start);
     let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
@@ -774,7 +831,7 @@ fn a_box_or_a_level_refused_without_its_facts() {
         (
             "cast-boat-none",
             300,
-            |s| s.casts[0].told = Some(338),
+            |s| s.casts[0].told = Some(340),
             Unplayable::Spell(0),
         ),
         ("cast-boat-none", 300, made, Unplayable::Spell(0)),
@@ -806,7 +863,7 @@ fn a_box_or_a_level_refused_without_its_facts() {
 }
 
 /// The landing's rectangle, the view's (8, 8, 592 × 544), as left, top, right, bottom.
-const VIEW_RECT: [i64; 4] = [8, 8, 600, 552];
+pub(super) const VIEW_RECT: [i64; 4] = [8, 8, 600, 552];
 
 #[test]
 fn town_portal_lands_in_the_clicks_millisecond_and_dissolves_the_view_in() {

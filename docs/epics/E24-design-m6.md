@@ -1947,3 +1947,58 @@ the engine's fix (MCL-Q218 (a)) with `cast-portal-in-town` recorded on T5d2b1's 
   the book shows (a second cast is out: 14 spell points left, the spell costs 16). Dropped
   (the agent's choice, *provisional*): T5d2b1's evidence run and the engine's tests carry
   MCL-Q219; the book's close with no cast (Escape) goes to T5f's play.
+
+## 6.27 The casts with a target: Dimension Door's and Scuttle Boat's dialogs (M6 T5e part A, read 2026-12-15)
+
+*In progress (2026-12-15): the reading done; the viewer's target dialog built; the eight
+sequences' first runs under Wine; the second runs, `drawn` and the checks next.*
+
+T5e taken whole by the user at its start, cut by the session at its seam: **part A** Dimension
+Door's and Scuttle Boat's target dialogs (this section), **part B** Town Portal's town list from
+Advanced. Read again whole: `adventure_spell_cast` 0x41D090 (the door), `scuttle_boat_cast`
+0x41CDF0, `door_target_create` 0x4916F0, `door_target_proc` 0x491900, `door_target_destroy`
+0x491890, `scuttle_target_create` 0x491AF0 (inferred before: the door's with its vtable
+0x63DBD8), `scuttle_target_proc` 0x491D00. Every box is `message_box` 0x4F6570 with `edx` 1 (an
+OK box) and every picture −1, the hero's name written in by `c_sprintf` where the record has one
+(338, 339).
+
+- **Dimension Door, in order** (after the book's close and `adventure_cast_open`'s ground tests,
+  §6.23: the door is level 5, so 748 and 685 come first): the movement points (+0x4D) not above
+  0: GENRLTXT 126 to a human, free (Town Portal's record, §6.24); the mastery
+  (`hero_spell_mastery` with the ground) and the day's doors (i8 +0x10D) at or above the spell
+  table's count (+0x440 + 0x34: 1, 2, 3, 4 from None): 339 with the name to a human, free; then
+  the target dialog run modal and destroyed; the tile the manager holds (`view_cell_tile`: the
+  view's corner plus +0xEC, +0xF0) off the map or the window manager's +0x38 not 1:
+  `minimap_redraw` (1, 1, 0, 0, 0), then 732 (to anyone), free; a hero in a boat (+0x105 bit
+  0x40000) and a target not water, or on land and a water target (terrain 8): 71 to a human,
+  then `minimap_redraw`, then **charged as a landing** (0x41D28D: A-52, `ADV-QUIRK-55`); else
+  `hero_relocate` (the hero, the tile, the spell table's +0x4 of spell 8, `TELPTOUT.WAV` as Town
+  Portal's, 0, 1, 0: §6.25's drawing). The tail: the points less 300 (200 at Expert), at least
+  0; `hero_spell_cost` (8, no army, the field) by `hero_spend_mana`; `hero_list_slot` (−1, 1, 1);
+  `manager_clear_50`; +0x10D plus 1; then `adventure_cast_open`'s `status_window_choose` (1, 1,
+  1).
+- **Scuttle Boat, in order** (level 2): the target dialog first, run modal and destroyed; +0x38
+  0: 732 (to anyone, **no minimap**), free; then `random_between` (1, 100) above the table's
+  chance (+0x88 + 0x34: 50, 50, 75, 100): 338 with the name to a human, then charged; else the
+  boat of the tile's object word (game +0x4E3BC, 0x28 bytes each) taken off its tile (`hero_hide`
+  on the boat), its box Summon Boat's ((dx − 1, dy − 1) to (dx + 3, dy + 2) tiles from the view's
+  corner, cut to `view_clip`, §5.8), the sound (`SCUTBOAT.WAV`) played, `screen_save_rect` of the
+  box, `view_draw_here` (0) into the back buffer without the boat, `screen_dissolve` (the box,
+  −1), the boat's +0x18 cleared, `manager_clear_50`, the sound waited for; then the cost
+  (`hero_spend_mana`) and `status_window_choose` (1, 1, 1).
+- **The dialogs** (`door_target_create`, `scuttle_target_create`): `dialog_construct` (0, 0, 800,
+  600, 1) holding one area (id 0) over the adventure dialog's view item; nothing of their own
+  drawn. **Their procedures:** `dialog_proc_base` first; at each message, the clock **strictly**
+  past the frame's deadline (`jle` at 0x491926: the adventure loop's idle step takes the deadline
+  itself, 0x408A98 `js`) `view_draw_here` (0) and `view_show_step` (0, 0): the view drawn and
+  shown, the objects' step. A key down (type 1) of key 1 (Escape): +0x38 0, closed. A mouse move
+  (type 4) over the area (`view_area_contains`): when the cell (the screen point / 32, the
+  adventure cursor's own, MCL-Q18) differs from +0xEC, +0xF0, it is written there and the tile's
+  map item tested: the door's neither +0xC bit 0x100 (blocked) nor 0x1000 (an entrance), the
+  scuttle's class (+0x1E) 8 with +0xD bit 0x10 (an empty boat): +0x38 1 and `mouse_set_cursor`
+  (0x29, the door's; 0x2A, the scuttle's; type 1, `cradvntr.def`), else +0x38 0 and (0, 1); off
+  the area +0x38 0 and (0, 1) at every move. No fog test, no owner test. The left button's
+  press (0x200, 0xC) on item 0 (the area) with +0x38 1: closed with it; the right button's press
+  (0xE) on item 0: +0x38 0, closed; the door's alone also closes with 0 on 0xD of item 0x7801.
+  The lifted caster's own tile is free (`hero_hide` cleared its hero bits; recorded: the door's
+  cursor over it): MCL-Q220.

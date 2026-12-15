@@ -461,6 +461,14 @@ fn the_walks_frames_are_m2_t3bs() {
             "cast-portal-occupied",
             "cast-portal-lands",
             "cast-portal-in-town",
+            "cast-door-lands",
+            "cast-door-cancel",
+            "cast-door-water",
+            "cast-door-used",
+            "cast-door-tired",
+            "cast-scuttle",
+            "cast-scuttle-failed",
+            "cast-scuttle-cancel",
             "game-walk",
             "game-day",
             "game-finds",
@@ -3252,6 +3260,7 @@ mod moves;
 mod notices;
 mod replies;
 mod seats;
+mod targets;
 mod turns;
 mod visits;
 mod waiting;

@@ -2156,7 +2156,9 @@ def sequence(entry, out, sparse=False):
                 hero = mem.selected()[0]
                 # E24 M6 T5d1: a box the cast opens in the click's millisecond holds the window
                 # manager's answer (-1 while it shows), so the spell is then the clicked place's.
-                spell = mem.modal_answer()
+                # E24 M6 T5e (design-m6 §6.27): a target dialog on top is its spell's (its moves
+                # write the answer: 0 off the view).
+                spell = BOOK_TARGETS.get((mem.dialog() or {}).get("vtable"), mem.modal_answer())
                 if not 0 <= spell < 70:
                     spell = clicked_spell(inputs.get(t - t0, []), book_spells)
                 casting = {"at": t - t0, "spell": spell, "hero": hero,

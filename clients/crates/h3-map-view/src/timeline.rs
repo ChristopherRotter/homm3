@@ -148,7 +148,9 @@ use h3_ui::message::{self as boxes, Key, MessageBox, Open, Outcome};
 use h3_ui::ui::Item;
 
 use crate::asks::{Fade, Reveal};
-use crate::casts::{CastBox, FLY, SUMMON_BOAT, TOWN_PORTAL, WATER_WALK};
+use crate::casts::{
+    CastBox, DIMENSION_DOOR, FLY, SCUTTLE_BOAT, SUMMON_BOAT, TOWN_PORTAL, WATER_WALK,
+};
 use crate::clock::{Chat, ChatLine, ClockArt, Line, Said};
 use crate::finds::{FindArt, Gain, HeroShown, Lists, pickup};
 use crate::hover::{self, Hint, Hover, PanelItems, Selection};
@@ -2438,6 +2440,9 @@ pub struct Loop {
     cast_boxes: Arc<Vec<Option<Arc<MessageBox>>>>,
     next_cast: usize,
     book: bool,
+    /// A cast's target dialog open over the map (E24 M6 T5e, design-m6 §6.27: Dimension Door's,
+    /// Scuttle Boat's).
+    targeting: Option<Targeting>,
     /// The engine's walks ([`Start::moves`]), the next one's place among them, the one under way
     /// and its step, the tiles the walks explored and the step off the record found in this
     /// millisecond (E24 M4 T4a2).
@@ -2828,6 +2833,9 @@ enum Then {
     Summoned(Box<Cast>, Summoned),
     /// Its arrival: the cost spent, the cast's end.
     Cast(Box<Cast>),
+    /// Scuttle Boat's boat dissolved off the view (E24 M6 T5e, design-m6 §6.27): the cost
+    /// spent, the cast's end, the dialog's last cursor kept.
+    Scuttled(Box<Cast>),
     /// Town Portal's landing dissolved in (E24 M6 T5d2b1, design-m6 §6.25): the minimap, the
     /// mouse-over, the cost spent, the cast's end.
     Relocated(Box<Cast>),
@@ -2859,6 +2867,15 @@ enum Then {
     /// A hero the hero screen dismissed (E24 M6 T3c1b, [`Loop::dismissed`]): the minimap and the
     /// lists drawn, then the screen's other moves and the close's whole update.
     Dismissed(Arc<TownAfter>),
+}
+
+/// A cast's target dialog over the map (E24 M6 T5e, design-m6 §6.27: `door_target_proc`
+/// 0x491900, `scuttle_target_proc` 0x491D00): the cast, the recording's facts, and whether the
+/// cell the mouse last moved to takes it (the window manager's +0x38: −1 as it opens).
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Targeting {
+    cast: Box<Cast>,
+    accept: bool,
 }
 
 /// A step onto a boat held by its dissolve (E24 M4 T2d2): the walk, the boat's tile and whether
@@ -3220,6 +3237,7 @@ impl Loop {
             cast_boxes: Arc::new(start.cast_boxes.clone()),
             next_cast: 0,
             book: false,
+            targeting: None,
             moves: start.moves.clone().map(Arc::new),
             host: start.host.clone().map(Arc::new),
             walk_asked: None,
@@ -4057,6 +4075,11 @@ impl Loop {
         if self.book {
             return;
         }
+        // A cast's target dialog's (E24 M6 T5e): its own redraw of the view.
+        if self.targeting.is_some() {
+            self.target_step(t);
+            return;
+        }
         // The mouse holding a button down runs the button's loop: the tick only (0x45641C); so
         // does the minimap's (0x40A344, E24 M3 T6b2).
         if self.held.is_some() || self.dragging.is_some() {
@@ -4100,6 +4123,9 @@ impl Loop {
         }
         if self.book {
             return self.book_act(t, action, fresh);
+        }
+        if self.targeting.is_some() {
+            return self.target_act(t, action, fresh);
         }
         if self.held.is_some() || self.dragging.is_some() {
             return self.holding(t, action, fresh);
@@ -7275,6 +7301,7 @@ impl Loop {
                 self.arrive(t, cast, boat, Some(back), queued);
             }
             Then::Cast(cast) => self.cast_end(t, &cast, queued)?,
+            Then::Scuttled(cast) => self.scuttled(t, &cast, queued)?,
             Then::Relocated(cast) => self.relocated(t, &cast, queued)?,
         }
         Ok(())
@@ -8028,6 +8055,20 @@ impl Loop {
     /// Water Walk's level ([`Loop::cast_level`]), since T5d2b1 Town Portal's landing below
     /// Advanced ([`Loop::relocate`], design-m6 §6.25).
     fn cast(&mut self, t: u32, cast: Cast) -> Result<(), Unplayable> {
+        // Dimension Door's and Scuttle Boat's target dialog (E24 M6 T5e, design-m6 §6.27) unless
+        // a box comes before it: the ground's, the door's without points or casts left.
+        let before = |b| {
+            matches!(
+                b,
+                CastBox::Cursed | CastBox::Garrison | CastBox::Tired | CastBox::DoorsUsed
+            )
+        };
+        if matches!(cast.spell, DIMENSION_DOOR | SCUTTLE_BOAT)
+            && !cast.told.and_then(CastBox::of_record).is_some_and(before)
+        {
+            self.target_open(t, cast);
+            return Ok(());
+        }
         if let Some(record) = cast.told {
             return self.cast_told(t, cast, record);
         }
@@ -8037,6 +8078,193 @@ impl Loop {
             TOWN_PORTAL => self.relocate(t, cast),
             _ => Err(Unplayable::Spell(cast.spell)),
         }
+    }
+
+    /// A cast's target dialog opened (E24 M6 T5e, design-m6 §6.27: `door_target_create`
+    /// 0x4916F0, `scuttle_target_create` 0x491AF0, an 800 × 600 dialog holding one area over the
+    /// view, run modal): nothing drawn of its own, the book's last cursor kept until a move, the
+    /// window manager's answer −1 (no cell taken); its first turn in the click's millisecond
+    /// (recorded: the objects' step at 300, the next one strictly past the deadline, at 361).
+    fn target_open(&mut self, t: u32, cast: Cast) {
+        self.targeting = Some(Targeting {
+            cast: Box::new(cast),
+            accept: false,
+        });
+        self.target_step(t);
+    }
+
+    /// The target dialog's turn (`door_target_proc` 0x491900's first test, the scuttle's alike):
+    /// past the frame's deadline the view drawn and shown with the objects' step
+    /// (`view_draw_here`, `view_show_step`), strictly past it where the map's idle step takes it
+    /// at the deadline itself.
+    fn target_step(&mut self, t: u32) {
+        if t > self.frame_at {
+            self.draw(t);
+            self.step_objects(t);
+        }
+    }
+
+    /// An action while the target dialog shows (E24 M6 T5e, design-m6 §6.27): the mouse's move
+    /// over the view to another cell than the one the manager holds (+0xEC, +0xF0, the original's
+    /// screen point / 32: [`Rules::column_at`]) sets the cursor, the spell's own frame over a tile
+    /// it takes ([`Loop::target_takes`]: the window manager's +0x38 1), else the adventure arrow
+    /// (0); off the view every move sets the arrow and takes nothing. The left button's press (a
+    /// click's) on a cell taken closes the dialog with it ([`Loop::target_chosen`]); the right
+    /// button's press and Escape close it cancelled ([`Loop::target_cancelled`]); every other
+    /// input nothing.
+    fn target_act(&mut self, t: u32, action: Action, fresh: bool) -> Result<(), Unplayable> {
+        if fresh && let Some(at) = action.point() {
+            self.pointer = at;
+        }
+        if let Action::Pointer(at) | Action::Click(at) | Action::Press(at) | Action::Release(at) =
+            action
+        {
+            self.target_moved(at);
+        }
+        let accept = self.targeting.as_ref().is_some_and(|g| g.accept);
+        match action {
+            Action::Click(_) | Action::Press(_) if accept => self.target_chosen(t),
+            Action::RightPress | Action::BoxKey(Key::Cancel) => self.target_cancelled(t),
+            _ => Ok(()),
+        }
+    }
+
+    /// The target dialog's mouse move to `at` (`door_target_proc` 0x4919C3 on): the cursor's
+    /// type and frame set at once, drawn where the mouse manager last drew it until the next poll
+    /// (recorded: `cast-door-lands`' door cursor at 400 at the parked point, at the move's at 429).
+    fn target_moved(&mut self, at: [i32; 2]) {
+        if !self.rules.over_view(at) {
+            if let Some(g) = &mut self.targeting {
+                g.accept = false;
+            }
+            [self.cursor.kind, self.cursor.frame] = [CURSOR_TYPE, self.rules.arrow];
+            return;
+        }
+        let column = self.rules.column_at(at);
+        if self.column == Some(column) {
+            return;
+        }
+        self.column = Some(column);
+        let tile = self.rules.tile_at(self.view, at);
+        let Some(spell) = self.targeting.as_ref().map(|g| g.cast.spell) else {
+            return;
+        };
+        let accept = self.target_takes(spell, tile);
+        if let Some(g) = &mut self.targeting {
+            g.accept = accept;
+        }
+        let frame = match (accept, spell) {
+            (false, _) => self.rules.arrow,
+            (true, SCUTTLE_BOAT) => self.rules.cast.scuttle_cursor,
+            (true, _) => self.rules.cast.door_cursor,
+        };
+        [self.cursor.kind, self.cursor.frame] = [CURSOR_TYPE, frame];
+    }
+
+    /// Whether the target dialog of `spell` takes the tile `at` (no fog test, no owner test):
+    /// Scuttle Boat an empty boat there (class 8 with the entrance bit), Dimension Door a tile
+    /// with neither an object's blocked bit (0x100) nor an entrance (0x1000: an object's visit,
+    /// a hero standing there, an empty boat), the lifted caster's own tile free (`hero_hide`
+    /// cleared it); off the map nothing (*provisional*: the original reads past it).
+    fn target_takes(&self, spell: u8, [x, y, z]: [i32; 3]) -> bool {
+        let empty_boat = self
+            .boats
+            .empty
+            .iter()
+            .any(|b| [i32::from(b.at.x), i32::from(b.at.y), i32::from(b.at.z)] == [x, y, z]);
+        if spell == SCUTTLE_BOAT {
+            return empty_boat;
+        }
+        let selection = self.selection();
+        let tile = self.hover.as_ref().and_then(|h| h.current([x, y, z], selection));
+        !empty_boat && tile.is_some_and(|tile| !tile.blocked && !tile.entrance)
+    }
+
+    /// The target dialog closed with the cell taken (`adventure_spell_cast` 0x41D1CB on,
+    /// `scuttle_boat_cast` 0x41CE95 on; design-m6 §6.27, *provisional*: the recording's facts,
+    /// the engine's from T5f): Dimension Door's target of the wrong kind its box (GENRLTXT 71,
+    /// charged at its close), else the landing ([`Loop::relocate`] with the door's sound, the
+    /// facts' `to` the tile clicked, else refused); Scuttle Boat's failed draw its box (338,
+    /// charged at its close), else the boat taken off its tile and its box dissolved
+    /// ([`Loop::scuttle`]).
+    fn target_chosen(&mut self, t: u32) -> Result<(), Unplayable> {
+        let Some(Targeting { cast, .. }) = self.targeting.take() else {
+            return Ok(());
+        };
+        let tile = self
+            .column
+            .map(|[c, r]| [self.view.x.saturating_add(c), self.view.y.saturating_add(r)]);
+        match cast.told.and_then(CastBox::of_record) {
+            Some(CastBox::DoorFailed) if cast.spell == DIMENSION_DOOR => {
+                self.cast_told(t, *cast, 71)
+            }
+            Some(CastBox::ScuttleFailed) if cast.spell == SCUTTLE_BOAT => {
+                self.cast_told(t, *cast, 338)
+            }
+            Some(_) => Err(Unplayable::Spell(cast.spell)),
+            None if cast.spell == DIMENSION_DOOR => {
+                let at = cast.to.map(|p| [i32::from(p.x), i32::from(p.y)]);
+                if at.is_none() || at != tile {
+                    return Err(Unplayable::Cast(t));
+                }
+                self.relocate(t, *cast)
+            }
+            None => self.scuttle(t, cast, tile),
+        }
+    }
+
+    /// The target dialog closed cancelled (GENRLTXT 732, free): Dimension Door's minimap drawn
+    /// first (`minimap_redraw` 0x41D312), Scuttle Boat's not; the facts' box 732, else refused.
+    fn target_cancelled(&mut self, t: u32) -> Result<(), Unplayable> {
+        let Some(Targeting { cast, .. }) = self.targeting.take() else {
+            return Ok(());
+        };
+        if cast.told != Some(CastBox::Cancelled.record()) {
+            return Err(Unplayable::Cast(t));
+        }
+        if cast.spell == DIMENSION_DOOR {
+            self.draw_minimap();
+        }
+        self.cast_told(t, *cast, CastBox::Cancelled.record())
+    }
+
+    /// Scuttle Boat's boat sunk (`scuttle_boat_cast` 0x41CEEA on; design-m6 §6.27,
+    /// *provisional*): the facts' one boat scuttled, the tile clicked (else refused), taken off
+    /// its tile (`hero_hide`), the spell's sound, its box (Summon Boat's, [`Loop::boat_box`])
+    /// saved, the view drawn without it and dissolved into it in eight steps; the cost at the
+    /// dissolve's end ([`Loop::cast_end`]).
+    fn scuttle(&mut self, t: u32, cast: Box<Cast>, tile: Option<[i32; 2]>) -> Result<(), Unplayable> {
+        let &[at] = cast.scuttled.as_slice() else {
+            return Err(Unplayable::Spell(cast.spell));
+        };
+        if !cast.boats.is_empty() || tile != Some([i32::from(at.x), i32::from(at.y)]) {
+            return Err(Unplayable::Cast(t));
+        }
+        self.boats.empty.retain(|b| b.at != at);
+        if let Some(sound) = &mut self.sound {
+            sound.effect(t, &self.rules.cast.scuttle_boat);
+        }
+        let before = self.drawn_over(t);
+        let dissolving = self.cast_dissolve(t, before, None, at, Then::Scuttled(cast));
+        self.dissolve_over(t, dissolving);
+        Ok(())
+    }
+
+    /// Scuttle Boat's end at its dissolve's (`scuttle_boat_cast` 0x41CFE3 on; design-m6 §6.27):
+    /// the boat out of use, the sound waited for (none here, as §5.8 left it), then the cost spent
+    /// (the facts', at their millisecond, else refused: [`Loop::spend_mana`], the hero list's slot,
+    /// MCL-Q14) and `adventure_cast_open`'s `status_window_choose` with 1, 1, 1, the objects' step
+    /// when due; no cursor set (recorded: `cast-scuttle`'s scuttle cursor over the map after it,
+    /// as a box's close leaves the book's, MCL-Q217); then the actions given meanwhile and the
+    /// loop's turn.
+    fn scuttled(&mut self, t: u32, cast: &Cast, queued: Vec<Action>) -> Result<(), Unplayable> {
+        if cast.spent != Some(t) {
+            return Err(Unplayable::Cast(t));
+        }
+        self.step_objects(t);
+        self.spend_mana(cast.mana);
+        self.choose(t, true);
+        self.resume(t, queued)
     }
 
     /// A cast's box (design-m6 §6.23): the record one of [`CastBox`]'s, laid out
@@ -8061,12 +8289,20 @@ impl Loop {
     }
 
     /// A cast's box closed (design-m6 §6.23): a failed draw's cost spent then (GENRLTXT 337,
+    /// since E24 M6 T5e Scuttle Boat's 338 and Dimension Door's 71, design-m6 §6.27;
     /// `hero_spend_mana` 0x4D92D0 after the box: the facts' at the close's millisecond, else
     /// refused), then the opening's `status_window_choose` with 1, 1, 1 and the idle step.
     fn cast_closed(&mut self, t: u32, cast: &Cast) -> Result<(), Unplayable> {
         if let Some(spent) = cast.spent {
             if spent != t {
                 return Err(Unplayable::Cast(t));
+            }
+            // Dimension Door's target of the wrong kind (GENRLTXT 71, E24 M6 T5e: 0x41D264 on):
+            // the minimap drawn, then charged as a landing, the movement points memory holds (the
+            // recording's) with the cost.
+            if cast.spell == DIMENSION_DOOR {
+                self.draw_minimap();
+                self.spend(t);
             }
             self.spend_mana(cast.mana);
         }
@@ -8280,7 +8516,9 @@ impl Loop {
         self.lift(t, true);
         self.draw(t);
         if let Some(sound) = &mut self.sound {
-            sound.effect(t, &self.rules.cast.town_portal);
+            let art = &self.rules.cast;
+            let door = cast.spell == DIMENSION_DOOR;
+            sound.effect(t, if door { &art.dimension_door } else { &art.town_portal });
         }
         self.path.clear();
         self.buttons.move_hero = false;
