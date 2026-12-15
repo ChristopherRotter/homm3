@@ -26,6 +26,16 @@ bytes equal throughout.
 
 ## Inbox
 
+- 2026-12-15 (the ai lane, E31 T6e2, `ai/e31-t6e2`, `cross-lane` under AI-Q82 (1), AI-Q84; **built
+  in your file, for your review; one trap**): `Merchants::world(open)` in `h3-adventure`'s
+  `town/merchants.rs` (the merchants' block in E31's fair player's world, ADR-0030 point 14,
+  `E31-design.md` §5, survey §5.2 row 22): the stock while the merchants' window is open to the
+  player, else each entry empty; the random artifacts' marks the bans alone
+  (`ArtifactMarks::world`); the towns' sea points and the Grail's presence kept until E31 T6e3 and
+  T6e4. **The trap:** a new field of the block changes `world` in the same change. E31 T6e3 (the
+  towns' part: a seen town's garrison at the viewer's level, its buildings from the public values,
+  its formation and boat spot, the towns' sea points) builds in your modules next, `cross-lane`.
+
 - 2026-12-14 (the adventure lane, E12 T25, `adventure/e12-t25`, `cross-lane`, E12 decision 59 (the
   user's consent at ADV-Q75); **changed in your files, for your review; nothing to act on**): the
   Cover of Darkness object's visit (ADV-INF-003) hides in TWN-COV-001's body. `h3-adventure`'s
