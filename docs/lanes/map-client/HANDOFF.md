@@ -13,15 +13,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   needs"; the scripted ones need `h3` and `h3-server` in the root's `target/debug`). **Hand
   tests** (the user, 2026-12-05): kept to a minimum; a reported issue reproduced and its fix
   verified here before another kit. **M8** (live play against the server; the epic's M8 section,
-  design `E24-design-m8.md`, log `E24-log-m8.md`): **T1** to **T4 done** (design-m8 §8.2 to
-  §8.18); **T5a**, **T5b** done (§8.19 to §8.30: the view on a connection, the others' turns
-  live, the waiting view's input and screens, the chat); **T5c** cut in three by the user
-  (2026-12-14): **T5c1 done** (the server's clock, §8.31), **T5c2 done** (a drop and re-join in
-  the window, §8.32), the agent's addition **T5c's check done** (2026-12-15, before T5c3 by the
-  user: the replay's grafts kept in the window's start for its headless check, a quiet seat's
-  keep-alive against the server's idle timeout; §8.33), **T5c3 done** (2026-12-15, kept whole by
-  the user: the runner `clients/map/games/judgement-day.online.window.sh`, Red's window by mouse
-  and keys against a headless Blue on a local server; §8.34): **T5 done**; **T6** (battles over
+  design `E24-design-m8.md`, log `E24-log-m8.md`): **T1** to **T5 done** (design-m8 §8.2 to
+  §8.34; T5: the view on a connection, the others' turns live, the chat, the server's clock, a
+  drop and re-join, the runner `clients/map/games/judgement-day.online.window.sh`, Red's window
+  by mouse and keys against a headless Blue on a local server); **T6** (battles over
   the wire) cut in three by the user (2026-12-15, the queue): **T6a in progress** (the seat's own
   battle in the window, §8.35: built and loopback-tested; its window run against a server waits
   for the original data, the PC away), then T6b (two humans' battle, a computer's attack on a
