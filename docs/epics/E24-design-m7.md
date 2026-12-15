@@ -2949,7 +2949,7 @@ their digests in `timelines/drawn.txt`), part B the Upgrade and the visit's leve
   army's +1, the Leadership's +1 and the Tavern's +1, not the Tavern's and the Brotherhood's; the
   Tavern's and the Brotherhood's together (T6d1's reading: +1 and +2) against the engine's siege
   (TWN-SIE-003: the Brotherhood supersedes the Tavern, +2) is MCL-Q312 (every recording so far
-  clamps to +3). The quick view's hero's own morale and luck as §7.51 says (`imrl22` 4, `ilck22`
+  clamps to +3; settled by part B's `castle-morale`: the siege's, §7.53). The quick view's hero's own morale and luck as §7.51 says (`imrl22` 4, `ilck22`
   3).
 - **Play** (T6d4's): play's host still answers `Ask::Hero` with its notice (the click not played)
   and drops the right presses' asks (`Bars::command` none: the press not played); its creature
@@ -3023,6 +3023,14 @@ stayed exact and the same.
   cursor at the load (the harness's park, `232 470` in all 64 timelines), not the first kept
   part's: `dungeon-levels`' only part is kept at 1510, after its clicks (the 62 others the same
   either way).
+- **MCL-Q312 settled by recording** (the user's answer, 2026-12-14: record it in the session):
+  `castle-morale` (a new situation and sequence: `castle-upgrade`'s Castle with the Tavern and
+  the Brotherhood of the Sword alone, no hero, its garrison of three factions, the army's own
+  morale −1, below the clamp) holds the creature dialog on two of its stacks: the original draws
+  +1 (`imrl42.def` frame 4), the Brotherhood superseding the Tavern (+2, the engine's siege,
+  TWN-SIE-003), not T6d1's sum (+3, +2 shown). Ours draws it exact (13 screens): no engine
+  change; the kept part's `standing` holds no Tavern beside the Brotherhood (*a reading* of why
+  `stack_base_morale` adds one of them).
 - **Play** (T6d4's): unchanged in behaviour. Its creature dialog over the town screen offers no
   Upgrade (`Bars::child` given no treasury, `MCL-STUB-202`); the opening's level-ups still close
   with the engine's default (`MCL-STUB-201`); the shared model changes (the tick held under a

@@ -1,0 +1,18 @@
+# E24 M7 T6d3 (design-m7 §7.53, MCL-Q312): `castle-upgrade`'s town with the Tavern and the
+# Brotherhood of the Sword alone (no dwelling), no visitor and no garrison hero (the crest), its
+# garrison of three factions (Pikemen, Centaurs, Gremlins: the army's own morale −1, below the
+# clamp) so the town's morale the creature dialog adds shows apart: the Tavern's and the
+# Brotherhood's summed (+3: +2 shown) or the Brotherhood superseding the Tavern (+2: +1 shown).
+size = 36
+terrain = "grass"
+explored = "start"
+view = [8, 12, 0]
+heroes = [{ at = [8, 30] }, { at = [5, 8] }, { at = [33, 5], owner = 1 }]
+towns = [{ at = [20, 20], faction = 0, owner = 0, buildings = "fort", name = "Ashford", bits = [6, 19], garrison = [
+    [0, 10], [14, 5], [28, 5]] }]
+# The start's bonus gold and the resources written (the bonus a new game's draw: the
+# stills' digests the same in every run), a second hero of Red's selected (the parser's: a
+# hero's selection draws the resource bar again).
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [5, 8] }

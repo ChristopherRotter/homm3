@@ -1246,3 +1246,7 @@ sequences exact and the same again):
   restored; `sequence/tests.rs`: the visit's level-ups), `tests/creature.rs` (the Upgrade's
   question), `tests/town_played.rs` (the offer), `town_frames::levels`' test;
   `clients/scripts/check.sh`, the scoped verify.
+- **MCL-Q312** (the user's answer: record it in the session; 2026-12-15): `castle-morale` (new
+  situation and sequence, recorded twice, `ok`, 117 lines) shows +1 on a three-faction garrison
+  with the Tavern and the Brotherhood: the Brotherhood supersedes the Tavern, as the engine's
+  siege. Drawn exact (13 screens, `drawn.txt` 13 lines more); answered, nothing for the town lane.

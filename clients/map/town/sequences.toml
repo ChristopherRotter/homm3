@@ -1073,6 +1073,20 @@ inputs = [
 ]
 
 [[sequence]]
+id = "castle-morale"
+situation = "castle-morale"
+town = [20, 20]
+ms = 1100
+why = "MCL-Q312: the town's own garrison of three factions (morale −1) with the Tavern and the Brotherhood of the Sword, right presses held on its Pikemen and its Gremlins: the creature dialog's morale with the town's (+3 summed or +2 superseding: +2 or +1 shown)."
+inputs = [
+    { at = 400, rpress = [334, 419] },
+    { at = 600, rrelease = [334, 419] },
+    { at = 700, rpress = [458, 419] },
+    { at = 900, rrelease = [458, 419] },
+    { at = 1000, pointer = [233, 470] },
+]
+
+[[sequence]]
 id = "dungeon-levels"
 situation = "dungeon-levels"
 town = [20, 20]

@@ -1160,20 +1160,6 @@ computer's) — the town lane's, protocol +1, `cross-lane`. **(a) built** meanwh
 T6b4). **Recommended (a)** until `TWN-STUB-18` is lifted, then the engine's. Blocks nothing;
 noted in the town lane's inbox.
 
-#### MCL-Q312 — The creature dialog's town morale with the Tavern and the Brotherhood (E24 M7 T6d3, a rule)
-
-The creature dialog with a town (`creature_dialog` 0x4C6C50; the town screen's stacks, design-m7
-§7.50, §7.52) adds the town's morale in `stack_base_morale` 0x44AE60: T6d1's reading names +1 with
-the Tavern standing and, in a Castle, +2 with the Brotherhood of the Sword ever built (read as
-summed: +3). The client takes the engine's siege morale of the town (`h3_towns::siege`,
-TWN-SIE-003, as T3b did for a garrison), where the Brotherhood supersedes the Tavern (+2). Every
-recording so far clamps to +3 (`castle-upgrade`'s Archers: +1 and +2 or +3), so none tells them
-apart. Options: (a) keep the siege's (+2) until a recording differs; (b) record a Castle with both
-whose stack's base is below +1 (three factions in the army, or an undead stack: +2 against +3
-shown) and settle it, a town lane's question if the siege's reading is the one to change (the
-battle's defender morale shares it). **Recommended (b)** at a later recording session (Wine; a
-`castle-*` situation with a mixed garrison); (a) meanwhile. Blocks nothing.
-
 ### RMG lane (`RMG-Q<n>`)
 
 (no open questions)
