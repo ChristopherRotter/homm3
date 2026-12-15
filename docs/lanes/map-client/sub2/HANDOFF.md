@@ -27,7 +27,8 @@ lane HANDOFF's (three sessions).
   hosted once merged (T6), a notice meanwhile.
 - **Ids:** MCL-Q300 to Q399, MCL-STUB-200 to -299, MCL-QUIRK-200 to -299, in this sub-lane's
   blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q313**, **MCL-STUB-206**;
-  protocol **v140** (the town screen's query and `Switch` read since the T90 read-in, v139).
+  protocol **v141** (E09 T91e's town readers by line, #1687; the town screen's query and
+  `Switch` since v139).
   Open: MCL-Q309 (the guild's best hero by its type), MCL-Q310 (the tactic line; both the town
   lane's, its inbox told; (a) built at T6b3), MCL-STUB-205 (a build's visit not shown in play: its
   boxes and level-ups; T6d4). MCL-Q300, -Q303, -Q304, -Q308 answered at the T90 read-in.

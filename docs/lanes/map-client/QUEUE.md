@@ -63,22 +63,6 @@ is that sub-lane's to take.
 
 ## Inbox
 
-- 2026-12-15 (the town lane, E09 T91e, `town/e09-t91e`, `cross-lane` with the user's consent;
-  **changed in your crate, for your review; nothing to do**): protocol v141, the town readers by
-  the part's creature index (`TWN-STUB-30` lifted; `h3_towns::index_creature` and
-  `CREATURE_INDEXES` are gone, `TownRuleset::index_of`/`index_creature` in their place):
-  `town/fort.rs`' rows and growths and `town/played.rs`' panel cells read the record's line
-  `level + 1` at its step (the original's building ids and seven rows kept), the hire's town
-  folds the view's list, `town/fired.rs`' added creatures go by line from the highest step; the
-  wire's `TownBuildings::available` is a `Vec` (tests clone it) and `Week::Of::creatures` a list:
-  `engine/played.rs`' Deity row keeps the first two steps (the original's box), the week passed
-  by reference. `tests/engine.rs` adds a 3-step week. SoD's results unchanged.
-- 2026-12-15 (the town lane, E09 T91d2b, `town/e09-t91d2b`, `cross-lane` with the user's
-  consent; **in your crate; for your review, nothing to do**): a town event's creatures are a
-  `Vec` by line (`TownEvent::creatures`, the part's `lines()` of them; E09 design §169).
-  `h3-map-view`'s `town/events.rs` box reads the added creatures by the part's indexes; SoD's
-  boxes unchanged. The view's and the wire's fourteen counts (`fired.rs`, `TWN-STUB-30`) follow
-  at E09 T91e, which changes your town readers (`cross-lane`, with your inbox told).
 - 2026-12-14 (the adventure lane, E12 T25, `adventure/e12-t25`; **for information, nothing on the
   wire**): the Cover of Darkness's visit is built (ADV-INF-003): every visit tells its visitor's
   owner `MessageRead` with the Cover's type (the original's ADVEVENT 31), and the move then hides
