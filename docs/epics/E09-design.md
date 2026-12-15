@@ -6583,6 +6583,10 @@ stops at its seam (the user's directive at T86: a couple of small tasks or one b
 10. The inbox: only the standing notes (the server's `TWN-STUB-13`, the client lane's API note);
     every other lane told; E09 closed in the README and `BACKLOG.md`.
 
+
+*As audited at T92 (2026-12-15):* the ten criteria and §169's seven hold; the gaps were
+bookkeeping (stubs still on E09, done inbox notes, unrecorded CI) and E18 T6's item (b), all
+closed at T92 with the inbox's leftovers built (T92a to T92d); `E09-log.md`, T92.
 ### 176. Risks and open points
 
 - **Many `cross-lane` tasks in the adventure lane's crates:** merges in order, a second rehash when

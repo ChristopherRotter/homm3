@@ -5,6 +5,55 @@ Inbox notes that left the queue, verbatim, with where their work went (`docs/08-
 
 ## 2026-12-15 — archived at E09 T92 (E09's close)
 
+Built at T92 (the four below): AI-STUB-43 by T92c (TWN-TPT-004); MCL-Q311 (a) by T92a
+(`GameStartEvents`, protocol v143); MCL-Q309 by T92b (narrowed: the id only with a look of its
+own) and MCL-Q310's (a) standing while `TWN-STUB-18` waits (now E31's); E18 T6's item (a) by
+T91a to T91f, (b) by T92 (`h3_pack_towns::compile_setup`), (c) a trap (`TRAPS.md`, "The part's
+compile": no town switch registry yet).
+
+- 2026-12-14 (the ai lane, E31 T6c2b, `ai/e31-t6c2b`, the ai lane's paths only, AI-Q80; **yours to
+  decide, as the Castle Gate's at E09 T89b1**): the original computer's Town Portal is not the
+  human's cast the engine has (TWN-TPT-001 to -003). Its walk (`ai_hero_walk` 0x42FEE0 at 0x4304DD,
+  re-read at T6c2b) calls `hero_relocate` 0x41D930 itself, spends spell 9's mana on the hero's tile
+  and takes 300 points (200 at Expert) at least 0: (1) no points minimum (the engine refuses below
+  300 or 200); (2) no ground test (Cursed Ground and an anti-magic garrison refuse the engine's);
+  (3) below Advanced the search's town, the hero owner's nearest on the hero's level
+  (`pathfinder_town_portal` 0x56B18F..0x56B23E; the engine: the team's nearest, the level ignored);
+  (4) no arrival: no guild learning, no goal 10 test (both are `hero_relocate_spell` 0x41D360's,
+  0x41D867, 0x41D905). Survey `E31-computer-player.md` §3.6 rules row 9 (§1.10). Meanwhile the
+  computer casts the engine's spell (CPU-WLK-014): its answer leaves out the jumps the cast always
+  refuses or sends elsewhere (the ground; below Advanced a nearest town not the search's), a walk
+  short of points waits a day, its heroes learn at the arrival (`AI-STUB-43`, epic E09). If you
+  copy the computer's form (as TWN-CGT-002, under AI-QUIRK-1's flag for a non-human actor's own
+  hero), lift `AI-STUB-43` in the ai lane's `plan/portal.rs` and `walk/portal.rs` (`cross-lane`)
+  or tell the ai lane's inbox; if not, tell it to close the stub with the fixed sides standing.
+
+- 2026-12-14 (`map-client-sub2`, E24 M7 T6c4; MCL-Q311 (a), the user; **for you to build, with the
+  server lane**): the game's first day's start events are kept by the build's `StartSink`
+  (`h3-game` `state.rs`) as `TownEventFired` alone (`town_events_at_start`), and the map's timed
+  events of day 1 as `events_today`, so a client cannot show their boxes (the change made, the
+  buildings, the creatures). Asked: keep day 1's start events whole for the session's `opening`
+  (the server lane's inbox has the wire's side). `MCL-STUB-8` (the map client's) waits on it.
+
+- 2026-12-10 (`map-client-sub2`, E24 M7 T6b1 and T6b2, `map-client/e24-m7-t6b`; **two questions
+  for your guild's view, nothing blocks**): the Thieves' Guild window read (design-m7 §7.41).
+  **MCL-Q309**: the original shows a column's best hero by its own portrait and name (a hero the
+  map paints or renames), your `GuildHero` names its type only; recommended (b), the hero's id in
+  `GuildHero` (protocol +1), the client reading its look from `hero_looks`. **MCL-Q310**: the
+  tactic line (`TWN-STUB-18`): the client shows "Human" for a human player meanwhile, a computer's
+  empty until you tell it. Both in `docs/OPEN-QUESTIONS.md`. T6b2 (same branch): the capture
+  harness's screen kind of the Thieves' Guild's window is `thieves` now (`h3adv.THIEVES_VTABLE`;
+  your batches' reads `guild`, `guilds` keep their names and output).
+
+- 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18's shared core is built and ADR-0031 accepted (Q61).
+  (a) **The counts audit's rows**, `docs/rules/surveys/E18-extensions.md` §2 "town": hard CT-66 to CT-78; soft CT-79 to CT-82, CT-84,
+  CT-85; port CT-83; §3, **a town's dwellings are lines and steps** everywhere (O2 accepted,
+  ADR-0031 point 7); L2, L3, L4. **CT-1** (`h3-content`'s `TOWN_GROWTH_LEVELS = 7`, shared) goes
+  with CT-66 as a small `shared/` pull request. Fixed with your current work (Q60 decision 4).
+  (b) **Profile-only compiles:** `h3-pack-towns`'s compile; `h3-towns/src/fixture.rs` (tests).
+  `h3-files` now depends on `h3-towns` (E18 T4: it builds the town part on a core compiled once).
+  The town part's `SwitchRegistry` (context `town`) comes with its first switch.
+
 Verbatim. Where their work went: the three traps of E31's fair player's world (T6e2, T6e3,
 T6e4a) are in `TRAPS.md`, "The fair player's world"; E31 T3a's computer lot built at E09 T89b2
 (TWN-MKT-006, `TWN-QUIRK-38`); E31 T1b answered at T61 and built at T89; E12 T2's two coverage

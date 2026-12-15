@@ -11073,3 +11073,82 @@ the gate (no hot path touched: the compile alone). **No version moved:** town pa
 state v6, game state v49, protocol v141, replay format v40, action encoding v30, map import v40,
 core ruleset and pack format v55; no golden, pinned hash or report moved (no golden uses
 `synthetic-ext`).
+
+### T92 — the audit, the leftovers built, E09 closed (2026-12-15)
+
+Taken whole by the user (decision 333): sub-agents audit and build, the session closes.
+`town/e09-t92` from `master` 8f35677 (its CI green at 9aa9b6c; the setup's `verify-once` found it
+verified); `master` merged in at f138751 (three inbox conflicts, both sides kept). ADR-0028's
+amendment accepted (decision 332). Original data staged from the user's computer first.
+
+**The audit** (a sub-agent, read-only; §175's ten criteria, §169's seven and §171's ids): the
+rules, quirks and tests all present (every one of the 26 rules with `rule:` and `covers:`
+markers, every quirk's regression test found, `TWN-QUIRK-37` to `-42` with flags and defaults;
+§169's seven met: no SoD count left in the town paths but the port tables, every hash byte-equal
+through T91a to T91f, the synthetic proofs, the bench inside +2 %, the import's tables, CT-1
+first, E18's rows marked). Gaps, each closed here: eight stubs still on E09 (decision 335); done
+and informational inbox notes (archived); the ai lane's three world traps (into `TRAPS.md`, "The
+fair player's world"); MCL-Q67 still open (moved to the map client's answered); E18 T6's item (b)
+(`h3_pack_towns::compile_setup`, `compile_setup_reports_each_step`); §169 (2)'s version numbers
+the pre-T88 ones (an as-built note). **The CI record:** #1625 (T89a) and #1659 (T91c) merged with
+no finished pull-request run (cancelled), #1615's runs failed on a bench and were cancelled at the
+merge; `master` was red once, at d89d94b (#1679's merge), in `gates` at `h3-server`'s
+`tests::bounds::a_restored_game_past_a_lowered_limit_is_void` (`bounds.rs:79`), green again from
+#1687's merge on with no change to it (the server lane's inbox told). Every other merge's `master`
+run green.
+
+**T92a** (MCL-Q311 (a); protocol **v143**; `cross-lane` adventure, server, map-client): the
+build's `StartSink` records whole (`RECORDS` true) everything the first group's day-1 turn start
+tells but `TurnStarted`, in the calendar's `Arc` block (`GameState::start_events`, outside the hash;
+`town_events_at_start` derived from it; each world keeps its viewer's projection, the adventure
+events left out). The session's `opening` sends each viewer its projection through the same
+`told_events` helper as a command's events, in a new `ServerMessage::GameStartEvents` right after
+its `GameSnapshot`: told, not folded (the snapshot already shows what they made; folding a
+`GameEvents` would count the gains twice and list `events_today` twice; decision 337). Tests:
+`day_1_s_start_events_are_kept_whole_as_a_later_turn_start_tells_them`,
+`the_start_tells_each_player_its_day_1_start_events_whole_once`. `MCL-STUB-8` stays (play must read
+the message with no `TurnStarted` and the view from before the events; sub-lane 2's inbox).
+
+**T92b** (MCL-Q309 (b), narrowed; v143; `cross-lane` server, map-client): a hero's id is its place
+in the store and a tavern hero's record is made when its type is first offered, so every best
+hero's id would tell whose tavern first offered it and at which fill. `GuildHero::hero` (engine
+and wire) names the id only where `HeroLooks::heroes` gives the hero a look of its own (a map's
+hero or prisoner); the client's `thieves::hero_look` shows it, else the type's. The same leak for
+heroes in sight opened as `TWN-Q53`. TWN-TAV-009 amended. Test:
+`the_best_hero_is_named_by_its_id_only_with_a_look_of_its_own`.
+
+**T92c** (decision 334; `cross-lane` adventure, ai): the original computer's Town Portal under
+AI-QUIRK-1's flag (TWN-TPT-004, `TWN-QUIRK-38`), shaped as T89b1's Castle Gate. A blind re-read
+(a fresh sub-agent, the addresses and questions only) confirmed `ai_hero_walk` 0x4304DD..0x430539
+(`hero_relocate` 0x41D930; the mana and the mastery at the destination, 0x430502, 0x43051B; the
+points floored at 0) and the plan's `pathfinder_town_portal` 0x56B0EA..0x56B251 (own towns, below
+Advanced the nearest on the level by dx² + dy², ties by the player's list, a visited town no
+jump), the human's arrival 0x41D867 and 0x41D905 not on the computer's route. Built:
+`h3_adventure`'s `check_computer_portal`, `computer_portal_targets`, `computer_portal`;
+`h3_game`'s `town::travel::computer_portal` and `check_jump` (no ground test, no points minimum, no
+arrival). The book's spell-point test and the boat's refusal kept (decision 337). The ai lane's
+`plan::portal::answer` the search's own in that form; `AI-STUB-43` lifted, `POLICY_VERSION` 30.
+Tests in `town/tests/travel/computer.rs` (`twn_tpt_004_…`, five) and three in `h3-adventure`;
+goldens and bot reports unchanged.
+
+**T92d** (decision 336; `cross-lane` shared, battle, adventure): Gelu's and Dracon's upgrade
+specialty. The reading (creature_dialog 0x4C6D5B..0x4C6DEB; the table at 0x678420 through the
+pointer 0x679C80, rows 147 Dracon: Monk, Mage → Enchanter; 148 Gelu: Archer, Wood Elf →
+Sharpshooter) gives two creatures and a target a row, tested whatever the town's own test gave.
+The core gains `creature_upgrade { from, to }` (specialty-only; pack format and core ruleset hash
+**v56**; its own commit); the harvest emits it for kind 6 (only Gelu's and Dracon's
+records changed); `h3_heroes::upgrade_specialty` and `h3_towns::upgrade_targets` (the specialty's,
+then the town's) feed `TownCommand::Upgrade`: a visitor's or garrison hero's stack may name either
+target, at the cost difference; the town's own garrison keeps the town's. The env's entry decodes
+to the specialty's where its price is held. `TWN-STUB-23` lifted; the hero screen's upgrade away
+from a town `TWN-STUB-32` (E12; 0x4DDA3F). Only hash headers moved: the 193 goldens'
+`ruleset_hash` (`faithful` 0xd5626d0974be8038), the server's record pin, the bots' `engine.core`.
+`legal-travel-36` re-baselined (+0.51 % on the base; `legal-towns-36`, `legal-heroes-36` inside).
+HER-ADV-010 new, TWN-UPG-001 amended.
+
+**Closed:** increment 9 and E09 (the epic's section to `E09-archive.md`; the README's row,
+`BACKLOG.md` and the global HANDOFF in the `shared/` pull request with ADR-0028's fold, the
+Portal's slip, ADR-0017's and two lines of `06-security.md`); T92d's core (`h3-content`,
+`h3-pack`) a commit of its own in T92's `cross-lane` pull request (not green without the packs and
+the goldens' rehash: a separate `shared/` one would rehash the goldens twice); the ADR draft
+folded and deleted.

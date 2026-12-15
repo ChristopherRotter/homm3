@@ -472,6 +472,13 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   pack name a key outside its dependencies; a new `TownDef` field that a record's compile reads
   needs its definition kept in `Entry` beside `line_defs` and `building_defs`.
 
+- **The town part has no switch registry yet** (E18 T6's item (c), ADR-0031 point 4): only the
+  core's (empty `CORE_SWITCHES`) exists, and a part checks its context's `[[switch]]` rows only
+  when it maps them (`ResolvedSwitches::for_registry` at its compile), which the town part does
+  not do: a pack's `town.*` row is resolved by the core and read by nothing. The first town switch
+  brings the part's registry and that mapping at `TownRuleset::compile` (an unknown row then
+  refused). `compile_setup` already passes a game's options and toggles.
+
 ## The import (`h3-map` `src/import/town.rs`)
 
 - **A town's entrance is blocked and visitable** in the shipped maps' templates: a test "does a town block this tile" also hits the entrance, where a moved hero (TWN-SET-010) and a town's visitor stand. Use `town::in_town` (a blocked tile that is not an entrance), not `blocks` (E09 T7a1, found by the census).
