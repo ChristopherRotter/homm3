@@ -83,7 +83,8 @@ fn catalogue() -> Catalogue {
     let json = format!(
         r#"{{ "creature": {{ {names} }}, "creature-ability": {{ {abilities} }},
         "artifact": {{ "84": "Spirit", "85": "Hourglass" }},
-        "stats": {{ "dismiss": "Dismiss?", "hint": {{ "dismiss": "Dismiss hint" }} }} }}"#
+        "stats": {{ "dismiss": "Dismiss?", "upgrade": "Upgrade?",
+            "hint": {{ "dismiss": "Dismiss hint" }} }} }}"#
     );
     Catalogue {
         packs: vec![Pack::from_json("en", &json).unwrap()],
@@ -674,4 +675,92 @@ fn the_dialog_s_dismiss_asks_and_its_yes_dismisses_the_stack() {
     plain.wait();
     let states = &plain.modal.open.message.shown.states;
     assert!(!states.contains_key(&stats::UPGRADE) && !states.contains_key(&stats::DISMISS));
+}
+
+/// The Upgrade's question (E24 M7 T6d3, design-m7 §7.53; `creature_dialog_proc` 0x5F4D7F): offered
+/// by its host, the Upgrade's click asks it over the dialog (GENRLTXT 208 over the price's
+/// pictures), its No takes it away, its Yes closes the dialog by the Upgrade (the host's upgrade
+/// sent); the Dismiss's question as before beside it.
+#[test]
+fn the_dialog_s_upgrade_asks_and_its_yes_closes_by_the_upgrade() {
+    let g = game();
+    let catalogue = catalogue();
+    let id = hero(&g.view);
+    let sources = Sources {
+        manifest: &g.manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &catalogue,
+    };
+    let layout =
+        AdventureLayout::parse(include_str!("../../../map/layouts/adventure.toml")).unwrap();
+    let font = font();
+    let question = creature::question(
+        &layout.message,
+        (&font, &font),
+        &catalogue,
+        (3, Bugs::Fixed),
+    );
+    let gold = message::Picture {
+        def: String::from("resour82.def"),
+        frame: 6,
+        size: [82, 93],
+        caption: String::from("150"),
+    };
+    let asked = creature::upgrade_question(
+        &layout.message,
+        (&font, &font),
+        &catalogue,
+        &[gold],
+        (3, Bugs::Fixed),
+    );
+    assert_eq!(asked.shown.texts[&message::TEXT], "Upgrade?");
+    assert!(asked.dialog.item(message::YES).is_some());
+    let mut memory = Memory::new(Bugs::Fixed);
+    let mut dialog = creature::open(
+        &sources,
+        &g.view,
+        ((id, 0).into(), true, (true, Some(true))),
+        (&layout.stats, HERO_SCREEN, 3, [[82, 93]; 2]),
+        question,
+        &mut memory,
+    )
+    .unwrap();
+    assert_eq!(dialog.offered(), None);
+    let command = GameCommand::Manage {
+        manage: Manage::Army {
+            command: ArmyCommand::Dismiss {
+                at: ArmySlot {
+                    army: ArmyRef::Hero { hero: id },
+                    slot: 0,
+                },
+            },
+        },
+    };
+    dialog.offer(asked.clone(), command.clone());
+    assert_eq!(dialog.offered(), Some(&command));
+    let at = |dialog: &creature::Open, id| centre(&dialog.modal.open.message.dialog, id);
+    let (upgrade, dismiss) = (at(&dialog, stats::UPGRADE), at(&dialog, stats::DISMISS));
+    // Its click: the question.
+    assert_eq!(dialog.press(upgrade), Answer::Changed);
+    assert_eq!(dialog.release(), Answer::Changed);
+    assert_eq!(dialog.asked.as_ref().unwrap().message, asked);
+    // Its No by Escape: the dialog again.
+    assert_eq!(dialog.key(Key::Cancel, "Escape"), Answer::Changed);
+    assert_eq!(dialog.key_up("Escape"), Answer::Changed);
+    assert!(dialog.asked.is_none());
+    // The Dismiss's question meanwhile its own: its yes dismisses.
+    dialog.press(dismiss);
+    dialog.release();
+    dialog.key(Key::Ok, "Return");
+    assert!(matches!(
+        dialog.key_up("Return"),
+        Answer::Dismissed(GameCommand::Manage { .. })
+    ));
+    // Asked again; its Yes by Enter: closed by the Upgrade.
+    dialog.press(upgrade);
+    dialog.release();
+    assert_eq!(dialog.key(Key::Ok, "Return"), Answer::Changed);
+    assert_eq!(dialog.key_up("Return"), Answer::Closed(stats::UPGRADE));
+    assert!(dialog.asked.is_none());
 }

@@ -74,6 +74,7 @@ use h3_map_view::army::{self, Child};
 use h3_map_view::art::MapArt;
 use h3_map_view::creature::{self as creature_dialog, At, Whose};
 use h3_map_view::engine::Creatures;
+use h3_map_view::finds;
 use h3_map_view::garrison::Bar;
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::live::Date;
@@ -81,12 +82,13 @@ use h3_map_view::notice::Notice;
 use h3_map_view::panels;
 use h3_map_view::reach::TownOpened;
 use h3_map_view::split::{self, Shared};
+use h3_map_view::status::StatusArt;
 use h3_map_view::tables::ViewArt;
 use h3_map_view::town::build::Record;
 use h3_map_view::town::hover::{self, Under};
 use h3_map_view::town::panel::{self, LIST_SLOTS, TownLayout, id};
 use h3_map_view::town::played::{self, Listed};
-use h3_map_view::town::sequence::{self, Input, Key, Opening, Picture, Screen, Timed, Town};
+use h3_map_view::town::sequence::{self, Input, Key, Opening, Picture, Screen, Timed, Town, Visit};
 use h3_map_view::town::sequence::{Ask, Heroes};
 use h3_map_view::town::sequence::{Given as Window, HallKit, Shows, WindowKit};
 use h3_map_view::town::shown::TownShown;
@@ -103,7 +105,7 @@ use h3_sdl::{Event, Key as SdlKey};
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
 use h3_ui::message;
 use h3_ui::split::Answer as SplitAnswer;
-use h3_ui::stats::Memory;
+use h3_ui::stats::{self, Memory};
 use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::{Dialog as Panel, Draw};
 
@@ -452,14 +454,14 @@ fn place_of(
 
 /// The visit's boxes `visited` as the screen shows them: each its text through `texts` and its
 /// picture (`h3_map_view::town::visit`).
-pub(crate) fn boxes(visited: &[Visited], texts: &Catalogue) -> Vec<(String, Option<Picture>)> {
+pub(crate) fn boxes(visited: &[Visited], texts: &Catalogue) -> Vec<Visit> {
     visited
         .iter()
         .map(|v| {
             let picture = v
                 .picture()
                 .map(|(kind, subtype)| Picture::Of(kind, subtype));
-            (texts.text(v.key(), &Args::new()), picture)
+            Visit::Box(texts.text(v.key(), &Args::new()), picture)
         })
         .collect()
 }
@@ -529,12 +531,46 @@ impl Bars {
         }
     }
 
-    /// The army of `bar` as the creature and split dialogs name it.
+    /// The army of `bar` as the split dialog names it.
     fn whose(self, bar: Bar) -> Option<Whose> {
         match bar {
             Bar::Upper => Some(self.heroes[0].map_or(Whose::Garrison(self.town), Whose::Hero)),
             Bar::Lower => self.heroes[1].map(Whose::Hero),
         }
+    }
+
+    /// The army of `bar` as the creature dialog names it, with the town (E24 M7 T6d3,
+    /// design-m7 §7.52: `creature_dialog` 0x4C6C50 with the bar's hero and the town, its morale
+    /// and luck the town's too): a hero's in the town, else the town's own garrison.
+    fn viewed(self, bar: Bar) -> Option<Whose> {
+        let town = self.town;
+        let in_town = move |hero: u16| Whose::InTown(hero, town);
+        match bar {
+            Bar::Upper => Some(self.heroes[0].map_or(Whose::Garrison(town), in_town)),
+            Bar::Lower => self.heroes[1].map(in_town),
+        }
+    }
+
+    /// The held quick view of the hero of `bar` (E24 M7 T6d3, design-m7 §7.52:
+    /// `town_screen_bars_right` 0x5D4060, `hero_displayed_army` at level 2) laid out from the view
+    /// `view` with the game's `sources` in M6's quick view's dialog (`layout`, the status window's
+    /// `art`, the heroes' large portraits `large`) at the town screen's place, (320, 370); none
+    /// without the bar's hero or its quick view.
+    pub fn quick(
+        self,
+        bar: Bar,
+        view: &GameObservation,
+        sources: &creature_dialog::Sources<'_>,
+        (layout, art, large): (&Panel, &StatusArt, &[String]),
+    ) -> Option<message::MessageBox> {
+        let hero = self.heroes[usize::from(bar == Bar::Lower)]?;
+        let quick = h3_map_view::hero::quick(sources, view, hero, large)?;
+        let mut dialog = layout.clone();
+        dialog.place = QUICK_AT;
+        Some(message::MessageBox {
+            dialog,
+            shown: h3_map_view::hero::quick_view(art, &quick, sources.catalogue),
+        })
     }
 
     /// The engine's command `ask` sends: a stack's move (`ArmyCommand::Move` between the bars'
@@ -567,6 +603,8 @@ impl Bars {
             Ask::Split { .. }
             | Ask::View { .. }
             | Ask::Hero(_)
+            | Ask::Quick(_)
+            | Ask::Held(_)
             | Ask::Hall
             | Ask::Build(_)
             | Ask::Fort
@@ -616,11 +654,13 @@ impl Bars {
         Some(steps.iter().map(command).collect())
     }
 
-    /// The window `ask` opens (the creature dialog of mode 1 at (119, 20), its Upgrade not built:
-    /// `MCL-STUB-202`; the split dialog of mode 5 with the town's flags, 0x5D4F3D: a side kept
-    /// unless it is the upper bar without a garrison hero) laid out from the view `view` with the
-    /// game's `sources` in the colours of `player`, its parts decoded by `kit`; none when it does
-    /// not lay out, or for another ask.
+    /// The window `ask` opens (the creature dialog of mode 1 at (119, 20); the split dialog of
+    /// mode 5 with the town's flags, 0x5D4F3D: a side kept unless it is the upper bar without a
+    /// garrison hero) laid out from the view `view` with the game's `sources` in the colours of
+    /// `player`, its parts decoded by `kit`; none when it does not lay out, or for another ask.
+    /// Since E24 M7 T6d3 (design-m7 §7.53) the creature dialog's Upgrade offered against
+    /// `treasury` (wood to gold) where the town upgrades the stack (`creature_dialog::upgrade`),
+    /// its question laid out ([`upgrade_question`]); none: no Upgrade (play's, `MCL-STUB-202`).
     ///
     /// # Errors
     /// A part does not decode.
@@ -628,7 +668,12 @@ impl Bars {
         self,
         ask: &Ask,
         view: &GameObservation,
-        (sources, player, bugs): (&creature_dialog::Sources<'_>, u8, Bugs),
+        (sources, player, bugs, treasury): (
+            &creature_dialog::Sources<'_>,
+            u8,
+            Bugs,
+            Option<&[i32; 7]>,
+        ),
         kit: &mut Kit<'_>,
         memory: &mut Memory,
     ) -> Result<Option<Child>, String> {
@@ -666,24 +711,50 @@ impl Bars {
                     Child::Creature(open)
                 }))
             }
+            // The creature dialog of a bar's stack with the town (since E24 M7 T6d3): modal (a
+            // left click's, its Dismiss as offered) or held by the right button (no buttons).
             Ask::View {
-                at: (bar, slot),
-                dismiss,
-            } => {
-                let Some(whose) = self.whose(bar) else {
+                at: (bar, slot), ..
+            }
+            | Ask::Held((bar, slot)) => {
+                let Some(whose) = self.viewed(bar) else {
                     return Ok(None);
                 };
+                let (modal, dismiss) = match *ask {
+                    Ask::View { dismiss, .. } => (true, dismiss),
+                    _ => (false, false),
+                };
                 let (sizes, question) = creature_parts(kit, sources, (player, bugs))?;
-                // stub: MCL-STUB-202 (the creature dialog's Upgrade over the town screen)
+                let at = At { whose, slot };
+                // The modal one's Upgrade (E24 M7 T6d3): the bar's army upgraded.
+                let army = match bar {
+                    Bar::Upper => TownArmy::Garrison {},
+                    Bar::Lower => TownArmy::Visitor {},
+                };
+                let upgrade = treasury.filter(|_| modal).and_then(|treasury| {
+                    creature_dialog::upgrade(sources, view, (at, army), treasury)
+                });
+                let offered = (dismiss, upgrade.as_ref().map(|u| u.enabled));
                 let open = creature_dialog::open(
                     sources,
                     view,
-                    (At { whose, slot }, true, (dismiss, None)),
+                    (at, modal, offered),
                     (&layout.stats, army::CREATURE_AT, player, sizes),
                     question,
                     memory,
                 );
-                Ok(open.map(Child::Creature))
+                let Some(mut open) = open else {
+                    return Ok(None);
+                };
+                if let Some(upgrade) = upgrade {
+                    let asked = upgrade_question(kit, sources.catalogue, &upgrade, (player, bugs))?;
+                    open.offer(asked, upgrade.command);
+                }
+                Ok(Some(if modal {
+                    Child::Creature(open)
+                } else {
+                    Child::Held(open)
+                }))
             }
             Ask::Split { from, to } => {
                 let (Some(source), Some(target)) = (self.whose(from.0), self.whose(to.0)) else {
@@ -708,11 +779,19 @@ impl Bars {
     }
 }
 
+/// Where a bar's hero's quick view is held over the town screen (E24 M7 T6d3, design-m7 §7.52:
+/// `town_screen_bars_right` 0x5D4060's, recorded, `hero-right`; the hero screen's own at (420,
+/// 370)).
+pub(crate) const QUICK_AT: [i32; 2] = [320, 370];
+
 /// A window over the town screen (E24 M7 T3b, design §7.22: M6's creature dialog, its question,
-/// or split dialog), the host's to drive and draw (the model marks it, `Screen::window`).
-pub(crate) struct Over {
-    /// The dialog.
-    pub child: Child,
+/// or split dialog; since T6d3, design-m7 §7.52, the held creature dialog and a bar's hero's held
+/// quick view), the host's to drive and draw (the model marks it, `Screen::window`).
+pub(crate) enum Over {
+    /// M6's dialog.
+    Child(Box<Child>),
+    /// A bar's hero's quick view held by the right button (E24 M7 T6d3).
+    Quick(message::MessageBox),
 }
 
 /// What an input did to the window over the screen.
@@ -748,15 +827,23 @@ impl Over {
     /// The default cursor's frame the creature dialog set, none before it set one (or for the
     /// split dialog, which sets none).
     pub fn cursor(&self) -> Option<u32> {
-        match &self.child {
-            Child::Creature(open) => open.modal.cursor,
+        match self.child() {
+            Some(Child::Creature(open)) => open.modal.cursor,
             _ => None,
         }
     }
 
     /// Whether the creature dialog asks its question.
     fn asks(&self) -> bool {
-        matches!(&self.child, Child::Creature(open) if open.asked.is_some())
+        matches!(self.child(), Some(Child::Creature(open)) if open.asked.is_some())
+    }
+
+    /// M6's dialog, none for a quick view.
+    fn child(&self) -> Option<&Child> {
+        match self {
+            Self::Child(child) => Some(child),
+            Self::Quick(_) => None,
+        }
     }
 
     fn step_child(&mut self, memory: &mut Memory, input: Input) -> Done {
@@ -765,10 +852,21 @@ impl Over {
             Key::Escape => Some((Scan::plain(ESCAPE), message::Key::Cancel, "Escape")),
             _ => None,
         };
+        // The Upgrade's question's Yes closes the dialog with the Upgrade's id: its engine's
+        // upgrade (E24 M7 T6d3), where one was offered.
+        let upgrade = match &self {
+            Self::Child(child) => match child.as_ref() {
+                Child::Creature(open) => open.offered().cloned(),
+                _ => None,
+            },
+            Self::Quick(_) => None,
+        };
         let creature = |answer: creature_dialog::Answer| match answer {
             creature_dialog::Answer::Nothing => Done::Nothing,
             creature_dialog::Answer::Changed => Done::Changed,
-            // The Upgrade's close is T6's (MCL-STUB-202: no Upgrade offered here).
+            creature_dialog::Answer::Closed(stats::UPGRADE) => {
+                upgrade.clone().map_or(Done::Closed, Done::Command)
+            }
             creature_dialog::Answer::Closed(_) => Done::Closed,
             creature_dialog::Answer::Dismissed(command) => Done::Command(command),
         };
@@ -783,7 +881,14 @@ impl Over {
             (Done::Changed, Done::Nothing) => Done::Changed,
             (_, b) => b,
         };
-        match (&mut self.child, input) {
+        let Self::Child(child) = self else {
+            // A held quick view at its release (E24 M7 T6d3).
+            return match input {
+                Input::RightRelease(_) => Done::Closed,
+                _ => Done::Nothing,
+            };
+        };
+        match (child.as_mut(), input) {
             (Child::Creature(open), Input::Pointer(point)) => {
                 let button = open.moved(point) != creature_dialog::Answer::Nothing;
                 if open.hover(memory, point) || button {
@@ -797,7 +902,8 @@ impl Over {
                 pressed => either(pressed, creature(open.release())),
             },
             (Child::Creature(open), Input::Press(point)) => creature(open.press(point)),
-            // A held creature type's dialog (E24 M7 T6a3: over the Transformer) at its release.
+            // A held creature dialog at its release (E24 M7 T6a3: a creature type's over the
+            // Transformer; T6d3: a bar's stack's).
             (Child::Held(_), Input::RightRelease(_)) => Done::Closed,
             (Child::Creature(open), Input::Release(_)) => creature(open.release()),
             (Child::Creature(open), Input::KeyDown(k)) => {
@@ -851,10 +957,14 @@ impl Over {
     }
 
     /// Its draws in the colours of `players` (`PLAYERS.PAL`): the creature dialog and its
-    /// question, the split dialog.
+    /// question, the split dialog, a quick view.
     pub fn draws(&self, players: &str) -> Vec<Draw> {
         let boxed = |m: &message::MessageBox| m.dialog.draws(&m.shown, players);
-        match &self.child {
+        let child = match self {
+            Self::Child(child) => child.as_ref(),
+            Self::Quick(quick) => return boxed(quick),
+        };
+        match child {
             Child::Creature(open) | Child::Held(open) => {
                 let mut draws = boxed(&open.modal.open.message);
                 if let Some(asked) = &open.asked {
@@ -922,7 +1032,7 @@ pub(crate) fn drive(
 
 /// What a creature dialog over the town screen is laid out with (`kit`'s): the sizes of the morale's
 /// and the luck's described pictures, and its Dismiss's question in the colours of `player`.
-fn creature_parts(
+pub(crate) fn creature_parts(
     kit: &mut Kit<'_>,
     sources: &creature_dialog::Sources<'_>,
     (player, bugs): (u8, Bugs),
@@ -951,6 +1061,55 @@ fn creature_parts(
     let question =
         creature_dialog::question(&layout.message, fonts, sources.catalogue, (player, bugs));
     Ok((sizes, question))
+}
+
+/// The Upgrade's question of `upgrade` (E24 M7 T6d3, design-m7 §7.53: GENRLTXT 208 over its
+/// price's pictures, [`creature_dialog::Upgrade::pictures`], each `finds::picture`'s with its DEF
+/// decoded by `kit` for its size) laid out in the colours of `player`.
+///
+/// # Errors
+/// A picture's DEF or a font does not decode.
+pub(crate) fn upgrade_question(
+    kit: &mut Kit<'_>,
+    catalogue: &Catalogue,
+    upgrade: &creature_dialog::Upgrade,
+    (player, bugs): (u8, Bugs),
+) -> Result<message::MessageBox, String> {
+    let layout = kit.layout;
+    let art = &kit.tables.finds;
+    let mut pictures = Vec::new();
+    for (kind, amount) in upgrade.pictures() {
+        let shown = finds::picture(art, catalogue, kind, amount)
+            .ok_or_else(|| format!("no picture of type {kind}"))?;
+        kit.load(&shown.def)?;
+        let sprite = kit
+            .batch
+            .sprite(&shown.def.to_ascii_uppercase())
+            .ok_or_else(|| format!("{}: not decoded", shown.def))?;
+        let side = |v: u32| i32::try_from(v).unwrap_or(i32::MAX);
+        pictures.push(message::Picture {
+            size: [side(sprite.def.width), side(sprite.def.height)],
+            def: shown.def,
+            frame: shown.frame,
+            caption: shown.caption,
+        });
+    }
+    let font = |name: &str| {
+        kit.batch
+            .font(&name.to_ascii_uppercase())
+            .ok_or_else(|| format!("{name}: not decoded"))
+    };
+    let fonts = (
+        font(&layout.message.font)?,
+        font(&layout.message.caption_font)?,
+    );
+    Ok(creature_dialog::upgrade_question(
+        &layout.message,
+        fonts,
+        catalogue,
+        &pictures,
+        (player, bugs),
+    ))
 }
 
 /// The text of the box a heroes' move the engine refused with `why` shows (E24 M7 T3b, design
@@ -1263,7 +1422,7 @@ impl<'f, 's> Hosted<'f, 's> {
                 },
             },
             Some(_) if self.over.is_none() => match self.pending.take().flatten() {
-                Some(child) => self.over = Some(Over { child }),
+                Some(child) => self.over = Some(Over::Child(Box::new(child))),
                 None => {
                     if let Err(why) = self.screen.window_closed(at, false) {
                         self.lines.push(why.to_string());
@@ -1587,7 +1746,8 @@ impl<'f, 's> Hosted<'f, 's> {
                 tables: fixed.battle,
                 catalogue: fixed.texts,
             };
-            let given = (&sources, fixed.colour, fixed.bugs);
+            // stub: MCL-STUB-202 (the creature dialog's Upgrade not offered in play: T6d4's)
+            let given = (&sources, fixed.colour, fixed.bugs, None);
             match bars.child(&ask, &view, given, &mut self.kit, &mut self.memory) {
                 Ok(mut child) => {
                     // On another player's turn its Upgrade and Dismiss disabled (E24 M8 T5b2c3b,

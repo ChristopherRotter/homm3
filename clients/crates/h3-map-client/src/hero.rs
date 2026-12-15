@@ -47,6 +47,7 @@ use h3_map_view::hero::{self, Answer, Child, Held, Kit, Open, Portraits};
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::scene::{Draw, Scene};
 use h3_map_view::tables::ViewArt;
+use h3_map_view::town::sequence::{Input as TownInput, Key as TownKey};
 use h3_protocol::map::game::{command_to_engine, observe};
 use h3_protocol::wire::game::{Formation, GameCommand, GameObservation, Manage};
 use h3_render::Bugs;
@@ -340,6 +341,11 @@ impl<'a> Run<'a> {
         }
     }
 
+    /// The hero shown now (a kingdom row may have shown another).
+    pub(crate) const fn hero(&self) -> u16 {
+        self.hero
+    }
+
     /// The run whose screens' Spell Book opens the spell book laid out by `layout` (E24 M6 T5c1:
     /// the viewer's `hero`).
     pub(crate) const fn with_book(mut self, layout: &'a h3_ui::book::BookLayout) -> Self {
@@ -572,6 +578,52 @@ pub(crate) fn step(
             }
             open.key_up(&by, texts)
         }
+    };
+    run.play(open, answer)
+}
+
+/// `input` of a town sequence given to the screen shown (E24 M7 T6d3, design-m7 §7.52: the town
+/// screen's portrait's hero screen in `crate::town_frames`): the mouse's moves its hover, a click
+/// the move there, its press then its release, a press and a release apart, the right button's,
+/// Enter's and Escape's down and up apart (Up, Down and Space nothing: the screen takes no such
+/// key); whether the screen closed.
+pub(crate) fn step_town(
+    open: &mut Open,
+    run: &mut Run<'_>,
+    input: TownInput,
+) -> Result<bool, String> {
+    let texts = run.sources.catalogue;
+    let scan = |key: TownKey| match key {
+        TownKey::Return => Some(edit::RETURN),
+        TownKey::Escape => Some(edit::ESCAPE),
+        TownKey::Up | TownKey::Down | TownKey::Space => None,
+    };
+    let answer = match input {
+        TownInput::Pointer(at) => {
+            open.moved(at, texts);
+            Answer::Nothing
+        }
+        TownInput::Click(at) => {
+            open.moved(at, texts);
+            let pressed = open.press(at, (false, false), texts);
+            if run.play(open, pressed)? {
+                return Ok(true);
+            }
+            open.release(texts)
+        }
+        TownInput::Press(at) | TownInput::RightPress(at) => {
+            open.moved(at, texts);
+            let right = matches!(input, TownInput::RightPress(_));
+            open.press(at, (right, false), texts)
+        }
+        TownInput::Release(_) => open.release(texts),
+        TownInput::RightRelease(_) => open.right_release(),
+        TownInput::KeyDown(key) => scan(key).map_or(Answer::Nothing, |code| {
+            open.key(Scan::plain(code), &format!("{code:#x}"), texts)
+        }),
+        TownInput::KeyUp(key) => scan(key).map_or(Answer::Nothing, |code| {
+            open.key_up(&format!("{code:#x}"), texts)
+        }),
     };
     run.play(open, answer)
 }

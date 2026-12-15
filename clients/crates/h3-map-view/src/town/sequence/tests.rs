@@ -1413,8 +1413,8 @@ fn the_visits_boxes_after_the_fade_in_one_after_another() {
     let (p, b, t) = (panel(), bar(), texts());
     let mut screen = opened(&[9, 13], true, (&p, &b, &t));
     screen.visit(vec![
-        ("vortex".into(), None),
-        ("scholars".into(), Some(Picture::Of(17, 1000))),
+        Visit::Box("vortex".into(), None),
+        Visit::Box("scholars".into(), Some(Picture::Of(17, 1000))),
     ]);
     screen.play(&[], 249).unwrap();
     assert!(screen.popup.is_none());
@@ -1464,4 +1464,65 @@ fn the_visits_boxes_after_the_fade_in_one_after_another() {
             "counters 3 0"
         ]
     );
+}
+
+#[test]
+fn the_visits_level_ups_between_its_boxes() {
+    // E24 M7 T6d3 (design-m7 §7.53, recorded: `dungeon-levels`): the level-up's dialog at the
+    // Academy's box's close (the host's window, `top level_up`, the cursor as the box left it),
+    // no step nor tick under it, the mouse followed; at its close the next box at once, after the
+    // last the town and its steps due, no hover.
+    let (p, b, t) = (panel(), bar(), texts());
+    let mut screen = opened(&[9, 13], true, (&p, &b, &t));
+    screen.visit(vec![
+        Visit::Box("scholars".into(), Some(Picture::Of(17, 1000))),
+        Visit::LevelUp,
+        Visit::Box("scholars".into(), Some(Picture::Of(17, 1000))),
+        Visit::LevelUp,
+    ]);
+    let enter = |at: u32| {
+        [
+            timed(at, Input::KeyDown(Key::Return)),
+            timed(at + 1, Input::KeyUp(Key::Return)),
+        ]
+    };
+    screen.play(&enter(400), 401).unwrap();
+    assert_eq!(screen.window(), Some(Window::LevelUp));
+    assert!(screen.popup.is_none());
+    assert_eq!(
+        at(&screen, 401),
+        ["top town", "cursor 1 0 232 470", "top level_up"]
+    );
+    // Its inputs the host's; the mouse's point kept (its poll's cursor at 528).
+    let click = [timed(500, Input::Click([351, 413]))];
+    screen.play(&click, 600).unwrap();
+    assert_eq!(at(&screen, 528), ["cursor 1 0 350 413"]);
+    assert!(at(&screen, 500).is_empty());
+    screen.window_closed(600, false).unwrap();
+    assert_eq!(screen.window(), None);
+    assert_eq!(
+        message(screen.popup.as_ref().unwrap()),
+        ("scholars".into(), Some(Picture::Of(17, 1000)), [-1, -1])
+    );
+    assert_eq!(
+        at(&screen, 600),
+        ["top town", "top message", "cursor 0 0 350 413"]
+    );
+    screen.play(&enter(700), 701).unwrap();
+    assert_eq!(screen.window(), Some(Window::LevelUp));
+    screen.play(&[], 900).unwrap();
+    screen.window_closed(900, false).unwrap();
+    assert_eq!(
+        at(&screen, 900),
+        [
+            "top town",
+            "due 900",
+            "counters 2 0",
+            "due 1050",
+            "counters 3 0"
+        ]
+    );
+    // Nothing more to close.
+    screen.window_closed(901, false).unwrap();
+    assert!(at(&screen, 901).is_empty());
 }

@@ -72,14 +72,15 @@ again at its start). Branches `map-client/e24-m7-t6<part>`.
   them. **Written in full 2026-12-14 at its start and cut by the user by phase** (T6d1 and T6d2
   taken for one session): **T6d1** the code read, **done** (design §7.50; the log's "M7 T6d1");
   **T6d2** recorded, **done** (design §7.51; the log's "M7 T6d2": `hero-screen`, `hero-right`,
-  `castle-upgrade`, `dungeon-levels`, `drawn = false`); **T6d3** drawn (next; may be cut again at
-  its start: the hero screen and the right presses, the Upgrade, the level-ups): the model's right
-  presses on the bars (unmodelled today), the hero screen's and the quick view's places over the
-  town screen and the restore at the close (the hover at the click's point, the overdue step),
-  the Upgrade's offer when short (the engine's listing names only an affordable one) and its
-  question, the level-up dialog between the visit's boxes; the four sequences exact, `drawn = false`
-  dropped; **T6d4** in play (lifts `MCL-STUB-201`, `-202`; the inbox's gating on another
-  player's turn and the cancel at a kept message).
+  `castle-upgrade`, `dungeon-levels`, `drawn = false`); **T6d3** drawn (offered cut, taken whole
+  by the user), **done** (design §7.52, §7.53; the log's "M7 T6d3": the four sequences and
+  `castle-morale` exact, MCL-Q312 settled by recording); **T6d4** in play (next; lifts
+  `MCL-STUB-201`, `-202`; the inbox's gating on another player's turn and the cancel at a kept
+  message). T6d3 left for it (§7.53's end): play's treasury for the Upgrade's offer and its
+  command through the session; the creature's steps in play's creature dialog over the town
+  screen; whether an Upgrade or Dismiss disabled on another's turn stays drawn after the close as
+  in the replay; the visit's level-ups from the engine's decisions (the replay takes the
+  recording's offers, §7.53, provisional).
 
 ### E24 M7 T7 and T8 (outline; each written in full and cut with the user at its start)
 

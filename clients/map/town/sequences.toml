@@ -1005,7 +1005,6 @@ situation = "castle-heroes"
 town = [20, 20]
 seed = 1
 ms = 2600
-drawn = false
 why = "The visitor's portrait selected and clicked again: its hero screen (Dismiss disabled), a stack moved there, closed by Escape (the town screen after it, the bars with the move); the garrison hero's likewise, closed by Enter."
 inputs = [
     { at = 400, click = [270, 515] },
@@ -1026,7 +1025,6 @@ id = "hero-right"
 situation = "castle-heroes"
 town = [20, 20]
 ms = 2500
-drawn = false
 why = "Held right presses: the visitor's portrait and the garrison hero's (the hero quick view at (320, 370)), a garrison hero's stack and a visitor's (the creature dialog held at (119, 20) with the town), an empty slot (nothing)."
 inputs = [
     { at = 400, rpress = [270, 515] },
@@ -1047,7 +1045,6 @@ id = "castle-upgrade"
 situation = "castle-upgrade"
 town = [20, 20]
 ms = 3200
-drawn = false
 why = "The garrison's Pikemen's dialog: Upgrade, its question (gold alone) answered No, then Yes; the Angels' (gold and gems) Yes; the visitor's Angels' Upgrade disabled (gems short), the dialog closed by Enter; held right presses on the crest (nothing) and on the Archers (the town's morale)."
 inputs = [
     { at = 400, click = [334, 419] },
@@ -1076,13 +1073,33 @@ inputs = [
 ]
 
 [[sequence]]
+id = "castle-morale"
+situation = "castle-morale"
+town = [20, 20]
+ms = 1100
+why = "MCL-Q312: the town's own garrison of three factions (morale −1) with the Tavern and the Brotherhood of the Sword, right presses held on its Pikemen and its Gremlins: the creature dialog's morale with the town's (+3 summed or +2 superseding: +2 or +1 shown)."
+inputs = [
+    { at = 400, rpress = [334, 419] },
+    { at = 600, rrelease = [334, 419] },
+    { at = 700, rpress = [458, 419] },
+    { at = 900, rrelease = [458, 419] },
+    { at = 1000, pointer = [233, 470] },
+]
+
+[[sequence]]
 id = "dungeon-levels"
 situation = "dungeon-levels"
 town = [20, 20]
 seed = 1
 ms = 1900
-drawn = false
 why = "The opening's visit: the garrison hero's Mana Vortex and Academy boxes, its level-up dialog (the left offer, OK), the visitor's Academy box and level-up dialog, each over the town screen."
+visit = [
+    { kind = "vortex" },
+    { kind = "scholars", points = 1000 },
+    { kind = "level", hero = 1, level = 2 },
+    { kind = "scholars", points = 1000 },
+    { kind = "level", hero = 0, level = 2 },
+]
 inputs = [
     { at = 500, keydown = "Return" },
     { at = 510, keyup = "Return" },

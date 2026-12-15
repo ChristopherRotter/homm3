@@ -2318,6 +2318,20 @@ moves and splits, sent to its engine game): with `--engine` the facts after it a
 (`played_town_sequences`: the three `transformer*` exact). The Blacksmith's four cannot be compared
 so: their visitor carries the game's random starting army.
 
+Since E24 M7 T6d3 (design §7.52, §7.53) M6's dialogs over the town screen are drawn too
+(`hero-screen`, `hero-right`, `castle-upgrade`, `dungeon-levels`): a
+portrait's hero screen M6's over the replay's engine game, driven by the sequence's inputs, the
+facts after a move made in it the next kept live part; a portrait's frame's right press the hero's
+quick view held at (320, 370), a stack's the creature dialog held with the town. The replay's
+engine game (begun at the first window's ask, without `--engine`) takes the kept facts the
+harness wrote into the original's game (the first kept part's bars' armies by hero type, the kept
+hero screens' experience: `town_frames::heroes::kept_setup`) and the bars' heroes by the kept
+part's types; with `--engine` play's. The creature dialog's Upgrade is offered against the kept
+treasury (its price paid on it at the question's Yes, the facts after it the next kept live part).
+A sequence's `visit` lists a level-up's dialog after its Academy box (`{ kind = "level", hero =
+<type>, level = <new> }`), its primary skill and offers the kept timeline's dialogs' in order
+(`town_frames::levels::kept_levels`: the recording's draws at the sequence's `seed`).
+
 Since E24 M7 T3a2 (`docs/epics/E24-design-m7.md` §7.21) a sequence's `visit` lists the boxes of
 the visit of the town's buildings ours shows at the opening (`kind` `vortex`, `stables`, `attack`,
 `defense`, `power`, `knowledge`, `scholars` with its `points`; the recording's own come by
