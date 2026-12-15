@@ -3,6 +3,50 @@
 Done tasks of `map-client-sub2`, moved verbatim from `QUEUE.md` by the session that finished them
 (`docs/08-work-process.md`, "Keeping the start-of-session reading small"). Newest first.
 
+### E24 M7 T7 — a whole hot-seat game through the town screen (cut at its start 2026-12-15) — done 2026-12-15
+
+- **Scope:** a whole two-human hot-seat game whose turns go through the town screen: both towns
+  opened, built in every day, their dwellings' and the fort's hires, the spell book's and a war
+  machine's purchases, the Transformer's work, an Upgrade, the bars' moves and a split, the
+  heroes' moves, a switch, the town events' boxes, a Den of Thieves' guild, a battle's level-up
+  and the new week's growth; every command the engine's (`h3_map_client::script` through the hot
+  seat's session, M5 T7a's), then the same game in the window opening each window (M5 T7b's).
+  The market, the Tavern, the Shipyard and the University keep their notice until M6's T6
+  merges them (the user, 2026-12-09): their clicks show it (no command). The Castle Gate's
+  arrival, once hosted (`MCL-STUB-7`), is a load of the town screen: it asks
+  `GameQuery::TownScreen` as the opening and a switch do (design §7.56); not in T7.
+- **The cut** (the user, 2026-12-15; the four offered recommendations taken):
+  - **T7a** (**done** 2026-12-15: the log's "M7 T7a", design §7.57) the game headless by a
+    script: the new two-human situation `map/town/situations/game-play.toml` (Red's Castle
+    Ravensford and Thornwick, Blue's Necropolis Gloomhallow with its Transformer, a Den of
+    Thieves, a town event each, a neutral stack), its script `clients/map/games/town-game.txt`
+    to **day 8** (the user: a week of builds and the new week's growth and hires; 98 commands
+    accepted, 0 refused, 1 battle); the replay verified, both records read, each seat's view the
+    engine's after every line; `script::tests` pins its report and the final hash
+    (0xdbe31e594afbc0f8 at T7a; 0x4cca9feb9f311c8d since E12 T28b's state hash v36).
+  - **T7b** (kept whole by the user at its start, 2026-12-15; rejected: by days 1–4 and 5–8, by
+    player's turns; **done** 2026-12-15: the log's "M7 T7b", design §7.58) the same game in the
+    window by hand (`town-game.window.txt` under Xvfb by
+    `h3play.py`): each window opened from play, every frame read back exact, the window's replay
+    the script's byte for byte, both records the same; the script re-made where the window
+    cannot play a line (M5 T7b's way).
+  - **T7c, a build's visit** (`MCL-STUB-205`, design §7.55) its own task after T7b (the user): the
+    game builds the Stables and the buildings visited once only with no hero in their town
+    meanwhile; its line added to the game when the stub is lifted. **Cut by the user at its
+    start** (2026-12-15 evening; the recommended of four): **T7c1** (**done** 2026-12-15: the
+    log's "M7 T7c1", design §7.59; `Screen::build_visit`, the sequences' `build_visit`) the
+    original's builds with a visit recorded (a Dungeon's Academy of
+    Battle Scholars built with a garrison hero and a visitor: their boxes and level-ups; a
+    Castle's Stables built with a visitor) and the model's build show running the visit's steps
+    before its dissolve, the replay host's, drawn exact; **T7c2** play's host (the engine's events
+    of `TownCommand::Build`, the level-ups answered over the screen, `MCL-STUB-205` lifted, a play
+    game: the model takes the steps by `Screen::build_visit` in the answer to `Ask::Build`) and
+    **T7c3** the town game's line (a build with a visit at its end, the script's report
+    and hash and the window file re-run), together in a later session (**done together**
+    2026-12-15: the log's "M7 T7c2 and T7c3", design §7.60; the user at its start: kept together,
+    the line Red's day 9 appended, the Stables built with the Knight in Ravensford; the session's
+    call: Red's day-3 town event's wood 5 to 15, the Stables' 10 wood).
+
 ## The inbox's finished items (moved 2026-12-15, the inbox's E09 T90 read-in, design §7.56)
 
 - 2026-12-11 (the town lane, E09 T90a and T90b, `town/e09-t90`, one pull request, `cross-lane`
