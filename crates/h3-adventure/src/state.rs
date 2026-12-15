@@ -170,6 +170,7 @@ mod visitables;
 mod visits;
 mod walk;
 mod weekly;
+mod world;
 
 pub use altar::{AltarArtifact, AltarOffers, AltarStack, Sacrifice, Sacrificed};
 pub use boats::Boat;
@@ -507,39 +508,11 @@ impl StaticMap {
                 coast[index / 64] |= 1 << (index % 64);
             }
         }
-        let mut map = Self {
-            width: setup.width,
-            height: setup.height,
-            levels: setup.levels,
-            tiles,
-            objects: Vec::with_capacity(setup.objects.len()),
-            visits: BTreeMap::new(),
-            typed_visits: vec![0; setup.tiles.len().div_ceil(64)],
-            events: BTreeMap::new(),
-            event_tiles: vec![0; setup.tiles.len().div_ceil(64)],
-            coast,
-            near_monsters: vec![0; setup.tiles.len().div_ceil(64)],
-            any_monster: false,
-            any_sanctuary: false,
-            shares: TerrainShares::default(),
-            ownables: Vec::new(),
-            towns: Vec::new(),
-            town_entrances: Vec::new(),
-            obelisks: Vec::new(),
-            weeklies: Vec::new(),
-            fountains: Vec::new(),
-            coast_entrances: Vec::new(),
-            dwellings: Vec::new(),
-            full_weeks: Vec::new(),
-            camps: Vec::new(),
-            quests: Vec::new(),
-            camp_levels: Vec::new(),
-            channels: Channels::default(),
-            teams: NO_TEAMS,
-            kinds: [0; MAX_PLAYERS as usize],
-            grail: None,
-            hash: 0,
-        };
+        let mut map = Self::bare(
+            (setup.width, setup.height, setup.levels),
+            (tiles, coast),
+            setup.objects.len(),
+        );
         if u16::try_from(setup.objects.len().div_ceil(Occupancy::ROW)).is_err() {
             return Err(SetupError::Objects(setup.objects.len()));
         }
@@ -658,10 +631,7 @@ impl StaticMap {
         draws::resolve_mines(part, &mut map.objects, draws);
         map.fix_boat_tiles(part);
         map.hold_prisoners(core, part, prisoners)?;
-        map.list_economy(core, part);
-        // rule: TWN-OBL-001
-        map.number_obelisks(part);
-        map.list_quests(part);
+        map.list_objects(core, part);
         if u16::try_from(map.towns.len().saturating_sub(1)).is_err() {
             return Err(SetupError::Towns(map.towns.len()));
         }
@@ -670,13 +640,73 @@ impl StaticMap {
         }
         // rule: ADV-TEL-001, ADV-TEL-002
         // E08 T104: the surfaces checked (A-42) and the channels built, every type final.
-        map.channels = channels::build(&map, part)?;
-        map.mark_near_monsters();
-        map.mark_grounds(part);
-        // After the objects, as the original counts after placing its map's objects.
-        map.shares = terrain_shares(part, &map.tiles);
-        map.hash = hash_of(&map);
+        map.channels = channels::build::<true>(&map, part)?;
+        map.finish(part);
         Ok((map, marks))
+    }
+
+    /// A map of these dimensions and tiles, with no object yet and room for `objects` of them;
+    /// its tiles as given, `coast` a bit per tile index.
+    fn bare(
+        (width, height, levels): (u16, u16, u8),
+        (tiles, coast): (Vec<StaticTile>, Vec<u64>),
+        objects: usize,
+    ) -> Self {
+        let words = tiles.len().div_ceil(64);
+        Self {
+            width,
+            height,
+            levels,
+            tiles,
+            objects: Vec::with_capacity(objects),
+            visits: BTreeMap::new(),
+            typed_visits: vec![0; words],
+            events: BTreeMap::new(),
+            event_tiles: vec![0; words],
+            coast,
+            near_monsters: vec![0; words],
+            any_monster: false,
+            any_sanctuary: false,
+            shares: TerrainShares::default(),
+            ownables: Vec::new(),
+            towns: Vec::new(),
+            town_entrances: Vec::new(),
+            obelisks: Vec::new(),
+            weeklies: Vec::new(),
+            fountains: Vec::new(),
+            coast_entrances: Vec::new(),
+            dwellings: Vec::new(),
+            full_weeks: Vec::new(),
+            camps: Vec::new(),
+            quests: Vec::new(),
+            camp_levels: Vec::new(),
+            channels: Channels::default(),
+            teams: NO_TEAMS,
+            kinds: [0; MAX_PLAYERS as usize],
+            grail: None,
+            hash: 0,
+        }
+    }
+
+    /// The lists that follow from the objects once every type is final (E31 T6e1: the build's
+    /// and the player's world's, `world.rs`): [`Self::list_economy`]'s, the Obelisks' numbers and
+    /// the quest objects.
+    fn list_objects(&mut self, core: &Ruleset, part: &AdventureRuleset) {
+        self.list_economy(core, part);
+        // rule: TWN-OBL-001
+        self.number_obelisks(part);
+        self.list_quests(part);
+    }
+
+    /// What follows from the tiles and the objects after [`Self::list_objects`] and the channels
+    /// (E31 T6e1: the build's and the world's): the monsters' guard flags, the grounds' marks, the
+    /// terrain shares and the content hash.
+    fn finish(&mut self, part: &AdventureRuleset) {
+        self.mark_near_monsters();
+        self.mark_grounds(part);
+        // After the objects, as the original counts after placing its map's objects.
+        self.shares = terrain_shares(part, &self.tiles);
+        self.hash = hash_of(&*self);
     }
 
     /// Fixes each Shipyard's boat tile (ADV-SHY-001, E08 T83b1; increment 9's design note §6), after
@@ -1072,6 +1102,28 @@ impl StaticMap {
     /// typed object's ([`Self::typed_visits`]; its step, TWN-VIS-001).
     // rule: ADV-OBJ-001, ADV-OBJ-007
     fn place(&mut self, object: &ObjectSetup, guards: Option<Guards>, event: bool) {
+        self.put(
+            MapObject {
+                anchor: object.anchor,
+                blocked: object.blocked,
+                visitable: object.visitable,
+                object_type: object.object_type,
+                contents: Vec::new(),
+                drawn: object.drawn,
+                monster: None,
+                guards,
+                scenery: object.scenery,
+                holds: object.holds.clone(),
+                resolved: Resolved::Nothing,
+            },
+            event,
+        );
+    }
+
+    /// Puts `object` on the map after the objects there (E31 T6e1: [`Self::place`]'s and the
+    /// player's world's, `world.rs`): its blocked and visitable tiles marked, the tiles it is
+    /// visited from listed, or an event's tile with the events.
+    fn put(&mut self, object: MapObject, event: bool) {
         for (column, row) in object.blocked.offsets().filter(|_| !event) {
             if let Some(index) = self.offset(object.anchor, column, row) {
                 self.tiles[index].blocked = true;
@@ -1097,19 +1149,7 @@ impl StaticMap {
                 }
             }
         }
-        self.objects.push(MapObject {
-            anchor: object.anchor,
-            blocked: object.blocked,
-            visitable: object.visitable,
-            object_type: object.object_type,
-            contents: Vec::new(),
-            drawn: object.drawn,
-            monster: None,
-            guards,
-            scenery: object.scenery,
-            holds: object.holds.clone(),
-            resolved: Resolved::Nothing,
-        });
+        self.objects.push(object);
     }
 
     /// The index of the tile `column` columns left of and `row` rows above `anchor`, if it is
