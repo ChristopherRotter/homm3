@@ -204,7 +204,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use h3_content::{ArtifactClass, ContentKey, KeyError, PackManifest, Ruleset};
+use h3_content::{ArtifactClass, ContentKey, KeyError, PackManifest, Ruleset, RulesetSetup};
 use h3_pack::PackError;
 use h3_towns::{
     BuildingDef, BuildingRoles, CreatureLineDef, DefenderBonus, Dwelling, GarrisonRow,
@@ -843,23 +843,50 @@ pub fn parse_towns(manifest: &PackManifest, text: &str) -> Result<TownPack, Town
 }
 
 /// Compiles the core packs and the town part from `(core.toml, towns.toml)` texts in load order
-/// (`""` for a pack folder without a `towns.toml`), with the profile `profile`.
+/// (`""` for a pack folder without a `towns.toml`), with the profile `profile` alone (no
+/// ranking, every game option at its default): [`compile_setup`] with packs without an options
+/// file. The original packs declare no options and depend on each other in a chain, so a
+/// profile is all their games choose (E18's O1).
 ///
 /// # Errors
 ///
-/// [`TownPackError::Core`] if a core pack does not parse or the core does not compile, the
-/// parse errors of [`parse_towns`], [`TownPackError::Compile`] if the town packs do not compile.
+/// As [`compile_setup`].
 pub fn compile(packs: &[(&str, &str)], profile: &str) -> Result<TownRuleset, TownPackError> {
+    let texts: Vec<[&str; 3]> = packs
+        .iter()
+        .map(|&(core, towns)| [core, "", towns])
+        .collect();
+    compile_setup(&texts, &RulesetSetup::new(profile))
+}
+
+/// Compiles the core packs and the town part from `[core.toml, options.toml, towns.toml]` texts
+/// in load order (`""` for a pack folder without an options file or a `towns.toml`) with a game's
+/// ruleset `setup` (E18 T4: the profile, the packs' ranking and the game options): the core once
+/// with the setup, then the town part on it (R01; E18 T6's inbox item (b), E09 T92).
+///
+/// # Errors
+///
+/// [`TownPackError::Core`] if a core pack or its options do not parse or the core does not
+/// compile with the setup, the parse errors of [`parse_towns`], [`TownPackError::Compile`] if the
+/// town packs do not compile.
+pub fn compile_setup(
+    packs: &[[&str; 3]],
+    setup: &RulesetSetup,
+) -> Result<TownRuleset, TownPackError> {
     let core_packs = packs
         .iter()
-        .map(|(core, _)| h3_pack::parse_pack(core))
-        .collect::<Result<Vec<_>, _>>()?;
+        .map(|&[core, options, _]| {
+            let mut pack = h3_pack::parse_pack(core)?;
+            pack.options = h3_pack::parse_options(options)?;
+            Ok(pack)
+        })
+        .collect::<Result<Vec<_>, PackError>>()?;
     let towns = core_packs
         .iter()
         .zip(packs)
-        .map(|(core, (_, text))| parse_towns(&core.manifest, text))
+        .map(|(core, [_, _, text])| parse_towns(&core.manifest, text))
         .collect::<Result<Vec<_>, _>>()?;
-    let core = Ruleset::compile(&core_packs, profile).map_err(PackError::from)?;
+    let core = Ruleset::compile_setup(&core_packs, setup).map_err(PackError::from)?;
     Ok(TownRuleset::compile(&core, &towns)?)
 }
 

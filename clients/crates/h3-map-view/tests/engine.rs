@@ -6005,6 +6005,7 @@ fn live_since(record: &engine::GameRecord, n: u32) -> engine::GameRecord {
     let number = |m: &ServerMessage| match m {
         ServerMessage::GameSnapshot { n, .. }
         | ServerMessage::GameEvents { n, .. }
+        | ServerMessage::GameStartEvents { n, .. }
         | ServerMessage::GameReveal { n, .. }
         | ServerMessage::GameTurn { n, .. }
         | ServerMessage::GameAccepted { n, .. }
@@ -7001,6 +7002,7 @@ fn a_den_of_thieves_tells_its_guild() {
     };
     let shown = GuildPlayer {
         hero: Some(GuildHero {
+            hero: Some(3),
             hero_type: 7,
             skills: Some([1, 2, 3, 4]),
         }),

@@ -24,6 +24,18 @@ the heroes before and after every command). **Depends on:** T29b. **Status:** re
 
 ## Inbox
 
+- 2026-12-15 (the town lane, E09 T92d, `town/e09-t92`, `cross-lane` with the user's consent;
+  **in your paths; for your review, nothing to do**): Gelu's and Dracon's upgrade specialty (the
+  core's new hero effect `creature_upgrade`, pack format v56, core ruleset hash v56: `faithful`'s
+  core hash `0xd0974f1504391ae2` → `0xd5626d0974be8038`, `strict-fixed`'s `0x7b729c1a534c272b` →
+  `0xaadc57c6b5f4bd81`). In your paths: `h3_heroes::upgrade_specialty` (`derive.rs`, rule
+  HER-ADV-010, new in `docs/rules/catalog/heroes.toml`; its test in `tests/derive.rs`); `h3-game`'s
+  common parts untouched (the town's `town/upgrade.rs`, `services.rs` are the town lane's); the 183
+  golden adventure replays' `ruleset_hash` headers patched (nothing else moved; `h3 adventure
+  verify` ok), `h3-server`'s `tests/record.rs` pin, both bots' records (only `engine.core`). The
+  original's hero-screen upgrade by the specialty (no town) is `TWN-STUB-32` (epic E12: an
+  adventure command naming the hero and its slot, when the hero screen's commands come).
+
 - 2026-12-15 (the ai lane, E31 T6e4b2, `ai/e31-t6e4b2`, `cross-lane` under AI-Q82 (1), AI-Q87,
   AI-Q88; **built in your crates; for your review, nothing to do**): the world's Grail, rows 4 and
   19 (`E31-design.md` §5, "Built at T6e4b2"). (1) `WorldShown::grail: Option<(Pos, bool)>` (the

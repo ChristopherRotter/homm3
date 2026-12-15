@@ -379,6 +379,17 @@ pub(super) fn rules_edited(
     side: u16,
     edit: impl FnOnce(&mut AdventurePack),
 ) -> GameRuleset {
+    rules_edited_with(core, towns, (elf, side), edit, |_| {})
+}
+
+/// [`rules_edited`] with `fields` made to the battle pack last (E09 T92c: Town Portal's grounds).
+pub(super) fn rules_edited_with(
+    core: Ruleset,
+    towns: &TownPack,
+    (elf, side): (bool, u16),
+    edit: impl FnOnce(&mut AdventurePack),
+    fields: impl FnOnce(&mut h3_content_battle::BattlePack),
+) -> GameRuleset {
     let core = Arc::new(core);
     let factions: &[&str] = if elf {
         &["t:town", "t:other"]
@@ -419,6 +430,7 @@ pub(super) fn rules_edited(
                 hit_points: vec![2; 8],
             })
             .collect();
+        fields(pack);
     });
     let towns = TownRuleset::compile(&core, core::slice::from_ref(towns)).unwrap();
     let mut adventure = adventure_pack(vec![88, 25], 2);

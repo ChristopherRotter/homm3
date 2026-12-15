@@ -2088,3 +2088,34 @@ fn the_original_requirements_costs_and_shipyards(sod: &TownRuleset, core: &Rules
         );
     }
 }
+
+/// E09 T92 (E18 T6's item (b)): [`compile_setup`] reports each step's error, the options file's
+/// among them, and [`compile`] is it with no options files.
+#[test]
+fn compile_setup_reports_each_step() {
+    let core = h3_pack::SYNTHETIC_CORE;
+    let setup = RulesetSetup::new(PROFILE);
+    let fails = |texts: [&str; 3], setup: &RulesetSetup| {
+        compile_setup(&[texts], setup).map(|_| ()).unwrap_err()
+    };
+    assert!(matches!(
+        fails(["x", "", ""], &setup),
+        TownPackError::Core(_)
+    ));
+    assert!(matches!(
+        fails([core, "[[option]]\nname = 1\n", VALE], &setup),
+        TownPackError::Core(_)
+    ));
+    assert!(matches!(
+        fails([core, "", "x = 1"], &setup),
+        TownPackError::Syntax(_)
+    ));
+    assert!(matches!(
+        fails([core, "", VALE], &RulesetSetup::new("synthetic:nope")),
+        TownPackError::Core(_)
+    ));
+    let both = compile_setup(&[[core, "", VALE]], &setup).unwrap();
+    let one = compile(&[(core, VALE)], PROFILE).unwrap();
+    assert_eq!(both.content_hash(), one.content_hash());
+    assert_eq!(both.core_hash(), one.core_hash());
+}

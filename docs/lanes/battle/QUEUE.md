@@ -12,6 +12,19 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 
 ## Inbox
 
+- 2026-12-15 (the town lane, E09 T92d, `town/e09-t92`, `cross-lane` with the user's consent;
+  **in your paths; for your review, nothing to do**): a new hero effect kind `creature_upgrade`
+  (`HeroEffect::CreatureUpgrade { from, to }`, a specialty's only, `MAX_UPGRADE_SOURCES` 8; pack
+  format v56, core ruleset hash v56: `faithful`'s core hash `0xd0974f1504391ae2` →
+  `0xd5626d0974be8038`, `strict-fixed`'s `0x7b729c1a534c272b` → `0xaadc57c6b5f4bd81`, the synthetic
+  pack's `0x11dd7ffa181ca408` → `0x38348d5feec01c07`; HER-ADV-010, TWN-UPG-001; `TWN-STUB-23`
+  lifted). In your paths: `h3-harvest` emits it for the specialty table's type 6 (`heroes.rs`, no
+  longer counted unmodelled; its test in `tests.rs`' specialty block), `packs/ab/core.toml`
+  re-harvested (only Gelu's and Dracon's `specialty` lines), `packs/synthetic-ext/core.toml` a
+  `[[hero_override]]` giving `synthetic:edda` the kind (`h3-pack-battle`'s every-kind check),
+  `packs/README.md`'s effect table; your ten replays' `ruleset_hash` headers patched (nothing else
+  moved; `h3 verify` ok). No battle rule reads the kind (the derivation's `_` arms; tested).
+
 - 2026-12-15 (the adventure lane, E12 T29b, `adventure/e12-t29b`, `cross-lane` town and battle with
   the user's consent, E12 decision 64; **in your paths; for your review, nothing to do**): the
   town part's Visions went to the adventure part (ADV-INF-005), so `h3-harvest` no longer writes

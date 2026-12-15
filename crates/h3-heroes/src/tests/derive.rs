@@ -1834,3 +1834,33 @@ fn the_join_bonus_adds_the_levels_up_to_three() {
     d.skills = vec![(offense, 2)];
     assert_eq!(join_bonus(&d, &r), MAX_JOIN_BONUS);
 }
+
+// covers: HER-ADV-010
+/// E09 T92d: a `creature_upgrade` specialty upgrades its creatures and their direct upgrades into
+/// its target (not the target itself, not another creature); a hero without one upgrades
+/// nothing; the battle hero reads nothing of it.
+#[test]
+fn an_upgrade_specialty_upgrades_its_creatures_and_their_upgrades() {
+    let mut p = pack();
+    p.creatures[0].info.upgrades = vec![key("t:farmer")];
+    p.creatures.push(creature("t:farmer", &[]));
+    p.creatures.push(creature("t:elite", &[]));
+    let plain = compile(p.clone()).unwrap();
+    p.heroes[0].specialty = vec![HeroEffectDef::CreatureUpgrade {
+        from: vec![key("t:peasant")],
+        to: key("t:elite"),
+    }];
+    let r = compile(p).unwrap();
+    let id = |r: &Ruleset, k: &str| r.creature_by_key(k).unwrap();
+    let h = details(&r);
+    let specialty = upgrade_specialty(&h, &r).unwrap();
+    let targets = ["t:peasant", "t:farmer", "t:elite", "t:ballista"]
+        .map(|k| specialty.upgrade_target(&r, id(&r, k)));
+    let elite = Some(id(&r, "t:elite"));
+    assert_eq!(targets, [elite, elite, None, None]);
+    assert_eq!(upgrade_specialty(&details(&plain), &plain), None);
+    assert_eq!(
+        derive_battle_hero(&h, BattleBonuses::NONE, &r),
+        derive_battle_hero(&details(&plain), BattleBonuses::NONE, &plain)
+    );
+}

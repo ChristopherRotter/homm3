@@ -89,9 +89,9 @@ fn record(session: &GameSession<'_>, player: PlayerId, first: u32, lines: &[Stri
 }
 
 /// Checks what a game's start (`start`) or restore told each player in `out` against the
-/// engine's state `state`: its snapshot, at the start the town events that fired at its turn
-/// start inside the build in one `GameEvents` if any (E16 M5 T11; a restore tells none), then its
-/// turn if it may act. Returns each player's last number, whether its view holds a battle and how
+/// engine's state `state`: its snapshot, at the start what the first group's turn start told
+/// inside the build as the player may see it, in one `GameStartEvents` if any (E16 M5 T11; whole
+/// since E09 T92a, v143; a restore tells none), then its turn if it may act. Returns each player's last number, whether its view holds a battle and how
 /// many start's events it was told.
 fn opened(
     out: &[GameOutbound],
@@ -112,21 +112,13 @@ fn opened(
         if clock != GameClock::default() {
             expected.push(ServerMessage::GameClock { n: 2, clock });
         }
-        let at_start: Vec<h3_game::GameEvent> = state
-            .town_events_at_start(player)
-            .into_iter()
-            .filter(|_| start)
-            .map(|(town, event)| h3_game::GameEvent::TownEventFired {
-                player,
-                town,
-                event,
-            })
-            .collect();
-        if !at_start.is_empty() {
-            fired += at_start.len();
-            let events = events(&at_start, Viewer::Player(player));
+        // E09 T92a (v143): the first group's day-1 turn start whole, as the player may see it.
+        let at_start = if start { state.start_events() } else { &[] };
+        let events = events(at_start, Viewer::Player(player));
+        if !events.is_empty() {
+            fired += events.len();
             let n = u32::try_from(expected.len()).unwrap() + 1;
-            expected.push(ServerMessage::GameEvents { n, events });
+            expected.push(ServerMessage::GameStartEvents { n, events });
         }
         if let Some((legal, castable)) = turn(state, rules, player) {
             let n = u32::try_from(expected.len()).unwrap() + 1;
@@ -194,6 +186,7 @@ fn number(message: &ServerMessage) -> u32 {
     match message {
         ServerMessage::GameSnapshot { n, .. }
         | ServerMessage::GameEvents { n, .. }
+        | ServerMessage::GameStartEvents { n, .. }
         | ServerMessage::GameReveal { n, .. }
         | ServerMessage::GameDecision { n, .. }
         | ServerMessage::GameFacts { n, .. }

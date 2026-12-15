@@ -584,10 +584,17 @@ const fn guild_row(row: EngineGuildRow) -> GuildRow {
 /// What the guild shows of a player on the wire (protocol v74).
 fn guild_player(EngineGuildPlayer { hero, creature }: EngineGuildPlayer) -> GuildPlayer {
     GuildPlayer {
-        hero: hero.map(|EngineGuildHero { hero_type, skills }| GuildHero {
-            hero_type: hero_type.raw(),
-            skills,
-        }),
+        hero: hero.map(
+            |EngineGuildHero {
+                 hero,
+                 hero_type,
+                 skills,
+             }| GuildHero {
+                hero: hero.map(h3_contracts::HeroId::raw),
+                hero_type: hero_type.raw(),
+                skills,
+            },
+        ),
         creature: creature.map(CreatureTypeId::raw),
     }
 }

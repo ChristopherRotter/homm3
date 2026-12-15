@@ -609,6 +609,7 @@ fn number(message: &ServerMessage) -> u32 {
     match message {
         ServerMessage::GameSnapshot { n, .. }
         | ServerMessage::GameEvents { n, .. }
+        | ServerMessage::GameStartEvents { n, .. }
         | ServerMessage::GameTurn { n, .. }
         | ServerMessage::GameRejected { n, .. } => *n,
         _ => 0,
@@ -701,28 +702,40 @@ fn a_query_takes_no_number_and_is_rejected_outside_a_running_game() {
 }
 
 #[test]
-fn the_start_tells_each_player_its_town_events_of_the_build_once() {
-    let (rules, setup, seed) = builds();
-    let red = PlayerId::new(0);
-    let fired: Vec<h3_game::GameEvent> = {
+fn the_start_tells_each_player_its_day_1_start_events_whole_once() {
+    use h3_game::GameEvent as E;
+    let (rules, mut setup, seed) = builds();
+    let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
+    // E09 T92a (v143, MCL-Q311 (a)): a map's timed event for both on day 1 besides red's town
+    // events; it fires at red's turn start inside the build, at blue's after red's turn.
+    let gold = h3_content::ResourceId::from_raw(6);
+    setup.events.push(h3_game::TimedEventSetup {
+        players: vec![red, blue],
+        human: true,
+        computer: true,
+        first_day: 1,
+        interval: 0,
+        resources: vec![(gold, 250)],
+        message: 0,
+    });
+    let start: Vec<E> = {
         let state = GameState::new(&rules, &setup, seed).unwrap();
-        assert!(!state.town_events_at_start(red).is_empty());
-        assert!(state.town_events_at_start(PlayerId::new(1)).is_empty());
-        (state.town_events_at_start(red).into_iter())
-            .map(|(town, event)| h3_game::GameEvent::TownEventFired {
-                player: red,
-                town,
-                event,
-            })
-            .collect()
+        state.start_events().to_vec()
     };
-    let told = events(&fired, h3_game::Viewer::Player(red));
-    assert!(
-        told.iter()
-            .all(|e| matches!(e, GameEvent::TownEventFired { player: 0, .. }))
-    );
-    let start = ServerMessage::GameEvents { n: 2, events: told };
-    // In-process: red's snapshot, its events, its turn; blue's snapshot alone.
+    // Whole: the map's event with its gain, the town events with their gains, builds and views.
+    let has = |f: fn(&E) -> bool| start.iter().any(f);
+    assert!(has(|e| matches!(e, E::TimedEventFired { .. })));
+    assert!(has(|e| matches!(e, E::ResourceGained { .. })));
+    assert!(has(|e| matches!(e, E::TownEventFired { .. })));
+    assert!(has(|e| matches!(e, E::TownBuilt { event: Some(_), .. })));
+    assert!(has(|e| matches!(e, E::TownChanged { .. })));
+    // Each viewer its own: red's all, blue's none (its own fire at its turn start).
+    let told = events(&start, h3_game::Viewer::Player(red));
+    assert_eq!(told.len(), start.len());
+    assert!(events(&start, h3_game::Viewer::Player(blue)).is_empty());
+    let start = ServerMessage::GameStartEvents { n: 2, events: told };
+    // In-process: red's snapshot, its start's events (told, not folded: the snapshot shows what
+    // they made), its turn; blue's snapshot alone.
     let mut out = Vec::new();
     let manifest = manifest(&rules, MAP);
     GameSession::start(&rules, &setup, seed, manifest.clone(), OPTIONS, &mut out).unwrap();
@@ -733,27 +746,38 @@ fn the_start_tells_each_player_its_town_events_of_the_build_once() {
     };
     let reds = decode(&out, 0);
     assert_eq!(reds.len(), 3);
+    let ServerMessage::GameSnapshot { observation, .. } = &reds[0] else {
+        panic!("{:?}", reds[0]);
+    };
+    let state = GameState::new(&rules, &setup, seed).unwrap();
+    assert_eq!(observation.treasury, state.treasury(red).unwrap());
+    assert_eq!(observation.events_today, [0]);
     assert_eq!(reds[1], start);
     assert!(matches!(reds[2], ServerMessage::GameTurn { n: 3, .. }));
-    assert!((decode(&out, 1).iter()).all(|m| !matches!(m, ServerMessage::GameEvents { .. })));
+    let blues = decode(&out, 1);
+    assert!(matches!(
+        blues[..],
+        [ServerMessage::GameSnapshot { n: 1, .. }]
+    ));
     // Over the connections: at the last seat's join, before the turns, once; a re-taken seat
     // never hears them again.
+    let told = |m: &ServerMessage| matches!(m, ServerMessage::GameStartEvents { .. });
     let mut s = GameSession::new(&rules, &setup, seed, manifest, OPTIONS, token).unwrap();
     let first = send(&mut s, A, join(0, None));
-    assert!(
-        to(&first, A)
-            .iter()
-            .all(|m| !matches!(m, ServerMessage::GameEvents { .. }))
-    );
+    assert!(!to(&first, A).iter().any(told));
     let out = send(&mut s, B, join(1, None));
     let reds = to(&out, A);
     assert_eq!(reds[0], start);
     assert!(matches!(reds[1], ServerMessage::GameTurn { n: 3, .. }));
+    assert!(!to(&out, B).iter().any(told));
+    // Blue's own timed event is told at its turn start, by red's end.
+    let ended = send(&mut s, A, end_turn(1));
+    assert!(to(&ended, B).iter().any(|m| matches!(
+        m,
+        ServerMessage::GameEvents { events, .. }
+            if events.iter().any(|e| matches!(e, GameEvent::TimedEventFired { player: 1, .. }))
+    )));
     s.disconnected(A);
     let again = send(&mut s, A, join(0, Some(&token(red))));
-    assert!(
-        to(&again, A)
-            .iter()
-            .all(|m| !matches!(m, ServerMessage::GameEvents { .. }))
-    );
+    assert!(!to(&again, A).iter().any(told));
 }

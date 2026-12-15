@@ -46,7 +46,8 @@ pub use artifacts::{
 pub use effect::{
     Affects, CompiledHeroEffect, CreatureSelector, CreatureStat, FULL_BP, HeroEffect,
     HeroEffectDef, MAX_ALIGNMENT_FACTIONS, MAX_DAILY_AMOUNT, MAX_EFFECTS, MAX_REGAIN,
-    MAX_SKILL_LEVEL, RAISED_LEVELS, RaisedCreature, SpellGrant, SpellScope, TOWN_GROWTH_LEVELS,
+    MAX_SKILL_LEVEL, MAX_UPGRADE_SOURCES, RAISED_LEVELS, RaisedCreature, SpellGrant, SpellScope,
+    TOWN_GROWTH_LEVELS,
 };
 pub use error::CompileError;
 pub use flags::{CreatureFlag, CreatureFlags};

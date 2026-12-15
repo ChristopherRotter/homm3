@@ -35,7 +35,7 @@
 //! learns there ([`teaches`]; E09 T48a), the spell points a town gives ([`refills`], [`vortex`];
 //! E09 T49a1). Increment 7: the Lighthouse's towns ([`has_lighthouse`]; E09 T68c), the Necromancy's
 //! towns part ([`necromancy_points`]; E09 T69a), the creature upgrade ([`town_upgrades`],
-//! [`upgrade_price`]; E09 T70). Increment 8: the puzzle map's arithmetic, the count, the ranks
+//! [`upgrade_price`]; E09 T70; a specialty's target, [`upgrade_targets`], E09 T92d). Increment 8: the puzzle map's arithmetic, the count, the ranks
 //! and their pieces, the view's origin and its shown tiles ([`PuzzleParams::uncovered`],
 //! [`PuzzleParams::ranks`], [`Puzzle::pieces`], [`PuzzleParams::origin`],
 //! [`PuzzleParams::shown`]; E09 T81a). Increment 9: the town's name, drawn at the game's build
@@ -144,7 +144,7 @@ pub use setup::{
 pub use siege::{defender_bonus, fort_level, siege, siege_obstacles};
 pub use store::{MAX_TOWNS, TownFacts, Towns};
 pub use tavern::check_hire;
-pub use upgrade::{TownUpgrades, town_upgrades, upgrade_price};
+pub use upgrade::{TownUpgrades, town_upgrades, upgrade_price, upgrade_targets};
 pub use view::{Counts, has_tavern};
 pub use visit::{BuildingVisit, VisitGain, building_visit};
 pub use week::{

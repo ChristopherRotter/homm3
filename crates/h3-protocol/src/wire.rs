@@ -2283,6 +2283,22 @@ pub enum ServerMessage {
         /// The events, in order.
         events: Vec<game::GameEvent>,
     },
+    /// What the game's start told the viewer (E09 T92a, v143; MCL-Q311 (a)): the first group's
+    /// day-1 turn start, which runs inside the game's build (`h3_game::GameState::start_events`:
+    /// the treasury's changes, `TimedEventFired` and `TownEventFired` with their texts, each town
+    /// event's `TownBuilt` with its views and visits, the creatures' views), as the viewer may see
+    /// it and as a later turn start's `GameEvents` tells it, but its `TurnStarted` (the snapshot
+    /// shows the turn under way). Once, when the game starts, right after the viewer's first
+    /// `GameSnapshot` (and its `GameClock`), before the turns, to a viewer that may see any of it;
+    /// a restore and a re-taken seat never. **Told, not folded:** the snapshot before it already
+    /// shows what the events made, so a viewer shows them (the first day's boxes) and leaves its
+    /// observation as it is.
+    GameStartEvents {
+        /// The viewer's message number.
+        n: u32,
+        /// The events, in order.
+        events: Vec<game::GameEvent>,
+    },
     /// What the viewer sees now that it did not see when it was last told its explored tiles (E16
     /// M5 T5c, v43; SRV-Q26 (a)): after a command's `GameEvents` (and a battle's last `Snapshot`)
     /// to each viewer whose explored tiles grew with it, before a battle's opening `Snapshot` and

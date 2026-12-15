@@ -1322,6 +1322,7 @@ fn the_fold_leaves_the_view_for_messages_and_what_no_event_carries() {
                     of: 1,
                     shown: GuildPlayer {
                         hero: Some(GuildHero {
+                            hero: Some(2),
                             hero_type: 4,
                             skills: Some([1, 2, 3, 4]),
                         }),

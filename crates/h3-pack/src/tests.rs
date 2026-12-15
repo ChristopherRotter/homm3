@@ -649,6 +649,58 @@ fn the_legion_growth_parses_and_is_harvested() {
     assert_eq!(statue.parts.len(), 5);
 }
 
+/// E09 T92d (pack format v56): a hero's upgrade specialty parses with its creatures and target,
+/// resolves them, and is a specialty's only, with 1 to 8 creatures to upgrade from (HER-ADV-010,
+/// TWN-UPG-001).
+#[test]
+fn the_upgrade_specialty_parses() {
+    let specialty = "specialty = [{ kind = \"creature_upgrade\", from = [\"spearman\", \"brute\"], to = \"drake\" }]";
+    let patched = SYNTHETIC_CORE.replacen(
+        "specialty = [{ kind = \"skill_specialty\", skill = \"marksmanship\", bp_per_level = 500 }]",
+        specialty,
+        1,
+    );
+    assert_ne!(patched, SYNTHETIC_CORE);
+    let pack = parse_pack(&patched).unwrap();
+    let ansel = pack
+        .heroes
+        .iter()
+        .find(|h| h.key.as_str() == "synthetic:ansel");
+    let key = |k: &str| ContentKey::new("synthetic", k).unwrap();
+    assert_eq!(
+        ansel.unwrap().specialty,
+        [HeroEffect::CreatureUpgrade {
+            from: vec![key("spearman"), key("brute")],
+            to: key("drake"),
+        }]
+    );
+    let r = compile(&[patched.as_str()], "synthetic:faithful").unwrap();
+    let [spearman, brute, drake] = ["spearman", "brute", "drake"]
+        .map(|k| r.creature_by_key(&format!("synthetic:{k}")).unwrap());
+    let ansel = r.hero_type(r.hero_type_by_key("synthetic:ansel").unwrap());
+    assert_eq!(
+        ansel.unwrap().specialty,
+        [HeroEffect::CreatureUpgrade {
+            from: vec![spearman, brute],
+            to: drake,
+        }]
+    );
+    assert!(matches!(
+        parse_pack(&patched.replacen("to = \"drake\"", "to = \"drake\", level = 1", 1)),
+        Err(PackError::Syntax(_))
+    ));
+    let empty = patched.replacen("from = [\"spearman\", \"brute\"]", "from = []", 1);
+    let error = compile(&[empty.as_str()], "synthetic:faithful").unwrap_err();
+    let message = "creature_upgrade needs 1..=8 creatures to upgrade from";
+    assert!(error.to_string().contains(message), "{error}");
+    let skill = "[pack]\nid = \"x\"\nversion = \"1\"\ndepends = [\"synthetic\"]\n\
+         [[secondary_skill]]\nid = \"s\"\nbasic = [{ kind = \"creature_upgrade\", \
+         from = [\"synthetic:brute\"], to = \"synthetic:drake\" }]\n";
+    let error = compile(&[skill, SYNTHETIC_CORE], "synthetic:faithful").unwrap_err();
+    let message = "specialty effects are allowed in a hero's specialty only";
+    assert!(error.to_string().contains(message), "{error}");
+}
+
 /// E08 T81b (pack format v50): the day's income and spell points from the gap-fill in every
 /// expansion (ADR-0013 points 3 and 16; GAM-RES-004, -005, HER-MAN-002).
 #[test]

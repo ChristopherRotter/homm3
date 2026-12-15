@@ -73,7 +73,7 @@ pub use day::{daily_income, day_mana, owner_town_growth, town_growth};
 pub use derive::{
     BattleBonuses, MANA_PER_KNOWLEDGE, MAX_JOIN_BONUS, Necromancy, TownBonus, VisitBonus,
     attack_defense, derive_battle_hero, gained_experience, join_bonus, max_mana, necromancy, power,
-    primary_skills,
+    primary_skills, upgrade_specialty,
 };
 pub use details::{
     ArtifactInstance, HeroDetails, OfferLevels, PrimarySkill, catapult, validate,

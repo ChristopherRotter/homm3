@@ -405,18 +405,35 @@ pub(crate) fn smith_core() -> Ruleset {
 /// `t:c21` 3 ore and 5 000 gold (the original's Angels and Archangels in ore for gems); level 4
 /// `t:c40` 100 gold, its upgrade `t:c41` 1 wood and 50 gold.
 pub(crate) fn upgrade_core() -> Ruleset {
+    core_edited(&[], upgrade_costs)
+}
+
+/// [`upgrade_core`]'s costs.
+fn upgrade_costs(pack: &mut ContentPack) {
+    let costs: [(usize, &[(&str, u32)]); 6] = [
+        (10, &[("t:gold", 60)]),
+        (11, &[("t:gold", 75)]),
+        (20, &[("t:ore", 1), ("t:gold", 3000)]),
+        (21, &[("t:ore", 3), ("t:gold", 5000)]),
+        (40, &[("t:gold", 100)]),
+        (41, &[("t:wood", 1), ("t:gold", 50)]),
+    ];
+    for (at, cost) in costs {
+        pack.creatures[at].info.cost = cost.iter().map(|&(k, n)| (key(k), n)).collect();
+    }
+}
+
+/// [`upgrade_core`] with [`guild_core`]'s hero type [`SAGE`] an upgrade specialist (E09 T92d,
+/// HER-ADV-010): `t:c10` and its direct upgrade `t:c11` into `to` (a creature's key).
+pub(crate) fn specialist_core(to: &str) -> Ruleset {
     core_edited(&[], |pack| {
-        let costs: [(usize, &[(&str, u32)]); 6] = [
-            (10, &[("t:gold", 60)]),
-            (11, &[("t:gold", 75)]),
-            (20, &[("t:ore", 1), ("t:gold", 3000)]),
-            (21, &[("t:ore", 3), ("t:gold", 5000)]),
-            (40, &[("t:gold", 100)]),
-            (41, &[("t:wood", 1), ("t:gold", 50)]),
-        ];
-        for (at, cost) in costs {
-            pack.creatures[at].info.cost = cost.iter().map(|&(k, n)| (key(k), n)).collect();
-        }
+        upgrade_costs(pack);
+        pack.creatures[10].info.upgrades = vec![key("t:c11")];
+        guild_heroes(pack);
+        pack.heroes[0].specialty = vec![HeroEffect::CreatureUpgrade {
+            from: vec![key("t:c10")],
+            to: key(to),
+        }];
     })
 }
 

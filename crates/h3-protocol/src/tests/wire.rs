@@ -1147,6 +1147,23 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             n: 17,
             quests: vec![],
         },
+        // E09 T92a (v143): the game's start's events, told, not folded.
+        ServerMessage::GameStartEvents {
+            n: 2,
+            events: vec![
+                game::GameEvent::ResourceGained {
+                    player: 0,
+                    resource: 6,
+                    amount: 1000,
+                },
+                game::GameEvent::TownEventFired {
+                    player: 0,
+                    town: 1,
+                    event: 0,
+                    text: Some("A gift".into()),
+                },
+            ],
+        },
         // E16 M5 T16 (v58): a player's clock.
         ServerMessage::GameClock {
             n: 7,
@@ -1220,7 +1237,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 targets: vec![Target::Stack { stack: 2 }, Target::Hex { hex: 40 }],
             },
         },
-        // E09 T39b2 (v74): the Thieves' Guild, and none.
+        // E09 T39b2 (v74): the Thieves' Guild, and none; E09 T92b (v143): its best hero by id.
         ServerMessage::GameAnswer {
             n: 7,
             seq: 18,
@@ -1234,6 +1251,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                     of: vec![0, 2],
                     players: vec![game::GuildPlayer {
                         hero: Some(game::GuildHero {
+                            hero: Some(5),
                             hero_type: 9,
                             skills: Some([3, 2, 1, 0]),
                         }),

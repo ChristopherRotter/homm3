@@ -1,5 +1,7 @@
 use alloc::vec::Vec;
 
+use h3_heroes::HeroDetails;
+
 use super::*;
 use crate::fixture::*;
 use crate::ruleset::Dwelling;
@@ -47,6 +49,34 @@ fn a_level_without_an_upgrade_and_a_faction_without_upgraded_dwellings_upgrade_n
     assert!(town_upgrades(&town_of(MARSH, &[0, 1, 2]), &part).is_empty());
     assert!(town_upgrades(&town_of(WILD, &[UPG_DWELLING_1]), &part).is_empty());
     assert!(town_upgrades(&town(&[UPG_DWELLING_1]), &empty_part()).is_empty());
+}
+
+#[test]
+fn a_specialists_stack_names_its_specialtys_target_first_then_the_towns() {
+    // covers: TWN-UPG-001, HER-ADV-010
+    let (core, part) = (specialist_core("t:c40"), part());
+    let hero = sage(&core, false, 0, &[]);
+    let upgraded = town_upgrades(&town(&[UPG_DWELLING_1]), &part);
+    let targets = |upgrades: &TownUpgrades<'_>, hero: Option<&HeroDetails>, raw: u16| {
+        upgrade_targets(upgrades, hero, &core, creature(raw))
+    };
+    let (c11, c40) = (Some(creature(11)), Some(creature(40)));
+    // The level's base creature: the specialty's, then the town's.
+    assert_eq!(targets(&upgraded, Some(&hero), 10), [c40, c11]);
+    // Its direct upgrade (the town's target): the specialty's alone, whatever the town upgrades.
+    assert_eq!(targets(&upgraded, Some(&hero), 11), [c40, None]);
+    assert_eq!(targets(&TownUpgrades::NONE, Some(&hero), 10), [c40, None]);
+    // No hero (the town's own garrison): the town's alone; another creature or the target itself:
+    // none.
+    assert_eq!(targets(&upgraded, None, 10), [None, c11]);
+    for raw in [20, 40] {
+        assert_eq!(targets(&upgraded, Some(&hero), raw), [None, None], "{raw}");
+    }
+    // A specialty into the town's own target names it once.
+    let core = specialist_core("t:c11");
+    let hero = sage(&core, false, 0, &[]);
+    let once = upgrade_targets(&upgraded, Some(&hero), &core, creature(10));
+    assert_eq!(once, [c11, None]);
 }
 
 #[test]

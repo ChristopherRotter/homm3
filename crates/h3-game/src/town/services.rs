@@ -15,7 +15,7 @@ use super::market::hero_of;
 use super::smith::receives;
 use super::transform::changing;
 use super::university::sells;
-use super::upgrade::upgrading;
+use super::upgrade::{specialty_upgrading, upgrading};
 use crate::{GameRuleset, GameState};
 
 /// What [`crate::legal_commands`] lists of the services at `player`'s own `town`, its record
@@ -31,7 +31,9 @@ use crate::{GameRuleset, GameState};
 /// transformations `town::transform::transform` accepts at a standing Transformer, each stack
 /// that changes ([`changing`]) of `player`'s visitor's army, then of the upper bar's; since E09
 /// T70 the upgrades `town::upgrade::upgrade` accepts, each stack the town upgrades at a price the
-/// treasury holds ([`upgrading`]) of `player`'s visitor's army, then of the upper bar's. `visitor` and
+/// treasury holds ([`upgrading`]) of `player`'s visitor's army, then of the upper bar's, and since
+/// E09 T92d each stack of a hero's army its specialty upgrades into another target at a price
+/// held ([`specialty_upgrading`]), in the same order. `visitor` and
 /// `garrison` are the heroes the listing found (the hero on the town's entrance, any player's, and
 /// its garrison hero). The cheapest test first: a hero there, the town's spot, a record with a
 /// Transformer or an upgraded dwelling ever built ([`h3_towns::serves_garrison`]: its garrison
@@ -72,6 +74,11 @@ struct Offered<'a> {
     /// What the town upgrades: a line's target ([`TownUpgrades::line_target`], E09 T91d2: the
     /// line's highest ever-built step) is an upgrade's (where `upgrades` names one).
     targets: TownUpgrades<'a>,
+    /// A bit per army and slot, as `transforms`: the army's hero's specialty upgrades the stack
+    /// into `specialty_targets`' (E09 T92d, HER-ADV-010).
+    specialties: u16,
+    /// The specialty's target of the visitor's hero, then of the garrison hero.
+    specialty_targets: [Option<CreatureTypeId>; 2],
 }
 
 impl Offered<'_> {
@@ -82,6 +89,7 @@ impl Offered<'_> {
             && self.students == [None; 2]
             && self.transforms == 0
             && self.upgrades == 0
+            && self.specialties == 0
     }
 }
 
@@ -155,14 +163,27 @@ fn offered<'a>(
         u16::from(visiting) | u16::from(upper) << 8
     });
     // E09 T70: the upgrades (TWN-UPG-001), at the price `player`'s treasury holds.
+    let read = || (offers.upgrades, core, state.treasury(player).unwrap_or(&[]));
     let upgrades = if offers.upgrades.is_empty() {
         0
     } else {
-        let treasury = state.treasury(player).unwrap_or(&[]);
-        let read = (offers.upgrades, core, treasury);
+        let read = read();
         let [visiting, upper] = armies().map(|army| army.map_or(0, |a| upgrading(a, read)));
         u64::from(visiting) | u64::from(upper) << 32
     };
+    // E09 T92d: a hero's specialty's (HER-ADV-010), whatever the town upgrades: `player`'s
+    // visitor's army, then the garrison hero's (never at an ally's visit); most heroes have none,
+    // and their armies are not walked.
+    let specialty = |on: Option<&HeroOnMap>| {
+        let on = on?;
+        let effect = state
+            .hero(on.id)
+            .and_then(|details| h3_heroes::upgrade_specialty(details, core))?;
+        Some(specialty_upgrading(&on.army, effect, read()))
+    };
+    let visiting = specialty(visitor.filter(|on| on.owner == player)).unwrap_or_default();
+    let upper = specialty(garrison).unwrap_or_default();
+    let specialties = u16::from(visiting.0) | u16::from(upper.0) << 8;
     let offered = Offered {
         machines,
         boat,
@@ -170,6 +191,8 @@ fn offered<'a>(
         transforms,
         upgrades,
         targets: offers.upgrades,
+        specialties,
+        specialty_targets: [visiting.1, upper.1],
     };
     (!offered.is_empty()).then_some(offered)
 }
@@ -177,7 +200,8 @@ fn offered<'a>(
 /// The services [`listed`] lists at a town, as town commands: each war machine's purchase in the
 /// record's order, then the boat (E09 T59a), then the University's openings, the visitor's first
 /// (E09 T59b1), then the transformations, the visitor's army's in slot order, then the upper
-/// bar's (E09 T59b2), then the upgrades in the same order (E09 T70). One small iterator, so that
+/// bar's (E09 T59b2), then the upgrades in the same order (E09 T70), then the heroes' specialties'
+/// upgrades in the same order (E09 T92d). One small iterator, so that
 /// the listing's chain of a town carries little (`bench-check`'s `legal-towns-36`); none for a
 /// town that offers nothing, which ends at once.
 #[derive(Debug, Clone, Copy)]
@@ -256,6 +280,21 @@ fn take_command(offered: &mut Offered<'_>, town: TownId) -> Option<TownCommand> 
             army,
             slot,
             target,
+        });
+    }
+    // Each slot a hero's specialty upgrades once, in the same order, with its hero's target (E09
+    // T92d).
+    if offered.specialties != 0 {
+        let bit = offered.specialties.trailing_zeros();
+        offered.specialties &= offered.specialties - 1;
+        let (army, slot) = army_slot(bit);
+        let hero = usize::from(army == TownArmy::Garrison);
+        let target = offered.specialty_targets.get(hero).copied().flatten();
+        return Some(TownCommand::Upgrade {
+            town,
+            army,
+            slot,
+            target: target.unwrap_or(CreatureTypeId::from_raw(0)),
         });
     }
     None
