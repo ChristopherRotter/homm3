@@ -1566,6 +1566,11 @@ Re-baselined at 1 464 350 and 4 495 958 127 with the reason in their description
 `h3 adventure run --script` with each header's map, profile, difficulty, seed, checkpoint period
 and `endless`): only `adventure_state_hash_version`, the final hashes and, in 150, the checkpoints
 moved; all verify (the three shipped maps' with the original data). `h3-server`'s `tests/record.rs`
-pins of `army-dialog-s1` re-pinned. The bots' two tables unchanged.
+pins of `army-dialog-s1` re-pinned. The bots' two tables unchanged. After `master`'s #1688 (merged
+in) the Clients workflow failed on the map-client lane's new pin of its town game's final hash
+(`h3-map-client`'s `script/tests.rs`): re-pinned at `0x4cca_9feb_9f31_1c8d`, and Judgement Day's
+game (run only with the installation, so CI never sees it) at `0xc41d_50f5_3810_521c`, both from
+the scripts' replays, counts unchanged (`cross-lane` map-client, its inbox told; the trap in
+`TRAPS.md`). `cargo test --manifest-path clients/Cargo.toml -p h3-map-client --lib` passes (162).
 
 *For the map-client lane:* GENRLTXT 66 at Visions' and Disguise's casts (its inbox).
