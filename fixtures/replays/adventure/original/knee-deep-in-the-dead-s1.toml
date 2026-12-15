@@ -14,7 +14,7 @@ commands = [
     "0 end-turn",
     "1 end-turn",
 ]
-checkpoints = ["0x9c232c76582762e4"]
+checkpoints = ["0xb3cc79191431fb69"]
 
 [replay]
 format = 40
@@ -50,11 +50,11 @@ checkpoint_every = 10
 [map]
 path = "original-data/install/Maps/Knee Deep in the Dead.h3m"
 hash = "0xd2be778b50e478cd"
-import_version = 39
+import_version = 40
 
 [result]
 day = 7
-final_hash = "0x917ed39a22f9c27f"
+final_hash = "0xc3db308b15178371"
 
 [[players]]
 colour = 0

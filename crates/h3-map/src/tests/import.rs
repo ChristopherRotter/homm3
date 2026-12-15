@@ -291,7 +291,7 @@ fn pile_body(amount: u32, message: Option<Message>) -> Body {
 }
 
 // covers: ADV-OBJ-002, ADV-MIN-001, ADV-TEL-001, ADV-GAR-001, ADV-BON-001, ADV-VIS-007
-// covers: ADV-VIS-008, ADV-MKT-001, ADV-ALT-001, ADV-HFT-001, ADV-WMF-001
+// covers: ADV-VIS-008, ADV-MKT-001, ADV-ALT-001, ADV-HFT-001, ADV-WMF-001, ADV-INF-012
 #[test]
 fn the_typed_classes_import_as_their_object_types() {
     let colours = [
@@ -497,6 +497,10 @@ fn the_typed_classes_import_as_their_object_types() {
     cases.push((91, 0, "base:sign".into()));
     // E12 T8c: the Sanctuary.
     cases.push((80, 0, "base:sanctuary".into()));
+    // E12 T27: the Cover of Darkness, the Eye of the Magi and the Hut of the Magi.
+    cases.push((15, 0, "base:cover_of_darkness".into()));
+    cases.push((27, 0, "base:eye_of_the_magi".into()));
+    cases.push((37, 0, "base:hut_of_the_magi".into()));
     let part = SOD.adventure();
     for (class, subclass, key) in &cases {
         let body = match class {
@@ -546,10 +550,9 @@ fn the_typed_classes_import_as_their_object_types() {
     // garrisons and bonus visitables, since E08 T123b increment 13's creature banks, since E09
     // T39a the map's Tavern and the Den of Thieves, since E08 T132b increment 14's six trade
     // types, since E08 T141a the Prison and the Market of Time, since E09 T77b the Obelisk, since
-    // E12 T7 the Sign and since E12 T8c the Sanctuary are among the cases). The Seer's Hut and the
-    // Quest Guard (E12 T14a's base types) have no class until E12 T19 types 83 and 215; the Eye of
-    // the Magi, the Hut of the Magi and the Cover of Darkness (E12 T24a's base types) none until
-    // E12 T27 types 27, 37 and 15.
+    // E12 T7 the Sign, since E12 T8c the Sanctuary and since E12 T27 the Cover of Darkness, the Eye
+    // and the Hut of the Magi are among the cases). The Seer's Hut and the Quest Guard (E12 T14a's
+    // base types, typed by E12 T19 with their quests) are `quests.rs`'.
     let typed = part
         .object_types()
         .iter()
@@ -561,14 +564,11 @@ fn the_typed_classes_import_as_their_object_types() {
                     | h3_adventure::ObjectKind::RefugeeCamp { .. }
                     | h3_adventure::ObjectKind::SeerHut
                     | h3_adventure::ObjectKind::QuestGuard
-                    | h3_adventure::ObjectKind::EyeOfTheMagi
-                    | h3_adventure::ObjectKind::HutOfTheMagi { .. }
-                    | h3_adventure::ObjectKind::CoverOfDarkness { .. }
             )
         })
         .count();
     assert_eq!(cases.len(), typed);
-    assert_eq!(part.object_types().len() - typed, 82 + 2 + 2 + 3);
+    assert_eq!(part.object_types().len() - typed, 82 + 2 + 2);
     let town = import(&typed_map(98, 0, Body::None), &SOD).unwrap();
     assert_eq!(
         (town.map.objects[0].owner, &town.map.objects[0].holds),
@@ -627,7 +627,8 @@ fn the_typed_classes_import_as_their_object_types() {
         post.map.objects[0].object_type,
         part.object_type_by_key("base:trading_post")
     );
-    for class in [2, 7, 35, 99, 106, 213, 221] {
+    // E12 T27: so is an information object's (ADV-INF-012; none shipped).
+    for class in [2, 7, 35, 99, 106, 213, 221, 15, 27, 37] {
         assert_eq!(
             import(&typed_map(class, 1, Body::None), &SOD).unwrap_err(),
             ImportError::Subclass(0),
@@ -2243,7 +2244,8 @@ fn increment_7_bodies_import_with_their_guards_and_records() {
 #[test]
 fn the_class_rule_sorts_every_class() {
     // E12 T9 (E12's increment 1 design note §7): each object is typed, out of the static layer,
-    // refused as before, scenery, a listed blocker or refused for its class.
+    // refused as before, scenery or refused for its class (since E12 T27 no listed blocker:
+    // `ADV-STUB-24` closed).
     let part = SOD.adventure();
     let blocker = |class: u32| {
         let setup = import(&typed_map(class, 0, Body::None), &SOD).unwrap();
@@ -2273,11 +2275,11 @@ fn the_class_rule_sorts_every_class() {
     for class in (114..=161).chain(165..=211).filter(|&c| c != 124) {
         assert_eq!(blocker(class), untyped, "class {class}");
     }
-    // 5. Listed: E12's untyped classes until their increments (`ADV-STUB-24`; three since E12
-    // T19 typed the Seer's Hut and the Quest Guard).
-    for class in import::LISTED_BLOCKERS {
-        assert!(codes::object_type(class, 0).is_none() && !part.scenery(class));
-        assert_eq!(blocker(class), untyped, "class {class}");
+    // 5. E12's listed classes, blockers until E12 T19 and T27 typed them, none scenery: the last
+    // three typed (the Seer's Hut and the Quest Guard hold a quest, `quests.rs`).
+    for class in [15, 27, 37] {
+        assert!(codes::object_type(class, 0).is_some() && !part.scenery(class));
+        assert_ne!(blocker(class).0, None, "class {class}");
     }
     // 6. Refused: a class unknown to every table, or past them.
     for class in [0, 1, 3, 40, 232, 255, 1_000, u32::MAX] {

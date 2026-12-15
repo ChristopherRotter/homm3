@@ -102,9 +102,12 @@
 //! its anchor alone, by version, the maps by how many they hold, underground, and no placed hero
 //! on one, against the survey's census (§3.3: 127 on 71 maps, 18 underground).
 //! Since E12 T9 every object by the class rule's outcome (ADV-OBJ-012; E12's increment 1 design
-//! note §10): typed, scenery, E12's listed classes, the heroes, the boats, the Grail, and nothing
-//! else, each outcome's classes and objects against the survey's census (§3.3, the classes E09 T77b
-//! and E12 T7, T8c typed since moved to the typed).
+//! note §10): typed, scenery, the heroes, the boats, the Grail, and nothing else, each outcome's
+//! classes and objects against the survey's census (§3.3, the classes E09 T77b and E12 T7, T8c,
+//! T19 typed since moved to the typed; E12's listed classes, an outcome until E12 T27, gone). Since
+//! E12 T27 (E12's increment 3 design note §36; ADV-INF-012) the Covers of Darkness (15), the Eyes
+//! (27) and the Huts of the Magi (37), typed, and the maps holding each, against the survey's
+//! census (`E12-objects.md` §2.3: 105 on 50 maps, 173 on 46, 106 on 44).
 //! Since E09 T84 (the town epic's increment 8, design §143, §156) travel and the Grail at the
 //! start, against the survey's census (`E09-travel-grail.md` §1: 1 051 Obelisks on 127 maps, 21
 //! Grail objects, 7 Grail victories, 80 fixed Infernos, 732 Holes): the Obelisks by edition,
@@ -413,12 +416,13 @@ struct E12Sanctuaries {
 }
 
 /// The census of every object by the class rule's outcome (E12 T9, [`classes`]; ADV-OBJ-012): the
-/// classes and the objects of each outcome in [`OUTCOMES`]' order, and each listed class's objects.
+/// classes and the objects of each outcome in [`OUTCOMES`]' order; since E12 T27 each information
+/// class's typed objects and the maps holding one ([`SURVEY_MAGI`]).
 #[derive(Default)]
 struct E12Classes {
     classes: [BTreeSet<u32>; OUTCOMES.len()],
     objects: [usize; OUTCOMES.len()],
-    listed: BTreeMap<u32, usize>,
+    magi: BTreeMap<u32, (usize, usize)>,
 }
 
 /// The census of the quests the import gives (E12 T19, [`quests`]; ADV-QST-010, -012): the Seer's
@@ -443,27 +447,26 @@ struct E12Quests {
 }
 
 /// The class rule's outcomes as the census counts them (E12 T9): an object out of the static
-/// layer by its class, one in it by its import.
-const OUTCOMES: [&str; 7] = [
+/// layer by its class, one in it by its import (E12's listed classes, an outcome until E12 T27,
+/// typed since).
+const OUTCOMES: [&str; 6] = [
     "typed",
     "scenery",
-    "listed",
     "heroes",
     "boats",
     "the Grail",
     "any other",
 ];
-/// E12's listed classes (`h3_map::import::LISTED_BLOCKERS`, `ADV-STUB-24`) with the survey's
-/// objects of each (`E12-objects.md` §0; the Seer's Hut, 265, and the Quest Guard, 114, typed
-/// since E12 T19).
-const SURVEY_LISTED: [(u32, usize); 3] = [(15, 105), (27, 173), (37, 106)];
+/// E12's last listed classes, typed since E12 T27 (ADV-INF-012; `ADV-STUB-24` closed), with the
+/// survey's objects of each and the maps holding one (`E12-objects.md` §0, §2.3; the Seer's Hut,
+/// 265, and the Quest Guard, 114, typed since E12 T19).
+const SURVEY_MAGI: [(u32, usize, usize); 3] = [(15, 105, 50), (27, 173, 46), (37, 106, 44)];
 /// The survey's classes and objects by outcome (§3.3: typed 119 and 97 622 with the Obelisk, the
-/// Sign, the Sanctuary and since E12 T19 the Seer's Hut and the Quest Guard since typed: 1 051,
-/// 328, 127, 265 and 114 more; the Grail out of the layer since E09 T77b).
-const SURVEY_CLASSES: ([usize; 7], [usize; 7]) = (
-    [124, 37, 3, 2, 1, 1, 0],
-    [99_507, 278_559, 384, 284, 118, 21, 0],
-);
+/// Sign, the Sanctuary, since E12 T19 the Seer's Hut and the Quest Guard and since E12 T27 the
+/// Cover of Darkness, the Eye and the Hut of the Magi since typed: 1 051, 328, 127, 265, 114, 105,
+/// 173 and 106 more; the Grail out of the layer since E09 T77b).
+const SURVEY_CLASSES: ([usize; 6], [usize; 6]) =
+    ([127, 37, 2, 1, 1, 0], [99_891, 278_559, 284, 118, 21, 0]);
 /// The survey's quests (`E12-objects.md` §0, §1.3; E12 T19): the Seer's Huts by version (RoE,
 /// AB, SoD) and their maps, the huts without a quest (RoE's three), the Quest Guards by version
 /// and their maps; the missions by code (1 level, 2 primary skills, 3 a hero, 4 a monster, 5
@@ -3282,8 +3285,8 @@ fn sanctuary_differences(census: &E12Sanctuaries) -> usize {
 
 /// Counts the map's objects by the class rule's outcome (E12 T9, ADV-OBJ-012): out of the static
 /// layer by class (the heroes, the boats, the Grail; the hero placeholder is any other), in it by
-/// the import's object, paired in order: typed when it has a type, else scenery, listed or any
-/// other by its class.
+/// the import's object, paired in order: typed when it has a type, else scenery or any other by
+/// its class; since E12 T27 the information classes' typed objects and whether the map holds one.
 fn classes(
     raw: &RawMap,
     setup: &MapSetup,
@@ -3292,6 +3295,7 @@ fn classes(
 ) -> Result<(), String> {
     let part = rules.adventure();
     let mut layer = setup.objects.iter();
+    let mut held = BTreeSet::new();
     for object in &raw.objects {
         let class = usize::try_from(object.template)
             .ok()
@@ -3299,21 +3303,22 @@ fn classes(
             .ok_or("an object without its template")?
             .class;
         let outcome = match class {
-            34 | 70 => 3,
-            BOAT => 4,
-            GRAIL => 5,
-            214 => 6,
+            34 | 70 => 2,
+            BOAT => 3,
+            GRAIL => 4,
+            214 => 5,
             _ => {
                 let placed = layer.next().ok_or("fewer static objects than placed")?;
                 if placed.object_type.is_some() {
+                    if SURVEY_MAGI.iter().any(|&(magi, ..)| magi == class) {
+                        census.magi.entry(class).or_default().0 += 1;
+                        held.insert(class);
+                    }
                     0
                 } else if part.scenery(class) {
                     1
-                } else if SURVEY_LISTED.iter().any(|&(listed, _)| listed == class) {
-                    *census.listed.entry(class).or_default() += 1;
-                    2
                 } else {
-                    6
+                    5
                 }
             }
         };
@@ -3323,6 +3328,9 @@ fn classes(
     if layer.next().is_some() {
         return Err("more static objects than placed".into());
     }
+    for class in held {
+        census.magi.entry(class).or_default().1 += 1;
+    }
     Ok(())
 }
 
@@ -3330,7 +3338,9 @@ fn classes(
 /// census; returns how many differ.
 fn class_differences(census: &E12Classes) -> usize {
     let found = (census.classes.clone().map(|c| c.len()), census.objects);
-    let listed: Vec<(u32, usize)> = census.listed.iter().map(|(&c, &n)| (c, n)).collect();
+    let magi: Vec<(u32, usize, usize)> = (census.magi.iter())
+        .map(|(&c, &(n, maps))| (c, n, maps))
+        .collect();
     let mut differences = 0;
     if found != SURVEY_CLASSES {
         println!(
@@ -3339,10 +3349,10 @@ fn class_differences(census: &E12Classes) -> usize {
         );
         differences += 1;
     }
-    if listed != SURVEY_LISTED {
+    if magi != SURVEY_MAGI {
         println!(
-            "h3-map: the census's listed classes ({listed:?}) are not the survey's \
-             ({SURVEY_LISTED:?})"
+            "h3-map: the census's Covers, Eyes and Huts of the Magi and their maps ({magi:?}) are \
+             not the survey's ({SURVEY_MAGI:?})"
         );
         differences += 1;
     }
@@ -3350,7 +3360,7 @@ fn class_differences(census: &E12Classes) -> usize {
     for ((what, classes), objects) in OUTCOMES.iter().zip(&census.classes).zip(census.objects) {
         println!("    {what}: {objects} objects of {} classes", classes.len());
     }
-    println!("    listed by class: {listed:?}");
+    println!("    Covers, Eyes and Huts of the Magi (class, objects, maps): {magi:?}");
     differences
 }
 

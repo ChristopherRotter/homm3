@@ -15152,7 +15152,9 @@ fn check_isolation(
         })
     };
     // The tiles explored in `was` and not in `is`: none but by a Cover's hide (E09 T69b,
-    // TWN-COV-001), whose `TilesHidden` tells the player's team how many.
+    // TWN-COV-001), whose `TilesHidden` tells the player's team how many; since E12 T27 (the
+    // Cover of Darkness typed, ADV-INF-003) also the object's visit inside a move, or held after
+    // a battle, which hides tiles from every team but the visitor's.
     let lost = |was: &h3_adventure::BitGrid, is: &h3_adventure::BitGrid| {
         (0..was.levels())
             .flat_map(|z| {
@@ -15183,7 +15185,10 @@ fn check_isolation(
             );
             match (was, is) {
                 (Some(was), Some(is))
-                    if new_day || captors.contains(&player) || revealed(player) =>
+                    if new_day
+                        || captors.contains(&player)
+                        || revealed(player)
+                        || hidden(player) > 0 =>
                 {
                     prop_assert_eq!(lost(was, is), hidden(player));
                 }
