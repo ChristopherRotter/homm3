@@ -8,7 +8,7 @@ use alloc::vec::Vec;
 
 use h3_content::ResourceId;
 use h3_contracts::{PlayerId, TownId};
-use h3_towns::{BuildingSet, MAX_CREATURE_LEVELS, TownEvent};
+use h3_towns::{BuildingSet, TownEvent};
 
 use super::command::build_told;
 use super::view::Told;
@@ -36,9 +36,10 @@ use crate::{GameRuleset, GameState};
 ///    start brought it) is not built again. No
 ///    requirement, forbidden, Capitol, Grail, cost or mark test (T-8: an event's Capitol beside
 ///    its owner's other one stands; E09 decision 44);
-/// 3. its creatures (TWN-EVT-004; E09 T26a1, design note §46): each level's count added to the
-///    town's count of the level's upgraded dwelling when it is ever built (by now: an earlier
-///    step's building counts), else of its dwelling, else lost ([`h3_towns::event_creatures`]);
+/// 3. its creatures (TWN-EVT-004; E09 T26a1, design note §46; by line since E09 T91d2b): each
+///    line's count added to the town's count of the line's highest step whose dwelling is ever
+///    built (by now: an earlier step's building counts), else lost
+///    ([`h3_towns::event_creatures`]);
 ///    since E09 T26b the owner's view told where they change it ([`Told`], TWN-VEW-004).
 ///
 /// The events fire at the turn start of the town's owner only, whatever player they name, so a
@@ -97,8 +98,8 @@ struct Fired {
     /// start built (an earlier event's building is skipped at its turn, [`fire_events`]: the
     /// only fact of the set that a build changes is the ever-built set).
     buildings: BuildingSet,
-    /// Its creatures by level, from level 1.
-    creatures: [u16; MAX_CREATURE_LEVELS],
+    /// Its creatures by line, from line 1 (E09 T91d2b: the part's lines).
+    creatures: Vec<u16>,
 }
 
 /// The events that fire for `player` at its turn start today, the towns in `TownId` order and
@@ -132,7 +133,7 @@ fn firing(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Vec<Fired
                 gains: changes(event, true),
                 losses: changes(event, false),
                 buildings,
-                creatures: event.creatures,
+                creatures: event.creatures.clone(),
             });
         }
     }

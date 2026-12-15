@@ -1,0 +1,282 @@
+//! A visit's level-ups over the town screen (E24 M7 T6d3 the replay's, design-m7 §7.53; since E24
+//! M7 T6d4 part b play's, §7.55): the level-up's dialog M5's (`h3_map_view::levels`,
+//! `level_up_dialog` 0x4F8880 at (205, 65)) laid out between the visit's boxes, right after the
+//! box that gave the experience (`town_visit_buildings` 0x5BDC63: the Academy of Battle Scholars',
+//! `hero_gain_experience` with its levels at once), in its owner's colours, driven as M5's map
+//! loop's box: a press on an offer's picture or frame chooses it, Enter or Escape its OK (once an
+//! offer is chosen), the OK's release closes it.
+//!
+//! - **The engine's** ([`visiting`], [`levels_of`]): the visit's boxes and level-ups from the
+//!   events of its command (an `Open`'s, a hero's entry's walk's), each hero's boxes (the garrison
+//!   hero's, then the visitor's) then its level-ups, one step each: a `LevelUpOpened`'s the
+//!   engine's open decision (two offers), answered at its OK with the offer chosen; a
+//!   `LevelGained`'s a level the engine gave at once (one offer or none), shown, nothing answered.
+//!   An answer's own events give the hero's next levels (the engine draws a level after the one
+//!   before is answered), shown at once over the screen, the dialog's window kept.
+
+use std::collections::{BTreeMap, VecDeque};
+
+use h3_game::GameRuleset;
+use h3_map_view::engine::{self, Leveled};
+use h3_map_view::layout::AdventureLayout;
+use h3_map_view::levels::{self, LevelUp};
+use h3_map_view::status::hero_key;
+use h3_map_view::tables::ViewArt;
+use h3_map_view::town::sequence::{Input, Key, Visit};
+use h3_map_view::town::visit::{self, Visited};
+use h3_protocol::wire::game::{GameEvent, GameObservation, SkillOffer};
+use h3_ui::message::{self, Outcome};
+use h3_ui::text::{Args, Catalogue};
+use h3_ui::ui::{Draw, Item};
+
+use crate::town_screen::Kit;
+
+/// A level-up of the visit (E24 M7 T6d4 part b): its hero (the engine's id), its dialog's facts
+/// (the engine's, [`engine::told_level`]), and whether its OK answers the engine's open decision
+/// (a level with two offers) or tells a level the engine gave at once.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Level {
+    /// The hero.
+    pub hero: u16,
+    /// The dialog's facts.
+    pub leveled: Leveled,
+    /// Whether its OK answers the engine's decision.
+    pub asks: bool,
+}
+
+/// The level-ups `events` tell of hero `hero` in order, laid out with `view` (the view after them)
+/// and `rules` ([`engine::told_level`]); with `answered` the first `LevelGained` left out (an
+/// answer's events: the level the answer gave, its dialog just closed).
+pub(crate) fn levels_of(
+    events: &[GameEvent],
+    hero: u16,
+    (view, rules): (&GameObservation, &GameRuleset),
+    answered: bool,
+) -> Vec<Level> {
+    let mut skip = answered;
+    let mut out = Vec::new();
+    for event in events {
+        let (of, asks) = match *event {
+            GameEvent::LevelUpOpened { hero, .. } => (hero, true),
+            GameEvent::LevelGained { hero, .. } => (hero, false),
+            _ => continue,
+        };
+        if of != hero {
+            continue;
+        }
+        if skip && !asks {
+            skip = false;
+            continue;
+        }
+        if let Some(leveled) = engine::told_level(view, rules, event) {
+            out.push(Level {
+                hero,
+                leveled,
+                asks,
+            });
+        }
+    }
+    out
+}
+
+/// A visit's steps over the town screen (E24 M7 T6d4 part b): the boxes and level-ups `events`
+/// tell of the heroes `heroes` (the garrison hero's id, then the visitor's), and the level-ups
+/// in their order.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Visiting {
+    /// The screen's steps: each hero's boxes, then a [`Visit::LevelUp`] for each of its levels.
+    pub steps: Vec<Visit>,
+    /// The level-ups, one for each [`Visit::LevelUp`] in order.
+    pub levels: VecDeque<Level>,
+    /// The boxes (the report's).
+    pub boxes: Vec<Visited>,
+}
+
+/// The visit `events` tell of `heroes` (the garrison hero's id, then the visitor's), its boxes'
+/// texts from `texts` (`town_visit_buildings`' order, [`visit::boxes`]: each hero's Vortex,
+/// Stables and building visited once), each hero's level-ups after its boxes from `view` (the
+/// view after them, none without one) and `rules`.
+pub(crate) fn visiting(
+    events: &[GameEvent],
+    heroes: [Option<u16>; 2],
+    (view, rules): (Option<&GameObservation>, &GameRuleset),
+    texts: &Catalogue,
+) -> Visiting {
+    let stables = visit::stables(rules);
+    let mut out = Visiting {
+        steps: Vec::new(),
+        levels: VecDeque::new(),
+        boxes: Vec::new(),
+    };
+    for hero in heroes.into_iter().flatten() {
+        let boxes = visit::boxes(events, [Some(hero), None], stables);
+        out.steps.extend(super::boxes(&boxes, texts));
+        out.boxes.extend(boxes);
+        let levels = view.map_or_else(Vec::new, |view| {
+            levels_of(events, hero, (view, rules), false)
+        });
+        out.steps.extend(levels.iter().map(|_| Visit::LevelUp));
+        out.levels.extend(levels);
+    }
+    out
+}
+
+/// A level-up's dialog over the screen: the box open and its offers' count.
+pub(crate) struct Shown {
+    open: message::Open,
+    offers: usize,
+}
+
+/// What an input did to the dialog.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Done {
+    /// Nothing shown changed.
+    Nothing,
+    /// It changed: draw it again.
+    Changed,
+    /// Its OK clicked: it closed.
+    Closed,
+}
+
+impl Shown {
+    /// The dialog of `up` for the hero named `name` of the class `class` (the original's class
+    /// number) with the large portrait `portrait`, in player `colour`'s colours (the hero's
+    /// owner's), its parts decoded by `kit` with the adventure `layout` and the catalogue `texts`
+    /// (play's map's, `paint`'s `lay_levels`).
+    ///
+    /// # Errors
+    /// A part does not decode.
+    pub(crate) fn open(
+        kit: &mut Kit<'_>,
+        (layout, texts): (&AdventureLayout, &Catalogue),
+        up: &LevelUp,
+        (name, class, portrait): (&str, u8, &str),
+        colour: u8,
+    ) -> Result<Self, String> {
+        let dialog = &layout.level_up;
+        let parts = dialog
+            .dialog
+            .items
+            .iter()
+            .chain(&dialog.two)
+            .chain(&dialog.one)
+            .filter_map(|item| match item {
+                Item::Picture(p) => Some(p.picture.clone()),
+                Item::Def(d) => d.def.clone(),
+                Item::Button(b) => Some(b.def.clone()),
+                Item::Label(l) => Some(l.font.clone()),
+                _ => None,
+            })
+            .chain([portrait.to_owned()]);
+        for part in parts {
+            kit.load(&part)?;
+        }
+        let class = texts
+            .known(&format!("hero-class.{class}"), &Args::new())
+            .unwrap_or_default();
+        let shown = up.texts(texts, name, &class);
+        Ok(Self {
+            open: message::Open::new(levels::dialog(dialog, up, shown, portrait, colour)),
+            offers: up.offers.len(),
+        })
+    }
+
+    /// `level`'s dialog over the town screen in play (E24 M7 T6d4 part b), its hero's owner
+    /// `colour`: [`Self::open`] with the hero's name (play's own by its type in `view`, else the
+    /// map's, else the type's), its class (the rules') and its large portrait (its own as the
+    /// view's looks give it, else its type's) from the view's `tables`.
+    ///
+    /// # Errors
+    /// Its portrait past the tables'; a part does not decode.
+    pub(crate) fn lay(
+        kit: &mut Kit<'_>,
+        (view, names): (&GameObservation, &BTreeMap<u8, String>),
+        level: &Level,
+        colour: u8,
+    ) -> Result<Self, String> {
+        let (layout, tables, texts): (&AdventureLayout, &ViewArt, &Catalogue) =
+            (kit.layout, kit.tables, kit.texts);
+        let leveled = &level.leveled;
+        let ty = leveled.up.hero;
+        let name = engine::hero_names(view)
+            .get(&ty)
+            .or_else(|| names.get(&ty))
+            .cloned()
+            .unwrap_or_else(|| texts.text(&hero_key(ty), &Args::new()));
+        let portrait = tables
+            .status
+            .portraits
+            .get(usize::from(leveled.portrait.unwrap_or(ty)))
+            .ok_or("a level-up's hero's portrait is past the tables'")?
+            .clone();
+        let laid = (name.as_str(), leveled.class, portrait.as_str());
+        Self::open(kit, (layout, texts), &leveled.up, laid, colour)
+    }
+
+    /// `input` given to the dialog (`level_up_dialog`'s procedure 0x4F9780, M5's map loop's
+    /// `box_input`): a press on an offer's picture or frame its choice, elsewhere the box's own;
+    /// Enter and Escape its OK's keys.
+    pub(crate) fn step(&mut self, input: Input) -> Done {
+        let key = |k: Key| match k {
+            Key::Return => Some("Return"),
+            Key::Escape => Some("Escape"),
+            _ => None,
+        };
+        let outcome = match input {
+            Input::Pointer(point) => self.open.moved(point),
+            // A click: its press, then its release (the OK's click; nothing after an offer's).
+            Input::Click(point) => {
+                let pressed = self.press(point);
+                match self.open.release() {
+                    Outcome::Nothing => pressed,
+                    released => released,
+                }
+            }
+            Input::Press(point) => self.press(point),
+            Input::Release(_) => self.open.release(),
+            Input::KeyDown(k) => {
+                key(k).map_or(Outcome::Nothing, |by| self.open.key(message::Key::Ok, by))
+            }
+            Input::KeyUp(k) => key(k).map_or(Outcome::Nothing, |by| self.open.key_up(by)),
+            Input::RightPress(_) | Input::RightRelease(_) => Outcome::Nothing,
+        };
+        match outcome {
+            Outcome::Nothing => Done::Nothing,
+            Outcome::Changed => Done::Changed,
+            Outcome::Closed(_) => Done::Closed,
+        }
+    }
+
+    /// A left press at `point`: an offer's choice, else the box's press.
+    fn press(&mut self, point: [i32; 2]) -> Outcome {
+        let message = &mut self.open.message;
+        match levels::offer_at(message, point) {
+            Some(n) => {
+                if levels::choose(message, n, self.offers) {
+                    Outcome::Changed
+                } else {
+                    Outcome::Nothing
+                }
+            }
+            None => self.open.press(point),
+        }
+    }
+
+    /// The offer its OK answers the engine's decision with (the left's first, the right's
+    /// second; the left where none is chosen: the OK is disabled until one is).
+    pub(crate) fn offer(&self) -> SkillOffer {
+        match levels::chosen(&self.open.message, self.offers) {
+            Some(1) => SkillOffer::Second,
+            _ => SkillOffer::First,
+        }
+    }
+
+    /// Its draws in the colours of `players` (`PLAYERS.PAL`), the chosen offer's frame in the
+    /// game palette `palette`'s entry 45.
+    pub(crate) fn draws(&self, players: &str, palette: &str) -> Vec<Draw> {
+        let message = &self.open.message;
+        let mut draws = message.dialog.draws(&message.shown, players);
+        draws.extend(levels::frame_draws(message, palette));
+        draws
+    }
+}

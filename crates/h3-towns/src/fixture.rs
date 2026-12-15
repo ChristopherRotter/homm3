@@ -92,6 +92,18 @@ pub(crate) const SHIPYARD: usize = 23;
 /// The level-1 dwelling of step 2 in [`part_three_steps`]'s Keep alone (E09 T91d2), after the
 /// Shipyard: superseding the dwelling and the upgraded one, `dwelling = [1, 2]`.
 pub(crate) const UPG2_DWELLING_1: usize = 24;
+/// Line 8's dwelling in [`part_eight_lines`]'s Keep alone (E09 T91d2b), after the Shipyard:
+/// `dwelling = [8, 0]`.
+pub(crate) const DWELLING_8: usize = 24;
+/// Line 8's upgraded dwelling in [`part_eight_lines`]'s Keep alone, superseding
+/// [`DWELLING_8`]: `dwelling = [8, 1]`.
+pub(crate) const UPG_DWELLING_8: usize = 25;
+/// Line 3's dwelling in [`part_two_lines`]'s Keep alone (E09 T91d2b), after the Shipyard: the
+/// second line of level 2, `dwelling = [3, 0]`.
+pub(crate) const DWELLING_3: usize = 24;
+/// Line 3's upgraded dwelling in [`part_two_lines`]'s Keep alone, superseding [`DWELLING_3`]:
+/// `dwelling = [3, 1]`.
+pub(crate) const UPG_DWELLING_3: usize = 25;
 
 /// The Keep's buildings' map slots by index (the Mystic Pond, the upgraded horde and the shrine
 /// have none): not their indices, so that a slot and a building's index are told apart.
@@ -190,14 +202,19 @@ const CREATURES: u16 = 52;
 /// The core's weekly growth and horde growth of the creature of handle `raw` (E09 T25a): the
 /// Keep's level 1 14 (its horde 8, for the base and the upgrade; 16 for [`part_three_steps`]'s
 /// step 2, handle 12, E09 T91d2), level 2 9, level 3 7, level 4 4 (each upgrade as its base), the
-/// Marsh's 6; every other creature 0.
+/// Marsh's 6; [`part_two_lines`]'s second level-2 line (22, 23) 5, [`part_eight_lines`]' lines 5
+/// to 8 (42 to 49, each upgrade as its base) 3, 2, 2 and 6 (E09 T91d2b); every other creature 0.
 pub(crate) const fn growths(raw: u16) -> (u16, u16) {
     match raw {
         10 | 11 => (14, 8),
         12 => (16, 8),
         20 | 21 => (9, 0),
+        22 | 23 => (5, 0),
         30 => (7, 0),
         40 | 41 => (4, 0),
+        42 | 43 => (3, 0),
+        44..=47 => (2, 0),
+        48 | 49 => (6, 0),
         50 => (6, 0),
         _ => (0, 0),
     }
@@ -862,6 +879,66 @@ pub(crate) fn part_three_steps_with(change: impl FnOnce(&mut TownRecord)) -> Tow
                 roles(|r| r.dwelling = Some(Dwelling { line: 1, step: 2 })),
             )
         });
+        change(keep);
+    })
+}
+
+/// A creature line of level `level` of the creature of handle `base` and its upgrade, handle
+/// `base + 1` (E09 T91d2b).
+fn line_of(level: u8, base: u16) -> CreatureLine {
+    CreatureLine {
+        level,
+        steps: vec![creature(base), creature(base + 1)],
+    }
+}
+
+/// The Keep's dwelling of `line` and `step` (no slot, no requirement), superseding `supersedes`
+/// (E09 T91d2b).
+fn line_dwelling(key: &str, supersedes: &[usize], (line, step): (u8, u8)) -> Building {
+    building(
+        key,
+        supersedes,
+        roles(|r| r.dwelling = Some(Dwelling { line, step })),
+    )
+}
+
+/// The part with the Keep's eight lines (E09 T91d2b, design §169): lines 5 to 8 of levels 5 to 8
+/// after its four, each a base and its upgrade (handles 42 to 49), and line 8's dwelling
+/// [`DWELLING_8`] and upgraded dwelling [`UPG_DWELLING_8`]; the part's indexes `line − 1 + 8 ×
+/// step`, sixteen.
+pub(crate) fn part_eight_lines() -> TownRuleset {
+    part_eight_lines_with(|_| {})
+}
+
+/// [`part_eight_lines`] with the Keep's record changed by `change` after.
+pub(crate) fn part_eight_lines_with(change: impl FnOnce(&mut TownRecord)) -> TownRuleset {
+    part_with_keep(|keep| {
+        let more = [(5, 42), (6, 44), (7, 46), (8, 48)];
+        (keep.creatures).extend(more.map(|(level, base)| line_of(level, base)));
+        keep.buildings.extend([
+            line_dwelling("dwelling_8", &[], (8, 0)),
+            line_dwelling("upg_dwelling_8", &[DWELLING_8], (8, 1)),
+        ]);
+        change(keep);
+    })
+}
+
+/// The part with two lines of level 2 in the Keep (E09 T91d2b, design §169): a line of handles 22
+/// and 23 inserted as line 3, the Keep's lines 3 and 4 (levels 3 and 4) then lines 4 and 5, and
+/// line 3's dwelling [`DWELLING_3`] and upgraded dwelling [`UPG_DWELLING_3`]; the part's indexes
+/// `line − 1 + 5 × step`, ten. Level 2's first line is line 2, level 3's line 4, level 4's line 5.
+pub(crate) fn part_two_lines() -> TownRuleset {
+    part_two_lines_with(|_| {})
+}
+
+/// [`part_two_lines`] with the Keep's record changed by `change` after.
+pub(crate) fn part_two_lines_with(change: impl FnOnce(&mut TownRecord)) -> TownRuleset {
+    part_with_keep(|keep| {
+        keep.creatures.insert(2, line_of(2, 22));
+        keep.buildings.extend([
+            line_dwelling("dwelling_3", &[], (3, 0)),
+            line_dwelling("upg_dwelling_3", &[DWELLING_3], (3, 1)),
+        ]);
         change(keep);
     })
 }

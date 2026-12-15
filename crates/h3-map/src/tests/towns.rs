@@ -489,7 +489,7 @@ fn a_towns_buildings_garrison_name_and_events_are_the_maps() {
                 interval: 7,
                 resources: vec![(gold, 500)],
                 buildings: SlotSet::from_bits(1 | 1 << 40),
-                creatures: [1, 2, 3, 4, 5, 6, 7],
+                creatures: vec![1, 2, 3, 4, 5, 6, 7],
             }],
             required_spells: Vec::new(),
             banned_spells: Vec::new(),

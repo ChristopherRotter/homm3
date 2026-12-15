@@ -425,7 +425,8 @@ impl CanonicalHash for Towns {
 
 /// A town event in the hash: its players (length, then each id), whether it fires for a human
 /// and for a computer player, its first day, its interval, its resources (length, then each
-/// handle and amount), its buildings' bits, its seven creature counts.
+/// handle and amount), its buildings' bits, its creature counts by line (the part's lines, no
+/// length: SoD's seven, E09 T91d2b).
 fn hash_event(event: &TownEvent, h: &mut StateHasher) {
     h.write_len(event.players.len());
     for player in &event.players {
@@ -486,7 +487,7 @@ mod tests {
                 (ResourceId::from_raw(0), -5),
             ],
             buildings: set(&[4]),
-            creatures: [10, 0, 0, 0, 0, 0, 2],
+            creatures: vec![10, 0, 0, 0, 0, 0, 2],
         }
     }
 

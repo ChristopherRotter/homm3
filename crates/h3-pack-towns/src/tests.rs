@@ -1,7 +1,9 @@
 //! Tests of the town pack format (E09 T5a1), on the synthetic packs' files (E09 T5b2a).
 
 use h3_content::FactionId;
-use h3_towns::{Building, BuildingId, BuildingSet, Horde, PrimarySkill, TownRecord, VisitPrimary};
+use h3_towns::{
+    Building, BuildingId, BuildingSet, Horde, MAX_LINES, PrimarySkill, TownRecord, VisitPrimary,
+};
 
 use super::*;
 
@@ -824,12 +826,36 @@ fn the_parser_is_strict() {
             Err(TownPackError::CreatureLine("vale".into()))
         );
     }
-    // Four pass the adapter (the part refuses a third step until T91d, `TWN-STUB-31`).
+    // Four pass the adapter (the part's compile checks the chain).
     let four = r#"[["spearman", "brute", "brute", "brute"]]"#;
     let text = VALE.replace(r#"[["spearman"], ["synthetic:brute"]]"#, four);
     assert_eq!(
         parse(&text).unwrap().towns[0].creatures[0].creatures.len(),
         4
+    );
+}
+
+#[test]
+fn a_record_past_the_engine_s_lines_is_refused_by_the_part() {
+    // E09 T91d2b (ADR-0031 point 7): any number of lines passes the adapter; the part compiles
+    // `MAX_LINES` (15) and refuses one more, before its lines are read.
+    let lines = |n: usize| {
+        let more = r#", ["synthetic:brute"]"#.repeat(n - 1);
+        let lines = format!(r#"[["spearman"]{more}]"#);
+        VALE.replace(r#"[["spearman"], ["synthetic:brute"]]"#, &lines)
+    };
+    let fifteen = compile(&[(h3_pack::SYNTHETIC_CORE, &lines(MAX_LINES))], PROFILE).unwrap();
+    assert_eq!(fifteen.lines(), 15);
+    let text = lines(MAX_LINES + 1);
+    assert_eq!(parse(&text).unwrap().towns[0].creatures.len(), 16);
+    assert_eq!(
+        compile(&[(h3_pack::SYNTHETIC_CORE, &text)], PROFILE),
+        Err(TownPackError::Compile(TownCompileError::Capacity {
+            faction: Some("synthetic:vale".into()),
+            what: "creature lines",
+            count: 16,
+            capacity: MAX_LINES,
+        }))
     );
 }
 

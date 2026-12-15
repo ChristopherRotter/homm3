@@ -110,7 +110,7 @@ pub(super) fn upgrading(
     stacks
         .iter()
         .filter_map(|stack| {
-            let (level, target) = upgrades.level_target(stack.creature)?;
+            let (at, target) = upgrades.level_target(stack.creature)?;
             let pays = h3_towns::upgrade_price(core, (stack.creature, target), stack.count).all(
                 |(resource, amount)| {
                     treasury
@@ -118,10 +118,11 @@ pub(super) fn upgrading(
                         .is_some_and(|&held| held >= amount)
                 },
             );
-            pays.then_some((stack.slot, level))
+            pays.then_some((stack.slot, at))
         })
-        .fold(0, |levels, (slot, level)| {
-            let nibble = u32::from(level) + 1;
-            levels | nibble.checked_shl(u32::from(slot) * 4).unwrap_or(0)
+        .fold(0, |lines, (slot, at)| {
+            // The line's place + 1: 1 to `h3_towns::MAX_LINES` (15), a nibble.
+            let nibble = u32::from(at) + 1;
+            lines | nibble.checked_shl(u32::from(slot) * 4).unwrap_or(0)
         })
 }

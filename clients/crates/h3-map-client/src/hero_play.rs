@@ -184,7 +184,8 @@ fn shown(
 /// assets it decoded, the creature dialog's question and the descriptions' pictures' sizes, Shift
 /// and the mouse as the inputs left them (Ctrl too, the spell book's keys), the hero shown, whether
 /// the spell book's facts are asked, whether its drawing changed, whether it closed and the hero
-/// the engine dismissed at its close, the lines it tells play's report.
+/// the engine dismissed at its close, whether a command was played in it (E24 M7 T6d4: the town
+/// screen's facts after it at its close), the lines it tells play's report.
 pub(crate) struct HeroScreen<'a> {
     fixed: Fixed<'a>,
     open: Open,
@@ -199,6 +200,7 @@ pub(crate) struct HeroScreen<'a> {
     changed: bool,
     closed: bool,
     dismissed: Option<u16>,
+    moved: bool,
     lines: Vec<String>,
 }
 
@@ -265,6 +267,7 @@ impl<'a> HeroScreen<'a> {
             changed: true,
             closed: false,
             dismissed: None,
+            moved: false,
             lines: vec![format!("the hero screen of hero {hero} opened")],
         };
         opened.decode_shown()?;
@@ -503,6 +506,7 @@ impl<'a> HeroScreen<'a> {
                 })?;
             combinations.extend(hero::given_back(&self.open.screen, read.back));
             if let Some(command) = crate::held::give_back(self.hero, &held, read.back) {
+                self.moved = true;
                 let refused = s.manage(now, command.clone())?;
                 self.lines.push(match refused {
                     None => format!("the hero screen gave back {command:?}"),
@@ -524,6 +528,7 @@ impl<'a> HeroScreen<'a> {
     ) -> Result<(), String> {
         let texts = self.fixed.catalogue;
         for command in commands {
+            self.moved = true;
             let refused = s.manage(now, command.clone())?;
             self.lines.push(match refused {
                 None => format!("the hero screen's {command:?} taken"),
@@ -701,6 +706,12 @@ impl<'a> HeroScreen<'a> {
     /// The hero the engine dismissed at its close, none.
     pub(crate) const fn dismissed(&self) -> Option<u16> {
         self.dismissed
+    }
+
+    /// Whether a command was played in it (E24 M7 T6d4: a move, the artifact held given back at
+    /// the close; the town screen's facts after it at its close, design-m7 §7.54).
+    pub(crate) const fn moved(&self) -> bool {
+        self.moved
     }
 }
 

@@ -14,20 +14,13 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   tests** (the user, 2026-12-05): kept to a minimum; a reported issue reproduced and its fix
   verified here before another kit. **M8** (live play against the server; the epic's M8 section,
   design `E24-design-m8.md`, log `E24-log-m8.md`): **T1** to **T4 done** (design-m8 §8.2 to
-  §8.18: the seam, the host's map and its pictures, the wire's gaps up to protocol v132, a
-  headless client of a whole game with its re-join and record). **T5** (the window's live play)
-  cut by the user into T5a, T5b (T5b1, T5b2a to T5b2c4, the user's T5b3) and T5c (2026-12-09 to
-  -14; the queue; **the queries asynchronous**): **T5a** to **T5b2c3 done** (design-m8 §8.19 to
-  §8.28: the view on a connection, the others' turns live, a seat joined in another's turn, the
-  waiting view's input, the screens on another's turn and their close at a kept message);
-  **T5b2c4 done** (a: the original's chat read and the wire, protocol v140, `cross-lane`; b: the
-  chat in the window, its edit, lines, whispers, ping and turn line, `chat-typing` and
-  `chat-expiry` exact; design-m8 §8.29, §8.30): **T5b done**. **T5c** cut in three by the user
-  (2026-12-14): **T5c1 done** (the server's clock in the window; `cross-lane`: the session tells
-  no clock before a seat's snapshot; design-m8 §8.31); **T5c2 done** (kept whole by the user: a
-  drop and re-join in the window, the seat's own drop; design-m8 §8.32); **next T5c3** (the
-  runner), beside it the window's check over a long human turn (two older defects T5c2's run
-  found: the queue); a level-up's own time T6's (`MCL-STUB-37`).
+  §8.18); **T5a**, **T5b** done (§8.19 to §8.30: the view on a connection, the others' turns
+  live, the waiting view's input and screens, the chat); **T5c** cut in three by the user
+  (2026-12-14): **T5c1 done** (the server's clock, §8.31), **T5c2 done** (a drop and re-join in
+  the window, §8.32), the agent's addition **T5c's check done** (2026-12-15, before T5c3 by the
+  user: the replay's grafts kept in the window's start for its headless check, a quiet seat's
+  keep-alive against the server's idle timeout; §8.33); **next T5c3** (the runner: the queue); a
+  level-up's own time T6's (`MCL-STUB-37`).
   Battles over the wire and Auto Combat (MCL-Q98) are T6's (`MCL-STUB-31`, `-33`). `SRV-STUB-10` deferred by the
   user until a view needs it; `[limits] host_map_file_bytes` 1 MiB since T2c3b. The pictures' and
   texts' conversion copies: `BACKLOG.md`'s refactoring target (T3b's `shared/`).
@@ -48,8 +41,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `-33` (the window's battles over the wire, T6), `-36` (the chat's cheat codes, line check and
   wrapped lines' count), `-37` (a level-up's time over the wire in the window, T6), `-38` (a
   window's re-join after the server cut the seat's record). Next ids **MCL-Q109**, **MCL-STUB-39**.
-- **Open pull requests** (2026-12-15): T5c2's (`map-client/e24-m8-t5c2`, the map client only):
-  watch it until it merges.
+- **Open pull requests** (2026-12-15): T5c's check's (`map-client/e24-m8-t5c-check`, the map
+  client only): watch it until it merges.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -75,6 +68,13 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-15, E24 M8 T5c's check** (the agent's addition, taken before T5c3 by the user; the
+  original data staged before the PC left). T5c2's three defects reproduced with two idle windows:
+  (1) and (2) one (the replay's grafts not in the window's start: the headless check closed
+  another human's turn at once), now kept (`Hosted::grafts`); (3) the server's idle timeout against
+  an idle window (an error drops the window's report), now a keep-alive. Run again: every frame
+  exact, the check all the same, both records the server's. Next T5c3.
+
 - **2026-12-15, E24 M8 T5c2** (kept whole by the user; the original data staged before the PC
   left). A drop and re-join in the window: the drop the seat's own (the headless one through it
   too), taken at the window's main pass, the view living on (what it missed folded, the clock
@@ -88,7 +88,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   kept for the window's check; `cross-lane` (the user's consent): the session told a seat its clock
   before its snapshot, so no timed server game had opened in the window. Run by hand in 1-minute
   turns: three expiries, every frame exact. Next T5c2.
-
-- **2026-12-14, E24 M8 T5b2c4b** (kept whole by the user; MCL-Q106 (b), Q107 (c)). The chat in
-  the window: its edit, the players' and system lines, whispers, the ping, the turn's line;
-  `chat-typing` and `chat-expiry` exact; run by hand with two windows. MCL-Q108. Next T5c.

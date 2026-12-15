@@ -338,7 +338,7 @@ fn a_town_event_s_build_teaches_at_the_owner_s_turn_start() {
         interval: 0,
         resources: vec![],
         buildings: SlotSet::EMPTY.with(GUILD_SLOT),
-        creatures: [0; 7],
+        creatures: vec![0; 7],
     }];
     let mut game = game(&rules, &setup);
     let [slot, _] = level_1(&game, T0);

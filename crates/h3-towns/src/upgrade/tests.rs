@@ -114,3 +114,37 @@ fn a_line_s_lower_steps_upgrade_into_its_highest_ever_built_step() {
         (None, None)
     );
 }
+
+#[test]
+fn a_line_past_seven_and_a_level_s_second_line_upgrade_by_their_own_place() {
+    // covers: TWN-UPG-001
+    // E09 T91d2b: the eight-line Keep's line 8 at place 7 (the listing's nibble 8).
+    let eight = part_eight_lines();
+    let upgrades = town_upgrades(&town(&[DWELLING_8, UPG_DWELLING_8]), &eight);
+    assert_eq!(upgrades.level_target(creature(48)), Some((7, creature(49))));
+    assert_eq!(upgrades.line_target(7), Some(creature(49)));
+    assert_eq!(upgrades.target(creature(10)), None);
+    // Two lines of level 2: line 3's upgrade alone, line 2 none (its upgraded dwelling unbuilt).
+    let two = part_two_lines();
+    let upgrades = town_upgrades(&town(&[DWELLING_2, DWELLING_3, UPG_DWELLING_3]), &two);
+    assert_eq!(upgrades.level_target(creature(22)), Some((2, creature(23))));
+    assert_eq!(upgrades.target(creature(20)), None);
+    assert_eq!(
+        (upgrades.line_target(1), upgrades.line_target(2)),
+        (None, Some(creature(23)))
+    );
+    // `MAX_LINES` lines: the fifteenth's place 14, the last of a `u64`'s lines of four bits.
+    let fifteen = part_eight_lines_with(|keep| {
+        let line = keep.creatures[7].clone();
+        keep.creatures
+            .extend(core::iter::repeat_n(line, MAX_LINES - 8));
+        keep.buildings[UPG_DWELLING_8].roles.dwelling = Some(Dwelling { line: 15, step: 1 });
+    });
+    assert_eq!(usize::from(fifteen.lines()), MAX_LINES);
+    let upgrades = town_upgrades(&town(&[UPG_DWELLING_8]), &fifteen);
+    assert_eq!(
+        upgrades.level_target(creature(48)),
+        Some((14, creature(49)))
+    );
+    assert_eq!(upgrades.line_target(14), Some(creature(49)));
+}

@@ -520,12 +520,13 @@ fn horde_value(site: &Site<'_>, building: BuildingId, upgraded: bool, cost: &mut
     })
 }
 
-/// A dwelling's value (`ai_build_dwelling_value` 0x42B520) at `level` (0 to 6): −1 for an excluded
-/// creature; g its creature's growth, from the week's fifth day twice that plus the castle's part
-/// (`town_castle_growth` 0x5BF570: g with a standing Castle, half with a Citadel); its cost times g
-/// into `cost`; its AI value times g (32 bits).
+/// A dwelling's value (`ai_build_dwelling_value` 0x42B520) at `level` (0 to 6), the base of the
+/// level's first line ([`TownRecord::first_line`], E09 T91d2b; SoD: line `level + 1`): −1 for an
+/// excluded creature or a level without a line; g its creature's growth, from the week's fifth
+/// day twice that plus the castle's part (`town_castle_growth` 0x5BF570: g with a standing
+/// Castle, half with a Citadel); its cost times g into `cost`; its AI value times g (32 bits).
 fn dwelling_value(site: &Site<'_>, level: usize, cost: &mut [i32]) -> i32 {
-    let line = site.record.creatures.get(level);
+    let line = level_line(site.record, level).map(|(_, line)| line);
     let creature = line.map(CreatureLine::base).filter(|&c| !site.excludes(c));
     creature.map_or(-1, |creature| {
         let info = site.rules.core().creature(creature);
@@ -545,20 +546,20 @@ fn dwelling_value(site: &Site<'_>, level: usize, cost: &mut [i32]) -> i32 {
     })
 }
 
-/// An upgraded dwelling's value (`ai_build_upgrade_value` 0x42B5B0) at `level` (0 to 6), no
-/// exclusion test: n the base index's available creatures (+0x16, 16 bits), from the week's fifth
-/// day plus its growth; the two creatures' cost difference times n into `cost`; their AI value
-/// difference times n. A level without an upgrade is worth nothing (the original's record has
-/// one).
+/// An upgraded dwelling's value (`ai_build_upgrade_value` 0x42B5B0) at `level` (0 to 6), of the
+/// level's first line ([`TownRecord::first_line`], E09 T91d2b), no exclusion test: n the base
+/// index's available creatures (+0x16, 16 bits), from the week's fifth day plus its growth; the
+/// two creatures' cost difference times n into `cost`; their AI value difference times n. A level
+/// without a line or an upgrade is worth nothing (the original's record has one).
 fn upgrade_value(site: &Site<'_>, level: usize, cost: &mut [i32]) -> i32 {
     // The town's counts by the part's index (E09 T91d1): the level's line's base.
-    let line = u8::try_from(level + 1).unwrap_or(u8::MAX);
-    let at = site.rules.towns().index_of(line, 0);
+    let found = level_line(site.record, level);
+    let at = found.and_then(|(line, _)| site.rules.towns().index_of(line, 0));
     let mut n = i32::from(short(at.map_or(0, |at| site.town.available(at))));
     if site.growing() {
         n = n.wrapping_add(at.map_or(0, |at| site.growth(at)));
     }
-    let creatures = site.record.creatures.get(level);
+    let creatures = found.map(|(_, line)| line);
     let base = creatures.map(CreatureLine::base);
     let upgrade = creatures.and_then(|line| line.step(1));
     base.zip(upgrade).map_or(0, |(base, upgrade)| {
@@ -573,6 +574,15 @@ fn upgrade_value(site: &Site<'_>, level: usize, cost: &mut [i32]) -> i32 {
             .wrapping_sub(ai(site.rules, base))
             .wrapping_mul(n)
     })
+}
+
+/// The first line of `record` of the original's creature level `level` (from 0: the dwellings'
+/// building ids 30 + `level`, the upgrades' 37 + `level`), with its number (from 1); none for a
+/// level without a line.
+// stub: TWN-STUB-28 (a level of several lines read by its first)
+fn level_line(record: &TownRecord, level: usize) -> Option<(u8, &CreatureLine)> {
+    // The original's seven levels: a `u8`.
+    record.first_line(u8::try_from(level + 1).unwrap_or(u8::MAX))
 }
 
 /// A faction special's value (0x42B04D, the switch on the town's faction 0x42B4FC; survey §3.1):

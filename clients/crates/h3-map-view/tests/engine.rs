@@ -2630,6 +2630,38 @@ fn a_record_s_visits_and_level_ups() {
         ..decided
     };
     assert_eq!(engine::leveled(&g.observation, rules(), &theirs), None);
+    // E24 M7 T6d4 (design-m7 §7.55): a level's event alone as the town screen lays it out: the
+    // decision's dialog as the record's, no offer taken; a level given at once with its one
+    // offer, taken; none for another event or another player's hero.
+    let opened = GameEvent::LevelUpOpened {
+        player: 0,
+        hero: red.id,
+        level: 2,
+        primary: PrimarySkill::Defense,
+        offers: [known.skill, 20],
+        levels: reached,
+    };
+    let told = engine::told_level(&g.observation, rules(), &opened).unwrap();
+    assert_eq!((&told.up, told.chosen), (&played.levels[0].up, None));
+    let gained = GameEvent::LevelGained {
+        player: 0,
+        hero: red.id,
+        level: 3,
+        primary: PrimarySkill::Knowledge,
+        skill: Some(known.skill),
+    };
+    let told = engine::told_level(&g.observation, rules(), &gained).unwrap();
+    assert_eq!((told.up.offers.len(), told.chosen), (1, Some(0)));
+    let theirs = GameEvent::LevelGained {
+        player: 1,
+        hero: blue,
+        level: 3,
+        primary: PrimarySkill::Knowledge,
+        skill: None,
+    };
+    assert_eq!(engine::told_level(&g.observation, rules(), &theirs), None);
+    let other = GameEvent::TurnStarted { player: 0 };
+    assert_eq!(engine::told_level(&g.observation, rules(), &other), None);
 }
 
 /// A visit through its army dialog (E24 M4 T6, the reviewer's R2-4: a reward's creatures with no

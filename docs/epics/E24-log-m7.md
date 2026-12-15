@@ -1250,3 +1250,61 @@ sequences exact and the same again):
   situation and sequence, recorded twice, `ok`, 117 lines) shows +1 on a three-faction garrison
   with the Tavern and the Brotherhood: the Brotherhood supersedes the Tavern, as the engine's
   siege. Drawn exact (13 screens, `drawn.txt` 13 lines more); answered, nothing for the town lane.
+
+### M7 T6d4 — M6's dialogs over the town screen in play (2026-12-15)
+
+On `map-client/e24-m7-t6d4` (from `master` after T6d3's #1675). T6d4 offered cut in two by the
+session (part a the bars' dialogs, part b the visit's level-ups) and taken whole by the user, a
+stop at the seam if it grew (not needed); each part a worker of its own. The model (`h3-map-view`'s
+`town::sequence`) unchanged: play's host does what the model and the replay host do since T6d3.
+
+**Part a** (design §7.54):
+
+- **Built:** in `town_play::Hosted` the hero screen from a portrait (`Ask::Hero`, its notice gone:
+  M6's `hero_play::HeroScreen` with `no_dismiss`, every input its own, its moves the session's,
+  the facts after a move at its close, `HeroScreen::moved` new; `town_play::Fixed::keys`), the
+  right presses (`Ask::Quick` by `Bars::quick`, `Ask::Held` by `Bars::child`, closed by the
+  release), the Upgrade (`Bars::child` given the view's treasury, its Yes's
+  `TownCommand::Upgrade` through the session; **`MCL-STUB-202` lifted**), the creature's steps
+  and the disabled button's remnant (`creature_steps`, `step_creature`, `remnant` moved from
+  `town_frames` for both hosts), another player's turn (the hero screen gated as M8's, the kept
+  message's cancel dropping every window part a adds).
+- **Decided** (the agent's, *provisional*): a disabled Dismiss on another player's turn leaves
+  its remnant as the Upgrade's (not recorded there); the town screen's other held boxes still not
+  taken by the right button in play.
+- **Measured:** the play game `town-dialogs.window.txt` (`castle-upgrade`'s map): 15 shots, read
+  back 41 of 41 frames exact, afresh 50 of 50, headless 43 of 43; the dialogs' places, the
+  questions' pictures, the prices and treasury as recorded (`hero-screen`, `hero-right`,
+  `castle-upgrade`); Orrin's experience the engine's start's (65, the original's 70). The drawn
+  town sequences 65 exact, the same digests.
+- **Checked:** `play::tests::play_s_town_screen_hosts_the_bars_dialogs` (installation-gated);
+  `clients/scripts/check.sh` (coverage 100 % regions on `h3-map-view`).
+
+**Part b** (design §7.55):
+
+- **Built:** `town_play::levels` (new: each hero's visit boxes, then its level-ups from the
+  visit command's events, `levels_of`: an open decision or a level given at once), the dialog
+  M5's at (205, 65) (`levels::Shown`, moved from the replay's `town_frames/levels.rs`), its OK
+  disabled until an offer is chosen, answered through the session (`Answer::LevelUp`), the
+  answer's further levels at once; `Hosted::level_open`, `level_input`;
+  `h3_map_view::engine::told_level`. The callers: the opening (`TownCommand::Open`) and a
+  hero's entry hosted; **`MCL-STUB-201` lifted**. The replay with `--engine` lays its engine
+  game's level-ups out from its decisions too (still not comparable with the recording: no
+  garrison hero there).
+- **Found:** an opening's open level-up made the engine refuse the screen's town commands and
+  bars' moves (`DecisionOpen`) until the close's default; an entry's find `levels` never showed
+  on the map after the close (the stub's reason was wrong: the decision stayed open). A build's
+  visit (the Academy built with a visitor) is not shown in play at all: **`MCL-STUB-205`** (new).
+  The Castle Gate is still a notice (`MCL-STUB-7`): no arrival's visit.
+- **Decided** (the agent's, *provisional*): `close_levels` kept as the fallback at every own
+  turn's close and where the screen did not open; a hero's next level after an answer in the same
+  window; a level given at once laid out from the view after the command.
+- **Measured:** the play game `town-levels.window.txt` on a new play situation `levels-play`
+  (two Dungeons; `dungeon-levels`' garrison hero is the harness's write): an entry's and an
+  opening's level-ups, 14 shots, read back 88 of 88, afresh 111 of 111, headless 90 of 90; the
+  order, places and layout as the recorded `dungeon-levels`, the offers the engine's draws. The
+  play games `town-visit`, `town-events`, `town-dialogs` again exact; the drawn town sequences 65
+  exact, the same digests.
+- **Checked:** `play::tests::play_s_town_screen_hosts_the_visit_s_level_ups` (installation-gated),
+  `h3-map-view`'s `a_record_s_visits_and_level_ups` extended; `clients/scripts/check.sh`
+  (coverage 100 %).

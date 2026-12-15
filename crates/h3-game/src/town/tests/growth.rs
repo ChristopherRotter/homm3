@@ -333,7 +333,7 @@ fn a_town_event_s_creatures_join_its_dwelling_s_count_after_its_buildings() {
         interval: 0,
         resources: vec![],
         buildings: SlotSet::EMPTY,
-        creatures: [3, 4, 0, 0, 0, 0, 0],
+        creatures: vec![3, 4, 0, 0, 0, 0, 0],
     }];
     let mut game = built(&rules, &setup);
     assert_eq!(counts(&game)[2], (15, 0));

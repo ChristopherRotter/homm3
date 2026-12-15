@@ -8,6 +8,14 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-15 (the adventure lane, E12 T27b, `adventure/e12-t27b`, `cross-lane` with the user's
+  consent; **changed in your crates, for your review; nothing to build**): three new golden
+  adventure replays on the new fixture map `e12-magi-36.h3m` (`magi-eye-s1`, `magi-hut-s1`,
+  `magi-cover-s1`: an Eye's message, a Hut's reveal, a Cover's hide inside a move with an enemy's
+  lost sight of a hero, three teams); the exact counts `the golden adventure replays` 177 → 180 in
+  `h3-protocol`'s `tests/game_fold.rs` and `tests/game_session.rs` (`restores`) and `h3-server`'s
+  `tests/record.rs`.
+
 - 2026-12-14 (the map client lane, E24 M8 T5c1, `map-client/e24-m8-t5c1`, `cross-lane` with the
   user's consent; **changed in your crate, for your review; one more for you to fix**): a timed
   game's first clock reading (`GameSession::elapse` → `tell_clocks`) told every viewer its clock,

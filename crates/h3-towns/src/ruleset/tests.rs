@@ -98,8 +98,9 @@ fn core() -> Ruleset {
     core_with(false)
 }
 
-/// [`core`], with `guard` also `t:guard` (`t:keep`'s, level 1) as `t:halberd`'s upgrade: a line's
-/// third step (E09 T91b; apart, as the pinned hash's core keeps its creatures).
+/// [`core`], with `guard` also `t:guard` (`t:keep`'s, level 1) as `t:halberd`'s upgrade and
+/// `t:captain` as `t:guard`'s: a line's third and fourth steps (E09 T91b, T91d2b; apart, as the
+/// pinned hash's core keeps its creatures).
 fn core_with(guard: bool) -> Ruleset {
     let mut t = ContentPack {
         resources: vec![resource("t:wood"), resource("t:gold")],
@@ -188,7 +189,9 @@ fn core_with(guard: bool) -> Ruleset {
     if guard {
         t.creatures[1] = creature("t:halberd", Some("t:keep"), 1, &["t:guard"]);
         t.creatures
-            .push(creature("t:guard", Some("t:keep"), 1, &[]));
+            .push(creature("t:guard", Some("t:keep"), 1, &["t:captain"]));
+        t.creatures
+            .push(creature("t:captain", Some("t:keep"), 1, &[]));
     }
     Ruleset::compile(&[t, u, v, w], "t:faithful").unwrap()
 }
@@ -2031,11 +2034,6 @@ fn a_record_is_checked() {
         reason(|t| t.creatures.swap(0, 1)),
         town_error("t:keep", "the lines' levels decrease")
     );
-    // The interim bound until T91d2b (`TWN-STUB-31`): seven lines, line n of level n.
-    let interim = town_error(
-        "t:keep",
-        "needs at most seven lines, line n of level n (until E09 T91d2b)",
-    );
     // A third step, an upgrade of the second, on a core that has one: compiled since T91d2a, the
     // part's steps three and its indexes the lines' three each.
     let mut third = packs();
@@ -2045,16 +2043,6 @@ fn a_record_is_checked() {
     assert_eq!(part.index_of(1, 2), Some(4));
     assert_eq!(part.line_step(5), Some((2, 2)));
     assert!(TownRuleset::compile(&core_with(true), &packs()).is_ok());
-    assert_eq!(
-        reason(|t| {
-            t.creatures.remove(0);
-        }),
-        interim
-    );
-    assert_eq!(
-        reason(|t| t.creatures = vec![t.creatures[1].clone(); 8]),
-        interim
-    );
 
     let silo = town_error("t:keep", "the silo gives each resource once, at least 1");
     assert_eq!(reason(|t| t.silo[0].1 = 0), silo);
@@ -2095,6 +2083,71 @@ fn a_record_is_checked() {
     let mut filled = packs();
     keep(&mut filled).tavern.clear();
     assert!(TownRuleset::compile(&core(), &filled).is_ok());
+}
+
+/// `t:keep`'s lines in `packs` with `more` more lines of `t:archer` (level 2) after its two.
+fn more_archers(packs: &mut [TownPack], more: usize) {
+    let archer = keep(packs).creatures[1].clone();
+    keep(packs)
+        .creatures
+        .extend(core::iter::repeat_n(archer, more));
+}
+
+#[test]
+fn a_record_s_lines_and_the_part_s_indexes_are_within_the_engine_s_capacities() {
+    // E09 T91d2b (design §169, ADR-0031 point 7): two lines of one level compile, the level's
+    // first line its lowest place.
+    let mut two = packs();
+    more_archers(&mut two, 1);
+    let part = TownRuleset::compile(&core(), &two).unwrap();
+    assert_eq!(
+        (part.lines(), part.steps(), part.levels(), part.indexes()),
+        (3, 2, 2, 6)
+    );
+    let record = &part.towns()[0];
+    let firsts = [1, 2, 3].map(|level| record.first_line(level).map(|(line, _)| line));
+    assert_eq!(firsts, [Some(1), Some(2), None]);
+    // `MAX_LINES` lines compile; one more is refused before its lines are read.
+    let mut fifteen = packs();
+    more_archers(&mut fifteen, MAX_LINES - 2);
+    let part = TownRuleset::compile(&core(), &fifteen).unwrap();
+    assert_eq!((part.lines(), part.indexes()), (15, 30));
+    let lines = TownCompileError::Capacity {
+        faction: Some("t:keep".into()),
+        what: "creature lines",
+        count: 16,
+        capacity: MAX_LINES,
+    };
+    assert_eq!(refused(|p| more_archers(p, MAX_LINES - 1)), lines);
+    assert_eq!(
+        lines.to_string(),
+        "town record of `t:keep`: 16 creature lines, past the engine's 15"
+    );
+    // The part's indexes, its most lines × its most steps, at most `MAX_CREATURE_INDEXES`: eight
+    // lines of up to four steps compile (32), nine are refused after the records (36).
+    let four = |more: usize| {
+        let mut packs = packs();
+        let line = &mut keep(&mut packs).creatures[0].creatures;
+        line.extend([key("t:guard"), key("t:captain")]);
+        more_archers(&mut packs, more);
+        TownRuleset::compile(&core_with(true), &packs)
+    };
+    let part = four(6).unwrap();
+    assert_eq!(
+        (part.lines(), part.steps(), part.indexes()),
+        (8, 4, MAX_CREATURE_INDEXES)
+    );
+    let indexes = TownCompileError::Capacity {
+        faction: None,
+        what: "creature indexes",
+        count: 36,
+        capacity: MAX_CREATURE_INDEXES,
+    };
+    assert_eq!(four(7), Err(indexes.clone()));
+    assert_eq!(
+        indexes.to_string(),
+        "town part: 36 creature indexes, past the engine's 32"
+    );
 }
 
 #[test]

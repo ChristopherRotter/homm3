@@ -1366,6 +1366,39 @@ fn a_server_s_turn_grown_shows_alike_after_a_restart() {
 }
 
 #[test]
+fn a_start_s_grafts_hold_its_grown_turns_as_the_live_view() {
+    // E24 M8 T5c's check (design-m8 §8.33): a window's headless check starts afresh from its start,
+    // which holds the turns grown since (the open one closed, the next day after it). With the
+    // replay's grafts kept there (`Hosted::grafts`) it shows what the view showed as it ran: the
+    // computer's screen held until the close came at 4000; without them the turn closed at once
+    // (T5c2's run: the viewer's next turn shown from its End Turn on, a waiting view's first turn
+    // with its message at 20 ms).
+    let (open, whole) = grown_from(usize::MAX);
+    let (_, actions, _, _) = computing("ai-walk");
+    let mut replay = Replay::new(rules(Bugs::Original), &open, actions.clone()).unwrap();
+    let mut shown = Vec::new();
+    for t in 0..6000 {
+        if t == 4000 {
+            replay.grow_turns(4000, &whole);
+        }
+        shown.push(replay.at(t).unwrap());
+    }
+    assert!(!replay.grafts().is_empty());
+    let mut grown = open.clone();
+    grown.turns.clone_from(&whole);
+    let differs = |start: &Start| {
+        let (states, _) = play_held(rules(Bugs::Original), start, &actions, 5999).unwrap();
+        shown.iter().find(|c| {
+            let s = &states[usize::try_from(c.t).unwrap()];
+            s.drawn != c.drawn || s.cursor != c.cursor
+        })
+    };
+    assert_eq!(differs(&grown).map(|c| c.t < 4000), Some(true));
+    grown.host.get_or_insert_default().grafts = replay.grafts().clone();
+    assert_eq!(differs(&grown).map(|c| c.t), None);
+}
+
+#[test]
 fn a_server_s_turn_grown_under_an_earlier_walk_and_from_none() {
     // E24 M8 T5b1: two walks known (the hero's first two steps, then its third), the second grown
     // to the walk's end at 170 while the first is under way: the turn takes the grown one, its new
