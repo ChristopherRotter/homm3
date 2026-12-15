@@ -199,6 +199,7 @@ pub(crate) use spells::{DaySpellBook, spells_in};
 pub use visits::Visits;
 pub use walk::WalkPlan;
 pub(crate) use walk::{Plan, PlanEnd};
+pub use world::WorldShown;
 
 /// An object of the static map: its position, footprint, type and contents (ADR-0016 point 4).
 #[derive(Debug, Clone, PartialEq, Eq)]

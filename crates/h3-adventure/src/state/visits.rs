@@ -147,24 +147,27 @@ impl Visits {
 impl Visits {
     /// The block in a player's world (E31 T6e1, `world.rs`): for a world of `objects` objects,
     /// each of which `old_of` gives the old index of (none for a town's placeholder), the marks of
-    /// the heroes `kept` holds, `viewer`'s knowledge alone, the emptied objects and the sold
-    /// entries moved with their objects; none when nothing is left.
+    /// the heroes `kept` holds, `viewer`'s knowledge alone, moved with their objects; since E31
+    /// T6e2 (rows 35, 36) the emptied objects `viewer` knows (`ADV-VIS-006`: what its visits
+    /// showed) and the sold entries of the Black Market whose window is open to it (`window`, by
+    /// old index) alone; none when nothing is left.
     pub(super) fn world(
         &self,
-        objects: usize,
-        old_of: &[Option<usize>],
-        viewer: PlayerId,
+        (objects, old_of): (usize, &[Option<usize>]),
+        (viewer, window): (PlayerId, Option<usize>),
         kept: impl Fn(HeroId) -> bool,
     ) -> Option<Self> {
-        let moved = |bits: &ObjectBits| {
+        let moved_by = |set: &dyn Fn(usize) -> bool| {
             let mut moved = ObjectBits::new(objects);
             for (new, old) in old_of.iter().enumerate() {
-                if old.is_some_and(|old| bits.get(old)) {
+                if old.is_some_and(set) {
                     moved.set(new);
                 }
             }
             moved
         };
+        let moved = |bits: &ObjectBits| moved_by(&|old| bits.get(old));
+        let known = |old| self.knows(viewer, old);
         let none = ObjectBits::new(objects);
         let world = Self {
             objects,
@@ -182,8 +185,9 @@ impl Visits {
                     }
                 })
                 .collect(),
-            emptied: moved(&self.emptied),
+            emptied: moved_by(&|old| self.emptied.get(old) && known(old)),
             sold: (self.sold.iter())
+                .filter(|&(&old, _)| window.is_some_and(|open| open == old as usize))
                 .filter_map(|(&old, &bits)| {
                     let new = old_of.iter().position(|&index| index == Some(old as usize));
                     new.map(|new| (u32::try_from(new).unwrap_or(u32::MAX), bits))
