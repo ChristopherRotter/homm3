@@ -10,8 +10,9 @@ use h3_kernel::{Rng, StreamId};
 
 use super::*;
 use crate::fixture::{
-    DWELLING_1, DWELLING_2, GRAIL, MARSH, UPG_DWELLING_1, UPG2_DWELLING_1, WILD, core, core_with,
-    creature, empty_part, index, part, part_three_steps, part_with, town, town_of,
+    DWELLING_1, DWELLING_2, DWELLING_3, DWELLING_8, GRAIL, MARSH, UPG_DWELLING_1, UPG_DWELLING_3,
+    UPG_DWELLING_8, UPG2_DWELLING_1, WILD, core, core_with, creature, empty_part, index, part,
+    part_eight_lines_with, part_three_steps, part_two_lines_with, part_with, town, town_of,
 };
 use crate::record::{Summoned, TownStatic};
 
@@ -528,4 +529,33 @@ fn a_creature_s_month_doubles_a_line_s_highest_step_by_its_rule() {
         [20, 20, 40]
     );
     assert_eq!([10, 11, 12].map(|raw| doubled(&vcmi, raw)), [40, 40, 40]);
+}
+
+// covers: TWN-GRO-002, TWN-GRO-003, TWN-GRO-004
+#[test]
+fn a_week_and_a_month_of_an_eighth_line_or_a_level_s_second_line() {
+    // E09 T91d2b: the Grail's `week_of` line 8 (48, 49; growth 6) names that line, its bonus the
+    // base's growth, its upgraded dwelling's index 15 growing both; the month doubles it.
+    let core = core();
+    let eight = part_eight_lines_with(|keep| keep.buildings[GRAIL].roles.week_of = Some(8));
+    let of = building_week(&town(&[GRAIL]), &eight, &core).unwrap();
+    assert_eq!(of, WeekKind::of([creature(48), creature(49)], 6));
+    let built = counted(&[DWELLING_8, UPG_DWELLING_8], &[(15, 2)]);
+    let week = week_growth(&built, &eight, &core, &of, &OWNED);
+    assert_eq!(at(&week, [7, 15]), [0, 14]);
+    let normal = WeekKind::Normal;
+    let month_of = |raw: u16| MonthGrowth::Creature(creature(raw));
+    let doubled = month(&week, &eight, &core, month_of(48), &normal, &OWNED);
+    assert_eq!(at(&doubled, [7, 15]), [0, 28]);
+    // Two lines of level 2: `week_of` line 3 (22, 23; growth 5) names it alone, not line 2;
+    // the month of 22 doubles line 3's count, not line 2's.
+    let two = part_two_lines_with(|keep| keep.buildings[GRAIL].roles.week_of = Some(3));
+    let of = building_week(&town(&[GRAIL]), &two, &core).unwrap();
+    assert_eq!(of, WeekKind::of([creature(22), creature(23)], 5));
+    assert!(!of.names(creature(20)));
+    let built = counted(&[DWELLING_2, DWELLING_3, UPG_DWELLING_3], &[(1, 1), (7, 1)]);
+    let week = week_growth(&built, &two, &core, &of, &OWNED);
+    assert_eq!(at(&week, [1, 2, 7]), [10, 0, 11]);
+    let doubled = month(&week, &two, &core, month_of(22), &normal, &OWNED);
+    assert_eq!(at(&doubled, [1, 2, 7]), [10, 0, 22]);
 }

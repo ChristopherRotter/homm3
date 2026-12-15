@@ -257,20 +257,16 @@ pub(crate) fn first_creatures(
     })
 }
 
-/// `town` with a town event's `creatures` by level, from level 1 (TWN-EVT-004; E09 design §46,
-/// survey `E09-construction.md` §8.4, the original's `town_events_apply` 0x5BFEB0, after the
-/// event's buildings; the slot of level `n` read as line `n`, the interim bound's, `TWN-STUB-31`),
-/// with its faction's record in `part`: each level's count added at the line's highest step whose
-/// dwelling is ever built ([`TownRuleset::index_of`]; SoD: the upgraded dwelling's index, else the
-/// base's), else lost; held at [`MAX_AVAILABLE`] (`TWN-QUIRK-8`: the original's 16-bit add
-/// wraps). The week's growth is not involved; a faction without a record in `part` keeps its
-/// counts.
+/// `town` with a town event's `creatures` by line, from line 1 (TWN-EVT-004; E09 design §46,
+/// §169, survey `E09-construction.md` §8.4, the original's `town_events_apply` 0x5BFEB0, after the
+/// event's buildings; the map's slot of level `n` is line `n`, E09 T91d2b), with its faction's
+/// record in `part`: each line's count added at the line's highest step whose dwelling is ever
+/// built ([`TownRuleset::index_of`]; SoD: the upgraded dwelling's index, else the base's), else
+/// lost (a line past the part's or without a dwelling ever built); held at [`MAX_AVAILABLE`]
+/// (`TWN-QUIRK-8`: the original's 16-bit add wraps). The week's growth is not involved; a faction
+/// without a record in `part` keeps its counts.
 // rule: TWN-EVT-004
-pub fn event_creatures(
-    town: &Town,
-    part: &TownRuleset,
-    creatures: &[u16; MAX_CREATURE_LEVELS],
-) -> Town {
+pub fn event_creatures(town: &Town, part: &TownRuleset, creatures: &[u16]) -> Town {
     if creatures.iter().all(|&count| count == 0) {
         return town.clone();
     }

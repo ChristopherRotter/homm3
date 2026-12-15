@@ -28,9 +28,10 @@ use crate::building::{BuildingId, BuildingSet, MAX_BUILDINGS};
 mod compile;
 
 /// The view's and the wire's interim count of creature levels (`TWN-STUB-30`, lifted by E09
-/// T91e): SoD's seven, the levels of a view's fourteen counts ([`crate::CREATURE_INDEXES`]); and
-/// a town event's creature slots (by line, until E09 T91d2). No rule indexes the counts by it:
-/// they are by the part's lines and steps ([`TownRuleset::index_of`], E09 T91d1).
+/// T91e): SoD's seven, the levels of a view's fourteen counts ([`crate::CREATURE_INDEXES`]). No
+/// rule indexes the counts by it: they are by the part's lines and steps
+/// ([`TownRuleset::index_of`], E09 T91d1), a town event's creatures by the part's lines
+/// ([`crate::TownEvent::creatures`], E09 T91d2b).
 pub const MAX_CREATURE_LEVELS: usize = 7;
 
 /// The most creature indexes of a town part (ADR-0031 point 7, E09 design §169; E18's CT-66): a
@@ -39,18 +40,18 @@ pub const MAX_CREATURE_LEVELS: usize = 7;
 /// combined part 8 lines × 3 steps = 24 fits, WoG's 8 × 2 = 16).
 pub const MAX_CREATURE_INDEXES: usize = 32;
 
-/// The interim bound of the part's tree (E09 T91b, design §169; `TWN-STUB-31`, its steps' half
-/// lifted by E09 T91d2a, its lines' by T91d2b): a record's most lines, line `n` of level `n`, each
-/// of at most [`MAX_STEPS`] steps.
-pub(crate) const INTERIM_LINES: usize = 7;
-
-// stub: TWN-STUB-31 (the interim bound fits the capacity, so no compile refuses a part's indexes)
-const _: () = assert!(INTERIM_LINES * MAX_STEPS <= MAX_CREATURE_INDEXES);
-
 /// The most creatures of a creature line (ADR-0031 point 7, E09 design §169): its base and the
 /// core's most upgrades of a creature (`h3_content`'s `MAX_UPGRADES`, 3), each step an upgrade of
 /// the one before. An engine capacity; a pack's line past it is refused.
 pub const MAX_STEPS: usize = 4;
+
+/// The most creature lines of a town record (ADR-0031 point 7, E09 design §169, T91d2b): the legal
+/// listing's upgrade keeps a stack's line + 1 in four bits (`h3_game`'s `upgrading`), so a line is
+/// 1 to 15. An engine capacity; a record past it is refused ([`TownCompileError::Capacity`]).
+pub const MAX_LINES: usize = 15;
+
+// A line + 1 fits a nibble.
+const _: () = assert!(MAX_LINES < 16);
 
 /// The most building slots (ADR-0031 point 7, E09 design §169, T91c: an engine capacity, a
 /// [`SlotSet`](crate::SlotSet)'s `u64`): a building's [`BuildingDef::slot`] is below this. A map
@@ -273,8 +274,8 @@ pub struct TownDef {
     /// The core resources a standing Resource Silo pays a day (TWN-INC-002; 0x688EB4).
     pub silo: Vec<(ContentKey, u32)>,
     /// The faction's creature lines, from line 1 (ADR-0031 point 7; E09 design §169): one to
-    /// seven lines, line `n` of level `n` (`TWN-STUB-31`), their levels (their bases' core
-    /// levels) non-decreasing.
+    /// [`MAX_LINES`] lines, their levels (their bases' core levels) non-decreasing, several lines
+    /// a level allowed (the level's first line is its lowest place, [`TownRecord::first_line`]).
     pub creatures: Vec<CreatureLineDef>,
     /// Every building of the faction, roles or not: a custom set may hold any (E09 survey §5.3),
     /// and the siege's turrets count them all.
@@ -660,6 +661,19 @@ pub enum TownCompileError {
         /// Why.
         reason: &'static str,
     },
+    /// A part past an engine capacity (ADR-0031 point 7; E09 design §169): a record's creature
+    /// lines past [`MAX_LINES`], or, after the records, the part's creature indexes (its most
+    /// lines × its most steps, [`TownRuleset::indexes`]) past [`MAX_CREATURE_INDEXES`].
+    Capacity {
+        /// The faction whose record passes it; none for the part's indexes.
+        faction: Option<String>,
+        /// What passes it: `"creature lines"` or `"creature indexes"`.
+        what: &'static str,
+        /// The count asked.
+        count: usize,
+        /// The engine's capacity.
+        capacity: usize,
+    },
 }
 
 impl fmt::Display for TownCompileError {
@@ -698,6 +712,18 @@ impl fmt::Display for TownCompileError {
                 building,
                 reason,
             } => write!(f, "building `{building}` of `{faction}`: {reason}"),
+            Self::Capacity {
+                faction,
+                what,
+                count,
+                capacity,
+            } => {
+                match faction {
+                    Some(faction) => write!(f, "town record of `{faction}`: ")?,
+                    None => f.write_str("town part: ")?,
+                }
+                write!(f, "{count} {what}, past the engine's {capacity}")
+            }
         }
     }
 }
@@ -835,6 +861,20 @@ impl TownRecord {
             .iter()
             .position(|b| b.original_id == Some(original_id))
             .and_then(BuildingId::from_index)
+    }
+
+    /// The first creature line (from 1) of creature level `level` (E09 design §169, T91d2b): what
+    /// a level-keyed input reads (the garrison week's drawn level, TWN-GRO-006; a map's random
+    /// garrison stack and the neutral garrison's rows, TWN-SET-004; the computer's SoD tables by
+    /// level), its step 1 for an upgraded one. The lines' levels are non-decreasing (the
+    /// compile's), so it is the level's lowest place; none for a level without a line (SoD: line
+    /// `n` for level `n`).
+    // stub: TWN-STUB-28 (a level of several lines read by its first)
+    #[must_use]
+    pub fn first_line(&self, level: u8) -> Option<u8> {
+        let at = self.creatures.iter().position(|line| line.level == level)?;
+        // Below `MAX_LINES` (the compile's).
+        u8::try_from(at + 1).ok()
     }
 }
 
@@ -1239,7 +1279,7 @@ pub(crate) struct WeekDraw {
     /// the records' with `roe` alone.
     pub(crate) creatures: [Vec<CreatureTypeId>; 2],
     /// Each record's building of role `week_of` (at most one, the compile's check), with its
-    /// faction and level, in faction order.
+    /// faction and its line (from 1), in faction order.
     pub(crate) buildings: Vec<(FactionId, BuildingId, u8)>,
 }
 

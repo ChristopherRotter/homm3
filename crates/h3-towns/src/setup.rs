@@ -19,10 +19,7 @@ use crate::growth::first_creatures;
 use crate::guild::SpellSet;
 use crate::name::TownName;
 use crate::record::{Town, TownEvent, TownStatic};
-use crate::ruleset::{
-    Building, Dwelling, MAX_BUILDING_SLOTS, MAX_CREATURE_LEVELS, TownParams, TownRecord,
-    TownRuleset,
-};
+use crate::ruleset::{Building, Dwelling, MAX_BUILDING_SLOTS, TownParams, TownRecord, TownRuleset};
 
 #[cfg(test)]
 mod tests;
@@ -149,8 +146,10 @@ pub struct TownEventSetup {
     pub resources: Vec<(ResourceId, i32)>,
     /// The slots of the buildings it builds.
     pub buildings: SlotSet,
-    /// The creatures it adds to the town's dwellings by level, from level 1.
-    pub creatures: [u16; MAX_CREATURE_LEVELS],
+    /// The creatures it adds to the town's dwellings by line, from line 1 (E09 T91d2b: the map
+    /// format's slot `i` line `i + 1`, the import's); any length ([`town_setup`] makes the
+    /// event's the part's lines).
+    pub creatures: Vec<u16>,
 }
 
 /// A town as the map gives it (in the game's setup, design §13): what [`town_setup`] makes a
@@ -391,14 +390,17 @@ pub fn without_water(town: &Town, part: &TownRuleset) -> Town {
 
 /// A town's garrison at the start (E09 survey §5.2, design §5), of `record`'s faction.
 ///
-/// A custom garrison (`Some`) as the map gives it, in its order: a random stack is the record's
-/// creature of its level, the level's upgrade when `upgraded` (the base at a level without one);
-/// a stack of count 0, or a random one at a level the record lacks, leaves its slot empty; no
-/// draw, so a custom empty garrison stays empty (TD-5). Without one (`None`), an owned town's is
-/// empty; a neutral town's is drawn from `draws`: for each of `params`' `neutral_garrison` rows,
-/// levels 1 to 4 in order (only the levels the record has), one draw `1..=100` at most the row's
-/// chance adds a stack of the level's base creature, its count drawn in the row's bounds, in the
-/// first free slot (from 0).
+/// A custom garrison (`Some`) as the map gives it, in its order: a random stack is the base of the
+/// record's first line of its level ([`TownRecord::first_line`], E09 T91d2b), the line's step 1
+/// when `upgraded` (the base for a line without one); a stack of count 0, or a random one at a
+/// level without a line, leaves its slot empty; no draw, so a custom empty garrison stays empty
+/// (TD-5). Without one (`None`), an owned town's is empty; a neutral town's is drawn from `draws`:
+/// for each of `params`' `neutral_garrison` rows, levels 1 to 4 in order (only the levels the
+/// record has a line of: a row without one draws nothing), one draw `1..=100` at most the row's
+/// chance adds a stack of the base of the level's first line, its count drawn in the row's
+/// bounds, in the first free slot (from 0). SoD's records (line `n` of level `n`) draw as before
+/// the lines (E09 T91d2b; *agent's call*: a row past the record's lines or without its level's line
+/// draws nothing).
 // rule: TWN-SET-004
 pub fn town_garrison(
     record: &TownRecord,
@@ -414,9 +416,10 @@ pub fn town_garrison(
             .filter_map(|stack| {
                 let creature = match stack.creature {
                     GarrisonCreature::Creature(creature) => Some(creature),
-                    GarrisonCreature::Random { level, upgraded } => usize::from(level)
-                        .checked_sub(1)
-                        .and_then(|index| record.creatures.get(index))
+                    // stub: TWN-STUB-28 (a level of several lines read by its first)
+                    GarrisonCreature::Random { level, upgraded } => record
+                        .first_line(level)
+                        .and_then(|line| record.creatures.get(usize::from(line) - 1))
                         .map(|l| {
                             // stub: TWN-STUB-29 (a line's steps past the first upgrade a chain)
                             if upgraded {
@@ -436,7 +439,13 @@ pub fn town_garrison(
         None if owned => Vec::new(),
         None => {
             let mut army = Vec::new();
-            for (row, level) in params.neutral_garrison.iter().zip(&record.creatures) {
+            for (row, level) in params.neutral_garrison.iter().zip(1_u8..) {
+                // stub: TWN-STUB-28 (a level of several lines read by its first)
+                let line = record.first_line(level);
+                let Some(level) = line.and_then(|l| record.creatures.get(usize::from(l) - 1))
+                else {
+                    continue;
+                };
                 if draws.range_inclusive(1, 100) <= u32::from(row.chance) {
                     let [least, most] = row.count.map(u32::from);
                     let count = draws.range_inclusive(least, most);
@@ -454,8 +463,12 @@ pub fn town_garrison(
     }
 }
 
-/// A town event of `record`'s faction: the setup's, its slots resolved to the faction's buildings.
-fn town_event(record: &TownRecord, event: &TownEventSetup) -> TownEvent {
+/// A town event of `record`'s faction: the setup's, its slots resolved to the faction's buildings,
+/// its creatures by line padded with 0 or cut to the part's `lines` (TWN-EVT-004; E09 design §169,
+/// T91d2b: a count past them is lost, as one past the record's lines when it fires).
+fn town_event(record: &TownRecord, lines: usize, event: &TownEventSetup) -> TownEvent {
+    let mut creatures = event.creatures.clone();
+    creatures.resize(lines, 0);
     TownEvent {
         players: event.players.clone(),
         human: event.human,
@@ -464,7 +477,7 @@ fn town_event(record: &TownRecord, event: &TownEventSetup) -> TownEvent {
         interval: event.interval,
         resources: event.resources.clone(),
         buildings: event.buildings.buildings(record),
-        creatures: event.creatures,
+        creatures,
     }
 }
 
@@ -507,7 +520,7 @@ pub fn town_setup(
         events: setup
             .events
             .iter()
-            .map(|event| town_event(record, event))
+            .map(|event| town_event(record, usize::from(part.lines()), event))
             .collect(),
         // The game's build computes it with the scenario's bans (E09 design §86).
         aurora: SpellSet::EMPTY,
