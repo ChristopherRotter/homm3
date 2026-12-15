@@ -471,8 +471,8 @@ pub(crate) fn ground_size(picture: &[u8]) -> (u8, u8) {
 
 /// The object type an object of this class and subclass has (E08 T12a, ADV-OBJ-002; survey
 /// `docs/rules/surveys/E08-objects.md` §1): `None` for a class without a type (a blocker when it is
-/// scenery or listed, else refused: the class rule, ADV-OBJ-012, E12 T9), `Some(None)` for a
-/// subclass its class does not define.
+/// scenery, else refused: the class rule, ADV-OBJ-012, E12 T9; E12's listed classes typed by E12
+/// T19 and T27), `Some(None)` for a subclass its class does not define.
 pub(crate) fn object_type(class: u32, subclass: u32) -> Option<Option<&'static str>> {
     let by_subclass = |table: &[&'static str]| {
         usize::try_from(subclass)
@@ -592,6 +592,15 @@ pub(crate) fn object_type(class: u32, subclass: u32) -> Option<Option<&'static s
         // rule: ADV-QST-012
         83 => by_subclass(&["base:seer_hut"; 3]),
         215 => by_subclass(&["base:quest_guard"]),
+        // E12 T27 (E12's increment 3 design note §36): the Cover of Darkness, the Eye of the Magi
+        // and the Hut of the Magi, each at subclass 0 alone (`AVXcovr0`, `AVXeyem0`, `AVXhutm0`:
+        // every shipped one, the one line `Objects.txt` lists each; a subclass past 0 is one the
+        // class does not define), no body. Typed last of the information objects' work (§51's
+        // hazard): the visits and the computer's values are E12 T24 to T26's.
+        // rule: ADV-INF-012
+        15 => by_subclass(&["base:cover_of_darkness"]),
+        27 => by_subclass(&["base:eye_of_the_magi"]),
+        37 => by_subclass(&["base:hut_of_the_magi"]),
         // E08 T93b (increment 10's design note §4): the dwellings by subclass, the Refugee Camp
         // and the random dwellings (216 to 218, a faction set and a level range the import
         // reads from the object's body; since E09 T11 one tied to a town holds its town).

@@ -42,11 +42,6 @@ const RANDOM_HERO: u32 = 70;
 const RANDOM_TOWN: u32 = 77;
 const TOWN: u32 = 98;
 const HERO_PLACEHOLDER: u32 = 214;
-/// E12's untyped classes kept as blockers until their increments type them (E12 T9, ADV-OBJ-012;
-/// E12's increment 1 design note §9, decision 30): the Cover of Darkness (15), the Eye of the Magi
-/// (27) and the Hut of the Magi (37), increment 3's. The list shrinks with each increment
-/// (`ADV-STUB-24`; the Seer's Hut, 83, and the Quest Guard, 215, typed by E12 T19).
-pub(crate) const LISTED_BLOCKERS: [u32; 3] = [15, 27, 37];
 
 /// Random stacks by level take the 14 codes below the format's "none" (VCMI 1.7.5
 /// `MapReaderH3M::readCreature32`).
@@ -499,14 +494,14 @@ fn skill_set(rules: &GameRuleset, bits: &Bits) -> Result<Vec<SkillId>, ImportErr
 /// T103b the teleporters are typed; since E08 T113b the garrisons (33 and 219), each with its
 /// owner, troops and removable flag ([`Holds::Garrison`]), and the fifteen bonus visitables.
 /// Since E12 T9 (ADV-OBJ-012, the class rule) an untyped object is a blocker only when its class
-/// is the ruleset's scenery or one of [`LISTED_BLOCKERS`].
+/// is the ruleset's scenery (since E12 T27: E12's listed classes all typed).
 ///
 /// # Errors
 ///
 /// The first [`ImportError`] found: the map's size, the tiles, then the objects' templates,
 /// types, owners, sets and, since E08 T93b, random dwellings' factions and levels, since E08 T113b
 /// a garrison's random stack ([`ImportError::RandomStack`]), since E12 T9 a class neither typed
-/// nor scenery nor listed ([`ImportError::Class`]), and the boats' tiles and types in the map's
+/// nor scenery ([`ImportError::Class`]), and the boats' tiles and types in the map's
 /// order.
 pub fn import_map(map: &RawMap, rules: &GameRuleset) -> Result<MapSetup, ImportError> {
     static_layer(map, rules, &colours(map)).map(|(setup, _, _)| setup)
@@ -591,14 +586,15 @@ fn static_layer(
 }
 
 /// The class rule's last outcomes for a class [`codes::object_type`] does not type (ADV-OBJ-012,
-/// E12 T9; E12's increment 1 design note §7): the ruleset's scenery or one of
-/// [`LISTED_BLOCKERS`] stays a blocker (its footprint, no type, never visited); any other class
-/// is refused ([`ImportError::Class`]). The typed test comes first, so a flagged class with a type
-/// (the hole, 124) stays typed.
+/// E12 T9; E12's increment 1 design note §7): the ruleset's scenery stays a blocker (its
+/// footprint, no type, never visited); any other class is refused ([`ImportError::Class`]). The
+/// typed test comes first, so a flagged class with a type (the hole, 124) stays typed. E12's
+/// listed classes, blockers until their increments typed them, are gone since E12 T27
+/// (`ADV-STUB-24` closed: the Seer's Hut and the Quest Guard typed by T19; the Cover of Darkness,
+/// the Eye and the Hut of the Magi by T27).
 // rule: ADV-OBJ-012
 fn untyped(rules: &GameRuleset, index: usize, class: u32) -> Result<(), ImportError> {
-    // stub: ADV-STUB-24
-    if rules.adventure().scenery(class) || LISTED_BLOCKERS.contains(&class) {
+    if rules.adventure().scenery(class) {
         Ok(())
     } else {
         Err(ImportError::Class(index))

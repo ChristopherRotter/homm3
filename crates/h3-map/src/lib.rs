@@ -141,7 +141,12 @@ pub use texts::{Texts, texts};
 /// shipped map holds refused (`ImportError::Quest`, E12 decision 47); a defeat-a-hero mission's
 /// target a placed hero or a prisoner; the quests' artifacts banned from the random draws; the
 /// reader takes a hut's reward by its kind without a quest too (dropped).
-pub const MAP_IMPORT_VERSION: u32 = 39;
+/// v40 (E12 T27, E12's increment 3 design note §36; ADV-INF-012): the Cover of Darkness (class 15),
+/// the Eye of the Magi (27) and the Hut of the Magi (37) typed (`cover_of_darkness`,
+/// `eye_of_the_magi`, `hut_of_the_magi`; subclass 0 alone, a subclass past 0 refused), no longer
+/// blockers: E12's listed classes gone (`ADV-STUB-24` closed), a class neither typed nor scenery
+/// refused.
+pub const MAP_IMPORT_VERSION: u32 = 40;
 
 /// Reads a map file as the game stores it (gzip-compressed) within `limits`.
 ///

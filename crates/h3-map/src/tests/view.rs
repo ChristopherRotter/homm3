@@ -3079,10 +3079,12 @@ fn check_told(
         .iter()
         .zip(&after.adventure.explored)
         .all(kept);
-    if !own && after.day == before.day && !captor && revealed == 0 {
+    // E12 T27 (ADV-INF-003): a Cover of Darkness's visit in another's command (a move, or held
+    // after a battle) hides tiles from the viewer's team on the same day: the third arm.
+    if !own && after.day == before.day && !captor && revealed == 0 && hidden == 0 {
         prop_assert_eq!(&before.adventure.explored, &after.adventure.explored);
         prop_assert_eq!(&before.adventure.fringe, &after.adventure.fringe);
-    } else if !own && after.day == before.day && !captor {
+    } else if !own && after.day == before.day && !captor && hidden == 0 {
         // A visit held after a battle, which the battle's last command makes, another player's
         // or the system's (GAM-DEC-007; the town lane's seed of E09 T56: a guarded observatory's
         // disk after the monster's retaliation ended the battle): its reveal (ADV-VIS-002, a
@@ -3095,7 +3097,8 @@ fn check_told(
         );
     } else if !own {
         // A new day's reveal (E08 T40), or (E09 T9b2a) a capture's in another's command: the
-        // explored tiles only grow, the fringe follows them; (E09 T69b) but for a Cover's hide.
+        // explored tiles only grow, the fringe follows them; (E09 T69b) but for a Cover's hide
+        // (since E12 T27 also the object's visit, the lost tiles checked above against the count).
         prop_assert!(grown || hidden > 0);
     }
     Ok(())
