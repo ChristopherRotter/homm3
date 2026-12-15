@@ -6337,7 +6337,8 @@ T91e) if it runs past half a context.
 `level`/`upgraded`, or array sized by SoD's 7 or 14 left in the town paths, the views, the wire and
 their consumers; only the engine capacities (32 indexes, 15 lines, 4 steps, 8 growth levels) and the SoD
 format's port tables (import, writer, harvest, the computer's original ids). (2) Every hash
-byte-equal: town state v5, town part v12, game state v48; every golden replay passes untouched,
+byte-equal: town state v5, town part v12, game state v48 (as built: v6, v14, v49, moved by T88
+and E31 T5h before the tree; T91a to T91f moved none, T92's audit); every golden replay passes untouched,
 the pinned hash tests unchanged. (3) Synthetic records prove an 8th line (through `TownPatch` if
 CT-75 (a)), two lines of one level and a 3-step chain: compile, growth, week, month, events, hire,
 upgrade, view and wire. (4) The bench inside +2 %. (5) The import's tables one per edition, no
