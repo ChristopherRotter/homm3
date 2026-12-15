@@ -1534,8 +1534,6 @@ fn a_town_needs_its_siege() {
             level_2_dwelling_chance: 50,
             neutral_garrison: [row; 4],
             capitol_demoted_to: "b2".into(),
-            visions_factor: 3,
-            visions_min_radius: 3,
             week: h3_towns::WeekParams {
                 creature_chance: [1, 4],
                 creature_bonus: 5,

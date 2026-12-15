@@ -8,13 +8,12 @@
 
 use alloc::vec::Vec;
 
-use h3_adventure::{BitGrid, ObjectTypeId, Pos};
+use h3_adventure::{BitGrid, ObjectTypeId, Pos, VisionsReach};
 use h3_contracts::PlayerId;
 
 use crate::command::{GameEvent, Sink};
-use crate::town::view::{
-    GarrisonView, OWNER_LEVEL, garrison_view, in_visions, tavern_level, visions,
-};
+use crate::town::view::{GarrisonView, OWNER_LEVEL, garrison_view, tavern_level};
+use crate::visions::{seers, top};
 use crate::{GameRuleset, GameState};
 
 /// A map garrison as a viewer sees it (ADV-GAR-006; E08 T114b; increment 12's design note §10):
@@ -130,7 +129,7 @@ struct Seer<'a> {
     rules: &'a GameRuleset,
     viewer: PlayerId,
     taverns: Option<u8>,
-    seers: Option<Vec<(Pos, u64)>>,
+    seers: Option<Vec<VisionsReach>>,
 }
 
 impl<'a> Seer<'a> {
@@ -147,7 +146,7 @@ impl<'a> Seer<'a> {
     /// The viewer's view of the map garrison at object index `index` if it has explored a tile
     /// of it (`explored`), else none (ADV-GAR-006; survey §8, `garrison_popup` 0x416F80): its
     /// level is [`OWNER_LEVEL`] for a garrison of the viewer's team or one whose entrance a hero
-    /// of the viewer's sees by Visions (`hero_visions_reach` 0x4E5E10, from the entrance), else
+    /// of the viewer's sees by Visions at Expert ([`top`], E12 T29b: from the entrance), else
     /// the number of the viewer's own towns with a standing Tavern, at most two (TWN-VEW-002);
     /// its army by slot and its removable flag the owner's team's only.
     // rule: ADV-GAR-006, TWN-VEW-002, TWN-VEW-003
@@ -164,10 +163,10 @@ impl<'a> Seer<'a> {
         let ours = owner.is_some_and(|owner| adventure.allied(owner, viewer));
         let top = ours
             || object.entrance(map).is_some_and(|entrance| {
-                let seers = self
+                let reaches = self
                     .seers
-                    .get_or_insert_with(|| visions(state, rules, viewer));
-                in_visions(seers, entrance)
+                    .get_or_insert_with(|| seers(state, rules, viewer));
+                top(reaches, entrance)
             });
         let level = if top {
             OWNER_LEVEL

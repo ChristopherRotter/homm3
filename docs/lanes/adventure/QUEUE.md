@@ -4,23 +4,23 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests) closed by T20 (`E12-archive.md`; decisions 45 to 58). **Increment 3** (the information objects and the four spells) refined by T21 (ADV-Q75, decisions 59 to 66; `E12-design.md` §36 to §53): T22 to T25 done (2026-12-14; T24 cut in two, decision 67), T26, T27a and T27b done (2026-12-15; T27 cut in two, decision 68), T28a and T28b done (2026-12-15; T28 cut in two, decision 69), T29a done (2026-12-15; T29 cut in two, decision 70), T29b below, T30 to T35 in the epic's list. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
+**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests) closed by T20 (`E12-archive.md`; decisions 45 to 58). **Increment 3** (the information objects and the four spells) refined by T21 (ADV-Q75, decisions 59 to 66; `E12-design.md` §36 to §53): T22 to T25 done (2026-12-14; T24 cut in two, decision 67), T26, T27a and T27b done (2026-12-15; T27 cut in two, decision 68), T28a and T28b done (2026-12-15; T28 cut in two, decision 69), T29a and T29b done (2026-12-15; T29 cut in two, decision 70), T30 below, T31 to T35 in the epic's list. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
-**E12 T29b — Visions' reach: the switch and the leave** (`adventure/e12-t29b`; design note §43,
-§47's levels, decisions 64 and 70; T29a built the model: `h3_adventure::VisionsReach`,
-`h3_game::visions::seers` and `best`). **Scope:** `town::view` and `garrisons.rs` read `seers` and
-`best(...) == Some(3)` for the top level (an Expert cast reaches towns and garrisons, a Basic or
-Advanced one none; the Rogue's reach unchanged in the original packs); `town::view::visions` and
-`in_visions` gone, the town view tests' Visions cases rewritten on the adventure part's data
-(`town/tests/view.rs`' `visions_rules`); the town part's `visions_factor`, `visions_min_radius`,
-`visions_creatures`, `TownPack::visions` and `[town_visions]` gone (`h3-towns`' params, compile,
-hash and fixtures; `h3-pack-towns`' reader and tests; `packs/base`, `ab`, `synthetic`,
-`synthetic-ext` `towns.toml`, the synthetic packs' factor 2 and least 4 moved to their adventure
-part as Visions' binding, `visions_min_radius` and `[adventure_visions]` where a test needs them):
-town part v15 (`TOWN_RULESET_HASH_VERSION`), the 183 goldens' `town_ruleset_hash` patched and
-verified; TWN-VEW-003, ADV-GAR-006 amended; the town lane's inbox told (its HANDOFF's versions).
-`cross-lane` town (decision 64: the switch and the leave in one pull request). **Depends on:**
-T29a. **Status:** ready.
+**E12 T30 — Visions' reach told** (`adventure/e12-t30`; design note §47's "The reach told",
+decision 64's model; T29b switched the popups to `h3_game::visions::top`). **Scope:**
+`visions::Moved::of(state, rules)` before every command for a sink that keeps events (each
+viewer's `seers`; empty, and nothing more, where no hero holds Visions); after it the same, and
+for each viewer whose list changed, each explored town and map garrison not of its team whose
+`top` flipped and which the command's own `Told` did not tell: its view after (`TownChanged`,
+`GarrisonChanged`). The causes: a step, a cast, a Visions creature joining or leaving, the Power
+changing, a defeat, the new day's clear. `TWN-STUB-13` closed (`command.rs`' "Not told" lines,
+`town::view` and `garrisons.rs`' stubs); the server's fold test without its Visions exemption
+(SRV-Q26; `cross-lane` server, town, their inboxes told). Tests: §47's list (an Expert cast beside
+an enemy town tells its top-level view, a Basic cast nothing; a step out of reach; the new day's
+clear; a Rogue lost in another player's battle; a map garrison alike; one tell for a town built
+and brought into reach by one command; an ally's town never; a sink that keeps nothing computes
+nothing). Measure the `random-play-*` and `day-start-*` workloads against `master` (a pass over
+the heroes before and after every command). **Depends on:** T29b. **Status:** ready.
 
 ## Inbox
 

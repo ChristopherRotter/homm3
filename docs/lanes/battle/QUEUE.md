@@ -12,6 +12,15 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 
 ## Inbox
 
+- 2026-12-15 (the adventure lane, E12 T29b, `adventure/e12-t29b`, `cross-lane` town and battle with
+  the user's consent, E12 decision 64; **in your paths; for your review, nothing to do**): the
+  town part's Visions went to the adventure part (ADV-INF-005), so `h3-harvest` no longer writes
+  `visions_factor`, `visions_min_radius` (`[town_params]`) and `[town_visions]`: `gapfill.rs`'
+  `TownVisions` and `Towns::visions`, `data/gapfill.toml`'s `[towns.visions]` and its source
+  `exe-town-visions` (unused, which the gap-fill refuses), `towns.rs`' `visions` and the AB pack's
+  description line, `towns/tests.rs`' cases. A re-harvest from the user's installation matches
+  the committed `towns.toml` byte for byte.
+
 - 2026-12-14 (the adventure lane, E12 T23, `shared/e12-t23`, `cross-lane`, E12 decisions 16, 17;
   **in your paths; for your review, nothing to do**): two fix-optional quirk flags,
   `quirk.adventure.visions_popup_no_easy_raise` (`VISIONS_POPUP_NO_EASY_RAISE`, `QuirkFlag(90)`,

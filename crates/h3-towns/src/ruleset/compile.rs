@@ -241,15 +241,14 @@ fn invalid_building(
     }
 }
 
-/// Compiles the packs into the parameters (with every pack's Visions creatures and Transformer
-/// dragons) and the records in faction order.
+/// Compiles the packs into the parameters (with every pack's Transformer dragons) and the
+/// records in faction order.
 pub(super) fn compile(
     core: &Ruleset,
     packs: &[TownPack],
 ) -> Result<(Option<TownParams>, Vec<TownRecord>)> {
     let order = load_order(core, packs)?;
     let mut params = None;
-    let mut visions = BTreeSet::new();
     let mut dragons = BTreeSet::new();
     let mut towns: BTreeMap<FactionId, Entry> = BTreeMap::new();
     for (pack, closure) in &order {
@@ -263,13 +262,6 @@ pub(super) fn compile(
                 return Err(TownCompileError::DuplicateParams(pack.manifest.id.clone()));
             }
             params = Some(compile_params(&scope, def)?);
-        }
-        for key in &pack.visions {
-            if !visions.insert(scope.creature(key)?) {
-                return Err(TownCompileError::InvalidParams(
-                    "a Visions creature is named twice",
-                ));
-            }
         }
         // rule: TWN-TRD-001
         for key in &pack.transformer_dragons {
@@ -311,11 +303,10 @@ pub(super) fn compile(
             append(&scope, entry, &o.patch)?;
         }
     }
-    if params.is_none() && (!towns.is_empty() || !visions.is_empty() || !dragons.is_empty()) {
+    if params.is_none() && (!towns.is_empty() || !dragons.is_empty()) {
         return Err(TownCompileError::MissingParams);
     }
     let Some(params) = params.map(|p| TownParams {
-        visions_creatures: visions.into_iter().collect(),
         transformer_dragons: dragons.into_iter().collect(),
         ..p
     }) else {
@@ -458,9 +449,6 @@ fn compile_params(scope: &Scope<'_>, def: &TownParamsDef) -> Result<TownParams> 
         level_2_dwelling_chance: def.level_2_dwelling_chance,
         neutral_garrison: def.neutral_garrison,
         capitol_demoted_to: def.capitol_demoted_to.clone(),
-        visions_factor: def.visions_factor,
-        visions_min_radius: def.visions_min_radius,
-        visions_creatures: Vec::new(),
         week: def.week,
         garrison_week: def.garrison_week.clone(),
         most_heroes: def.most_heroes,
