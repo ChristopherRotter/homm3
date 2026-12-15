@@ -102,7 +102,7 @@ use h3_protocol::wire::game::{
     AdventureEvent, ArmyStack, Decision, GameAnswer, GameClock, GameCommand, GameEvent,
     GameObservation, GameQuery, GameRecordHeader, GameReject, GameResult, HeroFacts, Pos,
 };
-use h3_protocol::wire::{ServerMessage, Side};
+use h3_protocol::wire::{Query, ServerMessage, Side};
 use h3_sim::adventure::replay::Replay;
 
 use crate::held::Read;
@@ -398,6 +398,10 @@ struct Fight {
     /// waiting for the human's answer.
     may_ask: bool,
     asked: Option<Question>,
+    /// The battle seat's queries a server answers later (E24 M8 T6a, design-m8 §8.35: sent
+    /// without waiting, as the window's other queries since E24 M8 T5a), each by the seat's own
+    /// number and its side's player, in the order asked.
+    queries: Vec<(u32, PlayerId, Query)>,
 }
 
 impl Fight {
@@ -677,13 +681,25 @@ impl<H: Host> Seats<H> {
         // returns after the events): a seat still acting by its view waits for it, a few frames at
         // most; else a view took its turn for passed meanwhile (the window's "the turn's time ran
         // out") and a command at once was refused as not the human's in turn.
+        self.await_turn(player)?;
+        Ok(played.err())
+    }
+
+    /// `player`'s `GameTurn` waited for while its seat still acts by its view and has none (E24
+    /// M8 T5b2a: after its command's events; since E24 M8 T6a, design-m8 §8.35, after its battle's
+    /// return: the battle's last command's events end the battle before it), a few frames at most.
+    /// At once in-process.
+    ///
+    /// # Errors
+    /// The connection dropped or went silent; a frame does not fold.
+    pub fn await_turn(&mut self, player: PlayerId) -> Result<(), String> {
         for _ in 0..TURN_FRAMES {
             if !self.owes_turn(player) || !self.host.wait(remote::SILENCE)? {
                 break;
             }
             self.settle()?;
         }
-        Ok(played.err())
+        Ok(())
     }
 
     /// Whether `player`'s seat still acts by its view outside a battle and has no `GameTurn` yet
@@ -807,6 +823,13 @@ impl<H: Host> Seats<H> {
                 }
                 ToHost::Query { seq, query, side } => {
                     let Some(player) = by(side) else { continue };
+                    // Over the wire asked without waiting (E24 M8 T6a): answered at a later pass.
+                    if !self.host.whole() {
+                        if let Some(fight) = self.fight.as_mut() {
+                            fight.queries.push((seq, player, query));
+                        }
+                        continue;
+                    }
                     let Some(targets) = self.host.targets(player, query) else {
                         continue;
                     };
@@ -839,6 +862,7 @@ impl<H: Host> Seats<H> {
             }
         }
         self.settle()?;
+        self.targets(seat)?;
         if let Some(fight) = self.fight.as_mut()
             && let Some(player) = fight.player()
         {
@@ -852,6 +876,34 @@ impl<H: Host> Seats<H> {
             fight.handed = fight.messages.len();
         }
         Ok(refused)
+    }
+
+    /// The battle seat's queries a server answers later (E24 M8 T6a, design-m8 §8.35;
+    /// [`Fight::queries`]): each asked of the host without waiting ([`Seats::ask`]: sent the
+    /// first time, its answer once it came), the targets handed to `seat` by its own number; a
+    /// rejection's none answers nothing (the seat asks again at its next turn). Kept until
+    /// answered.
+    ///
+    /// # Errors
+    /// The connection dropped; a frame does not fold.
+    fn targets(&mut self, seat: &mut GameSeat) -> Result<(), String> {
+        let queries = self
+            .fight
+            .as_mut()
+            .map(|f| std::mem::take(&mut f.queries))
+            .unwrap_or_default();
+        let mut waiting = Vec::new();
+        for (seq, player, query) in queries {
+            match self.ask(player, GameQuery::Battle { query })? {
+                None => waiting.push((seq, player, query)),
+                Some(Some(GameAnswer::Battle { targets })) => seat.answer(seq, targets),
+                Some(_) => {}
+            }
+        }
+        if let Some(fight) = self.fight.as_mut() {
+            fight.queries = waiting;
+        }
+        Ok(())
     }
 
     /// Auto Combat's request `auto` for the seat's request numbered `seq` (E24 M5 T6d): the
@@ -1299,6 +1351,7 @@ impl<H: Host> Seats<H> {
                 handed: 0,
                 may_ask: true,
                 asked: None,
+                queries: Vec::new(),
             });
         }
         if let Some(fight) = self.fight.as_mut() {
@@ -1445,8 +1498,9 @@ pub(crate) mod tests {
         panic!("the battle did not end");
     }
 
-    /// `player`'s first hero in its seat's view: its id and tile.
-    pub(crate) fn hero(hot: &HotSeat<'_>, player: PlayerId) -> (u16, WirePos) {
+    /// `player`'s first hero in its seat's view: its id and tile (E24 M8 T6a: a server's seat's
+    /// too).
+    pub(crate) fn hero<H: Host>(hot: &Seats<H>, player: PlayerId) -> (u16, WirePos) {
         let view = hot.seat(player).unwrap().view.as_ref().unwrap();
         let id = view.hero_list[0];
         let h = view.adventure.heroes.iter().find(|h| h.id == id).unwrap();

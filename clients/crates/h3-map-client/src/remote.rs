@@ -32,14 +32,15 @@
 //! - **A battle** (E24 M8 T4b): the battle client's seat numbers its own commands from 1 in each
 //!   battle, which a server would take as resends: each goes in the seat's one sequence, and the
 //!   answers keep the server's number (the seat's record is the server's) while the battle seat is
-//!   handed its own ([`Host::seat_number`]).
+//!   handed its own ([`Host::seat_number`]). Since E24 M8 T6a (design-m8 §8.35) its targets are
+//!   asked without waiting (`Seats::serve`), and [`Host::wait`] ends at an answer too.
 //!
 //! - **The chat** (E24 M8 T5b2c4a, design-m8 §8.29, protocol v140): a line said ([`Remote::say`],
 //!   to everyone or whispered to one player), the other players' lines kept as they come
 //!   ([`Remote::heard`]); unnumbered, so neither told the seat nor in its record.
 //!
 //! *Provisional* (T4a, T4b, agent decisions): the names; one wait ([`SILENCE`]) for every answer;
-//! Auto Combat refused (`MCL-STUB-31`, MCL-Q98, T6); the other players' seats with a colour of
+//! Auto Combat refused (`MCL-STUB-31`, MCL-Q98, T6c); the other players' seats with a colour of
 //! their index until a view tells it; the client's picks from the game's number and the seat
 //! (design §8.2).
 
@@ -412,17 +413,24 @@ impl Remote {
     /// The next message from the connection, waiting up to `within` (a ping waits on); an answer
     /// to a query sent without waiting is kept for [`Host::answers`] and waited past.
     fn read(&self, within: Duration) -> Result<ServerMessage, String> {
+        loop {
+            if let Some(message) = self.arrived(within)? {
+                return Ok(message);
+            }
+        }
+    }
+
+    /// The next message from the connection, waiting up to `within` (a ping waits on); none when
+    /// it was an answer to a query sent without waiting, kept for [`Host::answers`] (E24 M8 T6a:
+    /// [`Host::wait`] ends at it, so that a battle seat's targets are handed at the next pass).
+    fn arrived(&self, within: Duration) -> Result<Option<ServerMessage>, String> {
         let connection = self.link()?;
         loop {
             match connection.wait(within) {
                 None => return Err(format!("nothing from the server in {within:?}")),
                 Some(Incoming::Closed(why)) => return Err(why),
                 Some(Incoming::Heard) => {}
-                Some(Incoming::Message(message)) => {
-                    if let Some(message) = self.came(*message) {
-                        return Ok(message);
-                    }
-                }
+                Some(Incoming::Message(message)) => return Ok(self.came(*message)),
             }
         }
     }
@@ -747,10 +755,12 @@ impl Host for Remote {
         false
     }
 
-    /// Until something came that was not told yet; at once if something did.
+    /// Until something came that was not told yet, an answer to a query sent without waiting
+    /// among it (E24 M8 T6a: a battle seat's targets); at once if something did.
     fn wait(&self, within: Duration) -> Result<bool, String> {
-        if self.pending.borrow().is_empty() {
-            let message = self.read(within)?;
+        if self.pending.borrow().is_empty()
+            && let Some(message) = self.arrived(within)?
+        {
             self.pending.borrow_mut().push_back(message);
         }
         Ok(true)
@@ -768,7 +778,7 @@ impl Host for Remote {
         _auto: Auto,
         _told: &mut Vec<Told>,
     ) -> Result<AutoPlayed, String> {
-        // stub: MCL-STUB-31 (Auto Combat over the wire: MCL-Q98, E24 M8 T6).
+        // stub: MCL-STUB-31 (Auto Combat over the wire: MCL-Q98, E24 M8 T6c).
         Err("Auto Combat over the wire: MCL-Q98, E24 M8 T6".to_owned())
     }
 }

@@ -1,0 +1,24 @@
+# E24 M8 T6a (design-m8 §8.35): the map of `battle.online.window.sh` (a situation's, written by
+# `h3-map-view situation`). Red's hero on (5, 5) with five Archers between two savage stacks of
+# Peasants that never flee: 15 on (5, 4), fought on day 1 (a key's step north, the power's ratio
+# about 3: the Archers shoot them before they reach them, as `seq-battle-won`'s), 60 on (5, 6),
+# stepped into late on day 2 so that the turn's minute runs out in the battle (the server's computer
+# plays Red's side out). Red's town out of the way, Blue's hero far off.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 2, map_army = [[2, 5]] },
+    { at = [32, 32], owner = 1 },
+]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+view = [0, 0, 0]
+
+[[objects]]
+def = "AVWpeas.def"
+at = [5, 4]
+monster = { count = 15, disposition = 4, never_flees = true }
+
+[[objects]]
+def = "AVWpeas.def"
+at = [5, 6]
+monster = { count = 60, disposition = 4, never_flees = true }

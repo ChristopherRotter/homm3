@@ -283,7 +283,7 @@ commands:
           [--pins <file>] [--packs <dir>] [--days <n>] [--script <file>] [--drop <day>]
           [--record <file>] [--window [--install <dir>] [--map <dir>] [--keys <file>]
           [--scale <n>] [--mute] [--bugs fixed|original] [--check <s> | --measure <s>]
-          [--drawn-cursor]]
+          [--drawn-cursor] [--pressed]]
           a seat of a server's whole game, headless (E24 M8 T4a): dials the server, checks its
           welcome (its key pinned per address in --pins, default pins.txt), creates a game of the
           map file under the server's rules for hosts' maps (--upload, --rules) or of its offer
@@ -305,7 +305,9 @@ commands:
           others' turns then played as a computer's; the reach and the hall's offer asked without
           waiting), until the game ends or the window closes; no --days or --script. Its --drop
           (E24 M8 T5c2) drops the connection at the window's first pass at that day and re-takes
-          the seat, the view living on.
+          the seat, the view living on. An unattended run's battles are played by hand too (the
+          window's mouse and keys), unless --pressed (E24 M8 T6a): then the battle client's
+          presser plays the seat's turns and closes the result, as play's.
 ";
 
 fn main() -> ExitCode {

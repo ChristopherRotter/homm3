@@ -385,6 +385,7 @@ pub(super) fn seated_by(
             hosted: false,
             expiries: Vec::new(),
             lefts: Vec::new(),
+            ran: Vec::new(),
         });
     (
         start,
