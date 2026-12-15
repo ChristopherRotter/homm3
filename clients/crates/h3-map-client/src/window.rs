@@ -3425,6 +3425,7 @@ pub(crate) fn window(
                 boxed.clone_from(&laid);
             }
             replay.add_target(&asked, &cast, laid.as_ref());
+            renew = true;
             continue;
         }
         // A Den of Thieves' window asked (E24 M7 T6b4, design-m7 §7.44; `MCL-STUB-7` narrowed): at
@@ -4631,8 +4632,8 @@ pub(crate) fn window(
         // A later change may be due already: the latest is shown instead; if it shows what shows,
         // nothing new is presented (a redraw still is).
         let held_due = hold.is_none_or(|(due, _)| win.ticks_ns() >= due);
-        // A question the loop's run to the clock asks the host (E24 M5 T4a: a walk, a reach) is
-        // answered before a change at or after it is shown.
+        // A question the loop's run to the clock asks the host (E24 M5 T4a: a walk, a reach;
+        // since E24 M6 T5f2 a cast's target) is answered before a change at or after it is shown.
         if session.is_some() && next.as_ref().is_some_and(|f| f.change.t <= ms) {
             replay.at(ms).map_err(unplayable)?;
             if replay.walk_asked().is_some()
@@ -4640,6 +4641,7 @@ pub(crate) fn window(
                 || replay.answer_asked().is_some()
                 || replay.level_asked().is_some()
                 || replay.revisit_asked().is_some()
+                || replay.target_asked().is_some()
             {
                 renew = true;
                 continue;
