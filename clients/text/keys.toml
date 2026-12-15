@@ -2350,6 +2350,12 @@ original = [{ at = "GENRLTXT:732" }]
 id = "map.cast.portal-choose"
 original = [{ at = "GENRLTXT:687" }]
 
+# Visions cast (E24 M6 T5f1, design-m6 §6.29; `adventure_spell` 0x41C551 on: an OK box with no
+# picture to a human after the spell's sound, the cost spent at its close).
+[[key]]
+id = "map.cast.visions"
+original = [{ at = "GENRLTXT:66" }]
+
 [[key]]
 id = "map.turn.month"
 args = { name = "text" }
