@@ -279,7 +279,10 @@ the heroes before and after every command). **Depends on:** T29b. **Status:** re
   (E09's Castle Gate), whose arrival is a `HeroTeleported` with no teleporter; `check_jumps` now
   accepts a jump between two own towns' entrances (the computer's walk takes the gate too since
   E31 T6c2a); both seeds committed. The first, third and fourth remain (not bisected; the random
-  games' recent changes are the town lane's). **A sixth** (E12 T27a's scoped verify,
+  games' recent changes are the town lane's). The third met again by CI on #1700 (2026-12-15, E12
+  T29b): `[#180] at crates/h3-map/src/tests/play.rs:13150`, RoE, side 16, two levels; fails
+  identically on `master` 11faddd: `cc fdeb5789672f0582cd2598affdfe40096954a5a3372e783f5f01b5a35725b03c`
+  (13 s at `--profile fast-test` once built). **A sixth** (E12 T27a's scoped verify,
   `tests::end::random_play_to_the_end_keeps_the_ends_invariants`, `end.rs:222`): a take-over
   after the game's first check told 7 events, not 1 (`PlayerTakenOver`, then player 2's
   `PlayerDefeated` by `DaysOut`, an `ObjectFreed`, a `HeroRemoved`, two `TavernOffered` and
