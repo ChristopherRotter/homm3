@@ -10948,7 +10948,13 @@ step 2, the dialog sells the three steps from the one count, the upgrade into st
 −0.07 %, `day-start-builds-36` +0.26 % (the garrison week's fold no longer inlined),
 `month-start-builds-36` +0.11 %, `day-start-towns-36` +0.03 %, `week-start-taverns-36`,
 `siege-towns-36`, `fork-towns-36`, `reach-towns-36` ±0.00 %; the ai lane's
-`computer-turns-towns-36` +0.05 % (a fired event's creatures copied); no baseline moved.
+`computer-turns-towns-36` +0.05 % (a fired event's creatures copied). **CI's bench gate** failed on
+a drop: `legal-travel-36` −2.07 % against its baseline (`master` 60c9b42's own CI −1.61 %, from
+#1677's Town Portal); in the sandbox `master` 49 807 683 Ir, the branch 49 586 916 (−0.44 %), the
+same shape (no new or lost function, every other count equal: `h3_towns::build::buildable`
+−398 k, its codegen; the listing's closure +84 k): **re-baselined at 49 579 620** (the adventure
+lane's file, under the task's consent). `master`'s `reach-towns-36` +1.56 % and `siege-towns-36`
++1.33 % on CI are its own (the branch ±0.00 %).
 
 **Checks:** scoped verify with original data: all pass but `check-lane` (by design; `--cross-lane`
 ok) and coverage (`master`'s 4 at `h3-game` `setup.rs:968`; five new misses of the first build
