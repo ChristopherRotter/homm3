@@ -1,0 +1,21 @@
+# The casts without a target in play (E24 M6 T5f1; docs/epics/E24-design-m6.md §6.29;
+# `clients/map/games/book-casts.window.txt`): Red's Elementalist (class 17) at (10, 10) with
+# Knowledge 8 (80 spell points), Water Magic at Expert and Scouting at Advanced, the book of Summon
+# Boat, View Earth, Disguise, Visions, Town Portal and Fly, a water tile beside it; Red's second
+# and third heroes knowing Summon Boat alone, without Water Magic, at (10, 14) beside a water tile
+# and at (10, 18) on dry land; Red's town far off at (28, 28) (its entrance (26, 28)); Blue's hero
+# in the far corner.
+size = 36
+terrain = "grass"
+tiles = [
+    { at = [11, 10], terrain = "water", picture = 21 },
+    { at = [11, 14], terrain = "water", picture = 21 },
+]
+heroes = [
+    { at = [10, 10], class = 17, map_primary = [1, 1, 1, 8], spells = [0, 2, 3, 4, 6, 9], map_secondary = [[16, 3], [3, 2]] },
+    { at = [10, 14], class = 17, map_primary = [1, 1, 1, 2], spells = [0] },
+    { at = [10, 18], class = 17, map_primary = [1, 1, 1, 2], spells = [0] },
+    { at = [33, 33], owner = 1, class = 9 },
+]
+towns = [{ at = [28, 28], faction = 0, owner = 0, buildings = "fort" }]
+view = [0, 0, 0]

@@ -1389,3 +1389,57 @@ agent read, built, recorded and checked part B.
 - **Left:** T5f (play: the list from `legal_cast_targets` through `casts::portal_list`); the
   town screen's Castle Gate (sub-lane `map-client-sub2`) shares `h3_ui::town_gate` (design-m6
   §6.28's last point); an empty list and an ally's town unrecorded.
+
+### M6 T5f1 — the casts without a target in play (2026-12-15)
+
+On `map-client/e24-m6-t5f1`, `master` at 2620958 (the cut's docs commit on top), merged with
+11faddd (E24 M8 T6b1 #1697, E31 T6e4b1 #1698) and f138751 (E24 M7 T7c1 #1699); no conflict. **T5f cut in two by the user** at its
+start (four offered: by target, three, the engine's change first, whole): T5f1 the casts without a
+target (this entry), T5f2 those with a target. One worker agent read, built, recorded, played and
+checked it (about 3.5 h; the session's clients baseline verified on f33eb08 first).
+
+- **Read** (design-m6 §6.29): `adventure_cast_open` 0x41C3B7 (0x7801: the book closed, nothing
+  after), `adventure_spell` 0x41C490's cases 2 and 4: Visions its sound, GENRLTXT 66 to a human,
+  the cost after the box; **Disguise its sound and the cost, no box** (the E12 T28b inbox note's
+  "Disguise's likewise" refuted, by `cast-disguise` too). No question.
+- **Recorded** (each twice under Wine, the timelines and `[[cast]]` tables the same, every frame
+  exact, no masks): `cast-visions` (29 lines, 9 screens), `cast-disguise` (24, 7), `cast-escape`
+  (24, 7: Escape's close, `spell = -1`; the adventure cursor at the close, which the first run's
+  viewer missed by its 38 pixels: fixed, then `frames --reuse`).
+- **Built** (design-m6 §6.29 "Built", *provisional*): `live::Cast`'s `spell = -1`
+  (`casts::CLOSED`), `played`, `points`, `spends_at`, `closed`; `casts::CastBox::Visions` (66,
+  `map.cast.visions`), `[map.cast]` `visions` and `disguise`, `casts::played` (`Answered`); the
+  timeline's `book_close` (a recording's click or key, play's host's close after the loop's turn:
+  `book_closing`), `book_closed`, Visions' sound, Disguise as Fly, `Loop::add_cast` and
+  `Replay::add_cast`, play's points at a landing's end, MCL-Q217 (b) in `cast_closed` under
+  `Bugs::Fixed` (the comparisons `Bugs::Original`: (a)); `notice::Notice::World`
+  (`map.stub.world`, `MCL-STUB-109`). Play: `Session::cast` (the `Host` seam's `play`, the hot
+  seat's and a server's alike; `window::Refusal`), `book_play::Hosted::chosen`,
+  `crate::cast_play` (the routing, `hero_name`), the window's book close giving every close its
+  cast (`start` and the replay; the box laid out; a landing's reveal grown into the painter,
+  `paint::live_told`). `MCL-STUB-107` narrowed to the casts with a target (T5f2).
+- **Played:** `clients/map/games/book-casts.window.txt` on `map/book/book-casts.toml` with
+  `--drawn-cursor`: a failure's box (336), a refusal's (335), Escape, Visions (66), View Earth's
+  notice, Fly, Summon Boat's boat made at Expert, Town Portal's landing below Advanced: **178 of
+  178 frames read back exact, 178 of 178 changes the headless loop's** (218 of 218 made afresh the
+  same).
+- **Tests:** `casts::tests::played` (the engine's answers of a writer's game turned into casts;
+  unit tests: one build measures the casts' functions, the coverage gate's trap),
+  `timeline::tests::played` (play's Fly drawn as `cast-fly`'s, the replay's landing with the
+  engine's points, MCL-Q217 (b), the close with no spell, Visions and Disguise), the three new
+  sequences replayed (`CASTING`), `live::tests` (`spell = -1`), the sound counts,
+  `play::tests::play_s_spell_books_close_on_a_cast_and_share_their_memory` (`cast_play::closed`
+  through the hot seat: Dimension Door and Town Portal from Advanced not cast, View Earth's
+  notice, Summon Boat's 335, Visions' 66 charged).
+- **Checks:** clippy `-D warnings` on `h3-map-view` and `h3-map-client`, `h3-map-client`'s tests
+  (164); `h3map.py drawn` in full on the branch before the merge: every situation, sequence and
+  set the same, the three new recorded (`drawn --record`), the 20 scripted `game-*`, `battle-*`
+  and `seat-*` drawn with the release engine binaries (`H3_ENGINE`), the same; after the merge the
+  36 `cast-*` sequences drawn again (the same) and the window game played again (178 of 178).
+  `verify-once.sh clients --base origin/master` verified (coverage 100 %, code 72d7a074 on
+  f4003cf, after `master` f138751 merged in: E24 M7 T7c1 #1699, no conflict; a first run found
+  the hosted close's refused cast untested: its test added);
+  `check-lane` (map-client 41 files, common 4); `verify --scope map-client --with-original-data`
+  with no failing step.
+- **Left:** T5f2 (`MCL-STUB-107`); the view of the world (`MCL-STUB-109`, E12 T34); a server's
+  window game with a cast; Summon Boat's failed draw (337) and Disguise in play by the tests alone.

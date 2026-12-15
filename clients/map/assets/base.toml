@@ -359,6 +359,8 @@ water_walk = "watrwalk.wav"
 town_portal = "telptout.wav"
 dimension_door = "telptout.wav"
 scuttle_boat = "scutboat.wav"
+visions = "visions.wav"
+disguise = "disguise.wav"
 door_cursor = 41
 scuttle_cursor = 42
 

@@ -769,6 +769,25 @@ pub fn live_walks(
     Ok((played.moves, finds))
 }
 
+/// What the session's `record` told since (E24 M6 T5f1, design-m6 §6.29: Town Portal's landing's
+/// reveal) drawn by `painter` from here on, as [`live_walks`] grows it, its walks and finds not
+/// laid out (a cast is no walk).
+///
+/// # Errors
+/// The record does not read.
+pub fn live_told(
+    painter: &mut Painter<'_>,
+    (record, rules, live): (engine::GameRecord, &GameRuleset, engine::Live),
+    label: String,
+) -> Result<(), String> {
+    let assets = painter.assets;
+    let (loaded, told) = told_record(record, rules, live, &label)?;
+    let played = played_of(assets, engine::Art::Told(&told), &loaded, rules, label)?;
+    painter.tell(played.told.as_ref())?;
+    painter.art.hero_names.clone_from(&played.names);
+    Ok(())
+}
+
 /// A live visit's next question (E24 M5 T4b, design §5.27: the engine held another decision open
 /// after an answer, a monster's flight after its offer declined): `decision`'s question about the
 /// object visited from the tile `at` (the view's mouse-over `hover`), laid out by `painter` with
