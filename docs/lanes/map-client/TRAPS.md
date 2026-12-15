@@ -743,6 +743,15 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   (`Mark::defended`); anything new a computer's turn takes between a walk's parts must be in the
   mark, or the window's headless check, which has every graft from 0, waits where the live view
   did not.
+- **A battle's clocks are read by its host pass, never by `tick`** (M8 T6b2, design-m8 §8.37): the
+  window calls no `tick` while it hosts a battle, so a clock told then (a duel's after each
+  command, the turn's resumed at the battle's end) is stamped where it is read
+  (`Session::side_clock`, `battle_ran`); one left unstamped counts from the stamp before the
+  battle (its whole time taken off the turn). A side's run-out may never be told: the server's
+  computer plays the side at once, and when that command ends the battle the clock after it has no
+  duel; the view takes an action told while the side's turn waited, no command sent, for the
+  computer's (`Kept::duel`, `Viewed::serve`). A test that idles a side waits for its turn shown
+  (its targets answered: `GameSeat::turn`) first.
 - **Over the wire an answer is something that came** (M8 T6a): the battle seat's targets are
   asked without waiting, and a loop that waits for "something" between passes (`script::ready`)
   must wake at their answer: `Remote::wait` ends at one (`Remote::arrived`); a new read path

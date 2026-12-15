@@ -605,9 +605,11 @@ pub(crate) trait Session {
     /// The turn's time the viewer's battle just handed back took on the host's clock at the
     /// host's `now` (ms; E24 M8 T6a, design-m8 §8.35): a server runs the turn's timer on through
     /// a battle against monsters (SRV-Q31), which takes none of the map's time, so the view's
-    /// timer is moved on by it ([`h3_map_view::replay::Replay::timer_ran`]); once per battle.
-    /// None where the battle holds the clock (a hot seat's, MCL-Q75 (b)) or the turn's timer no
-    /// longer runs.
+    /// timer is moved on by it ([`h3_map_view::replay::Replay::timer_ran`]); once per battle;
+    /// all the turn had left at the hand-over where the turn passed on in the battle (E24 M8
+    /// T6b2), only the time since the battle's end where the battle stopped the timer (another
+    /// player's side, SRV-Q32). None where the battle holds the clock (a hot seat's, MCL-Q75 (b))
+    /// or no turn's timer ran at the hand-over.
     fn battle_ran(&mut self, _now: u64) -> Option<u32> {
         None
     }

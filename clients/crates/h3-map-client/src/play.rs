@@ -1064,12 +1064,18 @@ where
     }
 
     fn battle_ran(&mut self, now: u64) -> Option<u32> {
-        // E24 M8 T6a: the server's time left at the hand-over less its time left now; none where
-        // the turn's timer no longer runs (its end passed the turn on). A battle against another
-        // player's side stopped it (E24 M8 T6b2, SRV-Q32): only the time since the server resumed
-        // it at the battle's end (stamped as read, `side_clock`, or now if the return read it).
+        // E24 M8 T6a: the server's time left at the hand-over less its time left now. A battle
+        // against another player's side stopped it (E24 M8 T6b2, SRV-Q32): only the time since
+        // the server resumed it at the battle's end (stamped as read, `side_clock`, or now if the
+        // return read it).
         self.stamp(self.kept.clock(now));
         let before = self.kept.battle_left.take()?;
+        // The turn passed on in the battle (its time ran out there): the battle took all it had
+        // left, whatever later turn's clock came by the return (E24 M8 T6b2: T6a's runner found
+        // its day 3's).
+        if !self.shows() {
+            return Some(before);
+        }
         let after = self.turn_left(now)?;
         Some(before.saturating_sub(after))
     }
@@ -3056,6 +3062,8 @@ pub(crate) mod tests {
         }
         assert!(seat.over());
         assert!(!viewed.returned(62_000).unwrap());
+        // The battle took all the turn had left at the hand-over (E24 M8 T6b2).
+        assert_eq!(viewed.battle_ran(62_000), Some(51_000));
         assert_eq!(viewed.battle_ran(62_000), None);
         assert_eq!(viewed.decision(), None);
         assert!(!viewed.tick(62_100).unwrap());
