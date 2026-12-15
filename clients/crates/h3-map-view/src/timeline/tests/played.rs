@@ -151,6 +151,19 @@ fn a_hosted_cast_s_box_closes_with_the_adventure_cursor_in_play() {
         let recorded = run_with("cast-boat-failed", 560, bugs, |_| {});
         assert_eq!([recorded.cursor.kind, recorded.cursor.frame], cursor);
     }
+    // Its box not laid out by the host: the close refused.
+    let (start, actions) = hosted("cast-boat-failed");
+    let mut l = Loop::start(rules(Bugs::Fixed), &start).unwrap();
+    for t in 1..=160 {
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+    }
+    l.add_cast(engine("cast-boat-failed", None), None);
+    l.close_book(160, Some(closing(300)));
+    for t in 161..300 {
+        l.run(t, &[]).unwrap();
+    }
+    assert_eq!(l.run(300, &[]), Err(Unplayable::Cast(300)));
 }
 
 #[test]
