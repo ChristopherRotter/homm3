@@ -821,6 +821,10 @@ where
 
     fn waited(&mut self, now: u64) -> Result<Ended, String> {
         self.elapse(self.kept.clock(now))?;
+        // A battle begun against the waiting viewer (E24 M8 T6b1, design-m8 §8.36): held once its
+        // `Snapshot` came, before its attacker's walk is grafted on (the view hands it over at the
+        // walk's end).
+        self.hot.await_opening(self.player)?;
         // The humans as the view waits now (E24 M8 T5b2c3c): a hand-over after it is kept.
         self.humans = humans(self.hot, self.player);
         // More of the others' turns told since (E24 M8 T5b1): their walks grafted on as they come.
@@ -1185,9 +1189,12 @@ where
     // (`MCL-STUB-19` lifted, `held_level`): the viewer's turn runs on meanwhile.
     fn returned(&mut self, now: u64) -> Result<bool, String> {
         self.kept.release(now);
+        // Over the wire the map's events that end the battle come after the battle seat saw its
+        // end (E24 M8 T6b1: a defender's level-ups among them, which the view lays out next).
+        self.hot.await_end()?;
         self.hot.returned();
         // Over the wire its `GameTurn` comes after the battle's last events (E24 M8 T6a): the
-        // turn runs on once it came.
+        // turn runs on once it came; a waiting defender's level-up's too (E24 M8 T6b1).
         self.hot.await_turn(self.player)?;
         Ok(self.runs(now))
     }
@@ -2000,9 +2007,11 @@ pub(crate) fn online_viewed(
     };
     // The seat's own battle in its turn is hosted as the hot seat's (E24 M8 T6a, design-m8 §8.35):
     // its targets asked without waiting, the turn's timer the server's (it runs on through a
-    // battle against monsters); Auto Combat refused (`MCL-STUB-31`). A battle begun in another
-    // player's turn and two humans' battle are T6b's.
-    // stub: MCL-STUB-33 (the window's battles over the wire but the seat's own: E24 M8 T6b)
+    // battle against monsters); Auto Combat refused (`MCL-STUB-31`). Since E24 M8 T6b1 (design-m8
+    // §8.36) the server's computer's attack on the waiting seat too (no box, no cover: a network
+    // game's; the defender's level-up asked untimed in the waiting view). Two humans' battle is
+    // T6b2's.
+    // stub: MCL-STUB-33 (two humans' battle in both windows over the wire: E24 M8 T6b2)
     let (view, ok, end) = window::window(options, Source::Session(&mut viewed), host)?;
     let left = viewed.left.is_some();
     lines.push(format!("colour {colour}'s view:"));
@@ -2995,6 +3004,240 @@ pub(crate) mod tests {
         assert_eq!(viewed.decision(), None);
         assert!(!viewed.tick(62_100).unwrap());
         assert_eq!(viewed.end_turn(62_200).unwrap(), Ended::Waits);
+        let mut lines = Vec::new();
+        crate::connect::checked(&mut online, &mut lines).unwrap();
+        assert!(
+            lines[0].starts_with("the seat's record: the server's, messages 1 to "),
+            "{lines:?}"
+        );
+    }
+
+    /// The Castle's template (`Objects.txt`'s line: no installation read).
+    const CASTLE: &str = "AVCcasx0.def 000001110000011110001111111111111111111111111111 \
+        001000000000000000000000000000000000000000000000 011111111 011111111 98 0 1 0";
+
+    /// E24 M8 T6b1's attack (design-m8 §8.36): Red's hero on (5, 5) with the map's `red` army,
+    /// Blue's (the computer's) three tiles east with `blue`, nothing else in reach; each with a
+    /// town far off (a player left with neither is out of the game).
+    fn attack(red: &str, blue: &str) -> String {
+        format!(
+            "size = 36\nterrain = \"grass\"\n\
+             heroes = [{{ at = [5, 5], class = 2, map_army = {red} }}, \
+             {{ at = [8, 5], owner = 1, map_army = {blue} }}]\n\
+             towns = [{{ at = [25, 30], faction = 0, owner = 0, buildings = \"fort\" }}, \
+             {{ at = [31, 12], faction = 0, owner = 1, buildings = \"fort\" }}]\n\
+             view = [0, 0, 0]\n"
+        )
+    }
+
+    /// The battle the server's computer begins against `viewed`'s waiting seat on its turn after
+    /// the seat's End Turn at the view's `now` (E24 M8 T6b1): the view's waits until the seat
+    /// holds it (its `Snapshot` come), the turns told since grafted on meanwhile; the record's
+    /// battle the viewer defends then, open, on its attacker's walk.
+    fn attacked(viewed: &mut Viewed<'_, crate::remote::Remote>, now: u64) -> engine::Defended {
+        use crate::window::Session as _;
+        let red = viewed.player;
+        assert_eq!(viewed.end_turn(now).unwrap(), Ended::Waits);
+        let mut grew = false;
+        for _ in 0..1_000 {
+            match viewed.waited(now).unwrap() {
+                Ended::Grew => grew = true,
+                Ended::Waits => {}
+                other => panic!("{other:?}"),
+            }
+            if viewed.hot.fighting() == Some(red) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert!(grew && viewed.hot.fighting() == Some(red));
+        let played = played_now(viewed);
+        let defended = played.defended.last().unwrap().clone();
+        assert_eq!((defended.player, defended.winner), (1, None));
+        // The attacker's walk in sight, the battle after its moves; its turn open.
+        let other = played
+            .others
+            .iter()
+            .find(|o| o.turn == defended.turn)
+            .unwrap();
+        let walk = &other.walks[defended.walk.unwrap()];
+        assert!(other.open && defended.moves == walk.ends.len() && defended.moves > 0);
+        defended
+    }
+
+    /// `viewed`'s record read as play reads it.
+    fn played_now(viewed: &Viewed<'_, crate::remote::Remote>) -> engine::Played {
+        use crate::window::Session as _;
+        let (record, live) = viewed.record().unwrap();
+        let loaded = engine::live(record, viewed.rules, live).unwrap();
+        let told = h3_map_view::art::told::ToldArt::of(&loaded.first().unwrap().adventure).unwrap();
+        engine::played(&loaded, engine::Art::Told(&told), viewed.rules, &[]).unwrap()
+    }
+
+    /// `viewed` waiting on through the computer's turn to the viewer's next (E24 M8 T6b1).
+    fn waited_on(viewed: &mut Viewed<'_, crate::remote::Remote>, now: u64) {
+        use crate::window::Session as _;
+        let mut waited = Ended::Waits;
+        for _ in 0..1_000 {
+            waited = viewed.waited(now).unwrap();
+            if waited == Ended::Again {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert_eq!(waited, Ended::Again);
+        assert!(!viewed.waits() && viewed.tick(now).unwrap());
+    }
+
+    #[test]
+    fn the_server_s_computer_beats_the_waiting_seat_s_hero_over_the_wire() {
+        use h3_battle_client::battle::Remote as _;
+        // E24 M8 T6b1 (design-m8 §8.36): Red's Peasant waits through Blue's turn (the server's
+        // computer): its twenty Angels walk to Red's hero and attack it. The view holds the battle
+        // once its snapshot came (a battle of Red's side, Red's turn not running), fought through
+        // the view's session to Red's defeat; the return keeps the view waiting (no turn's time,
+        // no decision), the computer's turn going on to Red's next turn. Red's record tells the
+        // battle on the attacker's walk, its end the attacker's win with Red's hero off the map;
+        // it is the server's.
+        use crate::remote::tests::{rules as host_rules, uploaded_alone};
+        use crate::window::Session as _;
+        let file = MapFile::with(
+            "online-defended-lost",
+            &attack("[[0, 50]]", "[[12, 5]]"),
+            &[CASTLE],
+        );
+        let (mut online, _host) = uploaded_alone("online-defended-lost", &file.0);
+        let rules = host_rules();
+        let (map, red) = (PathBuf::from("game 1"), PlayerId::new(0));
+        let mut kept = Kept::default();
+        let mut viewed = online_view(&mut online, (&map, &rules), (red, 0), &mut kept);
+        assert!(viewed.tick(1_000).unwrap());
+        let defended = attacked(&mut viewed, 1_000);
+        let mut seat = viewed.battle(2_000).unwrap();
+        fought_online(&mut viewed, &mut seat, 2_000);
+        assert!(seat.over());
+        assert!(!viewed.returned(3_000).unwrap());
+        assert_eq!(viewed.battle_ran(3_000), None);
+        assert_eq!(viewed.decision(), None);
+        let played = played_now(&viewed);
+        let ended = played
+            .defended
+            .iter()
+            .find(|d| d.started == defended.started)
+            .unwrap();
+        assert_eq!((ended.winner, ended.lost.len()), (Some(0), 1));
+        assert_eq!(ended.tile, ended.lost.first().copied());
+        waited_on(&mut viewed, 4_000);
+        let mut lines = Vec::new();
+        crate::connect::checked(&mut online, &mut lines).unwrap();
+        assert!(
+            lines[0].starts_with("the seat's record: the server's, messages 1 to "),
+            "{lines:?}"
+        );
+    }
+
+    #[test]
+    fn the_waiting_seat_beats_the_server_s_computer_and_levels_up_untimed() {
+        use h3_battle_client::battle::Remote as _;
+        // E24 M8 T6b1 (design-m8 §8.36): Blue's ten Angels (the server's computer, which values a
+        // human's army at half below Expert, `ai_human_enemy_factor`) attack Red's fifteen; Red
+        // wins. Its hero's level-ups hold the game in Blue's turn: each the seat's decision,
+        // answered through its seat while the view waits (no turn's time runs for it), the
+        // computer's turn going on after the last to Red's next turn. The record tells the
+        // defender's win, the attacker off the map and the level-ups after it; it is the server's.
+        use crate::remote::tests::{rules as host_rules, uploaded_alone};
+        use crate::window::Session as _;
+        let file = MapFile::with(
+            "online-defended-won",
+            &attack("[[12, 15]]", "[[12, 10]]"),
+            &[CASTLE],
+        );
+        let (mut online, _host) = uploaded_alone("online-defended-won", &file.0);
+        let rules = host_rules();
+        let (map, red) = (PathBuf::from("game 1"), PlayerId::new(0));
+        let mut kept = Kept::default();
+        let mut viewed = online_view(&mut online, (&map, &rules), (red, 0), &mut kept);
+        assert!(viewed.tick(1_000).unwrap());
+        let defended = attacked(&mut viewed, 1_000);
+        let mut seat = viewed.battle(2_000).unwrap();
+        fought_online(&mut viewed, &mut seat, 2_000);
+        assert!(seat.over());
+        // The level-up holds the game: the seat's turn shows (its decision's), no time told.
+        assert!(viewed.returned(3_000).unwrap());
+        assert_eq!(viewed.battle_ran(3_000), None);
+        assert_eq!(viewed.turn_left(3_000), None);
+        let played = played_now(&viewed);
+        let ended = played
+            .defended
+            .iter()
+            .find(|d| d.started == defended.started)
+            .unwrap();
+        assert_eq!((ended.winner, ended.lost.len()), (Some(1), 1));
+        assert!(!ended.levels.is_empty());
+        // Laid out as the window lays it (on the installation; skipped without it): the battle
+        // on the attacker's walk, without its box and its end, then its end after it (the first
+        // level-up the host's to answer).
+        crate::script::tests::with_assets(|assets| {
+            let record = || viewed.record().unwrap();
+            let (record_now, live) = record();
+            let (mut setup, heroes) =
+                crate::paint::for_live(assets, (record_now, &rules, live), "Red".into()).unwrap();
+            let (record_now, live) = record();
+            let turns = crate::paint::live_turns(
+                &mut setup.painter,
+                (record_now, &rules, live),
+                (&heroes, true),
+                "Red".into(),
+            )
+            .unwrap();
+            let laid = turns
+                .iter()
+                .flat_map(|n| &n.walks)
+                .find_map(|w| w.defend.clone());
+            let laid = laid.unwrap();
+            assert_eq!(
+                (laid.battle, laid.winner, laid.told, laid.moves),
+                (defended.started, -1, None, Some(defended.moves))
+            );
+            let (record_now, live) = record();
+            let end = crate::paint::live_defended(
+                &mut setup.painter,
+                (record_now, &rules, live),
+                defended.started,
+                "Red".into(),
+            )
+            .unwrap()
+            .unwrap();
+            assert_eq!((end.winner, end.lost.len(), end.told), (1, 1, None));
+            assert!(end.levels[0].hosted);
+            let (record_now, live) = record();
+            let none = crate::paint::live_defended(
+                &mut setup.painter,
+                (record_now, &rules, live),
+                defended.started + 1,
+                "Red".into(),
+            );
+            assert_eq!(none, Ok(None));
+        });
+        let mut answered = 0;
+        while let Some(Decision::LevelUp { .. }) = viewed.decision() {
+            let answer = Answer::LevelUp {
+                offer: h3_protocol::wire::game::SkillOffer::First,
+            };
+            assert_eq!(viewed.answer(3_100, answer).unwrap(), None);
+            answered += 1;
+            // Its next level-up told, if any.
+            for _ in 0..50 {
+                assert!(viewed.tick(3_200).unwrap());
+                if viewed.decision().is_some() || viewed.hot.held().is_none() {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+        }
+        assert!(answered >= 1);
+        assert_eq!(played_now(&viewed).levels.len(), answered);
+        waited_on(&mut viewed, 4_000);
         let mut lines = Vec::new();
         crate::connect::checked(&mut online, &mut lines).unwrap();
         assert!(

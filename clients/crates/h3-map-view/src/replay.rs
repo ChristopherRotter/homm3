@@ -38,8 +38,8 @@ use crate::reach::{
 };
 use crate::sound::Cue;
 use crate::timeline::{
-    Action, Answer, Cursor, Draw, Found, Grafts, Grown, Hero, LevelBox, Loop, Move, NextTurn,
-    Rules, Start, Typed, Unplayable,
+    Action, Answer, Cursor, Defend, Draw, Found, Grafts, Grown, Hero, LevelBox, Loop, Move,
+    NextTurn, Rules, Start, Typed, Unplayable,
 };
 
 /// What the screen shows from a millisecond on.
@@ -541,6 +541,13 @@ impl Replay {
     ) {
         self.each(|l| l.add_battle(asked.battle, fought, army));
         self.again_from(asked.at.max(1));
+    }
+
+    /// The end of a battle the viewer defended given by the host (E24 M8 T6b1, [`Loop::add_defended`]),
+    /// given before the battle's result ([`Replay::add_battle`]), which runs the loop again from
+    /// before its hand-over.
+    pub fn add_defended(&mut self, end: &Defend) {
+        self.each(|l| l.add_defended(end));
     }
 
     /// The rest of the answer whose battle is `battle` laid out again after the winner's level-ups

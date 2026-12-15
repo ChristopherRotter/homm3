@@ -3657,3 +3657,55 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   (`setup.rs:968`); bench-check passes (no hot path changed; each workload within +0.2 %);
   `h3-sim`'s and `h3-towns`' tests and the workspace's clippy pass.
 - No version moved; no rule's behaviour changed. The adventure and town lanes told (inbox).
+
+## T6e4b1 — another hero's points, the kinds and an open question in the world (2026-12-15, increment 6)
+
+- **Start.** A cloud clone at `master` 8f35677 (T6e4a's #1693 merged); the PC's engine set
+  staged at the start; the setup's baseline verified at once (CI's fingerprint on `master`'s
+  code, the light gates). **AI-Q87:** T6e4b cut in two (T6e4b1 rows 31 and 27, T6e4b2 the Grail
+  and the cost); `cross-lane` again (adventure).
+- **Built** (`cross-lane` under AI-Q82 (1); the modules' documentation the record):
+  - **Row 31, `h3_game`'s `state/world.rs`:** every other player's heroes' `movement` and
+    `max_movement` (never shown, ADV-FOG-006; the world had kept the game's) are their world's day
+    maximum, none spent: `AdventureState::start_turn` on the world for each other player, after
+    the hero store is built (their world's details and army; no week marks, the world keeping only
+    the viewer's heroes' since T6e1; the towns' sea points 0 since T6e3, the seen Lighthouses'
+    flags public). The port reads an enemy's points anew (`day_maximum_of`), so its reads and the
+    stored fields agree.
+  - **Row 46, new** (survey §5.2): another computer's kind (the player record's +0x34,
+    GAM-SET-005's draw from the setup stream, never shown) gives its heroes the computer's
+    movement bonus (`computer_points`: 75, 75 or 125 by kind at the bonus's difficulties), which
+    row 31's points and every enemy reach read. The adventure part's world keeps the viewer's own
+    kind and a human's (`HUMAN_KIND`, public), every other computer's its seat's start, 0.
+  - **Row 27, `h3_adventure`'s `world/contents.rs`:** `WorldShown::offer` (new, the caller's:
+    `GameState::world` passes the viewer's open offer). At the object it names: a `Fight` at an
+    artifact or a scroll, the guards' first stack it names alone in slot 0 at its word's least
+    count (`question: true`); a `JoinForGold`, the monster's count its price over the creature's
+    cost in the price resource (`monsters::join_count`, `join_price`'s converse); a dwelling's
+    `Guarded`, its week's guards the named creature alone at the word's least
+    (`DwellingWeek::with_guards`). A free join, a flight, a pile's, a mine's, a bank's, a box's
+    or the Pyramid's question tells nothing the world hides.
+  - **`AdventureState::question_guards(part, offer)`** (ADV-PIK-007's view, the adventure lane's)
+    tells an artifact or a scroll by its object kind instead of by what it carries: the world's
+    artifacts carry none (rows 32, 45), so the world of a world lost the question's guards
+    (property 3 failed on the first test). Equivalent in every game: `visit_artifact` takes an
+    artifact that carries none off the map without a question. Its one caller outside the crate,
+    `h3_game::observe`, passes the part.
+  - **Property 1's row-27 gap closed** (`comparable` in `h3-game`'s and `h3-sim`'s tests); two
+    remain (T6e3's garrison-hero mark, the open exchange's index).
+- **Tests:** `h3-adventure`: `a_monsters_price_to_join_tells_its_count_in_a_world`,
+  `a_guarded_artifacts_question_names_the_guards_a_world_keeps`,
+  `a_dwellings_guards_question_names_the_guards_a_world_keeps` (each a pair of property 2 and
+  properties 1 and 3; the questions that tell nothing), `another_computers_kind_is_its_seats_start_in_a_world`;
+  `h3-game`: `another_players_heroes_have_their_worlds_day_maximum_left` (blue's hero walked out
+  and back: one world for red, its points the world's maximum), `holds` and the world's guards or
+  count at the three questions' feature tests (`monsters.rs`, `dwellings.rs`, `rewards.rs`);
+  `h3-sim`'s played maps hold properties 1 and 3 without the row-27 gap.
+- **Verify:** the adventure scope with original data (it covers `h3-game` and `h3-adventure`): all
+  pass but `check-lane` (`--cross-lane` passes) and `master`'s 4 coverage regions
+  (`setup.rs:968`; `join_count`'s three early returns found and covered by
+  `a_join_count_needs_the_monsters_parameters_and_a_creature_that_costs_their_resource`);
+  bench-check passes (no hot path changed; every workload within ±1.7 % of the stored baselines,
+  the fork workloads +1.4 % alike, which this change does not reach); `h3-sim`'s tests and
+  `cargo check --workspace --all-targets` pass.
+- No version moved; no rule's behaviour in a game changed. The adventure lane told (inbox).

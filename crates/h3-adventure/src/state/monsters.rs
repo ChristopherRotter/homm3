@@ -132,6 +132,25 @@ fn join_price(
         .collect()
 }
 
+/// The count a monster of `creature` must have for its price to join to be `price` (ADV-MON-008,
+/// [`join_price`]'s converse; E31 T6e4b1, a player's world: survey §5.2 row 27): the price's amount
+/// in the monsters' price resource over the creature's cost in it; none without the parameters, for a
+/// creature that costs none of it, or a price without it.
+pub(super) fn join_count(
+    core: &Ruleset,
+    part: &AdventureRuleset,
+    creature: CreatureTypeId,
+    price: &[(ResourceId, u32)],
+) -> Option<u32> {
+    let resource = part.params().monsters()?.price_resource();
+    let cost = (core.creature(creature)?.cost.iter())
+        .find(|&&(r, _)| r == resource)
+        .map(|&(_, amount)| amount)
+        .filter(|&amount| amount > 0)?;
+    let paid = price.iter().find(|&&(r, _)| r == resource)?.1;
+    Some(paid / cost)
+}
+
 impl AdventureState {
     /// The visit of the monster at object index `index`, of type `object_type`, by the hero
     /// `hero` (ADV-MON-007, E08 T20b1): the monster's answer to the hero as the store has

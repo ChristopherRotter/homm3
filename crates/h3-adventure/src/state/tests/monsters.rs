@@ -876,3 +876,35 @@ fn a_battle_from_the_map_carries_its_background_and_the_attackers_ground() {
         None
     );
 }
+
+// covers: ADV-MON-008
+#[test]
+fn a_join_count_needs_the_monsters_parameters_and_a_creature_that_costs_their_resource() {
+    use super::super::monsters::join_count;
+
+    let priced = |monsters: bool| {
+        crate::testing::movement_rules_with(
+            true,
+            16,
+            |core: &mut ContentPack| {
+                core.creatures[0].info.cost = vec![(key("t:gold"), 20)];
+            },
+            |part| {
+                if !monsters {
+                    part.params.as_mut().unwrap().monsters = None;
+                }
+            },
+        )
+    };
+    let rules = priced(true);
+    let gold = rules.1.params().monsters().unwrap().price_resource();
+    let price = [(gold, 70)];
+    assert_eq!(join_count(&rules.0, &rules.1, PIKEMAN, &price), Some(3));
+    // A creature that costs none of it, one the core does not know, a part without the
+    // parameters.
+    assert_eq!(join_count(&rules.0, &rules.1, PEASANT, &price), None);
+    let unknown = CreatureTypeId::from_raw(999);
+    assert_eq!(join_count(&rules.0, &rules.1, unknown, &price), None);
+    let bare = priced(false);
+    assert_eq!(join_count(&bare.0, &bare.1, PIKEMAN, &price), None);
+}

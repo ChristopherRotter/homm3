@@ -672,4 +672,4 @@ fn auto<H: Host>(
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

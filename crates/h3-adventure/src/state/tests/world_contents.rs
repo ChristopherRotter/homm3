@@ -10,19 +10,20 @@ use std::sync::Arc;
 use std::vec;
 use std::vec::Vec;
 
-use h3_content::{ArtifactClass, ArtifactTypeId, Formation, Ruleset, SpellId};
+use h3_content::{ArtifactClass, ArtifactTypeId, ContentPack, Formation, Ruleset, SpellId};
 use h3_heroes::{ArtifactInstance, PrimarySkill, ScholarGift};
 
 use super::world::SHOWN;
 use super::*;
 use super::{calendar, draws, dwellings, economy, garrisons, markets, quests, rewards};
-use crate::command::bit;
+use crate::command::{Offer, OfferKind, bit};
 use crate::ruleset::AdventureRuleset;
 use crate::setup::{
     Guards, Holds, Mission, MonsterSetup, ObjectSetup, PrisonerSetup, RewardRecord,
 };
 use crate::testing::{
-    GNOLL, LOGISTICS, MONSTER, PATHFINDING, PEASANT, PIKEMAN, SCOUTING, WOLF, started,
+    GNOLL, LOGISTICS, MONSTER, PATHFINDING, PEASANT, PIKEMAN, SCOUTING, WOLF, key,
+    movement_rules_with, started,
 };
 
 type Rules = (Ruleset, AdventureRuleset);
@@ -157,7 +158,7 @@ fn a_wandering_monster_is_its_words_least_count_in_a_world() {
     assert_eq!(floors, [1, 5, 10, 1000, 1000]);
     assert_eq!(
         format!("{SHOWN:?}"),
-        "WorldShown { window: None, merchants: false, .. }"
+        "WorldShown { window: None, merchants: false, offer: None, .. }"
     );
 }
 
@@ -1055,4 +1056,167 @@ fn a_weekly_or_a_fountains_guess_of_another_kind_is_nothing() {
     use crate::state::world::{first_fortune, least_weekly};
     assert_eq!(least_weekly(None), (ResourceId::from_raw(0), 0));
     assert_eq!(first_fortune(None), 0);
+}
+
+/// Red's hero 0's question `kind` at `state`'s object `index`, named by its type and anchor.
+fn asked(state: &AdventureState, index: usize, kind: OfferKind) -> Offer {
+    let object = &state.map().objects()[index];
+    Offer {
+        hero: HeroId::new(0),
+        object_type: object.object_type.unwrap(),
+        anchor: object.anchor,
+        kind,
+    }
+}
+
+// covers: ADV-MON-008, ADV-FOG-006
+#[test]
+fn a_monsters_price_to_join_tells_its_count_in_a_world() {
+    // The movement rules with pikemen at 20 gold, the monsters' price resource.
+    let rules = movement_rules_with(
+        true,
+        16,
+        |core: &mut ContentPack| core.creatures[0].info.cost = vec![(key("t:gold"), 20)],
+        |_| {},
+    );
+    // Twelve pikemen of either disposition and treasure: the price tells the count.
+    let plain = monsters(&rules, [12, 3], |_| {});
+    let other = monsters(&rules, [12, 4], |monster| {
+        monster.disposition = 4;
+        monster.treasure = vec![(GOLD, 100)];
+    });
+    let resource = rules.1.params().monsters().unwrap().price_resource();
+    let cost = (rules.0.creature(PIKEMAN).unwrap().cost.iter())
+        .find(|&&(r, _)| r == resource)
+        .unwrap()
+        .1;
+    let price = OfferKind::JoinForGold {
+        price: vec![(resource, 12 * cost)],
+    };
+    let join = asked(&plain, 0, price);
+    let shown = WorldShown {
+        offer: Some(&join),
+        ..SHOWN
+    };
+    let world = one_world(&rules, &[plain.clone(), other], &shown);
+    assert_eq!(
+        (world.monster_count(0), world.monster_count(1)),
+        (Some(12), Some(1))
+    );
+    // Without it, its word's least; a free join, a flight or a price without the resource tell
+    // nothing.
+    for kind in [
+        None,
+        Some(OfferKind::Join),
+        Some(OfferKind::Pursue),
+        Some(OfferKind::JoinForGold { price: vec![] }),
+    ] {
+        let offer = kind.map(|kind| asked(&plain, 0, kind));
+        let shown = WorldShown {
+            offer: offer.as_ref(),
+            ..SHOWN
+        };
+        let world = world_of(&rules, &plain, RED, &shown);
+        assert_eq!(world.monster_count(0), Some(10), "{offer:?}");
+    }
+    // Another object's question tells nothing of this one.
+    let elsewhere = asked(&plain, 1, OfferKind::Pursue);
+    let shown = WorldShown {
+        offer: Some(&elsewhere),
+        ..SHOWN
+    };
+    assert_eq!(
+        world_of(&rules, &plain, RED, &shown).monster_count(0),
+        Some(10)
+    );
+}
+
+// covers: ADV-PIK-007, ADV-FOG-006
+#[test]
+fn a_guarded_artifacts_question_names_the_guards_a_world_keeps() {
+    let rules = rewards::rules(false);
+    let guarded = |army| {
+        let mut state = pickups(&rules, &[]);
+        change(&mut state, 5, |artifact| {
+            artifact.guards = Some(Guards {
+                army,
+                question: true,
+            });
+        });
+        state
+    };
+    // Seven pikemen first, then forty peasants; or the survivors of thirty pikemen, six of them:
+    // one question, the first stack's creature and word.
+    let plain = guarded(vec![stack(1, PIKEMAN, 7), stack(3, PEASANT, 40)]);
+    let mut other = guarded(vec![stack(0, PIKEMAN, 30)]);
+    other.set_army_left(5, vec![stack(2, PIKEMAN, 6)]);
+    let fight = asked(&plain, 5, OfferKind::Fight);
+    let named = |state: &AdventureState| state.question_guards(&rules.1, &fight).unwrap().creature;
+    assert_eq!((named(&plain), named(&other)), (PIKEMAN, PIKEMAN));
+    let shown = WorldShown {
+        offer: Some(&fight),
+        ..SHOWN
+    };
+    let world = one_world(&rules, &[plain.clone(), other], &shown);
+    let words = rules.1.params().monsters().unwrap();
+    let least = words.count_floor(words.count_word(7));
+    assert_eq!(world.guards_left(5), [stack(0, PIKEMAN, least)]);
+    assert!(world.object(5).unwrap().guards.as_ref().unwrap().question);
+    // The world's artifact carries none (rows 32, 45); its question names the same stack.
+    assert_eq!(at(&world, 5).holds, Holds::Nothing);
+    assert_eq!(
+        world.question_guards(&rules.1, &fight),
+        Some(stack(0, PIKEMAN, least))
+    );
+    // Without it, none; a pile's question names none.
+    assert!(
+        world_of(&rules, &plain, RED, &SHOWN)
+            .guards_left(5)
+            .is_empty()
+    );
+    let pile = asked(&plain, 0, OfferKind::Fight);
+    let shown = WorldShown {
+        offer: Some(&pile),
+        ..SHOWN
+    };
+    assert!(
+        world_of(&rules, &plain, RED, &shown)
+            .object(0)
+            .unwrap()
+            .guards
+            .is_none()
+    );
+}
+
+// covers: ADV-DWL-004, ADV-FOG-006
+#[test]
+fn a_dwellings_guards_question_names_the_guards_a_world_keeps() {
+    let rules = dwellings::rules();
+    let built = dwellings_of(&rules);
+    let full = built.dwelling_guards(0);
+    let creature = full[0].creature;
+    let total = full.iter().map(|s| s.count).sum::<u32>();
+    let words = rules.1.params().monsters().unwrap();
+    let word = words.count_word(total);
+    let least = words.count_floor(word);
+    // Beaten to survivors of the same creature and word, in another slot.
+    let mut beaten = built.clone();
+    beaten.set_dwelling(0, &[0, 1], &[stack(2, creature, least)]);
+    let question = OfferKind::Guarded {
+        creature,
+        count_word: word,
+    };
+    let offer = asked(&built, 0, question);
+    let shown = WorldShown {
+        offer: Some(&offer),
+        ..SHOWN
+    };
+    let world = one_world(&rules, &[built.clone(), beaten], &shown);
+    assert_eq!(world.dwelling_guards(0), [stack(0, creature, least)]);
+    assert_eq!(world.dwelling_guards(2), built.dwelling_guards(2));
+    // Without it, the week's as it begins.
+    assert_eq!(
+        world_of(&rules, &built, RED, &SHOWN).dwelling_guards(0),
+        full
+    );
 }

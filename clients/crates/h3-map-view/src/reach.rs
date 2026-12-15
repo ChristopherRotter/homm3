@@ -170,6 +170,11 @@ pub struct Hosted {
     /// T8, F5, R5-2), by the battle's number: a plain cut's return shows it (a find's fight
     /// carries its own, `timeline::Fight::army`, since E24 M8 T3d a record's too).
     pub armies: Vec<(u32, [Option<Stack>; 7])>,
+    /// The ends of the battles the viewer defended that the host gave after each (E24 M8 T6b1,
+    /// design-m8 §8.36, *provisional*: a server's computer's attack on the waiting viewer, its
+    /// battle still open when the attacker's walk was told): each its winner, the defender's
+    /// level-ups, the heroes lost and the objects flagged ([`timeline::Loop::add_defended`]).
+    pub defends: Vec<timeline::Defend>,
     /// The host takes the system options (E27 M5 T1b, decision 79: the shell's dialog hosted over
     /// play's map): the System Options button and its hotkey ask it
     /// ([`crate::timeline::Loop::dialog_asked`]); not taken, the button is not built, as before.
@@ -328,6 +333,12 @@ impl Hosted {
     #[must_use]
     pub fn fought(&self, battle: u32) -> bool {
         self.battles.contains(&battle)
+    }
+
+    /// The end of the battle `battle` the viewer defended, as the host gave it (E24 M8 T6b1).
+    #[must_use]
+    pub fn defended(&self, battle: u32) -> Option<&timeline::Defend> {
+        self.defends.iter().find(|d| d.battle == battle)
     }
 
     /// The walked hero's army after the battle `battle` the host gave (E24 M5 T8, F5, R5-2).
