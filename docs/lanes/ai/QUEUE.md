@@ -33,9 +33,11 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
   inbox; AI-Q81: the inbox's war machine, §5.5 #89 fixed; `POLICY_VERSION` 29); T6d done (AI-Q82:
   the world's design, `E31-design.md` §5; built by the ai lane `cross-lane`, plain guesses first,
   the towns up to the highest seen id; ADR-0030 point 14 amended, #1669); T6e cut in four (the
-  epic's table): **T6e1 next** (the world's adventure map: the fog, the objects numbered anew, the
-  towns' slots, the heroes; the adventure lane told), T6e2 the objects' contents, T6e3 the towns
-  (the town lane told), T6e4 the game's part, `GameState::world` and its properties; T6f
+  epic's table): T6e1 done (AI-Q83: whole; `AdventureState::world`, `h3_adventure`'s
+  `state/world.rs`, the objects' contents the game's until T6e2; the adventure lane told), **T6e2
+  next** (the objects' contents and guards, plain guesses, in `state/world.rs`; the property's
+  pairs widened to each replaced row), T6e3 the towns (the town lane told), T6e4 the game's part,
+  `GameState::world` and its properties (it passes the heroes' types; another hero's points); T6f
   `choose_fair` (the human's fog, AI-Q41) and the hosts' choice; T6g the close (the sweep with the
   fair variant, the budget per map size, ADR-0030 point 13).
 
