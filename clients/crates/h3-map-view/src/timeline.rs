@@ -8161,7 +8161,7 @@ impl Loop {
                 self.target_chosen(t, targeting.cast)
             }
             Action::RightPress | Action::BoxKey(Key::Cancel) => {
-                self.target_cancelled(t, targeting.cast)
+                self.target_cancelled(t, *targeting.cast)
             }
             _ => {
                 self.targeting = Some(targeting);
@@ -8249,14 +8249,14 @@ impl Loop {
 
     /// The target dialog closed cancelled (GENRLTXT 732, free): Dimension Door's minimap drawn
     /// first (`minimap_redraw` 0x41D312), Scuttle Boat's not; the facts' box 732, else refused.
-    fn target_cancelled(&mut self, t: u32, cast: Box<Cast>) -> Result<(), Unplayable> {
+    fn target_cancelled(&mut self, t: u32, cast: Cast) -> Result<(), Unplayable> {
         if cast.told != Some(CastBox::Cancelled.record()) {
             return Err(Unplayable::Cast(t));
         }
         if cast.spell == DIMENSION_DOOR {
             self.draw_minimap();
         }
-        self.cast_told(t, *cast, CastBox::Cancelled.record())
+        self.cast_told(t, cast, CastBox::Cancelled.record())
     }
 
     /// Scuttle Boat's boat sunk (`scuttle_boat_cast` 0x41CEEA on; design-m6 §6.27,
