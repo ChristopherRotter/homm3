@@ -929,6 +929,12 @@ fn an_allys_upper_bar_takes_the_visitors_stacks_into_its_empty_slots_alone() {
     let mut shown = Shown::default();
     screen.over(&mut shown);
     assert!(!shown.states.contains_key(&id::SPLIT));
+    // Split disabled takes no click: no split mode, no `split 1` (E24 M7 T8, R1-5).
+    screen
+        .play(&[timed(490, Input::Click([768, 397]))], 490)
+        .unwrap();
+    assert!(!screen.split);
+    assert!(!at(&screen, 490).contains(&"split 1".to_string()));
     assert_eq!(
         status(&mut screen, 500, Input::Pointer([334, 515])),
         "Select Pikemen (visiting)"

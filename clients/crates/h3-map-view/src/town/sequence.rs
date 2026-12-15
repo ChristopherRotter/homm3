@@ -595,10 +595,7 @@ impl<'a> Screen<'a> {
             };
             garrison::frames(bar, side.army, selection, shown);
         }
-        // Split enabled for a stack of the current player's bar alone (`town_garrison_click`'s
-        // select, 0x5D4C91: E24 M7 T4d2, an ally's upper bar's stack leaves it disabled).
-        let own = |bar: Bar| !(bar == Bar::Upper && self.opening.town.facts.ally);
-        if self.selected.is_some_and(|(bar, _)| own(bar)) {
+        if self.split_enabled() {
             shown.states.entry(id::SPLIT).or_default().disabled = false;
         }
         // A hire over the screen disables its Exit while it runs (E24 M7 T5c2: state 14, the
@@ -612,6 +609,14 @@ impl<'a> Screen<'a> {
             let below = top + usize::from(LIST_SLOTS) < self.opening.towns;
             shown.states.entry(id::DOWN).or_default().disabled = !below;
         }
+    }
+
+    /// Whether Split is enabled: a stack of the current player's bar selected
+    /// (`town_garrison_click`'s select, 0x5D4C91: E24 M7 T4d2, an ally's upper bar's stack leaves
+    /// it disabled).
+    fn split_enabled(&self) -> bool {
+        let own = |bar: Bar| !(bar == Bar::Upper && self.opening.town.facts.ally);
+        self.selected.is_some_and(|(bar, _)| own(bar))
     }
 
     /// Plays every millisecond up to `until` (inclusive), the `inputs` at theirs: the mouse poll
@@ -1028,9 +1033,10 @@ impl<'a> Screen<'a> {
                         }
                     },
                     Under::Item(id::EXIT) => self.close(t),
-                    // A disabled Split takes nothing; an enabled one's release the split mode.
+                    // A disabled Split takes nothing (an ally's stack selected too: E24 M7 T8,
+                    // R1-5); an enabled one's release the split mode.
                     Under::Item(id::SPLIT) => {
-                        if self.selected.is_some() && !self.split {
+                        if self.split_enabled() && !self.split {
                             self.split = true;
                             self.line("split", String::from("1"));
                         }
