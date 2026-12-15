@@ -65,9 +65,11 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   every other its faction's standard set with the chains of the facts shown, placeholders below
   the highest shown. The adventure part's towns (`cross-lane`): another's garrison its upper bar
   at the viewer's level, no other player's garrison hero (property 1's one gap: the top level's
-  mark), formation loose, boat spot its owner's team's, sea points the viewer's own. Five tests in
-  `h3-towns`, four in `h3-adventure` (a worker sub-agent, no gap found). No version moved. CHECKS PR PRNUM. The
-  town and adventure lanes told.
+  mark), formation loose, boat spot its owner's team's, sea points the viewer's own. Five tests
+  in `h3-towns`, four in `h3-adventure` (a worker sub-agent, no gap found). No version moved.
+  Scoped verify (town: town and adventure crates, original data): all pass but `check-lane`
+  (`--cross-lane` ok) and `master`'s 4 coverage regions; bench-check passes; `cargo check
+  --workspace --all-targets` ok. PR PRNUM. The town and adventure lanes told.
 
 ### 2026-12-15 — E31 T6e2: the objects' contents and guards
 
