@@ -46,9 +46,15 @@
 //!   kept), its formation loose, its boat spot its owner's team's (none elsewhere); the towns' sea
 //!   points the viewer's own, every other player's 0.
 //!
-//! What it leaves to the next task (a later part of the world, AI-Q82 (4)): the other heroes'
-//! points, the Grail's tile and presence, an open question's facts (row 27, AI-Q84), all T6e4's.
-//! Until then they are the game's own.
+//! - **The seats' kinds** (survey §5.2 row 46, E31 T6e4b1): the viewer's own and a human's as they
+//!   are, every other computer's its seat's start, 0 (GAM-SET-005's draw is never shown; it gives
+//!   a computer's heroes their movement bonus).
+//! - **An open question's facts** (row 27, E31 T6e4b1; the caller's [`WorldShown::offer`]): kept at
+//!   the object it names (`world/contents.rs`).
+//!
+//! Another player's heroes' points are the game's part (`h3_game`'s `state/world.rs`: their day's
+//! maximum in the world, row 31). What it leaves to the next task (E31 T6e4b2, AI-Q87): the
+//! Grail's tile and presence (rows 4, 19), the game's own until then.
 
 use alloc::sync::Arc;
 use alloc::vec::Vec;
@@ -67,10 +73,11 @@ use contents::{
 };
 
 use super::{AdventureState, Boat, Boats, HeroOnMap, MapObject, Resolved, StaticMap, StaticTile};
+use crate::command::Offer;
 use crate::fog::on_fringe;
 use crate::persistent::{BitGrid, Table};
 use crate::ruleset::{AdventureRuleset, ObjectKind, ObjectTypeId};
-use crate::setup::{Holds, Pos, Scenery, TileMask};
+use crate::setup::{HUMAN_KIND, Holds, Pos, Scenery, TileMask};
 
 /// What the game shows a viewer of the adventure map beside the map's observation, which its
 /// world keeps (E31 T6e2, AI-Q84: the caller's; `GameState::world` passes the game's at T6e4).
@@ -95,14 +102,20 @@ pub struct WorldShown<'a> {
     /// Whether the Artifact Merchants' window is open to the viewer (a town's market, TWN-STK-001:
     /// the stock kept).
     pub merchants: bool,
+    /// The viewer's open offer (E31 T6e4b1, survey §5.2 row 27: the game's decision), whose
+    /// facts the world keeps at the object it names (`world/contents.rs`): a guarded artifact's or
+    /// scroll's guards' first stack, a dwelling's guards' creature and word, a monster's price to
+    /// join (which tells its count); none.
+    pub offer: Option<&'a Offer>,
 }
 
 impl core::fmt::Debug for WorldShown<'_> {
-    /// The window and the merchants' flag (the functions have no form to show).
+    /// The window, the merchants' flag and the offer (the functions have no form to show).
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.debug_struct("WorldShown")
             .field("window", &self.window)
             .field("merchants", &self.merchants)
+            .field("offer", &self.offer)
             .finish_non_exhaustive()
     }
 }
@@ -182,7 +195,7 @@ impl AdventureState {
             }),
             weekly: world_weekly(self, part, (&map, &old_of), viewer),
             visited: kept_by_hero(self.visited.as_deref(), kept),
-            dwellings: world_dwellings(self, (&map, &old_of), shown.window, ours),
+            dwellings: world_dwellings(self, part, (&map, &old_of), shown, ours),
             camps: world_camps(self, (core, part), (&map, &old_of), shown.window),
             fractions: Table::new(),
             fortunes: world_fortunes(part, &map),
@@ -301,7 +314,17 @@ impl AdventureState {
         }
         world.list_objects(core, part);
         world.teams = map.teams;
-        world.kinds = map.kinds;
+        // Each computer's kind (survey §5.2 row 46, E31 T6e4b1: GAM-SET-005's draw, never shown;
+        // its movement bonus): the viewer's own and a human's (public) kept, another's the
+        // seat's start, 0.
+        world.kinds = core::array::from_fn(|at| {
+            let kind = map.kinds[at];
+            if at == viewer.player.index() || kind == HUMAN_KIND {
+                kind
+            } else {
+                0
+            }
+        });
         world.grail = map.grail;
         // Without the surfaces' check: a kept teleporter's visitable tile may lie under the deep
         // fog, and the build checked the game's.

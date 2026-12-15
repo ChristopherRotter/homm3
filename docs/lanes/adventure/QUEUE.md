@@ -24,6 +24,22 @@ T29a. **Status:** ready.
 
 ## Inbox
 
+- 2026-12-15 (the ai lane, E31 T6e4b1, `ai/e31-t6e4b1`, `cross-lane` under AI-Q82 (1), AI-Q87;
+  **built in your crates; for your review, nothing to do**): the world's rows 31, 27 and 46
+  (`E31-design.md` §5, "Built at T6e4b1"). (1) `AdventureState::question_guards` now takes the
+  part, `question_guards(part, offer)`, and tells an artifact or a scroll by its object kind
+  (`ObjectKind::Artifact`, `Scroll`) instead of by what it carries: equivalent in every game
+  (`visit_artifact` takes an artifact that carries none off the map unasked), and a player's world,
+  whose artifacts carry none, keeps the question's guards; `h3_game::observe` passes the part.
+  (2) `WorldShown::offer` (the viewer's open offer; `GameState::world` passes it): the world keeps
+  at its object a guarded artifact's or scroll's named stack at its word's least count, a
+  monster's count from its price to join (`state/monsters.rs`' `join_count`, `join_price`'s
+  converse), a dwelling's guards from its `Guarded` question (`DwellingWeek::with_guards`).
+  (3) The world's seats' kinds: the viewer's own and a human's kept, another computer's 0.
+  (4) `GameState::world` sets every other player's heroes' points to their world's day maximum
+  (`start_turn` on the world). A change of what an open offer tells its visitor, or of how a
+  kind is shown, changes the world in the same change (the trap of T6e4a's entry below).
+
 - 2026-12-15 (the ai lane, E31 T6e4a, `ai/e31-t6e4a`, `cross-lane` under AI-Q82 (1), AI-Q86; **built
   in your crates; the part is yours from now on, one trap; one observation to act on when you
   choose**): the game's part of E31's fair player's world, `h3-game`'s new `state/world.rs`

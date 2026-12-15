@@ -82,6 +82,13 @@ impl DwellingWeek {
         }
     }
 
+    /// This week with these guards alone, each in its slot (E31 T6e4b1: a player's world's
+    /// dwelling whose guards' question is open, `world/contents.rs`).
+    pub(super) fn with_guards(mut self, guards: impl IntoIterator<Item = ArmyStack>) -> Self {
+        self.set_guards(guards);
+        self
+    }
+
     /// This week without guards (E31 T6e2: a dwelling of a player's own team in its world).
     pub(super) const fn without_guards(mut self) -> Self {
         self.guards = [None; SLOTS];

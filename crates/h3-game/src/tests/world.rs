@@ -16,7 +16,7 @@ pub(crate) const WORLD_SEED: u64 = 0x05EE_D0F3_071D;
 
 /// `seen` with property 1's stated gaps cleared (`state/world.rs`): another player's town's
 /// garrison-hero mark at the popup's top level (T6e3), an open exchange's garrison index (the world
-/// numbers the objects anew), a guarded visit's question's guards (row 27, until T6e4b).
+/// numbers the objects anew).
 fn comparable(mut seen: GameObservation) -> GameObservation {
     let viewer = seen.viewer;
     for town in (seen.towns.iter_mut()).filter(|town| town.owner != Some(viewer)) {
@@ -24,10 +24,8 @@ fn comparable(mut seen: GameObservation) -> GameObservation {
             facts.garrison_hero = false;
         }
     }
-    match &mut seen.decision {
-        Some(DecisionView::Exchange { garrison, .. }) => *garrison = 0,
-        Some(DecisionView::Offer { guards, .. }) => *guards = None,
-        _ => {}
+    if let Some(DecisionView::Exchange { garrison, .. }) = &mut seen.decision {
+        *garrison = 0;
     }
     seen
 }
@@ -174,4 +172,50 @@ fn an_open_decision_names_its_object_by_the_world_s_index() {
     };
     assert_eq!(named(&world, 0), named(&state, 1));
     assert_eq!(world.adventure().object(1), None);
+}
+
+// covers: ADV-MOV-002, ADV-FOG-006
+#[test]
+fn another_players_heroes_have_their_worlds_day_maximum_left() {
+    use super::decisions::{move_hero, play};
+
+    let rules = rules();
+    let mut state = GameState::new(&rules, &setup(), 7).unwrap();
+    play(&mut state, &rules, RED, GameCommand::EndTurn).unwrap();
+    // Blue's hero walks a step and back: its points spent, nothing red sees moved.
+    let blue = HeroId::new(1);
+    let mut walked = state.clone();
+    play(
+        &mut walked,
+        &rules,
+        BLUE,
+        move_hero(1, &[Pos::new(2, 1, 0)]),
+    )
+    .unwrap();
+    play(
+        &mut walked,
+        &rules,
+        BLUE,
+        move_hero(1, &[Pos::new(2, 2, 0)]),
+    )
+    .unwrap();
+    let points = |state: &GameState| {
+        let hero = state.adventure().hero(blue).unwrap();
+        (hero.movement, hero.max_movement)
+    };
+    assert_ne!(points(&walked), points(&state));
+    let seen = |state: &GameState| observe(state, &rules, Viewer::Player(RED));
+    assert_eq!(seen(&walked), seen(&state));
+    let world = state.world(&rules, RED, WORLD_SEED);
+    assert_eq!(walked.world(&rules, RED, WORLD_SEED), world);
+    holds(&walked, &rules);
+    // Its points: the day's maximum of its world's details and army, none spent; red's own as
+    // they stand.
+    let (core, part) = (rules.core(), rules.adventure());
+    let most = (world.adventure())
+        .day_maximum_of(core, part, world.heroes(), blue)
+        .unwrap();
+    assert_eq!(points(&world), (most, most));
+    let red = HeroId::new(0);
+    assert_eq!(world.adventure().hero(red), state.adventure().hero(red));
 }

@@ -15,7 +15,7 @@ use super::*;
 use crate::command::{AdventureCommand, bit};
 use crate::persistent::BitGrid;
 use crate::ruleset::{AdventurePack, AdventureRuleset, ObjectKindDef, ObjectTypeDef, Visit};
-use crate::setup::{AdventureSetup, HeroSetup, Holds, ObjectSetup, Scenery, TileMask};
+use crate::setup::{AdventureSetup, HUMAN_KIND, HeroSetup, Holds, ObjectSetup, Scenery, TileMask};
 use crate::testing::{
     GNOLL, GRASS, MONSTER, PEASANT, PIKEMAN, WOOD_PILE, hero_at, key, movement_rules_with, started,
     stream, world,
@@ -50,13 +50,14 @@ const fn no_garrison(_: usize) -> u8 {
 }
 
 /// What the game shows a viewer in these tests: every hero of [`SIR`], no other player's army, no
-/// garrison's army, no window open.
+/// garrison's army, no window or question open.
 pub(super) const SHOWN: WorldShown<'static> = WorldShown {
     hero_type: &sir,
     army: &no_army,
     garrison_level: &no_garrison,
     window: None,
     merchants: false,
+    offer: None,
 };
 
 /// The movement rules (under `ADV-QUIRK-1` when `faithful`) on maps up to 32 tiles, with the hero
@@ -360,6 +361,26 @@ fn what_its_viewer_may_not_know_never_changes_a_world() {
         }
         one_world(&rules, &state, &others);
     }
+}
+
+// covers: GAM-SET-005, ADV-MOV-002
+#[test]
+fn another_computers_kind_is_its_seats_start_in_a_world() {
+    let rules = world_rules(false);
+    // Blue a computer, its kind drawn 2 (the original's best bonus) or left at the start.
+    let mut setup = setup_with(&rules, &[], heroes(), vec![]);
+    setup.seats[1].human = false;
+    let start = owned(&rules, &setup);
+    let mut drawn = start.clone();
+    drawn.set_kind(BLUE, 2);
+    one_world(&rules, &start, &[drawn.clone()]);
+    let world = world_of(&rules, &drawn, RED);
+    assert_eq!(
+        (world.kind(RED), world.kind(BLUE)),
+        (Some(HUMAN_KIND), Some(0))
+    );
+    // Its own world keeps its own.
+    assert_eq!(world_of(&rules, &drawn, BLUE).kind(BLUE), Some(2));
 }
 
 // covers: ADV-FOG-004, ADV-FOG-005
