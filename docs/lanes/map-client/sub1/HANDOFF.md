@@ -60,11 +60,16 @@ lane HANDOFF's (three sessions).
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a, T4 at T4b4).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T5d2b2's (`map-client/e24-m6-t5d2b2`, label `cross-lane`): watch it
-  until it merges. T5d2b1's #1657 merged 2026-12-14.
+- **Open pull requests:** none of this sub-lane's (T5d2b2's #1677 merged 2026-12-15).
 
 ## Recent sessions
 
+- **2026-12-15 midday, M6 T5e (in progress)** (the PC's originals staged first; #1677 had
+  merged, `master` 60c9b42; the clients baseline running, Wine set up beside it). T5e offered cut
+  at its seam (a: Dimension Door's and Scuttle Boat's target dialogs, b: Town Portal's town list
+  from Advanced); **the user took it whole** (stop at the seam if it grows). Branch
+  `map-client/e24-m6-t5e`; part A first. A slip at the start: `git status`, `log` and `branch`
+  ran in the user's repo folder (no lock left: checked at once).
 - **2026-12-14 night to 12-15, M6 T5d2b2** (the PC's originals staged first, then offline;
   #1657 had merged; the clients baseline already verified on dff60b7, light gates only; Wine set
   up). Taken whole by the user (three offered: whole, cut by fix, engine first). One worker
