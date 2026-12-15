@@ -14,7 +14,7 @@ and `ADV-STUB-19` narrowed to View Earth and View Air (the listing's sources the
 Disguise: measure `legal-heroes-36` and `random-play-spells-36` against `master`, the cast listing is hot);
 the own view's two levels (`h3-protocol`'s `DaySpells` and its mapping, a protocol version,
 `cross-lane` server); every golden re-hashed (`homm3-rerecord-replays`); ADV-INF-004 (catalog),
-ADV-SPL-002 amended; the map-client lane told GENRLTXT 66. **Depends on:** T28a (#PR). **Status:**
+ADV-SPL-002 amended; the map-client lane told GENRLTXT 66. **Depends on:** T28a (#1684). **Status:**
 ready.
 
 ## Inbox
