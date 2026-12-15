@@ -56,7 +56,7 @@ pub use rewards::{
     Pyramid, PyramidDef, Turn, TurnDef,
 };
 pub use spells::{AdventureSpell, AdventureSpellDef, PORTAL_CHOSEN_FROM, SpellParams};
-use spells::{Bindings, check_spells, compile_spells, hash_spells};
+use spells::{Bindings, check_spells, compile_spells, compile_visions, hash_spells};
 pub use starting::{
     BonusResource, BonusResourceDef, MAX_DIFFICULTIES, MAX_SEVENTHS, StartParams, StartParamsDef,
     StartingResources, StartingResourcesDef,
@@ -512,6 +512,10 @@ pub struct AdventurePack {
     /// The core spells that act on the adventure map and how (E08 T142a; increment 15's design
     /// note §3, ADV-SPL-001).
     pub spells: Vec<AdventureSpellDef>,
+    /// Core creatures of the pack's dependency closure whose stack in a hero's army gives it
+    /// Visions' top level (`[adventure_visions]`; E12 T28a, increment 3's design note §43, the
+    /// original's `hero_visions_level` 0x4E5DE0: the Rogue), each named by one pack at most.
+    pub visions: Vec<ContentKey>,
     /// The starting bonus Resource of the pack's factions (E10 T15a, GAM-BON-003).
     pub bonus_resources: Vec<BonusResourceDef>,
     /// The object classes a map's object may have without a type, as ranges from the first class
@@ -561,6 +565,7 @@ impl AdventurePack {
             random_dwellings: Vec::new(),
             altar_factions: Vec::new(),
             spells: Vec::new(),
+            visions: Vec::new(),
             bonus_resources: Vec::new(),
             scenery: Vec::new(),
         }
@@ -839,6 +844,9 @@ pub enum AdventureCompileError {
         /// Why.
         reason: &'static str,
     },
+    /// Creatures give Visions' top level (`[adventure_visions]`) but no spell is bound to
+    /// Visions, whose effect their reach reads (E12 T28a, increment 3's design note §43).
+    VisionsUnbound,
     /// An object type no pack defines.
     UnknownObjectType(String),
     /// An object type's parameters are invalid.
@@ -946,6 +954,9 @@ impl fmt::Display for AdventureCompileError {
             Self::UnknownFaction(k) => write!(f, "unknown faction `{k}`"),
             Self::UnknownSpell(k) => write!(f, "unknown spell `{k}`"),
             Self::InvalidSpell { key, reason } => write!(f, "adventure spell `{key}`: {reason}"),
+            Self::VisionsUnbound => {
+                f.write_str("[adventure_visions] names creatures but no spell is bound to Visions")
+            }
             Self::UnknownResource(k) => write!(f, "unknown resource `{k}`"),
             Self::UnknownObjectType(k) => write!(f, "unknown object type `{k}`"),
             Self::InvalidObjectType { key, reason } => {
@@ -1024,6 +1035,8 @@ pub struct AdventureRuleset {
     altar_factions: Vec<(FactionId, AltarScreens)>,
     /// The adventure spells' bindings in spell order (E08 T142a).
     spells: Vec<(SpellId, AdventureSpell)>,
+    /// The creatures that give Visions' top level, in handle order (E12 T28a).
+    visions_creatures: Vec<CreatureTypeId>,
     /// The starting bonus Resource by faction, in faction order (E10 T15a, GAM-BON-003).
     bonus_resources: Vec<(FactionId, BonusResource)>,
     /// The scenery's classes (E12 T9, ADV-OBJ-012): ranges from the first class to the last,
@@ -1056,6 +1069,7 @@ struct Tables {
     random_dwellings: BTreeMap<FactionId, [ObjectTypeId; DWELLING_LEVELS]>,
     altar_factions: BTreeMap<FactionId, AltarScreens>,
     spells: Bindings,
+    visions: BTreeSet<CreatureTypeId>,
     bonus_resources: BTreeMap<FactionId, BonusResource>,
     /// The scenery's ranges so far, by their first class: their last (E12 T9).
     scenery: BTreeMap<u32, u32>,
@@ -1128,7 +1142,7 @@ impl AdventureRuleset {
             params.market().map(MarketParams::counts),
             &tables.altar_factions,
         )?;
-        check_spells(&tables.spells, params.spells())?;
+        check_spells(&tables.spells, params.spells(), &tables.visions)?;
         check_obelisks(&tables.objects.types, params.obelisks())?;
         let starting_resources = tables
             .starting_resources
@@ -1149,6 +1163,7 @@ impl AdventureRuleset {
             random_dwellings: tables.random_dwellings.into_iter().collect(),
             altar_factions: tables.altar_factions.into_iter().collect(),
             spells: tables.spells.into_iter().collect(),
+            visions_creatures: tables.visions.into_iter().collect(),
             bonus_resources: tables.bonus_resources.into_iter().collect(),
             scenery: merged(&tables.scenery),
             cast_sources: SpellSources::default(),
@@ -1156,10 +1171,12 @@ impl AdventureRuleset {
             hash: 0,
         };
         // E09 T78: Town Portal is in both, without a target below Advanced and with one from it.
+        // E12 T28a: the four information spells in neither while their casts are refused
+        // (`AdventureSpell::cast_on_map`, ADV-STUB-19).
         let bound = |of: fn(AdventureSpell) -> bool| -> Vec<SpellId> {
             part.spells
                 .iter()
-                .filter(|&&(_, effect)| of(effect))
+                .filter(|&&(_, effect)| effect.cast_on_map() && of(effect))
                 .map(|&(spell, _)| spell)
                 .collect()
         };
@@ -1367,6 +1384,13 @@ impl AdventureRuleset {
             .map(|&(_, effect)| effect)
     }
 
+    /// The creatures whose stack in a hero's army gives it Visions' top level, in handle order
+    /// (ADV-INF-005; E12 T28a, increment 3's design note §43: the packs' `[adventure_visions]`;
+    /// AB's Rogue).
+    pub fn visions_creatures(&self) -> &[CreatureTypeId] {
+        &self.visions_creatures
+    }
+
     /// The creatures a random monster of these levels (inclusive) is drawn from (ADV-MON-003,
     /// E08 T20a2a), in the core's order: those of a level between them that are no war machine
     /// and that no pack leaves out (`not_random_monsters`).
@@ -1552,8 +1576,13 @@ impl CanonicalHash for AdventureRuleset {
             h.write_bool(screens.artifacts);
             h.write_bool(screens.creatures);
         }
-        // v26 (E08 T142a): the adventure spells.
-        hash_spells(h, &self.spells, self.params.spells.as_ref());
+        // v26 (E08 T142a): the adventure spells; v35 (E12 T28a) the Visions creatures after.
+        hash_spells(
+            h,
+            &self.spells,
+            self.params.spells.as_ref(),
+            &self.visions_creatures,
+        );
         // v28 (E10 T15a): the start's parameters, then the bonus Resource by faction.
         match &self.params.start {
             None => h.write_u8(0),
@@ -1733,6 +1762,7 @@ fn compile_pack(
         compile_bonus_resource(&scope, def, &mut tables.bonus_resources)?;
     }
     compile_spells(&scope, &pack.spells, &mut tables.spells)?;
+    compile_visions(&scope, &pack.visions, &mut tables.visions)?;
     compile_scenery(id, &pack.scenery, &mut tables.scenery)?;
     for key in &pack.not_random_monsters {
         if !closure.contains(key.pack()) {
