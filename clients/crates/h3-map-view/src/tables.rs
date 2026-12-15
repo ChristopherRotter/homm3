@@ -180,6 +180,13 @@ pub struct CastArt {
     /// dissolve; none: none.
     #[serde(default)]
     pub scuttle_boat: String,
+    /// Visions' sound (the spell table's +0x4: `VISIONS`; E24 M6 T5f1, design-m6 §6.29), played
+    /// as it is cast, before its box; none: none.
+    #[serde(default)]
+    pub visions: String,
+    /// Disguise's sound (`DISGUISE`; E24 M6 T5f1), played as it is cast; none: none.
+    #[serde(default)]
+    pub disguise: String,
     /// The adventure cursor's frame over a tile Dimension Door's target dialog takes
     /// (`door_target_proc` 0x491900: `mouse_set_cursor` with 0x29 and type 1; E24 M6 T5e).
     #[serde(default)]
@@ -890,13 +897,16 @@ pub fn load(files: &[TableFile], top: &str) -> Result<Tables, TableError> {
             rules.effects.push(map.cast.summon_boat.clone());
         }
         // Fly's and Water Walk's (E24 M6 T5d1), since E24 M6 T5d2b1 Town Portal's, since E24 M6
-        // T5e Dimension Door's and Scuttle Boat's, when the tables name them.
+        // T5e Dimension Door's and Scuttle Boat's, since E24 M6 T5f1 Visions' and Disguise's,
+        // when the tables name them.
         for sound in [
             &map.cast.fly,
             &map.cast.water_walk,
             &map.cast.town_portal,
             &map.cast.dimension_door,
             &map.cast.scuttle_boat,
+            &map.cast.visions,
+            &map.cast.disguise,
         ] {
             // Dimension Door's is Town Portal's (E24 M6 T5e): once.
             if !sound.is_empty() && !rules.effects.contains(sound) {

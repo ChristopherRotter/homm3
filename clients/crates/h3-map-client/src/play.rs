@@ -68,8 +68,8 @@ use h3_map_view::engine::{self, GameRecord, Leveled, Live};
 use h3_map_view::hero::Held;
 use h3_protocol::wire::game::{
     AdventureCommand, Answer, ArmyStack, BookSpell, Decision, GameAnswer, GameCommand, GameEvent,
-    GameObservation, GameQuery, HeroFacts, Moves, Pos as WirePos, TownCommand, TownOffer,
-    TownScreen,
+    GameObservation, GameQuery, GameReject, HeroFacts, Moves, Pos as WirePos, TownCommand,
+    TownOffer, TownScreen,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, Window};
@@ -80,7 +80,7 @@ use crate::held::Read;
 use crate::host::Host as GameHost;
 use crate::hot_seat::{self, HotSeat, Left, Seats};
 use crate::paint::Seated;
-use crate::window::{self, Ended, Host, KeptMessage, Source};
+use crate::window::{self, Ended, Host, KeptMessage, Refusal, Source};
 use h3_map_view::clock::{ChatLine, Line, Said};
 use h3_map_view::timeline::Typed;
 
@@ -1114,6 +1114,28 @@ where
             Some(GameAnswer::Book { spells, .. }) => spells,
             _ => None,
         }))
+    }
+
+    fn cast(&mut self, now: u64, hero: u16, spell: u16) -> Result<window::Cast, String> {
+        // E24 M6 T5f1: a cast without a target, the engine's; its refusal kept as the engine's.
+        self.elapse(self.kept.clock(now))?;
+        if let Some(why) = self.held_refusal() {
+            return Ok(Err(Refusal::Other(why)));
+        }
+        if !self.shows() {
+            return Ok(Err(Refusal::Other("the turn's time ran out".into())));
+        }
+        let target = None;
+        let command = GameCommand::Cast {
+            hero,
+            spell,
+            target,
+        };
+        Ok(match self.hot.play(self.player, command)? {
+            None => Ok(self.hot.last_events(self.player)),
+            Some(GameReject::Cast { error }) => Err(Refusal::Cast(error)),
+            Some(other) => Err(Refusal::Other(format!("{other:?}"))),
+        })
     }
 
     fn book_memory(&self) -> Option<BookMemory> {

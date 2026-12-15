@@ -19,7 +19,9 @@
 //!   picture, the town clicked on the map, a hero's entry into a town; since E24 M7 T3a the
 //!   first two hosted in play where the host takes it, a building's window its own notice over
 //!   the town screen, [`Notice::TownWindow`]), the spell book (cast a spell), the kingdom
-//!   overview, the quest log and the adventure options: its OK closes it.
+//!   overview, the quest log and the adventure options: its OK closes it. Since E24 M6 T5f1
+//!   (design-m6 §6.29, `MCL-STUB-109`) the view of the world View Earth and View Air open
+//!   ([`Notice::World`]), shown at the hosted book's close on either.
 
 use h3_protocol::wire::game::{
     AltarAnswer, Answer, ArenaChoice, ChestChoice, ChoiceKind, Consent, Decision, HillFortAnswer,
@@ -70,11 +72,15 @@ pub enum Notice {
     /// of its buildings M7 T4 to T6's), shown over the town screen (`crate::town::sequence`'s
     /// `Screen::tell`).
     TownWindow,
+    /// The view of the world View Earth and View Air open (E24 M6 T5f1, design-m6 §6.29;
+    /// `MCL-STUB-109`): the engine refuses both until E12 T34 (`ADV-STUB-19`), so play shows this
+    /// at the book's close on either and sends no cast.
+    World,
 }
 
 /// The string catalogue's keys the notices show (the map client's own texts, `clients/text/map/`),
 /// in [`Notice::ALL`]'s order.
-pub const KEYS: [&str; 18] = [
+pub const KEYS: [&str; 19] = [
     "map.stub.hero",
     "map.stub.town",
     "map.stub.book",
@@ -93,11 +99,12 @@ pub const KEYS: [&str; 18] = [
     "map.stub.garrison",
     "map.stub.visit",
     "map.stub.town-window",
+    "map.stub.world",
 ];
 
 impl Notice {
     /// Every notice, in its keys' order ([`KEYS`]).
-    pub const ALL: [Self; 18] = [
+    pub const ALL: [Self; 19] = [
         Self::Hero,
         Self::Town,
         Self::Book,
@@ -116,17 +123,19 @@ impl Notice {
         Self::Garrison,
         Self::Visit,
         Self::TownWindow,
+        Self::World,
     ];
 
     /// The screens without a decision (the module's documentation): their notices are laid out
     /// for a live view at its start (`crate::reach::Hosted::notices`).
-    pub const SCREENS: [Self; 6] = [
+    pub const SCREENS: [Self; 7] = [
         Self::Hero,
         Self::Town,
         Self::Book,
         Self::Kingdom,
         Self::Quests,
         Self::Adventure,
+        Self::World,
     ];
 
     /// Its key in the string catalogue.

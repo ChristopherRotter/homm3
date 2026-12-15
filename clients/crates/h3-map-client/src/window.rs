@@ -65,8 +65,8 @@ use h3_map_view::timeline::{
 };
 use h3_map_view::town::played;
 use h3_protocol::wire::game::{
-    Answer as WireAnswer, ArenaChoice, ArmyStack, BookSpell, ChestChoice, ChoiceKind, Consent,
-    Decision, GameCommand, GameEvent, GameObservation, HeroFacts, HireTarget, Moves,
+    Answer as WireAnswer, ArenaChoice, ArmyStack, BookSpell, CastReject, ChestChoice, ChoiceKind,
+    Consent, Decision, GameCommand, GameEvent, GameObservation, HeroFacts, HireTarget, Moves,
     Pos as WirePos, SchoolChoice, SkillOffer, TownCommand, TownOffer, TownScreen,
 };
 use h3_render::Bugs;
@@ -79,6 +79,7 @@ use crate::army_play;
 use crate::audio::{Library, Player};
 use crate::battles::{self, Battles};
 use crate::book_play;
+use crate::cast_play;
 use crate::dialogs::{self, Closed, Dialog, Graphics, Settings};
 use crate::files;
 use crate::hero_play;
@@ -246,6 +247,21 @@ pub(crate) enum Source<'a> {
 /// `crate::play::Viewed`): the view set up from the seat's record since it was last left, its End
 /// Turn played there, the session's clock read from the window's, and where the view was left
 /// once the turn passed from it.
+/// Play's cast through the session (E24 M6 T5f1, [`Session::cast`]): the events the viewer was
+/// told of it, or why it was refused.
+pub(crate) type Cast = Result<Vec<GameEvent>, Refusal>;
+
+/// Why play's cast was refused (E24 M6 T5f1): the engine's `GameReject::Cast`, or another
+/// refusal in words (the host's: the turn's time ran out, a level-up holds the game; another of
+/// the engine's).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Refusal {
+    /// The engine's refusal of the cast.
+    Cast(CastReject),
+    /// Another, in words.
+    Other(String),
+}
+
 pub(crate) trait Session {
     /// The map file the game was begun on (its name in play's report).
     fn map(&self) -> &Path;
@@ -541,6 +557,16 @@ pub(crate) trait Session {
     /// The session's.
     fn book(&mut self, _hero: u16) -> Result<Option<Option<Vec<BookSpell>>>, String> {
         Ok(Some(None))
+    }
+    /// The viewer's hero `hero` casts the spell `spell` with no target (`GameCommand::Cast`, E24
+    /// M6 T5f1, design-m6 §6.29: the hosted book's close on Fly, Water Walk, Summon Boat, Town
+    /// Portal below Advanced, Visions, Disguise) at the host's clock `now` (as
+    /// [`Session::walk`]'s): the events the viewer was told of it, or why it was refused.
+    ///
+    /// # Errors
+    /// The session's; none taken (each source but play's).
+    fn cast(&mut self, _now: u64, _hero: u16, _spell: u16) -> Result<Cast, String> {
+        Err("no cast is played here".into())
     }
     /// The spell book's memory as the last book on the map left it (E24 M6 T5c2, design-m6
     /// §6.22: the original's one 0x684B40, shared by the cast button's book and the hero
@@ -3206,6 +3232,7 @@ pub(crate) fn window(
                     let stop = stop_ns.map(|s| started.saturating_add(s));
                     let run = dialogs::host(&mut *win, &mut dialog, map, mouse, stop, &mut serve)?;
                     lines.extend(dialog.report().into_iter().map(|l| format!("{t} ms: {l}")));
+                    let chosen = dialog.chosen();
                     drop(dialog);
                     lines.push(format!(
                         "{t} ms: the spell book hosted, {} frames shown, {}",
@@ -3221,10 +3248,51 @@ pub(crate) fn window(
                         end = End::Quit;
                         break 'run;
                     }
+                    let at = clock.ms(win.ticks_ns());
+                    // What the close plays (E24 M6 T5f1, design-m6 §6.29, `crate::cast_play`):
+                    // the spell cast through the session and given to the loop as a recording's
+                    // cast, its box laid out; View Earth's and View Air's notice; else the close
+                    // with no spell.
+                    let hero = hero.unwrap_or_default();
+                    let played = cast_play::closed(&mut *s, host_ms(win), (at, hero), chosen)?;
+                    lines.extend(played.lines.iter().map(|l| format!("{at} ms: {l}")));
+                    let told = match &played.cast {
+                        Some(_) => None,
+                        None => start
+                            .host
+                            .as_ref()
+                            .and_then(|h| h.notice(Notice::World))
+                            .cloned(),
+                    };
+                    if let Some(cast) = &played.cast {
+                        let laid = match cast.told.and_then(h3_map_view::casts::CastBox::of_record) {
+                            Some(shown) => {
+                                let view = s.view().ok_or("the session gives no view")?;
+                                let name = cast_play::hero_name(&view, hero, &tables.texts);
+                                Some(painter.plain(&shown.text(&tables.texts, &name))?)
+                            }
+                            None => None,
+                        };
+                        // Town Portal's landing's reveal (`crate::paint::live_told`): what the
+                        // view was told since drawn, grafted on as after a walk.
+                        if !cast.revealed.is_empty() {
+                            let label = format!("play: colour {}'s view", s.colour());
+                            let (record, live) = s.record()?;
+                            paint::live_told(&mut painter, (record, s.rules(), live), label)?;
+                            if let Some(grown) = painter.grown()? {
+                                start.tell(&grown);
+                                replay.tell(&grown);
+                            }
+                        }
+                        start.casts.push(cast.clone());
+                        start.cast_boxes.push(laid.clone());
+                        start.cast_gates.push(None);
+                        replay.add_cast(cast, laid.as_ref());
+                    }
                     let closing = Closing {
-                        at: clock.ms(win.ticks_ns()),
+                        at,
                         point: mouse.unwrap_or(OFF),
-                        told: None,
+                        told,
                         select: None,
                         after: None,
                     };

@@ -29,7 +29,9 @@ use core::iter;
 
 use crate::clock::{ChatLine, Said};
 use crate::finds::HeroShown;
-use crate::live::{Buttons, Stack};
+use h3_ui::message::MessageBox;
+
+use crate::live::{Buttons, Cast, Stack};
 use crate::reach::{
     AnswerAsked, BattleAsked, BookAsked, Closing, Fought, HeroAsked, LevelAsked, Reach,
     RevisitAsked, Stand, ThievesAsked, TownAsked, WalkAsked,
@@ -411,6 +413,12 @@ impl Replay {
         if let Some(at) = at {
             self.again_from(at.max(1));
         }
+    }
+
+    /// The host's cast at the hosted book's close (E24 M6 T5f1, [`Loop::add_cast`]) given to every
+    /// loop kept, before its [`Replay::close_book`], which runs the loop again.
+    pub fn add_cast(&mut self, cast: &Cast, laid: Option<&Arc<MessageBox>>) {
+        self.each(|l| l.add_cast(cast.clone(), laid.cloned()));
     }
 
     /// The Thieves' Guild's window asked of the host as far as the loop ran (E24 M7 T6b4,

@@ -17,9 +17,10 @@
 //!   tabs) and, while an OK box shows over it, the box's (`Context::Message`), each as the
 //!   original's scan code ([`scan`]).
 //! - **A place's press on the adventure bookmark** that costs at most the hero's spell points
-//!   closes the book as the original's does, the report naming the spell; nothing is cast
-//!   (`MCL-STUB-107`, the casts are M6 T5f's). One over the limit GENRLTXT 207's OK box; on the
-//!   combat bookmark the spell's whole text with its picture (design-m6 §6.21).
+//!   closes the book as the original's does, the report naming the spell; since E24 M6 T5f1
+//!   (design-m6 §6.29) its host casts it through the session ([`Hosted::chosen`],
+//!   `crate::cast_play`). One over the limit GENRLTXT 207's OK box; on the combat bookmark the
+//!   spell's whole text with its picture (design-m6 §6.21).
 //! - **The memory** (`h3_ui::book::Memory`, the original's 0x684B40): the session's
 //!   (`Session::book_memory`, one per play session), given back at the close (`keep_book`) for
 //!   the next book on the map, the cast button's or a hero screen's; the battles' book keeps its
@@ -144,6 +145,8 @@ pub(crate) struct Hosted<'s, 'a> {
     changed: bool,
     closed: bool,
     lines: Vec<String>,
+    spells: Vec<BookSpell>,
+    chosen: Option<u16>,
 }
 
 impl<'s, 'a> Hosted<'s, 'a> {
@@ -170,6 +173,8 @@ impl<'s, 'a> Hosted<'s, 'a> {
             changed: true,
             closed: false,
             lines: vec![format!("the spell book of hero {hero} asked")],
+            spells: Vec::new(),
+            chosen: None,
         };
         hosted.ask()?;
         Ok(hosted)
@@ -190,6 +195,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
             return Ok(());
         };
         let facts = facts(&self.fixed, &*self.s, self.hero, &spells)?;
+        self.spells = spells;
         let texts = self.fixed.catalogue;
         let mut book = Book::open(
             &mut self.memory,
@@ -265,7 +271,8 @@ impl<'s, 'a> Hosted<'s, 'a> {
     }
 
     /// `answer` played through: a box laid out over the book and its assets decoded, a turn's
-    /// assets decoded, the close; a spell chosen closes it too, told (`MCL-STUB-107`).
+    /// assets decoded, the close; a spell chosen closes it too, told, kept for the host
+    /// ([`Hosted::chosen`]).
     fn play(&mut self, answer: Answer) -> Result<(), String> {
         let Some(book) = &mut self.book else {
             return Ok(());
@@ -284,15 +291,25 @@ impl<'s, 'a> Hosted<'s, 'a> {
                 return Ok(());
             }
             Answer::Cast(spell) => {
-                // stub: MCL-STUB-107 (a spell chosen casts nothing until M6 T5f)
                 self.lines
-                    .push(format!("the spell book closed on spell {spell}, not cast"));
+                    .push(format!("the spell book closed on spell {spell}"));
+                self.chosen = Some(spell);
                 self.close();
                 return Ok(());
             }
         }
         self.changed = true;
         decode_book(&mut self.batch, &self.fixed, book)
+    }
+
+    /// The spell the book closed on and the hero's mastery of it there as the engine's book gave
+    /// it (E24 M6 T5f1); none: closed with none (its close, Escape, Enter, an error).
+    pub(crate) fn chosen(&self) -> Option<(u16, u8)> {
+        let spell = self.chosen?;
+        let mastery = (self.spells.iter())
+            .find(|s| s.spell == spell)
+            .map_or(0, |s| s.mastery);
+        Some((spell, mastery))
     }
 
     /// The book shown, none while its facts are asked or after its close.
