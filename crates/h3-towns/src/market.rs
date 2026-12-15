@@ -116,12 +116,15 @@ mod tests {
     fn the_count_is_the_given_towns_with_a_marketplace_ever_built() {
         // covers: TWN-MKT-001
         let trades = trades_part();
-        let store = Towns::new(alloc::vec![
-            (town(&[MYSTIC_POND]), TownStatic::default()),
-            (town(&[LOOKOUT, FOUNTAIN]), TownStatic::default()),
-            (town(&[MYSTIC_POND, TAVERN]), TownStatic::default()),
-            (town_of(WILD, &[MYSTIC_POND]), TownStatic::default()),
-        ])
+        let store = Towns::new(
+            alloc::vec![
+                (town(&[MYSTIC_POND]), TownStatic::default()),
+                (town(&[LOOKOUT, FOUNTAIN]), TownStatic::default()),
+                (town(&[MYSTIC_POND, TAVERN]), TownStatic::default()),
+                (town_of(WILD, &[MYSTIC_POND]), TownStatic::default()),
+            ],
+            part().indexes(),
+        )
         .unwrap();
         let count =
             |towns: &[u16]| marketplaces(&store, &trades, towns.iter().copied().map(TownId::new));
@@ -130,10 +133,10 @@ mod tests {
         assert_eq!(count(&[2, 0]), 2);
         // Ever built: a superseded Marketplace still counts (the fixture's Fountain supersedes the
         // Pond).
-        let superseded = Towns::new(alloc::vec![(
-            town(&[MYSTIC_POND, FOUNTAIN]),
-            TownStatic::default()
-        )])
+        let superseded = Towns::new(
+            alloc::vec![(town(&[MYSTIC_POND, FOUNTAIN]), TownStatic::default())],
+            part().indexes(),
+        )
         .unwrap();
         assert_eq!(marketplaces(&superseded, &trades, [TownId::new(0)]), 1);
         // A town the store lacks counts none; the part without records none either.

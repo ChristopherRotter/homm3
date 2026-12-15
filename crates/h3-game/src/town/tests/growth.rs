@@ -464,10 +464,7 @@ fn a_building_s_week_is_every_week_and_makes_the_month_its_creature_s_without_do
     game.towns_mut()
         .build(T3, grail, rules.towns(), rules.core(), false);
     let imp = rules.core().creature_by_key("t:imp").unwrap();
-    let deity = WeekKind::Of {
-        creatures: [Some(imp), None],
-        bonus: 15,
-    };
+    let deity = WeekKind::of([imp], 15);
     to_day(&rules, &mut game, 8);
     assert_eq!(game.week(), deity);
     // Every town's imps 15 more; T3's (its Grail's growth 15 + 7) halved after the bonus.

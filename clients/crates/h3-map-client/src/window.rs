@@ -48,7 +48,7 @@ use h3_battle_client::game_seat::GameSeat;
 use h3_game::GameRuleset;
 use h3_map::model::Pos;
 use h3_map_view::asks::Ask;
-use h3_map_view::clock::ChatLine;
+use h3_map_view::clock::{ChatLine, Said};
 use h3_map_view::damage::{Held, tidy};
 use h3_map_view::engine::{Creatures, GameRecord, Leveled, Live, REVISIT};
 use h3_map_view::finds::HeroShown;
@@ -61,7 +61,7 @@ use h3_map_view::sequence::Sequences;
 use h3_map_view::sound;
 use h3_map_view::timeline::{
     self, Action, Answer, CURSOR_TYPE, Cursor, Fight, Found, Hero, LevelBox, NextTurn, Rules,
-    Start, Unplayable,
+    Start, Typed, Unplayable,
 };
 use h3_map_view::town::{played, visit};
 use h3_protocol::wire::game::{
@@ -301,6 +301,17 @@ pub(crate) trait Session {
     fn kept(&mut self, _now: u64) -> Result<Option<KeptMessage>, String> {
         Ok(None)
     }
+    /// The connection dropped and the seat re-taken by its token at the host's `now` (ms) once
+    /// the drop planned is due (E24 M8 T5c2, design-m8 §8.32: a server's seat, `connect --window
+    /// --drop`): what happened, a line each (none: nothing dropped). The view lives on through
+    /// it: what the seat missed is told as any frame ([`Session::waited`] grafts the others'
+    /// turns), the seat's clock told anew. None by default (a hot seat's, a record's).
+    ///
+    /// # Errors
+    /// The session's (the dial, the welcome, the re-join's record).
+    fn dropped(&mut self, _now: u64) -> Result<Vec<String>, String> {
+        Ok(Vec::new())
+    }
     /// The host's clock read at `now` (ms) when the session's deadline is due (its first reading
     /// too): whether the turn the view shows still runs (E24 M5 T8, F1, R1-1: not when its time
     /// ran out and the viewer's next turn runs).
@@ -392,9 +403,39 @@ pub(crate) trait Session {
     }
     /// The view's screen chat `lines` as it is left at its millisecond `ms`, the host's `now`.
     fn keep_chat(&mut self, _lines: Vec<ChatLine>, _ms: u32, _now: u64) {}
+    /// The chat's sounds' lengths, ms (`chat.wav`, `sysmsg.wav`), by `read` the first time play
+    /// asks (E24 M8 T5b2c4b; none: unknown).
+    fn chat_samples(&mut self, read: &mut dyn FnMut() -> [Option<u32>; 2]) -> [Option<u32>; 2] {
+        read()
+    }
+    /// The colours of the human players (E24 M8 T5b2c4b: a whisper's addressee named, else
+    /// `???`), the viewer's alone by default.
+    fn humans(&self) -> Vec<u8> {
+        Vec::from([self.colour()])
+    }
+    /// The viewer's chat line `typed` (E24 M8 T5b2c4b, design-m8 §8.30): over a server sent to
+    /// the other players or a whisper's; a hot seat's shown only.
+    ///
+    /// # Errors
+    /// The connection dropped.
+    fn say(&mut self, _typed: &Typed) -> Result<(), String> {
+        Ok(())
+    }
+    /// The chat's lines from outside the view since the last call (E24 M8 T5b2c4b): another
+    /// player's, another human's turn begun, the ping's answer; none in a hot seat.
+    fn heard(&mut self) -> Vec<Said> {
+        Vec::new()
+    }
     /// The view's turn's timer started at the host's `now` (ms): the session's clock, held while
     /// no human's turn ran on the screen, runs again.
     fn started(&mut self, _now: u64) {}
+    /// The time the host's clock gives the view's turn at the host's `now` (ms), when the host
+    /// runs its clock on its own (E24 M8 T5c1, design-m8 §8.31: a server's, from its own start of
+    /// the turn): the view's timer started then is placed by it. None: the view's own clock is
+    /// the host's (the hot seat's session held until the view's timer starts).
+    fn turn_left(&mut self, _now: u64) -> Option<u32> {
+        None
+    }
     /// The viewer's battle the host holds (E24 M5 T6a, design §5.33: a walk's or an answer's
     /// battle against a monster, guards or a neutral), asked once the walk or the answer that
     /// began it was played: its battle client's seat, opened (the window loads it with
@@ -1575,7 +1616,8 @@ pub(crate) fn window(
             if let Some((limit, left)) = s.clock() {
                 let viewer = [s.colour()];
                 let mut clock = setup.painter.turn_clock(limit, warning, &viewer)?;
-                clock.running = s.seated().is_none();
+                // A server's view that opens waiting (E24 M8 T5c1) starts its timer at its turn.
+                clock.running = s.seated().is_none() && !s.waits();
                 clock.left = left;
                 clock.hosted = true;
                 setup.start.clock = Some(clock);
@@ -1685,13 +1727,24 @@ pub(crate) fn window(
     if let Some(at) = host_mouse {
         start.pointer = at;
     }
-    // The chat the view before left (E24 M5 T5 part five, MCL-Q70), by the host's clock now.
-    if let (Some(s), Some(turn), Some(win)) = (
-        session.as_deref_mut(),
-        start.clock.as_mut(),
-        lent_window.as_deref(),
-    ) {
-        turn.chat = s.chat(host_ms(win));
+    // The chat the view before left (E24 M5 T5 part five, MCL-Q70), by the host's clock now;
+    // since E24 M8 T5b2c4b with every game's chat, its sounds' lengths (read once a play, a
+    // failure a line of play's report) and the human players.
+    if let (Some(s), Some(win)) = (session.as_deref_mut(), lent_window.as_deref()) {
+        start.chat.lines = s.chat(host_ms(win));
+        start.chat.humans = s.humans();
+        let clock = &tables.map.clock;
+        start.chat.samples = s.chat_samples(&mut || {
+            let names = [clock.chat.as_str(), clock.system.as_str()];
+            let read = paint::sample_lengths(&options.install, names);
+            let mut lengths = [None; 2];
+            for ((length, read), name) in lengths.iter_mut().zip(read).zip(names) {
+                *length = read
+                    .map_err(|e| lines.push(format!("sound {name}: {e}; its length unknown")))
+                    .ok();
+            }
+            lengths
+        });
     }
     // In play the walks and the reach are the hot seat's host's (E24 M5 T4a); the screens without
     // a decision their notices (E24 M5 T4c).
@@ -1735,6 +1788,8 @@ pub(crate) fn window(
         Replay::new(rules.clone(), start, actions.clone()).map_err(|why| unplayable((0, why)))
     };
     let mut replay = new_replay(&start)?;
+    // The chat's lines typed the session was given (E24 M8 T5b2c4b, [`Replay::typed`]).
+    let mut said = 0_usize;
     // The sound (E24 M2 T5): the WAVs decoded now, the device opened; none muted, without the
     // tables' sounds, or without a device (noted).
     let mut audio = Sound {
@@ -1796,6 +1851,9 @@ pub(crate) fn window(
     // out leaves it), and the timer's start told to the host, each turn's once (E24 M5 T5 part
     // five; since F4, R4-1, a turn in place's too: [`timer_told`]).
     let (mut expired, mut released) = (false, None);
+    // The last timer's start a host's time left was told for (E24 M8 T5c1): a replay run again
+    // from before it gives an earlier start again, which keeps what it was told.
+    let mut placed: Option<u32> = None;
     let read = options.run.is_some_and(|(_, read)| read);
     let mut maker = Maker {
         check: read,
@@ -1858,10 +1916,24 @@ pub(crate) fn window(
         }
         // The session's clock on the window's (E24 M5 T3b): a turn whose time ran out shows the
         // expiry's box (E24 M5 T5 part five, design §5.32), its close asking the End Turn that
-        // leaves the view; with no clock shown, the view left at once.
+        // leaves the view; with no clock shown, the view left at once. Over a server (E24 M8
+        // T5c1, design-m8 §8.31) the End Turn waits and the view lives on: its turns once they run
+        // again each show their own expiry.
+        // A drop and re-join (E24 M8 T5c2, design-m8 §8.32): at the main loop's first pass at the
+        // day planned, outside a battle; the view lives on through it.
+        if let Some(s) = session.as_deref_mut() {
+            let t = clock.ms(now);
+            let dropped = s.dropped(host_ms(win))?;
+            lines.extend(dropped.into_iter().map(|line| format!("{t} ms: {line}")));
+        }
+        let runs = match session.as_deref_mut() {
+            Some(s) => s.tick(host_ms(win))?,
+            None => true,
+        };
+        expired &= !runs;
         if let Some(s) = session.as_deref_mut()
             && !expired
-            && !s.tick(host_ms(win))?
+            && !runs
         {
             if start.clock.is_none() {
                 s.leave(facings(&replay, &ids));
@@ -1874,7 +1946,7 @@ pub(crate) fn window(
             replay.expire(t);
             // Kept for the headless check, as the host's other facts.
             if let Some(turn) = start.clock.as_mut() {
-                turn.expiry = Some(t);
+                turn.expiries.push(t);
             }
             expired = true;
             renew = true;
@@ -1885,7 +1957,24 @@ pub(crate) fn window(
         if let Some(s) = session.as_deref_mut()
             && let Some(ago) = timer_told(&mut released, replay.timer_at(), clock.ms(now))
         {
-            s.started(host_ms(win).saturating_sub(u64::from(ago)));
+            let host = host_ms(win).saturating_sub(u64::from(ago));
+            s.started(host);
+            // A server's time left then (E24 M8 T5c1): the timer placed by it, kept for the
+            // headless check as the host's other facts.
+            let at = replay
+                .timer_at()
+                .filter(|&at| placed.is_none_or(|p| at > p));
+            if let Some(at) = at
+                && let Some(left) = s.turn_left(host)
+            {
+                placed = Some(at);
+                lines.push(format!("{at} ms: the turn's timer started, {left} ms left"));
+                replay.timer_left(at, left);
+                if let Some(turn) = start.clock.as_mut() {
+                    turn.lefts.push((at, left));
+                }
+                renew = true;
+            }
         }
         // The map's clock held at a change's millisecond while its held draws show.
         if let Some((_, t)) = hold {
@@ -1921,12 +2010,22 @@ pub(crate) fn window(
         // The pointer's last move not yet given (a batch's moves are one).
         let mut pointer: Option<[i32; 2]> = None;
         // The fade in's inputs first, at once (E27 M5 T2a).
-        let events = if backlog.is_empty() {
-            win.wait(timeout)
+        // The chat edit's typing (E24 M8 T5b2c4b): the window's text input while a line is typed.
+        let chatting = replay.chatting();
+        win.set_text_input(chatting);
+        let (events, typed) = if backlog.is_empty() {
+            let events = win.wait(timeout);
+            (events, win.typed().to_vec())
         } else {
-            std::mem::take(&mut backlog)
+            (std::mem::take(&mut backlog), Vec::new())
         };
-        for event in events {
+        let mut typed = typed.into_iter().peekable();
+        for (i, event) in events.into_iter().enumerate() {
+            // The characters typed before this event (the chat edit's: what the keyboard prints).
+            while let Some((_, c)) = typed.next_if(|&(at, _)| at <= i) {
+                input.extend(pointer.take().map(Action::Pointer));
+                input.push(Action::Text(c));
+            }
             let now = win.ticks_ns();
             let key = match event {
                 Event::Quit => {
@@ -1985,7 +2084,8 @@ pub(crate) fn window(
             let boxed = shown
                 .as_ref()
                 .is_some_and(|f| f.change.drawn.message.is_some());
-            let Some((repeat, command)) = held.down(&keys, key, Context::of(boxed)) else {
+            let Some((repeat, command)) = held.down(&keys, key, Context::typing(boxed, chatting))
+            else {
                 continue;
             };
             // The map's keys, repeats too (a direction key's as a repeat: MCL-Q25); the window's
@@ -2030,6 +2130,7 @@ pub(crate) fn window(
                 Some(Command::Window(Own::Restart)) => {
                     replay = new_replay(&start)?;
                     handed = (0, 0);
+                    said = 0;
                     if let Some((_, player)) = &mut *audio {
                         player.reset();
                     }
@@ -2086,6 +2187,7 @@ pub(crate) fn window(
                     | Command::Message(_)
                     | Command::Offer(_)
                     | Command::Book(_)
+                    | Command::Chat(_)
                     | Command::Window(Own::Frame),
                 )
                 | None => {}
@@ -2117,6 +2219,7 @@ pub(crate) fn window(
             }
             focused = has_focus;
         }
+        input.extend(typed.map(|(_, c)| Action::Text(c)));
         if !focused {
             pointer = None;
         } else if regained {
@@ -2152,11 +2255,33 @@ pub(crate) fn window(
                     | Action::Visit
                     | Action::Up
                     | Action::Choose(_)
-                    | Action::Walk(_) => 4,
+                    | Action::Walk(_)
+                    | Action::Tab
+                    | Action::Text(_)
+                    | Action::Caret(_)
+                    | Action::Whisper(_) => 4,
                 }] += 1;
                 replay.give(t, action);
             }
             renew = true;
+        }
+        // The chat (E24 M8 T5b2c4b, design-m8 §8.30): the lines typed since sent (over a server;
+        // the loop run again gives them again: those past the ones sent), the lines from outside
+        // given to the loop at the clock; a failure a line of the report.
+        if let Some(s) = session.as_deref_mut() {
+            let typed = replay.typed();
+            for (_, line) in typed.iter().skip(said) {
+                if let Err(why) = s.say(line) {
+                    lines.push(format!("{ms} the chat's line not sent: {why}"));
+                }
+            }
+            said = said.max(typed.len());
+            for line in s.heard() {
+                replay.hear(ms.max(1), &line);
+                // Kept for the headless check, as the host's other facts (E24 M8 T5c1).
+                start.chat.heard.push((ms.max(1), line));
+                renew = true;
+            }
         }
         // The sound's cues up to the clock, then the streams kept going.
         if let Some((library, player)) = &mut *audio {

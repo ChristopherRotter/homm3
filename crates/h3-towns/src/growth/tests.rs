@@ -4,12 +4,21 @@
 use super::*;
 use crate::fixture::{
     CASTLE, CITADEL, DWELLING_1, DWELLING_2, FORT, GRAIL, HORDE_1, KEEP, UPG_DWELLING_1,
-    UPG_HORDE_1, WILD, core, creature, part, part_with_keep, set, town, town_of,
+    UPG_HORDE_1, UPG2_DWELLING_1, WILD, core, creature, part, part_three_steps, part_with_keep,
+    set, town, town_of,
 };
 use crate::record::Summoned;
 
+/// The Legion's levels (`h3_content::TOWN_GROWTH_LEVELS`).
+const LEGION: usize = TOWN_GROWTH_LEVELS as usize;
+
+/// The fixture part's index of `line`'s step 1 (E09 T91d1: four lines of two steps, `line + 3`).
+fn up(line: u8) -> usize {
+    part().index_of(line, 1).unwrap()
+}
+
 /// An owned town's inputs: the Statue's share, the Legion's levels, the map's dwellings.
-fn owned(share_bp: u16, legion: [u16; MAX_CREATURE_LEVELS]) -> GrowthInputs {
+fn owned(share_bp: u16, legion: [u16; LEGION]) -> GrowthInputs {
     GrowthInputs {
         owned: true,
         share_bp,
@@ -18,8 +27,9 @@ fn owned(share_bp: u16, legion: [u16; MAX_CREATURE_LEVELS]) -> GrowthInputs {
     }
 }
 
-/// The growth at each index of `built`'s Keep town with `inputs`.
-fn growths(built: &[usize], inputs: &GrowthInputs) -> [u16; CREATURE_INDEXES] {
+/// The growth at each index of `built`'s Keep town with `inputs` (the capacity's: none past the
+/// part's eight).
+fn growths(built: &[usize], inputs: &GrowthInputs) -> [u16; MAX_CREATURE_INDEXES] {
     let (part, core, town) = (part(), core(), town(built));
     core::array::from_fn(|index| growth(&town, &part, &core, index, inputs))
 }
@@ -30,7 +40,26 @@ fn the_neutral_inputs_are_the_default() {
 }
 
 #[test]
-fn an_index_s_creature_is_its_level_s_or_its_upgrade() {
+fn an_index_s_creature_is_its_line_s_step_in_the_part() {
+    // E09 T91d1: the part's index, `line − 1 + 4 × step` for the fixture's four lines.
+    let part = part();
+    let keep = part.town(KEEP).unwrap();
+    let at = |index| part.index_creature(keep, index);
+    assert_eq!((at(0), at(4)), (Some(creature(10)), Some(creature(11))));
+    assert_eq!((at(3), at(7)), (Some(creature(40)), Some(creature(41))));
+    // Line 3 has no step 1; past the part's eight indexes none.
+    assert_eq!((at(2), at(6), at(8)), (Some(creature(30)), None, None));
+    // The Marsh's one line: none at another line's index.
+    let marsh = part.town(crate::fixture::MARSH).unwrap();
+    assert_eq!(
+        (part.index_creature(marsh, 0), part.index_creature(marsh, 1)),
+        (Some(creature(50)), None)
+    );
+}
+
+#[test]
+fn a_view_s_interim_index_s_creature_is_its_level_s_or_its_upgrade() {
+    // `TWN-STUB-30`: SoD's fourteen, `level − 1`, `+ 7` for the upgrade.
     let part = part();
     let keep = part.town(KEEP).unwrap();
     let at = |index| index_creature(keep, index);
@@ -45,19 +74,19 @@ fn an_index_s_creature_is_its_level_s_or_its_upgrade() {
 #[test]
 fn a_dwelling_grows_its_creature_s_growth_while_its_upgrade_is_not_built() {
     let neutral = GrowthInputs::NEUTRAL;
-    assert_eq!(growths(&[], &neutral), [0; CREATURE_INDEXES]);
+    assert_eq!(growths(&[], &neutral), [0; MAX_CREATURE_INDEXES]);
     // The base dwelling alone: index 0; the upgrade's index only with the upgraded dwelling.
-    let mut expected = [0; CREATURE_INDEXES];
+    let mut expected = [0; MAX_CREATURE_INDEXES];
     expected[0] = 14;
     assert_eq!(growths(&[DWELLING_1], &neutral), expected);
     expected[1] = 9;
     assert_eq!(growths(&[DWELLING_1, DWELLING_2], &neutral), expected);
     // The upgraded dwelling ever built: the upgrade's index grows, the base's none.
     let upgraded = growths(&[DWELLING_1, UPG_DWELLING_1, DWELLING_2], &neutral);
-    assert_eq!((upgraded[0], upgraded[7], upgraded[1]), (0, 14, 9));
+    assert_eq!((upgraded[0], upgraded[up(1)], upgraded[1]), (0, 14, 9));
     // An upgraded dwelling without its base still grows (a custom set's), at its index alone.
     let alone = growths(&[UPG_DWELLING_1], &neutral);
-    assert_eq!((alone[0], alone[7]), (0, 14));
+    assert_eq!((alone[0], alone[up(1)]), (0, 14));
 }
 
 #[test]
@@ -82,12 +111,12 @@ fn the_castle_adds_its_growth_the_citadel_half() {
 fn an_owned_town_adds_the_statue_s_share_and_the_legion() {
     let castle = [DWELLING_1, DWELLING_2, FORT, CITADEL, CASTLE];
     // The Statue's half of the base and the castle's, the Legion's level 2 piece.
-    let mut legion = [0; MAX_CREATURE_LEVELS];
+    let mut legion = [0; LEGION];
     legion[1] = 5;
     let g = growths(&castle, &owned(5000, legion));
     assert_eq!((g[0], g[1]), (28 + 14, 18 + 9 + 5));
     // Truncated: a third of level 2's 18 is 5.
-    let g = growths(&castle, &owned(3334, [0; MAX_CREATURE_LEVELS]));
+    let g = growths(&castle, &owned(3334, [0; LEGION]));
     assert_eq!((g[0], g[1]), (28 + 9, 18 + 6));
     // A neutral town reads neither.
     let neutral = GrowthInputs {
@@ -97,34 +126,58 @@ fn an_owned_town_adds_the_statue_s_share_and_the_legion() {
     let g = growths(&castle, &neutral);
     assert_eq!((g[0], g[1]), (28, 18));
     // A share past the whole (no content gives one) is no overflow.
-    let g = growths(&castle, &owned(u16::MAX, [0; MAX_CREATURE_LEVELS]));
+    let g = growths(&castle, &owned(u16::MAX, [0; LEGION]));
     assert_eq!(u32::from(g[0]), 28 + 28 * 65_535 / 10_000);
+}
+
+#[test]
+fn the_legion_counts_by_the_line_s_level_within_its_capacity() {
+    // E09 T91d1: a line's Legion is its level's (the base's core level), none past the Legion's
+    // levels.
+    let (core, town) = (core(), town(&[DWELLING_1, DWELLING_2]));
+    let mut legion = [0; LEGION];
+    legion[2] = 5;
+    legion[LEGION - 1] = 7;
+    let inputs = owned(0, legion);
+    let grown = |part: &TownRuleset| {
+        (
+            growth(&town, part, &core, 0, &inputs),
+            growth(&town, part, &core, 1, &inputs),
+        )
+    };
+    assert_eq!(grown(&part()), (14, 9));
+    let third = part_with_keep(|k| k.creatures[1].level = 3);
+    assert_eq!(grown(&third), (14, 9 + 5));
+    let last = part_with_keep(|k| k.creatures[0].level = TOWN_GROWTH_LEVELS);
+    assert_eq!(grown(&last), (14 + 7, 9));
+    let past = part_with_keep(|k| k.creatures[0].level = TOWN_GROWTH_LEVELS + 1);
+    assert_eq!(grown(&past), (14, 9));
 }
 
 #[test]
 fn a_horde_adds_its_creature_s_horde_growth_at_its_index() {
     let neutral = GrowthInputs::NEUTRAL;
     let g = growths(&[DWELLING_1, HORDE_1], &neutral);
-    assert_eq!((g[0], g[7]), (14 + 8, 0));
+    assert_eq!((g[0], g[up(1)]), (14 + 8, 0));
     // The upgraded horde grows at the upgrade's index; the base horde there adds nothing.
     let g = growths(
         &[DWELLING_1, UPG_DWELLING_1, HORDE_1, UPG_HORDE_1],
         &neutral,
     );
-    assert_eq!((g[0], g[7]), (0, 14 + 8));
+    assert_eq!((g[0], g[up(1)]), (0, 14 + 8));
     let g = growths(&[DWELLING_1, UPG_DWELLING_1, HORDE_1], &neutral);
-    assert_eq!((g[0], g[7]), (0, 14));
+    assert_eq!((g[0], g[up(1)]), (0, 14));
 }
 
 #[test]
 fn the_map_s_dwellings_add_at_a_growing_index_only() {
     let mut inputs = GrowthInputs::NEUTRAL;
     inputs.dwellings[0] = 2;
-    inputs.dwellings[7] = 2;
+    inputs.dwellings[up(1)] = 2;
     inputs.dwellings[2] = 3;
-    // Index 7 without the upgraded dwelling and level 3 without a dwelling grow nothing.
+    // Line 1's step 1 without the upgraded dwelling and line 3 without a dwelling grow nothing.
     let g = growths(&[DWELLING_1], &inputs);
-    assert_eq!((g[0], g[7], g[2]), (16, 0, 0));
+    assert_eq!((g[0], g[up(1)], g[2]), (16, 0, 0));
 }
 
 #[test]
@@ -133,7 +186,7 @@ fn the_grail_adds_half_of_the_sum() {
     // elsewhere, Legs of Legion on the visitor and two flagged dwellings at index 0 give
     // (14 + 14 + 14 + 2) × 1.5 = 66 and (9 + 9 + 9 + 5) × 1.5 = 48.
     let built = [DWELLING_1, DWELLING_2, FORT, CITADEL, CASTLE, GRAIL];
-    let mut legion = [0; MAX_CREATURE_LEVELS];
+    let mut legion = [0; LEGION];
     legion[1] = 5;
     let mut inputs = owned(5000, legion);
     inputs.dwellings[0] = 2;
@@ -162,7 +215,7 @@ fn a_town_without_a_record_or_a_creature_the_core_lacks_grows_nothing() {
     let wild = town_of(WILD, &[DWELLING_1]);
     assert_eq!(growth(&wild, &part, &core, 0, &inputs), 0);
     let keep = town(&[DWELLING_1]);
-    assert_eq!(growth(&keep, &part, &core, 14, &inputs), 0);
+    assert_eq!(growth(&keep, &part, &core, part.indexes(), &inputs), 0);
     let unknown = part_with_keep(|k| k.creatures[0].steps[0] = creature(99));
     assert_eq!(growth(&keep, &unknown, &core, 0, &inputs), 0);
 }
@@ -170,7 +223,7 @@ fn a_town_without_a_record_or_a_creature_the_core_lacks_grows_nothing() {
 /// `town` with the first creatures of the Keep's buildings `new`.
 fn first(town: Town, new: &[usize]) -> Town {
     let (part, core) = (part(), core());
-    first_creatures(town, part.town(KEEP).unwrap(), &core, set(new))
+    first_creatures(town, &part, part.town(KEEP).unwrap(), &core, set(new))
 }
 
 // covers: TWN-GRO-005
@@ -184,10 +237,10 @@ fn a_built_dwelling_gives_its_first_creatures() {
     assert_eq!((again.available(0), again.available(1)), (14, 5));
     // The upgraded dwelling takes its base index's creatures, which it leaves empty.
     let upgraded = first(again, &[UPG_DWELLING_1]);
-    assert_eq!((upgraded.available(0), upgraded.available(7)), (0, 14));
+    assert_eq!((upgraded.available(0), upgraded.available(up(1))), (0, 14));
     // Both at once: the base first, then the upgrade.
     let both = first(town(&[]), &[UPG_DWELLING_1, DWELLING_1]);
-    assert_eq!((both.available(0), both.available(7)), (0, 14));
+    assert_eq!((both.available(0), both.available(up(1))), (0, 14));
     // Nothing new: nothing changes, the Portal and the rest kept.
     let imp = Summoned {
         creature: creature(4),
@@ -203,6 +256,7 @@ fn a_built_dwelling_gives_its_first_creatures() {
     let record = unknown.town(KEEP).unwrap();
     let none = first_creatures(
         town(&[]).with_available(0, 4),
+        &unknown,
         record,
         &core,
         set(&[DWELLING_1]),
@@ -219,10 +273,10 @@ fn an_event_s_creatures_go_to_the_upgraded_dwelling_else_the_dwelling_else_nowhe
         let town = before.iter().fold(town(built), |t, &(index, count)| {
             t.with_available(index, count)
         });
-        *event_creatures(&town, &part, &creatures).available_all()
+        *event_creatures(&town, &part, &creatures).counts()
     };
     // No dwelling: every level's lost; no creatures: the town as it was.
-    assert_eq!(counts(&[], &[]), [0; CREATURE_INDEXES]);
+    assert_eq!(counts(&[], &[]), [0; MAX_CREATURE_INDEXES]);
     let kept = town(&[DWELLING_1]).with_available(0, 4);
     assert_eq!(
         event_creatures(&kept, &part, &[0; MAX_CREATURE_LEVELS]),
@@ -230,16 +284,16 @@ fn an_event_s_creatures_go_to_the_upgraded_dwelling_else_the_dwelling_else_nowhe
     );
     // Level 1's dwelling and level 2's: added to the counts there (no week's growth); level 3
     // without a dwelling, level 4 without its, level 7 the Keep lacks: lost.
-    let mut expected = [0; CREATURE_INDEXES];
+    let mut expected = [0; MAX_CREATURE_INDEXES];
     expected[0] = 10;
     expected[1] = 4;
     assert_eq!(counts(&[DWELLING_1, DWELLING_2], &[(0, 7)]), expected);
     // The upgraded dwelling ever built: level 1's go to its index, the base's count kept.
-    let mut expected = [0; CREATURE_INDEXES];
+    let mut expected = [0; MAX_CREATURE_INDEXES];
     expected[0] = 2;
-    expected[7] = 4;
+    expected[up(1)] = 4;
     assert_eq!(
-        counts(&[DWELLING_1, UPG_DWELLING_1], &[(0, 2), (7, 1)]),
+        counts(&[DWELLING_1, UPG_DWELLING_1], &[(0, 2), (up(1), 1)]),
         expected
     );
     // Held at the bound (`TWN-QUIRK-8`).
@@ -248,4 +302,88 @@ fn an_event_s_creatures_go_to_the_upgraded_dwelling_else_the_dwelling_else_nowhe
     // A faction without a record keeps its counts.
     let wild = town_of(WILD, &[DWELLING_1]).with_available(0, 5);
     assert_eq!(event_creatures(&wild, &part, &creatures), wild);
+}
+
+/// The three-step part's index of line 1's step 2 (E09 T91d2: four lines of three steps,
+/// `line − 1 + 4 × step`).
+const TOP: usize = 8;
+
+/// The growth at each index of `built`'s Keep town in the three-step part (E09 T91d2).
+fn three_growths(built: &[usize]) -> [u16; MAX_CREATURE_INDEXES] {
+    let (part, core, town) = (part_three_steps(), core(), town(built));
+    let inputs = GrowthInputs::NEUTRAL;
+    core::array::from_fn(|index| growth(&town, &part, &core, index, &inputs))
+}
+
+// covers: TWN-GRO-001
+#[test]
+fn a_line_grows_at_its_highest_ever_built_step() {
+    let part = part_three_steps();
+    assert_eq!(
+        (part.steps(), part.indexes(), part.index_of(1, 2)),
+        (3, 12, Some(TOP))
+    );
+    let only = |index: usize, g: u16| {
+        let mut expected = [0; MAX_CREATURE_INDEXES];
+        expected[index] = g;
+        expected
+    };
+    // The base dwelling: the base; the step-1 dwelling: the upgrade; the step-2 one: its own
+    // creature (handle 12, 16), the lower steps none, whether step 1 was built or skipped.
+    assert_eq!(three_growths(&[DWELLING_1]), only(0, 14));
+    assert_eq!(three_growths(&[DWELLING_1, UPG_DWELLING_1]), only(4, 14));
+    let top = only(TOP, 16);
+    assert_eq!(
+        three_growths(&[DWELLING_1, UPG_DWELLING_1, UPG2_DWELLING_1]),
+        top
+    );
+    assert_eq!(three_growths(&[DWELLING_1, UPG2_DWELLING_1]), top);
+    // The walks' growing set: the step-2 index alone, the other lines' as before.
+    let town = town(&[DWELLING_1, UPG_DWELLING_1, UPG2_DWELLING_1, DWELLING_2]);
+    let growths = TownGrowth::of(&town, &part).unwrap();
+    assert_eq!(growths.growing(), 1 << TOP | 1 << 1);
+}
+
+// covers: TWN-GRO-005
+#[test]
+fn a_higher_step_s_dwelling_takes_its_line_s_lower_steps_creatures() {
+    let (part, core) = (part_three_steps(), core());
+    let record = part.town(KEEP).unwrap();
+    let first = |town: Town, new: &[usize]| first_creatures(town, &part, record, &core, set(new));
+    let counts = |town: &Town| [0, 4, TOP].map(|index| town.available(index));
+    // The step-2 dwelling over the base and step 1: their counts summed at step 2, theirs 0.
+    let held = town(&[DWELLING_1, UPG_DWELLING_1])
+        .with_available(0, 3)
+        .with_available(4, 5);
+    assert_eq!(counts(&first(held, &[UPG2_DWELLING_1])), [0, 0, 8]);
+    // Built from nothing in one step: the base's growth first, then each higher step in id
+    // order, the step-1 dwelling taking the base's, the step-2 one step 1's.
+    let all = first(town(&[]), &[DWELLING_1, UPG_DWELLING_1, UPG2_DWELLING_1]);
+    assert_eq!(counts(&all), [0, 0, 14]);
+    // Held at the bound.
+    let full = town(&[])
+        .with_available(0, MAX_AVAILABLE)
+        .with_available(4, 2);
+    assert_eq!(
+        counts(&first(full, &[UPG2_DWELLING_1])),
+        [0, 0, MAX_AVAILABLE]
+    );
+}
+
+// covers: TWN-EVT-004
+#[test]
+fn an_event_s_creatures_go_to_the_line_s_highest_ever_built_step() {
+    let part = part_three_steps();
+    let creatures = [3, 0, 0, 0, 0, 0, 0];
+    let added = |built: &[usize]| {
+        let town = event_creatures(&town(built), &part, &creatures);
+        [0, 4, TOP].map(|index| town.available(index))
+    };
+    assert_eq!(added(&[DWELLING_1]), [3, 0, 0]);
+    assert_eq!(added(&[DWELLING_1, UPG_DWELLING_1]), [0, 3, 0]);
+    assert_eq!(added(&[DWELLING_1, UPG2_DWELLING_1]), [0, 0, 3]);
+    assert_eq!(
+        added(&[DWELLING_1, UPG_DWELLING_1, UPG2_DWELLING_1]),
+        [0, 0, 3]
+    );
 }

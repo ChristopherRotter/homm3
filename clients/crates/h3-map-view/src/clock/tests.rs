@@ -7,7 +7,11 @@ fn texts() -> Catalogue {
     let json = concat!(
         r#"{ "map": { "clock": { "system": "<S>:", "seconds_one": "1 second.", "#,
         r#""seconds_other": "{{count}} seconds.", "minute": "1 minute.", "#,
-        r#""minutes": "{{minutes}} minutes.", "expired": "Out." } } }"#,
+        r#""minutes": "{{minutes}} minutes.", "expired": "Out." }, "#,
+        r#""chat": { "line": "{{name}}: {{text}}", "to": "{{name}}: ({{word}}:{{to}}) {{text}}", "#,
+        r#""whisper-to": "whisper to", "whispered": "({{word}}) {{text}}", "whisper": "whisper", "#,
+        r#""unknown": "???", "turn": "It's {{name}}'s turn.", "pinging": "pinging everyone...", "#,
+        r#""pinging-one": "pinging {{name}}...", "ping": "ping={{ms}}ms", "ping-word": "ping" } } }"#,
     );
     Catalogue {
         packs: vec![Pack::from_json("en", json).unwrap()],
@@ -78,36 +82,104 @@ fn a_warning_s_line_is_the_system_s_mark_and_its_text() {
 
 #[test]
 fn a_chat_line_lives_from_its_first_draw_one_leaving_a_draw() {
+    let w = |w| Said::Warning(w);
     let mut chat = Chat::default();
-    chat.add(Warning::Seconds(30), 3);
+    chat.add(w(Warning::Seconds(30)), 3);
     assert_eq!(
         chat.lines(),
         [ChatLine {
-            warning: Warning::Seconds(30),
+            said: w(Warning::Seconds(30)),
             drawn: None
         }]
     );
-    assert!(chat.draw(100, 1_000));
-    assert!(!chat.draw(1_100, 1_000));
-    chat.add(Warning::Seconds(9), 3);
-    chat.add(Warning::Seconds(8), 3);
-    chat.add(Warning::Seconds(7), 3);
+    assert!(chat.draw(100, 1_000, 500));
+    assert!(!chat.draw(1_100, 1_000, 500));
+    chat.add(w(Warning::Seconds(9)), 3);
+    chat.add(w(Warning::Seconds(8)), 3);
+    chat.add(w(Warning::Seconds(7)), 3);
     // A fourth past the ring's three drops the oldest.
-    assert_eq!(chat.shown(), [9, 8, 7].map(Warning::Seconds));
-    assert!(chat.draw(1_200, 1_000));
-    assert!(!chat.draw(2_200, 1_000));
-    // Older than their life: one a draw.
-    assert!(chat.draw(2_201, 1_000));
+    assert_eq!(chat.shown(), [9, 8, 7].map(|s| w(Warning::Seconds(s))));
+    assert!(chat.draw(1_200, 1_000, 500));
+    assert!(!chat.draw(2_200, 1_000, 500));
+    // Older than their life, system lines: one a draw, none given more time.
+    assert!(chat.draw(2_201, 1_000, 500));
     assert_eq!(chat.shown().len(), 2);
-    assert!(chat.draw(2_202, 1_000));
-    assert!(chat.draw(2_203, 1_000));
+    assert!(chat.draw(2_202, 1_000, 500));
+    assert!(chat.draw(2_203, 1_000, 500));
     assert!(chat.shown().is_empty());
-    assert!(!chat.draw(2_204, 1_000));
+    assert!(!chat.draw(2_204, 1_000, 500));
     let carried = Chat::of(&[ChatLine {
-        warning: Warning::Minute,
+        said: w(Warning::Minute),
         drawn: Some(-5),
     }]);
-    assert_eq!(carried.shown(), [Warning::Minute]);
+    assert_eq!(carried.shown(), [w(Warning::Minute)]);
+}
+
+fn player(text: &str) -> Said {
+    Said::Player(Line {
+        from: 0,
+        to: None,
+        whisper: false,
+        text: text.into(),
+    })
+}
+
+#[test]
+fn a_player_s_lines_drawn_together_leave_more_apart() {
+    // `chat_expire` 0x553DF0 (recorded, `chat-expiry`): as the oldest leaves, each line but the
+    // newest past its life is given `more`; the newest then waits behind it.
+    let mut chat = Chat::default();
+    for text in ["a", "b", "c"] {
+        chat.add(player(text), 20);
+    }
+    chat.add(Said::Pinging(None), 20);
+    chat.add(player("d"), 20);
+    assert!(chat.draw(0, 1_000, 500));
+    assert!(chat.draw(1_001, 1_000, 500));
+    assert_eq!(chat.lines().len(), 4);
+    let drawn: Vec<Option<i64>> = chat.lines().iter().map(|l| l.drawn).collect();
+    // b and c given 500 more, the system line none, the newest (d) none.
+    assert_eq!(drawn, [Some(500), Some(500), Some(0), Some(0)]);
+    // b leaves only once past its life again; c given 500 more then.
+    assert!(!chat.draw(1_500, 1_000, 500));
+    assert!(chat.draw(1_501, 1_000, 500));
+    let drawn: Vec<Option<i64>> = chat.lines().iter().map(|l| l.drawn).collect();
+    assert_eq!(drawn, [Some(1_000), Some(0), Some(0)]);
+}
+
+fn names(colour: u8) -> String {
+    ["Red", "Blue"][usize::from(colour)].into()
+}
+
+#[test]
+fn a_chat_line_shows_its_sender_and_a_whisper_its_word() {
+    let texts = texts();
+    let said = |s: Said| said_text(&texts, &s, &names);
+    assert_eq!(said(player("Hi.")), "Red: Hi.");
+    let line = |to, whisper| {
+        Said::Player(Line {
+            from: 1,
+            to,
+            whisper,
+            text: "psst".into(),
+        })
+    };
+    assert_eq!(
+        said(line(Some((0, true)), false)),
+        "Blue: (whisper to:Red) psst"
+    );
+    assert_eq!(
+        said(line(Some((0, false)), false)),
+        "Blue: (whisper to:???) psst"
+    );
+    assert_eq!(said(line(None, true)), "Blue: (whisper) psst");
+    assert_eq!(said(Said::Turn(1)), "<S>:It's Blue's turn.");
+    assert_eq!(said(Said::Pinging(None)), "<S>:pinging everyone...");
+    assert_eq!(said(Said::Pinging(Some(0))), "<S>:pinging Red...");
+    assert_eq!(said(Said::Ping(37)), "<S>:ping=37ms");
+    assert_eq!(said(Said::Warning(Warning::Minute)), "<S>:1 minute.");
+    assert!(player("x").clone() != Said::Turn(0) && !player("x").system());
+    assert!(Said::Ping(1).system());
 }
 
 #[test]

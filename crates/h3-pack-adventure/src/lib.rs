@@ -175,7 +175,10 @@
 //!                                  # obelisk = {} (entered; needs [params]' obelisks); E12
 //!                                  # T8a: sanctuary = {} (entered, not from above); E12
 //!                                  # T14a: seer_hut = {} (entered, not from above),
-//!                                  # quest_guard = {} (a neighbour's, from above)
+//!                                  # quest_guard = {} (a neighbour's, from above); E12
+//!                                  # T24a: eye_of_the_magi = {}, hut_of_the_magi =
+//!                                  # { radius = 10 }, cover_of_darkness = { radius = 20 }
+//!                                  # (each entered, not from above; a radius at least 1)
 //! # E08 T83a, increment 9's kinds; the ownable four need visit = "enter":
 //! # mine = { resource = "gold", daily = 1000, battle_terrain = "subterranean" } # terrain
 //! #                                # optional: a battle on the entrance is fought on it
@@ -733,6 +736,9 @@ struct ObjectTypeDto {
     sanctuary: Option<EmptyDto>,
     seer_hut: Option<EmptyDto>,
     quest_guard: Option<EmptyDto>,
+    eye_of_the_magi: Option<EmptyDto>,
+    hut_of_the_magi: Option<RevealAreaDto>,
+    cover_of_darkness: Option<RevealAreaDto>,
     market: Option<MarketDto>,
     altar: Option<AltarDto>,
     hill_fort: Option<HillFortDto>,
@@ -1247,6 +1253,7 @@ struct RevealTerrainDto {
     price: BTreeMap<String, u32>,
 }
 
+/// A radius: an observatory's (`reveal_area`), a Hut of the Magi's, a Cover of Darkness's.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RevealAreaDto {
@@ -1422,6 +1429,15 @@ fn object_type(pack: &str, t: ObjectTypeDto) -> Result<ObjectTypeDef, AdventureP
     kinds.extend(t.sanctuary.map(|_| ObjectKindDef::Sanctuary));
     kinds.extend(t.seer_hut.map(|_| ObjectKindDef::SeerHut));
     kinds.extend(t.quest_guard.map(|_| ObjectKindDef::QuestGuard));
+    kinds.extend(t.eye_of_the_magi.map(|_| ObjectKindDef::EyeOfTheMagi));
+    kinds.extend(
+        t.hut_of_the_magi
+            .map(|r| ObjectKindDef::HutOfTheMagi { radius: r.radius }),
+    );
+    kinds.extend(
+        t.cover_of_darkness
+            .map(|r| ObjectKindDef::CoverOfDarkness { radius: r.radius }),
+    );
     let terrain = |t: Option<String>| t.map(|t| reference(pack, &t)).transpose();
     if let Some(m) = t.mine {
         kinds.push(ObjectKindDef::Mine {

@@ -10,8 +10,8 @@ use h3_kernel::{Rng, StreamId};
 
 use super::*;
 use crate::fixture::{
-    DWELLING_1, DWELLING_2, GRAIL, MARSH, UPG_DWELLING_1, WILD, core, core_with, creature,
-    empty_part, part, part_with, town, town_of,
+    DWELLING_1, DWELLING_2, GRAIL, MARSH, UPG_DWELLING_1, UPG2_DWELLING_1, WILD, core, core_with,
+    creature, empty_part, index, part, part_three_steps, part_with, town, town_of,
 };
 use crate::record::{Summoned, TownStatic};
 
@@ -29,7 +29,7 @@ const OWNED: GrowthInputs = GrowthInputs {
 
 /// A building's week of the Keep's level 1 (base and upgrade), its bonus the base's growth.
 const OF_LEVEL_1: WeekKind = WeekKind::Of {
-    creatures: [Some(creature(10)), Some(creature(11))],
+    creatures: [Some(creature(10)), Some(creature(11)), None, None],
     bonus: 14,
 };
 
@@ -44,6 +44,15 @@ fn counted(built: &[usize], counts: &[(usize, u16)]) -> Town {
             creature: creature(50),
             count: 3,
         }))
+}
+
+/// The fixture part's index of line 1's step 1 (E09 T91d1: `crate::fixture::index(1, 1)`, its
+/// four lines' `line − 1 + 4 × step`).
+const UP: usize = 4;
+
+#[test]
+fn the_upgrade_s_index_is_the_part_s() {
+    assert_eq!(index(1, 1), UP);
 }
 
 /// The counts at `indexes` of `town`.
@@ -61,10 +70,7 @@ fn a_week_names_its_creatures_and_their_bonus() {
     assert!(OF_LEVEL_1.names(creature(10)) && OF_LEVEL_1.names(creature(11)));
     assert!(!OF_LEVEL_1.names(creature(20)));
     // A building's week of a level without an upgrade names its base alone.
-    let alone = WeekKind::Of {
-        creatures: [Some(creature(30)), None],
-        bonus: 7,
-    };
+    let alone = WeekKind::of([creature(30)], 7);
     assert!(alone.names(creature(30)) && !alone.names(creature(31)));
     // The part's 5 for a creature's week, the building's own bonus, none in a normal week or
     // without the part's parameters.
@@ -86,14 +92,10 @@ fn every_week_s_kind_hashes_apart() {
         WeekKind::Creature(creature(10)),
         WeekKind::Creature(creature(11)),
         OF_LEVEL_1,
-        WeekKind::Of {
-            creatures: [Some(creature(10)), None],
-            bonus: 14,
-        },
-        WeekKind::Of {
-            creatures: [Some(creature(10)), Some(creature(11))],
-            bonus: 15,
-        },
+        WeekKind::of([creature(10)], 14),
+        WeekKind::of([creature(10), creature(11)], 15),
+        // E09 T91d2: a line of three steps hashes its third.
+        WeekKind::of([creature(10), creature(11), creature(12)], 14),
     ];
     for (i, a) in kinds.iter().enumerate() {
         for b in &kinds[i + 1..] {
@@ -144,13 +146,13 @@ fn a_week_s_creature_grows_its_bonus_before_the_halving() {
     let royal = WeekKind::Creature(creature(11));
     assert_eq!(at(&grow(&base, &royal, &OWNED), [0]), [14]);
     let upgraded = counted(&[DWELLING_1, UPG_DWELLING_1], &[]);
-    assert_eq!(at(&grow(&upgraded, &griffin, &OWNED), [0, 7]), [0, 14]);
-    assert_eq!(at(&grow(&upgraded, &royal, &OWNED), [0, 7]), [0, 19]);
+    assert_eq!(at(&grow(&upgraded, &griffin, &OWNED), [0, UP]), [0, 14]);
+    assert_eq!(at(&grow(&upgraded, &royal, &OWNED), [0, UP]), [0, 19]);
     // A building's week gives either form of its level its own bonus.
     assert_eq!(at(&grow(&base, &OF_LEVEL_1, &OWNED), [0, 1]), [28, 9]);
-    assert_eq!(at(&grow(&upgraded, &OF_LEVEL_1, &OWNED), [7]), [28]);
+    assert_eq!(at(&grow(&upgraded, &OF_LEVEL_1, &OWNED), [UP]), [28]);
     assert_eq!(
-        at(&grow(&upgraded, &OF_LEVEL_1, &GrowthInputs::NEUTRAL), [7]),
+        at(&grow(&upgraded, &OF_LEVEL_1, &GrowthInputs::NEUTRAL), [UP]),
         [14]
     );
 }
@@ -167,6 +169,11 @@ fn a_week_s_count_is_held_at_the_bound_and_a_town_without_a_record_grows_nothing
         week_growth(&wild, &part, &core, &WeekKind::Normal, &OWNED),
         wild
     );
+    // A built dwelling whose creature the core lacks grows nothing; the other indexes theirs.
+    let unknown = crate::fixture::part_with_keep(|k| k.creatures[0].steps[0] = creature(99));
+    let both = counted(&[DWELLING_1, DWELLING_2], &[(0, 4)]);
+    let grown = week_growth(&both, &unknown, &core, &WeekKind::Normal, &OWNED);
+    assert_eq!(at(&grown, [0, 1]), [4, 9]);
 }
 
 // covers: TWN-GRO-004
@@ -177,20 +184,20 @@ fn a_creature_s_month_doubles_its_creature_s_counts_after_the_week() {
     let (part, core) = (part(), core_with(&FAITHFUL));
     let k1 = counted(
         &[DWELLING_1, UPG_DWELLING_1, DWELLING_2],
-        &[(7, 47), (1, 5)],
+        &[(UP, 47), (1, 5)],
     );
     let k2 = counted(&[DWELLING_1, DWELLING_2], &[(0, 47), (1, 5)]);
     let griffin = MonthGrowth::Creature(creature(10));
     let normal = WeekKind::Normal;
     let after = |town: &Town| month(town, &part, &core, griffin, &normal, &OWNED);
-    assert_eq!(at(&after(&k1), [0, 7, 1]), [0, 47, 5]);
-    assert_eq!(at(&after(&k2), [0, 7, 1]), [94, 0, 5]);
+    assert_eq!(at(&after(&k1), [0, UP, 1]), [0, 47, 5]);
+    assert_eq!(at(&after(&k2), [0, UP, 1]), [94, 0, 5]);
     assert_eq!(after(&k2).portal(), k2.portal());
     // The upgrade's month doubles the upgraded dwelling's count alone; a neutral town's too.
     let royal = MonthGrowth::Creature(creature(11));
     let neutral = GrowthInputs::NEUTRAL;
     assert_eq!(
-        at(&month(&k1, &part, &core, royal, &normal, &neutral), [7]),
+        at(&month(&k1, &part, &core, royal, &normal, &neutral), [UP]),
         [94]
     );
     assert_eq!(
@@ -212,14 +219,14 @@ fn twn_quirk_10_off_a_creature_s_month_doubles_either_form_of_its_level() {
     let (part, core) = (part(), core());
     let k1 = counted(
         &[DWELLING_1, UPG_DWELLING_1, DWELLING_2],
-        &[(7, 47), (1, 5)],
+        &[(UP, 47), (1, 5)],
     );
     let k2 = counted(&[DWELLING_1, DWELLING_2], &[(0, 47), (1, 5)]);
     let normal = WeekKind::Normal;
     for creature in [creature(10), creature(11)] {
         let kind = MonthGrowth::Creature(creature);
         assert_eq!(
-            at(&month(&k1, &part, &core, kind, &normal, &OWNED), [7, 1]),
+            at(&month(&k1, &part, &core, kind, &normal, &OWNED), [UP, 1]),
             [94, 5]
         );
         assert_eq!(
@@ -341,6 +348,7 @@ fn store(towns: &[Town]) -> Towns {
             .iter()
             .map(|t| (t.clone(), TownStatic::default()))
             .collect(),
+        part().indexes(),
     )
     .unwrap()
 }
@@ -477,4 +485,47 @@ fn the_first_week_of_building_overwrites_the_draw_every_week() {
             assert_eq!(draws, without);
         }
     }
+}
+
+/// The three-step part's index of line 1's step 2 (E09 T91d2: `line − 1 + 4 × step`).
+const TOP: usize = 8;
+
+// covers: TWN-GRO-002, TWN-GRO-003
+#[test]
+fn a_building_s_week_names_every_step_of_its_line() {
+    // E09 T91d2: line 1 of three steps (10, 11, 12): the Grail's week names all three, the bonus
+    // the base's growth; a dwelling of step 2 grows its 16 and the bonus.
+    let (core, part) = (core(), part_three_steps());
+    let of = building_week(&town(&[GRAIL]), &part, &core).unwrap();
+    assert_eq!(
+        of,
+        WeekKind::of([creature(10), creature(11), creature(12)], 14)
+    );
+    assert!(of.names(creature(12)) && !of.names(creature(20)));
+    let built = town(&[DWELLING_1, UPG_DWELLING_1, UPG2_DWELLING_1]);
+    let week = week_growth(&built, &part, &core, &of, &OWNED);
+    assert_eq!(at(&week, [0, UP, TOP]), [0, 0, 30]);
+    // A normal week: its growth alone.
+    let week = week_growth(&built, &part, &core, &WeekKind::Normal, &OWNED);
+    assert_eq!(at(&week, [0, UP, TOP]), [0, 0, 16]);
+}
+
+// covers: TWN-GRO-004
+#[test]
+fn a_creature_s_month_doubles_a_line_s_highest_step_by_its_rule() {
+    // E09 T91d2: with the faithful flags the month's creature alone; with `TWN-QUIRK-10` off any
+    // of the line's three steps.
+    let part = part_three_steps();
+    let built = counted(&[DWELLING_1, UPG_DWELLING_1, UPG2_DWELLING_1], &[(TOP, 20)]);
+    let normal = WeekKind::Normal;
+    let doubled = |core: &Ruleset, raw: u16| {
+        let kind = MonthGrowth::Creature(creature(raw));
+        at(&month(&built, &part, core, kind, &normal, &OWNED), [TOP])[0]
+    };
+    let (faithful, vcmi) = (core_with(&FAITHFUL), core());
+    assert_eq!(
+        [10, 11, 12].map(|raw| doubled(&faithful, raw)),
+        [20, 20, 40]
+    );
+    assert_eq!([10, 11, 12].map(|raw| doubled(&vcmi, raw)), [40, 40, 40]);
 }

@@ -195,7 +195,7 @@ impl GameState {
     fn draw_month(&mut self, rules: &GameRuleset) -> MonthKind {
         let building = match self.week {
             WeekKind::Of {
-                creatures: [Some(base), _],
+                creatures: [Some(base), ..],
                 ..
             } => Some(MonthKind::Creature(base)),
             _ => None,

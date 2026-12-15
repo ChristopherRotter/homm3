@@ -88,6 +88,11 @@ pub struct AdventureLayout {
     /// The spell book (E24 M6 T5c1, design-m6 §6.21: `spell_book_dialog` 0x59BDF0, the battle's
     /// `[book]`), made ready by [`h3_ui::book::BookLayout::checked`].
     pub book: h3_ui::book::BookLayout,
+    /// The chat edit over the status bar (E24 M8 T5b2c4b, design-m8 §8.30: `chat_edit_create`
+    /// 0x5541A0 at 0x401FEA, the adventure dialog's item 38): its box, font, colour and alignment;
+    /// its picture the status bar's (`AdRollvr.pcx`). None: no edit drawn.
+    #[serde(default)]
+    pub chat_edit: Option<h3_ui::ui::Label>,
 }
 
 /// What the panels' logic needs of the dialog's items (E24 M3 T2a, design §4.1).

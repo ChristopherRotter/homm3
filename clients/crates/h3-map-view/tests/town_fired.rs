@@ -1,0 +1,141 @@
+//! `h3_map_view::town::fired` and `engine::played`'s `fired` (E24 M7 T6c4;
+//! `docs/epics/E24-design-m7.md` §7.49): what a viewer's turn start fired, read from the engine's
+//! events of a game on a situation's map (the repository's packs; no installation). Integration
+//! tests alone (the coverage gate counts the library's two builds apart).
+
+use std::collections::BTreeMap;
+use std::path::Path;
+use std::sync::OnceLock;
+
+use h3_contracts::PlayerId;
+use h3_game::{Actor, GameCommand, GameRuleset, GameState, Viewer, apply};
+use h3_map::Limits;
+use h3_map::writer::{self, ObjectTemplate};
+use h3_map_view::art::MapArt;
+use h3_map_view::engine::Creatures;
+use h3_map_view::live::TownName;
+use h3_map_view::situation::Situation;
+use h3_map_view::town::fired::{self, Fired};
+use h3_map_view::town::visit::Visited;
+use h3_protocol::map::game::{events, observe};
+use h3_protocol::wire::game::{GameEvent, GameObservation};
+
+/// The game's templates: a Castle, a hero's.
+const LINES: [&str; 2] = [
+    "AVCcasx0.def 000001110000011110001111111111111111111111111111 001000000000000000000000000000000000000000000000 011111111 011111111 98 0 1 0",
+    "AVTrndm0.def 011111111111111111111111111111111111111111111111 100000000000000000000000000000000000000000000000 111111111 000000001 76 0 5 0",
+];
+
+/// Red's Castle with Red's hero on its entrance; a timed event and the town's event of Red's on
+/// day 2 (a gain, a loss past what Red holds, one within; six buildings, the Stables and two
+/// dwellings among them, one upgraded; creatures of three levels, one with no dwelling).
+const MAP: &str = r#"
+size = 36
+terrain = "grass"
+heroes = [{ at = [6, 3], class = 2 }, { at = [32, 32], owner = 1 }]
+towns = [{ at = [8, 3], faction = 0, owner = 0, buildings = "fort", name = "Brightmoor", bits = [3], events = [
+    { message = "A town event.", resources = [-30, 0, -5, 0, 0, 0, 1000], players = [0], day = 2, bits = [6, 7, 8, 20, 22, 32], creatures = [5, 0, 3, 2, 0, 0, 0] },
+] }]
+events = [{ message = "A timed event.", resources = [0, 0, 0, 0, 0, 0, 500], players = [0], day = 2 }]
+view = [0, 0, 0]
+"#;
+
+fn rules() -> &'static GameRuleset {
+    static RULES: OnceLock<GameRuleset> = OnceLock::new();
+    RULES.get_or_init(|| {
+        let packs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../packs");
+        let ids = ["base", "ab", "sod"].map(String::from);
+        h3_files::adventure::load_rules(&packs, &ids, "base:faithful").unwrap()
+    })
+}
+
+/// The game on `text`'s map: its art and its state.
+fn game(text: &str) -> (MapArt, GameState) {
+    let templates: Vec<ObjectTemplate> = LINES
+        .iter()
+        .map(|l| ObjectTemplate::from_objects_txt(l).unwrap())
+        .collect();
+    let (map, extras) = Situation::parse(text)
+        .unwrap()
+        .build(&BTreeMap::new(), &templates)
+        .unwrap();
+    let bytes = writer::gzip(&writer::write_with(&map, &extras).unwrap());
+    let raw = h3_map::read(&bytes, &Limits::default()).unwrap();
+    let setup = h3_map::import(&raw, rules()).unwrap();
+    let state = GameState::new(rules(), &setup, 7).unwrap();
+    (MapArt::from_raw(&raw).unwrap(), state)
+}
+
+const RED: PlayerId = PlayerId::new(0);
+
+/// `player`'s End Turn's events as Red's view is told them.
+fn end_turn(state: &mut GameState, player: u8) -> Vec<GameEvent> {
+    let mut sink = Vec::new();
+    let command = GameCommand::EndTurn;
+    let actor = Actor::Player(PlayerId::new(player));
+    apply(state, rules(), actor, command, &mut sink).unwrap();
+    events(&sink, Viewer::Player(RED))
+}
+
+/// Red's day-2 start: the view before it and its events from its `TurnStarted` on, the session's
+/// texts told as a session tells them.
+fn red_day_two() -> (MapArt, GameObservation, Vec<GameEvent>) {
+    let (art, mut state) = game(MAP);
+    let _ = end_turn(&mut state, 0);
+    let mut before = observe(&state, rules(), Viewer::Player(RED));
+    let mut told = end_turn(&mut state, 1);
+    let at = told
+        .iter()
+        .position(|e| matches!(e, GameEvent::TurnStarted { player: 0 }))
+        .unwrap();
+    for e in &told[..at] {
+        before.fold(e);
+    }
+    let mut start = told.split_off(at);
+    for e in &mut start {
+        match e {
+            GameEvent::TimedEventFired { text, .. } => *text = Some("A timed event.".into()),
+            GameEvent::TownEventFired { text, .. } => *text = Some("A town event.".into()),
+            _ => {}
+        }
+    }
+    (art, before, start)
+}
+
+#[test]
+fn a_day_s_timed_and_town_events_as_the_engine_tells_them() {
+    let (art, before, start) = red_day_two();
+    let creatures = Creatures::new(rules());
+    let fired = fired::of(&start, &before, &art, (rules(), &creatures), None);
+    let held = before.treasury[0];
+    assert_eq!(held, 20, "Red's wood");
+    let [timed, Fired::Town(town)] = &fired[..] else {
+        panic!("{fired:?}");
+    };
+    // The timed event's: its text, its gold.
+    assert_eq!(
+        timed,
+        &Fired::Timed {
+            text: "A timed event.".into(),
+            change: [0, 0, 0, 0, 0, 0, 500]
+        }
+    );
+    // The town event's: its change made (wood down to 0), the buildings by their original ids,
+    // the visitor's Stables box with the Stables, the creatures added.
+    assert_eq!(town.town, 0);
+    assert_eq!(town.name, TownName::Own("Brightmoor".into()));
+    assert_eq!((town.faction, town.text.as_str()), (0, "A town event."));
+    assert_eq!(town.change, [-20, 0, -5, 0, 0, 0, 1000]);
+    let built: Vec<u8> = town.built.iter().map(|(b, _)| *b).collect();
+    assert_eq!(
+        built,
+        [5, 14, 16, 21, 30, 40],
+        "by id: the Tavern to the Crusaders' dwelling"
+    );
+    let stables = town.built.iter().find(|(b, _)| *b == 21).unwrap();
+    assert_eq!(stables.1, [Visited::Stables]);
+    let mut others = town.built.iter().filter(|(b, _)| *b != 21);
+    assert!(others.all(|(_, v)| v.is_empty()), "{:?}", town.built);
+    // Level 1's Pikemen, level 4's to its upgraded dwelling (Crusaders), level 3's lost.
+    assert_eq!(town.added, [(0, 5), (7, 2)]);
+}

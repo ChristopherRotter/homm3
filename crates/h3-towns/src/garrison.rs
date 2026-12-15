@@ -12,7 +12,7 @@ use h3_contracts::{ArmyStack, FortLevel};
 use h3_kernel::{Rng, order};
 
 use crate::record::Town;
-use crate::ruleset::{MAX_CREATURE_LEVELS, TownRuleset};
+use crate::ruleset::TownRuleset;
 use crate::siege::fort_level;
 
 /// What a neutral town's garrison week changed (TWN-GRO-006): its garrison and the town.
@@ -139,6 +139,8 @@ pub fn garrison_week(
     let sum = (0..3).fold(0, |sum, _| sum + draws.range_inclusive(0, n + 1));
     let index = level(&params.weights, sum) - 1;
     let creatures = record.creatures.get(index)?;
+    // The line's step 1 its upgrade (E09 T91d2: a further step neither drawn nor lowered).
+    // stub: TWN-STUB-29 (a line's steps past the first upgrade a chain, each above the lower)
     let upgraded = creatures
         .step(1)
         .filter(|&upgrade| garrison.iter().any(|s| s.creature == upgrade));
@@ -171,8 +173,12 @@ pub fn garrison_week(
         None => return None,
     };
     join(&mut stacks, found, creature, count32);
-    let town = [index, index + MAX_CREATURE_LEVELS]
+    // The line's base and step-1 indexes (the part's, `TownRuleset::index_of`); the level's
+    // `index` is its line's place (`TWN-STUB-31`: line n of level n).
+    let line = u8::try_from(index + 1).unwrap_or(u8::MAX);
+    let town = [0, 1]
         .into_iter()
+        .filter_map(|step| part.index_of(line, step))
         .fold(town.clone(), |town, at| {
             let left = town.available(at).saturating_sub(count);
             town.with_available(at, left)

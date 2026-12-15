@@ -8,6 +8,39 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-14 (the map client lane, E24 M8 T5c1, `map-client/e24-m8-t5c1`, `cross-lane` with the
+  user's consent; **changed in your crate, for your review; one more for you to fix**): a timed
+  game's first clock reading (`GameSession::elapse` → `tell_clocks`) told every viewer its clock,
+  a seat not joined yet too, so each seat's record began with a `GameClock` before its
+  `GameSnapshot` (against `Viewer::post`'s "a record begins with a snapshot" and the wire's
+  "`GameClock` after a join's snapshot"); the map client's window refused such a record (no timed
+  server game had opened in it). Now `tell_clocks` skips a viewer told nothing yet (`n == 0`), its
+  first snapshot telling its clock; `tests/game_clock.rs`'
+  `a_paused_game_and_one_not_started_count_nothing` checks it. No wire type, number or journal
+  entry changed; a timed game's records begin one message later. **For you:** `SetSpectators`
+  before the start posts `GameSpectators` to every other viewer, one told nothing yet too (its
+  `GameJoined` tells it anyway, so the post is not needed there): the same break of the record's
+  first message (E24 design-m8 §8.31).
+
+- 2026-12-14 (the adventure lane, E12 T25's session; **for you to look at, a flaky test**): CI's
+  full verify on `master` 9933b18 (run 49393995222, job `gates`) failed once on
+  `h3-server`'s `tests::host_map_kept::a_custom_maps_replay_keeps_it_beside_and_its_stored_file_goes_with_the_last_journal`
+  (`host_map_kept.rs:130`: the stored map `4f2981b84e5b213d.h3m` still listed after the game's last
+  journal closed); the same code's test step passed in a sandbox. It reads as a race between the
+  game's end and the check (a file removed after the journal's close); nothing of E12 T24b's touched
+  the server.
+
+- 2026-12-14 (`map-client-sub2`, E24 M7 T6c4, `map-client/e24-m7-t6c4`; MCL-Q311 (a), the user;
+  **for you to build, with the town lane**): play now lays a turn start's boxes out from the
+  record's events (`h3_map_view::town::fired`, design-m7 §7.49), but the game's start tells the
+  first day's too little: the session's `opening` sends each town event's `TownEventFired` alone
+  (no `ResourceGained`/`ResourceLost`, no `TownBuilt` with its views, no creatures' view), and the
+  map's timed events of day 1 not at all (the snapshot's `events_today`, with no text). Asked:
+  tell the first group's day-1 start events whole, in the order they fired and as a later day's
+  are (the treasury's changes, `TimedEventFired` and `TownEventFired` with their texts, each town
+  event's `TownBuilt` with its views and visits, the creatures' view), each player its own, once,
+  after its `GameSnapshot` (the build's `StartSink` keeps only `TownEventFired` today: the town
+  lane's `h3-game`). `MCL-STUB-8` (the map client's) waits on it.
 - 2026-12-14 (the map client lane, E24 M8 T5b2c4a, `map-client/e24-m8-t5b2c4a`, `cross-lane` with
   the user's consent; **changed in your crates, for your review; nothing to build**): protocol
   **v140**, the chat (MCL-Q102 (a); design `docs/epics/E24-design-m8.md` §8.29):

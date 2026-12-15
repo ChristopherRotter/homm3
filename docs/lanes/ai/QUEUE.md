@@ -28,25 +28,33 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
   (#1634: AI-STUB-40, -36); T6b done (#1639: AI-STUB-19, -34); T6c cut by layer (AI-Q78): T6c1
   done (the search's Castle Gate and Town Portal, `cross-lane`, the asks by default none);
   T6c2 cut by feature (AI-Q79): T6c2a done (the Castle Gate: the answers, the threat fold's built
-  gates, the walk's purchases and jump, `POLICY_VERSION` 28); **T6c2b next** (AI-STUB-22 lifted:
-  Town Portal, the jumps' answer and the walk's first node, after a question at its start on the
-  engine's cast, the human's, against the original computer's walk: its 300 (200) points minimum,
-  its nearest town of the team on either level, its learning; survey §1.10, AI-STUB-22's text); T6d the
-  world's design and its checkpoint (who builds which part); T6e the world (cut at T6d); T6f
-  `choose_fair` and its property; T6g the close (the sweep with the fair variant, the budget per
-  map size, ADR-0030 point 13).
+  gates, the walk's purchases and jump, `POLICY_VERSION` 28); T6c2b done (AI-Q80: Town Portal by
+  the engine's cast, the answer narrowed, AI-STUB-22 lifted, AI-STUB-43 and the town lane's
+  inbox; AI-Q81: the inbox's war machine, §5.5 #89 fixed; `POLICY_VERSION` 29); T6d done (AI-Q82:
+  the world's design, `E31-design.md` §5; built by the ai lane `cross-lane`, plain guesses first,
+  the towns up to the highest seen id; ADR-0030 point 14 amended, #1669); T6e cut in four (the
+  epic's table): **T6e1 next** (the world's adventure map: the fog, the objects numbered anew, the
+  towns' slots, the heroes; the adventure lane told), T6e2 the objects' contents, T6e3 the towns
+  (the town lane told), T6e4 the game's part, `GameState::world` and its properties; T6f
+  `choose_fair` (the human's fog, AI-Q41) and the hosts' choice; T6g the close (the sweep with the
+  fair variant, the budget per map size, ADR-0030 point 13).
 
 ## Inbox
 
-- 2026-12-14 (the ai lane, E31 T6c2a; **a gap to read and fix, small**): the visit's exchange
-  (CPU-TWN-026) and a meeting's (CPU-ART-014) offer (`equip::Arranger::offer`, CPU-ART-013)
-  moves the receiver's own artifact "to the end of the backpack first" with no backpack test, so a
-  war machine offered onto a machine position displaces the receiver's war machine to the backpack,
-  which the engine refuses (HER-ART-005; `CannotPlace(Backpack(0))`): the errand is dropped
-  (AI-STUB-28's census). Seen once in T6c2a's sweep (Caught in the Middle, `faithful`, Impossible,
-  day 24: 11 drops; `E31-log.md` T6c2a). Read `ai_artifact_offer` 0x433E20's displacement
-  (`hero_give_backpack_artifact` 0x4E2F90 refuses a war machine: what the original does then) and
-  port it; the shed has the test (`carried`).
+- 2026-12-15 (the adventure lane, E12 T26, `adventure/e12-t26`, `cross-lane`, E12 decision 7;
+  **in your paths; for your review, nothing to do**): `AI-STUB-10` and `AI-STUB-20` lifted and
+  closed in `h3_game::computer` (E12's increment 3 design note §41). The Eye value
+  (`vision::eyes`, CPU-STA-001: radius 10 over `AdventureState::magi_eyes`, 1 000 000 with the
+  turn's flag; an Eye whose entrance a hero stands on left out, the original reading the tile's
+  class as stored, a reading of `ai_eyes_value` 0x429910 whole), written first by
+  `start::recorded` (a new `flag` argument, `turn.flag` from the fold); the walk's refresh
+  (CPU-WLK-009, the flag clear, the walking hero lifted); a Hut's visit zeroes it (`walk::visit`
+  through `objects::beneath`, CPU-WLK-003); `Class::{CoverOfDarkness, EyeOfTheMagi,
+  HutOfTheMagi}` (15, 27, 37) in `Class::of`, the Hut worth the record's Eye value, the other two
+  0 (CPU-OBJ-016 new); the scouting table and the claims read the numbers by their default arms
+  (`plan/reach.rs` in its doc only). No encoding moved (the Eye value already the record's i32); no
+  shipped map holds the three objects before T27's import, so no game, replay or bot table moves;
+  `computer-turns-towns-36` measured once against `master` (the log, E12 T26).
 
 - 2026-12-14 (the adventure lane, E12 T23, `shared/e12-t23`, `cross-lane`, E12 decisions 16, 17;
   **in your paths; for your review, nothing to do**): two fix-optional quirk flags,

@@ -33,8 +33,8 @@ use h3_content::{CreatureTypeId, FactionId, ResourceId, Ruleset, SkillId};
 use h3_contracts::{FortLevel, PlayerId, TownId};
 use h3_kernel::arith::SignedX87;
 use h3_towns::{
-    Building, BuildingId, BuildingSet, CREATURE_INDEXES, GrowthInputs, Town, TownRecord,
-    TownRuleset, index_creature,
+    Building, BuildingId, BuildingSet, CreatureLine, GrowthInputs, MAX_CREATURE_INDEXES, Town,
+    TownRecord, TownRuleset,
 };
 
 use super::armies::{creature_costs, weighted_cost};
@@ -89,9 +89,6 @@ const UPGRADED_HORDE_2: u8 = 25;
 
 /// The Grail's building: never valued (0x42AEE0).
 pub(super) const GRAIL: u8 = 26;
-
-/// The creature levels: an upgraded index is its level's plus 7 (`town_creatures` 0x6747B4's 14).
-const LEVELS: usize = CREATURE_INDEXES / 2;
 
 /// The dwellings of the levels 1 to 7, then their upgrades.
 const DWELLINGS: u8 = 30;
@@ -207,7 +204,8 @@ pub(super) fn excluded(state: &GameState, rules: &GameRuleset, player: PlayerId)
         .collect()
 }
 
-/// Each of `player`'s towns' fourteen indexes with a growth above 0 (`town_dwelling_growth`
+/// Each of `player`'s towns' indexes (the part's, SoD's fourteen; E09 T91d1) with a growth above 0
+/// (`town_dwelling_growth`
 /// 0x5BFB60, 16 bits) and a creature, in town and index order: `f` with the creature and the
 /// growth.
 fn each_growth(
@@ -223,9 +221,9 @@ fn each_growth(
     {
         let record = part.town(town.faction());
         let inputs = inputs.get(id.index()).copied().unwrap_or_default();
-        for index in 0..CREATURE_INDEXES {
+        for index in 0..part.indexes() {
             let growth = i32::from(short(h3_towns::growth(town, part, core, index, &inputs)));
-            let creature = record.and_then(|r| index_creature(r, index));
+            let creature = record.and_then(|r| part.index_creature(r, index));
             creature
                 .filter(|_| growth > 0)
                 .into_iter()
@@ -390,9 +388,10 @@ fn castle_value(site: &Site<'_>, building: BuildingId, cost: &mut [i32]) -> i32 
     }
     let slips = super::slips(site.rules);
     let added = (!slips).then(|| added_growth(site, building));
-    (0..CREATURE_INDEXES)
+    let part = site.rules.towns();
+    (0..part.indexes())
         .filter_map(|index| {
-            let creature = index_creature(site.record, index)?;
+            let creature = part.index_creature(site.record, index)?;
             let n = added
                 .as_ref()
                 .map_or_else(|| i32::from(site.growth(index) > 0), |added| added[index]);
@@ -421,7 +420,7 @@ const fn signed(code: u8) -> i8 {
 /// What `building` adds to each of `site`'s town's indexes a week (AI-QUIRK-1's fixed side of
 /// survey §5.5 #23, AI-Q56): the growth (TWN-GRO-001, 16 bits as [`Site::growth`]) with it ever
 /// built (`h3_towns::built_with`) less without, its requirements ever built in both.
-fn added_growth(site: &Site<'_>, building: BuildingId) -> [i32; CREATURE_INDEXES] {
+fn added_growth(site: &Site<'_>, building: BuildingId) -> [i32; MAX_CREATURE_INDEXES] {
     let (core, part) = (site.rules.core(), site.rules.towns());
     let (faction, forbidden) = (site.town.faction(), site.town.forbidden());
     let requires = site
@@ -440,7 +439,12 @@ fn added_growth(site: &Site<'_>, building: BuildingId) -> [i32; CREATURE_INDEXES
             &site.inputs,
         )))
     };
-    core::array::from_fn(|index| growth(&with, index).wrapping_sub(growth(&without, index)))
+    // The part's indexes (E09 T91d1); none past them.
+    let mut added = [0; MAX_CREATURE_INDEXES];
+    for (index, slot) in added.iter_mut().enumerate().take(part.indexes()) {
+        *slot = growth(&with, index).wrapping_sub(growth(&without, index));
+    }
+    added
 }
 
 /// A hall's value (`ai_build_hall_value` 0x42B8B0): −1 under threat; else the gold weight times a
@@ -496,10 +500,11 @@ fn horde_value(site: &Site<'_>, building: BuildingId, upgraded: bool, cost: &mut
         .building(building)
         .and_then(|b| b.roles.horde)
         .and_then(|horde| {
-            let index = usize::from(horde.line).saturating_sub(1);
-            let at = if upgraded { index + LEVELS } else { index };
-            index_creature(site.record, index).zip(index_creature(site.record, at))
+            site.record
+                .creatures
+                .get(usize::from(horde.line).saturating_sub(1))
         })
+        .and_then(|line| line.step(u8::from(upgraded)).map(|at| (line.base(), at)))
         .map(|(base, creature)| {
             let growth = site
                 .rules
@@ -520,7 +525,8 @@ fn horde_value(site: &Site<'_>, building: BuildingId, upgraded: bool, cost: &mut
 /// (`town_castle_growth` 0x5BF570: g with a standing Castle, half with a Citadel); its cost times g
 /// into `cost`; its AI value times g (32 bits).
 fn dwelling_value(site: &Site<'_>, level: usize, cost: &mut [i32]) -> i32 {
-    let creature = index_creature(site.record, level).filter(|&c| !site.excludes(c));
+    let line = site.record.creatures.get(level);
+    let creature = line.map(CreatureLine::base).filter(|&c| !site.excludes(c));
     creature.map_or(-1, |creature| {
         let info = site.rules.core().creature(creature);
         let g = info.map_or(0, |info| i32::from(info.growth));
@@ -545,12 +551,16 @@ fn dwelling_value(site: &Site<'_>, level: usize, cost: &mut [i32]) -> i32 {
 /// difference times n. A level without an upgrade is worth nothing (the original's record has
 /// one).
 fn upgrade_value(site: &Site<'_>, level: usize, cost: &mut [i32]) -> i32 {
-    let mut n = i32::from(short(site.town.available(level)));
+    // The town's counts by the part's index (E09 T91d1): the level's line's base.
+    let line = u8::try_from(level + 1).unwrap_or(u8::MAX);
+    let at = site.rules.towns().index_of(line, 0);
+    let mut n = i32::from(short(at.map_or(0, |at| site.town.available(at))));
     if site.growing() {
-        n = n.wrapping_add(site.growth(level));
+        n = n.wrapping_add(at.map_or(0, |at| site.growth(at)));
     }
-    let base = index_creature(site.record, level);
-    let upgrade = index_creature(site.record, level + LEVELS);
+    let creatures = site.record.creatures.get(level);
+    let base = creatures.map(CreatureLine::base);
+    let upgrade = creatures.and_then(|line| line.step(1));
     base.zip(upgrade).map_or(0, |(base, upgrade)| {
         let (from, to) = (
             creature_costs(site.rules, base),

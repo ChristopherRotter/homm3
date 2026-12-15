@@ -1739,6 +1739,7 @@ mod banks;
 mod dwellings;
 mod economy;
 mod garrisons;
+mod information;
 mod obelisks;
 mod prisons;
 mod quests;

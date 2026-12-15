@@ -672,7 +672,8 @@ fn a_week_s_first_view_keeps_its_cover_s_box_for_the_player() {
         assert_eq!(map.state(t).other, None, "{t} ms");
     }
     // Its OK: Red's walk in Blue's sight, uncovered (kind 5 with Red's crest, its sand and glass
-    // not stepped), then Blue's day with the week's box.
+    // not stepped), then the map's day-8 timed event's box over Red's window (E24 M7 T6c4, design-m7
+    // §7.49: before Blue's start's redraw), then Blue's day with the week's box.
     use h3_map_view::timeline::Action;
     use h3_ui::message::Key;
     map.run(2_001, &[Action::BoxKey(Key::Ok)]).unwrap();
@@ -682,12 +683,19 @@ fn a_week_s_first_view_keeps_its_cover_s_box_for_the_player() {
     while let Some(other) = map.state(t).other {
         assert_eq!(other, [0, 0, 0], "{t} ms");
         assert!(map.drawn().cover.is_none(), "{t} ms");
+        if map.drawn().message.is_some() {
+            break;
+        }
         walked += 1;
         t += 1;
         map.run(t, &[]).unwrap();
         assert!(t < 60_000, "the replay never ends");
     }
     assert!(walked > 100, "{walked} ms of Red's walk");
+    assert_eq!(map.state(t).player, 1, "the event's box at Blue's start");
+    map.run(t + 1, &[Action::BoxKey(Key::Ok)]).unwrap();
+    map.run(t + 2, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
+    t += 2;
     let s = map.state(t);
     assert_eq!((s.player, s.shown), (1, Some(1)));
     assert!(
@@ -767,4 +775,132 @@ fn a_random_monster_fought_where_the_walk_stopped_attacks_as_what_it_became() {
         5 * 2,
         "the Royal Griffins' attack, not the Pikemen's"
     );
+}
+
+/// Red's Castle with Red's hero on its entrance, Blue's hero far off; a timed event and the
+/// town's event of Red's on day 2 (a gain, losses; six buildings, the Stables and two dwellings
+/// among them; creatures of three levels, one lost): `clients/map/situations/seq-turn-town-visit`'s
+/// kind (E24 M7 T6c4).
+const TOWN_EVENTS: &str = r#"
+size = 36
+terrain = "grass"
+heroes = [{ at = [6, 3], class = 2 }, { at = [32, 32], owner = 1 }]
+towns = [{ at = [8, 3], faction = 0, owner = 0, buildings = "fort", name = "Brightmoor", bits = [3], events = [
+    { message = "A town event.", resources = [-30, 0, -5, 0, 0, 0, 1000], players = [0], day = 2, bits = [6, 7, 8, 20, 22, 32], creatures = [5, 0, 3, 2, 0, 0, 0] },
+] }]
+events = [{ message = "A timed event.", resources = [0, 0, 0, 0, 0, 0, 500], players = [0], day = 2 }]
+view = [0, 0, 0]
+"#;
+
+/// The Castle's and the hero's templates (`Objects.txt` lines).
+const TOWN_EVENTS_TEMPLATES: [&str; 2] = [
+    "AVCcasx0.def 000001110000011110001111111111111111111111111111 001000000000000000000000000000000000000000000000 011111111 011111111 98 0 1 0",
+    "AVTrndm0.def 011111111111111111111111111111111111111111111111 100000000000000000000000000000000000000000000000 111111111 000000001 76 0 5 0",
+];
+
+/// The installation's assets as play reads them, given to `f`; nothing without the installation.
+fn with_assets(f: impl FnOnce(&crate::paint::Assets<'_>)) {
+    let install = crate::files::default_install();
+    if !install.join("Data").exists() {
+        return;
+    }
+    let dir = crate::files::default_map();
+    let mut tables = crate::files::load_tables(&dir).unwrap();
+    let layout = crate::files::load_layout(&dir).unwrap();
+    let bytes = crate::files::read_archives(&install).unwrap();
+    let archives = crate::files::parse_archives(&bytes).unwrap();
+    tables.texts = crate::texts::catalogue(&install, &dir, &archives).unwrap();
+    let templates = crate::files::templates(&archives).unwrap();
+    f(&crate::paint::Assets {
+        tables: &tables,
+        layout: &layout,
+        archives: &archives,
+        templates: &templates,
+        bugs: h3_render::Bugs::default(),
+    });
+}
+
+/// Each of `events`' boxes' resources, and the sum of them.
+fn added(events: &h3_map_view::timeline::Events) -> (Vec<[i32; 7]>, [i32; 7]) {
+    let each: Vec<[i32; 7]> = events.iter().map(|(_, r)| *r).collect();
+    let mut sum = [0; 7];
+    for r in &each {
+        for (s, a) in sum.iter_mut().zip(r) {
+            *s += a;
+        }
+    }
+    (each, sum)
+}
+
+#[test]
+fn a_single_game_s_start_opens_its_events_boxes_before_its_redraw() {
+    // E24 M7 T6c4 (design-m7 §7.49): Red's day 2 after its End Turn, Blue a computer's. The
+    // record's turn start fired the timed event and the town's: its boxes before the start's
+    // redraw, the turn's resources less what they add (on the installation; skipped without it).
+    with_assets(|assets| {
+        let file = MapFile::with("single-town-events", TOWN_EVENTS, &TOWN_EVENTS_TEMPLATES);
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let game = begin(&file.0, Some(&[0]), (0, UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let (record, live) = hot.since(RED, None).unwrap();
+        let label = "Red's day 1".to_owned();
+        let (mut setup, heroes) =
+            crate::paint::for_live(assets, (record, &rules, live), label).unwrap();
+        assert!(setup.start.turns.iter().all(|n| n.before.is_none()));
+        assert_eq!(hot.end_turn().unwrap(), Some(RED));
+        let (record, live) = hot.since(RED, None).unwrap();
+        let label = "Red's day 2".to_owned();
+        let turns =
+            crate::paint::live_turns(&mut setup.painter, (record, &rules, live), &heroes, label)
+                .unwrap();
+        let next = turns.last().unwrap();
+        let before = next.before.as_ref().unwrap();
+        assert!(before.status.is_none() && before.facing.is_none());
+        // The timed event's, the town event's message, the visitor's Stables, the buildings',
+        // the creatures'.
+        let (each, sum) = added(&before.events);
+        assert_eq!(each.len(), 5, "{each:?}");
+        assert_eq!(each[0], [0, 0, 0, 0, 0, 0, 500]);
+        assert_eq!(each[1], [-20, 0, -5, 0, 0, 0, 1_000]);
+        assert!(each[2..].iter().all(|r| *r == [0; 7]));
+        // Red's treasury as the boxes find it: the day's, before them.
+        let seat = hot.seat(RED).and_then(|s| s.view.as_ref()).unwrap();
+        let after = seat.treasury.clone();
+        let start: Vec<i32> = (after.iter().zip(sum))
+            .map(|(&a, s)| i32::try_from(a).unwrap() - s)
+            .collect();
+        assert_eq!(next.turn.kingdom.resources.to_vec(), start);
+    });
+}
+
+#[test]
+fn a_hot_seat_s_cover_takes_its_turn_s_events_boxes() {
+    // E24 M7 T6c4 (design-m7 §7.49, `MCL-STUB-8` narrowed): Red and Blue humans; Red's view of
+    // day 2 set up from where Red left it, its cover's boxes the start's events; Red's first
+    // view's opening none (the first day's not told).
+    with_assets(|assets| {
+        let file = MapFile::with("seat-town-events", TOWN_EVENTS, &TOWN_EVENTS_TEMPLATES);
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let game = begin(&file.0, Some(&[0, 1]), (0, UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        assert_eq!(hot.end_turn().unwrap(), Some(BLUE));
+        let left = hot.leave(RED, Vec::new());
+        assert_eq!(hot.end_turn().unwrap(), Some(RED));
+        let (record, live) = hot.since(RED, left.as_ref()).unwrap();
+        let label = "Red's day 2".to_owned();
+        let (mut setup, _) = crate::paint::for_live(assets, (record, &rules, live), label).unwrap();
+        let seated = crate::paint::Seated {
+            names: vec![(0, None), (1, None)],
+            timed: false,
+            computers: false,
+            framed: Some(1),
+        };
+        setup.painter.play_seat(&mut setup.start, &seated).unwrap();
+        let first = &setup.start.turns[0];
+        let cover = first.cover.as_ref().unwrap();
+        assert!(first.before.is_none() && !cover.opening && !cover.replay);
+        let (each, _) = added(&cover.events);
+        assert_eq!(each.len(), 5, "{each:?}");
+        assert_eq!(each[1], [-20, 0, -5, 0, 0, 0, 1_000]);
+    });
 }

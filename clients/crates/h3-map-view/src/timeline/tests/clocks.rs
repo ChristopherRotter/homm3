@@ -9,7 +9,7 @@ use super::*;
 
 use h3_ui::message::Style;
 
-use crate::clock::Warning;
+use crate::clock::{Said, Warning};
 
 #[test]
 fn replays_the_recorded_clocks() {
@@ -65,7 +65,7 @@ fn the_chat_holds_the_last_warnings_and_the_lines_drawn() {
     assert_eq!(l.timer_at(), Some(0));
     let chat = l.chat();
     assert_eq!(chat.len(), 9);
-    assert_eq!(chat[0].warning, Warning::Seconds(9));
+    assert_eq!(chat[0].said, Said::Warning(Warning::Seconds(9)));
     assert_eq!(chat[8].drawn, Some(58_320));
     let s = l.state(58_320);
     assert_eq!(s.drawn.chat.len(), 9);
@@ -125,7 +125,7 @@ fn the_host_ends_the_turn_and_closes_the_box_open() {
     run_on(&mut l, 40_001, 40_001);
     assert!(l.boxed.as_ref().is_some_and(|b| b.told == Told::Expired));
     if let Some(clock) = &mut start.clock {
-        clock.expiry = Some(40_001);
+        clock.expiries = vec![40_001];
     }
     let l = run_to(&start, &BTreeMap::new(), 40_001);
     assert!(l.boxed.as_ref().is_some_and(|b| b.told == Told::Expired));
@@ -182,18 +182,16 @@ fn the_chat_carried_over_keeps_its_lines_drawn() {
     // Play's next view (MCL-Q70): a line drawn before its 0 kept with its time, one not drawn
     // yet stamped at its first draw.
     let (mut start, ..) = seated("seat-clock");
-    if let Some(clock) = &mut start.clock {
-        clock.chat = vec![
-            ChatLine {
-                warning: Warning::Minute,
-                drawn: Some(-5_000),
-            },
-            ChatLine {
-                warning: Warning::Seconds(9),
-                drawn: None,
-            },
-        ];
-    }
+    start.chat.lines = vec![
+        ChatLine {
+            said: Said::Warning(Warning::Minute),
+            drawn: Some(-5_000),
+        },
+        ChatLine {
+            said: Said::Warning(Warning::Seconds(9)),
+            drawn: None,
+        },
+    ];
     let l = Loop::start(rules(Bugs::Original), &start).unwrap();
     let drawn: Vec<Option<i64>> = l.chat().iter().map(|c| c.drawn).collect();
     assert_eq!(drawn, [Some(-5_000), Some(0)]);
@@ -264,4 +262,71 @@ fn the_expiry_s_box_is_the_expired_player_s() {
     l.expire(81_101);
     run_on(&mut l, 81_101, 81_101);
     assert_eq!(l.drawn().message.as_ref(), Some(&blue));
+}
+
+#[test]
+fn a_hosted_view_takes_an_expiry_each_turn() {
+    // E24 M8 T5c1 (design-m8 §8.31): a server's view lives through many turns. `seat-clock`
+    // hosted: Red's turn run out at 60 001, its box closing itself, Blue's start (its cover's OK)
+    // timed afresh: Red's expiry none of Blue's turn, one known for later not yet due.
+    let (mut start, actions, ..) = seated("seat-clock");
+    if let Some(clock) = &mut start.clock {
+        clock.hosted = true;
+        clock.expiries = vec![60_001, 90_000];
+    }
+    let l = run_to(&start, &actions, 60_001);
+    assert!(l.boxed.as_ref().is_some_and(|b| b.told == Told::Expired));
+    let mut l = run_to(&start, &actions, 85_000);
+    assert_eq!((l.player, l.drawn().message.as_ref()), (1, None));
+    assert!(l.timer_at().is_some_and(|at| at > 60_001));
+    run_on(&mut l, 85_001, 90_000);
+    assert!(l.boxed.as_ref().is_some_and(|b| b.told == Told::Expired));
+    // One told while the view runs, the same twice kept once.
+    let mut l = run_to(&start, &actions, 85_000);
+    l.expire(86_000);
+    l.expire(86_000);
+    assert_eq!(l.expired_at, [60_001, 90_000, 86_000]);
+    run_on(&mut l, 85_001, 86_000);
+    assert!(l.boxed.as_ref().is_some_and(|b| b.told == Told::Expired));
+}
+
+#[test]
+fn the_host_s_time_left_places_a_later_start() {
+    // E24 M8 T5c1 (design-m8 §8.31): Blue's start in `seat-clock` with 30 s of its minute left as
+    // the host tells it: known from the start, or told while its timer runs (placed anew); told
+    // for a start that is not the running timer's, kept for it.
+    let (mut start, actions, ..) = seated("seat-clock");
+    let l = run_to(&start, &actions, 85_000);
+    let at = l.timer_at().unwrap();
+    let placed = i64::from(at) - 30_000;
+    if let Some(clock) = &mut start.clock {
+        clock.lefts = vec![(at, 30_000)];
+    }
+    let known = run_to(&start, &actions, at + 1);
+    assert_eq!(known.turn_timer.unwrap().start, placed);
+    let mut told = l.clone();
+    told.timer_left(at, 40_000);
+    told.timer_left(at, 30_000);
+    told.timer_left(at + 5, 10_000);
+    assert_eq!(told.turn_timer.unwrap().start, placed);
+    assert_eq!(told.lefts, [(at, 30_000), (at + 5, 10_000)]);
+    // More left than the limit: the limit's.
+    let mut over = l;
+    over.timer_left(at, 90_000);
+    assert_eq!(over.turn_timer.unwrap().start, i64::from(at));
+}
+
+#[test]
+fn the_replay_takes_the_host_s_time_left() {
+    // The timer started at 0 placed anew by the host's 40 s left: its 30 s warning at 10 019.
+    let (mut start, ..) = seated("seat-clock");
+    if let Some(clock) = &mut start.clock {
+        clock.hosted = true;
+    }
+    let mut replay =
+        crate::replay::Replay::new(rules(Bugs::Original), &start, BTreeMap::new()).unwrap();
+    replay.at(5_000).unwrap();
+    replay.timer_left(0, 40_000);
+    replay.at(10_100).unwrap();
+    assert_eq!(replay.chat().len(), 1);
 }

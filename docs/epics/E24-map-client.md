@@ -392,8 +392,14 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   seat's three **done** 2026-12-11: the log's "M7 T6c3a", design §7.47, the lists a box over the
   cover shows, the first day's boxes after the start, T6c3b `turn-town-visit` **done** 2026-12-11:
   the log's "M7 T6c3b", design §7.48, a single game's start's boxes before its redraw, the visit's
-  boxes: T6c3 done; T6c4 in play next; T6d M6's dialogs merged, the
-  market, the Tavern, the Shipyard and the University kept as notices until M6 merges them); T7 a
+  boxes: T6c3 done; T6c4 in play, cut by the agent by game and taken whole by the user, **done**
+  2026-12-14: the log's "M7 T6c4", design §7.49, the boxes from the record's events, a single
+  game's before its start's redraw and a hot seat's over its cover, MCL-STUB-8 narrowed to the
+  first day (MCL-Q311): T6c done; T6d M6's dialogs merged, the market, the Tavern, the Shipyard
+  and the University kept as notices until M6 merges them, written in full at its start (T6d1
+  read, T6d2 recorded, T6d3 drawn, T6d4 in play; T6d1 and T6d2 taken for one session by the user),
+  T6d1 the code read **done** 2026-12-14: the log's "M7 T6d1", design §7.50, T6d2 recorded
+  **done** 2026-12-14: the log's "M7 T6d2", design §7.51, four sequences; T6d3 next); T7 a
   whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
@@ -488,8 +494,18 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   cut in two by the user (2026-12-14: T5b2c4a the reading and the wire, T5b2c4b the window):
   **T5b2c4a done** 2026-12-14 (the original's chat edit, lines, whispers and ping read; the chat
   over the server, protocol v140: `Say`, `Said`, `BadLine`, the session's relay, the headless
-  client's `say` and `heard`; MCL-Q106, Q107; design §8.29; the log's "M8 T5b2c4a"); **next
-  T5b2c4b**.
+  client's `say` and `heard`; MCL-Q106, Q107; design §8.29; the log's "M8 T5b2c4a"); **T5b2c4b
+  done** 2026-12-14 (kept whole by the user; the chat edit, the players' and system lines, the
+  wire's lines, whispers, ping and turn line in the window; `chat-typing`, `chat-expiry` exact;
+  MCL-Q106 (b), Q107 (c), MCL-Q108; design §8.30; the log's "M8 T5b2c4b"): **T5b2c4 done**, so
+  **T5b2** and **T5b done**. T5c cut in three by the user (2026-12-14: T5c1 the server's clock in
+  the window, T5c2 a drop and re-join there, T5c3 the runner; a level-up's own time T6's,
+  `MCL-STUB-37`): **T5c1 done** 2026-12-14 (the game's clock from the lobby's list, the timer
+  placed by the server's time left, an expiry each turn, the heard lines kept for the window's
+  check; `cross-lane`: the session tells no clock before a seat's snapshot; design §8.31; the log's
+  "M8 T5c1"); **T5c2 done** 2026-12-15 (kept whole by the user; a drop and re-join in the window,
+  the seat's own drop, the view living on, `MCL-STUB-38`; two older defects of the window's check
+  found; design §8.32; the log's "M8 T5c2"); next T5c3.
 
 ### The parallel plan (the user, 2026-12-04)
 

@@ -30,7 +30,7 @@ use h3_content::{
 use h3_contracts::{BattleEffect, FortLevel, HeroId, PlayerId, TownId};
 use h3_heroes::{ArtifactInstance, BattleBonuses, Position, derive_battle_hero};
 use h3_kernel::arith::{SINGLE_BITS, SignedX87, X87};
-use h3_towns::{Town, TownRecord, index_creature};
+use h3_towns::{Town, TownRecord};
 
 use super::conditions::{self, MUST};
 use super::fight::{self, Fighter};
@@ -989,12 +989,14 @@ fn dwelling_creature(town: &Town, record: &TownRecord, level: u8) -> Option<Crea
             upgraded |= d.step != 0;
         }
     }
-    let index = usize::from(level - 1) + if upgraded { MAX_LEVELS } else { 0 };
-    base.then(|| index_creature(record, index)).flatten()
+    let line = record.creatures.get(usize::from(level - 1));
+    base.then(|| line.and_then(|line| line.step(u8::from(upgraded))))
+        .flatten()
 }
 
-/// The creature levels of a town record's indexes (`h3_towns::CREATURE_INDEXES` is twice it).
-const MAX_LEVELS: usize = h3_towns::MAX_CREATURE_LEVELS;
+/// The original's creature levels, its dwellings' building bits 30 to 36 (a SoD table of the
+/// port; the town's counts are by the part's lines and steps, E09 T91d1).
+const MAX_LEVELS: usize = 7;
 
 /// The town `town` and its faction's record, none for a town the store or the part lacks.
 fn town_and_record<'a>(

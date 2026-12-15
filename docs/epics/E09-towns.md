@@ -152,8 +152,24 @@ Part K (`E09-design.md` §161 to §176) were drafted; detail in Part K, the surv
   `week_of` a line, the compile, `[line, step]` in the packs, `h3-harvest`'s writer), the part's
   hash byte-equal, the interim bound `TWN-STUB-31`; CT-81 left to T91d (*agent's call*); no version
   moved; `E09-log.md`.
-- **T91c–f** E18's town tree: the import's tables (T91c), the counts by line and step (T91d), the
-  view and the wire (T91e), the appends and the proof (T91f).
+- **T91c** done (2026-12-14; the user took T91c and T91d1 in one session): the import's
+  `TownFormat` by edition (CT-76 to -78, -80, -82; CT-83 noted), `SlotSet` a 64-slot capacity
+  (`MAX_BUILDING_SLOTS`); no version moved; `E09-log.md`.
+- **T91d1** done (2026-12-14): the counts' storage by line and step: the index from the part
+  (`indexes()`, `index_of`, `line_step`), capacity 32 (`MAX_CREATURE_INDEXES`), the store and its
+  hash (the part's first `indexes()` counts), `GrowthInputs`, CT-81 by the capacity; the interim
+  bound `TWN-STUB-31` kept, the view and the wire on SoD's 14 (`TWN-STUB-30`); every SoD hash
+  byte-equal, no version moved; `E09-log.md`.
+- **T91d2a** done (2026-12-14; the user cut T91d2 at its start: the steps now, the lines next):
+  the rules over a line's steps (growth and hire at the highest ever-built step, first creatures
+  from the lower steps, the event's step, the upgrade's index set, `WeekKind::Of` a step array),
+  the bound's steps half lifted (`TWN-STUB-31` the lines alone), `TWN-STUB-29`, the 3-step
+  fixture; no version moved; `E09-log.md`.
+- **T91d2b–f** E18's town tree: the rules over the lines (T91d2b: lines past seven and several of
+  one level, `MAX_LINES` and `TownCompileError::Capacity`, the level-keyed inputs and
+  `TWN-STUB-28`, the events by line; lifts `TWN-STUB-31`; the 8-line and two-lines-one-level
+  fixtures, the game's tests on the 3-step fixture), the view and the wire (T91e), the appends and
+  the proof (T91f).
 - **T92** the audit that closes increment 9 and E09.
 
 ## Risks

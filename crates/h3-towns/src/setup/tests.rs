@@ -49,13 +49,17 @@ fn stack(slot: u8, raw: u16, count: u32) -> ArmyStack {
 }
 
 #[test]
-fn a_slot_set_holds_the_slots_below_41() {
-    let set = SlotSet::EMPTY.with(0).with(40).with(41).with(255);
-    assert_eq!(set.bits(), 1 | 1 << 40);
-    assert!(set.contains(0) && set.contains(40) && !set.contains(1));
-    assert!(!set.contains(41) && !set.contains(255));
-    assert_eq!(SlotSet::from_bits(u64::MAX).bits(), (1 << 41) - 1);
-    assert_eq!(SlotSet::from_bits(1 << 41 | 1 << 3), SlotSet::EMPTY.with(3));
+fn a_slot_set_holds_the_slots_below_its_capacity() {
+    // E09 T91c: 64 slots, an engine capacity; a map format's count is its import's.
+    let set = SlotSet::EMPTY.with(0).with(40).with(63).with(64).with(255);
+    assert_eq!(set.bits(), 1 | 1 << 40 | 1 << 63);
+    assert!(set.contains(0) && set.contains(40) && set.contains(63) && !set.contains(1));
+    assert!(!set.contains(64) && !set.contains(255));
+    assert_eq!(SlotSet::from_bits(u64::MAX).bits(), u64::MAX);
+    assert_eq!(
+        SlotSet::from_bits(1 << 41 | 1 << 3),
+        SlotSet::EMPTY.with(41).with(3)
+    );
     assert_eq!(SlotSet::default(), SlotSet::EMPTY);
 }
 
@@ -465,7 +469,7 @@ fn the_whole_town_draws_its_garrison_then_its_buildings() {
         );
         // Each dwelling ever built gives its first creatures (TWN-GRO-005): both of a neutral
         // town, an owned one's level-1 with its Fort.
-        let town = first_creatures(town.clone(), record, &core(), town.built());
+        let town = first_creatures(town.clone(), &part, record, &core(), town.built());
         assert_eq!(town.available(0), 14);
         let built = town_setup(&setup, KEEP, (owned, false), &part, &core(), &mut rng).unwrap();
         assert_eq!((&built.town, &built.garrison), (&town, &garrison));
@@ -501,7 +505,7 @@ fn the_whole_town_draws_its_garrison_then_its_buildings() {
     let built = town_setup(&setup, KEEP, (false, false), &part, &core(), &mut draws(14)).unwrap();
     assert_eq!(built.garrison, [stack(4, 41, 9)]);
     assert_eq!(built.town.built(), set(&[VILLAGE_HALL, TAVERN]));
-    assert_eq!(*built.town.available_all(), [0; crate::CREATURE_INDEXES]);
+    assert_eq!(*built.town.counts(), [0; crate::MAX_CREATURE_INDEXES]);
     assert_eq!(built.town_static.name, TownName::None);
     // covers: TWN-GRO-005
     // A custom set's upgraded dwelling, with the dwelling it supersedes: the upgrade's index
@@ -514,7 +518,11 @@ fn the_whole_town_draws_its_garrison_then_its_buildings() {
             .contains(BuildingId::from_index(DWELLING_1).unwrap())
     );
     assert_eq!(
-        (town.available(0), town.available(7), town.available(1)),
+        (
+            town.available(0),
+            town.available(part.index_of(1, 1).unwrap()),
+            town.available(1)
+        ),
         (0, 14, 9)
     );
     assert_eq!(town.portal(), None);

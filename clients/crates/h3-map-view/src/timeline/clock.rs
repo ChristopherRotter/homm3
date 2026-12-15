@@ -24,14 +24,17 @@ use crate::clock;
 impl Loop {
     /// The turn timer started at `t` (`turn_timer_start`: its start and last warning now, the
     /// first warning a quarter of the limit on, half of one of a minute or less); the view's first
-    /// start takes the host's time left ([`super::TurnClock::left`]).
+    /// start takes the host's time left ([`super::TurnClock::left`]), a start the host told its
+    /// time left at that ([`Loop::timer_left`], E24 M8 T5c1) the host's.
     pub(super) fn timer_start(&mut self, t: u32) {
         let Some(clock) = &self.clock else {
             return;
         };
         let now = i64::from(t);
-        let spent = match clock.left.filter(|_| !self.left_taken) {
-            Some(left) => i64::from(clock.limit) - i64::from(left),
+        let told = self.lefts.iter().find(|(at, _)| *at == t).map(|&(_, l)| l);
+        let first = clock.left.filter(|_| !self.left_taken);
+        let spent = match told.or(first) {
+            Some(left) => i64::from(clock.limit) - i64::from(left.min(clock.limit)),
             None => 0,
         };
         self.left_taken = true;
@@ -70,8 +73,10 @@ impl Loop {
         timer.last = now;
         timer.next = clock::next(left, clock.limit);
         self.warned = Some((t, timer.next));
-        self.chat
-            .add(clock::warning(left), self.rules.clock.entries);
+        self.chat.add(
+            clock::Said::Warning(clock::warning(left)),
+            self.rules.clock.entries,
+        );
         let stepping = self
             .sound
             .as_ref()
@@ -94,8 +99,9 @@ impl Loop {
 
     /// The chat at a view's draw at `t` ([`Chat::draw`](crate::clock::Chat::draw)): the lines it
     /// shows, those of the last draw when none changed.
-    pub(super) fn chat_draw(&mut self, t: u32) -> Arc<Vec<clock::Warning>> {
-        if self.chat.draw(i64::from(t), self.rules.clock.life) {
+    pub(super) fn chat_draw(&mut self, t: u32) -> Arc<Vec<clock::Said>> {
+        let clock = &self.rules.clock;
+        if self.chat.draw(i64::from(t), clock.life, clock.more) {
             Arc::new(self.chat.shown())
         } else {
             Arc::clone(&self.drawn.chat)
@@ -110,7 +116,7 @@ impl Loop {
             return false;
         };
         let out = if clock.hosted {
-            self.expired_at.is_some_and(|at| t >= at)
+            self.expired_now(t)
         } else {
             i64::from(t) - timer.start > i64::from(clock.limit)
         };
@@ -151,10 +157,7 @@ impl Loop {
             return Ok(false);
         };
         if boxed.told == Told::Expired || clock.hosted {
-            let hosted_out = clock.hosted
-                && boxed.told != Told::Expired
-                && self.turn_timer.is_some()
-                && self.expired_at.is_some_and(|at| t >= at);
+            let hosted_out = clock.hosted && boxed.told != Told::Expired && self.expired_now(t);
             if hosted_out {
                 self.dismiss_box();
                 return Ok(self.expires(t));
@@ -188,11 +191,33 @@ impl Loop {
         self.waiting.clear();
     }
 
+    /// Whether the host ended the running timer's turn by its time at or before `t`: an expiry
+    /// since the timer's start (E24 M8 T5c1, design-m8 §8.31: a server's view lives through many
+    /// turns, an earlier turn's expiry none of the next's).
+    fn expired_now(&self, t: u32) -> bool {
+        self.turn_timer
+            .is_some_and(|timer| (self.expired_at.iter()).any(|&at| timer.at <= at && at <= t))
+    }
+
     /// The host's session ended the turn by its time at `t` (E24 M5 T5 part five: play's system
-    /// actor): the expiry's box at the adventure manager's next message from then (the first
-    /// expiry kept).
+    /// actor): the expiry's box at the adventure manager's next message from then; one turn's
+    /// first expiry kept (E24 M8 T5c1: each turn's).
     pub fn expire(&mut self, t: u32) {
-        self.expired_at.get_or_insert(t);
+        if !self.expired_at.contains(&t) {
+            self.expired_at.push(t);
+        }
+    }
+
+    /// The host told the time `left` (ms) at the start of the timer started at `at` (E24 M8 T5c1,
+    /// design-m8 §8.31: a server runs the turn's clock from its own start of the turn, which the
+    /// view's start follows by the wire's and the view's delay): that timer's start placed by it,
+    /// as [`super::TurnClock::left`] places the first, the one running started then placed anew.
+    pub fn timer_left(&mut self, at: u32, left: u32) {
+        self.lefts.retain(|(a, _)| *a != at);
+        self.lefts.push((at, left));
+        if self.turn_timer.is_some_and(|timer| timer.at == at) {
+            self.timer_start(at);
+        }
     }
 
     /// The host's session kept a message at `t` on another player's turn (E24 M8 T5b2c3c,

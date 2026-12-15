@@ -175,8 +175,12 @@ fn slips(rules: &GameRuleset) -> bool {
 /// `TWN-QUIRK-38`); without it as before; v28 (T6c2a, AI-Q79): the searches go through the
 /// Castle Gate by the computer's answers (each town's gate and the purse, CPU-PLN-010; the threat
 /// fold's built gates) and the walk buys the missing gates and jumps (CPU-WLK-013, TWN-CGT-002;
-/// AI-STUB-22 narrowed to Town Portal).
-pub const POLICY_VERSION: u32 = 28;
+/// AI-STUB-22 narrowed to Town Portal); v29 (T6c2b, AI-Q80): the planning's searches jump by
+/// Town Portal where the engine's cast, the human's, would take the hero to the same town
+/// (CPU-PLN-011, `AI-STUB-43`), and the walk casts it at the path's first node (CPU-WLK-014,
+/// AI-STUB-22 lifted); an exchange's offer passes a position whose own war machine would go to the
+/// backpack (survey §5.5 #89, fixed, AI-Q81: the original loses it).
+pub const POLICY_VERSION: u32 = 29;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream

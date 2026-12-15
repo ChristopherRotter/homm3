@@ -447,6 +447,20 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   window added over the town screen must be dropped by `town_play::Hosted::cancel` and, the
   model's own, by `Screen::cancel`, or the close's fade out shows it. `kept` changes nothing but
   the frames read: the main loop's `waited` still tells the turn after the close.
+- **What the loop gives the window is read from its whole list, never taken** (E24 M8 T5b2c4b,
+  design-m8 §8.30): the replay runs the loop again from a kept change (a `give` before its
+  furthest run, each `hear`, `keep`, `expire`), and its kept changes are clones made before the
+  window read anything: a list the window takes from the loop comes back at the next run again
+  and is sent twice. The chat's typed lines are the view's whole list (`Loop::typed`), the window
+  sending those past the count it sent (`said`, reset with the replay); a line from outside goes
+  in by `Replay::hear` (every kept loop told, run again from it), never into one loop alone.
+- **A host's fact given to the loop is kept in `start` too, and told once** (E24 M8 T5c1,
+  design-m8 §8.31): the window's `--check` replays its own run headless from `start`, so each fact
+  the window gives the replay (`expire`, `keep`, `hear`, `timer_left`) is pushed into `start`'s
+  lists as well (`TurnClock::expiries`, `lefts`, `ChatStart::heard`, `host.kept`), or the check
+  fails at it. And what the replay reports as far as it ran moves back when it runs again from an
+  earlier change (`timer_at` gave the first turn's start again after a later fact): a fact told
+  per start is told only for a start later than the last told (`placed`).
 - **A hot seat's record start holds only the heroes in sight** (M5 T6c): play counts a hot seat's
   humans from the situation's hero owners too, and the record player takes a hot seat's start,
   turns and computer walks from the recording when its live part hands the seat over
@@ -703,6 +717,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   Camp went unnoticed until T9c2's run): run the window file after a find's box is built too, and
   after a window is hosted in place of a notice (M6 T2b's recruit dialog: its Enter pressed the
   disabled Recruit; a dwelling's decline answers the hire question No, Escape, since M6 T3c1b).
+  A window file's spare key (an Enter its comment names for a box that never shows, as the move
+  reminder's after a turn whose heroes cannot move) passes unnoticed until a box shows there:
+  shot after each Enter before you trust a comment (M7 T6c4: Blue's day-1 timed event's box took
+  the spare one; day 8's needed their own).
 - **A kit's game records carry their protocol** (M5 T10c): `h3-server record`'s jsonl from a
   hand-test kit names the protocol it was built with, and a newer client refuses it ("protocol
   98, this client reads 100"). For a diagnosis, a scratch copy with the header's version bumped and

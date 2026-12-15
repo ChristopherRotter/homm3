@@ -424,6 +424,13 @@ pub struct AdventureOutcome {
     /// player's hero won, given after the winner's levels
     /// ([`crate::AdventureState::give_won`], TWN-CAP-003). The outcome changes no owner itself.
     pub capture: Option<TownId>,
+    /// The visited tile and the radius of a Cover of Darkness's visit (ADV-INF-003; E12 T25, E12's
+    /// increment 3 design note §39): the game hides the tiles within the radius from every team
+    /// but the visitor's owner's, then every player's heroes and owned objects re-reveal around
+    /// themselves, a town by its sight ([`crate::AdventureState::hide_visited`], the Necropolis
+    /// day's body), as for a capture: the re-reveal reads every town's sight, which the town
+    /// context gives. Every visit, by either player kind, a held one too (after the guard's battle).
+    pub cover: Option<(Pos, u8)>,
     /// The town whose visit the outcome ends (TWN-GLD-005; E09 T48b, the town epic's design note
     /// §89's first row; survey `E09-guild.md` §12, the original's `town_visit` 0x4AB3C3): a town
     /// a step or a `Revisit` entered (`Visit::Enter`), of the hero's team or captured
@@ -1570,11 +1577,12 @@ pub enum AdventureEventKind {
         count: u32,
     },
     /// Tiles left a team's explored tiles at a new day's Cover of Darkness (TWN-COV-001, E09
-    /// T69b; ADR-0016 point 5: the fog may lose tiles): after every standing Cover's hide and the
-    /// re-reveal around every player's owned objects, how many tiles the team had explored and has
-    /// not now. Seen by that team's players alone, as its explored tiles are; neither the town nor
-    /// the tiles are named (the tiles' views come with what the viewer sees now, the server's
-    /// reveal).
+    /// T69b; ADR-0016 point 5: the fog may lose tiles) and, since E12 T25, at the visit of a Cover
+    /// of Darkness object (ADV-INF-003, inside a move: E12's increment 3 design note §40): after
+    /// the hide and the re-reveal around every player's owned objects, how many tiles the team had
+    /// explored and has not now. Seen by that team's players alone, as its explored tiles are;
+    /// neither the Cover nor the tiles are named (the tiles' views come with what the viewer sees
+    /// now, the server's reveal). Never told to the visitor's team, which loses nothing.
     TilesHidden {
         /// How many tiles the team had explored before the hide and has not after the re-reveal.
         count: u32,

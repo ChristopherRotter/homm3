@@ -18,6 +18,8 @@
 //! flags): the view opens at the seat's turn (since E24 M8 T5b2a in another player's turn at once,
 //! waiting through it) and stays through the other players' turns
 //! ([`crate::play::online_viewed`]); the record is checked at its end as the headless session's.
+//! Since E24 M8 T5c2 the window's seat drops and re-takes its seat too (`--drop`, the seat's own:
+//! [`remote::Online::dropped`]), its view living on through it.
 //!
 //! *Provisional* (T4a to T5a, agent decisions): the flags, the plain player (a test's player), the
 //! day limit (the session ends once its view's day is past it, its turn or not), the drop's moment
@@ -100,7 +102,7 @@ impl Options {
     ///
     /// # Errors
     /// A flag unknown or without its value, a bad number, no address, no game or two, no player;
-    /// a window's flag without `--window`, or `--window` with `--days`, `--script` or `--drop`.
+    /// a window's flag without `--window`, or `--window` with `--days` or `--script`.
     pub fn parse(args: &[String]) -> Result<Self, String> {
         let (mut window, mut install, mut folder, mut keys, mut scale) =
             (false, None, None, None, None);
@@ -184,8 +186,8 @@ impl Options {
         if windowed && !window {
             return Err("connect: a window's flag needs --window".into());
         }
-        if window && (days.is_some() || script.is_some() || drop.is_some()) {
-            return Err("connect: --window plays by hand: no --days, --script or --drop".into());
+        if window && (days.is_some() || script.is_some()) {
+            return Err("connect: --window plays by hand: no --days or --script".into());
         }
         let window = window.then(|| Windowed {
             folders: Folders {
@@ -308,7 +310,9 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
         name: &options.name,
         pins: &options.pins,
     };
-    let remote = Remote::join(&dial, lines)?;
+    let mut remote = Remote::join(&dial, lines)?;
+    // The drop (E24 M8 T4c; the window's since T5c2), once.
+    remote.plan_drop(options.drop);
     let token = remote.token().map(str::to_owned);
     if let Some(token) = &token {
         lines.push(format!("the seat's token: {token}"));
@@ -365,8 +369,6 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
         None => script::Run::default(),
     };
     let mut told = 0;
-    // The drop (E24 M8 T4c), once.
-    let mut drop = options.drop;
     let played = match script {
         Some(script) => {
             for line in &script {
@@ -376,7 +378,7 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
                     fought?;
                 }
                 if !line.step.battle() {
-                    dropped(&mut online, &dial, &mut drop, lines)?;
+                    online.dropped(lines)?;
                 }
                 let stepped = run.step(&mut online, line);
                 report(&run, &mut told, lines);
@@ -406,7 +408,7 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
             lines.push(format!("day {}: past the day limit {days}", day(&online)));
             break;
         }
-        if dropped(&mut online, &dial, &mut drop, lines)? {
+        if online.dropped(lines)? {
             continue;
         }
         if online.turn() != Some(player) {
@@ -448,37 +450,16 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
     })
 }
 
-/// The connection dropped and the seat re-taken by its token (E24 M8 T4c) once `online`'s view
-/// reaches the day `drop` holds, outside a battle of its: whether it did (`drop` then none).
-///
-/// # Errors
-/// [`remote::Online::rejoin`]'s.
-fn dropped(
-    online: &mut remote::Online,
-    dial: &Dial<'_>,
-    drop: &mut Option<u32>,
-    lines: &mut Vec<String>,
-) -> Result<bool, String> {
-    let player = online.host().player();
-    let view = online.seat(player).and_then(|s| s.view.as_ref());
-    let today = view.map_or(0, |v| v.day);
-    // stub: MCL-STUB-32 (a re-join inside the seat's battle: E24 M8 T8).
-    let due = drop.is_some_and(|day| today >= day) && online.fighting() != Some(player);
-    if due {
-        *drop = None;
-        lines.push(format!("day {today}: dropped the connection"));
-        online.rejoin(dial, lines)?;
-    }
-    Ok(due)
-}
-
 /// The seat's record checked against the server's at the session's end (E24 M8 T4c): the server's
 /// (`FetchRecord`) is fetched, what came before its answer folded, and the seat's record of the
 /// messages the server's holds must be its text, byte for byte. The seat's whole record.
 ///
 /// # Errors
 /// The fetch failed; a frame does not fold; the server's record does not read, or differs.
-fn checked(online: &mut remote::Online, lines: &mut Vec<String>) -> Result<String, String> {
+pub(crate) fn checked(
+    online: &mut remote::Online,
+    lines: &mut Vec<String>,
+) -> Result<String, String> {
     let player = online.host().player();
     let server = online.host().fetch_record()?;
     // Every frame up to the record's last came before its answer.

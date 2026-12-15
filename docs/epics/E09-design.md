@@ -6360,6 +6360,48 @@ bounded by an engine capacity (the Legion's `TOWN_GROWTH_LEVELS`, 8: weights one
 than `levels() − 1`: the synthetic pack's three weights over two lines would be refused and its
 hash moved, and a drawn level past a record's lines grows nothing (`garrison.rs`).
 
+**As built at T91c:** as designed, but the table holds only what the import interprets (the
+factions, Conflux's code and RoE's rule, the hero codes and RoE's extra heroes, the spells, the
+building slots, a random stack's codes a level); the six bytes of a set and the event's seven
+slots stay the reader's model's. `SlotSet`'s capacity is `h3_towns::MAX_BUILDING_SLOTS` (64);
+the bits past a format's slots are the import's to drop (`TWN-QUIRK-7`). **T91d cut by the user:**
+T91d1 the storage (the index from the part, capacity 32, the store and its hash, `GrowthInputs`,
+the consumers, CT-81, the bench; the interim bound `TWN-STUB-31` kept, so no rule's result moves)
+and T91d2 the rules over a line (growth, first creatures, hire, upgrade, events by line, week and
+month; the bound lifted; the 8-line and 3-step fixtures).
+
+**As built at T91d1:** as designed for the storage, with these differences. `index_creature` is
+`TownRuleset::index_creature(record, index)`, the record's line read by `line_step` (no per-record
+table: the bench did not ask); the free `h3_towns::index_creature(record, index)` stays as the
+view's reading (SoD's `level − 1`, `+ 7`, the clients'), and `MAX_CREATURE_LEVELS`,
+`CREATURE_INDEXES` stay as the view's and wire's sizes and the event's seven slots, all under
+**`TWN-STUB-30`** (lifted by T91e; the events by T91d2). No `TownCompileError::Capacity` yet: the
+interim bound has its own consts (`INTERIM_LINES`, `INTERIM_STEPS`, asserted within the capacity at
+compile time), so the check comes with T91d2. `Town::counts()` gives the 32 counts and
+`Town::available_all()` the first 14 (the view's; `h3-cli`'s trace compares the original's 14);
+`Towns::indexes()` (0 without towns) bounds `set_available`. `h3_game::GrowthInputs` is the town
+screen's own type (the engine's first 7 levels and 14 indexes, `TWN-STUB-30`), no longer the
+re-export (`h3-protocol`'s `TownScreen` unchanged); `GameState::growth_inputs` keeps the engine's.
+`UpgradeRoles::by_level` is sized by `INTERIM_LINES` (T91d2's index set replaces it). The computer
+reads a town's counts by the part's indexes; its own SoD table (the artifacts' seven dwelling bits)
+a local const; the build values read the record's line. `h3-sim`'s turn bound counts the store's
+indexes as a visit's purchases.
+
+**As built at T91d2a** (the user cut T91d2 at its start: T91d2a the steps, T91d2b the lines): the
+rules over a line's steps as designed, the bound's steps half lifted (a line of up to `MAX_STEPS`
+compiles; `INTERIM_LINES` stays, `TWN-STUB-31`), with these differences. The growth keeps the
+growing set in `TownGrowth` (each higher step's shift down by `lines` marks what it supersedes),
+and `at` reads its bit. `TownUpgrades` keeps the ever-built steps past 0 four bits a line in a
+`u64` (in place of a `u32` index set: no division by the lines in the listing's walk; room for
+`MAX_LINES` × `MAX_STEPS`); `level_target` walks its lines in the record's order (a line's highest
+bit its highest built step) and `line_target(at)` reads a line's target back for the listing's
+nibble (`h3-game`'s `Offered` keeps the `TownUpgrades` in place of the record); `UpgradeRoles` is
+each building's bit by index and their union (a line or step past the part's none's). The
+week's `WeekKind::of(steps, bonus)` builds the array; `h3-protocol`'s `week_kind` puts the first
+two steps on the wire (`TWN-STUB-30`). The event's seven slots, the level-keyed inputs and
+`MAX_LINES` with `TownCompileError::Capacity` are T91d2b's; **`TWN-STUB-29`** marks the chain (the
+garrison week's and the random garrison's upgrade step 1).
+
 ### 170. The env, the protocol and the replays
 
 - **The env:** no new entry and no encoding move in the increment (action encoding **v30**

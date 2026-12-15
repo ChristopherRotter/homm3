@@ -145,6 +145,7 @@ mod freed;
 mod garrisons;
 mod hill_fort;
 mod holds;
+mod information;
 mod jumps;
 mod manage;
 mod markets;
@@ -1863,14 +1864,9 @@ impl AdventureState {
     }
 
     /// Each hero reveals the tiles around it to its owner with its radius (ADV-FOG-001).
-    /// The teams' explored layers, by team, with the static map (E09 T69b, TWN-COV-001: a
-    /// Cover of Darkness's hide clears every team's but its owner's).
-    pub(crate) fn explored_layers(&mut self) -> (&mut [BitGrid], &StaticMap) {
-        (&mut self.explored, &self.map)
-    }
-
     /// Every player's reveal around its heroes and owned objects, each for its team (E09 T69b,
-    /// TWN-COV-001: the re-reveal after a Cover's hide; ADV-OWN-002 widened): the start's reveals
+    /// TWN-COV-001: the re-reveal after a Cover's hide, since E12 T25 a Cover object's visit's too,
+    /// ADV-INF-003; ADV-OWN-002 widened): the start's reveals
     /// ([`Self::start_game`]'s: each hero with its radius, then `reveal_owned` with the towns'
     /// `towns`), as the original's `reveal_owned` 0x4C7C50 after `cover_of_darkness_hide`.
     pub(crate) fn reveal_all_owned(
@@ -2940,10 +2936,14 @@ impl AdventureState {
     /// [`AdventureOutcome::service`]). Since E12 T7 the Sign and since E12 T8a the Sanctuary
     /// (ADV-OBJ-009, ADV-OBJ-010): their message read by the visitor's owner, as the bottle's.
     /// Since E12 T15a a Seer's Hut (ADV-QST-004: its text, check and question,
-    /// [`Self::visit_quest`]), the deadline by `weekday`'s day number (ADV-QST-006).
+    /// [`Self::visit_quest`]), the deadline by `weekday`'s day number (ADV-QST-006). Since E12
+    /// T24b an Eye of the Magi (ADV-INF-001: its message, as the Sign's) and a Hut of the Magi
+    /// (ADV-INF-002: the tiles around every Eye, [`Self::visit_hut_of_the_magi`]). Since E12 T25 a
+    /// Cover of Darkness (ADV-INF-003: its message, then its disk in
+    /// [`AdventureOutcome::cover`] for the game's [`Self::hide_visited`]).
     // rule: ADV-PIK-001, ADV-PIK-003, ADV-OBJ-005, ADV-VIS-001, ADV-VIS-002, ADV-VIS-003, ADV-VIS-004
     // rule: ADV-VIS-005, ADV-PIK-004, ADV-PIK-017, ADV-DWL-004, ADV-RFG-001, ADV-BON-002
-    // rule: ADV-BNK-003, ADV-VIS-007, ADV-VIS-008
+    // rule: ADV-BNK-003, ADV-VIS-007, ADV-VIS-008, ADV-INF-003
     fn visit<S: Sink>(
         &mut self,
         rules: (&Ruleset, &AdventureRuleset, &[Arc<HeroDetails>]),
@@ -2983,6 +2983,10 @@ impl AdventureState {
                     },
                     seen_by: Viewers::NONE.with(player),
                 });
+            }
+            // E12 T24b: a Hut of the Magi's reveal around every Eye (`information.rs`).
+            Effect::RevealEyes(radius) => {
+                self.visit_hut_of_the_magi(rules.1, player, (visit.object_type, radius), sink);
             }
             Effect::Tent(key) => {
                 if !self.has_key(player, key) {
@@ -3139,8 +3143,13 @@ impl AdventureState {
             // E09 T80a: an Obelisk's marks (`obelisks.rs`).
             Effect::Obelisk => self.visit_obelisk((player, hero), visited, sink),
             // E12 T8a: a Sanctuary's visit tells its message as a Sign's (case 56, 0x4A9D68; E12's
-            // increment 1 design note §2), every visit, and nothing else.
-            Effect::Message(_) | Effect::Sanctuary => {
+            // increment 1 design note §2), every visit, and nothing else; since E12 T24b an Eye of
+            // the Magi's too (case 20, 0x4A8E8C; E12's increment 3 design note §37): its kind's
+            // effect is the Sign's, its type tells the message apart. Since E12 T25 a Cover of
+            // Darkness's (case 13, 0x4A8CAC; §39): its message, then its disk for the game to hide
+            // (`AdventureOutcome::cover`, `hide_visited`), whose re-reveal reads every town's sight.
+            // rule: ADV-INF-001, ADV-INF-003
+            Effect::Message(_) | Effect::Sanctuary | Effect::Hide(_) => {
                 sink.emit(AdventureEvent {
                     kind: AdventureEventKind::MessageRead {
                         hero,
@@ -3149,8 +3158,10 @@ impl AdventureState {
                     },
                     seen_by: Viewers::NONE.with(player),
                 });
-                if matches!(visit.effect, Effect::Message(true)) {
-                    self.take_object(core, object, sink);
+                match visit.effect {
+                    Effect::Message(true) => self.take_object(core, object, sink),
+                    Effect::Hide(radius) => outcome.cover = Some((visit.tile, radius)),
+                    _ => {}
                 }
             }
         }

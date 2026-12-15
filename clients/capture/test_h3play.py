@@ -72,6 +72,11 @@ class Runs(unittest.TestCase):
         opts.drawn_cursor = True
         args, _ = h3play.play_args(Path("/bin/play"), opts)
         self.assertEqual(args[-1], "--drawn-cursor")
+        # E24 M7 T6c4: --humans names play's humans.
+        self.assertNotIn("--humans", args)
+        opts.humans = "0"
+        args, _ = h3play.play_args(Path("/bin/play"), opts)
+        self.assertEqual(args[-2:], ["--humans", "0"])
 
     def test_a_play_that_outlasts_its_time_is_killed_and_fails(self):
         # E24 M5 T8 (F6, R6-3): a run that hung exits 1, not 0 (`kill` sets no status).
