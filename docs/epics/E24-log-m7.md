@@ -1454,3 +1454,10 @@ TRAPS), `setup.sh`, the release build, a ballast watcher.
   engine game's empty garrison after the show, 4 screens of each sequence); `h3map.py`'s key.
 - **Drawn:** the two new sequences 38 and 31 screens exact, their digests recorded; the 65 other
   drawn town sequences exact and the same.
+- **Tests:** `town::sequence::hall::tests`' `a_build_s_visit_shows_its_boxes_and_level_ups_before_the_show`,
+  `a_build_s_boxes_alone_begin_the_show_at_the_last_close_without_a_hover`,
+  `the_screen_s_end_drops_a_show_waiting_for_its_visit` (new); `still::tests`'
+  `after_a_build_the_panel_keeps_its_picture_and_its_list` extended (`keep_bars`); the build
+  without a visit's tests unchanged.
+- **Gates:** `h3-map-view`'s tests, clippy (`-D warnings`), fmt, `clients/scripts/check.sh` whole
+  (coverage: no line or region missed); the map-client scope's verify `--with-original-data`.
