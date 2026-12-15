@@ -10,7 +10,7 @@ use h3_ui::text::pack::Pack;
 use crate::town::dwelling::TownCreatures;
 use crate::town::hover::ClickMap;
 use crate::town::panel::TownLayout;
-use crate::town::sequence::{Opening, Timed, Town};
+use crate::town::sequence::{Opening, Picture, Timed, Town, Visit, Window};
 use crate::town::{Buildings, Faction, PieceArt, Table, View, flashed};
 
 /// The Castle's hall's points (`hall-cancel`'s): the Tavern's slot, the Village Hall's, Build,
@@ -518,4 +518,131 @@ fn an_upgraded_dwelling_beside_its_base_horde_shows_the_upgraded_horde() {
     };
     assert_eq!(shown(&[18, 32]), [19, 32]);
     assert_eq!(shown(&[32]), [39, 32]);
+}
+
+/// The Castle's screen with the Tavern buildable and paid, its building's dialog open at 310, the
+/// facts after its build given.
+fn tavern_open(f: &Fixture) -> Screen<'_> {
+    let after = town_of(0, &[12, 5], &[12, 5]);
+    let mut s = screen(
+        f,
+        (town_of(0, &[12, 5], &[12]), vec![after]),
+        Some(f.kit(0)),
+    );
+    s.give_hall(facts(0, &[5], true));
+    play(&mut s, 300, Input::Click(FIRST)).unwrap();
+    play(&mut s, 310, Input::Click(TAVERN)).unwrap();
+    s
+}
+
+/// Enter pressed at `t` and released a millisecond later.
+fn enter(s: &mut Screen<'_>, t: u32) {
+    play(s, t, Input::KeyDown(Key::Return)).unwrap();
+    play(s, t + 1, Input::KeyUp(Key::Return)).unwrap();
+}
+
+#[test]
+fn a_build_s_visit_shows_its_boxes_and_level_ups_before_the_show() {
+    // E24 M7 T7c1 (design-m7 §7.59, recorded: `hall-build-scholars`): the visit's first box over
+    // the show's first draw at Build's millisecond, each level-up right after the box before it,
+    // nothing drawn under them; the facts after the build, the second draw and the dissolve from
+    // the last close on, no frame step there.
+    let f = Fixture::new();
+    let mut s = tavern_open(&f);
+    let scholars = Visit::Box("scholars".to_string(), Some(Picture::Of(17, 1000)));
+    s.build_visit(vec![
+        scholars.clone(),
+        Visit::LevelUp,
+        scholars,
+        Visit::LevelUp,
+    ]);
+    play(&mut s, 350, Input::Click(BUILD)).unwrap();
+    assert!(s.hall_open().is_none() && !s.showing() && s.popup.is_some());
+    let lines = at(&s, 350);
+    assert_eq!(lines[0], "top town");
+    assert!(lines.contains(&"top message".to_string()));
+    assert!(lines.contains(&"cursor 0 0 278 501".to_string()));
+    assert!(!lines.iter().any(|l| l.starts_with("shown")));
+    let first = s.drawn.clone();
+    assert_eq!(s.view(), &first[..]);
+    assert_eq!(s.display(), Display::Whole);
+    // A box's Enter: the level-up's dialog; its close the next box; the frames wait.
+    enter(&mut s, 400);
+    assert_eq!(s.window(), Some(Window::LevelUp));
+    // The mouse moved over the Tavern's piece under the dialog (it takes the move).
+    play(&mut s, 450, Input::Pointer([111, 21])).unwrap();
+    s.play(&[], 500).unwrap();
+    s.window_closed(500, false).unwrap();
+    assert!(s.popup.is_some() && !s.showing());
+    enter(&mut s, 600);
+    assert_eq!(s.window(), Some(Window::LevelUp));
+    s.play(&[], 700).unwrap();
+    assert_eq!(s.drawn, first);
+    assert!(!s.changes().contains(&416));
+    // The last close: the show begun, the facts after it taken, the view drawn again unseen.
+    s.window_closed(700, false).unwrap();
+    assert!(s.showing() && s.window().is_none());
+    let lines = at(&s, 700);
+    assert!(lines.contains(&"shown 1 1".to_string()));
+    assert!(!lines.iter().any(|l| l.starts_with("due")));
+    assert_eq!(s.view(), &first[..]);
+    assert_ne!(s.drawn, first);
+    s.play(&[], 765).unwrap();
+    assert_eq!(s.display(), Display::Whole);
+    s.play(&[], 766).unwrap();
+    let rect = [110, 20, 160, 60];
+    assert_eq!(s.display(), Display::Blend { rect, eighths: 1 });
+    // The flash at 700 + 528, the restore 700 ms after it.
+    s.play(&[], 1228).unwrap();
+    assert!(at(&s, 1228).contains(&"hovered 5".to_string()));
+    s.play(&[], 1927).unwrap();
+    assert!(s.showing() && s.taken() == 0);
+    s.play(&[], 1928).unwrap();
+    assert!(!s.showing() && s.taken() == 1);
+    // No hover at the show's end: the visit's dialog took the mouse's move.
+    let lines = at(&s, 1928);
+    assert!(lines.contains(&"due 2078".to_string()));
+    assert!(lines.contains(&"hovered -1".to_string()));
+    assert!(!lines.contains(&"hovered 5".to_string()));
+}
+
+#[test]
+fn a_build_s_boxes_alone_begin_the_show_at_the_last_close_without_a_hover() {
+    // E24 M7 T7c1 (recorded: `hall-build-stables`, the garrison hero's box then the visitor's):
+    // at the last box's close the arrow back at the mouse and the show begun, no hover.
+    let f = Fixture::new();
+    let mut s = tavern_open(&f);
+    let stables = Visit::Box("stables".to_string(), None);
+    s.build_visit(vec![stables.clone(), stables]);
+    play(&mut s, 350, Input::Click(BUILD)).unwrap();
+    let status = s.status.clone();
+    enter(&mut s, 400);
+    assert!(s.popup.is_some() && !s.showing());
+    enter(&mut s, 500);
+    assert!(s.popup.is_none() && s.showing());
+    assert_eq!(
+        at(&s, 501),
+        [
+            "top town",
+            "cursor 1 0 278 501",
+            "shown 1 1",
+            "counters 2 1"
+        ]
+    );
+    assert_eq!(s.status, status);
+    s.play(&[], 567).unwrap();
+    assert!(matches!(s.display(), Display::Blend { eighths: 1, .. }));
+    // A build without a visit given after it shows at once again (the steps are the build's).
+    assert!(s.build_visit.is_empty());
+}
+
+#[test]
+fn the_screen_s_end_drops_a_show_waiting_for_its_visit() {
+    let f = Fixture::new();
+    let mut s = tavern_open(&f);
+    s.build_visit(vec![Visit::Box("stables".to_string(), None)]);
+    play(&mut s, 350, Input::Click(BUILD)).unwrap();
+    s.cancel();
+    assert_eq!(s.closed, Some(351));
+    assert!(s.built.is_none() && !s.showing());
 }

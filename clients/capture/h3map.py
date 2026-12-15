@@ -4115,9 +4115,10 @@ TOWN_INPUTS = ("pointer", "click", "press", "release", "rpress", "rrelease", "ke
 # Escape), xdotool's names.
 TOWN_KEYS = ("Up", "Down", "space", "Return", "Escape")
 # `visit` (E24 M7 T3a2): the visit's boxes ours shows at the opening (the recording's own come by
-# themselves: `town_visit_buildings` at `town_screen_init`'s end).
+# themselves: `town_visit_buildings` at `town_screen_init`'s end); `build_visit` (E24 M7 T7c1) a
+# build's from the hall (`town_build_effects` inside the build's show), ours alone too.
 TOWN_SEQUENCE_KEYS = {"id", "situation", "town", "ms", "why", "inputs", "outlines", "every",
-                      "music", "drawn", "visit", "refused", "seed", "generator"}
+                      "music", "drawn", "visit", "build_visit", "refused", "seed", "generator"}
 TOWN_SEQUENCE_LIMIT = 20_000
 # Every millisecond's screen is dumped until the opening is over (the fades change the screen
 # with nothing in memory: design §7.9); after it only where the state read or an input says the

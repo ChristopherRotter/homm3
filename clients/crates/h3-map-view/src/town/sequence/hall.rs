@@ -4,7 +4,8 @@
 //! [`Screen::give_hall`]); its hover, a slot's building's dialog, Build and Cancel, Exit by a
 //! click or at its keys' release (Enter, Escape). Its end refreshes the town screen; a building
 //! built ([`Ask::Build`], the facts after it the host's) is shown first (`town_screen_show_build`
-//! 0x5D6A80): the view drawn, the facts after it taken, the new piece's rectangle dissolved in 8
+//! 0x5D6A80): the view drawn, the build's visit's boxes and level-ups the host gives over it
+//! (E24 M7 T7c1, design-m7 §7.59), the facts after it taken, the new piece's rectangle dissolved in 8
 //! steps of 66 ms (the Rampart's and the Necropolis' halls with their companion's piece in steps
 //! of 33 ms), its outline flashed in 7 steps of 100 ms (`town_screen_build_flash` 0x5D6910), the
 //! screen refreshed. Every draw here steps the pieces' frames; the frame steps wait meanwhile.
@@ -19,7 +20,7 @@ use core::ops::RangeInclusive;
 use h3_assets::fnt::Font;
 use h3_ui::ui::{Dialog, Draw, Item};
 
-use super::{Ask, Input, Key, Screen, Unmodelled};
+use super::{Ask, Input, Key, Screen, Town, Unmodelled};
 use crate::town::build::{self, Build, BuildLayout, Entry, Record, Shows};
 use crate::town::hall::{self, Hall, HallArt, HallLayout};
 
@@ -153,6 +154,18 @@ pub(super) struct Show {
     step: u32,
     /// The view's first draw (shown at its start; the dissolve's old picture).
     before: Vec<Draw>,
+}
+
+/// A build's show waiting for the build's visit to end (E24 M7 T7c1, design-m7 §7.59: its boxes
+/// and level-ups over the show's first draw, `town_build_effects` 0x5BEDE0).
+#[derive(Debug)]
+pub(super) struct Built<'a> {
+    /// The show (its millisecond the visit's end's).
+    show: Show,
+    /// The building built.
+    built: u8,
+    /// The facts after the build.
+    next: Town<'a>,
 }
 
 /// How the view reaches the screen (E24 M7 T4c2).
@@ -421,31 +434,20 @@ impl<'a> Screen<'a> {
 
     /// Build's click at `t` on `built`'s dialog (`build_dialog_run`, `town_hall_run`'s end,
     /// `town_screen_show_build`): the hall closed and the screen refreshed; the view drawn and
-    /// shown (the show's first draw); the facts after the build taken (the host's: the pieces'
-    /// shown flags by the new standing set, their counters kept), the Dungeon's Vortex's counter
-    /// ten on for its fifth guild; the view drawn again unseen; the show begun over the rectangle
-    /// of the building shown (`town_build`'s return: [`Self::shown_of`]).
+    /// shown (the show's first draw); the build's visit's steps the host gave (E24 M7 T7c1,
+    /// [`Self::build_visit`]) shown over it, the show begun at the last one's close, else at once
+    /// ([`Self::begin_show`]) over the rectangle of the building shown (`town_build`'s return:
+    /// [`Self::shown_of`]).
     fn build(&mut self, t: u32, built: u8, kit: HallKit<'a>) -> Result<(), Unmodelled> {
         let building = self.shown_of(built);
         self.close_hall(t);
         self.draw_view();
         let before = self.drawn.clone();
-        self.take_built(t)?;
+        let next = self.after.pop_front().ok_or_else(|| Unmodelled {
+            at: t,
+            what: String::from("a build without the facts after it"),
+        })?;
         let faction = self.opening.town.facts.faction;
-        if faction == DUNGEON
-            && built == GUILD_5
-            && self.opening.town.buildings.standing.contains(&VORTEX)
-            && let Some(vortex) = self
-                .opening
-                .town
-                .view
-                .pieces
-                .iter_mut()
-                .find(|p| p.building == VORTEX)
-        {
-            vortex.counter += VORTEX_STEP;
-        }
-        self.draw_view();
         let union = UNION_FACTIONS.contains(&faction) && HALLS.contains(&building);
         let sizes = kit.sizes;
         let rect = self.rect_of(sizes, building).ok_or_else(|| Unmodelled {
@@ -465,14 +467,55 @@ impl<'a> Screen<'a> {
             ),
             None => (rect, DISSOLVE_MS),
         };
-        self.show = Some(Show {
+        let show = Show {
             at: t,
             building,
             rect,
             step,
             before,
-        });
+        };
+        let built = Built { show, built, next };
+        let steps = core::mem::take(&mut self.build_visit);
+        if steps.is_empty() {
+            self.begin_show(t, built);
+        } else {
+            self.visit = steps.into();
+            self.built = Some(built);
+            self.visit_next(t);
+        }
         Ok(())
+    }
+
+    /// The show `built` begun at `t`, after its visit (`town_screen_show_build`'s steps 2 and 3,
+    /// E24 M7 T7c1: recorded, `hall-build-scholars`' and `-stables`' shown flags and second draw at
+    /// the visit's last close): the facts after the build taken (`town_build_effects` 0x5BEDE0:
+    /// the host's, the view's pieces kept, their counters, with their shown flags by the new
+    /// standing set, the click map the new one's; the panel takes them at the show's end), the
+    /// Dungeon's Vortex's counter ten on for its fifth guild; the view drawn again unseen; the
+    /// dissolve's steps counted from `t`.
+    pub(super) fn begin_show(&mut self, t: u32, built: Built<'a>) {
+        let Built {
+            mut show,
+            built,
+            next,
+        } = built;
+        self.swap_in(next);
+        if self.opening.town.facts.faction == DUNGEON
+            && built == GUILD_5
+            && self.opening.town.buildings.standing.contains(&VORTEX)
+            && let Some(vortex) = self
+                .opening
+                .town
+                .view
+                .pieces
+                .iter_mut()
+                .find(|p| p.building == VORTEX)
+        {
+            vortex.counter += VORTEX_STEP;
+        }
+        self.draw_view();
+        show.at = t;
+        self.show = Some(show);
     }
 
     /// The building a build of `built` shows (`town_build` 0x5BE930's return, 0x5BEA82): an
@@ -494,18 +537,6 @@ impl<'a> Screen<'a> {
                         .is_some_and(|base| standing.contains(&base))
             })
             .map_or(built, |&(horde, _)| horde)
-    }
-
-    /// The facts after a build at `t` (`town_build_effects` 0x5BEDE0): the host's next ones, the
-    /// view's pieces kept (their counters) with their shown flags by the new standing set, the
-    /// click map the new one's; the panel takes them at the show's end.
-    fn take_built(&mut self, t: u32) -> Result<(), Unmodelled> {
-        let next = self.after.pop_front().ok_or_else(|| Unmodelled {
-            at: t,
-            what: String::from("a build without the facts after it"),
-        })?;
-        self.swap_in(next);
-        Ok(())
     }
 
     /// The rectangle of the piece of `building` (left, top, right, bottom: its place and its DEF's
