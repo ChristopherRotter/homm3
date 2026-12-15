@@ -352,18 +352,11 @@ epic   = "E16"
 # --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---
 # The sub-lane's stubs below this line, counted from MCL-STUB-200.
 
-# MCL-STUB-201, a comment for the same reason; its markers `// stub: MCL-STUB-201` are in the code.
+# MCL-STUB-205, a comment for the same reason; its marker `// stub: MCL-STUB-205` is in the code.
 # [[stub]]
-# id     = "MCL-STUB-201"
-# where  = "clients/crates/h3-map-view/src/engine/visits.rs::laid_live"
-# reason = "A visit's level-ups at the town screen (E24 M7 T3a2, design-m7 section 7.21: the Academy of Battle Scholars' experience) are not shown over it: the original's level-up dialog opens over the town screen after GENRLTXT 584 (`town_visit_buildings` 0x5BDC63, `hero_gain_experience` with its levels at once). In play a hero's entry shows the town screen first and its level-ups on the map after its close (its find's levels); an opening's (`TownCommand::Open`) take the engine's default at the screen's close (`h3_map_client::window::close_levels`, also in window.rs). Lifted when the town screen hosts the level-up dialog"
-# epic   = "E24"
-
-# MCL-STUB-202, a comment for the same reason; its markers `// stub: MCL-STUB-202` are in the code.
-# [[stub]]
-# id     = "MCL-STUB-202"
-# where  = "clients/crates/h3-map-client/src/town_play.rs::Hosted::answer"
-# reason = "Play's creature dialog a town screen's bar opens offers no upgrade (E24 M7 T3b1, design-m7 section 7.22): the original's shows its Upgrade button over the town screen when the town has the upgraded dwelling (`creature_dialog` with the town, `town_garrison_click` 0x5D4C10's mode 1). Since E24 M7 T6d3 (design-m7 section 7.53) `Bars::child` offers it against a treasury it is given, with its question and `TownCommand::Upgrade` (the replay host's, drawn), but play's host gives none. Lifted by M7 T6d4 (play's treasury given, the upgrade sent through the session)"
+# id     = "MCL-STUB-205"
+# where  = "clients/crates/h3-map-client/src/window.rs::window"
+# reason = "A build's visit is not shown in play (E24 M7 T6d4 part b, design-m7 section 7.55): the engine's `TownCommand::Build` with heroes in the town has them visit the building just built (`town_build_effects` 0x5BF1B1 to 0x5BF1F6: the Mana Vortex's and the Stables' boxes, the building visited once's with the Academy of Battle Scholars' experience and its level-ups, the garrison hero's then the visitor's), which the original shows during the build's show (its step 2, before the dissolve), but play's town screen shows none of its boxes, and a level-up it opens refuses the town screen's later town commands and bars' moves (`DecisionOpen`) until the screen's close takes the engine's default (`close_levels`). Lifted when the model's build show runs the build's visit (its boxes and level-ups, the visit's own way: `Visit::Box`, `Visit::LevelUp`)"
 # epic   = "E24"
 
 # --- town (TWN-STUB-<n>) ---
@@ -405,6 +398,12 @@ reason = "A puzzle's decoration counts as on a tile in sight by its masks' tiles
 epic   = "E09"
 
 [[stub]]
+id     = "TWN-STUB-28"
+where  = "crates/h3-towns/src/ruleset.rs::TownRecord::first_line"
+reason = "A level-keyed input read by the level's first line (E09 T91d2b, design note E09-design.md section 169, E18's L2): a record may hold several creature lines of one level (HotA's Factory's two level-7 lines), but the map's and the original's inputs name a level, not a line: the neutral garrison week's drawn level (TWN-GRO-006), a map's random garrison stack { level, upgraded } and the neutral garrison's rows by level (TWN-SET-004), the computer's SoD tables by level (the build values of the dwellings 30 + level and the upgrades 37 + level, the artifacts' town growth, the visit's dwelling). Each reads the level's first line (TownRecord::first_line: the lowest place, the lines' levels non-decreasing), its step 1 for an upgraded one; a level without a line reads nothing. Which of a level's lines HotA's map stacks, garrison draws and the original's tables mean (by line order, by slot): E34 decides (its survey's L2)"
+epic   = "E34"
+
+[[stub]]
 id     = "TWN-STUB-29"
 where  = "crates/h3-towns/src/growth.rs::growing"
 reason = "A creature line's steps past the first upgrade are a chain (E09 T91d2a, design note E09-design.md section 169, E18's L3): each step an upgrade of the one before and above it, so a line grows and sells at its highest ever-built step, its higher step's dwelling takes the lower steps' counts and the upgrade goes into it; the garrison week (TWN-GRO-006) draws and lowers the line's base and step 1 alone and its 5 % turns a base into step 1, and a map's random garrison stack 'upgraded' is step 1 (TWN-SET-004). HotA's Sea Dog may be a branch beside the Corsair rather than its chain's next step, which needs a supersede relation of its own: E34 decides (its survey's L3)"
@@ -413,13 +412,7 @@ epic   = "E34"
 [[stub]]
 id     = "TWN-STUB-30"
 where  = "crates/h3-towns/src/record.rs::CREATURE_INDEXES"
-reason = "The view's and the wire's interim sizes (E09 T91d1, design note E09-design.md section 169; the user's cut of T91d): a town holds h3_towns::MAX_CREATURE_INDEXES (32) counts and every rule indexes them by the part (TownRuleset::index_of, line - 1 + lines x step, the store hashing the part's indexes() of them), but the views and the wire still carry SoD's fourteen counts and seven levels: CREATURE_INDEXES (14) and MAX_CREATURE_LEVELS (7), Town::available_all (a town's first fourteen counts, h3-cli's trace too), h3_towns::index_creature (SoD's level - 1, + 7 for the upgrade: the clients' reading of a view's index), h3_game's TownBuildingsView::available and TownScreenView (its growth and its GrowthInputs, the engine's inputs' first seven levels and fourteen indexes), h3-protocol's TownBuildings::available and TownScreen and the clients reading them; since E09 T91d2a also h3-protocol's week_kind, which puts a building's week's first two steps on the wire (the engine's WeekKind::Of names a line's steps, up to MAX_STEPS). Exact for a part of two steps at most (every shipped pack: seven lines of two steps, fourteen indexes); since T91d2a lifted the bound's steps (TWN-STUB-31) a part of three or four steps is compiled, and its views show its first fourteen counts read by SoD's stride. Lifted by E09 T91e (the view's Counts of the part's length, the wire's lists, the protocol's version + 1)"
-epic   = "E09"
-
-[[stub]]
-id     = "TWN-STUB-31"
-where  = "crates/h3-towns/src/ruleset/compile.rs::compile_lines"
-reason = "The town part's tree's interim bound (E09 T91b, design note E09-design.md section 169): a record's creature lines are compiled as lines and steps (ADR-0031 point 7: CreatureLine, Dwelling and Horde { line, step }), and since E09 T91d1 a town's counts are indexed by the part's lines and steps (TownRuleset::index_of, the engine capacity of 32 indexes, the store's hash of the part's indexes), and since E09 T91d2a the rules read a line's steps (the growth and the hire at the line's highest ever-built step, the first creatures from the lower steps, the event's creatures there, the upgrade into it, the week naming every step; a line of up to MAX_STEPS compiled, the 3-step fixture), but the level-keyed inputs (the garrison week's level, the map's random garrison stacks, the neutral garrison's rows, the computer's tables) and the event's seven slots still read line n as level n, so the compile also refuses more than seven lines (h3_towns' INTERIM_LINES) and a line n whose level is not n; the bound fits the capacity (7 x MAX_STEPS = 28, a const assertion). Lifted by E09 T91d2b (the lines: TownCompileError::Capacity, MAX_LINES, the level-keyed inputs, the events by line, the 8-line and two-lines-one-level fixtures)"
+reason = "The view's and the wire's interim sizes (E09 T91d1, design note E09-design.md section 169; the user's cut of T91d): a town holds h3_towns::MAX_CREATURE_INDEXES (32) counts and every rule indexes them by the part (TownRuleset::index_of, line - 1 + lines x step, the store hashing the part's indexes() of them), but the views and the wire still carry SoD's fourteen counts and seven levels: CREATURE_INDEXES (14) and MAX_CREATURE_LEVELS (7), Town::available_all (a town's first fourteen counts, h3-cli's trace too), h3_towns::index_creature (SoD's level - 1, + 7 for the upgrade: the clients' reading of a view's index), h3_game's TownBuildingsView::available and TownScreenView (its growth and its GrowthInputs, the engine's inputs' first seven levels and fourteen indexes), h3-protocol's TownBuildings::available and TownScreen and the clients reading them; since E09 T91d2a also h3-protocol's week_kind, which puts a building's week's first two steps on the wire (the engine's WeekKind::Of names a line's steps, up to MAX_STEPS). Exact for a part of seven lines of two steps at most (every shipped pack: seven lines of two steps, fourteen indexes); since T91d2a a part of three or four steps is compiled and since T91d2b one of up to MAX_LINES (15) lines, and its views show its first fourteen counts read by SoD's stride and seven levels (a town event's creatures are by the part's lines since T91d2b, no longer MAX_CREATURE_LEVELS slots). Lifted by E09 T91e (the view's Counts of the part's length, the wire's lists, the protocol's version + 1)"
 epic   = "E09"
 
 [[stub]]
@@ -528,7 +521,7 @@ epic   = "E31"
 [[stub]]
 id     = "AI-STUB-43"
 where  = "crates/h3-game/src/computer/plan/portal.rs::answer"
-reason = "The original's computer player (E31 T6c2b, AI-Q80): its walk's Town Portal (ai_hero_walk 0x42FEE0 at 0x4304DD: hero_relocate 0x41D930, the mana, the points less 300, 200 at Expert, at least 0) is not the human's cast the engine has (TWN-TPT-001 to -003, hero_relocate_spell 0x41D360): it tests no points (the engine refuses below 300 or 200), no ground (Cursed Ground and an anti-magic garrison refuse the engine's), below Advanced jumps to the owner's nearest town on the hero's level (the engine's: the team's nearest, the level ignored), and neither learns the town's guild nor tests the transport goal at the arrival. The computer casts the engine's spell: its answer leaves out the jumps that cast always refuses or sends elsewhere (the ground; below Advanced a nearest town not the search's), a walk short of the points waits a day (CPU-WLK-014), its heroes learn at the arrival. Lifted when the town lane copies the computer's form (its inbox, 2026-12-14; as TWN-CGT-002's Castle Gate under AI-QUIRK-1's flag), or closed if it decides not to (the fixed sides then stand)"
+reason = "The original's computer player (E31 T6c2b, AI-Q80): its walk's Town Portal (ai_hero_walk 0x42FEE0 at 0x4304DD: hero_relocate 0x41D930, the mana, the points less 300, 200 at Expert, at least 0) is not the human's cast the engine has (TWN-TPT-001 to -003, hero_relocate_spell 0x41D360): it tests no points (the engine refuses below 300 or 200), no ground (Cursed Ground and an anti-magic garrison refuse the engine's), below Advanced jumps to the owner's nearest town on the hero's level (the engine's: the team's nearest, the level ignored), and neither learns the town's guild nor tests the transport goal at the arrival. The computer casts the engine's spell: its answer leaves out the jumps that cast always refuses or sends elsewhere (the ground; below Advanced a nearest town not the search's), a walk short of the points waits a day (CPU-WLK-014), the town's garrison hero learns at the arrival (since E24 M6 T5d2b2 not the traveller, MCL-Q219: the human's cast as the original's). Lifted when the town lane copies the computer's form (its inbox, 2026-12-14; as TWN-CGT-002's Castle Gate under AI-QUIRK-1's flag), or closed if it decides not to (the fixed sides then stand)"
 epic   = "E09"
 
 [[stub]]

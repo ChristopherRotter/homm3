@@ -269,7 +269,7 @@ ally's stack, `cross-lane`, MCL-Q212 to Q215)), T4b4 the meeting in play, **done
   draw, the engine fixed, MCL-Q216, `cross-lane`; design §6.23), T5d2 Town Portal below
   Advanced, cut in two by the user at its start (2026-12-11): T5d2a its four refusals, recorded
   and compared, **done** 2026-12-11 (four recordings exact; design §6.24), T5d2b the cast that
-  lands, cut in two by the user at its start (2026-12-14): T5d2b1 the landing (`hero_relocate`'s drawing read, built, recorded onto another town), **done** 2026-12-14 (`cast-portal-lands` exact; MCL-Q219 found and confirmed: the traveller learns nothing at the landing; design §6.25), T5d2b2 a caster's own town and the landing's learning (MCL-Q218 (a), MCL-Q219 (a), `cross-lane`); T5e the casts with a target and Town Portal's town list; T5f the book
+  lands, cut in two by the user at its start (2026-12-14): T5d2b1 the landing (`hero_relocate`'s drawing read, built, recorded onto another town), **done** 2026-12-14 (`cast-portal-lands` exact; MCL-Q219 found and confirmed: the traveller learns nothing at the landing; design §6.25), T5d2b2 a caster's own town and the landing's learning (MCL-Q218 (a), MCL-Q219 (a), `cross-lane`), **done** 2026-12-15 (the engine's fixes; `cast-portal-in-town` exact; `cast-portal-guild` not kept, the book's Escape close to T5f; design §6.26); T5e the casts with a target and Town Portal's town list; T5f the book
   and the casts in play); T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
   [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).
@@ -402,8 +402,11 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   **done** 2026-12-14: the log's "M7 T6d2", design §7.51, four sequences; T6d3 drawn, offered cut
   and taken whole by the user, **done** 2026-12-15: the log's "M7 T6d3", design §7.52 (the hero
   screen and the right presses), §7.53 (the Upgrade, the level-ups), the four sequences and
-  `castle-morale` (MCL-Q312 settled by recording) exact; T6d4 next); T7 a
-  whole game;
+  `castle-morale` (MCL-Q312 settled by recording) exact; T6d4 in play, cut by the session in
+  two parts and taken whole by the user, **done** 2026-12-15: the log's "M7 T6d4", design §7.54
+  (the bars' dialogs: the portrait's hero screen, the right presses, the Upgrade, `MCL-STUB-202`
+  lifted), §7.55 (the visit's level-ups from the engine's decisions, `MCL-STUB-201` lifted, a
+  build's visit `MCL-STUB-205`): T6d done, **T6 done**); T7 a whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
 - **Exit:** the town screen and each window as recorded; a hot-seat game that builds, recruits
@@ -508,7 +511,10 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   check; `cross-lane`: the session tells no clock before a seat's snapshot; design §8.31; the log's
   "M8 T5c1"); **T5c2 done** 2026-12-15 (kept whole by the user; a drop and re-join in the window,
   the seat's own drop, the view living on, `MCL-STUB-38`; two older defects of the window's check
-  found; design §8.32; the log's "M8 T5c2"); next T5c3.
+  found; design §8.32; the log's "M8 T5c2"); the agent's addition **T5c's check done**
+  2026-12-15 (taken before T5c3 by the user: the replay's grafts kept in the window's start for
+  its headless check; a quiet seat's keep-alive against the server's idle timeout; design §8.33;
+  the log's "M8 T5c's check"); next T5c3.
 
 ### The parallel plan (the user, 2026-12-04)
 
@@ -708,6 +714,15 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   (`town::thieves`); in play the Den's window asked at its box's close and hosted over the map
   (`thieves_play`) with no fade and no button sample, a fact the view lacks closing it (told in the
   report); the Tavern's way left to M6's tavern dialog (`Hosted::open` takes the session's guild).
+- M6's dialogs over the town screen (M7 T6d3 and T6d4, *provisional*; design §7.52 to §7.55): the
+  replay's engine game begun with the kept facts (the bars' armies, the hero screens' experience,
+  the level-ups' offers: the replay host alone); a held window's close keeping the selection; the
+  town's luck under the Hourglass; the Upgrade's offer settled in the client over the view's
+  ever-built set (no engine query); a disabled Upgrade's remnant to the next frame step, and in
+  play a disabled Dismiss's on another player's turn alike (not recorded there); a hero's next
+  level after an answer shown in the same window, a level given at once laid out from the view
+  after the command; `close_levels`' default kept for what nothing hosts (a build's visit,
+  `MCL-STUB-205`; a screen that did not open).
 
 **M8's** (queued for its closure, T9):
 

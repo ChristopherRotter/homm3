@@ -99,10 +99,11 @@ impl CanonicalHash for WeekKind {
 }
 
 /// The creatures a creature's week may name (TWN-GRO-002; E09 design §42, survey `E09-growth.md`
-/// §2 point 2): every record's levels' creatures in `part`'s order, each level's base then its
-/// upgrade; on a Restoration of Erathia map (`roe`) only the records with [`TownRecord::roe`] (the
-/// original's creatures below 118 but the elementals: Conflux's left out). A creature without a
-/// record (a neutral) never comes; upgrades do. Derived when the part is built.
+/// §2 point 2): every record's lines' creatures in `part`'s order, each line's base then its
+/// higher steps; on a Restoration of Erathia map (`roe`) only the records with
+/// [`TownRecord::roe`] (the original's creatures below 118 but the elementals: Conflux's left
+/// out). A creature without a record (a neutral) never comes; upgrades do. Derived when the part
+/// is built.
 // rule: TWN-GRO-002
 pub fn week_creatures(part: &TownRuleset, roe: bool) -> &[CreatureTypeId] {
     &part.week_draw().creatures[usize::from(roe)]
@@ -117,7 +118,7 @@ pub fn week_creatures(part: &TownRuleset, roe: bool) -> &[CreatureTypeId] {
 pub fn building_week(town: &Town, part: &TownRuleset, core: &Ruleset) -> Option<WeekKind> {
     let faction = town.faction();
     let record = part.town(faction)?;
-    let &(_, building, level) = part
+    let &(_, building, line) = part
         .week_draw()
         .buildings
         .iter()
@@ -126,7 +127,7 @@ pub fn building_week(town: &Town, part: &TownRuleset, core: &Ruleset) -> Option<
         return None;
     }
     // The compile's check: a `week_of` line is one of the record's.
-    usize::from(level)
+    usize::from(line)
         .checked_sub(1)
         .and_then(|index| record.creatures.get(index))
         .map(|line| {

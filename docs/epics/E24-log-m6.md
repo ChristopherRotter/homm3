@@ -1277,3 +1277,34 @@ setup (nothing lost).
   again; CI ran the full verify on the pull request.
 - **Left:** T5d2b2 (MCL-Q218 (a) and MCL-Q219 (a), `cross-lane`; `cast-portal-in-town` and
   `cast-portal-guild` recorded and kept); the landing on the other level unrecorded.
+
+### M6 T5d2b2 — Town Portal in the caster's own town; no learning at the arrival (2026-12-15)
+
+On `map-client/e24-m6-t5d2b2`, `master` at dff60b7 (a069861 merged in by the worker, 1b4ca9e
+before the pull request). **Taken whole by the user** at its start (three offered: whole, cut by
+fix, engine first). One worker agent built it (48 minutes, then the session's server stopped
+overnight and restarted the VM: the engine's commits were pushed, the recordings' files kept;
+resumed from its transcript the next morning, about 2.6 h more, 100 tool uses). `cross-lane`
+(adventure, town; the ai lane's stub): the user's consent with MCL-Q218 (a) and MCL-Q219 (a).
+
+- **Engine** (design §6.26): the caster is no obstacle to its own town (`portal.rs`
+  `heroed(pos, caster)`; below Advanced it lands on the same tile, from Advanced its own town is
+  listed); Town Portal's arrival teaches the garrison hero alone (`guild::learn_garrison`), the
+  traveller at its next trigger. TWN-TPT-002, -003, TWN-GLD-005 amended, the travel survey
+  corrected; AI-STUB-43 amended (the ai lane's Town Portal walk, merged meanwhile). Tests in
+  `h3-adventure` (`the_caster_is_no_obstacle_to_its_own_town`, the refusal by another hero),
+  `h3-game` `travel.rs` (no learning at the arrival, `Open` and `Revisit` teach), `h3-map`'s
+  travel map and the plans' oracle. No replay or bot report moved (180 adventure replays, the
+  battle replays, both bot reports identical). Bench `legal-travel-36`: 51.0 M Ir on `master`,
+  49.9 M on the branch (−2.2 %, −1.43 % on the stored baseline): inside the gate, no re-baseline.
+- **Recorded:** `cast-portal-in-town` (28 lines, 7 screens, exact twice; no timeline change).
+  **Not kept:** `cast-portal-guild` (design §6.26: the book's close with no cast unbuilt, no
+  screen kept while the book shows); dropped, the agent's choice; the Escape close to T5f.
+- **Inboxes:** adventure, town and ai (`QUEUE.md`), for review.
+- **Checks:** clippy `-D warnings` and the tests of `h3-adventure` (793), `h3-game` (1027),
+  `h3-map`, `h3-sim` (164), `h3-map-view` (898), `h3-map-client` (146), the harness's Python
+  tests (85); `h3map.py drawn` in full (every other situation and sequence the same);
+  `verify-once.sh clients --base origin/master` verified (code 6f62b2a1 on ff0d280);
+  `check-lane --cross-lane`; `cargo check --workspace --all-targets`; the scoped verify with
+  original data, every step passing but `check-lane` (by design on a `cross-lane` branch).
+- **Left:** T5e, T5f (with the book's Escape close); the landing on the other level unrecorded.

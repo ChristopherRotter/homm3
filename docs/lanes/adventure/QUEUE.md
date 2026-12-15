@@ -4,14 +4,17 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests) closed by T20 (`E12-archive.md`; decisions 45 to 58). **Increment 3** (the information objects and the four spells) refined by T21 (ADV-Q75, decisions 59 to 66; `E12-design.md` §36 to §53): T22 to T25 done (2026-12-14; T24 cut in two, decision 67), T26 and T27a done (2026-12-15; T27 cut in two, decision 68), T27b below, T28 to T35 in the epic's list. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
+**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests) closed by T20 (`E12-archive.md`; decisions 45 to 58). **Increment 3** (the information objects and the four spells) refined by T21 (ADV-Q75, decisions 59 to 66; `E12-design.md` §36 to §53): T22 to T25 done (2026-12-14; T24 cut in two, decision 67), T26, T27a and T27b done (2026-12-15; T27 cut in two, decision 68), T28 below, T29 to T35 in the epic's list. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
-**E12 T27b — the map `e12-magi-36` and its goldens** (`adventure/e12-t27b`, decision 68; design
-note §49). **Scope:** the writer's map `e12-magi-36` (Eyes on both levels, a Hut, a Cover, three
-teams; the writer writes the three since T27a) and its goldens: an Eye visited, a Hut's reveal, a
-Cover's hide with an enemy's lost hero; the server lane's golden counts (`h3-protocol`'s
-`game_fold.rs`, `game_session.rs`; `h3-server`'s `record.rs`: `cross-lane`, the user's consent;
-their inbox told). T34 casts the four spells on it later. **Depends on:** T27a (done).
+**E12 T28 — the day levels and the four bindings** (`adventure/e12-t28`; design note §42, §43's
+data, §51's row 3). **Scope:** `DaySpells` (adventure state hash v36); the four spells bound (part
+v35: codes 6 to 9), `visions_min_radius`, `[adventure_visions]`, `VisionsUnbound`; Visions' and
+Disguise's casts; `ADV-STUB-19` narrowed to View Earth and View Air; the own view's two levels
+(`h3-protocol`, `cross-lane` server); `CAST_SPELLS` 6 → 10, action encoding v31 (decision 63,
+`cross-lane` ai: `h3-sim`'s `adventure/action.rs` and its tests); every golden re-hashed
+(`homm3-rerecord-replays`); ADV-INF-004, ADV-SPL-001 amended. Big, with two `cross-lane` lanes and
+the bench (the cast listing is hot): look for a seam (e.g. the state and part first, the env's
+encoding and the protocol second) and confirm it with the user. **Depends on:** T27b (done).
 **Status:** ready.
 
 ## Inbox
@@ -34,6 +37,14 @@ their inbox told). T34 casts the four spells on it later. **Depends on:** T27a (
   hidden field of `MapObject`, `Holds` or `Resolved`, or a change of what `observe`, `known_of` or
   the quest log shows of an object, changes `world/contents.rs` in the same change
   (`state/tests/world_contents.rs` catches what it does not replace).
+
+- 2026-12-15 (the town lane, E09 T91d2b, `town/e09-t91d2b`, `cross-lane` with the user's
+  consent; **in your tests; for your review, nothing to do**): `TownEventSetup::creatures` is a
+  `Vec<u16>` by line (the import's seven slots; `TownEvent::creatures` the part's `lines()` of
+  them): the setup literals in `h3-map`'s `src/tests/builds_map.rs` and `towns.rs` follow. No
+  version moved (map import v40 stays; the import's setup values and every hash unchanged).
+  `benches/adventure/legal-travel-36.toml` re-baselined at 49 579 620 (CI's gate on a −2.07 %
+  drop; −0.44 % against `master` 60c9b42, the same shape: `h3_towns::build::buildable`'s codegen).
 
 - 2026-12-15 (the ai lane, E31 T6e1, `ai/e31-t6e1`, `cross-lane` under AI-Q82 (1); **built in
   your crate; the part is yours from now on, one trap to add**): `AdventureState::world` in
@@ -222,3 +233,15 @@ their inbox told). T34 casts the four spells on it later. **Depends on:** T27a (
   kinds hold none of T27a's classes and it fails identically on `master` 65b99d5: `cc
   e8535873c13ae1167605ad441863faea7aeb81ff354457090f8a6707327e78d7` (0.4 s at `--profile
   fast-test` once built). Not committed (no fix).
+
+- 2026-12-14 (`map-client-sub1`, E24 M6 T5d2b2, `map-client/e24-m6-t5d2b2`, `cross-lane`, MCL-Q218
+  (a) answered by the user; **changed in your crate, for your review; nothing to build**): Town
+  Portal's caster is no obstacle to its own town, as the original (`adventure_cast_open` lifts it,
+  `hero_hide` clears its town's visitor at 0x4D77A5 before the visitor test 0x41D7A1).
+  `state/portal.rs`: `heroed` skips the caster, so `portal_destination` refuses `Occupied` only for
+  another hero on the entrance and `portal_targets` lists the caster's own town; below Advanced a
+  hero in a town of its team lands on that same entrance (`arrival` with from = to, the points and
+  the mana spent). TWN-TPT-002 amended; tests `the_caster_is_no_obstacle_to_its_own_town` and
+  `below_advanced_another_hero_on_the_nearest_town_refuses_the_cast`; the plans' oracle
+  `check_portal` (`h3-map` `play/travel.rs`) lets the caster stand on the entrance and checks its
+  spells unchanged at the arrival (MCL-Q219). No replay or bot report moved.

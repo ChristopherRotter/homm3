@@ -475,11 +475,20 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   in by `Replay::hear` (every kept loop told, run again from it), never into one loop alone.
 - **A host's fact given to the loop is kept in `start` too, and told once** (E24 M8 T5c1,
   design-m8 §8.31): the window's `--check` replays its own run headless from `start`, so each fact
-  the window gives the replay (`expire`, `keep`, `hear`, `timer_left`) is pushed into `start`'s
-  lists as well (`TurnClock::expiries`, `lefts`, `ChatStart::heard`, `host.kept`), or the check
-  fails at it. And what the replay reports as far as it ran moves back when it runs again from an
+  the window gives the replay (`expire`, `keep`, `hear`, `timer_left`, since T5c's check
+  `grow_turns`' grafts) is pushed into `start`'s lists as well (`TurnClock::expiries`, `lefts`,
+  `ChatStart::heard`, `host.kept`, `host.grafts`), or the check fails at it. And what the replay
+  reports as far as it ran moves back when it runs again from an
   earlier change (`timer_at` gave the first turn's start again after a later fact): a fact told
   per start is told only for a start later than the last told (`placed`).
+- **A window's error drops its report** (E24 M8 T5c's check, design-m8 §8.33): `connect --window`
+  that fails mid-run prints only the error (`goodbye: IdleTimeout`), never the view's lines, so
+  when it failed is not in its output: the server's journal (`data/whole/<game>.journal`,
+  `Absent` lines between the 15 s `Elapsed` ones) or a timestamp at the process's exit tells it.
+  A seat that sends nothing for the server's idle timeout (300 s) is closed whatever pongs its I/O
+  thread answers: the seat's keep-alive (`Remote::keep_alive`) runs at each drain only, so new
+  code that holds the window on the viewer's own turn without draining (a dialog) for minutes
+  needs one.
 - **A hot seat's record start holds only the heroes in sight** (M5 T6c): play counts a hot seat's
   humans from the situation's hero owners too, and the record player takes a hot seat's start,
   turns and computer walks from the recording when its live part hands the seat over
@@ -638,6 +647,23 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   frames, `TradeSel.pcx`, first come at a select's `Answer::Changed`). And while a window over it
   (a portrait's hero screen) takes the inputs, the host must still follow the pointer, or its
   move at that window's close is at a stale point (the meeting's status line).
+- **A unit test of play's town screen needs the game's templates and a kept message due first**
+  (E24 M7 T6d4, design-m7 §7.54): `play::tests::MapFile::new` writes a situation with the
+  writer's own templates, which hold no town ("town at [20, 20]: no template of faction 0"):
+  write a town's map with `situation::map_bytes` and `files::templates` of the installation's
+  archives (the test then installation-gated, as the spell book's). And `town_play::Hosted` holds
+  the session for its life, so a test cannot move the hot seat while it shows: make the kept
+  message due before it opens (`viewed.waits`, the other's End Turn) and open the window by
+  `input` alone (it reads no session), then `tick` (the pass that asks `Session::kept`).
+- **An open level-up refuses every town command after it** (E24 M7 T6d4 part b, design-m7
+  §7.55): a town command the engine takes with heroes in the town can give them a level with two
+  offers (the Academy's experience: an `Open`, a build's visit, `MCL-STUB-205`), and the engine
+  refuses each later `GameCommand::Town` (`check_ready`) and the bars' moves (`check_managing`:
+  a level-up is no decision that manages) with `DecisionOpen` until it is answered. A town screen
+  that sends such a command must answer its level-ups before the screen's next command (the
+  visit's: `town_play::levels`), or they wait for `close_levels` at the close. And a hero's entry's level-ups ride on the walk's
+  find (`Found::levels`) but never come due on the map (a town's notice gains no experience):
+  only the town screen's host answers them.
 - **A combination's question after a drop comes before the original's redraw** (M6 T3c2b1,
   design-m6 §6.13): `combination_prompt_after_equip` runs after the equip and before the
   screen's redraws (the hero screen's and the meeting's, T4), so the box shows over the screen

@@ -36,8 +36,8 @@ use crate::reach::{
 };
 use crate::sound::Cue;
 use crate::timeline::{
-    Action, Answer, Cursor, Draw, Found, Grown, Hero, LevelBox, Loop, Move, NextTurn, Rules, Start,
-    Typed, Unplayable,
+    Action, Answer, Cursor, Draw, Found, Grafts, Grown, Hero, LevelBox, Loop, Move, NextTurn,
+    Rules, Start, Typed, Unplayable,
 };
 
 /// What the screen shows from a millisecond on.
@@ -304,6 +304,13 @@ impl Replay {
     #[must_use]
     pub fn turns_asked(&self) -> Option<u32> {
         self.l.turns_asked()
+    }
+
+    /// What a server's host grafted onto the turns so far (E24 M8 T5b1, [`Loop::grafts`]): the
+    /// same in every kept loop ([`Replay::grow_turns`] tells each).
+    #[must_use]
+    pub fn grafts(&self) -> &Grafts {
+        self.l.grafts()
     }
 
     /// The turns' starts the host gives after the known ones (E24 M5 T3b: the hot seat's session

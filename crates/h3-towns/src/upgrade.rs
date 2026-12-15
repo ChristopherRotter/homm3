@@ -12,12 +12,14 @@ use h3_content::{CreatureTypeId, ResourceId, Ruleset};
 
 use crate::building::BuildingSet;
 use crate::record::Town;
-use crate::ruleset::{MAX_STEPS, TownRecord, TownRuleset, UpgradeRoles};
+use crate::ruleset::{MAX_LINES, MAX_STEPS, TownRecord, TownRuleset, UpgradeRoles};
 
 /// The bits of a line in [`TownUpgrades`]' steps (E09 T91d2): one a step, [`MAX_STEPS`].
 pub(crate) const LINE_BITS: u32 = 4;
 
 const _: () = assert!(MAX_STEPS as u32 <= LINE_BITS);
+// Every line of a record within the `u64` (E09 T91d2b: `MAX_LINES`).
+const _: () = assert!(MAX_LINES as u32 * LINE_BITS <= u64::BITS);
 
 /// The bits of a line's steps in a line's [`LINE_BITS`].
 const LINE_MASK: u64 = (1 << LINE_BITS) - 1;

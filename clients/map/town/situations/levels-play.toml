@@ -1,0 +1,23 @@
+# E24 M7 T6d4 part b (design-m7 §7.55): play's map for the visit's level-ups over the town screen
+# (`map/games/town-levels.window.txt`): Red's Dungeon Fenhollow with every building (its Mana
+# Vortex and Academy of Battle Scholars) and a hero of Red's at level 1 (50 points) on its
+# entrance from the map's start (a visitor that has not visited it), Red's Dungeon Deepmere with
+# every building and a hero of Red's at level 1 (50 points) below its entrance; a hero of Blue's.
+# Each visit's Academy gives 1 000 points: a level with two offers, the engine's decision.
+size = 36
+terrain = "grass"
+patches = [{ terrain = "water", from = [12, 22], to = [26, 28] }]
+explored = "start"
+view = [8, 12, 0]
+heroes = [{ at = [18, 20], experience = 50 }, { at = [18, 11], experience = 50 }, { at = [33, 5], owner = 1 }]
+towns = [
+    { at = [20, 20], faction = 5, owner = 0, buildings = "capitol", name = "Fenhollow", bits = [
+        6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+        29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40] },
+    { at = [20, 10], faction = 5, owner = 0, buildings = "capitol", name = "Deepmere", bits = [
+        6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+        29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40] },
+]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [18, 11] }

@@ -11,9 +11,9 @@ use std::vec::Vec;
 
 use super::*;
 use crate::fixture::{
-    DWELLING_1, DWELLING_2, HORDE_1, MARSH, SHRINE, TAVERN, UPG_DWELLING_1, UPG_HORDE_1,
-    UPG2_DWELLING_1, WILD, creature, empty_part, index, part, part_three_steps, part_with_keep,
-    town, town_of,
+    DWELLING_1, DWELLING_2, DWELLING_3, DWELLING_8, HORDE_1, MARSH, SHRINE, TAVERN, UPG_DWELLING_1,
+    UPG_DWELLING_3, UPG_DWELLING_8, UPG_HORDE_1, UPG2_DWELLING_1, WILD, creature, empty_part,
+    index, part, part_eight_lines, part_three_steps, part_two_lines, part_with_keep, town, town_of,
 };
 use crate::record::Summoned;
 
@@ -357,4 +357,54 @@ fn a_line_s_highest_built_step_sells_every_step_down_to_the_base_from_one_count(
     );
     assert!(recruiting(&keep, &part).contains(b(UPG2_DWELLING_1)));
     assert!(!recruiting(&keep, &part).contains(b(UPG_DWELLING_1)));
+}
+
+#[test]
+fn a_line_past_seven_and_a_level_s_second_line_sell_at_their_own_indexes() {
+    // covers: TWN-REC-001, TWN-REC-002
+    // E09 T91d2b: the eight-line Keep's line 8 (48, 49) at indexes 7 and 15.
+    let eight = part_eight_lines();
+    let base = town(&[DWELLING_8]).with_available(7, 5);
+    assert_eq!(
+        recruit_source(&base, &eight, b(DWELLING_8)),
+        Ok(RecruitSource::Index(7))
+    );
+    let stock = recruit_stock(&base, &eight, RecruitSource::Index(7));
+    assert_eq!(stock, vec![(creature(48), 5)]);
+    let upgraded = town(&[DWELLING_8, UPG_DWELLING_8]).with_available(15, 3);
+    let top = RecruitSource::Index(15);
+    assert_eq!(
+        recruit_source(&upgraded, &eight, b(UPG_DWELLING_8)),
+        Ok(top)
+    );
+    assert_eq!(
+        recruit_stock(&upgraded, &eight, top),
+        vec![(creature(49), 3), (creature(48), 3)]
+    );
+    assert_eq!(recruit(&upgraded, top, 2).available(15), 1);
+    // Two lines of level 2: line 3 (22, 23) at indexes 2 and 7, line 2 its own.
+    let two = part_two_lines();
+    let both = town(&[DWELLING_2, DWELLING_3, UPG_DWELLING_3])
+        .with_available(1, 4)
+        .with_available(7, 6);
+    assert_eq!(
+        recruit_source(&both, &two, b(DWELLING_2)),
+        Ok(RecruitSource::Index(1))
+    );
+    assert_eq!(
+        recruit_source(&both, &two, b(UPG_DWELLING_3)),
+        Ok(RecruitSource::Index(7))
+    );
+    assert_eq!(
+        recruit_source(&both, &two, b(DWELLING_3)),
+        Err(TownCommandError::NotStanding)
+    );
+    assert_eq!(
+        recruit_stock(&both, &two, RecruitSource::Index(7)),
+        vec![(creature(23), 6), (creature(22), 6)]
+    );
+    assert_eq!(
+        recruit_stock(&both, &two, RecruitSource::Index(1)),
+        vec![(creature(20), 4)]
+    );
 }

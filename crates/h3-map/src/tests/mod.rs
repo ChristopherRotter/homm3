@@ -30,6 +30,7 @@ mod gates_map;
 mod goals_map;
 mod guild_map;
 mod import;
+mod magi_map;
 mod pictures;
 mod play;
 mod prisons;

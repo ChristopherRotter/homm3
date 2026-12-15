@@ -1530,6 +1530,22 @@ pub fn leveled(
     Some(Leveled::of(up, None, (observation, rules, hero)))
 }
 
+/// The level-up `event` tells as [`played`] folds it alone (E24 M7 T6d4, design-m7 §7.55: a
+/// visit's level-ups over the town screen in play): a `LevelUpOpened`'s dialog with its two
+/// offers, none taken; a `LevelGained`'s with none or its one offer, taken, the skill at the level
+/// `observation`'s hero details hold (the view after the event); none for another event or a hero
+/// `observation` holds no details of.
+#[must_use]
+pub fn told_level(
+    observation: &GameObservation,
+    rules: &GameRuleset,
+    event: &GameEvent,
+) -> Option<Leveled> {
+    let mut levels = Vec::new();
+    level(&mut levels, &mut None, (observation, rules), event);
+    levels.pop()
+}
+
 /// The dialog's facts of hero `hero`'s level `level` (its type, the primary skill raised, each of
 /// `offers` with the level it reaches, the engine's: E24 M6 T3a, MCL-Q66, HER-LVL-005); none for
 /// a hero without details in `observation` or an offer past the skills' bytes.

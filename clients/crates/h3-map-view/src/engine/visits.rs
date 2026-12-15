@@ -1584,10 +1584,10 @@ fn laid_live(
         .iter()
         .find(|(walk, _)| *walk == visit.walk)
         .and_then(|(_, decision)| live(visit, decision, (class, word), hero));
-    // Since E24 M7 T3a2 a town's screen before its level-ups (the Academy of Battle Scholars'
-    // experience: they open after the screen, the find's `levels`; *provisional*, the original
-    // shows its dialog over the town screen after GENRLTXT 584).
-    // stub: MCL-STUB-201 (level-ups not over the town screen)
+    // Since E24 M7 T3a2 a town's screen (its notice); since E24 M7 T6d4 part b (design-m7 §7.55)
+    // its visit's level-ups (the Academy of Battle Scholars' experience) shown over the town
+    // screen by its host, after GENRLTXT 584, as the original's: the find's `levels` are laid out
+    // but never due on the map (the notice's gain holds no experience).
     asked
         .or_else(|| fighting(visit, class))
         .or_else(|| told(visit, class, hero))

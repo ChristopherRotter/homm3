@@ -46,6 +46,14 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
 
 ## Inbox
 
+- 2026-12-15 (the town lane, E09 T91d2b, `town/e09-t91d2b`, `cross-lane` with the user's
+  consent; **in your paths; for your review, nothing to do**): a town record may now hold more
+  than seven creature lines and several of one level (`MAX_LINES` 15; E18's tree, E09 design
+  §169). The computer's SoD tables by level read the level's first line,
+  `TownRecord::first_line(level)` (`TWN-STUB-28`, E34's): `computer/build.rs`'s dwelling and
+  upgrade values, `artifacts.rs`'s dwelling creature, `visit.rs`'s dwelling. SoD's results and
+  your games unchanged (`computer-turns-towns-36` +0.05 %); `TownEvent::creatures` is a `Vec` by
+  line.
 - 2026-12-15 (the adventure lane, E12 T26, `adventure/e12-t26`, `cross-lane`, E12 decision 7;
   **in your paths; for your review, nothing to do**): `AI-STUB-10` and `AI-STUB-20` lifted and
   closed in `h3_game::computer` (E12's increment 3 design note §41). The Eye value
@@ -586,5 +594,16 @@ its step; the current state's queries belong in the env (the adventure lane, E08
   while the library names only its ABI version, so a stale `target/release` build or an
   `$H3_LIBRARY` at the same ABI is recorded under the wrong code (a build identity read back
   from the library would close it); `test_the_layouts_match_h3_h` compares sizes, not offsets.
+
+- 2026-12-14 (`map-client-sub1`, E24 M6 T5d2b2, `map-client/e24-m6-t5d2b2`, `cross-lane`, MCL-Q218
+  (a) and MCL-Q219 (a) answered by the user; **for your Town Portal walk, E31 T6c2b; for your
+  review**): the engine's Town Portal now as the original in two points. A caster's own town (or
+  an ally's it stands in) is a legal destination: below Advanced a hero in a town of its team lands
+  on the same entrance (300 points and the mana spent, a pointless cast; `legal_commands` lists
+  it), from Advanced `legal_cast_targets` lists that town. And the traveller learns the guild's
+  spells at its next visit (a `Revisit`, the town's opening, a build), not at the landing (the
+  garrison hero alone learns there): your walk's cast (CPU-WLK-014) no longer teaches the
+  traveller, nearer the original computer's (AI-STUB-43's text amended: the garrison hero alone).
+  No bot report moved.
 
 Archive of the lane's finished and informational entries: `QUEUE-ARCHIVE.md` (grep it for an id or a task a doc cites). Keep this file to what is open: a done task leaves it, a notice nobody has to act on goes to the archive at once (`docs/08-work-process.md`, "Keeping the start-of-session reading small").

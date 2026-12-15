@@ -2336,10 +2336,9 @@ pub struct Loop {
     /// The millisecond End Turn's change found no next turn while live (E24 M5 T3b): the host's
     /// session plays the End Turn and gives the turns after it ([`Loop::add_turns`]).
     turns_asked: Option<u32>,
-    /// What a server's host grafted onto the turns later (E24 M8 T5b1, [`Loop::grow_turns`]): by
-    /// the turn's place among [`Loop::turns`], each graft's millisecond and how far the turn's
-    /// known walks went before it.
-    grafts: Arc<BTreeMap<usize, Vec<(u32, Mark)>>>,
+    /// What a server's host grafted onto the turns later (E24 M8 T5b1, [`Loop::grow_turns`]); a
+    /// start's own since E24 M8 T5c's check ([`Hosted::grafts`]).
+    grafts: Grafts,
     /// The millisecond the System Options button's command asked the host for its dialog (E27 M5
     /// T1b, decision 79: [`Hosted::dialogs`]); none since [`Loop::close_dialog`].
     dialog_asked: Option<u32>,
@@ -2624,6 +2623,23 @@ impl AiTurn {
         }
         self.open = grown.open;
         self.grafts.push_back((g, Mark::of(known)));
+    }
+}
+
+/// What a server's host grafted onto a view's turns (E24 M8 T5b1, [`Loop::grow_turns`]): by the
+/// turn's place among the view's turns, each graft's millisecond and how far the turn's known walks
+/// went before it ([`Mark`]: nothing past that before the millisecond). A view's loops know them
+/// from 0 on (the replay runs again from before each graft); a start's ([`Hosted::grafts`], E24 M8
+/// T5c's check, design-m8 §8.33) give them to a loop started afresh, the window's headless check:
+/// the turns its start holds are the ones grown since, closed where they closed.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Grafts(Arc<BTreeMap<usize, Vec<(u32, Mark)>>>);
+
+impl Grafts {
+    /// Whether no turn was grafted on.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
     }
 }
 
@@ -3175,7 +3191,11 @@ impl Loop {
             turns: Arc::new(start.turns.clone()),
             next_turn: 0,
             turns_asked: None,
-            grafts: Arc::default(),
+            grafts: start
+                .host
+                .as_ref()
+                .map(|h| h.grafts.clone())
+                .unwrap_or_default(),
             dialog_asked: None,
             town_asked: None,
             hero_asked: None,
@@ -3381,6 +3401,14 @@ impl Loop {
         self.turns_asked
     }
 
+    /// What a server's host grafted onto the turns so far (E24 M8 T5b1, [`Loop::grow_turns`]; the
+    /// start's [`Hosted::grafts`] among them): a window keeps them in its start for its headless
+    /// check (E24 M8 T5c's check, design-m8 §8.33).
+    #[must_use]
+    pub fn grafts(&self) -> &Grafts {
+        &self.grafts
+    }
+
     /// The turns' starts after the known ones, given by the host (E24 M5 T3b: the hot seat's
     /// session played End Turn); the question cleared.
     pub fn add_turns(&mut self, turns: &[NextTurn]) {
@@ -3407,7 +3435,7 @@ impl Loop {
                     ai.grow(&known.walks, grown, g);
                 }
                 let mark = Mark::of(&known.walks);
-                Arc::make_mut(&mut self.grafts)
+                Arc::make_mut(&mut self.grafts.0)
                     .entry(i)
                     .or_default()
                     .push((g, mark));
@@ -5346,6 +5374,7 @@ impl Loop {
         // What a server's host grafted onto it later (E24 M8 T5b1).
         let grafts = self
             .grafts
+            .0
             .get(&self.next_turn)
             .cloned()
             .unwrap_or_default();

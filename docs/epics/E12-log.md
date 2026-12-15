@@ -1422,3 +1422,39 @@ unchanged), against §49's "the bots' reports move at T27". All 180 goldens veri
 take-over after the first check ran a check; fails identically on 65b99d5, the plans hold none
 of T27a's classes: the lane's inbox), its re-run with fresh seeds passed both crates;
 `bench-check` within its gate. `h3-cli`, `h3-files` and `h3-sim`'s tests pass.
+
+### T27b, the map `e12-magi-36` and its goldens (2026-12-15, `adventure/e12-t27b`, `cross-lane` server)
+
+The user took T27b whole with `cross-lane` server (the golden counts). Baseline: `master` 1b4ca9e
+(CI green on 0919a50, T27a's merge; 1b4ca9e only the map client's, its Clients green); the setup's
+full baseline stopped. No version moves.
+
+**The map** (`h3-map`'s `tests/magi_map.rs`, `fixtures/maps/e12-magi-36.h3m`, design note §49):
+SoD, 36 × 36 of grass over subterranean ground; three teams (Red and Blue, Tan, Green; all human,
+no towns); Red's Orrin (4, 4), Blue's Adela (14, 12), Tan's Rashka (18, 12, four tiles east of
+Adela: each team sees the other's hero at the start), Green's Alamar (30, 24); none of the four
+types has Scouting (radius 5). The Hut of the Magi on (8, 4) and the Cover of Darkness on (8, 2),
+each entered on its anchor's west neighbour (the mask blocks it; the hero stands on it, as the
+Seer's Hut's); Eyes on (4, 8) (inside Orrin's start disk) and (30, 30), and underground on
+(20, 8). The original's three templates from `Objects.txt` (`AVXeyem0`, `AVXhutm0`, `AVXcovr0`).
+An Eye is refused from above (`FromAbove`, the template's entry mask): the replay enters it from
+the west.
+
+**The goldens** (recorded with `h3 adventure run --map fixtures/maps/e12-magi-36.h3m --seed 1
+--script`; `magi_map.rs`' three play tests replay each command list with its events):
+`magi-eye-s1` (Orrin onto the Eye, `MessageRead` to Red alone, again at a revisit, the revisit
+changing nothing), `magi-hut-s1` (Orrin onto the Hut: Red's team, Blue's too, gains exactly the
+three disks of 10 beyond what the walk revealed, one `TilesRevealed` with that count to Red alone;
+Tan and Green unchanged; a revisit tells 0), `magi-cover-s1` (day 1 Rashka walks east to (27, 12)
+in two legs; day 2 Orrin onto the Cover: Tan's explored tiles lose the disk of 20 around (7, 2) but
+Rashka's own disk, one `TilesHidden` with that count to Tan alone; Red's team and Green lose
+nothing; `h3_game::reveal` names Adela in Tan's `lost.heroes`, nothing in Blue's). Each ends with
+Red's End Turn.
+
+**Counts** (`cross-lane` server, the user's consent; its inbox told): `h3-protocol`'s
+`tests/game_fold.rs` `golden` and `tests/game_session.rs` `restores`, `h3-server`'s
+`tests/record.rs`: 177 → 180.
+
+*For T34:* the spells' goldens need casters with the four spells (and targets: an enemy hero to
+glance at, a monster, piles and artifacts for the world views); T34 adds them by rewriting the
+map, which moves the map's hash: re-record these three goldens from their commands then.
