@@ -2322,6 +2322,34 @@ original = [{ at = "GENRLTXT:136" }]
 id = "map.cast.occupied"
 original = [{ at = "GENRLTXT:124" }]
 
+# The casts with a target (E24 M6 T5e, design-m6 §6.27; each an OK box with no picture): Dimension
+# Door cast today as often as the mastery allows, with the name (339), its target of the wrong kind
+# (71), Scuttle Boat's failed draw, with the name (338), and either's target dialog cancelled
+# (732). Dimension Door with no movement points left is Town Portal's `map.cast.tired` (126).
+[[key]]
+id = "map.cast.doors-used"
+args = { hero = "text" }
+original = [{ at = "GENRLTXT:339", printf = ["hero"] }]
+
+[[key]]
+id = "map.cast.door-failed"
+original = [{ at = "GENRLTXT:71" }]
+
+[[key]]
+id = "map.cast.scuttle-failed"
+args = { hero = "text" }
+original = [{ at = "GENRLTXT:338", printf = ["hero"] }]
+
+[[key]]
+id = "map.cast.cancelled"
+original = [{ at = "GENRLTXT:732" }]
+
+# Town Portal's town list from Advanced (E24 M6 T5e part B, design-m6 §6.28): the line under its
+# picture (`town_gate_dialog_create` 0x5C1B40, GENRLTXT 687); its title the spell's name.
+[[key]]
+id = "map.cast.portal-choose"
+original = [{ at = "GENRLTXT:687" }]
+
 [[key]]
 id = "map.turn.month"
 args = { name = "text" }

@@ -56,6 +56,7 @@ mod state;
 mod system;
 mod visitables;
 mod walks;
+pub(crate) mod world;
 
 extern crate std;
 

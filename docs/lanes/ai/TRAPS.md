@@ -307,22 +307,23 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   tile (`AI-STUB-42`): a field or value of its own tile reads what lies under it.
 - The fair variant's world (E31 T6d, `E31-design.md` §5, ADR-0030 point 14): the port runs on a
   copy in which the objects are numbered anew and the towns stop at the highest `TownId` its
-  player sees. A command or a memory field never holds an object, boat or monster index (name an
-  object by its tile, type and anchor), and no value may count on the map's last town (the world's
-  store ends at the highest seen id, placeholders below it); a hero the world keeps always has
-  details. A new read of something the player may not know
-  is a new row of the survey's §5.2 with its replacement in the world. The adventure map's part is
+  player sees, the heroes' store at the highest `HeroId` the world keeps. A command or a memory
+  field never holds an object, boat or monster index (name an object by its tile, type and
+  anchor), and no value may count on the map's last town or hero (placeholders below the highest
+  kept); a hero the world keeps always has details. A new read of something the player may not
+  know is a new row of the survey's §5.2 with its replacement in the world. The parts:
   `h3_adventure`'s `state/world.rs` and `world/contents.rs` (T6e1, T6e2, the adventure lane's
-  since), the town store's `h3_towns`' `world.rs` (T6e3, the town lane's since): what they leave
-  to T6e4 is the game's own until then, so a pair of the property of one projection, one world
-  moves only what the parts built so far replace (a seen hero's army of another speed moves its
-  points, T6e4's row 31). What the game shows beside the map (a map garrison's or a town's level,
-  an open window) reaches the adventure part only through `WorldShown`, what it shows of each town
-  the town store's only through `TownShown`: `GameState::world` must pass the game's own views
-  (AI-Q84, AI-Q85), the towns' slots of both parts ending at the same town, and a level by object index given by
-  the indices of the state the world is built from (a world's renumbered for the world of a world). Property 1 has one
-  gap: another player's garrison hero is never in a world (no id the observation names), so the
-  popup's top-level mark of one (`TownOwnerView::garrison_hero`) reads false there (T6e3).
+  since), `h3_towns`' `world.rs` (T6e3, the town lane's), `h3_game`'s `state/world.rs` (T6e4a, the
+  adventure lane's; its `HeroPool::world` the town lane's): `GameState::world` builds what the
+  parts are given (`WorldShown`, `TownShown`) from the game's own observation, so a new thing the
+  game shows changes the world in the same change. What T6e4a leaves to T6e4b (the Grail, another
+  hero's points, a guarded visit's question) is the game's own until then: a pair of the property
+  of one projection, one world moves only what the world replaces (a seen hero's army of another
+  speed moves its points). Property 1 has three stated gaps (the tests' `comparable`): another
+  player's garrison hero is never in a world, so the popup's top-level mark of one reads false
+  (T6e3); an open garrison exchange's view names its garrison by object index (renumbered); a
+  guarded visit's question's guards until T6e4b. `h3-sim`'s `computer/tests.rs` checks properties 1
+  and 3 on five played fixture maps; `h3-game`'s coverage counts only its own tests.
 
 **Environment**
 - An agent sees the projected observation only (AI-Q1 decision 10); `fork` and `state_hash` read the full state, for tools and training (the C ABI is for trusted local consumers, ADR-0011; never forward the hash to a client).

@@ -347,6 +347,7 @@ fn a_team_s_garrison_opens_the_exchange_whose_commands_name_both_armies() {
             army: held,
         })
     );
+    world::holds(&state, &rules);
     // Its answer is `Close` (its default too); the turn cannot end meanwhile.
     assert_eq!(
         legal_commands(&state, &rules, Actor::Player(RED)),
@@ -666,6 +667,7 @@ fn every_viewer_sees_a_map_garrison_at_its_level_and_its_flag_by_its_team() {
             view(plain, neutral, None, unseen, None),
         ]
     );
+    world::holds(&state, &rules);
     // Each view's events go to its viewer alone.
     for event in garrison_telling(RED, &garrisons_seen(&state, &rules, RED)[0]) {
         assert_eq!(project(&event, Viewer::Player(RED)), Some(event));

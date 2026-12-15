@@ -1964,10 +1964,13 @@ class Mem:
         text, then the pictures' captions), its pictures (`dialog_pictures`: [def, frame,
         caption]) and its buttons' ids (0x7801 to 0x780A). Since E24 M4 T2c None under the
         level-up dialog too (`level_up_box`), since E24 M4 T2d3 under the spell book
-        (`spell_book`)."""
+        (`spell_book`), since E24 M6 T5e under a cast's target dialog (TARGET_VTABLES: an 800 x
+        600 dialog of one area, no box) and Town Portal's town list (TOWN_GATE_VTABLE: `town_gate`,
+        its rows' texts no box's)."""
         shown = self.dialog()
         if (shown is None or shown["at"] == self.manager_field(ADVENTURE_DIALOG)
-                or shown["vtable"] in (LEVEL_UP_VTABLE, SPELL_BOOK_VTABLE)):
+                or shown["vtable"] in (LEVEL_UP_VTABLE, SPELL_BOOK_VTABLE, TOWN_GATE_VTABLE,
+                                       *TARGET_VTABLES)):
             return None
         items = self.dialog_items()
         return {"box": shown["box"],

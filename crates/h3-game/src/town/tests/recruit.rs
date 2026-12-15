@@ -207,6 +207,7 @@ fn a_recruitment_opens_the_towns_dialog_for_its_owner_alone() {
         })
     );
     assert_eq!(seen(&game, &rules, BLUE), None);
+    crate::tests::world::holds(&game, &rules);
     // Its answers: the most of the imps (the count, the treasury's 100 and the room's), then
     // `Close`; nothing else while it is open.
     assert_eq!(
@@ -378,6 +379,7 @@ fn the_portals_purchase_keeps_its_creature() {
         }]
     );
     let view = seen(&game, &rules, RED).unwrap();
+    crate::tests::world::holds(&game, &rules);
     assert_eq!(
         view.creatures,
         [HireCreature {

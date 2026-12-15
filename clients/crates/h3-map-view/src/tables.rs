@@ -172,6 +172,22 @@ pub struct CastArt {
     /// landing starts; none: none.
     #[serde(default)]
     pub town_portal: String,
+    /// Dimension Door's sound (the spell table's +0x4: `TELPTOUT` too; E24 M6 T5e, design-m6
+    /// §6.27), played as its landing starts; none: none.
+    #[serde(default)]
+    pub dimension_door: String,
+    /// Scuttle Boat's sound (`SCUTBOAT`; E24 M6 T5e), played as its boat's box starts to
+    /// dissolve; none: none.
+    #[serde(default)]
+    pub scuttle_boat: String,
+    /// The adventure cursor's frame over a tile Dimension Door's target dialog takes
+    /// (`door_target_proc` 0x491900: `mouse_set_cursor` with 0x29 and type 1; E24 M6 T5e).
+    #[serde(default)]
+    pub door_cursor: u32,
+    /// The adventure cursor's frame over an empty boat Scuttle Boat's target dialog takes
+    /// (`scuttle_target_proc` 0x491D00: 0x2A; E24 M6 T5e).
+    #[serde(default)]
+    pub scuttle_cursor: u32,
 }
 
 /// The hero's walk (E24 M2 T3a; design §3.5, `hero_walk_animation` 0x480380): the group a step
@@ -873,10 +889,17 @@ pub fn load(files: &[TableFile], top: &str) -> Result<Tables, TableError> {
         if !map.cast.summon_boat.is_empty() {
             rules.effects.push(map.cast.summon_boat.clone());
         }
-        // Fly's and Water Walk's (E24 M6 T5d1), since E24 M6 T5d2b1 Town Portal's, when the
-        // tables name them.
-        for sound in [&map.cast.fly, &map.cast.water_walk, &map.cast.town_portal] {
-            if !sound.is_empty() {
+        // Fly's and Water Walk's (E24 M6 T5d1), since E24 M6 T5d2b1 Town Portal's, since E24 M6
+        // T5e Dimension Door's and Scuttle Boat's, when the tables name them.
+        for sound in [
+            &map.cast.fly,
+            &map.cast.water_walk,
+            &map.cast.town_portal,
+            &map.cast.dimension_door,
+            &map.cast.scuttle_boat,
+        ] {
+            // Dimension Door's is Town Portal's (E24 M6 T5e): once.
+            if !sound.is_empty() && !rules.effects.contains(sound) {
                 rules.effects.push(sound.clone());
             }
         }

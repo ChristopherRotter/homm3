@@ -1184,8 +1184,8 @@ impl AdventureRuleset {
             hash: 0,
         };
         // E09 T78: Town Portal is in both, without a target below Advanced and with one from it.
-        // E12 T28a: the four information spells in neither while their casts are refused
-        // (`AdventureSpell::cast_on_map`, ADV-STUB-19).
+        // E12 T28a: the information spells in neither while their casts are refused (since E12
+        // T28b View Earth and View Air alone: `AdventureSpell::cast_on_map`, ADV-STUB-19).
         let bound = |of: fn(AdventureSpell) -> bool| -> Vec<SpellId> {
             part.spells
                 .iter()

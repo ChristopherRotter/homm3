@@ -21,7 +21,8 @@
 //!   place; an unseen one below it is a placeholder with no place on the map (the part's first
 //!   town type, no tile, no owner, no garrison, no hero); none past it.
 //! - **The heroes:** the viewer's own whole, every other it sees (ADV-FOG-006) with its tile,
-//!   owner, identity and boat, its army guessed from its type ([`guessed_army`]), its formation
+//!   owner, identity and boat, its army guessed from its type ([`guessed_army`]) unless the game
+//!   shows it (an ally's, its meeting's: [`WorldShown::army`], E31 T6e4a), its formation
 //!   loose, no tactics, no marks, no day spells; an unseen one is absent. Their boats and the
 //!   empty boats the viewer sees (ADV-FOG-008), numbered anew, an empty boat with no owner or
 //!   captain but the viewer's own.
@@ -78,6 +79,10 @@ pub struct WorldShown<'a> {
     /// A hero's type (public: its looks), whose starting troops make another player's hero's army
     /// in the world ([`guessed_army`]; none for a hero without a type).
     pub hero_type: &'a dyn Fn(HeroId) -> Option<HeroTypeId>,
+    /// Whether the game shows the viewer another player's hero's army, which the world then keeps
+    /// as it stands (E31 T6e4a: an ally's, GAM-TEM-004; its open meeting's other hero's,
+    /// GAM-TEM-003); every other's is guessed.
+    pub army: &'a dyn Fn(HeroId) -> bool,
     /// The level at which the viewer sees the army of the map garrison or the town at an object
     /// index (`h3_game::MapGarrisonView`'s and `TownView`'s, TWN-VEW-002, -003, ADV-GAR-006: 3 to
     /// its owner's team or by Visions, else by its Taverns up to 2), 0 where the game shows it
@@ -128,7 +133,7 @@ impl AdventureState {
             shown,
         };
         let (map, old_of, army_left) = self.world_map(&seer, &sight);
-        let (heroes, boats) = self.world_heroes(core, part, (viewer, &sight), shown.hero_type);
+        let (heroes, boats) = self.world_heroes(core, part, (viewer, &sight), shown);
         let explored = (0..self.explored.len())
             .map(|layer| {
                 if layer == self.map.layer(viewer) {
@@ -306,14 +311,14 @@ impl AdventureState {
     }
 
     /// The world's heroes and boats (the module's documentation): the viewer's heroes and those
-    /// it sees, another player's with its guessed army, loose, without tactics and listed in id
+    /// it sees, another player's with its guessed army (the one the game shows it kept), loose, without tactics and listed in id
     /// order among its owner's; the boats they are in and the empty ones it sees.
     fn world_heroes(
         &self,
         core: &Ruleset,
         part: &AdventureRuleset,
         (viewer, sight): (PlayerId, &Sight<'_>),
-        hero_type: &dyn Fn(HeroId) -> Option<HeroTypeId>,
+        shown: &WorldShown<'_>,
     ) -> (Vec<HeroOnMap>, Option<Boats>) {
         let mut heroes: Vec<HeroOnMap> = (self.heroes.iter())
             .filter(|hero| hero.owner == viewer || sight.shows(hero.pos))
@@ -332,11 +337,12 @@ impl AdventureState {
                     .iter()
                     .filter(|h| h.owner == hero.owner)
                     .count();
-                let army = hero_type(hero.id)
-                    .and_then(|ty| core.hero_type(ty))
-                    .map_or_else(Vec::new, |ty| guessed_army(ty, slots));
                 let hero = &mut heroes[at];
-                hero.army = army;
+                if !(shown.army)(hero.id) {
+                    hero.army = (shown.hero_type)(hero.id)
+                        .and_then(|ty| core.hero_type(ty))
+                        .map_or_else(Vec::new, |ty| guessed_army(ty, slots));
+                }
                 hero.formation = Formation::Loose;
                 hero.tactics = false;
                 hero.listed = u32::try_from(listed).unwrap_or(u32::MAX);

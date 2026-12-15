@@ -169,6 +169,32 @@ the caller's, as `WorldShown`: `GameState::world` passes its town views' levels 
 hero (TWN-VEW-001, `TownOwnerView::garrison_hero`) of another player's town is not kept (no hero
 id to keep it with); T6e4's property states it.
 
+**Built at T6e4a** (AI-Q86: T6e4 cut in two; `h3_game`'s `state/world.rs`, its module
+documentation the record): `GameState::world(rules, viewer, seed)` assembled from the three
+parts, each given what the game's own observation of the viewer shows: the heroes' types and the
+armies the game shows (an ally's, a meeting's: `WorldShown::army`, new), each map garrison's and
+town's level by its object index, the open window (a hire window or a market on the map), the
+Artifact Merchants' window (a town's market with its Buy screen), each town's level of its view
+(`TownShown`). The game's own: every stream and the master seed from `seed`; another player's
+treasury empty (row 25) and its turns without a town none; another player's decisions and every
+rest none, the viewer's with the objects they name by index renumbered by type and anchor and its
+battle as its side knows it (`BattleState::determinized`, E26's world); the hero store up to the
+highest id the world keeps (the heroes on its map and in garrisons, the viewer's tavern heroes,
+the heroes the conditions and the quest log name), each the viewer is shown the details of as it
+is, every other its type's starting record (rows 11's and 28's details: GAM-HER-001's defaults
+without a draw, which give the spell book its type starts with and the Catapult every record
+wears, where the table below said no artifacts), an id below the highest kept and not kept the
+first type's (the store is read densely), the level seeds drawn anew; each tavern hero of the
+viewer's as its view shows it (row 39: the view's spell points, not the maximum; its backpack's
+hidden places, which the view counts, the last shown again, not none, so that property 1 holds);
+the pool (`HeroPool::world`, the town lane's file): the types out of the map's game out, the
+world's heroes' types taken by their owners and recorded, the viewer's tavern as it is with its
+heroes' away records at their day's maximum, every other type free with every colour's bit; the
+calendar's conditions, the timed events that fire for the viewer today and its own build's town
+events. **Property 1's gaps** now three: T6e3's garrison-hero mark; an open garrison exchange's
+view, which names its garrison by object index (a leak of an index, the adventure lane's inbox);
+until T6e4b row 27's guards. Rows 11's and 28's details, 25 and 39 are built.
+
 **The streams.** The world's master seed and its streams (the game's, the towns', the taverns')
 come from `seed`. The port reads none of them (its draws are the caller's, ADR-0030 point 8:
 checked at T6d): they matter for the hygiene (no server-only stream in a world) and for guesses
@@ -180,13 +206,12 @@ measured, better ones later):
 
 | Rows | What | Replacement | Part |
 |---|---|---|---|
-| 11, 28, 31 | A seen enemy hero's details, army and day of points | G: its type's starting record (class primaries, starting skills and spells, no artifacts, mana its maximum), its type's starting troops at each range's low end, no week marks, no sea points; the attack and defence factor from them. A world keeps details for every hero it keeps (`fighter`, `reaches` and the danger map skip a hero without). F once E12's quick view (ADV-Q75) lands: its creatures and count words | game (details; the army built at T6e1, the points with its army's speed the game's) |
+| 31 | A seen enemy hero's day of points (its details and army built at T6e4a and T6e1) | G: the points of its world's details and army (no week marks, no sea points) | game |
 | 30 | Town Portal's narrowed destination | F: every town of the team is seen (the team's explored layer) | none needed |
 | 6, 7, 23 | The candidates, the fog test, the prospects' search | the fog (built at T6e1), with the fair switch (`SearchFog::Human`) | ai (T6f) |
 | 27 | A guarded visit's question | the world of rows 9, 12, 13 and 16 (T6e2), with the open question's facts: its named stack at its word's lower bound, a join's count from its price (T6e4, AI-Q84) | game |
 | 4, 19 | The Grail | G: the world's Grail on the tile the viewer's puzzle places (the one placement whose uncovered terrain matches its explored tiles), else its target, else none; dug only on its team's `Dug { found }` | towns, game |
-| 25, 26 | The allies' treasuries and plans | G: an ally's treasury 0; its plans recomputed on the world's ally (its towns and heroes as above) | game |
-| 39 | The tavern offers | F: the tavern's view (army, formation, tactics, the backpack's first five and its count). G: nothing more carried, points at the hero's maximum, no learned spells, spell points at its maximum | game |
+| 26 | A computer ally's plans | its plans recomputed on the world's ally (its towns, heroes and empty treasury built) | none needed |
 
 The difficulty and the players' `human` flags are public (setup facts; the difficulty has no field
 of the observation yet) and stay. **Guesses that change the play** (kept in the first version,
@@ -212,5 +237,6 @@ towns (rows 17, 18, 24, 29, 38; a town's garrison, formation and boat spot, the 
 points); T6e4 the game's part (rows 4, 11's details, 19, 25 to 28, 31, 39, the streams, the Grail's
 presence), `GameState::world` and the three properties, passing the adventure part's `WorldShown`
 (the heroes' types, the map garrisons' and towns' levels, the open window) and the town store's
-`TownShown` (each town's level of its view), the cost measured. Then T6f `choose_fair`
-with the fog switch and the hosts' choice, T6g the close.
+`TownShown` (each town's level of its view), the cost measured; cut in two at its start (AI-Q86):
+T6e4a the assembly and the game's own fields, T6e4b the Grail, row 31's points, row 27 and the
+cost. Then T6f `choose_fair` with the fog switch and the hosts' choice, T6g the close.
