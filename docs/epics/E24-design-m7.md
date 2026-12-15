@@ -2882,3 +2882,157 @@ screen's ids share the town dialog's DEF ids, whose reading took a text's pointe
 Ours draws none yet: T6d3 (the dialogs laid out over the town screen, the right presses in the
 model, the Upgrade's offer and question, the visit's level-ups between its boxes), then T6d4 in
 play.
+
+### 7.52 M6's dialogs over the town screen drawn: the hero screen and the right presses (M7 T6d3, part A, 2026-12-14)
+
+T6d3 cut at its start in two parts: part A the hero screen from a portrait and the bars' right
+presses (`hero-screen`, `hero-right`: both exact, 26 and 24 screens, `drawn = false` dropped,
+their digests in `timelines/drawn.txt`), part B the Upgrade and the visit's level-ups
+(`castle-upgrade`, `dungeon-levels`).
+
+- **The model** (`town::sequence`, `bars.rs`): the selected portrait clicked again (mode 4) asks
+  `Ask::Hero(bar)` and opens `Window::Hero` (`open_window`, the timeline's `top hero`): the town's
+  procedure held as under the other windows, but **no tick and the frames' deadline kept** (the
+  recorded `600 due 750` stays to the close; the hero screen moves no `frame_deadline`, unlike the
+  creature dialog's idle tick); its close (`window_closed`) the click's end, the facts after it
+  when a move was made in it (`took`), the hover at the click's point (the creature dialog's
+  case: the portrait's "Select %s (visiting)", the mouse moved in the screen or not) and the
+  steps due at once: two at `hero-screen`'s close (750 late by 460 ms, then the close's own: the
+  recorded counters +2 and `1210 due 1360`), as after a held box. A right press on the bars
+  (`bar_right`, `town_screen_bars_right` 0x5D4060) asks `Ask::Quick(bar)` on a portrait's frame
+  (123, 125) with its bar's hero (`Window::Quick`, `top other`) or `Ask::Held((bar, slot))` on a
+  slot holding a stack (`Window::Held`, `top creature`: the variant the Transformer's held type
+  dialog has, told apart at the close by the Transformer open); an empty slot, a portrait, a frame
+  without its hero and the crest nothing (the hover the press ran stays). At a held window's close
+  the town again, its steps due at once, **no click's end and no hover** (the press's ran; the
+  selection kept, *provisional*: no recording presses with a stack selected). The cursor is hidden
+  under both held windows (TRAPS: a held box hides the mouse; `town_screen::Kit::cursor`).
+- **The host** (`town_frames`, the new `town_frames/heroes.rs`): the hero screen M6's
+  (`crate::hero::Run` over the replay's engine game, Dismiss off: `hero_screen_no_dismiss`, at
+  (64, 7)), laid out at the ask and driven by the sequence's inputs (`crate::hero::step_town`: a
+  click its move, press and release, a press and a release apart, Enter's and Escape's down and up
+  apart: the recorded Exit drawn pressed at Escape's down, 1 200, the close at its release); its
+  commands the engine's (`Run::apply`), any one of them making its close take the facts after it
+  (without `--engine` the next kept live part, `hero-screen-live-2.toml`; with it play's from the
+  engine). The quick view M6's (`hero::quick`, the kingdom list's `quick_of` of a hero by id;
+  `hero::quick_view` in the layout's `hero_quick_view` moved to `town_play::QUICK_AT`, (320, 370);
+  `town_play::Over::Quick`, closed by the right button's release); the held creature dialog
+  `Bars::child`'s, not modal, at (119, 20) with no buttons (`army::Child::Held`), its creature at
+  frame 0 (no steps while held: the host gives it no tick). `town_play::Over` is an enum now
+  (`Child(Box<army::Child>)`, `Quick`).
+- **The creature dialog with the town** (`creature::Whose::InTown(hero, town)`): a hero's stack on
+  the bars, left click or right press, shows the hero's numbers with the town's morale and luck
+  (`creature_dialog` 0x4C6C50 with the hero and the town): the engine's `stack_morale` of the base
+  `hero_facts` sums (the army's `base_morale`, the Alliance's factions joined, the hero's own) with
+  the town's siege morale added (`town_bonus`, T3b's `town_morale` with the luck beside it), the
+  Spirit of Oppression's cap when worn, the luck `stack_luck` of the hero's own with the town's
+  (the Fountain of Fortune's). `hero-right`'s Pikemen +3 (the army's +1, Orrin's Leadership +1,
+  the Tavern +1) and Griffins +3, exact. The modal dialog of mode 1 takes it too (play's
+  `Bars::child` likewise: T3b showed a hero's stack without the town). *Provisional:* the town's
+  luck under the Hourglass of the Evil Hour (the cap zeroes the hero's own) not read.
+- **The engine's game of the kept facts** (`heroes::kept_setup`, the replay host only; with
+  `--engine` none): `castle-heroes`' engine game holds neither the harness's `army` (the engine
+  draws the type's starting army: Orrin's 17 Pikemen and 6 Archers where the recording's hero
+  screen shows 10 and 5), nor the walk (Orrin stays off the entrance), nor the garrison hero
+  (Edric on the map at (5, 5)), nor the original's drawn experience (70 and 81, `seed = 1`). The
+  replay's engine game, begun at the first window's ask (`crate::creature::begin_with`), now gets
+  the first kept live part's bars' armies for the heroes of their types and the experience the
+  kept timeline's hero screens show at their openings (their item 112, by the name's
+  `[HOTRAITS:<type + 2>]`: `kept_experience`), written into the map's setup before the game is
+  built (`GameHeroSetup::army`, `HeroDetailsSetup::experience`): the screens' facts and their
+  moves then the engine's own. The bars' heroes the asks name are the kept part's by type
+  (`heroes::bar_heroes`), not the engine's town's. The other 60 drawn town sequences stay exact and
+  the same. *Provisional* (the agent's): kept facts in the engine's setup, as the guild's spells
+  and the book's gold are taken from kept parts (§7.34); no new situation, no re-recording.
+- **Found against §7.50 and §7.51:** `castle-heroes`' Castle has no Brotherhood of the Sword
+  (`standing` 23 is the display piece, as `castle-bars`' town): the held Pikemen's +3 is the
+  army's +1, the Leadership's +1 and the Tavern's +1, not the Tavern's and the Brotherhood's; the
+  Tavern's and the Brotherhood's together (T6d1's reading: +1 and +2) against the engine's siege
+  (TWN-SIE-003: the Brotherhood supersedes the Tavern, +2) is MCL-Q312 (every recording so far
+  clamps to +3; settled by part B's `castle-morale`: the siege's, §7.53). The quick view's hero's own morale and luck as §7.51 says (`imrl22` 4, `ilck22`
+  3).
+- **Play** (T6d4's): play's host still answers `Ask::Hero` with its notice (the click not played)
+  and drops the right presses' asks (`Bars::command` none: the press not played); its creature
+  dialog of mode 1 shows the town's morale since (`Bars::viewed`).
+
+### 7.53 M6's dialogs over the town screen drawn: the Upgrade and the level-ups (M7 T6d3, part B, 2026-12-14)
+
+Part B of T6d3 (§7.52's cut): `castle-upgrade` (42 screens) and `dungeon-levels` (19) exact,
+`drawn = false` dropped, their digests in `timelines/drawn.txt`. Before it `master`'s #1665 (the
+town lane's creature counts' storage) was merged into the branch: the 62 drawn town sequences
+stayed exact and the same.
+
+- **The Upgrade's offer** (*the agent's call*, settled in the client; no engine query, no contract
+  change): the engine's legal listing names an affordable upgrade alone, so the offer is read
+  apart from it by the engine's own town rule over the view: `creature::upgrade` takes the town's
+  ever-built set the view shows (`TownBuildingsView::built`, the owner's) into
+  `h3_towns::town_upgrades` (TWN-UPG-001: the faction's base creature of a level whose upgraded
+  dwelling was ever built), the price by `h3_towns::upgrade_price` (the difference times the
+  count), enabled while the treasury holds every amount (state 14 else: the visitor's six Angels'
+  12 gems against 6), the command `TownCommand::Upgrade { town, army, slot, target }` with the
+  bar's army (the upper bar's `Garrison`, the lower's `Visitor`). Offered on the modal dialog
+  alone (the held one has no buttons). A specialist's own creature (Gelu's, Dracon's) is not the
+  town's (`TWN-STUB-23`, the engine's too). The treasury is the replay host's kept one (the
+  purchases' charges on it, as the hire's); play passes none, so no Upgrade (`MCL-STUB-202`, now
+  marked at play's call, T6d4's).
+- **The question** (`creature::upgrade_question`, key `stats.upgrade`, GENRLTXT 208):
+  `message::told` style 2 centred, over the pictures `Upgrade::pictures` names (gold's with the
+  price's gold, then the highest-numbered other resource above 0): T6d1's order confirmed by the
+  pixels (the Angels' box at 1500: gold 4 000 left, gems 4 right; the box at (240, 108), 320 ×
+  384 both times). `creature::Open::offer` keeps the question and the command: the Upgrade's
+  click asks it over the dialog, its No (Escape) takes it away, its Yes (Enter) closes the dialog
+  with the Upgrade's id (`Answer::Closed(UPGRADE)`, the original's 300), on which the host sends
+  `Open::offered` (`town_play::Over::step_child`: `Done::Command`). The replay host pays the
+  engine's difference on the kept treasury and draws the resource bar again before the click's
+  end (`resource_bar_redraw`); the facts after it the next kept live part.
+- **Found, the model** (`town::sequence`): the dialog's idle tick waits while its question shows
+  (the box's own loop: no `due` at 800, the overdue tick at the No's 810: `Screen::window_asks`
+  holds it, its close runs it); the question's close (No, or the Yes closing the dialog) restores
+  the cursor it found (`message_box`'s: the Angels' dialog set none, the frame 1 the Pikemen's
+  left back at 1610); the dialog's own cursor change (`Screen::window_cursor`, `mouse_set_cursor`)
+  keeps the cursor where the poll drew it (the disabled Upgrade clicked at 2100: the frame 0 at
+  the stack's point, moved by the poll at 2112), unlike a box's.
+- **Found, the host** (`town_frames`): the creature dialog's creature steps at each of its ticks
+  (`dialog_creature_step` 0x4EB060; `h3_ui::stats::Steps` from the game's generator, the hire's
+  way): the Pikemen two steps on at 810, under the question too; T3b's `castle-dismiss` closed
+  before the first tick, so none showed (play's dialog over the town screen does not step yet,
+  T6d4's). And a disabled Upgrade stays on the screen after the dialog's close, to the town's next
+  frame step (recorded at 2210, gone at 2300; *provisional* reading: `creature_dialog` disables it
+  before the dialog shows, so its draw is in the screen the dialog saved under it and restores;
+  none where the close runs a step): the host keeps the button's draw (`town_frames::remnant`).
+  The Dismiss and Upgrade disabled on another player's turn (`creature_dialog_run` 0x5F4806) are
+  not recorded: whether they leave the same is T6d4's to see.
+- **The level-ups** (the model): the visit's steps are `Visit::Box` or `Visit::LevelUp`
+  (`Screen::visit`); a level-up's dialog opens at the close of the box before it
+  (`Window::LevelUp`, `top level_up`, the cursor the adventure arrow the box's close set: the
+  dialog sets none), holds the town's procedure with no tick, follows the mouse (its poll's
+  cursor); at its close (`window_closed`) the visit's next step at once, else the town again and
+  its steps due (two at 1510), no click's end and no hover.
+- **The level-ups** (the replay host, `town_frames/levels.rs`): a sequence's `visit` lists
+  `{ kind = "level", hero, level }` after its Academy box (the hero by type as the kept parts name
+  it, its new level: ours' facts, as `points`); the dialog M5's (`levels::dialog` at (205, 65), in
+  Red's colours, the hero's name by type, its class by the type's place in `hero_type`'s order,
+  its large portrait the type's), its primary skill and offers **the kept timeline's dialogs in
+  order** (`kept_levels`: item 2004's `[PRISKILL:p]`, the captions 2007 and 2008's
+  `[SKILLLEV:l] [SSTRAITS:s]`; *provisional*, the agent's: the original's draws at `seed = 1`
+  taken from the recording as part A's experience, confined to the replay host; the engine is not
+  asked: its game holds no garrison hero, the harness's write); driven as M5's map loop's box: a
+  press on an offer's picture or frame its choice, Enter or Escape its OK, the OK's release its
+  close. Without `--engine` alone; with it the engine's boxes and no level-up (T6d4's).
+- **The opening's mouse:** the model's pointer at the opening is now the timeline's recorded
+  cursor at the load (the harness's park, `232 470` in all 64 timelines), not the first kept
+  part's: `dungeon-levels`' only part is kept at 1510, after its clicks (the 62 others the same
+  either way).
+- **MCL-Q312 settled by recording** (the user's answer, 2026-12-14: record it in the session):
+  `castle-morale` (a new situation and sequence: `castle-upgrade`'s Castle with the Tavern and
+  the Brotherhood of the Sword alone, no hero, its garrison of three factions, the army's own
+  morale −1, below the clamp) holds the creature dialog on two of its stacks: the original draws
+  +1 (`imrl42.def` frame 4), the Brotherhood superseding the Tavern (+2, the engine's siege,
+  TWN-SIE-003), not T6d1's sum (+3, +2 shown). Ours draws it exact (13 screens): no engine
+  change; the kept part's `standing` holds no Tavern beside the Brotherhood (*a reading* of why
+  `stack_base_morale` adds one of them).
+- **Play** (T6d4's): unchanged in behaviour. Its creature dialog over the town screen offers no
+  Upgrade (`Bars::child` given no treasury, `MCL-STUB-202`); the opening's level-ups still close
+  with the engine's default (`MCL-STUB-201`); the shared model changes (the tick held under a
+  question, the cursor restored at its close and kept at the dialog's own change) apply to its
+  Dismiss's question too.

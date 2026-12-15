@@ -33,9 +33,9 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x35f5c2fcbb099991",
-    "0xa8a96d620f3e855e",
-    "0x7bd5bfe8eb878ca7",
+    "0x8de0d0893dd869ed",
+    "0x99ce8d276aa95ae6",
+    "0x7f42f9c980951e67",
 ]
 
 [replay]
@@ -72,11 +72,11 @@ checkpoint_every = 10
 [map]
 path = "original-data/install/Maps/Pirates.h3m"
 hash = "0x9d4b4bba1b9e233f"
-import_version = 39
+import_version = 40
 
 [result]
 day = 7
-final_hash = "0x5c24e53f8099c8e4"
+final_hash = "0xa4b7b6ac2738a492"
 
 [[players]]
 colour = 0

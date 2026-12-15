@@ -347,12 +347,12 @@ pub const GROUND_OBJECTS: [u32; 12] = [21, 46, 222, 223, 224, 225, 226, 227, 228
 /// ([`GRAIL_OBJECT`], subclass 0, written with its radius 0) and Obelisk ([`OBELISK_OBJECT`], no
 /// body; batch TWN-8, survey `docs/rules/surveys/E09-travel-grail.md` §4, §6). Since E12 T8c the
 /// Sanctuary ([`SANCTUARY_OBJECT`], subclass 0). Since E12 T10 the Eye of the Magi (27) and the
-/// Hut of the Magi (37), subclass 0, no body, for batch MOB-1. On either level (a level's
-/// objects, [`Underground::objects`]).
-pub const PLAIN_OBJECTS: [u32; 62] = [
-    2, 7, 8, 11, 13, 14, 16, 22, 24, 25, 27, 28, 29, 30, 31, 35, 36, 37, 38, 43, 44, 45, 48, 49,
-    50, 52, 55, 56, 57, 63, 64, 78, 80, 82, 84, 85, 86, 92, 94, 95, 96, 97, 99, 100, 101, 103, 104,
-    105, 106, 107, 108, 109, 110, 111, 112, 124, 135, 137, 155, 212, 213, 221,
+/// Hut of the Magi (37), subclass 0, no body, for batch MOB-1; since E12 T27 the Cover of Darkness
+/// (15), no body. On either level (a level's objects, [`Underground::objects`]).
+pub const PLAIN_OBJECTS: [u32; 63] = [
+    2, 7, 8, 11, 13, 14, 15, 16, 22, 24, 25, 27, 28, 29, 30, 31, 35, 36, 37, 38, 43, 44, 45, 48,
+    49, 50, 52, 55, 56, 57, 63, 64, 78, 80, 82, 84, 85, 86, 92, 94, 95, 96, 97, 99, 100, 101, 103,
+    104, 105, 106, 107, 108, 109, 110, 111, 112, 124, 135, 137, 155, 212, 213, 221,
 ];
 /// Object class of the Sanctuary (E12 T8c; E12's increment 1 design note §2, ADV-OBJ-010), among
 /// [`PLAIN_OBJECTS`], subclass 0, no body: two blocked tiles, the right one its entrance, entered

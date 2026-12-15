@@ -54,18 +54,21 @@ use alloc::vec::Vec;
 use h3_assets::fnt::Font;
 use h3_content::{CreatureFlag, CreatureInfo, FactionId};
 use h3_game::GameRuleset;
-use h3_game::facts::{ANGELIC_ALLIANCE, alliance_factions, base_morale, stack_luck, stack_morale};
+use h3_game::facts::{
+    ANGELIC_ALLIANCE, SPIRIT_OF_OPPRESSION, alliance_factions, base_morale, stack_luck,
+    stack_morale,
+};
 use h3_kernel::Handle;
 use h3_protocol::wire::MoraleLuck;
 use h3_protocol::wire::game::{
     ArmyCommand, ArmyRef, ArmySlot, ArmyStack, Decision, GameCommand, GameManifest,
-    GameObservation, Manage, StackFacts,
+    GameObservation, HeroFacts, Manage, StackFacts, TownArmy, TownCommand,
 };
 use h3_render::Bugs;
-use h3_ui::message::{self, MessageBox, MessageLayout, Outcome, Style};
+use h3_ui::message::{self, MessageBox, MessageLayout, Outcome, Picture, Style};
 use h3_ui::stats::{
     Account, DISMISS, Described, Form, HeroList, Hints, Memory, Modal, Pair, Stats, StatsLayout,
-    Texts,
+    Texts, UPGRADE,
 };
 use h3_ui::text::{Args, Catalogue};
 use h3_view::account::{self as shared, ANGELS, HALFLINGS, Kind, MINOTAURS, Member, Ruled};
@@ -84,12 +87,19 @@ const PLURAL: i64 = 2;
 /// The dismissal's question's key (GENRLTXT 13).
 pub const QUESTION: &str = "stats.dismiss";
 
+/// The Upgrade's question's key (GENRLTXT 208, no format; E24 M7 T6d3).
+pub const UPGRADE_QUESTION: &str = "stats.upgrade";
+
+/// Gold's resource (the treasury's last; `message_box_picture`'s type 6).
+const GOLD: u16 = 6;
+
 /// The catalogue's keys the dialog shows (`clients/text/keys.toml`; the map client's catalogue
 /// takes them, with the families `creature` and `creature-ability`): the lines' labels, the hint
-/// table's pairs, morale's and luck's descriptions, the buildings' lines and the dismissal's
-/// question. The effects' (`stats.hint.effect`, `stats.until.*`) and the cast button's
-/// (`battle.control.spell-book`) are the battle's alone: no stack on the map has spells or casts.
-pub const KEYS: [&str; 76] = [
+/// table's pairs, morale's and luck's descriptions, the buildings' lines, the dismissal's question
+/// and since E24 M7 T6d3 the Upgrade's. The effects' (`stats.hint.effect`, `stats.until.*`) and
+/// the cast button's (`battle.control.spell-book`) are the battle's alone: no stack on the map has
+/// spells or casts.
+pub const KEYS: [&str; 77] = [
     "stats.attack",
     "stats.defense",
     "stats.shots",
@@ -166,6 +176,7 @@ pub const KEYS: [&str; 76] = [
     "stats.building.name",
     "stats.building.line",
     QUESTION,
+    UPGRADE_QUESTION,
 ];
 
 /// What the dialog needs to name and number a stack: the game's manifest (the handles' keys, the
@@ -232,6 +243,10 @@ pub enum Whose {
     CopiedHero(u16),
     /// The same of own town `0`'s garrison (a town's shown army without a garrison hero).
     CopiedGarrison(u16),
+    /// Own hero `0`'s army on town `1`'s bars (E24 M7 T6d3, design-m7 §7.52: the town screen's
+    /// garrison hero's or visitor's, `creature_dialog` 0x4C6C50 with the hero and the town): the
+    /// hero's facts with the town's morale and luck.
+    InTown(u16, u16),
 }
 
 /// A stack's place: whose army and its slot.
@@ -258,7 +273,9 @@ impl At {
     #[must_use]
     pub const fn slot(self) -> ArmySlot {
         let army = match self.whose {
-            Whose::Hero(hero) | Whose::CopiedHero(hero) => ArmyRef::Hero { hero },
+            Whose::Hero(hero) | Whose::CopiedHero(hero) | Whose::InTown(hero, _) => {
+                ArmyRef::Hero { hero }
+            }
             Whose::Group => ArmyRef::Group {},
             Whose::Garrison(town) | Whose::CopiedGarrison(town) => ArmyRef::Garrison { town },
             Whose::MapGarrison(garrison) => ArmyRef::MapGarrison { garrison },
@@ -283,7 +300,9 @@ pub(crate) fn group(view: &GameObservation) -> Option<&[ArmyStack]> {
 /// ([`group`]), a town's garrison, or the map garrison of the open exchange.
 pub(crate) fn army_of(view: &GameObservation, whose: Whose) -> Option<&[ArmyStack]> {
     match whose {
-        Whose::Hero(hero) | Whose::CopiedHero(hero) => own_army(view, hero),
+        Whose::Hero(hero) | Whose::CopiedHero(hero) | Whose::InTown(hero, _) => {
+            own_army(view, hero)
+        }
         Whose::Group => group(view),
         Whose::Garrison(town) | Whose::CopiedGarrison(town) => view
             .towns
@@ -451,18 +470,27 @@ pub fn of(
     let army = army_of(view, whose)?;
     let stack = army.iter().find(|s| s.slot == slot)?;
     let (now, effects, worn) = match whose {
-        Whose::Hero(hero) => {
+        Whose::Hero(hero) | Whose::InTown(hero, _) => {
             let facts = view
                 .heroes
                 .iter()
                 .find(|h| h.id == hero)
                 .and_then(|h| h.facts.as_ref())?;
             let now = facts.stacks.iter().find(|s| s.slot == slot)?;
-            (
-                *now,
-                &facts.morale_luck[..],
-                alliance_worn(view, Some(hero)),
-            )
+            let worn = alliance_worn(view, Some(hero));
+            let now = match whose {
+                Whose::InTown(_, town) => {
+                    let spirit = wears(view, hero, SPIRIT_OF_OPPRESSION.raw());
+                    in_town(
+                        sources,
+                        view,
+                        (army, stack, facts),
+                        (*now, town, worn, spirit),
+                    )
+                }
+                _ => *now,
+            };
+            (now, &facts.morale_luck[..], worn)
         }
         Whose::Group | Whose::MapGarrison(_) | Whose::CopiedHero(_) | Whose::CopiedGarrison(_) => {
             (group_facts(sources, army, stack, (&[], 0))?, &[][..], false)
@@ -475,7 +503,7 @@ pub fn of(
                 .into_iter()
                 .filter(|_| worn)
                 .collect();
-            let morale = town_morale(sources.rules, view, town);
+            let (morale, _) = town_bonus(sources.rules, view, town);
             let facts = group_facts(sources, army, stack, (&join, morale))?;
             (facts, &[][..], worn)
         }
@@ -655,21 +683,66 @@ fn group_facts(
 /// §7.22: `stack_base_morale` 0x44AE60 with the town, the Tavern's +1 standing and the Castle's
 /// Brotherhood of the Sword's +2, read): the engine's defender's morale of its buildings
 /// (`h3_towns::siege`, TWN-SIE-003), not a copy; 0 for a town whose buildings the view does not
-/// show.
-fn town_morale(rules: &GameRuleset, view: &GameObservation, town: u16) -> i32 {
+/// show. Since E24 M7 T6d3 its luck too (`stack_base_luck` 0x44B2D0 with the town: the
+/// Fountain of Fortune's +2 once ever built), the siege's the same way: (morale, luck).
+fn town_bonus(rules: &GameRuleset, view: &GameObservation, town: u16) -> (i32, i32) {
     view.towns
         .iter()
         .find(|t| t.town == town)
         .and_then(|t| t.buildings.as_ref().map(|b| (t.faction, b)))
-        .map_or(0, |(faction, b)| {
+        .map_or((0, 0), |(faction, b)| {
             let set = crate::town::played::set_of;
             let town = h3_towns::Town::new(
                 FactionId::from_raw(faction),
                 set(b.built.0),
                 set(b.forbidden.0),
             );
-            h3_towns::siege(&town, rules.towns()).morale()
+            let siege = h3_towns::siege(&town, rules.towns());
+            (siege.morale(), siege.luck())
         })
+}
+
+/// The numbers `now` of a stack `stack` of a hero whose `facts` the view gives, of its army
+/// `army`, with town `town` of `view` (E24 M7 T6d3, design-m7 §7.52: `creature_dialog` 0x4C6C50
+/// with the hero and the town, `stack_base_morale` 0x44AE60 and `stack_base_luck` 0x44B2D0): its
+/// morale the engine's `stack_morale` of the hero's base as the engine's `hero_facts` sums it (the
+/// army's base, the Alliance's factions joined when `worn`, and the hero's own) with the town's
+/// morale ([`town_bonus`]) added, the Spirit of Oppression's cap when the hero wears it
+/// (`spirit`); its luck `stack_luck` of the hero's own with the town's luck added (*provisional*:
+/// the town's luck under the Hourglass of the Evil Hour, whose cap zeroes the hero's own, not
+/// read). The rest the hero's facts'.
+fn in_town(
+    sources: &Sources<'_>,
+    view: &GameObservation,
+    (army, stack, facts): (&[ArmyStack], &ArmyStack, &HeroFacts),
+    (now, town, worn, spirit): (StackFacts, u16, bool, bool),
+) -> StackFacts {
+    let rules = sources.rules;
+    let join: Vec<FactionId> = alliance_factions(rules)
+        .into_iter()
+        .filter(|_| worn)
+        .collect();
+    let (morale, luck) = town_bonus(rules, view, town);
+    let creatures = army.iter().map(|s| Handle::from_raw(s.creature));
+    let base = base_morale(rules, creatures, &join) + i32::from(facts.morale) + morale;
+    let handle = Handle::from_raw(stack.creature);
+    let morale = stack_morale(rules, handle, base, spirit);
+    let luck = stack_luck(rules, handle, i32::from(facts.luck) + luck);
+    StackFacts {
+        // Within `i8` after the clamp; the luck within ±3.
+        morale: i8::try_from(morale.clamp(-128, 127)).unwrap_or_default(),
+        luck: i8::try_from(luck).unwrap_or_default(),
+        ..now
+    }
+}
+
+/// Whether own hero `hero` of `view` wears `artifact` (its details' worn artifacts).
+fn wears(view: &GameObservation, hero: u16, artifact: u16) -> bool {
+    view.heroes
+        .iter()
+        .filter(|h| h.id == hero)
+        .filter_map(|h| h.details.as_ref())
+        .any(|d| d.worn.iter().flatten().any(|a| a.artifact == artifact))
 }
 
 /// The dismissal's question (GENRLTXT 13; `creature_dialog_proc` 0x5F4850) laid out as a yes/no
@@ -689,6 +762,130 @@ pub fn question(
         &catalogue.text(QUESTION, &Args::new()),
         Style::OkCancel,
         None,
+        (player, bugs),
+    )
+}
+
+/// The Upgrade a town's creature dialog offers (E24 M7 T6d3, design-m7 §7.53; `creature_dialog`
+/// 0x4C6C50 with the town, survey `E09-hero-buildings.md` §8.2 and §8.3): the creature the stack
+/// becomes, its price and whether the treasury holds it (the button enabled), and the engine's
+/// command its question's Yes sends.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Upgrade {
+    /// The creature the stack becomes (a content handle).
+    pub target: u16,
+    /// The price: each resource (its handle, the treasury's index) with its amount, in the core's
+    /// order, none at 0 (`h3_towns::upgrade_price`: the difference times the count).
+    pub price: Vec<(u16, u32)>,
+    /// Whether the treasury holds every amount of the price (else the button disabled: state 14,
+    /// recorded, `castle-upgrade`'s visitor's Angels).
+    pub enabled: bool,
+    /// The engine's upgrade (`TownCommand::Upgrade`, TWN-UPG-001, protocol v101).
+    pub command: GameCommand,
+}
+
+impl Upgrade {
+    /// The pictures of its question (`creature_dialog_proc` 0x5F4D7F to 0x5F4DFB, read at T6d1):
+    /// gold's (`message_box_picture`'s type 6) with the price's gold, then the highest-numbered
+    /// other resource (0 to 5) with an amount above 0, if any (a price of two rare resources shows
+    /// one: none of the base game's has two); each its type and amount.
+    #[must_use]
+    pub fn pictures(&self) -> Vec<(u32, i32)> {
+        let amount = |resource: u16| {
+            self.price
+                .iter()
+                .find(|&&(r, _)| r == resource)
+                .map_or(0, |&(_, a)| i32::try_from(a).unwrap_or(i32::MAX))
+        };
+        let rare = (0..GOLD).rev().find(|&r| amount(r) > 0);
+        core::iter::once(GOLD)
+            .chain(rare)
+            .map(|r| (u32::from(r), amount(r)))
+            .collect()
+    }
+}
+
+/// The Upgrade the creature dialog of stack `at` on a town's bar offers (E24 M7 T6d3, design-m7
+/// §7.53, *the agent's call*: the engine's legal listing names an affordable upgrade alone, so the
+/// offer is read apart from it, by the engine's own town rule over the view): the town's upgrade
+/// of the stack's creature (`h3_towns::town_upgrades` of the town's ever-built buildings the view
+/// shows, TWN-UPG-001: the town faction's base creature of a level whose upgraded dwelling was
+/// ever built), its price (`h3_towns::upgrade_price`) enabled while `treasury` (wood to gold)
+/// holds it, its command naming `army` (the upper bar's or the visitor's). None for a stack of
+/// another army than a town bar's ([`Whose::InTown`], [`Whose::Garrison`]), an empty slot, a town
+/// whose buildings the view does not show, a creature the town does not upgrade. A specialist's
+/// own creature (Gelu's, Dracon's) is not the town's (`TWN-STUB-23`).
+#[must_use]
+pub fn upgrade(
+    sources: &Sources<'_>,
+    view: &GameObservation,
+    (at, army): (At, TownArmy),
+    treasury: &[i32; 7],
+) -> Option<Upgrade> {
+    let town = match at.whose {
+        Whose::InTown(_, town) | Whose::Garrison(town) => town,
+        _ => return None,
+    };
+    let stack = army_of(view, at.whose)?
+        .iter()
+        .find(|s| s.slot == at.slot)?;
+    let (faction, built) = view
+        .towns
+        .iter()
+        .find(|t| t.town == town)
+        .and_then(|t| t.buildings.as_ref().map(|b| (t.faction, b)))?;
+    let set = crate::town::played::set_of;
+    let record = h3_towns::Town::new(
+        FactionId::from_raw(faction),
+        set(built.built.0),
+        set(built.forbidden.0),
+    );
+    let rules = sources.rules;
+    let creature = Handle::from_raw(stack.creature);
+    let target = h3_towns::town_upgrades(&record, rules.towns()).target(creature)?;
+    let price: Vec<(u16, u32)> =
+        h3_towns::upgrade_price(rules.core(), (creature, target), stack.count)
+            .map(|(resource, amount)| (resource.raw(), amount))
+            .collect();
+    let enabled = price.iter().all(|&(resource, amount)| {
+        treasury
+            .get(usize::from(resource))
+            .is_some_and(|&have| i64::from(have) >= i64::from(amount))
+    });
+    Some(Upgrade {
+        target: target.raw(),
+        price,
+        enabled,
+        command: GameCommand::Town {
+            command: TownCommand::Upgrade {
+                town,
+                army,
+                slot: at.slot,
+                target: target.raw(),
+            },
+        },
+    })
+}
+
+/// The Upgrade's question (GENRLTXT 208; `creature_dialog_proc` 0x5F4D7F: `message_box` style 2,
+/// its yes Enter, its no Escape) laid out with the message box's `layout` and fonts (`medium`,
+/// `small`) over its `pictures` ([`Upgrade::pictures`], decoded by the host: centred, recorded at
+/// (240, 108), 320 × 384 with one or two), framed in the colours of `player`, in the profile
+/// `bugs`: [`Open::offer`]'s question.
+#[must_use]
+pub fn upgrade_question(
+    layout: &MessageLayout,
+    fonts: (&Font, &Font),
+    catalogue: &Catalogue,
+    pictures: &[Picture],
+    (player, bugs): (u8, Bugs),
+) -> MessageBox {
+    message::told(
+        layout,
+        fonts,
+        &catalogue.text(UPGRADE_QUESTION, &Args::new()),
+        Style::OkCancel,
+        pictures,
         (player, bugs),
     )
 }
@@ -753,6 +950,10 @@ pub struct Open {
     pub asked: Option<message::Open>,
     /// The question as its host laid it out.
     question: MessageBox,
+    /// The Upgrade's question and command as its host offered them ([`Self::offer`]), none.
+    upgrade: Option<(MessageBox, GameCommand)>,
+    /// The question asked is the Upgrade's.
+    upgrading: bool,
     /// The stack: whose and its slot.
     at: At,
 }
@@ -765,8 +966,25 @@ impl Open {
             modal,
             asked: None,
             question,
+            upgrade: None,
+            upgrading: false,
             at,
         }
+    }
+
+    /// The Upgrade's `question` ([`upgrade_question`]) asked at its click and the engine's
+    /// `command` its Yes answers (E24 M7 T6d3, design-m7 §7.53: `creature_dialog_proc` 0x5F4D7F;
+    /// [`upgrade`]'s): its Yes closes the dialog with the Upgrade's id ([`Answer::Closed`] with
+    /// `h3_ui::stats::UPGRADE`, on which `creature_dialog` pays and upgrades: the host sends
+    /// [`Self::offered`]), its No takes it away. Without it the Upgrade's click closes the dialog.
+    pub fn offer(&mut self, question: MessageBox, command: GameCommand) {
+        self.upgrade = Some((question, command));
+    }
+
+    /// The engine's upgrade the Upgrade's question's Yes answers, where [`Self::offer`] gave one.
+    #[must_use]
+    pub fn offered(&self) -> Option<&GameCommand> {
+        self.upgrade.as_ref().map(|(_, command)| command)
     }
 
     /// The dialog on another player's turn (E24 M8 T5b2c3b; `creature_dialog_run` 0x5F4806: for
@@ -774,7 +992,7 @@ impl Open {
     /// offered, disabled by their enable with 0): no change made from it.
     pub fn wait(&mut self) {
         let message = &mut self.modal.open.message;
-        for id in [h3_ui::stats::UPGRADE, DISMISS] {
+        for id in [UPGRADE, DISMISS] {
             if message.dialog.item(id).is_some() {
                 message.shown.states.entry(id).or_default().disabled = true;
             }
@@ -836,20 +1054,37 @@ impl Open {
     }
 
     /// The input's `outcome` as the host's answer: the Dismiss's click asks the question, its yes
-    /// dismisses, its no takes it away; the dialog's other clicks close it.
+    /// dismisses, its no takes it away; the Upgrade's offered likewise, its yes the dialog's close
+    /// by the Upgrade; the dialog's other clicks close it.
     fn answer(&mut self, outcome: Outcome) -> Answer {
         let id = match outcome {
             Outcome::Nothing => return Answer::Nothing,
             Outcome::Changed => return Answer::Changed,
             Outcome::Closed(id) => id,
         };
+        let upgrading = core::mem::take(&mut self.upgrading);
         match (self.asked.take(), id) {
-            (Some(_), message::YES) => Answer::Dismissed(self.command()),
+            // The Upgrade's Yes (E24 M7 T6d3): the dialog ends with the Upgrade's id (0x5F4DFB).
+            (Some(_), message::YES) => {
+                if upgrading {
+                    Answer::Closed(UPGRADE)
+                } else {
+                    Answer::Dismissed(self.command())
+                }
+            }
             (Some(_), _) => Answer::Changed,
             (None, DISMISS) => {
                 self.asked = Some(message::Open::new(self.question.clone()));
                 Answer::Changed
             }
+            (None, UPGRADE) => match &self.upgrade {
+                Some((question, _)) => {
+                    self.asked = Some(message::Open::new(question.clone()));
+                    self.upgrading = true;
+                    Answer::Changed
+                }
+                None => Answer::Closed(UPGRADE),
+            },
             (None, id) => Answer::Closed(id),
         }
     }

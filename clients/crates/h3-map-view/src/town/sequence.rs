@@ -207,6 +207,16 @@ pub enum Shows {
     Dwelling(u8),
 }
 
+/// A step of the visit of the town's buildings the opening shows ([`Screen::visit`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Visit {
+    /// A box (E24 M7 T3a2): its text and picture, an OK box centred (style 1).
+    Box(String, Option<Picture>),
+    /// A hero's level-up's dialog after the box that gave its experience (E24 M7 T6d3, design-m7
+    /// §7.53: the Academy of Battle Scholars', `hero_gain_experience` 0x5BDC63), the host's.
+    LevelUp,
+}
+
 /// A message box's picture.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Picture {
@@ -335,8 +345,12 @@ pub struct Screen<'a> {
     pub pressed: Option<u16>,
     /// The box over the screen, none.
     pub popup: Option<Popup>,
-    /// The visit's boxes not shown yet (E24 M7 T3a2, [`Self::visit`]).
-    visit: VecDeque<Popup>,
+    /// The visit's boxes and level-ups not shown yet (E24 M7 T3a2, [`Self::visit`]).
+    visit: VecDeque<Visit>,
+    /// The window's question shows (the creature dialog's Dismiss's or Upgrade's, E24 M7 T6d3:
+    /// its own loop, the dialog's tick held), [`Self::window_asks`]: the cursor before it, which
+    /// its close restores (`message_box`'s).
+    asking: Option<Cursor>,
     /// The town list's top (the dialog's +0x4C).
     pub top: usize,
     /// The shown town's place in it (0x6AAA50).
@@ -420,6 +434,7 @@ impl<'a> Screen<'a> {
             pressed: None,
             popup: None,
             visit: VecDeque::new(),
+            asking: None,
             top,
             place,
             selected: None,
@@ -648,7 +663,10 @@ impl<'a> Screen<'a> {
             if let Some(show) = self.show.take() {
                 self.show_clock(t, show);
             } else if matches!(self.window, Some(Window::Creature | Window::Hire)) {
-                self.window_tick(t);
+                // Not while its question shows (E24 M7 T6d3: the box's own loop).
+                if self.asking.is_none() {
+                    self.window_tick(t);
+                }
             } else if self.opened.is_some() {
                 if self.popup.is_none() {
                     self.fort_due(t);
@@ -682,19 +700,42 @@ impl<'a> Screen<'a> {
     /// §7.21; [`super::visit`]): `town_visit_buildings` 0x5BD8E0 at `town_screen_init`'s end
     /// (0x5C65C5), after the load's fade in, one after another, each an OK box of its text and
     /// picture centred (style 1); the town's procedure runs after the last.
-    pub fn visit(&mut self, boxes: Vec<(String, Option<Picture>)>) {
-        self.visit = boxes
-            .into_iter()
-            .map(|(text, picture)| Popup {
-                held: false,
-                shows: Shows::Message {
+    /// Since E24 M7 T6d3 (design-m7 §7.53) a hero's level-ups between them ([`Visit::LevelUp`]:
+    /// the host's dialog over the screen, [`Window::LevelUp`], right after the box that gave the
+    /// experience, before the next).
+    pub fn visit(&mut self, steps: Vec<Visit>) {
+        self.visit = steps.into();
+    }
+
+    /// The visit's next step shown at `t`, if one is left: a box ([`Self::show`]), or a level-up's
+    /// dialog (E24 M7 T6d3: `level_up_dialog` 0x4F8880, the host's window; the town's procedure
+    /// held, no tick, the cursor as the box's close left it). Whether one was.
+    fn visit_next(&mut self, t: u32) -> bool {
+        match self.visit.pop_front() {
+            Some(Visit::Box(text, picture)) => {
+                let shows = Shows::Message {
                     text,
                     picture,
                     at: [-1, -1],
-                },
-                ok: false,
-            })
-            .collect();
+                };
+                self.show(
+                    t,
+                    Popup {
+                        held: false,
+                        shows,
+                        ok: false,
+                    },
+                );
+                true
+            }
+            Some(Visit::LevelUp) => {
+                self.window = Some(Window::LevelUp);
+                self.line("top", String::from(Window::LevelUp.top()));
+                self.changed(t);
+                true
+            }
+            None => false,
+        }
     }
 
     /// The facts of the next change given (E24 M7 T3a: play's, by [`Self::switch_place`] from
@@ -789,8 +830,7 @@ impl<'a> Screen<'a> {
             self.cursor.frame = ARROW;
             self.cursor_line(t);
             // The visit's first box (E24 M7 T3a2), before the town's first frame step.
-            if let Some(first) = self.visit.pop_front() {
-                self.show(t, first);
+            if self.visit_next(t) {
                 return;
             }
         }
@@ -1002,6 +1042,14 @@ impl<'a> Screen<'a> {
                             || (id::GROWTHS..id::GROWTHS + CELLS).contains(&item) =>
                     {
                         self.growth_box(item)
+                    }
+                    // The bars' (E24 M7 T6d3): a held window of the host's, or nothing.
+                    Under::Item(item)
+                        if bars::portrait_of(item).is_some()
+                            || garrison::slot_of(item).is_some() =>
+                    {
+                        self.bar_right(t, item);
+                        None
                     }
                     _ => return Err(unmodelled("a right press there")),
                 };
@@ -1332,9 +1380,8 @@ impl<'a> Screen<'a> {
             self.changed(t);
         }
         // The visit's next box at once (E24 M7 T3a2: `town_visit_buildings`' next call, no
-        // procedure between).
-        if message && let Some(next) = self.visit.pop_front() {
-            self.show(t, next);
+        // procedure between), or a level-up's dialog (T6d3).
+        if message && self.visit_next(t) {
             return;
         }
         // A refused move's box (E24 M7 T3b): the click's end, then the hover at its point.
@@ -1369,6 +1416,7 @@ impl<'a> Screen<'a> {
         self.popup = None;
         self.visit.clear();
         self.window = None;
+        self.asking = None;
         self.hall = None;
         self.show = None;
         self.opened = None;

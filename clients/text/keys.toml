@@ -3611,6 +3611,13 @@ original = [{ at = "MINENAME:1" }]
 id = "stats.dismiss"
 original = [{ at = "GENRLTXT:13" }]
 
+# The town's creature dialog's Upgrade (E24 M7 T6d3; docs/epics/E24-design-m7.md §7.53): its
+# question before the stack is upgraded (`creature_dialog_proc` 0x5F4D7F, a yes/no box over the
+# dialog with the price's pictures; E09 survey `E09-hero-buildings.md` §8.3).
+[[key]]
+id = "stats.upgrade"
+original = [{ at = "GENRLTXT:208" }]
+
 # The split dialog (E24 M6 T1b2; docs/epics/E24-design-m6.md §6.2): its title, also the OK's status
 # text, with the creature's plural (`split_dialog_create` 0x4498B4, `split_dialog_proc` 0x44A3B9),
 # and the Cancel's status text (0x44A3F1).

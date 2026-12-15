@@ -174,6 +174,25 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   an engine's map holds none, so `town-frames --engine` cannot give `castle-heroes`' facts; nor
   a garrison hero that walked in during the staging (`enter`, T3b1: `castle-pair`'s), nor a hero
   without `map_army` (the game's random starting army: the Blacksmith's four sequences, T6a4).
+- **A window the replay lays out from its engine game shows the engine's start, not the
+  harness's writes** (E24 M7 T6d3, design-m7 §7.52): a situation's `army` (the engine draws the
+  type's starting army), its walk (no visitor in the engine's town), its `garrison_hero` and the
+  new game's drawn experience are the original's alone, so a hero screen or a hero's creature
+  dialog over the town screen showed Orrin's random 17 Pikemen. Since T6d3 `town-frames` (without
+  `--engine`) begins its engine game with the kept facts written into the map's setup
+  (`town_frames::heroes::kept_setup`: the first kept part's bars' armies by hero type, the kept
+  hero screens' experience) and names the bars' heroes by the kept part's types
+  (`heroes::bar_heroes`); a window reading another harness write (resources, skills, spells) needs
+  it written there too.
+- **A window's question holds its tick, and a disabled button can outlive its dialog** (E24 M7
+  T6d3, design-m7 §7.53): the creature dialog's idle tick (its creature's step and the town's
+  `due`) waits while its question shows and runs at the question's close (`castle-upgrade`'s No
+  at 810), the question's close restores the cursor it found, the dialog's own cursor change keeps
+  the poll's point; a modal dialog over the town screen steps its creature at each tick (a
+  sequence that closes it within 100 ms never shows it: `castle-dismiss`); and an Upgrade
+  disabled before the dialog shows stays drawn on the town screen after its close until the
+  town's next frame step (2210 to 2300). Crop the original's frame before reading such a
+  remnant as ours' mistake.
 - **A dialog's colours, hover and boxes are what the screens show, not what its code sends**
   (E24 M7 T6a3, design-m7 §7.39): the Blacksmith's constructor sends 0x200/0xD to every item, but
   only its background takes the viewer's colours (the backdrop, the status bar and the buttons

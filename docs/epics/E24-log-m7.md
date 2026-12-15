@@ -1185,3 +1185,68 @@ VM restarted once before it (the setup's baseline lost: CI's on `master` stands 
   at the click's point; the overdue frame step at each close; the Upgrade's question at
   (240, 108); the level-up dialog at the Academy box's release.
 - **Checked:** `test_h3map`'s town tests, the scoped verify.
+
+### M7 T6d3 — M6's dialogs over the town screen drawn (2026-12-14)
+
+On `map-client/e24-m7-t6d3` (from `master` after T6d1 and T6d2's #1664). T6d3 cut at its start in
+two parts, each a worker of its own: part A the hero screen and the right presses, part B the
+Upgrade and the level-ups.
+
+**Part A** (design §7.52):
+
+- **Built:** the model's `Window::Hero` (mode 4: `Ask::Hero` opens it, the deadline kept, its
+  close the click's end, the facts after a move made in it, the hover at the click's point, the
+  overdue steps), the bars' right presses (`Ask::Quick`, `Ask::Held`; `Window::Quick`, the town's
+  `Window::Held`; `Screen::bar_right`; the release the town again with its steps, no hover),
+  `Window::top`; `creature::Whose::InTown` (a hero's stack with the town's morale and luck:
+  `in_town`, `town_bonus`), `hero::quick`; the client's `town_frames/heroes.rs` (the hero screen
+  M6's over the engine's game, `crate::hero::step_town`, `heroes::kept_setup` and
+  `kept_experience`, `bar_heroes`), `crate::creature::begin_with`, `town_play::Over` an enum (its
+  `Quick`), `Bars::viewed`, `Bars::quick`, `town_play::QUICK_AT`, the creature dialog held in
+  `Bars::child`.
+- **Decided** (the agent's): the replay's engine game begun with the kept facts the harness wrote
+  into the original's (the bars' heroes' armies, the hero screens' experience by type), the bars'
+  heroes the kept part's by type, both without `--engine` alone (*provisional*); a held window's
+  close keeps the selection (*provisional*); the modal creature dialog of a hero's stack with the
+  town too (play's as well); the town's luck under the Hourglass (*provisional*); MCL-Q312 opened
+  (the Tavern's and the Brotherhood's morale together).
+- **Measured:** `hero-screen` 26 screens exact (as recorded to 2 600 ms), `hero-right` 24 exact;
+  `drawn.txt` 50 lines more; the other 60 drawn town sequences exact and the same. Both recorded
+  again under Wine first (`ok`) to see the original's pixels: ours' first try showed the engine's
+  random starting army in Orrin's screen.
+- **Checked:** the model's tests (`bars/tests.rs`: the hero screen's hold and close, the right
+  presses' asks and windows), `tests/town_played.rs` (`Whose::InTown`), `tests/hero.rs`
+  (`hero::quick`), `town_frames::heroes`' test; `clients/scripts/check.sh` (coverage 100 % regions
+  on `h3-map-view`), the scoped verify.
+
+**Part B** (design §7.53; after `master`'s #1665 was merged into the branch: the 62 drawn town
+sequences exact and the same again):
+
+- **Built:** `creature::upgrade` and `Upgrade` (the offer by `h3_towns::town_upgrades` over the
+  view's ever-built set, the price, enabled against a treasury, the engine's
+  `TownCommand::Upgrade`; `Upgrade::pictures`), `creature::upgrade_question` (key
+  `stats.upgrade`, GENRLTXT 208), `creature::Open::offer` and `offered` (the Upgrade's question,
+  its Yes `Answer::Closed(UPGRADE)`); the model's `Visit` (`Box`, `LevelUp`), `Window::LevelUp`,
+  `Screen::visit_next`, the tick held under a window's question with the cursor it found restored
+  at its close (`window_asks`, `unask`), `window_cursor` keeping the poll's point; the client's
+  `Bars::child` given a treasury (`town_play::upgrade_question`, `Over::step_child`'s Upgrade
+  command), `town_frames/levels.rs` (`kept_levels`, `class_of`, the dialog `Shown`), the replay's
+  Upgrade paid on the kept treasury, its creature dialog's creature stepped at its ticks
+  (`creature_steps`, `step_creature`), a disabled Upgrade's remnant to the next frame step
+  (`remnant`), the opening's pointer the timeline's (`parked`), `visit`'s `level` entries.
+- **Decided** (the agent's): the Upgrade's offer settled in the client by the engine's public
+  town rule over the view, no engine query nor contract change; the level-ups' primary skill and
+  offers the kept timeline's, confined to the replay host (*provisional*); the remnant's reading
+  (*provisional*); play unchanged (`MCL-STUB-201`, `-202` stay for T6d4, the latter's marker
+  moved to play's call).
+- **Measured:** `castle-upgrade` 42 screens exact, `dungeon-levels` 19; `drawn.txt` 61 lines
+  more; the other 62 drawn town sequences exact and the same. `castle-upgrade` recorded again
+  under Wine (`ok`, 553 lines) to see the 2210 remnant.
+- **Checked:** the model's tests (`bars/tests.rs`: the tick held under the question, the cursor
+  restored; `sequence/tests.rs`: the visit's level-ups), `tests/creature.rs` (the Upgrade's
+  question), `tests/town_played.rs` (the offer), `town_frames::levels`' test;
+  `clients/scripts/check.sh`, the scoped verify.
+- **MCL-Q312** (the user's answer: record it in the session; 2026-12-15): `castle-morale` (new
+  situation and sequence, recorded twice, `ok`, 117 lines) shows +1 on a three-faction garrison
+  with the Tavern and the Brotherhood: the Brotherhood supersedes the Tavern, as the engine's
+  siege. Drawn exact (13 screens, `drawn.txt` 13 lines more); answered, nothing for the town lane.

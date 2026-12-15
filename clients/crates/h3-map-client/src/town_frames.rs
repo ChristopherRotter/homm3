@@ -17,14 +17,15 @@
 //! popups drawn are the description boxes, the kept town's quick view and a dwelling's popup.
 //! *Provisional* (the agent's): the command's form.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use h3_contracts::{PlayerId, TownId};
-use h3_game::{Actor, BuildingSet, Viewer};
+use h3_game::{Actor, BuildingSet, GameSetup, Viewer};
 use h3_map::Limits;
+use h3_map_view::army::Child;
 use h3_map_view::art::MapArt;
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::panels;
@@ -38,7 +39,7 @@ use h3_map_view::town::dwelling::TownCreatures;
 use h3_map_view::town::panel;
 use h3_map_view::town::quick;
 use h3_map_view::town::sequence::{
-    self, Ask, Given, HallFacts, HallKit, Input, Key, Opening, Screen, Timed, Town, Window,
+    self, Ask, Given, HallFacts, HallKit, Input, Key, Opening, Screen, Timed, Town, Visit, Window,
     WindowKit,
 };
 use h3_map_view::town::shown::TownShown;
@@ -48,10 +49,12 @@ use h3_map_view::town::visit::Visited;
 use h3_protocol::map::game::{command_to_engine, events, observe};
 use h3_protocol::wire::game::{GameCommand, GameObservation, TownCommand};
 use h3_render::Bugs;
-use h3_ui::stats::Memory;
+use h3_ui::stats::{self, Memory, Steps};
 use h3_ui::text::{Args, Catalogue};
+use h3_ui::ui::{Draw, Item};
 use serde::Deserialize;
 
+use crate::creature::KeptSetup;
 use crate::files;
 use crate::town::{load_table, load_town_layout};
 use crate::town_play;
@@ -255,12 +258,26 @@ fn refused_text(entry: &RefusedEntry, texts: &Catalogue) -> Result<String, Strin
 }
 
 /// A visit's box as `sequences.toml` writes it: its kind (`vortex`, `stables`, `attack`,
-/// `defense`, `power`, `knowledge`, `scholars`) and the Academy's experience `points`.
+/// `defense`, `power`, `knowledge`, `scholars`) and the Academy's experience `points`; since E24
+/// M7 T6d3 a level-up's dialog after the box before it (`level`: the `hero` by type as the kept
+/// parts name it, its new `level`; its primary skill and offers the kept timeline's).
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct VisitEntry {
     kind: String,
     points: Option<u32>,
+    hero: Option<u8>,
+    level: Option<u8>,
+}
+
+/// A level-up `entry` writes (E24 M7 T6d3): its hero's type and its new level; none for a box.
+fn level_of(entry: &VisitEntry) -> Result<Option<(u8, u8)>, String> {
+    if entry.kind != "level" {
+        return Ok(None);
+    }
+    let hero = entry.hero.ok_or("a level-up without its hero")?;
+    let level = entry.level.ok_or("a level-up without its level")?;
+    Ok(Some((hero, level)))
 }
 
 /// The visit's box `entry` writes.
@@ -399,15 +416,17 @@ struct Engine {
 }
 
 impl Engine {
-    /// The game of the situation `path` begun and Red's `Open` played.
+    /// The game of the situation `path` begun, the `kept` facts written into its setup first
+    /// (E24 M7 T6d3, [`heroes::kept_setup`]), and Red's `Open` played.
     fn begin(
         options: &Options,
-        path: &Path,
+        (path, kept): (&Path, &KeptSetup<'_>),
         place: usize,
         given: (&AdventureLayout, &ViewArt, &Catalogue),
         battle: &h3_view::tables::Tables,
     ) -> Result<Self, String> {
-        let begun = crate::creature::begin(path, (&options.install, &options.packs), 0)?;
+        let install = (options.install.as_path(), options.packs.as_path());
+        let begun = crate::creature::begin_with(path, install, 0, kept)?;
         let raw = h3_map::read(&begun.bytes, &Limits::default()).map_err(|e| e.to_string())?;
         let map = MapArt::from_raw(&raw).map_err(|e| e.to_string())?;
         let town = (load_table(&options.map)?, load_town_layout(&options.map)?);
@@ -611,6 +630,90 @@ impl Engine {
 /// Red, the screen player.
 const RED: PlayerId = PlayerId::new(0);
 
+/// The creature of the modal creature dialog `over` the screen (E24 M7 T6d3, design-m7 §7.53:
+/// `creature_dialog_proc`'s idle tick steps it, `dialog_creature_step` 0x4EB060; recorded,
+/// `castle-upgrade`'s Pikemen at 810 two steps on): its steps from the game's generator's state
+/// `seed`, its DEF's groups decoded by `kit`, with the frames' `deadline` it stepped at last; none
+/// for another window.
+///
+/// # Errors
+/// Its DEF does not decode.
+fn creature_steps(
+    over: &town_play::Over,
+    kit: &mut Kit<'_>,
+    (seed, deadline): (u32, u32),
+) -> Result<Option<(Steps, u32)>, String> {
+    let town_play::Over::Child(child) = over else {
+        return Ok(None);
+    };
+    let Child::Creature(open) = child.as_ref() else {
+        return Ok(None);
+    };
+    let def = (open.modal.open.message.dialog.items.iter()).find_map(|item| match item {
+        Item::Def(d) if d.id == stats::CREATURE => d.def.clone(),
+        _ => None,
+    });
+    let Some(def) = def else {
+        return Ok(None);
+    };
+    Ok(Some((Steps::new(kit.groups(&def)?, false, seed), deadline)))
+}
+
+/// The creature of the dialog `over` the screen stepped once (`steps`), its picture drawn at the
+/// step's group and frame.
+fn step_creature(over: &mut town_play::Over, steps: &mut Steps) {
+    steps.step();
+    let town_play::Over::Child(child) = over else {
+        return;
+    };
+    let Child::Creature(open) = child.as_mut() else {
+        return;
+    };
+    for item in &mut open.modal.open.message.dialog.items {
+        if let Item::Def(d) = item
+            && d.id == stats::CREATURE
+        {
+            (d.group, d.frame) = (steps.group, steps.frame);
+        }
+    }
+}
+
+/// What the creature dialog `over` the screen leaves on it at its close (E24 M7 T6d3, design-m7
+/// §7.53, *provisional*: recorded, `castle-upgrade` at 2210, gone at the town's step at 2300): its
+/// Upgrade disabled (`creature_dialog` 0x4C6C50 disables it before the dialog shows, so its draw
+/// is in the screen the dialog saved under it and restores) drawn in the colours of `players`;
+/// nothing for another window or an Upgrade enabled or not offered.
+fn remnant(over: &town_play::Over, players: &str) -> Vec<Draw> {
+    let town_play::Over::Child(child) = over else {
+        return Vec::new();
+    };
+    let Child::Creature(open) = child.as_ref() else {
+        return Vec::new();
+    };
+    let message = &open.modal.open.message;
+    let button = (message.dialog.items.iter())
+        .find(|item| item.id() == stats::UPGRADE)
+        .filter(|_| message.shown.state(stats::UPGRADE).disabled);
+    button.map_or_else(Vec::new, |button| {
+        let alone = h3_ui::ui::Dialog {
+            place: message.dialog.place,
+            shadow: None,
+            items: vec![button.clone()],
+        };
+        alone.draws(&message.shown, players)
+    })
+}
+
+/// The mouse's point the `timeline` records at the town's load (its last `cursor` line by
+/// `sequence::LOAD`: the drawn point, the harness's park), none without one.
+fn parked(timeline: &str) -> Option<[i32; 2]> {
+    let (_, _, value) = sequence::recorded(timeline)
+        .into_iter()
+        .rfind(|(at, kind, _)| kind == "cursor" && *at <= sequence::LOAD)?;
+    let mut numbers = value.split(' ').skip(2).map(str::parse::<i32>);
+    Some([numbers.next()?.ok()?, numbers.next()?.ok()?])
+}
+
 /// The model's town of a town's `shown` facts and its `music` (their view and click map decoded
 /// by `kit`), the list's names `towns`.
 fn town_of<'f>(
@@ -765,7 +868,7 @@ fn replay(options: &Options) -> Result<String, String> {
         let place = kept.first().and_then(|k| k.place).unwrap_or(0);
         Some(Engine::begin(
             options,
-            &situation_path,
+            (&situation_path, &|_, _| {}),
             place,
             given,
             &battle_tables,
@@ -903,11 +1006,14 @@ fn replay(options: &Options) -> Result<String, String> {
         creature_frame: hall_layout.creature_frame,
     };
     let water = water(&timelines, &entry.id)?;
+    // The mouse at the opening (E24 M7 T6d3): the recorded cursor's at the load (the harness's
+    // park), else the first kept part's (`dungeon-levels`' first is kept after its clicks).
+    let pointer = parked(&timeline).unwrap_or(first.pointer);
     let mut screen = Screen::open(Opening {
         town,
         after,
         outlines: entry.outlines != Some(0),
-        pointer: first.pointer,
+        pointer,
         poll_ms: tables.map.poll_ms,
         bugs: Bugs::Original,
         panel: &dialog,
@@ -927,18 +1033,30 @@ fn replay(options: &Options) -> Result<String, String> {
     let mut shown: Vec<&TownShown> = core::iter::once(&chain.item.0)
         .chain(pairs.iter().map(|(k, _)| k))
         .collect();
-    let visit = match &engine {
-        Some(engine) => engine.visited.clone(),
-        None => entry
-            .visit
-            .iter()
-            .map(visited)
-            .collect::<Result<Vec<_>, _>>()?,
-    };
-    if options.engine {
-        notes.push(format!("play's boxes {visit:?}"));
+    // The visit's boxes and, without `--engine`, its level-ups (E24 M7 T6d3: each hero's by type
+    // and level, its primary skill and offers the kept timeline's dialogs', in order).
+    let mut steps = Vec::new();
+    let mut ups = VecDeque::new();
+    match &engine {
+        Some(engine) => {
+            notes.push(format!("play's boxes {:?}", engine.visited));
+            steps = town_play::boxes(&engine.visited, &texts);
+        }
+        None => {
+            for visit in &entry.visit {
+                match level_of(visit)? {
+                    Some(up) => {
+                        ups.push_back(up);
+                        steps.push(Visit::LevelUp);
+                    }
+                    None => steps.extend(town_play::boxes(&[visited(visit)?], &texts)),
+                }
+            }
+        }
     }
-    screen.visit(town_play::boxes(&visit, &texts));
+    screen.visit(steps);
+    let mut kept_ups = levels::kept_levels(&timeline).into_iter();
+    let mut level_up: Option<levels::Shown> = None;
 
     let recorded_screens: BTreeSet<u32> = sequence::screens(&timeline)
         .into_iter()
@@ -958,7 +1076,30 @@ fn replay(options: &Options) -> Result<String, String> {
     // the screen and the one laid out for the click that asked it (E24 M7 T3b).
     let mut memory = Memory::new(Bugs::Original);
     let mut over: Option<town_play::Over> = None;
-    let mut pending: Option<Option<h3_map_view::army::Child>> = None;
+    let mut pending: Option<Option<town_play::Over>> = None;
+    // The modal creature dialog's creature's steps and the deadline it last stepped at (E24 M7
+    // T6d3).
+    let mut creature: Option<(Steps, u32)> = None;
+    // What a closed window left on the screen and the frames' deadline it stays to (E24 M7 T6d3).
+    let mut remains: Option<(Vec<Draw>, u32)> = None;
+    // The facts the harness wrote into the original's game, kept, for the engine's game a
+    // window's ask begins (E24 M7 T6d3: the bars' heroes' armies, the experience of the heroes
+    // whose screens show).
+    let experience = heroes::kept_experience(&timeline);
+    let kept_facts = |setup: &mut GameSetup, keys: &[String]| {
+        heroes::kept_setup(setup, keys, (first, &battle_tables, &experience));
+    };
+    // The portrait's hero screen over the screen (E24 M7 T6d3) and the one laid out for the click
+    // that asked it.
+    let hero_fixed = heroes::Fixed {
+        layout: &layout,
+        art: &tables.map,
+        battle: &battle_tables,
+        texts: &texts,
+        archives: &archives,
+    };
+    let mut hero_screen: Option<heroes::Screen> = None;
+    let mut pending_hero: Option<heroes::Screen> = None;
     // A hire over the screen (E24 M7 T5c2) and the one laid out for the click that asked it.
     let mut hire: Option<windows::Hire> = None;
     let mut pending_hire: Option<windows::Hire> = None;
@@ -1038,6 +1179,47 @@ fn replay(options: &Options) -> Result<String, String> {
                 hire = None;
                 screen.window_closed(t, took).map_err(|e| e.to_string())?;
             }
+        } else if let Some(shown_hero) = hero_screen.as_mut() {
+            // The hero screen over the screen (E24 M7 T6d3) takes the millisecond's inputs, the
+            // screen the mouse's point; at its close the facts after the moves made in it.
+            screen.play(&here, t).map_err(|e| e.to_string())?;
+            let mut closed = false;
+            for timed in &here {
+                let engine = engine.as_mut().ok_or("a hero screen without the engine")?;
+                closed = shown_hero.step(engine, hero_fixed, timed.input)?;
+                screen.window_changed(t);
+                if closed {
+                    break;
+                }
+            }
+            if closed {
+                let took = shown_hero.moved();
+                hero_screen = None;
+                if took && let Some(engine) = engine.as_ref().filter(|_| options.engine) {
+                    let after = engine.facts(given, &battle_tables)?;
+                    let ours = played(&after, Some(engine.place), shown.len(), &mut notes)?;
+                    let music = kit.music(ours.faction).to_owned();
+                    let link = chain.push((ours, music));
+                    shown.push(&link.item.0);
+                    screen.give(town_of(&mut kit, &link.item, &towns)?);
+                }
+                screen.window_closed(t, took).map_err(|e| e.to_string())?;
+            }
+        } else if let Some(open) = level_up.as_mut() {
+            // A level-up's dialog over the screen (E24 M7 T6d3) takes the millisecond's inputs,
+            // the screen the mouse's point; at its OK the visit's next step.
+            screen.play(&here, t).map_err(|e| e.to_string())?;
+            for timed in &here {
+                match open.step(timed.input) {
+                    levels::Done::Nothing => {}
+                    levels::Done::Changed => screen.window_changed(t),
+                    levels::Done::Closed => {
+                        level_up = None;
+                        screen.window_closed(t, false).map_err(|e| e.to_string())?;
+                        break;
+                    }
+                }
+            }
         } else if over.is_some() {
             // A window over the screen takes the millisecond's inputs, the screen the mouse's point.
             // The screen keeps the mouse's point of each (its poll's cursor).
@@ -1052,7 +1234,40 @@ fn replay(options: &Options) -> Result<String, String> {
                         town_play::Driven::Closed => false,
                         town_play::Driven::Command(command) => {
                             let engine = engine.as_mut().ok_or("a window without the engine")?;
+                            let before = engine.treasury();
+                            let upgrade = matches!(
+                                command,
+                                GameCommand::Town {
+                                    command: TownCommand::Upgrade { .. }
+                                }
+                            );
                             let refused = engine.apply(command)?;
+                            // The Upgrade's price paid on the kept treasury, the resource bar
+                            // drawn again (E24 M7 T6d3: `resource_bar_redraw` before the click's
+                            // end, 0x5F4DFB's caller).
+                            if upgrade {
+                                if let Some(why) = &refused {
+                                    notes.push(format!(
+                                        "at {t} ms the engine refused the upgrade: {why}"
+                                    ));
+                                }
+                                let paid = windows::paid(
+                                    treasury_now.ok_or("no treasury kept")?,
+                                    (before, engine.treasury()),
+                                );
+                                treasury_now = Some(paid);
+                                let shown_bar = panels::resource_bar_of(
+                                    &layout,
+                                    0,
+                                    Some(&paid),
+                                    date,
+                                    &texts,
+                                    Bugs::Original,
+                                );
+                                bar_draws = layout
+                                    .resource_bar
+                                    .draws(&shown_bar, &layout.player_palette);
+                            }
                             if options.engine {
                                 if let Some(why) = refused {
                                     notes.push(format!(
@@ -1070,8 +1285,23 @@ fn replay(options: &Options) -> Result<String, String> {
                             true
                         }
                     };
-                over = None;
+                // A disabled Upgrade left on the screen at the close (E24 M7 T6d3) until the
+                // town's next frame step, none where the close runs one.
+                let left = over
+                    .take()
+                    .map(|w| remnant(&w, &layout.player_palette))
+                    .unwrap_or_default();
+                let deadline = screen.deadline();
                 screen.window_closed(t, took).map_err(|e| e.to_string())?;
+                remains =
+                    (!left.is_empty() && screen.deadline() == deadline).then_some((left, deadline));
+            }
+            // The dialog's creature stepped at its tick (E24 M7 T6d3).
+            if let (Some(window), Some((steps, seen))) = (over.as_mut(), creature.as_mut())
+                && screen.deadline() != *seen
+            {
+                *seen = screen.deadline();
+                step_creature(window, steps);
             }
         } else {
             // What each input of the millisecond asks first (design §7.22), as play's host
@@ -1092,11 +1322,11 @@ fn replay(options: &Options) -> Result<String, String> {
                 let Some(ask) = screen.ask(timed.input) else {
                     continue;
                 };
-                if engine.is_none() && !matches!(ask, Ask::Hero(_)) {
+                if engine.is_none() {
                     let place = kept.first().and_then(|k| k.place).unwrap_or(0);
                     engine = Some(Engine::begin(
                         options,
-                        &situation_path,
+                        (&situation_path, &kept_facts),
                         place,
                         given,
                         &battle_tables,
@@ -1277,26 +1507,46 @@ fn replay(options: &Options) -> Result<String, String> {
                 }
                 let view = engine.view();
                 let facts = engine.facts(given, &battle_tables)?;
-                let bars = town_play::Bars::of(&view, &facts, engine.place)
+                let mut bars = town_play::Bars::of(&view, &facts, engine.place)
                     .ok_or("the opened town not in Red's list")?;
+                // The bars' heroes the kept part's (E24 M7 T6d3): a situation's garrison hero is
+                // the harness's write, on the map in the engine's game; with `--engine` play's.
+                if !options.engine {
+                    let still = stills.get(screen.taken()).ok_or("no kept part shown")?;
+                    bars.heroes = heroes::bar_heroes(&view, still);
+                }
+                // The portrait's hero screen (E24 M7 T6d3), laid out from the engine's view.
+                if let Ask::Hero(bar) = ask {
+                    let hero = heroes::of_bar(bars.heroes, bar);
+                    pending_hero = Some(heroes::Screen::open(engine, hero_fixed, hero, &mut kit)?);
+                    continue;
+                }
+                let sources = h3_map_view::creature::Sources {
+                    manifest: &engine.begun.manifest,
+                    rules: &engine.begun.rules,
+                    tables: &battle_tables,
+                    catalogue: &texts,
+                };
+                // A bar's hero's held quick view (E24 M7 T6d3).
+                if let Ask::Quick(bar) = ask {
+                    let art = &tables.map.status;
+                    let laid = (&layout.hero_quick_view, art, art.portraits.as_slice());
+                    let quick = bars.quick(bar, &view, &sources, laid);
+                    pending = Some(quick.map(town_play::Over::Quick));
+                    continue;
+                }
                 if matches!(
                     ask,
-                    Ask::View { .. } | Ask::Split { .. } | Ask::CreatureType { .. }
+                    Ask::View { .. } | Ask::Split { .. } | Ask::CreatureType { .. } | Ask::Held(_)
                 ) {
-                    let sources = h3_map_view::creature::Sources {
-                        manifest: &engine.begun.manifest,
-                        rules: &engine.begun.rules,
-                        tables: &battle_tables,
-                        catalogue: &texts,
-                    };
                     let child = bars.child(
                         &ask,
                         &view,
-                        (&sources, 0, Bugs::Original),
+                        (&sources, 0, Bugs::Original, treasury_now.as_ref()),
                         &mut kit,
                         &mut memory,
                     )?;
-                    pending = Some(child);
+                    pending = Some(child.map(|c| town_play::Over::Child(Box::new(c))));
                     continue;
                 }
                 let Some(command) = bars.command(&ask) else {
@@ -1349,9 +1599,36 @@ fn replay(options: &Options) -> Result<String, String> {
                     }
                     None => screen.window_closed(t, false).map_err(|e| e.to_string())?,
                 }
+            } else if screen.window() == Some(Window::LevelUp) && level_up.is_none() {
+                // The visit's next level-up (E24 M7 T6d3): its hero's, the kept dialog's draws.
+                let (hero, level) = ups.pop_front().ok_or("a level-up without its entry")?;
+                let (primary, offers) =
+                    kept_ups.next().ok_or("a level-up the timeline keeps not")?;
+                let up = h3_map_view::levels::LevelUp {
+                    hero,
+                    level,
+                    primary,
+                    offers,
+                };
+                let name = name_of(i32::from(hero)).ok_or("a level-up's hero without its name")?;
+                let class = levels::class_of(hero).ok_or("a level-up's hero without its class")?;
+                let portrait = (tables.map.status.portraits.get(usize::from(hero)))
+                    .ok_or("a level-up's hero past the portraits")?;
+                let given = (&layout, &texts);
+                let laid = (name.as_str(), class, portrait.as_str());
+                level_up = Some(levels::Shown::open(&mut kit, given, &up, laid)?);
+            } else if screen.window() == Some(Window::Hero) && hero_screen.is_none() {
+                match pending_hero.take() {
+                    Some(opened) => hero_screen = Some(opened),
+                    None => screen.window_closed(t, false).map_err(|e| e.to_string())?,
+                }
             } else if screen.window().is_some() && over.is_none() && hire.is_none() {
                 match pending.take().flatten() {
-                    Some(child) => over = Some(town_play::Over { child }),
+                    Some(window) => {
+                        let at = (screen.generator(), screen.deadline());
+                        creature = creature_steps(&window, &mut kit, at)?;
+                        over = Some(window);
+                    }
                     None => screen.window_closed(t, false).map_err(|e| e.to_string())?,
                 }
             }
@@ -1370,10 +1647,23 @@ fn replay(options: &Options) -> Result<String, String> {
         let k = *shown
             .get(screen.taken())
             .ok_or("the screen took more facts than were given")?;
-        let window = match (&over, &hire) {
-            (Some(o), _) => o.draws(&layout.player_palette),
-            (None, Some(h)) => h.draws(&layout.player_palette),
-            (None, None) => Vec::new(),
+        // The remnant gone at the town's frame step (its view drawn again).
+        if remains
+            .as_ref()
+            .is_some_and(|(_, d)| *d != screen.deadline())
+        {
+            remains = None;
+        }
+        let window = match (&over, &hire, &hero_screen, &level_up) {
+            (Some(o), ..) => o.draws(&layout.player_palette),
+            (None, Some(h), ..) => h.draws(&layout.player_palette),
+            (None, None, Some(h), _) => h.draws(&layout.player_palette),
+            (None, None, None, Some(up)) => {
+                up.draws(&layout.player_palette, &layout.message.font_palette)
+            }
+            (None, None, None, None) => {
+                remains.as_ref().map(|(d, _)| d.clone()).unwrap_or_default()
+            }
         };
         // The hall over the screen (E24 M7 T4c2), the fort's window or the guild (T5c2), else the
         // town screen.
@@ -1421,6 +1711,8 @@ fn replay(options: &Options) -> Result<String, String> {
     ))
 }
 
+mod heroes;
+mod levels;
 mod windows;
 
 #[cfg(test)]

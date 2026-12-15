@@ -176,7 +176,9 @@ content and draws nothing; it rejects what the current increment cannot represen
   ADV-QST-012) 83 by subclass 0–2 → `base:seer_hut` and 215 at subclass 0 → `base:quest_guard`,
   each holding its quest (`import/quest.rs`: the forms no shipped map holds refused, `Quest`; a
   defeat mission's identifier a placed hero's, a prisoner's or a wandering monster's; the
-  missions' artifacts banned, ADV-QST-010). Since v12 (E08 T61a, increment 7; increment 7's design note §7 in `docs/epics/E08-log.md`
+  missions' artifacts banned, ADV-QST-010). Since v40 (E12 T27, ADV-INF-012) 15 → `base:cover_of_darkness`,
+  27 → `base:eye_of_the_magi` and 37 → `base:hut_of_the_magi`, each at subclass 0 alone, no body:
+  E12's listed classes gone, every untyped class scenery or refused. Since v12 (E08 T61a, increment 7; increment 7's design note §7 in `docs/epics/E08-log.md`
   until T61a, then `E08-log.md`) 31 more classes, each to one type: 101 → `base:treasure_chest`,
   5 → `base:artifact` (its subclass the artifact), 65–69 → `base:random_artifact`,
   `_treasure_artifact`, `_minor_artifact`, `_major_artifact`, `_relic_artifact`, 93 →
