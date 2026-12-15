@@ -4,6 +4,14 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Completed tasks (the "Tasks" text as it stood on 2026-10-24)
 
+*(Moved 2026-12-15, E12 T26: done whole, `adventure/e12-t26`, `cross-lane` ai; the record `docs/epics/E12-log.md`; T27 next.)* **E12 T26 — the computer's values** (`adventure/e12-t26`, `cross-lane` ai, decision 7; design note
+§41). **Scope:** the Eye value (`ai_eyes_value` 0x429910 over `AdventureState::magi_eyes`,
+`start::recorded`'s `record.eyes`), its refresh (CPU-WLK-009), the Hut's object value and the three
+classes in `Class::of` (`objects.rs`: 37, 27, 15), the walk's zeroing after a Hut (CPU-WLK-003);
+CPU-STA-001, CPU-WLK-003, -009 amended, CPU-OBJ-016 new; `AI-STUB-10` and `-20` closed; the ai
+lane's inbox; the bench once (`homm3-bench-regression`); the bots' reports regenerated.
+**Depends on:** T24 (done). **Status:** ready.
+
 *(Moved 2026-12-11, E12 T21: done whole, `adventure/e12-t21`, docs only; the user's checkpoint ADV-Q75, E12 decisions 59 to 66; the record `docs/epics/E12-log.md`; T22 and T23 next.)* **E12 T21 — increment 3's design note and drafts** (the information objects and the four spells;
 as T5 and T12). **Scope:** the design note (`E12-design.md`, Part F, from §36) for the Eye of the
 Magi (27), the Hut of the Magi (37), the Cover of Darkness (15) and Visions, Disguise, View Earth

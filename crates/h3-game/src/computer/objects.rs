@@ -15,9 +15,10 @@
 //! `fights`, the visits and pickups in `visits`; the vision circle of the Redwood Observatory
 //! and the Pillar of Fire is `super::vision`.
 //!
-//! The Seer's Hut (83) since E12 T18b (`seer`, CPU-OBJ-015). Not here: the Hut of the Magi
-//! (37), which the engine does not have (`AI-STUB-20`: E12's increment 3; the Obelisk, 57, since
-//! E31 T5g); a campaign's garrisons (`AI-STUB-21`, E20); the artifact's
+//! The Seer's Hut (83) since E12 T18b (`seer`, CPU-OBJ-015); the Hut of the Magi (37), the Eye
+//! of the Magi (27) and the Cover of Darkness (15) since E12 T26 (CPU-OBJ-016: the Hut the
+//! record's Eye value, the other two 0; the Obelisk, 57, since E31 T5g). Not here: a campaign's
+//! garrisons (`AI-STUB-21`, E20); the artifact's
 //! pickup conditions 1 to 6, which no map reaches (`E08-rewards.md` §3.3: the loader and the new
 //! game leave the nibble 0); `ai_join_without_room` 0x52BC60, which goes with its
 //! `ai_army_plan_run` 0x42D690 to increment 3.
@@ -87,12 +88,16 @@ pub(super) enum Class {
     Campfire = 12,
     Cartographer = 13,
     SwanPond = 14,
+    /// The Cover of Darkness (E12 T26): worth 0, its scouting value 1.
+    CoverOfDarkness = 15,
     /// A creature bank, the Derelict Ship, the Dragon Utopia, the Crypt, the Shipwreck.
     Bank = 16,
     Dwelling = 17,
     Corpse = 22,
     /// The Marletto Tower and the Mercenary Camp: one level's experience.
     OneLevel = 23,
+    /// The Eye of the Magi (E12 T26): worth 0, no scouting value.
+    EyeOfTheMagi = 27,
     /// The Faerie Ring and the Mermaids: one luck.
     FaerieRing = 28,
     Flotsam = 29,
@@ -101,6 +106,8 @@ pub(super) enum Class {
     Garrison = 33,
     Hero = 34,
     HillFort = 35,
+    /// The Hut of the Magi (E12 T26): the record's Eye value, its scouting value 200.
+    HutOfTheMagi = 37,
     IdolOfFortune = 38,
     LeanTo = 39,
     Library = 41,
@@ -233,14 +240,12 @@ impl Class {
             | ObjectKind::Sanctuary
             // The Quest Guard's class (215) is past the switch's 4 to 113: worth 0 here, its
             // passage the search's (E12 T18a, CPU-PTH-005).
-            | ObjectKind::QuestGuard
-            // E12 T24a: the information objects' kinds, worth 0 until E12 T26 (E12's increment 3
-            // design note §41: the Eye's and the Hut's values; no map holds one before T27).
-            | ObjectKind::EyeOfTheMagi
-            | ObjectKind::HutOfTheMagi { .. }
-            | ObjectKind::CoverOfDarkness { .. } => Self::Other,
+            | ObjectKind::QuestGuard => Self::Other,
             ObjectKind::SeerHut => Self::SeerHut,
-            // stub: AI-STUB-20
+            // E12 T26 (E12's increment 3 design note §41).
+            ObjectKind::EyeOfTheMagi => Self::EyeOfTheMagi,
+            ObjectKind::HutOfTheMagi { .. } => Self::HutOfTheMagi,
+            ObjectKind::CoverOfDarkness { .. } => Self::CoverOfDarkness,
         }
     }
 

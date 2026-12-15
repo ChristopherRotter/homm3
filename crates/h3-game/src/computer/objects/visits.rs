@@ -104,6 +104,15 @@ fn gold(asked: Asked<'_, '_>) -> i32 {
     gold.map_or(0, |g| stock(asked, g))
 }
 
+/// A Hut of the Magi's value (`ai_object_value` 0x528040's class 37, 0x528F38; CPU-OBJ-016, E12
+/// T26): the record's Eye value (`super::super::vision::eyes`, CPU-STA-001; its Eyes a hidden
+/// read), zeroed by its visit (CPU-WLK-003). The Eye of the Magi (27) and the Cover of Darkness
+/// (15) are not among the switch's handlers: 0 ([`value`]'s last arm).
+// rule: CPU-OBJ-016
+fn hut(asked: Asked<'_, '_>) -> i32 {
+    asked.record.eyes
+}
+
 /// An Obelisk's value (`ai_obelisk_value` 0x52A2B0, read at E31 T1a2a; CPU-OBJ-013), the object at
 /// `index`: 0 once the player's team marked it (its number's bit of the colour, `game` +0x4E3E9 +
 /// the number; one the new game did not number counts unmarked), while no Grail lies buried
@@ -204,6 +213,7 @@ pub(super) fn value(
             vision::value(asked.state(), asked.hero.rules, player, OBSERVATORY, pos)
         }
         Class::Obelisk => obelisk(asked, index),
+        Class::HutOfTheMagi => hut(asked),
         Class::Keymaster => match kind {
             ObjectKind::KeyTent { key } if !adventure.has_key(player, *key) => KEY,
             _ => 0,
