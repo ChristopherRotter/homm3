@@ -1,0 +1,723 @@
+# E24 M7 T7b (design-m7 §7.57): `town-game.txt`'s whole two-human hot-seat game (T7a) played by
+# hand in play's window, as the players' mouse and keys, on the town set's `game-play`
+# situation's map (Red's Castle Ravensford with its Knight on the entrance and its Cleric a few
+# tiles off, Red's Castle Thornwick far off, Blue's Necropolis Gloomhallow with its Death Knight
+# on the entrance, a Den of Thieves, a savage stack of Pikemen): write it with `h3-map-view
+# situation map/town/situations/game-play.toml --out <m>.h3m`, gzip it (`gzip -c`), then
+# `h3play.py run clients/map/games/town-game.window.txt --map <m>.gz`. Its replay is the
+# script's byte for byte (100 commands with the battle's, day 8, final hash 0xdbe31e594afbc0f8),
+# both players' records too; every view's frames read back exact. Each comment names the
+# script's command its lines give (the script's header names the window's way to each).
+#
+# The points are the window's at scale 1. The map: the selected hero's tile at (304, 280), a tile
+# (dx, dy) from it at (304 + 32 dx, 280 + 32 dy); a walk two clicks (the path, then the walk) and
+# its steps' time; a walk past the view's edge first centres the view by the minimap's tile
+# (630 + 4 x + 2, 26 + 4 y + 2); the hero list's slot i (641, 228 + 32 i), the town list's
+# (771, 228 + 32 i) (a chosen town's slot opens it at once); End Turn E, then Enter for the move
+# reminder's question (none when no hero may move); each cover's box, a town event's three boxes
+# and a new week's box Enter; Auto Combat (179, 578) and the result's OK (582, 542) awaited, the
+# level-up's first offer (351, 413), Enter. The town screen: Exit (760, 555); its own list's slot
+# i (768, 437 + 32 i); the bars' portraits (270, 419) and (270, 515), the upper bar's slot i
+# (334 + 62 i, 419), the lower's (334 + 62 i, 515), Split (768, 397), the split dialog's right
+# arrow (447, 222) and OK (229, 299); the creature dialog's Upgrade (217, 273), its question's Yes
+# Enter. The buildings, Castle's: the hall (108, 255), the fort (697, 128), the guild (760, 220),
+# the Blacksmith (306, 316), the Guardhouse (330, 140; upgraded also 336, 120), the Archers' Tower
+# (420, 150);
+# Necropolis': the hall (520, 110), the Transformer (292, 290), the Cursed Temple (150, 250), the
+# Graveyard (560, 260). The hall's slot (column c, row r) at (109 + 97 c, 72 + 104 r), Build
+# (279, 501); the guild's question's Yes (358, 413), the guild's Exit (771, 576); the
+# Blacksmith's Buy (309, 433), its box Enter; the Transformer's given slot 0 (174, 208), holding
+# slot 0 (463, 208), Convert (401, 499), Cancel (524, 499); the fort's Archers' row (494, 60), its
+# Exit (772, 576); a hire's dialog (opened at 0) Max (309, 345), the slider's right arrow
+# (445, 304) a creature each, Recruit (387, 345); the Thieves' Guild's Exit (771, 576).
+
+# day 1, Red: the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+# 0 town open 0 (the town list's first slot: chosen, then again: the screen)
+click 771 228
+wait 1
+click 771 228
+wait 1.5
+# 0 town build 0 7 (the hall, its Fort slot: the Citadel's dialog, Build)
+click 108 255
+wait 1
+click 303 72
+wait 1
+click 279 501
+wait 2.5
+# 0 town book 0 (the guild: the book's question, Yes; the guild, its Exit)
+click 760 220
+wait 1
+click 358 413
+wait 1.5
+click 771 576
+wait 1
+# 0 town machine 0 15 (the Blacksmith: Buy, the purchase's box, Enter)
+click 306 316
+wait 1
+click 309 433
+wait 1
+key Return
+wait 1
+# 0 town recruit 0 22, 0 answer hire buy 0 14 (the Guardhouse: its hire, Max, Recruit)
+click 330 140
+wait 1
+click 309 345
+wait 0.5
+click 387 345
+wait 1
+# 0 army move t0:0 0:0 (the garrison's Pikemen onto the Knight's)
+click 334 419
+wait 0.5
+click 334 515
+wait 1
+# 0 town switch 1, 0 town switch 0 (the screen's list: Thornwick, then Ravensford)
+click 768 469
+wait 1.5
+click 768 437
+wait 1.5
+# the town's Exit: the map, the Knight selected
+click 760 555
+wait 1.5
+# 0 to 0 11,10,0 (two clicks: the path, then the walk)
+click 464 344
+wait 1.5
+click 464 344
+wait 5
+# 0 to 0 13,12,0 (onto the Den of Thieves: its box, OK; its guild's window, Exit)
+click 368 344
+wait 1.5
+click 368 344
+wait 4.5
+key Return
+wait 1.5
+click 771 576
+wait 1.5
+# 0 end-turn (E; the move reminder's question, Enter: Blue's cover)
+key e
+wait 1.5
+key Return
+wait 4
+# day 1, Blue: the cover's box
+key Return
+wait 3
+# 1 town open 2 (the town list's first slot, twice)
+click 771 228
+wait 1
+click 771 228
+wait 1.5
+# 1 town transform 2 visitor 0 (the Transformer: the Pikemen held, Convert, Cancel)
+click 292 290
+wait 1
+click 174 208
+wait 0.5
+click 463 208
+wait 0.5
+click 401 499
+wait 0.5
+click 524 499
+wait 1
+# 1 town build 2 8 (the hall, its Fort slot: the Citadel, Build)
+click 520 110
+wait 1
+click 303 72
+wait 1
+click 279 501
+wait 2.5
+# 1 town recruit 2 23, 1 answer hire buy 56 12 (the Cursed Temple: Max, Recruit)
+click 150 250
+wait 1
+click 309 345
+wait 0.5
+click 387 345
+wait 1
+# the town's Exit
+click 760 555
+wait 1.5
+# 1 end-turn (E; the move reminder's question, Enter: Red's cover)
+key e
+wait 1.5
+key Return
+wait 4
+# day 2, Red: the cover's box
+key Return
+wait 3
+# 0 to 0 11,15,0 (beside the Pikemen: the battle)
+click 240 376
+wait 1.5
+click 240 376
+wait 4
+# 0 auto (Auto Combat once enabled, the result's OK once shown)
+await 179 578 fff7de 60
+wait 1
+click 179 578
+await 582 542 e7cb6b 300
+wait 1
+click 582 542
+wait 2
+# 0 answer level-up first (the left offer, Enter)
+click 351 413
+wait 0.5
+key Return
+wait 1.5
+# 0 to 1 6,8,0 (the Cleric chosen in the hero list, then onto the entrance: the screen)
+click 641 260
+wait 1
+click 368 88
+wait 1.5
+click 368 88
+wait 6
+# 0 town build 0 10 (the hall, its hall slot: the Town Hall, Build)
+click 108 255
+wait 1
+click 109 72
+wait 1
+click 279 501
+wait 2.5
+# 0 town heroes 0 enter (the visitor's portrait, then the garrison's)
+click 270 515
+wait 0.5
+click 270 419
+wait 1
+click 760 555
+wait 1.5
+# 0 end-turn (E; the move reminder's question, Enter: Blue's cover)
+key e
+wait 1.5
+key Return
+wait 4
+# day 2, Blue: the cover's box
+key Return
+wait 3
+# 1 town open 2
+click 771 228
+wait 1
+click 771 228
+wait 1.5
+# 1 town build 2 30 (the hall, the Cursed Temple's slot: its upgrade, Build)
+click 520 110
+wait 1
+click 109 384
+wait 1
+click 279 501
+wait 2.5
+# 1 town upgrade 2 visitor 1 57 (the visitor's Skeletons: their dialog, Upgrade, Yes)
+click 396 515
+wait 0.5
+click 396 515
+wait 1
+click 217 273
+wait 1
+key Return
+wait 1
+# 1 army move t2:0 2:5 (the garrison's Skeletons to the visitor's sixth slot)
+click 334 419
+wait 0.5
+click 644 515
+wait 1
+# 1 town heroes 2 enter
+click 270 515
+wait 0.5
+click 270 419
+wait 1
+click 760 555
+wait 1.5
+# 1 end-turn (E; no hero may move: Red's cover at once)
+key e
+wait 2
+# day 3, Red: the cover's box, then the town event's box (Enter each)
+key Return
+wait 3
+key Return
+wait 2
+key Return
+wait 2
+key Return
+wait 2
+# 0 to 0 6,8,0 (the Knight onto the entrance: the screen)
+click 144 56
+wait 1.5
+click 144 56
+wait 6.5
+# 0 town build 0 29 (the hall, the Guardhouse's slot: its upgrade, Build)
+click 108 255
+wait 1
+click 109 384
+wait 1
+click 279 501
+wait 2.5
+# 0 town recruit 0 23, 0 answer hire buy 2 4 (the Citadel's fort window: the Archers' row, its
+# hire opened at 0 of 13; four by the slider's right arrow, Recruit; the fort's Exit)
+click 697 128
+wait 1
+click 494 60
+wait 1
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 387 345
+wait 1
+click 772 576
+wait 1
+# 0 town upgrade 0 visitor 0 1 (the Knight's Pikemen: their dialog, Upgrade, Yes)
+click 334 515
+wait 0.5
+click 334 515
+wait 1
+click 217 273
+wait 1
+key Return
+wait 1
+# 0 army split 0:0 0:4 5 (the Halberdiers chosen, Split, the fifth slot: five to it, OK)
+click 334 515
+wait 0.5
+click 768 397
+wait 0.5
+click 582 515
+wait 1
+click 447 222
+wait 0.3
+click 447 222
+wait 0.3
+click 447 222
+wait 0.3
+click 447 222
+wait 0.3
+click 447 222
+wait 0.3
+click 229 299
+wait 1
+# 0 town heroes 0 swap (the visitor's portrait, then the garrison's)
+click 270 515
+wait 0.5
+click 270 419
+wait 1
+click 760 555
+wait 1.5
+# 0 end-turn (E; the move reminder's question, Enter: Blue's cover)
+key e
+wait 1.5
+key Return
+wait 4
+# day 3, Blue: the cover's box
+key Return
+wait 3
+# 1 town open 2 (the town already chosen: its slot once)
+click 771 228
+wait 1.5
+# 1 town build 2 11 (the hall, its hall slot: the Town Hall, Build)
+click 520 110
+wait 1
+click 109 72
+wait 1
+click 279 501
+wait 2.5
+# 1 town heroes 2 leave (the garrison's portrait, then the visitor's)
+click 270 419
+wait 0.5
+click 270 515
+wait 1
+click 760 555
+wait 1.5
+# 1 to 2 21,9,0
+click 144 312
+wait 1.5
+click 144 312
+wait 5
+# 1 to 2 17,10,0 (seen from the first walk's end)
+click 176 312
+wait 1.5
+click 176 312
+wait 4.5
+# 1 end-turn (E; the move reminder's question if any)
+key e
+wait 1.5
+key Return
+wait 4
+# day 4, Red: the cover's box
+key Return
+wait 3
+# 0 town open 0 (its slot, twice)
+click 771 228
+wait 1
+click 771 228
+wait 1.5
+# 0 town build 0 25 (the hall, the Barracks' slot, Build)
+click 108 255
+wait 1
+click 691 384
+wait 1
+click 279 501
+wait 2.5
+# 0 town switch 1 (the screen's list: Thornwick)
+click 768 469
+wait 1.5
+# 0 town build 1 13 (the hall, the Marketplace's slot, Build)
+click 108 255
+wait 1
+click 206 176
+wait 1
+click 279 501
+wait 2.5
+click 760 555
+wait 1.5
+# 0 to 1 8,18,0 (the Cleric chosen in the hero list; the minimap's tile (8, 18) centres the view
+# there, ten tiles south of him; the walk's two clicks)
+click 641 228
+wait 1
+click 664 100
+wait 1
+click 304 280
+wait 1.5
+click 304 280
+wait 9
+# 0 end-turn (E; the move reminder's question if any)
+key e
+wait 1.5
+key Return
+wait 4
+# day 4, Blue: the cover's box, then the town event's boxes (Enter each)
+key Return
+wait 3
+key Return
+wait 2
+key Return
+wait 2
+key Return
+wait 2
+# 1 to 2 26,8,0 (the Death Knight onto the entrance, at the view's right edge: the screen)
+click 588 216
+wait 1.5
+click 588 216
+wait 8
+# 1 town recruit 2 30, 1 answer hire buy 57 8 (the upgraded Cursed Temple: Max, Recruit)
+click 150 250
+wait 1
+click 309 345
+wait 0.5
+click 387 345
+wait 1
+# 1 town build 2 14 (the hall, the Marketplace's slot, Build)
+click 520 110
+wait 1
+click 109 176
+wait 1
+click 279 501
+wait 2.5
+# 1 army move t2:0 2:1 (the garrison's warriors onto the visitor's)
+click 334 419
+wait 0.5
+click 396 515
+wait 1
+click 760 555
+wait 1.5
+# 1 end-turn (E; the move reminder's question, Enter: Red's cover)
+key e
+wait 1.5
+key Return
+wait 4
+# day 5, Red: the cover's box
+key Return
+wait 3
+# 0 to 1 6,28,0 (the minimap's tile (6, 28) centres the view; onto Thornwick's entrance: the
+# screen)
+click 656 140
+wait 1
+click 304 280
+wait 1.5
+click 304 280
+wait 10
+# 0 town build 1 15 (the hall, the Blacksmith's slot, Build)
+click 108 255
+wait 1
+click 691 72
+wait 1
+click 279 501
+wait 2.5
+# 0 town switch 0 (the screen's list: Ravensford)
+click 768 437
+wait 1.5
+# 0 town build 0 13 (the hall, the Marketplace's slot, Build)
+click 108 255
+wait 1
+click 206 176
+wait 1
+click 279 501
+wait 2.5
+click 760 555
+wait 1.5
+# 0 end-turn (E; the move reminder's question, Enter: Blue's cover)
+key e
+wait 1.5
+key Return
+wait 4
+# day 5, Blue: the cover's box
+key Return
+wait 3
+# 1 town open 2 (its slot, twice)
+click 771 228
+wait 1
+click 771 228
+wait 1.5
+# 1 town build 2 15 (the hall, the Marketplace's slot: the Resource Silo, Build)
+click 520 110
+wait 1
+click 109 176
+wait 1
+click 279 501
+wait 2.5
+# 1 army split 2:1 2:6 3 (the warriors chosen, Split, the seventh slot: three to it, OK)
+click 396 515
+wait 0.5
+click 768 397
+wait 0.5
+click 706 515
+wait 1
+click 447 222
+wait 0.3
+click 447 222
+wait 0.3
+click 447 222
+wait 0.3
+click 229 299
+wait 1
+click 760 555
+wait 1.5
+# 1 end-turn (E; the move reminder's question, Enter: Red's cover)
+key e
+wait 1.5
+key Return
+wait 4
+# day 6, Red: the cover's box
+key Return
+wait 3
+# 0 town open 0 (its slot, twice)
+click 771 228
+wait 1
+click 771 228
+wait 1.5
+# 0 town heroes 0 leave (the garrison's portrait, then the visitor's)
+click 270 419
+wait 0.5
+click 270 515
+wait 1
+click 760 555
+wait 1.5
+# 0 to 0 13,8,0
+click 528 280
+wait 1.5
+click 528 280
+wait 6.5
+# 0 town open 0 (its slot, twice: Ravensford empty)
+click 771 228
+wait 1
+click 771 228
+wait 1.5
+# 0 town build 0 1 (the hall, the guild's slot: its second level, Build)
+click 108 255
+wait 1
+click 400 176
+wait 1
+click 279 501
+wait 2.5
+click 760 555
+wait 1.5
+# 0 end-turn (E; the move reminder's question, Enter: Blue's cover)
+key e
+wait 1.5
+key Return
+wait 4
+# day 6, Blue: the cover's box
+key Return
+wait 3
+# 1 town open 2 (its slot, twice)
+click 771 228
+wait 1
+click 771 228
+wait 1.5
+# 1 town build 2 20 (the hall, the Amplifier's slot, Build)
+click 520 110
+wait 1
+click 497 176
+wait 1
+click 279 501
+wait 2.5
+click 760 555
+wait 1.5
+# 1 end-turn (E; the move reminder's question, Enter: Red's cover)
+key e
+wait 1.5
+key Return
+wait 4
+# day 7, Red: the cover's box
+key Return
+wait 3
+# 0 town open 0 (its slot, twice)
+click 771 228
+wait 1
+click 771 228
+wait 1.5
+# 0 town build 0 24 (the hall, the Griffin Tower's slot, Build)
+click 108 255
+wait 1
+click 497 384
+wait 1
+click 279 501
+wait 2.5
+# 0 town switch 1 (the screen's list: Thornwick)
+click 768 469
+wait 1.5
+# 0 town build 1 20 (the hall, the Tavern's slot: the Brotherhood of the Sword, Build)
+click 108 255
+wait 1
+click 497 72
+wait 1
+click 279 501
+wait 2.5
+click 760 555
+wait 1.5
+# 0 end-turn (E; the move reminder's question, Enter: Blue's cover)
+key e
+wait 1.5
+key Return
+wait 4
+# day 7, Blue: the cover's box
+key Return
+wait 3
+# 1 town open 2 (its slot, twice)
+click 771 228
+wait 1
+click 771 228
+wait 1.5
+# 1 town build 2 25 (the hall, the Tomb of Souls' slot, Build)
+click 520 110
+wait 1
+click 497 384
+wait 1
+click 279 501
+wait 2.5
+click 760 555
+wait 1.5
+# 1 end-turn (E; the move reminder's question, Enter: Red's cover)
+key e
+wait 1.5
+key Return
+wait 4
+# day 8, Red: the cover's box, then the new week's box (Enter each)
+key Return
+wait 3
+key Return
+wait 2
+# 0 to 0 6,8,0 (the Knight chosen in the hero list's second slot, the Cleric's first since the
+# Knight left the garrison; onto the entrance: the screen)
+click 641 260
+wait 1
+click 80 280
+wait 1.5
+click 80 280
+wait 6.5
+# 0 town build 0 11 (the hall, its hall slot: the City Hall, Build)
+click 108 255
+wait 1
+click 109 72
+wait 1
+click 279 501
+wait 2.5
+# 0 town recruit 0 29, 0 answer hire buy 1 14 (the upgraded Guardhouse: its hire, 27 offered; 14
+# by the slider's right arrow, Recruit)
+click 336 120
+wait 1
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 387 345
+wait 1
+# 0 town recruit 0 23, 0 answer hire buy 2 9 (the Archers' Tower: its hire, 22 offered; 9 by the
+# arrow, Recruit)
+click 420 150
+wait 1
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 387 345
+wait 1
+click 760 555
+wait 1.5
+# 0 end-turn (E; the move reminder's question, Enter: Blue's cover)
+key e
+wait 1.5
+key Return
+wait 4
+# day 8, Blue: the cover's box, then the new week's box (Enter each)
+key Return
+wait 3
+key Return
+wait 2
+# 1 town open 2 (its slot, twice)
+click 771 228
+wait 1
+click 771 228
+wait 1.5
+# 1 town build 2 12 (the hall, its hall slot: the City Hall, Build)
+click 520 110
+wait 1
+click 109 72
+wait 1
+click 279 501
+wait 2.5
+# 1 town recruit 2 30, 1 answer hire buy 57 12 (the upgraded Cursed Temple: its hire, 18 offered;
+# 12 by the arrow, Recruit)
+click 150 250
+wait 1
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 387 345
+wait 1
+# 1 town recruit 2 24, 1 answer hire buy 58 8 (the Graveyard: its hire, 20 offered; 8 by the
+# arrow, Recruit)
+click 560 260
+wait 1
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 445 304
+click 387 345
+wait 1
+# the town's Exit, then play's end (Escape: the records and the replay written)
+click 760 555
+wait 1.5
+quit
