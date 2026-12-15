@@ -660,6 +660,12 @@ enum EffectDto {
     OwnerTownGrowth {
         bp: u16,
     },
+    /// Pack format v56 (E09 T92d): a hero's upgrade specialty (Gelu's, Dracon's), the creatures
+    /// it upgrades from and the creature it upgrades into.
+    CreatureUpgrade {
+        from: Vec<String>,
+        to: String,
+    },
 }
 
 /// A creature's ability outside battle, as files write it (pack format v50, E08 T81b):
@@ -950,6 +956,13 @@ impl EffectDto {
             Self::WhirlpoolProtection {} => HeroEffect::WhirlpoolProtection,
             Self::TownGrowth { level, amount } => HeroEffect::TownGrowth { level, amount },
             Self::OwnerTownGrowth { bp } => HeroEffect::OwnerTownGrowth { bp },
+            Self::CreatureUpgrade { from, to } => HeroEffect::CreatureUpgrade {
+                from: from
+                    .iter()
+                    .map(|creature| reference(pack, creature))
+                    .collect::<Result<_, _>>()?,
+                to: reference(pack, &to)?,
+            },
         })
     }
 }
