@@ -662,8 +662,11 @@ const fn week_kind(week: WeekKind) -> Week {
         WeekKind::Creature(creature) => Week::Creature {
             creature: creature.raw(),
         },
+        // The wire's first two steps (E09 T91d2: the engine's week names the line's steps; the
+        // wire's list of them comes with E09 T91e).
+        // stub: TWN-STUB-30 (the view's and the wire's fourteen counts)
         WeekKind::Of {
-            creatures: [base, upgrade],
+            creatures: [base, upgrade, ..],
             bonus,
         } => Week::Of {
             creatures: [handle(base), handle(upgrade)],

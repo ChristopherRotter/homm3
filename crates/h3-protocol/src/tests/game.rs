@@ -1362,10 +1362,9 @@ pub(super) fn inverse_week(week: Week) -> WeekKind {
     match week {
         Week::Normal {} => WeekKind::Normal,
         Week::Creature { creature } => WeekKind::Creature(Handle::from_raw(creature)),
-        Week::Of { creatures, bonus } => WeekKind::Of {
-            creatures: creatures.map(|c| c.map(Handle::from_raw)),
-            bonus,
-        },
+        Week::Of { creatures, bonus } => {
+            WeekKind::of(creatures.into_iter().flatten().map(Handle::from_raw), bonus)
+        }
     }
 }
 
@@ -2243,10 +2242,7 @@ pub(super) fn every_game_part(
         day: 30,
         month,
         // A building's week of a level without an upgrade (E09 T26a2).
-        week: WeekKind::Of {
-            creatures: [Some(Handle::from_raw(42)), None],
-            bonus: 15,
-        },
+        week: WeekKind::of([Handle::from_raw(42)], 15),
         players: vec![
             // E10 T4 (v92): a computer defeated by the days, a human not defeated.
             PlayerView {

@@ -208,6 +208,14 @@ fn the_claims_take_the_classes_0_to_36_and_the_numbers_part_the_merged_classes()
     let sanctuary = ObjectKind::Sanctuary;
     assert_eq!(of("t:sanctuary", Class::Other, &sanctuary, false), 80);
     assert!(claimed(80, false));
+    // The information objects their classes (E12 T26): the Cover (15) and the Eye (27) below 37,
+    // claimed only under the slip; the Hut (37) listed, claimed only without it.
+    for (k, number) in [("t:darkness", 15), ("t:magi_eye", 27), ("t:magi_hut", 37)] {
+        let kind = kind(&rules, k);
+        assert_eq!(of(k, Class::of(&kind), &kind, false), number, "{k}");
+        assert_eq!(claimed(number, true), number < 37, "{k}");
+        assert_eq!(claimed(number, false), number == 37, "{k}");
+    }
 }
 
 // covers: CPU-PLN-002

@@ -834,6 +834,19 @@ fn a_walk_that_reveals_its_unexplored_destination_clears_the_flag_and_wakes_the_
         (revealed.flag, revealed.asleep, revealed.record.eyes),
         (false, vec![gone], 0)
     );
+    // With an Eye of the Magi the value recomputed with the flag clear (E12 T26): its circle's
+    // sum, not 1 000 000.
+    let eye = vec![object(&rules, "t:magi_eye", p(10, 10))];
+    let eyed = fixture::game(&rules, eye, |s| s.heroes[1].pos = p(11, 11));
+    let sum = vision::value(&eyed, &rules, RED, 10, p(10, 10));
+    assert!(sum > 0 && sum < 1_000_000);
+    let mut refreshed = flagged();
+    call(
+        (&eyed, &rules),
+        (&mut refreshed, &mut plans),
+        over(Some(p(1, 0))),
+    );
+    assert_eq!((refreshed.flag, refreshed.record.eyes), (false, sum));
     // Still hidden, or the flag clear already: nothing.
     let mut hidden = flagged();
     call(reads, (&mut hidden, &mut plans), over(Some(p(11, 10))));
@@ -1769,6 +1782,32 @@ fn a_visit_recomputes_the_hero_s_values_listed_or_not() {
         visit(&mut ctx, &hero, p(5, 5), hero.movement);
         assert_eq!(turn.record.heroes.len(), 1);
         assert_eq!(turn.spent, [(HERO, 1)]);
+    }
+}
+
+// covers: CPU-WLK-003
+#[test]
+fn a_hut_of_the_magi_s_visit_zeroes_the_eye_value() {
+    // E12 T26: the class under the hero 37 (`objects::beneath`); any other visit keeps it.
+    let rules = fixture::rules();
+    let huts = vec![object(&rules, "t:magi_hut", p(4, 4))];
+    let state = fixture::game(&rules, huts, |s| s.heroes[1].pos = p(11, 11));
+    let hero = state.adventure().hero(HERO).unwrap().clone();
+    let mut plans = Plans::default();
+    let mut rng = stream();
+    for (tile, eyes) in [(p(5, 5), 77), (p(4, 4), 0)] {
+        let mut turn = turn();
+        turn.record.eyes = 77;
+        let mut ctx = Ctx {
+            state: &state,
+            rules: &rules,
+            player: RED,
+            turn: &mut turn,
+            plans: &mut plans,
+            rng: &mut rng,
+        };
+        visit(&mut ctx, &hero, tile, hero.movement);
+        assert_eq!(turn.record.eyes, eyes);
     }
 }
 

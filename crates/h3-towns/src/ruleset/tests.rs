@@ -2031,18 +2031,19 @@ fn a_record_is_checked() {
         reason(|t| t.creatures.swap(0, 1)),
         town_error("t:keep", "the lines' levels decrease")
     );
-    // The interim bound until T91d (`TWN-STUB-31`): seven lines of two steps, line n of level n.
+    // The interim bound until T91d2b (`TWN-STUB-31`): seven lines, line n of level n.
     let interim = town_error(
         "t:keep",
-        "needs at most seven lines of two steps, line n of level n (until E09 T91d2)",
+        "needs at most seven lines, line n of level n (until E09 T91d2b)",
     );
-    // A third step, an upgrade of the second, on a core that has one.
+    // A third step, an upgrade of the second, on a core that has one: compiled since T91d2a, the
+    // part's steps three and its indexes the lines' three each.
     let mut third = packs();
     keep(&mut third).creatures[0].creatures.push(key("t:guard"));
-    assert_eq!(
-        TownRuleset::compile(&core_with(true), &third).unwrap_err(),
-        interim
-    );
+    let part = TownRuleset::compile(&core_with(true), &third).unwrap();
+    assert_eq!((part.lines(), part.steps(), part.indexes()), (2, 3, 6));
+    assert_eq!(part.index_of(1, 2), Some(4));
+    assert_eq!(part.line_step(5), Some((2, 2)));
     assert!(TownRuleset::compile(&core_with(true), &packs()).is_ok());
     assert_eq!(
         reason(|t| {

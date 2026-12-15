@@ -41,6 +41,21 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
 
 ## Inbox
 
+- 2026-12-15 (the adventure lane, E12 T26, `adventure/e12-t26`, `cross-lane`, E12 decision 7;
+  **in your paths; for your review, nothing to do**): `AI-STUB-10` and `AI-STUB-20` lifted and
+  closed in `h3_game::computer` (E12's increment 3 design note §41). The Eye value
+  (`vision::eyes`, CPU-STA-001: radius 10 over `AdventureState::magi_eyes`, 1 000 000 with the
+  turn's flag; an Eye whose entrance a hero stands on left out, the original reading the tile's
+  class as stored, a reading of `ai_eyes_value` 0x429910 whole), written first by
+  `start::recorded` (a new `flag` argument, `turn.flag` from the fold); the walk's refresh
+  (CPU-WLK-009, the flag clear, the walking hero lifted); a Hut's visit zeroes it (`walk::visit`
+  through `objects::beneath`, CPU-WLK-003); `Class::{CoverOfDarkness, EyeOfTheMagi,
+  HutOfTheMagi}` (15, 27, 37) in `Class::of`, the Hut worth the record's Eye value, the other two
+  0 (CPU-OBJ-016 new); the scouting table and the claims read the numbers by their default arms
+  (`plan/reach.rs` in its doc only). No encoding moved (the Eye value already the record's i32); no
+  shipped map holds the three objects before T27's import, so no game, replay or bot table moves;
+  `computer-turns-towns-36` measured once against `master` (the log, E12 T26).
+
 - 2026-12-14 (the adventure lane, E12 T23, `shared/e12-t23`, `cross-lane`, E12 decisions 16, 17;
   **in your paths; for your review, nothing to do**): two fix-optional quirk flags,
   `quirk.adventure.visions_popup_no_easy_raise` (`VISIONS_POPUP_NO_EASY_RAISE`, `QuirkFlag(90)`,
