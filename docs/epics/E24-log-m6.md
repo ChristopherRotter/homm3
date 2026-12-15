@@ -1308,3 +1308,38 @@ resumed from its transcript the next morning, about 2.6 h more, 100 tool uses). 
   `check-lane --cross-lane`; `cargo check --workspace --all-targets`; the scoped verify with
   original data, every step passing but `check-lane` (by design on a `cross-lane` branch).
 - **Left:** T5e, T5f (with the book's Escape close); the landing on the other level unrecorded.
+
+### M6 T5e (part A) — Dimension Door's and Scuttle Boat's target dialogs, recorded (2026-12-15)
+
+On `map-client/e24-m6-t5e`, `master` at 60c9b42. **T5e taken whole by the user** at its start
+(offered cut at its seam), built in two parts at that seam: part A the target dialogs (this
+entry), part B Town Portal's town list from Advanced. One worker agent read, built, recorded and
+checked part A (the session's clients baseline verified on 60c9b42 first, code 8053f87a).
+
+- **Read** (design-m6 §6.27): `adventure_spell_cast` 0x41D090 and `scuttle_boat_cast` 0x41CDF0
+  again whole (the boxes' records and their human tests, the door's minimap before 732 and after
+  71, the scuttle's none, the door's sound Town Portal's `TELPTOUT`, the scuttle's dissolve
+  Summon Boat's box), `door_target_proc` 0x491900 and `scuttle_target_proc` 0x491D00 whole (the
+  redraw strictly past the deadline, Escape, the cell's test and cursors 0x29 and 0x2A, the left
+  and right presses on the area), `scuttle_target_create` 0x491AF0 (read: the door's with its own
+  vtable), `door_target_destroy` 0x491890 (named). `docs/exe/map.toml` updated.
+- **MCL-Q220** (found by the reading, confirmed by `cast-door-lands`' cursor at 600): the lifted
+  caster's own tile takes Dimension Door in the original; the engine refuses it (`NotFree`).
+  Asked, not changed (the engine is T5f's; no recording depends on it).
+- **Recorded** (each twice under Wine, the timelines and `[[cast]]` tables the same, every frame
+  exact, no masks): `cast-door-lands` (51 lines, 22 screens), `cast-door-cancel` (33, 11: the
+  right button), `cast-door-water` (32, 10: 71 charged), `cast-door-used` (29, 9: 339),
+  `cast-door-tired` (29, 9: 126), `cast-scuttle` (40, 18: seed 1, the boat dissolved),
+  `cast-scuttle-failed` (31, 10: seed 7, 338 charged), `cast-scuttle-cancel` (33, 11: Escape).
+  The first runs found two harness faults under a target dialog (the `spell` 0, a box with no
+  text): fixed, and the frame check of the first runs repeated with `frames --reuse`.
+- **Built** (design-m6 §6.27 "Built", *provisional*): the harness's right button (`rpress`,
+  `rrelease`), a hero's `doors`, the `[[cast]]` table's `scuttled`; `h3_map_view::casts`' four
+  boxes and their keys, `refused` for the door's 126 and 339, `failed` by spell (338, 71); the
+  timeline's target dialog (`Targeting`, `target_step`, `target_act`, `target_chosen`,
+  `target_cancelled`, `scuttle`, `scuttled`), the door's landing through `Loop::relocate`. Play
+  unchanged (`MCL-STUB-107`, T5f).
+- **Checks:** see the end of this entry.
+- **Left:** part B (Town Portal's town list from Advanced, `town_gate_dialog_create` 0x5C1AB0);
+  MCL-Q220's answer (T5f's engine and play); a door from a boat, a click on the caster's own
+  tile and the door's Escape unrecorded.

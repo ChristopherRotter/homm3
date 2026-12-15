@@ -8253,15 +8253,15 @@ impl Loop {
     /// Scuttle Boat's end at its dissolve's (`scuttle_boat_cast` 0x41CFE3 on; design-m6 §6.27):
     /// the boat out of use, the sound waited for (none here, as §5.8 left it), then the cost spent
     /// (the facts', at their millisecond, else refused: [`Loop::spend_mana`], the hero list's slot,
-    /// MCL-Q14) and `adventure_cast_open`'s `status_window_choose` with 1, 1, 1, the objects' step
-    /// when due; no cursor set (recorded: `cast-scuttle`'s scuttle cursor over the map after it,
-    /// as a box's close leaves the book's, MCL-Q217); then the actions given meanwhile and the
-    /// loop's turn.
+    /// MCL-Q14) and `adventure_cast_open`'s `status_window_choose` with 1, 1, 1; no view shown of
+    /// its own (Summon Boat's `view_show_step`), no cursor set (recorded: `cast-scuttle`'s scuttle
+    /// cursor over the map after it, as a box's close leaves the book's, MCL-Q217); then the
+    /// actions given meanwhile and the loop's turn, whose idle redraw (due since 720) draws the
+    /// view with the palettes as they stand (recorded: the lake's step of 800 shown at 864).
     fn scuttled(&mut self, t: u32, cast: &Cast, queued: Vec<Action>) -> Result<(), Unplayable> {
         if cast.spent != Some(t) {
             return Err(Unplayable::Cast(t));
         }
-        self.step_objects(t);
         self.spend_mana(cast.mana);
         self.choose(t, true);
         self.resume(t, queued)

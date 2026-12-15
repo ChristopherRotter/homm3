@@ -1950,8 +1950,8 @@ the engine's fix (MCL-Q218 (a)) with `cast-portal-in-town` recorded on T5d2b1's 
 
 ## 6.27 The casts with a target: Dimension Door's and Scuttle Boat's dialogs (M6 T5e part A, read 2026-12-15)
 
-*In progress (2026-12-15): the reading done; the viewer's target dialog built; the eight
-sequences' first runs under Wine; the second runs, `drawn` and the checks next.*
+*In progress (2026-12-15): read, built, the eight sequences recorded twice and exact; `drawn`
+in full and the checks under way.*
 
 T5e taken whole by the user at its start, cut by the session at its seam: **part A** Dimension
 Door's and Scuttle Boat's target dialogs (this section), **part B** Town Portal's town list from
@@ -2002,3 +2002,68 @@ OK box) and every picture −1, the hero's name written in by `c_sprintf` where 
   (0xE) on item 0: +0x38 0, closed; the door's alone also closes with 0 on 0xD of item 0x7801.
   The lifted caster's own tile is free (`hero_hide` cleared its hero bits; recorded: the door's
   cursor over it): MCL-Q220.
+- **The engine** (`h3_adventure`'s door and scuttle, the adventure lane's notes of 2026-11-25)
+  refuses and fails in the same order: `SpellReject::NoPoints` 126 and `NoCastsLeft` 339 before
+  the dialog; `CastFailed { reason: Target }` the door's 71 (`ADV-QUIRK-55` on: the hero stays,
+  the points, the cost and the day's door spent), `Chance` Scuttle Boat's 338; `OutOfWindow`,
+  `NotFree`, `NoBoat` and (strict-fixed) `WrongKind` are targets the dialog's cursor refuses,
+  which play never sends; the cancel (732) is play's own, nothing reaches the engine. **One
+  difference (MCL-Q220, asked):** the lifted caster's own tile takes the door in the original
+  (`cast-door-lands`' door cursor over Luna at 600), a click there landing the hero where it
+  stands (the points, the cost and the day's door spent), as Town Portal's in its own town
+  (MCL-Q218); the engine's `door_free_of` counts the caster as a hero on the tile (`NotFree`).
+- **Recorded** (each twice under Wine, the timelines and the `[[cast]]` tables the same, every
+  frame of both runs exact against the viewer, no masks; `seq-cast-door`, `seq-cast-door-used`,
+  `seq-cast-scuttle`: Luna at (12, 14), the view's corner (3, 6), mana 30): `cast-door-lands`
+  (51 lines, 22 screens: the door's cursor over the lake at 400, the arrow over Blue's hero at
+  500, the door's over Luna's own tile at 600, the click at 700 on (13, 10) lands her there, the
+  view's corner (4, 2), the dissolve to 964, the points 1760 to 1460 and the mana 30 to 5 then),
+  `cast-door-cancel` (33, 11: the right button's press at 500, 732, free), `cast-door-water` (32,
+  10: the click on the lake at 400, 71, charged at the box's OK at 660), `cast-door-used` (29, 9:
+  the day's door written, 339 with the name at the click, free), `cast-door-tired` (29, 9: the
+  sequence's `points` 0, 126 at the click, free), `cast-scuttle` (40, 18: the arrow over open
+  water at 400, the scuttle's cursor over the empty boat at 500, the click at 600, seed 1: the
+  boat's box (448, 192) to (577, 289) dissolved to 864, the mana 30 to 22 then),
+  `cast-scuttle-failed` (31, 10: seed 7, 338 with the name at the click at 400, charged at 660),
+  `cast-scuttle-cancel` (33, 11: Escape at 500, 732, free). **Seen:** the dialog's first turn in
+  the click's millisecond steps the objects (the deadline passed under the book), the next ones
+  strictly past each deadline (361, 541: one millisecond after the map's); the cursor's frame
+  changes at the move, its point at the next poll (`cast-door-lands`' door cursor at 400 still at
+  the parked point, at the move's at 429); after a box (71, 338, 732) the dialog's last cursor
+  comes back over the map, as the book's after T5d's boxes (MCL-Q217's case), and after Scuttle
+  Boat's dissolve the scuttle cursor stays (no cursor set); the door's landing ends as Town
+  Portal's (the cursor of the tile under the mouse, `adventure_mouse_again`: the move cursor over
+  the lifted hero at 964), its dissolve 264 ms; the scuttled boat's end draws no view of its own:
+  the idle redraw due since 720 shows the lake's palette step of 800 at 864. The harness's
+  `[[cast]]` `spell` was 0 under a target dialog (its move off the view writes +0x38 0) and
+  `Mem.message_box` took the dialog for a box with no text (`told` −2): both fixed in the first
+  runs (below). Not recorded: a door from a boat (its 71 on land: the same box and charge), the
+  click on the caster's own tile (MCL-Q220), Escape on the door's dialog (the scuttle's path), a
+  hidden tile (the original tests no fog).
+- **Built** (E24 M6 T5e part A, *provisional*, the agent's choices): the harness: the map
+  sequences' `rpress` and `rrelease` (the right button, `xdotool` button 3; the viewer's
+  `Action::RightPress` and `RightRelease` after the pointer's move), a situation's hero `doors`
+  (+0x10D, `h3mem.DOORS_CAST`, written with the lists' writes), the `[[cast]]` table's `scuttled`
+  (the boats in use as the book opened and no longer), the `spell` of a target dialog on top
+  (`BOOK_TARGETS`), `Mem.message_box` leaving the target dialogs out (`TARGET_VTABLES`). The
+  viewer: `live::Cast::scuttled`, `HeroSpec::doors`; `h3_map_view::casts` `SCUTTLE_BOAT`,
+  `DIMENSION_DOOR`, `CastBox`'s `DoorsUsed` (339, the name), `DoorFailed` (71, charged),
+  `ScuttleFailed` (338, the name, charged) and `Cancelled` (732), their keys
+  `map.cast.doors-used`, `map.cast.door-failed`, `map.cast.scuttle-failed`, `map.cast.cancelled`;
+  `refused` maps the door's `NoPoints` (126, Town Portal's `Tired`) and `NoCastsLeft` (339);
+  `failed` takes the spell (`Chance` 337 or Scuttle Boat's 338, `NoBoat` 336, the door's `Target`
+  71; Scuttle Boat's `Target`, strict-fixed's hidden target revealed empty, nothing); `[map.cast]`
+  `dimension_door` (`telptout.wav`), `scuttle_boat` (`scutboat.wav`), `door_cursor` 41 and
+  `scuttle_cursor` 42. The timeline: `Loop::cast` opens a `Targeting` for the two spells unless a
+  box comes first (the ground's, 126, 339: `cast_told` at the click); `target_step` (the view's
+  redraw strictly past the deadline, the first in the click's millisecond); `target_act` and
+  `target_moved` (the frame set at the move, the point kept; `target_takes`: the door's tile with
+  neither blocked nor an entrance by `Hover::current`, the lifted caster's tile free, and no empty
+  boat of `Loop::boats`; the scuttle's an empty boat; off the map nothing); `target_chosen` (71
+  and 338 through `cast_told`, charged at the close by `cast_closed`, the door's minimap and
+  points first; the landing through `Loop::relocate` with the door's sound, the facts' `to` the
+  tile clicked, else `Unplayable::Cast`; the scuttle through `Loop::scuttle`, Summon Boat's box
+  dissolved from the screen as it was, `Then::Scuttled`, `Loop::scuttled`: the cost and the
+  window, no cursor, the idle redraw); `target_cancelled` (the facts' 732, else refused; the
+  door's minimap first). Play unchanged (`MCL-STUB-107`, T5f: `legal_cast_targets` for the
+  cursor, `casts::refused` and `failed` for the boxes).

@@ -598,7 +598,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   reveals in the click's millisecond, its dissolve under way when the state is read: `frames`
   reads the explored tiles as the book opens and writes the table's `revealed` as the difference,
   `to` the selected hero's tile. The traveller stays lifted (no visitor set, MCL-Q219): find it by
-  its record, not its town's visitor.
+  its record, not its town's visitor. A cast with a target (E24 M6 T5e, design-m6 §6.27) opens an 800 × 600 dialog
+  whose mouse moves write the window manager's answer (0 off the view, 1 over a tile it takes):
+  `frames` takes the spell from the dialog's vtable (`BOOK_TARGETS`) and `Mem.message_box` must
+  leave the dialog out, or the `[[cast]]` table reads spell 0 and a box with no text (`told`
+  −2). Its cursor's frame changes at the move, its point only at the next mouse poll.
 - **One game at a time:** `h3mem.Mem()` takes the first game process it finds, so a `still --keep` game left running makes the next still read it (T5a); stop it first (`wineserver -k` with `h3drive.env()`). At a human player's turn start the selected hero is off its tile until the view moves: find heroes by their records (`Mem.hero_on`).
 - **A dialog over the hero screen on the frozen clock keeps its cursor where the clicks left it** (M6 T1b1 part two): the pointer moved after them is drawn only as the loop runs on, so `h3map.py creature` steps the frozen clock (20 × 10 ms) after each input; the dialog's creature steps with it (read item 201's group and frame at the capture, as `creature` does, never assume group 2's frame 0). An item's hint stays in the status line after its click (the Dismiss's under its question): ours hovers the point before its press. The hall and a building's dialog (E24 M7 T4b1) answer a
   move's hover at once but draw the cursor at the next mouse poll (a 33 ms grid of the clock, its x
