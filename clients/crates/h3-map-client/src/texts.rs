@@ -107,7 +107,8 @@ pub const OWN_PACK: &str = "map/en.json";
 
 /// The map client's own texts beside the common catalogue at `catalogue` (E24 M5 T4c, design
 /// §5.28, *provisional*; the module's documentation): its own keys ([`OWN_KEYS`], each of
-/// [`notice::KEYS`] among them) and their pack ([`OWN_PACK`]), checked as the battle client checks
+/// [`notice::KEYS`] and, since E24 M8 T6b2, [`clock::OWN_KEYS`] among them) and their pack
+/// ([`OWN_PACK`]), checked as the battle client checks
 /// its own pack: an entry no key names, a placeholder its key lacks or a key it gives no message is
 /// an error.
 pub fn own_pack(catalogue: &Path) -> Result<Pack, String> {
@@ -116,7 +117,8 @@ pub fn own_pack(catalogue: &Path) -> Result<Pack, String> {
         fs::read_to_string(&keys_path).map_err(|e| format!("{}: {e}", keys_path.display()))?;
     let keys = Keys::parse(&text, &BTreeMap::new())
         .map_err(|e| format!("{}: {e}", keys_path.display()))?;
-    if let Some(id) = notice::KEYS.iter().find(|&&id| !keys.keys.contains_key(id)) {
+    let ours = notice::KEYS.iter().chain(&clock::OWN_KEYS);
+    if let Some(id) = ours.into_iter().find(|&&id| !keys.keys.contains_key(id)) {
         return Err(format!("{}: no key `{id}`", keys_path.display()));
     }
     let path = catalogue.with_file_name(OWN_PACK);
@@ -482,6 +484,7 @@ mod tests {
         let own = own_pack(&default_keys()).unwrap();
         let ids: Vec<&str> = own.messages.keys().map(String::as_str).collect();
         let mut want = notice::KEYS.to_vec();
+        want.extend(clock::OWN_KEYS);
         want.sort_unstable();
         assert_eq!(ids, want);
         let catalogue = Catalogue { packs: vec![own] };
@@ -498,11 +501,13 @@ mod tests {
         };
         let all: String = notice::KEYS
             .iter()
+            .chain(&clock::OWN_KEYS)
             .map(|id| format!("[[key]]\nid = \"{id}\"\n"))
             .collect();
         let given = |extra: &str| {
             let entries: Vec<String> = notice::KEYS
                 .iter()
+                .chain(&clock::OWN_KEYS)
                 .map(|id| format!("\"{id}\": \"x\""))
                 .chain((!extra.is_empty()).then(|| extra.to_string()))
                 .collect();

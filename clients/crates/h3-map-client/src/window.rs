@@ -44,11 +44,12 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use h3_battle_client::audio::HostSound;
+use h3_battle_client::battle::Remote as _;
 use h3_battle_client::game_seat::GameSeat;
 use h3_game::GameRuleset;
 use h3_map::model::Pos;
 use h3_map_view::asks::Ask;
-use h3_map_view::clock::{ChatLine, Said};
+use h3_map_view::clock::{self, ChatLine, Said};
 use h3_map_view::damage::{Held, tidy};
 use h3_map_view::engine::{Creatures, GameRecord, Leveled, Live, REVISIT};
 use h3_map_view::finds::HeroShown;
@@ -231,6 +232,20 @@ impl Options {
             cues,
         })
     }
+}
+
+/// The viewer's own side's chess clock in a battle against another player's side, as its host
+/// tells it ([`Session::side_clock`]; E24 M8 T6b2): the allowance's base (each side's time at the
+/// battle's start), the time left now (as told, less what ran since it was read) and whether it
+/// runs (the side to act's alone; a side at 0 is the computer's).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SideClock {
+    /// The allowance's base, ms.
+    pub base: u32,
+    /// The time left, ms.
+    pub left: u32,
+    /// Whether it runs.
+    pub running: bool,
 }
 
 /// Where the window's map comes from (E24 M5 T2b): the command's options (a sequence, a
@@ -594,6 +609,15 @@ pub(crate) trait Session {
     /// None where the battle holds the clock (a hot seat's, MCL-Q75 (b)) or the turn's timer no
     /// longer runs.
     fn battle_ran(&mut self, _now: u64) -> Option<u32> {
+        None
+    }
+    /// The viewer's own side's chess clock in its battle against another player's side at the
+    /// host's `now` (ms), `attacker` its side (E24 M8 T6b2, design-m8 §8.37; SRV-Q32): asked at
+    /// each host pass of the battle after [`Session::serve`], a clock told since stamped as read
+    /// then (the turn's resumed at the battle's end counts from there, [`Session::battle_ran`]).
+    /// None outside such a battle (a battle against monsters, an unlimited game's) and without a
+    /// server (each source but play's over one).
+    fn side_clock(&mut self, _now: u64, _attacker: bool) -> Option<SideClock> {
         None
     }
     /// Whether the host's dialogs are lent (E27 M5 T1b, decision 79: play's with the shell's):
@@ -4118,7 +4142,28 @@ pub(crate) fn window(
                 drawn_cursor: !look.hardware,
                 stop_ns: stop_ns.map(|s| started.saturating_add(s)),
             };
-            let mut serve = |seat: &mut GameSeat| s.serve(seat);
+            // The viewer's side's chess clock in a battle against another player's side (E24 M8
+            // T6b2, design-m8 §8.37, *provisional*: the original has no battle clock): its
+            // warnings by the turn timer's schedule from the allowance's base and its run-out,
+            // written into the battle's log with the warning's sample (the map's chat is frozen
+            // through a battle).
+            let mut duel: Option<clock::DuelWarnings> = None;
+            let warning = audio
+                .as_ref()
+                .and_then(|(library, _)| library.sample(&tables.map.clock.sound).cloned());
+            let texts = &tables.texts;
+            let mut serve = |seat: &mut GameSeat, now: u64| -> Result<battles::Served, String> {
+                let refused = s.serve(seat)?;
+                let attacker = seat.seat() == h3_protocol::wire::Seat::Attacker;
+                let mut said = Vec::new();
+                if let Some(side) = s.side_clock(now, attacker) {
+                    let warnings = duel.get_or_insert_with(|| clock::DuelWarnings::new(side.base));
+                    if let Some(line) = warnings.poll(side.left, side.running) {
+                        said.push(clock::duel_text(texts, line));
+                    }
+                }
+                Ok(battles::Served { refused, said })
+            };
             // The frames shown since its load began, and the latest of them (M5's follow-up,
             // design §5.56: no freeze for loading content).
             if let Some(from) = load_began.take() {
@@ -4144,6 +4189,7 @@ pub(crate) fn window(
                 (seat, loaded),
                 &mut serve,
                 (sound, run),
+                warning.as_ref(),
                 &mut lines,
             )?;
             // A plain cut's return (a battle no find tells) plays the loops and the map's track
@@ -4204,11 +4250,24 @@ pub(crate) fn window(
             let runs = s.returned(host_ms(win))?;
             // The turn's time the battle took on a server's clock (E24 M8 T6a, design-m8 §8.35:
             // it runs on through a battle against monsters, SRV-Q31): the view's timer moved on
-            // by it at the hand-over, kept for the headless check as the host's other facts.
-            if let Some(ran) = s.battle_ran(host_ms(win)).filter(|&ms| ms > 0) {
+            // by it at the hand-over, kept for the headless check as the host's other facts. A
+            // battle against another player's side stopped it (E24 M8 T6b2, SRV-Q32): resumed at
+            // its end with what it had left, only the time since (its result window's) taken.
+            let ran = s.battle_ran(host_ms(win));
+            let left = duel.is_some().then(|| s.turn_left(host_ms(win))).flatten();
+            if let Some(left) = left {
                 lines.push(format!(
-                    "{t} ms: the battle took {ran} ms of the turn's time"
+                    "{t} ms: the turn's timer stopped through the battle against another player's \
+                     side: {left} ms left at the return, {} ms of it run since the battle's end",
+                    ran.unwrap_or(0)
                 ));
+            }
+            if let Some(ran) = ran.filter(|&ms| ms > 0) {
+                if left.is_none() {
+                    lines.push(format!(
+                        "{t} ms: the battle took {ran} ms of the turn's time"
+                    ));
+                }
                 replay.timer_ran(asked.battle, ran);
                 if let Some(turn) = start.clock.as_mut() {
                     turn.ran.push((asked.battle, ran));

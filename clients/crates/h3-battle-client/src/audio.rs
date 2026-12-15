@@ -769,6 +769,16 @@ impl Player {
         self.play_on(index, clip, volume, None);
     }
 
+    /// Plays `clip` once at `volume` on a creature channel (E24 M8 T6b2: a sample of the host's,
+    /// with a line it writes into the log, `Hosted::say`), unless the effects are off.
+    pub fn sample(&mut self, clip: &Pcm, volume: u8) {
+        if !self.effects_on {
+            return;
+        }
+        let index = self.free_channel();
+        self.play_on(index, clip, volume, None);
+    }
+
     /// A creature channel free (none looping, nothing queued), else the next one in turn.
     fn free_channel(&mut self) -> usize {
         let free = self
