@@ -1609,3 +1609,7 @@ square of 0); `h3-game`'s `tests/visions.rs` (red's seers after a cast at None e
 adventure's reach, blue's none; `best` over three overlapping reaches, the other level, none).
 `casts.rs`' `cast_rules_with`, `game` and `cast` made `pub(super)` for it. ADV-INF-005 in the
 catalog (`implemented`).
+
+**Checks:** the scoped verify with original data: all pass (bench-check included: the new module
+leaves the reach loops' workloads inside the gate) but coverage, `master`'s 4 regions
+(`h3-game`'s `setup.rs` line 968); none in the new code. CI green on `master` 8f35677.
