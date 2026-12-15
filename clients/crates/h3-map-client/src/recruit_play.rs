@@ -30,8 +30,10 @@
 //!   [`Hosted`]: its cards stepped when the town's frames' deadline moves ([`Recruit::step_at`],
 //!   the screen's shared deadline) in place of its own clock, drawn by the town screen's kit
 //!   ([`Recruit::draws`]). A town's dialog closes after a purchase as the original's
-//!   (`recruit_dialog_init_town`'s +0x48 98): the engine keeps a two-creature hire open, so the
-//!   dialog sends its `Close` after the purchase (MCL-Q308, built (a)).
+//!   (`recruit_dialog_init_town`'s +0x48 98): since E09 T87 the engine closes a town's hire after
+//!   any purchase (MCL-Q308 (b), GAM-DEC-008), so the dialog closes with the engine's decision
+//!   (`After::Closed`); its own `Close` after the purchase dropped at E24 M7's T90 read-in
+//!   (design-m7 §7.56).
 //!
 //! *Provisional* (the agent's): a refusal other than the no-room one is told in play's report and
 //! the dialog drawn again from the view as it is; the session's error closes the dialog (told).
@@ -45,7 +47,7 @@ use h3_map_view::layout::AdventureLayout;
 use h3_map_view::recruit::{self, After, Answer, Child, Kit, Open, Opening};
 use h3_map_view::scene::{Draw, Scene};
 use h3_protocol::wire::game::{
-    Answer as WireAnswer, GameCommand, GameManifest, GameObservation, Hire, HireAnswer, HireSeen,
+    Answer as WireAnswer, GameCommand, GameManifest, GameObservation, Hire, HireAnswer,
 };
 use h3_render::Bugs;
 use h3_render::screen::Screen;
@@ -92,7 +94,6 @@ pub(crate) struct Recruit<'a> {
     stepped: Option<u32>,
     mouse: [i32; 2],
     changed: bool,
-    town: bool,
     bought: bool,
     /// Opened on another player's turn (E24 M8 T5b2c3b, [`Recruit::open_waiting`]): no decision
     /// of the engine's open, so its close sends nothing.
@@ -196,7 +197,6 @@ impl<'a> Recruit<'a> {
                 [s.def.width, s.def.height].map(|v| i32::try_from(v).unwrap_or(i32::MAX))
             })
         });
-        let town = matches!(open.hire.source, HireSeen::Town { .. });
         let mut hosted = Self {
             fixed,
             open,
@@ -207,7 +207,6 @@ impl<'a> Recruit<'a> {
             stepped: None,
             mouse: [0, 0],
             changed: true,
-            town,
             bought: false,
             waiting,
             closed: None,
@@ -307,8 +306,8 @@ impl<'a> Recruit<'a> {
 
     /// `answer` played through at the host's `now`: a window laid out over the dialog and its
     /// assets decoded, an answer played by the session `s` and the dialog given the engine's view
-    /// after it; a town's dialog closed after its purchase (MCL-Q308: the engine's `Close` sent
-    /// while its hire stays open).
+    /// after it (a town's dialog closed after its purchase with the engine's decision: MCL-Q308,
+    /// E09 T87).
     fn play(&mut self, s: &mut dyn Session, mut answer: Answer, now: u64) -> Result<(), String> {
         loop {
             answer = match answer {
@@ -343,14 +342,6 @@ impl<'a> Recruit<'a> {
                     };
                     if refused.is_none() && wire != close {
                         self.bought = true;
-                        // A town's dialog closes after a purchase (MCL-Q308, built (a)).
-                        if self.town && recruit::hire(&hire_view(&*s)?).is_some() {
-                            let closed = s.answer(now, close)?;
-                            self.lines.push(match closed {
-                                None => format!("the town's hire's {close:?} taken"),
-                                Some(why) => format!("the town's hire's {close:?} refused: {why}"),
-                            });
-                        }
                     }
                     let view = hire_view(&*s)?;
                     let sources = sources(&self.fixed, &*s);

@@ -514,7 +514,40 @@ impl Engine {
             rules: &self.begun.rules,
             picks: None,
             bugs: Bugs::Original,
+            screens: &[],
         }
+    }
+
+    /// The town screen's facts of Red's towns in the game now (E24 M7's T90 read-in, design-m7
+    /// §7.56: play's `GameQuery::TownScreen`, the engine's `h3_game::town_screen` on the wire), so
+    /// that play's facts stay comparable with the recordings.
+    fn screens(&self) -> Vec<(u16, h3_protocol::wire::game::TownScreen)> {
+        let (state, rules) = (&self.begun.state, &self.begun.rules);
+        (self.view().towns.iter())
+            .filter_map(|t| {
+                h3_game::town_screen(state, rules, RED, TownId::new(t.town))
+                    .map(|view| (t.town, h3_protocol::map::game::town_screen(&view)))
+            })
+            .collect()
+    }
+
+    /// Red's `TownCommand::Switch` to the town at `place` of its list played (E24 M7's T90
+    /// read-in, design-m7 §7.56: play's at each switch, MCL-Q304; this game sends the opening's
+    /// `Open`): the engine's refusal (its error's name), none when taken.
+    fn switch(
+        &mut self,
+        place: usize,
+        given: (&AdventureLayout, &ViewArt, &Catalogue),
+        battle: &h3_view::tables::Tables,
+    ) -> Result<Option<String>, String> {
+        let town = {
+            let sources = self.sources(given, battle);
+            town_play::opened_town(&self.view(), TownOpened::Listed(place), &sources)
+                .ok_or("no town of Red's at the switch's place")?
+        };
+        self.apply(GameCommand::Town {
+            command: TownCommand::Switch { town },
+        })
     }
 
     /// Red's view now.
@@ -522,14 +555,19 @@ impl Engine {
         observe(&self.begun.state, &self.begun.rules, Viewer::Player(RED))
     }
 
-    /// The facts of Red's view now as play builds them (`town_play::Facts::of`), the opened
-    /// town's place shown.
+    /// The facts of Red's view now as play builds them (`town_play::Facts::of`, since E24 M7's T90
+    /// read-in with the town screen's facts of Red's towns, [`Self::screens`]), the opened town's
+    /// place shown.
     fn facts(
         &self,
         given: (&AdventureLayout, &ViewArt, &Catalogue),
         battle: &h3_view::tables::Tables,
     ) -> Result<town_play::Facts, String> {
-        let sources = self.sources(given, battle);
+        let screens = self.screens();
+        let sources = town_play::Sources {
+            screens: &screens,
+            ..self.sources(given, battle)
+        };
         town_play::Facts::of(&self.view(), TownOpened::Listed(self.place), &sources, 0)
     }
 
@@ -1302,9 +1340,13 @@ fn replay(options: &Options) -> Result<String, String> {
             // refusal's box the engine's or the recording's, a window laid out from the engine's
             // view.
             for timed in &here {
-                if let Some(engine) = &engine
+                if let Some(engine) = engine.as_mut()
                     && let Some(place) = screen.switch_place(timed.input)
                 {
+                    // Play's `Switch` first (E24 M7's T90 read-in), a refusal told.
+                    if let Some(why) = engine.switch(place, given, &battle_tables)? {
+                        notes.push(format!("the switch to place {place} refused: {why}"));
+                    }
                     let facts = engine.facts(given, &battle_tables)?;
                     let ours = played(&facts, Some(place), shown.len(), &mut notes)?;
                     let music = kit.music(ours.faction).to_owned();
