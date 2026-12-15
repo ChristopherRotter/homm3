@@ -100,7 +100,9 @@
 //!   Enter, Escape or a click; the OK of a level with two offers answers the engine's decision
 //!   through the session (`Answer::LevelUp` with the offer chosen), the hero's next levels its
 //!   answer tells shown at once, then the visit's next step. Never on another player's turn (no
-//!   visit there).
+//!   visit there). Since E24 M7 T7c2 (design-m7 §7.60) a build's visit too: the boxes and
+//!   level-ups the events of the hall's `TownCommand::Build` tell of the town's heroes, the
+//!   model's build show running them before its dissolve (`Screen::build_visit`).
 //!
 //! An adapter: it decodes the archives' parts.
 
@@ -2592,6 +2594,34 @@ impl<'f, 's> Hosted<'f, 's> {
                 return false;
             }
         }
+        // The build's visit (E24 M7 T7c2, design-m7 §7.60): the heroes in the town visit the
+        // building built (`town_build_effects` 0x5BF1B1 to 0x5BF1F6), its boxes and level-ups
+        // from the build's events, the garrison hero's then the visitor's; a build moves none.
+        let events = self.s.last_events();
+        let view = self.s.view();
+        let heroes = (view.as_ref())
+            .and_then(|view| Bars::of(view, self.facts, place))
+            .map_or([None, None], |bars| bars.heroes);
+        let visiting = levels::visiting(
+            &events,
+            heroes,
+            (view.as_ref(), self.s.rules()),
+            self.kit.texts,
+        );
+        if !visiting.boxes.is_empty() {
+            self.lines.push(format!(
+                "at {at} ms: the build's visit's boxes: {:?}",
+                visiting.boxes
+            ));
+        }
+        if !visiting.levels.is_empty() {
+            let ups: Vec<_> = (visiting.levels.iter())
+                .map(|l| (l.hero, l.leveled.up.level))
+                .collect();
+            self.lines.push(format!(
+                "at {at} ms: the build's visit's level-ups (hero, level): {ups:?}"
+            ));
+        }
         let after = self.facts_now(at, place);
         match after {
             Ok(mut facts) => {
@@ -2613,6 +2643,10 @@ impl<'f, 's> Hosted<'f, 's> {
                 .lines
                 .push(format!("at {at} ms: the facts after it: {why}")),
         }
+        // Its steps run by the model's build show before its dissolve (`Screen::build_visit`, the
+        // replay's since T7c1), the level-ups laid out as its steps come (`level_open`).
+        self.levels.extend(visiting.levels);
+        self.screen.build_visit(visiting.steps);
         true
     }
 
