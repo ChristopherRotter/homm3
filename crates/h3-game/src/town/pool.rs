@@ -319,7 +319,11 @@ impl HeroPool {
     /// tavern view shows, their points at the day's maximum, marked for its next turn start).
     /// Every other record and away record is none; `viewer`'s tavern part is as it is, every
     /// other player's empty.
-    pub(crate) fn world(&self, viewer: PlayerId, known: &[(HeroId, HeroTypeId, Option<u8>)]) -> Self {
+    pub(crate) fn world(
+        &self,
+        viewer: PlayerId,
+        known: &[(HeroId, HeroTypeId, Option<u8>)],
+    ) -> Self {
         let mut world = Self {
             types: (self.types.iter())
                 .map(|entry| match entry.status {
@@ -343,19 +347,21 @@ impl HeroPool {
         let own = self.tavern(viewer).copied().unwrap_or_default();
         for hero_type in own.slots.into_iter().flatten() {
             world.offer(hero_type);
-            let away = self.away(hero_type).map(|away| Away {
-                movement: away.max_movement,
-                stale: true,
-                full: false,
-                ..away.clone()
+            let kept = self.away(hero_type);
+            let record = world.records.get_mut(hero_type.index());
+            record.into_iter().for_each(|record| {
+                record.away = kept.map(|away| Away {
+                    movement: away.max_movement,
+                    stale: true,
+                    full: false,
+                    ..away.clone()
+                });
             });
-            if let Some(record) = world.records.get_mut(hero_type.index()) {
-                record.away = away;
-            }
         }
-        if let Some(tavern) = world.tavern_mut(viewer) {
-            *tavern = own;
-        }
+        world
+            .tavern_mut(viewer)
+            .into_iter()
+            .for_each(|tavern| *tavern = own);
         world
     }
 

@@ -26,6 +26,17 @@ bytes equal throughout.
 
 ## Inbox
 
+- 2026-12-15 (the ai lane, E31 T6e4a, `ai/e31-t6e4a`, `cross-lane` under AI-Q82 (1), AI-Q86; **built
+  in your file; yours from now on, one line for T6e3's trap**): `h3-game`'s `town/pool.rs` has
+  `HeroPool::world(viewer, known)`, the pool in E31's fair player's world (survey §5.2 row 39;
+  `E31-design.md` §5, "Built at T6e4a"): the types out of the map's game out with their masks;
+  the world's heroes' types (`known`) recorded and taken by their owners' colours; the viewer's
+  tavern as it is, its heroes' types offered with their away records at the day's maximum
+  (`stale` set, `full` cleared); every other record, away record and tavern none, every other
+  type free with every colour's bit. `GameState::world` (`state/world.rs`, the adventure lane's)
+  calls it. The trap: a new field of the pool, or of what a tavern view shows, changes `world`
+  in the same change.
+
 - 2026-12-15 (the ai lane, E31 T6e3, `ai/e31-t6e3`, `cross-lane` under AI-Q82 (1), AI-Q85; **built
   in your crate and files; the part is yours from now on, one trap**): the towns' part of E31's
   fair player's world (ADR-0030 point 14, `E31-design.md` §5, survey §5.2 rows 17, 18, 24, 29,

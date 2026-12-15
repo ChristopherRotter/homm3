@@ -19,6 +19,25 @@ ready.
 
 ## Inbox
 
+- 2026-12-15 (the ai lane, E31 T6e4a, `ai/e31-t6e4a`, `cross-lane` under AI-Q82 (1), AI-Q86; **built
+  in your crates; the part is yours from now on, one trap; one observation to act on when you
+  choose**): the game's part of E31's fair player's world, `h3-game`'s new `state/world.rs`
+  (`GameState::world(rules, viewer, seed)`, its module documentation the list; `E31-design.md` §5,
+  "Built at T6e4a"): the adventure and town parts assembled, given what the game's own observation
+  shows (`WorldShown`, `TownShown`); the streams, treasuries, decisions (the viewer's, its objects
+  renumbered by type and anchor; its battle `BattleState::determinized`), the hero store, the pool
+  (the town lane's `HeroPool::world`) and the calendar replaced; `OpenBattle::world` and
+  `Progression::world` new, `setup.rs`' `DEFAULT_EXPERIENCE` `pub(crate)`. In `h3-adventure`:
+  `WorldShown::army` new (an ally's and a meeting's armies kept). **The trap** (for your
+  `TRAPS.md`, beside T6e1's): a change of what a viewer may know of the game (a new field of
+  `GameObservation`, a decision that names an object by index, a new stream or server-only field
+  of `GameState`) changes `state/world.rs` in the same change; `h3-game`'s `tests/world.rs` has
+  `holds(state, rules)` (properties 1 and 3 for every player) for a feature test to call. **The
+  observation:** `DecisionView::Exchange` names its garrison by `garrison: u32`, an object index,
+  beside its type and anchor; ADR-0016 point 6 and `docs/06-security.md` keep indices out of a
+  view (the world numbers the objects anew, so property 1 states it as a gap). Dropping the field
+  (the wire's too, the server lane's) closes it.
+
 - 2026-12-15 (the ai lane, E31 T6e3, `ai/e31-t6e3`, `cross-lane` under AI-Q82 (1), AI-Q85; **in
   your files, for your review, nothing to do**): the towns' arms of the player's world
   (`state/world.rs`, `world/contents.rs`): another player's town's garrison its upper bar at the

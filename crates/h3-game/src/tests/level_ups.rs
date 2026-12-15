@@ -164,6 +164,7 @@ fn a_won_battle_opens_the_winners_level_up_which_its_answer_gives() {
     assert_eq!(project(&event, Viewer::Player(RED)), Some(event));
     assert_eq!(project(&event, Viewer::Player(BLUE)), None);
     assert_eq!(ended.hero(RED_HERO), Some(&details));
+    world::holds(&ended, &rules);
     let Offers::Two(first, second) = drawn.offers else {
         panic!("{drawn:?} has no two offers");
     };

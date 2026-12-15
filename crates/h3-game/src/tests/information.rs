@@ -19,7 +19,7 @@ const WIDTH: u16 = 24;
 const RADIUS: u8 = 2;
 
 /// [`rules`] with maps up to [`WIDTH`] tiles a side.
-fn wide_rules() -> GameRuleset {
+pub(super) fn wide_rules() -> GameRuleset {
     let core = Arc::new(core(false));
     let mut pack = adventure_pack(vec![88, 25], 2);
     pack.params.as_mut().unwrap().max_map_size = NonZeroU16::new(WIDTH).unwrap();
@@ -35,7 +35,7 @@ fn wide_rules() -> GameRuleset {
 }
 
 /// [`setup`] on a [`WIDTH`] × 4 grass map with `objects`.
-fn wide(objects: Vec<ObjectSetup>) -> GameSetup {
+pub(super) fn wide(objects: Vec<ObjectSetup>) -> GameSetup {
     let mut setup = setup();
     let tile = setup.map.tiles[0];
     setup.map.width = WIDTH;

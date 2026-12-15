@@ -32,7 +32,7 @@
 //!   player's none; no rest (never seen).
 //! - **The calendar:** the scenario's conditions; of the timed events those that fire for the
 //!   viewer today (its observation's), of the town events that fired at the build the viewer's;
-//!   whether a town has events, the world's towns'.
+//!   whether a town has events, the world's towns' (`h3_towns`' world keeps none).
 //! - **The streams:** the master seed `seed`, every stream from it (the game's, the towns', the
 //!   taverns', each player's), as a new game's.
 //!
@@ -58,12 +58,12 @@ use h3_kernel::{Rng, StreamId};
 use h3_towns::TownShown;
 
 use super::{Calendar, Decision, GameState, Holder, PlayerState};
+use crate::GameRuleset;
+use crate::TavernHeroView;
 use crate::conditions::{Conditions, Goal, Loss, Victory};
 use crate::observe::{DecisionView, GameObservation, MarketSeen, Viewer, observe};
 use crate::setup::{DEFAULT_EXPERIENCE, HeroDetailsSetup, hero_details};
-use crate::TavernHeroView;
 use crate::treasury::Treasuries;
-use crate::GameRuleset;
 
 impl GameState {
     /// `viewer`'s world of the game (the module's documentation): what it may know as it is, the
@@ -93,7 +93,10 @@ impl GameState {
             .towns
             .world(rules.towns(), &|town| town_shown(&seen, town));
         let known = self.known(core, (viewer, &seen), &adventure);
-        let count = known.keys().next_back().map_or(0, |id| usize::from(id.raw()) + 1);
+        let count = known
+            .keys()
+            .next_back()
+            .map_or(0, |id| usize::from(id.raw()) + 1);
         let blank = guessed(core, HeroTypeId::from_raw(0)).map(Arc::new);
         let heroes: Vec<Arc<HeroDetails>> = (0..=u16::MAX)
             .take(count)
@@ -116,9 +119,7 @@ impl GameState {
             players: (self.players.iter().zip(0..=u8::MAX))
                 .map(|(player, index)| PlayerState {
                     rng: Rng::for_stream(seed, StreamId::player(index)),
-                    days_without_town: player
-                        .days_without_town
-                        .filter(|_| index == viewer.raw()),
+                    days_without_town: player.days_without_town.filter(|_| index == viewer.raw()),
                     ..player.clone()
                 })
                 .collect(),
@@ -151,8 +152,10 @@ impl GameState {
     /// index in this game, in index order (none at level 0: not listed).
     fn levels(&self, seen: &GameObservation) -> Vec<(usize, u8)> {
         let map = self.adventure.map();
-        let towns = (seen.towns.iter())
-            .filter_map(|view| map.town_object(view.town).map(|at| (at, view.garrison.level)));
+        let towns = (seen.towns.iter()).filter_map(|view| {
+            map.town_object(view.town)
+                .map(|at| (at, view.garrison.level))
+        });
         let garrisons = (seen.garrisons.iter()).filter_map(|view| {
             index_of(&self.adventure, (Some(view.object_type), view.anchor))
                 .map(|at| (at, view.garrison.level))
@@ -166,10 +169,12 @@ impl GameState {
     /// The object whose window is open to `viewer`, by its index in this game: a hire window's or
     /// a market's on the map (`WorldShown::window`); none.
     fn window(&self, viewer: PlayerId) -> Option<usize> {
-        let hire = self.hire_dialog(viewer).and_then(|dialog| match dialog.source {
-            HireSource::Object { index, .. } => Some(index),
-            HireSource::Town { .. } | HireSource::Portal { .. } => None,
-        });
+        let hire = self
+            .hire_dialog(viewer)
+            .and_then(|dialog| match dialog.source {
+                HireSource::Object { index, .. } => Some(index),
+                HireSource::Town { .. } | HireSource::Portal { .. } => None,
+            });
         let market = self.market(viewer).and_then(|visit| match visit.place {
             MarketPlace::Object { index, .. } => Some(index),
             MarketPlace::Town(_) => None,
@@ -209,7 +214,10 @@ impl GameState {
         for hero in named.chain(conditions.into_iter().flatten()) {
             let hero_type = self.hero(hero).map(|details| details.hero_type);
             if let (Some(hero_type), false) = (hero_type, known.contains_key(&hero)) {
-                known.insert(hero, (hero_type, guessed(core, hero_type).map(Arc::new), None));
+                known.insert(
+                    hero,
+                    (hero_type, guessed(core, hero_type).map(Arc::new), None),
+                );
             }
         }
         known
@@ -314,7 +322,11 @@ impl Decision {
 impl Calendar {
     /// The calendar in the world of `viewer` (human or not, on `day`; the module's documentation)
     /// with the world's `towns`; none for one with no event and the standard conditions.
-    fn world(&self, (viewer, human, day): (PlayerId, bool, u32), towns: &h3_towns::Towns) -> Option<Arc<Self>> {
+    fn world(
+        &self,
+        (viewer, human, day): (PlayerId, bool, u32),
+        towns: &h3_towns::Towns,
+    ) -> Option<Arc<Self>> {
         let world = Self {
             events: (self.events.iter())
                 .filter(|event| event.fires(viewer, human, day))
@@ -331,7 +343,9 @@ impl Calendar {
             conditions: self.conditions,
         };
         let special = world.conditions != Conditions::default();
-        (world.town_events || !world.events.is_empty() || special).then(|| Arc::new(world))
+        // The world's towns have no events (`h3_towns`' world): the viewer's start events count.
+        let events = !world.events.is_empty() || !world.start_events.is_empty();
+        (world.town_events || events || special).then(|| Arc::new(world))
     }
 }
 
@@ -381,7 +395,9 @@ fn index_of(adventure: &AdventureState, named: (Option<ObjectTypeId>, Pos)) -> O
 /// The world's index of `game`'s object `old` (by its type and anchor: an object the decision
 /// names is one its viewer sees, so the world keeps it); `usize::MAX` for none.
 fn renumbered(game: &AdventureState, world: &AdventureState, old: usize) -> usize {
-    let named = game.object(old).map(|object| (object.object_type, object.anchor));
+    let named = game
+        .object(old)
+        .map(|object| (object.object_type, object.anchor));
     named
         .and_then(|named| index_of(world, named))
         .unwrap_or(usize::MAX)
@@ -438,16 +454,18 @@ fn tavern_details(core: &Ruleset, view: &TavernHeroView) -> Option<HeroDetails> 
         for &(place, item) in &view.artifacts {
             match place {
                 ArtifactPlace::Worn(Position(at)) => {
-                    if let Some(worn) = details.worn.get_mut(at) {
-                        *worn = Some(item);
-                    }
+                    (details.worn.get_mut(at))
+                        .into_iter()
+                        .for_each(|worn| *worn = Some(item));
                 }
                 ArtifactPlace::Backpack(_) => details.backpack.push(item),
             }
         }
         let hidden = usize::from(hero.carried).saturating_sub(details.backpack.len());
         let last = details.backpack.last().copied();
-        details.backpack.extend(last.into_iter().cycle().take(hidden));
+        details
+            .backpack
+            .extend(last.into_iter().cycle().take(hidden));
         details
     })
 }
