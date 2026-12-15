@@ -1218,3 +1218,31 @@ Upgrade and the level-ups.
   presses' asks and windows), `tests/town_played.rs` (`Whose::InTown`), `tests/hero.rs`
   (`hero::quick`), `town_frames::heroes`' test; `clients/scripts/check.sh` (coverage 100 % regions
   on `h3-map-view`), the scoped verify.
+
+**Part B** (design §7.53; after `master`'s #1665 was merged into the branch: the 62 drawn town
+sequences exact and the same again):
+
+- **Built:** `creature::upgrade` and `Upgrade` (the offer by `h3_towns::town_upgrades` over the
+  view's ever-built set, the price, enabled against a treasury, the engine's
+  `TownCommand::Upgrade`; `Upgrade::pictures`), `creature::upgrade_question` (key
+  `stats.upgrade`, GENRLTXT 208), `creature::Open::offer` and `offered` (the Upgrade's question,
+  its Yes `Answer::Closed(UPGRADE)`); the model's `Visit` (`Box`, `LevelUp`), `Window::LevelUp`,
+  `Screen::visit_next`, the tick held under a window's question with the cursor it found restored
+  at its close (`window_asks`, `unask`), `window_cursor` keeping the poll's point; the client's
+  `Bars::child` given a treasury (`town_play::upgrade_question`, `Over::step_child`'s Upgrade
+  command), `town_frames/levels.rs` (`kept_levels`, `class_of`, the dialog `Shown`), the replay's
+  Upgrade paid on the kept treasury, its creature dialog's creature stepped at its ticks
+  (`creature_steps`, `step_creature`), a disabled Upgrade's remnant to the next frame step
+  (`remnant`), the opening's pointer the timeline's (`parked`), `visit`'s `level` entries.
+- **Decided** (the agent's): the Upgrade's offer settled in the client by the engine's public
+  town rule over the view, no engine query nor contract change; the level-ups' primary skill and
+  offers the kept timeline's, confined to the replay host (*provisional*); the remnant's reading
+  (*provisional*); play unchanged (`MCL-STUB-201`, `-202` stay for T6d4, the latter's marker
+  moved to play's call).
+- **Measured:** `castle-upgrade` 42 screens exact, `dungeon-levels` 19; `drawn.txt` 61 lines
+  more; the other 62 drawn town sequences exact and the same. `castle-upgrade` recorded again
+  under Wine (`ok`, 553 lines) to see the 2210 remnant.
+- **Checked:** the model's tests (`bars/tests.rs`: the tick held under the question, the cursor
+  restored; `sequence/tests.rs`: the visit's level-ups), `tests/creature.rs` (the Upgrade's
+  question), `tests/town_played.rs` (the offer), `town_frames::levels`' test;
+  `clients/scripts/check.sh`, the scoped verify.
