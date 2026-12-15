@@ -429,6 +429,8 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
                 fly: spells.fly,
                 water_walk: spells.water_walk,
                 doors: spells.doors,
+                visions: spells.visions,
+                disguise: spells.disguise,
             },
         },
         A::BoatSummoned {
@@ -2249,10 +2251,13 @@ pub(super) fn every_event() -> Vec<GameEvent> {
         },
         K::DaySpellsChanged {
             hero,
+            // E12 T28b (v142): Visions at Expert, Disguise at Basic.
             spells: h3_adventure::DaySpells {
                 fly: Some(2),
                 water_walk: Some(0),
                 doors: 3,
+                visions: Some(3),
+                disguise: Some(1),
             },
         },
         K::BonusChanged {

@@ -4,18 +4,18 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests) closed by T20 (`E12-archive.md`; decisions 45 to 58). **Increment 3** (the information objects and the four spells) refined by T21 (ADV-Q75, decisions 59 to 66; `E12-design.md` §36 to §53): T22 to T25 done (2026-12-14; T24 cut in two, decision 67), T26, T27a and T27b done (2026-12-15; T27 cut in two, decision 68), T28a done (2026-12-15; T28 cut in two, decision 69), T28b below, T29 to T35 in the epic's list. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
+**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests) closed by T20 (`E12-archive.md`; decisions 45 to 58). **Increment 3** (the information objects and the four spells) refined by T21 (ADV-Q75, decisions 59 to 66; `E12-design.md` §36 to §53): T22 to T25 done (2026-12-14; T24 cut in two, decision 67), T26, T27a and T27b done (2026-12-15; T27 cut in two, decision 68), T28a and T28b done (2026-12-15; T28 cut in two, decision 69), T29 below, T30 to T35 in the epic's list. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
-**E12 T28b — the day levels** (`adventure/e12-t28b`; design note §42, decision 69: T28a bound the
-four, part v35, and the env's ten casts, v31). **Scope:** `DaySpells`' `visions` and `disguise`
-(adventure state hash v36); Visions' and Disguise's casts (`apply_cast` sets the levels at the
-mastery; a recast overwrites; the new day clears, a boarding keeps); `AdventureSpell::cast_on_map`
-and `ADV-STUB-19` narrowed to View Earth and View Air (the listing's sources then take Visions and
-Disguise: measure `legal-heroes-36` and `random-play-spells-36` against `master`, the cast listing is hot);
-the own view's two levels (`h3-protocol`'s `DaySpells` and its mapping, a protocol version,
-`cross-lane` server); every golden re-hashed (`homm3-rerecord-replays`); ADV-INF-004 (catalog),
-ADV-SPL-002 amended; the map-client lane told GENRLTXT 66. **Depends on:** T28a (#1684). **Status:**
-ready.
+**E12 T29 — Visions' reach** (`adventure/e12-t29`; design note §43, §47's levels, decision 64;
+T28b set the day levels, state hash v36). **Scope:** one model of Visions' reach (`visions.rs`: the
+day's level, 3 with a Visions creature of `AdventureRuleset::visions_creatures`, the core effect at
+the level × Power held to 1 to 99, at least `visions_min_radius`, dx² + dy² strictly below r² on the
+hero's level); the town lane's `town::view` on its `best` (TWN-VEW-003, ADV-GAR-006 by the
+day's level as well as the Rogue); the town part's `visions_factor`, `visions_min_radius`,
+`visions_creatures` and `[town_visions]` gone (town part v15, `h3-pack-towns`' reader; `cross-lane`
+town, decision 64); ADV-INF-005. §43's `pub struct Reach` needs another name (`h3_adventure::Reach`
+is the pathfinding's). **Depends on:** T28b. **Status:** ready; `cross-lane` town: confirm the scope,
+and a seam if it is big, with the user at its start.
 
 ## Inbox
 

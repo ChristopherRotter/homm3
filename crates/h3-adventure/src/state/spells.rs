@@ -1,6 +1,7 @@
 //! The heroes' day spells and the adventure's half of a cast on the map (E08 T142a; increment
 //! 15's design note §8, §10.3, §10.4, §12; ADV-SPL-002, ADV-SPL-005, ADV-SPL-006): what a cast of
-//! Fly or Water Walk sets, what the new day and a boarding clear, and the cast's own tests. The
+//! Fly or Water Walk (since E12 T28b Visions or Disguise too, ADV-INF-004) sets, what the new day
+//! and a boarding clear, and the cast's own tests. The
 //! game checks the rest first (GAM-SPL-001: the spell known, the part's binding, the cost, the
 //! ground) and spends the spell points; the adventure never reads or writes them (ADR-0017 point
 //! 10). Summon Boat and Scuttle Boat since E08 T143a (`boat_spells`, ADV-SPL-003, ADV-SPL-004:
@@ -26,8 +27,10 @@ use crate::ruleset::{AdventureRuleset, AdventureSpell};
 use crate::setup::Pos;
 
 /// A hero's spells of the day (ADV-SPL-002; increment 15's design note §8): the levels its Fly and
-/// Water Walk set, cast at a mastery from 0 (none) to 3 (Expert), and the Dimension Door casts it
-/// made today. The original's hero record's +0x112, +0x116 (−1 when off) and +0x10D. Its owner's
+/// Water Walk set, cast at a mastery from 0 (none) to 3 (Expert), the Dimension Door casts it
+/// made today, and since E12 T28b the levels its Visions and Disguise set (ADV-INF-004; E12's
+/// increment 3 design note §42). The original's hero record's +0x112, +0x116, +0x10D, +0x129 and
+/// +0x10E (−1 when off). Its owner's
 /// alone (the own hero view, ADR-0016 point 6); every hero has none at the start of a day. Kept
 /// by hero id in the state, not on [`crate::HeroOnMap`] (*agent's call*, E08 T142a: a field there
 /// costs every fork, the lane's trap; a hero keeps its spells into a town's garrison the same
@@ -40,6 +43,10 @@ pub struct DaySpells {
     pub water_walk: Option<u8>,
     /// The Dimension Door casts of the day (ADV-SPL-007; from E08 T143b).
     pub doors: u8,
+    /// The Visions level its cast set (ADV-INF-004; E12 T28b), none when off.
+    pub visions: Option<u8>,
+    /// The Disguise level its cast set (ADV-INF-004; E12 T28b), none when off.
+    pub disguise: Option<u8>,
 }
 
 impl DaySpells {
@@ -48,21 +55,26 @@ impl DaySpells {
         fly: None,
         water_walk: None,
         doors: 0,
+        visions: None,
+        disguise: None,
     };
 
-    /// Hashes the spells (the adventure state hash v29): each level (0 for none, else 1 and the
-    /// level), then the door's casts.
+    /// Hashes the spells (the adventure state hash v29; v36 E12 T28b): Fly's and Water Walk's
+    /// levels (0 for none, else 1 and the level), the door's casts, then Visions' and Disguise's
+    /// levels likewise.
     pub(crate) fn hash_into(self, h: &mut StateHasher) {
-        for level in [self.fly, self.water_walk] {
-            match level {
-                None => h.write_u8(0),
-                Some(level) => {
-                    h.write_u8(1);
-                    h.write_u8(level);
-                }
+        let level = |h: &mut StateHasher, level: Option<u8>| match level {
+            None => h.write_u8(0),
+            Some(level) => {
+                h.write_u8(1);
+                h.write_u8(level);
             }
-        }
+        };
+        level(h, self.fly);
+        level(h, self.water_walk);
         h.write_u8(self.doors);
+        level(h, self.visions);
+        level(h, self.disguise);
     }
 }
 
@@ -474,9 +486,12 @@ impl AdventureState {
     /// - **Town Portal** ([`Self::town_portal`], E09 T78, TWN-TPT-003): the hero relocated onto its
     ///   destination's entrance as a teleporter's arrival, its movement points less
     ///   `[params.spells]`' `portal_points` at the mastery; never a failure.
-    /// - **The four information spells** (E12 T28a): nothing yet (the game refuses their casts
-    ///   until Visions' and Disguise's day levels at E12 T28b; View Earth's and View Air's views
-    ///   are the game's, increment 3's design note §48).
+    /// - **Visions** and **Disguise** (E12 T28b, ADV-INF-004; E12's increment 3 design note §42)
+    ///   set the hero's Visions or Disguise level for the day to the mastery: a recast overwrites,
+    ///   a lower one lowers (the original's cast writes the level, VCMI's `INDEPENDENT_MAX` not
+    ///   followed); no event of their own (told after the command as `DaySpellsChanged`).
+    /// - **View Earth** and **View Air** (E12 T28a): nothing (the game refuses their casts until
+    ///   their views at E12 T34, `ADV-STUB-19`; increment 3's design note §48).
     ///
     /// # Errors
     ///
@@ -484,6 +499,7 @@ impl AdventureState {
     /// points and tells `CastFailed`), nothing changed but a target's reveal and, for Dimension
     /// Door, its points and its casts of the day.
     // rule: ADV-SPL-003, ADV-SPL-004, ADV-SPL-005, ADV-SPL-006, ADV-SPL-009, TWN-TPT-003
+    // rule: ADV-INF-004
     pub fn apply_cast<S: Sink>(
         &mut self,
         (core, part, heroes): (&Ruleset, &AdventureRuleset, &[Arc<HeroDetails>]),
@@ -509,14 +525,12 @@ impl AdventureState {
             }
             AdventureSpell::Fly => spells.fly = Some(cast.mastery),
             AdventureSpell::WaterWalk => spells.water_walk = Some(cast.mastery),
-            // Increment 3's design note §42: Visions' and Disguise's day levels come with E12
-            // T28b (the game refuses their casts until then); View Earth and View Air change no
-            // adventure state (§48: the game's view).
+            AdventureSpell::Visions => spells.visions = Some(cast.mastery),
+            AdventureSpell::Disguise => spells.disguise = Some(cast.mastery),
+            // Increment 3's design note §48: View Earth and View Air change no adventure state
+            // (the game's view; the game refuses their casts until E12 T34).
             // stub: ADV-STUB-19
-            AdventureSpell::Visions
-            | AdventureSpell::ViewEarth
-            | AdventureSpell::Disguise
-            | AdventureSpell::ViewAir => return Ok(()),
+            AdventureSpell::ViewEarth | AdventureSpell::ViewAir => return Ok(()),
         }
         self.set_day_spells(hero, spells);
         Ok(())
@@ -524,16 +538,18 @@ impl AdventureState {
 
     /// The new day clears every hero's day spells (ADV-SPL-002; increment 15's design note §12,
     /// the original's `new_day` 0x4C7FE0 over all its hero records, survey `E08-spells.md` §4.3):
-    /// the block goes, whoever holds it (a hero on the map, in a garrison or off the map).
-    // rule: ADV-SPL-002
+    /// the block goes, whoever holds it (a hero on the map, in a garrison or off the map), the
+    /// Visions and Disguise levels too (ADV-INF-004: +0x129 and +0x10E to −1 there).
+    // rule: ADV-SPL-002, ADV-INF-004
     pub(super) fn clear_day_spells(&mut self) {
         self.day_spells = None;
     }
 
     /// A boarding clears the hero's Fly and Water Walk (ADV-SPL-002; the original's
     /// `hero_boards_boat` 0x4A1010 sets +0x112 and +0x116 to −1, survey `E08-spells.md` §4.3;
-    /// batch E15's E15-11); a landing keeps Water Walk's level a cast aboard set (A-49).
-    // rule: ADV-SPL-002
+    /// batch E15's E15-11) and keeps the rest (its door's casts, its Visions and Disguise
+    /// levels, ADV-INF-004); a landing keeps Water Walk's level a cast aboard set (A-49).
+    // rule: ADV-SPL-002, ADV-INF-004
     pub(super) fn board_day_spells(&mut self, hero: HeroId) {
         let spells = self.day_spells(hero);
         if spells.fly.is_some() || spells.water_walk.is_some() {
