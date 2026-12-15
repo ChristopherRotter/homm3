@@ -4,6 +4,23 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-15 (the map-client lane, **E24 M8 T5c's check done**, the agent's addition taken
+  before T5c3 by the user, the three defects in one pull request; design-m8 §8.33; the entry as
+  it stood in `QUEUE.md`'s T5c, verbatim).
+
+  - **The window's check over a long human turn** (found by T5c2's run, design-m8 §8.32 "Found";
+    the agent's addition, before or after T5c3 as the user chooses: T5c3's runner has a headless
+    Blue whose turns end at once, which shows none): two defects of `--check` on a server's
+    view and one of the window's start, the window's own drawing and play right. (1) A view that opens waiting (§8.23) shows
+    the scenario's first message at its first own turn; the headless replay shows it at 20 ms.
+    (2) After a waiting End Turn (§8.19), the turns told later are grafted at the End Turn's
+    millisecond (`window.rs`: `replay.add_turns(turns_asked, …)` in the `Ended::Grew` branch,
+    §8.20), so the replay run from 0 shows the viewer's next turn from then where the window
+    showed the wait. (3) The window answers no ping while it loads (`open_window` before
+    `view_due`): two windows loading at once on two CPUs, the creator's seat was closed
+    `IdleTimeout` before its view opened. Reproduce: two idle windows (Red, Blue) in 1-minute
+    Judgement Day, the hand run's recipe of T5c1 with Blue in a window too.
+
 - 2026-12-08 (the map-client lane, **E24 M8 T2c3b done**, kept whole by the user at its start,
   the map's bytes whole in one frame: a custom map's fetch after its game, protocol v121, and
   `06-security.md`'s rules in a `shared/` pull request; the log's "M8 T2c3b"; **T2c done**; T2c's

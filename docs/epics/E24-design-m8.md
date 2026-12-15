@@ -1658,3 +1658,62 @@ End Turn unread at the drop: what it missed from its record, its next turn among
 reading of the record the same without the re-join's frames; the record the server's); the
 headless `a_seat_dropped_re_joins_by_its_token_and_keeps_its_record_whole` as before; the options'
 `--window --drop` accepted.
+
+### 8.33 The window's check over a long human turn (M8 T5c's check, 2026-12-15)
+
+**The task** (the agent's addition, §8.32's "Found"; taken before T5c3 by the user, 2026-12-15,
+the three defects in one pull request, the map client only; offered: (1) and (2) first, (3)
+after; T5c3 first).
+
+**What the runs showed** (two idle windows, Red and Blue, under Xvfb against a local `h3-server`,
+Judgement Day under 1-minute turns, Purple the server's computer, no drop; `--check 330` twice,
+`120` once, and `60` under a server's `idle_timeout_ms = 20000`):
+
+- **(1) and (2) are one defect: the grafts were the replay's alone.** What the view's replay took
+  while it waited (`Replay::grow_turns`, §8.20: each grown turn's millisecond and how far its walks
+  went, `Loop::grafts`) lived in its loops; the window's start (`grafted`) took the grown turns,
+  closed where they closed, without them. The headless check, a loop started afresh from that
+  start (`play_held`), so closed another human's turn at once: Blue's view, opened waiting, took
+  its first turn and the scenario's message with it at once (first difference at 273 ms: shown
+  the computer's screen, headless the box), and after Red's waiting End Turn the viewer's next
+  turn came at once (first difference at the End Turn's 65 940 ms). T5c1's run had none: Blue's
+  turns ended at once, so every turn came with the End Turn's own graft (`Replay::add_turns` at
+  its millisecond, §8.19), which both take there.
+- **(3) was not the window's load.** An error ends the window's play without its report (only
+  `goodbye: IdleTimeout` printed), which read as "before its view opened"; the seat was closed at
+  the run's end (the server's journal: `Absent` from about 330 s on), and with a 20 s idle
+  timeout both windows were closed at 20.4 s. The server's idle timeout counts a client's
+  messages (`[limits] idle_timeout_ms`, 300 s by default), not the WebSocket pongs the
+  connection's I/O thread answers (the battle client's `net`, which answers pings whatever the
+  window does); an idle human sends nothing (its reach asked once per stand, `Hosted::reaches`;
+  its turns ended by the server's clock), so after 300 s in an idle window the seat was closed.
+  The load itself is short (a window's play set up within 2 s on one CPU).
+
+**Built** (the map client only; the agent's shape, *provisional*):
+
+- **The grafts kept in the start** (`timeline::Grafts`, opaque: the loop's grafts by turn,
+  `Hosted::grafts`): `Loop::start` takes the start's, `Loop::grafts` and `Replay::grafts` give
+  them, and the window copies them into its start after each `Replay::grow_turns`, as every other
+  fact it gives the replay (TRAPS: "A host's fact given to the loop is kept in `start` too").
+- **A quiet seat's keep-alive** (`Remote::keep_alive`): each message the seat sends is stamped
+  (`Remote::put`); once it sent nothing for `KEEP_ALIVE` (60 s, *provisional*: well inside the
+  server's default), its next drain (each window pass, each headless listen) sends the protocol's
+  `Ping` ("keep the connection alive"), its nonce the chat's next and its `Pong` another pong,
+  never a round trip of the chat's. **Not covered:** a dialog held over the viewer's own turn for
+  over 5 minutes (the window's dialogs read no session then); a keep-alive that never waits
+  belongs to the connection's I/O thread, the client lane's.
+
+**Run** (the same recipe, built; not kept): both windows idle for `--check 330`, Red's turns run
+out at 57 940, 177 831 and 297 961 ms, Blue's at 118 203 and 238 350; every frame exact (1 544 and
+1 305), **the headless check all the same** (1 544 and 1 305 changes), each seat's record the
+server's (messages 1 to 95 and 1 to 93), neither seat closed. T5c2's recipe again (both
+`--drop 2`): Red dropped in its own turn at 118 224 ms (3 messages since, 59 772 ms left after the
+re-join), Blue while waiting at 118 870 (1 since); every frame exact, the headless check all the
+same (1 566 and 1 327), the records the server's (1 to 98 and 1 to 94): the check T5c2's run could
+not reach.
+
+**Tests:** h3-map-view's `a_start_s_grafts_hold_its_grown_turns_as_the_live_view` (`ai-walk`'s
+open turn closed by a graft at 4 000: a loop started afresh from the grown start differs before
+4 000 without the grafts and shows every change the replay showed with them); the loopback
+`a_quiet_seat_keeps_its_connection_alive` (one `Ping` after the interval and none at the next
+drain, another after the interval again, none right after a chat line; its pong no round trip).
