@@ -1940,7 +1940,7 @@ fn a_record_s_rarer_lines() {
             GameEvent::WeekStarted {
                 week: 10,
                 kind: Week::Of {
-                    creatures: [Some(30), Some(31)],
+                    creatures: vec![Some(30), Some(31)],
                     bonus: 5,
                 },
             },
@@ -1951,11 +1951,22 @@ fn a_record_s_rarer_lines() {
             GameEvent::WeekStarted {
                 week: 11,
                 kind: Week::Of {
-                    creatures: [Some(handle("base:ballista")), None],
+                    creatures: vec![Some(handle("base:ballista")), None],
                     bonus: 5,
                 },
             },
             &[2, 146, -1, 5][..],
+        ),
+        (
+            // E09 T91e (v141): a line of three steps; the box's two, its first.
+            GameEvent::WeekStarted {
+                week: 12,
+                kind: Week::Of {
+                    creatures: vec![Some(30), Some(31), Some(32)],
+                    bonus: 5,
+                },
+            },
+            &[2, 30, 31, 5][..],
         ),
     ];
     for (start, _) in &starts {

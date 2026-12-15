@@ -39,9 +39,7 @@ use h3_protocol::wire::game::{
     Amount, ArmyStack, GameObservation, HeroDetails, Hire, HireCreature, HireSeen, HireTarget,
     MapHero, Town, TownBuildings, TownOffer,
 };
-use h3_towns::{
-    BuildingId, BuildingSet, CREATURE_INDEXES, GrowthInputs, RecruitSource, Summoned, TownRecord,
-};
+use h3_towns::{BuildingId, BuildingSet, GrowthInputs, RecruitSource, Summoned, TownRecord};
 use h3_ui::text::{Args, Catalogue};
 use h3_view::tables::Tables;
 
@@ -360,9 +358,11 @@ pub fn hire(
         creature: h3_content::CreatureTypeId::from_raw(p.creature),
         count: p.count,
     });
-    let town = (0..CREATURE_INDEXES).fold(viewed.engine.with_portal(summoned), |town, k| {
-        town.with_available(k, shown.available[k])
-    });
+    // The view's counts by the part's creature indexes (E09 T91e: the part's length).
+    let town = (shown.available.iter().enumerate())
+        .fold(viewed.engine.with_portal(summoned), |town, (k, &count)| {
+            town.with_available(k, count)
+        });
     let part = rules.towns();
     let source = (buildings.iter())
         .filter_map(|&b| build_index(rules, viewed.town.faction, b))
@@ -796,6 +796,7 @@ fn shown(
         owned: town.owner.is_some(),
         ..GrowthInputs::NEUTRAL
     };
+    let part = rules.towns();
     let mut levels = Vec::new();
     let mut cells = Vec::new();
     let mut growths = Vec::new();
@@ -805,16 +806,20 @@ fn shown(
             continue;
         }
         let upgraded = every_built.contains(&(DWELLING + LEVELS + level));
-        let index = usize::from(level + if upgraded { LEVELS } else { 0 });
-        let creature = h3_towns::index_creature(record, index)
+        // The part's index of the level's line and step (E09 T91e; SoD's the original's
+        // `level - 1`, `+ 7`): a level the part lacks shows no creature and grows nothing.
+        let index = part.index_of(level + 1, u8::from(upgraded));
+        let creature = (index.and_then(|index| part.index_creature(record, index)))
             .map_or(u32::MAX, |c| u32::from(sources.creatures.number(c.raw())));
-        let total = i32::from(h3_towns::growth(
-            &engine_town,
-            rules.towns(),
-            rules.core(),
-            index,
-            &inputs,
-        ));
+        let total = index.map_or(0, |index| {
+            i32::from(h3_towns::growth(
+                &engine_town,
+                part,
+                rules.core(),
+                index,
+                &inputs,
+            ))
+        });
         levels.push(Some(Level {
             creature,
             growth: total,
