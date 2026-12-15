@@ -1,5 +1,5 @@
 //! The objects' contents and guards in a player's world (E31 T6e2, AI-Q84; ADR-0030 point 14,
-//! `docs/epics/E31-design.md` §5, survey §5.2's rows 9, 10, 12 to 16, 22, 32 to 37 and 41 to 47):
+//! `docs/epics/E31-design.md` §5, survey §5.2's rows 9, 10, 12 to 16, 22, 32 to 37 and 41 to 45):
 //! each object the world keeps, with what its viewer may not know of it (`docs/06-security.md`,
 //! the adventure map) its observation's fact or a plain guess from public facts, and the state's
 //! per-object blocks the same way. **A change of what a viewer may know of an object changes this
@@ -21,20 +21,20 @@
 //!   owner's team's, else removable.
 //! - **What it gives**: a pile's or a campfire's least amount of its first resource (row 32); a
 //!   chest's least gold; a find's nothing; Pandora's Box empty (row 12); an artifact's or a
-//!   scroll's nothing (row 32: the observation names no placed artifact either); a Prison's
-//!   prisoner none (row 14); a Shrine's spell, a Witch Hut's skill, a gift's price and a
-//!   University's skills (rows 41 to 43) its viewer's knowledge, else none; a Scholar's gift and
-//!   the Pyramid's spell none.
+//!   scroll's nothing (rows 32, 45: the observation names no placed artifact either); a Prison's
+//!   prisoner none (row 14); a Shrine's spell and a University's skills (row 41), a Witch Hut's
+//!   skill and a gift's price its viewer's knowledge, else none; a Scholar's gift and the
+//!   Pyramid's spell none.
 //! - **A mine** (row 34): an abandoned mine's resource its owner's team's, else the part's first
 //!   mine's; its set that one resource. **A Shipyard's** boat tile its owner's team's, else none.
 //! - **A Black Market's stock** (row 35) while its window is open to the viewer, else empty.
 //! - **A quest** (rows 15, 37): a quest of the viewer's log whole (its target monster renumbered),
 //!   held and visited by the viewer alone, its defeat record empty; any other none.
 //! - **The blocks:** the weekly objects' marks the viewer's bit, their contents the kind's first
-//!   at its least (row 44); the dwellings as their week begins (row 16), the viewer's team's
+//!   at its least (row 42); the dwellings as their week begins (row 16), the viewer's team's
 //!   without guards, the open window's as it stands; a Refugee Camp its levels' first creature
 //!   with none left (row 33), the open window's as it stands; a Fountain of Fortune its kind's
-//!   first value (row 45); every Magic Spring full (row 46); the Artifact Merchants' stock while
+//!   first value (row 43); every Magic Spring full (row 44); the Artifact Merchants' stock while
 //!   their window is open, else empty, and the random artifacts' marks the bans (row 22).
 
 use alloc::boxed::Box;
@@ -397,7 +397,7 @@ fn first_mine(part: &AdventureRuleset) -> ResourceId {
 /// The weekly objects' block of a world `map`, `old_of` the old index of each of its objects: each
 /// one's contents its kind's first at the least (a Windmill's first resource at its least amount,
 /// a Water Wheel's later amount, a Garden's first gift), its marks `viewer`'s own bit of the
-/// game's (row 44); none for a map without weekly objects.
+/// game's (row 42); none for a map without weekly objects.
 pub(super) fn world_weekly(
     state: &AdventureState,
     part: &AdventureRuleset,
@@ -482,7 +482,7 @@ pub(super) fn world_camps(
     (!camps.is_empty()).then(|| camps.into())
 }
 
-/// The Fountains of Fortune's block of a world `map` (row 45): each one its kind's first value;
+/// The Fountains of Fortune's block of a world `map` (row 43): each one its kind's first value;
 /// none for a map without one.
 pub(super) fn world_fortunes(part: &AdventureRuleset, map: &StaticMap) -> Option<Arc<[i8]>> {
     let fortunes: Vec<i8> = (map.fountains.iter())
