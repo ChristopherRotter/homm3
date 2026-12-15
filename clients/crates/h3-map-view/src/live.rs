@@ -168,9 +168,12 @@ pub struct Covered {
 pub struct Cast {
     /// The book's close: the click on the spell's place.
     pub at: u32,
-    /// The spell the book answered (0 to 69: 0 Summon Boat).
+    /// The spell the book answered (0 to 69: 0 Summon Boat); since E24 M6 T5f1 (design-m6
+    /// §6.29) [`crate::casts::CLOSED`] for the book closed with no spell (the harness's −1:
+    /// Escape, Enter or its close button), at the key's press or the click.
     pub spell: u8,
-    /// The millisecond the hero's mana changed, the cost spent; none: it never did.
+    /// The millisecond the hero's mana changed, the cost spent; none: it never did. In play
+    /// ([`Cast::played`]) only whether it was spent: at the millisecond the drawing reaches.
     pub spent: Option<u32>,
     /// The hero's mana then (at the end when it never changed).
     pub mana: i32,
@@ -193,6 +196,14 @@ pub struct Cast {
     /// Town Portal's town list from Advanced as it opened (E24 M6 T5e part B, design-m6 §6.28:
     /// `town_gate_dialog_create` 0x5C1AB0), its towns in its order; none: no list opened.
     pub gate: Option<Vec<GateTown>>,
+    /// The engine's answer in play (E24 M6 T5f1, design-m6 §6.29, *provisional*:
+    /// `crate::casts::played`): [`Cast::spent`] says only whether the cost was spent, the
+    /// drawing spending it at its own millisecond; a recording's table (false) names it.
+    pub played: bool,
+    /// The selected hero's movement points after the cast as the engine's view gives them in
+    /// play (E24 M6 T5f1: Town Portal's landing); none: as memory holds them (a recording's
+    /// `points`).
+    pub points: Option<u32>,
 }
 
 /// A town of Town Portal's list (E24 M6 T5e part B, design-m6 §6.28): its entrance (the landing's
@@ -223,7 +234,8 @@ impl Cast {
     /// level]` (−1, −1, −1 or absent: none) and `revealed = [[x, y, level], ...]` (absent:
     /// none); since E24 M6 T5e `scuttled = [[x, y, level], ...]` (absent: none); since T5e part B
     /// `gate = [[x, y, level, name], ...]` (the name `TownName.txt`'s record or the situation's
-    /// own text; absent: none); none for anything else.
+    /// own text; absent: none); since E24 M6 T5f1 `spell = -1` the book closed with no spell
+    /// ([`crate::casts::CLOSED`]); none for anything else.
     #[must_use]
     pub fn read(value: &toml::Value) -> Option<Self> {
         let table = value.as_table()?;
@@ -266,9 +278,13 @@ impl Cast {
                     .collect::<Option<_>>()?,
             ),
         };
+        let spell = match int("spell")? {
+            -1 => crate::casts::CLOSED,
+            spell => byte(spell).filter(|&s| s < 70)?,
+        };
         Some(Self {
             at: u32::try_from(int("at")?).ok()?,
-            spell: byte(int("spell")?).filter(|&s| s < 70)?,
+            spell,
             spent,
             mana: i32::try_from(int("mana")?).ok().filter(|&m| m >= 0)?,
             boats,
@@ -277,7 +293,36 @@ impl Cast {
             revealed,
             scuttled,
             gate,
+            played: false,
+            points: None,
         })
+    }
+
+    /// Play's book closed at `at` with no spell cast (E24 M6 T5f1, design-m6 §6.29: its close,
+    /// Escape or Enter; a spell play does not cast), as a recording's table with `spell = -1`.
+    #[must_use]
+    pub const fn closed(at: u32) -> Self {
+        Self {
+            at,
+            spell: crate::casts::CLOSED,
+            spent: None,
+            mana: 0,
+            boats: Vec::new(),
+            told: None,
+            to: None,
+            revealed: Vec::new(),
+            scuttled: Vec::new(),
+            gate: None,
+            played: true,
+            points: None,
+        }
+    }
+
+    /// Whether the cost is spent at `t`: a recording's at its table's millisecond, play's
+    /// ([`Cast::played`]) at the one its drawing reaches when the engine spent it.
+    #[must_use]
+    pub fn spends_at(&self, t: u32) -> bool {
+        self.spent.is_some_and(|spent| spent == t || self.played)
     }
 
     /// A live part's `[[cast]]` tables, each by [`Cast::read`].

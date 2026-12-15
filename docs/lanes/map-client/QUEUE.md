@@ -98,6 +98,10 @@ or Auto Combat first): **three tasks**, each its own pull request.
   header comments and sub2's HANDOFF and QUEUE still name the old values. **The town game's part
   done** (map-client-sub2, E24 M7 T7b, 2026-12-15: the window file run again on v36, its replay
   the script's byte for byte; its headers, sub2's HANDOFF and QUEUE name the new hash).
+  **The casts' part done** (map-client-sub1, E24 M6 T5f1, 2026-12-15: taken into sub1's
+  inbox; Visions' 66 shown in play, **Disguise shows no box** (the reading and `cast-disguise`
+  agree; the adventure lane told), View Earth and View Air a notice under `MCL-STUB-109`;
+  design-m6 §6.29).
 - 2026-12-14 (the adventure lane, E12 T25, `adventure/e12-t25`; **for information, nothing on the
   wire**): the Cover of Darkness's visit is built (ADV-INF-003): every visit tells its visitor's
   owner `MessageRead` with the Cover's type (the original's ADVEVENT 31), and the move then hides

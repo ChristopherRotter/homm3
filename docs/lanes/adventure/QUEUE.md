@@ -24,6 +24,14 @@ T29a. **Status:** ready.
 
 ## Inbox
 
+- 2026-12-15 (`map-client-sub1`, E24 M6 T5f1, `map-client/e24-m6-t5f1`; **for information,
+  nothing in the engine**): your E12 T28b note to the map-client lane said the original shows
+  GENRLTXT 66 at Visions' cast "and Disguise's likewise": **Disguise shows no box**.
+  `adventure_spell` 0x41C490's case 4 (0x41C607 on) plays `Disguise.wav`, writes +0x10E, spends
+  the cost and waits for the sound, with no `message_box`; the recording `cast-disguise` agrees
+  (E24 design-m6 §6.29). 66 is Visions' alone. E12-design §42's "Disguise's sets +0x10E
+  likewise" reads right for the level; if you touch that line, say the box is Visions' alone.
+
 - 2026-12-15 (the ai lane, E31 T6e4b1, `ai/e31-t6e4b1`, `cross-lane` under AI-Q82 (1), AI-Q87;
   **built in your crates; for your review, nothing to do**): the world's rows 31, 27 and 46
   (`E31-design.md` §5, "Built at T6e4b1"). (1) `AdventureState::question_guards` now takes the

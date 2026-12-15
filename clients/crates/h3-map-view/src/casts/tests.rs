@@ -12,13 +12,14 @@ fn texts() -> Catalogue {
         "book.garrison": "685", "aim.cursed": "748", "map.cast.tired": "126",
         "map.cast.no-town": "125", "map.cast.on-land": "136", "map.cast.occupied": "124",
         "map.cast.doors-used": "339 {{hero}}", "map.cast.door-failed": "71",
-        "map.cast.scuttle-failed": "338 {{hero}}", "map.cast.cancelled": "732" }"#;
+        "map.cast.scuttle-failed": "338 {{hero}}", "map.cast.cancelled": "732",
+        "map.cast.visions": "66" }"#;
     Catalogue {
         packs: vec![Pack::from_json("en", json).unwrap()],
     }
 }
 
-const ALL: [CastBox; 15] = [
+const ALL: [CastBox; 16] = [
     CastBox::FlyBoat,
     CastBox::Afloat,
     CastBox::NoWater,
@@ -34,6 +35,7 @@ const ALL: [CastBox; 15] = [
     CastBox::DoorFailed,
     CastBox::ScuttleFailed,
     CastBox::Cancelled,
+    CastBox::Visions,
 ];
 
 #[test]
@@ -42,13 +44,18 @@ fn each_box_is_its_record_and_key_and_only_the_failures_are_charged() {
     assert_eq!(
         records,
         [
-            193, 334, 335, 336, 337, 685, 748, 126, 125, 136, 124, 339, 71, 338, 732
+            193, 334, 335, 336, 337, 685, 748, 126, 125, 136, 124, 339, 71, 338, 732, 66
         ]
     );
     for (b, key) in ALL.iter().zip(KEYS) {
         assert_eq!(CastBox::of_record(b.record()), Some(*b));
         assert_eq!(b.key(), key);
-        let charged = [CastBox::Failed, CastBox::DoorFailed, CastBox::ScuttleFailed];
+        let charged = [
+            CastBox::Failed,
+            CastBox::DoorFailed,
+            CastBox::ScuttleFailed,
+            CastBox::Visions,
+        ];
         assert_eq!(b.charged(), charged.contains(b));
     }
     for other in [70, 72, 123, 127, 135, 137, 340, 731, 733] {
@@ -77,7 +84,8 @@ fn the_texts_name_the_hero_in_334_337_338_and_339() {
             "339 Orrin",
             "71",
             "338 Orrin",
-            "732"
+            "732",
+            "66"
         ]
     );
 }
@@ -253,3 +261,5 @@ fn town_portals_list_names_the_engines_destinations_in_their_order() {
     // A destination that is no town of the view.
     assert_eq!(portal_list(&[at(1, 1)], &towns), None);
 }
+
+mod played;
