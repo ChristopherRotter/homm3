@@ -1,0 +1,18 @@
+# E24 M8 T6b1 (design-m8 §8.36): the map of `defend.online.window.sh` (a situation's, written by
+# `h3-map-view situation`). Red's hero on (5, 5) with two stacks of 60 Pikemen, Blue's (the server's
+# computer's) three tiles east with 5 Angels, nothing else in reach: on its first turn the computer
+# walks to Red's hero and attacks it (it values a human's army at half below Expert,
+# `ai_human_enemy_factor`, and this one is far weaker anyway); Red's Pikemen outlast the Angels'
+# first round (the server waits for Red's side, pressed in the window), then lose. Each with a town
+# far off (a player left with neither is out of the game): Red's day 2 comes with its town alone.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 2, map_army = [[0, 60], [0, 60]] },
+    { at = [8, 5], owner = 1, map_army = [[12, 5]] },
+]
+towns = [
+    { at = [25, 30], faction = 0, owner = 0, buildings = "fort" },
+    { at = [31, 12], faction = 0, owner = 1, buildings = "fort" },
+]
+view = [0, 0, 0]
