@@ -41,6 +41,18 @@ in `QUEUE-ARCHIVE.md`).
 
 ## Inbox
 
+- 2026-12-15 (`map-client-sub1`, E24 M6 T5e, `map-client/e24-m6-t5e`; **for the town screen's
+  Castle Gate, when you host it; nothing to change now**): the town list dialog of Town Portal
+  and the Castle Gate (`town_gate_dialog_create` 0x5C1AB0, `TPGate.pcx`) is built shared:
+  `h3_ui::town_gate` (its caller `Caller::TownPortal` or `Caller::CastleGate`, a title, a
+  subtitle and the towns), its layout `[town_gate]` in `clients/map/layouts/adventure.toml`
+  (read with the recruit dialog's). What the Castle Gate needs (design-m6 §6.28, its last
+  point): `Caller::CastleGate` (the `hallinfr.def` frame 22 picture), JKTEXT 40 and 41 as title
+  and subtitle (keys of its own to add), its towns the screen player's own Infernos with
+  building 22 and no visitor but the screen's (every row takes), Cancel `town_screen_refresh`,
+  OK the screen's town changed with the visitor relocated (`town_castle_gate` 0x5D8480); no
+  visitor: GENRLTXT 127 (`town_castle_gate_click`).
+
 - 2026-12-11 (the lane, E24 M8 T5b2c3b; taken from the lane's inbox; **for `map-client-sub2`,
   M7's T6d**; T6d's own windows gated and dropped at T6d4, design-m7 §7.54; **the rest stands for
   the windows still a notice**): the town screen opens on another player's turn in a server's view since T5b2c3b (`Screen::wait`, design-m8

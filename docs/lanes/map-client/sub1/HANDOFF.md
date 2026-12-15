@@ -49,27 +49,35 @@ lane HANDOFF's (three sessions).
   `state/portal.rs`, TWN-TPT-002; the traveller learns no guild spells at the arrival, `h3-game`
   `guild::learn_garrison`, TWN-TPT-003, TWN-GLD-005; `cast-portal-in-town` exact;
   `cast-portal-guild` not kept, the book's Escape close to T5f; design §6.26): **T5d done.**
-  **Next: T5e** (the casts with a target: Scuttle Boat's and Dimension Door's dialogs and
-  cursors, Town Portal's town list from Advanced with the caster's own town). MCL-Q217 answered (b) by the user: built in T5f's play.
+  **T5e done** 2026-12-15 (taken whole by the user, built in two parts: Dimension Door's and
+  Scuttle Boat's target dialogs, their cursors and boxes 732, 71, 339, 126, 338, eight
+  recordings exact, design §6.27; Town Portal's town list from Advanced, `h3_ui::town_gate`
+  shared with the Castle Gate (sub2's inbox told), the caster's own town listed, four
+  recordings exact, design §6.28; the engine untouched). **Next: T5f** (play; with it the
+  engine's change of MCL-Q220 (a), `cross-lane`: Dimension Door onto the caster's own tile
+  under `faithful`). MCL-Q217 answered (b) by the user: built in T5f's play.
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
 - **Ids:** MCL-Q200 to Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q220**, **MCL-STUB-109**.
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q221**, **MCL-STUB-109**.
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6); the
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a, T4 at T4b4).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** none of this sub-lane's (T5d2b2's #1677 merged 2026-12-15).
+- **Open pull requests:** T5e's (`map-client/e24-m6-t5e`, not `cross-lane`): watch it until it
+  merges. T5d2b2's #1677 merged 2026-12-15.
 
 ## Recent sessions
 
-- **2026-12-15 midday, M6 T5e (in progress)** (the PC's originals staged first; #1677 had
-  merged, `master` 60c9b42; the clients baseline running, Wine set up beside it). T5e offered cut
-  at its seam (a: Dimension Door's and Scuttle Boat's target dialogs, b: Town Portal's town list
-  from Advanced); **the user took it whole** (stop at the seam if it grows). Branch
-  `map-client/e24-m6-t5e`; part A first. A slip at the start: `git status`, `log` and `branch`
-  ran in the user's repo folder (no lock left: checked at once).
+- **2026-12-15, M6 T5e** (the PC's originals staged first, then offline; #1677 had merged; the
+  clients baseline verified on 60c9b42, Wine set up beside it). T5e offered cut at its seam (a:
+  the target dialogs, b: Town Portal's town list); **the user took it whole**. Two worker
+  agents, one per part: part A about 2.5 h (308 tool uses), its recording found MCL-Q220 (the
+  door onto the caster's own tile), answered (a) by the user; part B stopped by a server stop
+  after about 1 h (VM restarted ~15:55, its commits pushed, its coverage fix on disk) and
+  resumed from its transcript at 18:36 (about 40 min more). A slip at the start: `git status`,
+  `log` and `branch` ran in the user's repo folder (no lock left: checked at once).
 - **2026-12-14 night to 12-15, M6 T5d2b2** (the PC's originals staged first, then offline;
   #1657 had merged; the clients baseline already verified on dff60b7, light gates only; Wine set
   up). Taken whole by the user (three offered: whole, cut by fix, engine first). One worker
@@ -86,11 +94,3 @@ lane HANDOFF's (three sessions).
   one worker agent built, recorded and checked (about 2 h, 210 tool uses) and its evidence run
   confirmed it. A slip at the start: `git status`, `log` and `branch` ran in the user's repo
   folder (no lock left).
-- **2026-12-11 evening, M6 T5d2a** (the PC's originals staged first, then offline; #1641 had
-  merged; the clients baseline verified on 0a067ce, Wine set up beside it). T5d2 cut in two
-  with the user (two offered: the refusals now, the landing's drawing next); MCL-Q217 answered
-  (b). The session read `hero_relocate_spell`'s exits and wrote §6.24 (and the outline of
-  `hero_relocate`'s drawing for T5d2b) in a worktree while the baseline ran; one worker agent
-  built, recorded and checked (about 1.5 h, 140 tool uses); its fifth recording found a caster
-  in its own town not refused (the lift's `hero_hide` empties the visitor): MCL-Q218, answered (a). A slip at the start: `git status` and `log` ran in
-  the user's repo folder (no lock left).
