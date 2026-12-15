@@ -399,7 +399,10 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   and the University kept as notices until M6 merges them, written in full at its start (T6d1
   read, T6d2 recorded, T6d3 drawn, T6d4 in play; T6d1 and T6d2 taken for one session by the user),
   T6d1 the code read **done** 2026-12-14: the log's "M7 T6d1", design §7.50, T6d2 recorded
-  **done** 2026-12-14: the log's "M7 T6d2", design §7.51, four sequences; T6d3 next); T7 a
+  **done** 2026-12-14: the log's "M7 T6d2", design §7.51, four sequences; T6d3 drawn, offered cut
+  and taken whole by the user, **done** 2026-12-15: the log's "M7 T6d3", design §7.52 (the hero
+  screen and the right presses), §7.53 (the Upgrade, the level-ups), the four sequences and
+  `castle-morale` (MCL-Q312 settled by recording) exact; T6d4 next); T7 a
   whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
