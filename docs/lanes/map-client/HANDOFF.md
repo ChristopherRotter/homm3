@@ -45,7 +45,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   wrapped lines' count), `-37` (a level-up's time over the wire in the window, T6b3), `-38` (a
   window's re-join after the server cut the seat's record), `-39` (an attack on the waiting seat
   with no walk in sight to lay it on). Next ids **MCL-Q109**, **MCL-STUB-40**.
-- **Open pull requests** (2026-12-15): T6b1's (`map-client/e24-m8-t6b1`, the map client only):
+- **Open pull requests** (2026-12-15): **#1697** T6b1's (`map-client/e24-m8-t6b1`, the map client only):
   watch it until it merges.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
