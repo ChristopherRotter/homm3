@@ -521,7 +521,7 @@ fn the_builds_map_is_committed_as_written() {
         interval,
         resources,
         buildings: SlotSet::EMPTY,
-        creatures: [0; 7],
+        creatures: vec![0; 7],
     };
     assert_eq!(
         setup.towns[0].events,
@@ -533,7 +533,7 @@ fn the_builds_map_is_committed_as_written() {
             event(vec![red], 1, 1, vec![(wood, 3), (ore, 3), (gold, 1000)]),
             event(vec![red], 1, 7, vec![(gold, 5000)]),
             TownEventSetup {
-                creatures: [10, 5, 0, 0, 0, 0, 0],
+                creatures: vec![10, 5, 0, 0, 0, 0, 0],
                 ..event(vec![red], 3, 0, Vec::new())
             },
         ]
