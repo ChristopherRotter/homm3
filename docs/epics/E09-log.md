@@ -11146,6 +11146,15 @@ from a town `TWN-STUB-32` (E12; 0x4DDA3F). Only hash headers moved: the 193 gold
 `legal-travel-36` re-baselined (+0.51 % on the base; `legal-towns-36`, `legal-heroes-36` inside).
 HER-ADV-010 new, TWN-UPG-001 amended.
 
+**Checks** (on the merged tree, after `master` f138751): the scoped verify with original data, all
+pass (tests, determinism, bench-check, original-data, docs) but `check-lane` (by design;
+`--cross-lane` ok) and coverage's four known misses at `h3-game` `setup.rs:968` (`master`'s),
+after two fixes found there: the computer's Portal short of its cost
+(`twn_tpt_004_a_computer_short_of_the_cost_lists_no_town`) and the specialty's hero read by
+`and_then` (no unreachable `?`); the 193 goldens verify (183 adventure, 10 battle); `h3-protocol`'s
+283 and `h3-server`'s 206 tests; the workspace's check and clippy; the clients' check and
+clippy.
+
 **Closed:** increment 9 and E09 (the epic's section to `E09-archive.md`; the README's row,
 `BACKLOG.md` and the global HANDOFF in the `shared/` pull request with ADR-0028's fold, the
 Portal's slip, ADR-0017's and two lines of `06-security.md`); T92d's core (`h3-content`,

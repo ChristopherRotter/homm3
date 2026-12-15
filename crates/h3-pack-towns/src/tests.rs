@@ -2106,18 +2106,24 @@ fn the_original_requirements_costs_and_shipyards(sod: &TownRuleset, core: &Rules
 #[test]
 fn compile_setup_reports_each_step() {
     let core = h3_pack::SYNTHETIC_CORE;
-    let setup = h3_content::RulesetSetup::new(PROFILE);
-    let fails = |texts: [&str; 3], setup: &h3_content::RulesetSetup| {
+    let setup = RulesetSetup::new(PROFILE);
+    let fails = |texts: [&str; 3], setup: &RulesetSetup| {
         compile_setup(&[texts], setup).map(|_| ()).unwrap_err()
     };
-    assert!(matches!(fails(["x", "", ""], &setup), TownPackError::Core(_)));
+    assert!(matches!(
+        fails(["x", "", ""], &setup),
+        TownPackError::Core(_)
+    ));
     assert!(matches!(
         fails([core, "[[option]]\nname = 1\n", VALE], &setup),
         TownPackError::Core(_)
     ));
-    assert!(matches!(fails([core, "", "x = 1"], &setup), TownPackError::Syntax(_)));
     assert!(matches!(
-        fails([core, "", VALE], &h3_content::RulesetSetup::new("synthetic:nope")),
+        fails([core, "", "x = 1"], &setup),
+        TownPackError::Syntax(_)
+    ));
+    assert!(matches!(
+        fails([core, "", VALE], &RulesetSetup::new("synthetic:nope")),
         TownPackError::Core(_)
     ));
     let both = compile_setup(&[[core, "", VALE]], &setup).unwrap();

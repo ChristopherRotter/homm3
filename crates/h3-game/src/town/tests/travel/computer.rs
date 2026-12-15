@@ -278,3 +278,17 @@ fn twn_tpt_004_a_computer_s_refused_jump_changes_nothing() {
     game.set_mana(RED_HERO, 100);
     assert_eq!(game, was);
 }
+
+// covers: TWN-TPT-004
+#[test]
+fn twn_tpt_004_a_computer_short_of_the_cost_lists_no_town() {
+    // The book's spell-point test stays (decision 337): from Advanced, both towns red's, the
+    // computer's form lists its towns with the cost held (3) and none a spell point short.
+    let (rules, mut game) = red(FORMS[0], 2, |_, setup| {
+        setup.map.objects[1].owner = Some(RED)
+    });
+    game.set_mana(RED_HERO, 3);
+    assert!(!targets(&rules, &game).is_empty());
+    game.set_mana(RED_HERO, 2);
+    assert!(targets(&rules, &game).is_empty());
+}

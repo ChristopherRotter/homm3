@@ -176,7 +176,9 @@ fn offered<'a>(
     // and their armies are not walked.
     let specialty = |on: Option<&HeroOnMap>| {
         let on = on?;
-        let effect = h3_heroes::upgrade_specialty(state.hero(on.id)?, core)?;
+        let effect = state
+            .hero(on.id)
+            .and_then(|details| h3_heroes::upgrade_specialty(details, core))?;
         Some(specialty_upgrading(&on.army, effect, read()))
     };
     let visiting = specialty(visitor.filter(|on| on.owner == player)).unwrap_or_default();
