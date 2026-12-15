@@ -201,9 +201,18 @@ pub struct Cast {
     /// drawing spending it at its own millisecond; a recording's table (false) names it.
     pub played: bool,
     /// The selected hero's movement points after the cast as the engine's view gives them in
-    /// play (E24 M6 T5f1: Town Portal's landing); none: as memory holds them (a recording's
-    /// `points`).
+    /// play (E24 M6 T5f1: Town Portal's landing; since E24 M6 T5f2 Dimension Door's landing and
+    /// its failure); none: as memory holds them (a recording's `points`).
     pub points: Option<u32>,
+    /// Play's cast with a target (E24 M6 T5f2, design-m6 §6.30, *provisional*): the engine's
+    /// targets of Dimension Door's or Scuttle Boat's dialog (`GameQuery::CastTargets`), the tiles
+    /// its cursor takes; none: a recording's (the map's test) or another spell's.
+    pub targets: Option<Vec<Pos>>,
+    /// Play's cast with a target answered by the host (E24 M6 T5f2): its facts the engine's
+    /// answer to the target chosen in its dialog or Town Portal's list (`crate::casts::answered`);
+    /// false while the dialog waits for them ([`crate::timeline::Loop::target_asked`]), and for
+    /// every other cast.
+    pub answered: bool,
 }
 
 /// A town of Town Portal's list (E24 M6 T5e part B, design-m6 §6.28): its entrance (the landing's
@@ -295,6 +304,8 @@ impl Cast {
             gate,
             played: false,
             points: None,
+            targets: None,
+            answered: false,
         })
     }
 
@@ -315,6 +326,8 @@ impl Cast {
             gate: None,
             played: true,
             points: None,
+            targets: None,
+            answered: false,
         }
     }
 

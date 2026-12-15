@@ -16,7 +16,7 @@ use super::turns::laid;
 
 /// `id`'s start live, its book the host's, its casts none (the host gives them), under `bugs`;
 /// its actions.
-fn hosted(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>) {
+pub(super) fn hosted(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>) {
     let (mut start, actions, _, _) = casting(id);
     start.live = true;
     start.host = Some(Hosted {
@@ -30,7 +30,7 @@ fn hosted(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>) {
 }
 
 /// The close at `at` with the mouse at (700, 300), as play's window tells it.
-fn closing(at: u32) -> Closing {
+pub(super) fn closing(at: u32) -> Closing {
     Closing {
         at,
         point: [700, 300],
@@ -51,7 +51,7 @@ fn played(id: &str, bugs: Bugs, (cast, laid): (Cast, Option<Arc<MessageBox>>), u
     }
     assert_eq!(l.book_asked().map(|a| a.at), Some(160));
     let at = cast.at;
-    l.add_cast(cast, laid);
+    l.add_cast(cast, laid, None);
     l.close_book(160, Some(closing(at)));
     for t in 161..=until {
         // The box's keys of the recording after the close (`cast-boat-failed`'s Return).
@@ -98,7 +98,7 @@ fn a_hosted_books_close_plays_the_hosts_cast_as_the_recordings_click() {
         l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
             .unwrap();
     }
-    l.add_cast(late, None);
+    l.add_cast(late, None, None);
     l.close_book(160, Some(closing(300)));
     for t in 161..=400 {
         l.run(t, &[]).unwrap();
@@ -120,7 +120,7 @@ fn the_hosts_cast_is_given_through_the_replay_and_its_points_are_the_engines() {
     assert!(replay.at(160).is_ok());
     assert_eq!(replay.book_asked().map(|a| a.at), Some(160));
     let cast = engine("cast-portal-lands", Some(1234));
-    replay.add_cast(&cast, None);
+    replay.add_cast(&cast, None, None);
     replay.close_book(160, Some(closing(300)));
     let landed = replay.at(564).unwrap();
     let i = match landed.drawn.kingdom.selected {
@@ -158,7 +158,7 @@ fn a_hosted_cast_s_box_closes_with_the_adventure_cursor_in_play() {
         l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
             .unwrap();
     }
-    l.add_cast(engine("cast-boat-failed", None), None);
+    l.add_cast(engine("cast-boat-failed", None), None, None);
     l.close_book(160, Some(closing(300)));
     for t in 161..300 {
         l.run(t, &[]).unwrap();

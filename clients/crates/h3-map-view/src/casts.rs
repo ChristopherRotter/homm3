@@ -14,7 +14,9 @@
 //! M6 T5f1 (design-m6 §6.29) Visions' GENRLTXT 66 (`adventure_spell` 0x41C490's case 2: the
 //! spell's sound, the box to a human, the cost spent at its close) and play's casts without a
 //! target: the engine's answer turned into the loop's cast as a recording's table gives it
-//! ([`played`]).
+//! ([`played`]). Since E24 M6 T5f2 (design-m6 §6.30) play's casts with a target: the cast the
+//! book's close gives with the engine's targets ([`targeting`]) and the engine's answer at the
+//! target chosen ([`answered`]).
 
 use alloc::string::String;
 
@@ -310,6 +312,9 @@ pub enum Answered<'a> {
 /// (`BoatSummoned`, `BoatCreated`: a made one facing right, as the engine's fold); Town Portal's
 /// landing (`HeroTeleported`'s `to`, the tiles `after` explored that `before` did not, by level,
 /// row and column, and the movement points `after` gives); the hero's spell points `after` gives.
+/// Since E24 M6 T5f2 (design-m6 §6.30) the casts with a target too ([`answered`]): Dimension
+/// Door's landing as Town Portal's and its failure (71) with its movement points, Scuttle Boat's
+/// sunk boat (`BoatScuttled`).
 /// Its spending [`Cast::played`]: at the millisecond the drawing reaches. None where the original
 /// shows no box for the refusal (the book's own, the spell points', another spell's), for a
 /// taken cast with no `SpellCast` of the hero or a failure no box shows, or for a hero `after`
@@ -335,6 +340,8 @@ pub fn played(
         gate: None,
         played: true,
         points: None,
+        targets: None,
+        answered: false,
     };
     let events = match answered {
         Answered::Refused(reject) => {
@@ -385,6 +392,8 @@ pub fn played(
                     to: Some(to),
                     ..
                 } if h == hero => cast.to = Some(tile(to)?),
+                // E24 M6 T5f2: Scuttle Boat's boat sunk.
+                AdventureEvent::BoatScuttled { tile: at, .. } => cast.scuttled.push(tile(at)?),
                 _ => {}
             },
             _ => {}
@@ -401,7 +410,9 @@ pub fn played(
         .and_then(CastBox::of_record)
         .is_none_or(CastBox::charged);
     cast.spent = charged.then_some(at);
-    if cast.to.is_some() {
+    // Dimension Door's failure (GENRLTXT 71, E24 M6 T5f2) is charged its movement points too.
+    let door_failed = spell == DIMENSION_DOOR && cast.told == Some(CastBox::DoorFailed.record());
+    if cast.to.is_some() || door_failed {
         cast.revealed = explored_since(before, after);
         cast.points = after
             .adventure
@@ -412,6 +423,68 @@ pub fn played(
             .map(|own| own.movement);
     }
     Some(cast)
+}
+
+/// Play's cast with a target as the book's close gives it to the loop (E24 M6 T5f2, design-m6
+/// §6.30, *provisional*): the original's `spell` at the close's millisecond `at`, the hero's
+/// spell points `mana` as the view gives them, Dimension Door's or Scuttle Boat's dialog's
+/// cursor on the engine's `targets` (`GameQuery::CastTargets`), Town Portal's town list `gate`
+/// from Advanced ([`portal_list`]); no fact of its own until the target is chosen
+/// ([`answered`]) and none at a cancel (the door's and the scuttle's 732, free; the list's
+/// nothing).
+#[must_use]
+pub fn targeting(
+    (spell, at, mana): (u8, u32, i32),
+    targets: Option<Vec<Pos>>,
+    gate: Option<Vec<GateTown>>,
+) -> Cast {
+    Cast {
+        at,
+        spell,
+        spent: None,
+        mana,
+        boats: Vec::new(),
+        told: None,
+        to: None,
+        revealed: Vec::new(),
+        scuttled: Vec::new(),
+        gate,
+        played: true,
+        points: None,
+        targets,
+        answered: false,
+    }
+}
+
+/// The cast `asked` ([`targeting`]) answered by the engine's `answer` to the viewer's hero `hero`
+/// casting it at the target chosen in its dialog or list (E24 M6 T5f2, design-m6 §6.30,
+/// *provisional*; the views `before` and `after` the command): the facts [`played`] reads (a
+/// failure's box, the landing, the boat sunk, the spell points), its targets and list kept for
+/// the dialog's cursor; where the answer shows nothing ([`played`]'s none: a refusal the original
+/// has no box for) the dialog closed free with no fact, as Town Portal's list's cancel.
+#[must_use]
+pub fn answered(
+    asked: &Cast,
+    hero: u16,
+    answer: Answered<'_>,
+    (before, after): (&GameObservation, &GameObservation),
+) -> Cast {
+    let played = played((asked.spell, asked.at, hero), answer, (before, after));
+    let mut cast = played.unwrap_or_else(|| Cast {
+        targets: None,
+        ..targeting((asked.spell, asked.at, asked.mana), None, None)
+    });
+    cast.targets.clone_from(&asked.targets);
+    cast.gate.clone_from(&asked.gate);
+    cast.answered = true;
+    cast
+}
+
+/// The engine's targets on the wire (`GameAnswer::CastTargets`, E24 M6 T5f2) as the map's
+/// positions, in order; none when one lies past a byte.
+#[must_use]
+pub fn tiles(targets: &[WirePos]) -> Option<Vec<Pos>> {
+    targets.iter().map(|&at| tile(at)).collect()
 }
 
 /// A wire tile as the map's position; none past a byte.
