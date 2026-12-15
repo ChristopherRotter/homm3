@@ -389,6 +389,8 @@ impl AdventureState {
     /// - **Town Portal** (E09 T78, TWN-TPT-001, TWN-TPT-002): refused with too few movement
     ///   points, without a town of the team, in a boat, then for its destination
     ///   ([`Self::check_portal`]).
+    /// - **The four information spells** (E12 T28a; increment 3's design note §42): accepted on
+    ///   land and afloat, at any level (the original tests neither).
     ///
     /// # Errors
     ///
@@ -435,6 +437,12 @@ impl AdventureState {
             AdventureSpell::TownPortal => {
                 return self.check_portal(part, (player, on), cast).map(|_| ());
             }
+            // Increment 3's design note §42: the original's cases test neither the boat nor a
+            // level (a recast overwrites).
+            AdventureSpell::Visions
+            | AdventureSpell::ViewEarth
+            | AdventureSpell::Disguise
+            | AdventureSpell::ViewAir => return Ok(()),
         };
         if core.quirks().is_enabled(SPELL_RECAST_REFUSED) {
             if level.is_some() || worn.is_some() {
@@ -466,6 +474,9 @@ impl AdventureState {
     /// - **Town Portal** ([`Self::town_portal`], E09 T78, TWN-TPT-003): the hero relocated onto its
     ///   destination's entrance as a teleporter's arrival, its movement points less
     ///   `[params.spells]`' `portal_points` at the mastery; never a failure.
+    /// - **The four information spells** (E12 T28a): nothing yet (the game refuses their casts
+    ///   until Visions' and Disguise's day levels at E12 T28b; View Earth's and View Air's views
+    ///   are the game's, increment 3's design note §48).
     ///
     /// # Errors
     ///
@@ -498,6 +509,14 @@ impl AdventureState {
             }
             AdventureSpell::Fly => spells.fly = Some(cast.mastery),
             AdventureSpell::WaterWalk => spells.water_walk = Some(cast.mastery),
+            // Increment 3's design note §42: Visions' and Disguise's day levels come with E12
+            // T28b (the game refuses their casts until then); View Earth and View Air change no
+            // adventure state (§48: the game's view).
+            // stub: ADV-STUB-19
+            AdventureSpell::Visions
+            | AdventureSpell::ViewEarth
+            | AdventureSpell::Disguise
+            | AdventureSpell::ViewAir => return Ok(()),
         }
         self.set_day_spells(hero, spells);
         Ok(())

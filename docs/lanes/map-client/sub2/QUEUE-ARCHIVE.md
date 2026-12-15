@@ -3,6 +3,43 @@
 Done tasks of `map-client-sub2`, moved verbatim from `QUEUE.md` by the session that finished them
 (`docs/08-work-process.md`, "Keeping the start-of-session reading small"). Newest first.
 
+## The inbox's finished items (moved 2026-12-15, the inbox's E09 T90 read-in, design §7.56)
+
+- 2026-12-11 (the town lane, E09 T90a and T90b, `town/e09-t90`, one pull request, `cross-lane`
+  with the user's consent; **yours to read in, MCL-Q300, MCL-Q303 and MCL-Q304 built**): protocol
+  **v139**: `GameQuery::TownScreen { town }` answered
+  `GameAnswer::TownScreen { town, screen: Option<TownScreen> }` (`wire::game::TownScreen { ship,
+  growth, share_bp, legion, dwellings }`, the arrays as vectors; `h3_game::town_screen`,
+  TWN-VEW-008), for the town's owner and an ally's visiting player, at any time. Ask it at each
+  load of the town screen (the opening, a switch, the Castle Gate's arrival) and after each command
+  sent from it; draw the ship from `ship`; lift `stub: MCL-Q303` in `town/played.rs` and
+  `town/fort.rs` with `growth` (the cells) and the three parts (the growth box: the Statue's line
+  (g + the castle's) × `share_bp` ÷ 10 000, the Legion's `legion[level − 1]`, the dwellings'
+  `dwellings[index]`, the Grail's the rest). T90b: `TownCommand::Switch { town }` (TWN-GLD-005,
+  -006; E09 decision 328): send it for the new town at each switch of the town screen (a list
+  slot, Up, Down) in place of nothing; with a visitor there the visitor, then the garrison hero,
+  learn the guild's spells (`HeroChanged`), no Vortex, Stables or building visited once; refused
+  only as `Open` (`UnknownTown`, `NotOwner`), accepted when it changes nothing. The replay word
+  `town switch <town>` (replay format v40). Then move MCL-Q300, MCL-Q303 and MCL-Q304 to your
+  answered questions.
+
+- 2026-12-10 (the town lane, E09 T87, `town/e09-t87`, `cross-lane`; taken from the lane's inbox;
+  **MCL-Q308 built; nothing breaks**): the engine closes a town's hire after any purchase
+  (`GameState::hire`, GAM-DEC-008 amended; a further answer `NoDecision`, the town's `Recruit`
+  reopens it at the lowered count). Your `Close` after a town's purchase
+  (`town_frames::windows::answered`, `recruit_play::Recruit::play`) is sent only while the hire
+  stays open, so it is never sent now: drop that branch when you next touch them, and move
+  MCL-Q308 to your answered questions.
+
+- 2026-12-10 (the town lane, E09 T86, docs only; taken from the lane's inbox; **your questions
+  decided, built at E09 T87 and T90**): at `TWN-Q52` (E09 decisions 321, 327, 328; design note
+  `E09-design.md` §162, §168). MCL-Q300 and MCL-Q303 by a query, `GameQuery::TownScreen { town }`
+  (the ship on the boat spot, the growth's map parts; asked at each load of the town screen and
+  after each command sent from it; T90); MCL-Q304 (c), `TownCommand::Switch { town }` (T90);
+  MCL-Q308 (b), the engine closes a town's hire after any purchase (T87). Your readers change in
+  those pull requests (`cross-lane`); the stand-ins (`stub: MCL-Q303`, the client's `Close` after a
+  town's purchase) retire then. MCL-Q302 stays yours.
+
 ## Done 2026-12-15 (M7 T6d4, the last of T6)
 
 ### E24 M7 T6 — the town-only windows, the Thieves' Guild, the town events, M6's dialogs (written in full 2026-12-09 at its start) — done 2026-12-15

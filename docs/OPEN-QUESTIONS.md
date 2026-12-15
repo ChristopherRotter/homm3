@@ -1040,23 +1040,6 @@ match. Blocks nothing.
 
 The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.
 
-#### MCL-Q300 — The town screen's ship needs the boat spot (E24 M7 T1a1, a reading)
-
-The town screen draws the ship (building 20) over the Shipyard while the Shipyard stands and a
-boat or a hero is on the town's boat spot (`town_ship_update` 0x5BF210 at each load of the
-screen; `E24-design-m7.md` §7.1). The engine derives no building 20 (T-27) and the view tells
-neither the spot nor what stands on it. Options: (a) the engine's town view tells it (a flag of
-`TownBuildings`, the town lane's, with the server lane's wire: `cross-lane`); (b) the view gives
-the spot and the client looks at the map's objects there (a rule in the client: refused by M5's
-"facts first"); (c) no ship. **Built (c)** meanwhile (T2). **Recommended (a)**; a note in the
-town lane's inbox. Blocks nothing. **Recorded** (T1b1, design §7.12): `castle-ship`, a boat on the
-spot (17, 22), shows the ship; `castle-all`, the same town without the boat, none. **E24 M7 T4d1** (MCL-Q305 (a), the user's
-choice): the view tells the boat spot (`TownBuildings::water`, v122), not what stands on it: a flag
-of the ship would need a `TownChanged` at every hero's or boat's move onto or off a town's spot
-(the move's hot path), so (a) for the ship stays a decision of its own.
-**Decided by the town lane** (E09 T86, `TWN-Q52`, decision 327): a query, `GameQuery::TownScreen`, with
-MCL-Q303's parts; built at E09 T90.
-
 #### MCL-Q301 — The Mana Vortex's first second with the fifth guild (E24 M7 T1a1, a reading)
 
 With the Mage Guild 5 standing the Dungeon's Mana Vortex loops its frames 10 to 19, but its
@@ -1079,61 +1062,6 @@ reaches it. Options: (a) ours writes the name as it is always (as built); (b) ou
 is, the original's conversion behind `--bugs original` for the comparisons (`h3_render::Bugs`, as
 MCL-Q8, Q12). **Recommended (a)** (a conversion's output depends on the stack's bytes: nothing to
 compare it against); for M7's review list. Blocks nothing.
-
-#### MCL-Q303 — The growths' map inputs are not in the view (E24 M7 T3a, a fact)
-
-The town screen's cells show each dwelling's week of growth and its growth box the parts of it
-(`E24-design-m7.md` §7.17, §7.20). In play the client reads them from the engine's own
-`h3_towns::growth` with the town's buildings, but three of its inputs are the game's
-(`h3_game`'s `GrowthInputs`): the owner's share of the Statue of Legion (its heroes'
-`owner_town_growth`), the town's heroes' Legion pieces, the owner's dwellings on the map
-(the original's +0x118). The view tells none of them, and the client cannot derive them without
-a rule of its own (M5's "facts first"). Options: (a) the engine's view tells them (a field of
-`TownBuildings` or `TownOwnerFacts` for the owner: each index's week of growth, or the inputs;
-the town lane's, with the server lane's wire, `cross-lane`); (b) the client sums the visible
-heroes' artifacts and the owned dwellings itself (a client rule: refused); (c) none of them (the
-growth of a town without a Statue, a Legion's piece or an owned dwelling exact, the others
-short). **Built (c)** meanwhile (`town::played`, `stub: MCL-Q303`). **Recommended (a)**, the week's
-growth by index (what the original's cells show, `town_dwelling_growth`) plus the three parts for
-the growth box; a note in the town lane's inbox. Blocks nothing.
-**Decided by the town lane** (E09 T86, `TWN-Q52`, decision 327): (a) by a query, `GameQuery::TownScreen`
-(the week's growth by index and the three parts); built at E09 T90.
-
-#### MCL-Q304 — A switch learns but visits nothing (E24 M7 T3a, a reading)
-
-A switch of the town screen (a list slot's press, Up, Down: `town_screen_proc` 0x5D4319,
-0x5D4996, 0x5D4A45) loads the new town (`town_screen_pieces`, `town_screen_load` with 1) and
-calls neither `town_visit_buildings` 0x5BD8E0 (the Mana Vortex, the Stables, the buildings
-visited once: only `town_screen_init`'s end, the opening's) nor `town_heroes_learn_spells`
-directly; but `town_screen_load` builds the bars (`town_screen_bars` 0x5C6E10), which with a
-visitor and a Mage Guild ever built teaches the town's heroes its spells (0x5C7007). So a switch
-runs the learning without the visit. The engine's `TownCommand::Open` runs both (E09 design
-§90), so play cannot send it at a switch without giving a Vortex or a Stables' bonus the
-original does not give there; the learning a switch runs changes nothing the town screen shows
-and finds a hero to teach only after a gain while it stands in a town (a level-up's Wisdom, a
-book), which nothing in the town screen's own reach gives. Options: (a) a switch sends nothing
-(the learning waits for the next trigger: TD-27's rule); (b) a switch sends `Open` (a Vortex or a
-Stables' week bonus the original gives only at an opening); (c) the engine gets a learning
-without the visit (`TownCommand::Open { visit: false }` or a command of its own: the town lane's,
-`cross-lane`). **Built (a)** meanwhile. **Recommended (c)**, (a) until it exists. Blocks nothing.
-**Decided by the town lane** (E09 T86, `TWN-Q52`, decision 328): (c), `TownCommand::Switch { town }`;
-built at E09 T90.
-
-#### MCL-Q308 — The engine keeps a town's hire open after a purchase (E24 M7 T5c2, a fact)
-
-The original's recruit dialog of a town's dwelling (`recruit_dialog_init_town`: +0x48 98) closes
-after any purchase (design-m7 §7.31, recorded at T5b: `town-hire`, `fort-hire`), while the engine
-closes a hire after a purchase only when its source sells one creature (`GameState::hire`,
-GAM-DEC-008): a town's upgraded dwelling (two creatures) stays open, its decision pending. The
-replay sends `HireAnswer::Close` after a town's purchase (`town_frames::windows`, *provisional*),
-and since T5d2 play too (`recruit_play::Recruit`, design-m7 §7.36).
-Options: (a) the client closes it so (play's T5d too); (b) the engine closes a town's hire after
-a purchase as the original (the town lane's, `cross-lane`: the env's legal answers change).
-**Built (a)** meanwhile. **Recommended (b)**: the engine's decisions follow the original's dialogs
-(the single source's close is already the original's). Blocks nothing.
-**Decided by the town lane** (E09 T86, `TWN-Q52`, decision 328): (b), added to increment 9; **built
-by E09 T87** (`GameState::hire`, GAM-DEC-008): the client's `Close` after a town's purchase, sent only
-while the hire stays open, is never sent now (the map-client lane's inbox).
 
 #### MCL-Q309 — The Thieves' Guild's best hero told by its type alone (E24 M7 T6b1, a fact)
 

@@ -20,7 +20,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   increment 11 is expert iteration when E25 resumes.
 - **Open pull requests:** #1686 (`ai/e31-t6e3`, T6e3, `cross-lane`: town, adventure); watch it until it merges. #1682 (T6e2) merged 2026-12-15.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
-  block), replay format v33 (BAT-Q65), the adventure env's action encoding v29 (E09 T79b, `cross-lane`), C ABI
+  block), replay format v33 (BAT-Q65), the adventure env's action encoding v31 (E12 T28a, `cross-lane`: the information spells' casts), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 29 (E31 T6c2b: Town
   Portal, the exchange's war machine; 28 T6c2a's Castle Gate) and memory encoding v20
   (`MEMORY_ENCODING_VERSION`, T6b: the upgrades' and the building's stages, the upgrade step)

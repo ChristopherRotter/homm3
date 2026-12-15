@@ -1458,3 +1458,58 @@ Red's End Turn.
 *For T34:* the spells' goldens need casters with the four spells (and targets: an enemy hero to
 glance at, a monster, piles and artifacts for the world views); T34 adds them by rewriting the
 map, which moves the map's hash: re-record these three goldens from their commands then.
+
+### T28a, the four bindings and the env's ten casts (2026-12-15, `adventure/e12-t28a`, `cross-lane` ai, town)
+
+T28 cut in two by the user (decision 69); T28a with `cross-lane` ai (`h3-sim`'s encoding,
+decision 63; the computer's test fixtures; the bots' tables) and, asked during the task, town
+(one line: `town/tests/travel.rs`' `SpellParams` literal gains `visions_min_radius`). Baseline: `master` d89d94b (CI green
+on 60c9b42, running on d89d94b; the setup's full baseline lost to a VM restart). Versions:
+adventure part v34 → **v35**, the env's action encoding v30 → **v31**; the part's content hash
+`0x510d7f6f3f3e720c` → `0x809c12f5d665748d`.
+
+**The bindings** (§42): `AdventureSpell` gains `Visions`, `ViewEarth`, `Disguise`, `ViewAir`
+(keys `visions`, `view_earth`, `disguise`, `view_air`; codes 6 to 9, declared and in `ALL` after
+`TownPortal`, so the first six keep theirs); none targets (`targets_at` false, `untargeted` true);
+Visions alone reads `[params.spells]`. The base pack binds the core's `visions`, `view_earth`,
+`disguise`, `view_air`; the part lists them in the core's spell order (2 to 5, between Scuttle
+Boat and Fly).
+
+**The data** (§43, decision 20): `SpellParams::visions_min_radius` (required in the block, as its
+other fields; the base pack's 3), `AdventurePack::visions` from the packs' `[adventure_visions]
+creatures` (AB's `rogue`), compiled into `AdventureRuleset::visions_creatures` in handle order
+(`compile_visions`: each a creature of the pack's closure, named once in the part, else
+`InvalidParams("a Visions creature is named twice")`); `check_spells` refuses creatures without a
+Visions binding (`AdventureCompileError::VisionsUnbound`). Hashed in `hash_spells`: the radius
+after the most boats, then the creatures (their number, then each). The town part's Visions
+fields stay until T29 (decision 64).
+
+**The refusal** (`ADV-STUB-19`, narrowed by T28b, closed by T34): `AdventureSpell::cast_on_map`
+(false for the four) keeps them out of the part's `cast_sources` and `target_sources` and makes
+`GameState::check_cast` refuse them `NotOnMap` after the hero's own tests (the spell known), so
+`legal_commands` and the listing's hot path are unchanged. The adventure's own `check_cast`
+accepts the four on land and afloat at any mastery (the final rule, §42); its `apply_cast` changes
+nothing for them yet (Visions' and Disguise's levels: T28b; the views are the game's, §48).
+
+**The env** (decision 63): `CAST_SPELLS` follows `ALL` 6 → 10, every entry from `TOWN_MARKET` on
+moves by 32 (`ENTRY_COUNT` 225 → 257); the module doc's version 31 paragraph; the casts test's
+heroes know the ten (the four's entries never legal: the game does not list them). `cargo test -p
+h3-sim` passes (164).
+
+**Tests:** `ruleset/tests/spells.rs` (the ten keys, codes and targets; `cast_on_map`; the four
+bound, out of both sources; the creatures in handle order; named twice in one pack and across
+two, unbound, unknown, outside the closure; Visions without the block; the hash by radius,
+creatures and the three other codes), `state/tests/boat_spells.rs` (the four accepted on land and
+afloat at every mastery, nothing changed or drawn or told), `h3-game`'s
+`the_information_spells_are_bound_but_refused_and_not_listed`, `h3-pack-adventure`'s base and AB
+packs (the ten bindings, the Rogue, the syntax).
+
+**Replays and reports:** every golden's `adventure_ruleset_hash` line patched (183 files, the
+three shipped maps' included), all verified with no checkpoint or final hash moved (the part's
+hash is not in the state hash); the bots' two tables regenerated, only `engine.adventure` moved.
+`random-play-spells-36` once: 5 375 612 523 Ir against `master`'s 5 374 163 388 in
+`target/wt-master` (+0.03 %; both about +0.8 % over the stored baseline, `master`'s own drift
+since #1628): the four are never listed, so the hot path keeps its work.
+
+*For T29:* §43's `pub struct Reach` needs another name: `h3_adventure::Reach` is the pathfinding's
+(`reach.rs`), re-exported at the crate's root.

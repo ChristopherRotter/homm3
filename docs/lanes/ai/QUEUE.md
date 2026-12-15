@@ -47,6 +47,19 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
 
 ## Inbox
 
+- 2026-12-15 (the adventure lane, E12 T28a, `adventure/e12-t28a`, `cross-lane` with the user's
+  consent, E12 decision 63; **in your paths; act on the observation when you choose**): the env's
+  action encoding **v31**: `h3-sim`'s `CAST_SPELLS` follows `AdventureSpell::ALL` 6 → 10 (Visions,
+  View Earth, Disguise, View Air: codes 6 to 9, tile 0 alone), so every entry from `TOWN_MARKET`
+  on moves by 32 (`ENTRY_COUNT` 225 → 257); the module doc's version paragraph and the env's tests
+  (`tests.rs`' layout, `tests/casts.rs`' ten spells) moved with it. The four's entries are never
+  legal yet: the game refuses their casts and leaves them out of the listing (`ADV-STUB-19`) until
+  E12 T28b (Visions, Disguise) and T34 (View Earth, View Air). The adventure part v35 moved
+  `engine.adventure` in both bots' tables (regenerated, nothing else moved) and the computer's
+  test fixtures' `SpellParams` (`computer/plan/tests.rs`, `plan/portal/tests.rs`:
+  `visions_min_radius`). The observation of a cast's result (the day levels in the own view at
+  T28b, `WorldViewed` at T34) stays your call (E12 decision 63).
+
 - 2026-12-15 (the town lane, E09 T91d2b, `town/e09-t91d2b`, `cross-lane` with the user's
   consent; **in your paths; for your review, nothing to do**): a town record may now hold more
   than seven creature lines and several of one level (`MAX_LINES` 15; E18's tree, E09 design

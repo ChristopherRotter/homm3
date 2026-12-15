@@ -75,6 +75,12 @@ fn cast_rules() -> GameRuleset {
 
 /// [`cast_rules`] under the core's `profile` ([`cast_core`]).
 fn cast_rules_under(profile: &str) -> GameRuleset {
+    cast_rules_with(profile, |_| {})
+}
+
+/// [`cast_rules_under`] with its four bindings (Fly's, Dimension Door's, Summon Boat's and
+/// Scuttle Boat's, in that order) changed by `bind`.
+fn cast_rules_with(profile: &str, bind: impl FnOnce(&mut [AdventureSpellDef])) -> GameRuleset {
     let core = Arc::new(cast_core(profile));
     let mut pack = adventure_pack(vec![88, 25], 2);
     pack.spells = vec![
@@ -95,11 +101,13 @@ fn cast_rules_under(profile: &str) -> GameRuleset {
             effect: AdventureSpell::ScuttleBoat,
         },
     ];
+    bind(&mut pack.spells);
     pack.params.as_mut().unwrap().spells = Some(SpellParams {
         door_points: [300, 300, 300, 200],
         portal_points: [300, 300, 300, 200],
         target_range: [9, 8],
         boats_most: NonZeroU16::new(64).unwrap(),
+        visions_min_radius: 3,
     });
     for (ground, field) in [
         ("t:cursed_ground", "t:cursed"),
@@ -936,6 +944,41 @@ fn listed_casts(state: &GameState, rules: &GameRuleset) -> Vec<GameCommand> {
     let door = (HERO, spell(rules, "t:door"));
     assert!(legal_cast_targets(state, rules, Actor::System, door).is_empty());
     accepted
+}
+
+// covers: GAM-SPL-001, ADV-SPL-001
+#[test]
+fn the_information_spells_are_bound_but_refused_and_not_listed() {
+    // E12 T28a (increment 3's design note §42; ADV-STUB-19): bound to `t:summon` and
+    // `t:scuttle`, Visions' and Disguise's casts are refused as not cast on the map, with or
+    // without a target, after the hero's own tests and changing nothing; neither is listed or
+    // queried (the hero's Fly is).
+    let rules = cast_rules_with("t:faithful", |spells| {
+        spells[2].effect = AdventureSpell::Visions;
+        spells[3].effect = AdventureSpell::Disguise;
+    });
+    let known = ["t:gate", "t:summon", "t:scuttle"];
+    let mut state = game(&rules, &known, 30, vec![]);
+    let before = state.clone();
+    for k in ["t:summon", "t:scuttle"] {
+        for target in [None, Some(Pos::new(1, 1, 0))] {
+            assert_eq!(
+                play(&mut state, &rules, RED, cast(&rules, k, target)),
+                Err(GameCommandError::Cast(MapCastError::NotOnMap(spell(
+                    &rules, k
+                ))))
+            );
+        }
+        let mut unknown = game(&rules, &["t:gate"], 30, vec![]);
+        assert_eq!(
+            play(&mut unknown, &rules, RED, cast(&rules, k, None)),
+            Err(GameCommandError::Cast(MapCastError::Unknown(spell(
+                &rules, k
+            ))))
+        );
+    }
+    assert_eq!(state, before);
+    assert_eq!(listed_casts(&state, &rules), [cast(&rules, "t:gate", None)]);
 }
 
 // covers: GAM-SPL-001

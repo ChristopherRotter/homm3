@@ -1554,3 +1554,55 @@ server's clock, a re-join and the record in the window; the queries asynchronous
 2026-12-09 (play's view generic over the host, the queries sent without waiting, End Turn waiting
 through the others' turns, `h3-map-view connect --window`; `MCL-STUB-33`; design §8.19; the log's
 "M8 T5a").
+
+Its lines from T5b to T5c3, as the epic file held them until T5c3 (moved 2026-12-15, M8 T5c3):
+
+T5b cut in two by the user (2026-12-10: T5b1 the others' turns
+grafted live, T5b2 a seat joined in another's turn and the waiting view's input): **T5b1 done**
+2026-12-10 (an open turn grown by the timeline as its walks come, nothing taken before its
+graft's millisecond; the window's graft while it waits; design §8.20; the log's "M8 T5b1"); the
+user's addition **T5b3 done** 2026-12-10 (kept whole by the user: a hero come into sight since
+the start walks with its look, added to the map as its walk begins, in every record; MCL-Q53
+(c) left for a hero whose type is not told; `MCL-STUB-34` lifted; design §8.21; the log's "M8
+T5b3"). T5b2 cut in three by the user (2026-12-10: T5b2a a seat joined in another's turn opens
+its view at once, T5b2b the original's waiting turn read, T5b2c the waiting view's input
+built): **T5b2b done** 2026-12-10 (docs only: the input taken on every turn not played here,
+each handler's test of another player's turn; MCL-Q101, Q102; design §8.22; the log's "M8
+T5b2b"); **T5b2a done** 2026-12-10 (a server's seat opens its view once the game runs, in
+another player's turn at once, waiting through it; a command over the wire waits for its
+`GameTurn`; design §8.23; the log's "M8 T5b2a"). T5b2c cut in four by the user (2026-12-10:
+T5b2c1 the map's own input, T5b2c2 the screens' gates read, T5b2c3 the screens on another's
+turn, T5b2c4 the chat over the server; MCL-Q101 (b), MCL-Q102 (a)): **T5b2c1 done** 2026-12-10
+(a server's view takes the map's own input on another's turn, `Hosted::others`: the scrolls,
+the clicks select for the viewer alone, four buttons disabled, Next Hero the viewer's own;
+design §8.24; the log's "M8 T5b2c1"); **T5b2c2 done** 2026-12-10 (kept whole by the user; docs
+only: the screens' own tests of another's turn, the network listener's hold while a dialog
+runs, a kept message closing it; MCL-Q103 (a), Q104 (b); design §8.25; the log's "M8 T5b2c2"). T5b2c3 cut in three by the user (2026-12-10: c3a the hero
+screen, c3b the town screen, c3c a kept message closing a screen): **T5b2c3a done** 2026-12-10
+(the hero screen asked on another's turn, its changes disabled; design §8.26; the log's "M8
+T5b2c3a"); **T5b2c3b done** 2026-12-11 (kept whole by the user; the town screen asked on
+another's turn, its changes disabled, a hire read-only from the view; MCL-Q105; design §8.27;
+the log's "M8 T5b2c3b"); **T5b2c3c done** 2026-12-11 (kept whole by the user; a kept message
+closes the screens, their windows and the map's boxes on another's turn with their cancel,
+the session read on under them; design §8.28; the log's "M8 T5b2c3c"): **T5b2c3 done**. T5b2c4
+cut in two by the user (2026-12-14: T5b2c4a the reading and the wire, T5b2c4b the window):
+**T5b2c4a done** 2026-12-14 (the original's chat edit, lines, whispers and ping read; the chat
+over the server, protocol v140: `Say`, `Said`, `BadLine`, the session's relay, the headless
+client's `say` and `heard`; MCL-Q106, Q107; design §8.29; the log's "M8 T5b2c4a"); **T5b2c4b
+done** 2026-12-14 (kept whole by the user; the chat edit, the players' and system lines, the
+wire's lines, whispers, ping and turn line in the window; `chat-typing`, `chat-expiry` exact;
+MCL-Q106 (b), Q107 (c), MCL-Q108; design §8.30; the log's "M8 T5b2c4b"): **T5b2c4 done**, so
+**T5b2** and **T5b done**. T5c cut in three by the user (2026-12-14: T5c1 the server's clock in
+the window, T5c2 a drop and re-join there, T5c3 the runner; a level-up's own time T6's,
+`MCL-STUB-37`): **T5c1 done** 2026-12-14 (the game's clock from the lobby's list, the timer
+placed by the server's time left, an expiry each turn, the heard lines kept for the window's
+check; `cross-lane`: the session tells no clock before a seat's snapshot; design §8.31; the log's
+"M8 T5c1"); **T5c2 done** 2026-12-15 (kept whole by the user; a drop and re-join in the window,
+the seat's own drop, the view living on, `MCL-STUB-38`; two older defects of the window's check
+found; design §8.32; the log's "M8 T5c2"); the agent's addition **T5c's check done**
+2026-12-15 (taken before T5c3 by the user: the replay's grafts kept in the window's start for
+its headless check; a quiet seat's keep-alive against the server's idle timeout; design §8.33;
+the log's "M8 T5c's check"); **T5c3 done** 2026-12-15 (kept whole by the user; the runner:
+Red's window by mouse and keys against a headless Blue on a local server, timed turns, the drop,
+the expiry, the chat heard, the records and the journal checked, `judgement-day.online.window.sh`;
+design §8.34; the log's "M8 T5c3"): **T5c done**, so **T5 done**.

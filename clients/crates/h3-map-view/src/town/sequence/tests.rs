@@ -1353,6 +1353,32 @@ fn up_and_down_switch_at_their_release_the_lists_top_with_them() {
 }
 
 #[test]
+fn a_late_answers_town_renewed_its_pieces_kept_shown_by_the_new_standing_set() {
+    // E24 M7's T90 read-in (design-m7 §7.56): the town screen's answer come after the load (a
+    // server's) gives the town shown again: the pieces' counters kept, their shown flags by the
+    // new standing set (here the Castle's piece, as a ship's), drawn at the next frame step.
+    let (p, b, t) = (panel(), bar(), texts());
+    let mut screen = opened(&[13], false, (&p, &b, &t));
+    screen.play(&[], 399).unwrap();
+    let counters = screen.counters();
+    assert_eq!(screen.shown(), "0 1");
+    let drawn = |screen: &Screen<'_>| {
+        (screen.drawn.iter())
+            .filter(|d| matches!(d, Draw::Button { def, .. } if def == "d9.def"))
+            .count()
+    };
+    assert_eq!(drawn(&screen), 0);
+    let view = view(&[9, 13]);
+    let map = ClickMap::build(&view, &zone).unwrap();
+    screen.renew(town(view, map, &[9, 13]));
+    assert_eq!(at(&screen, 399).last().unwrap(), "shown 1 1");
+    assert_eq!((screen.counters(), screen.taken()), (counters, 0));
+    assert_eq!(drawn(&screen), 0);
+    screen.play(&[], 450).unwrap();
+    assert_eq!(drawn(&screen), 1);
+}
+
+#[test]
 fn play_gives_a_switchs_town_by_its_place_and_goes_on_after_a_refusal() {
     let (p, b, t) = (panel(), bar(), bar_texts());
     let names = ["A", "B", "C", "D", "E"].map(String::from);

@@ -215,5 +215,7 @@ pub const ADVENTURE_STATE_HASH_VERSION: u32 = 35;
 /// v33 (E31 T5h, the ai lane's, `cross-lane`; AI-Q72): each difficulty row's computer movement
 /// bonus by kind after its sevenths (ADV-MOV-014). v34 (E12 T24a, E12's increment 3 design note
 /// §36): the Eye of the Magi's kind (tag 57, no parameter), the Hut of the Magi's and the Cover
-/// of Darkness's (tags 58 and 59, each with its radius).
-pub const ADVENTURE_RULESET_HASH_VERSION: u32 = 34;
+/// of Darkness's (tags 58 and 59, each with its radius). v35 (E12 T28a, E12's increment 3 design
+/// note §42, §43): the four information spells' bindings (codes 6 to 9), Visions' least radius
+/// after the most boats in `[params.spells]`, then the Visions creatures (their number, then each).
+pub const ADVENTURE_RULESET_HASH_VERSION: u32 = 35;

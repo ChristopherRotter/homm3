@@ -406,7 +406,11 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   two parts and taken whole by the user, **done** 2026-12-15: the log's "M7 T6d4", design §7.54
   (the bars' dialogs: the portrait's hero screen, the right presses, the Upgrade, `MCL-STUB-202`
   lifted), §7.55 (the visit's level-ups from the engine's decisions, `MCL-STUB-201` lifted, a
-  build's visit `MCL-STUB-205`): T6d done, **T6 done**); T7 a whole game;
+  build's visit `MCL-STUB-205`): T6d done, **T6 done**); the inbox's E09 T90 read-in (the
+  town screen's facts asked, `GameQuery::TownScreen`: the ship, the cells, the growth box's parts,
+  `stub: MCL-Q303` lifted; `TownCommand::Switch` at each switch; MCL-Q308's dead `Close` dropped;
+  MCL-Q300, -Q303, -Q304, -Q308 answered), chosen by the user before T7, **done** 2026-12-15: the
+  log's "M7 T90 read-in", design §7.56; T7 a whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
 - **Exit:** the town screen and each window as recorded; a hot-seat game that builds, recruits
@@ -467,54 +471,10 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   under Wine, then built against the server; may become a milestone of its own at its start); T8
   drops, leaving seats, the game's end; T9 M8's closure (the reviewers, the review list, the kit
   `m8a`, a hand test). Done tasks in full: [`E24-log-m8.md`](E24-log-m8.md); the design:
-  [`E24-design-m8.md`](E24-design-m8.md) (§8). **T0 to T5a done** 2026-12-05 to 2026-12-09 (their
+  [`E24-design-m8.md`](E24-design-m8.md) (§8). **T0 to T5 done** 2026-12-05 to 2026-12-15 (their
   lines moved verbatim to [`E24-archive.md`](E24-archive.md), "M8's done tasks"; each task's
-  record in the log's "M8 T…"). T5b cut in two by the user (2026-12-10: T5b1 the others' turns
-  grafted live, T5b2 a seat joined in another's turn and the waiting view's input): **T5b1 done**
-  2026-12-10 (an open turn grown by the timeline as its walks come, nothing taken before its
-  graft's millisecond; the window's graft while it waits; design §8.20; the log's "M8 T5b1"); the
-  user's addition **T5b3 done** 2026-12-10 (kept whole by the user: a hero come into sight since
-  the start walks with its look, added to the map as its walk begins, in every record; MCL-Q53
-  (c) left for a hero whose type is not told; `MCL-STUB-34` lifted; design §8.21; the log's "M8
-  T5b3"). T5b2 cut in three by the user (2026-12-10: T5b2a a seat joined in another's turn opens
-  its view at once, T5b2b the original's waiting turn read, T5b2c the waiting view's input
-  built): **T5b2b done** 2026-12-10 (docs only: the input taken on every turn not played here,
-  each handler's test of another player's turn; MCL-Q101, Q102; design §8.22; the log's "M8
-  T5b2b"); **T5b2a done** 2026-12-10 (a server's seat opens its view once the game runs, in
-  another player's turn at once, waiting through it; a command over the wire waits for its
-  `GameTurn`; design §8.23; the log's "M8 T5b2a"). T5b2c cut in four by the user (2026-12-10:
-  T5b2c1 the map's own input, T5b2c2 the screens' gates read, T5b2c3 the screens on another's
-  turn, T5b2c4 the chat over the server; MCL-Q101 (b), MCL-Q102 (a)): **T5b2c1 done** 2026-12-10
-  (a server's view takes the map's own input on another's turn, `Hosted::others`: the scrolls,
-  the clicks select for the viewer alone, four buttons disabled, Next Hero the viewer's own;
-  design §8.24; the log's "M8 T5b2c1"); **T5b2c2 done** 2026-12-10 (kept whole by the user; docs
-  only: the screens' own tests of another's turn, the network listener's hold while a dialog
-  runs, a kept message closing it; MCL-Q103 (a), Q104 (b); design §8.25; the log's "M8 T5b2c2"). T5b2c3 cut in three by the user (2026-12-10: c3a the hero
-  screen, c3b the town screen, c3c a kept message closing a screen): **T5b2c3a done** 2026-12-10
-  (the hero screen asked on another's turn, its changes disabled; design §8.26; the log's "M8
-  T5b2c3a"); **T5b2c3b done** 2026-12-11 (kept whole by the user; the town screen asked on
-  another's turn, its changes disabled, a hire read-only from the view; MCL-Q105; design §8.27;
-  the log's "M8 T5b2c3b"); **T5b2c3c done** 2026-12-11 (kept whole by the user; a kept message
-  closes the screens, their windows and the map's boxes on another's turn with their cancel,
-  the session read on under them; design §8.28; the log's "M8 T5b2c3c"): **T5b2c3 done**. T5b2c4
-  cut in two by the user (2026-12-14: T5b2c4a the reading and the wire, T5b2c4b the window):
-  **T5b2c4a done** 2026-12-14 (the original's chat edit, lines, whispers and ping read; the chat
-  over the server, protocol v140: `Say`, `Said`, `BadLine`, the session's relay, the headless
-  client's `say` and `heard`; MCL-Q106, Q107; design §8.29; the log's "M8 T5b2c4a"); **T5b2c4b
-  done** 2026-12-14 (kept whole by the user; the chat edit, the players' and system lines, the
-  wire's lines, whispers, ping and turn line in the window; `chat-typing`, `chat-expiry` exact;
-  MCL-Q106 (b), Q107 (c), MCL-Q108; design §8.30; the log's "M8 T5b2c4b"): **T5b2c4 done**, so
-  **T5b2** and **T5b done**. T5c cut in three by the user (2026-12-14: T5c1 the server's clock in
-  the window, T5c2 a drop and re-join there, T5c3 the runner; a level-up's own time T6's,
-  `MCL-STUB-37`): **T5c1 done** 2026-12-14 (the game's clock from the lobby's list, the timer
-  placed by the server's time left, an expiry each turn, the heard lines kept for the window's
-  check; `cross-lane`: the session tells no clock before a seat's snapshot; design §8.31; the log's
-  "M8 T5c1"); **T5c2 done** 2026-12-15 (kept whole by the user; a drop and re-join in the window,
-  the seat's own drop, the view living on, `MCL-STUB-38`; two older defects of the window's check
-  found; design §8.32; the log's "M8 T5c2"); the agent's addition **T5c's check done**
-  2026-12-15 (taken before T5c3 by the user: the replay's grafts kept in the window's start for
-  its headless check; a quiet seat's keep-alive against the server's idle timeout; design §8.33;
-  the log's "M8 T5c's check"); next T5c3.
+  record in the log's "M8 T…"). Next **T6** (battles over the wire, cut with the user
+  at its start).
 
 ### The parallel plan (the user, 2026-12-04)
 
@@ -723,6 +683,11 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   level after an answer shown in the same window, a level given at once laid out from the view
   after the command; `close_levels`' default kept for what nothing hosts (a build's visit,
   `MCL-STUB-205`; a screen that did not open).
+- The town screen's facts asked (the inbox's E09 T90 read-in, *provisional*; design §7.56): a
+  server's late answer kept apart and the shown town renewed when it came changed (`Screen::renew`,
+  not during a switch or under a purchase's box); the ship after a Shipyard's build from the answer
+  asked after it (`town_build_effects` not read); the replay's engine game playing Red's `Switch`
+  at its switches.
 
 **M8's** (queued for its closure, T9):
 

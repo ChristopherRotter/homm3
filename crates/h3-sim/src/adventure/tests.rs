@@ -193,25 +193,25 @@ fn tiles_and_actions_encode_as_documented() {
     assert_eq!(tile_index(state, h3_adventure::Pos::new(0, 36, 0)), None);
     assert_eq!(tile_index(state, h3_adventure::Pos::new(0, 0, 2)), None);
     assert_eq!(tile_pos(state, 36 * 36 * 2), None);
-    assert_eq!(ACTION_ENCODING_VERSION, 30);
-    assert_eq!((ACCEPT, DECLINE, BUILD_BOAT, ENTRY_COUNT), (9, 10, 17, 225));
+    assert_eq!(ACTION_ENCODING_VERSION, 31);
+    assert_eq!((ACCEPT, DECLINE, BUILD_BOAT, ENTRY_COUNT), (9, 10, 17, 257));
     // E09 T79b (v29): the Castle Gate's eight by the visitor's slot, after the upgrades.
-    assert_eq!(CASTLE_GATE_BASE, 209);
+    assert_eq!(CASTLE_GATE_BASE, 241);
     assert_eq!(
         [Action::castle_gate(0, 9), Action::castle_gate(7, 9)],
-        [Action::map(209, 9), Action::map(216, 9)]
+        [Action::map(241, 9), Action::map(248, 9)]
     );
     // E09 T82b (v30): the dig's eight by the hero's slot, after the gates, tile 0.
-    assert_eq!(DIG_BASE, 217);
+    assert_eq!(DIG_BASE, 249);
     assert_eq!(
         [Action::dig(0), Action::dig(7)],
-        [Action::map(217, 0), Action::map(224, 0)]
+        [Action::map(249, 0), Action::map(256, 0)]
     );
     // E09 T78b (v28): every entry from the town's market window on moved by 8 (the casts' stride
     // 5 → 6, below).
     // E09 T59a (v24): a town's two war machines' purchases by their buildings' places, then its
     // boat, after the artifact sale.
-    assert_eq!((WAR_MACHINE, WAR_MACHINES, TOWN_BOAT), (176, 2, 178));
+    assert_eq!((WAR_MACHINE, WAR_MACHINES, TOWN_BOAT), (208, 2, 210));
     assert_eq!(
         [
             Action::war_machine(9, 0),
@@ -219,21 +219,21 @@ fn tiles_and_actions_encode_as_documented() {
             Action::town_boat(9)
         ],
         [
-            Action::map(176, 9),
-            Action::map(177, 9),
-            Action::map(178, 9)
+            Action::map(208, 9),
+            Action::map(209, 9),
+            Action::map(210, 9)
         ]
     );
     // E09 T59b1 (v25): a town's University opened for its visitor, then its garrison hero, after
     // the boat.
-    assert_eq!((TOWN_UNIVERSITY, TOWN_STUDENTS), (179, 2));
+    assert_eq!((TOWN_UNIVERSITY, TOWN_STUDENTS), (211, 2));
     assert_eq!(
         [Action::town_university(9, 0), Action::town_university(9, 1)],
-        [Action::map(179, 9), Action::map(180, 9)]
+        [Action::map(211, 9), Action::map(212, 9)]
     );
     // E09 T59b2 (v26): a town's transformations, the visitor's army's seven slots, then the upper
     // bar's, after the University.
-    assert_eq!((TOWN_TRANSFORM, TOWN_ARMIES, ARMY_SLOTS), (181, 2, 7));
+    assert_eq!((TOWN_TRANSFORM, TOWN_ARMIES, ARMY_SLOTS), (213, 2, 7));
     assert_eq!(
         [
             Action::town_transform(9, 0, 0),
@@ -242,15 +242,15 @@ fn tiles_and_actions_encode_as_documented() {
             Action::town_transform(9, 1, 6)
         ],
         [
-            Action::map(181, 9),
-            Action::map(187, 9),
-            Action::map(188, 9),
-            Action::map(194, 9)
+            Action::map(213, 9),
+            Action::map(219, 9),
+            Action::map(220, 9),
+            Action::map(226, 9)
         ]
     );
     // E09 T70 (v27): a town's upgrades, the visitor's army's seven slots, then the upper bar's,
     // after the transformations.
-    assert_eq!(TOWN_UPGRADE, 195);
+    assert_eq!(TOWN_UPGRADE, 227);
     assert_eq!(
         [
             Action::town_upgrade(9, 0, 0),
@@ -259,17 +259,17 @@ fn tiles_and_actions_encode_as_documented() {
             Action::town_upgrade(9, 1, 6)
         ],
         [
-            Action::map(195, 9),
-            Action::map(201, 9),
-            Action::map(202, 9),
-            Action::map(208, 9)
+            Action::map(227, 9),
+            Action::map(233, 9),
+            Action::map(234, 9),
+            Action::map(240, 9)
         ]
     );
     // E09 T58b (v23): a town's artifact sale after the window, the worn positions 0 to 13, then
     // the backpack's 0 to 7, each by its place, none past them, whatever the resource.
     assert_eq!(
         (MARKET_SELL_ARTIFACT, SALE_WORN, SALE_BACKPACK),
-        (154, 14, 8)
+        (186, 14, 8)
     );
     let sale = |place| {
         answer_entry(h3_game::Answer::Market(
@@ -293,22 +293,23 @@ fn tiles_and_actions_encode_as_documented() {
             carried(8)
         ]
         .map(sale),
-        [Some(154), Some(167), None, Some(168), Some(175), None]
+        [Some(186), Some(199), None, Some(200), Some(207), None]
     );
     // E09 T58a2 (v22): a town's market window after the casts.
     assert_eq!(
         (TOWN_MARKET, Action::town_market(9)),
-        (153, Action::map(153, 9))
+        (185, Action::map(185, 9))
     );
     // E08 T144a2 (v21): five casts per hero slot after the spell book's purchase; since E09 T78b
-    // (v28) six, Town Portal's the sixth.
+    // (v28) six, Town Portal's the sixth; since E12 T28a (v31) ten, the four information spells'
+    // the last four.
     assert_eq!(
         (TOWN_OPEN, SPELL_BOOK, CAST_BASE, CAST_SPELLS),
-        (103, 104, 105, 6)
+        (103, 104, 105, 10)
     );
     assert_eq!(
         h3_adventure::AdventureSpell::ALL.map(|spell| Action::cast(7, spell, 9)),
-        [147, 148, 149, 150, 151, 152].map(|entry| Action::map(entry, 9))
+        [175, 176, 177, 178, 179, 180, 181, 182, 183, 184].map(|entry| Action::map(entry, 9))
     );
     assert_eq!((FIRST, SECOND, BUY_BASE, UNIVERSITY_SLOTS), (11, 12, 13, 4));
     assert_eq!((HIRE_BASE, HIRE_SLOTS, REVISIT_BASE), (18, 4, 22));

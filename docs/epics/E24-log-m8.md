@@ -1112,3 +1112,20 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
 - **Tests:** design §8.33. The client workspace's `check.sh`.
 - **Run** (design §8.33): two idle windows for 330 s, every frame exact, the headless check all the
   same, both records the server's, neither seat closed; with T5c2's drops too.
+
+### M8 T5c3 — the runner (2026-12-15)
+
+- **The cut:** kept whole by the user (offered: (a) the runner with Red's window idle, (b) Red
+  played by keys). The original data staged from the user's PC at the session's start; `master`
+  54ebd1b (#1680 and #1681 merged before the session).
+- **Built** (design §8.34): `clients/map/games/judgement-day.online.window.sh` and Red's command
+  file `judgement-day.online.window.txt` (a refused key's step, a walk by two clicks, a key's step,
+  a chat line, End Turn by keys on day 1; the drop and the expiry on day 2; quit on day 3);
+  `h3play.py run --connect` and the verb `type`; the headless seat's `heard from player …` lines
+  (`connect::tell_heard`). **T5c done, and with it T5.**
+- **Found:** the connected window opens black while the server waits for the other humans: the
+  command file awaits the view's frame; a date pixel white on day 3 is white on day 1 too: each day
+  awaited by a pixel of its own (TRAPS, "Driving the window under Xvfb").
+- **Tests:** design §8.34. The client workspace's `check.sh`.
+- **Run** (design §8.34): every expectation met (every frame exact, the headless check the same,
+  both records the server's, the drop, the expiry, the chat heard, the journal's commands).
