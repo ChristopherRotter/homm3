@@ -8351,7 +8351,7 @@ impl Loop {
             match answer {
                 TownGateAnswer::Nothing => {}
                 TownGateAnswer::Changed => self.drawn.gate = Some(Arc::new(open.clone())),
-                TownGateAnswer::Ok(i) => return self.gate_chosen(t, cast, i),
+                TownGateAnswer::Ok(i) => return self.gate_chosen(t, *cast, i),
                 TownGateAnswer::Cancel => return self.gate_cancelled(t, &cast),
             }
         }
@@ -8363,7 +8363,7 @@ impl Loop {
     /// the dialog gone (the screen under it shown again), then the landing on its entrance as
     /// below Advanced ([`Loop::relocate`], `hero_relocate_spell` 0x41D798 on); the facts' `to`
     /// that town's entrance, else refused.
-    fn gate_chosen(&mut self, t: u32, cast: Box<Cast>, chosen: usize) -> Result<(), Unplayable> {
+    fn gate_chosen(&mut self, t: u32, cast: Cast, chosen: usize) -> Result<(), Unplayable> {
         self.drawn.gate = None;
         let entrance = cast
             .gate
@@ -8373,7 +8373,7 @@ impl Loop {
         if entrance.is_none() || entrance != cast.to {
             return Err(Unplayable::Cast(t));
         }
-        self.relocate(t, *cast)
+        self.relocate(t, cast)
     }
 
     /// Town Portal's town list cancelled (the window manager's answer −1, 0x41D798: nothing

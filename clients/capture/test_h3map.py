@@ -1249,6 +1249,30 @@ class CastTables(unittest.TestCase):
         self.assertEqual((table["scuttled"], table["boats"]), ([[18, 13, 0]], []))
         self.assertEqual((table["spent"], table["mana"], table["to"]), (864, 22, [12, 14, 0]))
 
+    def test_town_portals_list_is_its_towns_entrances_and_names(self):
+        # E24 M6 T5e part B (design-m6 §6.28): `gate`, each town's entrance and its name's
+        # record in TownName.txt (a situation's own name as its text), absent without a list.
+        names = h3map.ids_from("TownName.txt", 0)
+        mem = mock.Mock()
+        mem.town_name.side_effect = lambda i: {3: names[2], 5: "Own Town"}[i]
+        mem.town.side_effect = lambda i: {"place": {3: [14, 15, 0], 5: [28, 20, 0]}[i]}
+        with mock.patch.object(h3map, "OWN_TOWN_NAMES", {"Own Town"}):
+            towns = h3map.gate_towns(mem, [3, 5])
+        self.assertEqual(towns, [[14, 15, 0, 2], [28, 20, 0, "Own Town"]])
+        mem.town_name.side_effect = lambda i: "Nowhere at all"
+        with self.assertRaises(RuntimeError):
+            h3map.gate_towns(mem, [3])
+        mem = mock.Mock()
+        mem.boats.return_value = []
+        mem.selected.return_value = (0, [9, 12, 0])
+        mem.mana.return_value = 30
+        mem.explored_rows.return_value = []
+        casting = {"at": 300, "spell": 9, "hero": 0, "mana": 30, "boats": [], "gate": towns}
+        table = tomllib.loads(h3map.cast_toml(mem, casting, None))["cast"][0]
+        self.assertEqual((table["gate"], table["spent"]), (towns, -1))
+        del casting["gate"]
+        self.assertNotIn("gate", tomllib.loads(h3map.cast_toml(mem, casting, None))["cast"][0])
+
     def test_the_right_button_is_an_input_as_the_left(self):
         # E24 M6 T5e: `rpress` and `rrelease`, a release only once pressed.
         entry = {"id": "s", "situation": "x", "ms": 10}
