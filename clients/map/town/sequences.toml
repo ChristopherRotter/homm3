@@ -641,6 +641,57 @@ inputs = [
     { at = 900, click = [279, 501] },
 ]
 
+# A build's visit (E24 M7 T7c1; design-m7 §7.59): a building built from the hall with heroes in
+# the town is visited by them (`town_build_effects`) inside the build's show: the boxes and the
+# level-ups over the town screen, then the dissolve, the flash and the refresh.
+[[sequence]]
+id = "hall-build-scholars"
+situation = "hall-build-scholars"
+town = [20, 20]
+seed = 1
+ms = 3700
+every = [[900, 3600]]
+why = "The Academy of Battle Scholars built with a garrison hero and a visitor at level 1: each hero's Academy box (1 000 points) and level-up dialog (the left offer, OK) before the dissolve, the flash and the refresh."
+build_visit = [
+    { kind = "scholars", points = 1000 },
+    { kind = "level", hero = 1, level = 2 },
+    { kind = "scholars", points = 1000 },
+    { kind = "level", hero = 0, level = 2 },
+]
+inputs = [
+    { at = 400, click = [89, 266] },
+    { at = 700, click = [400, 280] },
+    { at = 900, click = [279, 501] },
+    { at = 1200, keydown = "Return" },
+    { at = 1210, keyup = "Return" },
+    { at = 1400, click = [351, 413] },
+    { at = 1500, keydown = "Return" },
+    { at = 1510, keyup = "Return" },
+    { at = 1700, keydown = "Return" },
+    { at = 1710, keyup = "Return" },
+    { at = 1900, click = [351, 413] },
+    { at = 2000, keydown = "Return" },
+    { at = 2010, keyup = "Return" },
+]
+
+[[sequence]]
+id = "hall-build-stables"
+situation = "hall-build-stables"
+town = [20, 20]
+ms = 3100
+every = [[900, 3000]]
+why = "The Stables built with a garrison hero and a visitor: each hero's Stables box before the dissolve, the flash and the refresh."
+build_visit = [{ kind = "stables" }, { kind = "stables" }]
+inputs = [
+    { at = 400, click = [108, 282] },
+    { at = 700, click = [303, 280] },
+    { at = 900, click = [279, 501] },
+    { at = 1200, keydown = "Return" },
+    { at = 1210, keyup = "Return" },
+    { at = 1400, keydown = "Return" },
+    { at = 1410, keyup = "Return" },
+]
+
 # The fort's window and the Mage Guild (E24 M7 T5b; design §7.31, §7.32): opened from their
 # buildings on the town screen at once (no fade), their hovers, Exit; the fort's creatures stepping
 # every 100 ms (`seed`: the groups the game's generator draws), a row's hire by a left and a right
