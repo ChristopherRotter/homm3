@@ -8205,7 +8205,10 @@ impl Loop {
             return empty_boat;
         }
         let selection = self.selection();
-        let tile = self.hover.as_ref().and_then(|h| h.current([x, y, z], selection));
+        let tile = self
+            .hover
+            .as_ref()
+            .and_then(|h| h.current([x, y, z], selection));
         !empty_boat && tile.is_some_and(|tile| !tile.blocked && !tile.entrance)
     }
 
@@ -8262,7 +8265,12 @@ impl Loop {
     /// its tile (`hero_hide`), the spell's sound, its box (Summon Boat's, [`Loop::boat_box`])
     /// saved, the view drawn without it and dissolved into it in eight steps; the cost at the
     /// dissolve's end ([`Loop::cast_end`]).
-    fn scuttle(&mut self, t: u32, cast: Box<Cast>, tile: Option<[i32; 2]>) -> Result<(), Unplayable> {
+    fn scuttle(
+        &mut self,
+        t: u32,
+        cast: Box<Cast>,
+        tile: Option<[i32; 2]>,
+    ) -> Result<(), Unplayable> {
         let &[at] = cast.scuttled.as_slice() else {
             return Err(Unplayable::Spell(cast.spell));
         };
@@ -8547,7 +8555,14 @@ impl Loop {
         if let Some(sound) = &mut self.sound {
             let art = &self.rules.cast;
             let door = cast.spell == DIMENSION_DOOR;
-            sound.effect(t, if door { &art.dimension_door } else { &art.town_portal });
+            sound.effect(
+                t,
+                if door {
+                    &art.dimension_door
+                } else {
+                    &art.town_portal
+                },
+            );
         }
         self.path.clear();
         self.buttons.move_hero = false;

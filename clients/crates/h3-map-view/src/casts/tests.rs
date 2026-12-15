@@ -41,7 +41,9 @@ fn each_box_is_its_record_and_key_and_only_the_failures_are_charged() {
     let records: Vec<u16> = ALL.iter().map(|b| b.record()).collect();
     assert_eq!(
         records,
-        [193, 334, 335, 336, 337, 685, 748, 126, 125, 136, 124, 339, 71, 338, 732]
+        [
+            193, 334, 335, 336, 337, 685, 748, 126, 125, 136, 124, 339, 71, 338, 732
+        ]
     );
     for (b, key) in ALL.iter().zip(KEYS) {
         assert_eq!(CastBox::of_record(b.record()), Some(*b));

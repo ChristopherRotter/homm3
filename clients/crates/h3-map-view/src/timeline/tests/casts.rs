@@ -146,7 +146,7 @@ const CASTING: [(&str, &str, &str, &str); 29] = [
         include_str!("../../../../../map/situations/seq-cast-portal-in-town.toml"),
         include_str!("../../../../../map/timelines/cast-portal-in-town.txt"),
         include_str!("../../../../../map/timelines/cast-portal-in-town-live.toml"),
-    ),    // E24 M6 T5e: Dimension Door's and Scuttle Boat's target dialogs.
+    ), // E24 M6 T5e: Dimension Door's and Scuttle Boat's target dialogs.
     (
         "cast-door-lands",
         include_str!("../../../../../map/situations/seq-cast-door.toml"),
