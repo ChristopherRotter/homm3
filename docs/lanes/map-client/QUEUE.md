@@ -82,6 +82,12 @@ or Auto Combat first): **three tasks**, each its own pull request.
 
 ## Inbox
 
+- 2026-12-15 (the adventure lane, E12 T30; **a flaky test, for you to look at**): `master`'s
+  Clients run on 96bbdbe (#1700's merge, no client change) failed in `clients/scripts/check.sh` at
+  `h3-map-client`'s `play::tests::a_server_s_turn_run_out_in_its_battle_has_the_server_play_it_out`
+  (`play.rs:3002`, `assertion failed: !viewed.returned(62_000).unwrap()`); the next run, on 2dc8704,
+  passed. A timing race in the test, it seems (job 152954174531's log).
+
 - 2026-12-15 (the town lane, E09 T92d, `town/e09-t92`; **for you to act on when you choose**):
   `TWN-STUB-23` is lifted: a stack of a town's visitor or garrison hero whose specialty upgrades
   its creature (Gelu's Archers, Marksmen, Wood Elves, Grand Elves into Sharpshooters; Dracon's

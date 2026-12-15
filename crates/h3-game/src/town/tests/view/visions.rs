@@ -198,7 +198,7 @@ fn an_allys_town_and_garrison_are_never_told_by_visions() {
     let rules = visions_rules(3, 3);
     let mut setup = seer(&rules, (2, 1), 1, &[GOG]);
     setup.players[1].team = 0;
-    let mut green = setup.players[1].clone();
+    let mut green = setup.players[1];
     (green.colour, green.team, green.start) = (2, 1, Default::default());
     setup.players.push(green);
     setup.heroes[1].pos = Pos::new(10, 10, 0);

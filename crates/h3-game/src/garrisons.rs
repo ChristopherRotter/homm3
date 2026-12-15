@@ -293,10 +293,11 @@ pub(crate) fn tell_views<S: Sink>(
 ) {
     let adventure = state.adventure();
     let mut seer = Seer::new(state, rules, viewer);
-    for &index in garrisons {
-        if let Some(view) = seer.view(index, |pos| adventure.is_explored(viewer, pos)) {
-            tell(viewer, &view, sink);
-        }
+    let views = garrisons
+        .iter()
+        .filter_map(|&index| seer.view(index, |pos| adventure.is_explored(viewer, pos)));
+    for view in views {
+        tell(viewer, &view, sink);
     }
 }
 
