@@ -60,6 +60,7 @@ fn a_step_toward_an_ally_s_hero_opens_the_visitor_s_meeting_with_that_hero_shown
     let mut game = game(&rules);
     let heroes = [RED_HERO, SECOND];
     let events = meet(&mut game, &rules);
+    world::holds(&game, &rules);
     // The meeting red's, then blue's hero as red sees it, part by part.
     let on = game.adventure().hero(SECOND).unwrap();
     let parts: Vec<GameEvent> = MeetingPart::of(&on.army, game.hero(SECOND).unwrap())
@@ -483,6 +484,8 @@ fn a_player_sees_the_teams_and_each_ally_s_hero_s_army_exact_never_an_enemy_s() 
         (vec![0, 0], vec![0, 0])
     );
     assert_eq!(teams(&apart, BLUE), [0, 1]);
+    world::holds(&game, &rules);
+    world::holds(&apart, &rules);
     // Each sees the ally's heroes' armies exact, never their details; its own as before.
     for (viewer, hero) in [(RED, SECOND), (RED, BLUE_HERO), (BLUE, RED_HERO)] {
         let seen = info(&game, &rules, viewer, hero);

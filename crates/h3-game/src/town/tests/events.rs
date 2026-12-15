@@ -408,6 +408,11 @@ fn day_1_s_town_events_fire_inside_the_build() {
     assert_eq!(game.town_events_at_start(RED), [(T0, 0)]);
     assert!(game.town_events_at_start(BLUE).is_empty());
     assert!(game.town_events_at_start(PlayerId::new(9)).is_empty());
+    // Each world keeps its viewer's start events alone.
+    crate::tests::world::holds(&game, &rules);
+    let world = |viewer| game.world(&rules, viewer, crate::tests::world::WORLD_SEED);
+    assert_eq!(world(RED).town_events_at_start(RED), [(T0, 0)]);
+    assert!(world(BLUE).town_events_at_start(RED).is_empty());
     // Blue's turn starts with a sink: told, not kept.
     let events = end(&rules, &mut game, RED);
     assert_eq!(fired(&events), [(BLUE, T1, 0)]);

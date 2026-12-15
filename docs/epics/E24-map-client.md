@@ -269,7 +269,7 @@ ally's stack, `cross-lane`, MCL-Q212 to Q215)), T4b4 the meeting in play, **done
   draw, the engine fixed, MCL-Q216, `cross-lane`; design §6.23), T5d2 Town Portal below
   Advanced, cut in two by the user at its start (2026-12-11): T5d2a its four refusals, recorded
   and compared, **done** 2026-12-11 (four recordings exact; design §6.24), T5d2b the cast that
-  lands, cut in two by the user at its start (2026-12-14): T5d2b1 the landing (`hero_relocate`'s drawing read, built, recorded onto another town), **done** 2026-12-14 (`cast-portal-lands` exact; MCL-Q219 found and confirmed: the traveller learns nothing at the landing; design §6.25), T5d2b2 a caster's own town and the landing's learning (MCL-Q218 (a), MCL-Q219 (a), `cross-lane`), **done** 2026-12-15 (the engine's fixes; `cast-portal-in-town` exact; `cast-portal-guild` not kept, the book's Escape close to T5f; design §6.26); T5e the casts with a target and Town Portal's town list; T5f the book
+  lands, cut in two by the user at its start (2026-12-14): T5d2b1 the landing (`hero_relocate`'s drawing read, built, recorded onto another town), **done** 2026-12-14 (`cast-portal-lands` exact; MCL-Q219 found and confirmed: the traveller learns nothing at the landing; design §6.25), T5d2b2 a caster's own town and the landing's learning (MCL-Q218 (a), MCL-Q219 (a), `cross-lane`), **done** 2026-12-15 (the engine's fixes; `cast-portal-in-town` exact; `cast-portal-guild` not kept, the book's Escape close to T5f; design §6.26); T5e the casts with a target and Town Portal's town list, **done** 2026-12-15 (taken whole by the user, built in two parts: Dimension Door's and Scuttle Boat's target dialogs, eight recordings exact, design §6.27; Town Portal's list from Advanced, `h3_ui::town_gate` shared with the Castle Gate, four recordings exact, design §6.28; MCL-Q220 (a) for T5f's engine); T5f the book
   and the casts in play); T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
   [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).
@@ -413,7 +413,9 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   log's "M7 T90 read-in", design §7.56; T7 a whole game, cut by the user at its start
   (2026-12-15) as M5's T7, the map a new two-human situation, day 8: T7a the game headless by a
   script (**done** 2026-12-15: the log's "M7 T7a", design §7.57; `game-play`, `town-game.txt`),
-  T7b the same game in the window by hand, then the build's visit (`MCL-STUB-205`) its own task;
+  T7b the same game in the window by hand (kept whole by the user; **done** 2026-12-15: the log's
+  "M7 T7b", design §7.58; `town-game.window.txt`, the pointer over the hero list fixed), then the
+  build's visit (`MCL-STUB-205`) its own task;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
 - **Exit:** the town screen and each window as recorded; a hot-seat game that builds, recruits

@@ -1,0 +1,13 @@
+# Dimension Door cast already today (E24 M6 T5e; clients/map/sequences.toml `cast-door-used`;
+# design-m6 §6.27): `seq-cast-door`'s, Luna's day's doors (hero +0x10D) written 1, her count at
+# None: GENRLTXT 339 with her name, free.
+size = 36
+terrain = "grass"
+patches = [{ terrain = "water", from = [17, 11], to = [21, 18] }]
+heroes = [
+    { at = [12, 14], class = 17, spells = [8], doors = 1 },
+    { at = [8, 11], owner = 1 },
+]
+towns = [{ at = [6, 30], faction = 0, owner = 0, buildings = "fort" }]
+view = [3, 6, 0]
+hidden = [[24, 24, 35, 35]]

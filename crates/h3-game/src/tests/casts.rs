@@ -946,18 +946,62 @@ fn listed_casts(state: &GameState, rules: &GameRuleset) -> Vec<GameCommand> {
     accepted
 }
 
-// covers: GAM-SPL-001, ADV-SPL-001
+// covers: GAM-SPL-001, ADV-SPL-001, ADV-INF-004
 #[test]
-fn the_information_spells_are_bound_but_refused_and_not_listed() {
-    // E12 T28a (increment 3's design note §42; ADV-STUB-19): bound to `t:summon` and
-    // `t:scuttle`, Visions' and Disguise's casts are refused as not cast on the map, with or
-    // without a target, after the hero's own tests and changing nothing; neither is listed or
-    // queried (the hero's Fly is).
+fn visions_and_disguise_are_cast_and_listed_and_the_views_refused() {
+    // E12 T28a, T28b (increment 3's design note §42; ADV-STUB-19): bound to `t:summon` and
+    // `t:scuttle`, Visions and Disguise are listed and cast without a target (refused with one,
+    // changing nothing), each setting its level at the mastery for its cost, told to its owner
+    // alone after the cost as Fly's; View Earth and View Air bound there instead are refused as
+    // not cast on the map, with or without a target, after the hero's own tests and changing
+    // nothing, and neither is listed (the hero's Fly is).
     let rules = cast_rules_with("t:faithful", |spells| {
         spells[2].effect = AdventureSpell::Visions;
         spells[3].effect = AdventureSpell::Disguise;
     });
     let known = ["t:gate", "t:summon", "t:scuttle"];
+    let mut state = game(&rules, &known, 30, vec![]);
+    let listed = listed_casts(&state, &rules);
+    assert_eq!(listed.len(), 3);
+    for k in known {
+        assert!(listed.contains(&cast(&rules, k, None)), "{k}");
+    }
+    let before = state.clone();
+    for k in ["t:summon", "t:scuttle"] {
+        let aimed = cast(&rules, k, Some(Pos::new(1, 1, 0)));
+        assert_eq!(
+            play(&mut state, &rules, RED, aimed),
+            Err(GameCommandError::Cast(MapCastError::Target))
+        );
+    }
+    assert_eq!(state, before);
+    let visions = DaySpells {
+        visions: Some(0),
+        ..DaySpells::NONE
+    };
+    let both = DaySpells {
+        disguise: Some(0),
+        ..visions
+    };
+    for (k, spells) in [("t:summon", visions), ("t:scuttle", both)] {
+        let mana_before = mana(&state);
+        let events = play(&mut state, &rules, RED, cast(&rules, k, None)).unwrap();
+        assert!(matches!(events[0], GameEvent::SpellCast { mastery: 0, .. }));
+        assert!(mana(&state) < mana_before);
+        assert_eq!(
+            events.last(),
+            Some(&GameEvent::Adventure(AdventureEvent {
+                kind: AdventureEventKind::DaySpellsChanged { hero: HERO, spells },
+                seen_by: Viewers::NONE.with(RED),
+            }))
+        );
+        assert_eq!(state.adventure().day_spells(HERO), spells);
+    }
+    // The views: refused, unlisted.
+    let rules = cast_rules_with("t:faithful", |spells| {
+        spells[2].effect = AdventureSpell::ViewEarth;
+        spells[3].effect = AdventureSpell::ViewAir;
+    });
     let mut state = game(&rules, &known, 30, vec![]);
     let before = state.clone();
     for k in ["t:summon", "t:scuttle"] {

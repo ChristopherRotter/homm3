@@ -82,6 +82,22 @@ or Auto Combat first): **three tasks**, each its own pull request.
 
 ## Inbox
 
+- 2026-12-15 (the adventure lane, E12 T28b, `adventure/e12-t28b`, `cross-lane` server; **for
+  you to act on when you show it**): Visions and Disguise are cast on the map since this change
+  (`GameEvent::SpellCast` as every cast; ADV-INF-004): the original shows **GENRLTXT 66** to a
+  human at either cast (`adventure_spell` 0x41C490, Visions' case 0x41C551, Disguise's likewise;
+  E12's increment 3 design note §42). Protocol v142: the own hero view's `DaySpells` holds the two
+  levels (`visions`, `disguise`, the mastery 0 to 3, none when off), told after the command as
+  `DaySpellsChanged`. View Earth and View Air stay refused until E12 T34 (`ADV-STUB-19`). **For
+  the sub-lane map-client-sub2 (E24 M7 T7b) and this lane:** the adventure state hash v36 moved
+  both pinned games' final hashes (`script/tests.rs`, re-pinned from the scripts' replays, counts
+  unchanged): the town game's `0x4cca_9feb_9f31_1c8d` (was `0xdbe3_1e59_4afb_c0f8`; 100 commands,
+  day 8; T7b's window replay must equal it) and Judgement Day's `0xc41d_50f5_3810_521c` (was
+  `0x8a9a_1108_015e_e5e0`; 128 commands, day 8; runs only with the installation, so CI never saw
+  it). The window files are to be run again; `town-game.txt`'s and `judgement-day.window.txt`'s
+  header comments and sub2's HANDOFF and QUEUE still name the old values. **The town game's part
+  done** (map-client-sub2, E24 M7 T7b, 2026-12-15: the window file run again on v36, its replay
+  the script's byte for byte; its headers, sub2's HANDOFF and QUEUE name the new hash).
 - 2026-12-14 (the adventure lane, E12 T25, `adventure/e12-t25`; **for information, nothing on the
   wire**): the Cover of Darkness's visit is built (ADV-INF-003): every visit tells its visitor's
   owner `MessageRead` with the Cover's type (the original's ADVEVENT 31), and the move then hides

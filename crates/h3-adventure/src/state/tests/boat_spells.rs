@@ -371,24 +371,25 @@ fn summon_boat_is_refused_in_a_boat_and_without_free_water() {
     assert_eq!(stream, unused);
 }
 
-// covers: ADV-SPL-001
+// covers: ADV-SPL-001, ADV-INF-004
 #[test]
-fn the_information_spells_pass_on_land_and_afloat_and_change_nothing_yet() {
+fn the_information_spells_pass_on_land_and_afloat_and_draw_and_tell_nothing() {
     // E12 T28a (increment 3's design note §42): the adventure accepts the four on land and in a
-    // boat at any mastery (the original's cases test neither); their apply changes nothing until
-    // E12 T28b's day levels (the game refuses their casts meanwhile, ADV-STUB-19), drawing
-    // nothing and telling nothing.
+    // boat at any mastery (the original's cases test neither the boat nor a level). Since E12
+    // T28b Visions and Disguise set their day level at the mastery, a lower recast overwriting,
+    // afloat too; View Earth and View Air change nothing (the game refuses their casts until
+    // T34, ADV-STUB-19). None draws or tells anything (the levels are told after the command).
     let rules = rules(true, 64);
     let mut land = boat_world(&rules, (&["ggg", "ggg", "ggg"], 1), p(0, 0), p(2, 2));
     let mut afloat = boat_world(&rules, (&["g~~", "~b~", "ggg"], 1), p(0, 0), p(2, 2));
     afloat.put_aboard(HERO, 0);
     for state in [&mut land, &mut afloat] {
         let before = state.clone();
-        for effect in &AdventureSpell::ALL[6..] {
-            for mastery in 0..=3 {
+        for effect in AdventureSpell::ALL[6..].iter().copied() {
+            for mastery in (0..=3).rev() {
                 let information = Cast {
                     spell: SUMMON,
-                    effect: *effect,
+                    effect,
                     mastery,
                     target: None,
                 };
@@ -398,9 +399,27 @@ fn the_information_spells_pass_on_land_and_afloat_and_change_nothing_yet() {
                     cast(state, &rules, information, &mut stream),
                     Ok((Ok(()), Vec::new()))
                 );
-                assert_eq!((&*state, &stream), (&before, &unused));
+                assert_eq!(stream, unused);
+                let spells = state.day_spells(HERO);
+                let level = match effect {
+                    AdventureSpell::Visions => spells.visions,
+                    AdventureSpell::Disguise => spells.disguise,
+                    _ => None,
+                };
+                let sets = matches!(effect, AdventureSpell::Visions | AdventureSpell::Disguise);
+                assert_eq!(level, sets.then_some(mastery));
             }
         }
+        assert_eq!(
+            state.day_spells(HERO),
+            DaySpells {
+                visions: Some(0),
+                disguise: Some(0),
+                ..DaySpells::NONE
+            }
+        );
+        state.set_day_spells(HERO, DaySpells::NONE);
+        assert_eq!(*state, before);
     }
 }
 

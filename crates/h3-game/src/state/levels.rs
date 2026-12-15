@@ -84,6 +84,25 @@ impl Progression {
         self.sexes.push(None);
     }
 
+    /// A player's world of the progression (E31 T6e4a; `super::world`): `count` heroes' level
+    /// seeds drawn anew from `draws` in hero id order (server-only, GAM-HER-002), each one's sex
+    /// the map gave as it is (map text, public as the looks), the scenario's limit, bans and
+    /// looks as they are.
+    pub(crate) fn world(&self, count: usize, draws: &mut Rng) -> Self {
+        let (low, high) = SEEDS;
+        Self {
+            level_limit: self.level_limit,
+            banned: self.banned.clone(),
+            seeds: (0..count)
+                .map(|_| u8::try_from(draws.range_inclusive(low, high)).unwrap_or(u8::MAX))
+                .collect(),
+            sexes: (0..count)
+                .map(|at| self.sexes.get(at).copied().flatten())
+                .collect(),
+            looks: Arc::clone(&self.looks),
+        }
+    }
+
     /// The sex the map gave `hero`, if any (GAM-BAT-012).
     pub(crate) fn sex(&self, hero: HeroId) -> Option<HeroSex> {
         self.sexes.get(usize::from(hero.raw())).copied().flatten()

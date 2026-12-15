@@ -209,7 +209,7 @@ fn a_recast_is_refused_free_under_adv_quirk_54_and_only_a_higher_one_is_taken_of
             DaySpells {
                 fly: Some(expected),
                 water_walk: Some(expected),
-                doors: 0,
+                ..DaySpells::NONE
             }
         );
         // Angel Wings and Boots of Levitation: never taken, the artifacts' level 3.
@@ -285,11 +285,12 @@ fn water_walk_cast_aboard_prices_the_water_at_its_level_after_landing() {
     }
 }
 
-// covers: ADV-SPL-002
+// covers: ADV-SPL-002, ADV-INF-004
 #[test]
 fn a_boarding_clears_fly_and_water_walk_and_the_new_day_clears_every_spell() {
-    // §12: boarding clears +0x112 and +0x116 (E15-11: Fly 0 → −1), the door's casts stay; the
-    // new day clears them all, a garrison's hero's too.
+    // §12: boarding clears +0x112 and +0x116 (E15-11: Fly 0 → −1), the door's casts stay, and
+    // the Visions and Disguise levels (E12 T28b, increment 3's design note §42: +0x129 and +0x10E
+    // untouched by `hero_boards_boat`); the new day clears them all, a garrison's hero's too.
     let rules = hero_rules(true);
     let rows = ["gb~", "ggg"];
     let none = store(&[]);
@@ -298,6 +299,8 @@ fn a_boarding_clears_fly_and_water_walk_and_the_new_day_clears_every_spell() {
         fly: Some(1),
         water_walk: Some(2),
         doors: 3,
+        visions: Some(0),
+        disguise: Some(3),
     };
     state.set_day_spells(HERO, all);
     state.set_day_spells(HeroId::new(2), fly(0));
@@ -305,8 +308,9 @@ fn a_boarding_clears_fly_and_water_walk_and_the_new_day_clears_every_spell() {
     assert_eq!(
         state.day_spells(HERO),
         DaySpells {
-            doors: 3,
-            ..DaySpells::NONE
+            fly: None,
+            water_walk: None,
+            ..all
         }
     );
     // A boarding with no spell on leaves the block as it is.
@@ -356,6 +360,84 @@ fn other_heroes_are_refused() {
             Err(CastError::NotYourHero(hero))
         );
     }
+}
+
+// covers: ADV-INF-004
+#[test]
+fn visions_and_disguise_set_their_levels_at_the_mastery_and_a_recast_overwrites() {
+    // E12 T28b (increment 3's design note §42; the original's `adventure_spell` 0x41C551 writes
+    // +0x129 and +0x10E): each cast sets its own level at the mastery, apart from the other's and
+    // Fly's; a recast overwrites, a lower one lowers, never refused (the original tests no
+    // level); each level and its presence hashed; told to the owner alone and shown in its own
+    // view; the new day clears both.
+    let rules = hero_rules(true);
+    let none = store(&[]);
+    let mut state = spell_world(&rules, &["ggg", "ggg"], p(0, 0));
+    let start = state.clone();
+    let own = state.own_heroes();
+    cast(&mut state, &rules, &none, (AdventureSpell::Visions, 3)).unwrap();
+    let visions = DaySpells {
+        visions: Some(3),
+        ..DaySpells::NONE
+    };
+    assert_eq!(state.day_spells(HERO), visions);
+    assert_ne!(state.state_hash(), start.state_hash());
+    let mut events = Vec::new();
+    own.tell(&state, &mut events);
+    assert_eq!(
+        events,
+        vec![AdventureEvent {
+            kind: AdventureEventKind::DaySpellsChanged {
+                hero: HERO,
+                spells: visions,
+            },
+            seen_by: Viewers::NONE.with(RED),
+        }]
+    );
+    assert_eq!(events[0].project(BLUE), None);
+    for (spell, mastery) in [
+        (AdventureSpell::Disguise, 2),
+        (AdventureSpell::Fly, 1),
+        (AdventureSpell::Visions, 1),
+        (AdventureSpell::Disguise, 3),
+        (AdventureSpell::Visions, 0),
+    ] {
+        assert_eq!(check(&state, &rules, &none, (spell, mastery)), Ok(()));
+        cast(&mut state, &rules, &none, (spell, mastery)).unwrap();
+    }
+    let now = DaySpells {
+        fly: Some(1),
+        visions: Some(0),
+        disguise: Some(3),
+        ..DaySpells::NONE
+    };
+    assert_eq!(state.day_spells(HERO), now);
+    let red = state.observe(&rules.0, &rules.1, RED);
+    assert_eq!(red.hero(HERO).unwrap().own.as_ref().unwrap().spells, now);
+    // Each level is hashed with its presence and apart from the other's.
+    let hash = |spells: DaySpells| {
+        let mut with = start.clone();
+        with.set_day_spells(HERO, spells);
+        with.state_hash()
+    };
+    let level = |visions, disguise| DaySpells {
+        visions,
+        disguise,
+        ..DaySpells::NONE
+    };
+    let hashes = [
+        hash(DaySpells::NONE),
+        hash(level(Some(0), None)),
+        hash(level(Some(1), None)),
+        hash(level(None, Some(0))),
+        hash(level(None, Some(1))),
+        hash(level(Some(1), Some(1))),
+    ];
+    for (i, a) in hashes.iter().enumerate() {
+        assert!(hashes[i + 1..].iter().all(|b| a != b), "{i}");
+    }
+    state.start_day(&rules.0, &rules.1, &none);
+    assert_eq!(state.day_spell_book(), None);
 }
 
 // covers: ADV-SPL-002, ADV-MOV-006

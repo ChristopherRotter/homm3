@@ -60,6 +60,7 @@ mod prison;
 mod rests;
 pub(crate) mod score;
 mod walk;
+pub(crate) mod world;
 
 pub use battle::OpenBattle;
 #[cfg(test)]

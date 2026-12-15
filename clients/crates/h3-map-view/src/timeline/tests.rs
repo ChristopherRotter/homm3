@@ -259,6 +259,7 @@ fn start(situation: &str, speed: usize) -> Start {
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        cast_gates: Vec::new(),
         boats: Boats::default(),
         water: Arc::default(),
         moves: None,
@@ -461,6 +462,18 @@ fn the_walks_frames_are_m2_t3bs() {
             "cast-portal-occupied",
             "cast-portal-lands",
             "cast-portal-in-town",
+            "cast-door-lands",
+            "cast-door-cancel",
+            "cast-door-water",
+            "cast-door-used",
+            "cast-door-tired",
+            "cast-scuttle",
+            "cast-scuttle-failed",
+            "cast-scuttle-cancel",
+            "cast-portal-list",
+            "cast-portal-list-cancel",
+            "cast-portal-list-own",
+            "cast-portal-list-scrolled",
             "game-walk",
             "game-day",
             "game-finds",
@@ -515,6 +528,7 @@ fn looped(bugs: Bugs, speed: usize) -> Loop {
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        cast_gates: Vec::new(),
         boats: Boats::default(),
         water: Arc::default(),
         moves: None,
@@ -737,6 +751,7 @@ fn what_it_cannot_play_yet() {
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        cast_gates: Vec::new(),
         boats: Boats::default(),
         water: Arc::default(),
         moves: None,
@@ -896,6 +911,7 @@ pub(crate) fn walking_start(speed: usize, paths: Vec<Vec<Arrow>>) -> Start {
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        cast_gates: Vec::new(),
         boats: Boats::default(),
         water: Arc::default(),
         moves: None,
@@ -1579,6 +1595,7 @@ fn live(pointer: [i32; 2], hero: bool, path: Vec<Arrow>) -> Start {
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        cast_gates: Vec::new(),
         boats: Boats::default(),
         water: Arc::default(),
         moves: None,
@@ -2210,6 +2227,7 @@ fn hovering_start(live: bool) -> Start {
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        cast_gates: Vec::new(),
         boats: Boats::default(),
         water: Arc::default(),
         moves: None,
@@ -3246,12 +3264,14 @@ mod dialogs;
 mod director;
 mod finds;
 mod flags;
+mod gates;
 mod hosted;
 mod levels;
 mod moves;
 mod notices;
 mod replies;
 mod seats;
+mod targets;
 mod turns;
 mod visits;
 mod waiting;

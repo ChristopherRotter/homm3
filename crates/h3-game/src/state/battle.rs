@@ -71,6 +71,27 @@ impl OpenBattle {
             .find(|side| self.owners[side.index()] == Some(player))
     }
 
+    /// A player's world of the battle (E31 T6e4a; `super::world`): its state as `viewer`'s side
+    /// may know it ([`BattleState::determinized`] from `seed`, the other side's hero one of its
+    /// type alone: E26's world, the one `h3_battle_ai::choose_fair` plays on), its owners, heroes
+    /// and tile as they are (public); none for a battle `viewer` has no side of or whose world the
+    /// battle refuses (a guess of its type alone it never does).
+    pub(super) fn world(
+        &self,
+        rules: &h3_content_battle::BattleRuleset,
+        viewer: PlayerId,
+        seed: u64,
+    ) -> Option<Self> {
+        let side = self.side_of(viewer)?;
+        let state = self.state.determinized(rules, side, None, seed).ok();
+        state.map(|state| Self {
+            state,
+            owners: self.owners,
+            heroes: self.heroes,
+            tile: self.tile,
+        })
+    }
+
     /// The player owning the side to act, while the battle goes on.
     pub fn owner_to_act(&self) -> Option<PlayerId> {
         self.state

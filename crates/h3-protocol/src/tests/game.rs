@@ -244,6 +244,8 @@ fn own_back(o: &OwnMapHero) -> OwnHeroView {
             fly: o.spells.fly,
             water_walk: o.spells.water_walk,
             doors: o.spells.doors,
+            visions: o.spells.visions,
+            disguise: o.spells.disguise,
         },
     }
 }
@@ -515,11 +517,14 @@ fn every_part() -> AdventureObservation {
                         ],
                     },
                     timed: vec![Handle::from_raw(48), Handle::from_raw(94)],
-                    // E08 T142a (v82): Fly at Expert, a door cast.
+                    // E08 T142a (v82): Fly at Expert, a door cast; E12 T28b (v142): Disguise at
+                    // Advanced.
                     spells: h3_adventure::DaySpells {
                         fly: Some(3),
                         water_walk: None,
                         doors: 1,
+                        visions: None,
+                        disguise: Some(2),
                     },
                 }),
             },

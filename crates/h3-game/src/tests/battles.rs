@@ -280,6 +280,18 @@ fn only_the_owner_of_the_side_to_act_commands_the_battle() {
 fn each_owner_sees_its_side_and_no_one_else_the_battle() {
     let rules = rules();
     let (game, events, _) = attacked(&rules, 5);
+    // Each owner's world keeps its side's battle; green's none (no side of it).
+    world::holds(&game, &rules);
+    assert!(
+        game.world(&rules, GREEN, world::WORLD_SEED)
+            .battle(RED)
+            .is_none()
+    );
+    assert!(
+        game.world(&rules, BLUE, world::WORLD_SEED)
+            .battle(BLUE)
+            .is_some()
+    );
     let battle = game.battle(RED).unwrap();
     let view = |player| observe(&game, &rules, Viewer::Player(player)).battle;
     let side = |side| Some(h3_battle::observe(battle.state(), rules.battle(), side));

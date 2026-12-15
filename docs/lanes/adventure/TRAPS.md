@@ -73,7 +73,14 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   adventure state hash or the map import moves every golden's hash lines, and `tests/record.rs`
   hardcodes `army-dialog-s1`'s checkpoint and final hash (its `import_version` from
   `MAP_IMPORT_VERSION` since; a map import bump alone leaves it, E12 T9) (E08 T113b): update
-  them in the same pull request (`cross-lane`, the user's consent). Such a bump also moves every
+  them in the same pull request (`cross-lane`, the user's consent). Since E24 M7 T7a (#1688) the
+  map-client lane's `clients/crates/h3-map-client/src/script/tests.rs` pins its town game's final
+  hash too (`verified(…)`'s third value), and only the Clients workflow runs it (E12 T28b: #1692's
+  Clients run red); Judgement Day's pin beside it runs only with the installation (never on CI,
+  install the client lane's apt packages, `scripts/sandbox-setup.sh`' list, for its SDL build):
+  update both in the same pull request (`cross-lane` map-client; the value from
+  the failing assertion's `left`, or `cargo test --manifest-path clients/Cargo.toml -p
+  h3-map-client --lib`), its inbox told (the window game is run again). Such a bump also moves every
   golden another lane merges while its pull request is open, which GitHub still shows mergeable:
   merge `master` in and re-record once more right before the merge (E08 T132b: #1053's six
   taverns replays left `master` red). A replay whose last command ends the game gives nobody a
