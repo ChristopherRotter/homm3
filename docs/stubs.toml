@@ -303,6 +303,13 @@ epic   = "E16"
 # reason = "A server's clock in the window (E24 M8 T5c1, design-m8 section 8.31) shows the turn's timer and its expiry; a level-up's own time (`GameClock::level_up`: at 0 the server answers it by its default) and the game waiting for another player's level-up (`GameClock::waits`) are not shown: level-ups come mostly from battles, whose window over the wire is E24 M8 T6's (`MCL-STUB-33`). Lifted by T6"
 # epic   = "E24"
 
+# MCL-STUB-38, a comment for the same reason; its marker `// stub: MCL-STUB-38` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-38"
+# where  = "clients/crates/h3-map-client/src/play.rs::Viewed::dropped"
+# reason = "A drop and re-join in the window (E24 M8 T5c2, design-m8 section 8.32) whose seat's record the server cut while the seat was away (past `[limits]`'s bound for a seat's record, 512 KiB): the re-join's snapshot comes after a gap and begins the seat's record anew (`Seats::deliver`), which the window's view, its turns grafted by their count from the whole record, cannot follow; the window's play ends with an error naming this stub. The headless session (`connect --drop`) folds such a record. Lifted when a long game in the window needs it (a view rebased on the snapshot)"
+# epic   = "E24"
+
 # --- map-client-sub1, E24 M6 (MCL-STUB-100 to -199; docs/08-work-process.md, "Sub-lanes") ---
 # The sub-lane's stubs below this line, counted from MCL-STUB-100.
 

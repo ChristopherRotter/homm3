@@ -779,6 +779,7 @@ where
 
     fn dropped(&mut self, now: u64) -> Result<Vec<String>, String> {
         let mut lines = Vec::new();
+        let first = self.hot.first(self.player);
         if !self.hot.dropped(&mut lines)? {
             return Ok(lines);
         }
@@ -787,6 +788,14 @@ where
         // grafted at the next wait. A running turn's timer is not placed again: the server's
         // clock runs on through the drop, as the view's does (the time left told for the record).
         self.elapse(self.kept.clock(now))?;
+        // stub: MCL-STUB-38 (a re-join whose record the server cut while away: a view rebased)
+        if self.hot.first(self.player) != first {
+            return Err(format!(
+                "{}: the seat's record begun anew at the re-join (the server cut it while it was \
+                 away): the window's view does not follow it yet (MCL-STUB-38)",
+                lines.join("; ")
+            ));
+        }
         if self.shows()
             && let Some(left) = self.turn_left(now)
         {
@@ -2079,6 +2088,7 @@ pub(crate) mod tests {
 
     use h3_map_view::engine::parse;
     use h3_map_view::situation::Situation;
+    use h3_protocol::wire::ServerMessage;
 
     use super::*;
     use crate::host::Local;
@@ -2922,7 +2932,16 @@ pub(crate) mod tests {
         let loaded = engine::live(record, &rules, live).unwrap();
         let told = ToldArt::of(&loaded.first().unwrap().adventure).unwrap();
         let played = engine::played(&loaded, engine::Art::Told(&told), &rules, &[]).unwrap();
-        assert!(!played.waits);
+        // The re-join's frames (its snapshot, the seat's clock and turn: the record's last, after
+        // what it missed) change nothing the view reads of it.
+        let (mut bare, live) = viewed.record().unwrap();
+        let snapshot = |m: &ServerMessage| matches!(m, ServerMessage::GameSnapshot { .. });
+        let at = bare.messages.iter().rposition(snapshot).unwrap();
+        assert!(at > 0);
+        bare.messages.truncate(at);
+        let loaded = engine::live(bare, &rules, live).unwrap();
+        let without = engine::played(&loaded, engine::Art::Told(&told), &rules, &[]).unwrap();
+        assert!(played == without && played.waits);
         assert_eq!(viewed.end_turn(1_200).unwrap(), Ended::Waits);
         let mut lines = Vec::new();
         crate::connect::checked(&mut online, &mut lines).unwrap();

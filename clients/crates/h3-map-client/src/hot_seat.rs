@@ -1081,6 +1081,14 @@ impl<H: Host> Seats<H> {
         Some(text)
     }
 
+    /// The number of the first message of `player`'s record (E24 M8 T5c2: one past 1 once a
+    /// snapshot after a gap began it anew), none for a player outside the game or before its
+    /// first message.
+    #[must_use]
+    pub fn first(&self, player: PlayerId) -> Option<u32> {
+        self.told.get(player.index())?.first().and_then(number)
+    }
+
     /// `player`'s record of its messages numbered `first` to `last` (E24 M8 T4c: the part a
     /// server's record of the seat holds, to compare with it), its header's `first` the first of
     /// them (one more than `last` when none is); none for a player outside the game.
