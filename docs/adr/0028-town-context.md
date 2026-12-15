@@ -706,7 +706,12 @@ same record (the day's construction, the available creatures, the guild's spells
      (`market_trade_factor`, f64, against it; its sales for gold at 75 and 150 one gold short) and
      its Artifact Merchants' price trunc(cost / rate) (the window's trader, ADV-MKT-002's
      `computer_*` beside the human's, `cross-lane`); its Castle Gate jump between its own towns
-     costs `castle_gate_computer_points` and makes no learning or visit at the arrival;
+     costs `castle_gate_computer_points` and makes no learning or visit at the arrival; its Town
+     Portal is the original computer's walk's jump (TWN-TPT-004, E09 T92c, decision 334): no points
+     minimum and no ground test, its own towns only (below Advanced the nearest on the hero's
+     level, refused where any hero stands), the points and the cost at the mastery on the
+     destination, and no learning, goal test or visit; the book's spell-point test and the boat's
+     refusal stay (an exploit closed for another controller of a computer's seat);
    - **fairness** (`TWN-QUIRK-40`, `quirk.town.computer_town_exchange`): above Easy, its own town's
      visitor (with points left) and garrison hero may move artifacts both ways by
      `Manage::Artifact` outside a meeting; `TWN-QUIRK-42` (point 2);
@@ -1057,3 +1062,5 @@ same record (the day's construction, the available creatures, the guild's spells
   recruitment by line and step, increment 9's tree bullet and `TownPatch`'s appends as built.
   Drafted in E09 T91f (`docs/lanes/town/adr-drafts/0028-amendment-lines-and-steps.md`), accepted
   by the user at T92's start (E09 decision 332).
+- 2026-12-15 (E09 T92 `shared/`; decision 334): point 6's increment-9 slips gain the original
+  computer's Town Portal (TWN-TPT-004, built E09 T92c after a blind re-read).
