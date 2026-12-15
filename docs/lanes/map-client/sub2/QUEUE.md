@@ -22,13 +22,14 @@ in `QUEUE-ARCHIVE.md`).
   arrival, once hosted (`MCL-STUB-7`), is a load of the town screen: it asks
   `GameQuery::TownScreen` as the opening and a switch do (design §7.56); not in T7.
 - **The cut** (the user, 2026-12-15; the four offered recommendations taken):
-  - **T7a** the game headless by a script: a new two-human situation of the town set
-    (`map/town/situations/game-play.toml`: Red's Castle and a second town of Red's, Blue's
-    Necropolis with its Transformer, a Den of Thieves, a town event each, a neutral stack),
-    its script `clients/map/games/town-game.txt` to **day 8** (the user: a week of builds and
-    the new week's growth and hires); the replay verified (`h3 adventure verify`), both records
-    read by the record player's reader, each seat's view against the engine's projection; a test
-    pins its report and the replay's final hash.
+  - **T7a** (**done** 2026-12-15: the log's "M7 T7a", design §7.57) the game headless by a
+    script: the new two-human situation `map/town/situations/game-play.toml` (Red's Castle
+    Ravensford and Thornwick, Blue's Necropolis Gloomhallow with its Transformer, a Den of
+    Thieves, a town event each, a neutral stack), its script `clients/map/games/town-game.txt`
+    to **day 8** (the user: a week of builds and the new week's growth and hires; 98 commands
+    accepted, 0 refused, 1 battle); the replay verified, both records read, each seat's view the
+    engine's after every line; `script::tests` pins its report and the final hash
+    0xdbe31e594afbc0f8.
   - **T7b** the same game in the window by hand (`town-game.window.txt` under Xvfb by
     `h3play.py`): each window opened from play, every frame read back exact, the window's replay
     the script's byte for byte, both records the same; the script re-made where the window

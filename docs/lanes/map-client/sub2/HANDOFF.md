@@ -13,14 +13,14 @@ lane HANDOFF's (three sessions).
   2026-12-04 at T0 with the user (the full town; the static facts from the engine's ruleset;
   faithful first). **T1 to T6 done** (T6 cut by the user by window: T6a the town-only windows,
   T6b the Thieves' Guild, T6c the town events' boxes, T6d M6's dialogs over the town screen, the
-  last **T6d4** in play 2026-12-15: §7.54 the bars' dialogs, §7.55 the visit's level-ups).
-  The inbox's **E09 T90 read-in** done 2026-12-15 (design §7.56: the town screen's facts asked,
-  `GameQuery::TownScreen`, the ship and the growth box's parts, `stub: MCL-Q303` lifted;
-  `TownCommand::Switch` at each switch; MCL-Q308's `Close` dropped). **Next: T7** (a whole
-  hot-seat game; written in full and cut with the user at its start: the market, the Tavern, the
-  Shipyard and the University still notices until M6 merges them, a build's visit
-  `MCL-STUB-205`, the Castle Gate's arrival a load once hosted), then T8 (M7's closure). Each
-  done task: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
+  last **T6d4** in play 2026-12-15) and the inbox's **E09 T90 read-in** (§7.56). **T7** (a whole
+  hot-seat game) cut by the user at its start 2026-12-15 (the queue): **T7a done** (§7.57: the
+  play situation `game-play`, the game `clients/map/games/town-game.txt` to day 8 headless,
+  pinned by `script::tests`, final hash 0xdbe31e594afbc0f8); **next T7b** (the same game in the
+  window by `h3play.py`, its replay the script's byte for byte; the market, the Tavern, the
+  Shipyard and the University notices until M6 merges them), then the build's visit
+  (`MCL-STUB-205`) as its own task, then T8 (M7's closure). Each done task:
+  `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
 - **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub1` (M6,
   refined at its T0: the army's parts and the recruit dialog first). The dialogs the town screen
   shares with M6's windows are M6's (confirmed at both T0s): the town's own parts first, M6's
@@ -33,8 +33,8 @@ lane HANDOFF's (three sessions).
   boxes and level-ups; T6d4). MCL-Q300, -Q303, -Q304, -Q308 answered at the T90 read-in.
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** the T90 read-in's (`map-client/e24-m7-t90`: the map client, its view,
-  the harness's data; not cross-lane); watch it until it merges. T6d4's #1681 merged.
+- **Open pull requests:** T7a's (`map-client/e24-m7-t7a`: a situation, a script, a test; not
+  cross-lane); watch it until it merges. The T90 read-in's #1685 merged.
 - **M6's dialogs' sequences** (since T6d2): `town-frames --only <id>` of `hero-screen`,
   `hero-right`, `castle-upgrade` (about four minutes each under Wine), `dungeon-levels` (two) and
   since T6d3 `castle-morale` (MCL-Q312's); all five in `drawn` since T6d3 (the replay takes the
@@ -89,6 +89,16 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-15 (late afternoon), M7 T7a** (T7 cut at its start by the user as M5's T7, the four
+  recommendations taken: T7a/T7b, a new two-human situation, day 8, the build's visit after T7b;
+  the originals staged from the user's machine at the start; the baseline `check.sh` green).
+  #1685 found merged. Done by the session itself (no worker): `game-play.toml`, `town-game.txt`
+  written by trial against the engine's refusals (the faction record's building indices; the
+  engine's start treasury is the difficulty's; an unseen object takes two walks), the test with
+  each seat's view the engine's after every line. For T7b: the window file plays the same lines
+  (`h3play.py run … --map <game-play>.gz`); a line the window cannot give re-makes the script
+  (and the pinned hash) as M5 T7b did. The scoped verify passed.
+
 - **2026-12-15 (afternoon), the inbox's E09 T90 read-in and MCL-Q308's drop** (chosen by the
   user before T7; the originals staged from the user's machine at the start). #1681 found merged.
   One worker: play asks `GameQuery::TownScreen` after the opening's `Open`, at each switch and
@@ -110,15 +120,3 @@ lane HANDOFF's (three sessions).
   refused the screen's commands; a build's visit `MCL-STUB-205`), `town-levels` on `levels-play`.
   Tests, check.sh twice (coverage 100 %), 65 drawn town sequences exact, the scoped verify; T6
   done; the PR.
-
-- **2026-12-14/15, M7 T6d3** (offered cut in three, the hero screen and the right presses /
-  the Upgrade / the level-ups; taken whole by the user; the originals staged from the user's
-  machine at the start; a sandbox of two cores; two server stops, the second worker resumed from
-  its transcript; the disk filled by `clients/target` and the ballast). #1664 found merged. Built
-  by two worker agents: part A (§7.52) the hero screen from a portrait and the bars' right presses
-  (quick view, the held creature dialog with the town), the replay's engine game given the kept
-  armies and experience; part B (§7.53) the Upgrade's offer (the engine's `town_upgrades` and
-  `upgrade_price`), its question and Yes, the visit's level-ups from the recording's offers.
-  MCL-Q312 (the user: record it now): `castle-morale` recorded, the Brotherhood supersedes the
-  Tavern (the engine's). `master` merged in twice. Tests, check.sh (coverage 0 missed), `drawn`
-  (65 town sequences exact), the scoped verify; the PR.

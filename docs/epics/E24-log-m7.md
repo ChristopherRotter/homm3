@@ -1346,3 +1346,51 @@ protocol change (design §7.56).
   `play::tests::play_s_town_screen_asks_its_facts_and_sends_the_switch` (installation-gated; no
   `Switch` on another player's turn); `clients/scripts/check.sh` whole (0 missed regions); the
   scoped verify `--with-original-data` after `master`'s merge (#1682, #1683).
+
+### M7 T7a — a whole hot-seat game through the town screen, headless by a script (2026-12-15)
+
+On `map-client/e24-m7-t7a`, from `master` at 16902f4 (#1686; the T90 read-in's #1685 merged).
+Original data staged from the user's machine at the start; the setup's baseline (`check.sh` in
+full, coverage 100 %) green.
+
+- **Asked at the start** (the user, the four recommendations taken): T7 cut as M5's T7, **T7a**
+  the game headless by a script (this), **T7b** the same game in the window by hand; the map a
+  **new two-human situation of the town set** (rejected: a shipped map, Judgement Day again); the
+  day limit **day 8** (rejected: day 4, day 15); the build's visit (`MCL-STUB-205`) **its own
+  task after T7b**, the game building no visited building with a hero in its town meanwhile
+  (rejected: before T7a, inside T7b). The queue's T7 written in full with the cut.
+- **Built** (design §7.57): the play situation `map/town/situations/game-play.toml` (Red's
+  Castle Ravensford, town 0, its Knight, hero 0, on the entrance, its Cleric, hero 1, off;
+  Red's Castle Thornwick, town 1; Blue's Necropolis Gloomhallow, town 2, its Death Knight,
+  hero 2, on the entrance with living Pikemen; a Den of Thieves and a savage Pikemen stack out of
+  both players' first sight; a town event of each owner's on days 3 and 4); the game
+  `clients/map/games/town-game.txt` (96 lines played: 98 commands accepted, 0 refused, 1 battle;
+  day 8; the replay 100 commands, final hash 0xdbe31e594afbc0f8); the test
+  `script::tests::the_town_game_plays_to_day_8_each_view_the_engine_s_and_is_the_engine_s_replay`
+  (the map written from the situation with its four objects' templates, no installation read, as
+  `MapFile::with`; `hot_seat::tests::views_are_the_engine_s` now `pub(crate)`). No library code
+  changed.
+- **The game:** both towns opened and built in every day (Red 8 builds in Ravensford and 3 in
+  Thornwick, Blue 8), every dwelling's hire with its `answer hire buy` (Pikemen, Archers,
+  Halberdiers; Skeletons, Skeleton Warriors, Walking Dead), the spell book and the Ballista, the
+  Transformer's work, an Upgrade in each town, the bars' moves and a split in each, the heroes'
+  `enter`, `swap` and `leave`, switches both ways, both town events, the Den visited by Red on
+  day 1, the Knight's battle (Auto Combat, 3 turns) and level-up on day 2, the new week's hires
+  on day 8. Written by trial against the engine's refusals (the faction's building indices, not
+  the original's numbers: `BuildingId` is the faction record's index; the engine's start is the
+  difficulty's resources, the situation's `resources` the harness's alone, so the builds were
+  chosen within 20 000 gold, 20 wood and ore).
+- **Found:** a walk's `to` reaches only what its player has seen: an object out of the start's
+  sight takes two walks (toward it, then onto it), as a click in the window does; the drawing
+  check (`told_as_drawn`) asks that a record's told objects grow, so the Den and the Pikemen were
+  placed out of both players' first sight.
+- **Checked:** every line's seat views against the engine's `observe` (the battle held excepted:
+  its view is the battle client's seat's until the hand-back); the replay by `h3 adventure
+  verify` (ok) and by the test (written and read back); both records loaded by the record
+  player's reader; each view's pictures as told (`told_as_the_file`); on the installation's
+  archives each human's whole game drawn from its frames as on the file (`told_as_drawn`). The
+  CLI's map (`h3-map-view situation` with the installation) and the test's (four templates) give
+  the same final hash.
+- **Gates:** the new test; `h3-map-client`'s tests (162 in the library, all passing); clippy
+  (`-D warnings`), fmt; the map-client scope's verify `--with-original-data` (exit 2, no failing
+  step).
