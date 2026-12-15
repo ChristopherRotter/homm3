@@ -214,6 +214,16 @@ fn a_worlds_grail_lies_on_the_first_tile_that_lays_the_view_where_its_puzzle_lie
         world_grail(&rules, &game, BLUE),
         (Some(Pos::new(0, 0, 0)), true)
     );
+    // A Grail whose view reaches past the map's right edge: the piece shows tiles off the map,
+    // which lie off it wherever the world's Grail lays the view.
+    let mut tiles = (0..10).flat_map(|y| (0..10).map(move |x| (x, y)));
+    let (x, y) = tiles.rfind(|&at| params.origin(at).0 + 4 > 9).unwrap();
+    let edge = visited(&rules, &MAP, Pos::new(x, y, 0));
+    let view = puzzle(&edge, &rules, RED).unwrap();
+    assert!(view.tiles.contains(&PuzzleTile::Outside));
+    let (place, buried) = world_grail(&rules, &edge, RED);
+    let place = place.unwrap();
+    assert!(buried && params.origin((place.x, place.y)).0 + 4 > 9);
 }
 
 // covers: TWN-PUZ-002, TWN-GRL-001
