@@ -1579,3 +1579,82 @@ for a start later than the last told.
 `a_server_s_timed_view_places_its_timer_by_the_host_s_time_left` (and a hot seat's view tells no
 time left); the session's `a_paused_game_and_one_not_started_count_nothing` (no frame before a
 seat's snapshot, its record's first message the snapshot).
+
+### 8.32 A drop and re-join in the window (M8 T5c2, 2026-12-15)
+
+**The cut** (the user at T5c2's start, 2026-12-15): **kept whole** (offered: by where the drop
+lands, the waiting view first and the viewer's own turn after; or the drop's mechanics first and
+what the view lives through after), one pull request, the map client only.
+
+**What a re-taken seat gets** (the session's `join`, §8.18): `GameJoined`, then the seat's fresh
+`GameSnapshot`, its `GameClock` and a `GameTurn` (the player in turn's legal, to it alone); what
+it missed is in its record. The session's turn clock runs on through the drop (a seat away is
+only counted against a hand-over's grace, E16 M7 T3), as the view's own timer does.
+
+**Built** (the map client only; the agent's shape, *provisional*):
+
+- **The drop is the seat's own** (`Remote::plan_drop`, `Online::dropped`): the seat keeps how it
+  was dialed (the address, the hello's name, the pins file: `Redial`) and the day planned; once
+  its view shows that day, outside a battle of its (`MCL-STUB-32`, T8), the connection is dropped
+  and the seat re-taken at once by its token (`Remote::rejoin`, T4c), the plan spent. The headless
+  session (`connect --drop`) goes through it too (its own `dropped` retired; its lines and their
+  order the same).
+- **The window drops at its main loop's pass** (`Session::dropped`, `Hosting::dropped`,
+  `Viewed::dropped`): the first pass at the day planned, before the clock's tick (a screen or a
+  dialog open then holds it to its close: the main loop's pass is where the session's own calls
+  are made); what happened goes to the view's report, a line each at the pass's millisecond.
+  What the seat missed is folded at once (`elapse`): the seat's clock told anew (the re-join's
+  `GameClock`, stamped as play reads it, §8.31), the others' turns told since grafted at the next
+  wait as any frames (`Session::waited`), the view's next turn among them if it came while away.
+  `connect --window` takes `--drop`.
+- **The running timer is not placed again** (*provisional*): both clocks run through the drop, so
+  the view's timer, placed by the server's time left at its start (§8.31), stays right; the time
+  left after the re-join is told in the report (`the turn's time left after the re-join: <ms>`)
+  for a check by eye. A drop at the pass where the viewer's turn comes, before its timer starts,
+  places the timer by the re-join's stamp (as any start).
+- **The queries outstanding are sent again** (T5a's `Remote::rejoin`): a reach asked and not
+  answered at the drop is answered over the new connection; `Seats::ask` waits for it as before.
+- **The re-join's frames change nothing the view reads:** its snapshot is the folded view (the
+  reader's later snapshot replaces the observation, §8.4: no object told anew), its `GameTurn`
+  closes no walk (only the viewer's own walk is open, and none is at a re-join: its walk closed at
+  its command's `GameTurn`), turns are counted from `TurnStarted` alone (`Seat::fold`), and no
+  kept message (§8.28) is read from it (the result, a battle, the turn, the humans are unchanged).
+  The seat's record keeps them (the server's record holds them: the record's check at the end).
+- **A record the server cut while the seat was away** (past `[limits]`' bound for a seat's record,
+  512 KiB): the re-join's snapshot then follows a gap and begins the seat's record anew
+  (`Seats::deliver`, §8.18), which the window's view, its turns grafted by their count from the
+  whole record, cannot follow: the window's play ends with an error naming `MCL-STUB-38`
+  (`Seats::first` tells the record's first number). The headless session folds such a record.
+
+**Run by hand** (Red and Blue each in a window under Xvfb against a local `h3-server`, Judgement
+Day uploaded under rules of 1-minute turns, Purple the server's computer, both idle and `--drop 2`,
+`--check 330`; not kept): Red's turns ran out at 53 s and its next came at 113 153 ms; it dropped
+at the next pass (its own turn, day 2: 3 messages since its last), the time left after the
+re-join 59 832 ms, its timer started by it at the same millisecond; its next expiries at 173 093
+and 293 112 and its turns at 233 172 as before. Blue dropped while waiting through Red's day-2
+turn (113 557 ms: 1 message since), then took its next turns at 173 054 and 293 034. Each
+window's frames read back exact (1 603 and 1 347 made afresh the same); the headless check
+differs, in both windows before any drop: see "Found" below (so `connect` ended there, before its
+check of the seats' records: the loopback tests check them).
+
+**Found** (the runs; in the lane's queue, not T5c2's): defects older than the drop, not seen
+before because T5c1's run had a headless Blue whose turns ended at once. (1) A view that opens
+waiting (§8.23, Blue's) shows the scenario's first message at its first own turn, the headless
+check's replay at 20 ms: the same in two runs without a drop. (2) After the viewer's End Turn
+waits (§8.19) through a long human's turn, the turns told later are grafted at the End Turn's
+millisecond (`replay.add_turns(turns_asked, …)`, §8.20), so the check's replay shows the
+viewer's next turn from then (68 114 ms) where the window showed the wait until it came
+(113 153 ms): by the code, the graft that placed it came a pass before the drop, and the drop
+gives the replay nothing. (3) The window answers no ping while it loads (`open_window` before
+`view_due`): in both runs without a drop, two windows loading at once on two CPUs, Red's creator
+seat was closed `IdleTimeout` before its view opened. The windows themselves drew and played as
+they should (every frame made afresh the same).
+
+**Tests:** play's loopback `a_server_s_view_dropped_in_its_turn_re_joins_and_plays_on` (Red, a
+minute's turns: dropped with its reach asked, the query answered over the new connection, the
+time left 60 000 ms, the walk and End Turn on, once only; the record the server's, one snapshot
+more) and `a_server_s_view_dropped_while_it_waits_takes_up_what_it_missed` (Blue, Red's walk and
+End Turn unread at the drop: what it missed from its record, its next turn among it; the view's
+reading of the record the same without the re-join's frames; the record the server's); the
+headless `a_seat_dropped_re_joins_by_its_token_and_keeps_its_record_whole` as before; the options'
+`--window --drop` accepted.
