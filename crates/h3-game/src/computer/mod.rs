@@ -179,8 +179,13 @@ fn slips(rules: &GameRuleset) -> bool {
 /// Town Portal where the engine's cast, the human's, would take the hero to the same town
 /// (CPU-PLN-011, `AI-STUB-43`), and the walk casts it at the path's first node (CPU-WLK-014,
 /// AI-STUB-22 lifted); an exchange's offer passes a position whose own war machine would go to the
-/// backpack (survey §5.5 #89, fixed, AI-Q81: the original loses it).
-pub const POLICY_VERSION: u32 = 29;
+/// backpack (survey §5.5 #89, fixed, AI-Q81: the original loses it); v30 (E09 T92c, the town
+/// lane's, `cross-lane`): with AI-QUIRK-1 the engine's Town Portal is the original computer's
+/// jump (TWN-TPT-004), so the planning's searches jump wherever the search offers it (Cursed
+/// Ground and an anti-magic garrison's tile, below Advanced the owner's nearest town on the level,
+/// short of the points) and the walk casts it there (CPU-PLN-011, CPU-WLK-014; AI-STUB-43
+/// lifted); without it as before.
+pub const POLICY_VERSION: u32 = 30;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream

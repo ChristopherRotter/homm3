@@ -4,26 +4,29 @@
 //! points, the arrival as the town's visitor with the town's learning for the garrison hero alone
 //! (MCL-Q219: the traveller at its next trigger) and goal 10's test, no town visit, and a refusal
 //! free; the caster no obstacle to its own town (MCL-Q218). On the learning tests'
-//! game (`learn.rs`): red's T0 on (1, 1) and blue's T1 on (3, 0), both with Mage Guild 1.
+//! game (`learn.rs`): red's T0 on (1, 1) and blue's T1 on (3, 0), both with Mage Guild 1. The
+//! original computer's form (TWN-TPT-004, E09 T92c): [`computer`].
 
+use alloc::string::ToString;
 use alloc::vec;
 use alloc::vec::Vec;
 use core::num::NonZeroU16;
 
 use h3_adventure::{
-    AdventureCommand, AdventureEventKind, AdventureSpell, AdventureSpellDef, CastError, Pos,
-    SpellParams,
+    AdventureCommand, AdventureEventKind, AdventureSpell, AdventureSpellDef, CastError,
+    ObjectKindDef, ObjectTypeDef, Pos, SpellParams, Visit,
 };
 use h3_content::{
     ArtifactTypeId, HeroEffectDef, SecondarySkillDef, SpellCategory, SpellDef, SpellId,
 };
+use h3_content_battle::BattlefieldDef;
 use h3_heroes::{ArtifactInstance, HeroChange};
 use h3_towns::{TownCommand, TownHeroChange};
 
 use super::command::{BLUE, RED, T0, T1, end_turn, run};
 use super::learn::{
     BESIDE_T1, BLUE_HERO, ENTRANCE, GUILD_SLOT, RED_HERO, T1_ENTRANCE, allied_setup, game, level_1,
-    rules_with, taught, town_command,
+    rules_with_fields, taught, town_command,
 };
 use crate::tests::key;
 use crate::{
@@ -38,8 +41,23 @@ const RING: ArtifactTypeId = ArtifactTypeId::from_raw(4);
 /// Expert) bound as Town Portal with the original's points, and `t:air_magic` (the air school's
 /// mastery, 1 to 3).
 fn rules() -> GameRuleset {
-    rules_with(
+    rules_of(false)
+}
+
+/// [`rules`] with AI-QUIRK-1's flag (`quirk.computer.original_ai_slips`, `TWN-QUIRK-38`'s) on in
+/// the test profile when `slips` (off: `strict-fixed`'s), and since E09 T92c two grounds:
+/// `t:cursed_ground` (spells to level 1) and `t:plains_ground` (air at Expert).
+fn rules_of(slips: bool) -> GameRuleset {
+    rules_with_fields(
         |core| {
+            if slips {
+                let faithful = core
+                    .profiles
+                    .iter_mut()
+                    .find(|p| p.key == key("t:faithful"));
+                let quirk = "quirk.computer.original_ai_slips".to_string();
+                faithful.unwrap().quirks.push((quirk, true));
+            }
             core.spells.push(SpellDef {
                 key: key("t:portal"),
                 name: "Portal".into(),
@@ -74,6 +92,35 @@ fn rules() -> GameRuleset {
                 target_range: [9, 8],
                 boats_most: NonZeroU16::new(64).unwrap(),
                 visions_min_radius: 3,
+            });
+            for (ground, field) in [
+                ("t:cursed_ground", "t:cursed"),
+                ("t:plains_ground", "t:plains"),
+            ] {
+                pack.object_types.push(ObjectTypeDef {
+                    key: key(ground),
+                    name: "Ground".into(),
+                    visit: Visit::Enter,
+                    from_above: true,
+                    kind_mark: false,
+                    kind: ObjectKindDef::Ground {
+                        battlefield: key(field),
+                        no_native: false,
+                    },
+                });
+            }
+        },
+        |battle| {
+            let plain = battle.battlefields[0].clone();
+            battle.battlefields.push(BattlefieldDef {
+                key: key("t:cursed"),
+                max_spell_level: Some(1),
+                ..plain.clone()
+            });
+            battle.battlefields.push(BattlefieldDef {
+                key: key("t:plains"),
+                expert_schools: vec![key("t:air")],
+                ..plain
             });
         },
     )
@@ -306,3 +353,5 @@ fn the_portal_s_arrival_meets_the_transport_goal_in_the_player_s_own_town() {
     assert!(!without.is_over());
     assert_eq!(without.latches(), (None, None));
 }
+
+mod computer;

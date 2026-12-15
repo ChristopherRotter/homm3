@@ -3,12 +3,13 @@
 //! [`SearchJumps::portal`](h3_adventure::SearchJumps), CPU-PTH-009) and the engine's cast refuses.
 //!
 //! The original's walk takes the jump without the human's cast (`ai_hero_walk` 0x42FEE0 at
-//! 0x4304DD: `hero_relocate` 0x41D930, the mana, the points less 300 or 200 at least 0), where the
-//! engine has only the human's (`hero_relocate_spell` 0x41D360; TWN-TPT-001 to -003). Until the
-//! town lane decides whether the engine copies the computer's form (its inbox, AI-Q80), the
-//! answer leaves out the jumps the human's cast always refuses or sends elsewhere
-//! (`AI-STUB-43`): the hero's ground, and below Advanced a nearest town that is not the
-//! search's.
+//! 0x4304DD: `hero_relocate` 0x41D930, the mana, the points less 300 or 200 at least 0). Since E09
+//! T92c the engine casts it in that form for a computer player under AI-QUIRK-1's flag
+//! (TWN-TPT-004, `town::travel::computer_portal`): the answer is then the search's own, every jump
+//! it offers one the engine makes. Without the flag (or for a human player's seat) the engine
+//! casts the human's (`hero_relocate_spell` 0x41D360; TWN-TPT-001 to -003), and the answer leaves
+//! out the jumps that cast always refuses or sends elsewhere (the fixed side): the hero's ground,
+//! and below Advanced a nearest town that is not the search's.
 
 use h3_adventure::search::SearchPortal;
 use h3_adventure::{AdventureSpell, HeroOnMap, Pos};
@@ -16,7 +17,7 @@ use h3_content::SpellId;
 use h3_contracts::{PlayerId, TownId};
 
 use super::super::fight;
-use crate::{GameRuleset, GameState};
+use crate::{GameRuleset, GameState, town};
 
 #[cfg(test)]
 pub(in crate::computer) mod tests;
@@ -26,9 +27,11 @@ pub(in crate::computer) mod tests;
 /// hero's tile plus 20 within the mana, 0x56B074..0x56B09F) at the mastery `mastery` on its tile
 /// (`hero_spell_mastery` 0x4E5080 on `hero_tile_spell_field` 0x4E4FA0): the mastery and the
 /// jump's price, the adventure part's `portal_points` at it (the original's 300, 200 at Expert:
-/// 0x56B2BA..0x56B2D5, as the walk takes them at 0x430520..0x430539). None where the engine's
-/// cast refuses the jump whatever the hero's points ([`refused`], `AI-STUB-43`); the points
-/// themselves are not tested (the search prices the jump past the day's points, CPU-PTH-009): a
+/// 0x56B2BA..0x56B2D5, as the walk takes them at 0x430520..0x430539). The points themselves are
+/// not tested (the search prices the jump past the day's points, CPU-PTH-009). In the original
+/// computer's form ([`town::travel::computer_portal`], TWN-TPT-004) always, the engine's jump
+/// testing no points and no ground and going to the search's town; in the human's (the fixed
+/// side), none where that cast refuses the jump whatever the hero's points ([`refused`]), and a
 /// walk short of them waits a day (CPU-WLK-014).
 // rule: CPU-PLN-011
 pub(super) fn answer(
@@ -42,17 +45,18 @@ pub(super) fn answer(
     let price = points.map_or(0, |params| {
         params.portal_points[usize::from(mastery.min(3))]
     });
-    // stub: AI-STUB-43
-    (!refused(state, rules, hero, (spell, mastery))).then_some(SearchPortal { mastery, price })
+    let jumps = town::travel::computer_portal(state, rules, hero.owner);
+    (jumps || !refused(state, rules, hero, (spell, mastery)))
+        .then_some(SearchPortal { mastery, price })
 }
 
-/// Whether the engine's cast of Town Portal refuses `hero`'s jump at `mastery`, or sends it
-/// elsewhere, whatever its points (AI-Q80: the human's cast, TWN-TPT-001, -002, GAM-SPL-001,
-/// against the original computer's walk, which tests neither): on a special ground whose highest
-/// spell level is below the spell's (Cursed Ground) or on an anti-magic garrison's tile; and
-/// below Advanced (no target, [`AdventureSpell::targets_at`]) where the engine's destination
-/// ([`destination`]: the team's nearest town, the level ignored) is not the search's (the owner's
-/// nearest town on the hero's level, 0x56B18F..0x56B23E).
+/// Whether the engine's cast of Town Portal in the human's form refuses `hero`'s jump at
+/// `mastery`, or sends it elsewhere, whatever its points (AI-Q80: the human's cast, TWN-TPT-001,
+/// -002, GAM-SPL-001, against the original computer's walk, which tests neither): on a special
+/// ground whose highest spell level is below the spell's (Cursed Ground) or on an anti-magic
+/// garrison's tile; and below Advanced (no target, [`AdventureSpell::targets_at`]) where the
+/// engine's destination ([`destination`]: the team's nearest town, the level ignored) is not the
+/// search's (the owner's nearest town on the hero's level, 0x56B18F..0x56B23E).
 fn refused(
     state: &GameState,
     rules: &GameRuleset,
@@ -70,21 +74,36 @@ fn refused(
     if AdventureSpell::TownPortal.targets_at(mastery) {
         return false;
     }
-    let on_level = |&(_, at): &(TownId, Pos)| at.level == hero.pos.level;
-    let player = hero.owner;
-    let own = towns(state, move |owner| owner == player).filter(on_level);
-    let searched = nearest(own, hero.pos).map(|(town, _)| town);
-    searched != destination(state, hero.owner, hero.pos).map(|(town, _)| town)
+    let searched = own_nearest(state, hero.owner, hero.pos).map(|(town, _)| town);
+    searched != team_nearest(state, hero.owner, hero.pos).map(|(town, _)| town)
 }
 
-/// Where the engine's Town Portal below Advanced sends `player`'s hero on `from` (TWN-TPT-002):
-/// the town of the player's team (its own or an ally's) whose entrance is nearest by dx² + dy²,
-/// the level ignored, the first in town order on a tie; with its entrance.
+/// Where the engine's Town Portal below Advanced sends `player`'s hero on `from`: in the
+/// original computer's form ([`town::travel::computer_portal`], TWN-TPT-004) the player's own
+/// town on `from`'s level nearest it (the search's, 0x56B18F..0x56B23E); in the human's
+/// (TWN-TPT-002) the town of the player's team (its own or an ally's) nearest it, the level
+/// ignored; by dx² + dy², the first in town order on a tie; with its entrance.
 pub(in crate::computer) fn destination(
     state: &GameState,
+    rules: &GameRuleset,
     player: PlayerId,
     from: Pos,
 ) -> Option<(TownId, Pos)> {
+    if town::travel::computer_portal(state, rules, player) {
+        own_nearest(state, player, from)
+    } else {
+        team_nearest(state, player, from)
+    }
+}
+
+/// The town `player` owns on `from`'s level nearest `from` ([`nearest`]).
+fn own_nearest(state: &GameState, player: PlayerId, from: Pos) -> Option<(TownId, Pos)> {
+    let own = towns(state, move |owner| owner == player).filter(|&(_, at)| at.level == from.level);
+    nearest(own, from)
+}
+
+/// The town of `player`'s team nearest `from`, the level ignored ([`nearest`]).
+fn team_nearest(state: &GameState, player: PlayerId, from: Pos) -> Option<(TownId, Pos)> {
     let adventure = state.adventure();
     nearest(
         towns(state, move |owner| adventure.allied(owner, player)),
