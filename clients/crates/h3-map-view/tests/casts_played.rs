@@ -11,6 +11,7 @@ use std::sync::OnceLock;
 use h3_contracts::PlayerId;
 use h3_game::{Actor, GameRuleset, GameState, Viewer};
 use h3_map::model::Pos;
+use h3_map::writer::ObjectTemplate;
 use h3_map::{Limits, writer};
 use h3_map_view::casts::{
     self, Answered, CastBox, DISGUISE, FLY, SUMMON_BOAT, TOWN_PORTAL, VISIONS,
@@ -22,7 +23,8 @@ use h3_protocol::wire::game::{
     Pos as WirePos, SpellReject,
 };
 
-/// Red's Elementalist at (10, 10) with 100 spell points, Water Magic at Expert, the book of Summon
+/// Red's Elementalist at (10, 10) with 100 spell points, Water Magic and Scouting at Expert (its
+/// sight past the town's), the book of Summon
 /// Boat, Visions, View Earth, Disguise, Fly, Water Walk and Town Portal, a water tile beside it;
 /// Red's second hero at (10, 20) with no water about it; Red's town at (20, 26), its entrance
 /// (18, 26), out of sight; Blue's hero far off.
@@ -31,7 +33,7 @@ size = 36
 terrain = "grass"
 tiles = [{ at = [11, 10], terrain = "water", picture = 21 }]
 heroes = [
-    { at = [10, 10], class = 17, map_primary = [1, 1, 1, 10], spells = [0, 2, 3, 4, 6, 7, 9], map_secondary = [[16, 3]] },
+    { at = [10, 10], class = 17, map_primary = [1, 1, 1, 10], spells = [0, 2, 3, 4, 6, 7, 9], map_secondary = [[16, 3], [3, 3]] },
     { at = [10, 20], class = 17, map_primary = [1, 1, 1, 10], spells = [0] },
     { at = [32, 32], owner = 1, class = 9 },
 ]
@@ -49,12 +51,19 @@ fn rules() -> &'static GameRuleset {
     })
 }
 
+/// The town's template (`Objects.txt`'s Castle line, as `tests/recruit.rs`'s).
+fn templates() -> Vec<ObjectTemplate> {
+    let castle = "AVCcasx0.def 000001110000011110001111111111111111111111111111 \
+                  001000000000000000000000000000000000000000000000 011111111 011111111 98 0 1 0";
+    vec![ObjectTemplate::from_objects_txt(castle).unwrap()]
+}
+
 /// The engine's game on `MAP` and Red's view.
 fn game() -> (GameState, GameObservation) {
     let rules = rules();
     let (map, extras) = h3_map_view::situation::Situation::parse(MAP)
         .unwrap()
-        .build(&BTreeMap::new(), &[])
+        .build(&BTreeMap::new(), &templates())
         .unwrap();
     let bytes = writer::gzip(&writer::write_with(&map, &extras).unwrap());
     let raw = h3_map::read(&bytes, &Limits::default()).unwrap();
@@ -80,7 +89,7 @@ fn at(view: &GameObservation, x: u16, y: u16) -> u16 {
 
 /// Red's hero `hero` casting `spell` with no target in the engine: Red's view before and after
 /// and the engine's answer as play's session gives it (the events Red was told, or the refusal).
-fn cast(
+fn casting(
     state: &mut GameState,
     hero: u16,
     spell: u16,
@@ -129,7 +138,7 @@ fn mana(view: &GameObservation, hero: u16) -> i32 {
 fn fly_visions_and_disguise_are_charged_visions_with_its_box() {
     let (mut state, view) = game();
     let hero = at(&view, 10, 10);
-    let fly = cast(&mut state, hero, u16::from(FLY));
+    let fly = casting(&mut state, hero, u16::from(FLY));
     let cast = played(&fly, hero, FLY).unwrap();
     assert_eq!(
         (cast.at, cast.spell, cast.spent, cast.told, cast.played),
@@ -145,18 +154,18 @@ fn fly_visions_and_disguise_are_charged_visions_with_its_box() {
     let again = cast_again(&mut state, hero, FLY);
     assert_eq!((again.spent, again.told), (None, None));
     assert!(!again.spends_at(300));
-    let visions = cast(&mut state, hero, u16::from(VISIONS));
+    let visions = casting(&mut state, hero, u16::from(VISIONS));
     let cast = played(&visions, hero, VISIONS).unwrap();
     assert_eq!((cast.spent, cast.told), (Some(300), Some(66)));
     assert_eq!(CastBox::of_record(66), Some(CastBox::Visions));
-    let disguise = cast(&mut state, hero, u16::from(DISGUISE));
+    let disguise = casting(&mut state, hero, u16::from(DISGUISE));
     let cast = played(&disguise, hero, DISGUISE).unwrap();
     assert_eq!((cast.spent, cast.told), (Some(300), None));
 }
 
 /// `spell` cast again by `hero`: the engine's refusal played.
 fn cast_again(state: &mut GameState, hero: u16, spell: u8) -> Cast {
-    let again = cast(state, hero, u16::from(spell));
+    let again = casting(state, hero, u16::from(spell));
     assert!(matches!(
         again.1,
         Err(GameReject::Cast {
@@ -172,7 +181,7 @@ fn cast_again(state: &mut GameState, hero: u16, spell: u8) -> Cast {
 fn summon_boat_makes_a_boat_at_expert_and_refuses_without_water() {
     let (mut state, view) = game();
     let hero = at(&view, 10, 10);
-    let summoned = cast(&mut state, hero, u16::from(SUMMON_BOAT));
+    let summoned = casting(&mut state, hero, u16::from(SUMMON_BOAT));
     let cast = played(&summoned, hero, SUMMON_BOAT).unwrap();
     assert_eq!((cast.spent, cast.told), (Some(300), None));
     let &[Summoned { from: None, to }] = cast.boats.as_slice() else {
@@ -182,7 +191,7 @@ fn summon_boat_makes_a_boat_at_expert_and_refuses_without_water() {
     assert_eq!(to.facing, Facing::Right);
     // Without water about the hero: GENRLTXT 335, free.
     let inland = at(&view, 10, 20);
-    let refused = cast(&mut state, inland, u16::from(SUMMON_BOAT));
+    let refused = casting(&mut state, inland, u16::from(SUMMON_BOAT));
     let cast = played(&refused, inland, SUMMON_BOAT).unwrap();
     assert_eq!((cast.spent, cast.told), (None, Some(335)));
     assert_eq!(cast.mana, mana(&refused.0, inland));
@@ -192,13 +201,14 @@ fn summon_boat_makes_a_boat_at_expert_and_refuses_without_water() {
 fn town_portal_lands_on_the_nearest_town_with_its_reveal_and_points() {
     let (mut state, view) = game();
     let hero = at(&view, 10, 10);
-    let portal = cast(&mut state, hero, u16::from(TOWN_PORTAL));
+    let portal = casting(&mut state, hero, u16::from(TOWN_PORTAL));
     let cast = played(&portal, hero, TOWN_PORTAL).unwrap();
     let to = cast.to.unwrap();
     assert_eq!((to.x, to.y, to.z), (18, 33, 0));
     assert_eq!((cast.spent, cast.told), (Some(300), None));
     assert!(cast.revealed.iter().all(|t| t.z == 0));
-    assert!(cast.revealed.contains(&to));
+    assert!(!cast.revealed.is_empty());
+    assert!(!portal.0.adventure.explored.is_empty());
     let mut sorted = cast.revealed.clone();
     sorted.sort_by_key(|t| (t.z, t.y, t.x));
     assert_eq!(sorted, cast.revealed);
@@ -212,7 +222,7 @@ fn town_portal_lands_on_the_nearest_town_with_its_reveal_and_points() {
 fn a_refusal_the_original_shows_no_box_for_and_a_hero_the_view_lacks_play_nothing() {
     let (mut state, view) = game();
     let hero = at(&view, 10, 10);
-    let (before, _, after) = cast(&mut state, hero, u16::from(FLY));
+    let (before, _, after) = casting(&mut state, hero, u16::from(FLY));
     let points = CastReject::SpellPoints {};
     let none = casts::played((FLY, 300, hero), Answered::Refused(&points), (&before, &after));
     assert_eq!(none, None);
