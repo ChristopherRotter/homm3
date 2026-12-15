@@ -1204,7 +1204,7 @@ fn a_headless_seat_s_report_tells_the_lines_it_heard() {
         text: "Ally?".to_owned(),
     });
     let mut lines = vec!["day 1: ended its turn".to_owned()];
-    crate::connect::tell_heard(heard, &mut lines);
+    connect::tell_heard(heard, &mut lines);
     assert_eq!(
         lines,
         [
