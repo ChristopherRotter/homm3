@@ -174,6 +174,14 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   an engine's map holds none, so `town-frames --engine` cannot give `castle-heroes`' facts; nor
   a garrison hero that walked in during the staging (`enter`, T3b1: `castle-pair`'s), nor a hero
   without `map_army` (the game's random starting army: the Blacksmith's four sequences, T6a4).
+- **A build's visit runs inside its show** (E24 M7 T7c1, design-m7 §7.59): a building built
+  from the hall with heroes in the town (the Academy, the Stables, the Vortex, a building visited
+  once) shows the garrison hero's boxes and level-ups, then the visitor's, from Build's
+  millisecond over the show's first draw; the shown flags, the second draw and the dissolve come
+  at the last close, with no hover after it. A sequence gives each box its Enter: a box fewer than
+  written leaves an Enter on the town screen, Exit's key, and the recording ends there. The
+  replay's engine game holds no garrison hero, so `build_visit` is the recording's and the facts
+  after a build keep the bars shown before it (`TownShown::keep_bars`).
 - **A window the replay lays out from its engine game shows the engine's start, not the
   harness's writes** (E24 M7 T6d3, design-m7 §7.52): a situation's `army` (the engine draws the
   type's starting army), its walk (no visitor in the engine's town), its `garrison_hero` and the

@@ -1430,3 +1430,34 @@ T7a (the VM restarted once: files kept); `xdotool` and `x11-utils` installed, th
 - **Gates:** `h3-map-view`'s and `h3-map-client`'s tests, clippy (`-D warnings`), fmt,
   `test_h3play` (6), `clients/scripts/check.sh` whole; the map-client scope's verify
   `--with-original-data`.
+
+### M7 T7c1 — a build's visit recorded and drawn (2026-12-15)
+
+On `map-client/e24-m7-t7c1`, from 5e5fbdb (the cut; `master` at f33eb08). The original data staged,
+the harness's packages not installed: `apt` over `https` with the `libheif` pin (the lane's
+TRAPS), `setup.sh`, the release build, a ballast watcher.
+
+- **Asked at the start** (the user): T7c cut in two, T7c1 the original recorded, the model's
+  build show running the visit, the replay giving it, drawn exact; T7c2 play's host.
+- **Recorded** (design §7.59): `hall-build-scholars` and `hall-build-stables` (two situations
+  new), each twice under Wine (about 8 and 7 minutes a run), the second run `ok` (514 and 359
+  lines); the first run's timelines kept.
+- **Found** (the recordings): the visit's boxes over the show's first draw from Build's
+  millisecond, each level-up right after its box, the garrison hero's first (its Stables box
+  too); nothing drawn under them; the shown flags, the second draw and the dissolve from the
+  last close on; no hover at the close nor at the show's end after a visit (`hall-build`'s show
+  without one ends with a hover).
+- **Built:** `Screen::build_visit` and the pending show (`hall::Built`, `Screen::begin_show`,
+  `visit_next`'s end), the town's last hover point the mouse's at the visit's end
+  (*provisional*); the replay's `build_visit` key (`visit_steps`, shared with the opening's
+  `visit`) and `TownShown::keep_bars` after a build (*provisional*: its first draw showed the
+  engine game's empty garrison after the show, 4 screens of each sequence); `h3map.py`'s key.
+- **Drawn:** the two new sequences 38 and 31 screens exact, their digests recorded; the 65 other
+  drawn town sequences exact and the same.
+- **Tests:** `town::sequence::hall::tests`' `a_build_s_visit_shows_its_boxes_and_level_ups_before_the_show`,
+  `a_build_s_boxes_alone_begin_the_show_at_the_last_close_without_a_hover`,
+  `the_screen_s_end_drops_a_show_waiting_for_its_visit` (new); `still::tests`'
+  `after_a_build_the_panel_keeps_its_picture_and_its_list` extended (`keep_bars`); the build
+  without a visit's tests unchanged.
+- **Gates:** `h3-map-view`'s tests, clippy (`-D warnings`), fmt, `clients/scripts/check.sh` whole
+  (coverage: no line or region missed); the map-client scope's verify `--with-original-data`.

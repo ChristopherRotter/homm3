@@ -387,6 +387,10 @@ pub struct Screen<'a> {
     hall: Option<hall::Open<'a>>,
     /// A build's show under way.
     show: Option<hall::Show>,
+    /// The steps of the visit the next build's show runs, the host's ([`Self::build_visit`]).
+    build_visit: Vec<Visit>,
+    /// A build's show waiting for its visit's end (E24 M7 T7c1).
+    built: Option<hall::Built<'a>>,
     /// The flash's colour (`game.pal`'s entry) of the hovered building's outline, none.
     flash: Option<u8>,
     /// The fort's or the guild's facts the host gave (E24 M7 T5c2).
@@ -456,6 +460,8 @@ impl<'a> Screen<'a> {
             hall_facts: None,
             hall: None,
             show: None,
+            build_visit: Vec::new(),
+            built: None,
             flash: None,
             given: None,
             opened: None,
@@ -707,9 +713,22 @@ impl<'a> Screen<'a> {
         self.visit = steps.into();
     }
 
+    /// The steps of the visit the next build's show runs (E24 M7 T7c1, design-m7 §7.59): the
+    /// host's, given with the facts after the build ([`Self::give`]) in its answer to
+    /// [`Ask::Build`]. `town_screen_show_build` 0x5D6A80 runs `town_build_effects` after its first
+    /// draw: the heroes in the town visit the building built (the garrison hero's boxes, then the
+    /// visitor's, each hero's level-ups right after the box that gave the experience), shown over
+    /// the screen as that draw left it and as the opening's visit shows them ([`Self::visit`]);
+    /// the facts after the build taken and the show's dissolve begun at the last one's close.
+    /// None (the default): the show at Build's millisecond.
+    pub fn build_visit(&mut self, steps: Vec<Visit>) {
+        self.build_visit = steps;
+    }
+
     /// The visit's next step shown at `t`, if one is left: a box ([`Self::show`]), or a level-up's
     /// dialog (E24 M7 T6d3: `level_up_dialog` 0x4F8880, the host's window; the town's procedure
-    /// held, no tick, the cursor as the box's close left it). Whether one was.
+    /// held, no tick, the cursor as the box's close left it); after a build's visit's last step
+    /// (E24 M7 T7c1) the build's show begun ([`Self::begin_show`]). Whether one was.
     fn visit_next(&mut self, t: u32) -> bool {
         match self.visit.pop_front() {
             Some(Visit::Box(text, picture)) => {
@@ -734,7 +753,14 @@ impl<'a> Screen<'a> {
                 self.changed(t);
                 true
             }
-            None => false,
+            // The visit's boxes and dialogs took the mouse's messages (*provisional* reading,
+            // recorded: `hall-build-scholars`' and `-stables`' show ends with no hover where the
+            // mouse stayed or moved under them).
+            None => self.built.take().is_some_and(|built| {
+                self.seen = self.pointer;
+                self.begin_show(t, built);
+                true
+            }),
         }
     }
 
@@ -1441,6 +1467,7 @@ impl<'a> Screen<'a> {
         self.asking = None;
         self.hall = None;
         self.show = None;
+        self.built = None;
         self.opened = None;
         self.offer = false;
         self.switch = None;
