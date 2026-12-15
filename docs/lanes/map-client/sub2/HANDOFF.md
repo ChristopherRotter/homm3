@@ -32,8 +32,7 @@ lane HANDOFF's (three sessions).
   dialog's Upgrade in play: the replay offers it since T6d3, play passes no treasury).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T6d3's (`map-client/e24-m7-t6d3`: the map client, its view, the
-  harness's data; not cross-lane); watch it until it merges. T6d1 and T6d2's #1664 merged.
+- **Open pull requests:** none (T6d3's #1675 merged 2026-12-15).
 - **M6's dialogs' sequences** (since T6d2): `town-frames --only <id>` of `hero-screen`,
   `hero-right`, `castle-upgrade` (about four minutes each under Wine), `dungeon-levels` (two) and
   since T6d3 `castle-morale` (MCL-Q312's); all five in `drawn` since T6d3 (the replay takes the
@@ -86,6 +85,13 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-15, M7 T6d4 — in progress** (offered cut in two, a: the bars' dialogs in play, the
+  hero screen from a portrait, the right presses, the Upgrade (`MCL-STUB-202`), the creature's
+  steps, the gating on another's turn and the drop at a kept message; b: the visit's level-ups
+  from the engine's decisions (`MCL-STUB-201`); **taken whole by the user**, a stop at the seam if
+  it grows; the originals staged from the user's machine at the start). #1675 found merged.
+  Branch `map-client/e24-m7-t6d4`. Next: part a by a worker agent, then part b.
+
 - **2026-12-14/15, M7 T6d3** (offered cut in three, the hero screen and the right presses /
   the Upgrade / the level-ups; taken whole by the user; the originals staged from the user's
   machine at the start; a sandbox of two cores; two server stops, the second worker resumed from
@@ -105,14 +111,3 @@ lane HANDOFF's (three sessions).
   level-ups; one map site), recorded (§7.51: `castle-upgrade`, `dungeon-levels`; four sequences
   twice, the same timelines; the harness's `hero_over_items`). Docs, the harness and its data;
   the PR.
-
-- **2026-12-14, M7 T6c4** (cut by the agent by game, T6c4a a single game's start / T6c4b a hot
-  seat's cover; taken whole by the user, who agreed it lifts the lane's `MCL-STUB-8`; the
-  originals staged from the user's machine at the start). #1646 found merged. The boxes read from
-  the record's events (`town::fired`, `Played::fired`), laid out as a recording's
-  (`town::events::of_fired`, `Painter::played_starts`), over a hot seat's cover too; the first
-  day not told (MCL-Q311 (a): the server's and town lane's inboxes; `MCL-STUB-8` narrowed).
-  `h3play.py run --humans`; `castle-events` and two play games exact; `judgement-day.window.txt`
-  closes the timed events' boxes (Blue's day 1, day 8's); `Loop::ai_end` opens them after a
-  computer's turn in sight too. Tests, check.sh (coverage 100 %), `drawn` (0 not the same), the
-  scoped verify; `master` merged in twice; #1658.
