@@ -44,7 +44,31 @@ impl Loop {
             last: start,
             next: clock::first(clock.limit),
             at: t,
+            held: false,
         });
+    }
+
+    /// The host's holds of the turn's timer due at `t`, in the order told (E24 M8 T6b3, design-m8
+    /// §8.38: a level-up holding the game, the viewer's own or another player's, stops the
+    /// server's turn's timer): a hold stops the timer running (no warning while it holds); a
+    /// resume runs it again placed by the host's time left then, its start and its last warning
+    /// moved on alike (`turn_timer_resume` 0x557DF0's way, the host's time in place of the
+    /// pause's length).
+    pub(super) fn timer_holds(&mut self, t: u32) {
+        let (Some(clock), Some(timer)) = (&self.clock, &mut self.turn_timer) else {
+            return;
+        };
+        for &(_, left) in self.holds.iter().filter(|(at, _)| *at == t) {
+            let Some(left) = left else {
+                timer.held = true;
+                continue;
+            };
+            let spent = i64::from(clock.limit) - i64::from(left.min(clock.limit));
+            let start = i64::from(t) - spent;
+            timer.last += start - timer.start;
+            timer.start = start;
+            timer.held = false;
+        }
     }
 
     /// The turn timer stopped (`turn_timer_stop`: the turn's end, the next player's turn).
@@ -63,7 +87,7 @@ impl Loop {
             return;
         };
         let now = i64::from(t);
-        if timer.next == 0 || now - timer.last <= i64::from(timer.next) {
+        if timer.held || timer.next == 0 || now - timer.last <= i64::from(timer.next) {
             return;
         }
         let Ok(left) = u32::try_from(timer.start + i64::from(clock.limit) - now) else {
@@ -218,6 +242,23 @@ impl Loop {
         if self.turn_timer.is_some_and(|timer| timer.at == at) {
             self.timer_start(at);
         }
+    }
+
+    /// The host stopped the turn's timer at `t` (E24 M8 T6b3, design-m8 §8.38: a level-up holds
+    /// the game, the viewer's own or another player's): known to the loop from 0 on, the timer
+    /// running then holds from `t` on (no warning) until the host's [`Loop::timer_resume`].
+    pub fn timer_hold(&mut self, t: u32) {
+        if !self.holds.contains(&(t, None)) {
+            self.holds.push((t, None));
+        }
+    }
+
+    /// The host's turn's timer ran again at `t` with `left` ms left (E24 M8 T6b3, design-m8 §8.38:
+    /// the level-up answered): known to the loop from 0 on, the timer running then runs again
+    /// from `t` placed by it.
+    pub fn timer_resume(&mut self, t: u32, left: u32) {
+        self.holds.retain(|&(at, l)| at != t || l.is_none());
+        self.holds.push((t, Some(left)));
     }
 
     /// The host's turn's timer ran `ms` through the battle `battle` it hosted (E24 M8 T6a,
