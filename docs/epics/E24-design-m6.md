@@ -1950,8 +1950,8 @@ the engine's fix (MCL-Q218 (a)) with `cast-portal-in-town` recorded on T5d2b1's 
 
 ## 6.27 The casts with a target: Dimension Door's and Scuttle Boat's dialogs (M6 T5e part A, read 2026-12-15)
 
-*In progress (2026-12-15): read, built, the eight sequences recorded twice and exact; `drawn`
-in full and the checks under way.*
+*Done (2026-12-15): read, built, the eight sequences recorded twice and exact, the checks
+passed (the log's "M6 T5e (part A)"). Part B (Town Portal's town list from Advanced) next.*
 
 T5e taken whole by the user at its start, cut by the session at its seam: **part A** Dimension
 Door's and Scuttle Boat's target dialogs (this section), **part B** Town Portal's town list from

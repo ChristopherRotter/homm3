@@ -1339,7 +1339,13 @@ checked part A (the session's clients baseline verified on 60c9b42 first, code 8
   timeline's target dialog (`Targeting`, `target_step`, `target_act`, `target_chosen`,
   `target_cancelled`, `scuttle`, `scuttled`), the door's landing through `Loop::relocate`. Play
   unchanged (`MCL-STUB-107`, T5f).
-- **Checks:** see the end of this entry.
+- **Checks:** clippy `-D warnings` on `h3-map-view` and `h3-map-client`, their tests (931 and
+  156) and the harness's Python tests (88); `h3map.py drawn` in full on the merged tree (the eight
+  new exact, every other situation and sequence the same; the 20 scripted `game-*` sequences not
+  drawn: no engine binaries in the sandbox, and none casts either spell); `verify-once.sh clients
+  --base origin/master` verified (coverage 100 %, code 824877cb on cee6355); `check-lane`
+  (map-client 47 files, common 6); `verify --scope map-client --with-original-data` with no
+  failing step. `master` merged in twice (#1679 to #1682; no conflict).
 - **Left:** part B (Town Portal's town list from Advanced, `town_gate_dialog_create` 0x5C1AB0);
   MCL-Q220's answer (T5f's engine and play); a door from a boat, a click on the caster's own
   tile and the door's Escape unrecorded.
