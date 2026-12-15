@@ -1371,9 +1371,10 @@ full, coverage 100 %) green.
   `MapFile::with`; `hot_seat::tests::views_are_the_engine_s` now `pub(crate)`). No library code
   changed.
 - **The game:** both towns opened and built in every day (Red 8 builds in Ravensford and 3 in
-  Thornwick, Blue 8), every dwelling's hire with its `answer hire buy` (Pikemen, Archers,
-  Halberdiers; Skeletons, Skeleton Warriors, Walking Dead), the spell book and the Ballista, the
-  Transformer's work, an Upgrade in each town, the bars' moves and a split in each, the heroes'
+  Thornwick, Blue 8), hires at the dwellings of levels 1 and 2 with their `answer hire buy`
+  (Pikemen, Archers, Halberdiers; Skeletons, Skeleton Warriors, Walking Dead), the spell book
+  and the Ballista, the Transformer's work, an Upgrade in each town, the bars' moves and a split
+  in each, the heroes'
   `enter`, `swap` and `leave`, switches both ways, both town events, the Den visited by Red on
   day 1, the Knight's battle (Auto Combat, 3 turns) and level-up on day 2, the new week's hires
   on day 8. Written by trial against the engine's refusals (the faction's building indices, not

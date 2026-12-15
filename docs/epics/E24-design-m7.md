@@ -3323,7 +3323,7 @@ situation, a script and a test.
 - **Facts of the engine that shaped it:** a command's building is the faction record's index
   (`h3_towns::BuildingId`: Castle's Citadel 7, Guardhouse 22; Necropolis' Citadel 8, Cursed
   Temple 23), not the original's number; a new game's treasury is the difficulty's (20 000 gold,
-  20 wood and ore at normal), the situation's `resources` written only into the original's memory
+  20 wood and ore here), the situation's `resources` written only into the original's memory
   by the harness; a walk reaches only tiles its player has seen (an unseen object two walks).
 - **Checked by the test** (`script::tests`, no installation needed but for the drawing check):
   every line accepted, each seat's view the engine's `observe` after every line but while a

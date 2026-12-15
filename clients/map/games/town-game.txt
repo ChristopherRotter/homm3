@@ -22,7 +22,7 @@
 # closed by the purchase), `town book` the Mage Guild's question, `town machine` the
 # Blacksmith's, `town transform` the Transformer's, `town upgrade` the creature dialog's
 # Upgrade, `town heroes` the bars' portraits, `army move` and `army split` the bars' stacks. Both
-# towns built in every day, every hire of the dwellings standing, the spell book and the
+# towns built in every day, hires at the dwellings of levels 1 and 2, the spell book and the
 # Ballista bought, the Transformer's work, an Upgrade in each town, the heroes' moves (enter,
 # swap, leave), a switch each way, the town events' boxes (Red's on day 3, Blue's on day 4), the
 # Den's Thieves' Guild (day 1), a battle's level-up (day 2), the new week's hires (day 8). No
