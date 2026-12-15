@@ -1393,7 +1393,7 @@ agent read, built, recorded and checked part B.
 ### M6 T5f1 — the casts without a target in play (2026-12-15)
 
 On `map-client/e24-m6-t5f1`, `master` at 2620958 (the cut's docs commit on top), merged with
-11faddd (E24 M8 T6b1 #1697, E31 T6e4b1 #1698; no conflict). **T5f cut in two by the user** at its
+11faddd (E24 M8 T6b1 #1697, E31 T6e4b1 #1698) and f138751 (E24 M7 T7c1 #1699); no conflict. **T5f cut in two by the user** at its
 start (four offered: by target, three, the engine's change first, whole): T5f1 the casts without a
 target (this entry), T5f2 those with a target. One worker agent read, built, recorded, played and
 checked it (about 3.5 h; the session's clients baseline verified on f33eb08 first).
@@ -1436,8 +1436,9 @@ checked it (about 3.5 h; the session's clients baseline verified on f33eb08 firs
   set the same, the three new recorded (`drawn --record`), the 20 scripted `game-*`, `battle-*`
   and `seat-*` drawn with the release engine binaries (`H3_ENGINE`), the same; after the merge the
   36 `cast-*` sequences drawn again (the same) and the window game played again (178 of 178).
-  `verify-once.sh clients --base origin/master` verified (coverage 100 %, code 4838ade1 on
-  fd7688c; a first run found the hosted close's refused cast untested: its test added);
+  `verify-once.sh clients --base origin/master` verified (coverage 100 %, code 72d7a074 on
+  f4003cf, after `master` f138751 merged in: E24 M7 T7c1 #1699, no conflict; a first run found
+  the hosted close's refused cast untested: its test added);
   `check-lane` (map-client 41 files, common 4); `verify --scope map-client --with-original-data`
   with no failing step.
 - **Left:** T5f2 (`MCL-STUB-107`); the view of the world (`MCL-STUB-109`, E12 T34); a server's
