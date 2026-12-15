@@ -177,16 +177,21 @@ pub enum Window {
     /// The quick view of a bar's hero held by the right button (E24 M7 T6d3): no tick, the mouse
     /// hidden.
     Quick,
+    /// A hero's level-up's dialog between the visit's boxes (E24 M7 T6d3, design-m7 §7.53:
+    /// `level_up_dialog` 0x4F8880 at the Academy of Battle Scholars' experience): modal, no tick
+    /// (the town's frames' deadline kept), its offer chosen then its OK.
+    LevelUp,
 }
 
 impl Window {
     /// Its kind as a timeline's `top` names it (`h3adv.screen_kind`).
-    const fn top(self) -> &'static str {
+    pub(super) const fn top(self) -> &'static str {
         match self {
             Self::Creature | Self::Type | Self::Held => "creature",
             Self::Split | Self::Hire => "split",
             Self::Hero => "hero",
             Self::Quick => "other",
+            Self::LevelUp => "level_up",
         }
     }
 }
@@ -380,21 +385,47 @@ impl Screen<'_> {
     /// The window's question at `t` shown (`on`: the creature dialog's Dismiss's, a message box:
     /// the box's cursor, `message_box`'s) or gone (the window the topmost again, the cursor before
     /// the box restored: the host's [`Self::window_cursor`]).
+    ///
+    /// The dialog's idle tick waits while the question shows and runs when it goes (E24 M7 T6d3,
+    /// recorded: `castle-upgrade`'s No at 810 the tick due at 800).
+    ///
+    /// The cursor before the question back at its close (`message_box` restores it; recorded,
+    /// `castle-upgrade`'s Angels at 1610: the frame 1 the Pikemen's dialog left, their dialog
+    /// having set none), its No's or its Yes's ([`Self::window_closed`]).
     pub fn window_asks(&mut self, t: u32, on: bool) {
         if on {
+            self.asking = Some(self.cursor);
             self.line("top", String::from("message"));
             self.box_cursor(t, 0);
         } else {
+            self.unask(t);
             self.line("top", String::from("creature"));
             self.changed(t);
+            self.window_tick(t);
         }
+    }
+
+    /// The window's question gone at `t`: the cursor it found back at the mouse; nothing when
+    /// none was asked.
+    fn unask(&mut self, t: u32) {
+        let Some(before) = self.asking.take() else {
+            return;
+        };
+        (self.cursor.kind, self.cursor.frame) = (before.kind, before.frame);
+        self.cursor_line(t);
     }
 
     /// The default cursor's frame the window set at `t` (the creature dialog's, `mouse_set_cursor`
     /// with the type 0: kept after it closes).
+    ///
+    /// The cursor stays where the mouse's poll last drew it (`mouse_set_cursor` sets its type
+    /// alone; recorded, `castle-upgrade`'s disabled Upgrade clicked at 2100: the frame 0 at the
+    /// stack's point, the poll's move at 2112), unlike a box's.
     pub fn window_cursor(&mut self, t: u32, frame: u32) {
         if (self.cursor.kind, self.cursor.frame) != (DEFAULT, frame) {
-            self.box_cursor(t, frame);
+            self.cursor.kind = DEFAULT;
+            self.cursor.frame = frame;
+            self.cursor_line(t);
         }
     }
 
@@ -415,10 +446,23 @@ impl Screen<'_> {
     ///
     /// # Errors
     /// Its command taken without the facts after it.
+    ///
+    /// A level-up's dialog (E24 M7 T6d3): the visit's next step at once, else the town again and
+    /// its steps due (no click's end, no hover: recorded, `dungeon-levels`).
     pub fn window_closed(&mut self, t: u32, took: bool) -> Result<(), Unmodelled> {
         let Some(window) = self.window else {
             return Ok(());
         };
+        self.unask(t);
+        if window == Window::LevelUp {
+            self.window = None;
+            self.line("top", String::from("town"));
+            self.changed(t);
+            if !self.visit_next(t) {
+                self.step_due(t);
+            }
+            return Ok(());
+        }
         // Over the Transformer (E24 M7 T6a3): the Transformer again.
         if window == Window::Type || (window == Window::Held && self.opened.is_some()) {
             self.window = None;

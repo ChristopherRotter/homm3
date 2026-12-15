@@ -446,7 +446,9 @@ fn a_window_holds_the_screen_until_its_host_closes_it() {
     assert_eq!(screen.deadline, 700);
     // Its question, the cursor it sets, its change, its close with its command's facts.
     screen.window_cursor(610, 1);
-    assert!(at(&screen, 610).contains(&"cursor 0 1 162 273".to_string()));
+    // The frame alone: the cursor where the poll drew it.
+    let framed = |t: u32| at(&screen, t).iter().any(|l| l.starts_with("cursor 0 1 "));
+    assert!(framed(610));
     let lines = screen.lines().len();
     screen.window_cursor(610, 1);
     assert_eq!(screen.lines().len(), lines);
@@ -454,24 +456,43 @@ fn a_window_holds_the_screen_until_its_host_closes_it() {
     screen.window_asks(640, true);
     assert!(at(&screen, 640).contains(&"top message".to_string()));
     assert!(at(&screen, 640).contains(&"cursor 0 0 162 273".to_string()));
-    play(&mut screen, 650, Input::Pointer([162, 273]));
-    screen.window_asks(650, false);
-    assert!(at(&screen, 650).contains(&"top creature".to_string()));
-    screen.window_changed(650);
-    assert_eq!(screen.changes().last(), Some(&650));
-    play(&mut screen, 690, Input::Pointer([162, 273]));
-    screen.window_closed(690, true).unwrap();
+    // The dialog's tick waits under its question (E24 M7 T6d3: `castle-upgrade`'s No at 810, the
+    // tick due at 800 run then) and runs at its close.
+    play(&mut screen, 720, Input::Pointer([162, 273]));
+    assert!(at(&screen, 700).is_empty());
+    assert_eq!(screen.deadline, 700);
+    screen.window_asks(720, false);
+    assert!(at(&screen, 720).contains(&"top creature".to_string()));
+    assert!(at(&screen, 720).contains(&"due 800".to_string()));
+    // The cursor before the question back (its frame 1).
+    assert!(
+        at(&screen, 720)
+            .iter()
+            .any(|l| l.starts_with("cursor 0 1 "))
+    );
+    screen.window_changed(720);
+    assert_eq!(screen.changes().last(), Some(&720));
+    // Asked again, its Yes closing the dialog: the cursor before it back too.
+    play(&mut screen, 760, Input::Pointer([162, 273]));
+    screen.window_asks(760, true);
+    play(&mut screen, 790, Input::Pointer([162, 273]));
+    screen.window_closed(790, true).unwrap();
+    assert!(
+        at(&screen, 790)
+            .iter()
+            .any(|l| l.starts_with("cursor 0 1 "))
+    );
     assert_eq!(screen.window(), None);
     assert_eq!(screen.taken(), 1);
-    assert!(at(&screen, 690).contains(&"top town".to_string()));
+    assert!(at(&screen, 790).contains(&"top town".to_string()));
     assert_eq!(screen.selected, None);
     assert_eq!(screen.status, "Empty");
     // The town's procedure again: its step at the deadline the tick left (castle-dismiss's 700).
-    screen.play(&[], 700).unwrap();
-    assert_eq!(screen.deadline, 850);
+    screen.play(&[], 800).unwrap();
+    assert_eq!(screen.deadline, 950);
     assert_ne!(screen.counters(), counters);
     // No window: its close does nothing.
-    screen.window_closed(700, false).unwrap();
+    screen.window_closed(800, false).unwrap();
     // The split dialog in Split's mode, the mode off at its opening; its command without facts
     // refused, its close without one taken.
     let mut screen = heroes(bars, Vec::new(), (&p, &b, &t));

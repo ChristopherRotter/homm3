@@ -1045,7 +1045,6 @@ id = "castle-upgrade"
 situation = "castle-upgrade"
 town = [20, 20]
 ms = 3200
-drawn = false
 why = "The garrison's Pikemen's dialog: Upgrade, its question (gold alone) answered No, then Yes; the Angels' (gold and gems) Yes; the visitor's Angels' Upgrade disabled (gems short), the dialog closed by Enter; held right presses on the crest (nothing) and on the Archers (the town's morale)."
 inputs = [
     { at = 400, click = [334, 419] },
@@ -1079,8 +1078,14 @@ situation = "dungeon-levels"
 town = [20, 20]
 seed = 1
 ms = 1900
-drawn = false
 why = "The opening's visit: the garrison hero's Mana Vortex and Academy boxes, its level-up dialog (the left offer, OK), the visitor's Academy box and level-up dialog, each over the town screen."
+visit = [
+    { kind = "vortex" },
+    { kind = "scholars", points = 1000 },
+    { kind = "level", hero = 1, level = 2 },
+    { kind = "scholars", points = 1000 },
+    { kind = "level", hero = 0, level = 2 },
+]
 inputs = [
     { at = 500, keydown = "Return" },
     { at = 510, keyup = "Return" },

@@ -62,13 +62,13 @@ use h3_kernel::Handle;
 use h3_protocol::wire::MoraleLuck;
 use h3_protocol::wire::game::{
     ArmyCommand, ArmyRef, ArmySlot, ArmyStack, Decision, GameCommand, GameManifest,
-    GameObservation, HeroFacts, Manage, StackFacts,
+    GameObservation, HeroFacts, Manage, StackFacts, TownArmy, TownCommand,
 };
 use h3_render::Bugs;
-use h3_ui::message::{self, MessageBox, MessageLayout, Outcome, Style};
+use h3_ui::message::{self, MessageBox, MessageLayout, Outcome, Picture, Style};
 use h3_ui::stats::{
     Account, DISMISS, Described, Form, HeroList, Hints, Memory, Modal, Pair, Stats, StatsLayout,
-    Texts,
+    Texts, UPGRADE,
 };
 use h3_ui::text::{Args, Catalogue};
 use h3_view::account::{self as shared, ANGELS, HALFLINGS, Kind, MINOTAURS, Member, Ruled};
@@ -87,12 +87,19 @@ const PLURAL: i64 = 2;
 /// The dismissal's question's key (GENRLTXT 13).
 pub const QUESTION: &str = "stats.dismiss";
 
+/// The Upgrade's question's key (GENRLTXT 208, no format; E24 M7 T6d3).
+pub const UPGRADE_QUESTION: &str = "stats.upgrade";
+
+/// Gold's resource (the treasury's last; `message_box_picture`'s type 6).
+const GOLD: u16 = 6;
+
 /// The catalogue's keys the dialog shows (`clients/text/keys.toml`; the map client's catalogue
 /// takes them, with the families `creature` and `creature-ability`): the lines' labels, the hint
-/// table's pairs, morale's and luck's descriptions, the buildings' lines and the dismissal's
-/// question. The effects' (`stats.hint.effect`, `stats.until.*`) and the cast button's
-/// (`battle.control.spell-book`) are the battle's alone: no stack on the map has spells or casts.
-pub const KEYS: [&str; 76] = [
+/// table's pairs, morale's and luck's descriptions, the buildings' lines, the dismissal's question
+/// and since E24 M7 T6d3 the Upgrade's. The effects' (`stats.hint.effect`, `stats.until.*`) and
+/// the cast button's (`battle.control.spell-book`) are the battle's alone: no stack on the map has
+/// spells or casts.
+pub const KEYS: [&str; 77] = [
     "stats.attack",
     "stats.defense",
     "stats.shots",
@@ -169,6 +176,7 @@ pub const KEYS: [&str; 76] = [
     "stats.building.name",
     "stats.building.line",
     QUESTION,
+    UPGRADE_QUESTION,
 ];
 
 /// What the dialog needs to name and number a stack: the game's manifest (the handles' keys, the
@@ -758,6 +766,130 @@ pub fn question(
     )
 }
 
+/// The Upgrade a town's creature dialog offers (E24 M7 T6d3, design-m7 §7.53; `creature_dialog`
+/// 0x4C6C50 with the town, survey `E09-hero-buildings.md` §8.2 and §8.3): the creature the stack
+/// becomes, its price and whether the treasury holds it (the button enabled), and the engine's
+/// command its question's Yes sends.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Upgrade {
+    /// The creature the stack becomes (a content handle).
+    pub target: u16,
+    /// The price: each resource (its handle, the treasury's index) with its amount, in the core's
+    /// order, none at 0 (`h3_towns::upgrade_price`: the difference times the count).
+    pub price: Vec<(u16, u32)>,
+    /// Whether the treasury holds every amount of the price (else the button disabled: state 14,
+    /// recorded, `castle-upgrade`'s visitor's Angels).
+    pub enabled: bool,
+    /// The engine's upgrade (`TownCommand::Upgrade`, TWN-UPG-001, protocol v101).
+    pub command: GameCommand,
+}
+
+impl Upgrade {
+    /// The pictures of its question (`creature_dialog_proc` 0x5F4D7F to 0x5F4DFB, read at T6d1):
+    /// gold's (`message_box_picture`'s type 6) with the price's gold, then the highest-numbered
+    /// other resource (0 to 5) with an amount above 0, if any (a price of two rare resources shows
+    /// one: none of the base game's has two); each its type and amount.
+    #[must_use]
+    pub fn pictures(&self) -> Vec<(u32, i32)> {
+        let amount = |resource: u16| {
+            self.price
+                .iter()
+                .find(|&&(r, _)| r == resource)
+                .map_or(0, |&(_, a)| i32::try_from(a).unwrap_or(i32::MAX))
+        };
+        let rare = (0..GOLD).rev().find(|&r| amount(r) > 0);
+        core::iter::once(GOLD)
+            .chain(rare)
+            .map(|r| (u32::from(r), amount(r)))
+            .collect()
+    }
+}
+
+/// The Upgrade the creature dialog of stack `at` on a town's bar offers (E24 M7 T6d3, design-m7
+/// §7.53, *the agent's call*: the engine's legal listing names an affordable upgrade alone, so the
+/// offer is read apart from it, by the engine's own town rule over the view): the town's upgrade
+/// of the stack's creature (`h3_towns::town_upgrades` of the town's ever-built buildings the view
+/// shows, TWN-UPG-001: the town faction's base creature of a level whose upgraded dwelling was
+/// ever built), its price (`h3_towns::upgrade_price`) enabled while `treasury` (wood to gold)
+/// holds it, its command naming `army` (the upper bar's or the visitor's). None for a stack of
+/// another army than a town bar's ([`Whose::InTown`], [`Whose::Garrison`]), an empty slot, a town
+/// whose buildings the view does not show, a creature the town does not upgrade. A specialist's
+/// own creature (Gelu's, Dracon's) is not the town's (`TWN-STUB-23`).
+#[must_use]
+pub fn upgrade(
+    sources: &Sources<'_>,
+    view: &GameObservation,
+    (at, army): (At, TownArmy),
+    treasury: &[i32; 7],
+) -> Option<Upgrade> {
+    let town = match at.whose {
+        Whose::InTown(_, town) | Whose::Garrison(town) => town,
+        _ => return None,
+    };
+    let stack = army_of(view, at.whose)?
+        .iter()
+        .find(|s| s.slot == at.slot)?;
+    let (faction, built) = view
+        .towns
+        .iter()
+        .find(|t| t.town == town)
+        .and_then(|t| t.buildings.as_ref().map(|b| (t.faction, b)))?;
+    let set = crate::town::played::set_of;
+    let record = h3_towns::Town::new(
+        FactionId::from_raw(faction),
+        set(built.built.0),
+        set(built.forbidden.0),
+    );
+    let rules = sources.rules;
+    let creature = Handle::from_raw(stack.creature);
+    let target = h3_towns::town_upgrades(&record, rules.towns()).target(creature)?;
+    let price: Vec<(u16, u32)> =
+        h3_towns::upgrade_price(rules.core(), (creature, target), stack.count)
+            .map(|(resource, amount)| (resource.raw(), amount))
+            .collect();
+    let enabled = price.iter().all(|&(resource, amount)| {
+        treasury
+            .get(usize::from(resource))
+            .is_some_and(|&have| i64::from(have) >= i64::from(amount))
+    });
+    Some(Upgrade {
+        target: target.raw(),
+        price,
+        enabled,
+        command: GameCommand::Town {
+            command: TownCommand::Upgrade {
+                town,
+                army,
+                slot: at.slot,
+                target: target.raw(),
+            },
+        },
+    })
+}
+
+/// The Upgrade's question (GENRLTXT 208; `creature_dialog_proc` 0x5F4D7F: `message_box` style 2,
+/// its yes Enter, its no Escape) laid out with the message box's `layout` and fonts (`medium`,
+/// `small`) over its `pictures` ([`Upgrade::pictures`], decoded by the host: centred, recorded at
+/// (240, 108), 320 × 384 with one or two), framed in the colours of `player`, in the profile
+/// `bugs`: [`Open::offer`]'s question.
+#[must_use]
+pub fn upgrade_question(
+    layout: &MessageLayout,
+    fonts: (&Font, &Font),
+    catalogue: &Catalogue,
+    pictures: &[Picture],
+    (player, bugs): (u8, Bugs),
+) -> MessageBox {
+    message::told(
+        layout,
+        fonts,
+        &catalogue.text(UPGRADE_QUESTION, &Args::new()),
+        Style::OkCancel,
+        pictures,
+        (player, bugs),
+    )
+}
+
 /// The dialog [`of`] shows of `at` (its hero and slot, or the group's slot; `modal`, `offered`
 /// the Dismiss and the Upgrade as [`of`] takes them), laid out with `layout` at `place` in the colours of `player`
 /// (the viewing player's; the hero screen's place [`HERO_SCREEN`]), its hints and morale's and
@@ -818,6 +950,10 @@ pub struct Open {
     pub asked: Option<message::Open>,
     /// The question as its host laid it out.
     question: MessageBox,
+    /// The Upgrade's question and command as its host offered them ([`Self::offer`]), none.
+    upgrade: Option<(MessageBox, GameCommand)>,
+    /// The question asked is the Upgrade's.
+    upgrading: bool,
     /// The stack: whose and its slot.
     at: At,
 }
@@ -830,8 +966,25 @@ impl Open {
             modal,
             asked: None,
             question,
+            upgrade: None,
+            upgrading: false,
             at,
         }
+    }
+
+    /// The Upgrade's `question` ([`upgrade_question`]) asked at its click and the engine's
+    /// `command` its Yes answers (E24 M7 T6d3, design-m7 §7.53: `creature_dialog_proc` 0x5F4D7F;
+    /// [`upgrade`]'s): its Yes closes the dialog with the Upgrade's id ([`Answer::Closed`] with
+    /// `h3_ui::stats::UPGRADE`, on which `creature_dialog` pays and upgrades: the host sends
+    /// [`Self::offered`]), its No takes it away. Without it the Upgrade's click closes the dialog.
+    pub fn offer(&mut self, question: MessageBox, command: GameCommand) {
+        self.upgrade = Some((question, command));
+    }
+
+    /// The engine's upgrade the Upgrade's question's Yes answers, where [`Self::offer`] gave one.
+    #[must_use]
+    pub fn offered(&self) -> Option<&GameCommand> {
+        self.upgrade.as_ref().map(|(_, command)| command)
     }
 
     /// The dialog on another player's turn (E24 M8 T5b2c3b; `creature_dialog_run` 0x5F4806: for
@@ -839,7 +992,7 @@ impl Open {
     /// offered, disabled by their enable with 0): no change made from it.
     pub fn wait(&mut self) {
         let message = &mut self.modal.open.message;
-        for id in [h3_ui::stats::UPGRADE, DISMISS] {
+        for id in [UPGRADE, DISMISS] {
             if message.dialog.item(id).is_some() {
                 message.shown.states.entry(id).or_default().disabled = true;
             }
@@ -901,20 +1054,37 @@ impl Open {
     }
 
     /// The input's `outcome` as the host's answer: the Dismiss's click asks the question, its yes
-    /// dismisses, its no takes it away; the dialog's other clicks close it.
+    /// dismisses, its no takes it away; the Upgrade's offered likewise, its yes the dialog's close
+    /// by the Upgrade; the dialog's other clicks close it.
     fn answer(&mut self, outcome: Outcome) -> Answer {
         let id = match outcome {
             Outcome::Nothing => return Answer::Nothing,
             Outcome::Changed => return Answer::Changed,
             Outcome::Closed(id) => id,
         };
+        let upgrading = core::mem::take(&mut self.upgrading);
         match (self.asked.take(), id) {
-            (Some(_), message::YES) => Answer::Dismissed(self.command()),
+            // The Upgrade's Yes (E24 M7 T6d3): the dialog ends with the Upgrade's id (0x5F4DFB).
+            (Some(_), message::YES) => {
+                if upgrading {
+                    Answer::Closed(UPGRADE)
+                } else {
+                    Answer::Dismissed(self.command())
+                }
+            }
             (Some(_), _) => Answer::Changed,
             (None, DISMISS) => {
                 self.asked = Some(message::Open::new(self.question.clone()));
                 Answer::Changed
             }
+            (None, UPGRADE) => match &self.upgrade {
+                Some((question, _)) => {
+                    self.asked = Some(message::Open::new(question.clone()));
+                    self.upgrading = true;
+                    Answer::Changed
+                }
+                None => Answer::Closed(UPGRADE),
+            },
             (None, id) => Answer::Closed(id),
         }
     }

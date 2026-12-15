@@ -22,7 +22,9 @@ use h3_map_view::town::played::{self, Sources};
 use h3_map_view::town::sequence::Book;
 use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::wire::WireU64;
-use h3_protocol::wire::game::{ArmyRef, ArmySlot, GameObservation, MapIdentity, TownOffer};
+use h3_protocol::wire::game::{
+    ArmyRef, ArmySlot, GameCommand, GameObservation, MapIdentity, TownArmy, TownCommand, TownOffer,
+};
 use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
 use h3_view::tables::Tables;
@@ -601,6 +603,116 @@ fn a_heros_stack_in_a_town_shows_the_towns_morale() {
         slot: 0,
     };
     assert!(creature::of(&sources, &factless, at, false, (false, None)).is_none());
+}
+
+/// The creature dialog's Upgrade on a town's bars (E24 M7 T6d3, design-m7 §7.53): the town's
+/// upgrade of the stack's creature where its upgraded dwelling was ever built, the price the
+/// difference times the count, enabled while the treasury holds it, the engine's command naming
+/// the bar's army; none for another army, an empty slot, a town without its buildings shown or a
+/// creature the town does not upgrade. Its question's pictures: gold's, then the highest other.
+#[test]
+fn the_upgrade_a_towns_bars_offer() {
+    let (_, mut view) = game();
+    let identity = MapIdentity {
+        content_hash: WireU64(0),
+        import_version: MAP_IMPORT_VERSION,
+    };
+    let manifest = manifest(rules(), identity);
+    let catalogue = texts();
+    let sources = creature::Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: battle(),
+        catalogue: &catalogue,
+    };
+    let castle = view.towns.iter().position(|t| t.faction == 0).unwrap();
+    let town = view.towns[castle].town;
+    let hero = (view.adventure.heroes.iter())
+        .find(|h| (h.pos.x, h.pos.y) == (8, 10))
+        .unwrap()
+        .id;
+    let garrison = At {
+        whose: Whose::Garrison(town),
+        slot: 0,
+    };
+    let upper = TownArmy::Garrison {};
+    let rich = [0, 0, 0, 0, 0, 0, 1_000];
+    // No Halberdiers' dwelling yet: nothing.
+    assert!(creature::upgrade(&sources, &view, (garrison, upper), &rich).is_none());
+    let faction = view.towns[castle].faction;
+    view.towns[castle].buildings.as_mut().unwrap().built.0 |= bit(faction, 37);
+    let up = creature::upgrade(&sources, &view, (garrison, upper), &rich).unwrap();
+    let halberdier = handle("base:halberdier");
+    assert_eq!(up.target, halberdier);
+    assert_eq!(up.price, [(6, 750)]);
+    assert!(up.enabled);
+    assert_eq!(
+        up.command,
+        GameCommand::Town {
+            command: TownCommand::Upgrade {
+                town,
+                army: upper,
+                slot: 0,
+                target: halberdier,
+            },
+        }
+    );
+    assert_eq!(up.pictures(), [(6, 750)]);
+    // Short of gold: shown, disabled.
+    let poor = [0, 0, 0, 0, 0, 0, 749];
+    let short = creature::upgrade(&sources, &view, (garrison, upper), &poor).unwrap();
+    assert!(!short.enabled);
+    // A hero's stack on the bars (its 15 Pikemen) by the visitor's army.
+    let lower = TownArmy::Visitor {};
+    let visiting = At {
+        whose: Whose::InTown(hero, town),
+        slot: 0,
+    };
+    let up = creature::upgrade(&sources, &view, (visiting, lower), &rich).unwrap();
+    assert_eq!(up.price, [(6, 225)]);
+    // None: its other creature (no upgrade here), an empty slot, a hero's own army, a town
+    // without its buildings shown.
+    let none = |at: At, view: &GameObservation| {
+        creature::upgrade(&sources, view, (at, lower), &rich).is_none()
+    };
+    assert!(none(
+        At {
+            slot: 1,
+            ..visiting
+        },
+        &view
+    ));
+    assert!(none(
+        At {
+            slot: 5,
+            ..garrison
+        },
+        &view
+    ));
+    assert!(none(
+        At {
+            whose: Whose::Hero(hero),
+            slot: 0
+        },
+        &view
+    ));
+    let mut hidden = view.clone();
+    hidden.towns[castle].buildings = None;
+    assert!(none(garrison, &hidden));
+    // The pictures: gold's, then the highest-numbered other resource above 0.
+    let priced = |price: Vec<(u16, u32)>| creature::Upgrade {
+        price,
+        ..up.clone()
+    };
+    assert_eq!(
+        priced(vec![(6, 4_000), (5, 4)]).pictures(),
+        [(6, 4_000), (5, 4)]
+    );
+    assert_eq!(
+        priced(vec![(1, 2), (5, 3), (6, 10)]).pictures(),
+        [(6, 10), (5, 3)]
+    );
+    assert_eq!(priced(Vec::new()).pictures(), [(6, 0)]);
 }
 
 /// The army the Thieves' Guild copied (E24 M7 T6b3): a town's garrison's or a hero's stack with
