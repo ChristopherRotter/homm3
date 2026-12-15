@@ -1168,7 +1168,13 @@ fn dwelling(ctx: &Ctx<'_>, (hero, town): (HeroId, TownId), record: &Town) -> Opt
     let valued = DWELLINGS.enumerate().filter_map(|(level, original)| {
         let (part, building) =
             parts.and_then(|p| p.building_by_original_id(original).map(|b| (p, b)))?;
-        let creature = part.creatures.get(level).map(|c| c.base());
+        // The level's first line (E09 T91d2b; SoD: line `level + 1`).
+        // stub: TWN-STUB-28 (a level of several lines read by its first)
+        let line = u8::try_from(level + 1)
+            .ok()
+            .and_then(|l| part.first_line(l));
+        let creature = line.and_then(|line| part.creatures.get(usize::from(line) - 1));
+        let creature = creature.map(|c| c.base());
         let info = creature.and_then(|c| rules.core().creature(c).map(|i| (c, i.growth)));
         let cost = part.building(building).map_or(Vec::new(), |b| {
             cost_of((rules.core(), rules.towns()), record.faction(), b)
