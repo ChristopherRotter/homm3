@@ -3033,7 +3033,11 @@ pub(crate) mod tests {
         let defended = played.defended.last().unwrap().clone();
         assert_eq!((defended.player, defended.winner), (1, None));
         // The attacker's walk in sight, the battle after its moves; its turn open.
-        let other = played.others.iter().find(|o| o.turn == defended.turn).unwrap();
+        let other = played
+            .others
+            .iter()
+            .find(|o| o.turn == defended.turn)
+            .unwrap();
         let walk = &other.walks[defended.walk.unwrap()];
         assert!(other.open && defended.moves == walk.ends.len() && defended.moves > 0);
         defended
@@ -3164,7 +3168,10 @@ pub(crate) mod tests {
                 "Red".into(),
             )
             .unwrap();
-            let laid = turns.iter().flat_map(|n| &n.walks).find_map(|w| w.defend.clone());
+            let laid = turns
+                .iter()
+                .flat_map(|n| &n.walks)
+                .find_map(|w| w.defend.clone());
             let laid = laid.unwrap();
             assert_eq!(
                 (laid.battle, laid.winner, laid.told, laid.moves),

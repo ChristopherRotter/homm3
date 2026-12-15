@@ -3872,8 +3872,12 @@ pub(crate) fn window(
                 (None, None, Some(battle)) => {
                     let label = format!("play: colour {}'s view", s.colour());
                     let (record, live) = s.record()?;
-                    let end =
-                        paint::live_defended(&mut painter, (record, s.rules(), live), battle, label)?;
+                    let end = paint::live_defended(
+                        &mut painter,
+                        (record, s.rules(), live),
+                        battle,
+                        label,
+                    )?;
                     let levels = end.map(|d| d.levels).unwrap_or_default();
                     let next: Vec<LevelBox> = levels
                         .iter()
@@ -4221,15 +4225,19 @@ pub(crate) fn window(
             if defended {
                 let label = format!("play: colour {}'s view", s.colour());
                 let (record, live) = s.record()?;
-                let end =
-                    paint::live_defended(&mut painter, (record, s.rules(), live), asked.battle, label)?
-                        .ok_or_else(|| {
-                            format!(
-                                "{t} ms: the battle the viewer defended (the record's events {}) \
+                let end = paint::live_defended(
+                    &mut painter,
+                    (record, s.rules(), live),
+                    asked.battle,
+                    label,
+                )?
+                .ok_or_else(|| {
+                    format!(
+                        "{t} ms: the battle the viewer defended (the record's events {}) \
                                  is not over in its record",
-                                asked.battle
-                            )
-                        })?;
+                        asked.battle
+                    )
+                })?;
                 lines.push(format!(
                     "{t} ms: the defended battle's end laid out: won by {}, {} level-ups, {} heroes \
                      off the map, {} flags",

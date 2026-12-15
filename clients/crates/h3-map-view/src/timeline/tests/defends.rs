@@ -351,7 +351,12 @@ fn hosted_attack(
     actions: BTreeMap<u32, Vec<Action>>,
     end: &Defend,
     until: u32,
-) -> (Vec<Change>, Vec<BattleAsked>, Start, BTreeMap<u32, Vec<Action>>) {
+) -> (
+    Vec<Change>,
+    Vec<BattleAsked>,
+    Start,
+    BTreeMap<u32, Vec<Action>>,
+) {
     let mut replay = Replay::new(rules(Bugs::Original), &start, actions).unwrap();
     let mut shown = vec![replay.at(0).unwrap()];
     let mut asked = Vec::new();
@@ -600,4 +605,3 @@ fn a_beaten_hero_leaves_its_list_its_selections_moved_past_it() {
     l.leave_list(7);
     assert_eq!(l.chosen, before.chosen);
 }
-

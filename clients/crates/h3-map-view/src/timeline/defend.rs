@@ -32,8 +32,8 @@ use crate::hover::Hint;
 use crate::live::Covered;
 
 use super::{
-    AfterBattle, CURSOR_TYPE, DEFAULT_CURSOR, Defend, Fight, Loop, Phase, Selected, Switching, Then,
-    Told, Unplayable,
+    AfterBattle, CURSOR_TYPE, DEFAULT_CURSOR, Defend, Fight, Loop, Phase, Selected, Switching,
+    Then, Told, Unplayable,
 };
 
 /// A computer's attack under way (its facts, the cover's sound's end, once its box's OK came the
