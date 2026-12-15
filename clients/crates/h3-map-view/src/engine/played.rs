@@ -428,6 +428,16 @@ pub struct Defended {
     /// The viewer's level-ups after it (its defending hero's), their places among
     /// [`Played::levels`].
     pub levels: Vec<usize>,
+    /// The attacker's walk it comes in (E24 M8 T6b1, design-m8 §8.36, *provisional*): its place
+    /// among its turn's [`OtherTurn::walks`], the last one then; none where the turn's last walk
+    /// is another hero's (an attack from beside with no step in sight first) or there is none.
+    pub walk: Option<usize>,
+    /// The moves of that walk before it ([`OtherWalk::ends`] then; E24 M8 T6b1): its hero may
+    /// walk on after it.
+    pub moves: usize,
+    /// Its turn's `[[turn]]` table's place among [`Played::turns`] (its [`OtherTurn::turn`];
+    /// E24 M8 T6b1).
+    pub turn: usize,
 }
 
 /// One of the viewer's heroes' level-ups in a record (E24 M4 T4b1, *provisional*): its dialog's
@@ -842,9 +852,12 @@ pub fn played(
                                 // A battle the viewer defends (E24 M5 T6c, design §5.34): in
                                 // another player's turn (none of the viewer's answers begins
                                 // it: a level-up of an earlier one answered), its end read
-                                // below.
+                                // below. Since E24 M8 T6b1 its place in its attacker's walk.
                                 answering = false;
                                 defending = Some(defended.len());
+                                let walk = o.walks.len().checked_sub(1);
+                                let walk = walk.filter(|&w| Some(o.walks[w].hero) == heroes[0]);
+                                let moves = walk.map_or(0, |w| o.walks[w].ends.len());
                                 defended.push(Defended {
                                     player: o.colour,
                                     started: *n,
@@ -854,6 +867,9 @@ pub fn played(
                                     lost: Vec::new(),
                                     flagged: Vec::new(),
                                     levels: Vec::new(),
+                                    walk,
+                                    moves,
+                                    turn: turns.len(),
                                 });
                             } else if core::mem::take(&mut answering) {
                                 commands.push(Command::Battle(*n));
