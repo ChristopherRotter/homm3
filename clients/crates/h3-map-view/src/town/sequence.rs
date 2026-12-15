@@ -901,11 +901,17 @@ impl<'a> Screen<'a> {
         }
     }
 
-    /// A switch's load at `t` (its input's 150): the new town's panel shown, its view drawn (its
-    /// pieces stepped), its music asked for, the hover's text under the mouse (§7.13: a slot's
-    /// "View %s", else empty).
+    /// A switch's load at `t` (its input's 150): the new town's panel shown with nothing selected,
+    /// its view drawn (its pieces stepped), its music asked for, the hover's text under the mouse
+    /// (§7.13: a slot's "View %s", else empty).
     fn loaded(&mut self, t: u32) {
         self.taken += 1;
+        // The bars built again with nothing selected (E24 M7 T8, R1-3: `town_screen_load` after
+        // `town_screen_bars`, 0x5C6D17 to 0x5C6D35: the selected bar +0x12C and place +0x130 and
+        // the target's +0x134, +0x138 cleared; Split 0x9A disabled: [`Self::over`]). The split
+        // mode +0x1C4 is written neither there nor at the switch's input: kept.
+        self.selected = None;
+        self.portrait = None;
         self.draw_view();
         self.music_line();
         self.hover(t, self.pointer);
