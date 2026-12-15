@@ -18,17 +18,17 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** #1693 (`ai/e31-t6e4a`, T6e4a, `cross-lane`: adventure, town); watch it until it merges. #1686 (T6e3) merged 2026-12-15.
+- **Open pull requests:** #PRNUM (`ai/e31-t6e4b1`, T6e4b1, `cross-lane`: adventure); watch it until it merges. #1693 (T6e4a) merged 2026-12-15.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v31 (E12 T28a, `cross-lane`: the information spells' casts), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 29 (E31 T6c2b: Town
   Portal, the exchange's war machine; 28 T6c2a's Castle Gate) and memory encoding v20
   (`MEMORY_ENCODING_VERSION`, T6b: the upgrades' and the building's stages, the upgrade step)
-  (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q87, AI-QUIRK-7 (AI-QUIRK-1 reserved for the slips), AI-STUB-45 (-27
+  (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q88, AI-QUIRK-7 (AI-QUIRK-1 reserved for the slips), AI-STUB-45 (-27
   the battle lane's #1292);
   CPU-SIM-014, CPU-STA-010, CPU-SPL-008, CPU-SKL-005, CPU-ART-015, CPU-ARM-010, CPU-TWN-029,
   CPU-OBJ-016, CPU-PTH-010, CPU-PLN-012, CPU-WLK-015, CPU-TRN-007, CPU-TRD-006, CPU-ANS-014; the
-  survey's §5.5 #90, §5.2 #46.
+  survey's §5.5 #90, §5.2 #47.
 - **E31 in progress** (the original's computer player; refined 2026-11-21, AI-Q22:
   `docs/epics/E31-original-computer-player.md`, record `E31-log.md`, closed increments
   `E31-archive.md`, the survey `docs/rules/surveys/E31-computer-player.md`, the design note
@@ -48,7 +48,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   row 27 to T6e4); T6e3 done (AI-Q85: the towns' part, `h3_towns`' `Towns::world` and `TownShown`
   the caller's, the adventure part's towns); T6e4 cut in two (AI-Q86): T6e4a done (the assembly,
   `GameState::world` in `h3_game`'s `state/world.rs`, the game's own fields, the properties);
-  **next T6e4b** (the Grail, another hero's points, the open question, the cost; the queue).
+  T6e4b cut in two (AI-Q87): T6e4b1 done (another hero's points, row 31; the kinds, row 46, new;
+  the open question, row 27, its property-1 gap closed); **next T6e4b2** (the Grail, then the
+  world's cost on `computer-turns-towns-36`; the queue).
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
@@ -57,6 +59,16 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and replays, what `--scope ai` skips), **The computer player (E31)** (its coverage, its workload, the memory), **Environment** (what an agent sees, the batch, the pool's `unsafe`, benchmarks, the census, the encounter sampler, bots' tables) and **Python** (the trainer's resumable state, uv, PyTorch's pinned build, the sandbox's network).
 
 ## Recent sessions
+
+### 2026-12-15 — E31 T6e4b1: another hero's points, the kinds, an open question
+
+- A cloud clone at `master` 8f35677; the PC's engine set staged; the setup's baseline verified at
+  once. AI-Q87: T6e4b cut in two, `cross-lane` (adventure). Row 31: another player's heroes'
+  points their world's day maximum (`start_turn` on the world). Row 46 (new): another computer's
+  kind 0. Row 27: `WorldShown::offer`, the open question's facts kept at its object (a guarded
+  artifact's named stack, a join's count from its price, a dwelling's guards); `question_guards`
+  tells an artifact by its kind (property 3 broke without it), property 1's row-27 gap closed. No
+  version moved. Scoped verify (adventure, original data): all pass but `check-lane` (`--cross-lane` ok) and `master`'s 4 coverage regions; bench-check passes; `h3-sim`'s tests and the workspace's check pass. PR #PRNUM. The adventure lane told.
 
 ### 2026-12-15 — E31 T6e4a: the game's part of the world, the assembly
 
@@ -85,15 +97,3 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   Scoped verify (town: town and adventure crates, original data): all pass but `check-lane`
   (`--cross-lane` ok) and `master`'s 4 coverage regions; bench-check passes; `cargo check
   --workspace --all-targets` ok. PR #1686. The town and adventure lanes told.
-
-### 2026-12-15 — E31 T6e2: the objects' contents and guards
-
-- A cloud clone at `master` 628a551; the PC's engine set staged; the setup's baseline verified at
-  once. AI-Q84: T6e2 whole, sub-agents as needed, the game's inputs the caller's (`WorldShown`),
-  row 27 to T6e4. `state/world/contents.rs` (`cross-lane`; the merchants' block in the town lane's
-  file): every hidden part of a seen object and every per-object block its observation's fact or
-  a plain guess; survey §5.2 rows 41 to 45; AI-STUB-44 (the fair player's market purchases). One
-  worker sub-agent wrote 11 of the 13 tests (`world_contents.rs`) and found a property-1 gap: an
-  object known or marked but hidden again (a Cover of Darkness), now kept. No version moved.
-  Scoped verify (adventure, original data): all pass but `check-lane` (`--cross-lane` ok) and
-  `master`'s 4 coverage regions; bench-check passes. PR #1682. The adventure and town lanes told.

@@ -40,9 +40,11 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
   `h3_towns`' `Towns::world` and `TownShown`, the towns' arms of the adventure part; the town and
   adventure lanes told), T6e4 cut in two (AI-Q86): T6e4a done (#1693; the assembly: `GameState::world`, `h3_game`'s
   `state/world.rs`; the parts given the game's observation, `WorldShown::army` new; the game's
-  fields replaced, `HeroPool::world`; the properties; the adventure and town lanes told), **T6e4b
-  next** (the Grail, rows 4 and 19; another hero's points, row 31; the open question, row 27, the
-  property's gap there; the cost measured on `computer-turns-towns-36`); T6f
+  fields replaced, `HeroPool::world`; the properties; the adventure and town lanes told), T6e4b
+  cut in two (AI-Q87): T6e4b1 done (another hero's points, row 31; the kinds, row 46; the open
+  question, row 27, its property gap closed; the adventure lane told), **T6e4b2 next** (the Grail,
+  rows 4 and 19, with its pairs; then the cost of the whole world measured on
+  `computer-turns-towns-36`); T6f
   `choose_fair` (the human's fog, AI-Q41) and the hosts' choice; T6g the close (the sweep with the
   fair variant, the budget per map size, ADR-0030 point 13).
 

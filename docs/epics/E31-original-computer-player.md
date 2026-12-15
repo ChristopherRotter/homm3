@@ -85,7 +85,7 @@ Their scope, task lists and the first look are in `E31-archive.md`; each task's 
 lanes' work now meets (AI-STUB-40, -19, -34, -22), with the inbox's AI-STUB-36 (TWN-ROW-006, E09
 T89a); then the player's world (ADR-0030 point 14, `docs/adr/0030-original-computer-player.md`: a
 copy of the game with everything the player may not know replaced, `docs/06-security.md`; survey
-§5.2's hidden reads its checklist (45 since T6e2); its design `E31-design.md` §5, AI-Q82) and
+§5.2's hidden reads its checklist (46 since T6e4b1); its design `E31-design.md` §5, AI-Q82) and
 `choose_fair`, the hidden reads replaced one by one. **Exit:** on random states, two games with
 one projection give the same command; increment 5's games (the sweep) pass with the
 fair variant; the budget per map size held (ADR-0030 point 13).
@@ -94,7 +94,8 @@ fair variant; the budget per map size held (ADR-0030 point 13).
 which part: the adventure and town lanes' inboxes, as point 14 says, or the ai lane
 `cross-lane`), then the world, `choose_fair` and the close; one task a session. **At T6d
 (AI-Q82):** the ai lane builds the world `cross-lane`, each part then its lane's; plain guesses
-first; the towns up to the highest seen id; T6e in four tasks (T6e4 in two, AI-Q86).
+first; the towns up to the highest seen id; T6e in four tasks (T6e4 in two, AI-Q86; T6e4b in
+two, AI-Q87).
 
 | Task | Content |
 |---|---|
@@ -108,7 +109,7 @@ first; the towns up to the highest seen id; T6e in four tasks (T6e4 in two, AI-Q
 | T6e2 | The objects' contents and guards, plain guesses (rows 9, 10, 12 to 16, 22, 32 to 37, 41 to 45; AI-Q84: whole, the game's inputs passed by the caller, row 27 to T6e4) |
 | T6e3 | The towns' part (rows 17, 18, 24, 29, 38): the `built` set made to give the public values, the garrisons at the viewer's level; the town lane told |
 | T6e4a | The game's part, the assembly (AI-Q86: T6e4 cut in two): `GameState::world` from the three parts, the adventure part's `WorldShown` and the town store's `TownShown` from the game's own observation (the heroes' types and shown armies, the garrisons' and towns' levels, the open window, each town's view level), the game's own fields replaced (the streams and seeds, another's treasury empty, another's decisions and every rest none, the viewer's decisions' objects renumbered and its battle as its side knows it, the hero store up to the highest id kept with another's heroes their type's start and the viewer's tavern heroes as their view, the pool, the calendar); the three properties (rows 11's and 28's details, 25, 39) |
-| T6e4b | The guesses of their own (AI-Q86): the Grail (rows 4, 19: the puzzle's placement, the presence, the finder), another hero's day of points (row 31), a guarded visit's question (row 27), the properties' pairs over them, the cost measured on `computer-turns-towns-36` |
+| T6e4b2 | The Grail (AI-Q87; rows 4, 19: the puzzle's placement, the presence, the finder) with the properties' pairs over it, then the cost of the whole world measured on `computer-turns-towns-36` |
 | T6f | `choose_fair`: the port on the world; the property (two games with one projection, one command); the hosts' choice of variant (the env, the server, the sweep) |
 | T6g | The close: the sweep with the fair variant, the budget per size, the exit's audit, the checkpoint |
 
@@ -169,6 +170,11 @@ first; the towns up to the highest seen id; T6e in four tasks (T6e4 in two, AI-Q
   an ally's and a meeting's armies kept); the game's fields replaced (the streams, the treasuries,
   the decisions, the hero store to the highest id kept, `HeroPool::world`, the calendar); the
   properties on the game's pairs and on five played fixture maps; #1693 (`E31-log.md` T6e4a).
+- **T6e4b1** (2026-12-15, AI-Q87: T6e4b cut in two, `cross-lane`): every other player's heroes'
+  points their world's day maximum (row 31); another computer's kind its seat's start (row 46,
+  new); the viewer's open question's facts kept at its object (row 27, `WorldShown::offer`), the
+  question's guards told by the object's kind; property 1's row-27 gap closed (`E31-log.md`
+  T6e4b1).
 
 ## Increment 7 (cut at T1b; confirmed at the checkpoint, AI-Q31)
 
