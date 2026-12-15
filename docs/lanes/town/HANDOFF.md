@@ -13,9 +13,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `-13`, `-25`, `-32` E12; `-18` E31; `-26` E24; `-28`, `-29` E34. **Next:** none queued; the user
   names the lane's next work. Open for the lane: `TWN-Q53` (a seen hero's id tells its tavern
   history; recommended leave it; blocks nothing).
-- **Open pull requests:** T92's `shared/` pull request (`shared/e09-t92-close`, docs only:
+- **Open pull requests:** T92's `shared/` **#1704** (`shared/e09-t92-close`, docs only:
   ADR-0028 and ADR-0017 amended, `06-security.md`'s two lines, the README's row, `BACKLOG.md`, the
-  global HANDOFF; merges first) and T92's (`town/e09-t92`, label `cross-lane`: shared, adventure,
+  global HANDOFF; merges first) and T92's own (`town/e09-t92`, the next number, label `cross-lane`: shared, adventure,
   server, map-client, ai, battle; T92d's core `creature_upgrade` its own commit there, not green
   alone). Watch both to their merge.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
