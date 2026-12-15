@@ -389,6 +389,9 @@ pub fn host_game(
     Ok((sound, shown))
 }
 
+/// A live battle's host pass at the host's time in ms ([`pass`]): the lines for the battle's log.
+type HostPass<'a> = dyn FnMut(u64) -> Result<Vec<String>, String> + 'a;
+
 /// The host's passes (E17 design §13.2's order, `h3-view window`'s loop) until the battle's
 /// screen closes, the window quits or an unattended run ends; since E24 M5 T6a a live battle's
 /// host pass `serve` before each (its wait no longer than [`SERVE_MS`]), since E24 M8 T6b2 at the
@@ -399,10 +402,7 @@ fn pass(
     hosted: &mut Hosted<'_>,
     run: Run,
     lines: &mut Vec<String>,
-    (mut serve, sample): (
-        Option<&mut dyn FnMut(u64) -> Result<Vec<String>, String>>,
-        Option<&Pcm>,
-    ),
+    (mut serve, sample): (Option<&mut HostPass<'_>>, Option<&Pcm>),
 ) -> Result<Shown, String> {
     let mut shown = Shown::default();
     let mut drawn_cursor = run.drawn_cursor;
