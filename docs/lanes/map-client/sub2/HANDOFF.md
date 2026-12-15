@@ -33,8 +33,9 @@ lane HANDOFF's (three sessions).
   MCL-Q300, -Q303, -Q304, -Q308 answered at the T90 read-in.
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T7c2 and T7c3's #1706 (`map-client/e24-m7-t7c2`, not cross-lane); watch it
-  until it merges, then correct this line. T7c1's #1699 merged.
+- **Open pull requests:** the inbox's E09 T92d read-in (`TWN-STUB-23`), #1707
+  (`map-client/e24-m7-twn-stub-23`, not cross-lane); watch it until it merges, then correct this
+  line. T7c2 and T7c3's #1706 merged.
 - **M6's dialogs' sequences** (since T6d2): `town-frames --only <id>` of `hero-screen`,
   `hero-right`, `castle-upgrade` (about four minutes each under Wine), `dungeon-levels` (two) and
   since T6d3 `castle-morale` (MCL-Q312's); all five in `drawn` since T6d3 (the replay takes the
@@ -90,6 +91,14 @@ lane HANDOFF's (three sessions).
   sandbox").
 
 ## Recent sessions
+
+- **2026-12-16 (night), M7 T8, in progress** (the user: T8 kept whole, sub-agents used
+  efficiently; T6e after T8, M7 open until it; `TWN-STUB-23` beside it, #1707). The originals
+  staged from the user's machine at the start; the baseline's light gates passed (CI green on
+  `master` 0692fda). Reviewers one at a time on a read-only worktree (`/home/claude/wt-review`),
+  their findings in `/home/claude/review-m7/R<n>.md` (to go onto the review branch
+  `map-client/e24-m7-t8-review`); then fixers on `map-client/e24-m7-t8`; then the gates, the kit
+  `m7a`, the review list for the user.
 
 - **2026-12-15 (night), M7 T7c2 and T7c3** (offered cut in two; kept together by the user, the
   town game's line as Red's day 9, the user's pick; the originals staged at the start). #1699
