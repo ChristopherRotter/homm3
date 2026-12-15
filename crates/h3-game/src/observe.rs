@@ -60,8 +60,8 @@ pub struct GameObservation {
     pub treasury: Vec<u32>,
     /// The map's timed events that fired at the viewer's turn start today, by their messages in
     /// the map's order (GAM-CAL-004, E08 T85b: [`GameState::events_today`]); empty before its
-    /// turn starts. Day 1's fire inside the build, so this is how a client learns of them. Other
-    /// players' never show.
+    /// turn starts. Day 1's fire inside the build, which keeps what they told for a server's
+    /// opening ([`GameState::start_events`], E09 T92a). Other players' never show.
     pub events_today: Vec<u16>,
     /// The viewer's first open decision but a battle (GAM-DEC-001, E08 T14b; GAM-DEC-002, T30;
     /// GAM-DEC-003, GAM-DEC-004, T51b; GAM-DEC-005, GAM-DEC-006, T63a; GAM-DEC-008, T95b): an

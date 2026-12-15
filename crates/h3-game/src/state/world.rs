@@ -31,7 +31,8 @@
 //!   or a market on the map), a battle as its side may know it (`OpenBattle::world`); every other
 //!   player's none; no rest (never seen).
 //! - **The calendar:** the scenario's conditions; of the timed events those that fire for the
-//!   viewer today (its observation's), of the town events that fired at the build the viewer's;
+//!   viewer today (its observation's), of what the build's turn start told the viewer's
+//!   projection, its adventure events left out (E09 T92a: they name objects by this game's index);
 //!   whether a town has events, the world's towns' (`h3_towns`' world keeps none).
 //! - **The streams:** the master seed `seed`, every stream from it (the game's, the towns', the
 //!   taverns', each player's), as a new game's.
@@ -58,12 +59,12 @@ use h3_kernel::{Rng, StreamId};
 use h3_towns::TownShown;
 
 use super::{Calendar, Decision, GameState, Holder, PlayerState};
-use crate::GameRuleset;
 use crate::TavernHeroView;
 use crate::conditions::{Conditions, Goal, Loss, Victory};
-use crate::observe::{DecisionView, GameObservation, MarketSeen, Viewer, observe};
+use crate::observe::{DecisionView, GameObservation, MarketSeen, Viewer, observe, project};
 use crate::setup::{DEFAULT_EXPERIENCE, HeroDetailsSetup, hero_details};
 use crate::treasury::Treasuries;
+use crate::{GameEvent, GameRuleset};
 
 impl GameState {
     /// `viewer`'s world of the game (the module's documentation): what it may know as it is, the
@@ -336,9 +337,11 @@ impl Calendar {
                 .map(TownId::new)
                 .map_while(|town| towns.town_static(town))
                 .any(|kept| !kept.events.is_empty()),
+            // E09 T92a: the viewer's projection of what the build's turn start told, its
+            // adventure events left out (they name objects by this game's index).
             start_events: (self.start_events.iter())
-                .filter(|&&(player, ..)| player == viewer)
-                .copied()
+                .filter_map(|event| project(event, Viewer::Player(viewer)))
+                .filter(|event| !matches!(event, GameEvent::Adventure(_)))
                 .collect(),
             conditions: self.conditions,
         };

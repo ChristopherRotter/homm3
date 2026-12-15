@@ -1147,6 +1147,23 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             n: 17,
             quests: vec![],
         },
+        // E09 T92a (v143): the game's start's events, told, not folded.
+        ServerMessage::GameStartEvents {
+            n: 2,
+            events: vec![
+                game::GameEvent::ResourceGained {
+                    player: 0,
+                    resource: 6,
+                    amount: 1000,
+                },
+                game::GameEvent::TownEventFired {
+                    player: 0,
+                    town: 1,
+                    event: 0,
+                    text: Some("A gift".into()),
+                },
+            ],
+        },
         // E16 M5 T16 (v58): a player's clock.
         ServerMessage::GameClock {
             n: 7,

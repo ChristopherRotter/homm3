@@ -5980,6 +5980,7 @@ fn live_since(record: &engine::GameRecord, n: u32) -> engine::GameRecord {
     let number = |m: &ServerMessage| match m {
         ServerMessage::GameSnapshot { n, .. }
         | ServerMessage::GameEvents { n, .. }
+        | ServerMessage::GameStartEvents { n, .. }
         | ServerMessage::GameReveal { n, .. }
         | ServerMessage::GameTurn { n, .. }
         | ServerMessage::GameAccepted { n, .. }

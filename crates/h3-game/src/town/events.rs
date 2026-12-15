@@ -44,7 +44,7 @@ use crate::{GameRuleset, GameState};
 ///
 /// The events fire at the turn start of the town's owner only, whatever player they name, so a
 /// captured town's fire for its new owner when they name it. Day 1's fire inside the game's build
-/// for the first group, which keeps what fired ([`GameState::town_events_at_start`]).
+/// for the first group, which keeps what they told whole ([`GameState::start_events`]; E09 T92a).
 // rule: TWN-EVT-001, TWN-EVT-002, TWN-EVT-003, TWN-EVT-004, TWN-VEW-004
 pub(crate) fn fire_events<S: Sink>(
     state: &mut GameState,

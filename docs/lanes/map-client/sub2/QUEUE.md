@@ -41,6 +41,23 @@ in `QUEUE-ARCHIVE.md`).
 
 ## Inbox
 
+- 2026-12-15 (the town lane, E09 T92a, `town/e09-t92`, `cross-lane`; MCL-Q311 (a); **for you
+  to build: `MCL-STUB-8` stands**): protocol **v143**. The game's start now tells day 1's start
+  whole, in a new message `ServerMessage::GameStartEvents { n, events }`, once, right after the
+  viewer's first `GameSnapshot` (and its `GameClock`), before the turns, to each viewer that may see
+  any of it (`h3_game::GameState::start_events` projected as a later turn start's `GameEvents`:
+  `ResourceGained`/`ResourceLost`, `TimedEventFired` and `TownEventFired` with their texts, each town
+  event's `TownBuilt` with its views and visits, the creatures' `TownChanged`), in the order they
+  fired, **without `TurnStarted`**. **Told, not folded:** the snapshot already shows what they
+  made (folding would count the gains twice and list `events_today` twice); a restore and a
+  re-taken seat never get it. The old opening `GameEvents` (each `TownEventFired` alone) is gone.
+  The client only counts its number (`hot_seat.rs`' `number`, `tests/engine.rs`' `live_since`) and
+  ignores it otherwise. Left for you: read it in play's record (`engine::played`: the opening's
+  boxes, e.g. a `fired` entry for the first turn, which `TurnStarted` does not mark) and lay them
+  out over the opening's cover (`Painter::play_seat`'s `None` arm, a single game's first day);
+  `town::fired::of` needs the view before them, and the snapshot is after them (the creatures'
+  counts before = the snapshot's less what the events added). Then lift `MCL-STUB-8`.
+
 - 2026-12-11 (the lane, E24 M8 T5b2c3b; taken from the lane's inbox; **for `map-client-sub2`,
   M7's T6d**; T6d's own windows gated and dropped at T6d4, design-m7 §7.54; **the rest stands for
   the windows still a notice**): the town screen opens on another player's turn in a server's view since T5b2c3b (`Screen::wait`, design-m8

@@ -16,7 +16,7 @@ use h3_game::Actor;
 use h3_map::MAP_IMPORT_VERSION;
 use h3_protocol::RECORD_FORMAT_VERSION;
 use h3_protocol::codec;
-use h3_protocol::wire::game::{GameEvent, GameRecordHeader, MapIdentity};
+use h3_protocol::wire::game::{GameRecordHeader, MapIdentity};
 use h3_protocol::wire::{ServerMessage, WireU64};
 use h3_sim::adventure::replay::Replay;
 
@@ -93,13 +93,11 @@ fn check(name: &str, replay: &Replay, game: u32, k: usize, text: &str) -> usize 
         };
         match message {
             ServerMessage::GameSnapshot { .. } => assert_eq!(i, 0, "{name}: the snapshot first"),
-            // The start's (E16 M5 T11): the player's town events of the build, after its
-            // snapshot; a command's tells more than town events.
-            ServerMessage::GameEvents { events: e, .. }
-                if i == 1
-                    && !e.is_empty()
-                    && e.iter()
-                        .all(|e| matches!(e, GameEvent::TownEventFired { .. })) => {}
+            // The start's (E16 M5 T11; whole in its own message since E09 T92a, v143): what the
+            // build's turn start told the player, right after its snapshot, none empty.
+            ServerMessage::GameStartEvents { events: e, .. } => {
+                assert!(i == 1 && !e.is_empty(), "{name} player {k}: the start's events");
+            }
             ServerMessage::GameEvents { .. } => events += 1,
             ServerMessage::GameReveal { .. } => {
                 assert!(was, "{name} player {k}: a reveal after a command's events");
