@@ -420,6 +420,7 @@ pub fn for_sequence<'a>(
     // (a hot seat's, else the viewer).
     let chat = ChatStart {
         lines: Vec::new(),
+        heard: Vec::new(),
         samples: if sequence.sound {
             let clock = &assets.tables.map.clock;
             [
@@ -2477,7 +2478,8 @@ impl<'a> Painter<'a> {
             sample,
             expired,
             hosted: false,
-            expiry: None,
+            expiries: Vec::new(),
+            lefts: Vec::new(),
         })
     }
 

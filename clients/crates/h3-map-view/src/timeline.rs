@@ -1131,9 +1131,13 @@ pub struct TurnClock {
     /// test of the time since the start off, and no box's deadline but the expiry's own (the
     /// session's model, design §5.32's "Built").
     pub hosted: bool,
-    /// The host's expiry known from the start (the window's headless check of its own run, as a
-    /// [`Loop::expire`] at that millisecond).
-    pub expiry: Option<u32>,
+    /// The host's expiries known from the start (the window's headless check of its own run, each
+    /// as a [`Loop::expire`] at that millisecond; E24 M8 T5c1, design-m8 §8.31: a server's view
+    /// lives through many turns, an expiry each).
+    pub expiries: Vec<u32>,
+    /// The host's time left at a timer's start known from the start, by the start's millisecond
+    /// (the window's headless check, each as a [`Loop::timer_left`]; E24 M8 T5c1).
+    pub lefts: Vec<(u32, u32)>,
 }
 
 /// The screen chat at the loop's 0 (E24 M8 T5b2c4b, design-m8 §8.30, *provisional*).
@@ -1148,6 +1152,9 @@ pub struct ChatStart {
     /// The colours of the players human (a whisper's addressee named, else `???`: `chat_send`
     /// 0x5548CB, `player_is_human`).
     pub humans: Vec<u8>,
+    /// The lines from outside known from the start, each at its millisecond (the window's
+    /// headless check of its own run, each as a [`Loop::hear`]; E24 M8 T5c1).
+    pub heard: Vec<(u32, Said)>,
 }
 
 /// A line the viewer typed and sent (E24 M8 T5b2c4b, design-m8 §8.30: `typed_text_command`
@@ -2507,8 +2514,11 @@ pub struct Loop {
     /// it added.
     heard: Vec<(u32, Said)>,
     heard_next: usize,
-    expired_at: Option<u32>,
+    /// The host's expiries ([`Loop::expire`]), each the end of the timer running then.
+    expired_at: Vec<u32>,
     left_taken: bool,
+    /// The host's time left at a timer's start, by its millisecond ([`Loop::timer_left`]).
+    lefts: Vec<(u32, u32)>,
 }
 
 /// The turn timer running (E24 M5 T5 part five: `turn_timer` 0x69D630's +4, +0 and +0xC, in the
@@ -3253,10 +3263,17 @@ impl Loop {
             chat_humans: start.chat.humans.clone(),
             edit: None,
             typed: Vec::new(),
-            heard: Vec::new(),
+            heard: start.chat.heard.clone(),
             heard_next: 0,
-            expired_at: start.clock.as_ref().and_then(|c| c.expiry),
+            expired_at: start
+                .clock
+                .as_ref()
+                .map_or_else(Vec::new, |c| c.expiries.clone()),
             left_taken: false,
+            lefts: start
+                .clock
+                .as_ref()
+                .map_or_else(Vec::new, |c| c.lefts.clone()),
             rules,
         };
         // A timed turn running at 0 (E24 M5 T5 part five: a sequence's, restarted then).

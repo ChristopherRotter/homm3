@@ -418,6 +418,13 @@ pub(crate) trait Session {
     /// The view's turn's timer started at the host's `now` (ms): the session's clock, held while
     /// no human's turn ran on the screen, runs again.
     fn started(&mut self, _now: u64) {}
+    /// The time the host's clock gives the view's turn at the host's `now` (ms), when the host
+    /// runs its clock on its own (E24 M8 T5c1, design-m8 §8.31: a server's, from its own start of
+    /// the turn): the view's timer started then is placed by it. None: the view's own clock is
+    /// the host's (the hot seat's session held until the view's timer starts).
+    fn turn_left(&mut self, _now: u64) -> Option<u32> {
+        None
+    }
     /// The viewer's battle the host holds (E24 M5 T6a, design §5.33: a walk's or an answer's
     /// battle against a monster, guards or a neutral), asked once the walk or the answer that
     /// began it was played: its battle client's seat, opened (the window loads it with
@@ -1598,7 +1605,8 @@ pub(crate) fn window(
             if let Some((limit, left)) = s.clock() {
                 let viewer = [s.colour()];
                 let mut clock = setup.painter.turn_clock(limit, warning, &viewer)?;
-                clock.running = s.seated().is_none();
+                // A server's view that opens waiting (E24 M8 T5c1) starts its timer at its turn.
+                clock.running = s.seated().is_none() && !s.waits();
                 clock.left = left;
                 clock.hosted = true;
                 setup.start.clock = Some(clock);
@@ -1832,6 +1840,9 @@ pub(crate) fn window(
     // out leaves it), and the timer's start told to the host, each turn's once (E24 M5 T5 part
     // five; since F4, R4-1, a turn in place's too: [`timer_told`]).
     let (mut expired, mut released) = (false, None);
+    // The last timer's start a host's time left was told for (E24 M8 T5c1): a replay run again
+    // from before it gives an earlier start again, which keeps what it was told.
+    let mut placed: Option<u32> = None;
     let read = options.run.is_some_and(|(_, read)| read);
     let mut maker = Maker {
         check: read,
@@ -1894,10 +1905,17 @@ pub(crate) fn window(
         }
         // The session's clock on the window's (E24 M5 T3b): a turn whose time ran out shows the
         // expiry's box (E24 M5 T5 part five, design §5.32), its close asking the End Turn that
-        // leaves the view; with no clock shown, the view left at once.
+        // leaves the view; with no clock shown, the view left at once. Over a server (E24 M8
+        // T5c1, design-m8 §8.31) the End Turn waits and the view lives on: its turns once they run
+        // again each show their own expiry.
+        let runs = match session.as_deref_mut() {
+            Some(s) => s.tick(host_ms(win))?,
+            None => true,
+        };
+        expired &= !runs;
         if let Some(s) = session.as_deref_mut()
             && !expired
-            && !s.tick(host_ms(win))?
+            && !runs
         {
             if start.clock.is_none() {
                 s.leave(facings(&replay, &ids));
@@ -1910,7 +1928,7 @@ pub(crate) fn window(
             replay.expire(t);
             // Kept for the headless check, as the host's other facts.
             if let Some(turn) = start.clock.as_mut() {
-                turn.expiry = Some(t);
+                turn.expiries.push(t);
             }
             expired = true;
             renew = true;
@@ -1921,7 +1939,24 @@ pub(crate) fn window(
         if let Some(s) = session.as_deref_mut()
             && let Some(ago) = timer_told(&mut released, replay.timer_at(), clock.ms(now))
         {
-            s.started(host_ms(win).saturating_sub(u64::from(ago)));
+            let host = host_ms(win).saturating_sub(u64::from(ago));
+            s.started(host);
+            // A server's time left then (E24 M8 T5c1): the timer placed by it, kept for the
+            // headless check as the host's other facts.
+            let at = replay
+                .timer_at()
+                .filter(|&at| placed.is_none_or(|p| at > p));
+            if let Some(at) = at
+                && let Some(left) = s.turn_left(host)
+            {
+                placed = Some(at);
+                lines.push(format!("{at} ms: the turn's timer started, {left} ms left"));
+                replay.timer_left(at, left);
+                if let Some(turn) = start.clock.as_mut() {
+                    turn.lefts.push((at, left));
+                }
+                renew = true;
+            }
         }
         // The map's clock held at a change's millisecond while its held draws show.
         if let Some((_, t)) = hold {
@@ -2225,6 +2260,8 @@ pub(crate) fn window(
             said = said.max(typed.len());
             for line in s.heard() {
                 replay.hear(ms.max(1), &line);
+                // Kept for the headless check, as the host's other facts (E24 M8 T5c1).
+                start.chat.heard.push((ms.max(1), line));
                 renew = true;
             }
         }

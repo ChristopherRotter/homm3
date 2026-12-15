@@ -11,7 +11,9 @@
 //!   at E24 M8 T2), of a server's offer (`CreateMapGame`), the colours its creator names the
 //!   server's computer's with either (E24 M8 T4b), or a game joined (`GameJoin` by its id and the
 //!   player, a token re-taking a seat taken before). Its `GameJoined` gives the seat's
-//!   token, the game's manifest and the seat's last number.
+//!   token, the game's manifest and the seat's last number. Since E24 M8 T5c1 (design-m8 §8.31)
+//!   the lobby's list (`ListGames`) is read first, for the game's clock ([`Remote::clock`]): the
+//!   rules' for an upload, the offer's for a new game of it, the game's own for a join.
 //! - **The content check** ([`content`]): the manifest's packs, profile and options compiled here,
 //!   its four ruleset hashes compared, as `h3-view connect`'s (`h3_view::remote::Content`).
 //! - **The seat's calls** ([`Host`]): a command numbered by the seat (its commands' and queries'
@@ -52,7 +54,10 @@ use h3_contracts::PlayerId;
 use h3_game::GameRuleset;
 use h3_map_view::hero::Held;
 use h3_protocol::upload;
-use h3_protocol::wire::game::{GameAnswer, GameCommand, GameManifest, GameQuery, GameReject};
+use h3_protocol::wire::game::{
+    GameAnswer, GameCommand, GameManifest, GameQuery, GameReject, HostRules, MapGameInfo, MapOffer,
+    OfferClock,
+};
 use h3_protocol::wire::{ClientMessage, OptionValue, Query, ServerMessage, Target, is_line};
 use h3_view::remote::{Client, Content, Note};
 
@@ -133,6 +138,9 @@ pub struct Remote {
     player: PlayerId,
     token: Option<String>,
     manifest: GameManifest,
+    /// How the game is timed as the lobby listed it at the last dial (E24 M8 T5c1); none: not
+    /// listed.
+    clock: Option<OfferClock>,
     /// The seat's last number taken: its commands' (E24 M8 T4c: a query takes none, nor a fetch
     /// of the record, so that its accepted commands are numbered as `h3-server record` numbers a
     /// replay's, from 1 without a gap).
@@ -189,6 +197,7 @@ impl Remote {
             player: PlayerId::new(joined.player),
             token,
             manifest: joined.manifest,
+            clock: joined.clock,
             seq: Cell::new(last),
             told: Cell::new(0),
             pending: RefCell::new(missed.into()),
@@ -226,6 +235,7 @@ impl Remote {
             ..*dial
         };
         let (connection, joined) = open(&again, lines)?;
+        self.clock = joined.clock.or(self.clock);
         let seq = self.seq.get().max(joined.last.unwrap_or(0));
         self.seq.set(seq);
         // The last number the seat has: told, or kept to tell.
@@ -307,6 +317,19 @@ impl Remote {
     /// The chat's pings answered since the last call, each its round trip in ms (rounded down).
     pub fn pinged(&self) -> Vec<u32> {
         self.pinged.take()
+    }
+
+    /// How the game is timed, as the lobby listed it (E24 M8 T5c1, design-m8 §8.31: its
+    /// `MapGameInfo`'s for a join, the offer's or the rules' it was created by); none: not listed.
+    #[must_use]
+    pub const fn clock(&self) -> Option<OfferClock> {
+        self.clock
+    }
+
+    /// A turn's duration, ms (E24 M8 T5c1): none unlimited, or the game's clock not listed.
+    #[must_use]
+    pub fn turn_ms(&self) -> Option<u32> {
+        self.clock.and_then(|c| c.turn_ms)
     }
 
     /// The game's id on the server.
@@ -642,17 +665,19 @@ impl Host for Remote {
     }
 }
 
-/// What a join gave the seat (`GameJoined`).
+/// What a join gave the seat (`GameJoined`), and its game's clock as the lobby listed it.
 struct Joined {
     game: u32,
     player: u8,
     token: Option<String>,
     manifest: GameManifest,
     last: Option<u32>,
+    clock: Option<OfferClock>,
 }
 
-/// Dials `dial`'s address, checks the welcome (pinning the server's key at a first contact) and
-/// asks the lobby: the connection and what its `GameJoined` gave. What happened goes to `lines`.
+/// Dials `dial`'s address, checks the welcome (pinning the server's key at a first contact),
+/// reads the lobby's list for the game's clock (E24 M8 T5c1) and asks the lobby: the connection
+/// and what its `GameJoined` gave. What happened goes to `lines`.
 ///
 /// # Errors
 /// As [`Remote::join`]'s, the record's apart.
@@ -662,8 +687,9 @@ fn open(dial: &Dial<'_>, lines: &mut Vec<String>) -> Result<(Connection, Joined)
     let connection = Connection::open(dial.address, net::os_roots);
     connection.send(client.hello(PROGRAM, dial.name));
     let mut welcomed = false;
-    // The lobby's ask's sequence number, which its answers echo.
-    let seq = 1;
+    // The lobby's list's and its ask's sequence numbers, which their answers echo.
+    let (list, seq) = (1, 2);
+    let mut clock = None;
     loop {
         let message = match connection.wait(SILENCE) {
             None => return Err(format!("nothing from the server in {SILENCE:?}")),
@@ -681,7 +707,7 @@ fn open(dial: &Dial<'_>, lines: &mut Vec<String>) -> Result<(Connection, Joined)
                     }
                     Note::Welcomed(server) => {
                         lines.push(format!("welcomed by {}", printable(&server)));
-                        connection.send(ask(dial, seq));
+                        connection.send(ClientMessage::ListGames { seq: list });
                         welcomed = true;
                     }
                     Note::Goodbye(reason) => return Err(format!("goodbye: {reason:?}")),
@@ -692,6 +718,18 @@ fn open(dial: &Dial<'_>, lines: &mut Vec<String>) -> Result<(Connection, Joined)
             continue;
         }
         match message {
+            // The lobby's list (E24 M8 T5c1): the game's clock, then the ask.
+            ServerMessage::Games {
+                seq: s,
+                maps,
+                host_rules,
+                map_games,
+                ..
+            } if s == list => {
+                clock = listed(dial.ask, &maps, &host_rules, &map_games);
+                lines.push(format!("the game's turns: {}", turns(clock)));
+                connection.send(ask(dial, seq));
+            }
             ServerMessage::UploadReady { seq: s, piece } if s == seq => {
                 let Ask::Upload { map, .. } = dial.ask else {
                     return Err("an upload's opening for no upload".to_owned());
@@ -730,6 +768,7 @@ fn open(dial: &Dial<'_>, lines: &mut Vec<String>) -> Result<(Connection, Joined)
                     token,
                     manifest,
                     last,
+                    clock,
                 };
                 return Ok((connection, joined));
             }
@@ -738,6 +777,32 @@ fn open(dial: &Dial<'_>, lines: &mut Vec<String>) -> Result<(Connection, Joined)
             // A pong; a lobby's answer this client did not ask.
             _ => {}
         }
+    }
+}
+
+/// The clock of the game `ask` creates or joins as the lobby lists it (E24 M8 T5c1): the rules'
+/// for an upload (a host's map game's is its rules', *provisional* until the network scenario
+/// screen, E24 M8 T7), the offer's for a new game of it, the game's own for a join (a restart
+/// keeps its own); none not listed.
+fn listed(
+    ask: &Ask,
+    maps: &[MapOffer],
+    host_rules: &[HostRules],
+    map_games: &[MapGameInfo],
+) -> Option<OfferClock> {
+    match ask {
+        Ask::Upload { rules, .. } => host_rules.iter().find(|r| r.id == *rules).map(|r| r.clock),
+        Ask::Offer(offer) => maps.iter().find(|m| m.id == *offer).map(|m| m.clock),
+        Ask::Join(game) => map_games.iter().find(|g| g.game == *game).map(|g| g.clock),
+    }
+}
+
+/// A game's turns as the report names them (E24 M8 T5c1).
+fn turns(clock: Option<OfferClock>) -> String {
+    match clock.map(|c| c.turn_ms) {
+        None => "not listed".to_owned(),
+        Some(None) => "unlimited".to_owned(),
+        Some(Some(ms)) => format!("{ms} ms each"),
     }
 }
 

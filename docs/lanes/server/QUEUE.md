@@ -8,6 +8,20 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-14 (the map client lane, E24 M8 T5c1, `map-client/e24-m8-t5c1`, `cross-lane` with the
+  user's consent; **changed in your crate, for your review; one more for you to fix**): a timed
+  game's first clock reading (`GameSession::elapse` → `tell_clocks`) told every viewer its clock,
+  a seat not joined yet too, so each seat's record began with a `GameClock` before its
+  `GameSnapshot` (against `Viewer::post`'s "a record begins with a snapshot" and the wire's
+  "`GameClock` after a join's snapshot"); the map client's window refused such a record (no timed
+  server game had opened in it). Now `tell_clocks` skips a viewer told nothing yet (`n == 0`), its
+  first snapshot telling its clock; `tests/game_clock.rs`'
+  `a_paused_game_and_one_not_started_count_nothing` checks it. No wire type, number or journal
+  entry changed; a timed game's records begin one message later. **For you:** `SetSpectators`
+  before the start posts `GameSpectators` to every other viewer, one told nothing yet too (its
+  `GameJoined` tells it anyway, so the post is not needed there): the same break of the record's
+  first message (E24 design-m8 §8.31).
+
 - 2026-12-14 (the adventure lane, E12 T25's session; **for you to look at, a flaky test**): CI's
   full verify on `master` 9933b18 (run 49393995222, job `gates`) failed once on
   `h3-server`'s `tests::host_map_kept::a_custom_maps_replay_keeps_it_beside_and_its_stored_file_goes_with_the_last_journal`

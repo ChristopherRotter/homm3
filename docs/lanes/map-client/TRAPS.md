@@ -454,6 +454,13 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   and is sent twice. The chat's typed lines are the view's whole list (`Loop::typed`), the window
   sending those past the count it sent (`said`, reset with the replay); a line from outside goes
   in by `Replay::hear` (every kept loop told, run again from it), never into one loop alone.
+- **A host's fact given to the loop is kept in `start` too, and told once** (E24 M8 T5c1,
+  design-m8 §8.31): the window's `--check` replays its own run headless from `start`, so each fact
+  the window gives the replay (`expire`, `keep`, `hear`, `timer_left`) is pushed into `start`'s
+  lists as well (`TurnClock::expiries`, `lefts`, `ChatStart::heard`, `host.kept`), or the check
+  fails at it. And what the replay reports as far as it ran moves back when it runs again from an
+  earlier change (`timer_at` gave the first turn's start again after a later fact): a fact told
+  per start is told only for a start later than the last told (`placed`).
 - **A hot seat's record start holds only the heroes in sight** (M5 T6c): play counts a hot seat's
   humans from the situation's hero owners too, and the record player takes a hot seat's start,
   turns and computer walks from the recording when its live part hands the seat over

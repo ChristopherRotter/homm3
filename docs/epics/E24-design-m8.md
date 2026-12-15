@@ -1483,3 +1483,99 @@ turn.` at Red's; Blue's `hi` at both. Both records the server's.
 `a_shadowing_context_shares_a_chord_with_an_everywhere_command`; the scene's
 `the_chat_edit_draws_over_the_status_bar_and_a_player_s_line_its_name`; the sequences' chat keys;
 the map client's loopback `the_chat_s_ping_comes_back_as_the_server_s_round_trip`.
+
+### 8.31 The server's clock in the window (M8 T5c1, 2026-12-14)
+
+**The cut** (the user at T5c's start, 2026-12-14): T5c in **three**, each its own pull request,
+the map client only: T5c1 the server's clock in the window (this), T5c2 a drop and re-join in the
+window, T5c3 the runner (Red's window by keys against a headless Blue under Xvfb). **A level-up's
+own time** (`GameClock::level_up`, and `waits` while another's holds the game) goes with the
+battles over the wire, T6 (`MCL-STUB-37`): level-ups come mostly from battles.
+
+**What was there.** The hot seat's clock (§5.32) runs in the window generically: the turn's limit
+and the time the session gives the view (`Session::clock`), the warnings from the loop's own
+timer, the expiry's box when the session's system ends the turn (`Session::tick` false,
+`Replay::expire`), its close asking the End Turn. A server's view (§8.19 to §8.30) had no limit
+(`Viewed::limit` none): a timed game's server-ended turn left the view at once ("the turn's time
+ran out"), with no warning and no box; and the loop kept one expiry, a view being left after it.
+
+**Built** (the map client only; *provisional* where marked):
+
+- **The game's clock from the lobby** (`remote::open`): after the welcome the lobby's list
+  (`ListGames`) is read first, then the ask sent; the clock of the game the ask makes or takes:
+  the rules' for an upload (*provisional*: a host's map game's is its rules', the operator's,
+  until T7's network scenario screen), the offer's for a new game of it, the game's own
+  (`MapGameInfo::clock`, which a restart keeps) for a join; none when not listed. A re-join reads
+  it again. `Remote::clock`, `turn_ms`; the report's line `the game's turns: …` (`unlimited`,
+  `<ms> ms each`, `not listed`). The original's network clients know the turn's duration from
+  the scenario screen; the lobby's list is this protocol's place for it (no wire change).
+- **The view's limit** (`online_viewed`): the game's turn duration, so the window lays the
+  clock out as the hot seat's (`TurnClock`, `hosted`: the loop's own test of the limit off, the
+  server's expiry the only one). A view that opens waiting (another player's turn, §8.23) does not
+  run its timer at 0 (`running` off) and takes no time left at its setup: its timer starts at its
+  turn's start, as after any other player's turn.
+- **The timer placed by the server's time left** (`Session::turn_left`, `Loop::timer_left`,
+  `Replay::timer_left`, `TurnClock::lefts`): the server starts a turn's timer at its own start of
+  the turn; the view's starts later by the wire's delay, the frames' folding and, for the first
+  view, the view's setup (up to a second), or after the others' walks the view still plays. The
+  seat keeps the number of the message that last told its clock (`Seat::clocked`); play stamps
+  the session's clock when it first reads a new one (`Kept::clocked`: at each `elapse`, the
+  first view's at its construction by the window's clock); when the view's timer starts (the
+  window's `timer_told`, already there for the hot seat's held clock) the time left then is the
+  `GameClock`'s `turn` less what ran since that stamp (a stopped timer's as told; at most the
+  limit), and the loop's timer started at that millisecond is placed by it: known to the loop
+  from 0 on, it runs again from before it (the timer running started then placed anew, a later
+  start taking it). Kept for the headless check. The hot seat tells none (its session is held
+  until the view's timer starts: §5.32). The report's line `<ms> ms: the turn's timer started,
+  <left> ms left`.
+- **An expiry each turn** (`Loop::expire`, `TurnClock::expiries`): a server's view lives through
+  many turns (§8.20), so the loop keeps every expiry the host tells, each the end of the timer
+  running then: an expiry counts from the running timer's start on (`expired_now`), an earlier
+  turn's none of the next's. The window reads the session at every pass, the expiry's box shown
+  too (before, not while it was up: a server's frames, the chat's lines among them, wait for it no
+  more), and looks for a new expiry once the turn runs again (after the box's End Turn the view
+  waits, `Session::tick` true: §8.19's End Turn over a server). The hot seat's view is still left
+  after its expiry (its End Turn's `Left`).
+- **The window's check keeps the lines heard** (`ChatStart::heard`): the lines from outside
+  (§8.30: another human's turn's line, the others' lines, the ping's answer) were given to the
+  loop but not to the headless check of the window's own run, so `--check` failed at the first
+  other human's turn of any server game (found by this task's run). Kept as the host's other
+  facts (the expiries, the time left, the kept messages).
+- **A server's session told a seat its clock before its snapshot** (`cross-lane`, the user's
+  consent at this task: a fix of `h3-protocol`'s session, the server lane's): a timed game's
+  first clock reading (`GameSession::elapse`, `tell_clocks`) told every viewer its clock, those
+  that no snapshot had reached too (a seat not joined yet), so each seat's record began with a
+  `GameClock` before its `GameSnapshot`, against the session's own rule (a record begins with a
+  snapshot, `Viewer::post`) and the wire's (`GameClock` after a join's snapshot); the window's
+  reader refuses such a record (`engine::Played::first`: "the record does not begin with the
+  game's snapshot"): no timed server game had opened in the window. Now `tell_clocks` skips a
+  viewer told nothing yet; its first snapshot tells its clock. No wire type, number or journal
+  entry changes; a timed game's records begin one message later. `GameSpectators` before the
+  start goes to a viewer told nothing yet the same way: in the server lane's inbox.
+- **Not built:** a level-up's own time (`MCL-STUB-37`, T6); the chess clocks of a battle between
+  two players (the window's battles over the wire, `MCL-STUB-33`, T6); the other players' turn
+  timers (the server tells each player only its own: E16 M5 T16's provisional shape).
+
+**Run by hand** (Red's window under Xvfb against a local `h3-server`, Judgement Day uploaded
+under rules of 1-minute turns, Blue headless (the plain player, its turns ended at once), Purple
+the server's computer; Red idle, `--check 230`; not kept): `the game's turns: 60000 ms each`; Red's
+view opened with 59 687 ms left (the view's setup and the wire); the warnings from "30 seconds"
+to "1 second" and `timeover.wav`'s place as the hot seat's; the server ended the turn at 59 604
+(83 ms before the view's own reckoning: the receipt's stamp lags by a pass, *provisional*); the
+expiry's box ("Your time has expired.") closing itself 15 s on; Blue's and Purple's turns ended
+at once on the server, so Red's next turn had run 15 s already when the view's End Turn waited:
+its timer started with 45 212 ms left, its expiry at 119 603; three expiries in the run. Every
+frame read back exact, the headless check all 1 033 changes the same, the seat's record the
+server's (messages 1 to 171). The first run found the two defects above (the record's first
+message, the heard lines) and a third: a replay run again from before a timer's start gave the
+window that start again, which then took the next turn's time left; a time left is now told only
+for a start later than the last told.
+
+**Tests:** the loop's `a_hosted_view_takes_an_expiry_each_turn`,
+`the_host_s_time_left_places_a_later_start`, `the_replay_takes_the_host_s_time_left`,
+`a_line_from_outside_known_from_the_start_shows_as_one_heard`; the map client's loopback
+`a_seat_reads_its_game_s_clock_from_the_lobby`, `the_ask_s_clock_is_the_rules_the_offer_s_or_the_game_s`
+(the test host answers `ListGames` with its clock), play's
+`a_server_s_timed_view_places_its_timer_by_the_host_s_time_left` (and a hot seat's view tells no
+time left); the session's `a_paused_game_and_one_not_started_count_nothing` (no frame before a
+seat's snapshot, its record's first message the snapshot).

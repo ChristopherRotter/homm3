@@ -133,6 +133,9 @@ pub struct Seat {
     pub legal: Option<Vec<GameCommand>>,
     /// Its clock as last told, if it was.
     pub clock: Option<GameClock>,
+    /// The number of the message that last told its clock (E24 M8 T5c1: a server's timer told
+    /// again with the same time left at each turn's start is told anew).
+    clocked: u32,
     /// The number of its last message.
     n: u32,
     /// How many of its own turns' starts it was told (E24 M5 T8, F1, R1-1): a view knows its
@@ -156,6 +159,7 @@ impl Seat {
             view: None,
             legal: None,
             clock: None,
+            clocked: 0,
             n: 0,
             turns: 0,
             combinations: BTreeSet::new(),
@@ -242,7 +246,10 @@ impl Seat {
                 self.view.as_mut().ok_or(unready)?.quests_told(&quests);
             }
             ServerMessage::GameTurn { legal, .. } => self.legal = Some(legal),
-            ServerMessage::GameClock { clock, .. } => self.clock = Some(clock),
+            ServerMessage::GameClock { n, clock } => {
+                self.clock = Some(clock);
+                self.clocked = n;
+            }
             // A command's answers change no view; a battle's `Snapshot` is its battle seat's
             // (E24 M5 T6a, `HotSeat::battle`): the adventure view's `battle` stays none.
             _ => {}
@@ -279,6 +286,12 @@ impl Seat {
     #[must_use]
     pub fn turns(&self) -> u32 {
         self.turns
+    }
+
+    /// The number of the message that last told its clock, 0 before any (E24 M8 T5c1).
+    #[must_use]
+    pub fn clocked(&self) -> u32 {
+        self.clocked
     }
 }
 
@@ -2002,6 +2015,7 @@ pub(crate) mod tests {
             view: None,
             legal: Some(Vec::new()),
             clock: None,
+            clocked: 0,
             n: 0,
             turns: 0,
             combinations: BTreeSet::new(),
@@ -2044,6 +2058,7 @@ pub(crate) mod tests {
             view: red.view.clone(),
             legal: None,
             clock: None,
+            clocked: 0,
             n: red.n,
             turns: red.turns,
             combinations: BTreeSet::new(),
