@@ -14,8 +14,9 @@ use super::turns::{laid, started_by};
 /// The sequences' situations, timelines and kept live parts (since E24 M6 T5d1 the casts without
 /// a target's every case, design-m6 §6.23; since T5d2a Town Portal's refusals, §6.24; since
 /// T5d2b1 its landing, §6.25; since T5d2b2 its landing on the caster's own town, MCL-Q218; since
-/// T5e the casts with a target, §6.27: `super::targets`).
-const CASTING: [(&str, &str, &str, &str); 33] = [
+/// T5e the casts with a target, §6.27: `super::targets`; since T5f1 Visions, Disguise and the
+/// book's close with no spell, §6.29: `super::played`).
+const CASTING: [(&str, &str, &str, &str); 36] = [
     (
         "cast-boat",
         include_str!("../../../../../map/situations/seq-cast-boat.toml"),
@@ -219,6 +220,25 @@ const CASTING: [(&str, &str, &str, &str); 33] = [
         include_str!("../../../../../map/situations/seq-cast-portal-list-many.toml"),
         include_str!("../../../../../map/timelines/cast-portal-list-scrolled.txt"),
         include_str!("../../../../../map/timelines/cast-portal-list-scrolled-live.toml"),
+    ),
+    // E24 M6 T5f1: Visions' box, Disguise, the book's close by Escape.
+    (
+        "cast-visions",
+        include_str!("../../../../../map/situations/seq-cast-visions.toml"),
+        include_str!("../../../../../map/timelines/cast-visions.txt"),
+        include_str!("../../../../../map/timelines/cast-visions-live.toml"),
+    ),
+    (
+        "cast-disguise",
+        include_str!("../../../../../map/situations/seq-cast-disguise.toml"),
+        include_str!("../../../../../map/timelines/cast-disguise.txt"),
+        include_str!("../../../../../map/timelines/cast-disguise-live.toml"),
+    ),
+    (
+        "cast-escape",
+        include_str!("../../../../../map/situations/seq-cast-fly.toml"),
+        include_str!("../../../../../map/timelines/cast-escape.txt"),
+        include_str!("../../../../../map/timelines/cast-escape-live.toml"),
     ),
 ];
 

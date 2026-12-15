@@ -8171,15 +8171,12 @@ impl Loop {
 
     /// The book closed with no spell (E24 M6 T5f1, design-m6 §6.29, *provisional*:
     /// `adventure_cast_open` 0x41C3C4's jump to its end on the window manager's 0x7801): nothing
-    /// cast, nothing drawn but the screen under the book as it was (the map stood still), then the
-    /// idle step, whose redraw has been due since the book opened (recorded: the objects stepping
-    /// at the close). The book's last cursor stays until the mouse moves (the original's,
-    /// [`Bugs::Original`]); play sets the adventure cursor ([`Bugs::Fixed`], MCL-Q217 (b)'s fix
-    /// taken for this close too).
+    /// cast, nothing drawn but the screen under the book as it was (the map stood still), the
+    /// adventure cursor where the mouse manager last drew one (recorded: `cast-escape`'s arrow at
+    /// 300, as after Fly's cast), then the idle step, whose redraw has been due since the book
+    /// opened (recorded: the objects stepping at the close).
     fn book_closed(&mut self, t: u32) -> Result<(), Unplayable> {
-        if self.rules.bugs == Bugs::Fixed {
-            self.set_cursor(CURSOR_TYPE, self.rules.arrow);
-        }
+        [self.cursor.kind, self.cursor.frame] = [CURSOR_TYPE, self.rules.arrow];
         self.idle_message(t);
         Ok(())
     }
