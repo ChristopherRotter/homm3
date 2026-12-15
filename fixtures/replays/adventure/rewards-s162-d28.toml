@@ -363,7 +363,7 @@ packs = [
 ],
 ]
 profile = "base:faithful"
-ruleset_hash = "0xd0974f1504391ae2"
+ruleset_hash = "0x00dc732f2fcad512"
 adventure_ruleset_hash = "0x809c12f5d665748d"
 town_ruleset_hash = "0xed238c762afb4af9"
 rng = "xoshiro256starstar+splitmix64"
