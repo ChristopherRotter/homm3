@@ -1396,7 +1396,7 @@ On `map-client/e24-m6-t5f1`, `master` at 2620958 (the cut's docs commit on top),
 11faddd (E24 M8 T6b1 #1697, E31 T6e4b1 #1698; no conflict). **T5f cut in two by the user** at its
 start (four offered: by target, three, the engine's change first, whole): T5f1 the casts without a
 target (this entry), T5f2 those with a target. One worker agent read, built, recorded, played and
-checked it (about 2.5 h; the session's clients baseline verified on f33eb08 first).
+checked it (about 3.5 h; the session's clients baseline verified on f33eb08 first).
 
 - **Read** (design-m6 §6.29): `adventure_cast_open` 0x41C3B7 (0x7801: the book closed, nothing
   after), `adventure_spell` 0x41C490's cases 2 and 4: Visions its sound, GENRLTXT 66 to a human,
@@ -1434,6 +1434,11 @@ checked it (about 2.5 h; the session's clients baseline verified on f33eb08 firs
 - **Checks:** clippy `-D warnings` on `h3-map-view` and `h3-map-client`, `h3-map-client`'s tests
   (164); `h3map.py drawn` in full on the branch before the merge: every situation, sequence and
   set the same, the three new recorded (`drawn --record`), the 20 scripted `game-*`, `battle-*`
-  and `seat-*` drawn with the release engine binaries (`H3_ENGINE`), the same.
+  and `seat-*` drawn with the release engine binaries (`H3_ENGINE`), the same; after the merge the
+  36 `cast-*` sequences drawn again (the same) and the window game played again (178 of 178).
+  `verify-once.sh clients --base origin/master` verified (coverage 100 %, code 4838ade1 on
+  fd7688c; a first run found the hosted close's refused cast untested: its test added);
+  `check-lane` (map-client 41 files, common 4); `verify --scope map-client --with-original-data`
+  with no failing step.
 - **Left:** T5f2 (`MCL-STUB-107`); the view of the world (`MCL-STUB-109`, E12 T34); a server's
   window game with a cast; Summon Boat's failed draw (337) and Disguise in play by the tests alone.
