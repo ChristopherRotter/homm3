@@ -1066,6 +1066,32 @@ fn with_a_town_the_unexplored_tiles_are_worth_100_or_100_000_under_the_turn_s_fl
     }
 }
 
+// covers: CPU-PLN-003, CPU-TRN-007
+#[test]
+fn with_the_fair_variant_s_fog_no_unexplored_tile_is_a_candidate() {
+    let rules = crate::computer::towns::tests::rules_sized(40, 12);
+    let state = wide_town(&rules, p(0, 0), |_| {});
+    let adventure = state.adventure();
+    let reads = town_reads(&state, vec![]);
+    // The human's fog (E31 T6f1, AI-Q41): an unexplored tile only flown over, never a place, so
+    // never a destination; the explored ones as the computer's fog gives them.
+    let (computer, human) = reads.red((&state, &rules), |planner| {
+        let fair = Planner {
+            fog: SearchFog::Human,
+            ..*planner
+        };
+        let list = |planner: &Planner<'_>| candidates_of(planner, &Plans::default()).1;
+        (list(planner), list(&fair))
+    });
+    let explored = |list: &[Candidate]| -> Vec<Candidate> {
+        let pos = |c: &&Candidate| adventure.is_explored(RED, c.pos.unwrap());
+        list.iter().filter(pos).copied().collect()
+    };
+    assert!(explored(&computer).len() < computer.len());
+    assert_eq!(explored(&human), human);
+    assert!(!human.is_empty());
+}
+
 /// The field at `pos`.
 fn field_at(planner: &Planner<'_>, field: &Field, pos: Pos) -> i32 {
     field.get(planner.index(pos))

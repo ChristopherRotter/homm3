@@ -8,7 +8,7 @@ use std::sync::{Arc, LazyLock};
 use h3_adventure::{AdventureCommand, Pos};
 use h3_content::ResourceId;
 use h3_contracts::{HeroId, PlayerId, TownId};
-use h3_game::computer::{Census, Memory, choose};
+use h3_game::computer::{Census, Memory, choose, choose_fair};
 use h3_game::{
     Actor, GameCommand, GameRuleset, GameSetup, GameState, NoopSink, TimedEventSetup, apply,
 };
@@ -459,5 +459,74 @@ fn every_players_world_of_the_played_maps_shows_it_the_game_and_is_its_own() {
             apply(&mut state, &FAITHFUL, actor, command, &mut NoopSink).unwrap();
             commands += 1;
         }
+    }
+}
+
+/// `state` played to day `days` with every player the fair variant (`choose_fair`, E31 T6f1) and
+/// every battle side by the host's seat (a game of `seed`): every command applied (the game
+/// accepts each), and at each answer and every 7th command the game's own world (another seed),
+/// which shows the player the game, gives the same command, memory and stream (one projection,
+/// one command). `map` names the place in a failure.
+fn fair_days(mut state: GameState, seed: u64, days: u32, map: usize) {
+    let mut host = Host::every(seed, state.players());
+    let mut commands = 0_usize;
+    while state.day() <= days {
+        let place = (map, state.day(), commands);
+        let (actor, command) = host.battle(&state, &FAITHFUL).unwrap_or_else(|| {
+            let players = (0..=u8::MAX).zip(&mut host.players);
+            players
+                .filter_map(|(index, computer)| {
+                    let Computer { memory, stream } = computer.as_mut()?;
+                    let player = PlayerId::new(index);
+                    let (before, drawn) = (memory.clone(), stream.clone());
+                    let command = choose_fair(&state, &FAITHFUL, player, memory, stream)?;
+                    if matches!(command, GameCommand::Answer(_)) || commands.is_multiple_of(7) {
+                        let twin = state.world(&FAITHFUL, player, 0x5EED);
+                        let (mut again, mut other) = (before, drawn);
+                        let twice = choose_fair(&twin, &FAITHFUL, player, &mut again, &mut other);
+                        assert_eq!(twice.as_ref(), Some(&command), "{player:?} at {place:?}");
+                        assert_eq!((&again, &other), (&*memory, &*stream), "at {place:?}");
+                    }
+                    Some((Actor::Player(player), command))
+                })
+                .next()
+                .unwrap_or_else(|| panic!("no command at {place:?}"))
+        });
+        apply(&mut state, &FAITHFUL, actor, command.clone(), &mut NoopSink)
+            .unwrap_or_else(|e| panic!("{command:?} at {place:?}: {e:?}"));
+        commands += 1;
+    }
+}
+
+// covers: CPU-TRN-007
+#[test]
+fn the_fair_variant_plays_the_played_maps_a_week_and_one_projection_gives_one_command() {
+    for map in 0..MAPS.len() {
+        fair_days(game(&setup(map, 1), 3), 3, 7, map);
+    }
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(12))]
+
+    // covers: CPU-TRN-007
+    #[test]
+    fn the_fair_variant_plays_random_towns_legally_and_one_projection_gives_one_command(
+        map in 1..MAPS.len(),
+        difficulty in 0_u8..5,
+        seed in any::<u64>(),
+        days in 1_u32..8,
+        built in proptest::collection::vec(any::<u64>(), 1..6),
+        garrisons in proptest::collection::vec(
+            proptest::collection::vec((1_u8..=7, any::<bool>(), 1_u32..40), 0..5),
+            1..6,
+        ),
+        gifts in proptest::collection::vec(gift(), 8),
+    ) {
+        // As the faithful's random towns: whatever the towns, treasuries and difficulty.
+        let setup = random_towns(map, difficulty, &built, &garrisons, &gifts);
+        let state = GameState::new(&FAITHFUL, &setup, seed);
+        prop_assume!(state.is_ok());
+        fair_days(state.unwrap().endless(), seed, days, map);
     }
 }

@@ -26,7 +26,7 @@
 
 use alloc::vec::Vec;
 
-use h3_adventure::{HeroOnMap, Pos, SearchMode, army_value};
+use h3_adventure::{HeroOnMap, Pos, SearchFog, SearchMode, army_value};
 use h3_content::Ruleset;
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 use h3_heroes::HeroDetails;
@@ -64,14 +64,14 @@ const HEROES_SENT_OUT_BELOW: usize = 8;
 /// (CPU-TRN-002; survey §1.1). A turn of another day than the memory's starts anew ([`start`]),
 /// the kept plans of the heroes `player` no longer owns (on the map or in a town's garrison)
 /// dropped. The frame draws nothing (survey §1.1); the planning and the walk's replans draw from
-/// `rng` (T2i).
+/// `rng` (T2i) and search with the variant's fog `fog` (the planner's, [`Planner::fog`]).
 // rule: CPU-TRN-002
 pub(super) fn step(
     state: &GameState,
     rules: &GameRuleset,
     player: PlayerId,
     memory: &mut Memory,
-    rng: &mut Rng,
+    (rng, fog): (&mut Rng, SearchFog),
 ) -> GameCommand {
     let adventure = state.adventure();
     let owns = |hero| {
@@ -91,7 +91,7 @@ pub(super) fn step(
             continue;
         }
         let rest = match turn.pass {
-            Pass::Hire => hire(state, rules, player, (&mut *turn, &*plans)),
+            Pass::Hire => hire(state, rules, player, (&mut *turn, &*plans), fog),
             Pass::Shares => gifts(state, rules, player, turn),
             _ => None,
         };
@@ -109,6 +109,7 @@ pub(super) fn step(
                 turn: &mut *turn,
                 plans: &mut *plans,
                 rng: &mut *rng,
+                fog,
             };
             let after = match walk.resume(&mut ctx) {
                 Resumed::Command(command) => Some(command),
@@ -147,7 +148,7 @@ pub(super) fn step(
         });
         if let Some(hero) = visited {
             let frame = (&mut *turn, &mut *plans);
-            if let Some(command) = hero_turn(state, rules, player, frame, hero, rng) {
+            if let Some(command) = hero_turn(state, rules, player, frame, hero, (rng, fog)) {
                 return command;
             }
             continue;
@@ -156,7 +157,7 @@ pub(super) fn step(
             Pick::Hero(hero, alone) => {
                 let frame = (&mut *turn, &mut *plans);
                 let hero = (hero, alone, false);
-                if let Some(command) = hero_turn(state, rules, player, frame, hero, rng) {
+                if let Some(command) = hero_turn(state, rules, player, frame, hero, (rng, fog)) {
                     return command;
                 }
             }
@@ -328,6 +329,7 @@ fn hire(
     rules: &GameRuleset,
     player: PlayerId,
     (turn, plans): (&mut Turn, &Plans),
+    fog: SearchFog,
 ) -> Option<GameCommand> {
     turn.pass = Pass::Shares;
     let hiring = Hiring {
@@ -336,6 +338,7 @@ fn hire(
         player,
         turn,
         plans,
+        fog,
     };
     let chosen = hire::choice(&hiring);
     chosen.and_then(|hire| begin(state, rules, player, turn, Routine::Hire(hire)))
@@ -642,7 +645,7 @@ fn hero_turn(
     player: PlayerId,
     (turn, plans): (&mut Turn, &mut Plans),
     (hero, alone, visited): (&HeroOnMap, bool, bool),
-    rng: &mut Rng,
+    (rng, fog): (&mut Rng, SearchFog),
 ) -> Option<GameCommand> {
     if !visited {
         let second = turn.pass == Pass::Second;
@@ -660,7 +663,13 @@ fn hero_turn(
     // stub: AI-STUB-5
     let alone = select(state, rules, turn, (hero, alone));
     let marks = walk::marks(state, rules, player);
-    match search_and_walk(state, rules, (turn, plans), (hero, alone, &marks), rng) {
+    match search_and_walk(
+        state,
+        rules,
+        (turn, plans),
+        (hero, alone, &marks),
+        (rng, fog),
+    ) {
         Outcome::Walks(walking) => {
             plans.trace(|plans| TraceEvent::WalkStart(trace::hero(turn, plans, hero)));
             let points = turn.points(hero);
@@ -707,16 +716,16 @@ fn select(
 }
 
 /// A hero's search (`ai_hero_turn` 0x5261F0 at 0x526571; survey §1.3, §1.4): the planning
-/// (`plan::search_and_walk`) of the hero ([`planning`]) with the turn's boat marks `marks`;
-/// nothing for a hero without details.
+/// (`plan::search_and_walk`) of the hero ([`planning`]) with the turn's boat marks `marks` and the
+/// variant's fog `fog`; nothing for a hero without details.
 fn search_and_walk(
     state: &GameState,
     rules: &GameRuleset,
     (turn, plans): (&Turn, &mut Plans),
     (hero, alone, marks): (&HeroOnMap, bool, &[Pos]),
-    rng: &mut Rng,
+    (rng, fog): (&mut Rng, SearchFog),
 ) -> Outcome {
-    let marks = (marks, SearchMode::Plan);
+    let marks = (marks, SearchMode::Plan, fog);
     planning(state, rules, turn, hero, marks, |planner| {
         plan::search_and_walk(planner, plans, alone, rng)
     })
@@ -725,15 +734,15 @@ fn search_and_walk(
 
 /// `f` of the planner of `hero` in `turn` (none for a hero without details): on its values'
 /// reads (the turn start's record and weights, its caster record), the turn's danger map (the
-/// selection's, CPU-WLK-010; an empty one for another hero's), the turn's flag, the boat marks
-/// and the search's mode of `marks`, its points and its colleagues' through the overlay
-/// (CPU-WLK-011).
+/// selection's, CPU-WLK-010; an empty one for another hero's), the turn's flag, the boat marks,
+/// the search's mode and the variant's fog of `marks`, its points and its colleagues' through the
+/// overlay (CPU-WLK-011).
 pub(super) fn planning<T>(
     state: &GameState,
     rules: &GameRuleset,
     turn: &Turn,
     hero: &HeroOnMap,
-    (marks, mode): (&[Pos], SearchMode),
+    (marks, mode, fog): (&[Pos], SearchMode, SearchFog),
     f: impl FnOnce(&Planner<'_>) -> T,
 ) -> Option<T> {
     let empty = Danger::default();
@@ -758,6 +767,7 @@ pub(super) fn planning<T>(
         let planner = Planner {
             mode,
             marks,
+            fog,
             spent: &turn.spent,
             kept: &turn.marks.kept,
             ..Planner::new((state, rules), &valued, (record, danger, turn.flag))
