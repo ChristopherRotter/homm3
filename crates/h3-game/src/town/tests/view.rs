@@ -92,6 +92,7 @@ fn add_town(rules: &GameRuleset, setup: &mut GameSetup, (x, y): (u16, u16), owne
 /// What `viewer` sees of the towns of the game `setup` builds.
 fn towns_seen(rules: &GameRuleset, setup: &GameSetup, viewer: PlayerId) -> Vec<TownView> {
     let game = GameState::new(rules, setup, 7).unwrap();
+    crate::tests::world::holds(&game, rules);
     observe(&game, rules, Viewer::Player(viewer)).towns
 }
 
@@ -342,6 +343,7 @@ fn a_town_no_tile_of_which_the_viewer_has_explored_is_not_shown() {
     let towns = |towns: &[TownView]| towns.iter().map(|t| t.town).collect::<Vec<_>>();
     assert_eq!(towns(&red.towns), [T0]);
     assert_eq!(towns(&blue.towns), [T0, T1]);
+    crate::tests::world::holds(&game, &rules);
     let linked = |view: &crate::GameObservation| {
         view.adventure
             .objects
@@ -361,6 +363,7 @@ fn a_town_no_tile_of_which_the_viewer_has_explored_is_not_shown() {
     assert!(red.adventure.is_fringe(fringe));
     assert_eq!(linked(&red), [Some(T0), Some(T1)]);
     assert_eq!(towns(&red.towns), [T0]);
+    crate::tests::world::holds(&game, &rules);
 }
 
 // covers: TWN-VEW-001

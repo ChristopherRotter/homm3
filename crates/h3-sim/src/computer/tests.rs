@@ -394,3 +394,72 @@ fn the_endless_battle_of_the_sweep_ends_at_round_31_when_hidden() {
         assert_eq!(hidden.round(), h3_battle::HIDDEN_ROUNDS + 1, "seed {seed}");
     }
 }
+
+/// `seen` with the gaps of property 1 the world states cleared (`h3_game`'s `state/world.rs`):
+/// another player's town's garrison-hero mark at the popup's top level, an open exchange's
+/// garrison index, a guarded visit's question's guards (row 27, until E31 T6e4b).
+fn comparable(mut seen: h3_game::GameObservation) -> h3_game::GameObservation {
+    let viewer = seen.viewer;
+    for town in (seen.towns.iter_mut()).filter(|town| town.owner != Some(viewer)) {
+        if let Some(facts) = &mut town.owner_facts {
+            facts.garrison_hero = false;
+        }
+    }
+    match &mut seen.decision {
+        Some(h3_game::DecisionView::Exchange { garrison, .. }) => *garrison = 0,
+        Some(h3_game::DecisionView::Offer { guards, .. }) => *guards = None,
+        _ => {}
+    }
+    seen
+}
+
+/// Every player's world of `state` shows it the game (but for [`comparable`]'s gaps) and is its
+/// own world (E31 T6e4a: properties 1 and 3); the commands played so far name the place.
+fn worlds_hold(state: &GameState, seed: u64, place: (usize, u32, usize)) {
+    for player in (0..=u8::MAX).take(state.players()).map(PlayerId::new) {
+        let world = state.world(&FAITHFUL, player, seed);
+        let seen = |state: &GameState| {
+            comparable(h3_game::observe(
+                state,
+                &FAITHFUL,
+                h3_game::Viewer::Player(player),
+            ))
+        };
+        assert_eq!(seen(&world), seen(state), "{player:?}'s world at {place:?}");
+        assert_eq!(
+            world.world(&FAITHFUL, player, seed),
+            world,
+            "{player:?} at {place:?}"
+        );
+    }
+}
+
+// covers: CPU-TRN-001
+#[test]
+fn every_players_world_of_the_played_maps_shows_it_the_game_and_is_its_own() {
+    for map in 0..MAPS.len() {
+        let mut state = game(&setup(map, 1), 3);
+        let mut host = Host::every(3, state.players());
+        let mut commands = 0_usize;
+        while state.day() <= 7 {
+            let (actor, command) = host.battle(&state, &FAITHFUL).unwrap_or_else(|| {
+                let players = (0..=u8::MAX).zip(&mut host.players);
+                players
+                    .filter_map(|(index, computer)| {
+                        let Computer { memory, stream } = computer.as_mut()?;
+                        let player = PlayerId::new(index);
+                        choose(&state, &FAITHFUL, player, memory, stream)
+                            .map(|command| (Actor::Player(player), command))
+                    })
+                    .next()
+                    .unwrap()
+            });
+            // Every open decision, and a command in 11 besides.
+            if matches!(command, GameCommand::Answer(_)) || commands.is_multiple_of(11) {
+                worlds_hold(&state, 0x5EED, (map, state.day(), commands));
+            }
+            apply(&mut state, &FAITHFUL, actor, command, &mut NoopSink).unwrap();
+            commands += 1;
+        }
+    }
+}

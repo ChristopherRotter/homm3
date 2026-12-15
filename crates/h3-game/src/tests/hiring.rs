@@ -241,6 +241,7 @@ fn an_accepted_hire_question_opens_the_dialog_to_its_owner_alone() {
     };
     assert_eq!(seen(&state, &rules, RED), Some(view));
     assert_eq!(observe(&state, &rules, Viewer::Player(BLUE)).decision, None);
+    world::holds(&state, &rules);
     // `Close` (the system's default): `DecisionClosed`; the decision was hashed.
     assert_eq!(
         default_answer(&state, &rules, RED),

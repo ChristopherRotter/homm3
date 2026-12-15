@@ -156,6 +156,7 @@ fn an_altars_visit_opens_its_decision_for_its_owner_until_it_is_left() {
     let open = state.altar(RED).copied().unwrap();
     assert_eq!((open.hero, open.object_type, open.anchor), (HERO, ty, AT));
     assert_eq!(state.altar(BLUE), None);
+    world::holds(&state, &rules);
     // The view: both screens, the 23 places, each artifact with its experience with Basic Learning
     // (the book kept, a charm's 1 050, the major ring's 3 150), the nine imps less one at 10 each,
     // 84 with Learning; 1 000 to the next level.

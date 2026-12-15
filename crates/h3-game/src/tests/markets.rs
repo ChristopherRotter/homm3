@@ -147,6 +147,7 @@ fn a_markets_visit_opens_its_decision_for_its_owner_until_it_is_left() {
         (Some(HERO), place)
     );
     assert_eq!(state.market(BLUE), None);
+    world::holds(&state, &rules);
     // The view: the screens, the rates of both trades (the core's order: gold, then wood) and
     // the recipient; nothing to sell or buy.
     let lot = |give, take| Lot { give, take };
@@ -409,6 +410,7 @@ fn a_purchase_pays_its_price_gives_the_artifact_and_empties_the_entry() {
     let ring = rules.core().artifact_by_key("t:ring").unwrap();
     let seen = view(&state, &rules);
     assert_eq!(seen.offers.screens, [MarketScreen::Buy]);
+    world::holds(&state, &rules);
     let entry = StockEntry {
         artifact: Some(ring),
         prices: vec![(GOLD, 5000), (WOOD, 40)],

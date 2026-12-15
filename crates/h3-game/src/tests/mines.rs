@@ -24,7 +24,12 @@ const BLUE_HERO: HeroId = HeroId::new(1);
 const GOG: CreatureTypeId = CreatureTypeId::from_raw(1);
 
 /// A mine of type `k` at `anchor`, `owner`'s or neutral, entered there.
-fn mine(rules: &GameRuleset, k: &str, anchor: Pos, owner: Option<PlayerId>) -> ObjectSetup {
+pub(super) fn mine(
+    rules: &GameRuleset,
+    k: &str,
+    anchor: Pos,
+    owner: Option<PlayerId>,
+) -> ObjectSetup {
     ObjectSetup {
         scenery: Default::default(),
         anchor,
@@ -120,6 +125,7 @@ fn an_own_mine_opens_leave_guards_whose_close_keeps_the_group_on_it() {
     assert_eq!(state.army_dialog(RED), Some((RED_HERO, &[][..])));
     assert_eq!(state.leave_guards(RED), Some((ty, anchor)));
     assert_eq!(state.leave_guards(BLUE), None);
+    world::holds(&state, &rules);
     assert_eq!(
         observe(&state, &rules, Viewer::Player(RED)).decision,
         Some(DecisionView::ArmyDialog {

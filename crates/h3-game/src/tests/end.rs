@@ -148,6 +148,11 @@ fn the_check_sets_counts_and_clears_the_days_and_defeats_a_player_with_nothing()
     );
     assert_eq!(state.days_without_town(RED), Some(7));
     assert_eq!(state.days_without_town(BLUE), Some(7));
+    // Each world keeps its viewer's days alone (GAM-END-002 shows it its own only).
+    world::holds(&state, &rules);
+    let world = state.world(&rules, RED, world::WORLD_SEED);
+    assert_eq!(world.days_without_town(RED), Some(7));
+    assert_eq!(world.days_without_town(BLUE), None);
     let (once, hash) = (state.clone(), state.state_hash());
     assert_eq!(check(&mut state, &rules), []);
     assert_eq!((&state, state.state_hash()), (&once, hash));

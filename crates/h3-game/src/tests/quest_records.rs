@@ -125,6 +125,8 @@ fn ended(
         &outcome,
         &mut Vec::new(),
     );
+    // A beaten hero off the map stays in the worlds: the quest naming it shows its type.
+    world::holds(&after, rules);
     records(&after)
 }
 

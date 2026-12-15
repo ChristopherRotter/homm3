@@ -3609,3 +3609,51 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   flag set in a guessed town; a placeholder shared by every slot; the boat spot by team, as a
   Shipyard's tile (the spot reads tiles the viewer may not see); the sea points the viewer's own,
   an ally's 0.
+
+## T6e4a — the game's part of the world, the assembly (2026-12-15, increment 6)
+
+- **Start.** A cloud clone at `master` 16902f4 (T6e3's #1686 merged); the PC's engine set staged
+  at the start; the setup's baseline lost to a VM restart (`master`'s CI green on 16902f4 stands
+  in). **AI-Q86:** T6e4 cut in two (T6e4a the assembly and the game's own fields, T6e4b the
+  guesses of their own and the cost); `cross-lane` again (adventure, town).
+- **Built** (`cross-lane` under AI-Q82 (1); the module's documentation the record):
+  - **`h3_game`'s `state/world.rs`:** `GameState::world(rules, viewer, seed)`. What the parts are
+    given comes from the game's own observation of the viewer (`observe`): the heroes' types and
+    shown armies (`WorldShown::army`, new in `h3-adventure`: an ally's, GAM-TEM-004, and a
+    meeting's, GAM-TEM-003, kept; T6e1 had guessed them, which the adventure part's own
+    properties could not see), each map garrison's and town's level by its object index, the
+    open window (a hire window or a market on the map), the merchants' (a town's market with
+    its Buy screen), each town's `TownShown` from its view's parts or, without a view, its object.
+  - **The game's own fields:** the master seed and every stream from `seed`; another player's
+    treasury empty (row 25) and its turns without a town none; another player's decisions and
+    every rest none; the viewer's decisions with the objects they name by index (a mine's army
+    dialog, a Hill Fort's or an Altar's visit, a garrison's exchange, a hire window or a market
+    on the map) renumbered by type and anchor, its battle `BattleState::determinized` for its side
+    (`OpenBattle::world`); the hero store up to the highest id kept (the heroes on the world's map
+    and in garrisons, the viewer's tavern heroes, the heroes the conditions and the quest log
+    name), the shown details kept, every other its type's starting record (`guessed`: rows 11's
+    and 28's details), an id between them the first type's; the viewer's tavern heroes as their
+    view shows them (row 39; the hidden backpack places, which the view counts, the last shown
+    again); `Progression::world` (the level seeds drawn anew); `HeroPool::world` (the town lane's
+    file); the calendar (the conditions, the timed events firing for the viewer today, its build's
+    town events).
+  - **Deviations from the design's table** (recorded in `E31-design.md` §5): the starting record
+    keeps the book its type starts with and the Catapult (GAM-HER-001's defaults); a tavern hero's
+    spell points are its view's and its hidden backpack places filled, so that property 1 holds.
+  - **Property 1's gaps** now three: T6e3's garrison-hero mark; an open garrison exchange's view,
+    which names its garrison by object index (`DecisionView::Exchange::garrison`: a leak of an
+    index, the adventure lane's inbox); row 27's guards until T6e4b.
+- **Tests:** `h3-game`'s `tests/world.rs` (`holds`: properties 1 and 3 for every player; the pair
+  of property 2 over another's treasury, spell points, spells and backpack; an open decision's
+  renumbered object; a logged quest's unseen hero) and `holds` called about 30 times in 19 feature
+  test files at the moment their decision or window is open (a worker sub-agent: every line and
+  region of the new code covered by `h3-game`'s own tests). It found one bug: the viewer's build
+  town events were dropped from a world whose calendar kept nothing else (fixed). `h3-sim`'s
+  `every_players_world_of_the_played_maps_shows_it_the_game_and_is_its_own`: the five fixture
+  maps played a week by the computers, properties 1 and 3 for both players at every answer and
+  every 11th command (a throwaway run: every command of two weeks, about 4 600, all held).
+- **Verify:** the adventure scope with original data (it covers `h3-game` and `h3-adventure`): all
+  pass but `check-lane` (`--cross-lane` passes) and `master`'s 4 coverage regions
+  (`setup.rs:968`); bench-check passes (no hot path changed; each workload within +0.2 %);
+  `h3-sim`'s and `h3-towns`' tests and the workspace's clippy pass.
+- No version moved; no rule's behaviour changed. The adventure and town lanes told (inbox).

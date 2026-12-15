@@ -535,6 +535,12 @@ fn a_timed_event_fires_for_the_kinds_of_player_it_names() {
     state.end_turn(&rules, RED, &mut Vec::new()).unwrap();
     assert_eq!(state.events_today(RED), [0]);
     assert_eq!(state.events_today(BLUE), [1, 2]);
+    // Each world's calendar keeps its viewer's events of the day alone.
+    world::holds(&state, &rules);
+    let world = |viewer| state.world(&rules, viewer, world::WORLD_SEED);
+    assert_eq!(world(RED).events_today(RED), [0]);
+    assert!(world(RED).events_today(BLUE).is_empty());
+    assert_eq!(world(BLUE).events_today(BLUE), [1, 2]);
     assert_eq!(state.treasury(RED), Some(&[2010][..]));
     // E10 T15a: Blue, a computer, starts with the computer row's 1 gold (GAM-RES-002).
     assert_eq!(state.treasury(BLUE), Some(&[51][..]));
@@ -561,4 +567,9 @@ fn a_timed_event_and_the_days_list_are_its_players_alone() {
             .events_today
             .is_empty()
     );
+    // Red's world has no event (nor towns, nor special conditions): no calendar; blue's its own.
+    world::holds(&state, &rules);
+    let world = |viewer| state.world(&rules, viewer, world::WORLD_SEED);
+    assert!(world(RED).events_today(BLUE).is_empty());
+    assert_eq!(world(BLUE).events_today(BLUE), [3]);
 }
