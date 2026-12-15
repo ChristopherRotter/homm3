@@ -52,9 +52,13 @@
 //! - **An open question's facts** (row 27, E31 T6e4b1; the caller's [`WorldShown::offer`]): kept at
 //!   the object it names (`world/contents.rs`).
 //!
+//! - **The Grail** (survey §5.2 rows 4 and 19, E31 T6e4b2; the caller's [`WorldShown::grail`]):
+//!   its place and presence as the caller guesses them from what the viewer is shown (`h3_game`'s
+//!   world: its puzzle, its own heroes and towns), none without one; the numbered Obelisks it
+//!   does not keep counted after its own (the puzzle's n is public, TWN-VEW-007).
+//!
 //! Another player's heroes' points are the game's part (`h3_game`'s `state/world.rs`: their day's
-//! maximum in the world, row 31). What it leaves to the next task (E31 T6e4b2, AI-Q87): the
-//! Grail's tile and presence (rows 4, 19), the game's own until then.
+//! maximum in the world, row 31).
 
 use alloc::sync::Arc;
 use alloc::vec::Vec;
@@ -107,15 +111,22 @@ pub struct WorldShown<'a> {
     /// scroll's guards' first stack, a dwelling's guards' creature and word, a monster's price to
     /// join (which tells its count); none.
     pub offer: Option<&'a Offer>,
+    /// The world's Grail (E31 T6e4b2, survey §5.2 rows 4 and 19): its place and whether it lies
+    /// buried there, the caller's guess from what the viewer is shown (`h3_game`'s world: its
+    /// puzzle, its own heroes and towns); none for no Grail. The game's place is never in a view
+    /// (decision 284).
+    pub grail: Option<(Pos, bool)>,
 }
 
 impl core::fmt::Debug for WorldShown<'_> {
-    /// The window, the merchants' flag and the offer (the functions have no form to show).
+    /// The window, the merchants' flag, the offer and the Grail (the functions have no form to
+    /// show).
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.debug_struct("WorldShown")
             .field("window", &self.window)
             .field("merchants", &self.merchants)
             .field("offer", &self.offer)
+            .field("grail", &self.grail)
             .finish_non_exhaustive()
     }
 }
@@ -214,7 +225,11 @@ impl AdventureState {
                 (!seen.is_empty()).then(|| Arc::new(seen))
             }),
             day_spells: kept_by_hero(self.day_spells.as_deref(), kept),
-            merchants: Arc::new(self.merchants.world(shown.merchants, viewer)),
+            merchants: Arc::new(self.merchants.world(
+                shown.merchants,
+                viewer,
+                shown.grail.is_some_and(|(_, buried)| buried),
+            )),
             map: Arc::new(map),
             heroes,
             boats,
@@ -325,7 +340,11 @@ impl AdventureState {
                 0
             }
         });
-        world.grail = map.grail;
+        // The Grail's place (survey §5.2 rows 4 and 19, E31 T6e4b2): the caller's, from the
+        // viewer's puzzle ([`WorldShown::grail`]). The numbered Obelisks the world does not keep
+        // still count: the puzzle's n is public (TWN-VEW-007).
+        world.grail = viewer.shown.grail.map(|(at, _)| at);
+        world.unseen_obelisks = map.obelisk_count().saturating_sub(world.obelisk_count());
         // Without the surfaces' check: a kept teleporter's visitable tile may lie under the deep
         // fog, and the build checked the game's.
         world.channels = super::channels::build::<false>(&world, part).unwrap_or_default();

@@ -326,10 +326,28 @@ pub fn turn_bound(state: &GameState, player: PlayerId) -> u32 {
 /// or a game no one can go on with.
 pub fn play(
     rules: &GameRuleset,
+    state: GameState,
+    seed: u64,
+    days: u32,
+    checked: bool,
+) -> Result<Played, PlayError> {
+    play_with(rules, state, seed, days, checked, |_, _| {})
+}
+
+/// [`play`], `before` given the state and the player of each computer's command before the game
+/// applies it (E31 T6e4b2: `h3 ai computer --worlds true` builds that player's world there, the
+/// cost the fair variant adds to each of its commands).
+///
+/// # Errors
+///
+/// [`play`]'s.
+pub fn play_with(
+    rules: &GameRuleset,
     mut state: GameState,
     seed: u64,
     days: u32,
     checked: bool,
+    mut before: impl FnMut(&GameState, PlayerId),
 ) -> Result<Played, PlayError> {
     let players = u8::try_from(state.players()).unwrap_or(u8::MAX);
     let mut host = Host::every(seed, usize::from(players));
@@ -389,6 +407,7 @@ pub fn play(
                         played.garrison_moves[move_index(change)] += 1;
                     }
                 }
+                before(&state, player);
                 (Actor::Player(player), command)
             }
         };
