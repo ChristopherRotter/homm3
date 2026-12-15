@@ -434,6 +434,9 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
         }
     }
     let record = checked(&mut online, lines)?;
+    // What the seat heard of the others' chat (E24 M8 T5c3: the runner's expectation on what a
+    // headless seat saw of a window's), the lines read by the record's check among them.
+    tell_heard(online.host().heard(), lines);
     if let Some(path) = &options.record {
         std::fs::write(path, &record).map_err(|e| format!("{}: {e}", path.display()))?;
     }
@@ -448,6 +451,20 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
         record,
         window: None,
     })
+}
+
+/// The other players' chat lines a headless seat `heard` told in its report (E24 M8 T5c3), a line
+/// each in the order heard: `heard from player <k>: <text>`, a whisper `whispered by player <k>:
+/// <text>`.
+pub(crate) fn tell_heard(heard: Vec<remote::Heard>, lines: &mut Vec<String>) {
+    for line in heard {
+        let how = if line.whisper {
+            "whispered by"
+        } else {
+            "heard from"
+        };
+        lines.push(format!("{how} player {}: {}", line.from.raw(), line.text));
+    }
 }
 
 /// The seat's record checked against the server's at the session's end (E24 M8 T4c): the server's

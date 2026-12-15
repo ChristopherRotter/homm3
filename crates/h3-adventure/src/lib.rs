@@ -121,7 +121,8 @@ pub use state::{
     HeroBonuses, HeroOnMap, HillFortRow, HillFortUpgrade, HirePurchase, MapObject, MarketOffers,
     MarketPurchase, MarketWindow, MissionView, Monster, QuestLogEntry, QuestRecord, QuestState,
     QuestVisitor, Resolved, Sacrifice, Sacrificed, Sale, SaleOffer, StaticMap, StaticTile,
-    StockEntry, TradeOffer, VisitMarks, Visits, WalkPlan, Weekly, WhirlpoolTile, hire_price,
+    StockEntry, TradeOffer, VisitMarks, Visits, WalkPlan, Weekly, WhirlpoolTile, WorldShown,
+    hire_price,
 };
 pub use town::{TavernVisit, TownHeroError, TownHeroMove, TownReveal};
 

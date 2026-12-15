@@ -93,7 +93,7 @@ of its last start. The patrol (+0x44 to +0x46) is the map's (the adventure lane'
 The fair variant (ADR-0030 point 14 as amended at T6d) runs the port on its player's **world**: a
 copy of the game in which everything the player may not know (`docs/06-security.md`'s lists, as
 `h3_game::observe` builds them) is the projection's fact or a plain guess from public facts. The
-checklist is survey §5.2 (40 rows since T6d, checked by row against the projection and the port's
+checklist is survey §5.2 (45 rows since T6e2, checked by row against the projection and the port's
 read sites). The tasks that build it (T6e1 to T6e4) delete what they build here.
 
 **The shape.** `GameState::world(&self, rules, viewer, seed) -> GameState`, assembled from one
@@ -139,7 +139,17 @@ documentation is the record): the fog (the deep fog `StaticTile::HIDDEN`, the fr
 cut to the tiles shown), the objects numbered anew with their tables, the towns' slots (a
 placeholder right before the next seen town, on no tile), the heroes, their boats and the empty
 ones seen, the explored layers, the viewer's flags and knowledge, rows 1 to 3, 5 to 8, 20, 21, 23,
-40 and row 11's army. The objects' contents stay the game's until T6e2 (AI-Q83).
+40 and row 11's army.
+
+**Built at T6e2** (AI-Q84: whole; `state/world/contents.rs`, its module documentation the record):
+every hidden part of a seen object, its observation's fact or a plain guess, the viewer's own
+knowledge kept: a monster at its word's least count, every guard none but a mine's (its owner's
+team's, else what its hint shows) and a bank's (the level its team's hint names); a map garrison
+at the viewer's level; what an object gives its least or none (a placed artifact's identity
+too: the observation names none); the mines', Shipyards', quests' and Black Markets' parts; the
+weekly, dwelling, camp, fountain, spring, merchant, emptied and sold blocks. What the game shows
+beside the map (a map garrison's level, an open window) is the caller's (`WorldShown`, AI-Q84);
+rows 9, 10, 12 to 16, 22, 32 to 37 and the new rows 41 to 45 are built; row 27 moved to T6e4.
 
 **The streams.** The world's master seed and its streams (the game's, the towns', the taverns')
 come from `seed`. The port reads none of them (its draws are the caller's, ADR-0030 point 8:
@@ -156,16 +166,7 @@ measured, better ones later):
 | 29 | The team's Castle Gates, the visitors | F: the viewer's towns' gates, an ally's while its own hero visits it. G: no gate in any other town. Visitors F where seen, else N | towns |
 | 30 | Town Portal's narrowed destination | F: every town of the team is seen (the team's explored layer) | none needed |
 | 6, 7, 23 | The candidates, the fog test, the prospects' search | the fog (built at T6e1), with the fair switch (`SearchFog::Human`) | ai (T6f) |
-| 9 | Monsters' and guards' counts | G: a monster at its count word's lower bound (1 for the first word). A mine's guards F for its team, else one stack of the named creature at the word's lower bound (N when none is named). A pile's, artifact's, scroll's or box's guards N | adventure |
-| 10 | A map garrison's army | F at the viewer's level: all of it at level 3; at level 2 each stack at its word's lower bound; at level 1 each creature at 1; at level 0 empty | adventure |
-| 12 | Pandora's Boxes, events | G: an empty box. N: events (the port values them 0) | adventure |
-| 13, 36 | Banks and their kin | G: the first level whose guards' total matches its team's mark's word (else the first level), not upgraded, its artifacts' count by the level; looted where the viewer's team's mark says so. Another team's looting N | adventure |
-| 14 | A Prison's prisoner | G: a prisoner with an empty army | adventure |
-| 15, 37 | Seer's Huts | F: a visited hut's quest from the log (held while listed). N: an unvisited one's reward; the defeat record (a mission is met only as the log shows) | adventure |
-| 16 | Dwellings | G: its counts one week's growth, its guards the kind's full guards (N for its owner's team). F while its question or hire window is open. The dwellings counted are the seen ones | adventure |
-| 32, 33, 34 | Piles, campfires, scrolls, random artifacts; camps; an abandoned mine's production | G: a pile's or campfire's lowest amount of its shown resource, a scroll's and an artifact's draw none (valued as nothing), a camp's creature none. A mine's production F for its owner's team, else G the kind's resource and base amount | adventure |
-| 22, 35 | The Artifact Merchants' and a Black Market's stock | F while its window is open to the viewer. G: empty (CPU-TWN-022's purchases then idle: an `AI-STUB` at T6e2) | adventure (merchants: town) |
-| 27 | A guarded visit's question | the world of rows 9, 12, 13 and 16, with the open question's facts: its named stack at its word's lower bound, a join's count from its price | game |
+| 27 | A guarded visit's question | the world of rows 9, 12, 13 and 16 (T6e2), with the open question's facts: its named stack at its word's lower bound, a join's count from its price (T6e4, AI-Q84) | game |
 | 17, 18, 24, 38 | Another's town; the humans' towns on Easy; an ally's visit value | F: owner, faction, fort and Capitol (TWN-VEW-001), the garrison at the viewer's level as row 10, an ally's top level (hall, income), an ally's buildings and guild while its own hero visits (TWN-VEW-004). G: buildings its type's standard set with the shown fort's and Capitol's chains and the hall and Silo its shown income implies, no garrison hero, nothing available, no guild spells. The `built` set is made to give the public values (`fort_level` and the hall are computed from it) | towns |
 | 4, 19 | The Grail | G: the world's Grail on the tile the viewer's puzzle places (the one placement whose uncovered terrain matches its explored tiles), else its target, else none; dug only on its team's `Dug { found }` | towns, game |
 | 25, 26 | The allies' treasuries and plans | G: an ally's treasury 0; its plans recomputed on the world's ally (its towns and heroes as above) | game |
@@ -174,8 +175,10 @@ measured, better ones later):
 The difficulty and the players' `human` flags are public (setup facts; the difficulty has no field
 of the observation yet) and stay. **Guesses that change the play** (kept in the first version,
 measured at T6g and in increment 7's head-to-head): an empty Pandora's Box is worth 0, a garrison
-at level 0 looks free, an unvisited Seer's Hut is worth its floor, start-sized enemy armies
-underestimate the threats, the merchants are never bought from.
+at level 0 looks free, an unvisited Seer's Hut is worth its floor and an unvisited Quest Guard
+never opens, a placed artifact is worth the least, an unknown bank is its first level,
+start-sized enemy armies underestimate the threats, the merchants and a closed Black Market are
+never bought from.
 
 **The cost.** A world a call: the static map rebuilt for the viewer (XL 41 472 tiles and its
 objects), the towns, the heroes. T6e4 measures it on `computer-turns-towns-36` with the fair
@@ -187,7 +190,9 @@ change, an optimisation that changes no choice.
 task tells the owning lane in its inbox, which then owns its part with a trap (a change of what a
 viewer may know changes the world in the same change). T6e1 the adventure map's world (the fog,
 the objects numbered anew with their per-object state, the towns' slots, the heroes' places,
-armies and boats: rows 1 to 3, 5 to 8, 20, 21, 23, 40, row 11's army); T6e2 the objects' contents and guards (rows 9, 10, 12 to 16, 22, 27, 32 to 37); T6e3 the
-towns (rows 17, 18, 24, 29, 38); T6e4 the game's part (rows 4, 11's details, 19, 25, 26, 28, 31, 39,
-the streams), `GameState::world` and the three properties, the cost measured. Then T6f `choose_fair`
+armies and boats: rows 1 to 3, 5 to 8, 20, 21, 23, 40, row 11's army); T6e2 the objects' contents and guards (rows 9, 10, 12 to 16, 22, 32 to 37, 41 to 45); T6e3 the
+towns (rows 17, 18, 24, 29, 38; a town's garrison, formation and boat spot, the towns' sea
+points); T6e4 the game's part (rows 4, 11's details, 19, 25 to 28, 31, 39, the streams, the Grail's
+presence), `GameState::world` and the three properties, passing the adventure part's `WorldShown`
+(the heroes' types, the map garrisons' levels, the open window), the cost measured. Then T6f `choose_fair`
 with the fog switch and the hosts' choice, T6g the close.

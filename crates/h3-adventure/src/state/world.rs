@@ -13,7 +13,8 @@
 //! - **The objects**, numbered anew in map order (the static map's, then those added in play,
 //!   which the world's static map holds; none that left the map; no event): each typed object the
 //!   viewer sees (ADV-FOG-004: any tile it covers explored, or on the fringe under `ADV-QUIRK-1`,
-//!   a wandering monster's in either profile), whole; each blocker cut to the tiles the viewer
+//!   a wandering monster's in either profile), whole, and since E31 T6e2 each it knows or one of
+//!   its heroes marked (its observation names them, seen or not); each blocker cut to the tiles the viewer
 //!   sees whole. Every per-object table moves with them; the guard flags, the teleporters' channels
 //!   and the static lists are computed again on what stays (an unseen monolith's exit is none).
 //! - **The towns' slots** (AI-Q82 (3)): every `TownId` up to the highest the viewer sees keeps its
@@ -28,10 +29,18 @@
 //!   the viewer's purchases, keys, kind marks and Obelisks' marks, its knowledge of objects (no
 //!   other player's).
 //!
-//! What it leaves to the next tasks (each a later part of the world, AI-Q82 (4)): the objects'
-//! contents and guards, the weekly objects' marks, the emptied and sold entries, the springs, the
-//! merchants and the boat tiles (T6e2); the seen towns' garrisons and garrison heroes (T6e3); the
-//! other heroes' points and the Grail's tile (T6e4). Until then they are the game's own.
+//! - **The objects' contents and guards** (E31 T6e2, AI-Q84; `world/contents.rs`, its module
+//!   documentation the list): a monster's count, every guard, what an object gives, the mines', the
+//!   banks', the map garrisons' and the quests' hidden parts, and the per-object blocks (the weekly
+//!   objects, the dwellings, the camps, the fountains, the springs, the merchants, the emptied and
+//!   sold entries), each the observation's fact or a plain guess. What the game shows the viewer
+//!   beside the map's observation (a map garrison's level, an open window) is the caller's
+//!   ([`WorldShown`]).
+//!
+//! What it leaves to the next tasks (each a later part of the world, AI-Q82 (4)): the seen towns'
+//! garrisons, garrison heroes, formations and boat spots, the towns' sea points (T6e3); the other
+//! heroes' points, the Grail's tile and presence (T6e4); an open question's facts (row 27, T6e4,
+//! AI-Q84). Until then they are the game's own.
 
 use alloc::sync::Arc;
 use alloc::vec::Vec;
@@ -39,38 +48,79 @@ use alloc::vec::Vec;
 use h3_content::{FRINGE_SHOWS_OBJECTS, Formation, HeroType, HeroTypeId, Ruleset};
 use h3_contracts::{ArmyStack, HeroId, PlayerId};
 
+mod contents;
+
+#[cfg(test)]
+pub(in crate::state) use contents::{first_fortune, least_weekly};
+
+use contents::{
+    Viewer, left_table, renumber_targets, world_camps, world_dwellings, world_fortunes,
+    world_quests, world_weekly,
+};
+
 use super::{AdventureState, Boat, Boats, HeroOnMap, MapObject, Resolved, StaticMap, StaticTile};
 use crate::fog::on_fringe;
 use crate::persistent::{BitGrid, Table};
 use crate::ruleset::{AdventureRuleset, ObjectKind, ObjectTypeId};
 use crate::setup::{Holds, Pos, Scenery, TileMask};
 
+/// What the game shows a viewer of the adventure map beside the map's observation, which its
+/// world keeps (E31 T6e2, AI-Q84: the caller's; `GameState::world` passes the game's at T6e4).
+#[derive(Clone, Copy)]
+pub struct WorldShown<'a> {
+    /// A hero's type (public: its looks), whose starting troops make another player's hero's army
+    /// in the world ([`guessed_army`]; none for a hero without a type).
+    pub hero_type: &'a dyn Fn(HeroId) -> Option<HeroTypeId>,
+    /// The level at which the viewer sees the army of the map garrison at an object index
+    /// (`h3_game::MapGarrisonView`'s, TWN-VEW-002, -003, ADV-GAR-006: 3 to its owner's team or by
+    /// Visions, else by its Taverns up to 2), 0 where the game shows it none.
+    pub garrison_level: &'a dyn Fn(usize) -> u8,
+    /// The object whose window is open to the viewer, by object index, kept as it stands in the
+    /// world: a dwelling's or a Refugee Camp's hire window (its counts), a Black Market's (its
+    /// stock and sold entries); none.
+    pub window: Option<usize>,
+    /// Whether the Artifact Merchants' window is open to the viewer (a town's market, TWN-STK-001:
+    /// the stock kept).
+    pub merchants: bool,
+}
+
+impl core::fmt::Debug for WorldShown<'_> {
+    /// The window and the merchants' flag (the functions have no form to show).
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("WorldShown")
+            .field("window", &self.window)
+            .field("merchants", &self.merchants)
+            .finish_non_exhaustive()
+    }
+}
+
 impl AdventureState {
     /// `viewer`'s world of the adventure map (the module's documentation): what it sees as it is,
     /// what it may not know none or a plain guess, the objects and boats numbered anew, the
-    /// `TownId`s up to the highest it sees. `hero_type` gives a hero's type (public: its looks),
-    /// whose starting troops make another player's hero's army ([`guessed_army`]; none for a hero
-    /// without a type). Its observation of the world is its observation of the game; two states
-    /// that differ only in what it may not know give one world (but for what the module leaves to
-    /// later tasks); the world of a world is that world.
+    /// `TownId`s up to the highest it sees; what the game shows it beside the map, `shown`.
+    /// Its observation of the world is its observation of the game; two states that differ only
+    /// in what it may not know give one world (but for what the module leaves to later tasks);
+    /// the world of a world is that world.
     #[must_use]
     pub fn world(
         &self,
         core: &Ruleset,
         part: &AdventureRuleset,
         viewer: PlayerId,
-        hero_type: impl Fn(HeroId) -> Option<HeroTypeId>,
+        shown: &WorldShown<'_>,
     ) -> Self {
         let sight = Sight {
             explored: self.explored(viewer),
             shows_objects: core.quirks().is_enabled(FRINGE_SHOWS_OBJECTS),
         };
-        let (map, old_of) = self.world_map(core, part, &sight);
-        let new_of = inverse(
-            &old_of,
-            self.map.objects().len() + self.added_objects().len(),
-        );
-        let (heroes, boats) = self.world_heroes(core, part, (viewer, &sight), &hero_type);
+        let seer = Viewer {
+            core,
+            part,
+            player: viewer,
+            shown,
+        };
+        let (map, old_of, army_left) = self.world_map(&seer, &sight);
+        let (heroes, boats) = self.world_heroes(core, part, (viewer, &sight), shown.hero_type);
         let explored = (0..self.explored.len())
             .map(|layer| {
                 if layer == self.map.layer(viewer) {
@@ -86,7 +136,7 @@ impl AdventureState {
                 .chain(self.town_heroes().iter().map(|(_, hero)| hero))
                 .any(|kept| kept.id == hero && kept.owner == viewer)
         };
-        let new = |index: usize| new_of.get(index).copied().flatten();
+        let ours = |old: usize| (self.owner(old)).is_some_and(|owner| self.allied(owner, viewer));
         Self {
             players: self.players,
             explored,
@@ -104,46 +154,27 @@ impl AdventureState {
                 .map(Arc::new),
             difficulty: self.difficulty,
             seats: self.seats,
-            army_left: moved_table(&self.army_left, new),
+            army_left,
             visits: self
                 .visits
                 .as_deref()
-                .and_then(|visits| visits.world(map.objects.len(), &old_of, viewer, kept))
+                .and_then(|visits| {
+                    visits.world((map.objects.len(), &old_of), (viewer, shown.window), kept)
+                })
                 .map(Arc::new),
             owners: (!map.ownables.is_empty()).then(|| {
                 (map.ownables.iter())
                     .map(|&index| old_of[index].and_then(|old| self.owner(old)))
                     .collect()
             }),
-            weekly: block(
-                self.weekly.as_ref(),
-                (&self.map.weeklies[..], &map.weeklies[..]),
-                (&old_of, &[]),
-            ),
+            weekly: world_weekly(self, part, (&map, &old_of), viewer),
             visited: kept_by_hero(self.visited.as_deref(), kept),
-            // None while every dwelling is as its week began (the block's normal form).
-            dwellings: block(
-                self.dwellings.as_ref(),
-                (&self.map.dwellings[..], &map.dwellings[..]),
-                (&old_of, &map.full_weeks),
-            ),
-            camps: block(
-                self.camps.as_ref(),
-                (&self.map.camps[..], &map.camps[..]),
-                (&old_of, &[]),
-            ),
-            fractions: moved_table(&self.fractions, new),
-            fortunes: block(
-                self.fortunes.as_ref(),
-                (&self.map.fountains[..], &map.fountains[..]),
-                (&old_of, &[]),
-            ),
-            quests: block(
-                self.quests.as_ref(),
-                (&self.map.quests[..], &map.quests[..]),
-                (&old_of, &[]),
-            ),
-            springs: self.springs.clone(),
+            dwellings: world_dwellings(self, (&map, &old_of), shown.window, ours),
+            camps: world_camps(self, (core, part), (&map, &old_of), shown.window),
+            fractions: Table::new(),
+            fortunes: world_fortunes(part, &map),
+            quests: world_quests(&map, viewer),
+            springs: None,
             town_heroes: self.town_heroes.as_deref().and_then(|all| {
                 let seen: Vec<_> = (all.iter())
                     .filter(|(town, _)| {
@@ -155,7 +186,7 @@ impl AdventureState {
                 (!seen.is_empty()).then(|| Arc::new(seen))
             }),
             day_spells: kept_by_hero(self.day_spells.as_deref(), kept),
-            merchants: Arc::clone(&self.merchants),
+            merchants: Arc::new(self.merchants.world(shown.merchants)),
             map: Arc::new(map),
             heroes,
             boats,
@@ -163,13 +194,14 @@ impl AdventureState {
     }
 
     /// The world's static map for `sight` (the module's documentation), with the old object
-    /// index of each of its objects (none for a town's placeholder).
+    /// index of each of its objects (none for a town's placeholder) and the armies left on them
+    /// (`world/contents.rs`).
     fn world_map(
         &self,
-        core: &Ruleset,
-        part: &AdventureRuleset,
+        viewer: &Viewer<'_>,
         sight: &Sight<'_>,
-    ) -> (StaticMap, Vec<Option<usize>>) {
+    ) -> (StaticMap, Vec<Option<usize>>, Table<Vec<ArmyStack>>) {
+        let (core, part) = (viewer.core, viewer.part);
         let map = &*self.map;
         let mut tiles = Vec::with_capacity(map.tiles.len());
         let mut coast = alloc::vec![0; map.coast.len()];
@@ -195,8 +227,23 @@ impl AdventureState {
             .position(|ty| matches!(ty.kind, ObjectKind::Town { .. }))
             .and_then(|at| u16::try_from(at).ok())
             .map(ObjectTypeId::from_raw);
+        // An object the viewer knows (ADV-VIS-006) or one of its heroes marked (E31 T6e2): its
+        // observation names it by type and anchor whether it sees it or not (a Cover of Darkness
+        // hides an explored tile again, TWN-COV-001), so its world keeps it.
+        let own: Vec<HeroId> = (self.heroes.iter())
+            .chain(self.town_heroes().iter().map(|(_, hero)| hero))
+            .filter(|hero| hero.owner == viewer.player)
+            .map(|hero| hero.id)
+            .collect();
+        let remembers = |index: usize| {
+            self.visits().is_some_and(|visits| {
+                visits.knows(viewer.player, index)
+                    || own.iter().any(|&hero| visits.is_marked(hero, index))
+            })
+        };
         let mut objects = Vec::new();
         let mut old_of = Vec::new();
+        let mut left = Vec::new();
         let mut towns = 0;
         let all = map.objects.iter().chain(self.added_objects());
         for (index, object) in all.enumerate() {
@@ -204,7 +251,11 @@ impl AdventureState {
                 None
             } else if object.object_type.is_some() {
                 let sees = |pos| sight.sees(pos, object.monster.is_some());
-                object.tiles(map).any(sees).then(|| object.clone())
+                (object.tiles(map).any(sees) || remembers(index)).then(|| {
+                    let (world, army) = self.world_object(viewer, index, object);
+                    left.extend(army.map(|army| (index, army)));
+                    world
+                })
             } else {
                 cut(object, map, |pos| sight.shows(pos))
             };
@@ -219,6 +270,12 @@ impl AdventureState {
             objects.push(kept);
             old_of.push(Some(index));
         }
+        let new_of = inverse(&old_of, map.objects.len() + self.added_objects().len());
+        let new = |old: usize| new_of.get(old).copied().flatten();
+        renumber_targets(&mut objects, new);
+        let left = (left.into_iter())
+            .filter_map(|(old, army)| new(old).map(|index| (index, army)))
+            .collect();
         let mut world = StaticMap::bare(
             (map.width, map.height, map.levels),
             (tiles, coast),
@@ -235,7 +292,7 @@ impl AdventureState {
         // fog, and the build checked the game's.
         world.channels = super::channels::build::<false>(&world, part).unwrap_or_default();
         world.finish(part);
-        (world, old_of)
+        (world, old_of, left_table(left))
     }
 
     /// The world's heroes and boats (the module's documentation): the viewer's heroes and those
@@ -246,7 +303,7 @@ impl AdventureState {
         core: &Ruleset,
         part: &AdventureRuleset,
         (viewer, sight): (PlayerId, &Sight<'_>),
-        hero_type: &impl Fn(HeroId) -> Option<HeroTypeId>,
+        hero_type: &dyn Fn(HeroId) -> Option<HeroTypeId>,
     ) -> (Vec<HeroOnMap>, Option<Boats>) {
         let mut heroes: Vec<HeroOnMap> = (self.heroes.iter())
             .filter(|hero| hero.owner == viewer || sight.shows(hero.pos))
@@ -374,37 +431,6 @@ fn inverse(old_of: &[Option<usize>], objects: usize) -> Vec<Option<usize>> {
         }
     }
     new_of
-}
-
-/// `table`, by old object index, by the new indices `new` gives (an object the world drops loses
-/// its entry).
-fn moved_table<T: Clone>(table: &Table<T>, new: impl Fn(usize) -> Option<usize>) -> Table<T> {
-    let mut moved = Table::new();
-    for (index, value) in table.iter() {
-        if let Some(index) = new(index) {
-            moved.set(index, Some(value.clone()));
-        }
-    }
-    moved
-}
-
-/// A block by place among the old static map's `lists.0`, by place among the world's `lists.1`
-/// (each object of which `old_of` gives the old index of); none when the world lists none or
-/// when it equals `full` (the block's normal form when nothing differs from it: the dwellings'
-/// full weeks; empty for the other blocks).
-fn block<T: Clone + PartialEq>(
-    old: Option<&Arc<[T]>>,
-    (old_list, new_list): (&[usize], &[usize]),
-    (old_of, full): (&[Option<usize>], &[T]),
-) -> Option<Arc<[T]>> {
-    old.and_then(|old| {
-        let moved: Vec<T> = (new_list.iter())
-            .filter_map(|&index| old_of[index])
-            .filter_map(|index| old_list.binary_search(&index).ok())
-            .filter_map(|place| old.get(place).cloned())
-            .collect();
-        (!moved.is_empty() && moved[..] != *full).then(|| moved.into())
-    })
 }
 
 /// The entries of a block by hero id that `kept` holds; none when none is.

@@ -82,6 +82,12 @@ impl DwellingWeek {
         }
     }
 
+    /// This week without guards (E31 T6e2: a dwelling of a player's own team in its world).
+    pub(super) const fn without_guards(mut self) -> Self {
+        self.guards = [None; SLOTS];
+        self
+    }
+
     /// Each creature's count, by the kind's creature order.
     pub(crate) fn counts(&self) -> &[u32] {
         &self.counts[..usize::from(self.creatures)]
@@ -380,7 +386,7 @@ pub(super) fn refused_tiles(
 impl AdventureState {
     /// The week of the dwelling at object index `index` as it stands (E08 T94b): its entry of the
     /// week's block, else its week as it began; none for an object that is no dwelling.
-    fn dwelling_week(&self, index: usize) -> Option<&DwellingWeek> {
+    pub(super) fn dwelling_week(&self, index: usize) -> Option<&DwellingWeek> {
         let weeks = self.dwellings.as_deref().unwrap_or(&self.map.full_weeks);
         self.map
             .dwelling_index(index)

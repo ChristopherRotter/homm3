@@ -68,7 +68,7 @@ pub enum QuestRecord {
 impl QuestState {
     /// A quest object's state when the game is built: held when it holds a quest, visited by no
     /// one, its record empty.
-    fn at_start(holds: &Holds) -> Self {
+    pub(super) fn at_start(holds: &Holds) -> Self {
         let (held, record) = match holds {
             Holds::Quest(quest) => (
                 true,
