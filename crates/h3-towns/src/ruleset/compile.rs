@@ -17,7 +17,7 @@ use h3_content::{
 use h3_contracts::{MAX_TOWN_BONUSES, Moat};
 
 use super::{
-    Building, BuildingDef, BuildingRoles, CreatureLine, GarrisonRow, INTERIM_LINES, INTERIM_STEPS,
+    Building, BuildingDef, BuildingRoles, CreatureLine, GarrisonRow, INTERIM_LINES,
     MAX_BUILDING_SLOTS, MAX_MERCHANTS_STOCK, MAX_NECROMANCY_BASIS_POINTS, MAX_OWNER_BONUS,
     MAX_PUZZLE_PIECES, MAX_PUZZLE_TILES, MAX_STEPS, MAX_TOWN_NAMES, Puzzle, PuzzleParams,
     TownCompileError, TownDef, TownPack, TownParams, TownParamsDef, TownRecord,
@@ -694,8 +694,8 @@ fn check_growth_params(def: &TownParamsDef) -> Result<()> {
 /// A record's creature lines (ADR-0031 point 7; E09 design §169, E18's CT-66, CT-69, CT-71), in
 /// order: one line or more; each line one to [`MAX_STEPS`] creatures, its base the faction's, its
 /// level the base's core level, each step an upgrade of the one before; the lines' levels
-/// non-decreasing. Until T91d2 lifts the interim bound (`TWN-STUB-31`): at most
-/// [`INTERIM_LINES`] lines of at most [`INTERIM_STEPS`] steps, line `n` of level `n`.
+/// non-decreasing. Until T91d2b lifts the interim bound's lines (`TWN-STUB-31`; its steps lifted
+/// by T91d2a): at most [`INTERIM_LINES`] lines, line `n` of level `n`.
 fn compile_lines(
     scope: &Scope<'_>,
     faction: FactionId,
@@ -740,16 +740,13 @@ fn compile_lines(
         }
         lines.push(CreatureLine { level, steps });
     }
-    // stub: TWN-STUB-31 (the counts' interim bound: seven lines of two steps, line n of level n)
-    let interim = lines.len() <= INTERIM_LINES
-        && lines
-            .iter()
-            .zip(1_u8..)
-            .all(|(line, n)| line.level == n && line.steps.len() <= INTERIM_STEPS);
+    // stub: TWN-STUB-31 (the counts' interim bound: seven lines, line n of level n)
+    let interim =
+        lines.len() <= INTERIM_LINES && lines.iter().zip(1_u8..).all(|(line, n)| line.level == n);
     if !interim {
         return Err(invalid_town(
             name,
-            "needs at most seven lines of two steps, line n of level n (until E09 T91d2)",
+            "needs at most seven lines, line n of level n (until E09 T91d2b)",
         ));
     }
     Ok(lines)

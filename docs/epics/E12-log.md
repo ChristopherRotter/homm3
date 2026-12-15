@@ -1295,3 +1295,89 @@ revisit, a computer's visit); `ruleset/tests/information.rs`'s kinds test with t
 decision 60). **Verify:** scoped, with original data: every step passes but `check-lane` (T24a's
 `cross-lane` path; `--cross-lane` passes) and coverage (`master`'s 4 regions); `bench-check`
 within its gate.
+
+### T25, the Cover's visit (2026-12-14, `adventure/e12-t25`, `cross-lane` town)
+
+Decision 59's shape, the user's consent for the town lane's files given at ADV-Q75. No version, no
+replay moves: no map holds a Cover before T27.
+
+**Built:** (1) The visit (ADV-INF-003, design note §39): the kind's effect `Effect::Hide(radius)`,
+in the Sign's arm of `AdventureState::visit`: `MessageRead` with the Cover's type to the visitor's
+owner alone (ADVEVENT 31 by the type), then the new `AdventureOutcome::cover: Option<(Pos, u8)>`
+(the visited tile, the radius); entered, so a step onto it ends the move; every visit, a revisit and
+a computer's alike. (2) The game's hide: `settle_outcome` (a held visit's after its guard's battle
+too, `Rest::Visit`) calls the new public `AdventureState::hide_visited((core, part), heroes,
+(player, at, radius), reveals, sink)` with every town's sight from `town::cover::reveals` (split out
+of `covers`, which keeps its `None`). (3) One body (decision 59): `hide_around`, moved out of
+`hide_covered` into `state/information.rs`: each disk hidden from every team but its keeper's,
+`reveal_all_owned` once, `TilesHidden` to each losing team in team order; `hide_covered` hands it
+its towns' disks (its early return kept), `hide_visited` one disk kept by the visitor's team.
+`explored_layers` went (no other caller). (4) §40's docs: `TilesHidden`, `AdventureReveal::lost`,
+`LostSight`, `GameReveal::lost_garrisons` name the visit beside the day's; ADR-0016 point 5 was
+T22's.
+
+**Tests:** `h3-adventure`'s `state/tests/information.rs` (the step, the route, the message to the
+owner alone, the outcome's disk, a revisit, a computer's visit; `hide_visited` on three players:
+the enemy's disk lost but its hero's re-reveal, nothing underground, the visitor's team untouched
+and untold, a second visit nothing, the ally pair told once; the property over random visits,
+§52: random heroes' places, team layouts, explored tiles, disk and visitor, 64 cases); `h3-game`'s `tests/information.rs` (a guarded
+Cover hides after the guard's battle, told to the losing team alone after the battle's end and the
+message; the Hut's reveal names the Eye's disk and its objects to the visitor's ally, §40) on a
+24 × 4 map, the test pack's three types (radius 2); `town/tests/cover.rs` (`cross-lane`: a visited
+Cover with the Lookout Tower's 20 through the game, red's lost hero, objects and map garrison in the
+reveal, blue untouched). `ruleset/tests/information.rs`' kinds test: the Cover's effect.
+
+**Docs:** ADV-INF-003 in the catalog (`implemented`), TWN-COV-001's note; the town lane's inbox
+(its files) and the map-client lane's (ADVEVENT 31, `TilesHidden` inside a move); T26 and T27
+queued, T27 with T25's hazard (the plans' oracles and a move that hides). **Verify:** scoped, with
+original data: every step passes but `check-lane` (`--cross-lane` passes) and coverage (`master`'s 4
+regions, `setup.rs` 968); clippy's `type_complexity` on `hide_around`'s disks met by the alias
+`Disk`; `bench-check` within its gate (the workloads read, `random-play-banks-36`, `-bonuses-36`,
+`-duel-36`, within ±0.2 %);
+`cargo check --workspace --all-targets` clean (the outcome's new field). The setup's baseline:
+its test step passed, stopped in coverage (`master`'s CI on 9933b18 red only from `h3-server`'s
+flaky `host_map_kept`, the server lane told).
+
+
+### T26, the computer's values (2026-12-15, `adventure/e12-t26`, `cross-lane` ai)
+
+Decision 7's `cross-lane` in the ai lane's `h3_game::computer`; design note §41. No version, no
+replay or bot table moves: no shipped map holds the three objects before T27's import, and the
+Eye value was already the record's i32 in the memory's encoding.
+
+**Built:** (1) The Eye value (CPU-STA-001): `vision::eyes(state, rules, player, flag, lifted)`,
+the scouting value of radius 10 (CPU-OBJ-012) summed in 32 bits wrapping over
+`AdventureState::magi_eyes`, with the flag and a sum above 0, 1 000 000. `start::recorded` takes
+the turn's flag (`turn.flag` from the fold; the tests' `record` and the defence tests pass it
+clear) and writes `record.eyes` first. *Reading (refines §41):* `ai_eyes_value` 0x429910, read
+whole, compares the tile's class as stored (0x4299C8) with 27, so an Eye whose entrance a hero
+stands on (the class 34 there; `hero_hide` 0x4D76E0 restores the one under it) is left out; at the
+turn start no hero is lifted, at the refresh the walking hero is (CPU-PLN-006: lifted through its
+planning and walk), so `lifted` names it. (2) The refresh (CPU-WLK-009, `Walk::reveal`): the value
+with the flag clear and the walk's hero lifted. (3) The Hut's visit (CPU-WLK-003, `walk::visit`):
+after the visit's bookkeeping and the Obelisk refresh, a class 37 under the hero
+(`objects::beneath`, as `tile_object_class` 0x4FCBD0 with `tile_entrance_test` 0x4FCC80 at
+0x42FE88..0x42FEA9) zeroes `record.eyes`. (4) `Class::CoverOfDarkness` (15), `EyeOfTheMagi`
+(27), `HutOfTheMagi` (37) in `Class::of`; `visits::hut` the record's Eye value (CPU-OBJ-016 new,
+0x528F38), the other two the switch's default 0; the scouting table (15 → 1, 37 → 200, 27 none)
+and the claims' `number_of` (15 and 27 below 37, claimed under AI-QUIRK-1's slip; 37 listed) read
+them by their default arms (`plan/reach.rs` in its doc only). `AI-STUB-10` and `AI-STUB-20`
+lifted and closed (their markers and registry entries gone).
+
+**Tests:** `objects/tests.rs` (the classes and their numbers; the Eye value with two Eyes, one
+circle partly explored, a Hut or a Cover in both circles counted by its class, 200 − 1 each; the
+flag's 1 000 000, 0 without an Eye flag or not; a standing hero hides its Eye unless lifted; the
+start's record with and without the flag; the Hut's value the record's, the Eye's and the Cover's
+0); `plan/tests.rs` (the three numbers and their claims both ways); `walk/tests.rs` (the refresh
+with an Eye: its circle's sum, not 1 000 000; a Hut's visit zeroes, another keeps).
+
+**Docs:** CPU-OBJ-016 new; CPU-STA-001, CPU-WLK-003, CPU-WLK-009, CPU-OBJ-012 amended (rows and
+refs); `docs/exe/map.toml`'s `ai_eyes_value` (the stored class, the flag's test); §41's "as
+built" line; the ai lane's inbox. **Measured** (`computer-turns-towns-36`, once, after the first
+build): `master` e55ab16 23 608 220 792 Ir, the branch 23 616 459 148 (+0.035 %; both +0.8 % on
+the file's baseline, `master`'s own drift since T5g, not this task's to re-baseline):
+`vision::eyes` 49 258 Ir in all, `walk::visit` +104 100, the rest inlining.
+**Verify:** scoped, with original data (re-run after a VM restart: bench-check, doc-drift and
+original-data alone): every step passes but `check-lane` (by design; `--cross-lane` passes) and
+coverage (`master`'s 4 regions, `setup.rs` 968); `bench-check` within its gate on every adventure
+workload; `cargo check --workspace --all-targets` clean.

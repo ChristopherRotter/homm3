@@ -21,10 +21,10 @@ use h3_protocol::connection::{Connection as Gate, Host as Welcome, Received, Sig
 use h3_protocol::map::game::manifest;
 use h3_protocol::session::ConnId;
 use h3_protocol::session::game::{
-    Allowance, Clock, CommandBounds, GameEntry, GameOptions, GameSession, Spectators,
+    Clock, CommandBounds, GameEntry, GameOptions, GameSession, Spectators,
 };
-use h3_protocol::wire::game::{Answer, ChestChoice, GameEvent, MapIdentity};
-use h3_protocol::wire::{GameOption, Refusal, WireU64};
+use h3_protocol::wire::game::{Answer, ChestChoice, Computer, GameEvent, MapIdentity};
+use h3_protocol::wire::{GameOption, PackRef, Phase, Refusal, WireU64};
 use tungstenite::Message;
 
 use super::*;
@@ -78,6 +78,9 @@ struct Shared {
     /// The bound of each player's record (E24 M8 T4c; `[limits] record_bytes`), unbounded unless
     /// a test cuts it.
     record_bytes: usize,
+    /// The clock its games are created with (E24 M8 T5c1), unlimited unless a test times them;
+    /// the lobby's list shows it for the offer, the rules and each game.
+    clock: Clock,
     gates: BTreeMap<u64, (Gate, Sender<(String, bool)>)>,
     seated: BTreeMap<u64, u32>,
     uploads: BTreeMap<u64, Upload>,
@@ -113,6 +116,7 @@ fn host() -> (String, Arc<Mutex<Shared>>) {
         games: BTreeMap::new(),
         played: BTreeMap::new(),
         record_bytes: usize::MAX,
+        clock: Clock::UNLIMITED,
         gates: BTreeMap::new(),
         seated: BTreeMap::new(),
         uploads: BTreeMap::new(),
@@ -212,6 +216,8 @@ fn reply(n: u64, message: &ServerMessage) -> (u64, String, bool) {
 fn lobby(shared: &mut Shared, n: u64, message: ClientMessage, out: &mut Vec<(u64, String, bool)>) {
     let refused = |reason| reply(n, &ServerMessage::Refused { reason });
     match message {
+        // E24 M8 T5c1: the offer, the rules and the games, each with its clock.
+        ClientMessage::ListGames { seq } => out.push(reply(n, &games(shared, seq))),
         ClientMessage::CreateMapGame {
             seq,
             offer,
@@ -322,11 +328,7 @@ fn create(
         game,
         checkpoint_every: 0,
         record_bytes: shared.record_bytes,
-        clock: Clock {
-            turn_ms: None,
-            level_up_ms: None,
-            battle: Allowance::DEFAULT,
-        },
+        clock: shared.clock,
         commands: CommandBounds::NONE,
         spectators: Spectators::NONE,
     };
@@ -345,6 +347,70 @@ fn create(
         token: None,
     };
     play(shared, (n, game), join, out);
+}
+
+/// The lobby's list numbered `seq` (E24 M8 T5c1): the offer, the rules for hosts' maps and each
+/// game, each with the host's clock (what else they hold the client does not read).
+fn games(shared: &Shared, seq: u32) -> ServerMessage {
+    let clock = shared.clock;
+    let clock = OfferClock {
+        turn_ms: clock.turn_ms.map(|ms| u32::try_from(ms).unwrap()),
+        level_up_ms: clock.level_up_ms.map(|ms| u32::try_from(ms).unwrap()),
+        battle_ms: u32::try_from(clock.battle.base_ms).unwrap(),
+        increment_ms: u32::try_from(clock.battle.increment_ms).unwrap(),
+    };
+    let packs = vec![PackRef {
+        id: "base".to_owned(),
+        version: "0".to_owned(),
+    }];
+    let map = MapIdentity {
+        content_hash: WireU64(0),
+        import_version: h3_map::MAP_IMPORT_VERSION,
+    };
+    let offer = MapOffer {
+        id: OFFER.to_owned(),
+        name: "Duel".to_owned(),
+        size: 36,
+        levels: 1,
+        players: vec![0, 1],
+        difficulty: 1,
+        packs: packs.clone(),
+        profile: "base:faithful".to_owned(),
+        options: Vec::new(),
+        ruleset_hash: WireU64(0),
+        map,
+        computer: Computer::Fair,
+        clock,
+    };
+    let rules = HostRules {
+        id: RULES.to_owned(),
+        difficulty: 1,
+        packs,
+        profile: "base:faithful".to_owned(),
+        options: Vec::new(),
+        ruleset_hash: WireU64(0),
+        computer: Computer::Fair,
+        clock,
+    };
+    let map_games = (shared.games.keys())
+        .map(|&game| MapGameInfo {
+            game,
+            offer: OFFER.to_owned(),
+            clock,
+            phase: Phase::Running,
+            open: Vec::new(),
+            seated: Vec::new(),
+            spectators: false,
+        })
+        .collect();
+    ServerMessage::Games {
+        seq,
+        offers: Vec::new(),
+        games: Vec::new(),
+        maps: vec![offer],
+        host_rules: vec![rules],
+        map_games,
+    }
 }
 
 /// Game `game`'s players' records as `h3-server record` writes them (E24 M8 T4c,
@@ -470,6 +536,7 @@ fn two_seats_play_a_host_s_map_uploaded_in_pieces_to_its_day_limit() {
     let size = std::fs::metadata(repo().join(DUEL)).unwrap().len();
     let expected = [
         "welcomed by loopback host".to_owned(),
+        "the game's turns: unlimited".to_owned(),
         format!("uploaded the map: {size} bytes in pieces of {PIECE}"),
         "created game 1".to_owned(),
         "joined game 1 as player 0".to_owned(),
@@ -483,7 +550,10 @@ fn two_seats_play_a_host_s_map_uploaded_in_pieces_to_its_day_limit() {
     // The first contact pinned the key; the joiner found it pinned.
     assert!(created_lines[0].starts_with("pinned the server's key "));
     assert_eq!(created_lines[1..], expected);
-    assert_eq!(lines[1], "joined game 1 as player 1");
+    assert_eq!(
+        lines[1..3],
+        ["the game's turns: unlimited", "joined game 1 as player 1"]
+    );
     assert!(lines.iter().all(|l| !l.starts_with("pinned")));
     // The pin holds the host's key.
     let pins = read_pins(&dir.join("pins.txt")).unwrap();
@@ -813,9 +883,10 @@ fn a_seat_dropped_re_joins_by_its_token_and_keeps_its_record_whole() {
         .position(|l| l == "day 2: dropped the connection");
     let at = at.unwrap_or_else(|| panic!("{lines:?}"));
     assert_eq!(lines[at + 1], "welcomed by loopback host");
-    assert_eq!(lines[at + 2], "joined game 1 as player 1");
+    assert_eq!(lines[at + 2], "the game's turns: unlimited");
+    assert_eq!(lines[at + 3], "joined game 1 as player 1");
     assert!(
-        lines[at + 3].starts_with("re-joined after message "),
+        lines[at + 4].starts_with("re-joined after message "),
         "{lines:?}"
     );
     assert!(
@@ -866,7 +937,7 @@ fn a_fresh_client_re_takes_a_seat_whose_record_was_cut_from_its_snapshot() {
     let (red, red_lines) = creator.join().unwrap();
     let (red, second) = (red.unwrap(), second.unwrap());
     assert_eq!((red.day, second.day), (4, 4), "{red_lines:?} {lines:?}");
-    assert_eq!(lines[1], "joined game 1 as player 1", "{lines:?}");
+    assert_eq!(lines[2], "joined game 1 as player 1", "{lines:?}");
     // Its record begins at the snapshot the server's was cut to.
     let (header, messages) = h3_protocol::record::read_game(&second.record).unwrap();
     assert!(header.first > 1, "{lines:?}");
@@ -879,6 +950,67 @@ fn a_fresh_client_re_takes_a_seat_whose_record_was_cut_from_its_snapshot() {
                 .starts_with("the seat's record: the server's, messages ")
         );
     }
+}
+
+#[test]
+fn a_seat_reads_its_game_s_clock_from_the_lobby() {
+    // E24 M8 T5c1 (design-m8 §8.31): a timed host's offer and game listed with their minute, the
+    // creator's and the joiner's alike; Red's turn's timer told at its start, standing there.
+    let (online, blue) = timed_pair("clock", Some(60_000));
+    let red = online.host();
+    assert_eq!(
+        (red.turn_ms(), blue.turn_ms()),
+        (Some(60_000), Some(60_000))
+    );
+    assert_eq!(red.clock().map(|c| c.battle_ms), Some(180_000));
+    let seat = online.seat(PlayerId::new(0)).unwrap();
+    let turn = seat.clock.and_then(|c| c.turn);
+    assert_eq!(turn.map(|t| (t.left_ms, t.running)), Some((60_000, true)));
+    // An unlimited host's.
+    let (online, _) = seated_pair("unlimited");
+    assert_eq!(online.host().turn_ms(), None);
+    assert!(online.host().clock().is_some());
+}
+
+#[test]
+fn the_ask_s_clock_is_the_rules_the_offer_s_or_the_game_s() {
+    let clock = |turn: u32| OfferClock {
+        turn_ms: Some(turn),
+        level_up_ms: None,
+        battle_ms: 180_000,
+        increment_ms: 10_000,
+    };
+    let ServerMessage::Games {
+        mut maps,
+        mut host_rules,
+        mut map_games,
+        ..
+    } = games(&lock(&host().1), 1)
+    else {
+        unreachable!()
+    };
+    maps[0].clock = clock(60_000);
+    host_rules[0].clock = clock(120_000);
+    map_games.push(MapGameInfo {
+        game: 3,
+        offer: OFFER.to_owned(),
+        clock: clock(240_000),
+        phase: Phase::Running,
+        open: Vec::new(),
+        seated: Vec::new(),
+        spectators: false,
+    });
+    let turn = |ask: &Ask| listed(ask, &maps, &host_rules, &map_games).and_then(|c| c.turn_ms);
+    let upload = Ask::Upload {
+        map: Vec::new(),
+        rules: RULES.to_owned(),
+    };
+    assert_eq!(turn(&upload), Some(120_000));
+    assert_eq!(turn(&Ask::Offer(OFFER.to_owned())), Some(60_000));
+    assert_eq!(turn(&Ask::Join(3)), Some(240_000));
+    assert_eq!(listed(&Ask::Join(4), &maps, &host_rules, &map_games), None);
+    assert_eq!(turns(None), "not listed");
+    assert_eq!(turns(Some(clock(60_000))), "60000 ms each");
 }
 
 /// Whether Blue's frames tell its turn's start.
@@ -903,7 +1035,17 @@ pub(crate) fn blue_turn(blue: &mut Remote) -> bool {
 /// Red's seat of an offer's game on a loopback host, in its first turn, and Blue's connection
 /// (E24 M8 T5a: play's tests take them too); the pins in the scratch directory `name`.
 pub(crate) fn seated_pair(name: &str) -> (Online, Remote) {
+    timed_pair(name, None)
+}
+
+/// [`seated_pair`]'s with turns of `turn_ms` (E24 M8 T5c1; none unlimited): the host's clock is
+/// never read, so each turn's timer stands at its start.
+pub(crate) fn timed_pair(name: &str, turn_ms: Option<u64>) -> (Online, Remote) {
     let (address, shared) = host();
+    lock(&shared).clock = Clock {
+        turn_ms,
+        ..Clock::UNLIMITED
+    };
     let dir = scratch(name);
     let pins = dir.join("pins.txt");
     let dial = |ask: &Ask, player| {
@@ -1192,6 +1334,10 @@ fn the_options_parse_one_game_and_a_player() {
     );
     let parsed = Options::parse(&args("ws://h:1 --game 1 --player 1 --window --check 5"));
     assert_eq!(parsed.unwrap().window.unwrap().run, Some((5, true)));
+    // A window's seat drops and re-takes its seat too (E24 M8 T5c2).
+    let parsed = Options::parse(&args("ws://h:1 --game 1 --player 1 --window --drop 2"));
+    let parsed = parsed.unwrap();
+    assert_eq!((parsed.drop, parsed.window.is_some()), (Some(2), true));
     assert_eq!(
         Options::parse(&args("ws://h:1 --game 1 --player 1"))
             .unwrap()
@@ -1203,7 +1349,6 @@ fn the_options_parse_one_game_and_a_player() {
         "ws://h:1 --game 1 --player 1 --check 5",
         "ws://h:1 --game 1 --player 1 --window --days 8",
         "ws://h:1 --game 1 --player 1 --window --script s",
-        "ws://h:1 --game 1 --player 1 --window --drop 2",
         "ws://h:1 --game 1 --player 1 --window --bugs none",
         "ws://h:1 --game 1 --player 1 --window --scale x",
     ] {

@@ -559,7 +559,21 @@ fn a_paused_game_and_one_not_started_count_nothing() {
     let mut s = GameSession::new(rules, &setup, 1, manifest, options(CLOCK), token).unwrap();
     let mut out = Vec::new();
     s.elapse(0, &mut out);
-    send(&mut s, conn(0), join(0, None));
+    // No player told anything before its snapshot (E24 M8 T5c1): each record begins with it.
+    assert!(out.is_empty());
+    let joined = send(&mut s, conn(0), join(0, None));
+    let first = joined.iter().find_map(|o| {
+        let message = codec::decode_server(o.frame.as_bytes(), usize::MAX).unwrap();
+        matches!(
+            message,
+            ServerMessage::GameSnapshot { .. } | ServerMessage::GameClock { .. }
+        )
+        .then_some(message)
+    });
+    assert!(matches!(
+        first,
+        Some(ServerMessage::GameSnapshot { n: 1, .. })
+    ));
     s.elapse(100_000, &mut out);
     assert_eq!(s.deadline(), None, "not started");
     let begun = send(&mut s, conn(1), join(1, None));

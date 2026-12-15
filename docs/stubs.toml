@@ -296,6 +296,20 @@ epic   = "E16"
 # reason = "The chat on the map (E24 M8 T5b2c4b, design-m8 section 8.30) leaves out three of the original's ways: a single game's line tested for the cheat codes first (`typed_text_command` 0x4022E0's 0x402450, E09 T73), the chat edit's check that undoes a character once the text before it takes more than one line of its 592-pixel box (`edit_key` 0x5BB05D: a line of 126 characters is drawn cut instead), and the screen chat's text built of the newest lines whose wrapped lines sum to 20 at most (`chat_text_build` 0x553EE0: every line is counted as one). Lifted when a recording or a player's line needs one"
 # epic   = "E24"
 
+# MCL-STUB-37, a comment for the same reason; its marker `// stub: MCL-STUB-37` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-37"
+# where  = "clients/crates/h3-map-client/src/play.rs::online_viewed"
+# reason = "A server's clock in the window (E24 M8 T5c1, design-m8 section 8.31) shows the turn's timer and its expiry; a level-up's own time (`GameClock::level_up`: at 0 the server answers it by its default) and the game waiting for another player's level-up (`GameClock::waits`) are not shown: level-ups come mostly from battles, whose window over the wire is E24 M8 T6's (`MCL-STUB-33`). Lifted by T6"
+# epic   = "E24"
+
+# MCL-STUB-38, a comment for the same reason; its marker `// stub: MCL-STUB-38` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-38"
+# where  = "clients/crates/h3-map-client/src/play.rs::Viewed::dropped"
+# reason = "A drop and re-join in the window (E24 M8 T5c2, design-m8 section 8.32) whose seat's record the server cut while the seat was away (past `[limits]`'s bound for a seat's record, 512 KiB): the re-join's snapshot comes after a gap and begins the seat's record anew (`Seats::deliver`), which the window's view, its turns grafted by their count from the whole record, cannot follow; the window's play ends with an error naming this stub. The headless session (`connect --drop`) folds such a record. Lifted when a long game in the window needs it (a view rebased on the snapshot)"
+# epic   = "E24"
+
 # --- map-client-sub1, E24 M6 (MCL-STUB-100 to -199; docs/08-work-process.md, "Sub-lanes") ---
 # The sub-lane's stubs below this line, counted from MCL-STUB-100.
 
@@ -397,15 +411,21 @@ reason = "A puzzle's decoration counts as on a tile in sight by its masks' tiles
 epic   = "E09"
 
 [[stub]]
+id     = "TWN-STUB-29"
+where  = "crates/h3-towns/src/growth.rs::growing"
+reason = "A creature line's steps past the first upgrade are a chain (E09 T91d2a, design note E09-design.md section 169, E18's L3): each step an upgrade of the one before and above it, so a line grows and sells at its highest ever-built step, its higher step's dwelling takes the lower steps' counts and the upgrade goes into it; the garrison week (TWN-GRO-006) draws and lowers the line's base and step 1 alone and its 5 % turns a base into step 1, and a map's random garrison stack 'upgraded' is step 1 (TWN-SET-004). HotA's Sea Dog may be a branch beside the Corsair rather than its chain's next step, which needs a supersede relation of its own: E34 decides (its survey's L3)"
+epic   = "E34"
+
+[[stub]]
 id     = "TWN-STUB-30"
 where  = "crates/h3-towns/src/record.rs::CREATURE_INDEXES"
-reason = "The view's and the wire's interim sizes (E09 T91d1, design note E09-design.md section 169; the user's cut of T91d): a town holds h3_towns::MAX_CREATURE_INDEXES (32) counts and every rule indexes them by the part (TownRuleset::index_of, line - 1 + lines x step, the store hashing the part's indexes() of them), but the views and the wire still carry SoD's fourteen counts and seven levels: CREATURE_INDEXES (14) and MAX_CREATURE_LEVELS (7), Town::available_all (a town's first fourteen counts, h3-cli's trace too), h3_towns::index_creature (SoD's level - 1, + 7 for the upgrade: the clients' reading of a view's index), h3_game's TownBuildingsView::available and TownScreenView (its growth and its GrowthInputs, the engine's inputs' first seven levels and fourteen indexes), h3-protocol's TownBuildings::available and TownScreen and the clients reading them. Exact while the interim bound holds (TWN-STUB-31: seven lines of two steps at most, so a part's indexes are at most fourteen). Lifted by E09 T91e (the view's Counts of the part's length, the wire's lists, the protocol's version + 1)"
+reason = "The view's and the wire's interim sizes (E09 T91d1, design note E09-design.md section 169; the user's cut of T91d): a town holds h3_towns::MAX_CREATURE_INDEXES (32) counts and every rule indexes them by the part (TownRuleset::index_of, line - 1 + lines x step, the store hashing the part's indexes() of them), but the views and the wire still carry SoD's fourteen counts and seven levels: CREATURE_INDEXES (14) and MAX_CREATURE_LEVELS (7), Town::available_all (a town's first fourteen counts, h3-cli's trace too), h3_towns::index_creature (SoD's level - 1, + 7 for the upgrade: the clients' reading of a view's index), h3_game's TownBuildingsView::available and TownScreenView (its growth and its GrowthInputs, the engine's inputs' first seven levels and fourteen indexes), h3-protocol's TownBuildings::available and TownScreen and the clients reading them; since E09 T91d2a also h3-protocol's week_kind, which puts a building's week's first two steps on the wire (the engine's WeekKind::Of names a line's steps, up to MAX_STEPS). Exact for a part of two steps at most (every shipped pack: seven lines of two steps, fourteen indexes); since T91d2a lifted the bound's steps (TWN-STUB-31) a part of three or four steps is compiled, and its views show its first fourteen counts read by SoD's stride. Lifted by E09 T91e (the view's Counts of the part's length, the wire's lists, the protocol's version + 1)"
 epic   = "E09"
 
 [[stub]]
 id     = "TWN-STUB-31"
 where  = "crates/h3-towns/src/ruleset/compile.rs::compile_lines"
-reason = "The town part's tree's interim bound (E09 T91b, design note E09-design.md section 169): a record's creature lines are compiled as lines and steps (ADR-0031 point 7: CreatureLine, Dwelling and Horde { line, step }), and since E09 T91d1 a town's counts are indexed by the part's lines and steps (TownRuleset::index_of, the engine capacity of 32 indexes, the store's hash of the part's indexes), but the rules over a line (the growth, the first creatures, the hire, the upgrade, the events by level, the week and the month) still read two steps and line n of level n, so the compile also refuses more than seven lines (h3_towns' INTERIM_LINES), a line of more than two steps (INTERIM_STEPS) and a line n whose level is not n; the bound fits the capacity (a const assertion). Lifted by E09 T91d2 (the rules over a line, the 8-line and 3-step fixtures)"
+reason = "The town part's tree's interim bound (E09 T91b, design note E09-design.md section 169): a record's creature lines are compiled as lines and steps (ADR-0031 point 7: CreatureLine, Dwelling and Horde { line, step }), and since E09 T91d1 a town's counts are indexed by the part's lines and steps (TownRuleset::index_of, the engine capacity of 32 indexes, the store's hash of the part's indexes), and since E09 T91d2a the rules read a line's steps (the growth and the hire at the line's highest ever-built step, the first creatures from the lower steps, the event's creatures there, the upgrade into it, the week naming every step; a line of up to MAX_STEPS compiled, the 3-step fixture), but the level-keyed inputs (the garrison week's level, the map's random garrison stacks, the neutral garrison's rows, the computer's tables) and the event's seven slots still read line n as level n, so the compile also refuses more than seven lines (h3_towns' INTERIM_LINES) and a line n whose level is not n; the bound fits the capacity (7 x MAX_STEPS = 28, a const assertion). Lifted by E09 T91d2b (the lines: TownCompileError::Capacity, MAX_LINES, the level-keyed inputs, the events by line, the 8-line and two-lines-one-level fixtures)"
 epic   = "E09"
 
 [[stub]]
@@ -432,12 +452,6 @@ where  = "crates/h3-game/src/computer/fight.rs::fight"
 reason = "The original's computer player (E31 T2c, AI-Q34): the fight estimate's own factor (ai_army_fight_sim 0x427330) is the hero's +0x47A, which hero_reset 0x4D8720 draws once per hero (the class's Aggression of HCTRAITS.TXT, 0.8 to 1.2, times random_between(75, 100) / random_between(100, 125)); the class value is not harvested and no hero holds the draw: 1.0 until the harvest (a core field, the battle lane's harvester; their inboxes) and the policy's Memory drawing each hero's value from the caller's stream"
 epic   = "E31"
 
-[[stub]]
-id     = "AI-STUB-10"
-where  = "crates/h3-game/src/computer/start.rs::recorded"
-reason = "The original's computer player (E31 T2d): the turn start's Eye value (the record's +0x04, ai_eyes_value 0x429910: the scouting value ai_vision_area_value 0x432220 of radius 10 around every Eye of the Magi's entrance, explored or not; 1 000 000 with the turn's flag and a sum above 0) is 0: the engine has no Eye of the Magi (E08 left the information objects out, its decision 394). The vision circle and its 75 class values (ai_vision_area_value, ai_class_scout_values 0x6925AC) are built since T2h (CPU-OBJ-012, h3_game::computer::vision), read by the object value for the Redwood Observatory and the Pillar of Fire. Since T2j the walk's reveal recomputes it (ai_eyes_value_refresh 0x429AB0 after a walk revealed its unexplored destination, 0x526A2B; walk.rs::Walk::reveal): 0 alike. Lifted when the adventure lane builds the Eyes: E12, by the adventure lane `cross-lane` in that increment's pull request (E12 decisions 1, 7; re-pointed from the closed E08 at E12's refinement, ADV-Q68)"
-epic   = "E12"
-
 # --- rmg (RMG-STUB-<n>) ---
 
 [[stub]]
@@ -447,22 +461,10 @@ reason = "The original's computer player (E31 T2f): the hero's reads its owner's
 epic   = "E09"
 
 [[stub]]
-id     = "AI-STUB-20"
-where  = "crates/h3-game/src/computer/objects.rs::Class::of"
-reason = "The original's computer player (E31 T2h): the object value's class the engine does not have: the Hut of the Magi (37: the player record's Eye value, +0x04), its scouting value (200) in the vision circle's table, never met (the Obelisk, 57, ported at E31 T5g: CPU-OBJ-013; the Seer's Hut, 83, at E12 T18b: CPU-OBJ-015); since T2j the walk's step after a visit of a Hut of the Magi (class 37 with its entrance) zeroes the record's Eye value (ai_hero_step 0x42FC50 at 0x42FE88..0x42FEA9; walk.rs::visit), none here. Lifted when the adventure lane builds it (E12's increment 3, the information objects), `cross-lane` in that increment's pull request (E12 decision 7)"
-epic   = "E12"
-
-[[stub]]
 id     = "AI-STUB-21"
 where  = "crates/h3-game/src/computer/objects/fights.rs::garrison"
 reason = "The original's computer player (E31 T2h): an own garrison's exchange is worth 0 in a campaign whose id is below 7 (ai_object_value 0x528A8D: campaign_game 0x69774C and game +0x1F45C), RoE's campaigns; the engine has no campaigns until E20"
 epic   = "E20"
-[[stub]]
-id     = "AI-STUB-22"
-where  = "crates/h3-game/src/computer/plan/reach.rs::jumps"
-reason = "The original's computer player's Town Portal (E31 T2i0, T2j): since E31 T6c1 (AI-Q78) the search jumps by mode 4's Town Portal (CPU-PTH-009: pathfinder_town_portal 0x56B050) by its caller's answer, which the computer does not give yet (SearchJumps::portal none), so no node is marked; and the walk's branch for that first node (ai_hero_walk 0x42FEE0 at 0x4304DD: the hero relocated, the mana spent and 300 points, 200 at Expert, at least 0; walk.rs::Walk::node: never met) is not built. The engine's Town Portal (TWN-TPT-001 to -003) is the human's cast, which differs from the original computer's walk: it refuses below 300 (200) points, below Advanced it picks the nearest town of the team on either level (the search: the owner's on the start's level), and it teaches the town's guild. The Castle Gate is lifted (E31 T6c2a, AI-Q79: CPU-PLN-010, CPU-WLK-013). Lifted by E31 T6c2b"
-epic   = "E31"
-
 [[stub]]
 id     = "AI-STUB-24"
 where  = "crates/h3-game/src/computer/walk.rs::Walk::stretch"
@@ -528,3 +530,9 @@ id     = "AI-STUB-42"
 where  = "crates/h3-game/src/computer/plan.rs::Planner::at"
 reason = "The original's computer player (E31 T5h): the planning reads the map with its hero lifted off its tile (ai_hero_turn 0x5261F0's hero_select 0x417B20 at 0x52634C for a hero that is not the player's selected one, player +4; each walk step's mobilize_hero 0x4175E0), so a Grail target on its own tile is not near (CPU-PLN-006). The original shows the selected hero again at a stop (adventure_hero_stop 0x417680: visit_object 0x4A92B4, the battles, ai_town_visit 0x52596B, the first pass's end 0x525FC3) and does not lift it again before its next step when its own turn follows (0x526320: the selected hero is not selected again); the second pass's end clears the selected hero (0x5260F9). The port keeps no selected hero: it reads the hero lifted through every planning of its turn. Closed by keeping the selected hero and its lift in the memory's turn"
 epic   = "E31"
+
+[[stub]]
+id     = "AI-STUB-43"
+where  = "crates/h3-game/src/computer/plan/portal.rs::answer"
+reason = "The original's computer player (E31 T6c2b, AI-Q80): its walk's Town Portal (ai_hero_walk 0x42FEE0 at 0x4304DD: hero_relocate 0x41D930, the mana, the points less 300, 200 at Expert, at least 0) is not the human's cast the engine has (TWN-TPT-001 to -003, hero_relocate_spell 0x41D360): it tests no points (the engine refuses below 300 or 200), no ground (Cursed Ground and an anti-magic garrison refuse the engine's), below Advanced jumps to the owner's nearest town on the hero's level (the engine's: the team's nearest, the level ignored), and neither learns the town's guild nor tests the transport goal at the arrival. The computer casts the engine's spell: its answer leaves out the jumps that cast always refuses or sends elsewhere (the ground; below Advanced a nearest town not the search's), a walk short of the points waits a day (CPU-WLK-014), its heroes learn at the arrival. Lifted when the town lane copies the computer's form (its inbox, 2026-12-14; as TWN-CGT-002's Castle Gate under AI-QUIRK-1's flag), or closed if it decides not to (the fixed sides then stand)"
+epic   = "E09"

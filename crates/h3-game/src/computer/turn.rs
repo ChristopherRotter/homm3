@@ -278,7 +278,7 @@ fn fold(
     if turn.pass == Pass::Start {
         // The census of the errands dropped so far goes on with the new record (E31 T5e1).
         let dropped = turn.record.dropped;
-        turn.record = start::recorded(state, rules, player, &fold.reaches);
+        turn.record = start::recorded(state, rules, player, &fold.reaches, turn.flag);
         turn.record.dropped = dropped;
         turn.pass = Pass::First;
         return None;

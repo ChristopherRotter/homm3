@@ -3319,3 +3319,116 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   `h3-sim` check): every step passes but coverage, whose 4 regions are another lane's (`h3-game`'s
   `setup.rs` 968, as at T6b and T6c1; CI's full run covers it); every new region covered;
   `check-lane` passes (the lane's paths alone, no `cross-lane`); bench-check passes.
+
+## T6c2b — Town Portal by the engine's cast; the exchange's war machine (2026-12-14, increment 6)
+
+- **Start.** A cloud clone at `master` dff60b7 (T6c2a's #1656 merged); the PC's engine set staged
+  at the start; the setup's baseline lost to a VM restart (`master`'s CI green the baseline).
+  **Read again** (`scripts/exe.py`): `ai_hero_walk` 0x4304DD..0x430539 (`hero_relocate` 0x41D930
+  with (0, 0, 1, 0), `hero_spell_cost` of spell 9 on `hero_tile_spell_field`, `hero_spend_mana`,
+  the points less 300 or 200 at Expert at least 0: no test of the points, the ground or
+  anti-magic; the learning `town_heroes_learn_spells` 0x5BE030 is called from
+  `hero_relocate_spell` 0x41D360 at 0x41D867, the human's cast, not from `hero_relocate`);
+  `pathfinder_town_portal` 0x56B050..0x56B0E4 (the spell's test, no ground test, the mastery).
+- **AI-Q80** (the four differences from TWN-TPT-001 to -003: the points minimum, the nearest town
+  below Advanced, the arrival's learning and goal 10, the ground): the engine's cast now, the
+  computer's form to the town lane's inbox (as the Castle Gate's TWN-CGT-002); survey §3.6 gains
+  rules row 9 (Town Portal no longer a choice), §5.2 row 30 (the narrowing's destination reads the
+  team's towns: T6d's checklist).
+- **Built** (`h3_game::computer`, the lane's paths alone; CPU-PLN-011, CPU-WLK-014 new):
+  `plan/portal.rs`: `answer` (`reach::jumps`' `portal`, the spell castable as the search tests
+  it, its mastery on the tile and the adventure part's `portal_points` at it; the points not
+  tested), narrowed (`AI-STUB-43`) by `refused`: Cursed Ground (the field's highest spell level
+  below the spell's) or an anti-magic garrison's tile, and below Advanced where `destination` (the
+  engine's: the team's nearest town, dx² + dy², the level ignored, the first in town order) is not
+  the search's (the owner's nearest on the hero's level). `walk/portal.rs`: at the path's first
+  node marked `TOWN_PORTAL` (after the gate's test), the engine's `Cast`: from Advanced the node's
+  entrance as its target where `legal_cast_targets` lists it, below it without a target where
+  `destination` is the node's and the game accepts it; a refusal ends the walk with the points 0,
+  the hero not moved (below 300 points: the original jumps with them, the port the next day).
+  AI-STUB-22 lifted (`walk.rs`, `reach.rs`); the adventure crate's `search.rs` module doc still
+  names it (the adventure lane's file: left for its next change there).
+- **The inbox's war machine** (T6c2a's 11 dropped errands; AI-Q81): `ai_artifact_offer` removes
+  the receiver's displaced artifact (0x433F8E) and gives it to the backpack untested (0x433FBC),
+  which refuses war machines 3 to 6 (`hero_give_backpack_artifact` 0x4E2FA7): the machine is lost.
+  Reached when the giver's machine lowers its value (the shed keeps machines; the bar below 0) and
+  the receiver wears the same one (a gain of 0). Fixed in every profile (§5.5 #89, class `fixed`):
+  `Arranger::offer` passes a position whose own artifact the backpack does not carry unless the
+  giver takes it back; both heroes keep their machines. `POLICY_VERSION` 29 for both.
+- **Tests** (`plan/portal/tests.rs`, two; `walk/tests.rs`, two; `equip/tests.rs`, one): the
+  answer on the jumps' fixture (not known; its cost plus 20; 300 and Expert's 200; none on Cursed
+  Ground at any mastery) and the town fixture (red's nearest; an enemy's nearer town not the
+  engine's; an ally's nearer: none below Advanced, from Advanced the target; a town on the other
+  level nearer: none below Advanced; both own); the walk's casts (below Advanced without a target,
+  from Advanced the named non-nearest town, Expert's 200, the hero the town's visitor; a marked
+  node past the first walked) and its refusals (an ally's nearer town, no spell points, below 300
+  points after casts back and forth, a node off any entrance: the points 0, not moved); the
+  exchange's machine onto the receiver's own not taken (the engine's refusal without the fix), and
+  taken by a receiver without one. `jump_rules` gains `t:portal` and Cursed Ground.
+- **The bench** (`master` dff60b7 measured in the same sandbox): `computer-turns-towns-36`
+  23 631 700 671 Ir against 23 633 417 801 (−0.007 %; the stored baseline +0.89 %, `master` +0.90 %
+  on it), the searches' cost equal to the instruction (the map's heroes learn no Town Portal):
+  `reach::jumps` now 7.7 M Ir (no longer inlined), the code's only change. Not re-baselined.
+- **The sweep** (`h3 ai sweep original-data/install/Maps --days 28 --difficulties 1,4 --threads 2
+  --hang-s 300`, release, both profiles, built at the Town Portal commit with a throwaway count of
+  the applied casts, not committed; resumed once after a VM restart): 640 games played to day 28;
+  no refusal, stall, turn past its bound, battle past its bound or ended by the simulation,
+  defaulted level-up or decision; 31 Town Portal casts applied (27 below Advanced, 4 with a
+  target), none refused; 11 errands dropped, all in Caught in the Middle (`faithful`, Impossible:
+  T6c2a's war machine, the binary before its fix). Caught in the Middle's four games again with the
+  fix: no errand dropped. Its times ran beside the scoped verify (83 328 turns, mean 114 ms, the
+  worst 2 076 ms), not the budget's measure (T6g's sweep is).
+- **Verify** (`--scope ai --with-original-data`, beside the sweep): every step passes but coverage,
+  whose 4 regions are another lane's (`h3-game`'s `setup.rs` 968, as at T6b to T6c2a; CI's full
+  run covers it; the answer's `?` on the spells' parameters, never `None` where Town Portal is
+  bound, replaced by a default and the coverage step run again), and the original-data step,
+  stopped after 40 minutes in debug beside the sweep (`h3-sim`'s example: its games are the sweep
+  above, in release; `h3-map`'s and `h3-pack-adventure`'s passed); `check-lane` passes (the lane's
+  paths and the inboxes alone); bench-check passes (`computer-turns-towns-36` +0.85 % on its
+  baseline).
+
+## T6d — the player's world designed; the checkpoint (2026-12-15, increment 6)
+
+- **Start.** A cloud clone at `master` 4bf2c5b (T6c2b's #1666 merged); the PC's engine set staged
+  at the start; docs only, so no baseline run. **AI-Q82 (0):** T6d whole (the user: no cut, the
+  checks on sub-agents).
+- **The check.** Five narrow read-only sub-agents, one group of §5.2's rows each (the enemy
+  heroes; the fog; the objects' contents; the towns; the players and the Grail with a sweep of the
+  module's reads of others' things), each row given the port's read sites, the projection's rule
+  and field (`docs/06-security.md`, `h3_game::observe`, `h3_adventure`'s) and a replacement. Found:
+  - **Ten reads the table lacked** (survey §5.2 rows 31 to 40): an enemy hero's day of points
+    (`day_maximum_of`: its details, army speed, week marks, its towns' Lighthouses); the amounts and
+    draws of piles, campfires, scrolls and random artifacts; a Refugee Camp; an abandoned mine's
+    production; a Black Market's stock; another team's emptied marks; a Seer's Hut's defeat record;
+    an ally's town's buildings and guild (its visit value); a tavern hero's backpack past five, its
+    points and spells (`hire`); empty boats under the fog (`vision`).
+  - **Corrections:** row 10's 0x428410 is `ai_town_capture_sim` (rows 2, 17; the map garrison's
+    read is `objects::fights::garrison`); row 12's event is valued 0 (no read); row 17's visitor is
+    read as row 11 (0x52ACDA's fight dropped as a slip, CPU-TWN-005); row 22's stock is read before
+    the window even with the merchants standing; row 29's gate is never public to another team (a
+    building), its destinations the searching hero's owner's towns only. The "scouting estimate" of
+    a hero's army the first reading named does not exist: another team's hero shows its type and
+    tile only (ADV-FOG-006) until E12's quick view (ADV-Q75, decided, not built).
+  - **The fog:** every search of the port passes `SearchFog::Computer` and reads the true static map
+    under the fog (terrain, objects, guard flags, exits); ADV-MOV-008 is met only by the walk's cut.
+    AI-Q41 had set the fair one's fog to the human's (`SearchFog::Human`, built at T2i0): the one
+    switch of the port.
+  - **The ids:** `TownId`s are dense (the store and the static map's town list; `Gates::read`'s
+    `map_while`), so an unseen town needs a slot; the memory holds tiles, `HeroId`s and `TownId`s,
+    never an object index; the port reads none of the game's streams (its draws are the caller's).
+  - **Details kept:** `fighter`, `reaches` and the danger map skip a hero without details, so the
+    world keeps (guessed) details for every hero it keeps.
+- **The design** (`E31-design.md` §5): `GameState::world(rules, viewer, seed)` in three parts
+  (the adventure map's, the towns', the game's own) beside their `observe`; `choose_fair` the port on
+  it with the human's fog; the projection's ids kept, the objects numbered anew, the `TownId`s up to
+  the highest seen (placeholders without a place below it), the deep fog `StaticTile::HIDDEN`, the
+  streams from a seed drawn by the policy; the 40 rows' replacements (fact, plain guess, none); the
+  properties (invisible, one projection one world, idempotent; with the engine's refusals telling
+  nothing hidden, every fair command accepted); the cost measured at T6e4, a host's cache only if
+  T6g's sweep needs it.
+- **The checkpoint (AI-Q82 (1) to (4)):** the ai lane builds all three parts `cross-lane`, each lane
+  told and owning its part afterwards; plain guesses first, measured, better later; the towns up to
+  the highest seen id; T6e in four tasks (T6e1 the adventure map, T6e2 the objects' contents, T6e3
+  the towns, T6e4 the game's part, the assembly and the properties). ADR-0030 point 14 amended in
+  `shared/e31-t6d` (#1669).
+- **Verify:** docs only (`check-docs` passes; CI runs no verify for docs).

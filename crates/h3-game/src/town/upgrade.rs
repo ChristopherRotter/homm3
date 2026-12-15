@@ -33,8 +33,9 @@ use crate::{GameRuleset, GameState};
 /// 3. a stack in `slot`, else [`TownCommandError::EmptySlot`] (a slot past the army's too: no
 ///    stack stands there);
 /// 4. `target` the town's upgrade of the stack's creature ([`h3_towns::TownUpgrades::target`]:
-///    the town faction's base creature of a level whose upgraded dwelling was ever built, into
-///    that level's upgrade), else [`TownCommandError::NoUpgrade`];
+///    a lower step of the town faction's creature line, into the line's highest step whose
+///    dwelling was ever built; SoD: a level's base creature into its upgrade), else
+///    [`TownCommandError::NoUpgrade`];
 /// 5. the price ([`h3_towns::upgrade_price`]: the cost difference times the count of each
 ///    resource, in 64 bits, `TWN-QUIRK-26`) within `player`'s treasury, else
 ///    [`GameCommandError::CannotPay`] (the original's Upgrade disabled; the current player pays,
@@ -97,10 +98,10 @@ pub(crate) fn upgrade<S: Sink>(
 
 /// The upgrades of `stacks` at a town that upgrades as `upgrades`, whose price `treasury` holds
 /// (TWN-UPG-001; E09 T70, design §131: "listed for each stack the actor may upgrade and
-/// afford"): four bits a slot, at bits `4 s` to `4 s + 3`, the stack's level's place in the
-/// town's record plus one (0 for none; the target the record's upgrade at that place). The legal
-/// listing's test, [`upgrade`]'s steps 3 to 5; a slot past eight has none (the adventure part's
-/// seven).
+/// afford"): four bits a slot, at bits `4 s` to `4 s + 3`, the stack's line's place in the
+/// town's record plus one (0 for none; the target the line's highest ever-built step's creature,
+/// [`h3_towns::TownUpgrades::line_target`], E09 T91d2). The legal listing's test, [`upgrade`]'s
+/// steps 3 to 5; a slot past eight has none (the adventure part's seven).
 // rule: TWN-UPG-001
 pub(super) fn upgrading(
     stacks: &[ArmyStack],

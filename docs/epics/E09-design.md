@@ -6387,6 +6387,21 @@ reads a town's counts by the part's indexes; its own SoD table (the artifacts' s
 a local const; the build values read the record's line. `h3-sim`'s turn bound counts the store's
 indexes as a visit's purchases.
 
+**As built at T91d2a** (the user cut T91d2 at its start: T91d2a the steps, T91d2b the lines): the
+rules over a line's steps as designed, the bound's steps half lifted (a line of up to `MAX_STEPS`
+compiles; `INTERIM_LINES` stays, `TWN-STUB-31`), with these differences. The growth keeps the
+growing set in `TownGrowth` (each higher step's shift down by `lines` marks what it supersedes),
+and `at` reads its bit. `TownUpgrades` keeps the ever-built steps past 0 four bits a line in a
+`u64` (in place of a `u32` index set: no division by the lines in the listing's walk; room for
+`MAX_LINES` × `MAX_STEPS`); `level_target` walks its lines in the record's order (a line's highest
+bit its highest built step) and `line_target(at)` reads a line's target back for the listing's
+nibble (`h3-game`'s `Offered` keeps the `TownUpgrades` in place of the record); `UpgradeRoles` is
+each building's bit by index and their union (a line or step past the part's none's). The
+week's `WeekKind::of(steps, bonus)` builds the array; `h3-protocol`'s `week_kind` puts the first
+two steps on the wire (`TWN-STUB-30`). The event's seven slots, the level-keyed inputs and
+`MAX_LINES` with `TownCompileError::Capacity` are T91d2b's; **`TWN-STUB-29`** marks the chain (the
+garrison week's and the random garrison's upgrade step 1).
+
 ### 170. The env, the protocol and the replays
 
 - **The env:** no new entry and no encoding move in the increment (action encoding **v30**

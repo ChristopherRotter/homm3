@@ -8,8 +8,8 @@
 //! keeps them in its memory (ADR-0030 point 5): the values read them in its turn, and its answers
 //! read the last start's in the other players' turns.
 //!
-//! Not here: the Eye value, 0 while the engine has no Eye of the Magi (`AI-STUB-10`; the vision
-//! circle with T2h). The Grail target since T5g (`super::grail`, CPU-STA-009). Since T2i0 the
+//! The Eye value since E12 T26 (`super::vision::eyes`; `AI-STUB-10` lifted). The Grail target
+//! since T5g (`super::grail`, CPU-STA-009). Since T2i0 the
 //! fold searches with the computer's search (`h3_adventure::search`, mode 3; `AI-STUB-11`
 //! lifted). Since T3b the defence fold's recruits before the records (`super::defence`,
 //! CPU-TWN-006; `AI-STUB-12` lifted): the searches ([`reaches`]) are made once for both folds, and
@@ -35,6 +35,7 @@ use super::plan::{Gates, Threat};
 use super::spells::{self, SpellGains};
 use super::trace::Dropped;
 use super::turn::towns_of;
+use super::vision;
 use crate::{GameRuleset, GameState};
 
 /// The points beyond an enemy hero's day's maximum its search runs with (0x4281CC: 800).
@@ -67,7 +68,8 @@ const INFINITE: u32 = 0x7F80_0000;
 /// means, the demand and the rate's row ([`Record::weights`] computes them as the start did).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(super) struct Record {
-    /// The Eye value (+0x04): 0 (`AI-STUB-10`).
+    /// The Eye value (+0x04, `super::vision::eyes`): recomputed by the walk's refresh
+    /// (CPU-WLK-009), zeroed by a Hut of the Magi's visit (CPU-WLK-003) until the next start.
     pub(super) eyes: i32,
     /// The recruit reserve (+0x08, CPU-STA-002).
     pub(super) reserve: Vec<i32>,
@@ -109,8 +111,9 @@ pub(super) struct HeroValues {
 
 /// The records of `player`'s turn start (`ai_turn_start` 0x4297C0, `ai_turn_start_values`
 /// 0x527960; survey §1.5; CPU-STA-001) on the state after its defence fold's recruits
-/// (`super::defence`, CPU-TWN-006), with the fold's searches `reaches` ([`reaches`]), in the
-/// original's order: the Eye value (`AI-STUB-10`), the threat fold ([`threats`]), the recruit
+/// (`super::defence`, CPU-TWN-006), with the fold's searches `reaches` ([`reaches`]) and the
+/// turn's `flag`, in the original's order: the Eye value (`vision::eyes` with the flag and no
+/// hero lifted; E12 T26), the threat fold ([`threats`]), the recruit
 /// reserve ([`reserve`]), the resource weights ([`weights`]), the Grail target
 /// ([`grail::grail`], CPU-STA-009); then
 /// each hero's values per unit ([`heroes`]: its experience weight and its spell gains) and the
@@ -122,12 +125,14 @@ pub(super) fn recorded(
     rules: &GameRuleset,
     player: PlayerId,
     reaches: &[Reach],
+    flag: bool,
 ) -> Record {
-    // stub: AI-STUB-10
+    let eyes = vision::eyes(state, rules, player, flag, None);
     let (threats, towns) = threats(state, rules, player, reaches);
     let reserve = reserve(state, rules, player);
     let mut record = weights(state, rules, player);
     record.grail = grail::grail(state, rules, player);
+    record.eyes = eyes;
     record.reserve = reserve;
     record.threats = threats;
     record.towns = towns;
@@ -156,10 +161,10 @@ pub(super) fn valued(
 }
 
 /// The records of `player`'s turn start with no defence recruit ([`recorded`] on its own
-/// searches): the tests' records of a start state.
+/// searches, the turn's flag clear): the tests' records of a start state.
 #[cfg(test)]
 pub(super) fn record(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Record {
-    recorded(state, rules, player, &reaches(state, rules, player))
+    recorded(state, rules, player, &reaches(state, rules, player), false)
 }
 
 /// An enemy hero's search in the reach folds: the hero and the towns of the computer's whose

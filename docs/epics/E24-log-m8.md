@@ -1057,3 +1057,43 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
 - **Tests:** design §8.30. The client workspace's `check.sh`; `h3map.py drawn`.
 - **Run by hand** (design §8.30): two windows against a local server, the chat both ways, the
   whisper, the ping and the turn's line.
+
+### M8 T5c1 — the server's clock in the window (2026-12-14)
+
+- **The cut:** T5c cut in three by the user at its start (T5c1 the clock, T5c2 a drop and re-join
+  in the window, T5c3 the runner); a level-up's own time with T6's battles (`MCL-STUB-37`). The
+  original data staged from the user's PC at the session's start.
+- **Built** (design §8.31): the game's clock from the lobby's list (`ListGames` before the ask;
+  `Remote::clock`, `turn_ms`); the view's limit; a waiting first view's timer started at its turn;
+  the timer placed by the server's time left at its start (`Seat::clocked`, `Kept::clocked`,
+  `Session::turn_left`, `Loop::timer_left`, `Replay::timer_left`, `TurnClock::lefts`); an expiry
+  each turn (`TurnClock::expiries`, the loop's `expired_now`, the window's expiry looked for again
+  once the turn runs); the heard lines kept for the window's check (`ChatStart::heard`, T5b2c4b's
+  gap); `cross-lane` (the user's consent): `h3-protocol`'s session tells no clock to a viewer before
+  its snapshot (a timed game's records began with a `GameClock`, which the window refused).
+  `MCL-STUB-37`.
+- **Tests:** design §8.31. The client workspace's `check.sh`; `h3map.py drawn`; `h3-protocol`'s
+  and `h3-server`'s tests.
+- **Run by hand** (design §8.31): Red's window idle against a local server in 1-minute turns,
+  three expiries, the next turns' timers at the server's time left, every frame exact, the
+  headless check all the same, the record the server's.
+
+### M8 T5c2 — a drop and re-join in the window (2026-12-15)
+
+- **The cut:** kept whole by the user at its start (offered: by where the drop lands, or the
+  mechanics first). The original data staged from the user's PC at the session's start.
+- **Built** (design §8.32): the drop the seat's own (`Remote::plan_drop`, the dial kept as
+  `Redial`, `Online::dropped`; the headless session's `dropped` retired); the window's drop at its
+  main loop's pass (`Session::dropped`, `Hosting::dropped`, `Viewed::dropped`), what was missed
+  folded at once, the time left after the re-join reported (the running timer not placed again:
+  both clocks run through a drop); `connect --window --drop`; a record the server cut while away
+  refused at the window's re-join (`Seats::first`, `MCL-STUB-38`).
+- **Tests:** design §8.32. The loopback module, play's two drop tests.
+- **Run by hand** (design §8.32): Red and Blue in windows, 1-minute turns, both `--drop 2`: Red's
+  drop in its own turn (time left 59 832 ms after it), Blue's while waiting; both lived on to day
+  3, every frame made afresh the same (the records' check not reached: the headless check failed
+  first; the loopback tests check them). **Found:** two older defects of
+  the window's headless check on a server's view with a long human turn (a view opening waiting:
+  the scenario's message at 20 ms; the turns told after a waiting End Turn grafted at its
+  millisecond) and one of the window's start (no ping answered while it loads: `IdleTimeout`
+  with two windows loading on two CPUs); in the lane's queue.

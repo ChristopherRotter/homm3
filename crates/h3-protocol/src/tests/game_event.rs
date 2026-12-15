@@ -1344,10 +1344,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
         },
         GameEvent::WeekStarted {
             week: 4,
-            kind: WeekKind::Of {
-                creatures: [Some(creature), None],
-                bonus: 15,
-            },
+            kind: WeekKind::of([creature], 15),
         },
         GameEvent::MonthStarted {
             month: 2,

@@ -2,7 +2,8 @@
 
 - Status: Accepted (the user, 2026-11-25, AI-Q32, at E31 increment 2's start; drafted at E31 T1b,
   the checkpoint AI-Q31: point 1 a module for now, points 5, 7 and 10 as proposed); point 13's
-  budget amended at increment 5's checkpoint (the user, 2026-12-10, AI-Q76)
+  budget amended at increment 5's checkpoint (the user, 2026-12-10, AI-Q76); point 14's world
+  amended at increment 6's T6d (the user, 2026-12-15, AI-Q82)
 - Date: 2026-11-24
 - Deciders: the user; drafted by the ai lane's agent (E31 T1b)
 
@@ -106,11 +107,21 @@ only on strictly lower layers, so a crate beside `h3-battle-ai` could not depend
     sweep checks it again at each later increment's close, and an optimisation is due only where a
     game is over. An optimisation never changes a choice. `h3_game::computer::POLICY_VERSION` is bumped with
     every change of a choice and joins the lane's engine identity.
-14. **The fair variant** (increment 6): this port, unchanged, on its player's world: a copy of the
-    game with everything the player may not know replaced (the projection, `docs/06-security.md`;
-    built in `h3-game` by its lanes, as `BattleState::determinized` for battle), its first version
-    with plain guesses; §5's hidden reads are its checklist. Property: the command is a function of
-    the player's projection. `choose` stays the faithful original.
+14. **The fair variant** (increment 6; its world amended at T6d, AI-Q82): `choose_fair`, with
+    `choose`'s signature, runs this port on its player's world, unchanged but for its searches'
+    fog (`SearchFog::Human`: the fair one plans as a human, AI-Q41). The world,
+    `GameState::world(rules, viewer, seed)`, is a copy of the game with everything the player may
+    not know (the projection, `docs/06-security.md`) replaced by the projection's fact or a plain
+    guess from public facts, its first version's guesses plain; it is assembled from one part per
+    context, each beside its `observe` (as `BattleState::determinized` for battle), built by the ai
+    lane `cross-lane` and then owned by each part's lane. The survey's §5.2 (40 hidden reads) is
+    its checklist, `docs/epics/E31-design.md` §5 each read's replacement. It keeps every id the
+    projection shows (players, heroes, tiles, an object's type and anchor, the `TownId`s up to the
+    highest seen, an unseen town below it a placeholder with no place) and numbers its objects
+    anew; its streams come from a seed the policy draws from its stream. Properties: the viewer's
+    observation of its world is its observation of the game; two games with one projection give
+    one world, so one command; the world of a world is that world. `choose` stays the faithful
+    original.
 
 ## Consequences
 
