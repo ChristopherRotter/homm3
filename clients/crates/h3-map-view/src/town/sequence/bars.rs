@@ -245,9 +245,9 @@ impl Screen<'_> {
                 Under::Item(item) => self.right_held(item),
                 Under::View | Under::Nothing => None,
             },
-            Input::KeyUp(Key::Space) => {
-                (self.both() && !self.waiting).then_some(Ask::Heroes(Heroes::Swap))
-            }
+            // Not under a held arrow, whose loop drops the key (E24 M7 T8, R1-1).
+            Input::KeyUp(Key::Space) => (self.both() && !self.waiting && self.pressed.is_none())
+                .then_some(Ask::Heroes(Heroes::Swap)),
             _ => None,
         }
     }

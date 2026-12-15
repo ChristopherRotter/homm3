@@ -984,10 +984,13 @@ fn a_stack_selected_its_moves_named_then_splits_mode() {
         status(&mut screen, 900, Input::Pointer([396, 515])),
         "Split army"
     );
+    assert_eq!(screen.switch_place(Input::KeyUp(Key::Down)), Some(0));
     screen
         .play(&[timed(1000, Input::Click([396, 515]))], 1000)
         .unwrap();
     assert_eq!(screen.window(), Some(Window::Split));
+    // The host's window takes Down's release: no switch asked under it (E24 M7 T8, R1-2).
+    assert_eq!(screen.switch_place(Input::KeyUp(Key::Down)), None);
 }
 
 #[test]
@@ -1136,6 +1139,61 @@ fn space_swaps_the_heroes_by_the_facts_after_it() {
     let mut shown = Shown::default();
     screen.over(&mut shown);
     assert!(shown.state(id::EXIT).pressed);
+}
+
+#[test]
+fn a_held_arrows_loop_drops_the_keys_and_asks_no_switch() {
+    // E24 M7 T8 (R1-1): the second of four towns with both heroes, the next town's facts given,
+    // Down held by the left button. Its loop drops the keys: Down's release switches nothing
+    // (the switch's fades would wait for the release, which play drops during a switch), Space
+    // asks no swap, Enter presses no Exit; a slot's click asks nothing; the release scrolls.
+    let (p, b, t) = (panel(), bar(), bar_texts());
+    let names = ["A", "B", "C", "D"].map(String::from);
+    let bars = (side("Valeska", &GARRISON), side("Ryland", &VISITOR));
+    let next = {
+        let view = view(&[9]);
+        let map = ClickMap::build(&view, &zone).unwrap();
+        let mut town = town(view, map, &[9]);
+        town.place = Some(2);
+        town
+    };
+    let mut opening = heroes(bars, vec![next], (&p, &b, &t)).opening;
+    opening.towns = 4;
+    opening.town.place = Some(1);
+    opening.town.facts.towns = &names;
+    let mut screen = Screen::open(opening);
+    screen.play(&[], 399).unwrap();
+    assert_eq!(screen.switch_place(Input::KeyUp(Key::Down)), Some(2));
+    assert_eq!(
+        screen.ask(Input::KeyUp(Key::Space)),
+        Some(Ask::Heroes(Heroes::Swap))
+    );
+    let inputs = [
+        timed(400, Input::Press([768, 534])),
+        timed(450, Input::KeyDown(Key::Down)),
+        timed(500, Input::KeyUp(Key::Down)),
+        timed(520, Input::KeyUp(Key::Space)),
+        timed(550, Input::KeyDown(Key::Return)),
+        timed(600, Input::KeyUp(Key::Return)),
+        timed(700, Input::Release([768, 534])),
+    ];
+    screen.play(&inputs, 400).unwrap();
+    assert_eq!(screen.pressed, Some(id::DOWN));
+    assert_eq!(screen.switch_place(Input::KeyUp(Key::Down)), None);
+    assert_eq!(screen.switch_place(Input::Click([768, 446])), None);
+    assert_eq!(screen.ask(Input::KeyUp(Key::Space)), None);
+    screen.play(&inputs, 699).unwrap();
+    assert!(!screen.switching());
+    assert!(!screen.exit_pressed);
+    assert_eq!((screen.closed, screen.taken()), (None, 0));
+    let mut shown = Shown::default();
+    screen.over(&mut shown);
+    assert!(!shown.state(id::EXIT).pressed);
+    // The release: the scroll and the late steps; a switch by Down's release again after it.
+    screen.play(&inputs, 700).unwrap();
+    assert_eq!((screen.pressed, screen.list()), (None, (1, Some(1))));
+    assert!(at(&screen, 700).iter().any(|l| l.starts_with("due ")));
+    assert_eq!(screen.switch_place(Input::KeyUp(Key::Down)), Some(2));
 }
 
 /// The screen of the second of three towns (its place 1) with the towns at `after`'s places

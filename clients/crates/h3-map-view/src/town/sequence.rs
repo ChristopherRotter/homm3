@@ -696,7 +696,7 @@ impl<'a> Screen<'a> {
     /// The place of the town list a switch by `input` now shows (§7.13, §7.19; E24 M7 T3a: play
     /// gives that town's facts first, [`Self::give`]): a left press or click on another town's
     /// slot, Up's release above the first town, Down's release below the last; none for any other
-    /// input, during a switch or under a box.
+    /// input, during a switch, under a box or a window, or with an arrow held.
     #[must_use]
     pub fn switch_place(&self, input: Input) -> Option<usize> {
         self.switch_target(input).map(|(place, _)| place)
@@ -808,11 +808,17 @@ impl<'a> Screen<'a> {
 
     /// The place and the list's top a switch by `input` shows ([`Self::switch_place`]).
     fn switch_target(&self, input: Input) -> Option<(usize, usize)> {
-        // The hall and a build's show take every input (E24 M7 T4d1: play asks no switch there).
+        // The hall and a build's show take every input (E24 M7 T4d1: play asks no switch there);
+        // so do a window over the screen (the fort's, the guild, the Blacksmith's, the
+        // Transformer, the host's) and a held arrow's own loop (§7.19, its keys dropped): a
+        // switch asked there would never be played, or never end (E24 M7 T8: R1-1, R1-2).
         if self.switch.is_some()
             || self.popup.is_some()
             || self.hall.is_some()
             || self.show.is_some()
+            || self.opened.is_some()
+            || self.window.is_some()
+            || self.pressed.is_some()
         {
             return None;
         }
@@ -1111,6 +1117,9 @@ impl<'a> Screen<'a> {
                     self.hide(t);
                 }
             }
+            // A held arrow's own loop drops the keys (§7.19; `h3_ui::input`'s rule: nothing while
+            // something is held; E24 M7 T8, R1-1: no switch, Space nor Exit under it).
+            Input::KeyDown(_) | Input::KeyUp(_) if self.pressed.is_some() => {}
             // The book's offer (E24 M7 T5c2): Yes (or the poor box's OK) at Enter's release, No
             // at Escape's.
             Input::KeyUp(Key::Return)

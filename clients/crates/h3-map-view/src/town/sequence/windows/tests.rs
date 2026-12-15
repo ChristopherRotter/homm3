@@ -557,6 +557,25 @@ fn the_guild_opens_hovers_and_shows_a_spells_boxes() {
 }
 
 #[test]
+fn no_switch_is_asked_under_the_guild_or_the_fort() {
+    // E24 M7 T8 (R1-2): the window takes Down's release and a list slot's click under it; a
+    // switch asked there would commit play to a town (its `Switch`, its facts given) the model
+    // never shows.
+    let f = Fixture::new();
+    let mut s = screen(&f, true);
+    let slot = [768, 446];
+    assert_eq!(s.switch_place(Input::KeyUp(Key::Down)), Some(0));
+    assert_eq!(s.switch_place(Input::Click(slot)), Some(0));
+    s.give_window(Given::Guild(guild_facts(false), None));
+    play(&mut s, 300, Input::Click(ON[1])).unwrap();
+    assert!(s.window_open().is_some());
+    assert_eq!(s.switch_place(Input::KeyUp(Key::Down)), None);
+    assert_eq!(s.switch_place(Input::Click(slot)), None);
+    let s = fort_opened(&f);
+    assert_eq!(s.switch_place(Input::KeyUp(Key::Down)), None);
+}
+
+#[test]
 fn the_auroras_guild_shows_its_text_for_every_scroll() {
     let f = Fixture::new();
     let mut s = screen(&f, true);
