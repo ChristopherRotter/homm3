@@ -6101,7 +6101,7 @@ fn a_live_start_from_a_later_snapshot() {
 #[test]
 fn the_kingdom_s_heroes_in_the_hero_list_s_order() {
     // E24 M5 T3b: the kingdom's heroes in the view's hero list's order (GAM-HER-003; a live
-    // start's), at a new game the types' order.
+    // start's), at a new game the types' order; since E24 M7 T7b the pointer's facts too.
     let g = panels_game(None);
     let mut o = g.observation.clone();
     let mine: Vec<u16> = o
@@ -6121,10 +6121,23 @@ fn the_kingdom_s_heroes_in_the_hero_list_s_order() {
             .map(|r| numbers(r)[2])
             .collect()
     };
+    // The pointer's facts name the slot's hero the panel draws (E24 M7 T7b: the hover's list
+    // was by type when a hero's moves in a town had reordered the view's).
+    let hovered = |o: &GameObservation| -> Vec<i64> {
+        let start = start(&g, o).unwrap();
+        table(&start.table["hover"])["hero_list"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| numbers(r)[0])
+            .collect()
+    };
     // At the game's start the list is by type: Rion (8), then Astral (40).
     assert_eq!(rows(&o), [8, 40]);
+    assert_eq!(hovered(&o), [8, 40]);
     o.hero_list.reverse();
     assert_eq!(rows(&o), [40, 8]);
+    assert_eq!(hovered(&o), [40, 8]);
     // A hero the list lacks comes after the listed ones.
     o.hero_list.retain(|&id| id == mine[1]);
     assert_eq!(rows(&o).len(), 2);

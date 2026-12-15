@@ -413,7 +413,9 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   log's "M7 T90 read-in", design §7.56; T7 a whole game, cut by the user at its start
   (2026-12-15) as M5's T7, the map a new two-human situation, day 8: T7a the game headless by a
   script (**done** 2026-12-15: the log's "M7 T7a", design §7.57; `game-play`, `town-game.txt`),
-  T7b the same game in the window by hand, then the build's visit (`MCL-STUB-205`) its own task;
+  T7b the same game in the window by hand (kept whole by the user; **done** 2026-12-15: the log's
+  "M7 T7b", design §7.58; `town-game.window.txt`, the pointer over the hero list fixed), then the
+  build's visit (`MCL-STUB-205`) its own task;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
 - **Exit:** the town screen and each window as recorded; a hot-seat game that builds, recruits

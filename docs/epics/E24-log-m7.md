@@ -1395,3 +1395,38 @@ full, coverage 100 %) green.
 - **Gates:** the new test; `h3-map-client`'s tests (162 in the library, all passing); clippy
   (`-D warnings`), fmt; the map-client scope's verify `--with-original-data` (exit 2, no failing
   step).
+
+### M7 T7b — the town game by hand in the window (2026-12-15)
+
+On `map-client/e24-m7-t7b`, from `master` at fb4ba9e (T7a's #1688 merged). The sandbox kept from
+T7a (the VM restarted once: files kept); `xdotool` and `x11-utils` installed, the release build.
+
+- **Asked at the start** (the user): T7b **kept whole** (rejected: by days 1–4 and 5–8, by
+  player's turns).
+- **Built** (design §7.58): `clients/map/games/town-game.window.txt` (721 lines, 576 of them
+  actions), written by one worker agent a line at a time on the live window (`h3play.py run
+  --keep`, `do --append`, `shot`), its header naming every point used. No line of
+  `town-game.txt` re-made: the window gives each of its commands as the script has it.
+- **Played** from a fresh start under Xvfb (10 min 42 s): 16 views, every frame read back exact
+  (1 320 frames), every change the headless loop's (1 341); the window's replay
+  (`game.toml`: 100 commands, day 8, 0xdbe31e594afbc0f8) and both humans' records equal the
+  script's run's (the release build, `--script`) byte for byte (`cmp`). Played again from a
+  fresh start after the fix below: the same replay and records, 1 318 frames and 1 344 changes
+  exact (the counts move with the run's timing). After `master`'s merge (E12 T28b: the adventure
+  state hash v36, the game's final hash re-pinned by the adventure lane at 0x4cca9feb9f311c8d)
+  run again on a new release build: the replay and both records the script's byte for byte,
+  1 315 frames and 1 338 changes exact (the inbox's E12 T28b note's town game part).
+- **Found and fixed:** on Red's day 8 the pointer over the hero list named the other slot's hero
+  (Orrin over Rion's portrait): the hover's list (`engine::hover::table`'s `hero_list`) sorted the
+  viewer's heroes by type, the panels' (`engine::panels::kingdom_heroes`) by the view's hero list
+  (GAM-HER-003), and the Knight leaving Ravensford's garrison on day 6 had put him last in the
+  engine's list. The hover's list now the panels' (`kingdom_heroes`); `tests/engine.rs`'
+  `the_kingdom_s_heroes_in_the_hero_list_s_order` checks the pointer's facts too.
+- **Found** (the window's ways, the runbook's points in the file's header): a hire's dialog opens
+  at 0 and Max takes the whole offer, so a hire of fewer is the slider's right arrow a creature
+  each (five of the game's eight hires); a walk ending past the view's edge first centres the
+  view by the minimap's tile; a chosen town's slot opens it at the first click; End Turn's move
+  reminder is not asked when no hero may move; a town event's boxes are three Enters.
+- **Gates:** `h3-map-view`'s and `h3-map-client`'s tests, clippy (`-D warnings`), fmt,
+  `test_h3play` (6), `clients/scripts/check.sh` whole; the map-client scope's verify
+  `--with-original-data`.

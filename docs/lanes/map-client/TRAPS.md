@@ -781,6 +781,14 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   reminder's after a turn whose heroes cannot move) passes unnoticed until a box shows there:
   shot after each Enter before you trust a comment (M7 T6c4: Blue's day-1 timed event's box took
   the spare one; day 8's needed their own).
+- **The town game is pinned by its hash too, on CI** (E24 M7 T7a, T7b, design-m7 §7.57, §7.58):
+  `script::tests::the_town_game_plays_to_day_8…` writes `game-play`'s map from four template
+  lines (no installation), so CI runs it; when its hash moves, run `town-game.window.txt` again
+  (its `game.toml` the script's replay) and write the new hash in the test and both files'
+  headers. Writing such a window file: a hire's dialog opens at 0 and Max takes the whole offer
+  (fewer: the slider's right arrow a creature each); a walk ending past the view's edge centres
+  the view by the minimap's tile first; a chosen town's list slot opens it at the first click
+  (two otherwise); the move reminder is not asked when no hero may move.
 - **A kit's game records carry their protocol** (M5 T10c): `h3-server record`'s jsonl from a
   hand-test kit names the protocol it was built with, and a newer client refuses it ("protocol
   98, this client reads 100"). For a diagnosis, a scratch copy with the header's version bumped and
