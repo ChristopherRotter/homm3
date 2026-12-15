@@ -12,6 +12,7 @@ use alloc::vec::Vec;
 use core::mem;
 
 use h3_content::{ArtifactClass, ArtifactTypeId, Ruleset};
+use h3_contracts::PlayerId;
 use h3_kernel::{CanonicalHash, Rng, StateHasher};
 
 use super::TownSea;
@@ -53,12 +54,13 @@ impl Merchants {
 }
 
 impl Merchants {
-    /// The block in a player's world (E31 T6e2, the ai lane's `cross-lane`, AI-Q84; ADR-0030 point
+    /// The block in `viewer`'s world (E31 T6e2, the ai lane's `cross-lane`, AI-Q84; ADR-0030 point
     /// 14, survey §5.2 row 22): the stock while the merchants' window is open to the player
     /// (`open`), else each entry empty; the random artifacts' marks the bans alone
-    /// ([`ArtifactMarks::world`]). The towns' sea points and the Grail's presence stay the game's
-    /// until the towns' part and the game's (E31 T6e3, T6e4).
-    pub(crate) fn world(&self, open: bool) -> Self {
+    /// ([`ArtifactMarks::world`]); since E31 T6e3 the towns' sea points the viewer's own alone,
+    /// every other player's 0 (its towns' Lighthouses are none in a world but where its buildings
+    /// show). The Grail's presence stays the game's until the game's part (E31 T6e4).
+    pub(crate) fn world(&self, open: bool, viewer: PlayerId) -> Self {
         Self {
             marks: self.marks.world(),
             stock: if open {
@@ -66,7 +68,13 @@ impl Merchants {
             } else {
                 alloc::vec![None; self.stock.len()]
             },
-            sea: self.sea,
+            sea: core::array::from_fn(|player| {
+                if player == viewer.index() {
+                    self.sea[player]
+                } else {
+                    0
+                }
+            }),
             grail: self.grail,
         }
     }

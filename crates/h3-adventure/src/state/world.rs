@@ -37,10 +37,17 @@
 //!   beside the map's observation (a map garrison's level, an open window) is the caller's
 //!   ([`WorldShown`]).
 //!
-//! What it leaves to the next tasks (each a later part of the world, AI-Q82 (4)): the seen towns'
-//! garrisons, garrison heroes, formations and boat spots, the towns' sea points (T6e3); the other
-//! heroes' points, the Grail's tile and presence (T6e4); an open question's facts (row 27, T6e4,
-//! AI-Q84). Until then they are the game's own.
+//! - **The towns** (E31 T6e3; survey §5.2's rows 17 and 38; the town store's part is
+//!   `h3_towns::Towns::world`): the viewer's own as they stand; every other town's garrison its
+//!   upper bar (its garrison hero's army where one stands) as the viewer's level shows it
+//!   (`world/contents.rs`, [`WorldShown::garrison_level`]), no garrison hero but the viewer's own
+//!   (the observation names none: the popup's mark of one at the top level, TWN-VEW-001, is not
+//!   kept), its formation loose, its boat spot its owner's team's (none elsewhere); the towns' sea
+//!   points the viewer's own, every other player's 0.
+//!
+//! What it leaves to the next task (a later part of the world, AI-Q82 (4)): the other heroes'
+//! points, the Grail's tile and presence, an open question's facts (row 27, AI-Q84), all T6e4's.
+//! Until then they are the game's own.
 
 use alloc::sync::Arc;
 use alloc::vec::Vec;
@@ -71,9 +78,10 @@ pub struct WorldShown<'a> {
     /// A hero's type (public: its looks), whose starting troops make another player's hero's army
     /// in the world ([`guessed_army`]; none for a hero without a type).
     pub hero_type: &'a dyn Fn(HeroId) -> Option<HeroTypeId>,
-    /// The level at which the viewer sees the army of the map garrison at an object index
-    /// (`h3_game::MapGarrisonView`'s, TWN-VEW-002, -003, ADV-GAR-006: 3 to its owner's team or by
-    /// Visions, else by its Taverns up to 2), 0 where the game shows it none.
+    /// The level at which the viewer sees the army of the map garrison or the town at an object
+    /// index (`h3_game::MapGarrisonView`'s and `TownView`'s, TWN-VEW-002, -003, ADV-GAR-006: 3 to
+    /// its owner's team or by Visions, else by its Taverns up to 2), 0 where the game shows it
+    /// none.
     pub garrison_level: &'a dyn Fn(usize) -> u8,
     /// The object whose window is open to the viewer, by object index, kept as it stands in the
     /// world: a dwelling's or a Refugee Camp's hire window (its counts), a Black Market's (its
@@ -176,17 +184,19 @@ impl AdventureState {
             quests: world_quests(&map, viewer),
             springs: None,
             town_heroes: self.town_heroes.as_deref().and_then(|all| {
+                // The viewer's own garrison heroes: another's is never in a world (the
+                // observation names none, E31 T6e3), its army the town's garrison there.
                 let seen: Vec<_> = (all.iter())
-                    .filter(|(town, _)| {
-                        map.town_object(*town)
-                            .is_some_and(|index| old_of[index].is_some())
+                    .filter(|(town, hero)| {
+                        hero.owner == viewer
+                            && (map.town_object(*town)).is_some_and(|index| old_of[index].is_some())
                     })
                     .cloned()
                     .collect();
                 (!seen.is_empty()).then(|| Arc::new(seen))
             }),
             day_spells: kept_by_hero(self.day_spells.as_deref(), kept),
-            merchants: Arc::new(self.merchants.world(shown.merchants)),
+            merchants: Arc::new(self.merchants.world(shown.merchants, viewer)),
             map: Arc::new(map),
             heroes,
             boats,
