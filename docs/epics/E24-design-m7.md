@@ -3102,7 +3102,7 @@ Play's host (`town_play::Hosted`) now does what the model and the replay host do
   (119, 20), no buttons; the Pikemen's question at (240, 108), 320 × 384, gold 150, then the
   Halberdiers and 19 850 gold; the Angels' question gold 4 000 left and gems 4 right, then the
   Archangels, 6 gems, 15 850 gold; the visitor's Angels' Upgrade disabled (12 gems against 6); the
-  same status lines at each close. Where play's facts differ: the engine's start (Orrin's
+  status lines at each close the model's (exact in the replay). Where play's facts differ: the engine's start (Orrin's
   experience 65 where the original's new game drew 70 at `seed = 1`: the TRAPS' "A window the
   replay lays out from its engine game shows the engine's start"). Not seen in a shot: the remnant
   (gone at the town's next step, within 150 ms of the close; `h3play.py`'s key holds 300 ms) and
