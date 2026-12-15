@@ -443,6 +443,12 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   until the plans' drawn answers moved (fixed: `town::Told` around the sale); the Skeleton
   Transformer's change of a garrison hero's army (T59b) takes the same.
 
+- **The view's size is every event's** (E09 T91e): `GameEvent` is `Copy` and `TownChanged` holds a
+  whole `Option<TownBuildingsView>` inline, so a field added to the view grows every event (T91e's
+  32-count `Counts`: the largest variant past 141 bytes; clippy's `result_large_err` then fires
+  on a test returning `Err(GameEvent)`: return a reference). Measured flat at T91e; measure
+  `random-play-*` and `legal-*` against `master` before growing it again.
+
 ## The import (`h3-map` `src/import/town.rs`)
 
 - **A town's entrance is blocked and visitable** in the shipped maps' templates: a test "does a town block this tile" also hits the entrance, where a moved hero (TWN-SET-010) and a town's visitor stand. Use `town::in_town` (a blocked tile that is not an entrance), not `blocks` (E09 T7a1, found by the census).

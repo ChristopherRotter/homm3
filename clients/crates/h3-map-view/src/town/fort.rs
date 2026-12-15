@@ -254,12 +254,11 @@ pub fn rows(rules: &GameRuleset, tables: &Tables, town: &Town<'_>) -> Option<Vec
     for level in 0..LEVELS {
         let upgraded = ever(DWELLING + LEVELS + level);
         let original = level + if upgraded { LEVELS } else { 0 };
-        let index = part.index_of(level + 1, u8::from(upgraded))?;
-        let creature = part
-            .index_creature(record, index)
+        let index = part.index_of(level + 1, u8::from(upgraded));
+        let creature = (index.and_then(|index| part.index_creature(record, index)))
             .and_then(|handle| Creature::of(rules, tables, handle))?;
         let built = ever(DWELLING + level);
-        let at = |numbers: &[i32]| numbers.get(index).copied().unwrap_or(0);
+        let at = |numbers: &[i32]| index.and_then(|i| numbers.get(i)).copied().unwrap_or(0);
         rows.push(Row {
             building: DWELLING + original,
             creature,

@@ -3490,7 +3490,7 @@ fn check_town_views(
             buildings: (owner == Some(viewer)).then(|| TownBuildingsView {
                 built: record.built(),
                 forbidden: record.forbidden(),
-                available: core::array::from_fn(|i| record.available(i)),
+                available: h3_towns::Counts::of(record.counts(), part.indexes()),
                 portal: record.portal(),
                 guild: h3_towns::shown_slots(record.guild(), record, part),
                 aurora: h3_towns::has_aurora(record, part),

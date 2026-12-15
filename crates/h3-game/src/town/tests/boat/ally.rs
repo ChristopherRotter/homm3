@@ -41,7 +41,7 @@ fn an_ally_s_visitor_s_player_builds_owns_and_pays_a_boat_at_the_ally_s_spot() {
                 tile: spot,
                 boat_type: 1
             }),
-            Err(GameEvent::ResourcePaid {
+            Err(&GameEvent::ResourcePaid {
                 player: RED,
                 resource: GOLD,
                 amount: 1000,
