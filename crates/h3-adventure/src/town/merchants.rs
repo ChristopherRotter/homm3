@@ -52,6 +52,26 @@ impl Merchants {
     }
 }
 
+impl Merchants {
+    /// The block in a player's world (E31 T6e2, the ai lane's `cross-lane`, AI-Q84; ADR-0030 point
+    /// 14, survey §5.2 row 22): the stock while the merchants' window is open to the player
+    /// (`open`), else each entry empty; the random artifacts' marks the bans alone
+    /// ([`ArtifactMarks::world`]). The towns' sea points and the Grail's presence stay the game's
+    /// until the towns' part and the game's (E31 T6e3, T6e4).
+    pub(crate) fn world(&self, open: bool) -> Self {
+        Self {
+            marks: self.marks.world(),
+            stock: if open {
+                self.stock.clone()
+            } else {
+                alloc::vec![None; self.stock.len()]
+            },
+            sea: self.sea,
+            grail: self.grail,
+        }
+    }
+}
+
 impl AdventureState {
     /// The Artifact Merchants' stock (TWN-STK-001, -002; E09 T57): an entry per class of the
     /// town part's `merchants_stock` in order, an artifact or none (a draw that found none,

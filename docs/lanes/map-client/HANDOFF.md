@@ -19,8 +19,11 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   (2026-12-14): **T5c1 done** (the server's clock, §8.31), **T5c2 done** (a drop and re-join in
   the window, §8.32), the agent's addition **T5c's check done** (2026-12-15, before T5c3 by the
   user: the replay's grafts kept in the window's start for its headless check, a quiet seat's
-  keep-alive against the server's idle timeout; §8.33); **next T5c3** (the runner: the queue); a
-  level-up's own time T6's (`MCL-STUB-37`).
+  keep-alive against the server's idle timeout; §8.33), **T5c3 done** (2026-12-15, kept whole by
+  the user: the runner `clients/map/games/judgement-day.online.window.sh`, Red's window by mouse
+  and keys against a headless Blue on a local server; §8.34): **T5 done**; **next T6** (battles
+  over the wire, cut with the user at its start: the queue); a level-up's own time T6's
+  (`MCL-STUB-37`).
   Battles over the wire and Auto Combat (MCL-Q98) are T6's (`MCL-STUB-31`, `-33`). `SRV-STUB-10` deferred by the
   user until a view needs it; `[limits] host_map_file_bytes` 1 MiB since T2c3b. The pictures' and
   texts' conversion copies: `BACKLOG.md`'s refactoring target (T3b's `shared/`).
@@ -41,8 +44,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `-33` (the window's battles over the wire, T6), `-36` (the chat's cheat codes, line check and
   wrapped lines' count), `-37` (a level-up's time over the wire in the window, T6), `-38` (a
   window's re-join after the server cut the seat's record). Next ids **MCL-Q109**, **MCL-STUB-39**.
-- **Open pull requests** (2026-12-15): T5c's check's (`map-client/e24-m8-t5c-check`, the map
-  client only): watch it until it merges.
+- **Open pull requests** (2026-12-15): T5c3's (`map-client/e24-m8-t5c3`, the map client only):
+  watch it until it merges.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -68,6 +71,14 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-15, E24 M8 T5c3** (kept whole by the user; the original data staged before the PC
+  left). The runner: `judgement-day.online.window.sh` plays Red's seat in a window under Xvfb by
+  `judgement-day.online.window.txt` (`h3play.py run --connect`; a refused key's step, a walk by
+  clicks, a key's step, a chat line, End Turn; the drop and the expiry on day 2; quit on day 3)
+  against a headless Blue in 1-minute turns, and checks every frame, the headless check, both
+  records, the chat heard (`heard from player 0: hello`, new in the headless report) and the
+  journal's commands. Passed. **T5 done**; next T6.
+
 - **2026-12-15, E24 M8 T5c's check** (the agent's addition, taken before T5c3 by the user; the
   original data staged before the PC left). T5c2's three defects reproduced with two idle windows:
   (1) and (2) one (the replay's grafts not in the window's start: the headless check closed
@@ -81,10 +92,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   told anew, the reach asked again); a record the server cut while away refused (`MCL-STUB-38`).
   Run by hand with two idle windows, both dropping: both lived on, every frame exact; the run
   found two older defects of the window's headless check (the queue). Next T5c3.
-
-- **2026-12-14, E24 M8 T5c1** (T5c cut in three by the user; a level-up's time T6's; the original
-  data staged before the PC left). The server's clock in the window: the game's clock from the
-  lobby's list, the timer placed by the server's time left, an expiry each turn, the heard lines
-  kept for the window's check; `cross-lane` (the user's consent): the session told a seat its clock
-  before its snapshot, so no timed server game had opened in the window. Run by hand in 1-minute
-  turns: three expiries, every frame exact. Next T5c2.
