@@ -65,6 +65,7 @@ fn rules(faithful: bool, boats_most: u16) -> Rules {
                 portal_points: [300, 300, 300, 200],
                 target_range: [9, 8],
                 boats_most: NonZeroU16::new(boats_most).unwrap(),
+                visions_min_radius: 3,
             });
         },
     )
@@ -368,6 +369,39 @@ fn summon_boat_is_refused_in_a_boat_and_without_free_water() {
         Err(CastError::InBoat)
     );
     assert_eq!(stream, unused);
+}
+
+// covers: ADV-SPL-001
+#[test]
+fn the_information_spells_pass_on_land_and_afloat_and_change_nothing_yet() {
+    // E12 T28a (increment 3's design note §42): the adventure accepts the four on land and in a
+    // boat at any mastery (the original's cases test neither); their apply changes nothing until
+    // E12 T28b's day levels (the game refuses their casts meanwhile, ADV-STUB-19), drawing
+    // nothing and telling nothing.
+    let rules = rules(true, 64);
+    let mut land = boat_world(&rules, (&["ggg", "ggg", "ggg"], 1), p(0, 0), p(2, 2));
+    let mut afloat = boat_world(&rules, (&["g~~", "~b~", "ggg"], 1), p(0, 0), p(2, 2));
+    afloat.put_aboard(HERO, 0);
+    for state in [&mut land, &mut afloat] {
+        let before = state.clone();
+        for effect in &AdventureSpell::ALL[6..] {
+            for mastery in 0..=3 {
+                let information = Cast {
+                    spell: SUMMON,
+                    effect: *effect,
+                    mastery,
+                    target: None,
+                };
+                let mut stream = draws(true);
+                let unused = stream.clone();
+                assert_eq!(
+                    cast(state, &rules, information, &mut stream),
+                    Ok((Ok(()), Vec::new()))
+                );
+                assert_eq!((&*state, &stream), (&before, &unused));
+            }
+        }
+    }
 }
 
 /// Scuttle Boat's map: red's hero on (0, 0) sees to dx² + dy² ≤ 30; empty boats on (4, 0)

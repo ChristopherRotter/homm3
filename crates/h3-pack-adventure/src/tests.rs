@@ -3273,8 +3273,9 @@ fn the_base_pack_types_the_information_objects() {
 }
 
 // E08 T142a (increment 15's design note §3): the base pack's five adventure spells and their
-// parameters; a binding's spell a key of the closure, its effect one of the six (E09 T77b: Town
-// Portal bound, with its points).
+// parameters; a binding's spell a key of the closure, its effect one of the ten (E09 T77b: Town
+// Portal bound, with its points; E12 T28a: the four information spells bound, Visions' least
+// radius, AB's Rogue in `[adventure_visions]`).
 // covers: ADV-SPL-001, TWN-HBL-002
 #[test]
 fn the_base_pack_binds_the_adventure_spells() {
@@ -3289,12 +3290,38 @@ fn the_base_pack_binds_the_adventure_spells() {
         [
             ("base:summon_boat", AdventureSpell::SummonBoat),
             ("base:scuttle_boat", AdventureSpell::ScuttleBoat),
+            ("base:visions", AdventureSpell::Visions),
+            ("base:view_earth", AdventureSpell::ViewEarth),
+            ("base:disguise", AdventureSpell::Disguise),
+            ("base:view_air", AdventureSpell::ViewAir),
             ("base:fly", AdventureSpell::Fly),
             ("base:water_walk", AdventureSpell::WaterWalk),
             ("base:dimension_door", AdventureSpell::DimensionDoor),
             ("base:town_portal", AdventureSpell::TownPortal),
         ]
     );
+    // E12 T28a: AB's Rogue gives Visions' top level; base names none.
+    let rogue = core.creature_by_key("ab:rogue").unwrap();
+    assert_eq!(part.visions_creatures(), [rogue]);
+    let (_, base) = compile(&ORIGINAL_PACKS[..1], PROFILE).unwrap();
+    assert!(base.visions_creatures().is_empty());
+    let pack = parse("[adventure_visions]\ncreatures = [\"rogue\", \"q:imp\"]\n").unwrap();
+    assert_eq!(pack.visions, [key_of("p:rogue"), key_of("q:imp")]);
+    assert!(parse("").unwrap().visions.is_empty());
+    for text in [
+        "[adventure_visions]\ncreatures = \"rogue\"\n",
+        "[adventure_visions]\nbogus = 1\n",
+        "[adventure_visions]\n",
+    ] {
+        assert!(
+            matches!(parse(text), Err(AdventurePackError::Syntax(_))),
+            "{text}"
+        );
+    }
+    assert!(matches!(
+        parse("[adventure_visions]\ncreatures = [\"a:b:c\"]\n"),
+        Err(AdventurePackError::Key(_))
+    ));
     // E09 T77b, T78: Town Portal is bound and cast.
     let portal = core.spell_by_key("base:town_portal").unwrap();
     assert_eq!(
@@ -3308,6 +3335,7 @@ fn the_base_pack_binds_the_adventure_spells() {
             portal_points: [300, 300, 300, 200],
             target_range: [9, 8],
             boats_most: cost(64),
+            visions_min_radius: 3,
         })
     );
     let pack = parse("[[spell]]\nspell = \"fly\"\neffect = \"water_walk\"\n").unwrap();
@@ -3318,8 +3346,16 @@ fn the_base_pack_binds_the_adventure_spells() {
             effect: AdventureSpell::WaterWalk,
         }]
     );
+    for effect in ["visions", "view_earth", "disguise", "view_air"] {
+        let text = format!("[[spell]]\nspell = \"fly\"\neffect = \"{effect}\"\n");
+        let pack = parse(&text).unwrap();
+        assert_eq!(
+            pack.spells[0].effect,
+            AdventureSpell::from_key(effect).unwrap()
+        );
+    }
     for text in [
-        "[[spell]]\nspell = \"fly\"\neffect = \"visions\"\n",
+        "[[spell]]\nspell = \"fly\"\neffect = \"view_water\"\n",
         "[[spell]]\nspell = \"fly\"\n",
         "[[spell]]\nspell = \"fly\"\neffect = \"fly\"\nlevel = 2\n",
     ] {

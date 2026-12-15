@@ -396,6 +396,7 @@ pub(in crate::computer) fn jump_rules_with(boats: u16, effect: [u16; 4]) -> Game
         portal_points: [300, 300, 300, 200],
         target_range: [9, 8],
         boats_most: core::num::NonZeroU16::new(boats).unwrap(),
+        visions_min_radius: 3,
     });
     for (k, kind, from_above) in [
         ("t:well", ObjectKindDef::MagicWell, true),

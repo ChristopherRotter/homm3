@@ -26,6 +26,13 @@ bytes equal throughout.
 
 ## Inbox
 
+- 2026-12-15 (the adventure lane, E12 T28a, `adventure/e12-t28a`, `cross-lane` with the user's
+  consent; **in your paths; nothing to do**): `h3_adventure::SpellParams` gains the required
+  `visions_min_radius` (`[params.spells]`, Visions' least radius, E12's increment 3 design note
+  §43), so `crates/h3-game/src/town/tests/travel.rs`' Town Portal fixture names it (3). The town
+  part's own Visions fields (`visions_factor`, `visions_min_radius`, `[town_visions]`) stay until
+  E12 T29 moves Visions to one model (decision 64; your inbox then).
+
 - 2026-12-15 (the ai lane, E31 T6e2, `ai/e31-t6e2`, `cross-lane` under AI-Q82 (1), AI-Q84; **built
   in your file, for your review; one trap**): `Merchants::world(open)` in `h3-adventure`'s
   `town/merchants.rs` (the merchants' block in E31's fair player's world, ADR-0030 point 14,

@@ -34,7 +34,9 @@ impl GameState {
     /// 2. the spell castable by it (`h3_heroes::can_cast_on_map`: among its available spells,
     ///    worn scrolls included, no book test, D-79);
     /// 3. a behaviour the adventure part binds to the spell
-    ///    ([`h3_adventure::AdventureRuleset::adventure_spell`]);
+    ///    ([`h3_adventure::AdventureRuleset::adventure_spell`]) and the game casts (the four
+    ///    information spells, bound since E12 T28a, not until their rules land:
+    ///    `h3_adventure::AdventureSpell::cast_on_map`);
     /// 4. a target exactly for Scuttle Boat and Dimension Door and, since E09 T78, for Town
     ///    Portal from Advanced (its town's entrance; `h3_adventure::AdventureSpell::targets_at` at
     ///    the mastery on the hero's ground, TWN-TPT-002);
@@ -71,6 +73,7 @@ impl GameState {
         // stub: ADV-STUB-19
         let effect = part
             .adventure_spell(spell)
+            .filter(|effect| effect.cast_on_map())
             .ok_or(MapCastError::NotOnMap(spell))?;
         if effect.targets_at(mastery) != target.is_some() {
             return Err(MapCastError::Target);
