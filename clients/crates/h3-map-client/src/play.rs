@@ -821,6 +821,10 @@ where
 
     fn waited(&mut self, now: u64) -> Result<Ended, String> {
         self.elapse(self.kept.clock(now))?;
+        // A battle begun against the waiting viewer (E24 M8 T6b1, design-m8 §8.36): held once its
+        // `Snapshot` came, before its attacker's walk is grafted on (the view hands it over at the
+        // walk's end).
+        self.hot.await_opening(self.player)?;
         // The humans as the view waits now (E24 M8 T5b2c3c): a hand-over after it is kept.
         self.humans = humans(self.hot, self.player);
         // More of the others' turns told since (E24 M8 T5b1): their walks grafted on as they come.
@@ -1978,9 +1982,11 @@ pub(crate) fn online_viewed(
     };
     // The seat's own battle in its turn is hosted as the hot seat's (E24 M8 T6a, design-m8 §8.35):
     // its targets asked without waiting, the turn's timer the server's (it runs on through a
-    // battle against monsters); Auto Combat refused (`MCL-STUB-31`). A battle begun in another
-    // player's turn and two humans' battle are T6b's.
-    // stub: MCL-STUB-33 (the window's battles over the wire but the seat's own: E24 M8 T6b)
+    // battle against monsters); Auto Combat refused (`MCL-STUB-31`). Since E24 M8 T6b1 (design-m8
+    // §8.36) the server's computer's attack on the waiting seat too (no box, no cover: a network
+    // game's; the defender's level-up asked untimed in the waiting view). Two humans' battle is
+    // T6b2's.
+    // stub: MCL-STUB-33 (two humans' battle in both windows over the wire: E24 M8 T6b2)
     let (view, ok, end) = window::window(options, Source::Session(&mut viewed), host)?;
     let left = viewed.left.is_some();
     lines.push(format!("colour {colour}'s view:"));

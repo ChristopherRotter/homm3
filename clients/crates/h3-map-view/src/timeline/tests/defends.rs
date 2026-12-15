@@ -96,10 +96,11 @@ fn attacked(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) 
         walk.defend = Some(Defend {
             battle: BATTLE,
             winner: i32::try_from(winner).unwrap(),
-            told: laid("Red's Hero is under attack!", Style::Ok),
+            told: Some(laid("Red's Hero is under attack!", Style::Ok)),
             levels: levels.clone(),
             lost: lost.clone(),
             flags: flags.clone(),
+            moves: None,
         });
     }
     (start, actions, ms, timeline)

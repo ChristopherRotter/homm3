@@ -3150,7 +3150,8 @@ fn a_record_s_battles_the_viewer_defends() {
     // E24 M5 T6c (design §5.34): a `BattleStarted` in another player's turn is a battle the
     // viewer defends, its attacker's colour, its tile and its defending hero; its end's winner,
     // the heroes it takes off (by their tiles), the objects it flags (a town taken, a garrison)
-    // and the viewer's level-ups after it.
+    // and the viewer's level-ups after it; since E24 M8 T6b1 its place in its attacker's walk
+    // (the turn's last walk, its hero's; its moves before it) and its turn's table.
     use h3_map_view::engine::Defended;
     use h3_protocol::wire::game::{
         AdventureEvent, Answer, GameCommand, GameEvent, Pos, PrimarySkill, SkillOffer,
@@ -3169,6 +3170,14 @@ fn a_record_s_battles_the_viewer_defends() {
     let (red, blue) = (hero(0), hero(1));
     let pos = |x, y| Pos { x, y, level: 0 };
     let event = |event| GameEvent::Adventure { event };
+    let step = |hero, from: Option<Pos>, to: Option<Pos>| {
+        event(AdventureEvent::HeroStepped {
+            hero,
+            from,
+            to,
+            points: None,
+        })
+    };
     let ended = |side| GameEvent::BattleEnded {
         heroes: [Some(blue), Some(red)],
         result: Outcome::Victory { side },
@@ -3187,10 +3196,16 @@ fn a_record_s_battles_the_viewer_defends() {
                 GameEvent::TurnEnded { player: 0 },
                 GameEvent::TurnStarted { player: 1 },
             ]),
-            events(vec![GameEvent::BattleStarted {
-                heroes: [Some(blue), Some(red)],
-                tile: pos(10, 10),
-            }]),
+            // E24 M8 T6b1: its attacker's walk in sight, two moves, the battle after the second
+            // (none of another hero's walk's).
+            events(vec![step(blue, Some(pos(13, 10)), Some(pos(12, 10)))]),
+            events(vec![
+                step(blue, Some(pos(12, 10)), Some(pos(11, 10))),
+                GameEvent::BattleStarted {
+                    heroes: [Some(blue), Some(red)],
+                    tile: pos(10, 10),
+                },
+            ]),
             // A batch of it without its end.
             events(vec![event(AdventureEvent::MovementChanged {
                 hero: blue,
@@ -3255,7 +3270,8 @@ fn a_record_s_battles_the_viewer_defends() {
                 primary: PrimarySkill::Attack,
                 skill: Some(22),
             }]),
-            // One the record does not end.
+            // One the record does not end, another hero's walk the last before it.
+            events(vec![step(red, Some(pos(20, 10)), Some(pos(21, 10)))]),
             events(vec![GameEvent::BattleStarted {
                 heroes: [Some(blue), Some(red)],
                 tile: pos(10, 10),
@@ -3277,6 +3293,9 @@ fn a_record_s_battles_the_viewer_defends() {
                 lost: vec![tile(12, 10)],
                 flagged: vec![(tile(6, 10), 1)],
                 levels: Vec::new(),
+                walk: Some(0),
+                moves: 2,
+                turn: 0,
             },
             Defended {
                 player: 1,
@@ -3287,6 +3306,9 @@ fn a_record_s_battles_the_viewer_defends() {
                 lost: Vec::new(),
                 flagged: vec![(tile(6, 10), 0)],
                 levels: vec![0],
+                walk: Some(0),
+                moves: 2,
+                turn: 0,
             },
             Defended {
                 player: 1,
@@ -3297,6 +3319,9 @@ fn a_record_s_battles_the_viewer_defends() {
                 lost: Vec::new(),
                 flagged: Vec::new(),
                 levels: Vec::new(),
+                walk: None,
+                moves: 0,
+                turn: 0,
             },
         ]
     );

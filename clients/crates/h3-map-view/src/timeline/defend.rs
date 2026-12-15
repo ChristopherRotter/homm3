@@ -15,6 +15,13 @@
 //! goes on after it. Neither the shown player nor the current one changes: the seat changes
 //! hands by the box alone.
 //!
+//! A network game's (E24 M8 T6b1, design-m8 §8.36, *provisional*: a server's computer attacking
+//! the waiting viewer) shows no box and no cover (`covered_view_new_week` does nothing in a
+//! network game; the attacker's machine sends the battle as message 1005, `sub_4AEB50`, nothing
+//! drawn; the defender's handler of it not read): the hero put back on its tile and the view
+//! drawn, then the switch at once; the rest as the hot seat's. Live its end is the host's, given
+//! after the battle ([`Loop::add_defended`]).
+//!
 //! [`TurnArt::wait`]: crate::turn::TurnArt::wait
 
 use alloc::boxed::Box;
@@ -25,8 +32,8 @@ use crate::hover::Hint;
 use crate::live::Covered;
 
 use super::{
-    AfterBattle, CURSOR_TYPE, DEFAULT_CURSOR, Defend, Fight, Loop, Phase, Switching, Then, Told,
-    Unplayable,
+    AfterBattle, CURSOR_TYPE, DEFAULT_CURSOR, Defend, Fight, Loop, Phase, Selected, Switching, Then,
+    Told, Unplayable,
 };
 
 /// A computer's attack under way (its facts, the cover's sound's end, once its box's OK came the
@@ -39,13 +46,33 @@ pub(super) struct Defending {
     switched: bool,
 }
 
+impl Defending {
+    /// The battle's end as the host gave it (E24 M8 T6b1: live, [`Loop::add_defended`]), if it
+    /// is this one's: its winner, level-ups, losses and flags; its box kept.
+    pub(super) fn ended(&mut self, end: &Defend) {
+        if self.defend.battle == end.battle {
+            self.defend = Defend {
+                told: self.defend.told.clone(),
+                ..end.clone()
+            };
+        }
+    }
+}
+
 /// The switch's find for a defended battle: none of [`super::Start::finds`].
 const NO_FIND: usize = usize::MAX;
 
 impl Loop {
     /// The battle `defend` the computer's walk begins at `t` (0x4AE1B1 to 0x4AE238): the cover,
-    /// its box over it.
-    pub(super) fn defend_start(&mut self, t: u32, defend: Defend) {
+    /// its box over it; without a box (a network game's, E24 M8 T6b1) the switch at once. Live,
+    /// its end as the host gave it ([`Loop::add_defended`]).
+    pub(super) fn defend_start(&mut self, t: u32, mut defend: Defend) {
+        if let Some(end) = self.host.as_ref().and_then(|h| h.defended(defend.battle)) {
+            defend = Defend {
+                told: defend.told,
+                ..end.clone()
+            };
+        }
         self.attacked = true;
         // The battle's start (`adventure_hero_stop` with 0, 1 at 0x4AD54E, before the cover): the
         // computer's walking hero, lifted off its tile by its selection out of sight, put back on
@@ -59,6 +86,19 @@ impl Loop {
         self.stand();
         self.keep_hero();
         self.set_cursor(DEFAULT_CURSOR, 0);
+        // A network game's (E24 M8 T6b1): no cover, no box; the screen as it shows switched.
+        let Some(told) = defend.told.clone() else {
+            self.draw(t);
+            let fight = (defend.battle, defend.winner);
+            self.defending = Some(Box::new(Defending {
+                defend,
+                sample_end: None,
+                until: Some(t),
+                switched: true,
+            }));
+            self.defend_switch(t, fight, false);
+            return;
+        };
         if let Some(sound) = &mut self.sound {
             sound.fade(t);
             sound.cover(t, &self.rules.turn.cover);
@@ -79,7 +119,6 @@ impl Loop {
         });
         self.drawn.hint = Hint::Empty;
         self.draw(t);
-        let told = Arc::clone(&defend.told);
         self.defending = Some(Box::new(Defending {
             defend,
             sample_end,
@@ -104,7 +143,7 @@ impl Loop {
         if until <= t {
             defending.switched = true;
             let fight = (defending.defend.battle, defending.defend.winner);
-            self.defend_switch(t, fight);
+            self.defend_switch(t, fight, true);
         }
     }
 
@@ -119,22 +158,24 @@ impl Loop {
         } else if !defending.switched && defending.until.is_some_and(|until| t >= until) {
             defending.switched = true;
             let fight = (defending.defend.battle, defending.defend.winner);
-            self.defend_switch(t, fight);
+            self.defend_switch(t, fight, true);
         }
         true
     }
 
     /// The wait's end at `t`: what is left of the cover's sound ended (E24 M5 T9b), the lists
-    /// and the quest log drawn over the cover, then the switch of the battle `battle` won by
-    /// `winner` from the screen as it shows (its fades as a walk's battle's, the battle handed
-    /// over at its whole: [`Loop::battles`]).
-    fn defend_switch(&mut self, t: u32, (battle, winner): (u32, i32)) {
-        if let Some(sound) = &mut self.sound {
-            sound.cover_end(t);
+    /// and the quest log drawn over the cover (`covered`: none without one, E24 M8 T6b1), then
+    /// the switch of the battle `battle` won by `winner` from the screen as it shows (its fades
+    /// as a walk's battle's, the battle handed over at its whole: [`Loop::battles`]).
+    fn defend_switch(&mut self, t: u32, (battle, winner): (u32, i32), covered: bool) {
+        if covered {
+            if let Some(sound) = &mut self.sound {
+                sound.cover_end(t);
+            }
+            self.covered = self.covered.map(|c| Covered { lists: true, ..c });
+            self.drawn.cover = self.covered;
+            self.draw_lists();
         }
-        self.covered = self.covered.map(|c| Covered { lists: true, ..c });
-        self.drawn.cover = self.covered;
-        self.draw_lists();
         let fight = Fight {
             attacker: 0,
             battle,
@@ -204,10 +245,44 @@ impl Loop {
             self.index = None;
             self.selected_id = None;
         }
+        self.leave_list(beaten);
         self.draw(t);
         self.left.push(beaten);
         self.lose(t, Then::Defended);
         Ok(())
+    }
+
+    /// The beaten map hero `beaten` out of the kingdom's list shown, if it holds it (E24 M8 T6b1,
+    /// design-m8 §8.36, *provisional*: a network game's defender beaten on its own machine,
+    /// `hero_leave_game` 0x4AE80F taking it off its owner's list, which the lists' draw then
+    /// shows; a hot seat's computer turn shows the last human's list, which holds another's
+    /// hero none): its slot out at once, as the selected hero's loss takes it ([`Loop::lost`]),
+    /// the slot left told; the selection and the one the viewer's turn ended with moved past it.
+    fn leave_list(&mut self, beaten: usize) {
+        let Some(slot) = self
+            .chosen
+            .heroes
+            .iter()
+            .position(|c| c.as_ref().is_some_and(|c| c.hero == beaten))
+        else {
+            return;
+        };
+        let out = |selected: &mut Selected| match *selected {
+            Selected::Hero(i) if i == slot => *selected = Selected::None,
+            Selected::Hero(i) if i > slot => *selected = Selected::Hero(i - 1),
+            _ => {}
+        };
+        out(&mut self.kingdom.selected);
+        if let Some(ai) = &mut self.ai {
+            out(&mut ai.ended.before);
+        }
+        self.slots_left.push(slot);
+        let mut i = 0;
+        self.kingdom.heroes.retain(|_| {
+            i += 1;
+            i - 1 != slot
+        });
+        self.chosen.heroes.remove(slot);
     }
 
     /// The beaten hero's dissolve ended at `t`: the minimap and the lists drawn, the attack over,

@@ -702,6 +702,22 @@ impl<H: Host> Seats<H> {
         Ok(())
     }
 
+    /// `player`'s battle's start waited for until its `Snapshot` says whether the seat fights it
+    /// (E24 M8 T6b1, design-m8 §8.36: another player's attack on a waiting seat, its `GameEvents`
+    /// and its battle's `Snapshot` in two reads), a few frames at most. At once in-process.
+    ///
+    /// # Errors
+    /// The connection dropped or went silent; a frame does not fold.
+    pub fn await_opening(&mut self, player: PlayerId) -> Result<(), String> {
+        for _ in 0..TURN_FRAMES {
+            if self.opening[player.index()].is_none() || !self.host.wait(remote::SILENCE)? {
+                break;
+            }
+            self.settle()?;
+        }
+        Ok(())
+    }
+
     /// Whether `player`'s seat still acts by its view outside a battle and has no `GameTurn` yet
     /// (E24 M8 T5b2a): over the wire a command's events come before it.
     fn owes_turn(&self, player: PlayerId) -> bool {
