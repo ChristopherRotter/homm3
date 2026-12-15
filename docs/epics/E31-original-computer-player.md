@@ -97,7 +97,8 @@ which part: the adventure and town lanes' inboxes, as point 14 says, or the ai l
 first; the towns up to the highest seen id; T6e in four tasks (T6e4 in two, AI-Q86; T6e4b in
 two, AI-Q87). **At T6e4b2 (AI-Q88):** the Grail where the puzzle does not single out a placement
 on a fit whose view shows nothing the player knows; dug only where the player is shown it as its
-own.
+own. **At T6f (AI-Q89):** T6f cut in two: T6f1 `choose_fair` and its property, T6f2 every host's
+choice (the ai lane's and the server's, `cross-lane`).
 
 | Task | Content |
 |---|---|
@@ -112,7 +113,8 @@ own.
 | T6e3 | The towns' part (rows 17, 18, 24, 29, 38): the `built` set made to give the public values, the garrisons at the viewer's level; the town lane told |
 | T6e4a | The game's part, the assembly (AI-Q86: T6e4 cut in two): `GameState::world` from the three parts, the adventure part's `WorldShown` and the town store's `TownShown` from the game's own observation (the heroes' types and shown armies, the garrisons' and towns' levels, the open window, each town's view level), the game's own fields replaced (the streams and seeds, another's treasury empty, another's decisions and every rest none, the viewer's decisions' objects renumbered and its battle as its side knows it, the hero store up to the highest id kept with another's heroes their type's start and the viewer's tavern heroes as their view, the pool, the calendar); the three properties (rows 11's and 28's details, 25, 39) |
 | T6e4b2 | The Grail (AI-Q87; rows 4, 19: the puzzle's placement, the presence, the finder) with the properties' pairs over it, then the cost of the whole world measured on `computer-turns-towns-36` |
-| T6f | `choose_fair`: the port on the world; the property (two games with one projection, one command); the hosts' choice of variant (the env, the server, the sweep) |
+| T6f1 | `choose_fair`: the port on the world with the human's fog, the world built only for the player that plays; the property (two games with one projection, one command; every fair command applied) |
+| T6f2 | The hosts' choice of variant (AI-Q89: one `cross-lane` session): `h3_sim::computer::Host` (the fair battle seat `h3_battle_ai::choose_fair`), the env, `h3 ai sweep` and `computer`, the server's |
 | T6g | The close: the sweep with the fair variant, the budget per size, the exit's audit, the checkpoint |
 
 ### Tasks done
@@ -182,6 +184,10 @@ own.
   nothing known, else the first), buried but where the viewer is shown it as its own, the finder
   the viewer's alone; the world's static map counts the Obelisks it does not keep; the world's
   cost measured (`h3 ai computer --worlds`); #1701 (`E31-log.md` T6e4b2).
+- **T6f1** (2026-12-15, AI-Q89: T6f cut in two): `choose_fair` (CPU-TRN-007), the port on the
+  player's world with the human's fog (the planner's `fog`), the world built only when the port
+  would play, its seed from a copy of the stream; the property on a fixture's turns, the five
+  played maps and random towns, every fair command applied (`E31-log.md` T6f1).
 
 ## Increment 7 (cut at T1b; confirmed at the checkpoint, AI-Q31)
 

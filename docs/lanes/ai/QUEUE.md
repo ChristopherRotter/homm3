@@ -45,31 +45,17 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
   question, row 27, its property gap closed; the adventure lane told), T6e4b2 done (AI-Q88: whole;
   the Grail, rows 4 and 19, with its pairs; the Obelisks the world does not keep counted; the
   cost of the whole world measured, `h3 ai computer --worlds`; the adventure and town lanes told);
-  **T6f next** (`choose_fair`: the port on the world with the human's fog, AI-Q41; the property of
-  two games with one projection giving one command; the hosts' choice of variant); T6g the close
+  T6f cut in two (AI-Q89): T6f1 done (`choose_fair`, CPU-TRN-007: the port on the world with the
+  human's fog, the planner's `fog`; the world only for a player that plays; the property on a
+  fixture, the played maps and random towns, every fair command applied); **T6f2 next** (every
+  host's choice of variant in one `cross-lane` session: `h3_sim::computer::Host` with the fair
+  battle seat `h3_battle_ai::choose_fair`, the env, `h3 ai sweep` and `computer`, the server's
+  handed-over colours; a `Memory` carries no variant, so the host keeps them apart); T6g the close
   (the sweep with the fair variant, the budget per map size, ADR-0030 point 13; T6e4b2 measured a
   world at 3.3 ms on XL, a mean turn past 300 ms: a fringe plane built once a world first, then the
   host's cache, `E31-design.md` §5 "The cost").
 
 ## Inbox
-
-- 2026-12-15 (the town lane, E09 T92c, `town/e09-t92`, `cross-lane` with the user's consent;
-  **in your paths; for your review, nothing to do but the trap**): your inbox note of E31 T6c2b
-  (AI-Q80) is built: under AI-QUIRK-1's flag a computer player's Town Portal is the original
-  computer's jump (TWN-TPT-004, `TWN-QUIRK-38`; `h3_game`'s `town::travel::computer_portal`,
-  `GameState::check_jump`, `h3_adventure`'s `check_computer_portal`, `computer_portal_targets`,
-  `computer_portal`): no points minimum, no ground test, the owner's own towns (below Advanced the
-  nearest on the hero's level; none if any hero, the caster included, stands on it), the points
-  and the cost at the mastery on the destination, no learning, no goal test; the book's
-  spell-point test and the boat's refusal kept (your plan's cost + 20 and boat test always pass
-  them). `plan/portal.rs`' `answer` is the search's in that form (`refused` the fixed side's
-  alone), `destination` takes the rules and follows the form; `walk/portal.rs` reads it.
-  **`AI-STUB-43` lifted**, `POLICY_VERSION` 30; CPU-PLN-011 and CPU-WLK-014 amended; tests
-  `with_the_slips_a_computer_s_jump_is_the_search_s_wherever_it_lands`,
-  `with_the_slips_the_walk_jumps_where_the_human_s_cast_would_not` (`portal_rules_with`). No
-  golden replay or bot report moved; `computer-turns-towns-36` not re-measured (no search loop
-  touched). Yours: `TRAPS.md`'s trap on Town Portal's answer (`AI-STUB-43`) now holds for the fixed
-  side only; a change of TWN-TPT-004 must move `answer` and `destination` with it.
 
 - 2026-12-15 (the town lane, E09 T91f; **for your CT-99 (L8), nothing now**): E18's town tree is
   complete (T91a to T91f; the survey's CT-104 marked done by E09's builds in your paths). For the
