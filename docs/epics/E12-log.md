@@ -1416,3 +1416,9 @@ their own commands (only checkpoints and the final hash moved; `judgement-day-s1
 §49's "a shipped map's replay moves only if a hero stepped onto one" missed this. The bots'
 reports (`report-v1`, `neutral-v1`) regenerated: no change (battle games only, no map, the part
 unchanged), against §49's "the bots' reports move at T27". All 180 goldens verify.
+
+**Verify:** scoped, with original data: every step passes but coverage (`master`'s 4 regions,
+`setup.rs` 968); the first test step met a sixth latent seed of `master` in `end.rs`' property (a
+take-over after the first check ran a check; fails identically on 65b99d5, the plans hold none
+of T27a's classes: the lane's inbox), its re-run with fresh seeds passed both crates;
+`bench-check` within its gate. `h3-cli`, `h3-files` and `h3-sim`'s tests pass.

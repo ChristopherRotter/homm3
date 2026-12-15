@@ -21,7 +21,7 @@ Moved to `TRAPS.md`: forks without deep copies, RNG seeds server-only, template 
 
 ### 2026-12-15 (morning) — E12 T27a, the import
 
-#1672 (T26) merged overnight. T27 cut in two by the user (decision 68). T27a: `h3-map`'s `check_isolation` and `view.rs`' arms let a move's Cover hide another team's tiles; 15, 27, 37 typed at subclass 0 (v40), `LISTED_BLOCKERS` gone, `ADV-STUB-24` closed, the writer's Cover; the census exact (105/50, 173/46, 106/44). 180 goldens' headers; Pirates' and Knee Deep's hashes re-recorded (their objects typed); the bots' reports unmoved. `h3-map`, `h3-cli`, `h3-files`, `h3-sim` tests pass. Verify: in progress.
+#1672 (T26) merged overnight. T27 cut in two by the user (decision 68). T27a: `h3-map`'s `check_isolation` and `view.rs`' arms let a move's Cover hide another team's tiles; 15, 27, 37 typed at subclass 0 (v40), `LISTED_BLOCKERS` gone, `ADV-STUB-24` closed, the writer's Cover; the census exact (105/50, 173/46, 106/44). 180 goldens' headers; Pirates' and Knee Deep's hashes re-recorded (their objects typed); the bots' reports unmoved. `h3-map`, `h3-cli`, `h3-files`, `h3-sim` tests pass. Scoped verify with original data: all pass but coverage (`master`'s 4); a sixth latent `master` seed met in `end.rs` (the inbox), the test step's re-run passed.
 
 ### 2026-12-15 — E12 T26, the computer's values
 

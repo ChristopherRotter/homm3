@@ -178,4 +178,11 @@ their inbox told). T34 casts the four spells on it later. **Depends on:** T27a (
   (E09's Castle Gate), whose arrival is a `HeroTeleported` with no teleporter; `check_jumps` now
   accepts a jump between two own towns' entrances (the computer's walk takes the gate too since
   E31 T6c2a); both seeds committed. The first, third and fourth remain (not bisected; the random
-  games' recent changes are the town lane's).
+  games' recent changes are the town lane's). **A sixth** (E12 T27a's scoped verify,
+  `tests::end::random_play_to_the_end_keeps_the_ends_invariants`, `end.rs:222`): a take-over
+  after the game's first check told 7 events, not 1 (`PlayerTakenOver`, then player 2's
+  `PlayerDefeated` by `DaysOut`, an `ObjectFreed`, a `HeroRemoved`, two `TavernOffered` and
+  `GameOver`: a check ran in the take-over), RoE, side 7, one level, three players; the plans'
+  kinds hold none of T27a's classes and it fails identically on `master` 65b99d5: `cc
+  e8535873c13ae1167605ad441863faea7aeb81ff354457090f8a6707327e78d7` (0.4 s at `--profile
+  fast-test` once built). Not committed (no fix).
