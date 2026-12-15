@@ -10,7 +10,6 @@ use h3_contracts::{ArmyStack, HeroId};
 use h3_heroes::HeroDetails;
 
 use super::AdventureState;
-use super::rewards::carried;
 use crate::command::{AdventureOutcome, Defender, Offer, OfferKind, Sink};
 use crate::ruleset::{AdventureRuleset, ObjectKind, ObjectTypeId};
 use crate::setup::Pos;
@@ -33,14 +32,22 @@ impl AdventureState {
     /// when the object has no text of its own (`visit_guarded_artifact` 0x49F070: GENRLTXT 421,
     /// the stack's size word and its creature), the stack of the lowest slot of those a battle
     /// left or the map's. None for another offer or object (a pile's, a mine's and a bank's
-    /// questions name no guards), and with none standing.
+    /// questions name no guards), and with none standing. The object is told by its kind (E31
+    /// T6e4b1): an artifact or a scroll asks only while it carries one ([`Self::visit_artifact`]
+    /// takes one that carries none off the map unasked), and a player's world, whose artifacts
+    /// carry none (`world/contents.rs`), keeps the question's guards.
     // rule: ADV-PIK-007
-    pub fn question_guards(&self, offer: &Offer) -> Option<ArmyStack> {
+    pub fn question_guards(&self, part: &AdventureRuleset, offer: &Offer) -> Option<ArmyStack> {
         if offer.kind != OfferKind::Fight {
             return None;
         }
         let index = self.offer_object(offer)?;
-        carried(self.object_at(index))?;
+        let kind = (self.object_at(index).object_type)
+            .and_then(|id| part.object_type(id))
+            .map(|ty| &ty.kind);
+        if !matches!(kind, Some(ObjectKind::Artifact { .. } | ObjectKind::Scroll)) {
+            return None;
+        }
         self.guards_left(index)
             .iter()
             .min_by_key(|s| s.slot)
