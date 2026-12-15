@@ -135,8 +135,11 @@ enum Surface {
     Water,
 }
 
-/// Checks the teleporters' surfaces of `map` (its objects placed and resolved), before
-/// [`build`]: ADV-TEL-001's A-42.
+/// Checks the teleporters' surfaces (when `CHECKED`) and builds the channels of `map` (its
+/// objects placed and resolved): ADV-TEL-002, ADV-TEL-001's A-42. The player's world (E31 T6e1,
+/// `world.rs`) builds them on the teleporters it keeps without the check (a kept teleporter's
+/// visitable tile may lie under the deep fog): a constant, so the build's instance is the one
+/// loop it was (the gates' XL workload measured 1.7 % more with the check in a function apart).
 ///
 /// # Errors
 ///
@@ -146,18 +149,23 @@ enum Surface {
 /// boat on land or a walker on water (or either on rock), which no rule handles; the original's
 /// case is unread (survey §1: none of the shipped maps holds one, every monolith and gate on land,
 /// every Whirlpool tile on water).
-// rule: ADV-TEL-001
-pub(super) fn check_surfaces(map: &StaticMap, part: &AdventureRuleset) -> Result<(), SetupError> {
+// rule: ADV-TEL-001, ADV-TEL-002
+pub(super) fn build<const CHECKED: bool>(
+    map: &StaticMap,
+    part: &AdventureRuleset,
+) -> Result<Channels, SetupError> {
     let kind = |index: usize| {
         map.objects[index]
             .object_type
             .and_then(|id| part.object_type(id))
             .map(|ty| &ty.kind)
     };
+    let mut any = false;
     for (index, object) in map.objects.iter().enumerate() {
         let Some(surface) = kind(index).and_then(surface) else {
             continue;
         };
+        any = true;
         let off = object
             .visitable
             .offsets()
@@ -169,28 +177,13 @@ pub(super) fn check_surfaces(map: &StaticMap, part: &AdventureRuleset) -> Result
                     Surface::Water => !matches!(passage, Some(Passage::Water(_))),
                 }
             });
-        if off {
+        if CHECKED && off {
             return Err(SetupError::TeleporterSurface(index));
         }
     }
-    Ok(())
-}
-
-/// The channels and the gates' pairs of `map`'s teleporters (the module's documentation), after
-/// [`check_surfaces`] in a build; empty without teleporters. The player's world (E31 T6e1,
-/// `world.rs`) builds them on the teleporters it keeps without the check: a kept teleporter's
-/// visitable tile may lie under the deep fog.
-// rule: ADV-TEL-002
-pub(super) fn build(map: &StaticMap, part: &AdventureRuleset) -> Channels {
-    let kind = |index: usize| {
-        map.objects[index]
-            .object_type
-            .and_then(|id| part.object_type(id))
-            .map(|ty| &ty.kind)
-    };
     let mut channels = Channels::default();
-    if !(0..map.objects.len()).any(|index| kind(index).and_then(surface).is_some()) {
-        return channels;
+    if !any {
+        return Ok(channels);
     }
     let mut gates = Vec::new();
     // The tiles objects are visited from, by tile index: the walk's order; each with the last
@@ -220,7 +213,7 @@ pub(super) fn build(map: &StaticMap, part: &AdventureRuleset) -> Channels {
         }
     }
     channels.gates = pair_gates(&gates);
-    channels
+    Ok(channels)
 }
 
 /// The gates' pairs (ADV-TEL-002; D-56 as the original, `gates_pair` 0x4C0B60, survey §3.2):

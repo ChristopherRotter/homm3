@@ -638,9 +638,9 @@ impl StaticMap {
         if town_factions.len() != map.towns.len() {
             return Err(SetupError::TownFactions(town_factions.len()));
         }
-        // rule: ADV-TEL-001
-        // E08 T104: the surfaces checked (A-42) before the channels, every type final.
-        channels::check_surfaces(&map, part)?;
+        // rule: ADV-TEL-001, ADV-TEL-002
+        // E08 T104: the surfaces checked (A-42) and the channels built, every type final.
+        map.channels = channels::build::<true>(&map, part)?;
         map.finish(part);
         Ok((map, marks))
     }
@@ -698,12 +698,10 @@ impl StaticMap {
         self.list_quests(part);
     }
 
-    /// What follows from the tiles and the objects after [`Self::list_objects`] (E31 T6e1: the build's
-    /// and the world's): the teleporters' channels, the monsters' guard flags, the grounds' marks,
-    /// the terrain shares and the content hash.
+    /// What follows from the tiles and the objects after [`Self::list_objects`] and the channels
+    /// (E31 T6e1: the build's and the world's): the monsters' guard flags, the grounds' marks, the
+    /// terrain shares and the content hash.
     fn finish(&mut self, part: &AdventureRuleset) {
-        // rule: ADV-TEL-002
-        self.channels = channels::build(self, part);
         self.mark_near_monsters();
         self.mark_grounds(part);
         // After the objects, as the original counts after placing its map's objects.

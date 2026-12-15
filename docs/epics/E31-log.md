@@ -3469,8 +3469,12 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
     moves them: row 31) and the Grail's tile (T6e4).
 - **The split** (no behaviour change, every test and hash equal): `StaticMap::new`'s map record
   `bare`, `place` through `put` (an object as built), the lists `list_objects` and the rest
-  `finish`; `channels::check_surfaces` apart from `channels::build` (a kept teleporter's visitable
-  tile may lie under the deep fog).
+  `finish`; `channels::build::<CHECKED>` (the world's without the surfaces' check: a kept
+  teleporter's visitable tile may lie under the deep fog). The check first stood in a function
+  apart: `build-gates-xl-144` (the pairing's worst case, 89 % in `channels::build`) measured
+  +1.67 % against `master` 65b99d5 (999.1 M against 982.7 M Ir), all of it in `channels::build`;
+  the constant kept the build's loop as it was: +0.01 % (982.8 M). `fork-xl-144` equals `master`
+  (its +1.36 % against the stored file is `master`'s).
 - **Tests** (`state/tests/world.rs`, both profiles): the world's observation is the game's and its
   world is itself (red, blue, a non-player; after a walk and a removal); pairs with one observation
   give one world (terrain and a hut under the deep fog, an unseen hero moved, a seen hero's army of

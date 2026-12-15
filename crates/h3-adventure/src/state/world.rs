@@ -231,6 +231,9 @@ impl AdventureState {
         world.teams = map.teams;
         world.kinds = map.kinds;
         world.grail = map.grail;
+        // Without the surfaces' check: a kept teleporter's visitable tile may lie under the deep
+        // fog, and the build checked the game's.
+        world.channels = super::channels::build::<false>(&world, part).unwrap_or_default();
         world.finish(part);
         (world, old_of)
     }
