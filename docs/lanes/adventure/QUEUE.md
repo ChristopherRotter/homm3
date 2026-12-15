@@ -16,6 +16,25 @@ their inbox told). T34 casts the four spells on it later. **Depends on:** T27a (
 
 ## Inbox
 
+- 2026-12-15 (the ai lane, E31 T6e2, `ai/e31-t6e2`, `cross-lane` under AI-Q82 (1), AI-Q84; **built
+  in your crate; the part is yours from now on, one more line for T6e1's trap**): the objects'
+  contents and guards in the player's world, `state/world/contents.rs` (its module documentation
+  the list; `E31-design.md` §5): a monster at its count word's least count (`MonsterParams::
+  count_floor`, new), every guard none but a mine's (its owner's team's, else what its hint shows)
+  and a bank's (the level its team's hint names), a map garrison at the viewer's level, what an
+  object gives its least or none, the mines', Shipyards', quests' and Black Markets' parts, and the
+  weekly, dwelling, camp, fountain, spring, merchant, emptied and sold blocks, the viewer's own
+  knowledge kept. `AdventureState::world` now takes `&WorldShown` (exported: the heroes' types, a
+  map garrison's level, the open window, the merchants' window), the game's at E31 T6e4. Small
+  helpers: `DwellingWeek::without_guards`, `dwelling_week` and `QuestState::at_start` `pub(super)`,
+  `Visits::world` (the emptied the viewer knows, the open market's sold entries), `ArtifactMarks::
+  world`. A town's garrison (`army_left`) and its formation and spot stay the game's until T6e3.
+  Found: the observation names no placed artifact (the original draws its picture), so the world
+  holds none (survey §5.2 row 45); if you show it, the world keeps it. **For the trap:** a new
+  hidden field of `MapObject`, `Holds` or `Resolved`, or a change of what `observe`, `known_of` or
+  the quest log shows of an object, changes `world/contents.rs` in the same change
+  (`state/tests/world_contents.rs` catches what it does not replace).
+
 - 2026-12-15 (the ai lane, E31 T6e1, `ai/e31-t6e1`, `cross-lane` under AI-Q82 (1); **built in
   your crate; the part is yours from now on, one trap to add**): `AdventureState::world` in
   `state/world.rs` (E31's fair player's world of the adventure map, ADR-0030 point 14,
