@@ -419,10 +419,18 @@ fn worlds_hold(state: &GameState, seed: u64, place: (usize, u32, usize)) {
     for player in (0..=u8::MAX).take(state.players()).map(PlayerId::new) {
         let world = state.world(&FAITHFUL, player, seed);
         let seen = |state: &GameState| {
-            comparable(h3_game::observe(state, &FAITHFUL, h3_game::Viewer::Player(player)))
+            comparable(h3_game::observe(
+                state,
+                &FAITHFUL,
+                h3_game::Viewer::Player(player),
+            ))
         };
         assert_eq!(seen(&world), seen(state), "{player:?}'s world at {place:?}");
-        assert_eq!(world.world(&FAITHFUL, player, seed), world, "{player:?} at {place:?}");
+        assert_eq!(
+            world.world(&FAITHFUL, player, seed),
+            world,
+            "{player:?} at {place:?}"
+        );
     }
 }
 
@@ -447,7 +455,7 @@ fn every_players_world_of_the_played_maps_shows_it_the_game_and_is_its_own() {
                     .unwrap()
             });
             // Every open decision, and a command in 11 besides.
-            if matches!(command, GameCommand::Answer(_)) || commands % 11 == 0 {
+            if matches!(command, GameCommand::Answer(_)) || commands.is_multiple_of(11) {
                 worlds_hold(&state, 0x5EED, (map, state.day(), commands));
             }
             apply(&mut state, &FAITHFUL, actor, command, &mut NoopSink).unwrap();
