@@ -214,6 +214,11 @@ pub struct Hosted {
     /// a box the viewer opened showed (E24 M8 T5b2c3c, design-m8 §8.28; MCL-Q104 (b)): the box
     /// open then closes there with its cancel ([`crate::timeline::Loop::keep`]).
     pub kept: Vec<u32>,
+    /// What a server's host grafted onto the view's turns while it waited (E24 M8 T5b1; kept in
+    /// the start since E24 M8 T5c's check, design-m8 §8.33, [`timeline::Grafts`]): a loop started
+    /// afresh, the window's headless check, holds each grown turn's parts until they came, as the
+    /// live loop did, and takes the next turn only once its graft came.
+    pub grafts: timeline::Grafts,
 }
 
 /// A hosted dialog's close as the host tells it (E27 M5 T2b1, CLT-Q182 (b); since E27 M5 T7,

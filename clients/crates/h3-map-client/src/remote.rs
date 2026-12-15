@@ -75,6 +75,11 @@ pub const PROGRAM: &str = concat!("h3-map-view ", env!("CARGO_PKG_VERSION"));
 /// as lost (the battle client's: twice the server's ping interval).
 pub const SILENCE: Duration = net::SILENT;
 
+/// How long a seat may send nothing before it sends a keep-alive (E24 M8 T5c's check, design-m8
+/// §8.33, *provisional*): well inside the server's idle timeout (300 s by default), a message a
+/// minute at most.
+pub const KEEP_ALIVE: Duration = Duration::from_secs(60);
+
 /// What the client's own picks are mixed with (`hot_seat`'s for the hot seat's).
 const PICKS: u64 = 0x6D61_702D_7069_636B;
 
@@ -166,6 +171,10 @@ pub struct Remote {
     ping: Cell<Option<(u32, Sent)>>,
     pings: Cell<u32>,
     pinged: RefCell<Vec<u32>>,
+    /// When the seat last sent a message (E24 M8 T5c's check, design-m8 §8.33), and how long
+    /// it may stay quiet before it sends a keep-alive ([`KEEP_ALIVE`]; a test's shorter).
+    quiet: Cell<Sent>,
+    keep_alive: Cell<Duration>,
     /// Where and how the seat was dialed (E24 M8 T5c2): a planned drop's re-join dials so again.
     redial: Redial,
     /// The day its view reaches when the connection is dropped and the seat re-taken (E24 M8
@@ -222,6 +231,8 @@ impl Remote {
             ping: Cell::new(None),
             pings: Cell::new(0),
             pinged: RefCell::new(Vec::new()),
+            quiet: Cell::new(Sent::now()),
+            keep_alive: Cell::new(KEEP_ALIVE),
             redial: Redial {
                 address: dial.address.to_owned(),
                 name: dial.name.to_owned(),
@@ -279,6 +290,7 @@ impl Remote {
         // The queries whose answers the dropped connection took with it sent again (E24 M8 T5a).
         let sent: Vec<GameQuery> = self.sent.borrow_mut().drain(..).map(|(_, q)| q).collect();
         self.connection = Some(connection);
+        self.quiet.set(Sent::now());
         for query in sent {
             self.post(query)?;
         }
@@ -292,7 +304,7 @@ impl Remote {
     /// The connection ended or went silent; the server said goodbye.
     pub fn fetch_record(&self) -> Result<String, String> {
         let seq = self.seq.get().saturating_add(1);
-        self.link()?.send(ClientMessage::FetchRecord { seq });
+        self.put(ClientMessage::FetchRecord { seq })?;
         loop {
             match self.read(SILENCE)? {
                 ServerMessage::Record { seq: s, record, .. } if s == seq => return Ok(record),
@@ -317,7 +329,7 @@ impl Remote {
         }
         let to = to.map(PlayerId::raw);
         let text = text.to_owned();
-        self.link()?.send(ClientMessage::Say { to, text });
+        self.put(ClientMessage::Say { to, text })?;
         Ok(())
     }
 
@@ -336,7 +348,7 @@ impl Remote {
     pub fn ping(&self) -> Result<(), String> {
         let nonce = self.pings.get().wrapping_add(1);
         self.pings.set(nonce);
-        self.link()?.send(ClientMessage::Ping { nonce });
+        self.put(ClientMessage::Ping { nonce })?;
         self.ping.set(Some((nonce, Sent::now())));
         Ok(())
     }
@@ -445,9 +457,37 @@ impl Remote {
     /// (E24 M8 T4c), kept outstanding until its answer comes.
     fn post(&self, query: GameQuery) -> Result<(), String> {
         let seq = self.seq.get().saturating_add(1);
-        self.link()?.send(ClientMessage::GameQuery { seq, query });
+        self.put(ClientMessage::GameQuery { seq, query })?;
         self.sent.borrow_mut().push_back((seq, query));
         Ok(())
+    }
+
+    /// `message` sent, the seat's quiet ended (E24 M8 T5c's check).
+    fn put(&self, message: ClientMessage) -> Result<(), String> {
+        self.link()?.send(message);
+        self.quiet.set(Sent::now());
+        Ok(())
+    }
+
+    /// A keep-alive sent when the seat sent nothing for its interval (E24 M8 T5c's check,
+    /// design-m8 §8.33): the protocol's `Ping` ("keep the connection alive"), so that a human
+    /// idle in a window, or a creator waiting for the others, is not closed `IdleTimeout` by the
+    /// server (`[limits] idle_timeout_ms`, 300 s by default: a client's messages count, not the
+    /// WebSocket's pongs its I/O thread answers). Its nonce is the chat's next, its `Pong` another
+    /// pong ([`Remote::tell`]): never a round trip of the chat's.
+    fn keep_alive(&self) -> Result<(), String> {
+        if self.connection.is_none() || self.quiet.get().elapsed() < self.keep_alive.get() {
+            return Ok(());
+        }
+        let nonce = self.pings.get().wrapping_add(1);
+        self.pings.set(nonce);
+        self.put(ClientMessage::Ping { nonce })
+    }
+
+    /// The keep-alive's interval set (E24 M8 T5c's check: a test's).
+    #[cfg(test)]
+    pub(crate) fn keep_alive_after(&self, quiet: Duration) {
+        self.keep_alive.set(quiet);
     }
 
     /// The connection, unless it dropped.
@@ -500,8 +540,11 @@ impl Remote {
         Ok(())
     }
 
-    /// Everything that came and was not told yet, told; nothing waited for.
+    /// Everything that came and was not told yet, told; nothing waited for. A keep-alive first when
+    /// the seat was quiet for its interval (E24 M8 T5c's check: every pass of a window and every
+    /// listen of a headless seat drain).
     fn drain(&self, told: &mut Vec<Told>) -> Result<(), String> {
+        self.keep_alive()?;
         loop {
             let kept = self.pending.borrow_mut().pop_front();
             let message = match kept {
@@ -525,7 +568,7 @@ impl Remote {
     /// sent with the next, which its rejection takes).
     fn ask(&self, query: GameQuery) -> Result<Option<GameAnswer>, String> {
         let seq = self.seq.get().saturating_add(1);
-        self.link()?.send(ClientMessage::GameQuery { seq, query });
+        self.put(ClientMessage::GameQuery { seq, query })?;
         loop {
             match self.read(SILENCE)? {
                 ServerMessage::GameAnswer { seq: s, answer, .. } if s == seq => {
@@ -620,8 +663,7 @@ impl Host for Remote {
         if let Some(own) = own {
             self.battle.borrow_mut().push((seq, own));
         }
-        self.link()?
-            .send(ClientMessage::GameCommand { seq, command });
+        self.put(ClientMessage::GameCommand { seq, command })?;
         // Its acceptance, then every viewer's events of it; or its rejection.
         let mut accepted = false;
         loop {

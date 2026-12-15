@@ -1097,3 +1097,18 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   the scenario's message at 20 ms; the turns told after a waiting End Turn grafted at its
   millisecond) and one of the window's start (no ping answered while it loads: `IdleTimeout`
   with two windows loading on two CPUs); in the lane's queue.
+
+### M8 T5c's check — the window's check over a long human turn (2026-12-15)
+
+- **The cut:** the agent's addition (T5c2's "Found"), taken before T5c3 by the user, the three
+  defects in one pull request. The original data staged from the user's PC at the session's start.
+- **Found** (design §8.33): the two defects of the check one (the replay's grafts not in the
+  window's start, so the headless check closed another human's turn at once); the third the
+  server's idle timeout against an idle window (no message for 300 s), not the load (an error
+  drops the window's report: the "before its view opened" of §8.32 was its end).
+- **Built** (design §8.33): `timeline::Grafts` in `Hosted::grafts` (`Loop::start` takes them,
+  `Loop::grafts`, `Replay::grafts`; the window keeps them after each `grow_turns`); the seat's
+  keep-alive (`Remote::put`, `keep_alive`, `KEEP_ALIVE` 60 s, *provisional*).
+- **Tests:** design §8.33. The client workspace's `check.sh`.
+- **Run** (design §8.33): two idle windows for 330 s, every frame exact, the headless check all the
+  same, both records the server's, neither seat closed; with T5c2's drops too.

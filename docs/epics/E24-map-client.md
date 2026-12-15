@@ -508,7 +508,10 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   check; `cross-lane`: the session tells no clock before a seat's snapshot; design §8.31; the log's
   "M8 T5c1"); **T5c2 done** 2026-12-15 (kept whole by the user; a drop and re-join in the window,
   the seat's own drop, the view living on, `MCL-STUB-38`; two older defects of the window's check
-  found; design §8.32; the log's "M8 T5c2"); next T5c3.
+  found; design §8.32; the log's "M8 T5c2"); the agent's addition **T5c's check done**
+  2026-12-15 (taken before T5c3 by the user: the replay's grafts kept in the window's start for
+  its headless check; a quiet seat's keep-alive against the server's idle timeout; design §8.33;
+  the log's "M8 T5c's check"); next T5c3.
 
 ### The parallel plan (the user, 2026-12-04)
 
