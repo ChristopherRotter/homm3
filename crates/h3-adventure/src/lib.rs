@@ -57,6 +57,7 @@ mod setup;
 mod split;
 mod state;
 mod town;
+mod visions;
 
 #[cfg(test)]
 mod testing;
@@ -125,6 +126,7 @@ pub use state::{
     hire_price,
 };
 pub use town::{TavernVisit, TownHeroError, TownHeroMove, TownReveal};
+pub use visions::VisionsReach;
 
 /// Version of the adventure state's canonical hash encoding (`docs/08-work-process.md`,
 /// "Versions"; owned by the adventure lane). Bump it with any change to what the hash covers.

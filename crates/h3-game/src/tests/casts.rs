@@ -80,7 +80,10 @@ fn cast_rules_under(profile: &str) -> GameRuleset {
 
 /// [`cast_rules_under`] with its four bindings (Fly's, Dimension Door's, Summon Boat's and
 /// Scuttle Boat's, in that order) changed by `bind`.
-fn cast_rules_with(profile: &str, bind: impl FnOnce(&mut [AdventureSpellDef])) -> GameRuleset {
+pub(super) fn cast_rules_with(
+    profile: &str,
+    bind: impl FnOnce(&mut [AdventureSpellDef]),
+) -> GameRuleset {
     let core = Arc::new(cast_core(profile));
     let mut pack = adventure_pack(vec![88, 25], 2);
     pack.spells = vec![
@@ -175,7 +178,12 @@ fn ground(rules: &GameRuleset, k: &str, tile: Pos) -> ObjectSetup {
 
 /// [`setup`]'s game with `objects`, red's hero 0 at (0, 0) knowing `spells` with `mana` spell
 /// points.
-fn game(rules: &GameRuleset, spells: &[&str], mana: u16, objects: Vec<ObjectSetup>) -> GameState {
+pub(super) fn game(
+    rules: &GameRuleset,
+    spells: &[&str],
+    mana: u16,
+    objects: Vec<ObjectSetup>,
+) -> GameState {
     let mut setup = setup();
     setup.heroes[0].details.spells = Some(spells.iter().map(|k| spell(rules, k)).collect());
     setup.map.objects = objects;
@@ -185,7 +193,7 @@ fn game(rules: &GameRuleset, spells: &[&str], mana: u16, objects: Vec<ObjectSetu
     state
 }
 
-fn cast(rules: &GameRuleset, k: &str, target: Option<Pos>) -> GameCommand {
+pub(super) fn cast(rules: &GameRuleset, k: &str, target: Option<Pos>) -> GameCommand {
     GameCommand::Cast {
         hero: HERO,
         spell: spell(rules, k),
