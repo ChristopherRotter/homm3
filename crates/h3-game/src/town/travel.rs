@@ -12,11 +12,13 @@ use crate::{GameRuleset, GameState};
 
 /// Town Portal's arrival of `player`'s hero `hero` in the game (TWN-TPT-003; survey
 /// `E09-travel-grail.md` §2.4, the original's `hero_relocate_spell` after `hero_relocate`
-/// 0x41D930): the town whose entrance the hero now stands on, its visitor, has its heroes learn
-/// its guild's spells ([`guild::learn`]: the visitor, then the garrison hero; the original's
-/// `town_heroes_learn_spells` 0x5BE030), then goal 10's test (`Moment::Entered`;
-/// `town_portal_transport_test` 0x41D905, tested only in the player's own town). **No town
-/// visit** (TD-32, decision 239: no building visited, no Stables, no Vortex) and no screen.
+/// 0x41D930): the town whose entrance the hero now stands on, its visitor, has **its garrison
+/// hero alone** learn its guild's spells ([`guild::learn_garrison`]; MCL-Q219, the user's (a),
+/// design-m6 §6.25: the original lands the traveller lifted, so its `town_heroes_learn_spells`
+/// 0x5BE030 finds no visitor; the traveller learns at its next trigger, a `Revisit`, the town's
+/// opening, a build), then goal 10's test (`Moment::Entered`; `town_portal_transport_test`
+/// 0x41D905, tested only in the player's own town). **No town visit** (TD-32, decision 239: no
+/// building visited, no Stables, no Vortex) and no screen.
 // rule: TWN-TPT-003, TWN-GLD-005, GAM-VIC-014
 pub(crate) fn portal_arrival<S: Sink>(
     state: &mut GameState,
@@ -30,7 +32,7 @@ pub(crate) fn portal_arrival<S: Sink>(
         .hero(hero)
         .and_then(|on| adventure.map().town_at(on.pos));
     let _ = town.map(|town| {
-        guild::learn(state, rules, town, sink);
+        guild::learn_garrison(state, rules, town, sink);
         state.moment(rules, Moment::Entered { town, hero }, player);
     });
 }

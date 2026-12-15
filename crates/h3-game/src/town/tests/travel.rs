@@ -1,8 +1,9 @@
 //! Tests of Town Portal through the game (E09 T78; the town epic's design note §144; TWN-TPT-001 to
 //! -003): the target by the mastery on the hero's ground, the listing (below Advanced a cast
 //! without a target, from Advanced its destinations), the cost in spell points and movement
-//! points, the arrival as the town's visitor with the town's learning for the visitor and the
-//! garrison hero and goal 10's test, no town visit, and a refusal free. On the learning tests'
+//! points, the arrival as the town's visitor with the town's learning for the garrison hero alone
+//! (MCL-Q219: the traveller at its next trigger) and goal 10's test, no town visit, and a refusal
+//! free; the caster no obstacle to its own town (MCL-Q218). On the learning tests'
 //! game (`learn.rs`): red's T0 on (1, 1) and blue's T1 on (3, 0), both with Mage Guild 1.
 
 use alloc::vec;
@@ -10,7 +11,8 @@ use alloc::vec::Vec;
 use core::num::NonZeroU16;
 
 use h3_adventure::{
-    AdventureEventKind, AdventureSpell, AdventureSpellDef, CastError, Pos, SpellParams,
+    AdventureCommand, AdventureEventKind, AdventureSpell, AdventureSpellDef, CastError, Pos,
+    SpellParams,
 };
 use h3_content::{
     ArtifactTypeId, HeroEffectDef, SecondarySkillDef, SpellCategory, SpellDef, SpellId,
@@ -165,32 +167,36 @@ fn below_advanced_the_portal_takes_no_target_and_brings_the_hero_to_the_nearest_
         )
     });
     assert!(arrived.is_some() && arrived < spent);
-    assert_eq!(taught(&events), [(RED, RED_HERO, slot)]);
-    // No town visit: after the learning only the movement points' change, told after the
-    // command (as Dimension Door's).
-    let (learned, moved) = (&events[events.len() - 2], &events[events.len() - 1]);
-    assert!(matches!(
-        learned,
-        GameEvent::HeroChanged {
-            change: HeroChange::LearnSpell(_),
-            ..
-        }
-    ));
-    assert!(matches!(
-        moved,
-        GameEvent::Adventure(a) if matches!(
+    // MCL-Q219 (a): the traveller lands lifted and learns nothing (T0 holds no garrison hero). No
+    // town visit: the movement points' change last, after the command (as Dimension Door's).
+    assert_eq!(taught(&events), []);
+    assert!(!game.hero(RED_HERO).unwrap().spells.contains(&slot));
+    let moved = |events: &[GameEvent], left: u32| {
+        matches!(events.last(), Some(GameEvent::Adventure(a)) if matches!(
             a.kind,
-            AdventureEventKind::MovementChanged { movement, .. } if movement == points - 300
-        )
-    ));
-    // Standing in its own town, the next cast is refused, free (GENRLTXT 124).
-    assert!(listed(&rules, &game).is_empty());
-    assert_eq!(
-        run(&rules, &mut game, RED, cast(&rules, None)),
-        Err(crate::GameCommandError::Cast(MapCastError::Adventure(
-            CastError::Occupied
-        )))
+            AdventureEventKind::MovementChanged { movement, .. } if movement == left
+        ))
+    };
+    assert!(moved(&events, points - 300), "{events:?}");
+    // MCL-Q218 (a): standing in its own town, the caster is no obstacle: the next cast lands on
+    // the same entrance, 300 points and 3 spell points spent, still teaching nothing.
+    assert_eq!(listed(&rules, &game), [cast(&rules, None)]);
+    let events = run(&rules, &mut game, RED, cast(&rules, None)).unwrap();
+    assert_eq!(caster(&game), (ENTRANCE, points - 600, mana - 6));
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, GameEvent::Adventure(a) if matches!(
+                a.kind,
+                AdventureEventKind::HeroTeleported { from: Some(ENTRANCE), to: Some(ENTRANCE), .. }
+            )))
     );
+    assert_eq!(taught(&events), []);
+    assert!(moved(&events, points - 600), "{events:?}");
+    // Its next trigger teaches it: the town's opening.
+    let open = town_command(TownCommand::Open { town: T0 });
+    let events = run(&rules, &mut game, RED, open).unwrap();
+    assert_eq!(taught(&events), [(RED, RED_HERO, slot)]);
 }
 
 // covers: TWN-TPT-002, TWN-TPT-003, TWN-GLD-005, GAM-SPL-001
@@ -231,12 +237,18 @@ fn from_advanced_the_portal_goes_to_a_chosen_ally_s_town_past_its_garrison_hero(
     assert_eq!(adventure.hero(RED_HERO).unwrap().pos, T1_ENTRANCE);
     assert_eq!(adventure.town_visitor(T1), Some(RED_HERO));
     assert_eq!(adventure.town_hero(T1).map(|on| on.id), Some(BLUE_HERO));
-    // The visitor learns, then the garrison hero (each told to its owner).
-    let mut expected = vec![(RED, RED_HERO, slot)];
-    if !blue_knew {
-        expected.push((BLUE, BLUE_HERO, slot));
-    }
+    // MCL-Q219 (a): the garrison hero alone learns (told to its owner), the traveller at its next
+    // visit, a `Revisit`.
+    let expected = if blue_knew {
+        vec![]
+    } else {
+        vec![(BLUE, BLUE_HERO, slot)]
+    };
     assert_eq!(taught(&events), expected);
+    assert!(!game.hero(RED_HERO).unwrap().spells.contains(&slot));
+    let revisit = GameCommand::Adventure(AdventureCommand::Revisit { hero: RED_HERO });
+    let events = run(&rules, &mut game, RED, revisit).unwrap();
+    assert_eq!(taught(&events), [(RED, RED_HERO, slot)]);
 }
 
 // covers: TWN-TPT-001, TWN-TPT-003
