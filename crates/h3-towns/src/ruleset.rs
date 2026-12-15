@@ -713,17 +713,20 @@ impl fmt::Display for TownCompileError {
                 reason,
             } => write!(f, "building `{building}` of `{faction}`: {reason}"),
             Self::Capacity {
-                faction,
+                faction: Some(faction),
                 what,
                 count,
                 capacity,
-            } => {
-                match faction {
-                    Some(faction) => write!(f, "town record of `{faction}`: ")?,
-                    None => f.write_str("town part: ")?,
-                }
-                write!(f, "{count} {what}, past the engine's {capacity}")
-            }
+            } => write!(
+                f,
+                "town record of `{faction}`: {count} {what}, past the engine's {capacity}"
+            ),
+            Self::Capacity {
+                faction: None,
+                what,
+                count,
+                capacity,
+            } => write!(f, "town part: {count} {what}, past the engine's {capacity}"),
         }
     }
 }
@@ -863,18 +866,18 @@ impl TownRecord {
             .and_then(BuildingId::from_index)
     }
 
-    /// The first creature line (from 1) of creature level `level` (E09 design §169, T91d2b): what
-    /// a level-keyed input reads (the garrison week's drawn level, TWN-GRO-006; a map's random
-    /// garrison stack and the neutral garrison's rows, TWN-SET-004; the computer's SoD tables by
-    /// level), its step 1 for an upgraded one. The lines' levels are non-decreasing (the
-    /// compile's), so it is the level's lowest place; none for a level without a line (SoD: line
-    /// `n` for level `n`).
+    /// The first creature line of creature level `level` and its number (from 1) (E09 design
+    /// §169, T91d2b): what a level-keyed input reads (the garrison week's drawn level,
+    /// TWN-GRO-006; a map's random garrison stack and the neutral garrison's rows, TWN-SET-004;
+    /// the computer's SoD tables by level), its step 1 for an upgraded one. The lines' levels are
+    /// non-decreasing (the compile's), so it is the level's lowest place; none for a level
+    /// without a line (SoD: line `n` for level `n`).
     // stub: TWN-STUB-28 (a level of several lines read by its first)
     #[must_use]
-    pub fn first_line(&self, level: u8) -> Option<u8> {
-        let at = self.creatures.iter().position(|line| line.level == level)?;
-        // Below `MAX_LINES` (the compile's).
-        u8::try_from(at + 1).ok()
+    pub fn first_line(&self, level: u8) -> Option<(u8, &CreatureLine)> {
+        (1..=u8::MAX)
+            .zip(&self.creatures)
+            .find(|(_, line)| line.level == level)
     }
 }
 

@@ -141,8 +141,7 @@ pub fn garrison_week(
     let sum = (0..3).fold(0, |sum, _| sum + draws.range_inclusive(0, n + 1));
     let drawn = u8::try_from(level(&params.weights, sum)).unwrap_or(u8::MAX);
     // stub: TWN-STUB-28 (a level of several lines read by its first)
-    let line = record.first_line(drawn)?;
-    let creatures = record.creatures.get(usize::from(line) - 1)?;
+    let (line, creatures) = record.first_line(drawn)?;
     // The line's step 1 its upgrade (E09 T91d2: a further step neither drawn nor lowered).
     // stub: TWN-STUB-29 (a line's steps past the first upgrade a chain, each above the lower)
     let upgraded = creatures

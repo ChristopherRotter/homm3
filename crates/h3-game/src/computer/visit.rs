@@ -1173,8 +1173,7 @@ fn dwelling(ctx: &Ctx<'_>, (hero, town): (HeroId, TownId), record: &Town) -> Opt
         let line = u8::try_from(level + 1)
             .ok()
             .and_then(|l| part.first_line(l));
-        let creature = line.and_then(|line| part.creatures.get(usize::from(line) - 1));
-        let creature = creature.map(|c| c.base());
+        let creature = line.map(|(_, c)| c.base());
         let info = creature.and_then(|c| rules.core().creature(c).map(|i| (c, i.growth)));
         let cost = part.building(building).map_or(Vec::new(), |b| {
             cost_of((rules.core(), rules.towns()), record.faction(), b)

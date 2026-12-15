@@ -424,7 +424,7 @@ fn the_tree_s_counts_follow_the_records_lines() {
         (Some(creature(48)), Some(creature(49)))
     );
     assert_eq!(
-        [1, 8, 9].map(|level| keep.first_line(level)),
+        [1, 8, 9].map(|level| keep.first_line(level).map(|(line, _)| line)),
         [Some(1), Some(8), None]
     );
     let two = part_two_lines();
@@ -433,7 +433,7 @@ fn the_tree_s_counts_follow_the_records_lines() {
         (5, 2, 4, 10)
     );
     let keep = two.town(KEEP).unwrap();
-    let firsts = [1, 2, 3, 4, 5].map(|level| keep.first_line(level));
+    let firsts = [1, 2, 3, 4, 5].map(|level| keep.first_line(level).map(|(line, _)| line));
     assert_eq!(firsts, [Some(1), Some(2), Some(4), Some(5), None]);
     assert_eq!(
         (two.index_creature(keep, 2), two.index_creature(keep, 7)),

@@ -2105,7 +2105,7 @@ fn a_record_s_lines_and_the_part_s_indexes_are_within_the_engine_s_capacities() 
         (3, 2, 2, 6)
     );
     let record = &part.towns()[0];
-    let firsts = [1, 2, 3].map(|level| record.first_line(level));
+    let firsts = [1, 2, 3].map(|level| record.first_line(level).map(|(line, _)| line));
     assert_eq!(firsts, [Some(1), Some(2), None]);
     // `MAX_LINES` lines compile; one more is refused before its lines are read.
     let mut fifteen = packs();

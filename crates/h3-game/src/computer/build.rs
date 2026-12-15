@@ -581,11 +581,8 @@ fn upgrade_value(site: &Site<'_>, level: usize, cost: &mut [i32]) -> i32 {
 /// level without a line.
 // stub: TWN-STUB-28 (a level of several lines read by its first)
 fn level_line(record: &TownRecord, level: usize) -> Option<(u8, &CreatureLine)> {
-    let line = record.first_line(u8::try_from(level + 1).ok()?)?;
-    record
-        .creatures
-        .get(usize::from(line) - 1)
-        .map(|creatures| (line, creatures))
+    // The original's seven levels: a `u8`.
+    record.first_line(u8::try_from(level + 1).unwrap_or(u8::MAX))
 }
 
 /// A faction special's value (0x42B04D, the switch on the town's faction 0x42B4FC; survey §3.1):

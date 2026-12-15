@@ -417,17 +417,16 @@ pub fn town_garrison(
                 let creature = match stack.creature {
                     GarrisonCreature::Creature(creature) => Some(creature),
                     // stub: TWN-STUB-28 (a level of several lines read by its first)
-                    GarrisonCreature::Random { level, upgraded } => record
-                        .first_line(level)
-                        .and_then(|line| record.creatures.get(usize::from(line) - 1))
-                        .map(|l| {
+                    GarrisonCreature::Random { level, upgraded } => {
+                        record.first_line(level).map(|(_, l)| {
                             // stub: TWN-STUB-29 (a line's steps past the first upgrade a chain)
                             if upgraded {
                                 l.step(1).unwrap_or(l.base())
                             } else {
                                 l.base()
                             }
-                        }),
+                        })
+                    }
                 };
                 creature.map(|creature| ArmyStack {
                     slot: stack.slot,
@@ -441,9 +440,7 @@ pub fn town_garrison(
             let mut army = Vec::new();
             for (row, level) in params.neutral_garrison.iter().zip(1_u8..) {
                 // stub: TWN-STUB-28 (a level of several lines read by its first)
-                let line = record.first_line(level);
-                let Some(level) = line.and_then(|l| record.creatures.get(usize::from(l) - 1))
-                else {
+                let Some((_, level)) = record.first_line(level) else {
                     continue;
                 };
                 if draws.range_inclusive(1, 100) <= u32::from(row.chance) {

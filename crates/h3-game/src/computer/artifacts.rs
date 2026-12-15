@@ -983,7 +983,7 @@ fn gives_book(rules: &GameRuleset, artifact: ArtifactTypeId) -> bool {
 /// first line ([`TownRecord::first_line`], E09 T91d2b; SoD: line `level + 1`); none else.
 fn dwelling_creature(town: &Town, record: &TownRecord, level: u8) -> Option<CreatureTypeId> {
     // stub: TWN-STUB-28 (a level of several lines read by its first)
-    let line = record.first_line(level.wrapping_add(1))?;
+    let (line, creatures) = record.first_line(level.wrapping_add(1))?;
     let (mut base, mut upgraded) = (false, false);
     for building in town.built().iter().filter_map(|id| record.building(id)) {
         if let Some(d) = building.roles.dwelling.filter(|d| d.line == line) {
@@ -991,9 +991,7 @@ fn dwelling_creature(town: &Town, record: &TownRecord, level: u8) -> Option<Crea
             upgraded |= d.step != 0;
         }
     }
-    let line = record.creatures.get(usize::from(line) - 1);
-    base.then(|| line.and_then(|line| line.step(u8::from(upgraded))))
-        .flatten()
+    base.then(|| creatures.step(u8::from(upgraded))).flatten()
 }
 
 /// The original's creature levels, its dwellings' building bits 30 to 36 (a SoD table of the
