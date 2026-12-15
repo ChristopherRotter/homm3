@@ -864,7 +864,12 @@ fn the_static_maps_hash_sees_what_the_build_drew() {
 
 /// A creature bank's level of `chance` guarded by `guards` (core keys and counts), upgraded at
 /// `upgrade` %, giving `artifacts` by class (treasures, minors, majors, relics) and nothing else.
-fn bank_level(chance: u8, guards: &[(&str, u32)], upgrade: u8, artifacts: [u8; 4]) -> BankLevelDef {
+pub(super) fn bank_level(
+    chance: u8,
+    guards: &[(&str, u32)],
+    upgrade: u8,
+    artifacts: [u8; 4],
+) -> BankLevelDef {
     BankLevelDef {
         chance,
         guards: guards.iter().map(|&(k, count)| (key(k), count)).collect(),
@@ -877,7 +882,7 @@ fn bank_level(chance: u8, guards: &[(&str, u32)], upgrade: u8, artifacts: [u8; 4
 
 /// [`rules`] with peasants upgrading to pikemen and an entered attack bank of each key and its
 /// levels.
-fn bank_rules(banks: Vec<(&str, Vec<BankLevelDef>)>) -> Rules {
+pub(super) fn bank_rules(banks: Vec<(&str, Vec<BankLevelDef>)>) -> Rules {
     rules_with(
         true,
         |core| core.creatures[2].info.upgrades = vec![key("t:pikeman")],

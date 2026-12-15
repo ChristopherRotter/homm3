@@ -39,6 +39,20 @@ fn sir(_: HeroId) -> Option<HeroTypeId> {
     Some(SIR)
 }
 
+/// No map garrison's army shown.
+const fn no_garrison(_: usize) -> u8 {
+    0
+}
+
+/// What the game shows a viewer in these tests: every hero of [`SIR`], no garrison's army, no
+/// window open.
+pub(super) const SHOWN: WorldShown<'static> = WorldShown {
+    hero_type: &sir,
+    garrison_level: &no_garrison,
+    window: None,
+    merchants: false,
+};
+
 /// The movement rules (under `ADV-QUIRK-1` when `faithful`) on maps up to 32 tiles, with the hero
 /// type [`SIR`] and the object types `t:town`, `t:sawmill`, `t:obelisk` (four numbered) and
 /// `t:seer`, each entered.
@@ -231,7 +245,7 @@ fn base(rules: &Rules) -> AdventureState {
 }
 
 fn world_of(rules: &Rules, state: &AdventureState, viewer: PlayerId) -> AdventureState {
-    state.world(&rules.0, &rules.1, viewer, sir)
+    state.world(&rules.0, &rules.1, viewer, &SHOWN)
 }
 
 /// The three properties for each viewer: `state`'s world for it is invisible and idempotent.
@@ -422,7 +436,15 @@ fn another_players_hero_has_its_types_starting_army_in_a_world() {
             assert_eq!(world.hero(HeroId::new(4)).unwrap().listed, 1);
         }
         // A hero of no known type: no army.
-        let typeless = state.world(&rules.0, &rules.1, RED, |_| None);
+        let typeless = state.world(
+            &rules.0,
+            &rules.1,
+            RED,
+            &WorldShown {
+                hero_type: &|_| None,
+                ..SHOWN
+            },
+        );
         assert!(typeless.hero(HeroId::new(2)).unwrap().army.is_empty());
     }
 }
@@ -471,12 +493,24 @@ fn a_world_moves_the_objects_tables_and_keeps_its_viewers_knowledge() {
     // Without the quirk red's world holds: the monster (0), the sawmill (1), town A's placeholder
     // (2), town B (3), the Seer's Hut (4), the Obelisk (5), the blocker (6).
     let (seer, obelisk) = (4, 5);
-    assert_eq!(world.fractions.get(0), Some(&3));
+    // The fraction is hidden (E31 T6e2); the emptied mark red knows is kept, the sold entry of a
+    // window not open is not.
+    assert_eq!(world.fractions.get(0), None);
     let visits = world.visits().unwrap();
     assert!(visits.knows(RED, seer) && !visits.knows(BLUE, seer));
     assert!(visits.is_marked(HeroId::new(1), obelisk));
     assert!(!visits.is_marked(HeroId::new(2), obelisk));
-    assert!(visits.is_emptied(seer) && visits.is_sold(seer, 1));
+    assert!(visits.is_emptied(seer) && !visits.is_sold(seer, 1));
+    let open = state.world(
+        &rules.0,
+        &rules.1,
+        RED,
+        &WorldShown {
+            window: Some(SEER),
+            ..SHOWN
+        },
+    );
+    assert!(open.visits().unwrap().is_sold(seer, 1));
     let flags = world.flags.as_deref().unwrap();
     assert_eq!(flags.bought(RED).collect::<Vec<_>>(), [WOOD_PILE]);
     assert_eq!(flags.bought(BLUE).count(), 0);
