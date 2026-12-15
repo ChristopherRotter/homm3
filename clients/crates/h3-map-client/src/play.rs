@@ -534,6 +534,16 @@ pub(crate) trait Hosting {
     fn heard(&mut self) -> (Vec<crate::remote::Heard>, Vec<u32>) {
         (Vec::new(), Vec::new())
     }
+
+    /// The connection dropped and the seat re-taken once the drop planned is due (E24 M8 T5c2,
+    /// design-m8 §8.32: [`crate::remote::Online::dropped`]): whether it did, what happened to
+    /// `lines`; a hot seat's never drops.
+    ///
+    /// # Errors
+    /// The dial, the welcome, the re-join's record.
+    fn dropped(&mut self, _lines: &mut Vec<String>) -> Result<bool, String> {
+        Ok(false)
+    }
 }
 
 impl Hosting for HotSeat<'_> {
@@ -573,6 +583,10 @@ impl Hosting for crate::remote::Online {
 
     fn heard(&mut self) -> (Vec<crate::remote::Heard>, Vec<u32>) {
         (self.host().heard(), self.host().pinged())
+    }
+
+    fn dropped(&mut self, lines: &mut Vec<String>) -> Result<bool, String> {
+        crate::remote::Online::dropped(self, lines)
     }
 
     /// The wire names no map kind (*provisional*, as a session without a file).
@@ -761,6 +775,33 @@ where
         }
         self.elapse(self.kept.clock(now))?;
         Ok(kept_in(self.hot, self.player, self.shown, &self.humans))
+    }
+
+    fn dropped(&mut self, now: u64) -> Result<Vec<String>, String> {
+        let mut lines = Vec::new();
+        let first = self.hot.first(self.player);
+        if !self.hot.dropped(&mut lines)? {
+            return Ok(lines);
+        }
+        // What the seat missed folded at once (E24 M8 T5c2, design-m8 §8.32): the seat's clock
+        // told anew (its re-join's `GameClock`, stamped now as play reads it), the others' turns
+        // grafted at the next wait. A running turn's timer is not placed again: the server's
+        // clock runs on through the drop, as the view's does (the time left told for the record).
+        self.elapse(self.kept.clock(now))?;
+        // stub: MCL-STUB-38 (a re-join whose record the server cut while away: a view rebased)
+        if self.hot.first(self.player) != first {
+            return Err(format!(
+                "{}: the seat's record begun anew at the re-join (the server cut it while it was \
+                 away): the window's view does not follow it yet (MCL-STUB-38)",
+                lines.join("; ")
+            ));
+        }
+        if self.shows()
+            && let Some(left) = self.turn_left(now)
+        {
+            lines.push(format!("the turn's time left after the re-join: {left} ms"));
+        }
+        Ok(lines)
     }
 
     fn tick(&mut self, now: u64) -> Result<bool, String> {
@@ -2047,6 +2088,7 @@ pub(crate) mod tests {
 
     use h3_map_view::engine::parse;
     use h3_map_view::situation::Situation;
+    use h3_protocol::wire::ServerMessage;
 
     use super::*;
     use crate::host::Local;
@@ -2727,6 +2769,184 @@ pub(crate) mod tests {
         assert!(n > clocked && at >= 2_000, "{n} {at}");
         assert_eq!(seat.clock.and_then(|c| c.turn), None);
         assert_eq!(viewed.turn_left(3_000), None);
+    }
+
+    /// The view of `online`'s seat `player` (colour `colour`) as `online_viewed` sets it up, its
+    /// memory `kept` (E24 M8 T5c2's tests).
+    fn online_view<'h>(
+        online: &'h mut crate::remote::Online,
+        (map, rules): (&'h Path, &'h GameRuleset),
+        (player, colour): (PlayerId, u8),
+        kept: &'h mut Kept,
+    ) -> Viewed<'h, crate::remote::Remote> {
+        Viewed {
+            shown: online.seat(player).unwrap().turns(),
+            limit: online.host().turn_ms(),
+            waits: online.turn() != Some(player),
+            told: online.seat(player).unwrap().told(),
+            humans: humans(online, player),
+            hot: online,
+            game: None,
+            dialogs: None,
+            map,
+            rules,
+            player,
+            colour,
+            from: None,
+            left: None,
+            ran_out: None,
+            read: false,
+            seated: None,
+            kept,
+        }
+    }
+
+    /// The count of `GameSnapshot`s in `online`'s record of `player`.
+    fn snapshots(online: &crate::remote::Online, player: PlayerId) -> usize {
+        online
+            .record(player)
+            .unwrap()
+            .matches("\"GameSnapshot\"")
+            .count()
+    }
+
+    #[test]
+    fn a_server_s_view_dropped_in_its_turn_re_joins_and_plays_on() {
+        // E24 M8 T5c2 (design-m8 §8.32): Red's view drops its connection at its first pass on day
+        // 1 with its reach asked and not come: the seat re-taken by its token, the query sent
+        // again and answered, the seat's clock told anew (the host's clock is never read: the
+        // minute whole), the walk and End Turn played on; once only. The seat's record is the
+        // server's, the re-join's snapshot one more in it.
+        use crate::remote::tests::{rules as host_rules, timed_pair};
+        use crate::window::Session as _;
+        let (mut online, _blue) = timed_pair("dropped-turn", Some(60_000));
+        online.host_mut().plan_drop(Some(1));
+        let rules = host_rules();
+        let (map, red) = (PathBuf::from("game 1"), PlayerId::new(0));
+        let before = snapshots(&online, red);
+        let mut kept = Kept {
+            clocked: (online.seat(red).unwrap().clocked(), 1_000),
+            ..Kept::default()
+        };
+        let mut viewed = online_view(&mut online, (&map, &rules), (red, 0), &mut kept);
+        assert!(!viewed.waits() && viewed.tick(1_000).unwrap());
+        let hero = viewed.view().unwrap().hero_list[0];
+        assert_eq!(viewed.moves(hero).unwrap(), None);
+        let lines = viewed.dropped(1_500).unwrap();
+        assert_eq!(lines[0], "day 1: dropped the connection", "{lines:?}");
+        assert_eq!(
+            lines[1..4],
+            [
+                "welcomed by loopback host",
+                "the game's turns: 60000 ms each",
+                "joined game 1 as player 0",
+            ],
+        );
+        assert!(
+            lines[4].starts_with("re-joined after message "),
+            "{lines:?}"
+        );
+        assert_eq!(
+            lines[5..],
+            ["the turn's time left after the re-join: 60000 ms"]
+        );
+        assert!(viewed.dropped(1_600).unwrap().is_empty());
+        let mut moves = None;
+        for _ in 0..500 {
+            moves = viewed.moves(hero).unwrap();
+            if moves.is_some() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        let moves = moves.flatten().unwrap();
+        let path = (moves.tiles().iter())
+            .find_map(|&(p, _)| moves.path(p).filter(|path| !path.is_empty()))
+            .unwrap();
+        assert_eq!(viewed.walk(1_700, hero, path).unwrap(), None);
+        assert!(viewed.tick(1_800).unwrap());
+        assert_eq!(viewed.end_turn(1_900).unwrap(), Ended::Waits);
+        let mut lines = Vec::new();
+        crate::connect::checked(&mut online, &mut lines).unwrap();
+        assert!(lines[0].starts_with("the seat's record: the server's, messages 1 to "));
+        assert_eq!(snapshots(&online, red), before + 1);
+    }
+
+    #[test]
+    fn a_server_s_view_dropped_while_it_waits_takes_up_what_it_missed() {
+        // E24 M8 T5c2 (design-m8 §8.32): Blue's view waits through Red's turn; Red walks and ends
+        // its turn while Blue's frames lie unread; Blue drops then (day 1): what it missed comes
+        // from its record, its turn among it, its view reads its whole record (the re-join's
+        // snapshot after the others' turn) and goes on in its turn. The seat's record is the
+        // server's.
+        use crate::remote::tests::{answered, rules as host_rules, seated_pair};
+        use crate::window::Session as _;
+        use h3_map_view::art::told::ToldArt;
+        let (mut red_seat, blue) = seated_pair("dropped-waits");
+        let mut online = blue.seated();
+        let rules = host_rules();
+        let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
+        assert!(view_due(&mut online, blue).unwrap().is_none());
+        online.host_mut().plan_drop(Some(1));
+        let before = snapshots(&online, blue);
+        let map = PathBuf::from("game 1");
+        let mut kept = Kept::default();
+        let mut viewed = online_view(&mut online, (&map, &rules), (blue, 1), &mut kept);
+        assert!(viewed.waits());
+        // Red's walk and End Turn.
+        let view = red_seat.seat(red).unwrap().view.clone().unwrap();
+        let hero = view.hero_list[0];
+        let (_, moves) = answered(&mut red_seat, red, GameQuery::Moves { hero });
+        let Some(GameAnswer::Moves {
+            moves: Some(moves), ..
+        }) = moves
+        else {
+            panic!("no moves");
+        };
+        let path = (moves.tiles().iter())
+            .find_map(|&(p, _)| moves.path(p).filter(|path| !path.is_empty()))
+            .unwrap();
+        let command = AdventureCommand::MoveHero { hero, path };
+        let walk = GameCommand::Adventure { command };
+        assert_eq!(red_seat.play(red, walk), Ok(None));
+        assert_eq!(red_seat.play(red, GameCommand::EndTurn {}), Ok(None));
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        let lines = viewed.dropped(100).unwrap();
+        assert_eq!(lines[0], "day 1: dropped the connection", "{lines:?}");
+        let since = lines[4].rsplit_once(": ").unwrap().1;
+        let since: usize = since.trim_end_matches(" since").parse().unwrap();
+        assert!(since >= 3, "{lines:?}");
+        // No time left told: the turn is another's.
+        assert_eq!(lines.len(), 5, "{lines:?}");
+        let mut waited = Ended::Waits;
+        for _ in 0..500 {
+            waited = viewed.waited(1_000).unwrap();
+            if waited == Ended::Again {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert_eq!(waited, Ended::Again);
+        assert!(!viewed.waits() && viewed.tick(1_100).unwrap());
+        let (record, live) = viewed.record().unwrap();
+        let loaded = engine::live(record, &rules, live).unwrap();
+        let told = ToldArt::of(&loaded.first().unwrap().adventure).unwrap();
+        let played = engine::played(&loaded, engine::Art::Told(&told), &rules, &[]).unwrap();
+        // The re-join's frames (its snapshot, the seat's clock and turn: the record's last, after
+        // what it missed) change nothing the view reads of it.
+        let (mut bare, live) = viewed.record().unwrap();
+        let snapshot = |m: &ServerMessage| matches!(m, ServerMessage::GameSnapshot { .. });
+        let at = bare.messages.iter().rposition(snapshot).unwrap();
+        assert!(at > 0);
+        bare.messages.truncate(at);
+        let loaded = engine::live(bare, &rules, live).unwrap();
+        let without = engine::played(&loaded, engine::Art::Told(&told), &rules, &[]).unwrap();
+        assert!(played == without && played.waits);
+        assert_eq!(viewed.end_turn(1_200).unwrap(), Ended::Waits);
+        let mut lines = Vec::new();
+        crate::connect::checked(&mut online, &mut lines).unwrap();
+        assert!(lines[0].starts_with("the seat's record: the server's, messages 1 to "));
+        assert_eq!(snapshots(&online, blue), before + 1);
     }
 
     #[test]

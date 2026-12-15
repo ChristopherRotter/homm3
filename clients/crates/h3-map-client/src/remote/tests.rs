@@ -1334,6 +1334,10 @@ fn the_options_parse_one_game_and_a_player() {
     );
     let parsed = Options::parse(&args("ws://h:1 --game 1 --player 1 --window --check 5"));
     assert_eq!(parsed.unwrap().window.unwrap().run, Some((5, true)));
+    // A window's seat drops and re-takes its seat too (E24 M8 T5c2).
+    let parsed = Options::parse(&args("ws://h:1 --game 1 --player 1 --window --drop 2"));
+    let parsed = parsed.unwrap();
+    assert_eq!((parsed.drop, parsed.window.is_some()), (Some(2), true));
     assert_eq!(
         Options::parse(&args("ws://h:1 --game 1 --player 1"))
             .unwrap()
@@ -1345,7 +1349,6 @@ fn the_options_parse_one_game_and_a_player() {
         "ws://h:1 --game 1 --player 1 --check 5",
         "ws://h:1 --game 1 --player 1 --window --days 8",
         "ws://h:1 --game 1 --player 1 --window --script s",
-        "ws://h:1 --game 1 --player 1 --window --drop 2",
         "ws://h:1 --game 1 --player 1 --window --bugs none",
         "ws://h:1 --game 1 --player 1 --window --scale x",
     ] {

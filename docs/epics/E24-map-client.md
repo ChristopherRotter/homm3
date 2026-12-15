@@ -503,7 +503,9 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   `MCL-STUB-37`): **T5c1 done** 2026-12-14 (the game's clock from the lobby's list, the timer
   placed by the server's time left, an expiry each turn, the heard lines kept for the window's
   check; `cross-lane`: the session tells no clock before a seat's snapshot; design §8.31; the log's
-  "M8 T5c1"); next T5c2.
+  "M8 T5c1"); **T5c2 done** 2026-12-15 (kept whole by the user; a drop and re-join in the window,
+  the seat's own drop, the view living on, `MCL-STUB-38`; two older defects of the window's check
+  found; design §8.32; the log's "M8 T5c2"); next T5c3.
 
 ### The parallel plan (the user, 2026-12-04)
 

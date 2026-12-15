@@ -4,6 +4,15 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Completed tasks (the "Tasks" text as it stood on 2026-10-24)
 
+*(Moved 2026-12-15, E12 T27: cut in two by the user, decision 68; T27a done, `adventure/e12-t27a`, the record `docs/epics/E12-log.md`; T27b stays in the queue.)* **E12 T27 — the import** (`adventure/e12-t27`, decision 66; design note §36, §51). **Scope:**
+classes 15, 27 and 37 at subclass 0 typed (map import v40), a subclass past 0 refused,
+`LISTED_BLOCKERS` gone, `ADV-STUB-24` closed; the census; the map `e12-magi-36` and its goldens; the
+bots' reports; ADV-INF-012. **Check first (T25's hazard):** from here the plans' random maps and the
+shipped maps' games meet the Cover, whose visit hides tiles from the other teams inside a move
+(`TilesHidden`, a smaller explored grid after a step): `h3-map`'s oracles that hold explored tiles
+only to grow in a move (`play.rs`' `check_isolation`, `view.rs`' property) must allow it, as after
+the day's Cover. **Depends on:** T25, T26 (done). **Status:** ready.
+
 *(Moved 2026-12-15, E12 T26: done whole, `adventure/e12-t26`, `cross-lane` ai; the record `docs/epics/E12-log.md`; T27 next.)* **E12 T26 — the computer's values** (`adventure/e12-t26`, `cross-lane` ai, decision 7; design note
 §41). **Scope:** the Eye value (`ai_eyes_value` 0x429910 over `AdventureState::magi_eyes`,
 `start::recorded`'s `record.eyes`), its refresh (CPU-WLK-009), the Hut's object value and the three

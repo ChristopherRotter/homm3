@@ -1381,3 +1381,44 @@ the file's baseline, `master`'s own drift since T5g, not this task's to re-basel
 original-data alone): every step passes but `check-lane` (by design; `--cross-lane` passes) and
 coverage (`master`'s 4 regions, `setup.rs` 968); `bench-check` within its gate on every adventure
 workload; `cargo check --workspace --all-targets` clean.
+
+### T27a, the import (2026-12-15, `adventure/e12-t27a`)
+
+T27 cut in two by the user (decision 68): T27a the oracles, the import and the reports; T27b the
+map `e12-magi-36` and its goldens. No part or state version moves; map import **v40**.
+
+**T25's hazard first:** `h3-map`'s plans now meet the Cover (the writer's plain objects and the
+shipped maps hold it typed), whose visit hides tiles from every team but the visitor's inside a
+move or a held visit (`TilesHidden`). `play.rs`' `check_isolation`: another player's explored
+tiles may shrink by the count it is told when a `TilesHidden` reaches it (the same check as the
+day's Cover, `lost == hidden`). `view.rs`' property: its two same-day arms (nothing told; a held
+reveal) now require `hidden == 0`, so a move's hide takes the third arm (`grown || hidden > 0`);
+the exact count of lost tiles against `TilesHidden` was already checked for every command.
+
+**Built:** `codes::object_type`: 15 → `base:cover_of_darkness`, 27 → `base:eye_of_the_magi`,
+37 → `base:hut_of_the_magi`, each `by_subclass` at subclass 0 alone (a subclass past 0 is
+`ImportError::Subclass`; none shipped, no quirk), no body (`// rule: ADV-INF-012`).
+`LISTED_BLOCKERS` and its test outcome gone; `untyped` keeps the scenery and refuses the rest
+(`ADV-STUB-24` closed). `MAP_IMPORT_VERSION` 40. The writer's `PLAIN_OBJECTS` takes 15 (63
+classes; 27 and 37 since T10). The census (`h3-map`'s `original_data`): the outcome "listed" gone
+(six outcomes: typed 127 classes and 99 891 objects, scenery 37 and 278 559, heroes 2 and 284,
+boats 1 and 118, the Grail 1 and 21, any other 0); the three classes typed, with the maps holding
+each, exactly the survey's §2.3: 105 Covers on 50 maps, 173 Eyes on 46, 106 Huts on 44.
+
+**Tests:** `import.rs`' typed classes (three more cases; the excluded kinds' count 82 + 2 + 2),
+the subclass 1 refused for 15, 27, 37, the class rule's outcome 5 (the three typed, none
+scenery). All `h3-map` tests pass with the Cover reachable in the plans.
+
+**Replays and reports:** every golden's `import_version` 39 → 40 (180 files). Two shipped maps'
+goldens moved their hashes because the maps hold the objects, now typed (the object types are in
+the state hash): `original/pirates-s1` and `original/knee-deep-in-the-dead-s1`, re-recorded from
+their own commands (only checkpoints and the final hash moved; `judgement-day-s1` holds none).
+§49's "a shipped map's replay moves only if a hero stepped onto one" missed this. The bots'
+reports (`report-v1`, `neutral-v1`) regenerated: no change (battle games only, no map, the part
+unchanged), against §49's "the bots' reports move at T27". All 180 goldens verify.
+
+**Verify:** scoped, with original data: every step passes but coverage (`master`'s 4 regions,
+`setup.rs` 968); the first test step met a sixth latent seed of `master` in `end.rs`' property (a
+take-over after the first check ran a check; fails identically on 65b99d5, the plans hold none
+of T27a's classes: the lane's inbox), its re-run with fresh seeds passed both crates;
+`bench-check` within its gate. `h3-cli`, `h3-files` and `h3-sim`'s tests pass.
