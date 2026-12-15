@@ -2456,7 +2456,7 @@ pub struct Loop {
     /// [`Start::cast_gates`], and Town Portal's town list open over the map with its cast (E24 M6
     /// T5e part B, design-m6 §6.28).
     cast_gates: Arc<Vec<Option<Arc<TownGate>>>>,
-    gating: Option<Box<Cast>>,
+    gating: Option<Gating>,
     /// The engine's walks ([`Start::moves`]), the next one's place among them, the one under way
     /// and its step, the tiles the walks explored and the step off the record found in this
     /// millisecond (E24 M4 T4a2).
@@ -2907,6 +2907,14 @@ enum Then {
 struct Targeting {
     cast: Box<Cast>,
     accept: bool,
+}
+
+/// Town Portal's town list open over the map (E24 M6 T5e part B, design-m6 §6.28): the cast, the
+/// recording's facts, and the dialog as last drawn.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Gating {
+    cast: Box<Cast>,
+    open: Arc<TownGate>,
 }
 
 /// A step onto a boat held by its dissolve (E24 M4 T2d2): the walk, the boat's tile and whether
@@ -4178,8 +4186,8 @@ impl Loop {
         if let Some(targeting) = self.targeting.take() {
             return self.target_act(t, targeting, action, fresh);
         }
-        if let Some(cast) = self.gating.take() {
-            return self.gate_act(t, cast, action, fresh);
+        if let Some(gating) = self.gating.take() {
+            return self.gate_act(t, gating, action, fresh);
         }
         if self.held.is_some() || self.dragging.is_some() {
             return self.holding(t, action, fresh);
@@ -8303,8 +8311,11 @@ impl Loop {
             .cloned()
             .flatten()
             .ok_or(Unplayable::Spell(cast.spell))?;
-        self.drawn.gate = Some(open);
-        self.gating = Some(Box::new(cast));
+        self.drawn.gate = Some(Arc::clone(&open));
+        self.gating = Some(Gating {
+            cast: Box::new(cast),
+            open,
+        });
         Ok(())
     }
 
@@ -8318,44 +8329,44 @@ impl Loop {
     fn gate_act(
         &mut self,
         t: u32,
-        cast: Box<Cast>,
+        mut gating: Gating,
         action: Action,
         fresh: bool,
     ) -> Result<(), Unplayable> {
         if fresh && let Some(at) = action.point() {
             self.pointer = at;
         }
-        let Some(shown) = self.drawn.gate.clone() else {
-            return Err(Unplayable::Cast(t));
+        // A click a press and a release, each a button's press with its sound.
+        let halves = match action {
+            Action::Click(at) => vec![Action::Press(at), Action::Release(at)],
+            other => vec![other],
         };
-        let mut open = (*shown).clone();
-        let before = pressed(&open.window);
-        let mut answers = Vec::new();
-        match action {
-            Action::Click(at) => {
-                answers.push(open.press(at));
-                answers.push(open.release());
+        for half in halves {
+            let mut open = (*gating.open).clone();
+            let before = pressed(&open.window);
+            let answer = match half {
+                Action::Press(at) => open.press(at),
+                Action::Release(_) | Action::RightRelease => open.release(),
+                Action::Pointer(at) => open.moved(at),
+                Action::BoxKey(key) => open.key(key, key_name(key)),
+                Action::BoxKeyUp(key) => open.key_up(key_name(key)),
+                _ => TownGateAnswer::Nothing,
+            };
+            let now = pressed(&open.window);
+            if now.is_some() && now != before {
+                self.press_sound(t);
             }
-            Action::Press(at) => answers.push(open.press(at)),
-            Action::Release(_) | Action::RightRelease => answers.push(open.release()),
-            Action::Pointer(at) => answers.push(open.moved(at)),
-            Action::BoxKey(key) => answers.push(open.key(key, key_name(key))),
-            Action::BoxKeyUp(key) => answers.push(open.key_up(key_name(key))),
-            _ => {}
-        }
-        let now = pressed(&open.window);
-        if now.is_some() && now != before {
-            self.press_sound(t);
-        }
-        for answer in answers {
             match answer {
                 TownGateAnswer::Nothing => {}
-                TownGateAnswer::Changed => self.drawn.gate = Some(Arc::new(open.clone())),
-                TownGateAnswer::Ok(i) => return self.gate_chosen(t, *cast, i),
-                TownGateAnswer::Cancel => return self.gate_cancelled(t, &cast),
+                TownGateAnswer::Changed => {
+                    gating.open = Arc::new(open);
+                    self.drawn.gate = Some(Arc::clone(&gating.open));
+                }
+                TownGateAnswer::Ok(i) => return self.gate_chosen(t, *gating.cast, i),
+                TownGateAnswer::Cancel => return self.gate_cancelled(t, &gating.cast),
             }
         }
-        self.gating = Some(cast);
+        self.gating = Some(gating);
         Ok(())
     }
 

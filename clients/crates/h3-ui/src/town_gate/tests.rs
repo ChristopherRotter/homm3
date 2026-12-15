@@ -189,3 +189,25 @@ fn ten_towns_scroll_by_the_bars_arrow() {
     assert_eq!(open.selected(), Some(9));
     assert!(!open.draws("playrs.pal").is_empty());
 }
+
+#[test]
+fn a_held_button_or_bar_takes_no_other_press_and_the_held_bar_follows_the_mouse() {
+    let mut open = open(10);
+    // The Cancel held: a press elsewhere nothing, its release cancels.
+    let cancel = [PLACE[0] + 228 + 30, PLACE[1] + 402 + 15];
+    assert_eq!(open.press(cancel), Answer::Changed);
+    assert_eq!(open.press(row_point(1)), Answer::Nothing);
+    assert_eq!(open.selected(), None);
+    assert_eq!(open.release(), Answer::Cancel);
+    // The thumb held and dragged to the track's foot: the last tick, the rows scrolled.
+    let mut open = self::open(10);
+    let thumb = [PLACE[0] + 277 + 8, PLACE[1] + 120 + 16 + 8];
+    assert_eq!(open.press(thumb), Answer::Changed);
+    assert_eq!(open.press(row_point(1)), Answer::Nothing);
+    let foot = [thumb[0], PLACE[1] + 120 + 258 - 20];
+    assert_eq!(open.moved(foot), Answer::Changed);
+    assert_eq!(open.scroll(), 1);
+    assert_eq!(open.release(), Answer::Changed);
+    // A move with nothing held: nothing.
+    assert_eq!(open.moved(row_point(2)), Answer::Nothing);
+}

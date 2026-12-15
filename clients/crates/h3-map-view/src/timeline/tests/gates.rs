@@ -157,3 +157,55 @@ fn a_choice_the_facts_did_not_land_on_is_refused() {
     }
     assert_eq!(refused, Some((300, Unplayable::Spell(9))));
 }
+
+/// The loop of `id` with its actions changed by `change`, run to `until`: the first refusal.
+fn refused_with(
+    id: &str,
+    until: u32,
+    change: impl FnOnce(&mut Start, &mut BTreeMap<u32, Vec<Action>>),
+) -> (Loop, Option<(u32, Unplayable)>) {
+    let (mut start, mut actions, _, _) = casts::casting(id);
+    change(&mut start, &mut actions);
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    for t in 1..=until {
+        if let Err(e) = l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice)) {
+            return (l, Some((t, e)));
+        }
+    }
+    (l, None)
+}
+
+#[test]
+fn a_rows_press_and_release_apart_and_the_right_button_ignored() {
+    // The third row pressed at 400 and released at 410 (a click's two halves), the right
+    // button's press over it at 420: the far town selected, nothing else.
+    let (l, refused) = refused_with("cast-portal-list", 420, |_, actions| {
+        actions.insert(400, alloc::vec![Action::Press([392, 280])]);
+        actions.insert(410, alloc::vec![Action::Release([392, 280])]);
+        actions.insert(420, alloc::vec![Action::RightPress]);
+    });
+    assert_eq!(refused, None);
+    assert!(l.gating.is_some());
+    assert_eq!(shown(&l).and_then(|g| g.selected()), Some(2));
+}
+
+#[test]
+fn a_cancel_the_facts_charged_is_refused() {
+    let (_, refused) = refused_with("cast-portal-list-cancel", 600, |start, _| {
+        start.casts[0].spent = Some(560);
+    });
+    assert_eq!(refused, Some((560, Unplayable::Cast(560))));
+}
+
+#[test]
+fn the_oks_click_sounds_as_a_buttons_press() {
+    let press = |t: u32| alloc::format!("{t} effect button.wav");
+    assert_eq!(
+        casts::effects("cast-portal-list", 600),
+        [
+            press(100),
+            press(500),
+            "500 effect telptout.wav".to_string()
+        ]
+    );
+}
