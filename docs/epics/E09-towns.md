@@ -165,10 +165,11 @@ Part K (`E09-design.md` §161 to §176) were drafted; detail in Part K, the surv
   from the lower steps, the event's step, the upgrade's index set, `WeekKind::Of` a step array),
   the bound's steps half lifted (`TWN-STUB-31` the lines alone), `TWN-STUB-29`, the 3-step
   fixture; no version moved; `E09-log.md`.
-- **T91d2b–f** E18's town tree: the rules over the lines (T91d2b: lines past seven and several of
-  one level, `MAX_LINES` and `TownCompileError::Capacity`, the level-keyed inputs and
-  `TWN-STUB-28`, the events by line; lifts `TWN-STUB-31`; the 8-line and two-lines-one-level
-  fixtures, the game's tests on the 3-step fixture), the view and the wire (T91e), the appends and
+- **T91d2b** done (2026-12-15; taken whole by the user): the rules over the lines (`MAX_LINES` 15
+  and `TownCompileError::Capacity`, the level-keyed inputs by the level's first line under
+  `TWN-STUB-28`, the events by line), `TWN-STUB-31` lifted, the 8-line and two-lines-one-level
+  fixtures, a 3-step line through the game's commands; no version moved; `E09-log.md`.
+- **T91e–f** E18's town tree: the view and the wire (T91e, lifts `TWN-STUB-30`), the appends and
   the proof (T91f).
 - **T92** the audit that closes increment 9 and E09.
 

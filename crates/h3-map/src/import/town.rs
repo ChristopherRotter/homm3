@@ -364,7 +364,8 @@ fn garrison(
 
 /// A town's event as the map gives it (the map's timed events' reading, GAM-CAL-004): the players
 /// of its colours that play, its flags, the file's first day + 1, its interval, its resources but
-/// the zeros, its buildings' slots ([`slots`]) and its creatures by level.
+/// the zeros, its buildings' slots ([`slots`]) and its creatures by line (the format's slot `i`
+/// line `i + 1`, E09 T91d2b; the game's setup fits them to the part's lines).
 fn town_event(
     format: &TownFormat,
     rules: &GameRuleset,
@@ -390,7 +391,7 @@ fn town_event(
             .map(|(&key, amount)| Ok((resource(rules, key)?, amount)))
             .collect::<Result<_, ImportError>>()?,
         buildings: slots(format, event.buildings),
-        creatures: event.creatures,
+        creatures: event.creatures.to_vec(),
     })
 }
 

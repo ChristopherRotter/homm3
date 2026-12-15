@@ -42,6 +42,17 @@ impl ArtifactMarks {
         self.banned.get(index).copied().unwrap_or(false)
     }
 
+    /// The marks in a player's world (E31 T6e2, `state/world/contents.rs`, row 22): the bans (a
+    /// setup's fact), the given marks the bans alone (the placed artifacts and every draw are
+    /// hidden).
+    pub(crate) fn world(&self) -> Self {
+        Self {
+            banned: self.banned.clone(),
+            given: self.banned.clone(),
+            by_class: self.by_class.clone(),
+        }
+    }
+
     /// Hashes the bans, then the given marks, each as its length and its bits packed 64 a word
     /// from the lowest index (E09 T57: the adventure state hash v30).
     pub(crate) fn hash_into(&self, h: &mut StateHasher) {

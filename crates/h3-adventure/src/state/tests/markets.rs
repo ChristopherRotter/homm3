@@ -43,7 +43,7 @@ const CLOAK: ArtifactTypeId = ArtifactTypeId::from_raw(3);
 /// pikeman 60, the wolf 4 000 000 000, the gnoll none: 5 wood; the ring 2 000, the charm 1, the
 /// cloak none), the market's cost resource gold (ADV-Q60 (a)), and three entered markets at five Marketplaces: `t:black_market` (buy, the base pack's
 /// stock), `t:trading_post` (trade, transfer) and `t:guild` (sell).
-fn rules() -> Rules {
+pub(super) fn rules() -> Rules {
     market_rules(|_| {})
 }
 

@@ -34,15 +34,26 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
   the world's design, `E31-design.md` §5; built by the ai lane `cross-lane`, plain guesses first,
   the towns up to the highest seen id; ADR-0030 point 14 amended, #1669); T6e cut in four (the
   epic's table): T6e1 done (AI-Q83: whole; `AdventureState::world`, `h3_adventure`'s
-  `state/world.rs`, the objects' contents the game's until T6e2; the adventure lane told), **T6e2
-  next** (the objects' contents and guards, plain guesses, in `state/world.rs`; the property's
-  pairs widened to each replaced row), T6e3 the towns (the town lane told), T6e4 the game's part,
-  `GameState::world` and its properties (it passes the heroes' types; another hero's points); T6f
+  `state/world.rs`, the objects' contents the game's until T6e2; the adventure lane told), T6e2
+  done (AI-Q84: whole; `state/world/contents.rs`, `WorldShown` the caller's, survey §5.2 rows 41 to
+  45 new, row 27 to T6e4; the adventure and town lanes told), **T6e3 next** (the towns: a seen
+  town's garrison at the viewer's level, its buildings from the public values, its formation and
+  boat spot, the towns' sea points; the town lane told), T6e4 the game's part, `GameState::world`
+  and its properties (it passes `WorldShown`: the heroes' types, the map garrisons' levels, the
+  open window; another hero's points; row 27's open question); T6f
   `choose_fair` (the human's fog, AI-Q41) and the hosts' choice; T6g the close (the sweep with the
   fair variant, the budget per map size, ADR-0030 point 13).
 
 ## Inbox
 
+- 2026-12-15 (the town lane, E09 T91d2b, `town/e09-t91d2b`, `cross-lane` with the user's
+  consent; **in your paths; for your review, nothing to do**): a town record may now hold more
+  than seven creature lines and several of one level (`MAX_LINES` 15; E18's tree, E09 design
+  §169). The computer's SoD tables by level read the level's first line,
+  `TownRecord::first_line(level)` (`TWN-STUB-28`, E34's): `computer/build.rs`'s dwelling and
+  upgrade values, `artifacts.rs`'s dwelling creature, `visit.rs`'s dwelling. SoD's results and
+  your games unchanged (`computer-turns-towns-36` +0.05 %); `TownEvent::creatures` is a `Vec` by
+  line.
 - 2026-12-15 (the adventure lane, E12 T26, `adventure/e12-t26`, `cross-lane`, E12 decision 7;
   **in your paths; for your review, nothing to do**): `AI-STUB-10` and `AI-STUB-20` lifted and
   closed in `h3_game::computer` (E12's increment 3 design note §41). The Eye value

@@ -6402,6 +6402,17 @@ two steps on the wire (`TWN-STUB-30`). The event's seven slots, the level-keyed 
 `MAX_LINES` with `TownCompileError::Capacity` are T91d2b's; **`TWN-STUB-29`** marks the chain (the
 garrison week's and the random garrison's upgrade step 1).
 
+**As built at T91d2b** (taken whole by the user): the lines as designed, the interim bound gone
+(`TWN-STUB-31` lifted), with these differences. `TownCompileError::Capacity { faction, what,
+count, capacity }` refuses a record past `MAX_LINES` in the lines' compile and a part past
+`MAX_CREATURE_INDEXES` after the records. The level-keyed inputs read
+`TownRecord::first_line(level)` (the line with its number; none for a level without a line, so
+the garrison week's level then grows nothing and a neutral row spends no draw, as the zip that
+stopped at the shorter list did), the computer's SoD tables by level too; **`TWN-STUB-28`** marks
+it. `TownEventSetup::creatures` is a `Vec` of the import's seven slots, `TownEvent::creatures` the
+part's `lines()` (padded or cut at the setup); the writer keeps its own seven-slot format type.
+`MAX_CREATURE_LEVELS` now sizes only the view and the wire (`TWN-STUB-30`, T91e).
+
 ### 170. The env, the protocol and the replays
 
 - **The env:** no new entry and no encoding move in the increment (action encoding **v30**

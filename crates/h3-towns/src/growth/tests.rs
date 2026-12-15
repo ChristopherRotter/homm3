@@ -3,9 +3,10 @@
 
 use super::*;
 use crate::fixture::{
-    CASTLE, CITADEL, DWELLING_1, DWELLING_2, FORT, GRAIL, HORDE_1, KEEP, UPG_DWELLING_1,
-    UPG_HORDE_1, UPG2_DWELLING_1, WILD, core, creature, part, part_three_steps, part_with_keep,
-    set, town, town_of,
+    CASTLE, CITADEL, DWELLING_1, DWELLING_2, DWELLING_3, DWELLING_8, FORT, GRAIL, HORDE_1, KEEP,
+    UPG_DWELLING_1, UPG_DWELLING_3, UPG_DWELLING_8, UPG_HORDE_1, UPG2_DWELLING_1, WILD, core,
+    creature, part, part_eight_lines, part_three_steps, part_two_lines, part_with_keep, set, town,
+    town_of,
 };
 use crate::record::Summoned;
 
@@ -278,10 +279,7 @@ fn an_event_s_creatures_go_to_the_upgraded_dwelling_else_the_dwelling_else_nowhe
     // No dwelling: every level's lost; no creatures: the town as it was.
     assert_eq!(counts(&[], &[]), [0; MAX_CREATURE_INDEXES]);
     let kept = town(&[DWELLING_1]).with_available(0, 4);
-    assert_eq!(
-        event_creatures(&kept, &part, &[0; MAX_CREATURE_LEVELS]),
-        kept
-    );
+    assert_eq!(event_creatures(&kept, &part, &[0; 7]), kept);
     // Level 1's dwelling and level 2's: added to the counts there (no week's growth); level 3
     // without a dwelling, level 4 without its, level 7 the Keep lacks: lost.
     let mut expected = [0; MAX_CREATURE_INDEXES];
@@ -386,4 +384,132 @@ fn an_event_s_creatures_go_to_the_line_s_highest_ever_built_step() {
         added(&[DWELLING_1, UPG_DWELLING_1, UPG2_DWELLING_1]),
         [0, 0, 3]
     );
+}
+
+/// The growth at `indexes` of `built`'s Keep town in `part` with `inputs` (E09 T91d2b).
+fn growths_in<const N: usize>(
+    part: &TownRuleset,
+    built: &[usize],
+    inputs: &GrowthInputs,
+    indexes: [usize; N],
+) -> [u16; N] {
+    let (core, town) = (core(), town(built));
+    indexes.map(|index| growth(&town, part, &core, index, inputs))
+}
+
+#[test]
+fn the_tree_s_counts_follow_the_records_lines() {
+    // E09 T91d2b (design §169): lines, steps, levels and indexes of the eight-line Keep and of
+    // the Keep with two lines of level 2; the levels' first lines.
+    let eight = part_eight_lines();
+    assert_eq!(
+        (
+            eight.lines(),
+            eight.steps(),
+            eight.levels(),
+            eight.indexes()
+        ),
+        (8, 2, 8, 16)
+    );
+    assert_eq!(
+        (eight.index_of(8, 0), eight.index_of(8, 1)),
+        (Some(7), Some(15))
+    );
+    let keep = eight.town(KEEP).unwrap();
+    assert_eq!(
+        (
+            eight.index_creature(keep, 7),
+            eight.index_creature(keep, 15)
+        ),
+        (Some(creature(48)), Some(creature(49)))
+    );
+    assert_eq!(
+        [1, 8, 9].map(|level| keep.first_line(level).map(|(line, _)| line)),
+        [Some(1), Some(8), None]
+    );
+    let two = part_two_lines();
+    assert_eq!(
+        (two.lines(), two.steps(), two.levels(), two.indexes()),
+        (5, 2, 4, 10)
+    );
+    let keep = two.town(KEEP).unwrap();
+    let firsts = [1, 2, 3, 4, 5].map(|level| keep.first_line(level).map(|(line, _)| line));
+    assert_eq!(firsts, [Some(1), Some(2), Some(4), Some(5), None]);
+    assert_eq!(
+        (two.index_creature(keep, 2), two.index_creature(keep, 7)),
+        (Some(creature(22)), Some(creature(23)))
+    );
+}
+
+// covers: TWN-GRO-001
+#[test]
+fn a_line_grows_by_its_own_index_and_the_legion_of_its_level() {
+    // E09 T91d2b: the eight-line Keep's line 8 grows 6 at its base or its upgrade, the Legion's
+    // level 8 more; two lines of level 2 each take level 2's Legion.
+    let mut legion = [0; LEGION];
+    legion[1] = 5;
+    legion[7] = 3;
+    let inputs = owned(0, legion);
+    let eight = part_eight_lines();
+    let at = [7, 15];
+    assert_eq!(
+        growths_in(&eight, &[DWELLING_8], &GrowthInputs::NEUTRAL, at),
+        [6, 0]
+    );
+    assert_eq!(growths_in(&eight, &[DWELLING_8], &inputs, at), [9, 0]);
+    let upgraded = [DWELLING_8, UPG_DWELLING_8];
+    assert_eq!(growths_in(&eight, &upgraded, &inputs, at), [0, 9]);
+    let two = part_two_lines();
+    let built = [DWELLING_2, DWELLING_3];
+    // Lines 2 and 3 (indexes 1 and 2): 9 and 5, each + level 2's 5.
+    assert_eq!(
+        growths_in(&two, &built, &GrowthInputs::NEUTRAL, [1, 2]),
+        [9, 5]
+    );
+    assert_eq!(growths_in(&two, &built, &inputs, [1, 2]), [14, 10]);
+    let upgraded = [DWELLING_2, DWELLING_3, UPG_DWELLING_3];
+    assert_eq!(growths_in(&two, &upgraded, &inputs, [1, 2, 7]), [14, 0, 10]);
+}
+
+// covers: TWN-GRO-005
+#[test]
+fn a_dwelling_past_line_7_or_of_a_level_s_second_line_gives_its_first_creatures() {
+    // E09 T91d2b: each line's own indexes.
+    let (core, eight) = (core(), part_eight_lines());
+    let record = eight.town(KEEP).unwrap();
+    let first = |town: Town, new: &[usize]| first_creatures(town, &eight, record, &core, set(new));
+    let base = first(town(&[]), &[DWELLING_8]);
+    assert_eq!([7, 15].map(|i| base.available(i)), [6, 0]);
+    let up = first(base, &[UPG_DWELLING_8]);
+    assert_eq!([7, 15].map(|i| up.available(i)), [0, 6]);
+    let two = part_two_lines();
+    let record = two.town(KEEP).unwrap();
+    let both = first_creatures(
+        town(&[]),
+        &two,
+        record,
+        &core,
+        set(&[DWELLING_2, DWELLING_3, UPG_DWELLING_3]),
+    );
+    assert_eq!([1, 2, 7].map(|i| both.available(i)), [9, 0, 5]);
+}
+
+// covers: TWN-EVT-004
+#[test]
+fn an_event_s_creatures_are_by_line_the_eighth_s_too() {
+    // E09 T91d2b: the event's counts by line; the eight-line Keep's line 8 takes the eighth, a
+    // ninth (past the part's lines) is lost; two lines of level 2 each take their own.
+    let eight = part_eight_lines();
+    let counts = [1, 0, 0, 0, 0, 0, 0, 4, 9];
+    let added = event_creatures(&town(&[DWELLING_1, DWELLING_8]), &eight, &counts);
+    assert_eq!([0, 7, 15].map(|i| added.available(i)), [1, 4, 0]);
+    let upgraded = town(&[DWELLING_8, UPG_DWELLING_8]);
+    let added = event_creatures(&upgraded, &eight, &counts);
+    assert_eq!([7, 15].map(|i| added.available(i)), [0, 4]);
+    // Fewer counts than lines: the rest add nothing.
+    let short = event_creatures(&upgraded, &eight, &[2]);
+    assert_eq!(short, upgraded);
+    let two = part_two_lines();
+    let added = event_creatures(&town(&[DWELLING_2, DWELLING_3]), &two, &[0, 3, 5]);
+    assert_eq!([1, 2].map(|i| added.available(i)), [3, 5]);
 }

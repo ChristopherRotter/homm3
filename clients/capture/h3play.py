@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """A game played by hand in play's window (E24 M5 T7b, *provisional*; the runbook, "A game by hand
 in play"): `h3-map-view play` under Xvfb with --check and --by-hand, driven by xdotool from a
-command file, as a player's mouse and keys would drive it.
+command file, as a player's mouse and keys would drive it; since E24 M8 T5c3 also a server's seat's
+window (`h3-map-view connect --window`, `run --connect`).
 
   h3play.py run <commands> [--map <map.h3m>] [--install <dir>] [--out <dir>] [--seconds <s>]
                 [--upto <n>] [--keep] [--measure] [--drawn-cursor] [--humans <colours>]
+                [--connect "<connect's arguments>"]
       Starts the display (its own Xvfb), then play on the map (default the shipped `Judgement
       Day.h3m` of original-data/install) with `--mute --scale 1 --check <s> --by-hand --records
       <out> --replay <out>/game.toml` (the release build of clients/), its report in
@@ -19,7 +21,12 @@ command file, as a player's mouse and keys would drive it.
       (E24 M5's follow-up). With --drawn-cursor play draws the cursor into its frames in place of
       the hardware cursor (E24 M6 T3c2b2: the frames read back then hold it, a held artifact's
       too). With --humans play's humans are those colours (`0`: a single game of Red's; `0,1`),
-      else the map's own (E24 M7 T6c4).
+      else the map's own (E24 M7 T6c4). With --connect "<connect's arguments>" (E24 M8 T5c3) the
+      window is a server's seat's in place of play's: `h3-map-view connect <arguments> --window
+      --install <dir> --mute --scale 1 --check <s>` (the arguments shell-split: the server's
+      address and the seat's, its --drop and --record among them; --map and --humans are play's),
+      its window open once the seat's game runs (the other humans joined), its report the same
+      <out>/play.txt, Escape (`quit`) its end with the report and the record's check.
   h3play.py do <command> [--append <commands>]
       One command's line played in the running play's window (the next step found by looking at
       it), and with --append written at the end of the command file.
@@ -38,6 +45,9 @@ A command file's line (`#` starts a comment to the line's end; blank lines skipp
   rup              the right button released
   move <x> <y>     the pointer moved there only
   key <name>       the key (xdotool's name) held 0.3 s
+  type <word>      the window focused, then the word typed a key each 0.12 s (E24 M8 T5c3: the
+                   chat's text; SDL's text input takes typed text only with the focus, TRAPS
+                   "Driving the window")
   wait <s>         that many seconds (a walk's steps, a box's opening, a hand-over's fade)
   await <x> <y> <rrggbb> <s>
                    until the window's point shows that colour, at most <s> seconds (an end the
@@ -53,6 +63,7 @@ the window"). Times are a player's: each line waits for what it starts to end be
 import argparse
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -63,7 +74,9 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 CLIENTS = HERE.parent
 DISPLAY = ":77"
-TITLE = "h3-map-view play"
+# Play's window (`h3-map-view play — <map>`) and a server's seat's (`h3-map-view connect — <map>`,
+# E24 M8 T5c3): one window on the display at a time.
+TITLE = "h3-map-view"
 STATE = Path("/tmp/h3play.state")
 
 
@@ -102,8 +115,8 @@ def display_up():
 
 
 # Each verb and its arguments' count.
-VERBS = {"click": 2, "rclick": 2, "rdown": 2, "rup": 0, "move": 2, "key": 1, "wait": 1,
-         "await": 4, "shot": 1, "quit": 0}
+VERBS = {"click": 2, "rclick": 2, "rdown": 2, "rup": 0, "move": 2, "key": 1, "type": 1,
+         "wait": 1, "await": 4, "shot": 1, "quit": 0}
 
 
 def parse(line):
@@ -169,6 +182,12 @@ def command(line, out):
         if xdo("keyup", "--window", w, name, check=False).returncode != 0:
             xdo("keyup", name, check=False)
         time.sleep(0.2)
+    elif verb == "type":
+        # E24 M8 T5c3: SDL's text input (the chat's edit) takes the typed text only with the
+        # window focused, the keys then sent to the display (TRAPS "Driving the window").
+        xdo("windowfocus", "--sync", window())
+        xdo("type", "--delay", "120", args[0])
+        time.sleep(0.2)
     elif verb == "wait":
         time.sleep(float(args[0]))
     elif verb == "await":
@@ -207,6 +226,20 @@ def play_args(binary, opts):
     return args, out
 
 
+def connect_args(binary, opts):
+    """A server's seat's window's command line for `run --connect` (E24 M8 T5c3): connect's own
+    arguments as given (shell-split), then the window's flags as play's: its install absolute,
+    the frames read back for the run's seconds (or timed only, --measure), and the output
+    folder."""
+    out = Path(opts.out).resolve()
+    run = "--measure" if getattr(opts, "measure", False) else "--check"
+    args = [str(binary), "connect", *shlex.split(opts.connect), "--window", "--install",
+            str(Path(opts.install).resolve()), "--mute", "--scale", "1", run, str(opts.seconds)]
+    if getattr(opts, "drawn_cursor", False):
+        args.append("--drawn-cursor")
+    return args, out
+
+
 def ended(play, timeout):
     """Play's exit status once it ends, or 1 once killed after `timeout` seconds (a run that
     hung is no success)."""
@@ -225,7 +258,10 @@ def run(opts):
     lines = Path(opts.commands).read_text(encoding="utf-8").splitlines()
     if opts.upto:
         lines = lines[: opts.upto]
-    args, out = play_args(binary, opts)
+    if getattr(opts, "connect", None) and getattr(opts, "humans", None):
+        sys.exit("--humans is play's: a server's seat's game names its players itself")
+    connected = bool(getattr(opts, "connect", None))
+    args, out = connect_args(binary, opts) if connected else play_args(binary, opts)
     out.mkdir(parents=True, exist_ok=True)
     display_up()
     report = open(out / "play.txt", "w", encoding="utf-8")
@@ -240,7 +276,9 @@ def run(opts):
         sys.exit(why)
 
     try:
-        window(120.0)
+        # A server's seat's window opens once its game runs: the other humans joined (E24 M8
+        # T5c3), so it waits for them too.
+        window(300.0 if connected else 120.0)
     except RuntimeError as e:
         fail(str(e))
     time.sleep(3.0)
@@ -254,7 +292,9 @@ def run(opts):
     if opts.keep:
         print(f"play left running (pid {play.pid}); `h3play.py do <command>`, `h3play.py stop`")
         return
-    status = ended(play, opts.seconds + 60)
+    # A server's seat's check and its record's after the window (E24 M8 T5c3): the headless
+    # loop over the whole view and a round trip to the server.
+    status = ended(play, opts.seconds + (180 if connected else 60))
     report.close()
     stop(opts)
     text = (out / "play.txt").read_text(encoding="utf-8").splitlines()
@@ -301,6 +341,7 @@ def main():
     r.add_argument("--measure", action="store_true")
     r.add_argument("--drawn-cursor", action="store_true")
     r.add_argument("--humans")
+    r.add_argument("--connect")
     d = sub.add_parser("do")
     d.add_argument("command", nargs="+")
     d.add_argument("--append")

@@ -59,7 +59,7 @@ impl Owner {
     }
 
     /// How many of the player's dwellings count at a town's index of `creature` (none for an index
-    /// without one), with `base` the level's base creature at an upgrade's index (a base dwelling
+    /// without one), with `base` the line's base creature at a higher step's index (a base dwelling
     /// counts at its upgrade's index too, survey §1 step 6).
     fn dwellings(&self, creature: Option<CreatureTypeId>, base: Option<CreatureTypeId>) -> u16 {
         let count = |c: CreatureTypeId| self.firsts.get(usize::from(c.raw())).copied().unwrap_or(0);

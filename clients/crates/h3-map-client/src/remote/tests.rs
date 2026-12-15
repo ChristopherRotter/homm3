@@ -1192,6 +1192,30 @@ fn a_chat_line_goes_to_the_other_seat_and_a_whisper_to_its_player_alone() {
 }
 
 #[test]
+fn a_headless_seat_s_report_tells_the_lines_it_heard() {
+    // E24 M8 T5c3: what a headless seat heard of a window's chat, the runner's expectation; Red's
+    // line read by Blue's connection, then a whisper, a line each in the order heard.
+    let (online, mut blue) = seated_pair("heard");
+    online.host().say(None, "hello").unwrap();
+    let mut heard = hear(&mut blue);
+    heard.push(Heard {
+        from: PlayerId::new(2),
+        whisper: true,
+        text: "Ally?".to_owned(),
+    });
+    let mut lines = vec!["day 1: ended its turn".to_owned()];
+    connect::tell_heard(heard, &mut lines);
+    assert_eq!(
+        lines,
+        [
+            "day 1: ended its turn",
+            "heard from player 0: hello",
+            "whispered by player 2: Ally?"
+        ]
+    );
+}
+
+#[test]
 fn the_chat_s_ping_comes_back_as_the_server_s_round_trip() {
     // E24 M8 T5b2c4b (MCL-Q106 (b)): the connection's own Ping, its Pong read by a later call;
     // through play's hosting (`Hosting::ping`, `Hosting::heard`) as the window asks it.

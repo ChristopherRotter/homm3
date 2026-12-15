@@ -485,6 +485,10 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   `GameState::new` with `towns_mut().build(town, building, part, core, false)` (the first
   creatures come with it). An adventure object type a test needs (a dwelling, the months) goes
   through `rules_with_adventure`'s edit.
+- **The game's town test rules give only some creatures a battle row** (E09 T91d2b,
+  `town/tests.rs`' `rules_edited`): the imp, the gog, the cart and `t:elf`, and the ent when the
+  core has one (the 3-step line's step 2); a creature added to the test core needs its own
+  `BattleCreatureDef` there, cloned from a neighbour's as the ent's is.
 
 ## The taverns (`h3-game` `src/town/tavern.rs`, `pool.rs`)
 

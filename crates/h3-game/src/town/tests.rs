@@ -388,7 +388,9 @@ pub(super) fn rules_edited(
         &["t:town"]
     };
     let battle = battle_part_with(&core, 7, |pack| {
-        if elf {
+        // The ent fights as the elf wherever the core has it: `elf`'s, or a test's added
+        // creature (E09 T91d2b: a line's third step).
+        if core.creature_by_key("t:ent").is_some() {
             let ent = BattleCreatureDef {
                 key: key("t:ent"),
                 ..pack.creatures[3].clone()

@@ -85,7 +85,7 @@ Their scope, task lists and the first look are in `E31-archive.md`; each task's 
 lanes' work now meets (AI-STUB-40, -19, -34, -22), with the inbox's AI-STUB-36 (TWN-ROW-006, E09
 T89a); then the player's world (ADR-0030 point 14, `docs/adr/0030-original-computer-player.md`: a
 copy of the game with everything the player may not know replaced, `docs/06-security.md`; survey
-§5.2's hidden reads its checklist (40 since T6d); its design `E31-design.md` §5, AI-Q82) and
+§5.2's hidden reads its checklist (45 since T6e2); its design `E31-design.md` §5, AI-Q82) and
 `choose_fair`, the hidden reads replaced one by one. **Exit:** on random states, two games with
 one projection give the same command; increment 5's games (the sweep) pass with the
 fair variant; the budget per map size held (ADR-0030 point 13).
@@ -105,9 +105,9 @@ first; the towns up to the highest seen id; T6e in four tasks.
 | T6c2b | AI-STUB-22 lifted: Town Portal (the jumps' answer, the walk's first node 0x4304DD), after a question on the engine's cast against the original computer's walk (its points minimum, its nearest town across levels, its learning) |
 | T6d | The world's design: each of §5.2's reads checked against the projection and given its replacement (the projection's fact, a plain guess, or nothing); what the player sees keeps its ids and indices; the world's seed from what the player may know; who builds which part; ADR-0030 point 14 amended if its shape moves; the checkpoint |
 | T6e1 | The world's adventure map (AI-Q82: the ai lane `cross-lane`): the fog (the deep fog `HIDDEN`), the objects numbered anew with their per-object state, the towns' slots up to the highest seen id, the heroes' places, armies and boats (`E31-design.md` §5's rows 1 to 3, 5 to 8, 20, 21, 23, 40, 11's army); the adventure lane told |
-| T6e2 | The objects' contents and guards, plain guesses (rows 9, 10, 12 to 16, 22, 27, 32 to 37) |
+| T6e2 | The objects' contents and guards, plain guesses (rows 9, 10, 12 to 16, 22, 32 to 37, 41 to 45; AI-Q84: whole, the game's inputs passed by the caller, row 27 to T6e4) |
 | T6e3 | The towns' part (rows 17, 18, 24, 29, 38): the `built` set made to give the public values, the garrisons at the viewer's level; the town lane told |
-| T6e4 | The game's part (rows 4, 11's details, 19, 25, 26, 28, 31, 39, the streams), `GameState::world` and its three properties (invisible, one projection one world, idempotent), the cost measured |
+| T6e4 | The game's part (rows 4, 11's details, 19, 25 to 28, 31, 39, the streams), `GameState::world` and its three properties (invisible, one projection one world, idempotent), the adventure part's `WorldShown` from the game (the heroes' types, the map garrisons' levels, the open window), the cost measured |
 | T6f | `choose_fair`: the port on the world; the property (two games with one projection, one command); the hosts' choice of variant (the env, the server, the sweep) |
 | T6g | The close: the sweep with the fair variant, the budget per size, the exit's audit, the checkpoint |
 
@@ -149,6 +149,12 @@ first; the towns up to the highest seen id; T6e in four tasks.
   guessed from its type, the boats, the explored layers, the viewer's flags and knowledge;
   `StaticMap::new`'s lists split from its draws; the three properties on the part's pairs
   (`E31-log.md` T6e1).
+- **T6e2** (2026-12-15, whole, AI-Q84): the objects' contents and guards, `cross-lane` in
+  `h3-adventure` (`state/world/contents.rs`; the merchants' block in the town lane's
+  `town/merchants.rs`): every hidden part of a seen object and every per-object block its
+  observation's fact or a plain guess; `WorldShown` carries what the game shows beside the map (a
+  map garrison's level, an open window), the caller's; survey §5.2 rows 41 to 45 new; row 27 to
+  T6e4 (`E31-log.md` T6e2).
 
 ## Increment 7 (cut at T1b; confirmed at the checkpoint, AI-Q31)
 
