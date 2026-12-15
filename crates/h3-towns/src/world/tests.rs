@@ -20,8 +20,9 @@ use crate::fixture::{
 use crate::guild::{GuildSlots, SpellSet, has_aurora};
 use crate::name::TownName;
 use crate::pond::PondDraw;
-use crate::record::{CREATURE_INDEXES, Summoned, TownEvent};
+use crate::record::{Summoned, TownEvent};
 use crate::ruleset::MAX_CREATURE_INDEXES;
+use crate::view::Counts;
 
 /// Every level a viewer may be shown a town at, owned and neutral.
 const LEVELS: [TownShown; 7] = [
@@ -48,7 +49,7 @@ struct Facts {
 /// The buildings' view's fields (`h3_game::TownBuildingsView`'s, but the boat spot).
 type Buildings = (
     (BuildingSet, BuildingSet),
-    [u16; CREATURE_INDEXES],
+    Counts,
     Option<Summoned>,
     GuildSlots,
     (bool, bool, Option<PondDraw>),
@@ -74,7 +75,7 @@ fn facts(town: &Town, part: &TownRuleset, level: TownShown) -> Facts {
         buildings: buildings.then(|| {
             (
                 (town.built(), town.forbidden()),
-                *town.available_all(),
+                Counts::of(town.counts(), part.indexes()),
                 town.portal(),
                 shown_slots(town.guild(), town, part),
                 (has_aurora(town, part), town.vortex(), town.pond()),
@@ -279,17 +280,23 @@ fn what_its_viewer_is_not_shown_never_changes_a_world() {
 
 // covers: TWN-VEW-004
 #[test]
-fn a_world_keeps_no_count_past_the_views() {
+fn a_world_keeps_the_views_counts_and_none_past_the_part() {
+    // E09 T91e: the view shows every index of the part (here 16, past SoD's 14), none past it.
     let part = part_eight_lines();
-    assert!(part.indexes() > CREATURE_INDEXES);
-    let counted = town(&[VILLAGE_HALL]).with_available(2, 4);
-    let past = counted.with_available(MAX_CREATURE_INDEXES.min(part.indexes()) - 1, 6);
+    let last = part.indexes() - 1;
+    assert!(last >= 14 && part.indexes() < MAX_CREATURE_INDEXES);
+    let counted = town(&[VILLAGE_HALL])
+        .with_available(2, 4)
+        .with_available(last, 5);
+    let past = counted.with_available(MAX_CREATURE_INDEXES - 1, 6);
     let one = |town: &Town| Towns::new(vec![(town.clone(), TownStatic::default())], part.indexes());
     let (counted, past) = (one(&counted).unwrap(), one(&past).unwrap());
     let shown = |_| Some(TownShown::Buildings);
     let world = past.world(&part, &shown);
     assert!(world == counted.world(&part, &shown));
-    assert_eq!(world.get(TownId::new(0)).unwrap().available(2), 4);
+    let kept = world.get(TownId::new(0)).unwrap();
+    let at = |index| kept.available(index);
+    assert_eq!((at(2), at(last), at(MAX_CREATURE_INDEXES - 1)), (4, 5, 0));
 }
 
 // covers: TWN-VEW-001

@@ -17,7 +17,7 @@ use alloc::vec::Vec;
 use h3_adventure::{AdventureObservation, AdventureState, Pos, Viewers};
 use h3_content::{CreatureTypeId, FactionId, ResourceId};
 use h3_contracts::{ArmyStack, FortLevel, PlayerId, TownId};
-use h3_towns::{BuildingSet, CREATURE_INDEXES, GuildSlots, PondDraw, Summoned, TownRuleset, Towns};
+use h3_towns::{BuildingSet, Counts, GuildSlots, PondDraw, Summoned, TownRuleset, Towns};
 
 use super::command::ally_visitor;
 use crate::command::{GameEvent, Sink};
@@ -92,11 +92,11 @@ pub struct TownBuildingsView {
     pub built: BuildingSet,
     /// The buildings the map forbids it (`h3_towns::Town::forbidden`).
     pub forbidden: BuildingSet,
-    /// Its available creatures at each of the view's interim fourteen creature indexes
-    /// (`TWN-STUB-30`, lifted by E09 T91e: the town's first fourteen counts, by the part's index
-    /// `line − 1 + lines × step`, SoD's levels' dwellings then their upgrades;
-    /// `h3_towns::Town::available`, TWN-GRO-001 to -006).
-    pub available: [u16; CREATURE_INDEXES],
+    /// Its available creatures at each of the part's creature indexes (`h3_towns::Town::available`,
+    /// TWN-GRO-001 to -006; since E09 T91e by the part's length, design §169): index
+    /// `line − 1 + lines × step` (`h3_towns::TownRuleset::index_of`), SoD's fourteen the seven
+    /// levels' dwellings, then their upgrades.
+    pub available: Counts,
     /// What its Portal of Summoning holds (`h3_towns::Town::portal`, TWN-GRO-007).
     pub portal: Option<Summoned>,
     /// What its mage guild shows (TWN-GLD-003; E09 T47b): each level's shown spells in its first
@@ -293,8 +293,7 @@ impl<'a> Seer<'a> {
             .then(|| TownBuildingsView {
                 built: record.built(),
                 forbidden: record.forbidden(),
-                // stub: TWN-STUB-30 (the view's and the wire's fourteen counts)
-                available: core::array::from_fn(|index| record.available(index)),
+                available: Counts::of(record.counts(), part.indexes()),
                 portal: record.portal(),
                 // rule: TWN-GLD-003
                 guild: h3_towns::shown_slots(record.guild(), record, part),

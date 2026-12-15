@@ -1809,6 +1809,22 @@ fn the_json_is_serdes_default_enum_form() {
         (puzzle.objects[0].place(), puzzle.objects[0].template()),
         ((20, 3), 0)
     );
+    // E09 T91e (v141): a building's week's creatures are a list, SoD's bytes the array's (the base
+    // and its upgrade, null without one), a longer line's each step.
+    let week = |creatures| {
+        serde_json::to_string(&game::Week::Of {
+            creatures,
+            bonus: 15,
+        })
+    };
+    assert_eq!(
+        week(vec![Some(28), None]).unwrap(),
+        r#"{"Of":{"creatures":[28,null],"bonus":15}}"#
+    );
+    assert_eq!(
+        week(vec![Some(28), Some(29), Some(30)]).unwrap(),
+        r#"{"Of":{"creatures":[28,29,30],"bonus":15}}"#
+    );
     // E16 M5 T16 (v58): a clock's times are plain numbers (32 bits: far below 2^53).
     assert_eq!(
         server(&ServerMessage::GameClock {

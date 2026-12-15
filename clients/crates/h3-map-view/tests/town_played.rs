@@ -898,7 +898,7 @@ fn the_forts_and_the_guilds_facts_from_the_view() {
     assert_eq!(fort.standing, [5, 7, 10, 30, 31]);
     assert!(fort.frames.is_empty());
     assert_eq!(fort.rows.len(), 7);
-    let available = o.towns[0].buildings.as_ref().unwrap().available;
+    let available = o.towns[0].buildings.as_ref().unwrap().available.clone();
     assert_eq!(fort.rows[0].building, 30);
     assert_eq!(fort.rows[0].count, Some(i32::from(available[0])));
     assert!(fort.rows[0].growth.is_some_and(|g| g > 0));
@@ -1073,7 +1073,7 @@ fn a_hire_of_the_towns_buildings_from_the_view_on_another_players_turn() {
     // shows it (its counts and Portal), each creature's price of one, the garrison its target.
     use h3_protocol::wire::game::{Amount, HireSeen, HireTarget, Summoned};
     let (_, mut o) = game();
-    let available = o.towns[0].buildings.as_ref().unwrap().available;
+    let available = o.towns[0].buildings.as_ref().unwrap().available.clone();
     let gold = |amount| {
         vec![Amount {
             resource: 6,

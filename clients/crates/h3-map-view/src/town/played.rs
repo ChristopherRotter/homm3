@@ -46,9 +46,7 @@ use h3_protocol::wire::game::{
     Amount, ArmyStack, GameObservation, HeroDetails, Hire, HireCreature, HireSeen, HireTarget,
     MapHero, Town, TownBuildings, TownOffer, TownScreen,
 };
-use h3_towns::{
-    BuildingId, BuildingSet, CREATURE_INDEXES, GrowthInputs, RecruitSource, Summoned, TownRecord,
-};
+use h3_towns::{BuildingId, BuildingSet, GrowthInputs, RecruitSource, Summoned, TownRecord};
 use h3_ui::text::{Args, Catalogue};
 use h3_view::tables::Tables;
 
@@ -374,9 +372,11 @@ pub fn hire(
         creature: h3_content::CreatureTypeId::from_raw(p.creature),
         count: p.count,
     });
-    let town = (0..CREATURE_INDEXES).fold(viewed.engine.with_portal(summoned), |town, k| {
-        town.with_available(k, shown.available[k])
-    });
+    // The view's counts by the part's creature indexes (E09 T91e: the part's length).
+    let town = (shown.available.iter().enumerate())
+        .fold(viewed.engine.with_portal(summoned), |town, (k, &count)| {
+            town.with_available(k, count)
+        });
     let part = rules.towns();
     let source = (buildings.iter())
         .filter_map(|&b| build_index(rules, viewed.town.faction, b))
@@ -826,6 +826,7 @@ fn shown(
         owned: town.owner.is_some(),
         ..GrowthInputs::NEUTRAL
     };
+    let part = rules.towns();
     let mut levels = Vec::new();
     let mut cells = Vec::new();
     let mut growths = Vec::new();
@@ -835,25 +836,30 @@ fn shown(
             continue;
         }
         let upgraded = every_built.contains(&(DWELLING + LEVELS + level));
-        let index = usize::from(level + if upgraded { LEVELS } else { 0 });
-        let creature = h3_towns::index_creature(record, index)
+        // The part's index of the level's line and step (E09 T91e; SoD's the original's
+        // `level - 1`, `+ 7`): a level the part lacks shows no creature and grows nothing.
+        let index = part.index_of(level + 1, u8::from(upgraded));
+        let creature = (index.and_then(|index| part.index_creature(record, index)))
             .map_or(u32::MAX, |c| u32::from(sources.creatures.number(c.raw())));
         // The week the answer's, the growth box's map parts its own (MCL-Q303: the Statue's share,
         // the level's Legion, the owner's dwellings at the index).
+        let at = |numbers: &[u16]| index.map_or(0, |index| told(numbers, index));
         let (total, external, (share_bp, legion)) = match screen {
             Some(s) => (
-                told(&s.growth, index),
-                told(&s.dwellings, index),
+                at(&s.growth),
+                at(&s.dwellings),
                 (s.share_bp, told(&s.legion, usize::from(level))),
             ),
             None => (
-                i32::from(h3_towns::growth(
-                    &engine_town,
-                    rules.towns(),
-                    rules.core(),
-                    index,
-                    &inputs,
-                )),
+                index.map_or(0, |index| {
+                    i32::from(h3_towns::growth(
+                        &engine_town,
+                        part,
+                        rules.core(),
+                        index,
+                        &inputs,
+                    ))
+                }),
                 0,
                 (0, 0),
             ),
