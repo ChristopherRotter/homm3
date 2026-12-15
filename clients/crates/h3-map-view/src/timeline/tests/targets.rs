@@ -185,7 +185,7 @@ fn a_target_cast_refused_without_its_facts() {
             },
         }];
     };
-    let cases: [Refusal; 6] = [
+    let cases: [Refusal; 7] = [
         // The landing on another tile than the facts', or none.
         (
             "cast-door-lands",
@@ -198,6 +198,13 @@ fn a_target_cast_refused_without_its_facts() {
             700,
             |s| s.casts[0].to = None,
             Unplayable::Cast(700),
+        ),
+        // A box after the dialog that is not the spell's (Summon Boat's 336).
+        (
+            "cast-door-water",
+            400,
+            |s| s.casts[0].told = Some(336),
+            Unplayable::Spell(8),
         ),
         // A cancel the facts do not tell (no 732).
         (

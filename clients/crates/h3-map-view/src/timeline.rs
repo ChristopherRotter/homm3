@@ -4152,8 +4152,8 @@ impl Loop {
         if self.book {
             return self.book_act(t, action, fresh);
         }
-        if self.targeting.is_some() {
-            return self.target_act(t, action, fresh);
+        if let Some(targeting) = self.targeting.take() {
+            return self.target_act(t, targeting, action, fresh);
         }
         if self.held.is_some() || self.dragging.is_some() {
             return self.holding(t, action, fresh);
@@ -8141,31 +8141,41 @@ impl Loop {
     /// click's) on a cell taken closes the dialog with it ([`Loop::target_chosen`]); the right
     /// button's press and Escape close it cancelled ([`Loop::target_cancelled`]); every other
     /// input nothing.
-    fn target_act(&mut self, t: u32, action: Action, fresh: bool) -> Result<(), Unplayable> {
+    fn target_act(
+        &mut self,
+        t: u32,
+        mut targeting: Targeting,
+        action: Action,
+        fresh: bool,
+    ) -> Result<(), Unplayable> {
         if fresh && let Some(at) = action.point() {
             self.pointer = at;
         }
         if let Action::Pointer(at) | Action::Click(at) | Action::Press(at) | Action::Release(at) =
             action
         {
-            self.target_moved(at);
+            self.target_moved(&mut targeting, at);
         }
-        let accept = self.targeting.as_ref().is_some_and(|g| g.accept);
         match action {
-            Action::Click(_) | Action::Press(_) if accept => self.target_chosen(t),
-            Action::RightPress | Action::BoxKey(Key::Cancel) => self.target_cancelled(t),
-            _ => Ok(()),
+            Action::Click(_) | Action::Press(_) if targeting.accept => {
+                self.target_chosen(t, targeting.cast)
+            }
+            Action::RightPress | Action::BoxKey(Key::Cancel) => {
+                self.target_cancelled(t, targeting.cast)
+            }
+            _ => {
+                self.targeting = Some(targeting);
+                Ok(())
+            }
         }
     }
 
     /// The target dialog's mouse move to `at` (`door_target_proc` 0x4919C3 on): the cursor's
     /// type and frame set at once, drawn where the mouse manager last drew it until the next poll
     /// (recorded: `cast-door-lands`' door cursor at 400 at the parked point, at the move's at 429).
-    fn target_moved(&mut self, at: [i32; 2]) {
+    fn target_moved(&mut self, targeting: &mut Targeting, at: [i32; 2]) {
         if !self.rules.over_view(at) {
-            if let Some(g) = &mut self.targeting {
-                g.accept = false;
-            }
+            targeting.accept = false;
             [self.cursor.kind, self.cursor.frame] = [CURSOR_TYPE, self.rules.arrow];
             return;
         }
@@ -8175,14 +8185,9 @@ impl Loop {
         }
         self.column = Some(column);
         let tile = self.rules.tile_at(self.view, at);
-        let Some(spell) = self.targeting.as_ref().map(|g| g.cast.spell) else {
-            return;
-        };
-        let accept = self.target_takes(spell, tile);
-        if let Some(g) = &mut self.targeting {
-            g.accept = accept;
-        }
-        let frame = match (accept, spell) {
+        let spell = targeting.cast.spell;
+        targeting.accept = self.target_takes(spell, tile);
+        let frame = match (targeting.accept, spell) {
             (false, _) => self.rules.arrow,
             (true, SCUTTLE_BOAT) => self.rules.cast.scuttle_cursor,
             (true, _) => self.rules.cast.door_cursor,
@@ -8219,10 +8224,7 @@ impl Loop {
     /// facts' `to` the tile clicked, else refused); Scuttle Boat's failed draw its box (338,
     /// charged at its close), else the boat taken off its tile and its box dissolved
     /// ([`Loop::scuttle`]).
-    fn target_chosen(&mut self, t: u32) -> Result<(), Unplayable> {
-        let Some(Targeting { cast, .. }) = self.targeting.take() else {
-            return Ok(());
-        };
+    fn target_chosen(&mut self, t: u32, cast: Box<Cast>) -> Result<(), Unplayable> {
         let tile = self
             .column
             .map(|[c, r]| [self.view.x.saturating_add(c), self.view.y.saturating_add(r)]);
@@ -8247,10 +8249,7 @@ impl Loop {
 
     /// The target dialog closed cancelled (GENRLTXT 732, free): Dimension Door's minimap drawn
     /// first (`minimap_redraw` 0x41D312), Scuttle Boat's not; the facts' box 732, else refused.
-    fn target_cancelled(&mut self, t: u32) -> Result<(), Unplayable> {
-        let Some(Targeting { cast, .. }) = self.targeting.take() else {
-            return Ok(());
-        };
+    fn target_cancelled(&mut self, t: u32, cast: Box<Cast>) -> Result<(), Unplayable> {
         if cast.told != Some(CastBox::Cancelled.record()) {
             return Err(Unplayable::Cast(t));
         }
