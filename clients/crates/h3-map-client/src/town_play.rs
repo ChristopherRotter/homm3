@@ -33,7 +33,8 @@
 //!   *Provisional*: a server's answer not come yet leaves the last one (none at the opening: no
 //!   ship, the growths without the map's inputs) and is asked again at each pass, given when it
 //!   comes (the facts again, the town shown renewed, `Screen::renew`: the ship from the next frame
-//!   step), not during a switch. Asked on another player's turn too (a query).
+//!   step), not during a switch nor while a purchase's facts wait for its box. Asked on another
+//!   player's turn too (a query).
 //! - **The closing** (Exit's click, Enter's or Escape's release): the town faded out (½ at +50,
 //!   ¼ at +100), then the host's [`Dialog::closed`] at +150, the map faded in by play.
 //! - **The hall** (E24 M7 T4d1, design-m7 §7.29; `MCL-STUB-7` narrowed): a left click on the
@@ -2737,12 +2738,13 @@ impl<'f, 's> Hosted<'f, 's> {
     /// it came and changed, the facts from the view with it (the panel's picture and list as the
     /// load drew them, `TownShown::keep_panel`), the town shown renewed with them when it is the
     /// answer's ([`Screen::renew`]: the ship's piece drawn from the next frame step). Not during a
-    /// switch (its load gives the new town; asked again after it).
+    /// switch (its load gives the new town) nor while a purchase's facts wait for its box's close
+    /// (they would replace the renewed ones): asked again after them.
     fn poll_screen(&mut self, at: u32) {
         let Some(town) = self.awaited else {
             return;
         };
-        if self.screen.switching() {
+        if self.screen.switching() || self.bar_after_box.is_some() {
             return;
         }
         let Some(screens) = self.ask_screen(at, town) else {

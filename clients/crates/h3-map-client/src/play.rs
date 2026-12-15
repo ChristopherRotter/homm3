@@ -3961,11 +3961,10 @@ pub(crate) mod tests {
         assert_eq!(level, Some(2));
     }
 
-    /// `castle-ship` (E24 M7 T1b1: Red's Castle Ashford with every building and a boat on its
-    /// Shipyard's spot), the original's recorded still of it, and the map's text with a second
-    /// town of Red's (Briarwood: a Fort, the Mage Guild's first two levels) whose visitor carries a
-    /// spell book (E24 M7's T90 read-in: the switch's learning).
-    const CASTLE_SHIP: &str = include_str!("../../../map/town/situations/castle-ship.toml");
+    /// `ship-play` (E24 M7's T90 read-in: `castle-ship`'s Red's Castle Ashford with every building
+    /// and a boat on its Shipyard's spot, and Red's Briarwood, a Fort and the Mage Guild's first two
+    /// levels, whose visitor carries a spell book) and the original's recorded `castle-ship` still.
+    const SHIP_PLAY: &str = include_str!("../../../map/town/situations/ship-play.toml");
     const CASTLE_SHIP_KEPT: &str = include_str!("../../../map/town/kept/castle-ship.toml");
 
     #[test]
@@ -4002,17 +4001,7 @@ pub(crate) mod tests {
             crate::town::load_town_layout(&dir).unwrap(),
         );
         let rules = h3_battle_client::maps::rules().unwrap();
-        let text = CASTLE_SHIP
-            .replace(
-                "{ at = [33, 5], owner = 1 }]",
-                "{ at = [33, 5], owner = 1 }, { at = [28, 12], spells = [0] }]",
-            )
-            .replace(
-                "40] }]",
-                "40] }, { at = [30, 12], faction = 0, owner = 0, buildings = \"fort\", \
-                 name = \"Briarwood\", bits = [11, 12] }]",
-            );
-        let situation = Situation::parse(&text).unwrap();
+        let situation = Situation::parse(SHIP_PLAY).unwrap();
         let templates = files::templates(&archives).unwrap();
         let bytes = crate::situation::map_bytes(&situation, &install, &templates).unwrap();
         let temp = std::env::temp_dir().join(format!("h3-map-client-play-{}", std::process::id()));
