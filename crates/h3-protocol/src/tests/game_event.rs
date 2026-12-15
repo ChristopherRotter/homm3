@@ -1072,7 +1072,7 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
             buildings: buildings.as_ref().map(|b| TownBuildingsView {
                 built: set_back(b.built.0),
                 forbidden: set_back(b.forbidden.0),
-                available: b.available,
+                available: h3_game::Counts::of(&b.available, b.available.len()),
                 portal: b.portal.map(|p| h3_game::Summoned {
                     creature: Handle::from_raw(p.creature),
                     count: p.count,
@@ -1345,6 +1345,11 @@ pub(super) fn every_event() -> Vec<GameEvent> {
         GameEvent::WeekStarted {
             week: 4,
             kind: WeekKind::of([creature], 15),
+        },
+        // E09 T91e (v141): a line of three steps lists each.
+        GameEvent::WeekStarted {
+            week: 5,
+            kind: WeekKind::of([creature, Handle::from_raw(5), Handle::from_raw(6)], 15),
         },
         GameEvent::MonthStarted {
             month: 2,
@@ -1650,7 +1655,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
                     .with(BuildingId::from_index(0).unwrap())
                     .with(BuildingId::from_index(63).unwrap()),
                 forbidden: BuildingSet::EMPTY.with(BuildingId::from_index(12).unwrap()),
-                available: [7, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 1],
+                available: h3_game::Counts::of(&[7, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 1], 14),
                 portal: Some(h3_game::Summoned {
                     creature: Handle::from_raw(30),
                     count: 4,

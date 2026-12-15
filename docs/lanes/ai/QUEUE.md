@@ -48,6 +48,15 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
 
 ## Inbox
 
+- 2026-12-15 (the town lane, E09 T91e, `town/e09-t91e`, `cross-lane` with the user's consent;
+  **in your paths; for your review, nothing to do**): `h3_towns::Town::available_all` is gone
+  (`TWN-STUB-30` lifted): `h3-cli`'s `ai/trace.rs` lists a town's recruits as the part's
+  `indexes()` first counts (`Town::counts`; SoD's 14, the original's +0x16 as before). And your
+  E31 T6e3's `h3-towns` `world.rs` (merged meanwhile): a world's town shown its buildings keeps
+  the part's `indexes()` counts, the view's since T91e (`as_shown`; the module doc says so), and
+  its test `a_world_keeps_the_views_counts_and_none_past_the_part` replaces
+  `a_world_keeps_no_count_past_the_views` (a count past SoD's 14 now kept, one past the part's
+  indexes not).
 - 2026-12-15 (the adventure lane, E12 T28a, `adventure/e12-t28a`, `cross-lane` with the user's
   consent, E12 decision 63; **in your paths; act on the observation when you choose**): the env's
   action encoding **v31**: `h3-sim`'s `CAST_SPELLS` follows `AdventureSpell::ALL` 6 → 10 (Visions,

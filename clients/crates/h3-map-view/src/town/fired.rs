@@ -23,7 +23,7 @@ use alloc::vec::Vec;
 use h3_content::FactionId;
 use h3_game::GameRuleset;
 use h3_protocol::wire::game::{AdventureEvent, GameEvent, GameObservation};
-use h3_towns::{MAX_CREATURE_LEVELS, TownRecord};
+use h3_towns::{TownRecord, TownRuleset};
 
 use super::played::{Listed, code, entrance, heroes, town_name_of};
 use super::visit::{self, Visited};
@@ -159,11 +159,11 @@ pub fn of(
                     let had = (seen.towns.iter())
                         .find(|t| t.town == *town)
                         .and_then(|t| t.buildings.as_ref())
-                        .map(|b| b.available);
+                        .map(|b| b.available.as_slice());
                     let record = record_of(rules, &seen, *town);
-                    fired.added = record.map_or_else(Vec::new, |r| {
-                        added((&had.unwrap_or_default(), &after.available), r, creatures)
-                    });
+                    let counts = (had.unwrap_or_default(), after.available.as_slice());
+                    fired.added = record
+                        .map_or_else(Vec::new, |r| added(counts, (rules.towns(), r), creatures));
                 });
             }
             _ => {}
@@ -224,22 +224,30 @@ fn town_heroes(seen: &GameObservation, map: &MapArt, town: u16) -> [Option<u16>;
     heroes(seen, &listed)
 }
 
-/// The creatures the counts `available` gained from `had` (by the fourteen indexes) by level, of
-/// the town record `record`: each level's upgraded dwelling's gain, else its plain one's, the
-/// creature by the original's number of `creatures`.
+/// The creatures the counts `available` gained from `had` (by the town part `part`'s creature
+/// indexes, E09 T91e; a missing count 0) by line, of the town record `record`: each line's
+/// highest step's gain, else the next lower one's (SoD's: each level's upgraded dwelling's,
+/// else its plain one's), the creature by the original's number of `creatures`.
 fn added(
-    (had, available): (&[u16; 14], &[u16; 14]),
-    record: &TownRecord,
+    (had, available): (&[u16], &[u16]),
+    (part, record): (&TownRuleset, &TownRecord),
     creatures: &Creatures,
 ) -> Vec<(u16, u16)> {
-    (0..MAX_CREATURE_LEVELS)
-        .filter_map(|level| {
-            [level + MAX_CREATURE_LEVELS, level]
-                .into_iter()
-                .map(|index| (index, available[index].saturating_sub(had[index])))
+    let count = |counts: &[u16], index: usize| counts.get(index).copied().unwrap_or(0);
+    (1..=part.lines())
+        .filter_map(|line| {
+            (0..part.steps())
+                .rev()
+                .filter_map(|step| part.index_of(line, step))
+                .map(|index| {
+                    (
+                        index,
+                        count(available, index).saturating_sub(count(had, index)),
+                    )
+                })
                 .find(|&(_, count)| count > 0)
                 .and_then(|(index, count)| {
-                    h3_towns::index_creature(record, index)
+                    part.index_creature(record, index)
                         .map(|creature| (creatures.number(creature.raw()), count))
                 })
         })

@@ -237,31 +237,30 @@ pub struct Town<'a> {
     pub portal: Option<(CreatureTypeId, i32)>,
 }
 
-/// The rows of `town` (`fort_dialog_fill` 0x5DD390): level i's creature the index i + 7 when its
-/// upgraded dwelling (37 + i) was ever built, else i, its building that index's dwelling (30 +
-/// index), its count and growth that index's when the dwelling 30 + i was ever built; then the
-/// Portal's. None for a faction or a creature `rules` or `tables` lack.
+/// The rows of `town` (`fort_dialog_fill` 0x5DD390): level i's creature the original's index i +
+/// 7 when its upgraded dwelling (37 + i) was ever built, else i, its building that index's
+/// dwelling (30 + index), its count and growth that index's when the dwelling 30 + i was ever
+/// built; then the Portal's. The creature, the count and the growth read at the town part's index
+/// of the record's line i + 1 and its step (E09 T91e; SoD's the original's index, the counts by
+/// the part's indexes). None for a faction, a line or a creature `rules` or `tables` lack.
 #[must_use]
 pub fn rows(rules: &GameRuleset, tables: &Tables, town: &Town<'_>) -> Option<Vec<Row>> {
     let record = FACTION_KEYS
         .get(usize::from(town.faction))
         .and_then(|key| rules.core().faction_by_key(key))
         .and_then(|f| rules.towns().town(f))?;
-    let ever = |b: u8| town.every_built.contains(&b);
+    let (ever, part) = (|b: u8| town.every_built.contains(&b), rules.towns());
     let mut rows = Vec::with_capacity(ROWS);
     for level in 0..LEVELS {
-        let index = level
-            + if ever(DWELLING + LEVELS + level) {
-                LEVELS
-            } else {
-                0
-            };
-        let creature = h3_towns::index_creature(record, usize::from(index))
+        let upgraded = ever(DWELLING + LEVELS + level);
+        let original = level + if upgraded { LEVELS } else { 0 };
+        let index = part.index_of(level + 1, u8::from(upgraded));
+        let creature = (index.and_then(|index| part.index_creature(record, index)))
             .and_then(|handle| Creature::of(rules, tables, handle))?;
         let built = ever(DWELLING + level);
-        let at = |numbers: &[i32]| numbers.get(usize::from(index)).copied().unwrap_or(0);
+        let at = |numbers: &[i32]| index.and_then(|i| numbers.get(i)).copied().unwrap_or(0);
         rows.push(Row {
-            building: DWELLING + index,
+            building: DWELLING + original,
             creature,
             count: built.then(|| at(town.available)),
             growth: built.then(|| at(town.growths)),
@@ -291,7 +290,7 @@ pub fn growths(rules: &GameRuleset, town: &h3_towns::Town, owned: bool) -> Vec<i
         owned,
         ..h3_towns::GrowthInputs::NEUTRAL
     };
-    (0..h3_towns::CREATURE_INDEXES)
+    (0..rules.towns().indexes())
         .map(|index| {
             i32::from(h3_towns::growth(
                 town,

@@ -23,17 +23,22 @@ fn the_screen_s_growth_is_its_town_s_inputs_and_the_cells_growth_with_them() {
             let owns = owners.contains(&(town, player));
             assert_eq!(screen.is_some(), owns, "{town:?} {player:?}");
             let Some(screen) = screen else { continue };
-            // The view's interim sizes (`TWN-STUB-30`): the engine's first levels and indexes.
+            // E09 T91e: the part's lengths, its levels and indexes (the test part's).
             let engine = &all[town.index()];
             assert_eq!(
                 (screen.inputs.owned, screen.inputs.share_bp),
                 (engine.owned, engine.share_bp)
             );
-            assert_eq!(screen.inputs.legion[..], engine.legion[..7]);
-            assert_eq!(screen.inputs.dwellings[..], engine.dwellings[..14]);
+            let (levels, indexes) = (usize::from(part.levels()), part.indexes());
+            assert_eq!(screen.inputs.legion.as_slice(), &engine.legion[..levels]);
+            assert_eq!(
+                screen.inputs.dwellings.as_slice(),
+                &engine.dwellings[..indexes]
+            );
+            assert_eq!(screen.growth.len(), indexes);
             assert!(screen.inputs.owned);
             let record = game.towns().get(town).unwrap();
-            for (at, &growth) in screen.growth.iter().enumerate() {
+            for (at, &growth) in screen.growth.as_slice().iter().enumerate() {
                 let expected = h3_towns::growth(record, part, core, at, engine);
                 assert_eq!(growth, expected, "{town:?} {at}");
             }
@@ -43,8 +48,8 @@ fn the_screen_s_growth_is_its_town_s_inputs_and_the_cells_growth_with_them() {
         town_screen(&game, &rules, if town == T1 { BLUE } else { RED }, town).map(|screen| {
             (
                 screen.inputs.share_bp,
-                screen.inputs.legion[0],
-                screen.growth[0],
+                screen.inputs.legion.get(0),
+                screen.growth.get(0),
             )
         })
     };

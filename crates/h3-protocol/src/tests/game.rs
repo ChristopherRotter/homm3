@@ -1162,7 +1162,7 @@ fn town_back(t: &Town) -> TownView {
         buildings: t.buildings.as_ref().map(|b| TownBuildingsView {
             built: set_back(b.built.0),
             forbidden: set_back(b.forbidden.0),
-            available: b.available,
+            available: h3_game::Counts::of(&b.available, b.available.len()),
             portal: b.portal.map(|p| h3_game::Summoned {
                 creature: Handle::from_raw(p.creature),
                 count: p.count,
@@ -1382,7 +1382,7 @@ fn inverse_game(
             Month::Creature { creature } => MonthKind::Creature(Handle::from_raw(creature)),
             Month::Plague {} => MonthKind::Plague,
         },
-        week: inverse_week(g.week),
+        week: inverse_week(g.week.clone()),
         players: g
             .players
             .iter()
@@ -2195,7 +2195,7 @@ pub(super) fn every_game_part(
         buildings: top.then(|| TownBuildingsView {
             built: set_back(1 << 63 | 0b1011),
             forbidden: set_back(1 << 5),
-            available: [14, 0, 9, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 32_767],
+            available: h3_game::Counts::of(&[14, 0, 9, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 32_767], 14),
             portal: Some(h3_game::Summoned {
                 creature: Handle::from_raw(8),
                 count: 6,

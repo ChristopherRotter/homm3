@@ -110,7 +110,7 @@ impl GameObservation {
                 // Today's timed events fire at the viewer's turn start (GAM-CAL-004).
                 self.events_today.clear();
             }
-            GameEvent::WeekStarted { week: _, kind } => self.week = kind,
+            GameEvent::WeekStarted { week: _, ref kind } => self.week = kind.clone(),
             GameEvent::MonthStarted { month: _, kind } => self.month = kind,
             GameEvent::TurnStarted { player } => self.start_turn(player),
             GameEvent::TimedEventFired {
