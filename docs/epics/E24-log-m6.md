@@ -1308,3 +1308,84 @@ resumed from its transcript the next morning, about 2.6 h more, 100 tool uses). 
   `check-lane --cross-lane`; `cargo check --workspace --all-targets`; the scoped verify with
   original data, every step passing but `check-lane` (by design on a `cross-lane` branch).
 - **Left:** T5e, T5f (with the book's Escape close); the landing on the other level unrecorded.
+
+### M6 T5e (part A) — Dimension Door's and Scuttle Boat's target dialogs, recorded (2026-12-15)
+
+On `map-client/e24-m6-t5e`, `master` at 60c9b42. **T5e taken whole by the user** at its start
+(offered cut at its seam), built in two parts at that seam: part A the target dialogs (this
+entry), part B Town Portal's town list from Advanced. One worker agent read, built, recorded and
+checked part A (the session's clients baseline verified on 60c9b42 first, code 8053f87a).
+
+- **Read** (design-m6 §6.27): `adventure_spell_cast` 0x41D090 and `scuttle_boat_cast` 0x41CDF0
+  again whole (the boxes' records and their human tests, the door's minimap before 732 and after
+  71, the scuttle's none, the door's sound Town Portal's `TELPTOUT`, the scuttle's dissolve
+  Summon Boat's box), `door_target_proc` 0x491900 and `scuttle_target_proc` 0x491D00 whole (the
+  redraw strictly past the deadline, Escape, the cell's test and cursors 0x29 and 0x2A, the left
+  and right presses on the area), `scuttle_target_create` 0x491AF0 (read: the door's with its own
+  vtable), `door_target_destroy` 0x491890 (named). `docs/exe/map.toml` updated.
+- **MCL-Q220** (found by the reading, confirmed by `cast-door-lands`' cursor at 600): the lifted
+  caster's own tile takes Dimension Door in the original; the engine refuses it (`NotFree`).
+  Asked, not changed (the engine is T5f's; no recording depends on it).
+- **Recorded** (each twice under Wine, the timelines and `[[cast]]` tables the same, every frame
+  exact, no masks): `cast-door-lands` (51 lines, 22 screens), `cast-door-cancel` (33, 11: the
+  right button), `cast-door-water` (32, 10: 71 charged), `cast-door-used` (29, 9: 339),
+  `cast-door-tired` (29, 9: 126), `cast-scuttle` (40, 18: seed 1, the boat dissolved),
+  `cast-scuttle-failed` (31, 10: seed 7, 338 charged), `cast-scuttle-cancel` (33, 11: Escape).
+  The first runs found two harness faults under a target dialog (the `spell` 0, a box with no
+  text): fixed, and the frame check of the first runs repeated with `frames --reuse`.
+- **Built** (design-m6 §6.27 "Built", *provisional*): the harness's right button (`rpress`,
+  `rrelease`), a hero's `doors`, the `[[cast]]` table's `scuttled`; `h3_map_view::casts`' four
+  boxes and their keys, `refused` for the door's 126 and 339, `failed` by spell (338, 71); the
+  timeline's target dialog (`Targeting`, `target_step`, `target_act`, `target_chosen`,
+  `target_cancelled`, `scuttle`, `scuttled`), the door's landing through `Loop::relocate`. Play
+  unchanged (`MCL-STUB-107`, T5f).
+- **Checks:** clippy `-D warnings` on `h3-map-view` and `h3-map-client`, their tests (931 and
+  156) and the harness's Python tests (88); `h3map.py drawn` in full on the merged tree (the eight
+  new exact, every other situation and sequence the same; the 20 scripted `game-*` sequences not
+  drawn: no engine binaries in the sandbox, and none casts either spell); `verify-once.sh clients
+  --base origin/master` verified (coverage 100 %, code 824877cb on cee6355); `check-lane`
+  (map-client 47 files, common 6); `verify --scope map-client --with-original-data` with no
+  failing step. `master` merged in twice (#1679 to #1682; no conflict).
+- **Left:** part B (Town Portal's town list from Advanced, `town_gate_dialog_create` 0x5C1AB0);
+  MCL-Q220's answer (T5f's engine and play); a door from a boat, a click on the caster's own
+  tile and the door's Escape unrecorded.
+
+### M6 T5e (part B) — Town Portal's town list from Advanced, recorded (2026-12-15)
+
+On `map-client/e24-m6-t5e` after part A (head 6d95f51, `master` a437253 merged in). One worker
+agent read, built, recorded and checked part B.
+
+- **Read** (design-m6 §6.28): `town_gate_dialog_create` 0x5C1AB0 whole (its drawing: the
+  background in the viewing player's colours, the title and line, the caller's picture, nine rows,
+  the selection's frame `TPGateS.pcx`, the bar `OvButn2.def` over `sliderV.pcx`, the OK and Cancel),
+  `town_gate_dialog_row` 0x5C25B0 whole, `_run` 0x5C2770 and `_proc` 0x5C2840 again, the bar's
+  callback 0x5C2980 (named `town_gate_dialog_scrolled`), `hero_relocate_spell`'s list and cancel
+  again (the create's argument 1, the cancel nothing shown and free), `town_castle_gate`'s create
+  (0) and texts (JKTEXT 40 and 41, kind 0x18); the text item's and the bar's messages.
+  `docs/exe/map.toml`, `structs.toml` (`town_gate_dialog`'s +0x78) updated. No question: the list's
+  members and order, the cancel's cost and the landing are the engine's (`portal_targets`,
+  T5d2b2).
+- **Recorded** (each twice under Wine, the timelines and `[[cast]]` tables the same, every frame
+  exact, no masks): `cast-portal-list` (43 lines, 18 screens), `cast-portal-list-cancel` (23, 8:
+  Escape, free), `cast-portal-list-own` (34, 11: the caster's own town listed, row 0, Enter),
+  `cast-portal-list-scrolled` (46, 20: ten towns, the bar's arrow, the tenth town). The reading's
+  guess that the hidden selection's frame takes row 0's press was refuted by
+  `cast-portal-list-own` (row 0 chosen at once) before the dialog was built.
+- **Built** (design-m6 §6.28 "Built", *provisional*): `h3_ui::town_gate` (common, additive; the
+  town screen's Castle Gate to share it, §6.28's last point for sub-lane `map-client-sub2`); the
+  harness's `[[cast]]` `gate`; the viewer's `Cast::gate`, `[town_gate]`, `map.cast.portal-choose`,
+  `Start::cast_gates`, `Draw::gate`, the timeline's `gate_open`, `gate_act`, `gate_chosen`,
+  `gate_cancelled`; `casts::portal_list` for T5f's play. Play unchanged (`MCL-STUB-107`, T5f).
+- **Checks:** clippy `-D warnings` on `h3-ui`, `h3-map-view`, `h3-map-client`, their tests (h3-ui
+  244, h3-map-view 944) and the harness's Python tests (89); `h3map.py drawn` in full (the four
+  new, every other situation and sequence the same; the 20 scripted `game-*` and `battle-*` not
+  drawn: no engine binaries in the sandbox, none casts Town Portal), `drawn --record` for the
+  four; `verify-once.sh clients --base origin/master` verified (coverage 100 %, code ec185fb on
+  069433b; a first run found the timeline's and the dialog's untaken paths, a second a gate row's
+  fields: their tests added); `check-lane` (map-client 68 files, common 10); `verify --scope
+  map-client --with-original-data` with no failing step. `master` merged in (8f35677, no
+  conflict). The session's server stopped once at 15:55 (the VM restarted at 18:34, nothing
+  lost: the coverage fix resumed from the working tree).
+- **Left:** T5f (play: the list from `legal_cast_targets` through `casts::portal_list`); the
+  town screen's Castle Gate (sub-lane `map-client-sub2`) shares `h3_ui::town_gate` (design-m6
+  §6.28's last point); an empty list and an ally's town unrecorded.

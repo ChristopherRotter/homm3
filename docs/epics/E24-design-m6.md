@@ -1947,3 +1947,229 @@ the engine's fix (MCL-Q218 (a)) with `cast-portal-in-town` recorded on T5d2b1's 
   the book shows (a second cast is out: 14 spell points left, the spell costs 16). Dropped
   (the agent's choice, *provisional*): T5d2b1's evidence run and the engine's tests carry
   MCL-Q219; the book's close with no cast (Escape) goes to T5f's play.
+
+## 6.27 The casts with a target: Dimension Door's and Scuttle Boat's dialogs (M6 T5e part A, read 2026-12-15)
+
+*Done (2026-12-15): read, built, the eight sequences recorded twice and exact, the checks
+passed (the log's "M6 T5e (part A)"). Part B (Town Portal's town list from Advanced) next.*
+
+T5e taken whole by the user at its start, cut by the session at its seam: **part A** Dimension
+Door's and Scuttle Boat's target dialogs (this section), **part B** Town Portal's town list from
+Advanced. Read again whole: `adventure_spell_cast` 0x41D090 (the door), `scuttle_boat_cast`
+0x41CDF0, `door_target_create` 0x4916F0, `door_target_proc` 0x491900, `door_target_destroy`
+0x491890, `scuttle_target_create` 0x491AF0 (inferred before: the door's with its vtable
+0x63DBD8), `scuttle_target_proc` 0x491D00. Every box is `message_box` 0x4F6570 with `edx` 1 (an
+OK box) and every picture −1, the hero's name written in by `c_sprintf` where the record has one
+(338, 339).
+
+- **Dimension Door, in order** (after the book's close and `adventure_cast_open`'s ground tests,
+  §6.23: the door is level 5, so 748 and 685 come first): the movement points (+0x4D) not above
+  0: GENRLTXT 126 to a human, free (Town Portal's record, §6.24); the mastery
+  (`hero_spell_mastery` with the ground) and the day's doors (i8 +0x10D) at or above the spell
+  table's count (+0x440 + 0x34: 1, 2, 3, 4 from None): 339 with the name to a human, free; then
+  the target dialog run modal and destroyed; the tile the manager holds (`view_cell_tile`: the
+  view's corner plus +0xEC, +0xF0) off the map or the window manager's +0x38 not 1:
+  `minimap_redraw` (1, 1, 0, 0, 0), then 732 (to anyone), free; a hero in a boat (+0x105 bit
+  0x40000) and a target not water, or on land and a water target (terrain 8): 71 to a human,
+  then `minimap_redraw`, then **charged as a landing** (0x41D28D: A-52, `ADV-QUIRK-55`); else
+  `hero_relocate` (the hero, the tile, the spell table's +0x4 of spell 8, `TELPTOUT.WAV` as Town
+  Portal's, 0, 1, 0: §6.25's drawing). The tail: the points less 300 (200 at Expert), at least
+  0; `hero_spell_cost` (8, no army, the field) by `hero_spend_mana`; `hero_list_slot` (−1, 1, 1);
+  `manager_clear_50`; +0x10D plus 1; then `adventure_cast_open`'s `status_window_choose` (1, 1,
+  1).
+- **Scuttle Boat, in order** (level 2): the target dialog first, run modal and destroyed; +0x38
+  0: 732 (to anyone, **no minimap**), free; then `random_between` (1, 100) above the table's
+  chance (+0x88 + 0x34: 50, 50, 75, 100): 338 with the name to a human, then charged; else the
+  boat of the tile's object word (game +0x4E3BC, 0x28 bytes each) taken off its tile (`hero_hide`
+  on the boat), its box Summon Boat's ((dx − 1, dy − 1) to (dx + 3, dy + 2) tiles from the view's
+  corner, cut to `view_clip`, §5.8), the sound (`SCUTBOAT.WAV`) played, `screen_save_rect` of the
+  box, `view_draw_here` (0) into the back buffer without the boat, `screen_dissolve` (the box,
+  −1), the boat's +0x18 cleared, `manager_clear_50`, the sound waited for; then the cost
+  (`hero_spend_mana`) and `status_window_choose` (1, 1, 1).
+- **The dialogs** (`door_target_create`, `scuttle_target_create`): `dialog_construct` (0, 0, 800,
+  600, 1) holding one area (id 0) over the adventure dialog's view item; nothing of their own
+  drawn. **Their procedures:** `dialog_proc_base` first; at each message, the clock **strictly**
+  past the frame's deadline (`jle` at 0x491926: the adventure loop's idle step takes the deadline
+  itself, 0x408A98 `js`) `view_draw_here` (0) and `view_show_step` (0, 0): the view drawn and
+  shown, the objects' step. A key down (type 1) of key 1 (Escape): +0x38 0, closed. A mouse move
+  (type 4) over the area (`view_area_contains`): when the cell (the screen point / 32, the
+  adventure cursor's own, MCL-Q18) differs from +0xEC, +0xF0, it is written there and the tile's
+  map item tested: the door's neither +0xC bit 0x100 (blocked) nor 0x1000 (an entrance), the
+  scuttle's class (+0x1E) 8 with +0xD bit 0x10 (an empty boat): +0x38 1 and `mouse_set_cursor`
+  (0x29, the door's; 0x2A, the scuttle's; type 1, `cradvntr.def`), else +0x38 0 and (0, 1); off
+  the area +0x38 0 and (0, 1) at every move. No fog test, no owner test. The left button's
+  press (0x200, 0xC) on item 0 (the area) with +0x38 1: closed with it; the right button's press
+  (0xE) on item 0: +0x38 0, closed; the door's alone also closes with 0 on 0xD of item 0x7801.
+  The lifted caster's own tile is free (`hero_hide` cleared its hero bits; recorded: the door's
+  cursor over it): MCL-Q220.
+- **The engine** (`h3_adventure`'s door and scuttle, the adventure lane's notes of 2026-11-25)
+  refuses and fails in the same order: `SpellReject::NoPoints` 126 and `NoCastsLeft` 339 before
+  the dialog; `CastFailed { reason: Target }` the door's 71 (`ADV-QUIRK-55` on: the hero stays,
+  the points, the cost and the day's door spent), `Chance` Scuttle Boat's 338; `OutOfWindow`,
+  `NotFree`, `NoBoat` and (strict-fixed) `WrongKind` are targets the dialog's cursor refuses,
+  which play never sends; the cancel (732) is play's own, nothing reaches the engine. **One
+  difference (MCL-Q220, asked):** the lifted caster's own tile takes the door in the original
+  (`cast-door-lands`' door cursor over Luna at 600), a click there landing the hero where it
+  stands (the points, the cost and the day's door spent), as Town Portal's in its own town
+  (MCL-Q218); the engine's `door_free_of` counts the caster as a hero on the tile (`NotFree`).
+- **Recorded** (each twice under Wine, the timelines and the `[[cast]]` tables the same, every
+  frame of both runs exact against the viewer, no masks; `seq-cast-door`, `seq-cast-door-used`,
+  `seq-cast-scuttle`: Luna at (12, 14), the view's corner (3, 6), mana 30): `cast-door-lands`
+  (51 lines, 22 screens: the door's cursor over the lake at 400, the arrow over Blue's hero at
+  500, the door's over Luna's own tile at 600, the click at 700 on (13, 10) lands her there, the
+  view's corner (4, 2), the dissolve to 964, the points 1760 to 1460 and the mana 30 to 5 then),
+  `cast-door-cancel` (33, 11: the right button's press at 500, 732, free), `cast-door-water` (32,
+  10: the click on the lake at 400, 71, charged at the box's OK at 660), `cast-door-used` (29, 9:
+  the day's door written, 339 with the name at the click, free), `cast-door-tired` (29, 9: the
+  sequence's `points` 0, 126 at the click, free), `cast-scuttle` (40, 18: the arrow over open
+  water at 400, the scuttle's cursor over the empty boat at 500, the click at 600, seed 1: the
+  boat's box (448, 192) to (577, 289) dissolved to 864, the mana 30 to 22 then),
+  `cast-scuttle-failed` (31, 10: seed 7, 338 with the name at the click at 400, charged at 660),
+  `cast-scuttle-cancel` (33, 11: Escape at 500, 732, free). **Seen:** the dialog's first turn in
+  the click's millisecond steps the objects (the deadline passed under the book), the next ones
+  strictly past each deadline (361, 541: one millisecond after the map's); the cursor's frame
+  changes at the move, its point at the next poll (`cast-door-lands`' door cursor at 400 still at
+  the parked point, at the move's at 429); after a box (71, 338, 732) the dialog's last cursor
+  comes back over the map, as the book's after T5d's boxes (MCL-Q217's case), and after Scuttle
+  Boat's dissolve the scuttle cursor stays (no cursor set); the door's landing ends as Town
+  Portal's (the cursor of the tile under the mouse, `adventure_mouse_again`: the move cursor over
+  the lifted hero at 964), its dissolve 264 ms; the scuttled boat's end draws no view of its own:
+  the idle redraw due since 720 shows the lake's palette step of 800 at 864. The harness's
+  `[[cast]]` `spell` was 0 under a target dialog (its move off the view writes +0x38 0) and
+  `Mem.message_box` took the dialog for a box with no text (`told` −2): both fixed in the first
+  runs (below). Not recorded: a door from a boat (its 71 on land: the same box and charge), the
+  click on the caster's own tile (MCL-Q220), Escape on the door's dialog (the scuttle's path), a
+  hidden tile (the original tests no fog).
+- **Built** (E24 M6 T5e part A, *provisional*, the agent's choices): the harness: the map
+  sequences' `rpress` and `rrelease` (the right button, `xdotool` button 3; the viewer's
+  `Action::RightPress` and `RightRelease` after the pointer's move), a situation's hero `doors`
+  (+0x10D, `h3mem.DOORS_CAST`, written with the lists' writes), the `[[cast]]` table's `scuttled`
+  (the boats in use as the book opened and no longer), the `spell` of a target dialog on top
+  (`BOOK_TARGETS`), `Mem.message_box` leaving the target dialogs out (`TARGET_VTABLES`). The
+  viewer: `live::Cast::scuttled`, `HeroSpec::doors`; `h3_map_view::casts` `SCUTTLE_BOAT`,
+  `DIMENSION_DOOR`, `CastBox`'s `DoorsUsed` (339, the name), `DoorFailed` (71, charged),
+  `ScuttleFailed` (338, the name, charged) and `Cancelled` (732), their keys
+  `map.cast.doors-used`, `map.cast.door-failed`, `map.cast.scuttle-failed`, `map.cast.cancelled`;
+  `refused` maps the door's `NoPoints` (126, Town Portal's `Tired`) and `NoCastsLeft` (339);
+  `failed` takes the spell (`Chance` 337 or Scuttle Boat's 338, `NoBoat` 336, the door's `Target`
+  71; Scuttle Boat's `Target`, strict-fixed's hidden target revealed empty, nothing); `[map.cast]`
+  `dimension_door` (`telptout.wav`), `scuttle_boat` (`scutboat.wav`), `door_cursor` 41 and
+  `scuttle_cursor` 42. The timeline: `Loop::cast` opens a `Targeting` for the two spells unless a
+  box comes first (the ground's, 126, 339: `cast_told` at the click); `target_step` (the view's
+  redraw strictly past the deadline, the first in the click's millisecond); `target_act` and
+  `target_moved` (the frame set at the move, the point kept; `target_takes`: the door's tile with
+  neither blocked nor an entrance by `Hover::current`, the lifted caster's tile free, and no empty
+  boat of `Loop::boats`; the scuttle's an empty boat; off the map nothing); `target_chosen` (71
+  and 338 through `cast_told`, charged at the close by `cast_closed`, the door's minimap and
+  points first; the landing through `Loop::relocate` with the door's sound, the facts' `to` the
+  tile clicked, else `Unplayable::Cast`; the scuttle through `Loop::scuttle`, Summon Boat's box
+  dissolved from the screen as it was, `Then::Scuttled`, `Loop::scuttled`: the cost and the
+  window, no cursor, the idle redraw); `target_cancelled` (the facts' 732, else refused; the
+  door's minimap first). Play unchanged (`MCL-STUB-107`, T5f: `legal_cast_targets` for the
+  cursor, `casts::refused` and `failed` for the boxes).
+
+## 6.28 Town Portal's town list from Advanced (M6 T5e part B, read 2026-12-15)
+
+*Done (2026-12-15): read, built, the four sequences recorded twice and exact, the checks passed
+(the log's "M6 T5e (part B)"). T5e done; next T5f (play).*
+
+T5e's part B (part A, §6.27). Read whole: `town_gate_dialog_create` 0x5C1AB0 (its drawing, read to
+0x5C1D00 before), `town_gate_dialog_row` 0x5C25B0, `town_gate_dialog_run` 0x5C2770 and
+`town_gate_dialog_proc` 0x5C2840 again, the bar's callback 0x5C2980 (named
+`town_gate_dialog_scrolled`), `hero_relocate_spell` 0x41D360's list and cancel again; the text
+item's and the bar's messages (`text_item_message` 0x5BC440, `scrollbar_proc` 0x5964E0) where the
+dialog sends them; `town_castle_gate` 0x5D8480's create and texts. `town_gate_dialog_destroy`
+0x5C2370 and `_add` 0x5C2400 not read again (inferred).
+
+- **The cast** (mastery 2 or 3, after the refusals of §6.24): the list created with 1 (Town
+  Portal's), each game town in game order added when its owner is of the hero owner's team and
+  it has no visitor (+0x10 −1: the caster's own town listed, its visitor cleared by the book's
+  lift, MCL-Q218), run modal and destroyed; the window manager's +0x38 −1 returns at once
+  (0x41D79B: **no box, free**, nothing drawn, the book's cursor left), else the tail of §6.25 with
+  the chosen town (its visitor test passes always): `hero_relocate` (hero, entrance, sound, 0, 1,
+  0), the points less 300 (200 at Expert), the cost. Every town of the team visited leaves the
+  list empty (only Cancel works; not recorded). The engine agrees (`portal_targets`, the
+  adventure lane's T5d2b2): the same towns in town order, the caster's own listed.
+- **The dialog** (`town_gate_dialog_create`; the Castle Gate's the same with 0): at (247, 65)
+  (the screen's middle), 306 × 469 with a shadow (flags 0x12); `TPGate.pcx` whole (id 0) in the
+  viewing player's colours (0x200/0xD); the title (0, 15, 306, 30) in `bigfont.fnt` colour 7,
+  alignment 1 (id 1: Town Portal's the spell's name, the spell table's +0x4D8; the Castle Gate's
+  none, then its static texts of kind 0x18: JKTEXT 40 and 41); a line (14,
+  125, 262, 20) in `smalfont.fnt` colour 1 (id 2: GENRLTXT 687; the Castle Gate's JKTEXT 41); nine
+  rows (ids 4 to 12) at (14, 155 + 25 k), 262 × 20, `smalfont.fnt` colour 1, alignment 1, no
+  text; the selection's frame `TPGateS.pcx` (id 13; 262 × 24 at (14, 151): a two-pixel frame, its
+  inside transparent), hidden at once; the picture (id 3): Town Portal's `SpellScr.def` frame 9
+  at (111, 44), 83 × 61, the Castle Gate's `hallinfr.def` frame 22 at (78, 40), 150 × 70; the bar
+  (id 14) at (277, 120), 16 × 258, not blue (`OvButn2.def`'s 16-pixel frames over
+  `sliderV.pcx`), a page of nine, no keys; the OK (`iOkay.def`, Enter) at (15, 402) and the
+  Cancel (`iCancel.def`, Escape) at (228, 402), 64 × 30.
+- **The run:** the bar reset to the count less eight ticks (`scrollbar_reset`: one below one, so
+  up to nine towns never scroll; ten scroll by one), the frame hidden, the nine rows, the dialog
+  drawn, the OK disabled (frame 2), modal. **A row** (`town_gate_dialog_row`): past the list's
+  end hidden; else its town's name, and a town that takes the hero (Town Portal's every one; the
+  Castle Gate's with building 22, both without a visitor) colour 1, the selected one's row with
+  the frame moved over it (y 151 + 25 k) and shown; another colour 2 and its state's bit 2
+  cleared (no press). **The procedure:** a row's press (its text item's 0x200/0xC: shown, bit 2)
+  selects the scroll plus the row, enables the OK (a human's here), hides the frame and draws the
+  rows and the dialog again; the OK answers the town's game index, the Cancel −1; nothing else
+  (no hint, the right button ignored). **The bar's callback** sets the scroll and draws the rows
+  again (the frame shown only while the selected town's row shows).
+- **Seen** (the recordings): the list opens in the book's click's millisecond, the book's close
+  and the dialog shown at once (247, 65 to 743, 572 with the book's area), the book's cursor kept
+  (no cursor set) and moved at the next poll; under it the map stands still (no objects' step: the
+  redraw due since it opened runs at its close), the palettes' counters stepping on. Row 0 is
+  chosen at once under the hidden selection's frame (`cast-portal-list-own`: the frame, a picture
+  with its bit 2, takes no press while hidden). A row's press draws the frame and enables the OK
+  in that millisecond; the bar's arrow clicked (press and release in one millisecond) shows the
+  rows scrolled and the thumb moved. The OK (or Enter's key up) closes the list and lands in that
+  millisecond exactly as §6.25's landing at the click: the dialog's place (with its shadow, to
+  561, 542) shown again, the view dissolved from 33 ms on, the cost and the points less 300 at
+  the dissolve's end (264 ms), the adventure cursor of the tile under the mouse then. The Cancel
+  (Escape's key up) closes it with nothing else than the idle step due since it opened and
+  `status_window_choose`: no box, no cost, the book's cursor until a move.
+- **Recorded** (each twice under Wine, the timelines and the `[[cast]]` tables the same, every
+  frame of both runs exact against the viewer, no masks; Luna at Advanced Earth Magic, mana 30,
+  the cost 12): `cast-portal-list` (43 lines, 18 screens: `seq-cast-portal-list`'s three towns,
+  the third (entrance (28, 20)) chosen at 400 and OK'd at 500, the view's corner (19, 12), the
+  dissolve to 764, the points 1760 to 1460, the mana to 18), `cast-portal-list-cancel` (23, 8:
+  the second chosen at 400, Escape at 500 and 560, free), `cast-portal-list-own` (34, 11:
+  `seq-cast-portal-list-own`, Luna walked into the first town, its row 0 chosen at 400, Enter at
+  500 and 560, the landing on the same entrance to 824), `cast-portal-list-scrolled` (46, 20:
+  `seq-cast-portal-list-many`'s ten towns, the bar's bottom arrow at 400 scrolls by one, row 8
+  (the tenth) at 500, the OK at 600, the landing on (10, 28) to 864). Not recorded: an empty list
+  (every town of the team visited: only the Cancel; nothing new drawn), a town of an ally's
+  (listed alike: the team test is the engine's too), the thumb dragged and the track's page (the
+  bar's own, `h3_ui::scrollbar`, built and recorded for the scenario list), the Cancel by the
+  mouse (the buttons' press as every box's).
+- **Built** (E24 M6 T5e part B, *provisional*, the agent's choices): **`h3_ui::town_gate`**
+  (common, additive, beside the split and the recruit dialog, which the town screen shares too):
+  `GateLayout` (the layout's `[town_gate]`), `Caller` (`TownPortal`, `CastleGate`), `Gate` (the
+  title, the line, the towns, each `Town`'s name and `takes`), `layout` (the items in the
+  executable's order), `Open` (the run's state: the bar's ticks, the OK disabled, the rows;
+  `press`, `moved`, `release`, `key`, `key_up`, `draws`; `Answer::Ok` the town's place in the
+  list, `Cancel`). The harness: the `[[cast]]` table's `gate` (`gate_towns`), the list's vtable in
+  `BOOK_TARGETS` and left out of `Mem.message_box`. The viewer: `live::Cast::gate`
+  (`GateTown`: the entrance and the name), `AdventureLayout::town_gate`, the key
+  `map.cast.portal-choose` (GENRLTXT 687; the title the catalogue's `spell.9`), `Start::cast_gates`
+  (laid out by the adapter, `Painter::cast_gates`), `Draw::gate` (painted over the map); the
+  timeline's `Loop::gate_open` (in the book's click's millisecond when the facts have `gate`),
+  `gate_act` (the dialog's inputs, a click's two halves each with a button's press sound; the
+  dialog as last drawn held with its cast, `Gating`), `gate_chosen` (the facts' `to` the
+  chosen town's entrance, else refused; then `Loop::relocate`), `gate_cancelled` (free, else
+  refused; `Loop::cast_closed`'s end). For T5f: `casts::portal_list` (the engine's destinations,
+  `portal_targets`' entrances in town order, named by the view's towns); `refused` unchanged (the
+  engine's `Occupied` 124 is the nearest town's below Advanced; `NotDestination` none: play sends
+  no town the list does not hold). Play itself is T5f's (`MCL-STUB-107`).
+- **For the town screen's Castle Gate** (sub-lane `map-client-sub2`, `town_castle_gate` 0x5D8480,
+  the Inferno's building 22): the same `h3_ui::town_gate` with `Caller::CastleGate` (the
+  `hallinfr.def` frame 22 picture, no spell picture), its `title` and `subtitle` JKTEXT 40 and 41
+  (the static texts of kind 0x18, written after the create; keys of its own to add), its towns
+  the game screen player's own (player +0x40, its town list's order) but the screen's, each an
+  Inferno with building 22 and no visitor, so every row takes (`takes` true; the row's test of
+  building 22 and the visitor kept for its rows all the same); the layout's `[town_gate]` (in
+  `clients/map/layouts/adventure.toml`, which the town screen reads with the recruit dialog's);
+  its Cancel `town_screen_refresh`, its OK the screen's town changed with the visitor relocated
+  (`hero_relocate` with 0, 0, 0, 0: no sound) and the screen rebuilt (§3 of the survey,
+  `town_castle_gate`'s map entry). A town with no visitor has no Castle Gate travel (GENRLTXT 127,
+  `town_castle_gate_click`).
+

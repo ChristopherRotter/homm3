@@ -1,0 +1,18 @@
+# Town Portal's town list from Advanced (E24 M6 T5e part B; clients/map/sequences.toml
+# `cast-portal-list`, `cast-portal-list-cancel`; design-m6 §6.28): `seq-cast-portal`'s hero (Luna,
+# 30 spell points, Town Portal alone) at Advanced Earth Magic, Red's three towns (a Fort alone, no
+# Mage Guild), none visited: `hero_relocate_spell` lists them in the game's order; the third, far
+# off (its entrance (28, 20)), the rows below it unexplored.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [9, 12], class = 17, spells = [9], secondary = [[17, 2]] },
+    { at = [32, 32], owner = 1 },
+]
+towns = [
+    { at = [16, 15], faction = 0, owner = 0, buildings = "fort", bits = [3] },
+    { at = [12, 26], faction = 0, owner = 0, buildings = "fort", bits = [3] },
+    { at = [30, 20], faction = 0, owner = 0, buildings = "fort", bits = [3] },
+]
+view = [0, 4, 0]
+hidden = [[20, 23, 35, 35]]
