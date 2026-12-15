@@ -679,6 +679,17 @@ fn a_live_parts_casts_read() {
         told = -1
         to = [28, 20, 0]
         revealed = [[25, 23, 0], [26, 23, 1]]
+
+        [[cast]]
+        at = 300
+        spell = 1
+        spent = 564
+        mana = 22
+        boats = []
+        told = -1
+        to = [9, 12, 0]
+        revealed = []
+        scuttled = [[18, 12, 0]]
     "#
     .parse()
     .unwrap();
@@ -709,6 +720,7 @@ fn a_live_parts_casts_read() {
                 told: None,
                 to: None,
                 revealed: Vec::new(),
+                scuttled: Vec::new(),
             },
             Cast {
                 at: 900,
@@ -719,6 +731,7 @@ fn a_live_parts_casts_read() {
                 told: None,
                 to: None,
                 revealed: Vec::new(),
+                scuttled: Vec::new(),
             },
             // E24 M6 T5d1: the box's GENRLTXT record.
             Cast {
@@ -730,6 +743,7 @@ fn a_live_parts_casts_read() {
                 told: Some(336),
                 to: None,
                 revealed: Vec::new(),
+                scuttled: Vec::new(),
             },
             // E24 M6 T5d2b1: Town Portal's landing, the hero's tile and the reveal.
             Cast {
@@ -741,6 +755,19 @@ fn a_live_parts_casts_read() {
                 told: None,
                 to: Some(pos(28, 20)),
                 revealed: vec![pos(25, 23), Pos { x: 26, y: 23, z: 1 }],
+                scuttled: Vec::new(),
+            },
+            // E24 M6 T5e: Scuttle Boat's boat.
+            Cast {
+                at: 300,
+                spell: 1,
+                spent: Some(564),
+                mana: 22,
+                boats: Vec::new(),
+                told: None,
+                to: Some(pos(9, 12)),
+                revealed: Vec::new(),
+                scuttled: vec![pos(18, 12)],
             },
         ]
     );

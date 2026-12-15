@@ -187,6 +187,9 @@ pub struct Cast {
     /// The tiles the current player explored since the book opened (E24 M6 T5d2b1: the landing's
     /// `reveal_disk` 0x49D160), by level, row and column; none in a table recorded before.
     pub revealed: Vec<Pos>,
+    /// The boats in use as the book opened and no longer (E24 M6 T5e, design-m6 §6.27: Scuttle
+    /// Boat's), their tiles; none in a table recorded before.
+    pub scuttled: Vec<Pos>,
 }
 
 /// A boat a cast moved or made (E24 M4 T2d3): the tile it left (none: made) and the boat where it
@@ -205,7 +208,8 @@ impl Cast {
     /// level, type, facing], ...]` (from −1, −1, −1 for one made; [`Summoned`]); since E24 M6
     /// T5d1 `told = <GENRLTXT record, -1 none>` (absent: none); since E24 M6 T5d2b1 `to = [x, y,
     /// level]` (−1, −1, −1 or absent: none) and `revealed = [[x, y, level], ...]` (absent:
-    /// none); none for anything else.
+    /// none); since E24 M6 T5e `scuttled = [[x, y, level], ...]` (absent: none); none for anything
+    /// else.
     #[must_use]
     pub fn read(value: &toml::Value) -> Option<Self> {
         let table = value.as_table()?;
@@ -228,14 +232,16 @@ impl Cast {
             None | Some(Some([-1, -1, -1])) => None,
             Some(tile) => Some(tile.and_then(tile_at)?),
         };
-        let revealed = match table.get("revealed") {
-            None => Vec::new(),
+        let tiles = |key: &str| match table.get(key) {
+            None => Some(Vec::new()),
             Some(tiles) => tiles
                 .as_array()?
                 .iter()
                 .map(|tile| row(tile).and_then(tile_at))
-                .collect::<Option<_>>()?,
+                .collect::<Option<_>>(),
         };
+        let revealed = tiles("revealed")?;
+        let scuttled = tiles("scuttled")?;
         Some(Self {
             at: u32::try_from(int("at")?).ok()?,
             spell: byte(int("spell")?).filter(|&s| s < 70)?,
@@ -245,6 +251,7 @@ impl Cast {
             told,
             to,
             revealed,
+            scuttled,
         })
     }
 

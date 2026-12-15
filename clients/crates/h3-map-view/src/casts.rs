@@ -3,9 +3,13 @@
 //! ground's refusals), `adventure_spell` 0x41C490's Fly and `summon_boat_cast` 0x41C8A0, each an
 //! OK box of `message_box` 0x4F6570 with no picture, the hero's name in 334 and 337; since E24 M6
 //! T5d2a (design-m6 §6.24) Town Portal's four refusals below Advanced (`hero_relocate_spell`
-//! 0x41D360: 126, 125, 136, 124, free, none naming the hero); and the engine's answers mapped to
-//! the same boxes, for play's casts (T5f, `MCL-STUB-107`): a refusal (`CastReject`) or an accepted
-//! cast's failure (`CastFailure`), as the session tells them.
+//! 0x41D360: 126, 125, 136, 124, free, none naming the hero); since E24 M6 T5e (design-m6 §6.27)
+//! the casts with a target: Dimension Door's (`adventure_spell_cast` 0x41D090: 126 and 339 before
+//! its dialog, free; 71 after a target of the wrong kind, charged) and Scuttle Boat's
+//! (`scuttle_boat_cast` 0x41CDF0: 338 after its failed draw, charged), and either's dialog
+//! cancelled (732, free); and the engine's answers mapped to the same boxes, for play's casts (T5f,
+//! `MCL-STUB-107`): a refusal (`CastReject`) or an accepted cast's failure (`CastFailure`), as the
+//! session tells them.
 
 use alloc::string::String;
 
@@ -14,16 +18,20 @@ use h3_ui::text::{Args, Catalogue};
 
 /// Summon Boat (the original's spell 0).
 pub const SUMMON_BOAT: u8 = 0;
+/// Scuttle Boat (the original's spell 1).
+pub const SCUTTLE_BOAT: u8 = 1;
 /// Fly (the original's spell 6).
 pub const FLY: u8 = 6;
 /// Water Walk (the original's spell 7).
 pub const WATER_WALK: u8 = 7;
+/// Dimension Door (the original's spell 8).
+pub const DIMENSION_DOOR: u8 = 8;
 /// Town Portal (the original's spell 9).
 pub const TOWN_PORTAL: u8 = 9;
 
 /// The string catalogue's keys the boxes show (`clients/text/keys.toml`; 685 and 748 the battle
 /// book's, the same records).
-pub const KEYS: [&str; 11] = [
+pub const KEYS: [&str; 15] = [
     "map.cast.fly-boat",
     "map.cast.afloat",
     "map.cast.no-water",
@@ -35,6 +43,10 @@ pub const KEYS: [&str; 11] = [
     "map.cast.no-town",
     "map.cast.on-land",
     "map.cast.occupied",
+    "map.cast.doors-used",
+    "map.cast.door-failed",
+    "map.cast.scuttle-failed",
+    "map.cast.cancelled",
 ];
 
 /// A box a cast shows after the book's close, by its GENRLTXT record.
@@ -63,6 +75,15 @@ pub enum CastBox {
     OnLand,
     /// Town Portal below Advanced with a hero visiting the nearest town of the team (124), free.
     Occupied,
+    /// Dimension Door cast today as often as the mastery allows (339, the hero's name), free.
+    DoorsUsed,
+    /// Dimension Door's target of the wrong kind: water from land, land from a boat (71), charged
+    /// (the points, the cost and the day's door spent after it).
+    DoorFailed,
+    /// Scuttle Boat's draw failed (338, the hero's name), charged.
+    ScuttleFailed,
+    /// A target dialog cancelled (732: the right button, Escape), free.
+    Cancelled,
 }
 
 impl CastBox {
@@ -81,6 +102,10 @@ impl CastBox {
             125 => Self::NoTown,
             136 => Self::OnLand,
             124 => Self::Occupied,
+            339 => Self::DoorsUsed,
+            71 => Self::DoorFailed,
+            338 => Self::ScuttleFailed,
+            732 => Self::Cancelled,
             _ => return None,
         })
     }
@@ -100,6 +125,10 @@ impl CastBox {
             Self::NoTown => 125,
             Self::OnLand => 136,
             Self::Occupied => 124,
+            Self::DoorsUsed => 339,
+            Self::DoorFailed => 71,
+            Self::ScuttleFailed => 338,
+            Self::Cancelled => 732,
         }
     }
 
@@ -118,20 +147,26 @@ impl CastBox {
             Self::NoTown => "map.cast.no-town",
             Self::OnLand => "map.cast.on-land",
             Self::Occupied => "map.cast.occupied",
+            Self::DoorsUsed => "map.cast.doors-used",
+            Self::DoorFailed => "map.cast.door-failed",
+            Self::ScuttleFailed => "map.cast.scuttle-failed",
+            Self::Cancelled => "map.cast.cancelled",
         }
     }
 
-    /// Whether the cast's cost is spent with it (337 alone).
+    /// Whether the cast's cost is spent with it, at its close (337, 71, 338).
     #[must_use]
     pub const fn charged(self) -> bool {
-        matches!(self, Self::Failed)
+        matches!(self, Self::Failed | Self::DoorFailed | Self::ScuttleFailed)
     }
 
-    /// Its text, `hero` the caster's name where the record has one (334, 337).
+    /// Its text, `hero` the caster's name where the record has one (334, 337, 338, 339).
     #[must_use]
     pub fn text(self, texts: &Catalogue, hero: &str) -> String {
         let args = match self {
-            Self::Afloat | Self::Failed => Args::new().text("hero", hero),
+            Self::Afloat | Self::Failed | Self::ScuttleFailed | Self::DoorsUsed => {
+                Args::new().text("hero", hero)
+            }
             _ => Args::new(),
         };
         texts.text(self.key(), &args)
@@ -154,8 +189,10 @@ pub enum Shown {
 /// in a boat (193, 334), Summon Boat's without water (335), a level on already nothing; Town
 /// Portal's (design-m6 §6.24) without its movement points (126), without a town of the team
 /// (125), in a boat (136) and with the nearest town occupied (124, at every mastery: play sends
-/// no target the dialog from Advanced does not list); none for another refusal (the book's own,
-/// the spell points, a target's, Dimension Door's: not a box of the book's close).
+/// no target the dialog from Advanced does not list); Dimension Door's (design-m6 §6.27) without
+/// movement points (126) and with the day's doors cast (339), both before its dialog; none for
+/// another refusal (the book's own, the spell points, a target's: the target dialog's cursor
+/// refuses those, play sends none).
 #[must_use]
 pub fn refused(spell: u8, reject: &CastReject) -> Option<Shown> {
     match reject {
@@ -170,20 +207,27 @@ pub fn refused(spell: u8, reject: &CastReject) -> Option<Shown> {
             (TOWN_PORTAL, SpellReject::NoTown {}) => Some(Shown::Box(CastBox::NoTown)),
             (TOWN_PORTAL, SpellReject::InBoat {}) => Some(Shown::Box(CastBox::OnLand)),
             (TOWN_PORTAL, SpellReject::Occupied {}) => Some(Shown::Box(CastBox::Occupied)),
+            (DIMENSION_DOOR, SpellReject::NoPoints {}) => Some(Shown::Box(CastBox::Tired)),
+            (DIMENSION_DOOR, SpellReject::NoCastsLeft {}) => Some(Shown::Box(CastBox::DoorsUsed)),
             _ => None,
         },
         _ => None,
     }
 }
 
-/// An accepted cast's failure mapped to its box: the draw's 337 (charged), no boat to bring
-/// 336 (free, MCL-Q216); none for a target's (Scuttle Boat's and Dimension Door's, T5e).
+/// An accepted cast's failure of the original's `spell` mapped to its box: Summon Boat's draw 337
+/// and Scuttle Boat's 338 (charged), no boat to bring 336 (free, MCL-Q216), Dimension Door's
+/// target of the wrong kind 71 (charged, `ADV-QUIRK-55` on: E24 M6 T5e, design-m6 §6.27); none for
+/// another (Scuttle Boat's hidden target revealed empty under `strict-fixed`: the original has no
+/// such case).
 #[must_use]
-pub const fn failed(failure: CastFailure) -> Option<CastBox> {
-    match failure {
-        CastFailure::Chance => Some(CastBox::Failed),
-        CastFailure::NoBoat => Some(CastBox::NoBoat),
-        CastFailure::Target => None,
+pub const fn failed(spell: u8, failure: CastFailure) -> Option<CastBox> {
+    match (spell, failure) {
+        (SCUTTLE_BOAT, CastFailure::Chance) => Some(CastBox::ScuttleFailed),
+        (_, CastFailure::Chance) => Some(CastBox::Failed),
+        (_, CastFailure::NoBoat) => Some(CastBox::NoBoat),
+        (DIMENSION_DOOR, CastFailure::Target) => Some(CastBox::DoorFailed),
+        (_, CastFailure::Target) => None,
     }
 }
 

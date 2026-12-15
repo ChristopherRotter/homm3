@@ -8,7 +8,8 @@
 //! nothing; since E24 M3 T6b1 a panel button's letter presses the button and its release clicks
 //! it, and the left button's press and release come apart; since E24 M4 T1a a message box's Enter
 //! and Escape press its OK and its Cancel, since E24 M4 T2c the keys 1 and 2 choose a level-up's
-//! offer. A walk's paths are the original's, from the recorded timeline ([`Sequence::paths`]),
+//! offer, since E24 M6 T5e the right button's press and release (the pointer moved there first: a
+//! cast's target dialog cancelled). A walk's paths are the original's, from the recorded timeline ([`Sequence::paths`]),
 //! and its hero the live part's ([`selected`]): M2's walks are scripted (the epic's M2 decision).
 
 use alloc::collections::BTreeMap;
@@ -162,6 +163,10 @@ pub struct Input {
     pub press: Option<[i32; 2]>,
     /// The left button released at a point (E24 M3 T6b1).
     pub release: Option<[i32; 2]>,
+    /// The right button pressed at a point (E24 M6 T5e, design-m6 §6.27).
+    pub rpress: Option<[i32; 2]>,
+    /// The right button released at a point (E24 M6 T5e).
+    pub rrelease: Option<[i32; 2]>,
 }
 
 /// The scroll speed when a sequence gives none (`settings_read` 0x50B7B0: any value but 0 to 2 is
@@ -355,6 +360,7 @@ impl Sequence {
         let mut actions: BTreeMap<u32, Vec<Action>> = BTreeMap::new();
         let mut down: Vec<&str> = Vec::new();
         let mut held = false;
+        let mut right = false;
         let mut last = 1;
         for input in &self.inputs {
             let failed = |why: &str| format!("{}: the input at {}: {why}", self.id, input.at);
@@ -363,10 +369,13 @@ impl Sequence {
                 + usize::from(input.pointer.is_some())
                 + usize::from(input.click.is_some())
                 + usize::from(input.press.is_some())
-                + usize::from(input.release.is_some());
+                + usize::from(input.release.is_some())
+                + usize::from(input.rpress.is_some())
+                + usize::from(input.rrelease.is_some());
             if kinds != 1 {
                 return Err(failed(
-                    "not exactly one of keydown, keyup, pointer, click, press, release",
+                    "not exactly one of keydown, keyup, pointer, click, press, release, rpress, \
+                     rrelease",
                 ));
             }
             if !(last..=self.ms).contains(&input.at) {
@@ -381,6 +390,30 @@ impl Sequence {
             }
             if input.press.is_some() || input.release.is_some() {
                 held = input.press.is_some();
+            }
+            if input.rrelease.is_some() && !right {
+                return Err(failed("the right button released, never pressed"));
+            }
+            if input.rpress.is_some() && right {
+                return Err(failed("the right button pressed while it is held"));
+            }
+            // The right button's (E24 M6 T5e): the pointer moved to its point, then its message.
+            if let Some((at, press)) = input
+                .rpress
+                .map(|at| (at, true))
+                .or(input.rrelease.map(|at| (at, false)))
+            {
+                right = press;
+                let button = if press {
+                    Action::RightPress
+                } else {
+                    Action::RightRelease
+                };
+                actions
+                    .entry(input.at)
+                    .or_default()
+                    .extend([Action::Pointer(at), button]);
+                continue;
             }
             let action = if let Some(name) = &input.keydown {
                 down.push(name);

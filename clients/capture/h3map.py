@@ -255,7 +255,7 @@ MASKS = {name: [tuple(r) for r in rects]
 OWN_TOWN_NAMES = set()
 # What `lists` writes into a situation's hero's record (E24 M3 T4a, T5b1).
 HERO_WRITES = {"points", "mana", "skills", "morale", "luck", "army", "diplomacy", "secondary",
-               "tight"}
+               "tight", "doors"}
 # Diplomacy's index among the secondary skills (SSTRAITS.TXT's fifth: `h3mem.DIPLOMACY`'s byte).
 DIPLOMACY_SKILL = 4
 # The status window's kinds the viewer draws (E24 M3 T5b1: a hero's and a town's, design §4.8;
@@ -601,6 +601,12 @@ def lists(game, mem, sit):
             # A monster's offer to join for gold (E24 M4 T2b1, design §5.4).
             if "diplomacy" in hero:
                 mem.write_diplomacy(index, hero["diplomacy"])
+            # The day's Dimension Doors cast (E24 M6 T5e, design-m6 §6.27: i8 +0x10D, which
+            # adventure_spell_cast 0x41D090 tests against the mastery's count, GENRLTXT 339);
+            # nothing draws it, so it needs no selection.
+            if "doors" in hero:
+                mem.write_bytes(mem.hero_record(index) + h3mem.DOORS_CAST,
+                                struct.pack("<b", hero["doors"]))
     for town in sit.get("towns", []):
         if town.get("built"):
             mem.write_town_built(town_index(mem, town["at"]))
@@ -1364,8 +1370,10 @@ OPTIONS = {"scroll_speed": (h3mem.SCROLL_SPEED, range(0, 3)),
 # click at a point (the pointer moved there, the button pressed and released: a tile clicked
 # shows the selected hero's path to it, clicked again it walks).
 # Since E24 M3 T6b1 the left button pressed and released apart (`press`, `release`: a panel's
-# button held down between them).
-INPUTS = ("keydown", "keyup", "pointer", "click", "press", "release")
+# button held down between them). Since E24 M6 T5e (design-m6 §6.27) the right button's
+# (`rpress`, `rrelease`: the pointer moved there, then the button's own message; a cast's target
+# dialog closes at the press, cancelled).
+INPUTS = ("keydown", "keyup", "pointer", "click", "press", "release", "rpress", "rrelease")
 # The keys a sequence may press (M2 T6a, the reviewer's R3-7: xdotool only warns about a name it
 # does not know and exits 0, so a typo recorded a sequence without its input): the eight
 # direction keys, as `h3_map_view::sequence`'s DIRECTION_KEYS, with or without `ctrl+`; since
@@ -1550,7 +1558,8 @@ def cast_toml(mem, casting, t):
     first message box shown from the book's close on (`told_record`; -1 none). Since E24 M6
     T5d2b1 (design-m6 §6.25: Town Portal's landing) `to`, the selected hero's tile then (-1, -1,
     -1 without one), and `revealed`, the tiles the current player explored since the book opened
-    ([x, y, level] each, by level, row and column)."""
+    ([x, y, level] each, by level, row and column). Since E24 M6 T5e (design-m6 §6.27: Scuttle
+    Boat) `scuttled`, the boats in use as the book opened and no longer ([x, y, level] each)."""
     before = {b["index"]: b for b in casting["boats"]}
     boats = []
     for b in mem.boats():
@@ -1559,13 +1568,17 @@ def cast_toml(mem, casting, t):
             continue
         start = was["tile"] if was is not None and was["used"] else [-1, -1, -1]
         boats.append([*start, *b["tile"], b["type"], b["facing"]])
+    # E24 M6 T5e (design-m6 §6.27): Scuttle Boat's boat, in use as the book opened and no more.
+    used = {b["index"] for b in mem.boats() if b["used"]}
+    scuttled = [b["tile"] for b in casting["boats"] if b["used"] and b["index"] not in used]
     hero = casting["hero"]
     to = mem.selected()[1][:3] or [-1, -1, -1]
     return (f"\n[[cast]]\nat = {casting['at']}\nspell = {casting['spell']}\n"
             f"spent = {-1 if t is None else t}\n"
             f"mana = {mem.mana(hero) if hero >= 0 else 0}\nboats = {json.dumps(boats)}\n"
             f"told = {casting.get('told', -1)}\nto = {json.dumps(to)}\n"
-            f"revealed = {json.dumps(newly_explored(casting.get('explored'), explored_now(mem)))}\n")
+            f"revealed = {json.dumps(newly_explored(casting.get('explored'), explored_now(mem)))}\n"
+            f"scuttled = {json.dumps(scuttled)}\n")
 
 
 def explored_now(mem):
@@ -1657,7 +1670,7 @@ def sequence_inputs(entry):
             if entry[name] not in values:
                 raise ValueError(f"{entry['id']}: `{name}` {entry[name]} not in {values}")
             options.append((address, entry[name]))
-    inputs, down, held, last = {}, set(), False, 1
+    inputs, down, held, right, last = {}, set(), False, False, 1
     for i in entry.get("inputs", []):
         kinds = [k for k in INPUTS if k in i]
         if len(kinds) != 1 or set(i) != {"at", kinds[0]}:
@@ -1675,6 +1688,12 @@ def sequence_inputs(entry):
             raise ValueError(f"{entry['id']}: the button pressed at {t} while it is held")
         if kind in ("press", "release"):
             held = kind == "press"
+        if kind == "rrelease" and not right:
+            raise ValueError(f"{entry['id']}: the right button released at {t}, never pressed")
+        if kind == "rpress" and right:
+            raise ValueError(f"{entry['id']}: the right button pressed at {t} while it is held")
+        if kind in ("rpress", "rrelease"):
+            right = kind == "rpress"
         if kind == "keydown":
             down.add(value)
         elif kind == "keyup":
@@ -1762,6 +1781,10 @@ def give_input(game, kind, value):
         # E24 M3 T6b1: the move, then the button's own message.
         game.move(*value)
         h3drive.run("xdotool", "mousedown" if kind == "press" else "mouseup", "1")
+    elif kind in ("rpress", "rrelease"):
+        # E24 M6 T5e: the right button's likewise.
+        game.move(*value)
+        h3drive.run("xdotool", "mousedown" if kind == "rpress" else "mouseup", "3")
     else:
         h3drive.run("xdotool", kind, value)
 
@@ -2025,12 +2048,15 @@ def sequence(entry, out, sparse=False):
                 raise RuntimeError(f"the clock stepped to {t - t0}, not {i + 1}")
             for kind, value in inputs.get(t - t0, []):
                 give_input(game, kind, value)
-                if kind in ("pointer", "click", "press", "release"):
+                if kind in ("pointer", "click", "press", "release", "rpress", "rrelease"):
                     pointer = tuple(value)
                 if kind in ("keydown", "keyup"):
                     (down.add if kind == "keydown" else down.discard)(value)
                 elif kind in ("press", "release"):
                     (down.add if kind == "press" else down.discard)("button")
+                    game.clock("step 0", settle_reads=500)
+                elif kind in ("rpress", "rrelease"):
+                    (down.add if kind == "rpress" else down.discard)("right")
                     game.clock("step 0", settle_reads=500)
                 elif kind == "click":
                     # The click handled before the next input (T1b): a walk at hero speed 4 ends
@@ -2225,8 +2251,8 @@ def sequence(entry, out, sparse=False):
         # whatever the release meets (M2 T6a, the reviewer's R3-4).
         try:
             for value in down:
-                if value == "button":
-                    h3drive.run("xdotool", "mouseup", "1")
+                if value in ("button", "right"):
+                    h3drive.run("xdotool", "mouseup", "1" if value == "button" else "3")
                 else:
                     h3drive.run("xdotool", "keyup", value)
             game.move(*h3adv.PARK)

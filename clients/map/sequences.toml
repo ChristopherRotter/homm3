@@ -2089,6 +2089,124 @@ inputs = [
     { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
 ]
 
+# The casts with a target (E24 M6 T5e part A; design-m6 §6.27): Dimension Door's and Scuttle
+# Boat's target dialogs over the map (`door_target_proc` 0x491900, `scuttle_target_proc`
+# 0x491D00), their cursors over the view's cells, the cast or its box. Luna stands at (12, 14), the
+# view's corner (3, 6): a tile (x, y) is the point (32 (x - 3) + 20, 32 (y - 6) + 20).
+
+[[sequence]]
+id = "cast-door-lands"
+situation = "seq-cast-door"
+ms = 1300
+hero_speed = 2
+seed = 7
+why = "Dimension Door: the dialog's cursor over the lake (the door's), Blue's hero (the arrow) and Luna's own tile, then a click on a free tile of land lands her there (the view dissolved), 300 points and the cost spent at the dissolve's end"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+    { at = 400, pointer = [500, 276] }, { at = 500, pointer = [180, 180] },
+    { at = 600, pointer = [308, 276] }, { at = 700, click = [340, 148] },
+]
+
+[[sequence]]
+id = "cast-door-cancel"
+situation = "seq-cast-door"
+ms = 1200
+hero_speed = 2
+seed = 7
+why = "Dimension Door's dialog cancelled by the right button over the view: GENRLTXT 732, free"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+    { at = 400, pointer = [340, 148] }, { at = 500, rpress = [340, 148] },
+    { at = 560, rrelease = [340, 148] },
+    { at = 700, keydown = "Return" }, { at = 760, keyup = "Return" },
+]
+
+[[sequence]]
+id = "cast-door-water"
+situation = "seq-cast-door"
+ms = 1200
+hero_speed = 2
+seed = 7
+why = "Dimension Door from land onto the lake: GENRLTXT 71, charged at the box's close (300 points, the cost, the day's door)"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+    { at = 400, click = [500, 276] },
+    { at = 600, keydown = "Return" }, { at = 660, keyup = "Return" },
+]
+
+[[sequence]]
+id = "cast-door-used"
+situation = "seq-cast-door-used"
+ms = 1200
+hero_speed = 2
+seed = 7
+why = "Dimension Door with the day's one door at None cast: GENRLTXT 339 with the hero's name, free"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+    { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
+]
+
+[[sequence]]
+id = "cast-door-tired"
+situation = "seq-cast-door"
+ms = 1200
+hero_speed = 2
+points = 0
+seed = 7
+why = "Dimension Door with no movement points left: GENRLTXT 126, free"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+    { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
+]
+
+[[sequence]]
+id = "cast-scuttle"
+situation = "seq-cast-scuttle"
+ms = 1200
+hero_speed = 2
+seed = 1
+why = "Scuttle Boat: the dialog's cursor over the lake (the arrow) and the empty boat (the scuttle's), the click on the boat, the draw passed: its box dissolved off the view, the cost spent at the dissolve's end"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+    { at = 400, pointer = [532, 308] }, { at = 500, pointer = [500, 244] },
+    { at = 600, click = [500, 244] },
+]
+
+[[sequence]]
+id = "cast-scuttle-failed"
+situation = "seq-cast-scuttle"
+ms = 1200
+hero_speed = 2
+seed = 7
+why = "Scuttle Boat's draw failed: GENRLTXT 338 with the hero's name, charged at the box's close"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+    { at = 400, click = [500, 244] },
+    { at = 600, keydown = "Return" }, { at = 660, keyup = "Return" },
+]
+
+[[sequence]]
+id = "cast-scuttle-cancel"
+situation = "seq-cast-scuttle"
+ms = 1200
+hero_speed = 2
+seed = 7
+why = "Scuttle Boat's dialog cancelled by Escape: GENRLTXT 732, free"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+    { at = 400, pointer = [500, 244] },
+    { at = 500, keydown = "Escape" }, { at = 560, keyup = "Escape" },
+    { at = 700, keydown = "Return" }, { at = 760, keyup = "Return" },
+]
+
 # The scripted games (E24 M4 T4a1, design §5.12; played from their engine records since T4a2, §5.13):
 # sequences on situations the engine imports, with their explored tiles the new game's (`explored =
 # "start"`) and their heroes' armies in the map, so that the original's new game and the engine's
