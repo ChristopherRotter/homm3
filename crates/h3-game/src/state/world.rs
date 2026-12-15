@@ -1,0 +1,471 @@
+//! A player's world of the game (E31 T6e4a; ADR-0030 point 14 as amended at T6d,
+//! `docs/epics/E31-design.md` §5): a copy of the game in which everything the player may not know
+//! ([`crate::observe`]'s list, `docs/06-security.md`) is the observation's fact, a plain guess from
+//! public facts, or nothing, built from one part per context: the adventure map's
+//! (`h3_adventure`'s `AdventureState::world`, given what the game shows beside the map as
+//! [`WorldShown`]), the town store's (`h3_towns::Towns::world`, given each town's level of its
+//! view as [`TownShown`]) and the game's own, here. Trusted tooling beside `observe`: **a change of
+//! what a viewer may know of the game changes this file in the same change** (the adventure
+//! lane's `TRAPS.md`).
+//!
+//! What the game's part keeps (survey §5.2's rows 11's and 28's details, 25, 39):
+//! - **What the viewer is shown, from its observation:** the heroes' types and the armies the game
+//!   shows (an ally's, GAM-TEM-004; its meeting's, GAM-TEM-003), each map garrison's and town's
+//!   level by its object index in this game, the window open to it (a hire window or a market's on
+//!   the map, the Artifact Merchants' at a town), each town's level of its view.
+//! - **The heroes' store,** up to the highest hero id the world keeps (the heroes it keeps on the
+//!   map and in garrisons, the viewer's tavern heroes, the heroes the scenario's conditions and its
+//!   quest log name): each the viewer is shown the details of (its own, its meeting's ally's) as it
+//!   is; each tavern hero of the viewer's as its tavern view shows it (its level, experience,
+//!   primaries, spell points, skills and worn artifacts; its backpack's first places shown, each
+//!   hidden one the last shown again; no learned spells); every other its type's starting record
+//!   ([`guessed`]: GAM-HER-001's defaults without a draw); an id below the highest the world keeps
+//!   that it does not keep is the first hero type's starting record (a store is read densely). Its
+//!   heroes' level seeds are drawn anew, their sexes the map gave kept.
+//! - **The pool** (`HeroPool::world`): the types out of the map's game stay out, the world's heroes'
+//!   types taken by their owners, the viewer's tavern as it is, every other type free.
+//! - **The players:** their public facts; another player's turns without a town none (GAM-END-002
+//!   shows the viewer its own only); each treasury but the viewer's empty (row 25).
+//! - **The decisions:** the viewer's own, the objects they name by index numbered as the world's
+//!   (a mine's army dialog, a Hill Fort's or an Altar's visit, a garrison's exchange, a hire window
+//!   or a market on the map), a battle as its side may know it (`OpenBattle::world`); every other
+//!   player's none; no rest (never seen).
+//! - **The calendar:** the scenario's conditions; of the timed events those that fire for the
+//!   viewer today (its observation's), of the town events that fired at the build the viewer's;
+//!   whether a town has events, the world's towns' (`h3_towns`' world keeps none).
+//! - **The streams:** the master seed `seed`, every stream from it (the game's, the towns', the
+//!   taverns', each player's), as a new game's.
+//!
+//! What it leaves to the next task (E31 T6e4b): the Grail (rows 4, 19), another hero's day of
+//! points (row 31), a guarded visit's question (row 27). Until then they are the game's own.
+//!
+//! **Property 1's gaps** (each stated by the tests): another player's town's garrison-hero mark at
+//! the popup's top level (T6e3: no hero id to keep it with); an open garrison exchange's view
+//! names its garrison by object index, which the world numbers anew; until T6e4b a guarded
+//! visit's question's guards (row 27).
+
+use alloc::collections::BTreeMap;
+use alloc::sync::Arc;
+use alloc::vec::Vec;
+
+use h3_adventure::{
+    AdventureState, HireSource, MarketPlace, MarketScreen, Mission, ObjectTypeId, Pos, WorldShown,
+};
+use h3_content::{HeroTypeId, Ruleset};
+use h3_contracts::{HeroId, PlayerId, TownId};
+use h3_heroes::{ArtifactPlace, HeroDetails, Position};
+use h3_kernel::{Rng, StreamId};
+use h3_towns::TownShown;
+
+use super::{Calendar, Decision, GameState, Holder, PlayerState};
+use crate::GameRuleset;
+use crate::TavernHeroView;
+use crate::conditions::{Conditions, Goal, Loss, Victory};
+use crate::observe::{DecisionView, GameObservation, MarketSeen, Viewer, observe};
+use crate::setup::{DEFAULT_EXPERIENCE, HeroDetailsSetup, hero_details};
+use crate::treasury::Treasuries;
+
+impl GameState {
+    /// `viewer`'s world of the game (the module's documentation): what it may know as it is, the
+    /// rest a plain guess or none, every stream from `seed`. Its observation of the world is its
+    /// observation of the game (but for the gaps the module names); two games that differ only in
+    /// what it may not know give one world (but for what the module leaves to T6e4b); the world
+    /// of a world is that world.
+    #[must_use]
+    pub fn world(&self, rules: &GameRuleset, viewer: PlayerId, seed: u64) -> Self {
+        let seen = observe(self, rules, Viewer::Player(viewer));
+        let (core, part) = (rules.core(), rules.adventure());
+        let levels = self.levels(&seen);
+        let hero_type = |hero: HeroId| info(&seen, hero).map(|info| info.hero_type);
+        let army = |hero: HeroId| info(&seen, hero).is_some_and(|info| info.army.is_some());
+        let garrison_level = |index: usize| {
+            (levels.binary_search_by_key(&index, |&(at, _)| at)).map_or(0, |at| levels[at].1)
+        };
+        let shown = WorldShown {
+            hero_type: &hero_type,
+            army: &army,
+            garrison_level: &garrison_level,
+            window: self.window(viewer),
+            merchants: merchants(&seen),
+        };
+        let adventure = self.adventure.world(core, part, viewer, &shown);
+        let towns = self
+            .towns
+            .world(rules.towns(), &|town| town_shown(&seen, town));
+        let known = self.known(core, (viewer, &seen), &adventure);
+        let count = known
+            .keys()
+            .next_back()
+            .map_or(0, |id| usize::from(id.raw()) + 1);
+        let blank = guessed(core, HeroTypeId::from_raw(0)).map(Arc::new);
+        let heroes: Vec<Arc<HeroDetails>> = (0..=u16::MAX)
+            .take(count)
+            .map(HeroId::new)
+            .filter_map(|id| (known.get(&id)).map_or_else(|| blank.clone(), |kept| kept.1.clone()))
+            .collect();
+        let taken: Vec<(HeroId, HeroTypeId, Option<u8>)> = (known.iter())
+            .map(|(&id, &(hero_type, _, owner))| (id, hero_type, owner))
+            .collect();
+        let mut draws = Rng::for_stream(seed, StreamId::SETUP);
+        let progression = self.progression.world(heroes.len(), &mut draws);
+        let decisions: Vec<Decision> = (self.decisions.iter().flat_map(|open| open.iter()))
+            .filter_map(|decision| decision.world((self, &adventure), rules, viewer, seed))
+            .collect();
+        let human = self.human(viewer).unwrap_or(false);
+        let calendar = (self.calendar.as_deref())
+            .and_then(|calendar| calendar.world((viewer, human, self.day), &towns));
+        Self {
+            seed,
+            players: (self.players.iter().zip(0..=u8::MAX))
+                .map(|(player, index)| PlayerState {
+                    rng: Rng::for_stream(seed, StreamId::player(index)),
+                    days_without_town: player.days_without_town.filter(|_| index == viewer.raw()),
+                    ..player.clone()
+                })
+                .collect(),
+            treasuries: self.world_treasuries(core, viewer),
+            decisions: (!decisions.is_empty()).then(|| decisions.into()),
+            rests: Vec::new(),
+            groups: self.groups.clone(),
+            group: self.group,
+            day: self.day,
+            month: self.month,
+            week: self.week,
+            roe: self.roe,
+            calendar,
+            rng: Rng::for_stream(seed, StreamId::GAME),
+            towns_rng: Rng::for_stream(seed, StreamId::TOWNS),
+            taverns_rng: Rng::for_stream(seed, StreamId::TAVERNS),
+            heroes: Arc::new(heroes),
+            pool: Arc::new(self.pool.world(viewer, &taken)),
+            towns,
+            progression: Arc::new(progression),
+            adventure,
+            result: self.result,
+            human_at_build: self.human_at_build,
+            endless: self.endless,
+            grail_finder: self.grail_finder,
+        }
+    }
+
+    /// The level at which `seen`'s viewer sees each map garrison's and town's army, by its object
+    /// index in this game, in index order (none at level 0: not listed).
+    fn levels(&self, seen: &GameObservation) -> Vec<(usize, u8)> {
+        let map = self.adventure.map();
+        let towns = (seen.towns.iter()).filter_map(|view| {
+            map.town_object(view.town)
+                .map(|at| (at, view.garrison.level))
+        });
+        let garrisons = (seen.garrisons.iter()).filter_map(|view| {
+            index_of(&self.adventure, (Some(view.object_type), view.anchor))
+                .map(|at| (at, view.garrison.level))
+        });
+        let mut levels: Vec<(usize, u8)> = towns.chain(garrisons).collect();
+        // An object is a town or a map garrison, never both.
+        let _ = h3_kernel::order::sort_by_unique_key(&mut levels, |&(at, _)| at);
+        levels
+    }
+
+    /// The object whose window is open to `viewer`, by its index in this game: a hire window's or
+    /// a market's on the map (`WorldShown::window`); none.
+    fn window(&self, viewer: PlayerId) -> Option<usize> {
+        let hire = self
+            .hire_dialog(viewer)
+            .and_then(|dialog| match dialog.source {
+                HireSource::Object { index, .. } => Some(index),
+                HireSource::Town { .. } | HireSource::Portal { .. } => None,
+            });
+        let market = self.market(viewer).and_then(|visit| match visit.place {
+            MarketPlace::Object { index, .. } => Some(index),
+            MarketPlace::Town(_) => None,
+        });
+        hire.or(market)
+    }
+
+    /// The heroes `viewer`'s world keeps (the module's documentation), by id: each one's type, its
+    /// details in the world (`None`: none to keep for a ruleset without its type) and, for one on
+    /// the world's map or in a garrison, its owner's colour.
+    fn known(
+        &self,
+        core: &Ruleset,
+        (viewer, seen): (PlayerId, &GameObservation),
+        adventure: &AdventureState,
+    ) -> BTreeMap<HeroId, Known> {
+        let mut known = BTreeMap::new();
+        for info in &seen.heroes {
+            let owner = adventure.hero(info.id).map_or(viewer, |hero| hero.owner);
+            let details = info.details.clone();
+            let details = details.or_else(|| guessed(core, info.hero_type).map(Arc::new));
+            known.insert(info.id, (info.hero_type, details, self.colour(owner)));
+        }
+        for view in seen.tavern.iter().flatten() {
+            let details = tavern_details(core, view).map(Arc::new);
+            known.insert(view.hero.id, (view.hero.hero_type, details, None));
+        }
+        // The heroes the conditions and the quest log name: their types are shown (by the
+        // conditions' view and the log's), so their records are the world's too.
+        let named = (adventure.map().objects().iter())
+            .filter_map(|object| object.quest())
+            .filter_map(|quest| match &quest.mission {
+                Mission::DefeatHero(target) => *target,
+                _ => None,
+            });
+        let conditions = [goal_hero(self.victory()), loss_hero(self.loss())];
+        for hero in named.chain(conditions.into_iter().flatten()) {
+            let hero_type = self.hero(hero).map(|details| details.hero_type);
+            if let (Some(hero_type), false) = (hero_type, known.contains_key(&hero)) {
+                known.insert(
+                    hero,
+                    (hero_type, guessed(core, hero_type).map(Arc::new), None),
+                );
+            }
+        }
+        known
+    }
+
+    /// The world's treasuries: `viewer`'s as it is, every other player's empty (row 25).
+    fn world_treasuries(&self, core: &Ruleset, viewer: PlayerId) -> Treasuries {
+        let kinds = core.resources().len();
+        let rows: Vec<Vec<u32>> = (0..=u8::MAX)
+            .take(self.players.len())
+            .map(PlayerId::new)
+            .map(|player| {
+                let own = self.treasury(player).filter(|_| player == viewer);
+                own.map_or_else(|| alloc::vec![0; kinds], <[u32]>::to_vec)
+            })
+            .collect();
+        Treasuries::from_rows(kinds, &rows)
+    }
+}
+
+/// A hero the world keeps: its type, its details (`None` for a type the ruleset does not have) and
+/// the colour of its owner on the map or in a garrison.
+type Known = (HeroTypeId, Option<Arc<HeroDetails>>, Option<u8>);
+
+impl Decision {
+    /// The decision in `viewer`'s world (the module's documentation): its own, the objects it
+    /// names by index numbered as the world's (`world`'s adventure built from `game`'s), a battle
+    /// as its side may know it; none for another player's.
+    fn world(
+        &self,
+        (game, world): (&GameState, &AdventureState),
+        rules: &GameRuleset,
+        viewer: PlayerId,
+        seed: u64,
+    ) -> Option<Self> {
+        let index = |old: usize| renumbered(&game.adventure, world, old);
+        match self {
+            Self::Battle(battle) => (battle.world(rules.battle(), viewer, seed))
+                .map(|battle| Self::Battle(Arc::new(battle))),
+            _ if !self.owned_by(viewer) => None,
+            Self::ArmyDialog {
+                owner,
+                hero,
+                group,
+                holder: Holder::Mine(mine),
+            } => Some(Self::ArmyDialog {
+                owner: *owner,
+                hero: *hero,
+                group: group.clone(),
+                holder: Holder::Mine(index(*mine)),
+            }),
+            Self::HillFort { owner, visit } => {
+                let mut visit = *visit;
+                visit.index = index(visit.index);
+                Some(Self::HillFort {
+                    owner: *owner,
+                    visit,
+                })
+            }
+            Self::Altar { owner, visit } => {
+                let mut visit = *visit;
+                visit.index = index(visit.index);
+                Some(Self::Altar {
+                    owner: *owner,
+                    visit,
+                })
+            }
+            Self::Exchange { owner, exchange } => {
+                let mut exchange = *exchange;
+                let old = super::object_index(exchange.garrison);
+                exchange.garrison = u32::try_from(index(old)).unwrap_or(u32::MAX);
+                Some(Self::Exchange {
+                    owner: *owner,
+                    exchange,
+                })
+            }
+            Self::Hire { owner, dialog } => {
+                let mut dialog = *dialog;
+                if let HireSource::Object { index: at, .. } = &mut dialog.source {
+                    *at = index(*at);
+                }
+                Some(Self::Hire {
+                    owner: *owner,
+                    dialog,
+                })
+            }
+            Self::Market { owner, visit } => {
+                let mut visit = *visit;
+                if let MarketPlace::Object { index: at, .. } = &mut visit.place {
+                    *at = index(*at);
+                }
+                Some(Self::Market {
+                    owner: *owner,
+                    visit,
+                })
+            }
+            other => Some(other.clone()),
+        }
+    }
+}
+
+impl Calendar {
+    /// The calendar in the world of `viewer` (human or not, on `day`; the module's documentation)
+    /// with the world's `towns`; none for one with no event and the standard conditions.
+    fn world(
+        &self,
+        (viewer, human, day): (PlayerId, bool, u32),
+        towns: &h3_towns::Towns,
+    ) -> Option<Arc<Self>> {
+        let world = Self {
+            events: (self.events.iter())
+                .filter(|event| event.fires(viewer, human, day))
+                .cloned()
+                .collect(),
+            town_events: (0..=u16::MAX)
+                .map(TownId::new)
+                .map_while(|town| towns.town_static(town))
+                .any(|kept| !kept.events.is_empty()),
+            start_events: (self.start_events.iter())
+                .filter(|&&(player, ..)| player == viewer)
+                .copied()
+                .collect(),
+            conditions: self.conditions,
+        };
+        let special = world.conditions != Conditions::default();
+        // The world's towns have no events (`h3_towns`' world): the viewer's start events count.
+        let events = !world.events.is_empty() || !world.start_events.is_empty();
+        (world.town_events || events || special).then(|| Arc::new(world))
+    }
+}
+
+/// `seen`'s hero of id `hero`, if it shows one.
+fn info(seen: &GameObservation, hero: HeroId) -> Option<&crate::observe::HeroInfo> {
+    seen.heroes.iter().find(|info| info.id == hero)
+}
+
+/// Whether the Artifact Merchants' window is open to `seen`'s viewer: a town's market showing its
+/// stock (`WorldShown::merchants`, TWN-STK-001).
+fn merchants(seen: &GameObservation) -> bool {
+    matches!(&seen.decision, Some(DecisionView::Market(view))
+        if matches!(view.place, MarketSeen::Town(_)) && view.offers.screens.contains(&MarketScreen::Buy))
+}
+
+/// What `seen`'s viewer is shown of `town` (`TownShown`, E31 T6e3): its buildings, the popup's top
+/// level or its view by its view's parts, its object alone where the map shows only that; none.
+fn town_shown(seen: &GameObservation, town: TownId) -> Option<TownShown> {
+    match seen.towns.iter().find(|view| view.town == town) {
+        Some(view) => {
+            let owned = view.owner.is_some();
+            Some(if view.buildings.is_some() {
+                TownShown::Buildings
+            } else if view.owner_facts.is_some() {
+                TownShown::Top { owned }
+            } else {
+                TownShown::Seen { owned }
+            })
+        }
+        None => (seen.adventure.objects.iter())
+            .find(|object| object.town == Some(town))
+            .map(|object| TownShown::Object {
+                owned: object.owner.is_some(),
+            }),
+    }
+}
+
+/// The index of the object of `named` (its type and anchor) in `adventure`, the static map's or
+/// one added in play; none.
+fn index_of(adventure: &AdventureState, named: (Option<ObjectTypeId>, Pos)) -> Option<usize> {
+    (0..)
+        .map_while(|at| adventure.object(at).map(|object| (at, object)))
+        .find(|(_, object)| (object.object_type, object.anchor) == named)
+        .map(|(at, _)| at)
+}
+
+/// The world's index of `game`'s object `old` (by its type and anchor: an object the decision
+/// names is one its viewer sees, so the world keeps it); `usize::MAX` for none.
+fn renumbered(game: &AdventureState, world: &AdventureState, old: usize) -> usize {
+    let named = game
+        .object(old)
+        .map(|object| (object.object_type, object.anchor));
+    named
+        .and_then(|named| index_of(world, named))
+        .unwrap_or(usize::MAX)
+}
+
+/// The hero the victory's goal names (5: defeat a hero), if any.
+const fn goal_hero(victory: Victory) -> Option<HeroId> {
+    match victory {
+        Victory::Special {
+            goal: Goal::Hero(hero),
+            ..
+        } => hero,
+        _ => None,
+    }
+}
+
+/// The hero the loss names (1: lose a hero), if any.
+const fn loss_hero(loss: Loss) -> Option<HeroId> {
+    match loss {
+        Loss::Hero(hero) => hero,
+        _ => None,
+    }
+}
+
+/// A hero of `hero_type` in a world when nothing more is shown of it (survey §5.2 rows 11, 28; the
+/// design's plain guess): its type's starting record, GAM-HER-001's defaults without a draw (level
+/// 1, the lowest default experience, the class's primaries, the type's skills and spells, the
+/// spell book its type starts with and the Catapult every record wears, its maximum spell
+/// points); none for a type the ruleset does not have.
+pub(crate) fn guessed(core: &Ruleset, hero_type: HeroTypeId) -> Option<HeroDetails> {
+    core.hero_type(hero_type).map(|ty| {
+        // The draw is the experience's alone, set below.
+        let mut draws = Rng::for_stream(0, StreamId::SETUP);
+        let setup = HeroDetailsSetup::default();
+        let mut details = hero_details(core, &setup, (hero_type, ty), &[], &mut draws);
+        details.experience = DEFAULT_EXPERIENCE.0;
+        details
+    })
+}
+
+/// A tavern hero of the viewer's as its tavern view shows it (row 39; the module's documentation):
+/// its type's starting record with the view's level, experience, primaries, spell points, skills
+/// and artifacts, each backpack place the view does not show the last shown one again, no
+/// learned spells.
+fn tavern_details(core: &Ruleset, view: &TavernHeroView) -> Option<HeroDetails> {
+    guessed(core, view.hero.hero_type).map(|mut details| {
+        let hero = &view.hero;
+        (details.level, details.experience) = (hero.level, hero.experience);
+        (details.primary, details.mana) = (hero.primary, hero.mana);
+        details.skills = view.skills.clone();
+        details.spells = Vec::new();
+        details.worn.iter_mut().for_each(|place| *place = None);
+        details.backpack = Vec::new();
+        for &(place, item) in &view.artifacts {
+            match place {
+                ArtifactPlace::Worn(Position(at)) => {
+                    (details.worn.get_mut(at))
+                        .into_iter()
+                        .for_each(|worn| *worn = Some(item));
+                }
+                ArtifactPlace::Backpack(_) => details.backpack.push(item),
+            }
+        }
+        let hidden = usize::from(hero.carried).saturating_sub(details.backpack.len());
+        let last = details.backpack.last().copied();
+        details
+            .backpack
+            .extend(last.into_iter().cycle().take(hidden));
+        details
+    })
+}

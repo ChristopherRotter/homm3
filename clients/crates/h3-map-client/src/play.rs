@@ -663,6 +663,9 @@ struct Kept {
     /// clock when play first read it (E24 M8 T5c1, design-m8 §8.31: a server's time left counts
     /// down from its receipt).
     clocked: (u32, u64),
+    /// A server's turn's time left when the viewer's battle was handed over (E24 M8 T6a,
+    /// design-m8 §8.35: [`window::Session::battle_ran`]), until its return was told.
+    battle_left: Option<u32>,
 }
 
 impl Kept {
@@ -1023,9 +1026,24 @@ where
             return None;
         }
         let seat = self.hot.battle()?;
-        // MCL-Q75 (b): the battle pauses the turn's timer (E24 M5 T6a, design §5.33).
-        self.kept.hold(now);
+        if self.hot.online() {
+            // A server's turn's timer runs on through the viewer's battle (E24 M8 T6a, design-m8
+            // §8.35; SRV-Q31: against monsters, its end the computer's): the session's clock not
+            // held, the time left at the hand-over kept for the return.
+            self.kept.battle_left = self.turn_left(now);
+        } else {
+            // MCL-Q75 (b): the battle pauses the turn's timer (E24 M5 T6a, design §5.33).
+            self.kept.hold(now);
+        }
         Some(seat)
+    }
+
+    fn battle_ran(&mut self, now: u64) -> Option<u32> {
+        // E24 M8 T6a: the server's time left at the hand-over less its time left now; none where
+        // the turn's timer no longer runs (its end passed the turn on).
+        let before = self.kept.battle_left.take()?;
+        let after = self.turn_left(now)?;
+        Some(before.saturating_sub(after))
     }
 
     fn army(&self, hero: u16) -> Option<Vec<ArmyStack>> {
@@ -1146,6 +1164,9 @@ where
     fn returned(&mut self, now: u64) -> Result<bool, String> {
         self.kept.release(now);
         self.hot.returned();
+        // Over the wire its `GameTurn` comes after the battle's last events (E24 M8 T6a): the
+        // turn runs on once it came.
+        self.hot.await_turn(self.player)?;
         Ok(self.runs(now))
     }
 
@@ -1860,6 +1881,9 @@ pub struct Windowed {
     pub run: Option<(u32, bool)>,
     /// The cursor drawn into the frames (the window's `--drawn-cursor`).
     pub drawn_cursor: bool,
+    /// An unattended run's battles pressed by the battle client's presser, not by hand (E24 M8
+    /// T6a, `--pressed`: the runner's battles; play's default, whose `--by-hand` is the reverse).
+    pub pressed: bool,
 }
 
 /// The seat of a server's game `online` played in a window of its own as `windowed` says, under
@@ -1879,8 +1903,9 @@ pub(crate) fn online_in_window(
         open_window(title, &windowed.folders, windowed.scale, windowed.mute)?;
     let mut options = window::Options::for_play(map, &folders, windowed.run, windowed.mute);
     options.drawn_cursor = windowed.drawn_cursor;
-    // An unattended run's battles by hand too: the seat is played by hand.
-    options.by_hand = windowed.run.is_some();
+    // An unattended run's battles by hand too: the seat is played by hand; pressed (E24 M8 T6a:
+    // the runner's battles) where asked.
+    options.by_hand = windowed.run.is_some() && !windowed.pressed;
     let host = (&mut win, &mut sound, None);
     online_viewed(online, rules, map, host, &options)
 }
@@ -1917,7 +1942,7 @@ pub(crate) fn online_viewed(
     // The game's turns as the lobby listed them (E24 M8 T5c1, design-m8 §8.31): the server's
     // clock in the view, its warnings, its expiry's box. A level-up's own time and the waits for
     // another's not shown yet.
-    // stub: MCL-STUB-37 (a level-up's time over the wire in the window: E24 M8 T6)
+    // stub: MCL-STUB-37 (a level-up's time over the wire in the window: E24 M8 T6b)
     let limit = online.host().turn_ms();
     // The seat's clock as read before the view (E24 M8 T5c1): its time left counted from now, the
     // window's clock (the view's setup counts).
@@ -1951,9 +1976,11 @@ pub(crate) fn online_viewed(
         window: &mut *window,
         sound: &mut *sound,
     };
-    // A battle of the seat's is hosted as the hot seat's, its seat's queries answered by a round
-    // trip each, Auto Combat refused (`MCL-STUB-31`); not tried yet.
-    // stub: MCL-STUB-33 (the window's battles over the wire: E24 M8 T6)
+    // The seat's own battle in its turn is hosted as the hot seat's (E24 M8 T6a, design-m8 §8.35):
+    // its targets asked without waiting, the turn's timer the server's (it runs on through a
+    // battle against monsters); Auto Combat refused (`MCL-STUB-31`). A battle begun in another
+    // player's turn and two humans' battle are T6b's.
+    // stub: MCL-STUB-33 (the window's battles over the wire but the seat's own: E24 M8 T6b)
     let (view, ok, end) = window::window(options, Source::Session(&mut viewed), host)?;
     let left = viewed.left.is_some();
     lines.push(format!("colour {colour}'s view:"));
@@ -2819,6 +2846,139 @@ pub(crate) mod tests {
             .unwrap()
             .matches("\"GameSnapshot\"")
             .count()
+    }
+
+    /// A battle `seat` of `viewed`'s played to its end as the window plays it over a server (E24
+    /// M8 T6a): the view's pass at `now` and the session's pass between the seat's, each a few
+    /// milliseconds apart (the server's answers and the other side's turns come meanwhile), the
+    /// seat's turns played by `strike`.
+    fn fought_online(
+        viewed: &mut Viewed<'_, crate::remote::Remote>,
+        seat: &mut GameSeat,
+        now: u64,
+    ) {
+        use crate::hot_seat::tests::{fight, strike};
+        use crate::window::Session as _;
+        fight(
+            seat,
+            |s| {
+                assert!(viewed.tick(now).unwrap());
+                let refused = viewed.serve(s).unwrap();
+                assert!(refused.is_empty(), "{refused:?}");
+                std::thread::sleep(std::time::Duration::from_millis(5));
+                Vec::new()
+            },
+            strike,
+        );
+    }
+
+    #[test]
+    fn a_server_s_view_fights_its_battle_against_monsters_over_the_wire() {
+        // E24 M8 T6a (design-m8 §8.35): Red's timed view (a minute's turn, read first at the
+        // host's 1 s) walks its twenty Archangels onto a thousand Peasants at 10 s: the battle
+        // opened from the seat's frames, its targets asked without waiting, the Peasants' turns
+        // the server's, fought to its end through the view's session. The turn's timer runs on
+        // through it (the server's, SRV-Q31): the 40 s to the return at 50 s are not given back,
+        // the battle's time told at the return. The level-up it opened is the seat's decision
+        // (answered by default where no box asks it); End Turn waits for Blue. The seat's record
+        // is the server's.
+        use crate::hot_seat::tests::hero;
+        use crate::remote::tests::{rules as host_rules, uploaded_pair};
+        use crate::window::Session as _;
+        use h3_battle_client::battle::Remote as _;
+        let file = MapFile::with("online-battle", &peasants("[[13, 20]]", 1_000), &[PEASANTS]);
+        let (mut online, _blue, host) = uploaded_pair("online-battle", &file.0, Some(60_000));
+        // The host's clock read first as the view's at 1 s, a second behind it from then.
+        host.elapse(1, 0);
+        let rules = host_rules();
+        let (map, red) = (PathBuf::from("game 1"), PlayerId::new(0));
+        let (ours, at) = hero(&online, red);
+        let mut kept = Kept {
+            clocked: (online.seat(red).unwrap().clocked(), 1_000),
+            ..Kept::default()
+        };
+        let mut viewed = online_view(&mut online, (&map, &rules), (red, 0), &mut kept);
+        assert!(viewed.tick(1_000).unwrap());
+        assert!(viewed.battle(5_000).is_none());
+        let north = WirePos { y: at.y - 1, ..at };
+        host.elapse(1, 9_000);
+        assert_eq!(viewed.walk(10_000, ours, vec![north]).unwrap(), None);
+        let mut seat = viewed.battle(10_000).unwrap();
+        // The battle fought at the host's 49 s.
+        host.elapse(1, 49_000);
+        fought_online(&mut viewed, &mut seat, 50_000);
+        assert!(seat.over());
+        assert!(viewed.returned(50_000).unwrap());
+        assert_eq!(viewed.battle_ran(50_000), Some(40_000));
+        assert_eq!(viewed.battle_ran(50_000), None);
+        // The level-up holds the game: the turn's timer stopped with 11 s left.
+        assert_eq!(viewed.turn_left(55_000), Some(11_000));
+        assert!(matches!(viewed.decision(), Some(Decision::LevelUp { .. })));
+        let mut lines = Vec::new();
+        window::close_levels(&mut viewed, 50_000, &mut lines).unwrap();
+        assert_eq!(viewed.decision(), None);
+        assert!(!lines.is_empty());
+        assert_eq!(viewed.end_turn(51_000).unwrap(), Ended::Waits);
+        let mut lines = Vec::new();
+        crate::connect::checked(&mut online, &mut lines).unwrap();
+        assert!(
+            lines[0].starts_with("the seat's record: the server's, messages 1 to "),
+            "{lines:?}"
+        );
+    }
+
+    #[test]
+    fn a_server_s_turn_run_out_in_its_battle_has_the_server_play_it_out() {
+        // E24 M8 T6a (design-m8 §8.35; SRV-Q31): Red's minute runs out in its battle against the
+        // Peasants, its human idle: the server's computer plays Red's side to the end, answers the
+        // level-up by its default and ends Red's turn. The view hosts the battle to its end with
+        // nothing of its own sent; its return passes the turn on with no time of the turn's to
+        // tell, and the view, which shows the expiry then, waits for Blue's turn. The seat's
+        // record is the server's.
+        use crate::hot_seat::tests::hero;
+        use crate::remote::tests::{rules as host_rules, uploaded_pair};
+        use crate::window::Session as _;
+        use h3_battle_client::battle::Remote as _;
+        let file = MapFile::with(
+            "online-run-out",
+            &peasants("[[13, 20]]", 1_000),
+            &[PEASANTS],
+        );
+        let (mut online, _blue, host) = uploaded_pair("online-run-out", &file.0, Some(60_000));
+        host.elapse(1, 0);
+        let rules = host_rules();
+        let (map, red) = (PathBuf::from("game 1"), PlayerId::new(0));
+        let (ours, at) = hero(&online, red);
+        let mut kept = Kept {
+            clocked: (online.seat(red).unwrap().clocked(), 1_000),
+            ..Kept::default()
+        };
+        let mut viewed = online_view(&mut online, (&map, &rules), (red, 0), &mut kept);
+        assert!(viewed.tick(1_000).unwrap());
+        let north = WirePos { y: at.y - 1, ..at };
+        assert_eq!(viewed.walk(10_000, ours, vec![north]).unwrap(), None);
+        let mut seat = viewed.battle(10_000).unwrap();
+        host.elapse(1, 61_000);
+        for _ in 0..2_000 {
+            assert!(viewed.serve(&mut seat).unwrap().is_empty());
+            seat.poll(0).unwrap();
+            if seat.over() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert!(seat.over());
+        assert!(!viewed.returned(62_000).unwrap());
+        assert_eq!(viewed.battle_ran(62_000), None);
+        assert_eq!(viewed.decision(), None);
+        assert!(!viewed.tick(62_100).unwrap());
+        assert_eq!(viewed.end_turn(62_200).unwrap(), Ended::Waits);
+        let mut lines = Vec::new();
+        crate::connect::checked(&mut online, &mut lines).unwrap();
+        assert!(
+            lines[0].starts_with("the seat's record: the server's, messages 1 to "),
+            "{lines:?}"
+        );
     }
 
     #[test]

@@ -94,7 +94,7 @@ fair variant; the budget per map size held (ADR-0030 point 13).
 which part: the adventure and town lanes' inboxes, as point 14 says, or the ai lane
 `cross-lane`), then the world, `choose_fair` and the close; one task a session. **At T6d
 (AI-Q82):** the ai lane builds the world `cross-lane`, each part then its lane's; plain guesses
-first; the towns up to the highest seen id; T6e in four tasks.
+first; the towns up to the highest seen id; T6e in four tasks (T6e4 in two, AI-Q86).
 
 | Task | Content |
 |---|---|
@@ -107,7 +107,8 @@ first; the towns up to the highest seen id; T6e in four tasks.
 | T6e1 | The world's adventure map (AI-Q82: the ai lane `cross-lane`): the fog (the deep fog `HIDDEN`), the objects numbered anew with their per-object state, the towns' slots up to the highest seen id, the heroes' places, armies and boats (`E31-design.md` §5's rows 1 to 3, 5 to 8, 20, 21, 23, 40, 11's army); the adventure lane told |
 | T6e2 | The objects' contents and guards, plain guesses (rows 9, 10, 12 to 16, 22, 32 to 37, 41 to 45; AI-Q84: whole, the game's inputs passed by the caller, row 27 to T6e4) |
 | T6e3 | The towns' part (rows 17, 18, 24, 29, 38): the `built` set made to give the public values, the garrisons at the viewer's level; the town lane told |
-| T6e4 | The game's part (rows 4, 11's details, 19, 25 to 28, 31, 39, the streams), `GameState::world` and its three properties (invisible but the top level's garrison-hero mark of another's town, T6e3; one projection one world; idempotent), the adventure part's `WorldShown` from the game (the heroes' types, the map garrisons' and towns' levels, the open window) and the town store's `TownShown` (each town's view level, T6e3), the cost measured |
+| T6e4a | The game's part, the assembly (AI-Q86: T6e4 cut in two): `GameState::world` from the three parts, the adventure part's `WorldShown` and the town store's `TownShown` from the game's own observation (the heroes' types and shown armies, the garrisons' and towns' levels, the open window, each town's view level), the game's own fields replaced (the streams and seeds, another's treasury empty, another's decisions and every rest none, the viewer's decisions' objects renumbered and its battle as its side knows it, the hero store up to the highest id kept with another's heroes their type's start and the viewer's tavern heroes as their view, the pool, the calendar); the three properties (rows 11's and 28's details, 25, 39) |
+| T6e4b | The guesses of their own (AI-Q86): the Grail (rows 4, 19: the puzzle's placement, the presence, the finder), another hero's day of points (row 31), a guarded visit's question (row 27), the properties' pairs over them, the cost measured on `computer-turns-towns-36` |
 | T6f | `choose_fair`: the port on the world; the property (two games with one projection, one command); the hosts' choice of variant (the env, the server, the sweep) |
 | T6g | The close: the sweep with the fair variant, the budget per size, the exit's audit, the checkpoint |
 
@@ -163,6 +164,11 @@ first; the towns up to the highest seen id; T6e in four tasks.
   bar at the viewer's level, no other player's garrison hero, formation loose, a boat spot its
   owner's team's, the sea points the viewer's own; rows 17, 18, 24, 29, 38 built (`E31-log.md`
   T6e3).
+- **T6e4a** (2026-12-15, AI-Q86: T6e4 cut in two, `cross-lane`): `GameState::world` in `h3-game`'s
+  `state/world.rs`, the parts given what the game's observation shows (`WorldShown::army` new:
+  an ally's and a meeting's armies kept); the game's fields replaced (the streams, the treasuries,
+  the decisions, the hero store to the highest id kept, `HeroPool::world`, the calendar); the
+  properties on the game's pairs and on five played fixture maps; #1693 (`E31-log.md` T6e4a).
 
 ## Increment 7 (cut at T1b; confirmed at the checkpoint, AI-Q31)
 

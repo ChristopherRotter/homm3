@@ -1952,9 +1952,9 @@ pub enum AdventureEventKind {
         max_movement: u32,
     },
     /// A hero's day spells after a command that changed them (ADV-SPL-002, E08 T142a; increment
-    /// 15's design note §16): a cast of Fly or Water Walk, a boarding, the new day. Told once a
-    /// command, after its movement ([`OwnHeroes::tell`]). Seen by the hero's owner alone, as its
-    /// spells are (ADR-0016 point 6).
+    /// 15's design note §16): a cast of Fly or Water Walk (since E12 T28b Visions or Disguise,
+    /// ADV-INF-004), a boarding, the new day. Told once a command, after its movement
+    /// ([`OwnHeroes::tell`]). Seen by the hero's owner alone, as its spells are (ADR-0016 point 6).
     DaySpellsChanged {
         /// The hero.
         hero: HeroId,

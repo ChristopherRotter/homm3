@@ -2,7 +2,8 @@
 
 use h3_content::FactionId;
 use h3_towns::{
-    Building, BuildingId, BuildingSet, Horde, MAX_LINES, PrimarySkill, TownRecord, VisitPrimary,
+    Building, BuildingId, BuildingSet, Counts, Dwelling, GrowthInputs, Horde, MAX_LINES,
+    PrimarySkill, RecruitSource, Town, TownRecord, VisitPrimary, WeekKind,
 };
 
 use super::*;
@@ -12,7 +13,8 @@ const PROFILE: &str = "synthetic:faithful";
 /// The synthetic pack's file: the parameters and a record of `vale` (its two levels).
 const VALE: &str = SYNTHETIC_TOWNS;
 
-/// The synthetic expansion's file: an override of `vale`.
+/// The synthetic expansion's file: an override of `vale` (since E09 T91f appending its third line
+/// and that line's dwelling).
 const VALE_OVERRIDE: &str = SYNTHETIC_EXT_TOWNS;
 
 fn compiled() -> TownRuleset {
@@ -74,14 +76,18 @@ fn the_synthetic_record_compiles_with_its_override() {
         [
             (1, vec![core.creature_by_key("synthetic:spearman").unwrap()]),
             (2, vec![core.creature_by_key("synthetic:brute").unwrap()]),
+            (
+                8,
+                vec![core.creature_by_key("synthetic-ext:colossus").unwrap()]
+            ),
         ]
     );
-    // The part's tree (E09 T91b): two lines of one step, the highest level 2; since T91d1 its
-    // two creature indexes, line n's at n − 1.
-    assert_eq!((part.lines(), part.steps(), part.levels()), (2, 1, 2));
-    assert_eq!(part.indexes(), 2);
-    assert_eq!((part.index_of(2, 0), part.index_of(1, 1)), (Some(1), None));
-    assert_eq!((part.line_step(1), part.line_step(2)), (Some((2, 0)), None));
+    // The part's tree (E09 T91b): lines of one step, line n's index n − 1 (T91d1); since T91f the
+    // expansion's third line of level 8 (the record's two, levels 1 and 2), so three indexes.
+    assert_eq!((part.lines(), part.steps(), part.levels()), (3, 1, 8));
+    assert_eq!(part.indexes(), 3);
+    assert_eq!((part.index_of(3, 0), part.index_of(1, 1)), (Some(2), None));
+    assert_eq!((part.line_step(2), part.line_step(3)), (Some((3, 0)), None));
     assert_eq!(part.params().unwrap().capitol_demoted_to, "city_hall");
     assert_eq!(part.params().unwrap().neutral_garrison[1].count, [5, 7]);
     // E09 T8c2: the synthetic pack's Visions parameters and the expansion's creature.
@@ -168,6 +174,78 @@ fn the_synthetic_record_compiles_with_its_override() {
         assert_eq!(record.guild_weight(spell(k)), w);
     }
     assert_eq!(record.guild, guild);
+}
+
+#[test]
+fn the_expansion_s_appended_line_plays_through_the_part() {
+    // covers: TWN-GRO-001, TWN-GRO-003, TWN-REC-001, TWN-EVT-004
+    // E09 T91f (E18's CT-75, survey §3 (c); design §169's criterion 3): the expansion's override
+    // appends `vale`'s third line, the level-8 colossus, and its dwelling, as WoG's 8th level
+    // onto SoD's records; the record's buildings keep their ids, the den after them.
+    let core = core(&[h3_pack::SYNTHETIC_CORE, h3_pack::SYNTHETIC_EXT_CORE]);
+    let part = compiled();
+    let record = vale(&part);
+    let colossus = core.creature_by_key("synthetic-ext:colossus").unwrap();
+    let own = compile(&[(h3_pack::SYNTHETIC_CORE, VALE)], PROFILE).unwrap();
+    let count = vale(&own).buildings.len();
+    let id = |k: &str| record.building_by_key(k).unwrap();
+    let den = id("colossus_den");
+    assert_eq!(den.index(), count);
+    assert_eq!(
+        vale(&own).building_by_key("dwelling_2"),
+        Some(id("dwelling_2"))
+    );
+    let roles = building(record, "colossus_den").roles;
+    assert_eq!(roles.dwelling, Some(Dwelling { line: 3, step: 0 }));
+    let index = part.index_of(3, 0).unwrap();
+    assert_eq!(part.index_creature(record, index), Some(colossus));
+    // The build: the den once the level-2 dwelling stands (its requirements closed: the first
+    // dwelling and the fort).
+    let set = |keys: &[&str]| keys.iter().fold(BuildingSet::EMPTY, |s, &k| s.with(id(k)));
+    let below = set(&["fort", "dwelling_1"]);
+    let town = |built: BuildingSet| Town::new(record.faction, built, BuildingSet::EMPTY);
+    assert!(!h3_towns::buildable(&town(below), &part, false, false).contains(den));
+    let standing = set(&["fort", "dwelling_1", "dwelling_2"]);
+    assert!(h3_towns::buildable(&town(standing), &part, false, false).contains(den));
+    // The growth: none without the den; with it the colossus's, the Legion by the line's level
+    // (8, the capacity's last) and nothing by level 7.
+    let built = town(standing.with(den));
+    let owned = |level: usize| {
+        let mut inputs = GrowthInputs::NEUTRAL;
+        inputs.owned = true;
+        if let Some(legion) = inputs.legion.get_mut(level.wrapping_sub(1)) {
+            *legion = 3;
+        }
+        inputs
+    };
+    let grows =
+        |town: &Town, inputs: &GrowthInputs| h3_towns::growth(town, &part, &core, index, inputs);
+    assert_eq!(grows(&town(standing), &owned(8)), 0);
+    let base = grows(&built, &owned(0));
+    assert_eq!(base, core.creature_info(colossus).unwrap().growth);
+    assert_eq!(
+        (grows(&built, &owned(8)), grows(&built, &owned(7))),
+        (base + 3, base)
+    );
+    // The week of the line (its base's growth more), the hire from the one count, an event's
+    // creatures by line (lost without the den).
+    let week = WeekKind::of([colossus], 4);
+    let grown = h3_towns::week_growth(&built, &part, &core, &week, &owned(0));
+    assert_eq!(grown.available(index), base + week.bonus(&part));
+    let source = RecruitSource::Index(u8::try_from(index).unwrap());
+    let stock = h3_towns::recruit_stock(&grown, &part, source);
+    assert_eq!(stock, [(colossus, grown.available(index))]);
+    assert_eq!(
+        h3_towns::check_recruit(&grown, &part, source, (colossus, 1)),
+        Ok(())
+    );
+    let event = h3_towns::event_creatures(&built, &part, &[0, 0, 4]);
+    assert_eq!(event.available(index), 4);
+    let lost = h3_towns::event_creatures(&town(standing), &part, &[0, 0, 4]);
+    assert_eq!(lost.available(index), 0);
+    // The view's counts: the part's three indexes.
+    let counts = Counts::from_fn(part.indexes(), |at| event.available(at));
+    assert_eq!(counts.as_slice(), [0, 0, 4]);
 }
 
 #[test]
@@ -833,6 +911,14 @@ fn the_parser_is_strict() {
         parse(&text).unwrap().towns[0].creatures[0].creatures.len(),
         4
     );
+    // An override's appended lines alike, its appended buildings as strict as a record's (E09
+    // T91f).
+    let five = r#"[["colossus", "a", "b", "c", "d"]]"#;
+    let text = VALE_OVERRIDE.replace(r#"[["colossus"]]"#, five);
+    let line = TownPackError::CreatureLine("synthetic:vale".into());
+    assert_eq!(parse(&text), Err(line));
+    let text = VALE_OVERRIDE.replace("dwelling = [3, 0]", "dwelling = [3, 0]\nlevel = 8");
+    assert!(matches!(parse(&text), Err(TownPackError::Syntax(_))));
 }
 
 #[test]

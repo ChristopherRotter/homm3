@@ -478,8 +478,11 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   `m8a`, a hand test). Done tasks in full: [`E24-log-m8.md`](E24-log-m8.md); the design:
   [`E24-design-m8.md`](E24-design-m8.md) (§8). **T0 to T5 done** 2026-12-05 to 2026-12-15 (their
   lines moved verbatim to [`E24-archive.md`](E24-archive.md), "M8's done tasks"; each task's
-  record in the log's "M8 T…"). Next **T6** (battles over the wire, cut with the user
-  at its start).
+  record in the log's "M8 T…"). **T6** cut in three by the user (2026-12-15): **T6a done**
+  (the seat's own battle in the window against monsters in its turn, the turn's timer the
+  server's; design-m8 §8.35); next **T6b** (two humans' battle in both windows, a computer's
+  attack on a waiting seat, the battle's and a level-up's clocks), then T6c (Auto Combat over the
+  wire, `cross-lane`).
 
 ### The parallel plan (the user, 2026-12-04)
 

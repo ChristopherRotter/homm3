@@ -453,6 +453,7 @@ fn the_owner_sees_its_tavern_heroes_and_is_told_each_change() {
     assert_eq!(view.army, game.pool().away(t).unwrap().army);
     assert_eq!(view.skills, details.skills);
     assert_ne!(seen, observe(&game, &rules, Viewer::Player(BLUE)).tavern);
+    crate::tests::world::holds(&game, &rules);
     // The week tells each changed slot, its parts after it, to its owner alone; folding them
     // gives the views after (but the spell points a new day regains, untold).
     let before: Vec<_> = [RED, BLUE]
@@ -551,6 +552,19 @@ fn the_view_shows_the_backpacks_first_places_and_its_count() {
         .map(ArtifactPlace::Backpack)
         .collect();
     assert_eq!(carried, first);
+    // Red's world: the hero as its view shows it, each hidden backpack place the last shown one
+    // again (all books here: the backpack as it is), no learned spells.
+    crate::tests::world::holds(&game, &rules);
+    let world = game.world(&rules, RED, crate::tests::world::WORLD_SEED);
+    let kept = world.hero(id).unwrap();
+    assert_eq!(kept.backpack, vec![book; 7]);
+    let shown = &view.hero;
+    assert_eq!(
+        (kept.level, kept.experience, kept.primary, kept.mana),
+        (shown.level, shown.experience, shown.primary, shown.mana)
+    );
+    assert_eq!(kept.skills, view.skills);
+    assert!(kept.spells.is_empty());
     // The worn ones first, by position.
     assert!(matches!(
         view.artifacts[0].0,

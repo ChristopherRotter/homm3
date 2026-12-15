@@ -172,8 +172,10 @@ pub use town::{TavernVisit, TownHeroError, TownHeroMove, TownReveal};
 /// objects ([`Holds::Quest`], tag 12) and, last, the quests' block ([`AdventureState::quest`]:
 /// each Seer's Hut's and Quest Guard's quest still held, the players whose heroes visited it, a
 /// defeat mission's record). v35 (E31 T5h, the ai lane's, `cross-lane`; AI-Q72): each seat's kind
-/// after its human flag ([`AdventureState::kind`], GAM-SET-005, ADV-MOV-014).
-pub const ADVENTURE_STATE_HASH_VERSION: u32 = 35;
+/// after its human flag ([`AdventureState::kind`], GAM-SET-005, ADV-MOV-014). v36 (E12 T28b,
+/// E12's increment 3 design note §42; ADV-INF-004): each hero's day spells' Visions and Disguise
+/// levels after the door's casts ([`DaySpells`]).
+pub const ADVENTURE_STATE_HASH_VERSION: u32 = 36;
 
 /// Version of the adventure ruleset part's canonical hash encoding (ADR-0015 point 2; owned by the
 /// adventure lane). v2 (E08 T5a): the setup bounds and the army slots. v3 (E08 T6b): the starting

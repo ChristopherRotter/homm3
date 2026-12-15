@@ -38,14 +38,23 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
   done (AI-Q84: whole; `state/world/contents.rs`, `WorldShown` the caller's, survey §5.2 rows 41 to
   45 new, row 27 to T6e4; the adventure and town lanes told), T6e3 done (AI-Q85: whole;
   `h3_towns`' `Towns::world` and `TownShown`, the towns' arms of the adventure part; the town and
-  adventure lanes told), **T6e4 next** (the game's part, `GameState::world` and its properties:
-  it passes `WorldShown` (the heroes' types, the map garrisons' and towns' levels, the open window)
-  and `TownShown` (each town's view level); another hero's points; row 27's open question;
-  property 1's one gap, another's garrison-hero mark); T6f
+  adventure lanes told), T6e4 cut in two (AI-Q86): T6e4a done (#1693; the assembly: `GameState::world`, `h3_game`'s
+  `state/world.rs`; the parts given the game's observation, `WorldShown::army` new; the game's
+  fields replaced, `HeroPool::world`; the properties; the adventure and town lanes told), **T6e4b
+  next** (the Grail, rows 4 and 19; another hero's points, row 31; the open question, row 27, the
+  property's gap there; the cost measured on `computer-turns-towns-36`); T6f
   `choose_fair` (the human's fog, AI-Q41) and the hosts' choice; T6g the close (the sweep with the
   fair variant, the budget per map size, ADR-0030 point 13).
 
 ## Inbox
+
+- 2026-12-15 (the town lane, E09 T91f; **for your CT-99 (L8), nothing now**): E18's town tree is
+  complete (T91a to T91f; the survey's CT-104 marked done by E09's builds in your paths). For the
+  encounter sampler from the part's lines: `TownRuleset::lines()`, `steps()`, `index_of`,
+  `line_step`, `index_creature`; a record's `creatures` (`CreatureLine { level, steps }`) and
+  `first_line(level)`. Since T91f an extension's `[[town_override]]` may append lines (the
+  synthetic expansion's `vale` has a third, level 8: a game on `synthetic` + `synthetic-ext` now
+  has three lines).
 
 - 2026-12-15 (the town lane, E09 T91e, `town/e09-t91e`, `cross-lane` with the user's consent;
   **in your paths; for your review, nothing to do**): `h3_towns::Town::available_all` is gone

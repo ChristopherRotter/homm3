@@ -383,10 +383,12 @@ fn judgement_day_s_game_plays_to_day_8_and_is_the_engine_s_replay() {
     // file's run repeated. E09 T88: moved by the game state hash v49 (the towns' names drawn at
     // the build, the setup stream's last draws: the same game) and on `master` since that pin
     // (#1619, #1620 ran without the installation), pinned from the script's replay; E24 M8
-    // T5b2c1: the window file's run repeated, the same hash.
+    // T5b2c1: the window file's run repeated, the same hash. E12 T28b: moved by the adventure
+    // state hash v36 (the Visions and Disguise levels), pinned from the script's replay; the
+    // window file's run to be repeated (the map-client lane's inbox).
     assert_eq!(
         verified(&hot, &game, &rules),
-        (128, 8, 0x8a9a_1108_015e_e5e0)
+        (128, 8, 0xc41d_50f5_3810_521c)
     );
     let bytes = std::fs::read(&map).unwrap();
     for k in 0..2 {
@@ -457,7 +459,7 @@ fn the_town_game_plays_to_day_8_each_view_the_engine_s_and_is_the_engine_s_repla
     // change of the engine's rules or of play's input), the window file is run again.
     assert_eq!(
         verified(&hot, &game, &rules),
-        (100, 8, 0xdbe3_1e59_4afb_c0f8)
+        (100, 8, 0x4cca_9feb_9f31_1c8d)
     );
     let bytes = std::fs::read(&file.0).unwrap();
     for k in 0..2 {

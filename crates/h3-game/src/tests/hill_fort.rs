@@ -142,6 +142,7 @@ fn a_hill_forts_visit_opens_its_decision_for_its_owner_until_it_is_left() {
     let open = state.hill_fort(RED).copied().unwrap();
     assert_eq!((open.hero, open.object_type, open.anchor), (HERO, ty, AT));
     assert_eq!(state.hill_fort(BLUE), None);
+    world::holds(&state, &rules);
     // The view: the three gogs of level 3 for 3 × 60 gold at 50 %, the imps of level 1 free;
     // both within the 2 000 gold, the whole's 90 too.
     let row = |slot, creature, count, price: Vec<(ResourceId, u32)>| HillFortRowView {

@@ -2103,6 +2103,8 @@ fn the_fold_keeps_the_own_heroes_day_spells() {
         fly: Some(3),
         water_walk: None,
         doors: 1,
+        visions: None,
+        disguise: Some(2),
     };
     assert_eq!(own(&v), held);
     let before = v.clone();
@@ -2123,8 +2125,11 @@ fn the_fold_keeps_the_own_heroes_day_spells() {
         ],
     );
     assert_eq!(v, before);
+    // E12 T28b (v142): the Visions and Disguise levels folded as Fly's.
     let now = DaySpells {
         water_walk: Some(2),
+        visions: Some(0),
+        disguise: Some(1),
         ..held
     };
     fold(

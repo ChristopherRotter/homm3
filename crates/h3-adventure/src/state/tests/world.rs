@@ -39,15 +39,21 @@ fn sir(_: HeroId) -> Option<HeroTypeId> {
     Some(SIR)
 }
 
+/// No other player's army shown.
+const fn no_army(_: HeroId) -> bool {
+    false
+}
+
 /// No map garrison's army shown.
 const fn no_garrison(_: usize) -> u8 {
     0
 }
 
-/// What the game shows a viewer in these tests: every hero of [`SIR`], no garrison's army, no
-/// window open.
+/// What the game shows a viewer in these tests: every hero of [`SIR`], no other player's army, no
+/// garrison's army, no window open.
 pub(super) const SHOWN: WorldShown<'static> = WorldShown {
     hero_type: &sir,
+    army: &no_army,
     garrison_level: &no_garrison,
     window: None,
     merchants: false,
@@ -422,7 +428,7 @@ fn a_world_keeps_the_tiles_and_objects_its_viewer_sees() {
     }
 }
 
-// covers: ADV-FOG-006
+// covers: ADV-FOG-006, GAM-TEM-004
 #[test]
 fn another_players_hero_has_its_types_starting_army_in_a_world() {
     for faithful in [false, true] {
@@ -455,6 +461,19 @@ fn another_players_hero_has_its_types_starting_army_in_a_world() {
             },
         );
         assert!(typeless.hero(HeroId::new(2)).unwrap().army.is_empty());
+        // An army the game shows (an ally's, a meeting's) is kept; its formation is not.
+        let shown = state.world(
+            &rules.0,
+            &rules.1,
+            RED,
+            &WorldShown {
+                army: &|hero| hero == HeroId::new(2),
+                ..SHOWN
+            },
+        );
+        let blue = shown.hero(HeroId::new(2)).unwrap();
+        assert_eq!(blue.army, state.hero(HeroId::new(2)).unwrap().army);
+        assert_eq!((blue.formation, blue.tactics), (Formation::Loose, false));
     }
 }
 

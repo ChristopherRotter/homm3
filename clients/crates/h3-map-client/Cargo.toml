@@ -62,6 +62,10 @@ h3-towns.workspace = true
 # the WebSocket's server side and the key that signs its welcomes, as the battle client's tests.
 tungstenite.workspace = true
 ed25519-dalek.workspace = true
+# The loopback host's computer for the battles' unowned sides (E24 M8 T6a: a seat's battle against
+# monsters), as the server's: the battle's types its `Bot` names.
+h3-battle.workspace = true
+h3-content-battle.workspace = true
 
 [lints]
 workspace = true

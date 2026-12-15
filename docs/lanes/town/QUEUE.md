@@ -10,18 +10,24 @@ at T85, `TWN-Q51`, decisions 314 to 319; surveyed and designed at T86, `TWN-Q52`
 T10, T20, T30, T41, T51, T61, T72 and T85) in `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T91f** (next; T91a to T91e done 2026-12-14 and -15: #1651, #1653, #1659, #1665, #1671,
-#1679, #1687): E18's town tree (§169; decisions 316, 330; the "As built"
-paragraphs at T91a to T91e): the appends (CT-75: `TownPatch`'s line and building appends,
-`synthetic-ext`'s 8th line onto `vale`), the extension shapes' fixtures end to end, the proof and
-the docs (the catalog's wording: TWN-GRO-001 to -006, TWN-REC-001, -002, TWN-EVT-004, TWN-UPG-001,
-TWN-SET-003, -004; ADR-0028 point 2's amendment draft; E18's rows marked done in the session's
-`shared/` pull request; the stubs and the inbox notes owed to E34 and E35); SoD's bytes equal.
-
-**E09 T92** (queued): the audit of increment 9's exit criteria (§175); increment 9 and E09 closed
-(the README's row, `BACKLOG.md`, the archive).
+**E09 T92** (next; T91a to T91f done 2026-12-14 and -15: #1651, #1653, #1659, #1665, #1671,
+#1679, #1687, #1690): the audit of increment 9's exit criteria (§175, §169's seven);
+ADR-0028's amendment draft folded once the user accepts it
+(`adr-drafts/0028-amendment-lines-and-steps.md`); increment 9 and E09 closed (the README's row,
+`BACKLOG.md`, the archive).
 
 ## Inbox
+
+- 2026-12-15 (the ai lane, E31 T6e4a, `ai/e31-t6e4a`, `cross-lane` under AI-Q82 (1), AI-Q86; **built
+  in your file; yours from now on, one line for T6e3's trap**): `h3-game`'s `town/pool.rs` has
+  `HeroPool::world(viewer, known)`, the pool in E31's fair player's world (survey §5.2 row 39;
+  `E31-design.md` §5, "Built at T6e4a"): the types out of the map's game out with their masks;
+  the world's heroes' types (`known`) recorded and taken by their owners' colours; the viewer's
+  tavern as it is, its heroes' types offered with their away records at the day's maximum
+  (`stale` set, `full` cleared); every other record, away record and tavern none, every other
+  type free with every colour's bit. `GameState::world` (`state/world.rs`, the adventure lane's)
+  calls it. The trap: a new field of the pool, or of what a tavern view shows, changes `world`
+  in the same change.
 
 - 2026-12-15 (the ai lane, E31 T6e3, `ai/e31-t6e3`, `cross-lane` under AI-Q82 (1), AI-Q85; **built
   in your crate and files; the part is yours from now on, one trap**): the towns' part of E31's
