@@ -953,6 +953,16 @@ impl<'a> Screen<'a> {
             at: t,
             what: String::from(what),
         };
+        // Until the opening's busy cursor ends and during a switch the mouse's moves are not
+        // hovered, the point alone kept (E24 M7 T8, R1-4): `town_screen_init` flushes the load's
+        // input (§7.9; the fade in's screens have an empty status bar and no outline, §7.16),
+        // a switch's moves are dropped (its load hovers at the mouse, its cursor comes back there).
+        if let Input::Pointer(point) = input
+            && (t < SHOWN || self.switch.is_some())
+        {
+            self.pointer = point;
+            return Ok(());
+        }
         if self.switch.is_some() {
             return Err(unmodelled("an input during a switch"));
         }

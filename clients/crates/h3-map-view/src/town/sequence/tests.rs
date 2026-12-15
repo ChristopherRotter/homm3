@@ -235,6 +235,46 @@ fn the_hover_its_outline_and_the_cursor_at_the_poll() {
 }
 
 #[test]
+fn the_mouses_moves_during_the_load_and_a_switch_keep_its_point_alone() {
+    // E24 M7 T8 (R1-4): the opening's load flushes its input (§7.9), so a move before the busy
+    // cursor's end hovers nothing: the fade in's screens have an empty status bar and no outline
+    // (§7.16); the cursor comes back at the mouse.
+    let (p, b, t) = (panel(), bar(), texts());
+    let mut screen = opened(&[9, 13], true, (&p, &b, &t));
+    let inputs = [pointer(100, [11, 21]), pointer(300, [11, 21])];
+    screen.play(&inputs, 200).unwrap();
+    assert_eq!((screen.status.as_str(), screen.hovered), ("", None));
+    assert!(outlines(&screen).is_empty());
+    assert!(at(&screen, 100).is_empty());
+    screen.play(&inputs, 299).unwrap();
+    assert_eq!(
+        at(&screen, 250),
+        ["cursor 1 0 10 21", "due 300", "counters 2 0"]
+    );
+    assert_eq!(screen.status, "");
+    // The next move hovers.
+    screen.play(&inputs, 300).unwrap();
+    assert_eq!(screen.status, "Castle");
+    // A switch's moves: no refusal, no hover; its load hovers at the mouse, its cursor comes back
+    // there.
+    let (t, names) = (
+        bar_texts(),
+        ["Ashford", "Briarwood", "Coldpeak"].map(String::from),
+    );
+    let mut screen = listed_three(&[0], (3, 0, Some(1)), (&p, &b, &t), &names);
+    let inputs = [timed(400, Input::Click([768, 446])), pointer(500, [11, 21])];
+    screen.play(&inputs, 549).unwrap();
+    assert_eq!(
+        (screen.status.as_str(), screen.hovered),
+        ("View Ashford", None)
+    );
+    screen.play(&inputs, 550).unwrap();
+    assert_eq!(screen.hovered, Some(9));
+    screen.play(&inputs, 650).unwrap();
+    assert_eq!(at(&screen, 650)[0], "cursor 1 0 10 21");
+}
+
+#[test]
 fn the_cursor_at_an_odd_x_with_the_bugs_fixed() {
     let (p, b, t) = (panel(), bar(), texts());
     let mut opening = opened(&[9], true, (&p, &b, &t)).opening;
@@ -1295,7 +1335,7 @@ fn a_slots_press_switches_with_the_fades_the_load_and_the_late_step() {
     let mut screen = listed_three(&[0], (3, 0, Some(1)), (&p, &b, &t), &names);
     let during = [
         timed(400, Input::Press([768, 446])),
-        timed(500, Input::Pointer([1, 1])),
+        timed(500, Input::Press([1, 1])),
     ];
     let err = screen.play(&during, 500).unwrap_err();
     assert_eq!(
