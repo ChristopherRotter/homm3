@@ -143,6 +143,12 @@ first; the towns up to the highest seen id; T6e in four tasks.
   port on it with the human's fog (AI-Q41); the projection's ids kept, the `TownId`s up to the
   highest seen, the objects numbered anew; three properties; the ai lane builds it `cross-lane`,
   plain guesses first; T6e cut in four; ADR-0030 point 14 amended (#1669) (`E31-log.md` T6d).
+- **T6e1** (2026-12-15, whole, AI-Q83): the adventure map's world, `cross-lane` in `h3-adventure`
+  (`AdventureState::world`, `state/world.rs`): the fog, the seen objects numbered anew with their
+  tables (their contents the game's until T6e2), the towns' slots, the heroes with another's army
+  guessed from its type, the boats, the explored layers, the viewer's flags and knowledge;
+  `StaticMap::new`'s lists split from its draws; the three properties on the part's pairs
+  (`E31-log.md` T6e1).
 
 ## Increment 7 (cut at T1b; confirmed at the checkpoint, AI-Q31)
 

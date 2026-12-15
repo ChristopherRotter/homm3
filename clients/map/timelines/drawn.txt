@@ -582,6 +582,13 @@ cast-portal-afloat t00560 585477692ac59623
 cast-portal-afloat t00740 0697f68c6eda4926
 cast-portal-afloat t00920 0713af89f3967143
 cast-portal-afloat t01100 fccaf581877f1b34
+cast-portal-in-town t00000 c2c922b433ac0162
+cast-portal-in-town t00100 5026d228aa7072e7
+cast-portal-in-town t00300 b0ee4b123956e1a7
+cast-portal-in-town t00564 0a1877a4ebdd69b3
+cast-portal-in-town t00744 7fb1ddb077e23fb2
+cast-portal-in-town t00924 13d730491b5a7089
+cast-portal-in-town t01104 cfd392269d05b3b3
 cast-portal-lands t00000 d0e55b02e12ad109
 cast-portal-lands t00100 abc7747f141f97e9
 cast-portal-lands t00300 12ce2ad390806ef0

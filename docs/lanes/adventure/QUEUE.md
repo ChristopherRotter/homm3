@@ -21,6 +21,23 @@ their inbox told). T34 casts the four spells on it later. **Depends on:** T27a (
   `Vec<u16>` by line (the import's seven slots; `TownEvent::creatures` the part's `lines()` of
   them): the setup literals in `h3-map`'s `src/tests/builds_map.rs` and `towns.rs` follow. No
   version moved (map import v40 stays; the import's setup values and every hash unchanged).
+- 2026-12-15 (the ai lane, E31 T6e1, `ai/e31-t6e1`, `cross-lane` under AI-Q82 (1); **built in
+  your crate; the part is yours from now on, one trap to add**): `AdventureState::world` in
+  `state/world.rs` (E31's fair player's world of the adventure map, ADR-0030 point 14,
+  `E31-design.md` §5): the fog (`StaticTile::HIDDEN` off the explored tiles and the fringe), the
+  objects the viewer sees numbered anew with every per-object table, the towns' slots up to the
+  highest seen `TownId` (placeholders on no tile), the heroes (another's army guessed from its
+  type), the boats, the explored layers, the viewer's flags (`Flags::world`) and knowledge
+  (`Visits::world`). `StaticMap::new` split with no behaviour change: `bare`, `put` (under
+  `place`), `list_objects`, `finish`; `channels::check_surfaces` apart from `channels::build`.
+  Nothing calls it yet (the ai lane's T6e4 and T6f do); T6e2 (the objects' contents) and T6e3 (the
+  towns) extend it. **The trap for your `TRAPS.md`:** `state/world.rs` is trusted tooling beside
+  `observe`, as `h3-battle`'s `world.rs`: a change of what a viewer may know of the adventure map
+  (`observe`'s list, `docs/06-security.md`), and a new per-object or per-hero table of the state,
+  changes it in the same change; its tests (`state/tests/world.rs`: the world's observation is the
+  game's, one observation gives one world, the world of a world is itself) catch a table it does
+  not move.
+
 - 2026-12-11 (the town lane, E09 T90b, `town/e09-t90`, `cross-lane` with the user's consent;
   **changed in your crates, for your review; your next replay format is v41**): the adventure
   replay format **v40** (`REPLAY_FORMAT_VERSION`, the hiring test's pin, every golden's `format`
@@ -191,3 +208,15 @@ their inbox told). T34 casts the four spells on it later. **Depends on:** T27a (
   kinds hold none of T27a's classes and it fails identically on `master` 65b99d5: `cc
   e8535873c13ae1167605ad441863faea7aeb81ff354457090f8a6707327e78d7` (0.4 s at `--profile
   fast-test` once built). Not committed (no fix).
+
+- 2026-12-14 (`map-client-sub1`, E24 M6 T5d2b2, `map-client/e24-m6-t5d2b2`, `cross-lane`, MCL-Q218
+  (a) answered by the user; **changed in your crate, for your review; nothing to build**): Town
+  Portal's caster is no obstacle to its own town, as the original (`adventure_cast_open` lifts it,
+  `hero_hide` clears its town's visitor at 0x4D77A5 before the visitor test 0x41D7A1).
+  `state/portal.rs`: `heroed` skips the caster, so `portal_destination` refuses `Occupied` only for
+  another hero on the entrance and `portal_targets` lists the caster's own town; below Advanced a
+  hero in a town of its team lands on that same entrance (`arrival` with from = to, the points and
+  the mana spent). TWN-TPT-002 amended; tests `the_caster_is_no_obstacle_to_its_own_town` and
+  `below_advanced_another_hero_on_the_nearest_town_refuses_the_cast`; the plans' oracle
+  `check_portal` (`h3-map` `play/travel.rs`) lets the caster stand on the entrance and checks its
+  spells unchanged at the arrival (MCL-Q219). No replay or bot report moved.

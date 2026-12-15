@@ -135,8 +135,11 @@ enum Surface {
     Water,
 }
 
-/// Checks the teleporters' surfaces and builds the channels of `map` (its objects placed and
-/// resolved): ADV-TEL-002, ADV-TEL-001's A-42.
+/// Checks the teleporters' surfaces (when `CHECKED`) and builds the channels of `map` (its
+/// objects placed and resolved): ADV-TEL-002, ADV-TEL-001's A-42. The player's world (E31 T6e1,
+/// `world.rs`) builds them on the teleporters it keeps without the check (a kept teleporter's
+/// visitable tile may lie under the deep fog): a constant, so the build's instance is the one
+/// loop it was (the gates' XL workload measured 1.7 % more with the check in a function apart).
 ///
 /// # Errors
 ///
@@ -147,7 +150,10 @@ enum Surface {
 /// case is unread (survey §1: none of the shipped maps holds one, every monolith and gate on land,
 /// every Whirlpool tile on water).
 // rule: ADV-TEL-001, ADV-TEL-002
-pub(super) fn build(map: &StaticMap, part: &AdventureRuleset) -> Result<Channels, SetupError> {
+pub(super) fn build<const CHECKED: bool>(
+    map: &StaticMap,
+    part: &AdventureRuleset,
+) -> Result<Channels, SetupError> {
     let kind = |index: usize| {
         map.objects[index]
             .object_type
@@ -171,7 +177,7 @@ pub(super) fn build(map: &StaticMap, part: &AdventureRuleset) -> Result<Channels
                     Surface::Water => !matches!(passage, Some(Passage::Water(_))),
                 }
             });
-        if off {
+        if CHECKED && off {
             return Err(SetupError::TeleporterSurface(index));
         }
     }

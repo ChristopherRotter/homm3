@@ -311,7 +311,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   object by its tile, type and anchor), and no value may count on the map's last town (the world's
   store ends at the highest seen id, placeholders below it); a hero the world keeps always has
   details. A new read of something the player may not know
-  is a new row of the survey's §5.2 with its replacement in the world.
+  is a new row of the survey's §5.2 with its replacement in the world. The adventure map's part is
+  `h3_adventure`'s `state/world.rs` (T6e1, the adventure lane's since): what it leaves to T6e2 to
+  T6e4 is the game's own until then, so a pair of the property of one projection, one world moves
+  only what the parts built so far replace (a seen hero's army of another speed moves its points,
+  T6e4's row 31).
 
 **Environment**
 - An agent sees the projected observation only (AI-Q1 decision 10); `fork` and `state_hash` read the full state, for tools and training (the C ABI is for trusted local consumers, ADR-0011; never forward the hash to a client).

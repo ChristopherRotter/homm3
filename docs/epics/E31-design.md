@@ -133,11 +133,13 @@ checked at T6d). **The towns** (AI-Q82 (3)): every `TownId` up to the highest th
 `Gates::read`'s `map_while`), an unseen one a neutral placeholder with no place on the world's
 map (no owner, its type's standard set without a fort, an empty garrison, no hero), none beyond.
 
-**The fog.** Explored tiles as they are. The fringe (ADV-FOG-005) with its terrain and, under
-`ADV-QUIRK-1`, its objects and heroes; a wandering monster in either profile (E08 decision 40).
-The deep fog `StaticTile::HIDDEN` (blocked land with nothing on it, `SearchFog::Assumed`'s
-precedent), so no search passes it and no candidate lies there; an object seen in part stays whole
-(ADV-FOG-004), and the guard flags and the teleporters' channels are computed again on what stays.
+**Built at T6e1** (`h3_adventure`'s `state/world.rs`, `AdventureState::world`; its module
+documentation is the record): the fog (the deep fog `StaticTile::HIDDEN`, the fringe by
+`ADV-QUIRK-1`, a wandering monster on it in either profile, an object seen in part whole, a blocker
+cut to the tiles shown), the objects numbered anew with their tables, the towns' slots (a
+placeholder right before the next seen town, on no tile), the heroes, their boats and the empty
+ones seen, the explored layers, the viewer's flags and knowledge, rows 1 to 3, 5 to 8, 20, 21, 23,
+40 and row 11's army. The objects' contents stay the game's until T6e2 (AI-Q83).
 
 **The streams.** The world's master seed and its streams (the game's, the towns', the taverns')
 come from `seed`. The port reads none of them (its draws are the caller's, ADR-0030 point 8:
@@ -150,14 +152,10 @@ measured, better ones later):
 
 | Rows | What | Replacement | Part |
 |---|---|---|---|
-| 1, 2, 5 | Enemy heroes: place, reach, threat, danger | F: each hero the viewer sees (id, owner, tile, boat; type public). N: an unseen one is absent (no threat, defence or danger from it) | adventure |
-| 11, 28, 31 | A seen enemy hero's details, army and day of points | G: its type's starting record (class primaries, starting skills and spells, no artifacts, mana its maximum), its type's starting troops at each range's low end, no week marks, no sea points; the attack and defence factor from them. A world keeps details for every hero it keeps (`fighter`, `reaches` and the danger map skip a hero without). F once E12's quick view (ADV-Q75) lands: its creatures and count words | game (details), adventure (army) |
+| 11, 28, 31 | A seen enemy hero's details, army and day of points | G: its type's starting record (class primaries, starting skills and spells, no artifacts, mana its maximum), its type's starting troops at each range's low end, no week marks, no sea points; the attack and defence factor from them. A world keeps details for every hero it keeps (`fighter`, `reaches` and the danger map skip a hero without). F once E12's quick view (ADV-Q75) lands: its creatures and count words | game (details; the army built at T6e1, the points with its army's speed the game's) |
 | 29 | The team's Castle Gates, the visitors | F: the viewer's towns' gates, an ally's while its own hero visits it. G: no gate in any other town. Visitors F where seen, else N | towns |
 | 30 | Town Portal's narrowed destination | F: every town of the team is seen (the team's explored layer) | none needed |
-| 3, 20, 40 | The Eyes, Observatories, Pillars; boats under the fog | F: the explored bits, the seen objects and boats. N: under the deep fog (no scouting term there) | adventure |
-| 6, 7, 23 | The candidates, the fog test, the prospects' search | the fog above, with the fair switch (`SearchFog::Human`) | adventure, ai |
-| 8 | Guards and teleporter exits under the fog | F: the monsters on explored and fringe tiles, the guard flags recomputed. N: the deep fog's. Exits: the seen monoliths of the channel; an unseen gate's pair N | adventure |
-| 21 | The map's counts of towns and mines | F: the world's towns (above), its seen mines and Lighthouses | adventure |
+| 6, 7, 23 | The candidates, the fog test, the prospects' search | the fog (built at T6e1), with the fair switch (`SearchFog::Human`) | ai (T6f) |
 | 9 | Monsters' and guards' counts | G: a monster at its count word's lower bound (1 for the first word). A mine's guards F for its team, else one stack of the named creature at the word's lower bound (N when none is named). A pile's, artifact's, scroll's or box's guards N | adventure |
 | 10 | A map garrison's army | F at the viewer's level: all of it at level 3; at level 2 each stack at its word's lower bound; at level 1 each creature at 1; at level 0 empty | adventure |
 | 12 | Pandora's Boxes, events | G: an empty box. N: events (the port values them 0) | adventure |

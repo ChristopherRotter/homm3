@@ -3432,3 +3432,59 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   the towns, T6e4 the game's part, the assembly and the properties). ADR-0030 point 14 amended in
   `shared/e31-t6d` (#1669).
 - **Verify:** docs only (`check-docs` passes; CI runs no verify for docs).
+
+## T6e1 — the adventure map's world (2026-12-15, increment 6)
+
+- **Start.** A cloud clone at `master` 65b99d5 (T6d's #1669 and #1670 merged); the PC's engine set
+  staged at the start; the setup's baseline lost to a VM restart (`master`'s CI stands in).
+  **AI-Q83:** T6e1 whole (offered the static map and the state apart); the objects' true contents
+  until T6e2, the property of one projection, one world tested on what T6e1 covers.
+- **Built** (`crates/h3-adventure/src/state/world.rs`, `cross-lane` under AI-Q82 (1); its module
+  documentation is the record of what the world keeps and leaves):
+  - `AdventureState::world(core, part, viewer, hero_type)`: the viewer's world of the adventure
+    map. `hero_type` gives a hero's type (public); the game passes it at T6e4.
+  - **The static map:** the explored tiles and the fringe keep their terrain, road, river and coast,
+    every other tile `StaticTile::HIDDEN`; the objects the viewer sees (`observe`'s test:
+    explored, the fringe under `ADV-QUIRK-1`, a monster's on the fringe in either profile), each
+    typed one whole, a blocker cut to the tiles shown whole; none that left the map, no event; the
+    added objects folded into the static list after the map's; numbered anew in map order. The
+    tiles' marks, the visit lists, the guard flags, the economy's lists, the Obelisks' numbers, the
+    quests, the channels, the shares and the content hash follow from them, as in a build.
+  - **The towns' slots:** a placeholder (the part's first town type, no tile, `Holds::Town`, no
+    owner) for each unseen `TownId` below the highest seen, pushed right before the next seen town
+    so that `TownId`s keep their order; none past it.
+  - **The state:** the viewer's heroes whole; another's it sees with its tile, owner, identity and
+    boat, its army its type's starting stacks at their low ends (`guessed_army`), loose, no tactics,
+    listed in id order among its owner's; their boats (another's on its hero's tile) and the empty
+    boats shown, numbered anew, an empty boat's owner and captain kept only if the viewer's; the
+    viewer's team's explored layer, the others empty; the per-object tables moved by the new
+    indices (`army_left`, `fractions`, owners, the weekly, dwelling, camp, fountain and quest
+    blocks, the dwellings' kept in their normal form); the per-hero blocks (marks, day spells,
+    once-per-hero marks) of the viewer's heroes alone, its garrison heroes included; `Flags::world`
+    (its bits alone, the Obelisks' marks by the new numbers) and `Visits::world` (its knowledge
+    alone); every block none when nothing is left (their normal form, so property 2 holds).
+  - **Left to later tasks** (the game's own until then): the objects' contents and guards, the
+    weekly marks, the emptied and sold entries, the springs, the merchants, the boat tiles (T6e2);
+    the seen towns' garrisons and garrison heroes (T6e3); another hero's points (its army's speed
+    moves them: row 31) and the Grail's tile (T6e4).
+- **The split** (no behaviour change, every test and hash equal): `StaticMap::new`'s map record
+  `bare`, `place` through `put` (an object as built), the lists `list_objects` and the rest
+  `finish`; `channels::build::<CHECKED>` (the world's without the surfaces' check: a kept
+  teleporter's visitable tile may lie under the deep fog). The check first stood in a function
+  apart: `build-gates-xl-144` (the pairing's worst case, 89 % in `channels::build`) measured
+  +1.67 % against `master` 65b99d5 (999.1 M against 982.7 M Ir), all of it in `channels::build`;
+  the constant kept the build's loop as it was: +0.01 % (982.8 M). `fork-xl-144` equals `master`
+  (its +1.36 % against the stored file is `master`'s).
+- **Tests** (`state/tests/world.rs`, both profiles): the world's observation is the game's and its
+  world is itself (red, blue, a non-player; after a walk and a removal); pairs with one observation
+  give one world (terrain and a hut under the deep fog, an unseen hero moved, a seen hero's army of
+  the same speed, blue's town owner, purchases, keys, knowledge, marks and day spells, a blocker's
+  fringe tile without the quirk); the tiles and objects kept (the placeholder, the Obelisk seen in
+  part, the cut blocker, the moved garrison and quest, the guard flags); another's guessed army;
+  the tables and the viewer's knowledge; the boats renumbered. `world.rs`, `flags.rs`, `visits.rs`,
+  `channels.rs` at 100 % of regions.
+- **Agent's calls** (change freely): the placeholder's place (right before the next seen town; a
+  placeholder's anchor (0, 0, 0)); an aboard boat of another's on its hero's tile; the per-hero
+  blocks the viewer's alone (another's marks and day spells are row 11's details, none); an empty
+  boat's flag kept only for the viewer; formation loose and no tactics for another's hero (row 11).
+

@@ -44,6 +44,43 @@ impl Flags {
         obelisks: Vec::new(),
     };
 
+    /// The flags in `viewer`'s world (E31 T6e1, `world.rs`): its own bits alone (another
+    /// player's purchases, keys and marks never show, ADR-0016 point 6), the Obelisks' marks by
+    /// the world's `obelisks` numbers, each of which `old` gives the old number of; none when
+    /// nothing is left.
+    pub(crate) fn world(
+        &self,
+        viewer: PlayerId,
+        obelisks: usize,
+        old: impl Fn(usize) -> Option<usize>,
+    ) -> Option<Self> {
+        let own = bit(viewer);
+        let types = |types: &[(ObjectTypeId, u8)]| -> Vec<(ObjectTypeId, u8)> {
+            (types.iter())
+                .map(|&(ty, players)| (ty, players & own))
+                .filter(|&(_, players)| players != 0)
+                .collect()
+        };
+        let marks: Vec<u8> = (0..obelisks)
+            .map(|number| {
+                old(number)
+                    .and_then(|n| self.obelisks.get(n))
+                    .map_or(0, |p| p & own)
+            })
+            .collect();
+        let world = Self {
+            bought: types(&self.bought),
+            keys: self.keys.map(|players| players & own),
+            kinds: types(&self.kinds),
+            obelisks: if marks.iter().any(|&players| players != 0) {
+                marks
+            } else {
+                Vec::new()
+            },
+        };
+        (world != Self::NONE).then_some(world)
+    }
+
     /// Whether `player` holds the kind mark of `object_type`.
     pub(crate) fn knows_kind(&self, player: PlayerId, object_type: ObjectTypeId) -> bool {
         self.kinds
