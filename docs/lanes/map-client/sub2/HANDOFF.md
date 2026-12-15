@@ -16,7 +16,7 @@ lane HANDOFF's (three sessions).
   last **T6d4** in play 2026-12-15) and the inbox's **E09 T90 read-in** (§7.56). **T7** (a whole
   hot-seat game) cut by the user at its start 2026-12-15 (the queue): **T7a done** (§7.57: the
   play situation `game-play`, the game `clients/map/games/town-game.txt` to day 8 headless,
-  pinned by `script::tests`, final hash 0xdbe31e594afbc0f8), **T7b done** (kept whole; §7.58:
+  pinned by `script::tests`, final hash 0x4cca9feb9f311c8d since E12 T28b), **T7b done** (kept whole; §7.58:
   `town-game.window.txt`, the window's replay and records the script's byte for byte; the
   pointer over the hero list fixed); **next the build's visit** (`MCL-STUB-205`, its own task,
   cut with the user at its start), then T8 (M7's closure). Each done task:

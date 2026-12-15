@@ -29,7 +29,7 @@ in `QUEUE-ARCHIVE.md`).
     to **day 8** (the user: a week of builds and the new week's growth and hires; 98 commands
     accepted, 0 refused, 1 battle); the replay verified, both records read, each seat's view the
     engine's after every line; `script::tests` pins its report and the final hash
-    0xdbe31e594afbc0f8.
+    (0xdbe31e594afbc0f8 at T7a; 0x4cca9feb9f311c8d since E12 T28b's state hash v36).
   - **T7b** (kept whole by the user at its start, 2026-12-15; rejected: by days 1–4 and 5–8, by
     player's turns; **done** 2026-12-15: the log's "M7 T7b", design §7.58) the same game in the
     window by hand (`town-game.window.txt` under Xvfb by

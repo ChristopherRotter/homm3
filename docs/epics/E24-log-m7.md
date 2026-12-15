@@ -1412,7 +1412,10 @@ T7a (the VM restarted once: files kept); `xdotool` and `x11-utils` installed, th
   (`game.toml`: 100 commands, day 8, 0xdbe31e594afbc0f8) and both humans' records equal the
   script's run's (the release build, `--script`) byte for byte (`cmp`). Played again from a
   fresh start after the fix below: the same replay and records, 1 318 frames and 1 344 changes
-  exact (the counts move with the run's timing).
+  exact (the counts move with the run's timing). After `master`'s merge (E12 T28b: the adventure
+  state hash v36, the game's final hash re-pinned by the adventure lane at 0x4cca9feb9f311c8d)
+  run again on a new release build: the replay and both records the script's byte for byte,
+  1 315 frames and 1 338 changes exact (the inbox's E12 T28b note's town game part).
 - **Found and fixed:** on Red's day 8 the pointer over the hero list named the other slot's hero
   (Orrin over Rion's portrait): the hover's list (`engine::hover::table`'s `hero_list`) sorted the
   viewer's heroes by type, the panels' (`engine::panels::kingdom_heroes`) by the view's hero list
