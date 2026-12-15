@@ -3709,3 +3709,50 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   the fork workloads +1.4 % alike, which this change does not reach); `h3-sim`'s tests and
   `cargo check --workspace --all-targets` pass.
 - No version moved; no rule's behaviour in a game changed. The adventure lane told (inbox).
+
+## T6e4b2 — the Grail in the world; the world's cost (2026-12-15, increment 6)
+
+- **Start.** A cloud clone at `master` 11faddd (T6e4b1's #1698 merged); the PC's engine set
+  staged at the start; the setup's baseline verified at once (CI's fingerprint on `master`'s
+  code, the light gates). **AI-Q88:** T6e4b2 whole; the design's "else its target" (it read the
+  hidden Grail) replaced by a fit whose view shows nothing the viewer knows; the presence from
+  what the viewer is shown as its own.
+- **Built** (`cross-lane` under AI-Q82 (1), AI-Q87; the modules' documentation the record):
+  - **Rows 4 and 19, `h3_game`'s `state/world/grail.rs` (new):** the world's Grail from the
+    viewer's puzzle (`puzzle`) and observation. Each tile of the map fits when the view it would
+    lay (`PuzzleParams::origin`) agrees with the tiles shown: off the map where shown off it, on it
+    with the shown terrain where the viewer knows the terrain (`TileView::Ground`, `Seen`). One
+    placement among the fits: its first tile; several: the first fitting tile whose view shows no
+    known tile, else the first fitting tile; the scan stops once several placements and such a tile
+    are found. No view (no Obelisk numbered, no place): no Grail. The world of a world picks the
+    same (its view shows the known terrain and the deep fog, so its fits are among the game's). The
+    presence: buried, but where a hero whose details the viewer is shown carries the Grail's
+    artifact or a town of its own has a building of the Grail's role. The finder (GAM-SCO-001, the
+    observation's score at the end) the viewer's alone.
+  - **`h3_adventure`:** `WorldShown::grail: Option<(Pos, bool)>` (the caller's), kept as the
+    static map's place and the merchants' block's presence (`Merchants::world`, the town lane's
+    file, takes it).
+  - **Found: property 1 broke on any map with an unseen Obelisk.** The world's static map numbers
+    the Obelisks it keeps (T6e1), so `obelisk_count` (the observation's `ObeliskCount::numbered`,
+    the puzzle's n, public) fell to the seen ones. `StaticMap::unseen_obelisks` (0 in a game) now
+    counts the others after the kept ones' numbers; `obelisks()` lists the kept ones. No fixture of
+    T6e1 to T6e4b1 had an unseen Obelisk.
+  - **The cost, `h3 ai computer --worlds true`:** `h3_sim::computer::play_with` (`play` with a
+    hook before each computer's command) builds the acting player's world there, timed apart
+    (`ComputerReport::worlds`, `world_secs`). Measured (`E31-design.md` §5, "The cost"): 0.84 M Ir
+    and 0.075 ms a world on `computer-turns-towns-36`'s games (about 28 % of `choose`'s own count a
+    command); 46 M Ir and 3.3 ms on Myth and Legend (XL, Impossible), a mean turn of about 450 ms
+    for the faithful's 220 ms, past ADR-0030 point 13's 300 ms; 61 % of the XL world the fringe
+    test per tile (`fog::on_fringe`), the Grail's scan below 1 %. Recorded for T6g: a fringe plane
+    built once a world first, then the host's cache.
+- **Tests:** `h3-game`'s `tests/world_grail.rs`: the one placement's first tile on the
+  computer's Grail map (10 × 10) and the pairs of the Grail moved to another tile of that
+  placement; before a piece the first tile, a pair of another placement, no Grail without an
+  Obelisk; on grass 16 × 16 the unknown fit (its view on hidden tiles) and a pair; on grass 7 × 7
+  every fit known, the first; the presence by a carried Grail and by a town's building, the finder
+  the viewer's; [`holds`] (properties 1 and 3) on each. `h3-adventure`: the world's Grail the
+  caller's, never the game's; the unseen Obelisk counted in the world and its world. `h3-cli`: the
+  games the same with `--worlds`, a world a computer's command.
+- **Verify:** VERIFY.
+- No version moved; no rule's behaviour in a game changed. The adventure and town lanes told
+  (inboxes).

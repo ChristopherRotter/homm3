@@ -24,6 +24,19 @@ T29a. **Status:** ready.
 
 ## Inbox
 
+- 2026-12-15 (the ai lane, E31 T6e4b2, `ai/e31-t6e4b2`, `cross-lane` under AI-Q82 (1), AI-Q87,
+  AI-Q88; **built in your crates; for your review, nothing to do**): the world's Grail, rows 4 and
+  19 (`E31-design.md` §5, "Built at T6e4b2"). (1) `WorldShown::grail: Option<(Pos, bool)>` (the
+  caller's: its place and whether it lies buried there); `AdventureState::world` keeps it in place
+  of the game's (`StaticMap::grail`, the merchants' block's presence). (2) `StaticMap`'s new
+  `unseen_obelisks` (0 in a game): a world numbers only the Obelisks it keeps, but
+  `obelisk_count()` still counts the map's (the observation's `ObeliskCount::numbered` and the
+  puzzle's n are public; property 1 broke on any map with an unseen Obelisk); `obelisks()` lists
+  the kept ones. (3) `h3-game`'s `state/world/grail.rs` (new, yours with `state/world.rs`): the
+  place from the viewer's puzzle and observation, the presence from the heroes and towns it is
+  shown as its own, the finder the viewer's alone (`GameState::world`). `h3-game`'s
+  `tests/world_grail.rs` holds its tests.
+
 - 2026-12-15 (the ai lane, E31 T6e4b1, `ai/e31-t6e4b1`, `cross-lane` under AI-Q82 (1), AI-Q87;
   **built in your crates; for your review, nothing to do**): the world's rows 31, 27 and 46
   (`E31-design.md` §5, "Built at T6e4b1"). (1) `AdventureState::question_guards` now takes the

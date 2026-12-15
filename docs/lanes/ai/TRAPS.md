@@ -317,7 +317,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   adventure lane's; its `HeroPool::world` the town lane's): `GameState::world` builds what the
   parts are given (`WorldShown`, `TownShown`) from the game's own observation, so a new thing the
   game shows changes the world in the same change (the viewer's open offer too, `WorldShown::offer`
-  since T6e4b1). What T6e4b1 leaves to T6e4b2 (the Grail) is the game's own until then: a pair of
+  since T6e4b1, the Grail `WorldShown::grail` since T6e4b2: its place from the viewer's puzzle and
+  observation, its presence from the heroes and towns the viewer is shown as its own; a new
+  reader of the Grail in the world reads that guess, never the game's place). The world's static
+  map numbers only the Obelisks it keeps but counts the others (`obelisk_count`, the puzzle's n,
+  public): `obelisks()` lists the kept ones alone. A pair of
   the property of one projection, one world moves only what the world replaces. Another player's
   heroes' points are recomputed on the world (`start_turn`), so a pair may move their points spent
   or week marks, and another computer's kind (row 46, 0 in a world). Property 1 has two stated gaps

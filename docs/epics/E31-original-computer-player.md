@@ -95,7 +95,9 @@ which part: the adventure and town lanes' inboxes, as point 14 says, or the ai l
 `cross-lane`), then the world, `choose_fair` and the close; one task a session. **At T6d
 (AI-Q82):** the ai lane builds the world `cross-lane`, each part then its lane's; plain guesses
 first; the towns up to the highest seen id; T6e in four tasks (T6e4 in two, AI-Q86; T6e4b in
-two, AI-Q87).
+two, AI-Q87). **At T6e4b2 (AI-Q88):** the Grail where the puzzle does not single out a placement
+on a fit whose view shows nothing the player knows; dug only where the player is shown it as its
+own.
 
 | Task | Content |
 |---|---|
@@ -175,6 +177,11 @@ two, AI-Q87).
   new); the viewer's open question's facts kept at its object (row 27, `WorldShown::offer`), the
   question's guards told by the object's kind; property 1's row-27 gap closed #1698 (`E31-log.md`
   T6e4b1).
+- **T6e4b2** (2026-12-15, AI-Q88: whole, `cross-lane`): the Grail (rows 4, 19): its place where the
+  viewer's puzzle lays the view (one placement: its first tile; several: the first whose view shows
+  nothing known, else the first), buried but where the viewer is shown it as its own, the finder
+  the viewer's alone; the world's static map counts the Obelisks it does not keep; the world's
+  cost measured (`h3 ai computer --worlds`) (`E31-log.md` T6e4b2).
 
 ## Increment 7 (cut at T1b; confirmed at the checkpoint, AI-Q31)
 
