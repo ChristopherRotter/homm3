@@ -90,7 +90,10 @@ lane HANDOFF's (three sessions).
   steps, the gating on another's turn and the drop at a kept message; b: the visit's level-ups
   from the engine's decisions (`MCL-STUB-201`); **taken whole by the user**, a stop at the seam if
   it grows; the originals staged from the user's machine at the start). #1675 found merged.
-  Branch `map-client/e24-m7-t6d4`. Next: part a by a worker agent, then part b.
+  Branch `map-client/e24-m7-t6d4`. **Part a done** (design §7.54, pushed: cf0e482, fb6b6bb,
+  64e88db: the bars' dialogs in play, `MCL-STUB-202` lifted, `town-dialogs.window.txt`;
+  check.sh passed, 65 drawn town sequences exact). Next: part b (the level-ups, `MCL-STUB-201`)
+  by a worker agent; then the docs and the PR.
 
 - **2026-12-14/15, M7 T6d3** (offered cut in three, the hero screen and the right presses /
   the Upgrade / the level-ups; taken whole by the user; the originals staged from the user's
