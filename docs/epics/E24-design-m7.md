@@ -3271,3 +3271,23 @@ protocol change.
   after a town's purchase dropped from `recruit_play::Recruit::play` and
   `town_frames::windows::answered` (their `town` flags and the replay's `windows::close` gone); the
   dialog closes with the engine's decision (`recruit::Open::after`'s `After::Closed`).
+- **Tests:** `h3-map-view`: `tests/town_played.rs`'s
+  `the_town_screens_answer_the_ship_the_cells_and_the_growth_boxes_parts` (the ship among the
+  standing set, never built, none for an answer without it; the cells' weeks; each part of the box;
+  the fort's rows with and without an answer), `growth::tests::the_town_screens_answer_gives_the_statues_and_the_legions_lines`
+  (every line of the box against the engine's sum), `sequence::tests::a_late_answers_town_renewed_its_pieces_kept_shown_by_the_new_standing_set`;
+  `h3-map-client`: `play::tests::play_s_town_screen_asks_its_facts_and_sends_the_switch`
+  (installation-gated, on the new play situation `map/town/situations/ship-play.toml`: Ashford's
+  facts with the answer hold the recorded `castle-ship` still's standing set exactly, the ship among
+  it, none without; Down's `Switch` taken, the new town's answer told, the visitor's spells grown; on
+  another player's turn no `Switch`).
+- **Measured** (2026-12-15): the drawn town sequences 65 exact, the same digests;
+  `played_town_sequences` 41 of 65 exact, line for line as the branch's base's (54ebd1b, built
+  apart): the 24 others the known kinds (the harness's written heroes, the status line, the hall's
+  opening, `dungeon-levels`' visit, §7.55), and none of the compared facts' growths, parts or
+  standing sets differs from the kept parts' (no recorded sequence has a ship; `castle-ship` is a
+  still, matched by the play test); play's 21 town games (the new
+  `clients/map/games/town-ship.window.txt`: Ashford's screen with the ship, Down's
+  `Switch { town: 1 }` and its answer, Exit) every frame read back exact, afresh and as the
+  headless loop's; `clients/scripts/check.sh` whole (coverage: 0 missed regions, lines and
+  functions); the scoped verify.
