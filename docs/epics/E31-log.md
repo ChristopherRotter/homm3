@@ -3488,3 +3488,66 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   blocks the viewer's alone (another's marks and day spells are row 11's details, none); an empty
   boat's flag kept only for the viewer; formation loose and no tactics for another's hero (row 11).
 
+
+## T6e2 — the objects' contents and guards (2026-12-15, increment 6)
+
+- **Start.** A cloud clone at `master` 628a551 (T6e1's #1676 merged); the PC's engine set staged
+  at the start; the setup's baseline found the code verified on 628a551 (light gates only).
+  **AI-Q84:** T6e2 whole (offered T6e2a what a hero fights, T6e2b what it takes), sub-agents as
+  needed; what the game shows beside the map passed by the caller; row 27 to T6e4.
+- **Built** (`crates/h3-adventure/src/state/world/contents.rs`, `cross-lane` under AI-Q82 (1);
+  its module documentation is the record of each replacement):
+  - **`WorldShown`** (exported; `world`'s `hero_type` folded in): the heroes' types, a map
+    garrison's level by object index (`h3_game::MapGarrisonView`'s: TWN-VEW-002, -003), the open
+    window (a dwelling's or a camp's hire window, a Black Market's) and the merchants' window.
+    `GameState::world` passes the game's at T6e4; the tests pass their own.
+  - **Each object the world keeps** (`world_object`): a monster at its count word's least count
+    (`MonsterParams::count_floor`, new; survivors folded in, no fraction), a month's monster's least
+    aggression, free to flee and grow, no treasure; every guard none but a mine's (its owner's
+    team's as they stand, else the guards its hint shows: `hinted`, one stack of the named
+    creature, two of the template's first two creatures for a mixed hint) and a bank's (unknown:
+    the first level; known: the first level whose unsplit, not upgraded guards give its team's
+    hint, else the first whose word it is with the hint's guards left on it; looted kept where
+    known; its artifacts as many placeholders as the level's); a map garrison at the viewer's
+    level (as it stands to its owner's team; slots by place and counts at 3, the word's least at 2,
+    one at 1, none at 0; removable but to its owner's team); a pile's, a campfire's and a chest's
+    least amount, a find, Pandora's Box, an artifact, a scroll and a Prison holding nothing; a
+    Shrine's spell, a Witch Hut's skill, a gift's price and a University's skills their viewer's
+    knowledge (ADV-VIS-006), a Scholar's gift and the Pyramid's spell none; an abandoned mine's
+    resource its owner's team's, else the part's first mine's (its set that one); a Shipyard's tile
+    its owner's team's; a Black Market's stock while its window is open, else empty; a quest of
+    the viewer's log whole (a monster mission's target renumbered, none where the world drops
+    it), any other none. A town's garrison (`army_left`), formation and spot stay the game's
+    (T6e3).
+  - **The blocks:** the weekly objects' contents their kind's least (`least_weekly`), the marks the
+    viewer's bit; the dwellings as their week begins, the viewer's team's without guards
+    (`DwellingWeek::without_guards`), the open window's as it stands; a camp its levels' first
+    creature with none left, the open window's as it stands; a Fountain of Fortune its kind's first
+    value (`first_fortune`); every Magic Spring full; no fraction; the quests at their start's
+    state, the viewer's log's visited by the viewer alone; `Visits::world` the emptied objects the
+    viewer knows and the open market's sold entries; `Merchants::world` (the town lane's
+    `town/merchants.rs`) the stock while their window is open, else each entry empty, the random
+    artifacts' marks the bans (`ArtifactMarks::world`).
+  - **Found by the tests** (the worker sub-agent): the observation names an object the viewer
+    knows or one of its heroes marked whether it sees it or not (`known_by`, `marks_of`; a Cover of
+    Darkness hides an explored tile again, TWN-COV-001), so the world dropped their knowledge
+    (property 1). The world now keeps such an object unseen. An object that left the map stays
+    dropped (its knowledge leaves the observation with it; no once-per-hero object leaves the map,
+    so no mark is lost).
+  - **Survey §5.2 rows 41 to 45** (the port's reads the list lacked): a Shrine's spell and a
+    University's skills before a visit; a weekly object's contents; a Fountain of Fortune's value
+    once visited; the Magic Springs; a placed artifact's identity (the observation names none, the
+    original draws its picture: the adventure lane told).
+  - **AI-STUB-44:** the fair player never buys at a market whose window it has not opened (the
+    world's stock empty; CPU-TWN-022, CPU-OBJ-011).
+- **Tests** (`state/tests/world_contents.rs`, 13 tests; eleven by one worker sub-agent, two by
+  the session): each replacement with states of one observation for red giving one world,
+  properties 1 and 3 for red, blue and a non-player, and the guess asserted; the open windows and
+  the merchants' flag; known objects hidden again. T6e1's tests moved to `WorldShown` (`SHOWN`);
+  its fraction and sold entry assertions follow the new replacements.
+- **Agent's calls** (change freely): every guess's detail (the least amounts, the first resource,
+  gift, value and creature, a month's monster's least aggression, a garrison removable, the
+  placeholder artifacts, the mixed hint's two stacks, a camp deserted, the Water Wheel's later
+  amount, a Prison empty rather than a prisoner with an empty army); a dwelling of the viewer's
+  team without guards (design §5's "N for its owner's team"); a mine's guards by their hint where
+  design §5 had none for a mixed hint (none would show no guards: property 1).
