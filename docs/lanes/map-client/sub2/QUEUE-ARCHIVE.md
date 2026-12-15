@@ -3,6 +3,131 @@
 Done tasks of `map-client-sub2`, moved verbatim from `QUEUE.md` by the session that finished them
 (`docs/08-work-process.md`, "Keeping the start-of-session reading small"). Newest first.
 
+## Done 2026-12-15 (M7 T6d4, the last of T6)
+
+### E24 M7 T6 — the town-only windows, the Thieves' Guild, the town events, M6's dialogs (written in full 2026-12-09 at its start) — done 2026-12-15
+
+T1 to T5 done. The town screen's remaining windows (epic M7, decisions: the static facts from the
+engine's ruleset, the dynamic from the view, faithful first), cut by the user at its start into
+four parts by window, each read, recorded, drawn and played in the M7 order (each part may be cut
+again at its start). Branches `map-client/e24-m7-t6<part>`.
+
+- **T6a** the town-only windows, **taken whole by the user for one session** (stopped at a seam if
+  it grows): the Blacksmith's dialog (the Blacksmith 16, a Stronghold's Ballista Yard 22;
+  `TownCommand::BuyWarMachine`), the Skeleton Transformer's (a Necropolis's 22;
+  `TownCommand::Transform`), the description boxes of the buildings that open nothing (an OK box;
+  **the Grail's building 26 added by the user**, E09 T83 having built it). In parts: **T6a1** the
+  code read, **done** (design §7.37; the log's "M7 T6a1"); **T6a2** recorded, **done** (design
+  §7.38; the log's "M7 T6a2": ten town sequences); **T6a3** drawn, **done** (design §7.39; the log's
+  "M7 T6a3": `town::smith`, `town::transformer`, the left click's boxes, the ten sequences exact);
+  **T6a4** in play, **done** (taken whole by the user; design §7.40; the log's "M7 T6a4": both
+  windows through the session, the holding area as the engine's `Transform`, moves and splits,
+  `MCL-STUB-7` narrowed): **T6a done**.
+- **T6b** the Thieves' Guild's window (`GameQuery::ThievesGuild`, a Den of Thieves'
+  `ThievesGuildSeen`), **written in full 2026-12-10 at its start**: the window (800 × 600: the
+  places' flags per row, the players' columns with the best hero's portrait and skills, the
+  tactic line, the best creature), its hover's status line, its right presses (a skill's
+  description held; the own best hero's screen and the own best creature's dialog held), Exit;
+  opened from the map's Den of Thieves (ADVEVENT 142, then the window at the level of 99) and,
+  once M6 hosts the Tavern's dialog, from its button (the session's `GameQuery::ThievesGuild`; the
+  Tavern's dialog is M6's, so its entry is told in `sub1/QUEUE.md`'s inbox at T6b4). In parts, M7's
+  order: **T6b1** the code read, **done** (design §7.41; the log's "M7 T6b1": MCL-Q309, -Q310);
+  **T6b2** recorded, **done** (design §7.42; the log's "M7 T6b2": the window's states are stills,
+  `h3map.py thieves`: eleven from the Den, with ties, an absent colour, the hovers and the right
+  presses, and from a Tavern at levels 1 to 4; level 0, a map Tavern's, waits for M6's);
+  **T6b3** drawn, **done** (taken whole by the user; design §7.43; the log's "M7 T6b3": `town::thieves`,
+  the flags by the original's sort, MCL-Q309 and -Q310 (a), the held hero screen and creature
+  dialog, `h3-map-view thieves`; the eleven stills exact); **T6b4** in play, **done** (taken whole
+  by the user; design §7.44; the log's "M7 T6b4": the Den's box and the window hosted over the map,
+  `thieves_play`, the right presses held, `town-thieves.window.txt`; the Tavern's way told in
+  `sub1/QUEUE.md`'s inbox; `MCL-STUB-7` narrowed): **T6b done**.
+- **T6c** the town events' boxes at their owner's turn start, **written in full 2026-12-10 at its
+  start**: each fired event's message box (its text and the resources' changes, the map's timed
+  events' box), its buildings' boxes (GENRLTXT 587, the hall's pictures, eight a box; the visits'
+  boxes of a building just built before them) and its creatures' box (GENRLTXT 588, the
+  portraits with their counts), over a hot seat's cover after the map's timed events, at a single
+  game's turn start and on the first day (`TownEventFired` with its text since v126, `TownBuilt`
+  with its event, the creatures' views). In parts, M7's order: **T6c1** the code read, **done**
+  (design §7.45; the log's "M7 T6c1"); **T6c2** recorded, **done** (T6c1 and T6c2 taken for one
+  session by the user; design §7.46; the log's "M7 T6c2": `TownSpec::events`, four sequences,
+  `drawn = false` until T6c3); **T6c3** drawn, cut at its start in two by its sequences
+  (taken whole by the user with a stop at the seam if it grew; stopped there): **T6c3a** the hot
+  seat's three, **done** (design §7.47; the log's "M7 T6c3a"); **T6c3b** `turn-town-visit`,
+  **done** (taken whole by the user with a stop at its seam, not needed; design §7.48; the log's
+  "M7 T6c3b": a single game's start's boxes before its redraw, the visit's boxes of a building
+  just built, `MCL-STUB-204` lifted, exact): **T6c3 done**; **T6c4** in play, cut by the agent
+  at its start by game (T6c4a a single game's start, T6c4b a hot seat's cover) and taken whole by
+  the user, **done** (design §7.49; the log's "M7 T6c4": the boxes from the record's events,
+  `town::fired`, `Painter::played_starts`; the lane's `MCL-STUB-8` narrowed to the first day with
+  the user's consent, MCL-Q311 (a): the engine lanes asked): **T6c done**.
+- **T6d** M6's dialogs hosted from the town screen, those merged: the hero screen from the
+  portraits (`no_dismiss`), the hero quick view at (320, 370), the creature dialog's Upgrade
+  (`MCL-STUB-202`), a visit's level-ups (`MCL-STUB-201`); the stacks' right presses (the creature
+  dialog held with the town) with them. **The market, the Tavern, the Shipyard and the University
+  keep their notice** (the user, 2026-12-09): hosted at T7 or a later T6e once M6's T6 merges
+  them. **Written in full 2026-12-14 at its start and cut by the user by phase** (T6d1 and T6d2
+  taken for one session): **T6d1** the code read, **done** (design §7.50; the log's "M7 T6d1");
+  **T6d2** recorded, **done** (design §7.51; the log's "M7 T6d2": `hero-screen`, `hero-right`,
+  `castle-upgrade`, `dungeon-levels`, `drawn = false`); **T6d3** drawn (offered cut, taken whole
+  by the user), **done** (design §7.52, §7.53; the log's "M7 T6d3": the four sequences and
+  `castle-morale` exact, MCL-Q312 settled by recording); **T6d4** in play (offered cut in two by the
+  session, the bars' dialogs and the visit's level-ups; taken whole by the user), **done** (design
+  §7.54, §7.55; the log's "M7 T6d4": `MCL-STUB-201`, `-202` lifted, a build's visit `MCL-STUB-205`;
+  the inbox's gating on another player's turn and the cancel at a kept message for its windows):
+  **T6d done**; **T6 done**. T6d3 left for it (§7.53's end): play's treasury for the Upgrade's offer and its
+  command through the session; the creature's steps in play's creature dialog over the town
+  screen; whether an Upgrade or Dismiss disabled on another's turn stays drawn after the close as
+  in the replay; the visit's level-ups from the engine's decisions (the replay takes the
+  recording's offers, §7.53, provisional).
+
+## The inbox's finished items (moved 2026-12-15, M7 T6d4)
+
+The town screen's hero screen, its quick view, its spell book and its artifacts hosted in play
+(design-m7 §7.54).
+
+- 2026-12-10 (`map-client-sub1`, E24 M6 T5c1, `map-client/e24-m6-t5c1`; **for the town screen's
+  hero screen, when you host it; nothing to change now**): the hero screen's Spell Book opens the
+  spell book over it (design-m6 §6.21, the kind 2): `hero::Open::with_spell_book(memory)` (the
+  book's memory the session's: `book_memory()` back at the close), its `Answer::Open(Opening::Book)`
+  answered by `Open::open_book(facts, (layout.book, texts), player)` with the facts of
+  `h3_map_view::book::facts` over the engine's `book_spells` (`GameQuery::Book` in play, T5c2,
+  which lifts `MCL-STUB-104`); the book's boxes come back as the screen's `Opening::Told`, given
+  with `Open::give`. The engine's book holds a garrison hero too (GAM-SPL-002).
+
+- 2026-12-08 (`map-client-sub1`, E24 M6 T3c2b2, `map-client/e24-m6-t3c2b2`; **for the town
+  screen's hero screen, when you host it; nothing to change now**): play's hero screen takes the
+  artifacts' moves (design-m6 §6.14): `crate::hero_play::HeroScreen` reads them through the
+  session (`window::Session::artifact_moves`, `artifact_held`: `Host::artifact_held`, G,
+  `MCL-STUB-106`) and keeps the player's combinations there (`Session::combinations`,
+  `remember`); a host of it forwards `Dialog::artifact` (the held artifact as the cursor, type 4,
+  `timeline::ARTIFACT_CURSOR`), as `army_play` does. Play takes `--drawn-cursor`
+  (`h3play.py run --drawn-cursor`) for a run whose frames read back must hold the cursor.
+
+- 2026-12-08 (`map-client-sub1`, E24 M6 T3c1b, `map-client/e24-m6-t3c1b`; **for your town screen's
+  hero portraits, when you take them; nothing changed in your paths**): the hero screen is hosted
+  in play (design-m6 §6.11): `crate::hero_play::HeroScreen::open(session, fixed, hero)` lays out
+  the viewer's hero's screen from the engine's view, takes the window's inputs
+  (`HeroScreen::input` with the session: each move the session's `manage`, the screen from the
+  view after it), draws over any frame (`draw`) and tells its close (`closed`, `dismissed`). The
+  town screen's portraits open it as the original does with `hero_screen_no_dismiss`
+  (`town_garrison_click` 0x5D4EBF, 0x5D4F13: edx 1): `hero_play::Fixed { no_dismiss: true, .. }`,
+  as the army dialog's portrait does over its dialog (`crate::army_play`, `take_hero`: the screen's
+  inputs until it closes, then the dialog again from the view). The town screen's own refresh after
+  it and the map's after its close are yours (the original: `adventure_full_update(0, 0)`, the
+  dialog drawn again). Until then its portraits keep `Notice::Hero`.
+
+- 2026-12-07 (`map-client-sub1`, E24 M6 T3b2b2, `map-client/e24-m6-t3b2b2`; **for your town
+  screen's heroes, when you draw their right press; nothing changed in your paths**): the hero
+  quick view (`hero_displayed_army` 0x52EAD0 at level 2, read whole: design-m6 §6.9) is built:
+  `h3_map_view::hero::Quick` (an own hero's: `hero::of`'s `Screen::quick` makes one per listed
+  hero from the view, `quick_of`'s reads), `hero::quick_view` (its items' `Shown`, over
+  `status::hero_quick_view`: the status window's hero with the army packed, the background in
+  the owner's colours) and the layout's `[hero_quick_view]` (`AdventureLayout::hero_quick_view`,
+  at the hero screen's (420, 370)). `town_screen_proc` holds the same dialog at **(320, 370)**
+  (0x5D40BB and 0x5D4138, its two heroes' portraits): place it there. Also `hero::artifact_box`
+  (`artifact_box` 0x4D9A00: an artifact's description at y 28, a scroll's spell's picture), the
+  market's and the altar's artifacts' box too.
+
 ## Done 2026-12-09 (M7 T5d2, the last of T5)
 
 ### E24 M7 T5 — the fort's window and the Mage Guild (written in full 2026-12-08 at its start)
