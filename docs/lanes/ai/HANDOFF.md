@@ -73,7 +73,9 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   copy of the stream. Tests: `h3-game`'s `computer/tests/fair.rs` (three fair days, the world and a
   pair giving one command), the fog's candidates, the level-up test; `h3-sim`'s `fair_days` on the
   five maps for a week and on random towns, every command applied. No version moved. The inbox's
-  E09 T92c note acted on (the Town Portal trap). VERIFYLINE PR #PRNUM.
+  E09 T92c note acted on (the Town Portal trap). Scoped verify (ai, original data): all pass but
+  `master`'s 4 coverage regions and the original-data example (stopped after 20 minutes, as at
+  T6c2b); bench-check passes (`computer-turns-towns-36` +0.79 %). PR #PRNUM.
 
 ### 2026-12-15 — E31 T6e4b2: the Grail in the world, the world's cost
 

@@ -3797,3 +3797,10 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   at each answer and every 7th command giving the same command, memory and stream, every command
   applied) on the five played maps for a week, and a proptest on random towns (12 cases, as the
   faithful's: buildings, garrisons, treasuries, difficulty).
+- **Verify:** the ai scope with original data: all pass but `master`'s 4 coverage regions
+  (`setup.rs:968`; every line of the change covered by `h3-game`'s own tests) and the original-data
+  step, its debug example (`h3-sim`'s `original_data`, the faithful's play of the shipped maps)
+  stopped after 20 minutes as at T6c2b and T6e1; `check-rules` failed on its first run only
+  (CPU-TRN-007's markers before its catalog entry). bench-check passes, `computer-turns-towns-36`
+  +0.79 % (inside the sandbox's drift; `choose`'s games unchanged). `master` 0692fda merged in
+  (clients only).
