@@ -13,7 +13,8 @@
 //! - **The objects**, numbered anew in map order (the static map's, then those added in play,
 //!   which the world's static map holds; none that left the map; no event): each typed object the
 //!   viewer sees (ADV-FOG-004: any tile it covers explored, or on the fringe under `ADV-QUIRK-1`,
-//!   a wandering monster's in either profile), whole; each blocker cut to the tiles the viewer
+//!   a wandering monster's in either profile), whole, and since E31 T6e2 each it knows or one of
+//!   its heroes marked (its observation names them, seen or not); each blocker cut to the tiles the viewer
 //!   sees whole. Every per-object table moves with them; the guard flags, the teleporters' channels
 //!   and the static lists are computed again on what stays (an unseen monolith's exit is none).
 //! - **The towns' slots** (AI-Q82 (3)): every `TownId` up to the highest the viewer sees keeps its
@@ -48,6 +49,9 @@ use h3_content::{FRINGE_SHOWS_OBJECTS, Formation, HeroType, HeroTypeId, Ruleset}
 use h3_contracts::{ArmyStack, HeroId, PlayerId};
 
 mod contents;
+
+#[cfg(test)]
+pub(in crate::state) use contents::{first_fortune, least_weekly};
 
 use contents::{
     Viewer, left_table, renumber_targets, world_camps, world_dwellings, world_fortunes,
@@ -223,6 +227,20 @@ impl AdventureState {
             .position(|ty| matches!(ty.kind, ObjectKind::Town { .. }))
             .and_then(|at| u16::try_from(at).ok())
             .map(ObjectTypeId::from_raw);
+        // An object the viewer knows (ADV-VIS-006) or one of its heroes marked (E31 T6e2): its
+        // observation names it by type and anchor whether it sees it or not (a Cover of Darkness
+        // hides an explored tile again, TWN-COV-001), so its world keeps it.
+        let own: Vec<HeroId> = (self.heroes.iter())
+            .chain(self.town_heroes().iter().map(|(_, hero)| hero))
+            .filter(|hero| hero.owner == viewer.player)
+            .map(|hero| hero.id)
+            .collect();
+        let remembers = |index: usize| {
+            self.visits().is_some_and(|visits| {
+                visits.knows(viewer.player, index)
+                    || own.iter().any(|&hero| visits.is_marked(hero, index))
+            })
+        };
         let mut objects = Vec::new();
         let mut old_of = Vec::new();
         let mut left = Vec::new();
@@ -233,7 +251,7 @@ impl AdventureState {
                 None
             } else if object.object_type.is_some() {
                 let sees = |pos| sight.sees(pos, object.monster.is_some());
-                object.tiles(map).any(sees).then(|| {
+                (object.tiles(map).any(sees) || remembers(index)).then(|| {
                     let (world, army) = self.world_object(viewer, index, object);
                     left.extend(army.map(|army| (index, army)));
                     world

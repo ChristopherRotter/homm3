@@ -293,6 +293,7 @@ fn world_resolved(
         Resolved::Spell(_) if known && shrine => resolved.clone(),
         Resolved::BoatTile(_) if ours || town => resolved.clone(),
         Resolved::Mine { .. } | Resolved::Bank { .. } => resolved.clone(),
+        // stub: AI-STUB-44 (a fair player never buys at a market whose window it has not opened)
         Resolved::Stock(_) if open => resolved.clone(),
         Resolved::Stock(_) => Resolved::Stock(Vec::new()),
         _ => Resolved::Nothing,
@@ -408,23 +409,7 @@ pub(super) fn world_weekly(
         .map(|&index| {
             let marks = (old_of[index].and_then(|old| state.weekly(old)))
                 .map_or(0, |weekly| weekly.marks & bit(viewer));
-            let (resource, amount) = match kind_of(part, map, index) {
-                Some(ObjectKind::Windmill { resources, amount }) => (
-                    resources
-                        .first()
-                        .copied()
-                        .unwrap_or(ResourceId::from_raw(0)),
-                    amount[0],
-                ),
-                Some(&ObjectKind::WaterWheel {
-                    resource, later, ..
-                }) => (resource, later),
-                Some(ObjectKind::Garden { gifts }) => gifts
-                    .first()
-                    .copied()
-                    .unwrap_or((ResourceId::from_raw(0), 0)),
-                _ => (ResourceId::from_raw(0), 0),
-            };
+            let (resource, amount) = least_weekly(kind_of(part, map, index));
             Weekly {
                 resource,
                 amount,
@@ -433,6 +418,29 @@ pub(super) fn world_weekly(
         })
         .collect();
     (!weekly.is_empty()).then(|| weekly.into())
+}
+
+/// A weekly object's contents of `kind` in a world (row 42): a Windmill's first resource at its
+/// least amount, a Water Wheel's later amount, a Garden's first gift; nothing of the first
+/// resource for every other kind.
+pub(in crate::state) fn least_weekly(kind: Option<&ObjectKind>) -> (ResourceId, u32) {
+    match kind {
+        Some(ObjectKind::Windmill { resources, amount }) => (
+            resources
+                .first()
+                .copied()
+                .unwrap_or(ResourceId::from_raw(0)),
+            amount[0],
+        ),
+        Some(&ObjectKind::WaterWheel {
+            resource, later, ..
+        }) => (resource, later),
+        Some(ObjectKind::Garden { gifts }) => gifts
+            .first()
+            .copied()
+            .unwrap_or((ResourceId::from_raw(0), 0)),
+        _ => (ResourceId::from_raw(0), 0),
+    }
 }
 
 /// The dwellings' block of a world `map` (row 16), `old_of` the old index of each of its objects:
@@ -486,14 +494,18 @@ pub(super) fn world_camps(
 /// none for a map without one.
 pub(super) fn world_fortunes(part: &AdventureRuleset, map: &StaticMap) -> Option<Arc<[i8]>> {
     let fortunes: Vec<i8> = (map.fountains.iter())
-        .map(|&index| match kind_of(part, map, index) {
-            Some(ObjectKind::FountainOfFortune { values, .. }) => {
-                values.first().copied().unwrap_or(0)
-            }
-            _ => 0,
-        })
+        .map(|&index| first_fortune(kind_of(part, map, index)))
         .collect();
     (!fortunes.is_empty()).then(|| fortunes.into())
+}
+
+/// A Fountain of Fortune's value of `kind` in a world (row 43): its kind's first; 0 for every
+/// other kind.
+pub(in crate::state) fn first_fortune(kind: Option<&ObjectKind>) -> i8 {
+    match kind {
+        Some(ObjectKind::FountainOfFortune { values, .. }) => values.first().copied().unwrap_or(0),
+        _ => 0,
+    }
 }
 
 /// The quests' block of a world `map` (rows 15, 37): each quest object's state as the build gives

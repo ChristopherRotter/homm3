@@ -35,7 +35,7 @@ const GOLD: ResourceId = ResourceId::from_raw(1);
 /// wood or gold, 3 to 6; a Water Wheel of 500 gold, then 1 000; a Garden of 500 gold or 5 wood),
 /// an event's type, and a month of wolves (2 to 5 on the map, so 4 to 10 a monster) with one
 /// chance in `one_in` a tile and an aggression of 1 to 10.
-fn rules(one_in: u16) -> Rules {
+pub(super) fn rules(one_in: u16) -> Rules {
     movement_rules_with(
         true,
         16,
