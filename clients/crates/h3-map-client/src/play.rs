@@ -1870,6 +1870,9 @@ pub struct Windowed {
     pub run: Option<(u32, bool)>,
     /// The cursor drawn into the frames (the window's `--drawn-cursor`).
     pub drawn_cursor: bool,
+    /// An unattended run's battles pressed by the battle client's presser, not by hand (E24 M8
+    /// T6a, `--pressed`: the runner's battles; play's default, whose `--by-hand` is the reverse).
+    pub pressed: bool,
 }
 
 /// The seat of a server's game `online` played in a window of its own as `windowed` says, under
@@ -1889,8 +1892,9 @@ pub(crate) fn online_in_window(
         open_window(title, &windowed.folders, windowed.scale, windowed.mute)?;
     let mut options = window::Options::for_play(map, &folders, windowed.run, windowed.mute);
     options.drawn_cursor = windowed.drawn_cursor;
-    // An unattended run's battles by hand too: the seat is played by hand.
-    options.by_hand = windowed.run.is_some();
+    // An unattended run's battles by hand too: the seat is played by hand; pressed (E24 M8 T6a:
+    // the runner's battles) where asked.
+    options.by_hand = windowed.run.is_some() && !windowed.pressed;
     let host = (&mut win, &mut sound, None);
     online_viewed(online, rules, map, host, &options)
 }

@@ -1492,7 +1492,15 @@ fn the_options_parse_one_game_and_a_player() {
         (Some(2), true, Some((30, false)), true)
     );
     let parsed = Options::parse(&args("ws://h:1 --game 1 --player 1 --window --check 5"));
-    assert_eq!(parsed.unwrap().window.unwrap().run, Some((5, true)));
+    let window = parsed.unwrap().window.unwrap();
+    assert_eq!((window.run, window.pressed), (Some((5, true)), false));
+    // E24 M8 T6a: an unattended run's battles pressed, never outside one.
+    let parsed = Options::parse(&args(
+        "ws://h:1 --game 1 --player 1 --window --check 5 --pressed",
+    ));
+    assert!(parsed.unwrap().window.unwrap().pressed);
+    let parsed = Options::parse(&args("ws://h:1 --game 1 --player 1 --window --pressed"));
+    assert!(parsed.unwrap_err().contains("--pressed needs --check"));
     // A window's seat drops and re-takes its seat too (E24 M8 T5c2).
     let parsed = Options::parse(&args("ws://h:1 --game 1 --player 1 --window --drop 2"));
     let parsed = parsed.unwrap();
