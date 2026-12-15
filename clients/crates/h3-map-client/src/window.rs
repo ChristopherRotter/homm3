@@ -3265,7 +3265,8 @@ pub(crate) fn window(
                             .cloned(),
                     };
                     if let Some(cast) = &played.cast {
-                        let laid = match cast.told.and_then(h3_map_view::casts::CastBox::of_record) {
+                        let laid = match cast.told.and_then(h3_map_view::casts::CastBox::of_record)
+                        {
                             Some(shown) => {
                                 let view = s.view().ok_or("the session gives no view")?;
                                 let name = cast_play::hero_name(&view, hero, &tables.texts);

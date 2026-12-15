@@ -93,7 +93,11 @@ fn casting(
     state: &mut GameState,
     hero: u16,
     spell: u16,
-) -> (GameObservation, Result<Vec<GameEvent>, GameReject>, GameObservation) {
+) -> (
+    GameObservation,
+    Result<Vec<GameEvent>, GameReject>,
+    GameObservation,
+) {
     let before = red(state);
     let command = GameCommand::Cast {
         hero,
@@ -117,7 +121,11 @@ fn casting(
 
 /// The engine's answer turned into the loop's cast at 300.
 fn played(
-    (before, answer, after): &(GameObservation, Result<Vec<GameEvent>, GameReject>, GameObservation),
+    (before, answer, after): &(
+        GameObservation,
+        Result<Vec<GameEvent>, GameReject>,
+        GameObservation,
+    ),
     hero: u16,
     spell: u8,
 ) -> Option<Cast> {
@@ -215,7 +223,13 @@ fn town_portal_lands_on_the_nearest_town_with_its_reveal_and_points() {
     let moved = portal.2.adventure.heroes.iter().find(|h| h.id == hero);
     let points = moved.and_then(|h| h.own.as_ref()).map(|o| o.movement);
     assert_eq!(cast.points, points);
-    assert!(cast.points < portal.0.adventure.heroes[0].own.as_ref().map(|o| o.movement));
+    assert!(
+        cast.points
+            < portal.0.adventure.heroes[0]
+                .own
+                .as_ref()
+                .map(|o| o.movement)
+    );
 }
 
 #[test]
@@ -224,7 +238,11 @@ fn a_refusal_the_original_shows_no_box_for_and_a_hero_the_view_lacks_play_nothin
     let hero = at(&view, 10, 10);
     let (before, _, after) = casting(&mut state, hero, u16::from(FLY));
     let points = CastReject::SpellPoints {};
-    let none = casts::played((FLY, 300, hero), Answered::Refused(&points), (&before, &after));
+    let none = casts::played(
+        (FLY, 300, hero),
+        Answered::Refused(&points),
+        (&before, &after),
+    );
     assert_eq!(none, None);
     let lacking = casts::played((FLY, 300, 999), Answered::Taken(&[]), (&before, &after));
     assert_eq!(lacking, None);
@@ -281,7 +299,10 @@ fn the_failures_and_the_boats_read_from_the_events() {
     let none = taken(views, hero, SUMMON_BOAT, vec![failed(CastFailure::NoBoat)]).unwrap();
     assert_eq!((none.spent, none.told), (None, Some(336)));
     // A failure no box shows: nothing played.
-    assert_eq!(taken(views, hero, SUMMON_BOAT, vec![failed(CastFailure::Target)]), None);
+    assert_eq!(
+        taken(views, hero, SUMMON_BOAT, vec![failed(CastFailure::Target)]),
+        None
+    );
     // Another hero's failure is not the caster's; Visions' box is its failure's when it has one
     // (none in the engine: its own box otherwise).
     let theirs = GameEvent::CastFailed {
@@ -304,7 +325,10 @@ fn the_failures_and_the_boats_read_from_the_events() {
     };
     let told = [other, failed(CastFailure::Chance)];
     let answered = Answered::Taken(&told);
-    assert_eq!(casts::played((SUMMON_BOAT, 300, hero), answered, views), None);
+    assert_eq!(
+        casts::played((SUMMON_BOAT, 300, hero), answered, views),
+        None
+    );
     // A boat brought from a tile the viewer saw, one whose new tile it does not see (left out),
     // an unrelated event, a teleport of another hero.
     let brought = taken(
@@ -373,7 +397,13 @@ fn the_failures_and_the_boats_read_from_the_events() {
 fn the_book_s_close_with_no_spell_is_a_closed_cast() {
     let closed = Cast::closed(450);
     assert_eq!(
-        (closed.at, closed.spell, closed.spent, closed.told, closed.played),
+        (
+            closed.at,
+            closed.spell,
+            closed.spent,
+            closed.told,
+            closed.played
+        ),
         (450, casts::CLOSED, None, None, true)
     );
     assert!(!closed.spends_at(450));

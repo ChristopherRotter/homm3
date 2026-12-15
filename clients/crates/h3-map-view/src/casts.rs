@@ -7,9 +7,9 @@
 //! the casts with a target: Dimension Door's (`adventure_spell_cast` 0x41D090: 126 and 339 before
 //! its dialog, free; 71 after a target of the wrong kind, charged) and Scuttle Boat's
 //! (`scuttle_boat_cast` 0x41CDF0: 338 after its failed draw, charged), and either's dialog
-//! cancelled (732, free); and the engine's answers mapped to the same boxes, for play's casts (T5f,
-//! `MCL-STUB-107`): a refusal (`CastReject`) or an accepted cast's failure (`CastFailure`), as the
-//! session tells them. Since T5e part B (design-m6 §6.28) Town Portal's town list from Advanced
+//! cancelled (732, free); and the engine's answers mapped to the same boxes, for play's casts (T5f;
+//! the casts without a target since T5f1, [`played`]): a refusal (`CastReject`) or an accepted
+//! cast's failure (`CastFailure`), as the session tells them. Since T5e part B (design-m6 §6.28) Town Portal's town list from Advanced
 //! from the engine's destinations ([`portal_list`]; the dialog is `h3_ui::town_gate`). Since E24
 //! M6 T5f1 (design-m6 §6.29) Visions' GENRLTXT 66 (`adventure_spell` 0x41C490's case 2: the
 //! spell's sound, the box to a human, the cost spent at its close) and play's casts without a
@@ -213,7 +213,7 @@ impl CastBox {
 }
 
 /// What the original shows after the book's close for a cast the engine refused or that failed
-/// (design-m6 §6.23, for T5f's play).
+/// (design-m6 §6.23; play's since E24 M6 T5f1, [`played`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Shown {
     /// Nothing at all, free: Fly or Water Walk on already (`ADV-QUIRK-54` on), or their
@@ -369,7 +369,10 @@ pub fn played(
                         facing: Facing::from_number(facing)?,
                     },
                 }),
-                AdventureEvent::BoatCreated { tile: at, boat_type } => cast.boats.push(Summoned {
+                AdventureEvent::BoatCreated {
+                    tile: at,
+                    boat_type,
+                } => cast.boats.push(Summoned {
                     from: None,
                     to: LiveBoat {
                         at: tile(at)?,
@@ -431,9 +434,7 @@ fn explored_since(before: &GameObservation, after: &GameObservation) -> Vec<Pos>
             let row = (usize::from(z) * usize::from(new.height) + usize::from(y)) * stride;
             for x in 0..new.width {
                 let i = row + usize::from(x) / 64;
-                let bit = |words: &[WireU64]| {
-                    words.get(i).map_or(0, |w| w.0) >> (x % 64) & 1
-                };
+                let bit = |words: &[WireU64]| words.get(i).map_or(0, |w| w.0) >> (x % 64) & 1;
                 if bit(&new.explored) == 1 && bit(&old.explored) == 0 {
                     tiles.extend(
                         u8::try_from(x)

@@ -322,8 +322,7 @@ impl Cast {
     /// ([`Cast::played`]) at the one its drawing reaches when the engine spent it.
     #[must_use]
     pub fn spends_at(&self, t: u32) -> bool {
-        self.spent
-            .is_some_and(|spent| spent == t || self.played)
+        self.spent.is_some_and(|spent| spent == t || self.played)
     }
 
     /// A live part's `[[cast]]` tables, each by [`Cast::read`].

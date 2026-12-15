@@ -301,7 +301,9 @@ fn the_tables_with_and_without_sound() {
     // T5d2b1 Town Portal's, since E24 M8 T5b2c4b the chat's two, since E24 M6 T5e Scuttle Boat's
     // (Dimension Door's is Town Portal's), since E24 M6 T5f1 Visions' and Disguise's.
     assert_eq!(sounds.len(), 126);
-    assert!(sounds.contains("SCUTBOAT") && sounds.contains("VISIONS") && sounds.contains("DISGUISE"));
+    assert!(
+        sounds.contains("SCUTBOAT") && sounds.contains("VISIONS") && sounds.contains("DISGUISE")
+    );
     assert!(
         (1..=7).all(|i| sounds.contains(&format!("PICKUP0{i}"))) && sounds.contains("KILLFADE")
     );

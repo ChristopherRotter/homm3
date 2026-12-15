@@ -65,7 +65,10 @@ pub(crate) fn closed(
         return Ok(Closed::none(at, Vec::new()));
     };
     let Ok(original) = u8::try_from(spell) else {
-        return Ok(Closed::none(at, vec![format!("spell {spell}: none of the original's")]));
+        return Ok(Closed::none(
+            at,
+            vec![format!("spell {spell}: none of the original's")],
+        ));
     };
     match original {
         VIEW_EARTH | VIEW_AIR => {
@@ -99,7 +102,10 @@ pub(crate) fn closed(
             format!("spell {spell} refused: {reject:?}"),
         ),
         Err(Refusal::Other(why)) => {
-            return Ok(Closed::none(at, vec![format!("spell {spell} refused: {why}")]));
+            return Ok(Closed::none(
+                at,
+                vec![format!("spell {spell} refused: {why}")],
+            ));
         }
     };
     Ok(

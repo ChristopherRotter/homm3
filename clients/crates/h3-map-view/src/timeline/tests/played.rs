@@ -181,7 +181,10 @@ fn the_books_close_with_no_spell_steps_the_objects_and_casts_nothing() {
     l.run(300, &actions[&300]).unwrap();
     assert!(!l.state(300).book && l.kingdom.heroes[0].mana == 30);
     let (start, mut actions, _, _) = casting("cast-fly");
-    actions.get_mut(&300).unwrap().insert(0, Action::BoxKey(Key::Ok));
+    actions
+        .get_mut(&300)
+        .unwrap()
+        .insert(0, Action::BoxKey(Key::Ok));
     let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
     for t in 1..=300 {
         l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))

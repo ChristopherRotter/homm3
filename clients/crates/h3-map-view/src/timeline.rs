@@ -8182,11 +8182,12 @@ impl Loop {
     }
 
     /// The spell the book answered cast (`adventure_cast_open` 0x41C3C4 on; E24 M6 T5d1,
-    /// design-m6 §6.23, *provisional*: the recording's facts, the engine's from T5f): a box
-    /// shown ([`Loop::cast_told`]: the ground's refusals, Fly's and Summon Boat's, since T5d2a
-    /// Town Portal's, design-m6 §6.24), else Summon Boat's boat ([`Loop::summon`]), Fly's and
-    /// Water Walk's level ([`Loop::cast_level`]), since T5d2b1 Town Portal's landing below
-    /// Advanced ([`Loop::relocate`], design-m6 §6.25).
+    /// design-m6 §6.23, *provisional*: the recording's facts; since E24 M6 T5f1, design-m6 §6.29,
+    /// in play the engine's, [`Loop::add_cast`]): a box shown ([`Loop::cast_told`]: the ground's
+    /// refusals, Fly's and Summon Boat's, since T5d2a Town Portal's, design-m6 §6.24, since T5f1
+    /// Visions' 66), else Summon Boat's boat ([`Loop::summon`]), Fly's and Water Walk's level
+    /// ([`Loop::cast_level`], since T5f1 Disguise's alike), since T5d2b1 Town Portal's landing
+    /// below Advanced ([`Loop::relocate`], design-m6 §6.25).
     fn cast(&mut self, t: u32, cast: Cast) -> Result<(), Unplayable> {
         // Town Portal's town list from Advanced (E24 M6 T5e part B, design-m6 §6.28).
         if cast.spell == TOWN_PORTAL && cast.gate.is_some() && cast.told.is_none() {

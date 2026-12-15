@@ -3713,18 +3713,31 @@ pub(crate) mod tests {
         assert!(closed.cast.is_none());
         for chosen in [(9, 2), (300, 0)] {
             let closed = crate::cast_play::closed(&mut viewed, 0, (400, hero), Some(chosen));
-            assert_eq!(closed.unwrap().cast.unwrap().spell, h3_map_view::casts::CLOSED);
+            assert_eq!(
+                closed.unwrap().cast.unwrap().spell,
+                h3_map_view::casts::CLOSED
+            );
         }
         // Summon Boat on the grass: the engine's refusal, GENRLTXT 335's box, free.
         let closed = crate::cast_play::closed(&mut viewed, 0, (500, hero), Some((0, 0))).unwrap();
         let cast = closed.cast.unwrap();
-        assert_eq!((cast.told, cast.spent, cast.played), (Some(335), None, true));
+        assert_eq!(
+            (cast.told, cast.spent, cast.played),
+            (Some(335), None, true)
+        );
         // Visions cast: GENRLTXT 66, charged at its close; the caster's name its type's.
         let before = viewed.view().unwrap();
         let closed = crate::cast_play::closed(&mut viewed, 0, (600, hero), Some((2, 0))).unwrap();
         let cast = closed.cast.unwrap();
-        assert_eq!((cast.spell, cast.told, cast.spent), (2, Some(66), Some(600)));
-        assert!(closed.lines[0].starts_with("spell 2 cast, "), "{:?}", closed.lines);
+        assert_eq!(
+            (cast.spell, cast.told, cast.spent),
+            (2, Some(66), Some(600))
+        );
+        assert!(
+            closed.lines[0].starts_with("spell 2 cast, "),
+            "{:?}",
+            closed.lines
+        );
         let after = viewed.view().unwrap();
         let mana = |v: &GameObservation| {
             let info = v.heroes.iter().find(|h| h.id == hero).unwrap();
@@ -3733,7 +3746,10 @@ pub(crate) mod tests {
         assert!(mana(&after) < mana(&before));
         let name = crate::cast_play::hero_name(&after, hero, &catalogue);
         assert!(!name.is_empty());
-        assert_eq!(crate::cast_play::hero_name(&after, u16::MAX, &catalogue), "");
+        assert_eq!(
+            crate::cast_play::hero_name(&after, u16::MAX, &catalogue),
+            ""
+        );
         // On another player's turn (E24 M8 T5b2c3c, design-m8 §8.28): the screen with its book
         // open; the view's next turn kept (here the hot seat's: Red's day 2 after both End Turns,
         // the view waiting as a server's would): the next pass closes both with their cancel,
