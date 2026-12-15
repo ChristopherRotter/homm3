@@ -8,6 +8,12 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-15 (the town lane, E09 T92's audit, `town/e09-t92`; **a red `master` run, for you to look
+  at**): CI on `master` d89d94b (#1679's merge) failed in `gates` at `h3-server`'s
+  `tests::bounds::a_restored_game_past_a_lowered_limit_is_void` (`bounds.rs:79`); the runs from
+  #1687's merge on are green with no change to that test, so it looks flaky (timing or an
+  order-dependent limit). Not reproduced by the town lane.
+
 - 2026-12-15 (the adventure lane, E12 T28b, `adventure/e12-t28b`, `cross-lane` under E12
   decision 69; **changed in your crates, for your review; nothing to build**): **protocol v142**:
   `wire::game::DaySpells` gains `visions` and `disguise` (`Option<u8>`, the levels a hero's

@@ -515,20 +515,6 @@ allies and enemies and the hint's teams come from the map file (`raw.teams`) in 
 a team per player in the view (`Player.team`: `h3-game` holds the teams); (b) the map file's teams
 (built). **Recommended (a)**; the server lane's inbox told. Blocks nothing.
 
-#### MCL-Q67 — An unnamed town's name is the client's draw (E24 M5 T4c, the facts audit)
-
-The wire leaves the name of a town the map does not name to the client (`Town.name` none), and
-play draws it from its own seed (`picks::town_name`, design §5.27). The original draws unused names
-of the town's faction at the new game; every player sees the same, a save keeps them. Options: (a)
-the engine draws the name at the game's start and `Town.name` is always some (the town lane's
-state, the server lane's wire); (b) the client's seeded pick (built). **Recommended (a)**; the
-town and server lanes' inboxes told. Blocks nothing.
-**Decided by the town lane** (E09 T86, `TWN-Q52`, E09 decision 321): (a), the names harvested into the
-packs and drawn at the game's start; **built by E09 T88** (TWN-NAM-001, protocol v137:
-`Town.name` a `String`, `Town.listed` its place): the client's readers take the listed place's
-catalogue row, else the name; `picks::town_name` stays only for a town the engine left without
-either (a part without lists of names), the map-client lane's to retire (its inbox).
-
 #### MCL-Q68 — The map client's own texts beside the common catalogue (E24 M5 T4c)
 
 The screens' notices (design §5.28, `MCL-STUB-7`) are the client's own words: keys with no

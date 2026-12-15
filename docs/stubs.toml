@@ -371,32 +371,32 @@ epic   = "E16"
 [[stub]]
 id     = "TWN-STUB-8"
 where  = "crates/h3-game/src/town/siege.rs::siege_setup"
-reason = "A walled town whose faction's record draws natural obstacles in a siege (TWN-SIE-005, h3_towns::siege_obstacles: the base pack's Stronghold with a Citadel or a Castle, as RoE and AB play it; the SoD pack's override clears it, so the full pack set never meets it) gets none (E09 T8b1): the battle's generator (generate_setup_obstacles) places none at a town with a fort, and generate_battlefield_obstacles knows no walls, while the original's placement (0x466010) keeps every obstacle hex off a blocked hex (the walls) and, under RoE or AB rules in a Stronghold with a Citadel or a Castle, keeps the anchor plus the type's width below its row's wall hex less 2 (0x466147 to 0x466194, read 2026-11-15; docs/formats/installation.md section 7.27). Lifted by a siege-aware draw in h3-battle (the battle lane's queue, for E11)"
-epic   = "E09"
+reason = "A walled town whose faction's record draws natural obstacles in a siege (TWN-SIE-005, h3_towns::siege_obstacles: the base pack's Stronghold with a Citadel or a Castle, as RoE and AB play it; the SoD pack's override clears it, so the full pack set never meets it) gets none (E09 T8b1): the battle's generator (generate_setup_obstacles) places none at a town with a fort, and generate_battlefield_obstacles knows no walls, while the original's placement (0x466010) keeps every obstacle hex off a blocked hex (the walls) and, under RoE or AB rules in a Stronghold with a Citadel or a Castle, keeps the anchor plus the type's width below its row's wall hex less 2 (0x466147 to 0x466194, read 2026-11-15; docs/formats/installation.md section 7.27). Lifted by a siege-aware draw in h3-battle (the battle lane's queue, for E11). Handed on to E11 at E09's close (E09 T92, decision 335)"
+epic   = "E11"
 
 [[stub]]
 id     = "TWN-STUB-13"
 where  = "crates/h3-game/src/town/view.rs::Told"
-reason = "A change of Visions' reach is not told (E09 T18b2a; SRV-Q26: a server keeps a viewer's town views by events alone): a viewer one of whose heroes has a Visions creature sees another team's town within its radius at the popup's top level (TWN-VEW-003), so the hero's step, a change of its army or Power, or its loss in another player's battle moves that viewer's view of a town (its garrison's counts, the hall, the income) with no TownChanged, which the game tells after a build, a capture, a siege's merge, a garrison's battle and the day's start only. Since E08 T114b (the adventure lane's, `cross-lane`) the same for a map garrison's view (ADV-GAR-006: its army's counts, `crates/h3-game/src/garrisons.rs::Told`) with no GarrisonChanged, told after its battle's end, an exchange's command, its capture and a Tavern's build or a town's capture only. Telling it means comparing each Visions holder's reach before and after every command. Lifted when Visions' reach is told (increment 5 casts Visions on the map; the server lane's fold test exempts it until then)"
-epic   = "E09"
+reason = "A change of Visions' reach is not told (E09 T18b2a; SRV-Q26: a server keeps a viewer's town views by events alone): a viewer one of whose heroes has a Visions creature sees another team's town within its radius at the popup's top level (TWN-VEW-003), so the hero's step, a change of its army or Power, or its loss in another player's battle moves that viewer's view of a town (its garrison's counts, the hall, the income) with no TownChanged, which the game tells after a build, a capture, a siege's merge, a garrison's battle and the day's start only. Since E08 T114b (the adventure lane's, `cross-lane`) the same for a map garrison's view (ADV-GAR-006: its army's counts, `crates/h3-game/src/garrisons.rs::Told`) with no GarrisonChanged, told after its battle's end, an exchange's command, its capture and a Tavern's build or a town's capture only. Telling it means comparing each Visions holder's reach before and after every command. Lifted when Visions' reach is told (increment 5 casts Visions on the map; the server lane's fold test exempts it until then). Handed on to E12 at E09's close (E09 T92, decision 335)"
+epic   = "E12"
 
 [[stub]]
 id     = "TWN-STUB-18"
 where  = "crates/h3-game/src/town/thieves.rs::thieves_guild_at"
-reason = "The Thieves' Guild shows no player's tactic from level 3 (TWN-TAV-009; E09 T39b1, design note E09-design.md section 73): the original's thieves_guild_fill 0x5DDA10 shows player +0x34, ai_type (a computer's drawn at the new game, 3 for a human), as a line of text. The computer's play is E13's; lifted there"
-epic   = "E09"
+reason = "The Thieves' Guild shows no player's tactic from level 3 (TWN-TAV-009; E09 T39b1, design note E09-design.md section 73): the original's thieves_guild_fill 0x5DDA10 shows player +0x34, ai_type (a computer's drawn at the new game, 3 for a human), as a line of text. The computer's play is E13's; lifted there. Handed on to E31 at E09's close (E09 T92, decision 335)"
+epic   = "E31"
 
 [[stub]]
 id     = "TWN-STUB-25"
 where  = "crates/h3-adventure/src/town/grail.rs::place"
-reason = "The tavern's rumour of the Grail's direction (the town epic's design note E09-design.md sections 141 and 155; survey E09-travel-grail.md section 14: sub_4CD170, not read): the original's taverns tell, among their rumours, the direction of the Grail's place (TWN-GRL-001, E09 T80b: StaticMap::grail). No lane models the taverns' rumours; lifted with them, the rumour then the direction alone, never the tile (decision 284)"
-epic   = "E09"
+reason = "The tavern's rumour of the Grail's direction (the town epic's design note E09-design.md sections 141 and 155; survey E09-travel-grail.md section 14: sub_4CD170, not read): the original's taverns tell, among their rumours, the direction of the Grail's place (TWN-GRL-001, E09 T80b: StaticMap::grail). No lane models the taverns' rumours; lifted with them, the rumour then the direction alone, never the tile (decision 284). Handed on to E12 at E09's close (E09 T92, decision 335)"
+epic   = "E12"
 
 [[stub]]
 id     = "TWN-STUB-26"
 where  = "crates/h3-protocol/src/session/game/pictures.rs::Painter::puzzle"
-reason = "A puzzle's decoration counts as on a tile in sight by its masks' tiles and its anchor (E09 T81b2, decision 306: the user, for now), as the session's regular view tells its scenery once a tile is seen (Painter::scenery, E24 M8 T2b2). The original places an object on every tile of its picture's width x height (the .msk's: placement 0x505B20, E24-design.md section 2.1) and draws a body piece only in the colour mask's cells and a shadow only in the shadow mask's (section 2.2), so a tree's crown over a passable tile counts there and an empty cell does not. The user: to be made exact as the original, here and in the regular view (the map-client lane's inbox, 2026-12-08). The map's file holds no .msk: the host must give the session each template's size and two masks; a tile in sight then tells the decoration with a body or shadow cell on it"
-epic   = "E09"
+reason = "A puzzle's decoration counts as on a tile in sight by its masks' tiles and its anchor (E09 T81b2, decision 306: the user, for now), as the session's regular view tells its scenery once a tile is seen (Painter::scenery, E24 M8 T2b2). The original places an object on every tile of its picture's width x height (the .msk's: placement 0x505B20, E24-design.md section 2.1) and draws a body piece only in the colour mask's cells and a shadow only in the shadow mask's (section 2.2), so a tree's crown over a passable tile counts there and an empty cell does not. The user: to be made exact as the original, here and in the regular view (the map-client lane's inbox, 2026-12-08). The map's file holds no .msk: the host must give the session each template's size and two masks; a tile in sight then tells the decoration with a body or shadow cell on it. Handed on to E24 at E09's close (E09 T92, decision 335)"
+epic   = "E24"
 
 [[stub]]
 id     = "TWN-STUB-28"
@@ -445,8 +445,8 @@ epic   = "E31"
 [[stub]]
 id     = "AI-STUB-17"
 where  = "crates/h3-game/src/computer/artifacts.rs::room"
-reason = "The original's computer player (E31 T2f): the hero's reads its owner's towns change are the engine's hero model's: its Necromancy share (hero_necromancy_power 0x4E3CD0, read uncapped by the codes 6 and 21) is h3_heroes::necromancy's, capped at 1.0 (the Necropolis' Amplifier and Soul Prison since E09 T69a, HER-NEC-001, TWN-NEC-001). Narrowed by E09 T83b: its own morale and luck (hero_morale 0x4E39B0, hero_luck 0x4E36C0) have the Castle's and Rampart's Grail structures' +2 (TWN-GRB-002, h3_game's town::grail::owner_bonuses), as the engine's battles"
-epic   = "E09"
+reason = "The original's computer player (E31 T2f): the hero's reads its owner's towns change are the engine's hero model's: its Necromancy share (hero_necromancy_power 0x4E3CD0, read uncapped by the codes 6 and 21) is h3_heroes::necromancy's, capped at 1.0 (the Necropolis' Amplifier and Soul Prison since E09 T69a, HER-NEC-001, TWN-NEC-001). Narrowed by E09 T83b: its own morale and luck (hero_morale 0x4E39B0, hero_luck 0x4E36C0) have the Castle's and Rampart's Grail structures' +2 (TWN-GRB-002, h3_game's town::grail::owner_bonuses), as the engine's battles. Handed on to E31 at E09's close (E09 T92, decision 335)"
+epic   = "E31"
 
 [[stub]]
 id     = "AI-STUB-21"
@@ -468,8 +468,8 @@ epic   = "E12"
 [[stub]]
 id     = "AI-STUB-27"
 where  = "crates/h3-sim/src/adventure/tests/towns.rs::the_env_plays_the_town_map_to_its_end_of_days"
-reason = "Disabled by the user (2026-12-01, the battle lane's #1292): the test needs one random 21-day game on the town map that meets every feature at once (an undefended capture, a siege with the garrison merged into a visitor and one without, a siege won and one lost, a war machine bought, ...). #1288's battle fixes moved its seed 128's games (no undefended capture, no siege won), red on master since a39bc45, and no seed of 1 to 4 400 meets them all (the merged siege about 0.7 % of games). To be restructured by the ai lane so that it does not rest on a rare seed (scripted or targeted setups per feature, or several seeds each asserting what it meets)"
-epic   = "E09"
+reason = "Disabled by the user (2026-12-01, the battle lane's #1292): the test needs one random 21-day game on the town map that meets every feature at once (an undefended capture, a siege with the garrison merged into a visitor and one without, a siege won and one lost, a war machine bought, ...). #1288's battle fixes moved its seed 128's games (no undefended capture, no siege won), red on master since a39bc45, and no seed of 1 to 4 400 meets them all (the merged siege about 0.7 % of games). To be restructured by the ai lane so that it does not rest on a rare seed (scripted or targeted setups per feature, or several seeds each asserting what it meets). Handed on to E31 at E09's close (E09 T92, decision 335)"
+epic   = "E31"
 
 [[stub]]
 id     = "AI-STUB-28"
