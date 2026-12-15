@@ -17,11 +17,23 @@
 //!   (*provisional*). A left click on a building of the view: its
 //!   window (below), a building of T6's its notice (`MCL-STUB-7`). An input the model refuses is
 //!   told in the report.
-//! - **A switch** (a slot's press, Up, Down): the target's facts given first, by its place
-//!   (`Screen::give`), each town of the list built from the view at the opening (its view and
-//!   click map at the switch: their DEFs decoded then, during the fade out); no `Open` (the
-//!   switch's `town_screen_load` visits nothing, `town_screen_proc` 0x5D4319, 0x5D4996,
-//!   0x5D4A45; its learning MCL-Q304).
+//! - **A switch** (a slot's press, Up, Down): since E24 M7's T90 read-in (design-m7 §7.56;
+//!   MCL-Q304, E09 decision 328) `TownCommand::Switch` sent for the new town through the session
+//!   (with a visitor there the visitor, then the garrison hero, learn the guild's spells: the
+//!   switch's `town_screen_load` builds the bars, which teach, 0x5C7007; no visit: no `Open`,
+//!   `town_screen_proc` 0x5D4319, 0x5D4996, 0x5D4A45), never on another player's turn (no command
+//!   there), a refusal told; then the facts from the view with the new town's screen's facts
+//!   asked, the target's given first, by its place (`Screen::give`; its view and click map built
+//!   at the switch: their DEFs decoded then, during the fade out).
+//! - **The town screen's facts** (E24 M7's T90 read-in, design-m7 §7.56; `GameQuery::TownScreen`,
+//!   `Session::town_screen`, E09 design §168: the ship, the cells' weeks, the growth box's map
+//!   parts, `h3_map_view::town::played`): asked at each load (the opening's after its `Open`, a
+//!   switch's; the Castle Gate's arrival is still a notice, `MCL-STUB-7`) and after each command
+//!   the screen sends, then given with the facts (a hot seat's at once, so at the load).
+//!   *Provisional*: a server's answer not come yet leaves the last one (none at the opening: no
+//!   ship, the growths without the map's inputs) and is asked again at each pass, given when it
+//!   comes (the facts again, the town shown renewed, `Screen::renew`: the ship from the next frame
+//!   step), not during a switch. Asked on another player's turn too (a query).
 //! - **The closing** (Exit's click, Enter's or Escape's release): the town faded out (½ at +50,
 //!   ¼ at +100), then the host's [`Dialog::closed`] at +150, the map faded in by play.
 //! - **The hall** (E24 M7 T4d1, design-m7 §7.29; `MCL-STUB-7` narrowed): a left click on the
@@ -51,7 +63,8 @@
 //!   model holds its window (`sequence::Window::Hire`: the parent's Exit disabled, the default
 //!   cursor): every input the dialog's (the model the mouse's point), its cards stepped when the
 //!   screen's shared frames' deadline moves, drawn by the kit as the replay's. A town's dialog
-//!   closes after a purchase (MCL-Q308: its `Close` sent). At its close after a purchase the
+//!   closes after a purchase with the engine's decision (MCL-Q308, E09 T87; the client's own
+//!   `Close` dropped at the T90 read-in). At its close after a purchase the
 //!   facts after it from the view (the bars, both resource bars; over the fort its rows' counts,
 //!   drawn at its next step), then the model's close.
 //! - **The Blacksmith and the Skeleton Transformer** (E24 M7 T6a4, design-m7 §7.40; `MCL-STUB-7`
@@ -122,7 +135,7 @@ use h3_map_view::town::visit::Visited;
 use h3_map_view::town::{Table, View};
 use h3_protocol::wire::game::{
     Answer as WireAnswer, ArmyCommand, ArmyRef, ArmySlot, GameCommand, GameEvent, GameObservation,
-    Manage, TownArmy, TownCommand, TownHeroChange,
+    Manage, TownArmy, TownCommand, TownHeroChange, TownScreen,
 };
 use h3_render::Bugs;
 use h3_render::screen::Screen as Pixels;
@@ -166,6 +179,9 @@ pub(crate) struct Sources<'a> {
     pub rules: &'a GameRuleset,
     pub picks: Option<u64>,
     pub bugs: Bugs,
+    /// The town screen's answers so far, by town (E24 M7's T90 read-in, design-m7 §7.56:
+    /// `Session::town_screen`; `played::Sources::screens`).
+    pub screens: &'a [(u16, TownScreen)],
 }
 
 /// The viewer's amounts (wood, mercury, ore, sulfur, crystal, gems, gold) and the date in `view`
@@ -215,6 +231,8 @@ pub(crate) struct Facts {
     pub place: usize,
     /// The opened town's garrison hero and visitor (E24 M7 T3a2: the visit's boxes' heroes).
     pub heroes: [Option<u16>; 2],
+    /// The town screen's answers they were built with (E24 M7's T90 read-in, design-m7 §7.56).
+    pub screens: Vec<(u16, TownScreen)>,
 }
 
 impl Facts {
@@ -239,6 +257,7 @@ impl Facts {
             texts: sources.texts,
             picks: sources.picks,
             town: &sources.town.0,
+            screens: sources.screens,
         };
         let mut list = played::list(view, &played);
         let listed = list.len();
@@ -305,6 +324,7 @@ impl Facts {
             kingdom,
             place,
             heroes,
+            screens: sources.screens.to_vec(),
         })
     }
 
@@ -433,6 +453,7 @@ pub(crate) fn opened_town(
         texts: sources.texts,
         picks: sources.picks,
         town: &sources.town.0,
+        screens: &[],
     };
     let list = played::list(view, &played);
     place_of(view, &list, opened, sources.map)
@@ -1251,6 +1272,9 @@ pub(crate) struct Hosted<'f, 's> {
     chain: &'f Chain<Facts>,
     /// The last of them.
     facts: &'f Facts,
+    /// The town whose screen's facts were asked and have not come (E24 M7's T90 read-in,
+    /// design-m7 §7.56: a server's answer), asked again at each pass ([`Self::poll_screen`]).
+    awaited: Option<u16>,
     /// The session the moves go through (E24 M7 T3b) and what its sources do not hold.
     s: &'s mut dyn Session,
     fixed: Fixed<'f>,
@@ -1335,8 +1359,12 @@ pub(crate) struct Fixed<'f> {
 }
 
 impl<'f> Fixed<'f> {
-    /// Play's sources with `rules`.
-    fn sources<'a>(&'a self, rules: &'a GameRuleset) -> Sources<'a> {
+    /// Play's sources with `rules` and the town screen's answers `screens`.
+    fn sources<'a>(
+        &'a self,
+        rules: &'a GameRuleset,
+        screens: &'a [(u16, TownScreen)],
+    ) -> Sources<'a> {
         Sources {
             layout: self.layout,
             tables: self.tables,
@@ -1347,6 +1375,7 @@ impl<'f> Fixed<'f> {
             rules,
             picks: self.picks,
             bugs: self.bugs,
+            screens,
         }
     }
 }
@@ -1420,9 +1449,14 @@ impl<'f, 's> Hosted<'f, 's> {
             lines.push(format!("the visit's level-ups (hero, level): {ups:?}"));
         }
         screen.visit(visiting.steps);
+        // The opened town's screen's facts not in its facts (a server's answer not come at the
+        // opening, or none to give): asked again at the first pass.
+        let opened = facts.list.get(facts.place).map(|l| l.town);
+        let awaited = opened.filter(|&town| !facts.screens.iter().any(|&(t, _)| t == town));
         Ok(Self {
             chain,
             facts,
+            awaited,
             s,
             fixed,
             memory: Memory::new(bugs),
@@ -1515,6 +1549,8 @@ impl<'f, 's> Hosted<'f, 's> {
         if let Some(input) = input
             && let Some(place) = self.screen.switch_place(input)
         {
+            // Its `Switch` and the town screen's facts first (E24 M7's T90 read-in).
+            self.switched(at, place, now);
             match self.facts.town(&mut self.kit, place) {
                 Ok(town) => {
                     self.screen.give(town);
@@ -2266,7 +2302,10 @@ impl<'f, 's> Hosted<'f, 's> {
             .ok_or_else(|| "the session gives no view".to_owned())
             .and_then(|view| {
                 let sources = (self.s.rules(), self.fixed.battle);
-                played::fort(&view, town, sources, self.fixed.colour)
+                let screen = (self.facts.screens.iter())
+                    .find(|&&(t, _)| t == town)
+                    .map(|(_, s)| s);
+                played::fort(&view, (town, screen), sources, self.fixed.colour)
             })
             .and_then(|mut facts| {
                 facts.frames = (facts.rows.iter())
@@ -2395,19 +2434,7 @@ impl<'f, 's> Hosted<'f, 's> {
                 return;
             }
         }
-        let after = self
-            .s
-            .view()
-            .ok_or_else(|| "the session gives no view".to_owned())
-            .and_then(|view| {
-                let sources = self.fixed.sources(self.s.rules());
-                Facts::of(
-                    &view,
-                    self.facts.reopened(place),
-                    &sources,
-                    self.fixed.colour,
-                )
-            });
+        let after = self.facts_now(at, place);
         match after {
             Ok(facts) => self.bar_after_box = Some(&self.chain.push(facts).item),
             Err(why) => self
@@ -2510,19 +2537,7 @@ impl<'f, 's> Hosted<'f, 's> {
                 return true;
             }
         }
-        let after = self
-            .s
-            .view()
-            .ok_or_else(|| "the session gives no view".to_owned())
-            .and_then(|view| {
-                let sources = self.fixed.sources(self.s.rules());
-                Facts::of(
-                    &view,
-                    self.facts.reopened(place),
-                    &sources,
-                    self.fixed.colour,
-                )
-            });
+        let after = self.facts_now(at, place);
         match after {
             Ok(facts) => {
                 let link = self.chain.push(facts);
@@ -2576,19 +2591,7 @@ impl<'f, 's> Hosted<'f, 's> {
                 return false;
             }
         }
-        let after = self
-            .s
-            .view()
-            .ok_or_else(|| "the session gives no view".to_owned())
-            .and_then(|view| {
-                let sources = self.fixed.sources(self.s.rules());
-                Facts::of(
-                    &view,
-                    self.facts.reopened(place),
-                    &sources,
-                    self.fixed.colour,
-                )
-            });
+        let after = self.facts_now(at, place);
         match after {
             Ok(mut facts) => {
                 // `town_screen_refresh` leaves the picture as the load drew it, the list's slot
@@ -2669,24 +2672,137 @@ impl<'f, 's> Hosted<'f, 's> {
         self.give_after(at, place);
     }
 
+    /// The town screen's facts of `town` asked of the session at the model's `at` (E24 M7's T90
+    /// read-in, design-m7 §7.56; `GameQuery::TownScreen`): the answers the facts hold with its
+    /// answer in place once it came (a hot seat's at once; none to give: its entry dropped), none
+    /// while it has not come (a server's: asked again at each pass, [`Self::poll_screen`]) or when
+    /// the session fails (told).
+    fn ask_screen(&mut self, at: u32, town: u16) -> Option<Vec<(u16, TownScreen)>> {
+        match self.s.town_screen(town) {
+            Ok(Some(answer)) => {
+                self.awaited = self.awaited.filter(|&t| t != town);
+                let mut screens = self.facts.screens.clone();
+                screens.retain(|&(t, _)| t != town);
+                screens.extend(answer.map(|answer| (town, answer)));
+                Some(screens)
+            }
+            Ok(None) => {
+                self.awaited = Some(town);
+                None
+            }
+            Err(why) => {
+                self.lines
+                    .push(format!("at {at} ms: the town screen's facts: {why}"));
+                None
+            }
+        }
+    }
+
+    /// The facts of the town at `place` from the session's view as it is with the town screen's
+    /// answers `screens` (E24 M7 T3b's, since the T90 read-in with the answers).
+    fn facts_with(&self, place: usize, screens: &[(u16, TownScreen)]) -> Result<Facts, String> {
+        let view = (self.s.view()).ok_or_else(|| "the session gives no view".to_owned())?;
+        let sources = self.fixed.sources(self.s.rules(), screens);
+        Facts::of(
+            &view,
+            self.facts.reopened(place),
+            &sources,
+            self.fixed.colour,
+        )
+    }
+
+    /// The facts of the town at `place` now, at the model's `at` (E24 M7's T90 read-in, design-m7
+    /// §7.56: after each command the screen sends and at a switch): its screen's facts asked
+    /// again first ([`Self::ask_screen`]; a server's not come yet: the last answer kept meanwhile),
+    /// then [`Self::facts_with`].
+    fn facts_now(&mut self, at: u32, place: usize) -> Result<Facts, String> {
+        let town = self.facts.list.get(place).map(|l| l.town);
+        let asked = town.and_then(|town| self.ask_screen(at, town));
+        let screens = asked.unwrap_or_else(|| self.facts.screens.clone());
+        self.facts_with(place, &screens)
+    }
+
+    /// The awaited town screen's facts asked again at the model's `at` (E24 M7's T90 read-in,
+    /// design-m7 §7.56, *provisional*: a server's answer come after the load or a command): once
+    /// it came and changed, the facts from the view with it (the panel's picture and list as the
+    /// load drew them, `TownShown::keep_panel`), the town shown renewed with them when it is the
+    /// answer's ([`Screen::renew`]: the ship's piece drawn from the next frame step). Not during a
+    /// switch (its load gives the new town; asked again after it).
+    fn poll_screen(&mut self, at: u32) {
+        let Some(town) = self.awaited else {
+            return;
+        };
+        if self.screen.switching() {
+            return;
+        }
+        let Some(screens) = self.ask_screen(at, town) else {
+            return;
+        };
+        let of = |screens: &[(u16, TownScreen)]| {
+            (screens.iter().find(|&&(t, _)| t == town)).map(|(_, s)| s.clone())
+        };
+        if of(&screens) == of(&self.facts.screens) {
+            return;
+        }
+        let place = self.shown();
+        match self.facts_with(place, &screens) {
+            Ok(mut facts) => {
+                if let (Some(now), Some(before)) =
+                    (facts.towns.get_mut(place), self.facts.towns.get(place))
+                {
+                    now.keep_panel(before);
+                }
+                self.facts = &self.chain.push(facts).item;
+                self.lines
+                    .push(format!("at {at} ms: town {town}'s screen's facts came"));
+                if self.facts.list.get(place).is_some_and(|l| l.town == town) {
+                    match self.facts.town(&mut self.kit, place) {
+                        Ok(shown) => self.screen.renew(shown),
+                        Err(why) => self.lines.push(format!("at {at} ms: {why}")),
+                    }
+                }
+            }
+            Err(why) => self
+                .lines
+                .push(format!("at {at} ms: the facts with them: {why}")),
+        }
+    }
+
+    /// A switch to the town at `place` at the model's `at` and the host's `now` (E24 M7's T90
+    /// read-in, design-m7 §7.56; MCL-Q304, E09 decision 328): `TownCommand::Switch` for its town
+    /// through the session (with a visitor there the visitor, then the garrison hero, learn the
+    /// guild's spells; no visit), never on another player's turn (no command there: the screen's
+    /// `waiting`), a refusal told; then the facts given from the view with its screen's facts
+    /// asked ([`Self::facts_now`]: the original's `town_ship_update` at the switch's load).
+    fn switched(&mut self, at: u32, place: usize, now: u64) {
+        let Some(town) = self.facts.list.get(place).map(|l| l.town) else {
+            return;
+        };
+        if !self.fixed.waiting {
+            let command = TownCommand::Switch { town };
+            match self.s.town(now, command) {
+                Ok(None) => self.lines.push(format!("at {at} ms: {command:?} taken")),
+                Ok(Some(why)) => self
+                    .lines
+                    .push(format!("at {at} ms: {command:?} refused: {why}")),
+                Err(why) => self.lines.push(format!(
+                    "at {at} ms: {command:?}: the session's error: {why}"
+                )),
+            }
+        }
+        match self.facts_now(at, place) {
+            Ok(facts) => self.facts = &self.chain.push(facts).item,
+            Err(why) => self
+                .lines
+                .push(format!("at {at} ms: the facts at the switch: {why}")),
+        }
+    }
+
     /// The facts of the town at `place` after a change at the model's `at` given to the screen
     /// from the session's view as it is (both resource bars' treasury with them); whether they
     /// were (else told).
     fn give_after(&mut self, at: u32, place: usize) -> bool {
-        let after = self
-            .s
-            .view()
-            .ok_or_else(|| "the session gives no view".to_owned());
-        let after = after.and_then(|view| {
-            let sources = self.fixed.sources(self.s.rules());
-            Facts::of(
-                &view,
-                self.facts.reopened(place),
-                &sources,
-                self.fixed.colour,
-            )
-        });
-        match after {
+        match self.facts_now(at, place) {
             Ok(facts) => {
                 let link = self.chain.push(facts);
                 self.facts = &link.item;
@@ -2956,6 +3072,10 @@ impl Dialog for Hosted<'_, '_> {
 
     fn tick(&mut self, now: u64) {
         let t = self.ms(now);
+        // A town screen's facts come late (E24 M7's T90 read-in: a server's).
+        if self.end.is_none() {
+            self.poll_screen(t);
+        }
         self.play(t, None, now);
         // A portrait's hero screen's pass (E24 M7 T6d4): its spell book's facts asked again; on
         // another player's turn a kept message closes it first (its memories kept), then the

@@ -69,6 +69,7 @@ use h3_map_view::hero::Held;
 use h3_protocol::wire::game::{
     AdventureCommand, Answer, ArmyStack, BookSpell, Decision, GameAnswer, GameCommand, GameEvent,
     GameObservation, GameQuery, HeroFacts, Moves, Pos as WirePos, TownCommand, TownOffer,
+    TownScreen,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, Window};
@@ -1074,6 +1075,16 @@ where
         let asked = self.hot.ask(self.player, GameQuery::TownOffer { town })?;
         Ok(asked.map(|answer| match answer {
             Some(GameAnswer::TownOffer { offer, .. }) => offer,
+            _ => None,
+        }))
+    }
+
+    fn town_screen(&mut self, town: u16) -> Result<Option<Option<TownScreen>>, String> {
+        // E24 M7's T90 read-in: the town screen's facts, the engine's (`h3_game::town_screen`);
+        // asked without waiting as the hall's offer.
+        let asked = self.hot.ask(self.player, GameQuery::TownScreen { town })?;
+        Ok(asked.map(|answer| match answer {
+            Some(GameAnswer::TownScreen { screen, .. }) => screen,
             _ => None,
         }))
     }
@@ -3605,6 +3616,7 @@ pub(crate) mod tests {
             rules: &rules,
             picks: None,
             bugs: Bugs::Original,
+            screens: &[],
         };
         let mut pixels =
             h3_render::screen::Screen::new(800, 600, h3_map_view::compose::FORMAT).unwrap();
@@ -3838,6 +3850,7 @@ pub(crate) mod tests {
             rules: &rules,
             picks: None,
             bugs: Bugs::Original,
+            screens: &[],
         };
         // Red's `Open` of its town: the visitor's level-up decision opened.
         let opened = TownOpened::Listed(0);

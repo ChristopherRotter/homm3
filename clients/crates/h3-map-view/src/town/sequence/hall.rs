@@ -500,18 +500,11 @@ impl<'a> Screen<'a> {
     /// view's pieces kept (their counters) with their shown flags by the new standing set, the
     /// click map the new one's; the panel takes them at the show's end.
     fn take_built(&mut self, t: u32) -> Result<(), Unmodelled> {
-        let mut next = self.after.pop_front().ok_or_else(|| Unmodelled {
+        let next = self.after.pop_front().ok_or_else(|| Unmodelled {
             at: t,
             what: String::from("a build without the facts after it"),
         })?;
-        let town = &mut self.opening.town;
-        core::mem::swap(&mut next.view, &mut town.view);
-        *town = next;
-        let standing = town.buildings.standing;
-        for piece in &mut town.view.pieces {
-            piece.shown = standing.contains(&piece.building);
-        }
-        self.line("shown", self.shown());
+        self.swap_in(next);
         Ok(())
     }
 
