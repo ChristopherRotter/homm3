@@ -45,7 +45,23 @@ the user at its start (2026-12-05): T1a (the inventory, design §8.2) done with 
 accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b done 2026-12-07 (T2b1, T2b2, T2b3a, T2b3b1 2026-12-06, T2b3b2 and T2b3c 2026-12-07; its entry in `QUEUE-ARCHIVE.md`); T2c cut in three by the user at its start (2026-12-07): T2c1 done 2026-12-07 (its entry in `QUEUE-ARCHIVE.md`); T2c2 cut in two by the user at its start (2026-12-08): T2c2a done 2026-12-08, T2c2b (kept whole by the user) done 2026-12-08 (their entries in `QUEUE-ARCHIVE.md`); T2c3 cut in two by the user at its start (2026-12-08): T2c3a done 2026-12-08 (its entry in `QUEUE-ARCHIVE.md`), T2c3b (kept whole by the user) done 2026-12-08: **T2c done** (T2c's entry in `QUEUE-ARCHIVE.md`). T3 (the wire's gaps) cut in five by the user at its start (2026-12-08; design-m8 §8.11): T3a (the decision views, the session's `GameDecision`) done 2026-12-08; T3b (the map's texts and a guards' question's first stack, kept whole by the user) done 2026-12-08; T3c (a hero's facts, kept whole by the user, the session's `GameFacts`) done 2026-12-08; T3d (an own hero's army, kept whole by the user, the session's `GameArmies`) done 2026-12-09; T3e cut by the user at its start (2026-12-09): T3e1 (an own hero's details, the session's `GameDetails`; `Told::Ended` retired) done 2026-12-09, `SRV-STUB-10` deferred until a view needs it: **T3 done**; T4 (a headless client of a whole game) cut in three by the user at its start (2026-12-09; below): T4a done 2026-12-09, T4b and T4c (each kept whole by the user) done 2026-12-09: **T4 done** (its entry in `QUEUE-ARCHIVE.md`); T5 (the window's live play) cut in three by the user at its start (2026-12-09; below): T5a done 2026-12-09 (its entry in `QUEUE-ARCHIVE.md`), T5b cut in two by the user at its start (2026-12-10; below): T5b1 done 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`), the user's addition T5b3 (kept whole by the user at its start) done 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`), T5b2 cut in three by the user at its start (2026-12-10; below): T5b2b and T5b2a done 2026-12-10 (their entries in `QUEUE-ARCHIVE.md`), T5b2c cut in four by the user at its start (2026-12-10; below): T5b2c1 and T5b2c2 (kept whole by the user) done 2026-12-10, T5b2c3 cut in three by the user at its start (2026-12-10; below): T5b2c3a done 2026-12-10, T5b2c3b and T5b2c3c (each kept whole by the user) done 2026-12-11: T5b2c3 done; T5b2c4 cut in two by the user at its start (2026-12-14): T5b2c4a done 2026-12-14, T5b2c4b (kept whole by the user) done 2026-12-14: T5b done (its entry in `QUEUE-ARCHIVE.md`); T5c cut in three by the user at its start (2026-12-14; below): T5c1 done 2026-12-14, T5c2 (kept whole by the user) done 2026-12-15, the agent's addition T5c's check done 2026-12-15, T5c3 (kept whole by the user) done 2026-12-15: **T5 done** (its entry in `QUEUE-ARCHIVE.md`); T6 next (battles over the wire; Auto Combat, MCL-Q98). Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
 is that sub-lane's to take.
 
-### E24 M8 T6 — battles over the wire (next; cut with the user at its start)
+### E24 M8 T6 — battles over the wire (in progress: T6a)
+
+**The cut** (the user at T6's start, 2026-12-15; offered: three tasks, the window's battles whole,
+or Auto Combat first): **three tasks**, each its own pull request.
+
+- **T6a** (in progress, `map-client/e24-m8-t6a`, the map client only): the seat's own battle in
+  the window, in its turn, against monsters: hosted over the wire, the battle's targets asked
+  without waiting (as T5a's queries), the turn's timer as the server's (it runs on through such a
+  battle, SRV-Q31: the view's timer shifted by the battle's time at the return; at 0 the server's
+  computer plays the side out and ends the turn), the result and a level-up back on the map; the
+  runner's run once the original data can be staged (the PC was away at the start: the build and
+  the loopback tests first, the pull request after the window's run).
+- **T6b:** two humans' battle in both windows (the defender's opened while its view waits), a
+  computer's attack on a waiting seat, the battle's chess clocks, a level-up's own time and the
+  wait for another's (`MCL-STUB-37`).
+- **T6c:** Auto Combat over the wire (MCL-Q98, `MCL-STUB-31`; `cross-lane`: the server's part,
+  then the client's).
 
 - The epic's M8 scope: a seat's battles over the wire, two humans' among them; the exit's
   Judgement Day has both (`judgement-day.online.txt`: Blue's Griffins on day 4, Red against Blue
