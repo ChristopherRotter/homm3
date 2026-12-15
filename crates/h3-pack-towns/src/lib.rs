@@ -150,6 +150,14 @@
 //! siege_obstacles = false          # order
 //! silo = { wood = 1, ore = 1 }
 //! tavern = { planeswalker = 5, elementalist = 5 }
+//! creatures = [["seraph"]]         # optional (E09 T91f, E18's CT-75): lines appended after the
+//!                                  # record's, as a record's lines (its levels non-decreasing
+//!                                  # across the whole record, fifteen lines in all)
+//!   [[town_override.building]]     # optional (E09 T91f): buildings appended after the
+//!   key = "seraph_portal"          # record's, as a record's, each key new to the record; they
+//!   name = "Seraph Portal"         # may name the record's buildings and the appended lines,
+//!   requires = ["dwelling_7"]      # and the roles are checked again over the whole record
+//!   dwelling = [8, 0]
 //! ```
 //!
 //! A building's roles, each read over one of a town's two sets (E09 increment 1's design note §4,
@@ -239,8 +247,8 @@ pub enum TownPackError {
     Syntax(String),
     /// A key or id is malformed.
     Key(KeyError),
-    /// A line of a town record's `creatures` does not hold one to [`MAX_STEPS`] creatures; the
-    /// payload is the record's faction as written.
+    /// A line of a town record's `creatures`, or of an override's appended ones, does not hold
+    /// one to [`MAX_STEPS`] creatures; the payload is the record's faction as written.
     CreatureLine(String),
     /// A core pack does not parse, or the core packs do not compile.
     Core(PackError),
@@ -583,6 +591,10 @@ struct OverrideDto {
     siege_obstacles: Option<bool>,
     silo: Option<BTreeMap<String, u32>>,
     tavern: Option<BTreeMap<String, u8>>,
+    #[serde(default)]
+    creatures: Vec<Vec<String>>,
+    #[serde(default)]
+    building: Vec<BuildingDto>,
 }
 
 /// A key as written: `pack:name`, or a name of the file's own pack.
@@ -688,13 +700,18 @@ fn building(pack: &str, b: BuildingDto) -> Result<BuildingDef, KeyError> {
     })
 }
 
-fn town(pack: &str, t: TownDto) -> Result<TownDef, TownPackError> {
-    let creatures = t
-        .creatures
+/// A record's creature lines as written (a record's or an override's appended ones), each one to
+/// [`MAX_STEPS`] creatures, their keys resolved.
+fn lines(
+    pack: &str,
+    faction: &str,
+    lines: &[Vec<String>],
+) -> Result<Vec<CreatureLineDef>, TownPackError> {
+    lines
         .iter()
         .map(|line| {
             if line.is_empty() || line.len() > MAX_STEPS {
-                return Err(TownPackError::CreatureLine(t.faction.clone()));
+                return Err(TownPackError::CreatureLine(String::from(faction)));
             }
             let creatures = line
                 .iter()
@@ -702,7 +719,11 @@ fn town(pack: &str, t: TownDto) -> Result<TownDef, TownPackError> {
                 .collect::<Result<_, _>>()?;
             Ok(CreatureLineDef { creatures })
         })
-        .collect::<Result<_, TownPackError>>()?;
+        .collect()
+}
+
+fn town(pack: &str, t: TownDto) -> Result<TownDef, TownPackError> {
+    let creatures = lines(pack, &t.faction, &t.creatures)?;
     Ok(TownDef {
         faction: reference(pack, &t.faction)?,
         moat: t.moat.into(),
@@ -816,13 +837,19 @@ pub fn parse_towns(manifest: &PackManifest, text: &str) -> Result<TownPack, Town
         .town_override
         .into_iter()
         .map(|o| {
-            Ok::<_, KeyError>(TownOverride {
+            Ok::<_, TownPackError>(TownOverride {
                 faction: reference(pack, &o.faction)?,
                 patch: TownPatch {
                     moat: o.moat.map(Moat::from),
                     siege_obstacles: o.siege_obstacles,
                     silo: o.silo.map(|s| amounts(pack, s)).transpose()?,
                     tavern: o.tavern.map(|t| weights(pack, t)).transpose()?,
+                    creatures: lines(pack, &o.faction, &o.creatures)?,
+                    buildings: o
+                        .building
+                        .into_iter()
+                        .map(|b| building(pack, b))
+                        .collect::<Result<_, _>>()?,
                 },
             })
         })

@@ -8,3 +8,11 @@ attack = 6
 defense = 6
 damage = [3, 4]
 hit_points = 20
+
+# E09 T91f: the level-8 line appended to `vale` (core.toml).
+[[creature]]
+id = "colossus"
+attack = 30
+defense = 30
+damage = [40, 60]
+hit_points = 300

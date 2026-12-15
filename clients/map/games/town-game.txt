@@ -1,0 +1,179 @@
+# E24 M7 T7a (design-m7 §7.57): a whole two-human hot-seat game through the town screen,
+# headless by this script (T7a; the same game in play's window by hand is T7b's).
+#
+# The map: the town set's `game-play` situation (`map/town/situations/game-play.toml`; write it
+# with `h3-map-view situation map/town/situations/game-play.toml --out <m>.h3m` and gzip it):
+# Red (player 0) Castle Ravensford (town 0) with its Knight (hero 0) on the entrance and its
+# Cleric (hero 1) a few tiles off, Castle Thornwick (town 1) far off; Blue (player 1) Necropolis
+# Gloomhallow (town 2) with its Death Knight (hero 2) on the entrance; a Den of Thieves at
+# (13, 12), a savage stack of Pikemen beside (12, 16). The game's seed 0, the turn's duration
+# unlimited. Played to day 8: Red's turns of days 1 to 8, Blue's of days 1 to 8, the script
+# ending in Blue's day 8.
+#
+#   h3-map-view play <m>.h3m.gz --script clients/map/games/town-game.txt
+#     [--records <dir>] [--replay <file>]
+#
+# Each line a human's command as `h3_map_client::script` reads it (`<player> to <hero> <x,y,z>`
+# a walk as a click on the tile gives it, `<player> auto` the player's battle by Auto Combat, any
+# other an adventure replay's command line); each the command the window's town screen gives
+# (T7b): `town open` the town list's slot or the town clicked on the map (a hero's entry opens
+# the screen with none), `town switch` the screen's own list, `town build` the hall's Build,
+# `town recruit` a dwelling's or the fort's row's hire with its `answer hire buy` (the dialog
+# closed by the purchase), `town book` the Mage Guild's question, `town machine` the
+# Blacksmith's, `town transform` the Transformer's, `town upgrade` the creature dialog's
+# Upgrade, `town heroes` the bars' portraits, `army move` and `army split` the bars' stacks. Both
+# towns built in every day, hires at the dwellings of levels 1 and 2, the spell book and the
+# Ballista bought, the Transformer's work, an Upgrade in each town, the heroes' moves (enter,
+# swap, leave), a switch each way, the town events' boxes (Red's on day 3, Blue's on day 4), the
+# Den's Thieves' Guild (day 1), a battle's level-up (day 2), the new week's hires (day 8). No
+# build has a hero in its town where the building is visited (the Stables, the Mana Vortex, the
+# buildings visited once, a Mage Guild's level: a build's visit is `MCL-STUB-205`'s). The
+# market, the Tavern, the Shipyard and the University keep their notice (M6's windows): no
+# command. Each human finds objects its start did not show (Red the Den and the Pikemen, Blue
+# the Den): a walk ends at the edge of what its player has seen, as a click can (two walks
+# then). The game's report ends `96 lines: 98 commands accepted, 0 refused, 1 battles; day 8`;
+# its replay (100 commands with the battle's, final hash 0xdbe31e594afbc0f8) verifies
+# (`h3 adventure verify`) and is pinned by `script::tests` (the window game's, T7b).
+
+# day 1, Red: Ravensford opened from its slot (the Knight its visitor), the Citadel, the spell
+# book and the Ballista for the Knight, the Guardhouse's Pikemen hired and moved onto the
+# Knight's, a switch to Thornwick and back; the Knight toward the Den of Thieves, unseen at the
+# start, then onto it (its guild's window).
+0 town open 0
+0 town build 0 7
+0 town book 0
+0 town machine 0 15
+0 town recruit 0 22
+0 answer hire buy 0 14
+0 army move t0:0 0:0
+0 town switch 1
+0 town switch 0
+0 to 0 11,10,0
+0 to 0 13,12,0
+0 end-turn
+
+# day 1, Blue: Gloomhallow opened (the Death Knight its visitor), its Pikemen through the
+# Transformer, the Citadel, the Cursed Temple's Skeletons hired.
+1 town open 2
+1 town transform 2 visitor 0
+1 town build 2 8
+1 town recruit 2 23
+1 answer hire buy 56 12
+1 end-turn
+
+# day 2, Red: the Knight attacked by the Pikemen beside its walk (Auto Combat), its level-up;
+# the Cleric's entry into Ravensford (the screen with no `open`), the Town Hall, the Cleric into
+# the garrison.
+0 to 0 11,15,0
+0 auto
+0 answer level-up first
+0 to 1 6,8,0
+0 town build 0 10
+0 town heroes 0 enter
+0 end-turn
+
+# day 2, Blue: the Cursed Temple upgraded, the visitor's Skeletons upgraded (the creature
+# dialog), the garrison's Skeletons to the visitor's empty slot, the Death Knight into the
+# garrison.
+1 town open 2
+1 town build 2 30
+1 town upgrade 2 visitor 1 57
+1 army move t2:0 2:5
+1 town heroes 2 enter
+1 end-turn
+
+# day 3, Red: the town event's box at the turn's start (the Archers' Tower, creatures); the
+# Knight's entry into Ravensford, the Guardhouse upgraded, the event's Archers hired, the
+# Knight's Pikemen upgraded and split, the Knight and the Cleric swapped.
+0 to 0 6,8,0
+0 town build 0 29
+0 town recruit 0 23
+0 answer hire buy 2 4
+0 town upgrade 0 visitor 0 1
+0 army split 0:0 0:4 5
+0 town heroes 0 swap
+0 end-turn
+
+# day 3, Blue: the Town Hall; the Death Knight out of the garrison and off west, toward the Den
+# (seen from the first walk's end).
+1 town open 2
+1 town build 2 11
+1 town heroes 2 leave
+1 to 2 21,9,0
+1 to 2 17,10,0
+1 end-turn
+
+# day 4, Red: the Barracks; a switch to Thornwick, its Marketplace; the Cleric off toward it.
+0 town open 0
+0 town build 0 25
+0 town switch 1
+0 town build 1 13
+0 to 1 8,18,0
+0 end-turn
+
+# day 4, Blue: the town event's box (the Graveyard, Skeletons); the Death Knight's entry, the
+# Skeleton Warriors hired, the Marketplace, the garrison's warriors merged with the visitor's.
+1 to 2 26,8,0
+1 town recruit 2 30
+1 answer hire buy 57 8
+1 town build 2 14
+1 army move t2:0 2:1
+1 end-turn
+
+# day 5, Red: the Cleric's entry into Thornwick, its Blacksmith; a switch to Ravensford, its
+# Marketplace.
+0 to 1 6,28,0
+0 town build 1 15
+0 town switch 0
+0 town build 0 13
+0 end-turn
+
+# day 5, Blue: the Resource Silo; the visitor's warriors split.
+1 town open 2
+1 town build 2 15
+1 army split 2:1 2:6 3
+1 end-turn
+
+# day 6, Red: the Knight out of the garrison and off; Ravensford opened again, empty: the Mage
+# Guild's second level.
+0 town open 0
+0 town heroes 0 leave
+0 to 0 13,8,0
+0 town open 0
+0 town build 0 1
+0 end-turn
+
+# day 6, Blue: the Necromancy Amplifier.
+1 town open 2
+1 town build 2 20
+1 end-turn
+
+# day 7, Red: the Griffin Tower; a switch to Thornwick, the Brotherhood of the Sword.
+0 town open 0
+0 town build 0 24
+0 town switch 1
+0 town build 1 20
+0 end-turn
+
+# day 7, Blue: the Tomb of Souls.
+1 town open 2
+1 town build 2 25
+1 end-turn
+
+# day 8, Red (the new week's growth): the Knight's entry into Ravensford, the City Hall, the
+# upgraded Guardhouse's Halberdiers and the Archers hired.
+0 to 0 6,8,0
+0 town build 0 11
+0 town recruit 0 29
+0 answer hire buy 1 14
+0 town recruit 0 23
+0 answer hire buy 2 9
+0 end-turn
+
+# day 8, Blue: the City Hall, the Skeleton Warriors and the Graveyard's Walking Dead hired.
+1 town open 2
+1 town build 2 12
+1 town recruit 2 30
+1 answer hire buy 57 12
+1 town recruit 2 24
+1 answer hire buy 58 8
