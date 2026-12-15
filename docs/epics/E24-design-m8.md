@@ -1775,3 +1775,95 @@ play's window flags; every kept `*.window.txt` reads and ends in one `quit`, the
 h3-map-client's `a_headless_seat_s_report_tells_the_lines_it_heard` (a line heard over the
 loopback, then a whisper). The runner itself needs the original data and a display, so it stays a
 hand-started run, as `judgement-day.online.sh`, never CI's.
+
+### 8.35 The seat's own battle in the window (M8 T6a, 2026-12-15)
+
+**The cut** (the user at T6's start, 2026-12-15; offered: three tasks, the window's battles whole,
+or Auto Combat first): **three tasks**, each its own pull request: T6a the seat's own battle in the
+window, in its turn, against monsters (this); T6b two humans' battle in both windows, a computer's
+attack on a waiting seat, the battle's chess clocks, a level-up's own time and the wait for
+another's (`MCL-STUB-37`); T6c Auto Combat over the wire (MCL-Q98, `MCL-STUB-31`, `cross-lane`).
+The PC was away at the start: the build and the loopback tests first, the window's run against a
+server once the original data could be staged, the pull request after it (the user).
+
+**Found by the loopback tests** (the window's session over a real WebSocket, `Viewed` over
+`Online`, as the window drives it): the hot seat's hosting (`Seats::battle`, `serve`, T4b's
+pieces) carried the battle; three things did not hold over the wire.
+
+- **The turn's timer.** The hot seat holds the session's clock through a battle (MCL-Q75 (b)); a
+  server runs the turn's timer on through a battle against monsters (SRV-Q31: at 0 its computer
+  plays the side out and ends the turn), and the battle takes none of the map's time (the window's
+  clock on from the hand-over), so a held clock gave the battle's time back and the view's timer
+  showed it unspent.
+- **The `GameTurn` after the battle.** Its last command's events end the battle and clear the
+  seat's legal commands; its `GameTurn` comes after them (as T5b2a found for a walk), so the
+  return, read at once, took the turn for passed.
+- **The battle's targets** were asked by a round trip each, the window's pass blocked meanwhile
+  (T5a made the window's other queries asynchronous).
+
+**Built** (the map client only; the agent's shape, *provisional*):
+
+- **The timer:** a server's `Viewed::battle` holds no clock and keeps the turn's time left then
+  (`Kept::battle_left`); `Session::battle_ran` gives the time the battle took (that less the time
+  left at the return, both `turn_left`'s: the server's told time less what ran since; none where
+  the timer no longer runs). The window, at the return, gives it to the view
+  (`Replay::timer_ran`, `Loop::timer_ran`; `TurnClock::ran` for the headless check, by the
+  battle's number): at the battle's hand-over the running timer's start and last warning move
+  back by it (`timeline::clock::ran_through`), so a warning that fell inside the battle is due at
+  once, as the original's poll finds one after a pause. A report line `<t> ms: the battle took <ms>
+  ms of the turn's time`. A level-up the battle opens stops the server's timer (the time left
+  then told); the window shows no level-up timer yet (`MCL-STUB-37`, T6b).
+- **The turn run out in the battle:** the server's computer plays the human's side to the end (the
+  battle client shows its moves as they come, nothing of the seat's sent), answers a level-up by
+  its default and ends the turn. The window's return then passes the turn on: over a server the
+  view no longer ends there (`<t> ms: the battle's end passed the turn on: the view waits`); its
+  next pass shows the expiry's box (T5c1's path), whose close is an End Turn that waits.
+- **The return waits for its `GameTurn`** (`Seats::await_turn`, the walk's wait of T5b2a factored
+  out; `Viewed::returned`): while the seat still acts by its view and has none, a few frames at
+  most.
+- **The targets without waiting:** over the wire (`Host::whole` false) `Seats::serve` keeps the
+  battle seat's queries (`Fight::queries`, by the seat's own number) and asks each through
+  `Seats::ask` (sent the first time, its answer handed at a later pass); in-process as before.
+  `Remote::wait` ends at an answer too (`Remote::arrived`): the headless script's battle loop
+  (`script::ready`) waits for "something" after a pass, and an answer was waited past (T4b's two
+  loopback battles hung on it at first).
+- **The loopback host's computer** (`remote/tests.rs`): its games take a battle computer for
+  their battles' unowned sides where a test asks (`uploaded_pair`: the original's battle AI, as
+  the server's `ComputerBot`; without one a monster's side never acts), and its clock is read when
+  a test says (`Loopback::elapse`, routed to the seats as the server's).
+
+- **`connect --pressed`** (found by the first window run: the battle hung at its first turn):
+  `online_in_window` plays an unattended run's battles by hand (T5a: the seat is played by hand),
+  so no presser pressed the seat's turn; with `--pressed` (needs `--check` or `--measure`) the
+  battle client's presser plays them and closes the result window, as play's without `--by-hand`.
+- **The runner** (`clients/map/games/battle.online.window.sh [--keep]`, its command file
+  `battle.online.window.txt`, the map of the situation `battle.online.toml` written by
+  `h3-map-view situation` and gzipped; `COMMANDS=` another file): a local `h3-server` in 1-minute
+  turns, the seeds pinned; Red's seat in a window under Xvfb (`--pressed`), Blue's headless (the
+  plain player, `--days 3`). Day 1: a key's step north onto 15 Peasants, the battle hosted and won,
+  the map back (awaited by the view's frame); End Turn. Day 2: the step south onto 60 Peasants 45 s
+  into the turn: the minute runs out in the battle, the server's computer shoots for Red to the
+  end and ends the turn, the view waits, the expiry's box; day 3 quit. Expectations: every frame
+  exact, the headless check the same, both battles closed, each battle's time told, day 2's end
+  passing the turn on, the expiry's box, both records the server's, the journal's two steps, one
+  End Turn of Red's and battle commands of the server's for Red. About 3 minutes of play.
+
+**Run** (the runner, twice with the final code): 346 frames, every one exact, the headless check
+the same (348 changes); day 1's battle 5 960 ms of the turn's time, day 2's 14 601 ms (the minute
+ran out in it: the journal holds Red's two shots, then four of the server's for Red), the expiry's
+box at the return, day 3's timer started with about 44 s left (the box held the window 15 s);
+Red's record messages 1 to 61, Blue's 1 to 45. The time told for day 2's battle is the view's
+estimate (the server's time left less what ran since it was told, ~250 ms off the server's own
+expiry): the timer is moved by it, then the expiry shows.
+
+**Tests** (h3-map-client, loopback): `a_server_s_view_fights_its_battle_against_monsters_over_the_wire`
+(Red's twenty Archangels against a thousand Peasants in a minute's turn, the host's clock a second
+behind the view's: the battle fought through the view's session, 40 s of the turn's time told at
+the return, the level-up stopping the timer with 11 s left, answered by default, End Turn waiting,
+the record the server's); `a_server_s_turn_run_out_in_its_battle_has_the_server_play_it_out` (the
+minute out in the battle: played out by the server, the return passing the turn on, the view
+waiting); T4b's two battles over the wire again; `the_options_parse_one_game_and_a_player`
+(`--pressed`, refused without `--check`). h3-map-view:
+`a_battle_s_time_on_the_host_s_clock_moves_the_turn_s_timer_on` (given with the result as the
+window gives it: the timer moved from the hand-over alone, the first warning at once, every change
+the headless loop's; told for another battle, or with no timer running, nothing).

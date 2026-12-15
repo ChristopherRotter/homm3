@@ -98,7 +98,7 @@ impl Options {
     /// --player <index> [--computer <index>]… [--token <t>] [--name <display>] [--pins <file>]
     /// [--packs <dir>] [--days <n>] [--script <file>] [--drop <day>] [--record <file>]
     /// [--window [--install <dir>] [--map <dir>] [--keys <file>] [--scale <n>] [--mute] [--bugs
-    /// fixed|original] [--check <s> | --measure <s>] [--drawn-cursor]]`.
+    /// fixed|original] [--check <s> | --measure <s>] [--drawn-cursor] [--pressed]]`.
     ///
     /// # Errors
     /// A flag unknown or without its value, a bad number, no address, no game or two, no player;
@@ -108,6 +108,7 @@ impl Options {
             (false, None, None, None, None);
         let (mut mute, mut bugs, mut run, mut drawn_cursor, mut windowed) =
             (false, Bugs::Fixed, None, false, false);
+        let mut pressed = false;
         let (mut address, mut upload, mut rules, mut offer, mut game) =
             (None, None, None, None, None);
         let (mut player, mut token, mut name, mut pins, mut packs, mut days) =
@@ -155,6 +156,7 @@ impl Options {
                 "--scale" => scale = Some(number(value()?)?.clamp(1, 16)),
                 "--mute" => mute = true,
                 "--drawn-cursor" => drawn_cursor = true,
+                "--pressed" => pressed = true,
                 "--bugs" => {
                     bugs = match value()?.as_str() {
                         "fixed" => Bugs::Fixed,
@@ -183,6 +185,9 @@ impl Options {
         };
         windowed |= install.is_some() || folder.is_some() || keys.is_some() || scale.is_some();
         windowed |= mute || drawn_cursor || run.is_some() || bugs != Bugs::Fixed;
+        if pressed && run.is_none() {
+            return Err("connect: --pressed needs --check or --measure".into());
+        }
         if windowed && !window {
             return Err("connect: a window's flag needs --window".into());
         }
@@ -200,6 +205,7 @@ impl Options {
             mute,
             run,
             drawn_cursor,
+            pressed,
         });
         Ok(Self {
             address: address.ok_or("connect: needs the server's address (ws://… or wss://…)")?,

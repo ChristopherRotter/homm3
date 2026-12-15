@@ -442,7 +442,8 @@ pub(crate) trait Session {
     /// `h3_battle_client::battle::Ground::load_game` and hosts the element), the session's clock
     /// held from the host's `now` (ms) until [`Session::returned`] (MCL-Q75 (b), the user at
     /// T6a, *provisional* in play's host: every battle pauses the turn's timer and gives its time
-    /// back, no battle clock). None without one (each source but play's).
+    /// back, no battle clock); a server's not held (E24 M8 T6a: its turn's timer runs on,
+    /// [`Session::battle_ran`]). None without one (each source but play's).
     fn battle(&mut self, _now: u64) -> Option<GameSeat> {
         None
     }
@@ -585,6 +586,15 @@ pub(crate) trait Session {
     /// The session's.
     fn returned(&mut self, _now: u64) -> Result<bool, String> {
         Ok(true)
+    }
+    /// The turn's time the viewer's battle just handed back took on the host's clock at the
+    /// host's `now` (ms; E24 M8 T6a, design-m8 §8.35): a server runs the turn's timer on through
+    /// a battle against monsters (SRV-Q31), which takes none of the map's time, so the view's
+    /// timer is moved on by it ([`h3_map_view::replay::Replay::timer_ran`]); once per battle.
+    /// None where the battle holds the clock (a hot seat's, MCL-Q75 (b)) or the turn's timer no
+    /// longer runs.
+    fn battle_ran(&mut self, _now: u64) -> Option<u32> {
+        None
     }
     /// Whether the host's dialogs are lent (E27 M5 T1b, decision 79: play's with the shell's):
     /// the System Options button asks for them (`Hosted::dialogs`). None by default.
@@ -4138,6 +4148,18 @@ pub(crate) fn window(
                 break 'run;
             }
             let runs = s.returned(host_ms(win))?;
+            // The turn's time the battle took on a server's clock (E24 M8 T6a, design-m8 §8.35:
+            // it runs on through a battle against monsters, SRV-Q31): the view's timer moved on
+            // by it at the hand-over, kept for the headless check as the host's other facts.
+            if let Some(ran) = s.battle_ran(host_ms(win)).filter(|&ms| ms > 0) {
+                lines.push(format!(
+                    "{t} ms: the battle took {ran} ms of the turn's time"
+                ));
+                replay.timer_ran(asked.battle, ran);
+                if let Some(turn) = start.clock.as_mut() {
+                    turn.ran.push((asked.battle, ran));
+                }
+            }
             let mut fought = fought_after(&mut painter, s, (&start, &mut opened), asked.battle)?;
             // A defending human's level-up it left holding the game (E24 M5 T9b, design §5.42,
             // `MCL-STUB-19` lifted): asked at the map's return before the loser's leave, its box
@@ -4219,11 +4241,19 @@ pub(crate) fn window(
             focused = has_focus;
             mouse = Some(mouse_after(shown.pointer, look.frame));
             mouse_again = true;
-            // The battle's end passed the turn on (a player left with no hero and no town).
-            if !runs {
+            // The battle's end passed the turn on (a player left with no hero and no town). Over
+            // a server (E24 M8 T6a, design-m8 §8.35) the view lives on: a turn whose time ran out
+            // in the battle (the server's computer played it out) shows the expiry's box at the
+            // next pass, its close an End Turn that waits.
+            if !runs && !s.online() {
                 s.leave(facings(&replay, &ids));
                 lines.push(format!("{t} ms: the battle's end passed the turn on"));
                 break 'run;
+            }
+            if !runs {
+                lines.push(format!(
+                    "{t} ms: the battle's end passed the turn on: the view waits"
+                ));
             }
             clock.seek(win.ticks_ns(), t);
             hw = None;

@@ -1138,6 +1138,9 @@ pub struct TurnClock {
     /// The host's time left at a timer's start known from the start, by the start's millisecond
     /// (the window's headless check, each as a [`Loop::timer_left`]; E24 M8 T5c1).
     pub lefts: Vec<(u32, u32)>,
+    /// The host's turn's time each battle it hosted took, by the battle's number (the window's
+    /// headless check, each as a [`Loop::timer_ran`]; E24 M8 T6a, design-m8 §8.35).
+    pub ran: Vec<(u32, u32)>,
 }
 
 /// The screen chat at the loop's 0 (E24 M8 T5b2c4b, design-m8 §8.30, *provisional*).
@@ -2518,6 +2521,8 @@ pub struct Loop {
     left_taken: bool,
     /// The host's time left at a timer's start, by its millisecond ([`Loop::timer_left`]).
     lefts: Vec<(u32, u32)>,
+    /// The host's turn's time each battle took, by the battle's number ([`Loop::timer_ran`]).
+    ran: Vec<(u32, u32)>,
 }
 
 /// The turn timer running (E24 M5 T5 part five: `turn_timer` 0x69D630's +4, +0 and +0xC, in the
@@ -3294,6 +3299,10 @@ impl Loop {
                 .clock
                 .as_ref()
                 .map_or_else(Vec::new, |c| c.lefts.clone()),
+            ran: start
+                .clock
+                .as_ref()
+                .map_or_else(Vec::new, |c| c.ran.clone()),
             rules,
         };
         // A timed turn running at 0 (E24 M5 T5 part five: a sequence's, restarted then).
@@ -7320,6 +7329,7 @@ impl Loop {
             switch,
         };
         ask_battle(self.host.as_deref(), &mut self.battle_asked, asked);
+        clock::ran_through(&self.ran, self.turn_timer.as_mut(), battle);
     }
 
     /// Whether a find's fight is battle `battle` (E24 M5 T6a, live; since E24 M5 T6e3 a record's
@@ -9494,6 +9504,7 @@ impl Loop {
                     switch: false,
                 };
                 ask_battle(self.host.as_deref(), &mut self.battle_asked, asked);
+                clock::ran_through(&self.ran, self.turn_timer.as_mut(), n);
                 // Live, once the host gave it, the hero's army as the engine projects it (E24 M5
                 // T8, F5, R5-2: a plain cut's return; a find's fight carries its own, a record's
                 // its `GameArmies` since E24 M8 T3d).
