@@ -39,13 +39,15 @@ in `QUEUE-ARCHIVE.md`).
   - **T7c, a build's visit** (`MCL-STUB-205`, design §7.55) its own task after T7b (the user): the
     game builds the Stables and the buildings visited once only with no hero in their town
     meanwhile; its line added to the game when the stub is lifted. **Cut by the user at its
-    start** (2026-12-15 evening; the recommended of four): **T7c1** (in progress on
-    `map-client/e24-m7-t7c1`) the original's builds with a visit recorded (a Dungeon's Academy of
+    start** (2026-12-15 evening; the recommended of four): **T7c1** (**done** 2026-12-15: the
+    log's "M7 T7c1", design §7.59; `Screen::build_visit`, the sequences' `build_visit`) the
+    original's builds with a visit recorded (a Dungeon's Academy of
     Battle Scholars built with a garrison hero and a visitor: their boxes and level-ups; a
     Castle's Stables built with a visitor) and the model's build show running the visit's steps
     before its dissolve, the replay host's, drawn exact; **T7c2** play's host (the engine's events
     of `TownCommand::Build`, the level-ups answered over the screen, `MCL-STUB-205` lifted, a play
-    game) and **T7c3** the town game's line (a build with a visit at its end, the script's report
+    game: the model takes the steps by `Screen::build_visit` in the answer to `Ask::Build`) and
+    **T7c3** the town game's line (a build with a visit at its end, the script's report
     and hash and the window file re-run), together in a later session.
 - **T8** M7's closure: the reviewers, the review list, the kit `m7a`, a hand test.
 
