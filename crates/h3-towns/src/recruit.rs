@@ -55,14 +55,15 @@ impl core::error::Error for RecruitError {}
 /// What `building` of `town` sells (TWN-REC-001, -002; E09 design §49, survey `E09-growth.md` §8,
 /// the original's click paths into `recruit_dialog_init_town` 0x551560 and `town_portal_hire`
 /// 0x5D2950), with its faction's record in `part`: a standing building (ever built, no ever-built
-/// building superseding it) of role `dwelling` or `horde` sells its level's index (`level - 1`,
-/// `+ 7` upgraded), of role `portal` the Portal. Refused, in this order:
+/// building superseding it) of role `dwelling` or `horde` sells its line's and step's index
+/// ([`TownRuleset::index_of`]; SoD: `level - 1`, `+ 7` upgraded), of role `portal` the Portal.
+/// Refused, in this order:
 ///
 /// - a building the record lacks ([`TownCommandError::UnknownBuilding`]);
 /// - none of the three roles ([`TownCommandError::NotRecruiting`]);
-/// - not standing, or a base index whose level's upgraded dwelling was ever built (its count was
-///   moved to the upgrade's index, its growth is none: a base horde the upgraded horde did not
-///   replace; [`TownCommandError::NotStanding`]);
+/// - not standing, or an index whose line has a higher step's dwelling ever built (its count was
+///   moved to that step's index, its growth is none: a base horde the upgraded horde did not
+///   replace; E09 T91d2, design §169; [`TownCommandError::NotStanding`]);
 /// - a Portal that holds nothing ([`TownCommandError::NothingSummoned`]: the original's message;
 ///   no draw, E09 decision 71; *agent's call:* tested here, with the record, rather than in the
 ///   game).
@@ -122,10 +123,11 @@ fn source_of(
             None => Err(TownCommandError::NothingSummoned),
         };
     };
-    let moved = step == 0
+    // A line's top step has none above it: no walk (SoD's upgraded dwellings and hordes).
+    let moved = step + 1 < part.steps()
         && roles
             .built_roles()
-            .any(|(_, r)| r.dwelling.is_some_and(|d| d.line == line && d.step != 0));
+            .any(|(_, r)| r.dwelling.is_some_and(|d| d.line == line && d.step > step));
     // The compile's check: a dwelling's or horde's line and step are the part's (an index below
     // `MAX_CREATURE_INDEXES`).
     let index = part.index_of(line, step).and_then(|i| u8::try_from(i).ok());
@@ -138,8 +140,9 @@ fn source_of(
 /// The creatures `source` of `town` sells, with their counts as they stand, in the dialog's order
 /// (TWN-REC-001, -002; E09 design §50, survey `E09-growth.md` §8, the original's
 /// `recruit_dialog_init_town` 0x551560: the upgrade selected first), with its faction's record in
-/// `part`: a base index its creature; an upgraded index (step 1) its upgrade, then its line's base
-/// creature, **both with the index's one count**; the Portal its creature and count. Empty for a
+/// `part`: the creature of the index's step, then its line's lower steps' down to the base, **each
+/// with the index's one count** (E09 T91d2, design §169; SoD: a base index its creature, an
+/// upgraded index its upgrade, then the base); the Portal its creature and count. Empty for a
 /// Portal that holds nothing, an index from the part's [`TownRuleset::indexes`] or a line the
 /// record lacks.
 // rule: TWN-REC-001, TWN-REC-002
@@ -163,10 +166,9 @@ pub fn recruit_stock(
         return Vec::new();
     };
     let count = town.available(index);
-    let base = step.checked_sub(1).and_then(|s| part.index_of(line, s));
-    [Some(index), base]
-        .into_iter()
-        .flatten()
+    (0..=step)
+        .rev()
+        .map_while(|step| part.index_of(line, step))
         .map_while(|at| part.index_creature(record, at))
         .map(|creature| (creature, count))
         .collect()

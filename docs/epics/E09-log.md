@@ -10825,3 +10825,63 @@ design; `check-lane --cross-lane` passes: adventure, ai) and coverage's four reg
 `bench-check` (after the re-baseline), `original-data`. Outside the scope: clippy over the
 workspace (`-D warnings`), `h3-sim`'s and `h3-protocol`'s town-screen tests, the clients'
 `h3-map-view` check and tests (the SDL crates do not build in the sandbox).
+
+### T91d2a — the rules over a line's steps (2026-12-14)
+
+T91d2 cut by the user at its start (`AskUserQuestion`; recommended): T91d2a the steps now, T91d2b
+the lines next. `town/e09-t91d2` from `master` 66a5744 (#1665), `cross-lane` with the user's
+consent: adventure (`h3-game`'s `state/day.rs`: the month reads the week's base by `[Some(base),
+..]`) and server (`h3-protocol`'s `map/game.rs` `week_kind`, its two tests); `h3-map`'s example
+unchanged (its `contains` reads the array as it read the pair); the ai lane's computer unchanged
+(`level_target` keeps its signature).
+
+**Built** (design §169, "The rules over a line", the steps' half):
+- *Growth* (TWN-GRO-001): an index grows only at its line's highest ever-built step.
+  `TownGrowth` keeps the growing set, computed once in `of` (`growing(part, dwellings)`: each
+  step above 0 shifts the dwellings down by `k × lines`, marking what it supersedes); `at` reads
+  its bit, the walks `growing()`.
+- *First creatures* (TWN-GRO-005): after the bases, each dwelling past step 0 in id order sets its
+  count to its line's lower steps' counts summed (held at `MAX_AVAILABLE`) and theirs to 0.
+- *Events* (TWN-EVT-004): a level's count goes to its line's highest ever-built step (the event's
+  seven slots, line n, stay: T91d2b's).
+- *Hire* (TWN-REC-001, -002): a source is refused (`NotStanding`) where its line has a higher
+  step's dwelling ever built (walked only below the part's top step); the stock is the step's
+  creature, then each lower step's to the base, from the one count.
+- *Upgrade* (TWN-UPG-001): `TownUpgrades` keeps the steps past 0 ever built, four bits a line in a
+  `u64` (a line's highest bit its highest built step); `level_target` walks the lines with a bit in
+  the record's order and matches a lower step; `line_target(at)` gives a line's target back to the
+  listing's nibble (`h3-game`'s `Offered::targets`, the `TownUpgrades`, in place of the record).
+  `UpgradeRoles` holds each building's bit by index and their union (`bits`, `any`; a line or step
+  past the part's none's) in place of `by_level`.
+- *Week, month* (TWN-GRO-002 to -004): `WeekKind::Of { creatures: [Option<CreatureTypeId>;
+  MAX_STEPS] }`, built by `WeekKind::of(steps, bonus)`, hashed to its last present step and at
+  least two (SoD's bytes); `building_week` names the line's steps; the month's doubling by line
+  (`TWN-QUIRK-10` off) already read the line; `h3-protocol`'s `week_kind` puts the first two steps
+  on the wire (`TWN-STUB-30`, T91e).
+- *The compile:* the interim bound's steps half lifted (a line of up to `MAX_STEPS` compiles;
+  `INTERIM_STEPS` gone); `INTERIM_LINES` stays (`TWN-STUB-31`: seven lines, line n of level n,
+  7 × 4 = 28 within the capacity, a const assertion). **`TWN-STUB-29`** registered (E34, L3: the
+  chain; markers at `growing`, the garrison week's step 1 and the random garrison's).
+
+*Agent's calls (change freely):* the growing set kept in `TownGrowth` (one shift a step past 0 at
+`of`); the upgrade's set four bits a line in a `u64` rather than the design's `u32` index set (no
+division by the lines in the listing's walk; room for `MAX_LINES` 15 × `MAX_STEPS` 4) and
+`UpgradeRoles` a table by building (the walk over the town's built upgrades alone); the hire's
+walk skipped at the part's top step; `WeekKind::of` a constructor; the fixture's step-2 creature
+(handle 12) grows 16, not its line's 14, so that its own growth is seen.
+
+**Tests:** `h3-towns` on the three-step part (`fixture::part_three_steps`, line 1 10 → 11 → 12,
+dwelling 24 at `[1, 2]`): the growth at the highest built step (step 1 built or skipped) and the
+growing set; the first creatures summed, built at once, held; the event at the highest step; the
+hire's stock of three, superseded and moved sources refused (the upgraded horde beside step 2's
+dwelling), the listing's buildings; the upgrade into step 2 from both lower steps, `line_target`,
+two lines each its own, a line past the record's; the week naming three steps with the bonus at
+step 2, the month's doubling by both rules; a three-step week's hash apart; the compile of a
+three-step line (2 lines, 3 steps, 6 indexes); a line past the part's upgrades nothing. **Bench**
+(`master` built in the sandbox → the branch): `legal-towns-36` +0.40 % (first build +0.78 %: the
+hire's walk and the upgrade's `Vec`; after the fix the rest is `buildable`'s inlining, unchanged
+code, and the listing's `Offered` 8 bytes larger), `day-start-builds-36` −0.15 %,
+`month-start-builds-36` −0.12 %, `day-start-towns-36` −0.07 %, `week-start-taverns-36` −0.03 %,
+`siege-towns-36`, `fork-towns-36`, `reach-towns-36` ±0.00 %; no baseline moved. **No version
+moved**: town part v14, town state v6, game state v49, protocol v139, replay format v40, action
+encoding v30, map import v39; no pinned hash, golden or report moved.

@@ -160,9 +160,16 @@ Part K (`E09-design.md` §161 to §176) were drafted; detail in Part K, the surv
   hash (the part's first `indexes()` counts), `GrowthInputs`, CT-81 by the capacity; the interim
   bound `TWN-STUB-31` kept, the view and the wire on SoD's 14 (`TWN-STUB-30`); every SoD hash
   byte-equal, no version moved; `E09-log.md`.
-- **T91d2–f** E18's town tree: the rules over a line (T91d2: growth, first creatures, hire,
-  upgrade, events by line, week and month; lifts `TWN-STUB-31`), the view and the wire (T91e), the
-  appends and the proof (T91f).
+- **T91d2a** done (2026-12-14; the user cut T91d2 at its start: the steps now, the lines next):
+  the rules over a line's steps (growth and hire at the highest ever-built step, first creatures
+  from the lower steps, the event's step, the upgrade's index set, `WeekKind::Of` a step array),
+  the bound's steps half lifted (`TWN-STUB-31` the lines alone), `TWN-STUB-29`, the 3-step
+  fixture; no version moved; `E09-log.md`.
+- **T91d2b–f** E18's town tree: the rules over the lines (T91d2b: lines past seven and several of
+  one level, `MAX_LINES` and `TownCompileError::Capacity`, the level-keyed inputs and
+  `TWN-STUB-28`, the events by line; lifts `TWN-STUB-31`; the 8-line and two-lines-one-level
+  fixtures, the game's tests on the 3-step fixture), the view and the wire (T91e), the appends and
+  the proof (T91f).
 - **T92** the audit that closes increment 9 and E09.
 
 ## Risks

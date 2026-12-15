@@ -9,7 +9,7 @@
 use h3_adventure::HeroOnMap;
 use h3_content::CreatureTypeId;
 use h3_contracts::{HeroId, PlayerId, TownId};
-use h3_towns::{BuildingSet, Town, TownArmy, TownCommand, TownRecord};
+use h3_towns::{BuildingSet, Town, TownArmy, TownCommand, TownUpgrades};
 
 use super::market::hero_of;
 use super::smith::receives;
@@ -67,11 +67,11 @@ struct Offered<'a> {
     /// bar's at `8 + s`.
     transforms: u16,
     /// Four bits per army and slot, as `transforms`' bit `b` at bits `4b` to `4b + 3`: the
-    /// upgraded stack's level's place in the town's record plus one, 0 for none.
+    /// upgraded stack's line's place in the town's record plus one, 0 for none.
     upgrades: u64,
-    /// The town's faction's record, whose level's upgrade is an upgrade's target (where
-    /// `upgrades` names one).
-    record: Option<&'a TownRecord>,
+    /// What the town upgrades: a line's target ([`TownUpgrades::line_target`], E09 T91d2: the
+    /// line's highest ever-built step) is an upgrade's (where `upgrades` names one).
+    targets: TownUpgrades<'a>,
 }
 
 impl Offered<'_> {
@@ -169,7 +169,7 @@ fn offered<'a>(
         students,
         transforms,
         upgrades,
-        record: offers.upgrades.record(),
+        targets: offers.upgrades,
     };
     (!offered.is_empty()).then_some(offered)
 }
@@ -243,18 +243,14 @@ fn take_command(offered: &mut Offered<'_>, town: TownId) -> Option<TownCommand> 
         let (army, slot) = army_slot(bit);
         return Some(TownCommand::Transform { town, army, slot });
     }
-    // Each upgraded slot once, in the same order, with its level's target (E09 T70).
+    // Each upgraded slot once, in the same order, with its line's target (E09 T70, T91d2).
     if offered.upgrades != 0 {
         let bit = offered.upgrades.trailing_zeros() / 4;
-        let level = (offered.upgrades >> (bit * 4)) & 0xF;
+        let line = (offered.upgrades >> (bit * 4)) & 0xF;
         offered.upgrades &= !(0xF << (bit * 4));
         let (army, slot) = army_slot(bit);
-        let at = usize::try_from(level - 1).unwrap_or(usize::MAX);
-        let target = offered
-            .record
-            .and_then(|record| record.creatures.get(at))
-            .and_then(|line| line.step(1))
-            .unwrap_or(CreatureTypeId::from_raw(0));
+        let at = u8::try_from(line - 1).unwrap_or(u8::MAX);
+        let target = (offered.targets.line_target(at)).unwrap_or(CreatureTypeId::from_raw(0));
         return Some(TownCommand::Upgrade {
             town,
             army,

@@ -139,6 +139,8 @@ pub fn garrison_week(
     let sum = (0..3).fold(0, |sum, _| sum + draws.range_inclusive(0, n + 1));
     let index = level(&params.weights, sum) - 1;
     let creatures = record.creatures.get(index)?;
+    // The line's step 1 its upgrade (E09 T91d2: a further step neither drawn nor lowered).
+    // stub: TWN-STUB-29 (a line's steps past the first upgrade a chain, each above the lower)
     let upgraded = creatures
         .step(1)
         .filter(|&upgrade| garrison.iter().any(|s| s.creature == upgrade));

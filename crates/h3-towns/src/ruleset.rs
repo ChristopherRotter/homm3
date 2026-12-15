@@ -23,7 +23,7 @@ use h3_kernel::hash::hash_of;
 use h3_kernel::{CanonicalHash, StateHasher};
 
 use crate::TOWN_RULESET_HASH_VERSION;
-use crate::building::{BuildingId, BuildingSet};
+use crate::building::{BuildingId, BuildingSet, MAX_BUILDINGS};
 
 mod compile;
 
@@ -39,15 +39,13 @@ pub const MAX_CREATURE_LEVELS: usize = 7;
 /// combined part 8 lines × 3 steps = 24 fits, WoG's 8 × 2 = 16).
 pub const MAX_CREATURE_INDEXES: usize = 32;
 
-/// The interim bound of the part's tree (E09 T91b, design §169; `TWN-STUB-31`, lifted by E09
-/// T91d2): a record's most lines, each of at most [`INTERIM_STEPS`] steps, line `n` of level `n`.
+/// The interim bound of the part's tree (E09 T91b, design §169; `TWN-STUB-31`, its steps' half
+/// lifted by E09 T91d2a, its lines' by T91d2b): a record's most lines, line `n` of level `n`, each
+/// of at most [`MAX_STEPS`] steps.
 pub(crate) const INTERIM_LINES: usize = 7;
 
-/// The interim bound's most steps a line (`TWN-STUB-31`, [`INTERIM_LINES`]).
-pub(crate) const INTERIM_STEPS: usize = 2;
-
 // stub: TWN-STUB-31 (the interim bound fits the capacity, so no compile refuses a part's indexes)
-const _: () = assert!(INTERIM_LINES * INTERIM_STEPS <= MAX_CREATURE_INDEXES);
+const _: () = assert!(INTERIM_LINES * MAX_STEPS <= MAX_CREATURE_INDEXES);
 
 /// The most creatures of a creature line (ADR-0031 point 7, E09 design §169): its base and the
 /// core's most upgrades of a creature (`h3_content`'s `MAX_UPGRADES`, 3), each step an upgrade of
@@ -275,8 +273,8 @@ pub struct TownDef {
     /// The core resources a standing Resource Silo pays a day (TWN-INC-002; 0x688EB4).
     pub silo: Vec<(ContentKey, u32)>,
     /// The faction's creature lines, from line 1 (ADR-0031 point 7; E09 design §169): one to
-    /// seven lines of two steps, line `n` of level `n` (`TWN-STUB-31`), their levels (their
-    /// bases' core levels) non-decreasing.
+    /// seven lines, line `n` of level `n` (`TWN-STUB-31`), their levels (their bases' core
+    /// levels) non-decreasing.
     pub creatures: Vec<CreatureLineDef>,
     /// Every building of the faction, roles or not: a custom set may hold any (E09 survey §5.3),
     /// and the siege's turrets count them all.
@@ -1183,40 +1181,50 @@ impl ServiceRoles {
     }
 }
 
-/// A record's upgraded dwellings by level (TWN-UPG-001; E09 T70, [`crate::town_upgrades`]: the
+/// A record's dwellings past step 0 (TWN-UPG-001; E09 T70, [`crate::town_upgrades`]: the
 /// original's test of the upgraded dwelling `37 + L` in the ever-built set, survey
-/// `E09-hero-buildings.md` §8.2; derived from the record when the part is built, so that the legal
-/// listing's test of a town walks none of its buildings: `bench-check`'s `legal-towns-36`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+/// `E09-hero-buildings.md` §8.2; by line and step since E09 T91d2, §169), derived from the record
+/// when the part is built, so that the legal listing's test of a town walks none of its buildings
+/// (`bench-check`'s `legal-towns-36`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct UpgradeRoles {
-    /// The buildings of role `dwelling` that are `upgraded`, of level `at + 1` at `at` (sized by
-    /// the interim bound's lines, `TWN-STUB-31`).
-    pub(crate) by_level: [BuildingSet; INTERIM_LINES],
-    /// Their union: a town that ever built none of them upgrades nothing.
+    /// Each building's bit in [`crate::TownUpgrades`]' steps by its index: a dwelling past step 0
+    /// of line `at + 1` and step `s` at `4 at + s` (a line's four bits, `upgrade::LINE_BITS`);
+    /// 0 for a building not in `any`.
+    pub(crate) bits: [u8; MAX_BUILDINGS],
+    /// The buildings of role `dwelling` past step 0: a town that ever built none of them upgrades
+    /// nothing.
     pub(crate) any: BuildingSet,
 }
 
 impl UpgradeRoles {
-    /// The upgraded dwellings of `record`'s buildings; a level past [`INTERIM_LINES`] is none's
-    /// (the compile keeps a dwelling's level within the record's).
-    fn of(record: &TownRecord) -> Self {
+    /// The dwellings past step 0 of `record`'s buildings in a part of `tree`'s lines and steps; a
+    /// line or step past the part's, or a line past a `u64`'s sixteen of four bits, is none's (the
+    /// compile keeps a dwelling's line and step within the record's).
+    fn of(record: &TownRecord, tree: Tree) -> Self {
         let ids = (0..).map_while(BuildingId::from_index);
+        let bit = |line: u8, step: u8| {
+            let at = line
+                .checked_sub(1)
+                .filter(|&at| at < tree.lines && step < tree.steps)?;
+            let bit = u32::from(at) * crate::upgrade::LINE_BITS + u32::from(step);
+            u8::try_from(bit).ok().filter(|&b| u32::from(b) < u64::BITS)
+        };
+        let none = Self {
+            bits: [0; MAX_BUILDINGS],
+            any: BuildingSet::EMPTY,
+        };
         record
             .buildings
             .iter()
             .zip(ids)
             .filter_map(|(b, id)| {
-                b.roles
-                    .dwelling
-                    .filter(|d| d.step != 0)
-                    .map(|d| (d.line, id))
+                let d = b.roles.dwelling.filter(|d| d.step != 0)?;
+                bit(d.line, d.step).map(|bit| (id, bit))
             })
-            .fold(Self::default(), |mut roles, (level, id)| {
-                let at = usize::from(level).checked_sub(1);
-                if let Some(set) = at.and_then(|at| roles.by_level.get_mut(at)) {
-                    *set = set.with(id);
-                    roles.any = roles.any.with(id);
-                }
+            .fold(none, |mut roles, (id, bit)| {
+                roles.bits[id.index()] = bit;
+                roles.any = roles.any.with(id);
                 roles
             })
     }
@@ -1284,6 +1292,7 @@ impl TownRuleset {
     /// The part of `params` and `towns` (in faction order) on `core`, hashed; the derivations'
     /// tests build theirs so (`crate::fixture`).
     pub(crate) fn new(core: &Ruleset, params: Option<TownParams>, towns: Vec<TownRecord>) -> Self {
+        let tree = Tree::of(&towns);
         let mut part = Self {
             core_hash: core.content_hash(),
             params,
@@ -1299,8 +1308,8 @@ impl TownRuleset {
             guilds: towns.iter().map(GuildRoles::of).collect(),
             markets: towns.iter().map(MarketRoles::of).collect(),
             services: towns.iter().map(ServiceRoles::of).collect(),
-            upgrades: towns.iter().map(UpgradeRoles::of).collect(),
-            tree: Tree::of(&towns),
+            upgrades: towns.iter().map(|t| UpgradeRoles::of(t, tree)).collect(),
+            tree,
             towns,
             hash: 0,
         };
@@ -1447,7 +1456,7 @@ impl TownRuleset {
         Some((&self.towns[at], self.markets[at]))
     }
 
-    /// The town record of `faction` with its upgraded dwellings by level (E09 T70), if it has
+    /// The town record of `faction` with its dwellings past step 0 (E09 T70, T91d2), if it has
     /// one.
     pub(crate) fn town_with_upgrade_roles(
         &self,
@@ -1457,9 +1466,9 @@ impl TownRuleset {
         Some((&self.towns[at], &self.upgrades[at]))
     }
 
-    /// The town record of `faction` with its buildings' roles the services read and its upgraded
-    /// dwellings by level (E09 T70: the legal listing's one lookup of a town's record), if it has
-    /// one.
+    /// The town record of `faction` with its buildings' roles the services read and its
+    /// dwellings past step 0 (E09 T70: the legal listing's one lookup of a town's record), if it
+    /// has one.
     #[inline]
     pub(crate) fn town_with_offer_roles(
         &self,
@@ -1656,7 +1665,7 @@ impl CanonicalHash for TownRuleset {
             }
             h.write_len(t.creatures.len());
             // v12's bytes since E09 T91b (decision 330): a line of one or two steps is the base and
-            // the upgrade as an option was.
+            // the upgrade as an option was; a longer line (E09 T91d2) its further steps after.
             for line in &t.creatures {
                 line.base().hash_into(h);
                 let upgrades = line.steps.len() - 1;
