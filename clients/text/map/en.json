@@ -21,7 +21,7 @@
       "visit": "{Visit}\n\nThis visit's question is not available yet. Its default answer is taken."
     },
     "clock": {
-      "battle-expired": "Your time in this battle has expired.  The computer plays your side to its end."
+      "battle-expired": "Your time has expired.  The computer plays your side."
     }
   }
 }

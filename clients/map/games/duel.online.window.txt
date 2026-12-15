@@ -25,9 +25,10 @@ shot battle
 # Red idles: its clock's warnings from 14 s left, its run-out at 30 s, the computer plays on
 wait 24
 shot battle-warned
-wait 30
+# the result window (a pixel of its frame's gold), its OK
+await 171 316 f7df7b 90
+wait 1
 shot battle-result
-# the result window's OK
 key Return
 await 5 5 ad9252 60
 wait 2

@@ -152,7 +152,7 @@ done
 # Red's window: the clock, the battle's warnings and run-out in its log, the turn's timer resumed.
 expect "$report" "^the game's turns: 60000 ms each\$"
 count "$report" "a line in the log: .*remaining in your turn" 10
-count "$report" "a line in the log: .*Your time in this battle has expired" 1
+count "$report" "a line in the log: .*Your time has expired.  The computer plays your side" 1
 count "$report" " ms: the battle took [0-9]+ ms of the turn's time\$" 0
 count "$report" " ms: the battle's end passed the turn on" 0
 left=$(grep -oE "the turn's timer stopped through the battle against another player's side: [0-9]+ ms left at the return" "$report" | grep -oE "[0-9]+ ms left" | grep -oE "^[0-9]+" || true)
