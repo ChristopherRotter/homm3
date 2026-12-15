@@ -54,9 +54,9 @@ pub(super) const SHOWN: WorldShown<'static> = WorldShown {
 };
 
 /// The movement rules (under `ADV-QUIRK-1` when `faithful`) on maps up to 32 tiles, with the hero
-/// type [`SIR`] and the object types `t:town`, `t:sawmill`, `t:obelisk` (four numbered) and
-/// `t:seer`, each entered.
-fn world_rules(faithful: bool) -> Rules {
+/// type [`SIR`] and the object types `t:town`, `t:sawmill`, `t:obelisk` (four numbered), `t:seer`
+/// and `t:lighthouse` (500 sea points, a town's Lighthouse's too), each entered.
+pub(super) fn world_rules(faithful: bool) -> Rules {
     movement_rules_with(
         faithful,
         32,
@@ -117,6 +117,10 @@ fn world_rules(faithful: bool) -> Rules {
                 ),
                 ty("t:obelisk", ObjectKindDef::Obelisk),
                 ty("t:seer", ObjectKindDef::SeerHut),
+                ty(
+                    "t:lighthouse",
+                    ObjectKindDef::Lighthouse { sea_points: 500 },
+                ),
             ]);
             part.params.as_mut().unwrap().obelisks = core::num::NonZeroU8::new(4);
         },
@@ -125,7 +129,12 @@ fn world_rules(faithful: bool) -> Rules {
 
 /// An object of type `k` (none: a blocker) anchored on `(x, y)`, blocking the tiles of `blocked`
 /// and visited from `visitable`'s, neutral.
-fn object(rules: &Rules, k: Option<&str>, (x, y): (u16, u16), masks: (u64, u64)) -> ObjectSetup {
+pub(super) fn object(
+    rules: &Rules,
+    k: Option<&str>,
+    (x, y): (u16, u16),
+    masks: (u64, u64),
+) -> ObjectSetup {
     ObjectSetup {
         scenery: Scenery::Other,
         anchor: p(x, y),
@@ -154,7 +163,7 @@ const FAR_PILE: usize = 0;
 const MONSTER_AT: usize = 1;
 const TOWN_A: usize = 4;
 const SAWMILL: usize = 5;
-const TOWN_B: usize = 6;
+pub(super) const TOWN_B: usize = 6;
 const TOWN_C: usize = 7;
 const SEER: usize = 8;
 const FAR_OBELISK: usize = 10;
@@ -184,7 +193,7 @@ fn objects(rules: &Rules) -> Vec<ObjectSetup> {
 
 /// Red's hero 1 on (2, 2) (exploring the tiles within √30 of it); blue's hero 2 on (4, 4),
 /// explored by red; blue's hero 3 on (30, 14), unseen; blue's hero 4 on (0, 8), on red's fringe.
-fn heroes() -> Vec<HeroSetup> {
+pub(super) fn heroes() -> Vec<HeroSetup> {
     vec![
         hero_at(1, 0, p(2, 2), &[PIKEMAN]),
         hero_at(2, 1, p(4, 4), &[PEASANT]),
@@ -195,7 +204,7 @@ fn heroes() -> Vec<HeroSetup> {
 
 /// The grass map of 32 × 16 with `marks` (column, row, character of [`world`]) set over the
 /// rows' monster, piles and blocker.
-fn setup_with(
+pub(super) fn setup_with(
     rules: &Rules,
     marks: &[(usize, usize, char)],
     heroes: Vec<HeroSetup>,
@@ -232,7 +241,7 @@ fn state_with(
 }
 
 /// The started state of `setup`, blue owning town A and red the sawmill and town B.
-fn owned(rules: &Rules, setup: &AdventureSetup) -> AdventureState {
+pub(super) fn owned(rules: &Rules, setup: &AdventureSetup) -> AdventureState {
     let mut state = started(rules, setup).unwrap();
     state.set_owner(TOWN_A, BLUE);
     state.set_owner(SAWMILL, RED);

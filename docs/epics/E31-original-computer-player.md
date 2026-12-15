@@ -107,7 +107,7 @@ first; the towns up to the highest seen id; T6e in four tasks.
 | T6e1 | The world's adventure map (AI-Q82: the ai lane `cross-lane`): the fog (the deep fog `HIDDEN`), the objects numbered anew with their per-object state, the towns' slots up to the highest seen id, the heroes' places, armies and boats (`E31-design.md` §5's rows 1 to 3, 5 to 8, 20, 21, 23, 40, 11's army); the adventure lane told |
 | T6e2 | The objects' contents and guards, plain guesses (rows 9, 10, 12 to 16, 22, 32 to 37, 41 to 45; AI-Q84: whole, the game's inputs passed by the caller, row 27 to T6e4) |
 | T6e3 | The towns' part (rows 17, 18, 24, 29, 38): the `built` set made to give the public values, the garrisons at the viewer's level; the town lane told |
-| T6e4 | The game's part (rows 4, 11's details, 19, 25 to 28, 31, 39, the streams), `GameState::world` and its three properties (invisible, one projection one world, idempotent), the adventure part's `WorldShown` from the game (the heroes' types, the map garrisons' levels, the open window), the cost measured |
+| T6e4 | The game's part (rows 4, 11's details, 19, 25 to 28, 31, 39, the streams), `GameState::world` and its three properties (invisible but the top level's garrison-hero mark of another's town, T6e3; one projection one world; idempotent), the adventure part's `WorldShown` from the game (the heroes' types, the map garrisons' and towns' levels, the open window) and the town store's `TownShown` (each town's view level, T6e3), the cost measured |
 | T6f | `choose_fair`: the port on the world; the property (two games with one projection, one command); the hosts' choice of variant (the env, the server, the sweep) |
 | T6g | The close: the sweep with the fair variant, the budget per size, the exit's audit, the checkpoint |
 
@@ -155,6 +155,14 @@ first; the towns up to the highest seen id; T6e in four tasks.
   observation's fact or a plain guess; `WorldShown` carries what the game shows beside the map (a
   map garrison's level, an open window), the caller's; survey §5.2 rows 41 to 45 new; row 27 to
   T6e4 (`E31-log.md` T6e2).
+- **T6e3** (2026-12-15, whole, AI-Q85): the towns' part, `cross-lane` in `h3-towns`
+  (`Towns::world`, `TownShown`, `world.rs`) and `h3-adventure` (the towns' arms of `state/world.rs`
+  and `world/contents.rs`, the merchants' block's sea points): a town shown its buildings as its
+  view shows it, every other its faction's standard set with the chains of the facts shown (fort,
+  Capitol, hall, Grail, Silo), placeholders below the highest shown; another's garrison its upper
+  bar at the viewer's level, no other player's garrison hero, formation loose, a boat spot its
+  owner's team's, the sea points the viewer's own; rows 17, 18, 24, 29, 38 built (`E31-log.md`
+  T6e3).
 
 ## Increment 7 (cut at T1b; confirmed at the checkpoint, AI-Q31)
 

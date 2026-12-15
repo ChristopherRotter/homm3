@@ -36,11 +36,12 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
   epic's table): T6e1 done (AI-Q83: whole; `AdventureState::world`, `h3_adventure`'s
   `state/world.rs`, the objects' contents the game's until T6e2; the adventure lane told), T6e2
   done (AI-Q84: whole; `state/world/contents.rs`, `WorldShown` the caller's, survey §5.2 rows 41 to
-  45 new, row 27 to T6e4; the adventure and town lanes told), **T6e3 next** (the towns: a seen
-  town's garrison at the viewer's level, its buildings from the public values, its formation and
-  boat spot, the towns' sea points; the town lane told), T6e4 the game's part, `GameState::world`
-  and its properties (it passes `WorldShown`: the heroes' types, the map garrisons' levels, the
-  open window; another hero's points; row 27's open question); T6f
+  45 new, row 27 to T6e4; the adventure and town lanes told), T6e3 done (AI-Q85: whole;
+  `h3_towns`' `Towns::world` and `TownShown`, the towns' arms of the adventure part; the town and
+  adventure lanes told), **T6e4 next** (the game's part, `GameState::world` and its properties:
+  it passes `WorldShown` (the heroes' types, the map garrisons' and towns' levels, the open window)
+  and `TownShown` (each town's view level); another hero's points; row 27's open question;
+  property 1's one gap, another's garrison-hero mark); T6f
   `choose_fair` (the human's fog, AI-Q41) and the hosts' choice; T6g the close (the sweep with the
   fair variant, the budget per map size, ADR-0030 point 13).
 

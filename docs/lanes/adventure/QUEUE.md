@@ -19,6 +19,13 @@ encoding and the protocol second) and confirm it with the user. **Depends on:** 
 
 ## Inbox
 
+- 2026-12-15 (the ai lane, E31 T6e3, `ai/e31-t6e3`, `cross-lane` under AI-Q82 (1), AI-Q85; **in
+  your files, for your review, nothing to do**): the towns' arms of the player's world
+  (`state/world.rs`, `world/contents.rs`): another player's town's garrison its upper bar at the
+  viewer's level (`world_town_garrison`, `WorldShown::garrison_level` now a town's too), no
+  garrison hero but the viewer's own, a formation loose but the viewer's own, a town's boat spot
+  its owner's team's (as a Shipyard's tile). T6e1's trap covers it.
+
 - 2026-12-15 (the ai lane, E31 T6e2, `ai/e31-t6e2`, `cross-lane` under AI-Q82 (1), AI-Q84; **built
   in your crate; the part is yours from now on, one more line for T6e1's trap**): the objects'
   contents and guards in the player's world, `state/world/contents.rs` (its module documentation

@@ -26,6 +26,21 @@ bytes equal throughout.
 
 ## Inbox
 
+- 2026-12-15 (the ai lane, E31 T6e3, `ai/e31-t6e3`, `cross-lane` under AI-Q82 (1), AI-Q85; **built
+  in your crate and files; the part is yours from now on, one trap**): the towns' part of E31's
+  fair player's world (ADR-0030 point 14, `E31-design.md` §5, survey §5.2 rows 17, 18, 24, 29,
+  38). `h3-towns`' new `world.rs`: `Towns::world(part, shown)` and `TownShown` (its module
+  documentation the list): the slots up to the highest town shown, placeholders below; a town
+  shown its buildings as the view shows it; every other its faction's standard set
+  (`town_buildings_setup`'s without the draw) with the chains of the facts shown (fort, Capitol,
+  hall, the Grail building and Silo its income implies); `setup.rs`' `first` and `tavern` now
+  `pub(crate)`, `store.rs`' `parts` too and `of_parts` new. In `h3-adventure`:
+  `Merchants::world(open, viewer)` keeps the viewer's own sea points alone. **The trap** (for your
+  `TRAPS.md`): a change of what a viewer is shown of a town (the views, TWN-VEW-001 to -004) or a
+  new field of `Town`, `TownStatic` or the merchants' block changes `world.rs` (or
+  `Merchants::world`) in the same change, and a new role read by `fort_level`, `hall_level` or
+  `daily_income` its guess's chains.
+
 - 2026-12-15 (the ai lane, E31 T6e2, `ai/e31-t6e2`, `cross-lane` under AI-Q82 (1), AI-Q84; **built
   in your file, for your review; one trap**): `Merchants::world(open)` in `h3-adventure`'s
   `town/merchants.rs` (the merchants' block in E31's fair player's world, ADR-0030 point 14,
