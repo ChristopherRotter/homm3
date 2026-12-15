@@ -32,8 +32,7 @@ lane HANDOFF's (three sessions).
   MCL-STUB-201 and -202 lifted at T6d4.
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T6d4's (`map-client/e24-m7-t6d4`: the map client, its view, the
-  harness's data; not cross-lane); watch it until it merges. T6d3's #1675 merged.
+- **Open pull requests:** none (T6d4's #1681 merged 2026-12-15).
 - **M6's dialogs' sequences** (since T6d2): `town-frames --only <id>` of `hero-screen`,
   `hero-right`, `castle-upgrade` (about four minutes each under Wine), `dungeon-levels` (two) and
   since T6d3 `castle-morale` (MCL-Q312's); all five in `drawn` since T6d3 (the replay takes the
@@ -87,6 +86,13 @@ lane HANDOFF's (three sessions).
   sandbox").
 
 ## Recent sessions
+
+- **2026-12-15 (afternoon), the inbox's E09 T90 read-in and MCL-Q308's drop** (chosen by the
+  user before T7; the originals staged from the user's machine at the start). **In progress** on
+  `map-client/e24-m7-t90`: #1681 found merged. Next: `GameQuery::TownScreen` at each load and
+  after each command (the ship, the growth's parts, `stub: MCL-Q303` lifted),
+  `TownCommand::Switch` at each switch, MCL-Q308's dead `Close` dropped; MCL-Q300, Q303, Q304,
+  Q308 answered.
 
 - **2026-12-15, M7 T6d4** (offered cut in two by the session, a: the bars' dialogs in play, b:
   the visit's level-ups; **taken whole by the user**, the seam's stop not needed; the originals
