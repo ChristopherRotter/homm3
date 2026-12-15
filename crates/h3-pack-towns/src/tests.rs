@@ -178,6 +178,7 @@ fn the_synthetic_record_compiles_with_its_override() {
 
 #[test]
 fn the_expansion_s_appended_line_plays_through_the_part() {
+    // covers: TWN-GRO-001, TWN-GRO-003, TWN-REC-001, TWN-EVT-004
     // E09 T91f (E18's CT-75, survey §3 (c); design §169's criterion 3): the expansion's override
     // appends `vale`'s third line, the level-8 colossus, and its dwelling, as WoG's 8th level
     // onto SoD's records; the record's buildings keep their ids, the den after them.

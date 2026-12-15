@@ -2266,6 +2266,12 @@ fn an_override_s_appends_are_checked_as_the_record_s() {
     let second = building("dwelling_2b", dwelling(2, false));
     let twice = town_error("t:keep", "has a dwelling twice");
     assert_eq!(append(&[], vec![second]), twice);
+    let ring = BuildingDef {
+        war_machine: Some(key("t:ring")),
+        ..plain("x")
+    };
+    let no_machine = "its war machine's artifact names no war machine creature";
+    assert_eq!(append(&[], vec![ring]), building_error("x", no_machine));
     // The references in the overriding pack's closure: `w` (depends on `t` alone) cannot name
     // `u`'s creature or resource.
     let outside = |k: &str| E::ReferenceOutsideDependencies {

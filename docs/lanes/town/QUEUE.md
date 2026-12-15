@@ -10,16 +10,11 @@ at T85, `TWN-Q51`, decisions 314 to 319; surveyed and designed at T86, `TWN-Q52`
 T10, T20, T30, T41, T51, T61, T72 and T85) in `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T91f** (next; T91a to T91e done 2026-12-14 and -15: #1651, #1653, #1659, #1665, #1671,
-#1679, #1687): E18's town tree (§169; decisions 316, 330; the "As built"
-paragraphs at T91a to T91e): the appends (CT-75: `TownPatch`'s line and building appends,
-`synthetic-ext`'s 8th line onto `vale`), the extension shapes' fixtures end to end, the proof and
-the docs (the catalog's wording: TWN-GRO-001 to -006, TWN-REC-001, -002, TWN-EVT-004, TWN-UPG-001,
-TWN-SET-003, -004; ADR-0028 point 2's amendment draft; E18's rows marked done in the session's
-`shared/` pull request; the stubs and the inbox notes owed to E34 and E35); SoD's bytes equal.
-
-**E09 T92** (queued): the audit of increment 9's exit criteria (§175); increment 9 and E09 closed
-(the README's row, `BACKLOG.md`, the archive).
+**E09 T92** (next; T91a to T91f done 2026-12-14 and -15: #1651, #1653, #1659, #1665, #1671,
+#1679, #1687, T91f's pull request): the audit of increment 9's exit criteria (§175, §169's seven);
+ADR-0028's amendment draft folded once the user accepts it
+(`adr-drafts/0028-amendment-lines-and-steps.md`); increment 9 and E09 closed (the README's row,
+`BACKLOG.md`, the archive).
 
 ## Inbox
 
