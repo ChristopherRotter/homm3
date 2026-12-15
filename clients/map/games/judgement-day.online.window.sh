@@ -19,9 +19,11 @@
 #
 # The expectations: each seat ends well (Red's window's check held: every frame read back exact,
 # every frame made afresh the same, the headless loop's check of the whole view the same); Red's
-# report holds the game's clock, its timer, the expiry's box, the drop at day 2 and its re-join;
-# Blue's report holds Red's line heard; each seat's record is the server's from its first message
-# (checked by each client against the server's at its end, byte for byte). It prints both reports
+# report holds the game's clock, its timer, its inputs (the refused step, the walk, the key's
+# step), the drop at day 2 and its re-join, the expiry's box; Blue's report holds Red's line heard;
+# the server's journal holds Red's walk and step and one End Turn of Red's (day 2's ended by the
+# server's clock); each seat's record is the server's from its first message (checked by each
+# client against the server's at its end, byte for byte). It prints both reports
 # and ends 0 when all came; --keep keeps the scratch directory (the server's log and journal,
 # `data/whole/1.journal`; Red's report and its screens under `red/`, Blue's `blue.txt`, the
 # records `red.jsonl` and `blue.jsonl`).
@@ -102,24 +104,40 @@ red_pid=
 failed=0
 report=$work/red/play.txt
 echo "== red"
-cat "$work/red.out"
+cat "$report" 2> /dev/null || true
+# h3play.py's own failure (a line that failed, the window never open) after its report.
+[ "$red" = 0 ] || cat "$work/red.out"
 echo "== blue"
 cat "$work/blue.txt"
 [ "$red" = 0 ] && [ "$blue" = 0 ] || { echo "a seat failed (red $red, blue $blue)" >&2; failed=1; }
 expect() {
     grep -qE -- "$2" "$1" || { echo "missing in $(basename "$1"): $2" >&2; failed=1; }
 }
-# Red's window: its check whole, the clock, the drop and its re-join, the expiry, its record.
+# Red's window: its check whole, the clock, its inputs, the drop and its re-join, the expiry, its
+# record.
 expect "$report" "read back: ([0-9]+) of \\1 frames exact"
 expect "$report" "afresh: ([0-9]+) of \\1 frames made as the same frame"
 expect "$report" "headless: ([0-9]+) of \\1 changes shown as the headless loop's\$"
 expect "$report" "^the game's turns: 60000 ms each\$"
 expect "$report" " ms: the turn's timer started, [0-9]+ ms left\$"
-expect "$report" "^day 2: dropped the connection\$"
-expect "$report" "^re-joined after message [0-9]+: "
+expect "$report" " ms: a walk onto Some\\(\\(3, 34, 0\\)\\) refused: "
+expect "$report" " ms: a walk of 8 tiles, "
+expect "$report" " ms: a walk of 1 tiles, 1 steps taken"
+expect "$report" "^  [0-9]+ ms: day 2: dropped the connection\$"
+expect "$report" "^  [0-9]+ ms: re-joined after message [0-9]+: "
 expect "$report" " ms: the turn's time ran out: the expiry's box\$"
 expect "$report" "^the seat's record: the server's, messages 1 to [0-9]+\$"
 # Blue's seat: Red's line heard, its record the server's.
 expect "$work/blue.txt" "^heard from player 0: $word\$"
 expect "$work/blue.txt" "^the seat's record: the server's, messages 1 to [0-9]+\$"
+# Red's commands as the server took them (its journal): the walk by clicks, the key's step, its End
+# Turn once (day 2's turn ended by the server's clock).
+journal=$work/data/whole/1.journal
+for command in "0 move 0 3,35,0 4,35,0 5,34,0 5,33,0 5,32,0 4,31,0 3,30,0 3,29,0" \
+    "0 move 0 2,30,0"; do
+    grep -qF -- "\"command\":\"$command\"" "$journal" \
+        || { echo "missing in the journal: $command" >&2; failed=1; }
+done
+[ "$(grep -cF '"command":"0 end-turn"' "$journal")" = 1 ] \
+    || { echo "the journal: not one End Turn of Red's" >&2; failed=1; }
 exit "$failed"
