@@ -65,10 +65,15 @@ lane HANDOFF's (three sessions).
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a, T4 at T4b4).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T5e's (`map-client/e24-m6-t5e`, not `cross-lane`): watch it until it
-  merges. T5d2b2's #1677 merged 2026-12-15.
+- **Open pull requests:** none. T5e's #1696 merged 2026-12-15.
 
 ## Recent sessions
+
+- **2026-12-15 evening, M6 T5f1 (in progress)** (the PC's originals staged first; #1696 had
+  merged; the clients baseline verified on f33eb08, light gates only; Wine set up). T5f cut in
+  two by the user (by target: T5f1 the casts without a target in play, T5f2 those with one;
+  the queue's T5f). Branch `map-client/e24-m6-t5f1` on `master` 2620958. Next: one worker agent
+  builds T5f1 (design-m6 §6.29, the log's "M6 T5f1").
 
 - **2026-12-15, M6 T5e** (the PC's originals staged first, then offline; #1677 had merged; the
   clients baseline verified on 60c9b42, Wine set up beside it). T5e offered cut at its seam (a:
