@@ -1941,41 +1941,53 @@ destination's noise in the policy (§4.4); every phase but the game's start read
 Every read of something the computer's player could not see, in one list (from §1.5, §1.7, §1.9,
 §2.1 to §2.5, §3.1 to §3.5; the computer's own state and public facts left out). The faithful port
 reads them all (ADR draft point 4); the fair variant's world replaces each (point 14), so this
-list is its checklist. The last column is a first reading of what the game shows, to be checked
-against the projection's rules (`docs/06-security.md`) at increment 6.
+list is its checklist. The last column is what the game shows its player, checked against the
+projection's rules (`docs/06-security.md`, `h3_game::observe`) at E31 T6d (AI-Q82), which added
+rows 31 to 40 (reads of the port the first list lacked); each row's replacement in the player's
+world: `docs/epics/E31-design.md` §5.
 
 | # | What the computer reads | Where | Phase | What its player can see instead |
 |---|---|---|---|---|
 | 1 | Every enemy hero's true place and reach, counted per own town (the threat count +0x3) | `ai_enemy_reach_fold` 0x4280E0, `ai_town_threat_vtable` 0x63B670, 0x4282B0 (§1.5, §2.4) | start, middle | enemy heroes on its visible tiles only |
-| 2 | Which own towns each enemy hero could take: sets that hero's threat (+0x11D), drives the defence recruit | `ai_town_defence_vtable` 0x63B67C, `ai_town_defence_recruit` 0x428580 (§1.5, §2.4, §3.3) | start, middle | visible enemy heroes and the scouting estimate of their armies |
+| 2 | Which own towns each enemy hero could take: sets that hero's threat (+0x11D), drives the defence recruit | `ai_town_defence_vtable` 0x63B67C, `ai_town_defence_recruit` 0x428580 (§1.5, §2.4, §3.3) | start, middle | the enemy heroes on its explored tiles (and the fringe under `ADV-QUIRK-1`); never another team's hero's army until E12's quick view (ADV-Q75) |
 | 3 | The Eye value: unexplored tiles and object entrances around every Eye of the Magi, explored or not | `ai_eyes_value` 0x429910 over `ai_vision_area_value` 0x432220 (0x4323CB) (§1.5, §2.4) | start | the Eyes on explored tiles; nothing under the fog |
 | 4 | The Grail's true tile, to place the puzzle grid and pick the puzzle target (+0x39) | `player_puzzle_target` 0x4BAE50 (0x52CAF9) (§1.5, §2.4) | start | the puzzle map's uncovered pieces |
-| 5 | The danger map: a simulated fight against every enemy hero's exact army, and that hero's search reach | `ai_danger_map` 0x42DE50 (§1.9) | hero's turn | visible enemy heroes and the scouting estimate of their armies |
+| 5 | The danger map: a simulated fight against every enemy hero's exact army, and that hero's search reach | `ai_danger_map` 0x42DE50 (§1.9) | hero's turn | as row 2 |
 | 6 | Every reachable entrance as a candidate, explored or not; without a town an unexplored one valued by its object | `ai_hero_candidates` 0x42EDD0 (§1.7, §1.9) | hero's turn | explored tiles only |
 | 7 | The pathfinder's fog test: one step into the fog with a town, the fog ignored without one | `pathfinder_fog_test` 0x4B25D4 (§1.7) | hero's turn | explored tiles only (ADV-MOV-008) |
 | 8 | Guards under the fog on a path (the map's guard flag, not the fog) | `pathfinder_entrance_guarded` 0x56A360, `pathfinder_target_weigh` 0x56AAD0, `pathfinder_teleport_exits` 0x56A400 (§3.4) | hero's turn | guards on explored tiles only |
-| 9 | Exact counts of monsters and of every object's guards (banks, crypts, Pandora's, mines, piles, scrolls) | `ai_object_value` 0x528040 (0x52A140), 0x529890 (§2.1, §2.2) | hero's turn | the scouting estimate of a visible stack |
-| 10 | An enemy garrison's exact army | 0x428410, `ai_object_value` class 33 (§2.1, §2.2) | hero's turn | the scouting estimate of a visible garrison |
-| 11 | An enemy hero's exact army anywhere, with its primaries, Tactics, spell points, spells, artifacts and +0x11D | 0x528C5D, 0x427395, 0x423EE0, 0x424120, 0x425BD0 (§2.1, §2.2) | hero's turn | a visible hero's scouting estimate; not its spells or mana |
-| 12 | A Pandora's Box's and an event's whole contents | `ai_object_value` class 6 (§2.1) | hero's turn | nothing |
+| 9 | Exact counts of monsters and of every object's guards (banks, crypts, Pandora's, mines, piles, scrolls) | `ai_object_value` 0x528040 (0x52A140), 0x529890 (§2.1, §2.2) | hero's turn | a monster's creature and count word; a mine's guards' word (and creature when of one), their stacks for its owner's team; a pile's, artifact's, scroll's or box's guards nothing |
+| 10 | An enemy garrison's exact army | `ai_object_value` class 33 (§2.1; 0x428410 is `ai_town_capture_sim`, rows 2 and 17) | hero's turn | a seen map garrison's army at the viewer's level (TWN-VEW-002: the owner's team or Visions all of it, else by its Taverns creatures, then count words) |
+| 11 | An enemy hero's exact army anywhere, with its primaries, Tactics, spell points, spells, artifacts and +0x11D | 0x528C5D, 0x427395, 0x423EE0, 0x424120, 0x425BD0 (§2.1, §2.2) | hero's turn | its type and tile only (ADV-FOG-006; a garrison hero's army as its town's garrison); its army, skills, spells, mana and artifacts never, until E12's quick view (ADV-Q75: creatures and words, Visions more) |
+| 12 | A Pandora's Box's and an event's whole contents (the port values an event 0: no read) | `ai_object_value` class 6 (§2.1) | hero's turn | a box's type; an event nothing (ADV-FOG-007) |
 | 13 | A creature bank's (and Utopia's, Derelict Ship's, Crypt's, Shipwreck's) rewards | `ai_object_value` classes 16, 24, 25, 84, 85 (§2.1) | hero's turn | the bank's type; its guards only after its team's mark (ADV-BNK-006) |
 | 14 | A Prison's prisoner and its army | `ai_prison_value` 0x52A3A0 (§2.1) | hero's turn | a Prison only (ADV-PRI-003) |
 | 15 | An unvisited Seer's Hut's reward | `seer_reward_value` 0x573A70 via `ai_seer_hut_value` 0x5735A0 (0x5735C6) (§2.1, §3.5) | hero's turn | nothing until visited |
 | 16 | A dwelling's whole record (creatures, counts, guards), seen or not, and the map's number of dwellings | `ai_dwelling_value` 0x529A30 (0x529A9A, 0x529C58) (§2.3) | hero's turn | the dwelling's type on explored tiles |
-| 17 | Another's town's exact garrison and hero, its recruits, Silo and buildings; a visiting enemy hero's army | `ai_town_capture_value` 0x529CB0 (0x529CF7, 0x529E0B), `ai_town_value` 0x52AB80 (0x52ACDA) (§2.4) | hero's turn | the scouting estimate of a visible town and its visitor |
+| 17 | Another's town's exact garrison and hero, its recruits, Silo and buildings; a visiting enemy hero's army (the port reads it as row 11: the fight at 0x52ACDA is a slip dropped, CPU-TWN-005) | `ai_town_capture_value` 0x529CB0 (0x529CF7, 0x529E0B), `ai_town_value` 0x52AB80 (0x52ACDA) (§2.4) | hero's turn | a seen town's owner, faction, fort and Capitol (TWN-VEW-001), its garrison at the viewer's level (TWN-VEW-002, -003), an ally's top level (hall, income); its buildings, recruits and hero's details never |
 | 18 | A town's fort level in the simulated siege | 0x424790 in `ai_army_fight_sim` 0x427330 (§2.2) | hero's turn | the fort of a visible town |
 | 19 | The Grail's true tile at an Obelisk (worth 0 once the target is right) | `ai_obelisk_value` 0x52A2B0 (0x52A30B) (§2.1) | hero's turn | the puzzle map's uncovered pieces |
 | 20 | Objects under the fog in radius 20 of a Redwood Observatory or Pillar of Fire | `ai_vision_area_value` 0x432220 (classes 58, 60) (§2.1, §2.4) | hero's turn | nothing under the fog |
 | 21 | The map's counts of towns and of mines (Lighthouses included) in the victory bonuses | `ai_town_value` 0x52AB80, `ai_town_capture_value` 0x529CB0, `ai_mine_value` 0x52A010 (§2.1, §2.4) | hero's turn | explored towns and mines only |
-| 22 | The Artifact Merchants' stock before any merchant is built | `ai_artifact_merchants_visit` 0x5259E0 (§3.3) | hero's turn | nothing until a merchant's window |
+| 22 | The Artifact Merchants' stock, before any merchant is built and before their window opens | `ai_artifact_merchants_visit` 0x5259E0 (§3.3) | hero's turn | the stock while its window is open, to that window's player |
 | 23 | Through a hire's prospects, the true map's candidates from a town's entrance | `ai_town_hero_prospects` 0x431BD0 (§3.2) | middle | explored tiles only |
 | 24 | On Easy, every human's towns' dwellings and growth (the level-7 and growth handicap) | `ai_build_excluded_creatures` 0x429D50 (§3.1) | middle | nothing |
 | 25 | The allies' treasuries, for the shares | `ai_ally_resource_share` 0x429110 (§3.5) | middle | nothing |
 | 26 | A computer ally's plans: its weights and demand recomputed on its record | `ai_ally_resource_share` 0x429110 into `ai_resource_weights` 0x428740 (§3.5) | middle | nothing |
-| 27 | At a guarded visit's question, the true guards and contents (Pandora's, banks, Crypt, Pyramid, guarded piles) | `ai_fight_answer` 0x52BD10 (§3.4) | answer | the question; a visible guard's scouting estimate |
-| 28 | The enemy's exact counts and its hero's attack and defence factor, before the stacks are placed | `ai_battle_army_split` 0x42DB20 (§3.5) | battle | the scouting estimate; exact counts only once the battle shows them |
-| 29 | An enemy hero's passage through its team's Castle Gates in the threat fold and the danger map: each of its owner's and allies' towns' gate ever built, and its owner's towns' visitors (E31 T6c2a) | `pathfinder_castle_gate` 0x56A850 in mode 3 (§4.2; CPU-PLN-010) | start, middle, hero's turn | the gates and visitors of towns its views show (the town's facts, `docs/06-security.md`: to check at T6d) |
-| 30 | The Town Portal answer's narrowing below Advanced: the engine's destination, the nearest town of the hero's team, an ally's town included wherever it lies (E31 T6c2b, AI-Q80; not the original's read, the engine's cast's outcome) | `plan::portal::destination` (CPU-PLN-011, AI-STUB-43) | hero's turn | the towns of the team its views show (to check at T6d; gone if the town lane copies the computer's form) |
+| 27 | At a guarded visit's question, the true guards and contents (Pandora's, banks, Crypt, Pyramid, guarded piles) | `ai_fight_answer` 0x52BD10 (§3.4) | answer | the question: an artifact's or scroll's guards' first stack, a dwelling's guards' creature and word, a join's price (which tells the count) |
+| 28 | The enemy's exact counts and its hero's attack and defence factor, before the stacks are placed | `ai_battle_army_split` 0x42DB20 (§3.5) | battle | as rows 10, 11 and 17 (the split runs before the move: no battle shows counts yet) |
+| 29 | An enemy hero's passage through its team's Castle Gates in the threat fold and the danger map: each of its owner's and allies' towns' gate ever built, and its owner's towns' visitors (E31 T6c2a) | `pathfinder_castle_gate` 0x56A850 in mode 3 (§4.2; CPU-PLN-010) | start, middle, hero's turn | no gate of another team's town ever (a building; an ally's only while its own hero visits); a visitor where it sees the entrance |
+| 30 | The Town Portal answer's narrowing below Advanced: the engine's destination, the nearest town of the hero's team, an ally's town included wherever it lies (E31 T6c2b, AI-Q80; not the original's read, the engine's cast's outcome) | `plan::portal::destination` (CPU-PLN-011, AI-STUB-43) | hero's turn | every town of its team (the team's explored layer, E10); gone if the town lane copies the computer's form |
+| 31 | An enemy hero's day of points: its details (Logistics, artifacts, specialty), its army's speed, its week marks and its towns' Lighthouses (the sea) | `day_maximum_of` in the reach folds and the danger map (rows 1, 5; E31 T6d) | start, middle, hero's turn | nothing |
+| 32 | A pile's or campfire's amount and resource, a scroll's spell, a random artifact's draw | `ai_object_value` (§2.1; the port's `objects::fights`, `visits`; E31 T6d) | hero's turn | the object's type (a drawn resource's picture) |
+| 33 | A Refugee Camp's creature and count | `ai_object_value` (§2.3; `objects::fights` `camp`; E31 T6d) | hero's turn | the camp's type |
+| 34 | An abandoned mine's production (resource and amount) | `ai_mine_value` 0x52A010 (§2.1; E31 T6d) | hero's turn | its owner's team's only |
+| 35 | A Black Market's stock | `ai_object_value` (§2.1; `objects::visits`; E31 T6d) | hero's turn | the stock while its window is open |
+| 36 | Whether another team emptied an object (a bank looted, a find taken) | `ai_object_value` (§2.1; `is_emptied`; E31 T6d) | hero's turn | its own team's marks and finds only |
+| 37 | A Seer's Hut's defeat record (whether a monster or hero mission is met) | `seer_reward_value` 0x573A70 (§3.5; `quests::passes`; E31 T6d) | hero's turn | the quest log's mission and deadline, never the record |
+| 38 | An ally's town's buildings ever built and its guild's spells (its visit value) | `ai_town_value` 0x52AB80 into the town visit's value (§2.4, §3.3; E31 T6d) | hero's turn | its top level (hall, income, fort, garrison); its buildings only while its own hero visits (TWN-VEW-004) |
+| 39 | A tavern hero's backpack past its first five places, its movement points, learned spells and spell points | `ai_town_hero_prospects` 0x431BD0 (§3.2; `hire`'s `carried_worth`, `away_hero`; E31 T6d) | middle | the tavern's view: its army, the backpack's first five and its count, no points, no learned spells |
+| 40 | Empty boats under the fog, in the vision circle's scouting value | `ai_vision_area_value` 0x432220 (§2.4; `vision`; E31 T6d) | start, hero's turn | a boat where it sees heroes on its tile (ADV-FOG-008) |
 
 ### 5.3 The asymmetries: where they went (T1b)
 

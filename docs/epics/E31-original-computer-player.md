@@ -85,14 +85,16 @@ Their scope, task lists and the first look are in `E31-archive.md`; each task's 
 lanes' work now meets (AI-STUB-40, -19, -34, -22), with the inbox's AI-STUB-36 (TWN-ROW-006, E09
 T89a); then the player's world (ADR-0030 point 14, `docs/adr/0030-original-computer-player.md`: a
 copy of the game with everything the player may not know replaced, `docs/06-security.md`; survey
-§5.2's hidden reads its checklist (30 since T6c2b); the design note `E31-design.md` §3) and `choose_fair`, the
-hidden reads replaced one by one. **Exit:** on random states,
-two games with one projection give the same command; increment 5's games (the sweep) pass with the
+§5.2's hidden reads its checklist (40 since T6d); its design `E31-design.md` §5, AI-Q82) and
+`choose_fair`, the hidden reads replaced one by one. **Exit:** on random states, two games with
+one projection give the same command; increment 5's games (the sweep) pass with the
 fair variant; the budget per map size held (ADR-0030 point 13).
 
 **The user (AI-Q77):** the stubs first, then the world's design and its checkpoint (who builds
 which part: the adventure and town lanes' inboxes, as point 14 says, or the ai lane
-`cross-lane`), then the world, `choose_fair` and the close; one task a session.
+`cross-lane`), then the world, `choose_fair` and the close; one task a session. **At T6d
+(AI-Q82):** the ai lane builds the world `cross-lane`, each part then its lane's; plain guesses
+first; the towns up to the highest seen id; T6e in four tasks.
 
 | Task | Content |
 |---|---|
@@ -102,7 +104,10 @@ which part: the adventure and town lanes' inboxes, as point 14 says, or the ai l
 | T6c2a | The Castle Gate end to end (AI-Q79: T6c2 cut by feature): the computer's answers (each town's gate, the purse; the threat fold's built gates), the walk's node (0x4303C3: the missing gates bought, `TownCommand::CastleGate`), §5.5 #58's fixed side, the policy's version, the bench and the sweep |
 | T6c2b | AI-STUB-22 lifted: Town Portal (the jumps' answer, the walk's first node 0x4304DD), after a question on the engine's cast against the original computer's walk (its points minimum, its nearest town across levels, its learning) |
 | T6d | The world's design: each of §5.2's reads checked against the projection and given its replacement (the projection's fact, a plain guess, or nothing); what the player sees keeps its ids and indices; the world's seed from what the player may know; who builds which part; ADR-0030 point 14 amended if its shape moves; the checkpoint |
-| T6e | The world built (cut at T6d) |
+| T6e1 | The world's adventure map (AI-Q82: the ai lane `cross-lane`): the fog (the deep fog `HIDDEN`), the objects numbered anew with their per-object state, the towns' slots up to the highest seen id, the heroes' places, armies and boats (`E31-design.md` §5's rows 1 to 3, 5 to 8, 20, 21, 23, 40, 11's army); the adventure lane told |
+| T6e2 | The objects' contents and guards, plain guesses (rows 9, 10, 12 to 16, 22, 27, 32 to 37) |
+| T6e3 | The towns' part (rows 17, 18, 24, 29, 38): the `built` set made to give the public values, the garrisons at the viewer's level; the town lane told |
+| T6e4 | The game's part (rows 4, 11's details, 19, 25, 26, 28, 31, 39, the streams), `GameState::world` and its three properties (invisible, one projection one world, idempotent), the cost measured |
 | T6f | `choose_fair`: the port on the world; the property (two games with one projection, one command); the hosts' choice of variant (the env, the server, the sweep) |
 | T6g | The close: the sweep with the fair variant, the budget per size, the exit's audit, the checkpoint |
 
@@ -132,6 +137,12 @@ which part: the adventure and town lanes' inboxes, as point 14 says, or the ai l
   node, a walk short of points waiting a day); AI-STUB-22 lifted; survey §3.6 rules row 9, §5.2
   row 30; with the inbox's war machine (AI-Q81: §5.5 #89 fixed, the original losing it);
   `POLICY_VERSION` 29 (`E31-log.md` T6c2b).
+- **T6d** (2026-12-15, whole, AI-Q82): the world's design (`E31-design.md` §5): the 30 reads
+  checked against the projection and the port's read sites, 10 more found (survey §5.2 rows 31 to
+  40), each given its replacement; `GameState::world` in one part per context, `choose_fair` the
+  port on it with the human's fog (AI-Q41); the projection's ids kept, the `TownId`s up to the
+  highest seen, the objects numbered anew; three properties; the ai lane builds it `cross-lane`,
+  plain guesses first; T6e cut in four; ADR-0030 point 14 amended (#1669) (`E31-log.md` T6d).
 
 ## Increment 7 (cut at T1b; confirmed at the checkpoint, AI-Q31)
 
