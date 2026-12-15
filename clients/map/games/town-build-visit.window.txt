@@ -1,0 +1,86 @@
+# E24 M7 T7c2 (design-m7 §7.60): a build's visit over the town screen in play, on the town set's
+# `build-visit-play` situation (Red's Dungeon Fenhollow without the Mana Vortex and the Academy of
+# Battle Scholars, a hero of Red's at level 1 with 50 points on its entrance and another below
+# it): write its map with `h3-map-view situation map/town/situations/build-visit-play.toml --out
+# <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run clients/map/games/town-build-visit.window.txt
+# --map <m>.gz`.
+# Fenhollow opened from the town list (no visit: neither the Vortex nor the Academy stands), its
+# visitor into the garrison by the bars' portraits, Exit; the second hero chosen in the hero list
+# (its only row now: a garrison hero is not listed) and walked north onto the entrance: the town screen at the walk's end (no `Open`, no visit).
+# The hall, the Academy's slot, Build: the build's visit over the show's first draw, the
+# garrison hero's Academy box (GENRLTXT 584, 1 000 points), Enter, its level-up dialog, the left
+# offer, Enter (the engine's decision answered), the visitor's Academy box, Enter, its level-up,
+# the right offer, Enter; then the build's show (the dissolve, the flash, the refresh) and the
+# town; Exit: the map, no level-up there. Points at scale 1: the town list's slot i at (771, 228 +
+# 32 i), the hero list's slot i at (641, 228 + 32 i), the selected hero at the view's middle (304,
+# 280), the entrance a tile north (304, 248); the town screen's visitor's portrait (270, 515) and
+# the garrison's (270, 419), the Dungeon's hall (89, 266), the hall's Academy slot (400, 280),
+# the build dialog's Build (279, 501) (`hall-build-scholars`' points), the level-up's left offer
+# (351, 413) and right offer (449, 413), Exit (760, 555).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+# Fenhollow chosen, then its slot again: the town screen (its visitor's, no visit)
+click 771 228
+wait 1
+click 771 228
+wait 1.5
+shot opened
+# the visitor's portrait, then the garrison's: the visitor into the garrison
+click 270 515
+wait 0.5
+click 270 419
+wait 1
+shot garrisoned
+click 760 555
+wait 1.5
+shot map
+# the second hero chosen (the hero list's first slot: a garrison hero is not listed): the view
+# centred on it
+click 641 228
+wait 1.5
+# the entrance clicked: its path, then the walk; the town screen at its end
+click 304 248
+wait 1
+click 304 248
+wait 3
+shot entered
+# the hall, the Academy's slot, Build: the garrison hero's Academy box over the show's first draw
+click 89 266
+wait 1
+click 400 280
+wait 1
+shot academy
+click 279 501
+wait 1
+shot garrison-box
+key Return
+wait 1
+shot garrison-level
+# the left offer chosen, Enter: answered, the visitor's box
+click 351 413
+wait 1
+shot garrison-level-left
+key Return
+wait 1
+shot visitor-box
+key Return
+wait 1
+shot visitor-level
+# the right offer chosen, Enter: answered, the build's show
+click 449 413
+wait 1
+shot visitor-level-right
+key Return
+wait 0.3
+shot show
+wait 2.5
+shot built
+click 760 555
+wait 1.5
+shot back
+wait 2
+shot back-later
+quit
