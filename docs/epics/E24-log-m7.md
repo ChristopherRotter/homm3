@@ -1308,3 +1308,41 @@ stop at the seam if it grew (not needed); each part a worker of its own. The mod
 - **Checked:** `play::tests::play_s_town_screen_hosts_the_visit_s_level_ups` (installation-gated),
   `h3-map-view`'s `a_record_s_visits_and_level_ups` extended; `clients/scripts/check.sh`
   (coverage 100 %).
+
+### M7 T90 read-in — the town screen's facts asked and the switch's learning (2026-12-15)
+
+On `map-client/e24-m7-t90` (from `master` after T6d4's #1681). The inbox's E09 T90a and T90b
+(protocol v139) and E09 T87 (MCL-Q308), chosen by the user before T7; one worker. No engine or
+protocol change (design §7.56).
+
+- **Built:** `window::Session::town_screen` (play's `Viewed` asks `GameQuery::TownScreen` without
+  waiting, as the hall's offer); asked for the opened town after its `Open`, the new town at each
+  switch, the shown town after each command the screen sends (`Hosted::facts_now`); the answers
+  in the facts (`town_play::Facts::screens`, `played::Sources::screens`). `h3_map_view::town::
+  played` and `fort`: the ship (20) standing when the answer says so, each cell's week the
+  answer's, the growth box's Statue, Legion and dwellings' lines (`Growth::with_map`), the fort's
+  rows' growths; **`stub: MCL-Q303` lifted**. `TownCommand::Switch { town }` at each switch, never
+  on another player's turn (`Hosted::switched`). The replay host's engine game gives `--engine`'s
+  facts and the fort's rows its own answers and plays Red's `Switch`. MCL-Q308's `Close` after a
+  town's purchase dropped (`recruit_play::Recruit::play`, `town_frames::windows::answered`).
+  MCL-Q300, -Q303, -Q304, -Q308 answered.
+- **Decided** (the agent's, *provisional*; M7's review list): a server's late answer kept apart,
+  the town asked again at each pass and renewed when it came changed (`Hosted::poll_screen`, the
+  model's new `Screen::renew`, as a build's `take_built`), not during a switch or under a
+  purchase's box; the ship after a Shipyard's build from the answer asked after it
+  (`town_build_effects` not read); the replay's engine game playing `Switch` (it plays `Open`).
+- **Not asked:** the Castle Gate's arrival (still `MCL-STUB-7`'s notice; T7's outline notes it);
+  the fort's stills; the opening's own answer is not in play's report (asked before the screen
+  exists; a later changed answer is told).
+- **Measured:** the drawn town sequences 65 exact, the same digests; `played_town_sequences` 41 of
+  65 exact, line for line as the base 54ebd1b's (the 24 others the known kinds; no compared fact's
+  growths, parts or standing set differs from the recordings'); `castle-ship` (a still) matched by
+  the play test, the ship among the recorded standing set exactly; play's 21 town games (the new
+  `town-ship.window.txt` on the new play situation `ship-play`: Ashford's ship, Down's
+  `Switch { town: 1 }`) every frame exact read back, afresh and headless.
+- **Checked:** `h3-map-view`'s `the_town_screens_answer_the_ship_the_cells_and_the_growth_boxes_parts`,
+  `the_town_screens_answer_gives_the_statues_and_the_legions_lines`,
+  `a_late_answers_town_renewed_its_pieces_kept_shown_by_the_new_standing_set`;
+  `play::tests::play_s_town_screen_asks_its_facts_and_sends_the_switch` (installation-gated; no
+  `Switch` on another player's turn); `clients/scripts/check.sh` whole (0 missed regions); the
+  scoped verify `--with-original-data` after `master`'s merge (#1682, #1683).

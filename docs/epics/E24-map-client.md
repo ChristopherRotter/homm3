@@ -406,7 +406,11 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   two parts and taken whole by the user, **done** 2026-12-15: the log's "M7 T6d4", design §7.54
   (the bars' dialogs: the portrait's hero screen, the right presses, the Upgrade, `MCL-STUB-202`
   lifted), §7.55 (the visit's level-ups from the engine's decisions, `MCL-STUB-201` lifted, a
-  build's visit `MCL-STUB-205`): T6d done, **T6 done**); T7 a whole game;
+  build's visit `MCL-STUB-205`): T6d done, **T6 done**); the inbox's E09 T90 read-in (the
+  town screen's facts asked, `GameQuery::TownScreen`: the ship, the cells, the growth box's parts,
+  `stub: MCL-Q303` lifted; `TownCommand::Switch` at each switch; MCL-Q308's dead `Close` dropped;
+  MCL-Q300, -Q303, -Q304, -Q308 answered), chosen by the user before T7, **done** 2026-12-15: the
+  log's "M7 T90 read-in", design §7.56; T7 a whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
 - **Exit:** the town screen and each window as recorded; a hot-seat game that builds, recruits
@@ -679,6 +683,11 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   level after an answer shown in the same window, a level given at once laid out from the view
   after the command; `close_levels`' default kept for what nothing hosts (a build's visit,
   `MCL-STUB-205`; a screen that did not open).
+- The town screen's facts asked (the inbox's E09 T90 read-in, *provisional*; design §7.56): a
+  server's late answer kept apart and the shown town renewed when it came changed (`Screen::renew`,
+  not during a switch or under a purchase's box); the ship after a Shipyard's build from the answer
+  asked after it (`town_build_effects` not read); the replay's engine game playing Red's `Switch`
+  at its switches.
 
 **M8's** (queued for its closure, T9):
 
