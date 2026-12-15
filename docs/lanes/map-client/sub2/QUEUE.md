@@ -9,14 +9,33 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 T1 to T6 done (the log's "M7 T1a1" to "M7 T6d4"; design §7.1 to §7.55; T5's and T6's entries
 in `QUEUE-ARCHIVE.md`).
 
-### E24 M7 T7 and T8 (outline; each written in full and cut with the user at its start)
+### E24 M7 T7 — a whole hot-seat game through the town screen (cut at its start 2026-12-15)
 
-- **T7** a whole hot-seat game through the town screen, headless by script and in the window by
-  hand. The market, the Tavern, the Shipyard and the University keep their notice until M6's T6
-  merges them (the user, 2026-12-09): hosted at T7 or a later T6e then; a build's visit
-  (`MCL-STUB-205`, design §7.55) with them or apart. The Castle Gate's arrival, once hosted
-  (`MCL-STUB-7`), is a load of the town screen: it asks `GameQuery::TownScreen` as the opening and
-  a switch do (design §7.56).
+- **Scope:** a whole two-human hot-seat game whose turns go through the town screen: both towns
+  opened, built in every day, their dwellings' and the fort's hires, the spell book's and a war
+  machine's purchases, the Transformer's work, an Upgrade, the bars' moves and a split, the
+  heroes' moves, a switch, the town events' boxes, a Den of Thieves' guild, a battle's level-up
+  and the new week's growth; every command the engine's (`h3_map_client::script` through the hot
+  seat's session, M5 T7a's), then the same game in the window opening each window (M5 T7b's).
+  The market, the Tavern, the Shipyard and the University keep their notice until M6's T6
+  merges them (the user, 2026-12-09): their clicks show it (no command). The Castle Gate's
+  arrival, once hosted (`MCL-STUB-7`), is a load of the town screen: it asks
+  `GameQuery::TownScreen` as the opening and a switch do (design §7.56); not in T7.
+- **The cut** (the user, 2026-12-15; the four offered recommendations taken):
+  - **T7a** the game headless by a script: a new two-human situation of the town set
+    (`map/town/situations/game-play.toml`: Red's Castle and a second town of Red's, Blue's
+    Necropolis with its Transformer, a Den of Thieves, a town event each, a neutral stack),
+    its script `clients/map/games/town-game.txt` to **day 8** (the user: a week of builds and
+    the new week's growth and hires); the replay verified (`h3 adventure verify`), both records
+    read by the record player's reader, each seat's view against the engine's projection; a test
+    pins its report and the replay's final hash.
+  - **T7b** the same game in the window by hand (`town-game.window.txt` under Xvfb by
+    `h3play.py`): each window opened from play, every frame read back exact, the window's replay
+    the script's byte for byte, both records the same; the script re-made where the window
+    cannot play a line (M5 T7b's way).
+  - **A build's visit** (`MCL-STUB-205`, design §7.55) its own task after T7b (the user): the
+    game builds the Stables and the buildings visited once only with no hero in their town
+    meanwhile; its line added to the game when the stub is lifted.
 - **T8** M7's closure: the reviewers, the review list, the kit `m7a`, a hand test.
 
 ## Inbox
