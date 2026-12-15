@@ -11,7 +11,7 @@ T10, T20, T30, T41, T51, T61, T72 and T85) in `E09-archive.md`. Each task's cut 
 Definition of Done (`docs/05-testing.md`).
 
 **E09 T92** (next; T91a to T91f done 2026-12-14 and -15: #1651, #1653, #1659, #1665, #1671,
-#1679, #1687, T91f's pull request): the audit of increment 9's exit criteria (§175, §169's seven);
+#1679, #1687, #1690): the audit of increment 9's exit criteria (§175, §169's seven);
 ADR-0028's amendment draft folded once the user accepts it
 (`adr-drafts/0028-amendment-lines-and-steps.md`); increment 9 and E09 closed (the README's row,
 `BACKLOG.md`, the archive).
