@@ -1042,7 +1042,7 @@ fn replayed_with(
 
 /// Whether every change of `shown` is what a headless play of `start` with `actions` shows at
 /// its millisecond (the window's check).
-fn as_headless(shown: &[Change], start: &Start, actions: &BTreeMap<u32, Vec<Action>>) -> bool {
+pub(super) fn as_headless(shown: &[Change], start: &Start, actions: &BTreeMap<u32, Vec<Action>>) -> bool {
     let until = shown.last().map_or(0, |c| c.t);
     let states = play(rules(Bugs::Original), start, actions, until).unwrap();
     shown.iter().all(|c| {

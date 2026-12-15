@@ -258,7 +258,7 @@ impl Loop {
     /// shows; a hot seat's computer turn shows the last human's list, which holds another's
     /// hero none): its slot out at once, as the selected hero's loss takes it ([`Loop::lost`]),
     /// the slot left told; the selection and the one the viewer's turn ended with moved past it.
-    fn leave_list(&mut self, beaten: usize) {
+    pub(super) fn leave_list(&mut self, beaten: usize) {
         let Some(slot) = self
             .chosen
             .heroes
