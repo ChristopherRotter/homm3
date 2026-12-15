@@ -1531,7 +1531,7 @@ pub(crate) mod tests {
 
     /// Each seat's folded view against the engine's `observe` for its player, and its record
     /// since the start, read from its kept frames, the session's (E24 M5 T8, F1, R1-5).
-    fn views_are_the_engine_s(hot: &HotSeat<'_>, rules: &GameRuleset) {
+    pub(crate) fn views_are_the_engine_s(hot: &HotSeat<'_>, rules: &GameRuleset) {
         for seat in hot.seats() {
             // The seat's record from its frames is the session's, to the byte (E24 M8 T1b).
             let text = hot.record(seat.player).unwrap();

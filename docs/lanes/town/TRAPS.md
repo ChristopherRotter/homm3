@@ -449,6 +449,16 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   on a test returning `Err(GameEvent)`: return a reference). Measured flat at T91e; measure
   `random-play-*` and `legal-*` against `master` before growing it again.
 
+## The part's compile (`h3-towns` `src/ruleset/compile.rs`)
+
+- **An override's appends compile the record again** (E09 T91f, CT-75): `append` checks the
+  appended references (lines' creatures, buildings' costs and war machines) in the appending
+  pack's closure, then compiles the record's lines and buildings again over the union of the
+  writing packs' closures (`Entry::closure`). A new building or line field that `Scope` resolves
+  (a key of the core) needs its check in `append`'s pre-pass too, or the union lets an appending
+  pack name a key outside its dependencies; a new `TownDef` field that a record's compile reads
+  needs its definition kept in `Entry` beside `line_defs` and `building_defs`.
+
 ## The import (`h3-map` `src/import/town.rs`)
 
 - **A town's entrance is blocked and visitable** in the shipped maps' templates: a test "does a town block this tile" also hits the entrance, where a moved hero (TWN-SET-010) and a town's visitor stand. Use `town::in_town` (a blocked tile that is not an entrance), not `blocks` (E09 T7a1, found by the census).

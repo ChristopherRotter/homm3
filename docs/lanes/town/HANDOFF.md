@@ -24,14 +24,18 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `TownCompileError::Capacity`, the level-keyed inputs by the level's first line (`TWN-STUB-28`),
   the events by line, `TWN-STUB-31` lifted; the 8-line and two-lines-one-level fixtures. **T91e
   built** (taken whole): the view and the wire by the part (`h3_towns::Counts`, the wire's lists,
-  protocol v141, the map client's readers), `TWN-STUB-30` lifted. **Next T91f** (the appends, the
-  proof, the docs), then T92 (the audit closing E09). Each build `cross-lane` with
+  protocol v141, the map client's readers), `TWN-STUB-30` lifted. **T91f built** (taken whole):
+  CT-75's appends (`TownPatch`'s lines and buildings), `synthetic-ext`'s level-8 line onto `vale`,
+  the catalog by line and step, E18's rows (`shared/` pull request), the hota, wog and ai inboxes;
+  **ADR-0028's amendment draft** (`adr-drafts/0028-amendment-lines-and-steps.md`) waits for the
+  user's acceptance, folded by T92's `shared/` pull request. **Next T92** (the audit closing E09,
+  §175). Each build `cross-lane` with
   the user's consent at its start; a couple of small tasks or one bigger one a session (the user,
   T86). Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`, `-18`, `-23` (a pack's
   type-6 specialty), `-25` (the taverns' rumours), `-26` (the puzzle's pictures).
-- **Open pull requests:** T91e's **#1687** (`town/e09-t91e`, `cross-lane`: server, map-client, ai,
-  adventure, with the user's consent; from `master` d89d94b, a437253 merged in). Watch it to its
-  merge.
+- **Open pull requests:** T91f's **#1690** (`town/e09-t91f`, `cross-lane`: battle, with the
+  user's consent; from `master` 0dcbeaa) and its `shared/` **#1689**
+  (`shared/e09-t91f-e18-rows`: the survey's marks; merges first). Watch both to their merge.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
@@ -60,6 +64,13 @@ In `TRAPS.md`.
 
 ## Recent sessions
 
+### 2026-12-15 (late afternoon) — T91f: the appends, the proof, the docs
+
+Baseline: `master` 0dcbeaa (#1687's merge; the setup's `verify-once` found it verified). 57 files
+staged from the PC. The user: T91f whole (a cut at the docs offered), `cross-lane` consent for
+battle (`synthetic-ext`'s core and battle files). Built by the session itself; `town/e09-t91f`,
+the survey's marks on `shared/e09-t91f-e18-rows`. Checks: the log's T91f entry.
+
 ### 2026-12-15 (afternoon) — T91e: the view and the wire
 
 Baseline: CI on `master` d89d94b (#1679's merge; the setup's run died with a VM restart). 58
@@ -74,10 +85,3 @@ passed). 57 files staged from the PC. The user: T91d2b whole (a cut at the event
 `cross-lane` consents ai, adventure, map-client. One worker sub-agent, interrupted once by a
 server stop and resumed from its transcript; `master` 1b4ca9e merged in. `town/e09-t91d2b`, its
 pull request opened. Checks: the log's T91d2b entry.
-
-### 2026-12-14 (night) — T91d2a: the rules over a line's steps
-
-Baseline: `master` 66a5744 (#1665's merge; the setup's `verify-once` found it verified). 57 files
-staged from the PC. The user: T91d2 cut at the steps (T91d2a now, T91d2b next), `cross-lane`
-consent for adventure and server. One fix round after the bench (`legal-towns-36` +0.78 % → +0.40
-% against `master` built here). `town/e09-t91d2`. Checks: the log's T91d2a entry.

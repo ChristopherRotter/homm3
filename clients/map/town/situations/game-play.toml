@@ -1,0 +1,38 @@
+# E24 M7 T7 (design-m7 §7.57): play's map for a whole two-human hot-seat game through the town
+# screen (`map/games/town-game.txt` headless, T7a; the same game in the window, T7b). Red's
+# Castle Ravensford (a Fort, the Tavern, the Blacksmith, the Mage Guild's first level, the
+# Guardhouse) with Red's Knight on its entrance from the map's start (a visitor that has not
+# visited it; no spell book, near level 2) and Red's Cleric a few tiles off; Red's Castle
+# Thornwick, a village far off (the town screen's switch); Blue's Necropolis Gloomhallow (a Fort,
+# the Tavern, the Blacksmith, the Mage Guild's first level, the Skeleton Transformer, the Cursed
+# Temple) with Blue's Death Knight on its entrance carrying living Pikemen (the Transformer's
+# work). A Den of Thieves within Red's first day's reach, a savage stack of Pikemen that does not
+# flee beyond it (a battle's level-up), both out of either player's sight at the start (found by
+# a walk: the record's told objects grow, as `script::tests`' drawing check asks); a town event of
+# each owner's on days 3 and 4 (a gain, a building, creatures). The start's bonus gold; the
+# `resources` the harness's alone (the engine's start is the difficulty's).
+size = 36
+terrain = "grass"
+explored = "start"
+view = [0, 0, 0]
+heroes = [
+    { at = [6, 8], class = 0, experience = 990, map_army = [[0, 10], [2, 4]] },
+    { at = [4, 14], class = 1, map_army = [[0, 4]] },
+    { at = [26, 8], owner = 1, class = 8, map_army = [[0, 8], [56, 10]] },
+]
+towns = [
+    { at = [8, 8], faction = 0, owner = 0, buildings = "fort", name = "Ravensford", bits = [6, 7, 11, 22], events = [
+        { message = "The townsfolk bring gifts.", resources = [5, 0, 5, 0, 0, 0, 1000], players = [0], day = 3, bits = [25], creatures = [6, 4, 0, 0, 0, 0, 0] },
+    ] },
+    { at = [8, 28], faction = 0, owner = 0, buildings = "village", name = "Thornwick" },
+    { at = [28, 8], faction = 4, owner = 1, buildings = "fort", name = "Gloomhallow", bits = [6, 7, 11, 20, 22], events = [
+        { message = "The crypts stir.", resources = [0, 0, 0, 0, 0, 0, 1500], players = [1], day = 4, bits = [25], creatures = [8, 0, 0, 0, 0, 0, 0] },
+    ] },
+]
+objects = [
+    { def = "AvXDenT.def", at = [13, 12] },
+    { def = "AvWPike.def", at = [12, 16], monster = { count = 4, disposition = 4, never_flees = true } },
+]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [6, 8] }
