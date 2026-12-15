@@ -276,13 +276,6 @@ epic   = "E16"
 # reason = "A seat of a server's whole game re-takes its seat after a drop only outside a battle of its (E24 M8 T4c, design-m8 section 8.18): `h3-map-view connect --drop` waits for the battle's end. Inside one, the battle seat in hand would be handed the missed frames and the fresh snapshot (which then holds the battle's view) untested, and a client that kept nothing, or whose record the server cut past the battle's start, holds no battle seat at all (no `BattleStarted` folded). Lifted by E24 M8 T8 (drops, leaving seats, the game's end)"
 # epic   = "E24"
 
-# MCL-STUB-33, a comment for the same reason; its marker `// stub: MCL-STUB-33` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-33"
-# where  = "clients/crates/h3-map-client/src/play.rs::online_viewed"
-# reason = "The window's battles over the wire (E24 M8 T5a, design-m8 section 8.19; the user at T5's start: T6's, a stub meanwhile): since E24 M8 T6a (design-m8 section 8.35) the seat's own battle in its turn in `h3-map-view connect --window` is hosted as the hot seat's (`Seats::battle`, `serve`; its targets asked without waiting, the turn's timer the server's, running on through a battle against monsters), Auto Combat refused (MCL-STUB-31); since E24 M8 T6b1 (design-m8 section 8.36) the server's computer's attack on the waiting seat too (no box and no cover, a network game's; its end laid out after the battle, the defender's level-up asked untimed in the waiting view); two humans' battle in both windows (another human's attack on the waiting seat, the battle's chess clocks) not tried. Lifted by E24 M8 T6b2"
-# epic   = "E24"
-
 # MCL-STUB-36, a comment for the same reason; its marker `// stub: MCL-STUB-36` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-36"
@@ -294,7 +287,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-37"
 # where  = "clients/crates/h3-map-client/src/play.rs::online_viewed"
-# reason = "A server's clock in the window (E24 M8 T5c1, design-m8 section 8.31) shows the turn's timer and its expiry; a level-up's own time (`GameClock::level_up`: at 0 the server answers it by its default) and the game waiting for another player's level-up (`GameClock::waits`) are not shown: level-ups come mostly from battles, whose window over the wire is E24 M8 T6's (`MCL-STUB-33`). Lifted by T6b3 (the cut of T6b, 2026-12-15; since T6a the seat's own battle runs in the window: its level-up shows untimed, as a hot seat's; since T6b1 a waiting defender's too)"
+# reason = "A server's clock in the window (E24 M8 T5c1, design-m8 section 8.31) shows the turn's timer and its expiry; a level-up's own time (`GameClock::level_up`: at 0 the server answers it by its default) and the game waiting for another player's level-up (`GameClock::waits`) are not shown: level-ups come mostly from battles, whose window over the wire is E24 M8 T6's (every battle over the wire in the window since T6b2). Lifted by T6b3 (the cut of T6b, 2026-12-15; since T6a the seat's own battle runs in the window: its level-up shows untimed, as a hot seat's; since T6b1 a waiting defender's too)"
 # epic   = "E24"
 
 # MCL-STUB-38, a comment for the same reason; its marker `// stub: MCL-STUB-38` is in the code.

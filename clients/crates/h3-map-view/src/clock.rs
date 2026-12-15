@@ -69,6 +69,10 @@ pub const KEYS: [&str; 5] = [
     "map.clock.expired",
 ];
 
+/// The map client's own keys the clock shows (`clients/text/map/keys.toml`): a battle's chess
+/// clock's run-out (E24 M8 T6b2, [`duel_text`]).
+pub const OWN_KEYS: [&str; 1] = ["map.clock.battle-expired"];
+
 /// A warning's text by the time left (`turn_timer_poll`'s GENRLTXT 627 to 630).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Warning {
@@ -151,6 +155,96 @@ pub fn tenths(left: u32) -> u32 {
     // Ten times m / 2^s, half up (s ≥ 7: a quotient below 2^17).
     let half = 1_u128 << s.saturating_sub(1);
     u32::try_from((10 * m + half) >> s).unwrap_or(u32::MAX)
+}
+
+/// The points of a clock of `limit` ms its warnings fall just after, by the time left, from the
+/// full clock down (E24 M8 T6b2, design-m8 §8.37, *provisional*: the turn timer's schedule from its
+/// start, [`first`], then [`next`] from each warning, each warning just after its point, as
+/// `turn_timer_poll` fires): a minute's 30, 10, 9, …, 2 s; three minutes' 135, 45, 10, 9, …, 2 s.
+#[must_use]
+pub fn points(limit: u32) -> Vec<u32> {
+    let mut points = Vec::new();
+    let mut point = limit - first(limit);
+    loop {
+        points.push(point);
+        // `next` read just after the point: the time left a hair below it.
+        point = if point > limit / 2 && limit > 120_000 {
+            point - limit / 2
+        } else if point > 60_000 {
+            60_000
+        } else if point > 10_000 {
+            10_000
+        } else if point > 2_000 {
+            point - 1_000
+        } else {
+            return points;
+        };
+    }
+}
+
+/// What a battle's chess clock says in the battle's log ([`DuelWarnings`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DuelSaid {
+    /// A warning, the turn timer's text by the time left.
+    Warning(Warning),
+    /// The side's clock ran out: the server's computer plays the side on.
+    Out,
+}
+
+/// The viewer's own side's chess clock's warnings in a battle against another player's side
+/// (E24 M8 T6b2, design-m8 §8.37, *provisional*: the original has no battle clock, survey
+/// `E16-timer-survey.md` §6; the server's, SRV-Q32: Fischer's, only the side to act's running, a
+/// side at 0 the computer's for the rest of the battle): the turn timer's schedule with the
+/// allowance's base as the limit ([`points`]), a warning each time the clock falls past a point
+/// (an increment that lifts it above a point passed arms that point again), and one line once it
+/// stopped at 0.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DuelWarnings {
+    points: Vec<u32>,
+    /// The time left at the last reading (the base before the first).
+    last: u32,
+    /// The run-out told.
+    out: bool,
+}
+
+impl DuelWarnings {
+    /// The warnings of a clock whose allowance's base is `base` ms, full.
+    #[must_use]
+    pub fn new(base: u32) -> Self {
+        Self {
+            points: points(base),
+            last: base,
+            out: false,
+        }
+    }
+
+    /// The side's clock read with `left` ms left, `running` or stopped: a warning when it fell
+    /// past a point since the last reading (the text by the time left now; one however many it
+    /// fell past), the run-out once it stopped at 0 (the server's word: a running clock's 0 is the
+    /// reader's estimate), nothing after it.
+    pub fn poll(&mut self, left: u32, running: bool) -> Option<DuelSaid> {
+        if self.out {
+            return None;
+        }
+        if left == 0 && !running {
+            self.out = true;
+            return Some(DuelSaid::Out);
+        }
+        let last = core::mem::replace(&mut self.last, left);
+        let passed = self.points.iter().any(|&p| last >= p && left < p);
+        (passed && left > 0).then(|| DuelSaid::Warning(warning(left)))
+    }
+}
+
+/// A battle's chess clock's line ([`DuelSaid`]; E24 M8 T6b2): a warning's as the turn timer's
+/// ([`text`]), the run-out's the client's own text after GENRLTXT 54 (the original has none: its
+/// expiry's GENRLTXT 202 moves on to the next turn).
+#[must_use]
+pub fn duel_text(texts: &Catalogue, said: DuelSaid) -> String {
+    match said {
+        DuelSaid::Warning(w) => text(texts, w),
+        DuelSaid::Out => system(texts, &texts.text("map.clock.battle-expired", &Args::new())),
+    }
 }
 
 /// The warning's chat line (0x5539F9 to 0x553A35): GENRLTXT 54 and the warning's text joined with

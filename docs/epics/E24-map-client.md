@@ -486,9 +486,11 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   (the seat's own battle in the window against monsters in its turn, the turn's timer the
   server's; design-m8 §8.35); **T6b** cut in three by the user (2026-12-15): **T6b1 done** (the
   server's computer attacking a waiting seat: the defended battle in the waiting window, no box
-  and no cover as the original's network game; design-m8 §8.36); next **T6b2** (two humans'
-  battle in both windows, the chess clocks), then T6b3 (a level-up's own time, `MCL-STUB-37`),
-  then T6c (Auto Combat over the wire, `cross-lane`).
+  and no cover as the original's network game; design-m8 §8.36); **T6b2 done** (two humans'
+  battle in both windows, the attacker's turn timer stopped through it, each side's chess clock
+  shown as warnings in its battle's log, `cross-lane`: the battle client's host line; design-m8
+  §8.37); next **T6b3** (a level-up's own time, `MCL-STUB-37`), then T6c (Auto Combat over the
+  wire, `cross-lane`).
 
 ### The parallel plan (the user, 2026-12-04)
 
@@ -718,3 +720,12 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   status window keeping the turn's panel and the turn's music playing on when the viewer selects a
   hero or a town (`hero_select` builds the window and plays the terrain's music, not read on such
   a turn); a box or a hosted dialog the viewer opens holding the turn until it closes.
+- A battle's chess clocks shown (M8 T6b2, *provisional*, the user's choice of warnings only;
+  design-m8 §8.37): a deviation, the original has no battle clock (SRV-Q31, SRV-Q32). Each window
+  warns for its own side's clock alone, by the turn timer's schedule with the allowance's base as
+  the limit (3 minutes: 2.2 minutes, 44, 9 … 1 seconds), the turn timer's texts after "<SYSTEM>:"
+  and `timeover.wav`, in the battle's log (a host's line, `cross-lane`: `Hosted::say`); a warning
+  again past a point an increment lifted it above; one line of the client's own words at its
+  run-out ("Your time has expired.  The computer plays your side."); no visible clock, the other
+  side's not shown. And the server's turn timer resumed at the battle's end, the result window's
+  time counted (the original's pause holds through it).
