@@ -1916,3 +1916,34 @@ the engine's fix (MCL-Q218 (a)) with `cast-portal-in-town` recorded on T5d2b1's 
   points memory holds (`spend`: the recording's), `spend_mana`, `choose` with force, the actions
   given meanwhile). No `to` or a boat moved: `Unplayable::Spell`. Play unchanged
   (`MCL-STUB-107`, T5f).
+
+## 6.26 Town Portal in the caster's own town; the arrival's learning (M6 T5d2b2, 2026-12-15)
+
+- **The engine** (`cross-lane`, the user's answers MCL-Q218 (a) and MCL-Q219 (a)):
+  `h3-adventure` `state/portal.rs`: `heroed(pos, caster)` ignores the caster, so
+  `portal_destination` refuses `Occupied` only for another hero on the nearest town's entrance
+  and `portal_targets` (from Advanced) lists the caster's own town. Below Advanced a caster on
+  its own (or an ally's) town's entrance, at distance 0, lands on the same tile: `arrival` with
+  from = to (a `HeroTeleported` from = to), the points and the mana spent. `h3-game`
+  `town::travel::portal_arrival` teaches through `guild::learn_garrison`, the garrison hero
+  alone (`learn` and it over `learn_by`), as the original's `town_heroes_learn_spells` with 0
+  finds the visitor −1; the traveller learns at its next trigger (a `Revisit`,
+  `TownCommand::Open`, a build). The Castle Gate's arrival unchanged. TWN-TPT-002, TWN-TPT-003,
+  TWN-GLD-005 amended; the survey `E09-travel-grail.md` §2.1 and §2.4 corrected in a line each.
+  No replay or bot report moved; `legal-travel-36` −2.2 % against `master` (the random games'
+  course, the same functions).
+- **Recorded** (twice under Wine, the timelines and `[[cast]]` tables the same, every frame
+  exact, no masks): `cast-portal-in-town` (`seq-cast-portal-in-town`: Luna walked onto Red's
+  town's entrance (14, 15) by the staging, a Fort alone; 28 lines, 7 screens). The book's lift
+  moves the view to the corner (5, 7) at C's release (160); the landing keeps that corner and
+  reveals nothing, but the view's rectangle still dissolves (`Loop::relocate` as T5d2b1 built
+  it, no change); the cost at 564: points 996 to 696, mana 30 to 14.
+- **Not kept:** `cast-portal-guild` (`seq-cast-portal-lands` with a Mage Guild level 1). After
+  the landing the book opened at 1060 and Escape closed it at 1200 (the key's press); the
+  harness writes that close as a `[[cast]]` with `spell = −1`, which `live` does not parse, and
+  the timeline drops a book's input other than a click. Keeping it would need the book's close
+  with no cast (its drawing read: the close redraws (288, 233) to (743, 292), the objects
+  stepping there) and would still show nothing of the learning, since no screen is kept while
+  the book shows (a second cast is out: 14 spell points left, the spell costs 16). Dropped
+  (the agent's choice, *provisional*): T5d2b1's evidence run and the engine's tests carry
+  MCL-Q219; the book's close with no cast (Escape) goes to T5f's play.

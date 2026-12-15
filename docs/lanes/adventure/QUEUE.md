@@ -203,3 +203,15 @@ their inbox told). T34 casts the four spells on it later. **Depends on:** T27a (
   kinds hold none of T27a's classes and it fails identically on `master` 65b99d5: `cc
   e8535873c13ae1167605ad441863faea7aeb81ff354457090f8a6707327e78d7` (0.4 s at `--profile
   fast-test` once built). Not committed (no fix).
+
+- 2026-12-14 (`map-client-sub1`, E24 M6 T5d2b2, `map-client/e24-m6-t5d2b2`, `cross-lane`, MCL-Q218
+  (a) answered by the user; **changed in your crate, for your review; nothing to build**): Town
+  Portal's caster is no obstacle to its own town, as the original (`adventure_cast_open` lifts it,
+  `hero_hide` clears its town's visitor at 0x4D77A5 before the visitor test 0x41D7A1).
+  `state/portal.rs`: `heroed` skips the caster, so `portal_destination` refuses `Occupied` only for
+  another hero on the entrance and `portal_targets` lists the caster's own town; below Advanced a
+  hero in a town of its team lands on that same entrance (`arrival` with from = to, the points and
+  the mana spent). TWN-TPT-002 amended; tests `the_caster_is_no_obstacle_to_its_own_town` and
+  `below_advanced_another_hero_on_the_nearest_town_refuses_the_cast`; the plans' oracle
+  `check_portal` (`h3-map` `play/travel.rs`) lets the caster stand on the entrance and checks its
+  spells unchanged at the arrival (MCL-Q219). No replay or bot report moved.

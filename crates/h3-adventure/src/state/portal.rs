@@ -2,7 +2,8 @@
 //! tests and effect of the cast, read in the original's `hero_relocate_spell` 0x41D360 (survey
 //! `E09-travel-grail.md` §2, read whole, its second look confirming every claim). The game
 //! checks the spell book's points, the ground and an anti-magic garrison first (GAM-SPL-001), and
-//! after the arrival makes the town's learning and goal 10's moment. Nothing is drawn.
+//! after the arrival makes the garrison hero's learning (the traveller learns at its next visit,
+//! MCL-Q219) and goal 10's moment. Nothing is drawn.
 
 use alloc::sync::Arc;
 
@@ -42,9 +43,15 @@ impl AdventureState {
             .filter_map(|(town, _)| map.town_entrance(town).map(|entrance| (town, entrance)))
     }
 
-    /// Whether a hero, in a boat or not, stands on `pos` (a town's garrison hero stands on none).
-    fn heroed(&self, pos: Pos) -> bool {
-        self.heroes.iter().any(|hero| hero.pos == pos)
+    /// Whether a hero other than `caster`, in a boat or not, stands on `pos` (a town's garrison
+    /// hero stands on none). The caster is no obstacle to its own town (MCL-Q218, the user's
+    /// (a)): opening the spell book lifts it off the map (`adventure_cast_open` 0x41C2F0), and
+    /// hiding a hero clears its town's visitor (`hero_hide` 0x4D76E0 at 0x4D77A5) before the
+    /// cast's visitor test (`hero_relocate_spell` 0x41D7A1).
+    fn heroed(&self, pos: Pos, caster: HeroId) -> bool {
+        self.heroes
+            .iter()
+            .any(|hero| hero.pos == pos && hero.id != caster)
     }
 
     /// Town Portal's tests for `player`'s hero `on` (TWN-TPT-001, TWN-TPT-002; the town epic's
@@ -92,14 +99,18 @@ impl AdventureState {
     /// the cast's mastery ([`AdventureSpell::targets_at`]):
     ///
     /// - **from Advanced** the town of the team whose entrance is the cast's target
-    ///   ([`CastError::NotDestination`] for a target that is none), refused when a hero stands on
-    ///   that entrance ([`CastError::Occupied`]: the original's dialog does not list it; a
-    ///   garrison hero is no obstacle);
+    ///   ([`CastError::NotDestination`] for a target that is none), refused when a hero other than
+    ///   the caster stands on that entrance ([`CastError::Occupied`]: the original's dialog does
+    ///   not list it; a garrison hero is no obstacle);
     /// - **below Advanced** the town of the team whose entrance is nearest the hero's tile by
     ///   dx² + dy², **the level ignored** (towns on both levels compete), the first in town order
     ///   on a tie (the original's strict `<`, `town_portal_nearest_town` 0x41D626), refused when a
-    ///   hero stands on its entrance ([`CastError::Occupied`], GENRLTXT 124; no fallback to the
-    ///   next town, so a hero in a town of its team is always refused).
+    ///   hero other than the caster stands on its entrance ([`CastError::Occupied`], GENRLTXT 124;
+    ///   no fallback to the next town).
+    ///
+    /// The caster is no obstacle ([`Self::heroed`], MCL-Q218): a hero in a town of its team is its
+    /// own nearest town's visitor (distance 0), so below Advanced its cast lands on that same
+    /// entrance, and from Advanced that town is a destination as any other.
     // rule: TWN-TPT-002
     fn portal_destination(
         &self,
@@ -122,7 +133,7 @@ impl AdventureState {
                 .ok_or(CastError::NoTown)
         };
         let destination = found?;
-        if self.heroed(destination.1) {
+        if self.heroed(destination.1, on.id) {
             return Err(CastError::Occupied);
         }
         Ok(destination)
@@ -130,9 +141,10 @@ impl AdventureState {
 
     /// The destinations of Town Portal's `cast` from Advanced for `player`'s hero `on`
     /// (TWN-TPT-002; the game's listing, `legal_cast_targets`): when the hero's tests pass
-    /// ([`Self::portal_ready`]), the entrance of each town of the team without a hero on it, in
-    /// town order (the original's dialog's rows), each given to `found`; exactly the targets
-    /// [`Self::check_cast`] accepts at that mastery.
+    /// ([`Self::portal_ready`]), the entrance of each town of the team on which no hero but the
+    /// caster stands (MCL-Q218: the caster's own town listed), in town order (the original's
+    /// dialog's rows), each given to `found`; exactly the targets [`Self::check_cast`] accepts at
+    /// that mastery.
     pub(super) fn portal_targets(
         &self,
         part: &AdventureRuleset,
@@ -143,7 +155,7 @@ impl AdventureState {
         if self.portal_ready(part, (player, on), cast).is_ok() {
             self.team_towns(player)
                 .map(|(_, entrance)| entrance)
-                .filter(|&entrance| !self.heroed(entrance))
+                .filter(|&entrance| !self.heroed(entrance, on.id))
                 .for_each(found);
         }
     }
@@ -152,8 +164,9 @@ impl AdventureState {
     /// [`Self::check_cast`] (TWN-TPT-003; survey §2.3, §2.4; TD-37): **the arrival** of a
     /// teleporter on the destination's entrance ([`Self::arrival`]: no guard, no visit, the reveal
     /// by its scouting radius for its owner, told as
-    /// [`crate::AdventureEventKind::HeroTeleported`]), so that the hero is the town's visitor
-    /// (ADR-0016 point 3: the hero on its entrance); then its movement points less
+    /// [`crate::AdventureEventKind::HeroTeleported`]; from its own tile when the caster stood on
+    /// that entrance, MCL-Q218, a `HeroTeleported` with from = to), so that the hero is the
+    /// town's visitor (ADR-0016 point 3: the hero on its entrance); then its movement points less
     /// `[params.spells]`' `portal_points` at the mastery, at least 0, the day's maximum untouched.
     /// No town visit (no building visited, no learning here: the game's, after the cast).
     // rule: TWN-TPT-003

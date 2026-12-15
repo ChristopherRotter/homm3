@@ -1,0 +1,15 @@
+# Town Portal cast by a hero in its own town (E24 M6 T5d2b2; clients/map/sequences.toml
+# `cast-portal-in-town`; design-m6 §6.24, MCL-Q218): `seq-cast-portal`'s hero (Luna, mastery None
+# on grass, 30 spell points, Town Portal alone) walked into Red's town by the staging (its
+# entrance (14, 15); a Fort alone, no Mage Guild), so its visitor: the book's lift clears the
+# visitor, so the town, its nearest at distance 0, is no obstacle: the cast lands on the same
+# entrance, 300 points and the cost spent.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [9, 12], class = 17, spells = [9], walk = [[14, 15]] },
+    { at = [32, 32], owner = 1 },
+]
+towns = [{ at = [16, 15], faction = 0, owner = 0, buildings = "fort", bits = [3] }]
+view = [0, 4, 0]
+hidden = [[20, 20, 35, 35]]
